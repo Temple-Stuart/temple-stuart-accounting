@@ -2447,7 +2447,9 @@ export const itemsWritesRecord = (row: LedgerSheetRow, recording: LedgerRecordin
  * its entry's own sentence; else the plan's cells, VENDOR and ENTITY save (a repeating plan's too, every row of it); DATE on a day of a repeating plan
  * is refused (its days are how it repeats); INSTAGRAM TAG with no vendor is refused (a tag is the vendor's); ITEMS with no record held writes the
  * row's first record on a past row that takes one, else the planned items on its vendor plan — with no vendor there, refused. (EDIT-01: whether a cell
- * opened at all, and why not.)
+ * opened at all, and why not.) ROW-01 (Alex, 2026-11-29 — "one row is one row"): on a day of a repeating plan, the plan's own cells (PLAN_CELLS) and
+ * ENTITY open and are refused (REPEATING_ROW_WORDS) — each wrote the plan whole, every day it repeats, past days too (EDIT-02 until then); so is ITEMS
+ * where it would write the plan's every-day vendor row (its vendor `every`). DATE keeps its words; the record's cells, VENDOR and the tag stand.
  */
 export function cellOpens(column: TypedColumn, row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): CellOpen {
   if (isRecordCell(column, recording)) return { refusal: recording.takes ? null : row.id === null && row.allDay ? CHARGE_TAKES_NO_RECORD_WORDS : recording.words };
@@ -2455,7 +2457,8 @@ export function cellOpens(column: TypedColumn, row: LedgerSheetRow, recording: L
   if (!editing.plan) return { refusal: editing.words };
   if (column === 'date') return { refusal: editing.once ? null : REPEATING_DATE_WORDS(editing.routineName) };
   if (column === 'instagramTag') return { refusal: editing.vendor === null ? TAG_NEEDS_VENDOR_WORDS : null };
-  if (column === 'description') return { refusal: itemsWritesRecord(row, recording) || editing.vendor !== null ? null : ITEMS_CELL_NO_VENDOR_WORDS };
+  if (column === 'description') return { refusal: itemsWritesRecord(row, recording) ? null : editing.vendor === null ? ITEMS_CELL_NO_VENDOR_WORDS : !editing.once && editing.vendor.every ? REPEATING_ROW_WORDS(editing.routineName) : null };
+  if (!editing.once && (column === 'book' || (PLAN_CELLS as readonly TypedColumn[]).includes(column))) return { refusal: REPEATING_ROW_WORDS(editing.routineName) };
   return { refusal: null };
 }
 /** The next cell to the right on the row — where Tab goes after its save (every typed cell opens); null after the last. */
@@ -2514,7 +2517,8 @@ export const CELL_KEYS_WORDS = 'Enter saves · Tab saves and opens the next cell
 export const tagReachWords = (vendor: string): string => `the tag of ${vendor} — every row with ${vendor}`;
 /**
  * What a change to an open cell reaches: this row — or, INSTAGRAM TAG, every row with the row's vendor; EDIT-02 (2026-11-28): or, on a day of a
- * repeating plan, the plan's own cells and ENTITY — every row of the plan, every day it repeats (REPEATING_REACH_WORDS). A tag on a row with no vendor
+ * repeating plan, the plan's own cells and ENTITY — every row of the plan, every day it repeats (REPEATING_REACH_WORDS) — until ROW-01 (2026-11-29): no
+ * cell reaches a plan's other days; there they are refused before a save (cellOpens) and say this row, as every refused cell does. A tag on a row with no vendor
  * saves nothing — its line says so — and reaches this row (thrown by name until EDIT-02, when no such cell opened). CITY · REGION · COUNTRY reach the
  * trip covering the row's day — every row from its first day to its last — or, on a day no trip covers, the new trip of that day (the row's day, handed in).
  * EDIT-03 (2026-11-29): ENTITY on a row with a vendor says, after its reach, that the vendor goes with it (ENTITY_VENDOR_REACH_WORDS); EDIT-04
@@ -2523,16 +2527,15 @@ export const tagReachWords = (vendor: string): string => `the tag of ${vendor} �
 export function cellReachWords(column: TypedColumn, editing: LedgerEditing, day: string): string {
   if (column === 'city' || column === 'region' || column === 'country') return editing.trip === null ? NEW_TRIP_REACH_WORDS(day) : TRIP_REACH_WORDS(editing.trip.place, editing.trip.startsOn, editing.trip.endsOn);
   if (column === 'instagramTag') return editing.plan && editing.vendor !== null ? tagReachWords(editing.vendor.name) : CELL_REACH_WORDS;
-  if (column === 'book' && editing.plan) return `${editing.once ? CELL_REACH_WORDS : REPEATING_REACH_WORDS(editing.routineName)}${editing.vendor === null ? '' : ENTITY_VENDOR_REACH_WORDS}${editing.category === '' ? '' : ENTITY_ACCOUNT_REACH_WORDS}`;
-  if (editing.plan && !editing.once && (PLAN_CELLS as readonly TypedColumn[]).includes(column)) return REPEATING_REACH_WORDS(editing.routineName);
+  if (column === 'book' && editing.plan && editing.once) return `${CELL_REACH_WORDS}${editing.vendor === null ? '' : ENTITY_VENDOR_REACH_WORDS}${editing.category === '' ? '' : ENTITY_ACCOUNT_REACH_WORDS}`;
   return CELL_REACH_WORDS;
 }
 /** EDIT-02 (2026-11-28): a charge's record cells, refused — a charge on its date takes no record; it needs a clock first. */
 export const CHARGE_TAKES_NO_RECORD_WORDS = 'a charge takes no record — give it a START first';
 /** EDIT-02 (2026-11-28): DATE on a day of a repeating plan, refused — the plan's days are its cadence, changed on Expenses. */
 export const REPEATING_DATE_WORDS = (name: string): string => `a day of the plan "${name}" — its days are how it repeats; that is changed on Expenses`;
-/** EDIT-02 (2026-11-28): what a repeating plan's own cell, or its ENTITY, reaches. */
-export const REPEATING_REACH_WORDS = (name: string): string => `every row of the plan "${name}" — every day it repeats, past days too`;
+/** ROW-01 (Alex, 2026-11-29): a day of a repeating plan's own cells, its ENTITY, and ITEMS on its every-day vendor — refused before a save, and its ✕ until a day can be removed. EDIT-02's REPEATING_REACH_WORDS stood here — "every row of the plan … every day it repeats, past days too", what those cells reached until then. */
+export const REPEATING_ROW_WORDS = (name: string): string => `a day of the plan "${name}" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses`;
 /** EDIT-03 (2026-11-29): ENTITY on a row with a vendor — said after its reach, before the save: the vendor moves with the plan, as the book's own. */
 export const ENTITY_VENDOR_REACH_WORDS = ' — its vendor goes with it: that book\'s vendor of the same name, added there when it has none';
 /** EDIT-04 (2026-11-29): ENTITY on a row with a CATEGORY — said after its reach (and its vendor's): no account number carries over by itself. */
@@ -2570,7 +2573,9 @@ export const KEEP_WORDS = 'keep';
 // decided where the book's vendors are read (cellSaves.ts — the paste's rule, pasteRows.ts pastedVendorOf); its words are here.
 //   EDIT-02 (Alex, 2026-11-28): the plan's own cells open on a day of a repeating plan too — a change there reaches every row of the plan —
 // and on a routine with no line of its own; INSTAGRAM TAG and ITEMS open with no vendor and say why they cannot save (cellOpens, above).
-/** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). */
+//   ROW-01 (Alex, 2026-11-29): one row is one row — on a day of a repeating plan they open and are refused again (cellOpens), and a write of one
+// is thrown by name (planCellWrite): no cell reaches the plan's other days, past or ahead. A one-off's cells are as they were.
+/** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
 export const PLAN_CELLS = ['start', 'end', 'location', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
 /** Of those, the cells whose value sits on the plan's line — END (its minutes), CATEGORY, TYPE, BUDGET. */
 export const LINE_CELLS = ['end', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
@@ -2586,7 +2591,7 @@ export interface PlanRoutineBody {
   readonly role?: 'place' | 'all_day';
   readonly start_time?: string;
   readonly location_class?: string;
-  /** EDIT-02 (2026-11-28): a repeating plan's START sends its END with it (the route asks for both); a routine with no line of its own takes its END, CATEGORY and BUDGET on itself. */
+  /** EDIT-02 (2026-11-28): a repeating plan's START sends its END with it (the route asks for both) — until ROW-01 (2026-11-29), when no repeating plan's cell is sent; a routine with no line of its own takes its END, CATEGORY and BUDGET on itself. */
   readonly end_time?: string | null;
   /** EDIT-02 (2026-11-28): a one-off's DATE — its day moves, and its rows with it (the route's rekey). */
   readonly start_date?: string;
@@ -2642,6 +2647,9 @@ const oneOffNameOf = (type: string, day: string, clock: string | null): string =
  *   DATE on a one-off: a day (YYYY-MM-DD, else refused in the blank row's words) — the routine's start date, its end date the same day (EDIT-03,
  *   2026-11-29: a one-off ends on its day), and the one-off's name with that day; the route moves its record, vendor and links with it (its rekey) or
  *   refuses by name.
+ *   ROW-01 (Alex, 2026-11-29): ON A DAY OF A REPEATING PLAN NONE OF ITS OWN CELLS IS WRITTEN — START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY
+ *   would each change every day of the plan, past and ahead; each is refused before a save (cellOpens), and handed here is this file's error, thrown by
+ *   name; so is ITEMS on the plan's every-day vendor row. (EDIT-02's repeating START, sent with its END, and TYPE, the line's alone, stood until then.)
  */
 export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, column: TypedColumn, typed: string): PlanCellRead {
   const charge = row.id === null && row.allDay;
@@ -2652,6 +2660,7 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     if (editing.vendor === null) throw new Error(`ledger: ${headWordOf(column)} is the vendor's — the row ${row.key} has none, and no such cell saves`);
     return editing.vendor;
   };
+  if (!editing.once && (column === 'book' || (PLAN_CELLS as readonly TypedColumn[]).includes(column))) throw new Error(`ledger: ${headWordOf(column)} on a day of the plan "${editing.routineName}" would change every day of it — no such cell saves`);
   switch (column) {
     case 'book': { const pick = entityPickOf(typed); return routine(pick.code === null ? { entity_id: pick.entityId } : { entity_id: pick.entityId, coa_code: pick.code }); }
     case 'date': {
@@ -2662,7 +2671,6 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     }
     case 'start': {
       const time = typed.trim();
-      if (!editing.once) return TIME_RE.test(time) ? routine({ start_time: time, end_time: editing.end }) : { ok: false, words: timeTypedWords(typed) };
       if (time === '') return row.id !== null ? { ok: false, words: CHARGE_HAS_RECORD_WORDS } : routine({ role: 'all_day', name: oneOffNameOf(row.description, row.day, null) });
       if (!TIME_RE.test(time)) return { ok: false, words: timeTypedWords(typed) };
       const name = oneOffNameOf(row.description, row.day, time);
@@ -2683,7 +2691,6 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       const type = typed.trim().replace(/\s+/g, ' ');
       if (type === '') return { ok: false, words: requiredWords('name') };
       if (editing.lineId === null) return routine({ name: type });
-      if (!editing.once) return line(editing.lineId, { activity: type });
       if (type.length > ONE_OFF_NAME_MAX) return { ok: false, words: NAME_LONG_WORDS };
       return { ok: true, write: { to: 'type', routineId: editing.routineId, name: oneOffNameOf(type, row.day, clock), lineId: editing.lineId, activity: type, nameBack: editing.routineName } };
     }
@@ -2691,6 +2698,7 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     case 'instagramTag': return { ok: true, write: { to: 'tag', vendorId: vendor().id, tag: typed } };
     case 'description': {
       const v = vendor();
+      if (!editing.once && v.every) throw new Error(`ledger: ITEMS on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
       return { ok: true, write: { to: 'items', address: { kind: row.address.kind, id: row.address.id, instant: v.every ? null : row.address.instant }, vendorId: v.id, items: typed } };
     }
     default: throw new Error(`ledger: ${headWordOf(column)} is no plan cell — its write is the record's or the vendor box's`);
@@ -2736,18 +2744,22 @@ export function tripCellWrite(row: LedgerSheetRow, editing: LedgerEditing, colum
 // linked in Books refuses it by name and nothing is deleted) — a one-off asks for this row, with its record and its vendor; a day of a
 // repeating plan asks for the plan, every row of it. A row with no plan that holds a record deletes that record (the stops' one writer's
 // clear). A row with neither has no ✕. Here: what a ✕ deletes, the question it asks, and the words.
+//   ROW-01 (Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"): the ✕ on a day of a
+// repeating plan never deletes the plan — the whole plan is deleted on Expenses alone. It answers a refusal, said on the red line
+// (REPEATING_ROW_WORDS), and nothing is deleted. A one-off's ✕ and a record's are as they were.
 export const DELETE_ROW_WORDS = 'delete this row';
 export const DELETE_WORDS = 'delete';
 export const deleteOneOffQuestion = (type: string, day: string): string => `delete this row — ${type} on ${day}, with its record and its vendor?`;
-export const deletePlanQuestion = (name: string): string => `delete the plan "${name}" — every row of it, before and after this day, with their records and vendors?`;
 export const deleteRecordQuestion = (type: string, day: string): string => `delete this record — ${type} on ${day}?`;
-/** What a row's ✕ deletes — its routine, or the record it holds — with the question asked first. */
+/** What a row's ✕ deletes — its routine, or the record it holds — with the question asked first; ROW-01 (2026-11-29): or, on a day of a repeating plan, nothing — the refusal said on its line. */
 export type RowDelete =
   | { readonly kind: 'routine'; readonly routineId: string; readonly question: string }
-  | { readonly kind: 'record'; readonly held: StopRecordRow; readonly question: string };
-/** A row's ✕, by its entries: with its plan, its routine — a one-off's question, or the repeating plan's; with no plan and a held record, the record; with neither, null — no ✕. */
+  | { readonly kind: 'record'; readonly held: StopRecordRow; readonly question: string }
+  | { readonly kind: 'refused'; readonly words: string };
+/** A row's ✕, by its entries: a one-off, its routine; a day of a repeating plan, the refusal (ROW-01 — the plan's own question, deletePlanQuestion, until then); with no plan and a held record, the record; with neither, null — no ✕. */
 export function rowDeleteOf(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): RowDelete | null {
-  if (editing.plan) return { kind: 'routine', routineId: editing.routineId, question: editing.once ? deleteOneOffQuestion(row.description, row.day) : deletePlanQuestion(editing.routineName) };
+  if (editing.plan && !editing.once) return { kind: 'refused', words: REPEATING_ROW_WORDS(editing.routineName) };
+  if (editing.plan) return { kind: 'routine', routineId: editing.routineId, question: deleteOneOffQuestion(row.description, row.day) };
   if (recording.takes && recording.held !== null) return { kind: 'record', held: recording.held, question: deleteRecordQuestion(row.description, row.day) };
   return null;
 }

@@ -160,9 +160,10 @@ export function saveCell(row: LedgerSheetRow, recording: LedgerRecording, editin
   return column === 'vendor' ? saveVendorCell(row, editing, text, vendors) : savePlanCell(row, editing, column, text);
 }
 
-/** A row's ✕, asked and answered: its routine deleted, or its record cleared. A refusal is the route's words; nothing is changed then. */
+/** A row's ✕, asked and answered: its routine deleted, or its record cleared. A refusal is the route's words; nothing is changed then. ROW-01 (2026-11-29): a day of a repeating plan's ✕ is the rule's refusal — said in its words, nothing sent. */
 export async function deleteRow(target: RowDelete): Promise<CellSave> {
   try {
+    if (target.kind === 'refused') return { ok: false, words: target.words };
     if (target.kind === 'routine') return savedOf(await deleteRoutine(target.routineId));
     const answer = await clearStopRecord(target.held.id);
     return answer.ok ? { ok: true } : { ok: false, words: answer.message };

@@ -27,7 +27,7 @@ import {
   type LedgerEditing, type LedgerInput, type LedgerRecordInput, type LedgerRecordingTaken, type LedgerSheetRow, type LedgerVendorRow, type TypedColumn,
   CHARGE_HAS_RECORD_WORDS, END_AT_START_WORDS, END_NEEDS_START_WORDS, ITEMS_CELL_NO_VENDOR_WORDS, LINE_CELLS, NAME_LONG_WORDS, ONE_OFF_NAME_MAX, PLAN_CELLS, RECORD_ON_OWN_ROW_WORDS, REPEATING_DATE_WORDS,
   TAG_NEEDS_VENDOR_WORDS, VENDORS_LOADING_WORDS, isRecordCell, nameNotPutBackWords, planCellWrite, requiredWords, timeTypedWords, vendorAddedNotSetWords, type LedgerEditingPlan, type LedgerPlanRow,
-  DELETE_ROW_WORDS, DELETE_WORDS, deleteOneOffQuestion, deletePlanQuestion, deleteRecordQuestion, rowDeleteOf,
+  DELETE_ROW_WORDS, DELETE_WORDS, REPEATING_ROW_WORDS, deleteOneOffQuestion, deleteRecordQuestion, rowDeleteOf, // ROW-01 (2026-11-29): a repeating plan's ✕ refused in REPEATING_ROW_WORDS — deletePlanQuestion until then
 } from '../operations/ledger';
 import { VENDORS_NO_LIST_WORDS, vendorsUnreadWords } from '../operations/pasteRows';
 import { readLedger } from '../../components/workbench/operations/ledger/ledgerReads';
@@ -232,7 +232,7 @@ test('E5 the box is ONE renderer — ColumnBox — drawn by the blank row under 
 test('E6 the frame: the open cell is React state — one at a time — opened on a click where its row’s entries allow; Enter saves, Tab saves then opens the next cell that opens, Esc puts it back, leaving saves only a change; the line beneath names the column, its reach and the keys; nothing is stored', () => {
   const s = code(SECTION);
   assert.match(s, /const editing: Readonly<Record<string, LedgerEditing>> = answer !== null && answer\.read\.ok \? answer\.read\.value\.editing : \{\};/, '`editing` read from the answer');
-  assert.match(s, /const \{ open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, questionOf, askDelete, keepRow, deleteAsked \} = useCellFrame\(rows, recording, editing, \(day\) => \{ setWrites\(\(n\) => n \+ 1\); announceDayWritten\(day\); \}\);/, 'an accepted save reads the span again and announces the day');
+  assert.match(s, /const \{ open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked \} = useCellFrame\(rows, recording, editing, \(day\) => \{ setWrites\(\(n\) => n \+ 1\); announceDayWritten\(day\); \}\);/, 'an accepted save reads the span again and announces the day'); // ROW-01 (2026-11-29): and the ✕'s target (deleteOf) — the red line draws delete only for a ✕ that is not refused
   const frame = s.slice(s.indexOf('function useCellFrame('));
   assert.match(frame, /const \[open, setOpen\] = useState<OpenCell \| null>\(null\);/, 'ONE open cell: its row’s key and its column, or none');
   assert.match(s, /type OpenCell = \{ readonly key: string; readonly column: TypedColumn \};/);
@@ -250,7 +250,7 @@ test('E6 the frame: the open cell is React state — one at a time — opened on
   assert.match(frame, /if \(!saved\.ok\) \{ refusedRef\.current = typed; setCellRefusal\(saved\.words\); return false; \}\n\s*setOpenCell\(null\);\n\s*written\(row\.day\);/, 'refused: the words, the box open with the text; accepted: closed, and the day told');
   // Tab's next cell — the next one to the right on the row that opens.
   const recorded = rowOf('Morning Gym', THU, true)[0];
-  assert.deepEqual(opensWhich(recorded), TYPED_COLUMNS.filter((c) => c !== 'date'), 'EDIT-02 (2026-11-28): every cell of a repeating plan’s recorded row saves but DATE (its days are how it repeats)'); assert.deepEqual(['description', 'vendor', 'instagramTag', 'went', 'stars', 'loggedMinutes', 'actual', 'notes'].filter((c) => !opensWhich(recorded).includes(c as TypedColumn)), [], 'a held record: ITEMS is its note; PART 3: its plan repeats — VENDOR and its tag open, the plan’s own cells do not');
+  assert.deepEqual(opensWhich(recorded), TYPED_COLUMNS.filter((c) => c !== 'date' && c !== 'book' && !(PLAN_CELLS as readonly TypedColumn[]).includes(c)), 'ROW-01 (2026-11-29): a repeating plan’s recorded row saves its trip’s, its vendor’s and its record’s cells — DATE, its own cells and ENTITY refused, one row is one row (EDIT-02, 2026-11-28: every cell but DATE until then)'); assert.deepEqual(['description', 'vendor', 'instagramTag', 'went', 'stars', 'loggedMinutes', 'actual', 'notes'].filter((c) => !opensWhich(recorded).includes(c as TypedColumn)), [], 'a held record: ITEMS is its note; PART 3: its plan repeats — VENDOR and its tag open, the plan’s own cells do not');
   assert.equal(nextOpeningColumn('went'), 'stars'); // EDIT-02 (2026-11-28): every typed cell opens — Tab goes to the next typed column
   assert.equal(nextOpeningColumn('actual'), 'notes');
   assert.equal(nextOpeningColumn('notes'), null, 'none to the right: it closes');
@@ -386,7 +386,7 @@ const OK: readonly [number, unknown] = [200, {}];
 
 // ── E9 · WHICH OPEN, AND WHY NOT (rulings 3.1, 3.2) ──────────────────────────
 
-test('E9 (re-pointed by EDIT-02 (2026-11-28) — every typed cell opens on every row; until then the plan’s own cells opened on a one-off alone, and a cell that could not save did not open) a one-off’s cells all save; a repeating plan’s own cells save, its DATE alone refused; INSTAGRAM TAG and ITEMS ask for a vendor where they need one; a row with no plan says why its plan’s cells, VENDOR, TAG, ENTITY and DATE save nothing; the trip’s cells save on every row', () => {
+test('E9 (re-pointed by EDIT-02 (2026-11-28) — every typed cell opens on every row; until then the plan’s own cells opened on a one-off alone, and a cell that could not save did not open — and by ROW-01 (2026-11-29): a repeating plan’s own cells and ENTITY are refused again, its DATE alone until then) a one-off’s cells all save; a repeating plan’s own cells, ENTITY and DATE refused; INSTAGRAM TAG and ITEMS ask for a vendor where they need one; a row with no plan says why its plan’s cells, VENDOR, TAG, ENTITY and DATE save nothing; the trip’s cells save on every row', () => {
   assert.deepEqual([...PLAN_CELLS], ['start', 'end', 'location', 'accountName', 'subAccountName', 'budget']);
   assert.deepEqual([...LINE_CELLS], ['end', 'accountName', 'subAccountName', 'budget']);
   const lunch = rowOf('Lunch', THU, false)[0];
@@ -400,9 +400,12 @@ test('E9 (re-pointed by EDIT-02 (2026-11-28) — every typed cell opens on every
   assert.deepEqual(opensWhich(lunch), [...TYPED_COLUMNS]);
   // A one-off with no vendor, ahead: its tag and its planned items ask for one.
   assert.deepEqual(closedOf(dinner), { description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS });
-  // A day of a repeating plan — its row with no record, and its recorded row: every cell saves (its own reach every row of the plan) but DATE.
-  for (const row of [gymFri, gymThu]) assert.deepEqual(closedOf(row), { date: REPEATING_DATE_WORDS('Morning Gym') }, `${row.key}: DATE alone`);
-  assert.ok(opensWhich(gymFri).includes('description'), 'ITEMS on a row with no record, ahead: the planned items, with its vendor');
+  // A day of a repeating plan — its row with no record, and its recorded row: DATE, and — ROW-01 (2026-11-29) — its own cells and ENTITY, each in REPEATING_ROW_WORDS
+  // (every cell saved, its reach every row of the plan, but DATE until then); ahead, ITEMS on its every-day vendor too.
+  const repeating = Object.fromEntries([...PLAN_CELLS, 'book'].map((c) => [c, REPEATING_ROW_WORDS('Morning Gym')]));
+  assert.deepEqual(closedOf(gymFri), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating, description: REPEATING_ROW_WORDS('Morning Gym') }, `${gymFri.key}: one row is one row`);
+  assert.deepEqual(closedOf(gymThu), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating }, `${gymThu.key}: ITEMS is its record’s note`);
+  assert.ok(!opensWhich(gymFri).includes('description'), 'ROW-01 (2026-11-29): ITEMS on a row with no record, ahead, would write the plan’s every-day vendor row — refused (the planned items, with its vendor, until then)');
   // A row with no plan: its plan's cells, VENDOR, TAG, ENTITY and DATE say the entry's own sentence; its record's cells by its record; the trip's save.
   assert.deepEqual(closedOf(kiosk), Object.fromEntries(['date', ...PLAN_CELLS, 'book', 'vendor', 'instagramTag'].map((c) => [c, NO_PLAN_LINE_WORDS])));
   for (const row of teaRows) for (const c of ['date', ...PLAN_CELLS, 'book', 'vendor', 'instagramTag'] as const) assert.deepEqual(cellOpens(c, row, ledger.recording[row.key], ledger.editing[row.key]), { refusal: TWO_LINES_NO_PLAN_WORDS }, `${row.key} ${c}`);
@@ -540,8 +543,10 @@ test('E11 the vendor’s three cells: VENDOR at the row’s address — one of t
   // ITEMS on a row with no record — the row's vendor plan, at its grain: this occurrence, or every one (the instant null).
   run = await standIn([OK], () => savePlanCell(lunch, L, 'description', 'soup only'));
   assert.deepEqual(run.sent, [{ url: '/api/operations/plan-vendors', method: 'POST', body: { ...lunchAt, vendorId: 'v-harbor', items: 'soup only' } }]);
-  run = await standIn([OK], () => savePlanCell(gymFri, G, 'description', 'a towel'));
-  assert.deepEqual(run.sent, [{ url: '/api/operations/plan-vendors', method: 'POST', body: { kind: 'routine', id: 'gym', instant: null, vendorId: 'v-iron', items: 'a towel' } }]);
+  // ROW-01 (2026-11-29): a repeating plan's every-day vendor row is every day of the plan — ITEMS there is thrown by name, said as the cell's words, nothing sent
+  // (written at the instant none until then: { kind: 'routine', id: 'gym', instant: null, vendorId: 'v-iron', items: 'a towel' }).
+  run = await standIn([], () => savePlanCell(gymFri, G, 'description', 'a towel'));
+  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: 'ledger: ITEMS on a day of the plan "Morning Gym" would write its every-day vendor row — no such cell saves' }, 0]);
   // The writers, at every grain: the vendor cleared from every occurrence names no instant.
   const cleared = await standIn([OK], () => clearVendor({ kind: 'routine', id: 'gym', instant: null }));
   assert.deepEqual([cleared.result, ...cleared.sent], [{ ok: true, value: null }, { url: '/api/operations/plan-vendors?kind=routine&id=gym', method: 'DELETE', body: null }]);
@@ -598,7 +603,7 @@ test('E13 the writers file: patchRoutine, patchLine and clearVendor through the 
 
 // ── E14 · WHAT A ✕ DELETES, AND WHAT IT ASKS (ruling 4.1) ────────────────────
 
-test('E14 the ✕’s three questions, by the row’s entries: a one-off — this row, with its record and its vendor; a day of a repeating plan — the plan, every row of it; no plan and a held record — the record; no plan and no record — no ✕', () => {
+test('E14 the ✕’s answers, by the row’s entries: a one-off — this row, with its record and its vendor; a day of a repeating plan — ROW-01 (2026-11-29): refused in REPEATING_ROW_WORDS, nothing deleted (the plan, every row of it, until then); no plan and a held record — the record; no plan and no record — no ✕', () => {
   const lunch = rowOf('Lunch', THU, false)[0];
   const dinner = rowOf('Dinner', FRI, false)[0];
   const gymFri = rowOf('Morning Gym', FRI, false)[0];
@@ -610,9 +615,10 @@ test('E14 the ✕’s three questions, by the row’s entries: a one-off — thi
   // A one-off: its routine — the row, with its record and its vendor.
   assert.deepEqual(del(lunch), { kind: 'routine', routineId: 'lunch', question: 'delete this row — Lunch on 2027-03-04, with its record and its vendor?' });
   assert.deepEqual(del(dinner), { kind: 'routine', routineId: 'dinner', question: deleteOneOffQuestion('Dinner', FRI) });
-  // A day of a repeating plan — its row with no record, and its recorded row: the plan, every row of it.
-  const plan = { kind: 'routine', routineId: 'gym', question: 'delete the plan "Morning Gym" — every row of it, before and after this day, with their records and vendors?' };
-  assert.deepEqual([del(gymFri), del(gymThu)], [plan, plan]);
+  // A day of a repeating plan — its row with no record, and its recorded row: ROW-01 (2026-11-29) — never the plan; the refusal, said on the red line (until then the plan,
+  // every row of it: { kind: 'routine', routineId: 'gym', question: 'delete the plan "Morning Gym" — every row of it, before and after this day, with their records and vendors?' }).
+  const refused = { kind: 'refused', words: 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses' };
+  assert.deepEqual([del(gymFri), del(gymThu)], [refused, refused]);
   // No plan and a held record: the record, by its id.
   const kioskHeld = takenOf(kiosk).held;
   assert.deepEqual(del(kiosk), { kind: 'record', held: kioskHeld, question: 'delete this record — Kiosk on 2027-03-04?' });
@@ -623,7 +629,7 @@ test('E14 the ✕’s three questions, by the row’s entries: a one-off — thi
   assert.equal(DELETE_ROW_WORDS, 'delete this row');
   assert.equal(DELETE_WORDS, 'delete');
   assert.equal(KEEP_WORDS, 'keep');
-  assert.equal(deletePlanQuestion('Morning Gym'), plan.question);
+  assert.equal(REPEATING_ROW_WORDS('Morning Gym'), refused.words); // ROW-01 (2026-11-29): deletePlanQuestion('Morning Gym') was pinned here until then
   assert.equal(deleteRecordQuestion('Lunch', THU), 'delete this record — Lunch on 2027-03-04?');
 });
 
@@ -653,7 +659,7 @@ test('E15 the ✕ asks in place and only then deletes — the routine through th
   const s = code(SECTION);
   assert.ok(s.includes('data-ledger-cell="day" title={titleOf(row, \'day\')}>{questionOf(row) !== null && <button type="button" className={`${chip} mr-1 text-text-faint hover:text-brand-red focus:text-brand-red`} aria-label={DELETE_ROW_WORDS} aria-expanded={asking !== null && asking.key === row.key} onClick={() => askDelete(row)} data-ledger-delete={row.key}>✕</button>}{dayLongWords(row.day)}</td>'));
   // ITS QUESTION — a row beneath, spanning every column, in red: delete · keep, and a refusal on that line.
-  assert.match(s, /\{asking !== null && asking\.key === row\.key && \(\n\s*<tr className="border-t border-border" data-ledger-delete-ask=\{row\.key\}>\n\s*<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>\n\s*<span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>\{questionOf\(row\)\}<\/span><button type="button" className=\{`\$\{chip\} text-brand-red`\} onClick=\{\(\) => void deleteAsked\(row\)\} data-ledger-delete-yes>\{DELETE_WORDS\}<\/button><button type="button" className=\{chip\} onClick=\{keepRow\} data-ledger-delete-keep>\{KEEP_WORDS\}<\/button>\n\s*\{asking\.refusal !== null && <span data-ledger-delete-refused>\{asking\.refusal\}<\/span>\}/);
+  assert.match(s, /\{asking !== null && asking\.key === row\.key && \(\n\s*<tr className="border-t border-border" data-ledger-delete-ask=\{row\.key\}>\n\s*<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>\n\s*<span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>\{questionOf\(row\)\}<\/span>\{deleteOf\(row\)\?\.kind !== 'refused' && <button type="button" className=\{`\$\{chip\} text-brand-red`\} onClick=\{\(\) => void deleteAsked\(row\)\} data-ledger-delete-yes>\{DELETE_WORDS\}<\/button>\}<button type="button" className=\{chip\} onClick=\{keepRow\} data-ledger-delete-keep>\{KEEP_WORDS\}<\/button>\n\s*\{asking\.refusal !== null && <span data-ledger-delete-refused>\{asking\.refusal\}<\/span>\}/); // ROW-01 (2026-11-29): delete is drawn only for a ✕ that is not refused — always until then
   // Nothing is deleted on the first tap: the ✕ asks; delete is the answer.
   const frame = s.slice(s.indexOf('function useCellFrame('));
   assert.match(frame, /const askDelete = \(row: LedgerSheetRow\) => setAsking\(\{ key: row\.key, refusal: null \}\);/, 'the ✕ only asks');
