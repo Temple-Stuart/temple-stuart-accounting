@@ -60,7 +60,7 @@ const NOW = new Date('2027-08-10T09:00:00.000Z');
 const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const ROUTINES: RoutinePlanInput[] = [
   // A lined place stop at 08:00: Eggs states its own time of day (08:10) and 25 minutes; Juice states neither.
@@ -668,10 +668,10 @@ test('T11 the answer function: the tag, the planned items and the notes ride the
   const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
   // The rows as the client reads them: one routine row serves the loader's read and the roles read.
   const ROUTINE_ROWS = [
-    { id: 'breakfast', name: 'Breakfast', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null,
+    { id: 'breakfast', name: 'Breakfast', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null,
       steps: [{ id: 'eggs', is_active: true, budget_amount: 6.5, coa_code: '6150', step_order: 1, activity: 'Eggs', time_of_day: time('08:10'), duration_minutes: 25 }] },
-    { id: 'noodles', name: 'Noodles', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: 8, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=13;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
-    { id: 'tea', name: 'Tea', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: 2.5, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=16;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] }, // COALEVELS-01 (2026-11-27): each routine row says its Location (none), as the roles read selects it now
+    { id: 'noodles', name: 'Noodles', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: 8, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=13;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
+    { id: 'tea', name: 'Tea', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: 2.5, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=16;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] }, // COALEVELS-01 (2026-11-27): each routine row says its Location (none), as the roles read selects it now
   ];
   const RECORD_ROW = {
     id: 'rec-eggs', routine_id: null, step_id: 'eggs', occurrence_at: new Date(at(MON, '08:00')), outcome: 'done', done_at: new Date(at(MON, '08:20')), actual_cents: 700, rating: 4, note: null, notes: EGGS_NOTES, actual_minutes: 20,

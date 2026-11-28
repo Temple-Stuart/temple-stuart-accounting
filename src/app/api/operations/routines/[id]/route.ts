@@ -565,7 +565,7 @@ export async function PATCH(
     if (scheduleChanged) {
       const nextTz = (data.timezone as string | undefined) ?? existing.timezone;
       try {
-        const upcoming = expandForward(nextRrule, nextTz, new Date(), 1, scheduleAnchor(effectiveStart), effectiveEnd);
+        const upcoming = expandForward(nextRrule, nextTz, new Date(), 1, existing.removed_days, scheduleAnchor(effectiveStart), effectiveEnd); // ROW-01 (2026-11-29): the plan's removed_days — none is its next
         data.next_due_at = upcoming[0] ?? null;
       } catch (e) {
         console.error('[Routine PATCH] next_due_at recompute failed', e);
@@ -587,8 +587,8 @@ export async function PATCH(
     let rekeyed: RekeyCounts | null = null;
     let movedRecords: { readonly before: StopRecordRow; readonly after: StopRecordRow }[] = [];
     if (clockMoved || zoneMoved || dateMoved) {
-      const before: RekeySchedule = { timezone: existing.timezone, schedule_rrule: existing.schedule_rrule, start_date: existing.start_date, end_date: existing.end_date };
-      const after: RekeySchedule = { timezone: nextTz, schedule_rrule: nextRrule, start_date: effectiveStart, end_date: effectiveEnd };
+      const before: RekeySchedule = { timezone: existing.timezone, schedule_rrule: existing.schedule_rrule, start_date: existing.start_date, end_date: existing.end_date, removed_days: existing.removed_days };
+      const after: RekeySchedule = { timezone: nextTz, schedule_rrule: nextRrule, start_date: effectiveStart, end_date: effectiveEnd, removed_days: existing.removed_days }; // ROW-01 (2026-11-29): the plan's removed days, on both sides — an edit here never changes them
       try {
         const outcome = await prisma.$transaction(async (tx) => {
           await lockRoutine(tx, id, user.id);

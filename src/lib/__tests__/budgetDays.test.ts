@@ -26,7 +26,7 @@ const DAILY_08 = 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0;BYSECOND=0';
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string }): RoutinePlanInput => ({
   name: `Routine ${over.id}`, entityId: 'ent-p', entityType: 'personal', timezone: 'UTC', scheduleRrule: DAILY_08,
-  startDate: '2026-01-01', endDate: null, budgetAmount: 15, coaCode: '6150', steps: [], startTime: null, endTime: null, role: 'none', ...over, // SUPERSEDE-01c (2026-11-08): the role, stated — a plain stop
+  startDate: '2026-01-01', endDate: null, removedDays: [], budgetAmount: 15, coaCode: '6150', steps: [], startTime: null, endTime: null, role: 'none', ...over, // SUPERSEDE-01c (2026-11-08): the role, stated — a plain stop
 });
 const task = (over: Partial<TaskPlanInput> & { id: string }): TaskPlanInput => ({
   title: `Task ${over.id}`, entityId: 'ent-p', entityType: 'personal', status: 'open', estimatedCostUsd: '50.00', coaCode: '6300', planItems: [], ...over,
@@ -551,7 +551,7 @@ test('SUPERSEDE-01b ONE EXPANSION — routineOccurrencesOf answers what expandBe
   if (!ok.ok) return;
   assert.deepEqual(
     ok.occurrences.map((d) => d.toISOString()),
-    expandBetween(DAILY_08, 'Asia/Bangkok', windowFrom, windowTo, scheduleAnchor('2026-01-01')).map((d) => d.toISOString()),
+    expandBetween(DAILY_08, 'Asia/Bangkok', windowFrom, windowTo, [], scheduleAnchor('2026-01-01')).map((d) => d.toISOString()),
     'the one expansion, anchored on the start date — nothing added, nothing dropped',
   );
   assert.deepEqual(ok.occurrences.map((d) => d.toISOString()), ['2026-10-05T01:00:00.000Z', '2026-10-06T01:00:00.000Z', '2026-10-07T01:00:00.000Z'], '08:00 Bangkok is 01:00Z, one a day');

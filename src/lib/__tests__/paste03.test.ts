@@ -60,7 +60,7 @@ const NOW = new Date('2027-08-10T09:00:00.000Z');
 const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, scheduleRrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', startDate: null, endDate: null,
+  entityId: 'P', entityType: 'personal', timezone: NBO, scheduleRrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', startDate: null, endDate: null, removedDays: [],
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, role: 'place', steps: [], ...over,
 });
 type Step = RoutinePlanInput['steps'][number];

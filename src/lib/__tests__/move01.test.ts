@@ -48,7 +48,7 @@ const MIGRATION = `prisma/migrations/${MIGRATION_DIR}/migration.sql`;
 const NOW = new Date('2026-10-19T05:00:00.000Z');
 const DATE = '2026-10-22';
 const r = (o: Partial<MoveRoutine> & { id: string; name: string }): MoveRoutine => ({
-  schedule_rrule: 'FREQ=DAILY;BYHOUR=21;BYMINUTE=0;BYSECOND=0', timezone: 'Asia/Bangkok', start_date: null, end_date: null,
+  schedule_rrule: 'FREQ=DAILY;BYHOUR=21;BYMINUTE=0;BYSECOND=0', timezone: 'Asia/Bangkok', start_date: null, end_date: null, removed_days: [],
   start_time: '1970-01-01T21:00:00.000Z', end_time: '1970-01-01T23:59:00.000Z', is_active: true, role: 'none' /* ALLDAY-01 (2026-10-19): the plan reads the role — a charge is left alone (allday01 T6) */, ...o,
 });
 const ROUTINES: MoveRoutine[] = [
@@ -85,8 +85,8 @@ test('T1 the plan by value: ends renamed at date−1, copies at the row\'s times
   assert.equal(renamedWords('Gym', '2026-10-21'), 'Gym (to 2026-10-21)');
   // The copies: the row's clock in the rule (withClock), the window as given — Dinner's crosses midnight; Gym's first day is the Monday after a Thursday move.
   assert.deepEqual(p.copies, [
-    { from_id: 'a', name: 'Dinner', schedule_rrule: 'FREQ=DAILY;BYHOUR=22;BYMINUTE=0;BYSECOND=0', start_time: '22:00', end_time: '01:00', start_date: DATE, end_date: null, first_day: DATE, overnight: true },
-    { from_id: 'b', name: 'Gym', schedule_rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;BYHOUR=7;BYMINUTE=30;BYSECOND=0', start_time: '07:30', end_time: '08:30', start_date: DATE, end_date: null, first_day: '2026-10-26', overnight: false },
+    { from_id: 'a', name: 'Dinner', schedule_rrule: 'FREQ=DAILY;BYHOUR=22;BYMINUTE=0;BYSECOND=0', start_time: '22:00', end_time: '01:00', start_date: DATE, end_date: null, removed_days: [], first_day: DATE, overnight: true }, // ROW-01 (2026-11-29): a copy carries the old routine's removed days from its first day there — none here
+    { from_id: 'b', name: 'Gym', schedule_rrule: 'FREQ=WEEKLY;BYDAY=MO,WE;BYHOUR=7;BYMINUTE=30;BYSECOND=0', start_time: '07:30', end_time: '08:30', start_date: DATE, end_date: null, removed_days: [], first_day: '2026-10-26', overnight: false },
   ]);
   assert.deepEqual(p.rezoned.map((z) => z.name), ['Massage', 'Later']);
   assert.deepEqual(p.rows.map((row) => [row.name, row.kind, row.carry, row.copy?.first_day ?? null]), [['Dinner', 'ends', true, DATE], ['Gym', 'ends', true, '2026-10-26'], ['Massage', 'rezoned', false, null], ['Later', 'rezoned', false, null], ['Ends later', 'ends', false, null]]);
@@ -237,39 +237,39 @@ test('T5 the audit type: the enum value last, the one ADD VALUE line applied at 
   // JOURNAL-04 (2026-10-19): the evening answers' migration followed (the newest); the order below moved by one.
   // DOCUMENTS-02 (Alex, 2026-10-30): the reconciliation's supersession — the newest; every position above moved by one.
   // HOME-SERVICES-02 (2026-11-16): its migration, 20261116132400_home_services_02_answers (proposals gains answers), is the newest now — every position read from the end below moved by one, and a message that says "the newest" names the one before it.
-  // TIMESHEET-04a (2026-11-27): its migration, 20261127160000_timesheet_04_tag_items_notes (three columns — a vendor's Instagram tag, a plan's planned items, a stop's notes), is the newest now — every position read from the end below moved by one more. COALEVELS-01 (2026-11-27): and its migration, 20261127230000_coa_levels_01_sub_accounts_location (a table of the chart's sub-accounts, and a routine's Location), is the newest now — every position moved by one more again.
-  assert.equal(dirs[dirs.length - 20], MIGRATION_DIR, 'the migration before the newest (JOURNAL-04 followed)');
-  assert.equal(dirs[dirs.length - 19], '20261019210000_journal_04_evening_answers', 'the migration before the newest (LEDGER-03 followed)');
+  // TIMESHEET-04a (2026-11-27): its migration, 20261127160000_timesheet_04_tag_items_notes (three columns — a vendor's Instagram tag, a plan's planned items, a stop's notes), is the newest now — every position read from the end below moved by one more. COALEVELS-01 (2026-11-27): and its migration, 20261127230000_coa_levels_01_sub_accounts_location (a table of the chart's sub-accounts, and a routine's Location), is the newest now — every position moved by one more again. ROW-01 (2026-11-29): and its migration, 20261129100000_row_01_removed_days (a routine's removed days), is the newest now — every position moved by one more again.
+  assert.equal(dirs[dirs.length - 21], MIGRATION_DIR, 'the migration before the newest (JOURNAL-04 followed)');
+  assert.equal(dirs[dirs.length - 20], '20261019210000_journal_04_evening_answers', 'the migration before the newest (LEDGER-03 followed)');
   // LEDGER-03 (Alex, 2026-10-19): two audit values for the planned-item link — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 18], '20261019230000_ledger_03_planned_item_link_audit', 'the migration before the newest (BACKLOG-01 followed)');
+  assert.equal(dirs[dirs.length - 19], '20261019230000_ledger_03_planned_item_link_audit', 'the migration before the newest (BACKLOG-01 followed)');
   // BACKLOG-01 (Alex, 2026-10-20): the capture's columns and the four statuses — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 17], '20261020120000_backlog_01_capture', 'the migration before the newest (BACKLOG-01b followed)');
+  assert.equal(dirs[dirs.length - 18], '20261020120000_backlog_01_capture', 'the migration before the newest (BACKLOG-01b followed)');
   // BACKLOG-01b (Alex, 2026-10-20): the brief's three columns — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 16], '20261020140000_backlog_01b_brief', 'the migration before the newest (JOURNAL-06 followed)');
+  assert.equal(dirs[dirs.length - 17], '20261020140000_backlog_01b_brief', 'the migration before the newest (JOURNAL-06 followed)');
   // JOURNAL-06 (Alex, 2026-10-20): the evening's five columns, the two CHECKs re-made — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 15], '20261020150000_journal_06_reflection', 'the migration before the newest (BACKLOG-02 followed)');
+  assert.equal(dirs[dirs.length - 16], '20261020150000_journal_06_reflection', 'the migration before the newest (BACKLOG-02 followed)');
   // BACKLOG-02 (Alex, 2026-10-20): the reorder route's one audit value — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 14], '20261020160000_backlog_02_reranked', 'the migration before the newest (DOCUMENTS-01 followed)');
+  assert.equal(dirs[dirs.length - 15], '20261020160000_backlog_02_reranked', 'the migration before the newest (DOCUMENTS-01 followed)');
   // DOCUMENTS-01 (Alex, 2026-10-28): source_documents, the receipt on its posting — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 13], '20261028120000_documents_01_source_documents', 'the migration before the newest (DOCUMENTS-02 followed)');
-  assert.equal(dirs[dirs.length - 12], '20261030120000_documents_02_reconciliation_supersession', 'the migration before the newest (FX-01 followed)');
+  assert.equal(dirs[dirs.length - 14], '20261028120000_documents_01_source_documents', 'the migration before the newest (DOCUMENTS-02 followed)');
+  assert.equal(dirs[dirs.length - 13], '20261030120000_documents_02_reconciliation_supersession', 'the migration before the newest (FX-01 followed)');
   // FX-01 (2026-10-30): the transactions currency migration followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 11], '20261030150000_fx_01_transactions_currency', 'the migration before the newest (TRAVEL-02b followed)');
+  assert.equal(dirs[dirs.length - 12], '20261030150000_fx_01_transactions_currency', 'the migration before the newest (TRAVEL-02b followed)');
   // TRAVEL-02b (2026-11-03): travel_expenses and the sixth link kind followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 10], '20261103120000_travel_02b_travel_expenses', 'the migration before the newest (TRAVEL-02c followed)');
+  assert.equal(dirs[dirs.length - 11], '20261103120000_travel_02b_travel_expenses', 'the migration before the newest (TRAVEL-02c followed)');
   // TRAVEL-02c (2026-11-03): living_baselines and the seventh link kind followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 9], '20261103200000_travel_02c_stay_link_living_baselines', 'the migration before the newest (ONE-FORM-01 followed)');
+  assert.equal(dirs[dirs.length - 10], '20261103200000_travel_02c_stay_link_living_baselines', 'the migration before the newest (ONE-FORM-01 followed)');
   // ONE-FORM-01 (2026-11-06): the sixth need, 'close', followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 8], '20261106120000_one_form_01_close_need', 'the migration before the newest (CRM-01a followed)');
+  assert.equal(dirs[dirs.length - 9], '20261106120000_one_form_01_close_need', 'the migration before the newest (CRM-01a followed)');
   // CRM-01a (2026-11-07): crm_contacts, the CRM's working table, followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 7], '20261106150000_crm_01a_crm_contacts', 'right before CRM-02\'s');
+  assert.equal(dirs[dirs.length - 8], '20261106150000_crm_01a_crm_contacts', 'right before CRM-02\'s');
   // CRM-02 (2026-11-07): crm_forms and crm_form_submissions, the intake form's two tables, followed — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 6], '20261107212000_crm_02_intake_forms', 'right before SERVICES-01\'s');
+  assert.equal(dirs[dirs.length - 7], '20261107212000_crm_02_intake_forms', 'right before SERVICES-01\'s');
   // SERVICES-01 (2026-11-08): proposals_need_chk gains 'bookkeeping' — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 5], '20261108111500_services_01_bookkeeping_need', 'right before CASH-02a\'s');
+  assert.equal(dirs[dirs.length - 6], '20261108111500_services_01_bookkeeping_need', 'right before CASH-02a\'s');
   // CASH-02a (2026-11-08): travel_expenses gains paid_with — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 4], '20261108120000_cash_02a_paid_with', 'the newest migration');
-  assert.equal(dirs[dirs.length - 21], '20261018120000_routine_02b_rekeyed_audit_type');
+  assert.equal(dirs[dirs.length - 5], '20261108120000_cash_02a_paid_with', 'the newest migration');
+  assert.equal(dirs[dirs.length - 22], '20261018120000_routine_02b_rekeyed_audit_type');
   const sql = code(MIGRATION);
   assert.equal(sql.trim(), `ALTER TYPE "AuditActionType" ADD VALUE IF NOT EXISTS 'operations_routines_moved';`, 'the one line and nothing else');
   assert.match(comments(MIGRATION), /applied at deploy/);

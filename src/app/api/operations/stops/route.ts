@@ -123,11 +123,11 @@ export async function POST(request: NextRequest) {
     // The plan is the caller's own — an id that is no UUID, another user's plan and a missing one get the same 404 (nothing reaches Prisma malformed).
     if (!isValidUuid(v.id)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    let routine: { id: string; name: string; timezone: string; schedule_rrule: string; start_date: Date | null; end_date: Date | null; is_active: boolean; role: string };
+    let routine: { id: string; name: string; timezone: string; schedule_rrule: string; start_date: Date | null; end_date: Date | null; removed_days: Date[]; is_active: boolean; role: string };
     if (v.kind === 'routine_line') {
       const step = await prisma.operations_routine_steps.findFirst({
         where: { id: v.id, routine: { user_id: user.id } },
-        select: { id: true, is_active: true, routine: { select: { id: true, name: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, is_active: true, role: true } } },
+        select: { id: true, is_active: true, routine: { select: { id: true, name: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, removed_days: true, is_active: true, role: true } } },
       });
       if (!step) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       if (!step.is_active) return NextResponse.json({ error: 'Validation', field: 'id', message: ARCHIVED_LINE_WORDS }, { status: 400 });
@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
     } else {
       const r = await prisma.operations_routines.findFirst({
         where: { id: v.id, user_id: user.id },
-        select: { id: true, name: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, is_active: true, role: true, steps: { where: { is_active: true }, select: { id: true }, take: 1 } },
+        select: { id: true, name: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, removed_days: true, is_active: true, role: true, steps: { where: { is_active: true }, select: { id: true }, take: 1 } },
       });
       if (!r) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       if (r.steps.length > 0) return NextResponse.json({ error: 'Validation', field: 'id', message: LINES_WORDS }, { status: 400 });

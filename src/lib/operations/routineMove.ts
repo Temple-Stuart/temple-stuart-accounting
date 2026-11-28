@@ -30,7 +30,9 @@
  *     midnight: an end before the start ends the next day (Alex 2 yes); an
  *     end equal to the start is an empty window, refused. Its first day is
  *     the first occurrence on/after the date in the new zone; none before
- *     its end refuses — nothing to copy.
+ *     its end refuses — nothing to copy. ROW-01 (Alex, 2026-11-29): on none
+ *     of the old routine's removed days — and the copy carries each of them
+ *     on or after its first day there (the date, its start_date).
  *   · RE-ZONED: a current routine that starts on/after the date, a one-off
  *     included — the zone alone changes; its clock stays.
  *   · THE STAY (optional): a place with its last day (stayInput, the one
@@ -56,7 +58,7 @@ import { shiftDay } from '@/lib/budget/reportView';
 import { instantToZoned, zonedToInstant } from '@/lib/time';
 import {
   EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS,
-  canonicalZone, classifyCadence, clockOfRule, clockOfTime, clockWords, endDayOf, expandForward, isOnceRRule, scheduleAnchor, withClock, zoneNotListedWords,
+  canonicalZone, classifyCadence, clockOfRule, clockOfTime, clockWords, endDayOf, expandForward, isOnceRRule, removedDayOf, scheduleAnchor, withClock, zoneNotListedWords,
   type Clock,
 } from './rruleHelpers';
 import { coveringStay, meeting, overlapWords, stayInput, type StayRow } from './stay';
@@ -70,6 +72,8 @@ export interface MoveRoutine {
   readonly timezone: string;
   readonly start_date: Date | string | null;
   readonly end_date: Date | string | null;
+  /** ROW-01 (Alex, 2026-11-29): the days the routine does not happen — a copy carries them from its first day there. */
+  readonly removed_days: readonly (Date | string)[];
   readonly start_time: Date | string | null;
   readonly end_time: Date | string | null;
   readonly is_active: boolean;
@@ -107,6 +111,8 @@ export interface MoveCopy {
   readonly end_time: string;
   readonly start_date: string;
   readonly end_date: string | null;
+  /** ROW-01 (Alex, 2026-11-29): the old routine's removed days on or after the copy's first day there (its start_date), 'YYYY-MM-DD', each once, in order. */
+  readonly removed_days: readonly string[];
   /** The first occurrence's local day in the new zone. */
   readonly first_day: string;
   /** The end is before the start: the window ends the next day. */
@@ -257,10 +263,10 @@ export function moveWords(p: { readonly ends: readonly unknown[]; readonly copie
 
 const minutesOf = (c: Clock): number => c.hour * 60 + c.minute;
 
-/** The copy's first day: the first occurrence on/after the date in the new zone (probed from the day before — expandForward compares floating times), or null. */
-function firstDayOf(rrule: string, zone: string, date: string, endDate: string | null): string | null {
+/** The copy's first day: the first occurrence on/after the date in the new zone (probed from the day before — expandForward compares floating times), or null. ROW-01 (2026-11-29): on none of the old routine's removed days. */
+function firstDayOf(rrule: string, zone: string, date: string, endDate: string | null, removedDays: readonly (Date | string)[]): string | null {
   const probe = zonedToInstant(shiftDay(date, -1), '00:00', zone);
-  const found = expandForward(rrule, zone, probe, 8, scheduleAnchor(date), endDate).find((d) => instantToZoned(d, zone).date >= date);
+  const found = expandForward(rrule, zone, probe, 8, removedDays, scheduleAnchor(date), endDate).find((d) => instantToZoned(d, zone).date >= date);
   return found === undefined ? null : instantToZoned(found, zone).date;
 }
 
@@ -318,9 +324,11 @@ export function planMove(input: MoveInput): MovePlan {
       const oldEnd = endDayOf(r.end_date);
       const endDate = oldEnd !== null && oldEnd >= date ? oldEnd : null;
       const rrule = withClock(r.schedule_rrule, start);
-      const firstDay = firstDayOf(rrule, zone, date, endDate);
+      const firstDay = firstDayOf(rrule, zone, date, endDate, r.removed_days);
       if (firstDay === null) return refuse(400, `routines[${idx}].id`, noOccurrenceWords(r.name, date, endDate));
-      copy = { from_id: r.id, name: r.name, schedule_rrule: rrule, start_time: clockWords(start), end_time: clockWords(end), start_date: date, end_date: endDate, first_day: firstDay, overnight: minutesOf(end) < minutesOf(start) };
+      // ROW-01 (2026-11-29): the copy carries the old routine's removed days from its first day there — the date, its start_date — so it skips each day the old one skipped.
+      const removedDays = [...new Set(r.removed_days.map(removedDayOf))].filter((d) => d >= date).sort();
+      copy = { from_id: r.id, name: r.name, schedule_rrule: rrule, start_time: clockWords(start), end_time: clockWords(end), start_date: date, end_date: endDate, removed_days: removedDays, first_day: firstDay, overnight: minutesOf(end) < minutesOf(start) };
       copies.push(copy);
     }
     rows.push({ id: r.id, name: r.name, cadence, kind: 'ends', carry: e.carry, copy });

@@ -69,7 +69,7 @@ const bkkRoutine = (over: Partial<RoutineRow> & { id: string; clock: string; rol
   const { clock, ...rest } = over;
   return {
     name: rest.id, budget_amount: null, coa_code: null, schedule_rrule: `FREQ=DAILY;BYHOUR=${Number(clock.slice(0, 2))};BYMINUTE=${Number(clock.slice(3, 5))};BYSECOND=0`,
-    timezone: 'Asia/Bangkok', start_date: utcMidnight('2026-01-01'), end_date: null, start_time: null, end_time: null, steps: [], ...rest,
+    timezone: 'Asia/Bangkok', start_date: utcMidnight('2026-01-01'), end_date: null, removed_days: [], start_time: null, end_time: null, steps: [], ...rest,
   };
 };
 /**
@@ -181,7 +181,7 @@ test('B readTravelBlocks reads [from − 2 d, to + 2 d) for BOTH reads — every
   const narrow = fakeDb([RED_EYE], []);
   assert.deepEqual(await readPlannedTravel(narrow.db, 'u-1', daysRangeOf('2026-11-01', '2026-11-01')), []);
   // Reading wider never marks a window no block overlaps: the 06:00 Makassar occurrence of Nov 1 is inside the red-eye; 07:00 is not.
-  const at6 = { id: 'walk', name: 'Walk', entityId: 'ent-p', entityType: 'personal', timezone: 'Asia/Makassar', scheduleRrule: 'FREQ=DAILY;BYHOUR=6;BYMINUTE=0;BYSECOND=0', startDate: '2026-01-01', endDate: null, budgetAmount: null, coaCode: null, startTime: null, endTime: null, role: 'none', steps: [] } as const satisfies RoutinePlanInput;
+  const at6 = { id: 'walk', name: 'Walk', entityId: 'ent-p', entityType: 'personal', timezone: 'Asia/Makassar', scheduleRrule: 'FREQ=DAILY;BYHOUR=6;BYMINUTE=0;BYSECOND=0', startDate: '2026-01-01', endDate: null, removedDays: [], budgetAmount: null, coaCode: null, startTime: null, endTime: null, role: 'none', steps: [] } as const satisfies RoutinePlanInput;
   const at7 = { ...at6, id: 'run', scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0' } as const satisfies RoutinePlanInput;
   const s = routineSupersessionOf([at6, at7], '2026-11-01', '2026-11-01', read.blocks, new Set());
   assert.deepEqual([...s.marks.keys()], [occurrenceKey({ routineId: 'walk', lineId: null, instant: mks('2026-11-01', '06:00') })]);

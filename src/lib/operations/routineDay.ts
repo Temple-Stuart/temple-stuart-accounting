@@ -43,6 +43,8 @@ export interface RoutineDayInput {
   /** @db.Date — the instant of UTC midnight on the day. */
   readonly start_date: Date | null;
   readonly end_date: Date | null;
+  /** ROW-01 (Alex, 2026-11-29): the days it does not happen (@db.Date[]) — such a day holds no occurrence. */
+  readonly removed_days: readonly (Date | string)[];
 }
 
 export type RoutineDay =
@@ -103,7 +105,7 @@ export function routineDay(r: RoutineDayInput, day: LocalDay | null, now: Date):
   let occurrences: Date[];
   try {
     // ONEOFF-01: anchored on the routine's start_date — the one mechanism.
-    occurrences = expandBetween(r.schedule_rrule, r.timezone, windowFrom, windowTo, scheduleAnchor(r.start_date));
+    occurrences = expandBetween(r.schedule_rrule, r.timezone, windowFrom, windowTo, r.removed_days, scheduleAnchor(r.start_date));
   } catch (error) {
     return { kind: 'refused', reason: 'schedule does not parse', detail: `${JSON.stringify(r.schedule_rrule)}: ${messageOf(error)}` };
   }

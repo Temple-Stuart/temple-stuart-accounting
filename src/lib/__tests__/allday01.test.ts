@@ -112,17 +112,17 @@ test('T1 the rule by value: ALL_DAY_CLOCK, allDayTimeInput, withRole, the compil
 test('T2 the readers with the derived clock: the day card\'s reader and its band, the budget\'s lines, the hub\'s tiles, the evaluator — each on the date', () => {
   const now = new Date('2026-11-11T20:00:00.000Z');
   // The day card's reader (routineDay): Nov 11 in LA holds the occurrence at local midnight — 08:00Z (PST).
-  const la = routineDay({ timezone: LA, schedule_rrule: APPLE_RULE, start_date: null, end_date: null }, '2026-11-11', now);
+  const la = routineDay({ timezone: LA, schedule_rrule: APPLE_RULE, start_date: null, end_date: null, removed_days: [] }, '2026-11-11', now);
   assert.deepEqual(la, { kind: 'occurrence', day: '2026-11-11', expectedAt: new Date('2026-11-11T08:00:00.000Z') });
-  assert.equal(routineDay({ timezone: LA, schedule_rrule: APPLE_RULE, start_date: null, end_date: null }, '2026-11-10', now).kind, 'none', 'not the day before');
+  assert.equal(routineDay({ timezone: LA, schedule_rrule: APPLE_RULE, start_date: null, end_date: null, removed_days: [] }, '2026-11-10', now).kind, 'none', 'not the day before');
   // In Bangkok the same rule is 17:00Z the day before — still Nov 11 there.
-  const bkk = routineDay({ timezone: BKK, schedule_rrule: APPLE_RULE, start_date: null, end_date: null }, '2026-11-11', now);
+  const bkk = routineDay({ timezone: BKK, schedule_rrule: APPLE_RULE, start_date: null, end_date: null, removed_days: [] }, '2026-11-11', now);
   assert.deepEqual(bkk, { kind: 'occurrence', day: '2026-11-11', expectedAt: new Date('2026-11-10T17:00:00.000Z') });
   // The band: the card puts the entry under allDay by its role, at 00:00, with its line's amount.
   const routine: Routine = {
     id: 'apple', user_id: 'u', entity_id: 'P', name: 'Apple storage', description: null, schedule_rrule: APPLE_RULE, timezone: BKK,
     next_due_at: null, last_evaluated_at: null, last_completed_at: null, consecutive_completion_streak: 0, consecutive_miss_streak: 0,
-    ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, start_time: null, end_time: null, is_active: true,
+    ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, removed_days: [], start_time: null, end_time: null, is_active: true,
     created_at: '2026-09-01T00:00:00.000Z', updated_at: '2026-09-01T00:00:00.000Z', created_by: null, budget_amount: '2.99', coa_code: '5100', location: null, steps: [], role: 'all_day',
   };
   const entry: TodayRoutineEntry = { routine, expected_at: '2026-11-10T17:00:00.000Z', status: 'pending', completion: null };
@@ -134,14 +134,14 @@ test('T2 the readers with the derived clock: the day card\'s reader and its band
   assert.deepEqual(card.allDay.map((s) => [s.label, s.role, s.time, s.cents]), [['Apple storage', 'all_day', '00:00', 299]]);
   assert.equal(card.stops.length, 0, 'not a stop'); assert.equal(card.allDayCents, 299);
   // The budget: the line lands on Nov 11 in LA.
-  const budget = buildRoutineBudgetLines([{ id: 'apple', name: 'Apple storage', entityId: 'P', entityType: 'personal', timezone: LA, scheduleRrule: APPLE_RULE, startDate: null, endDate: null, budgetAmount: '2.99', coaCode: 'P-5100', steps: [], startTime: null, endTime: null, role: 'all_day' }], '2026-11-01', '2026-11-30'); // SUPERSEDE-01c (2026-11-08): the role, stated — a charge on a date
+  const budget = buildRoutineBudgetLines([{ id: 'apple', name: 'Apple storage', entityId: 'P', entityType: 'personal', timezone: LA, scheduleRrule: APPLE_RULE, startDate: null, endDate: null, removedDays: [], budgetAmount: '2.99', coaCode: 'P-5100', steps: [], startTime: null, endTime: null, role: 'all_day' }], '2026-11-01', '2026-11-30'); // SUPERSEDE-01c (2026-11-08): the role, stated — a charge on a date
   assert.deepEqual(budget.lines.map((l) => [l.day, l.cents]), [['2026-11-11', 299]]);
   assert.equal(budget.notPlaced.length, 0);
   // The hub: a routine with no stored window is an all-day tile on its date (mapOperationsRoutines.ts, PR-Ops-5.8), not an hourly block.
   const tiles = mapOperationsRoutines({ routines: [{ routine_id: 'apple', name: 'Apple storage', entity_id: 'P', timezone: LA, start_time: null, end_time: null, occurrences: ['2026-11-11T08:00:00.000Z'], coa_code: 'P-5100', budget_amount: 2.99, cadence: 'monthly' }], truncated: false });
   assert.equal(tiles.length, 1); assert.equal(tiles[0].startDate, '2026-11-11'); assert.equal(tiles[0].startTime, undefined, 'the all-day row');
   // The evaluator: expected on the date, never a miss (TASKS-ONE-02), the next at the derived clock.
-  const w = evaluateWindow({ schedule_rrule: APPLE_RULE, timezone: LA, start_date: null, end_date: null, fail_threshold_minutes: 30, role: 'all_day' }, new Date('2026-11-10T00:00:00.000Z'), now);
+  const w = evaluateWindow({ schedule_rrule: APPLE_RULE, timezone: LA, start_date: null, end_date: null, removed_days: [], fail_threshold_minutes: 30, role: 'all_day' }, new Date('2026-11-10T00:00:00.000Z'), now);
   assert.deepEqual(w.expected, [new Date('2026-11-11T08:00:00.000Z')]); assert.deepEqual(w.misses, []); assert.deepEqual(w.nextDueAt, new Date('2026-12-11T08:00:00.000Z'));
 });
 
@@ -229,7 +229,7 @@ test('T6 the move leaves charges alone: not rows, listed under their own line, a
   const NOW = new Date('2026-10-19T05:00:00.000Z');
   const DATE = '2026-10-22';
   const r = (o: Partial<MoveRoutine> & { id: string; name: string }): MoveRoutine => ({
-    schedule_rrule: 'FREQ=DAILY;BYHOUR=21;BYMINUTE=0;BYSECOND=0', timezone: BKK, start_date: null, end_date: null,
+    schedule_rrule: 'FREQ=DAILY;BYHOUR=21;BYMINUTE=0;BYSECOND=0', timezone: BKK, start_date: null, end_date: null, removed_days: [],
     start_time: '1970-01-01T21:00:00.000Z', end_time: '1970-01-01T23:59:00.000Z', is_active: true, role: 'none', ...o,
   });
   const routines = [

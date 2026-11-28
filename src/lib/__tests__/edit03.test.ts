@@ -81,7 +81,7 @@ const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.
 /** A routine's clock as the database's @db.Time reads into JSON. */
 const timeJson = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const line = (id: string, budgetAmount: number, coaCode: string, durationMinutes: number | null) => ({ id, stepOrder: 1, budgetAmount, coaCode, durationMinutes, timeOfDay: null });
 const ROUTINES: RoutinePlanInput[] = [

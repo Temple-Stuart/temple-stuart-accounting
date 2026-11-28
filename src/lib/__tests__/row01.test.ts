@@ -3,6 +3,8 @@
  *
  * PART 1 — no cell and no ✕ of a row reaches its plan's other days (src/lib/operations/ledger.ts cellOpens, cellReachWords, planCellWrite,
  * rowDeleteOf; the sheet's frame, ledger/LedgerSection.tsx; its writers, ledger/cellSaves.ts). Each part's tests land in the commit that builds it.
+ * PART 2 — a plan can skip a day: operations_routines.removed_days, required by both expansions (src/lib/operations/rruleHelpers.ts
+ * expandForward, expandBetween), passed by every caller from the plan's own read.
  *
  * HERMETIC, on edit02.test.ts's model — no database, no network, the only clock the one handed in. The rules are DRIVEN directly over made-up
  * rows; the screens are anchored to their source with comments stripped (the reader law). Every plan, vendor, day and amount below is invented.
@@ -11,10 +13,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { code } from '../sourceText';
-import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
+import { buildRoutineBudgetLines, dayWindow, type RoutinePlanInput } from '../budget/days';
 import { buildRoutineOpenLines } from '../budget/openLines';
 import type { RoutineWords } from '../budget/planLines';
-import { isOnceRRule } from '../operations/rruleHelpers';
+import { expandBetween, expandForward, isOnceRRule, removedDayOf, withoutRemoved } from '../operations/rruleHelpers';
+import { routineDay } from '../operations/routineDay';
+import { occurrenceCheck } from '../operations/linkOccurrence';
+import { planMove, type MoveRoutine } from '../operations/routineMove';
+import { instantToZoned } from '../time';
 import type { StopRecordRow } from '../operations/stopRecord';
 import * as sheet from '../operations/ledger';
 import {
@@ -62,7 +68,7 @@ const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.
 /** A routine's clock as the database's @db.Time reads into JSON. */
 const timeJson = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const line = (id: string, budgetAmount: number, coaCode: string, durationMinutes: number | null) => ({ id, stepOrder: 1, budgetAmount, coaCode, durationMinutes, timeOfDay: null });
 const ROUTINES: RoutinePlanInput[] = [
@@ -221,4 +227,117 @@ test('R4 the ✕ on a day of a repeating plan never deletes the plan — it answ
   assert.match(s, /const questionOf = \(row: LedgerSheetRow\): string \| null => \{ const target = deleteOf\(row\); return target === null \? null : target\.kind === 'refused' \? target\.words : target\.question; \};/);
   assert.match(code(SAVES), /if \(target\.kind === 'refused'\) return \{ ok: false, words: target\.words \};\n\s*if \(target\.kind === 'routine'\) return savedOf\(await deleteRoutine\(target\.routineId\)\);/);
   assert.ok(code(SHEET_RULES).includes("if (editing.plan && !editing.once) return { kind: 'refused', words: REPEATING_ROW_WORDS(editing.routineName) };"));
+});
+
+// ── PART 2 — A PLAN CAN SKIP A DAY ───────────────────────────────────────────
+
+const HELPERS = 'src/lib/operations/rruleHelpers.ts';
+const LA = 'America/Los_Angeles'; // PST, UTC−8, before its clocks change on 2027-03-14
+const BKK = 'Asia/Bangkok'; // UTC+7 the year round
+const iso = (ds: readonly Date[]): string[] => ds.map((d) => d.toISOString());
+const daysIn = (ds: readonly Date[], zone: string): string[] => ds.map((d) => instantToZoned(d, zone).date);
+const GYM_RULE = 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0';
+
+// ── R5 · expandBetween DROPS A REMOVED DAY AND KEEPS THE NEXT (ruling 2.2) ───
+
+test('R5 expandBetween drops every occurrence on a removed day — the day read in the plan’s own zone, the day the sheet prints in DATE — and keeps the next; in two zones, and across a midnight both ways', () => {
+  const { windowFrom, windowTo } = dayWindow('2027-03-04', '2027-03-07');
+  // Nairobi, daily at 07:00 (04:00Z): the removed day alone goes.
+  assert.deepEqual(daysIn(expandBetween(GYM_RULE, NBO, windowFrom, windowTo, []), NBO), ['2027-03-04', '2027-03-05', '2027-03-06', '2027-03-07']);
+  assert.deepEqual(daysIn(expandBetween(GYM_RULE, NBO, windowFrom, windowTo, ['2027-03-05']), NBO), ['2027-03-04', '2027-03-06', '2027-03-07']);
+  // The day as the database holds it (@db.Date — UTC midnight) and as a row that crossed as JSON: the same day.
+  assert.deepEqual(expandBetween(GYM_RULE, NBO, windowFrom, windowTo, [new Date('2027-03-05T00:00:00.000Z')]), expandBetween(GYM_RULE, NBO, windowFrom, windowTo, ['2027-03-05T00:00:00.000Z']));
+  // Across a midnight, west: 23:30 in Los Angeles on Mar 4 is 07:30Z on Mar 5 — removing the LOCAL Mar 4 drops it; Mar 5's own stays.
+  const late = 'FREQ=DAILY;BYHOUR=23;BYMINUTE=30';
+  const lateAll = expandBetween(late, LA, windowFrom, windowTo, []);
+  assert.equal(lateAll[0].toISOString(), '2027-03-05T07:30:00.000Z');
+  assert.deepEqual(daysIn(expandBetween(late, LA, windowFrom, windowTo, ['2027-03-04']), LA), ['2027-03-05', '2027-03-06', '2027-03-07']);
+  // Across a midnight, east: 06:00 in Bangkok on Mar 5 is 23:00Z on Mar 4 — removing the LOCAL Mar 5 drops it, whatever its UTC day.
+  const early = expandBetween('FREQ=DAILY;BYHOUR=6;BYMINUTE=0', BKK, windowFrom, windowTo, ['2027-03-05']);
+  assert.ok(!iso(early).includes('2027-03-04T23:00:00.000Z'), 'the Mar 5 06:00 Bangkok occurrence — 23:00Z on Mar 4 — is gone');
+  assert.deepEqual(daysIn(early, BKK), ['2027-03-04', '2027-03-06', '2027-03-07']);
+  // The day the sheet prints: the budget dates its lines by the same reading — Morning Gym's removed Friday has no line and no row; Thursday stands.
+  const skipping = ROUTINES.map((r) => (r.id === 'gym' ? { ...r, removedDays: [FRI] } : r));
+  const skipped = ledgerOf(input({ lines: buildRoutineBudgetLines(skipping, THU, FRI).lines, open: buildRoutineOpenLines(skipping, THU, FRI).open }));
+  assert.equal(ledger.sheet.some((r) => r.description === 'Morning Gym' && r.day === FRI), true, 'its Friday row stood before the day was removed');
+  assert.equal(skipped.sheet.some((r) => r.description === 'Morning Gym' && r.day === FRI), false, 'no row on the removed day');
+  assert.equal(skipped.sheet.some((r) => r.description === 'Morning Gym' && r.day === THU), true, 'the day before stands');
+  // The day card and a posting's link read the same days: none on the removed day.
+  const plan = { timezone: NBO, schedule_rrule: GYM_RULE, start_date: null, end_date: null, removed_days: [new Date('2027-03-05T00:00:00.000Z')] };
+  assert.equal(routineDay(plan, '2027-03-05', NOW).kind, 'none');
+  assert.equal(routineDay(plan, '2027-03-06', NOW).kind, 'occurrence');
+  const linked = occurrenceCheck({ ...plan, name: 'Morning Gym' }, new Date('2027-03-05T04:00:00.000Z'));
+  assert.ok(!linked.ok && / is not an occurrence of "Morning Gym"$/.test(linked.message), 'a posting is never linked to a removed day');
+  assert.equal(occurrenceCheck({ ...plan, name: 'Morning Gym' }, new Date('2027-03-06T04:00:00.000Z')).ok, true);
+  // A value that is no day is thrown by name, never skipped; none removed leaves every occurrence.
+  assert.throws(() => removedDayOf('someday'), /^ValidationError: removed_days holds "someday" — not a day$/);
+  assert.deepEqual(withoutRemoved(lateAll, LA, []), lateAll);
+});
+
+// ── R6 · expandForward PASSES OVER A REMOVED DAY (ruling 2.2) ────────────────
+
+test('R6 expandForward passes over a removed day and counts only the days the plan happens — the next after a removed day is still found, never none; the end still cuts it', () => {
+  // `after` past the rule's floating 07:00 — expandForward compares floating times (routine02a T1's note).
+  const after = new Date('2027-03-04T08:00:00.000Z');
+  assert.deepEqual(iso(expandForward(GYM_RULE, NBO, after, 1, [])), ['2027-03-05T04:00:00.000Z']);
+  assert.deepEqual(iso(expandForward(GYM_RULE, NBO, after, 1, ['2027-03-05'])), ['2027-03-06T04:00:00.000Z'], 'the next after the removed day');
+  assert.deepEqual(daysIn(expandForward(GYM_RULE, NBO, after, 3, ['2027-03-05', '2027-03-07']), NBO), ['2027-03-06', '2027-03-08', '2027-03-09'], 'three days it happens');
+  assert.deepEqual(daysIn(expandForward(GYM_RULE, NBO, after, 3, ['2027-03-05'], undefined, '2027-03-07'), NBO), ['2027-03-06', '2027-03-07'], 'the end cuts the count');
+  assert.deepEqual(expandForward(GYM_RULE, NBO, after, 0, ['2027-03-05']), [], 'none asked, none given');
+  // In Bangkok, across a midnight: 06:00 on Mar 6 is 23:00Z on Mar 5 — removing the local Mar 6 passes it over.
+  assert.deepEqual(daysIn(expandForward('FREQ=DAILY;BYHOUR=6;BYMINUTE=0', BKK, new Date('2027-03-05T07:00:00.000Z'), 2, ['2027-03-06']), BKK), ['2027-03-07', '2027-03-08']);
+});
+
+// ── R7 · REQUIRED — A CALLER THAT LEAVES THEM OUT DOES NOT COMPILE (ruling 2.2) ──
+
+test('R7 the removed days are a REQUIRED argument of both expansions — ahead of the optional anchor and end, never optional, never defaulted: a caller that leaves them out does not compile (the signatures read as text)', () => {
+  const h = code(HELPERS);
+  assert.match(h, /export function expandForward\(\s*rruleString: string,\s*timezone: string,\s*after: Date,\s*count: number,\s*removedDays: readonly \(Date \| string\)\[\],\s*anchor\?: Date,\s*endDate\?: Date \| string \| null\s*\): Date\[\] \{/);
+  assert.match(h, /export function expandBetween\(\s*rruleString: string,\s*timezone: string,\s*from: Date,\s*to: Date,\s*removedDays: readonly \(Date \| string\)\[\],\s*anchor\?: Date,\s*endDate\?: Date \| string \| null\s*\): Date\[\] \{/);
+  assert.doesNotMatch(h, /removedDays\?|removedDays: [^,)\n]*=/, 'never optional, never an empty default');
+  // Each drops by the plan's local day, as throughEnd reads one; expandForward passes a removed day over before it counts.
+  assert.match(h, /return throughEnd\(withoutRemoved\(raw\.map\(\(d\) => shiftFloatingToZone\(d, timezone\)\), timezone, removedDays\), timezone, endDate\);/);
+  assert.match(h, /if \(kept\.length >= count\) return false;\s*const at = shiftFloatingToZone\(d, timezone\);\s*if \(!removed\.has\(instantToZoned\(at, timezone\)\.date\)\) kept\.push\(at\);\s*return kept\.length < count;/);
+  assert.match(h, /return occurrences\.filter\(\(d\) => !removed\.has\(instantToZoned\(d, timezone\)\.date\)\);/);
+});
+
+// ── R8 · EVERY CALLER PASSES ITS PLAN'S OWN DAYS (ruling 2.3) ────────────────
+
+test('R8 every caller passes its plan’s own removed days and every read that feeds one selects them — a new plan none; MOVE-01’s copy carries the old plan’s from its first day there; the column and its migration are Prisma’s own', () => {
+  const calls: readonly (readonly [string, string])[] = [
+    ['src/app/api/hub/operations-routines/route.ts', 'expandBetween(r.schedule_rrule, r.timezone, from, windowEnd, r.removed_days, scheduleAnchor(r.start_date))'],
+    ['src/app/api/operations/routines/route.ts', 'expandForward(schedule_rrule, timezone, new Date(), 1, [], scheduleAnchor(startResult.value), endDate)'],
+    ['src/app/api/operations/routines/[id]/route.ts', 'expandForward(nextRrule, nextTz, new Date(), 1, existing.removed_days, scheduleAnchor(effectiveStart), effectiveEnd)'],
+    ['src/app/api/operations/routines/[id]/upcoming/route.ts', 'expandForward(routine.schedule_rrule, routine.timezone, new Date(), count, routine.removed_days, scheduleAnchor(routine.start_date))'],
+    ['src/lib/budget/days.ts', 'expandBetween(routine.scheduleRrule, routine.timezone, windowFrom, windowTo, routine.removedDays, scheduleAnchor(routine.startDate))'],
+    ['src/lib/operations/routineDay.ts', 'expandBetween(r.schedule_rrule, r.timezone, windowFrom, windowTo, r.removed_days, scheduleAnchor(r.start_date))'],
+    ['src/lib/operations/routineCompletion.ts', 'expandForward(routine.schedule_rrule, routine.timezone, after, 1, routine.removed_days, scheduleAnchor(routine.start_date), routine.end_date)'],
+    ['src/lib/operations/linkOccurrence.ts', 'expandBetween(routine.schedule_rrule, routine.timezone, windowFrom, windowTo, routine.removed_days, scheduleAnchor(routine.start_date), routine.end_date)'],
+    ['src/lib/operations/routineMove.ts', 'expandForward(rrule, zone, probe, 8, removedDays, scheduleAnchor(date), endDate)'],
+    ['src/inngest/functions/routine-evaluator.ts', 'expandBetween(r.schedule_rrule, r.timezone, windowStart, now, r.removed_days, scheduleAnchor(r.start_date), r.end_date)'],
+    ['src/inngest/functions/routine-evaluator.ts', 'expandForward(r.schedule_rrule, r.timezone, now, 1, r.removed_days, scheduleAnchor(r.start_date), r.end_date)'],
+  ];
+  for (const [file, call] of calls) assert.ok(code(file).includes(call), `${file}: ${call}`);
+  // The reads that feed them select the column — the evaluator, the completion writer, the link test, the budget's loader and its mapper,
+  // the stops routes' three reads, the rekey on both sides of the PATCH, MOVE-01's first day.
+  assert.match(code('src/inngest/functions/routine-evaluator.ts'), /end_date: true,\s*removed_days: true,/);
+  assert.ok(code('src/lib/operations/routineCompletion.ts').includes('start_date: true, end_date: true, removed_days: true, consecutive_completion_streak: true }'));
+  assert.ok(code('src/lib/operations/linkOccurrence.ts').includes('export const OCCURRENCE_ROUTINE_SELECT = { name: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, removed_days: true } as const;'));
+  assert.ok(code('src/lib/operations/routineBudgetInputs.ts').includes('start_date: true, removed_days: true,'));
+  assert.ok(code('src/lib/operations/routineBudgetInputs.ts').includes('start_date: r.start_date, removed_days: r.removed_days,'));
+  assert.ok(code('src/lib/budget/reportInputs.ts').includes('removedDays: row.removed_days.map(utcDay)'));
+  assert.equal((code('src/app/api/operations/stops/route.ts').match(/start_date: true, end_date: true, removed_days: true, is_active: true, role: true/g) ?? []).length, 2, 'the stops POST’s two routine reads');
+  assert.ok(code('src/app/api/operations/stops/route.ts').includes('end_date: Date | null; removed_days: Date[]; is_active: boolean;'), 'and the type they are read into');
+  assert.ok(code('src/app/api/operations/stops/[id]/route.ts').includes('select: { id: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, removed_days: true, is_active: true } })'), 'the stops PATCH’s routine read');
+  assert.equal((code('src/app/api/operations/routines/[id]/route.ts').match(/removed_days: existing\.removed_days \};/g) ?? []).length, 2, 'the rekey reads the plan’s days on both sides');
+  assert.ok(code('src/lib/operations/routineMove.ts').includes('const firstDay = firstDayOf(rrule, zone, date, endDate, r.removed_days);'));
+  // MOVE-01: the copy's first day passes over a removed date, and it carries the old routine's removed days from its first day there — the date.
+  const gym: MoveRoutine = { id: 'gym', name: 'Morning Gym', schedule_rrule: `${GYM_RULE};BYSECOND=0`, timezone: BKK, start_date: null, end_date: null, removed_days: [new Date('2027-03-12T00:00:00.000Z'), new Date('2027-03-05T00:00:00.000Z'), '2027-03-10'], start_time: '1970-01-01T07:00:00.000Z', end_time: '1970-01-01T08:00:00.000Z', is_active: true, role: 'execute' };
+  const moved = planMove({ date: '2027-03-10', timezone: 'Asia/Makassar', now: new Date('2027-03-08T00:00:00.000Z'), stay: null, routines: [gym], entries: [{ id: 'gym', carry: true, start_time: '07:00', end_time: '08:00' }], stays: [] });
+  if (!moved.ok) return assert.fail(moved.message);
+  assert.deepEqual(moved.copies.map((c) => [c.start_date, c.first_day, c.removed_days]), [['2027-03-10', '2027-03-11', ['2027-03-10', '2027-03-12']]]);
+  assert.ok(code('src/app/api/operations/routines/move/route.ts').includes('removed_days: c.removed_days.map(asDate),'), 'the copy is written with them');
+  // The column, and its migration: Prisma's own SQL — a list column with its empty default, no NOT NULL; nothing else.
+  assert.match(code('prisma/schema.prisma'), /end_date\s+DateTime\? @db\.Date\s+removed_days\s+DateTime\[\] @default\(\[\]\) @db\.Date\s+start_time/);
+  assert.equal(code('prisma/migrations/20261129100000_row_01_removed_days/migration.sql').trim(), 'ALTER TABLE "operations_routines" ADD COLUMN     "removed_days" DATE[] DEFAULT ARRAY[]::DATE[];');
 });

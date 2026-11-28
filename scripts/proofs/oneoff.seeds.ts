@@ -14,14 +14,14 @@
 import type { Seed } from '../prove';
 
 const DAYS = 'src/lib/budget/days.ts';
-const CALL = 'occurrences = expandBetween(routine.scheduleRrule, routine.timezone, windowFrom, windowTo, scheduleAnchor(routine.startDate));';
+const CALL = 'occurrences = expandBetween(routine.scheduleRrule, routine.timezone, windowFrom, windowTo, routine.removedDays, scheduleAnchor(routine.startDate));'; // ROW-01 (2026-11-29): the call passes the plan's removed days
 
 export const SEEDS: Seed[] = [
   {
     name: 'oneoff-a the day rules expand a routine without its anchor',
     file: DAYS,
     find: CALL,
-    replace: 'occurrences = expandBetween(routine.scheduleRrule, routine.timezone, windowFrom, windowTo, undefined);',
+    replace: 'occurrences = expandBetween(routine.scheduleRrule, routine.timezone, windowFrom, windowTo, routine.removedDays, undefined);',
     expect: 'src/lib/budget/days.ts expands a schedule without the routine',
   },
 ];

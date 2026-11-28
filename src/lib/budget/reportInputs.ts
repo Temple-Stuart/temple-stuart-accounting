@@ -205,7 +205,7 @@ export interface RoutineRow {
   readonly schedule_rrule: string;
   readonly timezone: string;
   readonly start_date: Date | null;
-  readonly end_date: Date | null;
+  readonly end_date: Date | null; readonly removed_days: readonly Date[]; // ROW-01 (Alex, 2026-11-29): and the days the plan does not happen, as the loader read them (@db.Date[]) — into the plan input as 'YYYY-MM-DD' days; on this line so no cited line moves
   /** SUPERSEDE-01a (Alex, 2026-11-07, SUPERSEDE-00 ruling 4): the routine's window as the loader read it (a @db.Time: a Date at 1970-01-01); null when none. Carried into the plan input as its JSON, consumed by nothing until 01b. */
   readonly start_time: Date | null;
   readonly end_time: Date | null;
@@ -349,7 +349,7 @@ export function toRoutinePlanInput(row: RoutineRow, entity: ReportEntity): Routi
     timezone: row.timezone,
     scheduleRrule: row.schedule_rrule,
     startDate: row.start_date === null ? null : utcDay(row.start_date),
-    endDate: row.end_date === null ? null : utcDay(row.end_date),
+    endDate: row.end_date === null ? null : utcDay(row.end_date), removedDays: row.removed_days.map(utcDay), // ROW-01 (2026-11-29): each @db.Date as its 'YYYY-MM-DD' day, as start_date and end_date are read — on this line so no cited line moves
     budgetAmount: row.budget_amount,
     coaCode: row.coa_code,
     // SUPERSEDE-01a (Alex, 2026-11-07, SUPERSEDE-00 ruling 4): the window's JSON and each line's duration, carried as read — no conversion, no default.

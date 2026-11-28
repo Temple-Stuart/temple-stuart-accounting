@@ -176,7 +176,7 @@ export async function GET(request: NextRequest) {
       try {
         // ONEOFF-01: anchored on the routine's start_date — a one-off is one
         // occurrence on its date to this reader as to every other.
-        occurrences = expandBetween(r.schedule_rrule, r.timezone, from, windowEnd, scheduleAnchor(r.start_date));
+        occurrences = expandBetween(r.schedule_rrule, r.timezone, from, windowEnd, r.removed_days, scheduleAnchor(r.start_date)); // ROW-01 (2026-11-29): the days the plan does not happen — its removed_days, read with the row
       } catch (e) {
         // Skip malformed rrule rather than failing the whole request —
         // log so the gap is visible. Same idiom as /today endpoint.

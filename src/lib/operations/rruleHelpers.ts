@@ -90,6 +90,27 @@ export function throughEnd(occurrences: Date[], timezone: string, endDate: Date 
   return occurrences.filter((d) => instantToZoned(d, timezone).date <= last);
 }
 
+/**
+ * ROW-01 (Alex, 2026-11-29) — A PLAN CAN SKIP A DAY. A routine's removed_days (@db.Date[] — each the instant of UTC midnight on the
+ * day, as start_date and end_date are; a 'YYYY-MM-DD' where a reader holds its days as text; an ISO string where a row crossed as
+ * JSON) are the LOCAL DAYS in its own zone it does not happen on. Both expansions below take them as a REQUIRED argument — no caller
+ * may leave them out — and drop every occurrence whose local day in the zone is listed: lib/time.ts instantToZoned, throughEnd's own
+ * reading of a day and the budget's (days.ts gives each line its day so; the time sheet prints that day in DATE). A value that is
+ * no day is thrown by name, never skipped.
+ */
+export function removedDayOf(day: Date | string): string {
+  const d = typeof day === 'string' ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00:00.000Z` : day) : day;
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) throw new ValidationError(`removed_days holds ${JSON.stringify(day)} — not a day`, { field: 'removed_days' });
+  return d.toISOString().slice(0, 10);
+}
+
+/** The occurrences whose local day in the zone is no removed day — every one of them when none is removed. */
+export function withoutRemoved(occurrences: Date[], timezone: string, removedDays: readonly (Date | string)[]): Date[] {
+  const removed = new Set(removedDays.map(removedDayOf));
+  if (removed.size === 0) return occurrences;
+  return occurrences.filter((d) => !removed.has(instantToZoned(d, timezone).date));
+}
+
 /** A routine's end as the list shows it: ended when its end day is before today in its own zone. */
 export type RoutineEnd =
   /** Not ended; `reason` names a zone Intl could not read (the row is shown, with the reason), else null. */
@@ -628,15 +649,25 @@ export function expandForward(
   timezone: string,
   after: Date,
   count: number,
+  /** ROW-01 (2026-11-29): the routine's removed_days — REQUIRED; a listed day holds no occurrence, and the count is of the days it happens. */
+  removedDays: readonly (Date | string)[],
   /** ONEOFF-01: the routine's start_date anchor (scheduleAnchor), or undefined. */
   anchor?: Date,
   /** ROUTINE-02a: the routine's end_date — nothing after its day in the zone (throughEnd); absent → no end. */
   endDate?: Date | string | null
 ): Date[] {
   const rule = rruleFromString(rruleString, anchor);
-  // Get UTC-anchored occurrences then shift to timezone.
-  const rawOccurrences = rule.between(after, addYears(after, 5), true, (_, i) => i < count);
-  return throughEnd(rawOccurrences.map((d) => shiftFloatingToZone(d, timezone)), timezone, endDate);
+  const removed = new Set(removedDays.map(removedDayOf));
+  // Get UTC-anchored occurrences then shift to timezone. ROW-01: one on a removed day is passed over, never counted — so the next
+  // occurrence after a removed day is still found (rule.between's own take of `count` would count the removed one and stop short).
+  const kept: Date[] = [];
+  rule.between(after, addYears(after, 5), true, (d) => {
+    if (kept.length >= count) return false;
+    const at = shiftFloatingToZone(d, timezone);
+    if (!removed.has(instantToZoned(at, timezone).date)) kept.push(at);
+    return kept.length < count;
+  });
+  return throughEnd(kept, timezone, endDate);
 }
 
 /**
@@ -650,6 +681,8 @@ export function expandBetween(
   timezone: string,
   from: Date,
   to: Date,
+  /** ROW-01 (2026-11-29): the routine's removed_days — REQUIRED; a listed day holds no occurrence (withoutRemoved). */
+  removedDays: readonly (Date | string)[],
   /** ONEOFF-01: the routine's start_date anchor (scheduleAnchor), or undefined. */
   anchor?: Date,
   /** ROUTINE-02a: the routine's end_date — nothing after its day in the zone (throughEnd); absent → no end. */
@@ -657,7 +690,7 @@ export function expandBetween(
 ): Date[] {
   const rule = rruleFromString(rruleString, anchor);
   const raw = rule.between(from, to, true);
-  return throughEnd(raw.map((d) => shiftFloatingToZone(d, timezone)), timezone, endDate);
+  return throughEnd(withoutRemoved(raw.map((d) => shiftFloatingToZone(d, timezone)), timezone, removedDays), timezone, endDate);
 }
 
 /**

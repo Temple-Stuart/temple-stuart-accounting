@@ -32,7 +32,7 @@ const line = (id: string, amount: string | null, coa: string | null, order: numb
 // COLUMNS-01 (Alex, 2026-10-25, ruling A): the select grew by the routine's own is_active (the month route reads inactive routines too); the month tables read it not.
 // BILLPAY-01 (Alex, 2026-10-28, ruling C): and by the routine's role (Bill Pay keeps the all_day ones); the month tables read it not.
 const row = (over: Partial<RoutineBudgetRow>): RoutineBudgetRow =>
-  ({ id: 'r1', name: 'a routine', is_active: true, role: 'none', end_date: null, budget_amount: null, coa_code: null, schedule_rrule: DAILY, timezone: 'UTC', start_date: null, start_time: null, end_time: null, steps: [], ...over });
+  ({ id: 'r1', name: 'a routine', is_active: true, role: 'none', end_date: null, budget_amount: null, coa_code: null, schedule_rrule: DAILY, timezone: 'UTC', start_date: null, removed_days: [], start_time: null, end_time: null, steps: [], ...over });
 
 test('the mapping turns Decimals into numbers and keeps null as null', () => {
   const input = toRoutineBudgetInput(row({ budget_amount: dec('15.50'), coa_code: '5200', steps: [line('a', '4.25', '5210', 0), line('b', null, null, 1)] }));

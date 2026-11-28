@@ -3880,6 +3880,10 @@ model operations_routines {
   fail_threshold_minutes        Int       @default(0)
   start_date                    DateTime? @db.Date
   end_date                      DateTime? @db.Date
+  // ROW-01 (Alex, 2026-11-29): the days a repeating plan does NOT happen — each a LOCAL day in its own zone, @db.Date as start_date and end_date.
+  // Every expansion (rruleHelpers.ts expandForward, expandBetween) takes them, required, and drops an occurrence on a listed day; written by the
+  // routines PATCH's remove alone (routines/[id]/route.ts). Default empty — every row standing reads none; no row rewritten.
+  removed_days                  DateTime[] @default([]) @db.Date
   start_time                    DateTime? @db.Time(6)
   end_time                      DateTime? @db.Time(6)
   // ONEOFF-01: the routine's PLACE, at the routine level — the same three columns

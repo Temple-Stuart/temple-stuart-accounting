@@ -221,7 +221,7 @@ const NOW = new Date('2027-05-11T09:00:00.000Z');
 const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const ROUTINES: RoutinePlanInput[] = [
   // A lined place stop at 12:30 — no code of its own, its two lines on one account.
@@ -366,11 +366,11 @@ test('T5 the answer carries `tones` beside the rest, after `sheet` — the place
   const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
   // The rows as the client reads them: one routine row serves the loader's read and the roles read. Two books. COALEVELS-01 (2026-11-27): each row says its Location (none) — the roles read selects location_class now.
   const P_ROUTINES = [
-    { id: 'lunch', name: 'Lunch', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=12;BYMINUTE=30', timezone: NBO, start_time: null, end_time: null,
+    { id: 'lunch', name: 'Lunch', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=12;BYMINUTE=30', timezone: NBO, start_time: null, end_time: null,
       steps: [{ id: 'soup', is_active: true, budget_amount: 5.5, coa_code: '6150', step_order: 1, activity: 'Soup', time_of_day: time('12:45'), duration_minutes: 20 }] },
-    { id: 'swim', name: 'Swim', role: 'none', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: 4, coa_code: '6200', schedule_rrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
+    { id: 'swim', name: 'Swim', role: 'none', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: 4, coa_code: '6200', schedule_rrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
     // A plan that falls on no day of the span still gives its account a place: the places are the plans', not the period's.
-    { id: 'dues', name: 'Dues', role: 'all_day', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: 30, coa_code: '7450', schedule_rrule: 'FREQ=MONTHLY;BYMONTHDAY=28;BYHOUR=0;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
+    { id: 'dues', name: 'Dues', role: 'all_day', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: 30, coa_code: '7450', schedule_rrule: 'FREQ=MONTHLY;BYMONTHDAY=28;BYHOUR=0;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
   ];
   const RECORD_ROW = {
     id: 'rec-swim', routine_id: 'swim', step_id: null, occurrence_at: day(at(TUE, '07:00')), outcome: 'done', done_at: day(at(TUE, '07:40')), actual_cents: 400, rating: 3, note: null, notes: null, actual_minutes: 35, // TIMESHEET-04b (2026-11-27): the table holds a notes column — the fake row says it, as the database would

@@ -59,30 +59,30 @@ test('T1 the end bound: a routine\'s end_date is the last LOCAL day an occurrenc
   assert.throws(() => endDayOf('not a day'), ValidationError);
   // Daily 07:00 Bangkok (00:00Z), ended Oct 15: the window Oct 10–20 holds Oct 10..15 and nothing after; without an end, every day.
   const from = new Date('2026-10-10T00:00:00.000Z'), to = new Date('2026-10-20T23:59:59.000Z');
-  const bounded = expandBetween(DAILY_7, BKK, from, to, scheduleAnchor(START), END);
+  const bounded = expandBetween(DAILY_7, BKK, from, to, [], scheduleAnchor(START), END);
   assert.deepEqual(iso(bounded), ['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15'].map((d) => `${d}T00:00:00.000Z`), 'through the end day, inclusive');
-  assert.equal(expandBetween(DAILY_7, BKK, from, to, scheduleAnchor(START)).length, 11, 'no end → every occurrence, as before');
-  assert.equal(expandBetween(DAILY_7, BKK, from, to, scheduleAnchor(START), null).length, 11);
+  assert.equal(expandBetween(DAILY_7, BKK, from, to, [], scheduleAnchor(START)).length, 11, 'no end → every occurrence, as before');
+  assert.equal(expandBetween(DAILY_7, BKK, from, to, [], scheduleAnchor(START), null).length, 11);
   // After the end nothing is next; before it the next is the next; the string form of the end reads the same.
-  assert.deepEqual(expandForward(DAILY_7, BKK, new Date('2026-10-18T00:00:00.000Z'), 1, scheduleAnchor(START), END), []);
+  assert.deepEqual(expandForward(DAILY_7, BKK, new Date('2026-10-18T00:00:00.000Z'), 1, [], scheduleAnchor(START), END), []);
   // (expandForward compares `after` with the rule's FLOATING times before the shift to the zone — a pre-existing trait, not changed here; `after` is placed past the floating 07:00.)
-  assert.deepEqual(iso(expandForward(DAILY_7, BKK, new Date('2026-10-14T08:00:00.000Z'), 3, scheduleAnchor(START), '2026-10-15')), ['2026-10-15T00:00:00.000Z'], 'the count is cut by the end — nothing after it exists');
-  assert.equal(expandForward(DAILY_7, BKK, new Date('2026-10-18T00:00:00.000Z'), 1, scheduleAnchor(START)).length, 1, 'no end → the next, as before');
+  assert.deepEqual(iso(expandForward(DAILY_7, BKK, new Date('2026-10-14T08:00:00.000Z'), 3, [], scheduleAnchor(START), '2026-10-15')), ['2026-10-15T00:00:00.000Z'], 'the count is cut by the end — nothing after it exists');
+  assert.equal(expandForward(DAILY_7, BKK, new Date('2026-10-18T00:00:00.000Z'), 1, [], scheduleAnchor(START)).length, 1, 'no end → the next, as before');
   // The bound is the LOCAL day: 23:00 Los Angeles on the end day is the next UTC day and still counts.
   const laLate = 'FREQ=DAILY;BYHOUR=23;BYMINUTE=0;BYSECOND=0';
-  const la = expandBetween(laLate, 'America/Los_Angeles', new Date('2026-10-14T00:00:00.000Z'), new Date('2026-10-17T00:00:00.000Z'), scheduleAnchor(START), END);
+  const la = expandBetween(laLate, 'America/Los_Angeles', new Date('2026-10-14T00:00:00.000Z'), new Date('2026-10-17T00:00:00.000Z'), [], scheduleAnchor(START), END);
   assert.deepEqual(iso(la), ['2026-10-15T06:00:00.000Z', '2026-10-16T06:00:00.000Z'], 'Oct 14 23:00 PDT and Oct 15 23:00 PDT (= Oct 16 06:00Z) — on the end day in LA, kept; Oct 16 23:00 PDT dropped');
   assert.deepEqual(throughEnd(la, 'America/Los_Angeles', null), la);
   assert.deepEqual(throughEnd(la, 'America/Los_Angeles', '2026-10-14'), [la[0]]);
   // The source: one bound, in the two expansions; every caller that writes or counts passes the end.
   const h = code(HELPERS);
   assert.match(h, /export function throughEnd\(occurrences: Date\[\], timezone: string, endDate: Date \| string \| null \| undefined\): Date\[\] \{\n\s*const last = endDayOf\(endDate\);\n\s*if \(last === null\) return occurrences;\n\s*return occurrences\.filter\(\(d\) => instantToZoned\(d, timezone\)\.date <= last\);\n\}/, 'the Budget\'s own day test (lib/time.ts instantToZoned)');
-  assert.match(h, /return throughEnd\(rawOccurrences\.map\(\(d\) => shiftFloatingToZone\(d, timezone\)\), timezone, endDate\);/, 'expandForward');
-  assert.match(h, /return throughEnd\(raw\.map\(\(d\) => shiftFloatingToZone\(d, timezone\)\), timezone, endDate\);/, 'expandBetween');
+  assert.match(h, /return throughEnd\(kept, timezone, endDate\);/, 'expandForward'); // ROW-01 (2026-11-29): the occurrences kept past the removed days — throughEnd(rawOccurrences.map(…shiftFloatingToZone…), timezone, endDate) until then
+  assert.match(h, /return throughEnd\(withoutRemoved\(raw\.map\(\(d\) => shiftFloatingToZone\(d, timezone\)\), timezone, removedDays\), timezone, endDate\);/, 'expandBetween'); // ROW-01 (2026-11-29): the removed days dropped before the end
   assert.equal((h.match(/endDate\?: Date \| string \| null\n/g) ?? []).length, 2, 'the last parameter of both, optional — a caller passing nothing is unchanged');
-  assert.match(code(CREATE_ROUTE), /expandForward\(schedule_rrule, timezone, new Date\(\), 1, scheduleAnchor\(startResult\.value\), endDate\);/, 'the create route');
-  assert.match(code(PATCH_ROUTE), /expandForward\(nextRrule, nextTz, new Date\(\), 1, scheduleAnchor\(effectiveStart\), effectiveEnd\);/, 'the update route');
-  assert.match(code(COMPLETION), /expandForward\(routine\.schedule_rrule, routine\.timezone, after, 1, scheduleAnchor\(routine\.start_date\), routine\.end_date\);/, 'the completion\'s next due');
+  assert.match(code(CREATE_ROUTE), /expandForward\(schedule_rrule, timezone, new Date\(\), 1, \[\], scheduleAnchor\(startResult\.value\), endDate\);/, 'the create route'); // ROW-01 (2026-11-29): a new plan's removed days — none
+  assert.match(code(PATCH_ROUTE), /expandForward\(nextRrule, nextTz, new Date\(\), 1, existing\.removed_days, scheduleAnchor\(effectiveStart\), effectiveEnd\);/, 'the update route'); // ROW-01 (2026-11-29): with the plan's removed days
+  assert.match(code(COMPLETION), /expandForward\(routine\.schedule_rrule, routine\.timezone, after, 1, routine\.removed_days, scheduleAnchor\(routine\.start_date\), routine\.end_date\);/, 'the completion\'s next due'); // ROW-01 (2026-11-29): with the routine's removed days
   // HOME-LEDGER-02b (Alex, 2026-11-07): routineMonthlyByCoa is deleted; the month tables are the budget's day lines, and the day
   // builder stops at the end day by the local day of each occurrence (TAB13-02a's own clamp) — the same inclusive bound.
   assert.match(code(DAYS), /if \(routine\.endDate !== null && day > routine\.endDate\) continue;/, 'the month tables');
@@ -92,7 +92,7 @@ test('T1 the end bound: a routine\'s end_date is the last LOCAL day an occurrenc
 // ── T2 · THE EVALUATOR ───────────────────────────────────────────────────────
 
 test('T2 the evaluator reads end_date; a routine whose end has passed expects nothing in the window, is never a miss and has no next — the window pure and exported', () => {
-  const r = { schedule_rrule: DAILY_7, timezone: BKK, start_date: START, end_date: END, fail_threshold_minutes: 30, role: 'place' };
+  const r = { schedule_rrule: DAILY_7, timezone: BKK, start_date: START, end_date: END, removed_days: [], fail_threshold_minutes: 30, role: 'place' };
   const windowStart = new Date('2026-10-16T00:00:00.000Z'), now = new Date('2026-10-18T00:00:00.000Z');
   // Three days after the end: nothing expected, nothing missed, no next.
   assert.deepEqual(evaluateWindow(r, windowStart, now), { expected: [], misses: [], nextDueAt: null });
@@ -116,10 +116,10 @@ test('T2 the evaluator reads end_date; a routine whose end has passed expects no
   assert.throws(() => evaluateWindow({ ...r, end_date: null, timezone: 'Not/AZone' }, windowStart, now), /Invalid time zone|not recognised|timeZone/);
   // The source: the row's end_date is read; the loop writes what the window answers.
   const e = code(EVALUATOR);
-  assert.match(e, /start_date: true,\n\s*end_date: true,\n\s*fail_threshold_minutes: true,/, 'the select reads the end');
+  assert.match(e, /start_date: true,\n\s*end_date: true,\s*removed_days: true,\n\s*fail_threshold_minutes: true,/, 'the select reads the end'); // ROW-01 (2026-11-29): and the removed days after it
   assert.match(e, /export function evaluateWindow\(r: EvaluatedRoutine, windowStart: Date, now: Date\): \{ readonly expected: Date\[\]; readonly misses: Date\[\]; readonly nextDueAt: Date \| null \} \{/);
-  assert.match(e, /const expected = expandBetween\(r\.schedule_rrule, r\.timezone, windowStart, now, scheduleAnchor\(r\.start_date\), r\.end_date\);/, 'anchored (the one-off law) and bounded');
-  assert.match(e, /const nextDueAt = expandForward\(r\.schedule_rrule, r\.timezone, now, 1, scheduleAnchor\(r\.start_date\), r\.end_date\)\[0\] \?\? null;/);
+  assert.match(e, /const expected = expandBetween\(r\.schedule_rrule, r\.timezone, windowStart, now, r\.removed_days, scheduleAnchor\(r\.start_date\), r\.end_date\);/, 'anchored (the one-off law) and bounded'); // ROW-01 (2026-11-29): with the routine's removed days
+  assert.match(e, /const nextDueAt = expandForward\(r\.schedule_rrule, r\.timezone, now, 1, r\.removed_days, scheduleAnchor\(r\.start_date\), r\.end_date\)\[0\] \?\? null;/); // ROW-01 (2026-11-29): with the routine's removed days
   assert.match(e, /window = evaluateWindow\(r, windowStart, now\);/);
   assert.match(e, /for \(const expectedAt of window\.misses\) \{/);
   assert.match(e, /next_due_at: window\.nextDueAt,/);
@@ -132,7 +132,7 @@ test('T2 the evaluator reads end_date; a routine whose end has passed expects no
 test('T3 the month tables stop at the end: the month of the end counts through its day, a month after counts nothing; no end → as before', () => {
   // HOME-LEDGER-02b (Alex, 2026-11-07): the month is the day lines' sum — built here over the month's range by the one day
   // builder (the same expandBetween, bounded by the routine's end_date); the figures are the ones the retired table gave.
-  const r = { id: 'r', name: 'r', entityId: 'e', entityType: 'personal', timezone: BKK, scheduleRrule: DAILY_7, startDate: '2026-10-01', budgetAmount: 10, coaCode: '6150', steps: [], role: 'none' as const }; // SUPERSEDE-01c (2026-11-08): the role, stated
+  const r = { id: 'r', name: 'r', entityId: 'e', entityType: 'personal', timezone: BKK, scheduleRrule: DAILY_7, startDate: '2026-10-01', removedDays: [], budgetAmount: 10, coaCode: '6150', steps: [], role: 'none' as const }; // SUPERSEDE-01c (2026-11-08): the role, stated
   const month = (endDate: string | null, from: string, to: string) => buildRoutineBudgetLines([{ startTime: null, endTime: null, ...r, endDate }], from, to).lines.reduce((sum, l) => sum + l.cents, 0) / 100;
   assert.equal(month('2026-10-15', '2026-10-01', '2026-10-31'), 150, 'Oct 1–15: 15 × $10');
   assert.equal(month('2026-10-15', '2026-11-01', '2026-11-30'), 0, 'November: nothing');
@@ -145,14 +145,14 @@ test('T3 the month tables stop at the end: the month of the end counts through i
 // ── T4 · THE COMPLETION'S NEXT DUE ───────────────────────────────────────────
 
 test('T4 the completion\'s next due stops at the end: the last stop recorded leaves no next; the writer reads end_date', () => {
-  const r = { schedule_rrule: DAILY_7, timezone: BKK, start_date: START, end_date: END };
+  const r = { schedule_rrule: DAILY_7, timezone: BKK, start_date: START, end_date: END, removed_days: [] };
   // (`after` placed past the rule's floating 07:00 — expandForward's pre-existing comparison, see T1.)
   assert.equal(nextDueAfter(r, new Date('2026-10-14T08:00:00.000Z'))?.toISOString(), '2026-10-15T00:00:00.000Z');
   assert.equal(nextDueAfter(r, new Date('2026-10-15T08:00:00.000Z')), null, 'after the end day\'s stop: nothing is next');
   assert.equal(nextDueAfter({ ...r, end_date: null }, new Date('2026-10-15T08:00:00.000Z'))?.toISOString(), '2026-10-16T00:00:00.000Z');
   const c = code(COMPLETION);
-  assert.match(c, /readonly end_date: Date \| null;\n\}/, 'the schedule carries its end');
-  assert.match(c, /select: \{ id: true, name: true, role: true, schedule_rrule: true, timezone: true, start_date: true, end_date: true, consecutive_completion_streak: true \},/, 'syncCompletion reads it');
+  assert.match(c, /readonly end_date: Date \| null;\s*readonly removed_days: readonly \(Date \| string\)\[\];\n\}/, 'the schedule carries its end'); // ROW-01 (2026-11-29): and its removed days after it
+  assert.match(c, /select: \{ id: true, name: true, role: true, schedule_rrule: true, timezone: true, start_date: true, end_date: true, removed_days: true, consecutive_completion_streak: true \},/, 'syncCompletion reads it'); // ROW-01 (2026-11-29): and the removed days
 });
 
 // ── T5 · THE UPDATE AND CREATE ROUTES ────────────────────────────────────────
@@ -239,14 +239,14 @@ test('T7 the zone list: Intl\'s own names, matched without case, stored as spell
   for (const g of groups) for (const z of g.zones) assert.ok(z === g.region || z.startsWith(`${g.region}/`));
   // THE PROOF: a name that differs only by case is the same zone to Intl — every instant is unchanged, across a DST change too.
   const from = new Date('2026-10-01T00:00:00.000Z'), to = new Date('2026-11-30T00:00:00.000Z');
-  assert.deepEqual(iso(expandBetween(DAILY_7, 'asia/bangkok', from, to, scheduleAnchor(START), END)), iso(expandBetween(DAILY_7, 'Asia/Bangkok', from, to, scheduleAnchor(START), END)));
+  assert.deepEqual(iso(expandBetween(DAILY_7, 'asia/bangkok', from, to, [], scheduleAnchor(START), END)), iso(expandBetween(DAILY_7, 'Asia/Bangkok', from, to, [], scheduleAnchor(START), END)));
   const la8 = 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0;BYSECOND=0';
-  const lower = expandBetween(la8, 'america/los_angeles', from, to, scheduleAnchor(START)), upper = expandBetween(la8, 'America/Los_Angeles', from, to, scheduleAnchor(START));
+  const lower = expandBetween(la8, 'america/los_angeles', from, to, [], scheduleAnchor(START)), upper = expandBetween(la8, 'America/Los_Angeles', from, to, [], scheduleAnchor(START));
   assert.equal(lower.length, 60, 'Oct 1 – Nov 29 (the window is compared in floating time, as before)');
   assert.deepEqual(iso(lower), iso(upper), 'identical through the Nov 1 2026 clock change');
   // (The offset is sampled at the rule's floating instant — lib/time.ts's documented limit on the day of a change — so Oct 31 and Nov 2 are the witnesses.)
   assert.ok(iso(lower).includes('2026-10-31T15:00:00.000Z') && iso(lower).includes('2026-11-02T16:00:00.000Z'), 'PDT then PST — the zone is read, under either spelling');
-  assert.deepEqual(expandForward(DAILY_7, 'asia/bangkok', new Date('2026-10-14T00:30:00.000Z'), 1, scheduleAnchor(START), END), expandForward(DAILY_7, 'Asia/Bangkok', new Date('2026-10-14T00:30:00.000Z'), 1, scheduleAnchor(START), END));
+  assert.deepEqual(expandForward(DAILY_7, 'asia/bangkok', new Date('2026-10-14T00:30:00.000Z'), 1, [], scheduleAnchor(START), END), expandForward(DAILY_7, 'Asia/Bangkok', new Date('2026-10-14T00:30:00.000Z'), 1, [], scheduleAnchor(START), END));
   assert.deepEqual(instantToZoned(new Date('2026-10-14T00:00:00.000Z'), 'asia/bangkok'), instantToZoned(new Date('2026-10-14T00:00:00.000Z'), 'Asia/Bangkok'));
   assert.deepEqual(endedBy('2026-10-15', 'asia/bangkok', new Date('2026-10-15T17:00:00.000Z')), endedBy('2026-10-15', 'Asia/Bangkok', new Date('2026-10-15T17:00:00.000Z')));
   // The routes: refuse by name, store the list's spelling; the PATCH writes only the routine row (its records are untouched).

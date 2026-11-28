@@ -360,7 +360,7 @@ export async function POST(request: NextRequest) {
     // bounded by its end_date — none when nothing remains before the end.
     let nextDueAt: Date | null = null;
     try {
-      const upcoming = expandForward(schedule_rrule, timezone, new Date(), 1, scheduleAnchor(startResult.value), endDate);
+      const upcoming = expandForward(schedule_rrule, timezone, new Date(), 1, [], scheduleAnchor(startResult.value), endDate); // ROW-01 (2026-11-29): a new plan skips no day — its removed_days are none
       nextDueAt = upcoming[0] ?? null;
     } catch (e) {
       console.error('[Routines POST] next_due_at compute failed', e);

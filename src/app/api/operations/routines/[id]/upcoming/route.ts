@@ -59,7 +59,7 @@ export async function GET(
 
     let upcoming: Date[] = [];
     try {
-      upcoming = expandForward(routine.schedule_rrule, routine.timezone, new Date(), count, scheduleAnchor(routine.start_date));
+      upcoming = expandForward(routine.schedule_rrule, routine.timezone, new Date(), count, routine.removed_days, scheduleAnchor(routine.start_date)); // ROW-01 (2026-11-29): the plan's removed_days — none of them is upcoming
     } catch (e) {
       return failClosedResponse('Upcoming expand', 'Could not expand the schedule', e);
     }

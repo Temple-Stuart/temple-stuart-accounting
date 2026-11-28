@@ -48,6 +48,8 @@ export interface EvaluatedRoutine {
   readonly timezone: string;
   readonly start_date: Date | string | null;
   readonly end_date: Date | string | null;
+  /** ROW-01 (2026-11-29): the days the plan does not happen — nothing on them is expected, a miss, or next. */
+  readonly removed_days: readonly (Date | string)[];
   readonly fail_threshold_minutes: number;
   readonly role: string;
 }
@@ -59,14 +61,15 @@ export interface EvaluatedRoutine {
  * end_date, so a routine whose end has passed expects nothing, misses nothing and
  * has no next. Throws what the expansion throws (a rule that does not parse, a
  * zone Intl cannot read); a role outside the six is thrown by name. An all-day
- * routine is a charge, not a commitment (TASKS-ONE-02): no miss.
+ * routine is a charge, not a commitment (TASKS-ONE-02): no miss. ROW-01 (2026-11-29): and
+ * each expansion skips the plan's removed days — a day it does not happen is never expected, a miss or next.
  */
 export function evaluateWindow(r: EvaluatedRoutine, windowStart: Date, now: Date): { readonly expected: Date[]; readonly misses: Date[]; readonly nextDueAt: Date | null } {
   if (!isStopRole(r.role)) throw new Error(`routine carries role ${JSON.stringify(r.role)} — not one of the six`);
-  const expected = expandBetween(r.schedule_rrule, r.timezone, windowStart, now, scheduleAnchor(r.start_date), r.end_date);
+  const expected = expandBetween(r.schedule_rrule, r.timezone, windowStart, now, r.removed_days, scheduleAnchor(r.start_date), r.end_date);
   const failThresholdMs = r.fail_threshold_minutes * 60 * 1000;
   const misses = !isStop(r.role) ? [] : expected.filter((e) => now.getTime() > e.getTime() + failThresholdMs);
-  const nextDueAt = expandForward(r.schedule_rrule, r.timezone, now, 1, scheduleAnchor(r.start_date), r.end_date)[0] ?? null;
+  const nextDueAt = expandForward(r.schedule_rrule, r.timezone, now, 1, r.removed_days, scheduleAnchor(r.start_date), r.end_date)[0] ?? null;
   return { expected, misses, nextDueAt };
 }
 
@@ -93,6 +96,8 @@ export const routineEvaluator = inngest.createFunction(
           start_date: true,
           // ROUTINE-02a: the last day an occurrence may fall on — nothing after it is expected or a miss.
           end_date: true,
+          // ROW-01 (2026-11-29): the days the plan does not happen — none is expected or a miss.
+          removed_days: true,
           fail_threshold_minutes: true,
           last_evaluated_at: true,
           created_at: true,

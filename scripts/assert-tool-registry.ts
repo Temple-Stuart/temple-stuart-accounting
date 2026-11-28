@@ -2878,12 +2878,12 @@ const occurrenceLeaf = codeOf(OCCURRENCE_LEAF);
 const atCheck = postBody.indexOf('const occurrence = occurrenceCheck(routine, t.instant);');
 if (atCheck < 0 || atCheck > postBody.indexOf('planned_item_links.create(') || !/if \(!occurrence\.ok\) return NextResponse\.json\(\{ error: occurrence\.message \}, \{ status: 400 \}\);/.test(postBody)) linkFail(`${LINK_ROUTE} POST does not refuse an instant that is not an occurrence of the routine before it writes (LINK-LAW-01 ruling B)`);
 if (!/if \(t\.kind === 'routine' \|\| t\.kind === 'routine_line'\)/.test(postBody)) linkFail(`${LINK_ROUTE} POST does not test both routine kinds’ instants (LINK-LAW-01 ruling B)`);
-for (const piece of ["import { dayWindow } from '@/lib/budget/days';", 'expandBetween(routine.schedule_rrule, routine.timezone, windowFrom, windowTo, scheduleAnchor(routine.start_date), routine.end_date)', 'instantToZoned(instant, routine.timezone)', 'occurrences.some((o) => o.getTime() === instant.getTime())']) {
+for (const piece of ["import { dayWindow } from '@/lib/budget/days';", 'expandBetween(routine.schedule_rrule, routine.timezone, windowFrom, windowTo, routine.removed_days, scheduleAnchor(routine.start_date), routine.end_date)', 'instantToZoned(instant, routine.timezone)', 'occurrences.some((o) => o.getTime() === instant.getTime())']) {
   if (!occurrenceLeaf.includes(piece)) linkFail(`${OCCURRENCE_LEAF} does not test the instant with the budget’s builder — missing ${JSON.stringify(piece)} (LINK-LAW-01 ruling B)`);
 }
 if (/expandForward|new RRule|rrulestr|getUTCDate\(\)|setUTCDate/.test(occurrenceLeaf)) linkFail(`${OCCURRENCE_LEAF} expands or places by a second rule — the budget’s builder is the one (LINK-LAW-01 ruling B)`);
 {
-  const probe = { name: 'Late snack', timezone: 'America/Los_Angeles', schedule_rrule: 'FREQ=DAILY;BYHOUR=23;BYMINUTE=30;BYSECOND=0', start_date: null, end_date: null };
+  const probe = { name: 'Late snack', timezone: 'America/Los_Angeles', schedule_rrule: 'FREQ=DAILY;BYHOUR=23;BYMINUTE=30;BYSECOND=0', start_date: null, end_date: null, removed_days: [] }; // ROW-01 (2026-11-29): a routine's removed days are required — none here
   if (!occurrenceCheck(probe, new Date('2026-10-15T06:30:00.000Z')).ok) linkFail('the occurrence test refused 23:30 Los Angeles on Oct 14 (06:30Z Oct 15) — the day is the zone’s, not UTC’s (LINK-LAW-01 ruling B)');
   const off = occurrenceCheck(probe, new Date('2026-10-14T23:30:00.000Z'));
   if (off.ok || !/ is not an occurrence of "Late snack"$/.test(off.message)) linkFail('the occurrence test accepted 23:30Z — 16:30 in Los Angeles is no occurrence — or did not refuse it by name (LINK-LAW-01 ruling B)');
@@ -3766,13 +3766,13 @@ for (const rel of walkSrc('src/components/workbench/operations/routines')) {
   if (onceRule && classifyCadence(onceRule) !== 'once') oneoffFail(`classifyCadence("${onceRule}") is ${classifyCadence(onceRule)}, not once`);
   if (onceRule) {
     const anchor = scheduleAnchor(onceForm.start_date);
-    const decade = expandBetween(onceRule, onceForm.timezone, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1)), anchor);
+    const decade = expandBetween(onceRule, onceForm.timezone, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1)), [], anchor); // ROW-01 (2026-11-29): the removed days, required — a one-off has none
     if (decade.length !== 1) oneoffFail(`a once rule expanded to ${decade.length} occurrence(s) over a decade — exactly one`);
     else if (localDay(decade[0], onceForm.timezone) !== '2026-09-24') oneoffFail(`the one occurrence fell on ${localDay(decade[0], onceForm.timezone)}, not on its date`);
-    const after = expandForward(onceRule, onceForm.timezone, new Date(Date.UTC(2026, 8, 25)), 5, anchor);
+    const after = expandForward(onceRule, onceForm.timezone, new Date(Date.UTC(2026, 8, 25)), 5, [], anchor);
     if (after.length !== 0) oneoffFail(`a once rule has ${after.length} occurrence(s) after its date — never again`);
     // Without the anchor the occurrence is nowhere: that is the defect the anchor closes.
-    const unanchored = expandBetween(onceRule, onceForm.timezone, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1)));
+    const unanchored = expandBetween(onceRule, onceForm.timezone, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1)), []);
     if (unanchored.length !== 0) oneoffFail('a once rule expanded WITHOUT its anchor — the anchor is what puts the occurrence on its date; a second path is forming');
   }
   try { compileFormToRRule({ ...onceForm, start_date: '' }); oneoffFail('a one-off with no date compiled — the count would run from 1971'); } catch { /* the refusal is the law working */ }

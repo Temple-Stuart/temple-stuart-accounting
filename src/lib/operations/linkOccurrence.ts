@@ -12,7 +12,8 @@
  * calendar days (routineDay.ts), the rule expanded over the Budget's window for that one day (days.ts dayWindow)
  * anchored on the routine's start_date (rruleHelpers.ts expandBetween, scheduleAnchor — the one-off law's one
  * mechanism) and bounded by its end_date. The instant is an occurrence iff it IS one of that day's occurrences,
- * to the millisecond — every occurrence of the day, as the budget places them, not only the first.
+ * to the millisecond — every occurrence of the day, as the budget places them, not only the first. ROW-01 (Alex, 2026-11-29): a day the
+ * routine does not happen (its removed_days) holds no occurrence — expandBetween drops it, so a posting is never linked to one.
  *
  * Anything else is refused by name: "<instant> is not an occurrence of <routine>" — and a zone Intl cannot read,
  * or a rule that does not parse, in the day rules' own words (days.ts NotPlacedReason), never read as UTC.
@@ -30,10 +31,12 @@ export interface OccurrenceRoutine {
   /** @db.Date — the instant of UTC midnight on the day. */
   readonly start_date: Date | null;
   readonly end_date: Date | null;
+  /** ROW-01 (2026-11-29): the days the routine does not happen — an instant on one is no occurrence. */
+  readonly removed_days: readonly (Date | string)[];
 }
 
 /** The select the links POST makes of the routine — the test's input, nothing more. */
-export const OCCURRENCE_ROUTINE_SELECT = { name: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true } as const;
+export const OCCURRENCE_ROUTINE_SELECT = { name: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, removed_days: true } as const;
 
 export type OccurrenceCheck = { readonly ok: true } | { readonly ok: false; readonly message: string };
 
@@ -58,7 +61,7 @@ export function occurrenceCheck(routine: OccurrenceRoutine, instant: Date): Occu
   const { windowFrom, windowTo } = dayWindow(day, day);
   let occurrences: Date[];
   try {
-    occurrences = expandBetween(routine.schedule_rrule, routine.timezone, windowFrom, windowTo, scheduleAnchor(routine.start_date), routine.end_date);
+    occurrences = expandBetween(routine.schedule_rrule, routine.timezone, windowFrom, windowTo, routine.removed_days, scheduleAnchor(routine.start_date), routine.end_date);
   } catch (error) {
     return { ok: false, message: `${instant.toISOString()} cannot be tested against ${JSON.stringify(routine.name)}: schedule does not parse — ${JSON.stringify(routine.schedule_rrule)}: ${messageOf(error)}` };
   }

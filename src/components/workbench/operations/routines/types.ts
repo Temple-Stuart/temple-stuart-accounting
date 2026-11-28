@@ -41,6 +41,8 @@ export interface Routine {
   fail_threshold_minutes: number;
   start_date: string | null;
   end_date: string | null;
+  /** ROW-01 (Alex, 2026-11-29): the days the routine does not happen — @db.Date[], JSON-serialized as ISO strings; the move control hands them to MOVE-01's plan. */
+  removed_days: string[];
   /**
    * Intent-window start (HH:MM, interpreted in routine.timezone).
    * Prisma maps @db.Time to a JS Date; this field arrives JSON-serialized as

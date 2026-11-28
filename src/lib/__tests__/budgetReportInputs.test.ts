@@ -92,7 +92,7 @@ test('MAPPING — an entity, an account: every field carried, nothing renamed in
 
 const coffee: RoutineRow = {
   id: 'r-coffee', name: 'Coffee', budget_amount: 5, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0;BYSECOND=0',
-  timezone: 'UTC', start_date: at('2026-09-01'), end_date: at('2026-09-22'), steps: [],
+  timezone: 'UTC', start_date: at('2026-09-01'), end_date: at('2026-09-22'), removed_days: [], steps: [],
   start_time: null, end_time: null,
   role: 'place', // SUPERSEDE-01c (2026-11-08): the role, stated
 };
@@ -101,7 +101,7 @@ test('MAPPING — a routine from the loader: dates as UTC days, the entity\'s ty
   const lined: RoutineRow = { ...coffee, start_date: null, end_date: null, steps: [{ id: 's1', is_active: true, budget_amount: 4.25, coa_code: 'P-6150', step_order: 2, activity: 'Coffee', time_of_day: '08:00', duration_minutes: null }] };
   assert.deepEqual(toRoutinePlanInput(coffee, toReportEntity(P)), {
     id: 'r-coffee', name: 'Coffee', entityId: 'ent-p', entityType: 'personal', timezone: 'UTC', scheduleRrule: coffee.schedule_rrule,
-    startDate: '2026-09-01', endDate: '2026-09-22', budgetAmount: 5, coaCode: '6150', startTime: null, endTime: null, steps: [], // SUPERSEDE-01a (2026-11-07): the window's JSON, null when none
+    startDate: '2026-09-01', endDate: '2026-09-22', removedDays: [], budgetAmount: 5, coaCode: '6150', startTime: null, endTime: null, steps: [], // SUPERSEDE-01a (2026-11-07): the window's JSON, null when none · ROW-01 (2026-11-29): and the days the plan does not happen, as 'YYYY-MM-DD' days — none here
     role: 'place', // SUPERSEDE-01c (Alex, 2026-11-08, ruling A): the role, through isStopRole (pin moved)
   });
   // Ruling 5 (the chat's mutant R6): the type is the ENTITY's — a sole_prop routine carries sole_prop.
