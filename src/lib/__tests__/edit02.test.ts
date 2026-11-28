@@ -20,7 +20,7 @@ import { isOnceRRule } from '../operations/rruleHelpers';
 import { ONE_OFF_ROWS_OFF_DAY_WORDS, rekeyOneOffDate, type RekeySchedule } from '../operations/routineRekey';
 import type { StopRecordRow } from '../operations/stopRecord';
 import {
-  CELL_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, NEW_TRIP_REACH_WORDS, PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, TRIP_REACH_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, tripCellWrite, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_REACH_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS,
+  CELL_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, NEW_TRIP_REACH_WORDS, PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, TRIP_REACH_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, tripCellWrite, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS,
   boxTextOf, cellOpens, cellReachWords, ledgerOf, nextOpeningColumn, planCellWrite, planMinutesOf, routineClocksOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
@@ -255,8 +255,11 @@ test('X4 every typed cell opens on every kind of row, and every cell that cannot
   assert.deepEqual(refusedOf(rowOf('Snack', THU, false)), { instagramTag: TAG_NEEDS_VENDOR_WORDS });
   // A routine with no line of its own: its line's cells save too (they write the routine's own fields).
   assert.deepEqual(refusedOf(rowOf('Laundry · 2027-03-04 15:00', THU, false)), { instagramTag: TAG_NEEDS_VENDOR_WORDS });
-  // A repeating plan — its row ahead and its recorded row: every cell saves but DATE (its days are how it repeats).
-  for (const row of [rowOf('Morning Gym', FRI, false), rowOf('Morning Gym', THU, true)]) assert.deepEqual(refusedOf(row), { date: REPEATING_DATE_WORDS('Morning Gym') }, row.key);
+  // A repeating plan — its row ahead and its recorded row: DATE (its days are how it repeats), and — ROW-01 (2026-11-29): one row is one row — its own
+  // cells and ENTITY, and, ahead, ITEMS on its every-day vendor (every cell saved but DATE until then).
+  const repeating = Object.fromEntries([...PLAN_CELLS, 'book'].map((c) => [c, REPEATING_ROW_WORDS('Morning Gym')]));
+  assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating, description: REPEATING_ROW_WORDS('Morning Gym') });
+  assert.deepEqual(refusedOf(rowOf('Morning Gym', THU, true)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating }, 'its recorded row: ITEMS is its record’s note');
   // A charge: its record's cells say it needs a START; its items and its tag ask for a vendor.
   const record = ['went', 'stars', 'loggedMinutes', 'actual', 'notes'];
   assert.deepEqual(refusedOf(rowOf('Rent', FRI, false)), { ...Object.fromEntries(record.map((c) => [c, CHARGE_TAKES_NO_RECORD_WORDS])), description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS });
@@ -287,17 +290,18 @@ test('X4 every typed cell opens on every kind of row, and every cell that cannot
   const dinner = rowOf('Dinner', FRI, false);
   assert.deepEqual(['city', 'region', 'country'].map((c) => boxTextOf(dinner, c as typeof TYPED_COLUMNS[number], ledger.editing[dinner.key])), ['', '', ''], 'no trip: blank');
   assert.equal(boxTextOf(rowOf('Kiosk', THU, true), 'book', ledger.editing[rowOf('Kiosk', THU, true).key]), '', 'a row with no plan has no book');
-  // EDIT-02 (2026-11-28) (PART 2): a repeating plan's own cell is written now (X6) — PART 1 refused it by name here until then, never sending a one-off's body.
-  assert.deepEqual(planCellWrite(rowOf('Morning Gym', FRI, false), planOf(rowOf('Morning Gym', FRI, false)), 'start', '06:30'), { ok: true, write: { to: 'routine', routineId: 'gym', body: { start_time: '06:30', end_time: '08:00' } } });
+  // ROW-01 (2026-11-29): a repeating plan's own cell is thrown by name again — it would change every day of the plan (X6). EDIT-02 (PART 2) wrote it — START with
+  // the routine's END — until then; PART 1 refused it by name before that.
+  assert.throws(() => planCellWrite(rowOf('Morning Gym', FRI, false), planOf(rowOf('Morning Gym', FRI, false)), 'start', '06:30'), /^Error: ledger: START on a day of the plan "Morning Gym" would change every day of it — no such cell saves$/);
 });
 
 // ── X5 · WHAT A CHANGE REACHES (ruling 1.3) ──────────────────────────────────
 
-test('X5 the line under an open cell says what the change reaches before a save: this row; a repeating plan’s own cell and its ENTITY — every row of the plan; the tag — every row with its vendor', () => {
+test('X5 the line under an open cell says what the change reaches before a save: this row; the tag — every row with its vendor; ROW-01 (2026-11-29): a repeating plan’s own cell and its ENTITY — this row, refused before a save (every row of the plan until then)', () => {
   const gym = ledger.editing[rowOf('Morning Gym', FRI, false).key];
-  for (const c of PLAN_CELLS) assert.equal(cellReachWords(c, gym, FRI), 'every row of the plan "Morning Gym" — every day it repeats, past days too', c);
-  assert.equal(cellReachWords('book', gym, FRI), `every row of the plan "Morning Gym" — every day it repeats, past days too${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}`, 'book'); // EDIT-04 (2026-11-29): and its CATEGORY picked in that book (Morning Gym is on 6200) // EDIT-03 (2026-11-29): ENTITY on a row with a vendor adds that the vendor goes with it — the plan's reach alone until then
-  assert.equal(REPEATING_REACH_WORDS('Morning Gym'), 'every row of the plan "Morning Gym" — every day it repeats, past days too');
+  for (const c of PLAN_CELLS) assert.equal(cellReachWords(c, gym, FRI), 'this row', c); // ROW-01 (2026-11-29): no cell reaches a plan's other days — 'every row of the plan "Morning Gym" — every day it repeats, past days too' until then
+  assert.equal(cellReachWords('book', gym, FRI), 'this row', 'book'); // ROW-01 (2026-11-29): refused before a save, it moves nothing — the plan's reach, then its vendor's (EDIT-03) and its CATEGORY's (EDIT-04) words, until then
+  assert.equal(REPEATING_ROW_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses'); // ROW-01 (2026-11-29): the refusal those cells say — REPEATING_REACH_WORDS's words were pinned here until then
   for (const c of ['vendor', 'description', 'went', 'notes'] as const) assert.equal(cellReachWords(c, gym, FRI), CELL_REACH_WORDS, `${c}: this row`);
   assert.equal(cellReachWords('instagramTag', gym, FRI), 'the tag of Iron Works — every row with Iron Works');
   const lunch = ledger.editing[rowOf('Lunch', THU, false).key];
@@ -313,42 +317,28 @@ const OK: readonly [number, unknown] = [200, {}];
 
 // ── X6 · A REPEATING PLAN'S OWN CELLS (ruling 2.1) ───────────────────────────
 
-test('X6 a repeating plan’s own cells: START sends the routine’s own END with it and no name; TYPE the line’s alone; END, CATEGORY and BUDGET the line’s writers; LOCATION the routine’s — each body as the route takes it, each refusal said', async () => {
+test('X6 (re-pointed by ROW-01 (2026-11-29) — one row is one row; until then START sent the routine’s own END with it and no name, TYPE the line’s alone, END, CATEGORY and BUDGET the line’s writers, LOCATION the routine’s) a repeating plan’s own cells and its ENTITY write nothing: each is thrown by name, whatever is typed, and through the writers said in those words with nothing sent', async () => {
   const swim = rowOf('Pool Swim', FRI, false);
   const S = planOf(swim);
   assert.deepEqual([S.once, S.lineId, S.start, S.end], [false, 'swim-line', '06:00', '06:45']);
-  const write = (c: typeof TYPED_COLUMNS[number], text: string) => planCellWrite(swim, S, c, text);
-  // START: the clock, with the routine's own END as it stands — the route asks for both on a routine that is no one-off; no name.
-  assert.deepEqual(write('start', '05:30'), { ok: true, write: { to: 'routine', routineId: 'swim', body: { start_time: '05:30', end_time: '06:45' } } });
-  assert.deepEqual(planCellWrite(swim, { ...S, end: null }, 'start', '05:30'), { ok: true, write: { to: 'routine', routineId: 'swim', body: { start_time: '05:30', end_time: null } } }, 'no END held: sent as none — the route’s refusal is said');
-  assert.deepEqual(write('start', ''), { ok: false, words: timeTypedWords('') }, 'a repeating plan’s START cleared is no clock — it does not become a charge here');
-  assert.deepEqual(write('start', '6am'), { ok: false, words: timeTypedWords('6am') });
-  // TYPE: the line's alone — a repeating plan's name is its own.
-  assert.deepEqual(write('subAccountName', '  Lap   Swim '), { ok: true, write: { to: 'line', lineId: 'swim-line', body: { activity: 'Lap Swim' } } });
-  assert.deepEqual(write('subAccountName', ' '), { ok: false, words: requiredWords('name') });
-  // END, CATEGORY, BUDGET: the line's writers, as on a one-off; LOCATION the routine's.
-  assert.deepEqual(write('end', '07:00'), { ok: true, write: { to: 'minutes', lineId: 'swim-line', minutes: 60 } });
-  assert.deepEqual(write('end', '06:00'), { ok: false, words: END_AT_START_WORDS });
-  assert.deepEqual(write('accountName', '6150'), { ok: true, write: { to: 'line', lineId: 'swim-line', body: { coa_code: '6150' } } });
-  assert.deepEqual(write('budget', '9.50'), { ok: true, write: { to: 'line', lineId: 'swim-line', body: { budget_amount: '9.50' } } });
-  assert.deepEqual(write('location', 'travel'), { ok: true, write: { to: 'routine', routineId: 'swim', body: { location_class: 'travel' } } });
-  // Through the writers: each request and its body; a refusal is the route's own words.
-  let run = await standIn([OK], () => savePlanCell(swim, S, 'start', '05:30'));
-  assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/routines/swim', method: 'PATCH', body: { start_time: '05:30', end_time: '06:45' } }]);
-  run = await standIn([[400, { error: 'Validation', field: 'end_time', message: 'the route’s window refusal' }]], () => savePlanCell(swim, S, 'start', '07:00'));
-  assert.deepEqual(run.result, { ok: false, words: 'the route’s window refusal' }, 'a start at or after its end: the route’s refusal, said');
-  run = await standIn([OK], () => savePlanCell(swim, S, 'subAccountName', 'Lap Swim'));
-  assert.deepEqual(run.sent, [{ url: '/api/operations/routines/steps/swim-line', method: 'PATCH', body: { activity: 'Lap Swim' } }], 'one write — the line’s TYPE; the routine’s name untouched');
-  run = await standIn([OK], () => savePlanCell(swim, S, 'end', '07:00'));
-  assert.deepEqual(run.sent, [{ url: '/api/operations/routines/steps/swim-line', method: 'PATCH', body: { duration_minutes: 60 } }]);
-  // The recorded day of a repeating plan writes the same plan — every row of it.
+  const thrownWords = (head: string, plan: string): string => `ledger: ${head} on a day of the plan "${plan}" would change every day of it — no such cell saves`;
+  // Each of the plan's own cells, and ENTITY: every one would change every day of the plan — thrown by name, a good text or a bad one.
+  for (const [c, head, text] of [['start', 'START', '05:30'], ['start', 'START', ''], ['end', 'END', '07:00'], ['location', 'LOCATION', 'travel'], ['accountName', 'CATEGORY', '6150'], ['subAccountName', 'TYPE', 'Lap Swim'], ['budget', 'BUDGET', '9.50'], ['book', 'ENTITY', 'B']] as const) {
+    assert.equal(thrown(() => planCellWrite(swim, S, c, text)), thrownWords(head, 'Pool Swim'), `${c} ${JSON.stringify(text)}`);
+  }
+  // Through the writers: the throw said as the cell's words, nothing sent — the frame never sends one, the rule refuses it as the cell opens (X4).
+  for (const [c, head] of [['start', 'START'], ['subAccountName', 'TYPE'], ['end', 'END'], ['book', 'ENTITY']] as const) {
+    const run = await standIn([], () => savePlanCell(swim, S, c, '07:00'));
+    assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: thrownWords(head, 'Pool Swim') }, 0], c);
+  }
+  // The recorded day of a repeating plan: the same — it reaches no other day.
   const gymThu = rowOf('Morning Gym', THU, true);
-  assert.deepEqual(planCellWrite(gymThu, planOf(gymThu), 'start', '06:15'), { ok: true, write: { to: 'routine', routineId: 'gym', body: { start_time: '06:15', end_time: '08:00' } } });
+  assert.equal(thrown(() => planCellWrite(gymThu, planOf(gymThu), 'start', '06:15')), thrownWords('START', 'Morning Gym'));
 });
 
 // ── X7 · A ROUTINE WITH NO LINE OF ITS OWN (ruling 2.2) ──────────────────────
 
-test('X7 a routine with no line of its own takes its line’s four on itself: END its end time, CATEGORY its account, BUDGET its amount, TYPE its name — one-off or repeating, each read and refused by the route', async () => {
+test('X7 a routine with no line of its own takes its line’s four on itself: END its end time, CATEGORY its account, BUDGET its amount, TYPE its name — a one-off (ROW-01 (2026-11-29): a repeating plan’s are thrown by name; one-off or repeating until then), each read and refused by the route', async () => {
   const laundry = rowOf('Laundry · 2027-03-04 15:00', THU, false);
   const W = planOf(laundry);
   assert.deepEqual([W.once, W.lineId, laundry.time], [true, null, '15:00']);
@@ -362,11 +352,11 @@ test('X7 a routine with no line of its own takes its line’s four on itself: EN
   assert.deepEqual(write('budget', ''), { ok: true, write: { to: 'routine', routineId: 'laundry', body: { budget_amount: '' } } }, 'blank names no amount — the route reads it');
   assert.deepEqual(write('subAccountName', ' Wash   Day '), { ok: true, write: { to: 'routine', routineId: 'laundry', body: { name: 'Wash Day' } } });
   assert.deepEqual(write('subAccountName', ''), { ok: false, words: requiredWords('name') });
-  // A repeating plan with no line: the same four on the routine.
+  // A repeating plan with no line: ROW-01 (2026-11-29) — none of the four is written, each would change every day of the plan (the same four on the routine until then).
   const gym = rowOf('Morning Gym', FRI, false);
-  assert.deepEqual(planCellWrite(gym, planOf(gym), 'budget', '22'), { ok: true, write: { to: 'routine', routineId: 'gym', body: { budget_amount: '22' } } });
-  assert.deepEqual(planCellWrite(gym, planOf(gym), 'subAccountName', 'Evening Gym'), { ok: true, write: { to: 'routine', routineId: 'gym', body: { name: 'Evening Gym' } } });
-  assert.deepEqual(planCellWrite(gym, planOf(gym), 'end', '08:30'), { ok: true, write: { to: 'routine', routineId: 'gym', body: { end_time: '08:30' } } });
+  for (const [c, head, text] of [['budget', 'BUDGET', '22'], ['subAccountName', 'TYPE', 'Evening Gym'], ['end', 'END', '08:30'], ['accountName', 'CATEGORY', '6150']] as const) {
+    assert.equal(thrown(() => planCellWrite(gym, planOf(gym), c, text)), `ledger: ${head} on a day of the plan "Morning Gym" would change every day of it — no such cell saves`, c);
+  }
   // Through the routines PATCH; the route's refusal said.
   let run = await standIn([OK], () => savePlanCell(laundry, W, 'accountName', '6200'));
   assert.deepEqual(run.sent, [{ url: '/api/operations/routines/laundry', method: 'PATCH', body: { coa_code: '6200' } }]);
@@ -378,7 +368,7 @@ test('X7 a routine with no line of its own takes its line’s four on itself: EN
 
 // ── X8 · ITEMS: A FIRST RECORD, PLANNED ITEMS, OR THE REFUSAL (ruling 2.3) ───
 
-test('X8 ITEMS with no record held: on a past row that takes one, its first record — the note typed, through the record form’s rule and writer; on a row ahead or a charge, the planned items on its vendor plan; with no vendor there, refused', async () => {
+test('X8 ITEMS with no record held: on a past row that takes one, its first record — the note typed, through the record form’s rule and writer; on a row ahead or a charge, the planned items on its vendor plan; with no vendor there, refused; ROW-01 (2026-11-29): on a repeating plan’s every-day vendor row, refused', async () => {
   const snack = rowOf('Snack', THU, false);
   const lunch = rowOf('Lunch', THU, false);
   const gymFri = rowOf('Morning Gym', FRI, false);
@@ -393,9 +383,11 @@ test('X8 ITEMS with no record held: on a past row that takes one, its first reco
   // A past row WITH a vendor: its first record too — what was had there.
   run = await standIn([[201, { record: {}, changed: true }]], () => save(lunch, 'soup only'));
   assert.deepEqual([run.sent[0].url, (run.sent[0].body as { note: string }).note], ['/api/operations/stops', 'soup only']);
-  // A row ahead with its vendor: the planned items, at the vendor plan's grain (every occurrence — the instant none).
-  run = await standIn([OK], () => save(gymFri, 'a towel'));
-  assert.deepEqual(run.sent, [{ url: '/api/operations/plan-vendors', method: 'POST', body: { kind: 'routine', id: 'gym', instant: null, vendorId: 'v-iron', items: 'a towel' } }]);
+  // A row ahead with its vendor: the planned items, at the vendor plan's grain — ROW-01 (2026-11-29): a repeating plan's every-day vendor row is every day of
+  // the plan, so ITEMS there is refused before any typing and thrown by name if handed in, nothing sent (written at the instant none until then).
+  assert.equal(cellOpens('description', gymFri, ledger.recording[gymFri.key], ledger.editing[gymFri.key]).refusal, REPEATING_ROW_WORDS('Morning Gym'));
+  run = await standIn([], () => save(gymFri, 'a towel'));
+  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: 'ledger: ITEMS on a day of the plan "Morning Gym" would write its every-day vendor row — no such cell saves' }, 0]);
   // Ahead with no vendor, or a charge with none: refused before any typing (X4), in the rule's words — and never written.
   assert.equal(cellOpens('description', rowOf('Dinner', FRI, false), ledger.recording[rowOf('Dinner', FRI, false).key], ledger.editing[rowOf('Dinner', FRI, false).key]).refusal, ITEMS_CELL_NO_VENDOR_WORDS);
   assert.equal(cellOpens('description', rowOf('Rent', FRI, false), ledger.recording[rowOf('Rent', FRI, false).key], ledger.editing[rowOf('Rent', FRI, false).key]).refusal, ITEMS_CELL_NO_VENDOR_WORDS);

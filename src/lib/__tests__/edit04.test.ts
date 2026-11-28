@@ -20,7 +20,7 @@ import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
 import type { RoutineWords } from '../budget/planLines';
 import { isOnceRRule } from '../operations/rruleHelpers';
 import {
-  ENTITY_ACCOUNT_REACH_WORDS, ENTITY_CHART_EMPTY_WORDS, ENTITY_CHART_READING_WORDS, ENTITY_CHART_UNREAD_WORDS, ENTITY_VENDOR_REACH_WORDS, REPEATING_REACH_WORDS,
+  ENTITY_ACCOUNT_REACH_WORDS, ENTITY_CHART_EMPTY_WORDS, ENTITY_CHART_READING_WORDS, ENTITY_CHART_UNREAD_WORDS, ENTITY_VENDOR_REACH_WORDS,
   boxTextOf, cellReachWords, entityPickOf, entityPickValue, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf, type LedgerEditingPlan,
 } from '../operations/ledger';
 import ColumnBox from '../../components/workbench/operations/ledger/ColumnBox';
@@ -266,7 +266,7 @@ test('Z7 ENTITY’s line says its reach, then — on a row with a vendor — tha
   assert.equal(cellReachWords('book', vendorless, THU), `this row${ENTITY_ACCOUNT_REACH_WORDS}`, 'a CATEGORY, no vendor');
   assert.equal(cellReachWords('book', uncoded, THU), `this row${ENTITY_VENDOR_REACH_WORDS}`, 'a vendor, no CATEGORY');
   assert.equal(cellReachWords('book', { ...uncoded, vendor: null }, THU), 'this row', 'neither');
-  assert.equal(cellReachWords('book', { ...lunchEntry, once: false, routineName: 'Morning Gym' }, THU), `${REPEATING_REACH_WORDS('Morning Gym')}${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}`, 'a repeating plan: every row of it');
+  assert.equal(cellReachWords('book', { ...lunchEntry, once: false, routineName: 'Morning Gym' }, THU), 'this row', 'a repeating plan: refused before a save, it reaches no other day'); // ROW-01 (2026-11-29): `${REPEATING_REACH_WORDS('Morning Gym')}${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}` until then — every row of it
   assert.equal(cellReachWords('book', { plan: false, words: 'no plan', trip: null }, THU), 'this row', 'a row with no plan, as EDIT-02 ruled');
   assert.equal(cellReachWords('accountName', lunchEntry, THU), 'this row', 'the other cells’ reach unchanged');
 });

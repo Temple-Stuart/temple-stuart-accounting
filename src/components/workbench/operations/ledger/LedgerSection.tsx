@@ -289,7 +289,7 @@ export default function LedgerSection() {
   // EDIT-01 (Alex, 2026-11-28): what each row's cells can change — the answer's `editing`, by the row's key (the read refuses an answer that lacks a row's entry).
   const editing: Readonly<Record<string, LedgerEditing>> = answer !== null && answer.read.ok ? answer.read.value.editing : {};
   // EDIT-01 (Alex, 2026-11-28): THE FRAME — the open cell, its keys, its save (useCellFrame, below the section in this file); an accepted save reads the span again and announces the day, as "+ expense" does.
-  const { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, questionOf, askDelete, keepRow, deleteAsked } = useCellFrame(rows, recording, editing, (day) => { setWrites((n) => n + 1); announceDayWritten(day); });
+  const { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked } = useCellFrame(rows, recording, editing, (day) => { setWrites((n) => n + 1); announceDayWritten(day); });
   // LEDGER-04: the rows filtered (every column, AND across), then sorted — the TOTAL row and the CSV read these (SHEET-01, 2026-11-28: the coverage and the summary are gone).
   const shown = sortRows(applyColumnFilters(rows, filters), sort);
   const totals = ledgerTotals(shown);
@@ -404,7 +404,7 @@ export default function LedgerSection() {
               {asking !== null && asking.key === row.key && (
                 <tr className="border-t border-border" data-ledger-delete-ask={row.key}>
                   <td colSpan={LEDGER_COLUMNS.length} className={cell}>
-                    <span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>{questionOf(row)}</span><button type="button" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row)} data-ledger-delete-yes>{DELETE_WORDS}</button><button type="button" className={chip} onClick={keepRow} data-ledger-delete-keep>{KEEP_WORDS}</button>
+                    <span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>{questionOf(row)}</span>{deleteOf(row)?.kind !== 'refused' && <button type="button" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row)} data-ledger-delete-yes>{DELETE_WORDS}</button>}<button type="button" className={chip} onClick={keepRow} data-ledger-delete-keep>{KEEP_WORDS}</button>
                       {asking.refusal !== null && <span data-ledger-delete-refused>{asking.refusal}</span>}
                     </span>
                   </td>
@@ -574,7 +574,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
   };
   /** What a row's ✕ deletes, and its question — the rule's; null: the row has no ✕. */
   const deleteOf = (row: LedgerSheetRow): RowDelete | null => rowDeleteOf(row, recording[row.key], editing[row.key]);
-  const questionOf = (row: LedgerSheetRow): string | null => { const target = deleteOf(row); return target === null ? null : target.question; };
+  const questionOf = (row: LedgerSheetRow): string | null => { const target = deleteOf(row); return target === null ? null : target.kind === 'refused' ? target.words : target.question; }; // ROW-01 (2026-11-29): a day of a repeating plan's ✕ says its refusal on the red line — keep alone, nothing to delete
   /** A ✕ pressed: its question asked on the line beneath the row — one at a time, another ✕ asks its own instead. */
   const askDelete = (row: LedgerSheetRow) => setAsking({ key: row.key, refusal: null });
   /** keep: the question closed, nothing deleted. */
@@ -631,5 +631,5 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
     if (column === 'book' && entities.length === 0) return <span className="text-brand-amber" data-ledger-cell-no-book>{NO_BOOK_WORDS}</span>;
     return <ColumnBox column={column} value={text} onChange={typeInCell} {...listsOf(row, column)} onKeyDown={(e) => keyOf(e, row, column)} onBlur={() => void commit()} autoFocus />;
   };
-  return { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, questionOf, askDelete, keepRow, deleteAsked };
+  return { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked };
 }
