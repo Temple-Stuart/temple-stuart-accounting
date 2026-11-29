@@ -97,11 +97,11 @@ test('a one-off without its date is refused — by the compiler, by the custom h
   assert.equal(classifyCadence('FREQ=DAILY;COUNT=10;BYHOUR=9;BYMINUTE=0'), 'daily');
   // The database refuses the row too: a COUNT=1 rule with no start_date.
   assert.match(code(MIGRATION), /CHECK \("schedule_rrule" !~ '\(\^\|;\)COUNT=1\(;\|\$\)' OR "start_date" IS NOT NULL\)/);
-  // And the create route refuses a one-off with no line and a window that is not its day.
+  // And the create route refuses a one-off with no line. SHEET-02 (2026-11-29) (PART 2) — HARD GATE 1: a one-off's window may end on a later day (a window that was not its day was refused until then).
   const create = code(CREATE_ROUTE);
   assert.match(create, /if \(once && lines\.value\.length === 0\)/);
-  assert.match(create, /endDate = startResult\.value;/);
-  assert.match(create, /a one-off ends on the day it happens/);
+  assert.match(create, /endDate = endResult\.value \?\? startResult\.value;/); // SHEET-02 (2026-11-29) (PART 2) — HARD GATE 1: a later end stands as sent; an empty end is still the start day — `endDate = startResult.value;` (every one-off's end its start) until then
+  assert.doesNotMatch(create, /a one-off ends on the day it happens/, 'no refusal of a later end'); // SHEET-02 (2026-11-29) (PART 2): the refusal's words left the route
 });
 
 test('the anchor changes nothing for a rule that names its own components — and the one shape it moves is recorded', () => {

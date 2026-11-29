@@ -127,11 +127,11 @@ test('E2 `editing`: ONE entry for EVERY sheet row, by its key, in the sheet’s 
   assert.deepEqual(Object.keys(ledger), ['from', 'to', 'rows', 'sheet', 'recording', 'editing', 'said'], '`editing` after `recording`');
   const entryOf = (description: string, day: string, recorded: boolean): LedgerEditing[] => rowOf(description, day, recorded).map((r) => ledger.editing[r.key]);
   // A one-off's plan row: its line, a one-off, its name, its book, the vendor planned at this occurrence.
-  assert.deepEqual(entryOf('Lunch', THU, false), [{ plan: true, routineId: 'lunch', lineId: 'lunch-line', once: true, routineName: 'Lunch · 2027-03-04 12:00', entityId: 'P', vendor: { id: 'v-harbor', name: 'Harbor Cafe', every: false }, start: null, end: null, trip: null, category: '6150' }]); // EDIT-02 (2026-11-28): and its routine's own clock and its day's trip — none here; EDIT-04 (2026-11-29): and its CATEGORY, its line's code
+  assert.deepEqual(entryOf('Lunch', THU, false), [{ plan: true, routineId: 'lunch', lineId: 'lunch-line', once: true, routineName: 'Lunch · 2027-03-04 12:00', entityId: 'P', vendor: { id: 'v-harbor', name: 'Harbor Cafe', every: false }, start: null, end: null, trip: null, category: '6150', schedule: { rrule: 'FREQ=DAILY;COUNT=1;BYHOUR=12;BYMINUTE=0', startDate: '2027-03-04', endDate: '2027-03-04' } }]); // SHEET-02 (2026-11-29) (PART 2): and its routine's schedule as stored — a one-off's START DATE keeps its span from it · EDIT-02 (2026-11-28): and its routine's own clock and its day's trip — none here; EDIT-04 (2026-11-29): and its CATEGORY, its line's code
   // A one-off with no vendor.
-  assert.deepEqual(entryOf('Dinner', FRI, false), [{ plan: true, routineId: 'dinner', lineId: 'dinner-line', once: true, routineName: 'Dinner · 2027-03-05 19:00', entityId: 'P', vendor: null, start: null, end: null, trip: null, category: '6150' }]); // EDIT-04 (2026-11-29): and its CATEGORY
+  assert.deepEqual(entryOf('Dinner', FRI, false), [{ plan: true, routineId: 'dinner', lineId: 'dinner-line', once: true, routineName: 'Dinner · 2027-03-05 19:00', entityId: 'P', vendor: null, start: null, end: null, trip: null, category: '6150', schedule: { rrule: 'FREQ=DAILY;COUNT=1;BYHOUR=19;BYMINUTE=0', startDate: '2027-03-05', endDate: '2027-03-05' } }]); // EDIT-04 (2026-11-29): and its CATEGORY · SHEET-02 (2026-11-29) (PART 2): and its schedule
   // A repeating plan's row: its own line (no line id), not a one-off, the vendor for every occurrence.
-  const gym = { plan: true, routineId: 'gym', lineId: null, once: false, routineName: 'Morning Gym', entityId: 'P', vendor: { id: 'v-iron', name: 'Iron Works', every: true }, start: null, end: null, trip: null, category: '6200' }; // EDIT-04 (2026-11-29): and its CATEGORY
+  const gym = { plan: true, routineId: 'gym', lineId: null, once: false, routineName: 'Morning Gym', entityId: 'P', vendor: { id: 'v-iron', name: 'Iron Works', every: true }, start: null, end: null, trip: null, category: '6200', schedule: { rrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0', startDate: null, endDate: null } }; // EDIT-04 (2026-11-29): and its CATEGORY · SHEET-02 (2026-11-29) (PART 2): and its schedule — no first or last day
   assert.deepEqual(entryOf('Morning Gym', FRI, false), [gym]);
   // A recorded row joined to its line: that line's entry — the same as its plan row would carry.
   assert.deepEqual(entryOf('Morning Gym', THU, true), [gym]);
@@ -206,7 +206,7 @@ const noop = () => undefined;
 test('E5 the box is ONE renderer — ColumnBox — drawn by the blank row under every column he types and by a cell of the sheet when it opens: one set of words, one data attribute per column; WENT a choice; the blank row draws nothing of its own', () => {
   const f = code(FORM);
   // The blank row: every box is ColumnBox's — handed its draft's box; no input or select of its own but TRIP ENDS.
-  assert.deepEqual([...f.matchAll(/<ColumnBox column="(\w+)"/g)].map((m) => m[1]), ['date', 'start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column
+  assert.deepEqual([...f.matchAll(/<ColumnBox column="(\w+)"/g)].map((m) => m[1]), ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column
   assert.equal((f.match(/<input\b/g) ?? []).length, 1, 'TRIP ENDS alone — its box is the trip line’s, under the row');
   assert.equal((f.match(/<select\b|<CoaSelect\b/g) ?? []).length, 0);
   assert.ok(f.includes('<ColumnBox column="vendor" value={vendorTyped} onChange={setVendorTyped} vendors={vendors} listId="ledger-expense-vendors" />'));
@@ -339,11 +339,11 @@ test('E7 the record’s cells — WENT, STARS, LOGGED MIN, ACTUAL, NOTES, and IT
 // ── E8 · CELLS THAT NEVER OPEN (rulings 2.2, 2.3) ────────────────────────────
 
 test('E8 (re-pointed by EDIT-02 (2026-11-28) — nineteen columns he types and six that never open; fourteen and eleven until then) the columns he types, in the sheet’s order; the ones that never open each say why on hover; every cell of the sheet carries a title, and a typed one its click and its box', () => {
-  assert.deepEqual([...TYPED_COLUMNS], ['date', 'start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left — eighteen · EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined
+  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE typed, after START TIME — eighteen until then */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left — eighteen · EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined
   assert.deepEqual(LEDGER_COLUMNS.filter((c) => isTypedColumn(c)), [...TYPED_COLUMNS], 'in the sheet’s order');
   assert.deepEqual(NEVER_OPENS_WORDS, {
     day: 'worked out from START DATE', // EDIT-02 (2026-11-28): the six alone — DATE, CITY, REGION, COUNTRY and ENTITY open · SHEET-02 (2026-11-29): DATE is START DATE
-    endDate: 'worked out from START DATE, START TIME and END TIME', // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY worked out until they open (PARTs 2 and 3); PLANNED MIN — 'worked out from START and END' — gone
+    // SHEET-02 (2026-11-29): RECURRING and FREQUENCY worked out until they open (PART 3); PLANNED MIN — 'worked out from START and END' — gone; SHEET-02 (2026-11-29) (PART 2): END DATE opens — 'worked out from START DATE, START TIME and END TIME' until then
     recurring: "worked out from the plan's rule — whether it repeats is changed on Expenses",
     frequency: "worked out from the plan's rule — how often it repeats is changed on Expenses",
     account: 'worked out from the codes of LOCATION, CATEGORY, ENTITY and TYPE',
@@ -351,7 +351,7 @@ test('E8 (re-pointed by EDIT-02 (2026-11-28) — nineteen columns he types and s
     match: 'the postings linked in Books — changed by its "link"',
     underOver: 'worked out from the sign of VARIANCE',
   });
-  assert.deepEqual(LEDGER_COLUMNS.filter((c) => !isTypedColumn(c)), Object.keys(NEVER_OPENS_WORDS), 'the eight, in the sheet’s order'); // SHEET-02 (2026-11-29): eight — six until then
+  assert.deepEqual(LEDGER_COLUMNS.filter((c) => !isTypedColumn(c)), Object.keys(NEVER_OPENS_WORDS), 'the seven, in the sheet’s order'); // SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens · SHEET-02 (2026-11-29): eight — six until then
   const s = code(SECTION);
   const row = s.slice(s.indexOf('data-ledger-row={row.key}'), s.indexOf('{open !== null && open.key === row.key && ('));
   assert.deepEqual([...row.matchAll(/ title=\{titleOf\(row, '(\w+)'/g)].map((m) => m[1]), [...LEDGER_COLUMNS], 'every cell titled, in the sheet’s order');
@@ -390,7 +390,7 @@ const OK: readonly [number, unknown] = [200, {}];
 // ── E9 · WHICH OPEN, AND WHY NOT (rulings 3.1, 3.2) ──────────────────────────
 
 test('E9 (re-pointed by EDIT-02 (2026-11-28) — every typed cell opens on every row; until then the plan’s own cells opened on a one-off alone, and a cell that could not save did not open — and by ROW-01 (2026-11-29): a repeating plan’s own cells and ENTITY are refused again, its DATE alone until then) a one-off’s cells all save; a repeating plan’s own cells, ENTITY and DATE refused; INSTAGRAM TAG and ITEMS ask for a vendor where they need one; a row with no plan says why its plan’s cells, VENDOR, TAG, ENTITY and DATE save nothing; the trip’s cells save on every row', () => {
-  assert.deepEqual([...PLAN_CELLS], ['start', 'end', 'location', 'accountName', 'subAccountName', 'budget']);
+  assert.deepEqual([...PLAN_CELLS], ['start', 'endDate', 'end', 'location', 'accountName', 'subAccountName', 'budget']); // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own; refused on a day of a repeating plan as the rest are
   assert.deepEqual([...LINE_CELLS], ['end', 'accountName', 'subAccountName', 'budget']);
   const lunch = rowOf('Lunch', THU, false)[0];
   const dinner = rowOf('Dinner', FRI, false)[0];

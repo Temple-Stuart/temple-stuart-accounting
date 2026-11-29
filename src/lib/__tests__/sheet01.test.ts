@@ -527,13 +527,13 @@ const refusedOn = (boxes: Partial<ExpenseDraft>): readonly [ExpenseField, string
 // ── T16 · THE BOXES ARE THE SHEET'S HEAD WORDS (ruling 3.2) ──────────────────
 
 test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (2026-11-29): LOGGED MIN left with its column — fifteen until then), each worded by its own column’s head word (headWordOf) — none typed; the draft gained END, INSTAGRAM TAG and NOTES, each blank in EMPTY_EXPENSE', () => {
-  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'end', 'location', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes']); // SHEET-02 (2026-11-29): 'logged' after 'stars' until then
+  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'endDate', 'end', 'location', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes']); // SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME · SHEET-02 (2026-11-29): 'logged' after 'stars' until then
   const COLUMN_OF = {
-    day: 'date', time: 'start', end: 'end', location: 'location', coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag',
+    day: 'date', time: 'start', endDate: 'endDate', /* SHEET-02 (2026-11-29) (PART 2) */ end: 'end', location: 'location', coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag',
     stars: 'stars', amount: 'budget', actual: 'actual', notes: 'notes', // SHEET-02 (2026-11-29): logged → loggedMinutes stood here
   } as const satisfies Record<ExpenseField, LedgerColumn>;
   for (const field of EXPENSE_FIELDS) assert.equal(EXPENSE_FIELD_WORDS[field], headWordOf(COLUMN_OF[field]), field);
-  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), ['START DATE', 'START TIME', 'END TIME', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
+  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
   const at = EXPENSE_FIELDS.map((f) => LEDGER_COLUMNS.indexOf(COLUMN_OF[f]));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the boxes run left to right as the sheet’s columns do');
   const words = code(SHEET_RULES).match(/^export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = \{[^\n]*\};/m)?.[0] ?? assert.fail('EXPENSE_FIELD_WORDS on its one line');
@@ -620,7 +620,7 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
   assert.deepEqual(named, ['end', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' fourth until then
   assert.equal(refusedOn({ vendorName: 'Cove Kayaks', ...bad, note: 'two\u0001paddles' })[0], 'note', 'ITEMS before all four');
   const v = valueOf({ vendorName: 'Cove Kayaks', ...fixed, actual: '7.50', stars: '4', note: 'two paddles' });
-  assert.deepEqual(Object.keys(v).slice(-3), ['minutes', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' last until then
+  assert.deepEqual(Object.keys(v).slice(-4), ['minutes', 'tag', 'notes', 'endDate']); // SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then
   assert.deepEqual([v.minutes, v.tag, v.notes], [90, 'cove.kayaks', 'calm water']);
   assert.deepEqual(recordBody(v, 'line-kayak'), {
     kind: 'routine_line', id: 'line-kayak', instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: 750, rating: 4, note: 'two paddles', notes: 'calm water', actual_minutes: null,
@@ -721,7 +721,7 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   assert.equal(countOf(row, /<td\b/g), LEDGER_COLUMNS.length);
   // A box under every column he types — the rule's fifteen and the trip's three — each labelled by its word.
   assert.deepEqual([...row.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]),
-    ['START DATE', 'START TIME', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
+    ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
   const words = new Set<string>([...Object.values(EXPENSE_FIELD_WORDS), ...Object.values(ROW_TRIP_FIELD_WORDS)]);
   for (const m of row.matchAll(/aria-label="([^"]+)"/g)) assert.ok(words.has(m[1]), `${m[1]} is a box’s word`);
   assert.deepEqual([...row.matchAll(/data-ledger-expense-box="(\w+)"/g)].map((m) => m[1]).sort(), [...EXPENSE_FIELDS, 'city', 'region', 'country'].sort());
@@ -730,10 +730,10 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   // DAY nothing until DATE is a day (SHEET-02 (2026-11-29): PLANNED MIN's blank beside it until then — the column is gone).
   assert.equal(cellIn(row, 'day'), 'data-ledger-expense-cell="day">');
   // The eight the rule works out once saved — SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY joined the five.
-  for (const key of ['endDate', 'recurring', 'frequency', 'went', 'account', 'variance', 'match', 'underOver'] as const) {
+  for (const key of ['recurring', 'frequency', 'went', 'account', 'variance', 'match', 'underOver'] as const) { // SHEET-02 (2026-11-29) (PART 2): END DATE has its box — the eight until then
     assert.match(cellIn(row, key), new RegExp(`><span title="${rx(ROW_LATER_WORDS)}" data-ledger-expense-later="true">${rx(ROW_LATER_MARK)}</span>$`), key);
   }
-  assert.equal(countOf(row, /data-ledger-expense-later/g), 8); // SHEET-02 (2026-11-29): eight — five until then
+  assert.equal(countOf(row, /data-ledger-expense-later/g), 7); // SHEET-02 (2026-11-29) (PART 2): seven — END DATE's box · SHEET-02 (2026-11-29): eight — five until then
   // LOCATION: none, then the rule file's classes in its words. ENTITY: each book by its sheet word.
   const options = (cell: string): string[][] => [...cell.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(options(cellIn(row, 'location')), [['', NO_LOCATION_WORDS], ...LOCATION_CLASSES.map((c) => [c, LOCATION_WORDS[c]])]);

@@ -19,9 +19,10 @@ import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
 import type { RoutineWords } from '../budget/planLines';
 import type { StopRecordRow } from '../operations/stopRecord';
 import { TOOL_REGISTRY } from '../toolRegistry';
-import { cadenceWords, daysWords, frequencyWords, isOnceRRule } from '../operations/rruleHelpers';
+import { cadenceWords, daysWords, frequencyWords, isOnceRRule, oneOffEndKeepsSpan } from '../operations/rruleHelpers';
 import {
-  EMPTY_EXPENSE, EXPENSE_FIELDS, LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, ONE_TIME_WORDS,
+  EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_ROW_WORDS, boxTextOf, cellOpens, dayTypedWords, endDateBeforeWords, expenseInput, oneOffBody, planCellWrite, type LedgerEditingPlan,
+  LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, ONE_TIME_WORDS,
   RECORD_CELLS, RECURRING_WORDS, TYPED_COLUMNS, VALUE_COLUMNS, cellWordsOf, columnKind, endDayOf, endOf, frequencyCellWords, headWordOf,
   ledgerCsv, ledgerOf, planMinutesOf, recordBody, recurringCellWords, routineClocksOf, routineSchedulesOf, type ExpenseValues, type LedgerInput,
   type LedgerRecordInput, type LedgerSheetRow,
@@ -84,7 +85,8 @@ const INPUT: LedgerInput = {
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
   clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], stays: [], accounts: ACCOUNTS, books: BOOKS,
 };
-const sheet = ledgerOf(INPUT).sheet;
+const ledger = ledgerOf(INPUT);
+const sheet = ledger.sheet;
 const rowOf = (name: string, day: string): LedgerSheetRow => {
   const found = sheet.filter((r) => r.description === name && r.day === day);
   assert.equal(found.length, 1, `${name} on ${day}: one row`);
@@ -107,9 +109,10 @@ test('P1-T1 the columns: twenty-six, in the ruled order — START DATE · START 
   }
   assert.deepEqual(VALUE_COLUMNS.slice(0, 11), ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency'], 'in the sheet’s order');
   assert.equal(ledgerCsv([]), `${LEDGER_HEAD_WORDS.join(',')}\r\n`, 'the CSV header is the twenty-six heads');
-  // The three are worked out, never typed: each says why on hover, in the cell's title.
-  for (const column of ['endDate', 'recurring', 'frequency'] as const) assert.ok(!(TYPED_COLUMNS as readonly string[]).includes(column), `${column}: never typed in PART 1`);
-  assert.equal(NEVER_OPENS_WORDS.endDate, 'worked out from START DATE, START TIME and END TIME');
+  // RECURRING and FREQUENCY are worked out, never typed: each says why on hover, in the cell's title. PART 2 (2026-11-29): END DATE is typed — a one-off's own, after START TIME (`worked out from START DATE, START TIME and END TIME` until then).
+  for (const column of ['recurring', 'frequency'] as const) assert.ok(!(TYPED_COLUMNS as readonly string[]).includes(column), `${column}: never typed`);
+  assert.deepEqual(TYPED_COLUMNS.slice(0, 4), ['date', 'start', 'endDate', 'end'], 'END DATE typed, in its place');
+  assert.ok(!('endDate' in NEVER_OPENS_WORDS), 'END DATE says no "never opens"');
   assert.equal(NEVER_OPENS_WORDS.recurring, "worked out from the plan's rule — whether it repeats is changed on Expenses");
   assert.equal(NEVER_OPENS_WORDS.frequency, "worked out from the plan's rule — how often it repeats is changed on Expenses");
 });
@@ -136,7 +139,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   assert.ok(!(EXPENSE_FIELDS as readonly string[]).includes('logged'), 'no LOGGED MIN box');
   assert.ok(!('logged' in EMPTY_EXPENSE), 'the draft holds no logged minutes');
   assert.ok(!(RECORD_CELLS as readonly string[]).includes('loggedMinutes'), 'no record cell for the minutes');
-  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, ahead: false, minutes: 60, tag: null, notes: null };
+  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06' }; // PART 2 (2026-11-29): the value says the day it ends
   assert.equal(recordBody(values, 'l-lunch').actual_minutes, null, 'the record says no minutes');
   assert.doesNotMatch(code(BOX), /loggedMinutes/, 'ColumnBox has no minutes box');
   assert.doesNotMatch(code(FORM), /loggedMinutes|plannedMinutes|rowPlannedMinutes|minutesCellWords/, 'the blank row works out no minutes');
@@ -145,7 +148,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   const call = paste.slice(paste.indexOf('const read = expenseInput({'), paste.indexOf('}, context.zone, context.now);'));
   assert.match(call, /end: '', tag: '', notes: '',/);
   assert.doesNotMatch(call, /\blogged\b/, 'the call passes no logged minutes');
-  assert.match(paste, /if \(field === 'stars'\) throw new Error\(/, 'the dead-field test names STARS alone');
+  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate'\) throw new Error\(/, 'the dead-field test names STARS and END DATE'); // PART 2 (2026-11-29): END DATE, handed blank, joins STARS (Alex, ANSWERS 2 — 1); STARS alone until then
   assert.doesNotMatch(paste, /field === 'logged'/);
   // The row still holds both: END TIME is START plus the planned minutes.
   const gym = rowOf('Morning Gym', '2027-04-05');
@@ -235,18 +238,18 @@ test('P1-T5 the section draws the three cells in their places — END DATE betwe
   const s = code(SECTION);
   const cells = [...s.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(cells, LEDGER_COLUMNS.map((c) => c.replace(/[A-Z]/g, (u) => `-${u.toLowerCase()}`)), 'one cell per column, in its order');
-  assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap tabular-nums`\} data-ledger-cell="end-date" title=\{titleOf\(row, 'endDate'\)\}>\{row\.endDay\}<\/td>/);
+  assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap tabular-nums`\} data-ledger-cell="end-date" title=\{titleOf\(row, 'endDate'\)\} onClick=\{\(e\) => clickCell\(e, row, 'endDate'\)\}>\{boxIn\(row, 'endDate'\) \?\? row\.endDay\}<\/td>/); // PART 2 (2026-11-29): the cell opens as its box on a one-off — `…>{row.endDay}</td>` until then
   assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap \$\{row\.recurring === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="recurring" title=\{titleOf\(row, 'recurring'\)\}>\{recurringCellWords\(row\)\}<\/td>/);
   assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap \$\{row\.frequency === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="frequency" title=\{titleOf\(row, 'frequency'\)\}>\{frequencyCellWords\(row\)\}<\/td>/);
-  assert.doesNotMatch(s, /clickCell\(e, row, '(endDate|recurring|frequency)'\)/, 'no click — none of the three opens in PART 1');
+  assert.doesNotMatch(s, /clickCell\(e, row, '(recurring|frequency)'\)/, 'no click — RECURRING and FREQUENCY do not open'); // PART 2 (2026-11-29): END DATE opens on a one-off — its click and its box (P2 tests); the three until then
   // The answer hands the rule each routine's schedule from the routines it already read — no query added.
   const a = code(ANSWER);
   assert.match(a, /schedules: routineSchedulesOf\(routineInputs\),/);
   assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the nine reads, as they were');
-  // The blank row: the three are worked out once the row is saved, in their columns' places (PART 2 and PART 3 give them boxes).
+  // The blank row: RECURRING and FREQUENCY are worked out once the row is saved, in their columns' places (PART 3 gives them boxes); PART 2 (2026-11-29): END DATE has its box.
   const f = code(FORM);
   assert.deepEqual([...f.matchAll(/^\s*case '(\w+)':/gm)].map((m) => m[1]), [...LEDGER_COLUMNS], 'a case a column, in its order');
-  for (const column of ['endDate', 'recurring', 'frequency']) assert.match(f, new RegExp(`case '${column}': return <span title=\\{ROW_LATER_WORDS\\} data-ledger-expense-later>\\{ROW_LATER_MARK\\}</span>;`));
+  for (const column of ['recurring', 'frequency']) assert.match(f, new RegExp(`case '${column}': return <span title=\\{ROW_LATER_WORDS\\} data-ledger-expense-later>\\{ROW_LATER_MARK\\}</span>;`));
 });
 
 // ── PART 1 · T6 THE REGISTRY'S TIME ROW ──────────────────────────────────────
@@ -263,4 +266,127 @@ test('P1-T6 the registry’s Time row: LIVE with its four beats; the customer li
   assert.match(comments(REGISTRY), /SHEET-02 \(Alex, 2026-11-29 — "not sure that mins logged, mins planned is honestly needed"\): the minutes leave the sheet/);
   assert.equal(linesOf(REGISTRY).length, 761, 'no line added or removed — Landing.tsx cites lines of this file');
   assert.equal(linesOf(RULES).length > 0, true);
+});
+
+// ── PART 2 · END DATE — A ONE-OFF MAY END ON A LATER DAY (HARD GATE 1) ────────
+
+const CREATE_ROUTE = 'src/app/api/operations/routines/route.ts';
+const PATCH_ROUTE = 'src/app/api/operations/routines/[id]/route.ts';
+const EDIT_FORM = 'src/components/workbench/operations/routines/RoutineEditForm.tsx';
+const ORDER_WORDS = 'end_date must be on or after start_date';
+const ONE_OFF_END_WORDS = 'a one-off ends on the day it happens — leave end_date empty or equal to start_date';
+/** A row's plan entry — the rule built it; a row with none is the fixture's error. */
+const planOf = (row: LedgerSheetRow): LedgerEditingPlan => {
+  const entry = ledger.editing[row.key];
+  if (!entry.plan) return assert.fail(`${row.key} has no plan line`);
+  return entry;
+};
+const LUNCH = rowOf('Lunch', '2027-04-06');
+/** The blank row as he types a timed one-off at Harbor Cafe — every box the rule requires. */
+const DRAFT = { ...EMPTY_EXPENSE, day: '2027-04-06', time: '12:30', name: 'Lunch', amount: '18.00', coa: '6150', book: 'P', vendorName: 'Harbor Cafe' };
+
+test('P2-T1 the two routes, read as text: an empty end is a one-off’s start day, an end before its start is refused (the order rule), a later end stands — the one-off refusal gone; each route keeps its gates in their order', () => {
+  const create = code(CREATE_ROUTE);
+  assert.ok(create.includes('if (startResult.value && endResult.value && startResult.value > endResult.value) {'), 'create: the order rule');
+  assert.ok(create.indexOf(`message: '${ORDER_WORDS}'`) > 0);
+  const once = create.indexOf('if (once) {', create.indexOf('let endDate = endResult.value;'));
+  assert.ok(once > create.indexOf(`message: '${ORDER_WORDS}'`), 'the one-off branch after the order rule');
+  assert.match(create.slice(once), /^if \(once\) \{\n\s*if \(!startResult\.value\) \{[\s\S]*?a one-off needs its date[\s\S]*?\}\n\s*endDate = endResult\.value \?\? startResult\.value;\n\s*\}/, 'create: the one-off keeps a sent end, its start day when none');
+  const patch = code(PATCH_ROUTE);
+  const order = patch.indexOf('if (effectiveStart && effectiveEnd && effectiveStart > effectiveEnd) {');
+  assert.ok(order > 0 && patch.indexOf(`message: '${ORDER_WORDS}'`, order) > order, 'PATCH: the order rule');
+  const block = patch.indexOf('if (isOnceRRule(nextRrule)) {');
+  assert.ok(block > order, 'the one-off block after the order rule');
+  assert.match(patch.slice(block), /^if \(isOnceRRule\(nextRrule\)\) \{\n\s*if \(!effectiveStart\) \{[\s\S]*?a one-off needs its date[\s\S]*?\}\n\s*if \(effectiveEnd === null\) \{\n\s*data\.end_date = effectiveStart;\n\s*effectiveEnd = effectiveStart;\n\s*\}\n\s*\}/, 'PATCH: an empty end is the start day; a later one stands');
+  for (const route of [create, patch]) assert.equal(route.includes(ONE_OFF_END_WORDS), false, 'no refusal of a later end');
+  // The gates, in their order: the verified cookie, the user, the row by id AND user_id — else 404 — before the body is read.
+  const at = (s: string, needle: string): number => { const i = s.indexOf(needle); assert.ok(i >= 0, needle); return i; };
+  const p = patch.slice(patch.indexOf('export async function PATCH('));
+  assert.ok(at(p, 'const userEmail = await getVerifiedEmail();') < at(p, 'const user = await prisma.users.findFirst(') && at(p, 'const user = await prisma.users.findFirst(') < at(p, 'const existing = await loadAuthorizedRoutine(id, user.id);') && at(p, 'const existing = await loadAuthorizedRoutine(id, user.id);') < at(p, 'const body = (await request.json())'));
+  assert.ok(p.includes("if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });"), 'a row not the caller’s: 404');
+  // The registry's cites into the routes stand where the lines are: the POST :145, the PATCH :188, the DELETE :786 (:789 until this part).
+  assert.match(code(CREATE_ROUTE).split('\n')[144] ?? '', /^export async function POST\(/);
+  assert.match(code(PATCH_ROUTE).split('\n')[187] ?? '', /^export async function PATCH\(/);
+  assert.match(code(PATCH_ROUTE).split('\n')[785] ?? '', /^export async function DELETE\(/);
+  const expenses = TOOL_REGISTRY.find((t) => t.name === 'Expenses');
+  assert.ok(expenses && expenses.citation.includes('routines/[id]/route.ts:786 (DELETE)') && !expenses.citation.includes(':789 (DELETE)'));
+});
+
+test('P2-T2 END DATE’s cell: typed on a one-off — a day sends the routines PATCH { end_date }, blank sends its START DATE, a day that is no day refused in the blank row’s words; the box opens with the day it prints; on a day of a repeating plan refused (REPEATING_ROW_WORDS), on a row with no plan in its entry’s words', () => {
+  assert.ok((PLAN_CELLS as readonly string[]).includes('endDate') && (TYPED_COLUMNS as readonly string[]).includes('endDate'));
+  const L = planOf(LUNCH);
+  assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', '2027-04-09'), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { end_date: '2027-04-09' } } }, 'a later day');
+  assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', ' 2027-04-07 '), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { end_date: '2027-04-07' } } }, 'trimmed');
+  assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', ''), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { end_date: '2027-04-06' } } }, 'blank: its START DATE');
+  assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', '2027-04-05'), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { end_date: '2027-04-05' } } }, 'a day before its START DATE is sent — the route’s order rule refuses it, and the sheet says the route’s words');
+  assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', 'next tuesday'), { ok: false, words: dayTypedWords('next tuesday') });
+  assert.equal(boxTextOf(LUNCH, 'endDate', L), '2027-04-08', 'the box opens with the day the cell prints');
+  assert.deepEqual(cellOpens('endDate', LUNCH, ledger.recording[LUNCH.key], L), { refusal: null });
+  // A day of a repeating plan: refused before any typing; handed to the write, the rule's error.
+  const gym = rowOf('Morning Gym', '2027-04-06');
+  assert.deepEqual(cellOpens('endDate', gym, ledger.recording[gym.key], planOf(gym)), { refusal: REPEATING_ROW_WORDS('Morning Gym') });
+  assert.throws(() => planCellWrite(gym, planOf(gym), 'endDate', '2027-04-09'), /END DATE on a day of the plan "Morning Gym" would change every day of it/);
+  // A row with no plan: its entry's own sentence.
+  const kiosk = rowOf('Kiosk', '2027-04-07');
+  assert.deepEqual(cellOpens('endDate', kiosk, ledger.recording[kiosk.key], ledger.editing[kiosk.key]), { refusal: NO_PLAN_LINE_WORDS });
+  // The section opens it as its box; the box is ColumnBox's date input, labelled END DATE.
+  assert.match(code(SECTION), /data-ledger-cell="end-date" title=\{titleOf\(row, 'endDate'\)\} onClick=\{\(e\) => clickCell\(e, row, 'endDate'\)\}>\{boxIn\(row, 'endDate'\) \?\? row\.endDay\}<\/td>/);
+  assert.match(code(BOX), /case 'endDate': return <input type="date" value=\{value\} onChange=\{\(e\) => onChange\(e\.target\.value\)\} aria-label=\{EXPENSE_FIELD_WORDS\.endDate\} className=\{box\} data-ledger-expense-box="endDate" \{\.\.\.keys\} \/>;/);
+  assert.equal(EXPENSE_FIELD_WORDS.endDate, 'END DATE');
+});
+
+test('P2-T3 a one-off’s end keeps its span — ONE function (rruleHelpers.ts oneOffEndKeepsSpan): the new start plus (its stored end − its stored start); a one-off ending on its start unchanged; used by the sheet’s START DATE and by Expenses’ edit form, the one line changed there', () => {
+  const span = (start: string, startDate: string | null, endDate: string | null, rrule = LUNCH_RULE): string => oneOffEndKeepsSpan(start, { rrule, startDate, endDate });
+  assert.equal(span('2027-04-10', '2027-04-06', '2027-04-08'), '2027-04-12', 'two days on, moved later');
+  assert.equal(span('2027-04-01', '2027-04-06', '2027-04-08'), '2027-04-03', 'moved earlier');
+  assert.equal(span('2027-04-29', '2027-04-06', '2027-04-08'), '2027-05-01', 'across a month');
+  assert.equal(span('2027-12-31', '2027-04-06', '2027-05-06'), '2028-01-30', 'thirty days, across a year');
+  assert.equal(span('2027-04-10', '2027-04-06', '2027-04-06'), '2027-04-10', 'a one-off ending on its start: unchanged — its new start');
+  assert.equal(span('2027-04-10', '2027-04-06', null), '2027-04-10', 'no stored end: the start day, the routes’ own rule');
+  assert.equal(span('2027-04-10', '2027-01-04', '2027-12-31', GYM_RULE), '2027-04-10', 'a plan made a one-off holds no one-off’s span — it ends on its day');
+  assert.equal(oneOffEndKeepsSpan('2027-04-10', { rrule: LUNCH_RULE, startDate: new Date('2027-04-06T00:00:00.000Z'), endDate: '2027-04-08T00:00:00.000Z' }), '2027-04-12', 'a Date and a @db.Date’s JSON read for their days');
+  assert.throws(() => span('04/10/2027', '2027-04-06', '2027-04-08'), /a one-off's start "04\/10\/2027" is not a 'YYYY-MM-DD' day/);
+  assert.throws(() => span('2027-04-10', null, '2027-04-08'), /a stored one-off holds its start date/);
+  assert.throws(() => span('2027-04-10', '2027-04-08', '2027-04-06'), /ends 2027-04-06, before its start 2027-04-08/);
+  assert.throws(() => span('2027-04-10', '2027-04-06', 'soon'), /a stored one-off's end_date "soon" is not a day/);
+  // The sheet's START DATE on the one-off at Harbor Cafe (stored 2027-04-06 → 2027-04-08): its end moves with it.
+  assert.deepEqual(planOf(LUNCH).schedule, { rrule: LUNCH_RULE, startDate: '2027-04-06', endDate: '2027-04-08' }, 'the entry holds the routine’s schedule as stored');
+  assert.deepEqual(planCellWrite(LUNCH, planOf(LUNCH), 'date', '2027-04-10'), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { start_date: '2027-04-10', end_date: '2027-04-12', name: 'Lunch · 2027-04-10 12:30' } } });
+  assert.match(code(RULES), /return routine\(\{ start_date: day, end_date: oneOffEndKeepsSpan\(day, editing\.schedule\), name: oneOffNameOf\(row\.description, day, clock\) \}\);/);
+  // Expenses' edit form: its PATCH body's one changed line sends what the same function says — a one-off's end no longer pulled back to its start.
+  const form = code(EDIT_FORM);
+  assert.match(form, /end_date: onceForm \? \(form\.start_date === '' \? null : oneOffEndKeepsSpan\(form\.start_date, \{ rrule: routine\.schedule_rrule, startDate: routine\.start_date, endDate: routine\.end_date \}\)\) : \(form\.end_date \|\| null\),/);
+  assert.doesNotMatch(form, /end_date: onceForm \? \(form\.start_date \|\| null\)/, 'the start date alone no more');
+  assert.match(form, /import \{ canonicalZone, clockOfRule, clockWords, formOfRule, oneOffEndKeepsSpan, withRole, type RoutineEnd \} from '@\/lib\/operations\/rruleHelpers';/);
+  assert.equal((code(HELPERS).match(/export function oneOffEndKeepsSpan\(/g) ?? []).length, 1, 'one function');
+  for (const file of [RULES, EDIT_FORM]) assert.equal((code(file).match(/oneOffEndKeepsSpan\(/g) ?? []).length, 1, `${file}: one call`);
+});
+
+test('P2-T4 the "+ expense" row’s END DATE: a box after START TIME; blank, its START DATE; a later day stands; a day before START DATE, or no day, refused by name before any write; the one-off’s body says the day it ends; the paste hands it blank', () => {
+  assert.deepEqual(EXPENSE_FIELDS.slice(0, 4), ['day', 'time', 'endDate', 'end'], 'END DATE after START TIME');
+  const read = (endDate: string) => expenseInput({ ...DRAFT, endDate }, ZONE, NOW);
+  const blank = read('');
+  assert.ok(blank.ok);
+  assert.equal(blank.value.endDate, '2027-04-06', 'blank: its START DATE');
+  assert.equal(oneOffBody(blank.value).end_date, '2027-04-06');
+  const later = read('2027-04-08');
+  assert.ok(later.ok);
+  assert.equal(later.value.endDate, '2027-04-08', 'a later day stands');
+  assert.equal(oneOffBody(later.value).end_date, '2027-04-08', 'the body says the day it ends');
+  const own = read('2027-04-06');
+  assert.ok(own.ok);
+  assert.equal(own.value.endDate, '2027-04-06', 'its own day');
+  assert.deepEqual(read('2027-04-05'), { ok: false, field: 'endDate', message: endDateBeforeWords('2027-04-06', '2027-04-05') });
+  assert.equal(endDateBeforeWords('2027-04-06', '2027-04-05'), "END DATE 2027-04-05 is before the row's START DATE 2027-04-06");
+  assert.deepEqual(read('6 April'), { ok: false, field: 'endDate', message: dayTypedWords('6 April') });
+  // A charge on its date may end later too — a stay booked for a month.
+  const stay = expenseInput({ ...DRAFT, time: '', endDate: '2027-05-06' }, ZONE, NOW);
+  assert.ok(stay.ok);
+  assert.deepEqual([stay.value.allDay, stay.value.endDate, oneOffBody(stay.value).end_date], [true, '2027-05-06', '2027-05-06']);
+  // The blank row draws its box; the paste hands END DATE blank and names it, as STARS, a box it never fills.
+  assert.match(code(FORM), /case 'endDate': return <ColumnBox column="endDate" value=\{draft\.endDate\} onChange=\{set\('endDate'\)\} \/>;/);
+  const paste = code(PASTE);
+  assert.match(paste, /end: '', tag: '', notes: '', endDate: '',/);
+  assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate'>, PasteHead>> = \{/);
+  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate'\) throw new Error\(/);
 });

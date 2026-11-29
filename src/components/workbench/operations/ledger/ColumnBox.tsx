@@ -30,7 +30,7 @@ const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text
 const clockBox = `${box} font-mono tabular-nums`;
 
 /** The columns that have a box — every column he types, and the blank row's DATE, ENTITY and the trip's three. */
-export type BoxColumn = 'date' | 'start' | 'end' | 'city' | 'region' | 'country' | 'location' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column
+export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's
 
 export interface ColumnBoxProps {
   readonly column: BoxColumn;
@@ -69,6 +69,7 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
   switch (column) {
     case 'date': return <input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.day} className={box} data-ledger-expense-box="day" {...keys} />;
     case 'start': return <input type="text" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} placeholder="HH:MM" maxLength={5} aria-label={EXPENSE_FIELD_WORDS.time} className={clockBox} data-ledger-expense-box="time" {...keys} />;
+    case 'endDate': return <input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.endDate} className={box} data-ledger-expense-box="endDate" {...keys} />;
     case 'end': return <input type="text" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} placeholder="HH:MM" maxLength={5} aria-label={EXPENSE_FIELD_WORDS.end} className={clockBox} data-ledger-expense-box="end" {...keys} />;
     case 'city': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} aria-label={ROW_TRIP_FIELD_WORDS.city} className={box} data-ledger-expense-box="city" {...keys} />;
     case 'region': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} aria-label={ROW_TRIP_FIELD_WORDS.region} className={box} data-ledger-expense-box="region" {...keys} />;

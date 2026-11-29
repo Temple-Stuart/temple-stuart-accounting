@@ -276,7 +276,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'day': return isIsoDay(draft.day) ? dayLongWords(draft.day) : null;
       case 'date': return <ColumnBox column="date" value={draft.day} onChange={setDay} />;
       case 'start': return <ColumnBox column="start" value={draft.time} onChange={set('time')} />;
-      case 'endDate': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
+      case 'endDate': return <ColumnBox column="endDate" value={draft.endDate} onChange={set('endDate')} />; // SHEET-02 (2026-11-29) (PART 2): its box — blank for its START DATE
       case 'end': return <ColumnBox column="end" value={draft.end} onChange={set('end')} />;
       case 'city': {
         if (covering !== null) return <span title={coveringTripWords(covering)} data-ledger-expense-trip-part="city">{placeParts(covering.place).city}</span>;
@@ -307,7 +307,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'instagramTag': return <ColumnBox column="instagramTag" value={draft.tag} onChange={set('tag')} />;
       case 'went': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'stars': return <ColumnBox column="stars" value={draft.stars} onChange={set('stars')} />;
-      // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; END DATE (after START TIME), RECURRING and FREQUENCY (after LOCATION) are worked out once the row is saved, as on every row.
+      // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; RECURRING and FREQUENCY (after LOCATION) are worked out once the row is saved, as on every row — END DATE (after START TIME) has its box since PART 2.
       case 'account': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'budget': return <ColumnBox column="budget" value={draft.amount} onChange={set('amount')} />;
       case 'actual': return <ColumnBox column="actual" value={draft.actual} onChange={set('actual')} />;

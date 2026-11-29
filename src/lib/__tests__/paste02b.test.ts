@@ -157,7 +157,7 @@ test('T2 the create route’s body: the routine’s name is the dated one and it
     cadence_mode: 'once', days: 'once', weekly_byday: [], monthly_day_of_month: '1', monthly_nth: '1', monthly_weekday: 'MO', custom_rrule: '',
     byhour: '20', byminute: '00', timezone: NBO,
     ideal_time_label: '', fail_threshold_minutes: '0', role: 'place',
-    start_date: SUN, end_date: '', start_time: '20:00', end_time: '', is_active: true,
+    start_date: SUN, end_date: SUN /* SHEET-02 (2026-11-29) (PART 2): the day it ends — '' (the route's start day) until then */, start_time: '20:00', end_time: '', is_active: true,
     budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: null, // COALEVELS-01 (2026-11-27): the body says the stop's Location — null: not said (`location` beside it is the venue's text, as it was)
     lines: [{ activity: 'Bowling', budget_amount: '20.00', coa_code: '6200' }],
   });

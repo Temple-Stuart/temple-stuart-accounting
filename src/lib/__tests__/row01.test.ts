@@ -133,7 +133,7 @@ const PLAN_WRITES: readonly TypedColumn[] = [...PLAN_CELLS, 'book'];
 
 test('R1 on a day of a repeating plan, START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY open and are refused before a save in REPEATING_ROW_WORDS — its row ahead and its recorded row, with a line or none; DATE keeps its own words; a one-off’s cells save as before', () => {
   assert.equal(REPEATING_ROW_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses');
-  assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START TIME', 'END TIME', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET', 'ENTITY']); // SHEET-02 (2026-11-29): the clock's heads read START TIME and END TIME — 'START' and 'END' until then
+  assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START TIME', 'END DATE', 'END TIME', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET', 'ENTITY']); // SHEET-02 (2026-11-29) (PART 2): END DATE, a plan cell, refused on a day of a repeating plan as the rest are · SHEET-02 (2026-11-29): the clock's heads read START TIME and END TIME — 'START' and 'END' until then
   const refusedIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_ROW_WORDS(name)]));
   // Morning Gym ahead: its own cells, ENTITY, and ITEMS on its every-day vendor (R2); DATE in its own words.
   assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...refusedIn('Morning Gym', [...PLAN_WRITES, 'description']) });

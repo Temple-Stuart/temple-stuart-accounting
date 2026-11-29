@@ -136,8 +136,8 @@ const patchDatesRefusal = (stored: { readonly start: string; readonly end: strin
   const start = body.start_date ?? stored.start;
   const end = body.end_date ?? stored.end;
   if (start > end) return ORDER_WORDS;
-  if (end !== start) return ONE_OFF_END_WORDS;
-  return null;
+  return null; // SHEET-02 (2026-11-29) (PART 2): `if (end !== start) return ONE_OFF_END_WORDS;` — the one-off rule — until HARD GATE 1 took it out of the PATCH
+
 };
 
 // ── Y1 · THE CELL'S BODY (rulings 1.1, 1.2) ──
@@ -163,7 +163,7 @@ test('Y1 DATE on a one-off sends its start date AND its end date, the same day, 
 
 // ── Y2 · THE BODY AGAINST THE PATCH'S TWO DATE RULES, READ AS TEXT (rulings 1.1, 1.3) ──
 
-test('Y2 the routines PATCH still holds the two rules the body answers — the order of the dates in effect and a one-off’s end its start, then its end set to its start — and the body meets both, moved later or earlier, where the start alone met the stored end and was refused', () => {
+test('Y2 (SHEET-02 (2026-11-29) (PART 2) — HARD GATE 1: re-pointed — the one-off rule left the PATCH: a one-off may end on a later day; an empty end is still its start, and the order rule stands) the routines PATCH still holds the two rules the body answers — the order of the dates in effect and a one-off’s end its start, then its end set to its start — and the body meets both, moved later or earlier, where the start alone met the stored end and was refused', () => {
   const patch = bodyOf(code(ROUTINE_ROUTE), 'PATCH');
   // The dates in effect: the body's, else the stored.
   assert.ok(patch.includes('let effectiveStart = existing.start_date;') && patch.includes('let effectiveEnd = existing.end_date;'), 'stored first');
@@ -174,10 +174,11 @@ test('Y2 the routines PATCH still holds the two rules the body answers — the o
   // The one-off rule, and then the one-off's end set to its start.
   const oneOff = patch.indexOf('if (isOnceRRule(nextRrule)) {');
   assert.ok(oneOff > patch.indexOf(`message: '${ORDER_WORDS}'`), 'the one-off rule after the order rule');
-  const refusal = patch.indexOf('if (effectiveEnd && effectiveEnd.getTime() !== effectiveStart.getTime()) {', oneOff);
-  assert.ok(refusal > oneOff, 'a one-off whose end is not its start is refused');
-  assert.ok(patch.indexOf(`message: '${ONE_OFF_END_WORDS}'`, refusal) > refusal);
-  assert.ok(patch.indexOf('data.end_date = effectiveStart;', refusal) > refusal, 'then its end is its start');
+  // SHEET-02 (2026-11-29) (PART 2): a later end stands — the refusal left (`if (effectiveEnd && effectiveEnd.getTime() !== effectiveStart.getTime())`, its ONE_OFF_END_WORDS, then `data.end_date = effectiveStart` always, until then); an empty end is its start day.
+  assert.equal(patch.includes(ONE_OFF_END_WORDS), false, 'no one-off rule');
+  const empty = patch.indexOf('if (effectiveEnd === null) {', oneOff);
+  assert.ok(empty > oneOff, 'an empty end, after the one-off test');
+  assert.ok(patch.indexOf('data.end_date = effectiveStart;', empty) > empty, 'is its start day');
   // The cell's body against those two rules — a one-off stored on Thursday, ending Thursday.
   const stored = { start: THU, end: THU };
   const bodyFor = (day: string): { start_date?: string; end_date?: string } => {
@@ -190,7 +191,7 @@ test('Y2 the routines PATCH still holds the two rules the body answers — the o
   assert.equal(patchDatesRefusal(stored, bodyFor(THU)), null, 'the same day: saved');
   // EDIT-02's body — the start alone — against the stored end: refused both ways, as the chat's run of the real route was.
   assert.equal(patchDatesRefusal(stored, { start_date: '2027-03-06' }), ORDER_WORDS, 'later: the order rule');
-  assert.equal(patchDatesRefusal(stored, { start_date: '2027-03-02' }), ONE_OFF_END_WORDS, 'earlier: the one-off rule');
+  assert.equal(patchDatesRefusal(stored, { start_date: '2027-03-02' }), null, 'earlier: saved — the stored end stands, a later end'); // SHEET-02 (2026-11-29) (PART 2): ONE_OFF_END_WORDS — the one-off rule — until then
 });
 
 // ── PART 2 — THE VENDOR LAW'S THIRD EXCEPTION ────────────────────────────────

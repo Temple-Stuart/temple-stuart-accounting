@@ -76,7 +76,7 @@ import ZoneSelect from './ZoneSelect';
 import CoaSelect from './CoaSelect';
 import { AccountText, RoutineStepList } from './RoutineStepList';
 import { ignoredLine, plannedLine, routinePlanned } from '@/lib/operations/routineLines';
-import { canonicalZone, clockOfRule, clockWords, formOfRule, withRole, type RoutineEnd } from '@/lib/operations/rruleHelpers';
+import { canonicalZone, clockOfRule, clockWords, formOfRule, oneOffEndKeepsSpan, withRole, type RoutineEnd } from '@/lib/operations/rruleHelpers';
 import { ACCOUNT_CELL_WORDS, accountCell } from '@/lib/coa/accountCell';
 import type { Entity } from '../EntitySelector';
 
@@ -193,7 +193,7 @@ export default function RoutineEditForm({ routine, end, entities, onChanged, onC
           ...form,
           start_date: form.start_date || null,
           // ONEOFF-01: a one-off's window is its day.
-          end_date: onceForm ? (form.start_date || null) : (form.end_date || null),
+          end_date: onceForm ? (form.start_date === '' ? null : oneOffEndKeepsSpan(form.start_date, { rrule: routine.schedule_rrule, startDate: routine.start_date, endDate: routine.end_date })) : (form.end_date || null), // SHEET-02 (Alex, 2026-11-29): a one-off's end keeps its span — its start date alone until then, which pulled a later end back to the start
           start_time: form.start_time || null,
           end_time: form.end_time || null,
           // FORM-01: no place is sent — the stored location and coordinates stay as they are.

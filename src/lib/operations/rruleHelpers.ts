@@ -45,6 +45,35 @@ export function isOnceRRule(rruleString: string): boolean {
   return ONCE_RRULE.test(rruleString);
 }
 
+/**
+ * SHEET-02 (Alex, 2026-11-29 — "a one-off's end keeps its span"): a one-off's end_date once its start date is `start` — `start` plus the days its
+ * stored end stood after its stored start (its stored end_date − its stored start_date). ONE function: the time sheet's START DATE (ledger.ts
+ * planCellWrite) and Expenses' edit form (RoutineEditForm.tsx, its PATCH body) both send what it says, so a one-off that ends on a later day keeps
+ * that span wherever it is saved. A one-off whose stored end is its start — or that stores none: an empty end_date is its start day, the routes'
+ * own rule — ends on `start`, as before. A stored rule that is no one-off holds no one-off's span: a plan made a one-off ends on its day (ONEOFF-01,
+ * as the form sent it until now). `start` is 'YYYY-MM-DD'; a stored day a @db.Date's JSON, a Date or 'YYYY-MM-DD'. A `start` or a stored day that
+ * is no day, a stored one-off with no start date (the database's CHECK refuses one), or a stored end before its start (the routes' order rule
+ * refuses one) is thrown by name.
+ */
+export function oneOffEndKeepsSpan(start: string, stored: { readonly rrule: string; readonly startDate: string | Date | null; readonly endDate: string | Date | null }): string {
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  if (!DAY.test(start)) throw new Error(`rruleHelpers: a one-off's start ${JSON.stringify(start)} is not a 'YYYY-MM-DD' day`);
+  if (!isOnceRRule(stored.rrule)) return start;
+  const dayOf = (d: string | Date | null, which: string): string | null => {
+    if (d === null) return null;
+    const day = d instanceof Date ? d.toISOString().slice(0, 10) : d.slice(0, 10);
+    if (!DAY.test(day)) throw new Error(`rruleHelpers: a stored one-off's ${which} ${JSON.stringify(d)} is not a day`);
+    return day;
+  };
+  const from = dayOf(stored.startDate, 'start_date');
+  if (from === null) throw new Error('rruleHelpers: a stored one-off holds its start date — the database refuses one without it');
+  const to = dayOf(stored.endDate, 'end_date');
+  if (to === null) return start;
+  if (to < from) throw new Error(`rruleHelpers: a stored one-off ends ${to}, before its start ${from} — the routes refuse that order`);
+  const dayMs = (day: string): number => Date.parse(`${day}T00:00:00.000Z`);
+  return new Date(dayMs(start) + (dayMs(to) - dayMs(from))).toISOString().slice(0, 10);
+}
+
 const FLOATING_ANCHOR = new Date(Date.UTC(1971, 0, 1, 0, 0, 0));
 
 /**

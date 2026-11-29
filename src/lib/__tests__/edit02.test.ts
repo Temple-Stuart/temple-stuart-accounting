@@ -191,13 +191,13 @@ test('X1 the routine DELETE counts the Books lines coded to the plan inside the 
 // ── X2 · THE COLUMNS (ruling 1.1) ────────────────────────────────────────────
 
 test('X2 the columns he types are every column of the sheet but the six worked out, in the sheet’s order — DATE, CITY, REGION, COUNTRY and ENTITY joined; the six never open, each saying why in its own sentence', () => {
-  const SIX = ['day', 'endDate', 'recurring', 'frequency', 'account', 'variance', 'match', 'underOver']; // SHEET-02 (2026-11-29): eight never open — END DATE, RECURRING and FREQUENCY worked out (until PARTs 2 and 3 open them); PLANNED MIN gone
+  const SIX = ['day', 'recurring', 'frequency', 'account', 'variance', 'match', 'underOver']; // SHEET-02 (2026-11-29): eight never open — END DATE, RECURRING and FREQUENCY worked out (until PARTs 2 and 3 open them); PLANNED MIN gone · SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens
   assert.deepEqual([...TYPED_COLUMNS], LEDGER_COLUMNS.filter((c) => !SIX.includes(c)), 'every column but the six, in order');
-  assert.deepEqual([...TYPED_COLUMNS], ['date', 'start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left with its column
+  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left with its column
   assert.deepEqual(Object.keys(NEVER_OPENS_WORDS), SIX, 'the six alone, in the sheet’s order');
   assert.deepEqual(NEVER_OPENS_WORDS, {
     day: 'worked out from START DATE', // SHEET-02 (2026-11-29): DATE is START DATE
-    endDate: 'worked out from START DATE, START TIME and END TIME', // SHEET-02: END DATE, RECURRING and FREQUENCY worked out until they open; PLANNED MIN — 'worked out from START and END' — gone
+    // SHEET-02: RECURRING and FREQUENCY worked out until they open; PLANNED MIN — 'worked out from START and END' — gone; SHEET-02 (2026-11-29) (PART 2): END DATE opens — 'worked out from START DATE, START TIME and END TIME' until then
     recurring: "worked out from the plan's rule — whether it repeats is changed on Expenses",
     frequency: "worked out from the plan's rule — how often it repeats is changed on Expenses",
     account: 'worked out from the codes of LOCATION, CATEGORY, ENTITY and TYPE',

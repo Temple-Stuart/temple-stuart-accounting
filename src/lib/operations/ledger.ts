@@ -329,7 +329,7 @@ import { subAccountOf, type SubAccountRef } from '@/lib/coa/subAccounts';
 // TIMESHEET-01 (2026-11-24): the planned minutes by the one rule (a pure leaf) and the clock's arithmetic (the calendar's minutesOf, the rule helpers' clockWords — reused,
 // not rebuilt). TIMESHEET-02 (2026-11-24): the one all-day word is stopRole.ts's (ROLE_SHORT_WORDS.all_day, above) — this file imports nothing from work.ts, which reads it there too.
 import { clockOf, plannedMinutesOf } from '@/lib/operations/supersession';
-import { ALL_DAY_CLOCK, clockWords, frequencyWords } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words
+import { ALL_DAY_CLOCK, clockWords, frequencyWords, oneOffEndKeepsSpan } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words; PART 2: a one-off's end keeps its span
 import { minutesOf } from '@/lib/calendar/day';
 import { asksAmount, dayShortWords, dayTotals, deltaWords, planDollars, stopName } from '@/components/workbench/operations/day/dayCard';
 // TIMESHEET-02 (2026-11-24): the day card's own vendor slot — the shape a row's record form is handed (a type; nothing of the card runs here).
@@ -805,7 +805,7 @@ export interface LedgerRoutineClock {
   readonly end: string | null;
 }
 export type LedgerEditing =
-  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly trip: LedgerEditingTrip | null; readonly category: string }
+  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly trip: LedgerEditingTrip | null; readonly category: string; readonly schedule: LedgerSchedule }
   | { readonly plan: false; readonly words: string; readonly trip: LedgerEditingTrip | null };
 /** EDIT-02 (2026-11-28): the trip of a row's day — the stay covering it, or null: no trip covers the day. */
 export const editingTripOf = (stay: StayRow | null): LedgerEditingTrip | null => (stay === null ? null : { id: stay.id, place: stay.place, startsOn: stay.starts_on, endsOn: stay.ends_on });
@@ -1114,7 +1114,10 @@ export function ledgerOf(input: LedgerInput): Ledger {
     if (once === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whether it is a one-off was not read`);
     const clock = input.clocks.get(routineId);
     if (clock === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose own clock was not read`);
-    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, trip: editingTripOf(stay), category: l.code };
+    // SHEET-02 (2026-11-29) (PART 2): and its schedule as stored (LedgerInput.schedules) — a one-off's START DATE keeps its span from it (rruleHelpers.ts oneOffEndKeepsSpan).
+    const schedule = input.schedules.get(routineId);
+    if (schedule === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose schedule was not read`);
+    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, trip: editingTripOf(stay), category: l.code, schedule };
   };
 
   // SHEET-02 (Alex, 2026-11-29): a row's END DATE, RECURRING and FREQUENCY — by its line's routine (a routine's own line by its id, a line by the
@@ -1935,7 +1938,7 @@ export function ledgerCsv(rows: readonly LedgerSheetRow[]): string {
 // stops at its step and is said by name; nothing is retried, nothing is rolled
 // back — what was written is said as written.
 
-export const EXPENSE_FIELDS = ['day', 'time', 'end', 'location', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes'] as const; // COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then. SHEET-02 (2026-11-29): fourteen — LOGGED MIN left with its column
+export const EXPENSE_FIELDS = ['day', 'time', 'endDate', 'end', 'location', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes'] as const; // SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME — fifteen · COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then. SHEET-02 (2026-11-29): fourteen — LOGGED MIN left with its column
 export type ExpenseField = (typeof EXPENSE_FIELDS)[number];
 
 /** The form's draft — every box a string; vendorId '' and vendorName '' mean no vendor. */
@@ -1957,8 +1960,10 @@ export interface ExpenseDraft {
   readonly end: string;
   readonly tag: string;
   readonly notes: string;
+  /** SHEET-02 (2026-11-29) (PART 2): END DATE ('YYYY-MM-DD') — blank for its START DATE. */
+  readonly endDate: string;
 }
-export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '' };
+export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '', endDate: '' };
 
 export type ExpenseVendor = { readonly kind: 'none' } | { readonly kind: 'existing'; readonly id: string } | { readonly kind: 'new'; readonly name: string };
 
@@ -1990,6 +1995,8 @@ export interface ExpenseValues {
   readonly tag: string | null;
   /** SHEET-01: the record's NOTES, trimmed, or null. SHEET-02 (2026-11-29): its LOGGED MIN stood below — gone with its column. */
   readonly notes: string | null;
+  /** SHEET-02 (2026-11-29) (PART 2): the day the one-off ends ('YYYY-MM-DD') — its START DATE when END DATE was left blank, else the later day typed. */
+  readonly endDate: string;
 }
 
 export type ExpenseInputResult = { readonly ok: true; readonly value: ExpenseValues } | { readonly ok: false; readonly field: ExpenseField; readonly message: string };
@@ -1998,13 +2005,15 @@ const refuseExpense = (field: ExpenseField, message: string): ExpenseInputResult
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /** LEDGER-04 (Alex, 2026-10-20): the stop's name is the SUB ACCOUNT NAME and the note the DESCRIPTION — the ledger's own heads; the fields keep their names. COALEVELS-01 (Alex, 2026-11-27): THE FORM SAYS THE SHEET'S WORDS — the name is the TYPE, the account the CATEGORY, the book the ENTITY, the note the ITEMS, and the new box the LOCATION: each the column's own head word (headWordOf), so every sentence built from them follows. 'SUB ACCOUNT NAME', 'COA', 'BOOK' and 'DESCRIPTION', typed here, until then. */
-export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), end: headWordOf('end'), location: headWordOf('location'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), stars: headWordOf('stars'), amount: headWordOf('budget'), actual: headWordOf('actual'), notes: headWordOf('notes') }; // SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
+export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), endDate: headWordOf('endDate'), end: headWordOf('end'), location: headWordOf('location'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), stars: headWordOf('stars'), amount: headWordOf('budget'), actual: headWordOf('actual'), notes: headWordOf('notes') }; // SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
 /** COALEVELS-01 (2026-11-27): the Location's choices, for the form that asks it — the rule file's own (locationClass.ts), read here so the form names one home for its words. */
 export { LOCATION_CLASSES, LOCATION_WORDS } from '@/lib/operations/locationClass';
 /** COALEVELS-01 (2026-11-27): the LOCATION box's first choice — none: the stop says no Location. The sheet's own marker for a blank. */
 export const NO_LOCATION_WORDS = BLANK;
 export const requiredWords = (field: ExpenseField): string => `${EXPENSE_FIELD_WORDS[field]} is required`;
 export const dayTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not a 'YYYY-MM-DD' day`;
+/** SHEET-02 (2026-11-29) (PART 2): an END DATE before its row's START DATE — refused before any write, as the routes' order rule refuses it. */
+export const endDateBeforeWords = (day: string, endDate: string): string => `${headWordOf('endDate')} ${endDate} is before the row's ${headWordOf('date')} ${day}`;
 export const timeTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not a time (HH:MM)`;
 export const starsTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not 1 to 5`;
 // ── PASTE-02b (Alex, 2026-11-27): A ONE-OFF'S ROUTINE IS NAMED FOR ITS DAY AND TIME ──
@@ -2091,6 +2100,10 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   // PASTE-03 (Alex, 2026-11-28): TIME MAY BE LEFT BLANK — the stop is ALL DAY, a charge on its date. A typed time is read as it was.
   const allDay = draft.time.trim() === '';
   if (!allDay && !TIME_RE.test(draft.time)) return refuseExpense('time', timeTypedWords(draft.time));
+  // SHEET-02 (2026-11-29) (Alex, 2026-11-29): END DATE, read after START TIME — blank, its START DATE (one day, as every row was); a day, not before START DATE.
+  const endDate = draft.endDate.trim() === '' ? draft.day : draft.endDate.trim();
+  if (!isIsoDay(endDate)) return refuseExpense('endDate', dayTypedWords(draft.endDate));
+  if (endDate < draft.day) return refuseExpense('endDate', endDateBeforeWords(draft.day, endDate));
   const name = draft.name.trim().replace(/\s+/g, ' ');
   if (name === '') return refuseExpense('name', requiredWords('name'));
   if (name.length > ONE_OFF_NAME_MAX) return refuseExpense('name', NAME_LONG_WORDS);
@@ -2165,7 +2178,7 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
       name, amount, coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: note === '' ? null : note, ahead,
-      minutes, tag, notes: notes === '' ? null : notes,
+      minutes, tag, notes: notes === '' ? null : notes, endDate,
     },
   };
 }
@@ -2177,7 +2190,7 @@ export const oneOffBody = (v: ExpenseValues): RoutineForm => ({
   // PASTE-03 (2026-11-28): ALL DAY — a charge on its date: role all_day and NO clock — no hour, no minute, no start time — the create route derives it (rruleHelpers.ts allDayTimeInput).
   byhour: v.allDay ? '' : v.time.slice(0, 2), byminute: v.allDay ? '' : v.time.slice(3, 5), timezone: v.zone,
   ideal_time_label: '', fail_threshold_minutes: '0', role: v.allDay ? 'all_day' : 'place',
-  start_date: v.day, end_date: '', start_time: v.allDay ? '' : v.time, end_time: '', is_active: true,
+  start_date: v.day, end_date: v.endDate /* SHEET-02 (2026-11-29) (PART 2): the day it ends — its START DATE, or the later day typed; '' (the route's start day) until then */, start_time: v.allDay ? '' : v.time, end_time: '', is_active: true,
   budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: v.location, // COALEVELS-01 (2026-11-27): the stop's Location, or null — not said (`location` beside it is the venue's text)
   lines: [{ activity: v.name, budget_amount: v.amount, coa_code: v.coa }],
 });
@@ -2482,13 +2495,12 @@ export const postingDateWords = (date: string | null): string => (date === null 
 // (DAY, PLANNED MIN, COA, VARIANCE, UNDER / OVER, and MATCH — its "link") opens as its box on EVERY row. A cell whose save would be refused
 // whatever is typed says why on its line as it opens, and Enter is refused in those words — a box never opens to fail silently.
 /** The columns he types, in the sheet's order — every column but the six worked out; a cell of one opens as its box on every row. EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined (fourteen until then). SHEET-02 (2026-11-29): LOGGED MIN left with its column — eighteen; END DATE, RECURRING and FREQUENCY are worked out until they open. */
-export const TYPED_COLUMNS = ['date', 'start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes'] as const satisfies readonly LedgerColumn[];
+export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes'] as const satisfies readonly LedgerColumn[];
 export type TypedColumn = (typeof TYPED_COLUMNS)[number];
 export const isTypedColumn = (column: LedgerColumn): column is TypedColumn => (TYPED_COLUMNS as readonly LedgerColumn[]).includes(column);
-/** Why each column that never opens never does — said on hover, in its cell's title. EDIT-02 (2026-11-28): the six worked out alone (eleven until then). SHEET-02 (2026-11-29): PLANNED MIN gone; END DATE, RECURRING and FREQUENCY worked out — eight. */
+/** Why each column that never opens never does — said on hover, in its cell's title. EDIT-02 (2026-11-28): the six worked out alone (eleven until then). SHEET-02 (2026-11-29): PLANNED MIN gone; END DATE, RECURRING and FREQUENCY worked out — eight; PART 2: END DATE typed on a one-off — seven. */
 export const NEVER_OPENS_WORDS: Readonly<Record<Exclude<LedgerColumn, TypedColumn>, string>> = {
   day: `worked out from ${headWordOf('date')}`,
-  endDate: `worked out from ${headWordOf('date')}, ${headWordOf('start')} and ${headWordOf('end')}`,
   recurring: "worked out from the plan's rule — whether it repeats is changed on Expenses",
   frequency: "worked out from the plan's rule — how often it repeats is changed on Expenses",
   account: `worked out from the codes of ${headWordOf('location')}, ${headWordOf('accountName')}, ${headWordOf('book')} and ${headWordOf('subAccountName')}`,
@@ -2539,6 +2551,7 @@ export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: Led
     case 'country': return row.place === null || row.place.country === null ? '' : row.place.country;
     case 'book': return editing.plan ? editing.entityId : '';
     case 'start': return row.time === null || (row.id === null && row.allDay) ? '' : row.time;
+    case 'endDate': return row.endDay; // SHEET-02 (2026-11-29) (PART 2): the day the cell prints
     case 'end': return endOf(row) ?? '';
     case 'location': return row.location ?? '';
     case 'accountName': return row.segments === null ? '' : row.segments.category;
@@ -2638,7 +2651,7 @@ export const KEEP_WORDS = 'keep';
 //   ROW-01 (Alex, 2026-11-29): one row is one row — on a day of a repeating plan they open and are refused again (cellOpens), and a write of one
 // is thrown by name (planCellWrite): no cell reaches the plan's other days, past or ahead. A one-off's cells are as they were.
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
-export const PLAN_CELLS = ['start', 'end', 'location', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
+export const PLAN_CELLS = ['start', 'endDate', 'end', 'location', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[]; // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are
 /** Of those, the cells whose value sits on the plan's line — END (its minutes), CATEGORY, TYPE, BUDGET. */
 export const LINE_CELLS = ['end', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
 export const CHARGE_HAS_RECORD_WORDS = `a charge takes no record — clear this row's record first, then its ${headWordOf('start')}`; // SHEET-02 (2026-11-29): the box read by its head word — START TIME; '… then its START', typed, until then
@@ -2657,7 +2670,7 @@ export interface PlanRoutineBody {
   readonly end_time?: string | null;
   /** EDIT-02 (2026-11-28): a one-off's DATE — its day moves, and its rows with it (the route's rekey). */
   readonly start_date?: string;
-  /** EDIT-03 (2026-11-29): and its end, the same day — a one-off ends on the day it happens (the route's own contract: "leave end_date empty or equal to start_date"); sent alone, the start met the stored end, the old day, and was refused. */
+  /** EDIT-03 (2026-11-29): and its end, the same day — a one-off ends on the day it happens (the route's own contract: "leave end_date empty or equal to start_date"); sent alone, the start met the stored end, the old day, and was refused. SHEET-02 (2026-11-29) (PART 2): a one-off may end on a later day — its END DATE sends it alone; its DATE sends it with the span it keeps (rruleHelpers.ts oneOffEndKeepsSpan). */
   readonly end_date?: string;
   /** EDIT-03 (2026-11-29): ENTITY — the book picked, by its id; sent alone (the route's book move is its own path). */
   readonly entity_id?: string;
@@ -2706,9 +2719,11 @@ const oneOffNameOf = (type: string, day: string, clock: string | null): string =
  *   its amount, TYPE its name (trimmed, its spaces one; blank refused) — each read by the route. ENTITY (EDIT-03, 2026-11-29): the book picked, sent alone —
  *   the route moves the routine there with every line and vendor row (its book move), or refuses by name; EDIT-04 (2026-11-29): with the
  *   CATEGORY picked in it beside it (entityPickOf), on a row with a CATEGORY.
- *   DATE on a one-off: a day (YYYY-MM-DD, else refused in the blank row's words) — the routine's start date, its end date the same day (EDIT-03,
- *   2026-11-29: a one-off ends on its day), and the one-off's name with that day; the route moves its record, vendor and links with it (its rekey) or
+ *   DATE on a one-off: a day (YYYY-MM-DD, else refused in the blank row's words) — the routine's start date, its end date keeping its span (SHEET-02 (2026-11-29):
+ *   oneOffEndKeepsSpan; the same day until then — EDIT-03, 2026-11-29: a one-off ended on its day), and the one-off's name with that day; the route moves its record, vendor and links with it (its rekey) or
  *   refuses by name.
+ *   END DATE on a one-off (SHEET-02 (2026-11-29)): a day (else refused in the blank row's words), the routine's end date; blank, its START DATE — a day before it the
+ *   route refuses (its order rule), and the sheet says so.
  *   ROW-01 (Alex, 2026-11-29): ON A DAY OF A REPEATING PLAN NONE OF ITS OWN CELLS IS WRITTEN — START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY
  *   would each change every day of the plan, past and ahead; each is refused before a save (cellOpens), and handed here is this file's error, thrown by
  *   name; so is ITEMS on the plan's every-day vendor row. (EDIT-02's repeating START, sent with its END, and TYPE, the line's alone, stood until then.)
@@ -2729,7 +2744,15 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (!editing.once) throw new Error(`ledger: DATE on a day of the plan "${editing.routineName}" is how it repeats — no such cell saves`);
       const day = typed.trim();
       if (!isIsoDay(day)) return { ok: false, words: dayTypedWords(typed) };
-      return routine({ start_date: day, end_date: day, name: oneOffNameOf(row.description, day, clock) });
+      // SHEET-02 (2026-11-29) (Alex, 2026-11-29): its end keeps its span — the new day plus (its stored end_date − its stored start_date); `end_date: day` until then.
+      return routine({ start_date: day, end_date: oneOffEndKeepsSpan(day, editing.schedule), name: oneOffNameOf(row.description, day, clock) });
+    }
+    case 'endDate': {
+      // SHEET-02 (2026-11-29) (Alex, 2026-11-29): a one-off's END DATE — a later day it ends on; blank, its START DATE. A day before its START DATE is the route's refusal (the order rule), said.
+      const day = typed.trim();
+      if (day === '') return routine({ end_date: row.day });
+      if (!isIsoDay(day)) return { ok: false, words: dayTypedWords(typed) };
+      return routine({ end_date: day });
     }
     case 'start': {
       const time = typed.trim();
