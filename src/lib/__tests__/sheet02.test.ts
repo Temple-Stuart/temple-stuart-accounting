@@ -168,21 +168,23 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
 // ── PART 1 · T3 END DATE ─────────────────────────────────────────────────────
 
 test('P1-T3 END DATE: the row’s day — the next day when END TIME is before START TIME, a one-off’s later end_date, a record with no plan its day; endDayOf by itself', () => {
-  // The rule by itself.
-  assert.equal(endDayOf('2027-04-06', '12:30', '13:30', null), '2027-04-06', 'same day');
-  assert.equal(endDayOf('2027-04-09', '23:00', '00:30', null), '2027-04-10', 'across midnight: the next day');
-  assert.equal(endDayOf('2027-04-30', '23:00', '00:30', null), '2027-05-01', 'across midnight at a month’s end');
-  assert.equal(endDayOf('2027-04-06', '12:30', '13:30', '2027-04-08'), '2027-04-08', 'a one-off’s later end');
-  assert.equal(endDayOf('2027-04-06', '12:30', '13:30', '2027-04-06'), '2027-04-06', 'a one-off ending on its own day');
-  assert.equal(endDayOf('2027-04-06', '23:00', '00:30', '2027-04-06'), '2027-04-07', 'its end_date no later than its day: the clocks decide');
+  // The rule by itself. SHEET-02c (2026-11-29): it reads the row's START and its planned minutes — its length (ledger.ts lengthEndOf) — where it read the row's two clocks until then.
+  assert.equal(endDayOf('2027-04-06', '12:30', 60, null), '2027-04-06', 'same day');
+  assert.equal(endDayOf('2027-04-09', '23:00', 90, null), '2027-04-10', 'across midnight: the next day');
+  assert.equal(endDayOf('2027-04-30', '23:00', 90, null), '2027-05-01', 'across midnight at a month’s end');
+  assert.equal(endDayOf('2027-04-06', '12:30', 60, '2027-04-08'), '2027-04-06', 'a one-off with a length ends on its length’s day, not its later end_date'); // SHEET-02c (2026-11-29): its length, not its stored end_date — '2027-04-08' until then
+  assert.equal(endDayOf('2027-04-06', '12:30', null, '2027-04-08'), '2027-04-08', 'a one-off with no length: its later end'); // SHEET-02c (2026-11-29): a row with no END TIME keeps its stored end_date
+  assert.equal(endDayOf('2027-04-06', null, null, '2027-04-08'), '2027-04-08', 'a charge: its later end');
+  assert.equal(endDayOf('2027-04-06', '12:30', 60, '2027-04-06'), '2027-04-06', 'a one-off ending on its own day');
+  assert.equal(endDayOf('2027-04-06', '23:00', 90, '2027-04-06'), '2027-04-07', 'its length decides');
   assert.equal(endDayOf('2027-04-06', null, null, null), '2027-04-06', 'no clock: its day');
-  assert.equal(endDayOf('2027-04-06', '12:30', '12:30', null), '2027-04-06', 'END at START: no crossing');
-  assert.throws(() => endDayOf('2027-04-06', '25:00', '13:30', null), /"25:00" is not a clock/);
+  assert.equal(endDayOf('2027-04-06', '12:30', 0, null), '2027-04-06', 'no minutes past START: no crossing'); // SHEET-02c (2026-11-29): END at START — 0 minutes; '12:30' as END until then
+  assert.throws(() => endDayOf('2027-04-06', '25:00', 60, null), /"25:00" is not a clock/);
   // Through the rule, on the fixture's rows.
   assert.equal(rowOf('Morning Gym', '2027-04-06').endDay, '2027-04-06', 'a plan row: 06:30–07:30, its day');
   assert.equal(rowOf('Morning Gym', '2027-04-05').endDay, '2027-04-05', 'a recorded row on its plan: its day');
   assert.equal(rowOf('Late Ferry', '2027-04-09').endDay, '2027-04-10', 'Friday 23:00 for ninety minutes ends Saturday');
-  assert.equal(rowOf('Lunch', '2027-04-06').endDay, '2027-04-08', 'the one-off at Harbor Cafe ends on its end_date — one row, on its START DATE');
+  assert.equal(rowOf('Lunch', '2027-04-06').endDay, '2027-04-06', 'the one-off at Harbor Cafe ends where its hour does — one row, on its START DATE'); // SHEET-02c (2026-11-29): its length (12:30 for an hour), not its stored end_date — '2027-04-08' until then
   assert.equal(sheet.filter((r) => r.description === 'Lunch').length, 1, 'shown once');
   assert.equal(rowOf('Gym Membership', '2027-04-09').endDay, '2027-04-09', 'an all-day charge: its day');
   assert.equal(rowOf('Kiosk', '2027-04-07').endDay, '2027-04-07', 'a record with no plan: its day');
@@ -238,7 +240,7 @@ test('P1-T4 RECURRING and FREQUENCY: one-time or recurring by the rule’s own t
   // The file, whole, for three rows — the clock columns, the plan's words, no minutes.
   const lineOf = (row: LedgerSheetRow): string => ledgerCsv([row]).split('\r\n')[1];
   assert.equal(lineOf(rowOf('Late Ferry', '2027-04-09')), 'Friday,2027-04-09,23:00,2027-04-10,00:30,,,,,recurring,weekly · Fri,Sport,Personal,Late Ferry,,,,planned,,P-6200,7.00,,,,,');
-  assert.equal(lineOf(lunch), 'Tuesday,2027-04-06,12:30,2027-04-08,13:30,,,,,one-time,,Dining Out,Personal,Lunch,,,,not recorded,,P-6150,18.00,,,,,');
+  assert.equal(lineOf(lunch), 'Tuesday,2027-04-06,12:30,2027-04-06,13:30,,,,,one-time,,Dining Out,Personal,Lunch,,,,not recorded,,P-6150,18.00,,,,,'); // SHEET-02c (2026-11-29): END DATE its length's day — 2027-04-08, its stored end_date, until then
   assert.equal(lineOf(kiosk), 'Wednesday,2027-04-07,10:00,2027-04-07,,,,,,,,,,Kiosk,,,,went,,,,2.50,,,,');
 });
 
@@ -329,7 +331,7 @@ test('P2-T2 END DATE’s cell: typed on a one-off — a day sends the routines P
   assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', ''), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { end_date: '2027-04-06' } } }, 'blank: its START DATE');
   assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', '2027-04-05'), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { end_date: '2027-04-05' } } }, 'a day before its START DATE is sent — the route’s order rule refuses it, and the sheet says the route’s words');
   assert.deepEqual(planCellWrite(LUNCH, L, 'endDate', 'next tuesday'), { ok: false, words: dayTypedWords('next tuesday') });
-  assert.equal(boxTextOf(LUNCH, 'endDate', L), '2027-04-08', 'the box opens with the day the cell prints');
+  assert.equal(boxTextOf(LUNCH, 'endDate', L), '2027-04-06', 'the box opens with the day the cell prints'); // SHEET-02c (2026-11-29): its length's day — its stored end_date, 2027-04-08, until then
   assert.deepEqual(cellOpens('endDate', LUNCH, ledger.recording[LUNCH.key], L), { refusal: null });
   // A day of a repeating plan: refused before any typing; handed to the write, the rule's error.
   const gym = rowOf('Morning Gym', '2027-04-06');
