@@ -374,16 +374,16 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
 
 // ── T11 · WHAT DOES NOT CHANGE (rulings 1.2, 1.4) ────────────────────────────
 
-test('T11 days.ts is as it stood on main — its exports, its length, its skip of a routine with no money; the new builder is pure; no sum, budget line or report figure reads it — the Budget’s report hands its keys to the day plan alone', () => {
+test('T11 days.ts is as it stood on main — its exports, its length, its skip of a routine with no money (SHEET-03, 2026-11-29: and its booking rule, PART 3 — HARD GATE 3); the new builder is pure; no sum, budget line or report figure reads it — the Budget’s report hands its keys to the day plan alone', () => {
   const days = code(DAYS);
-  assert.equal(days.replace(/\n$/, '').split('\n').length, 659, 'days.ts keeps its 659 lines'); // SHEET-03 (2026-11-29) (PART 1): RoutinePlanInput.covers and its note — 657 until then
+  assert.equal(days.replace(/\n$/, '').split('\n').length, 760, 'days.ts keeps its 760 lines'); // SHEET-03 (2026-11-29) (PART 3): 760 — a booking counts on its days (buildBookingBudgetLines and its helpers); 659 until then · SHEET-03 (2026-11-29) (PART 1): RoutinePlanInput.covers and its note — 657 until then
   assert.deepEqual([...days.matchAll(/^export (?:const|function|class|interface|type) (\w+)/gm)].map((m) => m[1]), [
     'NotPlacedReason', 'NOT_PLACED_REASONS', 'NotPlaced', 'OccurrenceKind', 'OccurrenceAddress', 'OccurrenceOf', 'occurrenceKey', 'wholeRoutineKey', 'readOccurrenceKey', 'BudgetDaysErrorCode',
     'BudgetDaysError', 'isIsoDay', 'within', 'dayWindow', 'ParsedCode', 'parseBudgetCode', 'CentsResult', 'centsFromDecimalString', 'centsFromDollars', 'RoutineLinePlanInput', 'RoutinePlanInput',
-    'DayRuleResult', 'RoutineOccurrences', 'routineOccurrencesOf', 'buildRoutineBudgetLines', 'RoutineSupersession', 'routineSupersessionOf', 'TaskStatus', 'BlockStatus', 'PLAN_TASK_STATUSES',
+    'DayRuleResult', 'RoutineOccurrences', 'routineOccurrencesOf', 'buildRoutineBudgetLines', 'buildBookingBudgetLines', 'RoutineSupersession', /* SHEET-03 (2026-11-29) (PART 3): the booking rule, after the routine one */ 'routineSupersessionOf', 'TaskStatus', 'BlockStatus', 'PLAN_TASK_STATUSES',
     'EXCLUDED_TASK_STATUSES', 'TaskPlanItemInput', 'TaskPlanInput', 'ExcludedByStatus', 'TaskDayRuleResult', 'buildTaskBudgetLines',
   ]);
-  assert.equal(countOf(days, /\n {4}if \(planned\.from === 'none'\) continue;\n/g), 1, 'a routine with no money contributes nothing and lists nothing');
+  assert.equal(countOf(days, /\n {4}if \(planned\.from === 'none'\) continue;\n/g), 2, 'a routine with no money contributes nothing and lists nothing — in either builder'); // SHEET-03 (2026-11-29) (PART 3): the booking rule skips one too — 1 until then
   assert.doesNotMatch(days, /openLines/);
   // The new builder: pure, and holding no figure.
   const open = code(OPEN);

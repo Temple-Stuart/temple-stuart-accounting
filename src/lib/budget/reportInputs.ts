@@ -79,7 +79,7 @@ import {
   type ReportAccount, type ReportEntity, type RowFamily, type ShownBudget, type SupersededTotal,
 } from '@/lib/budget/report';
 import {
-  buildRoutineBudgetLines, buildTaskBudgetLines, centsFromDollars, isIsoDay, parseBudgetCode, readOccurrenceKey, routineSupersessionOf,
+  buildBookingBudgetLines, buildRoutineBudgetLines, buildTaskBudgetLines, centsFromDollars, isIsoDay, parseBudgetCode, readOccurrenceKey, routineSupersessionOf,
   type ExcludedByStatus, type NotPlaced, type ParsedCode, type RoutinePlanInput, type TaskPlanInput,
 } from '@/lib/budget/days';
 import { dayPlanOf, daysOf, planLinesOn, type DayPlan, type PlanLinesErrorCode, type PlanVendorRow, type RoutineWords } from '@/lib/budget/planLines'; import { buildRoutineOpenLines } from '@/lib/budget/openLines'; // PASTE-03 (2026-11-28): the occurrences that carry no money — imported on this line so the line the registry cites below (reportInputOf) does not move
@@ -633,7 +633,11 @@ function reportInputOf<L extends LedgerRow>(view: BudgetView, rows: InputRows<L>
   });
   const taskInputs = rows.tasks.map((row) => toTaskPlanInput(row, entityOf(row.entity_id, `task ${row.id}`)));
 
-  const routines = buildRoutineBudgetLines(routineInputs, rangeFrom, rangeTo);
+  // SHEET-03 (Alex, 2026-11-29 — HARD GATE 3): A BOOKING COUNTS ON ITS DAYS — a covered one-off's lines are days.ts buildBookingBudgetLines', its
+  // money over its covered days, in place of the one line buildRoutineBudgetLines gives it on its START DATE; every other routine as before.
+  const plain = buildRoutineBudgetLines(routineInputs.filter((r) => r.covers === null), rangeFrom, rangeTo);
+  const booked = buildBookingBudgetLines(routineInputs.filter((r) => r.covers !== null), rangeFrom, rangeTo);
+  const routines = { lines: [...plain.lines, ...booked.lines], notPlaced: [...plain.notPlaced, ...booked.notPlaced] };
   const tasks = buildTaskBudgetLines(taskInputs, rangeFrom, rangeTo);
   // SUPERSEDE-01b (ruling D): every routine occurrence's window by the one expansion, marked by the one rule over the blocks the route read; a record wins (recordKey).
   const recorded = recordedKeysOf(rows.supersession.records);

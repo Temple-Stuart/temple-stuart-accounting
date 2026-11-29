@@ -11,6 +11,9 @@
  * End Date (blank — its Start Date), its COVERS its Covers From and Covers To, its BUDGET its Total (USD). Those three cells are read on a booking
  * alone, each refusal on its own cell; a kind picked as a plan refuses a booking; a booking already on the sheet lands on it and keeps its days and price.
  *
+ * PART 3 — THE BUDGET COUNTS A BOOKING ON ITS DAYS. A covered one-off's line of P cents is spread over its D days (days.ts buildBookingBudgetLines):
+ * day k carries ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋, the days sum to P; the Budget report and its drill take it in place of the one line on its START DATE.
+ *
  * HERMETIC: the sheet is driven over a fixture built the Budget's own way (budget/days.ts buildRoutineBudgetLines) — no database, no
  * network, the only clock the `now` handed in. Every plan, place, amount and day below is made up. Source is read with comments stripped
  * (the reader law); no pin names a line number.
@@ -22,9 +25,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 Object.assign(globalThis, { React }); // the COVERS box is drawn — its JSX reads React as a global under tsx (sheet02.test.ts's way)
 import { code, comments } from '../sourceText';
-import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
+import { BudgetDaysError, buildBookingBudgetLines, buildRoutineBudgetLines, occurrenceKey, type RoutinePlanInput } from '../budget/days';
 import type { RoutineWords } from '../budget/planLines';
-import { BudgetInputError, toReportEntity, toRoutinePlanInput, type RoutineRow } from '../budget/reportInputs';
+import { BudgetInputError, budgetCellResponse, budgetReportResponse, parseCellQuery, toReportEntity, toRoutinePlanInput, type BudgetChartRow, type EntityRow, type RoutineRow } from '../budget/reportInputs';
 import { ROUTINE_BUDGET_SELECT, toRoutineBudgetInput, type RoutineBudgetRow } from '../operations/routineBudgetInputs';
 import { COVERS_BOTH_WORDS, COVERS_ONE_OFF_WORDS, COVERS_ORDER_WORDS, isOnceRRule } from '../operations/rruleHelpers';
 import {
@@ -453,4 +456,116 @@ test('P2-T6 the kinds: a booking’s kind is listed with the others — a bookin
   const kinds = pasteKindsOf(paste);
   assert.deepEqual(kinds.map((kind) => [kind.label, kind.rows]), [['Personal · Travel › Harbor Hostel', 2], ['Personal · Travel › Moped Hire', 1]]);
   assert.equal(kinds[0].key, kindKeyOf({ entity: 'Personal', category: 'Travel', type: 'Harbor Hostel' }));
+});
+
+// ── PART 3 · THE BUDGET COUNTS A BOOKING ON ITS DAYS ─────────────────────────
+
+const [HOSTEL_PLAN, MOPED_PLAN, AIR_PLAN, FERRY_PLAN] = ROUTINES;
+const sumOf = (lines: readonly { readonly cents: number }[]): number => lines.reduce((total, l) => total + l.cents, 0);
+const atDay = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
+/** A plan as the loader reads its routine — the Budget report's own rows. */
+const loaded = (plan: RoutinePlanInput): RoutineRow => ({
+  id: plan.id, name: plan.name, budget_amount: null, coa_code: null, schedule_rrule: plan.scheduleRrule, timezone: plan.timezone, start_date: plan.startDate === null ? null : atDay(plan.startDate),
+  end_date: plan.endDate === null ? null : atDay(plan.endDate), removed_days: [], start_time: null, end_time: null, role: plan.role,
+  covers_from: plan.covers === null ? null : atDay(plan.covers.from), covers_to: plan.covers === null ? null : atDay(plan.covers.to),
+  steps: plan.steps.map((s) => ({ id: s.id, is_active: true, budget_amount: s.budgetAmount, coa_code: s.coaCode, step_order: s.stepOrder, activity: plan.name.slice(0, plan.name.indexOf(' · ')), time_of_day: null, duration_minutes: null })),
+});
+const BOOK: EntityRow = { id: 'P', name: 'Personal', entity_type: 'personal' };
+const TRAVEL_CHART: BudgetChartRow[] = [{ entity_id: 'P', code: '6400', name: 'Travel', account_type: 'expense', balance_type: 'D', is_archived: false }];
+const NO_TRAVEL = { blocks: [], leftOut: { plannedDaily: 0, plannedNoInstants: 0, plannedOneInstant: 0, segmentsNoInstants: 0, segmentsOneInstant: 0 }, readFrom: '2026-12-30T00:00:00.000Z', readTo: '2028-01-03T00:00:00.000Z', records: [] };
+const BOOKED_ROWS = [HOSTEL_PLAN, MOPED_PLAN, AIR_PLAN].map(loaded);
+const TODAY = '2027-05-15'; // before every row — each month a future one, its budget listed in full
+const drillOf = (from: string, to: string) => {
+  const query = parseCellQuery(new URLSearchParams({ book: 'P', account: '6400', from, to, asOf: TODAY }), TODAY);
+  if (!query.ok) return assert.fail(query.refusal.message);
+  return budgetCellResponse(query, { book: BOOK, chart: TRAVEL_CHART, routines: BOOKED_ROWS, tasks: [], ledger: [], planVendors: [], supersession: NO_TRAVEL });
+};
+
+test('P3-T1 one booking’s line of P cents over D days: day k carries ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋ — $100.00 over 3 is 33.33 · 33.33 · 33.34; every P over every D sums to P exactly; one line a covered day, keyed by the one-off’s own occurrence, on its line’s code and book', () => {
+  const stay = buildBookingBudgetLines([HOSTEL_PLAN], '2027-06-01', '2027-07-31');
+  assert.deepEqual(stay.lines.map((l) => [l.day, l.cents, l.code, l.entityId, l.source]), [['2027-06-28', 3333, '6400', 'P', 'routine'], ['2027-06-29', 3333, '6400', 'P', 'routine'], ['2027-06-30', 3334, '6400', 'P', 'routine']]);
+  assert.equal(sumOf(stay.lines), 10000);
+  const key = occurrenceKey({ routineId: 'hostel', lineId: 'hostel-line', instant: new Date('2027-06-28T15:00:00.000Z') });
+  assert.ok(stay.lines.every((l) => l.sourceId === key), 'every day keyed by the one-off’s own occurrence');
+  assert.deepEqual(stay.notPlaced, []);
+  // A negative figure (R5 keeps one) by the same floors: ⌊−100/3⌋ = −34 first — never truncated toward 0.
+  assert.deepEqual(buildBookingBudgetLines([{ ...HOSTEL_PLAN, steps: [{ ...HOSTEL_PLAN.steps[0], budgetAmount: -1 }] }], '2027-06-01', '2027-07-31').lines.map((l) => l.cents), [-34, -33, -33]);
+  for (const cents of [0, 1, 2, 99, 100, 10000, 50000, 99999, 123457, -100, -1]) {
+    for (const nights of [1, 2, 3, 7, 30, 31]) {
+      const to = new Date(Date.parse('2027-06-28T00:00:00.000Z') + nights * 86_400_000).toISOString().slice(0, 10);
+      const plan: RoutinePlanInput = { ...HOSTEL_PLAN, covers: { from: '2027-06-28', to }, steps: [{ ...HOSTEL_PLAN.steps[0], budgetAmount: cents / 100 }] };
+      const built = buildBookingBudgetLines([plan], '2027-06-01', '2027-08-31');
+      assert.deepEqual([built.lines.length, sumOf(built.lines)], [nights, cents], `${cents} over ${nights}`);
+      for (const l of built.lines) assert.ok(l.cents === Math.floor(cents / nights) || l.cents === Math.ceil(cents / nights), `${cents} over ${nights}: ${l.cents} is a floor or a ceiling`);
+    }
+  }
+});
+
+test('P3-T2 a booking across a month’s end counts in both months, each its own days — $500.00 over 30 nights from Jul 20: 12 days and $200.00 in July, 18 days and $300.00 in August; COVERS TO holds nothing', () => {
+  const july = buildBookingBudgetLines([MOPED_PLAN], '2027-07-01', '2027-07-31');
+  const august = buildBookingBudgetLines([MOPED_PLAN], '2027-08-01', '2027-08-31');
+  assert.deepEqual([july.lines.length, sumOf(july.lines), july.lines[0].day, july.lines[july.lines.length - 1].day], [12, 20000, '2027-07-20', '2027-07-31']);
+  assert.deepEqual([august.lines.length, sumOf(august.lines), august.lines[0].day, august.lines[august.lines.length - 1].day], [18, 30000, '2027-08-01', '2027-08-18']);
+  assert.equal(sumOf(july.lines) + sumOf(august.lines), 50000);
+  assert.ok(!august.lines.some((l) => l.day === '2027-08-19'), 'COVERS TO is the morning it ends — no night of it');
+  assert.deepEqual([...new Set([...july.lines, ...august.lines].map((l) => l.cents))].sort(), [1666, 1667], 'never more than a cent apart');
+});
+
+test('P3-T3 a booking that starts before the range counts its days inside it — its START DATE need not be in the range; buildRoutineBudgetLines’ one line on that day would count nothing there', () => {
+  const late = buildBookingBudgetLines([HOSTEL_PLAN], '2027-06-29', '2027-07-31');
+  assert.deepEqual(late.lines.map((l) => [l.day, l.cents]), [['2027-06-29', 3333], ['2027-06-30', 3334]]);
+  assert.deepEqual(buildRoutineBudgetLines([HOSTEL_PLAN], '2027-06-29', '2027-07-31').lines, [], 'the one line, on the 28th, outside the range');
+  assert.deepEqual(buildBookingBudgetLines([HOSTEL_PLAN], '2027-07-01', '2027-07-31'), { lines: [], notPlaced: [] }, 'COVERS TO, the 1st, holds nothing');
+  assert.deepEqual(buildBookingBudgetLines([MOPED_PLAN], '2027-08-10', '2027-08-12').lines.map((l) => l.day), ['2027-08-10', '2027-08-11', '2027-08-12'], 'a range inside the booking: each of its days');
+});
+
+test('P3-T4 a booking with no money contributes nothing and lists nothing; one with no account is listed on each covered day in the range, with its share; a covered plan that repeats, or days not in order, thrown by name', () => {
+  const free: RoutinePlanInput = { ...HOSTEL_PLAN, steps: [{ ...HOSTEL_PLAN.steps[0], budgetAmount: null }] };
+  assert.deepEqual(buildBookingBudgetLines([free], '2027-06-01', '2027-07-31'), { lines: [], notPlaced: [] });
+  const uncoded: RoutinePlanInput = { ...HOSTEL_PLAN, steps: [{ ...HOSTEL_PLAN.steps[0], coaCode: null }] };
+  const listed = buildBookingBudgetLines([uncoded], '2027-06-01', '2027-07-31');
+  assert.deepEqual([listed.lines, listed.notPlaced.map((n) => [n.day, n.cents, n.reason, n.label])], [[], [['2027-06-28', 3333, 'no account', HOSTEL_PLAN.name], ['2027-06-29', 3333, 'no account', HOSTEL_PLAN.name], ['2027-06-30', 3334, 'no account', HOSTEL_PLAN.name]]]);
+  const badBooking = (e: unknown, words: RegExp): boolean => e instanceof BudgetDaysError && e.code === 'bad-booking' && words.test(e.message);
+  assert.throws(() => buildBookingBudgetLines([{ ...FERRY_PLAN, covers: { from: '2027-06-28', to: '2027-07-01' } }], '2027-06-01', '2027-07-31'), (e: unknown) => badBooking(e, /routine ferry covers days and its rule .* repeats — a booking's days are a one-off's/));
+  assert.throws(() => buildBookingBudgetLines([{ ...HOSTEL_PLAN, covers: { from: '2027-07-01', to: '2027-06-28' } }], '2027-06-01', '2027-07-31'), (e: unknown) => badBooking(e, /a booking covers two days, the second after the first/));
+  assert.throws(() => buildBookingBudgetLines([AIR_PLAN], '2027-06-01', '2027-07-31'), (e: unknown) => badBooking(e, /routine air covers null/));
+});
+
+test('P3-T5 the Budget report and its drill count a booking on its days — June holds the stay’s three days beside the flight, July 12 days of the rental, August 18; each drill lists a booking once a covered day, its share on each, and sums to the printed cell', () => {
+  const june = drillOf('2027-06-01', '2027-06-30');
+  const stay = june.budget.lines.filter((l) => l.label === HOSTEL_PLAN.name);
+  assert.deepEqual(stay.map((l) => [l.day, l.cents, l.line]), [['2027-06-28', 3333, 'Harbor Hostel'], ['2027-06-29', 3333, 'Harbor Hostel'], ['2027-06-30', 3334, 'Harbor Hostel']], 'three lines for one booking in June');
+  assert.deepEqual(june.budget.lines.filter((l) => l.label === AIR_PLAN.name).map((l) => [l.day, l.cents]), [['2027-06-28', 8500]], 'a one-off that covers nothing: its one line, as before');
+  assert.deepEqual([june.budget.shown, june.budget.sum, june.budget.cell], ['full', 18500, 18500]);
+  const july = drillOf('2027-07-01', '2027-07-31');
+  const rentalJuly = july.budget.lines.filter((l) => l.label === MOPED_PLAN.name);
+  assert.deepEqual([rentalJuly.length, sumOf(rentalJuly), july.budget.sum, july.budget.cell], [12, 20000, 20000, 20000], 'twelve lines for one booking in July');
+  assert.equal(july.budget.lines.filter((l) => l.label === HOSTEL_PLAN.name).length, 0);
+  const august = drillOf('2027-08-01', '2027-08-31');
+  assert.deepEqual([august.budget.lines.length, august.budget.sum, august.budget.cell], [18, 30000, 30000], 'eighteen in August');
+  // The report's year: the same three months, the same cents — the drill's sums are its cells.
+  const year = budgetReportResponse({ view: { kind: 'year', year: 2027 }, asOf: TODAY }, {
+    entities: [BOOK], chart: TRAVEL_CHART, routines: [{ entityId: 'P', rows: BOOKED_ROWS }], tasks: [], ledger: [],
+    excludedLines: { reversalPairLines: 0, closingEntryLines: 0, linesAfterAsOf: 0 }, bank: [], planVendors: null, supersession: NO_TRAVEL,
+  });
+  const row = year.report.books[0].rows.find((r) => r.code === '6400');
+  if (row === undefined) return assert.fail('no 6400 row');
+  const monthOf = (from: string): number | null => row.cells[year.report.columns.findIndex((c) => c.from === from)].budgetFull;
+  assert.deepEqual([monthOf('2027-06-01'), monthOf('2027-07-01'), monthOf('2027-08-01')], [18500, 20000, 30000]);
+  assert.equal(year.records.budgetLines.routine, 3 + 1 + 30, 'a line a covered day: three, the flight’s one, thirty');
+});
+
+test('P3-T6 every other reader of buildRoutineBudgetLines is unchanged — it still puts a booking’s whole price on its START DATE; the time sheet, Bill Pay, Expenses’ month and the plan-vendors route call it and never the booking rule; the report calls the booking rule once', () => {
+  const whole = buildRoutineBudgetLines([HOSTEL_PLAN, MOPED_PLAN], '2027-06-01', '2027-08-31');
+  assert.deepEqual(whole.lines.map((l) => [l.day, l.cents]), [['2027-06-28', 10000], ['2027-07-20', 50000]]);
+  assert.equal(HOSTEL.cents, 10000, 'the time sheet’s BUDGET on its START DATE row, as before');
+  for (const reader of ['src/lib/operations/ledgerAnswer.ts', 'src/lib/operations/billPay.ts', 'src/lib/operations/routineMonth.ts', 'src/app/api/operations/plan-vendors/route.ts']) {
+    const body = code(reader);
+    assert.ok(/buildRoutineBudgetLines\(/.test(body), `${reader} calls buildRoutineBudgetLines`);
+    assert.doesNotMatch(body, /buildBookingBudgetLines/, `${reader} does not call the booking rule`);
+  }
+  const inputs = code('src/lib/budget/reportInputs.ts');
+  assert.equal((inputs.match(/buildBookingBudgetLines\(/g) ?? []).length, 1, 'the report’s one builder calls it once');
+  assert.match(inputs, /const plain = buildRoutineBudgetLines\(routineInputs\.filter\(\(r\) => r\.covers === null\), rangeFrom, rangeTo\);\n\s*const booked = buildBookingBudgetLines\(routineInputs\.filter\(\(r\) => r\.covers !== null\), rangeFrom, rangeTo\);/);
+  assert.match(code('src/lib/budget/days.ts'), /export function buildRoutineBudgetLines\(routines: readonly RoutinePlanInput\[\], rangeFrom: IsoDay, rangeTo: IsoDay\): DayRuleResult \{/, 'its signature, as the proof seed anchors it');
 });
