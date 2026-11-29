@@ -61,7 +61,7 @@ const DAY_BEFORE = new Date(STOP_MS - 24 * 60 * MINUTE_MS);
 
 /** "+ expense", every box of the plan typed and no box of the record. */
 const DRAFT: ExpenseDraft = { ...EMPTY_EXPENSE, day: MON, time: '12:30', name: 'Soup', amount: '6.50', coa: '6150', book: 'P' };
-const PLANNED_VALUE: ExpenseValues = { day: MON, time: '12:30', allDay: false, zone: NBO, instant: STOP, name: 'Soup', amount: '6.50', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: null, rating: null, note: null, ahead: true, minutes: null, tag: null, notes: null, logged: null }; // COALEVELS-01 (2026-11-27): the value says the stop's Location — null: the draft's box is left at none · PASTE-03 (2026-11-28): the value says whether the stop is all day — not here: a TIME is typed; SHEET-01 (2026-11-28): and the four new boxes' readings — none
+const PLANNED_VALUE: ExpenseValues = { day: MON, time: '12:30', allDay: false, zone: NBO, instant: STOP, name: 'Soup', amount: '6.50', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: null, rating: null, note: null, ahead: true, minutes: null, tag: null, notes: null, endDate: MON, rule: null }; // SHEET-02 (2026-11-29) (PART 3): and no rule — a one-time row // SHEET-02 (2026-11-29) (PART 2): and the day it ends — its START DATE · SHEET-02 (2026-11-29): LOGGED MIN left the value with its column · COALEVELS-01 (2026-11-27): the value says the stop's Location — null: the draft's box is left at none · PASTE-03 (2026-11-28): the value says whether the stop is all day — not here: a TIME is typed; SHEET-01 (2026-11-28): and the four new boxes' readings — none
 const expense = (over: Partial<ExpenseDraft>, now: Date) => expenseInput({ ...DRAFT, ...over }, NBO, now);
 /** An accepted "+ expense" — or the test fails with the refusal's words. */
 const expenseValue = (over: Partial<ExpenseDraft>, now: Date): ExpenseValues => {
@@ -174,7 +174,7 @@ test('T3 expenseInput and the clock: a stop at exactly the skew is not ahead; a 
   // The value: the instant read once — the day and time in the zone — and `ahead`, last.
   assert.deepEqual(expenseValue({}, AFTER), { ...PLANNED_VALUE, ahead: false });
   assert.deepEqual(expenseValue({}, DAY_BEFORE), PLANNED_VALUE);
-  assert.deepEqual(Object.keys(expenseValue({}, AFTER)).slice(-5), ['ahead', 'minutes', 'tag', 'notes', 'logged']); // SHEET-01 (2026-11-28): `ahead`, then the four new boxes' readings — `ahead` last until then
+  assert.deepEqual(Object.keys(expenseValue({}, AFTER)).slice(-6), ['ahead', 'minutes', 'tag', 'notes', 'endDate', 'rule']); // SHEET-02 (2026-11-29) (PART 3): and the rule of a recurring row, last · SHEET-02 (2026-11-29) (PART 2): and the day it ends, last — `.slice(-4)` and the four until then · SHEET-02 (2026-11-29): the three readings after `ahead` — LOGGED MIN's, fourth, left with its column · SHEET-01 (2026-11-28): `ahead`, then the four new boxes' readings — `ahead` last until then
   // In the source: one read of the instant, before the record's boxes; the test is stopInput's own, term for term.
   const rule = bodyOfFunction(RULES, 'expenseInput');
   assert.match(rule, /^export function expenseInput\(draft: ExpenseDraft, zone: string, now: Date\): ExpenseInputResult \{/);
@@ -355,8 +355,8 @@ test('T7 outcomeWords says RECORD_AHEAD_WORDS for the record ahead; the four sta
   const rules = code(RULES);
   assert.match(rules, /export type ExpenseState = 'written' \| 'failed' \| 'not tried' \| 'not asked' \| 'ahead' \| 'charge' \| 'stands';/); // PASTE-03 (2026-11-28): 'charge' — the record step of a charge on its date, never asked; the five states until then; SHEET-01 (2026-11-28): 'stands' — what stands already, said in its own words
   assert.match(rules, /export const NOT_ASKED_WORDS = 'none given';\n(?:[ \t]*\n)*export const RECORD_AHEAD_WORDS = 'not asked — this stop is still ahead; record it on its row once its time has come';\n/);
-  assert.match(rules, /readonly note: string \| null;\n(?:[ \t]*\n)* {2}readonly ahead: boolean;\n(?:[ \t]*\n| {2}readonly (?:minutes|tag|notes|logged): [^\n]*\n)+\}\n\nexport type ExpenseInputResult/); // SHEET-01 (2026-11-28): the four new readings after `ahead`
-  assert.ok(rules.includes("({ kind: 'routine_line', id: lineId, instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: v.actualCents, rating: v.rating, note: v.note, notes: v.notes, actual_minutes: v.logged });"), 'recordBody: done at the stop’s own instant, as it was — and it carries NOTES and LOGGED MIN now'); // TIMESHEET-04b (2026-11-27): "+ expense" has no NOTES box, so its body says null — the body without "notes: null" until then; SHEET-01 (2026-11-28): NOTES and LOGGED MIN ride the record — null and null until then
+  assert.match(rules, /readonly note: string \| null;\n(?:[ \t]*\n)* {2}readonly ahead: boolean;\n(?:[ \t]*\n| {2}readonly (?:minutes|tag|notes|logged|endDate|rule): [^\n]*\n)+\}\n\nexport type ExpenseInputResult/); // SHEET-02 (2026-11-29) (PART 3): and rule, last · SHEET-02 (2026-11-29) (PART 2): and endDate, last · SHEET-01 (2026-11-28): the four new readings after `ahead`
+  assert.ok(rules.includes("({ kind: 'routine_line', id: lineId, instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: v.actualCents, rating: v.rating, note: v.note, notes: v.notes, actual_minutes: null });"), 'recordBody: done at the stop’s own instant, as it was — and it carries NOTES, and says no minutes'); // SHEET-02 (2026-11-29): LOGGED MIN left the sheet — v.logged until then · TIMESHEET-04b (2026-11-27): "+ expense" has no NOTES box, so its body says null — the body without "notes: null" until then; SHEET-01 (2026-11-28): NOTES and LOGGED MIN ride the record — null and null until then
 });
 
 // ── T8 · WHERE THE RULE FILE'S WORDS STAND (ruling B) ────────────────────────
@@ -372,7 +372,7 @@ test('T8 the rule file: the import gains CENTS_MAX and holdsControl in place; th
   assert.deepEqual([...block.matchAll(/^export const (\w+)/gm)].map((m) => m[1]), ['VENDOR_BOTH_WORDS', 'ACTUAL_RANGE_WORDS', 'NOTE_CONTROL_WORDS', 'aheadFieldWords', 'chargeFieldWords']); // PASTE-03 (2026-11-28): chargeFieldWords stands after aheadFieldWords, under its own dated heading, before the rule's helper — the four until then
   assert.ok(block.includes('export const ACTUAL_RANGE_WORDS = `${EXPENSE_FIELD_WORDS.actual} is at most ${formatCents(CENTS_MAX)}`;'));
   assert.ok(block.includes('export const NOTE_CONTROL_WORDS = `${EXPENSE_FIELD_WORDS.note} holds a control character — type it again without it`;'));
-  assert.ok(block.includes("export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes' | 'logged'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come`;")); // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too
+  assert.ok(block.includes("export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come`;")); // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too · SHEET-02 (2026-11-29): LOGGED MIN gone from the union with its box
   assert.equal(countOf(file, /── FORM-BOUNDS-01 /g), 1, 'one block');
 });
 

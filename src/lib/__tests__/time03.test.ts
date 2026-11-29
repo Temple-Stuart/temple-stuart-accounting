@@ -20,6 +20,11 @@
  * sixteen-column CSV moved to the new shape there; here the DOM and the CSV are
  * proved to agree on the eighteen — each column's words and its CSV field from
  * the one spec — not to be the old bytes.
+ * SHEET-02 (Alex, 2026-11-29 — "not sure that mins logged, mins planned is honestly needed"): the two
+ * columns left the sheet — its filters, the TOTAL row and the CSV; the row keeps both fields (END TIME
+ * is worked out from the planned; the record form writes the logged). The tests that pinned the
+ * columns are re-pointed to their absence; what stands — the read, the row's figures, the totals'
+ * sums — keeps its pins.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,8 +34,8 @@ import type { RoutineWords } from '../budget/planLines';
 import type { StopRecordRow } from '../operations/stopRecord';
 import {
   LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, MONEY_COLUMNS, NO_COLUMN_FILTERS, NO_VALUE_FILTER, SUMMARY_HEAD_WORDS, VALUE_COLUMNS,
-  applyColumnFilters, cellWordsOf, columnKind, columnValues, headWordOf, hoursWords, ledgerCsv, ledgerOf, ledgerSummary, ledgerTotals, loggedCoverageWords, minutesCellWords,
-  notesCount, plannedCoverageWords, sortKeyOf, sortRows,
+  cellWordsOf, columnKind, endOf, hoursWords, ledgerCsv, ledgerOf, ledgerSummary, ledgerTotals, loggedCoverageWords, minutesCellWords,
+  notesCount, plannedCoverageWords, // SHEET-02 (2026-11-29): applyColumnFilters, columnValues, headWordOf, sortKeyOf and sortRows left with the minutes columns' filter and sort tests
   type LedgerInput, type LedgerRecordInput, type LedgerRow, type LedgerSaid,
 } from '../operations/ledger';
 import { tableCsv } from '../table/csv';
@@ -55,9 +60,9 @@ const UNCHANGED = [
   'src/components/workbench/operations/journal/JournalDayTable.tsx', 'src/lib/operations/journalTables.ts', 'src/app/time/page.tsx',
 ];
 
-const EIGHTEEN = ['DAY', 'DATE', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'STARS', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER']; // COALEVELS-01 (2026-11-27): the heads that are neither the minutes' two, the clock's three, the tag nor the notes — eighteen, in his sheet's words and order (REGION and LOCATION among them). This list was SIXTEEN — DAY · DATE · CITY · COUNTRY · BOOK · ACCOUNT · ACCOUNT NAME · SUB ACCOUNT NAME · VENDOR · STARS · BUDGET · ACTUAL · VARIANCE · MATCH · UNDER / OVER · DESCRIPTION — until then
-const TWENTY_FIVE = ['DAY', 'DATE', 'START', 'END', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'PLANNED MIN', 'LOGGED MIN', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES']; // TIMESHEET-04b (2026-11-27): the heads are twenty-three — INSTAGRAM TAG after VENDOR, NOTES after DESCRIPTION; this list was TWENTY_ONE (without the two) until then. TIMESHEET-01 (Alex, 2026-11-24): the heads are twenty-one — START · END after DATE, WENT after VENDOR; this list was EIGHTEEN (without the three) until then · COALEVELS-01 (2026-11-27): twenty-five, in his sheet's words and order — REGION after CITY, LOCATION after COUNTRY; CATEGORY · ENTITY · TYPE · ITEMS where ACCOUNT NAME · BOOK · SUB ACCOUNT NAME · DESCRIPTION stood; COA (was ACCOUNT) before BUDGET; NOTES last — twenty-three until then
-const CUSTOMER = 'You can see every stop you logged, day by day — what each cost, how long it took against its plan, and where the hours went over any period — filter and export them; the day itself is entered on the home dashboard.'; // SHEET-01 (2026-11-28): the customer line names no journal answer — the journal tables are mounted nowhere
+const EIGHTEEN = ['DAY', 'START DATE', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'STARS', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER']; // COALEVELS-01 (2026-11-27): the heads that are neither the minutes' two, the clock's three, the tag nor the notes — eighteen, in his sheet's words and order (REGION and LOCATION among them). This list was SIXTEEN — DAY · DATE · CITY · COUNTRY · BOOK · ACCOUNT · ACCOUNT NAME · SUB ACCOUNT NAME · VENDOR · STARS · BUDGET · ACTUAL · VARIANCE · MATCH · UNDER / OVER · DESCRIPTION — until then
+const TWENTY_SIX = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES']; // SHEET-02 (2026-11-29): twenty-six — DATE, START and END are START DATE, START TIME and END TIME, END DATE between them, RECURRING · FREQUENCY after LOCATION, PLANNED MIN · LOGGED MIN gone (TWENTY_FIVE until then) · TIMESHEET-04b (2026-11-27): the heads are twenty-three — INSTAGRAM TAG after VENDOR, NOTES after DESCRIPTION; this list was TWENTY_ONE (without the two) until then. TIMESHEET-01 (Alex, 2026-11-24): the heads are twenty-one — START · END after DATE, WENT after VENDOR; this list was EIGHTEEN (without the three) until then · COALEVELS-01 (2026-11-27): twenty-five, in his sheet's words and order — REGION after CITY, LOCATION after COUNTRY; CATEGORY · ENTITY · TYPE · ITEMS where ACCOUNT NAME · BOOK · SUB ACCOUNT NAME · DESCRIPTION stood; COA (was ACCOUNT) before BUDGET; NOTES last — twenty-three until then
+const CUSTOMER = 'You can see every stop you logged, day by day — what each cost — filter and export them; the day itself is entered on the home dashboard.'; // SHEET-02 (2026-11-29): the line names no minutes — "how long it took against its plan, and where the hours went over any period" until then · SHEET-01 (2026-11-28): the customer line names no journal answer — the journal tables are mounted nowhere
 
 // ── FIXTURE: four records over two Bangkok days — a line with both minutes, a stepless routine with logged minutes only, a line planned with nothing logged, a stop with neither ──
 const BKK = 'Asia/Bangkok';
@@ -79,7 +84,7 @@ const RECORDS: LedgerRecordInput[] = [
 ];
 const INPUT: LedgerInput = {
   from: '2026-10-12', to: '2026-10-13', now: new Date('2026-10-14T00:00:00.000Z'), records: RECORDS, links: [], lines: [], open: [], notPlaced: [], routines: WORDS, // PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here
-  roles: new Map([['morning', 'place'], ['gym', 'place']]), minutes: new Map(), vendors: [], stays: [], accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), locations: new Map([['morning', null], ['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
+  roles: new Map([['morning', 'place'], ['gym', 'place']]), minutes: new Map(), vendors: [], stays: [], accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), schedules: new Map(), locations: new Map([['morning', null], ['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
 };
 const ledger = ledgerOf(INPUT);
 const rowOf = (id: string): LedgerRow => {
@@ -92,78 +97,67 @@ const NOTHING_SAID: LedgerSaid = { noLine: 0, doubled: 0, noStay: 0, unplaced: [
 
 // ── RULING A · THE TWO COLUMNS ───────────────────────────────────────────────
 
-test('A the heads in Alex’s order (twenty-five since COALEVELS-01, in his sheet’s words; twenty-three since TIMESHEET-04b; twenty-one since TIMESHEET-01; eighteen until then) — PLANNED MIN · LOGGED MIN after STARS; both VALUE columns; the spec, the filters map and the CSV header follow', () => {
-  assert.deepEqual(LEDGER_HEAD_WORDS, TWENTY_FIVE);
-  assert.equal(LEDGER_HEAD_WORDS.length, 25); // COALEVELS-01 (2026-11-27): 23 until then. TIMESHEET-04b (2026-11-27): 21 until then. TIMESHEET-01 (Alex, 2026-11-24): 18 until then
-  assert.deepEqual(LEDGER_COLUMNS, ['day', 'date', 'start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'plannedMinutes', 'loggedMinutes', 'account', 'budget', 'actual', 'variance', 'match', 'underOver', 'notes']); // TIMESHEET-01 (Alex, 2026-11-24): start and end after date, went after vendor · TIMESHEET-04b (2026-11-27): twenty-three — INSTAGRAM TAG after VENDOR, NOTES after DESCRIPTION, nothing else moved; twenty-one until then · COALEVELS-01 (2026-11-27): twenty-five — region and location new, no key renamed, in the sheet's order; twenty-three until then
-  assert.deepEqual([headWordOf('plannedMinutes'), headWordOf('loggedMinutes')], ['PLANNED MIN', 'LOGGED MIN']);
+test('A the heads in Alex’s order — SHEET-02 (Alex, 2026-11-29): re-pointed to the minutes’ absence — twenty-six heads: PLANNED MIN · LOGGED MIN gone from the heads, the columns, the VALUE columns, the filters and the CSV header; END DATE, RECURRING and FREQUENCY joined, VALUE columns each (twenty-five since COALEVELS-01, in his sheet’s words; twenty-three since TIMESHEET-04b; twenty-one since TIMESHEET-01; eighteen until then); the spec, the filters map and the CSV header follow', () => {
+  assert.deepEqual(LEDGER_HEAD_WORDS, TWENTY_SIX);
+  assert.equal(LEDGER_HEAD_WORDS.length, 26); // SHEET-02 (2026-11-29): 25 until then. COALEVELS-01 (2026-11-27): 23 until then. TIMESHEET-04b (2026-11-27): 21 until then. TIMESHEET-01 (Alex, 2026-11-24): 18 until then
+  assert.deepEqual(LEDGER_COLUMNS, ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'account', 'budget', 'actual', 'variance', 'match', 'underOver', 'notes']); // SHEET-02 (2026-11-29): endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes after stars until then
+  // The minutes' two are gone — no head, no column, no VALUE column, no filter, no CSV field (the row keeps both fields: the next test).
+  const heads: readonly string[] = LEDGER_HEAD_WORDS;
+  const columns: readonly string[] = LEDGER_COLUMNS;
+  assert.ok(!heads.includes('PLANNED MIN') && !heads.includes('LOGGED MIN'), 'no head');
+  assert.ok(!columns.includes('plannedMinutes') && !columns.includes('loggedMinutes'), 'no column');
+  assert.ok(!(VALUE_COLUMNS as readonly string[]).includes('plannedMinutes') && !(VALUE_COLUMNS as readonly string[]).includes('loggedMinutes'), 'no VALUE column');
+  assert.ok(!('plannedMinutes' in NO_COLUMN_FILTERS) && !('loggedMinutes' in NO_COLUMN_FILTERS), 'no filter');
+  assert.ok(!('plannedMinutes' in LEDGER_CSV) && !('loggedMinutes' in LEDGER_CSV), 'no CSV field');
   const stars = LEDGER_HEAD_WORDS.indexOf('STARS');
-  assert.deepEqual([LEDGER_HEAD_WORDS[stars + 1], LEDGER_HEAD_WORDS[stars + 2], LEDGER_HEAD_WORDS[stars + 3], LEDGER_HEAD_WORDS[stars + 4]], ['PLANNED MIN', 'LOGGED MIN', 'COA', 'BUDGET'], 'after STARS; then the COA, then BUDGET'); // COALEVELS-01 (2026-11-27): the row's whole code — the COA — stands between the minutes and BUDGET; 'inserted after STARS, before BUDGET', the three without it, until then
-  assert.deepEqual(LEDGER_HEAD_WORDS.filter((h) => h !== 'PLANNED MIN' && h !== 'LOGGED MIN' && h !== 'START' && h !== 'END' && h !== 'WENT' && h !== 'INSTAGRAM TAG' && h !== 'NOTES'), EIGHTEEN, /* TIMESHEET-04b (2026-11-27): the two new heads set aside with the five · COALEVELS-01 (2026-11-27): the eighteen left stand in his sheet's order — 'nothing reordered: the sixteen stand in their order' until then */ 'the eighteen left stand in the sheet’s order'); // TIMESHEET-01 (Alex, 2026-11-24): the three new heads set aside too — the sixteen still stand in their order
-  assert.deepEqual([columnKind('plannedMinutes'), columnKind('loggedMinutes')], ['value', 'value'], 'value columns — a checklist filter, not a money min/max');
-  assert.ok(VALUE_COLUMNS.includes('plannedMinutes') && VALUE_COLUMNS.includes('loggedMinutes'));
+  assert.deepEqual([LEDGER_HEAD_WORDS[stars + 1], LEDGER_HEAD_WORDS[stars + 2]], ['COA', 'BUDGET'], 'after STARS, the COA, then BUDGET'); // SHEET-02 (2026-11-29): PLANNED MIN · LOGGED MIN stood between STARS and the COA until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.filter((h) => h !== 'START TIME' && h !== 'END TIME' && h !== 'END DATE' && h !== 'RECURRING' && h !== 'FREQUENCY' && h !== 'WENT' && h !== 'INSTAGRAM TAG' && h !== 'NOTES'), EIGHTEEN, 'the eighteen left stand in the sheet’s order'); // SHEET-02 (2026-11-29): its three new heads set aside with the clock's two, WENT, the tag and the notes — the minutes' two were set aside until then
+  assert.deepEqual([columnKind('endDate'), columnKind('recurring'), columnKind('frequency')], ['value', 'value', 'value'], 'value columns — a checklist filter each'); // SHEET-02 (2026-11-29): the minutes' two were the value columns pinned here until then
   assert.deepEqual(MONEY_COLUMNS, ['budget', 'actual', 'variance', 'match'], 'the money columns unchanged');
   assert.deepEqual(LEDGER_TABLE.map((c) => c.key), [...LEDGER_COLUMNS]);
   assert.deepEqual(LEDGER_TABLE.map((c) => c.label), [...LEDGER_HEAD_WORDS]);
   assert.deepEqual(Object.keys(NO_COLUMN_FILTERS).sort(), [...LEDGER_COLUMNS].sort(), 'one filter per column');
-  assert.deepEqual([NO_COLUMN_FILTERS.plannedMinutes, NO_COLUMN_FILTERS.loggedMinutes], [NO_VALUE_FILTER, NO_VALUE_FILTER]);
-  assert.equal(ledgerCsv([]), `${TWENTY_FIVE.join(',')}\r\n`, 'the CSV header is the twenty-five heads'); // COALEVELS-01 (2026-11-27): twenty-five — the twenty-three until then. TIMESHEET-04b (2026-11-27): twenty-three — the twenty-one until then
-  assert.equal(ledgerCsv([]).split('\r\n')[0], 'DAY,DATE,START,END,CITY,REGION,COUNTRY,LOCATION,CATEGORY,ENTITY,TYPE,ITEMS,VENDOR,INSTAGRAM TAG,WENT,STARS,PLANNED MIN,LOGGED MIN,COA,BUDGET,ACTUAL,VARIANCE,MATCH,UNDER / OVER,NOTES'); // TIMESHEET-01 (Alex, 2026-11-24): the header follows the heads · TIMESHEET-04b (2026-11-27): the header gains INSTAGRAM TAG after VENDOR and NOTES at its end · COALEVELS-01 (2026-11-27): the header is the twenty-five head words
+  assert.deepEqual([NO_COLUMN_FILTERS.endDate, NO_COLUMN_FILTERS.recurring, NO_COLUMN_FILTERS.frequency], [NO_VALUE_FILTER, NO_VALUE_FILTER, NO_VALUE_FILTER]);
+  assert.equal(ledgerCsv([]), `${TWENTY_SIX.join(',')}\r\n`, 'the CSV header is the twenty-six heads'); // SHEET-02 (2026-11-29): twenty-six — the twenty-five until then
+  assert.equal(ledgerCsv([]).split('\r\n')[0], 'DAY,START DATE,START TIME,END DATE,END TIME,CITY,REGION,COUNTRY,LOCATION,RECURRING,FREQUENCY,CATEGORY,ENTITY,TYPE,ITEMS,VENDOR,INSTAGRAM TAG,WENT,STARS,COA,BUDGET,ACTUAL,VARIANCE,MATCH,UNDER / OVER,NOTES'); // SHEET-02 (2026-11-29): the header follows the heads — 'DAY,DATE,START,END,…,STARS,PLANNED MIN,LOGGED MIN,COA,…' until then
 });
 
-test('A PLANNED MIN is the line’s duration_minutes (blank for a stepless routine), LOGGED MIN the record’s actual_minutes — whole minutes, "—" for null, sorted as numbers, bare integers in the CSV; the DOM and the CSV agree on every column (twenty-one since TIMESHEET-01)', () => {
+test('A PLANNED MIN and LOGGED MIN — SHEET-02 (Alex, 2026-11-29): re-pointed to their absence from the sheet — the row still holds the line’s duration_minutes and the record’s actual_minutes, END TIME is still worked out from the planned, and no column, filter, sort or CSV field prints either; the DOM and the CSV agree on every column (twenty-six)', () => {
   const coffee = rowOf('r-coffee');
   const lunch = rowOf('r-lunch');
   const gym = rowOf('r-gym');
   const gym12 = rowOf('r-gym-12');
   assert.deepEqual(ids(ledger.rows), ['r-coffee', 'r-lunch', 'r-gym', 'r-gym-12'], 'the ledger’s own order: newest day first, the card’s clock within');
+  // The row's two figures stand, as copied.
   assert.deepEqual([coffee.plannedMinutes, coffee.loggedMinutes], [45, 50], 'a line planned 45, logged 50');
   assert.deepEqual([gym.plannedMinutes, gym.loggedMinutes], [null, 30], 'a stepless routine without a window has no planned minutes; its logged minutes stand');
   assert.deepEqual([lunch.plannedMinutes, lunch.loggedMinutes], [60, null], 'planned, nothing logged');
   assert.deepEqual([gym12.plannedMinutes, gym12.loggedMinutes], [null, null]);
-  // The cell words: the number alone, "—" for null; the one blank word.
-  assert.deepEqual([cellWordsOf(coffee, 'plannedMinutes'), cellWordsOf(coffee, 'loggedMinutes'), cellWordsOf(gym, 'plannedMinutes'), cellWordsOf(gym, 'loggedMinutes'), cellWordsOf(gym12, 'plannedMinutes')], ['45', '50', BLANK, '30', BLANK]);
+  // END TIME is worked out from the planned: 07:30 and 45 is 08:15, 12:00 and 60 is 13:00; none planned, END is blank. Every row's END DATE its day — this fixture's records have no plan line.
+  assert.deepEqual([endOf(coffee), endOf(lunch), endOf(gym), endOf(gym12)], ['08:15', '13:00', null, null]);
+  assert.deepEqual(ledger.rows.map((r) => [r.endDay, r.recurring, r.frequency]), [['2026-10-13', null, null], ['2026-10-13', null, null], ['2026-10-13', null, null], ['2026-10-12', null, null]]);
+  // No column prints them, sorts them or filters them: the spec holds no minutes column.
+  assert.ok(!LEDGER_TABLE.some((c) => (c.key as string) === 'plannedMinutes' || (c.key as string) === 'loggedMinutes'));
+  // The minutes' cell words stand in the rule file — no cell reads them now.
   assert.deepEqual([minutesCellWords(0), minutesCellWords(1440), minutesCellWords(null)], ['0', '1440', BLANK]);
   assert.throws(() => minutesCellWords(1.5), /ledger: minutes are a whole number of minutes, not 1\.5/);
   assert.throws(() => minutesCellWords(-1), /not -1/);
-  // Sorted as numbers: 5 < 45 < 120 (as text "120" < "45" < "5"); blanks last both ways.
-  assert.deepEqual(sortKeyOf(coffee, 'plannedMinutes'), { kind: 'number', n: 45 });
-  assert.deepEqual(sortKeyOf(gym, 'loggedMinutes'), { kind: 'number', n: 30 });
-  assert.equal(sortKeyOf(gym, 'plannedMinutes'), null);
-  const r120: LedgerRow = { ...coffee, id: 'x120', key: 'k120', plannedMinutes: 120 };
-  const r5: LedgerRow = { ...coffee, id: 'x5', key: 'k5', plannedMinutes: 5 };
-  assert.deepEqual(ids(sortRows([r120, r5, coffee, gym], { column: 'plannedMinutes', direction: 'asc' })), ['x5', 'r-coffee', 'x120', 'r-gym']);
-  assert.deepEqual(ids(sortRows([r120, r5, coffee, gym], { column: 'plannedMinutes', direction: 'desc' })), ['x120', 'r-coffee', 'x5', 'r-gym']);
-  assert.deepEqual(ids(sortRows(ledger.rows, { column: 'loggedMinutes', direction: 'asc' })), ['r-gym', 'r-coffee', 'r-lunch', 'r-gym-12'], '30, 50, then the blanks in the order given');
-  assert.deepEqual(ids(sortRows(ledger.rows, { column: 'loggedMinutes', direction: 'desc' })), ['r-coffee', 'r-gym', 'r-lunch', 'r-gym-12']);
-  // The checklist and the filter: the distinct minutes in numeric order, the blank last; "(blank)" dropped keeps the rows that carry minutes.
-  assert.deepEqual(columnValues(ledger.rows, 'loggedMinutes'), [{ key: '30', count: 1 }, { key: '50', count: 1 }, { key: BLANK, count: 2 }]);
-  assert.deepEqual(columnValues(ledger.rows, 'plannedMinutes'), [{ key: '45', count: 1 }, { key: '60', count: 1 }, { key: BLANK, count: 2 }]);
-  assert.deepEqual(ids(applyColumnFilters(ledger.rows, { ...NO_COLUMN_FILTERS, loggedMinutes: { dropped: [BLANK] } })), ['r-coffee', 'r-gym']);
-  assert.deepEqual(ids(applyColumnFilters(ledger.rows, { ...NO_COLUMN_FILTERS, plannedMinutes: { dropped: ['45', BLANK] } })), ['r-lunch']);
-  // The CSV: bare integers, an EMPTY field for null, in the head's places.
-  const P = LEDGER_HEAD_WORDS.indexOf('PLANNED MIN');
-  const L = LEDGER_HEAD_WORDS.indexOf('LOGGED MIN');
-  assert.deepEqual([P, L], [16, 17]); // COALEVELS-01 (2026-11-27): REGION, LOCATION and ITEMS sit before them too (the ACCOUNT, as COA, after them) — [14, 15] until then. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG sits before them too, after VENDOR — [13, 14] until then. TIMESHEET-01 (Alex, 2026-11-24): START, END and WENT sit before them — [10, 11] until then
+  // The CSV: the whole lines, in the twenty-six's places — END DATE after START TIME, RECURRING and FREQUENCY empty (no plan line), no minutes between STARS and the COA.
   const lines = ledgerCsv(ledger.rows).split('\r\n');
-  const field = (id: string, i: number): string => lines[1 + ledger.rows.findIndex((r) => r.id === id)].split(',')[i];
-  assert.deepEqual([field('r-coffee', P), field('r-coffee', L), field('r-gym', P), field('r-gym', L), field('r-lunch', P), field('r-lunch', L), field('r-gym-12', P), field('r-gym-12', L)], ['45', '50', '', '30', '60', '', '', '']);
-  assert.equal(lines[1], 'Tuesday,2026-10-13,07:30,08:15,,,,,,,Coffee,,,,went,,45,50,,,12.00,,,,', 'the whole line — the minutes between STARS and BUDGET'); // TIMESHEET-01 (Alex, 2026-11-24): START 07:30, END 08:15 (07:30 and the 45 planned minutes), WENT went — the other eighteen fields as they were · TIMESHEET-04b (2026-11-27): an empty field after VENDOR (INSTAGRAM TAG) and one at the end (NOTES) — the line without the two until then · COALEVELS-01 (2026-11-27): the line's fields follow the columns' new order — an empty REGION after CITY and an empty LOCATION after COUNTRY (no place of this fixture names a region, no routine says a Location); CATEGORY · ENTITY · TYPE · ITEMS; the COA before BUDGET; NOTES last
-  assert.equal(lines[3], 'Tuesday,2026-10-13,20:00,,,,,,,,Gym,,,,went,,,30,,,,,,,', 'a stepless routine: PLANNED MIN empty'); // TIMESHEET-01 (Alex, 2026-11-24): START 20:00, END empty (no planned minutes), WENT went · TIMESHEET-04b (2026-11-27): an empty field after VENDOR (INSTAGRAM TAG) and one at the end (NOTES) — the line without the two until then · COALEVELS-01 (2026-11-27): the line's fields follow the columns' new order — an empty REGION after CITY and an empty LOCATION after COUNTRY (no place of this fixture names a region, no routine says a Location); CATEGORY · ENTITY · TYPE · ITEMS; the COA before BUDGET; NOTES last
-  assert.deepEqual([LEDGER_CSV.plannedMinutes(coffee), LEDGER_CSV.loggedMinutes(gym12)], ['45', '']);
+  assert.equal(lines[1], 'Tuesday,2026-10-13,07:30,2026-10-13,08:15,,,,,,,,,Coffee,,,,went,,,,12.00,,,,', 'the whole line'); // SHEET-02 (2026-11-29): 'Tuesday,2026-10-13,07:30,08:15,,,,,,,Coffee,,,,went,,45,50,,,12.00,,,,' until then — the minutes between STARS and the COA
+  assert.equal(lines[3], 'Tuesday,2026-10-13,20:00,2026-10-13,,,,,,,,,,Gym,,,,went,,,,,,,,', 'a stepless routine: END TIME empty'); // SHEET-02 (2026-11-29): 'Tuesday,2026-10-13,20:00,,,,,,,,Gym,,,,went,,,30,,,,,,,' until then
   assert.doesNotMatch(ledgerCsv(ledger.rows), /—/, 'no "—" in the file');
-  // IDIOM-01's byte proof, re-proved on the eighteen: the DOM's words and the CSV's field come from the one spec, column by column, and agree — a null is "—" on screen and empty in the file, a figure is the same digits in both.
+  // IDIOM-01's byte proof, re-proved on the twenty-six: the DOM's words and the CSV's field come from the one spec, column by column, and agree.
   assert.equal(ledgerCsv(ledger.rows), tableCsv(LEDGER_TABLE, ledger.rows));
   for (const r of ledger.rows) {
     for (const c of LEDGER_TABLE) {
       assert.equal(c.words(r), cellWordsOf(r, c.key), `${c.key} words of ${r.id}`);
       assert.equal(c.csv(r), LEDGER_CSV[c.key](r), `${c.key} csv of ${r.id}`);
-      if (c.key === 'plannedMinutes' || c.key === 'loggedMinutes') assert.equal(c.csv(r), c.words(r) === BLANK ? '' : c.words(r), `${c.key} of ${r.id}: the screen and the file agree`);
     }
   }
 });
 
-test('A the read grows additively: the route selects the line’s duration_minutes with the record’s plan words (no new query) and hands it to the rule as durationMinutes by the one planned-minutes rule (WORK-03b: a stepless routine’s window length, null without one); the rule copies the two figures onto the row', () => {
+test('A the read grows additively: the route selects the line’s duration_minutes with the record’s plan words (no new query) and hands it to the rule as durationMinutes by the one planned-minutes rule (WORK-03b: a stepless routine’s window length, null without one); the rule copies the two figures onto the row — SHEET-02 (2026-11-29): it still does; no column case reads them', () => {
   // READS-01b (Alex, 2026-11-07): RECORD_PLAN, the row type and recordInputOf moved with the route's body to the answer file — the pins followed; the header's TIME-03 words stay on the route.
   const route = code(ANSWER);
   assert.match(route, /step: \{ select: \{ activity: true, time_of_day: true, duration_minutes: true, routine_id: true, routine: \{ select: \{ name: true, timezone: true, role: true \} \} \} \},/, 'RECORD_PLAN reads the duration with the step');
@@ -177,24 +171,23 @@ test('A the read grows additively: the route selects the line’s duration_minut
   assert.match(comments(ROUTE), /TIME-03 \(Alex, 2026-10-26\): the line's duration_minutes, read WITH the\s*\n?\s*\*?\s*record's plan words/);
   const rules = code(RULES);
   assert.match(rules, /readonly timeOfDay: string \| null;\n\s*readonly durationMinutes: number \| null;\n\}/, 'LedgerRecordInput grew by one field');
-  assert.match(rules, /readonly varianceCents: number \| null;\n\s*readonly plannedMinutes: number \| null;\n\s*readonly loggedMinutes: number \| null;\n\}/, 'LedgerRow grew by two');
+  assert.match(rules, /readonly varianceCents: number \| null;\n\s*readonly plannedMinutes: number \| null;\n\s*readonly loggedMinutes: number \| null;\n\s*readonly endDay: string;\n\s*readonly recurring: RecurringWord \| null;\n\s*readonly frequency: string \| null;\n\}/, 'LedgerRow holds the two still — SHEET-02’s three follow'); // SHEET-02 (2026-11-29): the two closed the row until then
   assert.match(rules, /plannedMinutes: r\.durationMinutes,\n\s*loggedMinutes: r\.record\.actual_minutes,/, 'copied, nothing computed');
-  assert.match(rules, /case 'plannedMinutes': return minutesCellWords\(row\.plannedMinutes\);\n\s*case 'loggedMinutes': return minutesCellWords\(row\.loggedMinutes\);/);
-  assert.match(rules, /case 'plannedMinutes': return num\(row\.plannedMinutes\);\n\s*case 'loggedMinutes': return num\(row\.loggedMinutes\);/, 'sorted as numbers');
-  assert.match(rules, /plannedMinutes: \(row\) => row\.plannedMinutes === null \? '' : String\(row\.plannedMinutes\),\n\s*loggedMinutes: \(row\) => row\.loggedMinutes === null \? '' : String\(row\.loggedMinutes\),/, 'the CSV’s own null path');
+  assert.doesNotMatch(rules, /case 'plannedMinutes'|case 'loggedMinutes'/, 'no column case prints or sorts them'); // SHEET-02 (2026-11-29): cellWordsOf printed them and sortKeyOf sorted them as numbers until then
+  assert.doesNotMatch(rules, /plannedMinutes: \(row\) =>|loggedMinutes: \(row\) =>/, 'no CSV field writes them'); // SHEET-02 (2026-11-29): the CSV's own null path wrote them until then
   // The day card's rules are the ledger's: the same two columns of the same tables.
   assert.match(code(DAY_CARD), /minutes: plannedMinutesOf\(\{ kind: 'line', duration_minutes: step\.duration_minutes \}\),/); // WORK-03b (2026-10-26): the one rule at the line's site
   assert.match(code(DAY_CARD), /actualMinutes: record\.actual_minutes,/);
 });
 
-test('A the section: the two cells after STARS, each its words and the blank class when null; the TOTAL row spans the nineteen columns before BUDGET (COALEVELS-01; sixteen since TIMESHEET-04b; fifteen since TIMESHEET-01; twelve until then — the minutes are the summary’s hours, not the TOTAL row’s)', () => {
+test('A the section — SHEET-02 (2026-11-29): re-pointed to the minutes’ absence: no minutes cell, the COA after STARS, END DATE · RECURRING · FREQUENCY drawn; the TOTAL row’s label spans every column before COA, and sums no minutes. Until then: the two cells after STARS, each its words and the blank class when null; the TOTAL row spans the nineteen columns before BUDGET (COALEVELS-01; sixteen since TIMESHEET-04b; fifteen since TIMESHEET-01; twelve until then — the minutes are the summary’s hours, not the TOTAL row’s)', () => {
   const s = code(SECTION);
   const cells = [...s.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(cells, ['day', 'date', 'start', 'end', 'city', 'region', 'country', 'location', 'account-name', 'book', 'sub-account-name', 'description', 'vendor', 'instagram-tag', 'went', 'stars', 'planned-minutes', 'logged-minutes', 'account', 'budget', 'actual', 'variance', 'match', 'under-over', 'notes']); // TIMESHEET-01 (Alex, 2026-11-24): start and end after date, went after vendor — eighteen cells until then · TIMESHEET-04b (2026-11-27): the instagram-tag cell after vendor's, the notes cell after description's — twenty-three cells · COALEVELS-01 (2026-11-27): twenty-five cells in the head's new order — region and location new; account-name, book, sub-account-name, description; the account before the budget; the notes last
-  assert.match(s, /data-ledger-cell="stars" title=\{titleOf\(row, 'stars'\)\} onClick=\{\(e\) => clickCell\(e, row, 'stars'\)\}>\{boxIn\(row, 'stars'\) \?\? starsCellWords\(row\.rating\)\}<\/td>\n(?:\s*\{\s*\}\n)?\s*<td className=\{`\$\{cell\} whitespace-nowrap tabular-nums \$\{row\.plannedMinutes === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="planned-minutes" title=\{titleOf\(row, 'plannedMinutes'\)\}>\{minutesCellWords\(row\.plannedMinutes\)\}<\/td>\n\s*<td className=\{`\$\{cell\} whitespace-nowrap tabular-nums \$\{row\.loggedMinutes === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="logged-minutes" title=\{titleOf\(row, 'loggedMinutes'\)\} onClick=\{\(e\) => clickCell\(e, row, 'loggedMinutes'\)\}>\{boxIn\(row, 'loggedMinutes'\) \?\? minutesCellWords\(row\.loggedMinutes\)\}<\/td><td [^\n]*data-ledger-cell="account" title=\{titleOf\(row, 'account'\)\}>\{codeCellWords\(row\)\}<\/td>\n\s*<td [^\n]*data-ledger-cell="budget" title=\{titleOf\(row, 'budget'\)\} onClick=\{\(e\) => clickCell\(e, row, 'budget'\)\}>/, 'STARS, then the two minutes cells, the COA on the second’s line, then BUDGET'); // COALEVELS-01 (2026-11-27): the row's whole code — the COA — stands after LOGGED MIN, on its cell's line, before BUDGET; 'STARS, then the two minutes cells, then BUDGET' until then; EDIT-01 (2026-11-28): every cell carries a title now — why it never opens, why it does not open here, or its own — and a cell he types its click and its box
-  assert.match(s, /<th scope="row" colSpan=\{LEDGER_COLUMNS\.indexOf\('plannedMinutes'\)\} className=\{`\$\{cell\} text-left`\}>\{TOTAL_WORDS\}<\/th>/); // COALEVELS-01 (2026-11-27): nineteen — REGION, LOCATION, ITEMS and the COA sit among the columns before BUDGET; `16 - dayFoldCount(period)` until then. TIMESHEET-04b (2026-11-27): sixteen — INSTAGRAM TAG sits among the columns before BUDGET; `15 - dayFoldCount(period)` until then. TIMEDAY-01 (Alex, 2026-11-24): the label spans the columns before BUDGET less the four a single day folds — fifteen on every other period, eleven on one day (ledger.ts dayFoldCount; timeday01.test.ts); `colSpan={15}` until then. TIMESHEET-01 (Alex, 2026-11-24): colSpan={12} until then; SHEET-01 (2026-11-28): the label spans the columns before PLANNED MIN, worked out — nineteen less the fold until then
-  assert.equal(LEDGER_HEAD_WORDS.indexOf('BUDGET'), 19); // COALEVELS-01 (2026-11-27): 16 until then. TIMESHEET-04b (2026-11-27): 15 until then
-  assert.match(s, /data-ledger-total-planned-minutes>\{minutesCellWords\(totals\.plannedMinutes\)\}<\/td>\n\s*<td[^\n]*data-ledger-total-logged-minutes>\{minutesCellWords\(totals\.loggedMinutes\)\}<\/td>/, 'the TOTAL row sums the minutes under their own columns, over the rows shown'); // SHEET-01 (2026-11-28): the TOTAL row sums PLANNED MIN and LOGGED MIN — none there until then (the summary added up the hours)
+  assert.deepEqual(cells, ['day', 'date', 'start', 'end-date', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'account-name', 'book', 'sub-account-name', 'description', 'vendor', 'instagram-tag', 'went', 'stars', 'account', 'budget', 'actual', 'variance', 'match', 'under-over', 'notes']); // SHEET-02 (2026-11-29): end-date, recurring and frequency drawn; planned-minutes and logged-minutes gone · TIMESHEET-01 (Alex, 2026-11-24): start and end after date, went after vendor — eighteen cells until then · TIMESHEET-04b (2026-11-27): the instagram-tag cell after vendor's, the notes cell after description's — twenty-three cells · COALEVELS-01 (2026-11-27): twenty-five cells in the head's new order — region and location new; account-name, book, sub-account-name, description; the account before the budget; the notes last
+  assert.match(s, /starsCellWords\(row\.rating\)\}<\/td>\n(?:\s*\{\s*\}\n)?\s*<td className=\{`\$\{cell\} whitespace-nowrap \$\{row\.segments === null \? BLANK_CLASS : '[^']*'\}`\} data-ledger-cell="account"/, 'the COA follows STARS'); // SHEET-02 (2026-11-29): the two minutes cells followed STARS until then
+  assert.match(s, /<th scope="row" colSpan=\{LEDGER_COLUMNS\.indexOf\('account'\)\} className=\{`\$\{cell\} text-left`\}>\{TOTAL_WORDS\}<\/th>/); // SHEET-02 (2026-11-29): every column before COA — before PLANNED MIN since SHEET-01 · COALEVELS-01 (2026-11-27): nineteen — REGION, LOCATION, ITEMS and the COA sit among the columns before BUDGET; `16 - dayFoldCount(period)` until then. TIMESHEET-04b (2026-11-27): sixteen — INSTAGRAM TAG sits among the columns before BUDGET; `15 - dayFoldCount(period)` until then. TIMEDAY-01 (Alex, 2026-11-24): the label spans the columns before BUDGET less the four a single day folds — fifteen on every other period, eleven on one day (ledger.ts dayFoldCount; timeday01.test.ts); `colSpan={15}` until then. TIMESHEET-01 (Alex, 2026-11-24): colSpan={12} until then; SHEET-01 (2026-11-28): the label spans the columns before PLANNED MIN, worked out — nineteen less the fold until then
+  assert.equal(LEDGER_HEAD_WORDS.indexOf('BUDGET'), 20); // SHEET-02 (2026-11-29): 19 until then. COALEVELS-01 (2026-11-27): 16 until then. TIMESHEET-04b (2026-11-27): 15 until then
+  assert.doesNotMatch(s, /data-ledger-(?:cell|total)-(?:planned|logged)-minutes|minutesCellWords/, 'no minutes cell, no minutes sum'); // SHEET-02 (2026-11-29): the TOTAL row summed PLANNED MIN and LOGGED MIN under their own columns since SHEET-01 (2026-11-28)
   assert.match(comments(SECTION), /TIME-03 \(Alex, 2026-10-26\): WHERE THE HOURS WENT — Time is LIVE/);
   assert.match(code('src/components/table/DataTable.tsx'), /<th key=\{c\.key\} className=\{c\.kind === 'money' \? `\$\{headClass\} text-right` : headClass\}>/, 'a VALUE head is left-aligned, as the others');
 });
@@ -241,7 +234,7 @@ test('B the summary gains PLANNED HOURS · LOGGED HOURS — Σ minutes over the 
 
 // ── RULING C · THE REGISTRY ──────────────────────────────────────────────────
 
-test('C Time is LIVE with four beats, no why, the customer line verbatim; the note’s "not done" sentence left; the citation names the minutes lines and they say what it says; the census is 5 · 7 · 13; the claim "built and running"; the opener prints no line', () => {
+test('C Time is LIVE with four beats, no why, the customer line verbatim; the note’s "not done" sentence left; SHEET-02 (2026-11-29): the citation names the minutes lines no more (it named them, each what it said, until then); the census is 5 · 7 · 13; the claim "built and running"; the opener prints no line', () => {
   const time = TOOL_REGISTRY.find((x) => x.name === 'Time');
   assert.ok(time);
   assert.equal(time.status, 'LIVE');
@@ -252,13 +245,10 @@ test('C Time is LIVE with four beats, no why, the customer line verbatim; the no
   assert.doesNotMatch(time.customer ?? '', /not yet|\.tsx?:|src\/|\b(discover|decide|commit|record)\b|founder|module|registry|beat|loop|_/i, 'the plan law’s words');
   assert.match(time.note ?? '', /^HOME-03 \(2026-10-27\): the day itself is entered on the day card/); // HOME-03 (Alex, 2026-10-27): the note opens with the card's move to /home
   assert.doesNotMatch(time.note ?? '', /Not done for a customer|nothing yet adds up/, 'the sentence left with the status');
-  // The citation adds the minutes columns' lines — and each cited line is what it says.
-  const cited = (re: RegExp): number => { const m = time.citation.match(re); assert.ok(m, `the citation names ${re}`); return Number(m[1]); };
-  const lineOf = (file: string, n: number): string => code(file).split('\n')[n - 1] ?? '';
-  assert.match(lineOf(RULES, cited(/src\/lib\/operations\/ledger\.ts:(\d+) \(LEDGER_HEAD_WORDS/)), /^export const LEDGER_HEAD_WORDS = \[/);
-  assert.match(lineOf(ANSWER, cited(/src\/lib\/operations\/ledgerAnswer\.ts:(\d+)/)), /duration_minutes: true/); // READS-01b (2026-11-07): the citation names the answer file
-  assert.match(lineOf(SECTION, cited(/LedgerSection\.tsx:(\d+) \(the two cells\)/)), /data-ledger-cell="planned-minutes"/);
-  assert.match(lineOf(SECTION, cited(/LedgerSection\.tsx:(\d+) \(the TOTAL row\'s two sums, PLANNED MIN · LOGGED MIN — over the rows shown, by any filter/)), /data-ledger-total-planned-minutes/); // SHEET-01 (2026-11-28): the hours are the TOTAL row's two sums — the summary's PLANNED HOURS · LOGGED HOURS until then
+  // SHEET-02 (2026-11-29) (Alex — "not sure that mins logged, mins planned is honestly needed"): the minutes left the sheet, and their three cites left the citation — the head words' line (with the two reads of
+  // ledgerAnswer.ts it named), the two cells, the TOTAL row's two sums; the row's dated note says so. Until then the citation added the minutes columns' lines, each what it said.
+  assert.doesNotMatch(time.citation, /TIME-03 \(2026-10-26\) the minutes|ledger\.ts:\d+ \(LEDGER_HEAD_WORDS|LedgerSection\.tsx:\d+ \(the two cells\)|the TOTAL row's two sums|ledgerAnswer\.ts:\d+/, 'no minutes cite stands');
+  assert.match(comments(REGISTRY), /SHEET-02 \(Alex, 2026-11-29 — "not sure that mins logged, mins planned is honestly needed"\): the minutes leave the sheet — PLANNED MIN · LOGGED MIN, their two cells and the TOTAL row's two sums — so the record beat's three minutes cites leave the citation/);
   assert.doesNotMatch(time.citation, /the summary's sums|SUMMARY_HEAD_WORDS/, 'the summary’s words left the citation with the summary — they stay in the rule file, uncalled'); // SHEET-01 (2026-11-28): re-pointed to its absence
   assert.doesNotMatch(time.citation, /their coverage said at/, 'the coverage left with the notes'); // SHEET-01 (2026-11-28): re-pointed to its absence
   for (const beat of ['discover: src/components/workbench/operations/ledger/ledgerReads.ts:28', 'decide: src/app/api/operations/journal/route.ts:61 (PUT', 'commit: src/app/api/operations/stops/route.ts (POST', 'record: src/components/workbench/operations/ledger/LedgerSection.tsx']) { // REGISTRY-TRUTH-01 (2026-11-10): the PUT re-cited, :51 → :61. TIMESHEET-02 (Alex, 2026-11-24): the ledger's read re-cited, :27 → :28 — the answer's interface gained its `recording` line above it

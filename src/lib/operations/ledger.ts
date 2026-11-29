@@ -329,14 +329,15 @@ import { subAccountOf, type SubAccountRef } from '@/lib/coa/subAccounts';
 // TIMESHEET-01 (2026-11-24): the planned minutes by the one rule (a pure leaf) and the clock's arithmetic (the calendar's minutesOf, the rule helpers' clockWords — reused,
 // not rebuilt). TIMESHEET-02 (2026-11-24): the one all-day word is stopRole.ts's (ROLE_SHORT_WORDS.all_day, above) — this file imports nothing from work.ts, which reads it there too.
 import { clockOf, plannedMinutesOf } from '@/lib/operations/supersession';
-import { ALL_DAY_CLOCK, clockWords } from '@/lib/operations/rruleHelpers';
+import { ALL_DAY_CLOCK, END_TIME_REQUIRED_WORDS, clockWords, compileFormToRRule, frequencyWords, oneOffEndKeepsSpan } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words; PART 2: a one-off's end keeps its span; PART 3: FREQUENCY's rule by the Expenses form's own compiler, and the create route's END TIME words
+import { ValidationError } from '@/lib/errors/ValidationError'; // SHEET-02 (2026-11-29) (PART 3): the compiler's refusals, said as FREQUENCY's
 import { minutesOf } from '@/lib/calendar/day';
 import { asksAmount, dayShortWords, dayTotals, deltaWords, planDollars, stopName } from '@/components/workbench/operations/day/dayCard';
 // TIMESHEET-02 (2026-11-24): the day card's own vendor slot — the shape a row's record form is handed (a type; nothing of the card runs here).
 import type { VendorSlot } from '@/components/workbench/operations/day/dayCard';
 import { instantToZoned, zonedToInstant } from '@/lib/time';
 import { amountCentsOf, isReversedPosting, type LinkedPostingRow } from '@/lib/calendar/postingAmount';
-import type { RoutineForm } from '@/components/workbench/operations/routines/types';
+import { DEFAULT_ROUTINE_FORM, WEEKDAY_ORDER, type RoutineForm, type WeekDay } from '@/components/workbench/operations/routines/types'; // SHEET-02 (2026-11-29) (PART 3): the Expenses form's own defaults and days — FREQUENCY builds its RoutineForm from them
 import type { StopBody } from '@/components/workbench/operations/stops/stopWrites';
 
 // ── INPUT ───────────────────────────────────────────────────────────────────
@@ -550,6 +551,8 @@ export interface LedgerInput {
   readonly once: ReadonlyMap<string, boolean>;
   /** EDIT-02 (Alex, 2026-11-28): routine id → its own clock, START and END as the routine row holds them (routineClocksOf — 'HH:MM', or null where it states none), for EVERY routine a line can be of: what a repeating plan's START sends its END with. A routine it does not hold is this rule's error, thrown by name. */
   readonly clocks: ReadonlyMap<string, LedgerRoutineClock>;
+  /** SHEET-02 (Alex, 2026-11-29): routine id → its schedule as the routine row holds it (routineSchedulesOf — its rule, its first and its last day), for EVERY routine a line can be of: a row's END DATE, RECURRING and FREQUENCY. A routine it does not hold is this rule's error, thrown by name. */
+  readonly schedules: ReadonlyMap<string, LedgerSchedule>;
   /** COALEVELS-01 (2026-11-27): the caller's active sub-accounts — a row's TYPE is the one of its line's account whose name is the stop's. */
   readonly subAccounts: readonly LedgerSubAccount[];
   /** TIMESHEET-01: plan key (planKeyOf) → the plan's planned minutes by the one rule (planMinutesOf) — a sheet row with no record prints them. null is stated, never absent. */
@@ -606,6 +609,11 @@ export interface LedgerSegments {
   readonly code: string;
 }
 
+/** SHEET-02 (Alex, 2026-11-29): RECURRING's two words — a plan that happens once (rruleHelpers.ts isOnceRRule, LedgerInput.once), or one that repeats. */
+export const ONE_TIME_WORDS = 'one-time';
+export const RECURRING_WORDS = 'recurring';
+export type RecurringWord = typeof ONE_TIME_WORDS | typeof RECURRING_WORDS;
+
 export interface LedgerRow {
   /** The record's id. */
   readonly id: string;
@@ -649,6 +657,16 @@ export interface LedgerRow {
   readonly plannedMinutes: number | null;
   /** TIME-03: LOGGED MIN — the record's actual_minutes (the day card's `actualMinutes`); null when none was typed at the stop. */
   readonly loggedMinutes: number | null;
+  /**
+   * SHEET-02 (Alex, 2026-11-29): END DATE — the day the row ends (endDayOf): its one-off's end_date when that is later than its day; else its day,
+   * or the next day when its END TIME is before its START TIME; a record with no plan line, its day. 'YYYY-MM-DD'. The two minutes fields above
+   * stay where other code reads them — END TIME is worked out from the planned, the record form writes the logged — and no column prints them.
+   */
+  readonly endDay: string;
+  /** SHEET-02: RECURRING — its plan's, one-time or recurring; null with no plan line ("—"). */
+  readonly recurring: RecurringWord | null;
+  /** SHEET-02: FREQUENCY — a recurring plan's, in the Expenses table's own words (rruleHelpers.ts frequencyWords); null on a one-time row or with no plan line ("—"). */
+  readonly frequency: string | null;
 }
 
 // ── TIMESHEET-01 (Alex, 2026-11-24): THE SHEET'S ROW ────────────────────────
@@ -725,6 +743,10 @@ export interface LedgerPlanRow {
   /** PLANNED MIN — the plan's, by the one rule (LedgerInput.minutes). */
   readonly plannedMinutes: number | null;
   readonly loggedMinutes: null;
+  /** SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY, as a recorded row's — a plan row always has its plan, so RECURRING is never blank. */
+  readonly endDay: string;
+  readonly recurring: RecurringWord;
+  readonly frequency: string | null;
   /** The line's routine is all day (stopRole.ts — a charge on a date, not a stop): START says so, END and WENT are blank, and it takes no record. */
   readonly allDay: boolean;
   /** planned · not recorded, against the clock handed in — on a row that takes a record. TIMESHEET-02 (2026-11-24, ruling A): null on every row that takes none — an all-day line, a routine's own line while the routine has lines, an address that is not the row's alone (`recording` says which, in words). */
@@ -784,13 +806,22 @@ export interface LedgerRoutineClock {
   readonly end: string | null;
 }
 export type LedgerEditing =
-  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly trip: LedgerEditingTrip | null; readonly category: string }
+  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly trip: LedgerEditingTrip | null; readonly category: string; readonly schedule: LedgerSchedule }
   | { readonly plan: false; readonly words: string; readonly trip: LedgerEditingTrip | null };
 /** EDIT-02 (2026-11-28): the trip of a row's day — the stay covering it, or null: no trip covers the day. */
 export const editingTripOf = (stay: StayRow | null): LedgerEditingTrip | null => (stay === null ? null : { id: stay.id, place: stay.place, startsOn: stay.starts_on, endsOn: stay.ends_on });
 /** EDIT-02 (2026-11-28): each routine's own clock, by its id — the @db.Time's JSON read for its HH:MM (supersession.ts clockOf), null where the routine states none. The answer builds LedgerInput.clocks from the routines it already read. */
 export const routineClocksOf = (routines: readonly Pick<RoutinePlanInput, 'id' | 'startTime' | 'endTime'>[]): ReadonlyMap<string, LedgerRoutineClock> =>
   new Map(routines.map((r): [string, LedgerRoutineClock] => [r.id, { start: r.startTime === null ? null : clockOf(r.startTime), end: r.endTime === null ? null : clockOf(r.endTime) }]));
+/** SHEET-02 (2026-11-29): a routine's schedule as its row holds it — its rule, and its first and last day ('YYYY-MM-DD', or null where it states none). */
+export interface LedgerSchedule {
+  readonly rrule: string;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+}
+/** SHEET-02 (2026-11-29): each routine's schedule, by its id. The answer builds LedgerInput.schedules from the routines it already read — no query added. */
+export const routineSchedulesOf = (routines: readonly Pick<RoutinePlanInput, 'id' | 'scheduleRrule' | 'startDate' | 'endDate'>[]): ReadonlyMap<string, LedgerSchedule> =>
+  new Map(routines.map((r): [string, LedgerSchedule] => [r.id, { rrule: r.scheduleRrule, startDate: r.startDate, endDate: r.endDate }]));
 /** The entry of a row with its plan line. */
 export type LedgerEditingPlan = Extract<LedgerEditing, { readonly plan: true }>;
 
@@ -811,10 +842,26 @@ const clockMinutesOf = (clock: string): number => {
  */
 export function endOf(row: LedgerSheetRow): string | null {
   if (row.id === null && row.allDay) return null;
-  if (row.time === null || row.plannedMinutes === null) return null;
-  if (!Number.isInteger(row.plannedMinutes) || row.plannedMinutes < 0) throw new Error(`ledger: minutes are a whole number of minutes, not ${row.plannedMinutes}`);
-  const end = (clockMinutesOf(row.time) + row.plannedMinutes) % DAY_MINUTES;
+  return endClockOf(row.time, row.plannedMinutes);
+}
+/** END's clock — START plus the planned minutes, wrapped past midnight: the rule endOf reads a row by, and SHEET-02's END DATE reads a row's two clocks by while the row is built. null when either is not stated. */
+export function endClockOf(time: string | null, minutes: number | null): string | null {
+  if (time === null || minutes === null) return null;
+  if (!Number.isInteger(minutes) || minutes < 0) throw new Error(`ledger: minutes are a whole number of minutes, not ${minutes}`);
+  const end = (clockMinutesOf(time) + minutes) % DAY_MINUTES;
   return clockWords({ hour: Math.floor(end / 60), minute: end % 60 });
+}
+/**
+ * SHEET-02 (Alex, 2026-11-29 — "A flight can take off on one day, and land on another. A hotel can be booked for over a month!"): END DATE, the
+ * day the row ends. A one-off whose end_date is later than its day ends on that end_date (a flight that lands the next day, a stay for a month:
+ * one row, shown once, on its START DATE); else the row's day — or the next day when its END TIME is before its START TIME (the window crosses
+ * midnight: the routes' own reading, rruleHelpers.ts EMPTY_WINDOW_WORDS). `start` and `end` are the row's two clocks ('HH:MM'), null when
+ * either is not stated — an all-day line has none; `oneOffEnd` its one-off's end_date, null on a repeating plan.
+ */
+export function endDayOf(day: string, start: string | null, end: string | null, oneOffEnd: string | null): string {
+  if (oneOffEnd !== null && oneOffEnd > day) return oneOffEnd;
+  if (start !== null && end !== null && clockMinutesOf(end) < clockMinutesOf(start)) return shiftDay(day, 1);
+  return day;
 }
 
 /** WENT: a recorded row by its outcome — went (done) or skipped; a plan row by what the rule found against its clock — planned or not recorded; null on an all-day line. */
@@ -1068,7 +1115,23 @@ export function ledgerOf(input: LedgerInput): Ledger {
     if (once === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whether it is a one-off was not read`);
     const clock = input.clocks.get(routineId);
     if (clock === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose own clock was not read`);
-    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, trip: editingTripOf(stay), category: l.code };
+    // SHEET-02 (2026-11-29) (PART 2): and its schedule as stored (LedgerInput.schedules) — a one-off's START DATE keeps its span from it (rruleHelpers.ts oneOffEndKeepsSpan).
+    const schedule = input.schedules.get(routineId);
+    if (schedule === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose schedule was not read`);
+    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, trip: editingTripOf(stay), category: l.code, schedule };
+  };
+
+  // SHEET-02 (Alex, 2026-11-29): a row's END DATE, RECURRING and FREQUENCY — by its line's routine (a routine's own line by its id, a line by the
+  // routine that holds it): whether it is a one-off (LedgerInput.once) and its schedule (LedgerInput.schedules) — one either does not hold is thrown
+  // by name — with the row's own two clocks.
+  const planFactsOf = (l: PlanLine, key: string, day: string, start: string | null, end: string | null): { readonly endDay: string; readonly recurring: RecurringWord; readonly frequency: string | null } => {
+    const routineId = l.address.kind === 'routine' ? l.address.id : routineOfLine.get(l.address.id);
+    if (routineId === undefined) throw new Error(`ledger: line ${key} names no routine the loader read, so its schedule has none to be read from`);
+    const once = input.once.get(routineId);
+    if (once === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whether it is a one-off was not read`);
+    const schedule = input.schedules.get(routineId);
+    if (schedule === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose schedule was not read`);
+    return { endDay: endDayOf(day, start, end, once ? schedule.endDate : null), recurring: once ? ONE_TIME_WORDS : RECURRING_WORDS, frequency: once ? null : frequencyWords(schedule.rrule, schedule.startDate) };
   };
 
   const rows: LedgerRow[] = expenses.map(({ r, day, time }) => {
@@ -1091,6 +1154,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       segments = segmentsOf(line, book.entityType, location, stopName({ line: line.line, label: line.label }));
     }
     const stay = coveringStay(input.stays, day);
+    const clock = r.timeOfDay !== null ? r.timeOfDay : time; // SHEET-02 (2026-11-29): the row's START, as `time` below reads it — END DATE's first clock
     const cents = line === null ? null : lineCentsOf(line); // PASTE-03 (2026-11-28): null too on a line that names no amount — 'matched', BUDGET and VARIANCE blank
     const actualCents = r.record.actual_cents;
     // LEDGER-03: the record's own address, and its links by that address — byte for byte.
@@ -1134,6 +1198,8 @@ export function ledgerOf(input: LedgerInput): Ledger {
       // TIME-03: the minutes — the day card's two rules, nothing computed: the line's duration and the record's own.
       plannedMinutes: r.durationMinutes,
       loggedMinutes: r.record.actual_minutes,
+      // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY by the matched line's plan, with the row's two clocks; a record with no plan line, its day alone.
+      ...(line !== null ? planFactsOf(line, key, day, clock, endClockOf(clock, r.durationMinutes)) : { endDay: day, recurring: null, frequency: null }),
     };
   });
   // Newest day first; within a day the card's clock order: time, then the routine, then the line.
@@ -1206,6 +1272,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
           : recordedAt.has(key) ? RECORD_ON_OWN_ROW_WORDS
             : lines > 1 ? TWO_LINES_NO_RECORD_WORDS
               : null;
+      const clock = allDay ? null : l.time !== null ? l.time : instantToZoned(new Date(instant), routine.timezone).time; // SHEET-02 (2026-11-29): the row's START, as `time` below reads it — END DATE's first clock
       const row: LedgerPlanRow = {
         id: null,
         key: nth === 1 && !recordedAt.has(key) ? key : `${key}#${nth}`,
@@ -1233,6 +1300,8 @@ export function ledgerOf(input: LedgerInput): Ledger {
         varianceCents: null,
         plannedMinutes: stated,
         loggedMinutes: null,
+        // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY by the line's plan, with the row's two clocks — an all-day line has none.
+        ...planFactsOf(l, key, day, clock, endClockOf(clock, stated)),
         allDay,
         // The occurrence's instant against the clock handed in — on a row that takes a record. TIMESHEET-02 (ruling A): blank on every row
         // that takes none; the all-day blank's rule, now all three causes'.
@@ -1379,10 +1448,10 @@ export const CELL_WORDS: Readonly<Record<CellWordsKey, (row: LedgerSheetRow) => 
 // ── LEDGER-04 (Alex, 2026-10-20): THE COLUMNS — FILTERS THE SHEET'S WAY, AND SORT ──
 
 /** The twenty-three columns by key, in the head's order — LEDGER_HEAD_WORDS[i] is LEDGER_COLUMNS[i]'s word (headWordOf). TIME-03 (2026-10-26): plannedMinutes and loggedMinutes after stars, nothing reordered; sixteen until then. TIMESHEET-01 (2026-11-24): start and end after date, went after vendor — each beside the fact it extends, nothing else moved; eighteen until then. TIMESHEET-04b (2026-11-27): instagramTag after vendor, notes after description — each beside the fact it extends, nothing else moved; twenty-one until then. COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own order — region after city, location after country, then accountName · book · subAccountName · description (the account's levels, and the items), account before budget, notes last. NO KEY IS RENAMED: each prints under the sheet's word for it (LEDGER_HEAD_WORDS). Twenty-three, in the app's order, until then. */
-export const LEDGER_COLUMNS = ['day', 'date', 'start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'plannedMinutes', 'loggedMinutes', 'account', 'budget', 'actual', 'variance', 'match', 'underOver', 'notes'] as const;
+export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'account', 'budget', 'actual', 'variance', 'match', 'underOver', 'notes'] as const; // SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
 export type LedgerColumn = (typeof LEDGER_COLUMNS)[number];
 /** A VALUE column filters by a checklist of its cell words; a MONEY column by a min and a max; a TEXT column by a contains-text. TIME-03: the two minutes columns are VALUE columns — whole minutes as words, sorted as numbers. TIMESHEET-01: START, END and WENT are VALUE columns — START and END sorted by the clock. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG is a VALUE column (a checklist of the tags present); NOTES a TEXT column beside DESCRIPTION (one TEXT column until then). COALEVELS-01 (2026-11-27): REGION and LOCATION are VALUE columns — region after city, location after country. */
-export const VALUE_COLUMNS = ['day', 'date', 'start', 'end', 'city', 'region', 'country', 'location', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'went', 'stars', 'plannedMinutes', 'loggedMinutes', 'underOver'] as const;
+export const VALUE_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'went', 'stars', 'underOver'] as const; // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY are VALUE columns — a checklist of their cell words; the two minutes columns are gone
 export const MONEY_COLUMNS = ['budget', 'actual', 'variance', 'match'] as const;
 export const TEXT_COLUMNS = ['description', 'notes'] as const;
 export type ValueColumn = (typeof VALUE_COLUMNS)[number];
@@ -1399,11 +1468,14 @@ export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
     case 'day': return dayLongWords(row.day);
     case 'date': return row.day;
     case 'start': return startCellWords(row);
+    case 'endDate': return row.endDay; // SHEET-02 (2026-11-29): the day the row ends (endDayOf)
     case 'end': return endCellWords(row);
     case 'city': return cityWords(row);
     case 'region': return regionWords(row);
     case 'country': return countryWords(row);
     case 'location': return locationCellWords(row);
+    case 'recurring': return recurringCellWords(row); // SHEET-02 (2026-11-29): one-time · recurring; "—" with no plan line
+    case 'frequency': return frequencyCellWords(row); // SHEET-02: a recurring plan's (rruleHelpers.ts frequencyWords); "—" on a one-time row
     case 'book': return bookCellWords(row);
     case 'account': return codeCellWords(row); // COALEVELS-01 (2026-11-27): the row's WHOLE code — accountCellWords (the entity and the code alone) until then
     case 'accountName': return accountNameCellWords(row);
@@ -1412,8 +1484,6 @@ export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
     case 'instagramTag': return tagCellWords(row.instagramTag);
     case 'went': return wentCellWords(row);
     case 'stars': return starsCellWords(row.rating);
-    case 'plannedMinutes': return minutesCellWords(row.plannedMinutes);
-    case 'loggedMinutes': return minutesCellWords(row.loggedMinutes);
     case 'budget': return budgetCellWords(row.cents);
     case 'actual': return actualCellWords(row);
     case 'variance': return varianceCellWords(row.varianceCents);
@@ -1448,11 +1518,11 @@ export { NO_VALUE_FILTER, NO_MONEY_FILTER, NO_TEXT_FILTER, containsNeedle, choic
 export type { SortDirection } from '@/lib/table/sort';
 export type { SortKey } from '@/lib/table/columns';
 export { nextSort } from '@/lib/table/sort';
-/** The ledger's filters: one per column, by the column's kind — the idiom's three shapes in a typed map of twenty-five (sixteen until TIME-03; eighteen until TIMESHEET-01; twenty-one until TIMESHEET-04b; twenty-three until COALEVELS-01). */
+/** The ledger's filters: one per column, by the column's kind — the idiom's three shapes in a typed map of twenty-six (sixteen until TIME-03; eighteen until TIMESHEET-01; twenty-one until TIMESHEET-04b; twenty-three until COALEVELS-01; twenty-five until SHEET-02). */
 export type ColumnFilters = { readonly [C in ValueColumn]: ValueFilter } & { readonly [C in MoneyColumn]: MoneyFilter } & { readonly [C in TextColumn]: TextFilter };
 export const NO_COLUMN_FILTERS: ColumnFilters = Object.freeze({
-  day: NO_VALUE_FILTER, date: NO_VALUE_FILTER, start: NO_VALUE_FILTER, end: NO_VALUE_FILTER, city: NO_VALUE_FILTER, region: NO_VALUE_FILTER, country: NO_VALUE_FILTER, location: NO_VALUE_FILTER, book: NO_VALUE_FILTER, account: NO_VALUE_FILTER, accountName: NO_VALUE_FILTER,
-  subAccountName: NO_VALUE_FILTER, vendor: NO_VALUE_FILTER, instagramTag: NO_VALUE_FILTER, went: NO_VALUE_FILTER, stars: NO_VALUE_FILTER, plannedMinutes: NO_VALUE_FILTER, loggedMinutes: NO_VALUE_FILTER, underOver: NO_VALUE_FILTER,
+  day: NO_VALUE_FILTER, date: NO_VALUE_FILTER, start: NO_VALUE_FILTER, endDate: NO_VALUE_FILTER, end: NO_VALUE_FILTER, city: NO_VALUE_FILTER, region: NO_VALUE_FILTER, country: NO_VALUE_FILTER, location: NO_VALUE_FILTER, recurring: NO_VALUE_FILTER, frequency: NO_VALUE_FILTER, book: NO_VALUE_FILTER, account: NO_VALUE_FILTER, accountName: NO_VALUE_FILTER,
+  subAccountName: NO_VALUE_FILTER, vendor: NO_VALUE_FILTER, instagramTag: NO_VALUE_FILTER, went: NO_VALUE_FILTER, stars: NO_VALUE_FILTER, underOver: NO_VALUE_FILTER,
   budget: NO_MONEY_FILTER, actual: NO_MONEY_FILTER, variance: NO_MONEY_FILTER, match: NO_MONEY_FILTER,
   description: NO_TEXT_FILTER, notes: NO_TEXT_FILTER,
 });
@@ -1480,11 +1550,14 @@ export function sortKeyOf(row: LedgerSheetRow, column: LedgerColumn): SortKey {
     case 'day': return num(weekdayNumber(row.day));
     case 'date': return text(row.day);
     case 'start': return num(row.id === null && row.allDay ? ALL_DAY_FIRST : clockSortNumber(row.time));
+    case 'endDate': return text(row.endDay); // SHEET-02 (2026-11-29)
     case 'end': return num(clockSortNumber(endOf(row)));
     case 'city': return text(row.place === null ? null : row.place.city);
     case 'region': return text(row.place === null ? null : row.place.region);
     case 'country': return text(row.place === null ? null : row.place.country);
     case 'location': return text(row.location === null ? null : LOCATION_WORDS[row.location]);
+    case 'recurring': return text(row.recurring); // SHEET-02 (2026-11-29)
+    case 'frequency': return text(row.frequency);
     case 'book': return text(row.book);
     case 'account': return text(row.segments === null ? null : row.segments.code); // COALEVELS-01 (2026-11-27): by the whole code — the entity and the code alone until then
     case 'accountName': return text(row.coa === null ? null : row.coa.name);
@@ -1493,8 +1566,6 @@ export function sortKeyOf(row: LedgerSheetRow, column: LedgerColumn): SortKey {
     case 'instagramTag': return text(row.instagramTag);
     case 'went': return text(wentOf(row));
     case 'stars': return num(row.rating);
-    case 'plannedMinutes': return num(row.plannedMinutes);
-    case 'loggedMinutes': return num(row.loggedMinutes);
     case 'budget': case 'actual': case 'variance': case 'match': return num(cellCentsOf(row, column));
     case 'underOver': return text(row.varianceCents === null ? null : varianceSignWords(row.varianceCents));
     case 'description': return text(descriptionOf(row));
@@ -1641,8 +1712,9 @@ export const LEDGER_TITLE_WORDS = 'Time sheet';
  * TIMESHEET-01 (Alex, 2026-11-24): twenty-one — START · END after DATE, WENT after VENDOR, each beside the fact it extends; no other column renamed, moved or restyled.
  * TIMESHEET-04b (Alex, 2026-11-27): twenty-three — INSTAGRAM TAG after VENDOR ("tag is own column"), NOTES after DESCRIPTION, each beside the fact it extends; the twenty-one as they stood.
  * COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own words and order — REGION after CITY, LOCATION after COUNTRY; CATEGORY, ENTITY, TYPE and ITEMS where ACCOUNT NAME, BOOK, SUB ACCOUNT NAME and DESCRIPTION stood; COA (was ACCOUNT) before BUDGET; NOTES last.
+ * SHEET-02 (Alex, 2026-11-29 — "it should be start date, start time, end date, end time"; "not sure that mins logged, mins planned is honestly needed"): TWENTY-SIX — DATE, START and END are START DATE, START TIME and END TIME, END DATE between them; RECURRING · FREQUENCY after LOCATION; PLANNED MIN · LOGGED MIN gone.
  */
-export const LEDGER_HEAD_WORDS = ['DAY', 'DATE', 'START', 'END', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'PLANNED MIN', 'LOGGED MIN', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES'] as const;
+export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES'] as const;
 /** The money columns — right-aligned in the table. */
 export const MONEY_HEAD_WORDS = ['BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH'] as const;
 export const PERIOD_WORDS: Readonly<Record<PeriodKind, string>> = { month: 'Month', week: 'Week', day: 'Day', all: 'All' };
@@ -1748,6 +1820,9 @@ export const PLANNED_ITEMS_TITLE_WORDS = "planned — the record's own line stan
 const factCellWords = (fact: string | null): string => (fact === null ? BLANK : fact);
 export const startCellWords = (row: LedgerSheetRow): string => factCellWords(startOf(row));
 export const endCellWords = (row: LedgerSheetRow): string => factCellWords(endOf(row));
+/** SHEET-02 (2026-11-29): the RECURRING and FREQUENCY cells — the row's words, "—" for a blank (no plan line; a one-time row's FREQUENCY). */
+export const recurringCellWords = (row: Pick<LedgerSheetRow, 'recurring'>): string => factCellWords(row.recurring);
+export const frequencyCellWords = (row: Pick<LedgerSheetRow, 'frequency'>): string => factCellWords(row.frequency);
 export const wentCellWords = (row: LedgerSheetRow): string => factCellWords(wentOf(row));
 export const budgetCellWords = (cents: number | null): string => planDollars(cents);
 export const daysWords = (days: number): string => (days === 1 ? '1 day' : `${days} days`);
@@ -1798,6 +1873,10 @@ export const LEDGER_CSV: Readonly<Record<LedgerColumn, (row: LedgerSheetRow) => 
   // TIMESHEET-01: the three facts bare — START the clock or the all-day word, END the clock, WENT the word; a null is an EMPTY field.
   start: (row) => startOf(row) ?? '',
   end: (row) => endOf(row) ?? '',
+  // SHEET-02 (2026-11-29): END DATE the day; RECURRING and FREQUENCY their words — a null is an EMPTY field.
+  endDate: (row) => row.endDay,
+  recurring: (row) => row.recurring ?? '',
+  frequency: (row) => row.frequency ?? '',
   city: (row) => row.place === null ? '' : row.place.city,
   // COALEVELS-01 (2026-11-27): the region and the Location's word; the account is the row's WHOLE code — a null is an EMPTY field.
   region: (row) => row.place === null || row.place.region === null ? '' : row.place.region,
@@ -1812,9 +1891,6 @@ export const LEDGER_CSV: Readonly<Record<LedgerColumn, (row: LedgerSheetRow) => 
   instagramTag: (row) => row.instagramTag === null ? '' : instagramTagWords(row.instagramTag),
   went: (row) => wentOf(row) ?? '',
   stars: (row) => row.rating === null ? '' : String(row.rating),
-  // TIME-03: whole minutes as bare integers; a null is an EMPTY field.
-  plannedMinutes: (row) => row.plannedMinutes === null ? '' : String(row.plannedMinutes),
-  loggedMinutes: (row) => row.loggedMinutes === null ? '' : String(row.loggedMinutes),
   budget: (row) => csvMoney(row.cents),
   actual: (row) => csvMoney(row.actualCents),
   variance: (row) => csvMoney(row.varianceCents),
@@ -1825,7 +1901,7 @@ export const LEDGER_CSV: Readonly<Record<LedgerColumn, (row: LedgerSheetRow) => 
   notes: (row) => row.notes ?? '',
 };
 /**
- * IDIOM-01 (Alex, 2026-10-24): THE LEDGER'S SPEC for the shared idiom (src/lib/table/columns.ts TableColumn) — the columns (twenty-five since COALEVELS-01; twenty-three since TIMESHEET-04b; twenty-one since TIMESHEET-01, over the sheet's rows; eighteen since TIME-03, sixteen until then) in the
+ * IDIOM-01 (Alex, 2026-10-24): THE LEDGER'S SPEC for the shared idiom (src/lib/table/columns.ts TableColumn) — the columns (twenty-six since SHEET-02; twenty-five since COALEVELS-01; twenty-three since TIMESHEET-04b; twenty-one since TIMESHEET-01, over the sheet's rows; eighteen since TIME-03, sixteen until then) in the
  * head's order, each its head word, its kind (columnKind), its cell words (cellWordsOf — what a filter matches and a checklist lists), what
  * it sorts by (sortKeyOf), its CSV field (LEDGER_CSV), and by kind its cents (cellCentsOf) or its text (cellTextOf). Built here, after the
  * words and the CSV fields it reads; every rule the ledger exports calls the idiom with it.
@@ -1841,7 +1917,7 @@ export const LEDGER_TABLE: readonly TableColumn<LedgerSheetRow, LedgerColumn>[] 
 /** The ledger's column of the spec, by key. */
 export const ledgerColumnOf = (column: LedgerColumn): TableColumn<LedgerSheetRow, LedgerColumn> => columnOf(LEDGER_TABLE, column);
 /**
- * The rows shown, as a CSV — the idiom's writer over the ledger's spec (csv.ts tableCsv): the head words (twenty-five since COALEVELS-01; twenty-three since TIMESHEET-04b; twenty-one since TIMESHEET-01; eighteen since TIME-03), then one line per row
+ * The rows shown, as a CSV — the idiom's writer over the ledger's spec (csv.ts tableCsv): the head words (twenty-six since SHEET-02; twenty-five since COALEVELS-01; twenty-three since TIMESHEET-04b; twenty-one since TIMESHEET-01; eighteen since TIME-03), then one line per row
  * in the table's order, each field LEDGER_CSV's; RFC 4180 with minimal quoting (a field holding a comma, a quote, a CR or an LF is
  * quoted, its quotes doubled); every line ends CRLF, the last one too; UTF-8 with no BOM (the screen writes it as a Blob of this string).
  */
@@ -1863,7 +1939,7 @@ export function ledgerCsv(rows: readonly LedgerSheetRow[]): string {
 // stops at its step and is said by name; nothing is retried, nothing is rolled
 // back — what was written is said as written.
 
-export const EXPENSE_FIELDS = ['day', 'time', 'end', 'location', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'logged', 'amount', 'actual', 'notes'] as const; // COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then
+export const EXPENSE_FIELDS = ['day', 'time', 'endDate', 'end', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes'] as const; // SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME — fifteen; PART 3: RECURRING and FREQUENCY after LOCATION — seventeen · COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then. SHEET-02 (2026-11-29): fourteen — LOGGED MIN left with its column
 export type ExpenseField = (typeof EXPENSE_FIELDS)[number];
 
 /** The form's draft — every box a string; vendorId '' and vendorName '' mean no vendor. */
@@ -1881,13 +1957,17 @@ export interface ExpenseDraft {
   readonly actual: string;
   readonly stars: string;
   readonly note: string;
-  /** SHEET-01 (2026-11-28): END ('HH:MM'), INSTAGRAM TAG, NOTES and LOGGED MIN — four boxes more, each blank for none. */
+  /** SHEET-01 (2026-11-28): END ('HH:MM'), INSTAGRAM TAG, NOTES and LOGGED MIN — four boxes more, each blank for none. SHEET-02 (2026-11-29): LOGGED MIN left with its column. */
   readonly end: string;
   readonly tag: string;
   readonly notes: string;
-  readonly logged: string;
+  /** SHEET-02 (2026-11-29) (PART 2): END DATE ('YYYY-MM-DD') — blank for its START DATE. */
+  readonly endDate: string;
+  /** SHEET-02 (2026-11-29) (PART 3): RECURRING — one-time (its box's first word) or recurring; and FREQUENCY, the box's pick (frequencyPickRule) — blank on a one-time row. */
+  readonly recurring: string;
+  readonly frequency: string;
 }
-export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '', logged: '' };
+export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '', endDate: '', recurring: ONE_TIME_WORDS, frequency: '' };
 
 export type ExpenseVendor = { readonly kind: 'none' } | { readonly kind: 'existing'; readonly id: string } | { readonly kind: 'new'; readonly name: string };
 
@@ -1917,10 +1997,12 @@ export interface ExpenseValues {
   readonly minutes: number | null;
   /** SHEET-01: the vendor's Instagram tag as typed and read (planVendor.ts readInstagramTag), or null. */
   readonly tag: string | null;
-  /** SHEET-01: the record's NOTES, trimmed, or null. */
+  /** SHEET-01: the record's NOTES, trimmed, or null. SHEET-02 (2026-11-29): its LOGGED MIN stood below — gone with its column. */
   readonly notes: string | null;
-  /** SHEET-01: the record's LOGGED MIN, or null. */
-  readonly logged: number | null;
+  /** SHEET-02 (2026-11-29) (PART 2): the day the one-off ends ('YYYY-MM-DD') — its START DATE when END DATE was left blank, else the later day typed. */
+  readonly endDate: string;
+  /** SHEET-02 (2026-11-29) (PART 3): a recurring row's rule — FREQUENCY compiled at the row's clock and day (frequencyRuleOf); null on a one-time row. */
+  readonly rule: string | null;
 }
 
 export type ExpenseInputResult = { readonly ok: true; readonly value: ExpenseValues } | { readonly ok: false; readonly field: ExpenseField; readonly message: string };
@@ -1929,13 +2011,15 @@ const refuseExpense = (field: ExpenseField, message: string): ExpenseInputResult
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /** LEDGER-04 (Alex, 2026-10-20): the stop's name is the SUB ACCOUNT NAME and the note the DESCRIPTION — the ledger's own heads; the fields keep their names. COALEVELS-01 (Alex, 2026-11-27): THE FORM SAYS THE SHEET'S WORDS — the name is the TYPE, the account the CATEGORY, the book the ENTITY, the note the ITEMS, and the new box the LOCATION: each the column's own head word (headWordOf), so every sentence built from them follows. 'SUB ACCOUNT NAME', 'COA', 'BOOK' and 'DESCRIPTION', typed here, until then. */
-export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), end: headWordOf('end'), location: headWordOf('location'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), stars: headWordOf('stars'), logged: headWordOf('loggedMinutes'), amount: headWordOf('budget'), actual: headWordOf('actual'), notes: headWordOf('notes') }; // SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
+export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), endDate: headWordOf('endDate'), end: headWordOf('end'), location: headWordOf('location'), recurring: headWordOf('recurring'), frequency: headWordOf('frequency'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), stars: headWordOf('stars'), amount: headWordOf('budget'), actual: headWordOf('actual'), notes: headWordOf('notes') }; // SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
 /** COALEVELS-01 (2026-11-27): the Location's choices, for the form that asks it — the rule file's own (locationClass.ts), read here so the form names one home for its words. */
 export { LOCATION_CLASSES, LOCATION_WORDS } from '@/lib/operations/locationClass';
 /** COALEVELS-01 (2026-11-27): the LOCATION box's first choice — none: the stop says no Location. The sheet's own marker for a blank. */
 export const NO_LOCATION_WORDS = BLANK;
 export const requiredWords = (field: ExpenseField): string => `${EXPENSE_FIELD_WORDS[field]} is required`;
 export const dayTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not a 'YYYY-MM-DD' day`;
+/** SHEET-02 (2026-11-29) (PART 2): an END DATE before its row's START DATE — refused before any write, as the routes' order rule refuses it. */
+export const endDateBeforeWords = (day: string, endDate: string): string => `${headWordOf('endDate')} ${endDate} is before the row's ${headWordOf('date')} ${day}`;
 export const timeTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not a time (HH:MM)`;
 export const starsTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not 1 to 5`;
 // ── PASTE-02b (Alex, 2026-11-27): A ONE-OFF'S ROUTINE IS NAMED FOR ITS DAY AND TIME ──
@@ -1977,7 +2061,7 @@ export const ACTUAL_RANGE_WORDS = `${EXPENSE_FIELD_WORDS.actual} is at most ${fo
 /** DESCRIPTION holding a control character or a surrogate half with no partner — both forms. */
 export const NOTE_CONTROL_WORDS = `${EXPENSE_FIELD_WORDS.note} holds a control character — type it again without it`;
 /** A box of the record, typed in "+ expense" for a stop still ahead. */
-export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes' | 'logged'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come`; // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too
+export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come`; // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too
 
 // ── PASTE-03 (Alex, 2026-11-28): A STOP WITH NO TIME IS A CHARGE ON ITS DATE ──
 //
@@ -1990,7 +2074,7 @@ export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes' | '
 // are each refused by name before that box's own reading (chargeFieldWords), and the form never asks the record (ExpenseForm.tsx —
 // the step is said as 'charge'). Its vendor is planned as any stop's. A typed TIME is read as it was.
 /** A box of the record, typed in "+ expense" with no TIME — a charge on its date. */
-export const chargeFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes' | 'logged'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and with no ${EXPENSE_FIELD_WORDS.time} this is a charge on its date — it takes no record; give it a ${EXPENSE_FIELD_WORDS.time}, or leave this blank`; // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too, and the box named by its word — START; TIME until then
+export const chargeFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and with no ${EXPENSE_FIELD_WORDS.time} this is a charge on its date — it takes no record; give it a ${EXPENSE_FIELD_WORDS.time}, or leave this blank`; // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too, and the box named by its word — START; TIME until then
 
 /** Dollars typed → cents by the Budget's own rule, or the words. */
 function centsOf(typed: string): { readonly ok: true; readonly cents: number } | { readonly ok: false; readonly message: string } {
@@ -2022,6 +2106,10 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   // PASTE-03 (Alex, 2026-11-28): TIME MAY BE LEFT BLANK — the stop is ALL DAY, a charge on its date. A typed time is read as it was.
   const allDay = draft.time.trim() === '';
   if (!allDay && !TIME_RE.test(draft.time)) return refuseExpense('time', timeTypedWords(draft.time));
+  // SHEET-02 (2026-11-29) (Alex, 2026-11-29): END DATE, read after START TIME — blank, its START DATE (one day, as every row was); a day, not before START DATE.
+  const endDate = draft.endDate.trim() === '' ? draft.day : draft.endDate.trim();
+  if (!isIsoDay(endDate)) return refuseExpense('endDate', dayTypedWords(draft.endDate));
+  if (endDate < draft.day) return refuseExpense('endDate', endDateBeforeWords(draft.day, endDate));
   const name = draft.name.trim().replace(/\s+/g, ' ');
   if (name === '') return refuseExpense('name', requiredWords('name'));
   if (name.length > ONE_OFF_NAME_MAX) return refuseExpense('name', NAME_LONG_WORDS);
@@ -2039,6 +2127,15 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   // COALEVELS-01 (2026-11-27): the stop's Location — none, Travel or Homebase — read by the one rule; a word that is neither is refused in that rule's words. Never required.
   const location = readLocationClass(draft.location);
   if (!location.ok) return refuseExpense('location', location.words);
+  // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): RECURRING, then FREQUENCY — one-time, as every row was; or a plan from its START DATE, FREQUENCY's rule compiled at the
+  // row's clock (a charge's, ALL_DAY_CLOCK) and day by the Expenses form's own compiler (frequencyRuleOf). A FREQUENCY on a one-time row is refused by name.
+  if (draft.recurring !== ONE_TIME_WORDS && draft.recurring !== RECURRING_WORDS) return refuseExpense('recurring', recurringTypedWords(draft.recurring));
+  let rule: string | null = null;
+  if (draft.recurring === RECURRING_WORDS) {
+    const compiled = frequencyRuleOf(draft.frequency, allDay ? clockWords(ALL_DAY_CLOCK) : draft.time, draft.day);
+    if (!compiled.ok) return refuseExpense('frequency', compiled.words);
+    rule = compiled.rule;
+  } else if (draft.frequency.trim() !== '') return refuseExpense('frequency', FREQUENCY_ONE_TIME_WORDS);
   const vendorName = draft.vendorName.trim().replace(/\s+/g, ' ');
   if (draft.vendorId !== '' && vendorName !== '') return refuseExpense('vendor', VENDOR_BOTH_WORDS);
   const vendor: ExpenseVendor = draft.vendorId !== '' ? { kind: 'existing', id: draft.vendorId } : vendorName !== '' ? { kind: 'new', name: vendorName } : { kind: 'none' };
@@ -2076,6 +2173,8 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     minutes = minutesFromTo(draft.time, draft.end);
     if (minutes === 0) return refuseExpense('end', END_AT_START_WORDS);
   }
+  // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29 — ANSWERS 2): a recurring row with a START TIME needs its END TIME — the create route's own rule, refused here in its words before any write.
+  if (rule !== null && !allDay && minutes === null) return refuseExpense('end', END_TIME_REQUIRED_WORDS);
   // INSTAGRAM TAG: the vendor's — typed with no VENDOR, refused; else the directory's own reading (planVendor.ts readInstagramTag), its words.
   let tag: string | null = null;
   if (draft.tag.trim() !== '') {
@@ -2090,45 +2189,48 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   if (notes !== '' && ahead) return refuseExpense('notes', aheadFieldWords('notes'));
   if (holdsControl(notes)) return refuseExpense('notes', NOTES_CONTROL_WORDS);
   if (notes.length > NOTES_MAX) return refuseExpense('notes', NOTES_LONG_WORDS);
-  // LOGGED MIN: the record's — refused for a charge and for a stop ahead; then the record form's own reading: a whole number, at most MINUTES_MAX.
-  let logged: number | null = null;
-  if (draft.logged.trim() !== '') {
-    if (allDay) return refuseExpense('logged', chargeFieldWords('logged'));
-    if (ahead) return refuseExpense('logged', aheadFieldWords('logged'));
-    if (!/^\d+$/.test(draft.logged.trim())) return refuseExpense('logged', minutesTypedWords(draft.logged));
-    const typed = Number(draft.logged.trim());
-    if (typed > MINUTES_MAX) return refuseExpense('logged', MINUTES_RANGE_WORDS);
-    logged = typed;
-  }
+  // SHEET-02 (2026-11-29): LOGGED MIN was read here — the record's minutes, refused for a charge and for a stop ahead — until it left with its column.
   return {
     ok: true,
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
       name, amount, coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: note === '' ? null : note, ahead,
-      minutes, tag, notes: notes === '' ? null : notes, logged,
+      minutes, tag, notes: notes === '' ? null : notes, endDate, rule,
     },
   };
 }
 
 /** The create route's body: a one-off (cadence once on the day, at the time, in the zone), role place, one line — the thing itself, with the amount and the COA. PASTE-02b (2026-11-27): the routine is named for its day and time (oneOffRoutineName) — the bare name until then, which the one-name rule refused the second time; its line keeps the bare name. */
 export const oneOffBody = (v: ExpenseValues): RoutineForm => ({
-  name: oneOffRoutineName(v), description: '', entity_id: v.bookId,
-  cadence_mode: 'once', days: 'once' /* FORM-01 (2026-10-19): the form's days choice — a one-off */, weekly_byday: [], monthly_day_of_month: '1', monthly_nth: '1', monthly_weekday: 'MO', custom_rrule: '',
+  // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a recurring row is a plan — its bare TYPE for its name, FREQUENCY's compiled rule through the create route's custom path, no end,
+  // and its END TIME (planEndTime); a one-time row as it was.
+  name: v.rule === null ? oneOffRoutineName(v) : v.name, description: '', entity_id: v.bookId,
+  ...(v.rule === null
+    ? { cadence_mode: 'once' as const, days: 'once' as const /* FORM-01 (2026-10-19): the form's days choice — a one-off */, custom_rrule: '' }
+    : { cadence_mode: 'custom' as const, days: 'custom' as const, custom_rrule: v.rule }),
+  weekly_byday: [], monthly_day_of_month: '1', monthly_nth: '1', monthly_weekday: 'MO',
   // PASTE-03 (2026-11-28): ALL DAY — a charge on its date: role all_day and NO clock — no hour, no minute, no start time — the create route derives it (rruleHelpers.ts allDayTimeInput).
   byhour: v.allDay ? '' : v.time.slice(0, 2), byminute: v.allDay ? '' : v.time.slice(3, 5), timezone: v.zone,
   ideal_time_label: '', fail_threshold_minutes: '0', role: v.allDay ? 'all_day' : 'place',
-  start_date: v.day, end_date: '', start_time: v.allDay ? '' : v.time, end_time: '', is_active: true,
+  start_date: v.day, end_date: v.rule === null ? v.endDate /* SHEET-02 (2026-11-29) (PART 2): the day it ends — its START DATE, or the later day typed; '' (the route's start day) until then */ : '' /* SHEET-02 (2026-11-29) (PART 3): a plan with no end */, start_time: v.allDay ? '' : v.time, end_time: v.rule === null || v.allDay ? '' : planEndTime(v), is_active: true,
   budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: v.location, // COALEVELS-01 (2026-11-27): the stop's Location, or null — not said (`location` beside it is the venue's text)
   lines: [{ activity: v.name, budget_amount: v.amount, coa_code: v.coa }],
 });
+
+/** SHEET-02 (2026-11-29) (PART 3): a recurring row's END TIME, for the create route's window — START plus its minutes; expenseInput refuses a recurring row with a START TIME and no END TIME, so one handed here is this file's error, thrown by name. */
+const planEndTime = (v: ExpenseValues): string => {
+  const end = endClockOf(v.time, v.minutes);
+  if (end === null) throw new Error(`ledger: a recurring row at ${v.time} holds no END TIME — expenseInput refuses one`);
+  return end;
+};
 
 /** The plan-vendors route's body: the vendor on the line's one occurrence. */
 export const vendorBody = (v: ExpenseValues, lineId: string, vendorId: string): { readonly kind: 'routine_line'; readonly id: string; readonly instant: string; readonly vendorId: string } =>
   ({ kind: 'routine_line', id: lineId, instant: v.instant, vendorId });
 
-/** The stops POST's body: the line's record at its occurrence — done at the stop's own instant, the actual, the stars, the note. TIMESHEET-04b (2026-11-27): it SAYS its notes — null: "+ expense" has no NOTES box. SHEET-01 (2026-11-28): it has — NOTES and LOGGED MIN ride the record. */
+/** The stops POST's body: the line's record at its occurrence — done at the stop's own instant, the actual, the stars, the note. TIMESHEET-04b (2026-11-27): it SAYS its notes — null: "+ expense" has no NOTES box. SHEET-01 (2026-11-28): it has — NOTES and LOGGED MIN ride the record. SHEET-02 (2026-11-29): LOGGED MIN left the sheet — the record says none (null); its form still writes it. */
 export const recordBody = (v: ExpenseValues, lineId: string): StopBody =>
-  ({ kind: 'routine_line', id: lineId, instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: v.actualCents, rating: v.rating, note: v.note, notes: v.notes, actual_minutes: v.logged });
+  ({ kind: 'routine_line', id: lineId, instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: v.actualCents, rating: v.rating, note: v.note, notes: v.notes, actual_minutes: null });
 
 // The outcome: one line per step, each said by name.
 export const EXPENSE_STEPS = ['trip', 'stop', 'line', 'minutes', 'directory', 'vendor', 'tag', 'record'] as const; // SHEET-01 (2026-11-28): eight — the trip first, END's minutes after the line, the tag after the vendor; five until then
@@ -2141,7 +2243,7 @@ export interface ExpenseOutcome {
   readonly words: string;
 }
 export const STEP_WORDS: Readonly<Record<ExpenseStep, string>> = {
-  trip: 'the trip — the place of every row on its days', stop: 'the one-off stop', line: "the stop's line, read back", minutes: "the stop's END", directory: 'the vendor, added to the book', vendor: 'the vendor, on the stop', tag: "the vendor's Instagram tag", record: 'the record', // SHEET-01 (2026-11-28): the trip, END's minutes and the tag
+  trip: 'the trip — the place of every row on its days', stop: 'the one-off stop', line: "the stop's line, read back", minutes: `the stop's ${headWordOf('end')}`, directory: 'the vendor, added to the book', vendor: 'the vendor, on the stop', tag: "the vendor's Instagram tag", record: 'the record', // SHEET-01 (2026-11-28): the trip, END's minutes and the tag · SHEET-02 (2026-11-29): END read by its head word — END TIME; "the stop's END", typed, until then
 };
 export const WRITTEN_WORDS = 'written';
 export const NOT_TRIED_WORDS = 'not tried — stopped at the failure before it';
@@ -2163,15 +2265,15 @@ export const expenseLandedWords = (day: string): string => `the expense is on ${
 //
 // "the add expense should have a field to add data to all columns... as they are". The form is a blank row at the top of the time
 // sheet (ledger/ExpenseForm.tsx ExpenseRow), a box under every column he types and the rule's own words under the rest. Here: the
-// one arithmetic of a row's minutes, START to END (minutesFromTo — expenseInput's END reads it; rowPlannedMinutes fills PLANNED MIN
-// as he types); the row's TRIP — on a date no trip covers, CITY · REGION · COUNTRY are boxes and saving writes that trip first,
+// one arithmetic of a row's minutes, START to END (minutesFromTo — expenseInput's END reads it; rowPlannedMinutes filled PLANNED MIN
+// as he typed, until SHEET-02 took the column off the sheet); the row's TRIP — on a date no trip covers, CITY · REGION · COUNTRY are boxes and saving writes that trip first,
 // from the date to TRIP ENDS (rowTripInput reads them by stay.ts stayInput's own place rule; a trip is a stay); and the words.
 /** The minutes from START to END, both HH:MM, across midnight: ((end − start) + 1440) % 1440. A clock that is not HH:MM is this file's error, thrown by name. */
 export const minutesFromTo = (start: string, end: string): number => {
   const at = (clock: string): number => { const m = TIME_RE.exec(clock); if (m === null) throw new Error(`ledger: ${JSON.stringify(clock)} is not a time (HH:MM)`); return Number(m[1]) * 60 + Number(m[2]); };
   return ((at(end) - at(start)) + 1440) % 1440;
 };
-/** PLANNED MIN as he types: START and END both HH:MM and not the same → their minutes; else null. */
+/** PLANNED MIN as he types: START and END both HH:MM and not the same → their minutes; else null. SHEET-02 (2026-11-29): the blank row's PLANNED MIN cell left with its column — nothing on the sheet reads this now. */
 export const rowPlannedMinutes = (draft: Pick<ExpenseDraft, 'time' | 'end'>): number | null => (TIME_RE.test(draft.time) && TIME_RE.test(draft.end) && draft.time !== draft.end ? minutesFromTo(draft.time, draft.end) : null);
 /** The row's trip, as typed: its place's three parts and the day it ends — each box a string. */
 export interface RowTripDraft {
@@ -2218,8 +2320,8 @@ export const noTripRowWords = (day: string): string => `no trip covers ${day} �
 export const ROW_LATER_MARK = BLANK;
 export const ROW_LATER_WORDS = 'filled when the row is saved — the rule works it out, as on every row';
 /** The four new boxes' refusals and what a tag that stands says — typed whole. */
-export const END_NEEDS_START_WORDS = 'END needs a START — with no START this is a charge on its date, and a charge has no clock';
-export const END_AT_START_WORDS = 'END is START — give the stop a length, or leave END blank';
+export const END_NEEDS_START_WORDS = `${headWordOf('end')} needs a ${headWordOf('start')} — with no ${headWordOf('start')} this is a charge on its date, and a charge has no clock`; // SHEET-02 (2026-11-29): the two boxes read by their head words — END TIME and START TIME; 'END needs a START — with no START …', typed, until then
+export const END_AT_START_WORDS = `${headWordOf('end')} is ${headWordOf('start')} — give the stop a length, or leave ${headWordOf('end')} blank`; // SHEET-02 (2026-11-29): the two boxes read by their head words; 'END is START — … leave END blank', typed, until then
 export const TAG_NEEDS_VENDOR_WORDS = "an INSTAGRAM TAG is the vendor's — pick a VENDOR or name a new one";
 export const TAG_STANDS_WORDS = (tag: string): string => `not written — the vendor already carries ${instagramTagWords(tag)}`;
 export const TAG_SAME_WORDS = (tag: string): string => `${instagramTagWords(tag)} — already the vendor's`;
@@ -2301,7 +2403,9 @@ const refuseRecord = (field: RecordField, message: string): RecordInputResult =>
 /** went on a stop whose done time would run past the clock handed in plus the route's own skew (stopRecord.ts DONE_AT_SKEW_MS — stopInput's test), said before the write. */
 export const STOP_AHEAD_WORDS = "this stop is still ahead — went is saved at the stop's own time; skip it with its reason, or record it once that time has come";
 /** The two boxes' bounds, each named by its own head word (stopRecord.ts MINUTES_MAX, NOTE_MAX — the route's). */
-export const MINUTES_RANGE_WORDS = `${headWordOf('loggedMinutes')} is 0 to ${MINUTES_MAX}`;
+/** SHEET-02 (2026-11-29): the record form's minutes box keeps its word — LOGGED MIN, the column's head word until the column left the sheet. */
+export const LOGGED_MIN_WORDS = 'LOGGED MIN';
+export const MINUTES_RANGE_WORDS = `${LOGGED_MIN_WORDS} is 0 to ${MINUTES_MAX}`;
 export const NOTE_LONG_WORDS = `${EXPENSE_FIELD_WORDS.note} is at most ${NOTE_MAX} characters`;
 /** TIMESHEET-04b (2026-11-27): the NOTES box's two refusals, each named by the column's own head word (stopRecord.ts NOTES_MAX, holdsControl — the route's). */
 export const NOTES_LONG_WORDS = `${headWordOf('notes')} is at most ${NOTES_MAX} characters`;
@@ -2380,7 +2484,7 @@ export const SKIP_REASON_PLACEHOLDER_WORDS = 'why — required';
 /** The STARS box's title — the rubric (stopRecord.ts RATING_WORDS), five to one, so a star typed here means what it means on the card. */
 export const STARS_RUBRIC_WORDS = ([5, 4, 3, 2, 1] as const).map((n) => `${n} — ${RATING_WORDS[n]}`).join(' · ');
 /** The form's labels: a column's own head word, or the "+ expense" form's — no second word for a thing the table already names. */
-export const RECORD_FIELD_WORDS: Readonly<Record<RecordField, string>> = { went: headWordOf('went'), actual: EXPENSE_FIELD_WORDS.actual, stars: EXPENSE_FIELD_WORDS.stars, minutes: headWordOf('loggedMinutes'), note: EXPENSE_FIELD_WORDS.note, notes: headWordOf('notes') };
+export const RECORD_FIELD_WORDS: Readonly<Record<RecordField, string>> = { went: headWordOf('went'), actual: EXPENSE_FIELD_WORDS.actual, stars: EXPENSE_FIELD_WORDS.stars, minutes: LOGGED_MIN_WORDS, note: EXPENSE_FIELD_WORDS.note, notes: headWordOf('notes') };
 
 // ── LEDGER-03 (Alex, 2026-10-19): THE PICKER'S WORDS — LINK-01's list, on the row ──
 //
@@ -2419,21 +2523,20 @@ export const postingDateWords = (date: string | null): string => (date === null 
 //   EDIT-02 (Alex, 2026-11-28): "they should all be able to be edited, eccept for formula driven cells". EVERY column but the six worked out
 // (DAY, PLANNED MIN, COA, VARIANCE, UNDER / OVER, and MATCH — its "link") opens as its box on EVERY row. A cell whose save would be refused
 // whatever is typed says why on its line as it opens, and Enter is refused in those words — a box never opens to fail silently.
-/** The columns he types, in the sheet's order — every column but the six worked out; a cell of one opens as its box on every row. EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined (fourteen until then). */
-export const TYPED_COLUMNS = ['date', 'start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'loggedMinutes', 'budget', 'actual', 'notes'] as const satisfies readonly LedgerColumn[];
+/** The columns he types, in the sheet's order — every column but the six worked out; a cell of one opens as its box on every row. EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined (fourteen until then). SHEET-02 (2026-11-29): LOGGED MIN left with its column — eighteen; END DATE, RECURRING and FREQUENCY are worked out until they open. */
+export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes'] as const satisfies readonly LedgerColumn[];
 export type TypedColumn = (typeof TYPED_COLUMNS)[number];
 export const isTypedColumn = (column: LedgerColumn): column is TypedColumn => (TYPED_COLUMNS as readonly LedgerColumn[]).includes(column);
-/** Why each column that never opens never does — said on hover, in its cell's title. EDIT-02 (2026-11-28): the six worked out alone (eleven until then). */
+/** Why each column that never opens never does — said on hover, in its cell's title. EDIT-02 (2026-11-28): the six worked out alone (eleven until then). SHEET-02 (2026-11-29): PLANNED MIN gone; END DATE, RECURRING and FREQUENCY worked out — eight; PART 2: END DATE typed on a one-off — seven; PART 3: RECURRING and FREQUENCY typed on a one-off — five. */
 export const NEVER_OPENS_WORDS: Readonly<Record<Exclude<LedgerColumn, TypedColumn>, string>> = {
   day: `worked out from ${headWordOf('date')}`,
-  plannedMinutes: `worked out from ${headWordOf('start')} and ${headWordOf('end')}`,
   account: `worked out from the codes of ${headWordOf('location')}, ${headWordOf('accountName')}, ${headWordOf('book')} and ${headWordOf('subAccountName')}`,
   variance: `worked out — ${headWordOf('actual')} less ${headWordOf('budget')}`,
   match: `the postings linked in Books — changed by its "${LINK_WORDS}"`,
   underOver: `worked out from the sign of ${headWordOf('variance')}`,
 };
 /** The record's cells — each through the record form's one rule and writer. ITEMS is one of them on a row whose record is held: the record's note. */
-export const RECORD_CELLS = ['went', 'stars', 'loggedMinutes', 'actual', 'notes'] as const satisfies readonly TypedColumn[];
+export const RECORD_CELLS = ['went', 'stars', 'actual', 'notes'] as const satisfies readonly TypedColumn[]; // SHEET-02 (2026-11-29): LOGGED MIN left with its column
 /** EDIT-02 (2026-11-28): a typed cell opens on every row — with the refusal its save meets whatever is typed, said on its line as it opens; null: it saves what is typed (whether it opened, and why not, until then). */
 export type CellOpen = { readonly refusal: string | null };
 /** The cell is the record's on this row: a record cell, or ITEMS on a row whose record is held (the record's note). Else it is the plan's or its vendor's. */
@@ -2466,7 +2569,7 @@ export const nextOpeningColumn = (column: TypedColumn): TypedColumn | null => {
   const at = TYPED_COLUMNS.indexOf(column);
   return at === TYPED_COLUMNS.length - 1 ? null : TYPED_COLUMNS[at + 1];
 };
-/** The text a typed cell's box opens with — the cell's value as typed: BUDGET and ACTUAL in dollars, START and END as HH:MM, STARS 1 to 5, LOGGED MIN whole minutes, the tag with its @; '' for a blank (a charge's START is none). EDIT-02 (2026-11-28): DATE the row's day; CITY · REGION · COUNTRY the row's part of its trip's place; ENTITY the row's book — its plan's (the box's value is the book's id), none on a row with no plan. */
+/** The text a typed cell's box opens with — the cell's value as typed: BUDGET and ACTUAL in dollars, START and END as HH:MM, STARS 1 to 5 (SHEET-02, 2026-11-29: LOGGED MIN, whole minutes, until it left the sheet), the tag with its @; '' for a blank (a charge's START is none). EDIT-02 (2026-11-28): DATE the row's day; CITY · REGION · COUNTRY the row's part of its trip's place; ENTITY the row's book — its plan's (the box's value is the book's id), none on a row with no plan. */
 export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: LedgerEditing): string {
   switch (column) {
     case 'date': return row.day;
@@ -2475,8 +2578,11 @@ export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: Led
     case 'country': return row.place === null || row.place.country === null ? '' : row.place.country;
     case 'book': return editing.plan ? editing.entityId : '';
     case 'start': return row.time === null || (row.id === null && row.allDay) ? '' : row.time;
+    case 'endDate': return row.endDay; // SHEET-02 (2026-11-29) (PART 2): the day the cell prints
     case 'end': return endOf(row) ?? '';
     case 'location': return row.location ?? '';
+    case 'recurring': return row.recurring ?? ''; // SHEET-02 (2026-11-29) (PART 3): the word the cell prints
+    case 'frequency': return ''; // SHEET-02 (2026-11-29) (PART 3): a one-off holds none — the box starts with nothing picked (a repeating plan's FREQUENCY is changed on Expenses)
     case 'accountName': return row.segments === null ? '' : row.segments.category;
     case 'subAccountName': return row.description;
     case 'description': return descriptionOf(row) ?? '';
@@ -2484,7 +2590,6 @@ export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: Led
     case 'instagramTag': return row.instagramTag === null ? '' : instagramTagWords(row.instagramTag);
     case 'went': return row.id === null ? '' : row.outcome === 'skipped' ? SKIPPED_WORD : WENT_WORD;
     case 'stars': return row.rating === null ? '' : String(row.rating);
-    case 'loggedMinutes': return row.loggedMinutes === null ? '' : String(row.loggedMinutes);
     case 'budget': return csvMoney(row.cents);
     case 'actual': return csvMoney(row.actualCents);
     case 'notes': return row.notes ?? '';
@@ -2503,7 +2608,6 @@ export function recordCellDraft(row: LedgerSheetRow, held: StopRecordRow | null,
       if (text !== WENT_WORD && text !== SKIPPED_WORD) throw new Error(`ledger: WENT is ${WENT_WORD} or ${SKIPPED_WORD} in a record's draft — ${JSON.stringify(text)} is a clear, asked first`);
       return { ...draft, went: text };
     case 'stars': return { ...draft, stars: text };
-    case 'loggedMinutes': return { ...draft, minutes: text };
     case 'actual': return { ...draft, actual: text };
     case 'notes': return { ...draft, notes: text };
     case 'description': return { ...draft, note: text };
@@ -2527,11 +2631,12 @@ export const tagReachWords = (vendor: string): string => `the tag of ${vendor} �
 export function cellReachWords(column: TypedColumn, editing: LedgerEditing, day: string): string {
   if (column === 'city' || column === 'region' || column === 'country') return editing.trip === null ? NEW_TRIP_REACH_WORDS(day) : TRIP_REACH_WORDS(editing.trip.place, editing.trip.startsOn, editing.trip.endsOn);
   if (column === 'instagramTag') return editing.plan && editing.vendor !== null ? tagReachWords(editing.vendor.name) : CELL_REACH_WORDS;
+  if (column === 'recurring' || column === 'frequency') return editing.plan && editing.once ? FREQUENCY_REACH_WORDS : CELL_REACH_WORDS; // SHEET-02 (2026-11-29) (PART 3): a one-off made a plan
   if (column === 'book' && editing.plan && editing.once) return `${CELL_REACH_WORDS}${editing.vendor === null ? '' : ENTITY_VENDOR_REACH_WORDS}${editing.category === '' ? '' : ENTITY_ACCOUNT_REACH_WORDS}`;
   return CELL_REACH_WORDS;
 }
 /** EDIT-02 (2026-11-28): a charge's record cells, refused — a charge on its date takes no record; it needs a clock first. */
-export const CHARGE_TAKES_NO_RECORD_WORDS = 'a charge takes no record — give it a START first';
+export const CHARGE_TAKES_NO_RECORD_WORDS = `a charge takes no record — give it a ${headWordOf('start')} first`; // SHEET-02 (2026-11-29): the column read by its own head word — START TIME; 'give it a START first', typed, until then
 /** EDIT-02 (2026-11-28): DATE on a day of a repeating plan, refused — the plan's days are its cadence, changed on Expenses. */
 export const REPEATING_DATE_WORDS = (name: string): string => `a day of the plan "${name}" — its days are how it repeats; that is changed on Expenses`;
 /** ROW-01 (Alex, 2026-11-29): a day of a repeating plan's own cells, its ENTITY, and ITEMS on its every-day vendor — refused before a save (its ✕ too, until PART 3 asked to remove the day). EDIT-02's REPEATING_REACH_WORDS stood here — "every row of the plan … every day it repeats, past days too", what those cells reached until then. */
@@ -2575,11 +2680,128 @@ export const KEEP_WORDS = 'keep';
 // and on a routine with no line of its own; INSTAGRAM TAG and ITEMS open with no vendor and say why they cannot save (cellOpens, above).
 //   ROW-01 (Alex, 2026-11-29): one row is one row — on a day of a repeating plan they open and are refused again (cellOpens), and a write of one
 // is thrown by name (planCellWrite): no cell reaches the plan's other days, past or ahead. A one-off's cells are as they were.
+// ── SHEET-02 (Alex, 2026-11-29) PART 3 — RECURRING + FREQUENCY: A ONE-OFF BECOMES A PLAN (HARD GATE 2) ─────────────────
+//
+// RECURRING is one-time or recurring; on a one-off, "recurring" writes nothing — it opens FREQUENCY. FREQUENCY's box (ledger/FrequencyBox.tsx)
+// offers six: daily · weekly (its days) · monthly on the Nth · monthly on the nth weekday · every N months on the Nth · yearly on a date. It holds
+// the pick as a rule with no clock — one shape per choice (frequencyPickRule, read back by frequencyPickOf); the rule itself comes from the Expenses
+// form's own compiler (rruleHelpers.ts compileFormToRRule) at the row's clock and day: the four through their own modes, every N months and yearly
+// through its custom path, which validates the rule and sets its clock (frequencyRuleOf). The two custom shapes carry BYSECOND=0, as every rule that
+// compiler builds does, so the Expenses form's reading (formOfRule) and the sheet's FREQUENCY read their days. A one-off made a plan is the routines
+// PATCH's own path — every rule of that route as it stands; the "+ expense" row's recurring row is the create route's.
+export const FREQUENCY_KINDS = ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly'] as const;
+export type FrequencyKind = (typeof FREQUENCY_KINDS)[number];
+export const FREQUENCY_KIND_WORDS: Readonly<Record<FrequencyKind, string>> = { daily: 'daily', weekly: 'weekly — pick days', monthly_day: 'monthly on the Nth', monthly_nth: 'monthly on the nth weekday', every_months: 'every N months on the Nth', yearly: 'yearly on a date' };
+/** A FREQUENCY pick — its choice, and each of its fields as typed. */
+export interface FrequencyPick {
+  readonly kind: FrequencyKind;
+  readonly days: readonly WeekDay[];
+  readonly monthDay: string;
+  readonly nth: string;
+  readonly weekday: WeekDay;
+  readonly every: string;
+  readonly month: string;
+}
+/** A choice's fields before any is typed. */
+export const FREQUENCY_PICK_FIELDS: Omit<FrequencyPick, 'kind'> = { days: [], monthDay: '', nth: '1', weekday: 'MO', every: '2', month: '1' };
+/** The pick as FREQUENCY's text — a rule with no clock, one shape per choice. */
+export function frequencyPickRule(pick: FrequencyPick): string {
+  switch (pick.kind) {
+    case 'daily': return 'FREQ=DAILY';
+    case 'weekly': return pick.days.length === 0 ? 'FREQ=WEEKLY' : `FREQ=WEEKLY;BYDAY=${WEEKDAY_ORDER.filter((d) => pick.days.includes(d)).join(',')}`;
+    case 'monthly_day': return `FREQ=MONTHLY;BYMONTHDAY=${pick.monthDay}`;
+    case 'monthly_nth': return `FREQ=MONTHLY;BYDAY=${pick.nth}${pick.weekday}`;
+    case 'every_months': return `FREQ=MONTHLY;INTERVAL=${pick.every};BYMONTHDAY=${pick.monthDay};BYSECOND=0`;
+    case 'yearly': return `FREQ=YEARLY;BYMONTH=${pick.month};BYMONTHDAY=${pick.monthDay};BYSECOND=0`;
+    default: { const none: never = pick.kind; throw new Error(`ledger: no FREQUENCY choice ${String(none)}`); }
+  }
+}
+/** FREQUENCY's text read back to its pick — null for '' (nothing picked) and for a text of no shape the box writes. */
+export function frequencyPickOf(text: string): FrequencyPick | null {
+  if (text === '') return null;
+  const parts = new Map<string, string>();
+  for (const part of text.split(';')) {
+    const at = part.indexOf('=');
+    if (at < 1 || parts.has(part.slice(0, at))) return null;
+    parts.set(part.slice(0, at), part.slice(at + 1));
+  }
+  const of = (key: string): string => { const value = parts.get(key); if (value === undefined) throw new Error(`ledger: FREQUENCY's ${key} was read and is not there`); return value; };
+  const keys = [...parts.keys()].sort().join(',');
+  const freq = parts.get('FREQ');
+  const pick = (over: Partial<FrequencyPick> & { readonly kind: FrequencyKind }): FrequencyPick => ({ ...FREQUENCY_PICK_FIELDS, ...over });
+  if (freq === 'DAILY' && keys === 'FREQ') return pick({ kind: 'daily' });
+  if (freq === 'WEEKLY' && keys === 'FREQ') return pick({ kind: 'weekly' });
+  if (freq === 'WEEKLY' && keys === 'BYDAY,FREQ') {
+    // Its days read by their two letters, each once, in the week's order — this file splits no text at a comma (a place is read by stay.ts alone).
+    const listed = of('BYDAY');
+    if (!/^(?:MO|TU|WE|TH|FR|SA|SU)(?:,(?:MO|TU|WE|TH|FR|SA|SU))*$/.test(listed)) return null;
+    return pick({ kind: 'weekly', days: WEEKDAY_ORDER.filter((d) => new RegExp(`(?:^|,)${d}(?:,|$)`).test(listed)) });
+  }
+  if (freq === 'MONTHLY' && keys === 'BYMONTHDAY,FREQ') return pick({ kind: 'monthly_day', monthDay: of('BYMONTHDAY') });
+  if (freq === 'MONTHLY' && keys === 'BYDAY,FREQ') {
+    const m = /^(-?\d+)(MO|TU|WE|TH|FR|SA|SU)$/.exec(of('BYDAY'));
+    return m === null ? null : pick({ kind: 'monthly_nth', nth: m[1], weekday: m[2] as WeekDay });
+  }
+  if (freq === 'MONTHLY' && keys === 'BYMONTHDAY,BYSECOND,FREQ,INTERVAL' && of('BYSECOND') === '0') return pick({ kind: 'every_months', every: of('INTERVAL'), monthDay: of('BYMONTHDAY') });
+  if (freq === 'YEARLY' && keys === 'BYMONTH,BYMONTHDAY,BYSECOND,FREQ' && of('BYSECOND') === '0') return pick({ kind: 'yearly', month: of('BYMONTH'), monthDay: of('BYMONTHDAY') });
+  return null;
+}
+export const frequencyUnreadWords = (typed: string): string => `${JSON.stringify(typed)} is no ${headWordOf('frequency')} the box writes`;
+export const EVERY_MONTHS_WORDS = 'every N months takes N, a whole number from 2 to 99';
+export const MONTH_DAY_WORDS = 'the day of the month is a whole number from 1 to 31';
+export const YEAR_MONTH_WORDS = 'the month is a whole number from 1 to 12';
+/** FREQUENCY's fields, each its box's word. */
+export const FREQUENCY_FIELD_WORDS = { kind: 'how often', monthDay: 'day of the month', every: 'every how many months', nth: 'which of the month', weekday: 'weekday', month: 'month' } as const;
+/** The pick as the Expenses form's own fields: the four through their own modes, every N months and yearly through its custom path. */
+const frequencyFormOf = (pick: FrequencyPick): Pick<RoutineForm, 'cadence_mode' | 'weekly_byday' | 'monthly_day_of_month' | 'monthly_nth' | 'monthly_weekday' | 'custom_rrule'> => {
+  const none = { weekly_byday: [], monthly_day_of_month: '', monthly_nth: '', monthly_weekday: 'MO' as WeekDay, custom_rrule: '' };
+  switch (pick.kind) {
+    case 'daily': return { ...none, cadence_mode: 'daily' };
+    case 'weekly': return { ...none, cadence_mode: 'weekly', weekly_byday: [...pick.days] };
+    case 'monthly_day': return { ...none, cadence_mode: 'monthly_day_of_month', monthly_day_of_month: pick.monthDay };
+    case 'monthly_nth': return { ...none, cadence_mode: 'monthly_nth_weekday', monthly_nth: pick.nth, monthly_weekday: pick.weekday };
+    case 'every_months': case 'yearly': return { ...none, cadence_mode: 'custom', custom_rrule: frequencyPickRule(pick) };
+    default: { const never: never = pick.kind; throw new Error(`ledger: no FREQUENCY choice ${String(never)}`); }
+  }
+};
+/**
+ * FREQUENCY's rule — its text read back to its pick, built into the Expenses form's own RoutineForm and compiled by its own compiler at the row's
+ * clock ('HH:MM'; a charge's, ALL_DAY_CLOCK) and day; or the refusal, in words: none picked, a text of no shape, N, a day or a month out of range
+ * (said before the compile), else the compiler's own (ValidationError — a week with no day, a day of the month out of range).
+ */
+export function frequencyRuleOf(text: string, clock: string, day: string): { readonly ok: true; readonly rule: string } | { readonly ok: false; readonly words: string } {
+  const typed = text.trim();
+  if (typed === '') return { ok: false, words: requiredWords('frequency') };
+  const pick = frequencyPickOf(typed);
+  if (pick === null) return { ok: false, words: frequencyUnreadWords(typed) };
+  if (pick.kind === 'every_months' && !/^(?:[2-9]|[1-9]\d)$/.test(pick.every)) return { ok: false, words: EVERY_MONTHS_WORDS };
+  if ((pick.kind === 'every_months' || pick.kind === 'yearly') && !/^(?:[1-9]|[12]\d|3[01])$/.test(pick.monthDay)) return { ok: false, words: MONTH_DAY_WORDS };
+  if (pick.kind === 'yearly' && !/^(?:[1-9]|1[0-2])$/.test(pick.month)) return { ok: false, words: YEAR_MONTH_WORDS };
+  try {
+    return { ok: true, rule: compileFormToRRule({ ...DEFAULT_ROUTINE_FORM, ...frequencyFormOf(pick), start_time: clock, start_date: day, byhour: '', byminute: '' }) };
+  } catch (error) {
+    if (error instanceof ValidationError) return { ok: false, words: error.message };
+    throw error;
+  }
+}
+/** RECURRING's pick on a one-off — "recurring" opens FREQUENCY, nothing written yet; "one-time" changes nothing. Its box offers the two alone: another is this file's error, thrown by name. */
+export const recurringNextColumn = (typed: string): 'frequency' | null => {
+  if (typed === RECURRING_WORDS) return 'frequency';
+  if (typed === ONE_TIME_WORDS) return null;
+  throw new Error(`ledger: RECURRING is one-time or recurring — not ${JSON.stringify(typed)}`);
+};
+/** A FREQUENCY whose TYPE another plan holds — the routines PATCH's 409 on the name, said by the row's TYPE (Alex's words). */
+export const planNameTakenWords = (type: string): string => `a plan named "${type}" exists — rename this row's TYPE first`;
+/** What FREQUENCY reaches on a one-off: the routine itself, from its day on. */
+export const FREQUENCY_REACH_WORDS = 'this one-off becomes a plan that repeats from its day, with no end — "this day and every day after" ends it; its record and vendor stay on its day';
+export const recurringTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not one-time or recurring`;
+export const FREQUENCY_ONE_TIME_WORDS = `a ${headWordOf('frequency')} is a recurring row's — set ${headWordOf('recurring')} to recurring, or leave it blank`;
+
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
-export const PLAN_CELLS = ['start', 'end', 'location', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
+export const PLAN_CELLS = ['start', 'endDate', 'end', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[]; // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too
 /** Of those, the cells whose value sits on the plan's line — END (its minutes), CATEGORY, TYPE, BUDGET. */
 export const LINE_CELLS = ['end', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
-export const CHARGE_HAS_RECORD_WORDS = "a charge takes no record — clear this row's record first, then its START";
+export const CHARGE_HAS_RECORD_WORDS = `a charge takes no record — clear this row's record first, then its ${headWordOf('start')}`; // SHEET-02 (2026-11-29): the box read by its head word — START TIME; '… then its START', typed, until then
 export const ITEMS_CELL_NO_VENDOR_WORDS = "planned items sit with the stop's vendor — give it a VENDOR first";
 /** TYPE is two writes — the routine's name, then the line's TYPE; refused there, the name is put back, and a name not put back is said with the refusal. */
 export const nameNotPutBackWords = (name: string, words: string): string => `the routine's name was not put back to "${name}" — ${words}`;
@@ -2595,8 +2817,11 @@ export interface PlanRoutineBody {
   readonly end_time?: string | null;
   /** EDIT-02 (2026-11-28): a one-off's DATE — its day moves, and its rows with it (the route's rekey). */
   readonly start_date?: string;
-  /** EDIT-03 (2026-11-29): and its end, the same day — a one-off ends on the day it happens (the route's own contract: "leave end_date empty or equal to start_date"); sent alone, the start met the stored end, the old day, and was refused. */
-  readonly end_date?: string;
+  /** EDIT-03 (2026-11-29): and its end, the same day — a one-off ends on the day it happens (the route's own contract: "leave end_date empty or equal to start_date"); sent alone, the start met the stored end, the old day, and was refused. SHEET-02 (2026-11-29) (PART 2): a one-off may end on a later day — its END DATE sends it alone; its DATE sends it with the span it keeps (rruleHelpers.ts oneOffEndKeepsSpan). */
+  readonly end_date?: string | null;
+  /** SHEET-02 (2026-11-29) (PART 3): FREQUENCY on a one-off — the routines PATCH's own compile reads its rule (cadence_mode custom, the rule compiled at the row's clock); end_date null with them: it repeats with no end. */
+  readonly cadence_mode?: 'custom';
+  readonly custom_rrule?: string;
   /** EDIT-03 (2026-11-29): ENTITY — the book picked, by its id; sent alone (the route's book move is its own path). */
   readonly entity_id?: string;
   readonly coa_code?: string;
@@ -2622,7 +2847,9 @@ export type PlanCellWrite =
   | { readonly to: 'line'; readonly lineId: string; readonly body: PlanLineBody }
   | { readonly to: 'type'; readonly routineId: string; readonly name: string; readonly lineId: string; readonly activity: string; readonly nameBack: string }
   | { readonly to: 'tag'; readonly vendorId: string; readonly tag: string }
-  | { readonly to: 'items'; readonly address: PlanVendorAddress; readonly vendorId: string; readonly items: string };
+  | { readonly to: 'items'; readonly address: PlanVendorAddress; readonly vendorId: string; readonly items: string }
+  /** SHEET-02 (2026-11-29) (PART 3): a one-off made a plan — the routines PATCH with FREQUENCY's body; a name another plan holds is said by the row's TYPE (planNameTakenWords). */
+  | { readonly to: 'plan'; readonly routineId: string; readonly body: PlanRoutineBody; readonly type: string };
 /** A plan cell's text, read: its write — or refused in the rule's words, before any write. */
 export type PlanCellRead = { readonly ok: true; readonly write: PlanCellWrite } | { readonly ok: false; readonly words: string };
 /** The one-off's name as "+ expense" and the paste give it: its TYPE, its day, its clock — none on a charge on its date. */
@@ -2644,9 +2871,11 @@ const oneOffNameOf = (type: string, day: string, clock: string | null): string =
  *   its amount, TYPE its name (trimmed, its spaces one; blank refused) — each read by the route. ENTITY (EDIT-03, 2026-11-29): the book picked, sent alone —
  *   the route moves the routine there with every line and vendor row (its book move), or refuses by name; EDIT-04 (2026-11-29): with the
  *   CATEGORY picked in it beside it (entityPickOf), on a row with a CATEGORY.
- *   DATE on a one-off: a day (YYYY-MM-DD, else refused in the blank row's words) — the routine's start date, its end date the same day (EDIT-03,
- *   2026-11-29: a one-off ends on its day), and the one-off's name with that day; the route moves its record, vendor and links with it (its rekey) or
+ *   DATE on a one-off: a day (YYYY-MM-DD, else refused in the blank row's words) — the routine's start date, its end date keeping its span (SHEET-02 (2026-11-29):
+ *   oneOffEndKeepsSpan; the same day until then — EDIT-03, 2026-11-29: a one-off ended on its day), and the one-off's name with that day; the route moves its record, vendor and links with it (its rekey) or
  *   refuses by name.
+ *   END DATE on a one-off (SHEET-02 (2026-11-29)): a day (else refused in the blank row's words), the routine's end date; blank, its START DATE — a day before it the
+ *   route refuses (its order rule), and the sheet says so.
  *   ROW-01 (Alex, 2026-11-29): ON A DAY OF A REPEATING PLAN NONE OF ITS OWN CELLS IS WRITTEN — START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY
  *   would each change every day of the plan, past and ahead; each is refused before a save (cellOpens), and handed here is this file's error, thrown by
  *   name; so is ITEMS on the plan's every-day vendor row. (EDIT-02's repeating START, sent with its END, and TYPE, the line's alone, stood until then.)
@@ -2667,7 +2896,15 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (!editing.once) throw new Error(`ledger: DATE on a day of the plan "${editing.routineName}" is how it repeats — no such cell saves`);
       const day = typed.trim();
       if (!isIsoDay(day)) return { ok: false, words: dayTypedWords(typed) };
-      return routine({ start_date: day, end_date: day, name: oneOffNameOf(row.description, day, clock) });
+      // SHEET-02 (2026-11-29) (Alex, 2026-11-29): its end keeps its span — the new day plus (its stored end_date − its stored start_date); `end_date: day` until then.
+      return routine({ start_date: day, end_date: oneOffEndKeepsSpan(day, editing.schedule), name: oneOffNameOf(row.description, day, clock) });
+    }
+    case 'endDate': {
+      // SHEET-02 (2026-11-29) (Alex, 2026-11-29): a one-off's END DATE — a later day it ends on; blank, its START DATE. A day before its START DATE is the route's refusal (the order rule), said.
+      const day = typed.trim();
+      if (day === '') return routine({ end_date: row.day });
+      if (!isIsoDay(day)) return { ok: false, words: dayTypedWords(typed) };
+      return routine({ end_date: day });
     }
     case 'start': {
       const time = typed.trim();
@@ -2700,6 +2937,19 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       const v = vendor();
       if (!editing.once && v.every) throw new Error(`ledger: ITEMS on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
       return { ok: true, write: { to: 'items', address: { kind: row.address.kind, id: row.address.id, instant: v.every ? null : row.address.instant }, vendorId: v.id, items: typed } };
+    }
+    case 'recurring': throw new Error('ledger: RECURRING writes nothing — "recurring" opens FREQUENCY and "one-time" changes nothing (recurringNextColumn)');
+    case 'frequency': {
+      // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a one-off made a plan — FREQUENCY's rule compiled at the row's clock (a charge's, ALL_DAY_CLOCK) and its day; the
+      // routines PATCH's own compile reads it (cadence_mode custom), with the row's START and its END TIME when it has them (a charge, neither: the
+      // route's all-day rule), no end — it repeats until "this day and every day after" ends it — and the row's TYPE for its name.
+      const at = charge ? clockWords(ALL_DAY_CLOCK) : clock;
+      if (at === null) throw new Error(`ledger: the one-off ${row.key} is timed and holds no START — its FREQUENCY has no clock to repeat at`);
+      const compiled = frequencyRuleOf(typed, at, row.day);
+      if (!compiled.ok) return { ok: false, words: compiled.words };
+      const end = endOf(row);
+      const timed: PlanRoutineBody = charge ? {} : end === null ? { start_time: at } : { start_time: at, end_time: end };
+      return { ok: true, write: { to: 'plan', routineId: editing.routineId, body: { cadence_mode: 'custom', custom_rrule: compiled.rule, ...timed, end_date: null, name: row.description }, type: row.description } };
     }
     default: throw new Error(`ledger: ${headWordOf(column)} is no plan cell — its write is the record's or the vendor box's`);
   }

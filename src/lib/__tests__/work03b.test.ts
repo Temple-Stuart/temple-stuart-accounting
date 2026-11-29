@@ -126,7 +126,7 @@ test('2 the card: a stepless execute routine 10:00–18:00 Bangkok has 480 minut
   assert.equal(build(HALF).stops.find((x) => x.key === `routine:cowork:${STOPS.find((x) => x.id === 'cowork')?.at}`)?.minutes, null, 'the reel’s Co-working: stepless, no window');
 });
 
-test('2 the ledger: a stepless record’s PLANNED MIN prints the window’s length — the route reads the routine’s start_time and end_time with the record’s plan words (RECORD_PLAN, additive) and applies the one rule to both kinds; the Time row cites the two lines', () => {
+test('2 the ledger (SHEET-02 (2026-11-29): PLANNED MIN left the sheet — the row still holds the window’s length, and END TIME prints the window’s end from it; the Time row cites the two lines no more): a stepless record’s PLANNED MIN prints the window’s length — the route reads the routine’s start_time and end_time with the record’s plan words (RECORD_PLAN, additive) and applies the one rule to both kinds; the Time row cites the two lines', () => {
   const GYM_13 = '2026-10-13T13:00:00.000Z'; // 20:00 Bangkok
   const record = (over: Partial<StopRecordRow> & { id: string; kind: StopRecordRow['kind']; target_id: string; occurrence_at: string }): StopRecordRow => ({
     outcome: 'done', done_at: `${over.occurrence_at.slice(0, 11)}13:41:00.000Z`, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null, ...over,
@@ -138,12 +138,12 @@ test('2 the ledger: a stepless record’s PLANNED MIN prints the window’s leng
   ];
   const INPUT: LedgerInput = {
     from: '2026-10-13', to: '2026-10-13', now: new Date('2026-10-14T00:00:00.000Z'), records, links: [], lines: [], open: [], notPlaced: [], routines: WORDS, // PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here
-    roles: new Map([['gym', 'place']]), minutes: new Map(), vendors: [], stays: [], accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), locations: new Map([['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
+    roles: new Map([['gym', 'place']]), minutes: new Map(), vendors: [], stays: [], accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), schedules: new Map(), locations: new Map([['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
   };
   const ledger = ledgerOf(INPUT);
   assert.equal(ledger.rows.length, 1);
   assert.deepEqual([ledger.rows[0].plannedMinutes, ledger.rows[0].loggedMinutes], [60, 30], 'PLANNED MIN 60 — the window’s length; LOGGED MIN the record’s own');
-  assert.equal(ledgerCsv(ledger.rows).split('\r\n')[1], 'Tuesday,2026-10-13,20:00,21:00,,,,,,,Gym,,,,went,,60,30,,,,,,,', 'the CSV: 60 where TIME-03’s stepless fixture printed nothing'); // TIMESHEET-01 (Alex, 2026-11-24): START 20:00, END 21:00 (the window's 60 minutes on), WENT went — the other eighteen fields as they were · TIMESHEET-04b (2026-11-27): an empty field after VENDOR (INSTAGRAM TAG) and one at the end (NOTES) — the line without the two until then · COALEVELS-01 (2026-11-27): the line's fields follow the columns' new order — an empty REGION after CITY and an empty LOCATION after COUNTRY (no place of this fixture names a region, no routine says a Location); CATEGORY · ENTITY · TYPE · ITEMS; the COA before BUDGET; NOTES last
+  assert.equal(ledgerCsv(ledger.rows).split('\r\n')[1], 'Tuesday,2026-10-13,20:00,2026-10-13,21:00,,,,,,,,,Gym,,,,went,,,,,,,,', 'the CSV: END TIME 21:00 — START plus the window’s 60 minutes'); // SHEET-02 (2026-11-29): END DATE its day; RECURRING and FREQUENCY empty (no routine of this input states its rule); the minutes no field of the file — 'the CSV: 60 where TIME-03’s stepless fixture printed nothing', with 60 and 30 after STARS, until then · TIMESHEET-01 (Alex, 2026-11-24): START 20:00, END 21:00 (the window's 60 minutes on), WENT went — the other eighteen fields as they were · TIMESHEET-04b (2026-11-27): an empty field after VENDOR (INSTAGRAM TAG) and one at the end (NOTES) — the line without the two until then · COALEVELS-01 (2026-11-27): the line's fields follow the columns' new order — an empty REGION after CITY and an empty LOCATION after COUNTRY (no place of this fixture names a region, no routine says a Location); CATEGORY · ENTITY · TYPE · ITEMS; the COA before BUDGET; NOTES last
   // The route: the routine select grows by the two times; the step's select is TIME-03's, byte for byte; both kinds through the one rule.
   const route = code(ANSWER);
   assert.match(route, /routine: \{ select: \{ name: true, timezone: true, role: true, start_time: true, end_time: true \} \},\n\s*step: \{ select: \{ activity: true, time_of_day: true, duration_minutes: true, routine_id: true, routine: \{ select: \{ name: true, timezone: true, role: true \} \} \} \},/);
@@ -159,17 +159,11 @@ test('2 the ledger: a stepless record’s PLANNED MIN prints the window’s leng
   // The pure half: the row copies the figure; the words say what it is now.
   assert.match(code(LEDGER), /plannedMinutes: r\.durationMinutes,\n\s*loggedMinutes: r\.record\.actual_minutes,/);
   assert.match(comments(LEDGER), /a stepless routine\s*\n?\s*\*?\s*without a window has none; WORK-03b, Alex, 2026-10-26: with one, its length/);
-  // The Time row's citation names the two lines, and each is what it says.
+  // SHEET-02 (2026-11-29) (Alex — "not sure that mins logged, mins planned is honestly needed"): the minutes left the sheet, and the Time row's minutes cites with them — the answer file's two lines
+  // (the line's duration · the routine's window, READS-01b) and the planned-minutes rule's sentence, each read back and checked here until then. The rule and its two reads stand (pinned above).
   const time = TOOL_REGISTRY.find((x) => x.name === 'Time');
   assert.ok(time);
-  const lineOf = (file: string, n: number): string => code(file).split('\n')[n - 1] ?? '';
-  // READS-01b (Alex, 2026-11-07, ruling D.4): the citation names the answer file's two lines — read back and checked, as before.
-  const stepLine = time.citation.match(/src\/lib\/operations\/ledgerAnswer\.ts:(\d+) \(the line's duration\)/);
-  const routineLine = time.citation.match(/src\/lib\/operations\/ledgerAnswer\.ts:(\d+) \(the routine's window\)/);
-  assert.ok(stepLine && routineLine, 'the citation names both');
-  assert.match(lineOf(ANSWER, Number(stepLine[1])), /^\s*step: \{ select: \{ activity: true, time_of_day: true, duration_minutes: true,/);
-  assert.match(lineOf(ANSWER, Number(routineLine[1])), /^\s*routine: \{ select: \{ name: true, timezone: true, role: true, start_time: true, end_time: true \} \},/);
-  assert.match(time.citation, /the one planned-minutes rule's, src\/lib\/operations\/supersession\.ts plannedMinutesOf \(SUPERSEDE-01a, 2026-11-07: moved from dayCard\.ts\) — a line's duration_minutes or, WORK-03b \(2026-10-26\), a stepless routine's window length/);
+  assert.doesNotMatch(time.citation, /ledgerAnswer\.ts:\d+|the one planned-minutes rule's|plannedMinutesOf/, 'the citation names no minutes line');
 });
 
 // ── RULING 1 · NO BLOCK LINE WITHOUT A LENGTH ────────────────────────────────

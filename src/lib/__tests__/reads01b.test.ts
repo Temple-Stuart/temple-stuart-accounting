@@ -61,19 +61,17 @@ test('A taskLedgerAnswerOf(db, userId, span, now) holds the route\'s body verbat
   assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the nine reads'); // COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight (ledgerAnswer.ts); no other query added
   assert.equal((a.match(/new Date\(\)/g) ?? []).length, 0, 'the clock is a parameter, never read here');
   assert.doesNotMatch(a, /\bprisma\.|user\.id|getVerifiedEmail|NextResponse|NextRequest/, 'the client and the caller are handed in; no gate, no response here — only the PrismaClient type is named');
-  // RECORD_PLAN and its helpers moved with the body; the Time row cites its two lines, each what it says.
+  // RECORD_PLAN and its helpers moved with the body; the Time row cited its two lines, each what it said, until SHEET-02 (below).
   assert.match(a, /const RECORD_PLAN = \{\n\s*routine: \{ select: \{ name: true, timezone: true, role: true, start_time: true, end_time: true \} \},\n\s*step: \{ select: \{ activity: true, time_of_day: true, duration_minutes: true, routine_id: true, routine: \{ select: \{ name: true, timezone: true, role: true \} \} \} \},\n\} as const;/);
   // SUPERSEDE-01c (Alex, 2026-11-08, ruling D): the records' window by its one owner, stopRecord.ts recordsWindowOf — HOUR_MS retired with the two consts (pin moved).
   assert.doesNotMatch(a, /\bHOUR_MS\b/);
   for (const helper of ['const DAY_MS = 86_400_000;', 'const messageOf = (error: unknown): string =>', 'type RecordRow = Parameters<typeof stopRecordRowOf>[0] & {', 'function recordInputOf(row: RecordRow): LedgerRecordInput {']) assert.ok(a.includes(helper), `${helper.slice(0, 40)} moved with the body`);
   const time = TOOL_REGISTRY.find((x) => x.name === 'Time');
   assert.ok(time);
-  const lineOf = (n: number): string => code(ANSWER).split('\n')[n - 1] ?? '';
-  const step = time.citation.match(/src\/lib\/operations\/ledgerAnswer\.ts:(\d+) \(the line's duration\)/);
-  const routine = time.citation.match(/src\/lib\/operations\/ledgerAnswer\.ts:(\d+) \(the routine's window\)/);
-  assert.ok(step && routine, 'the Time row cites the answer file\'s two lines');
-  assert.match(lineOf(Number(step[1])), /^\s*step: \{ select: \{ activity: true, time_of_day: true, duration_minutes: true,/);
-  assert.match(lineOf(Number(routine[1])), /^\s*routine: \{ select: \{ name: true, timezone: true, role: true, start_time: true, end_time: true \} \},/);
+  // SHEET-02 (Alex, 2026-11-29 — "not sure that mins logged, mins planned is honestly needed"): the minutes left the sheet, and with them the Time row's two cites of
+  // these lines — the line's duration and the routine's window; RECORD_PLAN still selects both (pinned above: END TIME is worked out from the planned minutes). Until then
+  // each cite was walked to its line here: step: { select: { activity: true, time_of_day: true, duration_minutes: true, … and routine: { select: { …, start_time: true, end_time: true } }.
+  assert.doesNotMatch(time.citation, /src\/lib\/operations\/ledgerAnswer\.ts:\d+/, 'the Time row cites no line of the answer file');
   assert.doesNotMatch(time.citation, /operations\/ledger\/route\.ts:\d+/, 'no cite of the route by line remains');
   assert.match(comments('src/lib/toolRegistry.ts'), /READS-01b \(Alex, 2026-11-07\): the ledger route's body is src\/lib\/operations\/ledgerAnswer\.ts taskLedgerAnswerOf/);
 });

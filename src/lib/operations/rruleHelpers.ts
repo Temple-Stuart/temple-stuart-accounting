@@ -45,6 +45,35 @@ export function isOnceRRule(rruleString: string): boolean {
   return ONCE_RRULE.test(rruleString);
 }
 
+/**
+ * SHEET-02 (Alex, 2026-11-29 — "a one-off's end keeps its span"): a one-off's end_date once its start date is `start` — `start` plus the days its
+ * stored end stood after its stored start (its stored end_date − its stored start_date). ONE function: the time sheet's START DATE (ledger.ts
+ * planCellWrite) and Expenses' edit form (RoutineEditForm.tsx, its PATCH body) both send what it says, so a one-off that ends on a later day keeps
+ * that span wherever it is saved. A one-off whose stored end is its start — or that stores none: an empty end_date is its start day, the routes'
+ * own rule — ends on `start`, as before. A stored rule that is no one-off holds no one-off's span: a plan made a one-off ends on its day (ONEOFF-01,
+ * as the form sent it until now). `start` is 'YYYY-MM-DD'; a stored day a @db.Date's JSON, a Date or 'YYYY-MM-DD'. A `start` or a stored day that
+ * is no day, a stored one-off with no start date (the database's CHECK refuses one), or a stored end before its start (the routes' order rule
+ * refuses one) is thrown by name.
+ */
+export function oneOffEndKeepsSpan(start: string, stored: { readonly rrule: string; readonly startDate: string | Date | null; readonly endDate: string | Date | null }): string {
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  if (!DAY.test(start)) throw new Error(`rruleHelpers: a one-off's start ${JSON.stringify(start)} is not a 'YYYY-MM-DD' day`);
+  if (!isOnceRRule(stored.rrule)) return start;
+  const dayOf = (d: string | Date | null, which: string): string | null => {
+    if (d === null) return null;
+    const day = d instanceof Date ? d.toISOString().slice(0, 10) : d.slice(0, 10);
+    if (!DAY.test(day)) throw new Error(`rruleHelpers: a stored one-off's ${which} ${JSON.stringify(d)} is not a day`);
+    return day;
+  };
+  const from = dayOf(stored.startDate, 'start_date');
+  if (from === null) throw new Error('rruleHelpers: a stored one-off holds its start date — the database refuses one without it');
+  const to = dayOf(stored.endDate, 'end_date');
+  if (to === null) return start;
+  if (to < from) throw new Error(`rruleHelpers: a stored one-off ends ${to}, before its start ${from} — the routes refuse that order`);
+  const dayMs = (day: string): number => Date.parse(`${day}T00:00:00.000Z`);
+  return new Date(dayMs(start) + (dayMs(to) - dayMs(from))).toISOString().slice(0, 10);
+}
+
 const FLOATING_ANCHOR = new Date(Date.UTC(1971, 0, 1, 0, 0, 0));
 
 /**
@@ -536,7 +565,7 @@ export function formOfRule(rrule: string, startDate: string | Date | null): Rule
   return samePartSet(compiled, rrule) ? candidate : custom;
 }
 
-const MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; // SHEET-02 (2026-11-29) (PART 3): exported — FREQUENCY's box names a yearly rule's month in these words
 
 /** "Oct 24, 2026" from a 'YYYY-MM-DD' day (or a @db.Date's JSON) — no locale, no zone. */
 export function dayWords(day: string | Date | null | undefined): string {
@@ -574,6 +603,34 @@ export function daysWords(rrule: string, startDate: string | Date | null | undef
 
 /** THE CADENCE COLUMN: the classifier's word — daily · weekly · monthly · quarterly · yearly · once · custom. */
 export const cadenceWords = (rrule: string): string => CADENCE_GROUP_LABELS[classifyCadence(rrule)].toLowerCase();
+
+/** SHEET-02 (2026-11-29): an INTERVAL's unit, by the rule's FREQ — the four the classifier names. */
+const INTERVAL_UNIT_WORDS: Readonly<Partial<Record<string, string>>> = { DAILY: 'days', WEEKLY: 'weeks', MONTHLY: 'months', YEARLY: 'years' };
+/**
+ * SHEET-02 (Alex, 2026-11-29): THE TIME SHEET'S FREQUENCY — how often a repeating rule happens, in this table's own words: the cadence
+ * (cadenceWords) and the days (daysWords) joined " · " — "weekly · Mon, Wed, Fri", "monthly · 3rd Thu". Its INTERVAL is said when it is more
+ * than 1 ("every 2 months" — the classifier alone calls every 2 months "monthly"), and the days are read as daysWords reads the same rule
+ * without its INTERVAL ("every 2 months · 10th"); a yearly rule's one month and one day in this file's month words ("yearly · Sep 14").
+ * daysWords — the Expenses table's DAYS column — says "—" for both, as it did. An INTERVAL that is no whole number of 1 or more is the rule's
+ * error, thrown by name.
+ */
+export function frequencyWords(rrule: string, startDate: string | Date | null | undefined): string {
+  const parts = ruleParts(rrule);
+  const freq = parts.get('FREQ');
+  const interval = parts.get('INTERVAL');
+  if (interval !== undefined && !/^[1-9]\d*$/.test(interval)) throw new Error(`rruleHelpers: INTERVAL=${interval} in ${JSON.stringify(rrule)} is not a whole number of 1 or more`);
+  const every = interval === undefined ? 1 : Number(interval);
+  const unit = freq === undefined ? undefined : INTERVAL_UNIT_WORDS[freq];
+  const cadence = every > 1 && unit !== undefined ? `every ${every} ${unit}` : cadenceWords(rrule);
+  const plain = [...parts].filter(([key]) => key !== 'INTERVAL').map(([key, value]) => (value === '' ? key : `${key}=${value}`)).join(';');
+  let days = daysWords(plain, startDate);
+  if (days === DAYS_NONE_WORDS && freq === 'YEARLY') {
+    const month = parts.get('BYMONTH');
+    const day = parts.get('BYMONTHDAY');
+    if (month !== undefined && day !== undefined && /^(?:[1-9]|1[0-2])$/.test(month) && /^(?:[1-9]|[12]\d|3[01])$/.test(day)) days = `${MONTH_WORDS[Number(month) - 1]} ${Number(day)}`;
+  }
+  return `${cadence} · ${days}`;
+}
 
 /** THE TIME COLUMN: the rule's clock and the stored end, "HH:MM – HH:MM"; the clock alone; "—" when the rule names none — or (ALLDAY-01) when the routine is all day: a charge on a date has no time. */
 export function timeWords(r: { readonly schedule_rrule: string; readonly end_time: string | Date | null; readonly role?: StopRole }): string {

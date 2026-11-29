@@ -61,13 +61,13 @@ const NORTHPORT_ELSEWHERE: PlaceParts = { city: 'Northport', region: null, count
 const recorded = (id: string, day: string, place: PlaceParts | null): LedgerRow => ({
   id, key: `routine:${id}:${day}T03:00:00.000Z`, address: { kind: 'routine', id, instant: `${day}T03:00:00.000Z` }, match: null, day, time: '11:00',
   place, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: 'Oat House', instagramTag: null, description: 'Porridge', rating: 4, note: 'with fruit', notes: null, // TIMESHEET-04b (2026-11-27): the row's two new fields — no tag, no notes
-  cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: 30, loggedMinutes: 25,
+  cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: 30, loggedMinutes: 25, endDay: day, recurring: 'one-time', frequency: null, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** A plan row — a priced line with no record on it. */
 const planned = (id: string, day: string, place: PlaceParts | null): LedgerPlanRow => ({
   id: null, key: `routine:${id}:${day}T12:00:00.000Z`, address: { kind: 'routine', id, instant: `${day}T12:00:00.000Z` }, match: null, day, time: '20:00',
   place, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Climbing', rating: null, note: null, plannedItems: null, notes: null, // TIMESHEET-04b (2026-11-27): a plan row's three new fields — no tag, nothing planned to be had, and no notes (a row with no record has none)
-  cents: 1800, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 90, loggedMinutes: null, allDay: false, went: PLANNED_WORD,
+  cents: 1800, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 90, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, allDay: false, went: PLANNED_WORD, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 
 // ── T1 · THE FIVE COLUMNS (ruling A.1) — SHEET-01: none folds ────────────────
@@ -83,7 +83,7 @@ test('T1 DAY_FOLD_COLUMNS are LEDGER_COLUMNS’ own keys, in its order, all befo
   const places = FIVE.map((key) => LEDGER_COLUMNS.indexOf(key));
   assert.ok(places.every((at) => at >= 0), 'each is a column of the sheet — of every view');
   assert.deepEqual([...places].sort((a, b) => a - b), places, 'in the sheet’s own order');
-  assert.deepEqual(FIVE.map((key) => LEDGER_HEAD_WORDS[LEDGER_COLUMNS.indexOf(key)]), ['DAY', 'DATE', 'CITY', 'REGION', 'COUNTRY'], 'the heads they stand under');
+  assert.deepEqual(FIVE.map((key) => LEDGER_HEAD_WORDS[LEDGER_COLUMNS.indexOf(key)]), ['DAY', 'START DATE', 'CITY', 'REGION', 'COUNTRY'], 'the heads they stand under'); // SHEET-02 (2026-11-29): DATE reads START DATE — 'DATE' until then
   for (const key of FIVE) assert.deepEqual(dataAttr('ledger', 'sort', key), { 'data-ledger-sort': key }, `${key}: the head's sort button carries the key, as every head's does`);
 });
 
@@ -143,12 +143,12 @@ test('T6 dayFoldCount: 0 for no period and for a week, DAY_FOLD_COLUMNS.length o
   const s = code(SECTION);
   assert.doesNotMatch(s, /\bdayFoldCount\b/);
   assert.equal(countOf(s, /<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>/g), 4, 'the picker’s row, the record’s row, the open cell’s line and the ✕’s question span every column'); // EDIT-01 (2026-11-28): the open cell's line beneath its row spans every column too; EDIT-01 (2026-11-28) (PART 4): the ✕'s question beneath its row spans every column too — three until then
-  assert.ok(s.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('plannedMinutes')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>"));
+  assert.ok(s.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>")); // SHEET-02 (2026-11-29): every column before COA — before PLANNED MIN until then
   assert.equal(countOf(s, /colSpan=/g), 5, 'the five spans, and no other'); // EDIT-01 (2026-11-28): the open cell's line spans every column too — three until then; EDIT-01 (2026-11-28) (PART 4): the ✕'s question spans every column — four until then
-  assert.deepEqual([LEDGER_COLUMNS.length, LEDGER_COLUMNS.indexOf('plannedMinutes')], [25, 16]);
-  // The TOTAL row adds up to the columns: the label, then its cells — the two minutes, COA's, and the six.
+  assert.deepEqual([LEDGER_COLUMNS.length, LEDGER_COLUMNS.indexOf('account')], [26, 19]); // SHEET-02 (2026-11-29): [length, indexOf('plannedMinutes')] = [25, 16] until then
+  // The TOTAL row adds up to the columns: the label, then its cells — COA's and the six (SHEET-02 (2026-11-29): the two minutes stood before COA's until then).
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
-  assert.equal(LEDGER_COLUMNS.indexOf('plannedMinutes') + countOf(tfoot, /<td\b/g), LEDGER_COLUMNS.length);
+  assert.equal(LEDGER_COLUMNS.indexOf('account') + countOf(tfoot, /<td\b/g), LEDGER_COLUMNS.length); // SHEET-02 (2026-11-29): from COA — from PLANNED MIN until then
   assert.equal(LEDGER_HEAD_WORDS.length, LEDGER_COLUMNS.length);
 });
 
@@ -196,9 +196,9 @@ test('T9 the new block stands between the picker’s words and the table’s cla
 
 const kebab = (key: string): string => key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-test('T10 the section: the five lines as ruled and the three names on one import line; the mount untouched; the twenty-five cells of a row (COALEVELS-01; twenty-three until then) still drawn, in order; 488 lines — SHEET-01 (Alex, 2026-11-28): re-pointed: the section reads none of the fold’s names and prints no place line; the mount untouched; the twenty-five cells of a row drawn, in order, on every view; 432 lines', () => {
+test('T10 the section (SHEET-02 (2026-11-29): twenty-six cells of a row — END DATE, RECURRING and FREQUENCY in, the minutes’ two out): the five lines as ruled and the three names on one import line; the mount untouched; the twenty-five cells of a row (COALEVELS-01; twenty-three until then) still drawn, in order; 488 lines — SHEET-01 (Alex, 2026-11-28): re-pointed: the section reads none of the fold’s names and prints no place line; the mount untouched; the twenty-five cells of a row drawn, in order, on every view; 432 lines', () => {
   const s = code(SECTION);
-  assert.equal(linesOf(SECTION).length, 635, 'SHEET-01 (2026-11-28): 432 — the notes, the summary and the fold are gone, the TOTAL row sums the minutes; 488 until then — 435 with the `adding` state and the `first` prop of PART 3'); // EDIT-01 (2026-11-28): 568 — a cell opens as its box; 435 until then; EDIT-01 (2026-11-28) (PART 3): 586 — the frame, below the section, reads the vendors once a VENDOR cell opens and hands the box what it lists; no cited line moved; 568 until then; EDIT-01 (2026-11-28) (PART 4): 625 — the ✕'s question, a row beneath the row, and the frame's question state below the section; 586 until then; EDIT-02 (2026-11-28) (PART 1): 635 — the frame, below the section, opens every typed cell with the refusal the rule knows and lists the provider's books for ENTITY; no cited line moved; 625 until then
+  assert.equal(linesOf(SECTION).length, 637 /* SHEET-02 (2026-11-29) (PART 3): two lines — RECURRING's pick opens FREQUENCY; 635 until then */, 'SHEET-01 (2026-11-28): 432 — the notes, the summary and the fold are gone, the TOTAL row sums the minutes; 488 until then — 435 with the `adding` state and the `first` prop of PART 3'); // EDIT-01 (2026-11-28): 568 — a cell opens as its box; 435 until then; EDIT-01 (2026-11-28) (PART 3): 586 — the frame, below the section, reads the vendors once a VENDOR cell opens and hands the box what it lists; no cited line moved; 568 until then; EDIT-01 (2026-11-28) (PART 4): 625 — the ✕'s question, a row beneath the row, and the frame's question state below the section; 586 until then; EDIT-02 (2026-11-28) (PART 1): 635 — the frame, below the section, opens every typed cell with the refusal the rule knows and lists the provider's books for ENTITY; no cited line moved; 625 until then
   assert.doesNotMatch(s, /dayFoldClass|dayFoldCount|dayPlaceWords|isOneDay|DAY_FOLD|:hidden|data-ledger-day-place/, 'no fold, no class, no place line');
   assert.match(s, /const rows: readonly LedgerSheetRow\[\] = answer !== null && answer\.read\.ok \? answer\.read\.value\.sheet : \[\];/);
   // THE MOUNT: the shared table is handed every column on every view — its CSV is built from them.
@@ -206,23 +206,23 @@ test('T10 the section: the five lines as ruled and the three names on one import
   const row = s.slice(s.indexOf('data-ledger-row={row.key}'), s.indexOf('{open !== null && open.key === row.key && (')); // EDIT-01 (2026-11-28): a row's own cells end where the open cell's line begins (it stands before the picker's row)
   const cells = [...row.matchAll(/<td className=\{[^\n]*? data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(cells, LEDGER_COLUMNS.map(kebab));
-  assert.equal(countOf(row, /<td\b/g), 25, 'no cell is left out for a view');
+  assert.equal(countOf(row, /<td\b/g), 26, 'no cell is left out for a view'); // SHEET-02 (2026-11-29): twenty-six — END DATE, RECURRING and FREQUENCY in, the minutes' two out; 25 until then
   assert.doesNotMatch(row, /dayFold|isOneDay|period\b/, 'a row is drawn the same whatever the period');
 });
 
 // ── T11 · THE CSV (ruling B) — SHEET-01: the file and the screen agree ───────
 
-test('T11 ledgerCsv for a one-day fixture has the twenty-five head words and twenty-five fields a row (COALEVELS-01; twenty-three until then), the five folded columns among them — the fold is on the screen only — SHEET-01 (Alex, 2026-11-28): re-pointed: the file and the screen hold the same twenty-five columns — the five among them, on a day as on any', () => {
+test('T11 ledgerCsv for a one-day fixture (SHEET-02 (2026-11-29): twenty-six head words and fields a row) has the twenty-five head words and twenty-five fields a row (COALEVELS-01; twenty-three until then), the five folded columns among them — the fold is on the screen only — SHEET-01 (Alex, 2026-11-28): re-pointed: the file and the screen hold the same twenty-five columns — the five among them, on a day as on any', () => {
   const rows: readonly LedgerSheetRow[] = [recorded('porridge', TUE, NORTHPORT), planned('climbing', TUE, NORTHPORT)];
   const csv = ledgerCsv(rows);
   const lines = csv.split('\r\n');
   assert.equal(lines.at(-1), '', 'every line ends CRLF, the last one too');
   assert.equal(lines.length, 4, 'the head, the two rows, and the end');
   assert.equal(lines[0], LEDGER_HEAD_WORDS.join(','));
-  assert.equal(lines[0].split(',').length, 25);
+  assert.equal(lines[0].split(',').length, 26); // SHEET-02 (2026-11-29): twenty-six heads — 25 until then
   for (const [i, sheetRow] of rows.entries()) {
     const fields = lines[i + 1].split(',');
-    assert.equal(fields.length, 25, 'no field of this fixture holds a comma');
+    assert.equal(fields.length, 26, 'no field of this fixture holds a comma'); // SHEET-02 (2026-11-29): twenty-six fields — 25 until then
     for (const key of FIVE) assert.equal(fields[LEDGER_COLUMNS.indexOf(key)], LEDGER_CSV[key](sheetRow), `${key}: the cell's own word`);
   }
   assert.deepEqual(FIVE.map((key) => lines[1].split(',')[LEDGER_COLUMNS.indexOf(key)]), ['Tuesday', TUE, 'Northport', '', 'Freedonia']);

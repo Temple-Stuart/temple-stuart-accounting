@@ -20,7 +20,7 @@ import type { RoutineWords } from '../budget/planLines';
 import { isOnceRRule } from '../operations/rruleHelpers';
 import type { StopRecordRow } from '../operations/stopRecord';
 import {
-  ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, REPEATING_ROW_WORDS, boxTextOf, cellOpens, cellReachWords, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf,
+  ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, REPEATING_ROW_WORDS, boxTextOf, cellOpens, cellReachWords, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
 import { BOOKS_CODED_MOVE_WORDS, BOOKS_LINK_MOVE_WORDS, MOVE_OTHER_BOOK_ROWS_WORDS, MOVE_PICK_ACCOUNT_WORDS } from '../operations/linkHold'; // EDIT-04 (2026-11-29): MOVE_ACCOUNTS_MISSING_WORDS went with (c); the CATEGORY's own words (edit04.test.ts)
@@ -112,7 +112,7 @@ const built = buildRoutineBudgetLines(ROUTINES, THU, FRI);
 const opened = buildRoutineOpenLines(ROUTINES, THU, FRI);
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: WORDS, roles: ROLES,
-  locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES),
+  locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES),
   subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, stays: [],
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }, { entityId: 'P', code: '6300', name: 'Rent' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
 });
@@ -132,12 +132,13 @@ const planOf = (row: LedgerSheetRow): LedgerEditingPlan => { const e = ledger.ed
  */
 const ORDER_WORDS = 'end_date must be on or after start_date';
 const ONE_OFF_END_WORDS = 'a one-off ends on the day it happens — leave end_date empty or equal to start_date';
-const patchDatesRefusal = (stored: { readonly start: string; readonly end: string }, body: { readonly start_date?: string; readonly end_date?: string }): string | null => {
+const patchDatesRefusal = (stored: { readonly start: string; readonly end: string }, body: { readonly start_date?: string; readonly end_date?: string | null }): string | null => {
   const start = body.start_date ?? stored.start;
+  if (body.end_date === null) return null; // SHEET-02 (2026-11-29) (PART 3): no end — nothing to order against
   const end = body.end_date ?? stored.end;
   if (start > end) return ORDER_WORDS;
-  if (end !== start) return ONE_OFF_END_WORDS;
-  return null;
+  return null; // SHEET-02 (2026-11-29) (PART 2): `if (end !== start) return ONE_OFF_END_WORDS;` — the one-off rule — until HARD GATE 1 took it out of the PATCH
+
 };
 
 // ── Y1 · THE CELL'S BODY (rulings 1.1, 1.2) ──
@@ -163,7 +164,7 @@ test('Y1 DATE on a one-off sends its start date AND its end date, the same day, 
 
 // ── Y2 · THE BODY AGAINST THE PATCH'S TWO DATE RULES, READ AS TEXT (rulings 1.1, 1.3) ──
 
-test('Y2 the routines PATCH still holds the two rules the body answers — the order of the dates in effect and a one-off’s end its start, then its end set to its start — and the body meets both, moved later or earlier, where the start alone met the stored end and was refused', () => {
+test('Y2 (SHEET-02 (2026-11-29) (PART 2) — HARD GATE 1: re-pointed — the one-off rule left the PATCH: a one-off may end on a later day; an empty end is still its start, and the order rule stands) the routines PATCH still holds the two rules the body answers — the order of the dates in effect and a one-off’s end its start, then its end set to its start — and the body meets both, moved later or earlier, where the start alone met the stored end and was refused', () => {
   const patch = bodyOf(code(ROUTINE_ROUTE), 'PATCH');
   // The dates in effect: the body's, else the stored.
   assert.ok(patch.includes('let effectiveStart = existing.start_date;') && patch.includes('let effectiveEnd = existing.end_date;'), 'stored first');
@@ -174,13 +175,14 @@ test('Y2 the routines PATCH still holds the two rules the body answers — the o
   // The one-off rule, and then the one-off's end set to its start.
   const oneOff = patch.indexOf('if (isOnceRRule(nextRrule)) {');
   assert.ok(oneOff > patch.indexOf(`message: '${ORDER_WORDS}'`), 'the one-off rule after the order rule');
-  const refusal = patch.indexOf('if (effectiveEnd && effectiveEnd.getTime() !== effectiveStart.getTime()) {', oneOff);
-  assert.ok(refusal > oneOff, 'a one-off whose end is not its start is refused');
-  assert.ok(patch.indexOf(`message: '${ONE_OFF_END_WORDS}'`, refusal) > refusal);
-  assert.ok(patch.indexOf('data.end_date = effectiveStart;', refusal) > refusal, 'then its end is its start');
+  // SHEET-02 (2026-11-29) (PART 2): a later end stands — the refusal left (`if (effectiveEnd && effectiveEnd.getTime() !== effectiveStart.getTime())`, its ONE_OFF_END_WORDS, then `data.end_date = effectiveStart` always, until then); an empty end is its start day.
+  assert.equal(patch.includes(ONE_OFF_END_WORDS), false, 'no one-off rule');
+  const empty = patch.indexOf('if (effectiveEnd === null) {', oneOff);
+  assert.ok(empty > oneOff, 'an empty end, after the one-off test');
+  assert.ok(patch.indexOf('data.end_date = effectiveStart;', empty) > empty, 'is its start day');
   // The cell's body against those two rules — a one-off stored on Thursday, ending Thursday.
   const stored = { start: THU, end: THU };
-  const bodyFor = (day: string): { start_date?: string; end_date?: string } => {
+  const bodyFor = (day: string): { start_date?: string; end_date?: string | null } => { // SHEET-02 (2026-11-29) (PART 3): a routine body's end may be null — FREQUENCY sends it so (`end_date?: string` until then)
     const read = planCellWrite(rowOf('Lunch', THU), planOf(rowOf('Lunch', THU)), 'date', day);
     if (!read.ok || read.write.to !== 'routine') return assert.fail('a DATE write is the routine’s');
     return read.write.body;
@@ -190,7 +192,7 @@ test('Y2 the routines PATCH still holds the two rules the body answers — the o
   assert.equal(patchDatesRefusal(stored, bodyFor(THU)), null, 'the same day: saved');
   // EDIT-02's body — the start alone — against the stored end: refused both ways, as the chat's run of the real route was.
   assert.equal(patchDatesRefusal(stored, { start_date: '2027-03-06' }), ORDER_WORDS, 'later: the order rule');
-  assert.equal(patchDatesRefusal(stored, { start_date: '2027-03-02' }), ONE_OFF_END_WORDS, 'earlier: the one-off rule');
+  assert.equal(patchDatesRefusal(stored, { start_date: '2027-03-02' }), null, 'earlier: saved — the stored end stands, a later end'); // SHEET-02 (2026-11-29) (PART 2): ONE_OFF_END_WORDS — the one-off rule — until then
 });
 
 // ── PART 2 — THE VENDOR LAW'S THIRD EXCEPTION ────────────────────────────────

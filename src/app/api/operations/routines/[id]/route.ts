@@ -580,8 +580,8 @@ export async function PATCH(
       scheduleChanged = true;
     }
 
-    // ONEOFF-01: a one-off (COUNT=1) — whether it just became one or already was —
-    // needs its date and ends on it. The window IS the day.
+    // ONEOFF-01: a one-off (COUNT=1) — whether it just became one or already was — needs its date. SHEET-02 (Alex, 2026-11-29 — HARD GATE 1): it may end on a
+    // later day; its one occurrence is still its start, its window runs to end_date at end_time. An empty end is its start day; an end before its start is refused above.
     const nextRrule = (data.schedule_rrule as string | undefined) ?? existing.schedule_rrule;
     if (isOnceRRule(nextRrule)) {
       if (!effectiveStart) {
@@ -590,14 +590,11 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      if (effectiveEnd && effectiveEnd.getTime() !== effectiveStart.getTime()) {
-        return NextResponse.json(
-          { error: 'Validation', field: 'end_date', message: 'a one-off ends on the day it happens — leave end_date empty or equal to start_date' },
-          { status: 400 }
-        );
+      // SHEET-02 (2026-11-29): a later end stands — "a one-off ends on the day it happens — leave end_date empty or equal to start_date" was refused here, and every one-off's end set to its start, until then.
+      if (effectiveEnd === null) {
+        data.end_date = effectiveStart;
+        effectiveEnd = effectiveStart;
       }
-      data.end_date = effectiveStart;
-      effectiveEnd = effectiveStart;
     }
     // ROUTINE-02b: the end time is the window — required with the start time when either is sent; a one-off's window is its day.
     if (('start_time' in body || 'end_time' in body) && effectiveStartTime !== null && effectiveEndTime === null && !isOnceRRule(nextRrule)) {

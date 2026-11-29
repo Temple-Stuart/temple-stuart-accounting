@@ -16,7 +16,7 @@
  *        like everything else. Cadence 'once' compiles to FREQ=DAILY;COUNT=1,
  *        anchored on the routine's start_date (rruleHelpers.ts scheduleAnchor),
  *        so it expands to exactly one occurrence through the same expansion as
- *        every other cadence. Its window is that day (end_date = start_date).
+ *        every other cadence. Its end is its day — or a later one (SHEET-02).
  *        The routine may be created WITH its lines (LINES-01 steps — activity,
  *        amount, account each) and WITH its place (location + a coordinate
  *        pair, found through GEO-01's one-press lookup, now on Tasks), all in
@@ -269,9 +269,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ONEOFF-01: a one-off is one occurrence on its date, and its active window
-    // IS that day. The compile already refused a once without a start_date; the
-    // end date, if sent, must be the same day — and is stored as that day.
+    // ONEOFF-01: a one-off is one occurrence on its date. The compile already refused a once without a start_date. SHEET-02 (Alex, 2026-11-29 — HARD GATE 1):
+    // it may end on a later day — a flight that lands the next day, a stay for a month; its one occurrence is still its start, and its
+    // window runs to end_date at end_time. An empty end date is still its start day; an end before its start is refused above (the order rule).
     const once = isOnceRRule(schedule_rrule);
     // ROUTINE-02b: the end time is the window, required with the start time — a one-off's window is its day.
     // ALLDAY-01: an all-day routine has no window.
@@ -286,13 +286,8 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
-      if (endResult.value && endResult.value.getTime() !== startResult.value.getTime()) {
-        return NextResponse.json(
-          { error: 'Validation', field: 'end_date', message: 'a one-off ends on the day it happens — leave end_date empty or equal to start_date' },
-          { status: 400 }
-        );
-      }
-      endDate = startResult.value;
+      // SHEET-02 (2026-11-29): a later end stands as sent — "a one-off ends on the day it happens — leave end_date empty or equal to start_date" was refused here until then.
+      endDate = endResult.value ?? startResult.value;
     }
 
     // ONEOFF-01: the routine's place. Location text saves on its own; the
