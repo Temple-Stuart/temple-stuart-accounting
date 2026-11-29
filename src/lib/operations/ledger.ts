@@ -331,6 +331,7 @@ import { subAccountOf, type SubAccountRef } from '@/lib/coa/subAccounts';
 import { clockOf, plannedMinutesOf } from '@/lib/operations/supersession';
 import { ALL_DAY_CLOCK, END_TIME_REQUIRED_WORDS, clockWords, compileFormToRRule, frequencyWords, oneOffEndKeepsSpan } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words; PART 2: a one-off's end keeps its span; PART 3: FREQUENCY's rule by the Expenses form's own compiler, and the create route's END TIME words
 import { ValidationError } from '@/lib/errors/ValidationError'; // SHEET-02 (2026-11-29) (PART 3): the compiler's refusals, said as FREQUENCY's
+import { routineOccurrencesOn, type RoutineDayInput } from '@/lib/operations/routineDay'; // SHEET-02b (2026-11-29): the days a rule falls on, read through the day module's anchored expansion — this file expands no schedule itself (the one-off law)
 import { minutesOf } from '@/lib/calendar/day';
 import { asksAmount, dayShortWords, dayTotals, deltaWords, planDollars, stopName } from '@/components/workbench/operations/day/dayCard';
 // TIMESHEET-02 (2026-11-24): the day card's own vendor slot — the shape a row's record form is handed (a type; nothing of the card runs here).
@@ -787,6 +788,7 @@ export type LedgerRecordingTaken = Extract<LedgerRecording, { readonly takes: tr
  *   EDIT-02 (Alex, 2026-11-28): both carry the row's TRIP — the stay covering its day, the very one its CITY · REGION · COUNTRY are read
  * from (coveringStay), or null; `plan: true` carries its routine's own clock too — START and END as the routine row holds them
  * (LedgerInput.clocks), what a repeating plan's START sends its END with. EDIT-04 (2026-11-29): and the row's CATEGORY — its line's code, what CATEGORY's box opens with.
+ *   SHEET-02b (2026-11-29): and its routine's zone (LedgerInput.routines) — the zone its rows' days and clocks are read in, and FREQUENCY's rule with them (firstRuleDay).
  */
 export interface LedgerEditingVendor {
   readonly id: string;
@@ -806,7 +808,7 @@ export interface LedgerRoutineClock {
   readonly end: string | null;
 }
 export type LedgerEditing =
-  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly trip: LedgerEditingTrip | null; readonly category: string; readonly schedule: LedgerSchedule }
+  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly trip: LedgerEditingTrip | null; readonly category: string; readonly schedule: LedgerSchedule; readonly zone: string }
   | { readonly plan: false; readonly words: string; readonly trip: LedgerEditingTrip | null };
 /** EDIT-02 (2026-11-28): the trip of a row's day — the stay covering it, or null: no trip covers the day. */
 export const editingTripOf = (stay: StayRow | null): LedgerEditingTrip | null => (stay === null ? null : { id: stay.id, place: stay.place, startsOn: stay.starts_on, endsOn: stay.ends_on });
@@ -1118,7 +1120,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
     // SHEET-02 (2026-11-29) (PART 2): and its schedule as stored (LedgerInput.schedules) — a one-off's START DATE keeps its span from it (rruleHelpers.ts oneOffEndKeepsSpan).
     const schedule = input.schedules.get(routineId);
     if (schedule === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose schedule was not read`);
-    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, trip: editingTripOf(stay), category: l.code, schedule };
+    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, trip: editingTripOf(stay), category: l.code, schedule, zone: routine.timezone };
   };
 
   // SHEET-02 (Alex, 2026-11-29): a row's END DATE, RECURRING and FREQUENCY — by its line's routine (a routine's own line by its id, a line by the
@@ -2134,6 +2136,9 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   if (draft.recurring === RECURRING_WORDS) {
     const compiled = frequencyRuleOf(draft.frequency, allDay ? clockWords(ALL_DAY_CLOCK) : draft.time, draft.day);
     if (!compiled.ok) return refuseExpense('frequency', compiled.words);
+    // SHEET-02b (Alex, 2026-11-29): its vendor and record are written on its START DATE — a rule that does not fall on that day is refused, with the first day it does.
+    const first = firstRuleDay(compiled.rule, draft.day, zone);
+    if (first !== draft.day) return refuseExpense('frequency', RECURRING_START_WORDS(frequencyWords(compiled.rule, draft.day), draft.day, first));
     rule = compiled.rule;
   } else if (draft.frequency.trim() !== '') return refuseExpense('frequency', FREQUENCY_ONE_TIME_WORDS);
   const vendorName = draft.vendorName.trim().replace(/\s+/g, ' ');
@@ -2797,6 +2802,29 @@ export const FREQUENCY_REACH_WORDS = 'this one-off becomes a plan that repeats f
 export const recurringTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not one-time or recurring`;
 export const FREQUENCY_ONE_TIME_WORDS = `a ${headWordOf('frequency')} is a recurring row's — set ${headWordOf('recurring')} to recurring, or leave it blank`;
 
+// ── SHEET-02b (Alex, 2026-11-29) — A RECURRING ROW STARTS ON ONE OF ITS OWN DAYS ───────────────────────────────────
+//
+// A one-off made a plan keeps its first day — its record and vendor sit on it — and a recurring "+ expense" row writes its vendor and record on its
+// START DATE. A rule that does not fall on that day leaves them on no day of the plan, so FREQUENCY's rule is refused by name when it does not: one pure
+// check (firstRuleDay), read through the day module's own expansion (routineDay.ts routineOccurrencesOn — anchored on the plan's start, the one-off
+// law's one mechanism). This file expands no schedule itself.
+/** How far ahead the check looks for a rule's first day — 400 days, past the next date of any yearly rule. */
+export const RULE_DAY_HORIZON = 400;
+/**
+ * The first day on or after `day` that a compiled rule falls on, at most RULE_DAY_HORIZON days ahead — or null when it falls on none. The plan is
+ * anchored on `day` (its start_date; no end, no removed day), its occurrences are the day module's (routineDay.ts routineOccurrencesOn), and each
+ * occurrence's day is read in `zone` — the row's. The rule falls on `day` when the answer is `day`. Throws what the expansion throws.
+ */
+export function firstRuleDay(rule: string, day: string, zone: string): string | null {
+  const plan: RoutineDayInput = { timezone: zone, schedule_rrule: rule, start_date: new Date(`${day}T00:00:00.000Z`), end_date: null, removed_days: [] };
+  const first = routineOccurrencesOn(plan, day, shiftDay(day, RULE_DAY_HORIZON))[0];
+  return first === undefined ? null : instantToZoned(first, zone).date;
+}
+/** FREQUENCY on a one-off whose rule does not fall on the row's own day (Alex's words) — `freq` in the sheet's own FREQUENCY words (rruleHelpers.ts frequencyWords). */
+export const FREQUENCY_SKIPS_DAY_WORDS = (freq: string, day: string): string => `${freq} does not fall on ${day} — this row's record and vendor sit on that day; pick a frequency that does`;
+/** A recurring "+ expense" row whose START DATE is not a day of its rule (Alex's words) — with the first day it is, or, when none falls within RULE_DAY_HORIZON days, without one. */
+export const RECURRING_START_WORDS = (freq: string, day: string, next: string | null): string => (next === null ? `${freq} does not fall on ${day}` : `${freq} does not fall on ${day} — start it on a day it happens: ${next}`);
+
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
 export const PLAN_CELLS = ['start', 'endDate', 'end', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[]; // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too
 /** Of those, the cells whose value sits on the plan's line — END (its minutes), CATEGORY, TYPE, BUDGET. */
@@ -2947,6 +2975,8 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (at === null) throw new Error(`ledger: the one-off ${row.key} is timed and holds no START — its FREQUENCY has no clock to repeat at`);
       const compiled = frequencyRuleOf(typed, at, row.day);
       if (!compiled.ok) return { ok: false, words: compiled.words };
+      // SHEET-02b (Alex, 2026-11-29): its record and vendor sit on its day — a rule that does not fall on that day, read in its routine's zone, is refused before anything is sent.
+      if (firstRuleDay(compiled.rule, row.day, editing.zone) !== row.day) return { ok: false, words: FREQUENCY_SKIPS_DAY_WORDS(frequencyWords(compiled.rule, row.day), row.day) };
       const end = endOf(row);
       const timed: PlanRoutineBody = charge ? {} : end === null ? { start_time: at } : { start_time: at, end_time: end };
       return { ok: true, write: { to: 'plan', routineId: editing.routineId, body: { cadence_mode: 'custom', custom_rrule: compiled.rule, ...timed, end_date: null, name: row.description }, type: row.description } };
