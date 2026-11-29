@@ -1,0 +1,23 @@
+-- ROW-01 (Alex, 2026-11-29) — A PLAN CAN SKIP A DAY: operations_routines.removed_days.
+--
+-- "if i try to delete a single line, it deletes every single line with category linked." A row of the time sheet is one day of a plan;
+-- removing that day must not delete the plan. The days a repeating plan does NOT happen are kept on the plan itself:
+--
+--   operations_routines.removed_days — DATE[]: each a LOCAL day in the routine's own zone, as start_date and end_date are. Every
+--     expansion of a plan into its days (src/lib/operations/rruleHelpers.ts expandForward, expandBetween) takes them as a REQUIRED
+--     argument and drops every occurrence whose local day is listed. WRITTEN by the routines PATCH's remove alone
+--     (src/app/api/operations/routines/[id]/route.ts), inside one transaction with the removed days' rows.
+--
+-- THE SQL IS PRISMA'S OWN (prisma migrate diff from the schema before to the schema after): a scalar list carries no NOT NULL in
+-- Prisma's PostgreSQL mapping, and its default is the empty array. NO BACKFILL: adding the column with a constant default rewrites
+-- no row — PostgreSQL reads the empty array for every routine that already stands. No existing row of any table is read, updated or
+-- deleted. No CHECK, no index, no trigger and no enum value is added.
+--
+-- AUTHORED, NOT APPLIED to any database. Claude Code cannot reach Azure Postgres. The production build applies this migration after the
+-- merge — no psql step: package.json's build runs scripts/migrate-gate.ts, which runs prisma migrate deploy on a production build alone
+-- (a preview SKIPS — PREVIEW-DB-01), before next build, so the new code serves only once the column exists, and a failed migrate fails
+-- the build while the old code keeps serving. A database it has not reached holds no such column, and the generated client names it:
+-- there any read or write of a whole row of operations_routines is refused by the database. Nothing is saved, nothing guessed.
+
+-- AlterTable
+ALTER TABLE "operations_routines" ADD COLUMN     "removed_days" DATE[] DEFAULT ARRAY[]::DATE[];

@@ -293,7 +293,7 @@ export function billPayOf(input: BillPayInput): BillPayResult {
     const at = first.target_instant as Date;
     const day = instantToZoned(at, p.timezone).date;
     if (day < from || day > to) continue; // the read's window is wider than the days shown
-    const check = occurrenceCheck({ name: p.name, timezone: p.timezone, schedule_rrule: p.scheduleRrule, start_date: utcMidnight(p.startDate), end_date: utcMidnight(p.endDate) }, at);
+    const check = occurrenceCheck({ name: p.name, timezone: p.timezone, schedule_rrule: p.scheduleRrule, start_date: utcMidnight(p.startDate), end_date: utcMidnight(p.endDate), removed_days: p.removedDays }, at); // ROW-01 (2026-11-29): the plan's removed days — a link on one is off the rule
     if (check.ok) {
       for (const l of links) said.push(unplacedLinkWords(l.journal_entry_id, p.name, isoOf(at)));
       continue;

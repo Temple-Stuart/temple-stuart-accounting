@@ -55,7 +55,7 @@ const NOW = new Date('2027-03-02T15:00:00.000Z');
 const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000-03:00`).toISOString();
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: MVD, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: MVD, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 /** A routine's window clock as the loader's mapper carries it (a @db.Time's JSON). */
 const window = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
@@ -608,10 +608,10 @@ test('T9 the answer function: the sheet rides the one answer from the reads it a
   const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
   // The rows as the client reads them: one routine row serves the loader's read and the roles read. COALEVELS-01 (2026-11-27): each row says its Location (none) — the roles read selects location_class now.
   const ROUTINE_ROWS = [
-    { id: 'breakfast', name: 'Breakfast', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0', timezone: MVD, start_time: null, end_time: null,
+    { id: 'breakfast', name: 'Breakfast', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0', timezone: MVD, start_time: null, end_time: null,
       steps: [{ id: 'porridge', is_active: true, budget_amount: 6.5, coa_code: '6150', step_order: 1, activity: 'Porridge', time_of_day: time('08:15'), duration_minutes: 30 }] },
-    { id: 'night', name: 'Night market', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: 9, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=22;BYMINUTE=0', timezone: MVD, start_time: time('22:00'), end_time: time('02:00'), steps: [] },
-    { id: 'magazine', name: 'Magazine', role: 'all_day', location_class: null, is_active: true, end_date: null, start_date: null, budget_amount: 4.75, coa_code: '7450', schedule_rrule: 'FREQ=MONTHLY;BYMONTHDAY=2;BYHOUR=0;BYMINUTE=0', timezone: MVD, start_time: null, end_time: null, steps: [] },
+    { id: 'night', name: 'Night market', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: 9, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=22;BYMINUTE=0', timezone: MVD, start_time: time('22:00'), end_time: time('02:00'), steps: [] },
+    { id: 'magazine', name: 'Magazine', role: 'all_day', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: 4.75, coa_code: '7450', schedule_rrule: 'FREQ=MONTHLY;BYMONTHDAY=2;BYHOUR=0;BYMINUTE=0', timezone: MVD, start_time: null, end_time: null, steps: [] },
   ];
   const RECORD_ROW = {
     id: 'rec-porridge', routine_id: null, step_id: 'porridge', occurrence_at: day(at('2027-03-02', '08:00')), outcome: 'done', done_at: day(at('2027-03-02', '08:20')), actual_cents: 680, rating: 4, note: null, notes: null, actual_minutes: 25, // TIMESHEET-04b (2026-11-27): the table holds a notes column — the fake row says it, as the database would

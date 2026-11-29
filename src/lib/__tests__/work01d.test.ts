@@ -68,7 +68,7 @@ const step = (o: Partial<RoutineStep> & { id: string; activity: string; step_ord
 const routine = (o: Partial<Routine> & { id: string; name: string }): Routine => ({
   user_id: 'u', entity_id: 'p', description: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', timezone: 'Asia/Bangkok',
   next_due_at: null, last_evaluated_at: null, last_completed_at: null, consecutive_completion_streak: 0, consecutive_miss_streak: 0,
-  ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, start_time: '1970-01-01T07:00:00.000Z', end_time: '1970-01-01T07:30:00.000Z',
+  ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, removed_days: [], start_time: '1970-01-01T07:00:00.000Z', end_time: '1970-01-01T07:30:00.000Z',
   is_active: true, created_at: '', updated_at: '', created_by: null, budget_amount: null, coa_code: null, role: 'place', steps: [], ...o,
 });
 const THREE_LINES = routine({ id: 'm', name: 'Morning', steps: [

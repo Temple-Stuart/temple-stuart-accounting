@@ -14,6 +14,9 @@
  *     clock, the row's window (it may cross midnight), start_date = the
  *     date, the old end when on/after the date, the new zone, the active
  *     lines copied; NO location, coordinates or vendors (the old city's);
+ *     ROW-01 (Alex, 2026-11-29): and the old routine's removed days on or
+ *     after the date — the copy skips each day the old one skipped; every
+ *     next_due_at here skips the routine's own (nextDueAfter);
  *   · a routine that starts on/after the date, a one-off included, is
  *     re-zoned — proven to hold no instant-keyed row first (a record,
  *     completion, plan vendor or link), else refused by name: ROUTINE-02b's
@@ -168,7 +171,7 @@ export async function POST(request: NextRequest) {
           const endDate = asDate(e.end_date);
           const row = await tx.operations_routines.update({
             where: { id: e.id, user_id: user.id },
-            data: { name: e.renamed, end_date: endDate, next_due_at: nextDueAfter({ schedule_rrule: before.schedule_rrule, timezone: before.timezone, start_date: before.start_date, end_date: endDate }, now) },
+            data: { name: e.renamed, end_date: endDate, next_due_at: nextDueAfter({ schedule_rrule: before.schedule_rrule, timezone: before.timezone, start_date: before.start_date, end_date: endDate, removed_days: before.removed_days }, now) },
             include: { steps: true },
           });
           ended.push({ before, after: row });
@@ -192,10 +195,12 @@ export async function POST(request: NextRequest) {
               role: from.role,
               start_date: startDate,
               end_date: endDate,
+              // ROW-01 (2026-11-29): the old routine's removed days from the copy's first day there (routineMove.ts) — it skips each day the old one skipped.
+              removed_days: c.removed_days.map(asDate),
               start_time: timeValue(c.start_time),
               end_time: timeValue(c.end_time),
               is_active: true,
-              next_due_at: nextDueAfter({ schedule_rrule: c.schedule_rrule, timezone: plan.timezone, start_date: startDate, end_date: endDate }, now),
+              next_due_at: nextDueAfter({ schedule_rrule: c.schedule_rrule, timezone: plan.timezone, start_date: startDate, end_date: endDate, removed_days: c.removed_days }, now),
               // INTAKE-01: as the rule read them — the account is the chart row's code as saved.
               budget_amount: money.routine.amount,
               coa_code: money.routine.coaCode,
@@ -232,7 +237,7 @@ export async function POST(request: NextRequest) {
           const before = rowById.get(z.id) as RoutineRow;
           const row = await tx.operations_routines.update({
             where: { id: z.id, user_id: user.id },
-            data: { timezone: plan.timezone, next_due_at: nextDueAfter({ schedule_rrule: before.schedule_rrule, timezone: plan.timezone, start_date: before.start_date, end_date: before.end_date }, now) },
+            data: { timezone: plan.timezone, next_due_at: nextDueAfter({ schedule_rrule: before.schedule_rrule, timezone: plan.timezone, start_date: before.start_date, end_date: before.end_date, removed_days: before.removed_days }, now) },
             include: { steps: true },
           });
           rezoned.push({ before, after: row });

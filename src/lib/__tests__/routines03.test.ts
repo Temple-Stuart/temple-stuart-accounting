@@ -47,7 +47,7 @@ const COLUMNS = 'src/lib/table/columns.ts';
 const BKK = 'Asia/Bangkok';
 // COLUMNS-01 (Alex, 2026-10-25, ruling A): the rule's routines say whether they are active (RoutineMonthRoutine) — these fixtures are active; columns01.test.ts holds the inactive one.
 const plan = (o: Partial<RoutineMonthRoutine> & { id: string; name: string }): RoutineMonthRoutine => ({
-  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null,
+  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, removedDays: [],
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, steps: [], isActive: true, role: 'none', ...o, // SUPERSEDE-01c (2026-11-08): the role, stated
 });
 /** A daily $10 line (October 2026 has 31 days). */
@@ -246,7 +246,7 @@ const step = (o: Partial<RoutineStep> & { id: string; activity: string; step_ord
 const routine = (o: Partial<Routine> & { id: string; name: string }): Routine => ({
   user_id: 'u', entity_id: 'p', description: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', timezone: BKK,
   next_due_at: null, last_evaluated_at: null, last_completed_at: null, consecutive_completion_streak: 0, consecutive_miss_streak: 0,
-  ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, start_time: '1970-01-01T07:00:00.000Z', end_time: '1970-01-01T07:30:00.000Z',
+  ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, removed_days: [], start_time: '1970-01-01T07:00:00.000Z', end_time: '1970-01-01T07:30:00.000Z',
   is_active: true, created_at: '', updated_at: '', created_by: null, budget_amount: null, coa_code: null, role: 'place', steps: [], ...o,
 });
 const APPLE = routine({ id: 'apple', name: 'Apple storage', role: 'all_day', timezone: 'America/Los_Angeles', schedule_rrule: 'FREQ=MONTHLY;BYMONTHDAY=11;BYHOUR=0;BYMINUTE=0;BYSECOND=0', start_time: null, end_time: null, budget_amount: '10', coa_code: '8180', next_due_at: '2026-11-11T08:00:00.000Z', start_date: '2026-01-11T00:00:00.000Z' });

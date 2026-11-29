@@ -27,13 +27,14 @@ import {
   type LedgerEditing, type LedgerInput, type LedgerRecordInput, type LedgerRecordingTaken, type LedgerSheetRow, type LedgerVendorRow, type TypedColumn,
   CHARGE_HAS_RECORD_WORDS, END_AT_START_WORDS, END_NEEDS_START_WORDS, ITEMS_CELL_NO_VENDOR_WORDS, LINE_CELLS, NAME_LONG_WORDS, ONE_OFF_NAME_MAX, PLAN_CELLS, RECORD_ON_OWN_ROW_WORDS, REPEATING_DATE_WORDS,
   TAG_NEEDS_VENDOR_WORDS, VENDORS_LOADING_WORDS, isRecordCell, nameNotPutBackWords, planCellWrite, requiredWords, timeTypedWords, vendorAddedNotSetWords, type LedgerEditingPlan, type LedgerPlanRow,
-  DELETE_ROW_WORDS, DELETE_WORDS, REPEATING_ROW_WORDS, deleteOneOffQuestion, deleteRecordQuestion, rowDeleteOf, // ROW-01 (2026-11-29): a repeating plan's ✕ refused in REPEATING_ROW_WORDS — deletePlanQuestion until then
+  DELETE_ROW_WORDS, DELETE_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, REPEATING_ROW_WORDS, deleteDayQuestion, deleteOneOffQuestion, deleteRecordQuestion, rowDeleteOf, // ROW-01 (2026-11-29): a repeating plan's ✕ asks to remove its day, or it and every day after (deleteDayQuestion) — refused in REPEATING_ROW_WORDS in its PART 1, deletePlanQuestion until then
 } from '../operations/ledger';
 import { VENDORS_NO_LIST_WORDS, vendorsUnreadWords } from '../operations/pasteRows';
 import { readLedger } from '../../components/workbench/operations/ledger/ledgerReads';
 import ColumnBox from '../../components/workbench/operations/ledger/ColumnBox';
 import { clearRecordCell, deleteRow, readCellVendors, saveCell, savePlanCell, saveRecordCell, saveVendorCell, type CellVendors } from '../../components/workbench/operations/ledger/cellSaves';
 import { routineHoldsLinksWords } from '../operations/linkHold';
+import { DAY_LINKED_WORDS } from '../operations/removeDays';
 import { clearVendor, patchLine, patchRoutine, setVendor } from '../../components/workbench/operations/ledger/ledgerWrites';
 
 const SHEET_RULES = 'src/lib/operations/ledger.ts';
@@ -55,7 +56,7 @@ const NOW = new Date('2027-03-04T15:00:00.000Z');
 const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const ROUTINES: RoutinePlanInput[] = [
   // A ONE-OFF, as "+ expense" writes one: named for its day and time, one line — Lunch at Harbor Cafe, planned at this occurrence.
@@ -587,7 +588,7 @@ test('E13 the writers file: patchRoutine, patchLine and clearVendor through the 
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'one request in the file');
   assert.match(w, /async function send\(method: 'POST' \| 'PATCH' \| 'DELETE', url: string, body: unknown\)/);
   assert.match(w, /readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'setVendor: an instant, or none — every occurrence');
-  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine'], 'after the seven that stood — PART 4’s deleteRoutine last');
+  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine', 'removeDay'], 'after the seven that stood — PART 4’s deleteRoutine, then ROW-01’s removeDay (2026-11-29) last');
   let run = await standIn([OK], async () => patchRoutine('lunch', { location_class: 'homebase' }));
   assert.deepEqual([run.result, ...run.sent], [{ ok: true, value: null }, { url: '/api/operations/routines/lunch', method: 'PATCH', body: { location_class: 'homebase' } }]);
   run = await standIn([[400, { error: 'Validation', field: 'activity', message: 'activity cannot be empty' }]], async () => patchLine('lunch-line', { activity: ' ' }));
@@ -603,7 +604,7 @@ test('E13 the writers file: patchRoutine, patchLine and clearVendor through the 
 
 // ── E14 · WHAT A ✕ DELETES, AND WHAT IT ASKS (ruling 4.1) ────────────────────
 
-test('E14 the ✕’s answers, by the row’s entries: a one-off — this row, with its record and its vendor; a day of a repeating plan — ROW-01 (2026-11-29): refused in REPEATING_ROW_WORDS, nothing deleted (the plan, every row of it, until then); no plan and a held record — the record; no plan and no record — no ✕', () => {
+test('E14 the ✕’s answers, by the row’s entries: a one-off — this row, with its record and its vendor; a day of a repeating plan — ROW-01 (2026-11-29): that day, asked to remove it or it and every day after (its PART 1 refused it in REPEATING_ROW_WORDS; the plan, every row of it, until then); no plan and a held record — the record; no plan and no record — no ✕', () => {
   const lunch = rowOf('Lunch', THU, false)[0];
   const dinner = rowOf('Dinner', FRI, false)[0];
   const gymFri = rowOf('Morning Gym', FRI, false)[0];
@@ -615,10 +616,13 @@ test('E14 the ✕’s answers, by the row’s entries: a one-off — this row, w
   // A one-off: its routine — the row, with its record and its vendor.
   assert.deepEqual(del(lunch), { kind: 'routine', routineId: 'lunch', question: 'delete this row — Lunch on 2027-03-04, with its record and its vendor?' });
   assert.deepEqual(del(dinner), { kind: 'routine', routineId: 'dinner', question: deleteOneOffQuestion('Dinner', FRI) });
-  // A day of a repeating plan — its row with no record, and its recorded row: ROW-01 (2026-11-29) — never the plan; the refusal, said on the red line (until then the plan,
-  // every row of it: { kind: 'routine', routineId: 'gym', question: 'delete the plan "Morning Gym" — every row of it, before and after this day, with their records and vendors?' }).
-  const refused = { kind: 'refused', words: 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses' };
-  assert.deepEqual([del(gymFri), del(gymThu)], [refused, refused]);
+  // A day of a repeating plan — its row with no record, and its recorded row: ROW-01 (2026-11-29) — never the plan; its own day, asked: remove this day, or this day and every
+  // day after (its PART 1: { kind: 'refused', words: REPEATING_ROW_WORDS('Morning Gym') }; until then the plan, every row of it: { kind: 'routine', routineId: 'gym',
+  // question: 'delete the plan "Morning Gym" — every row of it, before and after this day, with their records and vendors?' }).
+  assert.deepEqual([del(gymFri), del(gymThu)], [
+    { kind: 'day', routineId: 'gym', day: FRI, question: 'Morning Gym on 2027-03-05 is a day of the plan "Morning Gym" — remove this day, or this day and every day after? What those days hold — their records and their own vendors — goes with them; the days before stay.' },
+    { kind: 'day', routineId: 'gym', day: THU, question: deleteDayQuestion('Morning Gym', THU, 'Morning Gym') },
+  ]);
   // No plan and a held record: the record, by its id.
   const kioskHeld = takenOf(kiosk).held;
   assert.deepEqual(del(kiosk), { kind: 'record', held: kioskHeld, question: 'delete this record — Kiosk on 2027-03-04?' });
@@ -629,42 +633,57 @@ test('E14 the ✕’s answers, by the row’s entries: a one-off — this row, w
   assert.equal(DELETE_ROW_WORDS, 'delete this row');
   assert.equal(DELETE_WORDS, 'delete');
   assert.equal(KEEP_WORDS, 'keep');
-  assert.equal(REPEATING_ROW_WORDS('Morning Gym'), refused.words); // ROW-01 (2026-11-29): deletePlanQuestion('Morning Gym') was pinned here until then
+  assert.deepEqual([REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS], ['remove this day', 'this day and every day after']); // ROW-01 (2026-11-29): REPEATING_ROW_WORDS('Morning Gym') was pinned here in its PART 1, deletePlanQuestion('Morning Gym') until then
   assert.equal(deleteRecordQuestion('Lunch', THU), 'delete this record — Lunch on 2027-03-04?');
 });
 
 // ── E15 · ASKED IN PLACE, THEN DELETED (ruling 4.1, the HARD GATE) ───────────
 
-test('E15 the ✕ asks in place and only then deletes — the routine through the routines DELETE that stands, a record with no plan through the stops’ one writer; a refusal is the route’s words, nothing changed; one question at a time, closed by a cell or another ✕; no confirm(), nothing stored', async () => {
+test('E15 the ✕ asks in place and only then deletes — the routine through the routines DELETE that stands, a record with no plan through the stops’ one writer, ROW-01 (2026-11-29): a day of a repeating plan through the routines PATCH’s remove, this day or this day and every day after; a refusal is the route’s words, nothing changed; one question at a time, closed by a cell or another ✕; no confirm(), nothing stored', async () => {
   const lunch = rowOf('Lunch', THU, false)[0];
   const kiosk = rowOf('Kiosk', THU, true)[0];
   const del = (row: LedgerSheetRow) => { const d = rowDeleteOf(row, ledger.recording[row.key], ledger.editing[row.key]); if (d === null) return assert.fail(`${row.key} has no ✕`); return d; };
   // delete → the routine, through the routines DELETE that stands; its answer read the file's one way.
-  let run = await standIn([[200, { deleted: true, id: 'lunch' }]], () => deleteRow(del(lunch)));
+  let run = await standIn([[200, { deleted: true, id: 'lunch' }]], () => deleteRow(del(lunch), false));
   assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/routines/lunch', method: 'DELETE', body: null }]);
   // …refused while a posting is linked in Books — the route's words, and nothing else sent.
-  run = await standIn([[409, { error: routineHoldsLinksWords(1) }]], () => deleteRow(del(lunch)));
+  run = await standIn([[409, { error: routineHoldsLinksWords(1) }]], () => deleteRow(del(lunch), false));
   assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: routineHoldsLinksWords(1) }, 1]);
   // …or a record with no plan, through the stops' one writer's clear.
-  run = await standIn([[200, { deleted: true }]], () => deleteRow(del(kiosk)));
+  run = await standIn([[200, { deleted: true }]], () => deleteRow(del(kiosk), false));
   assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/stops/r-kiosk', method: 'DELETE', body: null }]);
-  run = await standIn([[404, { error: 'Not found' }]], () => deleteRow(del(kiosk)));
+  run = await standIn([[404, { error: 'Not found' }]], () => deleteRow(del(kiosk), false));
   assert.equal(run.result.ok, false, 'a refusal is said');
+  // ROW-01 (2026-11-29): a day of a repeating plan — this day, or this day and every day after — through the routines PATCH's remove, that alone in its body; refused, the route's words.
+  const gymFri = rowOf('Morning Gym', FRI, false)[0];
+  for (const after of [false, true]) {
+    run = await standIn([[200, { routine: { id: 'gym' }, removed: { day: FRI, after, records: 0, vendor_rows: 0, completions: 1 } }]], () => deleteRow(del(gymFri), after));
+    assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/routines/gym', method: 'PATCH', body: { remove: { day: FRI, after } } }]);
+  }
+  run = await standIn([[409, { error: 'Conflict', field: 'remove', message: DAY_LINKED_WORDS(1) }]], () => deleteRow(del(gymFri), false));
+  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: DAY_LINKED_WORDS(1) }, 1]);
+  // …every day after is a repeating plan's alone: asked of a one-off or a record, the frame's error said by name — nothing sent.
+  for (const row of [lunch, kiosk]) {
+    run = await standIn([], () => deleteRow(del(row), true));
+    assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: `cellSaves: every day after is a repeating plan's — a ${del(row).kind}'s ✕ has no day after` }, 0]);
+  }
   // The writer: the routines DELETE, through the one helper — at the file's end.
   const w = code(WRITERS);
   assert.match(w, /export async function deleteRoutine\(routineId: string\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('DELETE', `\/api\/operations\/routines\/\$\{routineId\}`, undefined\);/);
-  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'deleteRoutine');
+  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'removeDay'); // ROW-01 (2026-11-29): deleteRoutine was last until then
+  assert.match(w, /export async function removeDay\(routineId: string, day: string, after: boolean\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('PATCH', `\/api\/operations\/routines\/\$\{routineId\}`, \{ remove: \{ day, after \} \}\);/, 'ROW-01: removeDay — the routines PATCH, its body the remove alone');
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
   // THE ✕: the DAY cell starts with it — the app's faint chip, red on hover and focus — on a row that has something to delete.
   const s = code(SECTION);
   assert.ok(s.includes('data-ledger-cell="day" title={titleOf(row, \'day\')}>{questionOf(row) !== null && <button type="button" className={`${chip} mr-1 text-text-faint hover:text-brand-red focus:text-brand-red`} aria-label={DELETE_ROW_WORDS} aria-expanded={asking !== null && asking.key === row.key} onClick={() => askDelete(row)} data-ledger-delete={row.key}>✕</button>}{dayLongWords(row.day)}</td>'));
   // ITS QUESTION — a row beneath, spanning every column, in red: delete · keep, and a refusal on that line.
-  assert.match(s, /\{asking !== null && asking\.key === row\.key && \(\n\s*<tr className="border-t border-border" data-ledger-delete-ask=\{row\.key\}>\n\s*<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>\n\s*<span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>\{questionOf\(row\)\}<\/span>\{deleteOf\(row\)\?\.kind !== 'refused' && <button type="button" className=\{`\$\{chip\} text-brand-red`\} onClick=\{\(\) => void deleteAsked\(row\)\} data-ledger-delete-yes>\{DELETE_WORDS\}<\/button>\}<button type="button" className=\{chip\} onClick=\{keepRow\} data-ledger-delete-keep>\{KEEP_WORDS\}<\/button>\n\s*\{asking\.refusal !== null && <span data-ledger-delete-refused>\{asking\.refusal\}<\/span>\}/); // ROW-01 (2026-11-29): delete is drawn only for a ✕ that is not refused — always until then
+  assert.match(s, /\{asking !== null && asking\.key === row\.key && \(\n\s*<tr className="border-t border-border" data-ledger-delete-ask=\{row\.key\}>\n\s*<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>\n\s*<span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>\{questionOf\(row\)\}<\/span>\{deleteOf\(row\)\?\.kind === 'day' \? <><button type="button" className=\{`\$\{chip\} text-brand-red`\} onClick=\{\(\) => void deleteAsked\(row, false\)\} data-ledger-remove-day>\{REMOVE_DAY_WORDS\}<\/button><button type="button" className=\{`\$\{chip\} text-brand-red`\} onClick=\{\(\) => void deleteAsked\(row, true\)\} data-ledger-remove-days-after>\{REMOVE_DAYS_AFTER_WORDS\}<\/button><\/> : <button type="button" className=\{`\$\{chip\} text-brand-red`\} onClick=\{\(\) => void deleteAsked\(row, false\)\} data-ledger-delete-yes>\{DELETE_WORDS\}<\/button>\}<button type="button" className=\{chip\} onClick=\{keepRow\} data-ledger-delete-keep>\{KEEP_WORDS\}<\/button>\n\s*\{asking\.refusal !== null && <span data-ledger-delete-refused>\{asking\.refusal\}<\/span>\}/); // ROW-01 (2026-11-29): a day of a repeating plan answers remove this day · this day and every day after; any other ✕, delete (its PART 1: delete drawn only for a ✕ not refused; always until then)
   // Nothing is deleted on the first tap: the ✕ asks; delete is the answer.
   const frame = s.slice(s.indexOf('function useCellFrame('));
   assert.match(frame, /const askDelete = \(row: LedgerSheetRow\) => setAsking\(\{ key: row\.key, refusal: null \}\);/, 'the ✕ only asks');
   assert.match(frame, /const keepRow = \(\) => setAsking\(null\);/);
-  assert.match(frame, /const done = await deleteRow\(target\);\n\s*if \(!done\.ok\) \{ setAsking\(\{ key: row\.key, refusal: done\.words \}\); return; \}\n\s*setAsking\(null\);\n\s*written\(row\.day\);/, 'refused: the words, nothing changed; accepted: the span read again and the day told');
+  assert.match(frame, /const deleteAsked = async \(row: LedgerSheetRow, after: boolean\) => \{/, 'ROW-01 (2026-11-29): the answer says whether every day after goes too');
+  assert.match(frame, /const done = await deleteRow\(target, after\);\n\s*if \(!done\.ok\) \{ setAsking\(\{ key: row\.key, refusal: done\.words \}\); return; \}\n\s*setAsking\(null\);\n\s*written\(row\.day\);/, 'refused: the words, nothing changed; accepted: the span read again and the day told');
   assert.equal((frame.match(/deleteRow\(/g) ?? []).length, 1, 'the one delete — behind the question');
   // One question at a time: ONE state; a cell opening closes it; so does its row leaving the sheet.
   assert.match(frame, /const \[asking, setAsking\] = useState<\{ readonly key: string; readonly refusal: string \| null \} \| null>\(null\);/);

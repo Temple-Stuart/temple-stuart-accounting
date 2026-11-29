@@ -41,7 +41,7 @@ const BKK = 'Asia/Bangkok';
 const routine = (over: Partial<Routine> & { id: string; name: string; role: StopRole; schedule_rrule: string }): Routine => ({
   user_id: 'u', entity_id: 'P', description: null, timezone: BKK,
   next_due_at: null, last_evaluated_at: null, last_completed_at: null, consecutive_completion_streak: 0, consecutive_miss_streak: 0,
-  ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, start_time: null, end_time: null, is_active: true,
+  ideal_time_label: null, fail_threshold_minutes: 30, start_date: null, end_date: null, removed_days: [], start_time: null, end_time: null, is_active: true,
   created_at: '2026-09-01T00:00:00.000Z', updated_at: '2026-09-01T00:00:00.000Z', created_by: null, budget_amount: null, coa_code: null,
   location: null, steps: [], ...over,
 });

@@ -344,9 +344,9 @@ test('P1 placeParts splits a place in three — the city before the FIRST comma,
 
 // ── M · THE MIGRATION AND THE SCHEMA (rulings 1.1, 1.2) ──────────────────────
 
-test('M1 the migration is the newest and holds eight statements and no other: the table with its two CHECKs, its three indexes, its two foreign keys, the routine’s column and its CHECK — no row written; authored, not applied', () => {
+test('M1 the migration (the newest until ROW-01’s followed) holds eight statements and no other: the table with its two CHECKs, its three indexes, its two foreign keys, the routine’s column and its CHECK — no row written; authored, not applied', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 1], MIGRATION_DIR, 'the newest migration');
+  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'the migration before the newest (ROW-01 followed)'); // ROW-01 (2026-11-29): its migration, 20261129100000_row_01_removed_days, is the newest now — `dirs[dirs.length - 1]`, 'the newest migration', until then
   const statements = code(MIGRATION).split(';').map(flat).filter(Boolean);
   assert.deepEqual(statements, [
     'CREATE TABLE "chart_of_sub_accounts" ("id" UUID NOT NULL DEFAULT gen_random_uuid(), "userId" TEXT NOT NULL, "account_id" UUID NOT NULL, "code" VARCHAR(2) NOT NULL, "name" VARCHAR(100) NOT NULL, "is_archived" BOOLEAN NOT NULL DEFAULT false, "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updated_at" TIMESTAMPTZ(6) NOT NULL, "created_by" TEXT, CONSTRAINT "chart_of_sub_accounts_pkey" PRIMARY KEY ("id"), CONSTRAINT "chart_of_sub_accounts_code_two_digits" CHECK ("code" ~ \'^[0-9]{2}$\'), CONSTRAINT "chart_of_sub_accounts_name_not_blank" CHECK (length(btrim("name")) > 0))',
@@ -481,7 +481,7 @@ const D3 = '2027-10-06';
 const SHEET_NOW = new Date('2027-10-05T09:00:00.000Z');
 const atEat = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
 const plan = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: EAT, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: EAT, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const PLANS: RoutinePlanInput[] = [
   plan({ id: 'supper', name: 'Supper', scheduleRrule: 'FREQ=DAILY;BYHOUR=19;BYMINUTE=0', steps: [
@@ -907,7 +907,7 @@ test('G11 the answer reads NINE — the caller’s active sub-accounts beside th
     return db as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
   };
   const routineRow = (locationClass: string | null) => ({
-    id: 'supper', name: 'Supper', role: 'place', location_class: locationClass, is_active: true, end_date: null, start_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=19;BYMINUTE=0', timezone: EAT, start_time: null, end_time: null,
+    id: 'supper', name: 'Supper', role: 'place', location_class: locationClass, is_active: true, end_date: null, start_date: null, removed_days: [], budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=19;BYMINUTE=0', timezone: EAT, start_time: null, end_time: null,
     steps: [{ id: 'curry', is_active: true, budget_amount: 9, coa_code: '6150', step_order: 1, activity: 'Curry', time_of_day: null, duration_minutes: null }],
   });
   const tables = (over: { readonly location?: string | null; readonly subs?: readonly unknown[] } = {}) => ({

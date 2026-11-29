@@ -69,18 +69,18 @@ test('cadence once compiles to COUNT=1 and, anchored on its date, expands to exa
   const anchor = scheduleAnchor(DAY);
   assert.equal(anchor?.toISOString(), '2026-09-24T00:00:00.000Z');
   // A decade either side: one occurrence, on the date, at 14:00 Bangkok (07:00Z).
-  const decade = expandBetween(rule, TZ, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1)), anchor);
+  const decade = expandBetween(rule, TZ, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1)), [], anchor);
   assert.deepEqual(decade.map((d) => d.toISOString()), ['2026-09-24T07:00:00.000Z']);
   assert.equal(localDay(decade[0], TZ), DAY);
   // The calendar's September window sees it once; October sees nothing.
-  assert.equal(expandBetween(rule, TZ, new Date(Date.UTC(2026, 8, 1)), new Date(Date.UTC(2026, 8, 30, 23, 59, 59)), anchor).length, 1);
-  assert.equal(expandBetween(rule, TZ, new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 9, 31)), anchor).length, 0);
+  assert.equal(expandBetween(rule, TZ, new Date(Date.UTC(2026, 8, 1)), new Date(Date.UTC(2026, 8, 30, 23, 59, 59)), [], anchor).length, 1);
+  assert.equal(expandBetween(rule, TZ, new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 9, 31)), [], anchor).length, 0);
   // next_due_at: the occurrence itself until it passes, then nothing.
-  assert.equal(expandForward(rule, TZ, new Date(Date.UTC(2026, 8, 1)), 1, anchor)[0]?.toISOString(), '2026-09-24T07:00:00.000Z');
-  assert.deepEqual(expandForward(rule, TZ, new Date(Date.UTC(2026, 8, 25)), 5, anchor), []);
+  assert.equal(expandForward(rule, TZ, new Date(Date.UTC(2026, 8, 1)), 1, [], anchor)[0]?.toISOString(), '2026-09-24T07:00:00.000Z');
+  assert.deepEqual(expandForward(rule, TZ, new Date(Date.UTC(2026, 8, 25)), 5, [], anchor), []);
   // WITHOUT the anchor the count runs from 1971 and the occurrence is nowhere —
   // the defect STEP 0 proved on the library, and the reason the anchor is law.
-  assert.equal(expandBetween(rule, TZ, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1))).length, 0);
+  assert.equal(expandBetween(rule, TZ, new Date(Date.UTC(2020, 0, 1)), new Date(Date.UTC(2031, 0, 1)), []).length, 0);
 });
 
 test('a one-off without its date is refused — by the compiler, by the custom hatch, and by the database', () => {
@@ -114,8 +114,8 @@ test('the anchor changes nothing for a rule that names its own components — an
     'FREQ=MONTHLY;BYMONTHDAY=15;BYHOUR=8;BYMINUTE=0;BYSECOND=0',
     'FREQ=MONTHLY;BYDAY=1MO;BYHOUR=8;BYMINUTE=0;BYSECOND=0',
   ]) {
-    const before = expandBetween(rule, TZ, start, to).map((d) => d.toISOString());
-    const after = expandBetween(rule, TZ, start, to, anchor).map((d) => d.toISOString());
+    const before = expandBetween(rule, TZ, start, to, []).map((d) => d.toISOString());
+    const after = expandBetween(rule, TZ, start, to, [], anchor).map((d) => d.toISOString());
     assert.ok(after.length > 0, `${rule} expands`);
     assert.deepEqual(after, before, `${rule} is unchanged on and after its start date`);
   }
@@ -124,14 +124,14 @@ test('the anchor changes nothing for a rule that names its own components — an
   // own. That is the ONE shape the anchor moves, for routines that have a
   // start_date — reported in the PR body with a query for Alex.
   const bare = 'FREQ=WEEKLY;BYHOUR=8;BYMINUTE=0;BYSECOND=0';
-  const under1971 = expandBetween(bare, TZ, start, to).map((d) => localDay(d, TZ));
-  const anchored = expandBetween(bare, TZ, start, to, anchor).map((d) => localDay(d, TZ));
+  const under1971 = expandBetween(bare, TZ, start, to, []).map((d) => localDay(d, TZ));
+  const anchored = expandBetween(bare, TZ, start, to, [], anchor).map((d) => localDay(d, TZ));
   assert.equal(under1971[0], '2026-09-25', 'a Friday, from 1971-01-01');
   assert.equal(anchored[0], '2026-09-24', 'a Thursday, from the start date');
   // A routine with no start_date keeps the fixed anchor — nothing moves for it.
   assert.equal(scheduleAnchor(null), undefined);
   assert.equal(scheduleAnchor(''), undefined);
-  assert.deepEqual(expandBetween(bare, TZ, start, to, scheduleAnchor(null)).map((d) => localDay(d, TZ)), under1971);
+  assert.deepEqual(expandBetween(bare, TZ, start, to, [], scheduleAnchor(null)).map((d) => localDay(d, TZ)), under1971);
 });
 
 test('every expansion is anchored on the routine\'s start_date — one mechanism, no second path', () => {
@@ -186,7 +186,7 @@ test('every expansion is anchored on the routine\'s start_date — one mechanism
 // ───────────────────────────────────────────────────────────────────────────
 test('a one-off created in Tasks appears on that day only — with its line and total in the Routines part, and its pin on the map', () => {
   const rule = compileFormToRRule(HAIRCUT_FORM);
-  const [instant] = expandBetween(rule, TZ, new Date(Date.UTC(2026, 8, 1)), new Date(Date.UTC(2026, 8, 30, 23, 59, 59)), scheduleAnchor(DAY));
+  const [instant] = expandBetween(rule, TZ, new Date(Date.UTC(2026, 8, 1)), new Date(Date.UTC(2026, 8, 30, 23, 59, 59)), [], scheduleAnchor(DAY));
   const entry: RoutineWindowEntry = {
     routine_id: 'r-haircut', name: 'Haircut', entity_id: 'e1', timezone: TZ,
     start_time: '1970-01-01T14:00:00.000Z', end_time: '1970-01-01T14:45:00.000Z',

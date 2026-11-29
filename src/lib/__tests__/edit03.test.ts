@@ -81,7 +81,7 @@ const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.
 /** A routine's clock as the database's @db.Time reads into JSON. */
 const timeJson = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const line = (id: string, budgetAmount: number, coaCode: string, durationMinutes: number | null) => ({ id, stepOrder: 1, budgetAmount, coaCode, durationMinutes, timeOfDay: null });
 const ROUTINES: RoutinePlanInput[] = [
@@ -197,7 +197,7 @@ test('Y2 the routines PATCH still holds the two rules the body answers — the o
 
 // ── Y3 · CLAUSE 1, READ FROM ITS SOURCE (rulings 2.1, 2.2) ──
 
-test('Y3 the vendor law, read from its source: clause 1’s third exception — in routines/[id] alone, the book move’s re-point (vendor_id alone, by id) and its copy of a vendor (the source’s own name and tag, the caller, the target book), each held to one in its pinned shape; every other write of either table refused, there and anywhere', () => {
+test('Y3 the vendor law, read from its source: clause 1’s third exception — in routines/[id] alone, the book move’s re-point (vendor_id alone, by id) and its copy of a vendor (the source’s own name and tag, the caller, the target book), each held to one in its pinned shape; every other write of either table refused, there and anywhere — ROW-01 (2026-11-29): beside them the fourth, the remove’s one deleteMany of the removed instants’ own-day rows, held inside its transaction', () => {
   const lawLines = code(LAW).split('\n').map((l) => l.trimEnd());
   // Edited in place: tests and laws read the law's lines by number, so it keeps every one where it stood.
   assert.equal(lawLines.length - 1, 11254, 'the law keeps its 11,254 lines');
@@ -213,21 +213,25 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
   const REKEY = shapeOf('PV_REKEY_WRITE');
   const MOVE = shapeOf('PV_MOVE_WRITE');
   const COPY = shapeOf('PV_MOVE_CREATE');
+  const REMOVE = shapeOf('PV_REMOVE_DELETE'); // ROW-01 (2026-11-29): the fourth exception's shape, on the same line
   assert.ok(lawLines[REKEY.line].startsWith('const PV_REKEY_WRITE = /'), 'the rekey’s line');
   assert.equal(MOVE.line, REKEY.line, 'the re-point’s const beside PV_REKEY_WRITE');
   assert.equal(COPY.line, REKEY.line, 'and the copy’s');
+  assert.equal(REMOVE.line, REKEY.line, 'ROW-01 (2026-11-29): and the remove’s');
+  assert.equal(REMOVE.re.source, String.raw`\.planned_item_vendors\.deleteMany\(\{ where: \{ user_id: user\.id, OR: planOr, occurrence_at: \{ in: \[\.\.\.removal\.instants\] \} \} \}\)`, 'ROW-01: the removed instants’ own-day rows — the caller’s, the routine’s plans, never a null occurrence');
   assert.equal(REKEY.re.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: v\.id \}, data: \{ occurrence_at: to \} \}\)`, 'the rekey’s shape unchanged');
   assert.equal(MOVE.re.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: p\.id \}, data: \{ vendor_id: to \} \}\)`, 'an update by id of vendor_id and nothing else');
   assert.equal(COPY.re.source, String.raw`\.operations_vendor_directory\.create\(\{ data: \{ user_id: user\.id, entity_id: target\.id, vendor_name: add\.source\.vendor_name, instagram_tag: add\.source\.instagram_tag \}, select: \{ id: true, vendor_name: true, instagram_tag: true, entity_id: true \} \}\)`, 'the source vendor’s own name and tag, the caller, the target book — nothing else');
   const MOVE_RE = MOVE.re;
   const COPY_RE = COPY.re;
   const REKEY_RE = REKEY.re;
+  const REMOVE_RE = REMOVE.re;
   // The routine route's branch runs it, in place: its vendor rows' writes, then its creates of the directory — one line.
   const branch = lawLines.indexOf('  if (file === PV_REKEY_ROUTE) {');
   assert.ok(branch > 0, 'the routine route’s branch');
   let check = branch + 1;
   while (lawLines[check] === '') check += 1;
-  assert.ok(lawLines[check].startsWith("    const rekeys = (src.match(new RegExp(PV_REKEY_WRITE.source, 'g')) ?? []).length; const moves = (src.match(new RegExp(PV_MOVE_WRITE.source, 'g')) ?? []).length; if (rekeys !== 1 || moves > 1 || pvWrites.length !== rekeys + moves || pvWrites.some((m) => m[1] !== 'update')) pvFail("), 'every write of the routine route an update in one of the two shapes — the rekey’s once, the re-point at most once');
+  assert.ok(lawLines[check].startsWith("    const rekeys = (src.match(new RegExp(PV_REKEY_WRITE.source, 'g')) ?? []).length; const moves = (src.match(new RegExp(PV_MOVE_WRITE.source, 'g')) ?? []).length; const removes = (src.match(new RegExp(PV_REMOVE_DELETE.source, 'g')) ?? []).length; const removeAt = src.search(PV_REMOVE_DELETE); const inRemove = removeAt > src.indexOf('const remove = () => prisma.$transaction(async (tx) => {') && removeAt < src.indexOf('let removed: Awaited<ReturnType<typeof remove>>;'); if (rekeys !== 1 || moves > 1 || removes > 1 || (removes === 1 && !inRemove) || pvWrites.length !== rekeys + moves + removes || pvWrites.some((m) => m[1] !== 'update' && m[1] !== 'deleteMany')) pvFail("), 'every write of the routine route in one of its shapes — the rekey’s once, the re-point at most once, ROW-01 (2026-11-29): the remove’s delete at most once, inside its transaction (until then every write an update in one of the two)');
   assert.ok(lawLines[check].includes("const creates = (src.match(/\\.operations_vendor_directory\\s*\\.\\s*create\\s*\\(/g) ?? []).length; const copies = (src.match(new RegExp(PV_MOVE_CREATE.source, 'g')) ?? []).length; if (creates > 1 || creates !== copies) pvFail("), 'its creates held to the one copy in its shape');
   assert.equal(lawLines[check + 1], '  } else {');
   // The directory loop lets the routine route's create through — its check above holds it.
@@ -239,8 +243,10 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
     const writes = [...src.matchAll(/\.planned_item_vendors\s*\.\s*(create|createMany|createManyAndReturn|update|updateMany|upsert|delete|deleteMany)\s*\(/g)].map((m) => m[1]);
     const rekeys = count(src, REKEY_RE);
     const moves = count(src, MOVE_RE);
+    const removes = count(src, REMOVE_RE); const removeAt = src.search(REMOVE_RE); // ROW-01 (2026-11-29): the remove's delete, held inside its transaction
+    const inRemove = removeAt > src.indexOf('const remove = () => prisma.$transaction(async (tx) => {') && removeAt < src.indexOf('let removed: Awaited<ReturnType<typeof remove>>;');
     const rows = file === ROUTINE_ROUTE
-      ? rekeys === 1 && moves <= 1 && writes.length === rekeys + moves && writes.every((w) => w === 'update')
+      ? rekeys === 1 && moves <= 1 && removes <= 1 && (removes === 0 || inRemove) && writes.length === rekeys + moves + removes && writes.every((w) => w === 'update' || w === 'deleteMany')
       : file === PLAN_VENDORS_ROUTE || writes.length === 0;
     const refused = [...src.matchAll(/\.operations_vendor_directory\s*\.\s*(create|createMany|createManyAndReturn|update|updateMany|upsert|delete|deleteMany)\s*\(/g)].map((m) => m[1])
       .filter((op) => !(op === 'create' && file === ROUTINE_ROUTE) && !((op === 'create' || op === 'update') && file === DIRECTORY_ROUTE));
@@ -253,6 +259,7 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
   const REPOINT = 'await tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to } });';
   const COPY_CALL = 'await tx.operations_vendor_directory.create({ data: { user_id: user.id, entity_id: target.id, vendor_name: add.source.vendor_name, instagram_tag: add.source.instagram_tag }, select: { id: true, vendor_name: true, instagram_tag: true, entity_id: true } });';
   const without = (src: string): string => src.replace(REPOINT, '').replace(COPY_CALL, '');
+  const REMOVE_CALL = 'await tx.planned_item_vendors.deleteMany({ where: { user_id: user.id, OR: planOr, occurrence_at: { in: [...removal.instants] } } });'; // ROW-01 (2026-11-29)
   // The exception's own two writes, alone, stand.
   assert.deepEqual(judge(ROUTINE_ROUTE, `${without(route)}\n${REPOINT}\n${COPY_CALL}`), { rows: true, directory: [] }, 'the re-point and the copy, each once in its shape');
   const broken: ReadonlyArray<readonly [string, string, string, { readonly rows: boolean; readonly directory: readonly string[] }]> = [
@@ -268,14 +275,20 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
     ['a directory delete in routines/[id]', ROUTINE_ROUTE, `${route}\nawait tx.operations_vendor_directory.delete({ where: { id: x.id } });`, { rows: true, directory: ['delete'] }],
     ['the re-point copied into the plan-vendors route’s neighbour', 'src/lib/operations/bookMove.ts', `${REPOINT}`, { rows: false, directory: [] }],
     ['the copy made in another file', 'src/lib/operations/bookMove.ts', `${COPY_CALL}`, { rows: true, directory: ['create'] }],
+    // ROW-01 (2026-11-29): the remove's delete — twice, reaching an every-day row, outside its transaction, in another file.
+    ['the remove’s delete twice', ROUTINE_ROUTE, `${route}\n${REMOVE_CALL}`, { rows: false, directory: [] }],
+    ['a remove delete that can reach a null occurrence_at — its instants dropped', ROUTINE_ROUTE, route.replace(REMOVE_CALL, 'await tx.planned_item_vendors.deleteMany({ where: { user_id: user.id, OR: planOr } });'), { rows: false, directory: [] }],
+    ['the remove’s delete outside its transaction', ROUTINE_ROUTE, `${route.replace(REMOVE_CALL, '')}\n${REMOVE_CALL}`, { rows: false, directory: [] }],
+    ['the remove’s delete in another file', 'src/lib/operations/removeDays.ts', `${REMOVE_CALL}`, { rows: false, directory: [] }],
   ];
+  assert.ok(route.includes(REMOVE_CALL), 'ROW-01: the remove’s delete, as the route holds it');
   for (const [why, file, src, expected] of broken) assert.deepEqual(judge(file, src), expected, why);
 
-  // The law's own words: three exceptions, the third quoting Alex, and its ✔ line naming the third.
-  assert.match(comments(LAW), /through a relation\. THREE exceptions, each pinned to its shape:/);
+  // The law's own words: four exceptions (ROW-01, 2026-11-29 — three until then), the third quoting Alex, and its ✔ line naming the third.
+  assert.match(comments(LAW), /through a relation\. FOUR exceptions, each pinned to its shape:/);
   assert.match(comments(LAW), /\/\/ {6}archived or deleted, anywhere\. EDIT-03 \(Alex, 2026-11-28 — "they should all be able to be edited, eccept for formula driven cells"; this exception his yes, 2026-11-29\): a plan moves to another book with its vendors/, 'the third, on clause 1’s last line (in place)');
-  assert.match(comments(LAW), /never a typed name\. Each pinned to its shape; the file then holds exactly two planned_item_vendors writes, each in its pinned shape, no create and no delete of them, and no other write of the directory\. The directory is still updated only by its route's one tag write, and never deleted anywhere\.\n\/\/ {3}2\. THE CALLER FIRST\./);
-  assert.ok(code(LAW).includes("its vendor re-pointed, by id and nothing else, by the same route's book move alone — EDIT-03)"));
+  assert.match(comments(LAW), /never a typed name\. Each pinned to its shape; the file then holds exactly two planned_item_vendors writes, each in its pinned shape, no create and no delete of them, and no other write of the directory\. The directory is still updated only by its route's one tag write, and never deleted anywhere\. ROW-01 \(Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"; this exception his yes, HARD GATE 2\): a day of a repeating plan is removed alone .*The file then holds the rekey's update, the book move's update and the remove's deleteMany, each in its pinned shape, and no other write of them\.\n\/\/ {3}2\. THE CALLER FIRST\./); // ROW-01 (2026-11-29): the fourth after it, on the same line (in place)
+  assert.ok(code(LAW).includes("its vendor re-pointed, by id and nothing else, by the same route's book move alone — EDIT-03; a removed day's own-day rows deleted, never an every-day row, by the same route's remove alone — ROW-01)")); // ROW-01 (2026-11-29): the ✔ line names the fourth after the third
   assert.ok(code(LAW).includes("(and, in a plan's book move, the target book's copy of a vendor the plan names — its own name and tag — by ${PV_REKEY_ROUTE} alone, EDIT-03)"));
   // Clauses 2–4 hold their words.
   for (const clause of ['//   2. THE CALLER FIRST.', '//   3. THE DATABASE HOLDS IT.', '//   4. THE RULE, PROBED at build time:']) assert.ok(comments(LAW).includes(clause), clause);

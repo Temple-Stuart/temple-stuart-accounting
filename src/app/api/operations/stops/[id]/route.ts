@@ -103,7 +103,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const before = stopRecordRowOf(row);
     const routineId = row.step !== null ? row.step.routine_id : row.routine_id;
     if (routineId === null) throw new Error(`stops PATCH: record ${row.id} names no plan — the migration's CHECK holds one`);
-    const routine = await prisma.operations_routines.findFirst({ where: { id: routineId, user_id: user.id }, select: { id: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, is_active: true } });
+    const routine = await prisma.operations_routines.findFirst({ where: { id: routineId, user_id: user.id }, select: { id: true, timezone: true, schedule_rrule: true, start_date: true, end_date: true, removed_days: true, is_active: true } });
     if (!routine) throw new Error(`stops PATCH: record ${row.id} names routine ${routineId}, which is not one of the caller's`);
     // The target is a stop the card shows: an archived line and an inactive routine are refused by the POST's names.
     if (row.step !== null && !row.step.is_active) return NextResponse.json({ error: 'Validation', field: 'instant', message: ARCHIVED_LINE_WORDS }, { status: 400 });

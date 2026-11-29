@@ -32,13 +32,13 @@ const daily = (hour: number) => `FREQ=DAILY;BYHOUR=${hour};BYMINUTE=0`;
 
 /** The today read's input for one routine. */
 const dayInput = (timezone: string, rrule: string, over: Partial<RoutineDayInput> = {}): RoutineDayInput => ({
-  timezone, schedule_rrule: rrule, start_date: null, end_date: null, ...over,
+  timezone, schedule_rrule: rrule, start_date: null, end_date: null, removed_days: [], ...over,
 });
 
 /** The Budget's input for the same routine — one costed line, so its sourceId names the line's occurrence. */
 const planInput = (timezone: string, rrule: string, over: Partial<RoutinePlanInput> = {}): RoutinePlanInput => ({
   id: 'r-1', name: 'Routine', entityId: 'ent-p', entityType: 'personal', timezone, scheduleRrule: rrule,
-  startDate: null, endDate: null, budgetAmount: null, coaCode: null, startTime: null, endTime: null, role: 'none', // SUPERSEDE-01c (2026-11-08): the role, stated
+  startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, startTime: null, endTime: null, role: 'none', // SUPERSEDE-01c (2026-11-08): the role, stated
   steps: [{ id: 'step-1', stepOrder: 1, budgetAmount: '5.00', coaCode: '6150', durationMinutes: null, timeOfDay: null }],
   ...over,
 });
@@ -219,7 +219,7 @@ test('T5 routineDay.ts reads the day through the Budget’s helpers and keeps no
   assert.match(m, /import \{ dayWindow, isIsoDay, within \} from '@\/lib\/budget\/days';/);
   assert.doesNotMatch(m, /dayBounds/, 'the real-instant bounds are gone');
   assert.match(m, /const \{ windowFrom, windowTo \} = dayWindow\(localDay, localDay\);/);
-  assert.match(m, /expandBetween\(r\.schedule_rrule, r\.timezone, windowFrom, windowTo, scheduleAnchor\(r\.start_date\)\);/, 'the one anchored expansion, over the Budget’s window');
+  assert.match(m, /expandBetween\(r\.schedule_rrule, r\.timezone, windowFrom, windowTo, r\.removed_days, scheduleAnchor\(r\.start_date\)\);/, 'the one anchored expansion, over the Budget’s window'); // ROW-01 (2026-11-29): with the routine's removed days
   assert.match(m, /occurrences\.find\(\(instant\) => within\(instantToZoned\(instant, r\.timezone\)\.date, localDay, localDay\)\)/, 'placed by the Budget’s own test');
   assert.doesNotMatch(m, /Date\.UTC\(|getTimezoneOffset|24 \* 60 \* 60 \* 1000/, 'no offset arithmetic of its own');
   // Unchanged: the zone is read first; the refusals; the module stays pure.
@@ -237,7 +237,7 @@ test('T5 days.ts states the day once — dayWindow’s body is the two lines, an
   // isIsoDay builds a UTC midnight to validate a day string (:179) — not a window; the window's two bounds are written once.
   assert.equal((d.match(/\$\{rangeFrom\}T00:00:00\.000Z`\)/g) ?? []).length, 1, 'the floating start is written once');
   assert.equal((d.match(/T23:59:59\.999Z`\)/g) ?? []).length, 1, 'the floating end is written once');
-  assert.match(d, /occurrences = expandBetween\(routine\.scheduleRrule, routine\.timezone, windowFrom, windowTo, scheduleAnchor\(routine\.startDate\)\);/, 'the anchored call the one-off seed names, unchanged');
+  assert.match(d, /occurrences = expandBetween\(routine\.scheduleRrule, routine\.timezone, windowFrom, windowTo, routine\.removedDays, scheduleAnchor\(routine\.startDate\)\);/, 'the anchored call the one-off seed names'); // ROW-01 (2026-11-29): with the plan's removed days — the seed follows it ('unchanged' until then)
   assert.match(d, /if \(!within\(day, rangeFrom, rangeTo\)\) continue;/);
 });
 

@@ -327,8 +327,8 @@ export interface RoutinePlanInput {
   readonly scheduleRrule: string;
   /** 'YYYY-MM-DD' or null. */
   readonly startDate: IsoDay | null;
-  /** 'YYYY-MM-DD' or null — the last day an occurrence counts, inclusive. */
-  readonly endDate: IsoDay | null;
+  readonly endDate: IsoDay | null; // 'YYYY-MM-DD' or null — the last day an occurrence counts, inclusive.
+  readonly removedDays: readonly IsoDay[]; // ROW-01 (Alex, 2026-11-29): the 'YYYY-MM-DD' days the plan does not happen (its removed_days) — required; none is []
   /** The routine-level amount, dollars. */
   readonly budgetAmount: number | string | null;
   readonly coaCode: string | null;
@@ -380,7 +380,7 @@ export function routineOccurrencesOf(routine: RoutinePlanInput, windowFrom: Date
   }
   let occurrences: Date[];
   try {
-    occurrences = expandBetween(routine.scheduleRrule, routine.timezone, windowFrom, windowTo, scheduleAnchor(routine.startDate));
+    occurrences = expandBetween(routine.scheduleRrule, routine.timezone, windowFrom, windowTo, routine.removedDays, scheduleAnchor(routine.startDate));
   } catch (error) {
     return { ok: false, reason: 'schedule does not parse', detail: `${JSON.stringify(routine.scheduleRrule)}: ${messageOf(error)}` };
   }

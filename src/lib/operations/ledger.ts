@@ -2534,7 +2534,7 @@ export function cellReachWords(column: TypedColumn, editing: LedgerEditing, day:
 export const CHARGE_TAKES_NO_RECORD_WORDS = 'a charge takes no record — give it a START first';
 /** EDIT-02 (2026-11-28): DATE on a day of a repeating plan, refused — the plan's days are its cadence, changed on Expenses. */
 export const REPEATING_DATE_WORDS = (name: string): string => `a day of the plan "${name}" — its days are how it repeats; that is changed on Expenses`;
-/** ROW-01 (Alex, 2026-11-29): a day of a repeating plan's own cells, its ENTITY, and ITEMS on its every-day vendor — refused before a save, and its ✕ until a day can be removed. EDIT-02's REPEATING_REACH_WORDS stood here — "every row of the plan … every day it repeats, past days too", what those cells reached until then. */
+/** ROW-01 (Alex, 2026-11-29): a day of a repeating plan's own cells, its ENTITY, and ITEMS on its every-day vendor — refused before a save (its ✕ too, until PART 3 asked to remove the day). EDIT-02's REPEATING_REACH_WORDS stood here — "every row of the plan … every day it repeats, past days too", what those cells reached until then. */
 export const REPEATING_ROW_WORDS = (name: string): string => `a day of the plan "${name}" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses`;
 /** EDIT-03 (2026-11-29): ENTITY on a row with a vendor — said after its reach, before the save: the vendor moves with the plan, as the book's own. */
 export const ENTITY_VENDOR_REACH_WORDS = ' — its vendor goes with it: that book\'s vendor of the same name, added there when it has none';
@@ -2745,20 +2745,25 @@ export function tripCellWrite(row: LedgerSheetRow, editing: LedgerEditing, colum
 // repeating plan asks for the plan, every row of it. A row with no plan that holds a record deletes that record (the stops' one writer's
 // clear). A row with neither has no ✕. Here: what a ✕ deletes, the question it asks, and the words.
 //   ROW-01 (Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"): the ✕ on a day of a
-// repeating plan never deletes the plan — the whole plan is deleted on Expenses alone. It answers a refusal, said on the red line
-// (REPEATING_ROW_WORDS), and nothing is deleted. A one-off's ✕ and a record's are as they were.
+// repeating plan never deletes the plan — the whole plan is deleted on Expenses alone. It asks, on the red line: remove this day, or this
+// day and every day after (deleteDayQuestion) — the routines PATCH's remove (removeDays.ts); a refusal said there in the route's words.
+// (PART 1 answered a refusal there, REPEATING_ROW_WORDS, until PART 3.) A one-off's ✕ and a record's are as they were.
 export const DELETE_ROW_WORDS = 'delete this row';
 export const DELETE_WORDS = 'delete';
 export const deleteOneOffQuestion = (type: string, day: string): string => `delete this row — ${type} on ${day}, with its record and its vendor?`;
 export const deleteRecordQuestion = (type: string, day: string): string => `delete this record — ${type} on ${day}?`;
-/** What a row's ✕ deletes — its routine, or the record it holds — with the question asked first; ROW-01 (2026-11-29): or, on a day of a repeating plan, nothing — the refusal said on its line. */
+/** ROW-01 (2026-11-29): the ✕'s question on a day of a repeating plan, and its two answers beside keep. */
+export const deleteDayQuestion = (type: string, day: string, name: string): string => `${type} on ${day} is a day of the plan "${name}" — remove this day, or this day and every day after? What those days hold — their records and their own vendors — goes with them; the days before stay.`;
+export const REMOVE_DAY_WORDS = 'remove this day';
+export const REMOVE_DAYS_AFTER_WORDS = 'this day and every day after';
+/** What a row's ✕ deletes — its routine, or the record it holds — with the question asked first; ROW-01 (2026-11-29): or, on a day of a repeating plan, that day — or it and every day after, as answered. */
 export type RowDelete =
   | { readonly kind: 'routine'; readonly routineId: string; readonly question: string }
   | { readonly kind: 'record'; readonly held: StopRecordRow; readonly question: string }
-  | { readonly kind: 'refused'; readonly words: string };
-/** A row's ✕, by its entries: a one-off, its routine; a day of a repeating plan, the refusal (ROW-01 — the plan's own question, deletePlanQuestion, until then); with no plan and a held record, the record; with neither, null — no ✕. */
+  | { readonly kind: 'day'; readonly routineId: string; readonly day: string; readonly question: string };
+/** A row's ✕, by its entries: a one-off, its routine; a day of a repeating plan, that day (ROW-01 — the plan's own question, deletePlanQuestion, until then); with no plan and a held record, the record; with neither, null — no ✕. */
 export function rowDeleteOf(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): RowDelete | null {
-  if (editing.plan && !editing.once) return { kind: 'refused', words: REPEATING_ROW_WORDS(editing.routineName) };
+  if (editing.plan && !editing.once) return { kind: 'day', routineId: editing.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, editing.routineName) };
   if (editing.plan) return { kind: 'routine', routineId: editing.routineId, question: deleteOneOffQuestion(row.description, row.day) };
   if (recording.takes && recording.held !== null) return { kind: 'record', held: recording.held, question: deleteRecordQuestion(row.description, row.day) };
   return null;

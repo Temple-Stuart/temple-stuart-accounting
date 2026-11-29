@@ -83,7 +83,7 @@ const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.
 /** A routine's clock as the database's @db.Time reads into JSON. */
 const timeJson = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const line = (id: string, budgetAmount: number, coaCode: string, durationMinutes: number | null) => ({ id, stepOrder: 1, budgetAmount, coaCode, durationMinutes, timeOfDay: null });
 const ROUTINES: RoutinePlanInput[] = [
@@ -182,7 +182,7 @@ test('X1 the routine DELETE counts the Books lines coded to the plan inside the 
   assert.equal((route.match(/ledger_line_links\./g) ?? []).length, 2, 'the Books lines are counted — by the DELETE, and by the book move — and nothing else is done with them'); // EDIT-03 (2026-11-29): the book move counts them too (refusal b) — 1 until then
   assert.doesNotMatch(route, /ledger_line_links\.(delete|deleteMany|update|updateMany|create|upsert)\(/, 'never written here');
   // The ✕'s line: the route's refusal read the writers' one way — said in its words, nothing else sent.
-  const run = await standIn([[409, { error: ROUTINE_CODED_ON_BOOKS_WORDS(2) }]], () => deleteRow({ kind: 'routine', routineId: 'lunch', question: 'delete this row — Lunch on 2027-03-04, with its record and its vendor?' }));
+  const run = await standIn([[409, { error: ROUTINE_CODED_ON_BOOKS_WORDS(2) }]], () => deleteRow({ kind: 'routine', routineId: 'lunch', question: 'delete this row — Lunch on 2027-03-04, with its record and its vendor?' }, false)); // ROW-01 (2026-11-29): the ✕ says whether every day after goes too — a one-off’s, never
   assert.deepEqual([run.result, ...run.sent], [{ ok: false, words: ROUTINE_CODED_ON_BOOKS_WORDS(2) }, { url: '/api/operations/routines/lunch', method: 'DELETE', body: null }]);
 });
 
@@ -441,7 +441,7 @@ test('X9 a trip cell writes the trip of the row’s day: the trip’s three part
 
 /** A one-off's schedule, as the route hands the rule — its date at UTC midnight, its clock in its rule. */
 const oneOff = (day: string, clock = '12:00', timezone = NBO): RekeySchedule => ({
-  timezone, schedule_rrule: `FREQ=DAILY;COUNT=1;BYHOUR=${Number(clock.slice(0, 2))};BYMINUTE=${Number(clock.slice(3, 5))}`, start_date: new Date(`${day}T00:00:00.000Z`), end_date: new Date(`${day}T00:00:00.000Z`),
+  timezone, schedule_rrule: `FREQ=DAILY;COUNT=1;BYHOUR=${Number(clock.slice(0, 2))};BYMINUTE=${Number(clock.slice(3, 5))}`, start_date: new Date(`${day}T00:00:00.000Z`), end_date: new Date(`${day}T00:00:00.000Z`), removed_days: [],
 });
 
 // ── X10 · THE RULE (ruling 3.1) ──────────────────────────────────────────────
@@ -485,7 +485,7 @@ test('X11 the routine PATCH moves a one-off’s rows with its date inside the re
     'const zoneMoved = canonicalZone(existing.timezone) !== canonicalZone(nextTz);',
     'const dateMoved = ',
     'if (clockMoved || zoneMoved || dateMoved) {',
-    'const after: RekeySchedule = { timezone: nextTz, schedule_rrule: nextRrule, start_date: effectiveStart, end_date: effectiveEnd };',
+    'const after: RekeySchedule = { timezone: nextTz, schedule_rrule: nextRrule, start_date: effectiveStart, end_date: effectiveEnd, removed_days: existing.removed_days };', // ROW-01 (2026-11-29): the plan's removed days on both sides — routineDay reads them
     'await prisma.$transaction(async (tx) => {',
     'await lockRoutine(tx, id, user.id);',
     'const plan = dateMoved ? rekeyOneOffDate(before, after, instants) : rekeyPlan(before, after, instants, now);',

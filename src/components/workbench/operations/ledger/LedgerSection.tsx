@@ -209,7 +209,7 @@ import {
   NOT_TYPED_WORDS, accountPillClassOf, bookPillClassOf, type AccountPlaces, // TIMESHEET-03 (2026-11-24): the legend's words, the two pills' classes, and the accounts' places they are toned by
   RECORD_WORDS, type LedgerRecording, PLANNED_ITEMS_TITLE_WORDS, descriptionOf, plannedDescription, tagCellWords, // TIMESHEET-02 (2026-11-24): the chip's word, and a row's entry in the answer's `recording` · TIMESHEET-04b (2026-11-27): the planned cell's title, what DESCRIPTION says of a row and whether it is planned, and the tag's cell
   type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type PeriodKind,
-  CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, // EDIT-01 (2026-11-28): the frame's rule and its words
+  CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, // EDIT-01 (2026-11-28): the frame's rule and its words
 } from '@/lib/operations/ledger';
 
 // IDIOM-01 (2026-10-24): the chip, head, cell and money classes are the shared table's (DataTable.tsx), imported under the names this file always used.
@@ -404,7 +404,7 @@ export default function LedgerSection() {
               {asking !== null && asking.key === row.key && (
                 <tr className="border-t border-border" data-ledger-delete-ask={row.key}>
                   <td colSpan={LEDGER_COLUMNS.length} className={cell}>
-                    <span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>{questionOf(row)}</span>{deleteOf(row)?.kind !== 'refused' && <button type="button" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row)} data-ledger-delete-yes>{DELETE_WORDS}</button>}<button type="button" className={chip} onClick={keepRow} data-ledger-delete-keep>{KEEP_WORDS}</button>
+                    <span className="inline-flex flex-wrap items-center gap-2 text-brand-red"><span data-ledger-delete-question>{questionOf(row)}</span>{deleteOf(row)?.kind === 'day' ? <><button type="button" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row, false)} data-ledger-remove-day>{REMOVE_DAY_WORDS}</button><button type="button" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row, true)} data-ledger-remove-days-after>{REMOVE_DAYS_AFTER_WORDS}</button></> : <button type="button" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row, false)} data-ledger-delete-yes>{DELETE_WORDS}</button>}<button type="button" className={chip} onClick={keepRow} data-ledger-delete-keep>{KEEP_WORDS}</button>
                       {asking.refusal !== null && <span data-ledger-delete-refused>{asking.refusal}</span>}
                     </span>
                   </td>
@@ -574,19 +574,19 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
   };
   /** What a row's ✕ deletes, and its question — the rule's; null: the row has no ✕. */
   const deleteOf = (row: LedgerSheetRow): RowDelete | null => rowDeleteOf(row, recording[row.key], editing[row.key]);
-  const questionOf = (row: LedgerSheetRow): string | null => { const target = deleteOf(row); return target === null ? null : target.kind === 'refused' ? target.words : target.question; }; // ROW-01 (2026-11-29): a day of a repeating plan's ✕ says its refusal on the red line — keep alone, nothing to delete
+  const questionOf = (row: LedgerSheetRow): string | null => { const target = deleteOf(row); return target === null ? null : target.question; }; // ROW-01 (2026-11-29): a day of a repeating plan's ✕ asks to remove the day, or it and every day after (PART 1: its refusal, keep alone, until PART 3)
   /** A ✕ pressed: its question asked on the line beneath the row — one at a time, another ✕ asks its own instead. */
   const askDelete = (row: LedgerSheetRow) => setAsking({ key: row.key, refusal: null });
   /** keep: the question closed, nothing deleted. */
   const keepRow = () => setAsking(null);
-  /** delete, answered: the row's routine or its record deleted through its writer — refused, the route's words on the line and nothing changed; accepted, the span read again and the day told. One at a time. */
-  const deleteAsked = async (row: LedgerSheetRow) => {
+  /** delete, answered: the row's routine or its record deleted through its writer — ROW-01 (2026-11-29): or its day removed, `after` every day after it too — refused, the route's words on the line and nothing changed; accepted, the span read again and the day told. One at a time. */
+  const deleteAsked = async (row: LedgerSheetRow, after: boolean) => {
     const target = deleteOf(row);
     if (target === null) throw new Error(`LedgerSection: ${row.key} was asked to delete, and it has nothing to delete`);
     if (deletingRef.current) return;
     deletingRef.current = true;
     try {
-      const done = await deleteRow(target);
+      const done = await deleteRow(target, after);
       if (!done.ok) { setAsking({ key: row.key, refusal: done.words }); return; }
       setAsking(null);
       written(row.day);

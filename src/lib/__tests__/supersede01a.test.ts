@@ -98,7 +98,7 @@ test('C across src (the leaf and the tests aside), every import of the rule\'s n
 
 test('D the select names start_time, end_time and the line\'s duration_minutes; the loaded row, the report row and the two mappers carry them as read; the plan inputs require them (nullable, never optional)', () => {
   const loader = code(LOADER);
-  assert.match(loader, /start_date: true,\n\s*start_time: true, end_time: true,/, 'the two columns after the anchor');
+  assert.match(loader, /start_date: true, removed_days: true,\s*start_time: true, end_time: true,/, 'the two columns after the anchor'); // ROW-01 (2026-11-29): the removed days beside the anchor, on its line
   assert.match(loader, /steps: \{ where: \{ is_active: true \}, select: \{ id: true, is_active: true, budget_amount: true, coa_code: true, step_order: true, activity: true, time_of_day: true, duration_minutes: true \} \},/);
   assert.match(loader, /start_time: Date \| null; end_time: Date \| null;/, 'the loaded row\'s window, as read');
   assert.match(loader, /time_of_day: string \| null; duration_minutes: number \| null \}\[\];/, 'the loaded line\'s duration');
@@ -129,7 +129,7 @@ test('D the select names start_time, end_time and the line\'s duration_minutes; 
 test('E a loader row with start_time 10:00 and end_time 18:00 maps to the window\'s JSON, and plannedMinutesOf reads 480 from it; 22:00 → 02:00 is 240; null is null; a line\'s 45 is 45', () => {
   const t = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
   const row = (start: Date | null, end: Date | null, duration: number | null) => toRoutineBudgetInput({
-    id: 'r1', name: 'Work', is_active: true, role: 'execute', end_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=10;BYMINUTE=0;BYSECOND=0', timezone: 'UTC', start_date: null,
+    id: 'r1', name: 'Work', is_active: true, role: 'execute', end_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=10;BYMINUTE=0;BYSECOND=0', timezone: 'UTC', start_date: null, removed_days: [],
     start_time: start, end_time: end,
     steps: [{ id: 's1', is_active: true, budget_amount: null, coa_code: null, step_order: 1, activity: 'Write', time_of_day: null, duration_minutes: duration }],
   } as unknown as RoutineBudgetRow);

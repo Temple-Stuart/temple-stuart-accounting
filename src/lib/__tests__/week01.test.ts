@@ -58,7 +58,7 @@ const routine = (over: Partial<RoutineDayInput> = {}): RoutineDayInput => ({
   timezone: 'Asia/Bangkok',
   schedule_rrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0',
   start_date: null,
-  end_date: null,
+  end_date: null, removed_days: [],
   ...over,
 });
 const NOW = new Date('2026-09-30T20:00:00.000Z'); // Bangkok: Oct 1, 03:00 · Los Angeles: Sep 30, 13:00
@@ -140,7 +140,7 @@ test('T1 the module is pure: no client, no request, no clock', () => {
   const m = code(MODULE);
   assert.doesNotMatch(m, /@prisma\/client|@\/lib\/prisma|next\/server|process\.env|Date\.now\(|new Date\(\s*\)|console\./);
   // DAYBOUNDS-01: the window's names are the Budget's (dayWindow) — the pin moved with them.
-  assert.match(m, /expandBetween\(r\.schedule_rrule, r\.timezone, windowFrom, windowTo, scheduleAnchor\(r\.start_date\)\);/, 'the one anchored expansion');
+  assert.match(m, /expandBetween\(r\.schedule_rrule, r\.timezone, windowFrom, windowTo, r\.removed_days, scheduleAnchor\(r\.start_date\)\);/, 'the one anchored expansion'); // ROW-01 (2026-11-29): with the routine's removed days
   assert.match(m, /instantToZoned\(now, r\.timezone\);/, 'the zone is read first');
 });
 
