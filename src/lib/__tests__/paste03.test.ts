@@ -368,7 +368,7 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
   const again = placedAll(paste, ONE_OFF, saved);
   assert.deepEqual(again[0].kind === 'plan' && [again[0].standing, again[0].stop.key], [true, stop.key]);
   assert.equal(pasteShown(paste, again)[0].sheet[ON_TIME_SHEET_KEYS.indexOf('budget')], BLANK);
-  assert.equal(countsWords(again), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(again), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them'); /* SHEET-03 (2026-11-29): no bookings part — a booking is a one-off (' · 0 bookings' until then) */
   assert.deepEqual(pasteWritesOf(paste.rows, again), []);
 });
 
@@ -539,7 +539,7 @@ test('T15 a row on the charge of its own name that stands — that book, that da
   assert.equal(fresh.shown[0].lands, `${onChargeWords('Museum')} · vendor: new to Personal · tag: @gallery.one · a charge on its date: no record · items: planned · ${CHARGE_SAID.join(' · ')}`); // SHEET-01 (2026-11-28): a charge says it takes no record — "not recorded: no Total (USD)" until then
   assert.equal(onChargeWords('Museum'), 'on the charge "Museum", all day, already on the time sheet');
   assert.deepEqual(fresh.writes.map((w) => [w.kind, w.vendor.kind, w.items, w.kind === 'stop' ? w.record : 'one-off']), [['stop', 'new', 'two tickets', null]]);
-  assert.equal(countsWords(fresh.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(fresh.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
   // An earlier row of the paste on it: the second is refused, naming the first.
   const two = landOn(onSheet([chargeRow()]), MUSEUM, MUSEUM);
   assert.deepEqual(two.placements[1].kind === 'refused' && [two.placements[1].head, two.placements[1].why], ['Type', stopTakenWords(2, 'Museum')]);
@@ -575,5 +575,5 @@ test('T15 a row on the charge of its own name that stands — that book, that da
   const again = landOn(saved, MUSEUM_FULL);
   assert.deepEqual(again.placements[0].kind === 'plan' && [again.placements[0].vendor, again.placements[0].items, again.placements[0].tag, again.placements[0].notWritten], [{ kind: 'none' }, null, null, CHARGE_SAID]);
   assert.deepEqual(again.writes, []);
-  assert.equal(countsWords(again.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(again.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
 });

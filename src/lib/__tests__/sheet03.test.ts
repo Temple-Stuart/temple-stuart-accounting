@@ -7,6 +7,10 @@
  * opens ONE box holding both days; "+ expense" takes them in two boxes after BUDGET; FREQUENCY on a covered one-off is refused, and so are
  * COVERS and an END DATE on a recurring "+ expense" row.
  *
+ * PART 2 — THE PASTE PLACES BOOKINGS. A pasted row whose Days is more than 1 is placed as a new one-off by "+ expense"'s own rule: its END DATE its
+ * End Date (blank — its Start Date), its COVERS its Covers From and Covers To, its BUDGET its Total (USD). Those three cells are read on a booking
+ * alone, each refusal on its own cell; a kind picked as a plan refuses a booking; a booking already on the sheet lands on it and keeps its days and price.
+ *
  * HERMETIC: the sheet is driven over a fixture built the Budget's own way (budget/days.ts buildRoutineBudgetLines) — no database, no
  * network, the only clock the `now` handed in. Every plan, place, amount and day below is made up. Source is read with comments stripped
  * (the reader law); no pin names a line number.
@@ -23,11 +27,16 @@ import type { RoutineWords } from '../budget/planLines';
 import { BudgetInputError, toReportEntity, toRoutinePlanInput, type RoutineRow } from '../budget/reportInputs';
 import { ROUTINE_BUDGET_SELECT, toRoutineBudgetInput, type RoutineBudgetRow } from '../operations/routineBudgetInputs';
 import { COVERS_BOTH_WORDS, COVERS_ONE_OFF_WORDS, COVERS_ORDER_WORDS, isOnceRRule } from '../operations/rruleHelpers';
+import {
+  BOOKING_BUDGET_WORDS, BOOKING_PLAN_WORDS, BOOKING_PRICE_WORDS, CHARGE_TOTAL_WORDS, ON_TIME_SHEET_KEYS, PASTE_BOOKING_HEADS, PASTE_READ_HEADS, PASTE_WORKED_OUT_HEADS, TOTAL_AHEAD_WORDS,
+  blankCellWords, bookingCoversStandWords, bookingDaysWords, bookingPriceStandsWords, countsWords, dayTypedWords as pasteDayWords, kindKeyOf, notReadLines, pasteKindsOf, pasteShown, placePaste, readPaste,
+  type Paste, type PasteContext, type PastePick, type PastePlacement,
+} from '../operations/pasteRows';
 import ColumnBox from '../../components/workbench/operations/ledger/ColumnBox';
 import {
   COVERS_BOX_WORDS, COVERS_ONE_BLANK_WORDS, COVERS_RECURRING_WORDS, COVERS_REPEAT_WORDS, EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, LEDGER_COLUMNS,
   LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, MONEY_HEAD_WORDS, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, NO_MONEY_FILTER, NO_VALUE_FILTER, PLAN_CELLS,
-  RECURRING_END_DATE_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, boxTextOf, cellCentsOf, cellOpens, cellWordsOf, columnKind, coversDaysOf, coversPickOf,
+  AMOUNT_ZERO_WORDS, RECURRING_END_DATE_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, boxTextOf, budgetCellWords, endDateBeforeWords, lengthMinutesOf, cellCentsOf, cellOpens, cellWordsOf, columnKind, coversDaysOf, coversPickOf,
   coversPickText, coversUnreadWords, dailyCostCentsOf, dayTypedWords, expenseInput, headWordOf, ledgerCsv, ledgerOf, oneOffBody, planCellWrite,
   planMinutesOf, routineClocksOf, routineSchedulesOf, sortRows, type LedgerEditingPlan, type LedgerInput, type LedgerSheetRow,
 } from '../operations/ledger';
@@ -323,4 +332,125 @@ test('P1-T10 the migration, read as text: two nullable DATE columns and one CHEC
   const schema = code('prisma/schema.prisma');
   assert.match(schema, /\n {2}covers_from {19}DateTime\? @db\.Date\n {2}covers_to {21}DateTime\? @db\.Date\n/);
   assert.doesNotMatch(schema, /covers_check/, 'schema.prisma holds no CHECK');
+});
+
+// ── PART 2 · THE PASTE PLACES BOOKINGS ───────────────────────────────────────
+
+const PASTE_HEADS = [...PASTE_READ_HEADS, ...PASTE_BOOKING_HEADS] as const;
+type Typed = Partial<Record<(typeof PASTE_HEADS)[number], string>>;
+/** The rows under a header that carries every read column and a booking's three. */
+const pasted = (...rows: readonly Typed[]): Paste => {
+  const read = readPaste([PASTE_HEADS.join('\t'), ...rows.map((typed) => PASTE_HEADS.map((head) => (head in typed ? typed[head] : '')).join('\t'))].join('\n'));
+  if (!read.ok) return assert.fail(`refused: ${read.words}`);
+  return read.value;
+};
+const PASTE_CONTEXT: PasteContext = {
+  books: [{ id: 'P', name: 'Home', entityType: 'personal' }], sheet: [], recording: {}, charts: { P: [{ id: 'acct-6400', code: '6400', name: 'Travel' }] }, subAccounts: { P: [] },
+  vendors: [], zone: ZONE, now: NOW,
+};
+const UNDER_TRAVEL: PastePick = { kind: 'oneOff', code: '6400' };
+/** The paste placed, every kind read picked as `pick`. */
+const placedAll = (paste: Paste, pick: PastePick, context: PasteContext = PASTE_CONTEXT): PastePlacement[] => {
+  const picks: Record<string, PastePick> = {};
+  for (const row of paste.rows) if (row.kind === 'read') picks[kindKeyOf(row.cells)] = pick;
+  return placePaste(paste, picks, context);
+};
+const one = (typed: Typed, pick: PastePick = UNDER_TRAVEL, context: PasteContext = PASTE_CONTEXT): PastePlacement => placedAll(pasted(typed), pick, context)[0];
+/** The stay as his sheet holds it: $100.00 over three nights. */
+const STAY: Typed = { 'Start Date': '6/28/27', 'Start Time': '3:00 PM', Category: 'Travel', Entity: 'Personal', Type: 'Harbor Hostel', 'Total (USD)': '$100.00', Days: '3', 'Covers From': '6/28/27', 'Covers To': '7/1/27' };
+/** The rental: $500.00 over thirty nights across a month's end, no Start Time — a charge on its date. */
+const RENTAL: Typed = { 'Start Date': '7/20/27', Category: 'Travel', Entity: 'Personal', Type: 'Moped Hire', 'Total (USD)': '$500.00', Days: '30', 'Covers From': '7/20/27', 'Covers To': '8/19/27' };
+const refusal = (placement: PastePlacement): [string, string] => (placement.kind === 'refused' ? [placement.head, placement.why] : assert.fail(`placed as ${placement.kind}`));
+
+test('P2-T1 the heads: End Date, Covers From and Covers To leave the worked-out list — read on a booking alone, said on their own line; Daily Cost (USD) stays worked out; none is ever "not one of the sheet’s columns"', () => {
+  assert.deepEqual([...PASTE_BOOKING_HEADS], ['End Date', 'Covers From', 'Covers To']);
+  assert.deepEqual([...PASTE_WORKED_OUT_HEADS], ['Daily Cost (USD)', 'Under/Over']);
+  const paste = pasted(STAY);
+  assert.deepEqual([paste.booking, paste.workedOut, paste.unknown], [['End Date', 'Covers From', 'Covers To'], [], []]);
+  assert.deepEqual(notReadLines(paste), ['read on a booking alone (Days more than 1): End Date, Covers From, Covers To']);
+  const sheetCopy = readPaste(['Start Date\tCategory\tEntity\tType\tVendor\tcovers to\tDaily Cost (USD)\tEND DATE', '6/28/27\tTravel\tPersonal\tHarbor Hostel\t\t7/1/27\t$33.33\t'].join('\n'));
+  if (!sheetCopy.ok) return assert.fail(sheetCopy.words);
+  assert.deepEqual(notReadLines(sheetCopy.value), ["worked out by the app, or a booking's — not read: Daily Cost (USD)", 'read on a booking alone (Days more than 1): End Date, Covers To'], 'each list on its own line, by the sheet’s own head words, in either case');
+  assert.equal(readPaste(`${PASTE_HEADS.join('\t')}\tcovers from\n6/28/27`).ok, false, 'a booking’s head twice is refused as a read one twice is');
+});
+
+test('P2-T2 a booking is placed as a new one-off by "+ expense"’s rule — END DATE its End Date (blank: its Start Date), COVERS its two days, BUDGET its Total (USD); its Total is not said as unwritten; a charge on its date too; past its time, recorded as any one-off', () => {
+  const stay = one(STAY);
+  if (stay.kind !== 'oneOff') return assert.fail(`placed as ${stay.kind}`);
+  assert.deepEqual([stay.values.day, stay.values.endDate, stay.values.covers, stay.values.amount, stay.budgetCents, stay.start, stay.minutes], ['2027-06-28', '2027-06-28', { from: '2027-06-28', to: '2027-07-01' }, '100.00', 10000, '15:00', null]);
+  assert.deepEqual([stay.happened, stay.notWritten], [{ kind: 'planned' }, []], 'still ahead — and its Total (USD) is written, as its price: not said');
+  const body = oneOffBody(stay.values);
+  assert.deepEqual([body.covers_from, body.covers_to, body.end_date, body.lines[0].budget_amount], ['2027-06-28', '2027-07-01', '2027-06-28', '100.00'], 'the save sends the days and the price');
+  const shown = pasteShown(pasted(STAY), [stay])[0];
+  assert.equal(shown.sheet[ON_TIME_SHEET_KEYS.indexOf('budget')], budgetCellWords(10000));
+  // An End Date and an End Time: the stop runs to that day and clock — its minutes the sheet's own length, so its END DATE is the End Date it holds.
+  const timed = one({ ...STAY, 'End Date': '7/1/27', 'End Time': '11:00 AM' });
+  if (timed.kind !== 'oneOff') return assert.fail(`placed as ${timed.kind}`);
+  assert.deepEqual([timed.values.endDate, timed.end, timed.minutes], ['2027-07-01', '11:00', lengthMinutesOf('2027-06-28', '15:00', '2027-07-01', '11:00')]);
+  assert.equal(timed.minutes, 3 * 1440 - 240);
+  // A booking with no Start Time is a charge on its date: its Total (USD) its price, never said as unwritten.
+  const rental = one(RENTAL);
+  if (rental.kind !== 'oneOff') return assert.fail(`placed as ${rental.kind}`);
+  assert.deepEqual([rental.start, rental.values.covers, rental.budgetCents, rental.notWritten], [null, { from: '2027-07-20', to: '2027-08-19' }, 50000, []]);
+  assert.ok(!rental.notWritten.includes(CHARGE_TOTAL_WORDS) && !stay.notWritten.includes(TOTAL_AHEAD_WORDS));
+  // Past its time: recorded went with its Total (USD), as any one-off of the paste is.
+  const late = one(STAY, UNDER_TRAVEL, { ...PASTE_CONTEXT, now: new Date('2027-07-10T12:00:00.000Z') });
+  if (late.kind !== 'oneOff') return assert.fail(`placed as ${late.kind}`);
+  assert.deepEqual([late.happened, late.values.actualCents, late.budgetCents], [{ kind: 'went', cents: 10000, items: null, notes: null }, 10000, 10000]);
+  assert.equal(countsWords([stay, rental]), '2 rows read · 0 on a plan · 2 one-offs (2 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them', 'a booking is counted as a one-off');
+});
+
+test('P2-T3 each refusal on its own cell: Covers From or Covers To blank or no day (the paste’s words for a day); Days not the nights they cover; no Total (USD); a Budget (USD) typed; an End Date that is no day or before Start Date; Total (USD) 0; a kind picked as a plan', () => {
+  assert.deepEqual(refusal(one({ ...STAY, 'Covers From': '' })), ['Covers From', blankCellWords('Covers From')]);
+  assert.deepEqual(refusal(one({ ...STAY, 'Covers To': '' })), ['Covers To', blankCellWords('Covers To')]);
+  assert.deepEqual(refusal(one({ ...STAY, 'Covers To': '8/32/27' })), ['Covers To', pasteDayWords('8/32/27')]);
+  assert.equal(pasteDayWords('8/32/27'), '"8/32/27" is not a day (M/D/YY)');
+  assert.deepEqual(refusal(one({ ...STAY, Days: '4' })), ['Days', bookingDaysWords(4, 3)]);
+  assert.equal(bookingDaysWords(4, 3), 'Days 4 is not Covers To less Covers From (3)');
+  assert.deepEqual(refusal(one({ ...STAY, 'Covers From': '7/1/27', 'Covers To': '6/28/27' })), ['Days', 'Days 3 is not Covers To less Covers From (-3)'], 'days the wrong way round never match a Days above 1');
+  assert.deepEqual(refusal(one({ ...STAY, 'Total (USD)': '' })), ['Total (USD)', BOOKING_PRICE_WORDS]);
+  assert.equal(BOOKING_PRICE_WORDS, "a booking's price is its Total (USD) — blank here");
+  assert.deepEqual(refusal(one({ ...STAY, 'Budget (USD)': '$90.00' })), ['Budget (USD)', BOOKING_BUDGET_WORDS]);
+  assert.equal(BOOKING_BUDGET_WORDS, "a booking's budget is its price, its Total (USD) — leave Budget (USD) blank");
+  assert.deepEqual(refusal(one({ ...STAY, 'End Date': 'checkout' })), ['End Date', pasteDayWords('checkout')]);
+  assert.deepEqual(refusal(one({ ...STAY, 'End Date': '6/27/27' })), ['End Date', endDateBeforeWords('2027-06-28', '2027-06-27')], '"+ expense"’s own words, under the cell it was filled from');
+  assert.deepEqual(refusal(one({ ...STAY, 'Total (USD)': '0' })), ['Total (USD)', AMOUNT_ZERO_WORDS], 'its price is its BUDGET — refused under the Total (USD)');
+  assert.deepEqual(refusal(one(STAY, { kind: 'plan', plan: 'Harbor Hostel' })), ['Category', BOOKING_PLAN_WORDS]);
+  assert.equal(BOOKING_PLAN_WORDS, 'a booking is a one-off — pick an account for its kind');
+});
+
+test('P2-T4 a booking already on the sheet lands on it as any row does — its COVERS and its price are not written over, each said only when the row’s differ', () => {
+  const onSheet: PasteContext = { ...PASTE_CONTEXT, sheet: ledger.sheet, recording: ledger.recording };
+  const same = one(STAY, UNDER_TRAVEL, onSheet);
+  if (same.kind !== 'plan') return assert.fail(`placed as ${same.kind}`);
+  assert.deepEqual([same.standing, same.stop.key, same.notWritten], [true, HOSTEL.key, [TOTAL_AHEAD_WORDS]], 'the same days and price: nothing said of them');
+  const other = one({ ...STAY, Days: '4', 'Covers To': '7/2/27', 'Total (USD)': '$120.00' }, UNDER_TRAVEL, onSheet);
+  if (other.kind !== 'plan') return assert.fail(`placed as ${other.kind}`);
+  assert.deepEqual(other.notWritten, [TOTAL_AHEAD_WORDS, bookingCoversStandWords({ from: '2027-06-28', to: '2027-07-01' }), bookingPriceStandsWords(10000)]);
+  assert.equal(bookingCoversStandWords({ from: '2027-06-28', to: '2027-07-01' }), 'Covers From, Covers To — not written: this stop already stands covering 2027-06-28 to 2027-07-01 — the paste does not change the days a booking covers');
+  assert.equal(bookingPriceStandsWords(10000), 'Total (USD) — not written as its price: this stop already stands at $100.00 — the paste does not change a price');
+  // A stop that covers nothing, at the same price: its days are said, its price is not.
+  const flight = one({ 'Start Date': '6/28/27', 'Start Time': '7:00 AM', Category: 'Travel', Entity: 'Personal', Type: 'Coast Air', 'Total (USD)': '$85.00', Days: '2', 'Covers From': '6/28/27', 'Covers To': '6/30/27' }, UNDER_TRAVEL, onSheet);
+  if (flight.kind !== 'plan') return assert.fail(`placed as ${flight.kind}`);
+  assert.deepEqual([flight.stop.key, flight.notWritten], [AIR.key, [TOTAL_AHEAD_WORDS, bookingCoversStandWords(null)]]);
+  assert.equal(bookingCoversStandWords(null), 'Covers From, Covers To — not written: this stop already stands covering no days — the paste does not change the days a booking covers');
+});
+
+test('P2-T5 any other row reads no End Date, Covers From or Covers To — whatever they hold; Days of 1 is no booking', () => {
+  const plain: Typed = { 'Start Date': '6/28/27', 'Start Time': '7:00 AM', Category: 'Travel', Entity: 'Personal', Type: 'Coast Air', 'Budget (USD)': '85', 'End Date': 'next week', 'Covers From': 'soon', 'Covers To': '??' };
+  for (const typed of [plain, { ...plain, Days: '1' }]) {
+    const [row] = pasted(typed).rows;
+    if (row.kind !== 'read') return assert.fail(`not read: ${row.kind}`);
+    assert.equal(row.cells.booking, null);
+    const placed = one(typed);
+    if (placed.kind !== 'oneOff') return assert.fail(`placed as ${placed.kind}`);
+    assert.deepEqual([placed.values.endDate, placed.values.covers, placed.budgetCents], ['2027-06-28', null, 8500], 'its END DATE its Start Date; no days; its BUDGET its Budget (USD), as before');
+  }
+});
+
+test('P2-T6 the kinds: a booking’s kind is listed with the others — a booking and a stop of one Entity, Category and Type are one kind', () => {
+  const paste = pasted(STAY, { ...STAY, Days: '', 'Covers From': '', 'Covers To': '', 'Start Date': '7/5/27', 'Budget (USD)': '30' }, RENTAL);
+  const kinds = pasteKindsOf(paste);
+  assert.deepEqual(kinds.map((kind) => [kind.label, kind.rows]), [['Personal · Travel › Harbor Hostel', 2], ['Personal · Travel › Moped Hire', 1]]);
+  assert.equal(kinds[0].key, kindKeyOf({ entity: 'Personal', category: 'Travel', type: 'Harbor Hostel' }));
 });

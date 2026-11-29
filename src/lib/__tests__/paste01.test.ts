@@ -21,9 +21,9 @@ import { PLANNED_WORD, WENT_WORD, headWordOf, type LedgerPlanRow, type LedgerRec
 import * as rule from '../operations/pasteRows';
 import * as saveRule from '../operations/pasteSave';
 import {
-  ALREADY_RECORDED_WORDS, AMOUNT_MOST_WORDS, BLANK_DATE_WORDS, BOOKING_WORDS, ITEMS_CONTROL_WORDS, ITEMS_LONG_WORDS, ITEMS_NO_VENDOR_WORDS, // COALEVELS-01 (2026-11-27): ITEMS_AHEAD_WORDS and ITEMS_NO_TOTAL_WORDS are gone — the Items of a row that makes no record are planned items
+  ALREADY_RECORDED_WORDS, AMOUNT_MOST_WORDS, BLANK_DATE_WORDS, BOOKING_PLAN_WORDS, ITEMS_CONTROL_WORDS, ITEMS_LONG_WORDS, ITEMS_NO_VENDOR_WORDS, // COALEVELS-01 (2026-11-27): ITEMS_AHEAD_WORDS and ITEMS_NO_TOTAL_WORDS are gone — the Items of a row that makes no record are planned items
   LANDS_WORDS, NOTHING_PASTED_WORDS, NO_ROW_WORDS, NO_TOTAL_WORDS, ONE_OFF_ZERO_BUDGET_WORDS, CHARGE_TOTAL_WORDS, ON_TIME_SHEET_COLUMNS, ON_TIME_SHEET_KEYS, ON_TIME_SHEET_WORDS,
-  PASTE_NO_COLUMN_HEADS, PASTE_READ_HEADS, PASTE_REQUIRED_HEADS, PASTE_WORKED_OUT_HEADS, PLANNED_AHEAD_WORDS, RECORDED_NOT_WRITTEN_WORDS, TOTAL_AHEAD_WORDS, UNCLOSED_QUOTE_WORDS, YOUR_SHEET_COLUMNS, YOUR_SHEET_WORDS,
+  PASTE_BOOKING_HEADS, PASTE_NO_COLUMN_HEADS, PASTE_READ_HEADS, PASTE_REQUIRED_HEADS, PASTE_WORKED_OUT_HEADS, PLANNED_AHEAD_WORDS, RECORDED_NOT_WRITTEN_WORDS, TOTAL_AHEAD_WORDS, UNCLOSED_QUOTE_WORDS, YOUR_SHEET_COLUMNS, YOUR_SHEET_WORDS,
   accountWords, blankCellWords, bookNamed, chartOf, chartUnreadWords, countsWords, kindKeyOf, notReadLines, offeredBooksOf, pasteKindsOf, pasteShown, pasteSpanOf, pastedVendorOf,
   pickOfValue, pickOffersOf, pickValueOf, placePaste, plansOf, readAmountCell, readClockCell, readDayCell, readDaysCell, readPaste, splitPaste, vendorsUnreadWords,
   type Paste, type PasteContext, type PasteHead, type PastePick, type PastePlacement, type PasteRow,
@@ -195,13 +195,13 @@ test('T2 an amount: an optional $, digits with optional thousands commas, at mos
 
 // ── T3 · THE HEADER AND THE PASTE (rulings A.1 and A.3) ──────────────────────
 
-test('T3 the columns: the fourteen read (COALEVELS-01, 2026-11-27 — eleven until then), the five required, and the two lists named and not read — the sheet’s own head words', () => {
+test('T3 the columns: the fourteen read (COALEVELS-01, 2026-11-27 — eleven until then), the five required, and the two lists named and not read — the sheet’s own head words (SHEET-03, 2026-11-29: and a booking’s three, read on a booking alone)', () => {
   assert.deepEqual([...PASTE_READ_HEADS], ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Instagram Tag', 'Total (USD)', 'Budget (USD)', 'Days']); // COALEVELS-01 (2026-11-27): fourteen — Location before Category, Notes after Items, Instagram Tag after Vendor
   assert.deepEqual([...PASTE_REQUIRED_HEADS], ['Start Date', 'Category', 'Entity', 'Type', 'Vendor']);
   assert.deepEqual([...PASTE_NO_COLUMN_HEADS], ['Currency', 'Total']); // COALEVELS-01 (2026-11-27): two — the Instagram Tag, the Location and the Notes are read now
-  assert.deepEqual([...PASTE_WORKED_OUT_HEADS], ['End Date', 'Covers From', 'Covers To', 'Daily Cost (USD)', 'Under/Over']); // SHEET-01 (2026-11-28): five — the Trip Name is read as the paste's trips (PASTE_TRIP_HEAD), a known head; six until then
-  assert.ok(PASTE_REQUIRED_HEADS.every((head) => PASTE_READ_HEADS.includes(head)), 'a required head is a read one');
-  const all = [...PASTE_READ_HEADS, ...PASTE_NO_COLUMN_HEADS, ...PASTE_WORKED_OUT_HEADS].map((head) => head.toLowerCase());
+  assert.deepEqual([...PASTE_WORKED_OUT_HEADS], ['Daily Cost (USD)', 'Under/Over']); assert.deepEqual([...PASTE_BOOKING_HEADS], ['End Date', 'Covers From', 'Covers To']); // SHEET-03 (2026-11-29): two — End Date, Covers From and Covers To are read on a booking alone (PASTE_BOOKING_HEADS); five until then · SHEET-01 (2026-11-28): five — the Trip Name is read as the paste's trips (PASTE_TRIP_HEAD), a known head; six until then
+  assert.ok(PASTE_REQUIRED_HEADS.every((head) => (PASTE_READ_HEADS as readonly string[]).includes(head)), 'a required head is a read one'); // SHEET-03 (2026-11-29): a head may be a booking's too — read as text
+  const all = [...PASTE_READ_HEADS, ...PASTE_BOOKING_HEADS, ...PASTE_NO_COLUMN_HEADS, ...PASTE_WORKED_OUT_HEADS].map((head) => head.toLowerCase());
   assert.equal(new Set(all).size, all.length, 'no head word is in two lists');
 });
 
@@ -229,16 +229,16 @@ test('T3 the header is matched by the sheet’s own head words, ignoring case an
   const [row] = read.value.rows;
   assert.equal(row.kind, 'read');
   if (row.kind !== 'read') return;
-  assert.deepEqual(row.cells, { day: MON, start: null, end: null, location: null, category: 'Dining', entity: 'Personal', type: 'Lunch', items: null, notes: 'a note', vendor: 'Oat House', tag: null, totalCents: 690, budgetCents: null, days: null }, 'the optional columns the header does not carry are blank'); // COALEVELS-01 (2026-11-27): this paste carries a Notes column — it is read now; the Location and the tag, which it does not carry, are none
+  assert.deepEqual(row.cells, { day: MON, start: null, end: null, location: null, category: 'Dining', entity: 'Personal', type: 'Lunch', items: null, notes: 'a note', vendor: 'Oat House', tag: null, totalCents: 690, budgetCents: null, days: null, booking: null }, 'the optional columns the header does not carry are blank'); // SHEET-03 (2026-11-29): and no booking's cells — its Days is not more than 1 · COALEVELS-01 (2026-11-27): this paste carries a Notes column — it is read now; the Location and the tag, which it does not carry, are none
   // The columns not read: the sheet's own two lists by their head words and in their order; any other head as it was typed, once.
-  assert.deepEqual([read.value.noColumn, read.value.workedOut, read.value.unknown], [['Currency'], ['End Date', 'Under/Over'], ['Mood']]); // COALEVELS-01 (2026-11-27): Notes is read — no longer named among the columns with no column
+  assert.deepEqual([read.value.noColumn, read.value.workedOut, read.value.booking, read.value.unknown], [['Currency'], ['Under/Over'], ['End Date'], ['Mood']]); // SHEET-03 (2026-11-29): End Date is a booking's, read on a booking alone — named on its own line · COALEVELS-01 (2026-11-27): Notes is read — no longer named among the columns with no column
   assert.deepEqual(notReadLines(read.value), [
     'no column for these yet — not read: Currency',
-    "worked out by the app, or a booking's — not read: End Date, Under/Over",
+    "worked out by the app, or a booking's — not read: Under/Over", 'read on a booking alone (Days more than 1): End Date', // SHEET-03 (2026-11-29): End Date on its own line
     "not one of the sheet's columns — not read: Mood",
   ]);
   assert.deepEqual(notReadLines(pasteOf(LUNCH)), [], 'a line is said only when it names a column');
-  assert.deepEqual(notReadLines({ noColumn: ['Currency'], workedOut: [], unknown: [] }), ['no column for these yet — not read: Currency']); // COALEVELS-01 (2026-11-27): the example names a head that still has no column
+  assert.deepEqual(notReadLines({ noColumn: ['Currency'], workedOut: [], unknown: [], booking: [] }), ['no column for these yet — not read: Currency']); // SHEET-03 (2026-11-29): and a booking's — none here // COALEVELS-01 (2026-11-27): the example names a head that still has no column
 });
 
 test('T3 a row’s number is its line in the paste, the header being row 1: a blank line is skipped and still counted; a row shorter than the header ends in blank cells', () => {
@@ -256,10 +256,10 @@ test('T4 a row, read: every cell trimmed and its spaces collapsed; a blank cell 
   const row = rowOf({ 'Start Date': ' 5/10/27 ', 'Start Time': '12:30  PM', 'End Time': '13:00', Category: ' Dining ', Entity: 'personal', Type: 'Lunch  special', Items: '"two   kinds\nof\tsoup"', Vendor: '  Oat   House ', 'Total (USD)': ' $6.90 ', 'Budget (USD)': '6.5', Days: '1' });
   assert.equal(row.kind, 'read');
   if (row.kind !== 'read') return;
-  assert.deepEqual(row.cells, { day: MON, start: '12:30', end: '13:00', location: null, category: 'Dining', entity: 'personal', type: 'Lunch special', items: 'two kinds of soup', notes: null, vendor: 'Oat House', tag: null, totalCents: 690, budgetCents: 650, days: 1 }); // COALEVELS-01 (2026-11-27): a row's cells hold its Location, its notes and its vendor's tag — none typed here
+  assert.deepEqual(row.cells, { day: MON, start: '12:30', end: '13:00', location: null, category: 'Dining', entity: 'personal', type: 'Lunch special', items: 'two kinds of soup', notes: null, vendor: 'Oat House', tag: null, totalCents: 690, budgetCents: 650, days: 1, booking: null }); /* SHEET-03 (2026-11-29): Days 1 — no booking */ // COALEVELS-01 (2026-11-27): a row's cells hold its Location, its notes and its vendor's tag — none typed here
   assert.deepEqual(row.typed, { date: '5/10/27', start: '12:30 PM', end: '13:00', entity: 'personal', location: '', category: 'Dining', type: 'Lunch special', vendor: 'Oat House', tag: '', items: 'two kinds of soup', notes: '', total: '$6.90' }, 'as he typed it, cleaned — what YOUR SHEET prints');
   const bare = rowOf({ 'Start Date': '5/10/27', Category: 'Dining', Entity: 'Personal', Type: 'Lunch' });
-  assert.deepEqual(bare.kind === 'read' && bare.cells, { day: MON, start: null, end: null, location: null, category: 'Dining', entity: 'Personal', type: 'Lunch', items: null, notes: null, vendor: null, tag: null, totalCents: null, budgetCents: null, days: null });
+  assert.deepEqual(bare.kind === 'read' && bare.cells, { day: MON, start: null, end: null, location: null, category: 'Dining', entity: 'Personal', type: 'Lunch', items: null, notes: null, vendor: null, tag: null, totalCents: null, budgetCents: null, days: null, booking: null });
 });
 
 test('T4 the first cell that cannot be read is named by its head word, and the row is placed nowhere; a date with nothing on it is read, and is no refusal', () => {
@@ -319,7 +319,7 @@ test('T5 the kinds: a row’s Entity, Category and Type, ignoring case and spaci
     ['Personal · Dining › Lunch', 'Dining › Lunch', 'Personal', 3],
     ['Personal · Fun › Climbing', 'Fun › Climbing', 'Personal', 1],
     ['Business · Dining › Lunch', 'Dining › Lunch', 'Business', 1],
-  ], 'the first row of a kind names it; a booking, a blank date and a refused row are not stops');
+  ], 'the first row of a kind names it; a blank date and a refused row are not counted — the booking here is refused (its Covers From is blank)'); // SHEET-03 (2026-11-29): a booking that is read is counted with its kind (sheet03.test.ts); 'a booking … not stops' until then
   assert.equal(new Set(kinds.map((kind) => kind.key)).size, 3);
   assert.equal(kindKeyOf({ entity: ' PERSONAL', category: 'dining  ', type: 'Lunch' }), kinds[0].key);
   assert.notEqual(kindKeyOf({ entity: 'Personal', category: 'Dining', type: 'Lunch box' }), kinds[0].key);
@@ -512,11 +512,11 @@ test('T8 a one-off, refused: no such account in the book’s chart; no Start Tim
 
 // ── T9 · PLACED NOWHERE (ruling A.7 a to e) ──────────────────────────────────
 
-test('T9 placed nowhere, in the ruling’s order: a booking; a date with nothing on it; no book of that word; two books of one word; no pick — each with its words and its tone', () => {
-  // A booking: its Days is more than 1 — whatever is picked, and before its book is looked for.
+test('T9 placed nowhere, in the ruling’s order: a booking (SHEET-03, 2026-11-29: placed now — this one, its Covers From blank, refused on that cell); a date with nothing on it; no book of that word; two books of one word; no pick — each with its words and its tone', () => {
+  // A booking: its Days is more than 1 — SHEET-03 (2026-11-29): read on itself alone, its Covers From first among its own cells; set aside whatever was picked until then.
   const booking = landed({ 'Start Date': '5/12/27', Category: 'Lodging', Entity: 'Estate', Type: 'Inn', 'Total (USD)': '300', Days: '3' }, ON_PLAN('Lunch'));
-  assert.deepEqual([booking.placement, booking.shown.lands, booking.shown.tone], [{ kind: 'booking' }, BOOKING_WORDS, 'quiet']);
-  assert.equal(BOOKING_WORDS, 'a booking (its Days is more than 1) — bookings are not rows of the time sheet yet');
+  assert.deepEqual([booking.placement, booking.shown.lands, booking.shown.tone], [{ kind: 'refused', head: 'Covers From', why: blankCellWords('Covers From') }, 'Covers From — Covers From is blank', 'refused']); // SHEET-03 (2026-11-29): { kind: 'booking' }, BOOKING_WORDS, 'quiet' until then
+  assert.equal(BOOKING_PLAN_WORDS, 'a booking is a one-off — pick an account for its kind'); // SHEET-03 (2026-11-29): BOOKING_WORDS ('a booking (its Days is more than 1) — bookings are not rows of the time sheet yet') retired
   assert.equal(landed({ ...LUNCH, Days: '1' }, ON_PLAN('Lunch')).placement.kind, 'plan', 'Days of 1 is a stop');
   // A date with nothing on it.
   const blank = landed({ 'Start Date': '5/12/27' }, null);
@@ -583,7 +583,7 @@ test('T11 the table: YOUR SHEET’s eleven columns (COALEVELS-01, 2026-11-27 —
   assert.throws(() => pasteShown(paste, placed.slice(1)), /pasteRows: 2 placements for 3 rows — one placement a row/);
 });
 
-test('T11 the counts, one line — every row counted once, under what became of it; "row read", "one-off", "booking" and "date with nothing on it" for one', () => {
+test('T11 the counts, one line — every row counted once, under what became of it; "row read", "one-off" and "date with nothing on it" for one (SHEET-03, 2026-11-29: "booking" gone — a booking is a one-off)', () => {
   const paste = pasteOf(
     LUNCH,
     { ...LUNCH, Items: 'again' },
@@ -597,17 +597,17 @@ test('T11 the counts, one line — every row counted once, under what became of 
     { 'Start Date': 'soon' },
   );
   const key = (category: string, type: string): string => kindKeyOf({ entity: 'Personal', category, type });
-  assert.equal(countsWords(placePaste(paste, {}, CONTEXT)), '10 rows read · 0 on a plan · 0 one-offs · 1 booking · 6 waiting for a pick · 1 that cannot be placed · 2 dates with nothing on them');
+  assert.equal(countsWords(placePaste(paste, {}, CONTEXT)), '10 rows read · 0 on a plan · 0 one-offs · 6 waiting for a pick · 2 that cannot be placed · 2 dates with nothing on them'); // SHEET-03 (2026-11-29): the booking row (no Covers From) refused; '… · 1 booking · … · 1 that cannot be placed · …' until then
   const picks = { [key('Dining', 'Lunch')]: ON_PLAN('Lunch'), [key('Dining', 'Tea')]: ON_PLAN('Tea'), [key('Fun', 'Climbing')]: ONE_OFF('6200') };
   const placed = placePaste(paste, picks, CONTEXT);
-  assert.deepEqual(placed.map((p) => p.kind), ['plan', 'refused', 'plan', 'oneOff', 'oneOff', 'booking', 'blank', 'blank', 'pick', 'refused']);
+  assert.deepEqual(placed.map((p) => p.kind), ['plan', 'refused', 'plan', 'oneOff', 'oneOff', 'refused', 'blank', 'blank', 'pick', 'refused']); // SHEET-03 (2026-11-29): the sixth, a booking with no Covers From, refused — 'booking' until then
   // PASTE-02 (Alex, 2026-11-27, ruling A.5): the one-offs say how many are new — '2 one-offs' and '1 one-off' until then; with none the line still reads '0 one-offs'.
-  assert.equal(countsWords(placed), '10 rows read · 2 on a plan · 2 one-offs (2 new) · 1 booking · 1 waiting for a pick · 2 that cannot be placed · 2 dates with nothing on them');
+  assert.equal(countsWords(placed), '10 rows read · 2 on a plan · 2 one-offs (2 new) · 1 waiting for a pick · 3 that cannot be placed · 2 dates with nothing on them'); // SHEET-03 (2026-11-29): no bookings part — '… · 1 booking · … · 2 that cannot be placed · …' until then
   // The singulars.
-  assert.equal(countsWords(placePaste(pasteOf({ 'Start Date': '5/12/27' }), {}, CONTEXT)), '1 row read · 0 on a plan · 0 one-offs · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 1 date with nothing on it');
-  assert.equal(landed({ 'Start Date': '5/10/27', 'Start Time': '8:00 PM', Category: 'Fun', Entity: 'Personal', Type: 'Climbing', 'Budget (USD)': '18' }, ONE_OFF('6200')).counts, '1 row read · 0 on a plan · 1 one-off (1 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
-  assert.equal(landed(LUNCH, ON_PLAN('Lunch')).counts, '1 row read · 1 on a plan · 0 one-offs · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
-  // Every row is counted once: the six after "rows read" add up to it.
+  assert.equal(countsWords(placePaste(pasteOf({ 'Start Date': '5/12/27' }), {}, CONTEXT)), '1 row read · 0 on a plan · 0 one-offs · 0 waiting for a pick · 0 that cannot be placed · 1 date with nothing on it');
+  assert.equal(landed({ 'Start Date': '5/10/27', 'Start Time': '8:00 PM', Category: 'Fun', Entity: 'Personal', Type: 'Climbing', 'Budget (USD)': '18' }, ONE_OFF('6200')).counts, '1 row read · 0 on a plan · 1 one-off (1 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(landed(LUNCH, ON_PLAN('Lunch')).counts, '1 row read · 1 on a plan · 0 one-offs · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them'); // SHEET-03 (2026-11-29): '0 bookings' gone from every line
+  // Every row is counted once: the five after "rows read" add up to it (SHEET-03 (2026-11-29): six until then, with the bookings).
   const numbers = countsWords(placed).split(' · ').map((part) => Number(part.split(' ')[0]));
   assert.equal(numbers.slice(1).reduce((sum, n) => sum + n, 0), numbers[0]);
   // A pick places every row again: the same paste, the same context, another pick — and nothing handed in is changed.

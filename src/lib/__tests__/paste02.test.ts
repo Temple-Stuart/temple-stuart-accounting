@@ -346,15 +346,15 @@ test('T5 the counts: "on a plan" counts the rows on a plan’s stop; the one-off
   const picks = { [key('Dining', 'Lunch')]: ON_PLAN('Lunch'), [key('Fun', 'Cinema')]: ONE_OFF('6200'), [key('Fun', 'Bowling')]: ONE_OFF('6200') };
   const placed = placePaste(paste, picks, CONTEXT);
   assert.deepEqual(placed.map((p) => (p.kind === 'plan' ? `plan${p.standing ? ', standing' : ''}` : p.kind)), ['plan', 'plan, standing', 'oneOff', 'oneOff', 'blank', 'refused']);
-  assert.equal(countsWords(placed), '6 rows read · 1 on a plan · 3 one-offs (2 new) · 0 bookings · 0 waiting for a pick · 1 that cannot be placed · 1 date with nothing on it');
+  assert.equal(countsWords(placed), '6 rows read · 1 on a plan · 3 one-offs (2 new) · 0 waiting for a pick · 1 that cannot be placed · 1 date with nothing on it'); /* SHEET-03 (2026-11-29): no bookings part — a booking is a one-off (' · 0 bookings' until then) */
   // Every row once: the six after "rows read" add up to it.
   const numbers = countsWords(placed).split(' · ').map((part) => Number(part.split(' ')[0]));
   assert.equal(numbers.slice(1).reduce((sum, n) => sum + n, 0), numbers[0]);
   // The one-offs that are all on stops that stand: none new.
-  assert.equal(countsWords(placePaste(pasteOf(cinema), picks, CONTEXT)), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(placePaste(pasteOf(cinema), picks, CONTEXT)), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
   // The singular, new; the zero.
-  assert.equal(countsWords(placePaste(pasteOf(BOWLING), picks, CONTEXT)), '1 row read · 0 on a plan · 1 one-off (1 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
-  assert.equal(countsWords(placePaste(pasteOf(LUNCH), picks, CONTEXT)), '1 row read · 1 on a plan · 0 one-offs · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(placePaste(pasteOf(BOWLING), picks, CONTEXT)), '1 row read · 0 on a plan · 1 one-off (1 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(placePaste(pasteOf(LUNCH), picks, CONTEXT)), '1 row read · 1 on a plan · 0 one-offs · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
   assert.equal(countsWords(placePaste(pasteOf(BOWLING, { ...BOWLING, 'Start Time': '9:00 PM', Type: 'Cinema', 'End Time': '' }, { ...BOWLING, 'Start Date': '6/12/27' }), { ...picks, [key('Fun', 'Cinema')]: ONE_OFF('6200') }, CONTEXT)).split(' · ')[2], '3 one-offs (2 new)');
   // The title says a save exists.
   assert.equal(PASTE_TITLE_WORDS, 'rows from your sheet — read and placed here; nothing is written until you save');

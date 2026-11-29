@@ -394,10 +394,10 @@ test('P2-T4 the "+ expense" row’s END DATE: a box after START TIME; blank, its
   const stay = expenseInput({ ...DRAFT, time: '', endDate: '2027-05-06' }, ZONE, NOW);
   assert.ok(stay.ok);
   assert.deepEqual([stay.value.allDay, stay.value.endDate, oneOffBody(stay.value).end_date], [true, '2027-05-06', '2027-05-06']);
-  // The blank row draws its box; the paste hands END DATE blank and names it, as STARS, a box it never fills.
+  // The blank row draws its box; the paste hands END DATE blank and names it, as STARS, a box it never fills — SHEET-03 (2026-11-29) (PART 2): on every row but a booking, whose End Date it reads.
   assert.match(code(FORM), /case 'endDate': return <ColumnBox column="endDate" value=\{draft\.endDate\} onChange=\{set\('endDate'\)\} \/>;/);
   const paste = code(PASTE);
-  assert.match(paste, /end: '', tag: '', notes: '', endDate: '', recurring: 'one-time', frequency: '',/); // PART 3 (2026-11-29): RECURRING one-time, FREQUENCY blank
+  assert.match(paste, /end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',\n\s*endDate: cells\.booking === null \|\| cells\.booking\.endDate === null \? '' : cells\.booking\.endDate,/); // SHEET-03 (2026-11-29) (PART 2): END DATE a booking's End Date, blank on any other row — `endDate: ''` among the blanks until then · PART 3 (2026-11-29): RECURRING one-time, FREQUENCY blank
   assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo'>, PasteHead>> = \{/); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO — the paste reads a booking's days in PART 2 · PART 3 (2026-11-29): and RECURRING and FREQUENCY
   assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency' \|\| field === 'coversFrom' \|\| field === 'coversTo'\) throw new Error\(/); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO, handed blank
 });

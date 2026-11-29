@@ -76,7 +76,7 @@ import { addSubAccount, addVendor, createOneOff, readOneOffLine, setLineMinutes,
 
 const box = 'px-1.5 py-0.5 border border-border rounded text-xs';
 const label = 'text-text-faint tracking-wide';
-/** A row's class by its tone, each typed whole: placed in the table's own ink; waiting for a pick amber; refused red; a booking and a blank date muted. */
+/** A row's class by its tone, each typed whole: placed in the table's own ink; waiting for a pick amber; refused red; a blank date muted (SHEET-03, 2026-11-29: a booking is placed now — muted too until then). */
 const ROW_CLASS: Readonly<Record<PasteTone, string>> = {
   placed: 'border-t border-border',
   pick: 'border-t border-border text-brand-amber',
