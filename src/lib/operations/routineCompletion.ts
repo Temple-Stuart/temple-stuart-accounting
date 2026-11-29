@@ -81,6 +81,18 @@ export async function moveCompletions(tx: Tx, input: { readonly userId: string; 
 }
 
 /**
+ * ROW-01 (Alex, 2026-11-29) — A DAY OF A PLAN REMOVED. The routine's completions at the removed instants go with the day (the routines
+ * PATCH's remove, removeDays.ts) — here, because this file is the completions' one writer (TASKS-ONE-02). Read, then deleted, inside the
+ * caller's transaction with the routine held (lockRoutine); answers the rows as they stood, for the audit.
+ */
+export async function removeCompletions(tx: Tx, input: { readonly userId: string; readonly routineId: string; readonly at: readonly Date[] }) {
+  const where = { routine_id: input.routineId, user_id: input.userId, expected_at: { in: [...input.at] } };
+  const rows = await tx.operations_routine_completions.findMany({ where });
+  await tx.operations_routine_completions.deleteMany({ where });
+  return rows;
+}
+
+/**
  * Hold the routine's row for the rest of the transaction, so two writes to the
  * same routine's occurrence (two of its lines, say) take turns — each reads the
  * records the other committed, and the mirror holds. Scoped to the caller; a

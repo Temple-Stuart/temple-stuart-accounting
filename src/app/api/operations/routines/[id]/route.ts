@@ -78,6 +78,14 @@
  * refused; one, and none picked is refused, else the code picked is read by the money rule for the target book (loadPlanBook, planMoney —
  * each row's own amount as stored) and its answer written on the routine and each line that carried the account, beside the book; two or
  * more, refused by name. The audit's metadata and the answer name the account { from, to }.
+ *
+ * ROW-01 (Alex, 2026-11-29) — A DAY OF A REPEATING PLAN IS REMOVED ALONE (HARD GATES 2 and 3: it deletes a day's rows). A body
+ * { remove: { day, after } } carries nothing else (else 400). In ONE transaction, the routine locked and every read and check before the
+ * first write: the plan of the removal (removeDays.ts, pure — a one-off, a day the plan does not happen on, and every day after on its first
+ * day refused by name); a posting in Books linked to a removed instant → 409 by name, nothing written. Then what the removed instants hold
+ * is deleted — their records, their own-day vendor rows (never an every-day row; the vendor law's fourth exception), their completions
+ * (their one writer) — and the plan written: the day among its removed_days, or its end the day before; next_due_at read again. Audited
+ * after the commit as operations_routine_updated, every deleted row's before state in its metadata.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -89,7 +97,7 @@ import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, canonicalZone, clockOfRule, clockOfTime, clockWords, compileFormToRRule, expandForward, isOnceRRule, sameClock, scheduleAnchor, withClock, zoneNotListedWords } from '@/lib/operations/rruleHelpers';
 import { RekeyRefused, rekeyOneOffDate, rekeyPlan, rekeyedWords, occupiedWords, type RekeyCounts, type RekeySchedule } from '@/lib/operations/routineRekey';
-import { lockRoutine, moveCompletions } from '@/lib/operations/routineCompletion'; import { ENTITY_MOVES_ALONE_WORDS, MOVE_VENDOR_RACE_WORDS, MoveRefused, bookMove } from '@/lib/operations/bookMove'; import { bookWordOf } from '@/lib/operations/ledger'; // EDIT-03 (2026-11-29): the book move's plan and words, and the sheet's word for a book
+import { lockRoutine, moveCompletions, removeCompletions } from '@/lib/operations/routineCompletion'; import { ENTITY_MOVES_ALONE_WORDS, MOVE_VENDOR_RACE_WORDS, MoveRefused, bookMove } from '@/lib/operations/bookMove'; import { bookWordOf } from '@/lib/operations/ledger'; import { DAY_LINKED_WORDS, REMOVE_ALONE_WORDS, RemoveRefused, linkedDaysOf, readRemoval, removeDays } from '@/lib/operations/removeDays'; import { asDate } from '@/lib/operations/stay'; // EDIT-03 (2026-11-29): the book move's plan and words, and the sheet's word for a book · ROW-01 (2026-11-29): the removal's plan and words, and a day as its @db.Date
 import { movedWords, stopRecordRowOf, type StopRecordRow } from '@/lib/operations/stopRecord';
 import { parsePlaceInput } from '@/lib/operations/routineInput'; import { readLocationClass } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): the Location's rule — imported on this line so no line the registry cites above it moves
 import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook } from '@/lib/operations/planMoney';
@@ -196,6 +204,65 @@ export async function PATCH(
 
     const body = (await request.json()) as Partial<RoutineForm>;
     const now = new Date();
+
+    // ROW-01 (Alex, 2026-11-29) — HARD GATES 2 and 3: a day of a repeating plan is removed alone (the header's paragraph). The body carries the
+    // removal and nothing else; ONE transaction, the routine locked, every read and check before the first write.
+    if ('remove' in body) {
+      if (Object.keys(body).length !== 1) return NextResponse.json({ error: 'Validation', field: 'remove', message: REMOVE_ALONE_WORDS }, { status: 400 });
+      const read = readRemoval((body as { remove?: unknown }).remove);
+      if (!read.ok) return NextResponse.json({ error: 'Validation', field: 'remove', message: read.words }, { status: 400 });
+      const ask = read.ask;
+      const remove = () => prisma.$transaction(async (tx) => {
+        await lockRoutine(tx, id, user.id);
+        const plan = await tx.operations_routines.findFirst({ where: { id, user_id: user.id }, select: { name: true, schedule_rrule: true, timezone: true, start_date: true, end_date: true, removed_days: true } });
+        if (!plan) throw new Error(`routines PATCH: routine ${id} is not the caller's — the route proved it and holds its lock`);
+        // The routine's plans: itself and every line it has had — archived lines' rows are its days too.
+        const lineIds = (await tx.operations_routine_steps.findMany({ where: { routine_id: id, user_id: user.id }, select: { id: true } })).map((s) => s.id);
+        const planOr = [{ routine_id: id }, ...(lineIds.length > 0 ? [{ step_id: { in: lineIds } }] : [])];
+        const linkOr = [{ target_kind: 'routine', target_id: id }, ...(lineIds.length > 0 ? [{ target_kind: 'routine_line', target_id: { in: lineIds } }] : [])];
+        // Every instant a row of the plan sits at — on a plan with no end, every day after reaches the last of them (removeDays.ts).
+        const held = [
+          ...(await tx.operations_stop_records.findMany({ where: { user_id: user.id, OR: planOr }, select: { occurrence_at: true } })).map((r) => r.occurrence_at),
+          ...(await tx.planned_item_vendors.findMany({ where: { user_id: user.id, occurrence_at: { not: null }, OR: planOr }, select: { occurrence_at: true } })).map((v) => v.occurrence_at as Date),
+          ...(await tx.operations_routine_completions.findMany({ where: { routine_id: id, user_id: user.id }, select: { expected_at: true } })).map((c) => c.expected_at),
+          ...(await tx.planned_item_links.findMany({ where: { user_id: user.id, target_instant: { not: null }, OR: linkOr }, select: { target_instant: true } })).map((l) => l.target_instant as Date),
+        ];
+        const removal = removeDays(plan, ask, held);
+        if (!removal.ok) throw new RemoveRefused(400, removal.words);
+        // A posting in Books linked to a removed instant refuses the whole removal by name — nothing written.
+        const linked = await tx.planned_item_links.findMany({ where: { user_id: user.id, OR: linkOr, target_instant: { in: [...removal.instants] } }, select: { target_instant: true } });
+        if (linked.length > 0) throw new RemoveRefused(409, DAY_LINKED_WORDS(linkedDaysOf(linked.map((l) => l.target_instant as Date), plan.timezone)));
+        // What the removed instants hold, read as it stands (the audit's before state), then deleted: the records, the own-day vendor rows — never a
+        // plan's every-day row (the vendor law's fourth exception) — the completions through their one writer; then the plan.
+        const records = await tx.operations_stop_records.findMany({ where: { user_id: user.id, OR: planOr, occurrence_at: { in: [...removal.instants] } } });
+        const vendorRows = await tx.planned_item_vendors.findMany({ where: { user_id: user.id, OR: planOr, occurrence_at: { in: [...removal.instants] } } });
+        await tx.operations_stop_records.deleteMany({ where: { user_id: user.id, OR: planOr, occurrence_at: { in: [...removal.instants] } } });
+        await tx.planned_item_vendors.deleteMany({ where: { user_id: user.id, OR: planOr, occurrence_at: { in: [...removal.instants] } } });
+        const completions = await removeCompletions(tx, { userId: user.id, routineId: id, at: removal.instants });
+        // The plan: the day among its removed days, or its end the day before — and next_due_at read again with them.
+        const removedDays = 'removedDays' in removal.change ? removal.change.removedDays : plan.removed_days;
+        const endDate = 'endDate' in removal.change ? removal.change.endDate : plan.end_date;
+        const next = expandForward(plan.schedule_rrule, plan.timezone, now, 1, removedDays, scheduleAnchor(plan.start_date), endDate)[0] ?? null;
+        const change = 'removedDays' in removal.change ? { removed_days: removal.change.removedDays.map(asDate) } : { end_date: asDate(removal.change.endDate) };
+        const routine = await tx.operations_routines.update({ where: { id }, data: { ...change, next_due_at: next } });
+        return { routine, records, vendorRows, completions };
+      }, { timeout: 60000 });
+      let removed: Awaited<ReturnType<typeof remove>>;
+      try {
+        removed = await remove();
+      } catch (error) {
+        if (error instanceof RemoveRefused) return NextResponse.json({ error: error.status === 409 ? 'Conflict' : 'Validation', field: 'remove', message: error.words }, { status: error.status });
+        throw error;
+      }
+      // Audited after the commit, as this PATCH audits: the routine before → after, and every deleted row's before state.
+      await writeAuditLog({
+        actor: { user_id: user.id, email: userEmail, type: 'human_user' },
+        action: { type: 'operations_routine_updated', description: `Removed ${ask.day}${ask.after ? ' and every day after' : ''} from routine "${existing.name}"` },
+        target: { table: 'operations_routines', id: removed.routine.id },
+        payload: { before: existing, after: removed.routine, metadata: { removed: { day: ask.day, after: ask.after }, records: removed.records, vendor_rows: removed.vendorRows, completions: removed.completions } },
+      });
+      return NextResponse.json({ routine: removed.routine, removed: { day: ask.day, after: ask.after, records: removed.records.length, vendor_rows: removed.vendorRows.length, completions: removed.completions.length } });
+    }
 
     // EDIT-03 (Alex, 2026-11-29) — HARD GATE 2: ENTITY moves the routine to another book (the header's paragraph). The book named is the
     // caller's, by id AND userId, else the defensive 404. The routine's own book: nothing moved, nothing logged. Another book: the move.

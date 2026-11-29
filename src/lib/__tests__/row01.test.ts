@@ -5,6 +5,9 @@
  * rowDeleteOf; the sheet's frame, ledger/LedgerSection.tsx; its writers, ledger/cellSaves.ts). Each part's tests land in the commit that builds it.
  * PART 2 — a plan can skip a day: operations_routines.removed_days, required by both expansions (src/lib/operations/rruleHelpers.ts
  * expandForward, expandBetween), passed by every caller from the plan's own read.
+ * PART 3 — remove this day, or this day and every day after: the removal's pure plan (src/lib/operations/removeDays.ts), applied by the
+ * routines PATCH's remove in ONE transaction (routines/[id]/route.ts); the vendor law's fourth exception; the ✕'s two answers (ledger.ts
+ * rowDeleteOf, LedgerSection.tsx's ask row, cellSaves.ts deleteRow, ledgerWrites.ts removeDay).
  *
  * HERMETIC, on edit02.test.ts's model — no database, no network, the only clock the one handed in. The rules are DRIVEN directly over made-up
  * rows; the screens are anchored to their source with comments stripped (the reader law). Every plan, vendor, day and amount below is invented.
@@ -12,27 +15,33 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { code } from '../sourceText';
+import { code, comments } from '../sourceText';
 import { buildRoutineBudgetLines, dayWindow, type RoutinePlanInput } from '../budget/days';
 import { buildRoutineOpenLines } from '../budget/openLines';
 import type { RoutineWords } from '../budget/planLines';
 import { expandBetween, expandForward, isOnceRRule, removedDayOf, withoutRemoved } from '../operations/rruleHelpers';
-import { routineDay } from '../operations/routineDay';
+import { routineDay, routineOccurrencesOn } from '../operations/routineDay';
+import { removeCompletions } from '../operations/routineCompletion';
+import {
+  DAY_LINKED_WORDS, ONE_OFF_REMOVE_WORDS, REMOVE_ALONE_WORDS, RemoveRefused, WHOLE_PLAN_WORDS, linkedDaysOf, notPlannedDayWords, readRemoval, removeDays, type RemovalRoutine,
+} from '../operations/removeDays';
 import { occurrenceCheck } from '../operations/linkOccurrence';
 import { planMove, type MoveRoutine } from '../operations/routineMove';
 import { instantToZoned } from '../time';
 import type { StopRecordRow } from '../operations/stopRecord';
 import * as sheet from '../operations/ledger';
 import {
-  CELL_REACH_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, cellOpens, cellReachWords, deleteOneOffQuestion, deleteRecordQuestion, headWordOf, ledgerOf,
+  CELL_REACH_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, cellOpens, cellReachWords, deleteDayQuestion, deleteOneOffQuestion, deleteRecordQuestion, headWordOf, ledgerOf,
   planCellWrite, planMinutesOf, routineClocksOf, rowDeleteOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow, type TypedColumn,
 } from '../operations/ledger';
 import { deleteRow, saveCell } from '../../components/workbench/operations/ledger/cellSaves';
+import { removeDay } from '../../components/workbench/operations/ledger/ledgerWrites';
 
 const SHEET_RULES = 'src/lib/operations/ledger.ts';
 const SECTION = 'src/components/workbench/operations/ledger/LedgerSection.tsx';
 const SAVES = 'src/components/workbench/operations/ledger/cellSaves.ts';
+const WRITERS = 'src/components/workbench/operations/ledger/ledgerWrites.ts';
 
 type Sent = { readonly url: string; readonly method: string; readonly body: unknown };
 /** A stand-in fetch: every request recorded, each answered in turn from the queue handed in — and every answer queued is asked for. */
@@ -203,30 +212,45 @@ test('R3 the line under an open cell names no other day of a plan — every type
   assert.doesNotMatch(rules, /REPEATING_REACH_WORDS/);
 });
 
-// ── R4 · THE ✕ ON A DAY OF A REPEATING PLAN (ruling 1.3) ─────────────────────
+// ── R4 · THE ✕ ON A DAY OF A REPEATING PLAN (ruling 1.3 — re-pointed by ruling 3.4) ──
 
-test('R4 the ✕ on a day of a repeating plan never deletes the plan — it answers the refusal, said on the red line with keep alone, and nothing is sent; a one-off’s ✕ and a record’s are as they were; deletePlanQuestion is gone', async () => {
+test('R4 (re-pointed by PART 3 — until then it answered the refusal in REPEATING_ROW_WORDS, said on the red line with keep alone, nothing sent) the ✕ on a day of a repeating plan never deletes the plan — it asks: remove this day, or this day and every day after, each through the routines PATCH’s remove; a one-off’s ✕ and a record’s are as they were; deletePlanQuestion is gone', async () => {
   const del = (row: LedgerSheetRow) => rowDeleteOf(row, ledger.recording[row.key], ledger.editing[row.key]);
   for (const row of [rowOf('Morning Gym', FRI, false), rowOf('Morning Gym', THU, true), rowOf('Pool Swim', THU, false)]) {
-    assert.deepEqual(del(row), { kind: 'refused', words: REPEATING_ROW_WORDS(planOf(row).routineName) }, row.key);
+    const plan = planOf(row);
+    assert.deepEqual(del(row), { kind: 'day', routineId: plan.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, plan.routineName) }, row.key);
   }
+  // WHAT IT ASKS, typed whole: the row's day, its plan, the two answers — and what goes with the days, and what stays.
+  assert.equal(deleteDayQuestion('Morning Gym', FRI, 'Morning Gym'), 'Morning Gym on 2027-03-05 is a day of the plan "Morning Gym" — remove this day, or this day and every day after? What those days hold — their records and their own vendors — goes with them; the days before stay.');
+  assert.deepEqual([sheet.REMOVE_DAY_WORDS, sheet.REMOVE_DAYS_AFTER_WORDS], ['remove this day', 'this day and every day after']);
   assert.deepEqual(del(rowOf('Lunch', FRI, false)), { kind: 'routine', routineId: 'lunch', question: deleteOneOffQuestion('Lunch', FRI) });
   const kiosk = rowOf('Kiosk', THU, true);
   const held = ledger.recording[kiosk.key];
   assert.ok(held.takes && held.held !== null);
   assert.deepEqual(del(kiosk), { kind: 'record', held: held.takes ? held.held : null, question: deleteRecordQuestion('Kiosk', THU) });
   assert.ok(!('deletePlanQuestion' in sheet), 'the plan’s question is gone — a whole plan is deleted on Expenses alone');
-  // Handed to the writer anyway: the refusal said, nothing sent — no routines DELETE.
+  // Answered — this day, or this day and every day after: the routines PATCH's remove, that alone in its body; never the routines DELETE.
   const gym = del(rowOf('Morning Gym', FRI, false));
   if (gym === null) return assert.fail('no ✕');
-  const run = await standIn([], () => deleteRow(gym));
-  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: REPEATING_ROW_WORDS('Morning Gym') }, 0]);
-  // In the source: the red line says the refusal where the question stands, and draws delete only for a ✕ that is not refused; keep always.
+  const answer = (after: boolean) => deleteRow(gym, after);
+  for (const after of [false, true]) {
+    const run = await standIn([[200, { routine: { id: 'gym' }, removed: { day: FRI, after, records: 0, vendor_rows: 0, completions: 0 } }]], () => answer(after));
+    assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/routines/gym', method: 'PATCH', body: { remove: { day: FRI, after } } }]);
+  }
+  // Refused: the route's words, said on the red line — nothing removed. The writer itself: one request, the answer read the file's one way.
+  const refused = await standIn([[400, { error: 'Validation', field: 'remove', message: WHOLE_PLAN_WORDS('Morning Gym') }]], () => deleteRow(gym, true));
+  assert.deepEqual([refused.result, refused.sent.length], [{ ok: false, words: WHOLE_PLAN_WORDS('Morning Gym') }, 1]);
+  const direct = await standIn([[200, { routine: { id: 'gym' } }]], () => removeDay('gym', THU, false));
+  assert.deepEqual([direct.result, ...direct.sent], [{ ok: true, value: null }, { url: '/api/operations/routines/gym', method: 'PATCH', body: { remove: { day: THU, after: false } } }]);
+  assert.match(code(WRITERS), /export async function removeDay\(routineId: string, day: string, after: boolean\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('PATCH', `\/api\/operations\/routines\/\$\{routineId\}`, \{ remove: \{ day, after \} \}\);\n\s*if \(!answer\.ok\) return answer;\n\s*return \{ ok: true, value: null \};\n\}/);
+  // In the source: the red line asks the question and draws the day's two answers — delete for any other ✕; keep always.
   const s = code(SECTION);
-  assert.ok(s.includes("<span data-ledger-delete-question>{questionOf(row)}</span>{deleteOf(row)?.kind !== 'refused' && <button type=\"button\" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row)} data-ledger-delete-yes>{DELETE_WORDS}</button>}<button type=\"button\" className={chip} onClick={keepRow} data-ledger-delete-keep>{KEEP_WORDS}</button>"));
-  assert.match(s, /const questionOf = \(row: LedgerSheetRow\): string \| null => \{ const target = deleteOf\(row\); return target === null \? null : target\.kind === 'refused' \? target\.words : target\.question; \};/);
-  assert.match(code(SAVES), /if \(target\.kind === 'refused'\) return \{ ok: false, words: target\.words \};\n\s*if \(target\.kind === 'routine'\) return savedOf\(await deleteRoutine\(target\.routineId\)\);/);
-  assert.ok(code(SHEET_RULES).includes("if (editing.plan && !editing.once) return { kind: 'refused', words: REPEATING_ROW_WORDS(editing.routineName) };"));
+  assert.ok(s.includes("<span data-ledger-delete-question>{questionOf(row)}</span>{deleteOf(row)?.kind === 'day' ? <><button type=\"button\" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row, false)} data-ledger-remove-day>{REMOVE_DAY_WORDS}</button><button type=\"button\" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row, true)} data-ledger-remove-days-after>{REMOVE_DAYS_AFTER_WORDS}</button></> : <button type=\"button\" className={`${chip} text-brand-red`} onClick={() => void deleteAsked(row, false)} data-ledger-delete-yes>{DELETE_WORDS}</button>}<button type=\"button\" className={chip} onClick={keepRow} data-ledger-delete-keep>{KEEP_WORDS}</button>"));
+  assert.match(s, /const questionOf = \(row: LedgerSheetRow\): string \| null => \{ const target = deleteOf\(row\); return target === null \? null : target\.question; \};/);
+  assert.match(code(SAVES), /if \(target\.kind === 'day'\) return savedOf\(await removeDay\(target\.routineId, target\.day, after\)\);\n\s*if \(after\) throw new Error\(`cellSaves: every day after is a repeating plan's — a \$\{target\.kind\}'s ✕ has no day after`\);\n\s*if \(target\.kind === 'routine'\) return savedOf\(await deleteRoutine\(target\.routineId\)\);/);
+  const rules = code(SHEET_RULES);
+  assert.ok(rules.includes("if (editing.plan && !editing.once) return { kind: 'day', routineId: editing.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, editing.routineName) };"));
+  assert.ok(!rules.includes("| { readonly kind: 'refused'; readonly words: string };") && !rules.includes("return { kind: 'refused', words: REPEATING_ROW_WORDS(editing.routineName) };"), 'the ✕’s refusal of its PART 1 is gone');
 });
 
 // ── PART 2 — A PLAN CAN SKIP A DAY ───────────────────────────────────────────
@@ -340,4 +364,200 @@ test('R8 every caller passes its plan’s own removed days and every read that f
   // The column, and its migration: Prisma's own SQL — a list column with its empty default, no NOT NULL; nothing else.
   assert.match(code('prisma/schema.prisma'), /end_date\s+DateTime\? @db\.Date\s+removed_days\s+DateTime\[\] @default\(\[\]\) @db\.Date\s+start_time/);
   assert.equal(code('prisma/migrations/20261129100000_row_01_removed_days/migration.sql').trim(), 'ALTER TABLE "operations_routines" ADD COLUMN     "removed_days" DATE[] DEFAULT ARRAY[]::DATE[];');
+});
+
+// ── PART 3 — REMOVE THIS DAY, OR THIS DAY AND EVERY DAY AFTER ────────────────
+
+const REMOVES = 'src/lib/operations/removeDays.ts';
+const ROUTE = 'src/app/api/operations/routines/[id]/route.ts';
+const LAW = 'scripts/assert-tool-registry.ts';
+/** A day as Prisma reads a @db.Date — UTC midnight. */
+const day0 = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
+/** Morning Gym, daily at 07:00 in Nairobi (04:00Z), from Monday 2027-03-01 — no end, no day removed. */
+const GYM: RemovalRoutine = { name: 'Morning Gym', timezone: NBO, schedule_rrule: GYM_RULE, start_date: day0('2027-03-01'), end_date: null, removed_days: [] };
+/** Pool Swim, daily at 06:00 in Bangkok — 23:00Z the day before. */
+const SWIM: RemovalRoutine = { ...GYM, name: 'Pool Swim', timezone: BKK, schedule_rrule: 'FREQ=DAILY;BYHOUR=6;BYMINUTE=0' };
+const removedOk = (r: ReturnType<typeof removeDays>) => (r.ok ? r : assert.fail(`refused: ${r.words}`));
+
+// ── R9 · THE PLAN OF A REMOVAL — ITS INSTANTS AND THE PLAN'S CHANGE (ruling 3.1) ──
+
+test('R9 removeDays.ts — this day: its every occurrence on that local day in the plan’s own zone, the day joining the plan’s removed days; this day and every day after: every occurrence through the plan’s end — on a plan with no end, through the last day a row of it is held on — and the plan ending the day before', () => {
+  // THIS DAY: its one occurrence; the day among the removed days — a set, in order, whatever form a day stood in.
+  assert.deepEqual(removeDays(GYM, { day: FRI, after: false }, []), { ok: true, instants: [new Date('2027-03-05T04:00:00.000Z')], change: { removedDays: [FRI] } });
+  const skipping = removedOk(removeDays({ ...GYM, removed_days: [day0('2027-03-09'), '2027-03-02'] }, { day: FRI, after: false }, []));
+  assert.deepEqual(skipping.change, { removedDays: ['2027-03-02', FRI, '2027-03-09'] });
+  // A plan that happens twice a day: both go.
+  const twice = removedOk(removeDays({ ...GYM, schedule_rrule: 'FREQ=DAILY;BYHOUR=7,19;BYMINUTE=0' }, { day: FRI, after: false }, []));
+  assert.deepEqual(iso(twice.instants), ['2027-03-05T04:00:00.000Z', '2027-03-05T16:00:00.000Z']);
+  // The day is the plan's own — the day the sheet prints: 06:00 in Bangkok on Mar 5 is 23:00Z on Mar 4; removing the local Mar 5 takes it.
+  assert.deepEqual(iso(removedOk(removeDays(SWIM, { day: FRI, after: false }, [])).instants), ['2027-03-04T23:00:00.000Z']);
+  // THIS DAY AND EVERY DAY AFTER, on a plan with an end: every occurrence from the day through its end; the plan ends the day before.
+  const ending: RemovalRoutine = { ...GYM, end_date: day0('2027-03-08') };
+  const through = removedOk(removeDays(ending, { day: FRI, after: true }, []));
+  assert.deepEqual([daysIn(through.instants, NBO), through.change], [[FRI, '2027-03-06', '2027-03-07', '2027-03-08'], { endDate: THU }]);
+  // …a removed day among them is no occurrence, so nothing is removed there.
+  assert.deepEqual(daysIn(removedOk(removeDays({ ...ending, removed_days: ['2027-03-07'] }, { day: FRI, after: true }, [])).instants, NBO), [FRI, '2027-03-06', '2027-03-08']);
+  // …on a plan with no end: through the last day a row of it is held on, read in the plan's zone; none held after the day, the day alone.
+  const held = [new Date('2027-03-02T04:00:00.000Z'), new Date('2027-03-07T04:00:00.000Z'), new Date('2027-03-03T04:00:00.000Z')];
+  const endless = removedOk(removeDays(GYM, { day: FRI, after: true }, held));
+  assert.deepEqual([daysIn(endless.instants, NBO), endless.change], [[FRI, '2027-03-06', '2027-03-07'], { endDate: THU }]);
+  assert.deepEqual(daysIn(removedOk(removeDays(GYM, { day: FRI, after: true }, [new Date('2027-03-02T04:00:00.000Z')])).instants, NBO), [FRI]);
+  assert.deepEqual(daysIn(removedOk(removeDays(GYM, { day: FRI, after: true }, [])).instants, NBO), [FRI]);
+  // …23:00Z on Mar 6 is Mar 7 in Bangkok: through Mar 7.
+  assert.deepEqual(daysIn(removedOk(removeDays(SWIM, { day: FRI, after: true }, [new Date('2027-03-06T23:00:00.000Z')])).instants, BKK), [FRI, '2027-03-06', '2027-03-07']);
+  // Every day after from the plan's second day keeps its first; with no start — a plan from before any day — it ends the day before.
+  assert.deepEqual(removedOk(removeDays(GYM, { day: '2027-03-02', after: true }, [])).change, { endDate: '2027-03-01' });
+  assert.deepEqual(removedOk(removeDays({ ...GYM, start_date: null }, { day: FRI, after: true }, [])).change, { endDate: THU });
+  // THIS DAY alone on the plan's first day is one day: it joins the removed days, and the plan goes on.
+  assert.deepEqual(removedOk(removeDays(GYM, { day: '2027-03-01', after: false }, [])).change, { removedDays: ['2027-03-01'] });
+});
+
+// ── R10 · REFUSED BY NAME; THE BODY READ EXACTLY; PURE (ruling 3.1) ──────────
+
+test('R10 removeDays.ts refuses by name — a one-off (its own ✕ deletes it); a day the plan does not happen on (no occurrence that weekday, a day already removed, past its end, before its start); this day and every day after on the plan’s first day (the whole plan — deleted on Expenses); its body read exactly; its words typed whole; pure', () => {
+  // A one-off, either answer.
+  const once: RemovalRoutine = { ...GYM, name: 'Lunch · 2027-03-05 12:00', schedule_rrule: 'FREQ=DAILY;COUNT=1;BYHOUR=12;BYMINUTE=0', start_date: day0(FRI), end_date: day0(FRI) };
+  for (const after of [false, true]) assert.deepEqual(removeDays(once, { day: FRI, after }, []), { ok: false, words: 'a one-off is deleted with its own ✕' });
+  // A day the plan does not happen on: none that weekday; already removed; past its end; before its start.
+  const mondays: RemovalRoutine = { ...GYM, schedule_rrule: 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=7;BYMINUTE=0' };
+  const notOn = { ok: false, words: 'the plan "Morning Gym" does not happen on 2027-03-05' };
+  assert.deepEqual(removeDays(mondays, { day: FRI, after: false }, []), notOn);
+  assert.deepEqual(removeDays({ ...GYM, removed_days: [day0(FRI)] }, { day: FRI, after: true }, []), notOn);
+  assert.deepEqual(removeDays({ ...GYM, end_date: day0(THU) }, { day: FRI, after: false }, []), notOn);
+  assert.deepEqual(removeDays({ ...GYM, start_date: day0('2027-03-06') }, { day: FRI, after: true }, []), notOn);
+  // This day and every day after on the plan's first day — its start, the first day it happens from its start, or the next after a removed first: the whole plan.
+  const whole = { ok: false, words: '"Morning Gym" starts on this day — this day and every day after is the whole plan; it is deleted on Expenses' };
+  assert.deepEqual(removeDays(GYM, { day: '2027-03-01', after: true }, []), whole);
+  assert.deepEqual(removeDays({ ...mondays, start_date: day0('2027-03-03') }, { day: '2027-03-08', after: true }, []), whole, 'from a Wednesday, it first happens on Monday the 8th');
+  assert.deepEqual(removeDays({ ...GYM, removed_days: ['2027-03-01'] }, { day: '2027-03-02', after: true }, []), whole, 'its first day removed — the next is its first');
+  // The body: exactly { day, after } — a real day and a boolean; anything else refused by name.
+  assert.deepEqual(readRemoval({ day: FRI, after: true }), { ok: true, ask: { day: FRI, after: true } });
+  const bad = { ok: false, words: 'remove names its day (YYYY-MM-DD) and after (true or false), and nothing else' };
+  for (const raw of [undefined, null, [FRI, true], FRI, {}, { day: FRI }, { after: false }, { day: FRI, after: 'true' }, { day: '2027-02-30', after: false }, { day: '2027-3-5', after: false }, { day: FRI, after: false, every: true }]) {
+    assert.deepEqual(readRemoval(raw), bad, JSON.stringify(raw));
+  }
+  // The words, typed whole.
+  assert.equal(REMOVE_ALONE_WORDS, 'a day is removed alone — save the other change first');
+  assert.equal(ONE_OFF_REMOVE_WORDS, 'a one-off is deleted with its own ✕');
+  assert.equal(notPlannedDayWords('Morning Gym', FRI), notOn.words);
+  assert.equal(WHOLE_PLAN_WORDS('Morning Gym'), whole.words);
+  assert.deepEqual([DAY_LINKED_WORDS(1), DAY_LINKED_WORDS(3)], ['a posting in Books is linked to this day — unlink it there first', 'a posting in Books is linked to 3 of these days — unlink it there first']);
+  // A linked posting's days, counted in the plan's zone: two on one local day are one day; 23:00Z on Mar 4 is Mar 5 in Bangkok.
+  assert.equal(linkedDaysOf([new Date('2027-03-05T04:00:00.000Z'), new Date('2027-03-05T16:00:00.000Z'), new Date('2027-03-06T04:00:00.000Z')], NBO), 2);
+  assert.equal(linkedDaysOf([new Date('2027-03-04T23:00:00.000Z'), new Date('2027-03-05T10:00:00.000Z')], BKK), 1);
+  const refusal = new RemoveRefused(409, DAY_LINKED_WORDS(1));
+  assert.deepEqual([refusal instanceof Error, refusal.name, refusal.status, refusal.words, refusal.message], [true, 'RemoveRefused', 409, DAY_LINKED_WORDS(1), DAY_LINKED_WORDS(1)]);
+  // Pure — no database, no request, no clock — and its days read through the day card's one reader, never a second expansion.
+  const r = code(REMOVES);
+  assert.doesNotMatch(r, /prisma|next\/server|Date\.now|new Date\(|expandBetween|expandForward/);
+  assert.equal((r.match(/routineOccurrencesOn\(/g) ?? []).length, 3, 'the day, the days before it (its first-day test), and through the end');
+});
+
+// ── R11 · THE DAYS READ AS THE DAY CARD READS THEM; THE COMPLETIONS' ONE WRITER (rulings 3.1, 3.2) ──
+
+test('R11 routineDay.ts routineOccurrencesOn reads a plan’s days as the day card does — its start anchoring, its removed days and end honoured, each occurrence on its own local day; routineCompletion.ts removeCompletions reads the completions at the removed instants and deletes those same rows, in the caller’s transaction, answering them for the audit', async () => {
+  const plan = { timezone: NBO, schedule_rrule: GYM_RULE, start_date: day0('2027-03-03'), end_date: day0('2027-03-07'), removed_days: ['2027-03-05'] };
+  assert.deepEqual(daysIn(routineOccurrencesOn(plan, '2027-03-01', '2027-03-09'), NBO), ['2027-03-03', '2027-03-04', '2027-03-06', '2027-03-07']);
+  // The day card agrees, day by day — before its start, its first day, a removed day, its last day, past its end.
+  for (const day of ['2027-03-02', '2027-03-03', '2027-03-05', '2027-03-07', '2027-03-08']) {
+    const card = routineDay(plan, day, NOW);
+    assert.deepEqual(routineOccurrencesOn(plan, day, day), card.kind === 'occurrence' ? [card.expectedAt] : [], day);
+  }
+  // Across a midnight: the Bangkok plan's Mar 5 is 23:00Z on Mar 4.
+  assert.deepEqual(iso(routineOccurrencesOn(SWIM, FRI, FRI)), ['2027-03-04T23:00:00.000Z']);
+  // The completions: ONE where — the routine's, the caller's, at the removed instants alone — read, then deleted; the rows as they stood answered.
+  const calls: { readonly op: string; readonly where: unknown }[] = [];
+  const rows = [{ id: 'c-gym-fri', routine_id: 'gym', user_id: 'u-1', expected_at: new Date('2027-03-05T04:00:00.000Z') }];
+  const tx = {
+    operations_routine_completions: {
+      findMany: async (args: { where: unknown }) => { calls.push({ op: 'findMany', where: args.where }); return rows; },
+      deleteMany: async (args: { where: unknown }) => { calls.push({ op: 'deleteMany', where: args.where }); return { count: rows.length }; },
+    },
+  } as unknown as Parameters<typeof removeCompletions>[0];
+  const at = [new Date('2027-03-05T04:00:00.000Z'), new Date('2027-03-06T04:00:00.000Z')];
+  const answered = await removeCompletions(tx, { userId: 'u-1', routineId: 'gym', at });
+  const where = { routine_id: 'gym', user_id: 'u-1', expected_at: { in: at } };
+  assert.deepEqual(calls, [{ op: 'findMany', where }, { op: 'deleteMany', where }]);
+  assert.equal(answered, rows, 'the rows as they stood, for the audit');
+  // The route reaches the completions through their one writer alone (TASKS-ONE-02).
+  assert.doesNotMatch(code(ROUTE), /operations_routine_completions\.(delete|deleteMany|update|updateMany|create)\(/);
+});
+
+// ── R12 · THE ROUTINES PATCH'S REMOVE, READ AS TEXT (rulings 3.2, 3.3) ───────
+
+test('R12 the routines PATCH’s remove, read as text — the gates first, in their order; the body the remove alone, read exactly; ONE transaction, the routine locked first; every read and check before the first write; the deletes at the removed instants alone, the routine’s and its lines’, never an every-day vendor row; removed_days or end_date written with next_due_at; refusals by name, nothing else swallowed; audited after the commit with every deleted row’s before state; the vendor law’s fourth exception', () => {
+  const route = code(ROUTE);
+  const patch = route.slice(route.indexOf('export async function PATCH('), route.indexOf('export async function DELETE('));
+  const block = patch.slice(patch.indexOf("if ('remove' in body) {"), patch.indexOf("if ('entity_id' in body) {"));
+  const tx = block.slice(block.indexOf('const remove = () => prisma.$transaction(async (tx) => {'), block.indexOf('let removed: Awaited<ReturnType<typeof remove>>;'));
+  assert.ok(patch.length > 0 && block.startsWith("if ('remove' in body) {") && tx.startsWith('const remove = '), 'the PATCH, its remove and its transaction found');
+  // The gates in their order, before the remove: the verified cookie, the user, the routine by id AND user_id — else the defensive 404.
+  const gates = [
+    'const userEmail = await getVerifiedEmail();', "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });", 'const user = await prisma.users.findFirst({',
+    'const existing = await loadAuthorizedRoutine(id, user.id);', "if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });", "if ('remove' in body) {", "if ('entity_id' in body) {",
+  ].map((t) => patch.indexOf(t));
+  assert.ok(gates.every((at, i) => at >= 0 && (i === 0 || at > gates[i - 1])), `the gates, then the remove, then the PATCH's other changes: ${gates.join(' < ')}`);
+  // The body: the remove alone, read exactly — each refused by name, before the transaction.
+  assert.ok(block.includes("if (Object.keys(body).length !== 1) return NextResponse.json({ error: 'Validation', field: 'remove', message: REMOVE_ALONE_WORDS }, { status: 400 });"));
+  assert.match(block, /const read = readRemoval\(\(body as \{ remove\?: unknown \}\)\.remove\);\s*if \(!read\.ok\) return NextResponse\.json\(\{ error: 'Validation', field: 'remove', message: read\.words \}, \{ status: 400 \}\);/);
+  assert.ok(block.indexOf('Object.keys(body).length !== 1') < block.indexOf('$transaction(') && block.indexOf('readRemoval(') < block.indexOf('$transaction('), 'refused before the transaction opens');
+  // ONE transaction; the routine locked before anything is read in it; the plan read again under the lock, the caller's by id AND user_id.
+  assert.equal((block.match(/\$transaction\(/g) ?? []).length, 1);
+  assert.match(tx, /^const remove = \(\) => prisma\.\$transaction\(async \(tx\) => \{\s*await lockRoutine\(tx, id, user\.id\);\s*const plan = await tx\.operations_routines\.findFirst\(\{ where: \{ id, user_id: user\.id \}, select: \{ name: true, schedule_rrule: true, timezone: true, start_date: true, end_date: true, removed_days: true \} \}\);\s*if \(!plan\) throw new Error\(/);
+  assert.doesNotMatch(tx.slice(tx.indexOf('async (tx) =>')), /\bprisma\./, 'inside the transaction, nothing past it');
+  // Every read and delete in it names the caller; the routine's one update is by the id proved the caller's, held and read again above.
+  const calls = [...tx.matchAll(/tx\.(\w+)\.(\w+)\(\{ where: \{ ([^\n]*)/g)].map((m) => [`${m[1]}.${m[2]}`, m[3].includes('user_id: user.id')]);
+  assert.deepEqual(calls, [
+    ['operations_routines.findFirst', true], ['operations_routine_steps.findMany', true],
+    ['operations_stop_records.findMany', true], ['planned_item_vendors.findMany', true], ['operations_routine_completions.findMany', true], ['planned_item_links.findMany', true],
+    ['planned_item_links.findMany', true], ['operations_stop_records.findMany', true], ['planned_item_vendors.findMany', true],
+    ['operations_stop_records.deleteMany', true], ['planned_item_vendors.deleteMany', true], ['operations_routines.update', false],
+  ]);
+  // The routine's rows and its lines' — every line it has had, archived too — as the rekey reads them.
+  assert.ok(tx.includes('const lineIds = (await tx.operations_routine_steps.findMany({ where: { routine_id: id, user_id: user.id }, select: { id: true } })).map((s) => s.id);'));
+  assert.ok(tx.includes('const planOr = [{ routine_id: id }, ...(lineIds.length > 0 ? [{ step_id: { in: lineIds } }] : [])];'));
+  assert.ok(tx.includes("const linkOr = [{ target_kind: 'routine', target_id: id }, ...(lineIds.length > 0 ? [{ target_kind: 'routine_line', target_id: { in: lineIds } }] : [])];"));
+  // Every check before the first write: the plan of the removal, its refusal, the linked posting's 409 — and the before state read.
+  const AT = 'occurrence_at: { in: [...removal.instants] }';
+  const firstWrite = tx.indexOf('.deleteMany(');
+  assert.ok(firstWrite > 0 && firstWrite < tx.indexOf('removeCompletions(') && tx.indexOf('removeCompletions(') < tx.indexOf('.update('), 'the records, the vendor rows, the completions, then the plan');
+  for (const check of [
+    'const removal = removeDays(plan, ask, held);', 'if (!removal.ok) throw new RemoveRefused(400, removal.words);',
+    'const linked = await tx.planned_item_links.findMany({ where: { user_id: user.id, OR: linkOr, target_instant: { in: [...removal.instants] } }, select: { target_instant: true } });',
+    'if (linked.length > 0) throw new RemoveRefused(409, DAY_LINKED_WORDS(linkedDaysOf(linked.map((l) => l.target_instant as Date), plan.timezone)));',
+    `const records = await tx.operations_stop_records.findMany({ where: { user_id: user.id, OR: planOr, ${AT} } });`,
+    `const vendorRows = await tx.planned_item_vendors.findMany({ where: { user_id: user.id, OR: planOr, ${AT} } });`,
+  ]) assert.ok(tx.indexOf(check) >= 0 && tx.indexOf(check) < firstWrite, check);
+  // The deletes at the removed instants alone — with the very where the before state was read by; the completions through their one writer.
+  assert.ok(tx.includes(`await tx.operations_stop_records.deleteMany({ where: { user_id: user.id, OR: planOr, ${AT} } });`));
+  assert.ok(tx.includes(`await tx.planned_item_vendors.deleteMany({ where: { user_id: user.id, OR: planOr, ${AT} } });`));
+  assert.ok(tx.includes('const completions = await removeCompletions(tx, { userId: user.id, routineId: id, at: removal.instants });'));
+  assert.equal((tx.match(/\.deleteMany\(/g) ?? []).length, 2);
+  // Never an every-day vendor row: an `in` of instants matches no null — and nothing in the remove names a null occurrence to delete.
+  assert.doesNotMatch(block, /occurrence_at: null|occurrence_at: \{ equals: null/);
+  assert.ok(tx.includes("...(await tx.planned_item_vendors.findMany({ where: { user_id: user.id, occurrence_at: { not: null }, OR: planOr }, select: { occurrence_at: true } })).map((v) => v.occurrence_at as Date),"), 'the held rows: own-day rows alone');
+  // The plan: the day among its removed days, or its end the day before — next_due_at read again with them.
+  assert.ok(tx.includes("const removedDays = 'removedDays' in removal.change ? removal.change.removedDays : plan.removed_days;"));
+  assert.ok(tx.includes("const endDate = 'endDate' in removal.change ? removal.change.endDate : plan.end_date;"));
+  assert.ok(tx.includes('const next = expandForward(plan.schedule_rrule, plan.timezone, now, 1, removedDays, scheduleAnchor(plan.start_date), endDate)[0] ?? null;'));
+  assert.ok(tx.includes("const change = 'removedDays' in removal.change ? { removed_days: removal.change.removedDays.map(asDate) } : { end_date: asDate(removal.change.endDate) };"));
+  assert.ok(tx.includes('const routine = await tx.operations_routines.update({ where: { id }, data: { ...change, next_due_at: next } });'));
+  assert.match(tx, /return \{ routine, records, vendorRows, completions \};\s*\}, \{ timeout: 60000 \}\);\s*$/);
+  // A refusal by name — 409 for a linked posting, 400 else — and anything else thrown on, never swallowed.
+  assert.match(block, /try \{\s*removed = await remove\(\);\s*\} catch \(error\) \{\s*if \(error instanceof RemoveRefused\) return NextResponse\.json\(\{ error: error\.status === 409 \? 'Conflict' : 'Validation', field: 'remove', message: error\.words \}, \{ status: error\.status \}\);\s*throw error;\s*\}/);
+  // Audited after the commit, as the PATCH audits — the routine before and after, and every deleted row's before state; the answer counts them.
+  const audit = block.slice(block.indexOf('await writeAuditLog({'));
+  assert.ok(block.indexOf('removed = await remove();') < block.indexOf('await writeAuditLog({'), 'audited after the commit');
+  assert.ok(audit.includes("action: { type: 'operations_routine_updated', description: `Removed ${ask.day}${ask.after ? ' and every day after' : ''} from routine \"${existing.name}\"` },"));
+  assert.ok(audit.includes('payload: { before: existing, after: removed.routine, metadata: { removed: { day: ask.day, after: ask.after }, records: removed.records, vendor_rows: removed.vendorRows, completions: removed.completions } },'));
+  assert.ok(audit.includes('return NextResponse.json({ routine: removed.routine, removed: { day: ask.day, after: ask.after, records: removed.records.length, vendor_rows: removed.vendorRows.length, completions: removed.completions.length } });'));
+  // THE VENDOR LAW'S FOURTH EXCEPTION: this delete, once, in its pinned shape, inside the remove's transaction — the prose says FOUR; the success line names it.
+  const law = code(LAW);
+  const shape = /\.planned_item_vendors\.deleteMany\(\{ where: \{ user_id: user\.id, OR: planOr, occurrence_at: \{ in: \[\.\.\.removal\.instants\] \} \} \}\)/;
+  assert.ok(law.includes(`const PV_REMOVE_DELETE = ${shape.toString()};`));
+  assert.equal((route.match(new RegExp(shape.source, 'g')) ?? []).length, 1);
+  assert.ok(law.includes("removes > 1 || (removes === 1 && !inRemove) || pvWrites.length !== rekeys + moves + removes || pvWrites.some((m) => m[1] !== 'update' && m[1] !== 'deleteMany')"));
+  assert.ok(law.includes("a removed day's own-day rows deleted, never an every-day row, by the same route's remove alone — ROW-01)"));
+  assert.match(comments(LAW), /through a relation\. FOUR exceptions, each pinned to its shape:/);
+  assert.match(comments(LAW), /ROW-01 \(Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"; this exception his yes, HARD GATE 2\): a day of a repeating plan is removed alone/);
 });

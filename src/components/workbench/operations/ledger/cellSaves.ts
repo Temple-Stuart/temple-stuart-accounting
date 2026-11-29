@@ -37,7 +37,7 @@ import { pastedVendorOf, type PasteVendor } from '@/lib/operations/pasteRows';
 import type { StopRecordRow } from '@/lib/operations/stopRecord';
 import { clearStopRecord, setStopRecord } from '../stops/stopWrites';
 import { changeStay, createStay } from '../stays/stayWrites';
-import { addVendor, clearVendor, deleteRoutine, patchLine, patchRoutine, readVendors, setLineMinutes, setVendor, setVendorTag, type WriteAnswer } from './ledgerWrites';
+import { addVendor, clearVendor, deleteRoutine, patchLine, patchRoutine, readVendors, removeDay, setLineMinutes, setVendor, setVendorTag, type WriteAnswer } from './ledgerWrites';
 
 /** A cell's save: accepted, or refused in words. */
 export type CellSave = { readonly ok: true } | { readonly ok: false; readonly words: string };
@@ -160,10 +160,11 @@ export function saveCell(row: LedgerSheetRow, recording: LedgerRecording, editin
   return column === 'vendor' ? saveVendorCell(row, editing, text, vendors) : savePlanCell(row, editing, column, text);
 }
 
-/** A row's ✕, asked and answered: its routine deleted, or its record cleared. A refusal is the route's words; nothing is changed then. ROW-01 (2026-11-29): a day of a repeating plan's ✕ is the rule's refusal — said in its words, nothing sent. */
-export async function deleteRow(target: RowDelete): Promise<CellSave> {
+/** A row's ✕, asked and answered: its routine deleted, or its record cleared. A refusal is the route's words; nothing is changed then. ROW-01 (2026-11-29): or a day of a repeating plan removed — `after`, every day after it too — through the routines PATCH's remove (removeDay); `after` on a row with no days after is the frame's error, thrown by name (PART 1 answered the day's ✕ with its refusal, nothing sent, until PART 3). */
+export async function deleteRow(target: RowDelete, after: boolean): Promise<CellSave> {
   try {
-    if (target.kind === 'refused') return { ok: false, words: target.words };
+    if (target.kind === 'day') return savedOf(await removeDay(target.routineId, target.day, after));
+    if (after) throw new Error(`cellSaves: every day after is a repeating plan's — a ${target.kind}'s ✕ has no day after`);
     if (target.kind === 'routine') return savedOf(await deleteRoutine(target.routineId));
     const answer = await clearStopRecord(target.held.id);
     return answer.ok ? { ok: true } : { ok: false, words: answer.message };

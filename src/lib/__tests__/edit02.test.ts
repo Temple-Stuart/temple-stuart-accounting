@@ -182,7 +182,7 @@ test('X1 the routine DELETE counts the Books lines coded to the plan inside the 
   assert.equal((route.match(/ledger_line_links\./g) ?? []).length, 2, 'the Books lines are counted — by the DELETE, and by the book move — and nothing else is done with them'); // EDIT-03 (2026-11-29): the book move counts them too (refusal b) — 1 until then
   assert.doesNotMatch(route, /ledger_line_links\.(delete|deleteMany|update|updateMany|create|upsert)\(/, 'never written here');
   // The ✕'s line: the route's refusal read the writers' one way — said in its words, nothing else sent.
-  const run = await standIn([[409, { error: ROUTINE_CODED_ON_BOOKS_WORDS(2) }]], () => deleteRow({ kind: 'routine', routineId: 'lunch', question: 'delete this row — Lunch on 2027-03-04, with its record and its vendor?' }));
+  const run = await standIn([[409, { error: ROUTINE_CODED_ON_BOOKS_WORDS(2) }]], () => deleteRow({ kind: 'routine', routineId: 'lunch', question: 'delete this row — Lunch on 2027-03-04, with its record and its vendor?' }, false)); // ROW-01 (2026-11-29): the ✕ says whether every day after goes too — a one-off’s, never
   assert.deepEqual([run.result, ...run.sent], [{ ok: false, words: ROUTINE_CODED_ON_BOOKS_WORDS(2) }, { url: '/api/operations/routines/lunch', method: 'DELETE', body: null }]);
 });
 

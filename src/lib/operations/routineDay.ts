@@ -116,6 +116,17 @@ export function routineDay(r: RoutineDayInput, day: LocalDay | null, now: Date):
 }
 
 /**
+ * ROW-01 (Alex, 2026-11-29): every occurrence of the routine whose local day in its own zone is in [from, to] — the same anchored expansion
+ * over the Budget's window, its removed days and end honoured, placed by the Budget's own test (within). A removal's instants are read here
+ * (removeDays.ts), so a day is removed as the day card reads it. Throws what the expansion throws.
+ */
+export function routineOccurrencesOn(r: RoutineDayInput, from: LocalDay, to: LocalDay): Date[] {
+  const { windowFrom, windowTo } = dayWindow(from, to);
+  return expandBetween(r.schedule_rrule, r.timezone, windowFrom, windowTo, r.removed_days, scheduleAnchor(r.start_date), r.end_date)
+    .filter((instant) => within(instantToZoned(instant, r.timezone).date, from, to));
+}
+
+/**
  * An occurrence's status against `now` (the today route's rule, :162-174):
  * a completion → completed; past its fail threshold → missed; due → pending;
  * else upcoming.

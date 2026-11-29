@@ -13,6 +13,7 @@
  *   · DELETE /api/operations/plan-vendors        clearVendor    — the vendor at one address cleared (VENDOR-01's route)
  *   · GET  /api/operations/vendor-directory      readVendors    — the caller's vendors, each with its tag (the directory's own GET)
  *   · DELETE /api/operations/routines/[id]       deleteRoutine  — a routine deleted, every row of it with it (the routine's own route)
+ *   · PATCH /api/operations/routines/[id]        removeDay      — ROW-01 (2026-11-29): a day of a repeating plan removed, or it and every day after (its remove)
  *   · the record: stops/stopWrites.ts setStopRecord — the one writer of a stop's record
  *
  * PASTE-02 (Alex, 2026-11-27): the pasted rows are saved through these (src/lib/operations/pasteSave.ts runs them; ledger/PasteRows.tsx
@@ -156,6 +157,13 @@ export async function readVendors(): Promise<WriteAnswer<readonly PasteVendor[]>
 /** EDIT-01 (2026-11-28): a routine deleted — the routines DELETE that stands; its lines, stop records, vendor plans and completions go with it, by their foreign keys. A posting linked in Books refuses it by name, and nothing is deleted: the route's words. */
 export async function deleteRoutine(routineId: string): Promise<WriteAnswer<null>> {
   const answer = await send('DELETE', `/api/operations/routines/${routineId}`, undefined);
+  if (!answer.ok) return answer;
+  return { ok: true, value: null };
+}
+
+/** ROW-01 (2026-11-29): a day of a repeating plan removed — or that day and every day after, the plan ending the day before — the routines PATCH's remove, the body { remove: { day, after } } alone. What those days hold goes with them; a posting linked in Books refuses it by name, and nothing is removed: the route's words. */
+export async function removeDay(routineId: string, day: string, after: boolean): Promise<WriteAnswer<null>> {
+  const answer = await send('PATCH', `/api/operations/routines/${routineId}`, { remove: { day, after } });
   if (!answer.ok) return answer;
   return { ok: true, value: null };
 }
