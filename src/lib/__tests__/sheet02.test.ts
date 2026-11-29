@@ -59,7 +59,7 @@ const at = (day: string, clock: string): string => `${day}T${clock}:00.000Z`;
 /** A routine's window clock as the loader's mapper carries it (a @db.Time's JSON). */
 const window = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const LUNCH_RULE = 'FREQ=DAILY;COUNT=1;BYHOUR=12;BYMINUTE=30;BYSECOND=0';
 const GYM_RULE = 'FREQ=DAILY;BYHOUR=6;BYMINUTE=30;BYSECOND=0';
@@ -109,9 +109,9 @@ const dailyWords = (rule: string, start: string): string => `${cadenceWords(rule
 
 // ── PART 1 · T1 THE COLUMNS AND THEIR HEAD WORDS ─────────────────────────────
 
-test('P1-T1 the columns: twenty-six, in the ruled order — START DATE · START TIME · END DATE · END TIME after DAY, RECURRING · FREQUENCY after LOCATION; the spec, the filters and the CSV follow; END DATE, RECURRING and FREQUENCY are VALUE columns', () => {
-  assert.deepEqual([...LEDGER_COLUMNS], ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'account', 'budget', 'actual', 'variance', 'match', 'underOver', 'notes']);
-  assert.deepEqual([...LEDGER_HEAD_WORDS], ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES']);
+test('P1-T1 the columns: twenty-six (thirty since SHEET-03, 2026-11-29: COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET), in the ruled order — START DATE · START TIME · END DATE · END TIME after DAY, RECURRING · FREQUENCY after LOCATION; the spec, the filters and the CSV follow; END DATE, RECURRING and FREQUENCY are VALUE columns', () => {
+  assert.deepEqual([...LEDGER_COLUMNS], ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'account', 'budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual', 'variance', 'match', 'underOver', 'notes']); // SHEET-03 (2026-11-29): a booking's four after budget
+  assert.deepEqual([...LEDGER_HEAD_WORDS], ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'COA', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES']);
   assert.deepEqual([headWordOf('date'), headWordOf('start'), headWordOf('endDate'), headWordOf('end'), headWordOf('recurring'), headWordOf('frequency')], ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'RECURRING', 'FREQUENCY']);
   assert.deepEqual(LEDGER_TABLE.map((c) => c.key), [...LEDGER_COLUMNS]);
   assert.deepEqual(LEDGER_TABLE.map((c) => c.label), [...LEDGER_HEAD_WORDS]);
@@ -120,7 +120,7 @@ test('P1-T1 the columns: twenty-six, in the ruled order — START DATE · START 
     assert.ok((VALUE_COLUMNS as readonly string[]).includes(column), `${column}: a VALUE column`);
   }
   assert.deepEqual(VALUE_COLUMNS.slice(0, 11), ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency'], 'in the sheet’s order');
-  assert.equal(ledgerCsv([]), `${LEDGER_HEAD_WORDS.join(',')}\r\n`, 'the CSV header is the twenty-six heads');
+  assert.equal(ledgerCsv([]), `${LEDGER_HEAD_WORDS.join(',')}\r\n`, 'the CSV header is the thirty heads'); // SHEET-03 (2026-11-29): thirty — twenty-six until then
   // RECURRING and FREQUENCY are worked out, never typed: each says why on hover, in the cell's title. PART 2 (2026-11-29): END DATE is typed — a one-off's own, after START TIME (`worked out from START DATE, START TIME and END TIME` until then).
   // PART 3 (2026-11-29): RECURRING and FREQUENCY are typed too — a one-off made a plan ("worked out from the plan's rule — whether it repeats / how often it repeats is changed on Expenses" until then).
   assert.deepEqual(TYPED_COLUMNS.slice(0, 10), ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency'], 'END DATE, RECURRING and FREQUENCY typed, in their places');
@@ -143,13 +143,13 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   assert.doesNotMatch(s, /planned-minutes|logged-minutes|totals\.plannedMinutes|totals\.loggedMinutes|minutesCellWords/);
   assert.match(s, /<th scope="row" colSpan=\{LEDGER_COLUMNS\.indexOf\('account'\)\} className=\{`\$\{cell\} text-left`\}>\{TOTAL_WORDS\}<\/th>/);
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
-  assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['account', 'budget', 'actual', 'variance', 'match', 'under-over', 'notes']);
-  assert.equal(LEDGER_COLUMNS.indexOf('account') + 7, LEDGER_COLUMNS.length, 'the label and the seven cells after it fill the row');
+  assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['account', 'budget', 'covers-from', 'covers-to', 'days', 'daily-cost', 'actual', 'variance', 'match', 'under-over', 'notes']); // SHEET-03 (2026-11-29): the booking's four empty cells after BUDGET
+  assert.equal(LEDGER_COLUMNS.indexOf('account') + 11, LEDGER_COLUMNS.length, 'the label and the eleven cells after it fill the row'); // SHEET-03 (2026-11-29): eleven — seven until then
   // The blank row: no LOGGED MIN box; the record it writes says no minutes; a box column no longer names the logged minutes.
   assert.ok(!(EXPENSE_FIELDS as readonly string[]).includes('logged'), 'no LOGGED MIN box');
   assert.ok(!('logged' in EMPTY_EXPENSE), 'the draft holds no logged minutes');
   assert.ok(!(RECORD_CELLS as readonly string[]).includes('loggedMinutes'), 'no record cell for the minutes');
-  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time
+  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null, covers: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time
   assert.equal(recordBody(values, 'l-lunch').actual_minutes, null, 'the record says no minutes');
   assert.doesNotMatch(code(BOX), /loggedMinutes/, 'ColumnBox has no minutes box');
   assert.doesNotMatch(code(FORM), /loggedMinutes|plannedMinutes|rowPlannedMinutes|minutesCellWords/, 'the blank row works out no minutes');
@@ -158,7 +158,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   const call = paste.slice(paste.indexOf('const read = expenseInput({'), paste.indexOf('}, context.zone, context.now);'));
   assert.match(call, /end: '', tag: '', notes: '',/);
   assert.doesNotMatch(call, /\blogged\b/, 'the call passes no logged minutes');
-  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency'\) throw new Error\(/, 'the dead-field test names the boxes the paste never fills'); // PART 2 (2026-11-29): END DATE, handed blank, joins STARS (Alex, ANSWERS 2 — 1); PART 3: RECURRING and FREQUENCY too; STARS alone until PART 2
+  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency' \|\| field === 'coversFrom' \|\| field === 'coversTo'\) throw new Error\(/, 'the dead-field test names the boxes the paste never fills'); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO, handed blank · PART 2 (2026-11-29): END DATE, handed blank, joins STARS (Alex, ANSWERS 2 — 1); PART 3: RECURRING and FREQUENCY too; STARS alone until PART 2
   assert.doesNotMatch(paste, /field === 'logged'/);
   // The row still holds both: END TIME is START plus the planned minutes.
   const gym = rowOf('Morning Gym', '2027-04-05');
@@ -239,9 +239,9 @@ test('P1-T4 RECURRING and FREQUENCY: one-time or recurring by the rule’s own t
   assert.deepEqual([recurringCellWords(kiosk), frequencyCellWords(kiosk), LEDGER_CSV.recurring(kiosk), LEDGER_CSV.frequency(kiosk)], [BLANK, BLANK, '', ''], '"—" on screen, an empty field in the file');
   // The file, whole, for three rows — the clock columns, the plan's words, no minutes.
   const lineOf = (row: LedgerSheetRow): string => ledgerCsv([row]).split('\r\n')[1];
-  assert.equal(lineOf(rowOf('Late Ferry', '2027-04-09')), 'Friday,2027-04-09,23:00,2027-04-10,00:30,,,,,recurring,weekly · Fri,Sport,Personal,Late Ferry,,,,planned,,P-6200,7.00,,,,,');
-  assert.equal(lineOf(lunch), 'Tuesday,2027-04-06,12:30,2027-04-06,13:30,,,,,one-time,,Dining Out,Personal,Lunch,,,,not recorded,,P-6150,18.00,,,,,'); // SHEET-02c (2026-11-29): END DATE its length's day — 2027-04-08, its stored end_date, until then
-  assert.equal(lineOf(kiosk), 'Wednesday,2027-04-07,10:00,2027-04-07,,,,,,,,,,Kiosk,,,,went,,,,2.50,,,,');
+  assert.equal(lineOf(rowOf('Late Ferry', '2027-04-09')), 'Friday,2027-04-09,23:00,2027-04-10,00:30,,,,,recurring,weekly · Fri,Sport,Personal,Late Ferry,,,,planned,,P-6200,7.00,,,,,,,,,'); // SHEET-03 (2026-11-29): the booking's four empty fields after BUDGET
+  assert.equal(lineOf(lunch), 'Tuesday,2027-04-06,12:30,2027-04-06,13:30,,,,,one-time,,Dining Out,Personal,Lunch,,,,not recorded,,P-6150,18.00,,,,,,,,,'); // SHEET-03 (2026-11-29): the booking's four empty fields after BUDGET // SHEET-02c (2026-11-29): END DATE its length's day — 2027-04-08, its stored end_date, until then
+  assert.equal(lineOf(kiosk), 'Wednesday,2027-04-07,10:00,2027-04-07,,,,,,,,,,Kiosk,,,,went,,,,,,,,2.50,,,,'); // SHEET-03 (2026-11-29): the booking's four empty fields after BUDGET
 });
 
 // ── PART 1 · T5 THE SECTION ──────────────────────────────────────────────────
@@ -315,12 +315,12 @@ test('P2-T1 the two routes, read as text: an empty end is a one-off’s start da
   const p = patch.slice(patch.indexOf('export async function PATCH('));
   assert.ok(at(p, 'const userEmail = await getVerifiedEmail();') < at(p, 'const user = await prisma.users.findFirst(') && at(p, 'const user = await prisma.users.findFirst(') < at(p, 'const existing = await loadAuthorizedRoutine(id, user.id);') && at(p, 'const existing = await loadAuthorizedRoutine(id, user.id);') < at(p, 'const body = (await request.json())'));
   assert.ok(p.includes("if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });"), 'a row not the caller’s: 404');
-  // The registry's cites into the routes stand where the lines are: the POST :145, the PATCH :188, the DELETE :786 (:789 until this part).
+  // The registry's cites into the routes stand where the lines are: the POST :145, the PATCH :188, the DELETE :809 (SHEET-03, 2026-11-29: a booking's days grew the PATCH — :786 until then; :789 until this part).
   assert.match(code(CREATE_ROUTE).split('\n')[144] ?? '', /^export async function POST\(/);
   assert.match(code(PATCH_ROUTE).split('\n')[187] ?? '', /^export async function PATCH\(/);
-  assert.match(code(PATCH_ROUTE).split('\n')[785] ?? '', /^export async function DELETE\(/);
+  assert.match(code(PATCH_ROUTE).split('\n')[808] ?? '', /^export async function DELETE\(/);
   const expenses = TOOL_REGISTRY.find((t) => t.name === 'Expenses');
-  assert.ok(expenses && expenses.citation.includes('routines/[id]/route.ts:786 (DELETE)') && !expenses.citation.includes(':789 (DELETE)'));
+  assert.ok(expenses && expenses.citation.includes('routines/[id]/route.ts:809 (DELETE)') && !expenses.citation.includes(':786 (DELETE)') && !expenses.citation.includes(':789 (DELETE)'));
 });
 
 test('P2-T2 END DATE’s cell: typed on a one-off — a day sends the routines PATCH { end_date }, blank sends its START DATE, a day that is no day refused in the blank row’s words; the box opens with the day it prints; on a day of a repeating plan refused (REPEATING_ROW_WORDS), on a row with no plan in its entry’s words', () => {
@@ -361,7 +361,7 @@ test('P2-T3 a one-off’s end keeps its span — ONE function (rruleHelpers.ts o
   assert.throws(() => span('2027-04-10', '2027-04-08', '2027-04-06'), /ends 2027-04-06, before its start 2027-04-08/);
   assert.throws(() => span('2027-04-10', '2027-04-06', 'soon'), /a stored one-off's end_date "soon" is not a day/);
   // The sheet's START DATE on the one-off at Harbor Cafe (stored 2027-04-06 → 2027-04-08): its end moves with it.
-  assert.deepEqual(planOf(LUNCH).schedule, { rrule: LUNCH_RULE, startDate: '2027-04-06', endDate: '2027-04-08' }, 'the entry holds the routine’s schedule as stored');
+  assert.deepEqual(planOf(LUNCH).schedule, { rrule: LUNCH_RULE, startDate: '2027-04-06', endDate: '2027-04-08', covers: null }, 'the entry holds the routine’s schedule as stored'); // SHEET-03 (2026-11-29): and the days it covers — none
   assert.deepEqual(planCellWrite(LUNCH, planOf(LUNCH), 'date', '2027-04-10'), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { start_date: '2027-04-10', end_date: '2027-04-12', name: 'Lunch · 2027-04-10 12:30' } } });
   assert.match(code(RULES), /return routine\(\{ start_date: day, end_date: oneOffEndKeepsSpan\(day, editing\.schedule\), name: oneOffNameOf\(row\.description, day, clock\) \}\);/);
   // Expenses' edit form: its PATCH body's one changed line sends what the same function says — a one-off's end no longer pulled back to its start.
@@ -394,12 +394,12 @@ test('P2-T4 the "+ expense" row’s END DATE: a box after START TIME; blank, its
   const stay = expenseInput({ ...DRAFT, time: '', endDate: '2027-05-06' }, ZONE, NOW);
   assert.ok(stay.ok);
   assert.deepEqual([stay.value.allDay, stay.value.endDate, oneOffBody(stay.value).end_date], [true, '2027-05-06', '2027-05-06']);
-  // The blank row draws its box; the paste hands END DATE blank and names it, as STARS, a box it never fills.
+  // The blank row draws its box; the paste hands END DATE blank and names it, as STARS, a box it never fills — SHEET-03 (2026-11-29) (PART 2): on every row but a booking, whose End Date it reads.
   assert.match(code(FORM), /case 'endDate': return <ColumnBox column="endDate" value=\{draft\.endDate\} onChange=\{set\('endDate'\)\} \/>;/);
   const paste = code(PASTE);
-  assert.match(paste, /end: '', tag: '', notes: '', endDate: '', recurring: 'one-time', frequency: '',/); // PART 3 (2026-11-29): RECURRING one-time, FREQUENCY blank
-  assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency'>, PasteHead>> = \{/); // PART 3 (2026-11-29): and RECURRING and FREQUENCY
-  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency'\) throw new Error\(/);
+  assert.match(paste, /end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',\n\s*endDate: cells\.booking === null \|\| cells\.booking\.endDate === null \? '' : cells\.booking\.endDate,/); // SHEET-03 (2026-11-29) (PART 2): END DATE a booking's End Date, blank on any other row — `endDate: ''` among the blanks until then · PART 3 (2026-11-29): RECURRING one-time, FREQUENCY blank
+  assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo'>, PasteHead>> = \{/); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO — the paste reads a booking's days in PART 2 · PART 3 (2026-11-29): and RECURRING and FREQUENCY
+  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency' \|\| field === 'coversFrom' \|\| field === 'coversTo'\) throw new Error\(/); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO, handed blank
 });
 
 // ── PART 3 · RECURRING + FREQUENCY — A ONE-OFF BECOMES A PLAN (HARD GATE 2) ──

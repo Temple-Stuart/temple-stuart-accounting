@@ -226,7 +226,7 @@ const BOOKS = [
 const NBO = 'Africa/Nairobi';
 const THU = '2027-03-04';
 const LUNCH_ROUTINE: RoutinePlanInput = {
-  id: 'lunch', name: 'Lunch · 2027-03-04 12:00', scheduleRrule: 'FREQ=DAILY;COUNT=1;BYHOUR=12;BYMINUTE=0', entityId: 'P', entityType: 'personal', timezone: NBO, startDate: THU, endDate: THU, removedDays: [],
+  id: 'lunch', name: 'Lunch · 2027-03-04 12:00', scheduleRrule: 'FREQ=DAILY;COUNT=1;BYHOUR=12;BYMINUTE=0', entityId: 'P', entityType: 'personal', timezone: NBO, startDate: THU, endDate: THU, covers: null, removedDays: [],
   budgetAmount: null, coaCode: null, steps: [{ id: 'lunch-line', stepOrder: 1, budgetAmount: 15, coaCode: '6150', durationMinutes: 45, timeOfDay: null }], startTime: '1970-01-01T12:00:00.000Z', endTime: null, role: 'place',
 };
 const lunchLedger = ledgerOf({

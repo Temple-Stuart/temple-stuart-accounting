@@ -83,7 +83,7 @@ const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.
 /** A routine's clock as the database's @db.Time reads into JSON. */
 const timeJson = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const line = (id: string, budgetAmount: number, coaCode: string, durationMinutes: number | null) => ({ id, stepOrder: 1, budgetAmount, coaCode, durationMinutes, timeOfDay: null });
 const ROUTINES: RoutinePlanInput[] = [
@@ -191,15 +191,15 @@ test('X1 the routine DELETE counts the Books lines coded to the plan inside the 
 // ── X2 · THE COLUMNS (ruling 1.1) ────────────────────────────────────────────
 
 test('X2 the columns he types are every column of the sheet but the six worked out, in the sheet’s order — DATE, CITY, REGION, COUNTRY and ENTITY joined; the six never open, each saying why in its own sentence', () => {
-  const SIX = ['day', 'account', 'variance', 'match', 'underOver']; // SHEET-02 (2026-11-29) (PART 3): five — RECURRING and FREQUENCY open · // SHEET-02 (2026-11-29): eight never open — END DATE, RECURRING and FREQUENCY worked out (until PARTs 2 and 3 open them); PLANNED MIN gone · SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens
+  const SIX = ['day', 'account', 'days', 'dailyCost', 'variance', 'match', 'underOver']; // SHEET-03 (2026-11-29) (PART 1): seven — DAYS and DAILY COST worked out, never typed · SHEET-02 (2026-11-29) (PART 3): five — RECURRING and FREQUENCY open · // SHEET-02 (2026-11-29): eight never open — END DATE, RECURRING and FREQUENCY worked out (until PARTs 2 and 3 open them); PLANNED MIN gone · SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens
   assert.deepEqual([...TYPED_COLUMNS], LEDGER_COLUMNS.filter((c) => !SIX.includes(c)), 'every column but the six, in order');
-  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME; PART 3: RECURRING and FREQUENCY after LOCATION */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left with its column
+  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME; PART 3: RECURRING and FREQUENCY after LOCATION */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29): LOGGED MIN left with its column
   assert.deepEqual(Object.keys(NEVER_OPENS_WORDS), SIX, 'the six alone, in the sheet’s order');
   assert.deepEqual(NEVER_OPENS_WORDS, {
     day: 'worked out from START DATE', // SHEET-02 (2026-11-29): DATE is START DATE
     // SHEET-02: RECURRING and FREQUENCY worked out until they open; PLANNED MIN — 'worked out from START and END' — gone; SHEET-02 (2026-11-29) (PART 2): END DATE opens — 'worked out from START DATE, START TIME and END TIME' until then
     // SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY open on a one-off — their 'worked out from the plan\'s rule — … changed on Expenses' until then
-    account: 'worked out from the codes of LOCATION, CATEGORY, ENTITY and TYPE',
+    account: 'worked out from the codes of LOCATION, CATEGORY, ENTITY and TYPE', days: 'worked out — COVERS TO less COVERS FROM', dailyCost: 'worked out — BUDGET ÷ DAYS', // SHEET-03 (2026-11-29) (PART 1): DAYS and DAILY COST, in the sheet's order
     variance: 'worked out — ACTUAL less BUDGET',
     match: 'the postings linked in Books — changed by its "link"',
     underOver: 'worked out from the sign of VARIANCE',

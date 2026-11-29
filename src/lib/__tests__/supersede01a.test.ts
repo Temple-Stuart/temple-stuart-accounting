@@ -129,7 +129,7 @@ test('D the select names start_time, end_time and the line\'s duration_minutes; 
 test('E a loader row with start_time 10:00 and end_time 18:00 maps to the window\'s JSON, and plannedMinutesOf reads 480 from it; 22:00 → 02:00 is 240; null is null; a line\'s 45 is 45', () => {
   const t = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
   const row = (start: Date | null, end: Date | null, duration: number | null) => toRoutineBudgetInput({
-    id: 'r1', name: 'Work', is_active: true, role: 'execute', end_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=10;BYMINUTE=0;BYSECOND=0', timezone: 'UTC', start_date: null, removed_days: [],
+    id: 'r1', name: 'Work', is_active: true, role: 'execute', end_date: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=10;BYMINUTE=0;BYSECOND=0', timezone: 'UTC', start_date: null, removed_days: [], covers_from: null, covers_to: null,
     start_time: start, end_time: end,
     steps: [{ id: 's1', is_active: true, budget_amount: null, coa_code: null, step_order: 1, activity: 'Write', time_of_day: null, duration_minutes: duration }],
   } as unknown as RoutineBudgetRow);

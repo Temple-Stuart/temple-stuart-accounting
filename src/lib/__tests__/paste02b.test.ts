@@ -158,7 +158,7 @@ test('T2 the create route’s body: the routine’s name is the dated one and it
     byhour: '20', byminute: '00', timezone: NBO,
     ideal_time_label: '', fail_threshold_minutes: '0', role: 'place',
     start_date: SUN, end_date: SUN /* SHEET-02 (2026-11-29) (PART 2): the day it ends — '' (the route's start day) until then */, start_time: '20:00', end_time: '', is_active: true,
-    budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: null, // COALEVELS-01 (2026-11-27): the body says the stop's Location — null: not said (`location` beside it is the venue's text, as it was)
+    budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: null, covers_from: '', covers_to: '', /* SHEET-03 (2026-11-29): no booking's days — '' each, read by the route as none */ // COALEVELS-01 (2026-11-27): the body says the stop's Location — null: not said (`location` beside it is the venue's text, as it was)
     lines: [{ activity: 'Bowling', budget_amount: '20.00', coa_code: '6200' }],
   });
   // The LINE keeps the bare name — what the time sheet prints under SUB ACCOUNT NAME, and Expenses under its own.
@@ -208,7 +208,7 @@ test('T4 the paste, a kind sent to a one-off, an empty time sheet: one Type on t
   const paste = pasteOf({ ...BOWLING, 'Start Date': '6/12/27' }, BOWLING, { ...BOWLING, 'Start Date': '6/14/27', 'Total (USD)': '', Items: '' });
   const { placements, counts, writes } = placedOn(paste, EMPTY);
   assert.deepEqual(kindsOf(placements), ['oneOff', 'oneOff', 'oneOff']);
-  assert.equal(counts, '3 rows read · 0 on a plan · 3 one-offs (3 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(counts, '3 rows read · 0 on a plan · 3 one-offs (3 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them'); /* SHEET-03 (2026-11-29): no bookings part — a booking is a one-off (' · 0 bookings' until then) */
   const bodies = placements.map((placement) => oneOffBody(oneOff(placement).values));
   // Three names — they were ONE until now, so the create route refused the second — and one bare name on each one's line.
   assert.deepEqual(bodies.map((body) => body.name), ['Bowling · 2027-06-12 20:00', 'Bowling · 2027-06-13 20:00', 'Bowling · 2027-06-14 20:00']);
@@ -245,7 +245,7 @@ test('T5 a second row that would be the same new one-off — one Type, one day, 
   assert.deepEqual(twice.shown[1].sheet, ON_TIME_SHEET_KEYS.map(() => BLANK));
   assert.equal(twice.shown[0].tone, 'placed');
   // The counts: one new one-off, and one that cannot be placed.
-  assert.equal(twice.counts, '2 rows read · 0 on a plan · 1 one-off (1 new) · 0 bookings · 0 waiting for a pick · 1 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(twice.counts, '2 rows read · 0 on a plan · 1 one-off (1 new) · 0 waiting for a pick · 1 that cannot be placed · 0 dates with nothing on them');
   // Only the first is written.
   assert.deepEqual(twice.writes.map((write) => [write.row, write.kind]), [[2, 'oneOff']]);
   // A third the same: refused with the FIRST row's number — the row that holds the name.
@@ -289,7 +289,7 @@ test('T6 after a save, the one-off’s own row on the time sheet — its name th
   const written = (id: string, day: string, clock: string, name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
     id: null, key: `routine_line:${id}:${at(day, clock)}`, address: { kind: 'routine_line', id, instant: at(day, clock) }, match: null, day, time: clock,
     place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: name, rating: null, note: null, plannedItems: null, notes: null, // TIMESHEET-04b (2026-11-27): a plan row's three new fields — no tag, nothing planned to be had, and no notes (a row with no record has none)
-    cents: 2000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 90, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
+    cents: 2000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 90, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   });
   const record = (id: string, day: string): StopRecordRow => ({ id: `rec-${id}`, kind: 'routine_line', target_id: id, occurrence_at: at(day, '20:00'), outcome: 'done', done_at: at(day, '20:00'), actual_cents: 1800, rating: null, note: 'two games', notes: null, actual_minutes: null });
   const sat = written('line-sat', SAT, '20:00', 'Bowling');
@@ -303,7 +303,7 @@ test('T6 after a save, the one-off’s own row on the time sheet — its name th
   const again = placedOn(pasteOf(...rows), after);
   assert.deepEqual(kindsOf(again.placements), ['plan, standing', 'plan, standing', 'plan, standing']);
   assert.deepEqual(again.placements.map((placement) => (placement.kind === 'plan' ? [placement.stop.key, placement.plan] : null)), [[sat.key, 'Bowling'], [sun.key, 'Bowling'], [mon.key, 'Bowling']]);
-  assert.equal(again.counts, '3 rows read · 0 on a plan · 3 one-offs (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(again.counts, '3 rows read · 0 on a plan · 3 one-offs (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
   assert.equal(again.shown[1].lands, 'on the stop "Bowling" at 20:00, already on the time sheet · already recorded');
   // What is in is never written twice: the same rows have nothing to save.
   assert.deepEqual(again.writes, []);
@@ -342,18 +342,18 @@ test('T7 in the source: the dated name stands once, in the one body both callers
   for (const file of [FORM, SAVE, LEAF, WRITERS]) assert.doesNotMatch(whole(file), /oneOffRoutineName|oneOffTwiceWords|ONE_OFF_NAME|PASTE-02b/, `${file} does not name this change`);
   // THE PASTE: the import gains the one name; the map stands beside `held`; the refusal sits after the form's rule has read the row and the instant check has passed, before its minutes.
   const rules = code(RULES);
-  assert.match(rules, /cellWordsOf, expenseInput, headWordOf, oneOffRoutineName, recordInput,\n/);
+  assert.match(rules, /cellWordsOf, expenseInput, headWordOf, lengthMinutesOf, oneOffRoutineName, recordInput, spanDays,\n/); // SHEET-03 (2026-11-29) (PART 2): and the sheet's own rules for a booking's length and nights — lengthMinutesOf, spanDays
   assert.match(rules, /\n {2}const held = new Map<string, number>\(\);\n\s*\n {2}const fresh = new Map<string, number>\(\);\n/);
   inOrder(rules, [
     'const read = expenseInput({',
-    'if (!read.ok) return refusedByExpense(read.field, read.message);',
+    'if (!read.ok) return refusedByExpense(read.field, read.message, cells.booking !== null);', // SHEET-03 (2026-11-29) (PART 2): a booking's own boxes refused under its own cells
     'const values = read.value;',
     "if (values.instant !== instant || values.ahead !== (happened.kind === 'planned')) {",
     'const routine = oneOffRoutineName(values);',
     'const first = fresh.get(routine);',
     "if (first !== undefined) return { kind: 'refused', head: 'Type', why: values.allDay ? chargeTwiceWords(first, values.name) : oneOffTwiceWords(first, values.name) };", // PASTE-03 (2026-11-28): a second new charge is refused in its own words (chargeTwiceWords); a timed one as it was
     'fresh.set(routine, row.number);',
-    'const span = cells.end === null || start === null ? null : (clockMinutes(cells.end) - clockMinutes(start) + DAY_MINUTES) % DAY_MINUTES;', // PASTE-03 (2026-11-28): a charge has no minutes
+    'const span = cells.end === null || start === null ? null : cells.booking !== null ? lengthMinutesOf(values.day, start, values.endDate, cells.end) : (clockMinutes(cells.end) - clockMinutes(start) + DAY_MINUTES) % DAY_MINUTES;', /* SHEET-03 (2026-11-29) (PART 2): a booking's length runs to its END DATE */ // PASTE-03 (2026-11-28): a charge has no minutes
   ], 'the new one-off branch');
   assert.deepEqual([countOf(rules, /\bfresh\.(get|set)\(/g), countOf(rules, /\boneOffRoutineName\(/g)], [2, 1], 'the map is read once and written once; the key is the routine’s name alone — no book in it');
   // The stop of a row's own name already standing is found by the bare name, as it was.

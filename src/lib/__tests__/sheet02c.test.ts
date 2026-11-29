@@ -38,7 +38,7 @@ const NOW = new Date('2027-05-01T12:00:00.000Z'); // before every row — each i
 /** A one-off's rule at a clock — the create route's own shape; a charge's at midnight. */
 const once = (clock: string): string => `FREQ=DAILY;COUNT=1;BYHOUR=${Number(clock.slice(0, 2))};BYMINUTE=${Number(clock.slice(3, 5))};BYSECOND=0`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 /** A one-off "+ expense" makes: its dated name, its one line — the TYPE, its budget and code, its minutes. */
 const oneOff = (id: string, type: string, day: string, clock: string | null, minutes: number | null, endDate: string, budget: number): RoutinePlanInput => routine({
@@ -172,10 +172,10 @@ test('T3 "+ expense": a one-time row’s END TIME read on its END DATE — 24 ho
   assert.ok(overnight.ok && overnight.value.minutes === 420 && overnight.value.endDate === '2027-05-04', 'END DATE blank: an END before its START ends the next day, as before');
   assert.deepEqual(read({ endDate: '2027-05-02', end: '20:00' }), { ok: false, field: 'endDate', message: endDateBeforeWords('2027-05-03', '2027-05-02') });
   // A recurring row: END TIME on its own day — two hours, not a day and two.
-  const recurring = read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', endDate: '2027-05-04', end: '20:30' });
+  const recurring = read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', end: '20:30' }); // SHEET-03 (2026-11-29): no END DATE — one on a recurring row is refused by name now (RECURRING_END_DATE_WORDS, sheet03.test.ts); `endDate: '2027-05-04'` until then
   assert.ok(recurring.ok);
   assert.equal(recurring.value.minutes, 120);
-  assert.deepEqual(read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', endDate: '2027-05-04', end: '18:30' }), { ok: false, field: 'end', message: END_AT_START_WORDS }, 'a recurring row at its START: refused, as before');
+  assert.deepEqual(read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', end: '18:30' }), /* SHEET-03 (2026-11-29): no END DATE, as above */ { ok: false, field: 'end', message: END_AT_START_WORDS }, 'a recurring row at its START: refused, as before');
   // The END step writes those minutes on the line; the rule reads them by the one rule.
   assert.match(code(FORM), /if \(v\.minutes !== null\) \{\n\s*const timed = await setLineMinutes\(line\.value\.lineId, v\.minutes\);/);
   assert.match(code(RULES), /minutes = rule === null \? lengthMinutesOf\(draft\.day, draft\.time, endDate, draft\.end\) : minutesFromTo\(draft\.time, draft\.end\);\n\s*if \(minutes === 0\) return refuseExpense\('end', END_AT_START_WORDS\);/);
@@ -252,7 +252,7 @@ test('T7 FREQUENCY on a one-off a day or more long — 24 hours, a charge or a r
   assert.deepEqual(planCellWrite(SHIFT, planOf(SHIFT), 'frequency', 'FREQ=WEEKLY;BYDAY=WE'), { ok: true, write: { to: 'plan', routineId: 'shift', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=WE;BYHOUR=22;BYMINUTE=0;BYSECOND=0', start_time: '22:00', end_time: '00:00', end_date: null, name: 'Night Shift' }, type: 'Night Shift' } });
   // Seven hours overnight — shorter than a day: as before.
   assert.ok(planCellWrite(REDEYE, planOf(REDEYE), 'frequency', 'FREQ=WEEKLY;BYDAY=TU').ok);
-  assert.match(code(RULES), /case 'frequency': \{\n\s*if \(dayLongOneOff\(row\)\) return \{ ok: false, words: FREQUENCY_DAY_LONG_WORDS\(row\.endDay, endOf\(row\)\) \};/);
+  assert.match(code(RULES), /case 'frequency': \{\n\s*if \(row\.covers !== null\) return \{ ok: false, words: COVERS_REPEAT_WORDS \};\n\s*if \(dayLongOneOff\(row\)\) return \{ ok: false, words: FREQUENCY_DAY_LONG_WORDS\(row\.endDay, endOf\(row\)\) \};/); // SHEET-03 (2026-11-29): a covered one-off's refusal comes first (sheet03.test.ts)
 });
 
 // ── T8 PART 2 · THE MIGRATION ────────────────────────────────────────────────

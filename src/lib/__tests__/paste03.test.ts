@@ -60,7 +60,7 @@ const NOW = new Date('2027-08-10T09:00:00.000Z');
 const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, scheduleRrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', startDate: null, endDate: null, removedDays: [],
+  entityId: 'P', entityType: 'personal', timezone: NBO, scheduleRrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', startDate: null, endDate: null, covers: null, removedDays: [],
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, role: 'place', steps: [], ...over,
 });
 type Step = RoutinePlanInput['steps'][number];
@@ -362,28 +362,28 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
   const stop: LedgerPlanRow = {
     id: null, key: `line:kayak-line:${instant}`, address: { kind: 'routine_line', id: 'kayak-line', instant }, match: null, day: MON, time: '15:00', place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Kayak',
-    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
+    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   };
   const saved: PasteContext = { ...CONTEXT, sheet: [stop], recording: { [stop.key]: { takes: true, plannedAt: instant, held: null, vendor: { kind: 'none' } } } };
   const again = placedAll(paste, ONE_OFF, saved);
   assert.deepEqual(again[0].kind === 'plan' && [again[0].standing, again[0].stop.key], [true, stop.key]);
   assert.equal(pasteShown(paste, again)[0].sheet[ON_TIME_SHEET_KEYS.indexOf('budget')], BLANK);
-  assert.equal(countsWords(again), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(again), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them'); /* SHEET-03 (2026-11-29): no bookings part — a booking is a one-off (' · 0 bookings' until then) */
   assert.deepEqual(pasteWritesOf(paste.rows, again), []);
 });
 
 // ── T11 · WHAT DOES NOT CHANGE (rulings 1.2, 1.4) ────────────────────────────
 
-test('T11 days.ts is as it stood on main — its exports, its length, its skip of a routine with no money; the new builder is pure; no sum, budget line or report figure reads it — the Budget’s report hands its keys to the day plan alone', () => {
+test('T11 days.ts is as it stood on main — its exports, its length, its skip of a routine with no money (SHEET-03, 2026-11-29: and its booking rule, PART 3 — HARD GATE 3); the new builder is pure; no sum, budget line or report figure reads it — the Budget’s report hands its keys to the day plan alone', () => {
   const days = code(DAYS);
-  assert.equal(days.replace(/\n$/, '').split('\n').length, 657, 'days.ts keeps its 657 lines');
+  assert.equal(days.replace(/\n$/, '').split('\n').length, 760, 'days.ts keeps its 760 lines'); // SHEET-03 (2026-11-29) (PART 3): 760 — a booking counts on its days (buildBookingBudgetLines and its helpers); 659 until then · SHEET-03 (2026-11-29) (PART 1): RoutinePlanInput.covers and its note — 657 until then
   assert.deepEqual([...days.matchAll(/^export (?:const|function|class|interface|type) (\w+)/gm)].map((m) => m[1]), [
     'NotPlacedReason', 'NOT_PLACED_REASONS', 'NotPlaced', 'OccurrenceKind', 'OccurrenceAddress', 'OccurrenceOf', 'occurrenceKey', 'wholeRoutineKey', 'readOccurrenceKey', 'BudgetDaysErrorCode',
     'BudgetDaysError', 'isIsoDay', 'within', 'dayWindow', 'ParsedCode', 'parseBudgetCode', 'CentsResult', 'centsFromDecimalString', 'centsFromDollars', 'RoutineLinePlanInput', 'RoutinePlanInput',
-    'DayRuleResult', 'RoutineOccurrences', 'routineOccurrencesOf', 'buildRoutineBudgetLines', 'RoutineSupersession', 'routineSupersessionOf', 'TaskStatus', 'BlockStatus', 'PLAN_TASK_STATUSES',
+    'DayRuleResult', 'RoutineOccurrences', 'routineOccurrencesOf', 'buildRoutineBudgetLines', 'buildBookingBudgetLines', 'RoutineSupersession', /* SHEET-03 (2026-11-29) (PART 3): the booking rule, after the routine one */ 'routineSupersessionOf', 'TaskStatus', 'BlockStatus', 'PLAN_TASK_STATUSES',
     'EXCLUDED_TASK_STATUSES', 'TaskPlanItemInput', 'TaskPlanInput', 'ExcludedByStatus', 'TaskDayRuleResult', 'buildTaskBudgetLines',
   ]);
-  assert.equal(countOf(days, /\n {4}if \(planned\.from === 'none'\) continue;\n/g), 1, 'a routine with no money contributes nothing and lists nothing');
+  assert.equal(countOf(days, /\n {4}if \(planned\.from === 'none'\) continue;\n/g), 2, 'a routine with no money contributes nothing and lists nothing — in either builder'); // SHEET-03 (2026-11-29) (PART 3): the booking rule skips one too — 1 until then
   assert.doesNotMatch(days, /openLines/);
   // The new builder: pure, and holding no figure.
   const open = code(OPEN);
@@ -516,7 +516,7 @@ const chargeRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => {
   return {
     id: null, key: `line:museum-line:${instant}`, address: { kind: 'routine_line', id: 'museum-line', instant }, match: null, day: MON, time: null, place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Museum',
-    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
+    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, covers: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   };
 };
 const onSheet = (rows: readonly LedgerPlanRow[], over: Partial<PasteContext> = {}): PasteContext => ({
@@ -539,7 +539,7 @@ test('T15 a row on the charge of its own name that stands — that book, that da
   assert.equal(fresh.shown[0].lands, `${onChargeWords('Museum')} · vendor: new to Personal · tag: @gallery.one · a charge on its date: no record · items: planned · ${CHARGE_SAID.join(' · ')}`); // SHEET-01 (2026-11-28): a charge says it takes no record — "not recorded: no Total (USD)" until then
   assert.equal(onChargeWords('Museum'), 'on the charge "Museum", all day, already on the time sheet');
   assert.deepEqual(fresh.writes.map((w) => [w.kind, w.vendor.kind, w.items, w.kind === 'stop' ? w.record : 'one-off']), [['stop', 'new', 'two tickets', null]]);
-  assert.equal(countsWords(fresh.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(fresh.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
   // An earlier row of the paste on it: the second is refused, naming the first.
   const two = landOn(onSheet([chargeRow()]), MUSEUM, MUSEUM);
   assert.deepEqual(two.placements[1].kind === 'refused' && [two.placements[1].head, two.placements[1].why], ['Type', stopTakenWords(2, 'Museum')]);
@@ -575,5 +575,5 @@ test('T15 a row on the charge of its own name that stands — that book, that da
   const again = landOn(saved, MUSEUM_FULL);
   assert.deepEqual(again.placements[0].kind === 'plan' && [again.placements[0].vendor, again.placements[0].items, again.placements[0].tag, again.placements[0].notWritten], [{ kind: 'none' }, null, null, CHARGE_SAID]);
   assert.deepEqual(again.writes, []);
-  assert.equal(countsWords(again.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 bookings · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
+  assert.equal(countsWords(again.placements), '1 row read · 0 on a plan · 1 one-off (0 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them');
 });

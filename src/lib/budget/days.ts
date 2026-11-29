@@ -82,7 +82,7 @@
  */
 import type { BudgetLine, IsoDay } from '@/lib/budget/report';
 import { routinePlanned } from '@/lib/operations/routineLines';
-import { expandBetween, scheduleAnchor } from '@/lib/operations/rruleHelpers';
+import { expandBetween, isOnceRRule, scheduleAnchor } from '@/lib/operations/rruleHelpers'; // SHEET-03 (2026-11-29): a booking's days are a one-off's — the one test of one
 import { instantToZoned, zonedToInstant } from '@/lib/time';
 import { parseCode } from '@/lib/coa/scheme';
 import { ValidationError } from '@/lib/errors/ValidationError';
@@ -191,7 +191,7 @@ export function readOccurrenceKey(key: string): { readonly address: OccurrenceAd
 }
 
 /** A call the caller got wrong — refused by name, never coerced. */
-export type BudgetDaysErrorCode = 'bad-range' | 'bad-end-date' | 'bad-plan-date' | 'bad-task-status' | 'bad-block-status' | 'bad-amount';
+export type BudgetDaysErrorCode = 'bad-range' | 'bad-end-date' | 'bad-plan-date' | 'bad-task-status' | 'bad-block-status' | 'bad-amount' | 'bad-booking'; // SHEET-03 (2026-11-29): a covered routine the routes would refuse — a booking that repeats, or whose days are not two in order
 
 export class BudgetDaysError extends Error {
   readonly code: BudgetDaysErrorCode;
@@ -328,6 +328,8 @@ export interface RoutinePlanInput {
   /** 'YYYY-MM-DD' or null. */
   readonly startDate: IsoDay | null;
   readonly endDate: IsoDay | null; // 'YYYY-MM-DD' or null — the last day an occurrence counts, inclusive.
+  /** SHEET-03 (Alex, 2026-11-29): a booking's days — COVERS FROM and COVERS TO ('YYYY-MM-DD'), its nights (TO less FROM); null when it covers none. Required (null is stated, never absent). */
+  readonly covers: { readonly from: IsoDay; readonly to: IsoDay } | null;
   readonly removedDays: readonly IsoDay[]; // ROW-01 (Alex, 2026-11-29): the 'YYYY-MM-DD' days the plan does not happen (its removed_days) — required; none is []
   /** The routine-level amount, dollars. */
   readonly budgetAmount: number | string | null;
@@ -439,6 +441,107 @@ export function buildRoutineBudgetLines(routines: readonly RoutinePlanInput[], r
         }
         lines.push({ entityId: routine.entityId, code: code.code, day, cents: cents.cents, source: 'routine', sourceId });
       }
+    }
+  }
+  return { lines: sortLines(lines), notPlaced: sortNotPlaced(notPlaced) };
+}
+
+// ── BOOKINGS (SHEET-03, Alex, 2026-11-29 — HARD GATE 3) ──────────────────────
+
+const DAY_MS = 86_400_000;
+const utcMidnight = (day: IsoDay): number => Date.parse(`${day}T00:00:00.000Z`);
+/** ⌊a / b⌋ for integers, b above 0 — exact, by BigInt, whatever the sign of a (a planned figure may be negative: R5). */
+const floorDiv = (a: bigint, b: bigint): bigint => (a >= BigInt(0) || a % b === BigInt(0) ? a / b : a / b - BigInt(1));
+
+/**
+ * SHEET-03 (Alex, 2026-11-29) — A BOOKING COUNTS ON ITS DAYS. A covered one-off — a stay, a flight, a rental — covers D days,
+ * COVERS TO less COVERS FROM (its nights). Each of its lines of P cents is spread over them: covered day k (0 = COVERS FROM)
+ * carries ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋ cents, so its days sum to P exactly. ONE BudgetLine per covered day inside [rangeFrom,
+ * rangeTo] — whether or not its START DATE is in the range — keyed by the one-off's own occurrence key, on its line's code
+ * and book. Its one occurrence is read by the one expansion (routineOccurrencesOf) over its START DATE and kept as
+ * buildRoutineBudgetLines keeps one — on its own day, not after its end date (one that does not happen counts nothing, as
+ * there); what it costs, and on which code, routinePlanned decides, as for every routine; no money → nothing. A routine
+ * that cannot be read is listed as buildRoutineBudgetLines lists one; a line's money that cannot be placed is listed on each
+ * covered day in the range, with that day's share, where its lines would have stood.
+ *
+ * The Budget report (reportInputs.ts reportInputOf) hands it the covered routines, the rest to buildRoutineBudgetLines. A
+ * covered routine that repeats, or whose days are not two in order, is the routes' bug (they refuse both) — thrown by
+ * name, never spread as a guess.
+ */
+export function buildBookingBudgetLines(routines: readonly RoutinePlanInput[], rangeFrom: IsoDay, rangeTo: IsoDay): DayRuleResult {
+  checkRange(rangeFrom, rangeTo);
+  const lines: BudgetLine[] = [];
+  const notPlaced: NotPlaced[] = [];
+
+  for (const routine of routines) {
+    const covers = routine.covers;
+    if (covers === null || !isIsoDay(covers.from) || !isIsoDay(covers.to) || covers.to <= covers.from) {
+      throw new BudgetDaysError('bad-booking', `routine ${routine.id} covers ${JSON.stringify(covers)} — a booking covers two days, the second after the first`);
+    }
+    if (!isOnceRRule(routine.scheduleRrule)) {
+      throw new BudgetDaysError('bad-booking', `routine ${routine.id} covers days and its rule ${JSON.stringify(routine.scheduleRrule)} repeats — a booking's days are a one-off's (the routines routes refuse it)`);
+    }
+    if (routine.endDate !== null && !isIsoDay(routine.endDate)) {
+      throw new BudgetDaysError('bad-end-date', `routine ${routine.id} endDate ${JSON.stringify(routine.endDate)} is not a 'YYYY-MM-DD' day`);
+    }
+    const planned = routinePlanned({
+      budget_amount: routine.budgetAmount,
+      coa_code: routine.coaCode,
+      steps: routine.steps.map((s) => ({ id: s.id, is_active: s.isActive, step_order: s.stepOrder, budget_amount: s.budgetAmount, coa_code: s.coaCode })),
+    });
+    // A booking with no money contributes nothing and lists nothing — the ruling of 2026-09-27, as for every routine.
+    if (planned.from === 'none') continue;
+
+    const base = { source: 'routine' as const, entityId: routine.entityId, label: routine.name };
+    // Its one occurrence — the one expansion over its START DATE; a one-off holds one.
+    const startDate = routine.startDate;
+    if (startDate === null || !isIsoDay(startDate)) {
+      notPlaced.push({ ...base, sourceId: wholeRoutineKey(routine.id), cents: null, day: null, reason: 'start date not recognised', detail: JSON.stringify(startDate) });
+      continue;
+    }
+    const { windowFrom, windowTo } = dayWindow(startDate, startDate);
+    const expanded = routineOccurrencesOf(routine, windowFrom, windowTo);
+    if (!expanded.ok) {
+      notPlaced.push({ ...base, sourceId: wholeRoutineKey(routine.id), cents: null, day: null, reason: expanded.reason, detail: expanded.detail });
+      continue;
+    }
+    const kept = expanded.occurrences.filter((instant) => {
+      const day = instantToZoned(instant, routine.timezone).date;
+      return day === startDate && (routine.endDate === null || day <= routine.endDate);
+    });
+    if (kept.length > 1) throw new BudgetDaysError('bad-booking', `routine ${routine.id}, a one-off, happens ${kept.length} times on its START DATE ${startDate}`);
+    if (kept.length === 0) continue;
+    const instant = kept[0];
+
+    // Its covered days inside the range, each with k — its place from COVERS FROM.
+    const nights = (utcMidnight(covers.to) - utcMidnight(covers.from)) / DAY_MS;
+    const days: { readonly k: number; readonly day: IsoDay }[] = [];
+    for (let k = 0; k < nights; k += 1) {
+      const day = new Date(utcMidnight(covers.from) + k * DAY_MS).toISOString().slice(0, 10);
+      if (within(day, rangeFrom, rangeTo)) days.push({ k, day });
+    }
+    if (days.length === 0) continue;
+
+    // What it costs, and on which code — routinePlanned decides both, as for every routine; this only reads them.
+    const items = planned.from === 'lines'
+      ? planned.lines.filter((l) => l.amount !== null).map((l) => ({ lineId: l.id as string | null, dollars: l.amount as number, code: l.coaCode }))
+      : [{ lineId: null, dollars: planned.amount as number, code: planned.coaCode }];
+    for (const item of items) {
+      const sourceId = occurrenceKey({ routineId: routine.id, lineId: item.lineId, instant });
+      const cents = centsFromDollars(item.dollars);
+      if (!cents.ok) {
+        for (const d of days) notPlaced.push({ ...base, sourceId, cents: null, day: d.day, reason: 'amount not whole cents', detail: cents.detail });
+        continue;
+      }
+      const whole = BigInt(cents.cents);
+      const over = BigInt(nights);
+      const shareOf = (k: number): number => Number(floorDiv(whole * BigInt(k + 1), over) - floorDiv(whole * BigInt(k), over));
+      const code = parseBudgetCode(item.code, routine.entityType);
+      if (!code.ok) {
+        for (const d of days) notPlaced.push({ ...base, sourceId, cents: shareOf(d.k), day: d.day, reason: code.reason, detail: code.detail });
+        continue;
+      }
+      for (const d of days) lines.push({ entityId: routine.entityId, code: code.code, day: d.day, cents: shareOf(d.k), source: 'routine', sourceId });
     }
   }
   return { lines: sortLines(lines), notPlaced: sortNotPlaced(notPlaced) };

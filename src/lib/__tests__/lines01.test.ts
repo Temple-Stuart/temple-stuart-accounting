@@ -82,7 +82,7 @@ test('MONTH AND DAY AGREE, for both shapes', () => {
   // September 2026 has 30 days → 30 occurrences. HOME-LEDGER-02b (Alex, 2026-11-07): the month side is the budget's day lines
   // over the month (buildRoutineBudgetLines — the one month model), summed by account in dollars; routineMonthlyByCoa is deleted.
   const plan = (r: typeof MORNING | typeof STEPLESS, id: string): RoutinePlanInput => ({
-    id, name: id, entityId: 'e', entityType: 'personal', timezone: tz, scheduleRrule: rrule, startDate: '2026-01-01', endDate: null, removedDays: [],
+    id, name: id, entityId: 'e', entityType: 'personal', timezone: tz, scheduleRrule: rrule, startDate: '2026-01-01', endDate: null, covers: null, removedDays: [],
     budgetAmount: r.budget_amount, coaCode: r.coa_code, startTime: null, endTime: null, role: 'none', // SUPERSEDE-01c (2026-11-08): the role, stated
     steps: r.steps.map((s) => ({ id: s.id, stepOrder: s.step_order, budgetAmount: s.budget_amount, coaCode: s.coa_code, durationMinutes: null, timeOfDay: null })), // SUPERSEDE-01b (2026-11-08): the line's time of day, stated
   });

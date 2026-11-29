@@ -14,6 +14,7 @@
  *   · GET  /api/operations/vendor-directory      readVendors    — the caller's vendors, each with its tag (the directory's own GET)
  *   · DELETE /api/operations/routines/[id]       deleteRoutine  — a routine deleted, every row of it with it (the routine's own route)
  *   · PATCH /api/operations/routines/[id]        removeDay      — ROW-01 (2026-11-29): a day of a repeating plan removed, or it and every day after (its remove)
+ *   · POST /api/chart-of-accounts                addExpenseAccount — SHEET-03 (2026-11-29): an expense account added to a book's chart (CATEGORY's "+ add an account" — the Chart of accounts page's POST)
  *   · the record: stops/stopWrites.ts setStopRecord — the one writer of a stop's record
  *
  * PASTE-02 (Alex, 2026-11-27): the pasted rows are saved through these (src/lib/operations/pasteSave.ts runs them; ledger/PasteRows.tsx
@@ -178,4 +179,16 @@ export async function makePlan(routineId: string, body: PlanRoutineBody): Promis
   const answer = await request('PATCH', `/api/operations/routines/${routineId}`, body);
   if (!answer.ok) return { ok: false, words: answer.words, nameTaken: answer.status === 409 && answer.field === 'name' };
   return { ok: true };
+}
+
+/** SHEET-03 (2026-11-29) (PART 4): the words for an added account the route answers without its code. */
+const ACCOUNT_NO_CODE_WORDS = 'the account came back without its code';
+
+/** SHEET-03 (2026-11-29) (PART 4) (Alex, 2026-11-29): an expense account added to a book's chart — CATEGORY's "+ add an account" (routines/CoaSelect.tsx, handed this by ColumnBox). The chart's own POST, { entityId, code, name, family: 'expense' }, as the Chart of accounts page sends it; no route of its own. The route answers the account — its code is read back, for CATEGORY to pick. A refusal (its gates, a code or a name it will not take, a code the book holds) is the route's own words, nothing added. */
+export async function addExpenseAccount(entityId: string, code: string, name: string): Promise<WriteAnswer<{ readonly code: string }>> {
+  const answer = await send('POST', '/api/chart-of-accounts', { entityId, code, name, family: 'expense' });
+  if (!answer.ok) return answer;
+  const account = answer.body.account;
+  if (typeof account !== 'object' || account === null || typeof (account as { code?: unknown }).code !== 'string') return { ok: false, words: ACCOUNT_NO_CODE_WORDS };
+  return { ok: true, value: { code: (account as { code: string }).code } };
 }

@@ -98,7 +98,7 @@ export function scheduleAnchor(startDate: Date | string | null | undefined): Dat
  * the LAST LOCAL DAY an occurrence may fall on, in the routine's own zone. Both
  * expansions below take it as their last argument and drop every shifted
  * occurrence whose local day in the zone (lib/time.ts instantToZoned — the
- * Budget's own test, days.ts:425-427 — SUPERSEDE-01c, 2026-11-08: was :408-410) is after it; a caller that passes nothing
+ * Budget's own test, days.ts:427-429 — SHEET-03, 2026-11-29: was :425-427; SUPERSEDE-01c, 2026-11-08: was :408-410) is after it; a caller that passes nothing
  * gets every occurrence, as before. The evaluator, the create and update routes,
  * the completion's next-due and the month tables pass it, so a routine whose end
  * has passed expands to nothing: never a miss, next_due_at null.
@@ -268,6 +268,10 @@ export const START_TIME_REQUIRED_WORDS = "start time is required — it is the r
 export const END_TIME_REQUIRED_WORDS = 'end time is required when a start time is set — the window';
 /** MOVE-01 (Alex, 2026-10-19): the window may cross midnight — an end before the start ends the next day; only an end EQUAL to the start is refused (an empty window). */
 export const EMPTY_WINDOW_WORDS = 'end_time equals start_time — the window is empty; an end before the start ends the next day';
+/** SHEET-03 (Alex, 2026-11-29): a booking's days (covers_from, covers_to) — the routines routes' three refusals; the time sheet says the same rules in these words. */
+export const COVERS_BOTH_WORDS = "covers_from and covers_to are a booking's days — send both, or neither";
+export const COVERS_ORDER_WORDS = 'covers_to must be after covers_from — a booking covers at least one day';
+export const COVERS_ONE_OFF_WORDS = "a booking's days are a one-off's — this plan repeats";
 /** A second writer of the clock that disagrees with the start time — refused by name. */
 export const clockDisagreeWords = (what: string, theirs: string, startTime: string): string =>
   `${what} ${theirs} disagree with the start time ${startTime} — the start time is the routine's time; send one or make them agree`;

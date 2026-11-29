@@ -114,7 +114,7 @@ const chargeRow = (day: string): LedgerPlanRow => {
     id: null, key: `line:lantern-line:${instant}`, address: { kind: 'routine_line', id: 'lantern-line', instant }, match: null, day, time: null, place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Lantern walk',
     rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, allDay: true, went: null,
-    endDay: day, recurring: 'one-time', frequency: null, // SHEET-02 (2026-11-29): END DATE its day; a charge the paste writes is a one-off
+    endDay: day, recurring: 'one-time', frequency: null, covers: null, // SHEET-02 (2026-11-29): END DATE its day; a charge the paste writes is a one-off
   };
 };
 const onSheet = (rows: readonly LedgerPlanRow[]): PasteContext => ({
@@ -393,7 +393,7 @@ test('T10 the leaf reads the stays by the day card’s own reader in its one rea
 
 // ── T11 · NO FOLD (ruling 2.1) ───────────────────────────────────────────────
 
-test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is deleted, a dated note where it stood — and the section passes its own class alone: every view draws the twenty-six columns (SHEET-02 (2026-11-29); twenty-five until then)', () => {
+test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is deleted, a dated note where it stood — and the section passes its own class alone: every view draws the thirty columns (SHEET-03 (2026-11-29); twenty-six since SHEET-02 (2026-11-29); twenty-five until then)', () => {
   for (const name of ['DAY_FOLD_COLUMNS', 'isOneDay', 'DAY_FOLD_CLASS', 'dayFoldClass', 'dayFoldCount', 'dayPlaceWords']) {
     assert.equal(name in ledgerRule, false, `${name} is no export`);
     assert.doesNotMatch(code(SHEET_RULES), new RegExp(`\\b${name}\\b`), `${name} is typed nowhere in the rule file's code`);
@@ -404,7 +404,7 @@ test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is delete
   const s = code(SECTION);
   assert.match(s, /<section className="space-y-1\.5 \[&_div:has\(>\[data-ledger-table\]\)\]:max-h-\[calc\(100vh-8rem\)\] \[&_div:has\(>\[data-ledger-table\]\)\]:overflow-y-auto" data-ledger>/, 'its own class — a plain literal, handed no period');
   assert.doesNotMatch(s, /:hidden|data-ledger-day-place/, 'no class takes a column off the screen; no place line above the table');
-  assert.equal(LEDGER_COLUMNS.length, 26); // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then
+  assert.equal(LEDGER_COLUMNS.length, 30); // SHEET-03 (2026-11-29): COVERS FROM, COVERS TO, DAYS and DAILY COST in, after BUDGET — 26 until then · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then
 });
 
 // ── T12 · NOTHING UNDER THE TABLE (ruling 2.2) ───────────────────────────────
@@ -442,7 +442,7 @@ const recordedRow = (id: string, city: string, planned: number | null, logged: n
   id, key: `routine:${id}:${MON}T06:00:00.000Z`, address: { kind: 'routine', id, instant: `${MON}T06:00:00.000Z` }, match: null, day: MON, time: '09:00',
   place: { city, region: null, country: 'Norland' }, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' },
   vendor: null, instagramTag: null, description: 'Kayak', rating: null, note: null, notes: null, cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: planned, loggedMinutes: logged,
-  endDay: MON, recurring: 'one-time', frequency: null, // SHEET-02 (2026-11-29): END DATE its day; its plan a one-off
+  endDay: MON, recurring: 'one-time', frequency: null, covers: null, // SHEET-02 (2026-11-29): END DATE its day; its plan a one-off
 });
 
 test('T13 the TOTAL row — SHEET-02 (2026-11-29): re-pointed to the minutes’ absence: its label spans LEDGER_COLUMNS.indexOf(\'account\') — every column before COA, worked out — then COA’s cell empty, then BUDGET …; no minutes sum is drawn (ledgerTotals still sums them, and no cell reads them). Until then: its label spans LEDGER_COLUMNS.indexOf(\'plannedMinutes\') — the sixteen before PLANNED MIN, worked out — then PLANNED MIN and LOGGED MIN, each ledgerTotals’ sum over the rows shown (filter a city: that city’s minutes; "—" when no row shown carries one), then COA’s cell empty, then BUDGET … NOTES', () => {
@@ -451,7 +451,7 @@ test('T13 the TOTAL row — SHEET-02 (2026-11-29): re-pointed to the minutes’ 
   assert.ok(tfoot.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>"), 'the span worked out, never typed'); // SHEET-02 (2026-11-29): before COA — before PLANNED MIN until then
   assert.doesNotMatch(tfoot, /colSpan=\{\d/, 'no number typed for the span');
   assert.equal(LEDGER_COLUMNS.indexOf('account'), 19); // SHEET-02 (2026-11-29): indexOf('plannedMinutes') was 16 until then
-  assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['account', 'budget', 'actual', 'variance', 'match', 'under-over', 'notes']); // SHEET-02 (2026-11-29): 'planned-minutes' and 'logged-minutes' first until then
+  assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['account', 'budget', 'covers-from', 'covers-to', 'days', 'daily-cost', 'actual', 'variance', 'match', 'under-over', 'notes']); // SHEET-03 (2026-11-29): the booking's four, each an empty cell under its column, after BUDGET · SHEET-02 (2026-11-29): 'planned-minutes' and 'logged-minutes' first until then
   assert.doesNotMatch(tfoot, /data-ledger-total-(?:planned|logged)-minutes|minutesCellWords/, 'no minutes sum drawn'); // SHEET-02 (2026-11-29): the two sums, each minutesCellWords of its total, until then
   assert.match(tfoot, /<td className=\{cell\} data-ledger-total-account \/>/, 'COA’s cell, empty');
   assert.equal(LEDGER_COLUMNS.indexOf('account') + [...tfoot.matchAll(/<td\b/g)].length, LEDGER_COLUMNS.length, 'the label and its cells fill the twenty-six'); // SHEET-02 (2026-11-29): from PLANNED MIN, the twenty-five, until then
@@ -527,13 +527,13 @@ const refusedOn = (boxes: Partial<ExpenseDraft>): readonly [ExpenseField, string
 // ── T16 · THE BOXES ARE THE SHEET'S HEAD WORDS (ruling 3.2) ──────────────────
 
 test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (2026-11-29): LOGGED MIN left with its column — fifteen until then), each worded by its own column’s head word (headWordOf) — none typed; the draft gained END, INSTAGRAM TAG and NOTES, each blank in EMPTY_EXPENSE', () => {
-  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'endDate', 'end', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes']); // SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME · SHEET-02 (2026-11-29): 'logged' after 'stars' until then
+  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'endDate', 'end', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME · SHEET-02 (2026-11-29): 'logged' after 'stars' until then
   const COLUMN_OF = {
     day: 'date', time: 'start', endDate: 'endDate', /* SHEET-02 (2026-11-29) (PART 2) */ end: 'end', location: 'location', recurring: 'recurring', frequency: 'frequency', /* SHEET-02 (2026-11-29) (PART 3) */ coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag',
-    stars: 'stars', amount: 'budget', actual: 'actual', notes: 'notes', // SHEET-02 (2026-11-29): logged → loggedMinutes stood here
+    stars: 'stars', amount: 'budget', coversFrom: 'coversFrom', coversTo: 'coversTo', /* SHEET-03 (2026-11-29) */ actual: 'actual', notes: 'notes', // SHEET-02 (2026-11-29): logged → loggedMinutes stood here
   } as const satisfies Record<ExpenseField, LedgerColumn>;
   for (const field of EXPENSE_FIELDS) assert.equal(EXPENSE_FIELD_WORDS[field], headWordOf(COLUMN_OF[field]), field);
-  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
+  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
   const at = EXPENSE_FIELDS.map((f) => LEDGER_COLUMNS.indexOf(COLUMN_OF[f]));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the boxes run left to right as the sheet’s columns do');
   const words = code(SHEET_RULES).match(/^export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = \{[^\n]*\};/m)?.[0] ?? assert.fail('EXPENSE_FIELD_WORDS on its one line');
@@ -620,7 +620,7 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
   assert.deepEqual(named, ['end', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' fourth until then
   assert.equal(refusedOn({ vendorName: 'Cove Kayaks', ...bad, note: 'two\u0001paddles' })[0], 'note', 'ITEMS before all four');
   const v = valueOf({ vendorName: 'Cove Kayaks', ...fixed, actual: '7.50', stars: '4', note: 'two paddles' });
-  assert.deepEqual(Object.keys(v).slice(-5), ['minutes', 'tag', 'notes', 'endDate', 'rule']); // SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then
+  assert.deepEqual(Object.keys(v).slice(-6), ['minutes', 'tag', 'notes', 'endDate', 'rule', 'covers']); // SHEET-03 (2026-11-29) (PART 1): and the booking's days, last · SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then
   assert.deepEqual([v.minutes, v.tag, v.notes], [90, 'cove.kayaks', 'calm water']);
   assert.deepEqual(recordBody(v, 'line-kayak'), {
     kind: 'routine_line', id: 'line-kayak', instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: 750, rating: 4, note: 'two paddles', notes: 'calm water', actual_minutes: null,
@@ -721,7 +721,7 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   assert.equal(countOf(row, /<td\b/g), LEDGER_COLUMNS.length);
   // A box under every column he types — the rule's fifteen and the trip's three — each labelled by its word.
   assert.deepEqual([...row.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]),
-    /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', ledgerRule.FREQUENCY_FIELD_WORDS.kind, 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
+    /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', ledgerRule.FREQUENCY_FIELD_WORDS.kind, 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
   const words = new Set<string>([...Object.values(EXPENSE_FIELD_WORDS), ...Object.values(ROW_TRIP_FIELD_WORDS), ...Object.values(ledgerRule.FREQUENCY_FIELD_WORDS)]); // SHEET-02 (2026-11-29) (PART 3): and FREQUENCY's own fields — its box a group (FREQUENCY) of them, "how often" first
   for (const m of row.matchAll(/aria-label="([^"]+)"/g)) assert.ok(words.has(m[1]), `${m[1]} is a box’s word`);
   assert.deepEqual([...row.matchAll(/data-ledger-expense-box="(\w+)"/g)].map((m) => m[1]).sort(), [...EXPENSE_FIELDS, 'city', 'region', 'country'].sort());
@@ -730,10 +730,10 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   // DAY nothing until DATE is a day (SHEET-02 (2026-11-29): PLANNED MIN's blank beside it until then — the column is gone).
   assert.equal(cellIn(row, 'day'), 'data-ledger-expense-cell="day">');
   // The eight the rule works out once saved — SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY joined the five.
-  for (const key of ['went', 'account', 'variance', 'match', 'underOver'] as const) { // SHEET-02 (2026-11-29) (PART 2): END DATE has its box — the eight until then; SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY theirs — the five again
+  for (const key of ['went', 'account', 'days', 'dailyCost', 'variance', 'match', 'underOver'] as const) { // SHEET-03 (2026-11-29) (PART 1): DAYS and DAILY COST joined them — worked out once saved · SHEET-02 (2026-11-29) (PART 2): END DATE has its box — the eight until then; SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY theirs — the five again
     assert.match(cellIn(row, key), new RegExp(`><span title="${rx(ROW_LATER_WORDS)}" data-ledger-expense-later="true">${rx(ROW_LATER_MARK)}</span>$`), key);
   }
-  assert.equal(countOf(row, /data-ledger-expense-later/g), 5); // SHEET-02 (2026-11-29) (PART 3): five — RECURRING's and FREQUENCY's boxes · SHEET-02 (2026-11-29) (PART 2): seven — END DATE's box · SHEET-02 (2026-11-29): eight — five until then
+  assert.equal(countOf(row, /data-ledger-expense-later/g), 7); // SHEET-03 (2026-11-29) (PART 1): seven — DAYS and DAILY COST; five until then · SHEET-02 (2026-11-29) (PART 3): five — RECURRING's and FREQUENCY's boxes · SHEET-02 (2026-11-29) (PART 2): seven — END DATE's box · SHEET-02 (2026-11-29): eight — five until then
   // LOCATION: none, then the rule file's classes in its words. ENTITY: each book by its sheet word.
   const options = (cell: string): string[][] => [...cell.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(options(cellIn(row, 'location')), [['', NO_LOCATION_WORDS], ...LOCATION_CLASSES.map((c) => [c, LOCATION_WORDS[c]])]);

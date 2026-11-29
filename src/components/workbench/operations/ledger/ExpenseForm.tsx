@@ -297,7 +297,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'recurring': return <ColumnBox column="recurring" value={draft.recurring} onChange={set('recurring')} />; // SHEET-02 (2026-11-29) (PART 3): one-time first
       case 'frequency': return <ColumnBox column="frequency" value={draft.frequency} onChange={set('frequency')} />; // SHEET-02 (2026-11-29) (PART 3): its box — a recurring row's rule
       // CATEGORY is the book's chart, in a group that carries the box's word (ColumnBox).
-      case 'accountName': return <ColumnBox column="accountName" value={draft.coa} onChange={set('coa')} entityId={draft.book} />;
+      case 'accountName': return <ColumnBox column="accountName" value={draft.coa} onChange={set('coa')} entityId={draft.book} books={entities} />; // SHEET-03 (2026-11-29): and the books — a new account becomes the draft's CATEGORY
       case 'book': return entities.length === 0
         ? <span className="text-brand-amber" data-ledger-expense-no-book>{NO_BOOK_WORDS}</span>
         : <ColumnBox column="book" value={draft.book} onChange={set('book')} books={entities} />;
@@ -310,6 +310,11 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; END DATE (after START TIME) has its box since PART 2, RECURRING and FREQUENCY (after LOCATION) theirs since PART 3.
       case 'account': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'budget': return <ColumnBox column="budget" value={draft.amount} onChange={set('amount')} />;
+      // SHEET-03 (Alex, 2026-11-29): a booking's days — two boxes after BUDGET; DAYS and DAILY COST are worked out once the row is saved.
+      case 'coversFrom': return <ColumnBox column="coversFrom" value={draft.coversFrom} onChange={set('coversFrom')} />;
+      case 'coversTo': return <ColumnBox column="coversTo" value={draft.coversTo} onChange={set('coversTo')} />;
+      case 'days': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
+      case 'dailyCost': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'actual': return <ColumnBox column="actual" value={draft.actual} onChange={set('actual')} />;
       case 'variance': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'match': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;

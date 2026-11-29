@@ -52,7 +52,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
-import { EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, canonicalZone, compileFormToRRule, expandForward, isOnceRRule, scheduleAnchor, zoneNotListedWords } from '@/lib/operations/rruleHelpers';
+import { COVERS_BOTH_WORDS, COVERS_ONE_OFF_WORDS, COVERS_ORDER_WORDS, EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, canonicalZone, compileFormToRRule, expandForward, isOnceRRule, scheduleAnchor, zoneNotListedWords } from '@/lib/operations/rruleHelpers';
 import { parseLinesInput, parsePlaceInput } from '@/lib/operations/routineInput'; import { readLocationClass } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): the Location's rule — imported on this line so no line the registry cites above it moves
 import { carriesPlanMoney, planMoney, type PlanBook, type PlanMoney } from '@/lib/operations/planMoney';
 import { loadPlanBook } from '@/lib/operations/loadPlanBook';
@@ -215,6 +215,18 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+    // SHEET-03 (Alex, 2026-11-29 — HARD GATE 2): a booking's days — covers_from and covers_to, each a day or null as end_date is read; both or neither;
+    // covers_to after covers_from (operations_routines_covers_check); a one-off's alone, refused below once the cadence is compiled.
+    const coversFromResult = parseDateOrNull(body.covers_from, 'covers_from');
+    if (coversFromResult.error) return coversFromResult.error;
+    const coversToResult = parseDateOrNull(body.covers_to, 'covers_to');
+    if (coversToResult.error) return coversToResult.error;
+    if ((coversFromResult.value === null) !== (coversToResult.value === null)) {
+      return NextResponse.json({ error: 'Validation', field: coversFromResult.value === null ? 'covers_from' : 'covers_to', message: COVERS_BOTH_WORDS }, { status: 400 });
+    }
+    if (coversFromResult.value && coversToResult.value && coversToResult.value <= coversFromResult.value) {
+      return NextResponse.json({ error: 'Validation', field: 'covers_to', message: COVERS_ORDER_WORDS }, { status: 400 });
+    }
 
     // ROLE-01: what kind of stop this routine is — absent → 'none'; anything else by name.
     // ALLDAY-01: read before the times — the role decides whether a time is asked at all.
@@ -273,6 +285,10 @@ export async function POST(request: NextRequest) {
     // it may end on a later day — a flight that lands the next day, a stay for a month; its one occurrence is still its start, and its
     // window runs to end_date at end_time. An empty end date is still its start day; an end before its start is refused above (the order rule).
     const once = isOnceRRule(schedule_rrule);
+    // SHEET-03 (2026-11-29): a booking's days are a one-off's.
+    if (!once && coversFromResult.value !== null) {
+      return NextResponse.json({ error: 'Validation', field: 'covers_from', message: COVERS_ONE_OFF_WORDS }, { status: 400 });
+    }
     // ROUTINE-02b: the end time is the window, required with the start time — a one-off's window is its day.
     // ALLDAY-01: an all-day routine has no window.
     if (!once && !allDay.allDay && endTimeResult.value === null) {
@@ -387,6 +403,7 @@ export async function POST(request: NextRequest) {
           role: role.role,
           start_date: startResult.value,
           end_date: endDate,
+          covers_from: coversFromResult.value, covers_to: coversToResult.value, // SHEET-03 (2026-11-29): a booking's days, or none
           start_time: startTimeResult.value,
           end_time: endTimeResult.value,
           is_active: body.is_active !== false,

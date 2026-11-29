@@ -42,7 +42,7 @@ const chartRow = (code: string, name: string, account_type = 'expense') => ({ co
 const CHARTS = { P: [chartRow('6300', 'Phone'), chartRow('6100', 'Rent'), chartRow('6080', 'Hosting'), chartRow('6200', 'Fitness'), chartRow('6400', 'Insurance'), chartRow('1010', 'Checking', 'asset'), chartRow('2100', 'Card', 'liability')] };
 
 const plan = (o: Partial<RoutinePlanInput> & { id: string; name: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: LA, scheduleRrule: 'FREQ=MONTHLY;BYMONTHDAY=7;BYHOUR=0;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'all_day', ...o,
+  entityId: 'P', entityType: 'personal', timezone: LA, scheduleRrule: 'FREQ=MONTHLY;BYMONTHDAY=7;BYHOUR=0;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'all_day', ...o,
 });
 // SUPERSEDE-01c (2026-11-08): the role, stated — a bill's plan input states the bill's own role.
 const bill = (o: Partial<RoutinePlanInput> & { id: string; name: string }, role: StopRole = 'all_day', lineNames: Record<string, string> = {}): BillRoutine => ({ plan: plan({ role, ...o }), role, lineNames });
