@@ -21,7 +21,7 @@ import type { RoutineWords } from '../budget/planLines';
 import { isOnceRRule } from '../operations/rruleHelpers';
 import {
   ENTITY_ACCOUNT_REACH_WORDS, ENTITY_CHART_EMPTY_WORDS, ENTITY_CHART_READING_WORDS, ENTITY_CHART_UNREAD_WORDS, ENTITY_VENDOR_REACH_WORDS,
-  boxTextOf, cellReachWords, entityPickOf, entityPickValue, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf, type LedgerEditingPlan,
+  boxTextOf, cellReachWords, entityPickOf, entityPickValue, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf, type LedgerEditingPlan,
 } from '../operations/ledger';
 import ColumnBox from '../../components/workbench/operations/ledger/ColumnBox';
 import { BOOK_FIXED_WORDS } from '../../components/workbench/operations/routines/RoutineEditForm';
@@ -232,7 +232,7 @@ const LUNCH_ROUTINE: RoutinePlanInput = {
 const lunchLedger = ledgerOf({
   from: THU, to: THU, now: new Date('2027-03-04T15:00:00.000Z'), records: [], links: [], lines: buildRoutineBudgetLines([LUNCH_ROUTINE], THU, THU).lines, open: [], notPlaced: [],
   routines: new Map<string, RoutineWords>([['lunch', { name: LUNCH_ROUTINE.name, timezone: NBO, steps: new Map([['lunch-line', { activity: 'Lunch', timeOfDay: null }]]) }]]), roles: new Map([['lunch', 'place']]),
-  locations: new Map([['lunch', null]]), once: new Map([['lunch', isOnceRRule(LUNCH_ROUTINE.scheduleRrule)]]), clocks: routineClocksOf([LUNCH_ROUTINE]), subAccounts: [], minutes: planMinutesOf([LUNCH_ROUTINE]),
+  locations: new Map([['lunch', null]]), once: new Map([['lunch', isOnceRRule(LUNCH_ROUTINE.scheduleRrule)]]), clocks: routineClocksOf([LUNCH_ROUTINE]), schedules: routineSchedulesOf([LUNCH_ROUTINE]), subAccounts: [], minutes: planMinutesOf([LUNCH_ROUTINE]),
   vendors: [{ id: 'pv-lunch', routine_id: null, step_id: 'lunch-line', task_id: null, occurrence_at: new Date('2027-03-04T09:00:00.000Z'), items: null, vendor: { id: 'v-harbor', vendor_name: 'Harbor Cafe', entity_id: 'P', instagram_tag: null }, routine: null, step: { activity: 'Lunch', routine_id: 'lunch', routine: { name: LUNCH_ROUTINE.name, timezone: NBO } }, task: null }],
   stays: [], accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }], books: [{ id: 'P', entityType: 'personal' }],
 });

@@ -289,7 +289,7 @@ test('T6 after a save, the one-off’s own row on the time sheet — its name th
   const written = (id: string, day: string, clock: string, name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
     id: null, key: `routine_line:${id}:${at(day, clock)}`, address: { kind: 'routine_line', id, instant: at(day, clock) }, match: null, day, time: clock,
     place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: name, rating: null, note: null, plannedItems: null, notes: null, // TIMESHEET-04b (2026-11-27): a plan row's three new fields — no tag, nothing planned to be had, and no notes (a row with no record has none)
-    cents: 2000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 90, loggedMinutes: null, allDay: false, went: NOT_RECORDED_WORDS, ...over,
+    cents: 2000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 90, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   });
   const record = (id: string, day: string): StopRecordRow => ({ id: `rec-${id}`, kind: 'routine_line', target_id: id, occurrence_at: at(day, '20:00'), outcome: 'done', done_at: at(day, '20:00'), actual_cents: 1800, rating: null, note: 'two games', notes: null, actual_minutes: null });
   const sat = written('line-sat', SAT, '20:00', 'Bowling');
@@ -335,7 +335,7 @@ test('T7 in the source: the dated name stands once, in the one body both callers
   assert.equal(countOf(ledger, /\boneOffRoutineName\b/g), 3, 'declared, called by the one body, and by the plan cells’ write — nowhere else in the rule file'); // EDIT-01 (2026-11-28) (PART 3): the plan cells' write names a one-off as the body does (planCellWrite's oneOffNameOf — START's new clock, TYPE's new name, as ruled); 2 until then
   // The vendor's and the record's bodies are as they were.
   assert.match(ledger, /\({ kind: 'routine_line', id: lineId, instant: v\.instant, vendorId }\);/);
-  assert.match(ledger, /\({ kind: 'routine_line', id: lineId, instant: v\.instant, outcome: 'done', done_at: v\.instant, actual_cents: v\.actualCents, rating: v\.rating, note: v\.note, notes: v\.notes, actual_minutes: v\.logged }\);/); // TIMESHEET-04b (2026-11-27): the record's body says "notes: null" after the note — the line without it until then; SHEET-01 (2026-11-28): NOTES and LOGGED MIN ride the record
+  assert.match(ledger, /\({ kind: 'routine_line', id: lineId, instant: v\.instant, outcome: 'done', done_at: v\.instant, actual_cents: v\.actualCents, rating: v\.rating, note: v\.note, notes: v\.notes, actual_minutes: null }\);/); // SHEET-02 (2026-11-29): the blank row has no LOGGED MIN box — the record it writes says no minutes (`actual_minutes: v\.logged` until then) · TIMESHEET-04b (2026-11-27): the record's body says "notes: null" after the note — the line without it until then; SHEET-01 (2026-11-28): NOTES and LOGGED MIN ride the record
   // Both callers still send that one body, and neither names this change: "+ expense"'s form and the save's rule were not edited.
   assert.equal(countOf(code(FORM), /await createOneOff\(oneOffBody\(v\)\);/g), 1);
   assert.equal(countOf(code(SAVE), /await writers\.createOneOff\(oneOffBody\(values\)\);/g), 1);

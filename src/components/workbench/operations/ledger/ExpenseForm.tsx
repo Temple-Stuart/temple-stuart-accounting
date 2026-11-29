@@ -41,7 +41,7 @@ import { BLANK } from '@/lib/budget/format';
 import {
   CANCEL_EXPENSE_WORDS, EMPTY_EXPENSE, EMPTY_ROW_TRIP, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS,
   ROW_LATER_MARK, ROW_LATER_WORDS, ROW_TRIP_FIELD_WORDS, SAVE_EXPENSE_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, VENDORS_LOADING_WORDS,
-  coveringTripWords, dayLongWords, expenseInput, expenseLandedWords, minutesCellWords, noTripRowWords, oneOffBody, outcomeWords, recordBody, rowPlannedMinutes, rowTripInput, vendorBody, withNotTried, zoneWords,
+  coveringTripWords, dayLongWords, expenseInput, expenseLandedWords, noTripRowWords, oneOffBody, outcomeWords, recordBody, rowTripInput, vendorBody, withNotTried, zoneWords,
   type ExpenseDraft, type ExpenseField, type ExpenseOutcome, type LedgerColumn, type RowTripDraft, type RowTripField, type RowTripRead,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, vendorsOf, vendorsUnreadWords, type PasteVendor } from '@/lib/operations/pasteRows';
@@ -276,6 +276,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'day': return isIsoDay(draft.day) ? dayLongWords(draft.day) : null;
       case 'date': return <ColumnBox column="date" value={draft.day} onChange={setDay} />;
       case 'start': return <ColumnBox column="start" value={draft.time} onChange={set('time')} />;
+      case 'endDate': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'end': return <ColumnBox column="end" value={draft.end} onChange={set('end')} />;
       case 'city': {
         if (covering !== null) return <span title={coveringTripWords(covering)} data-ledger-expense-trip-part="city">{placeParts(covering.place).city}</span>;
@@ -293,6 +294,8 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         return <ColumnBox column="country" value={trip.country} onChange={setTripBox('country')} />;
       }
       case 'location': return <ColumnBox column="location" value={draft.location} onChange={set('location')} />;
+      case 'recurring': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
+      case 'frequency': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       // CATEGORY is the book's chart, in a group that carries the box's word (ColumnBox).
       case 'accountName': return <ColumnBox column="accountName" value={draft.coa} onChange={set('coa')} entityId={draft.book} />;
       case 'book': return entities.length === 0
@@ -304,8 +307,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'instagramTag': return <ColumnBox column="instagramTag" value={draft.tag} onChange={set('tag')} />;
       case 'went': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'stars': return <ColumnBox column="stars" value={draft.stars} onChange={set('stars')} />;
-      case 'plannedMinutes': return <span data-ledger-expense-planned-minutes>{minutesCellWords(rowPlannedMinutes(draft))}</span>;
-      case 'loggedMinutes': return <ColumnBox column="loggedMinutes" value={draft.logged} onChange={set('logged')} />;
+      // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; END DATE (after START TIME), RECURRING and FREQUENCY (after LOCATION) are worked out once the row is saved, as on every row.
       case 'account': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'budget': return <ColumnBox column="budget" value={draft.amount} onChange={set('amount')} />;
       case 'actual': return <ColumnBox column="actual" value={draft.actual} onChange={set('actual')} />;

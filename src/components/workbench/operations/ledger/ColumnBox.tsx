@@ -30,7 +30,7 @@ const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text
 const clockBox = `${box} font-mono tabular-nums`;
 
 /** The columns that have a box — every column he types, and the blank row's DATE, ENTITY and the trip's three. */
-export type BoxColumn = 'date' | 'start' | 'end' | 'city' | 'region' | 'country' | 'location' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'loggedMinutes' | 'budget' | 'actual' | 'notes';
+export type BoxColumn = 'date' | 'start' | 'end' | 'city' | 'region' | 'country' | 'location' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column
 
 export interface ColumnBoxProps {
   readonly column: BoxColumn;
@@ -99,7 +99,6 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'instagramTag': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={31} aria-label={EXPENSE_FIELD_WORDS.tag} className={box} data-ledger-expense-box="tag" {...keys} />;
     case 'went': return <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={headWordOf('went')} className={box} data-ledger-expense-box="went" {...keys}><option value={WENT_WORD}>{WENT_WORD}</option><option value={SKIPPED_WORD}>{SKIPPED_WORD}</option><option value="">{CELL_WENT_NONE_WORDS}</option></select>;
     case 'stars': return <input type="text" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} maxLength={1} aria-label={EXPENSE_FIELD_WORDS.stars} className={box} data-ledger-expense-box="stars" {...keys} />;
-    case 'loggedMinutes': return <input type="text" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.logged} className={clockBox} data-ledger-expense-box="logged" {...keys} />;
     case 'budget': return <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.amount} className={clockBox} data-ledger-expense-box="amount" {...keys} />;
     case 'actual': return <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.actual} className={clockBox} data-ledger-expense-box="actual" {...keys} />;
     case 'notes': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.notes} className={box} data-ledger-expense-box="notes" {...keys} />;

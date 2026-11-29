@@ -32,7 +32,7 @@ import type { StopRecordRow } from '../operations/stopRecord';
 import * as sheet from '../operations/ledger';
 import {
   CELL_REACH_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, cellOpens, cellReachWords, deleteDayQuestion, deleteOneOffQuestion, deleteRecordQuestion, headWordOf, ledgerOf,
-  planCellWrite, planMinutesOf, routineClocksOf, rowDeleteOf,
+  planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf, rowDeleteOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow, type TypedColumn,
 } from '../operations/ledger';
 import { deleteRow, saveCell } from '../../components/workbench/operations/ledger/cellSaves';
@@ -111,7 +111,7 @@ const built = buildRoutineBudgetLines(ROUTINES, THU, FRI);
 const opened = buildRoutineOpenLines(ROUTINES, THU, FRI);
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: WORDS, roles: ROLES,
-  locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES),
+  locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES),
   subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, stays: [],
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
 });
@@ -133,7 +133,7 @@ const PLAN_WRITES: readonly TypedColumn[] = [...PLAN_CELLS, 'book'];
 
 test('R1 on a day of a repeating plan, START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY open and are refused before a save in REPEATING_ROW_WORDS — its row ahead and its recorded row, with a line or none; DATE keeps its own words; a one-off’s cells save as before', () => {
   assert.equal(REPEATING_ROW_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses');
-  assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START', 'END', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET', 'ENTITY']);
+  assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START TIME', 'END TIME', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET', 'ENTITY']); // SHEET-02 (2026-11-29): the clock's heads read START TIME and END TIME — 'START' and 'END' until then
   const refusedIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_ROW_WORDS(name)]));
   // Morning Gym ahead: its own cells, ENTITY, and ITEMS on its every-day vendor (R2); DATE in its own words.
   assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...refusedIn('Morning Gym', [...PLAN_WRITES, 'description']) });
@@ -143,8 +143,8 @@ test('R1 on a day of a repeating plan, START, END, LOCATION, CATEGORY, TYPE, BUD
   assert.deepEqual(refusedOf(rowOf('Pool Swim', FRI, false)), { date: REPEATING_DATE_WORDS('Pool Swim'), ...refusedIn('Pool Swim', PLAN_WRITES) });
   // Everything else on a repeating row saves: the record's cells, VENDOR (that day only), INSTAGRAM TAG (the vendor's), the trip's three.
   for (const row of [rowOf('Morning Gym', THU, true), rowOf('Morning Gym', FRI, false)]) {
-    for (const c of ['vendor', 'instagramTag', 'city', 'region', 'country', 'went', 'stars', 'loggedMinutes', 'actual', 'notes'] as const) {
-      if (c === 'went' || c === 'stars' || c === 'loggedMinutes' || c === 'actual' || c === 'notes') { if (!ledger.recording[row.key].takes) continue; }
+    for (const c of ['vendor', 'instagramTag', 'city', 'region', 'country', 'went', 'stars', 'actual', 'notes'] as const) { // SHEET-02 (2026-11-29): LOGGED MIN left with its column
+      if (c === 'went' || c === 'stars' || c === 'actual' || c === 'notes') { if (!ledger.recording[row.key].takes) continue; }
       assert.equal(cellOpens(c, row, ledger.recording[row.key], ledger.editing[row.key]).refusal, null, `${row.key} ${c}`);
     }
   }

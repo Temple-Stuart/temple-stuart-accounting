@@ -20,7 +20,7 @@ import type { RoutineWords } from '../budget/planLines';
 import { isOnceRRule } from '../operations/rruleHelpers';
 import type { StopRecordRow } from '../operations/stopRecord';
 import {
-  ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, REPEATING_ROW_WORDS, boxTextOf, cellOpens, cellReachWords, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf,
+  ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, REPEATING_ROW_WORDS, boxTextOf, cellOpens, cellReachWords, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
 import { BOOKS_CODED_MOVE_WORDS, BOOKS_LINK_MOVE_WORDS, MOVE_OTHER_BOOK_ROWS_WORDS, MOVE_PICK_ACCOUNT_WORDS } from '../operations/linkHold'; // EDIT-04 (2026-11-29): MOVE_ACCOUNTS_MISSING_WORDS went with (c); the CATEGORY's own words (edit04.test.ts)
@@ -112,7 +112,7 @@ const built = buildRoutineBudgetLines(ROUTINES, THU, FRI);
 const opened = buildRoutineOpenLines(ROUTINES, THU, FRI);
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: WORDS, roles: ROLES,
-  locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES),
+  locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES),
   subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, stays: [],
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }, { entityId: 'P', code: '6300', name: 'Rent' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
 });

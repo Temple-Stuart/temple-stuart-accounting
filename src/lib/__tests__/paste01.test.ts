@@ -71,14 +71,14 @@ const NOW = new Date('2027-05-11T09:00:00.000Z');
 const planned = (id: string, day: string, clock: string, name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: `routine:${id}:${at(day, clock)}`, address: { kind: 'routine', id, instant: at(day, clock) }, match: null, day, time: clock,
   place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: name, rating: null, note: null, plannedItems: null, notes: null, // TIMESHEET-04b (2026-11-27): a plan row's three new fields — no tag, nothing planned to be had, and no notes (a row with no record has none)
-  cents: 650, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 30, loggedMinutes: null, allDay: false, went: NOT_RECORDED_WORDS, ...over,
+  cents: 650, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 30, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** A recorded row — a stop that already has its record. */
 const DINNER_RECORD: StopRecordRow = { id: 'r-dinner', kind: 'routine', target_id: 'dinner', occurrence_at: at(MON, '19:00'), outcome: 'done', done_at: at(MON, '19:40'), actual_cents: 1500, rating: 4, note: 'the set menu', notes: null, actual_minutes: 40 };
 const DINNER: LedgerRow = {
   id: 'r-dinner', key: `routine:dinner:${at(MON, '19:00')}`, address: { kind: 'routine', id: 'dinner', instant: at(MON, '19:00') }, match: null, day: MON, time: '19:00',
   place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: 'Dinner', rating: 4, note: 'the set menu', notes: null, // TIMESHEET-04b (2026-11-27): the row's two new fields — no tag, no notes
-  cents: 1500, budgetState: 'matched', outcome: 'done', actualCents: 1500, varianceCents: 0, plannedMinutes: null, loggedMinutes: 40,
+  cents: 1500, budgetState: 'matched', outcome: 'done', actualCents: 1500, varianceCents: 0, plannedMinutes: null, loggedMinutes: 40, endDay: MON, recurring: 'one-time', frequency: null, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 };
 
 const LUNCH_MON = planned('lunch', MON, '12:30', 'Lunch');
@@ -564,7 +564,7 @@ test('T11 the table: YOUR SHEET’s eleven columns (COALEVELS-01, 2026-11-27 —
   assert.deepEqual(YOUR_SHEET_COLUMNS.map((column) => column.head), ['ROW', 'DATE', 'TIME', 'ENTITY', 'LOCATION', 'CATEGORY › TYPE', 'VENDOR', 'INSTAGRAM TAG', 'ITEMS', 'NOTES', 'TOTAL (USD)']); // COALEVELS-01 (2026-11-27): eleven — LOCATION first of the row's own facts, INSTAGRAM TAG after VENDOR, NOTES after ITEMS
   assert.deepEqual([...ON_TIME_SHEET_KEYS], ['start', 'end', 'account', 'accountName', 'subAccountName', 'went', 'budget', 'actual']);
   assert.deepEqual(ON_TIME_SHEET_COLUMNS.map((column) => column.head), ON_TIME_SHEET_KEYS.map(headWordOf));
-  assert.deepEqual(ON_TIME_SHEET_COLUMNS.map((column) => column.head), ['START', 'END', 'COA', 'CATEGORY', 'TYPE', 'WENT', 'BUDGET', 'ACTUAL']); // COALEVELS-01 (2026-11-27): the time sheet's own head words are his sheet's now — COA, CATEGORY and TYPE where ACCOUNT, ACCOUNT NAME and SUB ACCOUNT NAME stood; the eight keys and their order as they were
+  assert.deepEqual(ON_TIME_SHEET_COLUMNS.map((column) => column.head), ['START TIME', 'END TIME', 'COA', 'CATEGORY', 'TYPE', 'WENT', 'BUDGET', 'ACTUAL']); // SHEET-02 (2026-11-29): the sheet's START and END read START TIME and END TIME — the time sheet's heads are headWordOf's (pasteRows.ts ON_TIME_SHEET_COLUMNS), 'START' and 'END' until then · COALEVELS-01 (2026-11-27): the time sheet's own head words are his sheet's now — COA, CATEGORY and TYPE where ACCOUNT, ACCOUNT NAME and SUB ACCOUNT NAME stood; the eight keys and their order as they were
   assert.deepEqual([YOUR_SHEET_WORDS, ON_TIME_SHEET_WORDS, LANDS_WORDS], ['YOUR SHEET', 'ON THE TIME SHEET', 'LANDS']);
   // Money set right; the long cells — names, items, where it lands — are the ones that may wrap.
   assert.deepEqual([...YOUR_SHEET_COLUMNS, ...ON_TIME_SHEET_COLUMNS].filter((column) => column.money).map((column) => column.head), ['TOTAL (USD)', 'BUDGET', 'ACTUAL']);

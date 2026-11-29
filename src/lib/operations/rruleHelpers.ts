@@ -575,6 +575,34 @@ export function daysWords(rrule: string, startDate: string | Date | null | undef
 /** THE CADENCE COLUMN: the classifier's word — daily · weekly · monthly · quarterly · yearly · once · custom. */
 export const cadenceWords = (rrule: string): string => CADENCE_GROUP_LABELS[classifyCadence(rrule)].toLowerCase();
 
+/** SHEET-02 (2026-11-29): an INTERVAL's unit, by the rule's FREQ — the four the classifier names. */
+const INTERVAL_UNIT_WORDS: Readonly<Partial<Record<string, string>>> = { DAILY: 'days', WEEKLY: 'weeks', MONTHLY: 'months', YEARLY: 'years' };
+/**
+ * SHEET-02 (Alex, 2026-11-29): THE TIME SHEET'S FREQUENCY — how often a repeating rule happens, in this table's own words: the cadence
+ * (cadenceWords) and the days (daysWords) joined " · " — "weekly · Mon, Wed, Fri", "monthly · 3rd Thu". Its INTERVAL is said when it is more
+ * than 1 ("every 2 months" — the classifier alone calls every 2 months "monthly"), and the days are read as daysWords reads the same rule
+ * without its INTERVAL ("every 2 months · 10th"); a yearly rule's one month and one day in this file's month words ("yearly · Sep 14").
+ * daysWords — the Expenses table's DAYS column — says "—" for both, as it did. An INTERVAL that is no whole number of 1 or more is the rule's
+ * error, thrown by name.
+ */
+export function frequencyWords(rrule: string, startDate: string | Date | null | undefined): string {
+  const parts = ruleParts(rrule);
+  const freq = parts.get('FREQ');
+  const interval = parts.get('INTERVAL');
+  if (interval !== undefined && !/^[1-9]\d*$/.test(interval)) throw new Error(`rruleHelpers: INTERVAL=${interval} in ${JSON.stringify(rrule)} is not a whole number of 1 or more`);
+  const every = interval === undefined ? 1 : Number(interval);
+  const unit = freq === undefined ? undefined : INTERVAL_UNIT_WORDS[freq];
+  const cadence = every > 1 && unit !== undefined ? `every ${every} ${unit}` : cadenceWords(rrule);
+  const plain = [...parts].filter(([key]) => key !== 'INTERVAL').map(([key, value]) => (value === '' ? key : `${key}=${value}`)).join(';');
+  let days = daysWords(plain, startDate);
+  if (days === DAYS_NONE_WORDS && freq === 'YEARLY') {
+    const month = parts.get('BYMONTH');
+    const day = parts.get('BYMONTHDAY');
+    if (month !== undefined && day !== undefined && /^(?:[1-9]|1[0-2])$/.test(month) && /^(?:[1-9]|[12]\d|3[01])$/.test(day)) days = `${MONTH_WORDS[Number(month) - 1]} ${Number(day)}`;
+  }
+  return `${cadence} · ${days}`;
+}
+
 /** THE TIME COLUMN: the rule's clock and the stored end, "HH:MM – HH:MM"; the clock alone; "—" when the rule names none — or (ALLDAY-01) when the routine is all day: a charge on a date has no time. */
 export function timeWords(r: { readonly schedule_rrule: string; readonly end_time: string | Date | null; readonly role?: StopRole }): string {
   if (r.role !== undefined && !isStop(r.role)) return DAYS_NONE_WORDS;

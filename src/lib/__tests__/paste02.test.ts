@@ -90,7 +90,7 @@ const NOW = new Date('2027-06-14T09:00:00.000Z');
 const planned = (kind: 'routine_line' | 'routine', id: string, day: string, clock: string, name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: `${kind}:${id}:${at(day, clock)}`, address: { kind, id, instant: at(day, clock) }, match: null, day, time: clock,
   place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: name, rating: null, note: null, plannedItems: null, notes: null, // TIMESHEET-04b (2026-11-27): a plan row's three new fields — no tag, nothing planned to be had, and no notes (a row with no record has none)
-  cents: 650, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 30, loggedMinutes: null, allDay: false, went: NOT_RECORDED_WORDS, ...over,
+  cents: 650, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 30, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** A recorded row, and the record it holds as the stops GET answers one. */
 const recordOf = (id: string, target: string, day: string, clock: string, over: Partial<StopRecordRow> = {}): StopRecordRow => ({
@@ -99,7 +99,7 @@ const recordOf = (id: string, target: string, day: string, clock: string, over: 
 const recorded = (record: StopRecordRow, day: string, clock: string, name: string, over: Partial<LedgerRow> = {}): LedgerRow => ({
   id: record.id, key: `routine_line:${record.target_id}:${at(day, clock)}`, address: { kind: 'routine_line', id: record.target_id, instant: at(day, clock) }, match: null, day, time: clock,
   place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: name, rating: record.rating, note: record.note, notes: record.notes, // TIMESHEET-04b (2026-11-27): the row's two new fields — no tag; the record's notes
-  cents: 1500, budgetState: 'matched', outcome: record.outcome, actualCents: record.actual_cents, varianceCents: null, plannedMinutes: null, loggedMinutes: record.actual_minutes, ...over,
+  cents: 1500, budgetState: 'matched', outcome: record.outcome, actualCents: record.actual_cents, varianceCents: null, plannedMinutes: null, loggedMinutes: record.actual_minutes, endDay: day, recurring: 'one-time', frequency: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 
 const LUNCH_SUN = planned('routine_line', 'line-lunch', SUN, '12:30', 'Lunch');
@@ -290,12 +290,12 @@ test('T3 a kind picked a one-off whose stop already stands — that book, day, S
 test('T4 a new one-off is "+ expense"’s: its values are that form’s one rule’s for the row; its minutes are End Time less Start Time — past midnight, and none when the two are one; a stop still ahead is planned; the form’s refusal is the row’s, under the column its box was filled from', () => {
   const went = oneOff(landed(BOWLING, ONE_OFF('6200')).placement);
   // The values are expenseInput's, handed the row as the form's boxes — the Budget (USD) and the Total (USD) as dollars, the record's two because the row is recorded went.
-  const form = expenseInput({ day: SUN, time: '20:00', name: 'Bowling', amount: '20.00', coa: '6200', book: 'P', location: '', vendorId: '', vendorName: 'Pin Palace', actual: '18.00', stars: '', note: 'two games', end: '', tag: '', notes: '', logged: '' }, NBO, NOW); // COALEVELS-01 (2026-11-27): the form's draft holds a LOCATION box — left at none here, as the paste leaves it until it reads the column (PART 3 of this change); SHEET-01 (2026-11-28): and the four new boxes — END, INSTAGRAM TAG, NOTES, LOGGED MIN — blank
+  const form = expenseInput({ day: SUN, time: '20:00', name: 'Bowling', amount: '20.00', coa: '6200', book: 'P', location: '', vendorId: '', vendorName: 'Pin Palace', actual: '18.00', stars: '', note: 'two games', end: '', tag: '', notes: '' }, NBO, NOW); // SHEET-02 (2026-11-29): LOGGED MIN left the draft with its column · COALEVELS-01 (2026-11-27): the form's draft holds a LOCATION box — left at none here, as the paste leaves it until it reads the column (PART 3 of this change); SHEET-01 (2026-11-28): and the four new boxes — END, INSTAGRAM TAG, NOTES, LOGGED MIN — blank
   assert.ok(form.ok);
   assert.deepEqual(went.values, form.value);
   assert.deepEqual(went.values, {
     day: SUN, time: '20:00', allDay: false, zone: NBO, instant: at(SUN, '20:00'), name: 'Bowling', amount: '20.00', coa: '6200', bookId: 'P', location: null, // PASTE-03 (2026-11-28): the value says whether the stop is all day — not here
-    vendor: { kind: 'new', name: 'Pin Palace' }, actualCents: 1800, rating: null, note: 'two games', ahead: false, minutes: null, tag: null, notes: null, logged: null, // SHEET-01 (2026-11-28): the paste hands the four new boxes blank — their readings none
+    vendor: { kind: 'new', name: 'Pin Palace' }, actualCents: 1800, rating: null, note: 'two games', ahead: false, minutes: null, tag: null, notes: null, // SHEET-02 (2026-11-29): LOGGED MIN left the blank row with its column — `logged: null` until then · SHEET-01 (2026-11-28): the paste hands the four new boxes blank — their readings none
   });
   assert.deepEqual([went.instant, went.name, went.start, went.end, went.minutes, went.budgetCents], [at(SUN, '20:00'), 'Bowling', '20:00', '21:30', 90, 2000], 'its instant and its name are the values’ own');
   assert.deepEqual([went.vendor, went.happened, went.notWritten], [{ kind: 'new', name: 'Pin Palace' }, { kind: 'went', cents: 1800, items: 'two games', notes: null }, []]); // COALEVELS-01 (2026-11-27): and its notes

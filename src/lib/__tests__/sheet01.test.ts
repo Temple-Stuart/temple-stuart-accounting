@@ -31,7 +31,7 @@ import {
   type ColumnFilters, type ExpenseDraft, type ExpenseField, type LedgerColumn, type LedgerPlanRow, type LedgerRecording, type LedgerRow, type LedgerSheetRow, type RowTripDraft,
 } from '../operations/ledger';
 import { TOOL_REGISTRY } from '../toolRegistry';
-import { MINUTES_MAX, NOTES_MAX, NOT_RECORDED_WORDS, minutesTypedWords } from '../operations/stopRecord';
+import { MINUTES_MAX, NOTES_MAX, NOT_RECORDED_WORDS } from '../operations/stopRecord'; // SHEET-02 (2026-11-29): minutesTypedWords left with the blank row's LOGGED MIN box
 import { NOT_A_STOP_RECORD_WORDS } from '../operations/stopRole';
 import { overlapWords, placeParts, stayInput, type StayRow } from '../operations/stay';
 import { INSTAGRAM_TAG_WORDS, readInstagramTag } from '../operations/planVendor';
@@ -114,6 +114,7 @@ const chargeRow = (day: string): LedgerPlanRow => {
     id: null, key: `line:lantern-line:${instant}`, address: { kind: 'routine_line', id: 'lantern-line', instant }, match: null, day, time: null, place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Lantern walk',
     rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, allDay: true, went: null,
+    endDay: day, recurring: 'one-time', frequency: null, // SHEET-02 (2026-11-29): END DATE its day; a charge the paste writes is a one-off
   };
 };
 const onSheet = (rows: readonly LedgerPlanRow[]): PasteContext => ({
@@ -392,7 +393,7 @@ test('T10 the leaf reads the stays by the day card’s own reader in its one rea
 
 // ── T11 · NO FOLD (ruling 2.1) ───────────────────────────────────────────────
 
-test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is deleted, a dated note where it stood — and the section passes its own class alone: every view draws the twenty-five columns', () => {
+test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is deleted, a dated note where it stood — and the section passes its own class alone: every view draws the twenty-six columns (SHEET-02 (2026-11-29); twenty-five until then)', () => {
   for (const name of ['DAY_FOLD_COLUMNS', 'isOneDay', 'DAY_FOLD_CLASS', 'dayFoldClass', 'dayFoldCount', 'dayPlaceWords']) {
     assert.equal(name in ledgerRule, false, `${name} is no export`);
     assert.doesNotMatch(code(SHEET_RULES), new RegExp(`\\b${name}\\b`), `${name} is typed nowhere in the rule file's code`);
@@ -403,7 +404,7 @@ test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is delete
   const s = code(SECTION);
   assert.match(s, /<section className="space-y-1\.5 \[&_div:has\(>\[data-ledger-table\]\)\]:max-h-\[calc\(100vh-8rem\)\] \[&_div:has\(>\[data-ledger-table\]\)\]:overflow-y-auto" data-ledger>/, 'its own class — a plain literal, handed no period');
   assert.doesNotMatch(s, /:hidden|data-ledger-day-place/, 'no class takes a column off the screen; no place line above the table');
-  assert.equal(LEDGER_COLUMNS.length, 25);
+  assert.equal(LEDGER_COLUMNS.length, 26); // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then
 });
 
 // ── T12 · NOTHING UNDER THE TABLE (ruling 2.2) ───────────────────────────────
@@ -441,21 +442,21 @@ const recordedRow = (id: string, city: string, planned: number | null, logged: n
   id, key: `routine:${id}:${MON}T06:00:00.000Z`, address: { kind: 'routine', id, instant: `${MON}T06:00:00.000Z` }, match: null, day: MON, time: '09:00',
   place: { city, region: null, country: 'Norland' }, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' },
   vendor: null, instagramTag: null, description: 'Kayak', rating: null, note: null, notes: null, cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: planned, loggedMinutes: logged,
+  endDay: MON, recurring: 'one-time', frequency: null, // SHEET-02 (2026-11-29): END DATE its day; its plan a one-off
 });
 
-test('T13 the TOTAL row: its label spans LEDGER_COLUMNS.indexOf(\'plannedMinutes\') — the sixteen before PLANNED MIN, worked out — then PLANNED MIN and LOGGED MIN, each ledgerTotals’ sum over the rows shown (filter a city: that city’s minutes; "—" when no row shown carries one), then COA’s cell empty, then BUDGET … NOTES', () => {
+test('T13 the TOTAL row — SHEET-02 (2026-11-29): re-pointed to the minutes’ absence: its label spans LEDGER_COLUMNS.indexOf(\'account\') — every column before COA, worked out — then COA’s cell empty, then BUDGET …; no minutes sum is drawn (ledgerTotals still sums them, and no cell reads them). Until then: its label spans LEDGER_COLUMNS.indexOf(\'plannedMinutes\') — the sixteen before PLANNED MIN, worked out — then PLANNED MIN and LOGGED MIN, each ledgerTotals’ sum over the rows shown (filter a city: that city’s minutes; "—" when no row shown carries one), then COA’s cell empty, then BUDGET … NOTES', () => {
   const s = code(SECTION);
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
-  assert.ok(tfoot.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('plannedMinutes')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>"), 'the span worked out, never typed');
+  assert.ok(tfoot.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>"), 'the span worked out, never typed'); // SHEET-02 (2026-11-29): before COA — before PLANNED MIN until then
   assert.doesNotMatch(tfoot, /colSpan=\{\d/, 'no number typed for the span');
-  assert.equal(LEDGER_COLUMNS.indexOf('plannedMinutes'), 16);
-  assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['planned-minutes', 'logged-minutes', 'account', 'budget', 'actual', 'variance', 'match', 'under-over', 'notes']);
-  assert.match(tfoot, /data-ledger-total-planned-minutes>\{minutesCellWords\(totals\.plannedMinutes\)\}<\/td>/);
-  assert.match(tfoot, /data-ledger-total-logged-minutes>\{minutesCellWords\(totals\.loggedMinutes\)\}<\/td>/);
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 19); // SHEET-02 (2026-11-29): indexOf('plannedMinutes') was 16 until then
+  assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['account', 'budget', 'actual', 'variance', 'match', 'under-over', 'notes']); // SHEET-02 (2026-11-29): 'planned-minutes' and 'logged-minutes' first until then
+  assert.doesNotMatch(tfoot, /data-ledger-total-(?:planned|logged)-minutes|minutesCellWords/, 'no minutes sum drawn'); // SHEET-02 (2026-11-29): the two sums, each minutesCellWords of its total, until then
   assert.match(tfoot, /<td className=\{cell\} data-ledger-total-account \/>/, 'COA’s cell, empty');
-  assert.equal(LEDGER_COLUMNS.indexOf('plannedMinutes') + [...tfoot.matchAll(/<td\b/g)].length, LEDGER_COLUMNS.length, 'the label and its cells fill the twenty-five');
+  assert.equal(LEDGER_COLUMNS.indexOf('account') + [...tfoot.matchAll(/<td\b/g)].length, LEDGER_COLUMNS.length, 'the label and its cells fill the twenty-six'); // SHEET-02 (2026-11-29): from PLANNED MIN, the twenty-five, until then
   assert.match(s, /const shown = sortRows\(applyColumnFilters\(rows, filters\), sort\);\n\s*const totals = ledgerTotals\(shown\);/, 'the totals are the rows shown’s');
-  // The sums, over the rows shown — by any filter.
+  // The sums, over the rows shown — by any filter. SHEET-02 (2026-11-29): ledgerTotals still sums both; no cell draws them now.
   const rows: readonly LedgerSheetRow[] = [planRow('a', 'Pine Cove', 30), recordedRow('b', 'Pine Cove', 45, 20), planRow('c', 'Ridge Camp', 60), recordedRow('d', 'Ridge Camp', null, 50), planRow('e', 'Ridge Camp', null)];
   const all = ledgerTotals(rows);
   assert.deepEqual([all.plannedMinutes, all.loggedMinutes], [135, 70], 'every row shown: the planned and the logged, each summed where a row carries one');
@@ -486,19 +487,19 @@ test('T14 /time mounts LedgerSection alone — the journal tables imported and m
 
 // ── T15 · THE REGISTRY'S TIME ROW (ruling 2.5) ───────────────────────────────
 
-test('T15 the registry’s Time row: LIVE with its four beats; the customer line verbatim; no journal cite; the hours the TOTAL row’s two sums; every re-cited line holds what it names; the dated note on the slug line; the file’s line count unchanged', () => {
+test('T15 the registry’s Time row: LIVE with its four beats; the customer line verbatim; no journal cite; the hours the TOTAL row’s two sums (SHEET-02 (2026-11-29): re-pointed — the minutes’ three cites left the citation with their column); every re-cited line holds what it names; the dated note on the slug line; the file’s line count unchanged', () => {
   const time = TOOL_REGISTRY.find((t) => t.name === 'Time');
   assert.ok(time);
   assert.deepEqual([time.status, time.beats, time.home, time.why], ['LIVE', { discover: true, decide: true, commit: true, record: true }, '/time', undefined]);
-  assert.equal(time.customer, 'You can see every stop you logged, day by day — what each cost, how long it took against its plan, and where the hours went over any period — filter and export them; the day itself is entered on the home dashboard.');
+  assert.equal(time.customer, 'You can see every stop you logged, day by day — what each cost — filter and export them; the day itself is entered on the home dashboard.'); // SHEET-02 (2026-11-29): the line names no minutes — "how long it took against its plan, and where the hours went over any period" until then
   assert.doesNotMatch(time.citation, /journalReads|MorningJournalTable|EveningJournalTable|JournalDayTable|SUMMARY_HEAD_WORDS|their coverage said at|PLANNED HOURS · LOGGED HOURS — the summary/, 'no journal read, no journal table, no summary cite');
   assert.match(time.citation, /decide: src\/app\/api\/operations\/journal\/route\.ts:61 \(PUT/, 'decide stands: the journal’s PUT from the day card');
   const cited = (re: RegExp): number => { const m = time.citation.match(re); if (m === null) return assert.fail(`the citation names ${re}`); return Number(m[1]); };
   const at = (file: string, n: number): string => linesOf(file)[n - 1] ?? '';
   assert.match(at('src/components/workbench/operations/ledger/ledgerReads.ts', cited(/ledger\/ledgerReads\.ts:(\d+)/)), /readJson\(`\/api\/operations\/ledger\?/);
-  assert.match(at(SECTION, cited(/LedgerSection\.tsx:(\d+) \(the two cells\)/)), /data-ledger-cell="planned-minutes"/);
-  assert.match(at(SECTION, cited(/LedgerSection\.tsx:(\d+) \(the TOTAL row's two sums, PLANNED MIN · LOGGED MIN — over the rows shown, by any filter — the summary's PLANNED HOURS · LOGGED HOURS until SHEET-01\)/)), /data-ledger-total-planned-minutes/);
-  assert.match(at(SHEET_RULES, cited(/src\/lib\/operations\/ledger\.ts:(\d+) \(LEDGER_HEAD_WORDS/)), /^export const LEDGER_HEAD_WORDS = \[/);
+  // SHEET-02 (2026-11-29) (Alex — "not sure that mins logged, mins planned is honestly needed"): the minutes left the sheet, and their three cites the citation — LedgerSection.tsx (the two cells),
+  // LedgerSection.tsx (the TOTAL row's two sums, PLANNED MIN · LOGGED MIN …) and ledger.ts (LEDGER_HEAD_WORDS …), each walked to its line here until then.
+  assert.doesNotMatch(time.citation, /\(the two cells\)|the TOTAL row's two sums|ledger\.ts:\d+ \(LEDGER_HEAD_WORDS|PLANNED MIN|LOGGED MIN/, 'no minutes cite stands');
   assert.match(code(REGISTRY), /slug: 'time', status: 'LIVE', beats: ALL, home: '\/time',/);
   assert.match(comments(REGISTRY), /SHEET-01 \(Alex, 2026-11-28\): the page is the table — the journal's read and its two tables leave the citation/);
   assert.equal(linesOf(REGISTRY).length, 761, 'no line added or removed — Landing.tsx cites lines of this file');
@@ -525,27 +526,27 @@ const refusedOn = (boxes: Partial<ExpenseDraft>): readonly [ExpenseField, string
 
 // ── T16 · THE BOXES ARE THE SHEET'S HEAD WORDS (ruling 3.2) ──────────────────
 
-test('T16 EXPENSE_FIELDS are fifteen boxes in the sheet’s order, each worded by its own column’s head word (headWordOf) — none typed; the draft gains END, INSTAGRAM TAG, NOTES and LOGGED MIN, each blank in EMPTY_EXPENSE', () => {
-  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'end', 'location', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'logged', 'amount', 'actual', 'notes']);
+test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (2026-11-29): LOGGED MIN left with its column — fifteen until then), each worded by its own column’s head word (headWordOf) — none typed; the draft gained END, INSTAGRAM TAG and NOTES, each blank in EMPTY_EXPENSE', () => {
+  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'end', 'location', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes']); // SHEET-02 (2026-11-29): 'logged' after 'stars' until then
   const COLUMN_OF = {
     day: 'date', time: 'start', end: 'end', location: 'location', coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag',
-    stars: 'stars', logged: 'loggedMinutes', amount: 'budget', actual: 'actual', notes: 'notes',
+    stars: 'stars', amount: 'budget', actual: 'actual', notes: 'notes', // SHEET-02 (2026-11-29): logged → loggedMinutes stood here
   } as const satisfies Record<ExpenseField, LedgerColumn>;
   for (const field of EXPENSE_FIELDS) assert.equal(EXPENSE_FIELD_WORDS[field], headWordOf(COLUMN_OF[field]), field);
-  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), ['DATE', 'START', 'END', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'LOGGED MIN', 'BUDGET', 'ACTUAL', 'NOTES']);
+  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), ['START DATE', 'START TIME', 'END TIME', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
   const at = EXPENSE_FIELDS.map((f) => LEDGER_COLUMNS.indexOf(COLUMN_OF[f]));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the boxes run left to right as the sheet’s columns do');
   const words = code(SHEET_RULES).match(/^export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = \{[^\n]*\};/m)?.[0] ?? assert.fail('EXPENSE_FIELD_WORDS on its one line');
   assert.equal(countOf(words, /headWordOf\('\w+'\)/g), EXPENSE_FIELDS.length);
   assert.doesNotMatch(words, /'[A-Z]/, 'no head word typed');
-  for (const box of ['end', 'tag', 'notes', 'logged'] as const) assert.equal(EMPTY_EXPENSE[box], '', `${box}: blank`);
+  for (const box of ['end', 'tag', 'notes'] as const) assert.equal(EMPTY_EXPENSE[box], '', `${box}: blank`); // SHEET-02 (2026-11-29): 'logged' too until then
 });
 
 // ── T17 · END (ruling 3.2) ───────────────────────────────────────────────────
 
 test('T17 END, read after ITEMS: blank is none; typed with no START, refused — a charge has no clock; not HH:MM, timeTypedWords; at START, refused; else the minutes START to END, across midnight, by minutesFromTo — the one arithmetic', () => {
-  assert.equal(END_NEEDS_START_WORDS, 'END needs a START — with no START this is a charge on its date, and a charge has no clock');
-  assert.equal(END_AT_START_WORDS, 'END is START — give the stop a length, or leave END blank');
+  assert.equal(END_NEEDS_START_WORDS, 'END TIME needs a START TIME — with no START TIME this is a charge on its date, and a charge has no clock'); // SHEET-02 (2026-11-29): the boxes read by their head words — 'END needs a START — with no START …' until then
+  assert.equal(END_AT_START_WORDS, 'END TIME is START TIME — give the stop a length, or leave END TIME blank'); // SHEET-02 (2026-11-29): the boxes read by their head words — 'END is START — … leave END blank' until then
   assert.equal(valueOf({}).minutes, null);
   assert.equal(valueOf({ end: '   ' }).minutes, null, 'spaces are blank');
   assert.deepEqual(refusedOn({ time: '', end: '10:00' }), ['end', END_NEEDS_START_WORDS]);
@@ -585,47 +586,45 @@ test('T19 NOTES, read after INSTAGRAM TAG: trimmed, its spaces one; for a charge
   assert.equal(valueOf({}).notes, null);
   assert.equal(valueOf({ notes: '  calm   water\tall day ' }).notes, 'calm water all day');
   assert.deepEqual(refusedOn({ time: '', notes: 'calm water' }), ['notes', chargeFieldWords('notes')]);
-  assert.equal(chargeFieldWords('notes'), "NOTES is the record's, and with no START this is a charge on its date — it takes no record; give it a START, or leave this blank");
+  assert.equal(chargeFieldWords('notes'), "NOTES is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then
   assert.deepEqual(refusedOn({ day: WED, notes: 'calm water' }), ['notes', aheadFieldWords('notes')]);
   assert.equal(aheadFieldWords('notes'), "NOTES is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come");
   assert.deepEqual(refusedOn({ notes: 'calm\u0007water' }), ['notes', NOTES_CONTROL_WORDS]);
   assert.deepEqual(refusedOn({ notes: 'w'.repeat(NOTES_MAX + 1) }), ['notes', NOTES_LONG_WORDS]);
   assert.deepEqual(refusedOn({ notes: `\u0007${'w'.repeat(NOTES_MAX + 1)}` }), ['notes', NOTES_CONTROL_WORDS], 'controls before length');
   assert.equal(valueOf({ notes: 'w'.repeat(NOTES_MAX) }).notes, 'w'.repeat(NOTES_MAX), 'NOTES_MAX itself is read');
-  assert.equal(refusedOn({ notes: 'calm\u0007water', logged: 'many' })[0], 'notes', 'before LOGGED MIN');
+  // SHEET-02 (2026-11-29): NOTES was read before LOGGED MIN here (a NOTES refusal named first) — LOGGED MIN left the rule with its column.
 });
 
 // ── T20 · LOGGED MIN (ruling 3.2) ────────────────────────────────────────────
 
-test('T20 LOGGED MIN, read last: blank is none; for a charge and ahead, refused by name; not a whole number, minutesTypedWords; above MINUTES_MAX, MINUTES_RANGE_WORDS — the record form’s own reading', () => {
-  assert.equal(valueOf({}).logged, null);
-  assert.deepEqual(refusedOn({ time: '', logged: '45' }), ['logged', chargeFieldWords('logged')]);
-  assert.deepEqual(refusedOn({ day: WED, logged: '45' }), ['logged', aheadFieldWords('logged')]);
-  for (const typed of ['1.5', 'many', '-3', '45 min', '4 5']) assert.deepEqual(refusedOn({ logged: typed }), ['logged', minutesTypedWords(typed)], typed);
-  assert.deepEqual(refusedOn({ logged: String(MINUTES_MAX + 1) }), ['logged', MINUTES_RANGE_WORDS]);
-  assert.equal(MINUTES_RANGE_WORDS, `LOGGED MIN is 0 to ${MINUTES_MAX}`);
-  assert.deepEqual([valueOf({ logged: '0' }).logged, valueOf({ logged: ' 75 ' }).logged, valueOf({ logged: String(MINUTES_MAX) }).logged], [0, 75, MINUTES_MAX]);
+test('T20 LOGGED MIN — SHEET-02 (2026-11-29): re-pointed to its absence: the blank row has no LOGGED MIN box — the rule reads none, the value carries none, and the record it writes says no minutes; the record form keeps its own reading and word (MINUTES_RANGE_WORDS). Until then: read last — blank none; a charge and ahead refused by name; not a whole number, minutesTypedWords; above MINUTES_MAX, MINUTES_RANGE_WORDS', () => {
+  assert.ok(!(EXPENSE_FIELDS as readonly string[]).includes('logged'), 'no box');
+  assert.ok(!('logged' in EMPTY_EXPENSE), 'the draft holds no minutes box');
+  assert.ok(!('logged' in valueOf({})), 'the value carries no minutes');
+  assert.equal(recordBody(valueOf({}), 'line-kayak').actual_minutes, null, 'the record says no minutes');
+  assert.equal(MINUTES_RANGE_WORDS, `LOGGED MIN is 0 to ${MINUTES_MAX}`, 'the record form’s range, in its own word');
 });
 
 // ── T21 · IN ORDER, AND THE RECORD CARRIES THEM (ruling 3.2) ─────────────────
 
-test('T21 the four new boxes are read after ITEMS in the ruled order — END, INSTAGRAM TAG, NOTES, LOGGED MIN — the first bad one named; the value carries them last; recordBody carries NOTES and LOGGED MIN', () => {
-  const bad: Partial<ExpenseDraft> = { end: '09:00', tag: 'cove kayaks', notes: 'calm\u0007water', logged: 'many' };
-  const fixed = { end: '10:30', tag: '@cove.kayaks', notes: 'calm water', logged: '75' } as const;
+test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGRAM TAG, NOTES (SHEET-02 (2026-11-29): LOGGED MIN, fourth, left with its column) — the first bad one named; the value carries them last; recordBody carries NOTES, and says no minutes', () => {
+  const bad: Partial<ExpenseDraft> = { end: '09:00', tag: 'cove kayaks', notes: 'calm\u0007water' };
+  const fixed = { end: '10:30', tag: '@cove.kayaks', notes: 'calm water' } as const;
   let boxes: Partial<ExpenseDraft> = { vendorName: 'Cove Kayaks', ...bad };
   const named: ExpenseField[] = [];
-  for (const box of ['end', 'tag', 'notes', 'logged'] as const) {
+  for (const box of ['end', 'tag', 'notes'] as const) {
     named.push(refusedOn(boxes)[0]);
     boxes = { ...boxes, [box]: fixed[box] };
   }
-  assert.deepEqual(named, ['end', 'tag', 'notes', 'logged']);
+  assert.deepEqual(named, ['end', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' fourth until then
   assert.equal(refusedOn({ vendorName: 'Cove Kayaks', ...bad, note: 'two\u0001paddles' })[0], 'note', 'ITEMS before all four');
   const v = valueOf({ vendorName: 'Cove Kayaks', ...fixed, actual: '7.50', stars: '4', note: 'two paddles' });
-  assert.deepEqual(Object.keys(v).slice(-4), ['minutes', 'tag', 'notes', 'logged']);
-  assert.deepEqual([v.minutes, v.tag, v.notes, v.logged], [90, 'cove.kayaks', 'calm water', 75]);
+  assert.deepEqual(Object.keys(v).slice(-3), ['minutes', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' last until then
+  assert.deepEqual([v.minutes, v.tag, v.notes], [90, 'cove.kayaks', 'calm water']);
   assert.deepEqual(recordBody(v, 'line-kayak'), {
-    kind: 'routine_line', id: 'line-kayak', instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: 750, rating: 4, note: 'two paddles', notes: 'calm water', actual_minutes: 75,
-  });
+    kind: 'routine_line', id: 'line-kayak', instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: 750, rating: 4, note: 'two paddles', notes: 'calm water', actual_minutes: null,
+  }); // SHEET-02 (2026-11-29): the record says no minutes — 75, LOGGED MIN typed, until then
   const bare = valueOf({});
   assert.deepEqual(recordBody(bare, 'line-kayak'), {
     kind: 'routine_line', id: 'line-kayak', instant: bare.instant, outcome: 'done', done_at: bare.instant, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null,
@@ -636,7 +635,7 @@ test('T21 the four new boxes are read after ITEMS in the ruled order — END, IN
 
 test('T22 the writes are eight steps — the trip first, END’s minutes after the line, the tag after the vendor; a tag that stands is said in its own words — the same handle, or the one the vendor carries; every step after a failure, not tried', () => {
   assert.deepEqual(EXPENSE_STEPS, ['trip', 'stop', 'line', 'minutes', 'directory', 'vendor', 'tag', 'record']);
-  assert.deepEqual([STEP_WORDS.trip, STEP_WORDS.minutes, STEP_WORDS.tag], ['the trip — the place of every row on its days', "the stop's END", "the vendor's Instagram tag"]);
+  assert.deepEqual([STEP_WORDS.trip, STEP_WORDS.minutes, STEP_WORDS.tag], ['the trip — the place of every row on its days', "the stop's END TIME", "the vendor's Instagram tag"]); // SHEET-02 (2026-11-29): END read by its head word — "the stop's END" until then
   assert.equal(TAG_STANDS_WORDS('cove.paddles'), 'not written — the vendor already carries @cove.paddles');
   assert.equal(TAG_SAME_WORDS('cove.kayaks'), "@cove.kayaks — already the vendor's");
   assert.equal(outcomeWords({ step: 'tag', state: 'stands', words: TAG_SAME_WORDS('cove.kayaks') }), "the vendor's Instagram tag — @cove.kayaks — already the vendor's");
@@ -665,7 +664,7 @@ test('T24 rowTripInput, each branch: none typed is none; CITY blank with another
   assert.equal(TRIP_ENDS_WORDS, 'TRIP ENDS');
   assert.equal(PLACE_NEEDS_CITY_WORDS, "a trip's place starts with its CITY");
   assert.equal(REGION_NEEDS_COUNTRY_WORDS, 'REGION needs its COUNTRY — a place of two parts reads as a city and a country');
-  assert.equal(tripEndsBeforeWords(DAY, '2027-03-01'), "TRIP ENDS 2027-03-01 is before the row's DATE 2027-03-03");
+  assert.equal(tripEndsBeforeWords(DAY, '2027-03-01'), "TRIP ENDS 2027-03-01 is before the row's START DATE 2027-03-03"); // SHEET-02 (2026-11-29): the row's day read by its head word — START DATE; DATE until then
   assert.deepEqual(ROW_TRIP_FIELD_WORDS, { city: 'CITY', region: 'REGION', country: 'COUNTRY', endsOn: 'TRIP ENDS' });
   // None typed.
   assert.deepEqual(trip({}), { kind: 'none' });
@@ -714,7 +713,7 @@ const cellIn = (row: string, key: LedgerColumn): string => {
   return row.slice(at, row.indexOf('</td>', at));
 };
 
-test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS’ order — a box under every column he types, each labelled by its word; DAY and PLANNED MIN worked out as he types; WENT, COA, VARIANCE, MATCH and UNDER / OVER the sheet’s blank until saved; the row beneath, one cell across the twenty-five', () => {
+test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS’ order — a box under every column he types, each labelled by its word; DAY worked out as he types (SHEET-02 (2026-11-29): PLANNED MIN beside it until then); END DATE, RECURRING and FREQUENCY the sheet’s blank until saved; WENT, COA, VARIANCE, MATCH and UNDER / OVER the sheet’s blank until saved; the row beneath, one cell across the twenty-five', () => {
   const html = drawRow(BOOKS);
   const row = html.slice(html.indexOf('data-ledger-expense-form'), html.indexOf('data-ledger-expense-said'));
   const beneath = html.slice(html.indexOf('data-ledger-expense-said'));
@@ -722,20 +721,19 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   assert.equal(countOf(row, /<td\b/g), LEDGER_COLUMNS.length);
   // A box under every column he types — the rule's fifteen and the trip's three — each labelled by its word.
   assert.deepEqual([...row.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]),
-    ['DATE', 'START', 'END', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'LOGGED MIN', 'BUDGET', 'ACTUAL', 'NOTES']);
+    ['START DATE', 'START TIME', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'ACTUAL', 'NOTES']); // SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
   const words = new Set<string>([...Object.values(EXPENSE_FIELD_WORDS), ...Object.values(ROW_TRIP_FIELD_WORDS)]);
   for (const m of row.matchAll(/aria-label="([^"]+)"/g)) assert.ok(words.has(m[1]), `${m[1]} is a box’s word`);
   assert.deepEqual([...row.matchAll(/data-ledger-expense-box="(\w+)"/g)].map((m) => m[1]).sort(), [...EXPENSE_FIELDS, 'city', 'region', 'country'].sort());
   // No trip read yet (no DATE): the trip's three are boxes, 80 at most.
   for (const key of ['city', 'region', 'country'] as const) assert.match(cellIn(row, key), new RegExp(`<input type="text" maxLength="80" aria-label="${ROW_TRIP_FIELD_WORDS[key]}"`));
-  // DAY nothing until DATE is a day; PLANNED MIN the sheet's blank until START and END are typed.
+  // DAY nothing until DATE is a day (SHEET-02 (2026-11-29): PLANNED MIN's blank beside it until then — the column is gone).
   assert.equal(cellIn(row, 'day'), 'data-ledger-expense-cell="day">');
-  assert.match(cellIn(row, 'plannedMinutes'), new RegExp(`<span data-ledger-expense-planned-minutes="true">${BLANK}</span>$`));
-  // The five the rule works out once saved.
-  for (const key of ['went', 'account', 'variance', 'match', 'underOver'] as const) {
+  // The eight the rule works out once saved — SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY joined the five.
+  for (const key of ['endDate', 'recurring', 'frequency', 'went', 'account', 'variance', 'match', 'underOver'] as const) {
     assert.match(cellIn(row, key), new RegExp(`><span title="${rx(ROW_LATER_WORDS)}" data-ledger-expense-later="true">${rx(ROW_LATER_MARK)}</span>$`), key);
   }
-  assert.equal(countOf(row, /data-ledger-expense-later/g), 5);
+  assert.equal(countOf(row, /data-ledger-expense-later/g), 8); // SHEET-02 (2026-11-29): eight — five until then
   // LOCATION: none, then the rule file's classes in its words. ENTITY: each book by its sheet word.
   const options = (cell: string): string[][] => [...cell.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(options(cellIn(row, 'location')), [['', NO_LOCATION_WORDS], ...LOCATION_CLASSES.map((c) => [c, LOCATION_WORDS[c]])]);
@@ -747,7 +745,7 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   assert.equal(countOf(vendor, /<input\b/g), 1);
   assert.doesNotMatch(vendor, /<select\b/);
   assert.match(vendor, /<input type="text" list="ledger-expense-vendors" aria-label="VENDOR"[^>]*\/><datalist id="ledger-expense-vendors" data-ledger-expense-vendors="true"><\/datalist>$/);
-  // The row beneath: one cell across the twenty-five — save (waiting for the zone, read on mount) and cancel; nothing read yet, nothing said.
+  // The row beneath: one cell across the twenty-six (SHEET-02 (2026-11-29)) — save (waiting for the zone, read on mount) and cancel; nothing read yet, nothing said.
   assert.equal(countOf(beneath, /<td\b/g), 1);
   assert.match(beneath, new RegExp(`<td colSpan="${LEDGER_COLUMNS.length}" `));
   assert.match(beneath, new RegExp(`disabled="" aria-busy="false" data-ledger-expense-save="true">${rx(SAVE_EXPENSE_WORDS)}</button>`));

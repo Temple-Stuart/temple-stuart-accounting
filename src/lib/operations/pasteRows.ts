@@ -813,7 +813,7 @@ function refusedByRecord(field: RecordField, message: string): PastePlacement {
 }
 /** A refusal of "+ expense"'s rule, in the form's own words, under the column its box was filled from. */
 function refusedByExpense(field: ExpenseField, message: string): PastePlacement {
-  if (field === 'stars' || field === 'logged') throw new Error(`pasteRows: "+ expense"'s rule refused ${field}, which the paste never fills — ${message}`); // SHEET-01 (2026-11-28): LOGGED MIN too
+  if (field === 'stars') throw new Error(`pasteRows: "+ expense"'s rule refused ${field}, which the paste never fills — ${message}`); // SHEET-01 (2026-11-28): LOGGED MIN too — SHEET-02 (2026-11-29): it left the rule with its column
   return { kind: 'refused', head: EXPENSE_HEADS[field], why: message };
 }
 
@@ -1010,7 +1010,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
       day: cells.day, time: start === null ? '' : start, name: cells.type, amount: cells.budgetCents === null ? '' : csvMoney(cells.budgetCents), coa: account.code, book: book.id, location: cells.location === null ? '' : cells.location,
       vendorId: vendor.kind === 'own' ? vendor.id : '', vendorName: vendor.kind === 'new' ? vendor.name : '',
       actual: happened.kind === 'went' ? csvMoney(happened.cents) : '', stars: '', note: happened.kind === 'went' && happened.items !== null ? happened.items : '',
-      end: '', tag: '', notes: '', logged: '', // SHEET-01 (2026-11-28): the rule's four new boxes, blank — the paste writes the minutes, the tag and the notes by its own steps, as before
+      end: '', tag: '', notes: '', // SHEET-01 (2026-11-28): the rule's four new boxes, blank — the paste writes the minutes, the tag and the notes by its own steps, as before. SHEET-02 (2026-11-29): LOGGED MIN's box left the rule with its column
     }, context.zone, context.now);
     if (!read.ok) return refusedByExpense(read.field, read.message);
     const values = read.value;

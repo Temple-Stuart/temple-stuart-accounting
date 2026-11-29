@@ -55,6 +55,7 @@ const record = (over: Partial<LedgerRow> & Pick<LedgerRow, 'id' | 'description'>
   varianceCents: null,
   plannedMinutes: null,
   loggedMinutes: null,
+  endDay: over.day ?? DAY, recurring: null, frequency: null, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's — no plan line
   ...over,
 });
 

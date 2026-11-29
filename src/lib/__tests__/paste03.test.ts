@@ -28,7 +28,7 @@ import { NOT_A_STOP_RECORD_WORDS, ROLE_SHORT_WORDS } from '../operations/stopRol
 import { ALL_DAY_CLOCK, allDayTimeInput, clockWords, compileFormToRRule, isOnceRRule } from '../operations/rruleHelpers'; // EDIT-01 (2026-11-28): isOnceRRule — the fixture states each routine's one-off-ness
 import { zonedToInstant } from '../time';
 import {
-  routineClocksOf, AMOUNT_ZERO_WORDS, EMPTY_EXPENSE, PLANNED_WORD, RECORD_CHARGE_WORDS, cellWordsOf, chargeFieldWords, expenseInput, ledgerOf, ledgerTotals, notRecordedWords, oneOffBody, oneOffRoutineName, outcomeWords, planMinutesOf, timeTypedWords,
+  routineClocksOf, routineSchedulesOf, AMOUNT_ZERO_WORDS, EMPTY_EXPENSE, PLANNED_WORD, RECORD_CHARGE_WORDS, cellWordsOf, chargeFieldWords, expenseInput, ledgerOf, ledgerTotals, notRecordedWords, oneOffBody, oneOffRoutineName, outcomeWords, planMinutesOf, timeTypedWords,
   type ExpenseDraft, type LedgerInput, type LedgerPlanRow, type LedgerRecordInput, type LedgerRecording, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
 import {
@@ -266,7 +266,7 @@ const BUILT = buildRoutineBudgetLines([WALKS], MON, WED);
 const OPENED = buildRoutineOpenLines([WALKS], MON, WED);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: MON, to: WED, now: NOW, records: RECORDS, links: [], lines: BUILT.lines, open: OPENED.open, notPlaced: [...BUILT.notPlaced, ...OPENED.notPlaced], routines: WORDS,
-  roles: new Map([['walks', 'place']]), once: new Map([WALKS].map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf([WALKS]), locations: new Map([['walks', null]]), subAccounts: [], minutes: planMinutesOf([WALKS]), vendors: [TRAIL], stays: [], // EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
+  roles: new Map([['walks', 'place']]), once: new Map([WALKS].map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf([WALKS]), schedules: routineSchedulesOf([WALKS]), locations: new Map([['walks', null]]), subAccounts: [], minutes: planMinutesOf([WALKS]), vendors: [TRAIL], stays: [], // EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Recreation' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
 });
 
@@ -362,7 +362,7 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
   const stop: LedgerPlanRow = {
     id: null, key: `line:kayak-line:${instant}`, address: { kind: 'routine_line', id: 'kayak-line', instant }, match: null, day: MON, time: '15:00', place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Kayak',
-    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, allDay: false, went: NOT_RECORDED_WORDS,
+    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   };
   const saved: PasteContext = { ...CONTEXT, sheet: [stop], recording: { [stop.key]: { takes: true, plannedAt: instant, held: null, vendor: { kind: 'none' } } } };
   const again = placedAll(paste, ONE_OFF, saved);
@@ -421,8 +421,8 @@ test('T12 “+ expense”: a blank TIME is a stop ALL DAY — a charge on its da
   for (const [over, field] of boxes) {
     for (const day of [MON, WED]) assert.deepEqual(expenseInput({ ...DRAFT, ...over, day, time: '' }, NBO, NOW), { ok: false, field, message: chargeFieldWords(field) }, `${JSON.stringify(over)} on ${day}`);
   }
-  assert.equal(chargeFieldWords('actual'), "ACTUAL is the record's, and with no START this is a charge on its date — it takes no record; give it a START, or leave this blank"); // SHEET-01 (2026-11-28): the box named by its word — START; TIME until then
-  assert.equal(chargeFieldWords('note'), "ITEMS is the record's, and with no START this is a charge on its date — it takes no record; give it a START, or leave this blank"); // SHEET-01 (2026-11-28): a charge's sentence names the box by its word — START; TIME until then
+  assert.equal(chargeFieldWords('actual'), "ACTUAL is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): the box named by its word — START; TIME until then
+  assert.equal(chargeFieldWords('note'), "ITEMS is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): a charge's sentence names the box by its word — START; TIME until then
   // The routine's name: its day alone; a timed one keeps its time.
   assert.equal(oneOffRoutineName(charge.value), `Picnic · ${MON}`);
   assert.equal(oneOffRoutineName(timed.value), `Picnic · ${MON} 12:30`);
@@ -516,7 +516,7 @@ const chargeRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => {
   return {
     id: null, key: `line:museum-line:${instant}`, address: { kind: 'routine_line', id: 'museum-line', instant }, match: null, day: MON, time: null, place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Museum',
-    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, allDay: true, went: null, ...over,
+    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   };
 };
 const onSheet = (rows: readonly LedgerPlanRow[], over: Partial<PasteContext> = {}): PasteContext => ({
