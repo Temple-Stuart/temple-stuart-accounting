@@ -132,8 +132,9 @@ const planOf = (row: LedgerSheetRow): LedgerEditingPlan => { const e = ledger.ed
  */
 const ORDER_WORDS = 'end_date must be on or after start_date';
 const ONE_OFF_END_WORDS = 'a one-off ends on the day it happens — leave end_date empty or equal to start_date';
-const patchDatesRefusal = (stored: { readonly start: string; readonly end: string }, body: { readonly start_date?: string; readonly end_date?: string }): string | null => {
+const patchDatesRefusal = (stored: { readonly start: string; readonly end: string }, body: { readonly start_date?: string; readonly end_date?: string | null }): string | null => {
   const start = body.start_date ?? stored.start;
+  if (body.end_date === null) return null; // SHEET-02 (2026-11-29) (PART 3): no end — nothing to order against
   const end = body.end_date ?? stored.end;
   if (start > end) return ORDER_WORDS;
   return null; // SHEET-02 (2026-11-29) (PART 2): `if (end !== start) return ONE_OFF_END_WORDS;` — the one-off rule — until HARD GATE 1 took it out of the PATCH
@@ -181,7 +182,7 @@ test('Y2 (SHEET-02 (2026-11-29) (PART 2) — HARD GATE 1: re-pointed — the one
   assert.ok(patch.indexOf('data.end_date = effectiveStart;', empty) > empty, 'is its start day');
   // The cell's body against those two rules — a one-off stored on Thursday, ending Thursday.
   const stored = { start: THU, end: THU };
-  const bodyFor = (day: string): { start_date?: string; end_date?: string } => {
+  const bodyFor = (day: string): { start_date?: string; end_date?: string | null } => { // SHEET-02 (2026-11-29) (PART 3): a routine body's end may be null — FREQUENCY sends it so (`end_date?: string` until then)
     const read = planCellWrite(rowOf('Lunch', THU), planOf(rowOf('Lunch', THU)), 'date', day);
     if (!read.ok || read.write.to !== 'routine') return assert.fail('a DATE write is the routine’s');
     return read.write.body;

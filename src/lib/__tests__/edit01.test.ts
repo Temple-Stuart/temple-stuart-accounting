@@ -206,7 +206,7 @@ const noop = () => undefined;
 test('E5 the box is ONE renderer — ColumnBox — drawn by the blank row under every column he types and by a cell of the sheet when it opens: one set of words, one data attribute per column; WENT a choice; the blank row draws nothing of its own', () => {
   const f = code(FORM);
   // The blank row: every box is ColumnBox's — handed its draft's box; no input or select of its own but TRIP ENDS.
-  assert.deepEqual([...f.matchAll(/<ColumnBox column="(\w+)"/g)].map((m) => m[1]), ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column
+  assert.deepEqual([...f.matchAll(/<ColumnBox column="(\w+)"/g)].map((m) => m[1]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column
   assert.equal((f.match(/<input\b/g) ?? []).length, 1, 'TRIP ENDS alone — its box is the trip line’s, under the row');
   assert.equal((f.match(/<select\b|<CoaSelect\b/g) ?? []).length, 0);
   assert.ok(f.includes('<ColumnBox column="vendor" value={vendorTyped} onChange={setVendorTyped} vendors={vendors} listId="ledger-expense-vendors" />'));
@@ -339,19 +339,18 @@ test('E7 the record’s cells — WENT, STARS, LOGGED MIN, ACTUAL, NOTES, and IT
 // ── E8 · CELLS THAT NEVER OPEN (rulings 2.2, 2.3) ────────────────────────────
 
 test('E8 (re-pointed by EDIT-02 (2026-11-28) — nineteen columns he types and six that never open; fourteen and eleven until then) the columns he types, in the sheet’s order; the ones that never open each say why on hover; every cell of the sheet carries a title, and a typed one its click and its box', () => {
-  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE typed, after START TIME — eighteen until then */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left — eighteen · EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined
+  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE typed, after START TIME — eighteen until then */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left — eighteen · EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined
   assert.deepEqual(LEDGER_COLUMNS.filter((c) => isTypedColumn(c)), [...TYPED_COLUMNS], 'in the sheet’s order');
   assert.deepEqual(NEVER_OPENS_WORDS, {
     day: 'worked out from START DATE', // EDIT-02 (2026-11-28): the six alone — DATE, CITY, REGION, COUNTRY and ENTITY open · SHEET-02 (2026-11-29): DATE is START DATE
     // SHEET-02 (2026-11-29): RECURRING and FREQUENCY worked out until they open (PART 3); PLANNED MIN — 'worked out from START and END' — gone; SHEET-02 (2026-11-29) (PART 2): END DATE opens — 'worked out from START DATE, START TIME and END TIME' until then
-    recurring: "worked out from the plan's rule — whether it repeats is changed on Expenses",
-    frequency: "worked out from the plan's rule — how often it repeats is changed on Expenses",
+    // SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY open on a one-off — their 'worked out from the plan\'s rule — … changed on Expenses' until then
     account: 'worked out from the codes of LOCATION, CATEGORY, ENTITY and TYPE',
     variance: 'worked out — ACTUAL less BUDGET',
     match: 'the postings linked in Books — changed by its "link"',
     underOver: 'worked out from the sign of VARIANCE',
   });
-  assert.deepEqual(LEDGER_COLUMNS.filter((c) => !isTypedColumn(c)), Object.keys(NEVER_OPENS_WORDS), 'the seven, in the sheet’s order'); // SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens · SHEET-02 (2026-11-29): eight — six until then
+  assert.deepEqual(LEDGER_COLUMNS.filter((c) => !isTypedColumn(c)), Object.keys(NEVER_OPENS_WORDS), 'the five, in the sheet’s order'); // SHEET-02 (2026-11-29) (PART 3): five — RECURRING and FREQUENCY open · SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens · SHEET-02 (2026-11-29): eight — six until then
   const s = code(SECTION);
   const row = s.slice(s.indexOf('data-ledger-row={row.key}'), s.indexOf('{open !== null && open.key === row.key && ('));
   assert.deepEqual([...row.matchAll(/ title=\{titleOf\(row, '(\w+)'/g)].map((m) => m[1]), [...LEDGER_COLUMNS], 'every cell titled, in the sheet’s order');
@@ -390,7 +389,7 @@ const OK: readonly [number, unknown] = [200, {}];
 // ── E9 · WHICH OPEN, AND WHY NOT (rulings 3.1, 3.2) ──────────────────────────
 
 test('E9 (re-pointed by EDIT-02 (2026-11-28) — every typed cell opens on every row; until then the plan’s own cells opened on a one-off alone, and a cell that could not save did not open — and by ROW-01 (2026-11-29): a repeating plan’s own cells and ENTITY are refused again, its DATE alone until then) a one-off’s cells all save; a repeating plan’s own cells, ENTITY and DATE refused; INSTAGRAM TAG and ITEMS ask for a vendor where they need one; a row with no plan says why its plan’s cells, VENDOR, TAG, ENTITY and DATE save nothing; the trip’s cells save on every row', () => {
-  assert.deepEqual([...PLAN_CELLS], ['start', 'endDate', 'end', 'location', 'accountName', 'subAccountName', 'budget']); // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own; refused on a day of a repeating plan as the rest are
+  assert.deepEqual([...PLAN_CELLS], ['start', 'endDate', 'end', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget']); // SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY — a one-off's own · // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own; refused on a day of a repeating plan as the rest are
   assert.deepEqual([...LINE_CELLS], ['end', 'accountName', 'subAccountName', 'budget']);
   const lunch = rowOf('Lunch', THU, false)[0];
   const dinner = rowOf('Dinner', FRI, false)[0];
@@ -590,7 +589,7 @@ test('E13 the writers file: patchRoutine, patchLine and clearVendor through the 
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'one request in the file');
   assert.match(w, /async function send\(method: 'POST' \| 'PATCH' \| 'DELETE', url: string, body: unknown\)/);
   assert.match(w, /readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'setVendor: an instant, or none — every occurrence');
-  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine', 'removeDay'], 'after the seven that stood — PART 4’s deleteRoutine, then ROW-01’s removeDay (2026-11-29) last');
+  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine', 'removeDay', 'makePlan'], 'after the seven that stood — PART 4’s deleteRoutine, then ROW-01’s removeDay (2026-11-29), then SHEET-02’s makePlan (2026-11-29) last');
   let run = await standIn([OK], async () => patchRoutine('lunch', { location_class: 'homebase' }));
   assert.deepEqual([run.result, ...run.sent], [{ ok: true, value: null }, { url: '/api/operations/routines/lunch', method: 'PATCH', body: { location_class: 'homebase' } }]);
   run = await standIn([[400, { error: 'Validation', field: 'activity', message: 'activity cannot be empty' }]], async () => patchLine('lunch-line', { activity: ' ' }));
@@ -672,7 +671,7 @@ test('E15 the ✕ asks in place and only then deletes — the routine through th
   // The writer: the routines DELETE, through the one helper — at the file's end.
   const w = code(WRITERS);
   assert.match(w, /export async function deleteRoutine\(routineId: string\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('DELETE', `\/api\/operations\/routines\/\$\{routineId\}`, undefined\);/);
-  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'removeDay'); // ROW-01 (2026-11-29): deleteRoutine was last until then
+  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'makePlan'); // SHEET-02 (2026-11-29) (PART 3): makePlan last — removeDay until then · ROW-01 (2026-11-29): deleteRoutine was last until then
   assert.match(w, /export async function removeDay\(routineId: string, day: string, after: boolean\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('PATCH', `\/api\/operations\/routines\/\$\{routineId\}`, \{ remove: \{ day, after \} \}\);/, 'ROW-01: removeDay — the routines PATCH, its body the remove alone');
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
   // THE ✕: the DAY cell starts with it — the app's faint chip, red on hover and focus — on a row that has something to delete.

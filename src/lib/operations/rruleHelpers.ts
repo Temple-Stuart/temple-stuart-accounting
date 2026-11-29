@@ -565,7 +565,7 @@ export function formOfRule(rrule: string, startDate: string | Date | null): Rule
   return samePartSet(compiled, rrule) ? candidate : custom;
 }
 
-const MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; // SHEET-02 (2026-11-29) (PART 3): exported — FREQUENCY's box names a yearly rule's month in these words
 
 /** "Oct 24, 2026" from a 'YYYY-MM-DD' day (or a @db.Date's JSON) — no locale, no zone. */
 export function dayWords(day: string | Date | null | undefined): string {

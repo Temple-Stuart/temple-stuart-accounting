@@ -47,25 +47,30 @@ export type WriteAnswer<T> = { readonly ok: true; readonly value: T } | { readon
 const SIGNED_OUT_WORDS = 'You are signed out — sign in to add an expense.';
 
 /** A write read the one way: a redirect or a 401 is signed out; a refusal is the route's own message; no JSON is said as such. PASTE-02 (2026-11-27): it takes the method — `post(url, body)` until then. EDIT-01 (2026-11-28): and DELETE — its body undefined, none is sent. */
-async function send(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: unknown): Promise<{ readonly ok: true; readonly body: Record<string, unknown> } | { readonly ok: false; readonly words: string }> {
+async function request(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: unknown): Promise<{ readonly ok: true; readonly body: Record<string, unknown> } | { readonly ok: false; readonly words: string; readonly status: number | null; readonly field: string | null }> { // SHEET-02 (2026-11-29) (PART 3): the one request, its refusal's status and field said with its words — `send`, below, until then
   let res: Response;
   try {
     res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), redirect: 'manual' });
   } catch (error) {
-    return { ok: false, words: `the request did not reach the server: ${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, words: `the request did not reach the server: ${error instanceof Error ? error.message : String(error)}`, status: null, field: null };
   }
-  if (res.type === 'opaqueredirect' || res.status === 401) return { ok: false, words: SIGNED_OUT_WORDS };
+  if (res.type === 'opaqueredirect' || res.status === 401) return { ok: false, words: SIGNED_OUT_WORDS, status: res.status, field: null };
   const type = res.headers.get('content-type');
-  if (type === null || !type.includes('application/json')) return { ok: false, words: `the route answered ${res.status} with no JSON` };
+  if (type === null || !type.includes('application/json')) return { ok: false, words: `the route answered ${res.status} with no JSON`, status: res.status, field: null };
   let answer: Record<string, unknown>;
   try {
     answer = await res.json();
   } catch (error) {
-    return { ok: false, words: `the route's answer could not be read: ${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, words: `the route's answer could not be read: ${error instanceof Error ? error.message : String(error)}`, status: res.status, field: null };
   }
   if (res.ok) return { ok: true, body: answer };
   const words = typeof answer.message === 'string' ? answer.message : typeof answer.error === 'string' ? answer.error : `the route answered ${res.status}`;
-  return { ok: false, words };
+  return { ok: false, words, status: res.status, field: typeof answer.field === 'string' ? answer.field : null };
+}
+/** The write every writer but makePlan reads — the request's answer with its refusal in words alone, as it always was. */
+async function send(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: unknown): Promise<{ readonly ok: true; readonly body: Record<string, unknown> } | { readonly ok: false; readonly words: string }> {
+  const answer = await request(method, url, body);
+  return answer.ok ? answer : { ok: false, words: answer.words };
 }
 
 /** The one-off stop, created whole with its one line; the new routine's id. */
@@ -166,4 +171,11 @@ export async function removeDay(routineId: string, day: string, after: boolean):
   const answer = await send('PATCH', `/api/operations/routines/${routineId}`, { remove: { day, after } });
   if (!answer.ok) return answer;
   return { ok: true, value: null };
+}
+
+/** SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a one-off made a plan — the routines PATCH with FREQUENCY's body (cadence_mode custom and its rule, the row's START and END TIME, no end, its TYPE). A name another plan holds — the route's 409 on `name` — is said apart (nameTaken), for the sheet to say by the row's TYPE; every other refusal is the route's own words. */
+export async function makePlan(routineId: string, body: PlanRoutineBody): Promise<{ readonly ok: true } | { readonly ok: false; readonly words: string; readonly nameTaken: boolean }> {
+  const answer = await request('PATCH', `/api/operations/routines/${routineId}`, body);
+  if (!answer.ok) return { ok: false, words: answer.words, nameTaken: answer.status === 409 && answer.field === 'name' };
+  return { ok: true };
 }

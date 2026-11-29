@@ -18,19 +18,20 @@
 'use client';
 
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { BOOK_WORDS, CELL_WENT_NONE_WORDS, EXPENSE_FIELD_WORDS, LOCATION_CLASSES, LOCATION_WORDS, NO_LOCATION_WORDS, ROW_TRIP_FIELD_WORDS, WENT_WORD, headWordOf } from '@/lib/operations/ledger';
+import { BOOK_WORDS, CELL_WENT_NONE_WORDS, EXPENSE_FIELD_WORDS, LOCATION_CLASSES, LOCATION_WORDS, NO_LOCATION_WORDS, ONE_TIME_WORDS, RECURRING_WORDS, ROW_TRIP_FIELD_WORDS, WENT_WORD, headWordOf } from '@/lib/operations/ledger';
 import { SKIPPED_WORD } from '@/lib/operations/stopRecord';
 import type { PasteVendor } from '@/lib/operations/pasteRows';
 import type { Entity } from '../EntitySelector';
 import CoaSelect from '../routines/CoaSelect';
 import EntityAccountSelect from './EntityAccountSelect';
+import FrequencyBox from './FrequencyBox';
 
 /** A box in a cell: it takes the cell's width. */
 const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text-xs bg-white';
 const clockBox = `${box} font-mono tabular-nums`;
 
 /** The columns that have a box — every column he types, and the blank row's DATE, ENTITY and the trip's three. */
-export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's
+export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
 
 export interface ColumnBoxProps {
   readonly column: BoxColumn;
@@ -75,6 +76,9 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'region': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} aria-label={ROW_TRIP_FIELD_WORDS.region} className={box} data-ledger-expense-box="region" {...keys} />;
     case 'country': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} aria-label={ROW_TRIP_FIELD_WORDS.country} className={box} data-ledger-expense-box="country" {...keys} />;
     case 'location': return <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.location} className={box} data-ledger-expense-box="location" {...keys}><option value="">{NO_LOCATION_WORDS}</option>{LOCATION_CLASSES.map((c) => <option key={c} value={c}>{LOCATION_WORDS[c]}</option>)}</select>;
+    // SHEET-02 (2026-11-29) (PART 3): RECURRING — one-time first, as every row was; FREQUENCY — its own box (FrequencyBox), handed what every box is handed.
+    case 'recurring': return <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.recurring} className={box} data-ledger-expense-box="recurring" {...keys}><option value={ONE_TIME_WORDS}>{ONE_TIME_WORDS}</option><option value={RECURRING_WORDS}>{RECURRING_WORDS}</option></select>;
+    case 'frequency': return <FrequencyBox value={value} onChange={onChange} onKeyDown={onKeyDown} onBlur={onBlur} autoFocus={autoFocus} />;
     case 'accountName': {
       if (entityId === undefined) throw new Error('ColumnBox: CATEGORY lists a book’s chart — no book was handed in');
       return <div ref={group} role="group" aria-label={EXPENSE_FIELD_WORDS.coa} data-ledger-expense-box="coa" onKeyDown={onKeyDown} onBlur={onBlur}><CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} /></div>;

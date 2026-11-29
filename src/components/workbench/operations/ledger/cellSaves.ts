@@ -30,14 +30,14 @@
  * FIRST record — the note typed — through the record form's rule and writer, as ACTUAL writes one (ledger.ts itemsWritesRecord decides it).
  */
 import {
-  VENDORS_LOADING_WORDS, isRecordCell, itemsWritesRecord, planCellWrite, recordCellDraft, recordInput, nameNotPutBackWords, tripCellWrite, vendorAddedNotSetWords,
+  VENDORS_LOADING_WORDS, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, tripCellWrite, vendorAddedNotSetWords,
   type LedgerEditing, type LedgerEditingPlan, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type PlanCellWrite, type RowDelete, type TypedColumn,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, type PasteVendor } from '@/lib/operations/pasteRows';
 import type { StopRecordRow } from '@/lib/operations/stopRecord';
 import { clearStopRecord, setStopRecord } from '../stops/stopWrites';
 import { changeStay, createStay } from '../stays/stayWrites';
-import { addVendor, clearVendor, deleteRoutine, patchLine, patchRoutine, readVendors, removeDay, setLineMinutes, setVendor, setVendorTag, type WriteAnswer } from './ledgerWrites';
+import { addVendor, clearVendor, deleteRoutine, makePlan, patchLine, patchRoutine, readVendors, removeDay, setLineMinutes, setVendor, setVendorTag, type WriteAnswer } from './ledgerWrites';
 
 /** A cell's save: accepted, or refused in words. */
 export type CellSave = { readonly ok: true } | { readonly ok: false; readonly words: string };
@@ -89,6 +89,7 @@ async function writePlan(write: PlanCellWrite): Promise<CellSave> {
     }
     case 'tag': return savedOf(await setVendorTag(write.vendorId, write.tag));
     case 'items': return savedOf(await setVendor({ ...write.address, vendorId: write.vendorId, items: write.items }));
+    case 'plan': { const made = await makePlan(write.routineId, write.body); return made.ok ? { ok: true } : { ok: false, words: made.nameTaken ? planNameTakenWords(write.type) : made.words }; } // SHEET-02 (2026-11-29) (PART 3): a one-off made a plan — a taken name said by the row's TYPE
     default: { const none: never = write; throw new Error(`cellSaves: no writer for ${JSON.stringify(none)}`); }
   }
 }

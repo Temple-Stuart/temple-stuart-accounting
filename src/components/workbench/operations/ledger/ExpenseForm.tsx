@@ -294,8 +294,8 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         return <ColumnBox column="country" value={trip.country} onChange={setTripBox('country')} />;
       }
       case 'location': return <ColumnBox column="location" value={draft.location} onChange={set('location')} />;
-      case 'recurring': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
-      case 'frequency': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
+      case 'recurring': return <ColumnBox column="recurring" value={draft.recurring} onChange={set('recurring')} />; // SHEET-02 (2026-11-29) (PART 3): one-time first
+      case 'frequency': return <ColumnBox column="frequency" value={draft.frequency} onChange={set('frequency')} />; // SHEET-02 (2026-11-29) (PART 3): its box — a recurring row's rule
       // CATEGORY is the book's chart, in a group that carries the box's word (ColumnBox).
       case 'accountName': return <ColumnBox column="accountName" value={draft.coa} onChange={set('coa')} entityId={draft.book} />;
       case 'book': return entities.length === 0
@@ -307,7 +307,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'instagramTag': return <ColumnBox column="instagramTag" value={draft.tag} onChange={set('tag')} />;
       case 'went': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'stars': return <ColumnBox column="stars" value={draft.stars} onChange={set('stars')} />;
-      // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; RECURRING and FREQUENCY (after LOCATION) are worked out once the row is saved, as on every row — END DATE (after START TIME) has its box since PART 2.
+      // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; END DATE (after START TIME) has its box since PART 2, RECURRING and FREQUENCY (after LOCATION) theirs since PART 3.
       case 'account': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'budget': return <ColumnBox column="budget" value={draft.amount} onChange={set('amount')} />;
       case 'actual': return <ColumnBox column="actual" value={draft.actual} onChange={set('actual')} />;

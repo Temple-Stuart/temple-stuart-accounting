@@ -20,7 +20,7 @@ import { isOnceRRule } from '../operations/rruleHelpers';
 import { ONE_OFF_ROWS_OFF_DAY_WORDS, rekeyOneOffDate, type RekeySchedule } from '../operations/routineRekey';
 import type { StopRecordRow } from '../operations/stopRecord';
 import {
-  CELL_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, NEW_TRIP_REACH_WORDS, PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, TRIP_REACH_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, tripCellWrite, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS,
+  CELL_REACH_WORDS, FREQUENCY_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, NEW_TRIP_REACH_WORDS, PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, TRIP_REACH_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, tripCellWrite, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS,
   boxTextOf, cellOpens, cellReachWords, ledgerOf, nextOpeningColumn, planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
@@ -191,15 +191,14 @@ test('X1 the routine DELETE counts the Books lines coded to the plan inside the 
 // ── X2 · THE COLUMNS (ruling 1.1) ────────────────────────────────────────────
 
 test('X2 the columns he types are every column of the sheet but the six worked out, in the sheet’s order — DATE, CITY, REGION, COUNTRY and ENTITY joined; the six never open, each saying why in its own sentence', () => {
-  const SIX = ['day', 'recurring', 'frequency', 'account', 'variance', 'match', 'underOver']; // SHEET-02 (2026-11-29): eight never open — END DATE, RECURRING and FREQUENCY worked out (until PARTs 2 and 3 open them); PLANNED MIN gone · SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens
+  const SIX = ['day', 'account', 'variance', 'match', 'underOver']; // SHEET-02 (2026-11-29) (PART 3): five — RECURRING and FREQUENCY open · // SHEET-02 (2026-11-29): eight never open — END DATE, RECURRING and FREQUENCY worked out (until PARTs 2 and 3 open them); PLANNED MIN gone · SHEET-02 (2026-11-29) (PART 2): seven — END DATE opens
   assert.deepEqual([...TYPED_COLUMNS], LEDGER_COLUMNS.filter((c) => !SIX.includes(c)), 'every column but the six, in order');
-  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left with its column
+  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME; PART 3: RECURRING and FREQUENCY after LOCATION */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left with its column
   assert.deepEqual(Object.keys(NEVER_OPENS_WORDS), SIX, 'the six alone, in the sheet’s order');
   assert.deepEqual(NEVER_OPENS_WORDS, {
     day: 'worked out from START DATE', // SHEET-02 (2026-11-29): DATE is START DATE
     // SHEET-02: RECURRING and FREQUENCY worked out until they open; PLANNED MIN — 'worked out from START and END' — gone; SHEET-02 (2026-11-29) (PART 2): END DATE opens — 'worked out from START DATE, START TIME and END TIME' until then
-    recurring: "worked out from the plan's rule — whether it repeats is changed on Expenses",
-    frequency: "worked out from the plan's rule — how often it repeats is changed on Expenses",
+    // SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY open on a one-off — their 'worked out from the plan\'s rule — … changed on Expenses' until then
     account: 'worked out from the codes of LOCATION, CATEGORY, ENTITY and TYPE',
     variance: 'worked out — ACTUAL less BUDGET',
     match: 'the postings linked in Books — changed by its "link"',
@@ -207,7 +206,8 @@ test('X2 the columns he types are every column of the sheet but the six worked o
   });
   // Tab walks every typed column in turn.
   assert.equal(nextOpeningColumn('date'), 'start');
-  assert.equal(nextOpeningColumn('location'), 'accountName');
+  assert.equal(nextOpeningColumn('location'), 'recurring'); // SHEET-02 (2026-11-29) (PART 3): RECURRING, then FREQUENCY, after LOCATION — 'accountName' until then
+  assert.equal(nextOpeningColumn('frequency'), 'accountName');
   assert.equal(nextOpeningColumn('accountName'), 'book');
   assert.equal(nextOpeningColumn('notes'), null);
   // In the source: the five that joined carry their click and their box, as every typed cell does.
@@ -307,7 +307,8 @@ test('X5 the line under an open cell says what the change reaches before a save:
   for (const c of ['vendor', 'description', 'went', 'notes'] as const) assert.equal(cellReachWords(c, gym, FRI), CELL_REACH_WORDS, `${c}: this row`);
   assert.equal(cellReachWords('instagramTag', gym, FRI), 'the tag of Iron Works — every row with Iron Works');
   const lunch = ledger.editing[rowOf('Lunch', THU, false).key];
-  for (const c of [...PLAN_CELLS, 'date'] as const) assert.equal(cellReachWords(c, lunch, THU), 'this row', `a one-off’s ${c}: this row`);
+  for (const c of [...PLAN_CELLS.filter((p) => p !== 'recurring' && p !== 'frequency'), 'date'] as const) assert.equal(cellReachWords(c, lunch, THU), 'this row', `a one-off’s ${c}: this row`);
+  for (const c of ['recurring', 'frequency'] as const) assert.equal(cellReachWords(c, lunch, THU), FREQUENCY_REACH_WORDS, `a one-off’s ${c}: the plan it becomes`); // SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY reach the routine itself, from its day on
   assert.equal(cellReachWords('book', lunch, THU), `this row${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}`, 'a one-off’s book: this row, its vendor with it, its CATEGORY picked there'); // EDIT-04 (2026-11-29): and its CATEGORY (Lunch is on 6150) // EDIT-03 (2026-11-29): Lunch has Harbor Cafe — "this row" alone until then
   assert.equal(cellReachWords('instagramTag', ledger.editing[rowOf('Dinner', FRI, false).key], FRI), 'this row', 'a tag with no vendor saves nothing — its line says why');
   assert.equal(cellReachWords('start', ledger.editing[rowOf('Kiosk', THU, true).key], THU), 'this row', 'a row with no plan');

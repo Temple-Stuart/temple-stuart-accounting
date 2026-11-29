@@ -328,9 +328,9 @@ test('T6 after a save, the one-off’s own row on the time sheet — its name th
 test('T7 in the source: the dated name stands once, in the one body both callers send, and its line keeps the bare name; the paste’s refusal sits after the form’s rule and before the minutes; the two callers, the leaf, the writers, the routes and the one-name rule are as they were', () => {
   const ledger = code(LEDGER);
   // The dated name: once, in oneOffBody — and its ONE line the bare name, character for character.
-  assert.equal(countOf(ledger, /name: oneOffRoutineName\(v\)/g), 1);
+  assert.equal(countOf(ledger, /name: v\.rule === null \? oneOffRoutineName\(v\) : v\.name,/g), 1); // SHEET-02 (2026-11-29) (PART 3): a recurring row's plan keeps its bare TYPE — `name: oneOffRoutineName(v)` until then
   const body = between(ledger, 'export const oneOffBody = (v: ExpenseValues): RoutineForm => ({', '\n});');
-  assert.match(body, /\n {2}name: oneOffRoutineName\(v\), description: '', entity_id: v\.bookId,\n/);
+  assert.match(body, /\n {2}name: v\.rule === null \? oneOffRoutineName\(v\) : v\.name, description: '', entity_id: v\.bookId,\n/); // SHEET-02 (2026-11-29) (PART 3): the dated name a one-off's, the bare TYPE a plan's
   assert.match(body, /\n {2}lines: \[\{ activity: v\.name, budget_amount: v\.amount, coa_code: v\.coa \}\],$/);
   assert.equal(countOf(ledger, /\boneOffRoutineName\b/g), 3, 'declared, called by the one body, and by the plan cells’ write — nowhere else in the rule file'); // EDIT-01 (2026-11-28) (PART 3): the plan cells' write names a one-off as the body does (planCellWrite's oneOffNameOf — START's new clock, TYPE's new name, as ruled); 2 until then
   // The vendor's and the record's bodies are as they were.

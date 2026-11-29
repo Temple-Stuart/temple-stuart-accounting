@@ -19,8 +19,18 @@ import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
 import type { RoutineWords } from '../budget/planLines';
 import type { StopRecordRow } from '../operations/stopRecord';
 import { TOOL_REGISTRY } from '../toolRegistry';
-import { cadenceWords, daysWords, frequencyWords, isOnceRRule, oneOffEndKeepsSpan } from '../operations/rruleHelpers';
+import { ALL_DAY_CLOCK, END_TIME_REQUIRED_WORDS, cadenceWords, clockWords, compileFormToRRule, daysWords, formOfRule, frequencyWords, isOnceRRule, oneOffEndKeepsSpan } from '../operations/rruleHelpers';
+import * as React from 'react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+Object.assign(globalThis, { React }); // PART 3 draws FREQUENCY's box — its JSX reads React as a global under tsx (edit01.test.ts's way)
+import type { RoutineForm } from '../../components/workbench/operations/routines/types';
+import FrequencyBox from '../../components/workbench/operations/ledger/FrequencyBox';
+import { savePlanCell } from '../../components/workbench/operations/ledger/cellSaves';
+import { makePlan, patchRoutine } from '../../components/workbench/operations/ledger/ledgerWrites';
 import {
+  CELL_REACH_WORDS, EVERY_MONTHS_WORDS, FREQUENCY_FIELD_WORDS, FREQUENCY_KINDS, FREQUENCY_KIND_WORDS, FREQUENCY_ONE_TIME_WORDS, FREQUENCY_PICK_FIELDS, FREQUENCY_REACH_WORDS, MONTH_DAY_WORDS, YEAR_MONTH_WORDS,
+  cellReachWords, frequencyPickOf, frequencyPickRule, frequencyRuleOf, frequencyUnreadWords, planNameTakenWords, recurringNextColumn, recurringTypedWords, requiredWords, type FrequencyPick,
   EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_ROW_WORDS, boxTextOf, cellOpens, dayTypedWords, endDateBeforeWords, expenseInput, oneOffBody, planCellWrite, type LedgerEditingPlan,
   LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, ONE_TIME_WORDS,
   RECORD_CELLS, RECURRING_WORDS, TYPED_COLUMNS, VALUE_COLUMNS, cellWordsOf, columnKind, endDayOf, endOf, frequencyCellWords, headWordOf,
@@ -64,6 +74,8 @@ const ROUTINES: RoutinePlanInput[] = [
   routine({ id: 'membership', name: 'Gym Membership', scheduleRrule: MEMBERSHIP_RULE, startDate: '2027-01-09', budgetAmount: 45, coaCode: '6200', role: 'all_day' }),
   // Fridays at 23:00 for ninety minutes — the window crosses midnight.
   routine({ id: 'ferry', name: 'Late Ferry', scheduleRrule: FERRY_RULE, startDate: '2027-01-01', budgetAmount: 7, coaCode: '6200', startTime: window('23:00'), endTime: window('00:30') }),
+  // PART 3: a one-off charge on Saturday — all day, no clock.
+  routine({ id: 'ticket', name: 'Ferry Ticket', scheduleRrule: 'FREQ=DAILY;COUNT=1;BYHOUR=0;BYMINUTE=0;BYSECOND=0', startDate: '2027-04-10', endDate: '2027-04-10', budgetAmount: 12, coaCode: '6200', role: 'all_day' }),
 ];
 const ROLES = new Map(ROUTINES.map((r): [string, string] => [r.id, r.role]).concat([['kiosk', 'place']]));
 const WORDS = new Map<string, RoutineWords>(ROUTINES.map((r): [string, RoutineWords] => [r.id, { name: r.name, timezone: ZONE, steps: new Map() }]));
@@ -110,11 +122,9 @@ test('P1-T1 the columns: twenty-six, in the ruled order — START DATE · START 
   assert.deepEqual(VALUE_COLUMNS.slice(0, 11), ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency'], 'in the sheet’s order');
   assert.equal(ledgerCsv([]), `${LEDGER_HEAD_WORDS.join(',')}\r\n`, 'the CSV header is the twenty-six heads');
   // RECURRING and FREQUENCY are worked out, never typed: each says why on hover, in the cell's title. PART 2 (2026-11-29): END DATE is typed — a one-off's own, after START TIME (`worked out from START DATE, START TIME and END TIME` until then).
-  for (const column of ['recurring', 'frequency'] as const) assert.ok(!(TYPED_COLUMNS as readonly string[]).includes(column), `${column}: never typed`);
-  assert.deepEqual(TYPED_COLUMNS.slice(0, 4), ['date', 'start', 'endDate', 'end'], 'END DATE typed, in its place');
-  assert.ok(!('endDate' in NEVER_OPENS_WORDS), 'END DATE says no "never opens"');
-  assert.equal(NEVER_OPENS_WORDS.recurring, "worked out from the plan's rule — whether it repeats is changed on Expenses");
-  assert.equal(NEVER_OPENS_WORDS.frequency, "worked out from the plan's rule — how often it repeats is changed on Expenses");
+  // PART 3 (2026-11-29): RECURRING and FREQUENCY are typed too — a one-off made a plan ("worked out from the plan's rule — whether it repeats / how often it repeats is changed on Expenses" until then).
+  assert.deepEqual(TYPED_COLUMNS.slice(0, 10), ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency'], 'END DATE, RECURRING and FREQUENCY typed, in their places');
+  for (const column of ['endDate', 'recurring', 'frequency']) assert.ok(!(column in NEVER_OPENS_WORDS), `${column} says no "never opens"`);
 });
 
 // ── PART 1 · T2 THE MINUTES GONE ─────────────────────────────────────────────
@@ -139,7 +149,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   assert.ok(!(EXPENSE_FIELDS as readonly string[]).includes('logged'), 'no LOGGED MIN box');
   assert.ok(!('logged' in EMPTY_EXPENSE), 'the draft holds no logged minutes');
   assert.ok(!(RECORD_CELLS as readonly string[]).includes('loggedMinutes'), 'no record cell for the minutes');
-  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06' }; // PART 2 (2026-11-29): the value says the day it ends
+  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time
   assert.equal(recordBody(values, 'l-lunch').actual_minutes, null, 'the record says no minutes');
   assert.doesNotMatch(code(BOX), /loggedMinutes/, 'ColumnBox has no minutes box');
   assert.doesNotMatch(code(FORM), /loggedMinutes|plannedMinutes|rowPlannedMinutes|minutesCellWords/, 'the blank row works out no minutes');
@@ -148,7 +158,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   const call = paste.slice(paste.indexOf('const read = expenseInput({'), paste.indexOf('}, context.zone, context.now);'));
   assert.match(call, /end: '', tag: '', notes: '',/);
   assert.doesNotMatch(call, /\blogged\b/, 'the call passes no logged minutes');
-  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate'\) throw new Error\(/, 'the dead-field test names STARS and END DATE'); // PART 2 (2026-11-29): END DATE, handed blank, joins STARS (Alex, ANSWERS 2 — 1); STARS alone until then
+  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency'\) throw new Error\(/, 'the dead-field test names the boxes the paste never fills'); // PART 2 (2026-11-29): END DATE, handed blank, joins STARS (Alex, ANSWERS 2 — 1); PART 3: RECURRING and FREQUENCY too; STARS alone until PART 2
   assert.doesNotMatch(paste, /field === 'logged'/);
   // The row still holds both: END TIME is START plus the planned minutes.
   const gym = rowOf('Morning Gym', '2027-04-05');
@@ -239,17 +249,16 @@ test('P1-T5 the section draws the three cells in their places — END DATE betwe
   const cells = [...s.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(cells, LEDGER_COLUMNS.map((c) => c.replace(/[A-Z]/g, (u) => `-${u.toLowerCase()}`)), 'one cell per column, in its order');
   assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap tabular-nums`\} data-ledger-cell="end-date" title=\{titleOf\(row, 'endDate'\)\} onClick=\{\(e\) => clickCell\(e, row, 'endDate'\)\}>\{boxIn\(row, 'endDate'\) \?\? row\.endDay\}<\/td>/); // PART 2 (2026-11-29): the cell opens as its box on a one-off — `…>{row.endDay}</td>` until then
-  assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap \$\{row\.recurring === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="recurring" title=\{titleOf\(row, 'recurring'\)\}>\{recurringCellWords\(row\)\}<\/td>/);
-  assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap \$\{row\.frequency === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="frequency" title=\{titleOf\(row, 'frequency'\)\}>\{frequencyCellWords\(row\)\}<\/td>/);
-  assert.doesNotMatch(s, /clickCell\(e, row, '(recurring|frequency)'\)/, 'no click — RECURRING and FREQUENCY do not open'); // PART 2 (2026-11-29): END DATE opens on a one-off — its click and its box (P2 tests); the three until then
+  assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap \$\{row\.recurring === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="recurring" title=\{titleOf\(row, 'recurring'\)\} onClick=\{\(e\) => clickCell\(e, row, 'recurring'\)\}>\{boxIn\(row, 'recurring'\) \?\? recurringCellWords\(row\)\}<\/td>/); // PART 3 (2026-11-29): opens as its box on a one-off
+  assert.match(s, /<td className=\{`\$\{cell\} whitespace-nowrap \$\{row\.frequency === null \? BLANK_CLASS : ''\}`\} data-ledger-cell="frequency" title=\{titleOf\(row, 'frequency'\)\} onClick=\{\(e\) => clickCell\(e, row, 'frequency'\)\}>\{boxIn\(row, 'frequency'\) \?\? frequencyCellWords\(row\)\}<\/td>/); // PART 3 (2026-11-29): opens as its box on a one-off
   // The answer hands the rule each routine's schedule from the routines it already read — no query added.
   const a = code(ANSWER);
   assert.match(a, /schedules: routineSchedulesOf\(routineInputs\),/);
   assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the nine reads, as they were');
-  // The blank row: RECURRING and FREQUENCY are worked out once the row is saved, in their columns' places (PART 3 gives them boxes); PART 2 (2026-11-29): END DATE has its box.
+  // The blank row: a case a column, in its order — PART 2 gave END DATE its box, PART 3 RECURRING's and FREQUENCY's (each "filled when the row is saved" until then).
   const f = code(FORM);
   assert.deepEqual([...f.matchAll(/^\s*case '(\w+)':/gm)].map((m) => m[1]), [...LEDGER_COLUMNS], 'a case a column, in its order');
-  for (const column of ['recurring', 'frequency']) assert.match(f, new RegExp(`case '${column}': return <span title=\\{ROW_LATER_WORDS\\} data-ledger-expense-later>\\{ROW_LATER_MARK\\}</span>;`));
+  for (const column of ['endDate', 'recurring', 'frequency']) assert.match(f, new RegExp(`case '${column}': return <ColumnBox column="${column}" value=\\{draft\\.${column}\\} onChange=\\{set\\('${column}'\\)\\} />;`));
 });
 
 // ── PART 1 · T6 THE REGISTRY'S TIME ROW ──────────────────────────────────────
@@ -386,7 +395,200 @@ test('P2-T4 the "+ expense" row’s END DATE: a box after START TIME; blank, its
   // The blank row draws its box; the paste hands END DATE blank and names it, as STARS, a box it never fills.
   assert.match(code(FORM), /case 'endDate': return <ColumnBox column="endDate" value=\{draft\.endDate\} onChange=\{set\('endDate'\)\} \/>;/);
   const paste = code(PASTE);
-  assert.match(paste, /end: '', tag: '', notes: '', endDate: '',/);
-  assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate'>, PasteHead>> = \{/);
-  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate'\) throw new Error\(/);
+  assert.match(paste, /end: '', tag: '', notes: '', endDate: '', recurring: 'one-time', frequency: '',/); // PART 3 (2026-11-29): RECURRING one-time, FREQUENCY blank
+  assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency'>, PasteHead>> = \{/); // PART 3 (2026-11-29): and RECURRING and FREQUENCY
+  assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency'\) throw new Error\(/);
+});
+
+// ── PART 3 · RECURRING + FREQUENCY — A ONE-OFF BECOMES A PLAN (HARD GATE 2) ──
+
+const CELL_SAVES = 'src/components/workbench/operations/ledger/cellSaves.ts';
+const WRITERS = 'src/components/workbench/operations/ledger/ledgerWrites.ts';
+const FREQUENCY_BOX = 'src/components/workbench/operations/ledger/FrequencyBox.tsx';
+const TICKET = rowOf('Ferry Ticket', '2027-04-10');
+const pickOf = (over: Partial<FrequencyPick> & { readonly kind: FrequencyPick['kind'] }): FrequencyPick => ({ ...FREQUENCY_PICK_FIELDS, ...over });
+type Sent = { readonly url: string; readonly method: string; readonly body: unknown };
+/** The writers over a stand-in fetch — each answer queued, each request kept. */
+async function standIn<T>(queue: readonly (readonly [number, unknown])[], run: () => Promise<T>): Promise<{ readonly result: T; readonly sent: readonly Sent[] }> {
+  const g = globalThis as unknown as { fetch: unknown };
+  const real = g.fetch;
+  const sent: Sent[] = [];
+  const left = [...queue];
+  g.fetch = async (url: string, init?: RequestInit) => {
+    sent.push({ url, method: init?.method ?? 'GET', body: init?.body === undefined ? null : JSON.parse(String(init.body)) });
+    const next = left.shift();
+    if (next === undefined) throw new Error(`no answer queued for ${url}`);
+    return new Response(JSON.stringify(next[1]), { status: next[0], headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const result = await run();
+    assert.equal(left.length, 0, 'every queued answer was asked for');
+    return { result, sent };
+  } finally {
+    g.fetch = real;
+  }
+}
+
+test('P3-T1 FREQUENCY’s six choices: each pick a rule with no clock, read back to itself; the rule from the Expenses form’s own compiler at the row’s clock — the four through their own modes (read back through formOfRule), every N months and yearly through its custom path; the sheet’s words for each; refusals by name', () => {
+  assert.deepEqual([...FREQUENCY_KINDS], ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly']);
+  const picks: readonly [FrequencyPick, string, string, string][] = [
+    [pickOf({ kind: 'daily' }), 'FREQ=DAILY', 'FREQ=DAILY;BYHOUR=12;BYMINUTE=30;BYSECOND=0', dailyWords('FREQ=DAILY;BYHOUR=12;BYMINUTE=30;BYSECOND=0', '2027-04-06')],
+    [pickOf({ kind: 'weekly', days: ['TU', 'TH'] }), 'FREQ=WEEKLY;BYDAY=TU,TH', 'FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'weekly · Tue, Thu'],
+    [pickOf({ kind: 'monthly_day', monthDay: '6' }), 'FREQ=MONTHLY;BYMONTHDAY=6', 'FREQ=MONTHLY;BYMONTHDAY=6;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'monthly · 6th'],
+    [pickOf({ kind: 'monthly_nth', nth: '3', weekday: 'WE' }), 'FREQ=MONTHLY;BYDAY=3WE', 'FREQ=MONTHLY;BYDAY=3WE;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'monthly · 3rd Wed'],
+    [pickOf({ kind: 'every_months', every: '3', monthDay: '6' }), 'FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=6;BYSECOND=0', 'FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=6;BYSECOND=0;BYHOUR=12;BYMINUTE=30', 'every 3 months · 6th'],
+    [pickOf({ kind: 'yearly', month: '4', monthDay: '6' }), 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=6;BYSECOND=0', 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=6;BYSECOND=0;BYHOUR=12;BYMINUTE=30', 'yearly · Apr 6'],
+  ];
+  for (const [pick, text, rule, words] of picks) {
+    assert.equal(frequencyPickRule(pick), text, `${pick.kind}: its text`);
+    assert.deepEqual(frequencyPickOf(text), pick, `${pick.kind}: read back to itself`);
+    assert.deepEqual(frequencyRuleOf(text, '12:30', '2027-04-06'), { ok: true, rule }, `${pick.kind}: compiled at the row's clock`);
+    assert.equal(frequencyWords(rule, '2027-04-06'), words, `${pick.kind}: the sheet's FREQUENCY`);
+  }
+  // The four read back through the Expenses form's own reader to their modes; the two custom shapes are its custom.
+  assert.deepEqual(['FREQ=DAILY;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'FREQ=MONTHLY;BYMONTHDAY=6;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'FREQ=MONTHLY;BYDAY=3WE;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=6;BYSECOND=0;BYHOUR=12;BYMINUTE=30', 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=6;BYSECOND=0;BYHOUR=12;BYMINUTE=30'].map((r) => formOfRule(r, '2027-04-06').cadence_mode), ['daily', 'weekly', 'monthly_day_of_month', 'monthly_nth_weekday', 'custom', 'custom']);
+  assert.deepEqual(formOfRule('FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=12;BYMINUTE=30;BYSECOND=0', '2027-04-06').weekly_byday, ['TU', 'TH']);
+  // A charge's clock is the all-day one.
+  assert.deepEqual(frequencyRuleOf('FREQ=MONTHLY;BYMONTHDAY=10', clockWords(ALL_DAY_CLOCK), '2027-04-10'), { ok: true, rule: 'FREQ=MONTHLY;BYMONTHDAY=10;BYHOUR=0;BYMINUTE=0;BYSECOND=0' });
+  // Refusals — none picked, a text of no shape, N, a day or a month out of range, and the compiler's own.
+  assert.deepEqual(frequencyRuleOf(' ', '12:30', '2027-04-06'), { ok: false, words: requiredWords('frequency') });
+  assert.equal(requiredWords('frequency'), 'FREQUENCY is required');
+  assert.deepEqual(frequencyRuleOf('FREQ=HOURLY', '12:30', '2027-04-06'), { ok: false, words: frequencyUnreadWords('FREQ=HOURLY') });
+  assert.deepEqual(frequencyRuleOf('FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=6;BYSECOND=0', '12:30', '2027-04-06'), { ok: false, words: EVERY_MONTHS_WORDS });
+  assert.deepEqual(frequencyRuleOf('FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=32;BYSECOND=0', '12:30', '2027-04-06'), { ok: false, words: MONTH_DAY_WORDS });
+  assert.deepEqual(frequencyRuleOf('FREQ=YEARLY;BYMONTH=13;BYMONTHDAY=6;BYSECOND=0', '12:30', '2027-04-06'), { ok: false, words: YEAR_MONTH_WORDS });
+  assert.deepEqual(frequencyRuleOf('FREQ=WEEKLY', '12:30', '2027-04-06'), { ok: false, words: 'weekly cadence requires at least one weekday selection' }, 'a week with no day: the compiler’s words');
+  assert.deepEqual(frequencyRuleOf('FREQ=MONTHLY;BYMONTHDAY=40', '12:30', '2027-04-06'), { ok: false, words: 'invalid integer: "40" must be between 1 and 31' }, 'monthly on a day out of range: the compiler’s words');
+  assert.deepEqual(frequencyRuleOf('FREQ=MONTHLY;BYDAY=6TU', '12:30', '2027-04-06'), { ok: false, words: 'invalid integer: "6" must be between -5 and 5' }, 'an nth out of range: the compiler’s words');
+  // The box: its choices in the rule file's words; each choice's fields, as it reads its text back.
+  const draw = (value: string): string => renderToStaticMarkup(createElement(FrequencyBox, { value, onChange: () => undefined }));
+  const none = draw('');
+  assert.deepEqual([...none.matchAll(/<option value="([a-z_]*)"[^>]*>([^<]+)<\/option>/g)].map((m) => [m[1], m[2]]), [['', BLANK], ...FREQUENCY_KINDS.map((k) => [k, FREQUENCY_KIND_WORDS[k]])]);
+  assert.match(none, /role="group" aria-label="FREQUENCY"/);
+  assert.equal((draw('FREQ=WEEKLY;BYDAY=TU,TH').match(/type="checkbox"/g) ?? []).length, 7, 'weekly: the seven days');
+  assert.equal((draw('FREQ=WEEKLY;BYDAY=TU,TH').match(/checked=""/g) ?? []).length, 2, 'the two picked');
+  assert.match(draw('FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=6;BYSECOND=0'), new RegExp(`aria-label="${FREQUENCY_FIELD_WORDS.every}"[^>]*value="3"|value="3"[^>]*aria-label="${FREQUENCY_FIELD_WORDS.every}"`));
+  assert.match(draw('FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=6;BYSECOND=0'), /<option value="4" selected="">Apr<\/option>/);
+  const box = code(FREQUENCY_BOX);
+  assert.doesNotMatch(box, /\bfetch\b|localStorage|sessionStorage|compileFormToRRule/, 'it reads, writes and compiles nothing');
+  assert.match(box, /if \(onBlur !== undefined && !e\.currentTarget\.contains\(e\.relatedTarget as Node \| null\)\) onBlur\(\);/, 'its leaving is the group’s');
+});
+
+test('P3-T2 RECURRING on a one-off: one-time or recurring — "recurring" opens FREQUENCY, nothing written; "one-time" changes nothing; the box opens with the word it prints, FREQUENCY with nothing picked; both reach the plan the one-off becomes', () => {
+  assert.equal(recurringNextColumn('recurring'), 'frequency');
+  assert.equal(recurringNextColumn('one-time'), null);
+  assert.throws(() => recurringNextColumn('weekly'), /RECURRING is one-time or recurring — not "weekly"/);
+  const L = planOf(LUNCH);
+  assert.deepEqual([boxTextOf(LUNCH, 'recurring', L), boxTextOf(LUNCH, 'frequency', L)], ['one-time', '']);
+  for (const column of ['recurring', 'frequency'] as const) {
+    assert.deepEqual(cellOpens(column, LUNCH, ledger.recording[LUNCH.key], L), { refusal: null }, `${column} opens on a one-off`);
+    assert.equal(cellReachWords(column, L, LUNCH.day), FREQUENCY_REACH_WORDS, `${column}: the plan it becomes`);
+  }
+  assert.equal(cellReachWords('budget', L, LUNCH.day), CELL_REACH_WORDS, 'another cell: this row');
+  assert.throws(() => planCellWrite(LUNCH, L, 'recurring', 'recurring'), /RECURRING writes nothing/);
+  // The section: RECURRING's commit writes nothing — "recurring" opens FREQUENCY on the row, "one-time" closes the cell; both cells open as their boxes.
+  const s = code(SECTION);
+  assert.match(s, /if \(at\.column === 'recurring'\) \{ const next = recurringNextColumn\(typed\); if \(next === null\) \{ setOpenCell\(null\); return Promise\.resolve\(true\); \} setOpenCell\(\{ key: row\.key, column: next \}, boxTextOf\(row, next, editing\[row\.key\]\), refusalOf\(row, next\)\); return Promise\.resolve\(false\); \}/);
+  assert.ok(s.indexOf("if (at.column === 'recurring')") < s.indexOf('const saved = await saveOf(row, at.column, typed);'), 'before any save');
+  // The boxes: RECURRING a select — one-time first; FREQUENCY its own box.
+  const b = code(BOX);
+  assert.match(b, /case 'recurring': return <select value=\{value\} onChange=\{\(e\) => onChange\(e\.target\.value\)\} aria-label=\{EXPENSE_FIELD_WORDS\.recurring\} className=\{box\} data-ledger-expense-box="recurring" \{\.\.\.keys\}><option value=\{ONE_TIME_WORDS\}>\{ONE_TIME_WORDS\}<\/option><option value=\{RECURRING_WORDS\}>\{RECURRING_WORDS\}<\/option><\/select>;/);
+  assert.match(b, /case 'frequency': return <FrequencyBox value=\{value\} onChange=\{onChange\} onKeyDown=\{onKeyDown\} onBlur=\{onBlur\} autoFocus=\{autoFocus\} \/>;/);
+});
+
+test('P3-T3 FREQUENCY’s Enter on a one-off: the routines PATCH { cadence_mode custom, its compiled rule, the row’s START and END TIME when it has them, end_date null, its TYPE } — the route’s own compile reads it, a timed one and a charge; a charge sends no time and the route makes it repeat by its all-day rule', () => {
+  const L = planOf(LUNCH);
+  const weekly = planCellWrite(LUNCH, L, 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH');
+  assert.deepEqual(weekly, { ok: true, write: { to: 'plan', routineId: 'lunch', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=12;BYMINUTE=30;BYSECOND=0', start_time: '12:30', end_time: '13:30', end_date: null, name: 'Lunch' }, type: 'Lunch' } });
+  assert.deepEqual(planCellWrite(LUNCH, L, 'frequency', 'FREQ=WEEKLY'), { ok: false, words: (frequencyRuleOf('FREQ=WEEKLY', '12:30', LUNCH.day) as { ok: false; words: string }).words }, 'refused before any write, in the compiler’s words');
+  const T = planOf(TICKET);
+  assert.ok(T.once && TICKET.id === null && TICKET.allDay, 'a one-off charge');
+  const monthly = planCellWrite(TICKET, T, 'frequency', 'FREQ=MONTHLY;BYMONTHDAY=10');
+  assert.deepEqual(monthly, { ok: true, write: { to: 'plan', routineId: 'ticket', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=MONTHLY;BYMONTHDAY=10;BYHOUR=0;BYMINUTE=0;BYSECOND=0', end_date: null, name: 'Ferry Ticket' }, type: 'Ferry Ticket' } }, 'a charge: no start time, no end time');
+  // The route's own compile over each body, as the PATCH calls it (its effective start date and start time): the rule comes back as sent.
+  if (!weekly.ok || weekly.write.to !== 'plan' || !monthly.ok || monthly.write.to !== 'plan') return assert.fail('two plan writes');
+  assert.equal(compileFormToRRule({ ...weekly.write.body, start_date: '2027-04-06', start_time: '12:30' } as unknown as RoutineForm), weekly.write.body.custom_rrule);
+  assert.equal(compileFormToRRule({ ...monthly.write.body, start_date: '2027-04-10', start_time: clockWords(ALL_DAY_CLOCK) } as unknown as RoutineForm), monthly.write.body.custom_rrule, 'a charge: the all-day clock the route derives');
+  // The PATCH, read as text: it compiles from the cadence fields (custom_rrule among them), sees an all-day routine's clock as ALL_DAY_CLOCK's words, and its END TIME rule fires only for a start or an end sent on a routine that is no one-off.
+  const patch = code(PATCH_ROUTE);
+  assert.match(patch, /body\.custom_rrule !== undefined \|\|/);
+  assert.match(patch, /const compiled = compileFormToRRule\(\{ \.\.\.body, start_date: effectiveStartStr, start_time: effectiveStartTimeStr \} as RoutineForm\);/);
+  assert.match(patch, /const effectiveStartTimeStr = allDay\.allDay \? allDay\.start_time : /);
+  assert.match(patch, /if \(\('start_time' in body \|\| 'end_time' in body\) && effectiveStartTime !== null && effectiveEndTime === null && !isOnceRRule\(nextRrule\)\) \{\n\s*return NextResponse\.json\(\{ error: 'Validation', field: 'end_time', message: END_TIME_REQUIRED_WORDS \}, \{ status: 400 \}\);/);
+  // The rekey stays still: the rule's clock is the one-off's own, and a one-off becoming a plan is no date move — its record and vendor stay on its day.
+  assert.match(patch, /const dateMoved = isOnceRRule\(existing\.schedule_rrule\) && isOnceRRule\(nextRrule\) && /);
+});
+
+test('P3-T4 a name another plan holds: the routines PATCH’s 409 on name said by the row’s TYPE — "a plan named … exists — rename this row’s TYPE first"; every other refusal the route’s own words; the other writers’ answers as they were', async () => {
+  assert.equal(planNameTakenWords('Lunch'), 'a plan named "Lunch" exists — rename this row\'s TYPE first');
+  const taken: readonly [number, unknown] = [409, { error: 'Duplicate', field: 'name', message: 'a routine with this name already exists' }];
+  const write = planCellWrite(LUNCH, planOf(LUNCH), 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH');
+  if (!write.ok || write.write.to !== 'plan') return assert.fail('a plan write');
+  const body = write.write.body;
+  let run = await standIn([taken], () => makePlan('lunch', body));
+  assert.deepEqual(run.result, { ok: false, words: 'a routine with this name already exists', nameTaken: true });
+  assert.deepEqual(run.sent, [{ url: '/api/operations/routines/lunch', method: 'PATCH', body: body }], 'one PATCH, the body as planned');
+  run = await standIn([[400, { error: 'Validation', field: 'end_time', message: END_TIME_REQUIRED_WORDS }]], () => makePlan('lunch', body));
+  assert.deepEqual(run.result, { ok: false, words: END_TIME_REQUIRED_WORDS, nameTaken: false }, 'the route’s own words');
+  // A 409 on another field — the route's rekey race — is no taken name: its own words.
+  const race: readonly [number, unknown] = [409, { error: 'Conflict', field: 'start_time', message: 'a made-up race on the clock' }];
+  run = await standIn([race], () => makePlan('lunch', body));
+  assert.deepEqual(run.result, { ok: false, words: 'a made-up race on the clock', nameTaken: false }, 'a 409 on another field: the route’s words');
+  assert.deepEqual((await standIn([race], () => savePlanCell(LUNCH, planOf(LUNCH), 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH'))).result, { ok: false, words: 'a made-up race on the clock' });
+  run = await standIn([[200, { routine: { id: 'lunch' } }]], () => makePlan('lunch', body));
+  assert.deepEqual(run.result, { ok: true });
+  // Through the sheet's own save: the taken name said by the row's TYPE.
+  const saved = await standIn([taken], () => savePlanCell(LUNCH, planOf(LUNCH), 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH'));
+  assert.deepEqual(saved.result, { ok: false, words: planNameTakenWords('Lunch') });
+  // Every other writer reads its refusal as it always did — the words alone.
+  const other = await standIn([taken], () => patchRoutine('lunch', { name: 'Lunch' }));
+  assert.deepEqual(other.result, { ok: false, words: 'a routine with this name already exists' });
+  const w = code(WRITERS);
+  assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
+  assert.match(code(CELL_SAVES), /case 'plan': \{ const made = await makePlan\(write\.routineId, write\.body\); return made\.ok \? \{ ok: true \} : \{ ok: false, words: made\.nameTaken \? planNameTakenWords\(write\.type\) : made\.words \}; \}/);
+});
+
+test('P3-T5 on a day of a repeating plan RECURRING and FREQUENCY are refused (REPEATING_ROW_WORDS), as every plan cell is; on a row with no plan, in its entry’s words', () => {
+  assert.ok((PLAN_CELLS as readonly string[]).includes('recurring') && (PLAN_CELLS as readonly string[]).includes('frequency'));
+  for (const [name, day] of [['Morning Gym', '2027-04-06'], ['Gym Membership', '2027-04-09'], ['Late Ferry', '2027-04-09']] as const) {
+    const row = rowOf(name, day);
+    for (const column of ['recurring', 'frequency'] as const) assert.deepEqual(cellOpens(column, row, ledger.recording[row.key], planOf(row)), { refusal: REPEATING_ROW_WORDS(name) }, `${name} ${column}`);
+    assert.throws(() => planCellWrite(row, planOf(row), 'frequency', 'FREQ=DAILY'), /FREQUENCY on a day of the plan .* would change every day of it/);
+  }
+  const kiosk = rowOf('Kiosk', '2027-04-07');
+  for (const column of ['recurring', 'frequency'] as const) assert.deepEqual(cellOpens(column, kiosk, ledger.recording[kiosk.key], ledger.editing[kiosk.key]), { refusal: NO_PLAN_LINE_WORDS });
+});
+
+test('P3-T6 the "+ expense" row: RECURRING (one-time first) and FREQUENCY after LOCATION; recurring posts the compiled rule, its START DATE, no end, its TYPE, and its END TIME — a START TIME with no END TIME refused before any write in the route’s words; a charge needs none; one-time as it was; the paste hands one-time and no FREQUENCY', () => {
+  assert.deepEqual(EXPENSE_FIELDS.slice(4, 7), ['location', 'recurring', 'frequency']);
+  assert.deepEqual([EMPTY_EXPENSE.recurring, EMPTY_EXPENSE.frequency], ['one-time', ''], 'one-time first, nothing picked');
+  const read = (over: Partial<typeof DRAFT>) => expenseInput({ ...DRAFT, ...over }, ZONE, NOW);
+  const weekly = read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=TU', end: '13:30' });
+  assert.ok(weekly.ok);
+  assert.equal(weekly.value.rule, 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=12;BYMINUTE=30;BYSECOND=0');
+  const body = oneOffBody(weekly.value);
+  assert.deepEqual([body.name, body.cadence_mode, body.days, body.custom_rrule, body.start_date, body.end_date, body.start_time, body.end_time, body.byhour, body.byminute, body.role], ['Lunch', 'custom', 'custom', 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=12;BYMINUTE=30;BYSECOND=0', '2027-04-06', '', '12:30', '13:30', '12', '30', 'place'], 'its bare TYPE, the rule through the custom path, its START DATE, no end, its START and END TIME');
+  assert.deepEqual(body.lines, [{ activity: 'Lunch', budget_amount: '18.00', coa_code: '6150' }]);
+  assert.equal(compileFormToRRule(body), body.custom_rrule, 'the create route’s own compile reads it back');
+  assert.deepEqual(read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=TU' }), { ok: false, field: 'end', message: END_TIME_REQUIRED_WORDS }, 'no END TIME: refused before any write, in the route’s words');
+  // A charge on its date may repeat — no clock, no END TIME; the rule at the all-day clock.
+  const charge = read({ time: '', recurring: 'recurring', frequency: 'FREQ=MONTHLY;BYMONTHDAY=6' });
+  assert.ok(charge.ok);
+  const chargeBody = oneOffBody(charge.value);
+  assert.deepEqual([charge.value.rule, chargeBody.start_time, chargeBody.end_time, chargeBody.byhour, chargeBody.byminute, chargeBody.role, chargeBody.end_date], ['FREQ=MONTHLY;BYMONTHDAY=6;BYHOUR=0;BYMINUTE=0;BYSECOND=0', '', '', '', '', 'all_day', '']);
+  // One-time as it was; a FREQUENCY on a one-time row, a RECURRING of another word, a recurring row with none picked: each refused by name.
+  const once = read({});
+  assert.ok(once.ok);
+  assert.equal(once.value.rule, null);
+  assert.deepEqual([oneOffBody(once.value).cadence_mode, oneOffBody(once.value).name], ['once', 'Lunch · 2027-04-06 12:30']);
+  assert.deepEqual(read({ frequency: 'FREQ=DAILY' }), { ok: false, field: 'frequency', message: FREQUENCY_ONE_TIME_WORDS });
+  assert.deepEqual(read({ recurring: 'sometimes' }), { ok: false, field: 'recurring', message: recurringTypedWords('sometimes') });
+  assert.deepEqual(read({ recurring: 'recurring' }), { ok: false, field: 'frequency', message: requiredWords('frequency') });
+  // The blank row draws the two boxes; the paste hands RECURRING one-time and no FREQUENCY, two boxes it never fills.
+  const f = code(FORM);
+  assert.match(f, /case 'recurring': return <ColumnBox column="recurring" value=\{draft\.recurring\} onChange=\{set\('recurring'\)\} \/>;/);
+  assert.match(f, /case 'frequency': return <ColumnBox column="frequency" value=\{draft\.frequency\} onChange=\{set\('frequency'\)\} \/>;/);
+  const paste = code(PASTE);
+  assert.match(paste, /recurring: 'one-time', frequency: '',/);
+  assert.equal('one-time', EMPTY_EXPENSE.recurring, 'the word the paste hands is RECURRING’s first');
 });
