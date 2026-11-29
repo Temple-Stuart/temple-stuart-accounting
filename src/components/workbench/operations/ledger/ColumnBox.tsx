@@ -11,7 +11,8 @@
  * row whose CATEGORY holds a code, each other book's accounts under it (EntityAccountSelect.tsx), the CATEGORY picked there. VENDOR is ONE typed box over
  * the book's vendors (a datalist, its id the caller's). WENT is a choice: went · skipped · none.
  *
- * The value is the caller's text, handed back whole on every change; the box reads nothing, writes nothing and stores nothing. An open cell
+ * The value is the caller's text, handed back whole on every change; the box reads nothing, writes nothing and stores nothing — SHEET-03 (2026-11-29): no
+ * request is its own; CATEGORY hands CoaSelect the sheet's writer for its "+ add an account" (ledgerWrites.ts addExpenseAccount). An open cell
  * hands it its keys (Enter, Tab, Esc), its leaving and its focus; the blank row hands none — it draws exactly what it drew.
  */
 
@@ -25,6 +26,7 @@ import type { Entity } from '../EntitySelector';
 import CoaSelect from '../routines/CoaSelect';
 import EntityAccountSelect from './EntityAccountSelect';
 import FrequencyBox from './FrequencyBox';
+import { addExpenseAccount } from './ledgerWrites';
 
 /** A box in a cell: it takes the cell's width. */
 const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text-xs bg-white';
@@ -67,6 +69,11 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     if (column === 'accountName' && autoFocus === true) group.current?.querySelector('select')?.focus();
   }, [column, autoFocus]);
   const keys = { onKeyDown, onBlur, autoFocus };
+  /** SHEET-03 (2026-11-29): CATEGORY's own Enter, once its new account is picked — the cell's Enter path saves it; the blank row's box holds no key. */
+  const pressEnter = (): void => {
+    if (group.current === null) throw new Error('ColumnBox: CATEGORY’s group is not drawn — no Enter to press');
+    group.current.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  };
   switch (column) {
     case 'date': return <input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.day} className={box} data-ledger-expense-box="day" {...keys} />;
     case 'start': return <input type="text" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} placeholder="HH:MM" maxLength={5} aria-label={EXPENSE_FIELD_WORDS.time} className={clockBox} data-ledger-expense-box="time" {...keys} />;
@@ -81,7 +88,13 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'frequency': return <FrequencyBox value={value} onChange={onChange} onKeyDown={onKeyDown} onBlur={onBlur} autoFocus={autoFocus} />;
     case 'accountName': {
       if (entityId === undefined) throw new Error('ColumnBox: CATEGORY lists a book’s chart — no book was handed in');
-      return <div ref={group} role="group" aria-label={EXPENSE_FIELD_WORDS.coa} data-ledger-expense-box="coa" onKeyDown={onKeyDown} onBlur={onBlur}><CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} /></div>;
+      // SHEET-03 (Alex, 2026-11-29): and ADDS an account to it — "+ add an account" (CoaSelect's adds; the add is the sheet's writer, ledgerWrites.ts addExpenseAccount),
+      // its form's line by the book's type (scheme.ts schemeHint), so the book is found among the books handed in; once added and picked, the box's own Enter: an
+      // open cell saves by it (LedgerSection keyOf), the blank row's box has none — its draft holds the new CATEGORY. Its leaving is the group's: moving into the add
+      // form is no leaving (FrequencyBox's idiom).
+      const book = entityId === '' ? null : books === undefined ? undefined : books.find((b) => b.id === entityId);
+      if (book === undefined) throw new Error(`ColumnBox: CATEGORY adds to the book ${entityId}'s chart — it is not among the books handed in`);
+      return <div ref={group} role="group" aria-label={EXPENSE_FIELD_WORDS.coa} data-ledger-expense-box="coa" onKeyDown={onKeyDown} onBlur={(e) => { if (onBlur !== undefined && !e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); }}><CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} adds={book === null ? undefined : { entityType: book.entity_type, add: addExpenseAccount, onAdded: pressEnter }} /></div>;
     }
     case 'book': {
       if (books === undefined || books.length === 0) throw new Error('ColumnBox: ENTITY lists the books — none were handed in');

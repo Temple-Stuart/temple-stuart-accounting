@@ -14,6 +14,9 @@
  * PART 3 — THE BUDGET COUNTS A BOOKING ON ITS DAYS. A covered one-off's line of P cents is spread over its D days (days.ts buildBookingBudgetLines):
  * day k carries ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋, the days sum to P; the Budget report and its drill take it in place of the one line on its START DATE.
  *
+ * PART 4 — CATEGORY ADDS AN ACCOUNT. The time sheet's CATEGORY box offers "+ add an account": CODE and NAME, Enter POSTs an expense account to the
+ * book's chart, the list is read again and the new account picked and saved; refused, the route's own words. The chart's read fails loud.
+ *
  * HERMETIC: the sheet is driven over a fixture built the Budget's own way (budget/days.ts buildRoutineBudgetLines) — no database, no
  * network, the only clock the `now` handed in. Every plan, place, amount and day below is made up. Source is read with comments stripped
  * (the reader law); no pin names a line number.
@@ -36,6 +39,8 @@ import {
   type Paste, type PasteContext, type PastePick, type PastePlacement,
 } from '../operations/pasteRows';
 import ColumnBox from '../../components/workbench/operations/ledger/ColumnBox';
+import CoaSelect, { ADD_ACCOUNT_WORDS, chartUnreadWords, readChart } from '../../components/workbench/operations/routines/CoaSelect';
+import { addExpenseAccount } from '../../components/workbench/operations/ledger/ledgerWrites';
 import {
   COVERS_BOX_WORDS, COVERS_ONE_BLANK_WORDS, COVERS_RECURRING_WORDS, COVERS_REPEAT_WORDS, EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, LEDGER_COLUMNS,
   LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, MONEY_HEAD_WORDS, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, NO_MONEY_FILTER, NO_VALUE_FILTER, PLAN_CELLS,
@@ -568,4 +573,117 @@ test('P3-T6 every other reader of buildRoutineBudgetLines is unchanged — it st
   assert.equal((inputs.match(/buildBookingBudgetLines\(/g) ?? []).length, 1, 'the report’s one builder calls it once');
   assert.match(inputs, /const plain = buildRoutineBudgetLines\(routineInputs\.filter\(\(r\) => r\.covers === null\), rangeFrom, rangeTo\);\n\s*const booked = buildBookingBudgetLines\(routineInputs\.filter\(\(r\) => r\.covers !== null\), rangeFrom, rangeTo\);/);
   assert.match(code('src/lib/budget/days.ts'), /export function buildRoutineBudgetLines\(routines: readonly RoutinePlanInput\[\], rangeFrom: IsoDay, rangeTo: IsoDay\): DayRuleResult \{/, 'its signature, as the proof seed anchors it');
+});
+
+// ── PART 4 · CATEGORY ADDS AN ACCOUNT ────────────────────────────────────────
+
+const PICKER = 'src/components/workbench/operations/routines/CoaSelect.tsx';
+const BOX = 'src/components/workbench/operations/ledger/ColumnBox.tsx';
+const WRITERS = 'src/components/workbench/operations/ledger/ledgerWrites.ts';
+type Sent = { readonly url: string; readonly method: string; readonly body: unknown };
+/** The chart route as a stand-in fetch — each answer queued, each request kept; one that throws is thrown. */
+async function chartRoute<T>(queue: readonly (readonly [number, unknown] | Error)[], run: () => Promise<T>): Promise<{ readonly result: T; readonly sent: readonly Sent[] }> {
+  const g = globalThis as unknown as { fetch: unknown };
+  const real = g.fetch;
+  const sent: Sent[] = [];
+  const left = [...queue];
+  g.fetch = async (url: string, init?: RequestInit) => {
+    sent.push({ url, method: init?.method ?? 'GET', body: init?.body === undefined ? null : JSON.parse(String(init.body)) });
+    const next = left.shift();
+    if (next === undefined) throw new Error(`no answer queued for ${url}`);
+    if (next instanceof Error) throw next;
+    const [status, body] = next;
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    return { result: await run(), sent };
+  } finally {
+    g.fetch = real;
+  }
+}
+/** A drawing adds nothing — the add is never called while a picker is drawn. */
+const noAdd = (): never => { throw new Error('P4: a drawing adds no account'); };
+const drawPicker = (props: Partial<React.ComponentProps<typeof CoaSelect>>): string => renderToStaticMarkup(createElement(CoaSelect, { entityId: 'P', value: '', onChange: () => undefined, ...props }));
+
+test('P4-T1 "+ add an account" is the last choice behind `adds` — the time sheet’s CATEGORY box sets it, with its book’s type and the sheet’s writer; Expenses’ forms do not; no book, no choice; the picker sends no write of its own', () => {
+  assert.equal(ADD_ACCOUNT_WORDS, '+ add an account');
+  assert.match(drawPicker({ adds: { entityType: 'personal', add: noAdd, onAdded: () => undefined } }), /<option value="\+add">\+ add an account<\/option><\/select>$/);
+  assert.doesNotMatch(drawPicker({}), /add an account/, 'Expenses’ forms set no adds');
+  assert.doesNotMatch(drawPicker({ entityId: '', adds: { entityType: 'personal', add: noAdd, onAdded: () => undefined } }), /add an account/, 'no book: nothing to add to');
+  for (const form of ['src/components/workbench/operations/routines/RoutineEditForm.tsx', 'src/components/workbench/operations/routines/RoutineCreateForm.tsx', 'src/components/workbench/operations/routines/RoutineStepList.tsx']) assert.doesNotMatch(code(form), /\badds=/, `${form} sets no adds`);
+  // The time sheet's CATEGORY box: its book found among the books handed in, its type for the form's line, the sheet's writer for the add; the cell and the blank row hand it the books.
+  const box = code(BOX);
+  assert.ok(box.includes('<CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} adds={book === null ? undefined : { entityType: book.entity_type, add: addExpenseAccount, onAdded: pressEnter }} />'));
+  assert.match(box, /^import \{ addExpenseAccount \} from '\.\/ledgerWrites';$/m);
+  assert.match(box, /onBlur=\{\(e\) => \{ if \(onBlur !== undefined && !e\.currentTarget\.contains\(e\.relatedTarget as Node \| null\)\) onBlur\(\); \}\}><CoaSelect /, 'its leaving is the group’s — moving into the add form is no leaving');
+  assert.ok(code(SECTION).includes("if (column === 'accountName') return { entityId: can.plan ? can.entityId : '', books: entities };"));
+  assert.ok(code(FORM).includes('<ColumnBox column="accountName" value={draft.coa} onChange={set(\'coa\')} entityId={draft.book} books={entities} />'));
+  assert.throws(() => renderToStaticMarkup(createElement(ColumnBox, { column: 'accountName', value: '', onChange: () => undefined, entityId: 'X', books: [] })), /CATEGORY adds to the book X's chart — it is not among the books handed in/);
+  // The add form's own line: this book's expenses, by the chart's own scheme.
+  const picker = code(PICKER);
+  assert.match(picker, /\{schemeHint\(adds\.entityType, 'expense'\)\}/);
+  // The picker's one request is its scoped read; the add is the writer handed in — no request of the picker's names the bare chart route (the one-off law, ONEOFF-01).
+  assert.equal((picker.match(/\bfetch\s*\(/g) ?? []).length, 1, 'one request — the scoped read');
+  assert.doesNotMatch(picker, /fetch\(\s*['"`]\/api\/chart-of-accounts['"`]|method: 'POST'/, 'no write is sent from the picker');
+});
+
+test('P4-T2 Enter hands the book, CODE and NAME to the sheet’s writer, which POSTs { entityId, code, name, family: \'expense\' } to /api/chart-of-accounts, as the Chart of accounts page does; added: the list read again, the new account picked, then the box’s own Enter — the cell saves it as CATEGORY by its own Enter path; on "+ expense" the draft’s CATEGORY', async () => {
+  const added = await chartRoute([[200, { success: true, account: { id: 'acct-6450', code: '6450', name: 'Ferries' } }]], () => addExpenseAccount('P', '6450', 'Ferries'));
+  assert.deepEqual(added.result, { ok: true, value: { code: '6450' } });
+  assert.deepEqual(added.sent, [{ url: '/api/chart-of-accounts', method: 'POST', body: { entityId: 'P', code: '6450', name: 'Ferries', family: 'expense' } }]);
+  // The writer: the chart's own POST through the sheet's one helper — no route of its own, still one request in the file, last among the writers.
+  const w = code(WRITERS);
+  assert.match(w, /export async function addExpenseAccount\(entityId: string, code: string, name: string\): Promise<WriteAnswer<\{ readonly code: string \}>> \{\n\s*const answer = await send\('POST', '\/api\/chart-of-accounts', \{ entityId, code, name, family: 'expense' \}\);/);
+  assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
+  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'addExpenseAccount');
+  // The list read again: the book's chart, scoped to it.
+  const reread = await chartRoute([[200, { accounts: [{ code: '6400', name: 'Travel' }, { code: '6450', name: 'Ferries' }] }]], () => readChart('P'));
+  assert.deepEqual([reread.result, reread.sent[0].url, reread.sent[0].method], [[{ code: '6400', name: 'Travel' }, { code: '6450', name: 'Ferries' }], '/api/chart-of-accounts?entity_id=P', 'GET']);
+  // The order the add keeps: the writer; refused → the route's words, nothing picked; added → the read, the pick, the box's own Enter.
+  const picker = code(PICKER);
+  const order = ['const added = await adds.add(entityId, code.trim(), name.trim());', 'if (!added.ok) { setRefusal(added.words); return; }', 'accounts = await readChart(entityId);', "setChart({ kind: 'read', accounts });", 'onChange(added.value.code);', 'adds.onAdded();'];
+  let at = 0;
+  for (const step of order) { const i = picker.indexOf(step, at); assert.ok(i >= at, step); at = i + step.length; }
+  // The box's own Enter: a keydown Enter on CATEGORY's group — the open cell's Enter saves (LedgerSection keyOf → commit, which reads the text the pick set); the blank row's Enter saves from a box alone, so the group's saves nothing — its draft holds the new CATEGORY.
+  assert.match(code(BOX), /group\.current\.dispatchEvent\(new window\.KeyboardEvent\('keydown', \{ key: 'Enter', bubbles: true \}\)\);/);
+  assert.match(code(SECTION), /if \(e\.key === 'Enter'\) \{ e\.preventDefault\(\); void commit\(\); return; \}/);
+  assert.match(code(SECTION), /const typeInCell = \(value: string\) => \{ textRef\.current = value;/);
+  assert.match(code(FORM), /if \(target\.tagName !== 'INPUT' && target\.tagName !== 'SELECT'\) return;/);
+  // Saved as CATEGORY by the cell's own write: the line's account.
+  const save = planCellWrite(HOSTEL, planOf(HOSTEL), 'accountName', '6450');
+  assert.deepEqual(save, { ok: true, write: { to: 'line', lineId: 'hostel-line', body: { coa_code: '6450' } } });
+  // The add form's keys are its own: Enter adds, Esc closes it, Tab moves between its boxes — none reaches the cell.
+  assert.match(picker, /const addKeys = \(e: KeyboardEvent<HTMLInputElement>\): void => \{\n\s*e\.stopPropagation\(\);/);
+});
+
+test('P4-T3 refused — 400, 401, 403, 404, 409 — the route’s own words on the line, as the sheet’s one request reads every route (its message, else its error; signed out by name); nothing picked, nothing added; an add that never reaches the route, or comes back with no code, says so', async () => {
+  const refusals: readonly (readonly [number, unknown, string])[] = [
+    [400, { error: 'entityId is required', field: 'entityId' }, 'entityId is required'],
+    [401, { error: 'Unauthorized' }, 'You are signed out — sign in to add an expense.'],
+    [403, { error: 'Tab not unlocked', tab: 'tab:books', message: 'This requires the books module — subscribe to unlock it.' }, 'This requires the books module — subscribe to unlock it.'],
+    [404, { error: 'Entity not found' }, 'Entity not found'],
+    [409, { ok: false, stage: 'COA create', error: 'code 6400 is already "Travel"', message: 'code 6400 is already "Travel"', field: 'code' }, 'code 6400 is already "Travel"'],
+    [500, { ok: false, stage: 'COA create', error: 'Failed to create account', message: 'Failed to create account' }, 'Failed to create account'],
+  ];
+  for (const [status, body, words] of refusals) {
+    const refused = await chartRoute([[status, body]], () => addExpenseAccount('P', '6400', 'Travel'));
+    assert.deepEqual(refused.result, { ok: false, words }, `${status}`);
+  }
+  assert.deepEqual((await chartRoute([[200, { success: true }]], () => addExpenseAccount('P', '6450', 'Ferries'))).result, { ok: false, words: 'the account came back without its code' });
+  assert.deepEqual((await chartRoute([new Error('network down')], () => addExpenseAccount('P', '6450', 'Ferries'))).result, { ok: false, words: 'the request did not reach the server: network down' });
+  assert.match(code(PICKER), /\{refusal !== null && <span className="block text-brand-red" role="alert" data-coa-add-refused>\{refusal\}<\/span>\}/);
+});
+
+test('P4-T4 the read fails loud: an answer that is not ok, not a list, or a read that throws — "the chart could not be read — …" in the box, never an empty list; the read again after an add is that read', async () => {
+  await assert.rejects(chartRoute([[500, { error: 'Failed to fetch chart of accounts' }]], () => readChart('P')), /^Error: the chart route answered 500$/);
+  await assert.rejects(chartRoute([[200, { nothing: true }]], () => readChart('P')), /the chart route answered no list of accounts/);
+  await assert.rejects(chartRoute([[200, { accounts: [{ code: '6400' }] }]], () => readChart('P')), /the chart route answered an account with no code or name/);
+  await assert.rejects(chartRoute([new Error('network down')], () => readChart('P')), /network down/);
+  assert.equal(chartUnreadWords('the chart route answered 500'), 'the chart could not be read — the chart route answered 500');
+  const picker = code(PICKER);
+  assert.match(picker, /\(error: unknown\) => \{ if \(!cancelled\) setChart\(\{ kind: 'failed', words: chartUnreadWords\(messageOf\(error\)\) \}\); \},/);
+  assert.match(picker, /if \(chart\.kind === 'failed'\) return <span className=\{className\} role="alert" data-coa-unread>\{chart\.words\}<\/span>;/);
+  assert.doesNotMatch(picker, /\{ accounts: \[\] \}\)|\.catch\(\(\) => \{ if \(!cancelled\) setAccounts\(\[\]\)/, 'the silent empty list is gone');
+  // An account added whose read again fails: the box's failure, in the read's words — the account stands in the chart, nothing is picked.
+  assert.match(picker, /try \{\n\s*accounts = await readChart\(entityId\);\n\s*\} catch \(error\) \{\n\s*setChart\(\{ kind: 'failed', words: chartUnreadWords\(messageOf\(error\)\) \}\);\n\s*return;\n\s*\}/);
 });

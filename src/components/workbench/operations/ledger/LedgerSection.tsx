@@ -631,7 +631,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
     if (column !== 'accountName' && column !== 'vendor') return {};
     const can = editing[row.key];
     // A row with no plan has no book — no chart, no vendors; its line says why nothing there saves (the rule's refusal, before any typing).
-    if (column === 'accountName') return { entityId: can.plan ? can.entityId : '' };
+    if (column === 'accountName') return { entityId: can.plan ? can.entityId : '', books: entities }; // SHEET-03 (2026-11-29): and the books — CATEGORY adds an account to its book's chart
     return { vendors: can.plan && vendors.kind === 'read' ? vendors.vendors.filter((v) => v.entity_id === can.entityId) : [], listId: 'ledger-cell-vendors' };
   };
   /** The open cell's box — its column's own (ColumnBox), holding the text, with what it lists, its keys, its leaving (blur saves a change) and its focus; null on every other cell. */

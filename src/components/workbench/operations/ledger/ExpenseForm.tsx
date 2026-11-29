@@ -297,7 +297,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'recurring': return <ColumnBox column="recurring" value={draft.recurring} onChange={set('recurring')} />; // SHEET-02 (2026-11-29) (PART 3): one-time first
       case 'frequency': return <ColumnBox column="frequency" value={draft.frequency} onChange={set('frequency')} />; // SHEET-02 (2026-11-29) (PART 3): its box — a recurring row's rule
       // CATEGORY is the book's chart, in a group that carries the box's word (ColumnBox).
-      case 'accountName': return <ColumnBox column="accountName" value={draft.coa} onChange={set('coa')} entityId={draft.book} />;
+      case 'accountName': return <ColumnBox column="accountName" value={draft.coa} onChange={set('coa')} entityId={draft.book} books={entities} />; // SHEET-03 (2026-11-29): and the books — a new account becomes the draft's CATEGORY
       case 'book': return entities.length === 0
         ? <span className="text-brand-amber" data-ledger-expense-no-book>{NO_BOOK_WORDS}</span>
         : <ColumnBox column="book" value={draft.book} onChange={set('book')} books={entities} />;

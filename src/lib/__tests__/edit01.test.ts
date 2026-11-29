@@ -225,7 +225,7 @@ test('E5 the box is ONE renderer — ColumnBox — drawn by the blank row under 
   assert.throws(() => drawBox({ column: 'accountName', value: '', onChange: noop }), /^Error: ColumnBox: CATEGORY lists a book’s chart — no book was handed in$/);
   assert.throws(() => drawBox({ column: 'vendor', value: '', onChange: noop }), /^Error: ColumnBox: VENDOR lists the book’s vendors — none were handed in$/);
   assert.throws(() => drawBox({ column: 'book', value: '', onChange: noop, books: [] }), /^Error: ColumnBox: ENTITY lists the books — none were handed in$/);
-  assert.doesNotMatch(code(BOX), /\bfetch\s*\(|localStorage|sessionStorage|document\.cookie|indexedDB/, 'the box reads, writes and stores nothing');
+  assert.doesNotMatch(code(BOX), /\bfetch\s*\(|localStorage|sessionStorage|document\.cookie|indexedDB/, 'the box reads, writes and stores nothing'); // SHEET-03 (2026-11-29) (PART 4): no request of its own — CATEGORY's "+ add an account" is the sheet's writer (ledgerWrites addExpenseAccount), handed to CoaSelect
 });
 
 // ── E6 · THE FRAME (ruling 2.2) ──────────────────────────────────────────────
@@ -556,7 +556,7 @@ test('E11 the vendor’s three cells: VENDOR at the row’s address — one of t
   const s = code(SECTION);
   assert.match(s, /if \(next !== null && next\.column === 'vendor'\) readTheVendors\(\);/);
   assert.match(s, /void readCellVendors\(\)\.then\(\(read\) => \{ if \(vendorsAsked\.current !== asked\) return; vendorsRef\.current = read; refusedRef\.current = null; setVendors\(read\); \}\);/, 'a name refused while the vendors were read may be sent again once they are');
-  assert.match(s, /if \(column === 'accountName'\) return \{ entityId: can\.plan \? can\.entityId : '' \};\n\s*return \{ vendors: can\.plan && vendors\.kind === 'read' \? vendors\.vendors\.filter\(\(v\) => v\.entity_id === can\.entityId\) : \[\], listId: 'ledger-cell-vendors' \};/); // EDIT-02 (2026-11-28): a row with no plan opens these too — it has no book
+  assert.match(s, /if \(column === 'accountName'\) return \{ entityId: can\.plan \? can\.entityId : '', books: entities \};\s*return \{ vendors: can\.plan && vendors\.kind === 'read' \? vendors\.vendors\.filter\(\(v\) => v\.entity_id === can\.entityId\) : \[\], listId: 'ledger-cell-vendors' \};/); // SHEET-03 (2026-11-29) (PART 4): CATEGORY is handed the books too — its add form's line is its book's (`{ entityId: … }` alone until then) · EDIT-02 (2026-11-28): a row with no plan opens these too — it has no book
   assert.doesNotMatch(s, /vendor-directory|plan-vendors|\/api\//, 'the frame names no route');
 });
 
@@ -589,7 +589,7 @@ test('E13 the writers file: patchRoutine, patchLine and clearVendor through the 
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'one request in the file');
   assert.match(w, /async function send\(method: 'POST' \| 'PATCH' \| 'DELETE', url: string, body: unknown\)/);
   assert.match(w, /readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'setVendor: an instant, or none — every occurrence');
-  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine', 'removeDay', 'makePlan'], 'after the seven that stood — PART 4’s deleteRoutine, then ROW-01’s removeDay (2026-11-29), then SHEET-02’s makePlan (2026-11-29) last');
+  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine', 'removeDay', 'makePlan', 'addExpenseAccount'], 'after the seven that stood — PART 4’s deleteRoutine, then ROW-01’s removeDay (2026-11-29), then SHEET-02’s makePlan (2026-11-29), then SHEET-03’s addExpenseAccount (2026-11-29) last'); // SHEET-03 (2026-11-29) (PART 4): addExpenseAccount last — makePlan until then
   let run = await standIn([OK], async () => patchRoutine('lunch', { location_class: 'homebase' }));
   assert.deepEqual([run.result, ...run.sent], [{ ok: true, value: null }, { url: '/api/operations/routines/lunch', method: 'PATCH', body: { location_class: 'homebase' } }]);
   run = await standIn([[400, { error: 'Validation', field: 'activity', message: 'activity cannot be empty' }]], async () => patchLine('lunch-line', { activity: ' ' }));
@@ -671,7 +671,7 @@ test('E15 the ✕ asks in place and only then deletes — the routine through th
   // The writer: the routines DELETE, through the one helper — at the file's end.
   const w = code(WRITERS);
   assert.match(w, /export async function deleteRoutine\(routineId: string\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('DELETE', `\/api\/operations\/routines\/\$\{routineId\}`, undefined\);/);
-  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'makePlan'); // SHEET-02 (2026-11-29) (PART 3): makePlan last — removeDay until then · ROW-01 (2026-11-29): deleteRoutine was last until then
+  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'addExpenseAccount'); // SHEET-03 (2026-11-29) (PART 4): addExpenseAccount last — makePlan until then · SHEET-02 (2026-11-29) (PART 3): makePlan last — removeDay until then · ROW-01 (2026-11-29): deleteRoutine was last until then
   assert.match(w, /export async function removeDay\(routineId: string, day: string, after: boolean\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('PATCH', `\/api\/operations\/routines\/\$\{routineId\}`, \{ remove: \{ day, after \} \}\);/, 'ROW-01: removeDay — the routines PATCH, its body the remove alone');
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
   // THE ✕: the DAY cell starts with it — the app's faint chip, red on hover and focus — on a row that has something to delete.
