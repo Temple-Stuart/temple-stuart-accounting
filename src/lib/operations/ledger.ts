@@ -854,16 +854,34 @@ export function endClockOf(time: string | null, minutes: number | null): string 
   return clockWords({ hour: Math.floor(end / 60), minute: end % 60 });
 }
 /**
- * SHEET-02 (Alex, 2026-11-29 — "A flight can take off on one day, and land on another. A hotel can be booked for over a month!"): END DATE, the
- * day the row ends. A one-off whose end_date is later than its day ends on that end_date (a flight that lands the next day, a stay for a month:
- * one row, shown once, on its START DATE); else the row's day — or the next day when its END TIME is before its START TIME (the window crosses
- * midnight: the routes' own reading, rruleHelpers.ts EMPTY_WINDOW_WORDS). `start` and `end` are the row's two clocks ('HH:MM'), null when
- * either is not stated — an all-day line has none; `oneOffEnd` its one-off's end_date, null on a repeating plan.
+ * SHEET-02c (Alex, 2026-11-29 — a stop may run past a day):
+ * A ONE-TIME ROW'S LENGTH, in whole minutes on the clock, from START DATE at START TIME to END DATE at END TIME — (END DATE − START DATE)
+ * days × 1,440 + (END − START). On one day (END DATE its START DATE; a blank one is read as its START DATE by the caller) it is minutesFromTo's: an
+ * END before its START ends the next day, an END equal to its START is 0 — refused by the callers (END_AT_START_WORDS). On a later day it is that
+ * sum, never 0: equal clocks are whole days. No cap at a day — a line's minutes have none. An END DATE before its START DATE is refused by the
+ * callers first (endDateBeforeWords); handed here, it is this file's error, thrown by name.
  */
-export function endDayOf(day: string, start: string | null, end: string | null, oneOffEnd: string | null): string {
-  if (oneOffEnd !== null && oneOffEnd > day) return oneOffEnd;
-  if (start !== null && end !== null && clockMinutesOf(end) < clockMinutesOf(start)) return shiftDay(day, 1);
-  return day;
+export function lengthMinutesOf(startDay: string, start: string, endDay: string, end: string): number {
+  if (endDay < startDay) throw new Error(`ledger: END DATE ${endDay} is before START DATE ${startDay} — a stop's length runs forward`);
+  if (endDay === startDay) return minutesFromTo(start, end);
+  return (spanDays(startDay, endDay) - 1) * DAY_MINUTES + clockMinutesOf(end) - clockMinutesOf(start);
+}
+/** SHEET-02c (2026-11-29): its reverse, for a row with a START and minutes — END TIME as endClockOf gives it, and END DATE the day START's clock plus its minutes reaches: ⌊(START + minutes) / 1,440⌋ days after its day. */
+export function lengthEndOf(day: string, start: string, minutes: number): { readonly endDay: string; readonly end: string } {
+  const end = endClockOf(start, minutes);
+  if (end === null) throw new Error(`ledger: START ${start} and ${minutes} minutes read no END TIME`);
+  return { endDay: shiftDay(day, Math.floor((clockMinutesOf(start) + minutes) / DAY_MINUTES)), end };
+}
+/**
+ * SHEET-02 (Alex, 2026-11-29 — "A flight can take off on one day, and land on another. A hotel can be booked for over a month!"): END DATE, the
+ * day the row ends. SHEET-02c (2026-11-29): a row with a START and minutes ends on the day its length reaches (lengthEndOf) — its length, not its
+ * one-off's stored end_date; the next day when its END TIME is before its START TIME is that rule's one-day case. A row with no length (a charge;
+ * no END TIME) as before: a one-off's later end_date, else its day. `minutes` are the row's planned minutes, null when not stated; `oneOffEnd` its
+ * one-off's end_date, null on a repeating plan. (Until SHEET-02c it read the row's two clocks, and a one-off's later end_date came first.)
+ */
+export function endDayOf(day: string, start: string | null, minutes: number | null, oneOffEnd: string | null): string {
+  if (start !== null && minutes !== null) return lengthEndOf(day, start, minutes).endDay;
+  return oneOffEnd !== null && oneOffEnd > day ? oneOffEnd : day;
 }
 
 /** WENT: a recorded row by its outcome — went (done) or skipped; a plan row by what the rule found against its clock — planned or not recorded; null on an all-day line. */
@@ -1125,15 +1143,15 @@ export function ledgerOf(input: LedgerInput): Ledger {
 
   // SHEET-02 (Alex, 2026-11-29): a row's END DATE, RECURRING and FREQUENCY — by its line's routine (a routine's own line by its id, a line by the
   // routine that holds it): whether it is a one-off (LedgerInput.once) and its schedule (LedgerInput.schedules) — one either does not hold is thrown
-  // by name — with the row's own two clocks.
-  const planFactsOf = (l: PlanLine, key: string, day: string, start: string | null, end: string | null): { readonly endDay: string; readonly recurring: RecurringWord; readonly frequency: string | null } => {
+  // by name — with the row's START and its planned minutes (SHEET-02c, 2026-11-29: its length; its two clocks until then).
+  const planFactsOf = (l: PlanLine, key: string, day: string, start: string | null, minutes: number | null): { readonly endDay: string; readonly recurring: RecurringWord; readonly frequency: string | null } => {
     const routineId = l.address.kind === 'routine' ? l.address.id : routineOfLine.get(l.address.id);
     if (routineId === undefined) throw new Error(`ledger: line ${key} names no routine the loader read, so its schedule has none to be read from`);
     const once = input.once.get(routineId);
     if (once === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whether it is a one-off was not read`);
     const schedule = input.schedules.get(routineId);
     if (schedule === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose schedule was not read`);
-    return { endDay: endDayOf(day, start, end, once ? schedule.endDate : null), recurring: once ? ONE_TIME_WORDS : RECURRING_WORDS, frequency: once ? null : frequencyWords(schedule.rrule, schedule.startDate) };
+    return { endDay: endDayOf(day, start, minutes, once ? schedule.endDate : null), recurring: once ? ONE_TIME_WORDS : RECURRING_WORDS, frequency: once ? null : frequencyWords(schedule.rrule, schedule.startDate) };
   };
 
   const rows: LedgerRow[] = expenses.map(({ r, day, time }) => {
@@ -1201,7 +1219,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       plannedMinutes: r.durationMinutes,
       loggedMinutes: r.record.actual_minutes,
       // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY by the matched line's plan, with the row's two clocks; a record with no plan line, its day alone.
-      ...(line !== null ? planFactsOf(line, key, day, clock, endClockOf(clock, r.durationMinutes)) : { endDay: day, recurring: null, frequency: null }),
+      ...(line !== null ? planFactsOf(line, key, day, clock, r.durationMinutes) : { endDay: day, recurring: null, frequency: null }),
     };
   });
   // Newest day first; within a day the card's clock order: time, then the routine, then the line.
@@ -1303,7 +1321,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
         plannedMinutes: stated,
         loggedMinutes: null,
         // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY by the line's plan, with the row's two clocks — an all-day line has none.
-        ...planFactsOf(l, key, day, clock, endClockOf(clock, stated)),
+        ...planFactsOf(l, key, day, clock, stated),
         allDay,
         // The occurrence's instant against the clock handed in — on a row that takes a record. TIMESHEET-02 (ruling A): blank on every row
         // that takes none; the all-day blank's rule, now all three causes'.
@@ -2175,7 +2193,8 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   if (draft.end.trim() !== '') {
     if (allDay) return refuseExpense('end', END_NEEDS_START_WORDS);
     if (!TIME_RE.test(draft.end)) return refuseExpense('end', timeTypedWords(draft.end));
-    minutes = minutesFromTo(draft.time, draft.end);
+    // SHEET-02c (Alex, 2026-11-29): a one-time row's END TIME is read on its END DATE — its length runs across days (lengthMinutesOf); a recurring row's on its own day, as before.
+    minutes = rule === null ? lengthMinutesOf(draft.day, draft.time, endDate, draft.end) : minutesFromTo(draft.time, draft.end);
     if (minutes === 0) return refuseExpense('end', END_AT_START_WORDS);
   }
   // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29 — ANSWERS 2): a recurring row with a START TIME needs its END TIME — the create route's own rule, refused here in its words before any write.
@@ -2824,6 +2843,13 @@ export function firstRuleDay(rule: string, day: string, zone: string): string | 
 export const FREQUENCY_SKIPS_DAY_WORDS = (freq: string, day: string): string => `${freq} does not fall on ${day} — this row's record and vendor sit on that day; pick a frequency that does`;
 /** A recurring "+ expense" row whose START DATE is not a day of its rule (Alex's words) — with the first day it is, or, when none falls within RULE_DAY_HORIZON days, without one. */
 export const RECURRING_START_WORDS = (freq: string, day: string, next: string | null): string => (next === null ? `${freq} does not fall on ${day}` : `${freq} does not fall on ${day} — start it on a day it happens: ${next}`);
+/**
+ * SHEET-02c (Alex, 2026-11-29): a one-off no plan's window can hold — a plan's window is shorter than a day. Its length a day or more (a START and
+ * planned minutes of 1,440 or more), or, with no END TIME (a charge, or a timed row with none), an END DATE later than its day.
+ */
+export const dayLongOneOff = (row: LedgerSheetRow): boolean => (endOf(row) === null ? row.endDay > row.day : row.plannedMinutes !== null && row.plannedMinutes >= DAY_MINUTES);
+/** FREQUENCY on such a one-off (Alex's words) — the day it ends, and its END TIME when it has one. */
+export const FREQUENCY_DAY_LONG_WORDS = (endDay: string, end: string | null): string => `this row ends ${endDay}${end === null ? '' : ` ${end}`}, a day or more after it starts — a plan's window is shorter than a day; bring END DATE and END TIME inside it first`;
 
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
 export const PLAN_CELLS = ['start', 'endDate', 'end', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[]; // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too
@@ -2930,6 +2956,17 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     case 'endDate': {
       // SHEET-02 (2026-11-29) (Alex, 2026-11-29): a one-off's END DATE — a later day it ends on; blank, its START DATE. A day before its START DATE is the route's refusal (the order rule), said.
       const day = typed.trim();
+      // SHEET-02c (Alex, 2026-11-29): a timed one-off with an END TIME and a line keeps its END TIME — the new END DATE is its line's minutes, its length (lengthMinutesOf);
+      // a day before its START DATE, or END TIME meeting START TIME on its own day, is refused before anything is sent. A charge, a row with no END TIME, and a one-off with no line write end_date, as before.
+      const end = endOf(row);
+      if (editing.lineId !== null && clock !== null && end !== null) {
+        const to = day === '' ? row.day : day;
+        if (!isIsoDay(to)) return { ok: false, words: dayTypedWords(typed) };
+        if (to < row.day) return { ok: false, words: endDateBeforeWords(row.day, to) };
+        const minutes = lengthMinutesOf(row.day, clock, to, end);
+        if (minutes === 0) return { ok: false, words: END_AT_START_WORDS };
+        return { ok: true, write: { to: 'minutes', lineId: editing.lineId, minutes } };
+      }
       if (day === '') return routine({ end_date: row.day });
       if (!isIsoDay(day)) return { ok: false, words: dayTypedWords(typed) };
       return routine({ end_date: day });
@@ -2946,7 +2983,8 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (end === '') return editing.lineId === null ? routine({ end_time: null }) : line(editing.lineId, { duration_minutes: null });
       if (clock === null) return { ok: false, words: END_NEEDS_START_WORDS };
       if (!TIME_RE.test(end)) return { ok: false, words: timeTypedWords(typed) };
-      const minutes = minutesFromTo(clock, end);
+      // SHEET-02c (Alex, 2026-11-29): on a one-off with a line, END TIME is read on the row's END DATE as shown — its length runs across days (lengthMinutesOf); with no line, its END is the routine's end_time, as before.
+      const minutes = editing.lineId === null ? minutesFromTo(clock, end) : lengthMinutesOf(row.day, clock, row.endDay, end);
       if (minutes === 0) return { ok: false, words: END_AT_START_WORDS };
       return editing.lineId === null ? routine({ end_time: end }) : { ok: true, write: { to: 'minutes', lineId: editing.lineId, minutes } };
     }
@@ -2968,6 +3006,8 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     }
     case 'recurring': throw new Error('ledger: RECURRING writes nothing — "recurring" opens FREQUENCY and "one-time" changes nothing (recurringNextColumn)');
     case 'frequency': {
+      // SHEET-02c (Alex, 2026-11-29): a plan's window is shorter than a day — a one-off a day or more long, or ending on a later day with no END TIME, is refused before anything is sent.
+      if (dayLongOneOff(row)) return { ok: false, words: FREQUENCY_DAY_LONG_WORDS(row.endDay, endOf(row)) };
       // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a one-off made a plan — FREQUENCY's rule compiled at the row's clock (a charge's, ALL_DAY_CLOCK) and its day; the
       // routines PATCH's own compile reads it (cadence_mode custom), with the row's START and its END TIME when it has them (a charge, neither: the
       // route's all-day rule), no end — it repeats until "this day and every day after" ends it — and the row's TYPE for its name.
