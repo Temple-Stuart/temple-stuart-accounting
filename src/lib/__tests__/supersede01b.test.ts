@@ -71,7 +71,7 @@ const bkkRoutine = (over: Partial<RoutineRow> & { id: string; clock: string }): 
   const { clock, ...rest } = over;
   return {
     name: rest.id, budget_amount: null, coa_code: null, schedule_rrule: `FREQ=DAILY;BYHOUR=${Number(clock.slice(0, 2))};BYMINUTE=${Number(clock.slice(3, 5))};BYSECOND=0`,
-    timezone: 'Asia/Bangkok', start_date: utcMidnight('2026-01-01'), end_date: null, removed_days: [], start_time: null, end_time: null, steps: [], role: 'none', ...rest, // SUPERSEDE-01c (2026-11-08): the role, stated
+    timezone: 'Asia/Bangkok', start_date: utcMidnight('2026-01-01'), end_date: null, removed_days: [], start_time: null, end_time: null, covers_from: null, covers_to: null, steps: [], role: 'none', ...rest, // SUPERSEDE-01c (2026-11-08): the role, stated
   };
 };
 const lineOf = (over: Partial<RoutineRow['steps'][number]> & { id: string; step_order: number }): RoutineRow['steps'][number] => ({

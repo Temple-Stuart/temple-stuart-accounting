@@ -106,7 +106,7 @@ const record = (id: 'cowork' | 'dinner' | 'gym', actual: number): StopRecordRow 
 /** SUPERSEDE-01b (ruling J): a fixture routine as the report's plan input — the loader's fields; this file's routines carry no lines. */
 const planInputOf = (r: Routine): RoutinePlanInput => {
   if (r.steps.length > 0) throw new Error(`fixture: ${r.id} has lines — this file's routines are stepless`);
-  return { id: r.id, name: r.name, entityId: r.entity_id, entityType: 'personal', timezone: r.timezone, scheduleRrule: r.schedule_rrule, startDate: r.start_date, endDate: r.end_date, removedDays: r.removed_days.map((d) => d.slice(0, 10)), budgetAmount: r.budget_amount, coaCode: r.coa_code, startTime: r.start_time, endTime: r.end_time, role: r.role, steps: [] }; // SUPERSEDE-01c (2026-11-08): the routine's own role, stated
+  return { id: r.id, name: r.name, entityId: r.entity_id, entityType: 'personal', timezone: r.timezone, scheduleRrule: r.schedule_rrule, startDate: r.start_date, endDate: r.end_date, covers: null, removedDays: r.removed_days.map((d) => d.slice(0, 10)), budgetAmount: r.budget_amount, coaCode: r.coa_code, startTime: r.start_time, endTime: r.end_time, role: r.role, steps: [] }; // SUPERSEDE-01c (2026-11-08): the routine's own role, stated
 };
 /** SUPERSEDE-01b (ruling J): the day's marks as Budget's model builds them — every occurrence of the day's routines with its mark or null. */
 const marksFor = (travel: TravelDay | null, entries: readonly ReturnType<typeof entry>[], records: readonly StopRecordRow[] | null): ReadonlyMap<string, Supersession | null> => {

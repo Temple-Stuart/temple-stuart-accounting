@@ -247,7 +247,7 @@ const CHART: BudgetChartRow[] = [
 const COFFEE: RoutineRow = {
   id: 'r-coffee', name: 'Coffee', budget_amount: 5, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0;BYSECOND=0',
   timezone: 'UTC', start_date: at('2026-08-28'), end_date: at('2026-09-26'), removed_days: [], steps: [],
-  start_time: null, end_time: null,
+  start_time: null, end_time: null, covers_from: null, covers_to: null, // SHEET-03 (2026-11-29): and its booking days — none
   role: 'place', // SUPERSEDE-01c (2026-11-08): the role, stated
 };
 const LICENSE: TaskRow = {

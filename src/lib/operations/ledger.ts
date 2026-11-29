@@ -329,7 +329,7 @@ import { subAccountOf, type SubAccountRef } from '@/lib/coa/subAccounts';
 // TIMESHEET-01 (2026-11-24): the planned minutes by the one rule (a pure leaf) and the clock's arithmetic (the calendar's minutesOf, the rule helpers' clockWords — reused,
 // not rebuilt). TIMESHEET-02 (2026-11-24): the one all-day word is stopRole.ts's (ROLE_SHORT_WORDS.all_day, above) — this file imports nothing from work.ts, which reads it there too.
 import { clockOf, plannedMinutesOf } from '@/lib/operations/supersession';
-import { ALL_DAY_CLOCK, END_TIME_REQUIRED_WORDS, clockWords, compileFormToRRule, frequencyWords, oneOffEndKeepsSpan } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words; PART 2: a one-off's end keeps its span; PART 3: FREQUENCY's rule by the Expenses form's own compiler, and the create route's END TIME words
+import { ALL_DAY_CLOCK, COVERS_ORDER_WORDS, END_TIME_REQUIRED_WORDS, clockWords, compileFormToRRule, frequencyWords, oneOffEndKeepsSpan } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words; PART 2: a one-off's end keeps its span; PART 3: FREQUENCY's rule by the Expenses form's own compiler, and the create route's END TIME words; SHEET-03: COVERS TO after COVERS FROM, in the routes' own words
 import { ValidationError } from '@/lib/errors/ValidationError'; // SHEET-02 (2026-11-29) (PART 3): the compiler's refusals, said as FREQUENCY's
 import { routineOccurrencesOn, type RoutineDayInput } from '@/lib/operations/routineDay'; // SHEET-02b (2026-11-29): the days a rule falls on, read through the day module's anchored expansion — this file expands no schedule itself (the one-off law)
 import { minutesOf } from '@/lib/calendar/day';
@@ -668,6 +668,8 @@ export interface LedgerRow {
   readonly recurring: RecurringWord | null;
   /** SHEET-02: FREQUENCY — a recurring plan's, in the Expenses table's own words (rruleHelpers.ts frequencyWords); null on a one-time row or with no plan line ("—"). */
   readonly frequency: string | null;
+  /** SHEET-03 (Alex, 2026-11-29): COVERS FROM and COVERS TO — the matched line's plan's booking days; null with none, or with no plan line ("—"). DAYS and DAILY COST are worked out from them (coversDaysOf, dailyCostCentsOf). */
+  readonly covers: LedgerCovers | null;
 }
 
 // ── TIMESHEET-01 (Alex, 2026-11-24): THE SHEET'S ROW ────────────────────────
@@ -748,6 +750,8 @@ export interface LedgerPlanRow {
   readonly endDay: string;
   readonly recurring: RecurringWord;
   readonly frequency: string | null;
+  /** SHEET-03 (2026-11-29): its plan's booking days, as a recorded row's. */
+  readonly covers: LedgerCovers | null;
   /** The line's routine is all day (stopRole.ts — a charge on a date, not a stop): START says so, END and WENT are blank, and it takes no record. */
   readonly allDay: boolean;
   /** planned · not recorded, against the clock handed in — on a row that takes a record. TIMESHEET-02 (2026-11-24, ruling A): null on every row that takes none — an all-day line, a routine's own line while the routine has lines, an address that is not the row's alone (`recording` says which, in words). */
@@ -820,10 +824,17 @@ export interface LedgerSchedule {
   readonly rrule: string;
   readonly startDate: string | null;
   readonly endDate: string | null;
+  /** SHEET-03 (2026-11-29): and its booking days, or null. */
+  readonly covers: LedgerCovers | null;
+}
+/** SHEET-03 (Alex, 2026-11-29): a booking's days — COVERS FROM and COVERS TO, 'YYYY-MM-DD' (budget/days.ts RoutinePlanInput's covers). */
+export interface LedgerCovers {
+  readonly from: string;
+  readonly to: string;
 }
 /** SHEET-02 (2026-11-29): each routine's schedule, by its id. The answer builds LedgerInput.schedules from the routines it already read — no query added. */
-export const routineSchedulesOf = (routines: readonly Pick<RoutinePlanInput, 'id' | 'scheduleRrule' | 'startDate' | 'endDate'>[]): ReadonlyMap<string, LedgerSchedule> =>
-  new Map(routines.map((r): [string, LedgerSchedule] => [r.id, { rrule: r.scheduleRrule, startDate: r.startDate, endDate: r.endDate }]));
+export const routineSchedulesOf = (routines: readonly Pick<RoutinePlanInput, 'id' | 'scheduleRrule' | 'startDate' | 'endDate' | 'covers'>[]): ReadonlyMap<string, LedgerSchedule> =>
+  new Map(routines.map((r): [string, LedgerSchedule] => [r.id, { rrule: r.scheduleRrule, startDate: r.startDate, endDate: r.endDate, covers: r.covers }]));
 /** The entry of a row with its plan line. */
 export type LedgerEditingPlan = Extract<LedgerEditing, { readonly plan: true }>;
 
@@ -1144,14 +1155,14 @@ export function ledgerOf(input: LedgerInput): Ledger {
   // SHEET-02 (Alex, 2026-11-29): a row's END DATE, RECURRING and FREQUENCY — by its line's routine (a routine's own line by its id, a line by the
   // routine that holds it): whether it is a one-off (LedgerInput.once) and its schedule (LedgerInput.schedules) — one either does not hold is thrown
   // by name — with the row's START and its planned minutes (SHEET-02c, 2026-11-29: its length; its two clocks until then).
-  const planFactsOf = (l: PlanLine, key: string, day: string, start: string | null, minutes: number | null): { readonly endDay: string; readonly recurring: RecurringWord; readonly frequency: string | null } => {
+  const planFactsOf = (l: PlanLine, key: string, day: string, start: string | null, minutes: number | null): { readonly endDay: string; readonly recurring: RecurringWord; readonly frequency: string | null; readonly covers: LedgerCovers | null } => {
     const routineId = l.address.kind === 'routine' ? l.address.id : routineOfLine.get(l.address.id);
     if (routineId === undefined) throw new Error(`ledger: line ${key} names no routine the loader read, so its schedule has none to be read from`);
     const once = input.once.get(routineId);
     if (once === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whether it is a one-off was not read`);
     const schedule = input.schedules.get(routineId);
     if (schedule === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose schedule was not read`);
-    return { endDay: endDayOf(day, start, minutes, once ? schedule.endDate : null), recurring: once ? ONE_TIME_WORDS : RECURRING_WORDS, frequency: once ? null : frequencyWords(schedule.rrule, schedule.startDate) };
+    return { endDay: endDayOf(day, start, minutes, once ? schedule.endDate : null), recurring: once ? ONE_TIME_WORDS : RECURRING_WORDS, frequency: once ? null : frequencyWords(schedule.rrule, schedule.startDate), covers: schedule.covers };
   };
 
   const rows: LedgerRow[] = expenses.map(({ r, day, time }) => {
@@ -1219,7 +1230,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       plannedMinutes: r.durationMinutes,
       loggedMinutes: r.record.actual_minutes,
       // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY by the matched line's plan, with the row's two clocks; a record with no plan line, its day alone.
-      ...(line !== null ? planFactsOf(line, key, day, clock, r.durationMinutes) : { endDay: day, recurring: null, frequency: null }),
+      ...(line !== null ? planFactsOf(line, key, day, clock, r.durationMinutes) : { endDay: day, recurring: null, frequency: null, covers: null }),
     };
   });
   // Newest day first; within a day the card's clock order: time, then the routine, then the line.
@@ -1468,11 +1479,11 @@ export const CELL_WORDS: Readonly<Record<CellWordsKey, (row: LedgerSheetRow) => 
 // ── LEDGER-04 (Alex, 2026-10-20): THE COLUMNS — FILTERS THE SHEET'S WAY, AND SORT ──
 
 /** The twenty-three columns by key, in the head's order — LEDGER_HEAD_WORDS[i] is LEDGER_COLUMNS[i]'s word (headWordOf). TIME-03 (2026-10-26): plannedMinutes and loggedMinutes after stars, nothing reordered; sixteen until then. TIMESHEET-01 (2026-11-24): start and end after date, went after vendor — each beside the fact it extends, nothing else moved; eighteen until then. TIMESHEET-04b (2026-11-27): instagramTag after vendor, notes after description — each beside the fact it extends, nothing else moved; twenty-one until then. COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own order — region after city, location after country, then accountName · book · subAccountName · description (the account's levels, and the items), account before budget, notes last. NO KEY IS RENAMED: each prints under the sheet's word for it (LEDGER_HEAD_WORDS). Twenty-three, in the app's order, until then. */
-export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'account', 'budget', 'actual', 'variance', 'match', 'underOver', 'notes'] as const; // SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
+export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'account', 'budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual', 'variance', 'match', 'underOver', 'notes'] as const; // SHEET-03 (Alex, 2026-11-29): THIRTY — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET. SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
 export type LedgerColumn = (typeof LEDGER_COLUMNS)[number];
 /** A VALUE column filters by a checklist of its cell words; a MONEY column by a min and a max; a TEXT column by a contains-text. TIME-03: the two minutes columns are VALUE columns — whole minutes as words, sorted as numbers. TIMESHEET-01: START, END and WENT are VALUE columns — START and END sorted by the clock. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG is a VALUE column (a checklist of the tags present); NOTES a TEXT column beside DESCRIPTION (one TEXT column until then). COALEVELS-01 (2026-11-27): REGION and LOCATION are VALUE columns — region after city, location after country. */
-export const VALUE_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'went', 'stars', 'underOver'] as const; // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY are VALUE columns — a checklist of their cell words; the two minutes columns are gone
-export const MONEY_COLUMNS = ['budget', 'actual', 'variance', 'match'] as const;
+export const VALUE_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'went', 'stars', 'coversFrom', 'coversTo', 'days', 'underOver'] as const; // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO (days) and DAYS (sorted as numbers) are VALUE columns, in the head's order · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY are VALUE columns — a checklist of their cell words; the two minutes columns are gone
+export const MONEY_COLUMNS = ['budget', 'dailyCost', 'actual', 'variance', 'match'] as const; // SHEET-03 (2026-11-29): DAILY COST — a min and a max, after BUDGET as its head
 export const TEXT_COLUMNS = ['description', 'notes'] as const;
 export type ValueColumn = (typeof VALUE_COLUMNS)[number];
 export type MoneyColumn = (typeof MONEY_COLUMNS)[number];
@@ -1505,6 +1516,10 @@ export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
     case 'went': return wentCellWords(row);
     case 'stars': return starsCellWords(row.rating);
     case 'budget': return budgetCellWords(row.cents);
+    case 'coversFrom': return row.covers === null ? BLANK : row.covers.from; // SHEET-03 (2026-11-29): a booking's days, DAYS and DAILY COST — "—" on a row that covers nothing
+    case 'coversTo': return row.covers === null ? BLANK : row.covers.to;
+    case 'days': return daysCellWords(row);
+    case 'dailyCost': return budgetCellWords(dailyCostCentsOf(row));
     case 'actual': return actualCellWords(row);
     case 'variance': return varianceCellWords(row.varianceCents);
     case 'match': return matchCellWords(row.match);
@@ -1515,7 +1530,7 @@ export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
 }
 /** A MONEY column's figure in cents — the CSV's own figure for the cell (ACTUAL as held whether done or skipped; MATCH the readable sum); null is a blank cell. */
 export const cellCentsOf = (row: LedgerSheetRow, column: MoneyColumn): number | null =>
-  (column === 'budget' ? row.cents : column === 'actual' ? row.actualCents : column === 'variance' ? row.varianceCents : readableMatchCents(row.match));
+  (column === 'budget' ? row.cents : column === 'actual' ? row.actualCents : column === 'variance' ? row.varianceCents : column === 'dailyCost' ? dailyCostCentsOf(row) : readableMatchCents(row.match));
 /** A TEXT column's text — what its contains-text reads (IDIOM-01): DESCRIPTION is what the cell prints (descriptionOf — TIMESHEET-04b, 2026-11-27: a plan row's planned items, a recorded row's note; the record's note alone until then), NOTES the record's notes; null is a blank cell. */
 export function cellTextOf(row: LedgerSheetRow, column: TextColumn): string | null {
   switch (column) {
@@ -1543,7 +1558,8 @@ export type ColumnFilters = { readonly [C in ValueColumn]: ValueFilter } & { rea
 export const NO_COLUMN_FILTERS: ColumnFilters = Object.freeze({
   day: NO_VALUE_FILTER, date: NO_VALUE_FILTER, start: NO_VALUE_FILTER, endDate: NO_VALUE_FILTER, end: NO_VALUE_FILTER, city: NO_VALUE_FILTER, region: NO_VALUE_FILTER, country: NO_VALUE_FILTER, location: NO_VALUE_FILTER, recurring: NO_VALUE_FILTER, frequency: NO_VALUE_FILTER, book: NO_VALUE_FILTER, account: NO_VALUE_FILTER, accountName: NO_VALUE_FILTER,
   subAccountName: NO_VALUE_FILTER, vendor: NO_VALUE_FILTER, instagramTag: NO_VALUE_FILTER, went: NO_VALUE_FILTER, stars: NO_VALUE_FILTER, underOver: NO_VALUE_FILTER,
-  budget: NO_MONEY_FILTER, actual: NO_MONEY_FILTER, variance: NO_MONEY_FILTER, match: NO_MONEY_FILTER,
+  budget: NO_MONEY_FILTER, actual: NO_MONEY_FILTER, variance: NO_MONEY_FILTER, match: NO_MONEY_FILTER, dailyCost: NO_MONEY_FILTER,
+  coversFrom: NO_VALUE_FILTER, coversTo: NO_VALUE_FILTER, days: NO_VALUE_FILTER, // SHEET-03 (2026-11-29)
   description: NO_TEXT_FILTER, notes: NO_TEXT_FILTER,
 });
 /** Whether a column's filter narrows anything — the mark on its header. */
@@ -1586,7 +1602,10 @@ export function sortKeyOf(row: LedgerSheetRow, column: LedgerColumn): SortKey {
     case 'instagramTag': return text(row.instagramTag);
     case 'went': return text(wentOf(row));
     case 'stars': return num(row.rating);
-    case 'budget': case 'actual': case 'variance': case 'match': return num(cellCentsOf(row, column));
+    case 'budget': case 'actual': case 'variance': case 'match': case 'dailyCost': return num(cellCentsOf(row, column));
+    case 'coversFrom': return text(row.covers === null ? null : row.covers.from); // SHEET-03 (2026-11-29): by the day; DAYS as a number
+    case 'coversTo': return text(row.covers === null ? null : row.covers.to);
+    case 'days': return num(coversDaysOf(row));
     case 'underOver': return text(row.varianceCents === null ? null : varianceSignWords(row.varianceCents));
     case 'description': return text(descriptionOf(row));
     case 'notes': return text(row.notes);
@@ -1734,9 +1753,9 @@ export const LEDGER_TITLE_WORDS = 'Time sheet';
  * COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own words and order — REGION after CITY, LOCATION after COUNTRY; CATEGORY, ENTITY, TYPE and ITEMS where ACCOUNT NAME, BOOK, SUB ACCOUNT NAME and DESCRIPTION stood; COA (was ACCOUNT) before BUDGET; NOTES last.
  * SHEET-02 (Alex, 2026-11-29 — "it should be start date, start time, end date, end time"; "not sure that mins logged, mins planned is honestly needed"): TWENTY-SIX — DATE, START and END are START DATE, START TIME and END TIME, END DATE between them; RECURRING · FREQUENCY after LOCATION; PLANNED MIN · LOGGED MIN gone.
  */
-export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'COA', 'BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES'] as const;
+export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'WENT', 'STARS', 'COA', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES'] as const; // SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET
 /** The money columns — right-aligned in the table. */
-export const MONEY_HEAD_WORDS = ['BUDGET', 'ACTUAL', 'VARIANCE', 'MATCH'] as const;
+export const MONEY_HEAD_WORDS = ['BUDGET', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH'] as const; // SHEET-03 (2026-11-29): DAILY COST, a money column
 export const PERIOD_WORDS: Readonly<Record<PeriodKind, string>> = { month: 'Month', week: 'Week', day: 'Day', all: 'All' };
 // LEDGER-04 (Alex, 2026-10-20): the column filters' and the sort's words — the dropdowns' FILTER_WORDS went with them; ALL_WORDS is the checklist's "all" link now.
 // IDIOM-01 (Alex, 2026-10-24): the words are src/lib/table/words.ts's — the same constants, re-exported, so the screen and the tests read them here still.
@@ -1912,6 +1931,11 @@ export const LEDGER_CSV: Readonly<Record<LedgerColumn, (row: LedgerSheetRow) => 
   went: (row) => wentOf(row) ?? '',
   stars: (row) => row.rating === null ? '' : String(row.rating),
   budget: (row) => csvMoney(row.cents),
+  // SHEET-03 (2026-11-29): a booking's days, DAYS and DAILY COST — a null is an EMPTY field.
+  coversFrom: (row) => row.covers === null ? '' : row.covers.from,
+  coversTo: (row) => row.covers === null ? '' : row.covers.to,
+  days: (row) => { const days = coversDaysOf(row); return days === null ? '' : String(days); },
+  dailyCost: (row) => csvMoney(dailyCostCentsOf(row)),
   actual: (row) => csvMoney(row.actualCents),
   variance: (row) => csvMoney(row.varianceCents),
   match: (row) => csvMoney(readableMatchCents(row.match)),
@@ -1959,7 +1983,7 @@ export function ledgerCsv(rows: readonly LedgerSheetRow[]): string {
 // stops at its step and is said by name; nothing is retried, nothing is rolled
 // back — what was written is said as written.
 
-export const EXPENSE_FIELDS = ['day', 'time', 'endDate', 'end', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'actual', 'notes'] as const; // SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME — fifteen; PART 3: RECURRING and FREQUENCY after LOCATION — seventeen · COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then. SHEET-02 (2026-11-29): fourteen — LOGGED MIN left with its column
+export const EXPENSE_FIELDS = ['day', 'time', 'endDate', 'end', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes'] as const; // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO after BUDGET — nineteen · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME — fifteen; PART 3: RECURRING and FREQUENCY after LOCATION — seventeen · COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then. SHEET-02 (2026-11-29): fourteen — LOGGED MIN left with its column
 export type ExpenseField = (typeof EXPENSE_FIELDS)[number];
 
 /** The form's draft — every box a string; vendorId '' and vendorName '' mean no vendor. */
@@ -1986,8 +2010,11 @@ export interface ExpenseDraft {
   /** SHEET-02 (2026-11-29) (PART 3): RECURRING — one-time (its box's first word) or recurring; and FREQUENCY, the box's pick (frequencyPickRule) — blank on a one-time row. */
   readonly recurring: string;
   readonly frequency: string;
+  /** SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — a booking's days; blank on a row that covers nothing. */
+  readonly coversFrom: string;
+  readonly coversTo: string;
 }
-export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '', endDate: '', recurring: ONE_TIME_WORDS, frequency: '' };
+export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '', endDate: '', recurring: ONE_TIME_WORDS, frequency: '', coversFrom: '', coversTo: '' };
 
 export type ExpenseVendor = { readonly kind: 'none' } | { readonly kind: 'existing'; readonly id: string } | { readonly kind: 'new'; readonly name: string };
 
@@ -2023,6 +2050,8 @@ export interface ExpenseValues {
   readonly endDate: string;
   /** SHEET-02 (2026-11-29) (PART 3): a recurring row's rule — FREQUENCY compiled at the row's clock and day (frequencyRuleOf); null on a one-time row. */
   readonly rule: string | null;
+  /** SHEET-03 (2026-11-29): a booking's days, or null — a one-time row's alone. */
+  readonly covers: LedgerCovers | null;
 }
 
 export type ExpenseInputResult = { readonly ok: true; readonly value: ExpenseValues } | { readonly ok: false; readonly field: ExpenseField; readonly message: string };
@@ -2031,7 +2060,7 @@ const refuseExpense = (field: ExpenseField, message: string): ExpenseInputResult
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /** LEDGER-04 (Alex, 2026-10-20): the stop's name is the SUB ACCOUNT NAME and the note the DESCRIPTION — the ledger's own heads; the fields keep their names. COALEVELS-01 (Alex, 2026-11-27): THE FORM SAYS THE SHEET'S WORDS — the name is the TYPE, the account the CATEGORY, the book the ENTITY, the note the ITEMS, and the new box the LOCATION: each the column's own head word (headWordOf), so every sentence built from them follows. 'SUB ACCOUNT NAME', 'COA', 'BOOK' and 'DESCRIPTION', typed here, until then. */
-export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), endDate: headWordOf('endDate'), end: headWordOf('end'), location: headWordOf('location'), recurring: headWordOf('recurring'), frequency: headWordOf('frequency'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), stars: headWordOf('stars'), amount: headWordOf('budget'), actual: headWordOf('actual'), notes: headWordOf('notes') }; // SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
+export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), endDate: headWordOf('endDate'), end: headWordOf('end'), location: headWordOf('location'), recurring: headWordOf('recurring'), frequency: headWordOf('frequency'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), stars: headWordOf('stars'), amount: headWordOf('budget'), coversFrom: headWordOf('coversFrom'), coversTo: headWordOf('coversTo'), actual: headWordOf('actual'), notes: headWordOf('notes') }; // SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
 /** COALEVELS-01 (2026-11-27): the Location's choices, for the form that asks it — the rule file's own (locationClass.ts), read here so the form names one home for its words. */
 export { LOCATION_CLASSES, LOCATION_WORDS } from '@/lib/operations/locationClass';
 /** COALEVELS-01 (2026-11-27): the LOCATION box's first choice — none: the stop says no Location. The sheet's own marker for a blank. */
@@ -2159,6 +2188,21 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     if (first !== draft.day) return refuseExpense('frequency', RECURRING_START_WORDS(frequencyWords(compiled.rule, draft.day), draft.day, first));
     rule = compiled.rule;
   } else if (draft.frequency.trim() !== '') return refuseExpense('frequency', FREQUENCY_ONE_TIME_WORDS);
+  // SHEET-03 (Alex, 2026-11-29): a plan has no END DATE yet — one typed on a recurring row is refused by name (dropped without a word until then).
+  if (rule !== null && draft.endDate.trim() !== '') return refuseExpense('endDate', RECURRING_END_DATE_WORDS);
+  // SHEET-03: COVERS FROM and COVERS TO — a booking's days: both or neither, each a day, COVERS TO after COVERS FROM (in the routes' words), a one-time row's alone.
+  const coversFrom = draft.coversFrom.trim();
+  const coversTo = draft.coversTo.trim();
+  let covers: LedgerCovers | null = null;
+  if (coversFrom !== '' || coversTo !== '') {
+    if (rule !== null) return refuseExpense('coversFrom', COVERS_RECURRING_WORDS);
+    if (coversFrom === '') return refuseExpense('coversFrom', COVERS_ONE_BLANK_WORDS);
+    if (coversTo === '') return refuseExpense('coversTo', COVERS_ONE_BLANK_WORDS);
+    if (!isIsoDay(coversFrom)) return refuseExpense('coversFrom', dayTypedWords(draft.coversFrom));
+    if (!isIsoDay(coversTo)) return refuseExpense('coversTo', dayTypedWords(draft.coversTo));
+    if (coversTo <= coversFrom) return refuseExpense('coversTo', COVERS_ORDER_WORDS);
+    covers = { from: coversFrom, to: coversTo };
+  }
   const vendorName = draft.vendorName.trim().replace(/\s+/g, ' ');
   if (draft.vendorId !== '' && vendorName !== '') return refuseExpense('vendor', VENDOR_BOTH_WORDS);
   const vendor: ExpenseVendor = draft.vendorId !== '' ? { kind: 'existing', id: draft.vendorId } : vendorName !== '' ? { kind: 'new', name: vendorName } : { kind: 'none' };
@@ -2219,7 +2263,7 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
       name, amount, coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: note === '' ? null : note, ahead,
-      minutes, tag, notes: notes === '' ? null : notes, endDate, rule,
+      minutes, tag, notes: notes === '' ? null : notes, endDate, rule, covers,
     },
   };
 }
@@ -2238,6 +2282,7 @@ export const oneOffBody = (v: ExpenseValues): RoutineForm => ({
   ideal_time_label: '', fail_threshold_minutes: '0', role: v.allDay ? 'all_day' : 'place',
   start_date: v.day, end_date: v.rule === null ? v.endDate /* SHEET-02 (2026-11-29) (PART 2): the day it ends — its START DATE, or the later day typed; '' (the route's start day) until then */ : '' /* SHEET-02 (2026-11-29) (PART 3): a plan with no end */, start_time: v.allDay ? '' : v.time, end_time: v.rule === null || v.allDay ? '' : planEndTime(v), is_active: true,
   budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: v.location, // COALEVELS-01 (2026-11-27): the stop's Location, or null — not said (`location` beside it is the venue's text)
+  covers_from: v.covers === null ? '' : v.covers.from, covers_to: v.covers === null ? '' : v.covers.to, // SHEET-03 (2026-11-29): a booking's days — '' for none, read by the route as null
   lines: [{ activity: v.name, budget_amount: v.amount, coa_code: v.coa }],
 });
 
@@ -2548,13 +2593,15 @@ export const postingDateWords = (date: string | null): string => (date === null 
 // (DAY, PLANNED MIN, COA, VARIANCE, UNDER / OVER, and MATCH — its "link") opens as its box on EVERY row. A cell whose save would be refused
 // whatever is typed says why on its line as it opens, and Enter is refused in those words — a box never opens to fail silently.
 /** The columns he types, in the sheet's order — every column but the six worked out; a cell of one opens as its box on every row. EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined (fourteen until then). SHEET-02 (2026-11-29): LOGGED MIN left with its column — eighteen; END DATE, RECURRING and FREQUENCY are worked out until they open. */
-export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'actual', 'notes'] as const satisfies readonly LedgerColumn[];
+export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes'] as const satisfies readonly LedgerColumn[]; // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — typed on a one-off, one box holding both
 export type TypedColumn = (typeof TYPED_COLUMNS)[number];
 export const isTypedColumn = (column: LedgerColumn): column is TypedColumn => (TYPED_COLUMNS as readonly LedgerColumn[]).includes(column);
 /** Why each column that never opens never does — said on hover, in its cell's title. EDIT-02 (2026-11-28): the six worked out alone (eleven until then). SHEET-02 (2026-11-29): PLANNED MIN gone; END DATE, RECURRING and FREQUENCY worked out — eight; PART 2: END DATE typed on a one-off — seven; PART 3: RECURRING and FREQUENCY typed on a one-off — five. */
 export const NEVER_OPENS_WORDS: Readonly<Record<Exclude<LedgerColumn, TypedColumn>, string>> = {
   day: `worked out from ${headWordOf('date')}`,
   account: `worked out from the codes of ${headWordOf('location')}, ${headWordOf('accountName')}, ${headWordOf('book')} and ${headWordOf('subAccountName')}`,
+  days: `worked out — ${headWordOf('coversTo')} less ${headWordOf('coversFrom')}`, // SHEET-03 (2026-11-29): a booking's nights and its price a night, in the sheet's order
+  dailyCost: `worked out — ${headWordOf('budget')} ÷ ${headWordOf('days')}`,
   variance: `worked out — ${headWordOf('actual')} less ${headWordOf('budget')}`,
   match: `the postings linked in Books — changed by its "${LINK_WORDS}"`,
   underOver: `worked out from the sign of ${headWordOf('variance')}`,
@@ -2615,6 +2662,7 @@ export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: Led
     case 'went': return row.id === null ? '' : row.outcome === 'skipped' ? SKIPPED_WORD : WENT_WORD;
     case 'stars': return row.rating === null ? '' : String(row.rating);
     case 'budget': return csvMoney(row.cents);
+    case 'coversFrom': case 'coversTo': return row.covers === null ? '' : coversPickText(row.covers); // SHEET-03 (2026-11-29): one box holding both days
     case 'actual': return csvMoney(row.actualCents);
     case 'notes': return row.notes ?? '';
     default: { const none: never = column; throw new Error(`ledger: no box text for the column ${String(none)}`); }
@@ -2851,8 +2899,44 @@ export const dayLongOneOff = (row: LedgerSheetRow): boolean => (endOf(row) === n
 /** FREQUENCY on such a one-off (Alex's words) — the day it ends, and its END TIME when it has one. */
 export const FREQUENCY_DAY_LONG_WORDS = (endDay: string, end: string | null): string => `this row ends ${endDay}${end === null ? '' : ` ${end}`}, a day or more after it starts — a plan's window is shorter than a day; bring END DATE and END TIME inside it first`;
 
+// ── SHEET-03 (Alex, 2026-11-29) — A BOOKING'S DAYS: COVERS FROM · COVERS TO · DAYS · DAILY COST ─────────────────────────────
+//
+// A booking — a stay, a flight, a rental — is a one-off whose price covers its nights: COVERS FROM to COVERS TO (operations_routines.covers_from and
+// covers_to — both or neither, TO after FROM, a one-off's alone: the routines routes and the migration's CHECK). DAYS is COVERS TO less COVERS FROM (the
+// sheet's own count, its nights); DAILY COST the row's BUDGET over its DAYS, half up to the cent; both worked out, "—" on a row that covers nothing.
+// COVERS FROM and COVERS TO are typed on a one-off — either cell opens ONE box holding both days, its one value read and written by the pair below (as
+// FrequencyBox's is, frequencyPickOf / frequencyPickRule). The Budget report places a booking's money over its days (budget/days.ts).
+/** DAYS — COVERS TO less COVERS FROM, in days (its nights); null on a row that covers nothing. */
+export const coversDaysOf = (row: Pick<LedgerSheetRow, 'covers'>): number | null => (row.covers === null ? null : spanDays(row.covers.from, row.covers.to) - 1);
+/** DAILY COST — the row's BUDGET over its DAYS, in cents, half up; null on a row that covers nothing or has no BUDGET. */
+export const dailyCostCentsOf = (row: Pick<LedgerSheetRow, 'covers' | 'cents'>): number | null => {
+  const days = coversDaysOf(row);
+  return days === null || row.cents === null ? null : Math.floor((2 * row.cents + days) / (2 * days));
+};
+/** DAYS as its cell prints it — "—" on a row that covers nothing. */
+export const daysCellWords = (row: Pick<LedgerSheetRow, 'covers'>): string => { const days = coversDaysOf(row); return days === null ? BLANK : String(days); };
+/** The COVERS box's one value — both days as one text, ISO 8601's interval form 'FROM/TO' (each 'YYYY-MM-DD', or blank); '' when both are blank. */
+export const coversPickText = (pick: { readonly from: string; readonly to: string }): string => (pick.from === '' && pick.to === '' ? '' : `${pick.from}/${pick.to}`);
+/** The box's value read back to its two days, each trimmed — '' is both blank; null for a text of no shape the box writes. */
+export function coversPickOf(text: string): { readonly from: string; readonly to: string } | null {
+  if (text === '') return { from: '', to: '' };
+  const m = /^([^/]*)\/([^/]*)$/.exec(text);
+  return m === null ? null : { from: m[1].trim(), to: m[2].trim() };
+}
+/** The box's group — both days. */
+export const COVERS_BOX_WORDS = `${headWordOf('coversFrom')} and ${headWordOf('coversTo')}`;
+export const coversUnreadWords = (typed: string): string => `${JSON.stringify(typed)} is no ${COVERS_BOX_WORDS} the box writes`;
+/** One of the two days blank (Alex's words). */
+export const COVERS_ONE_BLANK_WORDS = `type both days — ${headWordOf('coversFrom')} and ${headWordOf('coversTo')} — or neither`;
+/** FREQUENCY on a covered one-off (Alex's words). */
+export const COVERS_REPEAT_WORDS = 'a booking does not repeat — take its COVERS off first';
+/** COVERS on a recurring "+ expense" row (Alex's words). */
+export const COVERS_RECURRING_WORDS = 'a booking does not repeat — leave COVERS blank on a recurring row';
+/** An END DATE on a recurring "+ expense" row (Alex's words) — dropped without a word until SHEET-03. */
+export const RECURRING_END_DATE_WORDS = `a plan has no ${headWordOf('endDate')} yet — leave ${headWordOf('endDate')} blank on a recurring row`;
+
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
-export const PLAN_CELLS = ['start', 'endDate', 'end', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[]; // SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too
+export const PLAN_CELLS = ['start', 'endDate', 'end', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget', 'coversFrom', 'coversTo'] as const satisfies readonly TypedColumn[]; // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — a booking's days, a one-off's own · SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too
 /** Of those, the cells whose value sits on the plan's line — END (its minutes), CATEGORY, TYPE, BUDGET. */
 export const LINE_CELLS = ['end', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
 export const CHARGE_HAS_RECORD_WORDS = `a charge takes no record — clear this row's record first, then its ${headWordOf('start')}`; // SHEET-02 (2026-11-29): the box read by its head word — START TIME; '… then its START', typed, until then
@@ -2876,6 +2960,9 @@ export interface PlanRoutineBody {
   /** SHEET-02 (2026-11-29) (PART 3): FREQUENCY on a one-off — the routines PATCH's own compile reads its rule (cadence_mode custom, the rule compiled at the row's clock); end_date null with them: it repeats with no end. */
   readonly cadence_mode?: 'custom';
   readonly custom_rrule?: string;
+  /** SHEET-03 (2026-11-29): COVERS FROM and COVERS TO on a one-off — both days, or both null (its days taken off). */
+  readonly covers_from?: string | null;
+  readonly covers_to?: string | null;
   /** EDIT-03 (2026-11-29): ENTITY — the book picked, by its id; sent alone (the route's book move is its own path). */
   readonly entity_id?: string;
   readonly coa_code?: string;
@@ -2988,6 +3075,18 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (minutes === 0) return { ok: false, words: END_AT_START_WORDS };
       return editing.lineId === null ? routine({ end_time: end }) : { ok: true, write: { to: 'minutes', lineId: editing.lineId, minutes } };
     }
+    case 'coversFrom': case 'coversTo': {
+      // SHEET-03 (Alex, 2026-11-29): a booking's days, both from the one box — both blank takes them off; one blank, a day that is no day, or COVERS TO not after
+      // COVERS FROM is refused before anything is sent (the last in the route's own words); else the routines PATCH { covers_from, covers_to }.
+      const pick = coversPickOf(typed.trim());
+      if (pick === null) return { ok: false, words: coversUnreadWords(typed) };
+      if (pick.from === '' && pick.to === '') return routine({ covers_from: null, covers_to: null });
+      if (pick.from === '' || pick.to === '') return { ok: false, words: COVERS_ONE_BLANK_WORDS };
+      if (!isIsoDay(pick.from)) return { ok: false, words: dayTypedWords(pick.from) };
+      if (!isIsoDay(pick.to)) return { ok: false, words: dayTypedWords(pick.to) };
+      if (pick.to <= pick.from) return { ok: false, words: COVERS_ORDER_WORDS };
+      return routine({ covers_from: pick.from, covers_to: pick.to });
+    }
     case 'location': return routine({ location_class: typed });
     case 'accountName': return editing.lineId === null ? routine({ coa_code: typed }) : line(editing.lineId, { coa_code: typed });
     case 'subAccountName': {
@@ -3006,6 +3105,8 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     }
     case 'recurring': throw new Error('ledger: RECURRING writes nothing — "recurring" opens FREQUENCY and "one-time" changes nothing (recurringNextColumn)');
     case 'frequency': {
+      // SHEET-03 (Alex, 2026-11-29): a booking does not repeat — a covered one-off is refused before anything is sent.
+      if (row.covers !== null) return { ok: false, words: COVERS_REPEAT_WORDS };
       // SHEET-02c (Alex, 2026-11-29): a plan's window is shorter than a day — a one-off a day or more long, or ending on a later day with no END TIME, is refused before anything is sent.
       if (dayLongOneOff(row)) return { ok: false, words: FREQUENCY_DAY_LONG_WORDS(row.endDay, endOf(row)) };
       // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a one-off made a plan — FREQUENCY's rule compiled at the row's clock (a charge's, ALL_DAY_CLOCK) and its day; the

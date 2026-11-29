@@ -73,7 +73,7 @@ const CLIENT_13 = '2026-10-13T05:30:00.000Z';
 const YOGA_12 = '2026-10-12T10:00:00.000Z';
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: BKK, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'none', ...over, // SUPERSEDE-01c (2026-11-08): the role, stated
+  entityId: 'P', entityType: 'personal', timezone: BKK, startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'none', ...over, // SUPERSEDE-01c (2026-11-08): the role, stated
 });
 const ROUTINES: RoutinePlanInput[] = [
   routine({ id: 'morning', name: 'Morning', scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0', steps: [
@@ -268,10 +268,10 @@ test('R3 the MATCH cell: the sum in dollars; "—" with no link or any unreadabl
   const lines = ledgerCsv(ledger.rows).split('\r\n');
   const field = (id: string, i: number): string => lines[1 + ledger.rows.findIndex((r) => r.id === id)].split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)[i]; // COALEVELS-01 (2026-11-27): split at the commas OUTSIDE a quoted field — a quoted ITEMS field (its own comma inside) stands before MATCH now; a bare split(',') until then, when the one quoted field was the line's last
   const MATCH = LEDGER_HEAD_WORDS.indexOf('MATCH');
-  assert.equal(MATCH, 23); // SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY sit before it, the minutes' two no more — 22 until then · COALEVELS-01 (2026-11-27): REGION, LOCATION and ITEMS sit before it too — 19 until then. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG sits before it too, after VENDOR — 18 until then. TIMESHEET-01 (Alex, 2026-11-24): START, END and WENT sit before it — 15 until then. TIME-03 (Alex, 2026-10-26): Time is LIVE — PLANNED MIN · LOGGED MIN after STARS, nothing reordered; the summary adds up the hours; 4 · 8 · 13 → 5 · 7 · 13.
+  assert.equal(MATCH, 27); // SHEET-03 (2026-11-29): COVERS FROM, COVERS TO, DAYS and DAILY COST sit before it, after BUDGET — 23 until then · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY sit before it, the minutes' two no more — 22 until then · COALEVELS-01 (2026-11-27): REGION, LOCATION and ITEMS sit before it too — 19 until then. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG sits before it too, after VENDOR — 18 until then. TIMESHEET-01 (Alex, 2026-11-24): START, END and WENT sit before it — 15 until then. TIME-03 (Alex, 2026-10-26): Time is LIVE — PLANNED MIN · LOGGED MIN after STARS, nothing reordered; the summary adds up the hours; 4 · 8 · 13 → 5 · 7 · 13.
   assert.equal(field('r-coffee-13', MATCH), '8.98');
-  assert.match(lines[1 + ledger.rows.findIndex((r) => r.id === 'r-coffee-13')], /,"khao soi, ""the good one""",,,went,4,P-5100,10\.00,8\.98,-1\.02,8\.98,under,$/, 'BUDGET · ACTUAL · VARIANCE · MATCH 8.98 · UNDER / OVER'); // SHEET-02 (2026-11-29): no minutes' two empty fields between STARS and the COA (`went,4,,,P-5100` until then) · COALEVELS-01 (2026-11-27): the quoted ITEMS field stands before the (empty) VENDOR, the COA before BUDGET, and the line ends with the empty NOTES field after UNDER / OVER · TIMESHEET-04b (2026-11-27): the line ends with the empty NOTES field after DESCRIPTION — it ended with DESCRIPTION until then
-  assert.match(lines[1 + ledger.rows.findIndex((r) => r.id === 'r-client-13')], /,B-6100,25\.00,30\.00,5\.00,30\.00,over,$/); // COALEVELS-01 (2026-11-27): the COA, the five, then the empty NOTES — the empty ITEMS stands before the VENDOR now · TIMESHEET-04b (2026-11-27): an empty DESCRIPTION, then the empty NOTES
+  assert.match(lines[1 + ledger.rows.findIndex((r) => r.id === 'r-coffee-13')], /,"khao soi, ""the good one""",,,went,4,P-5100,10\.00,,,,,8\.98,-1\.02,8\.98,under,$/, 'BUDGET · the booking’s four empty · ACTUAL · VARIANCE · MATCH 8.98 · UNDER / OVER'); // SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST, four empty fields after BUDGET · SHEET-02 (2026-11-29): no minutes' two empty fields between STARS and the COA (`went,4,,,P-5100` until then) · COALEVELS-01 (2026-11-27): the quoted ITEMS field stands before the (empty) VENDOR, the COA before BUDGET, and the line ends with the empty NOTES field after UNDER / OVER · TIMESHEET-04b (2026-11-27): the line ends with the empty NOTES field after DESCRIPTION — it ended with DESCRIPTION until then
+  assert.match(lines[1 + ledger.rows.findIndex((r) => r.id === 'r-client-13')], /,B-6100,25\.00,,,,,30\.00,5\.00,30\.00,over,$/); // SHEET-03 (2026-11-29): the booking's four empty after BUDGET · COALEVELS-01 (2026-11-27): the COA, the five, then the empty NOTES — the empty ITEMS stands before the VENDOR now · TIMESHEET-04b (2026-11-27): an empty DESCRIPTION, then the empty NOTES
   assert.equal(field('r-yoga-12', MATCH), '', 'unreadable: empty');
   assert.equal(field('r-stretch-13', MATCH), '', 'no link: empty');
   assert.equal(field('r-lunch-13', MATCH), '15.00');
@@ -284,7 +284,7 @@ test('R3 the MATCH cell: the sum in dollars; "—" with no link or any unreadabl
   assert.match(s, /<td className=\{`\$\{money\} \$\{totals\.matchCents === null \? BLANK_CLASS : ''\}`\} data-ledger-total-match>\{matchTotalWords\(totals\.matchCents\)\}<\/td>/, 'the TOTAL row’s MATCH, no tone');
   assert.doesNotMatch(s, /\{shown\.length > 0 && <p data-ledger-said-match>\{matchCoverageWords\(totals\.withMatch, shown\.length\)\}<\/p>\}/, 'no coverage line — the notes are gone; matchCoverageWords stays in the rule file, uncalled'); // SHEET-01 (2026-11-28): re-pointed to its absence — the notes and the summary under the table are gone
   assert.doesNotMatch(s, /MATCH_NOTE_WORDS|MATCH_CELL_WORDS/);
-  assert.equal(LEDGER_HEAD_WORDS.length, 26, 'the cue is a tone, not a column (TIME-03 added the two minutes columns, TIMESHEET-01 START, END and WENT, TIMESHEET-04b INSTAGRAM TAG and NOTES, COALEVELS-01 REGION and LOCATION, SHEET-02 END DATE, RECURRING and FREQUENCY and took the minutes’ two away — not a MATCH cue)'); // SHEET-02 (2026-11-29): twenty-six — 25 until then · COALEVELS-01 (2026-11-27): twenty-five — 23 until then. TIMESHEET-04b (2026-11-27): twenty-three — 21 until then. TIMESHEET-01 (Alex, 2026-11-24): twenty-one — 18 until then. TIME-03 (Alex, 2026-10-26): Time is LIVE — PLANNED MIN · LOGGED MIN after STARS, nothing reordered; the summary adds up the hours; 4 · 8 · 13 → 5 · 7 · 13.
+  assert.equal(LEDGER_HEAD_WORDS.length, 30, 'the cue is a tone, not a column (TIME-03 added the two minutes columns, TIMESHEET-01 START, END and WENT, TIMESHEET-04b INSTAGRAM TAG and NOTES, COALEVELS-01 REGION and LOCATION, SHEET-02 END DATE, RECURRING and FREQUENCY and took the minutes’ two away, SHEET-03 COVERS FROM, COVERS TO, DAYS and DAILY COST — not a MATCH cue)'); // SHEET-03 (2026-11-29): thirty — 26 until then · SHEET-02 (2026-11-29): twenty-six — 25 until then · COALEVELS-01 (2026-11-27): twenty-five — 23 until then. TIMESHEET-04b (2026-11-27): twenty-three — 21 until then. TIMESHEET-01 (Alex, 2026-11-24): twenty-one — 18 until then. TIME-03 (Alex, 2026-10-26): Time is LIVE — PLANNED MIN · LOGGED MIN after STARS, nothing reordered; the summary adds up the hours; 4 · 8 · 13 → 5 · 7 · 13.
 });
 
 // ── R4 · THE PICKER ─────────────────────────────────────────────────────────
@@ -358,36 +358,36 @@ test('R5 the audit: the migration adds the two values the MOVE-01 way and says a
   const dirs = readdirSync(resolve(process.cwd(), MIGRATIONS)).filter((d) => /^\d{14}_/.test(d)).sort();
   // DOCUMENTS-02 (Alex, 2026-10-30): the reconciliation's supersession — the newest; every position above moved by one.
   // HOME-SERVICES-02 (2026-11-16): its migration, 20261116132400_home_services_02_answers (proposals gains answers), is the newest now — every position read from the end below moved by one, and a message that says "the newest" names the one before it.
-  // TIMESHEET-04a (2026-11-27): its migration, 20261127160000_timesheet_04_tag_items_notes (three columns — a vendor's Instagram tag, a plan's planned items, a stop's notes), is the newest now — every position read from the end below moved by one more. COALEVELS-01 (2026-11-27): and its migration, 20261127230000_coa_levels_01_sub_accounts_location (a table of the chart's sub-accounts, and a routine's Location), is the newest now — every position moved by one more again. ROW-01 (2026-11-29): and its migration, 20261129100000_row_01_removed_days (a routine's removed days), is the newest now — every position moved by one more again. SHEET-02c (2026-11-29): and its migration, 20261129130000_sheet_02c_time_window (the time-window CHECK replaced), is the newest now — every position moved by one more again.
-  assert.equal(dirs[dirs.length - 20], MIGRATION_DIR, 'the migration before the newest (BACKLOG-01 followed)');
+  // TIMESHEET-04a (2026-11-27): its migration, 20261127160000_timesheet_04_tag_items_notes (three columns — a vendor's Instagram tag, a plan's planned items, a stop's notes), is the newest now — every position read from the end below moved by one more. COALEVELS-01 (2026-11-27): and its migration, 20261127230000_coa_levels_01_sub_accounts_location (a table of the chart's sub-accounts, and a routine's Location), is the newest now — every position moved by one more again. ROW-01 (2026-11-29): and its migration, 20261129100000_row_01_removed_days (a routine's removed days), is the newest now — every position moved by one more again. SHEET-02c (2026-11-29): and its migration, 20261129130000_sheet_02c_time_window (the time-window CHECK replaced), is the newest now — every position moved by one more again. SHEET-03 (2026-11-29): and its migration, 20261129150000_sheet_03_covers (a booking's days and their CHECK), is the newest now — every position moved by one more again.
+  assert.equal(dirs[dirs.length - 21], MIGRATION_DIR, 'the migration before the newest (BACKLOG-01 followed)');
   // BACKLOG-01 (Alex, 2026-10-20): the capture's columns and the four statuses — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 19], '20261020120000_backlog_01_capture', 'the migration before the newest (BACKLOG-01b followed)');
+  assert.equal(dirs[dirs.length - 20], '20261020120000_backlog_01_capture', 'the migration before the newest (BACKLOG-01b followed)');
   // BACKLOG-01b (Alex, 2026-10-20): the brief's three columns — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 18], '20261020140000_backlog_01b_brief', 'the migration before the newest (JOURNAL-06 followed)');
+  assert.equal(dirs[dirs.length - 19], '20261020140000_backlog_01b_brief', 'the migration before the newest (JOURNAL-06 followed)');
   // JOURNAL-06 (Alex, 2026-10-20): the evening's five columns, the two CHECKs re-made — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 17], '20261020150000_journal_06_reflection', 'the migration before the newest (BACKLOG-02 followed)');
+  assert.equal(dirs[dirs.length - 18], '20261020150000_journal_06_reflection', 'the migration before the newest (BACKLOG-02 followed)');
   // BACKLOG-02 (Alex, 2026-10-20): the reorder route's one audit value — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 16], '20261020160000_backlog_02_reranked', 'the migration before the newest (DOCUMENTS-01 followed)');
+  assert.equal(dirs[dirs.length - 17], '20261020160000_backlog_02_reranked', 'the migration before the newest (DOCUMENTS-01 followed)');
   // DOCUMENTS-01 (Alex, 2026-10-28): source_documents, the receipt on its posting — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 15], '20261028120000_documents_01_source_documents', 'the migration before the newest (DOCUMENTS-02 followed)');
-  assert.equal(dirs[dirs.length - 14], '20261030120000_documents_02_reconciliation_supersession', 'the migration before the newest (FX-01 followed)');
+  assert.equal(dirs[dirs.length - 16], '20261028120000_documents_01_source_documents', 'the migration before the newest (DOCUMENTS-02 followed)');
+  assert.equal(dirs[dirs.length - 15], '20261030120000_documents_02_reconciliation_supersession', 'the migration before the newest (FX-01 followed)');
   // FX-01 (2026-10-30): the transactions currency migration followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 13], '20261030150000_fx_01_transactions_currency', 'the migration before the newest (TRAVEL-02b followed)');
+  assert.equal(dirs[dirs.length - 14], '20261030150000_fx_01_transactions_currency', 'the migration before the newest (TRAVEL-02b followed)');
   // TRAVEL-02b (2026-11-03): travel_expenses and the sixth link kind followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 12], '20261103120000_travel_02b_travel_expenses', 'the migration before the newest (TRAVEL-02c followed)');
+  assert.equal(dirs[dirs.length - 13], '20261103120000_travel_02b_travel_expenses', 'the migration before the newest (TRAVEL-02c followed)');
   // TRAVEL-02c (2026-11-03): living_baselines and the seventh link kind followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 11], '20261103200000_travel_02c_stay_link_living_baselines', 'the migration before the newest (ONE-FORM-01 followed)');
+  assert.equal(dirs[dirs.length - 12], '20261103200000_travel_02c_stay_link_living_baselines', 'the migration before the newest (ONE-FORM-01 followed)');
   // ONE-FORM-01 (2026-11-06): the sixth need, 'close', followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 10], '20261106120000_one_form_01_close_need', 'the migration before the newest (CRM-01a followed)');
+  assert.equal(dirs[dirs.length - 11], '20261106120000_one_form_01_close_need', 'the migration before the newest (CRM-01a followed)');
   // CRM-01a (2026-11-07): crm_contacts, the CRM's working table, followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 9], '20261106150000_crm_01a_crm_contacts', 'right before CRM-02\'s');
+  assert.equal(dirs[dirs.length - 10], '20261106150000_crm_01a_crm_contacts', 'right before CRM-02\'s');
   // CRM-02 (2026-11-07): crm_forms and crm_form_submissions, the intake form's two tables, followed — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 8], '20261107212000_crm_02_intake_forms', 'right before SERVICES-01\'s');
+  assert.equal(dirs[dirs.length - 9], '20261107212000_crm_02_intake_forms', 'right before SERVICES-01\'s');
   // SERVICES-01 (2026-11-08): proposals_need_chk gains 'bookkeeping' — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 7], '20261108111500_services_01_bookkeeping_need', 'right before CASH-02a\'s');
+  assert.equal(dirs[dirs.length - 8], '20261108111500_services_01_bookkeeping_need', 'right before CASH-02a\'s');
   // CASH-02a (2026-11-08): travel_expenses gains paid_with — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 6], '20261108120000_cash_02a_paid_with', 'the newest migration');
-  assert.equal(dirs[dirs.length - 21], '20261019210000_journal_04_evening_answers', 'right after JOURNAL-04’s');
+  assert.equal(dirs[dirs.length - 7], '20261108120000_cash_02a_paid_with', 'the newest migration');
+  assert.equal(dirs[dirs.length - 22], '20261019210000_journal_04_evening_answers', 'right after JOURNAL-04’s');
   const sql = code(MIGRATION);
   assert.equal(sql.trim(), `ALTER TYPE "AuditActionType" ADD VALUE IF NOT EXISTS 'planned_item_linked';\nALTER TYPE "AuditActionType" ADD VALUE IF NOT EXISTS 'planned_item_unlinked';`, 'the two lines and nothing else');
   assert.doesNotMatch(sql, /ALTER TABLE|CREATE TABLE|ADD COLUMN|UPDATE|INSERT|DELETE/i, 'no table, no column, no row');

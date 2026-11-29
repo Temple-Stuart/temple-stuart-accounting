@@ -44,7 +44,7 @@ export const ROUTINE_BUDGET_SELECT = {
   // ONEOFF-01: the anchor the month's occurrence count is built on.
   start_date: true, removed_days: true, // ROW-01 (Alex, 2026-11-29): and the days the plan does not happen — every expansion of it skips them (rruleHelpers.ts, required); on this line so no cited line moves
   // SUPERSEDE-01a (Alex, 2026-11-07, SUPERSEDE-00 ruling 4): the routine's window — a stepless occurrence's length by the one rule (supersession.ts plannedMinutesOf); read here, carried by the two mappers, consumed by nothing until 01b.
-  start_time: true, end_time: true,
+  start_time: true, end_time: true, covers_from: true, covers_to: true, // SHEET-03 (Alex, 2026-11-29): and a booking's days — the Budget report places its money over them (days.ts); the time sheet prints them; on this line so no cited line moves
   // COLUMNS-01 (Alex, 2026-10-25, ruling A): whether the routine is active — the month route reads inactive routines too (includeInactive)
   // and ROUTINE EXPENSES must not budget one; the default read filters on it, so every other caller sees true.
   is_active: true,
@@ -68,7 +68,7 @@ export interface LoadedRoutineBudgetInput extends RoutineBudgetInput {
   is_active: boolean;
   /** BILLPAY-01: operations_routines.role — Bill Pay keeps the all_day ones; nothing else reads it here. */
   role: string;
-  start_date: Date | null;
+  start_date: Date | null; covers_from: Date | null; covers_to: Date | null; // SHEET-03 (Alex, 2026-11-29): a booking's days as read — @db.Date each, both or neither (the CHECK); on this line so no cited line moves
   end_date: Date | null; removed_days: Date[]; // ROW-01 (Alex, 2026-11-29): operations_routines.removed_days as read — @db.Date[], each the instant of UTC midnight on the day
   start_time: Date | null; end_time: Date | null; // SUPERSEDE-01a (Alex, 2026-11-07, SUPERSEDE-00 ruling 4): the routine's window AS READ — a @db.Time is a Date at 1970-01-01 in Prisma's hands ('1970-01-01THH:MM:SS.000Z' as JSON, what supersession.ts plannedMinutesOf's 'routine' kind reads); null when the routine states none. Carried, consumed by nothing until 01b.
   /** TAB13-04: activity and time_of_day ('HH:MM', or null when the line has no time) are the day's plan lines' words — the month tables read neither. SUPERSEDE-01a: the line's duration_minutes as read, carried, consumed by nothing until 01b. */
@@ -88,7 +88,7 @@ export function toRoutineBudgetInput(r: RoutineBudgetRow): LoadedRoutineBudgetIn
     schedule_rrule: r.schedule_rrule,
     timezone: r.timezone,
     start_date: r.start_date, removed_days: r.removed_days,
-    start_time: r.start_time, end_time: r.end_time,
+    start_time: r.start_time, end_time: r.end_time, covers_from: r.covers_from, covers_to: r.covers_to, // SHEET-03 (2026-11-29): a booking's days, as read — on this line so no cited line moves
     steps: r.steps.map((s) => ({ id: s.id, is_active: s.is_active, budget_amount: s.budget_amount != null ? Number(s.budget_amount) : null, coa_code: s.coa_code, step_order: s.step_order, activity: s.activity, time_of_day: s.time_of_day === null ? null : s.time_of_day.toISOString().slice(11, 16), duration_minutes: s.duration_minutes })),
   };
 }

@@ -67,7 +67,7 @@ const NOW = new Date('2026-10-25T06:00:00.000Z');
 const at = (day: string) => `${day}T00:00:00.000Z`; // 07:00 Bangkok — the daily routines' occurrence instant
 
 const plan = (o: Partial<RoutineMonthRoutine> & { id: string; name: string }): RoutineMonthRoutine => ({
-  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, removedDays: [],
+  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, covers: null, removedDays: [],
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, steps: [], isActive: true, role: 'none', ...o, // SUPERSEDE-01c (2026-11-08): the role, stated
 });
 const record = (o: Partial<StopRecordRow> & { id: string; kind: 'routine' | 'routine_line'; target_id: string; occurrence_at: string }): StopRecordRow => ({
@@ -176,7 +176,7 @@ test('A on the table: the inactive line\'s THIS MONTH · TO DATE · VARIANCE are
 
 test('A the plumbing: the loader reads the routine\'s is_active (its default read still filters on it), the month route hands isActive, the rule budgets the active alone, the section passes the words; RoutinePlanInput and the /budget callers are untouched', () => {
   const loader = code(LOADER);
-  assert.match(loader, /start_date: true, removed_days: true,\s*start_time: true, end_time: true,\n\s*is_active: true,\n/, 'the select grew by the routine\'s own is_active'); // SUPERSEDE-01a (2026-11-07): and by the routine's window between the two · ROW-01 (2026-11-29): and by its removed days, on the anchor's line
+  assert.match(loader, /start_date: true, removed_days: true,\s*start_time: true, end_time: true, covers_from: true, covers_to: true,\s*is_active: true,\n/, 'the select grew by the routine\'s own is_active'); // SHEET-03 (2026-11-29): and by a booking's days, on the window's line · SUPERSEDE-01a (2026-11-07): and by the routine's window between the two · ROW-01 (2026-11-29): and by its removed days, on the anchor's line
   assert.match(loader, /is_active: boolean;/);
   assert.match(loader, /is_active: r\.is_active,/);
   assert.match(loader, /where: \{ user_id: userId, entity_id: entityId, \.\.\.\(options\.includeInactive === true \? \{\} : \{ is_active: true \}\) \},/, 'the default read is the active ones, as before (lines02 holds it)');

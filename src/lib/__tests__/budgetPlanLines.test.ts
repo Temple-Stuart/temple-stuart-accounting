@@ -31,7 +31,7 @@ const COFFEE = '10000000-0000-4000-8000-000000000002';
 const NETFLIX = '10000000-0000-4000-8000-000000000003';
 const BRAKES = '30000000-0000-4000-8000-000000000001';
 
-const base = { entityId: 'ent-p', entityType: 'personal', timezone: LA, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, startTime: null, endTime: null, steps: [], role: 'none' } as const; // SUPERSEDE-01a (2026-11-07): the window, stated null; SUPERSEDE-01c (2026-11-08): the role, stated
+const base = { entityId: 'ent-p', entityType: 'personal', timezone: LA, startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: null, coaCode: null, startTime: null, endTime: null, steps: [], role: 'none' } as const; // SUPERSEDE-01a (2026-11-07): the window, stated null; SUPERSEDE-01c (2026-11-08): the role, stated
 const meals: RoutinePlanInput = {
   ...base, id: MEALS, name: 'Meals', scheduleRrule: 'FREQ=DAILY;BYHOUR=12;BYMINUTE=0;BYSECOND=0',
   steps: [

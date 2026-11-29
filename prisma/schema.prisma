@@ -3884,6 +3884,10 @@ model operations_routines {
   // Every expansion (rruleHelpers.ts expandForward, expandBetween) takes them, required, and drops an occurrence on a listed day; written by the
   // routines PATCH's remove alone (routines/[id]/route.ts). Default empty — every row standing reads none; no row rewritten.
   removed_days                  DateTime[] @default([]) @db.Date
+  // SHEET-03 (Alex, 2026-11-29): a booking's days — COVERS FROM to COVERS TO, each a calendar day as start_date and end_date are; both or neither, covers_to after
+  // covers_from (operations_routines_covers_check), a one-off's alone (the routines routes). The Budget report places a booking's money over them (budget/days.ts).
+  covers_from                   DateTime? @db.Date
+  covers_to                     DateTime? @db.Date
   start_time                    DateTime? @db.Time(6)
   end_time                      DateTime? @db.Time(6)
   // ONEOFF-01: the routine's PLACE, at the routine level — the same three columns

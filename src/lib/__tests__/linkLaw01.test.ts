@@ -195,7 +195,7 @@ test('C the match: matchOf leaves a reversed posting out and counts it; all reve
 
 // Expenses: a daily $10 line, as_of the 10th; a paying link on the 2nd and a reversed one on the 3rd.
 const plan = (o: Partial<RoutineMonthRoutine> & { id: string; name: string }): RoutineMonthRoutine => ({
-  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, removedDays: [],
+  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, covers: null, removedDays: [],
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, steps: [], isActive: true, role: 'none', ...o, // SUPERSEDE-01c (2026-11-08): the role, stated
 });
 const DAILY = plan({ id: 'daily', name: 'Daily', steps: [{ id: 's1', stepOrder: 1, budgetAmount: '10', coaCode: '6150', durationMinutes: null, timeOfDay: null }] });
@@ -222,7 +222,7 @@ test('C Expenses: the month leaves the reversed posting out of MATCH and says so
 
 // The ledger: a stepless client lunch with a record of $30 and two links, one reversed.
 const CLIENT_13 = '2026-10-13T05:30:00.000Z';
-const CLIENT: RoutinePlanInput = { id: 'client', name: 'Client lunch', entityId: 'B', entityType: 'sole_prop', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=12;BYMINUTE=30', startDate: null, endDate: null, removedDays: [], budgetAmount: 25, coaCode: '6100', steps: [], startTime: null, endTime: null, role: 'place' }; // SUPERSEDE-01c (2026-11-08): the role, stated — the place its record names
+const CLIENT: RoutinePlanInput = { id: 'client', name: 'Client lunch', entityId: 'B', entityType: 'sole_prop', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=12;BYMINUTE=30', startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: 25, coaCode: '6100', steps: [], startTime: null, endTime: null, role: 'place' }; // SUPERSEDE-01c (2026-11-08): the role, stated — the place its record names
 const clientRecord: StopRecordRow = { id: 'r-client-13', kind: 'routine', target_id: 'client', occurrence_at: CLIENT_13, outcome: 'done', done_at: CLIENT_13, actual_cents: 3000, rating: null, note: null, notes: null, actual_minutes: null };
 const RECORDS: LedgerRecordInput[] = [{ record: clientRecord, routineId: 'client', routineName: 'Client lunch', zone: BKK, role: 'place', activity: null, timeOfDay: null, durationMinutes: null }];
 const built = buildRoutineBudgetLines([CLIENT], '2026-10-13', '2026-10-13');

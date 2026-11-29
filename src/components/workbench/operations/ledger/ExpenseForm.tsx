@@ -310,6 +310,11 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; END DATE (after START TIME) has its box since PART 2, RECURRING and FREQUENCY (after LOCATION) theirs since PART 3.
       case 'account': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'budget': return <ColumnBox column="budget" value={draft.amount} onChange={set('amount')} />;
+      // SHEET-03 (Alex, 2026-11-29): a booking's days — two boxes after BUDGET; DAYS and DAILY COST are worked out once the row is saved.
+      case 'coversFrom': return <ColumnBox column="coversFrom" value={draft.coversFrom} onChange={set('coversFrom')} />;
+      case 'coversTo': return <ColumnBox column="coversTo" value={draft.coversTo} onChange={set('coversTo')} />;
+      case 'days': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
+      case 'dailyCost': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'actual': return <ColumnBox column="actual" value={draft.actual} onChange={set('actual')} />;
       case 'variance': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'match': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;

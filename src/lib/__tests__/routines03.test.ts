@@ -47,7 +47,7 @@ const COLUMNS = 'src/lib/table/columns.ts';
 const BKK = 'Asia/Bangkok';
 // COLUMNS-01 (Alex, 2026-10-25, ruling A): the rule's routines say whether they are active (RoutineMonthRoutine) — these fixtures are active; columns01.test.ts holds the inactive one.
 const plan = (o: Partial<RoutineMonthRoutine> & { id: string; name: string }): RoutineMonthRoutine => ({
-  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, removedDays: [],
+  entityId: 'p', entityType: 'personal', timezone: BKK, scheduleRrule: 'FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0', startDate: null, endDate: null, covers: null, removedDays: [],
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, steps: [], isActive: true, role: 'none', ...o, // SUPERSEDE-01c (2026-11-08): the role, stated
 });
 /** A daily $10 line (October 2026 has 31 days). */

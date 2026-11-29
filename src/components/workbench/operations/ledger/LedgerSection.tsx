@@ -203,7 +203,7 @@ import {
   accountNameCellWords, actualCellWords, applyColumnFilters, bookCellWords, budgetCellWords, codeCellWords, dayLongWords, firstRecordUnplacedWords,
   ledgerCsvFileName, ledgerTotals, locationCellWords, matchCellTitle, matchCellWords, matchState, matchTotalWords, noRowsWords,
   noteCellWords, periodOf, periodWords, readableMatchCents, regionWords, sortRows, starsCellWords, stepAnchor,
-  underOverWords, varianceCellWords, vendorCellWords,
+  underOverWords, varianceCellWords, vendorCellWords, cellWordsOf, dailyCostCentsOf, // SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST — their cells by the one rule; on this line so no line above BUDGET's cell moves
   endCellWords, endOf, startCellWords, startOf, wentCellWords, wentOf, // TIMESHEET-01 (2026-11-24): the three facts of a sheet row and their cells
   frequencyCellWords, recurringCellWords, recurringNextColumn, // SHEET-02 (2026-11-29): RECURRING's and FREQUENCY's cells; PART 3: RECURRING's pick opens FREQUENCY — minutesCellWords stood here (TIME-03: the minutes cells; SHEET-01: and the TOTAL row's two sums) until the minutes left the sheet
   NOT_TYPED_WORDS, accountPillClassOf, bookPillClassOf, type AccountPlaces, // TIMESHEET-03 (2026-11-24): the legend's words, the two pills' classes, and the accounts' places they are toned by
@@ -381,6 +381,11 @@ export default function LedgerSection() {
                 {/* TIME-03 (2026-10-26): PLANNED MIN and LOGGED MIN stood after STARS — SHEET-02 (Alex, 2026-11-29: "not sure that mins logged, mins planned is honestly needed"): gone, and COA follows STARS. */}
                 <td className={`${cell} whitespace-nowrap ${row.segments === null ? BLANK_CLASS : 'font-mono text-[11px] font-semibold text-text-primary'}`} data-ledger-cell="account" title={titleOf(row, 'account')}>{codeCellWords(row)}</td>
                 <td className={`${money} ${NOT_TYPED_TINT} ${row.cents === null ? BLANK_CLASS : 'font-semibold text-text-primary'}`} data-ledger-cell="budget" title={titleOf(row, 'budget')} onClick={(e) => clickCell(e, row, 'budget')}>{boxIn(row, 'budget') ?? budgetCellWords(row.cents)}</td>
+                {/* SHEET-03 (Alex, 2026-11-29): a booking's days after BUDGET — COVERS FROM and COVERS TO typed on a one-off (either opens ONE box holding both); DAYS and DAILY COST worked out, BUDGET's tint. */}
+                <td className={`${cell} whitespace-nowrap ${row.covers === null ? BLANK_CLASS : ''}`} data-ledger-cell="covers-from" title={titleOf(row, 'coversFrom')} onClick={(e) => clickCell(e, row, 'coversFrom')}>{boxIn(row, 'coversFrom') ?? cellWordsOf(row, 'coversFrom')}</td>
+                <td className={`${cell} whitespace-nowrap ${row.covers === null ? BLANK_CLASS : ''}`} data-ledger-cell="covers-to" title={titleOf(row, 'coversTo')} onClick={(e) => clickCell(e, row, 'coversTo')}>{boxIn(row, 'coversTo') ?? cellWordsOf(row, 'coversTo')}</td>
+                <td className={`${cell} whitespace-nowrap tabular-nums ${NOT_TYPED_TINT} ${row.covers === null ? BLANK_CLASS : ''}`} data-ledger-cell="days" title={titleOf(row, 'days')}>{cellWordsOf(row, 'days')}</td>
+                <td className={`${money} ${NOT_TYPED_TINT} ${dailyCostCentsOf(row) === null ? BLANK_CLASS : ''}`} data-ledger-cell="daily-cost" title={titleOf(row, 'dailyCost')}>{cellWordsOf(row, 'dailyCost')}</td>
                 <td className={`${money} ${row.outcome === 'skipped' ? 'text-text-muted' : row.actualCents === null ? BLANK_CLASS : `font-semibold ${actualTone(delta.over)}`}`} data-ledger-cell="actual" title={titleOf(row, 'actual')} onClick={(e) => clickCell(e, row, 'actual')}>{boxIn(row, 'actual') ?? actualCellWords(row)}</td>
                 <td className={`${money} ${NOT_TYPED_TINT} ${row.varianceCents === null ? BLANK_CLASS : `font-semibold ${actualTone(delta.over)}`}`} data-ledger-cell="variance" title={titleOf(row, 'variance')}>{varianceCellWords(row.varianceCents)}</td>
                 <td className={`${money} ${NOT_TYPED_TINT} ${readableMatchCents(row.match) === null ? BLANK_CLASS : `font-semibold ${matchTone(matchState(row.match, row.actualCents))}`}`} data-ledger-cell="match" title={titleOf(row, 'match', matchCellTitle(row.match) ?? undefined)}>
@@ -441,6 +446,8 @@ export default function LedgerSection() {
               <th scope="row" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>
               <td className={cell} data-ledger-total-account />
               <td className={`${money} ${totals.budgetCents === null ? BLANK_CLASS : ''}`} data-ledger-total-budget>{budgetCellWords(totals.budgetCents)}</td>
+              {/* SHEET-03 (2026-11-29): no total under COVERS FROM, COVERS TO, DAYS or DAILY COST — BUDGET's sum still counts a booking's price on its START DATE. */}
+              <td className={cell} data-ledger-total-covers-from /><td className={cell} data-ledger-total-covers-to /><td className={cell} data-ledger-total-days /><td className={cell} data-ledger-total-daily-cost />
               <td className={`${money} ${totals.actualCents === null ? BLANK_CLASS : totals.varianceCents === null ? '' : varianceTone(totals.varianceCents)}`} data-ledger-total-actual>{budgetCellWords(totals.actualCents)}</td>
               <td className={`${money} ${varianceTone(totals.varianceCents)}`} data-ledger-total-variance>{varianceCellWords(totals.varianceCents)}</td>
               <td className={`${money} ${totals.matchCents === null ? BLANK_CLASS : ''}`} data-ledger-total-match>{matchTotalWords(totals.matchCents)}</td>
@@ -631,7 +638,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
   const boxIn = (row: LedgerSheetRow, column: TypedColumn): ReactNode => {
     if (open === null || open.key !== row.key || open.column !== column) return null;
     if (column === 'book' && entities.length === 0) return <span className="text-brand-amber" data-ledger-cell-no-book>{NO_BOOK_WORDS}</span>;
-    return <ColumnBox column={column} value={text} onChange={typeInCell} {...listsOf(row, column)} onKeyDown={(e) => keyOf(e, row, column)} onBlur={() => void commit()} autoFocus />;
+    return <ColumnBox column={column === 'coversFrom' || column === 'coversTo' ? 'covers' : column} value={text} onChange={typeInCell} {...listsOf(row, column)} onKeyDown={(e) => keyOf(e, row, column)} onBlur={() => void commit()} autoFocus />;
   };
   return { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked };
 }

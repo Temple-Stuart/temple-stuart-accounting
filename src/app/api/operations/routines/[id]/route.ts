@@ -95,7 +95,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
-import { EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, canonicalZone, clockOfRule, clockOfTime, clockWords, compileFormToRRule, expandForward, isOnceRRule, sameClock, scheduleAnchor, withClock, zoneNotListedWords } from '@/lib/operations/rruleHelpers';
+import { COVERS_BOTH_WORDS, COVERS_ONE_OFF_WORDS, COVERS_ORDER_WORDS, EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, canonicalZone, clockOfRule, clockOfTime, clockWords, compileFormToRRule, expandForward, isOnceRRule, sameClock, scheduleAnchor, withClock, zoneNotListedWords } from '@/lib/operations/rruleHelpers';
 import { RekeyRefused, rekeyOneOffDate, rekeyPlan, rekeyedWords, occupiedWords, type RekeyCounts, type RekeySchedule } from '@/lib/operations/routineRekey';
 import { lockRoutine, moveCompletions, removeCompletions } from '@/lib/operations/routineCompletion'; import { ENTITY_MOVES_ALONE_WORDS, MOVE_VENDOR_RACE_WORDS, MoveRefused, bookMove } from '@/lib/operations/bookMove'; import { bookWordOf } from '@/lib/operations/ledger'; import { DAY_LINKED_WORDS, REMOVE_ALONE_WORDS, RemoveRefused, linkedDaysOf, readRemoval, removeDays } from '@/lib/operations/removeDays'; import { asDate } from '@/lib/operations/stay'; // EDIT-03 (2026-11-29): the book move's plan and words, and the sheet's word for a book · ROW-01 (2026-11-29): the removal's plan and words, and a day as its @db.Date
 import { movedWords, stopRecordRowOf, type StopRecordRow } from '@/lib/operations/stopRecord';
@@ -495,6 +495,25 @@ export async function PATCH(
       );
     }
     const effectiveStartStr = effectiveStart ? effectiveStart.toISOString().slice(0, 10) : '';
+    // SHEET-03 (Alex, 2026-11-29 — HARD GATE 2): a booking's days — sent both or neither, each a day or null as end_date is read; covers_to after covers_from;
+    // a one-off's alone (below, once the next rule is known — said too when this edit makes a covered one-off repeat without clearing both).
+    let covered = existing.covers_from !== null;
+    if ('covers_from' in body || 'covers_to' in body) {
+      const from = parseDateOrNull(body.covers_from, 'covers_from');
+      if (from.error) return from.error;
+      const to = parseDateOrNull(body.covers_to, 'covers_to');
+      if (to.error) return to.error;
+      if (!('covers_from' in body) || !('covers_to' in body) || (from.value === null) !== (to.value === null)) {
+        const field = !('covers_from' in body) || ('covers_to' in body && from.value === null) ? 'covers_from' : 'covers_to';
+        return NextResponse.json({ error: 'Validation', field, message: COVERS_BOTH_WORDS }, { status: 400 });
+      }
+      if (from.value && to.value && to.value <= from.value) {
+        return NextResponse.json({ error: 'Validation', field: 'covers_to', message: COVERS_ORDER_WORDS }, { status: 400 });
+      }
+      data.covers_from = from.value;
+      data.covers_to = to.value;
+      covered = from.value !== null;
+    }
 
     // ALLDAY-01 (Alex, 2026-10-19): the EFFECTIVE role — the body's, else the stored one — decides the time.
     // A stored role outside the six is the database's error (the column is CHECKed), never read as a stop.
@@ -595,6 +614,10 @@ export async function PATCH(
         data.end_date = effectiveStart;
         effectiveEnd = effectiveStart;
       }
+    }
+    // SHEET-03 (2026-11-29): a booking's days are a one-off's — a covered one-off this edit makes repeat keeps none.
+    if (!isOnceRRule(nextRrule) && covered) {
+      return NextResponse.json({ error: 'Validation', field: 'covers_from', message: COVERS_ONE_OFF_WORDS }, { status: 400 });
     }
     // ROUTINE-02b: the end time is the window — required with the start time when either is sent; a one-off's window is its day.
     if (('start_time' in body || 'end_time' in body) && effectiveStartTime !== null && effectiveEndTime === null && !isOnceRRule(nextRrule)) {

@@ -328,6 +328,8 @@ export interface RoutinePlanInput {
   /** 'YYYY-MM-DD' or null. */
   readonly startDate: IsoDay | null;
   readonly endDate: IsoDay | null; // 'YYYY-MM-DD' or null — the last day an occurrence counts, inclusive.
+  /** SHEET-03 (Alex, 2026-11-29): a booking's days — COVERS FROM and COVERS TO ('YYYY-MM-DD'), its nights (TO less FROM); null when it covers none. Required (null is stated, never absent). */
+  readonly covers: { readonly from: IsoDay; readonly to: IsoDay } | null;
   readonly removedDays: readonly IsoDay[]; // ROW-01 (Alex, 2026-11-29): the 'YYYY-MM-DD' days the plan does not happen (its removed_days) — required; none is []
   /** The routine-level amount, dollars. */
   readonly budgetAmount: number | string | null;

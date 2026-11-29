@@ -77,7 +77,7 @@ const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.
 /** A routine's clock as the database's @db.Time reads into JSON. */
 const timeJson = (clock: string): string => `1970-01-01T${clock}:00.000Z`;
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string; scheduleRrule: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
+  entityId: 'P', entityType: 'personal', timezone: NBO, startDate: null, endDate: null, covers: null, removedDays: [], budgetAmount: null, coaCode: null, steps: [], startTime: null, endTime: null, role: 'place', ...over,
 });
 const line = (id: string, budgetAmount: number, coaCode: string, durationMinutes: number | null) => ({ id, stepOrder: 1, budgetAmount, coaCode, durationMinutes, timeOfDay: null });
 const ROUTINES: RoutinePlanInput[] = [
@@ -133,7 +133,7 @@ const PLAN_WRITES: readonly TypedColumn[] = [...PLAN_CELLS, 'book'];
 
 test('R1 on a day of a repeating plan, START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY open and are refused before a save in REPEATING_ROW_WORDS — its row ahead and its recorded row, with a line or none; DATE keeps its own words; a one-off’s cells save as before', () => {
   assert.equal(REPEATING_ROW_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses');
-  assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START TIME', 'END DATE', 'END TIME', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'TYPE', 'BUDGET', 'ENTITY']); // SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY, plan cells refused on a day of a repeating plan · SHEET-02 (2026-11-29) (PART 2): END DATE, a plan cell, refused on a day of a repeating plan as the rest are · SHEET-02 (2026-11-29): the clock's heads read START TIME and END TIME — 'START' and 'END' until then
+  assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START TIME', 'END DATE', 'END TIME', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'TYPE', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ENTITY']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO, plan cells refused on a day of a repeating plan · SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY, plan cells refused on a day of a repeating plan · SHEET-02 (2026-11-29) (PART 2): END DATE, a plan cell, refused on a day of a repeating plan as the rest are · SHEET-02 (2026-11-29): the clock's heads read START TIME and END TIME — 'START' and 'END' until then
   const refusedIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_ROW_WORDS(name)]));
   // Morning Gym ahead: its own cells, ENTITY, and ITEMS on its every-day vendor (R2); DATE in its own words.
   assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...refusedIn('Morning Gym', [...PLAN_WRITES, 'description']) });
@@ -362,7 +362,7 @@ test('R8 every caller passes its plan’s own removed days and every read that f
   assert.deepEqual(moved.copies.map((c) => [c.start_date, c.first_day, c.removed_days]), [['2027-03-10', '2027-03-11', ['2027-03-10', '2027-03-12']]]);
   assert.ok(code('src/app/api/operations/routines/move/route.ts').includes('removed_days: c.removed_days.map(asDate),'), 'the copy is written with them');
   // The column, and its migration: Prisma's own SQL — a list column with its empty default, no NOT NULL; nothing else.
-  assert.match(code('prisma/schema.prisma'), /end_date\s+DateTime\? @db\.Date\s+removed_days\s+DateTime\[\] @default\(\[\]\) @db\.Date\s+start_time/);
+  assert.match(code('prisma/schema.prisma'), /end_date\s+DateTime\? @db\.Date\s+removed_days\s+DateTime\[\] @default\(\[\]\) @db\.Date\s+covers_from\s+DateTime\? @db\.Date\s+covers_to\s+DateTime\? @db\.Date\s+start_time/); // SHEET-03 (2026-11-29): a booking's two days follow the removed days — `removed_days … start_time` until then
   assert.equal(code('prisma/migrations/20261129100000_row_01_removed_days/migration.sql').trim(), 'ALTER TABLE "operations_routines" ADD COLUMN     "removed_days" DATE[] DEFAULT ARRAY[]::DATE[];');
 });
 

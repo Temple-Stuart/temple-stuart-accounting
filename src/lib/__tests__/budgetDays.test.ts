@@ -26,7 +26,7 @@ const DAILY_08 = 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0;BYSECOND=0';
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string }): RoutinePlanInput => ({
   name: `Routine ${over.id}`, entityId: 'ent-p', entityType: 'personal', timezone: 'UTC', scheduleRrule: DAILY_08,
-  startDate: '2026-01-01', endDate: null, removedDays: [], budgetAmount: 15, coaCode: '6150', steps: [], startTime: null, endTime: null, role: 'none', ...over, // SUPERSEDE-01c (2026-11-08): the role, stated — a plain stop
+  startDate: '2026-01-01', endDate: null, covers: null, removedDays: [], budgetAmount: 15, coaCode: '6150', steps: [], startTime: null, endTime: null, role: 'none', ...over, // SUPERSEDE-01c (2026-11-08): the role, stated — a plain stop
 });
 const task = (over: Partial<TaskPlanInput> & { id: string }): TaskPlanInput => ({
   title: `Task ${over.id}`, entityId: 'ent-p', entityType: 'personal', status: 'open', estimatedCostUsd: '50.00', coaCode: '6300', planItems: [], ...over,

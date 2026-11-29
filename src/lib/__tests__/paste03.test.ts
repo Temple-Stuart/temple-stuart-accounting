@@ -60,7 +60,7 @@ const NOW = new Date('2027-08-10T09:00:00.000Z');
 const at = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
 
 const routine = (over: Partial<RoutinePlanInput> & { id: string; name: string }): RoutinePlanInput => ({
-  entityId: 'P', entityType: 'personal', timezone: NBO, scheduleRrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', startDate: null, endDate: null, removedDays: [],
+  entityId: 'P', entityType: 'personal', timezone: NBO, scheduleRrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', startDate: null, endDate: null, covers: null, removedDays: [],
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, role: 'place', steps: [], ...over,
 });
 type Step = RoutinePlanInput['steps'][number];
@@ -362,7 +362,7 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
   const stop: LedgerPlanRow = {
     id: null, key: `line:kayak-line:${instant}`, address: { kind: 'routine_line', id: 'kayak-line', instant }, match: null, day: MON, time: '15:00', place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Kayak',
-    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
+    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   };
   const saved: PasteContext = { ...CONTEXT, sheet: [stop], recording: { [stop.key]: { takes: true, plannedAt: instant, held: null, vendor: { kind: 'none' } } } };
   const again = placedAll(paste, ONE_OFF, saved);
@@ -376,7 +376,7 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
 
 test('T11 days.ts is as it stood on main — its exports, its length, its skip of a routine with no money; the new builder is pure; no sum, budget line or report figure reads it — the Budget’s report hands its keys to the day plan alone', () => {
   const days = code(DAYS);
-  assert.equal(days.replace(/\n$/, '').split('\n').length, 657, 'days.ts keeps its 657 lines');
+  assert.equal(days.replace(/\n$/, '').split('\n').length, 659, 'days.ts keeps its 659 lines'); // SHEET-03 (2026-11-29) (PART 1): RoutinePlanInput.covers and its note — 657 until then
   assert.deepEqual([...days.matchAll(/^export (?:const|function|class|interface|type) (\w+)/gm)].map((m) => m[1]), [
     'NotPlacedReason', 'NOT_PLACED_REASONS', 'NotPlaced', 'OccurrenceKind', 'OccurrenceAddress', 'OccurrenceOf', 'occurrenceKey', 'wholeRoutineKey', 'readOccurrenceKey', 'BudgetDaysErrorCode',
     'BudgetDaysError', 'isIsoDay', 'within', 'dayWindow', 'ParsedCode', 'parseBudgetCode', 'CentsResult', 'centsFromDecimalString', 'centsFromDollars', 'RoutineLinePlanInput', 'RoutinePlanInput',
@@ -516,7 +516,7 @@ const chargeRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => {
   return {
     id: null, key: `line:museum-line:${instant}`, address: { kind: 'routine_line', id: 'museum-line', instant }, match: null, day: MON, time: null, place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Museum',
-    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
+    rating: null, note: null, plannedItems: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, covers: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
   };
 };
 const onSheet = (rows: readonly LedgerPlanRow[], over: Partial<PasteContext> = {}): PasteContext => ({

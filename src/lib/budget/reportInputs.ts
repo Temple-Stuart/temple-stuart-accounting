@@ -102,7 +102,9 @@ export type BudgetInputErrorCode =
   // SUPERSEDE-01b: a stop record naming neither a routine nor a line — the migration's CHECK holds exactly one.
   | 'record-unreadable'
   // SUPERSEDE-01c (ruling A): a routine's role outside the six — the column is CHECKed; the card throws the same (dayCard.ts dayStops).
-  | 'role-unreadable';
+  | 'role-unreadable'
+  // SHEET-03 (Alex, 2026-11-29): a booking's days read half — one of covers_from and covers_to without the other; the migration's CHECK holds both or neither.
+  | 'covers-unreadable';
 
 /** A row the route read that cannot become an input — named, never coerced. The route answers 500. */
 export class BudgetInputError extends Error {
@@ -209,6 +211,9 @@ export interface RoutineRow {
   /** SUPERSEDE-01a (Alex, 2026-11-07, SUPERSEDE-00 ruling 4): the routine's window as the loader read it (a @db.Time: a Date at 1970-01-01); null when none. Carried into the plan input as its JSON, consumed by nothing until 01b. */
   readonly start_time: Date | null;
   readonly end_time: Date | null;
+  /** SHEET-03 (Alex, 2026-11-29): a booking's days as the loader read them (@db.Date each) — both or neither (the migration's CHECK); into the plan input as 'YYYY-MM-DD'. */
+  readonly covers_from: Date | null;
+  readonly covers_to: Date | null;
   /** SUPERSEDE-01c (Alex, 2026-11-08, ruling A): the routine's role as the loader read it (routineBudgetInputs.ts selects it) — into the plan input through isStopRole. */
   readonly role: string;
   /** TAB13-04: each line's activity and time_of_day ('HH:MM', read once by the loader) are the day's plan lines' words. SUPERSEDE-01a: the line's duration_minutes as read, carried. SUPERSEDE-01b: time_of_day and duration_minutes are the line's window (days.ts routineSupersessionOf). */
@@ -338,6 +343,13 @@ export function toReportAccount(row: ChartRow, book: ReportEntity): ReportAccoun
   return { entityId: row.entity_id, code: read.code, name: row.name, accountType: row.account_type, balanceType: row.balance_type as ReportAccount['balanceType'] };
 }
 
+/** SHEET-03 (Alex, 2026-11-29): a routine's booking days, each @db.Date as its 'YYYY-MM-DD' day — or null when it covers none; one without the other is the database's error, by name. */
+const coversOf = (row: Pick<RoutineRow, 'id' | 'covers_from' | 'covers_to'>): RoutinePlanInput['covers'] => {
+  if (row.covers_from === null && row.covers_to === null) return null;
+  if (row.covers_from === null || row.covers_to === null) throw new BudgetInputError('covers-unreadable', `routine ${row.id} holds one of covers_from and covers_to without the other — the column pair is CHECKed both or neither`);
+  return { from: utcDay(row.covers_from), to: utcDay(row.covers_to) };
+};
+
 export function toRoutinePlanInput(row: RoutineRow, entity: ReportEntity): RoutinePlanInput {
   // SUPERSEDE-01c (Alex, 2026-11-08, ruling A): the role through the one rule — a role outside the six is the read's error, by name, never read as a stop.
   if (!isStopRole(row.role)) throw new BudgetInputError('role-unreadable', `routine ${row.id} carries role ${JSON.stringify(row.role)} — not one of the six (stopRole.ts STOP_ROLES); the column is CHECKed`);
@@ -356,6 +368,7 @@ export function toRoutinePlanInput(row: RoutineRow, entity: ReportEntity): Routi
     startTime: row.start_time === null ? null : row.start_time.toISOString(),
     endTime: row.end_time === null ? null : row.end_time.toISOString(),
     role: row.role,
+    covers: coversOf(row), // SHEET-03 (2026-11-29): a booking's days, or null
     // SUPERSEDE-01b (Alex, 2026-11-08, ruling C): and each line's time of day ('HH:MM' as the loader read it) — its window's instant.
     steps: row.steps.map((s) => ({ id: s.id, isActive: s.is_active, stepOrder: s.step_order, budgetAmount: s.budget_amount, coaCode: s.coa_code, durationMinutes: s.duration_minutes, timeOfDay: s.time_of_day })),
   };

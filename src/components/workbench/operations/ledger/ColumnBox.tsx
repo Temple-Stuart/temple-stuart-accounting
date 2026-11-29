@@ -18,7 +18,7 @@
 'use client';
 
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { BOOK_WORDS, CELL_WENT_NONE_WORDS, EXPENSE_FIELD_WORDS, LOCATION_CLASSES, LOCATION_WORDS, NO_LOCATION_WORDS, ONE_TIME_WORDS, RECURRING_WORDS, ROW_TRIP_FIELD_WORDS, WENT_WORD, headWordOf } from '@/lib/operations/ledger';
+import { BOOK_WORDS, CELL_WENT_NONE_WORDS, COVERS_BOX_WORDS, EXPENSE_FIELD_WORDS, coversPickOf, coversPickText, LOCATION_CLASSES, LOCATION_WORDS, NO_LOCATION_WORDS, ONE_TIME_WORDS, RECURRING_WORDS, ROW_TRIP_FIELD_WORDS, WENT_WORD, headWordOf } from '@/lib/operations/ledger';
 import { SKIPPED_WORD } from '@/lib/operations/stopRecord';
 import type { PasteVendor } from '@/lib/operations/pasteRows';
 import type { Entity } from '../EntitySelector';
@@ -31,7 +31,7 @@ const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text
 const clockBox = `${box} font-mono tabular-nums`;
 
 /** The columns that have a box — every column he types, and the blank row's DATE, ENTITY and the trip's three. */
-export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
+export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'coversFrom' | 'coversTo' | 'covers' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
 
 export interface ColumnBoxProps {
   readonly column: BoxColumn;
@@ -105,6 +105,21 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'went': return <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={headWordOf('went')} className={box} data-ledger-expense-box="went" {...keys}><option value={WENT_WORD}>{WENT_WORD}</option><option value={SKIPPED_WORD}>{SKIPPED_WORD}</option><option value="">{CELL_WENT_NONE_WORDS}</option></select>;
     case 'stars': return <input type="text" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} maxLength={1} aria-label={EXPENSE_FIELD_WORDS.stars} className={box} data-ledger-expense-box="stars" {...keys} />;
     case 'budget': return <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.amount} className={clockBox} data-ledger-expense-box="amount" {...keys} />;
+    // SHEET-03 (Alex, 2026-11-29): a booking's days — the blank row's two boxes; an open cell's ONE box holding both (COVERS — a group in FrequencyBox's idiom: its one
+    // value read and written by ledger.ts coversPickOf / coversPickText, its leaving the whole group's — moving from one day to the other is no leaving).
+    case 'coversFrom': return <input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.coversFrom} className={box} data-ledger-expense-box="coversFrom" {...keys} />;
+    case 'coversTo': return <input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.coversTo} className={box} data-ledger-expense-box="coversTo" {...keys} />;
+    case 'covers': {
+      const pick = coversPickOf(value);
+      if (pick === null) throw new Error(`ColumnBox: COVERS holds ${JSON.stringify(value)} — no text its box writes`);
+      const put = (from: string, to: string): void => onChange(coversPickText({ from, to }));
+      return (
+        <span role="group" aria-label={COVERS_BOX_WORDS} data-ledger-expense-box="covers" onKeyDown={onKeyDown} onBlur={(e) => { if (onBlur !== undefined && !e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); }}>
+          <input type="date" value={pick.from} onChange={(e) => put(e.target.value, pick.to)} aria-label={EXPENSE_FIELD_WORDS.coversFrom} className={box} data-ledger-covers-from autoFocus={autoFocus} />
+          <input type="date" value={pick.to} onChange={(e) => put(pick.from, e.target.value)} aria-label={EXPENSE_FIELD_WORDS.coversTo} className={box} data-ledger-covers-to />
+        </span>
+      );
+    }
     case 'actual': return <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.actual} className={clockBox} data-ledger-expense-box="actual" {...keys} />;
     case 'notes': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.notes} className={box} data-ledger-expense-box="notes" {...keys} />;
     default: { const none: never = column; throw new Error(`ColumnBox: no box for the column ${String(none)}`); }
