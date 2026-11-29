@@ -15,7 +15,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { code } from '../sourceText';
+import { code, comments } from '../sourceText';
 import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
 import type { RoutineWords } from '../budget/planLines';
 import { isOnceRRule } from '../operations/rruleHelpers';
@@ -253,4 +253,23 @@ test('T7 FREQUENCY on a one-off a day or more long — 24 hours, a charge or a r
   // Seven hours overnight — shorter than a day: as before.
   assert.ok(planCellWrite(REDEYE, planOf(REDEYE), 'frequency', 'FREQ=WEEKLY;BYDAY=TU').ok);
   assert.match(code(RULES), /case 'frequency': \{\n\s*if \(dayLongOneOff\(row\)\) return \{ ok: false, words: FREQUENCY_DAY_LONG_WORDS\(row\.endDay, endOf\(row\)\) \};/);
+});
+
+// ── T8 PART 2 · THE MIGRATION ────────────────────────────────────────────────
+
+test('T8 the migration, read as text: the May CHECK dropped if it exists, the same name added as MOVE-01’s rule — an end not equal to its start — and nothing else; authored, not applied; schema.prisma holds no CHECK', () => {
+  const MIGRATION = 'prisma/migrations/20261129130000_sheet_02c_time_window/migration.sql';
+  const statements = code(MIGRATION).split(';').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  assert.deepEqual(statements, [
+    'ALTER TABLE "operations_routines" DROP CONSTRAINT IF EXISTS "operations_routines_time_window_check"',
+    'ALTER TABLE "operations_routines" ADD CONSTRAINT "operations_routines_time_window_check" CHECK (start_time IS NULL OR end_time IS NULL OR end_time <> start_time)',
+  ], 'the drop if it exists, the new CHECK — nothing else');
+  // The rule it replaces: the May migration's, end after start — the only migration that named it until now.
+  assert.match(code('prisma/migrations/20260518200000_pr_ops_4_8_5_routine_timing/migration.sql'), /ADD CONSTRAINT "operations_routines_time_window_check"\s+CHECK \(start_time IS NULL OR end_time IS NULL OR end_time > start_time\);/);
+  // The routes' own rule it takes: only an end equal to its start is refused.
+  assert.match(code('src/lib/operations/rruleHelpers.ts'), /export const EMPTY_WINDOW_WORDS = 'end_time equals start_time — the window is empty; an end before the start ends the next day';/);
+  // Its header says what applies it, and that it was not applied here.
+  const header = comments(MIGRATION);
+  for (const words of ['AUTHORED, NOT APPLIED', 'scripts/migrate-gate.ts', 'prisma migrate deploy', 'no psql step', 'IF EXISTS', 'Prisma holds no CHECK']) assert.ok(header.includes(words), `the header says: ${words}`);
+  assert.doesNotMatch(code('prisma/schema.prisma'), /time_window_check/, 'schema.prisma holds no CHECK');
 });
