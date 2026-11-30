@@ -1,26 +1,33 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
 import { deriveAccountString } from '@/lib/accountString';
 import { FUNCTIONAL_CURRENCY, bankMoneyWords, centsOfTypedDollars, decimalStringOfCents, functionalMoneyWords } from '@/lib/books/functionalCurrency';
-import { FAMILIES, FAMILY_RULES, letterFor, schemeHint, type Family } from '@/lib/coa/scheme';
+import { FAMILIES, FAMILY_RULES } from '@/lib/coa/scheme';
+import { NO_ACCOUNTS_WORDS, addedWords, notExpenseSectionWords, sectionLine, sectionOf, sectionsFor, standInSections, unreadableCodeWords } from '@/lib/coa/sections';
+import { ADD_TYPE_WORDS, typeAddedWords } from '@/lib/coa/subAccounts';
+import { readChartCode, toReportEntity } from '@/lib/budget/reportInputs';
+import { BLANK } from '@/lib/table/words';
 import { seedSetsFor, type SeedPlanRow } from '@/lib/coa/seedSets';
 
 /**
  * COA-01 — the chart of accounts is extendable in the product. One table per
- * entity: add (the scheme's family + code, validated server-side and hinted
- * here), rename, retire / restore (never delete — history stays and shows
+ * entity: add (ADD-01, 2026-11-30: a section of the book and a name — the
+ * number and the family come from the section, server-side; the scheme's
+ * family + code until then), rename, retire / restore (never delete — history stays and shows
  * under "retired"), reclassify (a new journal entry with a memo moving a
  * balance to another account of the same family), and the ruled seed sets
  * (preview every row's fate, then apply — only the absent rows are written).
  * Every failure renders inline with the server's own words; nothing is
- * swallowed.
+ * swallowed. ADD-01 (Alex, 2026-11-30): the expense family stands in the
+ * book's sections (sections.ts — each band naming its numbers, an empty one
+ * saying so), and each account's types stand under it with "+ add a type".
  */
 
 interface COAManagementTableProps {
   entityId: string;
   entityName: string;
-  /** entities.entity_type — personal | sole_prop | trading; drives the code letter and the scheme hint. */
+  /** entities.entity_type — personal | sole_prop | trading; drives the code letter and the book's sections (ADD-01: sections.ts sectionsFor). */
   entityType: string;
 }
 
@@ -37,6 +44,24 @@ interface COAAccount {
   entityId: string;
   entityType: string;
   is_archived: boolean;
+}
+
+/** ADD-01 (Alex, 2026-11-30): a TYPE — a sub-account of an account of this book — as GET /api/chart-of-accounts/sub-accounts answers it. */
+interface COAType {
+  id: string;
+  accountId: string;
+  code: string;
+  name: string;
+  is_archived: boolean;
+}
+
+/** ADD-01 (Alex, 2026-11-30): one band of the table — a family as before, or one of the book's expense sections, named by its line (sections.ts sectionLine). */
+interface COABand {
+  readonly key: string;
+  readonly label: string;
+  readonly rows: readonly COAAccount[];
+  /** NO_ACCOUNTS_WORDS when the book holds no account in the section; else null. */
+  readonly emptyWords: string | null;
 }
 
 interface DrilldownTxn {
@@ -97,11 +122,14 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
   const [archiving, setArchiving] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
 
-  // Add new account state — COA-01: the family drives the scheme hint.
+  // Add new account state — ADD-01 (Alex, 2026-11-30): a SECTION of this book and a NAME; the number and the family come from the section
+  // (COA-01's family and CODE until then). It opens on the book's first expense section; the answer's words stay on the form.
+  const sections = useMemo(() => sectionsFor(entityType), [entityType]);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [addForm, setAddForm] = useState<{ code: string; name: string; family: Family; subType: string }>({ code: '', name: '', family: 'expense', subType: '' });
+  const [addForm, setAddForm] = useState<{ section: string; name: string; subType: string }>(() => ({ section: sectionsFor(entityType).filter((s) => s.family === 'expense')[0].key, name: '', subType: '' }));
   const [addSaving, setAddSaving] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [addDone, setAddDone] = useState<string | null>(null);
 
   // Reclassify state — one open form at a time, keyed by the source account.
   const [reclassId, setReclassId] = useState<string | null>(null);
@@ -131,7 +159,6 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
   const [reassigning, setReassigning] = useState<string | null>(null);
   const [reassignError, setReassignError] = useState<string | null>(null);
 
-  const letter = letterFor(entityType);
 
   const fetchAccounts = useCallback(async () => {
     try {
@@ -159,7 +186,58 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
     }
   }, [entityId]);
 
-  useEffect(() => { fetchAccounts(); fetchAllCoa(); }, [fetchAccounts, fetchAllCoa]);
+  // ADD-01 (Alex, 2026-11-30): the book's TYPES — every one, retired too — through the sub-accounts route as it stands. A read that fails is the
+  // page's own failure line, never an empty list standing in for it.
+  const [types, setTypes] = useState<COAType[]>([]);
+  const fetchTypes = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/chart-of-accounts/sub-accounts?entity_id=${encodeURIComponent(entityId)}&include_archived=true`);
+      if (!res.ok) throw new Error(await failureText(res, 'Failed to fetch the types'));
+      const data = await res.json();
+      if (!Array.isArray(data?.subAccounts)) throw new Error('the types came back with no list');
+      setTypes(data.subAccounts);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  }, [entityId]);
+
+  useEffect(() => { fetchAccounts(); fetchAllCoa(); fetchTypes(); }, [fetchAccounts, fetchAllCoa, fetchTypes]);
+
+  // ADD-01: "+ add a type" — one open NAME box at a time, keyed by its account; the answer's words stay on that account.
+  const [typeFormId, setTypeFormId] = useState<string | null>(null);
+  const [typeName, setTypeName] = useState('');
+  const [typeSaving, setTypeSaving] = useState(false);
+  const [typeError, setTypeError] = useState<string | null>(null);
+  const [typeDone, setTypeDone] = useState<{ readonly id: string; readonly words: string } | null>(null);
+  const openTypeForm = (account: COAAccount) => {
+    setTypeFormId(account.id);
+    setTypeName('');
+    setTypeError(null);
+    setTypeDone(null);
+  };
+  /** The type's name to the sub-accounts route as it stands — { accountId, name }, no code: its nextSubCode gives it. */
+  const submitType = async (account: COAAccount) => {
+    setTypeSaving(true);
+    setTypeError(null);
+    try {
+      const res = await fetch('/api/chart-of-accounts/sub-accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountId: account.id, name: typeName }),
+      });
+      if (!res.ok) throw new Error(await failureText(res, 'Failed to add the type'));
+      const data = await res.json();
+      if (typeof data?.subAccount?.code !== 'string' || typeof data?.subAccount?.name !== 'string') throw new Error('the type came back without its code or name');
+      setTypeDone({ id: account.id, words: typeAddedWords(data.subAccount.name, deriveAccountString({ entityType, code: account.code }), account.name, data.subAccount.code) });
+      setTypeFormId(null);
+      setTypeName('');
+      await fetchTypes();
+    } catch (err) {
+      setTypeError(messageOf(err));
+    } finally {
+      setTypeSaving(false);
+    }
+  };
 
   const active = accounts.filter((a) => !a.is_archived);
   const retired = accounts.filter((a) => a.is_archived);
@@ -167,11 +245,36 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
   const zeroCount = active.length - nonZeroAccounts.length;
   const displayAccounts = [...(showZeroBalances ? active : nonZeroAccounts), ...(showRetired ? retired : [])];
 
-  const grouped = ACCOUNT_TYPE_ORDER.reduce<Record<string, COAAccount[]>>((acc, type) => {
-    const items = displayAccounts.filter(a => a.accountType === type);
-    if (items.length > 0) acc[type] = items;
-    return acc;
-  }, {});
+  // ADD-01 (Alex, 2026-11-30): THE BANDS. Each family as before, in FAMILIES order; the expense family stands in the book's expense sections, in
+  // their order, each band named by its line (sections.ts sectionLine) — an account placed by sectionOf over its code read by the one reader of a
+  // saved chart code (reportInputs.ts readChartCode), nothing else reading where a code sits. A section the book holds no account in says so
+  // (NO_ACCOUNTS_WORDS); an expense account whose code cannot be placed stands apart, under the family's own label, the reason on its row.
+  // grouped by family alone until then.
+  const book = toReportEntity({ id: entityId, name: entityName, entity_type: entityType });
+  const digitsOf = (a: COAAccount): string | null => { const read = readChartCode(a.code, book); return read.ok ? read.code : null; };
+  const isExpense = (a: COAAccount) => a.accountType === 'expense';
+  const standShown = standInSections(entityType, displayAccounts.filter(isExpense), digitsOf);
+  const standAll = standInSections(entityType, accounts.filter(isExpense), digitsOf);
+  const bands: COABand[] = ACCOUNT_TYPE_ORDER.flatMap((family): COABand[] => {
+    if (family !== 'expense') {
+      const rows = displayAccounts.filter((a) => a.accountType === family);
+      return rows.length > 0 ? [{ key: family, label: ACCOUNT_TYPE_LABELS[family], rows, emptyWords: null }] : [];
+    }
+    const inSections = standShown.sections.filter((g) => g.section.family === 'expense').flatMap((g): COABand[] => {
+      const held = standAll.sections.filter((h) => h.section.key === g.section.key).flatMap((h) => h.accounts).length;
+      return g.accounts.length > 0 || held === 0 ? [{ key: g.section.key, label: sectionLine(entityType, g.section), rows: g.accounts, emptyWords: held === 0 ? NO_ACCOUNTS_WORDS : null }] : [];
+    });
+    const apart = [...standShown.apart, ...standShown.sections.filter((g) => g.section.family !== 'expense').flatMap((g) => g.accounts)];
+    return [...inSections, ...(apart.length > 0 ? [{ key: 'expense-apart', label: ACCOUNT_TYPE_LABELS.expense, rows: apart, emptyWords: null }] : [])];
+  });
+  /** Why an expense account stands apart — its code not read, or read into a section of another family; null for every other account. */
+  const apartWords = (a: COAAccount): string | null => {
+    if (!isExpense(a)) return null;
+    const digits = digitsOf(a);
+    if (digits === null) return unreadableCodeWords(a.code);
+    const section = sectionOf(entityType, digits);
+    return section.family === 'expense' ? null : notExpenseSectionWords(a.code, section.label);
+  };
 
   const startEdit = (account: COAAccount) => {
     setEditingId(account.id);
@@ -212,21 +315,24 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
     e.preventDefault();
     setAddSaving(true);
     setAddError(null);
+    setAddDone(null);
     try {
       const res = await fetch('/api/chart-of-accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          code: addForm.code,
-          name: addForm.name,
-          family: addForm.family,
-          ...(addForm.subType.trim() ? { subType: addForm.subType.trim() } : {}),
           entityId,
+          section: addForm.section,
+          name: addForm.name,
+          ...(addForm.subType.trim() ? { subType: addForm.subType.trim() } : {}),
         }),
       });
       if (!res.ok) throw new Error(await failureText(res, 'Failed to create account'));
-      setShowAddForm(false);
-      setAddForm({ code: '', name: '', family: 'expense', subType: '' });
+      // ADD-01: the answer on the form — the number the section gave, the name, the section's label (sections.ts addedWords).
+      const data = await res.json();
+      if (typeof data?.account?.code !== 'string' || typeof data?.account?.name !== 'string' || typeof data?.section !== 'string') throw new Error('the account came back without its code, name or section');
+      setAddDone(addedWords(deriveAccountString({ entityType, code: data.account.code }), data.account.name, data.section));
+      setAddForm((f) => ({ ...f, name: '', subType: '' }));
       await fetchAccounts();
       await fetchAllCoa();
     } catch (err) {
@@ -406,7 +512,7 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
     );
   }
 
-  const addHint = schemeHint(entityType, addForm.family);
+  const addSection = sections.find((s) => s.key === addForm.section);
 
   return (
     <div className="space-y-2" data-coa-table={entityId} data-entity-type={entityType}>
@@ -421,18 +527,48 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
             </tr>
           </thead>
           <tbody>
-            {Object.entries(grouped).map(([type, items]) =>
-              items.map((account, i) => {
+            {/* ADD-01 (Alex, 2026-11-30): the bands — a section the book holds no account in names itself and says so; each account's types under it. */}
+            {bands.map((band) => band.rows.length === 0 ? (
+              <Fragment key={band.key}>
+                <tr className="bg-bg-row" data-band={band.key}>
+                  <td colSpan={4} className="px-3 py-1.5">
+                    <span className="text-[10px] uppercase text-text-muted font-semibold tracking-wider">{band.label}</span>
+                  </td>
+                </tr>
+                <tr data-band-empty={band.key}>
+                  <td colSpan={4} className="px-3 py-2 text-xs text-text-muted">{band.emptyWords}</td>
+                </tr>
+              </Fragment>
+            ) :
+              band.rows.map((account, i) => {
                 const isEditing = editingId === account.id;
                 const isFirst = i === 0;
                 const isExpanded = expandedCode === account.code;
+                const digits = digitsOf(account);
                 return (
                   <GroupedRow
                     key={account.id}
                     account={account}
                     entityType={entityType}
                     isFirst={isFirst}
-                    type={type}
+                    band={band}
+                    note={apartWords(account)}
+                    types={(
+                      <AccountTypes
+                        account={account}
+                        typeCodeOf={(t) => (digits === null ? BLANK : deriveAccountString({ entityType, code: digits, subType: t.code }))}
+                        types={types.filter((t) => t.accountId === account.id)}
+                        isAdding={typeFormId === account.id}
+                        typeName={typeName}
+                        typeSaving={typeSaving}
+                        typeError={typeError}
+                        typeDone={typeDone !== null && typeDone.id === account.id ? typeDone.words : null}
+                        onOpen={openTypeForm}
+                        onNameChange={setTypeName}
+                        onCancel={() => { setTypeFormId(null); setTypeError(null); }}
+                        onSubmit={submitType}
+                      />
+                    )}
                     isEditing={isEditing}
                     isExpanded={isExpanded}
                     isReclassifying={reclassId === account.id}
@@ -518,38 +654,25 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
       {archiveError && <div className="text-xs text-red-500" role="alert">{archiveError}</div>}
       {reclassDone && <div className="text-xs text-emerald-700" data-reclass-done>{reclassDone}</div>}
 
-      {/* Add Account Form — COA-01: the family sets the range; the code carries the entity letter. */}
+      {/* Add Account Form — ADD-01 (Alex, 2026-11-30): a SECTION of this book and a NAME; the number and the family come from the section
+          (COA-01's family select and CODE box until then). The section's line names its numbers; the answer's words stay on the form. */}
       {showAddForm ? (
         <form onSubmit={addAccount} className="border border-gray-200/50 rounded-lg p-3 bg-white space-y-3" data-add-form>
           <div className="text-xs font-semibold text-text-primary mb-1">New account in {entityName}</div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Family</label>
+              <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Section</label>
               <select
-                value={addForm.family}
-                onChange={e => setAddForm(f => ({ ...f, family: e.target.value as Family }))}
+                value={addForm.section}
+                onChange={e => setAddForm(f => ({ ...f, section: e.target.value }))}
                 className="w-full px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep"
                 required
+                data-add-section
               >
-                {ACCOUNT_TYPE_ORDER.map(t => (
-                  <option key={t} value={t}>{ACCOUNT_TYPE_LABELS[t]} ({FAMILY_RULES[t].balanceType === 'D' ? 'Debit' : 'Credit'}) · {FAMILY_RULES[t].from}–{FAMILY_RULES[t].to}</option>
+                {sections.map(s => (
+                  <option key={s.key} value={s.key}>{s.label}</option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Code</label>
-              <div className="flex items-center">
-                {letter && <span className="px-1.5 py-1.5 text-xs font-mono border border-r-0 border-gray-200 rounded-l bg-bg-row text-text-muted" data-code-letter>{letter}-</span>}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={addForm.code}
-                  onChange={e => setAddForm(f => ({ ...f, code: e.target.value }))}
-                  className={`w-full px-2 py-1.5 text-xs border border-gray-200 focus:outline-none focus:ring-1 focus:ring-brand-purple-deep font-mono ${letter ? 'rounded-r' : 'rounded'}`}
-                  placeholder={`${FAMILY_RULES[addForm.family].from}–${FAMILY_RULES[addForm.family].to}`}
-                  required
-                />
-              </div>
             </div>
             <div>
               <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Name</label>
@@ -573,8 +696,9 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
               />
             </div>
           </div>
-          <p className="text-[11px] text-text-muted font-mono" data-scheme-hint>{addHint}</p>
+          {addSection !== undefined && <p className="text-[11px] text-text-muted font-mono" data-section-line>{sectionLine(entityType, addSection)}</p>}
           {addError && <div className="text-xs text-red-500" role="alert" data-add-error>{addError}</div>}
+          {addDone && <div className="text-xs text-emerald-700" data-add-done>{addDone}</div>}
           <div className="flex gap-2">
             <button
               type="submit"
@@ -585,7 +709,7 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
             </button>
             <button
               type="button"
-              onClick={() => { setShowAddForm(false); setAddError(null); }}
+              onClick={() => { setShowAddForm(false); setAddError(null); setAddDone(null); }}
               className="px-3 py-1.5 text-xs font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row"
             >
               Cancel
@@ -594,7 +718,7 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
         </form>
       ) : (
         <button
-          onClick={() => setShowAddForm(true)}
+          onClick={() => { setShowAddForm(true); setAddDone(null); }}
           className="px-3 py-1.5 text-xs font-semibold bg-brand-gold text-white rounded hover:bg-brand-gold/90"
           data-add-account
         >
@@ -665,7 +789,9 @@ function GroupedRow({
   account,
   entityType,
   isFirst,
-  type,
+  band,
+  note,
+  types,
   isEditing,
   isExpanded,
   isReclassifying,
@@ -712,7 +838,12 @@ function GroupedRow({
   /** DIM-2: the entity's type (from the parent prop — drives the E segment). */
   entityType: string;
   isFirst: boolean;
-  type: string;
+  /** ADD-01 (2026-11-30): the band the row stands in — its header, the band's label, on the band's first row (the family's label alone until then). */
+  band: COABand;
+  /** ADD-01: why an expense account stands apart — its code not placed in an expense section — or null. */
+  note: string | null;
+  /** ADD-01: the account's types and its "+ add a type", under its row. */
+  types: ReactNode;
   isEditing: boolean;
   isExpanded: boolean;
   isReclassifying: boolean;
@@ -762,10 +893,10 @@ function GroupedRow({
     <>
       {/* Group header */}
       {isFirst && (
-        <tr className="bg-bg-row">
+        <tr className="bg-bg-row" data-band={band.key}>
           <td colSpan={4} className="px-3 py-1.5">
             <span className="text-[10px] uppercase text-text-muted font-semibold tracking-wider">
-              {ACCOUNT_TYPE_LABELS[type] || type}
+              {band.label}
             </span>
           </td>
         </tr>
@@ -812,6 +943,7 @@ function GroupedRow({
             <>
               {account.name}
               {retired && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-700">retired</span>}
+              {note !== null && <div className="text-[11px] text-red-500" role="alert" data-account-apart>{note}</div>}
             </>
           )}
         </td>
@@ -900,6 +1032,8 @@ function GroupedRow({
           )}
         </td>
       </tr>
+      {/* ADD-01 (2026-11-30): the account's types, and its "+ add a type" */}
+      {types}
       {/* Reclassify form — a NEW journal entry; nothing old is edited. */}
       {isReclassifying && (
         <tr>
@@ -1071,6 +1205,91 @@ function GroupedRow({
           </td>
         </tr>
       )}
+    </>
+  );
+}
+
+/**
+ * ADD-01 (Alex, 2026-11-30 — "I need ability and confirmation that when I add new COA it will 100% update the data table"): an account's TYPES under
+ * its row — each type's code as the time sheet's COA cell renders it (ledger.ts segmentsOf → accountString.ts deriveAccountString: the book's
+ * letter, the account's code as the one reader reads it, the type's code; a type stands on no stop, so it has no Location — `typeCodeOf`) and its
+ * name; a retired type marked as a retired account is. Under an ACTIVE account, "+ add a type": a NAME box; Enter or the button posts
+ * { accountId, name } to the sub-accounts route as it stands — no code, so its nextSubCode gives it — and the answer stays on the account
+ * (typeAddedWords); a refusal is the route's own words.
+ */
+function AccountTypes({
+  account,
+  typeCodeOf,
+  types,
+  isAdding,
+  typeName,
+  typeSaving,
+  typeError,
+  typeDone,
+  onOpen,
+  onNameChange,
+  onCancel,
+  onSubmit,
+}: {
+  account: COAAccount;
+  typeCodeOf: (type: COAType) => string;
+  types: readonly COAType[];
+  isAdding: boolean;
+  typeName: string;
+  typeSaving: boolean;
+  typeError: string | null;
+  typeDone: string | null;
+  onOpen: (account: COAAccount) => void;
+  onNameChange: (name: string) => void;
+  onCancel: () => void;
+  onSubmit: (account: COAAccount) => void;
+}) {
+  return (
+    <>
+      {types.map((t) => (
+        <tr key={t.id} className={`bg-white${t.is_archived ? ' opacity-70' : ''}`} data-type={t.code} data-retired={t.is_archived ? 'true' : undefined}>
+          <td className="px-3 py-1 pl-8 font-mono text-[11px] text-text-secondary">{typeCodeOf(t)}</td>
+          <td colSpan={3} className="px-3 py-1 text-[11px] text-text-secondary">
+            {t.name}
+            {t.is_archived && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-700">retired</span>}
+          </td>
+        </tr>
+      ))}
+      {!account.is_archived && (isAdding ? (
+        <tr data-type-form={account.code}>
+          <td colSpan={4} className="px-3 py-1.5 pl-8">
+            <form onSubmit={(e) => { e.preventDefault(); onSubmit(account); }} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={typeName}
+                onChange={(e) => onNameChange(e.target.value)}
+                aria-label="Type name"
+                placeholder="name"
+                className="px-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep"
+                disabled={typeSaving}
+                autoFocus
+                data-type-name
+              />
+              <button type="submit" disabled={typeSaving} className="px-2 py-1 text-[10px] font-semibold bg-brand-gold text-white rounded hover:bg-brand-gold/90 disabled:opacity-50">
+                {typeSaving ? 'Adding…' : 'Add'}
+              </button>
+              <button type="button" onClick={onCancel} className="px-2 py-1 text-[10px] font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row">
+                Cancel
+              </button>
+            </form>
+            {typeError && <div className="text-xs text-red-500" role="alert" data-type-error>{typeError}</div>}
+          </td>
+        </tr>
+      ) : (
+        <tr data-type-add={account.code}>
+          <td colSpan={4} className="px-3 py-0.5 pl-8">
+            <button type="button" onClick={() => onOpen(account)} className="text-[10px] text-text-muted hover:text-brand-purple-deep" data-add-type>
+              {ADD_TYPE_WORDS}
+            </button>
+            {typeDone && <span className="ml-2 text-[11px] text-emerald-700" data-type-done>{typeDone}</span>}
+          </td>
+        </tr>
+      ))}
     </>
   );
 }

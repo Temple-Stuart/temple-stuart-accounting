@@ -67,6 +67,8 @@ import { DEFAULT_ROUTINE_FORM, EMPTY_LINE_FORM } from './types';
 interface Entity {
   id: string;
   name: string;
+  /** ADD-01 (2026-11-30): the book's type — the COA picker places each code in its section by it (/api/entities answers it). */
+  entity_type: string;
 }
 
 interface Props {
@@ -264,6 +266,7 @@ export default function RoutineCreateForm({ entities, defaultEntityId, onCreated
             <div className="font-semibold text-text-primary uppercase tracking-wide mb-1 text-xs">COA (optional)</div>
             <CoaSelect
               entityId={createForm.entity_id}
+              books={entities}
               value={createForm.coa_code ?? ''}
               onChange={(code) => setCreateForm({ ...createForm, coa_code: code })}
               className={inputClass}
@@ -322,6 +325,7 @@ export default function RoutineCreateForm({ entities, defaultEntityId, onCreated
               <div className={labelClass}>COA</div>
               <CoaSelect
                 entityId={createForm.entity_id}
+                books={entities}
                 value={l.coa_code}
                 onChange={(code) => setLine(i, { coa_code: code })}
                 className={inputClass}

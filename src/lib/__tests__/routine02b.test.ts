@@ -223,20 +223,20 @@ test('T4 the builder: start time (required) and end time in place of the hour an
 
 test('T5 the COA: the routine-level select is disabled, and says why, when a line carries the money; otherwise it works and the pair rule is said before the save; a line’s own COA is editable in its row; the book is not changeable, and says so', () => {
   const row = code(ROW);
-  assert.match(row, /<CoaSelect\n\s*entityId=\{form\.entity_id\}\n\s*value=\{form\.coa_code \?\? ''\}\n\s*onChange=\{\(code\) => setForm\(\{ \.\.\.form, coa_code: code \}\)\}\n\s*className=\{inputClass\}\n\s*disabled=\{planned\.from === 'lines'\}\n\s*data-routine-coa\n\s*\/>/);
+  assert.match(row, /<CoaSelect\n\s*entityId=\{form\.entity_id\}\n\s*books=\{entities\}\n\s*value=\{form\.coa_code \?\? ''\}\n\s*onChange=\{\(code\) => setForm\(\{ \.\.\.form, coa_code: code \}\)\}\n\s*className=\{inputClass\}\n\s*disabled=\{planned\.from === 'lines'\}\n\s*data-routine-coa\n\s*\/>/); // ADD-01 (2026-11-30) (PART 2): and the books — its book's type places each code in a section; no books line until then
   assert.match(row, /\{planned\.from === 'lines'\n\s*\? <div className="text-text-faint text-\[10px\] mt-1" data-routine-coa-lines>\{COA_ON_LINES_WORDS\}<\/div>\n\s*: \(form\.coa_code \?\? ''\) !== '' && \(form\.budget_amount \?\? ''\)\.trim\(\) === '' && <div className="text-amber-800 text-\[10px\] mt-1" data-routine-coa-needs-amount>\{COA_NEEDS_AMOUNT_WORDS\}<\/div>\}/);
   assert.equal(COA_ON_LINES_WORDS, 'the lines carry the money — set the account on each line');
   assert.equal(COA_NEEDS_AMOUNT_WORDS, 'an account needs its amount — enter the amount, or clear the account');
   assert.match(code('src/lib/operations/planMoney.ts'), /'an account needs its amount — enter the amount, or clear the account'/, 'the route’s own words');
   assert.match(code(COA_SELECT), /disabled\?: boolean;/);
-  assert.match(code(COA_SELECT), /<select value=\{value\} onChange=\{\(e\) => \(e\.target\.value === ADD_VALUE \? setAdding\(true\) : onChange\(e\.target\.value\)\)\} className=\{className\} disabled=\{disabled\} \{\.\.\.rest\}>/); // SHEET-03 (2026-11-29) (PART 4): "+ add an account" — picked, the add form opens (onChange(e.target.value) alone until then)
+  assert.match(code(COA_SELECT), /<select value=\{value\} onChange=\{\(e\) => \(e\.target\.value === ADD_VALUE \? openAdd\(\) : onChange\(e\.target\.value\)\)\} className=\{className\} disabled=\{disabled\} \{\.\.\.rest\}>/); // ADD-01 (2026-11-30): it opens on the book's first expense section (openAdd) — `setAdding(true)` until then · SHEET-03 (2026-11-29) (PART 4): "+ add an account" — picked, the add form opens (onChange(e.target.value) alone until then)
   // The book: disabled stays; the sentence beside it.
   assert.match(row, /disabled\n\s*title=\{BOOK_FIXED_WORDS\}\n\s*data-routine-book-select\n\s*>/);
   assert.match(row, /<div className="text-text-faint text-\[10px\] mt-1" data-routine-book-fixed>\{BOOK_FIXED_WORDS\}<\/div>/);
   assert.equal(BOOK_FIXED_WORDS, 'the book is moved on the time sheet — its ENTITY cell'); // EDIT-04 (2026-11-29): ENTITY moves a routine to another book (EDIT-03) — 'to move a routine to another book, end it and create it there' until then
   assert.doesNotMatch(code(PATCH_ROUTE), /data\.entity_id/, 'the PATCH’s edit writes no entity'); assert.equal((code(PATCH_ROUTE).match(/body\.entity_id/g) ?? []).length, 2, 'read by the book move alone — its type, then the book by id AND the caller'); // EDIT-03 (2026-11-29): ENTITY moves a routine to another book (routines/[id] PATCH, its own path) — /body\.entity_id|data\.entity_id/ refused until then; the Expenses form still says BOOK_FIXED_WORDS (its forms are not this change's)
   // A line's own COA: the line's row edits it (RoutineStepList inputCells) through the lines route, the same pair rule.
-  assert.match(code(LINES), /<CoaSelect\n\s*entityId=\{routine\.entity_id\}\n\s*value=\{form\.coa_code\}\n\s*onChange=\{\(code\) => setForm\(\{ \.\.\.form, coa_code: code \}\)\}\n\s*className=\{inputClass\}\n\s*\/>/, 'the line’s select, enabled');
+  assert.match(code(LINES), /<CoaSelect\n\s*entityId=\{routine\.entity_id\}\n\s*books=\{entities\}\n\s*value=\{form\.coa_code\}\n\s*onChange=\{\(code\) => setForm\(\{ \.\.\.form, coa_code: code \}\)\}\n\s*className=\{inputClass\}\n\s*\/>/, 'the line’s select, enabled'); // ADD-01 (2026-11-30) (PART 2): and the books — no books line until then
   assert.match(code(LINE_ROUTE), /const sent = editedPlanMoney\(body\.budget_amount, body\.coa_code, \{ amount: existing\.budget_amount, account: existing\.coa_code \}\);/);
   assert.match(comments(ROW), /ROUTINE-02b \(Alex, 2026-10-18\)/);
 });

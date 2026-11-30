@@ -37,7 +37,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { Routine, RoutineStep } from './types';
-import CoaSelect from './CoaSelect';
+import CoaSelect, { type CoaBook } from './CoaSelect';
 import { formatBudgetPerOccurrence } from './types';
 import { accountCell, type AccountCell, type AccountCellBook } from '@/lib/coa/accountCell';
 import { daysWords, frequencyWords, timeWords } from '@/lib/operations/rruleHelpers';
@@ -117,7 +117,7 @@ const NEW_LINE_ROW = 'new-line';
 interface Props {
   routine: Routine;
   /** The tab's entity list (useOperationsEntity) — each code is drawn against its book. */
-  entities: readonly AccountCellBook[];
+  entities: readonly (AccountCellBook & CoaBook)[]; // ADD-01 (2026-11-30): and each book's name — the COA picker reads its codes in it (CoaSelect books)
   onUpdate: () => void;
   /**
    * The routine's own cell, spanning `rowSpan` rows. `addLine` opens the new
@@ -337,6 +337,7 @@ export function RoutineStepList({ routine, entities, onUpdate, routineCell, read
         <div className={labelClass}>COA (optional)</div>
         <CoaSelect
           entityId={routine.entity_id}
+          books={entities}
           value={form.coa_code}
           onChange={(code) => setForm({ ...form, coa_code: code })}
           className={inputClass}

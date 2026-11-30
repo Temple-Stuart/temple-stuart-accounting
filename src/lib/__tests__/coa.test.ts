@@ -9,12 +9,12 @@ import {
   letterFor,
   parseCode,
   renderCode,
-  schemeHint,
+  // ADD-01 (2026-11-30): schemeHint is gone — the add forms say their section's line (sections.ts sectionLine); imported here until then
 } from '../coa/scheme';
 import { SEED_SETS, assertSeedSetsLaw, planSeed, seedSet, seedSetsFor } from '../coa/seedSets';
 import { addAccount, applySeed, renameAccount, retireAccount } from '../coa/accounts';
 import { planReclassification, postReclassification } from '../coa/reclassify';
-import { FakeChart } from './fakeChart';
+import { FakeChart } from './fakeChart'; import { sectionLine, sectionOf } from '../coa/sections'; // ADD-01 (2026-11-30): the add form's line is its section's
 
 // COA-01 — the chart of accounts is extendable in the product. Hermetic: the
 // scheme and the reclass plan are pure; add / rename / retire / seed run over
@@ -60,9 +60,9 @@ test('the scheme: the entity letter is the entity type\'s, the code is four digi
   assert.equal(FAMILY_RULES.expense.from, 5000);
   assert.equal(FAMILY_RULES.expense.to, 9999);
   assert.ok(EXPENSE_BLOCKS.B.some((b) => b.from === 6200 && b.to === 6299));
-  assert.match(schemeHint('sole_prop', 'expense'), /B-5000–B-9999/);
-  assert.match(schemeHint('sole_prop', 'expense'), /6200–6299 Fixed costs/);
-  assert.match(schemeHint('personal', 'asset'), /P-1000–P-1999 · Balance sheet/);
+  assert.equal(sectionLine('sole_prop', sectionOf('sole_prop', '1200')), 'Assets · B-1000–B-1999'); // ADD-01 (2026-11-30): the add form's line is the section's — schemeHint('sole_prop', 'expense') matched /B-5000–B-9999/ until then
+  assert.match(EXPENSE_BLOCKS.B.filter((b) => b.from === 6200 && b.to === 6299).map((b) => b.label).join(), /^Fixed costs/); // ADD-01 (2026-11-30): the blocks stay as the seeds' evidence, no line shows them — schemeHint('sole_prop', 'expense') matched /6200–6299 Fixed costs/ until then
+  assert.equal(sectionLine('personal', sectionOf('personal', '1200')), 'Assets · P-1000–P-1999'); // ADD-01 (2026-11-30): the add form's line is the section's — schemeHint('personal', 'asset') matched /P-1000–P-1999 · Balance sheet/ until then
 });
 
 test('add rejects a bad code: the wrong letter, not four digits, outside every family, outside its family\'s range', () => {
