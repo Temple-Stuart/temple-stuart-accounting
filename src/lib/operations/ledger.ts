@@ -2109,7 +2109,7 @@ export interface ExpenseValues {
   readonly tag: string | null;
   /** SHEET-01: the record's NOTES, trimmed, or null. SHEET-02 (2026-11-29): its LOGGED MIN stood below — gone with its column. */
   readonly notes: string | null;
-  /** SHEET-02 (2026-11-29) (PART 2): the day the one-off ends ('YYYY-MM-DD') — its START DATE when END DATE was left blank, else the later day typed. */
+  /** SHEET-02 (2026-11-29) (PART 2): the day the one-off ends ('YYYY-MM-DD') — its START DATE when END DATE was left blank, else the later day typed. RECUR-01 (2026-11-30): on a recurring row, its START DATE — the day its END TIME is read on; its last day is `until`. */
   readonly endDate: string;
   /** SHEET-02 (2026-11-29) (PART 3): a recurring row's rule — FREQUENCY compiled at the row's clock and day (frequencyRuleOf); null on a one-time row. */
   readonly rule: string | null;
@@ -2117,6 +2117,8 @@ export interface ExpenseValues {
   readonly covers: LedgerCovers | null;
   /** ROWPLACE-01 (Alex, 2026-11-30): the row's own place — its three boxes read by rowPlaceInput — or null: none. */
   readonly place: string | null;
+  /** RECUR-01 (Alex, 2026-11-30): a recurring row's END DATE as typed — the plan's LAST DAY (one equal to its START DATE is a plan of one day); null when left blank — a plan with no end; null on a one-time row. */
+  readonly until: string | null;
 }
 
 export type ExpenseInputResult = { readonly ok: true; readonly value: ExpenseValues } | { readonly ok: false; readonly field: ExpenseField; readonly message: string };
@@ -2260,8 +2262,10 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     if (first !== draft.day) return refuseExpense('frequency', RECURRING_START_WORDS(frequencyWords(compiled.rule, draft.day), draft.day, first));
     rule = compiled.rule;
   } else if (draft.frequency.trim() !== '') return refuseExpense('frequency', FREQUENCY_ONE_TIME_WORDS);
-  // SHEET-03 (Alex, 2026-11-29): a plan has no END DATE yet — one typed on a recurring row is refused by name (dropped without a word until then).
-  if (rule !== null && draft.endDate.trim() !== '') return refuseExpense('endDate', RECURRING_END_DATE_WORDS);
+  // RECUR-01 (Alex, 2026-11-30): ON A RECURRING ROW, END DATE IS THE PLAN'S LAST DAY — read above as on a one-time row (a day, not before START DATE); one equal to its
+  // START DATE is a plan of one day; blank, a plan with no end. It need not be a day the rule falls on: end_date bounds the rule's days, as for every plan (ROUTINE-02a).
+  // SHEET-03 (2026-11-29) refused it by name until then (RECURRING_END_DATE_WORDS).
+  const until = rule !== null && draft.endDate.trim() !== '' ? endDate : null;
   // SHEET-03: COVERS FROM and COVERS TO — a booking's days: both or neither, each a day, COVERS TO after COVERS FROM (in the routes' words), a one-time row's alone.
   const coversFrom = draft.coversFrom.trim();
   const coversTo = draft.coversTo.trim();
@@ -2346,7 +2350,7 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
       name, amount, coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: allDay || ahead || note === '' ? null : note, items, ahead, // SHEET-04 (2026-11-30): a stop that takes no record holds no record's note — its ITEMS are `items`
-      minutes, tag, notes: notes === '' ? null : notes, endDate, rule, covers, place: place.kind === 'place' ? place.place : null, // ROWPLACE-01 (2026-11-30): the row's own place, or none
+      minutes, tag, notes: notes === '' ? null : notes, endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until, // ROWPLACE-01 (2026-11-30): the row's own place, or none · RECUR-01 (2026-11-30): a recurring row's endDate its START DATE, its last day `until`
     },
   };
 }
@@ -2363,7 +2367,7 @@ export const oneOffBody = (v: ExpenseValues): RoutineForm => ({
   // PASTE-03 (2026-11-28): ALL DAY — a charge on its date: role all_day and NO clock — no hour, no minute, no start time — the create route derives it (rruleHelpers.ts allDayTimeInput).
   byhour: v.allDay ? '' : v.time.slice(0, 2), byminute: v.allDay ? '' : v.time.slice(3, 5), timezone: v.zone,
   ideal_time_label: '', fail_threshold_minutes: '0', role: v.allDay ? 'all_day' : 'place',
-  start_date: v.day, end_date: v.rule === null ? v.endDate /* SHEET-02 (2026-11-29) (PART 2): the day it ends — its START DATE, or the later day typed; '' (the route's start day) until then */ : '' /* SHEET-02 (2026-11-29) (PART 3): a plan with no end */, start_time: v.allDay ? '' : v.time, end_time: v.rule === null || v.allDay ? '' : planEndTime(v), is_active: true,
+  start_date: v.day, end_date: v.rule === null ? v.endDate /* SHEET-02 (2026-11-29) (PART 2): the day it ends — its START DATE, or the later day typed; '' (the route's start day) until then */ : v.until === null ? '' /* SHEET-02 (2026-11-29) (PART 3): a plan with no end — the route reads '' as none */ : v.until /* RECUR-01 (2026-11-30): the plan's last day */, start_time: v.allDay ? '' : v.time, end_time: v.rule === null || v.allDay ? '' : planEndTime(v), is_active: true,
   budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: v.location, // COALEVELS-01 (2026-11-27): the stop's Location, or null — not said (`location` beside it is the venue's text)
   place: v.place, // ROWPLACE-01 (2026-11-30): the row's own place, or null — the routines POST reads it by the one place rule (stay.ts readPlace)
   covers_from: v.covers === null ? '' : v.covers.from, covers_to: v.covers === null ? '' : v.covers.to, // SHEET-03 (2026-11-29): a booking's days — '' for none, read by the route as null
@@ -3046,8 +3050,7 @@ export const COVERS_ONE_BLANK_WORDS = `type both days — ${headWordOf('coversFr
 export const COVERS_REPEAT_WORDS = 'a booking does not repeat — take its COVERS off first';
 /** COVERS on a recurring "+ expense" row (Alex's words). */
 export const COVERS_RECURRING_WORDS = 'a booking does not repeat — leave COVERS blank on a recurring row';
-/** An END DATE on a recurring "+ expense" row (Alex's words) — dropped without a word until SHEET-03. */
-export const RECURRING_END_DATE_WORDS = `a plan has no ${headWordOf('endDate')} yet — leave ${headWordOf('endDate')} blank on a recurring row`;
+// RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS stood here — SHEET-03's refusal of an END DATE on a recurring row; it is the plan's last day now.
 
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
 export const PLAN_CELLS = ['start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget', 'coversFrom', 'coversTo'] as const satisfies readonly TypedColumn[]; // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — a booking's days, a one-off's own · SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY — the row's own place

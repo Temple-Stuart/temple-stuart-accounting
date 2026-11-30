@@ -44,7 +44,7 @@ import { addExpenseAccount } from '../../components/workbench/operations/ledger/
 import {
   COVERS_BOX_WORDS, COVERS_ONE_BLANK_WORDS, COVERS_RECURRING_WORDS, COVERS_REPEAT_WORDS, EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, LEDGER_COLUMNS,
   LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, MONEY_HEAD_WORDS, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, NO_MONEY_FILTER, NO_VALUE_FILTER, PLAN_CELLS,
-  AMOUNT_ZERO_WORDS, RECURRING_END_DATE_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, boxTextOf, budgetCellWords, endDateBeforeWords, lengthMinutesOf, cellCentsOf, cellOpens, cellWordsOf, columnKind, coversDaysOf, coversPickOf,
+  AMOUNT_ZERO_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, boxTextOf, budgetCellWords, endDateBeforeWords, lengthMinutesOf, cellCentsOf, cellOpens, cellWordsOf, columnKind, coversDaysOf, coversPickOf, // RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS imported here until then — the refusal is lifted
   coversPickText, coversUnreadWords, dailyCostCentsOf, dayTypedWords, expenseInput, headWordOf, ledgerCsv, ledgerOf, oneOffBody, planCellWrite,
   planMinutesOf, routineClocksOf, routineSchedulesOf, sortRows, type LedgerEditingPlan, type LedgerInput, type LedgerSheetRow,
 } from '../operations/ledger';
@@ -266,9 +266,9 @@ test('P1-T7 "+ expense": COVERS FROM and COVERS TO after BUDGET — both or neit
   assert.equal(COVERS_RECURRING_WORDS, 'a booking does not repeat — leave COVERS blank on a recurring row');
   assert.deepEqual(read(weekly), { ok: false, field: 'coversFrom', message: COVERS_RECURRING_WORDS });
   assert.ok(read({ ...weekly, coversFrom: '', coversTo: '' }).ok, 'a recurring row with no COVERS, as before');
-  // An END DATE on a recurring row: refused by name (dropped without a word until now).
-  assert.equal(RECURRING_END_DATE_WORDS, 'a plan has no END DATE yet — leave END DATE blank on a recurring row');
-  assert.deepEqual(read({ ...weekly, coversFrom: '', coversTo: '', endDate: '2027-07-05' }), { ok: false, field: 'endDate', message: RECURRING_END_DATE_WORDS });
+  // An END DATE on a recurring row: the plan's last day — RECUR-01 (2026-11-30); refused by name (RECURRING_END_DATE_WORDS) until then, dropped without a word before that.
+  const lastDay = read({ ...weekly, coversFrom: '', coversTo: '', endDate: '2027-07-05' }); // RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS — 'a plan has no END DATE yet — leave END DATE blank on a recurring row' — pinned here until then
+  assert.ok(lastDay.ok && lastDay.value.until === '2027-07-05' && lastDay.value.endDate === lastDay.value.day && oneOffBody(lastDay.value).end_date === '2027-07-05', 'its last day: `until`, sent as end_date; endDate its START DATE'); // RECUR-01 (2026-11-30): { ok: false, field: 'endDate', message: RECURRING_END_DATE_WORDS } until then
   assert.ok(read({ endDate: '2027-06-29' }).ok, 'a one-time row keeps its later END DATE');
   // The blank row draws the two boxes after BUDGET's; DAYS and DAILY COST are worked out once it is saved.
   const f = code(FORM);

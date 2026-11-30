@@ -504,7 +504,7 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
   assert.deepEqual(named, ['end', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' fourth until then
   assert.equal(refusedOn({ vendorName: 'Cove Kayaks', ...bad, note: 'two\u0001paddles' })[0], 'note', 'ITEMS before all four');
   const v = valueOf({ vendorName: 'Cove Kayaks', ...fixed, actual: '7.50', stars: '4', note: 'two paddles' });
-  assert.deepEqual(Object.keys(v).slice(-7), ['minutes', 'tag', 'notes', 'endDate', 'rule', 'covers', 'place']); // ROWPLACE-01 (2026-11-30): and the row's own place, last — slice(-6), ending on 'covers', until then · SHEET-03 (2026-11-29) (PART 1): and the booking's days, last · SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then
+  assert.deepEqual(Object.keys(v).slice(-8), ['minutes', 'tag', 'notes', 'endDate', 'rule', 'covers', 'place', 'until']); // ROWPLACE-01 (2026-11-30): and the row's own place, last — slice(-6), ending on 'covers', until then · SHEET-03 (2026-11-29) (PART 1): and the booking's days, last · SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then · RECUR-01 (2026-11-30): and a recurring row's last day, last — slice(-7), ending on 'place', until then
   assert.deepEqual([v.minutes, v.tag, v.notes], [90, 'cove.kayaks', 'calm water']);
   assert.deepEqual(recordBody(v, 'line-kayak'), {
     kind: 'routine_line', id: 'line-kayak', instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: 750, rating: 4, note: 'two paddles', notes: 'calm water', actual_minutes: null,
