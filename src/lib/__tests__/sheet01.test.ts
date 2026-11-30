@@ -777,7 +777,7 @@ test('T26 the form: "+ expense" opens and shuts the row; the cells drawn from th
   assert.match(f, /const listed = await readJson\('\/api\/operations\/vendor-directory'\);\n\s*if \(!live\) return;\n\s*if \(!listed\.ok\) \{ setVendorsRead\(\{ kind: 'failed', words: vendorsUnreadWords\(listed\.words\) \}\); return; \}\n\s*const read = vendorsOf\(listed\.value\);/);
   assert.match(f, /setVendorsRead\(read\.ok \? \{ kind: 'read', vendors: read\.vendors \} : \{ kind: 'failed', words: vendorsUnreadWords\(read\.words\) \}\);/);
   assert.doesNotMatch(f, /useDirectory/, 'the Budget’s directory reader is read no more');
-  assert.match(f, /const read = await readStays\(draft\.day\);\n\s*if \(!live\) return;\n\s*setTripRead\(read\.ok \? \{ kind: 'read', covering: read\.value\.covering \} : \{ kind: 'failed', words: read\.words \}\);/);
+  assert.match(f, /const read = await readStays\(draft\.day\);\n\s*if \(!live\) return;\n\s*setTripRead\(read\.ok \? \{ kind: 'read', day: draft\.day, covering: read\.value\.covering, stays: read\.value\.stays \} : \{ kind: 'failed', words: read\.words \}\);/); // HANDOFF-01 (2026-11-30): and the day it was read for, and every trip — `{ kind: 'read', covering }` until then
   assert.match(f, /\}, \[reads\]\);/);
   assert.match(f, /\}, \[draft\.day, reads\]\);/);
   // TRIP ENDS follows DATE, in its box — never a hidden choice.
@@ -785,16 +785,16 @@ test('T26 the form: "+ expense" opens and shuts the row; the cells drawn from th
   assert.ok(f.includes('<ColumnBox column="date" value={draft.day} onChange={setDay} />')); // EDIT-01 (2026-11-28): DATE's box is ColumnBox's — handed setDay, so TRIP ENDS still follows it
   // The save.
   const save = f.slice(f.indexOf('const save = async () => {'), f.indexOf('const onKeyDown = ('));
-  assert.match(save, /if \(tripRead\.kind === 'failed'\) \{ refuse\('city', tripRead\.words\); return; \}\n\s*if \(tripRead\.kind !== 'read'\) \{ refuse\('city', STAY_LOADING_WORDS\); return; \}\n\s*if \(tripRead\.covering === null\) \{\n\s*const read = rowTripInput\(trip, draft\.day\);\n\s*if \(read\.kind === 'refused'\) \{ refuse\(read\.field, read\.message\); return; \}\n\s*if \(read\.kind === 'add'\) tripToAdd = read;/);
+  assert.match(save, /if \(tripRead\.kind === 'failed'\) \{ refuse\('city', tripRead\.words\); return; \}\n\s*if \(tripRead\.kind !== 'read' \|\| tripRead\.day !== draft\.day\) \{ refuse\('city', STAY_LOADING_WORDS\); return; \}\n\s*const plan = rowTripPlan\(trip, draft\.day, tripRead\.stays\);\n\s*if \(plan\.kind === 'refused'\) \{ refuse\(plan\.field, plan\.message\); return; \}\n\s*if \(plan\.kind === 'add' \|\| plan\.kind === 'handOff'\) tripToAdd = plan\.add;/); // HANDOFF-01 (2026-11-30): the boxes read on every day by the row's plan (rowTripPlan) — read only while no trip covered DATE (rowTripInput) until then
   assert.equal(countOf(save, /\bcreateStay\(/g), 1);
-  assert.match(save, /if \(tripToAdd !== null\) \{[\s\S]*?added = await createStay\(\{ place: tripToAdd\.place, starts_on: tripToAdd\.startsOn, ends_on: tripToAdd\.endsOn \}\);[\s\S]*?\} else \{\n\s*done\.push\(\{ step: 'trip', state: 'not asked', words: '' \}\);/, 'the trip only on add; else not asked');
+  assert.match(save, /if \(tripToAdd !== null\) \{[\s\S]*?added = await createStay\(\{ place: tripToAdd\.place, starts_on: tripToAdd\.startsOn, ends_on: tripToAdd\.endsOn \}, tripToAdd\.handOff\);[\s\S]*?\} else \{\n\s*done\.push\(\{ step: 'trip', state: 'not asked', words: '' \}\);/, 'the trip only on add or a hand-off; else not asked'); // HANDOFF-01 (2026-11-30): and the hand-off asked with it — `createStay({ … })` alone until then
   assert.match(save, /if \(vendorsRead\.kind === 'reading'\) \{ refuse\('vendor', VENDORS_LOADING_WORDS\); return; \}\n\s*if \(vendorsRead\.kind === 'failed'\) \{ refuse\('vendor', vendorsRead\.words\); return; \}\n\s*const picked = pastedVendorOf\(typed, \{ id: draft\.book \}, vendorsRead\.vendors\);/, 'never guessed while unread');
   assert.match(save, /carries = own\.instagram_tag;/, 'what the vendor carries is the directory’s, as read');
   assert.match(save, /if \(v\.minutes !== null\) \{\n\s*const timed = await setLineMinutes\(line\.value\.lineId, v\.minutes\);[\s\S]*?\} else \{\n\s*done\.push\(\{ step: 'minutes', state: 'not asked', words: '' \}\);/);
   assert.equal(countOf(save, /\bsetVendorTag\(/g), 1);
   assert.match(save, /\} else if \(carries !== null\) \{\n\s*done\.push\(\{ step: 'tag', state: 'stands', words: instagramTagKey\(carries\) === instagramTagKey\(v\.tag\) \? TAG_SAME_WORDS\(v\.tag\) : TAG_STANDS_WORDS\(carries\) \}\);\n\s*\} else \{\n\s*const tagged = await setVendorTag\(onStop, v\.tag\);/, 'the tag only on a vendor that carries none');
   inOrder(save, [
-    'rowTripInput(trip, draft.day)', 'pastedVendorOf(typed', 'expenseInput({ ...draft, vendorId, vendorName }, zone, new Date())', 'createStay(', 'createOneOff(oneOffBody(v))', 'readOneOffLine(created.value.routineId)',
+    'rowTripPlan(trip, draft.day, tripRead.stays)', /* HANDOFF-01 (2026-11-30): 'rowTripInput(trip, draft.day)' until then */ 'pastedVendorOf(typed', 'expenseInput({ ...draft, vendorId, vendorName }, zone, new Date())', 'createStay(', 'createOneOff(oneOffBody(v))', 'readOneOffLine(created.value.routineId)',
     'setLineMinutes(line.value.lineId, v.minutes)', 'addVendor(v.bookId, v.vendor.name)', 'setVendor(vendorBody(v, line.value.lineId, onStop))', 'setVendorTag(onStop, v.tag)', 'setStopRecord(recordBody(v, line.value.lineId))',
     'setOutcome(done);', 'setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book }));', 'setVendorTyped(\'\');', 'setTrip(EMPTY_ROW_TRIP);', 'setReads((n) => n + 1);', 'onWritten(v.day);',
   ], 'the save');

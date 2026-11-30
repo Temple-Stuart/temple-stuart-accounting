@@ -427,7 +427,7 @@ test('T7 ledgerWrites: the one-off, its line read back, the vendor added, the ve
   // SHEET-01 (2026-11-28): the blank row's save, in EXPENSE_STEPS' order — the trip first, END's minutes after the line, the tag after the vendor; the five steps until then.
   inOrder(f, [
     'const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());', 'if (!read.ok) { refuse(read.field, read.message); return; }',
-    'added = await createStay({ place: tripToAdd.place, starts_on: tripToAdd.startsOn, ends_on: tripToAdd.endsOn });', "if (!added.ok) { failed('trip', added.message); return; }", "done.push({ step: 'trip', state: 'written', words: '' });", "done.push({ step: 'trip', state: 'not asked', words: '' });",
+    'added = await createStay({ place: tripToAdd.place, starts_on: tripToAdd.startsOn, ends_on: tripToAdd.endsOn }, tripToAdd.handOff);', /* HANDOFF-01 (2026-11-30): and the hand-off asked with it — no second argument until then */ "if (!added.ok) { failed('trip', added.message); return; }", "done.push({ step: 'trip', state: 'written', words: '' });", "done.push({ step: 'trip', state: 'not asked', words: '' });",
     'const created = await createOneOff(oneOffBody(v));', "if (!created.ok) { failed('stop', created.words); return; }", "done.push({ step: 'stop', state: 'written', words: '' });",
     'const line = await readOneOffLine(created.value.routineId);', "if (!line.ok) { failed('line', line.words); return; }",
     'const timed = await setLineMinutes(line.value.lineId, v.minutes);', "if (!timed.ok) { failed('minutes', timed.words); return; }", "done.push({ step: 'minutes', state: 'not asked', words: '' });",
