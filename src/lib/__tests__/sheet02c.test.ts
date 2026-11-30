@@ -172,7 +172,7 @@ test('T3 "+ expense": a one-time row’s END TIME read on its END DATE — 24 ho
   assert.ok(overnight.ok && overnight.value.minutes === 420 && overnight.value.endDate === '2027-05-04', 'END DATE blank: an END before its START ends the next day, as before');
   assert.deepEqual(read({ endDate: '2027-05-02', end: '20:00' }), { ok: false, field: 'endDate', message: endDateBeforeWords('2027-05-03', '2027-05-02') });
   // A recurring row: END TIME on its own day — two hours, not a day and two.
-  const recurring = read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', end: '20:30' }); // SHEET-03 (2026-11-29): no END DATE — one on a recurring row is refused by name now (RECURRING_END_DATE_WORDS, sheet03.test.ts); `endDate: '2027-05-04'` until then
+  const recurring = read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', end: '20:30' }); // SHEET-03 (2026-11-29): no END DATE — one on a recurring row is refused by name now (RECURRING_END_DATE_WORDS, sheet03.test.ts); `endDate: '2027-05-04'` until then · RECUR-01 (2026-11-30): an END DATE on a recurring row is the plan's last day now (`until`, recur01.test.ts); this row still types none
   assert.ok(recurring.ok);
   assert.equal(recurring.value.minutes, 120);
   assert.deepEqual(read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', end: '18:30' }), /* SHEET-03 (2026-11-29): no END DATE, as above */ { ok: false, field: 'end', message: END_AT_START_WORDS }, 'a recurring row at its START: refused, as before');
