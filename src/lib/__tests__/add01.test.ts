@@ -5,6 +5,8 @@
  *
  * PART 1 — the sections' pure rule (src/lib/coa/sections.ts), the add route (POST /api/chart-of-accounts) read as the repo reads its routes, and the
  * three add forms — the Chart of accounts page, the time sheet's CATEGORY, Bookkeeping's new-account form — read as it reads its pages.
+ * PART 2 — the Chart of accounts page's bands (the expense family in the book's sections, an empty one saying so), each account's types under it
+ * and "+ add a type", and the pick list's optgroups (CoaSelect.tsx) — through one placement rule (sections.ts standInSections → sectionOf).
  *
  * Made-up accounts and names only: "8810 Ferry Fares", "Island Transport", "Harbor Hostel".
  */
@@ -16,11 +18,13 @@ Object.assign(globalThis, { React }); // the pickers are drawn — their JSX rea
 import { code } from '../sourceText';
 import { FAMILY_RULES, familyOfCode } from '../coa/scheme';
 import {
-  FROM_SECTION_WORDS, NOT_JSON_WORDS, addedWords, justTakenWords, nextCode, noNumberLeftWords, notSectionWords, sectionLine, sectionOf, sectionsFor, unreadableCodeWords,
-  type Section,
+  FROM_SECTION_WORDS, NOT_JSON_WORDS, NO_ACCOUNTS_WORDS, addedWords, justTakenWords, nextCode, noNumberLeftWords, notExpenseSectionWords, notSectionWords, sectionLine, sectionOf, sectionsFor,
+  standInSections, unreadableCodeWords, type Section,
 } from '../coa/sections';
+import { ADD_TYPE_WORDS, nextSubCode, typeAddedWords } from '../coa/subAccounts';
+import { deriveAccountString } from '../accountString';
 import { readChartCode } from '../budget/reportInputs';
-import CoaSelect, { ADD_ACCOUNT_WORDS, ADD_NAME_WORDS, ADD_SECTION_WORDS } from '../../components/workbench/operations/routines/CoaSelect';
+import CoaSelect, { ADD_ACCOUNT_WORDS, ADD_NAME_WORDS, ADD_SECTION_WORDS, readInCodeOrder } from '../../components/workbench/operations/routines/CoaSelect';
 import { addExpenseAccount } from '../../components/workbench/operations/ledger/ledgerWrites';
 
 const RULE = 'src/lib/coa/sections.ts';
@@ -215,12 +219,12 @@ test('P1-T5 the three add forms send { entityId, section, name } and carry no CO
   assert.deepEqual([ADD_ACCOUNT_WORDS, ADD_SECTION_WORDS, ADD_NAME_WORDS], ['+ add an account', 'SECTION', 'NAME']);
   const picker = code(PICKER);
   assert.doesNotMatch(picker, /data-coa-add-code|ADD_CODE_WORDS|setCode\(/, 'no CODE box');
-  assert.match(picker, /const addSections = adds === undefined \? null : sectionsFor\(adds\.entityType\)\.filter\(\(s\) => s\.family === 'expense'\);/);
+  assert.match(picker, /const addSections = adds === undefined \|\| book === null \|\| book === undefined \? null : sectionsFor\(book\.entity_type\)\.filter\(\(s\) => s\.family === 'expense'\);/); // PART 2: the type is the box's book's (`books`) — adds.entityType until then
   assert.match(picker, /setSection\(addSections\[0\]\.key\);\n\s*setAdding\(true\);/, 'it opens on the first expense section');
   assert.match(picker, /<select value=\{section\} onChange=\{\(e\) => setSection\(e\.target\.value\)\} onKeyDown=\{addKeys\} aria-label=\{ADD_SECTION_WORDS\} className=\{className\} disabled=\{sending\} data-coa-add-section>\n\s*\{addSections\.map\(\(s\) => <option key=\{s\.key\} value=\{s\.key\}>\{s\.label\}<\/option>\)\}\n\s*<\/select>/);
-  assert.match(picker, /\{sectionLine\(adds\.entityType, s\)\}/, 'the line is the picked section’s');
+  assert.match(picker, /\{sectionLine\(book\.entity_type, s\)\}/, 'the line is the picked section’s'); // PART 2: the book's type — adds.entityType until then
   assert.ok(picker.includes('const added = await adds.add(entityId, section, name.trim());'));
-  assert.match(renderToStaticMarkup(React.createElement(CoaSelect, { entityId: 'book-p', value: '', onChange: () => undefined, adds: { entityType: 'personal', add: async () => ({ ok: false as const, words: 'no add in a drawing' }), onAdded: () => undefined } })), /<option value="\+add">\+ add an account<\/option><\/select>$/, 'the add choice still last');
+  assert.match(renderToStaticMarkup(React.createElement(CoaSelect, { entityId: 'book-p', value: '', onChange: () => undefined, books: [{ id: 'book-p', name: 'Personal', entity_type: 'personal' }], adds: { add: async () => ({ ok: false as const, words: 'no add in a drawing' }), onAdded: () => undefined } })), /<option value="\+add">\+ add an account<\/option><\/select>$/, 'the add choice still last');
   // The Chart of accounts page: SECTION and NAME, Sub as before; the family select and the CODE box gone; the answer on the form.
   const page = code(PAGE);
   assert.match(flat(page), /body: JSON\.stringify\(\{ entityId, section: addForm\.section, name: addForm\.name, \.\.\.\(addForm\.subType\.trim\(\) \? \{ subType: addForm\.subType\.trim\(\) \} : \{\}\), \}\),/);
@@ -241,4 +245,109 @@ test('P1-T5 the three add forms send { entityId, section, name } and carry no CO
   // Every mounted POST to the chart route sends a section — the one file that does not is imported nowhere (ChartOfAccountsSection.tsx, reported).
   for (const f of [WRITERS, PAGE, SPENDING]) assert.match(code(f), /section/, f);
   assert.match(code('src/components/dashboard/ChartOfAccountsSection.tsx'), /fetch\('\/api\/chart-of-accounts', \{/, 'the dead form still posts its old body — not touched');
+});
+
+// ── PART 2 · THE SECTIONS ON THE CHART PAGE; TYPES; THE PICK LIST ─────────────
+
+/** A personal book's accounts, made up: two in Personal Expenses, one in Personal Travel, one whose saved code carries another book's letter. */
+const P_BOOK = { id: 'book-p', name: 'Personal', entity_type: 'personal' } as const;
+const P_ACCOUNTS = [
+  { code: '9300', name: 'Harbor Hostel' },
+  { code: '8820', name: 'Island Transport' },
+  { code: 'B-7100', name: 'Island Transport' },
+  { code: '8810', name: 'Ferry Fares' },
+] as const;
+
+test('P2-T1 the bands: the expense family stands in the book’s expense sections, in order, each band named by its line; a section the book holds no account in says "no accounts yet"; an expense account whose code cannot be placed stands apart, its reason on its row; the other families as before', () => {
+  assert.equal(NO_ACCOUNTS_WORDS, 'no accounts yet');
+  // The one placement rule: each account by sectionOf over its code read — the sections in order, an unread code apart.
+  const stood = standInSections('personal', readInCodeOrder(P_ACCOUNTS, P_BOOK), (r) => r.digits);
+  assert.deepEqual(stood.sections.map((g) => [g.section.key, g.accounts.map((r) => r.a.code)]), [['asset', []], ['liability', []], ['equity', []], ['revenue', []], ['personal_expenses', ['8810', '8820']], ['personal_travel', ['9300']]]);
+  assert.deepEqual(stood.apart.map((r) => r.a.code), ['B-7100'], 'a P book cannot read a B- code: it stands apart, in no section');
+  assert.deepEqual(standInSections('personal', ['8820', '8810'], (c) => c).sections.find((g) => g.section.key === 'personal_expenses')?.accounts, ['8820', '8810'], 'each section keeps the accounts’ own order');
+  assert.equal(notExpenseSectionWords('4100', 'Revenue'), 'code 4100 sits in Revenue, not an expense section — fix it on the chart first');
+  // The page: the bands from the one rule, over the rows shown and over every account (retired too) for "no accounts yet".
+  const page = code(PAGE);
+  assert.ok(page.includes('const book = toReportEntity({ id: entityId, name: entityName, entity_type: entityType });'));
+  assert.ok(page.includes('const digitsOf = (a: COAAccount): string | null => { const read = readChartCode(a.code, book); return read.ok ? read.code : null; };'), 'each code read by the one reader');
+  assert.ok(page.includes('const standShown = standInSections(entityType, displayAccounts.filter(isExpense), digitsOf);'));
+  assert.ok(page.includes('const standAll = standInSections(entityType, accounts.filter(isExpense), digitsOf);'), 'a section with no account — retired ones counted');
+  assert.match(flat(page), /return rows\.length > 0 \? \[\{ key: family, label: ACCOUNT_TYPE_LABELS\[family\], rows, emptyWords: null \}\] : \[\];/, 'the other families as before');
+  assert.match(flat(page), /return g\.accounts\.length > 0 \|\| held === 0 \? \[\{ key: g\.section\.key, label: sectionLine\(entityType, g\.section\), rows: g\.accounts, emptyWords: held === 0 \? NO_ACCOUNTS_WORDS : null \}\] : \[\];/);
+  assert.match(flat(page), /const apart = \[\.\.\.standShown\.apart, \.\.\.standShown\.sections\.filter\(\(g\) => g\.section\.family !== 'expense'\)\.flatMap\(\(g\) => g\.accounts\)\];/);
+  assert.match(flat(page), /if \(digits === null\) return unreadableCodeWords\(a\.code\); const section = sectionOf\(entityType, digits\); return section\.family === 'expense' \? null : notExpenseSectionWords\(a\.code, section\.label\);/, 'why it stands apart, by name');
+  assert.doesNotMatch(page, /const grouped = |ACCOUNT_TYPE_LABELS\[type\]/, 'no family-only grouping, no family header by type');
+  // The band's header names it on its first row; an empty section's band says so; a row standing apart says why.
+  assert.match(flat(page), /\{isFirst && \( <tr className="bg-bg-row" data-band=\{band\.key\}> <td colSpan=\{4\} className="px-3 py-1\.5"> <span className="[^"]*"> \{band\.label\} <\/span>/);
+  assert.match(flat(page), /<tr data-band-empty=\{band\.key\}> <td colSpan=\{4\} className="[^"]*">\{band\.emptyWords\}<\/td> <\/tr>/);
+  assert.match(page, /\{note !== null && <div className="text-\[11px\] text-red-500" role="alert" data-account-apart>\{note\}<\/div>\}/);
+});
+
+test('P2-T2 each account’s types under it — the type’s code as the time sheet’s COA cell renders it (the book’s letter, the account’s code read, the type’s code; no Location), its name, a retired type marked as a retired account is; the types read through the sub-accounts route as it stands, retired too', () => {
+  const page = code(PAGE);
+  assert.ok(page.includes("const res = await fetch(`/api/chart-of-accounts/sub-accounts?entity_id=${encodeURIComponent(entityId)}&include_archived=true`);"), 'the route as it stands, every type');
+  assert.ok(page.includes('useEffect(() => { fetchAccounts(); fetchAllCoa(); fetchTypes(); }, [fetchAccounts, fetchAllCoa, fetchTypes]);'));
+  assert.ok(page.includes('typeCodeOf={(t) => (digits === null ? BLANK : deriveAccountString({ entityType, code: digits, subType: t.code }))}'), 'the COA cell’s own rule');
+  assert.ok(page.includes('types={types.filter((t) => t.accountId === account.id)}'), 'each account its own types');
+  // The COA cell (ledger.ts segmentsOf) renders through the same function and parts — a type has no stop, so no Location.
+  assert.match(code('src/lib/operations/ledger.ts'), /code: deriveAccountString\(\{ entityType, locationCode, code: l\.code, subType: type \}\)/, 'the time sheet’s COA cell');
+  assert.equal(deriveAccountString({ entityType: 'personal', code: '8810', subType: '10' }), deriveAccountString({ entityType: 'personal', locationCode: null, code: '8810', subType: '10' }));
+  assert.equal(deriveAccountString({ entityType: 'personal', code: '8810', subType: '10' }), 'P-8810-10');
+  // The rows: the code, the name, a retired one dimmed and marked — as a retired account's row is.
+  assert.match(flat(page), /<tr key=\{t\.id\} className=\{`bg-white\$\{t\.is_archived \? ' opacity-70' : ''\}`\} data-type=\{t\.code\} data-retired=\{t\.is_archived \? 'true' : undefined\}>/);
+  assert.match(flat(page), /\{t\.name\} \{t\.is_archived && <span className="[^"]*">retired<\/span>\}/);
+  assert.match(page, /\{retired && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1\.5 py-0\.5 text-\[9px\] font-mono uppercase tracking-wider text-amber-700">retired<\/span>\}/, 'the mark a retired account carries');
+  assert.ok(page.indexOf('{types}') > page.indexOf('data-account={account.code} data-retired=') && page.indexOf('{types}') < page.indexOf('{isReclassifying && ('), 'under the account’s own row, before its forms');
+});
+
+test('P2-T3 "+ add a type" under each ACTIVE account: a NAME; Enter or the button posts { accountId, name } with no code — the route’s nextSubCode gives it; the answer on the account, a refusal in the route’s words', () => {
+  assert.equal(ADD_TYPE_WORDS, '+ add a type');
+  assert.equal(typeAddedWords('Island Transport', 'P-8810', 'Ferry Fares', '10'), 'Island Transport added under P-8810 Ferry Fares as 10');
+  assert.deepEqual([nextSubCode([]), nextSubCode(['10']), nextSubCode(['10', '25'])], ['10', '20', '30'], 'no code sent: the next ten');
+  const page = code(PAGE);
+  assert.match(flat(page), /const res = await fetch\('\/api\/chart-of-accounts\/sub-accounts', \{ method: 'POST', headers: \{ 'Content-Type': 'application\/json' \}, body: JSON\.stringify\(\{ accountId: account\.id, name: typeName \}\), \}\);/, 'no code in the body');
+  assert.ok(page.includes("setTypeDone({ id: account.id, words: typeAddedWords(data.subAccount.name, deriveAccountString({ entityType, code: account.code }), account.name, data.subAccount.code) });"));
+  assert.ok(page.includes("if (!res.ok) throw new Error(await failureText(res, 'Failed to add the type'));"), 'a refusal: the route’s own words');
+  assert.match(page, /\{typeError && <div className="text-xs text-red-500" role="alert" data-type-error>\{typeError\}<\/div>\}/);
+  assert.match(page, /\{typeDone && <span className="ml-2 text-\[11px\] text-emerald-700" data-type-done>\{typeDone\}<\/span>\}/);
+  assert.match(flat(page), /\{!account\.is_archived && \(isAdding \? \( <tr data-type-form=\{account\.code\}> <td colSpan=\{4\} className="[^"]*"> <form onSubmit=\{\(e\) => \{ e\.preventDefault\(\); onSubmit\(account\); \}\}/, 'active accounts only; Enter or the button submits');
+  assert.match(flat(page), /<button type="button" onClick=\{\(\) => onOpen\(account\)\} className="[^"]*" data-add-type> \{ADD_TYPE_WORDS\} <\/button>/);
+  // The sub-accounts route as it stands: no code sent → the next ten.
+  assert.match(code('src/lib/coa/subAccounts.ts'), /\} else \{\n\s*const next = nextSubCode\(held\.map\(\(s\) => s\.code\)\);/);
+});
+
+test('P2-T4 the types’ read failing says so in the page’s own failure line — never an empty list standing in for a failed read', () => {
+  const page = code(PAGE);
+  inOrder(page, [
+    'const fetchTypes = useCallback(async () => {',
+    "if (!res.ok) throw new Error(await failureText(res, 'Failed to fetch the types'));",
+    "if (!Array.isArray(data?.subAccounts)) throw new Error('the types came back with no list');",
+    'setTypes(data.subAccounts);',
+    '} catch (err) {',
+    'setError(messageOf(err));',
+  ], 'fetchTypes');
+  assert.doesNotMatch(page, /setTypes\(\[\]\)|subAccounts \|\| \[\]|subAccounts \?\? \[\]/, 'no empty list for a failed read');
+  assert.match(flat(page), /Failed to load chart of accounts: \{error\}/, 'the page’s own failure line');
+});
+
+test('P2-T5 the pick list: the book’s accounts under their section’s label (an optgroup), in the sections’ order, codes in order inside — through sectionOf; a code that cannot be read after the groups, said by name; the add choice still last; the book’s type from the books the caller holds, a book it does not hold said', () => {
+  const ordered = readInCodeOrder(P_ACCOUNTS, P_BOOK);
+  assert.deepEqual(ordered.map((r) => [r.a.code, r.digits]), [['8810', '8810'], ['8820', '8820'], ['9300', '9300'], ['B-7100', null]], 'codes in order, read by the one reader; the unread last');
+  const picker = code(PICKER);
+  assert.ok(picker.includes('const stood = book === null ? null : standInSections(book.entity_type, readInCodeOrder(accounts, book), (r) => r.digits);'));
+  assert.match(flat(picker), /\{stood !== null && stood\.sections\.filter\(\(g\) => g\.accounts\.length > 0\)\.map\(\(g\) => \( <optgroup key=\{g\.section\.key\} label=\{g\.section\.label\} data-coa-section=\{g\.section\.key\}> \{g\.accounts\.map\(\(\{ a \}\) => <option key=\{a\.code\} value=\{a\.code\}>\{a\.code\} — \{a\.name\}<\/option>\)\} <\/optgroup> \)\)\}/);
+  assert.ok(picker.includes('{stood !== null && stood.apart.map(({ a }) => <option key={a.code} value={a.code}>{a.code} — {a.name} ⚠ {unreadableCodeWords(a.code)}</option>)}'));
+  const at = (s: string) => picker.indexOf(s);
+  assert.ok(at('<optgroup') < at('stood.apart.map') && at('stood.apart.map') < at('<option value={ADD_VALUE}>{ADD_ACCOUNT_WORDS}</option>'), 'the groups, the unread, then the add choice last');
+  assert.doesNotMatch(picker, /\{accounts\.map\(\(a\) =>/, 'no flat list');
+  assert.match(picker, /readChartCode\(a\.code, toReportEntity\(book\)\)/, 'the one reader of a saved chart code');
+  // The book: the caller's own; one it does not hold is said, never guessed.
+  assert.equal(renderToStaticMarkup(React.createElement(CoaSelect, { entityId: 'book-p', value: '', onChange: () => undefined })), '<span role="alert" data-coa-unread="true">the chart could not be read — book not loaded</span>');
+  assert.match(renderToStaticMarkup(React.createElement(CoaSelect, { entityId: 'book-p', value: '', onChange: () => undefined, books: [P_BOOK] })), /^<select><option value="" selected="">— None —<\/option><\/select>$/, 'held: the select, its chart still in flight');
+  for (const [file, re] of [
+    ['src/components/workbench/operations/routines/RoutineEditForm.tsx', /<CoaSelect\n\s*entityId=\{form\.entity_id\}\n\s*books=\{entities\}/],
+    ['src/components/workbench/operations/routines/RoutineStepList.tsx', /<CoaSelect\n\s*entityId=\{routine\.entity_id\}\n\s*books=\{entities\}/],
+    ['src/components/workbench/operations/ledger/ColumnBox.tsx', /<CoaSelect entityId=\{entityId\} value=\{value\} onChange=\{onChange\} className=\{box\} books=\{books\} adds=/],
+  ] as const) assert.match(code(file), re, file);
+  assert.equal((code('src/components/workbench/operations/routines/RoutineCreateForm.tsx').match(/entityId=\{createForm\.entity_id\}\n\s*books=\{entities\}/g) ?? []).length, 2, 'both of the create form’s pickers');
 });

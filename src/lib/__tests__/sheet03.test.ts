@@ -603,17 +603,17 @@ async function chartRoute<T>(queue: readonly (readonly [number, unknown] | Error
 }
 /** A drawing adds nothing — the add is never called while a picker is drawn. */
 const noAdd = (): never => { throw new Error('P4: a drawing adds no account'); };
-const drawPicker = (props: Partial<React.ComponentProps<typeof CoaSelect>>): string => renderToStaticMarkup(createElement(CoaSelect, { entityId: 'P', value: '', onChange: () => undefined, ...props }));
+const drawPicker = (props: Partial<React.ComponentProps<typeof CoaSelect>>): string => renderToStaticMarkup(createElement(CoaSelect, { entityId: 'P', value: '', onChange: () => undefined, books: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], ...props })); // ADD-01 (2026-11-30) (PART 2): and the books it is handed — its book's type places each code in a section; none until then
 
 test('P4-T1 "+ add an account" is the last choice behind `adds` — the time sheet’s CATEGORY box sets it, with its book’s type and the sheet’s writer; Expenses’ forms do not; no book, no choice; the picker sends no write of its own', () => {
   assert.equal(ADD_ACCOUNT_WORDS, '+ add an account');
-  assert.match(drawPicker({ adds: { entityType: 'personal', add: noAdd, onAdded: () => undefined } }), /<option value="\+add">\+ add an account<\/option><\/select>$/);
+  assert.match(drawPicker({ adds: { add: noAdd, onAdded: () => undefined } }), /<option value="\+add">\+ add an account<\/option><\/select>$/); // ADD-01 (2026-11-30) (PART 2): the book's type is its book's — `entityType: 'personal'` in adds until then
   assert.doesNotMatch(drawPicker({}), /add an account/, 'Expenses’ forms set no adds');
-  assert.doesNotMatch(drawPicker({ entityId: '', adds: { entityType: 'personal', add: noAdd, onAdded: () => undefined } }), /add an account/, 'no book: nothing to add to');
+  assert.doesNotMatch(drawPicker({ entityId: '', adds: { add: noAdd, onAdded: () => undefined } }), /add an account/, 'no book: nothing to add to'); // ADD-01 (2026-11-30) (PART 2): `entityType: 'personal'` in adds until then
   for (const form of ['src/components/workbench/operations/routines/RoutineEditForm.tsx', 'src/components/workbench/operations/routines/RoutineCreateForm.tsx', 'src/components/workbench/operations/routines/RoutineStepList.tsx']) assert.doesNotMatch(code(form), /\badds=/, `${form} sets no adds`);
   // The time sheet's CATEGORY box: its book found among the books handed in, its type for the form's line, the sheet's writer for the add; the cell and the blank row hand it the books.
   const box = code(BOX);
-  assert.ok(box.includes('<CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} adds={book === null ? undefined : { entityType: book.entity_type, add: addExpenseAccount, onAdded: pressEnter }} />'));
+  assert.ok(box.includes('<CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} books={books} adds={book === null ? undefined : { add: addExpenseAccount, onAdded: pressEnter }} />')); // ADD-01 (2026-11-30) (PART 2): the books handed in, the add's type its book's — `adds={… { entityType: book.entity_type, … }}` until then
   assert.match(box, /^import \{ addExpenseAccount \} from '\.\/ledgerWrites';$/m);
   assert.match(box, /onBlur=\{\(e\) => \{ if \(onBlur !== undefined && !e\.currentTarget\.contains\(e\.relatedTarget as Node \| null\)\) onBlur\(\); \}\}><CoaSelect /, 'its leaving is the group’s — moving into the add form is no leaving');
   assert.ok(code(SECTION).includes("if (column === 'accountName') return { entityId: can.plan ? can.entityId : '', books: entities };"));
@@ -621,7 +621,7 @@ test('P4-T1 "+ add an account" is the last choice behind `adds` — the time she
   assert.throws(() => renderToStaticMarkup(createElement(ColumnBox, { column: 'accountName', value: '', onChange: () => undefined, entityId: 'X', books: [] })), /CATEGORY adds to the book X's chart — it is not among the books handed in/);
   // The add form's own line: this book's expenses, by the chart's own scheme.
   const picker = code(PICKER);
-  assert.match(picker, /\{sectionLine\(adds\.entityType, s\)\}/); // ADD-01 (2026-11-30): the line is the picked section's (sections.ts sectionLine) — `{schemeHint(adds.entityType, 'expense')}` until then
+  assert.match(picker, /\{sectionLine\(book\.entity_type, s\)\}/); // ADD-01 (2026-11-30): the line is the picked section's (sections.ts sectionLine), by its book's type (PART 2) — `{schemeHint(adds.entityType, 'expense')}` until then
   // The picker's one request is its scoped read; the add is the writer handed in — no request of the picker's names the bare chart route (the one-off law, ONEOFF-01).
   assert.equal((picker.match(/\bfetch\s*\(/g) ?? []).length, 1, 'one request — the scoped read');
   assert.doesNotMatch(picker, /fetch\(\s*['"`]\/api\/chart-of-accounts['"`]|method: 'POST'/, 'no write is sent from the picker');

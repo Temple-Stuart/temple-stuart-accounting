@@ -107,6 +107,10 @@ export function nextSubCode(taken: readonly string[]): string | null {
 /** A sub-account in words: its account's rendered code, its own code, its name. */
 export const subAccountWords = (parent: Pick<SubAccountParent, 'rendered'>, code: string, name: string): string => `${parent.rendered}-${code} ${name}`;
 
+/** ADD-01 (Alex, 2026-11-30): the Chart of accounts page's "+ add a type" under an active account — a NAME, the code given (nextSubCode) — and its answer, said on that account. */
+export const ADD_TYPE_WORDS = '+ add a type';
+export const typeAddedWords = (name: string, rendered: string, accountName: string, code: string): string => `${name} added under ${rendered} ${accountName} as ${code}`;
+
 export interface AddSubAccountInput {
   userId: string;
   parent: SubAccountParent;

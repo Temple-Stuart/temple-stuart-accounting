@@ -77,6 +77,26 @@ export function sectionOf(entityType: string | null | undefined, digits: string)
   return holding[0];
 }
 
+/**
+ * A book's accounts as they stand in its sections, in the sections' order — each placed by sectionOf over its code's four digits (`digitsOf`:
+ * the code read by the one reader, reportInputs.ts readChartCode, or null when it cannot be read). An account whose code was not read stands
+ * apart, never in a section it does not sit in. Each section keeps the accounts' own order, and a section holding none is listed empty — the
+ * Chart of accounts page's bands and the pick list's groups (CoaSelect.tsx) both read this, so a code's place is read in one place.
+ */
+export function standInSections<T>(entityType: string | null | undefined, accounts: readonly T[], digitsOf: (account: T) => string | null): { readonly sections: readonly { readonly section: Section; readonly accounts: readonly T[] }[]; readonly apart: readonly T[] } {
+  const read = accounts.map((account) => ({ account, digits: digitsOf(account) }));
+  const placed = read.flatMap((r) => (r.digits === null ? [] : [{ account: r.account, section: sectionOf(entityType, r.digits) }]));
+  return {
+    sections: sectionsFor(entityType).map((section) => ({ section, accounts: placed.filter((p) => p.section.key === section.key).map((p) => p.account) })),
+    apart: read.filter((r) => r.digits === null).map((r) => r.account),
+  };
+}
+
+/** A section the book holds no account in, as its band says it. */
+export const NO_ACCOUNTS_WORDS = 'no accounts yet';
+/** An expense account whose code reads into a section of another family (the add and the rename refuse one; an older row may hold one) — said on its row. */
+export const notExpenseSectionWords = (saved: string, label: string): string => `code ${saved} sits in ${label}, not an expense section — fix it on the chart first`;
+
 /** The section's numbers in words, its book's letter before each — the add forms' line and the chart's band: `Trading · T-5000–T-9999`. */
 export function sectionLine(entityType: string | null | undefined, section: Section): string {
   const letter = letterFor(entityType);

@@ -265,7 +265,7 @@ test('the create form authors the one-off whole — date, times, lines from the 
   assert.match(creator, /data-routine-lines/);
   assert.match(creator, /data-routine-line-activity/);
   assert.match(creator, /data-routine-line-amount/);
-  assert.match(creator, /<CoaSelect\s+entityId=\{createForm\.entity_id\}\s+value=\{l\.coa_code\}/);
+  assert.match(creator, /<CoaSelect\s+entityId=\{createForm\.entity_id\}\s+books=\{entities\}\s+value=\{l\.coa_code\}/); // ADD-01 (2026-11-30) (PART 2): and the books — its book's type places each code in a section; entityId then value until then
   assert.match(creator, /budget_amount: l\.budget_amount\.trim\(\) \|\| null, coa_code: l\.coa_code \|\| null/);
   // A one-off's money is its lines; the routine-level pair is not sent for it.
   assert.match(creator, /budget_amount: once \? '' : createForm\.budget_amount/);

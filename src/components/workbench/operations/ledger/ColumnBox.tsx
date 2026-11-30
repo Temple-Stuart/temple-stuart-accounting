@@ -94,7 +94,7 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
       // form is no leaving (FrequencyBox's idiom).
       const book = entityId === '' ? null : books === undefined ? undefined : books.find((b) => b.id === entityId);
       if (book === undefined) throw new Error(`ColumnBox: CATEGORY adds to the book ${entityId}'s chart — it is not among the books handed in`);
-      return <div ref={group} role="group" aria-label={EXPENSE_FIELD_WORDS.coa} data-ledger-expense-box="coa" onKeyDown={onKeyDown} onBlur={(e) => { if (onBlur !== undefined && !e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); }}><CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} adds={book === null ? undefined : { entityType: book.entity_type, add: addExpenseAccount, onAdded: pressEnter }} /></div>;
+      return <div ref={group} role="group" aria-label={EXPENSE_FIELD_WORDS.coa} data-ledger-expense-box="coa" onKeyDown={onKeyDown} onBlur={(e) => { if (onBlur !== undefined && !e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); }}><CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} books={books} adds={book === null ? undefined : { add: addExpenseAccount, onAdded: pressEnter }} /></div>;
     }
     case 'book': {
       if (books === undefined || books.length === 0) throw new Error('ColumnBox: ENTITY lists the books — none were handed in');

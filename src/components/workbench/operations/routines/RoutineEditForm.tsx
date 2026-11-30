@@ -433,6 +433,7 @@ export default function RoutineEditForm({ routine, end, entities, onChanged, onC
             {/* ROUTINE-02b: disabled, and said why, when a line carries the money; else the pair rule said before the save. */}
             <CoaSelect
               entityId={form.entity_id}
+              books={entities}
               value={form.coa_code ?? ''}
               onChange={(code) => setForm({ ...form, coa_code: code })}
               className={inputClass}
