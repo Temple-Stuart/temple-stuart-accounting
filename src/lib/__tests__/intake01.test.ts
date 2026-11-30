@@ -32,7 +32,7 @@ const W6 = 'src/app/api/operations/projects/[id]/tasks/[taskId]/route.ts';
 const W7 = 'src/app/api/operations/tasks/[id]/assign/route.ts';
 // MOVE-01 (2026-10-19): the dated move copies a routine and its lines into the new zone — its money through the rule, against the book.
 const W8 = 'src/app/api/operations/routines/move/route.ts';
-const WRITERS = [W1, W2, W3, W4, W5, W6, W7, W8];
+const W9 = 'src/app/api/chart-of-accounts/[id]/route.ts'; const WRITERS = [W1, W2, W3, W4, W5, W6, W7, W8, W9]; // TIDY-01 (Alex, 2026-11-30): W9 — the chart-of-accounts [id] PATCH's move re-points a routine's and a line's coa_code to another account of the book, every row through the rule (its own amount with the new account, against the account's book) — `[W1, …, W8]` until then
 // BUDGET-02 (Alex, ruling G, 2026-10-20): the report's chart read moved into the one loader both budget routes call.
 const REPORT = 'src/lib/budget/reportReads.ts';
 
@@ -401,7 +401,7 @@ function srcFiles(dir = 'src'): string[] {
   return out;
 }
 
-test('T6 every file under src that writes a plan\'s money calls the rule — and they are exactly W1–W8', () => {
+test('T6 (re-pointed by TIDY-01, 2026-11-30: W9 — the chart [id] PATCH\'s move, which calls the rule — exactly W1–W8 until then) every file under src that writes a plan\'s money calls the rule — and they are exactly W1–W9', () => {
   const WRITE = /\b(operations_routines|operations_routine_steps|operations_project_tasks)\.(create|createMany|update|updateMany|upsert)\(/;
   const MONEY = /\b(budget_amount|coa_code|estimated_cost_usd)\s*(=(?!=)|:(?!\s*(true|false)\b))/;
   const writers = srcFiles().filter((f) => { const s = code(f); return WRITE.test(s) && MONEY.test(s); }).sort();

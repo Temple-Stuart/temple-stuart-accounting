@@ -329,9 +329,9 @@ import { subAccountOf, type SubAccountRef } from '@/lib/coa/subAccounts';
 // TIMESHEET-01 (2026-11-24): the planned minutes by the one rule (a pure leaf) and the clock's arithmetic (the calendar's minutesOf, the rule helpers' clockWords — reused,
 // not rebuilt). TIMESHEET-02 (2026-11-24): the one all-day word is stopRole.ts's (ROLE_SHORT_WORDS.all_day, above) — this file imports nothing from work.ts, which reads it there too.
 import { clockOf, plannedMinutesOf } from '@/lib/operations/supersession';
-import { ALL_DAY_CLOCK, COVERS_ORDER_WORDS, END_TIME_REQUIRED_WORDS, clockWords, compileFormToRRule, frequencyWords, oneOffEndKeepsSpan } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words; PART 2: a one-off's end keeps its span; PART 3: FREQUENCY's rule by the Expenses form's own compiler, and the create route's END TIME words; SHEET-03: COVERS TO after COVERS FROM, in the routes' own words
+import { ALL_DAY_CLOCK, COVERS_ORDER_WORDS, END_TIME_REQUIRED_WORDS, clockOfRule, clockWords, compileFormToRRule, formOfRule, frequencyWords, oneOffEndKeepsSpan, ruleParts, samePartSet } from '@/lib/operations/rruleHelpers'; // SHEET-02 (2026-11-29): FREQUENCY's words; PART 2: a one-off's end keeps its span; PART 3: FREQUENCY's rule by the Expenses form's own compiler, and the create route's END TIME words; SHEET-03: COVERS TO after COVERS FROM, in the routes' own words
 import { ValidationError } from '@/lib/errors/ValidationError'; // SHEET-02 (2026-11-29) (PART 3): the compiler's refusals, said as FREQUENCY's
-import { routineOccurrencesOn, type RoutineDayInput } from '@/lib/operations/routineDay'; // SHEET-02b (2026-11-29): the days a rule falls on, read through the day module's anchored expansion — this file expands no schedule itself (the one-off law)
+import { isPlanFirstDay } from '@/lib/operations/removeDays'; import { routineOccurrencesOn, type RoutineDayInput } from '@/lib/operations/routineDay'; // SHEET-02b (2026-11-29): the days a rule falls on, read through the day module's anchored expansion — this file expands no schedule itself (the one-off law)
 import { minutesOf } from '@/lib/calendar/day';
 import { asksAmount, dayShortWords, dayTotals, deltaWords, planDollars, stopName } from '@/components/workbench/operations/day/dayCard';
 // TIMESHEET-02 (2026-11-24): the day card's own vendor slot — the shape a row's record form is handed (a type; nothing of the card runs here).
@@ -826,6 +826,8 @@ export interface LedgerSchedule {
   readonly endDate: string | null;
   /** SHEET-03 (2026-11-29): and its booking days, or null. */
   readonly covers: LedgerCovers | null;
+  /** TIDY-01 (2026-11-29): and its removed days ('YYYY-MM-DD' — ROW-01's removed_days, as its routine row holds them): the days its first day skips (isPlanFirstDayOf). */
+  readonly removedDays: readonly string[];
 }
 /** SHEET-03 (Alex, 2026-11-29): a booking's days — COVERS FROM and COVERS TO, 'YYYY-MM-DD' (budget/days.ts RoutinePlanInput's covers). */
 export interface LedgerCovers {
@@ -833,8 +835,8 @@ export interface LedgerCovers {
   readonly to: string;
 }
 /** SHEET-02 (2026-11-29): each routine's schedule, by its id. The answer builds LedgerInput.schedules from the routines it already read — no query added. */
-export const routineSchedulesOf = (routines: readonly Pick<RoutinePlanInput, 'id' | 'scheduleRrule' | 'startDate' | 'endDate' | 'covers'>[]): ReadonlyMap<string, LedgerSchedule> =>
-  new Map(routines.map((r): [string, LedgerSchedule] => [r.id, { rrule: r.scheduleRrule, startDate: r.startDate, endDate: r.endDate, covers: r.covers }]));
+export const routineSchedulesOf = (routines: readonly Pick<RoutinePlanInput, 'id' | 'scheduleRrule' | 'startDate' | 'endDate' | 'covers' | 'removedDays'>[]): ReadonlyMap<string, LedgerSchedule> =>
+  new Map(routines.map((r): [string, LedgerSchedule] => [r.id, { rrule: r.scheduleRrule, startDate: r.startDate, endDate: r.endDate, covers: r.covers, removedDays: r.removedDays }]));
 /** The entry of a row with its plan line. */
 export type LedgerEditingPlan = Extract<LedgerEditing, { readonly plan: true }>;
 
@@ -2653,7 +2655,7 @@ export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: Led
     case 'end': return endOf(row) ?? '';
     case 'location': return row.location ?? '';
     case 'recurring': return row.recurring ?? ''; // SHEET-02 (2026-11-29) (PART 3): the word the cell prints
-    case 'frequency': return ''; // SHEET-02 (2026-11-29) (PART 3): a one-off holds none — the box starts with nothing picked (ROW-02, 2026-11-30: on a day of a repeating plan too — its rule is not read back; a pick asks every day after alone, dayCellAsk; "a repeating plan's FREQUENCY is changed on Expenses" until then)
+    case 'frequency': { if (!editing.plan || editing.once) return ''; const held = frequencyPickOfRule(editing.schedule.rrule, row.day); return held === null ? '' : frequencyPickRule(held); } // SHEET-02 (2026-11-29) (PART 3): a one-off holds none — the box starts with nothing picked · TIDY-01 (2026-11-29): on a day of a repeating plan it opens holding the plan's own rule as a pick (frequencyPickOfRule) — nothing picked when none of its choices is that rule; blank there too until then (ROW-02)
     case 'accountName': return row.segments === null ? '' : row.segments.category;
     case 'subAccountName': return row.description;
     case 'description': return descriptionOf(row) ?? '';
@@ -2817,6 +2819,28 @@ export function frequencyPickOf(text: string): FrequencyPick | null {
   if (freq === 'MONTHLY' && keys === 'BYMONTHDAY,BYSECOND,FREQ,INTERVAL' && of('BYSECOND') === '0') return pick({ kind: 'every_months', every: of('INTERVAL'), monthDay: of('BYMONTHDAY') });
   if (freq === 'YEARLY' && keys === 'BYMONTH,BYMONTHDAY,BYSECOND,FREQ' && of('BYSECOND') === '0') return pick({ kind: 'yearly', month: of('BYMONTH'), monthDay: of('BYMONTHDAY') });
   return null;
+}
+/**
+ * TIDY-01 (Alex, 2026-11-29): A REPEATING PLAN'S OWN RULE AS FREQUENCY'S PICK — what the box opens holding on a day of the plan. Read through the
+ * Expenses form's own reader (rruleHelpers.ts formOfRule): daily, weekly, monthly on the Nth and monthly on the nth weekday are its fields as the
+ * pick's (frequencyFormOf's inverse); every N months and yearly — the Custom rule path — are read by the box's own reader (frequencyPickOf) once
+ * the rule's clock (BYHOUR, BYMINUTE) is taken off. The pick stands only when it compiles back, at the rule's clock and on `day`, to the plan's
+ * rule (frequencyRuleOf — the same parts); else null: none of the box's six choices is the plan's rule, and it opens with nothing picked.
+ */
+export function frequencyPickOfRule(rule: string, day: string): FrequencyPick | null {
+  const clock = clockOfRule(rule);
+  if (clock === null) return null;
+  const form = formOfRule(rule, day);
+  const pick = (over: Partial<FrequencyPick> & { readonly kind: FrequencyKind }): FrequencyPick => ({ ...FREQUENCY_PICK_FIELDS, ...over });
+  let read: FrequencyPick | null = null;
+  if (form.cadence_mode === 'daily') read = pick({ kind: 'daily' });
+  else if (form.cadence_mode === 'weekly') read = pick({ kind: 'weekly', days: [...form.weekly_byday] });
+  else if (form.cadence_mode === 'monthly_day_of_month') read = pick({ kind: 'monthly_day', monthDay: form.monthly_day_of_month });
+  else if (form.cadence_mode === 'monthly_nth_weekday') read = pick({ kind: 'monthly_nth', nth: form.monthly_nth, weekday: form.monthly_weekday });
+  else if (form.cadence_mode === 'custom') read = frequencyPickOf([...ruleParts(form.custom_rrule)].filter(([key]) => key !== 'BYHOUR' && key !== 'BYMINUTE').map(([key, value]) => `${key}=${value}`).join(';'));
+  if (read === null) return null;
+  const back = frequencyRuleOf(frequencyPickRule(read), clockWords(clock), day);
+  return back.ok && samePartSet(back.rule, rule) ? read : null;
 }
 export const frequencyUnreadWords = (typed: string): string => `${JSON.stringify(typed)} is no ${headWordOf('frequency')} the box writes`;
 export const EVERY_MONTHS_WORDS = 'every N months takes N, a whole number from 2 to 99';
@@ -3184,7 +3208,7 @@ export type RowDelete =
   | { readonly kind: 'day'; readonly routineId: string; readonly day: string; readonly question: string; readonly whole: string | null }; // ROW-02 (2026-11-30): on the plan's first day, every day after is the whole plan — `whole` its question, asked before the routines DELETE (null on any other day)
 /** A row's ✕, by its entries: a one-off, its routine; a day of a repeating plan, that day (ROW-01 — the plan's own question, deletePlanQuestion, until then); with no plan and a held record, the record; with neither, null — no ✕. */
 export function rowDeleteOf(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): RowDelete | null {
-  if (editing.plan && !editing.once) return { kind: 'day', routineId: editing.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, editing.routineName), whole: planFirstDayOf(editing) === row.day ? WHOLE_PLAN_QUESTION(editing.routineName, row.day) : null }; // ROW-02 (2026-11-30): and, on its first day, the whole plan's question
+  if (editing.plan && !editing.once) return { kind: 'day', routineId: editing.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, editing.routineName), whole: isPlanFirstDayOf(editing, row.day) ? WHOLE_PLAN_QUESTION(editing.routineName, row.day) : null }; // ROW-02 (2026-11-30): and, on its first day, the whole plan's question
   if (editing.plan) return { kind: 'routine', routineId: editing.routineId, question: deleteOneOffQuestion(row.description, row.day) };
   if (recording.takes && recording.held !== null) return { kind: 'record', held: recording.held, question: deleteRecordQuestion(row.description, row.day) };
   return null;
@@ -3197,8 +3221,8 @@ export function rowDeleteOf(row: LedgerSheetRow, recording: LedgerRecording, edi
 // (planCellWrite's own reading — its refusals said on the line, nothing asked); then the line asks, as Apple Calendar does, this day only or this
 // day and every day after (CHANGE_DAY_QUESTION). This day only splits the day off as its own one-off; every day after ends the plan the day before
 // and carries it on from the day as a copy — both the routines PATCH's split (splitDays.ts), the cell's own write wrapped with its day and reach.
-// On the plan's first day (the first its rule falls on from its start — firstRuleDay over the editing entry's schedule, the sheet's own rule)
-// every day after is the whole plan: the cell's own write is sent as it is, to the plan itself (Alex, 2026-11-30 — one way to write the whole
+// On the plan's first day (the first day it still has from its start, its removed days skipped — isPlanFirstDayOf, the routes' one reading:
+// TIDY-01, 2026-11-29; the first its rule falls on, firstRuleDay, until then) every day after is the whole plan: the cell's own write is sent as it is, to the plan itself (Alex, 2026-11-30 — one way to write the whole
 // plan, not two). RECURRING to one-time asks this day only alone; FREQUENCY asks every day after alone. END DATE, ENTITY and a TYPE that is the
 // routine's own name (a plan with no line of its own) stay refused — they are the whole plan's (REPEATING_WHOLE_WORDS). It stands before the
 // table class, the file's last line, so that no line the registry or a test cites moves.
@@ -3208,8 +3232,13 @@ export const REPEATING_WHOLE_WORDS = (name: string, head: string): string => `a 
 export const WHOLE_PLAN_QUESTION = (name: string, day: string): string => `"${name}" starts on ${day} — this day and every day after is the whole plan: delete it, with every record and vendor it holds?`;
 /** The cells that change a day of a repeating plan, asking which days: START, END, LOCATION, CATEGORY, TYPE, BUDGET. */
 export const DAY_CELLS = ['start', 'end', 'location', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
-/** The plan's first day — the first its rule falls on from its start (firstRuleDay, in its routine's zone); a plan with no start has none the sheet shows. */
-export const planFirstDayOf = (editing: LedgerEditingPlan): string | null => (editing.schedule.startDate === null ? null : firstRuleDay(editing.schedule.rrule, editing.schedule.startDate, editing.zone));
+/** TIDY-01 (Alex, 2026-11-29): is `day` the plan's first day — the first day it still has from its start, its removed days skipped (removeDays.ts isPlanFirstDay, the one reading the routes read too: the whole-plan refusal and the split's); with no start, no day the sheet shows is its first. planFirstDayOf until then — firstRuleDay over its start, no removed day skipped. */
+export const isPlanFirstDayOf = (editing: LedgerEditingPlan, day: string): boolean => isPlanFirstDay({
+  timezone: editing.zone, schedule_rrule: editing.schedule.rrule,
+  start_date: editing.schedule.startDate === null ? null : new Date(`${editing.schedule.startDate}T00:00:00.000Z`),
+  end_date: editing.schedule.endDate === null ? null : new Date(`${editing.schedule.endDate}T00:00:00.000Z`),
+  removed_days: editing.schedule.removedDays,
+}, day);
 /** The split's change as the routines PATCH reads it (splitDays.ts readSplit): the routine's fields, a line's by its id, or a line's minutes — the cell's own write, its name dropped. */
 export type DaySplitChange = { readonly to: 'routine'; readonly body: PlanRoutineBody } | { readonly to: 'line'; readonly lineId: string; readonly body: PlanLineBody } | { readonly to: 'minutes'; readonly lineId: string; readonly minutes: number };
 /** One answer to the day's question: its reach, its words, and the write it sends. */
@@ -3254,7 +3283,7 @@ export function dayCellAsk(row: LedgerSheetRow, editing: LedgerEditing, column: 
   if (column !== 'recurring' && column !== 'frequency' && !(DAY_CELLS as readonly TypedColumn[]).includes(column)) return null;
   if (column === 'subAccountName' && editing.lineId === null) throw new Error(`ledger: TYPE on a day of the plan "${editing.routineName}" is its routine's name — the whole plan's (REPEATING_WHOLE_WORDS, refused before any typing); no such cell asks`);
   const question = CHANGE_DAY_QUESTION(row.description, row.day, editing.routineName);
-  const first = planFirstDayOf(editing) === row.day;
+  const first = isPlanFirstDayOf(editing, row.day);
   const split = (reach: 'day' | 'after', change: DaySplitChange | null): PlanCellWrite => ({ to: 'split', routineId: editing.routineId, day: row.day, reach, change });
   if (column === 'recurring') {
     if (typed !== ONE_TIME_WORDS) throw new Error(`ledger: RECURRING on a day of the plan "${editing.routineName}" — it is recurring; ${JSON.stringify(typed)} changes nothing`);
@@ -3321,8 +3350,16 @@ export function bookingSharesOf(lines: readonly BudgetLine[], routines: Readonly
   }
   return [...groups.entries()].map(([routineId, g]): LedgerBookingShare => ({ routineId, type: g.types.join(' + '), days: g.days.size, of: g.of, cents: g.cents }));
 }
-/** The line under TOTAL with no filter on (Alex's words) — each booking by its days in this period, its share as BUDGET prints a figure. */
-export const bookingsLineWords = (shares: readonly LedgerBookingShare[]): string => `bookings, by their days in this period: ${shares.map((b) => `${b.type} ${b.days} of ${b.of} days ${budgetCellWords(b.cents)}`).join(' · ')}`;
+/** TIDY-01 (Alex, 2026-11-29): a booking row's nights all outside the period [from, to] — its covered days, COVERS FROM through the day before COVERS TO, none inside. */
+export const nightsOutside = (covers: LedgerCovers, period: { readonly from: string; readonly to: string }): boolean => covers.to <= period.from || covers.from > period.to;
+/** TIDY-01 (Alex, 2026-11-29): a booking whose row is shown and whose nights all fall outside the period, as the line names it (Alex's words) — its TYPE, 0 of its DAYS, nothing counted, and its nights (COVERS FROM → COVERS TO). */
+export const nightlessBookingWords = (row: Pick<LedgerSheetRow, 'description' | 'covers'>): string => {
+  if (row.covers === null) throw new Error(`ledger: "${row.description}" covers no days — it is no booking to name`);
+  return `${row.description} 0 of ${coversDaysOf(row)} days $0.00 — its nights are ${row.covers.from} → ${row.covers.to}`;
+};
+/** The line under TOTAL with no filter on (Alex's words) — each booking by its days in this period, its share as BUDGET prints a figure; then (TIDY-01) each booking row shown with no night in it (nightlessBookingWords). */
+export const bookingsLineWords = (shares: readonly LedgerBookingShare[], nightless: readonly Pick<LedgerSheetRow, 'description' | 'covers'>[]): string =>
+  `bookings, by their days in this period: ${[...shares.map((b) => `${b.type} ${b.days} of ${b.of} days ${budgetCellWords(b.cents)}`), ...nightless.map(nightlessBookingWords)].join(' · ')}`;
 /** The line under TOTAL with a filter on (Alex's words) — TOTAL sums the rows shown, a booking at its price on its own row. */
 export const BOOKINGS_FILTERED_WORDS = 'a filter is on — a booking counts its price on its own row, where that row is shown';
 /** TOTAL's BUDGET by the booking rule, whole cents (null when nothing holds a figure), and the line under TOTAL — null when it has nothing to say. */
@@ -3333,13 +3370,18 @@ export interface TotalBudget {
 /**
  * TOTAL's BUDGET. With no filter on: the rows shown that are not bookings (a row whose plan covers days — row.covers, SHEET-03), summed by the TOTAL rule
  * (ledgerTotals), plus every booking's share of the period, its row shown or not; null when neither holds a figure. The line names each booking that
- * has a share; with none, there is no line. With a filter on: ledgerTotals' BUDGET over the rows shown, as it always was — a booking at its price on its
+ * has a share — and (TIDY-01, 2026-11-29) each booking row shown whose nights all fall outside `period`, the period read; with none, there is no line. With a filter on: ledgerTotals' BUDGET over the rows shown, as it always was — a booking at its price on its
  * own row — and, when the period holds a booking, the line says so. TOTAL's other figures are ledgerTotals' over the rows shown, unchanged.
  */
-export function totalBudgetOf(shown: readonly LedgerSheetRow[], bookings: readonly LedgerBookingShare[], filtered: boolean): TotalBudget {
+export function totalBudgetOf(shown: readonly LedgerSheetRow[], bookings: readonly LedgerBookingShare[], filtered: boolean, period: { readonly from: string; readonly to: string } | null): TotalBudget {
   if (filtered) return { cents: ledgerTotals(shown).budgetCents, line: bookings.length > 0 || shown.some((r) => r.covers !== null) ? BOOKINGS_FILTERED_WORDS : null };
   const counted = [ledgerTotals(shown.filter((r) => r.covers === null)).budgetCents, ...bookings.map((b) => b.cents)].filter((c): c is number => c !== null);
-  return { cents: counted.length === 0 ? null : counted.reduce((sum, c) => sum + c, 0), line: bookings.length === 0 ? null : bookingsLineWords(bookings) };
+  // TIDY-01 (Alex, 2026-11-29): a booking row shown whose nights all fall outside the period is named too, its share nothing — the sum unchanged. The
+  // rows are the period read: a booking row with no period is the caller's error, thrown by name.
+  const booked = shown.filter((r) => r.covers !== null);
+  if (booked.length > 0 && period === null) throw new Error('ledger: TOTAL holds a booking row and no period — the rows are the period read');
+  const nightless = period === null ? [] : booked.filter((r) => r.covers !== null && nightsOutside(r.covers, period));
+  return { cents: counted.length === 0 ? null : counted.reduce((sum, c) => sum + c, 0), line: bookings.length === 0 && nightless.length === 0 ? null : bookingsLineWords(bookings, nightless) };
 }
 
 // ── TIMEWIDE-01 (Alex, 2026-11-24): THE SHEET'S TABLE CLASS ──────────────────

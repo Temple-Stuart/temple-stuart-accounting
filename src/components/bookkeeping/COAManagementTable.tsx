@@ -109,6 +109,12 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
   const [reclassSaving, setReclassSaving] = useState(false);
   const [reclassError, setReclassError] = useState<string | null>(null);
   const [reclassDone, setReclassDone] = useState<string | null>(null);
+  // TIDY-01 (Alex, 2026-11-29): move plans — one open picker at a time, keyed by the source account; the answer's words stay on its row.
+  const [moveId, setMoveId] = useState<string | null>(null);
+  const [moveTo, setMoveTo] = useState('');
+  const [moveSaving, setMoveSaving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [moveDone, setMoveDone] = useState<{ readonly id: string; readonly words: string } | null>(null);
 
   // Seed sets state — preview first, apply second.
   const seedSets = useMemo(() => seedSetsFor(entityType), [entityType]);
@@ -290,6 +296,36 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
     }
   };
 
+  // TIDY-01 (Alex, 2026-11-29): move plans — every plan and one-off on the time sheet that uses the account moves to the one picked (the [id] PATCH's
+  // { movePlansTo }); postings in Books stay where they are. A refusal is the route's words, inline on the row, as every failure here is.
+  const openMove = (account: COAAccount) => {
+    setMoveId(account.id);
+    setMoveTo('');
+    setMoveError(null);
+    setMoveDone(null);
+  };
+
+  const submitMove = async (account: COAAccount) => {
+    setMoveSaving(true);
+    setMoveError(null);
+    try {
+      const res = await fetch(`/api/chart-of-accounts/${account.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ movePlansTo: moveTo }),
+      });
+      if (!res.ok) throw new Error(await failureText(res, 'Failed to move the plans'));
+      const data = await res.json();
+      if (typeof data?.words !== 'string') throw new Error('the move came back without its words');
+      setMoveDone({ id: account.id, words: data.words });
+      setMoveId(null);
+    } catch (err) {
+      setMoveError(messageOf(err));
+    } finally {
+      setMoveSaving(false);
+    }
+  };
+
   const runSeed = async (apply: boolean) => {
     if (!seedKey) { setSeedError('pick a set first'); return; }
     setSeedBusy(true);
@@ -428,6 +464,16 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
                     onReclassFormChange={setReclassForm}
                     onCancelReclass={() => { setReclassId(null); setReclassError(null); }}
                     onSubmitReclass={submitReclass}
+                    isMoving={moveId === account.id}
+                    moveTargets={allCoaOptions.filter((a) => a.accountType === account.accountType && a.id !== account.id && !a.is_archived)}
+                    moveTo={moveTo}
+                    moveSaving={moveSaving}
+                    moveError={moveError}
+                    moveDone={moveDone !== null && moveDone.id === account.id ? moveDone.words : null}
+                    onOpenMove={openMove}
+                    onMoveToChange={setMoveTo}
+                    onCancelMove={() => { setMoveId(null); setMoveError(null); }}
+                    onSubmitMove={submitMove}
                   />
                 );
               })
@@ -651,6 +697,16 @@ function GroupedRow({
   onReclassFormChange,
   onCancelReclass,
   onSubmitReclass,
+  isMoving,
+  moveTargets,
+  moveTo,
+  moveSaving,
+  moveError,
+  moveDone,
+  onOpenMove,
+  onMoveToChange,
+  onCancelMove,
+  onSubmitMove,
 }: {
   account: COAAccount;
   /** DIM-2: the entity's type (from the parent prop — drives the E segment). */
@@ -688,6 +744,17 @@ function GroupedRow({
   onReclassFormChange: (f: { toCode: string; amount: string; memo: string; date: string }) => void;
   onCancelReclass: () => void;
   onSubmitReclass: (account: COAAccount) => void;
+  /** TIDY-01 (2026-11-29): move plans — whether its picker is open on this row, the picker's accounts (the book's other active accounts of this family), its pick, and the answer's words for this row. */
+  isMoving: boolean;
+  moveTargets: COAAccount[];
+  moveTo: string;
+  moveSaving: boolean;
+  moveError: string | null;
+  moveDone: string | null;
+  onOpenMove: (account: COAAccount) => void;
+  onMoveToChange: (code: string) => void;
+  onCancelMove: () => void;
+  onSubmitMove: (account: COAAccount) => void;
 }) {
   const retired = account.is_archived;
   const hasBalance = (parseInt(account.settledBalance, 10) || 0) !== 0;
@@ -811,6 +878,15 @@ function GroupedRow({
               >
                 Reclassify
               </button>
+              {/* TIDY-01 (2026-11-29): move plans — the time sheet's plans and one-offs on this account move to another of its family. */}
+              <button
+                onClick={() => onOpenMove(account)}
+                className="px-2 py-1 text-[10px] font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row"
+                title="Move every plan and one-off on the time sheet that uses this account to another account of its family"
+                data-move-plans={account.code}
+              >
+                Move plans
+              </button>
               {/* Retire-only removal — never delete. */}
               <button
                 onClick={() => onRetire(account.id)}
@@ -894,6 +970,51 @@ function GroupedRow({
               </div>
             </form>
           </td>
+        </tr>
+      )}
+      {/* TIDY-01 (2026-11-29): move plans — one picker of the book's other active accounts of this family, and move; the route's refusal inline. */}
+      {isMoving && (
+        <tr>
+          <td colSpan={4} className="p-0">
+            <form
+              onSubmit={(e) => { e.preventDefault(); onSubmitMove(account); }}
+              className="bg-brand-purple/5 border-l-4 border-brand-purple px-4 py-3 space-y-2"
+              data-move-form={account.code}
+            >
+              <div className="text-xs font-semibold text-text-primary">
+                Move plans from {deriveAccountString({ entityType, code: account.code, subType: account.subType })} — every plan and one-off on the time sheet that uses it moves to the account you pick; postings in Books stay where they are (reclassify moves a balance).
+              </div>
+              <div>
+                <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">To account (same family)</label>
+                <select
+                  value={moveTo}
+                  onChange={e => onMoveToChange(e.target.value)}
+                  className="w-full max-w-xs px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep"
+                  required
+                  data-move-to
+                >
+                  <option value="">— pick —</option>
+                  {moveTargets.map(t => (
+                    <option key={t.id} value={t.code}>{deriveAccountString({ entityType, code: t.code, subType: t.subType })} — {t.name}</option>
+                  ))}
+                </select>
+              </div>
+              {moveError && <div className="text-xs text-red-500" role="alert" data-move-error>{moveError}</div>}
+              <div className="flex gap-2">
+                <button type="submit" disabled={moveSaving} className="px-3 py-1.5 text-xs font-semibold bg-brand-purple text-white rounded hover:bg-brand-purple/90 disabled:opacity-50">
+                  {moveSaving ? 'Moving…' : 'Move'}
+                </button>
+                <button type="button" onClick={onCancelMove} className="px-3 py-1.5 text-xs font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </td>
+        </tr>
+      )}
+      {moveDone !== null && (
+        <tr>
+          <td colSpan={4} className="px-4 py-1.5 text-xs text-emerald-700" data-move-done={account.code}>{moveDone}</td>
         </tr>
       )}
       {/* Drill-down panel */}

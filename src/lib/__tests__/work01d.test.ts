@@ -147,8 +147,8 @@ test('C routineRowsOf: a 3-line routine is 3 rows, a stepless routine one; Once 
   // ROUTINES-03 (Alex, 2026-10-25, ruling B): ROUTINE is the routine's name alone; the line is SUB ACCOUNT NAME's cell (the "<routine> — <step>" join retired).
   assert.deepEqual(['s1', 's2', 's3'].map((s) => cell(`routine:m:${s}`, 'routine')), ['Morning', 'Morning', 'Morning']);
   assert.deepEqual(['s1', 's2', 's3'].map((s) => cell(`routine:m:${s}`, 'sub_account')), ['Coffee', 'Stretch', 'Journal']);
-  assert.equal(cell('routine:o', 'cadence'), 'once');
-  assert.equal(routineCadenceOf(R_ROWS.find((r) => r.id === 'routine:o')!), 'once');
+  assert.equal(cell('routine:o', 'cadence'), 'once \u00b7 Nov 3, 2026'); // TIDY-01 (2026-11-30): its frequency in the sheet's own words — 'once' until then
+  assert.equal(routineCadenceOf(R_ROWS.find((r) => r.id === 'routine:o')!), 'once \u00b7 Nov 3, 2026'); // TIDY-01 (2026-11-30): 'once' until then
   assert.equal(cell('routine:a', 'time'), 'all day');
   assert.equal(routineTimeOf(R_ROWS.find((r) => r.id === 'routine:a')!), ALL_DAY_WORDS);
   assert.equal(cell('routine:m:s1', 'time'), '07:00 – 07:30');

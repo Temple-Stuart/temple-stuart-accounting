@@ -50,6 +50,20 @@ export const notPlannedDayWords = (name: string, day: string): string => `the pl
 export const WHOLE_PLAN_WORDS = (name: string): string => `"${name}" starts on this day — this day and every day after is the whole plan; it is deleted on Expenses`;
 export const DAY_LINKED_WORDS = (n: number): string => `a posting in Books is linked to ${n === 1 ? 'this day' : `${n} of these days`} — unlink it there first`;
 
+/**
+ * TIDY-01 (Alex, 2026-11-29): THE PLAN'S FIRST DAY — the first day it still has from its start, its removed days skipped (routineOccurrencesOn
+ * reads them): `day` — a day the plan happens on (each caller asks of one: the routes refuse any other day first; a sheet row stands on one) — is
+ * it when no day of the plan comes before it, from its start (this file's own check, moved here unchanged). With no start,
+ * the rule runs from rruleFromString's fixed anchor (1971), years before any day the sheet shows: a day the sheet shows is never its first. ONE
+ * reading of "the plan's first day" — this file's whole-plan refusal, the split's (splitDays.ts) and the sheet's (ledger.ts isPlanFirstDayOf).
+ */
+export function isPlanFirstDay(plan: RoutineDayInput, day: string): boolean {
+  if (plan.start_date === null) return false;
+  const start = plan.start_date.toISOString().slice(0, 10);
+  const dayBefore = shiftDay(day, -1);
+  return dayBefore < start || routineOccurrencesOn(plan, start, dayBefore).length === 0;
+}
+
 /** A removal the route refuses — its status and its words. */
 export class RemoveRefused extends Error {
   constructor(readonly status: 400 | 409, readonly words: string) {
@@ -79,12 +93,9 @@ export function removeDays(plan: RemovalRoutine, ask: RemovalAsk, held: readonly
   if (onDay.length === 0) return { ok: false, words: notPlannedDayWords(plan.name, ask.day) };
   if (!ask.after) return { ok: true, instants: onDay, change: { removedDays: [...new Set([...plan.removed_days.map(removedDayOf), ask.day])].sort() } };
   const dayBefore = shiftDay(ask.day, -1);
-  // The plan's first day: no occurrence on a day before this one, from its start — every day after it is the whole plan. With no start, the
-  // rule runs from rruleFromString's fixed anchor (1971), years before any day the sheet shows: the days before stand.
-  if (plan.start_date !== null) {
-    const start = plan.start_date.toISOString().slice(0, 10);
-    if (dayBefore < start || routineOccurrencesOn(plan, start, dayBefore).length === 0) return { ok: false, words: WHOLE_PLAN_WORDS(plan.name) };
-  }
+  // The plan's first day — no occurrence on a day before this one, from its start, its removed days skipped: every day after it is the whole plan
+  // (TIDY-01, 2026-11-29: isPlanFirstDay, the one reading — the split and the sheet read it too).
+  if (isPlanFirstDay(plan, ask.day)) return { ok: false, words: WHOLE_PLAN_WORDS(plan.name) };
   const end = plan.end_date === null ? null : plan.end_date.toISOString().slice(0, 10);
   const through = end ?? held.reduce((last, d) => { const day = dayOf(d, plan.timezone); return day > last ? day : last; }, ask.day);
   return { ok: true, instants: routineOccurrencesOn(plan, ask.day, through), change: { endDate: dayBefore } };

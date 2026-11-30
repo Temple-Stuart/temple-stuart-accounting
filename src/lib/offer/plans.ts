@@ -248,7 +248,7 @@ export const CAPABILITY_GROUPS: readonly CapabilityGroup[] = [
       // costs are planned under Expenses (/expenses, ROUTINE EXPENSES), projects under Tasks — so the row is backed by both.
       // Both LIVE: the ✓ is unchanged; the label is unchanged.
       { label: 'Projects and routines, each with what it costs', tools: ['Tasks', 'Expenses'], module: 'personal' },
-      { label: 'Where the hours went', tools: ['Time'], module: 'personal' },
+      { label: 'What each day cost', tools: ['Time'], module: 'personal' }, // TIDY-01 (Alex, 2026-11-29): the minutes left the sheet (SHEET-02), so the row no longer sells "Where the hours went" — its tools and module unchanged
     ],
   },
   {

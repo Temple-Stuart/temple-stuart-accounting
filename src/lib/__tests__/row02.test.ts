@@ -6,7 +6,7 @@
  * routineInput.ts, the completions' carry (routineCompletion.ts carryCompletions), the routines PATCH's split read as the repo reads its routes,
  * and the vendor law's fifth and sixth exceptions.
  * PART 2 — THE SHEET ASKS: a day of a repeating plan's START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY (ledger.ts dayCellAsk,
- * planFirstDayOf, cellOpens, rowDeleteOf), their writes (cellSaves.ts saveDayCell, ledgerWrites.ts splitDay) and the sheet's frame (LedgerSection.tsx).
+ * isPlanFirstDayOf (planFirstDayOf until TIDY-01), cellOpens, rowDeleteOf), their writes (cellSaves.ts saveDayCell, ledgerWrites.ts splitDay) and the sheet's frame (LedgerSection.tsx).
  * PART 3 — TOTAL COUNTS A BOOKING'S DAYS: each booking's share of the period (ledger.ts bookingSharesOf over days.ts buildBookingBudgetLines), TOTAL's
  * BUDGET and the line under it (totalBudgetOf), the answer that carries the shares (ledgerAnswer.ts), its reader (ledgerReads.ts) and the TOTAL row.
  *
@@ -22,7 +22,7 @@ import type { RoutineWords } from '../budget/planLines';
 import {
   CHANGE_DAY_QUESTION, CHANGE_DAY_WORDS, DAY_CELLS, END_AT_START_WORDS, FREQUENCY_SKIPS_DAY_WORDS, ITEMS_CELL_NO_VENDOR_WORDS, NAME_LONG_WORDS, ONE_OFF_NAME_MAX, ONE_TIME_WORDS, RECURRING_WORDS, REMOVE_DAYS_AFTER_WORDS,
   REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, REPEATING_WHOLE_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS, WHOLE_PLAN_QUESTION, cellOpens, dayCellAsk, deleteDayQuestion, frequencyRuleOf, frequencyUnreadWords, headWordOf, ledgerOf,
-  planCellWrite, planFirstDayOf, planMinutesOf, requiredWords, routineClocksOf, routineSchedulesOf, rowDeleteOf, timeTypedWords,
+  planCellWrite, isPlanFirstDayOf, planMinutesOf, requiredWords, routineClocksOf, routineSchedulesOf, rowDeleteOf, timeTypedWords,
   type DayCellAsk, type DaySplitChange, type LedgerEditingPlan, type LedgerSheetRow, type PlanCellWrite, type TypedColumn,
   BOOKINGS_FILTERED_WORDS, NO_COLUMN_FILTERS, anyColumnFilterOn, applyColumnFilters, bookingSharesOf, bookingsLineWords, coversDaysOf, dailyCostCentsOf, ledgerFailedWords, ledgerTotals, totalBudgetOf,
   type ColumnFilters, type LedgerBookingShare,
@@ -527,11 +527,11 @@ test('P2-T2 the answers: each of the six two buttons — this day only, then thi
 
 // ── PART 2 · T3 THE PLAN'S FIRST DAY — EVERY DAY AFTER IS THE WHOLE PLAN ────
 
-test('P2-T3 on the plan’s first day — the first its rule falls on from its start (firstRuleDay, in its zone) — this day and every day after is the whole plan: the cell’s own write sent as it is, to the plan itself, the routine’s own fields too (Alex, 2026-11-30); this day only splits the day off as on any other; FREQUENCY changes the plan’s rule; the sheet’s first day is the route’s', () => {
+test('P2-T3 (re-pointed by TIDY-01, 2026-11-30: the first day it still has from its start, its removed days skipped — isPlanFirstDayOf, the routes’ one reading; the first its rule falls on, firstRuleDay, until then) on the plan’s first day — this day and every day after is the whole plan: the cell’s own write sent as it is, to the plan itself, the routine’s own fields too (Alex, 2026-11-30); this day only splits the day off as on any other; FREQUENCY changes the plan’s rule; the sheet’s first day is the route’s', () => {
   const mon = swimOn(SWIM_SHEET, MON);
-  assert.equal(planFirstDayOf(mon.plan), MON);
-  const from = (startDate: string | null) => planFirstDayOf({ ...mon.plan, schedule: { ...mon.plan.schedule, startDate } });
-  assert.deepEqual([from('2027-02-27'), from('2027-03-02'), from(null)], [MON, WED, null], 'from a Saturday, Monday; from a Tuesday, Wednesday; with no start, none');
+  assert.equal(isPlanFirstDayOf(mon.plan, MON), true); // TIDY-01 (2026-11-30): asked of the day — `planFirstDayOf(mon.plan)` answered the day until then
+  const from = (startDate: string | null) => [MON, WED, FRI].filter((d) => (startDate === null || d >= startDate) && isPlanFirstDayOf({ ...mon.plan, schedule: { ...mon.plan.schedule, startDate } }, d));
+  assert.deepEqual([from('2027-02-27'), from('2027-03-02'), from(null)], [[MON], [WED], []], 'from a Saturday, Monday; from a Tuesday, Wednesday; with no start, none'); // TIDY-01 (2026-11-30): the plan's days the sheet shows (on or after its start) asked in turn — the day answered until then
   const wholes: readonly PlanCellWrite[] = [
     { to: 'routine', routineId: 'swim', body: { start_time: '09:30' } }, { to: 'minutes', lineId: 'swim-line', minutes: 90 }, { to: 'routine', routineId: 'swim', body: { location_class: 'travel' } },
     { to: 'line', lineId: 'swim-line', body: { coa_code: '6450' } }, { to: 'line', lineId: 'swim-line', body: { activity: 'Lap Swim' } }, { to: 'line', lineId: 'swim-line', body: { budget_amount: '14.25' } },
@@ -553,7 +553,7 @@ test('P2-T3 on the plan’s first day — the first its rule falls on from its s
   // The sheet's first day is the route's: every day after is refused by name on it alone (splitDays, PART 1) — one way to write the whole plan, not two.
   for (const day of [MON, WED, FRI]) {
     const routeSays = splitDays(SWIM, { day, reach: 'after' }, SWIM_RULE, []);
-    assert.equal(planFirstDayOf(swimOn(SWIM_SHEET, day).plan) === day, !routeSays.ok && routeSays.words === SPLIT_FIRST_DAY_WORDS('Morning Swim'), day);
+    assert.equal(isPlanFirstDayOf(swimOn(SWIM_SHEET, day).plan, day), !routeSays.ok && routeSays.words === SPLIT_FIRST_DAY_WORDS('Morning Swim'), day);
   }
 });
 
@@ -741,27 +741,27 @@ test('P3-T1 each booking’s share of the period — SHEET-03’s one split (bui
 test('P3-T2 TOTAL’s BUDGET: the rows shown that are not bookings, plus every booking’s share of the period — its row shown or not; the line under TOTAL names each in Alex’s words; with a filter on, the rows shown as always, and the line says so; the rows themselves unchanged', () => {
   const lineOf = (n: number, of: number, money: string) => `bookings, by their days in this period: Harbor Hostel ${n} of ${of} days ${money}`;
   // Its row shown: Morning Swim's three (3 × $12.50) and the hostel's three nights — not its $100 on Wednesday.
-  assert.deepEqual(totalBudgetOf(A.rows, A.bookings, false), { cents: 3750 + 4285, line: lineOf(3, 7, '$42.85') });
+  assert.deepEqual(totalBudgetOf(A.rows, A.bookings, false, { from: MON, to: FRI }), { cents: 3750 + 4285, line: lineOf(3, 7, '$42.85') }); // TIDY-01 (2026-11-30): and the period read — a booking row shown with no night in it is named on the line (none here)
   assert.equal(ledgerTotals(A.rows).budgetCents, 3750 + 10000, 'the rows summed as they stand — what TOTAL counted until now');
   // Its row not shown: its nights still counted.
   assert.equal(B.rows.some((r) => r.description === 'Harbor Hostel'), false, 'no row of the hostel in this period');
-  assert.deepEqual(totalBudgetOf(B.rows, B.bookings, false), { cents: 3750 + 2858, line: lineOf(2, 7, '$28.58') });
-  assert.deepEqual(totalBudgetOf(QUIET.rows, QUIET.bookings, false), { cents: 2857, line: lineOf(2, 7, '$28.57') }, 'a period of no row at all');
+  assert.deepEqual(totalBudgetOf(B.rows, B.bookings, false, { from: '2027-03-08', to: '2027-03-12' }), { cents: 3750 + 2858, line: lineOf(2, 7, '$28.58') }); // TIDY-01 (2026-11-30): and the period read — a booking row shown with no night in it is named on the line (none here)
+  assert.deepEqual(totalBudgetOf(QUIET.rows, QUIET.bookings, false, { from: '2027-03-06', to: '2027-03-07' }), { cents: 2857, line: lineOf(2, 7, '$28.57') }, 'a period of no row at all'); // TIDY-01 (2026-11-30): and the period read — a booking row shown with no night in it is named on the line (none here)
   // The words, typed whole; two bookings, each named.
-  assert.equal(bookingsLineWords([share(3, 4285)]), 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85');
-  assert.equal(bookingsLineWords([share(3, 4285), { routineId: 'hostel-2', type: 'Harbor Hostel', days: 1, of: 2, cents: 3000 }]), 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85 · Harbor Hostel 1 of 2 days $30');
+  assert.equal(bookingsLineWords([share(3, 4285)], []), 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85'); // TIDY-01 (2026-11-30): and the rows shown with no night here — none
+  assert.equal(bookingsLineWords([share(3, 4285), { routineId: 'hostel-2', type: 'Harbor Hostel', days: 1, of: 2, cents: 3000 }], []), 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85 · Harbor Hostel 1 of 2 days $30');
   assert.equal(BOOKINGS_FILTERED_WORDS, 'a filter is on — a booking counts its price on its own row, where that row is shown');
   // A filter on: the rows shown, as always — the hostel at its price on its own row, where it is shown — and the line says so.
   const only = (dropped: readonly string[]): ColumnFilters => ({ ...NO_COLUMN_FILTERS, subAccountName: { dropped } });
   assert.deepEqual([anyColumnFilterOn(NO_COLUMN_FILTERS), anyColumnFilterOn(only(['Morning Swim']))], [false, true]);
   const hostelOnly = applyColumnFilters(A.rows, only(['Morning Swim']));
-  assert.deepEqual(totalBudgetOf(hostelOnly, A.bookings, true), { cents: 10000, line: BOOKINGS_FILTERED_WORDS });
+  assert.deepEqual(totalBudgetOf(hostelOnly, A.bookings, true, { from: MON, to: FRI }), { cents: 10000, line: BOOKINGS_FILTERED_WORDS });
   const swimOnly = applyColumnFilters(A.rows, only(['Harbor Hostel']));
-  assert.deepEqual(totalBudgetOf(swimOnly, A.bookings, true), { cents: 3750, line: BOOKINGS_FILTERED_WORDS }, 'its row filtered out: nothing of it counted, and the line says why');
+  assert.deepEqual(totalBudgetOf(swimOnly, A.bookings, true, { from: MON, to: FRI }), { cents: 3750, line: BOOKINGS_FILTERED_WORDS }, 'its row filtered out: nothing of it counted, and the line says why');
   // No booking in the period: TOTAL as it always was, and no line — filter or none.
   const none = periodOf('2027-03-15', '2027-03-19');
-  assert.deepEqual([totalBudgetOf(none.rows, none.bookings, false), totalBudgetOf(none.rows, none.bookings, true)], [{ cents: 3750, line: null }, { cents: 3750, line: null }]);
-  assert.deepEqual(totalBudgetOf([], [], false), { cents: null, line: null }, 'nothing shown, nothing counted: blank, never $0');
+  assert.deepEqual([totalBudgetOf(none.rows, none.bookings, false, { from: '2027-03-15', to: '2027-03-19' }), totalBudgetOf(none.rows, none.bookings, true, { from: '2027-03-15', to: '2027-03-19' })], [{ cents: 3750, line: null }, { cents: 3750, line: null }]);
+  assert.deepEqual(totalBudgetOf([], [], false, null), { cents: null, line: null }, 'nothing shown, nothing counted: blank, never $0'); // TIDY-01 (2026-11-30): no period read — no row
   // The rows themselves are unchanged: the hostel's BUDGET is its price.
   assert.deepEqual(A.rows.map((r) => [r.day, r.description, r.cents]), [[MON, 'Morning Swim', 1250], [WED, 'Morning Swim', 1250], [WED, 'Harbor Hostel', 10000], [FRI, 'Morning Swim', 1250]]);
 });
@@ -790,7 +790,7 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   const answer = await taskLedgerAnswerOf(db, 'someone', { from: MON, to: FRI }, at('2027-02-26T12:00:00.000Z'));
   assert.deepEqual(answer.bookings, [share(3, 4285)]);
   assert.deepEqual(answer.sheet.map((r) => [r.day, r.description, r.cents]), [[MON, 'Morning Swim', 1250], [WED, 'Morning Swim', 1250], [WED, 'Harbor Hostel', 10000], [FRI, 'Morning Swim', 1250]]);
-  assert.deepEqual(totalBudgetOf(answer.sheet, answer.bookings, false), { cents: 8035, line: 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85' });
+  assert.deepEqual(totalBudgetOf(answer.sheet, answer.bookings, false, { from: MON, to: FRI }), { cents: 8035, line: 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85' });
   assert.deepEqual(JSON.parse(JSON.stringify(answer.bookings)), answer.bookings, 'wire-shaped as built');
   // The read: the shares ride the one answer; an answer without them is a failure in words.
   const g = globalThis as unknown as { fetch: unknown };
@@ -816,7 +816,7 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   // The section: the shares read off the answer; TOTAL's BUDGET by the rule, a filter on or not; the line beneath the TOTAL row, every column wide; the other figures the rows'.
   const s = code(SECTION);
   assert.ok(s.includes('const bookings: readonly LedgerBookingShare[] = answer !== null && answer.read.ok ? answer.read.value.bookings : [];'));
-  assert.ok(s.includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters));'));
+  assert.ok(s.includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), answer !== null && answer.read.ok ? answer.period : null);')); // TIDY-01 (2026-11-30): and the period read — `(shown, bookings, anyColumnFilterOn(filters))` until then
   assert.match(s, /const shown = sortRows\(applyColumnFilters\(rows, filters\), sort\);\n\s*const totals = ledgerTotals\(shown\);\n/, 'the other figures: the rows shown, as they were');
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
   assert.ok(tfoot.includes('<td className={`${money} ${total.cents === null ? BLANK_CLASS : \'\'}`} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>'));

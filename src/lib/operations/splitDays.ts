@@ -29,7 +29,7 @@ import { instantToZoned } from '@/lib/time';
 import type { RoutineForm } from '@/components/workbench/operations/routines/types';
 import { FREQUENCY_SKIPS_DAY_WORDS, firstRuleDay } from './ledger';
 import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook, type PlanMoney } from './planMoney';
-import { notPlannedDayWords } from './removeDays';
+import { isPlanFirstDay, notPlannedDayWords } from './removeDays';
 import { lineActivityInput, lineMinutesInput } from './routineInput';
 import { routineDay, routineOccurrencesOn, type RoutineDayInput } from './routineDay';
 import { rekeyPlan, type RekeySchedule } from './routineRekey';
@@ -143,9 +143,10 @@ export function splitDays(plan: SplitSchedule, ask: Pick<SplitAsk, 'day' | 'reac
   if (onDay.length === 0) return { ok: false, words: notPlannedDayWords(plan.name, ask.day) };
   if (onDay.length > 1) return { ok: false, words: splitTwiceWords(plan.name, ask.day, onDay.length) };
   if (ask.reach === 'after') {
-    // Its first day — the first its rule falls on from its start: every day after is the whole plan. With no start, the rule runs from
-    // rruleFromString's fixed anchor (1971), years before any day the sheet shows: a day the sheet shows is never its first.
-    if (plan.start_date !== null && firstRuleDay(plan.schedule_rrule, plan.start_date.toISOString().slice(0, 10), plan.timezone) === ask.day) return { ok: false, words: SPLIT_FIRST_DAY_WORDS(plan.name) };
+    // Its first day — the first day it still has from its start, its removed days skipped (TIDY-01, 2026-11-29: removeDays.ts isPlanFirstDay, the
+    // one reading the whole-plan refusal and the sheet read too; "the first its rule falls on", firstRuleDay, until then): every day after is the
+    // whole plan. With no start, a day the sheet shows is never its first.
+    if (isPlanFirstDay(plan, ask.day)) return { ok: false, words: SPLIT_FIRST_DAY_WORDS(plan.name) };
     // The copy's rule falls on the day — its rows sit there (FREQUENCY's words; a clock moved alone keeps the plan's days).
     if (firstRuleDay(rule, ask.day, plan.timezone) !== ask.day) return { ok: false, words: FREQUENCY_SKIPS_DAY_WORDS(frequencyWords(rule, ask.day), ask.day) };
   }

@@ -287,17 +287,17 @@ test('C the derived surfaces follow: Time joins the free set after Tasks; the he
   assert.ok(mail.text.includes('Free with your account: Tasks, Time, Expenses, Travel.'));
 });
 
-test('C the plan surfaces flip the one row standing on Time — "Where the hours went" — to ✓ by derivation, in every plan; no other cell changes; nothing typed', () => {
+test('C (re-pointed by TIDY-01, 2026-11-30: the row reads "What each day cost" — "Where the hours went" until then, the minutes having left the sheet) the plan surfaces flip the one row standing on Time — "What each day cost" — to ✓ by derivation, in every plan; no other cell changes; nothing typed', () => {
   const rows = CAPABILITY_GROUPS.flatMap((g) => g.rows.map((row) => ({ group: g.id, row })));
   const hours = rows.filter((r) => r.row.tools.includes('Time'));
   assert.equal(hours.length, 1, 'one row stands on Time');
-  assert.deepEqual([hours[0].group, hours[0].row.label, hours[0].row.tools, hours[0].row.module], ['days', 'Where the hours went', ['Time'], 'personal']);
+  assert.deepEqual([hours[0].group, hours[0].row.label, hours[0].row.tools, hours[0].row.module], ['days', 'What each day cost', ['Time'], 'personal']); // TIDY-01 (2026-11-30): its label — 'Where the hours went' until then; its group, tools and module unchanged
   for (const plan of PLANS) assert.equal(cellState(plan, hours[0].row), 'ready', `${plan.id} reads ✓`);
   // Until TIME-03 the cell read ◐ — the same mapping over the old status.
   const before = TOOL_REGISTRY.map((x) => (x.name === 'Time' ? { ...x, status: 'PARTIAL' as const, why: 'x' } : x));
   assert.equal(cellState(PLANS[0], hours[0].row, before), 'partial');
   const changed = rows.filter((r) => PLANS.some((plan) => cellState(plan, r.row) !== cellState(plan, r.row, before))).map((r) => r.row.label);
-  assert.deepEqual(changed, ['Where the hours went'], 'the one row whose cells flipped, in all four plans');
+  assert.deepEqual(changed, ['What each day cost'], 'the one row whose cells flipped, in all four plans'); // TIDY-01 (2026-11-30): 'Where the hours went' until then
 });
 
 // ── RULING D · UNCHANGED ─────────────────────────────────────────────────────
