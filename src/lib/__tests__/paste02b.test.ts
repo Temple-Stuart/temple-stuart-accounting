@@ -334,7 +334,7 @@ test('T7 in the source: the dated name stands once, in the one body both callers
   assert.match(body, /\n {2}lines: \[\{ activity: v\.name, budget_amount: v\.amount, coa_code: v\.coa \}\],$/);
   assert.equal(countOf(ledger, /\boneOffRoutineName\b/g), 3, 'declared, called by the one body, and by the plan cells’ write — nowhere else in the rule file'); // EDIT-01 (2026-11-28) (PART 3): the plan cells' write names a one-off as the body does (planCellWrite's oneOffNameOf — START's new clock, TYPE's new name, as ruled); 2 until then
   // The vendor's and the record's bodies are as they were.
-  assert.match(ledger, /\({ kind: 'routine_line', id: lineId, instant: v\.instant, vendorId }\);/);
+  assert.match(ledger, /\({ kind: 'routine_line', id: lineId, instant: v\.instant, vendorId, \.\.\.\(v\.items === null \? \{\} : \{ items: v\.items \}\) }\);/); // SHEET-04 (2026-11-30): the vendor's body carries the stop's planned items when it takes no record — `vendorId });` until then
   assert.match(ledger, /\({ kind: 'routine_line', id: lineId, instant: v\.instant, outcome: 'done', done_at: v\.instant, actual_cents: v\.actualCents, rating: v\.rating, note: v\.note, notes: v\.notes, actual_minutes: null }\);/); // SHEET-02 (2026-11-29): the blank row has no LOGGED MIN box — the record it writes says no minutes (`actual_minutes: v\.logged` until then) · TIMESHEET-04b (2026-11-27): the record's body says "notes: null" after the note — the line without it until then; SHEET-01 (2026-11-28): NOTES and LOGGED MIN ride the record
   // Both callers still send that one body, and neither names this change: "+ expense"'s form and the save's rule were not edited.
   assert.equal(countOf(code(FORM), /await createOneOff\(oneOffBody\(v\)\);/g), 1);

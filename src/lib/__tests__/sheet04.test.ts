@@ -6,6 +6,10 @@
  * (allAskInput), its from/to read as before; the time sheet reads ALL once and after every write (ledgerReads.ts
  * readLedgerAll) — no period buttons, no ‹ ›, no date box; the span's words over the answer's own from and to.
  *
+ * PART 2 — ITEMS on a stop that takes no record (a stop still ahead, a charge) are its planned items: kept with its VENDOR in the one
+ * vendor write (vendorBody → the plan-vendors POST's own `items`), read by that route's own rule; no VENDOR → refused by name before any
+ * write (ITEMS_PLANNED_NO_VENDOR_WORDS). ACTUAL, STARS and NOTES stay refused there; on a past stop ITEMS stay the record's.
+ *
  * The rules are pure and DRIVEN; the aggregate is driven over a fake client; the client read over a fake fetch; the route
  * and the section are anchored to their source with comments stripped (TEST-TRUTH-01). Made-up names, 2027 days.
  */
@@ -15,14 +19,18 @@ import { code, comments } from '../sourceText';
 import {
   ALL_MIX_WORDS, LEDGER_SPAN_MAX_DAYS, TODAY_ALONE_WORDS, allAskInput, allOrderWords, allParamWords, allSpanOf, allSpanWords,
   ledgerFailedWords, noRowsWords, orderWords, periodWords, spanDays, spanWords, todayParamWords,
+  EMPTY_EXPENSE, ITEMS_PLANNED_NO_VENDOR_WORDS, NOTE_CONTROL_WORDS, aheadFieldWords, chargeFieldWords, expenseInput, recordBody, vendorBody, type ExpenseDraft,
 } from '../operations/ledger';
 import { allSpanAsked } from '../operations/ledgerAnswer';
+import { PLANNED_ITEMS_MAX, readPlannedItems } from '../operations/planVendor';
 import { readLedgerAll } from '@/components/workbench/operations/ledger/ledgerReads';
 
 const ROUTE = 'src/app/api/operations/ledger/route.ts';
 const ANSWER = 'src/lib/operations/ledgerAnswer.ts';
 const READS = 'src/components/workbench/operations/ledger/ledgerReads.ts';
 const SECTION = 'src/components/workbench/operations/ledger/LedgerSection.tsx';
+const FORM = 'src/components/workbench/operations/ledger/ExpenseForm.tsx';
+const WRITES = 'src/components/workbench/operations/ledger/ledgerWrites.ts';
 
 const TODAY = '2027-03-10';
 const linesOf = (file: string): string[] => code(file).replace(/\n$/, '').split('\n');
@@ -176,4 +184,90 @@ test('P1-F1 the sheet: no period buttons, no ‹ ›, no date box, no no-first l
   const span = { from: '2027-01-04', to: '2027-06-02' };
   assert.equal(noRowsWords(span), `nothing planned or recorded ${periodWords(span)}`, 'the empty sheet’s own words, over the span');
   assert.equal(linesOf(SECTION).length, 661, 'every line keeps its number — the registry cites :368, :371, :379 and more');
+});
+
+// ── PART 2 · ITEMS ON A STOP THAT TAKES NO RECORD ARE ITS PLANNED ITEMS ─────
+//
+// "+ expense" on a stop still ahead, or on a charge (no START TIME): ITEMS are the stop's planned items — kept with its VENDOR, in the one
+// vendor write (vendorBody → the plan-vendors POST's own `items`), read by that route's own rule; no VENDOR → refused by name before any
+// write. ACTUAL, STARS and NOTES stay refused there. On a past stop, ITEMS stay the record's.
+
+const ZONE = 'Africa/Nairobi'; // three hours ahead of UTC the year round
+const NOW = new Date('2027-03-10T09:00:00.000Z'); // noon in the zone
+const AHEAD_DAY = '2027-03-12';
+const PAST_DAY = '2027-03-08';
+const DRAFT: ExpenseDraft = { ...EMPTY_EXPENSE, day: AHEAD_DAY, time: '19:00', name: 'Dorm bed', amount: '42.00', coa: '6150', book: 'P' };
+
+test('P2-A1 a stop ahead with a VENDOR: ITEMS are its planned items — the value’s `items`, no record’s note — and the one vendor write carries them', () => {
+  const ahead = expenseInput({ ...DRAFT, vendorName: 'Harbor Hostel', note: '  two bunks,   one locker ' }, ZONE, NOW);
+  assert.ok(ahead.ok);
+  assert.equal(ahead.value.ahead, true);
+  assert.equal(ahead.value.items, 'two bunks, one locker', 'trimmed, its spaces one — the route’s own reading');
+  assert.equal(ahead.value.note, null, 'a stop ahead holds no record’s note');
+  assert.deepEqual(vendorBody(ahead.value, 'line-harbor', 'vendor-harbor'), { kind: 'routine_line', id: 'line-harbor', instant: ahead.value.instant, vendorId: 'vendor-harbor', items: 'two bunks, one locker' });
+  const known = expenseInput({ ...DRAFT, vendorId: 'vendor-harbor', note: 'two bunks' }, ZONE, NOW);
+  assert.ok(known.ok);
+  assert.deepEqual(vendorBody(known.value, 'line-harbor', 'vendor-harbor'), { kind: 'routine_line', id: 'line-harbor', instant: known.value.instant, vendorId: 'vendor-harbor', items: 'two bunks' }, 'a vendor of the book’s, the same');
+  const bare = expenseInput({ ...DRAFT, vendorName: 'Harbor Hostel' }, ZONE, NOW);
+  assert.ok(bare.ok);
+  assert.equal(bare.value.items, null);
+  assert.ok(!('items' in vendorBody(bare.value, 'line-harbor', 'vendor-harbor')), 'no ITEMS typed: nothing said of items, as before');
+});
+
+test('P2-A2 a stop ahead with no VENDOR: ITEMS refused by name — ITEMS_PLANNED_NO_VENDOR_WORDS — before any write', () => {
+  assert.deepEqual(expenseInput({ ...DRAFT, note: 'two bunks' }, ZONE, NOW), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS });
+  assert.deepEqual(expenseInput({ ...DRAFT, note: 'two\u0001bunks' }, ZONE, NOW), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS }, 'named before its own reading');
+  assert.equal(ITEMS_PLANNED_NO_VENDOR_WORDS, 'ITEMS on a stop that takes no record are its planned items, kept with its VENDOR — name a VENDOR, or leave ITEMS blank');
+  // Before any write: the form reads the rule, and returns on its refusal, before its first write.
+  const form = code(FORM);
+  inOrder(form, ['const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());', 'if (!read.ok)', 'createStay(', 'createOneOff(oneOffBody(v))'], 'the rule first, then the writes');
+});
+
+test('P2-A3 a charge (no START TIME): ITEMS are its planned items with a VENDOR, refused by name with none', () => {
+  const charge = expenseInput({ ...DRAFT, day: PAST_DAY, time: '', name: 'Ferry ticket', vendorName: 'Gull Island Ferry', note: 'deck seats, bikes' }, ZONE, NOW);
+  assert.ok(charge.ok);
+  assert.deepEqual([charge.value.allDay, charge.value.ahead, charge.value.items, charge.value.note], [true, false, 'deck seats, bikes', null], 'a past charge too: it takes no record');
+  assert.deepEqual(vendorBody(charge.value, 'line-ferry', 'vendor-ferry'), { kind: 'routine_line', id: 'line-ferry', instant: charge.value.instant, vendorId: 'vendor-ferry', items: 'deck seats, bikes' });
+  const later = expenseInput({ ...DRAFT, time: '', name: 'Ferry ticket', vendorName: 'Gull Island Ferry', note: 'deck seats' }, ZONE, NOW);
+  assert.ok(later.ok && later.value.allDay && later.value.items === 'deck seats', 'a charge ahead, the same');
+  assert.deepEqual(expenseInput({ ...DRAFT, time: '', name: 'Ferry ticket', note: 'deck seats' }, ZONE, NOW), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS });
+});
+
+test('P2-A4 a past stop: ITEMS stay the record’s — its note, read by the record’s own rule; the vendor write says nothing of items', () => {
+  const past = expenseInput({ ...DRAFT, day: PAST_DAY, vendorName: 'Harbor Hostel', note: 'two bunks' }, ZONE, NOW);
+  assert.ok(past.ok);
+  assert.deepEqual([past.value.ahead, past.value.allDay, past.value.note, past.value.items], [false, false, 'two bunks', null]);
+  assert.ok(!('items' in vendorBody(past.value, 'line-harbor', 'vendor-harbor')), 'nothing said of items');
+  assert.equal(recordBody(past.value, 'line-harbor').note, 'two bunks', 'the record carries them');
+  assert.deepEqual(expenseInput({ ...DRAFT, day: PAST_DAY, vendorName: 'Harbor Hostel', note: 'two\u0001bunks' }, ZONE, NOW), { ok: false, field: 'note', message: NOTE_CONTROL_WORDS }, 'the record’s reading');
+});
+
+test('P2-A5 ACTUAL, STARS and NOTES stay refused on a stop ahead and on a charge — ITEMS with a VENDOR beside them change nothing', () => {
+  const boxes: readonly (readonly [Partial<ExpenseDraft>, 'actual' | 'stars' | 'notes'])[] = [[{ actual: '42' }, 'actual'], [{ stars: '4' }, 'stars'], [{ notes: 'late check-in' }, 'notes']];
+  for (const [over, field] of boxes) {
+    assert.deepEqual(expenseInput({ ...DRAFT, vendorName: 'Harbor Hostel', note: 'two bunks', ...over }, ZONE, NOW), { ok: false, field, message: aheadFieldWords(field) }, `ahead: ${field}`);
+    assert.deepEqual(expenseInput({ ...DRAFT, time: '', name: 'Ferry ticket', vendorName: 'Gull Island Ferry', note: 'deck seats', ...over }, ZONE, NOW), { ok: false, field, message: chargeFieldWords(field) }, `a charge: ${field}`);
+  }
+});
+
+test('P2-A6 planned items are read by the plan-vendors route’s own rule (readPlannedItems), in its words — that write is never refused after the stop is made', () => {
+  const words = (raw: string): string => { const read = readPlannedItems(raw); assert.ok(!read.ok); return read.message; };
+  assert.deepEqual(expenseInput({ ...DRAFT, vendorName: 'Harbor Hostel', note: 'two\u0001bunks' }, ZONE, NOW), { ok: false, field: 'note', message: words('two\u0001bunks') });
+  assert.equal(words('two\u0001bunks'), 'control characters are not planned items');
+  const long = 'b'.repeat(PLANNED_ITEMS_MAX + 1);
+  assert.deepEqual(expenseInput({ ...DRAFT, vendorName: 'Harbor Hostel', note: long }, ZONE, NOW), { ok: false, field: 'note', message: `planned items are at most ${PLANNED_ITEMS_MAX} characters — these are ${PLANNED_ITEMS_MAX + 1}` });
+  const most = expenseInput({ ...DRAFT, vendorName: 'Harbor Hostel', note: 'b'.repeat(PLANNED_ITEMS_MAX) }, ZONE, NOW);
+  assert.ok(most.ok && most.value.items === 'b'.repeat(PLANNED_ITEMS_MAX), 'at most, taken');
+});
+
+test('P2-B1 the save: ONE setVendor — vendorBody, which carries the planned items — then the record step said as before (a charge, ahead, else the record); a planned item with no vendor is the rule’s error, thrown', () => {
+  const form = code(FORM);
+  assert.equal((form.match(/setVendor\(/g) ?? []).length, 1, 'one vendor write');
+  assert.match(form, /const setAnswer = await setVendor\(vendorBody\(v, line\.value\.lineId, onStop\)\);/);
+  assert.doesNotMatch(form, /items:/, 'the form builds no items of its own — vendorBody does');
+  assert.match(form, /if \(v\.allDay\) \{\n\s*done\.push\(\{ step: 'record', state: 'charge', words: '' \}\);\n\s*\} else if \(v\.ahead\) \{\n\s*done\.push\(\{ step: 'record', state: 'ahead', words: '' \}\);\n\s*\} else \{/, 'the record step, said as today');
+  assert.match(form, /if \(v\.items !== null\) throw new Error\('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write \(ITEMS_PLANNED_NO_VENDOR_WORDS\)'\); done\.push\(\{ step: 'vendor', state: 'not asked', words: '' \}\);/);
+  assert.match(code(WRITES), /export async function setVendor\(body: \{ readonly kind: 'routine_line' \| 'routine'; readonly id: string; readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'the writer as it stands — its items');
+  assert.match(linesOf(FORM)[77], /^export default function ExpenseRow\(/, 'ExpenseForm.tsx:78 — the registry’s cite — did not move');
+  assert.equal(linesOf(FORM).length, 359, 'the form keeps its length — the guard stands on the line it joined');
 });

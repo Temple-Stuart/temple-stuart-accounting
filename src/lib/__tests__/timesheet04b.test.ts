@@ -321,7 +321,7 @@ test('T4 recordDraftOf reads the held record’s notes — a blank box with none
   assert.equal(unchanged(EGGS_MON, valueOf(bodyOf({ ...recordDraftOf(EGGS_MON), notes: 'window seat' }, { plannedAt: PLANNED, held: EGGS_MON }))), false);
   assert.equal(unchanged(EGGS_MON, valueOf(bodyOf({ ...recordDraftOf(EGGS_MON), notes: '' }, { plannedAt: PLANNED, held: EGGS_MON }))), false, 'cleared in the box');
   // "+ expense" has no NOTES box: the body of the record it writes says none.
-  const expense: ExpenseValues = { day: MON, time: '10:00', allDay: false, zone: NBO, instant: at(MON, '10:00'), name: 'Kiosk', amount: '1.50', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 150, rating: null, note: 'one coffee', ahead: false, minutes: null, tag: null, notes: null, endDate: MON, rule: null, covers: null }; // SHEET-02 (2026-11-29) (PART 3): a one-time row's rule, none · SHEET-02 (2026-11-29) (PART 2): the value says the day it ends · SHEET-02 (2026-11-29): LOGGED MIN left the value with its column · COALEVELS-01 (2026-11-27): an expense's value says its stop's Location — none here · PASTE-03 (2026-11-28): the value says whether the stop is all day — not here: a TIME is typed; SHEET-01 (2026-11-28): and the four new boxes' readings — none
+  const expense: ExpenseValues = { day: MON, time: '10:00', allDay: false, zone: NBO, instant: at(MON, '10:00'), name: 'Kiosk', amount: '1.50', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 150, rating: null, note: 'one coffee', items: null, ahead: false, minutes: null, tag: null, notes: null, endDate: MON, rule: null, covers: null }; // SHEET-02 (2026-11-29) (PART 3): a one-time row's rule, none · SHEET-02 (2026-11-29) (PART 2): the value says the day it ends · SHEET-02 (2026-11-29): LOGGED MIN left the value with its column · COALEVELS-01 (2026-11-27): an expense's value says its stop's Location — none here · PASTE-03 (2026-11-28): the value says whether the stop is all day — not here: a TIME is typed; SHEET-01 (2026-11-28): and the four new boxes' readings — none
   assert.deepEqual(recordBody(expense, 'line-1'), { kind: 'routine_line', id: 'line-1', instant: at(MON, '10:00'), outcome: 'done', done_at: at(MON, '10:00'), actual_cents: 150, rating: null, note: 'one coffee', notes: null, actual_minutes: null });
   assert.deepEqual(Object.keys(recordBody(expense, 'line-1')), Object.keys(bodyOf(BLANK_DRAFT)), 'the one writer’s body, from either form');
   // In the source.
@@ -569,7 +569,7 @@ test('T9 DESCRIPTION’s words, text, sort key and CSV field are a plan row’s 
   assert.equal(countOf(rules, /\brow\.note\b(?!s)/g), 1, 'the record’s note is read in ONE place — descriptionOf');
   assert.match(rules, /export const tagCellWords = \(tag: string \| null\): string => \(tag === null \? BLANK : instagramTagWords\(tag\)\);/);
   assert.match(rules, /instagramTag: \(row\) => row\.instagramTag === null \? '' : instagramTagWords\(row\.instagramTag\),/);
-  assert.match(rules, /import \{ instagramTagWords, readInstagramTag \} from '@\/lib\/operations\/planVendor';/); // SHEET-01 (2026-11-28): the import gains readInstagramTag, on its own line — "+ expense"'s INSTAGRAM TAG is the directory's own reading
+  assert.match(rules, /import \{ instagramTagWords, readInstagramTag, readPlannedItems \} from '@\/lib\/operations\/planVendor';/); // SHEET-04 (2026-11-30): and readPlannedItems — "+ expense"'s planned ITEMS, the plan-vendors route's own reading · SHEET-01 (2026-11-28): the import gains readInstagramTag, on its own line — "+ expense"'s INSTAGRAM TAG is the directory's own reading
   assert.match(code(VENDOR_RULE), /export const instagramTagWords = \(tag: string\): string => `@\$\{tag\}`;/);
   assert.equal(countOf(rules, /`@\$\{/g), 0, 'the @ is typed once, in the vendor’s rule file');
 });
@@ -822,7 +822,7 @@ test('T15 the rules stay pure and read no clock of their own; the Budget’s ven
     assert.doesNotMatch(code(file), /new Date\(\)|Date\.now\(/, `${file}: no clock of its own`);
   }
   // The rule file's one new import is the tag's words; the vendor's rule file gains ONE export, after readVendorId.
-  assert.match(code(RULES), /import \{ instagramTagWords, readInstagramTag \} from '@\/lib\/operations\/planVendor';/); // SHEET-01 (2026-11-28): the import gains readInstagramTag, on its own line — "+ expense"'s INSTAGRAM TAG is the directory's own reading
+  assert.match(code(RULES), /import \{ instagramTagWords, readInstagramTag, readPlannedItems \} from '@\/lib\/operations\/planVendor';/); // SHEET-04 (2026-11-30): and readPlannedItems — "+ expense"'s planned ITEMS, the plan-vendors route's own reading · SHEET-01 (2026-11-28): the import gains readInstagramTag, on its own line — "+ expense"'s INSTAGRAM TAG is the directory's own reading
   const vendorRule = code(VENDOR_RULE);
   assert.ok(vendorRule.indexOf('export function readVendorId(') < vendorRule.indexOf('export const instagramTagWords = ') && vendorRule.indexOf('export const instagramTagWords = ') < vendorRule.indexOf('export const PLANNED_ITEMS_MAX = '), 'after readVendorId, before the planned items');
   // The Budget, Expenses, bill pay and the month read PlanVendorRow as they did: the type is extended beside it, never edited.

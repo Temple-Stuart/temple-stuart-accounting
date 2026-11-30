@@ -149,7 +149,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   assert.ok(!(EXPENSE_FIELDS as readonly string[]).includes('logged'), 'no LOGGED MIN box');
   assert.ok(!('logged' in EMPTY_EXPENSE), 'the draft holds no logged minutes');
   assert.ok(!(RECORD_CELLS as readonly string[]).includes('loggedMinutes'), 'no record cell for the minutes');
-  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null, covers: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time
+  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, items: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null, covers: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time
   assert.equal(recordBody(values, 'l-lunch').actual_minutes, null, 'the record says no minutes');
   assert.doesNotMatch(code(BOX), /loggedMinutes/, 'ColumnBox has no minutes box');
   assert.doesNotMatch(code(FORM), /loggedMinutes|plannedMinutes|rowPlannedMinutes|minutesCellWords/, 'the blank row works out no minutes');

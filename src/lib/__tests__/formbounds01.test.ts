@@ -19,7 +19,7 @@ import { CENTS_MAX, DONE_AT_SKEW_MS, MINUTES_MAX, NOTE_MAX, SKIP_REASON_WORDS, a
 import { TOOL_REGISTRY } from '../toolRegistry';
 import {
   ACTUAL_RANGE_WORDS, EMPTY_EXPENSE, EXPENSE_STEPS, NOTE_CONTROL_WORDS, NOTE_LONG_WORDS, NOT_ASKED_WORDS, NOT_TRIED_WORDS, RECORD_AHEAD_WORDS, STOP_AHEAD_WORDS, VENDOR_BOTH_WORDS, WRITTEN_WORDS,
-  aheadFieldWords, expenseInput, outcomeWords, recordBody, recordInput, requiredWords, starsTypedWords, withNotTried,
+  ITEMS_PLANNED_NO_VENDOR_WORDS, aheadFieldWords, expenseInput, outcomeWords, recordBody, recordInput, requiredWords, starsTypedWords, withNotTried,
   type ExpenseDraft, type ExpenseOutcome, type ExpenseValues, type LedgerAddress, type LedgerRecordingTaken, type RecordDraft,
 } from '../operations/ledger';
 
@@ -61,7 +61,7 @@ const DAY_BEFORE = new Date(STOP_MS - 24 * 60 * MINUTE_MS);
 
 /** "+ expense", every box of the plan typed and no box of the record. */
 const DRAFT: ExpenseDraft = { ...EMPTY_EXPENSE, day: MON, time: '12:30', name: 'Soup', amount: '6.50', coa: '6150', book: 'P' };
-const PLANNED_VALUE: ExpenseValues = { day: MON, time: '12:30', allDay: false, zone: NBO, instant: STOP, name: 'Soup', amount: '6.50', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: null, rating: null, note: null, ahead: true, minutes: null, tag: null, notes: null, endDate: MON, rule: null, covers: null }; // SHEET-02 (2026-11-29) (PART 3): and no rule — a one-time row // SHEET-02 (2026-11-29) (PART 2): and the day it ends — its START DATE · SHEET-02 (2026-11-29): LOGGED MIN left the value with its column · COALEVELS-01 (2026-11-27): the value says the stop's Location — null: the draft's box is left at none · PASTE-03 (2026-11-28): the value says whether the stop is all day — not here: a TIME is typed; SHEET-01 (2026-11-28): and the four new boxes' readings — none
+const PLANNED_VALUE: ExpenseValues = { day: MON, time: '12:30', allDay: false, zone: NBO, instant: STOP, name: 'Soup', amount: '6.50', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: null, rating: null, note: null, items: null, ahead: true, minutes: null, tag: null, notes: null, endDate: MON, rule: null, covers: null }; // SHEET-02 (2026-11-29) (PART 3): and no rule — a one-time row // SHEET-02 (2026-11-29) (PART 2): and the day it ends — its START DATE · SHEET-02 (2026-11-29): LOGGED MIN left the value with its column · COALEVELS-01 (2026-11-27): the value says the stop's Location — null: the draft's box is left at none · PASTE-03 (2026-11-28): the value says whether the stop is all day — not here: a TIME is typed; SHEET-01 (2026-11-28): and the four new boxes' readings — none
 const expense = (over: Partial<ExpenseDraft>, now: Date) => expenseInput({ ...DRAFT, ...over }, NBO, now);
 /** An accepted "+ expense" — or the test fails with the refusal's words. */
 const expenseValue = (over: Partial<ExpenseDraft>, now: Date): ExpenseValues => {
@@ -187,7 +187,7 @@ test('T3 expenseInput and the clock: a stop at exactly the skew is not ahead; a 
 
 // ── T4 · A STOP STILL AHEAD (ruling B.3) ─────────────────────────────────────
 
-test('T4 a stop ahead with nothing typed is taken — planned: ahead true, actualCents, rating and note null; with ACTUAL, STARS or ITEMS (COALEVELS-01, 2026-11-27 — DESCRIPTION until then) typed it is refused by aheadFieldWords, the first typed box named, before that box’s own reading', () => {
+test('T4 a stop ahead with nothing typed is taken — planned: ahead true, actualCents, rating and note null; with ACTUAL, STARS or ITEMS (COALEVELS-01, 2026-11-27 — DESCRIPTION until then) typed it is refused by aheadFieldWords, the first typed box named, before that box’s own reading — SHEET-04 (Alex, 2026-11-30): ITEMS ahead are its planned items now: with no VENDOR (as here) refused by ITEMS_PLANNED_NO_VENDOR_WORDS, with one taken (sheet04.test.ts)', () => {
   // Nothing of the record typed: the stop is planned.
   assert.deepEqual(expense({}, DAY_BEFORE), { ok: true, value: PLANNED_VALUE });
   assert.deepEqual(expense({ actual: '  ', stars: ' ', note: ' \t ' }, DAY_BEFORE), { ok: true, value: PLANNED_VALUE }, 'a box of spaces is a blank box');
@@ -203,7 +203,7 @@ test('T4 a stop ahead with nothing typed is taken — planned: ahead true, actua
     [{ note: 'so\u0000up' }, 'note'], [{ note: 'n'.repeat(NOTE_MAX + 1) }, 'note'],
   ];
   for (const now of [DAY_BEFORE, A_MINUTE_SHORT, A_TICK_SHORT]) {
-    for (const [over, field] of typed) assert.deepEqual(expense(over, now), { ok: false, field, message: aheadFieldWords(field) }, `${JSON.stringify(over)} at ${now.toISOString()}`);
+    for (const [over, field] of typed) assert.deepEqual(expense(over, now), { ok: false, field, message: field === 'note' ? ITEMS_PLANNED_NO_VENDOR_WORDS : aheadFieldWords(field) }, `${JSON.stringify(over)} at ${now.toISOString()}`); // SHEET-04 (2026-11-30): ITEMS with no VENDOR, by their own words — aheadFieldWords('note') until then
   }
   // The same boxes once the stop's time has come: each read by its own rule.
   assert.deepEqual(expenseValue({ actual: '7', stars: '4', note: 'thick' }, AFTER), { ...PLANNED_VALUE, actualCents: 700, rating: 4, note: 'thick', ahead: false });
@@ -212,7 +212,7 @@ test('T4 a stop ahead with nothing typed is taken — planned: ahead true, actua
   assert.deepEqual(expense({ stars: '9' }, AFTER), { ok: false, field: 'stars', message: starsTypedWords('9') });
   // The plan's own boxes are read first, ahead or not — the first bad box is still the one named.
   assert.deepEqual(expense({ name: '  ', actual: '7' }, DAY_BEFORE), { ok: false, field: 'name', message: requiredWords('name') });
-  assert.deepEqual(expense({ amount: '0', note: 'thick' }, DAY_BEFORE), { ok: false, field: 'amount', message: 'an expense has an amount above 0' }); assert.deepEqual(expense({ amount: '', note: 'thick' }, DAY_BEFORE), { ok: false, field: 'note', message: aheadFieldWords('note') }); // PASTE-03 (2026-11-28): a blank AMOUNT is no refusal — a stop with no budget — so the box of the record is the first bad one; a typed 0 is still the AMOUNT's own refusal, read before the record's boxes. A blank AMOUNT was refused here as required until then
+  assert.deepEqual(expense({ amount: '0', note: 'thick' }, DAY_BEFORE), { ok: false, field: 'amount', message: 'an expense has an amount above 0' }); assert.deepEqual(expense({ amount: '', note: 'thick' }, DAY_BEFORE), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS }); /* SHEET-04 (2026-11-30): planned items with no VENDOR — aheadFieldWords('note') until then */ // PASTE-03 (2026-11-28): a blank AMOUNT is no refusal — a stop with no budget — so the box of the record is the first bad one; a typed 0 is still the AMOUNT's own refusal, read before the record's boxes. A blank AMOUNT was refused here as required until then
   assert.deepEqual(expense({ vendorId: 'v1', vendorName: 'Oat House', stars: '4' }, DAY_BEFORE), { ok: false, field: 'vendor', message: VENDOR_BOTH_WORDS });
   // The words, as they read.
   assert.equal(aheadFieldWords('actual'), "ACTUAL is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come");
@@ -272,7 +272,7 @@ test('T5 both forms: a control in ITEMS (COALEVELS-01, 2026-11-27 — DESCRIPTIO
   assert.deepEqual(record({ went: 'skipped', note: '\u0001' }, AFTER), { ok: false, field: 'note', message: NOTE_CONTROL_WORDS });
   assert.deepEqual(record({ went: 'skipped', note: ' \t ' }, AFTER), { ok: false, field: 'note', message: SKIP_REASON_WORDS }, 'spaces alone are still no reason');
   // In the source: the collapse, the one named test, then the length — in each form's rule; the rule file holds no regex of its own for it.
-  assert.match(bodyOfFunction(RULES, 'expenseInput'), /const note = draft\.note\.trim\(\)\.replace\(\/\\s\+\/g, ' '\);\n\s*if \(note !== '' && allDay\) return refuseExpense\('note', chargeFieldWords\('note'\)\);\n\s*if \(note !== '' && ahead\) return refuseExpense\('note', aheadFieldWords\('note'\)\);\n\s*if \(holdsControl\(note\)\) return refuseExpense\('note', NOTE_CONTROL_WORDS\);\n\s*if \(note\.length > NOTE_MAX\) return refuseExpense\('note', NOTE_LONG_WORDS\);/); // PASTE-03 (2026-11-28): with no TIME a typed ITEMS is the charge's refusal, read first — a charge takes no record
+  assert.match(bodyOfFunction(RULES, 'expenseInput'), /const note = draft\.note\.trim\(\)\.replace\(\/\\s\+\/g, ' '\);\n\s*let items: string \| null = null;\n\s*if \(note !== '' && \(allDay \|\| ahead\)\) \{\n\s*if \(vendor\.kind === 'none'\) return refuseExpense\('note', ITEMS_PLANNED_NO_VENDOR_WORDS\);\n\s*const planned = readPlannedItems\(note\);\n\s*if \(!planned\.ok\) return refuseExpense\('note', planned\.message\);\n\s*items = planned\.items;\n\s*\} else \{\n\s*if \(holdsControl\(note\)\) return refuseExpense\('note', NOTE_CONTROL_WORDS\);\n\s*if \(note\.length > NOTE_MAX\) return refuseExpense\('note', NOTE_LONG_WORDS\);/); // SHEET-04 (2026-11-30): a charge's or a stop ahead's ITEMS are its planned items — with a VENDOR, read by readPlannedItems; none, refused — the record's reading on a stop that takes one; chargeFieldWords('note') then aheadFieldWords('note') until then · PASTE-03 (2026-11-28): with no TIME a typed ITEMS is the charge's refusal, read first — a charge takes no record
   assert.match(bodyOfFunction(RULES, 'recordInput'), /const note = draft\.note\.trim\(\)\.replace\(\/\\s\+\/g, ' '\);\n\s*if \(holdsControl\(note\)\) return refuseRecord\('note', NOTE_CONTROL_WORDS\);\s*\n\s*if \(note\.length > NOTE_MAX\) return refuseRecord\('note', NOTE_LONG_WORDS\);/);
   assert.equal(countOf(code(RULES), /\bholdsControl\(/g), 4, 'the one test, read by the two rules — "+ expense" on ITEMS and on NOTES, the record form on DESCRIPTION and on NOTES'); // TIMESHEET-04b (2026-11-27): recordInput reads NOTES by the same test — 2, 'the one test, read by the two rules', until then; SHEET-01 (2026-11-28): "+ expense" reads NOTES by the same test — 3 until then
   assert.doesNotMatch(code(RULES), /\\u0000|\\u001f|\\ud800/, 'no second test in the rule file');
@@ -330,8 +330,8 @@ test('T6 THE CLOSURE, "+ expense" — over a table of drafts and clocks: recordB
     }
   }
   assert.ok(asked > 100 && planned > 0 && refused > 100, `every side is driven (${asked} asked, ${planned} planned, ${refused} refused)`);
-  // Ahead, only the draft with no box of the record typed is taken: three clocks, three vendors.
-  assert.equal(planned, 9);
+  // Ahead, the draft with no ACTUAL and no STARS is taken: with no ITEMS — three clocks, three vendors (9); and, SHEET-04 (Alex, 2026-11-30), with ITEMS and a VENDOR — its planned items: three clocks, two vendors, the four ITEMS the plan-vendors rule reads (24).
+  assert.equal(planned, 33); // SHEET-04 (2026-11-30): 9 + 24 — 9, 'only the draft with no box of the record typed', until then
 });
 
 // ── T7 · THE WORDS OF THE OUTCOME (ruling B.4) ───────────────────────────────
@@ -355,7 +355,7 @@ test('T7 outcomeWords says RECORD_AHEAD_WORDS for the record ahead; the four sta
   const rules = code(RULES);
   assert.match(rules, /export type ExpenseState = 'written' \| 'failed' \| 'not tried' \| 'not asked' \| 'ahead' \| 'charge' \| 'stands';/); // PASTE-03 (2026-11-28): 'charge' — the record step of a charge on its date, never asked; the five states until then; SHEET-01 (2026-11-28): 'stands' — what stands already, said in its own words
   assert.match(rules, /export const NOT_ASKED_WORDS = 'none given';\n(?:[ \t]*\n)*export const RECORD_AHEAD_WORDS = 'not asked — this stop is still ahead; record it on its row once its time has come';\n/);
-  assert.match(rules, /readonly note: string \| null;\n(?:[ \t]*\n)* {2}readonly ahead: boolean;\n(?:[ \t]*\n| {2}readonly (?:minutes|tag|notes|logged|endDate|rule|covers): [^\n]*\n)+\}\n\nexport type ExpenseInputResult/); // SHEET-03 (2026-11-29) (PART 1): and covers, last · SHEET-02 (2026-11-29) (PART 3): and rule, last · SHEET-02 (2026-11-29) (PART 2): and endDate, last · SHEET-01 (2026-11-28): the four new readings after `ahead`
+  assert.match(rules, /readonly note: string \| null;\n(?:[ \t]*\n)* {2}readonly items: string \| null;\n(?:[ \t]*\n)* {2}readonly ahead: boolean;\n(?:[ \t]*\n| {2}readonly (?:minutes|tag|notes|logged|endDate|rule|covers): [^\n]*\n)+\}\n\nexport type ExpenseInputResult/); // SHEET-03 (2026-11-29) (PART 1): and covers, last · SHEET-02 (2026-11-29) (PART 3): and rule, last · SHEET-02 (2026-11-29) (PART 2): and endDate, last · SHEET-01 (2026-11-28): the four new readings after `ahead` · SHEET-04 (2026-11-30): and items between note and ahead — the stop's planned items
   assert.ok(rules.includes("({ kind: 'routine_line', id: lineId, instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: v.actualCents, rating: v.rating, note: v.note, notes: v.notes, actual_minutes: null });"), 'recordBody: done at the stop’s own instant, as it was — and it carries NOTES, and says no minutes'); // SHEET-02 (2026-11-29): LOGGED MIN left the sheet — v.logged until then · TIMESHEET-04b (2026-11-27): "+ expense" has no NOTES box, so its body says null — the body without "notes: null" until then; SHEET-01 (2026-11-28): NOTES and LOGGED MIN ride the record — null and null until then
 });
 
@@ -369,7 +369,7 @@ test('T8 the rule file: the import gains CENTS_MAX and holdsControl in place; th
   const file = whole(RULES);
   assert.match(file, /\nexport const VENDOR_BOTH_WORDS = '[^\n]*';\n\n\/\/ ── FORM-BOUNDS-01 \(Alex, 2026-11-25\): [^\n]*\n\/\/\n/);
   const block = rules.slice(rules.indexOf('export const VENDOR_BOTH_WORDS'), rules.indexOf('function centsOf('));
-  assert.deepEqual([...block.matchAll(/^export const (\w+)/gm)].map((m) => m[1]), ['VENDOR_BOTH_WORDS', 'ACTUAL_RANGE_WORDS', 'NOTE_CONTROL_WORDS', 'aheadFieldWords', 'chargeFieldWords']); // PASTE-03 (2026-11-28): chargeFieldWords stands after aheadFieldWords, under its own dated heading, before the rule's helper — the four until then
+  assert.deepEqual([...block.matchAll(/^export const (\w+)/gm)].map((m) => m[1]), ['VENDOR_BOTH_WORDS', 'ACTUAL_RANGE_WORDS', 'NOTE_CONTROL_WORDS', 'aheadFieldWords', 'chargeFieldWords', 'ITEMS_PLANNED_NO_VENDOR_WORDS']); // SHEET-04 (2026-11-30): ITEMS_PLANNED_NO_VENDOR_WORDS after chargeFieldWords — the five until then · PASTE-03 (2026-11-28): chargeFieldWords stands after aheadFieldWords, under its own dated heading, before the rule's helper — the four until then
   assert.ok(block.includes('export const ACTUAL_RANGE_WORDS = `${EXPENSE_FIELD_WORDS.actual} is at most ${formatCents(CENTS_MAX)}`;'));
   assert.ok(block.includes('export const NOTE_CONTROL_WORDS = `${EXPENSE_FIELD_WORDS.note} holds a control character — type it again without it`;'));
   assert.ok(block.includes("export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come`;")); // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too · SHEET-02 (2026-11-29): LOGGED MIN gone from the union with its box

@@ -322,7 +322,7 @@ import { coveringStay, handOffOf, placeKey, placeParts, stayInput, type PlacePar
 import { CENTS_MAX, DONE_AT_SKEW_MS, LINES_WORDS, MINUTES_MAX, NEGATIVE_AMOUNT_WORDS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, RATING_WORDS, SKIPPED_WORD, SKIP_REASON_WORDS, amountWords, holdsControl, minutesTypedWords, recordKey, refusedWords, type StopOutcome, type StopRecordRow } from '@/lib/operations/stopRecord';
 import { NOT_A_STOP_RECORD_WORDS, ROLE_SHORT_WORDS, isStop, isStopRole, type StopRole } from '@/lib/operations/stopRole';
 // TIMESHEET-04b (2026-11-27): the tag as it is printed, with its @ — the vendor rule's one word for it (planVendor.ts imports nothing of this file).
-import { instagramTagWords, readInstagramTag } from '@/lib/operations/planVendor';
+import { instagramTagWords, readInstagramTag, readPlannedItems } from '@/lib/operations/planVendor'; // SHEET-04 (2026-11-30): and readPlannedItems — ITEMS on a stop that takes no record, read by the plan-vendors route's own rule
 // COALEVELS-01 (2026-11-27): the two rules a row's account levels are read by — a Location's words, codes and reading, and the join of a stop to its sub-account by name (pure leaves; neither imports this file).
 import { LOCATION_CODES, LOCATION_WORDS, readLocationClass, type LocationClass } from '@/lib/operations/locationClass';
 import { subAccountOf, type SubAccountRef } from '@/lib/coa/subAccounts';
@@ -2094,6 +2094,8 @@ export interface ExpenseValues {
   readonly actualCents: number | null;
   readonly rating: number | null;
   readonly note: string | null;
+  /** SHEET-04 (Alex, 2026-11-30): the stop's PLANNED ITEMS — ITEMS typed on a stop that takes no record (a charge on its date, or a stop still ahead), read by the plan-vendors route's own rule (planVendor.ts readPlannedItems) and written with its VENDOR in the one vendor write (vendorBody); null otherwise. ITEMS on a stop that takes a record stay its record's (`note`). */
+  readonly items: string | null;
   /** FORM-BOUNDS-01 (2026-11-25): the stop is past the clock handed in by more than the stops rule allows a done time (stopRecord.ts DONE_AT_SKEW_MS) — it is PLANNED, and takes no record yet. */
   readonly ahead: boolean;
   /** SHEET-01 (2026-11-28): the minutes from START to END (minutesFromTo — across midnight), or null: no END. */
@@ -2175,11 +2177,13 @@ export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): s
 // (rruleHelpers.ts ALLDAY-01). Its instant is the day at ALL_DAY_CLOCK in the viewer's zone — that clock's own words, the clock every
 // all-day routine carries — and `ahead` is read against it as for any stop. Its one-off is an all-day routine (oneOffBody: role
 // all_day, no clock sent — the create route derives it, allDayTimeInput), named for its day alone (oneOffRoutineName). A charge
-// TAKES NO RECORD — the stops route refuses one on an all-day line, and it is not edited: ACTUAL, STARS and ITEMS typed with no TIME
+// TAKES NO RECORD — the stops route refuses one on an all-day line, and it is not edited: ACTUAL, STARS and ITEMS typed with no TIME (SHEET-04, 2026-11-30: ITEMS are its planned items now, with a VENDOR)
 // are each refused by name before that box's own reading (chargeFieldWords), and the form never asks the record (ExpenseForm.tsx —
 // the step is said as 'charge'). Its vendor is planned as any stop's. A typed TIME is read as it was.
 /** A box of the record, typed in "+ expense" with no TIME — a charge on its date. */
 export const chargeFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and with no ${EXPENSE_FIELD_WORDS.time} this is a charge on its date — it takes no record; give it a ${EXPENSE_FIELD_WORDS.time}, or leave this blank`; // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too, and the box named by its word — START; TIME until then
+/** SHEET-04 (Alex, 2026-11-30): ITEMS typed on a stop that takes no record — a charge, or a stop still ahead — with no VENDOR to keep them with. It reads "ITEMS on a stop that takes no record are its planned items, kept with its VENDOR — name a VENDOR, or leave ITEMS blank". */
+export const ITEMS_PLANNED_NO_VENDOR_WORDS = `${EXPENSE_FIELD_WORDS.note} on a stop that takes no record are its planned items, kept with its ${EXPENSE_FIELD_WORDS.vendor} — name a ${EXPENSE_FIELD_WORDS.vendor}, or leave ${EXPENSE_FIELD_WORDS.note} blank`;
 
 /** Dollars typed → cents by the Budget's own rule, or the words. */
 function centsOf(typed: string): { readonly ok: true; readonly cents: number } | { readonly ok: false; readonly message: string } {
@@ -2204,6 +2208,8 @@ function centsOf(typed: string): { readonly ok: true; readonly cents: number } |
  * is AHEAD when that instant is later than the clock plus DONE_AT_SKEW_MS (stopInput's own test). Ahead, a typed ACTUAL, STARS or
  * DESCRIPTION is refused by name (aheadFieldWords), before that box's own reading. Not ahead: ACTUAL at most CENTS_MAX; DESCRIPTION
  * without a control character (holdsControl), then at most NOTE_MAX characters. The value carries the instant and `ahead`.
+ * SHEET-04 (Alex, 2026-11-30): ahead, or a charge, ITEMS are the stop's PLANNED ITEMS (the value's `items`) — with a VENDOR, read by the plan-vendors
+ * route's own rule (readPlannedItems); with none, refused by name (ITEMS_PLANNED_NO_VENDOR_WORDS). ACTUAL, STARS and NOTES stay refused there.
  */
 export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): ExpenseInputResult {
   if (draft.day === '') return refuseExpense('day', requiredWords('day'));
@@ -2283,10 +2289,21 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     rating = Number(draft.stars.trim());
   }
   const note = draft.note.trim().replace(/\s+/g, ' ');
-  if (note !== '' && allDay) return refuseExpense('note', chargeFieldWords('note'));
-  if (note !== '' && ahead) return refuseExpense('note', aheadFieldWords('note'));
-  if (holdsControl(note)) return refuseExpense('note', NOTE_CONTROL_WORDS);
-  if (note.length > NOTE_MAX) return refuseExpense('note', NOTE_LONG_WORDS);
+  // SHEET-04 (Alex, 2026-11-30): ON A STOP THAT TAKES NO RECORD — a charge (no START TIME) or a stop still ahead — ITEMS ARE ITS PLANNED ITEMS, as the paste
+  // places them (pasteRows.ts: written with the row's vendor, said when it names none) and the sheet's cell writes them (cellSaves.ts savePlanCell): kept with
+  // its VENDOR, in the one vendor write (vendorBody). No VENDOR named → refused by name, before any write; else read by the plan-vendors route's own rule
+  // (planVendor.ts readPlannedItems), in its words — that write is never refused after the stop is made. chargeFieldWords('note') and aheadFieldWords('note')
+  // refused them until then. On a stop that takes a record, ITEMS stay the record's, read as before.
+  let items: string | null = null;
+  if (note !== '' && (allDay || ahead)) {
+    if (vendor.kind === 'none') return refuseExpense('note', ITEMS_PLANNED_NO_VENDOR_WORDS);
+    const planned = readPlannedItems(note);
+    if (!planned.ok) return refuseExpense('note', planned.message);
+    items = planned.items;
+  } else {
+    if (holdsControl(note)) return refuseExpense('note', NOTE_CONTROL_WORDS);
+    if (note.length > NOTE_MAX) return refuseExpense('note', NOTE_LONG_WORDS);
+  }
   // SHEET-01 (Alex, 2026-11-28): FOUR BOXES MORE, after ITEMS, in this order — each blank for none, each refused by name.
   // END: typed with no START (a charge has no clock), or not HH:MM, refused; the minutes from START to END across midnight (minutesFromTo); none, refused.
   let minutes: number | null = null;
@@ -2318,7 +2335,7 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     ok: true,
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
-      name, amount, coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: note === '' ? null : note, ahead,
+      name, amount, coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: allDay || ahead || note === '' ? null : note, items, ahead, // SHEET-04 (2026-11-30): a stop that takes no record holds no record's note — its ITEMS are `items`
       minutes, tag, notes: notes === '' ? null : notes, endDate, rule, covers,
     },
   };
@@ -2349,9 +2366,9 @@ const planEndTime = (v: ExpenseValues): string => {
   return end;
 };
 
-/** The plan-vendors route's body: the vendor on the line's one occurrence. */
-export const vendorBody = (v: ExpenseValues, lineId: string, vendorId: string): { readonly kind: 'routine_line'; readonly id: string; readonly instant: string; readonly vendorId: string } =>
-  ({ kind: 'routine_line', id: lineId, instant: v.instant, vendorId });
+/** The plan-vendors route's body: the vendor on the line's one occurrence. SHEET-04 (Alex, 2026-11-30): and the stop's planned items when it takes no record and ITEMS were typed (`items` — the route's own key); nothing said of items otherwise, as before. */
+export const vendorBody = (v: ExpenseValues, lineId: string, vendorId: string): { readonly kind: 'routine_line'; readonly id: string; readonly instant: string; readonly vendorId: string; readonly items?: string } =>
+  ({ kind: 'routine_line', id: lineId, instant: v.instant, vendorId, ...(v.items === null ? {} : { items: v.items }) });
 
 /** The stops POST's body: the line's record at its occurrence — done at the stop's own instant, the actual, the stars, the note. TIMESHEET-04b (2026-11-27): it SAYS its notes — null: "+ expense" has no NOTES box. SHEET-01 (2026-11-28): it has — NOTES and LOGGED MIN ride the record. SHEET-02 (2026-11-29): LOGGED MIN left the sheet — the record says none (null); its form still writes it. */
 export const recordBody = (v: ExpenseValues, lineId: string): StopBody =>
