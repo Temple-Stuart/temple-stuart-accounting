@@ -201,14 +201,14 @@ import {
   CELL_WORDS, LEDGER_COLUMNS, LEDGER_LOADING_WORDS, LEDGER_TABLE, LEDGER_TABLE_CLASS, LEDGER_TITLE_WORDS, LINK_WORDS, NEXT_WORDS, NO_COLUMN_FILTERS,
   NO_FIRST_RECORD_WORDS, PERIOD_KINDS, PERIOD_WORDS, PREVIOUS_WORDS, TOTAL_WORDS,
   accountNameCellWords, actualCellWords, applyColumnFilters, bookCellWords, budgetCellWords, codeCellWords, dayLongWords, firstRecordUnplacedWords,
-  ledgerCsvFileName, ledgerTotals, locationCellWords, matchCellTitle, matchCellWords, matchState, matchTotalWords, noRowsWords,
+  ledgerCsvFileName, ledgerTotals, locationCellWords, matchCellTitle, matchCellWords, matchState, matchTotalWords, noRowsWords, totalBudgetOf, anyColumnFilterOn, // ROW-02 (2026-11-30) (PART 3): TOTAL's BUDGET by the booking rule, and whether a filter is on
   noteCellWords, periodOf, periodWords, readableMatchCents, regionWords, sortRows, starsCellWords, stepAnchor,
   underOverWords, varianceCellWords, vendorCellWords, cellWordsOf, dailyCostCentsOf, // SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST — their cells by the one rule; on this line so no line above BUDGET's cell moves
   endCellWords, endOf, startCellWords, startOf, wentCellWords, wentOf, // TIMESHEET-01 (2026-11-24): the three facts of a sheet row and their cells
   frequencyCellWords, recurringCellWords, recurringNextColumn, // SHEET-02 (2026-11-29): RECURRING's and FREQUENCY's cells; PART 3: RECURRING's pick opens FREQUENCY — minutesCellWords stood here (TIME-03: the minutes cells; SHEET-01: and the TOTAL row's two sums) until the minutes left the sheet
   NOT_TYPED_WORDS, accountPillClassOf, bookPillClassOf, type AccountPlaces, // TIMESHEET-03 (2026-11-24): the legend's words, the two pills' classes, and the accounts' places they are toned by
   RECORD_WORDS, type LedgerRecording, PLANNED_ITEMS_TITLE_WORDS, descriptionOf, plannedDescription, tagCellWords, // TIMESHEET-02 (2026-11-24): the chip's word, and a row's entry in the answer's `recording` · TIMESHEET-04b (2026-11-27): the planned cell's title, what DESCRIPTION says of a row and whether it is planned, and the tag's cell
-  type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type PeriodKind,
+  type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type PeriodKind, type LedgerBookingShare,
   CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, dayCellAsk, type DayCellAsk, type PlanCellWrite, // EDIT-01 (2026-11-28): the frame's rule and its words · ROW-02 (2026-11-30) (PART 2): a day of a repeating plan's question and its answers' writes
 } from '@/lib/operations/ledger';
 
@@ -283,7 +283,7 @@ export default function LedgerSection() {
   // TIMESHEET-01 (Alex, 2026-11-24): the table's rows are the answer's `sheet` — every line of the period (SHEET-01, 2026-11-28: "every priced line" until then), planned and recorded (its `rows`, the recorded expenses alone, are the home ledger's).
   const rows: readonly LedgerSheetRow[] = answer !== null && answer.read.ok ? answer.read.value.sheet : [];
   // TIMESHEET-03 (Alex, 2026-11-24): each account's place among the accounts the active plans use — the answer's `tones`; the ACCOUNT NAME pill is toned by it (ledger.ts accountPillClassOf).
-  const tones: AccountPlaces = answer !== null && answer.read.ok ? answer.read.value.tones : {};
+  const tones: AccountPlaces = answer !== null && answer.read.ok ? answer.read.value.tones : {}; const bookings: readonly LedgerBookingShare[] = answer !== null && answer.read.ok ? answer.read.value.bookings : []; // ROW-02 (Alex, 2026-11-29) (PART 3): each booking's share of the period's days — the answer's `bookings`, what TOTAL counts
   // TIMESHEET-02 (Alex, 2026-11-24): whether each row takes a record, and what its form is given — the answer's `recording`, by the row's key (the read refuses an answer that lacks a row's entry). No row is asked which kind it is.
   const recording: Readonly<Record<string, LedgerRecording>> = answer !== null && answer.read.ok ? answer.read.value.recording : {};
   // EDIT-01 (Alex, 2026-11-28): what each row's cells can change — the answer's `editing`, by the row's key (the read refuses an answer that lacks a row's entry).
@@ -295,7 +295,7 @@ export default function LedgerSection() {
   const totals = ledgerTotals(shown);
   // LEDGER-02: the rows SHOWN as a CSV, named by the period read. IDIOM-01 (2026-10-24): the writing (ledger.ts ledgerCsv = the idiom's tableCsv over
   // LEDGER_TABLE — a Blob, UTF-8, no BOM, an object URL revoked after the click) is DataTable's; this file names the file, and nothing to download until a row is shown.
-  const csvPeriod: Period | null = answer !== null && answer.read.ok && shown.length > 0 ? answer.period : null;
+  const csvPeriod: Period | null = answer !== null && answer.read.ok && shown.length > 0 ? answer.period : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters)); // ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; the line under TOTAL says which (ledger.ts totalBudgetOf) — on this line, so no line moves
   const csv = csvPeriod === null ? null : { name: ledgerCsvFileName(csvPeriod.from, csvPeriod.to) };
 
 
@@ -445,15 +445,15 @@ export default function LedgerSection() {
                   LOGGED MIN, each its column's sum over the rows shown — gone with their columns. Nineteen, typed, before SHEET-01. */}
               <th scope="row" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>
               <td className={cell} data-ledger-total-account />
-              <td className={`${money} ${totals.budgetCents === null ? BLANK_CLASS : ''}`} data-ledger-total-budget>{budgetCellWords(totals.budgetCents)}</td>
-              {/* SHEET-03 (2026-11-29): no total under COVERS FROM, COVERS TO, DAYS or DAILY COST — BUDGET's sum still counts a booking's price on its START DATE. */}
+              <td className={`${money} ${total.cents === null ? BLANK_CLASS : ''}`} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>
+              {/* SHEET-03 (2026-11-29): no total under COVERS FROM, COVERS TO, DAYS or DAILY COST. ROW-02 (Alex, 2026-11-29) (PART 3): BUDGET's sum counts a booking by its days in the period (ledger.ts totalBudgetOf), and the line beneath the row says how — each booking, or that a filter is on; BUDGET's sum counted a booking's price on its START DATE until then. */}
               <td className={cell} data-ledger-total-covers-from /><td className={cell} data-ledger-total-covers-to /><td className={cell} data-ledger-total-days /><td className={cell} data-ledger-total-daily-cost />
               <td className={`${money} ${totals.actualCents === null ? BLANK_CLASS : totals.varianceCents === null ? '' : varianceTone(totals.varianceCents)}`} data-ledger-total-actual>{budgetCellWords(totals.actualCents)}</td>
               <td className={`${money} ${varianceTone(totals.varianceCents)}`} data-ledger-total-variance>{varianceCellWords(totals.varianceCents)}</td>
               <td className={`${money} ${totals.matchCents === null ? BLANK_CLASS : ''}`} data-ledger-total-match>{matchTotalWords(totals.matchCents)}</td>
               <td className={`${cell} whitespace-nowrap ${varianceTone(totals.varianceCents)}`} data-ledger-total-under-over>{underOverWords(totals.varianceCents)}</td>
               <td className={cell} data-ledger-total-notes />
-            </tr>
+            </tr>{total.line !== null && <tr className="border-t border-border text-text-muted" data-ledger-bookings-line><td colSpan={LEDGER_COLUMNS.length} className={cell}>{total.line}</td></tr>}
           </tfoot>
         )}
       >

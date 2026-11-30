@@ -684,7 +684,7 @@ test('T11 the answer function: the tag, the planned items and the notes ride the
   const calls: Call[] = [];
   const answer = await taskLedgerAnswerOf(fakeDb(tables(VENDORS), calls), 'someone', { from: MON, to: TUE }, NOW);
   assert.deepEqual(calls.map((c) => `${c.table}.${c.method}`), ['entities.findMany', 'chart_of_accounts.findMany', 'operations_routines.findMany', 'operations_routines.findMany', 'chart_of_sub_accounts.findMany', 'planned_item_vendors.findMany', 'operations_stays.findMany', 'operations_stop_records.findMany', 'operations_stop_records.findFirst', 'planned_item_links.findMany'], 'the reads, in their order'); // COALEVELS-01 (2026-11-27): the sub-accounts read stands after the roles read — the one read added
-  assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said'], 'the answer’s ten keys — `editing` after `recording`'); // EDIT-01 (2026-11-28): nine until then
+  assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said', 'bookings'], 'the answer’s eleven keys — `editing` after `recording`, `bookings` last'); // EDIT-01 (2026-11-28): nine until then · ROW-02 (2026-11-30) (PART 3): `bookings` last — ten until then
   assert.deepEqual(answer.sheet.map((r) => [r.day, r.description, r.vendor, r.instagramTag, descriptionOf(r), plannedDescription(r), r.notes]), [
     [MON, 'Eggs', 'Yolk & Rye', 'made.up_yolk', null, false, EGGS_NOTES],
     [MON, 'Noodles', 'Broth Cart', null, null, false, null],

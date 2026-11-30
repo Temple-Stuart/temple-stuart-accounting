@@ -7,13 +7,16 @@
  * and the vendor law's fifth and sixth exceptions.
  * PART 2 — THE SHEET ASKS: a day of a repeating plan's START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY (ledger.ts dayCellAsk,
  * planFirstDayOf, cellOpens, rowDeleteOf), their writes (cellSaves.ts saveDayCell, ledgerWrites.ts splitDay) and the sheet's frame (LedgerSection.tsx).
+ * PART 3 — TOTAL COUNTS A BOOKING'S DAYS: each booking's share of the period (ledger.ts bookingSharesOf over days.ts buildBookingBudgetLines), TOTAL's
+ * BUDGET and the line under it (totalBudgetOf), the answer that carries the shares (ledgerAnswer.ts), its reader (ledgerReads.ts) and the TOTAL row.
  *
- * Made-up rows only: "Morning Swim", a weekly plan (Mon, Wed and Fri at 07:00, from Monday 2027-03-01), in a zone that is UTC the year round.
+ * Made-up rows only: "Morning Swim", a weekly plan (Mon, Wed and Fri at 07:00, from Monday 2027-03-01), and "Harbor Hostel", a booking (seven nights
+ * from Wednesday 2027-03-03), in a zone that is UTC the year round.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { code, comments } from '../sourceText';
-import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
+import { buildBookingBudgetLines, buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
 import { buildRoutineOpenLines } from '../budget/openLines';
 import type { RoutineWords } from '../budget/planLines';
 import {
@@ -21,12 +24,16 @@ import {
   REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, REPEATING_WHOLE_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS, WHOLE_PLAN_QUESTION, cellOpens, dayCellAsk, deleteDayQuestion, frequencyRuleOf, frequencyUnreadWords, headWordOf, ledgerOf,
   planCellWrite, planFirstDayOf, planMinutesOf, requiredWords, routineClocksOf, routineSchedulesOf, rowDeleteOf, timeTypedWords,
   type DayCellAsk, type DaySplitChange, type LedgerEditingPlan, type LedgerSheetRow, type PlanCellWrite, type TypedColumn,
+  BOOKINGS_FILTERED_WORDS, NO_COLUMN_FILTERS, anyColumnFilterOn, applyColumnFilters, bookingSharesOf, bookingsLineWords, coversDaysOf, dailyCostCentsOf, ledgerFailedWords, ledgerTotals, totalBudgetOf,
+  type ColumnFilters, type LedgerBookingShare,
 } from '../operations/ledger';
 import type { PlanBook } from '../operations/planMoney';
 import { notPlannedDayWords } from '../operations/removeDays';
 import { carryCompletions } from '../operations/routineCompletion';
 import { lineActivityInput, lineMinutesInput } from '../operations/routineInput';
-import { END_TIME_REQUIRED_WORDS, EMPTY_WINDOW_WORDS, START_TIME_REQUIRED_WORDS, frequencyWords } from '../operations/rruleHelpers';
+import { END_TIME_REQUIRED_WORDS, EMPTY_WINDOW_WORDS, START_TIME_REQUIRED_WORDS, frequencyWords, isOnceRRule } from '../operations/rruleHelpers';
+import { taskLedgerAnswerOf } from '../operations/ledgerAnswer';
+import { readLedger } from '../../components/workbench/operations/ledger/ledgerReads';
 import {
   LINE_CHANGE_KEYS, ONE_OFF_SPLIT_WORDS, ROUTINE_CHANGE_KEYS, SPLIT_ALONE_WORDS, SPLIT_BODY_WORDS, SPLIT_FIRST_DAY_WORDS, SplitRefused, changeCarriesMoney, readSplit, splitColumns, splitDays,
   splitRoutineName, splitTwiceWords, type SplitAsk, type SplitPlanLine, type SplitPlanRow, type SplitSchedule,
@@ -670,4 +677,150 @@ test('P2-T7 the sheet’s frame, read as text: on commit, after the rule’s ref
   assert.ok(s.includes('setOpen(next); setText(opened); setCellRefusal(ruled); setClearing(false); setAsked(null);'), 'another cell, or none, closes it');
   assert.ok(s.includes('const typeInCell = (value: string) => { textRef.current = value; refusedRef.current = null; setText(value); setClearing(false); setAsked(null); };'), 'a keystroke closes it');
   assert.deepEqual([(s.match(/dayCellAsk\(/g) ?? []).length, (s.match(/saveDayCell\(/g) ?? []).length], [1, 1], 'asked once, saved by its one writer');
+});
+
+// ── PART 3 — EACH PERIOD'S TOTAL COUNTS ITS BOOKINGS' DAYS ───────────────────
+
+const ANSWER = 'src/lib/operations/ledgerAnswer.ts';
+const READS = 'src/components/workbench/operations/ledger/ledgerReads.ts';
+/** Harbor Hostel — a booking: a one-off on Wednesday 2027-03-03 at 15:00, $100 on Travel, covering seven nights, 03-03 to 03-10. */
+const HOSTEL = swimPlan({
+  id: 'hostel', name: 'Harbor Hostel · 2027-03-03 15:00', scheduleRrule: 'FREQ=DAILY;COUNT=1;BYHOUR=15;BYMINUTE=0', startDate: WED, endDate: WED, covers: { from: WED, to: '2027-03-10' },
+  startTime: timeJson('15:00'), endTime: null, steps: [{ id: 'hostel-line', stepOrder: 0, budgetAmount: 100, coaCode: '6400', durationMinutes: null, timeOfDay: null }],
+});
+const PLANS: readonly RoutinePlanInput[] = [WITH_LINE, HOSTEL];
+/** Each plan's words — its lines' activity the plan's own name, before its one-off tail ("Harbor Hostel · 2027-03-03 15:00" → "Harbor Hostel"). */
+const PLAN_WORDS = new Map<string, RoutineWords>(PLANS.map((p): [string, RoutineWords] => [p.id, {
+  name: p.name, timezone: ZONE, steps: new Map(p.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: p.name.split(' · ')[0], timeOfDay: null }])),
+}]));
+const COVERED = PLANS.filter((p) => p.covers !== null);
+/** A period on the sheet — its rows by ledgerOf, as the answer builds them — and each booking's share of its days, as the answer carries it. */
+const periodOf = (from: string, to: string): { readonly rows: readonly LedgerSheetRow[]; readonly bookings: readonly LedgerBookingShare[] } => {
+  const built = buildRoutineBudgetLines([...PLANS], from, to);
+  const opened = buildRoutineOpenLines([...PLANS], from, to);
+  const ledger = ledgerOf({
+    from, to, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    routines: PLAN_WORDS, roles: new Map(PLANS.map((p): [string, string] => [p.id, p.role])), locations: new Map(PLANS.map((p): [string, null] => [p.id, null])),
+    once: new Map(PLANS.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), subAccounts: [], minutes: planMinutesOf(PLANS),
+    vendors: [], stays: [], accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }], books: [{ id: 'P', entityType: 'personal' }],
+  });
+  return { rows: ledger.sheet, bookings: bookingSharesOf(buildBookingBudgetLines(COVERED, from, to).lines, PLAN_WORDS, COVERED) };
+};
+const A = periodOf(MON, FRI); // the hostel's row (Wednesday) and three of its nights
+const QUIET = periodOf('2027-03-06', '2027-03-07'); // a weekend: no row of either plan, two of its nights
+const B = periodOf('2027-03-08', '2027-03-12'); // Morning Swim's three; no row of the hostel, its last two nights
+const share = (days: number, cents: number): LedgerBookingShare => ({ routineId: 'hostel', type: 'Harbor Hostel', days, of: 7, cents });
+
+// ── PART 3 · T1 EACH BOOKING'S SHARE OF THE PERIOD, BY ROUTINE ──────────────
+
+test('P3-T1 each booking’s share of the period — SHEET-03’s one split (buildBookingBudgetLines) over the period, read by routine: its TYPE as its row prints it, its days in the period, its DAYS, its cents; the periods’ shares sum to its price, a day’s share a cent off DAILY COST where the split falls so; a line it cannot read thrown by name', () => {
+  assert.deepEqual([A.bookings, QUIET.bookings, B.bookings], [[share(3, 4285)], [share(2, 2857)], [share(2, 2858)]], 'three nights, two, the last two');
+  assert.equal(4285 + 2857 + 2858, 10000, 'every night counted once, across the periods: its price');
+  // The split's own days: ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋ — 1428 and 1429 in turn; DAILY COST, half up, 1429 — a day's share can sit a cent off it.
+  assert.deepEqual(buildBookingBudgetLines(COVERED, WED, '2027-03-09').lines.map((l) => l.cents), [1428, 1429, 1428, 1429, 1428, 1429, 1429]);
+  const hostelRow = A.rows.find((r) => r.description === 'Harbor Hostel') ?? assert.fail('no Harbor Hostel row');
+  assert.deepEqual([hostelRow.day, hostelRow.cents, coversDaysOf(hostelRow), dailyCostCentsOf(hostelRow)], [WED, 10000, 7, 1429], 'its row as SHEET-03 left it: its price on its START DATE, its DAYS, its DAILY COST');
+  // A booking of several lines names each line's TYPE, joined; its days once; its cents summed.
+  const twoLines = { ...HOSTEL, steps: [...HOSTEL.steps, { id: 'hostel-linen', stepOrder: 1, budgetAmount: 14, coaCode: '6400', durationMinutes: null, timeOfDay: null }] };
+  const words = new Map<string, RoutineWords>([['hostel', { name: HOSTEL.name, timezone: ZONE, steps: new Map([['hostel-line', { activity: 'Harbor Hostel', timeOfDay: null }], ['hostel-linen', { activity: 'Linen Hire', timeOfDay: null }]]) }]]);
+  assert.deepEqual(bookingSharesOf(buildBookingBudgetLines([twoLines], MON, FRI).lines, words, [twoLines]), [{ routineId: 'hostel', type: 'Harbor Hostel + Linen Hire', days: 3, of: 7, cents: 4285 + 600 }]);
+  // With no line of its own: its TYPE the routine's name, as its row prints it.
+  const bare = { ...HOSTEL, steps: [], budgetAmount: 100, coaCode: '6400' };
+  assert.deepEqual(bookingSharesOf(buildBookingBudgetLines([bare], MON, FRI).lines, PLAN_WORDS, [bare]), [{ routineId: 'hostel', type: 'Harbor Hostel · 2027-03-03 15:00', days: 3, of: 7, cents: 4285 }]);
+  // No booking in the period, no share; and each line it cannot read, thrown by name.
+  assert.deepEqual(periodOf('2027-03-15', '2027-03-19').bookings, []);
+  const line = buildBookingBudgetLines(COVERED, MON, FRI).lines[0];
+  assert.throws(() => bookingSharesOf([{ ...line, sourceId: 'not-a-key' }], PLAN_WORDS, COVERED), /^Error: ledger: booking line "not-a-key" is no routine occurrence's key$/);
+  assert.throws(() => bookingSharesOf([line], new Map(), COVERED), /names routine hostel, which the loader did not read$/);
+  assert.throws(() => bookingSharesOf([line], PLAN_WORDS, []), /names "Harbor Hostel · 2027-03-03 15:00", which covers no days$/);
+  assert.throws(() => bookingSharesOf([line], new Map([['hostel', { name: HOSTEL.name, timezone: ZONE, steps: new Map() }]]), COVERED), /names line hostel-line, which is not an active line of "Harbor Hostel · 2027-03-03 15:00"$/);
+});
+
+// ── PART 3 · T2 TOTAL'S BUDGET AND THE LINE UNDER IT ────────────────────────
+
+test('P3-T2 TOTAL’s BUDGET: the rows shown that are not bookings, plus every booking’s share of the period — its row shown or not; the line under TOTAL names each in Alex’s words; with a filter on, the rows shown as always, and the line says so; the rows themselves unchanged', () => {
+  const lineOf = (n: number, of: number, money: string) => `bookings, by their days in this period: Harbor Hostel ${n} of ${of} days ${money}`;
+  // Its row shown: Morning Swim's three (3 × $12.50) and the hostel's three nights — not its $100 on Wednesday.
+  assert.deepEqual(totalBudgetOf(A.rows, A.bookings, false), { cents: 3750 + 4285, line: lineOf(3, 7, '$42.85') });
+  assert.equal(ledgerTotals(A.rows).budgetCents, 3750 + 10000, 'the rows summed as they stand — what TOTAL counted until now');
+  // Its row not shown: its nights still counted.
+  assert.equal(B.rows.some((r) => r.description === 'Harbor Hostel'), false, 'no row of the hostel in this period');
+  assert.deepEqual(totalBudgetOf(B.rows, B.bookings, false), { cents: 3750 + 2858, line: lineOf(2, 7, '$28.58') });
+  assert.deepEqual(totalBudgetOf(QUIET.rows, QUIET.bookings, false), { cents: 2857, line: lineOf(2, 7, '$28.57') }, 'a period of no row at all');
+  // The words, typed whole; two bookings, each named.
+  assert.equal(bookingsLineWords([share(3, 4285)]), 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85');
+  assert.equal(bookingsLineWords([share(3, 4285), { routineId: 'hostel-2', type: 'Harbor Hostel', days: 1, of: 2, cents: 3000 }]), 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85 · Harbor Hostel 1 of 2 days $30');
+  assert.equal(BOOKINGS_FILTERED_WORDS, 'a filter is on — a booking counts its price on its own row, where that row is shown');
+  // A filter on: the rows shown, as always — the hostel at its price on its own row, where it is shown — and the line says so.
+  const only = (dropped: readonly string[]): ColumnFilters => ({ ...NO_COLUMN_FILTERS, subAccountName: { dropped } });
+  assert.deepEqual([anyColumnFilterOn(NO_COLUMN_FILTERS), anyColumnFilterOn(only(['Morning Swim']))], [false, true]);
+  const hostelOnly = applyColumnFilters(A.rows, only(['Morning Swim']));
+  assert.deepEqual(totalBudgetOf(hostelOnly, A.bookings, true), { cents: 10000, line: BOOKINGS_FILTERED_WORDS });
+  const swimOnly = applyColumnFilters(A.rows, only(['Harbor Hostel']));
+  assert.deepEqual(totalBudgetOf(swimOnly, A.bookings, true), { cents: 3750, line: BOOKINGS_FILTERED_WORDS }, 'its row filtered out: nothing of it counted, and the line says why');
+  // No booking in the period: TOTAL as it always was, and no line — filter or none.
+  const none = periodOf('2027-03-15', '2027-03-19');
+  assert.deepEqual([totalBudgetOf(none.rows, none.bookings, false), totalBudgetOf(none.rows, none.bookings, true)], [{ cents: 3750, line: null }, { cents: 3750, line: null }]);
+  assert.deepEqual(totalBudgetOf([], [], false), { cents: null, line: null }, 'nothing shown, nothing counted: blank, never $0');
+  // The rows themselves are unchanged: the hostel's BUDGET is its price.
+  assert.deepEqual(A.rows.map((r) => [r.day, r.description, r.cents]), [[MON, 'Morning Swim', 1250], [WED, 'Morning Swim', 1250], [WED, 'Harbor Hostel', 10000], [FRI, 'Morning Swim', 1250]]);
+});
+
+// ── PART 3 · T3 THE ANSWER CARRIES THE SHARES; THE TOTAL ROW DRAWS THEM ─────
+
+test('P3-T3 the answer carries each booking’s share — the one split, once, over the covered routines the loader already read, no query added — after what is said; the read refuses an answer without them; the TOTAL row draws BUDGET by the rule and the line beneath it, spanning every column', async () => {
+  const a = code(ANSWER);
+  assert.ok(a.includes('const opened = buildRoutineOpenLines(routineInputs, from, to); const covered = routineInputs.filter((r) => r.covers !== null); const booked = buildBookingBudgetLines(covered, from, to);'));
+  assert.ok(a.includes('const bookings = bookingSharesOf(booked.lines, routineWords, covered); return { from, to, as_of: now.toISOString(), first_record: firstRecord, rows: ledger.rows, sheet: ledger.sheet, tones: accountPlacesOf(routineInputs), recording: ledger.recording, editing: ledger.editing, said: ledger.said, bookings };'));
+  assert.deepEqual([(a.match(/buildBookingBudgetLines\(/g) ?? []).length, (a.match(/bookingSharesOf\(/g) ?? []).length, (a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length], [1, 1, 9], 'once each; the nine reads as they were');
+  // Through the answer function, over a client's rows: the shares beside the sheet, the hostel's row at its price.
+  const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
+  const db0 = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
+  const ROWS = [
+    { id: 'swim', name: 'Morning Swim', role: 'place', location_class: null, is_active: true, start_date: db0(MON), end_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: SWIM_RULE, timezone: ZONE, start_time: time('07:00'), end_time: time('08:00'),
+      steps: [{ id: 'swim-line', is_active: true, budget_amount: 12.5, coa_code: '6400', step_order: 0, activity: 'Morning Swim', time_of_day: null, duration_minutes: 60 }] },
+    { id: 'hostel', name: 'Harbor Hostel · 2027-03-03 15:00', role: 'place', location_class: null, is_active: true, start_date: db0(WED), end_date: db0(WED), removed_days: [], covers_from: db0(WED), covers_to: db0('2027-03-10'), budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;COUNT=1;BYHOUR=15;BYMINUTE=0', timezone: ZONE, start_time: time('15:00'), end_time: null,
+      steps: [{ id: 'hostel-line', is_active: true, budget_amount: 100, coa_code: '6400', step_order: 0, activity: 'Harbor Hostel', time_of_day: null, duration_minutes: null }] },
+  ];
+  const tables: Readonly<Record<string, readonly unknown[]>> = {
+    entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], chart_of_accounts: [{ id: 'acct-6400', entity_id: 'P', code: '6400', name: 'Travel', account_type: 'expense', balance_type: 'D' }], chart_of_sub_accounts: [],
+    operations_routines: ROWS, planned_item_vendors: [], operations_stays: [], operations_stop_records: [], planned_item_links: [],
+  };
+  const db = Object.fromEntries(Object.keys(tables).map((t) => [t, { findMany: async () => [...tables[t]], findFirst: async () => (tables[t].length === 0 ? null : tables[t][0]) }])) as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
+  const answer = await taskLedgerAnswerOf(db, 'someone', { from: MON, to: FRI }, at('2027-02-26T12:00:00.000Z'));
+  assert.deepEqual(answer.bookings, [share(3, 4285)]);
+  assert.deepEqual(answer.sheet.map((r) => [r.day, r.description, r.cents]), [[MON, 'Morning Swim', 1250], [WED, 'Morning Swim', 1250], [WED, 'Harbor Hostel', 10000], [FRI, 'Morning Swim', 1250]]);
+  assert.deepEqual(totalBudgetOf(answer.sheet, answer.bookings, false), { cents: 8035, line: 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85' });
+  assert.deepEqual(JSON.parse(JSON.stringify(answer.bookings)), answer.bookings, 'wire-shaped as built');
+  // The read: the shares ride the one answer; an answer without them is a failure in words.
+  const g = globalThis as unknown as { fetch: unknown };
+  const real = g.fetch;
+  const wire = { from: MON, to: FRI, as_of: 'x', first_record: null, rows: [], sheet: [], tones: {}, recording: {}, editing: {}, said: {}, bookings: [share(3, 4285)] };
+  const answers = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    g.fetch = answers(wire);
+    const ok = await readLedger(MON, FRI);
+    assert.deepEqual(ok.ok ? ok.value.bookings : null, [share(3, 4285)]);
+    const { bookings: _gone, ...without } = wire;
+    void _gone;
+    for (const [label, bad] of [['absent', without], ['null', { ...wire, bookings: null }], ['an object', { ...wire, bookings: {} }]] as const) {
+      g.fetch = answers(bad);
+      assert.deepEqual(await readLedger(MON, FRI), { ok: false, words: ledgerFailedWords('the ledger came back without its bookings') }, `bookings ${label}`);
+    }
+  } finally {
+    g.fetch = real;
+  }
+  const reads = code(READS);
+  assert.ok(reads.includes("readonly said: LedgerSaid; readonly bookings: readonly LedgerBookingShare[];"), 'on the said line — the read the registry cites (:28) does not move');
+  assert.match(reads.split('\n')[27] ?? '', /readJson\(`\/api\/operations\/ledger\?/);
+  // The section: the shares read off the answer; TOTAL's BUDGET by the rule, a filter on or not; the line beneath the TOTAL row, every column wide; the other figures the rows'.
+  const s = code(SECTION);
+  assert.ok(s.includes('const bookings: readonly LedgerBookingShare[] = answer !== null && answer.read.ok ? answer.read.value.bookings : [];'));
+  assert.ok(s.includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters));'));
+  assert.match(s, /const shown = sortRows\(applyColumnFilters\(rows, filters\), sort\);\n\s*const totals = ledgerTotals\(shown\);\n/, 'the other figures: the rows shown, as they were');
+  const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
+  assert.ok(tfoot.includes('<td className={`${money} ${total.cents === null ? BLANK_CLASS : \'\'}`} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>'));
+  assert.ok(tfoot.includes('</tr>{total.line !== null && <tr className="border-t border-border text-text-muted" data-ledger-bookings-line><td colSpan={LEDGER_COLUMNS.length} className={cell}>{total.line}</td></tr>}'), 'beneath the TOTAL row, every column wide');
+  assert.equal((s.match(/totalBudgetOf\(/g) ?? []).length, 1);
+  assert.ok(comments(SECTION).includes("BUDGET's sum counts a booking by its days in the period (ledger.ts totalBudgetOf)"));
 });

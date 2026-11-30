@@ -158,7 +158,7 @@ test('E3 in the source: `editing` is built where `recording` is — a recorded r
   assert.match(rules, /recording\[row\.key\] = entry;\n\s*const can = editingAt\.get\(row\.key\);\n\s*if \(can === undefined\) throw new Error\(`ledger: sheet row \$\{row\.key\} has no entry in editing — every row of the sheet has one`\);\n\s*editing\[row\.key\] = can;/);
   assert.match(rules, /const routineId = kind === 'routine' \? id : routineOfLine\.get\(id\);/, 'the line’s routine: its own on a routine’s own line, else the routine whose active lines hold it — the key’s');
   assert.match(rules, /lineId: kind === 'routine_line' \? id : null, once, routineName: routine\.name, entityId: l\.entityId, vendor: l\.vendor === null \? null : \{ id: l\.vendor\.id, name: l\.vendor\.name, every: l\.vendor\.grain === 'every' \}/);
-  assert.equal((rules.match(/\breadOccurrenceKey\(/g) ?? []).length, 1, 'the one reader of an occurrence’s key, still called once');
+  assert.equal((rules.match(/\breadOccurrenceKey\(/g) ?? []).length, 2, 'the one reader of an occurrence’s key — the open occurrences’ keys, and each booking line’s routine'); // ROW-02 (2026-11-30) (PART 3): bookingSharesOf reads a booking line back to its routine — once until then
   assert.match(thrown(() => ledgerOf(input({ routines: new Map([...WORDS].filter(([id]) => id !== 'dinner')) }))), /^ledger: plan-line-unreadable — budget line routine:dinner:line:dinner-line:\S+ names routine dinner, which the loader did not read$/, 'the Budget’s own refusal comes first');
 });
 
@@ -172,7 +172,7 @@ test('E4 the read carries `editing` as it carries `recording` — an answer with
   const g = globalThis as unknown as { fetch: unknown };
   const real = g.fetch;
   const answers = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
-  const whole = { from: THU, to: FRI, as_of: NOW.toISOString(), first_record: { day: THU }, rows: ledger.rows, sheet: ledger.sheet, tones: {}, recording: ledger.recording, editing: ledger.editing, said: ledger.said };
+  const whole = { from: THU, to: FRI, as_of: NOW.toISOString(), first_record: { day: THU }, rows: ledger.rows, sheet: ledger.sheet, tones: {}, recording: ledger.recording, editing: ledger.editing, said: ledger.said, bookings: [] }; // ROW-02 (2026-11-30) (PART 3): the answer carries its bookings — none in this period
   try {
     g.fetch = answers(whole);
     const ok = await readLedger(THU, FRI);

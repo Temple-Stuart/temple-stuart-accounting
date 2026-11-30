@@ -3268,6 +3268,80 @@ export function dayCellAsk(row: LedgerSheetRow, editing: LedgerEditing, column: 
   return { ok: true, question, answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split('day', change) }, after] };
 }
 
+// ── ROW-02 (Alex, 2026-11-29) (PART 3): EACH PERIOD'S TOTAL COUNTS ITS BOOKINGS' DAYS ────────────────────────────────────────────────────────────
+//
+// A booking's row holds its price on its START DATE — its BUDGET, unchanged (SHEET-03). TOTAL counts a booking by its days in the period instead. The
+// answer carries each booking's share of the period's days (ledgerAnswer.ts): days.ts buildBookingBudgetLines over the answer's [from, to] and the
+// covered routines it already holds — SHEET-03's one split, covered day k carrying ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋ cents, so a day's share can sit a cent off
+// DAILY COST, which rounds half up — read here by routine (bookingSharesOf). TOTAL's BUDGET is the rows shown that are not bookings plus every
+// booking's share, its row shown or not; the line under TOTAL names each (totalBudgetOf). With a filter on, TOTAL sums the rows shown, as it always
+// has — a booking at its price on its own row — and the line says so. It stands before the table class, the file's last line, so that no line the
+// registry or a test cites moves.
+/** One booking's share of the period, by routine: its TYPE, its days in the period, its DAYS, and its cents. */
+export interface LedgerBookingShare {
+  readonly routineId: string;
+  /** Its TYPE as its row prints it — its line's activity; with no line, its routine's name. A booking of several lines names each, joined ' + '. */
+  readonly type: string;
+  /** Its covered days inside the period. */
+  readonly days: number;
+  /** Its DAYS — COVERS TO less COVERS FROM (coversDaysOf). */
+  readonly of: number;
+  /** Its share of the period, whole cents — its covered days' shares inside the period, summed over its lines. */
+  readonly cents: number;
+}
+/**
+ * Each booking's share of the period, by routine, in the order the split lists its lines (the earliest day first). `lines` is buildBookingBudgetLines'
+ * over the period — one per covered day and line — each read back to its routine by its occurrence key (days.ts readOccurrenceKey) and to its TYPE by
+ * the plan's words, as a plan row's is (planLines.ts: the line's activity, else the routine's name — stopName); its DAYS from the routine's own covers.
+ * A line that is no routine occurrence's, of a routine the loader did not read or that covers no days, or of a line its routine does not hold is the
+ * caller's error, thrown by name.
+ */
+export function bookingSharesOf(lines: readonly BudgetLine[], routines: ReadonlyMap<string, RoutineWords>, covered: readonly Pick<RoutinePlanInput, 'id' | 'covers'>[]): readonly LedgerBookingShare[] {
+  const coversOf = new Map(covered.map((r): [string, RoutinePlanInput['covers']] => [r.id, r.covers]));
+  const groups = new Map<string, { readonly types: string[]; readonly days: Set<string>; readonly of: number; cents: number }>();
+  for (const l of lines) {
+    const read = readOccurrenceKey(l.sourceId);
+    if (read === null || read.routineId === null) throw new Error(`ledger: booking line ${JSON.stringify(l.sourceId)} is no routine occurrence's key`);
+    const words = routines.get(read.routineId);
+    if (words === undefined) throw new Error(`ledger: booking line ${l.sourceId} names routine ${read.routineId}, which the loader did not read`);
+    const of = coversDaysOf({ covers: coversOf.get(read.routineId) ?? null });
+    if (of === null) throw new Error(`ledger: booking line ${l.sourceId} names "${words.name}", which covers no days`);
+    let line: string | null = null;
+    if (read.address.kind === 'routine_line') {
+      const step = words.steps.get(read.address.id);
+      if (step === undefined) throw new Error(`ledger: booking line ${l.sourceId} names line ${read.address.id}, which is not an active line of "${words.name}"`);
+      line = step.activity;
+    }
+    const type = stopName({ line, label: words.name });
+    let group = groups.get(read.routineId);
+    if (group === undefined) { group = { types: [], days: new Set<string>(), of, cents: 0 }; groups.set(read.routineId, group); }
+    if (!group.types.includes(type)) group.types.push(type);
+    group.days.add(l.day);
+    group.cents += l.cents;
+  }
+  return [...groups.entries()].map(([routineId, g]): LedgerBookingShare => ({ routineId, type: g.types.join(' + '), days: g.days.size, of: g.of, cents: g.cents }));
+}
+/** The line under TOTAL with no filter on (Alex's words) — each booking by its days in this period, its share as BUDGET prints a figure. */
+export const bookingsLineWords = (shares: readonly LedgerBookingShare[]): string => `bookings, by their days in this period: ${shares.map((b) => `${b.type} ${b.days} of ${b.of} days ${budgetCellWords(b.cents)}`).join(' · ')}`;
+/** The line under TOTAL with a filter on (Alex's words) — TOTAL sums the rows shown, a booking at its price on its own row. */
+export const BOOKINGS_FILTERED_WORDS = 'a filter is on — a booking counts its price on its own row, where that row is shown';
+/** TOTAL's BUDGET by the booking rule, whole cents (null when nothing holds a figure), and the line under TOTAL — null when it has nothing to say. */
+export interface TotalBudget {
+  readonly cents: number | null;
+  readonly line: string | null;
+}
+/**
+ * TOTAL's BUDGET. With no filter on: the rows shown that are not bookings (a row whose plan covers days — row.covers, SHEET-03), summed by the TOTAL rule
+ * (ledgerTotals), plus every booking's share of the period, its row shown or not; null when neither holds a figure. The line names each booking that
+ * has a share; with none, there is no line. With a filter on: ledgerTotals' BUDGET over the rows shown, as it always was — a booking at its price on its
+ * own row — and, when the period holds a booking, the line says so. TOTAL's other figures are ledgerTotals' over the rows shown, unchanged.
+ */
+export function totalBudgetOf(shown: readonly LedgerSheetRow[], bookings: readonly LedgerBookingShare[], filtered: boolean): TotalBudget {
+  if (filtered) return { cents: ledgerTotals(shown).budgetCents, line: bookings.length > 0 || shown.some((r) => r.covers !== null) ? BOOKINGS_FILTERED_WORDS : null };
+  const counted = [ledgerTotals(shown.filter((r) => r.covers === null)).budgetCents, ...bookings.map((b) => b.cents)].filter((c): c is number => c !== null);
+  return { cents: counted.length === 0 ? null : counted.reduce((sum, c) => sum + c, 0), line: bookings.length === 0 ? null : bookingsLineWords(bookings) };
+}
+
 // ── TIMEWIDE-01 (Alex, 2026-11-24): THE SHEET'S TABLE CLASS ──────────────────
 //
 // The class the time sheet hands the shared table for its <table> (ledger/LedgerSection.tsx tableClassName; the shared table sets it

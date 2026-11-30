@@ -142,13 +142,13 @@ test('T6 dayFoldCount: 0 for no period and for a week, DAY_FOLD_COLUMNS.length o
   assert.equal('dayFoldCount' in rule, false);
   const s = code(SECTION);
   assert.doesNotMatch(s, /\bdayFoldCount\b/);
-  assert.equal(countOf(s, /<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>/g), 4, 'the picker’s row, the record’s row, the open cell’s line and the ✕’s question span every column'); // EDIT-01 (2026-11-28): the open cell's line beneath its row spans every column too; EDIT-01 (2026-11-28) (PART 4): the ✕'s question beneath its row spans every column too — three until then
+  assert.equal(countOf(s, /<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>/g), 5, 'the picker’s row, the record’s row, the open cell’s line, the ✕’s question and the line under TOTAL span every column'); // EDIT-01 (2026-11-28): the open cell's line beneath its row spans every column too; EDIT-01 (2026-11-28) (PART 4): the ✕'s question beneath its row spans every column too — three until then · ROW-02 (2026-11-30) (PART 3): and the line under TOTAL — four until then
   assert.ok(s.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>")); // SHEET-02 (2026-11-29): every column before COA — before PLANNED MIN until then
-  assert.equal(countOf(s, /colSpan=/g), 5, 'the five spans, and no other'); // EDIT-01 (2026-11-28): the open cell's line spans every column too — three until then; EDIT-01 (2026-11-28) (PART 4): the ✕'s question spans every column — four until then
+  assert.equal(countOf(s, /colSpan=/g), 6, 'the six spans, and no other'); // EDIT-01 (2026-11-28): the open cell's line spans every column too — three until then; EDIT-01 (2026-11-28) (PART 4): the ✕'s question spans every column — four until then · ROW-02 (2026-11-30) (PART 3): the line under TOTAL spans every column — five until then
   assert.deepEqual([LEDGER_COLUMNS.length, LEDGER_COLUMNS.indexOf('account')], [30, 19]); // SHEET-03 (2026-11-29): [30, 19] — the booking's four after BUDGET, COA unmoved; [26, 19] until then · SHEET-02 (2026-11-29): [length, indexOf('plannedMinutes')] = [25, 16] until then
   // The TOTAL row adds up to the columns: the label, then its cells — COA's and the six (SHEET-02 (2026-11-29): the two minutes stood before COA's until then).
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
-  assert.equal(LEDGER_COLUMNS.indexOf('account') + countOf(tfoot, /<td\b/g), LEDGER_COLUMNS.length); // SHEET-02 (2026-11-29): from COA — from PLANNED MIN until then
+  assert.equal(LEDGER_COLUMNS.indexOf('account') + countOf(tfoot.slice(0, tfoot.indexOf('</tr>')), /<td\b/g), LEDGER_COLUMNS.length); // SHEET-02 (2026-11-29): from COA — from PLANNED MIN until then · ROW-02 (2026-11-30) (PART 3): the TOTAL row’s own cells — the line under it is a row of its own (the whole tfoot until then)
   assert.equal(LEDGER_HEAD_WORDS.length, LEDGER_COLUMNS.length);
 });
 
