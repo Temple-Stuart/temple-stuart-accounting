@@ -1,7 +1,7 @@
 /**
  * stayWrites — the ONE writer of a stay from the screen (STAY-01, 2026-10-12).
  *
- *   · create: POST /api/operations/stays            { place, starts_on, ends_on }
+ *   · create: POST /api/operations/stays            { place, starts_on, ends_on } — HANDOFF-01 (2026-11-30): and handOff: true when asked
  *   · change: PATCH /api/operations/stays/[id]      { place, starts_on, ends_on }
  *   · remove: DELETE /api/operations/stays/[id]
  *
@@ -27,11 +27,12 @@ async function answerOf(res: Response, fallbackWords: string): Promise<StayAnswe
   return { ok: true };
 }
 
-export async function createStay(values: StayBody): Promise<StayAnswer> {
+/** HANDOFF-01 (2026-11-30): `handOff` true asks the trip covering starts_on to give up that day (the stays POST's handOff); not given, the body is exactly as before. */
+export async function createStay(values: StayBody, handOff?: true): Promise<StayAnswer> {
   const res = await fetch('/api/operations/stays', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(values),
+    body: JSON.stringify(handOff === true ? { ...values, handOff: true } : values),
   });
   return answerOf(res, 'failed to save the stay');
 }

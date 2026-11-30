@@ -273,9 +273,9 @@ test('T6 the routes: the caller proven, then the row, then the input, then the o
   assert.match(get, /covering: day === null \? null : coveringStay\(stays, day\)/);
   // POST, in order.
   const post = r.slice(r.indexOf('export async function POST('));
-  const order = ['getVerifiedEmail()', 'prisma.users.findFirst(', 'stayInput(await request.json())', "status: 400", 'prisma.operations_stays.findMany({ where: { user_id: user.id } })', 'meeting(others, { startsOn, endsOn })', 'status: 409', 'prisma.operations_stays.create(', 'error.message.includes(OVERLAP_TAG)', "type: 'operations_stay_set'", 'status: 201'];
+  const order = ['getVerifiedEmail()', 'prisma.users.findFirst(', 'stayInput(body)', "status: 400", 'prisma.operations_stays.findMany({ where: { user_id: user.id } })', 'handOffOf(others, place, startsOn, endsOn)', 'meeting(others, { startsOn, endsOn })', 'status: 409', 'prisma.operations_stays.create(', 'error.message.includes(OVERLAP_TAG)', "type: 'operations_stay_set'", 'status: 201']; // HANDOFF-01 (2026-11-30): the body kept for handOff (`stayInput(await request.json())` until then), and the hand-off decided before the overlap by name
   let at = -1;
-  for (const step of order) { const i = post.indexOf(step); assert.ok(i > at, `POST: ${step} comes after the step before it`); at = i; }
+  for (const step of order) { const i = post.indexOf(step, at + 1); assert.ok(i > at, `POST: ${step} comes after the step before it`); at = i; } // HANDOFF-01 (2026-11-30): each step looked for after the one before it — the hand-off's own 409, race and audits stand before the plain create's (`post.indexOf(step)` until then)
   assert.match(post, /data: \{ user_id: user\.id, place, starts_on: asDate\(startsOn\), ends_on: asDate\(endsOn\) \}/, 'the write is the rule’s answer, days as dates');
   assert.match(post, /const met = meeting\(others, \{ startsOn, endsOn \}\);\n\s*if \(met\.length > 0\) return NextResponse\.json\(\{ error: 'Conflict', message: overlapWords\(\{ startsOn, endsOn \}, met\[0\]\) \}, \{ status: 409 \}\);/, 'one meeting stay is enough to refuse');
   assert.match(post, /message: RACE_WORDS\(startsOn, endsOn\) \}, \{ status: 409 \}/, 'the race’s words are the rules’');
