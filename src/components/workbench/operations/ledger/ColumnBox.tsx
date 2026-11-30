@@ -89,7 +89,7 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'accountName': {
       if (entityId === undefined) throw new Error('ColumnBox: CATEGORY lists a book’s chart — no book was handed in');
       // SHEET-03 (Alex, 2026-11-29): and ADDS an account to it — "+ add an account" (CoaSelect's adds; the add is the sheet's writer, ledgerWrites.ts addExpenseAccount),
-      // its form's line by the book's type (scheme.ts schemeHint), so the book is found among the books handed in; once added and picked, the box's own Enter: an
+      // its form's sections and line by the book's type (coa/sections.ts — ADD-01, 2026-11-30; scheme.ts schemeHint until then), so the book is found among the books handed in; once added and picked, the box's own Enter: an
       // open cell saves by it (LedgerSection keyOf), the blank row's box has none — its draft holds the new CATEGORY. Its leaving is the group's: moving into the add
       // form is no leaving (FrequencyBox's idiom).
       const book = entityId === '' ? null : books === undefined ? undefined : books.find((b) => b.id === entityId);

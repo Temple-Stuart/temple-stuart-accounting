@@ -11,6 +11,8 @@ import {
   PENDING_AT_BANK_CELL, PENDING_AT_BANK_CHIP, SHOW_ALL_COMMITTED, SHOW_ONLY_PENDING_AT_BANK,
   committableIds, committableRows, committedStillPendingWords, isPendingAtBank, rowsPendingAtBank,
 } from '@/lib/books/bankPending';
+// ADD-01 (Alex, 2026-11-30): the new-account form picks a section of the book — the number and the family come from it.
+import { sectionsFor } from '@/lib/coa/sections';
 
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -352,32 +354,74 @@ function SortHeader({ label, field, currentField, currentDir, onSort, className 
   );
 }
 
+/** ADD-01 (Alex, 2026-11-30): a book as the new-account form lists it — GET /api/entities, the route the time sheet reads its books from. */
+interface CreateCoaBook {
+  readonly id: string;
+  readonly name: string;
+  readonly entity_type: string;
+}
+
+/**
+ * ADD-01 (Alex, 2026-11-30): the new-account form while categorizing — BOOK (the caller's books), SECTION (that book's, coa/sections.ts
+ * sectionsFor, opening on its first expense section) and NAME. It POSTs { entityId, section, name } to /api/chart-of-accounts: the number
+ * and the family come from the section. Until then it sent { code, name, accountType, entityType } — no book — and the route answered 400
+ * "entityId is required". The books' read failing says so in the form, never an empty list; a refusal is the route's own words.
+ */
 function CreateCoaModal({ onClose, onCreate }: { onClose: () => void;
   onCreate: (account: CoaOption) => void;
 }) {
-  const [code, setCode] = useState('');
+  const [books, setBooks] = useState<readonly CreateCoaBook[] | null>(null);
+  const [booksError, setBooksError] = useState<string | null>(null);
+  const [bookId, setBookId] = useState('');
+  const [section, setSection] = useState('');
   const [name, setName] = useState('');
-  const [accountType, setAccountType] = useState('expense');
-  const [entityType, setEntityType] = useState('personal');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    let cancelled = false;
+    const readBooks = async (): Promise<CreateCoaBook[]> => {
+      const res = await fetch('/api/entities');
+      if (!res.ok) throw new Error(`the books route answered ${res.status}`);
+      const body = (await res.json()) as { entities?: unknown };
+      if (!Array.isArray(body.entities)) throw new Error('the books route answered no list of books');
+      return body.entities.map((e: { id?: unknown; name?: unknown; entity_type?: unknown }) => {
+        if (typeof e.id !== 'string' || typeof e.name !== 'string' || typeof e.entity_type !== 'string') throw new Error('the books route answered a book with no id, name or type');
+        return { id: e.id, name: e.name, entity_type: e.entity_type };
+      });
+    };
+    readBooks().then(
+      (list) => { if (!cancelled) setBooks(list); },
+      (err: unknown) => { if (!cancelled) setBooksError(`the books could not be read — ${err instanceof Error ? err.message : String(err)}`); },
+    );
+    return () => { cancelled = true; };
+  }, []);
+
+  const book = books === null ? undefined : books.find((b) => b.id === bookId);
+  /** The picked book's sections — none until a book is picked. */
+  const sections = book === undefined ? null : sectionsFor(book.entity_type);
+  /** A book picked: SECTION opens on that book's first expense section; "— book —" again clears it. */
+  const pickBook = (id: string) => {
+    setBookId(id);
+    const picked = books === null ? undefined : books.find((b) => b.id === id);
+    setSection(picked === undefined ? '' : sectionsFor(picked.entity_type).filter((s) => s.family === 'expense')[0].key);
+  };
+
   const handleCreate = async () => {
-    if (!code || !name) { setError('Code and Name are required'); return; }
     setSaving(true);
     setError('');
     try {
       const res = await fetch('/api/chart-of-accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, name, accountType, entityType })
+        body: JSON.stringify({ entityId: bookId, section, name })
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error || 'Failed to create'); setSaving(false); return; }
+      if (!res.ok) { setError(typeof data?.error === 'string' ? data.error : `the chart route answered ${res.status}`); setSaving(false); return; }
       onCreate(data.account);
       onClose();
-    } catch {
-      setError('Network error');
+    } catch (err) {
+      setError(`the account could not be added — ${err instanceof Error ? err.message : String(err)}`);
       setSaving(false);
     }
   };
@@ -390,39 +434,31 @@ function CreateCoaModal({ onClose, onCreate }: { onClose: () => void;
           <button onClick={onClose} className="text-white/60 hover:text-white text-terminal-lg">×</button>
         </div>
         <div className="p-4 space-y-3">
-          {error && <div className="text-xs text-brand-red bg-red-50 px-3 py-2 rounded">{error}</div>}
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Account Code</label>
-            <input value={code} onChange={e => setCode(e.target.value)} placeholder="e.g. P-6100" className="w-full px-3 py-2 border rounded text-sm" />
+          {error && <div className="text-xs text-brand-red bg-red-50 px-3 py-2 rounded" role="alert" data-create-coa-error>{error}</div>}
+          {booksError !== null && <div className="text-xs text-brand-red bg-red-50 px-3 py-2 rounded" role="alert" data-create-coa-books-unread>{booksError}</div>}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1">Book</label>
+              <select value={bookId} onChange={e => pickBook(e.target.value)} className="w-full px-3 py-2 border rounded text-sm" disabled={books === null} data-create-coa-book>
+                <option value="">— book —</option>
+                {books !== null && books.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1">Section</label>
+              <select value={section} onChange={e => setSection(e.target.value)} className="w-full px-3 py-2 border rounded text-sm" disabled={sections === null} data-create-coa-section>
+                {sections !== null && sections.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+              </select>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-text-secondary mb-1">Account Name</label>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Office Supplies" className="w-full px-3 py-2 border rounded text-sm" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">Account Type</label>
-              <select value={accountType} onChange={e => setAccountType(e.target.value)} className="w-full px-3 py-2 border rounded text-sm">
-                <option value="expense">Expense</option>
-                <option value="revenue">Revenue</option>
-                <option value="asset">Asset</option>
-                <option value="liability">Liability</option>
-                <option value="equity">Equity</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">Entity Type</label>
-              <select value={entityType} onChange={e => setEntityType(e.target.value)} className="w-full px-3 py-2 border rounded text-sm">
-                <option value="personal">Personal</option>
-                <option value="business">Business</option>
-                <option value="trading">Trading</option>
-              </select>
-            </div>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Office Supplies" className="w-full px-3 py-2 border rounded text-sm" data-create-coa-name />
           </div>
         </div>
         <div className="px-4 pb-4 flex justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
-          <Button size="sm" loading={saving} onClick={handleCreate}>Create</Button>
+          <Button size="sm" loading={saving} onClick={handleCreate} disabled={book === undefined || section === '' || name.trim() === ''}>Create</Button>
         </div>
       </div>
     </div>

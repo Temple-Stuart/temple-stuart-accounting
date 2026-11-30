@@ -18,10 +18,15 @@
  * the new account picked, then `adds.onAdded` runs (the box's own Enter). Refused: the route's own words on the line, nothing
  * picked. And THE READ FAILS LOUD: an answer that is not ok, or a read that throws, says `the chart could not be read — …` in
  * the box — read as an empty list until then. The read again after an add is that read: failing, the box says so, nothing picked.
+ *
+ * ADD-01 (Alex, 2026-11-30 — "I don't wanna have to type out a #"): the add form asks SECTION — the row's book's EXPENSE sections
+ * (coa/sections.ts sectionsFor), opening on the first — and NAME; the CODE box is gone, and the line above the boxes is the picked
+ * section's (sectionLine — scheme.ts schemeHint's until then). Enter hands the book, the section and the NAME to `adds.add`, which POSTs
+ * { entityId, section, name }: the number and the family come from the section. Added and refused as before.
  */
 
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import { schemeHint } from '@/lib/coa/scheme';
+import { sectionLine, sectionsFor } from '@/lib/coa/sections';
 
 interface CoaAccount {
   code: string;
@@ -40,17 +45,17 @@ interface Props {
   disabled?: boolean;
   /** A test hook the caller names. */
   'data-routine-coa'?: boolean;
-  /** SHEET-03 (2026-11-29): "+ add an account" — the book's entity type (the add form's line), the writer that adds the account (its code, or the route's words), and what runs once it is added and picked. */
+  /** SHEET-03 (2026-11-29): "+ add an account" — the book's entity type (its sections — ADD-01; the add form's line), the writer that adds the account to a section (its code, or the route's words), and what runs once it is added and picked. */
   adds?: {
     readonly entityType: string;
-    readonly add: (entityId: string, code: string, name: string) => Promise<{ readonly ok: true; readonly value: { readonly code: string } } | { readonly ok: false; readonly words: string }>;
+    readonly add: (entityId: string, section: string, name: string) => Promise<{ readonly ok: true; readonly value: { readonly code: string } } | { readonly ok: false; readonly words: string }>;
     readonly onAdded: () => void;
   };
 }
 
-/** SHEET-03 (Alex, 2026-11-29): the add choice, the add form's two boxes, and the box's words when the chart cannot be read. */
+/** SHEET-03 (Alex, 2026-11-29): the add choice, the add form's two boxes, and the box's words when the chart cannot be read. ADD-01 (2026-11-30): SECTION, then NAME — CODE and NAME until then. */
 export const ADD_ACCOUNT_WORDS = '+ add an account';
-export const ADD_CODE_WORDS = 'CODE';
+export const ADD_SECTION_WORDS = 'SECTION';
 export const ADD_NAME_WORDS = 'NAME';
 export const chartUnreadWords = (failed: string): string => `the chart could not be read — ${failed}`;
 /** The add choice's value — no account's code is it (a code is digits, its book's letter before them). */
@@ -75,7 +80,7 @@ type ChartRead = { readonly kind: 'read'; readonly accounts: readonly CoaAccount
 export default function CoaSelect({ entityId, value, onChange, className, disabled = false, adds, ...rest }: Props) {
   const [chart, setChart] = useState<ChartRead>({ kind: 'read', accounts: [] }); // the first read in flight: no option yet, as before
   const [adding, setAdding] = useState(false);
-  const [code, setCode] = useState('');
+  const [section, setSection] = useState('');
   const [name, setName] = useState('');
   const [refusal, setRefusal] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -91,13 +96,21 @@ export default function CoaSelect({ entityId, value, onChange, className, disabl
     return () => { cancelled = true; };
   }, [entityId]);
 
+  /** ADD-01 (2026-11-30): the add form's sections — the book's EXPENSE sections, in their order; none where the box adds nothing (no `adds`). */
+  const addSections = adds === undefined ? null : sectionsFor(adds.entityType).filter((s) => s.family === 'expense');
+  /** "+ add an account" picked: the add form opens on the book's first expense section, NAME empty. The choice is drawn only behind `adds`. */
+  const openAdd = (): void => {
+    if (addSections === null) throw new Error('CoaSelect: "+ add an account" was picked where the box adds nothing — the choice is drawn only behind adds');
+    setSection(addSections[0].key);
+    setAdding(true);
+  };
   /** Enter in the add form: the writer's add; added → the list read again, the new account picked, then the box's own Enter. Refused → the route's words on the line. The read again failing is the box's failure: the account stands in the chart, nothing is picked. */
   const send = async (): Promise<void> => {
     if (adds === undefined || sending) return;
     setSending(true);
     setRefusal(null);
     try {
-      const added = await adds.add(entityId, code.trim(), name.trim());
+      const added = await adds.add(entityId, section, name.trim());
       if (!added.ok) { setRefusal(added.words); return; }
       let accounts: CoaAccount[];
       try {
@@ -108,7 +121,7 @@ export default function CoaSelect({ entityId, value, onChange, className, disabl
       }
       setChart({ kind: 'read', accounts });
       setAdding(false);
-      setCode('');
+      setSection('');
       setName('');
       onChange(added.value.code);
       adds.onAdded();
@@ -117,7 +130,7 @@ export default function CoaSelect({ entityId, value, onChange, className, disabl
     }
   };
   /** The add form's keys stay its own — Enter adds, Esc closes the form, Tab moves between its two boxes; none reaches the cell. */
-  const addKeys = (e: KeyboardEvent<HTMLInputElement>): void => {
+  const addKeys = (e: KeyboardEvent<HTMLInputElement | HTMLSelectElement>): void => {
     e.stopPropagation();
     if (e.key === 'Enter') { e.preventDefault(); void send(); }
     if (e.key === 'Escape') { e.preventDefault(); setAdding(false); setRefusal(null); }
@@ -127,7 +140,7 @@ export default function CoaSelect({ entityId, value, onChange, className, disabl
   const accounts = chart.accounts;
   return (
     <>
-      <select value={value} onChange={(e) => (e.target.value === ADD_VALUE ? setAdding(true) : onChange(e.target.value))} className={className} disabled={disabled} {...rest}>
+      <select value={value} onChange={(e) => (e.target.value === ADD_VALUE ? openAdd() : onChange(e.target.value))} className={className} disabled={disabled} {...rest}>
         <option value="">— None —</option>
         {/* Surface an out-of-list current code so saving never silently drops it. */}
         {value !== '' && !accounts.some((a) => a.code === value) && (
@@ -140,11 +153,13 @@ export default function CoaSelect({ entityId, value, onChange, className, disabl
         ))}
         {adds !== undefined && entityId !== '' && <option value={ADD_VALUE}>{ADD_ACCOUNT_WORDS}</option>}
       </select>
-      {adds !== undefined && adding && (
+      {adds !== undefined && addSections !== null && adding && (
         <span className="block" data-coa-add>
-          <span className="block text-[11px] text-text-muted" data-coa-add-hint>{schemeHint(adds.entityType, 'expense')}</span>
-          <input type="text" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={addKeys} aria-label={ADD_CODE_WORDS} className={className} disabled={sending} autoFocus data-coa-add-code />
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={addKeys} aria-label={ADD_NAME_WORDS} className={className} disabled={sending} data-coa-add-name />
+          {addSections.filter((s) => s.key === section).map((s) => <span key={s.key} className="block text-[11px] text-text-muted" data-coa-add-hint>{sectionLine(adds.entityType, s)}</span>)}
+          <select value={section} onChange={(e) => setSection(e.target.value)} onKeyDown={addKeys} aria-label={ADD_SECTION_WORDS} className={className} disabled={sending} data-coa-add-section>
+            {addSections.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={addKeys} aria-label={ADD_NAME_WORDS} className={className} disabled={sending} autoFocus data-coa-add-name />
           {refusal !== null && <span className="block text-brand-red" role="alert" data-coa-add-refused>{refusal}</span>}
         </span>
       )}

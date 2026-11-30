@@ -621,19 +621,19 @@ test('P4-T1 "+ add an account" is the last choice behind `adds` — the time she
   assert.throws(() => renderToStaticMarkup(createElement(ColumnBox, { column: 'accountName', value: '', onChange: () => undefined, entityId: 'X', books: [] })), /CATEGORY adds to the book X's chart — it is not among the books handed in/);
   // The add form's own line: this book's expenses, by the chart's own scheme.
   const picker = code(PICKER);
-  assert.match(picker, /\{schemeHint\(adds\.entityType, 'expense'\)\}/);
+  assert.match(picker, /\{sectionLine\(adds\.entityType, s\)\}/); // ADD-01 (2026-11-30): the line is the picked section's (sections.ts sectionLine) — `{schemeHint(adds.entityType, 'expense')}` until then
   // The picker's one request is its scoped read; the add is the writer handed in — no request of the picker's names the bare chart route (the one-off law, ONEOFF-01).
   assert.equal((picker.match(/\bfetch\s*\(/g) ?? []).length, 1, 'one request — the scoped read');
   assert.doesNotMatch(picker, /fetch\(\s*['"`]\/api\/chart-of-accounts['"`]|method: 'POST'/, 'no write is sent from the picker');
 });
 
-test('P4-T2 Enter hands the book, CODE and NAME to the sheet’s writer, which POSTs { entityId, code, name, family: \'expense\' } to /api/chart-of-accounts, as the Chart of accounts page does; added: the list read again, the new account picked, then the box’s own Enter — the cell saves it as CATEGORY by its own Enter path; on "+ expense" the draft’s CATEGORY', async () => {
-  const added = await chartRoute([[200, { success: true, account: { id: 'acct-6450', code: '6450', name: 'Ferries' } }]], () => addExpenseAccount('P', '6450', 'Ferries'));
+test('P4-T2 (re-pointed by ADD-01, 2026-11-30: the book, the SECTION and NAME, POSTed as { entityId, section, name } — CODE and NAME, { entityId, code, name, family: \'expense\' }, until then) Enter hands the book, the section and NAME to the sheet’s writer, which POSTs them to /api/chart-of-accounts, as the Chart of accounts page does; added: the list read again, the new account picked, then the box’s own Enter — the cell saves it as CATEGORY by its own Enter path; on "+ expense" the draft’s CATEGORY', async () => {
+  const added = await chartRoute([[200, { success: true, account: { id: 'acct-6450', code: '6450', name: 'Ferries' } }]], () => addExpenseAccount('P', 'personal_expenses', 'Ferries')); // ADD-01 (2026-11-30): a section, not a code — '6450' until then
   assert.deepEqual(added.result, { ok: true, value: { code: '6450' } });
-  assert.deepEqual(added.sent, [{ url: '/api/chart-of-accounts', method: 'POST', body: { entityId: 'P', code: '6450', name: 'Ferries', family: 'expense' } }]);
+  assert.deepEqual(added.sent, [{ url: '/api/chart-of-accounts', method: 'POST', body: { entityId: 'P', section: 'personal_expenses', name: 'Ferries' } }]); // ADD-01 (2026-11-30): { entityId, section, name } — { entityId, code, name, family: 'expense' } until then
   // The writer: the chart's own POST through the sheet's one helper — no route of its own, still one request in the file, last among the writers.
   const w = code(WRITERS);
-  assert.match(w, /export async function addExpenseAccount\(entityId: string, code: string, name: string\): Promise<WriteAnswer<\{ readonly code: string \}>> \{\n\s*const answer = await send\('POST', '\/api\/chart-of-accounts', \{ entityId, code, name, family: 'expense' \}\);/);
+  assert.match(w, /export async function addExpenseAccount\(entityId: string, section: string, name: string\): Promise<WriteAnswer<\{ readonly code: string \}>> \{\n\s*const answer = await send\('POST', '\/api\/chart-of-accounts', \{ entityId, section, name \}\);/); // ADD-01 (2026-11-30): (entityId, section, name) → { entityId, section, name } — (entityId, code, name) → { entityId, code, name, family: 'expense' } until then
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
   assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'splitDay'); // ROW-02 (2026-11-30) (PART 2): ROW-02's splitDay after it, at the file's end — 'addExpenseAccount' until then
   // The list read again: the book's chart, scoped to it.
@@ -641,7 +641,7 @@ test('P4-T2 Enter hands the book, CODE and NAME to the sheet’s writer, which P
   assert.deepEqual([reread.result, reread.sent[0].url, reread.sent[0].method], [[{ code: '6400', name: 'Travel' }, { code: '6450', name: 'Ferries' }], '/api/chart-of-accounts?entity_id=P', 'GET']);
   // The order the add keeps: the writer; refused → the route's words, nothing picked; added → the read, the pick, the box's own Enter.
   const picker = code(PICKER);
-  const order = ['const added = await adds.add(entityId, code.trim(), name.trim());', 'if (!added.ok) { setRefusal(added.words); return; }', 'accounts = await readChart(entityId);', "setChart({ kind: 'read', accounts });", 'onChange(added.value.code);', 'adds.onAdded();'];
+  const order = ['const added = await adds.add(entityId, section, name.trim());', /* ADD-01 (2026-11-30): the section picked — code.trim() until then */ 'if (!added.ok) { setRefusal(added.words); return; }', 'accounts = await readChart(entityId);', "setChart({ kind: 'read', accounts });", 'onChange(added.value.code);', 'adds.onAdded();'];
   let at = 0;
   for (const step of order) { const i = picker.indexOf(step, at); assert.ok(i >= at, step); at = i + step.length; }
   // The box's own Enter: a keydown Enter on CATEGORY's group — the open cell's Enter saves (LedgerSection keyOf → commit, which reads the text the pick set); the blank row's Enter saves from a box alone, so the group's saves nothing — its draft holds the new CATEGORY.
@@ -653,7 +653,7 @@ test('P4-T2 Enter hands the book, CODE and NAME to the sheet’s writer, which P
   const save = planCellWrite(HOSTEL, planOf(HOSTEL), 'accountName', '6450');
   assert.deepEqual(save, { ok: true, write: { to: 'line', lineId: 'hostel-line', body: { coa_code: '6450' } } });
   // The add form's keys are its own: Enter adds, Esc closes it, Tab moves between its boxes — none reaches the cell.
-  assert.match(picker, /const addKeys = \(e: KeyboardEvent<HTMLInputElement>\): void => \{\n\s*e\.stopPropagation\(\);/);
+  assert.match(picker, /const addKeys = \(e: KeyboardEvent<HTMLInputElement \| HTMLSelectElement>\): void => \{\n\s*e\.stopPropagation\(\);/); // ADD-01 (2026-11-30): its two boxes are SECTION's select and NAME — KeyboardEvent<HTMLInputElement> until then
 });
 
 test('P4-T3 refused — 400, 401, 403, 404, 409 — the route’s own words on the line, as the sheet’s one request reads every route (its message, else its error; signed out by name); nothing picked, nothing added; an add that never reaches the route, or comes back with no code, says so', async () => {

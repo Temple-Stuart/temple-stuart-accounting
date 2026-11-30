@@ -185,9 +185,9 @@ export async function makePlan(routineId: string, body: PlanRoutineBody): Promis
 /** SHEET-03 (2026-11-29) (PART 4): the words for an added account the route answers without its code. */
 const ACCOUNT_NO_CODE_WORDS = 'the account came back without its code';
 
-/** SHEET-03 (2026-11-29) (PART 4) (Alex, 2026-11-29): an expense account added to a book's chart — CATEGORY's "+ add an account" (routines/CoaSelect.tsx, handed this by ColumnBox). The chart's own POST, { entityId, code, name, family: 'expense' }, as the Chart of accounts page sends it; no route of its own. The route answers the account — its code is read back, for CATEGORY to pick. A refusal (its gates, a code or a name it will not take, a code the book holds) is the route's own words, nothing added. */
-export async function addExpenseAccount(entityId: string, code: string, name: string): Promise<WriteAnswer<{ readonly code: string }>> {
-  const answer = await send('POST', '/api/chart-of-accounts', { entityId, code, name, family: 'expense' });
+/** SHEET-03 (2026-11-29) (PART 4) (Alex, 2026-11-29): an expense account added to a book's chart — CATEGORY's "+ add an account" (routines/CoaSelect.tsx, handed this by ColumnBox). The chart's own POST, as the Chart of accounts page sends it; no route of its own — ADD-01 (Alex, 2026-11-30): { entityId, section, name }, the number and the family coming from the section ({ entityId, code, name, family: 'expense' } until then). The route answers the account — its code is read back, for CATEGORY to pick. A refusal (its gates, a section or a name it will not take, a section with no number left) is the route's own words, nothing added. */
+export async function addExpenseAccount(entityId: string, section: string, name: string): Promise<WriteAnswer<{ readonly code: string }>> {
+  const answer = await send('POST', '/api/chart-of-accounts', { entityId, section, name });
   if (!answer.ok) return answer;
   const account = answer.body.account;
   if (typeof account !== 'object' || account === null || typeof (account as { code?: unknown }).code !== 'string') return { ok: false, words: ACCOUNT_NO_CODE_WORDS };

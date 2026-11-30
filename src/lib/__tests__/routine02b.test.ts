@@ -229,7 +229,7 @@ test('T5 the COA: the routine-level select is disabled, and says why, when a lin
   assert.equal(COA_NEEDS_AMOUNT_WORDS, 'an account needs its amount — enter the amount, or clear the account');
   assert.match(code('src/lib/operations/planMoney.ts'), /'an account needs its amount — enter the amount, or clear the account'/, 'the route’s own words');
   assert.match(code(COA_SELECT), /disabled\?: boolean;/);
-  assert.match(code(COA_SELECT), /<select value=\{value\} onChange=\{\(e\) => \(e\.target\.value === ADD_VALUE \? setAdding\(true\) : onChange\(e\.target\.value\)\)\} className=\{className\} disabled=\{disabled\} \{\.\.\.rest\}>/); // SHEET-03 (2026-11-29) (PART 4): "+ add an account" — picked, the add form opens (onChange(e.target.value) alone until then)
+  assert.match(code(COA_SELECT), /<select value=\{value\} onChange=\{\(e\) => \(e\.target\.value === ADD_VALUE \? openAdd\(\) : onChange\(e\.target\.value\)\)\} className=\{className\} disabled=\{disabled\} \{\.\.\.rest\}>/); // ADD-01 (2026-11-30): it opens on the book's first expense section (openAdd) — `setAdding(true)` until then · SHEET-03 (2026-11-29) (PART 4): "+ add an account" — picked, the add form opens (onChange(e.target.value) alone until then)
   // The book: disabled stays; the sentence beside it.
   assert.match(row, /disabled\n\s*title=\{BOOK_FIXED_WORDS\}\n\s*data-routine-book-select\n\s*>/);
   assert.match(row, /<div className="text-text-faint text-\[10px\] mt-1" data-routine-book-fixed>\{BOOK_FIXED_WORDS\}<\/div>/);

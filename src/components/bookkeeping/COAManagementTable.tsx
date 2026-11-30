@@ -3,13 +3,15 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { deriveAccountString } from '@/lib/accountString';
 import { FUNCTIONAL_CURRENCY, bankMoneyWords, centsOfTypedDollars, decimalStringOfCents, functionalMoneyWords } from '@/lib/books/functionalCurrency';
-import { FAMILIES, FAMILY_RULES, letterFor, schemeHint, type Family } from '@/lib/coa/scheme';
+import { FAMILIES, FAMILY_RULES } from '@/lib/coa/scheme';
+import { addedWords, sectionLine, sectionsFor } from '@/lib/coa/sections';
 import { seedSetsFor, type SeedPlanRow } from '@/lib/coa/seedSets';
 
 /**
  * COA-01 — the chart of accounts is extendable in the product. One table per
- * entity: add (the scheme's family + code, validated server-side and hinted
- * here), rename, retire / restore (never delete — history stays and shows
+ * entity: add (ADD-01, 2026-11-30: a section of the book and a name — the
+ * number and the family come from the section, server-side; the scheme's
+ * family + code until then), rename, retire / restore (never delete — history stays and shows
  * under "retired"), reclassify (a new journal entry with a memo moving a
  * balance to another account of the same family), and the ruled seed sets
  * (preview every row's fate, then apply — only the absent rows are written).
@@ -20,7 +22,7 @@ import { seedSetsFor, type SeedPlanRow } from '@/lib/coa/seedSets';
 interface COAManagementTableProps {
   entityId: string;
   entityName: string;
-  /** entities.entity_type — personal | sole_prop | trading; drives the code letter and the scheme hint. */
+  /** entities.entity_type — personal | sole_prop | trading; drives the code letter and the book's sections (ADD-01: sections.ts sectionsFor). */
   entityType: string;
 }
 
@@ -97,11 +99,14 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
   const [archiving, setArchiving] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
 
-  // Add new account state — COA-01: the family drives the scheme hint.
+  // Add new account state — ADD-01 (Alex, 2026-11-30): a SECTION of this book and a NAME; the number and the family come from the section
+  // (COA-01's family and CODE until then). It opens on the book's first expense section; the answer's words stay on the form.
+  const sections = useMemo(() => sectionsFor(entityType), [entityType]);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [addForm, setAddForm] = useState<{ code: string; name: string; family: Family; subType: string }>({ code: '', name: '', family: 'expense', subType: '' });
+  const [addForm, setAddForm] = useState<{ section: string; name: string; subType: string }>(() => ({ section: sectionsFor(entityType).filter((s) => s.family === 'expense')[0].key, name: '', subType: '' }));
   const [addSaving, setAddSaving] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [addDone, setAddDone] = useState<string | null>(null);
 
   // Reclassify state — one open form at a time, keyed by the source account.
   const [reclassId, setReclassId] = useState<string | null>(null);
@@ -131,7 +136,6 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
   const [reassigning, setReassigning] = useState<string | null>(null);
   const [reassignError, setReassignError] = useState<string | null>(null);
 
-  const letter = letterFor(entityType);
 
   const fetchAccounts = useCallback(async () => {
     try {
@@ -212,21 +216,24 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
     e.preventDefault();
     setAddSaving(true);
     setAddError(null);
+    setAddDone(null);
     try {
       const res = await fetch('/api/chart-of-accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          code: addForm.code,
-          name: addForm.name,
-          family: addForm.family,
-          ...(addForm.subType.trim() ? { subType: addForm.subType.trim() } : {}),
           entityId,
+          section: addForm.section,
+          name: addForm.name,
+          ...(addForm.subType.trim() ? { subType: addForm.subType.trim() } : {}),
         }),
       });
       if (!res.ok) throw new Error(await failureText(res, 'Failed to create account'));
-      setShowAddForm(false);
-      setAddForm({ code: '', name: '', family: 'expense', subType: '' });
+      // ADD-01: the answer on the form — the number the section gave, the name, the section's label (sections.ts addedWords).
+      const data = await res.json();
+      if (typeof data?.account?.code !== 'string' || typeof data?.account?.name !== 'string' || typeof data?.section !== 'string') throw new Error('the account came back without its code, name or section');
+      setAddDone(addedWords(deriveAccountString({ entityType, code: data.account.code }), data.account.name, data.section));
+      setAddForm((f) => ({ ...f, name: '', subType: '' }));
       await fetchAccounts();
       await fetchAllCoa();
     } catch (err) {
@@ -406,7 +413,7 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
     );
   }
 
-  const addHint = schemeHint(entityType, addForm.family);
+  const addSection = sections.find((s) => s.key === addForm.section);
 
   return (
     <div className="space-y-2" data-coa-table={entityId} data-entity-type={entityType}>
@@ -518,38 +525,25 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
       {archiveError && <div className="text-xs text-red-500" role="alert">{archiveError}</div>}
       {reclassDone && <div className="text-xs text-emerald-700" data-reclass-done>{reclassDone}</div>}
 
-      {/* Add Account Form — COA-01: the family sets the range; the code carries the entity letter. */}
+      {/* Add Account Form — ADD-01 (Alex, 2026-11-30): a SECTION of this book and a NAME; the number and the family come from the section
+          (COA-01's family select and CODE box until then). The section's line names its numbers; the answer's words stay on the form. */}
       {showAddForm ? (
         <form onSubmit={addAccount} className="border border-gray-200/50 rounded-lg p-3 bg-white space-y-3" data-add-form>
           <div className="text-xs font-semibold text-text-primary mb-1">New account in {entityName}</div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Family</label>
+              <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Section</label>
               <select
-                value={addForm.family}
-                onChange={e => setAddForm(f => ({ ...f, family: e.target.value as Family }))}
+                value={addForm.section}
+                onChange={e => setAddForm(f => ({ ...f, section: e.target.value }))}
                 className="w-full px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep"
                 required
+                data-add-section
               >
-                {ACCOUNT_TYPE_ORDER.map(t => (
-                  <option key={t} value={t}>{ACCOUNT_TYPE_LABELS[t]} ({FAMILY_RULES[t].balanceType === 'D' ? 'Debit' : 'Credit'}) · {FAMILY_RULES[t].from}–{FAMILY_RULES[t].to}</option>
+                {sections.map(s => (
+                  <option key={s.key} value={s.key}>{s.label}</option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Code</label>
-              <div className="flex items-center">
-                {letter && <span className="px-1.5 py-1.5 text-xs font-mono border border-r-0 border-gray-200 rounded-l bg-bg-row text-text-muted" data-code-letter>{letter}-</span>}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={addForm.code}
-                  onChange={e => setAddForm(f => ({ ...f, code: e.target.value }))}
-                  className={`w-full px-2 py-1.5 text-xs border border-gray-200 focus:outline-none focus:ring-1 focus:ring-brand-purple-deep font-mono ${letter ? 'rounded-r' : 'rounded'}`}
-                  placeholder={`${FAMILY_RULES[addForm.family].from}–${FAMILY_RULES[addForm.family].to}`}
-                  required
-                />
-              </div>
             </div>
             <div>
               <label className="text-[10px] text-text-muted uppercase tracking-wider block mb-1">Name</label>
@@ -573,8 +567,9 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
               />
             </div>
           </div>
-          <p className="text-[11px] text-text-muted font-mono" data-scheme-hint>{addHint}</p>
+          {addSection !== undefined && <p className="text-[11px] text-text-muted font-mono" data-section-line>{sectionLine(entityType, addSection)}</p>}
           {addError && <div className="text-xs text-red-500" role="alert" data-add-error>{addError}</div>}
+          {addDone && <div className="text-xs text-emerald-700" data-add-done>{addDone}</div>}
           <div className="flex gap-2">
             <button
               type="submit"
@@ -585,7 +580,7 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
             </button>
             <button
               type="button"
-              onClick={() => { setShowAddForm(false); setAddError(null); }}
+              onClick={() => { setShowAddForm(false); setAddError(null); setAddDone(null); }}
               className="px-3 py-1.5 text-xs font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row"
             >
               Cancel
@@ -594,7 +589,7 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
         </form>
       ) : (
         <button
-          onClick={() => setShowAddForm(true)}
+          onClick={() => { setShowAddForm(true); setAddDone(null); }}
           className="px-3 py-1.5 text-xs font-semibold bg-brand-gold text-white rounded hover:bg-brand-gold/90"
           data-add-account
         >

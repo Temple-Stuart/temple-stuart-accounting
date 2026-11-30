@@ -17,7 +17,9 @@ import { deriveAccountString, entityLetter } from '@/lib/accountString';
  * (assertCodeInFamily), a letter that is not the entity's fails loud
  * (parseCode), anything but four digits fails loud. The expense blocks under
  * the family (EXPENSE_BLOCKS) are the conventions the seeds evidence per
- * letter — they guide the add form and the seed sets; they are not a gate.
+ * letter — they guide the seed sets; they are not a gate. ADD-01 (Alex,
+ * 2026-11-30): an added account's number comes from its book's SECTION
+ * (sections.ts) — the blocks guided the add form too until then.
  *
  * Client-safe: no prisma, no server-only import (the add form reads it).
  */
@@ -161,13 +163,5 @@ export function blocksFor(entityType: string | null | undefined): readonly CodeB
   return l ? EXPENSE_BLOCKS[l] : [];
 }
 
-/** One line for the add form: the family's range, and for expenses this letter's blocks. */
-export function schemeHint(entityType: string | null | undefined, family: Family): string {
-  const rule = FAMILY_RULES[family];
-  const l = letterFor(entityType);
-  const prefix = l ? `${l}-` : '';
-  const range = `${prefix}${rule.from}–${prefix}${rule.to}`;
-  if (family !== 'expense') return `${rule.label} · ${range} · ${rule.statement}`;
-  const blocks = blocksFor(entityType).map((b) => `${b.from}–${b.to} ${b.label}`).join(' · ');
-  return blocks ? `${rule.label} · ${range} · ${blocks}` : `${rule.label} · ${range} · ${rule.statement}`;
-}
+// ADD-01 (Alex, 2026-11-30): schemeHint — the add form's line, the family's range and this letter's expense blocks — is gone: the add forms
+// say the picked section's line (sections.ts sectionLine), and nothing else read it.
