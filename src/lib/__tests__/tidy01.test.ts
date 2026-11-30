@@ -342,7 +342,7 @@ test('P2-T3 the line under TOTAL names a booking whose row is shown and whose ni
   assert.deepEqual(totalBudgetOf([hostel.row], bookings, true, period), { cents: 10000, line: BOOKINGS_FILTERED_WORDS });
   // A booking row and no period read is the caller's error, by name.
   assert.throws(() => totalBudgetOf(ledger.sheet, bookings, false, null), /^Error: ledger: TOTAL holds a booking row and no period — the rows are the period read$/);
-  assert.ok(code('src/components/workbench/operations/ledger/LedgerSection.tsx').includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), answer !== null && answer.read.ok ? answer.period : null);'));
+  assert.ok(code('src/components/workbench/operations/ledger/LedgerSection.tsx').includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), span);')); // SHEET-04 (2026-11-30): the span read is the answer's own from and to — `answer !== null && answer.read.ok ? answer.period : null` until then
 });
 
 // ── PART 2 · T4 THE PLANS COMPARISON · T5 EXPENSES' FREQUENCY WORDS ──────────

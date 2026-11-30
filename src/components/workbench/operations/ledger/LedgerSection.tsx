@@ -21,9 +21,9 @@
  * that (by name and count), and a summary grouped by Day · Week · Month · City ·
  * Country · COA · Book.
  *
- * The period is Month (the default, anchored today) · Week (Monday–Sunday) ·
- * Day · All, with a date to anchor it and ‹ › to step; a period is one read
- * (ledgerReads.ts readLedger, the route's rows). Until LEDGER-04 CITY, COUNTRY
+ * SHEET-04 (Alex, 2026-11-30): EVERY ROW, ALWAYS — one read, ALL (ledgerReads.ts readLedgerAll: the route works the span out
+ * from the caller's own rows), once and after every write; until then a period — Month · Week · Day · All, a date to anchor it, ‹ ›
+ * to step — was one read (ledgerReads.ts readLedger, the route's rows). Until LEDGER-04 CITY, COUNTRY
  * and COA were three dropdowns, chosen among the values present in the period,
  * plus "all"; they changed only what is shown — the totals and the summary
  * follow the rows shown, as every column's filter does now. Every rule
@@ -90,7 +90,7 @@
  * FILTERS RESET WHEN THE PERIOD CHANGES (a checklist is built from the rows
  * loaded — a set carried into another period would hide rows whose values the
  * person never saw unticked); a re-read of the same period after a write keeps
- * them; the sort persists across periods (it hides nothing). (3) The sentences
+ * them; the sort persists across periods (it hides nothing) — SHEET-04 (2026-11-30): no period changes now, so no reset. (3) The sentences
  * under the TOTAL row fold into one toggle — "n notes ▸", closed on every load
  * (ledger.ts notesCount: the lines with something to say; a line whose count
  * is 0 is neither counted nor shown; the TODAY rule and the every-book line
@@ -137,7 +137,7 @@
  * for byte what it was. Three things about how it is drawn:
  *   TODAY FIRST — the period starts on Day, anchored today as before (Month
  * until then); Month, Week, All, ‹ ›, the date box and the period's words work
- * as they did.
+ * as they did (SHEET-04, 2026-11-30: all of them gone — the sheet reads ALL, always; the span's words stay).
  *   THE PILLS — two cells, in this file's own row: BOOK prints its word in the
  * app's pill, toned by the book; ACCOUNT NAME prints the account's name in a
  * pill toned by the account's place among the accounts the active plans use —
@@ -189,7 +189,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEv
 import { localToday } from '@/lib/localToday';
 import type { Read } from '../week/weekReads';
 import { deltaWords } from '../day/dayCard';
-import { readLedger, type LedgerAnswer } from './ledgerReads';
+import { readLedgerAll, type LedgerAnswer } from './ledgerReads'; // SHEET-04 (2026-11-30): ALL, always — readLedger (a period's read) until then
 import ExpenseRow, { ExpenseOpen } from './ExpenseForm'; import PasteRows from './PasteRows';
 import LinkPicker from './LinkPicker';
 import RecordForm from './RecordForm';
@@ -198,22 +198,22 @@ import { clearRecordCell, deleteRow, readCellVendors, saveCell, saveDayCell, typ
 import DataTable, { cellClass as cell, chipClass as chip, moneyClass as money } from '@/components/table/DataTable';
 import { announceDayWritten } from '../dayWritten';
 import {
-  CELL_WORDS, LEDGER_COLUMNS, LEDGER_LOADING_WORDS, LEDGER_TABLE, LEDGER_TABLE_CLASS, LEDGER_TITLE_WORDS, LINK_WORDS, NEXT_WORDS, NO_COLUMN_FILTERS,
-  NO_FIRST_RECORD_WORDS, PERIOD_KINDS, PERIOD_WORDS, PREVIOUS_WORDS, TOTAL_WORDS,
-  accountNameCellWords, actualCellWords, applyColumnFilters, bookCellWords, budgetCellWords, codeCellWords, dayLongWords, firstRecordUnplacedWords,
+  CELL_WORDS, LEDGER_COLUMNS, LEDGER_LOADING_WORDS, LEDGER_TABLE, LEDGER_TABLE_CLASS, LEDGER_TITLE_WORDS, LINK_WORDS, NO_COLUMN_FILTERS,
+  TOTAL_WORDS, // SHEET-04 (2026-11-30): NEXT_WORDS (above), NO_FIRST_RECORD_WORDS, PERIOD_KINDS, PERIOD_WORDS and PREVIOUS_WORDS stood here — the period's controls and the no-first lines are gone
+  accountNameCellWords, actualCellWords, applyColumnFilters, bookCellWords, budgetCellWords, codeCellWords, dayLongWords, // SHEET-04 (2026-11-30): firstRecordUnplacedWords stood here
   ledgerCsvFileName, ledgerTotals, locationCellWords, matchCellTitle, matchCellWords, matchState, matchTotalWords, noRowsWords, totalBudgetOf, anyColumnFilterOn, // ROW-02 (2026-11-30) (PART 3): TOTAL's BUDGET by the booking rule, and whether a filter is on
-  noteCellWords, periodOf, periodWords, readableMatchCents, regionWords, sortRows, starsCellWords, stepAnchor,
+  noteCellWords, periodWords, readableMatchCents, regionWords, sortRows, starsCellWords, // SHEET-04 (2026-11-30): periodOf and stepAnchor stood here (the journal tables still read both)
   underOverWords, varianceCellWords, vendorCellWords, cellWordsOf, dailyCostCentsOf, // SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST — their cells by the one rule; on this line so no line above BUDGET's cell moves
   endCellWords, endOf, startCellWords, startOf, wentCellWords, wentOf, // TIMESHEET-01 (2026-11-24): the three facts of a sheet row and their cells
   frequencyCellWords, recurringCellWords, recurringNextColumn, // SHEET-02 (2026-11-29): RECURRING's and FREQUENCY's cells; PART 3: RECURRING's pick opens FREQUENCY — minutesCellWords stood here (TIME-03: the minutes cells; SHEET-01: and the TOTAL row's two sums) until the minutes left the sheet
   NOT_TYPED_WORDS, accountPillClassOf, bookPillClassOf, type AccountPlaces, // TIMESHEET-03 (2026-11-24): the legend's words, the two pills' classes, and the accounts' places they are toned by
   RECORD_WORDS, type LedgerRecording, PLANNED_ITEMS_TITLE_WORDS, descriptionOf, plannedDescription, tagCellWords, // TIMESHEET-02 (2026-11-24): the chip's word, and a row's entry in the answer's `recording` · TIMESHEET-04b (2026-11-27): the planned cell's title, what DESCRIPTION says of a row and whether it is planned, and the tag's cell
-  type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type PeriodKind, type LedgerBookingShare,
+  type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type LedgerBookingShare, // SHEET-04 (2026-11-30): and PeriodKind, until the period's kind went
   CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, dayCellAsk, type DayCellAsk, type PlanCellWrite, // EDIT-01 (2026-11-28): the frame's rule and its words · ROW-02 (2026-11-30) (PART 2): a day of a repeating plan's question and its answers' writes
 } from '@/lib/operations/ledger';
 
 // IDIOM-01 (2026-10-24): the chip, head, cell and money classes are the shared table's (DataTable.tsx), imported under the names this file always used.
-const chipOn = 'px-2 py-0.5 border border-brand-purple bg-brand-purple text-white rounded text-xs';
+// SHEET-04 (2026-11-30): chipOn stood here — the pressed period chip's class; the period's buttons were its only reader, and they are gone.
 const BLANK_CLASS = 'text-text-faint'; const PLANNED_CLASS = 'text-text-faint italic'; const CODE_CLASS = 'font-mono text-[11px] text-text-muted mr-1.5 tabular-nums'; // TIMESHEET-04b (2026-11-27): a plan row's planned items under DESCRIPTION — faint and italic: planned, not a record's note. Typed whole, on this line so the file keeps its line count · COALEVELS-01 (2026-11-27): the class of a level's code, printed before its word in four cells (LOCATION, CATEGORY, ENTITY, TYPE) — typed whole, on this line for the same reason
 /** TIMESHEET-03 (2026-11-24): the tint of the cells nobody types on a row — BUDGET, VARIANCE, MATCH, UNDER / OVER — and of the legend's swatch. One class, typed whole. */
 const NOT_TYPED_TINT = 'bg-blue-50';
@@ -227,18 +227,18 @@ const matchTone = (state: MatchState | null): string => (state === null ? '' : s
 
 export default function LedgerSection() {
   const [today, setToday] = useState<string | null>(null);
-  // TIMESHEET-03 (Alex, 2026-11-24, ruling A): TODAY FIRST — the period starts on Day, anchored today (below); 'month' until then. Month, Week and All are one tap away, as before.
-  const [kind, setKind] = useState<PeriodKind>('day');
-  const [anchor, setAnchor] = useState<string | null>(null);
+  // SHEET-04 (Alex, 2026-11-30): EVERY ROW, ALWAYS — no period to choose: the sheet reads ALL, the span the route works out from the caller's own rows.
+  // Here stood the period's kind — Day first (TIMESHEET-03, 2026-11-24: TODAY FIRST; Month until then) — and, on the next line, the date box's anchor:
+  // both read only by the period's controls and its read, and both are gone with them.
   // LEDGER-04: one filter per column (ledger.ts ColumnFilters), the sort (one column, or the ledger's own order) and the column whose popover is
   // open — React state only, nothing stored. IDIOM-01 (2026-10-24): the ▾ buttons' ref map is DataTable's now; the state stays here. SHEET-01 (2026-11-28): the notes toggle and the summary's grouping went with them.
   const [filters, setFilters] = useState<ColumnFilters>(NO_COLUMN_FILTERS);
   const [sort, setSort] = useState<LedgerSort | null>(null);
   const [openFilter, setOpenFilter] = useState<LedgerColumn | null>(null);
-  // The last answer and the period it was read for; the first record's day rides every answer, so ALL can start from it.
-  const [answer, setAnswer] = useState<{ readonly period: Period; readonly read: Read<LedgerAnswer> } | null>(null);
-  const [firstRecord, setFirstRecord] = useState<LedgerAnswer['first_record'] | null>(null);
-  // RETRO-01: an expense written from the form — the period is read again. LEDGER-03: a link or unlink from the picker, the same.
+  // The last answer read — ALL's; its span is its own from and to (SHEET-04, 2026-11-30: `span`, below — the period it was read for was kept beside it until then).
+  const [answer, setAnswer] = useState<{ readonly read: Read<LedgerAnswer> } | null>(null);
+  // SHEET-04 (2026-11-30): the first record's day stood here — kept from every answer so ALL could start from it; the route works ALL's span out now.
+  // RETRO-01: an expense written from the form — the sheet is read again (ALL — SHEET-04, 2026-11-30; the period until then). LEDGER-03: a link or unlink from the picker, the same.
   const [writes, setWrites] = useState(0);
   // LEDGER-03: the row whose picker is open (its key), or none. React state only — nothing stored.
   const [picking, setPicking] = useState<string | null>(null);
@@ -252,34 +252,34 @@ export default function LedgerSection() {
   useEffect(() => {
     const t = localToday();
     setToday(t);
-    setAnchor(t);
+    // SHEET-04 (2026-11-30): the anchor was set to today here — there is no anchor now; today is what ALL is asked with.
   }, []);
 
-  const firstRecordDay = firstRecord !== null && 'day' in firstRecord ? firstRecord.day : null;
-  const period = today === null || anchor === null ? null : periodOf(kind, anchor, today, firstRecordDay);
+  // SHEET-04 (Alex, 2026-11-30): THE SPAN IS THE ANSWER'S — ALL's from and to as the route worked them out from the caller's own rows (the period of the kind and the anchor until then).
+  const span: Period | null = answer !== null && answer.read.ok ? { from: answer.read.value.from, to: answer.read.value.to } : null;
 
   useEffect(() => {
-    if (period === null) return;
+    if (today === null) return;
     let live = true;
-    // TIMESHEET-02 (Alex, 2026-11-24, ruling E): A WRITE NO LONGER TAKES THE TABLE AWAY. The answer on screen is blanked only when the period's span changes; a
-    // re-read of the same span (a write bumped `writes`) leaves it drawn — every row, and a form open under one with what is typed in it — until the new answer
-    // replaces it, or the read's failure does. (Until then: setAnswer(null) on every re-read, which unmounted the table for the length of the read.)
-    setAnswer((held) => (held !== null && held.period.from === period.from && held.period.to === period.to ? held : null));
+    // TIMESHEET-02 (Alex, 2026-11-24, ruling E): A WRITE NO LONGER TAKES THE TABLE AWAY. SHEET-04 (Alex, 2026-11-30): ALL is read once, and again after every
+    // write — the answer on screen is never blanked: it stays drawn (every row, and a form open under one with what is typed in it) until the new answer
+    // replaces it, or the read's failure does. (Until SHEET-04 it was blanked when another period was read; until TIMESHEET-02, on every re-read.)
+    // SHEET-04 (2026-11-30): here the answer was held while its period's span was unchanged, and blanked when another period was read — no other period now.
     setReading(true);
     (async () => {
-      const read = await readLedger(period.from, period.to);
+      const read = await readLedgerAll(today);
       if (!live) return;
-      setAnswer({ period, read });
+      setAnswer({ read });
       setReading(false);
-      if (read.ok) setFirstRecord(read.value.first_record);
+      // SHEET-04 (2026-11-30): the first record's day was kept here, for ALL — the route works ALL's span out now.
     })();
     return () => { live = false; };
-  }, [period?.from, period?.to, writes]); // eslint-disable-line react-hooks/exhaustive-deps
-  // LEDGER-04: a new period starts with every filter off and no popover open — the checklists are the period's own; a re-read after a write keeps them.
-  useEffect(() => {
-    setFilters(NO_COLUMN_FILTERS);
-    setOpenFilter(null);
-  }, [period?.from, period?.to]);
+  }, [today, writes]);
+  // LEDGER-04: a new period started with every filter off and no popover open — the checklists were the period's own; a re-read after a write kept them.
+  // SHEET-04 (Alex, 2026-11-30): there is no new period now — ALL is the one span, read again after a write — so that reset is gone with the period:
+  // the filters and the popover start off with the section (their useState, above), and a re-read keeps them, as a re-read always did. Its effect,
+  // keyed on the period's from and to, stood on these lines; nothing else read it. The checklists are ALL's rows'.
+  // (These five lines keep the file's line count — every line below keeps its number.)
   // TIMESHEET-01 (Alex, 2026-11-24): the table's rows are the answer's `sheet` — every line of the period (SHEET-01, 2026-11-28: "every priced line" until then), planned and recorded (its `rows`, the recorded expenses alone, are the home ledger's).
   const rows: readonly LedgerSheetRow[] = answer !== null && answer.read.ok ? answer.read.value.sheet : [];
   // TIMESHEET-03 (Alex, 2026-11-24): each account's place among the accounts the active plans use — the answer's `tones`; the ACCOUNT NAME pill is toned by it (ledger.ts accountPillClassOf).
@@ -295,7 +295,7 @@ export default function LedgerSection() {
   const totals = ledgerTotals(shown);
   // LEDGER-02: the rows SHOWN as a CSV, named by the period read. IDIOM-01 (2026-10-24): the writing (ledger.ts ledgerCsv = the idiom's tableCsv over
   // LEDGER_TABLE — a Blob, UTF-8, no BOM, an object URL revoked after the click) is DataTable's; this file names the file, and nothing to download until a row is shown.
-  const csvPeriod: Period | null = answer !== null && answer.read.ok && shown.length > 0 ? answer.period : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), answer !== null && answer.read.ok ? answer.period : null); // TIDY-01 (2026-11-29): and the period read — a booking row with no night in it is named · ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; the line under TOTAL says which (ledger.ts totalBudgetOf) — on this line, so no line moves
+  const csvPeriod: Period | null = shown.length > 0 ? span : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), span); // SHEET-04 (2026-11-30): the span read — the answer's own from and to (answer.period until then) · TIDY-01 (2026-11-29): and the period read — a booking row with no night in it is named · ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; the line under TOTAL says which (ledger.ts totalBudgetOf) — on this line, so no line moves
   const csv = csvPeriod === null ? null : { name: ledgerCsvFileName(csvPeriod.from, csvPeriod.to) };
 
 
@@ -327,19 +327,19 @@ export default function LedgerSection() {
         first={adding ? <ExpenseRow onWritten={(day) => { setWrites((n) => n + 1); announceDayWritten(day); }} close={() => setAdding(false)} /> : undefined}
         controls={(
           <><h2 className="text-sm font-bold text-brand-purple" data-ledger-title>{LEDGER_TITLE_WORDS}</h2><ExpenseOpen open={adding} onToggle={() => setAdding((open) => !open)} /><PasteRows onWritten={(days) => { setWrites((n) => n + 1); days.forEach(announceDayWritten); }} /><span className="h-4 w-px bg-border" aria-hidden="true" />
-            {PERIOD_KINDS.map((k) => (
-              <button key={k} type="button" className={kind === k ? chipOn : chip} onClick={() => setKind(k)} data-ledger-period={k} aria-pressed={kind === k}>{PERIOD_WORDS[k]}</button>
-            ))}
-            <button type="button" className={chip} disabled={kind === 'all' || anchor === null} onClick={() => anchor !== null && setAnchor(stepAnchor(kind, anchor, -1))} data-ledger-previous aria-label="previous">{PREVIOUS_WORDS}</button>
-            <input type="date" value={anchor ?? ''} disabled={kind === 'all'} onChange={(e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) setAnchor(e.target.value); }} className="px-1.5 py-0.5 border border-border rounded text-xs" data-ledger-anchor />
-            <button type="button" className={chip} disabled={kind === 'all' || anchor === null} onClick={() => anchor !== null && setAnchor(stepAnchor(kind, anchor, 1))} data-ledger-next aria-label="next">{NEXT_WORDS}</button>
-            {period !== null && <span className="font-semibold text-text-secondary" data-ledger-period-words>{periodWords(period)}</span>}
+            {/* SHEET-04 (Alex, 2026-11-30): EVERY ROW, ALWAYS — the period's controls stood on these six lines: Month · Week · Day · All (Day pressed first,
+                TIMESHEET-03's TODAY FIRST), ‹, the date box that anchored the period, and ›. The sheet reads ALL, once and after every write; the route
+                works its span out from the caller's own rows. What only they read went with them: the kind, the anchor, chipOn, and the imports above.
+                periodOf, stepAnchor, PERIOD_KINDS, PERIOD_WORDS, PREVIOUS_WORDS and NEXT_WORDS stay in ledger.ts — the journal tables (JournalDayTable.tsx) read
+                them. The span's words stay, on the next line, over the answer's own from and to; the no-first lines below give way to the empty sheet's
+                own words (data-ledger-none). These six lines keep the file's line count. */}
+            {span !== null && <span className="font-semibold text-text-secondary" data-ledger-period-words>{periodWords(span)}</span>}
           </>
         )}
         trailing={(
           <>{answer !== null && answer.read.ok && shown.length > 0 && <span className={`inline-block h-3 w-3 rounded-sm border border-border ${NOT_TYPED_TINT}`} role="img" aria-label={NOT_TYPED_WORDS} title={NOT_TYPED_WORDS} data-ledger-legend data-ledger-legend-swatch />}
-            {kind === 'all' && period === null && firstRecord === null && <span className="text-text-muted" data-ledger-no-first>{NO_FIRST_RECORD_WORDS}</span>}
-            {kind === 'all' && period === null && firstRecord !== null && 'words' in firstRecord && <span className="text-brand-red" data-ledger-no-first>{firstRecordUnplacedWords(firstRecord.words)}</span>}
+            {/* SHEET-04 (Alex, 2026-11-30): the two no-first lines stood here — ALL with nothing recorded, and ALL whose first record's zone could not be read.
+                ALL always has its span now; an empty sheet says its own words (data-ledger-none, below). */}
           </>
         )}
         renderRow={(row) => {
@@ -458,9 +458,9 @@ export default function LedgerSection() {
         )}
       >
         {/* TIMESHEET-02 (2026-11-24): the loading words while no answer is on screen — and, the answer kept through a re-read of the same span, while that read is in flight. */}
-        {period !== null && (answer === null || reading) && <div className="text-xs text-text-muted" data-ledger-loading>{LEDGER_LOADING_WORDS}</div>}
+        {today !== null && (answer === null || reading) && <div className="text-xs text-text-muted" data-ledger-loading>{LEDGER_LOADING_WORDS}</div>}
         {answer !== null && !answer.read.ok && <div className="text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800" data-ledger-failed>{answer.read.words}</div>}
-        {answer !== null && answer.read.ok && rows.length === 0 && <div className="text-xs text-text-muted" data-ledger-none>{noRowsWords(answer.period)}</div>}
+        {span !== null && rows.length === 0 && <div className="text-xs text-text-muted" data-ledger-none>{noRowsWords(span)}</div>}
         {/* COALEVELS-01 (2026-11-27), Alex — THE TINT'S LEGEND IS ITS SWATCH: it stands in the controls row's trailing now (above), and what it means — ledger.ts NOT_TYPED_WORDS — is its label and its title,
             said on hover. The line of its own it stood on here (TIMESHEET-03, 2026-11-24: the swatch, and the sentence beside it) went with the white space above the table. */}
       </DataTable>
@@ -525,7 +525,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
     if (next !== null) setAsking(null);
   };
   const typeInCell = (value: string) => { textRef.current = value; refusedRef.current = null; setText(value); setClearing(false); setAsked(null); };
-  // An open cell whose row is no longer on the sheet (another period, or a write that moved the row) closes — there is no row to save it to.
+  // An open cell whose row is no longer on the sheet (a write that moved the row — or, until SHEET-04 (2026-11-30), another period) closes — there is no row to save it to.
   useEffect(() => {
     setAsking((held) => (held === null || rows.some((r) => r.key === held.key) ? held : null));
     const at = openRef.current;

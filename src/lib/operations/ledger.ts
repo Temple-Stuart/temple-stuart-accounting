@@ -1436,6 +1436,37 @@ export function periodOf(kind: PeriodKind, anchor: string, today: string, firstR
   return firstRecordDay === null ? null : { from: firstRecordDay, to: today };
 }
 
+/**
+ * SHEET-04 (Alex, 2026-11-30) — EVERY ROW, ALWAYS: ALL's span, worked out from the caller's own rows. `facts` are what ONE
+ * user-scoped aggregate of the caller's active routines (one-offs and plans) reads (ledgerAnswer.ts allSpanAsked): the
+ * earliest start_date; the latest end_date — every one-off's last day (the routines routes give each one-off its end: an
+ * empty end is its start day) and every ending plan's; the latest covers_to — every booking's last day. FROM is the earliest
+ * start day; TO is the latest of today and those last days, and an open-ended plan shows its days through that TO. No routine
+ * names a start day (none at all, or only plans saved with no start_date) → FROM is today, as with no routine: from = to = today.
+ * A span past LEDGER_SPAN_MAX_DAYS is refused by name in spanWords' terms (allSpanWords), never clamped; a FROM after TO —
+ * open-ended plans alone, each starting after today — is refused by name in orderWords' terms (allOrderWords).
+ */
+export interface AllSpanFacts {
+  readonly firstStart: string | null;
+  readonly lastEnd: string | null;
+  readonly lastCoversTo: string | null;
+}
+
+export type AllSpanResult =
+  | { readonly ok: true; readonly from: string; readonly to: string }
+  | { readonly ok: false; readonly field: 'all'; readonly message: string };
+
+export function allSpanOf(facts: AllSpanFacts, today: string): AllSpanResult {
+  for (const day of [today, facts.firstStart, facts.lastEnd, facts.lastCoversTo]) {
+    if (day !== null && !isIsoDay(day)) throw new Error(`ledger: ALL's ${JSON.stringify(day)} is not a 'YYYY-MM-DD' day`);
+  }
+  const to = [facts.lastEnd, facts.lastCoversTo].reduce<string>((latest, day) => (day !== null && day > latest ? day : latest), today);
+  const from = facts.firstStart === null ? today : facts.firstStart;
+  if (to < from) return { ok: false, field: 'all', message: allOrderWords(from, to) };
+  if (spanDays(from, to) > LEDGER_SPAN_MAX_DAYS) return { ok: false, field: 'all', message: allSpanWords(from, to) };
+  return { ok: true, from, to };
+}
+
 /** ‹ › : a day by one, a week by seven, a month to the first of the month before or after; ALL does not step. */
 export function stepAnchor(kind: PeriodKind, anchor: string, direction: -1 | 1): string {
   if (kind === 'day') return shiftDay(anchor, direction);
@@ -1461,6 +1492,25 @@ export function spanInput(from: unknown, to: unknown): SpanResult {
   const days = spanDays(from, to);
   if (days > LEDGER_SPAN_MAX_DAYS) return { ok: false, field: 'to', message: spanWords(days) };
   return { ok: true, from, to };
+}
+
+/**
+ * SHEET-04 (Alex, 2026-11-30): the GET's ALL ask — `all=1&today=YYYY-MM-DD` and nothing else, today the caller's own (a
+ * real day). Neither given → the span's two parameters, as ever (spanInput). Either given beside from or to → a mix, refused
+ * by name; all anything but 1, today without all=1, or a today that is not a real day → refused by name, the field named.
+ */
+export type AllAsk =
+  | { readonly ok: true; readonly all: false }
+  | { readonly ok: true; readonly all: true; readonly today: string }
+  | { readonly ok: false; readonly field: 'all' | 'today'; readonly message: string };
+
+export function allAskInput(all: string | null, today: string | null, from: string | null, to: string | null): AllAsk {
+  if (all === null && today === null) return { ok: true, all: false };
+  if (from !== null || to !== null) return { ok: false, field: all !== null ? 'all' : 'today', message: ALL_MIX_WORDS };
+  if (all === null) return { ok: false, field: 'today', message: TODAY_ALONE_WORDS };
+  if (all !== '1') return { ok: false, field: 'all', message: allParamWords(all) };
+  if (!isIsoDay(today)) return { ok: false, field: 'today', message: todayParamWords(today) };
+  return { ok: true, all: true, today };
 }
 
 // ── THE CELL WORDS THE SUMMARY GROUPS BY (LEDGER-04: the three-dropdown filter that lived here is gone — the column filters below) ──
@@ -1776,10 +1826,7 @@ export const SUMMARY_HEAD_WORDS = ['DAYS', 'BUDGET', 'ACTUAL', 'UNDER / OVER', '
 export const TOTAL_WORDS = 'TOTAL';
 export const LEDGER_LOADING_WORDS = 'reading the ledger…';
 export const ledgerFailedWords = (words: string): string => `The ledger could not be read — ${words}`;
-/** ALL with nothing recorded: there is no first record to start from. */
-export const NO_FIRST_RECORD_WORDS = 'no stop recorded yet — ALL starts at the first record';
-/** The first record's zone could not be read, so ALL has no first day. */
-export const firstRecordUnplacedWords = (detail: string): string => `ALL has no first day — ${detail}`;
+/** SHEET-04 (Alex, 2026-11-30): NO_FIRST_RECORD_WORDS and firstRecordUnplacedWords stood here — ALL with nothing recorded, and ALL whose first record's zone could not be read; the time sheet's two no-first lines were their only readers, and ALL has its span from the caller's rows now (allSpanOf). */
 /** "Oct 1 – Oct 31" as the period's own words: the card's day words at both ends. */
 export const periodWords = (p: Period): string => (p.from === p.to ? dayShortWords(p.from) : `${dayShortWords(p.from)} – ${dayShortWords(p.to)}`);
 /** TIMESHEET-01 (Alex, 2026-11-24): the sheet lists the plan too — an empty period has nothing planned and nothing recorded ('no stop recorded …' until then). */
@@ -1872,6 +1919,13 @@ export const perDayWords = (cents: number | null): string => planDollars(cents);
 export const dayParamWords = (field: SpanField, raw: unknown): string => `${field} ${JSON.stringify(raw)} is not a 'YYYY-MM-DD' day`;
 export const orderWords = (from: string, to: string): string => `to ${to} is before from ${from}`;
 export const spanWords = (days: number): string => `from and to span ${days} days — at most ${LEDGER_SPAN_MAX_DAYS}`;
+/** SHEET-04 (Alex, 2026-11-30): the ALL ask's refusals (allAskInput), and ALL's own span refused (allSpanOf) — in spanWords' and orderWords' terms, its two days named. */
+export const ALL_MIX_WORDS = 'all=1 with today asks for ALL; from and to ask for a span — ask one or the other';
+export const TODAY_ALONE_WORDS = 'today is asked with all=1';
+export const allParamWords = (raw: unknown): string => `all ${JSON.stringify(raw)} is 1, or absent`;
+export const todayParamWords = (raw: unknown): string => `today ${JSON.stringify(raw)} is not a 'YYYY-MM-DD' day`;
+export const allSpanWords = (from: string, to: string): string => `ALL, ${from} to ${to}: ${spanWords(spanDays(from, to))}`;
+export const allOrderWords = (from: string, to: string): string => `ALL, ${from} to ${to}: ${orderWords(from, to)}`;
 /** Under the table, by name and count — nothing is hidden. */
 export const noLineWords = (n: number, doubled: number): string =>
   `${n} record${n === 1 ? '' : 's'} no budget line matches${doubled === 0 ? '' : ` (${doubled} with two plan lines at one stop — neither taken)`}`;

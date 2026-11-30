@@ -84,7 +84,7 @@ test('B GET /api/operations/ledger is the gate, spanInput, one return that reads
     'export async function GET(request: NextRequest) {', 'try {',
     'const userEmail = await getVerifiedEmail();', "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
     "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });", "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
-    "const span = spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));",
+    "const asked = allAskInput(request.nextUrl.searchParams.get('all'), request.nextUrl.searchParams.get('today'), request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));", "if (!asked.ok) return NextResponse.json({ error: 'Validation', field: asked.field, message: asked.message }, { status: 400 });", "const span = asked.all ? await allSpanAsked(prisma, user.id, asked.today) : spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));", // SHEET-04 (2026-11-30): ALL's ask, then the span — ALL's or spanInput's; `const span = spanInput(…)` alone until then
     "if (!span.ok) return NextResponse.json({ error: 'Validation', field: span.field, message: span.message }, { status: 400 });",
     'const { from, to } = span;',
     'return NextResponse.json(await taskLedgerAnswerOf(prisma, user.id, { from, to }, new Date()));',
@@ -95,7 +95,7 @@ test('B GET /api/operations/ledger is the gate, spanInput, one return that reads
   assert.equal((r.match(/new Date\(\)/g) ?? []).length, 1, 'the clock is read once, in the return');
   assert.equal((r.match(/prisma\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 1, 'the users row is the route\'s only read');
   assert.doesNotMatch(r, /RECORD_PLAN|recordInputOf|ledgerOf\(|loadRoutineBudgetInputs|plannedMinutesOf|LINKED_POSTING_SELECT|HOUR_MS/, 'the body and its helpers left the route');
-  assert.match(r, /import \{ spanInput \} from '@\/lib\/operations\/ledger';\nimport \{ taskLedgerAnswerOf \} from '@\/lib\/operations\/ledgerAnswer';/);
+  assert.match(r, /import \{ allAskInput, spanInput \} from '@\/lib\/operations\/ledger';\nimport \{ allSpanAsked, taskLedgerAnswerOf \} from '@\/lib\/operations\/ledgerAnswer';/); // SHEET-04 (2026-11-30): and ALL's ask and its span — `{ spanInput }` and `{ taskLedgerAnswerOf }` alone until then
   assert.doesNotMatch(r, /export (const|function|async function) (?!GET\b)/, 'the handler is the only export');
   assert.match(comments(ROUTE), /LEDGER-01, Alex, 2026-10-16/);
   assert.match(comments(ROUTE), /READS-01b \(Alex, 2026-11-07, ruling B\): the body after the gate and the span/);

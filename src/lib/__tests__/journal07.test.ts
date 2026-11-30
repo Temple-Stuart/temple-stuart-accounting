@@ -250,12 +250,12 @@ test('T7 the sections: one component with its kind; the period control copied ve
   assert.match(t, /import \{ readJournalRange, type JournalRangeAnswer \} from '\.\/journalReads';/);
   assert.match(code(READS), /readJson\(`\/api\/operations\/journal\/range\?\$\{new URLSearchParams\(\{ from, to \}\)\.toString\(\)\}`\)/, 'the one read, through the week’s reader');
   assert.match(code(READS), /if \(!Array\.isArray\(read\.value\.journals\) \|\| !\('first_day' in read\.value\)\) return \{ ok: false, words: journalsFailedWords\('the journals came back without their list'\) \};/, 'an answer without its list is a failure in words');
-  // The period control — the ledger's lines, copied (LedgerSection.tsx is untouched by this PR; its own pins stand).
+  // The period control — the ledger's lines, copied (LedgerSection.tsx is untouched by this PR; its own pins stand). SHEET-04 (Alex, 2026-11-30): the ledger's copy is gone — it reads ALL; the tables keep theirs.
   const ledger = code(LEDGER_SECTION);
   // TIMESHEET-03 (Alex, 2026-11-24, ruling A): the default left the lines the two controls share — the ledger opens on today's rows (Day) now, and the journal tables still open on the
   // month. Until then `const [kind, setKind] = useState<PeriodKind>('month');` stood first in the list below, carried verbatim by both.
   assert.ok(t.includes("const [kind, setKind] = useState<PeriodKind>('month');"), 'the journal table still opens on the month');
-  assert.ok(ledger.includes("const [kind, setKind] = useState<PeriodKind>('day');"), 'the ledger opens on Day');
+  assert.ok(!ledger.includes('useState<PeriodKind>'), 'the ledger has no period to choose — it reads ALL'); // SHEET-04 (2026-11-30): 'the ledger opens on Day' (useState<PeriodKind>('day')) until then
   for (const line of [
     'const [anchor, setAnchor] = useState<string | null>(null);',
     'const t = localToday();\n    setToday(t);\n    setAnchor(t);',
@@ -267,7 +267,7 @@ test('T7 the sections: one component with its kind; the period control copied ve
     '{period !== null && <span className="font-semibold text-text-secondary"',
   ]) {
     assert.ok(t.includes(line), `the table carries the ledger’s control line ${JSON.stringify(line.slice(0, 60))}`);
-    assert.ok(ledger.includes(line), `the ledger still carries ${JSON.stringify(line.slice(0, 60))} — the copy is verbatim`);
+    assert.ok(!ledger.includes(line), `the ledger carries ${JSON.stringify(line.slice(0, 60))} no more — SHEET-04 (2026-11-30): its period's controls are gone; the table's copy stands`); // `the ledger still carries … — the copy is verbatim` until then
   }
   assert.match(t, /periodOf\(kind, anchor, today, firstDay\)/, 'ALL starts at the first journal (ruling 1(b))');
   assert.match(t, /if \(read\.ok\) setFirstDay\(read\.value\.first_day\);/);

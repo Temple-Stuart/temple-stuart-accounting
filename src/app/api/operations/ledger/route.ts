@@ -60,6 +60,13 @@
  * said }. `sheet` is the table's rows: every line of the span that names its account or is all day, planned and
  * recorded (ledger.ts LedgerSheetRow — a recorded expense on its line's row, a line with no record as its plan), by the
  * same rule over the same reads; `rows` is as it was. No query is added and this route's code is unchanged.
+ *
+ * SHEET-04 (Alex, 2026-11-30): GET ?all=1&today=YYYY-MM-DD (and nothing else) → the same answer over ALL's span, worked out
+ * from the caller's own rows: the earliest start day of their active routines, to the latest of today and every one-off's,
+ * booking's and ending plan's last day (ledger.ts allSpanOf, over ONE user-scoped aggregate — ledgerAnswer.ts allSpanAsked);
+ * the answer's from and to are that span. today must be a real day; all anything but 1, today alone, or either beside from or
+ * to is a 400 naming the field (allAskInput); ALL past 400 days, or starting after its last day, is a 400 naming `all` —
+ * refused, never clamped. Neither given: from and to exactly as before. first_record still rides the answer.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -68,8 +75,8 @@ import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { BudgetDaysError } from '@/lib/budget/days';
 import { BudgetInputError } from '@/lib/budget/reportInputs';
-import { spanInput } from '@/lib/operations/ledger';
-import { taskLedgerAnswerOf } from '@/lib/operations/ledgerAnswer';
+import { allAskInput, spanInput } from '@/lib/operations/ledger';
+import { allSpanAsked, taskLedgerAnswerOf } from '@/lib/operations/ledgerAnswer';
 
 export async function GET(request: NextRequest) {
   try {
@@ -78,7 +85,11 @@ export async function GET(request: NextRequest) {
     const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-    const span = spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));
+    // SHEET-04 (Alex, 2026-11-30): all=1&today=YYYY-MM-DD and nothing else — ALL's span worked out from the caller's own rows (ledgerAnswer.ts allSpanAsked:
+    // ONE user-scoped aggregate; ledger.ts allSpanOf decides, or refuses it by name), the answer as ever over it. Neither given: from and to as ever. A mix refused by name.
+    const asked = allAskInput(request.nextUrl.searchParams.get('all'), request.nextUrl.searchParams.get('today'), request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));
+    if (!asked.ok) return NextResponse.json({ error: 'Validation', field: asked.field, message: asked.message }, { status: 400 });
+    const span = asked.all ? await allSpanAsked(prisma, user.id, asked.today) : spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));
     if (!span.ok) return NextResponse.json({ error: 'Validation', field: span.field, message: span.message }, { status: 400 });
     const { from, to } = span;
     // The server's clock, once, handed to the answer function (READS-01b); the pure half takes it.

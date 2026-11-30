@@ -288,9 +288,9 @@ test('the section: no dropdown; every header a sort button and a ▾; one popove
   assert.match(s, /<DataTable\n\s*name="ledger"\n\s*columns=\{LEDGER_TABLE\}\n\s*rows=\{rows\}\n\s*shown=\{shown\}\n\s*loaded=\{answer !== null && answer\.read\.ok\}\n\s*tableClassName=\{LEDGER_TABLE_CLASS\}\n\s*filters=\{filters\}\n\s*onFilters=\{setFilters\}\n\s*noFilters=\{NO_COLUMN_FILTERS\}\n\s*sort=\{sort\}\n\s*onSort=\{setSort\}\n\s*openFilter=\{openFilter\}\n\s*onOpenFilter=\{setOpenFilter\}\n\s*csv=\{csv\}/, 'the ledger’s name, its spec, the rows loaded and shown, its width, and the state handed in — controlled'); // TIMEWIDE-01 (Alex, 2026-11-24): the table's class is the rule file's LEDGER_TABLE_CLASS — its floor still min-w-[96rem], and its head cells may wrap (timewide01.test.ts); `tableClassName="min-w-[96rem]"` until then
   assert.match(s, /const shown = sortRows\(applyColumnFilters\(rows, filters\), sort\);\n\s*const totals = ledgerTotals\(shown\);\n/, 'filtered, then sorted; the totals and the summary follow'); // SHEET-01 (2026-11-28): the totals follow the rows shown; the summary's groups are gone (no ledgerSummary, no `by`)
   assert.match(t, /new Blob\(\[tableCsv\(columns, shown\)\]/, 'the CSV in the shown order — the idiom’s writer over the spec (ledgerCsv is the same call: idiom01.test.ts)');
-  // The filters reset when the period changes — its own effect; the read effect (a write re-reads the same period) no longer touches them.
-  assert.match(s, /useEffect\(\(\) => \{\n\s*setFilters\(NO_COLUMN_FILTERS\);\n\s*setOpenFilter\(null\);\n\s*\}, \[period\?\.from, period\?\.to\]\);/);
-  const readEffect = s.slice(s.indexOf('const read = await readLedger(period.from, period.to);'), s.indexOf('return () => { live = false; };'));
+  // The filters reset when the period changed — its own effect; the read effect never touched them. SHEET-04 (Alex, 2026-11-30): no period changes now (ALL is the one span), so the reset is gone; a re-read still keeps them.
+  assert.doesNotMatch(s, /setFilters\(NO_COLUMN_FILTERS\);\n\s*setOpenFilter\(null\);\n\s*\}, \[period/, 'no reset on a period'); // SHEET-04 (2026-11-30): the reset effect keyed on [period?.from, period?.to] until then
+  const readEffect = s.slice(s.indexOf('const read = await readLedgerAll(today);'), s.indexOf('return () => { live = false; };')); // SHEET-04 (2026-11-30): from `readLedger(period.from, period.to)` until then
   assert.doesNotMatch(readEffect, /setFilters|setSort/, 'a re-read keeps the filters and the sort');
   assert.match(comments(SECTION), /THE\s*\n?\s*\*?\s*FILTERS RESET WHEN THE PERIOD CHANGES/, 'the doc says so, and why');
   // The headers: the head word sorts (nextSort), the mark shows the direction; the ▾ opens the popover at its corner; a mark while the filter is on.
@@ -340,9 +340,9 @@ test('the section: no dropdown; every header a sort button and a ▾; one popove
   assert.ok(printedT.length >= 5);
   for (const p of printedT) assert.doesNotMatch(p, /^'[^']*'$|^"[^"]*"$|^`[^`]*`$/, `${p} is not a literal sentence`);
   assert.doesNotMatch(t, />[A-Za-z][^<>{}]*[a-z][^<>{}]*</, 'no bare prose between tags');
-  // R5 nothing else: the period controls, the picker, the route, the schema and the day card (beyond the one aria-label) are untouched.
-  assert.match(s, /\{PERIOD_KINDS\.map\(\(k\) => \(/);
-  assert.match(s, /disabled=\{kind === 'all' \|\| anchor === null\}/);
+  // R5 nothing else: the picker, the route, the schema and the day card (beyond the one aria-label) are untouched. SHEET-04 (2026-11-30): the period controls, untouched here, are gone since — re-pointed to their absence below.
+  assert.doesNotMatch(s, /PERIOD_KINDS\.map/); // SHEET-04 (2026-11-30): the period's chips stood until then
+  assert.doesNotMatch(s, /disabled=\{kind === 'all'/); // SHEET-04 (2026-11-30): ‹ › (disabled on ALL) stood until then
   assert.match(s, /<LinkPicker kind=\{row\.address\.kind\} id=\{row\.address\.id\} instant=\{row\.address\.instant\} near=\{row\.day\} onChanged=\{\(\) => setWrites\(\(n\) => n \+ 1\)\} onClose=\{\(\) => setPicking\(null\)\} \/>/);
   for (const f of ['src/app/api/operations/ledger/route.ts', 'src/lib/operations/ledgerAnswer.ts', 'src/components/workbench/operations/ledger/LinkPicker.tsx', 'src/components/workbench/operations/day/DayCard.tsx', 'src/components/workbench/operations/day/dayCard.ts']) { // READS-01b (2026-11-07): the route's answer function too
     assert.doesNotMatch(code(f), /ColumnFilter|applyColumnFilters|sortRows|notesCount|SUB ACCOUNT/, `${f} knows nothing of LEDGER-04`);

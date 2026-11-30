@@ -816,7 +816,7 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   // The section: the shares read off the answer; TOTAL's BUDGET by the rule, a filter on or not; the line beneath the TOTAL row, every column wide; the other figures the rows'.
   const s = code(SECTION);
   assert.ok(s.includes('const bookings: readonly LedgerBookingShare[] = answer !== null && answer.read.ok ? answer.read.value.bookings : [];'));
-  assert.ok(s.includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), answer !== null && answer.read.ok ? answer.period : null);')); // TIDY-01 (2026-11-30): and the period read — `(shown, bookings, anyColumnFilterOn(filters))` until then
+  assert.ok(s.includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), span);')); // SHEET-04 (2026-11-30): the span read, the answer's own from and to — `answer !== null && answer.read.ok ? answer.period : null` until then · TIDY-01 (2026-11-30): and the period read — `(shown, bookings, anyColumnFilterOn(filters))` until then
   assert.match(s, /const shown = sortRows\(applyColumnFilters\(rows, filters\), sort\);\n\s*const totals = ledgerTotals\(shown\);\n/, 'the other figures: the rows shown, as they were');
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
   assert.ok(tfoot.includes('<td className={`${money} ${total.cents === null ? BLANK_CLASS : \'\'}`} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>'));

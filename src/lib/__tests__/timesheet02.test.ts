@@ -650,7 +650,7 @@ test('T9 the read: the client carries `recording`; an answer without it, or whos
   assert.ok(order.every((at) => at > -1), 'the five refusals');
   assert.deepEqual([...order].sort((x, y) => x - y), order, 'the recording’s after the tones’');
   assert.match(reads, /if \(typeof recording !== 'object' \|\| recording === null \|\| Array\.isArray\(recording\)\) return \{ ok: false, words: ledgerFailedWords\('the ledger came back without its recording'\) \};/);
-  assert.equal((reads.match(/readJson\(/g) ?? []).length, 1, 'still one read — none when a form opens');
+  assert.equal((reads.match(/readJson\(/g) ?? []).length, 2, 'two reads, one answer check — a span’s (readLedger) and ALL’s (readLedgerAll); none when a form opens'); // SHEET-04 (2026-11-30): ALL's read joined the span's — 1, 'still one read — none when a form opens', until then
   const g = globalThis as unknown as { fetch: unknown };
   const real = g.fetch;
   const answers = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -791,11 +791,11 @@ test('T10 the section: the "record" chip in the WENT cell on every row whose ent
   assert.match(s, /<button type="button" className=\{`\$\{chip\} ml-1 font-normal`\} onClick=\{\(\) => setPicking\(picking === row\.key \? null : row\.key\)\} data-ledger-link=\{row\.key\} aria-expanded=\{picking === row\.key\}>\{LINK_WORDS\}<\/button>/);
   assert.match(s, /\{picking === row\.key && \(\n\s*<tr className="border-t border-border" data-ledger-picker=\{row\.key\}>\n\s*<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>\n\s*<LinkPicker kind=\{row\.address\.kind\} id=\{row\.address\.id\} instant=\{row\.address\.instant\} near=\{row\.day\} onChanged=\{\(\) => setWrites\(\(n\) => n \+ 1\)\} onClose=\{\(\) => setPicking\(null\)\} \/>/); // TIMEDAY-01 (Alex, 2026-11-24): the row beneath spans the columns still shown — every one, less the four a single day folds (ledger.ts dayFoldCount; timeday01.test.ts); `colSpan={LEDGER_HEAD_WORDS.length}` until then; SHEET-01 (2026-11-28): every column — the fold is gone
   assert.equal((s.match(/<LinkPicker /g) ?? []).length, 1);
-  // THE READ EFFECT: the answer on screen is blanked only when the span changes; a re-read of the same span leaves it drawn.
-  assert.match(s, /useEffect\(\(\) => \{\n\s*if \(period === null\) return;\n\s*let live = true;\n\s*setAnswer\(\(held\) => \(held !== null && held\.period\.from === period\.from && held\.period\.to === period\.to \? held : null\)\);\n\s*setReading\(true\);\n\s*\(async \(\) => \{\n\s*const read = await readLedger\(period\.from, period\.to\);\n\s*if \(!live\) return;\n\s*setAnswer\(\{ period, read \}\);\n\s*setReading\(false\);\n\s*if \(read\.ok\) setFirstRecord\(read\.value\.first_record\);\n\s*\}\)\(\);\n\s*return \(\) => \{ live = false; \};\n\s*\}, \[period\?\.from, period\?\.to, writes\]\);/);
+  // THE READ EFFECT: SHEET-04 (Alex, 2026-11-30) — ALL, read once and after every write; the answer on screen is never blanked (until then: blanked only when the span changed).
+  assert.match(s, /useEffect\(\(\) => \{\n\s*if \(today === null\) return;\n\s*let live = true;\n\s*setReading\(true\);\n\s*\(async \(\) => \{\n\s*const read = await readLedgerAll\(today\);\n\s*if \(!live\) return;\n\s*setAnswer\(\{ read \}\);\n\s*setReading\(false\);\n\s*\}\)\(\);\n\s*return \(\) => \{ live = false; \};\n\s*\}, \[today, writes\]\);/); // SHEET-04 (2026-11-30): held while the period's span was unchanged (setAnswer((held) => …)) until then
   assert.doesNotMatch(s, /setAnswer\(null\)/, 'never blanked outright');
   // While that read is in flight the loading words stand where the loading line stood; the table's own conditions are as they were.
-  assert.match(s, /\{period !== null && \(answer === null \|\| reading\) && <div className="text-xs text-text-muted" data-ledger-loading>\{LEDGER_LOADING_WORDS\}<\/div>\}/);
+  assert.match(s, /\{today !== null && \(answer === null \|\| reading\) && <div className="text-xs text-text-muted" data-ledger-loading>\{LEDGER_LOADING_WORDS\}<\/div>\}/); // SHEET-04 (2026-11-30): once today is read, ALL is asked — `period !== null` until then
   assert.match(s, /loaded=\{answer !== null && answer\.read\.ok\}\n\s*tableClassName=\{LEDGER_TABLE_CLASS\}/, 'loaded as it was; the table’s floor as it was, inside the rule’s class'); // TIMEWIDE-01 (Alex, 2026-11-24): the table's class is the rule file's LEDGER_TABLE_CLASS — its floor still min-w-[96rem] (timewide01.test.ts); `tableClassName="min-w-[96rem]"`, 'the table’s width as it was', until then
   assert.match(code(TABLE), /\{loaded && \(rows\.length > 0 \|\| first !== undefined\) && \(\n\s*<div className="overflow-x-auto border border-border rounded bg-white">/, 'the shared table still draws only while loaded — with rows, or with a first row handed in (its one new prop)'); // SHEET-01 (2026-11-28): DataTable's one new prop, first
   // One cell per head word, in its order — TIMESHEET-02 added no column. TIMESHEET-04b (2026-11-27): twenty-three — the instagram-tag cell after vendor's, the notes cell after description's; 21 until then. COALEVELS-01 (2026-11-27): twenty-five — the region's and the location's cells; 23 until then.
@@ -821,9 +821,9 @@ test('T10 on top of TIMESHEET-03: the answer’s nine keys in order, `tones` bui
   assert.deepEqual([ACCOUNT_TONES.length, ACCOUNT_TONES[0], ACCOUNT_TONES[12], NEUTRAL_TONE], [13, 'bg-blue-200 text-blue-950', 'bg-sky-200 text-sky-950', 'bg-gray-200 text-gray-800']);
   assert.deepEqual(BOOK_TONES, { Personal: 'bg-gray-300 text-gray-900', Business: 'bg-violet-200 text-violet-950', Trading: 'bg-emerald-200 text-emerald-950' });
   assert.equal(NOT_TYPED_WORDS, 'not typed on a row — from your plan, from Books, or worked out');
-  // The section: the period still starts on Day.
+  // The section: SHEET-04 (Alex, 2026-11-30) — no period now (it started on Day until then); the sheet reads ALL.
   const s = code(SECTION);
-  assert.match(s, /const \[kind, setKind\] = useState<PeriodKind>\('day'\);/);
+  assert.doesNotMatch(s, /useState<PeriodKind>/); // SHEET-04 (2026-11-30): `const [kind, setKind] = useState<PeriodKind>('day')` until then
   // The two pills, and the places they are toned by.
   assert.match(s, /const tones: AccountPlaces = answer !== null && answer\.read\.ok \? answer\.read\.value\.tones : \{\};/);
   assert.match(s, /const bookPill = bookPillClassOf\(row\);\n\s*const accountPill = accountPillClassOf\(row, tones\);/);

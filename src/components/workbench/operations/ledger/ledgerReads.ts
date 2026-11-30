@@ -1,7 +1,7 @@
 /**
  * ledgerReads — the task ledger's one read (LEDGER-01, Alex, 2026-10-16: the city ledger; LEDGER-02, Alex, 2026-10-19: renamed — it is a task ledger).
  *
- *   · GET /api/operations/ledger?from=&to=     readLedger, here
+ *   · GET /api/operations/ledger?from=&to=     readLedger, here · ?all=1&today= readLedgerAll (SHEET-04, 2026-11-30: ALL — the time sheet's one read now)
  *
  * Through the week's reader (week/weekReads.ts readJson — the one way an answer
  * is read: ok, or the route's own words; signed out by name; nothing filled in). LedgerSection.tsx fetches nothing itself.
@@ -14,7 +14,7 @@ export interface LedgerAnswer {
   readonly to: string;
   /** The route's clock when it answered, ISO text. */
   readonly as_of: string;
-  /** The caller's earliest record's day, for ALL; its reason when its zone could not be read; null when nothing was recorded. */
+  /** The caller's earliest record's day; its reason when its zone could not be read; null when nothing was recorded. ALL started from it until SHEET-04 (2026-11-30) — the route works ALL's span out now; it still rides every answer, the from/to read unchanged. */
   readonly first_record: { readonly day: string } | { readonly words: string } | null;
   readonly rows: readonly LedgerRow[];
   readonly sheet: readonly LedgerSheetRow[]; // TIMESHEET-01 (Alex, 2026-11-24): the table's rows — every line of the period (SHEET-01, 2026-11-28: "every priced line" until then), planned and recorded; `rows` (the recorded expenses) is as it was
@@ -26,6 +26,16 @@ export interface LedgerAnswer {
 /** The ledger for a span of days; an answer without its rows — or, TIMESHEET-01, without its sheet; or, TIMESHEET-03, without its tones; or, TIMESHEET-02, without its recording, or whose recording lacks a sheet row's key; or, EDIT-01, without its editing, or whose editing lacks a sheet row's key; or, ROW-02, without its bookings — is a failure in words, never read as an empty period, drawn in a guessed tone, shown as a row with no form, or a cell that guesses what it may change. */
 export async function readLedger(from: string, to: string): Promise<Read<LedgerAnswer>> {
   const read = await readJson(`/api/operations/ledger?${new URLSearchParams({ from, to }).toString()}`);
+  return ledgerAnswerOf(read);
+}
+
+/** SHEET-04 (Alex, 2026-11-30) — EVERY ROW, ALWAYS: the ledger over ALL — the span the route works out from the caller's own rows (all=1, with the caller's own today); its answer read by the one check, as readLedger's is. */
+export async function readLedgerAll(today: string): Promise<Read<LedgerAnswer>> {
+  return ledgerAnswerOf(await readJson(`/api/operations/ledger?${new URLSearchParams({ all: '1', today }).toString()}`));
+}
+
+/** The one check of a ledger answer — readLedger's and readLedgerAll's (SHEET-04, 2026-11-30: lifted out of readLedger, every line as it was). */
+function ledgerAnswerOf(read: Read<Record<string, unknown>>): Read<LedgerAnswer> {
   if (!read.ok) return { ok: false, words: ledgerFailedWords(read.words) };
   if (!Array.isArray(read.value.rows) || typeof read.value.said !== 'object' || read.value.said === null || !('first_record' in read.value)) {
     return { ok: false, words: ledgerFailedWords('the ledger came back without its rows') };

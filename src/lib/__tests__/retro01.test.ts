@@ -453,7 +453,7 @@ test('T7 ledgerWrites: the one-off, its line read back, the vendor added, the ve
   // The section mounts it; a written day reads the ledger again and tells the card; the signal.
   const s = code(SECTION);
   assert.match(s, /first=\{adding \? <ExpenseRow onWritten=\{\(day\) => \{ setWrites\(\(n\) => n \+ 1\); announceDayWritten\(day\); \}\} close=\{\(\) => setAdding\(false\)\} \/> : undefined\}/); assert.match(s, /<ExpenseOpen open=\{adding\} onToggle=\{\(\) => setAdding\(\(open\) => !open\)\} \/>/); // SHEET-01 (2026-11-28): the chip in the controls, the row handed to the shared table as its first — the written day handed up as before
-  assert.match(s, /\}, \[period\?\.from, period\?\.to, writes\]\);/, 'the period read again after a write');
+  assert.match(s, /\}, \[today, writes\]\);/, 'the sheet read again after a write — ALL'); // SHEET-04 (2026-11-30): `[period?.from, period?.to, writes]`, 'the period read again after a write', until then
   assert.match(s, /import \{ announceDayWritten \} from '\.\.\/dayWritten';/);
   const g = code(SIGNAL);
   assert.equal(DAY_WRITTEN_EVENT, 'ts-day-written');

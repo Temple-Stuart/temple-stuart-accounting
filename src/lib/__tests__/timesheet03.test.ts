@@ -402,7 +402,7 @@ test('T5 the read: the client carries `tones`; an answer without it is a failure
   const reads = code(READS);
   assert.match(reads, /readonly sheet: readonly LedgerSheetRow\[\];\s*\n\s*readonly tones: AccountPlaces;\s*\n\s*readonly recording: Readonly<Record<string, LedgerRecording>>; readonly editing: Readonly<Record<string, LedgerEditing>>;\s*\n\s*readonly said: LedgerSaid;/, 'after the sheet, before what is said'); // TIMESHEET-02 (Alex, 2026-11-24): `recording` stands between `tones` and `said` — `tones` then `said` until then; EDIT-01 (2026-11-28): `editing` beside `recording`, on its line
   assert.match(reads, /if \(typeof read\.value\.tones !== 'object' \|\| read\.value\.tones === null \|\| Array\.isArray\(read\.value\.tones\)\) return \{ ok: false, words: ledgerFailedWords\('the ledger came back without its tones'\) \};/);
-  assert.equal((reads.match(/readJson\(/g) ?? []).length, 1, 'still one read');
+  assert.equal((reads.match(/readJson\(/g) ?? []).length, 2, 'two reads, one answer check — a span’s (readLedger) and ALL’s (readLedgerAll); none when a form opens'); // SHEET-04 (2026-11-30): ALL's read joined the span's — 1, 'still one read', until then
   const g = globalThis as unknown as { fetch: unknown };
   const real = g.fetch;
   const answers = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -439,18 +439,18 @@ test('T5 the read: the client carries `tones`; an answer without it is a failure
 
 // ── T6 · THE SECTION (rulings A, B, C) ───────────────────────────────────────
 
-test('T6 today first: the section’s period starts on Day, anchored today as before; the period’s controls are as they were', () => {
+test('T6 today first: the section’s period starts on Day, anchored today as before; the period’s controls are as they were — SHEET-04 (Alex, 2026-11-30): re-pointed to their absence: the sheet reads ALL, always', () => {
   const s = code(SECTION);
-  assert.match(s, /const \[kind, setKind\] = useState<PeriodKind>\('day'\);/, 'Day is the default');
+  assert.doesNotMatch(s, /useState<PeriodKind>/, 'no period to choose'); // SHEET-04 (2026-11-30): `const [kind, setKind] = useState<PeriodKind>('day')`, 'Day is the default', until then
   assert.doesNotMatch(s, /useState<PeriodKind>\('(month|week|all)'\)/);
-  assert.match(s, /useEffect\(\(\) => \{\n\s*const t = localToday\(\);\n\s*setToday\(t\);\n\s*setAnchor\(t\);\n\s*\}, \[\]\);/, 'anchored today, on mount');
-  assert.match(s, /const period = today === null \|\| anchor === null \? null : periodOf\(kind, anchor, today, firstRecordDay\);/);
-  // Month, Week, Day and All are one tap away; ‹ ›, the date box and the period's words work as they did.
-  assert.match(s, /\{PERIOD_KINDS\.map\(\(k\) => \(\n\s*<button key=\{k\} type="button" className=\{kind === k \? chipOn : chip\} onClick=\{\(\) => setKind\(k\)\} data-ledger-period=\{k\} aria-pressed=\{kind === k\}>\{PERIOD_WORDS\[k\]\}<\/button>/);
-  assert.match(s, /onClick=\{\(\) => anchor !== null && setAnchor\(stepAnchor\(kind, anchor, -1\)\)\} data-ledger-previous/);
-  assert.match(s, /onClick=\{\(\) => anchor !== null && setAnchor\(stepAnchor\(kind, anchor, 1\)\)\} data-ledger-next/);
-  assert.match(s, /<input type="date" value=\{anchor \?\? ''\} disabled=\{kind === 'all'\}/);
-  assert.match(s, /\{period !== null && <span className="font-semibold text-text-secondary" data-ledger-period-words>\{periodWords\(period\)\}<\/span>\}/);
+  assert.match(s, /useEffect\(\(\) => \{\n\s*const t = localToday\(\);\n\s*setToday\(t\);\n\s*\}, \[\]\);/, 'today, on mount — what ALL is asked with'); // SHEET-04 (2026-11-30): 'anchored today, on mount' (setAnchor(t)) until then
+  assert.match(s, /const span: Period \| null = answer !== null && answer\.read\.ok \? \{ from: answer\.read\.value\.from, to: answer\.read\.value\.to \} : null;/); // SHEET-04 (2026-11-30): the period (periodOf(kind, anchor, today, firstRecordDay)) until then
+  // SHEET-04 (2026-11-30): Month, Week, Day and All, ‹ › and the date box are gone; the period's words stay, over the answer's own from and to (they were one tap away until then).
+  assert.doesNotMatch(s, /PERIOD_KINDS\.map|data-ledger-period=|chipOn/, 'no period chips'); // SHEET-04 (2026-11-30): the four chips, Day pressed first, until then
+  assert.doesNotMatch(s, /data-ledger-previous|stepAnchor/, 'no ‹'); // SHEET-04 (2026-11-30): ‹ (stepAnchor -1) until then
+  assert.doesNotMatch(s, /data-ledger-next|NEXT_WORDS/, 'no ›'); // SHEET-04 (2026-11-30): › (stepAnchor 1) until then
+  assert.doesNotMatch(s, /type="date"|data-ledger-anchor/, 'no date box'); // SHEET-04 (2026-11-30): the date box that anchored the period until then
+  assert.match(s, /\{span !== null && <span className="font-semibold text-text-secondary" data-ledger-period-words>\{periodWords\(span\)\}<\/span>\}/); // SHEET-04 (2026-11-30): over the answer's span — `periodWords(period)` until then
 });
 
 test('T6 the pills: the ENTITY (book) and CATEGORY (account-name) cells draw the pill with the rule’s classes and their blank without one, each after its level’s code (COALEVELS-01, 2026-11-27); the COA (account) cell prints the row’s whole code and no pill; the places are the answer’s `tones`', () => {
@@ -502,7 +502,7 @@ test('T6 the tint: BUDGET, VARIANCE, MATCH and UNDER / OVER carry it on every bo
   assert.equal((s.match(/\$\{NOT_TYPED_TINT\}/g) ?? []).length, 7, 'the six cells and the legend’s swatch'); // SHEET-03 (2026-11-29): DAYS and DAILY COST — the four cells, five, until then
   assert.equal((s.match(/bg-blue-50/g) ?? []).length, 1, 'typed once');
   // The legend: the swatch alone, first in the controls row's trailing, its meaning in its label and title — while rows are shown; the nothing-recorded line is the children slot's last. COALEVELS-01 (2026-11-27): one line in that slot after the nothing-recorded line — the swatch and the sentence beside it — until then.
-  assert.match(s, /\{answer !== null && answer\.read\.ok && rows\.length === 0 && <div className="text-xs text-text-muted" data-ledger-none>\{noRowsWords\(answer\.period\)\}<\/div>\}\n(?:\s*\{\s*\}\n)?\s*<\/DataTable>/); assert.match(s, /\n\s*<>\{answer !== null && answer\.read\.ok && shown\.length > 0 && <span className=\{`inline-block h-3 w-3 rounded-sm border border-border \$\{NOT_TYPED_TINT\}`\} role="img" aria-label=\{NOT_TYPED_WORDS\} title=\{NOT_TYPED_WORDS\} data-ledger-legend data-ledger-legend-swatch \/>\}/);
+  assert.match(s, /\{span !== null && rows\.length === 0 && <div className="text-xs text-text-muted" data-ledger-none>\{noRowsWords\(span\)\}<\/div>\}\n(?:\s*\{\s*\}\n)?\s*<\/DataTable>/); /* SHEET-04 (2026-11-30): over the answer's span — `answer !== null && answer.read.ok && … noRowsWords(answer.period)` until then */ assert.match(s, /\n\s*<>\{answer !== null && answer\.read\.ok && shown\.length > 0 && <span className=\{`inline-block h-3 w-3 rounded-sm border border-border \$\{NOT_TYPED_TINT\}`\} role="img" aria-label=\{NOT_TYPED_WORDS\} title=\{NOT_TYPED_WORDS\} data-ledger-legend data-ledger-legend-swatch \/>\}/);
   assert.equal(NOT_TYPED_WORDS, 'not typed on a row — from your plan, from Books, or worked out');
   assert.ok(code(RULES).includes("export const NOT_TYPED_WORDS = 'not typed on a row — from your plan, from Books, or worked out';"), 'the words are the rule’s');
   assert.doesNotMatch(s, /not typed on a row/, 'and are not typed in the section');
