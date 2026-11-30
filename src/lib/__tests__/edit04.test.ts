@@ -234,7 +234,7 @@ const lunchLedger = ledgerOf({
   routines: new Map<string, RoutineWords>([['lunch', { name: LUNCH_ROUTINE.name, timezone: NBO, steps: new Map([['lunch-line', { activity: 'Lunch', timeOfDay: null }]]) }]]), roles: new Map([['lunch', 'place']]),
   locations: new Map([['lunch', null]]), once: new Map([['lunch', isOnceRRule(LUNCH_ROUTINE.scheduleRrule)]]), clocks: routineClocksOf([LUNCH_ROUTINE]), schedules: routineSchedulesOf([LUNCH_ROUTINE]), subAccounts: [], minutes: planMinutesOf([LUNCH_ROUTINE]),
   vendors: [{ id: 'pv-lunch', routine_id: null, step_id: 'lunch-line', task_id: null, occurrence_at: new Date('2027-03-04T09:00:00.000Z'), items: null, vendor: { id: 'v-harbor', vendor_name: 'Harbor Cafe', entity_id: 'P', instagram_tag: null }, routine: null, step: { activity: 'Lunch', routine_id: 'lunch', routine: { name: LUNCH_ROUTINE.name, timezone: NBO } }, task: null }],
-  stays: [], accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }], books: [{ id: 'P', entityType: 'personal' }],
+  places: new Map([['lunch', null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }], books: [{ id: 'P', entityType: 'personal' }],
 });
 const lunchRow = lunchLedger.sheet.find((r) => r.description === 'Lunch' && r.id === null) ?? assert.fail('no Lunch row');
 const lunchEntry = ((): LedgerEditingPlan => { const e = lunchLedger.editing[lunchRow.key]; return e.plan ? e : assert.fail('Lunch has no plan'); })();
@@ -267,7 +267,7 @@ test('Z7 ENTITY’s line says its reach, then — on a row with a vendor — tha
   assert.equal(cellReachWords('book', uncoded, THU), `this row${ENTITY_VENDOR_REACH_WORDS}`, 'a vendor, no CATEGORY');
   assert.equal(cellReachWords('book', { ...uncoded, vendor: null }, THU), 'this row', 'neither');
   assert.equal(cellReachWords('book', { ...lunchEntry, once: false, routineName: 'Morning Gym' }, THU), 'this row', 'a repeating plan: refused before a save, it reaches no other day'); // ROW-01 (2026-11-29): `${REPEATING_REACH_WORDS('Morning Gym')}${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}` until then — every row of it
-  assert.equal(cellReachWords('book', { plan: false, words: 'no plan', trip: null }, THU), 'this row', 'a row with no plan, as EDIT-02 ruled');
+  assert.equal(cellReachWords('book', { plan: false, words: 'no plan' }, THU), 'this row', 'a row with no plan, as EDIT-02 ruled'); // ROWPLACE-01 (2026-11-30): the entry carries no trip — `trip: null` beside its words until then
   assert.equal(cellReachWords('accountName', lunchEntry, THU), 'this row', 'the other cells’ reach unchanged');
 });
 

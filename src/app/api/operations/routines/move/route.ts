@@ -14,6 +14,9 @@
  *     clock, the row's window (it may cross midnight), start_date = the
  *     date, the old end when on/after the date, the new zone, the active
  *     lines copied; NO location, coordinates or vendors (the old city's);
+ *     ROWPLACE-01 (Alex, 2026-11-30): its place (CITY · REGION · COUNTRY) is
+ *     the move's new place when the move names one, else none — the old
+ *     city's place stays with the old city, as its venue does;
  *     ROW-01 (Alex, 2026-11-29): and the old routine's removed days on or
  *     after the date — the copy skips each day the old one skipped; every
  *     next_due_at here skips the routine's own (nextDueAfter);
@@ -208,6 +211,9 @@ export async function POST(request: NextRequest) {
               location: null,
               latitude: null,
               longitude: null,
+              // ROWPLACE-01 (Alex, 2026-11-30): the row's CITY · REGION · COUNTRY — the move's new place when it names one (read by the stays' own rule,
+              // routineMove.ts), else none: the old city's place stays with the old city, as its venue does.
+              place: plan.stay === null ? null : plan.stay.create.place,
               created_by: userEmail,
             },
             include: { steps: true },

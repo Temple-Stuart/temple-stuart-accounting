@@ -28,7 +28,7 @@ import {
   routineClocksOf, routineSchedulesOf, ALL_WORDS, EVERY_BOOK_WORDS, GROUP_KEYS, GROUP_WORDS, LEDGER_HEAD_WORDS, LEDGER_LOADING_WORDS, LEDGER_SPAN_MAX_DAYS, LEDGER_TITLE_WORDS,
   NO_ROWS_SHOWN_WORDS, PERIOD_KINDS, PERIOD_WORDS, SUMMARY_HEAD_WORDS, SUMMARY_TITLE_WORDS, TODAY_RULE_WORDS, TOTAL_WORDS, // SHEET-04 (2026-11-30): NO_FIRST_RECORD_WORDS stood first — gone with the time sheet's no-first lines
   actualCellWords, averageStarsWords, budgetCellWords, coaWords, daysWords, dayParamWords, ledgerFailedWords, ledgerOf, // SHEET-04 (2026-11-30): firstRecordUnplacedWords stood here
-  ledgerStarsWords, ledgerSummary, ledgerTotals, mondayOf, monthOf, monthWords, noLineWords, noRowsWords, noStayWords, notPlacedWords, notRecordedWords, orderWords,
+  ledgerStarsWords, ledgerSummary, ledgerTotals, mondayOf, monthOf, monthWords, noLineWords, noRowsWords, noPlaceWords, notPlacedWords, notRecordedWords, orderWords, // ROWPLACE-01 (2026-11-30): noPlaceWords — noStayWords until then
   perDayWords, periodOf, periodWords, planMinutesOf, spanDays, spanInput, spanWords, starsCellWords, stepAnchor, unplacedWords, weekWords,
   type LedgerInput, type LedgerRecordInput, type LedgerRow, type LedgerVendorRow,
 } from '../operations/ledger';
@@ -113,7 +113,7 @@ const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const doubled: BudgetLine[] = [...built.lines, built.lines.find((l) => l.sourceId === occurrenceKey({ routineId: 'gym', lineId: null, instant: new Date(GYM_12) })) as BudgetLine];
 
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
-  from: FROM, to: TO, now: NOW, records: RECORDS, links: [], lines: doubled, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: ROLES, minutes: planMinutesOf(ROUTINES), vendors: VENDORS, stays: STAYS, accounts: ACCOUNTS, books: BOOKS, once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), locations: new Map([...ROLES.keys()].map((id): [string, null] => [id, null])), subAccounts: [], ...over, // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes, stated (planMinutesOf over this fixture's routines; none states any) · PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here; EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
+  from: FROM, to: TO, now: NOW, records: RECORDS, links: [], lines: doubled, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: ROLES, minutes: planMinutesOf(ROUTINES), vendors: VENDORS, places: new Map([['morning', null], ['gym', STAYS[0].place], ['client', STAYS[0].place], ['netflix', null], ['yoga', null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — the gym's and the client's the trip's (STAYS, kept for its words), the morning's, Netflix's and Yoga's none; `stays: STAYS` until then, and a row took the trip covering its day */, accounts: ACCOUNTS, books: BOOKS, once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), locations: new Map([...ROLES.keys()].map((id): [string, null] => [id, null])), subAccounts: [], ...over, // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes, stated (planMinutesOf over this fixture's routines; none states any) · PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here; EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
 });
 
 const ledger = ledgerOf(input());
@@ -177,7 +177,7 @@ test('T2 each row: BUDGET the card’s matched line (one, at the exact instant),
   assert.equal(coffee.vendor, 'Luka Café', 'the every-occurrence vendor');
   assert.equal(coffee.description, 'Coffee', 'the line’s activity');
   assert.deepEqual([coffee.rating, coffee.note, coffee.actualCents, coffee.outcome], [4, 'khao soi', 1200, 'done']);
-  assert.deepEqual(coffee.place, { city: 'Chiang Mai', region: null, country: 'Thailand 🇹🇭' });
+  assert.equal(coffee.place, null, 'its routine’s own place — the morning names none'); // ROWPLACE-01 (2026-11-30): the trip covering Oct 13 gave it its CITY until then
   const gym13 = rowOf('r-gym-13');
   assert.equal(gym13.cents, 2000);
   assert.deepEqual(gym13.coa, { account: 'P-5300', name: 'Fitness' });
@@ -187,7 +187,7 @@ test('T2 each row: BUDGET the card’s matched line (one, at the exact instant),
   const stretch = rowOf('r-stretch-13');
   assert.deepEqual([stretch.cents, stretch.vendor, stretch.outcome, stretch.note], [800, null, 'skipped', 'rain']);
   const lunchless = rowOf('r-coffee-12');
-  assert.deepEqual([lunchless.cents, lunchless.vendor, lunchless.place], [1000, 'Luka Café', null], 'Oct 12: no stay covers it');
+  assert.deepEqual([lunchless.cents, lunchless.vendor, lunchless.place], [1000, 'Luka Café', null], 'the morning names no place — Oct 12 as Oct 13'); // ROWPLACE-01 (2026-11-30): 'Oct 12: no stay covers it' until then
   const gym12 = rowOf('r-gym-12');
   assert.deepEqual([gym12.cents, gym12.budgetState, gym12.coa, gym12.vendor], [null, 'doubled', null, null], 'two plan lines at one stop: neither taken — BUDGET "—", never one picked');
   assert.equal(gym12.description, 'Gym');
@@ -214,20 +214,20 @@ test('T2 the cells’ words: the ACTUAL amount alone (LEDGER-02; the delta was i
   assert.equal(coaWords(rowOf('r-coffee-13')), 'P-5100 · Meals');
   assert.equal(coaWords(rowOf('r-yoga-12')), '—');
   // LEDGER-04 (Alex, 2026-10-20): FILTER_KEYS went with the three dropdowns — every column filters now (ledger04.test.ts). The place cells stand.
-  const [city, country] = [rowOf('r-coffee-13'), rowOf('r-coffee-12')];
+  const [city, country] = [rowOf('r-gym-13'), rowOf('r-coffee-12')]; // ROWPLACE-01 (2026-11-30): the gym names the trip's place, the morning none — r-coffee-13 stood first until then
   assert.deepEqual([city.place?.city, country.place], ['Chiang Mai', null]);
 });
 
 test('T2 said, not hidden: no line (the doubled named), no stay, the zone, the priced stops past with no record (an all-day line is not a stop), the lines not placed', () => {
   // RETRO-01 (Alex, 2026-10-16): what is said gains the records left out by role (none here — every fixture is a place stop; retro01.test.ts drives it).
   // LINK-LAW-01 (Alex, 2026-10-28, ruling C): and the linked postings MATCH left out because they were reversed (none here; linkLaw01.test.ts drives it).
-  // TIMESHEET-02 (Alex, 2026-11-24, ruling F.2): the notes that count rows count the rows the table lists — noStay is the sheet's eight rows on Oct 12, the day no stay
-  // covers (`noStay: 3`, that day's three recorded rows, until then). notRecorded stands at 2: the same two rows read "not recorded".
+  // TIMESHEET-02 (Alex, 2026-11-24, ruling F.2): the notes that count rows count the rows the table lists. ROWPLACE-01 (2026-11-30): noPlace — the rows with no place of their own:
+  // the morning's, Netflix's and Yoga's, both days (`noStay: 8`, the rows on Oct 12, the day no stay covered, until then; `noStay: 3` before). notRecorded stands at 2.
   assert.deepEqual(ledger.said, {
-    noLine: 2, doubled: 1, noStay: 8, unplaced: ledger.said.unplaced, notRecorded: 2, notPlaced: 0, leftOut: { journal: 0, plan: 0, execute: 0, all_day: 0 }, reversed: 0,
+    noLine: 2, doubled: 1, noPlace: 9, unplaced: ledger.said.unplaced, notRecorded: 2, notPlaced: 0, leftOut: { journal: 0, plan: 0, execute: 0, all_day: 0 }, reversed: 0,
   });
-  assert.equal(ledger.sheet.filter((row) => row.place === null).length, 8, 'the note is the count of the rows shown with no place');
-  assert.deepEqual([...new Set(ledger.sheet.filter((row) => row.place === null).map((row) => row.day))], ['2026-10-12'], 'every one of them on the day no stay covers');
+  assert.equal(ledger.sheet.filter((row) => row.place === null).length, 9, 'the note is the count of the rows shown with no place'); // ROWPLACE-01 (2026-11-30): 8 until then
+  assert.deepEqual([...new Set(ledger.sheet.filter((row) => row.place === null).map((row) => row.description))], ['Netflix', 'Stretch', 'Coffee', 'Lunch', 'Yoga'], 'every one of them a row of a routine with no place of its own'); // ROWPLACE-01 (2026-11-30): ['2026-10-12'], 'every one of them on the day no stay covers', until then
   // Past NOW (Oct 12, 19:00 Bangkok): the morning's Oct 12 stops — coffee recorded, stretch and lunch not; the gym at 20:00 and every
   // Oct 13 stop are not past; Netflix's line is all day — in the plan, not a stop, never counted.
   const later = ledgerOf(input({ now: new Date('2026-10-14T00:00:00.000Z') }));
@@ -241,8 +241,8 @@ test('T2 said, not hidden: no line (the doubled named), no stay, the zone, the p
   assert.throws(() => ledgerOf(input({ from: TO, to: FROM })), /is not a span of days/);
   assert.equal(noLineWords(2, 1), '2 records no budget line matches (1 with two plan lines at one stop — neither taken)');
   assert.equal(noLineWords(1, 0), '1 record no budget line matches');
-  assert.equal(noStayWords(3), '3 rows on days no stay covers'); // TIMESHEET-02 (Alex, 2026-11-24, ruling F.2): the note counts the sheet's rows and says "row" — '3 records on days no stay covers' until then
-  assert.equal(noStayWords(1), '1 row on days no stay covers');
+  assert.equal(noPlaceWords(3), '3 rows with no CITY'); // ROWPLACE-01 (2026-11-30): the rows with no place of their own — noStayWords(3), '3 rows on days no stay covers', until then · TIMESHEET-02 (Alex, 2026-11-24, ruling F.2): the note counts the sheet's rows and says "row"
+  assert.equal(noPlaceWords(1), '1 row with no CITY'); // ROWPLACE-01 (2026-11-30): noStayWords(1), '1 row on days no stay covers', until then
   assert.equal(unplacedWords([]), '0 records whose routine\'s zone could not be read');
   assert.match(unplacedWords(ledger.said.unplaced), /^1 record whose routine's zone could not be read — r-mars: the routine's day cannot be read — timezone not recognised/);
   assert.equal(notRecordedWords(2), '2 stops planned in the period, already past, with no record'); // PASTE-03 (2026-11-28): a stop with no budget is counted too — '2 priced stops …' until then
@@ -289,9 +289,9 @@ test('T3 ledgerSummary: one group per selector value — the days it has records
   const byCity = ledgerSummary(ledger.rows, 'city');
   assert.deepEqual(byCity.map((g) => g.key), ['—', 'Chiang Mai'], 'the words’ order');
   const cnx = byCity[1];
-  assert.deepEqual([cnx.label, cnx.days, cnx.totals.budgetCents, cnx.totals.actualCents, cnx.totals.words, cnx.perDayCents, cnx.stars], ['Chiang Mai', 1, 3800, 1200, '▲ $2 over', 1200, { average: 3.5, rated: 2 }]);
+  assert.deepEqual([cnx.label, cnx.days, cnx.totals.budgetCents, cnx.totals.actualCents, cnx.totals.words, cnx.perDayCents, cnx.stars], [placeParts(STAYS[0].place).city, 2, 2000, 2000, '—', 1000, { average: 3, rated: 1 }]); // ROWPLACE-01 (2026-11-30): the gym's records alone, both days — its own place; 1 day, 3800, 1200, '▲ $2 over', 1200, 3.5 of 2 (the trip's Oct 13) until then
   const none = byCity[0];
-  assert.deepEqual([none.label, none.days, none.totals.budgetCents, none.totals.actualCents, none.totals.words, none.perDayCents, none.stars], ['—', 1, 1000, 3400, '▲ $24 over', 3400, { average: 3.5, rated: 2 }]);
+  assert.deepEqual([none.label, none.days, none.totals.budgetCents, none.totals.actualCents, none.totals.words, none.perDayCents, none.stars], ['—', 2, 2800, 2600, '▲ $6 over', 1300, { average: 11 / 3, rated: 3 }]); // ROWPLACE-01 (2026-11-30): the morning's and Yoga's records, both days; 1 day, 1000, 3400, '▲ $24 over', 3400, 3.5 of 2 (Oct 12) until then
   const byWeek = ledgerSummary(ledger.rows, 'week');
   assert.equal(byWeek.length, 1);
   assert.deepEqual([byWeek[0].key, byWeek[0].label, byWeek[0].days, byWeek[0].perDayCents], ['2026-10-12', 'week of Mon Oct 12', 2, 2300], '$46 over 2 recorded days');
@@ -397,9 +397,9 @@ test('T5 the route: GET only, the stops GET’s gate first, from and to by the o
     'db.entities.findMany({ where: { userId: userId }',
     'db.chart_of_accounts.findMany({', 'where: { entity_id: { in: entityIds }, entity: { userId: userId } }',
     'await loadRoutineBudgetInputs(db, userId, e.id)',
-    'db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true } })', 'db.chart_of_sub_accounts.findMany({ where: { userId: userId, is_archived: false }', // COALEVELS-01 (2026-11-27): the roles read selects the routine's Location too, and the one read added stands after it — the caller's active sub-accounts, by the caller's id
+    'db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true } })', 'db.chart_of_sub_accounts.findMany({ where: { userId: userId, is_archived: false }', // ROWPLACE-01 (2026-11-30): the roles read selects the routine's own place too · COALEVELS-01 (2026-11-27): the roles read selects the routine's Location too, and the one read added stands after it
     'db.planned_item_vendors.findMany({', 'where: { user_id: userId, OR: [{ occurrence_at: null }, { occurrence_at: { gte: vendorsFrom, lt: vendorsTo } }] }',
-    'db.operations_stays.findMany({ where: { user_id: userId }',
+    // ROWPLACE-01 (2026-11-30): 'db.operations_stays.findMany({ where: { user_id: userId }' stood here — the stays read is gone; a row's place is its routine's own
     // SUPERSEDE-01c (Alex, 2026-11-08, ruling D): the records' window by its one owner, stopRecord.ts recordsWindowOf (pin moved).
     'db.operations_stop_records.findMany({', 'where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) }', 'include: RECORD_PLAN,',
     'db.operations_stop_records.findFirst({ where: { user_id: userId }, include: RECORD_PLAN, orderBy: { occurrence_at: \'asc\' } })',
@@ -548,7 +548,7 @@ test('T6 the ledger mounts first on /time (HOME-01: the day card is on the dashb
   assert.match(rules, /const plan = dayPlanOf\(\{ view: \{ kind: 'day', day \}, lines: markLines\(\[\.\.\.input\.lines, \.\.\.opened\], new Map\(\)\), notPlaced: input\.notPlaced, open: input\.open, routines: input\.routines, tasks: new Map\(\), vendors: input\.vendors \}\);/, 'the vendor by the plan’s grain — planLines.ts’s rule, reused'); assert.match(rules, /const opened: readonly BudgetLine\[\] = input\.open\.map\(\(o\) => \(\{ entityId: o\.entityId, code: o\.code, day: o\.day, cents: OPEN_LINE_CENTS, source: o\.source, sourceId: o\.sourceId \}\)\);/); // PASTE-03 (2026-11-28): the one reader is handed BOTH — the Budget's lines and each occurrence that carries no money as a line of its own shape — and is told the open ones (a vendor at one is not stranded); the lines alone until then
   assert.match(rules, /const exact = linesByDay\.get\(day\)\?\.get\(key\) \?\? \[\];\n\s*const line = exact\.length === 1 \? exact\[0\] : null;/, 'the card’s match: one line at the exact instant');
   assert.match(rules, /description: line !== null \? stopName\(\{ line: line\.line, label: line\.label \}\) : stopName\(\{ line: r\.activity, label: r\.routineName \}\),/, 'the card’s bold name, either way');
-  assert.match(rules, /place: stay === null \? null : placeParts\(stay\.place\),/);
+  assert.ok(rules.includes('const place = placeOf(r.routineId, key);') && rules.includes('place: placeOf(routineId, key),'), 'a row’s place is its routine’s own — a record’s and a plan line’s'); // ROWPLACE-01 (2026-11-30): `place: stay === null ? null : placeParts(stay.place),` — the covering trip's — until then
   // LEDGER-02 (Alex, 2026-10-19): the ACTUAL cell is the amount alone (planDollars) — until then rowActualWords(row.actualCents, row.cents), the card's words with the delta.
   assert.match(rules, /row\.actualCents === null \? BLANK : planDollars\(row\.actualCents\)/, 'the ACTUAL amount in the card’s dollars');
   assert.doesNotMatch(rules, /rowActualWords\(/, 'no delta in the ACTUAL cell since LEDGER-02');

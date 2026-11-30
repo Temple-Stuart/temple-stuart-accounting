@@ -35,7 +35,7 @@ import {
 import {
   LOCATION_CHOICE_WORDS, LOCATION_CLASSES, LOCATION_CODES, LOCATION_NOT_TEXT_WORDS, LOCATION_WORDS, isLocationClass, locationClassOf, locationUnknownWords, readLocationClass, type LocationClass,
 } from '../operations/locationClass';
-import { placeParts, type StayRow } from '../operations/stay';
+import { placeParts } from '../operations/stay'; // ROWPLACE-01 (2026-11-30): `type StayRow` imported beside it until then — the rule reads each routine's own place, no trip
 import type { StopRecordRow } from '../operations/stopRecord';
 import { taskLedgerAnswerOf } from '../operations/ledgerAnswer';
 import {
@@ -346,7 +346,7 @@ test('P1 placeParts splits a place in three — the city before the FIRST comma,
 
 test('M1 the migration (the newest until ROW-01’s followed) holds eight statements and no other: the table with its two CHECKs, its three indexes, its two foreign keys, the routine’s column and its CHECK — no row written; authored, not applied', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 4], MIGRATION_DIR, 'three before the newest (ROW-01, SHEET-02c, then SHEET-03, followed)'); // SHEET-03 (2026-11-29): its migration, 20261129150000_sheet_03_covers, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (ROW-01, then SHEET-02c, followed)', until then. SHEET-02c (2026-11-29): its migration, 20261129130000_sheet_02c_time_window, is the newest now — `dirs[dirs.length - 2]`, 'the migration before the newest (ROW-01 followed)', until then. ROW-01 (2026-11-29): its migration, 20261129100000_row_01_removed_days, is the newest now — `dirs[dirs.length - 1]`, 'the newest migration', until then
+  assert.equal(dirs[dirs.length - 5], MIGRATION_DIR, 'four before the newest (ROW-01, SHEET-02c, SHEET-03, then ROWPLACE-01, followed)'); // ROWPLACE-01 (2026-11-30): its migration, 20261130120000_rowplace_01_routine_place, is the newest now — `dirs[dirs.length - 4]`, 'three before the newest (ROW-01, SHEET-02c, then SHEET-03, followed)', until then. SHEET-03 (2026-11-29): its migration, 20261129150000_sheet_03_covers, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (ROW-01, then SHEET-02c, followed)', until then. SHEET-02c (2026-11-29): its migration, 20261129130000_sheet_02c_time_window, is the newest now — `dirs[dirs.length - 2]`, 'the migration before the newest (ROW-01 followed)', until then. ROW-01 (2026-11-29): its migration, 20261129100000_row_01_removed_days, is the newest now — `dirs[dirs.length - 1]`, 'the newest migration', until then
   const statements = code(MIGRATION).split(';').map(flat).filter(Boolean);
   assert.deepEqual(statements, [
     'CREATE TABLE "chart_of_sub_accounts" ("id" UUID NOT NULL DEFAULT gen_random_uuid(), "userId" TEXT NOT NULL, "account_id" UUID NOT NULL, "code" VARCHAR(2) NOT NULL, "name" VARCHAR(100) NOT NULL, "is_archived" BOOLEAN NOT NULL DEFAULT false, "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updated_at" TIMESTAMPTZ(6) NOT NULL, "created_by" TEXT, CONSTRAINT "chart_of_sub_accounts_pkey" PRIMARY KEY ("id"), CONSTRAINT "chart_of_sub_accounts_code_two_digits" CHECK ("code" ~ \'^[0-9]{2}$\'), CONSTRAINT "chart_of_sub_accounts_name_not_blank" CHECK (length(btrim("name")) > 0))',
@@ -448,7 +448,7 @@ test('R1 the sub-accounts route: /api/chart-of-accounts’ own gate order on bot
 test('R2 the two routines routes take the Location: read by the one rule after the place — refused as a 400 on location_class in the rule’s words; written on create; on edit only when sent (null clears it); the move route is not changed; the registry’s cites into the two routes hold what they cite', () => {
   const create = code(ROUTINES_ROUTE);
   inOrder(create, ["const place = parsePlaceInput({ location: body.location, latitude: body.latitude, longitude: body.longitude });", 'const locationClass = readLocationClass(body.location_class);', "return NextResponse.json({ error: 'Validation', field: 'location_class', message: locationClass.words }, { status: 400 });", 'location: place.value.location,', 'location_class: locationClass.value,'], 'the create route');
-  assert.match(create, /longitude: place\.value\.longitude,\n\s*location_class: locationClass\.value,\n\s*created_by: userEmail,/, 'in the create’s data, beside the place');
+  assert.match(create, /longitude: place\.value\.longitude,\n\s*location_class: locationClass\.value,\n\s*place: rowPlace\.place,\n\s*created_by: userEmail,/, 'in the create’s data, beside the place'); // ROWPLACE-01 (2026-11-30): the row's own place follows the Location — `location_class: locationClass.value,` then `created_by` until then
   const edit = code(ROUTINE_ROUTE);
   assert.match(edit, /if \('location_class' in body\) \{\n\s*const locationClass = readLocationClass\(body\.location_class\);\n\s*if \(!locationClass\.ok\) return NextResponse\.json\(\{ error: 'Validation', field: 'location_class', message: locationClass\.words \}, \{ status: 400 \}\);\n\s*data\.location_class = locationClass\.value;\n\s*\}/, 'sent → read and written; not sent → untouched');
   assert.ok(edit.indexOf('data.longitude = place.value.longitude;') < edit.indexOf("if ('location_class' in body) {"), 'after the place block');
@@ -471,10 +471,10 @@ test('R2 the two routines routes take the Location: read by the one rule after t
 
 // ═══ PART 2 · THE SHEET ══════════════════════════════════════════════════════
 // Made-up plans: a lined stop whose routine says Travel (two lines on one account), a stop of its own whose routine says
-// Homebase, and a stop on a second book whose routine says no Location; a stay from the second day whose place names a region.
+// Homebase, and a stop on a second book whose routine says no Location; a stay from the second day whose place names a region. ROWPLACE-01 (2026-11-30): each plan's own place, Harborview · Eastmarch · Ruritania; the kiosk none — a stay from the second day until then.
 
 const EAT = 'Africa/Nairobi'; // UTC+3 the year round
-const D1 = '2027-10-04'; // a Monday — no stay covers it
+const D1 = '2027-10-04'; // a Monday — ROWPLACE-01 (2026-11-30): its rows carry their routines' own places; 'no stay covers it' until then
 const D2 = '2027-10-05';
 const D3 = '2027-10-06';
 /** Tuesday, 12:00 in the zone: all of Monday is past, Tuesday's supper is ahead. */
@@ -513,11 +513,11 @@ const PLAN_RECORDS: LedgerRecordInput[] = [
   // A record of a routine the loader no longer lists — no line matches it.
   { record: sheetRecord({ id: 'r-kiosk-1', kind: 'routine', target_id: 'kiosk', occurrence_at: atEat(D1, '11:00'), actual_cents: 150 }), routineId: 'kiosk', routineName: 'Kiosk', zone: EAT, role: 'place', activity: null, timeOfDay: null, durationMinutes: null },
 ];
-const PLAN_STAYS: StayRow[] = [{ id: 'hv', place: 'Harborview, Eastmarch, Ruritania', starts_on: D2, ends_on: '2027-10-20' }];
+const PLAN_PLACES = new Map<string, string | null>([['supper', 'Harborview, Eastmarch, Ruritania'], ['climb', 'Harborview, Eastmarch, Ruritania'], ['print', 'Harborview, Eastmarch, Ruritania'], ['kiosk', null]]); // ROWPLACE-01 (2026-11-30): each routine's own place — PLAN_STAYS, a trip from D2, until then
 const planBuilt = buildRoutineBudgetLines(PLANS, D1, D3);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: D1, to: D3, now: SHEET_NOW, records: PLAN_RECORDS, links: [], lines: planBuilt.lines, open: [], notPlaced: planBuilt.notPlaced, routines: PLAN_WORDS, // PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here
-  roles: new Map(PLANS.map((r): [string, string] => [r.id, r.role])), once: new Map(PLANS.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), locations: PLAN_LOCATIONS, subAccounts: PLAN_SUBS, minutes: planMinutesOf(PLANS), vendors: [], stays: PLAN_STAYS, // EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
+  roles: new Map(PLANS.map((r): [string, string] => [r.id, r.role])), once: new Map(PLANS.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), locations: PLAN_LOCATIONS, subAccounts: PLAN_SUBS, minutes: planMinutesOf(PLANS), vendors: [], places: PLAN_PLACES, // EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it // ROWPLACE-01 (2026-11-30): `places` in place of `stays`
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Recreation' }, { entityId: 'B', code: '6400', name: 'Printing' }],
   books: [{ id: 'P', entityType: 'personal' }, { id: 'B', entityType: 'sole_prop' }], ...over,
 });
@@ -560,8 +560,8 @@ test('G1 a row’s Location is its ROUTINE’s: a routine’s own line by the ro
   const recorded = rowOn(planSheet, 'Curry', D1);
   assert.deepEqual([recorded.id, recorded.location], ['r-curry-1', 'travel']);
   assert.equal(planLedger.rows.find((r) => r.id === 'r-curry-1'), recorded, 'the same row, not a copy');
-  // The Location is the routine's, whatever the day or the place: a stay changes none.
-  assert.deepEqual(ledgerOf(sheetInput({ stays: [] })).sheet.map((r) => r.location), planSheet.map((r) => r.location));
+  // The Location is the routine's, whatever the day or the place: a place changes none. ROWPLACE-01 (2026-11-30): every routine's place none — `stays: []`, 'a stay changes none', until then.
+  assert.deepEqual(ledgerOf(sheetInput({ places: new Map([...PLAN_PLACES.keys()].map((id): [string, null] => [id, null])) })).sheet.map((r) => r.location), planSheet.map((r) => r.location));
   // Every routine a line can be of is handed in — one that is not is this rule's error, by name; null is a value, not an absence.
   const without = new Map([...PLAN_LOCATIONS].filter(([id]) => id !== 'climb'));
   assert.match(thrown(() => ledgerOf(sheetInput({ locations: without }))), /^ledger: line routine:climb:\S+ is of routine climb, whose Location was not read$/);
@@ -635,14 +635,14 @@ test('G4 the twenty-five columns in his sheet’s words and order; REGION and LO
   assert.ok(VALUE_COLUMNS.includes('region') && VALUE_COLUMNS.includes('location'));
   assert.deepEqual([VALUE_COLUMNS.length, TEXT_COLUMNS.length, Object.keys(NO_COLUMN_FILTERS).length], [23, 2, 30]); // SHEET-03 (2026-11-29): COVERS FROM, COVERS TO and DAYS joined the VALUE columns — [20, 2, 26] until then · SHEET-02 (2026-11-29): three VALUE columns joined, two left — [19, 2, 25] until then
   assert.deepEqual([NO_COLUMN_FILTERS.region, NO_COLUMN_FILTERS.location], [NO_VALUE_FILTER, NO_VALUE_FILTER]);
-  // A row, whole: Tuesday's curry — a stay of three parts, the routine's Location, the whole code under COA.
+  // A row, whole: Tuesday's curry — its routine's own place, of three parts (ROWPLACE-01, 2026-11-30: a stay's until then), the routine's Location, the whole code under COA.
   const curry = rowOn(planSheet, 'Curry', D2);
   assert.deepEqual(curry.place, { city: 'Harborview', region: 'Eastmarch', country: 'Ruritania' });
   assert.deepEqual(LEDGER_COLUMNS.map((c) => cellWordsOf(curry, c)), ['Tuesday', D2, '19:00', D2, BLANK, 'Harborview', 'Eastmarch', 'Ruritania', 'Travel', 'recurring', 'daily · —', 'Dining Out', 'Personal', 'Curry', BLANK, BLANK, BLANK, 'planned', BLANK, 'P-TRV-6150-20', '$9', BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK]); // SHEET-03 (2026-11-29): the booking's four blank after BUDGET · SHEET-02 (2026-11-29): END DATE its day; its plan repeats daily (its rule names no BYSECOND — the Expenses table's DAYS reads it "—"); the two minutes' blanks gone
   assert.equal(ledgerCsv([curry]).split('\r\n')[1], ['Tuesday', D2, '19:00', D2, '', 'Harborview', 'Eastmarch', 'Ruritania', 'Travel', 'recurring', 'daily · —', 'Dining Out', 'Personal', 'Curry', '', '', '', 'planned', '', 'P-TRV-6150-20', '9.00', '', '', '', '', '', '', '', '', ''].join(',')); // SHEET-03 (2026-11-29): four empty fields after BUDGET · SHEET-02 (2026-11-29): the line follows the twenty-six
   assert.equal(ledgerCsv([]), `${LEDGER_HEAD_WORDS.join(',')}\r\n`, 'no rows: the header alone');
-  // Monday has no stay: the region is the blank with the place; a place of two parts names no region (the stay's rule, PART 1).
-  assert.deepEqual([regionWords(rowOn(planSheet, 'Curry', D1)), regionWords(curry), regionWords({ ...curry, place: { city: 'Harborview', region: null, country: 'Ruritania' } })], [BLANK, 'Eastmarch', BLANK]);
+  // A row with no place: the region is the blank with the place; a place of two parts names no region (the stay's rule, PART 1). ROWPLACE-01 (2026-11-30): the kiosk's — its routine names none; Monday's curry (no stay covered Monday) until then.
+  assert.deepEqual([regionWords(rowOn(planSheet, 'Kiosk', D1)), regionWords(curry), regionWords({ ...curry, place: { city: 'Harborview', region: null, country: 'Ruritania' } })], [BLANK, 'Eastmarch', BLANK]);
   // The spec: every column's words, sort key and CSV field are the rule's own, for every row.
   for (const row of planSheet) {
     for (const c of LEDGER_TABLE) {
@@ -655,9 +655,9 @@ test('G4 the twenty-five columns in his sheet’s words and order; REGION and LO
   }
   // The checklists, each in its column's order, the blank last; a filter over them; the sort by each.
   assert.deepEqual(columnValues(planSheet, 'location'), [{ key: 'Homebase', count: 3 }, { key: 'Travel', count: 6 }, { key: BLANK, count: 4 }]);
-  assert.deepEqual(columnValues(planSheet, 'region'), [{ key: 'Eastmarch', count: 8 }, { key: BLANK, count: 5 }]);
+  assert.deepEqual(columnValues(planSheet, 'region'), [{ key: 'Eastmarch', count: 12 }, { key: BLANK, count: 1 }]); // ROWPLACE-01 (2026-11-30): each row its routine's own place — the kiosk alone blank; [8, 5] (Monday's five blank) until then
   assert.deepEqual(applyColumnFilters(planSheet, { ...NO_COLUMN_FILTERS, location: { dropped: ['Travel', BLANK] } }).map((r) => r.description), ['Climbing', 'Climbing', 'Climbing']);
-  assert.deepEqual(applyColumnFilters(planSheet, { ...NO_COLUMN_FILTERS, region: { dropped: ['Eastmarch'] } }).map((r) => r.day), [D1, D1, D1, D1, D1]);
+  assert.deepEqual(applyColumnFilters(planSheet, { ...NO_COLUMN_FILTERS, region: { dropped: ['Eastmarch'] } }).map((r) => r.day), [D1]); // ROWPLACE-01 (2026-11-30): the kiosk's row — Monday's five until then
   const byLocation = sortRows(planSheet, { column: 'location', direction: 'asc' }).map((r) => cellWordsOf(r, 'location'));
   assert.deepEqual(byLocation, [...Array(3).fill('Homebase'), ...Array(6).fill('Travel'), ...Array(4).fill(BLANK)], 'by the word, the blank last');
   assert.deepEqual(sortRows(planSheet, { column: 'location', direction: 'desc' }).map((r) => cellWordsOf(r, 'location')).slice(0, 7), [...Array(6).fill('Travel'), 'Homebase'], 'descending: the blank still last');
@@ -681,7 +681,7 @@ test('G5 a single day folds FIVE columns — REGION with the place — and its l
   const ofTuesday = planSheet.filter((r) => r.day === D2);
   assert.ok(ofTuesday.length > 1);
   for (const r of ofTuesday) assert.deepEqual([cellWordsOf(r, 'city'), cellWordsOf(r, 'region'), cellWordsOf(r, 'country')], ['Harborview', 'Eastmarch', 'Ruritania'], 'the place’s three parts, on the row itself');
-  for (const r of planSheet.filter((row) => row.day === D1)) assert.deepEqual([cellWordsOf(r, 'city'), cellWordsOf(r, 'region'), cellWordsOf(r, 'country')], [BLANK, BLANK, BLANK], 'no stay covers Monday — its rows say so, each');
+  for (const r of planSheet.filter((row) => row.day === D1)) assert.deepEqual([cellWordsOf(r, 'city'), cellWordsOf(r, 'region'), cellWordsOf(r, 'country')], r.description === 'Kiosk' ? [BLANK, BLANK, BLANK] : ['Harborview', 'Eastmarch', 'Ruritania'], 'Monday’s rows, each its routine’s own place — the kiosk’s none'); // ROWPLACE-01 (2026-11-30): [BLANK, BLANK, BLANK] for every Monday row, 'no stay covers Monday', until then
   const withRegion = (region: string | null, rows: readonly LedgerSheetRow[] = ofTuesday): LedgerSheetRow[] => rows.map((r) => ({ ...r, place: r.place === null ? null : { ...r.place, region } }));
   for (const r of withRegion(null)) assert.deepEqual([cellWordsOf(r, 'city'), cellWordsOf(r, 'region'), cellWordsOf(r, 'country')], ['Harborview', BLANK, 'Ruritania'], 'a place that names no region: its cell is blank');
   assert.deepEqual(withRegion('Southmarch', ofTuesday.slice(0, 1)).map((r) => cellWordsOf(r, 'region')), ['Southmarch'], 'a region is the row’s own');
@@ -693,8 +693,8 @@ test('G6 the summary groups by TEN: region after city, location after country, t
   assert.deepEqual(GROUP_KEYS.map((g) => GROUP_WORDS[g]), ['Day', 'Week', 'Month', 'City', 'Region', 'Country', 'Location', 'Category', 'Type', 'Entity'], 'the chips, in their order');
   assert.equal(SUMMARY_TITLE_WORDS, 'over time, by place and by entity');
   const groups = (by: (typeof GROUP_KEYS)[number]) => ledgerSummary(planSheet, by).map((g) => [g.key, g.totals.budgetCents, g.totals.actualCents]);
-  // By region: Monday's five rows under the blank; the stay's two days under its region.
-  assert.deepEqual(groups('region'), [[BLANK, 2950, 1100], ['Eastmarch', 5900, null]]);
+  // By region: the kiosk's row under the blank; every plan's rows under its region. ROWPLACE-01 (2026-11-30): Monday's five rows under the blank, the stay's two days under its region, until then.
+  assert.deepEqual(groups('region'), [[BLANK, null, 150], ['Eastmarch', 8850, 950]]); // ROWPLACE-01 (2026-11-30): [[BLANK, 2950, 1100], ['Eastmarch', 5900, null]] until then
   // By location: the cell's words — the routine that says none, and the record no line matches, under the blank.
   assert.deepEqual(groups('location'), [[BLANK, 1200, 150], ['Homebase', 4200, null], ['Travel', 3450, 950]]);
   // By type: the category's name, then the stop's own — the row with no account under the blank's.
@@ -710,7 +710,7 @@ test('G6 the summary groups by TEN: region after city, location after country, t
 });
 
 test('G7 "+ expense" asks the stop’s LOCATION after the ENTITY — none, Travel or Homebase, read by the one rule and never required; a word that is neither is refused on `location` in that rule’s words; its one-off’s body says location_class; the form’s labels are the sheet’s words', () => {
-  assert.deepEqual([...EXPENSE_FIELDS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME */ ['day', 'time', 'endDate', 'end', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29): fourteen — LOGGED MIN's box left with its column · SHEET-01 (2026-11-28): fifteen boxes, in the sheet's order — LOCATION before CATEGORY now; END, INSTAGRAM TAG, LOGGED MIN and NOTES joined
+  assert.deepEqual([...EXPENSE_FIELDS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME */ ['day', 'time', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29): fourteen — LOGGED MIN's box left with its column · SHEET-01 (2026-11-28): fifteen boxes, in the sheet's order — LOCATION before CATEGORY now; END, INSTAGRAM TAG, LOGGED MIN and NOTES joined · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME — the row's own place
   assert.deepEqual([EXPENSE_FIELD_WORDS.name, EXPENSE_FIELD_WORDS.coa, EXPENSE_FIELD_WORDS.book, EXPENSE_FIELD_WORDS.location, EXPENSE_FIELD_WORDS.note], ['TYPE', 'CATEGORY', 'ENTITY', 'LOCATION', 'ITEMS']);
   assert.deepEqual([EXPENSE_FIELD_WORDS.name, EXPENSE_FIELD_WORDS.coa, EXPENSE_FIELD_WORDS.book, EXPENSE_FIELD_WORDS.location, EXPENSE_FIELD_WORDS.note], (['subAccountName', 'accountName', 'book', 'location', 'description'] as const).map(headWordOf), 'each the column’s own head word');
   assert.deepEqual([requiredWords('name'), requiredWords('coa'), requiredWords('book')], ['TYPE is required', 'CATEGORY is required', 'ENTITY is required'], 'every sentence built from them follows');
@@ -885,10 +885,10 @@ test('G10 the shell: ToolOpener takes ONE new prop, `compact` — false when not
 
 test('G11 the answer reads NINE — the caller’s active sub-accounts beside the eight — and hands the rule every routine’s Location and each sub-account by its account’s book and code; over a stand-in client the levels ride the one answer; a sub-account of no chart row read, and a stored Location that is neither, are thrown by name; the registry’s two cites follow the rule file', async () => {
   const a = code(SHEET_ANSWER);
-  assert.equal(countOf(a, /db\.[a-z_]+\.(findMany|findFirst)\(/g), 9);
+  assert.equal(countOf(a, /db\.[a-z_]+\.(findMany|findFirst)\(/g), 8); // ROWPLACE-01 (2026-11-30): eight — the stays read gone (a row's place is its routine's own, read with the roles); 9 until then
   assert.match(a, /db\.chart_of_sub_accounts\.findMany\(\{ where: \{ userId: userId, is_archived: false \}, select: \{ account_id: true, code: true, name: true \} \}\),/);
   assert.match(a, /select: \{ id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true \},/);
-  assert.match(a, /db\.operations_routines\.findMany\(\{ where: \{ user_id: userId \}, select: \{ id: true, role: true, location_class: true \} \}\),/);
+  assert.match(a, /db\.operations_routines\.findMany\(\{ where: \{ user_id: userId \}, select: \{ id: true, role: true, location_class: true, place: true \} \}\),/); // ROWPLACE-01 (2026-11-30): and the routine's own place — `location_class: true }` until then
   assert.match(a, /locations: new Map\(roles\.map\(\(r\) => \[r\.id, locationClassOf\(r\.location_class, `routine \$\{r\.id\}`\)\]\)\),\n\s*subAccounts,/);
   assert.match(a, /return \{ entityId: account\.entityId, code: account\.code, sub: s\.code, name: s\.name \};/);
   assert.doesNotMatch(a, /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw|\$transaction/, 'writes nothing');
@@ -907,19 +907,19 @@ test('G11 the answer reads NINE — the caller’s active sub-accounts beside th
     }
     return db as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
   };
-  const routineRow = (locationClass: string | null) => ({
-    id: 'supper', name: 'Supper', role: 'place', location_class: locationClass, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=19;BYMINUTE=0', timezone: EAT, start_time: null, end_time: null,
+  const routineRow = (locationClass: string | null) => ({ // ROWPLACE-01 (2026-11-30): the row says its own place (none) — the roles read selects place
+    id: 'supper', name: 'Supper', role: 'place', location_class: locationClass, place: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=19;BYMINUTE=0', timezone: EAT, start_time: null, end_time: null,
     steps: [{ id: 'curry', is_active: true, budget_amount: 9, coa_code: '6150', step_order: 1, activity: 'Curry', time_of_day: null, duration_minutes: null }],
   });
   const tables = (over: { readonly location?: string | null; readonly subs?: readonly unknown[] } = {}) => ({
     entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }],
     chart_of_accounts: [{ id: 'acct-6150', entity_id: 'P', code: '6150', name: 'Dining Out', account_type: 'expense', balance_type: 'D' }],
     chart_of_sub_accounts: over.subs ?? [{ account_id: 'acct-6150', code: '20', name: 'Curry' }],
-    operations_routines: [routineRow(over.location === undefined ? 'travel' : over.location)], planned_item_vendors: [], operations_stays: [], operations_stop_records: [], planned_item_links: [],
+    operations_routines: [routineRow(over.location === undefined ? 'travel' : over.location)], planned_item_vendors: [], operations_stop_records: [], planned_item_links: [], // ROWPLACE-01 (2026-11-30): no stays served — the answer reads none (`operations_stays: [],` until then)
   });
   const calls: Call[] = [];
   const answer = await taskLedgerAnswerOf(standIn(tables(), calls), 'someone', { from: D2, to: D2 }, SHEET_NOW);
-  assert.deepEqual(calls.map((c) => `${c.table}.${c.method}`), ['entities.findMany', 'chart_of_accounts.findMany', 'operations_routines.findMany', 'operations_routines.findMany', 'chart_of_sub_accounts.findMany', 'planned_item_vendors.findMany', 'operations_stays.findMany', 'operations_stop_records.findMany', 'operations_stop_records.findFirst', 'planned_item_links.findMany']);
+  assert.deepEqual(calls.map((c) => `${c.table}.${c.method}`), ['entities.findMany', 'chart_of_accounts.findMany', 'operations_routines.findMany', 'operations_routines.findMany', 'chart_of_sub_accounts.findMany', 'planned_item_vendors.findMany', 'operations_stop_records.findMany', 'operations_stop_records.findFirst', 'planned_item_links.findMany']); // ROWPLACE-01 (2026-11-30): 'operations_stays.findMany' after the vendors until then — the stays read gone
   assert.deepEqual(answer.sheet.map((r) => [r.description, r.location, r.segments]), [['Curry', 'travel', { entity: 'P', location: 'TRV', category: '6150', type: '20', code: 'P-TRV-6150-20' }]]);
   assert.deepEqual(JSON.parse(JSON.stringify(answer)), answer, 'wire-shaped as built');
   // A routine that says none, and a caller with no sub-accounts: the levels that are there, and no others.

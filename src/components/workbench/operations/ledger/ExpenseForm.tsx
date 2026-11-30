@@ -22,14 +22,14 @@
  * sheet's table — ExpenseRow, handed to the shared table as its `first` (LedgerSection.tsx) — and the next tap shuts it. The row is one
  * cell under every column of the sheet, drawn from LEDGER_COLUMNS: a box under every column he types (DATE, START, END, LOCATION,
  * CATEGORY, ENTITY, TYPE, ITEMS, VENDOR, INSTAGRAM TAG, STARS, LOGGED MIN, BUDGET, ACTUAL, NOTES); DAY and PLANNED MIN worked out as he
- * types; WENT, COA, VARIANCE, MATCH and UNDER / OVER the sheet's blank until the row is saved. CITY · REGION · COUNTRY are boxes on every day (HANDOFF-01, 2026-11-30): on a date a trip
- * covers (day/dayReads.ts readStays — the day card's own reader) they open holding its place, and a new place on its hand-off day hands that day off (stay.ts handOffOf); saving writes
- * the trip FIRST (stays/stayWrites.ts createStay), from DATE to TRIP ENDS — the covering trip's text until then. VENDOR is ONE typed box over the book's vendors — the
+ * types; WENT, COA, VARIANCE, MATCH and UNDER / OVER the sheet's blank until the row is saved. CITY · REGION · COUNTRY are the draft's own
+ * three boxes, empty to start (ROWPLACE-01, 2026-11-30): the row's own place, saved with the stop (ledger.ts oneOffBody) — they read the trip
+ * covering DATE and wrote a trip first, from DATE to TRIP ENDS (SHEET-01, HANDOFF-01), until then; "+ expense" reads and writes no trip. VENDOR is ONE typed box over the book's vendors — the
  * directory's GET (week/weekReads.ts readJson), read by the paste's own rule (pasteRows.ts vendorsOf, with the tag each carries; one of
- * the book's by pastedVendorOf, else new) in place of the Budget's useDirectory. Under the row: save, cancel, the zone, the trip, the
- * refusal and what each write did, in EXPENSE_STEPS' order — the trip, the stop, its line, END's minutes, the vendor added, the vendor
+ * the book's by pastedVendorOf, else new) in place of the Budget's useDirectory. Under the row: save, cancel, the zone, the
+ * refusal and what each write did, in EXPENSE_STEPS' order — the stop, its line, END's minutes, the vendor added, the vendor
  * set, the tag (only on a vendor that carries none), the record (now carrying NOTES and LOGGED MIN). Enter in a box saves; after a save
- * the row clears (the book kept), stays open, and both reads run again. Every sentence is ledger.ts's or a rule file's.
+ * the row clears (the book and the three place boxes kept), stays open, and the vendors are read again. Every sentence is ledger.ts's or a rule file's.
  */
 
 'use client';
@@ -39,19 +39,19 @@ import { cellClass as cell } from '@/components/table/DataTable';
 import { isIsoDay } from '@/lib/budget/days';
 // HANDOFF-01 (2026-11-30): BLANK stood here for a covering trip's missing part; the place cells are boxes on every day now. The line keeps the file's line count, so ExpenseRow keeps the line the registry cites.
 import {
-  CANCEL_EXPENSE_WORDS, EMPTY_EXPENSE, EMPTY_ROW_TRIP, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS,
-  ROW_LATER_MARK, ROW_LATER_WORDS, ROW_TRIP_FIELD_WORDS, SAVE_EXPENSE_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, VENDORS_LOADING_WORDS,
-  dayLongWords, expenseInput, expenseLandedWords, oneOffBody, outcomeWords, recordBody, rowTripBoxesOf, rowTripPlan, vendorBody, withNotTried, zoneWords,
-  type ExpenseDraft, type ExpenseField, type ExpenseOutcome, type LedgerColumn, type RowTripAdd, type RowTripDraft, type RowTripField,
+  CANCEL_EXPENSE_WORDS, EMPTY_EXPENSE, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS,
+  ROW_LATER_MARK, ROW_LATER_WORDS, SAVE_EXPENSE_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, VENDORS_LOADING_WORDS,
+  dayLongWords, expenseInput, expenseLandedWords, oneOffBody, outcomeWords, recordBody, vendorBody, withNotTried, zoneWords,
+  type ExpenseDraft, type ExpenseField, type ExpenseOutcome, type LedgerColumn,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, vendorsOf, vendorsUnreadWords, type PasteVendor } from '@/lib/operations/pasteRows';
 import { instagramTagKey } from '@/lib/operations/planVendor';
-import { STAY_LOADING_WORDS, type StayRow } from '@/lib/operations/stay';
-import { readStays } from '../day/dayReads';
+// ROWPLACE-01 (2026-11-30): the stays' loading words and row stood here — "+ expense" reads no trip. This line keeps the file's line count, so ExpenseRow keeps the line the registry cites.
+// ROWPLACE-01 (2026-11-30): the day card's stays reader (day/dayReads.ts readStays) stood here — the trip covering DATE is read no more.
 import { useOperationsEntity } from '../EntitySelector';
 import ColumnBox from './ColumnBox'; // EDIT-01 (2026-11-28): the one box of a column — this row's boxes, and the sheet's open cell
 import { setStopRecord } from '../stops/stopWrites';
-import { createStay } from '../stays/stayWrites';
+// ROWPLACE-01 (2026-11-30): the stays' one writer (stays/stayWrites.ts createStay) stood here — "+ expense" writes no trip.
 import { readJson } from '../week/weekReads';
 import { addVendor, createOneOff, readOneOffLine, setLineMinutes, setVendor, setVendorTag } from './ledgerWrites';
 
@@ -66,8 +66,8 @@ const ROW_TINT = 'bg-amber-50';
 
 /** The vendors as read: still reading, read, or not readable — said in the read's own words, never taken as none. */
 type VendorsRead = { readonly kind: 'reading' } | { readonly kind: 'read'; readonly vendors: readonly PasteVendor[] } | { readonly kind: 'failed'; readonly words: string };
-/** The trip that covers DATE: no DATE yet, reading, read (the trip or none), or not readable. */
-type TripRead = { readonly kind: 'no day' } | { readonly kind: 'reading' } | { readonly kind: 'read'; readonly day: string; readonly covering: StayRow | null; readonly stays: readonly StayRow[] } | { readonly kind: 'failed'; readonly words: string }; // HANDOFF-01 (2026-11-30): and the day it was read for, and every trip — the hand-off rule reads them
+// ROWPLACE-01 (2026-11-30): TripRead stood here — the trip covering DATE: no DATE yet, reading, read, or not readable. These two lines keep the file's
+// line count, so ExpenseRow keeps the line the registry cites (ExpenseForm.tsx:78).
 
 /** "+ expense" — one tap opens the blank row at the top of the table, the next shuts it. */
 export function ExpenseOpen({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -80,12 +80,12 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
   const [zone, setZone] = useState<string | null>(null);
   const [draft, setDraft] = useState<ExpenseDraft>(EMPTY_EXPENSE);
   const [vendorTyped, setVendorTyped] = useState('');
-  const [trip, setTrip] = useState<RowTripDraft>(EMPTY_ROW_TRIP);
+  // ROWPLACE-01 (2026-11-30): the row's trip boxes stood here (RowTripDraft) — the three place boxes are the draft's own now.
   const [vendorsRead, setVendorsRead] = useState<VendorsRead>({ kind: 'reading' });
-  const [tripRead, setTripRead] = useState<TripRead>({ kind: 'no day' });
-  /** Bumped after a save: both reads run again. */
+  // ROWPLACE-01 (2026-11-30): the trip read for DATE stood here.
+  /** Bumped after a save: the vendors are read again (the trip covering DATE too, until ROWPLACE-01). */
   const [reads, setReads] = useState(0);
-  const [refusal, setRefusal] = useState<{ readonly field: ExpenseField | RowTripField; readonly message: string } | null>(null);
+  const [refusal, setRefusal] = useState<{ readonly field: ExpenseField; readonly message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<readonly ExpenseOutcome[] | null>(null);
   const [landed, setLanded] = useState<string | null>(null);
@@ -111,44 +111,17 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
     })();
     return () => { live = false; };
   }, [reads]);
-  // The trip that covers DATE: the day card's own reader, once DATE is a day. Read again after a save.
-  useEffect(() => {
-    if (!isIsoDay(draft.day)) { setTripRead({ kind: 'no day' }); return; }
-    let live = true;
-    setTripRead({ kind: 'reading' });
-    void (async () => {
-      const read = await readStays(draft.day);
-      if (!live) return;
-      setTripRead(read.ok ? { kind: 'read', day: draft.day, covering: read.value.covering, stays: read.value.stays } : { kind: 'failed', words: read.words });
-      // HANDOFF-01 (Alex, 2026-11-30): the place boxes open holding the covering trip's place — three empty boxes on a day no trip covers.
-      if (read.ok) setTrip((t) => ({ ...t, ...rowTripBoxesOf(read.value.covering) }));
-    })();
-    return () => { live = false; };
-  }, [draft.day, reads]);
+  // ROWPLACE-01 (2026-11-30): the trip covering DATE was read here, and its place opened the three boxes — the boxes are the draft's, empty to start.
 
   const set = (field: keyof ExpenseDraft) => (value: string) => setDraft((d) => ({ ...d, [field]: value }));
-  /** DATE — and TRIP ENDS follows it, in its box: never a hidden choice. */
-  const setDay = (value: string) => { setDraft((d) => ({ ...d, day: value })); setTrip((t) => ({ ...t, endsOn: value })); };
-  const setTripBox = (field: RowTripField) => (value: string) => setTrip((t) => ({ ...t, [field]: value }));
+  // ROWPLACE-01 (2026-11-30): setDay (DATE, with TRIP ENDS following it), setTripBox and the trip's plan for the line stood here — DATE is set as every box is.
   const vendors = vendorsRead.kind === 'read' ? vendorsRead.vendors.filter((v) => v.entity_id === draft.book) : [];
-  // HANDOFF-01 (2026-11-30): what the row's trip will do, from its boxes and the trips read for this DATE — said in the line before any save.
-  const tripPlan = tripRead.kind === 'read' && tripRead.day === draft.day ? rowTripPlan(trip, draft.day, tripRead.stays) : null;
 
   const save = async () => {
     if (busy || zone === null) return;
-    const refuse = (field: ExpenseField | RowTripField, message: string) => setRefusal({ field, message });
-    // (1) THE TRIP — its boxes read on every day (HANDOFF-01, 2026-11-30: while no trip covered DATE until then), by the row's plan: a place on
-    // a day no trip covers is a trip to add; the covering trip's own place joins it, nothing written; its hand-off day hands off; a refusal is
-    // said, nothing written. The trips must be read for this DATE first.
-    let tripToAdd: RowTripAdd | null = null;
-    if (isIsoDay(draft.day)) {
-      if (tripRead.kind === 'failed') { refuse('city', tripRead.words); return; }
-      if (tripRead.kind !== 'read' || tripRead.day !== draft.day) { refuse('city', STAY_LOADING_WORDS); return; }
-      const plan = rowTripPlan(trip, draft.day, tripRead.stays);
-      if (plan.kind === 'refused') { refuse(plan.field, plan.message); return; }
-      if (plan.kind === 'add' || plan.kind === 'handOff') tripToAdd = plan.add;
-    }
-    // (2) VENDOR, typed — one of the book's by the paste's own rule, else new; none typed, none. A name typed while the vendors are unread is refused, never guessed.
+    const refuse = (field: ExpenseField, message: string) => setRefusal({ field, message });
+    // ROWPLACE-01 (2026-11-30): THE TRIP was read first here — the row's trip planned, its refusal said, nothing written; the row's own place is three boxes the rule reads now (2).
+    // (1) VENDOR, typed — one of the book's by the paste's own rule, else new; none typed, none. A name typed while the vendors are unread is refused, never guessed.
     const typed = vendorTyped.trim();
     let vendorId = '';
     let vendorName = '';
@@ -166,7 +139,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         vendorName = picked.name;
       }
     }
-    // (3) THE RULE — every box, the first bad one named.
+    // (2) THE RULE — every box, the first bad one named; CITY · REGION · COUNTRY among them (ROWPLACE-01, rowPlaceInput).
     const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());
     if (!read.ok) { refuse(read.field, read.message); return; }
     setRefusal(null);
@@ -177,28 +150,15 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
     const done: ExpenseOutcome[] = [];
     const failed = (step: ExpenseOutcome['step'], words: string) => { done.push({ step, state: 'failed', words }); setOutcome(withNotTried(done)); };
     try {
-      // 1. The trip — a place typed on a date no trip covers, or a hand-off day (HANDOFF-01: handOff, the covering trip giving up the day in the same write); else not asked. A request that never reached the route is its refusal, in the error's words.
-      if (tripToAdd !== null) {
-        let added: Awaited<ReturnType<typeof createStay>>;
-        try {
-          added = await createStay({ place: tripToAdd.place, starts_on: tripToAdd.startsOn, ends_on: tripToAdd.endsOn }, tripToAdd.handOff);
-        } catch (error) {
-          failed('trip', error instanceof Error ? error.message : String(error));
-          return;
-        }
-        if (!added.ok) { failed('trip', added.message); return; }
-        done.push({ step: 'trip', state: 'written', words: '' });
-      } else {
-        done.push({ step: 'trip', state: 'not asked', words: '' });
-      }
-      // 2. The one-off stop, with its one line; the line read back.
+      // ROWPLACE-01 (2026-11-30): 1. THE TRIP was written first here (stays/stayWrites.ts createStay), or a day handed off — the row's own place rides the stop's create now (oneOffBody).
+      // 1. The one-off stop, with its one line — its place among its fields; the line read back.
       const created = await createOneOff(oneOffBody(v));
       if (!created.ok) { failed('stop', created.words); return; }
       done.push({ step: 'stop', state: 'written', words: '' });
       const line = await readOneOffLine(created.value.routineId);
       if (!line.ok) { failed('line', line.words); return; }
       done.push({ step: 'line', state: 'written', words: '' });
-      // 3. END's minutes, on the line; no END, not asked.
+      // 2. END's minutes, on the line; no END, not asked.
       if (v.minutes !== null) {
         const timed = await setLineMinutes(line.value.lineId, v.minutes);
         if (!timed.ok) { failed('minutes', timed.words); return; }
@@ -206,7 +166,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       } else {
         done.push({ step: 'minutes', state: 'not asked', words: '' });
       }
-      // 4. The vendor — added when a new name was typed, then set on the line's occurrence; none typed, none asked. SHEET-04 (2026-11-30): its one write carries the stop's planned items when the stop takes no record (vendorBody).
+      // 3. The vendor — added when a new name was typed, then set on the line's occurrence; none typed, none asked. SHEET-04 (2026-11-30): its one write carries the stop's planned items when the stop takes no record (vendorBody).
       let onStop: string | null = v.vendor.kind === 'existing' ? v.vendor.id : null;
       if (v.vendor.kind === 'new') {
         const added = await addVendor(v.bookId, v.vendor.name);
@@ -223,7 +183,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       } else {
         if (v.items !== null) throw new Error('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write (ITEMS_PLANNED_NO_VENDOR_WORDS)'); done.push({ step: 'vendor', state: 'not asked', words: '' });
       }
-      // 5. The tag — only on a vendor that carries none; one that carries one STANDS, said in its own words; none typed, not asked.
+      // 4. The tag — only on a vendor that carries none; one that carries one STANDS, said in its own words; none typed, not asked.
       if (v.tag === null) {
         done.push({ step: 'tag', state: 'not asked', words: '' });
       } else if (onStop === null) {
@@ -235,7 +195,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         if (!tagged.ok) { failed('tag', tagged.words); return; }
         done.push({ step: 'tag', state: 'written', words: '' });
       }
-      // 6. The record, through the one writer — a charge on its date takes none, a stop ahead is planned, else the record with its NOTES and LOGGED MIN.
+      // 5. The record, through the one writer — a charge on its date takes none, a stop ahead is planned, else the record with its NOTES and LOGGED MIN.
       if (v.allDay) {
         done.push({ step: 'record', state: 'charge', words: '' });
       } else if (v.ahead) {
@@ -253,10 +213,9 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       }
       setOutcome(done);
       setLanded(v.day);
-      // The row clears — the book kept — and stays open for the next one; both reads run again.
-      setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book }));
+      // The row clears — the book and the three place boxes kept (ROWPLACE-01, 2026-11-30: the book alone until then) — and stays open for the next one; the vendors are read again.
+      setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book, city: d.city, region: d.region, country: d.country }));
       setVendorTyped('');
-      setTrip(EMPTY_ROW_TRIP);
       setReads((n) => n + 1);
       onWritten(v.day);
     } finally {
@@ -273,28 +232,19 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
     void save();
   };
 
-  /** What stands under one column of the sheet — a box he types, the rule's work as he types, the covering trip, or the sheet's blank until the row is saved. */
+  /** What stands under one column of the sheet — a box he types, the rule's work as he types, or the sheet's blank until the row is saved (ROWPLACE-01, 2026-11-30: the covering trip's place too, until then). */
   const cellOf = (key: LedgerColumn): ReactNode => {
     switch (key) {
       case 'day': return isIsoDay(draft.day) ? dayLongWords(draft.day) : null;
-      case 'date': return <ColumnBox column="date" value={draft.day} onChange={setDay} />;
+      case 'date': return <ColumnBox column="date" value={draft.day} onChange={set('day')} />;
       case 'start': return <ColumnBox column="start" value={draft.time} onChange={set('time')} />;
       case 'endDate': return <ColumnBox column="endDate" value={draft.endDate} onChange={set('endDate')} />; // SHEET-02 (2026-11-29) (PART 2): its box — blank for its START DATE
       case 'end': return <ColumnBox column="end" value={draft.end} onChange={set('end')} />;
-      // HANDOFF-01 (Alex, 2026-11-30 — "those cells should not have locked"): CITY · REGION · COUNTRY are boxes on every day — on a day a trip
-      // covers they open holding its place (rowTripBoxesOf); a covering trip's parts stood here as text until then.
-      case 'city': {
-        if (tripRead.kind === 'failed') return <span className="text-brand-red" data-ledger-expense-trip-failed>{tripRead.words}</span>;
-        return <ColumnBox column="city" value={trip.city} onChange={setTripBox('city')} />;
-      }
-      case 'region': {
-        if (tripRead.kind === 'failed') return null;
-        return <ColumnBox column="region" value={trip.region} onChange={setTripBox('region')} />;
-      }
-      case 'country': {
-        if (tripRead.kind === 'failed') return null;
-        return <ColumnBox column="country" value={trip.country} onChange={setTripBox('country')} />;
-      }
+      // ROWPLACE-01 (Alex, 2026-11-30): CITY · REGION · COUNTRY are the draft's own three boxes — the row's own place, empty to start, kept after a save; the
+      // trip covering DATE opened them holding its place, and its read's failure stood under CITY, until then (HANDOFF-01).
+      case 'city': return <ColumnBox column="city" value={draft.city} onChange={set('city')} />;
+      case 'region': return <ColumnBox column="region" value={draft.region} onChange={set('region')} />;
+      case 'country': return <ColumnBox column="country" value={draft.country} onChange={set('country')} />;
       case 'location': return <ColumnBox column="location" value={draft.location} onChange={set('location')} />;
       case 'recurring': return <ColumnBox column="recurring" value={draft.recurring} onChange={set('recurring')} />; // SHEET-02 (2026-11-29) (PART 3): one-time first
       case 'frequency': return <ColumnBox column="frequency" value={draft.frequency} onChange={set('frequency')} />; // SHEET-02 (2026-11-29) (PART 3): its box — a recurring row's rule
@@ -337,13 +287,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
             <button type="button" className={chip} disabled={busy || zone === null} aria-busy={busy} onClick={save} data-ledger-expense-save>{SAVE_EXPENSE_WORDS}</button>
             <button type="button" className={chip} disabled={busy} onClick={close} data-ledger-expense-cancel>{CANCEL_EXPENSE_WORDS}</button>
             {zone !== null && <span className="text-text-muted" data-ledger-expense-zone>{zoneWords(zone)}</span>}
-            {/* HANDOFF-01 (2026-11-30): the line says what the row's trip will do (rowTripPlan) — coveringTripWords, the hand-off's words, a refusal, or noTripRowWords — and TRIP ENDS is a box on every day. */}
-            {tripPlan !== null && (
-              <span className={`inline-flex items-center gap-1 ${tripPlan.kind === 'refused' && tripPlan.words === tripPlan.message ? 'text-brand-red' : 'text-text-muted'}`} data-ledger-expense-trip={tripPlan.kind}>
-                <span data-ledger-expense-trip-words>{tripPlan.words}</span>
-                <input type="date" value={trip.endsOn} onChange={(e) => setTripBox('endsOn')(e.target.value)} aria-label={ROW_TRIP_FIELD_WORDS.endsOn} className="px-1 py-0.5 border border-border rounded text-xs bg-white" data-ledger-expense-trip-ends />
-              </span>
-            )}
+            {/* ROWPLACE-01 (2026-11-30): the trip's line stood here — what the row's trip would do, and TRIP ENDS's box; "+ expense" writes no trip. */}
             {refusal !== null && <span className="text-brand-red" data-ledger-expense-refused={refusal.field}>{refusal.message}</span>}
           </div>
           {outcome !== null && (

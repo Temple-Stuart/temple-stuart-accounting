@@ -36,9 +36,10 @@ import { rekeyPlan, type RekeySchedule } from './routineRekey';
 import { EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, clockOfRule, clockOfTime, compileFormToRRule, frequencyWords, isOnceRRule, removedDayOf, sameClock, withClock } from './rruleHelpers';
 import { isStop, roleInput, type StopRole } from './stopRole';
 import { readLocationClass } from './locationClass';
+import { readPlace } from './stay'; // ROWPLACE-01 (2026-11-30): the one place rule — a change's CITY · REGION · COUNTRY
 
 /** A routine's own fields a split's change may carry — the routines PATCH's keys the sheet's cells send (ledger.ts PlanRoutineBody). A name is read and not taken. */
-export const ROUTINE_CHANGE_KEYS = ['name', 'role', 'start_time', 'end_time', 'location_class', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule'] as const;
+export const ROUTINE_CHANGE_KEYS = ['name', 'role', 'start_time', 'end_time', 'location_class', 'place', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule'] as const;
 /** A line's fields a split's change may carry — the line PATCH's keys the sheet's cells send (ledger.ts PlanLineBody). */
 export const LINE_CHANGE_KEYS = ['activity', 'duration_minutes', 'coa_code', 'budget_amount'] as const;
 
@@ -180,6 +181,8 @@ export interface SplitPlanRow {
   readonly start_time: Date | null;
   readonly end_time: Date | null;
   readonly location_class: string | null;
+  /** ROWPLACE-01 (2026-11-30): the plan's own CITY · REGION · COUNTRY — the new routine carries it, or the change's. */
+  readonly place: string | null;
   readonly budget_amount: { toString(): string } | null;
   readonly coa_code: string | null;
 }
@@ -206,7 +209,7 @@ export type SplitColumns =
   | {
       readonly ok: true;
       /** Its money: the plan's as it stands, or the money rule's answer for the change (planMoney.ts PlanMoney). */
-      readonly routine: { readonly role: StopRole; readonly start_time: Date | null; readonly end_time: Date | null; readonly location_class: string | null; readonly money: PlanMoney; readonly schedule_rrule: string };
+      readonly routine: { readonly role: StopRole; readonly start_time: Date | null; readonly end_time: Date | null; readonly location_class: string | null; readonly place: string | null; readonly money: PlanMoney; readonly schedule_rrule: string };
       readonly lines: readonly { readonly from: string; readonly step_order: number; readonly activity: string; readonly money: PlanMoney; readonly duration_minutes: number | null; readonly time_of_day: Date | null }[];
     }
   | { readonly ok: false; readonly status: 400 | 404; readonly field: string; readonly words: string };
@@ -291,6 +294,14 @@ export function splitColumns(plan: SplitPlanRow, lines: readonly SplitPlanLine[]
     if (!read.ok) return refuse('location_class', read.words);
     locationClass = read.value;
   }
+  // ROWPLACE-01 (Alex, 2026-11-30): the row's CITY · REGION · COUNTRY — the plan's carried, or the change's, read by the one place rule (stay.ts
+  // readPlace); null or blank clears it.
+  let place = plan.place;
+  if ('place' in body) {
+    const read = readPlace(body.place);
+    if (!read.ok) return refuse('place', read.message);
+    place = read.place;
+  }
 
   // The lines: the plan's active lines, copied — the change on the edited one, by the line PATCH's own rules.
   const copies = lines.map((l) => ({ from: l.id, step_order: l.step_order, activity: l.activity, money: { amount: amountOf(l.budget_amount), coaCode: l.coa_code } as PlanMoney, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day }));
@@ -322,5 +333,5 @@ export function splitColumns(plan: SplitPlanRow, lines: readonly SplitPlanLine[]
       }
     }
   }
-  return { ok: true, routine: { role: effective.role, start_time: startTime, end_time: endTime, location_class: locationClass, money, schedule_rrule: rule }, lines: copies };
+  return { ok: true, routine: { role: effective.role, start_time: startTime, end_time: endTime, location_class: locationClass, place, money, schedule_rrule: rule }, lines: copies };
 }

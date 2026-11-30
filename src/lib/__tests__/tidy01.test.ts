@@ -240,7 +240,7 @@ const sheetOf = (plans: readonly RoutinePlanInput[], from: string, to: string) =
   const ledger = ledgerOf({
     from, to, now: new Date('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: words,
     roles: new Map(plans.map((p): [string, string] => [p.id, p.role])), locations: new Map(plans.map((p): [string, null] => [p.id, null])), once: new Map(plans.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])),
-    clocks: routineClocksOf(plans), schedules: routineSchedulesOf(plans), subAccounts: [], minutes: planMinutesOf(plans), vendors: [], stays: [],
+    clocks: routineClocksOf(plans), schedules: routineSchedulesOf(plans), subAccounts: [], minutes: planMinutesOf(plans), vendors: [], places: new Map(plans.map((r): [string, string | null] => [r.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
     accounts: [{ entityId: 'P', code: '8810', name: 'Ferry Fares' }], books: [{ id: 'P', entityType: 'personal' }],
   });
   const covered = plans.filter((p) => p.covers !== null);

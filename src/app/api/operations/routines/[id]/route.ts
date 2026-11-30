@@ -99,7 +99,7 @@ import { COVERS_BOTH_WORDS, COVERS_ONE_OFF_WORDS, COVERS_ORDER_WORDS, EMPTY_WIND
 import { RekeyRefused, rekeyOneOffDate, rekeyPlan, rekeyedWords, occupiedWords, type RekeyCounts, type RekeySchedule } from '@/lib/operations/routineRekey';
 import { lockRoutine, moveCompletions, removeCompletions } from '@/lib/operations/routineCompletion'; import { ENTITY_MOVES_ALONE_WORDS, MOVE_VENDOR_RACE_WORDS, MoveRefused, bookMove } from '@/lib/operations/bookMove'; import { bookWordOf } from '@/lib/operations/ledger'; import { DAY_LINKED_WORDS, REMOVE_ALONE_WORDS, RemoveRefused, linkedDaysOf, readRemoval, removeDays } from '@/lib/operations/removeDays'; import { asDate } from '@/lib/operations/stay'; import { SPLIT_ALONE_WORDS, SplitRefused, changeCarriesMoney, readSplit, splitColumns, splitDays, splitRoutineName } from '@/lib/operations/splitDays'; import { carryCompletions } from '@/lib/operations/routineCompletion'; // EDIT-03 (2026-11-29): the book move's plan and words, and the sheet's word for a book · ROW-01 (2026-11-29): the removal's plan and words, and a day as its @db.Date · ROW-02 (2026-11-30): the split's plan and words, and the completions' carry — on this line so no line the registry cites moves
 import { movedWords, stopRecordRowOf, type StopRecordRow } from '@/lib/operations/stopRecord';
-import { parsePlaceInput } from '@/lib/operations/routineInput'; import { readLocationClass } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): the Location's rule — imported on this line so no line the registry cites above it moves
+import { parsePlaceInput } from '@/lib/operations/routineInput'; import { readLocationClass } from '@/lib/operations/locationClass'; import { readPlace } from '@/lib/operations/stay'; // COALEVELS-01 (2026-11-27): the Location's rule — imported on this line so no line the registry cites above it moves · ROWPLACE-01 (2026-11-30): and the one place rule, on it too
 import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook } from '@/lib/operations/planMoney';
 import { loadPlanBook } from '@/lib/operations/loadPlanBook';
 import type { RoutineForm } from '@/components/workbench/operations/routines/types';
@@ -334,7 +334,7 @@ export async function PATCH(
             ideal_time_label: plan.ideal_time_label, fail_threshold_minutes: plan.fail_threshold_minutes,
             start_date: asDate(target.startDate), end_date: target.endDate === null ? null : asDate(target.endDate), removed_days: target.removedDays.map(asDate), covers_from: null, covers_to: null,
             start_time: columns.routine.start_time, end_time: columns.routine.end_time, location: plan.location, latitude: plan.latitude, longitude: plan.longitude, is_active: plan.is_active,
-            budget_amount: columns.routine.money.amount, coa_code: columns.routine.money.coaCode, role: columns.routine.role, location_class: columns.routine.location_class, created_by: userEmail,
+            budget_amount: columns.routine.money.amount, coa_code: columns.routine.money.coaCode, role: columns.routine.role, location_class: columns.routine.location_class, place: columns.routine.place, created_by: userEmail, // ROWPLACE-01 (2026-11-30): the new routine's place — the plan's carried, or the change's (splitDays.ts splitColumns)
           },
         });
         // Its lines: the plan's active lines, copied — the change on the edited one; each plan line's id → its copy's.
@@ -781,7 +781,7 @@ export async function PATCH(
       if (!locationClass.ok) return NextResponse.json({ error: 'Validation', field: 'location_class', message: locationClass.words }, { status: 400 });
       data.location_class = locationClass.value;
     }
-
+    if ('place' in body) { const rowPlace = readPlace(body.place); if (!rowPlace.ok) return NextResponse.json({ error: 'Validation', field: 'place', message: rowPlace.message }, { status: 400 }); data.place = rowPlace.place; } // ROWPLACE-01 (Alex, 2026-11-30): the row's CITY · REGION · COUNTRY — sent → read by the one place rule (stay.ts readPlace) and written, null or blank clearing it; not sent → untouched. On the blank line that stood here, so no line below moves (:945, the registry's cite)
     // If cadence/timezone/anchor/end changed, recompute next_due_at — anchored on
     // the effective start_date (ONEOFF-01: the one mechanism) and bounded by the
     // effective end_date (ROUTINE-02a): null once nothing remains before the end.

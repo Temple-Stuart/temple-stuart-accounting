@@ -7,15 +7,15 @@ import { LINKED_POSTING_SELECT } from '@/lib/calendar/postingAmount';
 import { accountPlacesOf, allSpanOf, bookingSharesOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type AllSpanResult, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
 import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord';
 import { plannedMinutesOf } from '@/lib/operations/supersession';
-import { stayRowOf } from '@/lib/operations/stay'; import { locationClassOf } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): a routine's stored Location, read by its one rule — imported on this line so the two lines the registry cites below do not move
+import { locationClassOf } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): a routine's stored Location, read by its one rule — imported on this line so the two lines the registry cites below do not move · ROWPLACE-01 (2026-11-30): stayRowOf stood first on it — the stays read is gone
 import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/operations/rruleHelpers'; // EDIT-01 (2026-11-28): whether a routine is a one-off — imported on this line so the two lines the registry cites below do not move
 
 /**
  * READS-01b (Alex, 2026-11-07, ruling A) — THE TASK LEDGER'S ANSWER, AS A FUNCTION.
  *
  * GET /api/operations/ledger's body after its gate and its span (LEDGER-01, LEDGER-03, TIME-03, WORK-03b — the route's
- * header keeps the story), moved here VERBATIM: the two windows, the caller's entities, the nine reads (COALEVELS-01 (2026-11-27): the caller's active sub-accounts joined them — eight until then; the chart read selects its id and the roles read the routine's location_class too) beside each
- * other (the chart, the ONE loader per entity, the routine roles, the plan's vendors, the stays, the records in the
+ * header keeps the story), moved here VERBATIM: the two windows, the caller's entities, the eight reads (ROWPLACE-01 (2026-11-30): the stays read went, a row's place its routine's own — nine until then; COALEVELS-01 (2026-11-27): the caller's active sub-accounts joined them — eight until then; the chart read selects its id and the roles read the routine's location_class too) beside each
+ * other (the chart, the ONE loader per entity, the routine roles and places, the plan's vendors, the records in the
  * span's window with their plan's words, the first record, the occurrence links with each posting's lines), the words,
  * the accounts, the first record's day, ledgerOf, and the exact answer object the route serializes —
  * `{ from, to, as_of, first_record, rows, sheet, tones, recording, editing, said, bookings }` (sheet: TIMESHEET-01, 2026-11-24; tones: TIMESHEET-03, 2026-11-24; recording: TIMESHEET-02, 2026-11-24; editing: EDIT-01, 2026-11-28; bookings: ROW-02, 2026-11-30). RECORD_PLAN and its helpers (RecordRow, recordInputOf, HOUR_MS,
@@ -32,7 +32,7 @@ import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/
  * thrown here (BudgetDaysError, BudgetInputError, a row naming no plan) lands in the caller's catch, as it did in the
  * route's. SHEET-04 (Alex, 2026-11-30): allSpanAsked, at the foot — ALL's span from ONE aggregate of the caller's routines, for the GET's all=1.
  */
-type Db = Pick<PrismaClient, 'entities' | 'chart_of_accounts' | 'chart_of_sub_accounts' | 'operations_routines' | 'planned_item_vendors' | 'operations_stays' | 'operations_stop_records' | 'planned_item_links'>;
+type Db = Pick<PrismaClient, 'entities' | 'chart_of_accounts' | 'chart_of_sub_accounts' | 'operations_routines' | 'planned_item_vendors' | 'operations_stop_records' | 'planned_item_links'>;
 
 const DAY_MS = 86_400_000;
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -72,13 +72,13 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
   const entityIds = entities.map((e) => e.id);
   const books = entities.map(toReportEntity);
 
-  const [chart, routineGroups, roles, subAccountRows, planVendors, stayRows, recordRows, firstRow, linkRows] = await Promise.all([
+  const [chart, routineGroups, roles, subAccountRows, planVendors, recordRows, firstRow, linkRows] = await Promise.all([
     db.chart_of_accounts.findMany({
       where: { entity_id: { in: entityIds }, entity: { userId: userId } },
       select: { id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true }, // COALEVELS-01 (2026-11-27): its id too — a sub-account names its account by it
     }),
     Promise.all(entities.map(async (e) => ({ entityId: e.id, rows: await loadRoutineBudgetInputs(db, userId, e.id) }))),
-    db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true } }), // COALEVELS-01 (2026-11-27): the routine's Location too
+    db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true } }), // COALEVELS-01 (2026-11-27): the routine's Location too · ROWPLACE-01 (2026-11-30): and its own place — a row's CITY · REGION · COUNTRY
     // COALEVELS-01 (2026-11-27): THE ONE READ ADDED — the caller's active sub-accounts, each naming its account by id; a row's TYPE is the one of its line's account whose name is the stop's (ledger.ts ledgerOf).
     db.chart_of_sub_accounts.findMany({ where: { userId: userId, is_archived: false }, select: { account_id: true, code: true, name: true } }),
     db.planned_item_vendors.findMany({
@@ -91,7 +91,6 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
         task: { select: { title: true } },
       },
     }),
-    db.operations_stays.findMany({ where: { user_id: userId }, orderBy: { starts_on: 'asc' } }),
     // SUPERSEDE-01c (Alex, 2026-11-08, ruling D): the records' window by its one owner — stopRecord.ts recordsWindowOf (recordWindow's rule over the span: the instants that can fall on a day of the span in ANY zone); the rule places each exactly.
     db.operations_stop_records.findMany({
       where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) },
@@ -162,7 +161,8 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     // TIMESHEET-01 (Alex, 2026-11-24): each plan's planned minutes by the one rule, over the routines the loader already read (routineInputs) — the sheet prints them on a line with no record; no query added.
     minutes: planMinutesOf(routineInputs),
     vendors: planVendors,
-    stays: stayRows.map(stayRowOf),
+    // ROWPLACE-01 (Alex, 2026-11-30): every routine's own place as stored — a row's CITY · REGION · COUNTRY; no trip is read (the stays were, until then).
+    places: new Map(roles.map((r): [string, string | null] => [r.id, r.place])),
     accounts: accounts.map((a) => ({ entityId: a.entityId, code: a.code, name: a.name })),
     books: books.map((b) => ({ id: b.id, entityType: b.entityType })),
   });

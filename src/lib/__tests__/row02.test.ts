@@ -58,7 +58,7 @@ const pairs = (carry: ReadonlyMap<number, Date>): string[][] => [...carry.entrie
 const SWIM_RULE = 'FREQ=WEEKLY;BYDAY=MO,WE,FR;BYHOUR=7;BYMINUTE=0;BYSECOND=0';
 /** Morning Swim — Mon, Wed and Fri at 07:00, from Monday 2027-03-01; no end, no day removed. */
 const SWIM: SplitSchedule = { name: 'Morning Swim', timezone: ZONE, schedule_rrule: SWIM_RULE, start_date: day0('2027-03-01'), end_date: null, removed_days: [] };
-const SWIM_ROW: SplitPlanRow = { id: 'swim', schedule_rrule: SWIM_RULE, role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', budget_amount: null, coa_code: null };
+const SWIM_ROW: SplitPlanRow = { id: 'swim', schedule_rrule: SWIM_RULE, role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', place: null, budget_amount: null, coa_code: null }; // ROWPLACE-01 (2026-11-30): and its place — none
 const decimal = (s: string): { toString(): string } => ({ toString: () => s });
 const SWIM_LINES: readonly SplitPlanLine[] = [
   { id: 'swim-line', step_order: 0, activity: 'Morning Swim', budget_amount: decimal('12.50'), coa_code: '6400', duration_minutes: 60, time_of_day: null },
@@ -96,7 +96,7 @@ test('P1-T1 readSplit reads { day, reach, change } exactly — a routine’s fie
     { day: FRI, reach: 'day', change: { to: 'type', lineId: 'swim-line', activity: 'Swim' } }, { day: FRI, reach: 'day', change: 'start' },
   ]) assert.deepEqual(readSplit(raw), bad, JSON.stringify(raw));
   // The keys, typed whole: the routines PATCH's and the line PATCH's own, as the sheet's cells send them.
-  assert.deepEqual([...ROUTINE_CHANGE_KEYS], ['name', 'role', 'start_time', 'end_time', 'location_class', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule']);
+  assert.deepEqual([...ROUTINE_CHANGE_KEYS], ['name', 'role', 'start_time', 'end_time', 'location_class', 'place', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule']); // ROWPLACE-01 (2026-11-30): and the row's own place, after the Location
   assert.deepEqual([...LINE_CHANGE_KEYS], ['activity', 'duration_minutes', 'coa_code', 'budget_amount']);
   // The words, typed whole.
   assert.equal(SPLIT_ALONE_WORDS, 'a day of a plan is changed alone — save the other change first');
@@ -188,7 +188,7 @@ test('P1-T5 splitColumns: the new routine’s columns and its lines are the plan
   const ok = (r: ReturnType<typeof splitColumns>) => (r.ok ? r : assert.fail(`refused: ${r.words}`));
   // RECURRING's this day only: the plan's columns, the one-off's rule at its clock; its lines copied — the six columns, the money as it stands.
   const plain = ok(columns(ask(FRI, 'day')));
-  assert.deepEqual(plain.routine, { role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', money: { amount: null, coaCode: null }, schedule_rrule: ONCE_AT_7 });
+  assert.deepEqual(plain.routine, { role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', place: null, money: { amount: null, coaCode: null }, schedule_rrule: ONCE_AT_7 }); // ROWPLACE-01 (2026-11-30): the plan's place carried — none here
   assert.deepEqual(plain.lines, [
     { from: 'swim-line', step_order: 0, activity: 'Morning Swim', money: { amount: '12.50', coaCode: '6400' }, duration_minutes: 60, time_of_day: null },
     { from: 'swim-towel', step_order: 1, activity: 'Towel Hire', money: { amount: null, coaCode: null }, duration_minutes: null, time_of_day: clock('07:05') },
@@ -411,7 +411,7 @@ const sheetOf = (plan: RoutinePlanInput): Sheet => {
   return ledgerOf({
     from: MON, to: FRI, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
     routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, false]]), clocks: routineClocksOf([plan]),
-    schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors: [], stays: [],
+    schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors: [], places: new Map([[plan.id, null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
     accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }, { entityId: 'P', code: '6450', name: 'Ferries' }], books: [{ id: 'P', entityType: 'personal' }],
   });
 };
@@ -471,7 +471,7 @@ const thrown = (run: () => unknown): string => { try { run(); } catch (error) { 
 
 test('P2-T1 on a day of a repeating plan START, END, LOCATION, CATEGORY, TYPE and BUDGET each ask — the typed value read first, as on a one-off (planCellWrite’s own reading; a refusal said, nothing asked), then this day only or this day and every day after, each the routines PATCH’s split with the cell’s own write as its change, its name dropped — exactly the body the route reads', () => {
   assert.equal(QUESTION(FRI), 'Morning Swim on 2027-03-05 is a day of the plan "Morning Swim" — change this day only, or this day and every day after?');
-  assert.deepEqual([...DAY_CELLS].map((c) => headWordOf(c)), ['START TIME', 'END TIME', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET']);
+  assert.deepEqual([...DAY_CELLS].map((c) => headWordOf(c)), ['START TIME', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET']); // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY ask too — the row's own place; the six until then
   // With its line: START and LOCATION the routine's; END the line's minutes (its length from START — 07:00 to 08:30); CATEGORY, TYPE and BUDGET the line's.
   const fri = swimOn(SWIM_SHEET, FRI);
   for (const [column, typed, change] of LINED) assert.deepEqual(dayCellAsk(fri.row, fri.plan, column, typed), bothSplits(FRI, change), column);
@@ -522,7 +522,7 @@ test('P2-T2 the answers: each of the six two buttons — this day only, then thi
   const asking: readonly TypedColumn[] = [...DAY_CELLS, 'recurring', 'frequency'];
   for (const column of TYPED_COLUMNS.filter((c) => !asking.includes(c))) assert.equal(dayCellAsk(fri.row, fri.plan, column, 'x'), null, column);
   assert.equal(dayCellAsk(fri.row, { ...fri.plan, once: true }, 'start', '09:30'), null, 'a one-off writes itself');
-  assert.equal(dayCellAsk(fri.row, { plan: false, words: 'no plan line', trip: null }, 'start', '09:30'), null, 'no plan');
+  assert.equal(dayCellAsk(fri.row, { plan: false, words: 'no plan line' }, 'start', '09:30'), null, 'no plan'); // ROWPLACE-01 (2026-11-30): the entry carries no trip — `trip: null` beside its words until then
 });
 
 // ── PART 2 · T3 THE PLAN'S FIRST DAY — EVERY DAY AFTER IS THE WHOLE PLAN ────
@@ -702,7 +702,7 @@ const periodOf = (from: string, to: string): { readonly rows: readonly LedgerShe
     from, to, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
     routines: PLAN_WORDS, roles: new Map(PLANS.map((p): [string, string] => [p.id, p.role])), locations: new Map(PLANS.map((p): [string, null] => [p.id, null])),
     once: new Map(PLANS.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), subAccounts: [], minutes: planMinutesOf(PLANS),
-    vendors: [], stays: [], accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }], books: [{ id: 'P', entityType: 'personal' }],
+    vendors: [], places: new Map(PLANS.map((p): [string, null] => [p.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }], books: [{ id: 'P', entityType: 'personal' }],
   });
   return { rows: ledger.sheet, bookings: bookingSharesOf(buildBookingBudgetLines(COVERED, from, to).lines, PLAN_WORDS, COVERED) };
 };
@@ -772,19 +772,19 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   const a = code(ANSWER);
   assert.ok(a.includes('const opened = buildRoutineOpenLines(routineInputs, from, to); const covered = routineInputs.filter((r) => r.covers !== null); const booked = buildBookingBudgetLines(covered, from, to);'));
   assert.ok(a.includes('const bookings = bookingSharesOf(booked.lines, routineWords, covered); return { from, to, as_of: now.toISOString(), first_record: firstRecord, rows: ledger.rows, sheet: ledger.sheet, tones: accountPlacesOf(routineInputs), recording: ledger.recording, editing: ledger.editing, said: ledger.said, bookings };'));
-  assert.deepEqual([(a.match(/buildBookingBudgetLines\(/g) ?? []).length, (a.match(/bookingSharesOf\(/g) ?? []).length, (a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length], [1, 1, 9], 'once each; the nine reads as they were');
+  assert.deepEqual([(a.match(/buildBookingBudgetLines\(/g) ?? []).length, (a.match(/bookingSharesOf\(/g) ?? []).length, (a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length], [1, 1, 8], 'once each; the eight reads'); // ROWPLACE-01 (2026-11-30): eight — the stays read gone; [1, 1, 9], 'the nine reads as they were', until then
   // Through the answer function, over a client's rows: the shares beside the sheet, the hostel's row at its price.
-  const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
+  const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`); // ROWPLACE-01 (2026-11-30): each routine row says its own place (none) — the roles read selects it
   const db0 = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
   const ROWS = [
-    { id: 'swim', name: 'Morning Swim', role: 'place', location_class: null, is_active: true, start_date: db0(MON), end_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: SWIM_RULE, timezone: ZONE, start_time: time('07:00'), end_time: time('08:00'),
+    { id: 'swim', name: 'Morning Swim', role: 'place', location_class: null, place: null, is_active: true, start_date: db0(MON), end_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: SWIM_RULE, timezone: ZONE, start_time: time('07:00'), end_time: time('08:00'),
       steps: [{ id: 'swim-line', is_active: true, budget_amount: 12.5, coa_code: '6400', step_order: 0, activity: 'Morning Swim', time_of_day: null, duration_minutes: 60 }] },
-    { id: 'hostel', name: 'Harbor Hostel · 2027-03-03 15:00', role: 'place', location_class: null, is_active: true, start_date: db0(WED), end_date: db0(WED), removed_days: [], covers_from: db0(WED), covers_to: db0('2027-03-10'), budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;COUNT=1;BYHOUR=15;BYMINUTE=0', timezone: ZONE, start_time: time('15:00'), end_time: null,
+    { id: 'hostel', name: 'Harbor Hostel · 2027-03-03 15:00', role: 'place', location_class: null, place: null, is_active: true, start_date: db0(WED), end_date: db0(WED), removed_days: [], covers_from: db0(WED), covers_to: db0('2027-03-10'), budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;COUNT=1;BYHOUR=15;BYMINUTE=0', timezone: ZONE, start_time: time('15:00'), end_time: null,
       steps: [{ id: 'hostel-line', is_active: true, budget_amount: 100, coa_code: '6400', step_order: 0, activity: 'Harbor Hostel', time_of_day: null, duration_minutes: null }] },
   ];
   const tables: Readonly<Record<string, readonly unknown[]>> = {
     entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], chart_of_accounts: [{ id: 'acct-6400', entity_id: 'P', code: '6400', name: 'Travel', account_type: 'expense', balance_type: 'D' }], chart_of_sub_accounts: [],
-    operations_routines: ROWS, planned_item_vendors: [], operations_stays: [], operations_stop_records: [], planned_item_links: [],
+    operations_routines: ROWS, planned_item_vendors: [], operations_stop_records: [], planned_item_links: [], // ROWPLACE-01 (2026-11-30): no stays served — the answer reads none (`operations_stays: [],` until then)
   };
   const db = Object.fromEntries(Object.keys(tables).map((t) => [t, { findMany: async () => [...tables[t]], findFirst: async () => (tables[t].length === 0 ? null : tables[t][0]) }])) as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
   const answer = await taskLedgerAnswerOf(db, 'someone', { from: MON, to: FRI }, at('2027-02-26T12:00:00.000Z'));

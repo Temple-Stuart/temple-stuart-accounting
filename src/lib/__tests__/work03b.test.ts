@@ -138,7 +138,7 @@ test('2 the ledger (SHEET-02 (2026-11-29): PLANNED MIN left the sheet — the ro
   ];
   const INPUT: LedgerInput = {
     from: '2026-10-13', to: '2026-10-13', now: new Date('2026-10-14T00:00:00.000Z'), records, links: [], lines: [], open: [], notPlaced: [], routines: WORDS, // PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here
-    roles: new Map([['gym', 'place']]), minutes: new Map(), vendors: [], stays: [], accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), schedules: new Map(), locations: new Map([['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
+    roles: new Map([['gym', 'place']]), minutes: new Map(), vendors: [], places: new Map([['gym', null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), schedules: new Map(), locations: new Map([['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
   };
   const ledger = ledgerOf(INPUT);
   assert.equal(ledger.rows.length, 1);
@@ -153,7 +153,7 @@ test('2 the ledger (SHEET-02 (2026-11-29): PLANNED MIN left the sheet — the ro
   assert.match(route, /import \{ plannedMinutesOf \} from '@\/lib\/operations\/supersession';/); // SUPERSEDE-01a (2026-11-07): the leaf is the one door
   assert.equal((route.match(/plannedMinutesOf\(/g) ?? []).length, 2, 'the answer function applies the rule; it restates nothing');
   // READS-01b (2026-11-07): the nine queries are the gate's users read, still on the route, and the eight the answer function runs — no new query.
-  assert.equal((route.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the times ride the record include — no query was added for them'); // COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; eight until then
+  assert.equal((route.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'the times ride the record include — no query was added for them'); // ROWPLACE-01 (2026-11-30): eight — the stays read gone · COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; eight until then
   assert.equal((code(ROUTE).match(/prisma\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 1, 'the route reads the users row and nothing else');
   for (const f of [ROUTE, ANSWER]) assert.doesNotMatch(code(f), /start_time\.|end_time\.|getUTCHours|toISOString\(\)\.slice\(11, 16\)\) -/, `no arithmetic on the times in ${f}`);
   // The pure half: the row copies the figure; the words say what it is now.

@@ -5,6 +5,7 @@
  * one client writer (stays/stayWrites.ts createStay).
  * PART 2 — "+ expense" (ledger/ExpenseForm.tsx): CITY · REGION · COUNTRY and TRIP ENDS boxes on every day, opening with the covering trip's place
  * (ledger.ts rowTripBoxesOf); the line saying what the row's trip will do before any save (ledger.ts rowTripPlan); the save writing exactly that.
+ * ROWPLACE-01 (2026-11-30): PART 2's tests went with what they tested — "+ expense" writes no trip.
  *
  * Made-up places only — "Harbor Town", "Pine Cove", "Gull Island" — and 2027 dates.
  */
@@ -16,12 +17,8 @@ import {
   type StayRow,
 } from '../operations/stay';
 import { changeStay, createStay } from '../../components/workbench/operations/stays/stayWrites';
-import * as React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, coveringTripWords, noTripRowWords, rowTripBoxesOf, rowTripPlaceOf, rowTripPlan, type RowTripDraft } from '../operations/ledger';
-import ExpenseRow from '../../components/workbench/operations/ledger/ExpenseForm';
-import { OperationsEntityContext, type Entity } from '../../components/workbench/operations/EntitySelector';
-Object.assign(globalThis, { React }); // the row is drawn — its JSX reads React as a global under tsx (sheet01.test.ts's way)
+// ROWPLACE-01 (2026-11-30): React, renderToStaticMarkup, ledger.ts's row-trip names, ExpenseRow and the entity provider were imported here for PART 2 —
+// the row drawn under tsx, React set as a global — and went with it.
 
 const ROUTE = 'src/app/api/operations/stays/route.ts';
 const WRITER = 'src/components/workbench/operations/stays/stayWrites.ts';
@@ -170,107 +167,8 @@ test('P1-T5 the one writer: createStay takes handOff — the body as before with
   assert.match(code(WRITER), /body: JSON\.stringify\(handOff === true \? \{ \.\.\.values, handOff: true \} : values\),/);
 });
 
-// ── PART 2 · THE FORM ────────────────────────────────────────────────────────
-
-const FORM = 'src/components/workbench/operations/ledger/ExpenseForm.tsx';
-/** The trips the row reads, made up: a week of three parts, a one-day trip the day after it ends, a later trip. */
-const WEEK: StayRow = { id: 'trip-week', place: 'Harbor Town, Pine Cove, Gull Island', starts_on: '2027-04-01', ends_on: '2027-04-07' };
-const ONE_DAY: StayRow = { id: 'trip-one', place: 'Pine Cove, Gull Island', starts_on: '2027-04-08', ends_on: '2027-04-08' };
-const LATER: StayRow = { id: 'trip-later', place: 'Gull Island', starts_on: '2027-04-20', ends_on: '2027-04-22' };
-const ROW_TRIPS: readonly StayRow[] = [WEEK, ONE_DAY, LATER];
-const boxes = (over: Partial<RowTripDraft>, endsOn: string): RowTripDraft => ({ city: '', region: '', country: '', ...over, endsOn });
-
-test('P2-T1 the place boxes on every day — on a day a trip covers they open holding its place’s three parts (an empty box for a part it has none of); three empty boxes on a day none covers; TRIP ENDS follows DATE as before', () => {
-  assert.deepEqual(rowTripBoxesOf(WEEK), { city: 'Harbor Town', region: 'Pine Cove', country: 'Gull Island' });
-  assert.deepEqual(rowTripBoxesOf(ONE_DAY), { city: 'Pine Cove', region: '', country: 'Gull Island' });
-  assert.deepEqual(rowTripBoxesOf(LATER), { city: 'Gull Island', region: '', country: '' });
-  assert.deepEqual(rowTripBoxesOf(null), { city: '', region: '', country: '' });
-  assert.equal(rowTripPlaceOf(rowTripBoxesOf(WEEK)), WEEK.place, 'the boxes make the place back');
-  const f = code(FORM);
-  assert.ok(f.includes("setTripRead(read.ok ? { kind: 'read', day: draft.day, covering: read.value.covering, stays: read.value.stays } : { kind: 'failed', words: read.words });"));
-  assert.ok(f.includes('if (read.ok) setTrip((t) => ({ ...t, ...rowTripBoxesOf(read.value.covering) }));'), 'the boxes open holding the covering trip’s place');
-  assert.ok(f.includes('const setDay = (value: string) => { setDraft((d) => ({ ...d, day: value })); setTrip((t) => ({ ...t, endsOn: value })); };'), 'TRIP ENDS follows DATE');
-  for (const part of ['city', 'region', 'country']) assert.ok(f.includes(`return <ColumnBox column="${part}" value={trip.${part}} onChange={setTripBox('${part}')} />;`), `${part}: a box`);
-  assert.doesNotMatch(f, /data-ledger-expense-trip-part|placeParts\(covering\.place\)|if \(covering !== null\) return/, 'no place cell is text any more');
-  // Drawn, the row's three place cells are boxes.
-  const books: Entity[] = [{ id: 'P', name: 'Home', entity_type: 'personal', is_default: true }];
-  const html = renderToStaticMarkup(React.createElement('table', null, React.createElement('tbody', null,
-    React.createElement(OperationsEntityContext.Provider, { value: { entities: books, selectedEntityId: null, setSelectedEntityId: () => undefined, selectedEntity: null } },
-      React.createElement(ExpenseRow, { onWritten: () => undefined, close: () => undefined })))));
-  for (const part of ['city', 'region', 'country']) {
-    const at = html.indexOf(`data-ledger-expense-cell="${part}"`);
-    assert.match(html.slice(at, html.indexOf('</td>', at)), /<input /, `${part}: a box, drawn`);
-  }
-});
-
-test('P2-T2 the line says what the row’s trip will do, before any save: the boxes as the covering trip holds them (or emptied) → coveringTripWords; a changed place on its last day or a one-day trip → the hand-off’s words; any other day → the refusal, on CITY; a day no trip covers → noTripRowWords as before', () => {
-  // The boxes as the trip holds them — its own parts, spacing and case aside, or all three emptied: the row joins it; TRIP ENDS is not read.
-  for (const held of [rowTripBoxesOf(WEEK), { city: ' harbor  town', region: 'PINE COVE', country: 'gull island' }, { city: '', region: '', country: '' }]) {
-    assert.deepEqual(rowTripPlan(boxes(held, ''), '2027-04-03', ROW_TRIPS), { kind: 'same', stay: WEEK, words: coveringTripWords(WEEK) }, JSON.stringify(held));
-  }
-  // A trip saved with a comma unspaced opens as its boxes make it — and those boxes, left alone, still join it (no hand-off asked).
-  const TIGHT: StayRow = { id: 'trip-tight', place: 'Harbor Town,Pine Cove', starts_on: '2027-05-01', ends_on: '2027-05-01' };
-  assert.deepEqual(rowTripPlan(boxes(rowTripBoxesOf(TIGHT), '2027-05-01'), '2027-05-01', [TIGHT]), { kind: 'same', stay: TIGHT, words: coveringTripWords(TIGHT) });
-  // A changed place on the trip's last day: the shorten.
-  assert.deepEqual(rowTripPlan(boxes({ city: 'Gull Island' }, '2027-04-07'), '2027-04-07', ROW_TRIPS), {
-    kind: 'handOff', add: { place: 'Gull Island', startsOn: '2027-04-07', endsOn: '2027-04-07', handOff: true },
-    words: HANDOFF_SHORTEN_WORDS('Gull Island', '2027-04-07', '2027-04-07', WEEK.place, '2027-04-06'),
-  });
-  // A changed place on a one-day trip: the replace.
-  assert.deepEqual(rowTripPlan(boxes({ city: 'Harbor Town' }, '2027-04-10'), '2027-04-08', ROW_TRIPS), {
-    kind: 'handOff', add: { place: 'Harbor Town', startsOn: '2027-04-08', endsOn: '2027-04-10', handOff: true },
-    words: 'Harbor Town takes 2027-04-08 → 2027-04-10 · the one-day trip Pine Cove, Gull Island on 2027-04-08 becomes it',
-  });
-  // Any other day of a trip: refused on CITY, in the rule's words — and said in the line.
-  for (const day of ['2027-04-01', '2027-04-04']) {
-    const words = HANDOFF_INSIDE_WORDS(day, WEEK);
-    assert.deepEqual(rowTripPlan(boxes({ city: 'Gull Island' }, day), day, ROW_TRIPS), { kind: 'refused', field: 'city', message: words, words }, day);
-  }
-  // The new span meeting another trip: refused, in overlapWords.
-  const met = overlapWords({ startsOn: '2027-04-08', endsOn: '2027-04-20' }, LATER);
-  assert.deepEqual(rowTripPlan(boxes({ city: 'Harbor Town' }, '2027-04-20'), '2027-04-08', ROW_TRIPS), { kind: 'refused', field: 'city', message: met, words: met });
-  // A changed place whose boxes do not read: the box's own refusal, said in the line.
-  assert.deepEqual(rowTripPlan(boxes({ region: 'Pine Cove', country: 'Gull Island' }, '2027-04-07'), '2027-04-07', ROW_TRIPS), { kind: 'refused', field: 'city', message: PLACE_NEEDS_CITY_WORDS, words: PLACE_NEEDS_CITY_WORDS });
-  // A day no trip covers: the line as before; a place, a trip to add (no hand-off); a box refused said on save.
-  assert.deepEqual(rowTripPlan(boxes({}, '2027-04-15'), '2027-04-15', ROW_TRIPS), { kind: 'none', words: noTripRowWords('2027-04-15') });
-  assert.deepEqual(rowTripPlan(boxes({ city: 'Gull Island' }, '2027-04-16'), '2027-04-15', ROW_TRIPS), { kind: 'add', add: { place: 'Gull Island', startsOn: '2027-04-15', endsOn: '2027-04-16' }, words: noTripRowWords('2027-04-15') });
-  assert.deepEqual(rowTripPlan(boxes({ city: 'Gull Island', region: 'Pine Cove' }, '2027-04-15'), '2027-04-15', ROW_TRIPS), { kind: 'refused', field: 'country', message: REGION_NEEDS_COUNTRY_WORDS, words: noTripRowWords('2027-04-15') });
-  // The form says the plan as he types: its words, and TRIP ENDS a box on every day.
-  const f = code(FORM);
-  assert.ok(f.includes('const tripPlan = tripRead.kind === \'read\' && tripRead.day === draft.day ? rowTripPlan(trip, draft.day, tripRead.stays) : null;'), 'the plan for this DATE only');
-  assert.match(f, /\{tripPlan !== null && \(\n\s*<span className=\{`inline-flex items-center gap-1 \$\{[^`]*\}`\} data-ledger-expense-trip=\{tripPlan\.kind\}>\n\s*<span data-ledger-expense-trip-words>\{tripPlan\.words\}<\/span>\n\s*<input type="date" value=\{trip\.endsOn\}[^\n]*data-ledger-expense-trip-ends \/>/);
-  assert.doesNotMatch(f, /data-ledger-expense-trip-none|tripRead\.kind === 'read' && covering === null/, 'TRIP ENDS is not kept to a day no trip covers');
-});
-
-test('P2-T3 the save writes what the line said: the same place no trip write; the shorten or the replace createStay with handOff; a place on a day no trip covers createStay as before — the trip still the FIRST write, a failed trip write stopping the save', () => {
-  const f = code(FORM);
-  const save = f.slice(f.indexOf('const save = async () => {'), f.indexOf('const onKeyDown = ('));
-  inOrder(save, [
-    "if (tripRead.kind !== 'read' || tripRead.day !== draft.day) { refuse('city', STAY_LOADING_WORDS); return; }",
-    'const plan = rowTripPlan(trip, draft.day, tripRead.stays);',
-    "if (plan.kind === 'refused') { refuse(plan.field, plan.message); return; }",
-    "if (plan.kind === 'add' || plan.kind === 'handOff') tripToAdd = plan.add;",
-    'if (tripToAdd !== null) {',
-    'added = await createStay({ place: tripToAdd.place, starts_on: tripToAdd.startsOn, ends_on: tripToAdd.endsOn }, tripToAdd.handOff);',
-    "if (!added.ok) { failed('trip', added.message); return; }",
-    "done.push({ step: 'trip', state: 'written', words: '' });",
-    "done.push({ step: 'trip', state: 'not asked', words: '' });",
-    'const created = await createOneOff(oneOffBody(v));',
-  ], 'the save');
-  assert.match(f, /let tripToAdd: RowTripAdd \| null = null;/);
-  // The plan's add carries handOff only for a hand-off day.
-  const handOff = rowTripPlan(boxes({ city: 'Gull Island' }, '2027-04-07'), '2027-04-07', ROW_TRIPS);
-  const plain = rowTripPlan(boxes({ city: 'Gull Island' }, '2027-04-16'), '2027-04-15', ROW_TRIPS);
-  assert.deepEqual([handOff.kind === 'handOff' ? handOff.add.handOff : 'no', plain.kind === 'add' ? plain.add.handOff : 'no'], [true, undefined]);
-  assert.equal(rowTripPlan(boxes(rowTripBoxesOf(WEEK), '2027-04-07'), '2027-04-07', ROW_TRIPS).kind, 'same', 'its own place on its last day: no trip write');
-});
-
-test('P2-T4 a refusal stops the save before any write — said on its box (a hand-off’s on CITY), nothing sent', () => {
-  const f = code(FORM);
-  const save = f.slice(f.indexOf('const save = async () => {'), f.indexOf('const onKeyDown = ('));
-  const refusedAt = save.indexOf("if (plan.kind === 'refused') { refuse(plan.field, plan.message); return; }");
-  assert.ok(refusedAt > 0);
-  for (const write of ['createStay(', 'createOneOff(', 'setStopRecord(', 'addVendor(', 'setVendor(', 'setVendorTag(', 'setLineMinutes(', 'setBusy(true)']) assert.ok(save.indexOf(write) > refusedAt, `${write} after the trip's refusal`);
-  assert.equal(rowTripPlan(boxes({ city: 'Gull Island' }, '2027-04-04'), '2027-04-04', ROW_TRIPS).kind, 'refused');
-  assert.match(f, /\{refusal !== null && <span className="text-brand-red" data-ledger-expense-refused=\{refusal\.field\}>\{refusal\.message\}<\/span>\}/, 'said on its box');
-});
+// ── PART 2 · THE FORM — removed by ROWPLACE-01 (Alex, 2026-11-30) ─────────────
+// "THE SHEET WRITES NO TRIP": "+ expense" reads and writes no trip — its CITY · REGION · COUNTRY are the draft's own three boxes, the row's own place
+// (rowplace01.test.ts PART 3). P2-T1 to P2-T4 — the boxes opening on the covering trip's place (rowTripBoxesOf), the line saying what the row's
+// trip would do (rowTripPlan, coveringTripWords, noTripRowWords), the save writing it first, a refusal on its box — went with what they tested.
+// PART 1 stands: Home's stay bar writes trips through the stays POST and its hand-off, as today.

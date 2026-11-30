@@ -95,7 +95,7 @@ const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const INPUT: LedgerInput = {
   from: FROM, to: TO, now: NOW, records: RECORDS, links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: ROLES,
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
-  clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], stays: [], accounts: ACCOUNTS, books: BOOKS,
+  clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], places: new Map([...ROLES.keys()].map((id): [string, string | null] => [id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: ACCOUNTS, books: BOOKS,
 };
 const ledger = ledgerOf(INPUT);
 const sheet = ledger.sheet;
@@ -149,7 +149,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   assert.ok(!(EXPENSE_FIELDS as readonly string[]).includes('logged'), 'no LOGGED MIN box');
   assert.ok(!('logged' in EMPTY_EXPENSE), 'the draft holds no logged minutes');
   assert.ok(!(RECORD_CELLS as readonly string[]).includes('loggedMinutes'), 'no record cell for the minutes');
-  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, items: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null, covers: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time
+  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, items: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null, covers: null, place: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time · ROWPLACE-01 (2026-11-30): and the row's own place — none here
   assert.equal(recordBody(values, 'l-lunch').actual_minutes, null, 'the record says no minutes');
   assert.doesNotMatch(code(BOX), /loggedMinutes/, 'ColumnBox has no minutes box');
   assert.doesNotMatch(code(FORM), /loggedMinutes|plannedMinutes|rowPlannedMinutes|minutesCellWords/, 'the blank row works out no minutes');
@@ -256,7 +256,7 @@ test('P1-T5 the section draws the three cells in their places — END DATE betwe
   // The answer hands the rule each routine's schedule from the routines it already read — no query added.
   const a = code(ANSWER);
   assert.match(a, /schedules: routineSchedulesOf\(routineInputs\),/);
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the nine reads, as they were');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'the eight reads — the stays read gone'); // ROWPLACE-01 (2026-11-30): 9, 'the nine reads, as they were', until then
   // The blank row: a case a column, in its order — PART 2 gave END DATE its box, PART 3 RECURRING's and FREQUENCY's (each "filled when the row is saved" until then).
   const f = code(FORM);
   assert.deepEqual([...f.matchAll(/^\s*case '(\w+)':/gm)].map((m) => m[1]), [...LEDGER_COLUMNS], 'a case a column, in its order');
@@ -397,8 +397,8 @@ test('P2-T4 the "+ expense" row’s END DATE: a box after START TIME; blank, its
   // The blank row draws its box; the paste hands END DATE blank and names it, as STARS, a box it never fills — SHEET-03 (2026-11-29) (PART 2): on every row but a booking, whose End Date it reads.
   assert.match(code(FORM), /case 'endDate': return <ColumnBox column="endDate" value=\{draft\.endDate\} onChange=\{set\('endDate'\)\} \/>;/);
   const paste = code(PASTE);
-  assert.match(paste, /end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',\n\s*endDate: cells\.booking === null \|\| cells\.booking\.endDate === null \? '' : cells\.booking\.endDate,/); // SHEET-03 (2026-11-29) (PART 2): END DATE a booking's End Date, blank on any other row — `endDate: ''` among the blanks until then · PART 3 (2026-11-29): RECURRING one-time, FREQUENCY blank
-  assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo'>, PasteHead>> = \{/); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO — the paste reads a booking's days in PART 2 · PART 3 (2026-11-29): and RECURRING and FREQUENCY
+  assert.match(paste, /end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',\n\s*city: parts === null \? '' : parts\.city, [^\n]*\n\s*endDate: cells\.booking === null \|\| cells\.booking\.endDate === null \? '' : cells\.booking\.endDate,/); // SHEET-03 (2026-11-29) (PART 2): END DATE a booking's End Date, blank on any other row — `endDate: ''` among the blanks until then · PART 3 (2026-11-29): RECURRING one-time, FREQUENCY blank · ROWPLACE-01 (2026-11-30): the row's place, its three parts, between them — `frequency: '',` then END DATE until then
+  assert.match(paste, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo' \| 'city' \| 'region' \| 'country'>, PasteHead>> = \{/); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO — the paste reads a booking's days in PART 2 · PART 3 (2026-11-29): and RECURRING and FREQUENCY · ROWPLACE-01 (2026-11-30): and CITY · REGION · COUNTRY — the row's place, read from its Trip Name first
   assert.match(paste, /if \(field === 'stars' \|\| field === 'endDate' \|\| field === 'recurring' \|\| field === 'frequency' \|\| field === 'coversFrom' \|\| field === 'coversTo'\) throw new Error\(/); // SHEET-03 (2026-11-29) (PART 1): and COVERS FROM and COVERS TO, handed blank
 });
 
@@ -562,7 +562,7 @@ test('P3-T5 on a day of a repeating plan RECURRING and FREQUENCY open and ask wh
 });
 
 test('P3-T6 the "+ expense" row: RECURRING (one-time first) and FREQUENCY after LOCATION; recurring posts the compiled rule, its START DATE, no end, its TYPE, and its END TIME — a START TIME with no END TIME refused before any write in the route’s words; a charge needs none; one-time as it was; the paste hands one-time and no FREQUENCY', () => {
-  assert.deepEqual(EXPENSE_FIELDS.slice(4, 7), ['location', 'recurring', 'frequency']);
+  assert.deepEqual(EXPENSE_FIELDS.slice(7, 10), ['location', 'recurring', 'frequency']); // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY before them — slice(4, 7) until then
   assert.deepEqual([EMPTY_EXPENSE.recurring, EMPTY_EXPENSE.frequency], ['one-time', ''], 'one-time first, nothing picked');
   const read = (over: Partial<typeof DRAFT>) => expenseInput({ ...DRAFT, ...over }, ZONE, NOW);
   const weekly = read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=TU', end: '13:30' });

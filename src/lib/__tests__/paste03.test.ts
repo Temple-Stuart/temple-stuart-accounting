@@ -266,7 +266,7 @@ const BUILT = buildRoutineBudgetLines([WALKS], MON, WED);
 const OPENED = buildRoutineOpenLines([WALKS], MON, WED);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: MON, to: WED, now: NOW, records: RECORDS, links: [], lines: BUILT.lines, open: OPENED.open, notPlaced: [...BUILT.notPlaced, ...OPENED.notPlaced], routines: WORDS,
-  roles: new Map([['walks', 'place']]), once: new Map([WALKS].map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf([WALKS]), schedules: routineSchedulesOf([WALKS]), locations: new Map([['walks', null]]), subAccounts: [], minutes: planMinutesOf([WALKS]), vendors: [TRAIL], stays: [], // EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
+  roles: new Map([['walks', 'place']]), once: new Map([WALKS].map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf([WALKS]), schedules: routineSchedulesOf([WALKS]), locations: new Map([['walks', null]]), subAccounts: [], minutes: planMinutesOf([WALKS]), vendors: [TRAIL], places: new Map([['walks', null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, // EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Recreation' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
 });
 
@@ -499,10 +499,10 @@ test('T14 the paste: a row with no Start Time is a NEW CHARGE on its date — at
     addVendor: async () => { calls.push('addVendor'); return { ok: true, value: { vendorId: 'v-1' } }; },
     setVendor: async (b) => { calls.push('setVendor'); bodies.push(b); return { ok: true, value: null }; },
     setVendorTag: async () => { calls.push('setVendorTag'); return { ok: true, value: null }; },
-    addSubAccount: async () => { calls.push('addSubAccount'); return { ok: true, value: null }; }, addStay: async () => assert.fail('no trip is handed in'), // SHEET-01 (2026-11-28): the tenth writer — never called here
+    addSubAccount: async () => { calls.push('addSubAccount'); return { ok: true, value: null }; }, // ROWPLACE-01 (2026-11-30): the stays' writer, addStay, left with the trips — SHEET-01 (2026-11-28): the tenth writer, never called here, until then
     setRecord: async () => { calls.push('setRecord'); return { ok: true }; },
   };
-  const outcomes = await runPaste(pasteWritesOf(paste.rows, [placement]), writers, () => undefined, [], []); // SHEET-01 (2026-11-28): the trips, handed in — none here
+  const outcomes = await runPaste(pasteWritesOf(paste.rows, [placement]), writers, () => undefined, []); // SHEET-01 (2026-11-28): the trips, handed in — none here · ROWPLACE-01 (2026-11-30): the runner takes no trips
   assert.deepEqual(outcomes, [{ row: 2, state: 'written', steps: ['stop', 'line', 'directory', 'vendor', 'items', 'tag'] }]);
   assert.deepEqual(calls, ['createOneOff', 'readOneOffLine', 'addVendor', 'setVendor', 'setVendorTag']);
   assert.deepEqual([(bodies[0] as { readonly role: string }).role, bodies[1]], ['all_day', { kind: 'routine_line', id: 'line-1', instant: at(MON, '00:00'), vendorId: 'v-1', items: 'two tickets' }]);

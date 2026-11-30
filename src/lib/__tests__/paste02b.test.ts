@@ -158,7 +158,7 @@ test('T2 the create route’s body: the routine’s name is the dated one and it
     byhour: '20', byminute: '00', timezone: NBO,
     ideal_time_label: '', fail_threshold_minutes: '0', role: 'place',
     start_date: SUN, end_date: SUN /* SHEET-02 (2026-11-29) (PART 2): the day it ends — '' (the route's start day) until then */, start_time: '20:00', end_time: '', is_active: true,
-    budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: null, covers_from: '', covers_to: '', /* SHEET-03 (2026-11-29): no booking's days — '' each, read by the route as none */ // COALEVELS-01 (2026-11-27): the body says the stop's Location — null: not said (`location` beside it is the venue's text, as it was)
+    budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: null, place: null, /* ROWPLACE-01 (2026-11-30): the row's own place — none here */ covers_from: '', covers_to: '', /* SHEET-03 (2026-11-29): no booking's days — '' each, read by the route as none */ // COALEVELS-01 (2026-11-27): the body says the stop's Location — null: not said (`location` beside it is the venue's text, as it was)
     lines: [{ activity: 'Bowling', budget_amount: '20.00', coa_code: '6200' }],
   });
   // The LINE keeps the bare name — what the time sheet prints under SUB ACCOUNT NAME, and Expenses under its own.
@@ -223,11 +223,11 @@ test('T4 the paste, a kind sent to a one-off, an empty time sheet: one Type on t
     readOneOffLine: async (routineId) => ({ ok: true, value: { lineId: `line-of-${routineId}` } }),
     setLineMinutes: async () => ({ ok: true, value: null }),
     addVendor: async () => assert.fail('no row names a vendor'),
-    setVendor: async () => assert.fail('no row names a vendor'), setVendorTag: async () => assert.fail('no row names a tag'), addSubAccount: async () => assert.fail('no addition is handed in'), addStay: async () => assert.fail('no trip is handed in'), // SHEET-01 (2026-11-28): ten — the stays' writer too, never called here. COALEVELS-01 (2026-11-27): the stand-in writers are eight
+    setVendor: async () => assert.fail('no row names a vendor'), setVendorTag: async () => assert.fail('no row names a tag'), addSubAccount: async () => assert.fail('no addition is handed in'), // ROWPLACE-01 (2026-11-30): the stays' writer, addStay, left with the trips — SHEET-01 (2026-11-28): ten, the stays' writer too, never called here, until then. COALEVELS-01 (2026-11-27): the stand-in writers are eight
     setRecord: async () => ({ ok: true }),
   };
-  assert.equal(saveWords(writes, [], []), 'save 3 rows — 0 trips added · 0 sub-accounts added to the chart · 0 vendors added to a book · 0 vendors set on a stop · 0 tags set on a vendor · 0 stops given planned items · 2 records · 3 one-offs'); // COALEVELS-01 (2026-11-27): the button is handed the additions to the chart — none here — and counts them first, then the tags and the stops given planned items; SHEET-01 (2026-11-28): the trips, handed in — none here
-  const outcomes = await runPaste(writes, writers, () => undefined, [], []); // SHEET-01 (2026-11-28): the trips, handed in — none here
+  assert.equal(saveWords(writes, []), 'save 3 rows — 0 sub-accounts added to the chart · 0 vendors added to a book · 0 vendors set on a stop · 0 tags set on a vendor · 0 stops given planned items · 2 records · 3 one-offs'); // COALEVELS-01 (2026-11-27): the button is handed the additions to the chart — none here — and counts them first, then the tags and the stops given planned items; SHEET-01 (2026-11-28): the trips, handed in — none here · ROWPLACE-01 (2026-11-30): no trips — neither handed in nor counted
+  const outcomes = await runPaste(writes, writers, () => undefined, []); // SHEET-01 (2026-11-28): the trips, handed in — none here · ROWPLACE-01 (2026-11-30): the runner takes no trips
   assert.deepEqual(asked, ['Bowling · 2027-06-12 20:00', 'Bowling · 2027-06-13 20:00', 'Bowling · 2027-06-14 20:00']);
   assert.deepEqual(outcomes.map((outcome) => [outcome.row, outcome.state]), [[2, 'written'], [3, 'written'], [4, 'written']]);
 });
@@ -342,7 +342,7 @@ test('T7 in the source: the dated name stands once, in the one body both callers
   for (const file of [FORM, SAVE, LEAF, WRITERS]) assert.doesNotMatch(whole(file), /oneOffRoutineName|oneOffTwiceWords|ONE_OFF_NAME|PASTE-02b/, `${file} does not name this change`);
   // THE PASTE: the import gains the one name; the map stands beside `held`; the refusal sits after the form's rule has read the row and the instant check has passed, before its minutes.
   const rules = code(RULES);
-  assert.match(rules, /cellWordsOf, expenseInput, headWordOf, lengthMinutesOf, oneOffRoutineName, recordInput, spanDays,\n/); // SHEET-03 (2026-11-29) (PART 2): and the sheet's own rules for a booking's length and nights — lengthMinutesOf, spanDays
+  assert.match(rules, /cellWordsOf, expenseInput, headWordOf, lengthMinutesOf, oneOffRoutineName, recordInput, rowPlaceInput, spanDays,\n/); // SHEET-03 (2026-11-29) (PART 2): and the sheet's own rules for a booking's length and nights — lengthMinutesOf, spanDays · ROWPLACE-01 (2026-11-30): and the row's own place rule — rowPlaceInput, a Trip Name's parts
   assert.match(rules, /\n {2}const held = new Map<string, number>\(\);\n\s*\n {2}const fresh = new Map<string, number>\(\);\n/);
   inOrder(rules, [
     'const read = expenseInput({',

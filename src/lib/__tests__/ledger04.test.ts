@@ -66,7 +66,7 @@ const ROWS: readonly LedgerRow[] = [GYM, BRUNCH, DINNER, YOGA, CLIENT];
 const ids = (rows: readonly LedgerRow[]): string[] => rows.map((r) => r.id);
 const withFilter = (over: Partial<ColumnFilters>): ColumnFilters => ({ ...NO_COLUMN_FILTERS, ...over });
 const record = (id: string): StopRecordRow => ({ id, kind: 'routine', target_id: 'gym', occurrence_at: '2026-10-12T05:00:00.000Z', outcome: 'done', done_at: '2026-10-12T05:00:00.000Z', actual_cents: 100, rating: null, note: null, notes: null, actual_minutes: null });
-const NOTHING_SAID: LedgerSaid = { noLine: 0, doubled: 0, noStay: 0, unplaced: [], notRecorded: 0, notPlaced: 0, leftOut: { journal: 0, plan: 0, execute: 0, all_day: 0 }, reversed: 0 };
+const NOTHING_SAID: LedgerSaid = { noLine: 0, doubled: 0, noPlace: 0, unplaced: [], notRecorded: 0, notPlaced: 0, leftOut: { journal: 0, plan: 0, execute: 0, all_day: 0 }, reversed: 0 }; // ROWPLACE-01 (2026-11-30): noPlace — noStay until then
 
 // ── R1 · THE RENAMES ────────────────────────────────────────────────────────
 
@@ -264,7 +264,7 @@ test('R4 notesCount: the lines with something to say — the four coverage lines
   assert.equal(notesCount(NOTHING_SAID, 0), 0, 'nothing shown, nothing said');
   assert.equal(notesCount(NOTHING_SAID, 3), 4, 'rows shown: the VARIANCE, MATCH, PLANNED HOURS and LOGGED HOURS coverage lines'); // TIME-03 (Alex, 2026-10-26): Time is LIVE — PLANNED MIN · LOGGED MIN after STARS, nothing reordered; the summary adds up the hours; 4 · 8 · 13 → 5 · 7 · 13.
   assert.equal(notesCount({ ...NOTHING_SAID, notRecorded: 2 }, 0), 1, 'the one fact the table cannot show');
-  assert.equal(notesCount({ ...NOTHING_SAID, noLine: 2, doubled: 1, noStay: 3, unplaced: [{ record: record('r-mars'), detail: 'x' }], notRecorded: 2, notPlaced: 1, leftOut: { journal: 1, plan: 0, execute: 0, all_day: 0 } }, 7), 10, 'every line'); // TIME-03: four coverage lines
+  assert.equal(notesCount({ ...NOTHING_SAID, noLine: 2, doubled: 1, noPlace: 3, unplaced: [{ record: record('r-mars'), detail: 'x' }], notRecorded: 2, notPlaced: 1, leftOut: { journal: 1, plan: 0, execute: 0, all_day: 0 } }, 7), 10, 'every line'); // TIME-03: four coverage lines · ROWPLACE-01 (2026-11-30): noPlace — noStay until then
   assert.equal(notesCount({ ...NOTHING_SAID, doubled: 1 }, 0), 0, 'doubled rides the no-line words — not a line of its own');
   assert.equal(leftOutTotal({ journal: 1, plan: 2, execute: 0, all_day: 0 }), 3);
   assert.deepEqual([notesToggleWords(0, false), notesToggleWords(1, false), notesToggleWords(3, true)], ['0 notes ▸', '1 note ▸', '3 notes ▾']);

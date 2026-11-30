@@ -250,6 +250,9 @@ export interface RoutineForm {
   // COALEVELS-01 (2026-11-27): the stop's Location — 'travel' | 'homebase' | null (not said); optional: a body that says
   // nothing of it creates a routine with none, and an edit that says nothing of it leaves what the routine holds. NOT `location`.
   location_class?: string | null;
+  // ROWPLACE-01 (Alex, 2026-11-30): the row's CITY · REGION · COUNTRY — one string, as a stay's place is written; optional: a body that says nothing
+  // of it creates a routine with none, and an edit that says nothing leaves what it holds; null or blank clears it. NOT `location` (the venue).
+  place?: string | null;
   // SHEET-03 (Alex, 2026-11-29): a booking's days — 'YYYY-MM-DD' each, both or neither, covers_to after covers_from, a one-off's alone (the routines
   // routes refuse each by name). Optional: a body that says nothing of them creates a routine with none, and an edit that says nothing leaves what it holds.
   covers_from?: string | null;
