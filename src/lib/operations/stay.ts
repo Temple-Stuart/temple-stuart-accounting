@@ -52,6 +52,11 @@ export type StayInputResult =
   | { readonly ok: true; readonly value: StayValues }
   | { readonly ok: false; readonly field: StayField; readonly message: string };
 
+/** HANDOFF-01 (2026-11-30): THE ONE READING OF A PLACE — trimmed, its inner spaces one. stayInput reads a place by it; placeKey adds only that letters' case is ignored. */
+export const cleanPlace = (place: string): string => place.trim().replace(/\s+/g, ' ');
+/** HANDOFF-01: two places are the same place when their keys are — read as stayInput reads a place, letters' case ignored. */
+export const placeKey = (place: string): string => cleanPlace(place).toLowerCase();
+
 /**
  * The one rule for what a stay is given: place a string, trimmed, 1–80
  * characters (the migration's CHECK and VARCHAR(80)); starts_on and ends_on
@@ -64,7 +69,7 @@ export function stayInput(body: unknown): StayInputResult {
   }
   const b = body as Record<string, unknown>;
   if (typeof b.place !== 'string') return { ok: false, field: 'place', message: 'required (a string — the place as you name it)' };
-  const place = b.place.trim().replace(/\s+/g, ' ');
+  const place = cleanPlace(b.place); // HANDOFF-01 (2026-11-30): the one reading of a place (cleanPlace) — `b.place.trim().replace(/\s+/g, ' ')` here until then
   if (place.length === 0) return { ok: false, field: 'place', message: 'required (a blank is no place)' };
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(place)) return { ok: false, field: 'place', message: 'control characters are not a place' };
@@ -94,6 +99,53 @@ export const meeting = (stays: readonly StayRow[], span: StaySpan, exceptId: str
 const DAY_MS = 86_400_000;
 const utc = (day: string): number => Date.parse(`${day}T00:00:00.000Z`);
 const isoOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * HANDOFF-01 (Alex, 2026-11-30 — "those cells should not have locked"): A NEW TRIP TAKES ITS HAND-OFF DAY. A trip asked for from `startsOn` to
+ * `endsOn`, read against the caller's trips:
+ *   · plain   — no trip covers startsOn (coveringStay): the stays POST's own create, as ever (an overlap refused there);
+ *   · same    — the covering trip's place is the place (placeKey): nothing is written, the row joins it;
+ *   · shorten — startsOn is the covering trip's last day, and it started before: it ends the day before, then the new trip is created;
+ *   · replace — the covering trip is one day, startsOn: it becomes the new trip — its place and its last day, its id kept;
+ *   · refused — any other day of a trip (its first day of several, or its middle), by name (HANDOFF_INSIDE_WORDS).
+ * After the shorten or the replace the new span must meet no other trip — over the trips with the covering one as it would stand, as the dated
+ * move does (routineMove.ts) — else refused in overlapWords. Pure: the stays POST decides by it, and the "+ expense" row says it first.
+ */
+export type HandOff =
+  | { readonly kind: 'plain' }
+  | { readonly kind: 'same'; readonly stay: StayRow }
+  | { readonly kind: 'shorten'; readonly from: StayRow; readonly shorten: { readonly id: string; readonly ends_on: string }; readonly create: { readonly place: string; readonly starts_on: string; readonly ends_on: string }; readonly words: string }
+  | { readonly kind: 'replace'; readonly from: StayRow; readonly id: string; readonly to: { readonly place: string; readonly starts_on: string; readonly ends_on: string }; readonly words: string }
+  | { readonly kind: 'refused'; readonly words: string };
+
+/** The day before a 'YYYY-MM-DD' day. */
+const dayBeforeOf = (day: string): string => isoOf(utc(day) - DAY_MS);
+
+export function handOffOf(stays: readonly StayRow[], place: string, startsOn: string, endsOn: string): HandOff {
+  if (!isIsoDay(startsOn) || !isIsoDay(endsOn) || endsOn < startsOn) throw new Error(`stay: a hand-off is asked for a span — ${JSON.stringify(startsOn)} to ${JSON.stringify(endsOn)} is not one (stayInput reads it first)`);
+  const covering = coveringStay(stays, startsOn);
+  if (covering === null) return { kind: 'plain' };
+  if (placeKey(covering.place) === placeKey(place)) return { kind: 'same', stay: covering };
+  const span = { startsOn, endsOn };
+  if (startsOn === covering.ends_on && covering.starts_on < startsOn) {
+    const dayBefore = dayBeforeOf(startsOn);
+    const met = meeting(stays.map((s) => (s.id === covering.id ? { ...s, ends_on: dayBefore } : s)), span);
+    if (met.length > 0) return { kind: 'refused', words: overlapWords(span, met[0]) };
+    return { kind: 'shorten', from: covering, shorten: { id: covering.id, ends_on: dayBefore }, create: { place, starts_on: startsOn, ends_on: endsOn }, words: HANDOFF_SHORTEN_WORDS(place, startsOn, endsOn, covering.place, dayBefore) };
+  }
+  if (covering.starts_on === startsOn && covering.ends_on === startsOn) {
+    const met = meeting(stays, span, covering.id);
+    if (met.length > 0) return { kind: 'refused', words: overlapWords(span, met[0]) };
+    return { kind: 'replace', from: covering, id: covering.id, to: { place, starts_on: startsOn, ends_on: endsOn }, words: HANDOFF_REPLACE_WORDS(place, startsOn, endsOn, covering.place) };
+  }
+  return { kind: 'refused', words: HANDOFF_INSIDE_WORDS(startsOn, covering) };
+}
+
+/** HANDOFF-01: the stays POST's handOff — true, or absent; anything else is refused by name (HANDOFF_FIELD_WORDS). */
+export function handOffInput(body: unknown): { readonly ok: true; readonly handOff: boolean } | { readonly ok: false; readonly message: string } {
+  if (typeof body !== 'object' || body === null || !Object.prototype.hasOwnProperty.call(body, 'handOff')) return { ok: true, handOff: false };
+  return (body as Record<string, unknown>).handOff === true ? { ok: true, handOff: true } : { ok: false, message: HANDOFF_FIELD_WORDS };
+}
 /** A UTC instant from calendar parts, month 0-based, overflowing like Date.UTC — but never remapping years 0–99 (setUTCFullYear). */
 const utcParts = (y: number, m0: number, d: number): number => { const t = new Date(0); t.setUTCFullYear(y, m0, d); return t.getTime(); };
 
@@ -173,3 +225,12 @@ export const stayDayWords = (n: number, of: number): string => `DAY ${n} OF ${of
 export const stayLengthWords = (of: number): string => (of === 1 ? '1 day' : `${of} days`);
 export const overlapWords = (span: StaySpan, other: StayRow): string =>
   `${span.startsOn} to ${span.endsOn} meets the stay "${other.place}" (${other.starts_on} to ${other.ends_on})`;
+/** HANDOFF-01 (Alex, 2026-11-30): a new place typed on any other day of a trip — its first day of several, or its middle. */
+export const HANDOFF_INSIDE_WORDS = (day: string, trip: StayRow): string =>
+  `${day} is inside the trip "${trip.place}" (${trip.starts_on} → ${trip.ends_on}) — a trip's first day or middle is changed on Home's stay bar`;
+/** HANDOFF-01: the new trip takes the covering trip's last day — it ends the day before. */
+export const HANDOFF_SHORTEN_WORDS = (place: string, startsOn: string, endsOn: string, old: string, dayBefore: string): string => `${place} takes ${startsOn} → ${endsOn} · ${old} ends ${dayBefore}`;
+/** HANDOFF-01: a one-day trip on the day becomes the new trip. */
+export const HANDOFF_REPLACE_WORDS = (place: string, startsOn: string, endsOn: string, old: string): string => `${place} takes ${startsOn} → ${endsOn} · the one-day trip ${old} on ${startsOn} becomes it`;
+/** HANDOFF-01: the stays POST's handOff, anything but true or absent. */
+export const HANDOFF_FIELD_WORDS = 'handOff is true, or absent';

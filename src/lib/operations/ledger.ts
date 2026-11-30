@@ -318,7 +318,7 @@ import { markLines, type BudgetLine } from '@/lib/budget/report'; import type { 
 import { dayPlanOf, daysOf, type PlanLine, type PlanVendorRow, type RoutineWords } from '@/lib/budget/planLines';
 import { shiftDay } from '@/lib/budget/reportView';
 import { deriveAccountString, entityLetter } from '@/lib/accountString';
-import { coveringStay, placeParts, stayInput, type PlaceParts, type StayRow } from '@/lib/operations/stay';
+import { coveringStay, handOffOf, placeKey, placeParts, stayInput, type PlaceParts, type StayRow } from '@/lib/operations/stay';
 import { CENTS_MAX, DONE_AT_SKEW_MS, LINES_WORDS, MINUTES_MAX, NEGATIVE_AMOUNT_WORDS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, RATING_WORDS, SKIPPED_WORD, SKIP_REASON_WORDS, amountWords, holdsControl, minutesTypedWords, recordKey, refusedWords, type StopOutcome, type StopRecordRow } from '@/lib/operations/stopRecord';
 import { NOT_A_STOP_RECORD_WORDS, ROLE_SHORT_WORDS, isStop, isStopRole, type StopRole } from '@/lib/operations/stopRole';
 // TIMESHEET-04b (2026-11-27): the tag as it is printed, with its @ — the vendor rule's one word for it (planVendor.ts imports nothing of this file).
@@ -2361,6 +2361,11 @@ export const TRIP_ENDS_WORDS = 'TRIP ENDS';
 export const PLACE_NEEDS_CITY_WORDS = `a trip's place starts with its ${headWordOf('city')}`;
 export const REGION_NEEDS_COUNTRY_WORDS = `${headWordOf('region')} needs its ${headWordOf('country')} — a place of two parts reads as a city and a country`;
 export const tripEndsBeforeWords = (day: string, endsOn: string): string => `${TRIP_ENDS_WORDS} ${endsOn} is before the row's ${headWordOf('date')} ${day}`;
+/** A place box as the row reads it — trimmed, its spaces one. */
+const cleanBox = (box: string): string => box.trim().replace(/\s+/g, ' ');
+/** HANDOFF-01 (2026-11-30): the place the row's three boxes make — each read, the typed parts joined by ", "; '' with none typed. rowTripInput reads its place by it. */
+export const rowTripPlaceOf = (boxes: Pick<RowTripDraft, 'city' | 'region' | 'country'>): string =>
+  [cleanBox(boxes.city), cleanBox(boxes.region), cleanBox(boxes.country)].filter((part) => part !== '').join(', ');
 /**
  * The row's trip, read: each box trimmed, its spaces one. None typed → none. CITY blank with another typed → refused on CITY; REGION
  * with no COUNTRY → refused on COUNTRY (stay.ts placeParts reads a place of two parts as a city and a country); TRIP ENDS not a day,
@@ -2369,17 +2374,16 @@ export const tripEndsBeforeWords = (day: string, endsOn: string): string => `${T
  */
 export function rowTripInput(trip: RowTripDraft, day: string): RowTripRead {
   if (!isIsoDay(day)) throw new Error(`ledger: the row's trip is read for a day — ${JSON.stringify(day)} is not one`);
-  const clean = (box: string): string => box.trim().replace(/\s+/g, ' ');
-  const city = clean(trip.city);
-  const region = clean(trip.region);
-  const country = clean(trip.country);
+  const city = cleanBox(trip.city);
+  const region = cleanBox(trip.region);
+  const country = cleanBox(trip.country);
   if (city === '' && region === '' && country === '') return { kind: 'none' };
   if (city === '') return { kind: 'refused', field: 'city', message: PLACE_NEEDS_CITY_WORDS };
   if (region !== '' && country === '') return { kind: 'refused', field: 'country', message: REGION_NEEDS_COUNTRY_WORDS };
   const endsOn = trip.endsOn.trim();
   if (!isIsoDay(endsOn)) return { kind: 'refused', field: 'endsOn', message: dayTypedWords(trip.endsOn) };
   if (endsOn < day) return { kind: 'refused', field: 'endsOn', message: tripEndsBeforeWords(day, endsOn) };
-  const stay = stayInput({ place: [city, region, country].filter((part) => part !== '').join(', '), starts_on: day, ends_on: endsOn });
+  const stay = stayInput({ place: rowTripPlaceOf(trip), starts_on: day, ends_on: endsOn });
   if (!stay.ok) return { kind: 'refused', field: 'city', message: stay.message };
   return { kind: 'add', place: stay.value.place, startsOn: day, endsOn };
 }
@@ -2387,6 +2391,53 @@ export const ROW_TRIP_FIELD_WORDS: Readonly<Record<RowTripField, string>> = { ci
 /** The trip covering the row's DATE, said under the row and on its three cells. */
 export const coveringTripWords = (stay: StayRow): string => `TRIP ${stay.place} · ${stay.starts_on} → ${stay.ends_on}`;
 export const noTripRowWords = (day: string): string => `no trip covers ${day} — a ${headWordOf('city')} typed in the row is written as a trip, ${day} to`;
+/** HANDOFF-01 (Alex, 2026-11-30): the row's place boxes as a trip holds them — its place's three parts (stay.ts placeParts), a part it has none of an empty box; on a day no trip covers, three empty boxes. */
+export const rowTripBoxesOf = (covering: StayRow | null): Pick<RowTripDraft, 'city' | 'region' | 'country'> => {
+  if (covering === null) return { city: '', region: '', country: '' };
+  const parts = placeParts(covering.place);
+  return { city: parts.city, region: parts.region === null ? '' : parts.region, country: parts.country === null ? '' : parts.country };
+};
+/** HANDOFF-01: a trip the row writes — its place and its two days; handOff when the trip covering DATE gives up that day (the stays POST's handOff). */
+export interface RowTripAdd {
+  readonly place: string;
+  readonly startsOn: string;
+  readonly endsOn: string;
+  readonly handOff?: true;
+}
+/** HANDOFF-01: what the row's trip does, and the line's words for it — said before any save. */
+export type RowTripPlan =
+  | { readonly kind: 'none'; readonly words: string }
+  | { readonly kind: 'add'; readonly add: RowTripAdd; readonly words: string }
+  | { readonly kind: 'same'; readonly stay: StayRow; readonly words: string }
+  | { readonly kind: 'handOff'; readonly add: RowTripAdd; readonly words: string }
+  | { readonly kind: 'refused'; readonly field: RowTripField; readonly message: string; readonly words: string };
+/**
+ * HANDOFF-01 (Alex, 2026-11-30 — "those cells should not have locked"): THE ROW'S TRIP, PLANNED. On a day no trip covers (coveringStay over the
+ * trips read): the boxes read as before (rowTripInput) — nothing typed, none; a place, a trip to add; a box refused, by name — the line says
+ * noTripRowWords as it did. On a day a trip covers: the boxes as it holds them (rowTripBoxesOf — or all three emptied) join it, the line saying
+ * coveringTripWords; a changed place is read by rowTripInput (its refusals, by name) and then by the hand-off rule (stay.ts handOffOf): the
+ * covering trip's own place joins it; its last day, or a one-day trip, hands the day off — the line saying what will be written; any other day
+ * is refused on CITY, in the rule's words. Each place compared is read the one way (stay.ts placeKey).
+ */
+export function rowTripPlan(trip: RowTripDraft, day: string, stays: readonly StayRow[]): RowTripPlan {
+  const covering = coveringStay(stays, day);
+  if (covering === null) {
+    const read = rowTripInput(trip, day);
+    if (read.kind === 'refused') return { kind: 'refused', field: read.field, message: read.message, words: noTripRowWords(day) };
+    if (read.kind === 'none') return { kind: 'none', words: noTripRowWords(day) };
+    return { kind: 'add', add: { place: read.place, startsOn: read.startsOn, endsOn: read.endsOn }, words: noTripRowWords(day) };
+  }
+  const typed = rowTripPlaceOf(trip);
+  if (typed === '' || placeKey(typed) === placeKey(rowTripPlaceOf(rowTripBoxesOf(covering)))) return { kind: 'same', stay: covering, words: coveringTripWords(covering) };
+  const read = rowTripInput(trip, day);
+  if (read.kind === 'refused') return { kind: 'refused', field: read.field, message: read.message, words: read.message };
+  if (read.kind === 'none') throw new Error(`ledger: the row's boxes make the place ${JSON.stringify(typed)}, yet read as none`);
+  const plan = handOffOf(stays, read.place, day, read.endsOn);
+  if (plan.kind === 'same') return { kind: 'same', stay: plan.stay, words: coveringTripWords(plan.stay) };
+  if (plan.kind === 'shorten' || plan.kind === 'replace') return { kind: 'handOff', add: { place: read.place, startsOn: day, endsOn: read.endsOn, handOff: true }, words: plan.words };
+  if (plan.kind === 'refused') return { kind: 'refused', field: 'city', message: plan.words, words: plan.words };
+  throw new Error(`ledger: the trip ${covering.id} covers ${day}, yet the hand-off rule finds none there — both read one list of trips`);
+}
 /** The five cells the rule works out once the row is saved — WENT, COA, VARIANCE, MATCH, UNDER / OVER: the sheet's blank, and why. */
 export const ROW_LATER_MARK = BLANK;
 export const ROW_LATER_WORDS = 'filled when the row is saved — the rule works it out, as on every row';
