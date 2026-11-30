@@ -27,7 +27,7 @@ import {
   type LedgerEditing, type LedgerInput, type LedgerRecordInput, type LedgerRecordingTaken, type LedgerSheetRow, type LedgerVendorRow, type TypedColumn,
   CHARGE_HAS_RECORD_WORDS, END_AT_START_WORDS, END_NEEDS_START_WORDS, ITEMS_CELL_NO_VENDOR_WORDS, LINE_CELLS, NAME_LONG_WORDS, ONE_OFF_NAME_MAX, PLAN_CELLS, RECORD_ON_OWN_ROW_WORDS, REPEATING_DATE_WORDS,
   TAG_NEEDS_VENDOR_WORDS, VENDORS_LOADING_WORDS, isRecordCell, nameNotPutBackWords, planCellWrite, requiredWords, timeTypedWords, vendorAddedNotSetWords, type LedgerEditingPlan, type LedgerPlanRow,
-  DELETE_ROW_WORDS, DELETE_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, REPEATING_ROW_WORDS, deleteDayQuestion, deleteOneOffQuestion, deleteRecordQuestion, rowDeleteOf, // ROW-01 (2026-11-29): a repeating plan's ✕ asks to remove its day, or it and every day after (deleteDayQuestion) — refused in REPEATING_ROW_WORDS in its PART 1, deletePlanQuestion until then
+  DELETE_ROW_WORDS, DELETE_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, REPEATING_ROW_WORDS, REPEATING_WHOLE_WORDS, deleteDayQuestion, deleteOneOffQuestion, deleteRecordQuestion, rowDeleteOf, // ROW-01 (2026-11-29): a repeating plan's ✕ asks to remove its day, or it and every day after (deleteDayQuestion) — refused in REPEATING_ROW_WORDS in its PART 1, deletePlanQuestion until then
 } from '../operations/ledger';
 import { VENDORS_NO_LIST_WORDS, vendorsUnreadWords } from '../operations/pasteRows';
 import { readLedger } from '../../components/workbench/operations/ledger/ledgerReads';
@@ -233,7 +233,7 @@ test('E5 the box is ONE renderer — ColumnBox — drawn by the blank row under 
 test('E6 the frame: the open cell is React state — one at a time — opened on a click where its row’s entries allow; Enter saves, Tab saves then opens the next cell that opens, Esc puts it back, leaving saves only a change; the line beneath names the column, its reach and the keys; nothing is stored', () => {
   const s = code(SECTION);
   assert.match(s, /const editing: Readonly<Record<string, LedgerEditing>> = answer !== null && answer\.read\.ok \? answer\.read\.value\.editing : \{\};/, '`editing` read from the answer');
-  assert.match(s, /const \{ open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked \} = useCellFrame\(rows, recording, editing, \(day\) => \{ setWrites\(\(n\) => n \+ 1\); announceDayWritten\(day\); \}\);/, 'an accepted save reads the span again and announces the day'); // ROW-01 (2026-11-29): and the ✕'s target (deleteOf) — the red line draws delete only for a ✕ that is not refused
+  assert.match(s, /const \{ open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked, asked, answerDay \} = useCellFrame\(rows, recording, editing, \(day\) => \{ setWrites\(\(n\) => n \+ 1\); announceDayWritten\(day\); \}\);/, 'an accepted save reads the span again and announces the day'); // ROW-01 (2026-11-29): and the ✕'s target (deleteOf) — the red line draws delete only for a ✕ that is not refused
   const frame = s.slice(s.indexOf('function useCellFrame('));
   assert.match(frame, /const \[open, setOpen\] = useState<OpenCell \| null>\(null\);/, 'ONE open cell: its row’s key and its column, or none');
   assert.match(s, /type OpenCell = \{ readonly key: string; readonly column: TypedColumn \};/);
@@ -251,7 +251,7 @@ test('E6 the frame: the open cell is React state — one at a time — opened on
   assert.match(frame, /if \(!saved\.ok\) \{ refusedRef\.current = typed; setCellRefusal\(saved\.words\); return false; \}\n\s*setOpenCell\(null\);\n\s*written\(row\.day\);/, 'refused: the words, the box open with the text; accepted: closed, and the day told');
   // Tab's next cell — the next one to the right on the row that opens.
   const recorded = rowOf('Morning Gym', THU, true)[0];
-  assert.deepEqual(opensWhich(recorded), TYPED_COLUMNS.filter((c) => c !== 'date' && c !== 'book' && !(PLAN_CELLS as readonly TypedColumn[]).includes(c)), 'ROW-01 (2026-11-29): a repeating plan’s recorded row saves its trip’s, its vendor’s and its record’s cells — DATE, its own cells and ENTITY refused, one row is one row (EDIT-02, 2026-11-28: every cell but DATE until then)'); assert.deepEqual(['description', 'vendor', 'instagramTag', 'went', 'stars', 'actual', 'notes'].filter((c) => !opensWhich(recorded).includes(c as TypedColumn)), [], 'a held record: ITEMS is its note; PART 3: its plan repeats — VENDOR and its tag open, the plan’s own cells do not');
+  assert.deepEqual(opensWhich(recorded), TYPED_COLUMNS.filter((c) => !(['date', 'book', 'endDate', 'subAccountName', 'coversFrom', 'coversTo'] as readonly TypedColumn[]).includes(c)), 'ROW-02 (2026-11-30) (PART 2): and START, END, LOCATION, RECURRING, FREQUENCY, CATEGORY and BUDGET — they ask which days; END DATE, ENTITY and its TYPE (its routine’s own name) the whole plan’s, COVERS as it was (every plan cell refused until then) · ROW-01 (2026-11-29): a repeating plan’s recorded row saves its trip’s, its vendor’s and its record’s cells — DATE, its own cells and ENTITY refused, one row is one row (EDIT-02, 2026-11-28: every cell but DATE until then)'); assert.deepEqual(['description', 'vendor', 'instagramTag', 'went', 'stars', 'actual', 'notes'].filter((c) => !opensWhich(recorded).includes(c as TypedColumn)), [], 'a held record: ITEMS is its note; PART 3: its plan repeats — VENDOR and its tag open, the plan’s own cells do not');
   assert.equal(nextOpeningColumn('went'), 'stars'); // EDIT-02 (2026-11-28): every typed cell opens — Tab goes to the next typed column
   assert.equal(nextOpeningColumn('actual'), 'notes');
   assert.equal(nextOpeningColumn('notes'), null, 'none to the right: it closes');
@@ -404,7 +404,7 @@ test('E9 (re-pointed by EDIT-02 (2026-11-28) — every typed cell opens on every
   assert.deepEqual(closedOf(dinner), { description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS });
   // A day of a repeating plan — its row with no record, and its recorded row: DATE, and — ROW-01 (2026-11-29) — its own cells and ENTITY, each in REPEATING_ROW_WORDS
   // (every cell saved, its reach every row of the plan, but DATE until then); ahead, ITEMS on its every-day vendor too.
-  const repeating = Object.fromEntries([...PLAN_CELLS, 'book'].map((c) => [c, REPEATING_ROW_WORDS('Morning Gym')]));
+  const repeating = { endDate: REPEATING_WHOLE_WORDS('Morning Gym', 'END DATE'), subAccountName: REPEATING_WHOLE_WORDS('Morning Gym', 'TYPE'), book: REPEATING_WHOLE_WORDS('Morning Gym', 'ENTITY'), coversFrom: REPEATING_ROW_WORDS('Morning Gym'), coversTo: REPEATING_ROW_WORDS('Morning Gym') }; // ROW-02 (2026-11-30) (PART 2): START, END, LOCATION, CATEGORY, BUDGET, RECURRING and FREQUENCY ask which days (row02.test.ts); END DATE, ENTITY and TYPE — its routine's own name, no line of its own — the whole plan's; COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then
   assert.deepEqual(closedOf(gymFri), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating, description: REPEATING_ROW_WORDS('Morning Gym') }, `${gymFri.key}: one row is one row`);
   assert.deepEqual(closedOf(gymThu), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating }, `${gymThu.key}: ITEMS is its record’s note`);
   assert.ok(!opensWhich(gymFri).includes('description'), 'ROW-01 (2026-11-29): ITEMS on a row with no record, ahead, would write the plan’s every-day vendor row — refused (the planned items, with its vendor, until then)');
@@ -589,7 +589,7 @@ test('E13 the writers file: patchRoutine, patchLine and clearVendor through the 
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'one request in the file');
   assert.match(w, /async function send\(method: 'POST' \| 'PATCH' \| 'DELETE', url: string, body: unknown\)/);
   assert.match(w, /readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'setVendor: an instant, or none — every occurrence');
-  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine', 'removeDay', 'makePlan', 'addExpenseAccount'], 'after the seven that stood — PART 4’s deleteRoutine, then ROW-01’s removeDay (2026-11-29), then SHEET-02’s makePlan (2026-11-29), then SHEET-03’s addExpenseAccount (2026-11-29) last'); // SHEET-03 (2026-11-29) (PART 4): addExpenseAccount last — makePlan until then
+  assert.deepEqual([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).slice(7), ['patchRoutine', 'patchLine', 'clearVendor', 'readVendors', 'deleteRoutine', 'removeDay', 'makePlan', 'addExpenseAccount', 'splitDay'], 'after the seven that stood — PART 4’s deleteRoutine, then ROW-01’s removeDay (2026-11-29), then SHEET-02’s makePlan (2026-11-29), then SHEET-03’s addExpenseAccount (2026-11-29), then ROW-02’s splitDay (2026-11-30) last'); // SHEET-03 (2026-11-29) (PART 4): addExpenseAccount last — makePlan until then
   let run = await standIn([OK], async () => patchRoutine('lunch', { location_class: 'homebase' }));
   assert.deepEqual([run.result, ...run.sent], [{ ok: true, value: null }, { url: '/api/operations/routines/lunch', method: 'PATCH', body: { location_class: 'homebase' } }]);
   run = await standIn([[400, { error: 'Validation', field: 'activity', message: 'activity cannot be empty' }]], async () => patchLine('lunch-line', { activity: ' ' }));
@@ -621,8 +621,8 @@ test('E14 the ✕’s answers, by the row’s entries: a one-off — this row, w
   // day after (its PART 1: { kind: 'refused', words: REPEATING_ROW_WORDS('Morning Gym') }; until then the plan, every row of it: { kind: 'routine', routineId: 'gym',
   // question: 'delete the plan "Morning Gym" — every row of it, before and after this day, with their records and vendors?' }).
   assert.deepEqual([del(gymFri), del(gymThu)], [
-    { kind: 'day', routineId: 'gym', day: FRI, question: 'Morning Gym on 2027-03-05 is a day of the plan "Morning Gym" — remove this day, or this day and every day after? What those days hold — their records and their own vendors — goes with them; the days before stay.' },
-    { kind: 'day', routineId: 'gym', day: THU, question: deleteDayQuestion('Morning Gym', THU, 'Morning Gym') },
+    { kind: 'day', routineId: 'gym', day: FRI, question: 'Morning Gym on 2027-03-05 is a day of the plan "Morning Gym" — remove this day, or this day and every day after? What those days hold — their records and their own vendors — goes with them; the days before stay.', whole: null },
+    { kind: 'day', routineId: 'gym', day: THU, question: deleteDayQuestion('Morning Gym', THU, 'Morning Gym'), whole: null }, // ROW-02 (2026-11-30) (PART 2): `whole` — neither day is the plan's first (absent until then)
   ]);
   // No plan and a held record: the record, by its id.
   const kioskHeld = takenOf(kiosk).held;
@@ -671,7 +671,7 @@ test('E15 the ✕ asks in place and only then deletes — the routine through th
   // The writer: the routines DELETE, through the one helper — at the file's end.
   const w = code(WRITERS);
   assert.match(w, /export async function deleteRoutine\(routineId: string\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('DELETE', `\/api\/operations\/routines\/\$\{routineId\}`, undefined\);/);
-  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'addExpenseAccount'); // SHEET-03 (2026-11-29) (PART 4): addExpenseAccount last — makePlan until then · SHEET-02 (2026-11-29) (PART 3): makePlan last — removeDay until then · ROW-01 (2026-11-29): deleteRoutine was last until then
+  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'splitDay'); // ROW-02 (2026-11-30) (PART 2): splitDay last — addExpenseAccount until then · SHEET-03 (2026-11-29) (PART 4): addExpenseAccount last — makePlan until then · SHEET-02 (2026-11-29) (PART 3): makePlan last — removeDay until then · ROW-01 (2026-11-29): deleteRoutine was last until then
   assert.match(w, /export async function removeDay\(routineId: string, day: string, after: boolean\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('PATCH', `\/api\/operations\/routines\/\$\{routineId\}`, \{ remove: \{ day, after \} \}\);/, 'ROW-01: removeDay — the routines PATCH, its body the remove alone');
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
   // THE ✕: the DAY cell starts with it — the app's faint chip, red on hover and focus — on a row that has something to delete.
@@ -687,7 +687,7 @@ test('E15 the ✕ asks in place and only then deletes — the routine through th
   assert.match(frame, /const done = await deleteRow\(target, after\);\n\s*if \(!done\.ok\) \{ setAsking\(\{ key: row\.key, refusal: done\.words \}\); return; \}\n\s*setAsking\(null\);\n\s*written\(row\.day\);/, 'refused: the words, nothing changed; accepted: the span read again and the day told');
   assert.equal((frame.match(/deleteRow\(/g) ?? []).length, 1, 'the one delete — behind the question');
   // One question at a time: ONE state; a cell opening closes it; so does its row leaving the sheet.
-  assert.match(frame, /const \[asking, setAsking\] = useState<\{ readonly key: string; readonly refusal: string \| null \} \| null>\(null\);/);
+  assert.match(frame, /const \[asking, setAsking\] = useState<\{ readonly key: string; readonly refusal: string \| null; readonly whole\?: boolean \} \| null>\(null\);/); // ROW-02 (2026-11-30) (PART 2): `whole` — every day after on a plan's first day, asked again (absent until then)
   assert.match(frame, /if \(next !== null\) setAsking\(null\);/, 'opening a cell closes the question');
   assert.match(frame, /setAsking\(\(held\) => \(held === null \|\| rows\.some\(\(r\) => r\.key === held\.key\) \? held : null\)\);/);
   // No browser pop-up, nothing stored — in the frame, the leaf or the writers.

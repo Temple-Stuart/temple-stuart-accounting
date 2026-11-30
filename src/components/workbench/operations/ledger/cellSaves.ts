@@ -37,7 +37,7 @@ import { pastedVendorOf, type PasteVendor } from '@/lib/operations/pasteRows';
 import type { StopRecordRow } from '@/lib/operations/stopRecord';
 import { clearStopRecord, setStopRecord } from '../stops/stopWrites';
 import { changeStay, createStay } from '../stays/stayWrites';
-import { addVendor, clearVendor, deleteRoutine, makePlan, patchLine, patchRoutine, readVendors, removeDay, setLineMinutes, setVendor, setVendorTag, type WriteAnswer } from './ledgerWrites';
+import { addVendor, clearVendor, deleteRoutine, makePlan, patchLine, patchRoutine, readVendors, removeDay, setLineMinutes, setVendor, setVendorTag, splitDay, type WriteAnswer } from './ledgerWrites';
 
 /** A cell's save: accepted, or refused in words. */
 export type CellSave = { readonly ok: true } | { readonly ok: false; readonly words: string };
@@ -90,7 +90,17 @@ async function writePlan(write: PlanCellWrite): Promise<CellSave> {
     case 'tag': return savedOf(await setVendorTag(write.vendorId, write.tag));
     case 'items': return savedOf(await setVendor({ ...write.address, vendorId: write.vendorId, items: write.items }));
     case 'plan': { const made = await makePlan(write.routineId, write.body); return made.ok ? { ok: true } : { ok: false, words: made.nameTaken ? planNameTakenWords(write.type) : made.words }; } // SHEET-02 (2026-11-29) (PART 3): a one-off made a plan — a taken name said by the row's TYPE
+    case 'split': return savedOf(await splitDay(write.routineId, { day: write.day, reach: write.reach, change: write.change })); // ROW-02 (2026-11-30) (PART 2): a day of a repeating plan split off — the routines PATCH's split
     default: { const none: never = write; throw new Error(`cellSaves: no writer for ${JSON.stringify(none)}`); }
+  }
+}
+
+/** ROW-02 (2026-11-30) (PART 2): an answer to a day's question — the write it names (the split; on the plan's first day, every day after, the cell's own write to the whole plan) through its writer. A refusal is the route's words, nothing changed then; a request that never reached the route, its words too. */
+export async function saveDayCell(write: PlanCellWrite): Promise<CellSave> {
+  try {
+    return await writePlan(write);
+  } catch (error) {
+    return { ok: false, words: wordsOf(error) };
   }
 }
 

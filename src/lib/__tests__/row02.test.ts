@@ -5,13 +5,23 @@
  * PART 1 — THE SPLIT: the pure rule (src/lib/operations/splitDays.ts — readSplit, splitDays, splitColumns), the line PATCH's two rules moved to
  * routineInput.ts, the completions' carry (routineCompletion.ts carryCompletions), the routines PATCH's split read as the repo reads its routes,
  * and the vendor law's fifth and sixth exceptions.
+ * PART 2 — THE SHEET ASKS: a day of a repeating plan's START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY (ledger.ts dayCellAsk,
+ * planFirstDayOf, cellOpens, rowDeleteOf), their writes (cellSaves.ts saveDayCell, ledgerWrites.ts splitDay) and the sheet's frame (LedgerSection.tsx).
  *
  * Made-up rows only: "Morning Swim", a weekly plan (Mon, Wed and Fri at 07:00, from Monday 2027-03-01), in a zone that is UTC the year round.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { code, comments } from '../sourceText';
-import { FREQUENCY_SKIPS_DAY_WORDS } from '../operations/ledger';
+import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
+import { buildRoutineOpenLines } from '../budget/openLines';
+import type { RoutineWords } from '../budget/planLines';
+import {
+  CHANGE_DAY_QUESTION, CHANGE_DAY_WORDS, DAY_CELLS, END_AT_START_WORDS, FREQUENCY_SKIPS_DAY_WORDS, ITEMS_CELL_NO_VENDOR_WORDS, NAME_LONG_WORDS, ONE_OFF_NAME_MAX, ONE_TIME_WORDS, RECURRING_WORDS, REMOVE_DAYS_AFTER_WORDS,
+  REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, REPEATING_WHOLE_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS, WHOLE_PLAN_QUESTION, cellOpens, dayCellAsk, deleteDayQuestion, frequencyRuleOf, frequencyUnreadWords, headWordOf, ledgerOf,
+  planCellWrite, planFirstDayOf, planMinutesOf, requiredWords, routineClocksOf, routineSchedulesOf, rowDeleteOf, timeTypedWords,
+  type DayCellAsk, type DaySplitChange, type LedgerEditingPlan, type LedgerSheetRow, type PlanCellWrite, type TypedColumn,
+} from '../operations/ledger';
 import type { PlanBook } from '../operations/planMoney';
 import { notPlannedDayWords } from '../operations/removeDays';
 import { carryCompletions } from '../operations/routineCompletion';
@@ -21,6 +31,8 @@ import {
   LINE_CHANGE_KEYS, ONE_OFF_SPLIT_WORDS, ROUTINE_CHANGE_KEYS, SPLIT_ALONE_WORDS, SPLIT_BODY_WORDS, SPLIT_FIRST_DAY_WORDS, SplitRefused, changeCarriesMoney, readSplit, splitColumns, splitDays,
   splitRoutineName, splitTwiceWords, type SplitAsk, type SplitPlanLine, type SplitPlanRow, type SplitSchedule,
 } from '../operations/splitDays';
+import { deleteRow, saveDayCell } from '../../components/workbench/operations/ledger/cellSaves';
+import { splitDay } from '../../components/workbench/operations/ledger/ledgerWrites';
 
 const ROUTE = 'src/app/api/operations/routines/[id]/route.ts';
 const LINE_ROUTE = 'src/app/api/operations/routines/steps/[stepId]/route.ts';
@@ -363,4 +375,299 @@ test('P1-T9 the vendor law, edited in place (11,254 lines): SIX exceptions; the 
   assert.ok(law.includes("(and, inside a split of a plan’s day by the same route alone, a moved day’s own row carried to the new routine — routine_id, step_id and occurrence_at, by id — and the new routine’s line given the vendor and items of the plan’s every-day row, once each — ROW-02)"));
   // The link law unchanged: the route moves a link only in its rekey; the split reads links and writes none.
   assert.equal((route.match(/planned_item_links\.update\(\{ where: \{ id: l\.id \}, data: \{ target_instant: to \} \}\)/g) ?? []).length, 1);
+});
+
+// ── PART 2 — THE SHEET ASKS: THIS DAY ONLY, OR THIS DAY AND EVERY DAY AFTER ──
+
+const SHEET_RULES = 'src/lib/operations/ledger.ts';
+const SECTION = 'src/components/workbench/operations/ledger/LedgerSection.tsx';
+const SAVES = 'src/components/workbench/operations/ledger/cellSaves.ts';
+const WRITERS = 'src/components/workbench/operations/ledger/ledgerWrites.ts';
+const MON = '2027-03-01'; // Morning Swim's first day — the first its rule falls on from its start
+const WED = '2027-03-03';
+/** A routine's clock as the database's @db.Time reads into JSON. */
+const timeJson = (hhmm: string): string => `1970-01-01T${hhmm}:00.000Z`;
+/** Morning Swim on the sheet — its rule and zone as above, 07:00 to 08:00, from Monday 2027-03-01, in the personal book. */
+const swimPlan = (over: Partial<RoutinePlanInput>): RoutinePlanInput => ({
+  id: 'swim', name: 'Morning Swim', scheduleRrule: SWIM_RULE, entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: MON, endDate: null, covers: null, removedDays: [],
+  budgetAmount: null, coaCode: null, steps: [], startTime: timeJson('07:00'), endTime: timeJson('08:00'), role: 'place', ...over,
+});
+/** With a line of its own — 12.50 on Travel, 60 minutes; with none — the 12.50 on the routine itself. */
+const WITH_LINE = swimPlan({ steps: [{ id: 'swim-line', stepOrder: 0, budgetAmount: 12.5, coaCode: '6400', durationMinutes: 60, timeOfDay: null }] });
+const NO_LINE = swimPlan({ budgetAmount: 12.5, coaCode: '6400' });
+type Sheet = ReturnType<typeof ledgerOf>;
+/** Monday to Friday on the sheet, its clock the Friday before — every row ahead, nothing recorded, no vendor. */
+const sheetOf = (plan: RoutinePlanInput): Sheet => {
+  const built = buildRoutineBudgetLines([plan], MON, FRI);
+  const opened = buildRoutineOpenLines([plan], MON, FRI);
+  const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
+  return ledgerOf({
+    from: MON, to: FRI, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, false]]), clocks: routineClocksOf([plan]),
+    schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors: [], stays: [],
+    accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }, { entityId: 'P', code: '6450', name: 'Ferries' }], books: [{ id: 'P', entityType: 'personal' }],
+  });
+};
+const SWIM_SHEET = sheetOf(WITH_LINE);
+const BARE_SHEET = sheetOf(NO_LINE);
+/** Morning Swim's row on a day, and its plan entry. */
+const swimOn = (sheetIn: Sheet, day: string): { readonly row: LedgerSheetRow; readonly plan: LedgerEditingPlan } => {
+  const row = sheetIn.sheet.find((r) => r.description === 'Morning Swim' && r.day === day) ?? assert.fail(`no Morning Swim row on ${day}`);
+  const plan = sheetIn.editing[row.key];
+  if (!plan.plan) return assert.fail(`${row.key} has no plan`);
+  return { row, plan };
+};
+const split = (day: string, reach: 'day' | 'after', change: DaySplitChange | null): PlanCellWrite => ({ to: 'split', routineId: 'swim', day, reach, change });
+const QUESTION = (day: string): string => CHANGE_DAY_QUESTION('Morning Swim', day, 'Morning Swim');
+/** The six's answers on a day that is not the first: this day only, then this day and every day after — each the split, the change on it. */
+const bothSplits = (day: string, change: DaySplitChange): DayCellAsk => ({
+  ok: true, question: QUESTION(day), answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split(day, 'day', change) }, { reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: split(day, 'after', change) }],
+});
+/** Each of the six with a value it takes, and the change it makes on a plan with its line. */
+const LINED: readonly (readonly [TypedColumn, string, DaySplitChange])[] = [
+  ['start', '09:30', { to: 'routine', body: { start_time: '09:30' } }],
+  ['end', '08:30', { to: 'minutes', lineId: 'swim-line', minutes: 90 }],
+  ['location', 'travel', { to: 'routine', body: { location_class: 'travel' } }],
+  ['accountName', '6450', { to: 'line', lineId: 'swim-line', body: { coa_code: '6450' } }],
+  ['subAccountName', 'Lap Swim', { to: 'line', lineId: 'swim-line', body: { activity: 'Lap Swim' } }],
+  ['budget', '14.25', { to: 'line', lineId: 'swim-line', body: { budget_amount: '14.25' } }],
+];
+const answersOf = (row: LedgerSheetRow, plan: LedgerEditingPlan, column: TypedColumn, typed: string) => {
+  const said = dayCellAsk(row, plan, column, typed);
+  if (said === null || !said.ok) return assert.fail(`${column} ${JSON.stringify(typed)} asked nothing`);
+  return said.answers;
+};
+type Sent = { readonly url: string; readonly method: string; readonly body: unknown };
+/** A stand-in fetch (row01.test.ts's): every request recorded, each answered in turn from the queue handed in — and every answer queued is asked for. */
+async function standIn<T>(queue: readonly (readonly [number, unknown])[], run: () => Promise<T>): Promise<{ readonly result: T; readonly sent: readonly Sent[] }> {
+  const g = globalThis as unknown as { fetch: unknown };
+  const real = g.fetch;
+  const sent: Sent[] = [];
+  const left = [...queue];
+  g.fetch = async (url: string, init?: RequestInit) => {
+    sent.push({ url, method: init?.method ?? 'GET', body: init?.body === undefined ? null : JSON.parse(String(init.body)) });
+    const next = left.shift();
+    if (next === undefined) throw new Error(`no answer queued for ${url}`);
+    return new Response(JSON.stringify(next[1]), { status: next[0], headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const result = await run();
+    assert.equal(left.length, 0, 'every queued answer was asked for');
+    return { result, sent };
+  } finally {
+    g.fetch = real;
+  }
+}
+const thrown = (run: () => unknown): string => { try { run(); } catch (error) { return error instanceof Error ? error.message : String(error); } return assert.fail('it did not throw'); };
+
+// ── PART 2 · T1 THE SIX ASK, THEIR VALUE READ FIRST ─────────────────────────
+
+test('P2-T1 on a day of a repeating plan START, END, LOCATION, CATEGORY, TYPE and BUDGET each ask — the typed value read first, as on a one-off (planCellWrite’s own reading; a refusal said, nothing asked), then this day only or this day and every day after, each the routines PATCH’s split with the cell’s own write as its change, its name dropped — exactly the body the route reads', () => {
+  assert.equal(QUESTION(FRI), 'Morning Swim on 2027-03-05 is a day of the plan "Morning Swim" — change this day only, or this day and every day after?');
+  assert.deepEqual([...DAY_CELLS].map((c) => headWordOf(c)), ['START TIME', 'END TIME', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET']);
+  // With its line: START and LOCATION the routine's; END the line's minutes (its length from START — 07:00 to 08:30); CATEGORY, TYPE and BUDGET the line's.
+  const fri = swimOn(SWIM_SHEET, FRI);
+  for (const [column, typed, change] of LINED) assert.deepEqual(dayCellAsk(fri.row, fri.plan, column, typed), bothSplits(FRI, change), column);
+  // With no line: each the routine's own field — END its end_time.
+  const bare = swimOn(BARE_SHEET, FRI);
+  const unlined: readonly (readonly [TypedColumn, string, DaySplitChange])[] = [
+    ['start', '09:30', { to: 'routine', body: { start_time: '09:30' } }], ['end', '08:30', { to: 'routine', body: { end_time: '08:30' } }], ['location', 'travel', { to: 'routine', body: { location_class: 'travel' } }],
+    ['accountName', '6450', { to: 'routine', body: { coa_code: '6450' } }], ['budget', '14.25', { to: 'routine', body: { budget_amount: '14.25' } }],
+  ];
+  for (const [column, typed, change] of unlined) assert.deepEqual(dayCellAsk(bare.row, bare.plan, column, typed), bothSplits(FRI, change), `no line: ${column}`);
+  // The cell's own write, its name dropped: START on a one-off renames it by its clock; the split names the new routine itself.
+  assert.deepEqual(planCellWrite(fri.row, { ...fri.plan, once: true }, 'start', '09:30'), { ok: true, write: { to: 'routine', routineId: 'swim', body: { start_time: '09:30', name: 'Morning Swim · 2027-03-05 09:30' } } });
+  // Read first: each refusal the one-off's own, in its words — nothing asked.
+  const refusals: readonly (readonly [TypedColumn, string, string])[] = [
+    ['start', 'nine', timeTypedWords('nine')], ['end', '07:00', END_AT_START_WORDS], ['end', 'late', timeTypedWords('late')], ['subAccountName', '   ', requiredWords('name')],
+    ['subAccountName', 'L'.repeat(ONE_OFF_NAME_MAX + 1), NAME_LONG_WORDS], ['frequency', 'FREQ=WEEKLY;BYDAY=TU', FREQUENCY_SKIPS_DAY_WORDS(frequencyWords('FREQ=WEEKLY;BYDAY=TU;BYHOUR=7;BYMINUTE=0;BYSECOND=0', FRI), FRI)],
+    ['frequency', 'weekly', frequencyUnreadWords('weekly')], ['frequency', '', requiredWords('frequency')],
+  ];
+  for (const [column, typed, words] of refusals) {
+    assert.deepEqual(dayCellAsk(fri.row, fri.plan, column, typed), { ok: false, words }, `${column} ${JSON.stringify(typed)}`);
+    assert.deepEqual(planCellWrite(fri.row, { ...fri.plan, once: true }, column, typed), { ok: false, words }, `${column}: the one-off's own refusal`);
+  }
+  // The route reads every split the sheet sends exactly as sent (splitDays.ts readSplit) — the sheet's change and the route's body are one shape.
+  for (const [column, typed] of [...LINED, ...unlined.map(([c, t]) => [c, t] as const)]) {
+    for (const a of answersOf(fri.row, fri.plan, column, typed)) {
+      if (a.write.to !== 'split') return assert.fail(`${column} ${a.reach}: not the split`);
+      assert.deepEqual(readSplit({ day: a.write.day, reach: a.write.reach, change: a.write.change }), { ok: true, ask: { day: a.write.day, reach: a.write.reach, change: a.write.change } }, `${column} ${a.reach}`);
+    }
+  }
+});
+
+// ── PART 2 · T2 THE TWO BUTTONS · RECURRING ALONE · FREQUENCY ALONE ─────────
+
+test('P2-T2 the answers: each of the six two buttons — this day only, then this day and every day after; RECURRING to one-time asks this day only alone (the day split off, no change); FREQUENCY asks this day and every day after alone (its rule read at the row’s clock, on its day); a cell outside them, a one-off and a row with no plan ask nothing', () => {
+  const fri = swimOn(SWIM_SHEET, FRI);
+  for (const [column, typed] of LINED) assert.deepEqual(answersOf(fri.row, fri.plan, column, typed).map((a) => [a.reach, a.words]), [['day', 'this day only'], ['after', 'this day and every day after']], column);
+  assert.deepEqual([CHANGE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS], ['this day only', 'this day and every day after']);
+  // RECURRING: one-time is this day only — the day split off as its own one-off, nothing else changed.
+  assert.deepEqual(dayCellAsk(fri.row, fri.plan, 'recurring', ONE_TIME_WORDS), { ok: true, question: QUESTION(FRI), answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split(FRI, 'day', null) }] });
+  assert.equal(thrown(() => dayCellAsk(fri.row, fri.plan, 'recurring', RECURRING_WORDS)), 'ledger: RECURRING on a day of the plan "Morning Swim" — it is recurring; "recurring" changes nothing');
+  // FREQUENCY: the plan from this day on — its rule compiled at the row's clock and day, the routines PATCH's custom cadence.
+  const fridays = 'FREQ=WEEKLY;BYDAY=FR;BYHOUR=7;BYMINUTE=0;BYSECOND=0';
+  assert.deepEqual(frequencyRuleOf('FREQ=WEEKLY;BYDAY=FR', '07:00', FRI), { ok: true, rule: fridays });
+  const cadence: DaySplitChange = { to: 'routine', body: { cadence_mode: 'custom', custom_rrule: fridays } };
+  assert.deepEqual(dayCellAsk(fri.row, fri.plan, 'frequency', 'FREQ=WEEKLY;BYDAY=FR'), { ok: true, question: QUESTION(FRI), answers: [{ reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: split(FRI, 'after', cadence) }] });
+  assert.deepEqual(readSplit({ day: FRI, reach: 'after', change: cadence }), { ok: true, ask: { day: FRI, reach: 'after', change: cadence } });
+  // Nothing else asks: every other cell, a one-off's cells, a row with no plan.
+  const asking: readonly TypedColumn[] = [...DAY_CELLS, 'recurring', 'frequency'];
+  for (const column of TYPED_COLUMNS.filter((c) => !asking.includes(c))) assert.equal(dayCellAsk(fri.row, fri.plan, column, 'x'), null, column);
+  assert.equal(dayCellAsk(fri.row, { ...fri.plan, once: true }, 'start', '09:30'), null, 'a one-off writes itself');
+  assert.equal(dayCellAsk(fri.row, { plan: false, words: 'no plan line', trip: null }, 'start', '09:30'), null, 'no plan');
+});
+
+// ── PART 2 · T3 THE PLAN'S FIRST DAY — EVERY DAY AFTER IS THE WHOLE PLAN ────
+
+test('P2-T3 on the plan’s first day — the first its rule falls on from its start (firstRuleDay, in its zone) — this day and every day after is the whole plan: the cell’s own write sent as it is, to the plan itself, the routine’s own fields too (Alex, 2026-11-30); this day only splits the day off as on any other; FREQUENCY changes the plan’s rule; the sheet’s first day is the route’s', () => {
+  const mon = swimOn(SWIM_SHEET, MON);
+  assert.equal(planFirstDayOf(mon.plan), MON);
+  const from = (startDate: string | null) => planFirstDayOf({ ...mon.plan, schedule: { ...mon.plan.schedule, startDate } });
+  assert.deepEqual([from('2027-02-27'), from('2027-03-02'), from(null)], [MON, WED, null], 'from a Saturday, Monday; from a Tuesday, Wednesday; with no start, none');
+  const wholes: readonly PlanCellWrite[] = [
+    { to: 'routine', routineId: 'swim', body: { start_time: '09:30' } }, { to: 'minutes', lineId: 'swim-line', minutes: 90 }, { to: 'routine', routineId: 'swim', body: { location_class: 'travel' } },
+    { to: 'line', lineId: 'swim-line', body: { coa_code: '6450' } }, { to: 'line', lineId: 'swim-line', body: { activity: 'Lap Swim' } }, { to: 'line', lineId: 'swim-line', body: { budget_amount: '14.25' } },
+  ];
+  LINED.forEach(([column, typed, change], i) => assert.deepEqual(dayCellAsk(mon.row, mon.plan, column, typed), {
+    ok: true, question: QUESTION(MON), answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split(MON, 'day', change) }, { reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: wholes[i] }],
+  }, column));
+  // With no line: the routine's own fields, to the routine.
+  const bareMon = swimOn(BARE_SHEET, MON);
+  assert.deepEqual(answersOf(bareMon.row, bareMon.plan, 'budget', '14.25')[1].write, { to: 'routine', routineId: 'swim', body: { budget_amount: '14.25' } });
+  assert.deepEqual(answersOf(bareMon.row, bareMon.plan, 'end', '08:30')[1].write, { to: 'routine', routineId: 'swim', body: { end_time: '08:30' } });
+  // FREQUENCY: the plan's own rule, from its first day; RECURRING: this day only, the first day split off.
+  const mondays = 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=7;BYMINUTE=0;BYSECOND=0';
+  assert.deepEqual(dayCellAsk(mon.row, mon.plan, 'frequency', 'FREQ=WEEKLY;BYDAY=MO'), { ok: true, question: QUESTION(MON), answers: [{ reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: { to: 'routine', routineId: 'swim', body: { cadence_mode: 'custom', custom_rrule: mondays } } }] });
+  assert.deepEqual(dayCellAsk(mon.row, mon.plan, 'recurring', ONE_TIME_WORDS), { ok: true, question: QUESTION(MON), answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split(MON, 'day', null) }] });
+  // Wednesday is not its first day: every day after is the split.
+  const wed = swimOn(SWIM_SHEET, WED);
+  assert.deepEqual(dayCellAsk(wed.row, wed.plan, 'start', '09:30'), bothSplits(WED, { to: 'routine', body: { start_time: '09:30' } }));
+  // The sheet's first day is the route's: every day after is refused by name on it alone (splitDays, PART 1) — one way to write the whole plan, not two.
+  for (const day of [MON, WED, FRI]) {
+    const routeSays = splitDays(SWIM, { day, reach: 'after' }, SWIM_RULE, []);
+    assert.equal(planFirstDayOf(swimOn(SWIM_SHEET, day).plan) === day, !routeSays.ok && routeSays.words === SPLIT_FIRST_DAY_WORDS('Morning Swim'), day);
+  }
+});
+
+// ── PART 2 · T4 END DATE, ENTITY AND A NO-LINE TYPE — THE WHOLE PLAN'S ──────
+
+test('P2-T4 END DATE, ENTITY and the TYPE of a plan with no line of its own are the whole plan’s — refused before any typing in REPEATING_WHOLE_WORDS, by their head words; COVERS FROM and COVERS TO as they were (REPEATING_ROW_WORDS), DATE in its own words; none of them asks — TYPE with no line is the frame’s error, thrown by name', () => {
+  assert.equal(REPEATING_WHOLE_WORDS('Morning Swim', 'END DATE'), 'a day of the plan "Morning Swim" — its END DATE is the whole plan\'s; it is changed on Expenses');
+  const refusedOn = (sheetIn: Sheet, day: string): Record<string, string> => {
+    const { row, plan } = swimOn(sheetIn, day);
+    return Object.fromEntries(TYPED_COLUMNS.flatMap((c) => { const refusal = cellOpens(c, row, sheetIn.recording[row.key], plan).refusal; return refusal === null ? [] : [[c, refusal]]; }));
+  };
+  const rest = { date: REPEATING_DATE_WORDS('Morning Swim'), coversFrom: REPEATING_ROW_WORDS('Morning Swim'), coversTo: REPEATING_ROW_WORDS('Morning Swim'), description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS };
+  const whole = { endDate: REPEATING_WHOLE_WORDS('Morning Swim', 'END DATE'), book: REPEATING_WHOLE_WORDS('Morning Swim', 'ENTITY') };
+  assert.deepEqual(refusedOn(SWIM_SHEET, FRI), { ...rest, ...whole }, 'with its line: the six, RECURRING and FREQUENCY open with no refusal');
+  assert.deepEqual(refusedOn(BARE_SHEET, FRI), { ...rest, ...whole, subAccountName: REPEATING_WHOLE_WORDS('Morning Swim', 'TYPE') }, 'with none: its TYPE is its name');
+  assert.deepEqual([refusedOn(SWIM_SHEET, MON), refusedOn(BARE_SHEET, MON)], [refusedOn(SWIM_SHEET, FRI), refusedOn(BARE_SHEET, FRI)], 'the first day the same');
+  // None asks; TYPE with no line never reaches the question (the frame asks the refusal first — P2-T7) and throws by name if it did.
+  const fri = swimOn(SWIM_SHEET, FRI);
+  for (const column of ['endDate', 'book', 'coversFrom', 'coversTo', 'date'] as const) assert.equal(dayCellAsk(fri.row, fri.plan, column, MON), null, column);
+  const bare = swimOn(BARE_SHEET, FRI);
+  assert.equal(thrown(() => dayCellAsk(bare.row, bare.plan, 'subAccountName', 'Lap Swim')), 'ledger: TYPE on a day of the plan "Morning Swim" is its routine\'s name — the whole plan\'s (REPEATING_WHOLE_WORDS, refused before any typing); no such cell asks');
+  // In the source: the rule's one line — ROW-01's REPEATING_ROW_WORDS for COVERS alone now.
+  const rules = code(SHEET_RULES);
+  assert.ok(rules.includes("if (!editing.once && (column === 'book' || column === 'endDate' || (column === 'subAccountName' && editing.lineId === null))) return { refusal: REPEATING_WHOLE_WORDS(editing.routineName, headWordOf(column)) }; if (!editing.once && (column === 'coversFrom' || column === 'coversTo')) return { refusal: REPEATING_ROW_WORDS(editing.routineName) };"));
+  assert.equal((rules.match(/REPEATING_ROW_WORDS\(editing\.routineName\)/g) ?? []).length, 2, 'COVERS, and ITEMS on an every-day vendor');
+});
+
+// ── PART 2 · T5 EACH ANSWER'S WRITE, THROUGH ITS WRITER ─────────────────────
+
+test('P2-T5 each answer’s write through its writer (cellSaves.ts saveDayCell): the split — the routines PATCH, { split: { day, reach, change } } alone (ledgerWrites.ts splitDay); on the first day every day after the cell’s own write — the routines PATCH or the line’s; refused, the route’s words; a request that never reached it, its words', async () => {
+  const fri = swimOn(SWIM_SHEET, FRI);
+  const mon = swimOn(SWIM_SHEET, MON);
+  // Friday's START: this day only, then every day after — each the split.
+  for (const a of answersOf(fri.row, fri.plan, 'start', '09:30')) {
+    const run = await standIn([[200, { routine: { id: 'swim-new' } }]], () => saveDayCell(a.write));
+    assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/routines/swim', method: 'PATCH', body: { split: { day: FRI, reach: a.reach, change: { to: 'routine', body: { start_time: '09:30' } } } } }], a.reach);
+  }
+  // RECURRING to one-time: the day split off, no change.
+  const once = await standIn([[200, { routine: { id: 'swim-new' } }]], () => saveDayCell(answersOf(fri.row, fri.plan, 'recurring', ONE_TIME_WORDS)[0].write));
+  assert.deepEqual(once.sent, [{ url: '/api/operations/routines/swim', method: 'PATCH', body: { split: { day: FRI, reach: 'day', change: null } } }]);
+  // Monday's every day after: the cell's own write — START the routines PATCH; END the line's minutes; CATEGORY and TYPE the line's PATCH; FREQUENCY the plan's rule.
+  const wholeSent = async (column: TypedColumn, typed: string): Promise<readonly unknown[]> => {
+    const after = answersOf(mon.row, mon.plan, column, typed).find((a) => a.reach === 'after') ?? assert.fail(column);
+    const run = await standIn([[200, {}]], () => saveDayCell(after.write));
+    return [run.result, ...run.sent];
+  };
+  assert.deepEqual(await wholeSent('start', '09:30'), [{ ok: true }, { url: '/api/operations/routines/swim', method: 'PATCH', body: { start_time: '09:30' } }]);
+  assert.deepEqual(await wholeSent('end', '08:30'), [{ ok: true }, { url: '/api/operations/routines/steps/swim-line', method: 'PATCH', body: { duration_minutes: 90 } }]);
+  assert.deepEqual(await wholeSent('accountName', '6450'), [{ ok: true }, { url: '/api/operations/routines/steps/swim-line', method: 'PATCH', body: { coa_code: '6450' } }]);
+  assert.deepEqual(await wholeSent('subAccountName', 'Lap Swim'), [{ ok: true }, { url: '/api/operations/routines/steps/swim-line', method: 'PATCH', body: { activity: 'Lap Swim' } }]);
+  assert.deepEqual(await wholeSent('frequency', 'FREQ=WEEKLY;BYDAY=MO'), [{ ok: true }, { url: '/api/operations/routines/swim', method: 'PATCH', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=7;BYMINUTE=0;BYSECOND=0' } }]);
+  // Refused: the route's words, said on the line — one request, nothing else sent.
+  const refused = await standIn([[409, { error: 'Conflict', field: 'split', message: splitTwiceWords('Morning Swim', FRI, 2) }]], () => saveDayCell(split(FRI, 'day', null)));
+  assert.deepEqual([refused.result, refused.sent.length], [{ ok: false, words: splitTwiceWords('Morning Swim', FRI, 2) }, 1]);
+  // Never reached: the request's own words.
+  const lost = await standIn([], () => saveDayCell(split(FRI, 'day', null)));
+  assert.deepEqual(lost.result, { ok: false, words: 'the request did not reach the server: no answer queued for /api/operations/routines/swim' });
+  // The writer itself: one request, the answer read the file's one way, nothing of it read back.
+  const change: DaySplitChange = { to: 'line', lineId: 'swim-line', body: { budget_amount: '14.25' } };
+  const direct = await standIn([[200, { routine: { id: 'swim-new' } }]], () => splitDay('swim', { day: WED, reach: 'after', change }));
+  assert.deepEqual([direct.result, ...direct.sent], [{ ok: true, value: null }, { url: '/api/operations/routines/swim', method: 'PATCH', body: { split: { day: WED, reach: 'after', change } } }]);
+  // In the source: the writer, its case, and the save that wraps it.
+  assert.match(code(WRITERS), /export async function splitDay\(routineId: string, split: \{ readonly day: string; readonly reach: 'day' \| 'after'; readonly change: DaySplitChange \| null \}\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('PATCH', `\/api\/operations\/routines\/\$\{routineId\}`, \{ split \}\);\n\s*if \(!answer\.ok\) return answer;\n\s*return \{ ok: true, value: null \};\n\}/);
+  const saves = code(SAVES);
+  assert.ok(saves.includes("case 'split': return savedOf(await splitDay(write.routineId, { day: write.day, reach: write.reach, change: write.change }));"));
+  assert.match(saves, /export async function saveDayCell\(write: PlanCellWrite\): Promise<CellSave> \{\n\s*try \{\n\s*return await writePlan\(write\);\n\s*\} catch \(error\) \{\n\s*return \{ ok: false, words: wordsOf\(error\) \};\n\s*\}\n\}/);
+});
+
+// ── PART 2 · T6 THE ✕ ON THE FIRST DAY ASKS AND DELETES ─────────────────────
+
+test('P2-T6 the ✕ on the plan’s first day: remove this day as ROW-01; this day and every day after asks again — the whole plan, in its own words (WHOLE_PLAN_QUESTION) — and, answered, deletes it through the routines DELETE as it stands; on a later day the ✕ is ROW-01’s, whole none', async () => {
+  const del = (sheetIn: Sheet, day: string) => { const { row, plan } = swimOn(sheetIn, day); return rowDeleteOf(row, sheetIn.recording[row.key], plan); };
+  assert.equal(WHOLE_PLAN_QUESTION('Morning Swim', MON), '"Morning Swim" starts on 2027-03-01 — this day and every day after is the whole plan: delete it, with every record and vendor it holds?');
+  const first = del(SWIM_SHEET, MON);
+  assert.deepEqual(first, { kind: 'day', routineId: 'swim', day: MON, question: deleteDayQuestion('Morning Swim', MON, 'Morning Swim'), whole: WHOLE_PLAN_QUESTION('Morning Swim', MON) });
+  assert.deepEqual(del(BARE_SHEET, MON), first, 'with no line, the same');
+  for (const day of [WED, FRI]) assert.deepEqual(del(SWIM_SHEET, day), { kind: 'day', routineId: 'swim', day, question: deleteDayQuestion('Morning Swim', day, 'Morning Swim'), whole: null }, day);
+  if (first === null || first.kind !== 'day' || first.whole === null) return assert.fail('no first-day ✕');
+  // remove this day on the first day: ROW-01's remove — the routines PATCH, the day alone.
+  const one = await standIn([[200, { routine: { id: 'swim' }, removed: { day: MON, after: false, records: 0, vendor_rows: 0, completions: 0 } }]], () => deleteRow(first, false));
+  assert.deepEqual([one.result, ...one.sent], [{ ok: true }, { url: '/api/operations/routines/swim', method: 'PATCH', body: { remove: { day: MON, after: false } } }]);
+  // every day after, asked again and answered: the frame hands the routine's ✕ — the whole plan's question — to the one writer: the routines DELETE.
+  const all = await standIn([[200, { ok: true }]], () => deleteRow({ kind: 'routine', routineId: first.routineId, question: first.whole as string }, false));
+  assert.deepEqual([all.result, ...all.sent], [{ ok: true }, { url: '/api/operations/routines/swim', method: 'DELETE', body: null }]);
+  // A later day: every day after is ROW-01's remove.
+  const fri = del(SWIM_SHEET, FRI);
+  if (fri === null) return assert.fail('no ✕ on Friday');
+  const after = await standIn([[200, { routine: { id: 'swim' }, removed: { day: FRI, after: true, records: 0, vendor_rows: 0, completions: 0 } }]], () => deleteRow(fri, true));
+  assert.deepEqual([after.result, ...after.sent], [{ ok: true }, { url: '/api/operations/routines/swim', method: 'PATCH', body: { remove: { day: FRI, after: true } } }]);
+  // In the source: the frame's second stage — set before anything is deleted; the ✕'s target then the routine, its question the whole plan's; the ask row as it stood.
+  const s = code(SECTION);
+  const asked = s.slice(s.indexOf('const deleteAsked = async (row: LedgerSheetRow, after: boolean) => {'), s.indexOf('const openCell = async'));
+  const stage = asked.indexOf("if (after && target.kind === 'day' && target.whole !== null) { setAsking({ key: row.key, refusal: null, whole: true }); return; }");
+  assert.ok(stage > -1 && stage < asked.indexOf('const done = await deleteRow(target, after);'), 'asked again before any delete');
+  assert.ok(s.includes("const deleteOf = (row: LedgerSheetRow): RowDelete | null => { const target = rowDeleteOf(row, recording[row.key], editing[row.key]); return asking !== null && asking.key === row.key && asking.whole === true && target !== null && target.kind === 'day' && target.whole !== null ? { kind: 'routine', routineId: target.routineId, question: target.whole } : target; };"));
+  assert.ok(s.includes('const askDelete = (row: LedgerSheetRow) => setAsking({ key: row.key, refusal: null });'), 'a ✕ pressed again asks from the start');
+  assert.ok(s.includes("{deleteOf(row)?.kind === 'day' ? <>") && s.includes('onClick={() => void deleteAsked(row, false)} data-ledger-delete-yes>{DELETE_WORDS}</button>'));
+  // The DELETE is the routines DELETE as it stands — its writer unchanged.
+  assert.match(code(WRITERS), /export async function deleteRoutine\(routineId: string\): Promise<WriteAnswer<null>> \{\n\s*const answer = await send\('DELETE', `\/api\/operations\/routines\/\$\{routineId\}`, undefined\);/);
+});
+
+// ── PART 2 · T7 THE SHEET'S FRAME, READ AS TEXT ─────────────────────────────
+
+test('P2-T7 the sheet’s frame, read as text: on commit, after the rule’s refusal and WENT’s clear, a day of a repeating plan is asked (dayCellAsk) — refused, the words on the line and nothing sent; else the question on the open cell’s line, its answers as buttons, nothing written until one is pressed; an answer saves through saveDayCell — refused, the route’s words and the box open; accepted, closed and the day told; another cell or a keystroke closes the question', () => {
+  const s = code(SECTION);
+  const commit = s.slice(s.indexOf('const commit = (): Promise<boolean> => {'), s.indexOf('const answerDay = '));
+  const order = [
+    'const ruled = refusalOf(row, at.column);',
+    "if (at.column === 'went' && typed === '') { setClearing(true); return Promise.resolve(false); }",
+    'const day = dayCellAsk(row, editing[row.key], at.column, typed); if (day !== null) { if (!day.ok) { refusedRef.current = typed; setCellRefusal(day.words); } else setAsked(day); return Promise.resolve(false); }',
+    "if (at.column === 'recurring') {",
+    'const saved = await saveOf(row, at.column, typed);',
+  ].map((line) => commit.indexOf(line));
+  assert.ok(order.every((i) => i > -1), JSON.stringify(order));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'in that order — asked before any save');
+  assert.match(s, /const answerDay = \(row: LedgerSheetRow, write: PlanCellWrite\) => \{\n\s*if \(savingRef\.current !== null\) return;\n\s*const run = \(async \(\): Promise<boolean> => \{\n\s*setCellRefusal\(null\);\n\s*const saved = await saveDayCell\(write\);\n\s*if \(!saved\.ok\) \{ refusedRef\.current = textRef\.current; setAsked\(null\); setCellRefusal\(saved\.words\); return false; \}\n\s*setOpenCell\(null\);\n\s*written\(row\.day\);\n\s*return true;\n\s*\}\)\(\);\n\s*savingRef\.current = run;\n\s*void run\.finally\(\(\) => \{ savingRef\.current = null; \}\);\n\s*\};/);
+  assert.ok(s.includes('{asked !== null && <><span className="text-brand-red" data-ledger-day-question>{asked.question}</span>{asked.answers.map((a) => <button key={a.reach} type="button" className={chip} onClick={() => answerDay(row, a.write)} data-ledger-day-answer={a.reach}>{a.words}</button>)}</>}'));
+  const line = s.slice(s.indexOf('{open !== null && open.key === row.key && ('), s.indexOf('data-ledger-delete-ask={row.key}'));
+  assert.ok(line.includes('data-ledger-day-question'), 'on the open cell’s own line, beneath its row');
+  assert.ok(s.includes('const [asked, setAsked] = useState<Extract<DayCellAsk, { readonly ok: true }> | null>(null);'));
+  assert.ok(s.includes('setOpen(next); setText(opened); setCellRefusal(ruled); setClearing(false); setAsked(null);'), 'another cell, or none, closes it');
+  assert.ok(s.includes('const typeInCell = (value: string) => { textRef.current = value; refusedRef.current = null; setText(value); setClearing(false); setAsked(null); };'), 'a keystroke closes it');
+  assert.deepEqual([(s.match(/dayCellAsk\(/g) ?? []).length, (s.match(/saveDayCell\(/g) ?? []).length], [1, 1], 'asked once, saved by its one writer');
 });

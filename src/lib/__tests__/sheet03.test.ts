@@ -635,7 +635,7 @@ test('P4-T2 Enter hands the book, CODE and NAME to the sheet’s writer, which P
   const w = code(WRITERS);
   assert.match(w, /export async function addExpenseAccount\(entityId: string, code: string, name: string\): Promise<WriteAnswer<\{ readonly code: string \}>> \{\n\s*const answer = await send\('POST', '\/api\/chart-of-accounts', \{ entityId, code, name, family: 'expense' \}\);/);
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
-  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'addExpenseAccount');
+  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'splitDay'); // ROW-02 (2026-11-30) (PART 2): ROW-02's splitDay after it, at the file's end — 'addExpenseAccount' until then
   // The list read again: the book's chart, scoped to it.
   const reread = await chartRoute([[200, { accounts: [{ code: '6400', name: 'Travel' }, { code: '6450', name: 'Ferries' }] }]], () => readChart('P'));
   assert.deepEqual([reread.result, reread.sent[0].url, reread.sent[0].method], [[{ code: '6400', name: 'Travel' }, { code: '6450', name: 'Ferries' }], '/api/chart-of-accounts?entity_id=P', 'GET']);
