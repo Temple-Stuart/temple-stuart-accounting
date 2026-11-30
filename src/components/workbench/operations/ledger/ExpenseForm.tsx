@@ -206,7 +206,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       } else {
         done.push({ step: 'minutes', state: 'not asked', words: '' });
       }
-      // 4. The vendor — added when a new name was typed, then set on the line's occurrence; none typed, none asked.
+      // 4. The vendor — added when a new name was typed, then set on the line's occurrence; none typed, none asked. SHEET-04 (2026-11-30): its one write carries the stop's planned items when the stop takes no record (vendorBody).
       let onStop: string | null = v.vendor.kind === 'existing' ? v.vendor.id : null;
       if (v.vendor.kind === 'new') {
         const added = await addVendor(v.bookId, v.vendor.name);
@@ -221,7 +221,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         if (!setAnswer.ok) { failed('vendor', setAnswer.words); return; }
         done.push({ step: 'vendor', state: 'written', words: '' });
       } else {
-        done.push({ step: 'vendor', state: 'not asked', words: '' });
+        if (v.items !== null) throw new Error('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write (ITEMS_PLANNED_NO_VENDOR_WORDS)'); done.push({ step: 'vendor', state: 'not asked', words: '' });
       }
       // 5. The tag — only on a vendor that carries none; one that carries one STANDS, said in its own words; none typed, not asked.
       if (v.tag === null) {

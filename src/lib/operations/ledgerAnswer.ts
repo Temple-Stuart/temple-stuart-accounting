@@ -1,10 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
 import { buildBookingBudgetLines, buildRoutineBudgetLines } from '@/lib/budget/days'; import { buildRoutineOpenLines } from '@/lib/budget/openLines'; // PASTE-03 (2026-11-28): the occurrences that carry no money — imported on this line so the two lines the registry cites below do not move · ROW-02 (2026-11-30) (PART 3): and the booking rule, each booking's share of the period
-import { BudgetInputError, toReportAccount, toReportEntity, toRoutinePlanInput } from '@/lib/budget/reportInputs';
+import { BudgetInputError, toReportAccount, toReportEntity, toRoutinePlanInput, utcDay } from '@/lib/budget/reportInputs'; // SHEET-04 (2026-11-30): and utcDay — how ALL's three @db.Date days read (allSpanAsked, below)
 import type { RoutineWords } from '@/lib/budget/planLines';
 import { loadRoutineBudgetInputs } from '@/lib/operations/routineBudgetInputs';
 import { LINKED_POSTING_SELECT } from '@/lib/calendar/postingAmount';
-import { accountPlacesOf, bookingSharesOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
+import { accountPlacesOf, allSpanOf, bookingSharesOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type AllSpanResult, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
 import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord';
 import { plannedMinutesOf } from '@/lib/operations/supersession';
 import { stayRowOf } from '@/lib/operations/stay'; import { locationClassOf } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): a routine's stored Location, read by its one rule — imported on this line so the two lines the registry cites below do not move
@@ -30,7 +30,7 @@ import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/
  * carry strings, numbers, booleans and nulls — `day` is 'YYYY-MM-DD', the address's instant and as_of ISO text — so the
  * one reader (travelLedger.ts listOf, in the home ledger) sees exactly what it saw through the JSON wire. A refusal
  * thrown here (BudgetDaysError, BudgetInputError, a row naming no plan) lands in the caller's catch, as it did in the
- * route's.
+ * route's. SHEET-04 (Alex, 2026-11-30): allSpanAsked, at the foot — ALL's span from ONE aggregate of the caller's routines, for the GET's all=1.
  */
 type Db = Pick<PrismaClient, 'entities' | 'chart_of_accounts' | 'chart_of_sub_accounts' | 'operations_routines' | 'planned_item_vendors' | 'operations_stays' | 'operations_stop_records' | 'planned_item_links'>;
 
@@ -171,3 +171,15 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
 }
 
 export type TaskLedgerAnswer = Awaited<ReturnType<typeof taskLedgerAnswerOf>>;
+
+/**
+ * SHEET-04 (Alex, 2026-11-30) — ALL's span from the caller's own rows, for the GET's all=1: ONE aggregate, user-scoped, over the
+ * caller's active routines (one-offs and plans — is_active, as the ONE loader reads them): the earliest start_date, the latest
+ * end_date and the latest covers_to — three days, not the rows; each @db.Date read as its day (reportInputs.ts utcDay), none
+ * where no routine holds one. ledger.ts allSpanOf decides the span, or refuses it by name. taskLedgerAnswerOf is untouched.
+ */
+export async function allSpanAsked(db: Pick<Db, 'operations_routines'>, userId: string, today: string): Promise<AllSpanResult> {
+  const days = await db.operations_routines.aggregate({ where: { user_id: userId, is_active: true }, _min: { start_date: true }, _max: { end_date: true, covers_to: true } });
+  const dayOf = (date: Date | null): string | null => (date === null ? null : utcDay(date));
+  return allSpanOf({ firstStart: dayOf(days._min.start_date), lastEnd: dayOf(days._max.end_date), lastCoversTo: dayOf(days._max.covers_to) }, today);
+}

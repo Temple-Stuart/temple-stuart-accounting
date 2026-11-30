@@ -168,7 +168,7 @@ test('E4 the read carries `editing` as it carries `recording` — an answer with
   const reads = code(READS);
   assert.match(reads, /readonly recording: Readonly<Record<string, LedgerRecording>>; readonly editing: Readonly<Record<string, LedgerEditing>>;/, 'on the recording’s line — the read the registry cites does not move');
   assert.match(reads, /if \(typeof editing !== 'object' \|\| editing === null \|\| Array\.isArray\(editing\)\) return \{ ok: false, words: ledgerFailedWords\('the ledger came back without its editing'\) \};/);
-  assert.equal((reads.match(/readJson\(/g) ?? []).length, 1, 'still one read');
+  assert.equal((reads.match(/readJson\(/g) ?? []).length, 2, 'two reads, one answer check — a span’s (readLedger) and ALL’s (readLedgerAll); none when a form opens'); // SHEET-04 (2026-11-30): ALL's read joined the span's — 1, 'still one read', until then
   const g = globalThis as unknown as { fetch: unknown };
   const real = g.fetch;
   const answers = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });

@@ -28,7 +28,7 @@ import { NOT_A_STOP_RECORD_WORDS, ROLE_SHORT_WORDS } from '../operations/stopRol
 import { ALL_DAY_CLOCK, allDayTimeInput, clockWords, compileFormToRRule, isOnceRRule } from '../operations/rruleHelpers'; // EDIT-01 (2026-11-28): isOnceRRule — the fixture states each routine's one-off-ness
 import { zonedToInstant } from '../time';
 import {
-  routineClocksOf, routineSchedulesOf, AMOUNT_ZERO_WORDS, EMPTY_EXPENSE, PLANNED_WORD, RECORD_CHARGE_WORDS, cellWordsOf, chargeFieldWords, expenseInput, ledgerOf, ledgerTotals, notRecordedWords, oneOffBody, oneOffRoutineName, outcomeWords, planMinutesOf, timeTypedWords,
+  routineClocksOf, routineSchedulesOf, AMOUNT_ZERO_WORDS, EMPTY_EXPENSE, PLANNED_WORD, RECORD_CHARGE_WORDS, cellWordsOf, chargeFieldWords, expenseInput, ITEMS_PLANNED_NO_VENDOR_WORDS, ledgerOf, ledgerTotals, notRecordedWords, oneOffBody, oneOffRoutineName, outcomeWords, planMinutesOf, timeTypedWords,
   type ExpenseDraft, type LedgerInput, type LedgerPlanRow, type LedgerRecordInput, type LedgerRecording, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
 import {
@@ -414,12 +414,12 @@ test('T12 “+ expense”: a blank TIME is a stop ALL DAY — a charge on its da
   const timed = expenseInput(DRAFT, NBO, NOW);
   assert.ok(timed.ok && !timed.value.allDay && timed.value.time === '12:30' && timed.value.instant === at(MON, '12:30'));
   assert.deepEqual(expenseInput({ ...DRAFT, time: '9:30' }, NBO, NOW), { ok: false, field: 'time', message: timeTypedWords('9:30') });
-  // A charge takes no record: each box of the record, typed, refused by name — before its own reading, and before the ahead refusal.
+  // A charge takes no record: each box of the record, typed, refused by name (SHEET-04, 2026-11-30: ITEMS are its planned items — with no VENDOR, as here, refused by ITEMS_PLANNED_NO_VENDOR_WORDS) — before its own reading, and before the ahead refusal.
   const boxes: readonly (readonly [Partial<ExpenseDraft>, 'actual' | 'stars' | 'note'])[] = [
     [{ actual: '5' }, 'actual'], [{ actual: 'lots' }, 'actual'], [{ stars: '4' }, 'stars'], [{ stars: '9' }, 'stars'], [{ note: 'by the lake' }, 'note'], [{ note: 'so\u0000up' }, 'note'], [{ actual: '5', stars: '4', note: 'x' }, 'actual'],
   ];
   for (const [over, field] of boxes) {
-    for (const day of [MON, WED]) assert.deepEqual(expenseInput({ ...DRAFT, ...over, day, time: '' }, NBO, NOW), { ok: false, field, message: chargeFieldWords(field) }, `${JSON.stringify(over)} on ${day}`);
+    for (const day of [MON, WED]) assert.deepEqual(expenseInput({ ...DRAFT, ...over, day, time: '' }, NBO, NOW), { ok: false, field, message: field === 'note' ? ITEMS_PLANNED_NO_VENDOR_WORDS : chargeFieldWords(field) }, `${JSON.stringify(over)} on ${day}`); // SHEET-04 (2026-11-30): chargeFieldWords('note') until then
   }
   assert.equal(chargeFieldWords('actual'), "ACTUAL is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): the box named by its word — START; TIME until then
   assert.equal(chargeFieldWords('note'), "ITEMS is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): a charge's sentence names the box by its word — START; TIME until then

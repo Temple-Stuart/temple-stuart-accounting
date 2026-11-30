@@ -542,7 +542,7 @@ test('T8 the words: the title reads "Time sheet", the file is time-sheet_<from>_
   const empty = ledgerOf(input({ records: [], links: [], lines: [] }));
   assert.deepEqual([empty.rows, empty.sheet], [[], []]);
   const s = code(SECTION);
-  assert.match(s, /\{answer !== null && answer\.read\.ok && rows\.length === 0 && <div className="text-xs text-text-muted" data-ledger-none>\{noRowsWords\(answer\.period\)\}<\/div>\}/);
+  assert.match(s, /\{span !== null && rows\.length === 0 && <div className="text-xs text-text-muted" data-ledger-none>\{noRowsWords\(span\)\}<\/div>\}/); // SHEET-04 (2026-11-30): over the answer's span — `answer !== null && answer.read.ok && … noRowsWords(answer.period)` until then
   assert.match(s, /<h2 className="text-sm font-bold text-brand-purple" data-ledger-title>\{LEDGER_TITLE_WORDS\}<\/h2>/); // COALEVELS-01 (2026-11-27): the title stands at the head of the controls row, one size down, named by its attribute — `text-lg` on a line of its own above the table until then
   assert.doesNotMatch(s, /Time sheet|Task ledger/, 'the title is the rule’s word, not typed in the section');
   // Nothing else renamed: the component, its mount, the route, the functions, the attributes.

@@ -166,7 +166,7 @@ test('T7 dayPlaceWords: one place on every row of the day → "· City, Country"
 test('T8 dayPlaceWords says nothing unless every row of the day holds one same place: no row, a row with no place, two cities, one city with two countries, a week, no period → null; a row of another day is never read — SHEET-01 (Alex, 2026-11-28): re-pointed to its absence: the section prints no line of the day’s place — each row says its own: a row no stay covers blank, two rows of two places each their own, a row of another day its own', () => {
   const s = code(SECTION);
   assert.doesNotMatch(s, /data-ledger-day-place|dayPlaceWords/, 'no place line above the table');
-  const PERIOD_SPAN = '{period !== null && <span className="font-semibold text-text-secondary" data-ledger-period-words>{periodWords(period)}</span>}';
+  const PERIOD_SPAN = '{span !== null && <span className="font-semibold text-text-secondary" data-ledger-period-words>{periodWords(span)}</span>}'; // SHEET-04 (2026-11-30): the answer's span — `{period !== null && … periodWords(period)` until then
   assert.ok(s.includes(`\n            ${PERIOD_SPAN}\n          </>\n        )}\n        trailing={(`), 'the period’s words, the last thing in the controls');
   assert.deepEqual(placeOf(recorded('porridge', TUE, null)), [BLANK, BLANK, BLANK], 'a day no stay covers');
   assert.deepEqual([placeOf(recorded('porridge', TUE, NORTHPORT)), placeOf(planned('climbing', TUE, SOUTHGATE))], [['Northport', BLANK, 'Freedonia'], ['Southgate', BLANK, 'Freedonia']]);
