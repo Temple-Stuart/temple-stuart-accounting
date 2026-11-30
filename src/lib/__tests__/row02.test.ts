@@ -58,7 +58,7 @@ const pairs = (carry: ReadonlyMap<number, Date>): string[][] => [...carry.entrie
 const SWIM_RULE = 'FREQ=WEEKLY;BYDAY=MO,WE,FR;BYHOUR=7;BYMINUTE=0;BYSECOND=0';
 /** Morning Swim — Mon, Wed and Fri at 07:00, from Monday 2027-03-01; no end, no day removed. */
 const SWIM: SplitSchedule = { name: 'Morning Swim', timezone: ZONE, schedule_rrule: SWIM_RULE, start_date: day0('2027-03-01'), end_date: null, removed_days: [] };
-const SWIM_ROW: SplitPlanRow = { id: 'swim', schedule_rrule: SWIM_RULE, role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', budget_amount: null, coa_code: null };
+const SWIM_ROW: SplitPlanRow = { id: 'swim', schedule_rrule: SWIM_RULE, role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', place: null, budget_amount: null, coa_code: null }; // ROWPLACE-01 (2026-11-30): and its place — none
 const decimal = (s: string): { toString(): string } => ({ toString: () => s });
 const SWIM_LINES: readonly SplitPlanLine[] = [
   { id: 'swim-line', step_order: 0, activity: 'Morning Swim', budget_amount: decimal('12.50'), coa_code: '6400', duration_minutes: 60, time_of_day: null },
@@ -96,7 +96,7 @@ test('P1-T1 readSplit reads { day, reach, change } exactly — a routine’s fie
     { day: FRI, reach: 'day', change: { to: 'type', lineId: 'swim-line', activity: 'Swim' } }, { day: FRI, reach: 'day', change: 'start' },
   ]) assert.deepEqual(readSplit(raw), bad, JSON.stringify(raw));
   // The keys, typed whole: the routines PATCH's and the line PATCH's own, as the sheet's cells send them.
-  assert.deepEqual([...ROUTINE_CHANGE_KEYS], ['name', 'role', 'start_time', 'end_time', 'location_class', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule']);
+  assert.deepEqual([...ROUTINE_CHANGE_KEYS], ['name', 'role', 'start_time', 'end_time', 'location_class', 'place', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule']); // ROWPLACE-01 (2026-11-30): and the row's own place, after the Location
   assert.deepEqual([...LINE_CHANGE_KEYS], ['activity', 'duration_minutes', 'coa_code', 'budget_amount']);
   // The words, typed whole.
   assert.equal(SPLIT_ALONE_WORDS, 'a day of a plan is changed alone — save the other change first');
@@ -188,7 +188,7 @@ test('P1-T5 splitColumns: the new routine’s columns and its lines are the plan
   const ok = (r: ReturnType<typeof splitColumns>) => (r.ok ? r : assert.fail(`refused: ${r.words}`));
   // RECURRING's this day only: the plan's columns, the one-off's rule at its clock; its lines copied — the six columns, the money as it stands.
   const plain = ok(columns(ask(FRI, 'day')));
-  assert.deepEqual(plain.routine, { role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', money: { amount: null, coaCode: null }, schedule_rrule: ONCE_AT_7 });
+  assert.deepEqual(plain.routine, { role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', place: null, money: { amount: null, coaCode: null }, schedule_rrule: ONCE_AT_7 }); // ROWPLACE-01 (2026-11-30): the plan's place carried — none here
   assert.deepEqual(plain.lines, [
     { from: 'swim-line', step_order: 0, activity: 'Morning Swim', money: { amount: '12.50', coaCode: '6400' }, duration_minutes: 60, time_of_day: null },
     { from: 'swim-towel', step_order: 1, activity: 'Towel Hire', money: { amount: null, coaCode: null }, duration_minutes: null, time_of_day: clock('07:05') },

@@ -58,6 +58,25 @@ export const cleanPlace = (place: string): string => place.trim().replace(/\s+/g
 export const placeKey = (place: string): string => cleanPlace(place).toLowerCase();
 
 /**
+ * ROWPLACE-01 (Alex, 2026-11-30): THE ONE PLACE RULE — what a place is, wherever one is typed: a trip's (stayInput, below) and a row's own
+ * CITY · REGION · COUNTRY (operations_routines.place — the routines routes, the sheet's three boxes). Null, absent, or blank once read as
+ * cleanPlace reads a place → none. Text → the place as cleanPlace reads it, its control characters and its length refused in stayInput's own
+ * words (lifted here unchanged). Anything else → refused by name (PLACE_TEXT_WORDS). The caller names the field.
+ */
+export type PlaceRead = { readonly ok: true; readonly place: string | null } | { readonly ok: false; readonly message: string };
+export const PLACE_TEXT_WORDS = 'a place is text — or null, or blank, for none';
+export function readPlace(raw: unknown): PlaceRead {
+  if (raw === null || raw === undefined) return { ok: true, place: null };
+  if (typeof raw !== 'string') return { ok: false, message: PLACE_TEXT_WORDS };
+  const place = cleanPlace(raw);
+  if (place.length === 0) return { ok: true, place: null };
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(place)) return { ok: false, message: 'control characters are not a place' };
+  if (place.length > PLACE_MAX) return { ok: false, message: `at most ${PLACE_MAX} characters (${place.length} given)` };
+  return { ok: true, place };
+}
+
+/**
  * The one rule for what a stay is given: place a string, trimmed, 1–80
  * characters (the migration's CHECK and VARCHAR(80)); starts_on and ends_on
  * real 'YYYY-MM-DD' days; the last day on or after the first (the CHECK).
@@ -69,11 +88,12 @@ export function stayInput(body: unknown): StayInputResult {
   }
   const b = body as Record<string, unknown>;
   if (typeof b.place !== 'string') return { ok: false, field: 'place', message: 'required (a string — the place as you name it)' };
-  const place = cleanPlace(b.place); // HANDOFF-01 (2026-11-30): the one reading of a place (cleanPlace) — `b.place.trim().replace(/\s+/g, ' ')` here until then
-  if (place.length === 0) return { ok: false, field: 'place', message: 'required (a blank is no place)' };
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f]/.test(place)) return { ok: false, field: 'place', message: 'control characters are not a place' };
-  if (place.length > PLACE_MAX) return { ok: false, field: 'place', message: `at most ${PLACE_MAX} characters (${place.length} given)` };
+  // ROWPLACE-01 (2026-11-30): the place read by the one place rule (readPlace, above) — cleanPlace, then its control characters and its length,
+  // refused in these same words; a blank, which that rule reads as none, is no stay's place. HANDOFF-01's cleanPlace, and these checks, stood here until then.
+  const read = readPlace(b.place);
+  if (!read.ok) return { ok: false, field: 'place', message: read.message };
+  if (read.place === null) return { ok: false, field: 'place', message: 'required (a blank is no place)' };
+  const place = read.place;
   if (!isIsoDay(b.starts_on)) return { ok: false, field: 'starts_on', message: `starts_on ${JSON.stringify(b.starts_on)} is not a 'YYYY-MM-DD' day` };
   if (!isIsoDay(b.ends_on)) return { ok: false, field: 'ends_on', message: `ends_on ${JSON.stringify(b.ends_on)} is not a 'YYYY-MM-DD' day` };
   if (b.ends_on < b.starts_on) return { ok: false, field: 'ends_on', message: `ends_on ${b.ends_on} is before starts_on ${b.starts_on}` };

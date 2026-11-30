@@ -53,7 +53,7 @@ import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { COVERS_BOTH_WORDS, COVERS_ONE_OFF_WORDS, COVERS_ORDER_WORDS, EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, canonicalZone, compileFormToRRule, expandForward, isOnceRRule, scheduleAnchor, zoneNotListedWords } from '@/lib/operations/rruleHelpers';
-import { parseLinesInput, parsePlaceInput } from '@/lib/operations/routineInput'; import { readLocationClass } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): the Location's rule — imported on this line so no line the registry cites above it moves
+import { parseLinesInput, parsePlaceInput } from '@/lib/operations/routineInput'; import { readLocationClass } from '@/lib/operations/locationClass'; import { readPlace } from '@/lib/operations/stay'; // COALEVELS-01 (2026-11-27): the Location's rule — imported on this line so no line the registry cites above it moves · ROWPLACE-01 (2026-11-30): and the one place rule, on it too
 import { carriesPlanMoney, planMoney, type PlanBook, type PlanMoney } from '@/lib/operations/planMoney';
 import { loadPlanBook } from '@/lib/operations/loadPlanBook';
 import type { RoutineForm } from '@/components/workbench/operations/routines/types';
@@ -319,6 +319,13 @@ export async function POST(request: NextRequest) {
     if (!locationClass.ok) {
       return NextResponse.json({ error: 'Validation', field: 'location_class', message: locationClass.words }, { status: 400 });
     }
+    // ROWPLACE-01 (Alex, 2026-11-30): the row's CITY · REGION · COUNTRY — one string, as a stay's place is written — read by the one place rule
+    // (stay.ts readPlace): absent, null or blank → none; its control characters and its length refused in a stay's own words. NOT `place` above —
+    // ONEOFF-01's venue (location text and coordinates) — nor the Location: this one is named rowPlace so the two never read alike.
+    const rowPlace = readPlace(body.place);
+    if (!rowPlace.ok) {
+      return NextResponse.json({ error: 'Validation', field: 'place', message: rowPlace.message }, { status: 400 });
+    }
 
     // ONEOFF-01: the lines the routine is created with — each an activity with
     // its own amount and account, validated by the one leaf the step writers use.
@@ -418,6 +425,8 @@ export async function POST(request: NextRequest) {
           longitude: place.value.longitude,
           // COALEVELS-01: the stop's Location, or null — not said.
           location_class: locationClass.value,
+          // ROWPLACE-01 (2026-11-30): the row's own CITY · REGION · COUNTRY, or null — none.
+          place: rowPlace.place,
           created_by: userEmail,
         },
       });
