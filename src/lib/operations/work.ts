@@ -87,8 +87,8 @@
  *               grain gets no picker — routineVendorControlOf names the refusal.
  *   · ROUTINE   the routine's name alone. WORK-01b ruling 2's "<routine> — <step>"
  *               join (LINE_NAME_JOIN) is retired: the line is SUB ACCOUNT NAME's.
- *   · CADENCE   the rule's word as FORM-01 prints it (rruleHelpers cadenceWords);
- *               a Once routine reads "once".
+ *   · CADENCE   the plan's frequency in the time sheet's own words (rruleHelpers frequencyWords — TIDY-01, 2026-11-29; the rule's word as FORM-01 printed it, cadenceWords, until then);
+ *               a Once routine reads "once · " and its day.
  *   · DAYS      the days the rule falls on (daysWords); a rule no choice reproduces
  *               has none.
  *   · TIME      the window (timeWords, "HH:MM – HH:MM"); "all day" where the rule
@@ -134,7 +134,7 @@ import { numberKey, textKey } from '@/lib/table/sort';
 import { BLANK } from '@/lib/table/words';
 import { ACCOUNT_CELL_WORDS, accountCell, type AccountCell, type AccountCellBook } from '@/lib/coa/accountCell';
 import { routinePlanned, type LinePlanned, type RoutinePlanned } from '@/lib/operations/routineLines';
-import { DAYS_NONE_WORDS, byClockThenName, cadenceWords, daysWords, endedBy, isOnceRRule, timeWords, zoneUnreadWords, type RoutineEnd } from '@/lib/operations/rruleHelpers';
+import { DAYS_NONE_WORDS, byClockThenName, daysWords, endedBy, frequencyWords, isOnceRRule, timeWords, zoneUnreadWords, type RoutineEnd } from '@/lib/operations/rruleHelpers';
 import { isOpenProjectStatus } from '@/lib/operations/morningLog';
 import { monthLineKey, type RoutineMonthLine } from '@/lib/operations/routineMonth';
 import { varianceCellWords } from '@/lib/operations/ledger';
@@ -419,8 +419,8 @@ export function routineTimeOf(row: RoutineRow): string {
 export const routineNameOf = (row: RoutineRow): string => row.routine.name;
 /** SUB ACCOUNT NAME — the stop's name by the ledger's rule (dayCard.ts stopName): the line's activity; a stepless routine's own name. */
 export const routineSubAccountOf = (row: RoutineRow): string => stopName({ line: row.line === null ? null : row.line.activity, label: row.routine.name });
-/** CADENCE — the rule's word as FORM-01 prints it; a Once routine reads "once". */
-export const routineCadenceOf = (row: RoutineRow): string => cadenceWords(row.routine.schedule_rrule);
+/** CADENCE — TIDY-01 (Alex, 2026-11-29): the plan's frequency in the time sheet's own words, over its rule and its start date (frequencyWords — "every 2 months · 10th", "yearly · Mar 4"); the cadence's group alone (cadenceWords — "monthly" for both) until then. */
+export const routineCadenceOf = (row: RoutineRow): string => frequencyWords(row.routine.schedule_rrule, row.routine.start_date);
 /** DAYS — the rule's days; a rule no choice reproduces (Custom) names none, which is a blank cell here. */
 export function routineDaysOf(row: RoutineRow): string | null {
   const words = daysWords(row.routine.schedule_rrule, row.routine.start_date);

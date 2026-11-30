@@ -213,7 +213,7 @@ test('T2 a line row: (blank under Cadence) · Activity (· sub-activity, notes) 
   assert.ok(view.indexOf('↑') < view.indexOf('↓'));
   // Every line of every routine is a row under the routine's own row; the cell rides the routine's row and spans them all.
   assert.match(lines, /\{steps\.map\(\(step, index\) => \(\n\s*<tr key=\{step\.id\} data-routine-line=\{step\.id\}>\n\s*\{editingId === step\.id \? \(/);
-  assert.match(lines, /<tr data-routine-main>\n\s*\{cell\}\n\s*<td[^>]*data-routine-cadence>\{cadenceWords\(routine\.schedule_rrule\)\}<\/td>\n\s*<td[^>]*data-routine-days>\{daysWords\(routine\.schedule_rrule, routine\.start_date\)\}<\/td>\n\s*<td[^>]*data-routine-time>\{timeWords\(routine\)\}<\/td>/);
+  assert.match(lines, /<tr data-routine-main>\n\s*\{cell\}\n\s*<td[^>]*data-routine-cadence>\{frequencyWords\(routine\.schedule_rrule, routine\.start_date\)\}<\/td>\n\s*<td[^>]*data-routine-days>\{daysWords\(routine\.schedule_rrule, routine\.start_date\)\}<\/td>\n\s*<td[^>]*data-routine-time>\{timeWords\(routine\)\}<\/td>/); // TIDY-01 (2026-11-30): the plan's frequency in the sheet's own words (frequencyWords, over its rule and its start date) — cadenceWords until then
   // A routine with no lines carries its own amount and account on its row; with lines, the lines carry them below.
   const main = lines.slice(lines.indexOf('<tr data-routine-main>'), lines.indexOf('</tr>', lines.indexOf('<tr data-routine-main>')));
   for (const piece of ['{steps.length === 0 ? (', 'data-routine-own-amount', 'formatBudgetPerOccurrence(routine.budget_amount)', 'data-routine-own-account', '<AccountText cell={accountCell(entities, routine.entity_id, routine.coa_code)} />', 'data-routine-lines-carry']) {

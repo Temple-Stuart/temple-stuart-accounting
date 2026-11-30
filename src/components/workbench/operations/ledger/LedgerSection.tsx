@@ -295,7 +295,7 @@ export default function LedgerSection() {
   const totals = ledgerTotals(shown);
   // LEDGER-02: the rows SHOWN as a CSV, named by the period read. IDIOM-01 (2026-10-24): the writing (ledger.ts ledgerCsv = the idiom's tableCsv over
   // LEDGER_TABLE — a Blob, UTF-8, no BOM, an object URL revoked after the click) is DataTable's; this file names the file, and nothing to download until a row is shown.
-  const csvPeriod: Period | null = answer !== null && answer.read.ok && shown.length > 0 ? answer.period : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters)); // ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; the line under TOTAL says which (ledger.ts totalBudgetOf) — on this line, so no line moves
+  const csvPeriod: Period | null = answer !== null && answer.read.ok && shown.length > 0 ? answer.period : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), answer !== null && answer.read.ok ? answer.period : null); // TIDY-01 (2026-11-29): and the period read — a booking row with no night in it is named · ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; the line under TOTAL says which (ledger.ts totalBudgetOf) — on this line, so no line moves
   const csv = csvPeriod === null ? null : { name: ledgerCsvFileName(csvPeriod.from, csvPeriod.to) };
 
 

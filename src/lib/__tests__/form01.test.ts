@@ -169,7 +169,7 @@ test('T4 the list: WORK-01 (Alex, 2026-10-24) — the routines are rows of THE W
   const w = code(WORK_LIB);
   assert.match(w, /for \(const routine of \[\.\.\.routines\]\.sort\(byClockThenName\)\) \{/, 'clock order then name');
   // WORK-01d (Alex, 2026-10-25): the routines are ROUTINE EXPENSES' rows (RoutineRow, no `of` — tasks have their own table), so CADENCE reads the rule bare.
-  assert.match(w, /export const routineCadenceOf = \(row: RoutineRow\): string => cadenceWords\(row\.routine\.schedule_rrule\);/, 'CADENCE is cadenceWords');
+  assert.match(w, /export const routineCadenceOf = \(row: RoutineRow\): string => frequencyWords\(row\.routine\.schedule_rrule, row\.routine\.start_date\);/, 'CADENCE is frequencyWords'); // TIDY-01 (2026-11-30): the plan's frequency in the sheet's own words (frequencyWords, over its rule and its start date) — cadenceWords until then
   assert.match(w, /const words = daysWords\(row\.routine\.schedule_rrule, row\.routine\.start_date\);/, 'DAYS is daysWords');
   assert.match(w, /const words = timeWords\(row\.routine\);/, 'TIME is timeWords');
   assert.doesNotMatch(w, /groupOf|CADENCE_GROUP_ORDER|CADENCE_GROUP_LABELS|data-cadence-group/, 'no cadence groups, no second classifier');
@@ -181,7 +181,7 @@ test('T4 the list: WORK-01 (Alex, 2026-10-24) — the routines are rows of THE W
   assert.match(code(HELPERS), /if \(parsed\.options\.count === 1\) return 'once';/, 'cadenceWords says once by the one rule (ONEOFF-01: one occurrence, whatever its FREQ)');
   assert.match(w, /end\.ended \? 'ended' : routine\.is_active \? 'active' : 'inactive'/, 'the ENDED group is a STATUS (ROUTINE-02a)');
   const lines = code(LINES);
-  assert.match(lines, /<tr data-routine-main>\n\s*\{cell\}\n\s*<td[^>]*data-routine-cadence>\{cadenceWords\(routine\.schedule_rrule\)\}<\/td>\n\s*<td[^>]*data-routine-days>\{daysWords\(routine\.schedule_rrule, routine\.start_date\)\}<\/td>\n\s*<td[^>]*data-routine-time>\{timeWords\(routine\)\}<\/td>/);
+  assert.match(lines, /<tr data-routine-main>\n\s*\{cell\}\n\s*<td[^>]*data-routine-cadence>\{frequencyWords\(routine\.schedule_rrule, routine\.start_date\)\}<\/td>\n\s*<td[^>]*data-routine-days>\{daysWords\(routine\.schedule_rrule, routine\.start_date\)\}<\/td>\n\s*<td[^>]*data-routine-time>\{timeWords\(routine\)\}<\/td>/); // TIDY-01 (2026-11-30): the plan's frequency in the sheet's own words (frequencyWords, over its rule and its start date) — cadenceWords until then
   assert.match(lines, /const rowSpan = 1 \+ steps\.length \+ \(openAdd \? 1 : 0\);/);
   assert.doesNotMatch(lines, /data-line-where|data-line-minutes|step\.location|step\.duration_minutes|value=\{form\.location\}|value=\{form\.duration_minutes\}/, 'Where and Minutes left the rows and the editor');
   assert.match(lines, /location: f\.location \|\| null,\n\s*sub_activity: f\.sub_activity \|\| null,\n\s*duration_minutes: f\.duration_minutes !== '' \? Number\(f\.duration_minutes\) : null,/, 'a line\'s stored location and duration are sent back as they are');

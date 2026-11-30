@@ -310,7 +310,7 @@ test('B the cells: START · END drawn and ISO under; KIND once | repeated; ACCOU
   assert.deepEqual(['routine:two:l1', 'routine:two:l2'].map((id) => cell(id, 'routine')), ['Two lines', 'Two lines'], 'ROUTINE the same on both rows');
   assert.equal(routineSubAccountOf(ROWS.find((r) => r.id === 'routine:two:l1')!), 'First');
   assert.deepEqual(['routine:apple', 'routine:two:l1', 'routine:two:l2', 'routine:dentist'].map((id) => cell(id, 'vendor')), ['Apple', BY_OCCURRENCE_WORDS, BLANK, BLANK]);
-  assert.deepEqual([cell('routine:apple', 'time'), cell('routine:apple', 'days'), cell('routine:apple', 'cadence')], ['all day', '11th', 'monthly']);
+  assert.deepEqual([cell('routine:apple', 'time'), cell('routine:apple', 'days'), cell('routine:apple', 'cadence')], ['all day', '11th', 'monthly · 11th']); // TIDY-01 (2026-11-30): CADENCE is frequencyWords — the cadence, then its days; 'monthly' until then
   // NEXT: 2026-11-11T08:00Z is the 11th at 00:00 in Los Angeles; 2026-11-03T07:00Z is the 3rd at 14:00 in Bangkok; none → "—"; a zone Intl cannot read is said.
   assert.equal(csvOf('routine:apple', 'next'), '2026-11-11');
   assert.equal(cell('routine:apple', 'next'), dayWords('2026-11-11'));
@@ -335,7 +335,7 @@ test('B the cells: START · END drawn and ISO under; KIND once | repeated; ACCOU
   assert.equal(cell('routine:apple', 'status'), 'active');
   // The CSV: every column in order, dates ISO, money bare, the full id.
   assert.equal(tableCsv(COLS, ROWS.filter((r) => r.id === 'routine:apple')).split('\r\n')[1],
-    `2026-01-11,,repeated,Personal,P-8180,Streaming & Subscriptions,Apple storage,Apple,Apple storage,all day,11th,monthly,2026-11-11,10.00,10.00,10.00,10.00,10.00,0.00,active,apple`);
+    `2026-01-11,,repeated,Personal,P-8180,Streaming & Subscriptions,Apple storage,Apple,Apple storage,all day,11th,monthly · 11th,2026-11-11,10.00,10.00,10.00,10.00,10.00,0.00,active,apple`); // TIDY-01 (2026-11-30): CADENCE is frequencyWords — `monthly` until then
 });
 
 // ── THE SECTION (rulings C–D) ────────────────────────────────────────────────

@@ -25,7 +25,7 @@
  * Amount · Account, and the controls (ROUTINE_TABLE_COLUMNS = 7). The
  * routine's own row comes first — its cell (spanning its lines' rows), the
  * cadence word, the days the rule falls on, the window, and its own amount
- * and account when no line carries them (rruleHelpers.ts cadenceWords,
+ * and account when no line carries them (rruleHelpers.ts frequencyWords — TIDY-01, 2026-11-29: the sheet's own words, cadenceWords until then;
  * daysWords, timeWords). The lines keep their rows under it, unchanged except
  * the dropped columns: the activity (with sub-activity and notes) sits under
  * Days, the time of day under Time; Where and Minutes are gone from the rows
@@ -40,7 +40,7 @@ import type { Routine, RoutineStep } from './types';
 import CoaSelect from './CoaSelect';
 import { formatBudgetPerOccurrence } from './types';
 import { accountCell, type AccountCell, type AccountCellBook } from '@/lib/coa/accountCell';
-import { cadenceWords, daysWords, timeWords } from '@/lib/operations/rruleHelpers';
+import { daysWords, frequencyWords, timeWords } from '@/lib/operations/rruleHelpers';
 
 
 /** The table's columns: Routine · Cadence · Days · Time · Amount · Account, and the controls (FORM-01). */
@@ -373,7 +373,7 @@ export function RoutineStepList({ routine, entities, onUpdate, routineCell, read
       {/* FORM-01: the routine's own row — cadence · days · time, and its own amount and account when no line carries them. */}
       <tr data-routine-main>
         {cell}
-        <td className={`${cellClass} text-text-muted`} data-routine-cadence>{cadenceWords(routine.schedule_rrule)}</td>
+        <td className={`${cellClass} text-text-muted`} data-routine-cadence>{frequencyWords(routine.schedule_rrule, routine.start_date)}</td>
         <td className={cellClass} data-routine-days>{daysWords(routine.schedule_rrule, routine.start_date)}</td>
         <td className={`${cellClass} font-mono tabular-nums`} data-routine-time>{timeWords(routine)}</td>
         {steps.length === 0 ? (

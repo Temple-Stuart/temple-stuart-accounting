@@ -361,7 +361,7 @@ test('P2-T3 a one-off’s end keeps its span — ONE function (rruleHelpers.ts o
   assert.throws(() => span('2027-04-10', '2027-04-08', '2027-04-06'), /ends 2027-04-06, before its start 2027-04-08/);
   assert.throws(() => span('2027-04-10', '2027-04-06', 'soon'), /a stored one-off's end_date "soon" is not a day/);
   // The sheet's START DATE on the one-off at Harbor Cafe (stored 2027-04-06 → 2027-04-08): its end moves with it.
-  assert.deepEqual(planOf(LUNCH).schedule, { rrule: LUNCH_RULE, startDate: '2027-04-06', endDate: '2027-04-08', covers: null }, 'the entry holds the routine’s schedule as stored'); // SHEET-03 (2026-11-29): and the days it covers — none
+  assert.deepEqual(planOf(LUNCH).schedule, { rrule: LUNCH_RULE, startDate: '2027-04-06', endDate: '2027-04-08', covers: null, removedDays: [] }, 'the entry holds the routine’s schedule as stored'); // TIDY-01 (2026-11-30): and the days removed from it — none · SHEET-03 (2026-11-29): and the days it covers — none
   assert.deepEqual(planCellWrite(LUNCH, planOf(LUNCH), 'date', '2027-04-10'), { ok: true, write: { to: 'routine', routineId: 'lunch', body: { start_date: '2027-04-10', end_date: '2027-04-12', name: 'Lunch · 2027-04-10 12:30' } } });
   assert.match(code(RULES), /return routine\(\{ start_date: day, end_date: oneOffEndKeepsSpan\(day, editing\.schedule\), name: oneOffNameOf\(row\.description, day, clock\) \}\);/);
   // Expenses' edit form: its PATCH body's one changed line sends what the same function says — a one-off's end no longer pulled back to its start.

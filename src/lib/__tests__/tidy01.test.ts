@@ -4,8 +4,12 @@
  *
  * PART 1 — the move's pure rule (src/lib/coa/movePlans.ts), the chart-of-accounts [id] PATCH read as the repo reads its routes, and the Chart of
  * accounts page's "move plans" read as the repo reads its pages.
+ * PART 2 — the loose ends: the first day a plan still has (removeDays.ts isPlanFirstDay — the sheet, the split and the ✕ on one reading);
+ * FREQUENCY's box on a day of a repeating plan (ledger.ts frequencyPickOfRule); the line under TOTAL naming a booking with no night in the period
+ * (ledger.ts totalBudgetOf); the plans comparison's label (offer/plans.ts); Expenses' frequency words (work.ts, RoutineStepList.tsx).
  *
- * Made-up accounts and rows only: "8810 Ferry Fares" and "8820 Island Transport", two expense accounts of one personal book.
+ * Made-up accounts and rows only: "8810 Ferry Fares" and "8820 Island Transport", two expense accounts of one personal book; "Morning Swim", a
+ * weekly plan (Mon, Wed and Fri at 07:00, from Monday 2027-03-01) and "Harbor Hostel", a booking, in a zone that is UTC the year round.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +19,19 @@ import {
   readMoveBody, type MoveAccount,
 } from '../coa/movePlans';
 import { planMoney, type PlanBook } from '../operations/planMoney';
+import { buildBookingBudgetLines, buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
+import { buildRoutineOpenLines } from '../budget/openLines';
+import type { RoutineWords } from '../budget/planLines';
+import {
+  BOOKINGS_FILTERED_WORDS, WHOLE_PLAN_QUESTION, boxTextOf, bookingSharesOf, bookingsLineWords, dayCellAsk, frequencyPickOf, frequencyPickOfRule, frequencyPickRule, frequencyRuleOf, isPlanFirstDayOf,
+  ledgerOf, nightlessBookingWords, nightsOutside, planMinutesOf, routineClocksOf, routineSchedulesOf, rowDeleteOf, totalBudgetOf, type LedgerEditingPlan, type LedgerSheetRow,
+} from '../operations/ledger';
+import { WHOLE_PLAN_WORDS, isPlanFirstDay, removeDays } from '../operations/removeDays';
+import { SPLIT_FIRST_DAY_WORDS, splitDays } from '../operations/splitDays';
+import { cadenceWords, frequencyWords, isOnceRRule } from '../operations/rruleHelpers';
+import { routineCadenceOf, routineRowsOf } from '../operations/work';
+import { CAPABILITY_GROUPS } from '../offer/plans';
+import type { Routine } from '@/components/workbench/operations/routines/types';
 
 const ROUTE = 'src/app/api/chart-of-accounts/[id]/route.ts';
 const RULE = 'src/lib/coa/movePlans.ts';
@@ -194,4 +211,164 @@ test('P1-T6 the move is a writer of a plan’s money (intake01’s W9, Alex, 202
   // The rule itself is intake01's — the route calls it (W9 in intake01's own list).
   assert.ok(code('src/lib/__tests__/intake01.test.ts').includes("const W9 = 'src/app/api/chart-of-accounts/[id]/route.ts'; const WRITERS = [W1, W2, W3, W4, W5, W6, W7, W8, W9];"));
   assert.match(code(ROUTE), /\bplanMoney\(/);
+});
+
+// ── PART 2 — THE LOOSE ENDS ──────────────────────────────────────────────────
+
+const ZONE = 'Atlantic/Reykjavik'; // UTC the year round
+const MON = '2027-03-01';
+const WED = '2027-03-03';
+const FRI = '2027-03-05';
+const SWIM_RULE = 'FREQ=WEEKLY;BYDAY=MO,WE,FR;BYHOUR=7;BYMINUTE=0;BYSECOND=0';
+const timeJson = (hhmm: string): string => `1970-01-01T${hhmm}:00.000Z`;
+const plan = (over: Partial<RoutinePlanInput> & { readonly id: string; readonly name: string }): RoutinePlanInput => ({
+  scheduleRrule: SWIM_RULE, entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: MON, endDate: null, covers: null, removedDays: [],
+  budgetAmount: null, coaCode: null, steps: [], startTime: timeJson('07:00'), endTime: timeJson('08:00'), role: 'place', ...over,
+});
+/** Morning Swim — its line 12.50 on 8810, 60 minutes; its first Monday removed (ROW-01's "remove this day"). */
+const SWIM = plan({ id: 'swim', name: 'Morning Swim', removedDays: [MON], steps: [{ id: 'swim-line', stepOrder: 0, budgetAmount: 12.5, coaCode: '8810', durationMinutes: 60, timeOfDay: null }] });
+/** Harbor Hostel — a booking whose row stands on Wednesday 2027-03-03, its seven nights later: 2027-03-15 to 2027-03-22. */
+const HOSTEL = plan({
+  id: 'hostel', name: 'Harbor Hostel · 2027-03-03 15:00', scheduleRrule: 'FREQ=DAILY;COUNT=1;BYHOUR=15;BYMINUTE=0', startDate: WED, endDate: WED, covers: { from: '2027-03-15', to: '2027-03-22' },
+  startTime: timeJson('15:00'), endTime: null, steps: [{ id: 'hostel-line', stepOrder: 0, budgetAmount: 100, coaCode: '8810', durationMinutes: null, timeOfDay: null }],
+});
+/** A period on the sheet, as the answer builds it — its rows, each row's entries, and each booking's share of its days. */
+const sheetOf = (plans: readonly RoutinePlanInput[], from: string, to: string) => {
+  const built = buildRoutineBudgetLines([...plans], from, to);
+  const opened = buildRoutineOpenLines([...plans], from, to);
+  const words = new Map<string, RoutineWords>(plans.map((p): [string, RoutineWords] => [p.id, { name: p.name, timezone: ZONE, steps: new Map(p.steps.map((st): [string, { activity: string; timeOfDay: null }] => [st.id, { activity: p.name.split(' · ')[0], timeOfDay: null }])) }]));
+  const ledger = ledgerOf({
+    from, to, now: new Date('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: words,
+    roles: new Map(plans.map((p): [string, string] => [p.id, p.role])), locations: new Map(plans.map((p): [string, null] => [p.id, null])), once: new Map(plans.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])),
+    clocks: routineClocksOf(plans), schedules: routineSchedulesOf(plans), subAccounts: [], minutes: planMinutesOf(plans), vendors: [], stays: [],
+    accounts: [{ entityId: 'P', code: '8810', name: 'Ferry Fares' }], books: [{ id: 'P', entityType: 'personal' }],
+  });
+  const covered = plans.filter((p) => p.covers !== null);
+  return { ledger, bookings: bookingSharesOf(buildBookingBudgetLines(covered, from, to).lines, words, covered) };
+};
+const rowOn = (ledger: ReturnType<typeof ledgerOf>, description: string, day: string): { readonly row: LedgerSheetRow; readonly plan: LedgerEditingPlan } => {
+  const row = ledger.sheet.find((r) => r.description === description && r.day === day) ?? assert.fail(`no ${description} row on ${day}`);
+  const entry = ledger.editing[row.key];
+  if (!entry.plan) return assert.fail(`${row.key} has no plan`);
+  return { row, plan: entry };
+};
+
+// ── PART 2 · T1 THE FIRST DAY A PLAN STILL HAS ───────────────────────────────
+
+test('P2-T1 the plan’s first day is the first day it still has from its start, its removed days skipped — ONE reading (removeDays.ts isPlanFirstDay): the ✕’s whole-plan refusal, the split’s and the sheet’s agree; on it, every day after is the whole plan and the ✕ asks to delete the plan', () => {
+  const sched = { timezone: ZONE, schedule_rrule: SWIM_RULE, start_date: new Date(`${MON}T00:00:00.000Z`), end_date: null, removed_days: [MON] };
+  assert.deepEqual([isPlanFirstDay(sched, WED), isPlanFirstDay(sched, FRI)], [true, false], 'Monday removed: Wednesday is its first day');
+  assert.deepEqual([isPlanFirstDay({ ...sched, removed_days: [] }, MON), isPlanFirstDay({ ...sched, removed_days: [] }, WED)], [true, false], 'none removed: Monday');
+  assert.equal(isPlanFirstDay({ ...sched, start_date: null }, WED), false, 'with no start, no day the sheet shows is its first');
+  // The routes: the ✕'s every day after and the split's every day after, each refused by name on that day alone.
+  const removal = { ...sched, name: 'Morning Swim' };
+  assert.deepEqual(removeDays(removal, { day: WED, after: true }, []), { ok: false, words: WHOLE_PLAN_WORDS('Morning Swim') });
+  assert.equal(removeDays(removal, { day: FRI, after: true }, []).ok, true);
+  assert.deepEqual(splitDays(removal, { day: WED, reach: 'after' }, SWIM_RULE, []), { ok: false, words: SPLIT_FIRST_DAY_WORDS('Morning Swim') });
+  assert.equal(splitDays(removal, { day: FRI, reach: 'after' }, SWIM_RULE, []).ok, true);
+  // The sheet: Wednesday is the plan's first day — every day after writes the whole plan; the ✕ asks the whole plan's question.
+  const { ledger } = sheetOf([SWIM], MON, FRI);
+  assert.deepEqual(ledger.sheet.map((r) => r.day), [WED, FRI], 'its removed Monday stands no row');
+  const wed = rowOn(ledger, 'Morning Swim', WED);
+  const fri = rowOn(ledger, 'Morning Swim', FRI);
+  assert.deepEqual(wed.plan.schedule.removedDays, [MON], 'the editing entry carries the plan’s removed days');
+  for (const at of [wed, fri]) {
+    const sheetSays = isPlanFirstDayOf(at.plan, at.row.day);
+    const splitSays = splitDays(removal, { day: at.row.day, reach: 'after' }, SWIM_RULE, []);
+    const removeSays = removeDays(removal, { day: at.row.day, after: true }, []);
+    assert.equal(sheetSays, !splitSays.ok && splitSays.words === SPLIT_FIRST_DAY_WORDS('Morning Swim'), `${at.row.day}: the sheet and the split`);
+    assert.equal(sheetSays, !removeSays.ok && removeSays.words === WHOLE_PLAN_WORDS('Morning Swim'), `${at.row.day}: the sheet and the ✕`);
+  }
+  const ask = dayCellAsk(wed.row, wed.plan, 'start', '09:30');
+  if (ask === null || !ask.ok) return assert.fail('START asks on a day of the plan');
+  assert.deepEqual(ask.answers[1].write, { to: 'routine', routineId: 'swim', body: { start_time: '09:30' } }, 'every day after on its first day: the whole plan');
+  const del = rowDeleteOf(wed.row, ledger.recording[wed.row.key], wed.plan);
+  assert.deepEqual(del?.kind === 'day' ? del.whole : null, WHOLE_PLAN_QUESTION('Morning Swim', WED), 'the ✕ there asks to delete the plan');
+  const delFri = rowDeleteOf(fri.row, ledger.recording[fri.row.key], fri.plan);
+  assert.equal(delFri?.kind === 'day' ? delFri.whole : 'none', null);
+  // In the source: the three read the one predicate.
+  assert.ok(code('src/lib/operations/removeDays.ts').includes('if (isPlanFirstDay(plan, ask.day)) return { ok: false, words: WHOLE_PLAN_WORDS(plan.name) };'));
+  assert.ok(code('src/lib/operations/splitDays.ts').includes('if (isPlanFirstDay(plan, ask.day)) return { ok: false, words: SPLIT_FIRST_DAY_WORDS(plan.name) };'));
+  assert.ok(code('src/lib/operations/ledger.ts').includes('export const isPlanFirstDayOf = (editing: LedgerEditingPlan, day: string): boolean => isPlanFirstDay({'));
+  assert.doesNotMatch(code('src/lib/operations/splitDays.ts'), /firstRuleDay\(plan\.schedule_rrule/, 'the split no longer reads the first day by the rule alone');
+});
+
+// ── PART 2 · T2 FREQUENCY'S BOX ON A DAY OF A REPEATING PLAN ─────────────────
+
+test('P2-T2 FREQUENCY on a day of a repeating plan opens holding the plan’s own rule as a pick — read by one pure function beside frequencyPickOf, through the Expenses form’s reader; none of the six choices, nothing picked; a one-off opens blank as before', () => {
+  const { ledger } = sheetOf([SWIM], MON, FRI);
+  const fri = rowOn(ledger, 'Morning Swim', FRI);
+  assert.equal(boxTextOf(fri.row, 'frequency', fri.plan), 'FREQ=WEEKLY;BYDAY=MO,WE,FR');
+  assert.deepEqual(frequencyPickOf(boxTextOf(fri.row, 'frequency', fri.plan))?.days, ['MO', 'WE', 'FR'], 'the box reads it back by its own reader');
+  assert.equal(boxTextOf(fri.row, 'frequency', { ...fri.plan, once: true }), '', 'a one-off holds none');
+  // Each of the six choices, compiled as the box compiles it, reads back to itself.
+  for (const text of ['FREQ=DAILY', 'FREQ=WEEKLY;BYDAY=MO,WE,FR', 'FREQ=MONTHLY;BYMONTHDAY=10', 'FREQ=MONTHLY;BYDAY=2WE', 'FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=10;BYSECOND=0', 'FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=10;BYSECOND=0']) {
+    const compiled = frequencyRuleOf(text, '07:00', '2027-03-10');
+    if (!compiled.ok) return assert.fail(`${text} compiles`);
+    const held = frequencyPickOfRule(compiled.rule, '2027-03-10');
+    assert.equal(held === null ? null : frequencyPickRule(held), text, text);
+  }
+  // A rule none of them is — every 2 weeks; a one-off — opens with nothing picked.
+  assert.equal(frequencyPickOfRule('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;BYHOUR=7;BYMINUTE=0;BYSECOND=0', '2027-03-10'), null);
+  assert.equal(frequencyPickOfRule('FREQ=DAILY;COUNT=1;BYHOUR=7;BYMINUTE=0', '2027-03-10'), null);
+  // A rule whose own spelling the box would not write back — its clock written 07:00 as BYHOUR=07;BYMINUTE=00 — opens with nothing picked: the pick stands only when it compiles back to the plan's rule.
+  assert.equal(frequencyPickOfRule('FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=10;BYSECOND=0;BYHOUR=07;BYMINUTE=00', '2027-03-10'), null);
+  // In the source: the box still reads its value through frequencyPickOf; the pick is read by the Expenses form's own reader, never a second encoding.
+  assert.ok(code('src/components/workbench/operations/ledger/FrequencyBox.tsx').includes('const pick = frequencyPickOf(value);'));
+  const rules = code('src/lib/operations/ledger.ts');
+  const fn = rules.slice(rules.indexOf('export function frequencyPickOfRule('), rules.indexOf('export const frequencyUnreadWords'));
+  assert.ok(fn.includes('const form = formOfRule(rule, day);') && fn.includes('const back = frequencyRuleOf(frequencyPickRule(read), clockWords(clock), day);') && fn.includes('return back.ok && samePartSet(back.rule, rule) ? read : null;'));
+  assert.ok(rules.includes("case 'frequency': { if (!editing.plan || editing.once) return ''; const held = frequencyPickOfRule(editing.schedule.rrule, row.day); return held === null ? '' : frequencyPickRule(held); }"));
+});
+
+// ── PART 2 · T3 THE LINE NAMES A BOOKING WITH NO NIGHT HERE ──────────────────
+
+test('P2-T3 the line under TOTAL names a booking whose row is shown and whose nights all fall outside the period — its TYPE, 0 of its DAYS, $0.00, its nights — and TOTAL’s sum is unchanged; with a filter on, the filter’s words as before', () => {
+  const period = { from: MON, to: FRI };
+  const { ledger, bookings } = sheetOf([SWIM, HOSTEL], MON, FRI);
+  const hostel = rowOn(ledger, 'Harbor Hostel', WED);
+  assert.deepEqual([hostel.row.covers, bookings], [{ from: '2027-03-15', to: '2027-03-22' }, []], 'its row is shown; it has no night in the period, so no share');
+  assert.equal(nightlessBookingWords(hostel.row), 'Harbor Hostel 0 of 7 days $0.00 — its nights are 2027-03-15 → 2027-03-22');
+  const total = totalBudgetOf(ledger.sheet, bookings, false, period);
+  assert.deepEqual(total, { cents: 2500, line: 'bookings, by their days in this period: Harbor Hostel 0 of 7 days $0.00 — its nights are 2027-03-15 → 2027-03-22' }, 'Morning Swim’s two days ($25) — the hostel’s $100 counted in no day here');
+  // Its nights inside the period: its share named, not the nightless words.
+  const inside = sheetOf([SWIM, { ...HOSTEL, covers: { from: WED, to: '2027-03-10' } }], MON, FRI);
+  assert.deepEqual(totalBudgetOf(inside.ledger.sheet, inside.bookings, false, period).line, 'bookings, by their days in this period: Harbor Hostel 3 of 7 days $42.85');
+  // The bounds: COVERS TO is the morning after the last night.
+  assert.deepEqual([nightsOutside({ from: '2027-02-22', to: MON }, period), nightsOutside({ from: FRI, to: '2027-03-12' }, period), nightsOutside({ from: '2027-03-06', to: '2027-03-12' }, period), nightsOutside({ from: '2027-02-22', to: '2027-03-02' }, period)], [true, false, true, false]);
+  // Both kinds on one line: the shares first, then the rows with no night here.
+  assert.equal(bookingsLineWords([{ routineId: 'hostel-2', type: 'Harbor Hostel', days: 2, of: 4, cents: 5000 }], [hostel.row]), 'bookings, by their days in this period: Harbor Hostel 2 of 4 days $50 · Harbor Hostel 0 of 7 days $0.00 — its nights are 2027-03-15 → 2027-03-22');
+  // A filter on: the rows shown, as always, and the filter's words.
+  assert.deepEqual(totalBudgetOf([hostel.row], bookings, true, period), { cents: 10000, line: BOOKINGS_FILTERED_WORDS });
+  // A booking row and no period read is the caller's error, by name.
+  assert.throws(() => totalBudgetOf(ledger.sheet, bookings, false, null), /^Error: ledger: TOTAL holds a booking row and no period — the rows are the period read$/);
+  assert.ok(code('src/components/workbench/operations/ledger/LedgerSection.tsx').includes('const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), answer !== null && answer.read.ok ? answer.period : null);'));
+});
+
+// ── PART 2 · T4 THE PLANS COMPARISON · T5 EXPENSES' FREQUENCY WORDS ──────────
+
+test('P2-T4 the plans comparison no longer sells "Where the hours went" — the row standing on Time reads "What each day cost", its tools and module unchanged', () => {
+  const rows = CAPABILITY_GROUPS.flatMap((g) => g.rows.map((row) => ({ group: g.id, row })));
+  const time = rows.filter((r) => r.row.tools.includes('Time'));
+  assert.deepEqual(time.map((r) => [r.group, r.row.label, r.row.tools, r.row.module]), [['days', 'What each day cost', ['Time'], 'personal']]);
+  assert.equal(rows.some((r) => r.row.label === 'Where the hours went'), false);
+  assert.ok(code('src/lib/offer/plans.ts').includes("{ label: 'What each day cost', tools: ['Time'], module: 'personal' },"));
+});
+
+test('P2-T5 Expenses says a plan’s frequency in the sheet’s own words — frequencyWords over its rule and its start date: every 2 months and yearly, where the cadence’s group alone said "monthly" and "yearly"', () => {
+  const every2 = frequencyRuleOf('FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=10;BYSECOND=0', '07:00', '2027-03-10');
+  const yearly = frequencyRuleOf('FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=10;BYSECOND=0', '07:00', '2027-03-10');
+  if (!every2.ok || !yearly.ok) return assert.fail('both compile');
+  const routine = (id: string, name: string, schedule_rrule: string): Routine => ({
+    id, name, user_id: 'u', entity_id: 'P', description: null, schedule_rrule, timezone: ZONE, next_due_at: null, last_evaluated_at: null, last_completed_at: null,
+    consecutive_completion_streak: 0, consecutive_miss_streak: 0, ideal_time_label: null, fail_threshold_minutes: 30, start_date: '2027-03-10', end_date: null, removed_days: [],
+    start_time: timeJson('07:00'), end_time: timeJson('08:00'), is_active: true, created_at: '', updated_at: '', created_by: null, budget_amount: '12.50', coa_code: '8810', role: 'place', steps: [],
+  });
+  const rows = routineRowsOf([routine('swim-every-2', 'Morning Swim', every2.rule), routine('swim-yearly', 'Harbor Hostel', yearly.rule), routine('swim-weekly', 'Morning Swim', SWIM_RULE)], new Date('2027-03-01T00:00:00.000Z'));
+  const cadence = (id: string) => routineCadenceOf(rows.find((r) => r.routine.id === id) ?? assert.fail(id));
+  assert.deepEqual([cadence('swim-every-2'), cadence('swim-yearly'), cadence('swim-weekly')], ['every 2 months · 10th', 'yearly · Mar 10', 'weekly · Mon, Wed, Fri']);
+  assert.deepEqual([cadenceWords(every2.rule), cadenceWords(yearly.rule)], ['monthly', 'yearly'], 'what the cadence alone said');
+  assert.equal(frequencyWords(every2.rule, '2027-03-10'), 'every 2 months · 10th', 'the sheet’s own words');
+  assert.ok(code('src/lib/operations/work.ts').includes('export const routineCadenceOf = (row: RoutineRow): string => frequencyWords(row.routine.schedule_rrule, row.routine.start_date);'));
+  assert.ok(code('src/components/workbench/operations/routines/RoutineStepList.tsx').includes('data-routine-cadence>{frequencyWords(routine.schedule_rrule, routine.start_date)}</td>'));
 });

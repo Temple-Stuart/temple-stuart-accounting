@@ -152,13 +152,13 @@ test('T1 the merged KIND left (WORK-01d, Alex, 2026-10-25): work.ts holds no kin
   assert.ok(!(TASK_COLUMNS as readonly string[]).includes('kind') && !Object.values(TASK_HEAD_WORDS).includes('KIND'));
   assert.ok((ROUTINE_COLUMNS as readonly string[]).includes('kind') && ROUTINE_HEAD_WORDS.kind === 'KIND');
   assert.deepEqual(['routine:dentist', 'routine:morning:s1'].map((id) => rcell(id, 'kind')), ['once', 'repeated']);
-  assert.equal(rcell('routine:dentist', 'cadence'), 'once', 'a Once routine still reads "once" — under CADENCE');
+  assert.equal(rcell('routine:dentist', 'cadence'), 'once · Nov 3, 2026', 'a Once routine still reads "once" — under CADENCE, then its date'); // TIDY-01 (2026-11-30): CADENCE is frequencyWords — 'once' alone until then
   assert.match(comments(WORK_LIB), /WORK-01d replaced the KIND\s*\n?\s*\*?\s*column with the two tables themselves/);
 });
 
 test('T1 the words by column: a routine has its cadence, days and time, "all day" for a null clock; a task its project, deadline, estimate and done day; nulls are "—"', () => {
-  assert.deepEqual([rcell('routine:morning:s1', 'cadence'), rcell('routine:morning:s1', 'days'), rcell('routine:morning:s1', 'time')], ['daily', 'Mon–Sun', '07:00 – 07:30']);
-  assert.equal(rcell('routine:dentist', 'cadence'), 'once');
+  assert.deepEqual([rcell('routine:morning:s1', 'cadence'), rcell('routine:morning:s1', 'days'), rcell('routine:morning:s1', 'time')], ['daily · Mon–Sun', 'Mon–Sun', '07:00 – 07:30']); // TIDY-01 (2026-11-30): CADENCE is frequencyWords — the cadence, then its days; 'daily' until then
+  assert.equal(rcell('routine:dentist', 'cadence'), 'once · Nov 3, 2026'); // TIDY-01 (2026-11-30): CADENCE is frequencyWords — 'once' until then
   assert.equal(rcell('routine:dentist', 'days'), daysWords(DENTIST.schedule_rrule, DENTIST.start_date), 'the once date, as FORM-01 prints it');
   assert.equal(rcell('routine:apple', 'time'), ALL_DAY_WORDS);
   assert.equal(ALL_DAY_WORDS, 'all day');
@@ -276,7 +276,7 @@ test('T4 sort by BUDGET / ESTIMATE descending puts the dearest first and the bla
   assert.deepEqual(desc, ['routine:dentist', 'routine:old', 'routine:morning:s1', 'routine:apple', 'routine:morning:s3', 'routine:morning:s2', 'routine:paused'], 'blanks last, in the order given');
   assert.deepEqual(sortRows(T_ROWS, { column: 'estimate', direction: 'desc' }, T_COLUMNS).map((r) => r.id), ['task:t1', 'task:t3']);
   assert.equal(tableCsv(R_COLUMNS, R_ROWS.filter((r) => r.id === 'routine:morning:s1')), 'START,END,KIND,BOOK,ACCOUNT,ACCOUNT NAME,SUB ACCOUNT NAME,VENDOR,ROUTINE,TIME,DAYS,CADENCE,NEXT,BUDGET,THIS MONTH,TO DATE,ACTUAL,MATCH,VARIANCE,STATUS,ID\r\n'
-    + ',,repeated,Personal,P-6150,Food & drink,Coffee,,Morning,07:00 – 07:30,Mon–Sun,daily,,3.00,,,,,,active,s1\r\n');
+    + ',,repeated,Personal,P-6150,Food & drink,Coffee,,Morning,07:00 – 07:30,Mon–Sun,daily · Mon–Sun,,3.00,,,,,,active,s1\r\n'); // TIDY-01 (2026-11-30): CADENCE is frequencyWords — `daily` until then
   // TASKS-03 (Alex, 2026-10-26): Tasks is LIVE — THE WORK prints ACTUAL as logged and MATCH from Books (the ledger's pair); 3 · 9 · 13 → 4 · 8 · 13. Two empty money fields more per row — the fixtures log no actual and carry no match.
   assert.equal(tableCsv(T_COLUMNS, T_ROWS), 'TASK,PROJECT,BOOK,STATUS,DEADLINE,ESTIMATE,ACTUAL,MATCH,ACCOUNT,DONE\r\n'
     + 'write the route,HOME-01,Personal,new,2026-10-30,12.50,,,P-6150 Food & drink,\r\n'
