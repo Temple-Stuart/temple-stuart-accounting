@@ -360,7 +360,7 @@ test('T4 an edit checks the EFFECTIVE pair; a stored lowercase code re-resolves 
   // EDIT-04 (2026-11-29): the routine edit's book move reads its TARGET book with the same loader, inside its own transaction alone.
   const routineEdit = code(W2);
   assert.ok(routineEdit.indexOf('const move = () => prisma.$transaction(async (tx) => {') < routineEdit.indexOf('loadPlanBook(tx, user.id, target.id)'), 'the target book read inside the move’s transaction');
-  assert.equal((routineEdit.match(/loadPlanBook\(/g) ?? []).length, 2, 'the edit’s pair, and the move’s target — nothing else reads a chart');
+  assert.equal((routineEdit.match(/loadPlanBook\(/g) ?? []).length, 3, 'the edit’s pair, the move’s target and the split’s plan — nothing else reads a chart'); // ROW-02 (2026-11-30) (PART 1): the split reads the plan's own book, inside its transaction, when its change carries money — 2 until then
 });
 
 // ── T5 · THE ASSIGN ROUTE ────────────────────────────────────────────────────

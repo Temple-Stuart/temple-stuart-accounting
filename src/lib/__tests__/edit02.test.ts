@@ -506,7 +506,7 @@ test('X11 the routine PATCH moves a one-off’s rows with its date inside the re
     "field: dateMoved ? 'start_date' : 'start_time', message: \"cannot move the routine's history: a row already sits at a target instant",
   ], 'the block, for a date move too');
   assert.equal((patch.match(/rekeyOneOffDate\(/g) ?? []).length, 1, 'planned once, inside the transaction');
-  assert.equal((patch.match(/\.planned_item_vendors\.update\(/g) ?? []).length, 2, 'the vendor rows’ two writes — the rekey’s move and the book move’s re-point, each in the law’s shape'); // EDIT-03 (2026-11-29): the book move's re-point is the vendor law's third exception — 1 until then
+  assert.equal((patch.match(/\.planned_item_vendors\.update\(/g) ?? []).length, 3, 'the vendor rows’ three updates — the rekey’s move, the book move’s re-point and the split’s carry, each in the law’s shape'); // ROW-02 (2026-11-30) (PART 1): the split's carry of a moved day's own row is the vendor law's fifth exception — 2 until then · EDIT-03 (2026-11-29): the book move's re-point is the vendor law's third exception — 1 until then
   assert.equal((patch.match(/\.planned_item_links\.update\(/g) ?? []).length, 1, 'the links’ one move — the law’s one shape');
   assert.match(code(ROUTINE_ROUTE), /import \{ RekeyRefused, rekeyOneOffDate, rekeyPlan, rekeyedWords, occupiedWords, type RekeyCounts, type RekeySchedule \} from '@\/lib\/operations\/routineRekey';/);
 });

@@ -318,9 +318,9 @@ test('P2-T1 the two routes, read as text: an empty end is a one-off’s start da
   // The registry's cites into the routes stand where the lines are: the POST :145, the PATCH :188, the DELETE :809 (SHEET-03, 2026-11-29: a booking's days grew the PATCH — :786 until then; :789 until this part).
   assert.match(code(CREATE_ROUTE).split('\n')[144] ?? '', /^export async function POST\(/);
   assert.match(code(PATCH_ROUTE).split('\n')[187] ?? '', /^export async function PATCH\(/);
-  assert.match(code(PATCH_ROUTE).split('\n')[808] ?? '', /^export async function DELETE\(/);
+  assert.match(code(PATCH_ROUTE).split('\n')[944] ?? '', /^export async function DELETE\(/); // ROW-02 (2026-11-30) (PART 1): the PATCH's split moved the DELETE :809 → :945 — [808] until then
   const expenses = TOOL_REGISTRY.find((t) => t.name === 'Expenses');
-  assert.ok(expenses && expenses.citation.includes('routines/[id]/route.ts:809 (DELETE)') && !expenses.citation.includes(':786 (DELETE)') && !expenses.citation.includes(':789 (DELETE)'));
+  assert.ok(expenses && expenses.citation.includes('routines/[id]/route.ts:945 (DELETE)') && !expenses.citation.includes(':809 (DELETE)') && !expenses.citation.includes(':786 (DELETE)') && !expenses.citation.includes(':789 (DELETE)'));
 });
 
 test('P2-T2 END DATE’s cell: typed on a one-off — a day sends the routines PATCH { end_date }, blank sends its START DATE, a day that is no day refused in the blank row’s words; the box opens with the day it prints; on a day of a repeating plan refused (REPEATING_ROW_WORDS), on a row with no plan in its entry’s words', () => {

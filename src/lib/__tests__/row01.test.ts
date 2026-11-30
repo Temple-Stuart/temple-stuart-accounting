@@ -488,7 +488,7 @@ test('R11 routineDay.ts routineOccurrencesOn reads a plan’s days as the day ca
 test('R12 the routines PATCH’s remove, read as text — the gates first, in their order; the body the remove alone, read exactly; ONE transaction, the routine locked first; every read and check before the first write; the deletes at the removed instants alone, the routine’s and its lines’, never an every-day vendor row; removed_days or end_date written with next_due_at; refusals by name, nothing else swallowed; audited after the commit with every deleted row’s before state; the vendor law’s fourth exception', () => {
   const route = code(ROUTE);
   const patch = route.slice(route.indexOf('export async function PATCH('), route.indexOf('export async function DELETE('));
-  const block = patch.slice(patch.indexOf("if ('remove' in body) {"), patch.indexOf("if ('entity_id' in body) {"));
+  const block = patch.slice(patch.indexOf("if ('remove' in body) {"), patch.indexOf("if ('split' in body) {")); // ROW-02 (2026-11-30) (PART 1): the remove alone — the split stands after it, before the book move ('entity_id' until then)
   const tx = block.slice(block.indexOf('const remove = () => prisma.$transaction(async (tx) => {'), block.indexOf('let removed: Awaited<ReturnType<typeof remove>>;'));
   assert.ok(patch.length > 0 && block.startsWith("if ('remove' in body) {") && tx.startsWith('const remove = '), 'the PATCH, its remove and its transaction found');
   // The gates in their order, before the remove: the verified cookie, the user, the routine by id AND user_id — else the defensive 404.
@@ -556,8 +556,8 @@ test('R12 the routines PATCH’s remove, read as text — the gates first, in th
   const shape = /\.planned_item_vendors\.deleteMany\(\{ where: \{ user_id: user\.id, OR: planOr, occurrence_at: \{ in: \[\.\.\.removal\.instants\] \} \} \}\)/;
   assert.ok(law.includes(`const PV_REMOVE_DELETE = ${shape.toString()};`));
   assert.equal((route.match(new RegExp(shape.source, 'g')) ?? []).length, 1);
-  assert.ok(law.includes("removes > 1 || (removes === 1 && !inRemove) || pvWrites.length !== rekeys + moves + removes || pvWrites.some((m) => m[1] !== 'update' && m[1] !== 'deleteMany')"));
+  assert.ok(law.includes("removes > 1 || (removes === 1 && !inRemove) || carries > 1 || gives > 1 || (carries === 1 && !inSplit(PV_SPLIT_CARRY)) || (gives === 1 && !inSplit(PV_SPLIT_GIVE)) || pvWrites.length !== rekeys + moves + removes + carries + gives || pvWrites.some((m) => m[1] !== 'update' && m[1] !== 'deleteMany' && m[1] !== 'create')")); // ROW-02 (2026-11-30) (PART 1): and the split's carry and give, each inside its transaction — the remove's three shapes until then
   assert.ok(law.includes("a removed day's own-day rows deleted, never an every-day row, by the same route's remove alone — ROW-01)"));
-  assert.match(comments(LAW), /through a relation\. FOUR exceptions, each pinned to its shape:/);
+  assert.match(comments(LAW), /through a relation\. SIX exceptions, each pinned to its shape:/); // ROW-02 (2026-11-30) (PART 1): the split's carry and give are the fifth and sixth — FOUR until then
   assert.match(comments(LAW), /ROW-01 \(Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"; this exception his yes, HARD GATE 2\): a day of a repeating plan is removed alone/);
 });
