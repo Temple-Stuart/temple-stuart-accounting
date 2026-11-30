@@ -3,7 +3,7 @@
  * all.... they should all be able to be edited, eccept for formula driven cells..."
  *
  * PART 0 — a plan coded on a Books line is refused by name (routines/[id]/route.ts DELETE; src/lib/operations/linkHold.ts).
- * PART 1 — the open rule: every column but the six worked out. PART 2 — the plan's cells on every plan, ITEMS, and the trip's place.
+ * PART 1 — the open rule: every column but the six worked out. PART 2 — the plan's cells on every plan, ITEMS, and the trip's place (ROWPLACE-01, 2026-11-30: the sheet writes no trip — X9, the trip cell's test, went with it).
  * PART 3 — DATE: a one-off moves with its rows. Each part's tests land in the commit that builds it.
  *
  * HERMETIC, on edit01.test.ts's model — no database, no network, the only clock the one handed in. The rules are DRIVEN directly over
@@ -20,12 +20,12 @@ import { isOnceRRule } from '../operations/rruleHelpers';
 import { ONE_OFF_ROWS_OFF_DAY_WORDS, rekeyOneOffDate, type RekeySchedule } from '../operations/routineRekey';
 import type { StopRecordRow } from '../operations/stopRecord';
 import {
-  CELL_REACH_WORDS, FREQUENCY_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, REPEATING_WHOLE_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, NEW_TRIP_REACH_WORDS, PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, TRIP_REACH_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, tripCellWrite, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS,
+  CELL_REACH_WORDS, FREQUENCY_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, REPEATING_WHOLE_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS, // ROWPLACE-01 (2026-11-30): NEW_TRIP_REACH_WORDS, TRIP_REACH_WORDS and tripCellWrite — and PLACE_NEEDS_CITY_WORDS and REGION_NEEDS_COUNTRY_WORDS, which X9 read — imported here until then
   boxTextOf, cellOpens, cellReachWords, ledgerOf, nextOpeningColumn, planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
 import { ROUTINE_CODED_ON_BOOKS_WORDS, routineHoldsLinksWords } from '../operations/linkHold';
-import { deleteRow, saveCell, savePlanCell, saveTripCell } from '../../components/workbench/operations/ledger/cellSaves';
+import { deleteRow, saveCell, savePlanCell } from '../../components/workbench/operations/ledger/cellSaves'; // ROWPLACE-01 (2026-11-30): saveTripCell beside them until then
 
 const ROUTINE_ROUTE = 'src/app/api/operations/routines/[id]/route.ts';
 const HOLD = 'src/lib/operations/linkHold.ts';
@@ -120,14 +120,14 @@ const RECORDS: LedgerRecordInput[] = [
   // A record of a plan the loader no longer lists — no line is joined to it.
   stop('kiosk', 'Kiosk', record({ id: 'r-kiosk', kind: 'routine', target_id: 'kiosk', occurrence_at: at(THU, '10:00'), actual_cents: 150 })),
 ];
-/** The trip: Thursday is in it, Friday is not. */
-const HARBOR = { id: 'stay-harbor', place: 'Harbor Town, Coast Province, Examplia', starts_on: '2027-03-02', ends_on: THU };
+/** ROWPLACE-01 (2026-11-30): each routine's own place — Thursday's three one-offs name Harbor Town; the rest none. The trip HARBOR (Thursday in it, Friday not) gave a row its place until then. */
+const PLACES = new Map<string, string | null>([['lunch', 'Harbor Town, Coast Province, Examplia'], ['snack', 'Harbor Town, Coast Province, Examplia'], ['laundry', 'Harbor Town, Coast Province, Examplia'], ['dinner', null], ['rent', null], ['gym', null], ['swim', null], ['kiosk', null]]);
 const built = buildRoutineBudgetLines(ROUTINES, THU, FRI);
 const opened = buildRoutineOpenLines(ROUTINES, THU, FRI);
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: WORDS, roles: ROLES,
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES),
-  subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, stays: [HARBOR],
+  subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, places: PLACES, // ROWPLACE-01 (2026-11-30): `stays: [HARBOR]` until then
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }, { entityId: 'P', code: '6300', name: 'Rent' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
 });
 const ledger = ledgerOf(input());
@@ -220,13 +220,13 @@ test('X2 the columns he types are every column of the sheet but the six worked o
 
 // ── X3 · THE TRIP AND THE PLAN'S OWN CLOCK IN THE ANSWER (ruling 1.2) ────────
 
-test('X3 every row’s entry carries its day’s trip — the stay its CITY · REGION · COUNTRY are read from, on a row with its plan and on one with none — and a row with its plan its routine’s own clock; both built from what the rule already holds, a clock not read thrown by name', () => {
-  const trip = { id: 'stay-harbor', place: 'Harbor Town, Coast Province, Examplia', startsOn: '2027-03-02', endsOn: THU };
-  // Thursday is in the trip — a plan row, a recorded row with its plan, a recorded row with none; Friday is not.
-  assert.deepEqual(ledger.editing[rowOf('Lunch', THU, false).key].trip, trip);
-  assert.deepEqual(ledger.editing[rowOf('Morning Gym', THU, true).key].trip, trip);
-  assert.deepEqual(ledger.editing[rowOf('Kiosk', THU, true).key], { plan: false, words: NO_PLAN_LINE_WORDS, trip }, 'a row with no plan carries the trip too');
-  assert.equal(ledger.editing[rowOf('Dinner', FRI, false).key].trip, null, 'no trip covers Friday');
+test('X3 (re-pointed by ROWPLACE-01 (2026-11-30) — the sheet writes no trip: no row’s entry carries one; until then every row’s entry carried its day’s trip — the stay its CITY · REGION · COUNTRY were read from, on a row with its plan and on one with none) a row with its plan carries its routine’s own clock, built from what the rule already holds, a clock not read thrown by name', () => {
+  const tripless = (key: string): boolean => !('trip' in ledger.editing[key]); // ROWPLACE-01 (2026-11-30): the trip each entry carried — { id: 'stay-harbor', place, startsOn, endsOn } — stood here until then
+  // No entry carries a trip — a plan row, a recorded row with its plan, a recorded row with none, a day no trip covered. ROWPLACE-01 (2026-11-30): each carried its day's trip until then.
+  assert.ok(tripless(rowOf('Lunch', THU, false).key), 'a plan row');
+  assert.ok(tripless(rowOf('Morning Gym', THU, true).key), 'a recorded row with its plan');
+  assert.deepEqual(ledger.editing[rowOf('Kiosk', THU, true).key], { plan: false, words: NO_PLAN_LINE_WORDS }, 'a row with no plan: its words alone'); // ROWPLACE-01 (2026-11-30): `trip` beside them, 'a row with no plan carries the trip too', until then
+  assert.ok(tripless(rowOf('Dinner', FRI, false).key), 'a day no trip covered'); // ROWPLACE-01 (2026-11-30): its trip null, 'no trip covers Friday', until then
   // The routine's own clock: START and END as the routine row holds them.
   assert.deepEqual([planOf(rowOf('Morning Gym', FRI, false)).start, planOf(rowOf('Morning Gym', FRI, false)).end], ['07:00', '08:00']);
   assert.deepEqual([planOf(rowOf('Lunch', THU, false)).start, planOf(rowOf('Lunch', THU, false)).end], ['12:00', null]);
@@ -236,14 +236,14 @@ test('X3 every row’s entry carries its day’s trip — the stay its CITY · R
   const clocks = new Map([...routineClocksOf(ROUTINES)].filter(([id]) => id !== 'gym'));
   assert.match(thrown(() => ledgerOf(input({ clocks }))), /^ledger: line \S+ is of routine gym, whose own clock was not read$/);
   assert.deepEqual(JSON.parse(JSON.stringify(ledger.editing)), ledger.editing, 'wire-shaped');
-  // Built where it was: the day's stay handed to both entries; the answer reads the clocks from the routines it already holds — no query added.
+  // Built where it was: both entries from the line and the key alone (ROWPLACE-01, 2026-11-30: the day's stay handed to both until then); the answer reads the clocks from the routines it already holds — no query added.
   const rules = code(SHEET_RULES);
-  assert.match(rules, /editingAt\.set\(key, line !== null \? editingOf\(line, key, stay\) : \{ plan: false, words: budgetState === 'doubled' \? TWO_LINES_NO_PLAN_WORDS : NO_PLAN_LINE_WORDS, trip: editingTripOf\(stay\) \}\);/);
-  assert.match(rules, /editingAt\.set\(row\.key, lines > 1 \? \{ plan: false, words: TWO_LINES_NO_PLAN_WORDS, trip: editingTripOf\(stay\) \} : editingOf\(l, key, stay\)\);/);
+  assert.match(rules, /editingAt\.set\(key, line !== null \? editingOf\(line, key\) : \{ plan: false, words: budgetState === 'doubled' \? TWO_LINES_NO_PLAN_WORDS : NO_PLAN_LINE_WORDS \}\);/); // ROWPLACE-01 (2026-11-30): `editingOf(line, key, stay)` and `trip: editingTripOf(stay)` until then
+  assert.match(rules, /editingAt\.set\(row\.key, lines > 1 \? \{ plan: false, words: TWO_LINES_NO_PLAN_WORDS \} : editingOf\(l, key\)\);/); assert.doesNotMatch(rules, /editingTripOf|LedgerEditingTrip/, 'no entry builds a trip'); // ROWPLACE-01 (2026-11-30): the stay handed in, and its trip, until then
   assert.match(rules, /readonly clocks: ReadonlyMap<string, LedgerRoutineClock>;/);
   const answer = code(ANSWER);
   assert.match(answer, /once: new Map\(routineInputs\.map\(\(r\): \[string, boolean\] => \[r\.id, isOnceRRule\(r\.scheduleRrule\)\]\)\),\n\s*clocks: routineClocksOf\(routineInputs\),/);
-  assert.equal((answer.match(/\.findMany\(|\.findFirst\(/g) ?? []).length, 9, 'the nine reads as they were — none added');
+  assert.equal((answer.match(/\.findMany\(|\.findFirst\(/g) ?? []).length, 8, 'the eight reads — the stays read gone, none added'); // ROWPLACE-01 (2026-11-30): 9, 'the nine reads as they were', until then
 });
 
 // ── X4 · EVERY CELL OPENS; A REFUSAL IS SAID BEFORE A SAVE (ruling 1.3) ──────
@@ -265,10 +265,10 @@ test('X4 every typed cell opens on every kind of row, and every cell that cannot
   // A charge: its record's cells say it needs a START; its items and its tag ask for a vendor.
   const record = ['went', 'stars', 'actual', 'notes']; // SHEET-02 (2026-11-29): LOGGED MIN left with its column
   assert.deepEqual(refusedOf(rowOf('Rent', FRI, false)), { ...Object.fromEntries(record.map((c) => [c, CHARGE_TAKES_NO_RECORD_WORDS])), description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS });
-  // A recorded row with no plan: its plan's cells, VENDOR, TAG, ENTITY and DATE in its entry's own words; its record's and its trip's save.
+  // A recorded row with no plan: its plan's cells — CITY · REGION · COUNTRY among them (ROWPLACE-01, 2026-11-30) — VENDOR, TAG, ENTITY and DATE in its entry's own words; its record's save (its trip's too until then).
   assert.deepEqual(refusedOf(rowOf('Kiosk', THU, true)), Object.fromEntries(['date', ...PLAN_CELLS, 'book', 'vendor', 'instagramTag'].map((c) => [c, NO_PLAN_LINE_WORDS])));
-  // The trip's cells save on every row — plan or no plan, trip or none.
-  for (const row of ledger.sheet) for (const c of ['city', 'region', 'country'] as const) assert.equal(cellOpens(c, row, ledger.recording[row.key], ledger.editing[row.key]).refusal, null, `${row.key} ${c}`);
+  // CITY · REGION · COUNTRY are the row's own plan cells: unrefused on every row with its plan; a row with no plan says its entry's words. ROWPLACE-01 (2026-11-30): the trip's cells saved on every row — plan or no plan, trip or none — until then.
+  for (const row of ledger.sheet) for (const c of ['city', 'region', 'country'] as const) { const e = ledger.editing[row.key]; assert.equal(cellOpens(c, row, ledger.recording[row.key], e).refusal, e.plan ? null : e.words, `${row.key} ${c}`); }
   // The words, typed whole.
   assert.equal(CHARGE_TAKES_NO_RECORD_WORDS, 'a charge takes no record — give it a START TIME first'); // SHEET-02 (2026-11-29): the column by its head word as it reads now — 'START', typed, until then
   assert.equal(REPEATING_DATE_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — its days are how it repeats; that is changed on Expenses');
@@ -286,11 +286,11 @@ test('X4 every typed cell opens on every kind of row, and every cell that cannot
   assert.doesNotMatch(s, /selectedEntityId|setSelectedEntityId|selectedEntity\b/, 'the selection is never read');
   assert.match(frame, /if \(column === 'book'\) return \{ books: entities, code: boxTextOf\(row, 'accountName', editing\[row\.key\]\) \};/); // EDIT-04 (2026-11-29): and the row's CATEGORY — /return \{ books: entities \};/ until then
   assert.match(frame, /if \(column === 'book' && entities\.length === 0\) return <span className="text-brand-amber" data-ledger-cell-no-book>\{NO_BOOK_WORDS\}<\/span>;/);
-  // The box opens with the cell's value: DATE the day; CITY · REGION · COUNTRY the trip's parts; ENTITY the plan's book.
+  // The box opens with the cell's value: DATE the day; CITY · REGION · COUNTRY the row's own place's parts (ROWPLACE-01, 2026-11-30: the trip's until then); ENTITY the plan's book.
   const lunch = rowOf('Lunch', THU, false);
   assert.deepEqual(['date', 'city', 'region', 'country', 'book'].map((c) => boxTextOf(lunch, c as typeof TYPED_COLUMNS[number], ledger.editing[lunch.key])), [THU, 'Harbor Town', 'Coast Province', 'Examplia', 'P']);
   const dinner = rowOf('Dinner', FRI, false);
-  assert.deepEqual(['city', 'region', 'country'].map((c) => boxTextOf(dinner, c as typeof TYPED_COLUMNS[number], ledger.editing[dinner.key])), ['', '', ''], 'no trip: blank');
+  assert.deepEqual(['city', 'region', 'country'].map((c) => boxTextOf(dinner, c as typeof TYPED_COLUMNS[number], ledger.editing[dinner.key])), ['', '', ''], 'no place: blank'); // ROWPLACE-01 (2026-11-30): Dinner's routine names none — 'no trip: blank' until then
   assert.equal(boxTextOf(rowOf('Kiosk', THU, true), 'book', ledger.editing[rowOf('Kiosk', THU, true).key]), '', 'a row with no plan has no book');
   // ROW-01 (2026-11-29): a repeating plan's own cell is thrown by name again — it would change every day of the plan (X6). EDIT-02 (PART 2) wrote it — START with
   // the routine's END — until then; PART 1 refused it by name before that.
@@ -400,46 +400,9 @@ test('X8 ITEMS with no record held: on a past row that takes one, its first reco
   assert.match(code(SAVES), /if \(isRecordCell\(column, recording\) \|\| \(column === 'description' && itemsWritesRecord\(row, recording\)\)\) \{/);
 });
 
-// ── X9 · THE TRIP'S PLACE — CITY · REGION · COUNTRY (ruling 2.4) ─────────────
-
-test('X9 a trip cell writes the trip of the row’s day: the trip’s three parts with the typed one in its place, read by the blank row’s place rule — the trip that covers the day changed whole, a day no trip covers given a new trip of its own; the reach says which', async () => {
-  const lunch = rowOf('Lunch', THU, false);
-  const kiosk = rowOf('Kiosk', THU, true);
-  const dinner = rowOf('Dinner', FRI, false);
-  const trip = (row: LedgerSheetRow, c: 'city' | 'region' | 'country', text: string) => tripCellWrite(row, ledger.editing[row.key], c, text);
-  const harbor = (place: string) => ({ ok: true, write: { to: 'change', stayId: 'stay-harbor', body: { place, starts_on: '2027-03-02', ends_on: THU } } });
-  // A day the trip covers: the trip changed whole — its place, its two days as they stand.
-  assert.deepEqual(trip(lunch, 'city', 'Harbor City'), harbor('Harbor City, Coast Province, Examplia'));
-  assert.deepEqual(trip(lunch, 'region', 'Bay Province'), harbor('Harbor Town, Bay Province, Examplia'));
-  assert.deepEqual(trip(lunch, 'region', ''), harbor('Harbor Town, Examplia'), 'a place of two parts: a city and a country');
-  assert.deepEqual(trip(kiosk, 'country', 'Elsewhere'), harbor('Harbor Town, Coast Province, Elsewhere'), 'a row with no plan writes its day’s trip too');
-  // The place rule's refusals: no CITY; a REGION without its COUNTRY.
-  assert.deepEqual(trip(lunch, 'city', ''), { ok: false, words: PLACE_NEEDS_CITY_WORDS }, 'a trip is removed on Home’s day card — not here');
-  assert.deepEqual(trip(lunch, 'country', ''), { ok: false, words: REGION_NEEDS_COUNTRY_WORDS });
-  // A day no trip covers: a new trip of that one day; a REGION or a COUNTRY alone has no CITY.
-  assert.deepEqual(trip(dinner, 'city', 'Bay Village'), { ok: true, write: { to: 'create', body: { place: 'Bay Village', starts_on: FRI, ends_on: FRI } } });
-  assert.deepEqual(trip(dinner, 'region', 'North Coast'), { ok: false, words: PLACE_NEEDS_CITY_WORDS });
-  assert.deepEqual(trip(dinner, 'city', '   '), { ok: false, words: PLACE_NEEDS_CITY_WORDS });
-  // The reach: the trip and its days, or the new trip of the day.
-  assert.equal(cellReachWords('city', ledger.editing[lunch.key], THU), 'the trip "Harbor Town, Coast Province, Examplia" — every row from 2027-03-02 to 2027-03-04');
-  assert.equal(TRIP_REACH_WORDS('Harbor Town, Coast Province, Examplia', '2027-03-02', THU), 'the trip "Harbor Town, Coast Province, Examplia" — every row from 2027-03-02 to 2027-03-04');
-  assert.equal(cellReachWords('country', ledger.editing[dinner.key], FRI), 'a new trip on 2027-03-05 — the place of every row on it');
-  assert.equal(NEW_TRIP_REACH_WORDS(FRI), 'a new trip on 2027-03-05 — the place of every row on it');
-  // Through the stays' one writer — the trip's PATCH, or its POST; the route's refusals (an overlap) said in its words.
-  let run = await standIn([OK], () => saveTripCell(lunch, ledger.editing[lunch.key], 'city', 'Harbor City'));
-  assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/stays/stay-harbor', method: 'PATCH', body: { place: 'Harbor City, Coast Province, Examplia', starts_on: '2027-03-02', ends_on: THU } }]);
-  run = await standIn([[201, { stay: {} }]], () => saveCell(dinner, ledger.recording[dinner.key], ledger.editing[dinner.key], 'city', 'Bay Village', { kind: 'reading' }, NOW));
-  assert.deepEqual(run.sent, [{ url: '/api/operations/stays', method: 'POST', body: { place: 'Bay Village', starts_on: FRI, ends_on: FRI } }]);
-  run = await standIn([[409, { error: 'Conflict', message: 'the route’s overlap words' }]], () => saveTripCell(dinner, ledger.editing[dinner.key], 'city', 'Bay Village'));
-  assert.deepEqual(run.result, { ok: false, words: 'the route’s overlap words' });
-  run = await standIn([], () => saveTripCell(lunch, ledger.editing[lunch.key], 'city', ''));
-  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: PLACE_NEEDS_CITY_WORDS }, 0], 'refused by the rule: nothing sent');
-  // In the source: the leaf names no stays route (the stays' one writer does); the line beneath hands the reach the row's day.
-  const saves = code(SAVES);
-  assert.match(saves, /import \{ changeStay, createStay \} from '\.\.\/stays\/stayWrites';/);
-  assert.doesNotMatch(saves, /\/api\//, 'the leaf names no route');
-  assert.ok(code(SECTION).includes('<span data-ledger-cell-reach>{cellReachWords(open.column, editing[row.key], row.day)}</span>'));
-});
+// ── X9 · THE TRIP'S PLACE — removed by ROWPLACE-01 (Alex, 2026-11-30) ───────
+// "THE SHEET WRITES NO TRIP": CITY · REGION · COUNTRY write the row's own place (the routines PATCH { place } — rowplace01.test.ts PART 2).
+// tripCellWrite, saveTripCell, TRIP_REACH_WORDS and NEW_TRIP_REACH_WORDS are gone, and X9 — the trip cell's test — went with them.
 
 // ── PART 3 — DATE: A ONE-OFF MOVES WITH ITS ROWS (HARD GATE 1) ───────────────
 

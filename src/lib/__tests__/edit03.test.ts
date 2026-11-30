@@ -113,7 +113,7 @@ const opened = buildRoutineOpenLines(ROUTINES, THU, FRI);
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
   from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: WORDS, roles: ROLES,
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES),
-  subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, stays: [],
+  subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, places: new Map([...ROLES.keys()].map((id): [string, string | null] => [id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }, { entityId: 'P', code: '6300', name: 'Rent' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
 });
 const ledger = ledgerOf(input());

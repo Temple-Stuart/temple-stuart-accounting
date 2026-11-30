@@ -412,7 +412,7 @@ test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is delete
 /** The rule file's exports only the deleted notes and summary called — they stay in ledger.ts, with their tests; the page stops calling them. */
 const UNCALLED = [
   'BY_WORDS', 'EVERY_BOOK_WORDS', 'GROUP_KEYS', 'GROUP_WORDS', 'SUMMARY_HEAD_WORDS', 'SUMMARY_TITLE_WORDS', 'TODAY_RULE_WORDS', 'averageStarsWords', 'daysWords', 'ledgerSummary', 'leftOutTotal', 'leftOutWords',
-  'matchCoverageWords', 'noLineWords', 'noStayWords', 'notPlacedWords', 'notRecordedWords', 'notesCount', 'notesToggleWords', 'perDayWords', 'unplacedWords', 'varianceCoverageWords', 'hoursWords', 'loggedCoverageWords', 'plannedCoverageWords',
+  'matchCoverageWords', 'noLineWords', 'noPlaceWords', 'notPlacedWords', 'notRecordedWords', 'notesCount', 'notesToggleWords', 'perDayWords', 'unplacedWords', 'varianceCoverageWords', 'hoursWords', 'loggedCoverageWords', 'plannedCoverageWords', // ROWPLACE-01 (2026-11-30): noPlaceWords — noStayWords, its words on the rows no stay covered, until then
 ] as const;
 
 test('T12 the section draws no notes and no summary — nothing stands under the table; the state and the imports only they used are gone; a dated comment stands where they stood; their words stay in ledger.ts, uncalled by the page', () => {
@@ -662,7 +662,7 @@ test('T24 rowTripInput, each branch: none typed is none; CITY blank with another
   const DAY = '2027-03-03';
   const trip = (boxes: Partial<RowTripDraft>) => rowTripInput({ ...EMPTY_ROW_TRIP, endsOn: DAY, ...boxes }, DAY);
   assert.equal(TRIP_ENDS_WORDS, 'TRIP ENDS');
-  assert.equal(PLACE_NEEDS_CITY_WORDS, "a trip's place starts with its CITY");
+  assert.equal(PLACE_NEEDS_CITY_WORDS, 'a place starts with its CITY'); // ROWPLACE-01 (2026-11-30): a row's place, no trip's — "a trip's place starts with its CITY" until then
   assert.equal(REGION_NEEDS_COUNTRY_WORDS, 'REGION needs its COUNTRY — a place of two parts reads as a city and a country');
   assert.equal(tripEndsBeforeWords(DAY, '2027-03-01'), "TRIP ENDS 2027-03-01 is before the row's START DATE 2027-03-03"); // SHEET-02 (2026-11-29): the row's day read by its head word — START DATE; DATE until then
   assert.deepEqual(ROW_TRIP_FIELD_WORDS, { city: 'CITY', region: 'REGION', country: 'COUNTRY', endsOn: 'TRIP ENDS' });

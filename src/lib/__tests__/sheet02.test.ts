@@ -95,7 +95,7 @@ const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const INPUT: LedgerInput = {
   from: FROM, to: TO, now: NOW, records: RECORDS, links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: ROLES,
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
-  clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], stays: [], accounts: ACCOUNTS, books: BOOKS,
+  clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], places: new Map([...ROLES.keys()].map((id): [string, string | null] => [id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: ACCOUNTS, books: BOOKS,
 };
 const ledger = ledgerOf(INPUT);
 const sheet = ledger.sheet;
@@ -256,7 +256,7 @@ test('P1-T5 the section draws the three cells in their places — END DATE betwe
   // The answer hands the rule each routine's schedule from the routines it already read — no query added.
   const a = code(ANSWER);
   assert.match(a, /schedules: routineSchedulesOf\(routineInputs\),/);
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the nine reads, as they were');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'the eight reads — the stays read gone'); // ROWPLACE-01 (2026-11-30): 9, 'the nine reads, as they were', until then
   // The blank row: a case a column, in its order — PART 2 gave END DATE its box, PART 3 RECURRING's and FREQUENCY's (each "filled when the row is saved" until then).
   const f = code(FORM);
   assert.deepEqual([...f.matchAll(/^\s*case '(\w+)':/gm)].map((m) => m[1]), [...LEDGER_COLUMNS], 'a case a column, in its order');

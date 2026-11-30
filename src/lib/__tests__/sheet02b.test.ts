@@ -60,7 +60,7 @@ const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const INPUT: LedgerInput = {
   from: FROM, to: TO, now: NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: new Map(ROUTINES.map((r): [string, string] => [r.id, r.role])),
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
-  clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], stays: [],
+  clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], places: new Map(ROUTINES.map((r): [string, string | null] => [r.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }], books: [{ id: 'P', entityType: 'personal' }],
 };
 const ledger = ledgerOf(INPUT);
@@ -183,7 +183,7 @@ test('T2 the day is read in the row’s zone, not UTC: a late evening, a morning
   // The sheet: each row's entry carries its routine's zone — the one its day and clock are read in.
   assert.deepEqual([planOf(LUNCH).zone, planOf(MORNING).zone, planOf(DINNER).zone, planOf(MEMBERSHIP).zone], [ZONE, TOKYO, TOKYO, TOKYO]);
   assert.deepEqual([MORNING.time, DINNER.time, MEMBERSHIP.id === null && MEMBERSHIP.allDay], ['06:30', '23:30', true], 'each on its local day, at its local clock — the charge a plan row, all day');
-  assert.match(code(RULES), /trip: editingTripOf\(stay\), category: l\.code, schedule, zone: routine\.timezone \};/, 'the entry’s zone is its routine’s');
+  assert.match(code(RULES), /end: clock\.end, category: l\.code, schedule, zone: routine\.timezone \};/, 'the entry’s zone is its routine’s'); // ROWPLACE-01 (2026-11-30): the entry carries no trip — `trip: editingTripOf(stay), category: …` until then
 });
 
 // ── T3 FREQUENCY'S ENTER ON A ONE-OFF ────────────────────────────────────────

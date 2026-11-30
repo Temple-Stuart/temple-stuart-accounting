@@ -20,7 +20,7 @@ import { code, comments } from '../sourceText';
 import { BLANK } from '../budget/format';
 import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
 import type { RoutineWords } from '../budget/planLines';
-import type { StayRow } from '../operations/stay';
+// ROWPLACE-01 (2026-11-30): `import type { StayRow } from '../operations/stay';` stood here — the rule reads each routine's own place, no trip
 import { NOTES_MAX, NOTE_MAX, SKIP_REASON_WORDS, stopInput, stopRecordRowOf, unchanged, type StopRecordRow, type StopRecordValues } from '../operations/stopRecord';
 import { PLANNED_ITEMS_MAX, instagramTagWords } from '../operations/planVendor';
 import { TOOL_REGISTRY } from '../toolRegistry';
@@ -92,8 +92,8 @@ const VENDORS: LedgerVendorRow[] = [
   { id: 'pv-noodles-mon', routine_id: 'noodles', step_id: null, task_id: null, occurrence_at: new Date(at(MON, '13:00')), items: null, vendor: { id: 'v-broth', vendor_name: 'Broth Cart', entity_id: 'P', instagram_tag: null }, routine: { name: 'Noodles', timezone: NBO }, step: null, task: null },
   { id: 'pv-noodles-tue', routine_id: 'noodles', step_id: null, task_id: null, occurrence_at: new Date(at(TUE, '13:00')), items: NOODLE_ITEMS, vendor: { id: 'v-wok', vendor_name: 'Wok Window', entity_id: 'P', instagram_tag: 'made.up_wok' }, routine: { name: 'Noodles', timezone: NBO }, step: null, task: null },
 ];
-/** Tuesday on — Monday has no stay. */
-const STAYS: StayRow[] = [{ id: 'qh', place: 'Quillhaven, Ruritania', starts_on: TUE, ends_on: '2027-08-20' }];
+/** ROWPLACE-01 (2026-11-30): each routine's own place — the four plans name Quillhaven; the kiosk none. A trip from Tuesday on ("Monday has no stay") gave a row its place until then. */
+const PLACES = new Map<string, string | null>([['breakfast', 'Quillhaven, Ruritania'], ['noodles', 'Quillhaven, Ruritania'], ['tea', 'Quillhaven, Ruritania'], ['sauna', 'Quillhaven, Ruritania'], ['kiosk', null]]);
 const ACCOUNTS = [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }];
 const BOOKS = [{ id: 'P', entityType: 'personal' }];
 
@@ -115,7 +115,7 @@ const RECORDS: LedgerRecordInput[] = [line(EGGS_MON, 'Eggs', '08:10', 25), line(
 
 const built = buildRoutineBudgetLines(ROUTINES, MON, WED);
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
-  from: MON, to: WED, now: NOW, records: RECORDS, links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: ROLES, minutes: planMinutesOf(ROUTINES), vendors: VENDORS, stays: STAYS, accounts: ACCOUNTS, books: BOOKS, once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), locations: new Map([...ROLES.keys()].map((id): [string, null] => [id, null])), subAccounts: [], ...over, // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none) · PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here; EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
+  from: MON, to: WED, now: NOW, records: RECORDS, links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: ROLES, minutes: planMinutesOf(ROUTINES), vendors: VENDORS, places: PLACES, accounts: ACCOUNTS, books: BOOKS, once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), locations: new Map([...ROLES.keys()].map((id): [string, null] => [id, null])), subAccounts: [], ...over, // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none) · PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here; EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it // ROWPLACE-01 (2026-11-30): `places` in place of `stays` — each routine's own place
 });
 const ledger = ledgerOf(input());
 const { sheet, recording } = ledger;
@@ -507,7 +507,7 @@ test('T8 the columns: twenty-six in the ruled order (thirty since SHEET-03, 2026
     }
   }
   // A row's twenty-six cells, whole (SHEET-02 (2026-11-29): END DATE its day; RECURRING and FREQUENCY the plan's — Eggs repeats daily, its rule naming no BYSECOND=0; the minutes' two cells gone. COALEVELS-01 (2026-11-27): a blank REGION and LOCATION — no place names a region and no routine says a Location in this fixture; the COA cell is the row's whole code): a recorded row with a tag and notes, and a row with no record that holds a tag and planned items.
-  assert.deepEqual(LEDGER_COLUMNS.map((c) => cellWordsOf(eggsMon, c)), ['Monday', MON, '08:10', MON, '08:35', BLANK, BLANK, BLANK, BLANK, 'recurring', 'daily · —', 'Dining Out', 'Personal', 'Eggs', BLANK, 'Yolk & Rye', '@made.up_yolk', 'went', '★★★★', 'P-6150', '$6.50', BLANK, BLANK, BLANK, BLANK, '$7', '+$0.50', BLANK, 'over', EGGS_NOTES]); // SHEET-03 (2026-11-29): the booking's four blank after BUDGET — the row covers no days
+  assert.deepEqual(LEDGER_COLUMNS.map((c) => cellWordsOf(eggsMon, c)), ['Monday', MON, '08:10', MON, '08:35', 'Quillhaven', BLANK, 'Ruritania', BLANK, 'recurring', 'daily · —', 'Dining Out', 'Personal', 'Eggs', BLANK, 'Yolk & Rye', '@made.up_yolk', 'went', '★★★★', 'P-6150', '$6.50', BLANK, BLANK, BLANK, BLANK, '$7', '+$0.50', BLANK, 'over', EGGS_NOTES]); // SHEET-03 (2026-11-29): the booking's four blank after BUDGET — the row covers no days · ROWPLACE-01 (2026-11-30): Monday's eggs carry Breakfast's own place, Quillhaven · Ruritania — CITY and COUNTRY BLANK (no stay covered Monday) until then
   assert.deepEqual(LEDGER_COLUMNS.map((c) => cellWordsOf(eggsWed, c)), ['Wednesday', WED, '08:10', WED, '08:35', 'Quillhaven', BLANK, 'Ruritania', BLANK, 'recurring', 'daily · —', 'Dining Out', 'Personal', 'Eggs', EGGS_ITEMS, 'Yolk & Rye', '@made.up_yolk', 'planned', BLANK, 'P-6150', '$6.50', BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK, BLANK]); // SHEET-03 (2026-11-29): the booking's four blank after BUDGET
 });
 
@@ -595,13 +595,13 @@ const fieldsOf = (csvLine: string): string[] => {
 test('T10 the CSV of this fixture — a tag, planned items and notes among its rows: the header’s twenty-six words and each line’s twenty-six fields, whole (thirty since SHEET-03, 2026-11-29; SHEET-02 (2026-11-29); twenty-five since COALEVELS-01, 2026-11-27 — twenty-three until then); a tag with its @, the planned items or the record’s line under ITEMS, the notes last', () => {
   const HEADER = 'DAY,START DATE,START TIME,END DATE,END TIME,CITY,REGION,COUNTRY,LOCATION,RECURRING,FREQUENCY,CATEGORY,ENTITY,TYPE,ITEMS,VENDOR,INSTAGRAM TAG,WENT,STARS,COA,BUDGET,COVERS FROM,COVERS TO,DAYS,DAILY COST,ACTUAL,VARIANCE,MATCH,UNDER / OVER,NOTES'; // SHEET-03 (2026-11-29): the thirty head words — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET, and four empty fields after BUDGET on each line below (no row covers days) · SHEET-02 (2026-11-29): the twenty-six head words · COALEVELS-01 (2026-11-27): the head words, and every line below in the columns' new order — an empty REGION after CITY and an empty LOCATION after COUNTRY; CATEGORY, ENTITY, TYPE, ITEMS; the COA before BUDGET
   const LINES = [ // SHEET-02 (2026-11-29): each line — END DATE its day after START TIME (no window here crosses midnight); RECURRING and FREQUENCY after LOCATION, the plan's ("daily · —": these fixture rules carry no BYSECOND=0), empty on the Kiosk's record (no plan line); the minutes' two fields after STARS gone
-    // Monday — no stay covers it.
-    'Monday,2027-08-09,08:00,2027-08-09,,,,,,recurring,daily · —,Dining Out,Personal,Juice,machine broken,,,skipped,,P-6150,3.00,,,,,,,,,ask again on Friday',
-    'Monday,2027-08-09,08:10,2027-08-09,08:35,,,,,recurring,daily · —,Dining Out,Personal,Eggs,,Yolk & Rye,@made.up_yolk,went,4,P-6150,6.50,,,,,7.00,0.50,,over,"window seat, cash only"',
+    // Monday — ROWPLACE-01 (2026-11-30): each row its routine's own place, Quillhaven; the kiosk names none. 'Monday — no stay covers it.' (its plan rows' place fields empty) until then.
+    'Monday,2027-08-09,08:00,2027-08-09,,Quillhaven,,Ruritania,,recurring,daily · —,Dining Out,Personal,Juice,machine broken,,,skipped,,P-6150,3.00,,,,,,,,,ask again on Friday',
+    'Monday,2027-08-09,08:10,2027-08-09,08:35,Quillhaven,,Ruritania,,recurring,daily · —,Dining Out,Personal,Eggs,,Yolk & Rye,@made.up_yolk,went,4,P-6150,6.50,,,,,7.00,0.50,,over,"window seat, cash only"',
     'Monday,2027-08-09,10:00,2027-08-09,,,,,,,,,,Kiosk,,,,went,,,,,,,,1.50,,,,exact change',
-    'Monday,2027-08-09,13:00,2027-08-09,,,,,,recurring,daily · —,Dining Out,Personal,Noodles,,Broth Cart,,not recorded,,P-6150,8.00,,,,,,,,,',
-    'Monday,2027-08-09,16:00,2027-08-09,,,,,,recurring,daily · —,Dining Out,Personal,Tea,,Kettle Nook,@made.up_kettle24,not recorded,,P-6150,2.50,,,,,,,,,',
-    'Monday,2027-08-09,18:00,2027-08-09,,,,,,recurring,daily · —,Sport,Personal,Sauna,,,,not recorded,,P-6200,12.00,,,,,,,,,',
+    'Monday,2027-08-09,13:00,2027-08-09,,Quillhaven,,Ruritania,,recurring,daily · —,Dining Out,Personal,Noodles,,Broth Cart,,not recorded,,P-6150,8.00,,,,,,,,,',
+    'Monday,2027-08-09,16:00,2027-08-09,,Quillhaven,,Ruritania,,recurring,daily · —,Dining Out,Personal,Tea,,Kettle Nook,@made.up_kettle24,not recorded,,P-6150,2.50,,,,,,,,,',
+    'Monday,2027-08-09,18:00,2027-08-09,,Quillhaven,,Ruritania,,recurring,daily · —,Sport,Personal,Sauna,,,,not recorded,,P-6200,12.00,,,,,,,,,',
     // Tuesday — the clock handed in stands at 12:00.
     'Tuesday,2027-08-10,08:00,2027-08-10,,Quillhaven,,Ruritania,,recurring,daily · —,Dining Out,Personal,Juice,,,,not recorded,,P-6150,3.00,,,,,,,,,',
     'Tuesday,2027-08-10,08:10,2027-08-10,08:35,Quillhaven,,Ruritania,,recurring,daily · —,Dining Out,Personal,Eggs,"scrambled, no toast",Yolk & Rye,@made.up_yolk,went,,P-6150,6.50,,,,,6.00,-0.50,,under,',
@@ -659,19 +659,19 @@ function fakeDb(rows: Readonly<Record<string, readonly unknown[]>>, calls: Call[
 test('T11 the answer function: the tag, the planned items and the notes ride the one answer from the reads it already makes — two columns more in the plan-vendor select, no query added; a read that hands a vendor row without them is refused by name, never printed blank', async () => {
   const a = code(ANSWER);
   assert.equal(linesOf(ANSWER).length, 185, 'the file’s length'); // SHEET-04 (2026-11-30): 185 — allSpanAsked at the foot (ALL's one aggregate, for the GET's all=1), the reads above untouched; 173 until then. PASTE-03 (2026-11-28): 169 — the occurrences that carry no money are built beside the lines and handed to the rule, the two not-placed lists together; 166 until then. COALEVELS-01 (2026-11-27): 166 — the caller's sub-accounts read and the Locations handed to the rule; 154 until then; EDIT-01 (2026-11-28): 171 — each routine's one-off-ness handed to the rule (two lines, below the two the registry cites); 169 until then; EDIT-02 (2026-11-28) (PART 1): 173 — the routines' own clocks, built from the routines it already read (a dated comment and one line); 171 until then
-  assert.equal(countOf(a, /db\.[a-z_]+\.(findMany|findFirst)\(/g), 9, 'the nine reads'); // COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; no other query added
+  assert.equal(countOf(a, /db\.[a-z_]+\.(findMany|findFirst)\(/g), 8, 'the eight reads'); // ROWPLACE-01 (2026-11-30): eight — the stays read gone, a row's place its routine's own (the roles read) · COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; no other query added
   assert.match(a, /select: \{\n\s*id: true, routine_id: true, step_id: true, task_id: true, occurrence_at: true, items: true,\s*\n\s*vendor: \{ select: \{ id: true, vendor_name: true, entity_id: true, instagram_tag: true \} \},\n\s*routine: \{ select: \{ name: true, timezone: true \} \},/);
   assert.equal(countOf(a, /\bitems: true\b/g), 1);
   assert.equal(countOf(a, /\binstagram_tag: true\b/g), 1);
   assert.match(a, /vendors: planVendors,/, 'the rows as read, handed to the rule');
   assert.doesNotMatch(a, /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw|\$transaction/, 'writes nothing');
   const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`);
-  // The rows as the client reads them: one routine row serves the loader's read and the roles read.
+  // The rows as the client reads them: one routine row serves the loader's read and the roles read. ROWPLACE-01 (2026-11-30): each says its own place (none) — the roles read selects place.
   const ROUTINE_ROWS = [
-    { id: 'breakfast', name: 'Breakfast', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null,
+    { id: 'breakfast', name: 'Breakfast', role: 'place', location_class: null, place: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=8;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null,
       steps: [{ id: 'eggs', is_active: true, budget_amount: 6.5, coa_code: '6150', step_order: 1, activity: 'Eggs', time_of_day: time('08:10'), duration_minutes: 25 }] },
-    { id: 'noodles', name: 'Noodles', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: 8, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=13;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
-    { id: 'tea', name: 'Tea', role: 'place', location_class: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: 2.5, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=16;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] }, // COALEVELS-01 (2026-11-27): each routine row says its Location (none), as the roles read selects it now
+    { id: 'noodles', name: 'Noodles', role: 'place', location_class: null, place: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: 8, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=13;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] },
+    { id: 'tea', name: 'Tea', role: 'place', location_class: null, place: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: 2.5, coa_code: '6150', schedule_rrule: 'FREQ=DAILY;BYHOUR=16;BYMINUTE=0', timezone: NBO, start_time: null, end_time: null, steps: [] }, // COALEVELS-01 (2026-11-27): each routine row says its Location (none), as the roles read selects it now
   ];
   const RECORD_ROW = {
     id: 'rec-eggs', routine_id: null, step_id: 'eggs', occurrence_at: new Date(at(MON, '08:00')), outcome: 'done', done_at: new Date(at(MON, '08:20')), actual_cents: 700, rating: 4, note: null, notes: EGGS_NOTES, actual_minutes: 20,
@@ -679,11 +679,11 @@ test('T11 the answer function: the tag, the planned items and the notes ride the
   };
   const tables = (vendors: readonly LedgerVendorRow[]) => ({
     entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], chart_of_accounts: [{ id: 'acct-6150', entity_id: 'P', code: '6150', name: 'Dining Out', account_type: 'expense', balance_type: 'D' }], chart_of_sub_accounts: [], // COALEVELS-01 (2026-11-27): the chart row's id (the read selects it now) and the caller's sub-accounts — none
-    operations_routines: ROUTINE_ROWS, planned_item_vendors: vendors, operations_stays: [], operations_stop_records: [RECORD_ROW], planned_item_links: [],
+    operations_routines: ROUTINE_ROWS, planned_item_vendors: vendors, operations_stop_records: [RECORD_ROW], planned_item_links: [], // ROWPLACE-01 (2026-11-30): no stays served — the answer reads none (`operations_stays: [],` until then)
   });
   const calls: Call[] = [];
   const answer = await taskLedgerAnswerOf(fakeDb(tables(VENDORS), calls), 'someone', { from: MON, to: TUE }, NOW);
-  assert.deepEqual(calls.map((c) => `${c.table}.${c.method}`), ['entities.findMany', 'chart_of_accounts.findMany', 'operations_routines.findMany', 'operations_routines.findMany', 'chart_of_sub_accounts.findMany', 'planned_item_vendors.findMany', 'operations_stays.findMany', 'operations_stop_records.findMany', 'operations_stop_records.findFirst', 'planned_item_links.findMany'], 'the reads, in their order'); // COALEVELS-01 (2026-11-27): the sub-accounts read stands after the roles read — the one read added
+  assert.deepEqual(calls.map((c) => `${c.table}.${c.method}`), ['entities.findMany', 'chart_of_accounts.findMany', 'operations_routines.findMany', 'operations_routines.findMany', 'chart_of_sub_accounts.findMany', 'planned_item_vendors.findMany', 'operations_stop_records.findMany', 'operations_stop_records.findFirst', 'planned_item_links.findMany'], 'the reads, in their order'); // COALEVELS-01 (2026-11-27): the sub-accounts read stands after the roles read — the one read added // ROWPLACE-01 (2026-11-30): 'operations_stays.findMany' after the vendors until then — the stays read gone
   assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said', 'bookings'], 'the answer’s eleven keys — `editing` after `recording`, `bookings` last'); // EDIT-01 (2026-11-28): nine until then · ROW-02 (2026-11-30) (PART 3): `bookings` last — ten until then
   assert.deepEqual(answer.sheet.map((r) => [r.day, r.description, r.vendor, r.instagramTag, descriptionOf(r), plannedDescription(r), r.notes]), [
     [MON, 'Eggs', 'Yolk & Rye', 'made.up_yolk', null, false, EGGS_NOTES],

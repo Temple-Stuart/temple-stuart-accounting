@@ -18,7 +18,7 @@ import {
 import { changeStay, createStay } from '../../components/workbench/operations/stays/stayWrites';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, coveringTripWords, noTripRowWords, rowTripBoxesOf, rowTripPlaceOf, rowTripPlan, type RowTripDraft } from '../operations/ledger';
+import { PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, coveringTripWords, noTripRowWords, rowTripBoxesOf, rowPlaceOf, rowTripPlan, type RowTripDraft } from '../operations/ledger'; // ROWPLACE-01 (2026-11-30): rowPlaceOf — the place rule's joiner, renamed from rowTripPlaceOf
 import ExpenseRow from '../../components/workbench/operations/ledger/ExpenseForm';
 import { OperationsEntityContext, type Entity } from '../../components/workbench/operations/EntitySelector';
 Object.assign(globalThis, { React }); // the row is drawn — its JSX reads React as a global under tsx (sheet01.test.ts's way)
@@ -185,7 +185,7 @@ test('P2-T1 the place boxes on every day — on a day a trip covers they open ho
   assert.deepEqual(rowTripBoxesOf(ONE_DAY), { city: 'Pine Cove', region: '', country: 'Gull Island' });
   assert.deepEqual(rowTripBoxesOf(LATER), { city: 'Gull Island', region: '', country: '' });
   assert.deepEqual(rowTripBoxesOf(null), { city: '', region: '', country: '' });
-  assert.equal(rowTripPlaceOf(rowTripBoxesOf(WEEK)), WEEK.place, 'the boxes make the place back');
+  assert.equal(rowPlaceOf(rowTripBoxesOf(WEEK)), WEEK.place, 'the boxes make the place back'); // ROWPLACE-01 (2026-11-30): rowPlaceOf — rowTripPlaceOf until then
   const f = code(FORM);
   assert.ok(f.includes("setTripRead(read.ok ? { kind: 'read', day: draft.day, covering: read.value.covering, stays: read.value.stays } : { kind: 'failed', words: read.words });"));
   assert.ok(f.includes('if (read.ok) setTrip((t) => ({ ...t, ...rowTripBoxesOf(read.value.covering) }));'), 'the boxes open holding the covering trip’s place');

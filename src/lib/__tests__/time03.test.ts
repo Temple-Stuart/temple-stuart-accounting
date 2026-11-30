@@ -84,7 +84,7 @@ const RECORDS: LedgerRecordInput[] = [
 ];
 const INPUT: LedgerInput = {
   from: '2026-10-12', to: '2026-10-13', now: new Date('2026-10-14T00:00:00.000Z'), records: RECORDS, links: [], lines: [], open: [], notPlaced: [], routines: WORDS, // PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here
-  roles: new Map([['morning', 'place'], ['gym', 'place']]), minutes: new Map(), vendors: [], stays: [], accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), schedules: new Map(), locations: new Map([['morning', null], ['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
+  roles: new Map([['morning', 'place'], ['gym', 'place']]), minutes: new Map(), vendors: [], places: new Map([['morning', null], ['gym', null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: [], books: [{ id: 'P', entityType: 'personal' }], once: new Map(), clocks: new Map(), schedules: new Map(), locations: new Map([['morning', null], ['gym', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none). TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes; this fixture hands the rule no plan line, so none is asked; EDIT-01 (2026-11-28): no line here, so no routine's one-off-ness is read — none stated
 };
 const ledger = ledgerOf(INPUT);
 const rowOf = (id: string): LedgerRow => {
@@ -93,7 +93,7 @@ const rowOf = (id: string): LedgerRow => {
   return row;
 };
 const ids = (rows: readonly LedgerRow[]): string[] => rows.map((r) => r.id);
-const NOTHING_SAID: LedgerSaid = { noLine: 0, doubled: 0, noStay: 0, unplaced: [], notRecorded: 0, notPlaced: 0, leftOut: { journal: 0, plan: 0, execute: 0, all_day: 0 }, reversed: 0 };
+const NOTHING_SAID: LedgerSaid = { noLine: 0, doubled: 0, noPlace: 0, unplaced: [], notRecorded: 0, notPlaced: 0, leftOut: { journal: 0, plan: 0, execute: 0, all_day: 0 }, reversed: 0 }; // ROWPLACE-01 (2026-11-30): noPlace — noStay until then
 
 // ── RULING A · THE TWO COLUMNS ───────────────────────────────────────────────
 
@@ -165,7 +165,7 @@ test('A the read grows additively: the route selects the line’s duration_minut
   // WORK-03b (Alex, 2026-10-26): both kinds through the ONE rule (dayCard.ts plannedMinutesOf) — a line's duration_minutes; a stepless routine's start_time and end_time, read with its plan words (work03b.test.ts pins the routine select).
   assert.match(route, /timeOfDay: row\.step\.time_of_day === null \? null : row\.step\.time_of_day\.toISOString\(\)\.slice\(11, 16\), durationMinutes: plannedMinutesOf\(\{ kind: 'line', duration_minutes: row\.step\.duration_minutes \}\) \};/);
   assert.match(route, /activity: null, timeOfDay: null, durationMinutes: plannedMinutesOf\(\{ kind: 'routine', start_time: row\.routine\.start_time, end_time: row\.routine\.end_time \}\) \};/, 'a stepless routine: its window by the one rule, none without one');
-  assert.equal((route.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the duration rides the record include — no query was added for it (the gate’s users read stays on the route)'); // COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; eight, 'the same queries as before', until then
+  assert.equal((route.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'the duration rides the record include — no query was added for it (the gate’s users read stays on the route)'); // ROWPLACE-01 (2026-11-30): eight — the stays read gone · COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; eight, 'the same queries as before', until then
   assert.equal((code(ROUTE).match(/prisma\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 1, 'the route reads the users row and nothing else');
   for (const f of [ROUTE, ANSWER]) assert.doesNotMatch(code(f), /actual_minutes/, `${f}: the record’s minutes were always in the row (stopRecordRowOf) — nothing added for them`);
   assert.match(comments(ROUTE), /TIME-03 \(Alex, 2026-10-26\): the line's duration_minutes, read WITH the\s*\n?\s*\*?\s*record's plan words/);

@@ -318,7 +318,7 @@ import { markLines, type BudgetLine } from '@/lib/budget/report'; import type { 
 import { dayPlanOf, daysOf, type PlanLine, type PlanVendorRow, type RoutineWords } from '@/lib/budget/planLines';
 import { shiftDay } from '@/lib/budget/reportView';
 import { deriveAccountString, entityLetter } from '@/lib/accountString';
-import { coveringStay, handOffOf, placeKey, placeParts, stayInput, type PlaceParts, type StayRow } from '@/lib/operations/stay';
+import { coveringStay, handOffOf, placeKey, placeParts, readPlace, stayInput, type PlaceParts, type StayRow } from '@/lib/operations/stay'; // ROWPLACE-01 (2026-11-30): and readPlace — a row's own place, by the one place rule
 import { CENTS_MAX, DONE_AT_SKEW_MS, LINES_WORDS, MINUTES_MAX, NEGATIVE_AMOUNT_WORDS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, RATING_WORDS, SKIPPED_WORD, SKIP_REASON_WORDS, amountWords, holdsControl, minutesTypedWords, recordKey, refusedWords, type StopOutcome, type StopRecordRow } from '@/lib/operations/stopRecord';
 import { NOT_A_STOP_RECORD_WORDS, ROLE_SHORT_WORDS, isStop, isStopRole, type StopRole } from '@/lib/operations/stopRole';
 // TIMESHEET-04b (2026-11-27): the tag as it is printed, with its @ — the vendor rule's one word for it (planVendor.ts imports nothing of this file).
@@ -560,7 +560,8 @@ export interface LedgerInput {
   readonly minutes: ReadonlyMap<string, number | null>;
   /** The caller's plan-vendor rows: every every-occurrence row, and the occurrence rows in the span's window. TIMESHEET-04b (2026-11-27): each with its planned items and its vendor's tag (LedgerVendorRow; PlanVendorRow until then). */
   readonly vendors: readonly LedgerVendorRow[];
-  readonly stays: readonly StayRow[];
+  /** ROWPLACE-01 (Alex, 2026-11-30): routine id → its own place as stored (operations_routines.place — one string, or null: none), for EVERY routine a line can be of — a row's CITY · REGION · COUNTRY. A routine it does not hold is this rule's error, thrown by name. No trip is read for a row's place: `stays` stood here until then, and a row took the trip covering its day. */
+  readonly places: ReadonlyMap<string, string | null>;
   readonly accounts: readonly LedgerAccount[];
   readonly books: readonly LedgerBook[];
 }
@@ -628,7 +629,7 @@ export interface LedgerRow {
   readonly day: string;
   /** The stop's clock, as the card prints it (the line's own time, else the occurrence's) — the order within a day. */
   readonly time: string | null;
-  /** The covering stay's place, split; null when no stay covers the day. */
+  /** ROWPLACE-01 (Alex, 2026-11-30): its record's routine's own place, split (placeParts); null when that routine holds none — the covering stay's place until then. */
   readonly place: PlaceParts | null;
   /** LEDGER-02: the matched line's book as a word; null when no line matched. */
   readonly book: BookWord | null;
@@ -789,8 +790,8 @@ export type LedgerRecordingTaken = Extract<LedgerRecording, { readonly takes: tr
  * one-off (LedgerInput.once); its name; the line's book; and the vendor planned at the row by the plan's one grain, as the row's VENDOR
  * is read — `every` when it is the plan's vendor for every occurrence — or null. `plan: false` carries the one sentence saying why the
  * row has no plan line to change. Wire-shaped: strings, booleans and nulls.
- *   EDIT-02 (Alex, 2026-11-28): both carry the row's TRIP — the stay covering its day, the very one its CITY · REGION · COUNTRY are read
- * from (coveringStay), or null; `plan: true` carries its routine's own clock too — START and END as the routine row holds them
+ *   EDIT-02 (Alex, 2026-11-28): both carried the row's TRIP — the stay covering its day — until ROWPLACE-01 (Alex, 2026-11-30): a row's CITY · REGION ·
+ * COUNTRY are its routine's own (LedgerInput.places), written by its plan's cells; `plan: true` carries its routine's own clock too — START and END as the routine row holds them
  * (LedgerInput.clocks), what a repeating plan's START sends its END with. EDIT-04 (2026-11-29): and the row's CATEGORY — its line's code, what CATEGORY's box opens with.
  *   SHEET-02b (2026-11-29): and its routine's zone (LedgerInput.routines) — the zone its rows' days and clocks are read in, and FREQUENCY's rule with them (firstRuleDay).
  */
@@ -799,23 +800,16 @@ export interface LedgerEditingVendor {
   readonly name: string;
   readonly every: boolean;
 }
-/** EDIT-02 (2026-11-28): the trip of a row's day — its covering stay: the id, the place as written, its first and last day. */
-export interface LedgerEditingTrip {
-  readonly id: string;
-  readonly place: string;
-  readonly startsOn: string;
-  readonly endsOn: string;
-}
+// ROWPLACE-01 (2026-11-30): LedgerEditingTrip stood here — the trip of a row's day (its covering stay); no cell writes a trip now.
 /** EDIT-02 (2026-11-28): a routine's own clock as its row holds it — 'HH:MM', or null where it states none. */
 export interface LedgerRoutineClock {
   readonly start: string | null;
   readonly end: string | null;
 }
 export type LedgerEditing =
-  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly trip: LedgerEditingTrip | null; readonly category: string; readonly schedule: LedgerSchedule; readonly zone: string }
-  | { readonly plan: false; readonly words: string; readonly trip: LedgerEditingTrip | null };
-/** EDIT-02 (2026-11-28): the trip of a row's day — the stay covering it, or null: no trip covers the day. */
-export const editingTripOf = (stay: StayRow | null): LedgerEditingTrip | null => (stay === null ? null : { id: stay.id, place: stay.place, startsOn: stay.starts_on, endsOn: stay.ends_on });
+  | { readonly plan: true; readonly routineId: string; readonly lineId: string | null; readonly once: boolean; readonly routineName: string; readonly entityId: string; readonly vendor: LedgerEditingVendor | null; readonly start: string | null; readonly end: string | null; readonly category: string; readonly schedule: LedgerSchedule; readonly zone: string }
+  | { readonly plan: false; readonly words: string };
+// ROWPLACE-01 (2026-11-30): editingTripOf stood here — both entries carried the row's trip until then.
 /** EDIT-02 (2026-11-28): each routine's own clock, by its id — the @db.Time's JSON read for its HH:MM (supersession.ts clockOf), null where the routine states none. The answer builds LedgerInput.clocks from the routines it already read. */
 export const routineClocksOf = (routines: readonly Pick<RoutinePlanInput, 'id' | 'startTime' | 'endTime'>[]): ReadonlyMap<string, LedgerRoutineClock> =>
   new Map(routines.map((r): [string, LedgerRoutineClock] => [r.id, { start: r.startTime === null ? null : clockOf(r.startTime), end: r.endTime === null ? null : clockOf(r.endTime) }]));
@@ -913,8 +907,8 @@ export interface LedgerSaid {
   /** Records no budget line matches (the doubled among them counted again, by name). */
   readonly noLine: number;
   readonly doubled: number;
-  /** TIMESHEET-02 (2026-11-24, ruling F.2): the sheet's rows on a day no stay covers — the rows the table lists, planned and recorded (the recorded rows alone until then). */
-  readonly noStay: number;
+  /** ROWPLACE-01 (Alex, 2026-11-30): the sheet's rows with no place of their own — the rows the table lists whose routine holds none (`noStay`, the rows on a day no stay covers, until then; TIMESHEET-02's ruling F.2: planned and recorded). */
+  readonly noPlace: number;
   /** Records whose routine's zone could not be read — named with the reason, never placed in UTC. */
   readonly unplaced: readonly { readonly record: StopRecordRow; readonly detail: string }[];
   /** Stops planned in the period, already past, with no record — with a budget or, PASTE-03 (2026-11-28), with none ('priced stops' until then). TIMESHEET-02 (2026-11-24, ruling F.2): exactly the sheet's rows whose WENT reads 'not recorded' (a separate count over the budget lines until then). */
@@ -1066,6 +1060,13 @@ export function ledgerOf(input: LedgerInput): Ledger {
     if (location === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose Location was not read`);
     return location;
   };
+  // ROWPLACE-01 (Alex, 2026-11-30): a row's CITY · REGION · COUNTRY — its routine's own place as stored (LedgerInput.places), split (placeParts); null with
+  // none. A routine `places` does not hold is this rule's error, thrown by name. No trip is read for a row's place, ever.
+  const placeOf = (routineId: string, key: string): PlaceParts | null => {
+    const place = input.places.get(routineId);
+    if (place === undefined) throw new Error(`ledger: row ${key} is of routine ${routineId}, whose place was not read`);
+    return place === null ? null : placeParts(place);
+  };
   const segmentsOf = (l: PlanLine, entityType: string, location: LocationClass | null, name: string): LedgerSegments => {
     const sub = subAccountOf(subAccounts, `${l.entityId}:${l.code}`, name);
     const locationCode = location === null ? null : LOCATION_CODES[location];
@@ -1136,9 +1137,9 @@ export function ledgerOf(input: LedgerInput): Ledger {
    * line, else the routine whose active lines hold it (routineOfLine — the key's routine: dayPlanOf takes a line only from the routine its key names). Then
    * whether that routine is a one-off (LedgerInput.once — one it does not hold is thrown by name), its name, the line's book, and the vendor planned at the row
    * by the plan's one grain, the row's VENDOR's. EDIT-02 (2026-11-28): then the routine's own clock (LedgerInput.clocks — one it does not hold is thrown by name)
-   * and the trip of the row's day (the stay handed in — the one its CITY · REGION · COUNTRY are read from).
+   * (and the trip of the row's day, handed in, until ROWPLACE-01, 2026-11-30 — a row's place is its routine's own now: placeOf).
    */
-  const editingOf = (l: PlanLine, key: string, stay: StayRow | null): LedgerEditing => {
+  const editingOf = (l: PlanLine, key: string): LedgerEditing => {
     const { kind, id } = l.address;
     if (kind === 'project_task') throw new Error(`ledger: line ${key} is a task's — no row of the sheet is`);
     const routineId = kind === 'routine' ? id : routineOfLine.get(id);
@@ -1151,7 +1152,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
     // SHEET-02 (2026-11-29) (PART 2): and its schedule as stored (LedgerInput.schedules) — a one-off's START DATE keeps its span from it (rruleHelpers.ts oneOffEndKeepsSpan).
     const schedule = input.schedules.get(routineId);
     if (schedule === undefined) throw new Error(`ledger: line ${key} is of routine ${routineId}, whose schedule was not read`);
-    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, trip: editingTripOf(stay), category: l.code, schedule, zone: routine.timezone };
+    return { plan: true, routineId, lineId: kind === 'routine_line' ? id : null, once, routineName: routine.name, entityId: l.entityId, vendor: l.vendor === null ? null : { id: l.vendor.id, name: l.vendor.name, every: l.vendor.grain === 'every' }, start: clock.start, end: clock.end, category: l.code, schedule, zone: routine.timezone };
   };
 
   // SHEET-02 (Alex, 2026-11-29): a row's END DATE, RECURRING and FREQUENCY — by its line's routine (a routine's own line by its id, a line by the
@@ -1186,7 +1187,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       location = locationOf(line, key);
       segments = segmentsOf(line, book.entityType, location, stopName({ line: line.line, label: line.label }));
     }
-    const stay = coveringStay(input.stays, day);
+    const place = placeOf(r.routineId, key); // ROWPLACE-01 (2026-11-30): its record's routine's own place — the trip covering its day until then
     const clock = r.timeOfDay !== null ? r.timeOfDay : time; // SHEET-02 (2026-11-29): the row's START, as `time` below reads it — END DATE's first clock
     const cents = line === null ? null : lineCentsOf(line); // PASTE-03 (2026-11-28): null too on a line that names no amount — 'matched', BUDGET and VARIANCE blank
     const actualCents = r.record.actual_cents;
@@ -1202,7 +1203,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       vendor: line !== null ? { kind: 'box', line } : { kind: 'reason', words: budgetState === 'doubled' ? DOUBLED_NO_VENDOR_WORDS : NO_LINE_NO_VENDOR_WORDS },
     });
     // EDIT-01 (Alex, 2026-11-28): its entry in `editing` — the matched line, or the one sentence why it has none to change.
-    editingAt.set(key, line !== null ? editingOf(line, key, stay) : { plan: false, words: budgetState === 'doubled' ? TWO_LINES_NO_PLAN_WORDS : NO_PLAN_LINE_WORDS, trip: editingTripOf(stay) });
+    editingAt.set(key, line !== null ? editingOf(line, key) : { plan: false, words: budgetState === 'doubled' ? TWO_LINES_NO_PLAN_WORDS : NO_PLAN_LINE_WORDS });
     return {
       id: r.record.id,
       key,
@@ -1210,7 +1211,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       match: matchOf(linksByKey.get(linkKeyOf(address.kind, address.id, address.instant)) ?? []),
       day,
       time: r.timeOfDay !== null ? r.timeOfDay : time,
-      place: stay === null ? null : placeParts(stay.place),
+      place,
       book: bookWord,
       location,
       segments,
@@ -1264,7 +1265,6 @@ export function ledgerOf(input: LedgerInput): Ledger {
     }
   }
   for (const day of daysOf(from, to)) {
-    const stay = coveringStay(input.stays, day);
     for (const l of planOn(day)) {
       const { kind, id, instant } = l.address;
       if (kind === 'project_task' || instant === null) throw new Error(`ledger: plan line ${JSON.stringify(l.label)} on ${day} is of kind ${kind} — no routine occurrence's`);
@@ -1314,7 +1314,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
         day,
         // The clock by the rule the recorded rows use: the line's own time, else the occurrence's local time in the routine's zone; an all-day line has none.
         time: allDay ? null : l.time !== null ? l.time : instantToZoned(new Date(instant), routine.timezone).time,
-        place: stay === null ? null : placeParts(stay.place),
+        place: placeOf(routineId, key), // ROWPLACE-01 (2026-11-30): its line's routine's own place — the trip covering its day until then
         book: bookWordOf(book.entityType),
         location,
         segments: segmentsOf(l, book.entityType, location, stopName({ line: l.line, label: l.label })),
@@ -1346,7 +1346,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
         ? { takes: false, words: noRecordWords }
         : { takes: true, plannedAt: plannedAtOf(day, kind === 'routine_line' ? l.time : null, routine.timezone, instant), held: null, vendor: { kind: 'box', line: l } });
       // EDIT-01 (Alex, 2026-11-28): and its entry in `editing` — its own line, or, two plan lines standing at its stop, the one sentence why it has none to change.
-      editingAt.set(row.key, lines > 1 ? { plan: false, words: TWO_LINES_NO_PLAN_WORDS, trip: editingTripOf(stay) } : editingOf(l, key, stay));
+      editingAt.set(row.key, lines > 1 ? { plan: false, words: TWO_LINES_NO_PLAN_WORDS } : editingOf(l, key));
       sheeted.push({ row, label: l.label, line: l.line });
     }
   }
@@ -1384,8 +1384,8 @@ export function ledgerOf(input: LedgerInput): Ledger {
       noLine: rows.filter((row) => row.budgetState !== 'matched').length,
       doubled: rows.filter((row) => row.budgetState === 'doubled').length,
       // TIMESHEET-02 (ruling F.2): the three notes that count rows count the rows the table lists — the sheet's rows as built here (the
-      // period's, whatever a filter hides): on a day no stay covers; reading 'not recorded'; and the reversed postings their MATCH left out.
-      noStay: sheet.filter((row) => row.place === null).length,
+      // period's, whatever a filter hides): with no place of their own (ROWPLACE-01, 2026-11-30 — on a day no stay covers, until then); reading 'not recorded'; and the reversed postings their MATCH left out.
+      noPlace: sheet.filter((row) => row.place === null).length,
       unplaced,
       notRecorded: sheet.filter((row) => wentOf(row) === NOT_RECORDED_WORDS).length,
       notPlaced: input.notPlaced.length,
@@ -1675,7 +1675,7 @@ export const leftOutTotal = (left: Readonly<Record<NoMoneyRole, number>>): numbe
  * rule and the every-book line are shown only when open and never counted; a line whose count is 0 is neither counted nor shown.
  */
 export const notesCount = (said: LedgerSaid, shownRows: number): number =>
-  [shownRows, shownRows, shownRows, shownRows, said.noLine, said.noStay, said.unplaced.length, said.notRecorded, leftOutTotal(said.leftOut), said.notPlaced, said.reversed].filter((n) => n > 0).length;
+  [shownRows, shownRows, shownRows, shownRows, said.noLine, said.noPlace, said.unplaced.length, said.notRecorded, leftOutTotal(said.leftOut), said.notPlaced, said.reversed].filter((n) => n > 0).length;
 
 // ── THE TOTALS AND THE SUMMARY ──────────────────────────────────────────────
 
@@ -1930,7 +1930,8 @@ export const allOrderWords = (from: string, to: string): string => `ALL, ${from}
 export const noLineWords = (n: number, doubled: number): string =>
   `${n} record${n === 1 ? '' : 's'} no budget line matches${doubled === 0 ? '' : ` (${doubled} with two plan lines at one stop — neither taken)`}`;
 /** TIMESHEET-02 (2026-11-24, ruling F.2): the note counts the rows the table lists — "row" / "rows" ("record" / "records" until then). */
-export const noStayWords = (n: number): string => `${n} row${n === 1 ? '' : 's'} on days no stay covers`;
+/** ROWPLACE-01 (Alex, 2026-11-30): the rows with no place of their own, by count — noStayWords ("… on days no stay covers") until then. */
+export const noPlaceWords = (n: number): string => `${n} row${n === 1 ? '' : 's'} with no ${headWordOf('city')}`;
 export const unplacedWords = (list: readonly { readonly record: StopRecordRow; readonly detail: string }[]): string =>
   `${list.length} record${list.length === 1 ? '' : 's'} whose routine's zone could not be read${list.length === 0 ? '' : ` — ${list.map((u) => `${u.record.id}: ${u.detail}`).join('; ')}`}`;
 export const notRecordedWords = (n: number): string => `${n} stop${n === 1 ? '' : 's'} planned in the period, already past, with no record`; // PASTE-03 (2026-11-28): a stop with no budget is counted too — 'N priced stop(s) …' until then
@@ -2429,14 +2430,41 @@ export type RowTripField = keyof RowTripDraft;
 /** None typed; a trip to add — its place and its two days; or the first box refused, by name. */
 export type RowTripRead = { readonly kind: 'none' } | { readonly kind: 'add'; readonly place: string; readonly startsOn: string; readonly endsOn: string } | { readonly kind: 'refused'; readonly field: RowTripField; readonly message: string };
 export const TRIP_ENDS_WORDS = 'TRIP ENDS';
-export const PLACE_NEEDS_CITY_WORDS = `a trip's place starts with its ${headWordOf('city')}`;
+export const PLACE_NEEDS_CITY_WORDS = `a place starts with its ${headWordOf('city')}`; // ROWPLACE-01 (2026-11-30): a row's place too — "a trip's place starts with its CITY" until then
 export const REGION_NEEDS_COUNTRY_WORDS = `${headWordOf('region')} needs its ${headWordOf('country')} — a place of two parts reads as a city and a country`;
 export const tripEndsBeforeWords = (day: string, endsOn: string): string => `${TRIP_ENDS_WORDS} ${endsOn} is before the row's ${headWordOf('date')} ${day}`;
 /** A place box as the row reads it — trimmed, its spaces one. */
 const cleanBox = (box: string): string => box.trim().replace(/\s+/g, ' ');
-/** HANDOFF-01 (2026-11-30): the place the row's three boxes make — each read, the typed parts joined by ", "; '' with none typed. rowTripInput reads its place by it. */
-export const rowTripPlaceOf = (boxes: Pick<RowTripDraft, 'city' | 'region' | 'country'>): string =>
+/** ROWPLACE-01 (Alex, 2026-11-30): a row's own place as its three boxes are typed — CITY · REGION · COUNTRY, each a string. */
+export interface RowPlaceBoxes {
+  readonly city: string;
+  readonly region: string;
+  readonly country: string;
+}
+export type RowPlaceField = keyof RowPlaceBoxes;
+/** None typed; the place; or the first box refused, by name. */
+export type RowPlaceRead = { readonly kind: 'none' } | { readonly kind: 'place'; readonly place: string } | { readonly kind: 'refused'; readonly field: RowPlaceField; readonly message: string };
+/** HANDOFF-01 (2026-11-30): the place the row's three boxes make — each read, the typed parts joined by ", "; '' with none typed. ROWPLACE-01 (2026-11-30): rowPlaceOf — rowTripPlaceOf until then; rowPlaceInput and rowTripInput read their place by it. */
+export const rowPlaceOf = (boxes: RowPlaceBoxes): string =>
   [cleanBox(boxes.city), cleanBox(boxes.region), cleanBox(boxes.country)].filter((part) => part !== '').join(', ');
+/**
+ * ROWPLACE-01 (Alex, 2026-11-30): A ROW'S OWN PLACE, from its three boxes — rowTripInput without its days. Each box trimmed, its spaces one. None
+ * typed → none. CITY blank with another typed → refused on CITY (PLACE_NEEDS_CITY_WORDS); REGION with no COUNTRY → refused on COUNTRY (stay.ts
+ * placeParts reads a place of two parts as a city and a country); then the typed parts joined by ", " (rowPlaceOf), read by the one place rule
+ * (stay.ts readPlace) — its words on CITY.
+ */
+export function rowPlaceInput(boxes: RowPlaceBoxes): RowPlaceRead {
+  const city = cleanBox(boxes.city);
+  const region = cleanBox(boxes.region);
+  const country = cleanBox(boxes.country);
+  if (city === '' && region === '' && country === '') return { kind: 'none' };
+  if (city === '') return { kind: 'refused', field: 'city', message: PLACE_NEEDS_CITY_WORDS };
+  if (region !== '' && country === '') return { kind: 'refused', field: 'country', message: REGION_NEEDS_COUNTRY_WORDS };
+  const read = readPlace(rowPlaceOf(boxes));
+  if (!read.ok) return { kind: 'refused', field: 'city', message: read.message };
+  if (read.place === null) throw new Error(`ledger: the place ${JSON.stringify(rowPlaceOf(boxes))} holds its CITY, and the place rule read none`);
+  return { kind: 'place', place: read.place };
+}
 /**
  * The row's trip, read: each box trimmed, its spaces one. None typed → none. CITY blank with another typed → refused on CITY; REGION
  * with no COUNTRY → refused on COUNTRY (stay.ts placeParts reads a place of two parts as a city and a country); TRIP ENDS not a day,
@@ -2454,7 +2482,7 @@ export function rowTripInput(trip: RowTripDraft, day: string): RowTripRead {
   const endsOn = trip.endsOn.trim();
   if (!isIsoDay(endsOn)) return { kind: 'refused', field: 'endsOn', message: dayTypedWords(trip.endsOn) };
   if (endsOn < day) return { kind: 'refused', field: 'endsOn', message: tripEndsBeforeWords(day, endsOn) };
-  const stay = stayInput({ place: rowTripPlaceOf(trip), starts_on: day, ends_on: endsOn });
+  const stay = stayInput({ place: rowPlaceOf(trip), starts_on: day, ends_on: endsOn });
   if (!stay.ok) return { kind: 'refused', field: 'city', message: stay.message };
   return { kind: 'add', place: stay.value.place, startsOn: day, endsOn };
 }
@@ -2498,8 +2526,8 @@ export function rowTripPlan(trip: RowTripDraft, day: string, stays: readonly Sta
     if (read.kind === 'none') return { kind: 'none', words: noTripRowWords(day) };
     return { kind: 'add', add: { place: read.place, startsOn: read.startsOn, endsOn: read.endsOn }, words: noTripRowWords(day) };
   }
-  const typed = rowTripPlaceOf(trip);
-  if (typed === '' || placeKey(typed) === placeKey(rowTripPlaceOf(rowTripBoxesOf(covering)))) return { kind: 'same', stay: covering, words: coveringTripWords(covering) };
+  const typed = rowPlaceOf(trip);
+  if (typed === '' || placeKey(typed) === placeKey(rowPlaceOf(rowTripBoxesOf(covering)))) return { kind: 'same', stay: covering, words: coveringTripWords(covering) };
   const read = rowTripInput(trip, day);
   if (read.kind === 'refused') return { kind: 'refused', field: read.field, message: read.message, words: read.message };
   if (read.kind === 'none') throw new Error(`ledger: the row's boxes make the place ${JSON.stringify(typed)}, yet read as none`);
@@ -2741,7 +2769,7 @@ export const itemsWritesRecord = (row: LedgerSheetRow, recording: LedgerRecordin
 /**
  * EDIT-02 (2026-11-28): every typed cell opens on every row, and its refusal — the one its save meets whatever is typed — is known here, by the row's
  * entries, before any typing. The record's cells by `recording`: on a row that takes no record, its entry's own sentence — a charge's,
- * CHARGE_TAKES_NO_RECORD_WORDS. CITY · REGION · COUNTRY: the trip is the day's, plan or no plan — none. The rest by `editing`: on a row with no plan,
+ * CHARGE_TAKES_NO_RECORD_WORDS. (CITY · REGION · COUNTRY opened on every row — the trip was the day's — until ROWPLACE-01, 2026-11-30: they are plan cells, the row's own place.) The rest by `editing`: on a row with no plan,
  * its entry's own sentence; else the plan's cells, VENDOR and ENTITY save (a repeating plan's too, every row of it); DATE on a day of a repeating plan
  * is refused (its days are how it repeats); INSTAGRAM TAG with no vendor is refused (a tag is the vendor's); ITEMS with no record held writes the
  * row's first record on a past row that takes one, else the planned items on its vendor plan — with no vendor there, refused. (EDIT-01: whether a cell
@@ -2751,7 +2779,6 @@ export const itemsWritesRecord = (row: LedgerSheetRow, recording: LedgerRecordin
  */
 export function cellOpens(column: TypedColumn, row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): CellOpen {
   if (isRecordCell(column, recording)) return { refusal: recording.takes ? null : row.id === null && row.allDay ? CHARGE_TAKES_NO_RECORD_WORDS : recording.words };
-  if (column === 'city' || column === 'region' || column === 'country') return { refusal: null };
   if (!editing.plan) return { refusal: editing.words };
   if (column === 'date') return { refusal: editing.once ? null : REPEATING_DATE_WORDS(editing.routineName) };
   if (column === 'instagramTag') return { refusal: editing.vendor === null ? TAG_NEEDS_VENDOR_WORDS : null };
@@ -2819,13 +2846,13 @@ export const tagReachWords = (vendor: string): string => `the tag of ${vendor} �
  * What a change to an open cell reaches: this row — or, INSTAGRAM TAG, every row with the row's vendor; EDIT-02 (2026-11-28): or, on a day of a
  * repeating plan, the plan's own cells and ENTITY — every row of the plan, every day it repeats (REPEATING_REACH_WORDS) — until ROW-01 (2026-11-29): no
  * cell reaches a plan's other days; there they are refused before a save (cellOpens) and say this row, as every refused cell does. A tag on a row with no vendor
- * saves nothing — its line says so — and reaches this row (thrown by name until EDIT-02, when no such cell opened). CITY · REGION · COUNTRY reach the
- * trip covering the row's day — every row from its first day to its last — or, on a day no trip covers, the new trip of that day (the row's day, handed in).
+ * saves nothing — its line says so — and reaches this row (thrown by name until EDIT-02, when no such cell opened). CITY · REGION · COUNTRY reach this row
+ * (ROWPLACE-01, 2026-11-30 — the trip covering the row's day, or the new trip of a day no trip covers, until then; the day handed in is read by none now).
  * EDIT-03 (2026-11-29): ENTITY on a row with a vendor says, after its reach, that the vendor goes with it (ENTITY_VENDOR_REACH_WORDS); EDIT-04
  * (2026-11-29): on a row with a CATEGORY, after that, that its CATEGORY is picked in that book (ENTITY_ACCOUNT_REACH_WORDS).
  */
 export function cellReachWords(column: TypedColumn, editing: LedgerEditing, day: string): string {
-  if (column === 'city' || column === 'region' || column === 'country') return editing.trip === null ? NEW_TRIP_REACH_WORDS(day) : TRIP_REACH_WORDS(editing.trip.place, editing.trip.startsOn, editing.trip.endsOn);
+  void day; // ROWPLACE-01 (2026-11-30): the trip's reach read the row's day — nothing reads it now; kept, so every caller stands as it is
   if (column === 'instagramTag') return editing.plan && editing.vendor !== null ? tagReachWords(editing.vendor.name) : CELL_REACH_WORDS;
   if (column === 'recurring' || column === 'frequency') return editing.plan && editing.once ? FREQUENCY_REACH_WORDS : CELL_REACH_WORDS; // SHEET-02 (2026-11-29) (PART 3): a one-off made a plan
   if (column === 'book' && editing.plan && editing.once) return `${CELL_REACH_WORDS}${editing.vendor === null ? '' : ENTITY_VENDOR_REACH_WORDS}${editing.category === '' ? '' : ENTITY_ACCOUNT_REACH_WORDS}`;
@@ -3082,7 +3109,7 @@ export const COVERS_RECURRING_WORDS = 'a booking does not repeat — leave COVER
 export const RECURRING_END_DATE_WORDS = `a plan has no ${headWordOf('endDate')} yet — leave ${headWordOf('endDate')} blank on a recurring row`;
 
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */
-export const PLAN_CELLS = ['start', 'endDate', 'end', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget', 'coversFrom', 'coversTo'] as const satisfies readonly TypedColumn[]; // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — a booking's days, a one-off's own · SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too
+export const PLAN_CELLS = ['start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'subAccountName', 'budget', 'coversFrom', 'coversTo'] as const satisfies readonly TypedColumn[]; // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — a booking's days, a one-off's own · SHEET-02 (2026-11-29) (PART 2): END DATE — a one-off's own, refused on a day of a repeating plan as the rest are; PART 3: RECURRING and FREQUENCY too · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY — the row's own place
 /** Of those, the cells whose value sits on the plan's line — END (its minutes), CATEGORY, TYPE, BUDGET. */
 export const LINE_CELLS = ['end', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
 export const CHARGE_HAS_RECORD_WORDS = `a charge takes no record — clear this row's record first, then its ${headWordOf('start')}`; // SHEET-02 (2026-11-29): the box read by its head word — START TIME; '… then its START', typed, until then
@@ -3113,6 +3140,8 @@ export interface PlanRoutineBody {
   readonly entity_id?: string;
   readonly coa_code?: string;
   readonly budget_amount?: string;
+  /** ROWPLACE-01 (Alex, 2026-11-30): CITY · REGION · COUNTRY — the row's own place, one string (rowPlaceInput), or null: none. */
+  readonly place?: string | null;
 }
 /** The line's PATCH a plan cell sends — the route's own keys (routines/steps/[stepId]/route.ts). */
 export interface PlanLineBody {
@@ -3233,6 +3262,15 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (pick.to <= pick.from) return { ok: false, words: COVERS_ORDER_WORDS };
       return routine({ covers_from: pick.from, covers_to: pick.to });
     }
+    case 'city': case 'region': case 'country': {
+      // ROWPLACE-01 (Alex, 2026-11-30): the row's own place — its three parts (placeParts), the typed one in its place, read by rowPlaceInput; none
+      // → { place: null }. A refusal is said before any write. (EDIT-02's tripCellWrite wrote the trip covering the day until then.)
+      const held = row.place;
+      const parts: RowPlaceBoxes = held === null ? { city: '', region: '', country: '' } : { city: held.city, region: held.region === null ? '' : held.region, country: held.country === null ? '' : held.country };
+      const read = rowPlaceInput({ ...parts, [column]: typed });
+      if (read.kind === 'refused') return { ok: false, words: read.message };
+      return routine({ place: read.kind === 'none' ? null : read.place });
+    }
     case 'location': return routine({ location_class: typed });
     case 'accountName': return editing.lineId === null ? routine({ coa_code: typed }) : line(editing.lineId, { coa_code: typed });
     case 'subAccountName': {
@@ -3272,36 +3310,11 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
   }
 }
 
-// ── EDIT-02 (Alex, 2026-11-28): THE TRIP'S PLACE — CITY · REGION · COUNTRY ──
+// ── ROWPLACE-01 (Alex, 2026-11-30): THE TRIP'S CELLS ARE GONE — CITY · REGION · COUNTRY ARE THE ROW'S OWN ──
 //
-// The trip is the day's, plan or no plan: a row's CITY · REGION · COUNTRY are the place of the stay covering its day, split (stay.ts placeParts), and a
-// cell of them writes that trip. The place to write is the trip's three parts with the typed one in its place, read by the blank row's own place rule
-// (rowTripInput — CITY first; a REGION needs its COUNTRY; stay.ts stayInput, its words). A day a trip covers changes the trip whole — its place, and its two
-// days as they stand (the stays route takes the whole stay); a day no trip covers gets a new trip of that one day. A trip's place left with no CITY is
-// refused by that rule — a trip is removed on Home's day card, not here. Here: the write, pure — the stays' one writer sends it (cellSaves.ts) — and the reach.
-export const TRIP_REACH_WORDS = (place: string, startsOn: string, endsOn: string): string => `the trip "${place}" — every row from ${startsOn} to ${endsOn}`;
-export const NEW_TRIP_REACH_WORDS = (day: string): string => `a new trip on ${day} — the place of every row on it`;
-/** The stays route's body — the whole stay, under its keys (stays/stayWrites.ts StayBody). */
-export interface TripCellBody {
-  readonly place: string;
-  readonly starts_on: string;
-  readonly ends_on: string;
-}
-/** A trip cell's write: the trip that covers the day changed, or a new trip of the day; or the place rule's refusal, before any write. */
-export type TripCellWrite = { readonly to: 'change'; readonly stayId: string; readonly body: TripCellBody } | { readonly to: 'create'; readonly body: TripCellBody };
-export type TripCellRead = { readonly ok: true; readonly write: TripCellWrite } | { readonly ok: false; readonly words: string };
-/** A trip cell's text → its write: the trip's three parts (none, on a day no trip covers) with the typed one in its place, read by rowTripInput over the trip's own two days (the row's day, for a new trip). */
-export function tripCellWrite(row: LedgerSheetRow, editing: LedgerEditing, column: 'city' | 'region' | 'country', typed: string): TripCellRead {
-  const trip = editing.trip;
-  const held = trip === null ? null : placeParts(trip.place);
-  const parts = held === null ? { city: '', region: '', country: '' } : { city: held.city, region: held.region === null ? '' : held.region, country: held.country === null ? '' : held.country };
-  const read = rowTripInput({ ...parts, [column]: typed, endsOn: trip === null ? row.day : trip.endsOn }, trip === null ? row.day : trip.startsOn);
-  if (read.kind === 'refused') return { ok: false, words: read.message };
-  // Every part blank: a place starts with its CITY — the place rule's own first words.
-  if (read.kind === 'none') return { ok: false, words: PLACE_NEEDS_CITY_WORDS };
-  const body: TripCellBody = { place: read.place, starts_on: read.startsOn, ends_on: read.endsOn };
-  return trip === null ? { ok: true, write: { to: 'create', body } } : { ok: true, write: { to: 'change', stayId: trip.id, body } };
-}
+// EDIT-02's trip cells stood here: a row's CITY · REGION · COUNTRY were the place of the stay covering its day, and a cell of them wrote that trip —
+// every row it covered changed with it (TRIP_REACH_WORDS, NEW_TRIP_REACH_WORDS, TripCellBody, TripCellWrite, TripCellRead, tripCellWrite). They are plan
+// cells now (planCellWrite: the routines PATCH { place }), asking a day of a repeating plan which days (DAY_CELLS); the sheet writes no trip.
 
 // ── EDIT-01 (Alex, 2026-11-28): EVERY ROW'S ✕ — ASKED IN PLACE, THEN DELETED ──
 //
@@ -3352,8 +3365,8 @@ export const CHANGE_DAY_QUESTION = (type: string, day: string, name: string): st
 export const CHANGE_DAY_WORDS = 'this day only';
 export const REPEATING_WHOLE_WORDS = (name: string, head: string): string => `a day of the plan "${name}" — its ${head} is the whole plan's; it is changed on Expenses`;
 export const WHOLE_PLAN_QUESTION = (name: string, day: string): string => `"${name}" starts on ${day} — this day and every day after is the whole plan: delete it, with every record and vendor it holds?`;
-/** The cells that change a day of a repeating plan, asking which days: START, END, LOCATION, CATEGORY, TYPE, BUDGET. */
-export const DAY_CELLS = ['start', 'end', 'location', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
+/** The cells that change a day of a repeating plan, asking which days: START, END, CITY · REGION · COUNTRY (ROWPLACE-01, 2026-11-30), LOCATION, CATEGORY, TYPE, BUDGET. */
+export const DAY_CELLS = ['start', 'end', 'city', 'region', 'country', 'location', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
 /** TIDY-01 (Alex, 2026-11-29): is `day` the plan's first day — the first day it still has from its start, its removed days skipped (removeDays.ts isPlanFirstDay, the one reading the routes read too: the whole-plan refusal and the split's); with no start, no day the sheet shows is its first. planFirstDayOf until then — firstRuleDay over its start, no removed day skipped. */
 export const isPlanFirstDayOf = (editing: LedgerEditingPlan, day: string): boolean => isPlanFirstDay({
   timezone: editing.zone, schedule_rrule: editing.schedule.rrule,
