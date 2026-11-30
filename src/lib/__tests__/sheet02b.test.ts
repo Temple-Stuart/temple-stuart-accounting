@@ -283,7 +283,7 @@ test('T5 the "+ expense" row: a recurring row whose START DATE is not a day of i
   const reads = form.indexOf('const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());');
   assert.ok(reads > 0 && form.indexOf('if (!read.ok) { refuse(read.field, read.message); return; }', reads) > reads, 'the form stops on the rule’s refusal');
   const writes = [...form.matchAll(/await (createStay|createOneOff|setLineMinutes|addVendor|setVendor|setVendorTag|setStopRecord)\(/g)];
-  assert.deepEqual(writes.map((m) => m[1]), ['createStay', 'createOneOff', 'setLineMinutes', 'addVendor', 'setVendor', 'setVendorTag', 'setStopRecord'], 'its seven writes, in their order');
+  assert.deepEqual(writes.map((m) => m[1]), ['createOneOff', 'setLineMinutes', 'addVendor', 'setVendor', 'setVendorTag', 'setStopRecord'], 'its six writes, in their order'); // ROWPLACE-01 (2026-11-30): six — createStay, the trip's write, first until then
   for (const m of writes) {
     if (m.index === undefined) return assert.fail(`${m[1]}: matched with no place in the form`);
     assert.ok(m.index > reads, `${m[1]} comes after the rule's reading`);

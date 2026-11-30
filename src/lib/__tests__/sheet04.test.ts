@@ -220,7 +220,7 @@ test('P2-A2 a stop ahead with no VENDOR: ITEMS refused by name — ITEMS_PLANNED
   assert.equal(ITEMS_PLANNED_NO_VENDOR_WORDS, 'ITEMS on a stop that takes no record are its planned items, kept with its VENDOR — name a VENDOR, or leave ITEMS blank');
   // Before any write: the form reads the rule, and returns on its refusal, before its first write.
   const form = code(FORM);
-  inOrder(form, ['const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());', 'if (!read.ok)', 'createStay(', 'createOneOff(oneOffBody(v))'], 'the rule first, then the writes');
+  inOrder(form, ['const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());', 'if (!read.ok)', 'createOneOff(oneOffBody(v))'], 'the rule first, then the writes'); // ROWPLACE-01 (2026-11-30): the first write is the stop's — 'createStay(' (the trip) before it until then
 });
 
 test('P2-A3 a charge (no START TIME): ITEMS are its planned items with a VENDOR, refused by name with none', () => {
@@ -269,5 +269,5 @@ test('P2-B1 the save: ONE setVendor — vendorBody, which carries the planned it
   assert.match(form, /if \(v\.items !== null\) throw new Error\('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write \(ITEMS_PLANNED_NO_VENDOR_WORDS\)'\); done\.push\(\{ step: 'vendor', state: 'not asked', words: '' \}\);/);
   assert.match(code(WRITES), /export async function setVendor\(body: \{ readonly kind: 'routine_line' \| 'routine'; readonly id: string; readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'the writer as it stands — its items');
   assert.match(linesOf(FORM)[77], /^export default function ExpenseRow\(/, 'ExpenseForm.tsx:78 — the registry’s cite — did not move');
-  assert.equal(linesOf(FORM).length, 359, 'the form keeps its length — the guard stands on the line it joined');
+  assert.equal(linesOf(FORM).length, 303, 'the form’s length — the guard stands on the line it joined'); // ROWPLACE-01 (2026-11-30): 303 — the trip's read, plan, step and line left the form; 359 until then
 });

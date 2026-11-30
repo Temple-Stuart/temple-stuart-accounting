@@ -23,17 +23,17 @@ import { code, comments } from '../sourceText';
 import { BLANK } from '../budget/format';
 import * as ledgerRule from '../operations/ledger';
 import {
-  CANCEL_EXPENSE_WORDS, EMPTY_EXPENSE, EMPTY_ROW_TRIP, END_AT_START_WORDS, END_NEEDS_START_WORDS, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, EXPENSE_STEPS, EXPENSE_WORDS, LEDGER_COLUMNS, LEDGER_TABLE, LEDGER_TABLE_CLASS,
-  LOCATION_CLASSES, LOCATION_WORDS, MINUTES_RANGE_WORDS, NOTES_CONTROL_WORDS, NOTES_LONG_WORDS, NO_BOOK_WORDS, NO_COLUMN_FILTERS, NO_LOCATION_WORDS, PLACE_NEEDS_CITY_WORDS, PLANNED_WORD, REGION_NEEDS_COUNTRY_WORDS,
-  ROW_LATER_MARK, ROW_LATER_WORDS, ROW_TRIP_FIELD_WORDS, SAVE_EXPENSE_WORDS, STEP_WORDS, TAG_NEEDS_VENDOR_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, TRIP_ENDS_WORDS, WENT_WORD,
-  aheadFieldWords, applyColumnFilters, cellWordsOf, chargeFieldWords, coveringTripWords, dayTypedWords, expenseInput, headWordOf, ledgerTotals, minutesCellWords, minutesFromTo, noTripRowWords, outcomeWords,
-  recordBody, rowPlannedMinutes, rowTripInput, timeTypedWords, tripEndsBeforeWords, withNotTried,
-  type ColumnFilters, type ExpenseDraft, type ExpenseField, type LedgerColumn, type LedgerPlanRow, type LedgerRecording, type LedgerRow, type LedgerSheetRow, type RowTripDraft,
+  CANCEL_EXPENSE_WORDS, EMPTY_EXPENSE, END_AT_START_WORDS, END_NEEDS_START_WORDS, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, EXPENSE_STEPS, EXPENSE_WORDS, LEDGER_COLUMNS, LEDGER_TABLE, LEDGER_TABLE_CLASS,
+  LOCATION_CLASSES, LOCATION_WORDS, MINUTES_RANGE_WORDS, NOTES_CONTROL_WORDS, NOTES_LONG_WORDS, NO_BOOK_WORDS, NO_COLUMN_FILTERS, NO_LOCATION_WORDS, PLANNED_WORD,
+  ROW_LATER_MARK, ROW_LATER_WORDS, ROW_TRIP_FIELD_WORDS, SAVE_EXPENSE_WORDS, STEP_WORDS, TAG_NEEDS_VENDOR_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, WENT_WORD,
+  aheadFieldWords, applyColumnFilters, cellWordsOf, chargeFieldWords, expenseInput, headWordOf, ledgerTotals, minutesCellWords, minutesFromTo, outcomeWords,
+  recordBody, rowPlannedMinutes, timeTypedWords, withNotTried,
+  type ColumnFilters, type ExpenseDraft, type ExpenseField, type LedgerColumn, type LedgerPlanRow, type LedgerRecording, type LedgerRow, type LedgerSheetRow,
 } from '../operations/ledger';
 import { TOOL_REGISTRY } from '../toolRegistry';
 import { MINUTES_MAX, NOTES_MAX, NOT_RECORDED_WORDS } from '../operations/stopRecord'; // SHEET-02 (2026-11-29): minutesTypedWords left with the blank row's LOGGED MIN box
 import { NOT_A_STOP_RECORD_WORDS } from '../operations/stopRole';
-import { overlapWords, placeParts, stayInput, type StayRow } from '../operations/stay';
+// ROWPLACE-01 (2026-11-30): stay.ts was imported here — overlapWords, placeParts, stayInput and StayRow — for T7 and T24, and went with them.
 import { INSTAGRAM_TAG_WORDS, readInstagramTag } from '../operations/planVendor';
 import DataTable from '../../components/table/DataTable';
 import ExpenseRow, { ExpenseOpen } from '../../components/workbench/operations/ledger/ExpenseForm';
@@ -43,19 +43,19 @@ import {
   headTwiceWords, isChargePlacement, kindKeyOf, notReadLines, pasteShown, placePaste, readPaste, recordedWentWords,
   type Paste, type PasteContext, type PasteHead, type PastePick, type PastePlacement, type PasteShownRow,
 } from '../operations/pasteRows';
-import { PASTE_STEPS, PASTE_STEP_WORDS, pasteWritesOf, runPaste, saveWords, tripOutcomeWords, type PasteProgress, type PasteWriters } from '../operations/pasteSave';
+// ROWPLACE-01 (2026-11-30): pasteSave.ts was imported here for T9 — the trips' save — and went with it.
 import {
-  PASTE_TRIPS_WORDS, TRIP_NO_DATES_WORDS, pasteTripMeetsWords, readTripName, tripAddWords, tripAddsOf, tripBackwardsWords, tripDatesWords, tripDayWords, tripMonthWords, tripRefusedWords, tripWords, tripsOf,
+  TRIP_NO_DATES_WORDS, readTripName, tripBackwardsWords, tripDatesWords, tripDayWords, tripMonthWords,
 } from '../operations/tripName';
 
-const LEAF = 'src/components/workbench/operations/ledger/PasteRows.tsx';
+// ROWPLACE-01 (2026-11-30): LEAF — PasteRows.tsx, read by T10 — went with it.
 const SHEET_RULES = 'src/lib/operations/ledger.ts';
 const SECTION = 'src/components/workbench/operations/ledger/LedgerSection.tsx';
 const TIME_PAGE = 'src/app/time/page.tsx';
 const LAW = 'scripts/assert-tool-registry.ts';
 const REGISTRY = 'src/lib/toolRegistry.ts';
 const linesOf = (file: string): string[] => code(file).replace(/\n$/, '').split('\n');
-const TRIP_RULE = 'src/lib/operations/tripName.ts';
+// ROWPLACE-01 (2026-11-30): TRIP_RULE — tripName.ts, read by T10 — went with it.
 const countOf = (text: string, word: RegExp): number => (text.match(word) ?? []).length;
 const inOrder = (text: string, parts: readonly string[], what: string): void => {
   let from = 0;
@@ -225,57 +225,12 @@ test('T5 a Trip Name that is not one is refused by name — no dates in parenthe
   assert.equal(why('Pine\u0001Cove (April 2 - 6, 2028)'), 'the place — control characters are not a place');
 });
 
-// ── T6 · THE PASTE'S TRIPS AND THE SHARED DAY (ruling 1.1) ───────────────────
+// ── T6 · THE PASTE'S TRIPS — removed by ROWPLACE-01 (Alex, 2026-11-30) ───────
+// "THE SHEET WRITES NO TRIP": tripName.ts tripsOf (the paste's distinct names, THE SHARED DAY) is gone, and T6 — its test — went with it. A row's
+// Trip Name is that row's own place now (pasteRows.ts tripPlaceOf — rowplace01.test.ts PART 3).
 
-test('T6 tripsOf: the distinct names in order, read or refused; THE SHARED DAY — a trip longer than one day ends the day before another trip begins on its last day, a read one or a refused name whose first day reads; a one-day trip keeps its day', () => {
-  const { trips, refused } = tripsOf([
-    'Pine Cove (April 2 - 9, 2028)', 'Ridge Camp (April 9 - 12, 2028)', 'Pine Cove (April 2 - 9, 2028)', 'Shell Bay (April 12, 2028 - ???)',
-    'Fern Hollow (April 20 - 20, 2028)', 'Moss Glen (April 20 - 23, 2028)', 'Dune Field (April 23 - ???)',
-  ]);
-  assert.deepEqual(trips.map((t) => [t.name, t.place, t.startsOn, t.endsOn]), [
-    ['Pine Cove (April 2 - 9, 2028)', 'Pine Cove', '2028-04-02', '2028-04-08'], // Ridge Camp begins on its last day
-    ['Ridge Camp (April 9 - 12, 2028)', 'Ridge Camp', '2028-04-09', '2028-04-11'], // a refused name whose first day reads begins on its last day
-    ['Fern Hollow (April 20 - 20, 2028)', 'Fern Hollow', '2028-04-20', '2028-04-20'], // one day: it keeps it
-    ['Moss Glen (April 20 - 23, 2028)', 'Moss Glen', '2028-04-20', '2028-04-23'], // a refused name whose first day does not read (no year) moves nothing
-  ]);
-  assert.deepEqual(refused, [
-    { name: 'Shell Bay (April 12, 2028 - ???)', why: tripDatesWords('April 12, 2028 - ???') },
-    { name: 'Dune Field (April 23 - ???)', why: tripDatesWords('April 23 - ???') },
-  ]);
-  assert.deepEqual(tripsOf([]), { trips: [], refused: [] });
-});
-
-// ── T7 · EACH TRIP AGAINST THE STAYS THAT STAND (ruling 1.1) ─────────────────
-
-test('T7 tripAddsOf: a trip stands (a stay of that place, that first day and that last day), meets a stay (said in the stay’s own words) or a trip of this paste added before it, else it is added — and the words of each', () => {
-  const stays: StayRow[] = [
-    { id: 'st-1', place: 'Pine Cove', starts_on: '2028-04-02', ends_on: '2028-04-08' },
-    { id: 'st-2', place: 'Old Quay', starts_on: '2028-05-01', ends_on: '2028-05-10' },
-  ];
-  const { trips } = tripsOf(['Pine Cove (April 2 - 9, 2028)', 'Ridge Camp (April 9 - 12, 2028)', 'Gull Point (May 8 - 14, 2028)', 'Fern Hollow (April 20 - 20, 2028)', 'Moss Glen (April 20 - 23, 2028)']);
-  const adds = tripAddsOf(trips, stays);
-  assert.deepEqual(adds.map((a) => [a.trip.place, a.kind]), [['Pine Cove', 'stands'], ['Ridge Camp', 'add'], ['Gull Point', 'meets'], ['Fern Hollow', 'add'], ['Moss Glen', 'meets']]);
-  const gull = adds[2];
-  assert.ok(gull.kind === 'meets');
-  assert.equal(gull.words, overlapWords({ startsOn: '2028-05-08', endsOn: '2028-05-14' }, stays[1]));
-  const moss = adds[4];
-  assert.ok(moss.kind === 'meets');
-  assert.equal(moss.words, pasteTripMeetsWords(trips[4], trips[3]));
-  assert.equal(moss.words, '2028-04-20 to 2028-04-23 meets the trip "Fern Hollow" of this paste (2028-04-20 to 2028-04-20)');
-  // A stay of the same days and another place is no standing trip: it meets.
-  assert.equal(tripAddsOf(tripsOf(['Pine Grove (April 2 - 8, 2028)']).trips, stays)[0].kind, 'meets');
-  // The words.
-  assert.equal(PASTE_TRIPS_WORDS, 'adds these trips — the place of every row on their days:');
-  assert.equal(tripWords(trips[1]), 'Ridge Camp · 2028-04-09 → 2028-04-12');
-  assert.deepEqual(adds.map(tripAddWords), [
-    'Pine Cove · 2028-04-02 → 2028-04-08 — already a trip',
-    'Ridge Camp · 2028-04-09 → 2028-04-12',
-    'Gull Point · 2028-05-08 → 2028-05-14 — not written: 2028-05-08 to 2028-05-14 meets the stay "Old Quay" (2028-05-01 to 2028-05-10)',
-    'Fern Hollow · 2028-04-20 → 2028-04-20',
-    'Moss Glen · 2028-04-20 → 2028-04-23 — not written: 2028-04-20 to 2028-04-23 meets the trip "Fern Hollow" of this paste (2028-04-20 to 2028-04-20)',
-  ]);
-  assert.equal(tripRefusedWords({ name: 'Dune Field (April 23 - ???)', why: tripDatesWords('April 23 - ???') }), 'Trip Name "Dune Field (April 23 - ???)" — not read as a trip: "April 23 - ???" is not "Month D - Month D, YYYY"');
-});
+// ── T7 · EACH TRIP AGAINST THE STAYS — removed by ROWPLACE-01 (Alex, 2026-11-30) ──
+// tripName.ts tripAddsOf (each trip standing, meeting a stay, or added) and the trips' words are gone, and T7 — their test — went with them.
 
 // ── T8 · THE PASTE READS THE TRIP NAME (ruling 1.2) ──────────────────────────
 
@@ -283,7 +238,7 @@ const HEADS_WITH_TRIP = [...PASTE_READ_HEADS, PASTE_TRIP_HEAD] as const;
 const pasteText = (heads: readonly string[], rows: readonly Readonly<Record<string, string>>[]): string =>
   [heads.join(TAB), ...rows.map((typed) => heads.map((head) => typed[head] ?? '').join(TAB))].join('\n');
 
-test('T8 the paste reads the Trip Name column as its trips — the distinct cells, cleaned, in the paste’s order, from rows that are not blank; none when the header has none; a known head, never "not one of the sheet’s columns"; twice is refused', () => {
+test('T8 (re-pointed by ROWPLACE-01 (2026-11-30) — each row keeps its Trip Name; until then the paste read the column as its trips, the distinct cells in the paste’s order) the paste keeps each row’s Trip Name as typed, cleaned — \'\' for a blank cell and for a paste with no such column; a known head, never "not one of the sheet’s columns"; twice is refused', () => {
   assert.equal(PASTE_TRIP_HEAD, 'Trip Name');
   assert.equal((PASTE_WORKED_OUT_HEADS as readonly string[]).includes(PASTE_TRIP_HEAD), false, 'no longer worked out by the app');
   const typed = { ...LANTERN } as Record<string, string>;
@@ -297,99 +252,28 @@ test('T8 the paste reads the Trip Name column as its trips — the distinct cell
   ]);
   const pasted = readPaste(text);
   assert.ok(pasted.ok, pasted.ok ? '' : pasted.words);
-  assert.deepEqual(pasted.value.trips, ['Pine Cove (April 2 - 9, 2028)', 'Ridge Camp (April 9 - 12, 2028)', 'Shell Bay (April 12, 2028 - ???)']);
+  assert.deepEqual(pasted.value.rows.map((r) => r.typed.trip), ['Pine Cove (April 2 - 9, 2028)', 'Ridge Camp (April 9 - 12, 2028)', 'Pine Cove (April 2 - 9, 2028)', '', 'Shell Bay (April 12, 2028 - ???)'], 'each row its own, cleaned'); assert.equal('trips' in pasted.value, false, 'no list of the paste’s trips'); // ROWPLACE-01 (2026-11-30): `pasted.value.trips` — the three distinct names — until then
   assert.deepEqual([pasted.value.unknown, pasted.value.workedOut], [[], []]);
   assert.equal(notReadLines(pasted.value).some((line) => line.includes(PASTE_TRIP_HEAD)), false, 'the Trip Name is read — no line names it as not read');
   assert.equal(pasted.value.rows.length, 5, 'the blank row is skipped; a row with only its Trip Name is a row');
   // The head word by the paste's own rule: case and spacing aside.
   const lower = readPaste(pasteText([...PASTE_READ_HEADS, '  trip   NAME '], [{ ...typed, '  trip   NAME ': 'Pine Cove (April 2 - 9, 2028)' }]));
-  assert.ok(lower.ok && lower.value.trips.length === 1 && lower.value.trips[0] === 'Pine Cove (April 2 - 9, 2028)');
-  // No Trip Name column: no trips.
-  assert.deepEqual(pasteOf(LANTERN).trips, []);
+  assert.ok(lower.ok && lower.value.rows.length === 1 && lower.value.rows[0].typed.trip === 'Pine Cove (April 2 - 9, 2028)'); // ROWPLACE-01 (2026-11-30): the row's own — `lower.value.trips` until then
+  // No Trip Name column: every row's Trip Name blank. ROWPLACE-01 (2026-11-30): `pasteOf(LANTERN).trips` — no trips — until then.
+  assert.deepEqual(pasteOf(LANTERN).rows.map((r) => r.typed.trip), pasteOf(LANTERN).rows.map(() => ''));
   // Twice: refused, as a read head twice is.
   const twice = readPaste(pasteText([...HEADS_WITH_TRIP, PASTE_TRIP_HEAD], [{ ...typed }]));
   assert.deepEqual(twice, { ok: false, words: headTwiceWords(PASTE_TRIP_HEAD) });
   assert.equal(headTwiceWords(PASTE_TRIP_HEAD), 'the header row has "Trip Name" twice');
 });
 
-// ── T9 · THE SAVE WRITES THE TRIPS FIRST (ruling 1.3) ────────────────────────
+// ── T9 · THE SAVE WRITES THE TRIPS FIRST — removed by ROWPLACE-01 (Alex, 2026-11-30) ──
+// pasteSave.ts's step 'stay', the writer addStay, PasteTripWrite, the trips' outcomes, tripOutcomeWords and the button's trip count are gone, and
+// T9 — their test — went with them. A new one-off carries its row's own place in its create (rowplace01.test.ts PART 3).
 
-test('T9 the runner writes the trips FIRST — before the chart’s additions and any row, one call each; a trip refused, or one whose request never reached the route, is its outcome and stops nothing; the button counts the trips first', async () => {
-  assert.deepEqual([...PASTE_STEPS], ['stay', 'sub-account', 'stop', 'line', 'minutes', 'directory', 'vendor', 'items', 'tag', 'record']);
-  assert.equal(PASTE_STEP_WORDS.stay, 'the trip');
-  const paste = pasteOf({ ...KAYAK, 'Total (USD)': '14' });
-  const writes = pasteWritesOf(paste.rows, placedAll(paste));
-  assert.equal(writes.length, 1);
-  const calls: string[] = [];
-  const writers: PasteWriters = {
-    addStay: async (place, startsOn, endsOn) => {
-      calls.push(`addStay ${place} ${startsOn} ${endsOn}`);
-      if (place === 'Pine Cove') return { ok: false, words: 'meets another stay' };
-      if (place === 'Ridge Camp') throw new Error('the request never reached the route');
-      return { ok: true, value: null };
-    },
-    addSubAccount: async () => { calls.push('addSubAccount'); return { ok: true, value: null }; },
-    createOneOff: async () => { calls.push('createOneOff'); return { ok: true, value: { routineId: 'rt-1' } }; },
-    readOneOffLine: async () => { calls.push('readOneOffLine'); return { ok: true, value: { lineId: 'line-1' } }; },
-    setLineMinutes: async () => { calls.push('setLineMinutes'); return { ok: true, value: null }; },
-    addVendor: async () => assert.fail('no vendor named'), setVendor: async () => assert.fail('no vendor named'), setVendorTag: async () => assert.fail('no tag named'),
-    setRecord: async () => { calls.push('setRecord'); return { ok: true }; },
-  };
-  const trips = [
-    { place: 'Pine Cove', startsOn: '2028-04-02', endsOn: '2028-04-08' },
-    { place: 'Ridge Camp', startsOn: '2028-04-09', endsOn: '2028-04-11' },
-    { place: 'Fern Hollow', startsOn: '2028-04-20', endsOn: '2028-04-20' },
-  ];
-  const adds = [{ accountId: 'acct-6200', rendered: 'P-6200', code: '6201', name: 'Kayak' }];
-  const told: PasteProgress[] = [];
-  const outcomes = await runPaste(writes, writers, (progress) => told.push(progress), adds, trips);
-  assert.deepEqual(calls, ['addStay Pine Cove 2028-04-02 2028-04-08', 'addStay Ridge Camp 2028-04-09 2028-04-11', 'addStay Fern Hollow 2028-04-20 2028-04-20', 'addSubAccount', 'createOneOff', 'readOneOffLine', 'setRecord']);
-  const tripOutcomes = [{ state: 'failed', words: 'meets another stay' }, { state: 'failed', words: 'the request never reached the route' }, { state: 'written' }];
-  assert.deepEqual(told[0], { trips: tripOutcomes, adds: [{ state: 'written' }], outcomes: [], at: { i: 1, of: 1, row: 2 } }, 'before the first row: every trip and every addition has come out');
-  assert.deepEqual(told[told.length - 1].trips, tripOutcomes);
-  assert.deepEqual(outcomes.map((o) => o.state), ['written'], 'a refused trip stops nothing');
-  // A save of trips alone: they are written, and no row is asked.
-  calls.length = 0;
-  assert.deepEqual(await runPaste([], writers, () => undefined, [], trips.slice(2)), []);
-  assert.deepEqual(calls, ['addStay Fern Hollow 2028-04-20 2028-04-20']);
-  // The words: a trip's outcome on its line, and the button.
-  assert.equal(tripOutcomeWords({ state: 'written' }), 'written: the trip');
-  assert.equal(tripOutcomeWords({ state: 'failed', words: 'meets another stay' }), 'not written: the trip — meets another stay');
-  assert.ok(saveWords(writes, adds, trips).startsWith('save 1 row — 3 trips added · 1 sub-account added to the chart · '), saveWords(writes, adds, trips));
-  assert.ok(saveWords([], [], trips.slice(2)).startsWith('save 0 rows — 1 trip added · 0 sub-accounts added to the chart · '), saveWords([], [], trips.slice(2)));
-});
-
-// ── T10 · THE LEAF (ruling 1.4) ──────────────────────────────────────────────
-
-test('T10 the leaf reads the stays by the day card’s own reader in its one read function, works the trips by tripName.ts, lists them above the sub-accounts, saves when there are writes OR trips, and hands the runner a tenth writer over the stays’ one writer — sending no request of its own', () => {
-  const leaf = code(LEAF);
-  assert.match(leaf, /import \{ readStays \} from '\.\.\/day\/dayReads';/);
-  assert.match(leaf, /import \{ createStay \} from '\.\.\/stays\/stayWrites';/);
-  assert.match(leaf, /import \{ PASTE_TRIPS_WORDS, tripAddWords, tripAddsOf, tripRefusedWords, tripsOf \} from '@\/lib\/operations\/tripName';/);
-  assert.doesNotMatch(leaf, /\bfetch\s*\(|\bmethod\b|\/api\/operations\/stays/, 'no request of its own; the stays route is named by its reader and its writer alone');
-  // The one read function: the stays first — a read that fails is said, and nothing is placed; never an empty list.
-  assert.match(leaf, /async function readAgainst\(paste: Paste, books: readonly PasteBook\[\], zone: string\): Promise<Read<Omit<ReadRows, 'paste'>>> \{\n\s*const now = new Date\(\);\n\s*const listedStays = await readStays\(instantToZoned\(now, zone\)\.date\);\n\s*if \(!listedStays\.ok\) return \{ ok: false, words: listedStays\.words \};\n\s*const stays = listedStays\.value\.stays;/);
-  assert.equal(countOf(leaf, /readStays\(/g), 1, 'one read of the stays, in the one read function — "read the rows" and the save each call it');
-  assert.equal(countOf(leaf, /await readAgainst\(/g), 2);
-  // The trips, worked by the rule — read, refused, set against the stays; the added ones are the save's.
-  assert.match(leaf, /const trips = tripsOf\(read\.paste\.trips\);\n\s*const tripAdds = tripAddsOf\(trips\.trips, read\.stays\);\n\s*const tripWrites: PasteTripWrite\[\] = tripAdds\.flatMap\(\(entry\) => \(entry\.kind === 'add' \? \[\{ place: entry\.trip\.place, startsOn: entry\.trip\.startsOn, endsOn: entry\.trip\.endsOn \}\] : \[\]\)\);/);
-  // The tenth writer: createStay's answer, its message the words — handed to the runner with the trips; the leaf calls it nowhere else.
-  assert.match(leaf, /const addStay = async \(place: string, startsOn: string, endsOn: string\): Promise<PasteAnswer<null>> => \{\n\s*const answer = await createStay\(\{ place, starts_on: startsOn, ends_on: endsOn \}\);\n\s*return answer\.ok \? \{ ok: true, value: null \} : \{ ok: false, words: answer\.message \};\n\s*\};/);
-  assert.match(leaf, /await runPaste\(placed\.writes, \{ createOneOff, readOneOffLine, setLineMinutes, addVendor, setVendor, setVendorTag, addSubAccount, addStay, setRecord: setStopRecord \}, /);
-  assert.match(leaf, /\}, placed\.saveAdds, placed\.tripWrites\);/);
-  assert.equal(countOf(leaf, /\baddStay\b/g), 2, 'defined, and handed to the runner');
-  assert.equal(countOf(leaf, /\bcreateStay\b/g), 2, 'imported, and called in addStay alone');
-  // The save: when there are writes OR trips; nothing to save only when neither.
-  assert.match(leaf, /spent \|\| \(shown\.writes\.length === 0 && shown\.tripWrites\.length === 0\)\) return;/);
-  assert.match(leaf, /\{!spent && \(shown\.writes\.length > 0 \|\| shown\.tripWrites\.length > 0\) && <button[^\n]*\{saveWords\(shown\.writes, shown\.saveAdds, shown\.tripWrites\)\}<\/button>\}/);
-  assert.match(leaf, /\{!spent && shown\.writes\.length === 0 && shown\.tripWrites\.length === 0 && <p className="text-text-muted" data-ledger-paste-nothing>\{NOTHING_TO_SAVE_WORDS\}<\/p>\}/);
-  // The trips' block, above the sub-accounts': its words, a line a trip by its kind — meets amber, stands muted — each added one's outcome, the refused names under them.
-  inOrder(leaf, ['data-ledger-paste-picks>', 'data-ledger-paste-trips>', '{PASTE_TRIPS_WORDS}', 'data-ledger-paste-trip={entry.kind}', '<span>{tripAddWords(entry)}</span>', '{tripOutcomeWords(outcome)}', 'data-ledger-paste-trip="refused">{tripRefusedWords(refused)}', 'data-ledger-paste-adds>', 'data-ledger-paste-save-box>'], 'the box, in order');
-  assert.match(leaf, /className=\{entry\.kind === 'meets' \? 'text-brand-amber' : entry\.kind === 'stands' \? 'text-text-muted' : undefined\}/);
-  assert.match(leaf, /<p key=\{refused\.name\} className="text-brand-amber" data-ledger-paste-trip="refused">/);
-  // The rule is pure: no request, no clock, no database, no screen file.
-  assert.doesNotMatch(code(TRIP_RULE), /\bfetch\b|new Date\(\)|Date\.now\(|@prisma\/client|from 'react'|from 'next|localStorage|sessionStorage|document\.|Writes'/);
-});
+// ── T10 · THE LEAF'S TRIPS — removed by ROWPLACE-01 (Alex, 2026-11-30) ─────────
+// PasteRows.tsx's stays read, createStay, addStay, tripsOf / tripAddsOf / tripWrites, the runner's trips and the trips' block are gone, and T10 —
+// their test — went with them; the save runs when there are writes (rowplace01.test.ts PART 3 pins the leaf as it stands).
 
 // ── T11 · NO FOLD (ruling 2.1) ───────────────────────────────────────────────
 
@@ -526,20 +410,20 @@ const refusedOn = (boxes: Partial<ExpenseDraft>): readonly [ExpenseField, string
 
 // ── T16 · THE BOXES ARE THE SHEET'S HEAD WORDS (ruling 3.2) ──────────────────
 
-test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (2026-11-29): LOGGED MIN left with its column — fifteen until then), each worded by its own column’s head word (headWordOf) — none typed; the draft gained END, INSTAGRAM TAG and NOTES, each blank in EMPTY_EXPENSE', () => {
-  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'endDate', 'end', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME · SHEET-02 (2026-11-29): 'logged' after 'stars' until then
+test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (2026-11-29): LOGGED MIN left with its column — fifteen until then; ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY joined after END TIME), each worded by its own column’s head word (headWordOf) — none typed; the draft gained END, INSTAGRAM TAG and NOTES, each blank in EMPTY_EXPENSE', () => {
+  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes']); // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME — the row's own place · SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME · SHEET-02 (2026-11-29): 'logged' after 'stars' until then
   const COLUMN_OF = {
-    day: 'date', time: 'start', endDate: 'endDate', /* SHEET-02 (2026-11-29) (PART 2) */ end: 'end', location: 'location', recurring: 'recurring', frequency: 'frequency', /* SHEET-02 (2026-11-29) (PART 3) */ coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag',
+    day: 'date', time: 'start', endDate: 'endDate', /* SHEET-02 (2026-11-29) (PART 2) */ end: 'end', city: 'city', region: 'region', country: 'country', /* ROWPLACE-01 (2026-11-30) */ location: 'location', recurring: 'recurring', frequency: 'frequency', /* SHEET-02 (2026-11-29) (PART 3) */ coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag',
     stars: 'stars', amount: 'budget', coversFrom: 'coversFrom', coversTo: 'coversTo', /* SHEET-03 (2026-11-29) */ actual: 'actual', notes: 'notes', // SHEET-02 (2026-11-29): logged → loggedMinutes stood here
   } as const satisfies Record<ExpenseField, LedgerColumn>;
   for (const field of EXPENSE_FIELDS) assert.equal(EXPENSE_FIELD_WORDS[field], headWordOf(COLUMN_OF[field]), field);
-  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
+  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); /* ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME */ // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
   const at = EXPENSE_FIELDS.map((f) => LEDGER_COLUMNS.indexOf(COLUMN_OF[f]));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the boxes run left to right as the sheet’s columns do');
   const words = code(SHEET_RULES).match(/^export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = \{[^\n]*\};/m)?.[0] ?? assert.fail('EXPENSE_FIELD_WORDS on its one line');
   assert.equal(countOf(words, /headWordOf\('\w+'\)/g), EXPENSE_FIELDS.length);
   assert.doesNotMatch(words, /'[A-Z]/, 'no head word typed');
-  for (const box of ['end', 'tag', 'notes'] as const) assert.equal(EMPTY_EXPENSE[box], '', `${box}: blank`); // SHEET-02 (2026-11-29): 'logged' too until then
+  for (const box of ['end', 'tag', 'notes', 'city', 'region', 'country'] as const) assert.equal(EMPTY_EXPENSE[box], '', `${box}: blank`); // SHEET-02 (2026-11-29): 'logged' too until then · ROWPLACE-01 (2026-11-30): and the three place boxes
 });
 
 // ── T17 · END (ruling 3.2) ───────────────────────────────────────────────────
@@ -620,7 +504,7 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
   assert.deepEqual(named, ['end', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' fourth until then
   assert.equal(refusedOn({ vendorName: 'Cove Kayaks', ...bad, note: 'two\u0001paddles' })[0], 'note', 'ITEMS before all four');
   const v = valueOf({ vendorName: 'Cove Kayaks', ...fixed, actual: '7.50', stars: '4', note: 'two paddles' });
-  assert.deepEqual(Object.keys(v).slice(-6), ['minutes', 'tag', 'notes', 'endDate', 'rule', 'covers']); // SHEET-03 (2026-11-29) (PART 1): and the booking's days, last · SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then
+  assert.deepEqual(Object.keys(v).slice(-7), ['minutes', 'tag', 'notes', 'endDate', 'rule', 'covers', 'place']); // ROWPLACE-01 (2026-11-30): and the row's own place, last — slice(-6), ending on 'covers', until then · SHEET-03 (2026-11-29) (PART 1): and the booking's days, last · SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then
   assert.deepEqual([v.minutes, v.tag, v.notes], [90, 'cove.kayaks', 'calm water']);
   assert.deepEqual(recordBody(v, 'line-kayak'), {
     kind: 'routine_line', id: 'line-kayak', instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: 750, rating: 4, note: 'two paddles', notes: 'calm water', actual_minutes: null,
@@ -633,15 +517,15 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
 
 // ── T22 · THE EIGHT STEPS (ruling 3.2) ───────────────────────────────────────
 
-test('T22 the writes are eight steps — the trip first, END’s minutes after the line, the tag after the vendor; a tag that stands is said in its own words — the same handle, or the one the vendor carries; every step after a failure, not tried', () => {
-  assert.deepEqual(EXPENSE_STEPS, ['trip', 'stop', 'line', 'minutes', 'directory', 'vendor', 'tag', 'record']);
-  assert.deepEqual([STEP_WORDS.trip, STEP_WORDS.minutes, STEP_WORDS.tag], ['the trip — the place of every row on its days', "the stop's END TIME", "the vendor's Instagram tag"]); // SHEET-02 (2026-11-29): END read by its head word — "the stop's END" until then
+test('T22 (re-pointed by ROWPLACE-01 (2026-11-30) — seven: the trip’s step, first, is gone) the writes are eight steps — the trip first, END’s minutes after the line, the tag after the vendor; a tag that stands is said in its own words — the same handle, or the one the vendor carries; every step after a failure, not tried', () => {
+  assert.deepEqual(EXPENSE_STEPS, ['stop', 'line', 'minutes', 'directory', 'vendor', 'tag', 'record']); // ROWPLACE-01 (2026-11-30): 'trip' first until then
+  assert.deepEqual([STEP_WORDS.minutes, STEP_WORDS.tag], ["the stop's END TIME", "the vendor's Instagram tag"]); assert.equal('trip' in STEP_WORDS, false); // ROWPLACE-01 (2026-11-30): STEP_WORDS.trip, 'the trip — the place of every row on its days', first until then // SHEET-02 (2026-11-29): END read by its head word — "the stop's END" until then
   assert.equal(TAG_STANDS_WORDS('cove.paddles'), 'not written — the vendor already carries @cove.paddles');
   assert.equal(TAG_SAME_WORDS('cove.kayaks'), "@cove.kayaks — already the vendor's");
   assert.equal(outcomeWords({ step: 'tag', state: 'stands', words: TAG_SAME_WORDS('cove.kayaks') }), "the vendor's Instagram tag — @cove.kayaks — already the vendor's");
   assert.equal(outcomeWords({ step: 'tag', state: 'stands', words: TAG_STANDS_WORDS('cove.paddles') }), "the vendor's Instagram tag — not written — the vendor already carries @cove.paddles");
-  assert.deepEqual(withNotTried([{ step: 'trip', state: 'failed', words: 'refused' }]).map((o) => `${o.step}:${o.state}`),
-    ['trip:failed', 'stop:not tried', 'line:not tried', 'minutes:not tried', 'directory:not tried', 'vendor:not tried', 'tag:not tried', 'record:not tried']);
+  assert.deepEqual(withNotTried([{ step: 'stop', state: 'failed', words: 'refused' }]).map((o) => `${o.step}:${o.state}`), // ROWPLACE-01 (2026-11-30): the trip's step failed first until then
+    ['stop:failed', 'line:not tried', 'minutes:not tried', 'directory:not tried', 'vendor:not tried', 'tag:not tried', 'record:not tried']);
 });
 
 // ── T23 · PLANNED MIN AS HE TYPES (ruling 3.2) ───────────────────────────────
@@ -656,44 +540,9 @@ test('T23 rowPlannedMinutes — PLANNED MIN as he types: START and END both HH:M
   assert.equal(minutesCellWords(planned('09:00', '10:30')), minutesCellWords(90));
 });
 
-// ── T24 · THE ROW'S TRIP (ruling 3.2) ────────────────────────────────────────
-
-test('T24 rowTripInput, each branch: none typed is none; CITY blank with another typed, refused on CITY; REGION with no COUNTRY, refused on COUNTRY; TRIP ENDS not a day or before DATE, refused on TRIP ENDS; the place by stay.ts stayInput, its words on CITY; else a trip to add, DATE to TRIP ENDS', () => {
-  const DAY = '2027-03-03';
-  const trip = (boxes: Partial<RowTripDraft>) => rowTripInput({ ...EMPTY_ROW_TRIP, endsOn: DAY, ...boxes }, DAY);
-  assert.equal(TRIP_ENDS_WORDS, 'TRIP ENDS');
-  assert.equal(PLACE_NEEDS_CITY_WORDS, 'a place starts with its CITY'); // ROWPLACE-01 (2026-11-30): a row's place, no trip's — "a trip's place starts with its CITY" until then
-  assert.equal(REGION_NEEDS_COUNTRY_WORDS, 'REGION needs its COUNTRY — a place of two parts reads as a city and a country');
-  assert.equal(tripEndsBeforeWords(DAY, '2027-03-01'), "TRIP ENDS 2027-03-01 is before the row's START DATE 2027-03-03"); // SHEET-02 (2026-11-29): the row's day read by its head word — START DATE; DATE until then
-  assert.deepEqual(ROW_TRIP_FIELD_WORDS, { city: 'CITY', region: 'REGION', country: 'COUNTRY', endsOn: 'TRIP ENDS' });
-  // None typed.
-  assert.deepEqual(trip({}), { kind: 'none' });
-  assert.deepEqual(trip({ city: '  ', region: '\t', country: ' ', endsOn: 'soon' }), { kind: 'none' }, 'spaces are blank; TRIP ENDS is not read for no trip');
-  // CITY first.
-  assert.deepEqual(trip({ region: 'Coast Province', country: 'Examplia' }), { kind: 'refused', field: 'city', message: PLACE_NEEDS_CITY_WORDS });
-  assert.deepEqual(trip({ country: 'Examplia' }), { kind: 'refused', field: 'city', message: PLACE_NEEDS_CITY_WORDS });
-  // REGION needs its COUNTRY — stay.ts placeParts reads a place of two parts as a city and a country.
-  assert.deepEqual(trip({ city: 'Harbor Town', region: 'Coast Province' }), { kind: 'refused', field: 'country', message: REGION_NEEDS_COUNTRY_WORDS });
-  assert.deepEqual(placeParts('Harbor Town, Coast Province'), { city: 'Harbor Town', region: null, country: 'Coast Province' }, 'why: the region would be read as the country');
-  // TRIP ENDS.
-  for (const endsOn of ['', 'soon', '2027-02-30', '3/9/27']) assert.deepEqual(trip({ city: 'Harbor Town', endsOn }), { kind: 'refused', field: 'endsOn', message: dayTypedWords(endsOn) }, endsOn);
-  assert.deepEqual(trip({ city: 'Harbor Town', endsOn: '2027-03-02' }), { kind: 'refused', field: 'endsOn', message: tripEndsBeforeWords(DAY, '2027-03-02') });
-  // The place, by stayInput — its words, on CITY.
-  assert.deepEqual(trip({ city: 'Harbor\u0001Town' }), { kind: 'refused', field: 'city', message: 'control characters are not a place' });
-  const long = { city: 'H'.repeat(40), region: 'C'.repeat(30), country: 'E'.repeat(20) };
-  const said = stayInput({ place: [long.city, long.region, long.country].join(', '), starts_on: DAY, ends_on: DAY });
-  if (said.ok) return assert.fail('a place of 94 characters read');
-  assert.deepEqual(trip(long), { kind: 'refused', field: 'city', message: said.message });
-  // A trip to add: DATE to TRIP ENDS, the typed parts joined.
-  assert.deepEqual(trip({ city: ' Harbor   Town ', region: 'Coast  Province', country: 'Examplia', endsOn: '2027-03-09' }), { kind: 'add', place: 'Harbor Town, Coast Province, Examplia', startsOn: DAY, endsOn: '2027-03-09' });
-  assert.deepEqual(trip({ city: 'Harbor Town', country: 'Examplia' }), { kind: 'add', place: 'Harbor Town, Examplia', startsOn: DAY, endsOn: DAY }, 'a one-day trip, a place of two parts');
-  assert.deepEqual(trip({ city: 'Harbor Town' }), { kind: 'add', place: 'Harbor Town', startsOn: DAY, endsOn: DAY });
-  assert.throws(() => rowTripInput(EMPTY_ROW_TRIP, ''), /^Error: ledger: the row's trip is read for a day — "" is not one$/);
-  // What the row says of a trip.
-  const covering: StayRow = { id: 'stay-harbor', place: 'Harbor Town, Coast Province, Examplia', starts_on: DAY, ends_on: '2027-03-09' };
-  assert.equal(coveringTripWords(covering), 'TRIP Harbor Town, Coast Province, Examplia · 2027-03-03 → 2027-03-09');
-  assert.equal(noTripRowWords(DAY), 'no trip covers 2027-03-03 — a CITY typed in the row is written as a trip, 2027-03-03 to');
-});
+// ── T24 · THE ROW'S TRIP — removed by ROWPLACE-01 (Alex, 2026-11-30) ─────────
+// rowTripInput, tripEndsBeforeWords, coveringTripWords and noTripRowWords are gone, and T24 — their test — went with them. The row's own place
+// is rowPlaceInput's (rowplace01.test.ts P2-B1); TRIP_ENDS_WORDS and ROW_TRIP_FIELD_WORDS stay, ColumnBox.tsx naming the three place boxes by it (T25).
 
 // ── T25 · THE BLANK ROW, DRAWN (ruling 3.4) ──────────────────────────────────
 
@@ -719,13 +568,13 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   const beneath = html.slice(html.indexOf('data-ledger-expense-said'));
   assert.deepEqual([...row.matchAll(/data-ledger-expense-cell="(\w+)"/g)].map((m) => m[1]), [...LEDGER_COLUMNS], 'one cell a column, in its order');
   assert.equal(countOf(row, /<td\b/g), LEDGER_COLUMNS.length);
-  // A box under every column he types — the rule's fifteen and the trip's three — each labelled by its word.
+  // A box under every column he types — the rule's own, CITY · REGION · COUNTRY among them (ROWPLACE-01, 2026-11-30: the trip's three until then) — each labelled by its word.
   assert.deepEqual([...row.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]),
     /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', ledgerRule.FREQUENCY_FIELD_WORDS.kind, 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
   const words = new Set<string>([...Object.values(EXPENSE_FIELD_WORDS), ...Object.values(ROW_TRIP_FIELD_WORDS), ...Object.values(ledgerRule.FREQUENCY_FIELD_WORDS)]); // SHEET-02 (2026-11-29) (PART 3): and FREQUENCY's own fields — its box a group (FREQUENCY) of them, "how often" first
   for (const m of row.matchAll(/aria-label="([^"]+)"/g)) assert.ok(words.has(m[1]), `${m[1]} is a box’s word`);
-  assert.deepEqual([...row.matchAll(/data-ledger-expense-box="(\w+)"/g)].map((m) => m[1]).sort(), [...EXPENSE_FIELDS, 'city', 'region', 'country'].sort());
-  // No trip read yet (no DATE): the trip's three are boxes, 80 at most.
+  assert.deepEqual([...row.matchAll(/data-ledger-expense-box="(\w+)"/g)].map((m) => m[1]).sort(), [...EXPENSE_FIELDS].sort()); // ROWPLACE-01 (2026-11-30): the three are EXPENSE_FIELDS' own — `[...EXPENSE_FIELDS, 'city', 'region', 'country']` until then
+  // The three place boxes are the draft's, 80 at most, named by ROW_TRIP_FIELD_WORDS (ColumnBox.tsx). ROWPLACE-01 (2026-11-30): 'No trip read yet (no DATE): the trip's three are boxes' until then.
   for (const key of ['city', 'region', 'country'] as const) assert.match(cellIn(row, key), new RegExp(`<input type="text" maxLength="80" aria-label="${ROW_TRIP_FIELD_WORDS[key]}"`));
   // DAY nothing until DATE is a day (SHEET-02 (2026-11-29): PLANNED MIN's blank beside it until then — the column is gone).
   assert.equal(cellIn(row, 'day'), 'data-ledger-expense-cell="day">');
@@ -756,7 +605,7 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
 
 // ── T26 · THE FORM'S SOURCE (rulings 3.4, 3.5) ───────────────────────────────
 
-test('T26 the form: "+ expense" opens and shuts the row; the cells drawn from the list; the vendors by the directory’s GET and vendorsOf, the trip by readStays — both again after a save; VENDOR one of the book’s by pastedVendorOf; the writes in EXPENSE_STEPS’ order — the trip first and only on add, END’s minutes by setLineMinutes, the tag never over a standing one; nothing stored in the browser', () => {
+test('T26 (re-pointed by ROWPLACE-01 (2026-11-30) — the form reads and writes no trip: no stays read, no trip step, the three place boxes the draft’s, kept after a save) the form: "+ expense" opens and shuts the row; the cells drawn from the list; the vendors by the directory’s GET and vendorsOf, the trip by readStays — both again after a save; VENDOR one of the book’s by pastedVendorOf; the writes in EXPENSE_STEPS’ order — the trip first and only on add, END’s minutes by setLineMinutes, the tag never over a standing one; nothing stored in the browser', () => {
   // "+ expense", drawn shut and open: pressed while open, outlined — no dark fill.
   const shut = renderToStaticMarkup(createElement(ExpenseOpen, { open: false, onToggle: () => undefined }));
   const open = renderToStaticMarkup(createElement(ExpenseOpen, { open: true, onToggle: () => undefined }));
@@ -777,26 +626,26 @@ test('T26 the form: "+ expense" opens and shuts the row; the cells drawn from th
   assert.match(f, /const listed = await readJson\('\/api\/operations\/vendor-directory'\);\n\s*if \(!live\) return;\n\s*if \(!listed\.ok\) \{ setVendorsRead\(\{ kind: 'failed', words: vendorsUnreadWords\(listed\.words\) \}\); return; \}\n\s*const read = vendorsOf\(listed\.value\);/);
   assert.match(f, /setVendorsRead\(read\.ok \? \{ kind: 'read', vendors: read\.vendors \} : \{ kind: 'failed', words: vendorsUnreadWords\(read\.words\) \}\);/);
   assert.doesNotMatch(f, /useDirectory/, 'the Budget’s directory reader is read no more');
-  assert.match(f, /const read = await readStays\(draft\.day\);\n\s*if \(!live\) return;\n\s*setTripRead\(read\.ok \? \{ kind: 'read', day: draft\.day, covering: read\.value\.covering, stays: read\.value\.stays \} : \{ kind: 'failed', words: read\.words \}\);/); // HANDOFF-01 (2026-11-30): and the day it was read for, and every trip — `{ kind: 'read', covering }` until then
+  assert.doesNotMatch(f, /readStays|setTripRead|tripRead/, 'no trip read for DATE'); // ROWPLACE-01 (2026-11-30): the trip covering DATE read by readStays — `setTripRead(…)` — until then // HANDOFF-01 (2026-11-30): and the day it was read for, and every trip — `{ kind: 'read', covering }` until then
   assert.match(f, /\}, \[reads\]\);/);
-  assert.match(f, /\}, \[draft\.day, reads\]\);/);
-  // TRIP ENDS follows DATE, in its box — never a hidden choice.
-  assert.ok(f.includes('const setDay = (value: string) => { setDraft((d) => ({ ...d, day: value })); setTrip((t) => ({ ...t, endsOn: value })); };'));
-  assert.ok(f.includes('<ColumnBox column="date" value={draft.day} onChange={setDay} />')); // EDIT-01 (2026-11-28): DATE's box is ColumnBox's — handed setDay, so TRIP ENDS still follows it
+  assert.doesNotMatch(f, /\}, \[draft\.day, reads\]\);/, 'the one read left runs on `reads` alone'); // ROWPLACE-01 (2026-11-30): the trip's read ran on DATE and `reads` until then
+  // DATE is set as every box is — TRIP ENDS followed it (setDay) until ROWPLACE-01 (2026-11-30).
+  assert.doesNotMatch(f, /setDay|setTrip|TRIP_ENDS/, 'no TRIP ENDS, no trip boxes');
+  assert.ok(f.includes('<ColumnBox column="date" value={draft.day} onChange={set(\'day\')} />')); // EDIT-01 (2026-11-28): DATE's box is ColumnBox's · ROWPLACE-01 (2026-11-30): handed set('day') — setDay, so TRIP ENDS followed it, until then
   // The save.
   const save = f.slice(f.indexOf('const save = async () => {'), f.indexOf('const onKeyDown = ('));
-  assert.match(save, /if \(tripRead\.kind === 'failed'\) \{ refuse\('city', tripRead\.words\); return; \}\n\s*if \(tripRead\.kind !== 'read' \|\| tripRead\.day !== draft\.day\) \{ refuse\('city', STAY_LOADING_WORDS\); return; \}\n\s*const plan = rowTripPlan\(trip, draft\.day, tripRead\.stays\);\n\s*if \(plan\.kind === 'refused'\) \{ refuse\(plan\.field, plan\.message\); return; \}\n\s*if \(plan\.kind === 'add' \|\| plan\.kind === 'handOff'\) tripToAdd = plan\.add;/); // HANDOFF-01 (2026-11-30): the boxes read on every day by the row's plan (rowTripPlan) — read only while no trip covered DATE (rowTripInput) until then
-  assert.equal(countOf(save, /\bcreateStay\(/g), 1);
-  assert.match(save, /if \(tripToAdd !== null\) \{[\s\S]*?added = await createStay\(\{ place: tripToAdd\.place, starts_on: tripToAdd\.startsOn, ends_on: tripToAdd\.endsOn \}, tripToAdd\.handOff\);[\s\S]*?\} else \{\n\s*done\.push\(\{ step: 'trip', state: 'not asked', words: '' \}\);/, 'the trip only on add or a hand-off; else not asked'); // HANDOFF-01 (2026-11-30): and the hand-off asked with it — `createStay({ … })` alone until then
+  assert.doesNotMatch(save, /tripRead|rowTripPlan|tripToAdd|STAY_LOADING_WORDS/, 'no trip planned before the rule'); // ROWPLACE-01 (2026-11-30): the trip's read and plan, refused on CITY, until then
+  assert.equal(countOf(save, /\bcreateStay\(/g), 0, 'no trip written'); // ROWPLACE-01 (2026-11-30): one until then
+  assert.doesNotMatch(save, /step: 'trip'/, 'no trip step — written, or not asked'); // ROWPLACE-01 (2026-11-30): the trip only on add or a hand-off, else not asked, until then
   assert.match(save, /if \(vendorsRead\.kind === 'reading'\) \{ refuse\('vendor', VENDORS_LOADING_WORDS\); return; \}\n\s*if \(vendorsRead\.kind === 'failed'\) \{ refuse\('vendor', vendorsRead\.words\); return; \}\n\s*const picked = pastedVendorOf\(typed, \{ id: draft\.book \}, vendorsRead\.vendors\);/, 'never guessed while unread');
   assert.match(save, /carries = own\.instagram_tag;/, 'what the vendor carries is the directory’s, as read');
   assert.match(save, /if \(v\.minutes !== null\) \{\n\s*const timed = await setLineMinutes\(line\.value\.lineId, v\.minutes\);[\s\S]*?\} else \{\n\s*done\.push\(\{ step: 'minutes', state: 'not asked', words: '' \}\);/);
   assert.equal(countOf(save, /\bsetVendorTag\(/g), 1);
   assert.match(save, /\} else if \(carries !== null\) \{\n\s*done\.push\(\{ step: 'tag', state: 'stands', words: instagramTagKey\(carries\) === instagramTagKey\(v\.tag\) \? TAG_SAME_WORDS\(v\.tag\) : TAG_STANDS_WORDS\(carries\) \}\);\n\s*\} else \{\n\s*const tagged = await setVendorTag\(onStop, v\.tag\);/, 'the tag only on a vendor that carries none');
   inOrder(save, [
-    'rowTripPlan(trip, draft.day, tripRead.stays)', /* HANDOFF-01 (2026-11-30): 'rowTripInput(trip, draft.day)' until then */ 'pastedVendorOf(typed', 'expenseInput({ ...draft, vendorId, vendorName }, zone, new Date())', 'createStay(', 'createOneOff(oneOffBody(v))', 'readOneOffLine(created.value.routineId)',
+    /* ROWPLACE-01 (2026-11-30): 'rowTripPlan(trip, draft.day, tripRead.stays)' first and 'createStay(' before the stop, until then */ 'pastedVendorOf(typed', 'expenseInput({ ...draft, vendorId, vendorName }, zone, new Date())', 'createOneOff(oneOffBody(v))', 'readOneOffLine(created.value.routineId)',
     'setLineMinutes(line.value.lineId, v.minutes)', 'addVendor(v.bookId, v.vendor.name)', 'setVendor(vendorBody(v, line.value.lineId, onStop))', 'setVendorTag(onStop, v.tag)', 'setStopRecord(recordBody(v, line.value.lineId))',
-    'setOutcome(done);', 'setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book }));', 'setVendorTyped(\'\');', 'setTrip(EMPTY_ROW_TRIP);', 'setReads((n) => n + 1);', 'onWritten(v.day);',
+    'setOutcome(done);', 'setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book, city: d.city, region: d.region, country: d.country }));', /* ROWPLACE-01 (2026-11-30): the book and the three place boxes kept — the book alone, then setTrip(EMPTY_ROW_TRIP), until then */ 'setVendorTyped(\'\');', 'setReads((n) => n + 1);', 'onWritten(v.day);',
   ], 'the save');
   // Enter in a box saves; nothing is stored in the browser.
   assert.match(f, /const onKeyDown = \(e: KeyboardEvent<HTMLTableRowElement>\) => \{\n\s*if \(e\.key !== 'Enter'\) return;[\s\S]*?void save\(\);\n\s*\};/);

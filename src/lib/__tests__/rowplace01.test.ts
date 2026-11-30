@@ -10,6 +10,10 @@
  * its words; rowPlaceInput, the row's own place rule; the three cells are plan cells — a one-off's write the routines PATCH { place }, a day of a
  * repeating plan asks which days (the split's change { place }; on its first day, the whole plan's PATCH); each reaches this row; the trip's cells
  * and their writer are gone.
+ * PART 3 — "+ expense" and the paste write the row, and no trip: the draft's three place boxes, read by rowPlaceInput and sent in the one-off's
+ * create; the form's trip — its read, TRIP ENDS, its step, its line — gone. The paste keeps each row's Trip Name (PasteTyped.trip): a new one-off
+ * gets its place's three parts, a stop that stands keeps its own and another is said LAST (placeStandsWords), a name not read is said; the
+ * paste's trips, their step, their writer and their words gone.
  *
  * The rules are pure and DRIVEN; the routes and the migration are anchored to their source with comments stripped (TEST-TRUTH-01).
  * Made-up places only ("Harbor Town, Norland", "Pine Cove, Lake District, Norland", "Gull Island, Norland"), 2027 days.
@@ -34,6 +38,14 @@ import {
 } from '../operations/ledger';
 import { taskLedgerAnswerOf } from '../operations/ledgerAnswer';
 import { saveCell, saveDayCell, savePlanCell } from '../../components/workbench/operations/ledger/cellSaves';
+import { EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, EXPENSE_STEPS, STEP_WORDS, expenseInput, oneOffBody, withNotTried, type ExpenseDraft } from '../operations/ledger';
+import {
+  PASTE_TRIP_HEAD, locationStandsWords, pasteKindsOf, placePaste, placeStandsWords, readPaste, tripNotWrittenWords, tripPlaceOf, type PasteContext, type PastePick,
+} from '../operations/pasteRows';
+import * as saveRule from '../operations/pasteSave';
+import { PASTE_STEPS, PASTE_STEP_WORDS, pasteWritesOf, runPaste, saveWords } from '../operations/pasteSave';
+import * as tripRule from '../operations/tripName';
+import { readTripName } from '../operations/tripName';
 
 const STAY = 'src/lib/operations/stay.ts';
 const MIGRATION_DIR = '20261130120000_rowplace_01_routine_place';
@@ -47,6 +59,13 @@ const TYPES = 'src/components/workbench/operations/routines/types.ts';
 const SHEET_RULES = 'src/lib/operations/ledger.ts';
 const ANSWER = 'src/lib/operations/ledgerAnswer.ts';
 const SAVES = 'src/components/workbench/operations/ledger/cellSaves.ts';
+const FORM = 'src/components/workbench/operations/ledger/ExpenseForm.tsx';
+const PASTE_RULE = 'src/lib/operations/pasteRows.ts';
+const SAVE_RULE = 'src/lib/operations/pasteSave.ts';
+const LEAF = 'src/components/workbench/operations/ledger/PasteRows.tsx';
+const TRIP_RULE = 'src/lib/operations/tripName.ts';
+const COLUMN_BOX = 'src/components/workbench/operations/ledger/ColumnBox.tsx';
+const STAY_BAR = 'src/components/workbench/operations/stays/StayBar.tsx';
 
 const HARBOR = 'Harbor Town, Norland';
 const PINE = 'Pine Cove, Lake District, Norland';
@@ -407,4 +426,161 @@ test('P2-C4 each reaches this row; a row with no plan says its entry’s words; 
   assert.doesNotMatch(saves, /stayWrites|changeStay|createStay|saveTripCell|tripCellWrite/, 'no stays writer in the leaf');
   assert.doesNotMatch(saves, /column === 'city'/, 'saveCell has no trip branch — the three are the plan’s');
   assert.equal(comments(SAVES).includes('this leaf names no stays writer'), true);
+});
+
+// ═══ PART 3 · "+ EXPENSE" AND THE PASTE WRITE THE ROW, AND NO TRIP ══════════
+
+/** A row as "+ expense" takes it — Thursday 09:30, past by the clock; every box the rule requires; no place typed. */
+const DRAFT3: ExpenseDraft = { ...EMPTY_EXPENSE, day: THU, time: '09:30', name: 'Kayak', coa: '6200', book: 'P' };
+const read3 = (over: Partial<ExpenseDraft>) => expenseInput({ ...DRAFT3, ...over }, NBO, NOW);
+const GULL_ISLAND = 'Gull Island, Norland';
+
+// ── PART 3 · A · "+ EXPENSE" (ruling 7) ─────────────────────────────────────
+
+test('P3-A1 the draft holds the row’s own place — CITY · REGION · COUNTRY, blank in EMPTY_EXPENSE; EXPENSE_FIELDS names them after END TIME, each by its column’s head word', () => {
+  assert.deepEqual([EMPTY_EXPENSE.city, EMPTY_EXPENSE.region, EMPTY_EXPENSE.country], ['', '', '']);
+  assert.deepEqual(EXPENSE_FIELDS.slice(3, 8), ['end', 'city', 'region', 'country', 'location']);
+  assert.deepEqual((['city', 'region', 'country'] as const).map((field) => EXPENSE_FIELD_WORDS[field]), ['CITY', 'REGION', 'COUNTRY']);
+  assert.equal(EXPENSE_FIELDS.length, 22);
+});
+
+test('P3-A2 expenseInput reads the three by rowPlaceInput, refused on its own box — none typed, none; a place, the value’s; read after the ENTITY and before the LOCATION', () => {
+  const none = read3({});
+  assert.ok(none.ok && none.value.place === null, 'none typed: none');
+  const two = read3({ city: ' Harbor   Town ', country: 'Norland' });
+  assert.ok(two.ok && two.value.place === HARBOR, 'each box trimmed, its spaces one');
+  const three = read3({ city: 'Pine Cove', region: 'Lake District', country: 'Norland' });
+  assert.ok(three.ok && three.value.place === PINE);
+  assert.deepEqual(read3({ country: 'Norland' }), { ok: false, field: 'city', message: PLACE_NEEDS_CITY_WORDS });
+  assert.deepEqual(read3({ city: 'Pine Cove', region: 'Lake District' }), { ok: false, field: 'country', message: REGION_NEEDS_COUNTRY_WORDS });
+  assert.deepEqual(read3({ city: 'Gull\u0001Island' }), { ok: false, field: 'city', message: 'control characters are not a place' });
+  const order = read3({ book: '', country: 'Norland' });
+  assert.ok(!order.ok && order.field === 'book', 'the ENTITY first');
+  assert.deepEqual(read3({ country: 'Norland', location: 'abroad' }), { ok: false, field: 'city', message: PLACE_NEEDS_CITY_WORDS }, 'the place before the LOCATION');
+  assert.match(code(SHEET_RULES), /const place = rowPlaceInput\(\{ city: draft\.city, region: draft\.region, country: draft\.country \}\);\n\s*if \(place\.kind === 'refused'\) return refuseExpense\(place\.field, place\.message\);/);
+});
+
+test('P3-A3 the value carries the place, and the one-off’s create sends it — the routines POST reads it by the one place rule; none, null', () => {
+  const two = read3({ city: 'Harbor Town', country: 'Norland' });
+  if (!two.ok) return assert.fail(two.message);
+  assert.equal(oneOffBody(two.value).place, HARBOR);
+  const none = read3({});
+  if (!none.ok) return assert.fail(none.message);
+  assert.equal(oneOffBody(none.value).place, null);
+  assert.ok(code(POST_ROUTE).includes('const rowPlace = readPlace(body.place);'), 'the POST reads it by the one rule (PART 1)');
+});
+
+test('P3-A4 the writes are seven steps — no trip: EXPENSE_STEPS and STEP_WORDS hold none; after a failure, every step after it not tried', () => {
+  assert.deepEqual(EXPENSE_STEPS, ['stop', 'line', 'minutes', 'directory', 'vendor', 'tag', 'record']);
+  assert.equal('trip' in STEP_WORDS, false);
+  assert.deepEqual(withNotTried([{ step: 'stop', state: 'failed', words: 'refused' }]).map((o) => `${o.step}:${o.state}`), ['stop:failed', 'line:not tried', 'minutes:not tried', 'directory:not tried', 'vendor:not tried', 'tag:not tried', 'record:not tried']);
+});
+
+test('P3-A5 the form: the three place boxes are the draft’s own, empty to start, kept after a save with the book; no trip is read, planned or written — its read, TRIP ENDS, its step and its line gone; the registry’s :78 and :87 hold', () => {
+  const f = code(FORM);
+  for (const part of ['city', 'region', 'country']) assert.ok(f.includes(`case '${part}': return <ColumnBox column="${part}" value={draft.${part}} onChange={set('${part}')} />;`), part);
+  assert.ok(f.includes('setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book, city: d.city, region: d.region, country: d.country }));'), 'after a save: the book and the three place boxes kept');
+  assert.doesNotMatch(f, /readStays|createStay|rowTripPlan|rowTripBoxesOf|RowTripDraft|EMPTY_ROW_TRIP|tripRead|setTrip|TRIP_ENDS|STAY_LOADING_WORDS|step: 'trip'|data-ledger-expense-trip/);
+  const save = f.slice(f.indexOf('const save = async () => {'), f.indexOf('const onKeyDown = ('));
+  inOrder(save, ['expenseInput({ ...draft, vendorId, vendorName }, zone, new Date())', 'if (!read.ok) { refuse(read.field, read.message); return; }', 'const created = await createOneOff(oneOffBody(v));'], 'the rule, then the stop — its first write');
+  assert.match(linesOf(FORM)[77], /^export default function ExpenseRow\(/, 'ExpenseForm.tsx:78');
+  assert.equal(linesOf(FORM)[86], '  const [reads, setReads] = useState(0);', 'ExpenseForm.tsx:87');
+});
+
+// ── PART 3 · B · THE PASTE (ruling 8) ───────────────────────────────────────
+
+const PASTE_HEADS = ['Start Date', 'Start Time', 'Location', 'Category', 'Entity', 'Type', 'Vendor', 'Budget (USD)', 'Trip Name'];
+/** Four new one-offs on Friday — a Trip Name read, one not read, one whose place is refused, none — then a row on each of three stops that stand. */
+const PASTE_ROWS: readonly (readonly string[])[] = [
+  ['4/9/27', '10:00 AM', '', 'Outings', 'personal', 'Kayak', '', '', 'Gull Island, Norland (April 8 - 10, 2027)'],
+  ['4/9/27', '11:00 AM', '', 'Outings', 'personal', 'Canoe', '', '', 'Gull Island (soon)'],
+  ['4/9/27', '12:00 PM', '', 'Outings', 'personal', 'Raft', '', '', ', Norland (April 8 - 10, 2027)'],
+  ['4/9/27', '1:00 PM', '', 'Outings', 'personal', 'Hike', '', '', ''],
+  ['4/8/27', '9:00 AM', 'Travel', 'Travel', 'personal', 'Ferry', '', '', 'Harbor Town, Norland (April 8 - 9, 2027)'],
+  ['4/9/27', '7:00 AM', '', 'Travel', 'personal', 'Shore Walk', '', '', '  harbor  town, NORLAND (April 9 - 9, 2027) '],
+  ['4/9/27', '3:00 PM', '', 'Travel', 'personal', 'Snack', '', '', 'Gull Island, Norland (April 9 - 9, 2027)'],
+];
+const pasted = readPaste([PASTE_HEADS.join('\t'), ...PASTE_ROWS.map((row) => row.join('\t'))].join('\n'));
+const PASTE = pasted.ok ? pasted.value : assert.fail(pasted.words);
+const PICKS: Record<string, PastePick> = Object.fromEntries(pasteKindsOf(PASTE).map((kind) => [kind.key, { kind: 'oneOff', code: '6150' } as PastePick]));
+const PASTE_CONTEXT: PasteContext = { books: [{ id: 'P', name: 'Home', entityType: 'personal' }], sheet: sheet.sheet, recording: sheet.recording, charts: { P: [{ id: 'acct-6150', code: '6150', name: 'Dining Out' }] }, subAccounts: { P: [] }, vendors: [], zone: NBO, now: NOW };
+const PLACED = placePaste(PASTE, PICKS, PASTE_CONTEXT);
+
+test('P3-B1 readPaste keeps each row’s Trip Name as typed, cleaned — the row’s own (PasteTyped.trip), \'\' for a blank cell; the paste lists no trips', () => {
+  assert.deepEqual(PASTE.rows.map((row) => row.typed.trip), ['Gull Island, Norland (April 8 - 10, 2027)', 'Gull Island (soon)', ', Norland (April 8 - 10, 2027)', '', 'Harbor Town, Norland (April 8 - 9, 2027)', 'harbor town, NORLAND (April 9 - 9, 2027)', 'Gull Island, Norland (April 9 - 9, 2027)']);
+  assert.equal('trips' in PASTE, false);
+  assert.equal(PASTE_TRIP_HEAD, 'Trip Name');
+});
+
+test('P3-B2 tripPlaceOf: a blank Trip Name, no place and nothing said; a name read, its place by readTripName and its three parts by rowPlaceInput; a name not read, or a place refused, said — "Trip Name — not written: …" — and no place', () => {
+  assert.deepEqual(tripPlaceOf(''), { place: null, said: [] });
+  assert.deepEqual(tripPlaceOf('Pine Cove, Lake District, Norland (April 8 - 10, 2027)'), { place: PINE, said: [] });
+  assert.deepEqual(tripPlaceOf('Harbor Town, Norland (April 8 - 9, 2027)'), { place: HARBOR, said: [] });
+  const notRead = readTripName('Gull Island (soon)');
+  if (notRead.ok) return assert.fail('a name with no dates read');
+  assert.deepEqual(tripPlaceOf('Gull Island (soon)'), { place: null, said: [`Trip Name — not written: ${notRead.why}`] });
+  assert.deepEqual(tripPlaceOf(', Norland (April 8 - 10, 2027)'), { place: null, said: [`Trip Name — not written: ${PLACE_NEEDS_CITY_WORDS}`] }, 'read by the trip reader, refused by the row’s own place rule');
+  assert.equal(tripNotWrittenWords('a reason'), 'Trip Name — not written: a reason');
+});
+
+test('P3-B3 a new one-off’s draft gets its Trip Name’s three parts — its values’ place, sent in its create; a name not read, or a place refused, said LAST on the row, placed with no place; no Trip Name, no place and nothing said', () => {
+  const oneOffAt = (i: number) => { const placed = PLACED[i]; if (placed.kind !== 'oneOff') return assert.fail(`row ${i + 2} is ${placed.kind}`); return placed; };
+  const read = oneOffAt(0);
+  assert.deepEqual([read.values.place, read.notWritten], [GULL_ISLAND, []]);
+  assert.equal(oneOffBody(read.values).place, GULL_ISLAND, 'its create carries it');
+  const notRead = oneOffAt(1);
+  assert.deepEqual([notRead.values.place, notRead.notWritten.at(-1)], [null, tripPlaceOf('Gull Island (soon)').said[0]]);
+  const refused = oneOffAt(2);
+  assert.deepEqual([refused.values.place, refused.notWritten.at(-1)], [null, `Trip Name — not written: ${PLACE_NEEDS_CITY_WORDS}`]);
+  assert.deepEqual([oneOffAt(3).values.place, oneOffAt(3).notWritten], [null, []]);
+  // Its writes carry the place in the values the create is built from.
+  const writes = pasteWritesOf(PASTE.rows, PLACED);
+  assert.deepEqual(writes.flatMap((write) => (write.kind === 'oneOff' ? [write.values.place] : [])), [GULL_ISLAND, null, null, null]);
+});
+
+test('P3-B4 a stop that stands keeps its place: another place, compared part by part (stay.ts placeKey), is said LAST — after the Location’s — in placeStandsWords; the same place, spacing and case aside, quiet; a stop with no place and a row naming one, said', () => {
+  const planAt = (i: number) => { const placed = PLACED[i]; if (placed.kind !== 'plan') return assert.fail(`row ${i + 2} is ${placed.kind}`); return placed; };
+  const ferry = planAt(4);
+  assert.deepEqual([ferry.plan, ferry.standing], ['Ferry', true]);
+  assert.deepEqual(ferry.notWritten.slice(-2), [locationStandsWords(null), placeStandsWords(placeParts(PINE))], 'the Location’s, then the place’s — last');
+  assert.equal(placeStandsWords(placeParts(PINE)), 'Trip Name — not written: this stop already stands at Pine Cove, Lake District, Norland — the paste does not change a place');
+  assert.deepEqual(planAt(5).notWritten, [], 'the walk’s own place — "harbor town, NORLAND" is Harbor Town, Norland');
+  assert.deepEqual(planAt(6).notWritten, [placeStandsWords(null)]);
+  assert.equal(placeStandsWords(null), 'Trip Name — not written: this stop already stands at no place — the paste does not change a place');
+  // Nothing of a place is written over a stop that stands.
+  for (const write of pasteWritesOf(PASTE.rows, PLACED)) if (write.kind === 'stop') assert.equal('place' in write, false);
+  const rules = code(PASTE_RULE);
+  assert.ok(rules.includes('notWritten: [...placed.notWritten, ...tag.said, ...locationSaid, ...tripPlace.said, ...placeSaid] };'), 'the place said last');
+  assert.match(rules, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo' \| 'city' \| 'region' \| 'country'>, PasteHead>> = \{/);
+  assert.match(rules, /if \(field === 'city' \|\| field === 'region' \|\| field === 'country'\) throw new Error\(`pasteRows: "\+ expense"'s rule refused \$\{field\} of a place the row's own place rule had read \(tripPlaceOf\) — \$\{message\}`\);/, 'a refusal of the three is thrown by name');
+});
+
+// ── PART 3 · C · WHAT WENT (ruling 9) ───────────────────────────────────────
+
+test('P3-C1 the save writes no trip: nine steps, no "stay"; no addStay writer; the runner and the button take no trips; tripOutcomeWords is gone', () => {
+  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'vendor', 'items', 'tag', 'record']);
+  assert.equal('stay' in PASTE_STEP_WORDS, false);
+  assert.deepEqual([runPaste.length, saveWords.length], [4, 2]);
+  assert.equal('tripOutcomeWords' in saveRule, false);
+  assert.doesNotMatch(code(SAVE_RULE), /addStay|PasteTripWrite|trips|tripOutcomes/);
+});
+
+test('P3-C2 the leaf reads no stays and writes no trip — its one read function, the runner’s eight writers and the additions alone; the save runs when there are writes', () => {
+  const leaf = code(LEAF);
+  assert.doesNotMatch(leaf, /readStays|createStay|addStay|tripsOf|tripAddsOf|tripWrites|tripAdds|tripsRefused|data-ledger-paste-trip|instantToZoned|StayRow/);
+  assert.ok(leaf.includes('spent || shown.writes.length === 0) return;'), 'the save’s guard');
+  assert.match(leaf, /await runPaste\(placed\.writes, \{ createOneOff, readOneOffLine, setLineMinutes, addVendor, setVendor, setVendorTag, addSubAccount, setRecord: setStopRecord \}, /);
+  assert.match(leaf, /\}, placed\.saveAdds\);/);
+  assert.ok(leaf.includes('{!spent && shown.writes.length > 0 && <button'));
+});
+
+test('P3-C3 what went, by name — tripName.ts keeps its one-name reader alone; ledger.ts’s row-trip rule is gone, ROW_TRIP_FIELD_WORDS (and the two it reads) kept for ColumnBox’s three place boxes; Home’s stay bar still writes trips', () => {
+  for (const gone of ['tripsOf', 'tripAddsOf', 'PASTE_TRIPS_WORDS', 'tripWords', 'tripAddWords', 'tripRefusedWords', 'pasteTripMeetsWords']) assert.equal(gone in tripRule, false, gone);
+  assert.equal(typeof tripRule.readTripName, 'function');
+  assert.doesNotMatch(code(TRIP_RULE), /function firstDayOf|overlapWords|overlaps|StayRow/);
+  for (const gone of ['EMPTY_ROW_TRIP', 'rowTripInput', 'tripEndsBeforeWords', 'coveringTripWords', 'noTripRowWords', 'rowTripBoxesOf', 'rowTripPlan']) assert.equal(gone in ledgerRule, false, gone);
+  assert.deepEqual(ledgerRule.ROW_TRIP_FIELD_WORDS, { city: 'CITY', region: 'REGION', country: 'COUNTRY', endsOn: 'TRIP ENDS' });
+  const box = code(COLUMN_BOX);
+  for (const part of ['city', 'region', 'country']) assert.ok(box.includes(`aria-label={ROW_TRIP_FIELD_WORDS.${part}}`), `ColumnBox names the ${part} box by it`);
+  assert.match(code(STAY_BAR), /\bcreateStay\(/, 'Home’s stay bar writes trips, as today');
 });

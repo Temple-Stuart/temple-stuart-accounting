@@ -3,28 +3,18 @@
  *
  * His sheet names each row's trip in its Trip Name column — the place, then the trip's dates in parentheses: "Pine Cove, Lake
  * District, Norland (April 2 - 6, 2028)". A trip is a STAY (src/lib/operations/stay.ts): a place from a first day to a last day,
- * both inclusive, and one user's stays never share a day. The paste (pasteRows.ts readPaste) hands the distinct names in; here:
+ * both inclusive, and one user's stays never share a day. Here:
  *   · readTripName — one name: the place by stay.ts stayInput's own place rule, and its two days, in three shapes. Refused by name;
  *     nothing is guessed ("???" is no day).
- *   · tripsOf — the distinct names in order: the trips read and the names refused. THE SHARED DAY: his sheet puts a travel day's
- *     rows under the trip that BEGINS on it, and two stays may not share a day — so a trip longer than one day ends the day before
- *     when another trip begins on its last day.
- *   · tripAddsOf — each trip against the stays that stand: it stands, it meets a stay (or a trip of this paste added before it),
- *     or it is added.
- *   · the words. The leaf (ledger/PasteRows.tsx) shows them; the save (pasteSave.ts runPaste) writes the added ones first.
+ * ROWPLACE-01 (Alex, 2026-11-30) — THE PASTE WRITES NO TRIP: a row's Trip Name is that row's place (pasteRows.ts tripPlaceOf reads it here; its
+ * dates are not kept). tripsOf (the paste's distinct names, THE SHARED DAY), tripAddsOf (each trip against the stays that stand), firstDayOf
+ * and the trips' words — PASTE_TRIPS_WORDS, tripWords, tripAddWords, tripRefusedWords, pasteTripMeetsWords — stood here, with Trip, TripRefused
+ * and TripAdd, until then: the save wrote the added trips first.
  */
 import { isIsoDay } from '@/lib/budget/days';
-import { overlapWords, overlaps, stayInput, type StayRow } from '@/lib/operations/stay';
+import { stayInput } from '@/lib/operations/stay';
 
 // ── 1 · ONE NAME ────────────────────────────────────────────────────────────
-
-/** A trip read: its place and its two days ('YYYY-MM-DD', both inclusive), and the name it was read from. */
-export interface Trip {
-  readonly name: string;
-  readonly place: string;
-  readonly startsOn: string;
-  readonly endsOn: string;
-}
 
 export type TripNameRead = { readonly ok: true; readonly place: string; readonly startsOn: string; readonly endsOn: string } | { readonly ok: false; readonly why: string };
 
@@ -87,78 +77,3 @@ export function readTripName(text: string): TripNameRead {
   }
   return { ok: true, place: stay.value.place, startsOn, endsOn };
 }
-
-/** A refused name's first day, when it reads alone — "Month D, YYYY" before the dash — or null. Its last day is not read. */
-function firstDayOf(name: string): string | null {
-  const split = splitOf(cleanOf(name));
-  if (split === null) return null;
-  const head = /^([A-Za-z]+) (\d{1,2}), (\d{4}) ?-/.exec(split.dates);
-  if (head === null) return null;
-  const month = monthOf(head[1]);
-  if (month === null) return null;
-  const day = isoOf(Number(head[3]), month, Number(head[2]));
-  return isIsoDay(day) ? day : null;
-}
-
-// ── 2 · THE PASTE'S NAMES ───────────────────────────────────────────────────
-
-/** A name not read as a trip, and why. */
-export interface TripRefused {
-  readonly name: string;
-  readonly why: string;
-}
-
-const DAY_MS = 86_400_000;
-const dayBefore = (day: string): string => new Date(Date.parse(`${day}T00:00:00.000Z`) - DAY_MS).toISOString().slice(0, 10);
-
-/**
- * THE PASTE'S TRIPS — over the distinct names, in order: each read, or refused with its reason. THE SHARED DAY: a trip longer than one
- * day ends the day before when another trip begins on its last day — another trip read, or a refused name whose first day reads.
- * A one-day trip keeps its day.
- */
-export function tripsOf(names: readonly string[]): { readonly trips: readonly Trip[]; readonly refused: readonly TripRefused[] } {
-  const distinct = names.filter((name, i) => names.indexOf(name) === i);
-  const read: Trip[] = [];
-  const refused: TripRefused[] = [];
-  for (const name of distinct) {
-    const trip = readTripName(name);
-    if (trip.ok) read.push({ name, place: trip.place, startsOn: trip.startsOn, endsOn: trip.endsOn });
-    else refused.push({ name, why: trip.why });
-  }
-  const begins = [...read.map((t) => ({ name: t.name, day: t.startsOn })), ...refused.flatMap((r) => { const day = firstDayOf(r.name); return day === null ? [] : [{ name: r.name, day }]; })];
-  const trips = read.map((t) => (t.startsOn < t.endsOn && begins.some((b) => b.name !== t.name && b.day === t.endsOn) ? { ...t, endsOn: dayBefore(t.endsOn) } : t));
-  return { trips, refused };
-}
-
-// ── 3 · AGAINST THE STAYS THAT STAND ────────────────────────────────────────
-
-/** A trip against what stands: added; standing already (a stay of that place, that first day and that last day); or meeting a stay, or a trip of this paste added before it — said, and not written. */
-export type TripAdd =
-  | { readonly kind: 'add'; readonly trip: Trip }
-  | { readonly kind: 'stands'; readonly trip: Trip }
-  | { readonly kind: 'meets'; readonly trip: Trip; readonly words: string };
-
-export const pasteTripMeetsWords = (trip: Trip, other: Trip): string => `${trip.startsOn} to ${trip.endsOn} meets the trip "${other.place}" of this paste (${other.startsOn} to ${other.endsOn})`;
-
-/** One entry a trip, in the trips' order. */
-export function tripAddsOf(trips: readonly Trip[], stays: readonly StayRow[]): TripAdd[] {
-  const added: Trip[] = [];
-  return trips.map((trip): TripAdd => {
-    const span = { startsOn: trip.startsOn, endsOn: trip.endsOn };
-    if (stays.some((s) => s.place === trip.place && s.starts_on === trip.startsOn && s.ends_on === trip.endsOn)) return { kind: 'stands', trip };
-    const stay = stays.find((s) => overlaps({ startsOn: s.starts_on, endsOn: s.ends_on }, span));
-    if (stay !== undefined) return { kind: 'meets', trip, words: overlapWords(span, stay) };
-    const earlier = added.find((a) => overlaps(a, span));
-    if (earlier !== undefined) return { kind: 'meets', trip, words: pasteTripMeetsWords(trip, earlier) };
-    added.push(trip);
-    return { kind: 'add', trip };
-  });
-}
-
-// ── 4 · THE WORDS ───────────────────────────────────────────────────────────
-
-export const PASTE_TRIPS_WORDS = 'adds these trips — the place of every row on their days:';
-export const tripWords = (trip: Pick<Trip, 'place' | 'startsOn' | 'endsOn'>): string => `${trip.place} · ${trip.startsOn} → ${trip.endsOn}`;
-export const tripAddWords = (entry: TripAdd): string =>
-  entry.kind === 'add' ? tripWords(entry.trip) : entry.kind === 'stands' ? `${tripWords(entry.trip)} — already a trip` : `${tripWords(entry.trip)} — not written: ${entry.words}`;
-export const tripRefusedWords = (refused: TripRefused): string => `Trip Name ${JSON.stringify(refused.name)} — not read as a trip: ${refused.why}`;

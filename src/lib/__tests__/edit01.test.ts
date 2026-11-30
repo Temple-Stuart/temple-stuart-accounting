@@ -207,10 +207,10 @@ test('E5 the box is ONE renderer — ColumnBox — drawn by the blank row under 
   const f = code(FORM);
   // The blank row: every box is ColumnBox's — handed its draft's box; no input or select of its own but TRIP ENDS.
   assert.deepEqual([...f.matchAll(/<ColumnBox column="(\w+)"/g)].map((m) => m[1]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column
-  assert.equal((f.match(/<input\b/g) ?? []).length, 1, 'TRIP ENDS alone — its box is the trip line’s, under the row');
+  assert.equal((f.match(/<input\b/g) ?? []).length, 0, 'no input of its own — every box is ColumnBox’s'); // ROWPLACE-01 (2026-11-30): TRIP ENDS's, the one until then, left with the trip line
   assert.equal((f.match(/<select\b|<CoaSelect\b/g) ?? []).length, 0);
   assert.ok(f.includes('<ColumnBox column="vendor" value={vendorTyped} onChange={setVendorTyped} vendors={vendors} listId="ledger-expense-vendors" />'));
-  assert.ok(f.includes('<ColumnBox column="date" value={draft.day} onChange={setDay} />'), 'TRIP ENDS still follows DATE');
+  assert.ok(f.includes('<ColumnBox column="date" value={draft.day} onChange={set(\'day\')} />'), 'DATE set as every box is'); // ROWPLACE-01 (2026-11-30): onChange={setDay}, 'TRIP ENDS still follows DATE', until then
   assert.match(comments(FORM), /EDIT-01 \(Alex, 2026-11-28\): the boxes' two classes stood here; they went with the boxes to ColumnBox\.tsx/);
   // A cell of the sheet: the same box, handed the open cell's text, its keys, its leaving and its focus.
   assert.ok(code(SECTION).includes('<ColumnBox column={column === \'coversFrom\' || column === \'coversTo\' ? \'covers\' : column} value={text} onChange={typeInCell} {...listsOf(row, column)} onKeyDown={(e) => keyOf(e, row, column)} onBlur={() => void commit()} autoFocus />'), 'PART 3: with what it lists'); // SHEET-03 (2026-11-29): COVERS FROM's and COVERS TO's cells open the one box holding both days — `column={column}` until then

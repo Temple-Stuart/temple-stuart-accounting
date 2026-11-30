@@ -58,6 +58,11 @@
  * each refused by name on its own cell, and so are its Days (the nights its two days cover), a blank Total (USD) and a Budget (USD) typed. Its kind
  * is picked as any row's — a kind picked as a plan refuses a booking. A booking already on the sheet lands on it as any row does; its COVERS and its
  * price are not written over, and are said when the row's differ.
+ *
+ * ROWPLACE-01 (Alex, 2026-11-30) — EVERY ROW KEEPS ITS OWN PLACE; THE PASTE WRITES NO TRIP. Each row keeps its Trip Name as typed (PasteTyped.trip — the
+ * paste's distinct trips, Paste.trips, until then). A row's place is its Trip Name read by tripName.ts readTripName, its three parts (stay.ts placeParts)
+ * by the row's own place rule (ledger.ts rowPlaceInput) — tripPlaceOf. A new one-off's draft gets the three parts; a stop that stands keeps its own, and
+ * a row that says another is said, LAST (placeStandsWords). A Trip Name not read, or a place refused, is said on the row, and the row placed with no place.
  */
 import { deriveAccountString } from '@/lib/accountString';
 import { centsFromDecimalString, isIsoDay } from '@/lib/budget/days';
@@ -66,10 +71,12 @@ import { minutesOf } from '@/lib/calendar/day';
 import { renderCode } from '@/lib/coa/scheme';
 import { SUB_CODES_USED_UP_WORDS, nextSubCode, subAccountNameKey } from '@/lib/coa/subAccounts';
 import {
-  BOOK_WORDS, PLANNED_WORD, WENT_WORD, bookWordOf, budgetCellWords, cellWordsOf, expenseInput, headWordOf, lengthMinutesOf, oneOffRoutineName, recordInput, spanDays,
+  BOOK_WORDS, PLANNED_WORD, WENT_WORD, bookWordOf, budgetCellWords, cellWordsOf, expenseInput, headWordOf, lengthMinutesOf, oneOffRoutineName, recordInput, rowPlaceInput, spanDays,
   type BookWord, type ExpenseField, type ExpenseValues, type LedgerColumn, type LedgerCovers, type LedgerPlanRow, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type RecordField, type RecordInputResult,
 } from '@/lib/operations/ledger';
 import { LOCATION_WORDS, readLocationClass, type LocationClass } from '@/lib/operations/locationClass';
+import { placeKey, placeParts, type PlaceParts } from '@/lib/operations/stay'; // ROWPLACE-01 (2026-11-30): a row's place, read from its Trip Name
+import { readTripName } from '@/lib/operations/tripName';
 import { instagramTagKey, instagramTagWords, readInstagramTag, readVendorName, vendorNameKey } from '@/lib/operations/planVendor';
 import { ALL_DAY_CLOCK, clockWords } from '@/lib/operations/rruleHelpers';
 import { CENTS_MAX, DONE_AT_SKEW_MS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, holdsControl } from '@/lib/operations/stopRecord';
@@ -90,7 +97,7 @@ export const PASTE_NO_COLUMN_HEADS = ['Currency', 'Total'] as const;
 export const PASTE_WORKED_OUT_HEADS = ['Daily Cost (USD)', 'Under/Over'] as const;
 /** SHEET-03 (Alex, 2026-11-29): a BOOKING's own three columns — read on a row whose Days is more than 1 alone (readRow), each a day in the paste's own words for one; not read on any other row. */
 export const PASTE_BOOKING_HEADS = ['End Date', 'Covers From', 'Covers To'] as const;
-/** SHEET-01 (Alex, 2026-11-28): THE TRIP NAME — read as the paste's trips (Paste.trips; src/lib/operations/tripName.ts reads each), a KNOWN head: never "not one of the sheet's columns". No row's cell is read from it. */
+/** SHEET-01 (Alex, 2026-11-28): THE TRIP NAME — a KNOWN head: never "not one of the sheet's columns". ROWPLACE-01 (Alex, 2026-11-30): each row's cell is kept as typed (PasteTyped.trip) and is the row's place (tripPlaceOf) — read as the paste's trips (Paste.trips), and no row's cell read from it, until then. */
 export const PASTE_TRIP_HEAD = 'Trip Name';
 
 /** A cell as it is read: trimmed, its runs of spaces (a tab and a line break among them) each one space. */
@@ -192,6 +199,8 @@ export interface PasteTyped {
   readonly items: string;
   readonly notes: string;
   readonly total: string;
+  /** ROWPLACE-01 (Alex, 2026-11-30): the row's Trip Name as typed — '' for a blank cell, or a paste with no such column. The row's place is read from it (tripPlaceOf). */
+  readonly trip: string;
 }
 
 /** SHEET-03 (Alex, 2026-11-29): A BOOKING's own cells, read on it alone — its End Date ('YYYY-MM-DD', or null: its Start Date) and the days it covers. */
@@ -242,8 +251,7 @@ export interface Paste {
   readonly noColumn: readonly string[];
   readonly workedOut: readonly string[];
   readonly unknown: readonly string[];
-  /** SHEET-01 (Alex, 2026-11-28): the distinct Trip Name cells, cleaned, in the paste's order, from rows that are not blank — none when the header has no Trip Name. */
-  readonly trips: readonly string[];
+  // ROWPLACE-01 (2026-11-30): `trips` stood here — the distinct Trip Name cells, the paste's trips; each row keeps its own now (PasteTyped.trip).
   /** SHEET-03 (Alex, 2026-11-29): a booking's own columns the header carries, by their head words — read on a booking alone. */
   readonly booking: readonly string[];
 }
@@ -322,11 +330,11 @@ export function readDaysCell(typed: string): PasteCell<number | null> {
   return Number.isSafeInteger(days) && days >= 1 ? took(days) : not(daysTypedWords(text));
 }
 
-/** One row's cells, read in the heads' order: the first that cannot be read is named and the row is placed nowhere. */
-function readRow(number: number, cellOf: (head: PasteHead) => string): PasteRow {
+/** One row's cells, read in the heads' order: the first that cannot be read is named and the row is placed nowhere. ROWPLACE-01 (2026-11-30): its Trip Name, cleaned, kept as typed. */
+function readRow(number: number, cellOf: (head: PasteHead) => string, trip: string): PasteRow {
   const typed: PasteTyped = {
     date: clean(cellOf('Start Date')), start: clean(cellOf('Start Time')), end: clean(cellOf('End Time')), entity: clean(cellOf('Entity')), location: clean(cellOf('Location')),
-    category: clean(cellOf('Category')), type: clean(cellOf('Type')), vendor: clean(cellOf('Vendor')), tag: clean(cellOf('Instagram Tag')), items: clean(cellOf('Items')), notes: clean(cellOf('Notes')), total: clean(cellOf('Total (USD)')),
+    category: clean(cellOf('Category')), type: clean(cellOf('Type')), vendor: clean(cellOf('Vendor')), tag: clean(cellOf('Instagram Tag')), items: clean(cellOf('Items')), notes: clean(cellOf('Notes')), total: clean(cellOf('Total (USD)')), trip: clean(trip),
   };
   const refused = (head: PasteHead, why: string): PasteRow => ({ kind: 'refused', number, typed, head, why });
   const day = readDayCell(typed.date);
@@ -412,7 +420,7 @@ export function readPaste(text: string): PasteRead {
     if (found.length > 1) return { ok: false, words: headTwiceWords(head) };
     if (found.length === 1) at.set(head, found[0]);
   }
-  // SHEET-01 (2026-11-28): the Trip Name's column, by its head word — read for the paste's trips; twice is refused as a read head twice is.
+  // SHEET-01 (2026-11-28): the Trip Name's column, by its head word — ROWPLACE-01 (2026-11-30): each row's place (the paste's trips until then); twice is refused as a read head twice is.
   const tripAt = header.flatMap((cell, i) => (cell === keyOf(PASTE_TRIP_HEAD) ? [i] : []));
   if (tripAt.length > 1) return { ok: false, words: headTwiceWords(PASTE_TRIP_HEAD) };
   const missing = PASTE_REQUIRED_HEADS.filter((head) => !at.has(head));
@@ -428,20 +436,18 @@ export function readPaste(text: string): PasteRead {
     unknown.push(typed);
   }
   const rows: PasteRow[] = [];
-  const trips: string[] = [];
   for (let i = headerAt + 1; i < split.rows.length; i += 1) {
     const cells = split.rows[i];
     if (blank(cells)) continue;
-    const trip = tripAt.length === 1 && tripAt[0] < cells.length ? clean(cells[tripAt[0]]) : '';
-    if (trip !== '' && !trips.includes(trip)) trips.push(trip);
+    const trip = tripAt.length === 1 && tripAt[0] < cells.length ? cells[tripAt[0]] : '';
     rows.push(readRow(i - headerAt + 1, (head) => {
       const column = at.get(head);
       // A read column the header does not carry is a blank cell on every row; a row shorter than the header ends in blank cells.
       return column === undefined || column >= cells.length ? '' : cells[column];
-    }));
+    }, trip));
   }
   if (rows.length === 0) return { ok: false, words: NO_ROW_WORDS };
-  return { ok: true, value: { rows, noColumn: named(PASTE_NO_COLUMN_HEADS), workedOut: named(PASTE_WORKED_OUT_HEADS), unknown, trips, booking: named(PASTE_BOOKING_HEADS) } };
+  return { ok: true, value: { rows, noColumn: named(PASTE_NO_COLUMN_HEADS), workedOut: named(PASTE_WORKED_OUT_HEADS), unknown, booking: named(PASTE_BOOKING_HEADS) } }; // ROWPLACE-01 (2026-11-30): no `trips` — each row keeps its own Trip Name
 }
 
 /** The lines over the table for the columns not read — one for each list that names a column. SHEET-03 (2026-11-29): and, on its own line, a booking's three the header carries — read on a booking alone. */
@@ -759,6 +765,10 @@ export const tagStandsWords = (vendor: string, standing: string): string => `Ins
 export const tagTakenWords = (row: number, tag: string): string => `Instagram Tag — not written: row ${row} of the paste gives this vendor ${instagramTagWords(tag)}`;
 /** COALEVELS-01 (2026-11-27): THE LOCATION of a stop that stands is its plan's — a row that says another is said. */
 export const locationStandsWords = (standing: LocationClass | null): string => `Location — not written: this stop already stands as ${standing === null ? 'no Location' : LOCATION_WORDS[standing]} — the paste does not change a plan`;
+/** ROWPLACE-01 (Alex, 2026-11-30): a row's Trip Name not read, or its place refused — said on the row, which is placed with no place. */
+export const tripNotWrittenWords = (why: string): string => `${PASTE_TRIP_HEAD} — not written: ${why}`;
+/** ROWPLACE-01: THE PLACE of a stop that stands is its own — a row that says another is said, as the Location's is (locationStandsWords' shape). */
+export const placeStandsWords = (standing: PlaceParts | null): string => `${PASTE_TRIP_HEAD} — not written: this stop already stands at ${standing === null ? 'no place' : [standing.city, standing.region, standing.country].filter((part): part is string => part !== null).join(', ')} — the paste does not change a place`;
 /** PASTE-02 (2026-11-27): the End Time of a one-off — a new one whose End Time is its Start Time has no minutes to write; one that already stands keeps its own end. */
 export const END_IS_START_WORDS = 'End Time — not written: it is the Start Time';
 export const END_STANDS_WORDS = 'End Time — not written: this stop already stands, with its own end';
@@ -854,10 +864,35 @@ function chargeHappened(instant: string, cells: PasteCells, now: Date, priced: b
   return { happened: at > now.getTime() + DONE_AT_SKEW_MS ? { kind: 'planned' } : { kind: 'not recorded' }, notWritten: said };
 }
 
+/** ROWPLACE-01 (Alex, 2026-11-30): a row's place — read, or none: a blank Trip Name, said nothing; a name not read, or a place refused, said (tripNotWrittenWords). */
+export interface TripPlace {
+  readonly place: string | null;
+  readonly said: readonly string[];
+}
+/**
+ * ROWPLACE-01 (Alex, 2026-11-30): A ROW'S PLACE IS ITS TRIP NAME — read by tripName.ts readTripName (its place by the one place rule, and its dates, which
+ * are not kept), its three parts (stay.ts placeParts) by the row's own place rule (ledger.ts rowPlaceInput). A blank Trip Name is no place, and nothing
+ * is said. A name not read, or a place that rule refuses, is said on the row — in the reader's words — and the row is placed with no place.
+ */
+export function tripPlaceOf(typed: string): TripPlace {
+  if (typed === '') return { place: null, said: [] };
+  const read = readTripName(typed);
+  if (!read.ok) return { place: null, said: [tripNotWrittenWords(read.why)] };
+  const parts = placeParts(read.place);
+  const row = rowPlaceInput({ city: parts.city, region: parts.region ?? '', country: parts.country ?? '' });
+  if (row.kind === 'refused') return { place: null, said: [tripNotWrittenWords(row.message)] };
+  if (row.kind === 'none') throw new Error(`pasteRows: the Trip Name ${JSON.stringify(typed)} reads the place ${JSON.stringify(read.place)}, and its parts read none`);
+  return { place: row.place, said: [] };
+}
+/** ROWPLACE-01: a place's part as compared — stay.ts placeKey; none only beside none. */
+const partKey = (part: string | null): string | null => (part === null ? null : placeKey(part));
+/** ROWPLACE-01: two places are one when every part is (partKey); a stop with no place is not the row's place. */
+const samePlace = (row: PlaceParts, stop: PlaceParts | null): boolean => stop !== null && partKey(row.city) === partKey(stop.city) && partKey(row.region) === partKey(stop.region) && partKey(row.country) === partKey(stop.country);
+
 /** The record form's boxes the paste fills, each under the sheet column it is filled from. It fills no stars and no minutes. COALEVELS-01 (2026-11-27): the NOTES box is filled from the Notes column — the paste filled none until it read one. */
 const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' | 'minutes'>, PasteHead>> = { went: 'Start Date', actual: 'Total (USD)', note: 'Items', notes: 'Notes' };
 /** "+ expense"'s boxes the paste fills, each under the sheet column it is filled from. It fills no stars. COALEVELS-01 (2026-11-27): the LOCATION box is filled from the Location column. */
-const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' | 'endDate' | 'recurring' | 'frequency' | 'coversFrom' | 'coversTo'>, PasteHead>> = {
+const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' | 'endDate' | 'recurring' | 'frequency' | 'coversFrom' | 'coversTo' | 'city' | 'region' | 'country'>, PasteHead>> = { // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY under no column — the row's place is read from its Trip Name first (tripPlaceOf)
   day: 'Start Date', time: 'Start Time', name: 'Type', amount: 'Budget (USD)', coa: 'Category', book: 'Entity', location: 'Location', vendor: 'Vendor', actual: 'Total (USD)', note: 'Items',
   end: 'End Time', tag: 'Instagram Tag', notes: 'Notes', // SHEET-01 (2026-11-28): the rule's three new boxes the paste could fill, each under its own column — it hands them blank; LOGGED MIN it never fills, as STARS
 };
@@ -871,6 +906,7 @@ const BOOKING_EXPENSE_HEADS: Readonly<Record<'amount' | 'endDate' | 'coversFrom'
 /** A refusal of "+ expense"'s rule, in the form's own words, under the column its box was filled from — a booking's own four under its own cells (SHEET-03). */
 function refusedByExpense(field: ExpenseField, message: string, booking: boolean): PastePlacement {
   if (booking && (field === 'amount' || field === 'endDate' || field === 'coversFrom' || field === 'coversTo')) return { kind: 'refused', head: BOOKING_EXPENSE_HEADS[field], why: message };
+  if (field === 'city' || field === 'region' || field === 'country') throw new Error(`pasteRows: "+ expense"'s rule refused ${field} of a place the row's own place rule had read (tripPlaceOf) — ${message}`); // ROWPLACE-01 (2026-11-30)
   if (field === 'stars' || field === 'endDate' || field === 'recurring' || field === 'frequency' || field === 'coversFrom' || field === 'coversTo') throw new Error(`pasteRows: "+ expense"'s rule refused ${field}, which the paste never fills — ${message}`); // SHEET-01 (2026-11-28): LOGGED MIN too — SHEET-02 (2026-11-29): it left the rule with its column; END DATE (PART 2), handed blank; RECURRING one-time and FREQUENCY blank (PART 3)
   return { kind: 'refused', head: EXPENSE_HEADS[field], why: message };
 }
@@ -891,13 +927,14 @@ const clockMinutes = (clock: string): number => {
  *   g. picked a one-off → the stop of its own name already standing at its day and Start Time (PASTE-02), else a new stop
  *      at its day and Start Time in the viewer's zone, read by "+ expense"'s own rule;
  *   h. the vendor;                                        i. what happened;
- *   j. the planned items (COALEVELS-01);                  k. LAST, once the row is placed: its vendor's tag, then its Location.
+ *   j. the planned items (COALEVELS-01);                  k. LAST, once the row is placed: its vendor's tag, then its Location, then its place (ROWPLACE-01).
  * The paste never writes over what stands: a stop that already has a record keeps it, a stop whose planned vendor is another
  * name keeps it, a vendor's tag and a stop's planned items and Location are kept — each said only where the row says something
  * else (PASTE-02). A stop an earlier row of the paste already holds is not taken twice.
  *
  * A row's not-written sentences stand in this order: the Items', what happenedAt says (or, on a recorded stop, the record's),
- * the vendor's, the End Time's, a standing booking's days and price (SHEET-03), the tag's, the Location's.
+ * the vendor's, the End Time's, a standing booking's days and price (SHEET-03), the tag's, the Location's, and the place's (ROWPLACE-01, 2026-11-30: its Trip Name
+ * not read, or a stop that stands at another place).
  */
 export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<string, PastePick>>, context: PasteContext): PastePlacement[] {
   const offered = offeredBooksOf(context.books);
@@ -1075,11 +1112,15 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     const vendor = pastedVendorOf(cells.vendor, book, context.vendors);
     // SHEET-03 (Alex, 2026-11-29): A BOOKING through the same rule — its BUDGET its Total (USD), its END DATE its End Date (blank — its Start Date), its COVERS its two days.
     const priceCents = cells.booking === null ? cells.budgetCents : cells.totalCents;
+    // ROWPLACE-01 (Alex, 2026-11-30): ITS PLACE — its Trip Name's, its three parts in the draft (none: three blanks); a name not read is said LAST, below.
+    const tripPlace = tripPlaceOf(row.typed.trip);
+    const parts = tripPlace.place === null ? null : placeParts(tripPlace.place);
     const read = expenseInput({
       day: cells.day, time: start === null ? '' : start, name: cells.type, amount: priceCents === null ? '' : csvMoney(priceCents), coa: account.code, book: book.id, location: cells.location === null ? '' : cells.location,
       vendorId: vendor.kind === 'own' ? vendor.id : '', vendorName: vendor.kind === 'new' ? vendor.name : '',
       actual: happened.kind === 'went' ? csvMoney(happened.cents) : '', stars: '', note: happened.kind === 'went' && happened.items !== null ? happened.items : '',
       end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',
+      city: parts === null ? '' : parts.city, region: parts === null || parts.region === null ? '' : parts.region, country: parts === null || parts.country === null ? '' : parts.country, // ROWPLACE-01 (2026-11-30): the row's place
       endDate: cells.booking === null || cells.booking.endDate === null ? '' : cells.booking.endDate, coversFrom: cells.booking === null ? '' : cells.booking.covers.from, coversTo: cells.booking === null ? '' : cells.booking.covers.to, // SHEET-03 (2026-11-29): a booking's END DATE and COVERS; blank on any other row · SHEET-01 (2026-11-28): the rule's four new boxes, blank — the paste writes the minutes, the tag and the notes by its own steps, as before. SHEET-02 (2026-11-29): LOGGED MIN's box left the rule with its column; END DATE blank — one day, as the paste reads today (PART 2); RECURRING one-time, FREQUENCY blank — as every pasted row was (PART 3)
     }, context.zone, context.now);
     if (!read.ok) return refusedByExpense(read.field, read.message, cells.booking !== null);
@@ -1115,9 +1156,12 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     // one-off carries its own. A placed row is a row that was read — one that was not is this file's error.
     if (row.kind !== 'read') throw new Error(`pasteRows: row ${row.number} is placed, and its cells were not read`);
     const tag = tagOf(row.number, row.cells, placed.book, placed.vendor);
-    if (placed.kind === 'oneOff') return { ...placed, tag: tag.tag, notWritten: [...placed.notWritten, ...tag.said] };
+    // ROWPLACE-01 (2026-11-30): its place, LAST — a Trip Name not read said; on a stop that stands, another place said (placeStandsWords): the stop keeps its own.
+    const tripPlace = tripPlaceOf(row.typed.trip);
+    if (placed.kind === 'oneOff') return { ...placed, tag: tag.tag, notWritten: [...placed.notWritten, ...tag.said, ...tripPlace.said] };
     const locationSaid = row.cells.location !== null && row.cells.location !== placed.stop.location ? [locationStandsWords(placed.stop.location)] : [];
-    return { ...placed, tag: tag.tag, notWritten: [...placed.notWritten, ...tag.said, ...locationSaid] };
+    const placeSaid = tripPlace.place !== null && !samePlace(placeParts(tripPlace.place), placed.stop.place) ? [placeStandsWords(placed.stop.place)] : [];
+    return { ...placed, tag: tag.tag, notWritten: [...placed.notWritten, ...tag.said, ...locationSaid, ...tripPlace.said, ...placeSaid] };
   });
 }
 
