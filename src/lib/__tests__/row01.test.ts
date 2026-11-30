@@ -31,7 +31,7 @@ import { instantToZoned } from '../time';
 import type { StopRecordRow } from '../operations/stopRecord';
 import * as sheet from '../operations/ledger';
 import {
-  CELL_REACH_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, cellOpens, cellReachWords, deleteDayQuestion, deleteOneOffQuestion, deleteRecordQuestion, headWordOf, ledgerOf,
+  CELL_REACH_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, REPEATING_WHOLE_WORDS, TYPED_COLUMNS, cellOpens, cellReachWords, deleteDayQuestion, deleteOneOffQuestion, deleteRecordQuestion, headWordOf, ledgerOf,
   planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf, rowDeleteOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow, type TypedColumn,
 } from '../operations/ledger';
@@ -131,16 +131,16 @@ const PLAN_WRITES: readonly TypedColumn[] = [...PLAN_CELLS, 'book'];
 
 // ── R1 · A REPEATING PLAN'S OWN CELLS AND ENTITY, REFUSED BEFORE A SAVE (ruling 1.1) ──
 
-test('R1 on a day of a repeating plan, START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY open and are refused before a save in REPEATING_ROW_WORDS — its row ahead and its recorded row, with a line or none; DATE keeps its own words; a one-off’s cells save as before', () => {
+test('R1 (re-pointed by ROW-02, 2026-11-30: START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY now ask which days; END DATE, ENTITY and a no-line TYPE are the whole plan’s, COVERS as it was) on a day of a repeating plan, START, END, LOCATION, CATEGORY, TYPE, BUDGET and ENTITY open and are refused before a save in REPEATING_ROW_WORDS — its row ahead and its recorded row, with a line or none; DATE keeps its own words; a one-off’s cells save as before', () => {
   assert.equal(REPEATING_ROW_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses');
   assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START TIME', 'END DATE', 'END TIME', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'TYPE', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ENTITY']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO, plan cells refused on a day of a repeating plan · SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY, plan cells refused on a day of a repeating plan · SHEET-02 (2026-11-29) (PART 2): END DATE, a plan cell, refused on a day of a repeating plan as the rest are · SHEET-02 (2026-11-29): the clock's heads read START TIME and END TIME — 'START' and 'END' until then
-  const refusedIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_ROW_WORDS(name)]));
+  const refusedIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_ROW_WORDS(name)])); const wholeIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_WHOLE_WORDS(name, headWordOf(c))])); // ROW-02 (2026-11-30) (PART 2): END DATE, ENTITY and a no-line TYPE are the whole plan's
   // Morning Gym ahead: its own cells, ENTITY, and ITEMS on its every-day vendor (R2); DATE in its own words.
-  assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...refusedIn('Morning Gym', [...PLAN_WRITES, 'description']) });
+  assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...wholeIn('Morning Gym', ['endDate', 'book']), ...refusedIn('Morning Gym', ['coversFrom', 'coversTo', 'description']) }); // ROW-02 (2026-11-30) (PART 2): the six, RECURRING and FREQUENCY ask which days — refusedIn('Morning Gym', [...PLAN_WRITES, 'description']) until then
   // Morning Gym's recorded day: the same, ITEMS being its record's note.
-  assert.deepEqual(refusedOf(rowOf('Morning Gym', THU, true)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...refusedIn('Morning Gym', PLAN_WRITES) });
+  assert.deepEqual(refusedOf(rowOf('Morning Gym', THU, true)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...wholeIn('Morning Gym', ['endDate', 'book']), ...refusedIn('Morning Gym', ['coversFrom', 'coversTo']) }); // ROW-02 (2026-11-30) (PART 2): refusedIn('Morning Gym', PLAN_WRITES) until then
   // Pool Swim — no line of its own: its routine's fields are the plan's, refused the same; its vendor is Friday's own, so ITEMS saves that day (R2).
-  assert.deepEqual(refusedOf(rowOf('Pool Swim', FRI, false)), { date: REPEATING_DATE_WORDS('Pool Swim'), ...refusedIn('Pool Swim', PLAN_WRITES) });
+  assert.deepEqual(refusedOf(rowOf('Pool Swim', FRI, false)), { date: REPEATING_DATE_WORDS('Pool Swim'), ...wholeIn('Pool Swim', ['endDate', 'subAccountName', 'book']), ...refusedIn('Pool Swim', ['coversFrom', 'coversTo']) }); // ROW-02 (2026-11-30) (PART 2): its TYPE is its routine's own name — the whole plan's; refusedIn('Pool Swim', PLAN_WRITES) until then
   // Everything else on a repeating row saves: the record's cells, VENDOR (that day only), INSTAGRAM TAG (the vendor's), the trip's three.
   for (const row of [rowOf('Morning Gym', THU, true), rowOf('Morning Gym', FRI, false)]) {
     for (const c of ['vendor', 'instagramTag', 'city', 'region', 'country', 'went', 'stars', 'actual', 'notes'] as const) { // SHEET-02 (2026-11-29): LOGGED MIN left with its column
@@ -156,7 +156,7 @@ test('R1 on a day of a repeating plan, START, END, LOCATION, CATEGORY, TYPE, BUD
   assert.match(frame, /const ruled = refusalOf\(row, at\.column\);\n\s*if \(ruled !== null\) \{ setCellRefusal\(ruled\); return Promise\.resolve\(false\); \}/);
   // The rule, read as text: the refusal stands after DATE, the tag and ITEMS — the plan's own cells and ENTITY, on a plan that is no one-off.
   const rules = code(SHEET_RULES);
-  assert.ok(rules.includes("if (!editing.once && (column === 'book' || (PLAN_CELLS as readonly TypedColumn[]).includes(column))) return { refusal: REPEATING_ROW_WORDS(editing.routineName) };"));
+  assert.ok(rules.includes("if (!editing.once && (column === 'book' || column === 'endDate' || (column === 'subAccountName' && editing.lineId === null))) return { refusal: REPEATING_WHOLE_WORDS(editing.routineName, headWordOf(column)) }; if (!editing.once && (column === 'coversFrom' || column === 'coversTo')) return { refusal: REPEATING_ROW_WORDS(editing.routineName) };")); // ROW-02 (2026-11-30) (PART 2): the whole plan's three, COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then
 });
 
 // ── R2 · ITEMS ON THE PLAN'S EVERY-DAY VENDOR ROW (ruling 1.1) ───────────────
@@ -218,7 +218,7 @@ test('R4 (re-pointed by PART 3 — until then it answered the refusal in REPEATI
   const del = (row: LedgerSheetRow) => rowDeleteOf(row, ledger.recording[row.key], ledger.editing[row.key]);
   for (const row of [rowOf('Morning Gym', FRI, false), rowOf('Morning Gym', THU, true), rowOf('Pool Swim', THU, false)]) {
     const plan = planOf(row);
-    assert.deepEqual(del(row), { kind: 'day', routineId: plan.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, plan.routineName) }, row.key);
+    assert.deepEqual(del(row), { kind: 'day', routineId: plan.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, plan.routineName), whole: null }, row.key); // ROW-02 (2026-11-30) (PART 2): `whole` — none of these days is its plan's first (absent until then)
   }
   // WHAT IT ASKS, typed whole: the row's day, its plan, the two answers — and what goes with the days, and what stays.
   assert.equal(deleteDayQuestion('Morning Gym', FRI, 'Morning Gym'), 'Morning Gym on 2027-03-05 is a day of the plan "Morning Gym" — remove this day, or this day and every day after? What those days hold — their records and their own vendors — goes with them; the days before stay.');
@@ -249,7 +249,7 @@ test('R4 (re-pointed by PART 3 — until then it answered the refusal in REPEATI
   assert.match(s, /const questionOf = \(row: LedgerSheetRow\): string \| null => \{ const target = deleteOf\(row\); return target === null \? null : target\.question; \};/);
   assert.match(code(SAVES), /if \(target\.kind === 'day'\) return savedOf\(await removeDay\(target\.routineId, target\.day, after\)\);\n\s*if \(after\) throw new Error\(`cellSaves: every day after is a repeating plan's — a \$\{target\.kind\}'s ✕ has no day after`\);\n\s*if \(target\.kind === 'routine'\) return savedOf\(await deleteRoutine\(target\.routineId\)\);/);
   const rules = code(SHEET_RULES);
-  assert.ok(rules.includes("if (editing.plan && !editing.once) return { kind: 'day', routineId: editing.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, editing.routineName) };"));
+  assert.ok(rules.includes("if (editing.plan && !editing.once) return { kind: 'day', routineId: editing.routineId, day: row.day, question: deleteDayQuestion(row.description, row.day, editing.routineName), whole: planFirstDayOf(editing) === row.day ? WHOLE_PLAN_QUESTION(editing.routineName, row.day) : null };")); // ROW-02 (2026-11-30) (PART 2): and, on its first day, the whole plan's question (`whole`) — absent until then
   assert.ok(!rules.includes("| { readonly kind: 'refused'; readonly words: string };") && !rules.includes("return { kind: 'refused', words: REPEATING_ROW_WORDS(editing.routineName) };"), 'the ✕’s refusal of its PART 1 is gone');
 });
 
@@ -488,7 +488,7 @@ test('R11 routineDay.ts routineOccurrencesOn reads a plan’s days as the day ca
 test('R12 the routines PATCH’s remove, read as text — the gates first, in their order; the body the remove alone, read exactly; ONE transaction, the routine locked first; every read and check before the first write; the deletes at the removed instants alone, the routine’s and its lines’, never an every-day vendor row; removed_days or end_date written with next_due_at; refusals by name, nothing else swallowed; audited after the commit with every deleted row’s before state; the vendor law’s fourth exception', () => {
   const route = code(ROUTE);
   const patch = route.slice(route.indexOf('export async function PATCH('), route.indexOf('export async function DELETE('));
-  const block = patch.slice(patch.indexOf("if ('remove' in body) {"), patch.indexOf("if ('entity_id' in body) {"));
+  const block = patch.slice(patch.indexOf("if ('remove' in body) {"), patch.indexOf("if ('split' in body) {")); // ROW-02 (2026-11-30) (PART 1): the remove alone — the split stands after it, before the book move ('entity_id' until then)
   const tx = block.slice(block.indexOf('const remove = () => prisma.$transaction(async (tx) => {'), block.indexOf('let removed: Awaited<ReturnType<typeof remove>>;'));
   assert.ok(patch.length > 0 && block.startsWith("if ('remove' in body) {") && tx.startsWith('const remove = '), 'the PATCH, its remove and its transaction found');
   // The gates in their order, before the remove: the verified cookie, the user, the routine by id AND user_id — else the defensive 404.
@@ -556,8 +556,8 @@ test('R12 the routines PATCH’s remove, read as text — the gates first, in th
   const shape = /\.planned_item_vendors\.deleteMany\(\{ where: \{ user_id: user\.id, OR: planOr, occurrence_at: \{ in: \[\.\.\.removal\.instants\] \} \} \}\)/;
   assert.ok(law.includes(`const PV_REMOVE_DELETE = ${shape.toString()};`));
   assert.equal((route.match(new RegExp(shape.source, 'g')) ?? []).length, 1);
-  assert.ok(law.includes("removes > 1 || (removes === 1 && !inRemove) || pvWrites.length !== rekeys + moves + removes || pvWrites.some((m) => m[1] !== 'update' && m[1] !== 'deleteMany')"));
+  assert.ok(law.includes("removes > 1 || (removes === 1 && !inRemove) || carries > 1 || gives > 1 || (carries === 1 && !inSplit(PV_SPLIT_CARRY)) || (gives === 1 && !inSplit(PV_SPLIT_GIVE)) || pvWrites.length !== rekeys + moves + removes + carries + gives || pvWrites.some((m) => m[1] !== 'update' && m[1] !== 'deleteMany' && m[1] !== 'create')")); // ROW-02 (2026-11-30) (PART 1): and the split's carry and give, each inside its transaction — the remove's three shapes until then
   assert.ok(law.includes("a removed day's own-day rows deleted, never an every-day row, by the same route's remove alone — ROW-01)"));
-  assert.match(comments(LAW), /through a relation\. FOUR exceptions, each pinned to its shape:/);
+  assert.match(comments(LAW), /through a relation\. SIX exceptions, each pinned to its shape:/); // ROW-02 (2026-11-30) (PART 1): the split's carry and give are the fifth and sixth — FOUR until then
   assert.match(comments(LAW), /ROW-01 \(Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"; this exception his yes, HARD GATE 2\): a day of a repeating plan is removed alone/);
 });

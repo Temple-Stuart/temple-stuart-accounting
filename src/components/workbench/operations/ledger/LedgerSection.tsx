@@ -194,22 +194,22 @@ import ExpenseRow, { ExpenseOpen } from './ExpenseForm'; import PasteRows from '
 import LinkPicker from './LinkPicker';
 import RecordForm from './RecordForm';
 import ColumnBox, { type ColumnBoxProps } from './ColumnBox'; import { useOperationsEntity } from '../EntitySelector'; // EDIT-01 (2026-11-28): the one box of a column — an open cell draws it; EDIT-02 (2026-11-28): the provider's books — ENTITY's box lists them, never its selection
-import { clearRecordCell, deleteRow, readCellVendors, saveCell, type CellSave, type CellVendors } from './cellSaves'; // EDIT-01 (2026-11-28): what a cell's save writes
+import { clearRecordCell, deleteRow, readCellVendors, saveCell, saveDayCell, type CellSave, type CellVendors } from './cellSaves'; // EDIT-01 (2026-11-28): what a cell's save writes
 import DataTable, { cellClass as cell, chipClass as chip, moneyClass as money } from '@/components/table/DataTable';
 import { announceDayWritten } from '../dayWritten';
 import {
   CELL_WORDS, LEDGER_COLUMNS, LEDGER_LOADING_WORDS, LEDGER_TABLE, LEDGER_TABLE_CLASS, LEDGER_TITLE_WORDS, LINK_WORDS, NEXT_WORDS, NO_COLUMN_FILTERS,
   NO_FIRST_RECORD_WORDS, PERIOD_KINDS, PERIOD_WORDS, PREVIOUS_WORDS, TOTAL_WORDS,
   accountNameCellWords, actualCellWords, applyColumnFilters, bookCellWords, budgetCellWords, codeCellWords, dayLongWords, firstRecordUnplacedWords,
-  ledgerCsvFileName, ledgerTotals, locationCellWords, matchCellTitle, matchCellWords, matchState, matchTotalWords, noRowsWords,
+  ledgerCsvFileName, ledgerTotals, locationCellWords, matchCellTitle, matchCellWords, matchState, matchTotalWords, noRowsWords, totalBudgetOf, anyColumnFilterOn, // ROW-02 (2026-11-30) (PART 3): TOTAL's BUDGET by the booking rule, and whether a filter is on
   noteCellWords, periodOf, periodWords, readableMatchCents, regionWords, sortRows, starsCellWords, stepAnchor,
   underOverWords, varianceCellWords, vendorCellWords, cellWordsOf, dailyCostCentsOf, // SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST — their cells by the one rule; on this line so no line above BUDGET's cell moves
   endCellWords, endOf, startCellWords, startOf, wentCellWords, wentOf, // TIMESHEET-01 (2026-11-24): the three facts of a sheet row and their cells
   frequencyCellWords, recurringCellWords, recurringNextColumn, // SHEET-02 (2026-11-29): RECURRING's and FREQUENCY's cells; PART 3: RECURRING's pick opens FREQUENCY — minutesCellWords stood here (TIME-03: the minutes cells; SHEET-01: and the TOTAL row's two sums) until the minutes left the sheet
   NOT_TYPED_WORDS, accountPillClassOf, bookPillClassOf, type AccountPlaces, // TIMESHEET-03 (2026-11-24): the legend's words, the two pills' classes, and the accounts' places they are toned by
   RECORD_WORDS, type LedgerRecording, PLANNED_ITEMS_TITLE_WORDS, descriptionOf, plannedDescription, tagCellWords, // TIMESHEET-02 (2026-11-24): the chip's word, and a row's entry in the answer's `recording` · TIMESHEET-04b (2026-11-27): the planned cell's title, what DESCRIPTION says of a row and whether it is planned, and the tag's cell
-  type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type PeriodKind,
-  CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, // EDIT-01 (2026-11-28): the frame's rule and its words
+  type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type PeriodKind, type LedgerBookingShare,
+  CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, dayCellAsk, type DayCellAsk, type PlanCellWrite, // EDIT-01 (2026-11-28): the frame's rule and its words · ROW-02 (2026-11-30) (PART 2): a day of a repeating plan's question and its answers' writes
 } from '@/lib/operations/ledger';
 
 // IDIOM-01 (2026-10-24): the chip, head, cell and money classes are the shared table's (DataTable.tsx), imported under the names this file always used.
@@ -283,19 +283,19 @@ export default function LedgerSection() {
   // TIMESHEET-01 (Alex, 2026-11-24): the table's rows are the answer's `sheet` — every line of the period (SHEET-01, 2026-11-28: "every priced line" until then), planned and recorded (its `rows`, the recorded expenses alone, are the home ledger's).
   const rows: readonly LedgerSheetRow[] = answer !== null && answer.read.ok ? answer.read.value.sheet : [];
   // TIMESHEET-03 (Alex, 2026-11-24): each account's place among the accounts the active plans use — the answer's `tones`; the ACCOUNT NAME pill is toned by it (ledger.ts accountPillClassOf).
-  const tones: AccountPlaces = answer !== null && answer.read.ok ? answer.read.value.tones : {};
+  const tones: AccountPlaces = answer !== null && answer.read.ok ? answer.read.value.tones : {}; const bookings: readonly LedgerBookingShare[] = answer !== null && answer.read.ok ? answer.read.value.bookings : []; // ROW-02 (Alex, 2026-11-29) (PART 3): each booking's share of the period's days — the answer's `bookings`, what TOTAL counts
   // TIMESHEET-02 (Alex, 2026-11-24): whether each row takes a record, and what its form is given — the answer's `recording`, by the row's key (the read refuses an answer that lacks a row's entry). No row is asked which kind it is.
   const recording: Readonly<Record<string, LedgerRecording>> = answer !== null && answer.read.ok ? answer.read.value.recording : {};
   // EDIT-01 (Alex, 2026-11-28): what each row's cells can change — the answer's `editing`, by the row's key (the read refuses an answer that lacks a row's entry).
   const editing: Readonly<Record<string, LedgerEditing>> = answer !== null && answer.read.ok ? answer.read.value.editing : {};
   // EDIT-01 (Alex, 2026-11-28): THE FRAME — the open cell, its keys, its save (useCellFrame, below the section in this file); an accepted save reads the span again and announces the day, as "+ expense" does.
-  const { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked } = useCellFrame(rows, recording, editing, (day) => { setWrites((n) => n + 1); announceDayWritten(day); });
+  const { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked, asked, answerDay } = useCellFrame(rows, recording, editing, (day) => { setWrites((n) => n + 1); announceDayWritten(day); });
   // LEDGER-04: the rows filtered (every column, AND across), then sorted — the TOTAL row and the CSV read these (SHEET-01, 2026-11-28: the coverage and the summary are gone).
   const shown = sortRows(applyColumnFilters(rows, filters), sort);
   const totals = ledgerTotals(shown);
   // LEDGER-02: the rows SHOWN as a CSV, named by the period read. IDIOM-01 (2026-10-24): the writing (ledger.ts ledgerCsv = the idiom's tableCsv over
   // LEDGER_TABLE — a Blob, UTF-8, no BOM, an object URL revoked after the click) is DataTable's; this file names the file, and nothing to download until a row is shown.
-  const csvPeriod: Period | null = answer !== null && answer.read.ok && shown.length > 0 ? answer.period : null;
+  const csvPeriod: Period | null = answer !== null && answer.read.ok && shown.length > 0 ? answer.period : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters)); // ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; the line under TOTAL says which (ledger.ts totalBudgetOf) — on this line, so no line moves
   const csv = csvPeriod === null ? null : { name: ledgerCsvFileName(csvPeriod.from, csvPeriod.to) };
 
 
@@ -401,7 +401,7 @@ export default function LedgerSection() {
                 <tr className="border-t border-border" data-ledger-cell-said={row.key}>
                   <td colSpan={LEDGER_COLUMNS.length} className={cell}>
                     <span className="inline-flex flex-wrap items-center gap-2"><span className="font-semibold text-text-primary" data-ledger-cell-head>{headWordOf(open.column)}</span><span data-ledger-cell-reach>{cellReachWords(open.column, editing[row.key], row.day)}</span><span className="text-text-muted" data-ledger-cell-keys>{CELL_KEYS_WORDS}</span>
-                      {clearing && <><span className="text-brand-red" data-ledger-cell-clear>{CLEAR_CELL_QUESTION}</span><button type="button" className={chip} onClick={() => void clearCell(row)} data-ledger-cell-clear-yes>{CLEAR_RECORD_WORDS}</button><button type="button" className={chip} onClick={() => setOpenCell(null)} data-ledger-cell-keep>{KEEP_WORDS}</button></>}
+                      {clearing && <><span className="text-brand-red" data-ledger-cell-clear>{CLEAR_CELL_QUESTION}</span><button type="button" className={chip} onClick={() => void clearCell(row)} data-ledger-cell-clear-yes>{CLEAR_RECORD_WORDS}</button><button type="button" className={chip} onClick={() => setOpenCell(null)} data-ledger-cell-keep>{KEEP_WORDS}</button></>}{asked !== null && <><span className="text-brand-red" data-ledger-day-question>{asked.question}</span>{asked.answers.map((a) => <button key={a.reach} type="button" className={chip} onClick={() => answerDay(row, a.write)} data-ledger-day-answer={a.reach}>{a.words}</button>)}</>}
                       {cellRefusal !== null && <span className="text-brand-red" data-ledger-cell-refused>{cellRefusal}</span>}
                     </span>
                   </td>
@@ -445,15 +445,15 @@ export default function LedgerSection() {
                   LOGGED MIN, each its column's sum over the rows shown — gone with their columns. Nineteen, typed, before SHEET-01. */}
               <th scope="row" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>
               <td className={cell} data-ledger-total-account />
-              <td className={`${money} ${totals.budgetCents === null ? BLANK_CLASS : ''}`} data-ledger-total-budget>{budgetCellWords(totals.budgetCents)}</td>
-              {/* SHEET-03 (2026-11-29): no total under COVERS FROM, COVERS TO, DAYS or DAILY COST — BUDGET's sum still counts a booking's price on its START DATE. */}
+              <td className={`${money} ${total.cents === null ? BLANK_CLASS : ''}`} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>
+              {/* SHEET-03 (2026-11-29): no total under COVERS FROM, COVERS TO, DAYS or DAILY COST. ROW-02 (Alex, 2026-11-29) (PART 3): BUDGET's sum counts a booking by its days in the period (ledger.ts totalBudgetOf), and the line beneath the row says how — each booking, or that a filter is on; BUDGET's sum counted a booking's price on its START DATE until then. */}
               <td className={cell} data-ledger-total-covers-from /><td className={cell} data-ledger-total-covers-to /><td className={cell} data-ledger-total-days /><td className={cell} data-ledger-total-daily-cost />
               <td className={`${money} ${totals.actualCents === null ? BLANK_CLASS : totals.varianceCents === null ? '' : varianceTone(totals.varianceCents)}`} data-ledger-total-actual>{budgetCellWords(totals.actualCents)}</td>
               <td className={`${money} ${varianceTone(totals.varianceCents)}`} data-ledger-total-variance>{varianceCellWords(totals.varianceCents)}</td>
               <td className={`${money} ${totals.matchCents === null ? BLANK_CLASS : ''}`} data-ledger-total-match>{matchTotalWords(totals.matchCents)}</td>
               <td className={`${cell} whitespace-nowrap ${varianceTone(totals.varianceCents)}`} data-ledger-total-under-over>{underOverWords(totals.varianceCents)}</td>
               <td className={cell} data-ledger-total-notes />
-            </tr>
+            </tr>{total.line !== null && <tr className="border-t border-border text-text-muted" data-ledger-bookings-line><td colSpan={LEDGER_COLUMNS.length} className={cell}>{total.line}</td></tr>}
           </tfoot>
         )}
       >
@@ -499,7 +499,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
   const [open, setOpen] = useState<OpenCell | null>(null);
   const [text, setText] = useState('');
   const [cellRefusal, setCellRefusal] = useState<string | null>(null);
-  const [clearing, setClearing] = useState(false);
+  const [clearing, setClearing] = useState(false); const [asked, setAsked] = useState<Extract<DayCellAsk, { readonly ok: true }> | null>(null); // ROW-02 (2026-11-30) (PART 2): a day of a repeating plan's question, asked on the cell's line
   const openRef = useRef<OpenCell | null>(null);
   const textRef = useRef('');
   const heldRef = useRef('');
@@ -508,7 +508,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
   const [vendors, setVendors] = useState<CellVendors>({ kind: 'reading' });
   const vendorsRef = useRef<CellVendors>({ kind: 'reading' });
   const vendorsAsked = useRef(0);
-  const [asking, setAsking] = useState<{ readonly key: string; readonly refusal: string | null } | null>(null);
+  const [asking, setAsking] = useState<{ readonly key: string; readonly refusal: string | null; readonly whole?: boolean } | null>(null); // ROW-02 (2026-11-30) (PART 2): `whole` — every day after on a plan's first day, asked again as the whole plan
   const deletingRef = useRef(false);
   const { entities } = useOperationsEntity();
   /** The book's vendors, read once a VENDOR cell opens — the last read asked is the one kept; a name refused while they were read may be sent again once they are. */
@@ -520,11 +520,11 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
   /** The open cell, set in state and in its refs together: a cell opens with its text and the refusal the rule knows before any typing (none: null); a VENDOR cell reads the vendors. */
   const setOpenCell = (next: OpenCell | null, opened = '', ruled: string | null = null) => {
     openRef.current = next; textRef.current = opened; heldRef.current = opened; refusedRef.current = null;
-    setOpen(next); setText(opened); setCellRefusal(ruled); setClearing(false);
+    setOpen(next); setText(opened); setCellRefusal(ruled); setClearing(false); setAsked(null);
     if (next !== null && next.column === 'vendor') readTheVendors();
     if (next !== null) setAsking(null);
   };
-  const typeInCell = (value: string) => { textRef.current = value; refusedRef.current = null; setText(value); setClearing(false); };
+  const typeInCell = (value: string) => { textRef.current = value; refusedRef.current = null; setText(value); setClearing(false); setAsked(null); };
   // An open cell whose row is no longer on the sheet (another period, or a write that moved the row) closes — there is no row to save it to.
   useEffect(() => {
     setAsking((held) => (held === null || rows.some((r) => r.key === held.key) ? held : null));
@@ -558,6 +558,8 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
     if (refusedRef.current === typed) return Promise.resolve(false);
     // WENT none on a held record is a clear — asked first, on the line beneath.
     if (at.column === 'went' && typed === '') { setClearing(true); return Promise.resolve(false); }
+    // ROW-02 (2026-11-30) (PART 2) (Alex, 2026-11-29): on a day of a repeating plan the typed value is read first, as on a one-off — refused, said on the line, nothing asked; else the line asks which days it reaches (dayCellAsk).
+    const day = dayCellAsk(row, editing[row.key], at.column, typed); if (day !== null) { if (!day.ok) { refusedRef.current = typed; setCellRefusal(day.words); } else setAsked(day); return Promise.resolve(false); }
     // SHEET-02 (2026-11-29) (PART 3): RECURRING writes nothing — "recurring" opens FREQUENCY on the row (its Enter makes the plan), "one-time" closes the cell.
     if (at.column === 'recurring') { const next = recurringNextColumn(typed); if (next === null) { setOpenCell(null); return Promise.resolve(true); } setOpenCell({ key: row.key, column: next }, boxTextOf(row, next, editing[row.key]), refusalOf(row, next)); return Promise.resolve(false); }
     const run = (async (): Promise<boolean> => {
@@ -572,6 +574,20 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
     void run.finally(() => { savingRef.current = null; });
     return run;
   };
+  /** ROW-02 (2026-11-30) (PART 2): an answer to a day's question — the write it names, through its writer (cellSaves.ts saveDayCell); refused, the route's words on the line and the box still open; accepted, the span read again. One save at a time. */
+  const answerDay = (row: LedgerSheetRow, write: PlanCellWrite) => {
+    if (savingRef.current !== null) return;
+    const run = (async (): Promise<boolean> => {
+      setCellRefusal(null);
+      const saved = await saveDayCell(write);
+      if (!saved.ok) { refusedRef.current = textRef.current; setAsked(null); setCellRefusal(saved.words); return false; }
+      setOpenCell(null);
+      written(row.day);
+      return true;
+    })();
+    savingRef.current = run;
+    void run.finally(() => { savingRef.current = null; });
+  };
   /** WENT none, asked and answered: the record cleared through the one writer. */
   const clearCell = async (row: LedgerSheetRow) => {
     const entry = recording[row.key];
@@ -582,7 +598,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
     written(row.day);
   };
   /** What a row's ✕ deletes, and its question — the rule's; null: the row has no ✕. */
-  const deleteOf = (row: LedgerSheetRow): RowDelete | null => rowDeleteOf(row, recording[row.key], editing[row.key]);
+  const deleteOf = (row: LedgerSheetRow): RowDelete | null => { const target = rowDeleteOf(row, recording[row.key], editing[row.key]); return asking !== null && asking.key === row.key && asking.whole === true && target !== null && target.kind === 'day' && target.whole !== null ? { kind: 'routine', routineId: target.routineId, question: target.whole } : target; }; // ROW-02 (2026-11-30) (PART 2): every day after on the plan's first day, asked again — the whole plan, deleted by the routines DELETE
   const questionOf = (row: LedgerSheetRow): string | null => { const target = deleteOf(row); return target === null ? null : target.question; }; // ROW-01 (2026-11-29): a day of a repeating plan's ✕ asks to remove the day, or it and every day after (PART 1: its refusal, keep alone, until PART 3)
   /** A ✕ pressed: its question asked on the line beneath the row — one at a time, another ✕ asks its own instead. */
   const askDelete = (row: LedgerSheetRow) => setAsking({ key: row.key, refusal: null });
@@ -592,6 +608,7 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
   const deleteAsked = async (row: LedgerSheetRow, after: boolean) => {
     const target = deleteOf(row);
     if (target === null) throw new Error(`LedgerSection: ${row.key} was asked to delete, and it has nothing to delete`);
+    if (after && target.kind === 'day' && target.whole !== null) { setAsking({ key: row.key, refusal: null, whole: true }); return; } // ROW-02 (2026-11-30) (PART 2): the plan's first day — every day after is the whole plan, asked again in its own words before anything is deleted
     if (deletingRef.current) return;
     deletingRef.current = true;
     try {
@@ -640,5 +657,5 @@ function useCellFrame(rows: readonly LedgerSheetRow[], recording: Readonly<Recor
     if (column === 'book' && entities.length === 0) return <span className="text-brand-amber" data-ledger-cell-no-book>{NO_BOOK_WORDS}</span>;
     return <ColumnBox column={column === 'coversFrom' || column === 'coversTo' ? 'covers' : column} value={text} onChange={typeInCell} {...listsOf(row, column)} onKeyDown={(e) => keyOf(e, row, column)} onBlur={() => void commit()} autoFocus />;
   };
-  return { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked };
+  return { open, clearing, cellRefusal, setOpenCell, titleOf, clickCell, boxIn, clearCell, asking, deleteOf, questionOf, askDelete, keepRow, deleteAsked, asked, answerDay };
 }

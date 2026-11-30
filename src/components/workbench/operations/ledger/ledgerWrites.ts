@@ -15,6 +15,7 @@
  *   · DELETE /api/operations/routines/[id]       deleteRoutine  — a routine deleted, every row of it with it (the routine's own route)
  *   · PATCH /api/operations/routines/[id]        removeDay      — ROW-01 (2026-11-29): a day of a repeating plan removed, or it and every day after (its remove)
  *   · POST /api/chart-of-accounts                addExpenseAccount — SHEET-03 (2026-11-29): an expense account added to a book's chart (CATEGORY's "+ add an account" — the Chart of accounts page's POST)
+ *   · PATCH /api/operations/routines/[id]        splitDay       — ROW-02 (2026-11-30): a day of a repeating plan split off — this day only, or this day and every day after (its split)
  *   · the record: stops/stopWrites.ts setStopRecord — the one writer of a stop's record
  *
  * PASTE-02 (Alex, 2026-11-27): the pasted rows are saved through these (src/lib/operations/pasteSave.ts runs them; ledger/PasteRows.tsx
@@ -40,7 +41,7 @@
  */
 import type { RoutineForm } from '../routines/types';
 import { readJson } from '../week/weekReads';
-import { ROUTINE_NO_ID_WORDS, VENDOR_NO_ID_WORDS, lineCountWords, type PlanLineBody, type PlanRoutineBody, type PlanVendorAddress } from '@/lib/operations/ledger';
+import { ROUTINE_NO_ID_WORDS, VENDOR_NO_ID_WORDS, lineCountWords, type DaySplitChange, type PlanLineBody, type PlanRoutineBody, type PlanVendorAddress } from '@/lib/operations/ledger';
 import { vendorsOf, vendorsUnreadWords, type PasteVendor } from '@/lib/operations/pasteRows';
 
 export type WriteAnswer<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly words: string };
@@ -191,4 +192,11 @@ export async function addExpenseAccount(entityId: string, code: string, name: st
   const account = answer.body.account;
   if (typeof account !== 'object' || account === null || typeof (account as { code?: unknown }).code !== 'string') return { ok: false, words: ACCOUNT_NO_CODE_WORDS };
   return { ok: true, value: { code: (account as { code: string }).code } };
+}
+
+/** ROW-02 (2026-11-30) (PART 2) (Alex, 2026-11-29): a day of a repeating plan split off — this day only, or this day and every day after — the routines PATCH's split, the body { split: { day, reach, change } } alone. The route makes the new routine and carries the day's rows to it, or refuses by name: the route's words; nothing of its answer is read back here. */
+export async function splitDay(routineId: string, split: { readonly day: string; readonly reach: 'day' | 'after'; readonly change: DaySplitChange | null }): Promise<WriteAnswer<null>> {
+  const answer = await send('PATCH', `/api/operations/routines/${routineId}`, { split });
+  if (!answer.ok) return answer;
+  return { ok: true, value: null };
 }

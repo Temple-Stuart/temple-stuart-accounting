@@ -356,7 +356,7 @@ function fakeDb(rows: Readonly<Record<string, readonly unknown[]>>, calls: Call[
 
 test('T5 the answer carries `tones` beside the rest, after `sheet` — the places of the accounts the caller’s active plans use, from the routines the loader already read: no query added, removed, widened or reordered', async () => {
   const a = code(ANSWER);
-  assert.match(a, /return \{ from, to, as_of: now\.toISOString\(\), first_record: firstRecord, rows: ledger\.rows, sheet: ledger\.sheet, tones: accountPlacesOf\(routineInputs\), recording: ledger\.recording, editing: ledger\.editing, said: ledger\.said \};/); // TIMESHEET-02 (Alex, 2026-11-24): `recording` after `tones` — `tones: accountPlacesOf(routineInputs), said: ledger.said` until then; `tones` is built as it was; EDIT-01 (2026-11-28): `editing: ledger.editing` after `recording`
+  assert.match(a, /return \{ from, to, as_of: now\.toISOString\(\), first_record: firstRecord, rows: ledger\.rows, sheet: ledger\.sheet, tones: accountPlacesOf\(routineInputs\), recording: ledger\.recording, editing: ledger\.editing, said: ledger\.said, bookings \};/); // TIMESHEET-02 (Alex, 2026-11-24): `recording` after `tones` — `tones: accountPlacesOf(routineInputs), said: ledger.said` until then; `tones` is built as it was; EDIT-01 (2026-11-28): `editing: ledger.editing` after `recording` · ROW-02 (2026-11-30) (PART 3): and `bookings`, last (`said: ledger.said };` until then)
   assert.match(a, /const routineInputs = routineGroups\.flatMap\(\(group\) => group\.rows\.map\(\(row\) => toRoutinePlanInput\(row, bookOf\(group\.entityId, `the routines of entity \$\{group\.entityId\}`\)\)\)\);/, 'the routines the loader already read');
   assert.match(a, /minutes: planMinutesOf\(routineInputs\),/, 'as planMinutesOf reads them');
   assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the nine reads'); // COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight (ledgerAnswer.ts); no other query added
@@ -382,7 +382,7 @@ test('T5 the answer carries `tones` beside the rest, after `sheet` — the place
     operations_routines: P_ROUTINES, planned_item_vendors: [], operations_stays: [], operations_stop_records: [RECORD_ROW], planned_item_links: [],
   }, calls);
   const answer = await taskLedgerAnswerOf(db, 'someone', { from: TUE, to: TUE }, NOW);
-  assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said'], 'ONE key more, after the sheet'); // TIMESHEET-02 (Alex, 2026-11-24): `recording` after `tones` — eight keys until then; EDIT-01 (2026-11-28): and `editing` after `recording`
+  assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said', 'bookings'], 'ONE key more, after the sheet'); // TIMESHEET-02 (Alex, 2026-11-24): `recording` after `tones` — eight keys until then; EDIT-01 (2026-11-28): and `editing` after `recording` · ROW-02 (2026-11-30) (PART 3): and `bookings`, last
   assert.deepEqual(answer.tones, { 'P-6150': 0, 'P-6200': 1, 'P-7450': 2 }, 'an account’s label → its place');
   assert.deepEqual(Object.keys(answer.tones), ['P-6150', 'P-6200', 'P-7450']);
   assert.deepEqual(JSON.parse(JSON.stringify(answer)), answer, 'wire-shaped as built');
@@ -407,13 +407,13 @@ test('T5 the read: the client carries `tones`; an answer without it is a failure
   const real = g.fetch;
   const answers = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   const places = accountPlacesOf(ROUTINES);
-  const whole = { from: MON, to: WED, as_of: NOW.toISOString(), first_record: { day: MON }, rows: ledger.rows, sheet: ledger.sheet, tones: places, recording: ledger.recording, editing: ledger.editing, said: ledger.said }; // TIMESHEET-02 (Alex, 2026-11-24): the answer carries its `recording` too — one without it is a failure in words (timesheet02.test.ts); `tones: places, said: ledger.said` until then; EDIT-01 (2026-11-28): and its `editing`
+  const whole = { from: MON, to: WED, as_of: NOW.toISOString(), first_record: { day: MON }, rows: ledger.rows, sheet: ledger.sheet, tones: places, recording: ledger.recording, editing: ledger.editing, said: ledger.said, bookings: [] }; // TIMESHEET-02 (Alex, 2026-11-24): the answer carries its `recording` too — one without it is a failure in words (timesheet02.test.ts); `tones: places, said: ledger.said` until then; EDIT-01 (2026-11-28): and its `editing` · ROW-02 (2026-11-30) (PART 3): and its `bookings` — none in this period
   try {
     g.fetch = answers(whole);
     const ok = await readLedger(MON, WED);
     assert.equal(ok.ok, true);
     if (ok.ok) assert.deepEqual(ok.value.tones, places, 'as the rule built them, through the wire');
-    g.fetch = answers({ from: MON, to: WED, as_of: 'x', first_record: null, rows: [], sheet: [], tones: {}, recording: {}, editing: {}, said: {} }); // TIMESHEET-02 (Alex, 2026-11-24): with its `recording` — `tones: {}, said: {}` until then; EDIT-01 (2026-11-28): and its `editing`
+    g.fetch = answers({ from: MON, to: WED, as_of: 'x', first_record: null, rows: [], sheet: [], tones: {}, recording: {}, editing: {}, said: {}, bookings: [] }); // TIMESHEET-02 (Alex, 2026-11-24): with its `recording` — `tones: {}, said: {}` until then; EDIT-01 (2026-11-28): and its `editing` · ROW-02 (2026-11-30) (PART 3): and its `bookings`
     assert.equal((await readLedger(MON, WED)).ok, true, 'no plan uses an account: no place, and that is an answer');
     // Without them.
     g.fetch = answers({ from: MON, to: WED, as_of: 'x', first_record: null, rows: [], sheet: [], said: {} });

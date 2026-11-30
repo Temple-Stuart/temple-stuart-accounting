@@ -27,7 +27,7 @@ import { parseTimeOrNull } from '@/lib/operations/parseTime';
 // ONEOFF-01: the LINES-01 amount rule lives in one leaf now — this writer, its
 // sibling and the create route (which writes lines with the routine) read it.
 // INTAKE-01: it reaches the line's money through planMoney.ts, with the account.
-import { trimNullable } from '@/lib/operations/routineInput';
+import { lineActivityInput, lineMinutesInput, trimNullable } from '@/lib/operations/routineInput'; // ROW-02 (2026-11-30): and the line's activity and minutes rules, moved there word for word
 import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook } from '@/lib/operations/planMoney';
 import { loadPlanBook } from '@/lib/operations/loadPlanBook';
 import { loadAuthorizedRoutineStep } from '@/lib/operations/loadAuthorizedRoutineStep';
@@ -61,21 +61,11 @@ export async function PATCH(
     const body = await request.json();
     const data: Prisma.operations_routine_stepsUpdateInput = {};
 
+    // ROW-02 (Alex, 2026-11-30): the activity's rule lives in routineInput.ts (lineActivityInput) — its words and order as they stood here; the routines PATCH's split reads it too.
     if (body.activity !== undefined) {
-      const a = trimNullable(body.activity);
-      if (!a) {
-        return NextResponse.json(
-          { error: 'Validation', field: 'activity', message: 'activity cannot be empty' },
-          { status: 400 }
-        );
-      }
-      if (a.length > 200) {
-        return NextResponse.json(
-          { error: 'Validation', field: 'activity', message: 'activity exceeds 200 characters' },
-          { status: 400 }
-        );
-      }
-      data.activity = a;
+      const a = lineActivityInput(body.activity);
+      if ('error' in a) return NextResponse.json({ error: 'Validation', ...a.error }, { status: 400 });
+      data.activity = a.value;
     }
 
     if (body.sub_activity !== undefined) {
@@ -104,19 +94,11 @@ export async function PATCH(
       data.notes = trimNullable(body.notes);
     }
 
+    // ROW-02 (2026-11-30): the minutes' rule lives in routineInput.ts (lineMinutesInput) — null or '' clears; else a non-negative integer, in its words.
     if (body.duration_minutes !== undefined) {
-      if (body.duration_minutes === null || body.duration_minutes === '') {
-        data.duration_minutes = null;
-      } else {
-        const n = Number(body.duration_minutes);
-        if (!Number.isInteger(n) || n < 0) {
-          return NextResponse.json(
-            { error: 'Validation', field: 'duration_minutes', message: 'must be a non-negative integer' },
-            { status: 400 }
-          );
-        }
-        data.duration_minutes = n;
-      }
+      const m = lineMinutesInput(body.duration_minutes);
+      if ('error' in m) return NextResponse.json({ error: 'Validation', ...m.error }, { status: 400 });
+      data.duration_minutes = m.value;
     }
 
     if (body.step_order !== undefined) {

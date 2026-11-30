@@ -384,7 +384,7 @@ test('T4 the three notes that count rows count the sheet’s rows: the rows that
   assert.match(rules, /notRecorded: sheet\.filter\(\(row\) => wentOf\(row\) === NOT_RECORDED_WORDS\)\.length,/);
   assert.match(rules, /reversed: sheet\.reduce\(\(sum, row\) => sum \+ \(row\.match === null \? 0 : row\.match\.reversed\), 0\),/);
   assert.match(rules, /noLine: rows\.filter\(\(row\) => row\.budgetState !== 'matched'\)\.length,\n\s*doubled: rows\.filter\(\(row\) => row\.budgetState === 'doubled'\)\.length,/);
-  assert.doesNotMatch(rules, /missing\.size|const missing\b/, 'no second count over the budget lines'); assert.equal((rules.match(/\breadOccurrenceKey\(/g) ?? []).length, 1, 'the one reader of an occurrence’s key is called ONCE — to hold the open occurrences’ keys, never to count'); assert.match(rules, /for \(const o of input\.open\) \{\n\s*const read = readOccurrenceKey\(o\.sourceId\);/); // PASTE-03 (2026-11-28): the rule file reads an occurrence's key again — each open occurrence's, into the card's key for its line, so a line's cents are read as none there. It counts nothing: the note still counts the sheet's rows. 'readOccurrenceKey' was forbidden here outright until then
+  assert.doesNotMatch(rules, /missing\.size|const missing\b/, 'no second count over the budget lines'); assert.equal((rules.match(/\breadOccurrenceKey\(/g) ?? []).length, 2, 'the one reader of an occurrence’s key is called twice — to hold the open occurrences’ keys, and to read a booking line back to its routine — never to count'); assert.match(rules, /for \(const o of input\.open\) \{\n\s*const read = readOccurrenceKey\(o\.sourceId\);/); // PASTE-03 (2026-11-28): the rule file reads an occurrence's key again — each open occurrence's, into the card's key for its line, so a line's cents are read as none there. It counts nothing: the note still counts the sheet's rows. 'readOccurrenceKey' was forbidden here outright until then · ROW-02 (2026-11-30) (PART 3): bookingSharesOf reads a booking line back to its routine — ONCE until then
   assert.match(rules, /export const noStayWords = \(n: number\): string => `\$\{n\} row\$\{n === 1 \? '' : 's'\} on days no stay covers`;/);
 });
 
@@ -602,7 +602,7 @@ function fakeDb(rows: Readonly<Record<string, readonly unknown[]>>, calls: Call[
 
 test('T9 the answer function: `recording` rides the one answer after `tones` — nine keys — from the reads it already makes: no query added, removed, widened or reordered; it round-trips JSON', async () => {
   const a = code(ANSWER);
-  assert.match(a, /return \{ from, to, as_of: now\.toISOString\(\), first_record: firstRecord, rows: ledger\.rows, sheet: ledger\.sheet, tones: accountPlacesOf\(routineInputs\), recording: ledger\.recording, editing: ledger\.editing, said: ledger\.said \};/); // EDIT-01 (2026-11-28): `editing: ledger.editing` after `recording`
+  assert.match(a, /return \{ from, to, as_of: now\.toISOString\(\), first_record: firstRecord, rows: ledger\.rows, sheet: ledger\.sheet, tones: accountPlacesOf\(routineInputs\), recording: ledger\.recording, editing: ledger\.editing, said: ledger\.said, bookings \};/); // EDIT-01 (2026-11-28): `editing: ledger.editing` after `recording` · ROW-02 (2026-11-30) (PART 3): and `bookings`, last (`said: ledger.said };` until then)
   assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the nine reads'); // COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight (ledgerAnswer.ts); no other query added
   assert.doesNotMatch(a, /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw|\$transaction/, 'writes nothing');
   assert.match(code(ROUTE), /return NextResponse\.json\(await taskLedgerAnswerOf\(prisma, user\.id, \{ from, to \}, new Date\(\)\)\);/, 'the route’s code is unchanged');
@@ -627,7 +627,7 @@ test('T9 the answer function: `recording` rides the one answer after `tones` —
     operations_routines: ROUTINE_ROWS, planned_item_vendors: [], operations_stays: [], operations_stop_records: [RECORD_ROW], planned_item_links: [],
   }, calls);
   const answer = await taskLedgerAnswerOf(db, 'someone', { from: TUE, to: TUE }, NOW);
-  assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said'], 'ten keys: `recording` after `tones`, `editing` after it, before what is said'); // EDIT-01 (2026-11-28): `editing` after `recording` — nine until then
+  assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said', 'bookings'], 'eleven keys: `recording` after `tones`, `editing` after it, before what is said'); // EDIT-01 (2026-11-28): `editing` after `recording` — nine until then · ROW-02 (2026-11-30) (PART 3): `bookings` last — ten until then
   assert.deepEqual(answer.tones, { 'P-6150': 0, 'P-6200': 1, 'P-7450': 2 }, 'the accounts’ places, as they were — the lunch’s line and the market share one');
   assert.deepEqual(JSON.parse(JSON.stringify(answer)), answer, 'wire-shaped as built');
   assert.deepEqual(calls.map((c) => `${c.table}.${c.method}`), ['entities.findMany', 'chart_of_accounts.findMany', 'operations_routines.findMany', 'operations_routines.findMany', 'chart_of_sub_accounts.findMany', 'planned_item_vendors.findMany', 'operations_stays.findMany', 'operations_stop_records.findMany', 'operations_stop_records.findFirst', 'planned_item_links.findMany'], 'the reads, in their order — the loader’s (once an entity) among them'); // COALEVELS-01 (2026-11-27): the sub-accounts read stands after the roles read — the one read added; 'the same reads, in the same order' until then
@@ -655,13 +655,13 @@ test('T9 the read: the client carries `recording`; an answer without it, or whos
   const real = g.fetch;
   const answers = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   const tones = accountPlacesOf(ROUTINES);
-  const whole = { from: MON, to: WED, as_of: NOW.toISOString(), first_record: { day: MON }, rows: ledger.rows, sheet, tones, recording, editing: ledger.editing, said: ledger.said }; // EDIT-01 (2026-11-28): the answer carries its `editing` too
+  const whole = { from: MON, to: WED, as_of: NOW.toISOString(), first_record: { day: MON }, rows: ledger.rows, sheet, tones, recording, editing: ledger.editing, said: ledger.said, bookings: [] }; // EDIT-01 (2026-11-28): the answer carries its `editing` too · ROW-02 (2026-11-30) (PART 3): and its `bookings` — none in this period
   try {
     g.fetch = answers(whole);
     const ok = await readLedger(MON, WED);
     assert.equal(ok.ok, true);
     if (ok.ok) assert.deepEqual(ok.value.recording, recording, 'as the rule built it, through the wire');
-    g.fetch = answers({ from: MON, to: WED, as_of: 'x', first_record: null, rows: [], sheet: [], tones: {}, recording: {}, editing: {}, said: {} }); // EDIT-01 (2026-11-28): and its `editing`
+    g.fetch = answers({ from: MON, to: WED, as_of: 'x', first_record: null, rows: [], sheet: [], tones: {}, recording: {}, editing: {}, said: {}, bookings: [] }); // EDIT-01 (2026-11-28): and its `editing` · ROW-02 (2026-11-30) (PART 3): and its `bookings`
     assert.equal((await readLedger(MON, WED)).ok, true, 'an empty period: no row, no entry');
     // Without it.
     const { recording: _left, ...without } = whole;
@@ -801,7 +801,7 @@ test('T10 the section: the "record" chip in the WENT cell on every row whose ent
   // One cell per head word, in its order — TIMESHEET-02 added no column. TIMESHEET-04b (2026-11-27): twenty-three — the instagram-tag cell after vendor's, the notes cell after description's; 21 until then. COALEVELS-01 (2026-11-27): twenty-five — the region's and the location's cells; 23 until then.
   const cells = [...s.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
   assert.equal(cells.length, 30); // SHEET-03 (2026-11-29): thirty — the booking's four cells after BUDGET's; 26 until then · SHEET-02 (2026-11-29): twenty-six — the end-date, recurring and frequency cells in, the minutes' two out; 25 until then
-  assert.equal((s.match(/colSpan=\{LEDGER_COLUMNS\.length\}/g) ?? []).length, 4, 'the four rows beneath span every column shown'); // TIMEDAY-01 (Alex, 2026-11-24): both rows span the columns still shown, the same way — `/colSpan=\{LEDGER_HEAD_WORDS\.length\}/g`, 'the two rows beneath span every column', until then; SHEET-01 (2026-11-28): every column — the fold is gone; EDIT-01 (2026-11-28): and the open cell's line; EDIT-01 (2026-11-28) (PART 4): the ✕'s question beneath its row spans every column too — three until then
+  assert.equal((s.match(/colSpan=\{LEDGER_COLUMNS\.length\}/g) ?? []).length, 5, 'the four rows beneath, and the line under TOTAL, span every column shown'); // TIMEDAY-01 (Alex, 2026-11-24): both rows span the columns still shown, the same way — `/colSpan=\{LEDGER_HEAD_WORDS\.length\}/g`, 'the two rows beneath span every column', until then; SHEET-01 (2026-11-28): every column — the fold is gone; EDIT-01 (2026-11-28): and the open cell's line; EDIT-01 (2026-11-28) (PART 4): the ✕'s question beneath its row spans every column too — three until then · ROW-02 (2026-11-30) (PART 3): and the line under TOTAL — four until then
   assert.match(comments(SECTION), /TIMESHEET-02 \(Alex, 2026-11-24\): THE TIME SHEET, PART TWO — RECORD ON THE ROW\./);
   assert.match(comments(RULES), /TIMESHEET-02 \(Alex, 2026-11-24\) — THE TIME SHEET, PART TWO: RECORD ON THE ROW\./);
 });
@@ -811,7 +811,7 @@ test('T10 on top of TIMESHEET-03: the answer’s nine keys in order, `tones` bui
   const a = code(ANSWER);
   const returned = /return \{ ([^}]+) \};\n\}/.exec(a);
   if (returned === null) return assert.fail('the answer function ends on its return');
-  assert.deepEqual(returned[1].split(', ').map((part) => part.split(':')[0]), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said']); // EDIT-01 (2026-11-28): ten — `editing` after `recording`
+  assert.deepEqual(returned[1].split(', ').map((part) => part.split(':')[0]), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said', 'bookings']); // EDIT-01 (2026-11-28): ten — `editing` after `recording` · ROW-02 (2026-11-30) (PART 3): `bookings` last — eleven
   // `tones` is built as it was — by the places' own function over the routines already read, never by the rule.
   assert.match(a, /sheet: ledger\.sheet, tones: accountPlacesOf\(routineInputs\), recording: ledger\.recording, editing: ledger\.editing, said: ledger\.said/); // EDIT-01 (2026-11-28): `editing` after `recording`
   assert.deepEqual(accountPlacesOf(ROUTINES), { 'P-6150': 0, 'P-6200': 1, 'P-7450': 2 }, 'the fixture’s accounts: the lunch’s lines, the tea and the market share one; the stalls carry no code');

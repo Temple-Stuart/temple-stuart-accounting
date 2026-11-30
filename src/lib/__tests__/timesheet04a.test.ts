@@ -541,7 +541,7 @@ test('T8 the vendor law, read from its source: the directory route may hold ONE 
   }
 
   // The law's own words: clause 1's second exception, and what its ✔ line says of the directory.
-  assert.match(comments(LAW), /FOUR exceptions, each pinned to its shape:/); // ROW-01 (2026-11-29): the remove's delete is the fourth — /THREE exceptions, each pinned to its shape:/ until then · EDIT-03 (2026-11-29): the book move is the third — /TWO exceptions, each ONE write pinned to its shape:/ until then
+  assert.match(comments(LAW), /SIX exceptions, each pinned to its shape:/); // ROW-02 (2026-11-30) (PART 1): the split's carry and give are the fifth and sixth — /FOUR exceptions, each pinned to its shape:/ until then · ROW-01 (2026-11-29): the remove's delete is the fourth — /THREE exceptions, each pinned to its shape:/ until then · EDIT-03 (2026-11-29): the book move is the third — /TWO exceptions, each ONE write pinned to its shape:/ until then
   assert.match(comments(LAW), /TIMESHEET-04 \(Alex, 2026-11-27 — "tag is own column"\): the directory route's one update is a vendor's Instagram tag —/);
   assert.ok(code(LAW).includes("the vendor directory is created only by ${PV_DIRECTORY} (and, in a plan's book move, the target book's copy of a vendor the plan names — its own name and tag — by ${PV_REKEY_ROUTE} alone, EDIT-03), never deleted, and updated only there, once — a vendor’s Instagram tag alone, by id and the caller (TIMESHEET-04);")); // EDIT-03 (2026-11-29): the ✔ line names the book move's copy — '…created only by ${PV_DIRECTORY}, never deleted…' until then
 });

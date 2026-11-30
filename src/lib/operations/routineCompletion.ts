@@ -93,6 +93,30 @@ export async function removeCompletions(tx: Tx, input: { readonly userId: string
 }
 
 /**
+ * ROW-02 (Alex, 2026-11-29) — A DAY OF A PLAN SPLIT OFF. The plan's completions at the carried instants go with their days to the new routine
+ * (the routines PATCH's split, splitDays.ts) — here, because this file is the completions' one writer (TASKS-ONE-02). Each is re-pointed:
+ * routine_id the new routine, expected_at its instant there (the same one when the clock stays) — inside the caller's transaction with the
+ * plan held (lockRoutine); the new routine is the caller's own, created in it, so no target is occupied. Then each routine's last_completed_at
+ * is its latest completion's again (as an un-complete reads it). Nothing is created or deleted; the streaks stay as they stand (no number is
+ * invented for them). Answers every carried row before → after, for the audit.
+ */
+export async function carryCompletions(tx: Tx, input: { readonly userId: string; readonly from: string; readonly to: string; readonly carry: ReadonlyMap<number, Date> }) {
+  const rows = await tx.operations_routine_completions.findMany({ where: { routine_id: input.from, user_id: input.userId, expected_at: { in: [...input.carry.keys()].map((t) => new Date(t)) } } });
+  const carried: { readonly before: (typeof rows)[number]; readonly after: (typeof rows)[number] }[] = [];
+  for (const c of rows) {
+    const at = input.carry.get(c.expected_at.getTime());
+    if (at === undefined) throw new Error(`routineCompletion: completion ${c.id} was read at ${c.expected_at.toISOString()}, an instant the split does not carry`);
+    const after = await tx.operations_routine_completions.update({ where: { id: c.id }, data: { routine_id: input.to, expected_at: at } });
+    carried.push({ before: c, after });
+  }
+  if (carried.length > 0) {
+    await tx.operations_routines.update({ where: { id: input.from, user_id: input.userId }, data: { last_completed_at: await latestCompletedAt(tx, input.from, input.userId) } });
+    await tx.operations_routines.update({ where: { id: input.to, user_id: input.userId }, data: { last_completed_at: await latestCompletedAt(tx, input.to, input.userId) } });
+  }
+  return carried;
+}
+
+/**
  * Hold the routine's row for the rest of the transaction, so two writes to the
  * same routine's occurrence (two of its lines, say) take turns — each reads the
  * records the other committed, and the mirror holds. Scoped to the caller; a

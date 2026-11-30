@@ -97,7 +97,7 @@ import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { COVERS_BOTH_WORDS, COVERS_ONE_OFF_WORDS, COVERS_ORDER_WORDS, EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS, allDayTimeInput, canonicalZone, clockOfRule, clockOfTime, clockWords, compileFormToRRule, expandForward, isOnceRRule, sameClock, scheduleAnchor, withClock, zoneNotListedWords } from '@/lib/operations/rruleHelpers';
 import { RekeyRefused, rekeyOneOffDate, rekeyPlan, rekeyedWords, occupiedWords, type RekeyCounts, type RekeySchedule } from '@/lib/operations/routineRekey';
-import { lockRoutine, moveCompletions, removeCompletions } from '@/lib/operations/routineCompletion'; import { ENTITY_MOVES_ALONE_WORDS, MOVE_VENDOR_RACE_WORDS, MoveRefused, bookMove } from '@/lib/operations/bookMove'; import { bookWordOf } from '@/lib/operations/ledger'; import { DAY_LINKED_WORDS, REMOVE_ALONE_WORDS, RemoveRefused, linkedDaysOf, readRemoval, removeDays } from '@/lib/operations/removeDays'; import { asDate } from '@/lib/operations/stay'; // EDIT-03 (2026-11-29): the book move's plan and words, and the sheet's word for a book · ROW-01 (2026-11-29): the removal's plan and words, and a day as its @db.Date
+import { lockRoutine, moveCompletions, removeCompletions } from '@/lib/operations/routineCompletion'; import { ENTITY_MOVES_ALONE_WORDS, MOVE_VENDOR_RACE_WORDS, MoveRefused, bookMove } from '@/lib/operations/bookMove'; import { bookWordOf } from '@/lib/operations/ledger'; import { DAY_LINKED_WORDS, REMOVE_ALONE_WORDS, RemoveRefused, linkedDaysOf, readRemoval, removeDays } from '@/lib/operations/removeDays'; import { asDate } from '@/lib/operations/stay'; import { SPLIT_ALONE_WORDS, SplitRefused, changeCarriesMoney, readSplit, splitColumns, splitDays, splitRoutineName } from '@/lib/operations/splitDays'; import { carryCompletions } from '@/lib/operations/routineCompletion'; // EDIT-03 (2026-11-29): the book move's plan and words, and the sheet's word for a book · ROW-01 (2026-11-29): the removal's plan and words, and a day as its @db.Date · ROW-02 (2026-11-30): the split's plan and words, and the completions' carry — on this line so no line the registry cites moves
 import { movedWords, stopRecordRowOf, type StopRecordRow } from '@/lib/operations/stopRecord';
 import { parsePlaceInput } from '@/lib/operations/routineInput'; import { readLocationClass } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): the Location's rule — imported on this line so no line the registry cites above it moves
 import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook } from '@/lib/operations/planMoney';
@@ -262,6 +262,142 @@ export async function PATCH(
         payload: { before: existing, after: removed.routine, metadata: { removed: { day: ask.day, after: ask.after }, records: removed.records, vendor_rows: removed.vendorRows, completions: removed.completions } },
       });
       return NextResponse.json({ routine: removed.routine, removed: { day: ask.day, after: ask.after, records: removed.records.length, vendor_rows: removed.vendorRows.length, completions: removed.completions.length } });
+    }
+
+    // ROW-02 (Alex, 2026-11-29 — "there should also be the ability to delete all recurring moving forward, like how apple calendars has for
+    // recurring events"; HARD GATES 1 and 2) — A DAY OF A REPEATING PLAN, CHANGED: THIS DAY ONLY, OR THIS DAY AND EVERY DAY AFTER. A body
+    // { split: { day, reach, change } } carries nothing else (else 400). The change's times are read by this PATCH's own rule first; then ONE
+    // transaction, the plan locked, every read and check before the first write: the plan and its lines; every instant a row of the plan sits
+    // at; the change on the new routine's columns and its copy of the edited line, by this PATCH's rules and the line PATCH's (splitDays.ts
+    // splitColumns — the money read against the plan's book); the split's plan (splitDays — a one-off, a day it does not happen on, a day it
+    // happens on twice, every day after on its first day, a rule that skips the day: refused by name); a posting in Books linked to a moved
+    // instant → 409 by name, as the remove refuses it; a name another routine holds → 409 in the routines POST's words. Then the writes: the new
+    // routine — the plan's own columns, the change on them; its lines — the plan's active lines copied; the moved days' records, own-day vendor
+    // rows (the vendor law's fifth exception) and completions (their one writer) carried to it, line to line, at its instant there; a line whose
+    // vendor is the plan's every-day row given that vendor (the sixth exception — its own row on the day for this day only, an every-day row for
+    // every day after; the plan keeps its own); the plan — the day among its removed_days, or its end the day before; next_due_at read again on
+    // both. Nothing is deleted; a link is never moved. Audited after the commit: the plan before → after, every carried row before → after in its
+    // metadata, and the new routine as created.
+    if ('split' in body) {
+      if (Object.keys(body).length !== 1) return NextResponse.json({ error: 'Validation', field: 'split', message: SPLIT_ALONE_WORDS }, { status: 400 });
+      const read = readSplit((body as { split?: unknown }).split);
+      if (!read.ok) return NextResponse.json({ error: 'Validation', field: 'split', message: read.words }, { status: 400 });
+      const ask = read.ask;
+      // The change's times, by this PATCH's own rule (parseTimeOrNull) — its refusal is its own answer, before the transaction opens.
+      const times: { start?: Date | null; end?: Date | null } = {};
+      if (ask.change !== null && ask.change.to === 'routine') {
+        if ('start_time' in ask.change.body) { const r = parseTimeOrNull(ask.change.body.start_time, 'start_time'); if (r.error) return r.error; times.start = r.value; }
+        if ('end_time' in ask.change.body) { const r = parseTimeOrNull(ask.change.body.end_time, 'end_time'); if (r.error) return r.error; times.end = r.value; }
+      }
+      const split = () => prisma.$transaction(async (tx) => {
+        await lockRoutine(tx, id, user.id);
+        const plan = await tx.operations_routines.findFirst({ where: { id, user_id: user.id } });
+        if (!plan) throw new Error(`routines PATCH: routine ${id} is not the caller's — the route proved it and holds its lock`);
+        const lines = await tx.operations_routine_steps.findMany({ where: { routine_id: id, user_id: user.id, is_active: true }, orderBy: { step_order: 'asc' } });
+        // The routine's plans: itself and every line it has had — an archived line's rows are its days too (no copy carries them: they stay).
+        const lineIds = (await tx.operations_routine_steps.findMany({ where: { routine_id: id, user_id: user.id }, select: { id: true } })).map((s) => s.id);
+        const planOr = [{ routine_id: id }, ...(lineIds.length > 0 ? [{ step_id: { in: lineIds } }] : [])];
+        const linkOr = [{ target_kind: 'routine', target_id: id }, ...(lineIds.length > 0 ? [{ target_kind: 'routine_line', target_id: { in: lineIds } }] : [])];
+        // Every instant a row of the plan sits at — on a plan with no end, every day after reaches the last of them (splitDays.ts, as removeDays.ts).
+        const held = [
+          ...(await tx.operations_stop_records.findMany({ where: { user_id: user.id, OR: planOr }, select: { occurrence_at: true } })).map((r) => r.occurrence_at),
+          ...(await tx.planned_item_vendors.findMany({ where: { user_id: user.id, occurrence_at: { not: null }, OR: planOr }, select: { occurrence_at: true } })).map((v) => v.occurrence_at as Date),
+          ...(await tx.operations_routine_completions.findMany({ where: { routine_id: id, user_id: user.id }, select: { expected_at: true } })).map((c) => c.expected_at),
+          ...(await tx.planned_item_links.findMany({ where: { user_id: user.id, target_instant: { not: null }, OR: linkOr }, select: { target_instant: true } })).map((l) => l.target_instant as Date),
+        ];
+        // The change on the new routine's columns and lines — this PATCH's rules and the line PATCH's; the money against the plan's own book.
+        const book = changeCarriesMoney(ask.change) ? await loadPlanBook(tx, user.id, plan.entity_id) : null;
+        if (changeCarriesMoney(ask.change) && !book) throw new SplitRefused(404, 'entity_id', 'Not found');
+        const columns = splitColumns(plan, lines, ask, times, book);
+        if (!columns.ok) throw new SplitRefused(columns.status, columns.field, columns.words);
+        const parted = splitDays(plan, ask, columns.routine.schedule_rrule, held);
+        if (!parted.ok) throw new SplitRefused(400, 'split', parted.words);
+        // A posting in Books linked to a moved instant refuses the whole split by name — nothing written, nothing moved.
+        const linked = await tx.planned_item_links.findMany({ where: { user_id: user.id, OR: linkOr, target_instant: { in: [...parted.instants] } }, select: { target_instant: true } });
+        if (linked.length > 0) throw new SplitRefused(409, 'split', DAY_LINKED_WORDS(linkedDaysOf(linked.map((l) => l.target_instant as Date), plan.timezone)));
+        // The new routine's name — the plan's and its day; one another routine holds refuses the split, in the routines POST's own words.
+        const name = splitRoutineName(plan.name, ask);
+        if (name.length > 200) throw new SplitRefused(400, 'name', 'name exceeds 200 characters');
+        if (await tx.operations_routines.findFirst({ where: { user_id: user.id, name }, select: { id: true } })) throw new SplitRefused(409, 'name', 'a routine with this name already exists', 'Duplicate');
+        // What the moved days hold, read as it stands (the audit's before state) — the routine's own rows and its active lines', the lines copied.
+        const carriedFrom = [...parted.carry.keys()].map((t) => new Date(t));
+        const activeOr = [{ routine_id: id }, ...(lines.length > 0 ? [{ step_id: { in: lines.map((l) => l.id) } }] : [])];
+        const records = await tx.operations_stop_records.findMany({ where: { user_id: user.id, OR: activeOr, occurrence_at: { in: carriedFrom } } });
+        const vendorRows = await tx.planned_item_vendors.findMany({ where: { user_id: user.id, OR: activeOr, occurrence_at: { in: carriedFrom } } });
+        const everyDay = await tx.planned_item_vendors.findMany({ where: { user_id: user.id, OR: activeOr, occurrence_at: null } });
+        // The new routine: the plan's own columns, the change on them; its next due by the one expansion.
+        const target = parted.target;
+        const created = await tx.operations_routines.create({
+          data: {
+            user_id: user.id, entity_id: plan.entity_id, name, description: plan.description, schedule_rrule: target.rule, timezone: plan.timezone,
+            next_due_at: expandForward(target.rule, plan.timezone, now, 1, target.removedDays, scheduleAnchor(asDate(target.startDate)), target.endDate === null ? null : asDate(target.endDate))[0] ?? null,
+            ideal_time_label: plan.ideal_time_label, fail_threshold_minutes: plan.fail_threshold_minutes,
+            start_date: asDate(target.startDate), end_date: target.endDate === null ? null : asDate(target.endDate), removed_days: target.removedDays.map(asDate), covers_from: null, covers_to: null,
+            start_time: columns.routine.start_time, end_time: columns.routine.end_time, location: plan.location, latitude: plan.latitude, longitude: plan.longitude, is_active: plan.is_active,
+            budget_amount: columns.routine.money.amount, coa_code: columns.routine.money.coaCode, role: columns.routine.role, location_class: columns.routine.location_class, created_by: userEmail,
+          },
+        });
+        // Its lines: the plan's active lines, copied — the change on the edited one; each plan line's id → its copy's.
+        const lineMap = new Map<string, string>();
+        for (const l of columns.lines) {
+          const copy = await tx.operations_routine_steps.create({ data: { routine_id: created.id, user_id: user.id, entity_id: plan.entity_id, step_order: l.step_order, activity: l.activity, budget_amount: l.money.amount, coa_code: l.money.coaCode, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day, created_by: userEmail } });
+          lineMap.set(l.from, copy.id);
+        }
+        const lineOf = (stepId: string): string => { const to = lineMap.get(stepId); if (to === undefined) throw new Error(`routines PATCH: the split reads a row of line ${stepId}, a line it did not copy`); return to; };
+        const carryOf = (at: Date): Date => { const to = parted.carry.get(at.getTime()); if (to === undefined) throw new Error(`routines PATCH: the split reads a row at ${at.toISOString()}, an instant it does not carry`); return to; };
+        // The moved days' records, carried — the routine's to the new routine, a line's to its copy, each at its instant there.
+        const carriedRecords: { readonly before: StopRecordRow; readonly after: StopRecordRow }[] = [];
+        for (const r of records) {
+          const after = await tx.operations_stop_records.update({ where: { id: r.id }, data: { routine_id: r.routine_id === null ? null : created.id, step_id: r.step_id === null ? null : lineOf(r.step_id), occurrence_at: carryOf(r.occurrence_at) } });
+          carriedRecords.push({ before: stopRecordRowOf(r), after: stopRecordRowOf(after) });
+        }
+        // Their own-day vendor rows, carried the same way — routine_id, step_id and occurrence_at, by id, and nothing else (the vendor law's fifth exception).
+        const carriedVendors: { readonly before: (typeof vendorRows)[number]; readonly after: (typeof vendorRows)[number] }[] = [];
+        for (const v of vendorRows) {
+          const after = await tx.planned_item_vendors.update({ where: { id: v.id }, data: { routine_id: v.routine_id === null ? null : created.id, step_id: v.step_id === null ? null : lineOf(v.step_id), occurrence_at: carryOf(v.occurrence_at as Date) } });
+          carriedVendors.push({ before: v, after });
+        }
+        // A plan line whose vendor is its every-day row: the copy is given that vendor — its own row on the day for this day only, an every-day row
+        // for every day after — the row's vendor_id and its items, nothing else (the sixth exception). The plan keeps its own for its days.
+        const givenAt = ask.reach === 'day' ? parted.dayAt : null;
+        const given: { readonly from: (typeof everyDay)[number]; readonly row: (typeof everyDay)[number] }[] = [];
+        for (const e of everyDay) {
+          const row = await tx.planned_item_vendors.create({ data: { user_id: user.id, routine_id: e.routine_id === null ? null : created.id, step_id: e.step_id === null ? null : lineOf(e.step_id), occurrence_at: givenAt, vendor_id: e.vendor_id, items: e.items } });
+          given.push({ from: e, row });
+        }
+        // Their completions, carried by their one writer (TASKS-ONE-02: routineCompletion.ts).
+        const completions = await carryCompletions(tx, { userId: user.id, from: id, to: created.id, carry: parted.carry });
+        // The plan: the day among its removed days, or its end the day before — and next_due_at read again with them.
+        const removedDays = 'removedDays' in parted.plan ? parted.plan.removedDays : plan.removed_days;
+        const endDate = 'endDate' in parted.plan ? parted.plan.endDate : plan.end_date;
+        const next = expandForward(plan.schedule_rrule, plan.timezone, now, 1, removedDays, scheduleAnchor(plan.start_date), endDate)[0] ?? null;
+        const change = 'removedDays' in parted.plan ? { removed_days: parted.plan.removedDays.map(asDate) } : { end_date: asDate(parted.plan.endDate) };
+        const routine = await tx.operations_routines.update({ where: { id }, data: { ...change, next_due_at: next } });
+        return { routine, created, lines: lineMap.size, records: carriedRecords, vendorRows: carriedVendors, given, completions };
+      }, { timeout: 60000 });
+      let carried: Awaited<ReturnType<typeof split>>;
+      try {
+        carried = await split();
+      } catch (error) {
+        if (error instanceof SplitRefused) return error.status === 404 ? NextResponse.json({ error: 'Not found' }, { status: 404 }) : NextResponse.json({ error: error.label, field: error.field, message: error.words }, { status: error.status });
+        // The split's one create that can meet a unique key is the new routine's name (user_id, name) — taken by another edit meanwhile.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return NextResponse.json({ error: 'Duplicate', field: 'name', message: 'a routine with this name already exists' }, { status: 409 });
+        throw error;
+      }
+      // Audited after the commit, as this PATCH audits: the plan before → after with every carried row before → after, and the new routine as created.
+      await writeAuditLog({
+        actor: { user_id: user.id, email: userEmail, type: 'human_user' },
+        action: { type: 'operations_routine_updated', description: `Split ${ask.day}${ask.reach === 'after' ? ' and every day after' : ''} off routine "${existing.name}" into "${carried.created.name}"` },
+        target: { table: 'operations_routines', id: carried.routine.id },
+        payload: { before: existing, after: carried.routine, metadata: { split: { day: ask.day, reach: ask.reach, change: ask.change }, routine_id: carried.created.id, records: carried.records, vendor_rows: carried.vendorRows, vendors_given: carried.given, completions: carried.completions } },
+      });
+      await writeAuditLog({
+        actor: { user_id: user.id, email: userEmail, type: 'human_user' },
+        action: { type: 'operations_routine_created', description: `Created routine "${carried.created.name}" — split off "${existing.name}" on ${ask.day}${ask.reach === 'after' ? ', every day after with it' : ''}` },
+        target: { table: 'operations_routines', id: carried.created.id },
+        payload: { after: carried.created, metadata: { split_from: id, day: ask.day, reach: ask.reach, lines: carried.lines } },
+      });
+      return NextResponse.json({ routine: carried.routine, split: { day: ask.day, reach: ask.reach, routine: carried.created, lines: carried.lines, records: carried.records.length, vendor_rows: carried.vendorRows.length, vendors_given: carried.given.length, completions: carried.completions.length } });
     }
 
     // EDIT-03 (Alex, 2026-11-29) — HARD GATE 2: ENTITY moves the routine to another book (the header's paragraph). The book named is the

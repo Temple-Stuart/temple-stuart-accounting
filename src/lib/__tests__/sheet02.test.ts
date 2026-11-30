@@ -31,7 +31,7 @@ import { makePlan, patchRoutine } from '../../components/workbench/operations/le
 import {
   CELL_REACH_WORDS, EVERY_MONTHS_WORDS, FREQUENCY_FIELD_WORDS, FREQUENCY_KINDS, FREQUENCY_KIND_WORDS, FREQUENCY_ONE_TIME_WORDS, FREQUENCY_PICK_FIELDS, FREQUENCY_REACH_WORDS, MONTH_DAY_WORDS, YEAR_MONTH_WORDS,
   cellReachWords, frequencyPickOf, frequencyPickRule, frequencyRuleOf, frequencyUnreadWords, planNameTakenWords, recurringNextColumn, recurringTypedWords, requiredWords, type FrequencyPick,
-  EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_ROW_WORDS, boxTextOf, cellOpens, dayTypedWords, endDateBeforeWords, expenseInput, oneOffBody, planCellWrite, type LedgerEditingPlan,
+  EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_WHOLE_WORDS, boxTextOf, cellOpens, dayTypedWords, endDateBeforeWords, expenseInput, oneOffBody, planCellWrite, type LedgerEditingPlan,
   LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, ONE_TIME_WORDS,
   RECORD_CELLS, RECURRING_WORDS, TYPED_COLUMNS, VALUE_COLUMNS, cellWordsOf, columnKind, endDayOf, endOf, frequencyCellWords, headWordOf,
   ledgerCsv, ledgerOf, planMinutesOf, recordBody, recurringCellWords, routineClocksOf, routineSchedulesOf, type ExpenseValues, type LedgerInput,
@@ -318,9 +318,9 @@ test('P2-T1 the two routes, read as text: an empty end is a one-off’s start da
   // The registry's cites into the routes stand where the lines are: the POST :145, the PATCH :188, the DELETE :809 (SHEET-03, 2026-11-29: a booking's days grew the PATCH — :786 until then; :789 until this part).
   assert.match(code(CREATE_ROUTE).split('\n')[144] ?? '', /^export async function POST\(/);
   assert.match(code(PATCH_ROUTE).split('\n')[187] ?? '', /^export async function PATCH\(/);
-  assert.match(code(PATCH_ROUTE).split('\n')[808] ?? '', /^export async function DELETE\(/);
+  assert.match(code(PATCH_ROUTE).split('\n')[944] ?? '', /^export async function DELETE\(/); // ROW-02 (2026-11-30) (PART 1): the PATCH's split moved the DELETE :809 → :945 — [808] until then
   const expenses = TOOL_REGISTRY.find((t) => t.name === 'Expenses');
-  assert.ok(expenses && expenses.citation.includes('routines/[id]/route.ts:809 (DELETE)') && !expenses.citation.includes(':786 (DELETE)') && !expenses.citation.includes(':789 (DELETE)'));
+  assert.ok(expenses && expenses.citation.includes('routines/[id]/route.ts:945 (DELETE)') && !expenses.citation.includes(':809 (DELETE)') && !expenses.citation.includes(':786 (DELETE)') && !expenses.citation.includes(':789 (DELETE)'));
 });
 
 test('P2-T2 END DATE’s cell: typed on a one-off — a day sends the routines PATCH { end_date }, blank sends its START DATE, a day that is no day refused in the blank row’s words; the box opens with the day it prints; on a day of a repeating plan refused (REPEATING_ROW_WORDS), on a row with no plan in its entry’s words', () => {
@@ -335,7 +335,7 @@ test('P2-T2 END DATE’s cell: typed on a one-off — a day sends the routines P
   assert.deepEqual(cellOpens('endDate', LUNCH, ledger.recording[LUNCH.key], L), { refusal: null });
   // A day of a repeating plan: refused before any typing; handed to the write, the rule's error.
   const gym = rowOf('Morning Gym', '2027-04-06');
-  assert.deepEqual(cellOpens('endDate', gym, ledger.recording[gym.key], planOf(gym)), { refusal: REPEATING_ROW_WORDS('Morning Gym') });
+  assert.deepEqual(cellOpens('endDate', gym, ledger.recording[gym.key], planOf(gym)), { refusal: REPEATING_WHOLE_WORDS('Morning Gym', 'END DATE') }); // ROW-02 (2026-11-30) (PART 2): END DATE is the whole plan's — REPEATING_ROW_WORDS until then
   assert.throws(() => planCellWrite(gym, planOf(gym), 'endDate', '2027-04-09'), /END DATE on a day of the plan "Morning Gym" would change every day of it/);
   // A row with no plan: its entry's own sentence.
   const kiosk = rowOf('Kiosk', '2027-04-07');
@@ -550,11 +550,11 @@ test('P3-T4 a name another plan holds: the routines PATCH’s 409 on name said b
   assert.match(code(CELL_SAVES), /case 'plan': \{ const made = await makePlan\(write\.routineId, write\.body\); return made\.ok \? \{ ok: true \} : \{ ok: false, words: made\.nameTaken \? planNameTakenWords\(write\.type\) : made\.words \}; \}/);
 });
 
-test('P3-T5 on a day of a repeating plan RECURRING and FREQUENCY are refused (REPEATING_ROW_WORDS), as every plan cell is; on a row with no plan, in its entry’s words', () => {
+test('P3-T5 on a day of a repeating plan RECURRING and FREQUENCY open and ask which days (ROW-02, 2026-11-30 — refused in REPEATING_ROW_WORDS until then); handed to the write as a one-off’s they are its error, as every plan cell is; on a row with no plan, in its entry’s words', () => {
   assert.ok((PLAN_CELLS as readonly string[]).includes('recurring') && (PLAN_CELLS as readonly string[]).includes('frequency'));
   for (const [name, day] of [['Morning Gym', '2027-04-06'], ['Gym Membership', '2027-04-09'], ['Late Ferry', '2027-04-09']] as const) {
     const row = rowOf(name, day);
-    for (const column of ['recurring', 'frequency'] as const) assert.deepEqual(cellOpens(column, row, ledger.recording[row.key], planOf(row)), { refusal: REPEATING_ROW_WORDS(name) }, `${name} ${column}`);
+    for (const column of ['recurring', 'frequency'] as const) assert.deepEqual(cellOpens(column, row, ledger.recording[row.key], planOf(row)), { refusal: null }, `${name} ${column}`); // ROW-02 (2026-11-30) (PART 2): RECURRING and FREQUENCY open on a day of a repeating plan and ask which days (row02.test.ts) — { refusal: REPEATING_ROW_WORDS(name) } until then
     assert.throws(() => planCellWrite(row, planOf(row), 'frequency', 'FREQ=DAILY'), /FREQUENCY on a day of the plan .* would change every day of it/);
   }
   const kiosk = rowOf('Kiosk', '2027-04-07');

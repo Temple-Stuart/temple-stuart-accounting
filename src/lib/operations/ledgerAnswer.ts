@@ -1,10 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
-import { buildRoutineBudgetLines } from '@/lib/budget/days'; import { buildRoutineOpenLines } from '@/lib/budget/openLines'; // PASTE-03 (2026-11-28): the occurrences that carry no money — imported on this line so the two lines the registry cites below do not move
+import { buildBookingBudgetLines, buildRoutineBudgetLines } from '@/lib/budget/days'; import { buildRoutineOpenLines } from '@/lib/budget/openLines'; // PASTE-03 (2026-11-28): the occurrences that carry no money — imported on this line so the two lines the registry cites below do not move · ROW-02 (2026-11-30) (PART 3): and the booking rule, each booking's share of the period
 import { BudgetInputError, toReportAccount, toReportEntity, toRoutinePlanInput } from '@/lib/budget/reportInputs';
 import type { RoutineWords } from '@/lib/budget/planLines';
 import { loadRoutineBudgetInputs } from '@/lib/operations/routineBudgetInputs';
 import { LINKED_POSTING_SELECT } from '@/lib/calendar/postingAmount';
-import { accountPlacesOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule
+import { accountPlacesOf, bookingSharesOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
 import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord';
 import { plannedMinutesOf } from '@/lib/operations/supersession';
 import { stayRowOf } from '@/lib/operations/stay'; import { locationClassOf } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): a routine's stored Location, read by its one rule — imported on this line so the two lines the registry cites below do not move
@@ -18,7 +18,7 @@ import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/
  * other (the chart, the ONE loader per entity, the routine roles, the plan's vendors, the stays, the records in the
  * span's window with their plan's words, the first record, the occurrence links with each posting's lines), the words,
  * the accounts, the first record's day, ledgerOf, and the exact answer object the route serializes —
- * `{ from, to, as_of, first_record, rows, sheet, tones, recording, editing, said }` (sheet: TIMESHEET-01, 2026-11-24; tones: TIMESHEET-03, 2026-11-24; recording: TIMESHEET-02, 2026-11-24; editing: EDIT-01, 2026-11-28). RECORD_PLAN and its helpers (RecordRow, recordInputOf, HOUR_MS,
+ * `{ from, to, as_of, first_record, rows, sheet, tones, recording, editing, said, bookings }` (sheet: TIMESHEET-01, 2026-11-24; tones: TIMESHEET-03, 2026-11-24; recording: TIMESHEET-02, 2026-11-24; editing: EDIT-01, 2026-11-28; bookings: ROW-02, 2026-11-30). RECORD_PLAN and its helpers (RecordRow, recordInputOf, HOUR_MS,
  * DAY_MS, messageOf) moved with it (SUPERSEDE-00 decision 9); the registry's Time row cites RECORD_PLAN's two lines here.
  * SUPERSEDE-01c (Alex, 2026-11-08, ruling D): HOUR_MS retired; the records' window is stopRecord.ts recordsWindowOf. PASTE-03 (Alex, 2026-11-28): beside the Budget's lines the answer builds the occurrences that carry no money (budget/openLines.ts — the lines that name their account and no amount), once, over the routines it already read — no query added — and hands ledgerOf both, with the two builders' not-placed lists together.
  *
@@ -114,8 +114,8 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
   };
   const routineInputs = routineGroups.flatMap((group) => group.rows.map((row) => toRoutinePlanInput(row, bookOf(group.entityId, `the routines of entity ${group.entityId}`))));
   const built = buildRoutineBudgetLines(routineInputs, from, to);
-  // PASTE-03 (Alex, 2026-11-28): the occurrences that carry no money — of the lines that name their account and no amount — built ONCE, by the same expansion as the lines above, from the routines the loader already read.
-  const opened = buildRoutineOpenLines(routineInputs, from, to);
+  // PASTE-03 (Alex, 2026-11-28): the occurrences that carry no money — of the lines that name their account and no amount — built ONCE, by the same expansion as the lines above, from the routines the loader already read. ROW-02 (Alex, 2026-11-29) (PART 3): each booking's share of the period's days — the covered routines the loader already read, through SHEET-03's one split (days.ts buildBookingBudgetLines), ONCE, over the span; read by routine below (ledger.ts bookingSharesOf) and counted by TOTAL in place of a booking's price on its START DATE (its row keeps that price — the lines above). No query added. What the split cannot place — an amount not whole cents, or a code its book does not parse, both refused by the routes — has no share, and TOTAL counts none of it; its row, when its START DATE is in the span, carries no BUDGET either (the lines above list it).
+  const opened = buildRoutineOpenLines(routineInputs, from, to); const covered = routineInputs.filter((r) => r.covers !== null); const booked = buildBookingBudgetLines(covered, from, to);
   const routineWords = new Map<string, RoutineWords>(routineGroups.flatMap((group) => group.rows.map((row): [string, RoutineWords] => [row.id, {
     name: row.name,
     timezone: row.timezone,
@@ -166,8 +166,8 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     accounts: accounts.map((a) => ({ entityId: a.entityId, code: a.code, name: a.name })),
     books: books.map((b) => ({ id: b.id, entityType: b.entityType })),
   });
-  // TIMESHEET-01 (Alex, 2026-11-24): the answer gains ONE list, `sheet` — the table's rows; `rows` is as it was (/api/home-ledger reads it). TIMESHEET-03 (Alex, 2026-11-24, ruling B.5): and ONE key, `tones`, after `sheet` — each account's place among the accounts the caller's active plans use (ledger.ts accountPlacesOf), from the routines the loader already read (routineInputs, as planMinutesOf reads them above): no query is added, removed, widened or reordered. TIMESHEET-02 (Alex, 2026-11-24, rulings B and J.2): and ONE key, `recording`, after `tones` — what each sheet row's record form is given, by the row's key, built by the rule from what it already holds (ledger.ts ledgerOf): again no query is added, removed, widened or reordered. EDIT-01 (Alex, 2026-11-28): and ONE key, `editing`, after `recording` — what each sheet row's cells can change, by the row's key, built by the rule beside `recording` (ledger.ts ledgerOf); no query is added.
-  return { from, to, as_of: now.toISOString(), first_record: firstRecord, rows: ledger.rows, sheet: ledger.sheet, tones: accountPlacesOf(routineInputs), recording: ledger.recording, editing: ledger.editing, said: ledger.said };
+  // TIMESHEET-01 (Alex, 2026-11-24): the answer gains ONE list, `sheet` — the table's rows; `rows` is as it was (/api/home-ledger reads it). TIMESHEET-03 (Alex, 2026-11-24, ruling B.5): and ONE key, `tones`, after `sheet` — each account's place among the accounts the caller's active plans use (ledger.ts accountPlacesOf), from the routines the loader already read (routineInputs, as planMinutesOf reads them above): no query is added, removed, widened or reordered. TIMESHEET-02 (Alex, 2026-11-24, rulings B and J.2): and ONE key, `recording`, after `tones` — what each sheet row's record form is given, by the row's key, built by the rule from what it already holds (ledger.ts ledgerOf): again no query is added, removed, widened or reordered. EDIT-01 (Alex, 2026-11-28): and ONE key, `editing`, after `recording` — what each sheet row's cells can change, by the row's key, built by the rule beside `recording` (ledger.ts ledgerOf); no query is added. ROW-02 (Alex, 2026-11-29) (PART 3): and ONE key, `bookings`, last — each booking's share of the period's days, by routine (ledger.ts bookingSharesOf): what TOTAL counts.
+  const bookings = bookingSharesOf(booked.lines, routineWords, covered); return { from, to, as_of: now.toISOString(), first_record: firstRecord, rows: ledger.rows, sheet: ledger.sheet, tones: accountPlacesOf(routineInputs), recording: ledger.recording, editing: ledger.editing, said: ledger.said, bookings };
 }
 
 export type TaskLedgerAnswer = Awaited<ReturnType<typeof taskLedgerAnswerOf>>;

@@ -20,7 +20,7 @@ import { isOnceRRule } from '../operations/rruleHelpers';
 import { ONE_OFF_ROWS_OFF_DAY_WORDS, rekeyOneOffDate, type RekeySchedule } from '../operations/routineRekey';
 import type { StopRecordRow } from '../operations/stopRecord';
 import {
-  CELL_REACH_WORDS, FREQUENCY_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, NEW_TRIP_REACH_WORDS, PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, TRIP_REACH_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, tripCellWrite, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS,
+  CELL_REACH_WORDS, FREQUENCY_REACH_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, REPEATING_WHOLE_WORDS, END_AT_START_WORDS, ENTITY_ACCOUNT_REACH_WORDS, ENTITY_VENDOR_REACH_WORDS, dayTypedWords, ITEMS_CELL_NO_VENDOR_WORDS, NEW_TRIP_REACH_WORDS, PLACE_NEEDS_CITY_WORDS, REGION_NEEDS_COUNTRY_WORDS, TRIP_REACH_WORDS, itemsWritesRecord, requiredWords, timeTypedWords, tripCellWrite, LEDGER_COLUMNS, NEVER_OPENS_WORDS, NO_PLAN_LINE_WORDS, PLAN_CELLS, REPEATING_DATE_WORDS, REPEATING_ROW_WORDS, TAG_NEEDS_VENDOR_WORDS, TYPED_COLUMNS,
   boxTextOf, cellOpens, cellReachWords, ledgerOf, nextOpeningColumn, planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf,
   type LedgerEditingPlan, type LedgerInput, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow,
 } from '../operations/ledger';
@@ -259,7 +259,7 @@ test('X4 every typed cell opens on every kind of row, and every cell that cannot
   assert.deepEqual(refusedOf(rowOf('Laundry · 2027-03-04 15:00', THU, false)), { instagramTag: TAG_NEEDS_VENDOR_WORDS });
   // A repeating plan — its row ahead and its recorded row: DATE (its days are how it repeats), and — ROW-01 (2026-11-29): one row is one row — its own
   // cells and ENTITY, and, ahead, ITEMS on its every-day vendor (every cell saved but DATE until then).
-  const repeating = Object.fromEntries([...PLAN_CELLS, 'book'].map((c) => [c, REPEATING_ROW_WORDS('Morning Gym')]));
+  const repeating = { endDate: REPEATING_WHOLE_WORDS('Morning Gym', 'END DATE'), subAccountName: REPEATING_WHOLE_WORDS('Morning Gym', 'TYPE'), book: REPEATING_WHOLE_WORDS('Morning Gym', 'ENTITY'), coversFrom: REPEATING_ROW_WORDS('Morning Gym'), coversTo: REPEATING_ROW_WORDS('Morning Gym') }; // ROW-02 (2026-11-30) (PART 2): START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY ask which days (row02.test.ts); END DATE and ENTITY the whole plan's; COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then
   assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating, description: REPEATING_ROW_WORDS('Morning Gym') });
   assert.deepEqual(refusedOf(rowOf('Morning Gym', THU, true)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating }, 'its recorded row: ITEMS is its record’s note');
   // A charge: its record's cells say it needs a START; its items and its tag ask for a vendor.
@@ -506,7 +506,7 @@ test('X11 the routine PATCH moves a one-off’s rows with its date inside the re
     "field: dateMoved ? 'start_date' : 'start_time', message: \"cannot move the routine's history: a row already sits at a target instant",
   ], 'the block, for a date move too');
   assert.equal((patch.match(/rekeyOneOffDate\(/g) ?? []).length, 1, 'planned once, inside the transaction');
-  assert.equal((patch.match(/\.planned_item_vendors\.update\(/g) ?? []).length, 2, 'the vendor rows’ two writes — the rekey’s move and the book move’s re-point, each in the law’s shape'); // EDIT-03 (2026-11-29): the book move's re-point is the vendor law's third exception — 1 until then
+  assert.equal((patch.match(/\.planned_item_vendors\.update\(/g) ?? []).length, 3, 'the vendor rows’ three updates — the rekey’s move, the book move’s re-point and the split’s carry, each in the law’s shape'); // ROW-02 (2026-11-30) (PART 1): the split's carry of a moved day's own row is the vendor law's fifth exception — 2 until then · EDIT-03 (2026-11-29): the book move's re-point is the vendor law's third exception — 1 until then
   assert.equal((patch.match(/\.planned_item_links\.update\(/g) ?? []).length, 1, 'the links’ one move — the law’s one shape');
   assert.match(code(ROUTINE_ROUTE), /import \{ RekeyRefused, rekeyOneOffDate, rekeyPlan, rekeyedWords, occupiedWords, type RekeyCounts, type RekeySchedule \} from '@\/lib\/operations\/routineRekey';/);
 });

@@ -106,3 +106,23 @@ export function parsePlaceInput(raw: { location?: unknown; latitude?: unknown; l
   if (lon !== null && (lon < -180 || lon > 180)) return { error: { field: 'longitude', message: 'longitude is between -180 and 180' } };
   return { value: { location, latitude: lat, longitude: lon } };
 }
+
+/**
+ * ROW-02 (Alex, 2026-11-30 — his yes to moving them): the line PATCH's own two rules (routines/steps/[stepId]/route.ts), moved here word for
+ * word and in their order, so that route and the routines PATCH's split (a day's change, on its copy of the line) read the one rule each. A
+ * line's activity: trimmed; blank refused; at most 200 characters.
+ */
+export function lineActivityInput(v: unknown): { value: string } | { error: InputRefusal } {
+  const a = trimNullable(v);
+  if (!a) return { error: { field: 'activity', message: 'activity cannot be empty' } };
+  if (a.length > 200) return { error: { field: 'activity', message: 'activity exceeds 200 characters' } };
+  return { value: a };
+}
+
+/** ROW-02 (2026-11-30): a line's minutes — null or '' clears them; else a non-negative integer (the line PATCH's rule, moved here word for word). */
+export function lineMinutesInput(v: unknown): { value: number | null } | { error: InputRefusal } {
+  if (v === null || v === '') return { value: null };
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0) return { error: { field: 'duration_minutes', message: 'must be a non-negative integer' } };
+  return { value: n };
+}
