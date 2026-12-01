@@ -410,7 +410,7 @@ const sheetOf = (plan: RoutinePlanInput): Sheet => {
   const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
   return ledgerOf({
     from: MON, to: FRI, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
-    routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, false]]), clocks: routineClocksOf([plan]),
+    lineItems: new Map([...words.steps.keys()].map((id): [string, null] => [id, null])) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, false]]), clocks: routineClocksOf([plan]),
     schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors: [], places: new Map([[plan.id, null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
     accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }, { entityId: 'P', code: '6450', name: 'Ferries' }], books: [{ id: 'P', entityType: 'personal' }],
   });
@@ -519,7 +519,7 @@ test('P2-T2 the answers: each of the six two buttons — this day only, then thi
   assert.deepEqual(dayCellAsk(fri.row, fri.plan, 'frequency', 'FREQ=WEEKLY;BYDAY=FR'), { ok: true, question: QUESTION(FRI), answers: [{ reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: split(FRI, 'after', cadence) }] });
   assert.deepEqual(readSplit({ day: FRI, reach: 'after', change: cadence }), { ok: true, ask: { day: FRI, reach: 'after', change: cadence } });
   // Nothing else asks: every other cell, a one-off's cells, a row with no plan.
-  const asking: readonly TypedColumn[] = [...DAY_CELLS, 'recurring', 'frequency'];
+  const asking: readonly TypedColumn[] = [...DAY_CELLS, 'recurring', 'frequency', 'description']; // ITEMS-01 (2026-12-01): and ITEMS — kept nowhere, on a plan with a line, they are the line's and ask which days (items01 P2-I3); the eight until then
   for (const column of TYPED_COLUMNS.filter((c) => !asking.includes(c))) assert.equal(dayCellAsk(fri.row, fri.plan, column, 'x'), null, column);
   assert.equal(dayCellAsk(fri.row, { ...fri.plan, once: true }, 'start', '09:30'), null, 'a one-off writes itself');
   assert.equal(dayCellAsk(fri.row, { plan: false, words: 'no plan line' }, 'start', '09:30'), null, 'no plan'); // ROWPLACE-01 (2026-11-30): the entry carries no trip — `trip: null` beside its words until then
@@ -567,7 +567,7 @@ test('P2-T4 END DATE, ENTITY and the TYPE of a plan with no line of its own are 
   };
   const rest = { date: REPEATING_DATE_WORDS('Morning Swim'), coversFrom: REPEATING_ROW_WORDS('Morning Swim'), coversTo: REPEATING_ROW_WORDS('Morning Swim'), description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS };
   const whole = { endDate: REPEATING_WHOLE_WORDS('Morning Swim', 'END DATE'), book: REPEATING_WHOLE_WORDS('Morning Swim', 'ENTITY') };
-  assert.deepEqual(refusedOn(SWIM_SHEET, FRI), { ...rest, ...whole }, 'with its line: the six, RECURRING and FREQUENCY open with no refusal');
+  const { description: itemsRefused, ...lined } = rest; assert.equal(itemsRefused, ITEMS_CELL_NO_VENDOR_WORDS); assert.deepEqual(refusedOn(SWIM_SHEET, FRI), { ...lined, ...whole }, 'with its line: the six, RECURRING, FREQUENCY and ITEMS open with no refusal'); // ITEMS-01 (2026-12-01): ITEMS kept nowhere, on a plan with a line, are the line's — they open and ask which days; refused in ITEMS_CELL_NO_VENDOR_WORDS (`{ ...rest, ...whole }`) until then
   assert.deepEqual(refusedOn(BARE_SHEET, FRI), { ...rest, ...whole, subAccountName: REPEATING_WHOLE_WORDS('Morning Swim', 'TYPE') }, 'with none: its TYPE is its name');
   assert.deepEqual([refusedOn(SWIM_SHEET, MON), refusedOn(BARE_SHEET, MON)], [refusedOn(SWIM_SHEET, FRI), refusedOn(BARE_SHEET, FRI)], 'the first day the same');
   // None asks; TYPE with no line never reaches the question (the frame asks the refusal first — P2-T7) and throws by name if it did.
@@ -700,7 +700,7 @@ const periodOf = (from: string, to: string): { readonly rows: readonly LedgerShe
   const opened = buildRoutineOpenLines([...PLANS], from, to);
   const ledger = ledgerOf({
     from, to, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
-    routines: PLAN_WORDS, roles: new Map(PLANS.map((p): [string, string] => [p.id, p.role])), locations: new Map(PLANS.map((p): [string, null] => [p.id, null])),
+    lineItems: new Map([...PLAN_WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: PLAN_WORDS, roles: new Map(PLANS.map((p): [string, string] => [p.id, p.role])), locations: new Map(PLANS.map((p): [string, null] => [p.id, null])),
     once: new Map(PLANS.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), subAccounts: [], minutes: planMinutesOf(PLANS),
     vendors: [], places: new Map(PLANS.map((p): [string, null] => [p.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }], books: [{ id: 'P', entityType: 'personal' }],
   });
@@ -778,9 +778,9 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   const db0 = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
   const ROWS = [
     { id: 'swim', name: 'Morning Swim', role: 'place', location_class: null, place: null, is_active: true, start_date: db0(MON), end_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: SWIM_RULE, timezone: ZONE, start_time: time('07:00'), end_time: time('08:00'),
-      steps: [{ id: 'swim-line', is_active: true, budget_amount: 12.5, coa_code: '6400', step_order: 0, activity: 'Morning Swim', time_of_day: null, duration_minutes: 60 }] },
+      steps: [{ id: 'swim-line', is_active: true, budget_amount: 12.5, coa_code: '6400', step_order: 0, activity: 'Morning Swim', time_of_day: null, duration_minutes: 60, items: null }] }, // ITEMS-01 (2026-12-01): the line's own ITEMS (none), as the database hands them — the roles read selects each active line's
     { id: 'hostel', name: 'Harbor Hostel · 2027-03-03 15:00', role: 'place', location_class: null, place: null, is_active: true, start_date: db0(WED), end_date: db0(WED), removed_days: [], covers_from: db0(WED), covers_to: db0('2027-03-10'), budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;COUNT=1;BYHOUR=15;BYMINUTE=0', timezone: ZONE, start_time: time('15:00'), end_time: null,
-      steps: [{ id: 'hostel-line', is_active: true, budget_amount: 100, coa_code: '6400', step_order: 0, activity: 'Harbor Hostel', time_of_day: null, duration_minutes: null }] },
+      steps: [{ id: 'hostel-line', is_active: true, budget_amount: 100, coa_code: '6400', step_order: 0, activity: 'Harbor Hostel', time_of_day: null, duration_minutes: null, items: null }] }, // ITEMS-01 (2026-12-01): the line's own ITEMS (none), as the database hands them — the roles read selects each active line's
   ];
   const tables: Readonly<Record<string, readonly unknown[]>> = {
     entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], chart_of_accounts: [{ id: 'acct-6400', entity_id: 'P', code: '6400', name: 'Travel', account_type: 'expense', balance_type: 'D' }], chart_of_sub_accounts: [],

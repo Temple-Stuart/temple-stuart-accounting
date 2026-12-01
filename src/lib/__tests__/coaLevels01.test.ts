@@ -516,7 +516,7 @@ const PLAN_RECORDS: LedgerRecordInput[] = [
 const PLAN_PLACES = new Map<string, string | null>([['supper', 'Harborview, Eastmarch, Ruritania'], ['climb', 'Harborview, Eastmarch, Ruritania'], ['print', 'Harborview, Eastmarch, Ruritania'], ['kiosk', null]]); // ROWPLACE-01 (2026-11-30): each routine's own place — PLAN_STAYS, a trip from D2, until then
 const planBuilt = buildRoutineBudgetLines(PLANS, D1, D3);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({
-  from: D1, to: D3, now: SHEET_NOW, records: PLAN_RECORDS, links: [], lines: planBuilt.lines, open: [], notPlaced: planBuilt.notPlaced, routines: PLAN_WORDS, // PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here
+  from: D1, to: D3, now: SHEET_NOW, records: PLAN_RECORDS, links: [], lines: planBuilt.lines, open: [], notPlaced: planBuilt.notPlaced, lineItems: new Map([...PLAN_WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: PLAN_WORDS, // PASTE-03 (2026-11-28): the input says its open occurrences — the lines that name their account and no amount; none here
   roles: new Map(PLANS.map((r): [string, string] => [r.id, r.role])), once: new Map(PLANS.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), locations: PLAN_LOCATIONS, subAccounts: PLAN_SUBS, minutes: planMinutesOf(PLANS), vendors: [], places: PLAN_PLACES, // EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it // ROWPLACE-01 (2026-11-30): `places` in place of `stays`
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Recreation' }, { entityId: 'B', code: '6400', name: 'Printing' }],
   books: [{ id: 'P', entityType: 'personal' }, { id: 'B', entityType: 'sole_prop' }], ...over,
@@ -888,7 +888,7 @@ test('G11 the answer reads NINE — the caller’s active sub-accounts beside th
   assert.equal(countOf(a, /db\.[a-z_]+\.(findMany|findFirst)\(/g), 8); // ROWPLACE-01 (2026-11-30): eight — the stays read gone (a row's place is its routine's own, read with the roles); 9 until then
   assert.match(a, /db\.chart_of_sub_accounts\.findMany\(\{ where: \{ userId: userId, is_archived: false \}, select: \{ account_id: true, code: true, name: true \} \}\),/);
   assert.match(a, /select: \{ id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true \},/);
-  assert.match(a, /db\.operations_routines\.findMany\(\{ where: \{ user_id: userId \}, select: \{ id: true, role: true, location_class: true, place: true \} \}\),/); // ROWPLACE-01 (2026-11-30): and the routine's own place — `location_class: true }` until then
+  assert.match(a, /db\.operations_routines\.findMany\(\{ where: \{ user_id: userId \}, select: \{ id: true, role: true, location_class: true, place: true, steps: \{ where: \{ is_active: true \}, select: \{ id: true, items: true \} \} \} \}\),/); // ROWPLACE-01 (2026-11-30): and the routine's own place — `location_class: true }` until then · ITEMS-01 (2026-12-01): and each active line's id and its own ITEMS, in the same read — `place: true } }` until then
   assert.match(a, /locations: new Map\(roles\.map\(\(r\) => \[r\.id, locationClassOf\(r\.location_class, `routine \$\{r\.id\}`\)\]\)\),\n\s*subAccounts,/);
   assert.match(a, /return \{ entityId: account\.entityId, code: account\.code, sub: s\.code, name: s\.name \};/);
   assert.doesNotMatch(a, /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw|\$transaction/, 'writes nothing');
@@ -909,7 +909,7 @@ test('G11 the answer reads NINE — the caller’s active sub-accounts beside th
   };
   const routineRow = (locationClass: string | null) => ({ // ROWPLACE-01 (2026-11-30): the row says its own place (none) — the roles read selects place
     id: 'supper', name: 'Supper', role: 'place', location_class: locationClass, place: null, is_active: true, end_date: null, start_date: null, removed_days: [], covers_from: null, covers_to: null, budget_amount: null, coa_code: null, schedule_rrule: 'FREQ=DAILY;BYHOUR=19;BYMINUTE=0', timezone: EAT, start_time: null, end_time: null,
-    steps: [{ id: 'curry', is_active: true, budget_amount: 9, coa_code: '6150', step_order: 1, activity: 'Curry', time_of_day: null, duration_minutes: null }],
+    steps: [{ id: 'curry', is_active: true, budget_amount: 9, coa_code: '6150', step_order: 1, activity: 'Curry', time_of_day: null, duration_minutes: null, items: null }], // ITEMS-01 (2026-12-01): the line's own ITEMS (none), as the database hands them — the roles read selects each active line's
   });
   const tables = (over: { readonly location?: string | null; readonly subs?: readonly unknown[] } = {}) => ({
     entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }],

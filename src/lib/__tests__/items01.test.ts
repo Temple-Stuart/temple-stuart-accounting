@@ -9,6 +9,14 @@
  * its own (ITEMS_ON_LINE_WORDS) — each by name before any write, the trigger's tag a race answered 409; the routines PATCH's split and the move
  * copy a line's items with the line.
  *
+ * PART 2 — A RECURRING ROW'S ITEMS ON EVERY DAY (the sheet, the cell, the form). The answer's roles read selects each active line's id and own
+ * ITEMS (ledgerAnswer.ts — LedgerInput.lineItems). A row prints its line's ITEMS, else its vendor row's at its grain — never both, thrown by name — and
+ * says where they are kept (itemsAt). The ITEMS cell: the record's stand first; ITEMS are the line's on a row whose line keeps them, and on a day of a
+ * repeating plan with a line of its own whose ITEMS are kept nowhere yet (itemsOnLine) — on a repeating plan the cell asks this day only or this day
+ * and every day after (dayCellAsk: the split with the line's { items }, or on the first day the line PATCH), on a one-off it writes the line; else as
+ * before. "+ expense": a recurring row's ITEMS are its line's — no VENDOR needed, in the create body's line, none on the vendor write; the record's
+ * ITEMS the typed text when its first day takes one, read first in the record's words. A first record opens with the line's ITEMS (rowDraftOf).
+ *
  * The pure rules are DRIVEN; the migration, the schema and the routes are read from source with comments stripped (TEST-TRUTH-01) — no database,
  * no request, no clock: what a database does with the migration is not this file's to say. Made-up names only ("Harbor Diner", "Gull Grill",
  * ITEMS "Supper"), 2027 days.
@@ -24,6 +32,18 @@ import {
 } from '../operations/planVendor';
 import { parseLineInput, parseLinesInput } from '../operations/routineInput';
 import { LINE_CHANGE_KEYS, readSplit, splitColumns, type SplitAsk, type SplitPlanLine, type SplitPlanRow } from '../operations/splitDays';
+import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
+import { buildRoutineOpenLines } from '../budget/openLines';
+import type { RoutineWords } from '../budget/planLines';
+import {
+  CHANGE_DAY_QUESTION, CHANGE_DAY_WORDS, EMPTY_EXPENSE, ITEMS_CELL_NO_VENDOR_WORDS, ITEMS_PLANNED_NO_VENDOR_WORDS, NOTE_CONTROL_WORDS, NOTE_LONG_WORDS, ONE_TIME_WORDS, PLANNED_WORD,
+  REMOVE_DAYS_AFTER_WORDS, REPEATING_ROW_WORDS, cellOpens, dayCellAsk, descriptionOf, expenseInput, itemsOnLine, itemsWritesRecord, ledgerOf, oneOffBody, planCellWrite, planMinutesOf,
+  recordBody, routineClocksOf, routineSchedulesOf, rowDraftOf, vendorBody,
+  type DaySplitChange, type ExpenseDraft, type LedgerEditingPlan, type LedgerInput, type LedgerPlanRow, type LedgerRecordInput, type LedgerSheetRow, type LedgerVendorRow, type PlanCellWrite,
+} from '../operations/ledger';
+import { NOTE_MAX, NOT_RECORDED_WORDS } from '../operations/stopRecord';
+import { isOnceRRule } from '../operations/rruleHelpers';
+import { taskLedgerAnswerOf } from '../operations/ledgerAnswer';
 
 const MIGRATION_DIR = '20261201120000_items_01_line_items';
 const MIGRATION = `prisma/migrations/${MIGRATION_DIR}/migration.sql`;
@@ -275,4 +295,307 @@ test('P1-I7 the move copies each line’s own ITEMS with it, beside its notes �
   assert.ok(src.includes("include: { steps: { where: { is_active: true }, orderBy: { step_order: 'asc' } } },"), 'the lines read whole');
   const copy = src.slice(src.indexOf('await tx.operations_routine_steps.createMany({'));
   inOrder(copy.slice(0, copy.indexOf('}))')), ['activity: s.activity,', 'notes: s.notes,', 'items: s.items,', 'created_by: userEmail,'], 'the copy');
+});
+
+// ── PART 2 — A RECURRING ROW'S ITEMS ON EVERY DAY: THE SHEET, THE CELL, THE FORM ──
+
+const LEDGER_RULES = 'src/lib/operations/ledger.ts';
+const ANSWER = 'src/lib/operations/ledgerAnswer.ts';
+const FORM = 'src/components/workbench/operations/ledger/ExpenseForm.tsx';
+const SECTION = 'src/components/workbench/operations/ledger/LedgerSection.tsx';
+const SAVES = 'src/components/workbench/operations/ledger/cellSaves.ts';
+const PASTE = 'src/lib/operations/pasteRows.ts';
+const MON = '2027-03-01'; // the plan's first day
+const TUE = '2027-03-02';
+const WED = '2027-03-03';
+const THU = '2027-03-04';
+/** The clock: the Friday before — every row ahead. */
+const AHEAD = new Date('2027-02-26T12:00:00.000Z');
+/** The clock: Wednesday noon — Monday's and Tuesday's suppers past, Wednesday's and Thursday's ahead. */
+const MIDWEEK = new Date('2027-03-03T12:00:00.000Z');
+const ONCE_RULE = 'FREQ=DAILY;COUNT=1;BYHOUR=20;BYMINUTE=30;BYSECOND=0';
+/** A routine's clock as the database's @db.Time reads into JSON. */
+const timeJson = (hhmm: string): string => `1970-01-01T${hhmm}:00.000Z`;
+const supperAt = (day: string): string => `${day}T20:30:00.000Z`;
+/** Harbor Diner — daily, 20:30 to 21:30, from Monday 2027-03-01, with a line of its own: 12.00 on Meals, an hour. */
+const supperPlan = (over: Partial<RoutinePlanInput> = {}): RoutinePlanInput => ({
+  id: 'supper', name: 'Harbor Diner', scheduleRrule: SUPPER_RULE, entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: MON, endDate: null, covers: null, removedDays: [],
+  budgetAmount: null, coaCode: null, steps: [{ id: 'supper-line', stepOrder: 0, budgetAmount: 12, coaCode: '6150', durationMinutes: 60, timeOfDay: null }],
+  startTime: timeJson('20:30'), endTime: timeJson('21:30'), role: 'place', ...over,
+});
+/** Gull Grill on Harbor Diner — for every day (null) or one day's supper — with its planned items, or none; on the line, or (null) on a plan with none. */
+const gull = (occurrence: string | null, items: string | null, stepId: string | null = 'supper-line'): LedgerVendorRow => ({
+  id: `pv-${occurrence ?? 'every'}`, routine_id: stepId === null ? 'supper' : null, step_id: stepId, task_id: null, occurrence_at: occurrence === null ? null : new Date(occurrence), items,
+  vendor: { id: 'v-gull', vendor_name: 'Gull Grill', entity_id: 'P', instagram_tag: null },
+  routine: stepId === null ? { name: 'Harbor Diner', timezone: ZONE } : null,
+  step: stepId === null ? null : { activity: 'Harbor Diner', routine_id: 'supper', routine: { name: 'Harbor Diner', timezone: ZONE } },
+  task: null,
+});
+type Sheet = ReturnType<typeof ledgerOf>;
+/** Monday to Thursday on the sheet: the plan, its line's own ITEMS as read, its vendor rows, the clock. */
+const sheetOf = (plan: RoutinePlanInput, lineItems: string | null, vendors: readonly LedgerVendorRow[] = [], now: Date = AHEAD, over: Partial<LedgerInput> = {}): Sheet => {
+  const built = buildRoutineBudgetLines([plan], MON, THU);
+  const opened = buildRoutineOpenLines([plan], MON, THU);
+  const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
+  return ledgerOf({
+    from: MON, to: THU, now, records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, isOnceRRule(plan.scheduleRrule)]]),
+    clocks: routineClocksOf([plan]), schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors, places: new Map([[plan.id, null]]),
+    lineItems: new Map(plan.steps.map((s): [string, string | null] => [s.id, lineItems])),
+    accounts: [{ entityId: 'P', code: '6150', name: 'Meals' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
+  });
+};
+/** Harbor Diner's plan row on a day, and its plan entry. */
+const rowOn = (s: Sheet, day: string): { readonly row: LedgerPlanRow; readonly plan: LedgerEditingPlan } => {
+  const row = s.sheet.find((r): r is LedgerPlanRow => r.id === null && r.day === day) ?? assert.fail(`no plan row on ${day}`);
+  const plan = s.editing[row.key];
+  if (!plan.plan) return assert.fail(`${row.key} has no plan`);
+  return { row, plan };
+};
+/** A plan row's ITEMS as printed, and where they are kept. */
+const itemsIn = (s: Sheet): (readonly [string, string | null, string | null])[] => s.sheet.map((r) => (r.id === null ? ([r.day, r.plannedItems, r.itemsAt] as const) : assert.fail(`${r.key}: a recorded row`)));
+const lineWrite = (items: string | null): DaySplitChange => ({ to: 'line', lineId: 'supper-line', body: { items } });
+const splitOf = (day: string, reach: 'day' | 'after', change: DaySplitChange): PlanCellWrite => ({ to: 'split', routineId: 'supper', day, reach, change });
+const thrown = (run: () => unknown): string => { try { run(); } catch (error) { return error instanceof Error ? error.message : String(error); } return assert.fail('it did not throw'); };
+
+// ── PART 2 · I1 THE READ ─────────────────────────────────────────────────────
+
+test('P2-I1 the read: the answer’s roles read selects each active line’s id and own ITEMS — the same read, no query added; LedgerInput gains lineItems after places; over a stand-in client a line’s ITEMS ride the answer on every day of its plan; a line handed without them is thrown by name, never printed blank', async () => {
+  const a = code(ANSWER);
+  assert.equal(count(a, 'db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }),'), 1, 'the roles read: its active lines’ id and own ITEMS beside its place');
+  assert.equal(count(a, 'lineItems: new Map(roles.flatMap((r) => r.steps.map((s): [string, string | null] => [s.id, s.items]))),'), 1, 'handed to the rule by line id');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'eight reads, as before');
+  assert.equal(linesOf(ANSWER).length, 185, 'the file’s length — the registry cites :42 and :43');
+  assert.match(linesOf(ANSWER)[41], /start_time: true, end_time: true/, ':42');
+  assert.match(linesOf(ANSWER)[42], /duration_minutes: true/, ':43');
+  assert.match(code(LEDGER_RULES), /readonly places: ReadonlyMap<string, string \| null>;\n\s*readonly lineItems: ReadonlyMap<string, string \| null>;\n\s*readonly accounts: readonly LedgerAccount\[\];/);
+  // Over a stand-in client: the rows as the client reads them — one routine row serves the loader's read and the roles read.
+  const time = (hhmm: string): Date => new Date(timeJson(hhmm));
+  const line = { id: 'supper-line', is_active: true, budget_amount: 12, coa_code: '6150', step_order: 0, activity: 'Harbor Diner', time_of_day: null, duration_minutes: 60, items: 'Supper' as string | undefined };
+  const routineRow = (steps: readonly (typeof line)[]) => ({
+    id: 'supper', name: 'Harbor Diner', role: 'place', location_class: null, place: null, is_active: true, start_date: new Date(`${MON}T00:00:00.000Z`), end_date: null, removed_days: [], covers_from: null, covers_to: null,
+    budget_amount: null, coa_code: null, schedule_rrule: SUPPER_RULE, timezone: ZONE, start_time: time('20:30'), end_time: time('21:30'), steps,
+  });
+  const answerWith = (routine: ReturnType<typeof routineRow>) => {
+    const tables: Readonly<Record<string, readonly unknown[]>> = {
+      entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], chart_of_accounts: [{ id: 'acct-6150', entity_id: 'P', code: '6150', name: 'Meals', account_type: 'expense', balance_type: 'D' }], chart_of_sub_accounts: [],
+      operations_routines: [routine], planned_item_vendors: [], operations_stop_records: [], planned_item_links: [],
+    };
+    const db = Object.fromEntries(Object.keys(tables).map((t) => [t, { findMany: async () => [...tables[t]], findFirst: async () => (tables[t].length === 0 ? null : tables[t][0]) }])) as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
+    return taskLedgerAnswerOf(db, 'someone', { from: MON, to: WED }, AHEAD);
+  };
+  const answer = await answerWith(routineRow([line]));
+  assert.deepEqual(answer.sheet.map((r) => (r.id === null ? [r.day, r.plannedItems, r.itemsAt] : null)), [[MON, 'Supper', 'line'], [TUE, 'Supper', 'line'], [WED, 'Supper', 'line']], 'the line’s, every day');
+  assert.deepEqual(JSON.parse(JSON.stringify(answer.sheet)), answer.sheet, 'wire-shaped');
+  // A line handed without its ITEMS: thrown by name.
+  await assert.rejects(answerWith(routineRow([{ ...line, items: undefined }])), /^Error: ledger: line line:supper-line:\S+ is of line supper-line, whose own ITEMS were not read$/);
+});
+
+// ── PART 2 · I2 THE ROW ──────────────────────────────────────────────────────
+
+test('P2-I2 the row: a line’s own ITEMS print on every day of its plan, kept on the line; else its vendor row’s at that row’s own grain, as before — kept with the vendor; nowhere, null; a line that keeps them while a vendor row holds some is thrown by name — never one chosen; a line the read does not hold, thrown by name', () => {
+  const four = <T>(x: T): T[] => [x, x, x, x];
+  // The line's, every day — under DESCRIPTION while no record is held.
+  const lined = sheetOf(supperPlan(), 'Supper');
+  assert.deepEqual(itemsIn(lined), [[MON, 'Supper', 'line'], [TUE, 'Supper', 'line'], [WED, 'Supper', 'line'], [THU, 'Supper', 'line']]);
+  assert.deepEqual(lined.sheet.map(descriptionOf), four('Supper'));
+  // A vendor row that holds none beside it: still the line's — the vendor is each day's.
+  assert.deepEqual(itemsIn(sheetOf(supperPlan(), 'Supper', [gull(null, null)])).map((r) => r[2]), four('line'));
+  // The vendor row's at its grain, as before: every day's, or Tuesday's alone.
+  assert.deepEqual(itemsIn(sheetOf(supperPlan(), null, [gull(null, 'Grilled fish')])).map((r) => [r[1], r[2]]), four(['Grilled fish', 'vendor']));
+  assert.deepEqual(itemsIn(sheetOf(supperPlan(), null, [gull(supperAt(TUE), 'Grilled fish')])).map((r) => [r[1], r[2]]), [[null, null], ['Grilled fish', 'vendor'], [null, null], [null, null]]);
+  // Kept nowhere: null, and nowhere.
+  assert.deepEqual(itemsIn(sheetOf(supperPlan(), null)).map((r) => [r[1], r[2]]), four([null, null]));
+  // Both: the database holds them never both — thrown by name, neither chosen; on the every-day row or a day's own.
+  for (const v of [gull(null, 'Grilled fish'), gull(supperAt(TUE), 'Grilled fish')]) {
+    assert.match(thrown(() => sheetOf(supperPlan(), 'Supper', [v])), /^ledger: line line:supper-line:\S+ keeps its own ITEMS and its vendor row holds ITEMS too — the database holds them never both \(20261201120000_items_01_line_items\); neither is chosen$/);
+  }
+  // A line the read does not hold: thrown by name.
+  assert.match(thrown(() => sheetOf(supperPlan(), 'Supper', [], AHEAD, { lineItems: new Map() })), /^ledger: line line:supper-line:\S+ is of line supper-line, whose own ITEMS were not read$/);
+  // A plan with no line of its own keeps no line ITEMS: its vendor row's, as before.
+  const bare = supperPlan({ steps: [], budgetAmount: 12, coaCode: '6150' });
+  assert.deepEqual(itemsIn(sheetOf(bare, null, [gull(null, 'Grilled fish', null)])).map((r) => [r[1], r[2]]), four(['Grilled fish', 'vendor']));
+  // In the source: read once for the row, the vendor row's by the rule that stood; the row says where.
+  const rules = code(LEDGER_RULES);
+  assert.equal(count(rules, 'const items = itemsOf(l.vendor, kind, id, instant, key);'), 1);
+  assert.equal(count(rules, 'const plannedItemsOf = ('), 1);
+  assert.equal(count(rules, 'plannedItemsOf('), 1, 'read by itemsOf alone');
+  assert.match(rules, /note: null,\n\s*plannedItems: items\.plannedItems,\n\s*itemsAt: items\.itemsAt,\n\s*notes: null,/);
+  assert.match(rules, /export type LedgerItemsAt = 'line' \| 'vendor' \| null;/);
+});
+
+// ── PART 2 · I3 THE CELL — A DAY OF A REPEATING PLAN ─────────────────────────
+
+test('P2-I3 the cell on a day of a repeating plan: ITEMS kept nowhere, on a plan with a line, are the line’s — the cell opens and asks this day only (the split with the line’s { items }) or this day and every day after (the split; on the first day the line PATCH); a line that keeps them, the same; refused in the planned-items rule’s words before any answer; a row whose ITEMS sit with its vendor, as before; a plan with no line, as before', () => {
+  const nowhere = sheetOf(supperPlan(), null);
+  const tue = rowOn(nowhere, TUE);
+  const mon = rowOn(nowhere, MON);
+  const opens = (s: Sheet, r: { row: LedgerSheetRow; plan: LedgerEditingPlan }) => cellOpens('description', r.row, s.recording[r.row.key], r.plan).refusal;
+  assert.deepEqual([itemsOnLine(tue.row, tue.plan), opens(nowhere, tue)], [true, null], 'it opens');
+  // Tuesday: two answers — each the split, the line's { items } on it.
+  assert.deepEqual(dayCellAsk(tue.row, tue.plan, 'description', '  Supper  '), {
+    ok: true, question: CHANGE_DAY_QUESTION('Harbor Diner', TUE, 'Harbor Diner'),
+    answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: splitOf(TUE, 'day', lineWrite('Supper')) }, { reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: splitOf(TUE, 'after', lineWrite('Supper')) }],
+  });
+  // Monday, the plan's first day: every day after is the whole plan — the line PATCH (wholeOf); this day only, the split.
+  assert.deepEqual(dayCellAsk(mon.row, mon.plan, 'description', 'Supper'), {
+    ok: true, question: CHANGE_DAY_QUESTION('Harbor Diner', MON, 'Harbor Diner'),
+    answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: splitOf(MON, 'day', lineWrite('Supper')) }, { reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: { to: 'line', lineId: 'supper-line', body: { items: 'Supper' } } }],
+  });
+  // Blank clears; refused in the planned-items rule's own words, before any answer.
+  const said = dayCellAsk(tue.row, tue.plan, 'description', '   ');
+  assert.deepEqual(said !== null && said.ok ? said.answers.map((x) => x.write) : null, [splitOf(TUE, 'day', lineWrite(null)), splitOf(TUE, 'after', lineWrite(null))]);
+  const tooLong = 'x'.repeat(PLANNED_ITEMS_MAX + 1);
+  assert.deepEqual(dayCellAsk(tue.row, tue.plan, 'description', tooLong), { ok: false, words: refusalOf(readPlannedItems(tooLong)).message });
+  assert.deepEqual(dayCellAsk(tue.row, tue.plan, 'description', 'Supper\u0007'), { ok: false, words: 'control characters are not planned items' });
+  // Handed to the plan cell's write unasked — the frame's error, thrown by name; nothing is written.
+  assert.equal(thrown(() => planCellWrite(tue.row, tue.plan, 'description', 'Supper')), 'ledger: ITEMS on a day of the plan "Harbor Diner" are the plan\'s line\'s — they ask which days first (dayCellAsk); no such cell saves');
+  // A line that keeps them: printed every day, the cell the same — and with a vendor row holding none beside it.
+  for (const s of [sheetOf(supperPlan(), 'Supper'), sheetOf(supperPlan(), 'Supper', [gull(null, null)]), sheetOf(supperPlan(), null, [gull(null, null)])]) {
+    const r = rowOn(s, WED);
+    assert.equal(opens(s, r), null);
+    assert.deepEqual(dayCellAsk(r.row, r.plan, 'description', 'A late supper'), {
+      ok: true, question: CHANGE_DAY_QUESTION('Harbor Diner', WED, 'Harbor Diner'),
+      answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: splitOf(WED, 'day', lineWrite('A late supper')) }, { reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: splitOf(WED, 'after', lineWrite('A late supper')) }],
+    });
+  }
+  // ITEMS that sit with the every-day vendor row: as before — refused before any typing, asking nothing, the write thrown by name.
+  const everyDay = sheetOf(supperPlan(), null, [gull(null, 'Grilled fish')]);
+  const e = rowOn(everyDay, TUE);
+  assert.deepEqual([itemsOnLine(e.row, e.plan), opens(everyDay, e), dayCellAsk(e.row, e.plan, 'description', 'Supper')], [false, REPEATING_ROW_WORDS('Harbor Diner'), null]);
+  assert.equal(thrown(() => planCellWrite(e.row, e.plan, 'description', 'Supper')), 'ledger: ITEMS on a day of the plan "Harbor Diner" would write its every-day vendor row — no such cell saves');
+  // ITEMS that sit with a day's own vendor row: as before — that day's vendor row, at its instant.
+  const ownDay = sheetOf(supperPlan(), null, [gull(supperAt(TUE), 'Grilled fish')]);
+  const o = rowOn(ownDay, TUE);
+  assert.deepEqual([itemsOnLine(o.row, o.plan), opens(ownDay, o), dayCellAsk(o.row, o.plan, 'description', 'Supper')], [false, null, null]);
+  assert.deepEqual(planCellWrite(o.row, o.plan, 'description', 'Fish and chips'), { ok: true, write: { to: 'items', address: { kind: 'routine_line', id: 'supper-line', instant: supperAt(TUE) }, vendorId: 'v-gull', items: 'Fish and chips' } });
+  // A plan with no line of its own keeps no line ITEMS: as before — no vendor, refused; asking nothing.
+  const bare = sheetOf(supperPlan({ steps: [], budgetAmount: 12, coaCode: '6150' }), null);
+  const b = rowOn(bare, TUE);
+  assert.deepEqual([itemsOnLine(b.row, b.plan), opens(bare, b), dayCellAsk(b.row, b.plan, 'description', 'Supper')], [false, ITEMS_CELL_NO_VENDOR_WORDS, null]);
+});
+
+// ── PART 2 · I4 THE RECORD'S ITEMS STAND FIRST; A FIRST RECORD OPENS WITH THE LINE'S ─
+
+test('P2-I4 the record’s ITEMS stand first: a past day’s ITEMS write its first record — the cell opens and asks nothing; a recorded row’s ITEMS are its note; neither is the line’s; a recurring plan’s first record opens with the line’s ITEMS (rowDraftOf), as it opened with the vendor row’s', () => {
+  const past = sheetOf(supperPlan(), 'Supper', [], MIDWEEK);
+  const mon = rowOn(past, MON);
+  const wed = rowOn(past, WED);
+  assert.deepEqual([mon.row.went, wed.row.went], [NOT_RECORDED_WORDS, PLANNED_WORD]);
+  // Monday is past: ITEMS write its first record — the record's, asking nothing.
+  assert.equal(itemsWritesRecord(mon.row, past.recording[mon.row.key]), true);
+  assert.equal(cellOpens('description', mon.row, past.recording[mon.row.key], mon.plan).refusal, null);
+  assert.equal(dayCellAsk(mon.row, mon.plan, 'description', 'Fish and chips'), null, 'the record’s: nothing asked');
+  // Its line's ITEMS print until it is recorded — and its first record opens with them.
+  assert.deepEqual([mon.row.plannedItems, mon.row.itemsAt], ['Supper', 'line']);
+  assert.equal(rowDraftOf(mon.row, null).note, 'Supper');
+  assert.equal(rowDraftOf(rowOn(sheetOf(supperPlan(), null, [gull(null, 'Grilled fish')], MIDWEEK), MON).row, null).note, 'Grilled fish', 'the vendor row’s, as before');
+  assert.equal(rowDraftOf(rowOn(sheetOf(supperPlan(), null, [], MIDWEEK), MON).row, null).note, '', 'none: blank');
+  // Wednesday is ahead: the line's — asked.
+  assert.equal(dayCellAsk(wed.row, wed.plan, 'description', 'Fish and chips')?.ok, true);
+  // A recorded row: its ITEMS are its record's note — never the line's.
+  const RECORD: LedgerRecordInput = {
+    record: { id: 'r-supper', kind: 'routine_line', target_id: 'supper-line', occurrence_at: supperAt(TUE), outcome: 'done', done_at: supperAt(TUE), actual_cents: 1200, rating: null, note: 'Fish and chips', notes: null, actual_minutes: null },
+    routineId: 'supper', routineName: 'Harbor Diner', zone: ZONE, role: 'place', activity: null, timeOfDay: null, durationMinutes: null,
+  };
+  const recorded = sheetOf(supperPlan(), 'Supper', [], MIDWEEK, { records: [RECORD] });
+  const held = recorded.sheet.find((r) => r.id === 'r-supper') ?? assert.fail('no recorded row');
+  const heldPlan = recorded.editing[held.key];
+  if (!heldPlan.plan) return assert.fail('the recorded row has no plan');
+  assert.deepEqual([itemsOnLine(held, heldPlan), descriptionOf(held), dayCellAsk(held, heldPlan, 'description', 'Supper')], [false, 'Fish and chips', null]);
+  assert.equal(rowDraftOf(held, RECORD.record).note, 'Fish and chips');
+  // The savers route the record first, as they did.
+  assert.ok(code(SAVES).includes("if (isRecordCell(column, recording) || (column === 'description' && itemsWritesRecord(row, recording))) {"));
+});
+
+// ── PART 2 · I5 THE CELL — A ONE-OFF ─────────────────────────────────────────
+
+test('P2-I5 a one-off whose line keeps ITEMS: the cell writes the line — its line PATCH, read by the planned-items rule, refused before anything is sent; asking nothing; a one-off whose line keeps none, as before', () => {
+  const once = (lineItems: string | null, vendors: readonly LedgerVendorRow[] = []) => sheetOf(supperPlan({ scheduleRrule: ONCE_RULE, endDate: MON }), lineItems, vendors);
+  const s = once('Supper');
+  assert.deepEqual(itemsIn(s), [[MON, 'Supper', 'line']], 'one day — the line’s');
+  const m = rowOn(s, MON);
+  assert.deepEqual([m.plan.once, itemsOnLine(m.row, m.plan), cellOpens('description', m.row, s.recording[m.row.key], m.plan).refusal, dayCellAsk(m.row, m.plan, 'description', 'A late supper')], [true, true, null, null]);
+  assert.deepEqual(planCellWrite(m.row, m.plan, 'description', ' A late   supper '), { ok: true, write: { to: 'line', lineId: 'supper-line', body: { items: 'A late supper' } } });
+  assert.deepEqual(planCellWrite(m.row, m.plan, 'description', ''), { ok: true, write: { to: 'line', lineId: 'supper-line', body: { items: null } } });
+  const tooLong = 'x'.repeat(PLANNED_ITEMS_MAX + 1);
+  assert.deepEqual(planCellWrite(m.row, m.plan, 'description', tooLong), { ok: false, words: refusalOf(readPlannedItems(tooLong)).message });
+  // One whose line keeps none: as before — with no vendor, refused; with one, its vendor row's.
+  const none = once(null);
+  const n = rowOn(none, MON);
+  assert.deepEqual([itemsOnLine(n.row, n.plan), cellOpens('description', n.row, none.recording[n.row.key], n.plan).refusal], [false, ITEMS_CELL_NO_VENDOR_WORDS]);
+  const vended = once(null, [gull(null, null)]);
+  const v = rowOn(vended, MON);
+  assert.deepEqual(planCellWrite(v.row, v.plan, 'description', 'Grilled fish'), { ok: true, write: { to: 'items', address: { kind: 'routine_line', id: 'supper-line', instant: null }, vendorId: 'v-gull', items: 'Grilled fish' } });
+});
+
+// ── PART 2 · I6 "+ EXPENSE" ──────────────────────────────────────────────────
+
+/** Harbor Diner, 20:30 to 21:30, daily from Monday — a recurring row. */
+const DAILY: ExpenseDraft = { ...EMPTY_EXPENSE, day: MON, time: '20:30', end: '21:30', name: 'Harbor Diner', amount: '12.00', coa: '6150', book: 'P', recurring: 'recurring', frequency: 'FREQ=DAILY' };
+const expense = (over: Partial<ExpenseDraft>, now: Date = AHEAD) => expenseInput({ ...DAILY, ...over }, ZONE, now);
+const expenseValue = (over: Partial<ExpenseDraft>, now: Date = AHEAD) => {
+  const got = expense(over, now);
+  if (!got.ok) return assert.fail(`refused on ${got.field}: ${got.message}`);
+  return got.value;
+};
+
+test('P2-I6 "+ expense": a recurring row’s ITEMS are its line’s — read by the planned-items rule, no VENDOR needed, in the create body’s line; the vendor write carries none; when its first day takes a record, the record’s ITEMS are the typed text, read first in the record’s words; a one-time row exactly as before', () => {
+  // Ahead, no VENDOR: the line's.
+  const v = expenseValue({ note: '  Supper  ' });
+  assert.deepEqual([v.lineItems, v.items, v.note], ['Supper', null, null]);
+  assert.deepEqual(oneOffBody(v).lines, [{ activity: 'Harbor Diner', budget_amount: '12.00', coa_code: '6150', items: 'Supper' }]);
+  // With a VENDOR too: still the line's — the vendor body carries no items.
+  const withGull = expenseValue({ note: 'Supper', vendorName: 'Gull Grill' });
+  assert.deepEqual([withGull.lineItems, withGull.items, withGull.vendor], ['Supper', null, { kind: 'new', name: 'Gull Grill' }]);
+  assert.deepEqual(vendorBody(withGull, 'supper-line', 'v-gull'), { kind: 'routine_line', id: 'supper-line', instant: withGull.instant, vendorId: 'v-gull' });
+  // A charge on a recurring row (no START TIME): the line's too.
+  const charge = expenseValue({ time: '', end: '', note: 'Supper' });
+  assert.deepEqual([charge.allDay, charge.lineItems, charge.items], [true, 'Supper', null]);
+  // None typed: none on the line — its line exactly as before.
+  const bare = expenseValue({});
+  assert.deepEqual([bare.lineItems, 'items' in oneOffBody(bare).lines[0]], [null, false]);
+  // Refused in the planned-items rule's words, before any write.
+  const tooLong = 'x'.repeat(PLANNED_ITEMS_MAX + 1);
+  assert.deepEqual(expense({ note: tooLong }), { ok: false, field: 'note', message: refusalOf(readPlannedItems(tooLong)).message });
+  assert.deepEqual(expense({ note: 'Supper\u0007' }), { ok: false, field: 'note', message: 'control characters are not planned items' });
+  // Its first day past: the record's ITEMS are the typed text — and the line's.
+  const past = expenseValue({ note: 'Supper' }, MIDWEEK);
+  assert.deepEqual([past.ahead, past.note, past.lineItems, past.items], [false, 'Supper', 'Supper', null]);
+  assert.equal(recordBody(past, 'supper-line').note, 'Supper');
+  assert.deepEqual(oneOffBody(past).lines[0], { activity: 'Harbor Diner', budget_amount: '12.00', coa_code: '6150', items: 'Supper' });
+  // ...read first, in the record's own words: nothing is written that its record would refuse.
+  assert.deepEqual(expense({ note: 'Supper\u0007' }, MIDWEEK), { ok: false, field: 'note', message: NOTE_CONTROL_WORDS });
+  assert.deepEqual(expense({ note: '\u{1F41F}'.repeat(NOTE_MAX / 2 + 1) }, MIDWEEK), { ok: false, field: 'note', message: NOTE_LONG_WORDS }, 'its length the record’s — the line’s rule would take these');
+  assert.equal(readPlannedItems('\u{1F41F}'.repeat(NOTE_MAX / 2 + 1)).ok, true);
+  // A one-time row, exactly as before: ahead with no VENDOR, refused; with one, the vendor's — its line carries none.
+  const oneTime = (over: Partial<ExpenseDraft>) => ({ recurring: ONE_TIME_WORDS, frequency: '', ...over });
+  assert.deepEqual(expense(oneTime({ note: 'Supper' })), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS });
+  const once = expenseValue(oneTime({ note: 'Supper', vendorName: 'Gull Grill' }));
+  assert.deepEqual([once.items, once.lineItems, 'items' in oneOffBody(once).lines[0], vendorBody(once, 'supper-line', 'v-gull').items], ['Supper', null, false, 'Supper']);
+  const recordedOnce = expenseValue(oneTime({ note: 'Supper' }), MIDWEEK);
+  assert.deepEqual([recordedOnce.note, recordedOnce.items, recordedOnce.lineItems], ['Supper', null, null]);
+  // In the source: the vendor's reading a one-time row's, the record's where a record is taken, the line's after both.
+  const rules = code(LEDGER_RULES);
+  inOrder(rules.slice(rules.indexOf('export function expenseInput('), rules.indexOf('export const oneOffBody = ')), [
+    "if (note !== '' && (allDay || ahead) && rule === null) {",
+    "} else if (!allDay && !ahead) {",
+    "const line = note === '' || rule === null ? null : readPlannedItems(note);",
+    "if (line !== null && !line.ok) return refuseExpense('note', line.message);",
+    'const lineItems = line === null ? null : line.items;',
+  ], 'the ITEMS block');
+});
+
+// ── PART 2 · I7 WHAT DID NOT MOVE ────────────────────────────────────────────
+
+test('P2-I7 what did not move: the frame asks and saves through the rule as before (LedgerSection’s dayCellAsk line, cellSaves.ts), "+ expense" sends its one create body, the paste writes ITEMS with its vendor — none of them knows the line’s ITEMS; the rule reads itemsOnLine in its three places', () => {
+  for (const file of [FORM, SECTION, SAVES, PASTE]) assert.doesNotMatch(code(file), /\blineItems\b|\bitemsOnLine\b|\bitemsAt\b/, `${file} knows nothing of the line’s ITEMS`);
+  assert.equal(count(code(FORM), 'await createOneOff(oneOffBody(v));'), 1, '"+ expense": the one create body');
+  assert.equal(count(code(FORM), 'const setAnswer = await setVendor(vendorBody(v, line.value.lineId, onStop));'), 1, 'the one vendor write');
+  assert.equal(count(code(SECTION), 'const day = dayCellAsk(row, editing[row.key], at.column, typed);'), 1, 'the frame asks as it did');
+  const rules = code(LEDGER_RULES);
+  assert.equal(count(rules, 'export const itemsOnLine = ('), 1);
+  assert.equal(count(rules, 'itemsOnLine('), 3, 'read by cellOpens, planCellWrite and dayCellAsk');
+  assert.equal(count(rules, 'lineItemsWrite('), 3, 'defined, and read by planCellWrite (a one-off) and dayCellAsk');
+  assert.equal(count(rules, 'readonly itemsAt: LedgerItemsAt;'), 1);
 });

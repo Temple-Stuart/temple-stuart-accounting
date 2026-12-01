@@ -64,7 +64,7 @@ const WORDS = new Map<string, RoutineWords>(ROUTINES.map((r): [string, RoutineWo
 }]));
 const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const INPUT: LedgerInput = {
-  from: FROM, to: TO, now: NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: new Map(ROUTINES.map((r): [string, string] => [r.id, r.role])),
+  from: FROM, to: TO, now: NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: new Map(ROUTINES.map((r): [string, string] => [r.id, r.role])),
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
   clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], places: new Map(ROUTINES.map((r): [string, string | null] => [r.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
   accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }], books: [{ id: 'P', entityType: 'personal' }],

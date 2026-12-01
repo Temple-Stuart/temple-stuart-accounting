@@ -562,6 +562,8 @@ export interface LedgerInput {
   readonly vendors: readonly LedgerVendorRow[];
   /** ROWPLACE-01 (Alex, 2026-11-30): routine id → its own place as stored (operations_routines.place — one string, or null: none), for EVERY routine a line can be of — a row's CITY · REGION · COUNTRY. A routine it does not hold is this rule's error, thrown by name. No trip is read for a row's place: `stays` stood here until then, and a row took the trip covering its day. */
   readonly places: ReadonlyMap<string, string | null>;
+  /** ITEMS-01 (Alex, 2026-12-01): line id → the line's own ITEMS as stored (operations_routine_steps.items — a text, or null: none), for EVERY active line a row can be of — a row of a line that keeps them prints them, on every day of its plan. A line it does not hold is this rule's error, thrown by name. */
+  readonly lineItems: ReadonlyMap<string, string | null>;
   readonly accounts: readonly LedgerAccount[];
   readonly books: readonly LedgerBook[];
 }
@@ -735,8 +737,10 @@ export interface LedgerPlanRow {
   readonly description: string;
   readonly rating: null;
   readonly note: null;
-  /** TIMESHEET-04b (2026-11-27): what is planned to be had at this stop — the items the plan's vendor row holds at that row's own grain (every occurrence, or this one); null with no vendor, or a vendor row that holds none. Printed under DESCRIPTION while the row has no record (descriptionOf). */
+  /** TIMESHEET-04b (2026-11-27): what is planned to be had at this stop — the items the plan's vendor row holds at that row's own grain (every occurrence, or this one); null with no vendor, or a vendor row that holds none. Printed under DESCRIPTION while the row has no record (descriptionOf). ITEMS-01 (Alex, 2026-12-01): on a row of a line that keeps its own ITEMS, the line's — the same on every day of its plan; never both (itemsAt says where). */
   readonly plannedItems: string | null;
+  /** ITEMS-01 (Alex, 2026-12-01): where those ITEMS are kept — 'line': the line's own (the plan's, the same on every day); 'vendor': its vendor row's, at that row's own grain; null: nowhere yet. The ITEMS cell writes them where they are (itemsOnLine). */
+  readonly itemsAt: LedgerItemsAt;
   /** TIMESHEET-04b (2026-11-27): notes are a record's — a row with no record has none. */
   readonly notes: null;
   /** The line's cents — BUDGET. PASTE-03 (2026-11-28): null on a line that names its account and no amount — a stop with no budget; never 0 for a blank (`number` until then). */
@@ -761,6 +765,8 @@ export interface LedgerPlanRow {
 
 /** A row of the sheet: a recorded expense — the row of `rows`, itself — or a plan line with no record. `id === null` is the plan line. */
 export type LedgerSheetRow = LedgerRow | LedgerPlanRow;
+/** ITEMS-01 (Alex, 2026-12-01): where a plan row's ITEMS are kept — its line, its vendor row, or nowhere yet (null). */
+export type LedgerItemsAt = 'line' | 'vendor' | null;
 
 // ── TIMESHEET-02 (Alex, 2026-11-24): WHAT A ROW'S RECORD FORM IS GIVEN ──────
 
@@ -1045,6 +1051,21 @@ export function ledgerOf(input: LedgerInput): Ledger {
     if (items === undefined) throw new Error(`ledger: line ${key} holds a vendor ${vendor.grain === 'every' ? 'for every occurrence' : `at ${instant}`}, whose planned items the plan-vendor rows do not hold — planned items are a text or null, never guessed`);
     return items;
   };
+  // ITEMS-01 (Alex, 2026-12-01): A ROW'S ITEMS — its line's own when the line keeps them (LedgerInput.lineItems), the same on every day of its plan;
+  // else its vendor row's at its grain, as before. Never both: a line that keeps ITEMS while its vendor row holds some too is the database's error (the
+  // migration's two triggers), thrown by name — never one chosen. A routine's own line has no line to keep them. The row says where they are kept.
+  const itemsOf = (vendor: PlanLine['vendor'], kind: LedgerAddress['kind'], id: string, instant: string, key: string): { readonly plannedItems: string | null; readonly itemsAt: LedgerItemsAt } => {
+    const atVendor = plannedItemsOf(vendor, planKeyOf(kind, id), instant, key);
+    if (kind === 'routine_line') {
+      const own = input.lineItems.get(id);
+      if (own === undefined) throw new Error(`ledger: line ${key} is of line ${id}, whose own ITEMS were not read`);
+      if (own !== null) {
+        if (atVendor !== null) throw new Error(`ledger: line ${key} keeps its own ITEMS and its vendor row holds ITEMS too — the database holds them never both (20261201120000_items_01_line_items); neither is chosen`);
+        return { plannedItems: own, itemsAt: 'line' };
+      }
+    }
+    return { plannedItems: atVendor, itemsAt: atVendor === null ? null : 'vendor' };
+  };
   // COALEVELS-01 (Alex, 2026-11-27): A ROW'S LOCATION AND ITS ACCOUNT'S LEVELS. A line's routine: a routine's own line by its id, a line
   // by the routine that holds it (RoutineWords.steps — the map is built ONCE here, for the recorded rows and for the sheet below). The
   // Location is that routine's; a routine `locations` does not hold is this rule's error, thrown by name. The TYPE is the rule's own
@@ -1306,6 +1327,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
             : lines > 1 ? TWO_LINES_NO_RECORD_WORDS
               : null;
       const clock = allDay ? null : l.time !== null ? l.time : instantToZoned(new Date(instant), routine.timezone).time; // SHEET-02 (2026-11-29): the row's START, as `time` below reads it — END DATE's first clock
+      const items = itemsOf(l.vendor, kind, id, instant, key); // ITEMS-01 (2026-12-01): its line's own ITEMS, or its vendor row's at its grain — and where they are kept
       const row: LedgerPlanRow = {
         id: null,
         key: nth === 1 && !recordedAt.has(key) ? key : `${key}#${nth}`,
@@ -1325,7 +1347,8 @@ export function ledgerOf(input: LedgerInput): Ledger {
         description: stopName({ line: l.line, label: l.label }),
         rating: null,
         note: null,
-        plannedItems: plannedItemsOf(l.vendor, planKeyOf(kind, id), instant, key),
+        plannedItems: items.plannedItems,
+        itemsAt: items.itemsAt,
         notes: null,
         cents: lineCentsOf(l), // PASTE-03 (2026-11-28): null on a line that names no amount
         outcome: null,
@@ -2121,6 +2144,8 @@ export interface ExpenseValues {
   readonly until: string | null;
   /** RECUR-02 (Alex, 2026-12-01): a recurring row within its COVERS — its BUDGET their total, shared over the rule's days from START DATE through COVERS TO, to the cent; null on every other row. */
   readonly share: ExpenseShare | null;
+  /** ITEMS-01 (Alex, 2026-12-01): a recurring row's ITEMS — its line's own, the plan's on every day: read by the planned-items rule, no VENDOR needed, sent in the create body's line (oneOffBody); null on a one-time row, whose ITEMS stay its record's or its vendor's (`note`, `items`). */
+  readonly lineItems: string | null;
 }
 
 export type ExpenseInputResult = { readonly ok: true; readonly value: ExpenseValues } | { readonly ok: false; readonly field: ExpenseField; readonly message: string };
@@ -2333,16 +2358,23 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   // its VENDOR, in the one vendor write (vendorBody). No VENDOR named → refused by name, before any write; else read by the plan-vendors route's own rule
   // (planVendor.ts readPlannedItems), in its words — that write is never refused after the stop is made. chargeFieldWords('note') and aheadFieldWords('note')
   // refused them until then. On a stop that takes a record, ITEMS stay the record's, read as before.
+  // ITEMS-01 (Alex, 2026-12-01): ON A RECURRING ROW ITEMS ARE THE LINE'S — the plan's, the same on every day, while its VENDOR is each day's: read by the
+  // planned-items rule (readPlannedItems), no VENDOR needed, sent in the create body's line (oneOffBody — `lineItems`) whatever its first day takes; the
+  // vendor write carries none (`items` stays null). When its first day takes a record, that record's ITEMS are the typed text, read as before (`note`) and
+  // first, in the record's words — nothing is written that its record would refuse. A one-time row's ITEMS are as before (ITEMS_PLANNED_NO_VENDOR_WORDS).
   let items: string | null = null;
-  if (note !== '' && (allDay || ahead)) {
+  if (note !== '' && (allDay || ahead) && rule === null) {
     if (vendor.kind === 'none') return refuseExpense('note', ITEMS_PLANNED_NO_VENDOR_WORDS);
     const planned = readPlannedItems(note);
     if (!planned.ok) return refuseExpense('note', planned.message);
     items = planned.items;
-  } else {
+  } else if (!allDay && !ahead) {
     if (holdsControl(note)) return refuseExpense('note', NOTE_CONTROL_WORDS);
     if (note.length > NOTE_MAX) return refuseExpense('note', NOTE_LONG_WORDS);
   }
+  const line = note === '' || rule === null ? null : readPlannedItems(note);
+  if (line !== null && !line.ok) return refuseExpense('note', line.message);
+  const lineItems = line === null ? null : line.items;
   // SHEET-01 (Alex, 2026-11-28): FOUR BOXES MORE, after ITEMS, in this order — each blank for none, each refused by name.
   // END: typed with no START (a charge has no clock), or not HH:MM, refused; the minutes from START to END across midnight (minutesFromTo); none, refused.
   let minutes: number | null = null;
@@ -2375,7 +2407,7 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
       name, amount: share === null ? amount : csvMoney(share.each), coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: allDay || ahead || note === '' ? null : note, items, ahead, // SHEET-04 (2026-11-30): a stop that takes no record holds no record's note — its ITEMS are `items` · RECUR-02 (2026-12-01): within its COVERS, the day's share
-      minutes, tag, notes: notes === '' ? null : notes, endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until: share === null ? until : coversTo, share, // ROWPLACE-01 (2026-11-30): the row's own place, or none · RECUR-01 (2026-11-30): a recurring row's endDate its START DATE, its last day `until` · RECUR-02 (2026-12-01): within its COVERS, its last day COVERS TO, and its share
+      minutes, tag, notes: notes === '' ? null : notes, endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until: share === null ? until : coversTo, share, lineItems, // ITEMS-01 (2026-12-01): a recurring row's ITEMS, its line's · ROWPLACE-01 (2026-11-30): the row's own place, or none · RECUR-01 (2026-11-30): a recurring row's endDate its START DATE, its last day `until` · RECUR-02 (2026-12-01): within its COVERS, its last day COVERS TO, and its share
     },
   };
 }
@@ -2396,7 +2428,7 @@ export const oneOffBody = (v: ExpenseValues): RoutineForm => ({
   budget_amount: '', coa_code: '', location: '', latitude: '', longitude: '', location_class: v.location, // COALEVELS-01 (2026-11-27): the stop's Location, or null — not said (`location` beside it is the venue's text)
   place: v.place, // ROWPLACE-01 (2026-11-30): the row's own place, or null — the routines POST reads it by the one place rule (stay.ts readPlace)
   covers_from: v.covers === null ? '' : v.covers.from, covers_to: v.covers === null ? '' : v.covers.to, // SHEET-03 (2026-11-29): a booking's days — '' for none, read by the route as null
-  lines: [{ activity: v.name, budget_amount: v.amount, coa_code: v.coa }],
+  lines: [{ activity: v.name, budget_amount: v.amount, coa_code: v.coa, ...(v.lineItems === null ? {} : { items: v.lineItems }) }], // ITEMS-01 (Alex, 2026-12-01): a recurring row's ITEMS ride its line — a one-time row's line exactly as before
 });
 
 /** SHEET-02 (2026-11-29) (PART 3): a recurring row's END TIME, for the create route's window — START plus its minutes; expenseInput refuses a recurring row with a START TIME and no END TIME, so one handed here is this file's error, thrown by name. */
@@ -2737,6 +2769,12 @@ export const isRecordCell = (column: TypedColumn, recording: LedgerRecording): b
 /** ITEMS with no record held writes the row's FIRST record — the record's note — on a row that takes one and is no longer ahead (its WENT is not "planned"). */
 export const itemsWritesRecord = (row: LedgerSheetRow, recording: LedgerRecording): boolean => recording.takes && recording.held === null && row.id === null && row.went !== PLANNED_WORD;
 /**
+ * ITEMS-01 (Alex, 2026-12-01): ARE THIS ROW'S ITEMS ITS LINE'S? On a row whose line keeps them (itemsAt 'line'), and on a day of a repeating plan with a
+ * line of its own whose ITEMS are kept nowhere yet — the plan's ITEMS, the same on every day, while its VENDOR is each day's. Else they are its vendor
+ * row's, as before (ITEMS kept on the row's vendor row, or a one-off with none). The record's ITEMS stand first (isRecordCell, itemsWritesRecord).
+ */
+export const itemsOnLine = (row: LedgerSheetRow, editing: LedgerEditingPlan): boolean => row.id === null && editing.lineId !== null && (row.itemsAt === 'line' || (row.itemsAt === null && !editing.once));
+/**
  * EDIT-02 (2026-11-28): every typed cell opens on every row, and its refusal — the one its save meets whatever is typed — is known here, by the row's
  * entries, before any typing. The record's cells by `recording`: on a row that takes no record, its entry's own sentence — a charge's,
  * CHARGE_TAKES_NO_RECORD_WORDS. (CITY · REGION · COUNTRY opened on every row — the trip was the day's — until ROWPLACE-01, 2026-11-30: they are plan cells, the row's own place.) The rest by `editing`: on a row with no plan,
@@ -2752,7 +2790,7 @@ export function cellOpens(column: TypedColumn, row: LedgerSheetRow, recording: L
   if (!editing.plan) return { refusal: editing.words };
   if (column === 'date') return { refusal: editing.once ? null : REPEATING_DATE_WORDS(editing.routineName) };
   if (column === 'instagramTag') return { refusal: editing.vendor === null ? TAG_NEEDS_VENDOR_WORDS : null };
-  if (column === 'description') return { refusal: itemsWritesRecord(row, recording) ? null : editing.vendor === null ? ITEMS_CELL_NO_VENDOR_WORDS : !editing.once && editing.vendor.every ? REPEATING_ROW_WORDS(editing.routineName) : null };
+  if (column === 'description') return { refusal: itemsWritesRecord(row, recording) || itemsOnLine(row, editing) ? null : editing.vendor === null ? ITEMS_CELL_NO_VENDOR_WORDS : !editing.once && editing.vendor.every ? REPEATING_ROW_WORDS(editing.routineName) : null }; // ITEMS-01 (Alex, 2026-12-01): ITEMS that are the line's open — a repeating plan's day asks which days (dayCellAsk); a one-off writes its line
   if (!editing.once && (column === 'book' || column === 'endDate' || (column === 'subAccountName' && editing.lineId === null))) return { refusal: REPEATING_WHOLE_WORDS(editing.routineName, headWordOf(column)) }; if (!editing.once && (column === 'coversFrom' || column === 'coversTo')) return { refusal: REPEATING_ROW_WORDS(editing.routineName) }; // ROW-02 (Alex, 2026-11-29): START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY open on a day of a repeating plan and ask which days (dayCellAsk); END DATE, ENTITY and a TYPE that is the routine's own name stay refused, in REPEATING_WHOLE_WORDS; COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then
   return { refusal: null };
 }
@@ -3131,6 +3169,8 @@ export interface PlanLineBody {
   readonly duration_minutes?: null;
   readonly coa_code?: string;
   readonly budget_amount?: string;
+  /** ITEMS-01 (Alex, 2026-12-01): the line's own ITEMS — a text, or null: none (read by the planned-items rule before it is sent; the line PATCH reads it again). */
+  readonly items?: string | null;
 }
 /** A vendor plan's address, as the plan-vendors route takes it: the row's own kind and id, and an instant — null for every occurrence. */
 export interface PlanVendorAddress {
@@ -3265,6 +3305,12 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     case 'budget': return editing.lineId === null ? routine({ budget_amount: typed }) : line(editing.lineId, { budget_amount: typed });
     case 'instagramTag': return { ok: true, write: { to: 'tag', vendorId: vendor().id, tag: typed } };
     case 'description': {
+      // ITEMS-01 (Alex, 2026-12-01): ITEMS that are the line's — its line PATCH, read by the planned-items rule, refused before anything is sent. On a
+      // day of a repeating plan they ask which days first (dayCellAsk), so one handed here is the frame's error, thrown by name.
+      if (itemsOnLine(row, editing)) {
+        if (!editing.once) throw new Error(`ledger: ITEMS on a day of the plan "${editing.routineName}" are the plan's line's — they ask which days first (dayCellAsk); no such cell saves`);
+        return lineItemsWrite(editing, typed);
+      }
       const v = vendor();
       if (!editing.once && v.every) throw new Error(`ledger: ITEMS on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
       return { ok: true, write: { to: 'items', address: { kind: row.address.kind, id: row.address.id, instant: v.every ? null : row.address.instant }, vendorId: v.id, items: typed } };
@@ -3367,6 +3413,13 @@ export interface DayAnswer {
 /** What a cell on a day of a repeating plan asks — its question and its answers — or the rule's refusal, before anything is asked. */
 export type DayCellAsk = { readonly ok: true; readonly question: string; readonly answers: readonly DayAnswer[] } | { readonly ok: false; readonly words: string };
 
+/** ITEMS-01 (Alex, 2026-12-01): ITEMS typed for a row whose ITEMS are its line's → the line PATCH's body, read by the planned-items rule (planVendor.ts readPlannedItems); its refusal before anything is sent. A plan with no line of its own keeps no line ITEMS — handed here, this file's error, thrown by name. */
+function lineItemsWrite(editing: LedgerEditingPlan, typed: string): PlanCellRead {
+  if (editing.lineId === null) throw new Error(`ledger: ITEMS of the plan "${editing.routineName}" are no line's — it has no line of its own (itemsOnLine reads one)`);
+  const read = readPlannedItems(typed);
+  if (!read.ok) return { ok: false, words: read.message };
+  return { ok: true, write: { to: 'line', lineId: editing.lineId, body: { items: read.items } } };
+}
 /** A one-off's write read as the split's change — its name dropped (the split names the new routine itself); TYPE's two writes the line's TYPE alone; FREQUENCY's plan its rule alone. */
 function changeOf(write: PlanCellWrite): DaySplitChange {
   switch (write.to) {
@@ -3397,7 +3450,12 @@ function wholeOf(editing: LedgerEditingPlan, change: DaySplitChange): PlanCellWr
  */
 export function dayCellAsk(row: LedgerSheetRow, editing: LedgerEditing, column: TypedColumn, typed: string): DayCellAsk | null {
   if (!editing.plan || editing.once) return null;
-  if (column !== 'recurring' && column !== 'frequency' && !(DAY_CELLS as readonly TypedColumn[]).includes(column)) return null;
+  // ITEMS-01 (Alex, 2026-12-01): ITEMS THAT ARE THE LINE'S ask the day's question as TYPE does — this day only: the split with the line's { items } on its
+  // day; every day after: the split from it, or, on the plan's first day, the whole plan (wholeOf — the line PATCH). The record's ITEMS stand first and ask
+  // nothing: a recorded row's, and a past row's first record (itemsWritesRecord's own test, read from the row: a plan row that takes a record and is no
+  // longer ahead — its WENT is NOT_RECORDED_WORDS). ITEMS kept on a vendor row, or on a plan with no line of its own, ask nothing, as before.
+  const lineItems = column === 'description' && row.id === null && row.went !== NOT_RECORDED_WORDS && itemsOnLine(row, editing);
+  if (!lineItems && column !== 'recurring' && column !== 'frequency' && !(DAY_CELLS as readonly TypedColumn[]).includes(column)) return null;
   if (column === 'subAccountName' && editing.lineId === null) throw new Error(`ledger: TYPE on a day of the plan "${editing.routineName}" is its routine's name — the whole plan's (REPEATING_WHOLE_WORDS, refused before any typing); no such cell asks`);
   const question = CHANGE_DAY_QUESTION(row.description, row.day, editing.routineName);
   const first = isPlanFirstDayOf(editing, row.day);
@@ -3406,7 +3464,7 @@ export function dayCellAsk(row: LedgerSheetRow, editing: LedgerEditing, column: 
     if (typed !== ONE_TIME_WORDS) throw new Error(`ledger: RECURRING on a day of the plan "${editing.routineName}" — it is recurring; ${JSON.stringify(typed)} changes nothing`);
     return { ok: true, question, answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split('day', null) }] };
   }
-  const read = planCellWrite(row, { ...editing, once: true }, column, typed);
+  const read = lineItems ? lineItemsWrite(editing, typed) : planCellWrite(row, { ...editing, once: true }, column, typed);
   if (!read.ok) return read;
   const change = changeOf(read.write);
   const after: DayAnswer = { reach: 'after', words: REMOVE_DAYS_AFTER_WORDS, write: first ? wholeOf(editing, change) : split('after', change) };

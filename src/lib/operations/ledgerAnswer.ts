@@ -78,7 +78,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
       select: { id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true }, // COALEVELS-01 (2026-11-27): its id too — a sub-account names its account by it
     }),
     Promise.all(entities.map(async (e) => ({ entityId: e.id, rows: await loadRoutineBudgetInputs(db, userId, e.id) }))),
-    db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true } }), // COALEVELS-01 (2026-11-27): the routine's Location too · ROWPLACE-01 (2026-11-30): and its own place — a row's CITY · REGION · COUNTRY
+    db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }), // COALEVELS-01 (2026-11-27): the routine's Location too · ROWPLACE-01 (2026-11-30): and its own place — a row's CITY · REGION · COUNTRY · ITEMS-01 (Alex, 2026-12-01): and each active line's id and its own ITEMS — the same read, no query added
     // COALEVELS-01 (2026-11-27): THE ONE READ ADDED — the caller's active sub-accounts, each naming its account by id; a row's TYPE is the one of its line's account whose name is the stop's (ledger.ts ledgerOf).
     db.chart_of_sub_accounts.findMany({ where: { userId: userId, is_archived: false }, select: { account_id: true, code: true, name: true } }),
     db.planned_item_vendors.findMany({
@@ -161,8 +161,8 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     // TIMESHEET-01 (Alex, 2026-11-24): each plan's planned minutes by the one rule, over the routines the loader already read (routineInputs) — the sheet prints them on a line with no record; no query added.
     minutes: planMinutesOf(routineInputs),
     vendors: planVendors,
-    // ROWPLACE-01 (Alex, 2026-11-30): every routine's own place as stored — a row's CITY · REGION · COUNTRY; no trip is read (the stays were, until then).
-    places: new Map(roles.map((r): [string, string | null] => [r.id, r.place])),
+    // ROWPLACE-01 (Alex, 2026-11-30): every routine's own place as stored — a row's CITY · REGION · COUNTRY; no trip is read (the stays were, until then). ITEMS-01 (Alex, 2026-12-01): and every active line's own ITEMS, by its id — on this line, so the file keeps its length.
+    places: new Map(roles.map((r): [string, string | null] => [r.id, r.place])), lineItems: new Map(roles.flatMap((r) => r.steps.map((s): [string, string | null] => [s.id, s.items]))),
     accounts: accounts.map((a) => ({ entityId: a.entityId, code: a.code, name: a.name })),
     books: books.map((b) => ({ id: b.id, entityType: b.entityType })),
   });

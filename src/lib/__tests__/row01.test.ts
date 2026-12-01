@@ -110,7 +110,7 @@ const RECORDS: LedgerRecordInput[] = [
 const built = buildRoutineBudgetLines(ROUTINES, THU, FRI);
 const opened = buildRoutineOpenLines(ROUTINES, THU, FRI);
 const input = (over: Partial<LedgerInput> = {}): LedgerInput => ({
-  from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: WORDS, roles: ROLES,
+  from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: ROLES,
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES),
   subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: VENDORS, places: new Map([...ROLES.keys()].map((id): [string, string | null] => [id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
@@ -135,8 +135,8 @@ test('R1 (re-pointed by ROW-02, 2026-11-30: START, END, LOCATION, CATEGORY, TYPE
   assert.equal(REPEATING_ROW_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses');
   assert.deepEqual([...PLAN_WRITES].map((c) => headWordOf(c)), ['START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'TYPE', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ENTITY']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO, plan cells refused on a day of a repeating plan · SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY, plan cells refused on a day of a repeating plan · SHEET-02 (2026-11-29) (PART 2): END DATE, a plan cell, refused on a day of a repeating plan as the rest are · SHEET-02 (2026-11-29): the clock's heads read START TIME and END TIME — 'START' and 'END' until then · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY — the row's own place, plan cells (on a day of a repeating plan they ask which days, as START does)
   const refusedIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_ROW_WORDS(name)])); const wholeIn = (name: string, columns: readonly TypedColumn[]) => Object.fromEntries(columns.map((c) => [c, REPEATING_WHOLE_WORDS(name, headWordOf(c))])); // ROW-02 (2026-11-30) (PART 2): END DATE, ENTITY and a no-line TYPE are the whole plan's
-  // Morning Gym ahead: its own cells, ENTITY, and ITEMS on its every-day vendor (R2); DATE in its own words.
-  assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...wholeIn('Morning Gym', ['endDate', 'book']), ...refusedIn('Morning Gym', ['coversFrom', 'coversTo', 'description']) }); // ROW-02 (2026-11-30) (PART 2): the six, RECURRING and FREQUENCY ask which days — refusedIn('Morning Gym', [...PLAN_WRITES, 'description']) until then
+  // Morning Gym ahead: its own cells, ENTITY, and ITEMS on its every-day vendor (R2); DATE in its own words. · ITEMS-01 (2026-12-01): ITEMS no more — kept nowhere, on a plan with a line, they are the line's and ask which days
+  assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...wholeIn('Morning Gym', ['endDate', 'book']), ...refusedIn('Morning Gym', ['coversFrom', 'coversTo']) }); // ROW-02 (2026-11-30) (PART 2): the six, RECURRING and FREQUENCY ask which days — refusedIn('Morning Gym', [...PLAN_WRITES, 'description']) until then · ITEMS-01 (2026-12-01): ITEMS kept nowhere, on a plan with a line, are the line's — they open and ask which days; 'description' refused here until then
   // Morning Gym's recorded day: the same, ITEMS being its record's note.
   assert.deepEqual(refusedOf(rowOf('Morning Gym', THU, true)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...wholeIn('Morning Gym', ['endDate', 'book']), ...refusedIn('Morning Gym', ['coversFrom', 'coversTo']) }); // ROW-02 (2026-11-30) (PART 2): refusedIn('Morning Gym', PLAN_WRITES) until then
   // Pool Swim — no line of its own: its routine's fields are the plan's, refused the same; its vendor is Friday's own, so ITEMS saves that day (R2).
@@ -161,20 +161,20 @@ test('R1 (re-pointed by ROW-02, 2026-11-30: START, END, LOCATION, CATEGORY, TYPE
 
 // ── R2 · ITEMS ON THE PLAN'S EVERY-DAY VENDOR ROW (ruling 1.1) ───────────────
 
-test('R2 ITEMS that would write a repeating plan’s every-day vendor row — a row ahead, its vendor every day’s — is refused in the same words; on a day’s own vendor row it saves that day; a held record’s ITEMS is its note; a one-off’s ITEMS is as before', async () => {
+test('R2 ITEMS that would write a repeating plan’s every-day vendor row — a row ahead, its vendor every day’s — is refused in the same words (ITEMS-01, 2026-12-01: while that row holds ITEMS — holding none, on a plan with a line, they are the line’s and ask which days); on a day’s own vendor row it saves that day; a held record’s ITEMS is its note; a one-off’s ITEMS is as before', async () => {
   const gymFri = rowOf('Morning Gym', FRI, false);
   const swimFri = rowOf('Pool Swim', FRI, false);
   assert.deepEqual([planOf(gymFri).vendor, planOf(swimFri).vendor], [{ id: 'v-iron', name: 'Iron Works', every: true }, { id: 'v-lane', name: 'Lane Club', every: false }]);
   const opensItems = (row: LedgerSheetRow) => cellOpens('description', row, ledger.recording[row.key], ledger.editing[row.key]).refusal;
-  assert.equal(opensItems(gymFri), REPEATING_ROW_WORDS('Morning Gym'), 'the every-day row: every day of the plan');
+  assert.equal(opensItems(gymFri), null, 'the every-day row holding no ITEMS: they are the line’s — the cell opens and asks which days'); // ITEMS-01 (2026-12-01): REPEATING_ROW_WORDS('Morning Gym') until then — it stands while the every-day row holds ITEMS (items01 P2-I3)
   assert.equal(opensItems(swimFri), null, 'Friday’s own vendor row: that day only');
   assert.equal(opensItems(rowOf('Morning Gym', THU, true)), null, 'a held record: its note');
   assert.equal(opensItems(rowOf('Lunch', FRI, false)), null, 'a one-off');
   // Handed in anyway, the rule throws by name and the writer sends nothing; the day's own row is written at its instant.
-  assert.equal(thrown(() => planCellWrite(gymFri, planOf(gymFri), 'description', 'a towel')), 'ledger: ITEMS on a day of the plan "Morning Gym" would write its every-day vendor row — no such cell saves');
+  assert.equal(thrown(() => planCellWrite(gymFri, planOf(gymFri), 'description', 'a towel')), 'ledger: ITEMS on a day of the plan "Morning Gym" are the plan\'s line\'s — they ask which days first (dayCellAsk); no such cell saves'); // ITEMS-01 (2026-12-01): the line's ITEMS ask which days first — "would write its every-day vendor row" until then
   const save = (row: LedgerSheetRow, text: string) => saveCell(row, ledger.recording[row.key], ledger.editing[row.key], 'description', text, { kind: 'reading' }, NOW);
   let run = await standIn([], () => save(gymFri, 'a towel'));
-  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: 'ledger: ITEMS on a day of the plan "Morning Gym" would write its every-day vendor row — no such cell saves' }, 0]);
+  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: 'ledger: ITEMS on a day of the plan "Morning Gym" are the plan\'s line\'s — they ask which days first (dayCellAsk); no such cell saves' }, 0]); // ITEMS-01 (2026-12-01): the same throw, by name — "would write its every-day vendor row" until then
   run = await standIn([[200, { outcome: 'set' }]], () => save(swimFri, 'a lane at six'));
   assert.deepEqual(run.sent, [{ url: '/api/operations/plan-vendors', method: 'POST', body: { kind: 'routine', id: 'swim', instant: at(FRI, '06:00'), vendorId: 'v-lane', items: 'a lane at six' } }]);
 });

@@ -93,7 +93,7 @@ const RECORDS: LedgerRecordInput[] = [
 ];
 const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const INPUT: LedgerInput = {
-  from: FROM, to: TO, now: NOW, records: RECORDS, links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, routines: WORDS, roles: ROLES,
+  from: FROM, to: TO, now: NOW, records: RECORDS, links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: ROLES,
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
   clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], places: new Map([...ROLES.keys()].map((id): [string, string | null] => [id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: ACCOUNTS, books: BOOKS,
 };
@@ -149,7 +149,7 @@ test('P1-T2 the minutes gone: no PLANNED MIN or LOGGED MIN in the columns, the h
   assert.ok(!(EXPENSE_FIELDS as readonly string[]).includes('logged'), 'no LOGGED MIN box');
   assert.ok(!('logged' in EMPTY_EXPENSE), 'the draft holds no logged minutes');
   assert.ok(!(RECORD_CELLS as readonly string[]).includes('loggedMinutes'), 'no record cell for the minutes');
-  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, items: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null, covers: null, place: null, until: null, share: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time · ROWPLACE-01 (2026-11-30): and the row's own place — none here · RECUR-01 (2026-11-30): and `until` — a recurring row's last day; none on a one-time row · RECUR-02 (2026-12-01): and no `share` — a recurring row within its COVERS alone carries one
+  const values: ExpenseValues = { day: '2027-04-06', time: '12:30', allDay: false, zone: ZONE, instant: at('2027-04-06', '12:30'), name: 'Lunch', amount: '18.00', coa: '6150', bookId: 'P', location: null, vendor: { kind: 'none' }, actualCents: 1650, rating: 5, note: null, items: null, ahead: false, minutes: 60, tag: null, notes: null, endDate: '2027-04-06', rule: null, covers: null, place: null, until: null, share: null, lineItems: null }; // PART 2 (2026-11-29): the value says the day it ends; PART 3: and no rule — one-time · ROWPLACE-01 (2026-11-30): and the row's own place — none here · RECUR-01 (2026-11-30): and `until` — a recurring row's last day; none on a one-time row · RECUR-02 (2026-12-01): and no `share` — a recurring row within its COVERS alone carries one · ITEMS-01 (2026-12-01): and no `lineItems` — a recurring row's ITEMS on its line alone
   assert.equal(recordBody(values, 'l-lunch').actual_minutes, null, 'the record says no minutes');
   assert.doesNotMatch(code(BOX), /loggedMinutes/, 'ColumnBox has no minutes box');
   assert.doesNotMatch(code(FORM), /loggedMinutes|plannedMinutes|rowPlannedMinutes|minutesCellWords/, 'the blank row works out no minutes');

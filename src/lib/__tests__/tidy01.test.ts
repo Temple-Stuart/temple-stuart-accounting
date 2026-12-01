@@ -238,7 +238,7 @@ const sheetOf = (plans: readonly RoutinePlanInput[], from: string, to: string) =
   const opened = buildRoutineOpenLines([...plans], from, to);
   const words = new Map<string, RoutineWords>(plans.map((p): [string, RoutineWords] => [p.id, { name: p.name, timezone: ZONE, steps: new Map(p.steps.map((st): [string, { activity: string; timeOfDay: null }] => [st.id, { activity: p.name.split(' · ')[0], timeOfDay: null }])) }]));
   const ledger = ledgerOf({
-    from, to, now: new Date('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: words,
+    from, to, now: new Date('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], lineItems: new Map([...words.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: words,
     roles: new Map(plans.map((p): [string, string] => [p.id, p.role])), locations: new Map(plans.map((p): [string, null] => [p.id, null])), once: new Map(plans.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])),
     clocks: routineClocksOf(plans), schedules: routineSchedulesOf(plans), subAccounts: [], minutes: planMinutesOf(plans), vendors: [], places: new Map(plans.map((r): [string, string | null] => [r.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
     accounts: [{ entityId: 'P', code: '8810', name: 'Ferry Fares' }], books: [{ id: 'P', entityType: 'personal' }],
