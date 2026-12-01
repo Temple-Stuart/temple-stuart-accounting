@@ -39,7 +39,7 @@ import { cellClass as cell } from '@/components/table/DataTable';
 import { isIsoDay } from '@/lib/budget/days';
 // HANDOFF-01 (2026-11-30): BLANK stood here for a covering trip's missing part; the place cells are boxes on every day now. The line keeps the file's line count, so ExpenseRow keeps the line the registry cites.
 import {
-  CANCEL_EXPENSE_WORDS, EMPTY_EXPENSE, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS,
+  CANCEL_EXPENSE_WORDS, COVERS_SHARE_WORDS, EMPTY_EXPENSE, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS,
   ROW_LATER_MARK, ROW_LATER_WORDS, SAVE_EXPENSE_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, VENDORS_LOADING_WORDS,
   dayLongWords, expenseInput, expenseLandedWords, oneOffBody, outcomeWords, recordBody, vendorBody, withNotTried, zoneWords,
   type ExpenseDraft, type ExpenseField, type ExpenseOutcome, type LedgerColumn,
@@ -116,6 +116,9 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
   const set = (field: keyof ExpenseDraft) => (value: string) => setDraft((d) => ({ ...d, [field]: value }));
   // ROWPLACE-01 (2026-11-30): setDay (DATE, with TRIP ENDS following it), setTripBox and the trip's plan for the line stood here — DATE is set as every box is.
   const vendors = vendorsRead.kind === 'read' ? vendorsRead.vendors.filter((v) => v.entity_id === draft.book) : [];
+  // RECUR-02 (Alex, 2026-12-01): A RECURRING ROW WITHIN ITS COVERS SAYS ITS SHARE BEFORE ANY SAVE — the rule's own value, read as he types, the VENDOR typed
+  // among the boxes as its name (the save reads it by the paste's rule; the share is the same either way). The line stands while the row reads with a share.
+  const said = zone === null ? null : expenseInput({ ...draft, vendorName: vendorTyped }, zone, new Date());
 
   const save = async () => {
     if (busy || zone === null) return;
@@ -287,6 +290,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
             <button type="button" className={chip} disabled={busy || zone === null} aria-busy={busy} onClick={save} data-ledger-expense-save>{SAVE_EXPENSE_WORDS}</button>
             <button type="button" className={chip} disabled={busy} onClick={close} data-ledger-expense-cancel>{CANCEL_EXPENSE_WORDS}</button>
             {zone !== null && <span className="text-text-muted" data-ledger-expense-zone>{zoneWords(zone)}</span>}
+            {said !== null && said.ok && said.value.share !== null && <span className="text-text-muted" data-ledger-expense-share>{COVERS_SHARE_WORDS(said.value)}</span>}
             {/* ROWPLACE-01 (2026-11-30): the trip's line stood here — what the row's trip would do, and TRIP ENDS's box; "+ expense" writes no trip. */}
             {refusal !== null && <span className="text-brand-red" data-ledger-expense-refused={refusal.field}>{refusal.message}</span>}
           </div>

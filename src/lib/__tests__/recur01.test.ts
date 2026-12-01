@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { code } from '../sourceText';
 import * as ledgerRule from '../operations/ledger';
 import {
-  COVERS_RECURRING_WORDS, EMPTY_EXPENSE, ITEMS_PLANNED_NO_VENDOR_WORDS, dayTypedWords, endDateBeforeWords, expenseInput, oneOffBody, type ExpenseDraft,
+  COVERS_END_WORDS, EMPTY_EXPENSE, ITEMS_PLANNED_NO_VENDOR_WORDS, dayTypedWords, endDateBeforeWords, expenseInput, oneOffBody, type ExpenseDraft, // RECUR-02 (2026-12-01): COVERS_RECURRING_WORDS imported here until then — the refusal is lifted
 } from '../operations/ledger';
 
 const SHEET_RULES = 'src/lib/operations/ledger.ts';
@@ -82,11 +82,11 @@ test('R6 a one-time row is unchanged: `until` null; `endDate` its own last day, 
   assert.deepEqual([oneDay.until, oneDay.endDate, oneOffBody(oneDay).end_date], [null, MON, MON], 'blank: its START DATE, as before');
 });
 
-test('R7 nothing else lifts: COVERS on a recurring row still refused, END DATE or none; ITEMS on a stop still ahead still need its VENDOR', () => {
-  for (const endDate of ['', '2027-03-10']) {
-    assert.deepEqual(read({ endDate, coversFrom: '2027-03-01', coversTo: '2027-03-05' }), { ok: false, field: 'coversFrom', message: COVERS_RECURRING_WORDS }, `END DATE ${JSON.stringify(endDate)}`);
-  }
-  assert.equal(COVERS_RECURRING_WORDS, 'a booking does not repeat — leave COVERS blank on a recurring row');
+test('R7 nothing else lifts: ITEMS on a stop still ahead still need its VENDOR — and COVERS on a recurring row (RECUR-02, 2026-12-01: the days it repeats within; refused, END DATE or none, until then) take END DATE as their last day', () => {
+  // RECUR-02 (2026-12-01): COVERS on a recurring row are the days it repeats within — END DATE blank, its last day COVERS TO; one that is not COVERS TO, refused on END DATE.
+  assert.deepEqual(read({ endDate: '2027-03-10', coversFrom: '2027-03-01', coversTo: '2027-03-05' }), { ok: false, field: 'endDate', message: COVERS_END_WORDS }); // RECUR-02 (2026-12-01): { ok: false, field: 'coversFrom', message: COVERS_RECURRING_WORDS }, END DATE '' or '2027-03-10', until then
+  const within = valueOf({ endDate: '', coversFrom: '2027-03-01', coversTo: '2027-03-05' }); assert.deepEqual([within.until, within.covers, within.share, within.amount], ['2027-03-05', null, { total: 1250, days: 5, each: 250 }, '2.50'], 'five days, 12.50 their total');
+  // RECUR-02 (2026-12-01): COVERS_RECURRING_WORDS — 'a booking does not repeat — leave COVERS blank on a recurring row' — pinned here until then.
   assert.deepEqual(read({ endDate: '2027-03-10', note: 'the set dinner' }), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS });
   const withVendor = valueOf({ endDate: '2027-03-10', note: 'the set dinner', vendorName: 'Harbor Diner' });
   assert.deepEqual([withVendor.items, withVendor.until], ['the set dinner', '2027-03-10'], 'with its VENDOR, its planned items — and its last day');
@@ -97,7 +97,7 @@ test('R8 in the source: SHEET-03’s refusal and its words are gone; `until` rea
   assert.equal('RECURRING_END_DATE_WORDS' in ledgerRule, false, 'the words are gone');
   assert.doesNotMatch(rules, /RECURRING_END_DATE_WORDS|refuseExpense\('endDate', RECURRING/);
   assert.match(rules, /\} else if \(draft\.frequency\.trim\(\) !== ''\) return refuseExpense\('frequency', FREQUENCY_ONE_TIME_WORDS\);\n\s*const until = rule !== null && draft\.endDate\.trim\(\) !== '' \? endDate : null;/, '`until` read where the refusal stood, after the rule');
-  assert.ok(rules.includes("endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until,"), 'the value');
+  assert.ok(rules.includes("endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until: share === null ? until : coversTo, share,"), 'the value'); // RECUR-02 (2026-12-01): and within its COVERS, its last day COVERS TO, and its share — `until,` until then
   assert.match(rules, /start_date: v\.day, end_date: v\.rule === null \? v\.endDate\s*: v\.until === null \? ''\s*: v\.until\s*,/, 'the create body: a one-time row’s endDate; a recurring row’s `until`, or \'\' with none');
   // The create route, unchanged: end_date read by parseDateOrNull ('' is none), one before start_date refused.
   const route = code(ROUTE);
