@@ -2089,7 +2089,7 @@ export interface ExpenseValues {
   /** The one-off's stop: the day and time in the zone, ISO text. */
   readonly instant: string;
   readonly name: string;
-  /** The amount as typed (dollars) — the create route reads it by its own rule (planMoney). PASTE-03 (2026-11-28): '' when none was typed — a stop with no budget; never '0'. */
+  /** The amount as typed (dollars) — the create route reads it by its own rule (planMoney). PASTE-03 (2026-11-28): '' when none was typed — a stop with no budget; never '0'. RECUR-02 (2026-12-01): on a recurring row within its COVERS, the day's share (`share.each`) in the money form the BUDGET is read in (csvMoney — centsOf reads it back) — its line's BUDGET (oneOffBody). */
   readonly amount: string;
   readonly coa: string;
   readonly bookId: string;
@@ -2113,15 +2113,23 @@ export interface ExpenseValues {
   readonly endDate: string;
   /** SHEET-02 (2026-11-29) (PART 3): a recurring row's rule — FREQUENCY compiled at the row's clock and day (frequencyRuleOf); null on a one-time row. */
   readonly rule: string | null;
-  /** SHEET-03 (2026-11-29): a booking's days, or null — a one-time row's alone. */
+  /** SHEET-03 (2026-11-29): a booking's days, or null — a one-time row's alone. RECUR-02 (2026-12-01): null on a recurring row within its COVERS too — a plan stores no COVERS; they are its days (`share`) and its last day (`until`). */
   readonly covers: LedgerCovers | null;
   /** ROWPLACE-01 (Alex, 2026-11-30): the row's own place — its three boxes read by rowPlaceInput — or null: none. */
   readonly place: string | null;
-  /** RECUR-01 (Alex, 2026-11-30): a recurring row's END DATE as typed — the plan's LAST DAY (one equal to its START DATE is a plan of one day); null when left blank — a plan with no end; null on a one-time row. */
+  /** RECUR-01 (Alex, 2026-11-30): a recurring row's END DATE as typed — the plan's LAST DAY (one equal to its START DATE is a plan of one day); null when left blank — a plan with no end; null on a one-time row. RECUR-02 (2026-12-01): on a recurring row within its COVERS, COVERS TO. */
   readonly until: string | null;
+  /** RECUR-02 (Alex, 2026-12-01): a recurring row within its COVERS — its BUDGET their total, shared over the rule's days from START DATE through COVERS TO, to the cent; null on every other row. */
+  readonly share: ExpenseShare | null;
 }
 
 export type ExpenseInputResult = { readonly ok: true; readonly value: ExpenseValues } | { readonly ok: false; readonly field: ExpenseField; readonly message: string };
+/** RECUR-02 (Alex, 2026-12-01): a recurring row's BUDGET over its days within its COVERS, in cents — the total typed, the rule's days from START DATE through COVERS TO, and each day's share (each × days is the total, to the cent). */
+export interface ExpenseShare {
+  readonly total: number;
+  readonly days: number;
+  readonly each: number;
+}
 
 const refuseExpense = (field: ExpenseField, message: string): ExpenseInputResult => ({ ok: false, field, message });
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -2236,10 +2244,12 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   // PASTE-03 (Alex, 2026-11-28): AMOUNT MAY BE LEFT BLANK — a stop with no budget. The value's amount is then '' and the one-off's line is sent with none
   // (oneOffBody; the create route saves its account with a null amount — planMoney.ts, the pair bends for a line). A typed amount is read as it was, and 0 is still refused.
   const amount = draft.amount.trim();
+  let budgetCents: number | null = null; // RECUR-02 (2026-12-01): the BUDGET read, in cents — a recurring row's COVERS share it
   if (amount !== '') {
     const amountCents = centsOf(amount);
     if (!amountCents.ok) return refuseExpense('amount', amountCents.message);
     if (amountCents.cents === 0) return refuseExpense('amount', AMOUNT_ZERO_WORDS);
+    budgetCents = amountCents.cents;
   }
   const coa = draft.coa.trim();
   if (coa === '') return refuseExpense('coa', requiredWords('coa'));
@@ -2267,17 +2277,32 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   // SHEET-03 (2026-11-29) refused it by name until then (RECURRING_END_DATE_WORDS).
   const until = rule !== null && draft.endDate.trim() !== '' ? endDate : null;
   // SHEET-03: COVERS FROM and COVERS TO — a booking's days: both or neither, each a day, COVERS TO after COVERS FROM (in the routes' words), a one-time row's alone.
+  // RECUR-02 (Alex, 2026-12-01): ON A RECURRING ROW, COVERS ARE THE DAYS IT REPEATS WITHIN, AND ITS BUDGET IS THEIR TOTAL — read as on a one-time row; then COVERS FROM
+  // its START DATE, its first day; COVERS TO its last day (an END DATE typed must be that day); a BUDGET required — shared over the rule's days from START DATE through
+  // COVERS TO (the day module's own expansion, as firstRuleDay reads them: the plan anchored on START DATE, ending COVERS TO, no day removed), to the cent exactly,
+  // else refused with the two nearest totals that do. Each refusal on its own box. The plan saves as plans do — its line's BUDGET the day's share, its last day
+  // COVERS TO — and stores no COVERS: `covers` stays a booking's. START DATE is a day of the rule (SHEET-02b, above), so the days are one or more.
+  // SHEET-03 (2026-11-29) refused COVERS on a recurring row by name until then (COVERS_RECURRING_WORDS).
   const coversFrom = draft.coversFrom.trim();
   const coversTo = draft.coversTo.trim();
   let covers: LedgerCovers | null = null;
+  let share: ExpenseShare | null = null;
   if (coversFrom !== '' || coversTo !== '') {
-    if (rule !== null) return refuseExpense('coversFrom', COVERS_RECURRING_WORDS);
     if (coversFrom === '') return refuseExpense('coversFrom', COVERS_ONE_BLANK_WORDS);
     if (coversTo === '') return refuseExpense('coversTo', COVERS_ONE_BLANK_WORDS);
     if (!isIsoDay(coversFrom)) return refuseExpense('coversFrom', dayTypedWords(draft.coversFrom));
     if (!isIsoDay(coversTo)) return refuseExpense('coversTo', dayTypedWords(draft.coversTo));
     if (coversTo <= coversFrom) return refuseExpense('coversTo', COVERS_ORDER_WORDS);
-    covers = { from: coversFrom, to: coversTo };
+    if (rule === null) {
+      covers = { from: coversFrom, to: coversTo };
+    } else {
+      if (coversFrom !== draft.day) return refuseExpense('coversFrom', COVERS_FROM_START_WORDS);
+      if (until !== null && until !== coversTo) return refuseExpense('endDate', COVERS_END_WORDS);
+      if (budgetCents === null) return refuseExpense('amount', COVERS_BUDGET_WORDS);
+      const days = routineOccurrencesOn({ timezone: zone, schedule_rrule: rule, start_date: new Date(`${draft.day}T00:00:00.000Z`), end_date: new Date(`${coversTo}T00:00:00.000Z`), removed_days: [] }, draft.day, coversTo).length;
+      if (budgetCents % days !== 0) return refuseExpense('amount', COVERS_UNEVEN_WORDS(budgetCents, days, Math.floor(budgetCents / days) * days, Math.ceil(budgetCents / days) * days));
+      share = { total: budgetCents, days, each: budgetCents / days };
+    }
   }
   const vendorName = draft.vendorName.trim().replace(/\s+/g, ' ');
   if (draft.vendorId !== '' && vendorName !== '') return refuseExpense('vendor', VENDOR_BOTH_WORDS);
@@ -2349,8 +2374,8 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     ok: true,
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
-      name, amount, coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: allDay || ahead || note === '' ? null : note, items, ahead, // SHEET-04 (2026-11-30): a stop that takes no record holds no record's note — its ITEMS are `items`
-      minutes, tag, notes: notes === '' ? null : notes, endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until, // ROWPLACE-01 (2026-11-30): the row's own place, or none · RECUR-01 (2026-11-30): a recurring row's endDate its START DATE, its last day `until`
+      name, amount: share === null ? amount : csvMoney(share.each), coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: allDay || ahead || note === '' ? null : note, items, ahead, // SHEET-04 (2026-11-30): a stop that takes no record holds no record's note — its ITEMS are `items` · RECUR-02 (2026-12-01): within its COVERS, the day's share
+      minutes, tag, notes: notes === '' ? null : notes, endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until: share === null ? until : coversTo, share, // ROWPLACE-01 (2026-11-30): the row's own place, or none · RECUR-01 (2026-11-30): a recurring row's endDate its START DATE, its last day `until` · RECUR-02 (2026-12-01): within its COVERS, its last day COVERS TO, and its share
     },
   };
 }
@@ -3048,8 +3073,21 @@ export const coversUnreadWords = (typed: string): string => `${JSON.stringify(ty
 export const COVERS_ONE_BLANK_WORDS = `type both days — ${headWordOf('coversFrom')} and ${headWordOf('coversTo')} — or neither`;
 /** FREQUENCY on a covered one-off (Alex's words). */
 export const COVERS_REPEAT_WORDS = 'a booking does not repeat — take its COVERS off first';
-/** COVERS on a recurring "+ expense" row (Alex's words). */
-export const COVERS_RECURRING_WORDS = 'a booking does not repeat — leave COVERS blank on a recurring row';
+// RECUR-02 (2026-12-01): COVERS_RECURRING_WORDS stood here — SHEET-03's refusal of COVERS on a recurring "+ expense" row; a recurring row repeats within its COVERS now.
+/** RECUR-02 (Alex, 2026-12-01): COVERS FROM on a recurring row that is not its START DATE. */
+export const COVERS_FROM_START_WORDS = `on a recurring row ${EXPENSE_FIELD_WORDS.coversFrom} is its ${EXPENSE_FIELD_WORDS.day} — its first day`;
+/** RECUR-02: an END DATE on a recurring row within its COVERS that is not COVERS TO. */
+export const COVERS_END_WORDS = `on a recurring row ${EXPENSE_FIELD_WORDS.coversTo} is its last day — make ${EXPENSE_FIELD_WORDS.endDate} that day, or leave it blank`;
+/** RECUR-02: a recurring row within its COVERS with no BUDGET. */
+export const COVERS_BUDGET_WORDS = `on a recurring row COVERS share a ${EXPENSE_FIELD_WORDS.amount} — type their total`;
+/** RECUR-02: a BUDGET that does not share to the cent over its days — with the two nearest totals that do, `low` and `high` (each day's cents rounded down and up, × its days). All in cents. */
+export const COVERS_UNEVEN_WORDS = (total: number, days: number, low: number, high: number): string =>
+  `${formatCents(total)} does not share evenly over ${days} days — ${formatCents(low / days)} a day is ${formatCents(low)}, ${formatCents(high / days)} a day is ${formatCents(high)}`;
+/** RECUR-02: the line under "+ expense" while the row reads with a share — from expenseInput's own value, before any save. Said of a value with no share, it is this file's error, thrown by name. */
+export const COVERS_SHARE_WORDS = (v: Pick<ExpenseValues, 'day' | 'until' | 'share'>): string => {
+  if (v.share === null || v.until === null) throw new Error(`ledger: the row on ${v.day} reads with no share — COVERS_SHARE_WORDS is said of one that does`);
+  return `${formatCents(v.share.total)} over ${v.share.days} days, ${v.day} → ${v.until} — ${formatCents(v.share.each)} a day`;
+};
 // RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS stood here — SHEET-03's refusal of an END DATE on a recurring row; it is the plan's last day now.
 
 /** The plan's own cells — every plan's (EDIT-02, 2026-11-28; a one-off's alone until then). ROW-01 (2026-11-29): saved on a one-off; on a day of a repeating plan, refused. */

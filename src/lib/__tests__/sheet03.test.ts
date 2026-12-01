@@ -42,7 +42,7 @@ import ColumnBox from '../../components/workbench/operations/ledger/ColumnBox';
 import CoaSelect, { ADD_ACCOUNT_WORDS, chartUnreadWords, readChart } from '../../components/workbench/operations/routines/CoaSelect';
 import { addExpenseAccount } from '../../components/workbench/operations/ledger/ledgerWrites';
 import {
-  COVERS_BOX_WORDS, COVERS_ONE_BLANK_WORDS, COVERS_RECURRING_WORDS, COVERS_REPEAT_WORDS, EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, LEDGER_COLUMNS,
+  COVERS_BOX_WORDS, COVERS_ONE_BLANK_WORDS, COVERS_REPEAT_WORDS, EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, LEDGER_COLUMNS, // RECUR-02 (2026-12-01): COVERS_RECURRING_WORDS imported here until then — the refusal is lifted
   LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, MONEY_HEAD_WORDS, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, NO_MONEY_FILTER, NO_VALUE_FILTER, PLAN_CELLS,
   AMOUNT_ZERO_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, boxTextOf, budgetCellWords, endDateBeforeWords, lengthMinutesOf, cellCentsOf, cellOpens, cellWordsOf, columnKind, coversDaysOf, coversPickOf, // RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS imported here until then — the refusal is lifted
   coversPickText, coversUnreadWords, dailyCostCentsOf, dayTypedWords, expenseInput, headWordOf, ledgerCsv, ledgerOf, oneOffBody, planCellWrite,
@@ -263,8 +263,8 @@ test('P1-T7 "+ expense": COVERS FROM and COVERS TO after BUDGET — both or neit
   assert.deepEqual(read({ coversTo: '2027-06-28' }), { ok: false, field: 'coversTo', message: COVERS_ORDER_WORDS });
   assert.deepEqual(read({ coversTo: '2027-06-27' }), { ok: false, field: 'coversTo', message: COVERS_ORDER_WORDS });
   const weekly = { recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=MO', end: '16:00' }; // a plan with a START TIME takes an END TIME (SHEET-02's rule)
-  assert.equal(COVERS_RECURRING_WORDS, 'a booking does not repeat — leave COVERS blank on a recurring row');
-  assert.deepEqual(read(weekly), { ok: false, field: 'coversFrom', message: COVERS_RECURRING_WORDS });
+  // COVERS on a recurring row: the days it repeats within, its BUDGET their total — RECUR-02 (2026-12-01); COVERS_RECURRING_WORDS — 'a booking does not repeat — leave COVERS blank on a recurring row' — pinned here, and the row refused by it, until then.
+  const within = read(weekly); assert.ok(within.ok && within.value.covers === null && within.value.until === '2027-07-01' && within.value.share !== null && within.value.share.days === 1 && within.value.amount === '100.00', 'Mondays from 2027-06-28 through 2027-07-01: one day, its BUDGET whole; no COVERS kept'); // RECUR-02 (2026-12-01): { ok: false, field: 'coversFrom', message: COVERS_RECURRING_WORDS } until then
   assert.ok(read({ ...weekly, coversFrom: '', coversTo: '' }).ok, 'a recurring row with no COVERS, as before');
   // An END DATE on a recurring row: the plan's last day — RECUR-01 (2026-11-30); refused by name (RECURRING_END_DATE_WORDS) until then, dropped without a word before that.
   const lastDay = read({ ...weekly, coversFrom: '', coversTo: '', endDate: '2027-07-05' }); // RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS — 'a plan has no END DATE yet — leave END DATE blank on a recurring row' — pinned here until then

@@ -269,5 +269,5 @@ test('P2-B1 the save: ONE setVendor — vendorBody, which carries the planned it
   assert.match(form, /if \(v\.items !== null\) throw new Error\('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write \(ITEMS_PLANNED_NO_VENDOR_WORDS\)'\); done\.push\(\{ step: 'vendor', state: 'not asked', words: '' \}\);/);
   assert.match(code(WRITES), /export async function setVendor\(body: \{ readonly kind: 'routine_line' \| 'routine'; readonly id: string; readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'the writer as it stands — its items');
   assert.match(linesOf(FORM)[77], /^export default function ExpenseRow\(/, 'ExpenseForm.tsx:78 — the registry’s cite — did not move');
-  assert.equal(linesOf(FORM).length, 303, 'the form’s length — the guard stands on the line it joined'); // ROWPLACE-01 (2026-11-30): 303 — the trip's read, plan, step and line left the form; 359 until then
+  assert.equal(linesOf(FORM).length, 307, 'the form’s length — the guard stands on the line it joined'); // ROWPLACE-01 (2026-11-30): 303 — the trip's read, plan, step and line left the form; 359 until then · RECUR-02 (2026-12-01): 307 — the share's read (three lines) and its line (one) joined the form; 303 until then
 });
