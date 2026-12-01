@@ -1,7 +1,7 @@
 /**
  * VENDOR-01 (2026-09-29) — /api/operations/plan-vendors: WHO A PLAN'S MONEY IS PAID TO.
  *
- * POST   { kind, id, instant, vendorId, items? } → set the vendor at that address. TIMESHEET-04a (2026-11-27): items, when the body says them, are the plan's planned items there — a text sets them, null clears them, absent keeps what the row holds; the same vendor with other items is one write, answered 'items'. ITEMS-01 (Alex, 2026-12-01): items said for a line that keeps its own ITEMS are refused by name (409), before any write — they are the line's, every day; the vendor-row trigger's tag, a race, is answered 409 as the grain's is.
+ * POST   { kind, id, instant, vendorId, items? } → set the vendor at that address. TIMESHEET-04a (2026-11-27): items, when the body says them, are the plan's planned items there — a text sets them, null clears them, absent keeps what the row holds; the same vendor with other items is one write, answered 'items'. ITEMS-01 (Alex, 2026-12-01): items said for a line that keeps its own ITEMS are refused by name (409), before any write — they are the line's, every day; the vendor-row trigger's tag, a race, is answered 409 as the grain's is. VIA-01 (Alex, 2026-11-30): bookedViaId beside items, the same way — who was paid when it is not the vendor: a vendor id sets it (checked as the vendor is: the caller's, active, in the plan's book), null clears it, absent keeps what the row holds; the row's own vendor, either way round, refused 409 by name (VIA_IS_VENDOR_WORDS) before any write; nothing written when the vendor, the items and the booked via are all unchanged; the audit says both, before → after.
  *        instant null = EVERY occurrence (a subscription); an instant = that ONE
  *        occurrence (today's lunch). The same vendor already there → 200, nothing
  *        written, nothing audited. Another vendor there → replaced. None → created.
@@ -51,7 +51,7 @@ import { BudgetDaysError, buildRoutineBudgetLines, type RoutinePlanInput } from 
 import { BudgetInputError, toReportEntity, toRoutinePlanInput } from '@/lib/budget/reportInputs';
 import {
   ITEMS_ON_LINE_WORDS, bookOf, grainAllows, isGrainRefusal, isLineItemsRefusal, itemsAfter, lineItemsAllow, moneyIsHere, occurrenceIn, occurrenceWindow, readPlanAddress, readPlannedItems, routineAsBudgetReads,
-  taskAsBudgetReads, vendorFits, writeFor, type Book, type HeldVendor, type PlanAddress, type PlanFacts, type Refusal, // ITEMS-01 (2026-12-01): and a line's own ITEMS — its rule, its words, the trigger's tag
+  taskAsBudgetReads, vendorFits, writeFor, readBookedVia, viaAllows, type Book, type HeldVendor, type PlanAddress, type PlanFacts, type Refusal, // ITEMS-01 (2026-12-01): and a line's own ITEMS — its rule, its words, the trigger's tag · VIA-01 (2026-11-30): and the booked via — read as items are, never the vendor
 } from '@/lib/operations/planVendor';
 
 export const dynamic = 'force-dynamic';
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
       return NextResponse.json({ error: 'A JSON object body is required.' }, { status: 400 });
     }
-    const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown };
+    const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown; bookedViaId?: unknown }; // VIA-01 (2026-11-30): and the booked via
 
     // (b) The address.
     const read = readPlanAddress(body.kind, body.id, body.instant);
@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
       const items = readPlannedItems(body.items);
       if (!items.ok) return refused(items);
       said = items.items;
-    }
+    } const via = readBookedVia(body.bookedViaId); if (!via.ok) return refused(via); // VIA-01 (Alex, 2026-11-30): THE BOOKED VIA — read as items are: absent keeps what the row holds, null clears it, a string names a vendor (checked at (g) as the vendor is); anything else refused 400. On this line so that no line of the route moves (the registry cites its DELETE).
 
     // (c) The plan is the caller's — and what (d)–(f) need of it.
     let routineRef: { id: string; name: string; entity_id: string } | null = null;
@@ -174,12 +174,12 @@ export async function POST(request: NextRequest) {
       ? await prisma.operations_vendor_directory.findFirst({ where: { id: vendorId, user_id: user.id }, select: { id: true, vendor_name: true, entity_id: true, is_active: true } })
       : null;
     const fits = vendorFits(vendorRow, planBook, books);
-    if (!fits.ok) return refused(fits);
+    if (!fits.ok) return refused(fits); const viaFits = typeof via.said === 'string' ? vendorFits(isValidUuid(via.said) ? await prisma.operations_vendor_directory.findFirst({ where: { id: via.said, user_id: user.id }, select: { id: true, vendor_name: true, entity_id: true, is_active: true } }) : null, planBook, books) : null; if (viaFits !== null && !viaFits.ok) return refused(viaFits); // VIA-01 (2026-11-30): the booked via — the caller's (else the same 404), active, in the plan's book (vendorFits, its refusals as they stand)
 
     // (h) The grain.
     const rows = await prisma.planned_item_vendors.findMany({
       where: { user_id: user.id, ...planWhere(address) },
-      select: { id: true, occurrence_at: true, vendor_id: true, items: true, vendor: { select: { vendor_name: true } } },
+      select: { id: true, occurrence_at: true, vendor_id: true, items: true, booked_via_id: true, vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } }, // VIA-01 (2026-11-30): and the booked via the row keeps, with its name
     });
     const held: HeldVendor[] = rows.map((r) => ({ id: r.id, occurrenceAt: r.occurrence_at, vendorId: r.vendor_id, vendorName: r.vendor.vendor_name }));
     const grain = grainAllows(address, held, routineInput === null ? null : routineInput.timezone);
@@ -191,28 +191,28 @@ export async function POST(request: NextRequest) {
     const before = existing === null ? null : rows.find((r) => r.id === existing.id) ?? null;
     // TIMESHEET-04a (2026-11-27): the items the row holds now — none with no row — and the items it holds after: a body that says nothing of items leaves them. A row whose vendor
     // is replaced keeps its items unless the body says otherwise. Nothing is written only when neither the vendor nor the items change.
-    const itemsNow = before === null ? null : before.items;
-    const itemsNext = itemsAfter(itemsNow, said);
-    if (write === 'unchanged' && itemsNext === itemsNow) {
-      return NextResponse.json({ outcome: 'unchanged', address: addressMeta(address), vendor: { id: fits.vendor.id, vendor_name: fits.vendor.vendor_name }, items: itemsNow });
+    const itemsNow = before === null ? null : before.items; const viaNow = before === null ? null : before.booked_via_id; const viaNameNow = before === null || before.booked_via === null ? null : before.booked_via.vendor_name;
+    const itemsNext = itemsAfter(itemsNow, said); const viaNext = itemsAfter(viaNow, via.said); const viaNameNext = via.said === undefined ? viaNameNow : viaFits === null ? null : viaFits.vendor.vendor_name; const notVendor = viaAllows(fits.vendor.id, viaNext); if (!notVendor.ok) return refused(notVendor); // VIA-01 (2026-11-30): the booked via after the write, by itemsAfter — the one reading of "unchanged"; never the vendor, either way round
+    if (write === 'unchanged' && itemsNext === itemsNow && viaNext === viaNow) {
+      return NextResponse.json({ outcome: 'unchanged', address: addressMeta(address), vendor: { id: fits.vendor.id, vendor_name: fits.vendor.vendor_name }, items: itemsNow, bookedViaId: viaNow });
     }
     const after = write === 'create'
-      ? await prisma.planned_item_vendors.create({ data: { user_id: user.id, ...addressWhere(address), vendor_id: fits.vendor.id, items: itemsNext } })
-      : await prisma.planned_item_vendors.update({ where: { id: (existing as HeldVendor).id, user_id: user.id }, data: { vendor_id: fits.vendor.id, items: itemsNext } });
+      ? await prisma.planned_item_vendors.create({ data: { user_id: user.id, ...addressWhere(address), vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext } })
+      : await prisma.planned_item_vendors.update({ where: { id: (existing as HeldVendor).id, user_id: user.id }, data: { vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext } });
 
     await writeAuditLog({
       actor: { user_id: user.id, email: userEmail, type: 'human_user' },
-      action: { type: 'operations_plan_vendor_set', description: write === 'unchanged' ? `${itemsNext === null ? 'Cleared' : 'Set'} the planned items of a plan at "${fits.vendor.vendor_name}"` : `Set the vendor of a plan to "${fits.vendor.vendor_name}"` },
+      action: { type: 'operations_plan_vendor_set', description: write === 'unchanged' ? itemsNext === itemsNow ? `${viaNext === null ? 'Cleared' : 'Set'} the booked via of a plan at "${fits.vendor.vendor_name}"` : `${itemsNext === null ? 'Cleared' : 'Set'} the planned items of a plan at "${fits.vendor.vendor_name}"` : `Set the vendor of a plan to "${fits.vendor.vendor_name}"` },
       target: { table: 'planned_item_vendors', id: after.id },
       payload: {
         before,
         after,
-        metadata: { address: addressMeta(address), vendor_name: fits.vendor.vendor_name, replaced: write === 'replace' ? (existing as HeldVendor).vendorName : null },
+        metadata: { address: addressMeta(address), vendor_name: fits.vendor.vendor_name, replaced: write === 'replace' ? (existing as HeldVendor).vendorName : null, booked_via: { before: viaNow === null ? null : { id: viaNow, vendor_name: viaNameNow }, after: viaNext === null ? null : { id: viaNext, vendor_name: viaNameNext } } }, // VIA-01 (2026-11-30): the booked via, before → after — its id and name
       },
     });
 
     return NextResponse.json(
-      { outcome: write === 'create' ? 'set' : write === 'replace' ? 'replaced' : 'items', address: addressMeta(address), vendor: { id: fits.vendor.id, vendor_name: fits.vendor.vendor_name }, items: itemsNext },
+      { outcome: write === 'create' ? 'set' : write === 'replace' ? 'replaced' : itemsNext === itemsNow ? 'via' : 'items', address: addressMeta(address), vendor: { id: fits.vendor.id, vendor_name: fits.vendor.vendor_name }, items: itemsNext, bookedViaId: viaNext },
       { status: write === 'create' ? 201 : 200 },
     );
   } catch (error) {
@@ -251,18 +251,18 @@ export async function DELETE(request: NextRequest) {
     // Exactly that address.
     const row = await prisma.planned_item_vendors.findFirst({
       where: { user_id: user.id, ...addressWhere(address) },
-      include: { vendor: { select: { vendor_name: true } } },
+      include: { vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } }, // VIA-01 (2026-11-30): and its booked via's name — it goes with the row
     });
     if (row === null) return NextResponse.json({ error: 'not-found', message: 'No vendor at that address' }, { status: 404 });
 
-    const { vendor, ...before } = row;
+    const { vendor, booked_via, ...before } = row;
     await prisma.planned_item_vendors.delete({ where: { id: row.id, user_id: user.id } });
 
     await writeAuditLog({
       actor: { user_id: user.id, email: userEmail, type: 'human_user' },
-      action: { type: 'operations_plan_vendor_cleared', description: `Cleared the vendor "${vendor.vendor_name}" from a plan` },
+      action: { type: 'operations_plan_vendor_cleared', description: `Cleared the vendor "${vendor.vendor_name}"${booked_via === null ? '' : ` (booked via "${booked_via.vendor_name}")`} from a plan` },
       target: { table: 'planned_item_vendors', id: row.id },
-      payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name } },
+      payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name, booked_via: { before: booked_via === null ? null : { id: before.booked_via_id, vendor_name: booked_via.vendor_name }, after: null } } },
     });
 
     return NextResponse.json({ outcome: 'cleared', address: addressMeta(address) });

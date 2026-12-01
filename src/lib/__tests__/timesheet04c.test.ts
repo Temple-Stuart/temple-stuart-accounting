@@ -102,7 +102,7 @@ const NOW = new Date('2027-06-14T09:00:00.000Z');
 /** A plan row of the sheet — a priced stop with no record on it — at a line's address. It says no vendor, no tag, no Location and nothing planned to be had, unless a test says so. */
 const planned = (id: string, day: string, clock: string, name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: `routine_line:${id}:${at(day, clock)}`, address: { kind: 'routine_line', id, instant: at(day, clock) }, match: null, day, time: clock,
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: name, rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, description: name, rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here // VIA-01 (2026-11-30): booked direct — no booked via
   cents: 650, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 30, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** A record as the stops GET answers one, and the recorded row that holds it. */
@@ -111,7 +111,7 @@ const recordOf = (id: string, target: string, day: string, clock: string, over: 
 });
 const recorded = (record: StopRecordRow, day: string, clock: string, name: string, over: Partial<LedgerRow> = {}): LedgerRow => ({
   id: record.id, key: `routine_line:${record.target_id}:${at(day, clock)}`, address: { kind: 'routine_line', id: record.target_id, instant: at(day, clock) }, match: null, day, time: clock,
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: name, rating: record.rating, note: record.note, notes: record.notes,
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, description: name, rating: record.rating, note: record.note, notes: record.notes, // VIA-01 (2026-11-30): booked direct — no booked via
   cents: 1500, budgetState: 'matched', outcome: record.outcome, actualCents: record.actual_cents, varianceCents: null, plannedMinutes: null, loggedMinutes: record.actual_minutes, endDay: day, recurring: 'one-time', frequency: null, covers: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** The vendor a plan line names: for this day alone ('occurrence'), or every time ('every'). */
@@ -233,7 +233,7 @@ const ran = async (typed: Typed, pick: PastePick, refuse: Refusals = {}, context
 // ── T1 · THE COLUMNS (ruling A) ──────────────────────────────────────────────
 
 test('T1 the columns: the fourteen read and the two with no column, in order; a row reads its tag without the @ and prints it as typed, and its notes cleaned; a paste whose header carries neither reads none; what is no tag refuses the row on Instagram Tag in the tag rule’s own words; a control character and 2001 characters of Notes are refused on Notes, 2000 are read', () => {
-  assert.deepEqual([...PASTE_READ_HEADS], ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Instagram Tag', 'Total (USD)', 'Budget (USD)', 'Days']);
+  assert.deepEqual([...PASTE_READ_HEADS], ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Total (USD)', 'Budget (USD)', 'Days']); // VIA-01 (2026-11-30): sixteen — Booked Via and Booked Via Instagram Tag after Instagram Tag, never required
   assert.deepEqual([...PASTE_NO_COLUMN_HEADS], ['Currency', 'Total']);
   // A row: the tag as the directory would keep it — no @ — and as he typed it; the notes cleaned.
   const row = readRowOf({ ...SOUP, 'Instagram Tag': '  @oat.house ', Notes: '  sat   by the   window ' });
@@ -431,7 +431,7 @@ test('T6 the tag is its vendor’s, asked last: set on the book’s own by its i
   const tagged = landed({ 'Start Date': '6/13/27', Category: 'Dining Out', Entity: 'Personal', Type: 'Dinner', Vendor: 'Oat House', 'Instagram Tag': '@oat.house' }, ON_PLAN('Dinner'));
   const dinner = onStop(tagged.placement);
   assert.deepEqual([dinner.happened, dinner.vendor, dinner.record, dinner.items, dinner.tag, dinner.notWritten], [{ kind: 'recorded' }, { kind: 'none' }, null, null, { vendorId: 'v-oat', tag: 'oat.house' }, []]);
-  assert.deepEqual(tagged.writes, [{ kind: 'stop', row: 2, day: SUN, book: { id: 'P', word: 'Personal' }, vendor: { kind: 'none' }, tag: { vendorId: 'v-oat', tag: 'oat.house' }, items: null, address: DINNER_SUN.address, record: null }]);
+  assert.deepEqual(tagged.writes, [{ kind: 'stop', row: 2, day: SUN, book: { id: 'P', word: 'Personal' }, vendor: { kind: 'none' }, via: { kind: 'none' }, tag: { vendorId: 'v-oat', tag: 'oat.house' }, viaTag: null, items: null, address: DINNER_SUN.address, record: null }]); // VIA-01 (2026-11-30): no booked via, no tag on one
   const { calls, writers } = recorder();
   assert.deepEqual(await runPaste(tagged.writes, writers, () => undefined, []), [{ row: 2, state: 'written', steps: ['tag'] }]); // SHEET-01 (2026-11-28): the trips, handed in — none here · ROWPLACE-01 (2026-11-30): the runner takes no trips
   assert.deepEqual(calls, [['setVendorTag', 'v-oat', 'oat.house']]);
@@ -447,9 +447,9 @@ test('T6 the tag is its vendor’s, asked last: set on the book’s own by its i
 // ── T7 · THE RUNNER (rulings C.2 to C.4) ─────────────────────────────────────
 
 test('T7 the runner, over writers that record their calls: the nine steps and their words; the vendor’s call carries the items, and no `items` key without any; a standing vendor is ONE call whose step is ‘items’, and its refusal fails ‘items’; the tag is set after the vendor — on the book’s own id, and on the id the add answered; a refused tag fails ‘tag’ with the steps before it, and no record is tried; a one-off’s record carries the row’s notes', async () => {
-  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'vendor', 'items', 'tag', 'record']); // SHEET-01 (2026-11-28): 'stay' at the head · ROWPLACE-01 (2026-11-30): 'stay' left the head — the paste writes no trip
+  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'tag', 'viaTag', 'record']); // VIA-01 (2026-11-30): eleven — the booked via added after the vendor, its tag after the vendor’s · SHEET-01 (2026-11-28): 'stay' at the head · ROWPLACE-01 (2026-11-30): 'stay' left the head — the paste writes no trip
   assert.deepEqual(PASTE_STEPS.map((step) => PASTE_STEP_WORDS[step]), [
-    'the sub-account', 'the one-off stop', "the stop's line, read back", "the stop's minutes", 'the vendor, added to the book', 'the vendor, on the stop', 'the planned items', "the vendor's Instagram tag", 'the record', // SHEET-01 (2026-11-28): the trip's step, first · ROWPLACE-01 (2026-11-30): 'the trip' first until then
+    'the sub-account', 'the one-off stop', "the stop's line, read back", "the stop's minutes", 'the vendor, added to the book', 'the booked via, added to the book', 'the vendor, on the stop', 'the planned items', "the vendor's Instagram tag", "the booked via's Instagram tag", 'the record', // VIA-01 (2026-11-30): eleven — the booked via added after the vendor, its tag after the vendor's · SHEET-01 (2026-11-28): the trip's step, first · ROWPLACE-01 (2026-11-30): 'the trip' first until then
   ]);
   // The vendor's call carries the row's planned items — ONE call, two steps.
   const planning = await ran({ ...SOUP_PLAN, 'Start Date': '6/14/27' }, ON_PLAN('Soup'));
@@ -494,9 +494,9 @@ test('T7 the runner, over writers that record their calls: the nine steps and th
   // Two writes this file's own rule never makes are its errors, thrown by name: a tag on the vendor a row adds when the row plans no vendor; a standing vendor named with no items.
   const address = { kind: 'routine_line' as const, id: 'line-soup', instant: at(SUN, '12:30') };
   const book = { id: 'P', word: 'Personal' as const };
-  const orphanTag: PasteWrite = { kind: 'stop', row: 9, day: SUN, book, vendor: { kind: 'none' }, tag: { vendorId: null, tag: 'oat.house' }, items: null, address, record: null };
+  const orphanTag: PasteWrite = { kind: 'stop', row: 9, day: SUN, book, vendor: { kind: 'none' }, via: { kind: 'none' }, tag: { vendorId: null, tag: 'oat.house' }, viaTag: null, items: null, address, record: null }; // VIA-01 (2026-11-30): no booked via, no tag on one
   await assert.rejects(runPaste([orphanTag], recorder().writers, () => undefined, []), /pasteSave: row 9 sets a tag on the vendor it adds, and its vendor step ended on no vendor/); // SHEET-01 (2026-11-28): the trips, handed in — none here · ROWPLACE-01 (2026-11-30): the runner takes no trips
-  const bareStanding: PasteWrite = { kind: 'stop', row: 9, day: SUN, book, vendor: { kind: 'standing', id: 'v-bean', name: 'Bean Bar' }, tag: null, items: null, address, record: null };
+  const bareStanding: PasteWrite = { kind: 'stop', row: 9, day: SUN, book, vendor: { kind: 'standing', id: 'v-bean', name: 'Bean Bar' }, via: { kind: 'none' }, tag: null, viaTag: null, items: null, address, record: null }; // VIA-01 (2026-11-30): no booked via, no tag on one
   await assert.rejects(runPaste([bareStanding], recorder().writers, () => undefined, []), /pasteSave: row 9 names its stop's standing vendor and writes no planned items/); // SHEET-01 (2026-11-28): the trips, handed in — none here · ROWPLACE-01 (2026-11-30): the runner takes no trips
 });
 

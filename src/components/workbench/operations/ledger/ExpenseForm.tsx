@@ -79,7 +79,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
   const { entities } = useOperationsEntity();
   const [zone, setZone] = useState<string | null>(null);
   const [draft, setDraft] = useState<ExpenseDraft>(EMPTY_EXPENSE);
-  const [vendorTyped, setVendorTyped] = useState('');
+  const [vendorTyped, setVendorTyped] = useState(''); const [viaTyped, setViaTyped] = useState(''); // VIA-01 (2026-11-30): and BOOKED VIA, typed as VENDOR is
   // ROWPLACE-01 (2026-11-30): the row's trip boxes stood here (RowTripDraft) — the three place boxes are the draft's own now.
   const [vendorsRead, setVendorsRead] = useState<VendorsRead>({ kind: 'reading' });
   // ROWPLACE-01 (2026-11-30): the trip read for DATE stood here.
@@ -118,32 +118,32 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
   const vendors = vendorsRead.kind === 'read' ? vendorsRead.vendors.filter((v) => v.entity_id === draft.book) : [];
   // RECUR-02 (Alex, 2026-12-01): A RECURRING ROW WITHIN ITS COVERS SAYS ITS SHARE BEFORE ANY SAVE — the rule's own value, read as he types, the VENDOR typed
   // among the boxes as its name (the save reads it by the paste's rule; the share is the same either way). The line stands while the row reads with a share.
-  const said = zone === null ? null : expenseInput({ ...draft, vendorName: vendorTyped }, zone, new Date());
+  const said = zone === null ? null : expenseInput({ ...draft, vendorName: vendorTyped, viaName: viaTyped }, zone, new Date());
 
   const save = async () => {
     if (busy || zone === null) return;
     const refuse = (field: ExpenseField, message: string) => setRefusal({ field, message });
     // ROWPLACE-01 (2026-11-30): THE TRIP was read first here — the row's trip planned, its refusal said, nothing written; the row's own place is three boxes the rule reads now (2).
-    // (1) VENDOR, typed — one of the book's by the paste's own rule, else new; none typed, none. A name typed while the vendors are unread is refused, never guessed.
-    const typed = vendorTyped.trim();
-    let vendorId = '';
-    let vendorName = '';
-    let carries: string | null = null;
-    if (typed !== '') {
-      if (vendorsRead.kind === 'reading') { refuse('vendor', VENDORS_LOADING_WORDS); return; }
-      if (vendorsRead.kind === 'failed') { refuse('vendor', vendorsRead.words); return; }
+    // (1) VENDOR, typed — one of the book's by the paste's own rule, else new; none typed, none. A name typed while the vendors are unread is refused, never guessed. VIA-01 (2026-11-30): BOOKED VIA, typed, the same way, after it.
+    const pick = (text: string, field: 'vendor' | 'via'): { readonly id: string; readonly name: string; readonly carries: string | null } | null => {
+      const typed = text.trim();
+      if (typed === '') return { id: '', name: '', carries: null };
+      if (vendorsRead.kind === 'reading') { refuse(field, VENDORS_LOADING_WORDS); return null; }
+      if (vendorsRead.kind === 'failed') { refuse(field, vendorsRead.words); return null; }
       const picked = pastedVendorOf(typed, { id: draft.book }, vendorsRead.vendors);
       if (picked.kind === 'own') {
         const own = vendorsRead.vendors.find((v) => v.id === picked.id);
         if (own === undefined) throw new Error(`ExpenseForm: the vendor ${picked.id} the rule picked is not among the vendors read`);
-        vendorId = own.id;
-        carries = own.instagram_tag;
-      } else if (picked.kind === 'new') {
-        vendorName = picked.name;
+        return { id: own.id, name: '', carries: own.instagram_tag };
       }
-    }
+      return { id: '', name: picked.kind === 'new' ? picked.name : '', carries: null };
+    };
+    const pickedVendor = pick(vendorTyped, 'vendor');
+    if (pickedVendor === null) return;
+    const pickedVia = pick(viaTyped, 'via');
+    if (pickedVia === null) return; const { id: vendorId, name: vendorName, carries } = pickedVendor; const { id: viaId, name: viaName, carries: viaCarries } = pickedVia;
     // (2) THE RULE — every box, the first bad one named; CITY · REGION · COUNTRY among them (ROWPLACE-01, rowPlaceInput).
-    const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());
+    const read = expenseInput({ ...draft, vendorId, vendorName, viaId, viaName }, zone, new Date());
     if (!read.ok) { refuse(read.field, read.message); return; }
     setRefusal(null);
     setBusy(true);
@@ -178,13 +178,13 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         onStop = added.value.vendorId;
       } else {
         done.push({ step: 'directory', state: 'not asked', words: '' });
-      }
+      } let viaOnStop: string | null = v.via.kind === 'existing' ? v.via.id : null; if (v.via.kind === 'new') { const addedVia = await addVendor(v.bookId, v.via.name); if (!addedVia.ok) { failed('viaDirectory', addedVia.words); return; } done.push({ step: 'viaDirectory', state: 'written', words: '' }); viaOnStop = addedVia.value.vendorId; } else { done.push({ step: 'viaDirectory', state: 'not asked', words: '' }); } // VIA-01 (2026-11-30): 3b. the booked via — added to the book after the vendor when a new name was typed; none typed, none asked
       if (onStop !== null) {
-        const setAnswer = await setVendor(vendorBody(v, line.value.lineId, onStop));
+        const setAnswer = await setVendor(vendorBody(v, line.value.lineId, onStop, viaOnStop)); // VIA-01 (2026-11-30): the one write carries the booked via with the vendor
         if (!setAnswer.ok) { failed('vendor', setAnswer.words); return; }
         done.push({ step: 'vendor', state: 'written', words: '' });
       } else {
-        if (v.items !== null) throw new Error('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write (ITEMS_PLANNED_NO_VENDOR_WORDS)'); done.push({ step: 'vendor', state: 'not asked', words: '' });
+        if (v.items !== null) throw new Error('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write (ITEMS_PLANNED_NO_VENDOR_WORDS)'); if (viaOnStop !== null) throw new Error('ExpenseForm: a BOOKED VIA with no vendor on the stop — the rule refuses one before any write (VIA_NEEDS_VENDOR_WORDS)'); done.push({ step: 'vendor', state: 'not asked', words: '' });
       }
       // 4. The tag — only on a vendor that carries none; one that carries one STANDS, said in its own words; none typed, not asked.
       if (v.tag === null) {
@@ -197,7 +197,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         const tagged = await setVendorTag(onStop, v.tag);
         if (!tagged.ok) { failed('tag', tagged.words); return; }
         done.push({ step: 'tag', state: 'written', words: '' });
-      }
+      } if (v.viaTag === null) { done.push({ step: 'viaTag', state: 'not asked', words: '' }); } else if (viaOnStop === null) { throw new Error('ExpenseForm: a BOOKED VIA INSTAGRAM TAG with no booked via on the stop — the rule refuses one before any write (VIA_TAG_NEEDS_VIA_WORDS)'); } else if (viaCarries !== null) { done.push({ step: 'viaTag', state: 'stands', words: instagramTagKey(viaCarries) === instagramTagKey(v.viaTag) ? TAG_SAME_WORDS(v.viaTag) : TAG_STANDS_WORDS(viaCarries) }); } else { const viaTagged = await setVendorTag(viaOnStop, v.viaTag); if (!viaTagged.ok) { failed('viaTag', viaTagged.words); return; } done.push({ step: 'viaTag', state: 'written', words: '' }); } // VIA-01 (2026-11-30): 4b. the booked via's tag — only on a booked via that carries none; one that carries one STANDS; none typed, not asked
       // 5. The record, through the one writer — a charge on its date takes none, a stop ahead is planned, else the record with its NOTES and LOGGED MIN.
       if (v.allDay) {
         done.push({ step: 'record', state: 'charge', words: '' });
@@ -218,7 +218,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       setLanded(v.day);
       // The row clears — the book and the three place boxes kept (ROWPLACE-01, 2026-11-30: the book alone until then) — and stays open for the next one; the vendors are read again.
       setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book, city: d.city, region: d.region, country: d.country }));
-      setVendorTyped('');
+      setVendorTyped(''); setViaTyped('');
       setReads((n) => n + 1);
       onWritten(v.day);
     } finally {
@@ -259,7 +259,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'subAccountName': return <ColumnBox column="subAccountName" value={draft.name} onChange={set('name')} />;
       case 'description': return <ColumnBox column="description" value={draft.note} onChange={set('note')} />;
       case 'vendor': return <ColumnBox column="vendor" value={vendorTyped} onChange={setVendorTyped} vendors={vendors} listId="ledger-expense-vendors" />;
-      case 'instagramTag': return <ColumnBox column="instagramTag" value={draft.tag} onChange={set('tag')} />;
+      case 'instagramTag': return <ColumnBox column="instagramTag" value={draft.tag} onChange={set('tag')} />; case 'bookedVia': return <ColumnBox column="bookedVia" value={viaTyped} onChange={setViaTyped} vendors={vendors} listId="ledger-expense-via-vendors" />; case 'bookedViaTag': return <ColumnBox column="bookedViaTag" value={draft.viaTag} onChange={set('viaTag')} />; // VIA-01 (2026-11-30): BOOKED VIA over the book's vendors, as VENDOR; its tag as INSTAGRAM TAG
       case 'went': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'stars': return <ColumnBox column="stars" value={draft.stars} onChange={set('stars')} />;
       // SHEET-02 (Alex, 2026-11-29): PLANNED MIN and LOGGED MIN stood here until they left the sheet; END DATE (after START TIME) has its box since PART 2, RECURRING and FREQUENCY (after LOCATION) theirs since PART 3.

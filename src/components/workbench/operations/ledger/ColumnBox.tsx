@@ -9,7 +9,7 @@
  * CATEGORY is the book's chart (routines/CoaSelect.tsx) inside a group that carries the box's word — CoaSelect takes no label of its own, nor
  * an open cell's keys or its leaving, so the group carries those too. ENTITY is the books, each by its sheet word — EDIT-04 (2026-11-29): on a
  * row whose CATEGORY holds a code, each other book's accounts under it (EntityAccountSelect.tsx), the CATEGORY picked there. VENDOR is ONE typed box over
- * the book's vendors (a datalist, its id the caller's). WENT is a choice: went · skipped · none.
+ * the book's vendors (a datalist, its id the caller's) — VIA-01 (2026-11-30): and so is BOOKED VIA, its tag a box as INSTAGRAM TAG's. WENT is a choice: went · skipped · none.
  *
  * The value is the caller's text, handed back whole on every change; the box reads nothing, writes nothing and stores nothing — SHEET-03 (2026-11-29): no
  * request is its own; CATEGORY hands CoaSelect the sheet's writer for its "+ add an account" (ledgerWrites.ts addExpenseAccount). An open cell
@@ -33,7 +33,7 @@ const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text
 const clockBox = `${box} font-mono tabular-nums`;
 
 /** The columns that have a box — every column he types, and the blank row's DATE, ENTITY and the trip's three. */
-export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'went' | 'stars' | 'budget' | 'coversFrom' | 'coversTo' | 'covers' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
+export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'bookedVia' | 'bookedViaTag' | 'went' | 'stars' | 'budget' | 'coversFrom' | 'coversTo' | 'covers' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
 
 export interface ColumnBoxProps {
   readonly column: BoxColumn;
@@ -115,6 +115,17 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
       );
     }
     case 'instagramTag': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={31} aria-label={EXPENSE_FIELD_WORDS.tag} className={box} data-ledger-expense-box="tag" {...keys} />;
+    // VIA-01 (Alex, 2026-11-30): BOOKED VIA is ONE typed box over the book's vendors, as VENDOR is; its tag a box as INSTAGRAM TAG is.
+    case 'bookedVia': {
+      if (vendors === undefined || listId === undefined) throw new Error('ColumnBox: BOOKED VIA lists the book’s vendors — none were handed in');
+      return (
+        <>
+          <input type="text" list={listId} value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.via} className={box} data-ledger-expense-box="via" {...keys} />
+          <datalist id={listId} data-ledger-expense-vendors>{vendors.map((v) => <option key={v.id} value={v.vendor_name} />)}</datalist>
+        </>
+      );
+    }
+    case 'bookedViaTag': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={31} aria-label={EXPENSE_FIELD_WORDS.viaTag} className={box} data-ledger-expense-box="viaTag" {...keys} />;
     case 'went': return <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={headWordOf('went')} className={box} data-ledger-expense-box="went" {...keys}><option value={WENT_WORD}>{WENT_WORD}</option><option value={SKIPPED_WORD}>{SKIPPED_WORD}</option><option value="">{CELL_WENT_NONE_WORDS}</option></select>;
     case 'stars': return <input type="text" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} maxLength={1} aria-label={EXPENSE_FIELD_WORDS.stars} className={box} data-ledger-expense-box="stars" {...keys} />;
     case 'budget': return <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.amount} className={clockBox} data-ledger-expense-box="amount" {...keys} />;

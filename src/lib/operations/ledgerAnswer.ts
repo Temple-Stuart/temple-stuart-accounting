@@ -85,7 +85,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
       where: { user_id: userId, OR: [{ occurrence_at: null }, { occurrence_at: { gte: vendorsFrom, lt: vendorsTo } }] },
       select: {
         id: true, routine_id: true, step_id: true, task_id: true, occurrence_at: true, items: true, // TIMESHEET-04b (2026-11-27): the row's planned items, and (next line) its vendor's Instagram tag — two columns more of a read that already ran; no query added
-        vendor: { select: { id: true, vendor_name: true, entity_id: true, instagram_tag: true } },
+        vendor: { select: { id: true, vendor_name: true, entity_id: true, instagram_tag: true } }, booked_via_id: true, booked_via: { select: { id: true, vendor_name: true, instagram_tag: true } }, // VIA-01 (2026-11-30): and the row's booked via — who was paid when it is not the vendor — with its name and its own tag; the same read, no query added
         routine: { select: { name: true, timezone: true } },
         step: { select: { activity: true, routine_id: true, routine: { select: { name: true, timezone: true } } } },
         task: { select: { title: true } },

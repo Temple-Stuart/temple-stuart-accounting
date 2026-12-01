@@ -112,7 +112,7 @@ test('C9 the line under the row, before any save: COVERS_SHARE_WORDS from expens
   assert.equal(COVERS_SHARE_WORDS(valueOf({ frequency: 'FREQ=WEEKLY;BYDAY=MO,TH', coversTo: '2027-03-14' })), '$96.00 over 4 days, 2027-03-01 → 2027-03-14 — $24.00 a day');
   assert.throws(() => COVERS_SHARE_WORDS(valueOf({ coversFrom: '', coversTo: '' })), /reads with no share/, 'said only of a row that reads with one');
   const f = code(FORM);
-  assert.match(f, /const said = zone === null \? null : expenseInput\(\{ \.\.\.draft, vendorName: vendorTyped \}, zone, new Date\(\)\);/, 'the rule, read as he types — the VENDOR typed among the boxes');
+  assert.match(f, /const said = zone === null \? null : expenseInput\(\{ \.\.\.draft, vendorName: vendorTyped, viaName: viaTyped \}, zone, new Date\(\)\);/, 'the rule, read as he types — the VENDOR typed among the boxes'); // VIA-01 (2026-11-30): and the BOOKED VIA typed
   assert.match(f, /\{zone !== null && <span className="text-text-muted" data-ledger-expense-zone>\{zoneWords\(zone\)\}<\/span>\}\n\s*\{said !== null && said\.ok && said\.value\.share !== null && <span className="text-text-muted" data-ledger-expense-share>\{COVERS_SHARE_WORDS\(said\.value\)\}<\/span>\}/, 'the line beside the zone words, while the row reads with a share');
 });
 
@@ -186,5 +186,5 @@ test('C13 in the source: SHEET-03’s refusal and its words are gone; a recurrin
   assert.match(route, /if \(!once && coversFromResult\.value !== null\) \{\n\s*return NextResponse\.json\(\{ error: 'Validation', field: 'covers_from', message: COVERS_ONE_OFF_WORDS \}, \{ status: 400 \}\);/);
   assert.ok(route.includes("const endResult = parseDateOrNull(body.end_date, 'end_date');"));
   // The paste's drafts, one-time.
-  assert.ok(code(PASTE).includes("end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',"));
+  assert.ok(code(PASTE).includes("end: '', tag: '', viaTag: '', notes: '', recurring: 'one-time', frequency: '',")); // VIA-01 (2026-11-30): the paste hands the booked via's tag blank too — set LAST, as the vendor's
 });

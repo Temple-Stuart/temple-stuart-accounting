@@ -98,8 +98,8 @@ const WORDS = new Map<string, RoutineWords>(ROUTINES.map((r): [string, RoutineWo
   name: r.name, timezone: NBO, steps: new Map(r.steps.map((s) => [s.id, { activity: r.name.split(' · ')[0], timeOfDay: null }])),
 }]));
 const VENDORS: LedgerVendorRow[] = [
-  { id: 'pv-lunch', routine_id: null, step_id: 'lunch-line', task_id: null, occurrence_at: new Date(at(THU, '12:00')), items: 'soup and bread', vendor: { id: 'v-harbor', vendor_name: 'Harbor Cafe', entity_id: 'P', instagram_tag: 'harbor.cafe' }, routine: null, step: { activity: 'Lunch', routine_id: 'lunch', routine: { name: 'Lunch · 2027-03-04 12:00', timezone: NBO } }, task: null },
-  { id: 'pv-gym', routine_id: 'gym', step_id: null, task_id: null, occurrence_at: null, items: null, vendor: { id: 'v-iron', vendor_name: 'Iron Works', entity_id: 'P', instagram_tag: null }, routine: { name: 'Morning Gym', timezone: NBO }, step: null, task: null },
+  { id: 'pv-lunch', routine_id: null, step_id: 'lunch-line', task_id: null, occurrence_at: new Date(at(THU, '12:00')), items: 'soup and bread', vendor: { id: 'v-harbor', vendor_name: 'Harbor Cafe', entity_id: 'P', instagram_tag: 'harbor.cafe' }, booked_via_id: null, booked_via: null, routine: null, step: { activity: 'Lunch', routine_id: 'lunch', routine: { name: 'Lunch · 2027-03-04 12:00', timezone: NBO } }, task: null }, // VIA-01 (2026-11-30): booked direct — no booked via
+  { id: 'pv-gym', routine_id: 'gym', step_id: null, task_id: null, occurrence_at: null, items: null, vendor: { id: 'v-iron', vendor_name: 'Iron Works', entity_id: 'P', instagram_tag: null }, booked_via_id: null, booked_via: null, routine: { name: 'Morning Gym', timezone: NBO }, step: null, task: null }, // VIA-01 (2026-11-30): booked direct — no booked via
 ];
 const record = (over: Partial<StopRecordRow> & { id: string; kind: StopRecordRow['kind']; target_id: string; occurrence_at: string }): StopRecordRow => ({
   outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null, ...over,
@@ -199,7 +199,7 @@ test('Y2 (SHEET-02 (2026-11-29) (PART 2) — HARD GATE 1: re-pointed — the one
 
 // ── Y3 · CLAUSE 1, READ FROM ITS SOURCE (rulings 2.1, 2.2) ──
 
-test('Y3 the vendor law, read from its source: clause 1’s third exception — in routines/[id] alone, the book move’s re-point (vendor_id alone, by id) and its copy of a vendor (the source’s own name and tag, the caller, the target book), each held to one in its pinned shape; every other write of either table refused, there and anywhere — ROW-01 (2026-11-29): beside them the fourth, the remove’s one deleteMany of the removed instants’ own-day rows, held inside its transaction', () => {
+test('Y3 the vendor law, read from its source: clause 1’s third exception — in routines/[id] alone, the book move’s re-point (vendor_id alone, by id — VIA-01, 2026-11-30: and booked_via_id with it) and its copy of a vendor (the source’s own name and tag, the caller, the target book), each held to one in its pinned shape; every other write of either table refused, there and anywhere — ROW-01 (2026-11-29): beside them the fourth, the remove’s one deleteMany of the removed instants’ own-day rows, held inside its transaction', () => {
   const lawLines = code(LAW).split('\n').map((l) => l.trimEnd());
   // Edited in place: tests and laws read the law's lines by number, so it keeps every one where it stood.
   assert.equal(lawLines.length - 1, 11254, 'the law keeps its 11,254 lines');
@@ -222,7 +222,7 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
   assert.equal(REMOVE.line, REKEY.line, 'ROW-01 (2026-11-29): and the remove’s'); const CARRY = shapeOf('PV_SPLIT_CARRY'); const GIVE = shapeOf('PV_SPLIT_GIVE'); assert.ok(CARRY.line === REKEY.line && GIVE.line === REKEY.line, 'ROW-02 (2026-11-30) (PART 1): and the split’s carry and give');
   assert.equal(REMOVE.re.source, String.raw`\.planned_item_vendors\.deleteMany\(\{ where: \{ user_id: user\.id, OR: planOr, occurrence_at: \{ in: \[\.\.\.removal\.instants\] \} \} \}\)`, 'ROW-01: the removed instants’ own-day rows — the caller’s, the routine’s plans, never a null occurrence');
   assert.equal(REKEY.re.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: v\.id \}, data: \{ occurrence_at: to \} \}\)`, 'the rekey’s shape unchanged');
-  assert.equal(MOVE.re.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: p\.id \}, data: \{ vendor_id: to \} \}\)`, 'an update by id of vendor_id and nothing else');
+  assert.equal(MOVE.re.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: p\.id \}, data: \{ vendor_id: to\.vendor, booked_via_id: to\.via \} \}\)`, 'an update by id of vendor_id and booked_via_id together, nothing else'); // VIA-01 (2026-11-30): the re-point writes the row's booked via with its vendor — `data: \{ vendor_id: to \}`, vendor_id alone, until then
   assert.equal(COPY.re.source, String.raw`\.operations_vendor_directory\.create\(\{ data: \{ user_id: user\.id, entity_id: target\.id, vendor_name: add\.source\.vendor_name, instagram_tag: add\.source\.instagram_tag \}, select: \{ id: true, vendor_name: true, instagram_tag: true, entity_id: true \} \}\)`, 'the source vendor’s own name and tag, the caller, the target book — nothing else');
   const MOVE_RE = MOVE.re;
   const COPY_RE = COPY.re;
@@ -258,7 +258,7 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
   };
   const route = code(ROUTINE_ROUTE);
   assert.deepEqual(judge(ROUTINE_ROUTE, route), { rows: true, directory: [] }, 'the routine route as it stands');
-  const REPOINT = 'await tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to } });';
+  const REPOINT = 'await tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to.vendor, booked_via_id: to.via } });'; // VIA-01 (2026-11-30): the re-point as the route holds it — `data: { vendor_id: to }` until then
   const COPY_CALL = 'await tx.operations_vendor_directory.create({ data: { user_id: user.id, entity_id: target.id, vendor_name: add.source.vendor_name, instagram_tag: add.source.instagram_tag }, select: { id: true, vendor_name: true, instagram_tag: true, entity_id: true } });';
   const without = (src: string): string => src.replace(REPOINT, '').replace(COPY_CALL, '');
   const REMOVE_CALL = 'await tx.planned_item_vendors.deleteMany({ where: { user_id: user.id, OR: planOr, occurrence_at: { in: [...removal.instants] } } });'; // ROW-01 (2026-11-29)
@@ -266,8 +266,8 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
   assert.deepEqual(judge(ROUTINE_ROUTE, `${without(route)}\n${REPOINT}\n${COPY_CALL}`), { rows: true, directory: [] }, 'the re-point and the copy, each once in its shape');
   const broken: ReadonlyArray<readonly [string, string, string, { readonly rows: boolean; readonly directory: readonly string[] }]> = [
     ['the re-point twice', ROUTINE_ROUTE, `${without(route)}\n${REPOINT}\n${REPOINT}`, { rows: false, directory: [] }],
-    ['a second re-point shape — vendor_id with its items', ROUTINE_ROUTE, `${without(route)}\nawait tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to, items: null } });`, { rows: false, directory: [] }],
-    ['a re-point by another key', ROUTINE_ROUTE, `${without(route)}\nawait tx.planned_item_vendors.update({ where: { id: body.id }, data: { vendor_id: to } });`, { rows: false, directory: [] }],
+    ['a second re-point shape — vendor_id with its items', ROUTINE_ROUTE, `${without(route)}\nawait tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to.vendor, booked_via_id: to.via, items: null } });`, { rows: false, directory: [] }], // VIA-01 (2026-11-30): the shape with a field more, re-pointed with the shape
+    ['a re-point by another key', ROUTINE_ROUTE, `${without(route)}\nawait tx.planned_item_vendors.update({ where: { id: body.id }, data: { vendor_id: to.vendor, booked_via_id: to.via } });`, { rows: false, directory: [] }], // VIA-01 (2026-11-30): by another key, re-pointed with the shape
     ['a planned_item_vendors delete', ROUTINE_ROUTE, `${route}\nawait tx.planned_item_vendors.delete({ where: { id: p.id } });`, { rows: false, directory: [] }],
     ['a planned_item_vendors create', ROUTINE_ROUTE, `${route}\nawait tx.planned_item_vendors.create({ data: {} });`, { rows: false, directory: [] }],
     ['a copy whose name is not the source vendor’s', ROUTINE_ROUTE, `${without(route)}\n${COPY_CALL.replace('vendor_name: add.source.vendor_name', 'vendor_name: body.vendor_name')}`, { rows: true, directory: ['create (not the copy)'] }],
@@ -289,8 +289,8 @@ test('Y3 the vendor law, read from its source: clause 1’s third exception — 
   // The law's own words: four exceptions (ROW-01, 2026-11-29 — three until then), the third quoting Alex, and its ✔ line naming the third.
   assert.match(comments(LAW), /through a relation\. SIX exceptions, each pinned to its shape:/); // ROW-02 (2026-11-30) (PART 1): the split's carry and give are the fifth and sixth — FOUR until then
   assert.match(comments(LAW), /\/\/ {6}archived or deleted, anywhere\. EDIT-03 \(Alex, 2026-11-28 — "they should all be able to be edited, eccept for formula driven cells"; this exception his yes, 2026-11-29\): a plan moves to another book with its vendors/, 'the third, on clause 1’s last line (in place)');
-  assert.match(comments(LAW), /never a typed name\. Each pinned to its shape; the file then holds exactly two planned_item_vendors writes, each in its pinned shape, no create and no delete of them, and no other write of the directory\. The directory is still updated only by its route's one tag write, and never deleted anywhere\. ROW-01 \(Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"; this exception his yes, HARD GATE 2\): a day of a repeating plan is removed alone .*The file then holds the rekey's update, the book move's update and the remove's deleteMany, each in its pinned shape, and no other write of them\. ROW-02 \(Alex, 2026-11-29 — .*the split's carry and the split's give, each in its pinned shape and the last two inside the split's transaction, and no other write of them\.\n\/\/ {3}2\. THE CALLER FIRST\./); // ROW-02 (2026-11-30) (PART 1): the fifth and sixth after it, on the same line (in place) — the fourth's sentence last until then · ROW-01 (2026-11-29): the fourth after it, on the same line (in place)
-  assert.ok(code(LAW).includes("its vendor re-pointed, by id and nothing else, by the same route's book move alone — EDIT-03; a removed day's own-day rows deleted, never an every-day row, by the same route's remove alone — ROW-01)")); // ROW-01 (2026-11-29): the ✔ line names the fourth after the third
+  assert.match(comments(LAW), /never a typed name\. Each pinned to its shape; the file then holds exactly two planned_item_vendors writes, each in its pinned shape, no create and no delete of them, and no other write of the directory\. The directory is still updated only by its route's one tag write, and never deleted anywhere\. ROW-01 \(Alex, 2026-11-29 — "if i try to delete a single line, it deletes every single line with category linked"; this exception his yes, HARD GATE 2\): a day of a repeating plan is removed alone .*The file then holds the rekey's update, the book move's update and the remove's deleteMany, each in its pinned shape, and no other write of them\. ROW-02 \(Alex, 2026-11-29 — .*the split's carry and the split's give, each in its pinned shape and the last two inside the split's transaction, and no other write of them\. VIA-01 \(Alex, 2026-11-30 — .*A booked via the target book lacks is copied there by the move's ONE directory copy, its shape unchanged\.\n\/\/ {3}2\. THE CALLER FIRST\./); // ROW-02 (2026-11-30) (PART 1): the fifth and sixth after it, on the same line (in place) — the fourth's sentence last until then · ROW-01 (2026-11-29): the fourth after it, on the same line (in place) · VIA-01 (2026-11-30): its dated note after it, on the same line (in place) — ROW-02's sentence last until then
+  assert.ok(code(LAW).includes("its vendor re-pointed, with its booked via (VIA-01), by id and nothing else, by the same route's book move alone — EDIT-03; a removed day's own-day rows deleted, never an every-day row, by the same route's remove alone — ROW-01)")); // ROW-01 (2026-11-29): the ✔ line names the fourth after the third · VIA-01 (2026-11-30): the ✔ line names the booked via the re-point carries — 'its vendor re-pointed, by id and nothing else' until then
   assert.ok(code(LAW).includes("(and, in a plan's book move, the target book's copy of a vendor the plan names — its own name and tag — by ${PV_REKEY_ROUTE} alone, EDIT-03)"));
   // Clauses 2–4 hold their words.
   for (const clause of ['//   2. THE CALLER FIRST.', '//   3. THE DATABASE HOLDS IT.', '//   4. THE RULE, PROBED at build time:']) assert.ok(comments(LAW).includes(clause), clause);
@@ -305,7 +305,7 @@ const HARBOR_P: BookMoveVendor = { id: 'v-harbor-p', vendor_name: 'Harbor Cafe',
 const MOVE_BASE: BookMoveInput = {
   routine: { coa_code: null, budget_amount: null },
   lines: [{ id: 'lunch-line', coa_code: null, budget_amount: null }, { id: 'lunch-old-line', coa_code: null, budget_amount: null }],
-  vendorRows: [{ id: 'pv-lunch', vendor_id: 'v-harbor-p', vendor: HARBOR_P }],
+  vendorRows: [{ id: 'pv-lunch', vendor_id: 'v-harbor-p', vendor: HARBOR_P, booked_via_id: null, booked_via: null }], // VIA-01 (2026-11-30): each row's booked via — none here (booked direct), as the move's read hands it
   source: { entityType: 'personal' },
   target: { word: 'Business', book: { id: 'B', name: 'Business', entityType: 'sole_prop', chart: [] }, vendors: [] },
   picked: null,
@@ -352,27 +352,27 @@ test('Y4 bookMove refuses by name, in order, nothing moved: (a) a posting linked
 test('Y5 bookMove’s move: every line, active or not; each vendor row re-pointed to the target book’s vendor of the same name (case and spaces differing), or to one added there with the source vendor’s own name and tag — once for a name, whatever rows carry it; a row already on the book’s vendor left', () => {
   // A vendor of the name in the target book — written differently.
   const held = bookMove(moveWith({ target: { ...MOVE_BASE.target, vendors: [{ id: 'v-harbor-b', vendor_name: '  harbor   CAFE ' }, { id: 'v-iron-b', vendor_name: 'Iron Works' }] } }));
-  assert.deepEqual(held, { ok: true, lines: ['lunch-line', 'lunch-old-line'], money: null, adds: [], repoints: [{ id: 'pv-lunch', from: HARBOR_P, to: { kind: 'held', vendorId: 'v-harbor-b' } }] }); // EDIT-04 (2026-11-29): the plan names its account (money) — none here
+  assert.deepEqual(held, { ok: true, lines: ['lunch-line', 'lunch-old-line'], money: null, adds: [], repoints: [{ id: 'pv-lunch', from: HARBOR_P, to: { kind: 'held', vendorId: 'v-harbor-b' }, via: null }] }); // EDIT-04 (2026-11-29): the plan names its account (money) — none here · VIA-01 (2026-11-30): and its booked via's target — none, booked direct
   // None of the name: added with the source's own name and tag, and the row points at it.
   const added = bookMove(MOVE_BASE);
-  assert.deepEqual(added, { ok: true, lines: ['lunch-line', 'lunch-old-line'], money: null, adds: [{ key: 'harbor cafe', source: HARBOR_P }], repoints: [{ id: 'pv-lunch', from: HARBOR_P, to: { kind: 'added', key: 'harbor cafe' } }] });
+  assert.deepEqual(added, { ok: true, lines: ['lunch-line', 'lunch-old-line'], money: null, adds: [{ key: 'harbor cafe', source: HARBOR_P }], repoints: [{ id: 'pv-lunch', from: HARBOR_P, to: { kind: 'added', key: 'harbor cafe' }, via: null }] }); // VIA-01 (2026-11-30): and its booked via's target — none, booked direct
   // Two rows of one name — a repeating plan's occurrences — one add; and a second vendor of another name, its own.
   const IRON: BookMoveVendor = { id: 'v-iron-p', vendor_name: 'Iron Works', instagram_tag: null };
   const many = bookMove(moveWith({ vendorRows: [
-    { id: 'pv-1', vendor_id: 'v-harbor-p', vendor: HARBOR_P },
-    { id: 'pv-2', vendor_id: 'v-harbor-p2', vendor: { id: 'v-harbor-p2', vendor_name: 'HARBOR cafe', instagram_tag: 'other.tag' } },
-    { id: 'pv-3', vendor_id: 'v-iron-p', vendor: IRON },
+    { id: 'pv-1', vendor_id: 'v-harbor-p', vendor: HARBOR_P, booked_via_id: null, booked_via: null }, // VIA-01 (2026-11-30): each row's booked via — none here (booked direct), as the move's read hands it
+    { id: 'pv-2', vendor_id: 'v-harbor-p2', vendor: { id: 'v-harbor-p2', vendor_name: 'HARBOR cafe', instagram_tag: 'other.tag' }, booked_via_id: null, booked_via: null }, // VIA-01 (2026-11-30): each row's booked via — none here (booked direct), as the move's read hands it
+    { id: 'pv-3', vendor_id: 'v-iron-p', vendor: IRON, booked_via_id: null, booked_via: null }, // VIA-01 (2026-11-30): each row's booked via — none here (booked direct), as the move's read hands it
   ] }));
   if (!many.ok) return assert.fail('it refused');
   assert.deepEqual(many.adds, [{ key: 'harbor cafe', source: HARBOR_P }, { key: 'iron works', source: IRON }], 'one add a name — the first row’s vendor gives its name and tag');
   assert.deepEqual(many.repoints.map((r) => [r.id, r.to]), [['pv-1', { kind: 'added', key: 'harbor cafe' }], ['pv-2', { kind: 'added', key: 'harbor cafe' }], ['pv-3', { kind: 'added', key: 'iron works' }]]);
   // A row that names the target book's vendor already: nothing to re-point.
-  const already = bookMove(moveWith({ vendorRows: [{ id: 'pv-lunch', vendor_id: 'v-harbor-b', vendor: { id: 'v-harbor-b', vendor_name: 'Harbor Cafe', instagram_tag: null } }], target: { ...MOVE_BASE.target, vendors: [{ id: 'v-harbor-b', vendor_name: 'Harbor Cafe' }] } }));
+  const already = bookMove(moveWith({ vendorRows: [{ id: 'pv-lunch', vendor_id: 'v-harbor-b', vendor: { id: 'v-harbor-b', vendor_name: 'Harbor Cafe', instagram_tag: null }, booked_via_id: null, booked_via: null }], target: { ...MOVE_BASE.target, vendors: [{ id: 'v-harbor-b', vendor_name: 'Harbor Cafe' }] } })); // VIA-01 (2026-11-30): each row's booked via — none here (booked direct), as the move's read hands it
   assert.deepEqual(already, { ok: true, lines: ['lunch-line', 'lunch-old-line'], money: null, adds: [], repoints: [] });
   // No vendor rows, no lines: the routine alone moves.
   assert.deepEqual(bookMove(moveWith({ lines: [], vendorRows: [] })), { ok: true, lines: [], money: null, adds: [], repoints: [] });
   // The plan names ids and targets only — what a row holds besides its vendor is not the plan's to write.
-  for (const r of added.ok ? added.repoints : []) assert.deepEqual(Object.keys(r).sort(), ['from', 'id', 'to']);
+  for (const r of added.ok ? added.repoints : []) assert.deepEqual(Object.keys(r).sort(), ['from', 'id', 'to', 'via']); // VIA-01 (2026-11-30): and the booked via's target beside the vendor's — `['from', 'id', 'to']` until then
 });
 
 // ── Y6 · THE ROUTE, READ AS TEXT (rulings 3.1, 3.2, 3.4, 3.5; HARD GATE 2) ──
@@ -413,7 +413,7 @@ test('Y6 the routines PATCH moves the routine to another book: after the gate, t
     'for (const add of plan.adds) {',
     'await tx.operations_vendor_directory.create({ data: { user_id: user.id, entity_id: target.id, vendor_name: add.source.vendor_name, instagram_tag: add.source.instagram_tag }, select: { id: true, vendor_name: true, instagram_tag: true, entity_id: true } });',
     'for (const p of vendorRows) {',
-    'await tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to } });',
+    'await tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to.vendor, booked_via_id: to.via } });', // VIA-01 (2026-11-30): vendor_id and booked_via_id together — `data: { vendor_id: to }` until then
     'await tx.operations_routine_steps.updateMany({ where: { id: { in: plan.lines.filter((l) => !carried.has(l)) }, user_id: user.id }, data: { entity_id: target.id } });',
     'if (money !== null && money.lines.length > 0) await tx.operations_routine_steps.updateMany({ where: { id: { in: [...money.lines] }, user_id: user.id }, data: { entity_id: target.id, coa_code: money.coaCode } });',
     'const routine = await tx.operations_routines.update({ where: { id }, data: money !== null && money.routine ? { entity_id: target.id, coa_code: money.coaCode } : { entity_id: target.id } });', // EDIT-04 (2026-11-29): the account beside the book
@@ -445,7 +445,7 @@ test('Y6 the routines PATCH moves the routine to another book: after the gate, t
   // The move writes these four, and nothing else: no vendor row created or deleted, no directory row updated or deleted, no link written.
   assert.deepEqual(tx.match(/tx\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/g), ['tx.operations_vendor_directory.create(', 'tx.planned_item_vendors.update(', 'tx.operations_routine_steps.updateMany(', 'tx.operations_routine_steps.updateMany(', 'tx.operations_routines.update(']);
   // The re-point: vendor_id alone — the row's items and occurrence untouched; the file's two vendor-row writes each in its pinned shape.
-  assert.deepEqual(route.match(/\.planned_item_vendors\.update\(\{[^)]*\}\)/g), ['.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to } })', '.planned_item_vendors.update({ where: { id: v.id }, data: { occurrence_at: to } })']);
+  assert.deepEqual(route.match(/\.planned_item_vendors\.update\(\{[^)]*\}\)/g), ['.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to.vendor, booked_via_id: to.via } })', '.planned_item_vendors.update({ where: { id: v.id }, data: { occurrence_at: to } })']); // VIA-01 (2026-11-30): the re-point writes the booked via with the vendor — `data: { vendor_id: to }` until then
   assert.equal((route.match(/\.operations_vendor_directory\.create\(/g) ?? []).length, 1, 'one copy, in the move');
   // The rows read for the plan are the caller's: every read names the caller or the routine proven the caller's.
   for (const read of tx.match(/await tx\.\w+\.(findMany|count)\(\{ where: [^\n]*/g) ?? []) assert.match(read, /user_id: user\.id|userId: user\.id|routine_id: id \}|routineLinksWhere\(user\.id, id, lineIds\)/, read);

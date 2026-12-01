@@ -422,3 +422,20 @@ export function lineItemsHeldOf(error: unknown): number | null {
   const found = said.exec((error as Error).message) ?? (meta === undefined ? null : said.exec(JSON.stringify(meta)));
   return found === null ? null : Number(found[1]);
 }
+
+// ── VIA-01 (Alex, 2026-11-30): BOOKED VIA — WHO WAS PAID, BESIDE THE BUSINESS ──
+// A vendor row names the business (vendor_id) and, when the money went to someone else — a booking site, a platform, an agent — who was paid:
+// its booked via (planned_item_vendors.booked_via_id), a vendor of the same list and the plan's own book, never the row's own vendor (the
+// migration's CHECK, 20261201130000_via_01_booked_via). The plan-vendors POST reads it beside items, the same way: a vendor id sets it, null
+// clears it, absent keeps what the row holds (itemsAfter — the one reading of "unchanged"); the id is checked as the vendor's is (vendorFits).
+/** BOOKED VIA naming the row's own vendor, either way round (Alex's words) — the plan-vendors POST's refusal, and the sheet's. */
+export const VIA_IS_VENDOR_WORDS = 'BOOKED VIA is who was paid when it is not the VENDOR — leave it blank';
+/** bookedViaId as the body says it: absent (undefined) keeps what the row holds, null clears it, a string names a vendor — checked by vendorFits once read; anything else refused, 400. */
+export function readBookedVia(raw: unknown): { readonly ok: true; readonly said: string | null | undefined } | Refusal {
+  if (raw === undefined || raw === null || typeof raw === 'string') return { ok: true, said: raw };
+  return refuse(400, 'bad-booked-via', 'bookedViaId must be a vendor id, or null for none');
+}
+/** The booked via a write would leave beside the vendor it writes — refused by name, 409, before any write, when the two are one vendor: the body's bookedViaId its own vendorId, or its vendorId the booked via the row keeps. */
+export function viaAllows(vendorId: string, viaNext: string | null): { readonly ok: true } | Refusal {
+  return viaNext !== null && viaNext === vendorId ? refuse(409, 'via-is-vendor', VIA_IS_VENDOR_WORDS) : { ok: true };
+}
