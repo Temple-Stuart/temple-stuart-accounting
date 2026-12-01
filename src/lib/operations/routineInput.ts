@@ -12,6 +12,8 @@
  * refused, never completed. Nothing is defaulted.
  */
 
+import { readPlannedItems } from '@/lib/operations/planVendor'; // ITEMS-01 (2026-12-01): a line's own ITEMS, read by the planned-items rule
+
 /** A refusal the route turns into a 400, naming the field. */
 export interface InputRefusal { field: string; message: string }
 
@@ -40,6 +42,8 @@ export interface ParsedLine {
   activity: string;
   budget_amount: string | null;
   coa_code: string | null;
+  /** ITEMS-01 (Alex, 2026-12-01): the line's own planned items — the same on every day of its plan — or null: none. */
+  items: string | null;
 }
 
 /**
@@ -61,7 +65,11 @@ export function parseLineInput(raw: unknown, index = 0): { value: ParsedLine } |
   if ('error' in amount) return { error: { field: `${at}.budget_amount`, message: amount.error.message } };
   const coaCode = trimNullable(o.coa_code);
   if (coaCode && coaCode.length > 50) return { error: { field: `${at}.coa_code`, message: 'coa_code exceeds 50 characters' } };
-  return { value: { activity, budget_amount: amount.value, coa_code: coaCode } };
+  // ITEMS-01 (Alex, 2026-12-01): the line's own ITEMS — absent, none; else read by the planned-items rule (planVendor.ts readPlannedItems: '' or null
+  // none, a text one line, at most PLANNED_ITEMS_MAX), refused as lines[i].items in its words.
+  const items = o.items === undefined ? { ok: true as const, items: null } : readPlannedItems(o.items);
+  if (!items.ok) return { error: { field: `${at}.items`, message: items.message } };
+  return { value: { activity, budget_amount: amount.value, coa_code: coaCode, items: items.items } };
 }
 
 /** The lines of a routine, in order. Absent or empty → none (a stepless routine). */

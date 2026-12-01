@@ -61,8 +61,8 @@ const SWIM: SplitSchedule = { name: 'Morning Swim', timezone: ZONE, schedule_rru
 const SWIM_ROW: SplitPlanRow = { id: 'swim', schedule_rrule: SWIM_RULE, role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', place: null, budget_amount: null, coa_code: null }; // ROWPLACE-01 (2026-11-30): and its place — none
 const decimal = (s: string): { toString(): string } => ({ toString: () => s });
 const SWIM_LINES: readonly SplitPlanLine[] = [
-  { id: 'swim-line', step_order: 0, activity: 'Morning Swim', budget_amount: decimal('12.50'), coa_code: '6400', duration_minutes: 60, time_of_day: null },
-  { id: 'swim-towel', step_order: 1, activity: 'Towel Hire', budget_amount: null, coa_code: null, duration_minutes: null, time_of_day: clock('07:05') },
+  { id: 'swim-line', step_order: 0, activity: 'Morning Swim', budget_amount: decimal('12.50'), coa_code: '6400', duration_minutes: 60, time_of_day: null, items: null }, // ITEMS-01 (2026-12-01): and the line's own ITEMS — none here
+  { id: 'swim-towel', step_order: 1, activity: 'Towel Hire', budget_amount: null, coa_code: null, duration_minutes: null, time_of_day: clock('07:05'), items: null }, // ITEMS-01 (2026-12-01): and the line's own ITEMS — none here
 ];
 const BOOK: PlanBook = { id: 'P', name: 'Personal', entityType: 'personal', chart: [{ code: '6400', name: 'Travel', account_type: 'expense', is_archived: false }, { code: '6450', name: 'Ferries', account_type: 'expense', is_archived: false }] };
 const ask = (day: string, reach: 'day' | 'after', change: SplitAsk['change'] = null): SplitAsk => ({ day, reach, change });
@@ -97,7 +97,7 @@ test('P1-T1 readSplit reads { day, reach, change } exactly — a routine’s fie
   ]) assert.deepEqual(readSplit(raw), bad, JSON.stringify(raw));
   // The keys, typed whole: the routines PATCH's and the line PATCH's own, as the sheet's cells send them.
   assert.deepEqual([...ROUTINE_CHANGE_KEYS], ['name', 'role', 'start_time', 'end_time', 'location_class', 'place', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule']); // ROWPLACE-01 (2026-11-30): and the row's own place, after the Location
-  assert.deepEqual([...LINE_CHANGE_KEYS], ['activity', 'duration_minutes', 'coa_code', 'budget_amount']);
+  assert.deepEqual([...LINE_CHANGE_KEYS], ['activity', 'duration_minutes', 'coa_code', 'budget_amount', 'items']); // ITEMS-01 (2026-12-01): and the line's own ITEMS — the line PATCH's key the ITEMS cell sends; the four until then
   // The words, typed whole.
   assert.equal(SPLIT_ALONE_WORDS, 'a day of a plan is changed alone — save the other change first');
   assert.equal(SPLIT_BODY_WORDS, "split names its day (YYYY-MM-DD), its reach — 'day' or 'after' — and its change (a routine's fields, a line's, or a line's minutes; every day after takes one, and its rule only there), and nothing else");
@@ -190,8 +190,8 @@ test('P1-T5 splitColumns: the new routine’s columns and its lines are the plan
   const plain = ok(columns(ask(FRI, 'day')));
   assert.deepEqual(plain.routine, { role: 'place', start_time: clock('07:00'), end_time: clock('08:00'), location_class: 'homebase', place: null, money: { amount: null, coaCode: null }, schedule_rrule: ONCE_AT_7 }); // ROWPLACE-01 (2026-11-30): the plan's place carried — none here
   assert.deepEqual(plain.lines, [
-    { from: 'swim-line', step_order: 0, activity: 'Morning Swim', money: { amount: '12.50', coaCode: '6400' }, duration_minutes: 60, time_of_day: null },
-    { from: 'swim-towel', step_order: 1, activity: 'Towel Hire', money: { amount: null, coaCode: null }, duration_minutes: null, time_of_day: clock('07:05') },
+    { from: 'swim-line', step_order: 0, activity: 'Morning Swim', money: { amount: '12.50', coaCode: '6400' }, duration_minutes: 60, time_of_day: null, items: null }, // ITEMS-01 (2026-12-01): and the line's own ITEMS, copied — none here
+    { from: 'swim-towel', step_order: 1, activity: 'Towel Hire', money: { amount: null, coaCode: null }, duration_minutes: null, time_of_day: clock('07:05'), items: null }, // ITEMS-01 (2026-12-01): and the line's own ITEMS, copied — none here
   ]);
   // START: the clock — a one-off at it; on every day after, the plan's rule following it (ROUTINE-02b's withClock).
   const start = ask(FRI, 'day', { to: 'routine', body: { start_time: '09:30' } });
@@ -328,7 +328,7 @@ test('P1-T8 the routines PATCH’s split, read as text — the gates first, in t
   // The new routine: the plan's own columns, each named — the change on its own; none copied in silence.
   const create = tx.slice(tx.indexOf('const created = await tx.operations_routines.create({'), tx.indexOf('const lineMap'));
   for (const column of ['user_id: user.id', 'entity_id: plan.entity_id', 'name,', 'description: plan.description', 'schedule_rrule: target.rule', 'timezone: plan.timezone', 'next_due_at: expandForward(target.rule, plan.timezone, now, 1, target.removedDays, scheduleAnchor(asDate(target.startDate))', 'ideal_time_label: plan.ideal_time_label', 'fail_threshold_minutes: plan.fail_threshold_minutes', 'start_date: asDate(target.startDate)', 'end_date: target.endDate === null ? null : asDate(target.endDate)', 'removed_days: target.removedDays.map(asDate)', 'covers_from: null, covers_to: null', 'start_time: columns.routine.start_time', 'end_time: columns.routine.end_time', 'location: plan.location', 'latitude: plan.latitude', 'longitude: plan.longitude', 'is_active: plan.is_active', 'budget_amount: columns.routine.money.amount', 'coa_code: columns.routine.money.coaCode', 'role: columns.routine.role', 'location_class: columns.routine.location_class', 'created_by: userEmail']) assert.ok(create.includes(column), column);
-  assert.ok(tx.includes('const copy = await tx.operations_routine_steps.create({ data: { routine_id: created.id, user_id: user.id, entity_id: plan.entity_id, step_order: l.step_order, activity: l.activity, budget_amount: l.money.amount, coa_code: l.money.coaCode, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day, created_by: userEmail } });'), 'its lines: the six columns copied');
+  assert.ok(tx.includes('const copy = await tx.operations_routine_steps.create({ data: { routine_id: created.id, user_id: user.id, entity_id: plan.entity_id, step_order: l.step_order, activity: l.activity, budget_amount: l.money.amount, coa_code: l.money.coaCode, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day, items: l.items, created_by: userEmail } });'), 'its lines: the seven columns copied'); // ITEMS-01 (2026-12-01): and the line's own ITEMS — `time_of_day: l.time_of_day, created_by: userEmail } });`, the six columns, until then
   // The carry: line to line, at the new instant; a record and a vendor row re-pointed, nothing else.
   assert.ok(tx.includes('const after = await tx.operations_stop_records.update({ where: { id: r.id }, data: { routine_id: r.routine_id === null ? null : created.id, step_id: r.step_id === null ? null : lineOf(r.step_id), occurrence_at: carryOf(r.occurrence_at) } });'));
   assert.ok(tx.includes('const givenAt = ask.reach === \'day\' ? parted.dayAt : null;'), 'an every-day vendor: its own row on the day, or an every-day row');

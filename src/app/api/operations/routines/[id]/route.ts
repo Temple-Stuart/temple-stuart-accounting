@@ -340,7 +340,7 @@ export async function PATCH(
         // Its lines: the plan's active lines, copied — the change on the edited one; each plan line's id → its copy's.
         const lineMap = new Map<string, string>();
         for (const l of columns.lines) {
-          const copy = await tx.operations_routine_steps.create({ data: { routine_id: created.id, user_id: user.id, entity_id: plan.entity_id, step_order: l.step_order, activity: l.activity, budget_amount: l.money.amount, coa_code: l.money.coaCode, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day, created_by: userEmail } });
+          const copy = await tx.operations_routine_steps.create({ data: { routine_id: created.id, user_id: user.id, entity_id: plan.entity_id, step_order: l.step_order, activity: l.activity, budget_amount: l.money.amount, coa_code: l.money.coaCode, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day, items: l.items, created_by: userEmail } }); // ITEMS-01 (2026-12-01): and the line's own ITEMS — its plan line's, or the change's
           lineMap.set(l.from, copy.id);
         }
         const lineOf = (stepId: string): string => { const to = lineMap.get(stepId); if (to === undefined) throw new Error(`routines PATCH: the split reads a row of line ${stepId}, a line it did not copy`); return to; };

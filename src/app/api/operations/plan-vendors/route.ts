@@ -1,7 +1,7 @@
 /**
  * VENDOR-01 (2026-09-29) — /api/operations/plan-vendors: WHO A PLAN'S MONEY IS PAID TO.
  *
- * POST   { kind, id, instant, vendorId, items? } → set the vendor at that address. TIMESHEET-04a (2026-11-27): items, when the body says them, are the plan's planned items there — a text sets them, null clears them, absent keeps what the row holds; the same vendor with other items is one write, answered 'items'.
+ * POST   { kind, id, instant, vendorId, items? } → set the vendor at that address. TIMESHEET-04a (2026-11-27): items, when the body says them, are the plan's planned items there — a text sets them, null clears them, absent keeps what the row holds; the same vendor with other items is one write, answered 'items'. ITEMS-01 (Alex, 2026-12-01): items said for a line that keeps its own ITEMS are refused by name (409), before any write — they are the line's, every day; the vendor-row trigger's tag, a race, is answered 409 as the grain's is.
  *        instant null = EVERY occurrence (a subscription); an instant = that ONE
  *        occurrence (today's lunch). The same vendor already there → 200, nothing
  *        written, nothing audited. Another vendor there → replaced. None → created.
@@ -50,8 +50,8 @@ import { loadRoutineBudgetInputs } from '@/lib/operations/routineBudgetInputs';
 import { BudgetDaysError, buildRoutineBudgetLines, type RoutinePlanInput } from '@/lib/budget/days'; import { buildRoutineOpenLines } from '@/lib/budget/openLines'; // PASTE-03 (2026-11-28): the occurrences that carry no money — imported on this line so that no line of the route moves (the registry cites its POST)
 import { BudgetInputError, toReportEntity, toRoutinePlanInput } from '@/lib/budget/reportInputs';
 import {
-  bookOf, grainAllows, isGrainRefusal, itemsAfter, moneyIsHere, occurrenceIn, occurrenceWindow, readPlanAddress, readPlannedItems, routineAsBudgetReads,
-  taskAsBudgetReads, vendorFits, writeFor, type Book, type HeldVendor, type PlanAddress, type PlanFacts, type Refusal,
+  ITEMS_ON_LINE_WORDS, bookOf, grainAllows, isGrainRefusal, isLineItemsRefusal, itemsAfter, lineItemsAllow, moneyIsHere, occurrenceIn, occurrenceWindow, readPlanAddress, readPlannedItems, routineAsBudgetReads,
+  taskAsBudgetReads, vendorFits, writeFor, type Book, type HeldVendor, type PlanAddress, type PlanFacts, type Refusal, // ITEMS-01 (2026-12-01): and a line's own ITEMS — its rule, its words, the trigger's tag
 } from '@/lib/operations/planVendor';
 
 export const dynamic = 'force-dynamic';
@@ -120,9 +120,9 @@ export async function POST(request: NextRequest) {
     } else if (address.kind === 'routine_line') {
       const line = await prisma.operations_routine_steps.findFirst({
         where: { id: address.id, routine: { user_id: user.id } },
-        select: { routine: { select: { id: true, name: true, entity_id: true } } },
+        select: { items: true, routine: { select: { id: true, name: true, entity_id: true } } }, // ITEMS-01 (2026-12-01): and the line's own ITEMS
       });
-      routineRef = line === null ? null : line.routine;
+      routineRef = line === null ? null : line.routine; if (line !== null) { const own = lineItemsAllow(said, line.items); if (!own.ok) return refused(own); } // ITEMS-01 (Alex, 2026-12-01): items said (a text) for a line that keeps its own ITEMS are refused by name, before any write — they are the line's, every day. On this line so that no line of the route moves (the registry cites its DELETE).
     } else {
       task = await prisma.operations_project_tasks.findFirst({
         where: { id: address.id, user_id: user.id },
@@ -279,6 +279,10 @@ export async function DELETE(request: NextRequest) {
 function answerFailure(stage: string, message: string, error: unknown): NextResponse {
   if (isGrainRefusal(error)) {
     return NextResponse.json({ error: 'grain', message: 'this plan gained a vendor at the other grain at the same moment — read it again' }, { status: 409 });
+  }
+  // ITEMS-01 (2026-12-01): the vendor-row trigger's refusal — the line took its own ITEMS at the same moment — answered 409 as the grain's is, in its words.
+  if (isLineItemsRefusal(error)) {
+    return NextResponse.json({ error: 'line-items', message: ITEMS_ON_LINE_WORDS }, { status: 409 });
   }
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
     return NextResponse.json({ error: 'taken', message: 'this address gained a vendor at the same moment — read it again' }, { status: 409 });

@@ -64,6 +64,8 @@ const refuse = (status: Refusal['status'], error: string, message: string): Refu
 
 /** The fixed tag the migration's grain trigger opens its message with. */
 export const GRAIN_TAG = 'PLAN_VENDOR_GRAIN';
+/** ITEMS-01 (Alex, 2026-12-01): the fixed tag both line-items triggers open their messages with (20261201120000_items_01_line_items) — a line's own ITEMS and ITEMS on a vendor row of it are never both. */
+export const LINE_ITEMS_TAG = 'PLAN_LINE_ITEMS';
 
 // ── D1: THE NAME ────────────────────────────────────────────────────────────
 
@@ -391,4 +393,32 @@ export function isGrainRefusal(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   const meta = (error as { meta?: unknown }).meta;
   return error.message.includes(GRAIN_TAG) || (meta !== undefined && JSON.stringify(meta).includes(GRAIN_TAG));
+}
+
+// ── ITEMS-01 (Alex, 2026-12-01): A LINE KEEPS ITS OWN ITEMS — NEVER BOTH ──────
+// A recurring plan's ITEMS are the plan's, the same on every day (operations_routine_steps.items), while its VENDOR is each day's. A line's own ITEMS
+// and ITEMS on a vendor row of it never stand together — the migration's two triggers hold it, each raising LINE_ITEMS_TAG and then these words.
+/** Items said for a vendor row of a line that keeps its own (Alex's words) — the plan-vendors POST's refusal, and the vendor-row trigger's. */
+export const ITEMS_ON_LINE_WORDS = 'this plan keeps its ITEMS on its line, for every day — they are changed there';
+/** A line given ITEMS while `n` vendor rows of it keep their own (Alex's words) — the line PATCH's refusal, and the line trigger's. */
+export const ITEMS_HELD_BY_DAYS_WORDS = (n: number): string => `${n} day(s) of this plan keep their own ITEMS with their vendor — clear them there first`;
+/** Items said (a text) for a vendor row of a line that keeps its own ITEMS — refused by name, 409, before any write; a body that says none, or clears them, passes. */
+export function lineItemsAllow(said: string | null | undefined, lineItems: string | null): { readonly ok: true } | Refusal {
+  return typeof said === 'string' && lineItems !== null ? refuse(409, 'line-items', ITEMS_ON_LINE_WORDS) : { ok: true };
+}
+
+/** ITEMS-01 (2026-12-01): is this database error a line-items trigger refusing a write — isGrainRefusal's twin, the one tag looked for in the message and its meta. */
+export function isLineItemsRefusal(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const meta = (error as { meta?: unknown }).meta;
+  return error.message.includes(LINE_ITEMS_TAG) || (meta !== undefined && JSON.stringify(meta).includes(LINE_ITEMS_TAG));
+}
+
+/** ITEMS-01: the count the line trigger refused with ("PLAN_LINE_ITEMS: n day(s) …"), read where isLineItemsRefusal looks; null for any other error — the vendor-row trigger's says no count. */
+export function lineItemsHeldOf(error: unknown): number | null {
+  if (!isLineItemsRefusal(error)) return null;
+  const said = new RegExp(`${LINE_ITEMS_TAG}: (\\d+) day\\(s\\)`);
+  const meta = (error as { meta?: unknown }).meta;
+  const found = said.exec((error as Error).message) ?? (meta === undefined ? null : said.exec(JSON.stringify(meta)));
+  return found === null ? null : Number(found[1]);
 }
