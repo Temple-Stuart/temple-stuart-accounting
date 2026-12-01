@@ -338,7 +338,7 @@ test('T7 the migration holds it: the CHECKs, one vendor per address, the grain t
   assert.match(comments(MIGRATION), /NO BACKFILL/);
 });
 
-test('T7 the schema model\'s columns are the migration\'s and the one TIMESHEET-04a adds, and VENDOR-01 changes no column of the plan tables or the directory', () => {
+test('T7 the schema model\'s columns are the migration\'s and the one TIMESHEET-04a adds (VIA-01, 2026-11-30: and booked_via_id, which VIA-01\'s adds), and VENDOR-01 changes no column of the plan tables or the directory', () => {
   const schema = code('prisma/schema.prisma');
   const model = /model planned_item_vendors \{([\s\S]*?)\n\}/.exec(schema);
   assert.ok(model);
@@ -352,10 +352,10 @@ test('T7 the schema model\'s columns are the migration\'s and the one TIMESHEET-
   // TIMESHEET-04a (2026-11-27): the model holds ONE column more than VENDOR-01's migration made — `items`, a plan's planned items, which the migration
   // 20261127160000_timesheet_04_tag_items_notes adds. Until then the model's columns were that migration's, exactly: `assert.deepEqual(columns, sqlColumns)`.
   assert.deepEqual(columns.slice(0, sqlColumns.length), sqlColumns, 'VENDOR-01’s columns, in its order');
-  assert.deepEqual(columns.slice(sqlColumns.length), ['items TEXT'], 'and ONE more: items, text that may be none');
+  assert.deepEqual(columns.slice(sqlColumns.length), ['items TEXT', 'booked_via_id UUID'], 'and TWO more: items, text that may be none, and booked_via_id, a vendor that may be none'); // VIA-01 (2026-11-30): booked_via_id after items — its migration 20261201130000_via_01_booked_via; `['items TEXT']` until then
   assert.match(model[1], /^[ \t]+items[ \t]+String\?[ \t]+@db\.VarChar\(280\)[ \t]*$/m);
   assert.match(code('prisma/migrations/20261127160000_timesheet_04_tag_items_notes/migration.sql'), /^ALTER TABLE "planned_item_vendors" ADD COLUMN "items" VARCHAR\(280\);$/m, 'the migration that adds it holds its ADD COLUMN');
-  assert.match(model[1], /vendor\s+operations_vendor_directory @relation\(fields: \[vendor_id\], references: \[id\], onDelete: Restrict\)/);
+  assert.match(model[1], /vendor\s+operations_vendor_directory @relation\("planned_vendor", fields: \[vendor_id\], references: \[id\], onDelete: Restrict\)/); // VIA-01 (2026-11-30): named — the model has two relations to the vendor list now
   for (const rel of ['user    users', 'routine operations_routines?', 'step    operations_routine_steps?', 'task    operations_project_tasks?']) {
     assert.match(model[1], new RegExp(`${rel.replace(/[?]/g, '\\?')}\\s+@relation\\(fields: \\[\\w+\\], references: \\[id\\], onDelete: Cascade\\)`), rel);
   }

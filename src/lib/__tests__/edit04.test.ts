@@ -68,7 +68,7 @@ const HARBOR_P: BookMoveVendor = { id: 'v-harbor-p', vendor_name: 'Harbor Cafe',
 const LUNCH: BookMoveInput = {
   routine: { coa_code: null, budget_amount: null },
   lines: [{ id: 'lunch-line', coa_code: '6100', budget_amount: '15.00' }],
-  vendorRows: [{ id: 'pv-lunch', vendor_id: 'v-harbor-p', vendor: HARBOR_P }],
+  vendorRows: [{ id: 'pv-lunch', vendor_id: 'v-harbor-p', vendor: HARBOR_P, booked_via_id: null, booked_via: null }], // VIA-01 (2026-11-30): each row's booked via — none here (booked direct), as the move's read hands it
   source: { entityType: 'personal' },
   target: { word: 'Business', book: BUSINESS, vendors: [] },
   picked: null,

@@ -9,6 +9,9 @@
  * the target book (EDIT-04), and each vendor row's target — a vendor the target book already holds of the same name (planVendor.ts takenBy over
  * vendorNameKey, the directory's own match), or the name and tag to add there, copied from the vendor the plan names. Nothing is read
  * here and nothing is written; the route (routines/[id]/route.ts PATCH) reads, calls this, and writes what it returns, in one transaction.
+ * VIA-01 (Alex, 2026-11-30): a row's BOOKED VIA moves with it — matched in the target book by name exactly as its vendor is, added there when
+ * the book lacks it (one add a name, whichever row or column carries it), and written with the vendor in the row's ONE re-point; a row whose
+ * vendor needs none but whose booked via does is re-pointed too.
  *
  * Refused, in this order, and nothing moves:
  *   (a) a posting in Books is linked to the plan (planned_item_links — the routine DELETE's own reader);
@@ -20,7 +23,8 @@
  *       rule for the target book (planMoney, each row's own amount as stored — the routine as 'routine', each line carrying the account as
  *       'line'), its refusal said in its words, its answer written on each row that carried the account; with two or more, refused by name;
  *   (d) another row that keeps its own book points at the plan (on the hub's schedule, or in Content);
- *   (e) two of the target book's vendors answer one name the plan's vendor rows carry — which of them would be a guess.
+ *   (e) two of the target book's vendors answer one name the plan's vendor rows carry — which of them would be a guess. VIA-01: a vendor's
+ *       or a booked via's.
  */
 import { editedPlanMoney, planMoney, readsAs, type PlanBook } from './planMoney';
 import { takenBy, vendorNameKey } from './planVendor';
@@ -39,11 +43,13 @@ export interface BookMoveVendor {
   readonly vendor_name: string;
   readonly instagram_tag: string | null;
 }
-/** A vendor row of the routine or one of its lines, with its vendor. */
+/** A vendor row of the routine or one of its lines, with its vendor — VIA-01 (2026-11-30): and its booked via, or none (null: booked direct). */
 export interface BookMoveVendorRow {
   readonly id: string;
   readonly vendor_id: string;
   readonly vendor: BookMoveVendor;
+  readonly booked_via_id: string | null;
+  readonly booked_via: BookMoveVendor | null;
 }
 /** The book the plan moves to: its word (the sheet's), its book as the money rule reads it (EDIT-04: loadPlanBook.ts — its entity type and whole chart, archived rows included), and its vendors (active or archived — the directory's own match). */
 export interface BookMoveTarget {
@@ -89,11 +95,17 @@ export interface BookMoveAdd {
   readonly key: string;
   readonly source: BookMoveVendor;
 }
-/** A vendor row re-pointed: to a vendor the target book holds, or to the one added under its key. */
+/** Where a vendor goes in the target book: a vendor it holds, or the one added under its key. */
+export type BookMoveTo = { readonly kind: 'held'; readonly vendorId: string } | { readonly kind: 'added'; readonly key: string };
+/**
+ * A vendor row re-pointed: its vendor to a vendor the target book holds, or to the one added under its key — VIA-01 (2026-11-30): and its
+ * booked via the same way, or null for a row booked direct. Both are written in the row's ONE re-point, whichever of them moves.
+ */
 export interface BookMoveRepoint {
   readonly id: string;
   readonly from: BookMoveVendor;
-  readonly to: { readonly kind: 'held'; readonly vendorId: string } | { readonly kind: 'added'; readonly key: string };
+  readonly to: BookMoveTo;
+  readonly via: { readonly from: BookMoveVendor; readonly to: BookMoveTo } | null;
 }
 /** A refusal: its status (EDIT-04 — 400 for the CATEGORY the body sends or lacks, and the money rule's; 409 otherwise), its field, its words. */
 export type BookMoveRefusal = { readonly ok: false; readonly status: 400 | 409; readonly field: 'entity_id' | 'coa_code'; readonly words: string };
@@ -169,18 +181,27 @@ export function bookMove(input: BookMoveInput): BookMovePlan {
   if (counts.otherBook > 0) return refused(409, 'entity_id', MOVE_OTHER_BOOK_ROWS_WORDS(counts.otherBook));
   const adds: BookMoveAdd[] = [];
   const repoints: BookMoveRepoint[] = [];
+  // A vendor of the row — its vendor or (VIA-01) its booked via — to its target: the target book's vendor of the name, or one added there once
+  // a name, the first vendor of the name giving its name and tag. Two of the name in the target book: (e), refused.
+  const targetOf = (vendor: BookMoveVendor): BookMoveTo | BookMoveRefusal => {
+    const key = vendorNameKey(vendor.vendor_name);
+    if (target.vendors.filter((v) => vendorNameKey(v.vendor_name) === key).length > 1) return refused(409, 'entity_id', MOVE_VENDOR_NAME_TWICE_WORDS(target.word, vendor.vendor_name));
+    const held = takenBy(vendor.vendor_name, target.vendors);
+    if (held !== null) return { kind: 'held', vendorId: held.id };
+    if (!adds.some((a) => a.key === key)) adds.push({ key, source: vendor });
+    return { kind: 'added', key };
+  };
+  const moves = (to: BookMoveTo, id: string): boolean => to.kind === 'added' || to.vendorId !== id;
   for (const row of input.vendorRows) {
-    const key = vendorNameKey(row.vendor.vendor_name);
-    if (target.vendors.filter((v) => vendorNameKey(v.vendor_name) === key).length > 1) return refused(409, 'entity_id', MOVE_VENDOR_NAME_TWICE_WORDS(target.word, row.vendor.vendor_name));
-    const held = takenBy(row.vendor.vendor_name, target.vendors);
-    if (held !== null) {
-      // Already the target book's vendor of the name (a row that named it before the move): nothing to re-point.
-      if (held.id !== row.vendor_id) repoints.push({ id: row.id, from: row.vendor, to: { kind: 'held', vendorId: held.id } });
-      continue;
-    }
-    // None of the name there: added once — the first row's vendor gives its name and tag — and every row of the name points at it.
-    if (!adds.some((a) => a.key === key)) adds.push({ key, source: row.vendor });
-    repoints.push({ id: row.id, from: row.vendor, to: { kind: 'added', key } });
+    const to = targetOf(row.vendor);
+    if ('ok' in to) return to;
+    const viaTo = row.booked_via === null ? null : targetOf(row.booked_via);
+    if (viaTo !== null && 'ok' in viaTo) return viaTo;
+    if ((row.booked_via === null) !== (row.booked_via_id === null) || (row.booked_via !== null && row.booked_via.id !== row.booked_via_id)) throw new Error(`bookMove: vendor row ${row.id} names booked via ${String(row.booked_via_id)} and was read with ${row.booked_via === null ? 'none' : row.booked_via.id}`);
+    // Already the target book's vendors of the names (a row that named them before the move): nothing to re-point. Else the row's ONE
+    // re-point writes both — the vendor and the booked via — whichever moves.
+    if (!moves(to, row.vendor_id) && (viaTo === null || !moves(viaTo, row.booked_via_id as string))) continue;
+    repoints.push({ id: row.id, from: row.vendor, to, via: row.booked_via === null || viaTo === null ? null : { from: row.booked_via, to: viaTo } });
   }
   return { ok: true, lines: input.lines.map((l) => l.id), money: account.money, adds, repoints };
 }

@@ -358,11 +358,11 @@ export async function PATCH(
           carriedVendors.push({ before: v, after });
         }
         // A plan line whose vendor is its every-day row: the copy is given that vendor — its own row on the day for this day only, an every-day row
-        // for every day after — the row's vendor_id and its items, nothing else (the sixth exception). The plan keeps its own for its days.
+        // for every day after — the row's vendor_id and its items, nothing else (the sixth exception) — VIA-01 (2026-11-30): and its booked_via_id beside its vendor_id. The plan keeps its own for its days.
         const givenAt = ask.reach === 'day' ? parted.dayAt : null;
         const given: { readonly from: (typeof everyDay)[number]; readonly row: (typeof everyDay)[number] }[] = [];
         for (const e of everyDay) {
-          const row = await tx.planned_item_vendors.create({ data: { user_id: user.id, routine_id: e.routine_id === null ? null : created.id, step_id: e.step_id === null ? null : lineOf(e.step_id), occurrence_at: givenAt, vendor_id: e.vendor_id, items: e.items } });
+          const row = await tx.planned_item_vendors.create({ data: { user_id: user.id, routine_id: e.routine_id === null ? null : created.id, step_id: e.step_id === null ? null : lineOf(e.step_id), occurrence_at: givenAt, vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items } });
           given.push({ from: e, row });
         }
         // Their completions, carried by their one writer (TASKS-ONE-02: routineCompletion.ts).
@@ -431,7 +431,7 @@ export async function PATCH(
           const held = await tx.operations_vendor_directory.findMany({ where: { user_id: user.id, entity_id: target.id }, select: { id: true, vendor_name: true } });
           const vendorRows = await tx.planned_item_vendors.findMany({
             where: { user_id: user.id, OR: [{ routine_id: id }, ...(lineIds.length > 0 ? [{ step_id: { in: lineIds } }] : [])] },
-            select: { id: true, routine_id: true, step_id: true, occurrence_at: true, items: true, vendor_id: true, vendor: { select: { id: true, vendor_name: true, instagram_tag: true } } },
+            select: { id: true, routine_id: true, step_id: true, occurrence_at: true, items: true, vendor_id: true, vendor: { select: { id: true, vendor_name: true, instagram_tag: true } }, booked_via_id: true, booked_via: { select: { id: true, vendor_name: true, instagram_tag: true } } }, // VIA-01 (2026-11-30): and its booked via — matched in the target book as its vendor is
             orderBy: { created_at: 'asc' },
           });
           const plan = bookMove({ routine: existing, lines, vendorRows, source: { entityType: source.entity_type }, target: { word, book: targetBook, vendors: held }, picked, counts: { links: linked, coded, otherBook: scheduled + scenes } });
@@ -443,18 +443,18 @@ export async function PATCH(
             added.push({ key: add.key, row: created });
           }
           const addedId = new Map(added.map((a): [string, string] => [a.key, a.row.id]));
-          const toOf = new Map(plan.repoints.map((r): [string, string] => {
-            if (r.to.kind === 'held') return [r.id, r.to.vendorId];
-            const made = addedId.get(r.to.key);
-            if (made === undefined) throw new Error(`routines PATCH: the book move points a vendor row at "${r.to.key}", a vendor it did not add`);
-            return [r.id, made];
-          }));
-          // Each vendor row re-pointed — vendor_id alone; its items and occurrence stay. A row the plan leaves names the target book's vendor already.
-          const repointed: { readonly before: (typeof vendorRows)[number]; readonly after: { id: string; vendor_id: string } }[] = [];
+          const idOf = (t: (typeof plan.repoints)[number]['to']): string => { // VIA-01 (2026-11-30): a target — a vendor the book holds, or the one added under its key — for a row's vendor and its booked via alike
+            if (t.kind === 'held') return t.vendorId;
+            const made = addedId.get(t.key);
+            if (made === undefined) throw new Error(`routines PATCH: the book move points a vendor row at "${t.key}", a vendor it did not add`);
+            return made;
+          }; const toOf = new Map(plan.repoints.map((r): [string, { readonly vendor: string; readonly via: string | null }] => [r.id, { vendor: idOf(r.to), via: r.via === null ? null : idOf(r.via.to) }]));
+          // Each vendor row re-pointed — VIA-01 (2026-11-30): its vendor_id and its booked_via_id together, in its one write (vendor_id alone until then); its items and occurrence stay. A row the plan leaves names the target book's vendor already.
+          const repointed: { readonly before: (typeof vendorRows)[number]; readonly after: { id: string; vendor_id: string; booked_via_id: string | null } }[] = [];
           for (const p of vendorRows) {
             const to = toOf.get(p.id);
             if (to === undefined) continue;
-            const after = await tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to } });
+            const after = await tx.planned_item_vendors.update({ where: { id: p.id }, data: { vendor_id: to.vendor, booked_via_id: to.via } });
             repointed.push({ before: p, after });
           }
           // Every line's book, then the routine's — and, EDIT-04 (2026-11-29), beside the book, the plan's account in the new book (the money rule's

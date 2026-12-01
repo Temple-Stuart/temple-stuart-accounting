@@ -353,7 +353,7 @@ test('P1-T8 the routines PATCH’s split, read as text — the gates first, in t
 
 // ── PART 1 · T9 THE VENDOR LAW'S FIFTH AND SIXTH EXCEPTIONS ─────────────────
 
-test('P1-T9 the vendor law, edited in place (11,254 lines): SIX exceptions; the split’s carry — an update by id of routine_id, step_id and occurrence_at — and its give — a create of the every-day row’s vendor_id and items — each pinned on the rekey’s line, each once in the route and inside the split’s transaction; the check counts them; the ✔ line names them', () => {
+test('P1-T9 the vendor law, edited in place (11,254 lines): SIX exceptions; the split’s carry — an update by id of routine_id, step_id and occurrence_at — and its give — a create of the every-day row’s vendor_id and items (VIA-01, 2026-11-30: and its booked_via_id) — each pinned on the rekey’s line, each once in the route and inside the split’s transaction; the check counts them; the ✔ line names them', () => {
   const lawLines = code(LAW).split('\n');
   assert.equal(lawLines.length - 1, 11254, 'the law keeps its 11,254 lines');
   assert.match(comments(LAW), /through a relation\. SIX exceptions, each pinned to its shape:/);
@@ -364,7 +364,7 @@ test('P1-T9 the vendor law, edited in place (11,254 lines): SIX exceptions; the 
   const CARRY = shapeOf('PV_SPLIT_CARRY');
   const GIVE = shapeOf('PV_SPLIT_GIVE');
   assert.equal(CARRY.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: v\.id \}, data: \{ routine_id: v\.routine_id === null \? null : created\.id, step_id: v\.step_id === null \? null : lineOf\(v\.step_id\), occurrence_at: carryOf\(v\.occurrence_at as Date\) \} \}\)`, 'routine_id, step_id and occurrence_at, by id, and nothing else');
-  assert.equal(GIVE.source, String.raw`\.planned_item_vendors\.create\(\{ data: \{ user_id: user\.id, routine_id: e\.routine_id === null \? null : created\.id, step_id: e\.step_id === null \? null : lineOf\(e\.step_id\), occurrence_at: givenAt, vendor_id: e\.vendor_id, items: e\.items \} \}\)`, 'the every-day row’s vendor_id and items, the caller, nothing else');
+  assert.equal(GIVE.source, String.raw`\.planned_item_vendors\.create\(\{ data: \{ user_id: user\.id, routine_id: e\.routine_id === null \? null : created\.id, step_id: e\.step_id === null \? null : lineOf\(e\.step_id\), occurrence_at: givenAt, vendor_id: e\.vendor_id, booked_via_id: e\.booked_via_id, items: e\.items \} \}\)`, 'the every-day row’s vendor_id, booked_via_id and items, the caller, nothing else'); // VIA-01 (2026-11-30): the give copies the every-day row's booked via beside its vendor — `vendor_id: e\.vendor_id, items: e\.items` until then
   // Each once in the route, inside the split's transaction.
   const route = code(ROUTE);
   const open = route.indexOf('const split = () => prisma.$transaction(async (tx) => {');
@@ -379,7 +379,7 @@ test('P1-T9 the vendor law, edited in place (11,254 lines): SIX exceptions; the 
   const law = code(LAW);
   assert.ok(law.includes("const carries = (src.match(new RegExp(PV_SPLIT_CARRY.source, 'g')) ?? []).length; const gives = (src.match(new RegExp(PV_SPLIT_GIVE.source, 'g')) ?? []).length;"));
   assert.ok(law.includes("pvWrites.length !== rekeys + moves + removes + carries + gives || pvWrites.some((m) => m[1] !== 'update' && m[1] !== 'deleteMany' && m[1] !== 'create') || pvWrites.filter((m) => m[1] === 'create').length !== gives"));
-  assert.ok(law.includes("(and, inside a split of a plan’s day by the same route alone, a moved day’s own row carried to the new routine — routine_id, step_id and occurrence_at, by id — and the new routine’s line given the vendor and items of the plan’s every-day row, once each — ROW-02)"));
+  assert.ok(law.includes("(and, inside a split of a plan’s day by the same route alone, a moved day’s own row carried to the new routine — routine_id, step_id and occurrence_at, by id — and the new routine’s line given the vendor, booked via (VIA-01) and items of the plan’s every-day row, once each — ROW-02)")); // VIA-01 (2026-11-30): the ✔ line names the booked via — 'given the vendor and items' until then
   // The link law unchanged: the route moves a link only in its rekey; the split reads links and writes none.
   assert.equal((route.match(/planned_item_links\.update\(\{ where: \{ id: l\.id \}, data: \{ target_instant: to \} \}\)/g) ?? []).length, 1);
 });
