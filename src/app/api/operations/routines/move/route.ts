@@ -232,6 +232,7 @@ export async function POST(request: NextRequest) {
                 duration_minutes: s.duration_minutes,
                 time_of_day: s.time_of_day,
                 notes: s.notes,
+                items: s.items, // ITEMS-01 (Alex, 2026-12-01): and the line's own ITEMS — the copy carries them, as its notes
                 created_by: userEmail,
               })),
             });

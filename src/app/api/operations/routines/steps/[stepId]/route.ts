@@ -3,7 +3,7 @@
  *
  * PATCH  — update a routine step. Mutable: step_order, time_of_day, activity,
  *          sub_activity, location, duration_minutes, notes, and (LINES-01)
- *          budget_amount, coa_code. Immutable:
+ *          budget_amount, coa_code, and (ITEMS-01, 2026-12-01) items — the line's own planned items, refused while a vendor row of it keeps its own. Immutable:
  *          id, routine_id, user_id, entity_id, created_by, created_at.
  *          Reordering is a step_order PATCH (audits as _updated).
  * DELETE — OPS-CE-1: NON-DESTRUCTIVE. Soft-deletes (is_active=false) instead
@@ -32,6 +32,7 @@ import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook } from '@/l
 import { loadPlanBook } from '@/lib/operations/loadPlanBook';
 import { loadAuthorizedRoutineStep } from '@/lib/operations/loadAuthorizedRoutineStep';
 import { lineHoldsLinksWords } from '@/lib/operations/linkHold';
+import { ITEMS_HELD_BY_DAYS_WORDS, lineItemsHeldOf, readPlannedItems } from '@/lib/operations/planVendor'; // ITEMS-01 (2026-12-01): a line's own ITEMS — their rule, its refusal's words, the trigger's count
 
 
 export async function PATCH(
@@ -92,6 +93,20 @@ export async function PATCH(
 
     if (body.notes !== undefined) {
       data.notes = trimNullable(body.notes);
+    }
+
+    // ITEMS-01 (Alex, 2026-12-01): THE LINE'S OWN ITEMS — the same on every day of its plan. Read by the planned-items rule (planVendor.ts
+    // readPlannedItems): a text sets them, null or '' clears them, absent keeps them. A line given ITEMS while a vendor row of it keeps its own is
+    // refused by name before any write — one read of the line's vendor rows; never both (the migration's line trigger holds it, and its tag, a
+    // race, is answered 409 in the same words below).
+    if (body.items !== undefined) {
+      const items = readPlannedItems(body.items);
+      if (!items.ok) return NextResponse.json({ error: 'Validation', field: 'items', message: items.message }, { status: 400 });
+      if (items.items !== null) {
+        const held = await prisma.planned_item_vendors.count({ where: { user_id: user.id, step_id: stepId, items: { not: null } } });
+        if (held > 0) return NextResponse.json({ error: 'Conflict', field: 'items', message: ITEMS_HELD_BY_DAYS_WORDS(held) }, { status: 409 });
+      }
+      data.items = items.items;
     }
 
     // ROW-02 (2026-11-30): the minutes' rule lives in routineInput.ts (lineMinutesInput) — null or '' clears; else a non-negative integer, in its words.
@@ -158,6 +173,9 @@ export async function PATCH(
 
     return NextResponse.json({ step });
   } catch (error) {
+    // ITEMS-01 (2026-12-01): the line trigger's refusal — a vendor row of this line took ITEMS at the same moment — answered 409 in the same words.
+    const held = lineItemsHeldOf(error);
+    if (held !== null) return NextResponse.json({ error: 'Conflict', field: 'items', message: ITEMS_HELD_BY_DAYS_WORDS(held) }, { status: 409 });
     return failClosedResponse('Routine Step PATCH', 'Failed to update routine step', error);
   }
 }

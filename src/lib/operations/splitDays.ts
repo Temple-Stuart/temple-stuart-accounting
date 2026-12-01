@@ -18,9 +18,9 @@
  * rows sit, is refused in the rekey's words. A posting in Books linked to a moved occurrence refuses the split (the route's 409, DAY_LINKED_WORDS);
  * nothing is deleted. Refused here, by name, before any write: a one-off (it changes itself); a day the plan does not happen on; a plan that
  * happens more than once on the day (a day of it cannot become one row); every day after on the plan's first day; a rule that does not fall on the
- * day. The change itself — START, END, LOCATION, CATEGORY, TYPE, BUDGET, FREQUENCY, or none (RECURRING's this day only) — is read field by field by
+ * day. The change itself — START, END, LOCATION, CATEGORY, TYPE, BUDGET, FREQUENCY, ITEMS (ITEMS-01, 2026-12-01: a line's own), or none (RECURRING's this day only) — is read field by field by
  * the routines PATCH's own rules and the line PATCH's (splitColumns: roleInput, allDayTimeInput, the window, readLocationClass, the money rule,
- * the compile; routineInput.ts lineActivityInput and lineMinutesInput), never a second one; a name in it is not taken — the split names the new
+ * the compile; routineInput.ts lineActivityInput and lineMinutesInput; planVendor.ts readPlannedItems), never a second one; a name in it is not taken — the split names the new
  * routine itself. Pure: no Prisma, no request, no clock.
  */
 import { isIsoDay } from '@/lib/budget/days';
@@ -37,11 +37,12 @@ import { EMPTY_WINDOW_WORDS, END_TIME_REQUIRED_WORDS, START_TIME_REQUIRED_WORDS,
 import { isStop, roleInput, type StopRole } from './stopRole';
 import { readLocationClass } from './locationClass';
 import { readPlace } from './stay'; // ROWPLACE-01 (2026-11-30): the one place rule — a change's CITY · REGION · COUNTRY
+import { readPlannedItems } from './planVendor'; // ITEMS-01 (2026-12-01): the planned-items rule — a change's ITEMS on a line
 
 /** A routine's own fields a split's change may carry — the routines PATCH's keys the sheet's cells send (ledger.ts PlanRoutineBody). A name is read and not taken. */
 export const ROUTINE_CHANGE_KEYS = ['name', 'role', 'start_time', 'end_time', 'location_class', 'place', 'coa_code', 'budget_amount', 'cadence_mode', 'custom_rrule'] as const;
-/** A line's fields a split's change may carry — the line PATCH's keys the sheet's cells send (ledger.ts PlanLineBody). */
-export const LINE_CHANGE_KEYS = ['activity', 'duration_minutes', 'coa_code', 'budget_amount'] as const;
+/** A line's fields a split's change may carry — the line PATCH's keys the sheet's cells send (ledger.ts PlanLineBody). ITEMS-01 (2026-12-01): and its own ITEMS. */
+export const LINE_CHANGE_KEYS = ['activity', 'duration_minutes', 'coa_code', 'budget_amount', 'items'] as const;
 
 export type SplitRoutineBody = { readonly [K in (typeof ROUTINE_CHANGE_KEYS)[number]]?: unknown };
 export type SplitLineBody = { readonly [K in (typeof LINE_CHANGE_KEYS)[number]]?: unknown };
@@ -187,7 +188,7 @@ export interface SplitPlanRow {
   readonly coa_code: string | null;
 }
 
-/** A line of the plan the split copies — the six columns copied, and its id. */
+/** A line of the plan the split copies — the six columns copied, and its id. ITEMS-01 (2026-12-01): and its own ITEMS — seven. */
 export interface SplitPlanLine {
   readonly id: string;
   readonly step_order: number;
@@ -196,6 +197,8 @@ export interface SplitPlanLine {
   readonly coa_code: string | null;
   readonly duration_minutes: number | null;
   readonly time_of_day: Date | null;
+  /** ITEMS-01 (Alex, 2026-12-01): the line's own planned items — the copy carries them, or the change's. */
+  readonly items: string | null;
 }
 
 /** The change's times, read by the routines PATCH's own rule (parseTime.ts parseTimeOrNull) before the transaction — absent when not sent. */
@@ -210,7 +213,7 @@ export type SplitColumns =
       readonly ok: true;
       /** Its money: the plan's as it stands, or the money rule's answer for the change (planMoney.ts PlanMoney). */
       readonly routine: { readonly role: StopRole; readonly start_time: Date | null; readonly end_time: Date | null; readonly location_class: string | null; readonly place: string | null; readonly money: PlanMoney; readonly schedule_rrule: string };
-      readonly lines: readonly { readonly from: string; readonly step_order: number; readonly activity: string; readonly money: PlanMoney; readonly duration_minutes: number | null; readonly time_of_day: Date | null }[];
+      readonly lines: readonly { readonly from: string; readonly step_order: number; readonly activity: string; readonly money: PlanMoney; readonly duration_minutes: number | null; readonly time_of_day: Date | null; readonly items: string | null }[]; // ITEMS-01 (2026-12-01): and each copy's own ITEMS
     }
   | { readonly ok: false; readonly status: 400 | 404; readonly field: string; readonly words: string };
 
@@ -304,7 +307,7 @@ export function splitColumns(plan: SplitPlanRow, lines: readonly SplitPlanLine[]
   }
 
   // The lines: the plan's active lines, copied — the change on the edited one, by the line PATCH's own rules.
-  const copies = lines.map((l) => ({ from: l.id, step_order: l.step_order, activity: l.activity, money: { amount: amountOf(l.budget_amount), coaCode: l.coa_code } as PlanMoney, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day }));
+  const copies = lines.map((l) => ({ from: l.id, step_order: l.step_order, activity: l.activity, money: { amount: amountOf(l.budget_amount), coaCode: l.coa_code } as PlanMoney, duration_minutes: l.duration_minutes, time_of_day: l.time_of_day, items: l.items })); // ITEMS-01 (2026-12-01): each copy carries its line's own ITEMS
   const change = ask.change;
   if (change !== null && change.to !== 'routine') {
     const at = copies.findIndex((l) => l.from === change.lineId);
@@ -330,6 +333,12 @@ export function splitColumns(plan: SplitPlanRow, lines: readonly SplitPlanLine[]
       if (lineMoney !== null) {
         if ('error' in lineMoney) return refuse(lineMoney.error.field, lineMoney.error.message);
         copies[at] = { ...copies[at], money: lineMoney.value };
+      }
+      // ITEMS-01 (Alex, 2026-12-01): the line's own ITEMS — read by the planned-items rule (planVendor.ts readPlannedItems), as the line PATCH reads them; refused as 'items' in its words.
+      if (b.items !== undefined) {
+        const items = readPlannedItems(b.items);
+        if (!items.ok) return refuse('items', items.message);
+        copies[at] = { ...copies[at], items: items.items };
       }
     }
   }

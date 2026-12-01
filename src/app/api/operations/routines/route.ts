@@ -440,6 +440,7 @@ export async function POST(request: NextRequest) {
             activity: l.activity,
             budget_amount: lineMoney[i].amount,
             coa_code: lineMoney[i].coaCode,
+            items: l.items, // ITEMS-01 (Alex, 2026-12-01): the line's own ITEMS, read by parseLineInput (the planned-items rule) — or none
             created_by: userEmail,
           })),
         });

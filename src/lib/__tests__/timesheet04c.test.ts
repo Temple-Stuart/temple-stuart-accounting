@@ -102,7 +102,7 @@ const NOW = new Date('2027-06-14T09:00:00.000Z');
 /** A plan row of the sheet — a priced stop with no record on it — at a line's address. It says no vendor, no tag, no Location and nothing planned to be had, unless a test says so. */
 const planned = (id: string, day: string, clock: string, name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: `routine_line:${id}:${at(day, clock)}`, address: { kind: 'routine_line', id, instant: at(day, clock) }, match: null, day, time: clock,
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: name, rating: null, note: null, plannedItems: null, notes: null,
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, description: name, rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here
   cents: 650, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 30, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** A record as the stops GET answers one, and the recorded row that holds it. */

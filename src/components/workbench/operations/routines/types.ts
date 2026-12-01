@@ -268,6 +268,8 @@ export interface RoutineLineForm {
   activity: string;
   budget_amount: string;
   coa_code: string;
+  /** ITEMS-01 (Alex, 2026-12-01): the line's own ITEMS — sent by "+ expense" on a recurring row (ledger.ts oneOffBody); absent, none (routineInput.ts parseLineInput). */
+  items?: string;
 }
 
 export const EMPTY_LINE_FORM: RoutineLineForm = { activity: '', budget_amount: '', coa_code: '' };

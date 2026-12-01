@@ -301,8 +301,8 @@ test('the routine input leaf: a blank amount is null, half a pair is refused, a 
 
   assert.deepEqual(parseLinesInput(undefined), { value: [] });
   assert.deepEqual(parseLinesInput([{ activity: ' Haircut ', budget_amount: '300', coa_code: '8150' }]),
-    { value: [{ activity: 'Haircut', budget_amount: '300', coa_code: '8150' }] });
-  assert.deepEqual(parseLinesInput([{ activity: 'Gym' }]), { value: [{ activity: 'Gym', budget_amount: null, coa_code: null }] });
+    { value: [{ activity: 'Haircut', budget_amount: '300', coa_code: '8150', items: null }] }); // ITEMS-01 (2026-12-01): and the line's own ITEMS — absent, none
+  assert.deepEqual(parseLinesInput([{ activity: 'Gym' }]), { value: [{ activity: 'Gym', budget_amount: null, coa_code: null, items: null }] }); // ITEMS-01 (2026-12-01): and the line's own ITEMS — absent, none
   const noActivity = parseLinesInput([{ activity: 'Gym' }, { activity: '  ', budget_amount: '5' }]);
   assert.ok('error' in noActivity && noActivity.error.field === 'lines[1].activity');
   assert.ok('error' in parseLinesInput('x'));

@@ -82,14 +82,14 @@ test('R6 a one-time row is unchanged: `until` null; `endDate` its own last day, 
   assert.deepEqual([oneDay.until, oneDay.endDate, oneOffBody(oneDay).end_date], [null, MON, MON], 'blank: its START DATE, as before');
 });
 
-test('R7 nothing else lifts: ITEMS on a stop still ahead still need its VENDOR — and COVERS on a recurring row (RECUR-02, 2026-12-01: the days it repeats within; refused, END DATE or none, until then) take END DATE as their last day', () => {
+test('R7 nothing else lifts: ITEMS on a stop still ahead still need its VENDOR (ITEMS-01, 2026-12-01: on a one-time row — a recurring row’s are its line’s, no VENDOR needed) — and COVERS on a recurring row (RECUR-02, 2026-12-01: the days it repeats within; refused, END DATE or none, until then) take END DATE as their last day', () => {
   // RECUR-02 (2026-12-01): COVERS on a recurring row are the days it repeats within — END DATE blank, its last day COVERS TO; one that is not COVERS TO, refused on END DATE.
   assert.deepEqual(read({ endDate: '2027-03-10', coversFrom: '2027-03-01', coversTo: '2027-03-05' }), { ok: false, field: 'endDate', message: COVERS_END_WORDS }); // RECUR-02 (2026-12-01): { ok: false, field: 'coversFrom', message: COVERS_RECURRING_WORDS }, END DATE '' or '2027-03-10', until then
   const within = valueOf({ endDate: '', coversFrom: '2027-03-01', coversTo: '2027-03-05' }); assert.deepEqual([within.until, within.covers, within.share, within.amount], ['2027-03-05', null, { total: 1250, days: 5, each: 250 }, '2.50'], 'five days, 12.50 their total');
   // RECUR-02 (2026-12-01): COVERS_RECURRING_WORDS — 'a booking does not repeat — leave COVERS blank on a recurring row' — pinned here until then.
-  assert.deepEqual(read({ endDate: '2027-03-10', note: 'the set dinner' }), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS });
+  assert.deepEqual(read({ recurring: 'one-time', frequency: '', note: 'the set dinner' }), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS }, 'a one-time row ahead still needs its VENDOR'); const lined = valueOf({ endDate: '2027-03-10', note: 'the set dinner' }); assert.deepEqual([lined.lineItems, lined.items, oneOffBody(lined).lines[0].items], ['the set dinner', null, 'the set dinner'], 'a recurring row’s are its line’s — no VENDOR needed, the vendor write none'); // ITEMS-01 (2026-12-01): a recurring row's ITEMS are its line's — refused on it in ITEMS_PLANNED_NO_VENDOR_WORDS until then
   const withVendor = valueOf({ endDate: '2027-03-10', note: 'the set dinner', vendorName: 'Harbor Diner' });
-  assert.deepEqual([withVendor.items, withVendor.until], ['the set dinner', '2027-03-10'], 'with its VENDOR, its planned items — and its last day');
+  assert.deepEqual([withVendor.items, withVendor.lineItems, withVendor.until], [null, 'the set dinner', '2027-03-10'], 'with its VENDOR too: the line’s ITEMS, the vendor’s none — and its last day'); // ITEMS-01 (2026-12-01): the vendor's planned items ('the set dinner') until then
 });
 
 test('R8 in the source: SHEET-03’s refusal and its words are gone; `until` read after the rule; the create route reads end_date as it did; the form’s END DATE box, the paste’s one-time drafts and a repeating day’s whole-plan END DATE cell stand', () => {

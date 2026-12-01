@@ -122,7 +122,7 @@ test('P1-B1 the migration holds HARD GATE 1’s three statements and no other �
   for (const words of ['THE LABELLED BACKFILL', 'its own user\'s trip', 'NULL: never a guessed place', 'no trip is changed or deleted', 'AUTHORED, NOT APPLIED']) assert.ok(header.includes(words), words);
   assert.doesNotMatch(code(MIGRATION), /DELETE|INSERT|CREATE (INDEX|TRIGGER|TYPE)|ADD VALUE|"operations_stays" SET/i, 'no other write; no index, trigger or enum value');
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 1], MIGRATION_DIR, 'the newest timestamped migration');
+  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (ITEMS-01 followed)'); // ITEMS-01 (2026-12-01): its migration, 20261201120000_items_01_line_items, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
 });
 
 test('P1-B2 the schema declares place on operations_routines — VarChar(80), optional, directly after location_class; no line of the schema moves', () => {
@@ -225,7 +225,7 @@ const RECORDS: LedgerRecordInput[] = [
 const built = buildRoutineBudgetLines(PLANS, THU, FRI);
 const opened = buildRoutineOpenLines(PLANS, THU, FRI);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({
-  from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines: WORDS, roles: ROLES,
+  from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: ROLES,
   locations: new Map(PLANS.map((r): [string, null] => [r.id, null])), once: new Map(PLANS.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS),
   subAccounts: [], minutes: planMinutesOf(PLANS), vendors: [], places: PLACES,
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
@@ -274,7 +274,7 @@ test('P2-A1 a recorded row’s place is its record’s routine’s — with its 
   // No trip is read: the input holds no stays — its key is `places`, every routine's own place.
   assert.equal('stays' in sheetInput(), false);
   const rules = code(SHEET_RULES);
-  assert.match(rules, /readonly vendors: readonly LedgerVendorRow\[\];\n\s*readonly places: ReadonlyMap<string, string \| null>;\n\s*readonly accounts: readonly LedgerAccount\[\];/, 'LedgerInput: `places` where `stays` stood');
+  assert.match(rules, /readonly vendors: readonly LedgerVendorRow\[\];\n\s*readonly places: ReadonlyMap<string, string \| null>;\n\s*readonly lineItems: ReadonlyMap<string, string \| null>;\n\s*readonly accounts: readonly LedgerAccount\[\];/, 'LedgerInput: `places` where `stays` stood'); // ITEMS-01 (2026-12-01): `lineItems` after `places` — each active line's own ITEMS; `places` then `accounts` until then
   assert.doesNotMatch(rules, /input\.stays|readonly stays:/, 'no trip handed to the rule');
   assert.ok(rules.includes('const place = placeOf(r.routineId, key);') && rules.includes('place: placeOf(routineId, key),'), 'the recorded row by its record’s routine; the plan row by its line’s');
 });
@@ -302,7 +302,7 @@ test('P2-A3 said.noPlace counts the rows the table lists with no place of their 
 
 test('P2-A4 the answer reads each routine’s place with its role and its Location — the stays read is gone, eight reads; the registry’s :42 and :43 hold; over a stand-in client the row carries its routine’s place', async () => {
   const a = code(ANSWER);
-  assert.ok(a.includes('db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true } }),'), 'the roles read selects place');
+  assert.ok(a.includes('db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }),'), 'the roles read selects place'); // ITEMS-01 (2026-12-01): and each active line's id and its own ITEMS, in the same read — `place: true } }` until then
   assert.ok(a.includes('places: new Map(roles.map((r): [string, string | null] => [r.id, r.place])),'), 'every routine’s place, handed to the rule');
   assert.doesNotMatch(a, /operations_stays|stayRowOf|stayRows|stays:/, 'no stays read, none handed in');
   assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'eight reads');
@@ -315,7 +315,7 @@ test('P2-A4 the answer reads each routine’s place with its role and its Locati
     routine: { name: 'Shore Walk', timezone: NBO, role: 'place', start_time: new Date(timeJson('07:00')), end_time: new Date(timeJson('08:00')) }, step: null,
   };
   const answerWith = (routine: Record<string, unknown>) => {
-    const tables: Readonly<Record<string, readonly unknown[]>> = { entities: [], chart_of_accounts: [], chart_of_sub_accounts: [], operations_routines: [routine], planned_item_vendors: [], operations_stop_records: [RECORD_ROW], planned_item_links: [] };
+    const tables: Readonly<Record<string, readonly unknown[]>> = { entities: [], chart_of_accounts: [], chart_of_sub_accounts: [], operations_routines: [{ ...routine, steps: [] }], planned_item_vendors: [], operations_stop_records: [RECORD_ROW], planned_item_links: [] }; // ITEMS-01 (2026-12-01): and its active lines (none) — the roles read selects each one's id and own ITEMS; `[routine]` until then
     const db = Object.fromEntries(Object.keys(tables).map((t) => [t, { findMany: async () => [...tables[t]], findFirst: async () => (tables[t].length === 0 ? null : tables[t][0]) }])) as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
     return taskLedgerAnswerOf(db, 'someone', { from: THU, to: THU }, NOW);
   };

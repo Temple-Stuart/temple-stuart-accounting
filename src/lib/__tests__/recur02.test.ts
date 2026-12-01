@@ -139,7 +139,7 @@ test('C10 the saved plans on the sheet: each routine as the create body makes it
   assert.deepEqual(built.notPlaced, []);
   const ledger = ledgerOf({
     from: FROM, to: TO, now: NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced,
-    routines: new Map(saved.map((s): [string, RoutineWords] => [s.plan.id, s.words])), roles: new Map(plans.map((r): [string, string] => [r.id, r.role])),
+    lineItems: new Map(saved.flatMap((s) => [...s.words.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: new Map(saved.map((s): [string, RoutineWords] => [s.plan.id, s.words])), roles: new Map(plans.map((r): [string, string] => [r.id, r.role])),
     locations: new Map(plans.map((r): [string, null] => [r.id, null])), once: new Map(plans.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
     clocks: routineClocksOf(plans), schedules: routineSchedulesOf(plans), subAccounts: [], minutes: planMinutesOf(plans), vendors: [], places: new Map(plans.map((r): [string, string | null] => [r.id, null])),
     accounts: [{ entityId: 'P', code: '6150', name: 'Suppers' }], books: [{ id: 'P', entityType: 'personal' }],
@@ -179,7 +179,7 @@ test('C13 in the source: SHEET-03’s refusal and its words are gone; a recurrin
   assert.doesNotMatch(rules, /COVERS_RECURRING_WORDS/);
   assert.match(rules, /if \(coversTo <= coversFrom\) return refuseExpense\('coversTo', COVERS_ORDER_WORDS\);\n\s*if \(rule === null\) \{\n\s*covers = \{ from: coversFrom, to: coversTo \};\n\s*\} else \{\n\s*if \(coversFrom !== draft\.day\) return refuseExpense\('coversFrom', COVERS_FROM_START_WORDS\);\n\s*if \(until !== null && until !== coversTo\) return refuseExpense\('endDate', COVERS_END_WORDS\);\n\s*if \(budgetCents === null\) return refuseExpense\('amount', COVERS_BUDGET_WORDS\);\n\s*const days = routineOccurrencesOn\(/, 'read as on a one-time row; then COVERS FROM, END DATE, BUDGET, in that order; its days the day module’s');
   // oneOffBody, unchanged: the line's BUDGET the value's amount; COVERS a booking's alone.
-  assert.ok(rules.includes('lines: [{ activity: v.name, budget_amount: v.amount, coa_code: v.coa }],'));
+  assert.ok(rules.includes('lines: [{ activity: v.name, budget_amount: v.amount, coa_code: v.coa, ...(v.lineItems === null ? {} : { items: v.lineItems }) }],')); // ITEMS-01 (2026-12-01): and a recurring row's ITEMS on its line — a one-time row's line carries no `items` key; `coa_code: v.coa }],` until then
   assert.match(rules, /covers_from: v\.covers === null \? '' : v\.covers\.from, covers_to: v\.covers === null \? '' : v\.covers\.to,/);
   // The create route, unchanged: COVERS on a plan refused — a plan sends none; end_date read as it was.
   const route = code(ROUTE);

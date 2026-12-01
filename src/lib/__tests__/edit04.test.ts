@@ -231,7 +231,7 @@ const LUNCH_ROUTINE: RoutinePlanInput = {
 };
 const lunchLedger = ledgerOf({
   from: THU, to: THU, now: new Date('2027-03-04T15:00:00.000Z'), records: [], links: [], lines: buildRoutineBudgetLines([LUNCH_ROUTINE], THU, THU).lines, open: [], notPlaced: [],
-  routines: new Map<string, RoutineWords>([['lunch', { name: LUNCH_ROUTINE.name, timezone: NBO, steps: new Map([['lunch-line', { activity: 'Lunch', timeOfDay: null }]]) }]]), roles: new Map([['lunch', 'place']]),
+  lineItems: new Map([['lunch-line', null]]) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: new Map<string, RoutineWords>([['lunch', { name: LUNCH_ROUTINE.name, timezone: NBO, steps: new Map([['lunch-line', { activity: 'Lunch', timeOfDay: null }]]) }]]), roles: new Map([['lunch', 'place']]),
   locations: new Map([['lunch', null]]), once: new Map([['lunch', isOnceRRule(LUNCH_ROUTINE.scheduleRrule)]]), clocks: routineClocksOf([LUNCH_ROUTINE]), schedules: routineSchedulesOf([LUNCH_ROUTINE]), subAccounts: [], minutes: planMinutesOf([LUNCH_ROUTINE]),
   vendors: [{ id: 'pv-lunch', routine_id: null, step_id: 'lunch-line', task_id: null, occurrence_at: new Date('2027-03-04T09:00:00.000Z'), items: null, vendor: { id: 'v-harbor', vendor_name: 'Harbor Cafe', entity_id: 'P', instagram_tag: null }, routine: null, step: { activity: 'Lunch', routine_id: 'lunch', routine: { name: LUNCH_ROUTINE.name, timezone: NBO } }, task: null }],
   places: new Map([['lunch', null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }], books: [{ id: 'P', entityType: 'personal' }],
