@@ -280,10 +280,10 @@ test('T5 the "+ expense" row: a recurring row whose START DATE is not a day of i
   assert.equal(one.value.rule, null);
   // Before any write: the form reads the rule first and stops on a refusal; the check sits after the compile, before the END TIME refusal.
   const form = code(FORM);
-  const reads = form.indexOf('const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());');
+  const reads = form.indexOf('const read = expenseInput({ ...draft, vendorId, vendorName, viaId, viaName }, zone, new Date());'); // VIA-01 (2026-11-30): the draft read with the booked via picked or typed, as the vendor
   assert.ok(reads > 0 && form.indexOf('if (!read.ok) { refuse(read.field, read.message); return; }', reads) > reads, 'the form stops on the rule’s refusal');
   const writes = [...form.matchAll(/await (createStay|createOneOff|setLineMinutes|addVendor|setVendor|setVendorTag|setStopRecord)\(/g)];
-  assert.deepEqual(writes.map((m) => m[1]), ['createOneOff', 'setLineMinutes', 'addVendor', 'setVendor', 'setVendorTag', 'setStopRecord'], 'its six writes, in their order'); // ROWPLACE-01 (2026-11-30): six — createStay, the trip's write, first until then
+  assert.deepEqual(writes.map((m) => m[1]), ['createOneOff', 'setLineMinutes', 'addVendor', 'addVendor', 'setVendor', 'setVendorTag', 'setVendorTag', 'setStopRecord'], 'its eight writes, in their order'); // VIA-01 (2026-11-30): eight — the booked via added after the vendor, its tag after the vendor's · ROWPLACE-01 (2026-11-30): six — createStay, the trip's write, first until then
   for (const m of writes) {
     if (m.index === undefined) return assert.fail(`${m[1]}: matched with no place in the form`);
     assert.ok(m.index > reads, `${m[1]} comes after the rule's reading`);

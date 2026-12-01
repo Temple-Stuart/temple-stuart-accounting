@@ -117,10 +117,10 @@ const read = (over: Partial<typeof DRAFT>) => expenseInput({ ...DRAFT, ...over }
 // ── PART 1 · T1 THE THIRTY COLUMNS ───────────────────────────────────────────
 
 test('P1-T1 thirty columns: COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET — three VALUE columns and a MONEY one, each with its filter; COVERS FROM and COVERS TO typed plan cells, DAYS and DAILY COST worked out in their own words', () => {
-  assert.equal(LEDGER_COLUMNS.length, 30);
+  assert.equal(LEDGER_COLUMNS.length, 32); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then
   assert.deepEqual(LEDGER_COLUMNS.slice(LEDGER_COLUMNS.indexOf('budget'), LEDGER_COLUMNS.indexOf('budget') + 6), ['budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual']);
   assert.deepEqual(FOUR.map(headWordOf), ['COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(20, 26), ['BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL']);
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(22, 28), ['BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL']); // VIA-01 (2026-11-30): BOOKED VIA and its tag before them — slice(20, 26) until then
   assert.deepEqual(LEDGER_TABLE.map((c) => c.label), [...LEDGER_HEAD_WORDS]);
   assert.deepEqual(FOUR.map(columnKind), ['value', 'value', 'value', 'money'], 'the days and their count a checklist; the daily cost a min and a max');
   assert.deepEqual(FOUR.map((c) => NO_COLUMN_FILTERS[c]), [NO_VALUE_FILTER, NO_VALUE_FILTER, NO_VALUE_FILTER, NO_MONEY_FILTER]);

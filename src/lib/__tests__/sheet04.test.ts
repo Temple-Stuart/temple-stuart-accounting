@@ -204,14 +204,14 @@ test('P2-A1 a stop ahead with a VENDOR: ITEMS are its planned items — the valu
   assert.equal(ahead.value.ahead, true);
   assert.equal(ahead.value.items, 'two bunks, one locker', 'trimmed, its spaces one — the route’s own reading');
   assert.equal(ahead.value.note, null, 'a stop ahead holds no record’s note');
-  assert.deepEqual(vendorBody(ahead.value, 'line-harbor', 'vendor-harbor'), { kind: 'routine_line', id: 'line-harbor', instant: ahead.value.instant, vendorId: 'vendor-harbor', items: 'two bunks, one locker' });
+  assert.deepEqual(vendorBody(ahead.value, 'line-harbor', 'vendor-harbor', null /* VIA-01 (2026-11-30): booked direct — no bookedViaId */), { kind: 'routine_line', id: 'line-harbor', instant: ahead.value.instant, vendorId: 'vendor-harbor', items: 'two bunks, one locker' });
   const known = expenseInput({ ...DRAFT, vendorId: 'vendor-harbor', note: 'two bunks' }, ZONE, NOW);
   assert.ok(known.ok);
-  assert.deepEqual(vendorBody(known.value, 'line-harbor', 'vendor-harbor'), { kind: 'routine_line', id: 'line-harbor', instant: known.value.instant, vendorId: 'vendor-harbor', items: 'two bunks' }, 'a vendor of the book’s, the same');
+  assert.deepEqual(vendorBody(known.value, 'line-harbor', 'vendor-harbor', null /* VIA-01 (2026-11-30): booked direct — no bookedViaId */), { kind: 'routine_line', id: 'line-harbor', instant: known.value.instant, vendorId: 'vendor-harbor', items: 'two bunks' }, 'a vendor of the book’s, the same');
   const bare = expenseInput({ ...DRAFT, vendorName: 'Harbor Hostel' }, ZONE, NOW);
   assert.ok(bare.ok);
   assert.equal(bare.value.items, null);
-  assert.ok(!('items' in vendorBody(bare.value, 'line-harbor', 'vendor-harbor')), 'no ITEMS typed: nothing said of items, as before');
+  assert.ok(!('items' in vendorBody(bare.value, 'line-harbor', 'vendor-harbor', null /* VIA-01 (2026-11-30): booked direct — no bookedViaId */)), 'no ITEMS typed: nothing said of items, as before');
 });
 
 test('P2-A2 a stop ahead with no VENDOR: ITEMS refused by name — ITEMS_PLANNED_NO_VENDOR_WORDS — before any write', () => {
@@ -220,14 +220,14 @@ test('P2-A2 a stop ahead with no VENDOR: ITEMS refused by name — ITEMS_PLANNED
   assert.equal(ITEMS_PLANNED_NO_VENDOR_WORDS, 'ITEMS on a stop that takes no record are its planned items, kept with its VENDOR — name a VENDOR, or leave ITEMS blank');
   // Before any write: the form reads the rule, and returns on its refusal, before its first write.
   const form = code(FORM);
-  inOrder(form, ['const read = expenseInput({ ...draft, vendorId, vendorName }, zone, new Date());', 'if (!read.ok)', 'createOneOff(oneOffBody(v))'], 'the rule first, then the writes'); // ROWPLACE-01 (2026-11-30): the first write is the stop's — 'createStay(' (the trip) before it until then
+  inOrder(form, ['const read = expenseInput({ ...draft, vendorId, vendorName, viaId, viaName }, zone, new Date());', 'if (!read.ok)', 'createOneOff(oneOffBody(v))'], 'the rule first, then the writes'); // VIA-01 (2026-11-30): the draft read with the booked via picked or typed, as the vendor · ROWPLACE-01 (2026-11-30): the first write is the stop's — 'createStay(' (the trip) before it until then
 });
 
 test('P2-A3 a charge (no START TIME): ITEMS are its planned items with a VENDOR, refused by name with none', () => {
   const charge = expenseInput({ ...DRAFT, day: PAST_DAY, time: '', name: 'Ferry ticket', vendorName: 'Gull Island Ferry', note: 'deck seats, bikes' }, ZONE, NOW);
   assert.ok(charge.ok);
   assert.deepEqual([charge.value.allDay, charge.value.ahead, charge.value.items, charge.value.note], [true, false, 'deck seats, bikes', null], 'a past charge too: it takes no record');
-  assert.deepEqual(vendorBody(charge.value, 'line-ferry', 'vendor-ferry'), { kind: 'routine_line', id: 'line-ferry', instant: charge.value.instant, vendorId: 'vendor-ferry', items: 'deck seats, bikes' });
+  assert.deepEqual(vendorBody(charge.value, 'line-ferry', 'vendor-ferry', null /* VIA-01 (2026-11-30): booked direct — no bookedViaId */), { kind: 'routine_line', id: 'line-ferry', instant: charge.value.instant, vendorId: 'vendor-ferry', items: 'deck seats, bikes' });
   const later = expenseInput({ ...DRAFT, time: '', name: 'Ferry ticket', vendorName: 'Gull Island Ferry', note: 'deck seats' }, ZONE, NOW);
   assert.ok(later.ok && later.value.allDay && later.value.items === 'deck seats', 'a charge ahead, the same');
   assert.deepEqual(expenseInput({ ...DRAFT, time: '', name: 'Ferry ticket', note: 'deck seats' }, ZONE, NOW), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS });
@@ -237,7 +237,7 @@ test('P2-A4 a past stop: ITEMS stay the record’s — its note, read by the rec
   const past = expenseInput({ ...DRAFT, day: PAST_DAY, vendorName: 'Harbor Hostel', note: 'two bunks' }, ZONE, NOW);
   assert.ok(past.ok);
   assert.deepEqual([past.value.ahead, past.value.allDay, past.value.note, past.value.items], [false, false, 'two bunks', null]);
-  assert.ok(!('items' in vendorBody(past.value, 'line-harbor', 'vendor-harbor')), 'nothing said of items');
+  assert.ok(!('items' in vendorBody(past.value, 'line-harbor', 'vendor-harbor', null /* VIA-01 (2026-11-30): booked direct — no bookedViaId */)), 'nothing said of items');
   assert.equal(recordBody(past.value, 'line-harbor').note, 'two bunks', 'the record carries them');
   assert.deepEqual(expenseInput({ ...DRAFT, day: PAST_DAY, vendorName: 'Harbor Hostel', note: 'two\u0001bunks' }, ZONE, NOW), { ok: false, field: 'note', message: NOTE_CONTROL_WORDS }, 'the record’s reading');
 });
@@ -263,11 +263,11 @@ test('P2-A6 planned items are read by the plan-vendors route’s own rule (readP
 test('P2-B1 the save: ONE setVendor — vendorBody, which carries the planned items — then the record step said as before (a charge, ahead, else the record); a planned item with no vendor is the rule’s error, thrown', () => {
   const form = code(FORM);
   assert.equal((form.match(/setVendor\(/g) ?? []).length, 1, 'one vendor write');
-  assert.match(form, /const setAnswer = await setVendor\(vendorBody\(v, line\.value\.lineId, onStop\)\);/);
+  assert.match(form, /const setAnswer = await setVendor\(vendorBody\(v, line\.value\.lineId, onStop, viaOnStop\)\);/); // VIA-01 (2026-11-30): the one vendor write carries the booked via
   assert.doesNotMatch(form, /items:/, 'the form builds no items of its own — vendorBody does');
   assert.match(form, /if \(v\.allDay\) \{\n\s*done\.push\(\{ step: 'record', state: 'charge', words: '' \}\);\n\s*\} else if \(v\.ahead\) \{\n\s*done\.push\(\{ step: 'record', state: 'ahead', words: '' \}\);\n\s*\} else \{/, 'the record step, said as today');
-  assert.match(form, /if \(v\.items !== null\) throw new Error\('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write \(ITEMS_PLANNED_NO_VENDOR_WORDS\)'\); done\.push\(\{ step: 'vendor', state: 'not asked', words: '' \}\);/);
-  assert.match(code(WRITES), /export async function setVendor\(body: \{ readonly kind: 'routine_line' \| 'routine'; readonly id: string; readonly instant: string \| null; readonly vendorId: string; readonly items\?: string \}\)/, 'the writer as it stands — its items');
+  assert.match(form, /if \(v\.items !== null\) throw new Error\('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write \(ITEMS_PLANNED_NO_VENDOR_WORDS\)'\); if \(viaOnStop !== null\) throw new Error\('ExpenseForm: a BOOKED VIA with no vendor on the stop — the rule refuses one before any write \(VIA_NEEDS_VENDOR_WORDS\)'\); done\.push\(\{ step: 'vendor', state: 'not asked', words: '' \}\);/); // VIA-01 (2026-11-30): and a BOOKED VIA with no vendor, thrown by name the same way
+  assert.match(code(WRITES), /export async function setVendor\(body: \{ readonly kind: 'routine_line' \| 'routine'; readonly id: string; readonly instant: string \| null; readonly vendorId: string; readonly items\?: string; readonly bookedViaId\?: string \| null \}\)/, 'the writer as it stands — its items'); // VIA-01 (2026-11-30): and the booked via beside the vendor
   assert.match(linesOf(FORM)[77], /^export default function ExpenseRow\(/, 'ExpenseForm.tsx:78 — the registry’s cite — did not move');
   assert.equal(linesOf(FORM).length, 307, 'the form’s length — the guard stands on the line it joined'); // ROWPLACE-01 (2026-11-30): 303 — the trip's read, plan, step and line left the form; 359 until then · RECUR-02 (2026-12-01): 307 — the share's read (three lines) and its line (one) joined the form; 303 until then
 });

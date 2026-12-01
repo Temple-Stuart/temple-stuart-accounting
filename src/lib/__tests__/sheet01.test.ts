@@ -112,7 +112,7 @@ const chargeRow = (day: string): LedgerPlanRow => {
   const instant = at(day, '00:00');
   return {
     id: null, key: `line:lantern-line:${instant}`, address: { kind: 'routine_line', id: 'lantern-line', instant }, match: null, day, time: null, place: null, book: 'Personal', location: null,
-    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Lantern walk',
+    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, description: 'Lantern walk', // VIA-01 (2026-11-30): booked direct — no booked via
     rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, allDay: true, went: null, // ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here
     endDay: day, recurring: 'one-time', frequency: null, covers: null, // SHEET-02 (2026-11-29): END DATE its day; a charge the paste writes is a one-off
   };
@@ -288,7 +288,7 @@ test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is delete
   const s = code(SECTION);
   assert.match(s, /<section className="space-y-1\.5 \[&_div:has\(>\[data-ledger-table\]\)\]:max-h-\[calc\(100vh-8rem\)\] \[&_div:has\(>\[data-ledger-table\]\)\]:overflow-y-auto" data-ledger>/, 'its own class — a plain literal, handed no period');
   assert.doesNotMatch(s, /:hidden|data-ledger-day-place/, 'no class takes a column off the screen; no place line above the table');
-  assert.equal(LEDGER_COLUMNS.length, 30); // SHEET-03 (2026-11-29): COVERS FROM, COVERS TO, DAYS and DAILY COST in, after BUDGET — 26 until then · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then
+  assert.equal(LEDGER_COLUMNS.length, 32); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · SHEET-03 (2026-11-29): COVERS FROM, COVERS TO, DAYS and DAILY COST in, after BUDGET — 26 until then · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then
 });
 
 // ── T12 · NOTHING UNDER THE TABLE (ruling 2.2) ───────────────────────────────
@@ -325,7 +325,7 @@ const planRow = (key: string, city: string, planned: number | null): LedgerPlanR
 const recordedRow = (id: string, city: string, planned: number | null, logged: number | null): LedgerRow => ({
   id, key: `routine:${id}:${MON}T06:00:00.000Z`, address: { kind: 'routine', id, instant: `${MON}T06:00:00.000Z` }, match: null, day: MON, time: '09:00',
   place: { city, region: null, country: 'Norland' }, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' },
-  vendor: null, instagramTag: null, description: 'Kayak', rating: null, note: null, notes: null, cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: planned, loggedMinutes: logged,
+  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, description: 'Kayak', rating: null, note: null, notes: null, cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: planned, loggedMinutes: logged, // VIA-01 (2026-11-30): booked direct — no booked via
   endDay: MON, recurring: 'one-time', frequency: null, covers: null, // SHEET-02 (2026-11-29): END DATE its day; its plan a one-off
 });
 
@@ -334,7 +334,7 @@ test('T13 the TOTAL row — SHEET-02 (2026-11-29): re-pointed to the minutes’ 
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
   assert.ok(tfoot.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>"), 'the span worked out, never typed'); // SHEET-02 (2026-11-29): before COA — before PLANNED MIN until then
   assert.doesNotMatch(tfoot, /colSpan=\{\d/, 'no number typed for the span');
-  assert.equal(LEDGER_COLUMNS.indexOf('account'), 19); // SHEET-02 (2026-11-29): indexOf('plannedMinutes') was 16 until then
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 21); // VIA-01 (2026-11-30): BOOKED VIA and its tag before it — 19 until then · SHEET-02 (2026-11-29): indexOf('plannedMinutes') was 16 until then
   assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['account', 'budget', 'covers-from', 'covers-to', 'days', 'daily-cost', 'actual', 'variance', 'match', 'under-over', 'notes']); // SHEET-03 (2026-11-29): the booking's four, each an empty cell under its column, after BUDGET · SHEET-02 (2026-11-29): 'planned-minutes' and 'logged-minutes' first until then
   assert.doesNotMatch(tfoot, /data-ledger-total-(?:planned|logged)-minutes|minutesCellWords/, 'no minutes sum drawn'); // SHEET-02 (2026-11-29): the two sums, each minutesCellWords of its total, until then
   assert.match(tfoot, /<td className=\{cell\} data-ledger-total-account \/>/, 'COA’s cell, empty');
@@ -411,13 +411,13 @@ const refusedOn = (boxes: Partial<ExpenseDraft>): readonly [ExpenseField, string
 // ── T16 · THE BOXES ARE THE SHEET'S HEAD WORDS (ruling 3.2) ──────────────────
 
 test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (2026-11-29): LOGGED MIN left with its column — fifteen until then; ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY joined after END TIME), each worded by its own column’s head word (headWordOf) — none typed; the draft gained END, INSTAGRAM TAG and NOTES, each blank in EMPTY_EXPENSE', () => {
-  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes']); // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME — the row's own place · SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME · SHEET-02 (2026-11-29): 'logged' after 'stars' until then
+  assert.deepEqual(EXPENSE_FIELDS, ['day', 'time', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'via', 'viaTag', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes']); // VIA-01 (2026-11-30): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME — the row's own place · SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME · SHEET-02 (2026-11-29): 'logged' after 'stars' until then
   const COLUMN_OF = {
-    day: 'date', time: 'start', endDate: 'endDate', /* SHEET-02 (2026-11-29) (PART 2) */ end: 'end', city: 'city', region: 'region', country: 'country', /* ROWPLACE-01 (2026-11-30) */ location: 'location', recurring: 'recurring', frequency: 'frequency', /* SHEET-02 (2026-11-29) (PART 3) */ coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag',
+    day: 'date', time: 'start', endDate: 'endDate', /* SHEET-02 (2026-11-29) (PART 2) */ end: 'end', city: 'city', region: 'region', country: 'country', /* ROWPLACE-01 (2026-11-30) */ location: 'location', recurring: 'recurring', frequency: 'frequency', /* SHEET-02 (2026-11-29) (PART 3) */ coa: 'accountName', book: 'book', name: 'subAccountName', note: 'description', vendor: 'vendor', tag: 'instagramTag', via: 'bookedVia', viaTag: 'bookedViaTag', /* VIA-01 (2026-11-30) */
     stars: 'stars', amount: 'budget', coversFrom: 'coversFrom', coversTo: 'coversTo', /* SHEET-03 (2026-11-29) */ actual: 'actual', notes: 'notes', // SHEET-02 (2026-11-29): logged → loggedMinutes stood here
   } as const satisfies Record<ExpenseField, LedgerColumn>;
   for (const field of EXPENSE_FIELDS) assert.equal(EXPENSE_FIELD_WORDS[field], headWordOf(COLUMN_OF[field]), field);
-  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); /* ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME */ // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
+  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); /* VIA-01 (2026-11-30): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME */ // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then
   const at = EXPENSE_FIELDS.map((f) => LEDGER_COLUMNS.indexOf(COLUMN_OF[f]));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the boxes run left to right as the sheet’s columns do');
   const words = code(SHEET_RULES).match(/^export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = \{[^\n]*\};/m)?.[0] ?? assert.fail('EXPENSE_FIELD_WORDS on its one line');
@@ -504,7 +504,7 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
   assert.deepEqual(named, ['end', 'tag', 'notes']); // SHEET-02 (2026-11-29): 'logged' fourth until then
   assert.equal(refusedOn({ vendorName: 'Cove Kayaks', ...bad, note: 'two\u0001paddles' })[0], 'note', 'ITEMS before all four');
   const v = valueOf({ vendorName: 'Cove Kayaks', ...fixed, actual: '7.50', stars: '4', note: 'two paddles' });
-  assert.deepEqual(Object.keys(v).slice(-10), ['minutes', 'tag', 'notes', 'endDate', 'rule', 'covers', 'place', 'until', 'share', 'lineItems']); // ROWPLACE-01 (2026-11-30): and the row's own place, last — slice(-6), ending on 'covers', until then · SHEET-03 (2026-11-29) (PART 1): and the booking's days, last · SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then · RECUR-01 (2026-11-30): and a recurring row's last day, last — slice(-7), ending on 'place', until then · RECUR-02 (2026-12-01): and a recurring row's share within its COVERS, last — slice(-8), ending on 'until', until then · ITEMS-01 (2026-12-01): and a recurring row's own line ITEMS, last — slice(-9), ending on 'share', until then
+  assert.deepEqual(Object.keys(v).slice(-12), ['minutes', 'tag', 'via', 'viaTag', 'notes', 'endDate', 'rule', 'covers', 'place', 'until', 'share', 'lineItems']); // VIA-01 (2026-11-30): the booked via and its tag after the vendor's tag — slice(-10) until then · ROWPLACE-01 (2026-11-30): and the row's own place, last — slice(-6), ending on 'covers', until then · SHEET-03 (2026-11-29) (PART 1): and the booking's days, last · SHEET-02 (2026-11-29) (PART 3): and the rule, last · SHEET-02 (2026-11-29) (PART 2): the day it ends, last · SHEET-02 (2026-11-29): 'logged' last until then · RECUR-01 (2026-11-30): and a recurring row's last day, last — slice(-7), ending on 'place', until then · RECUR-02 (2026-12-01): and a recurring row's share within its COVERS, last — slice(-8), ending on 'until', until then · ITEMS-01 (2026-12-01): and a recurring row's own line ITEMS, last — slice(-9), ending on 'share', until then
   assert.deepEqual([v.minutes, v.tag, v.notes], [90, 'cove.kayaks', 'calm water']);
   assert.deepEqual(recordBody(v, 'line-kayak'), {
     kind: 'routine_line', id: 'line-kayak', instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: 750, rating: 4, note: 'two paddles', notes: 'calm water', actual_minutes: null,
@@ -518,14 +518,14 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
 // ── T22 · THE EIGHT STEPS (ruling 3.2) ───────────────────────────────────────
 
 test('T22 (re-pointed by ROWPLACE-01 (2026-11-30) — seven: the trip’s step, first, is gone) the writes are eight steps — the trip first, END’s minutes after the line, the tag after the vendor; a tag that stands is said in its own words — the same handle, or the one the vendor carries; every step after a failure, not tried', () => {
-  assert.deepEqual(EXPENSE_STEPS, ['stop', 'line', 'minutes', 'directory', 'vendor', 'tag', 'record']); // ROWPLACE-01 (2026-11-30): 'trip' first until then
+  assert.deepEqual(EXPENSE_STEPS, ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record']); // VIA-01 (2026-11-30): nine — the booked via added after the vendor, its tag after the vendor’s · ROWPLACE-01 (2026-11-30): 'trip' first until then
   assert.deepEqual([STEP_WORDS.minutes, STEP_WORDS.tag], ["the stop's END TIME", "the vendor's Instagram tag"]); assert.equal('trip' in STEP_WORDS, false); // ROWPLACE-01 (2026-11-30): STEP_WORDS.trip, 'the trip — the place of every row on its days', first until then // SHEET-02 (2026-11-29): END read by its head word — "the stop's END" until then
   assert.equal(TAG_STANDS_WORDS('cove.paddles'), 'not written — the vendor already carries @cove.paddles');
   assert.equal(TAG_SAME_WORDS('cove.kayaks'), "@cove.kayaks — already the vendor's");
   assert.equal(outcomeWords({ step: 'tag', state: 'stands', words: TAG_SAME_WORDS('cove.kayaks') }), "the vendor's Instagram tag — @cove.kayaks — already the vendor's");
   assert.equal(outcomeWords({ step: 'tag', state: 'stands', words: TAG_STANDS_WORDS('cove.paddles') }), "the vendor's Instagram tag — not written — the vendor already carries @cove.paddles");
   assert.deepEqual(withNotTried([{ step: 'stop', state: 'failed', words: 'refused' }]).map((o) => `${o.step}:${o.state}`), // ROWPLACE-01 (2026-11-30): the trip's step failed first until then
-    ['stop:failed', 'line:not tried', 'minutes:not tried', 'directory:not tried', 'vendor:not tried', 'tag:not tried', 'record:not tried']);
+    ['stop:failed', 'line:not tried', 'minutes:not tried', 'directory:not tried', 'viaDirectory:not tried', 'vendor:not tried', 'tag:not tried', 'viaTag:not tried', 'record:not tried']); // VIA-01 (2026-11-30): the booked via's two steps among them
 });
 
 // ── T23 · PLANNED MIN AS HE TYPES (ruling 3.2) ───────────────────────────────
@@ -570,7 +570,7 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   assert.equal(countOf(row, /<td\b/g), LEDGER_COLUMNS.length);
   // A box under every column he types — the rule's own, CITY · REGION · COUNTRY among them (ROWPLACE-01, 2026-11-30: the trip's three until then) — each labelled by its word.
   assert.deepEqual([...row.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]),
-    /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', ledgerRule.FREQUENCY_FIELD_WORDS.kind, 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); // SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
+    /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', ledgerRule.FREQUENCY_FIELD_WORDS.kind, 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES']); // VIA-01 (2026-11-30): BOOKED VIA's and its tag's boxes after INSTAGRAM TAG's · SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then
   const words = new Set<string>([...Object.values(EXPENSE_FIELD_WORDS), ...Object.values(ROW_TRIP_FIELD_WORDS), ...Object.values(ledgerRule.FREQUENCY_FIELD_WORDS)]); // SHEET-02 (2026-11-29) (PART 3): and FREQUENCY's own fields — its box a group (FREQUENCY) of them, "how often" first
   for (const m of row.matchAll(/aria-label="([^"]+)"/g)) assert.ok(words.has(m[1]), `${m[1]} is a box’s word`);
   assert.deepEqual([...row.matchAll(/data-ledger-expense-box="(\w+)"/g)].map((m) => m[1]).sort(), [...EXPENSE_FIELDS].sort()); // ROWPLACE-01 (2026-11-30): the three are EXPENSE_FIELDS' own — `[...EXPENSE_FIELDS, 'city', 'region', 'country']` until then
@@ -620,7 +620,7 @@ test('T26 (re-pointed by ROWPLACE-01 (2026-11-30) — the form reads and writes 
   // The cells drawn from LEDGER_COLUMNS — never a retyped list; a case a column, in its order; a column with no case is the file's error.
   assert.ok(f.includes('{LEDGER_COLUMNS.map((key) => <td key={key} className={`${cell} align-middle`} data-ledger-expense-cell={key}>{cellOf(key)}</td>)}'));
   assert.doesNotMatch(f, /data-ledger-expense-cell="/, 'no cell typed by hand');
-  assert.deepEqual([...f.matchAll(/^\s*case '(\w+)':/gm)].map((m) => m[1]), [...LEDGER_COLUMNS]);
+  assert.deepEqual([...f.matchAll(/(?:^\s*|; )case '(\w+)':/gm)].map((m) => m[1]), [...LEDGER_COLUMNS]); // VIA-01 (2026-11-30): BOOKED VIA's and its tag's cases stand on INSTAGRAM TAG's line, after it — the file keeps its 307 lines
   assert.ok(f.includes('default: { const none: never = key; throw new Error(`ExpenseForm: no cell for the column ${String(none)}`); }'));
   // The reads — again after a save.
   assert.match(f, /const listed = await readJson\('\/api\/operations\/vendor-directory'\);\n\s*if \(!live\) return;\n\s*if \(!listed\.ok\) \{ setVendorsRead\(\{ kind: 'failed', words: vendorsUnreadWords\(listed\.words\) \}\); return; \}\n\s*const read = vendorsOf\(listed\.value\);/);
@@ -637,14 +637,14 @@ test('T26 (re-pointed by ROWPLACE-01 (2026-11-30) — the form reads and writes 
   assert.doesNotMatch(save, /tripRead|rowTripPlan|tripToAdd|STAY_LOADING_WORDS/, 'no trip planned before the rule'); // ROWPLACE-01 (2026-11-30): the trip's read and plan, refused on CITY, until then
   assert.equal(countOf(save, /\bcreateStay\(/g), 0, 'no trip written'); // ROWPLACE-01 (2026-11-30): one until then
   assert.doesNotMatch(save, /step: 'trip'/, 'no trip step — written, or not asked'); // ROWPLACE-01 (2026-11-30): the trip only on add or a hand-off, else not asked, until then
-  assert.match(save, /if \(vendorsRead\.kind === 'reading'\) \{ refuse\('vendor', VENDORS_LOADING_WORDS\); return; \}\n\s*if \(vendorsRead\.kind === 'failed'\) \{ refuse\('vendor', vendorsRead\.words\); return; \}\n\s*const picked = pastedVendorOf\(typed, \{ id: draft\.book \}, vendorsRead\.vendors\);/, 'never guessed while unread');
-  assert.match(save, /carries = own\.instagram_tag;/, 'what the vendor carries is the directory’s, as read');
+  assert.match(save, /if \(vendorsRead\.kind === 'reading'\) \{ refuse\(field, VENDORS_LOADING_WORDS\); return null; \}\n\s*if \(vendorsRead\.kind === 'failed'\) \{ refuse\(field, vendorsRead\.words\); return null; \}\n\s*const picked = pastedVendorOf\(typed, \{ id: draft\.book \}, vendorsRead\.vendors\);/, 'never guessed while unread'); // VIA-01 (2026-11-30): the one pick for VENDOR and BOOKED VIA — each refused on its own box
+  assert.match(save, /carries: own\.instagram_tag \}/, 'what the vendor carries is the directory’s, as read'); // VIA-01 (2026-11-30): the one pick answers what the vendor — or the booked via — carries, as read
   assert.match(save, /if \(v\.minutes !== null\) \{\n\s*const timed = await setLineMinutes\(line\.value\.lineId, v\.minutes\);[\s\S]*?\} else \{\n\s*done\.push\(\{ step: 'minutes', state: 'not asked', words: '' \}\);/);
-  assert.equal(countOf(save, /\bsetVendorTag\(/g), 1);
+  assert.equal(countOf(save, /\bsetVendorTag\(/g), 2); // VIA-01 (2026-11-30): the vendor's tag, then the booked via's — 1 until then
   assert.match(save, /\} else if \(carries !== null\) \{\n\s*done\.push\(\{ step: 'tag', state: 'stands', words: instagramTagKey\(carries\) === instagramTagKey\(v\.tag\) \? TAG_SAME_WORDS\(v\.tag\) : TAG_STANDS_WORDS\(carries\) \}\);\n\s*\} else \{\n\s*const tagged = await setVendorTag\(onStop, v\.tag\);/, 'the tag only on a vendor that carries none');
   inOrder(save, [
-    /* ROWPLACE-01 (2026-11-30): 'rowTripPlan(trip, draft.day, tripRead.stays)' first and 'createStay(' before the stop, until then */ 'pastedVendorOf(typed', 'expenseInput({ ...draft, vendorId, vendorName }, zone, new Date())', 'createOneOff(oneOffBody(v))', 'readOneOffLine(created.value.routineId)',
-    'setLineMinutes(line.value.lineId, v.minutes)', 'addVendor(v.bookId, v.vendor.name)', 'setVendor(vendorBody(v, line.value.lineId, onStop))', 'setVendorTag(onStop, v.tag)', 'setStopRecord(recordBody(v, line.value.lineId))',
+    /* ROWPLACE-01 (2026-11-30): 'rowTripPlan(trip, draft.day, tripRead.stays)' first and 'createStay(' before the stop, until then */ 'pastedVendorOf(typed', 'expenseInput({ ...draft, vendorId, vendorName, viaId, viaName }, zone, new Date())', 'createOneOff(oneOffBody(v))', 'readOneOffLine(created.value.routineId)', // VIA-01 (2026-11-30): the draft read with the booked via picked or typed, as the vendor
+    'setLineMinutes(line.value.lineId, v.minutes)', 'addVendor(v.bookId, v.vendor.name)', 'setVendor(vendorBody(v, line.value.lineId, onStop, viaOnStop))', 'setVendorTag(onStop, v.tag)', 'setStopRecord(recordBody(v, line.value.lineId))', // VIA-01 (2026-11-30): the one vendor write carries the booked via
     'setOutcome(done);', 'setDraft((d) => ({ ...EMPTY_EXPENSE, book: d.book, city: d.city, region: d.region, country: d.country }));', /* ROWPLACE-01 (2026-11-30): the book and the three place boxes kept — the book alone, then setTrip(EMPTY_ROW_TRIP), until then */ 'setVendorTyped(\'\');', 'setReads((n) => n + 1);', 'onWritten(v.day);',
   ], 'the save');
   // Enter in a box saves; nothing is stored in the browser.

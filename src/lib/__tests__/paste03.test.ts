@@ -259,7 +259,7 @@ const record = (over: Partial<StopRecordRow> & { id: string; target_id: string; 
 const WALK_MON = record({ id: 'r-walk', target_id: 'walk', occurrence_at: at(MON, '09:00'), actual_cents: 500 });
 const RECORDS: LedgerRecordInput[] = [{ record: WALK_MON, routineId: 'walks', routineName: 'Walks', zone: NBO, role: 'place', activity: 'Walk', timeOfDay: null, durationMinutes: 30 }];
 const TRAIL: LedgerVendorRow = {
-  id: 'pv-walk', routine_id: null, step_id: 'walk', task_id: null, occurrence_at: null, items: 'water and a hat', vendor: { id: 'v-trail', vendor_name: 'Trail Co', entity_id: 'P', instagram_tag: null },
+  id: 'pv-walk', routine_id: null, step_id: 'walk', task_id: null, occurrence_at: null, items: 'water and a hat', vendor: { id: 'v-trail', vendor_name: 'Trail Co', entity_id: 'P', instagram_tag: null }, booked_via_id: null, booked_via: null, // VIA-01 (2026-11-30): booked direct — no booked via
   routine: null, step: { activity: 'Walk', routine_id: 'walks', routine: { name: 'Walks', timezone: NBO } }, task: null,
 };
 const BUILT = buildRoutineBudgetLines([WALKS], MON, WED);
@@ -361,7 +361,7 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
   const instant = at(MON, '15:00');
   const stop: LedgerPlanRow = {
     id: null, key: `line:kayak-line:${instant}`, address: { kind: 'routine_line', id: 'kayak-line', instant }, match: null, day: MON, time: '15:00', place: null, book: 'Personal', location: null,
-    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Kayak',
+    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, description: 'Kayak', // VIA-01 (2026-11-30): booked direct — no booked via
     rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's · ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here
   };
   const saved: PasteContext = { ...CONTEXT, sheet: [stop], recording: { [stop.key]: { takes: true, plannedAt: instant, held: null, vendor: { kind: 'none' } } } };
@@ -515,7 +515,7 @@ const chargeRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => {
   const instant = at(over.day ?? MON, '00:00');
   return {
     id: null, key: `line:museum-line:${instant}`, address: { kind: 'routine_line', id: 'museum-line', instant }, match: null, day: MON, time: null, place: null, book: 'Personal', location: null,
-    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, description: 'Museum',
+    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, description: 'Museum', // VIA-01 (2026-11-30): booked direct — no booked via
     rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, covers: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's · ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here
   };
 };

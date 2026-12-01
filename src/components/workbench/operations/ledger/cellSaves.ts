@@ -30,7 +30,7 @@
  * FIRST record — the note typed — through the record form's rule and writer, as ACTUAL writes one (ledger.ts itemsWritesRecord decides it).
  */
 import {
-  VENDORS_LOADING_WORDS, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, vendorAddedNotSetWords,
+  VENDORS_LOADING_WORDS, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, vendorAddedNotSetWords, vendorCellRefusal, viaCellAt, viaCellRefusal,
   type LedgerEditing, type LedgerEditingPlan, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type PlanCellWrite, type RowDelete, type TypedColumn,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, type PasteVendor } from '@/lib/operations/pasteRows';
@@ -136,11 +136,40 @@ export async function saveVendorCell(row: LedgerSheetRow, editing: LedgerEditing
     if (vendors.kind === 'reading') return { ok: false, words: VENDORS_LOADING_WORDS };
     if (vendors.kind === 'failed') return { ok: false, words: vendors.words };
     const picked = pastedVendorOf(name, { id: editing.entityId }, vendors.vendors);
-    if (picked.kind === 'own') return savedOf(await setVendor({ ...at, vendorId: picked.id }));
+    if (picked.kind === 'own') { const isVia = vendorCellRefusal(editing, picked.id); if (isVia !== null) return { ok: false, words: isVia }; return savedOf(await setVendor({ ...at, vendorId: picked.id })); } // VIA-01 (2026-11-30): never the row's own booked via — refused by name, nothing sent
     if (picked.kind !== 'new') throw new Error(`cellSaves: a typed vendor is the book's own or new — the rule answered ${picked.kind}`);
     const added = await addVendor(editing.entityId, picked.name);
     if (!added.ok) return { ok: false, words: added.words };
     const set = await setVendor({ ...at, vendorId: added.value.vendorId });
+    return set.ok ? { ok: true } : { ok: false, words: vendorAddedNotSetWords(picked.name, set.words) };
+  } catch (error) {
+    return { ok: false, words: wordsOf(error) };
+  }
+}
+
+/**
+ * VIA-01 (Alex, 2026-11-30): BOOKED VIA, this row's vendor row — as VENDOR is typed: blank → its booked via cleared; one of the book's → set beside the
+ * row's vendor; a new one → added to the book, then set. Where it is written is the rule's (ledger.ts viaCellAt — the vendor row at its grain, the row's
+ * vendor unchanged); with no vendor, or the row's own vendor picked, refused in its words before any write.
+ */
+export async function saveViaCell(row: LedgerSheetRow, editing: LedgerEditingPlan, text: string, vendors: CellVendors): Promise<CellSave> {
+  const name = text.trim().replace(/\s+/g, ' ');
+  try {
+    const at = viaCellAt(row, editing);
+    if (!at.ok) return { ok: false, words: at.words };
+    if (name === '') return savedOf(await setVendor({ ...at.address, vendorId: at.vendorId, bookedViaId: null }));
+    if (vendors.kind === 'reading') return { ok: false, words: VENDORS_LOADING_WORDS };
+    if (vendors.kind === 'failed') return { ok: false, words: vendors.words };
+    const picked = pastedVendorOf(name, { id: editing.entityId }, vendors.vendors);
+    if (picked.kind === 'own') {
+      const isVendor = viaCellRefusal(editing, picked.id);
+      if (isVendor !== null) return { ok: false, words: isVendor };
+      return savedOf(await setVendor({ ...at.address, vendorId: at.vendorId, bookedViaId: picked.id }));
+    }
+    if (picked.kind !== 'new') throw new Error(`cellSaves: a typed booked via is the book's own or new — the rule answered ${picked.kind}`);
+    const added = await addVendor(editing.entityId, picked.name);
+    if (!added.ok) return { ok: false, words: added.words };
+    const set = await setVendor({ ...at.address, vendorId: at.vendorId, bookedViaId: added.value.vendorId });
     return set.ok ? { ok: true } : { ok: false, words: vendorAddedNotSetWords(picked.name, set.words) };
   } catch (error) {
     return { ok: false, words: wordsOf(error) };
@@ -156,7 +185,7 @@ export function saveCell(row: LedgerSheetRow, recording: LedgerRecording, editin
     return saveRecordCell(row, recording, column, text, now);
   }
   if (!editing.plan) throw new Error(`cellSaves: ${column} of ${row.key} is the plan's, and the row has none to change`);
-  return column === 'vendor' ? saveVendorCell(row, editing, text, vendors) : savePlanCell(row, editing, column, text);
+  return column === 'vendor' ? saveVendorCell(row, editing, text, vendors) : column === 'bookedVia' ? saveViaCell(row, editing, text, vendors) : savePlanCell(row, editing, column, text); // VIA-01 (2026-11-30): BOOKED VIA by its box, as VENDOR
 }
 
 /** A row's ✕, asked and answered: its routine deleted, or its record cleared. A refusal is the route's words; nothing is changed then. ROW-01 (2026-11-29): or a day of a repeating plan removed — `after`, every day after it too — through the routines PATCH's remove (removeDay); `after` on a row with no days after is the frame's error, thrown by name (PART 1 answered the day's ✕ with its refusal, nothing sent, until PART 3). */

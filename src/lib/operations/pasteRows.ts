@@ -10,7 +10,7 @@
  *
  * PURE: no fetch, no clock, no Prisma — the clock, the zone, the books, the time sheet's rows, the charts and the vendors are
  * handed in. Here, in order:
- *   1. THE COLUMNS — the sheet's own head words: the fourteen read (eleven until COALEVELS-01), the five required, the two lists named and not read; the three read on a booking alone (SHEET-03).
+ *   1. THE COLUMNS — the sheet's own head words: the sixteen read (fourteen until VIA-01, eleven until COALEVELS-01), the five required, the two lists named and not read; the three read on a booking alone (SHEET-03).
  *   2. THE SPLIT — tab-separated text as a sheet copies it, quoted cells kept whole.
  *   3. THE PASTE, READ — its header, each row's number, each row cell by cell: the first cell that cannot be read is named.
  *   4. THE KINDS — a row's Entity, Category and Type; each kind is given one pick, by him.
@@ -63,6 +63,14 @@
  * paste's distinct trips, Paste.trips, until then). A row's place is its Trip Name read by tripName.ts readTripName, its three parts (stay.ts placeParts)
  * by the row's own place rule (ledger.ts rowPlaceInput) — tripPlaceOf. A new one-off's draft gets the three parts; a stop that stands keeps its own, and
  * a row that says another is said, LAST (placeStandsWords). A Trip Name not read, or a place refused, is said on the row, and the row placed with no place.
+ *
+ * VIA-01 (Alex, 2026-11-30) — BOOKED VIA: WHO WAS PAID, BESIDE THE BUSINESS. Two columns more are read when the sheet has them, never required — a sheet
+ * without them pastes exactly as before: Booked Via, read as the Vendor is, and Booked Via Instagram Tag, read as the Instagram Tag is. Refused on their own
+ * cells in the sheet's own words: a Booked Via on a row with no Vendor, a Booked Via that is the Vendor (the directory's name rule), and a Booked Via
+ * Instagram Tag with no Booked Via. The booked via rides its vendor's ONE write (the plan-vendors POST takes both) — a new one-off's, and a stop's that
+ * plans no vendor for the day; where the stop's vendor stands nothing of it is written, and the row's is said unless it is the one that stands
+ * (viaNotWrittenWords). A booked via new to the book is added once a save, beside the new vendors (pasteSave.ts); its tag is set as the vendor's is — on
+ * a vendor that carries none, one tag a vendor a paste, whichever cell gives it. LANDS names it (YOUR SHEET has no column for it).
  */
 import { deriveAccountString } from '@/lib/accountString';
 import { centsFromDecimalString, isIsoDay } from '@/lib/budget/days';
@@ -71,13 +79,13 @@ import { minutesOf } from '@/lib/calendar/day';
 import { renderCode } from '@/lib/coa/scheme';
 import { SUB_CODES_USED_UP_WORDS, nextSubCode, subAccountNameKey } from '@/lib/coa/subAccounts';
 import {
-  BOOK_WORDS, PLANNED_WORD, WENT_WORD, bookWordOf, budgetCellWords, cellWordsOf, expenseInput, headWordOf, lengthMinutesOf, oneOffRoutineName, recordInput, rowPlaceInput, spanDays,
+  BOOK_WORDS, PLANNED_WORD, VIA_NEEDS_VENDOR_WORDS, VIA_TAG_NEEDS_VIA_WORDS, WENT_WORD, bookWordOf, budgetCellWords, cellWordsOf, expenseInput, headWordOf, lengthMinutesOf, oneOffRoutineName, recordInput, rowPlaceInput, spanDays,
   type BookWord, type ExpenseField, type ExpenseValues, type LedgerColumn, type LedgerCovers, type LedgerPlanRow, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type RecordField, type RecordInputResult,
 } from '@/lib/operations/ledger';
 import { LOCATION_WORDS, readLocationClass, type LocationClass } from '@/lib/operations/locationClass';
 import { placeKey, placeParts, type PlaceParts } from '@/lib/operations/stay'; // ROWPLACE-01 (2026-11-30): a row's place, read from its Trip Name
 import { readTripName } from '@/lib/operations/tripName';
-import { instagramTagKey, instagramTagWords, readInstagramTag, readVendorName, vendorNameKey } from '@/lib/operations/planVendor';
+import { VIA_IS_VENDOR_WORDS, instagramTagKey, instagramTagWords, readInstagramTag, readVendorName, vendorNameKey } from '@/lib/operations/planVendor';
 import { ALL_DAY_CLOCK, clockWords } from '@/lib/operations/rruleHelpers';
 import { CENTS_MAX, DONE_AT_SKEW_MS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, holdsControl } from '@/lib/operations/stopRecord';
 import { ROLE_SHORT_WORDS } from '@/lib/operations/stopRole';
@@ -86,8 +94,8 @@ import { zonedToInstant } from '@/lib/time';
 
 // ── 1 · THE COLUMNS ─────────────────────────────────────────────────────────
 
-/** The sheet's columns this rule reads, by their own head words, in the order a row's cells are read. COALEVELS-01 (2026-11-27): fourteen — Location before Category, Notes after Items, Instagram Tag after Vendor; eleven until then. */
-export const PASTE_READ_HEADS = ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Instagram Tag', 'Total (USD)', 'Budget (USD)', 'Days'] as const;
+/** The sheet's columns this rule reads, by their own head words, in the order a row's cells are read. VIA-01 (2026-11-30): sixteen — Booked Via and Booked Via Instagram Tag after Instagram Tag, read when the sheet has them and never required (PASTE_REQUIRED_HEADS); fourteen until then. COALEVELS-01 (2026-11-27): fourteen — Location before Category, Notes after Items, Instagram Tag after Vendor; eleven until then. */
+export const PASTE_READ_HEADS = ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Total (USD)', 'Budget (USD)', 'Days'] as const;
 export type PasteHead = (typeof PASTE_READ_HEADS)[number] | (typeof PASTE_BOOKING_HEADS)[number]; // SHEET-03 (2026-11-29): and a booking's three — a refusal names its cell
 /** The head words a paste must carry — without them the first row is not the sheet's header row. */
 export const PASTE_REQUIRED_HEADS: readonly PasteHead[] = ['Start Date', 'Category', 'Entity', 'Type', 'Vendor'];
@@ -196,6 +204,9 @@ export interface PasteTyped {
   readonly type: string;
   readonly vendor: string;
   readonly tag: string;
+  /** VIA-01 (Alex, 2026-11-30): the Booked Via and its tag as typed — '' for a blank cell, or a paste with no such column. YOUR SHEET has no cell for them: LANDS names the booked via a row sets. */
+  readonly via: string;
+  readonly viaTag: string;
   readonly items: string;
   readonly notes: string;
   readonly total: string;
@@ -228,6 +239,9 @@ export interface PasteCells {
   readonly vendor: string | null;
   /** COALEVELS-01 (2026-11-27): the vendor's Instagram tag as the directory would keep it — no @ (planVendor.ts readInstagramTag) — or none. */
   readonly tag: string | null;
+  /** VIA-01 (Alex, 2026-11-30): the Booked Via as the directory would keep it (planVendor.ts readVendorName) — never on a row with no Vendor, never the Vendor's own name — or none; and its tag as the Instagram Tag is read — never with no Booked Via — or none. */
+  readonly via: string | null;
+  readonly viaTag: string | null;
   readonly totalCents: number | null;
   readonly budgetCents: number | null;
   readonly days: number | null;
@@ -334,7 +348,7 @@ export function readDaysCell(typed: string): PasteCell<number | null> {
 function readRow(number: number, cellOf: (head: PasteHead) => string, trip: string): PasteRow {
   const typed: PasteTyped = {
     date: clean(cellOf('Start Date')), start: clean(cellOf('Start Time')), end: clean(cellOf('End Time')), entity: clean(cellOf('Entity')), location: clean(cellOf('Location')),
-    category: clean(cellOf('Category')), type: clean(cellOf('Type')), vendor: clean(cellOf('Vendor')), tag: clean(cellOf('Instagram Tag')), items: clean(cellOf('Items')), notes: clean(cellOf('Notes')), total: clean(cellOf('Total (USD)')), trip: clean(trip),
+    category: clean(cellOf('Category')), type: clean(cellOf('Type')), vendor: clean(cellOf('Vendor')), tag: clean(cellOf('Instagram Tag')), via: clean(cellOf('Booked Via')), viaTag: clean(cellOf('Booked Via Instagram Tag')), items: clean(cellOf('Items')), notes: clean(cellOf('Notes')), total: clean(cellOf('Total (USD)')), trip: clean(trip),
   };
   const refused = (head: PasteHead, why: string): PasteRow => ({ kind: 'refused', number, typed, head, why });
   const day = readDayCell(typed.date);
@@ -365,6 +379,19 @@ function readRow(number: number, cellOf: (head: PasteHead) => string, trip: stri
   // COALEVELS-01 (2026-11-27): the tag, by the directory's own rule, after the vendor is read — a blank cell is none; what is no tag refuses the row in that rule's own message.
   const tag = readInstagramTag(typed.tag);
   if (!tag.ok) return refused('Instagram Tag', tag.message);
+  // VIA-01 (Alex, 2026-11-30): THE BOOKED VIA, read as the Vendor is — a blank cell, or a sheet with no such column, is none. It needs the row's Vendor and is never that
+  // Vendor (the directory's own name rule); its tag is read as the Instagram Tag is, and needs a Booked Via. Each refused on its own cell, in the sheet's own words.
+  let via: string | null = null;
+  if (typed.via !== '') {
+    const name = readVendorName(typed.via);
+    if (!name.ok) return refused('Booked Via', name.message);
+    if (vendor === null) return refused('Booked Via', VIA_NEEDS_VENDOR_WORDS);
+    if (vendorNameKey(name.name) === vendorNameKey(vendor)) return refused('Booked Via', VIA_IS_VENDOR_WORDS);
+    via = name.name;
+  }
+  const viaTag = readInstagramTag(typed.viaTag);
+  if (!viaTag.ok) return refused('Booked Via Instagram Tag', viaTag.message);
+  if (viaTag.tag !== null && via === null) return refused('Booked Via Instagram Tag', VIA_TAG_NEEDS_VIA_WORDS);
   const total = readAmountCell(typed.total);
   if (!total.ok) return refused('Total (USD)', total.why);
   const budget = readAmountCell(cellOf('Budget (USD)'));
@@ -396,7 +423,7 @@ function readRow(number: number, cellOf: (head: PasteHead) => string, trip: stri
     kind: 'read', number, typed,
     cells: {
       day: day.value, start: start.value, end: end.value, location: location.value, category: typed.category, entity: typed.entity, type: typed.type,
-      items: typed.items === '' ? null : typed.items, notes: typed.notes === '' ? null : typed.notes, vendor, tag: tag.tag, totalCents: total.value, budgetCents: budget.value, days: days.value, booking,
+      items: typed.items === '' ? null : typed.items, notes: typed.notes === '' ? null : typed.notes, vendor, tag: tag.tag, via, viaTag: viaTag.tag, totalCents: total.value, budgetCents: budget.value, days: days.value, booking,
     },
   };
 }
@@ -763,6 +790,19 @@ export const TAG_NO_VENDOR_WORDS = 'Instagram Tag — not written: the row names
 export const TAG_VENDOR_NOT_ADDED_WORDS = 'Instagram Tag — not written: its Vendor is new to the book, and this row does not add it';
 export const tagStandsWords = (vendor: string, standing: string): string => `Instagram Tag — not written: ${JSON.stringify(vendor)} already carries ${instagramTagWords(standing)} — the paste does not change a tag`;
 export const tagTakenWords = (row: number, tag: string): string => `Instagram Tag — not written: row ${row} of the paste gives this vendor ${instagramTagWords(tag)}`;
+/** VIA-01 (Alex, 2026-11-30): THE BOOKED VIA rides its vendor's one write — on a stop whose vendor stands it is not written, and said unless it is the one that stands; ITS TAG is the booked via's, set as the vendor's is, in its own cell's words. */
+export const viaNotWrittenWords = (vendor: string, standing: string | null): string => `Booked Via — not written: this stop already has the vendor ${JSON.stringify(vendor)}, ${standing === null ? 'with no booked via' : `booked via ${JSON.stringify(standing)}`} — the paste does not change a vendor`;
+export const VIA_TAG_VIA_NOT_ADDED_WORDS = 'Booked Via Instagram Tag — not written: its Booked Via is new to the book, and this row does not add it';
+export const viaTagStandsWords = (via: string, standing: string): string => `Booked Via Instagram Tag — not written: ${JSON.stringify(via)} already carries ${instagramTagWords(standing)} — the paste does not change a tag`;
+export const viaTagTakenWords = (row: number, tag: string): string => `Booked Via Instagram Tag — not written: row ${row} of the paste gives this vendor ${instagramTagWords(tag)}`;
+/** VIA-01 (2026-11-30): a tag's sentences, by the cell it is typed in — the Vendor's Instagram Tag (the three above) or the Booked Via's. */
+interface TagWords {
+  readonly notAdded: string;
+  readonly stands: (vendor: string, standing: string) => string;
+  readonly taken: (row: number, tag: string) => string;
+}
+const TAG_WORDS: TagWords = { notAdded: TAG_VENDOR_NOT_ADDED_WORDS, stands: tagStandsWords, taken: tagTakenWords };
+const VIA_TAG_WORDS: TagWords = { notAdded: VIA_TAG_VIA_NOT_ADDED_WORDS, stands: viaTagStandsWords, taken: viaTagTakenWords };
 /** COALEVELS-01 (2026-11-27): THE LOCATION of a stop that stands is its plan's — a row that says another is said. */
 export const locationStandsWords = (standing: LocationClass | null): string => `Location — not written: this stop already stands as ${standing === null ? 'no Location' : LOCATION_WORDS[standing]} — the paste does not change a plan`;
 /** ROWPLACE-01 (Alex, 2026-11-30): a row's Trip Name not read, or its place refused — said on the row, which is placed with no place. */
@@ -782,6 +822,9 @@ export type PastedVendor =
   | { readonly kind: 'own'; readonly id: string; readonly name: string }
   | { readonly kind: 'new'; readonly name: string }
   | { readonly kind: 'standing'; readonly id: string; readonly name: string };
+
+/** VIA-01 (Alex, 2026-11-30): THE BOOKED VIA of a placed row — a name read on the row, as its vendor's is (pastedVendorOf's three: none, the book's own, new to the book), written with that vendor in its one write or not at all. */
+export type PastedVia = ReturnType<typeof pastedVendorOf>;
 
 /** COALEVELS-01 (2026-11-27): THE TAG a placed row sets — the handle as the directory keeps it, and the vendor it is set on: the book's own by its id, or null for the vendor THIS row adds (the add answers its id). */
 export interface PastedTag {
@@ -803,7 +846,7 @@ export type PastedHappened = PastedOutcome | { readonly kind: 'recorded' };
  */
 export type PasteRecordBody = Extract<RecordInputResult, { readonly ok: true }>['body'];
 
-/** Where a row lands — one placement a row. COALEVELS-01 (2026-11-27): a placed row says the tag it sets and the planned items it writes — each or null — and a new one-off its Location. */
+/** Where a row lands — one placement a row. COALEVELS-01 (2026-11-27): a placed row says the tag it sets and the planned items it writes — each or null — and a new one-off its Location. VIA-01 (2026-11-30): and its booked via (none on a stop whose vendor stands) and the tag it sets on it, or null. */
 export type PastePlacement =
   | { readonly kind: 'refused'; readonly head: PasteHead; readonly why: string }
   | { readonly kind: 'blank' }
@@ -811,7 +854,7 @@ export type PastePlacement =
   | {
     /** ON A STOP THAT STANDS. `standing` false: the day's stop of the plan picked, `plan` that plan's name. `standing` true (PASTE-02): a kind picked a one-off whose stop — its own name, at its day and Start Time — already stood on the time sheet; `plan` is that stop's name. */
     readonly kind: 'plan'; readonly book: OfferedBook; readonly plan: string; readonly standing: boolean;
-    readonly stop: LedgerSheetRow; readonly instant: string; readonly vendor: PastedVendor; readonly tag: PastedTag | null; readonly items: string | null; readonly happened: PastedHappened;
+    readonly stop: LedgerSheetRow; readonly instant: string; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly happened: PastedHappened;
     /** PASTE-02: the record the save sends when this row is recorded went — the record form's own body, done at the stop's planned instant; null when no record is written. */
     readonly record: PasteRecordBody | null;
     readonly notWritten: readonly string[];
@@ -823,11 +866,11 @@ export type PastePlacement =
     readonly values: ExpenseValues;
     /** The new stop's own facts: its Start Time ('HH:MM' — or null: no Start Time, a charge on its date, PASTE-03); its End Time, when its minutes are written (PASTE-02), and those minutes; its name and its instant, the values' own; its Budget (USD) — above 0, or null: a stop with no budget (PASTE-03, 2026-11-28) — a booking's, its price: its Total (USD) (SHEET-03, 2026-11-29); its Location, the values' own (COALEVELS-01). */
     readonly start: string | null; readonly end: string | null; readonly minutes: number | null; readonly name: string; readonly budgetCents: number | null; readonly location: LocationClass | null;
-    readonly instant: string; readonly vendor: PastedVendor; readonly tag: PastedTag | null; readonly items: string | null; readonly happened: PastedOutcome; readonly notWritten: readonly string[];
+    readonly instant: string; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly happened: PastedOutcome; readonly notWritten: readonly string[];
   };
 
 /** The vendor of a placed row: none typed → none; the book's own when the names are one (vendorNameKey) → that vendor; else new. Another book's vendor of the same name is not this book's. */
-export function pastedVendorOf(name: string | null, book: Pick<OfferedBook, 'id'>, vendors: readonly PasteVendor[]): PastedVendor {
+export function pastedVendorOf(name: string | null, book: Pick<OfferedBook, 'id'>, vendors: readonly PasteVendor[]): Exclude<PastedVendor, { readonly kind: 'standing' }> { // VIA-01 (2026-11-30): its three kinds — never standing, the stop's own
   if (name === null) return { kind: 'none' };
   const own = vendors.find((vendor) => vendor.entity_id === book.id && vendorNameKey(vendor.vendor_name) === vendorNameKey(name));
   return own === undefined ? { kind: 'new', name } : { kind: 'own', id: own.id, name: own.vendor_name };
@@ -894,7 +937,7 @@ const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' | 'minutes'>, P
 /** "+ expense"'s boxes the paste fills, each under the sheet column it is filled from. It fills no stars. COALEVELS-01 (2026-11-27): the LOCATION box is filled from the Location column. */
 const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' | 'endDate' | 'recurring' | 'frequency' | 'coversFrom' | 'coversTo' | 'city' | 'region' | 'country'>, PasteHead>> = { // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY under no column — the row's place is read from its Trip Name first (tripPlaceOf)
   day: 'Start Date', time: 'Start Time', name: 'Type', amount: 'Budget (USD)', coa: 'Category', book: 'Entity', location: 'Location', vendor: 'Vendor', actual: 'Total (USD)', note: 'Items',
-  end: 'End Time', tag: 'Instagram Tag', notes: 'Notes', // SHEET-01 (2026-11-28): the rule's three new boxes the paste could fill, each under its own column — it hands them blank; LOGGED MIN it never fills, as STARS
+  end: 'End Time', tag: 'Instagram Tag', via: 'Booked Via', viaTag: 'Booked Via Instagram Tag', notes: 'Notes', // VIA-01 (2026-11-30): the booked via's two boxes, each under its own column — the paste hands its tag blank (set LAST, as the vendor's) · SHEET-01 (2026-11-28): the rule's three new boxes the paste could fill, each under its own column — it hands them blank; LOGGED MIN it never fills, as STARS
 };
 /** A refusal of the record form's rule, in its own words, under the column its box was filled from. A box the paste never fills is this file's error, thrown by name. */
 function refusedByRecord(field: RecordField, message: string): PastePlacement {
@@ -927,13 +970,13 @@ const clockMinutes = (clock: string): number => {
  *   g. picked a one-off → the stop of its own name already standing at its day and Start Time (PASTE-02), else a new stop
  *      at its day and Start Time in the viewer's zone, read by "+ expense"'s own rule;
  *   h. the vendor;                                        i. what happened;
- *   j. the planned items (COALEVELS-01);                  k. LAST, once the row is placed: its vendor's tag, then its Location, then its place (ROWPLACE-01).
+ *   j. the planned items (COALEVELS-01);                  k. LAST, once the row is placed: its vendor's tag, then its booked via's (VIA-01), then its Location, then its place (ROWPLACE-01).
  * The paste never writes over what stands: a stop that already has a record keeps it, a stop whose planned vendor is another
  * name keeps it, a vendor's tag and a stop's planned items and Location are kept — each said only where the row says something
  * else (PASTE-02). A stop an earlier row of the paste already holds is not taken twice.
  *
  * A row's not-written sentences stand in this order: the Items', what happenedAt says (or, on a recorded stop, the record's),
- * the vendor's, the End Time's, a standing booking's days and price (SHEET-03), the tag's, the Location's, and the place's (ROWPLACE-01, 2026-11-30: its Trip Name
+ * the vendor's, the booked via's (VIA-01), the End Time's, a standing booking's days and price (SHEET-03), the tag's, the booked via's tag's, the Location's, and the place's (ROWPLACE-01, 2026-11-30: its Trip Name
  * not read, or a stop that stands at another place).
  */
 export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<string, PastePick>>, context: PasteContext): PastePlacement[] {
@@ -972,21 +1015,43 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
    * The tag is its VENDOR's: the book's own by its id, or the vendor this row adds (null — the add answers its id). A tag that
    * stands is never written over, and a vendor is given one tag a paste: the same handle (planVendor.ts instagramTagKey) is quiet,
    * another is said. A row on a recorded stop sets its vendor's tag all the same — the tag is the vendor's, not the stop's.
+   * VIA-01 (Alex, 2026-11-30): ONE rule for both of a row's tags — its Vendor's and its booked via's (viaTagOf, below) — each in its own cell's words
+   * (TagWords). A vendor is given one tag a paste, whichever cell of whichever row gives it.
    */
-  const tagOf = (number: number, cells: PasteCells, book: OfferedBook, vendor: PastedVendor): { readonly tag: PastedTag | null; readonly said: readonly string[] } => {
-    if (cells.tag === null) return { tag: null, said: [] };
-    const name = cells.vendor;
-    if (name === null) return { tag: null, said: [TAG_NO_VENDOR_WORDS] };
+  const tagOn = (number: number, name: string, typed: string, book: OfferedBook, named: PastedVendor, words: TagWords): { readonly tag: PastedTag | null; readonly said: readonly string[] } => {
     const own = context.vendors.find((listed) => listed.entity_id === book.id && vendorNameKey(listed.vendor_name) === vendorNameKey(name));
-    if (own === undefined && vendor.kind !== 'new') return { tag: null, said: [TAG_VENDOR_NOT_ADDED_WORDS] };
+    if (own === undefined && named.kind !== 'new') return { tag: null, said: [words.notAdded] };
     if (own !== undefined && own.instagram_tag !== null) {
-      return instagramTagKey(own.instagram_tag) === instagramTagKey(cells.tag) ? { tag: null, said: [] } : { tag: null, said: [tagStandsWords(own.vendor_name, own.instagram_tag)] };
+      return instagramTagKey(own.instagram_tag) === instagramTagKey(typed) ? { tag: null, said: [] } : { tag: null, said: [words.stands(own.vendor_name, own.instagram_tag)] };
     }
     const key = JSON.stringify([book.id, vendorNameKey(name)]);
     const earlier = tagged.get(key);
-    if (earlier !== undefined) return instagramTagKey(earlier.tag) === instagramTagKey(cells.tag) ? { tag: null, said: [] } : { tag: null, said: [tagTakenWords(earlier.row, earlier.tag)] };
-    tagged.set(key, { row: number, tag: cells.tag });
-    return { tag: { vendorId: own === undefined ? null : own.id, tag: cells.tag }, said: [] };
+    if (earlier !== undefined) return instagramTagKey(earlier.tag) === instagramTagKey(typed) ? { tag: null, said: [] } : { tag: null, said: [words.taken(earlier.row, earlier.tag)] };
+    tagged.set(key, { row: number, tag: typed });
+    return { tag: { vendorId: own === undefined ? null : own.id, tag: typed }, said: [] };
+  };
+  const tagOf = (number: number, cells: PasteCells, book: OfferedBook, vendor: PastedVendor): { readonly tag: PastedTag | null; readonly said: readonly string[] } => {
+    if (cells.tag === null) return { tag: null, said: [] };
+    if (cells.vendor === null) return { tag: null, said: [TAG_NO_VENDOR_WORDS] };
+    return tagOn(number, cells.vendor, cells.tag, book, vendor, TAG_WORDS);
+  };
+  /** VIA-01 (Alex, 2026-11-30): THE BOOKED VIA'S TAG — the tag's one rule, on the booked via: the book's own by its id, or the booked via this row adds. A tag with no booked via is refused on its read (readRow). */
+  const viaTagOf = (number: number, cells: PasteCells, book: OfferedBook, via: PastedVia): { readonly tag: PastedTag | null; readonly said: readonly string[] } => {
+    if (cells.viaTag === null) return { tag: null, said: [] };
+    if (cells.via === null) throw new Error(`pasteRows: row ${number} holds a Booked Via Instagram Tag and no Booked Via — its read refuses that (VIA_TAG_NEEDS_VIA_WORDS)`);
+    return tagOn(number, cells.via, cells.viaTag, book, via, VIA_TAG_WORDS);
+  };
+
+  /**
+   * VIA-01 (Alex, 2026-11-30) — THE BOOKED VIA of a row on a stop that stands rides its vendor's ONE write (the plan-vendors POST takes both): it is written
+   * where the row's vendor is — the stop plans no vendor for the day. Where the stop's vendor stands, nothing of it is written: the row's Booked Via is quiet
+   * when it is the one that stands (the directory's name rule), and said otherwise.
+   */
+  const viaOnStop = (cells: PasteCells, book: OfferedBook, stop: LedgerSheetRow): { readonly via: PastedVia; readonly said: readonly string[] } => {
+    if (cells.via === null) return { via: { kind: 'none' }, said: [] };
+    if (stop.vendor === null) return { via: pastedVendorOf(cells.via, book, context.vendors), said: [] };
+    const same = stop.bookedVia !== null && vendorNameKey(stop.bookedVia) === vendorNameKey(cells.via);
+    return { via: { kind: 'none' }, said: same ? [] : [viaNotWrittenWords(stop.vendor, stop.bookedVia)] };
   };
 
   /**
@@ -1017,7 +1082,8 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     const instant = stop.address.instant;
     const { happened, notWritten } = chargeHappened(instant, cells, context.now, false); // SHEET-03 (2026-11-29): a charge that stands keeps its price — not priced
     held.set(stop.key, number);
-    return { kind: 'plan', book, plan, standing: true, stop, instant, vendor, tag: null, items, happened, record: null, notWritten: [...itemsSaid, ...notWritten, ...vendorSaid, ...(cells.end === null ? [] : [END_NO_START_WORDS])] };
+    const via = viaOnStop(cells, book, stop); // VIA-01 (2026-11-30): the booked via rides the vendor's one write — said after the vendor's
+    return { kind: 'plan', book, plan, standing: true, stop, instant, vendor, via: via.via, tag: null, viaTag: null, items, happened, record: null, notWritten: [...itemsSaid, ...notWritten, ...vendorSaid, ...via.said, ...(cells.end === null ? [] : [END_NO_START_WORDS])] };
   };
 
   /**
@@ -1039,6 +1105,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     const vendor = planned === null ? pastedVendorOf(cells.vendor, book, context.vendors) : { kind: 'none' as const };
     // A stop of the row's own name keeps its own end: an End Time typed that is not its END cell is said. (A plan's stop is found by its day and its plan — the row's times are not read for it.)
     const endSaid = standing && cells.end !== null && cells.end !== cellWordsOf(stop, 'end') ? [END_STANDS_WORDS] : [];
+    const via = viaOnStop(cells, book, stop); // VIA-01 (2026-11-30): the booked via rides the vendor's one write — said after the vendor's
     if (entry.held !== null) {
       // A record stands: kept. It is quiet when it says what the row says — done, the row's Total (USD) its amount, the row's Items its line, the row's Notes its notes (none equal to
       // none). In every other case where the row holds a Total (USD), Items or Notes, it is said. A skipped record is a record: kept, and said. A stop that has a record takes no
@@ -1046,7 +1113,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
       const same = entry.held.outcome === 'done' && entry.held.actual_cents === cells.totalCents && entry.held.note === cells.items && entry.held.notes === cells.notes;
       const recordSaid = !same && (cells.totalCents !== null || cells.items !== null || cells.notes !== null) ? [RECORDED_NOT_WRITTEN_WORDS] : [];
       held.set(stop.key, number);
-      return { kind: 'plan', book, plan, standing, stop, instant: entry.plannedAt, vendor, tag: null, items: null, happened: { kind: 'recorded' }, record: null, notWritten: [...recordSaid, ...vendorSaid, ...endSaid] };
+      return { kind: 'plan', book, plan, standing, stop, instant: entry.plannedAt, vendor, via: via.via, tag: null, viaTag: null, items: null, happened: { kind: 'recorded' }, record: null, notWritten: [...recordSaid, ...vendorSaid, ...via.said, ...endSaid] };
     }
     const { happened, notWritten } = happenedAt(entry.plannedAt, cells, context.now, false); // SHEET-03 (2026-11-29): a stop that stands keeps its price — not priced
     // THE RECORD'S BODY IS THE RECORD FORM'S (ruling A.2): read by the one rule for a row's record, its boxes filled from the row — went, the Total (USD) as dollars, the Items, the
@@ -1060,7 +1127,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     }
     const plannedItems = itemsOnStop(stop, entry, cells, happened, vendor, otherVendor);
     held.set(stop.key, number);
-    return { kind: 'plan', book, plan, standing, stop, instant: entry.plannedAt, vendor: plannedItems.vendor, tag: null, items: plannedItems.items, happened, record, notWritten: [...plannedItems.said, ...notWritten, ...vendorSaid, ...endSaid] };
+    return { kind: 'plan', book, plan, standing, stop, instant: entry.plannedAt, vendor: plannedItems.vendor, via: via.via, tag: null, viaTag: null, items: plannedItems.items, happened, record, notWritten: [...plannedItems.said, ...notWritten, ...vendorSaid, ...via.said, ...endSaid] };
   };
 
   /** WHERE ONE ROW LANDS — on its stop, or a new one-off — before its vendor's tag and its Location are asked. */
@@ -1110,6 +1177,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     const priced = cells.booking !== null; // SHEET-03 (2026-11-29): a booking's Total (USD) is its price — its BUDGET
     const { happened, notWritten } = start === null ? chargeHappened(instant, cells, context.now, priced) : happenedAt(instant, cells, context.now, priced); // …and what happened is a charge's — never went
     const vendor = pastedVendorOf(cells.vendor, book, context.vendors);
+    const via = pastedVendorOf(cells.via, book, context.vendors); // VIA-01 (2026-11-30): the booked via — the book's own, or new — written with the vendor
     // SHEET-03 (Alex, 2026-11-29): A BOOKING through the same rule — its BUDGET its Total (USD), its END DATE its End Date (blank — its Start Date), its COVERS its two days.
     const priceCents = cells.booking === null ? cells.budgetCents : cells.totalCents;
     // ROWPLACE-01 (Alex, 2026-11-30): ITS PLACE — its Trip Name's, its three parts in the draft (none: three blanks); a name not read is said LAST, below.
@@ -1117,9 +1185,9 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     const parts = tripPlace.place === null ? null : placeParts(tripPlace.place);
     const read = expenseInput({
       day: cells.day, time: start === null ? '' : start, name: cells.type, amount: priceCents === null ? '' : csvMoney(priceCents), coa: account.code, book: book.id, location: cells.location === null ? '' : cells.location,
-      vendorId: vendor.kind === 'own' ? vendor.id : '', vendorName: vendor.kind === 'new' ? vendor.name : '',
+      vendorId: vendor.kind === 'own' ? vendor.id : '', vendorName: vendor.kind === 'new' ? vendor.name : '', viaId: via.kind === 'own' ? via.id : '', viaName: via.kind === 'new' ? via.name : '', // VIA-01 (2026-11-30): the booked via as the vendor
       actual: happened.kind === 'went' ? csvMoney(happened.cents) : '', stars: '', note: happened.kind === 'went' && happened.items !== null ? happened.items : '',
-      end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',
+      end: '', tag: '', viaTag: '', notes: '', recurring: 'one-time', frequency: '', // VIA-01 (2026-11-30): the booked via's tag is set LAST, as the vendor's (viaTagOf)
       city: parts === null ? '' : parts.city, region: parts === null || parts.region === null ? '' : parts.region, country: parts === null || parts.country === null ? '' : parts.country, // ROWPLACE-01 (2026-11-30): the row's place
       endDate: cells.booking === null || cells.booking.endDate === null ? '' : cells.booking.endDate, coversFrom: cells.booking === null ? '' : cells.booking.covers.from, coversTo: cells.booking === null ? '' : cells.booking.covers.to, // SHEET-03 (2026-11-29): a booking's END DATE and COVERS; blank on any other row · SHEET-01 (2026-11-28): the rule's four new boxes, blank — the paste writes the minutes, the tag and the notes by its own steps, as before. SHEET-02 (2026-11-29): LOGGED MIN's box left the rule with its column; END DATE blank — one day, as the paste reads today (PART 2); RECURRING one-time, FREQUENCY blank — as every pasted row was (PART 3)
     }, context.zone, context.now);
@@ -1144,7 +1212,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     const plans = cells.items !== null && happened.kind !== 'went';
     return {
       kind: 'oneOff', book, account, values, start, end: minutes === null ? null : cells.end, minutes, name: values.name, budgetCents: priceCents, location: values.location, instant: values.instant, // SHEET-03 (2026-11-29): a booking's BUDGET is its price
-      vendor, tag: null, items: plans && vendor.kind !== 'none' ? cells.items : null, happened,
+      vendor, via, tag: null, viaTag: null, items: plans && vendor.kind !== 'none' ? cells.items : null, happened,
       notWritten: [...(plans && vendor.kind === 'none' ? [ITEMS_NO_VENDOR_WORDS] : []), ...notWritten, ...(span === 0 ? [END_IS_START_WORDS] : []), ...(start === null && cells.end !== null ? [END_NO_START_WORDS] : [])],
     };
   };
@@ -1156,12 +1224,13 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     // one-off carries its own. A placed row is a row that was read — one that was not is this file's error.
     if (row.kind !== 'read') throw new Error(`pasteRows: row ${row.number} is placed, and its cells were not read`);
     const tag = tagOf(row.number, row.cells, placed.book, placed.vendor);
+    const viaTag = viaTagOf(row.number, row.cells, placed.book, placed.via); // VIA-01 (2026-11-30): the booked via's tag, after the vendor's — said after it
     // ROWPLACE-01 (2026-11-30): its place, LAST — a Trip Name not read said; on a stop that stands, another place said (placeStandsWords): the stop keeps its own.
     const tripPlace = tripPlaceOf(row.typed.trip);
-    if (placed.kind === 'oneOff') return { ...placed, tag: tag.tag, notWritten: [...placed.notWritten, ...tag.said, ...tripPlace.said] };
+    if (placed.kind === 'oneOff') return { ...placed, tag: tag.tag, viaTag: viaTag.tag, notWritten: [...placed.notWritten, ...tag.said, ...viaTag.said, ...tripPlace.said] };
     const locationSaid = row.cells.location !== null && row.cells.location !== placed.stop.location ? [locationStandsWords(placed.stop.location)] : [];
     const placeSaid = tripPlace.place !== null && !samePlace(placeParts(tripPlace.place), placed.stop.place) ? [placeStandsWords(placed.stop.place)] : [];
-    return { ...placed, tag: tag.tag, notWritten: [...placed.notWritten, ...tag.said, ...locationSaid, ...tripPlace.said, ...placeSaid] };
+    return { ...placed, tag: tag.tag, viaTag: viaTag.tag, notWritten: [...placed.notWritten, ...tag.said, ...viaTag.said, ...locationSaid, ...tripPlace.said, ...placeSaid] };
   });
 }
 
@@ -1266,6 +1335,10 @@ export const NO_TOTAL_WORDS = 'not recorded: no Total (USD)';
 export const CHARGE_HAPPENED_WORDS = 'a charge on its date: no record';
 /** COALEVELS-01 (2026-11-27): the tag a row sets on its vendor, and that it writes planned items. */
 export const tagSetWords = (tag: string): string => `tag: ${instagramTagWords(tag)}`;
+/** VIA-01 (Alex, 2026-11-30): the booked via a row sets with its vendor — named, as YOUR SHEET has no column for it — the book's own, or new to it; and the tag it sets on it. */
+export const viaOwnWords = (via: string, book: string): string => `booked via ${JSON.stringify(via)}: ${book}'s own`;
+export const viaNewWords = (via: string, book: string): string => `booked via ${JSON.stringify(via)}: new to ${book}`;
+export const viaTagSetWords = (tag: string): string => `booked via's tag: ${instagramTagWords(tag)}`;
 export const PLANNED_ITEMS_SET_WORDS = 'items: planned';
 /** A refusal: its head word, then why. */
 export const cellRefusedWords = (head: PasteHead, why: string): string => `${head} — ${why}`;
@@ -1273,10 +1346,12 @@ export const cellRefusedWords = (head: PasteHead, why: string): string => `${hea
 /** The vendor a row plans: the book's own, or new. A STANDING vendor says nothing — nothing of the vendor is written. */
 const vendorPart = (vendor: PastedVendor, book: OfferedBook): string[] => (vendor.kind === 'own' ? [vendorOwnWords(book.word)] : vendor.kind === 'new' ? [vendorNewWords(book.word)] : []);
 const tagPart = (tag: PastedTag | null): string[] => (tag === null ? [] : [tagSetWords(tag.tag)]);
+const viaPart = (via: PastedVia, book: OfferedBook): string[] => (via.kind === 'own' ? [viaOwnWords(via.name, book.word)] : via.kind === 'new' ? [viaNewWords(via.name, book.word)] : []); // VIA-01 (2026-11-30)
+const viaTagPart = (tag: PastedTag | null): string[] => (tag === null ? [] : [viaTagSetWords(tag.tag)]);
 const itemsPart = (items: string | null): string[] => (items === null ? [] : [PLANNED_ITEMS_SET_WORDS]);
 const happenedWords = (happened: PastedHappened): string => (happened.kind === 'went' ? recordedWentWords(happened.cents) : happened.kind === 'planned' ? PLANNED_AHEAD_WORDS : happened.kind === 'recorded' ? ALREADY_RECORDED_WORDS : NO_TOTAL_WORDS);
 
-/** Where a row lands, in words: a placed row's parts — where, the vendor, the tag it sets, what happened, that it writes planned items, each not-written sentence; a row placed nowhere, its reason. */
+/** Where a row lands, in words: a placed row's parts — where, the vendor, its booked via (VIA-01), the tag it sets and its booked via's, what happened, that it writes planned items, each not-written sentence; a row placed nowhere, its reason. */
 export function landsWords(placement: PastePlacement): string {
   switch (placement.kind) {
     case 'refused': return cellRefusedWords(placement.head, placement.why);
@@ -1284,11 +1359,11 @@ export function landsWords(placement: PastePlacement): string {
     case 'pick': return placement.words;
     case 'plan': {
       const start = cellWordsOf(placement.stop, 'start');
-      return [isChargePlacement(placement) ? onChargeWords(placement.plan) : placement.standing ? onStandingWords(placement.plan, start) : onPlanWords(placement.plan, start), ...vendorPart(placement.vendor, placement.book), ...tagPart(placement.tag), isChargePlacement(placement) ? CHARGE_HAPPENED_WORDS : happenedWords(placement.happened), ...itemsPart(placement.items), ...placement.notWritten].join(' · ');
+      return [isChargePlacement(placement) ? onChargeWords(placement.plan) : placement.standing ? onStandingWords(placement.plan, start) : onPlanWords(placement.plan, start), ...vendorPart(placement.vendor, placement.book), ...viaPart(placement.via, placement.book), ...tagPart(placement.tag), ...viaTagPart(placement.viaTag), isChargePlacement(placement) ? CHARGE_HAPPENED_WORDS : happenedWords(placement.happened), ...itemsPart(placement.items), ...placement.notWritten].join(' · ');
     }
     case 'oneOff': {
       const label = deriveAccountString({ entityType: placement.book.entityType, code: placement.account.code });
-      return [placement.start === null ? chargeWords(label, placement.account.name) : oneOffWords(placement.start, label, placement.account.name), ...vendorPart(placement.vendor, placement.book), ...tagPart(placement.tag), isChargePlacement(placement) ? CHARGE_HAPPENED_WORDS : happenedWords(placement.happened), ...itemsPart(placement.items), ...placement.notWritten].join(' · ');
+      return [placement.start === null ? chargeWords(label, placement.account.name) : oneOffWords(placement.start, label, placement.account.name), ...vendorPart(placement.vendor, placement.book), ...viaPart(placement.via, placement.book), ...tagPart(placement.tag), ...viaTagPart(placement.viaTag), isChargePlacement(placement) ? CHARGE_HAPPENED_WORDS : happenedWords(placement.happened), ...itemsPart(placement.items), ...placement.notWritten].join(' · ');
     }
   }
 }

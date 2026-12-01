@@ -8,6 +8,11 @@
  * book by name as its vendor is (bookMove.ts), adds one the book lacks, and writes both in the row's one re-point. The vendor law: two pinned
  * shapes widened by the one column, clause 1's dated note, clause 3's proofs.
  *
+ * PART 2 — BOOKED VIA ON THE SHEET, THE FORM AND THE PASTE. The answer's vendor rows carry the booked via (ledgerAnswer.ts :88); a row's BOOKED VIA and
+ * its tag are its vendor row's at its own grain, thrown by name when unread; thirty-two columns; the cells open as VENDOR's and INSTAGRAM TAG's do
+ * (viaCellAt, saveViaCell), refused by name before any write; "+ expense" reads both, adds the booked via after the vendor and sends ONE vendor write;
+ * the paste reads the two columns when the sheet has them, and pastes a sheet without them as before.
+ *
  * The pure rules are DRIVEN; the migration, the schema, the routes and the law are read from source with comments stripped (TEST-TRUTH-01) — no
  * database, no request, no clock. Made-up names only ("Harbor Hostel", "Blue Gull Booking", "harbor.hostel"), 2027 days.
  */
@@ -16,7 +21,26 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { code, comments } from '../sourceText';
-import { VIA_IS_VENDOR_WORDS, itemsAfter, readBookedVia, vendorFits, viaAllows, type Book, type VendorFacts } from '../operations/planVendor';
+import { VIA_IS_VENDOR_WORDS, itemsAfter, readBookedVia, readInstagramTag, vendorFits, viaAllows, type Book, type VendorFacts } from '../operations/planVendor';
+import { BLANK } from '../budget/format';
+import { buildRoutineBudgetLines, type RoutinePlanInput } from '../budget/days';
+import { buildRoutineOpenLines } from '../budget/openLines';
+import type { RoutineWords } from '../budget/planLines';
+import { isOnceRRule } from '../operations/rruleHelpers';
+import { NOT_RECORDED_WORDS } from '../operations/stopRecord';
+import {
+  EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, EXPENSE_STEPS, LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, NO_COLUMN_FILTERS, REPEATING_ROW_WORDS, STEP_WORDS, TYPED_COLUMNS, VALUE_COLUMNS,
+  VENDORS_LOADING_WORDS, VIA_BOTH_WORDS, VIA_NEEDS_VENDOR_WORDS, VIA_TAG_NEEDS_VIA_WORDS,
+  boxTextOf, cellOpens, cellReachWords, cellWordsOf, expenseInput, headWordOf, ledgerCsv, ledgerOf, planCellWrite, planMinutesOf, routineClocksOf, routineSchedulesOf, sortKeyOf, tagReachWords,
+  vendorAddedNotSetWords, vendorBody, vendorCellRefusal, viaCellAt, viaCellRefusal,
+  type ExpenseDraft, type LedgerEditingPlan, type LedgerInput, type LedgerPlanRow, type LedgerRecordInput, type LedgerRecording, type LedgerVendorFacts, type LedgerVendorRow, type TypedColumn,
+} from '../operations/ledger';
+import {
+  PASTE_READ_HEADS, PASTE_REQUIRED_HEADS, VIA_TAG_VIA_NOT_ADDED_WORDS, kindKeyOf, pasteShown, placePaste, readPaste, viaNewWords, viaNotWrittenWords, viaOwnWords, viaTagSetWords, viaTagStandsWords,
+  type Paste, type PasteContext, type PasteHead, type PastePick, type PastePlacement, type PasteVendor,
+} from '../operations/pasteRows';
+import { PASTE_STEPS, newVendorLines, pasteWritesOf, runPaste, saveWords, type PasteWriters } from '../operations/pasteSave';
+import { saveVendorCell, saveViaCell, type CellVendors } from '../../components/workbench/operations/ledger/cellSaves';
 import { MOVE_VENDOR_NAME_TWICE_WORDS, bookMove, type BookMoveInput, type BookMoveVendor, type BookMoveVendorRow } from '../operations/bookMove';
 
 const MIGRATION_DIR = '20261201130000_via_01_booked_via';
@@ -300,4 +324,454 @@ test('P1-V7 the vendor law, in place (11,254 lines): the split’s give and the 
   // The ✔ line names what passed.
   assert.ok(law.includes("its vendor re-pointed, with its booked via (VIA-01), by id and nothing else, by the same route's book move alone — EDIT-03;"));
   assert.ok(law.includes("and RESTRICT on vendor_id — and, VIA-01, on booked_via_id, never the row's own vendor;"));
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// PART 2 — BOOKED VIA ON THE SHEET, THE FORM AND THE PASTE
+// ═════════════════════════════════════════════════════════════════════════════
+
+const ANSWER = 'src/lib/operations/ledgerAnswer.ts';
+const SECTION = 'src/components/workbench/operations/ledger/LedgerSection.tsx';
+const FORM = 'src/components/workbench/operations/ledger/ExpenseForm.tsx';
+const BOX = 'src/components/workbench/operations/ledger/ColumnBox.tsx';
+const PASTE_RULE = 'src/lib/operations/pasteRows.ts';
+
+const ZONE = 'Atlantic/Reykjavik'; // UTC the year round
+const MON = '2027-03-01'; // the stay's first night
+const TUE = '2027-03-02';
+const WED = '2027-03-03';
+/** The clock: the Friday before — every night ahead. */
+const AHEAD = new Date('2027-02-26T12:00:00.000Z');
+/** The clock: Wednesday noon — Monday's and Tuesday's nights past. */
+const MIDWEEK = new Date('2027-03-03T12:00:00.000Z');
+const NIGHTLY = 'FREQ=DAILY;BYHOUR=20;BYMINUTE=30;BYSECOND=0';
+const ONCE = 'FREQ=DAILY;COUNT=1;BYHOUR=20;BYMINUTE=30;BYSECOND=0';
+const timeJson = (hhmm: string): string => `1970-01-01T${hhmm}:00.000Z`;
+const nightAt = (day: string): string => `${day}T20:30:00.000Z`;
+/** The stay — nightly, 20:30 to 21:30, from Monday 2027-03-01, with a line of its own: 30.00 on Meals, an hour. */
+const stayPlan = (over: Partial<RoutinePlanInput> = {}): RoutinePlanInput => ({
+  id: 'stay', name: 'Harbor Hostel', scheduleRrule: NIGHTLY, entityId: 'P', entityType: 'personal', timezone: ZONE, startDate: MON, endDate: null, covers: null, removedDays: [],
+  budgetAmount: null, coaCode: null, steps: [{ id: 'stay-line', stepOrder: 0, budgetAmount: 30, coaCode: '6150', durationMinutes: 60, timeOfDay: null }],
+  startTime: timeJson('20:30'), endTime: timeJson('21:30'), role: 'place', ...over,
+});
+/** Who was paid: a vendor of the same book, with its own tag. */
+const GULL_VIA: LedgerVendorFacts = { id: 'v-gull', vendor_name: 'Blue Gull Booking', instagram_tag: 'blue.gull' };
+/** Harbor Hostel — the business — on the stay: every night (null) or one night's; booked via the vendor handed, or direct (null). */
+const harbor = (occurrence: string | null, via: LedgerVendorFacts | null): LedgerVendorRow => ({
+  id: `pv-${occurrence ?? 'every'}`, routine_id: null, step_id: 'stay-line', task_id: null, occurrence_at: occurrence === null ? null : new Date(occurrence), items: null,
+  vendor: { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' }, booked_via_id: via === null ? null : via.id, booked_via: via,
+  routine: null, step: { activity: 'Harbor Hostel', routine_id: 'stay', routine: { name: 'Harbor Hostel', timezone: ZONE } }, task: null,
+});
+type Sheet = ReturnType<typeof ledgerOf>;
+/** Monday to Wednesday on the sheet: the plan, its vendor rows, the clock. */
+const sheetOf = (plan: RoutinePlanInput, vendors: readonly LedgerVendorRow[] = [], now: Date = AHEAD, over: Partial<LedgerInput> = {}): Sheet => {
+  const built = buildRoutineBudgetLines([plan], MON, WED);
+  const opened = buildRoutineOpenLines([plan], MON, WED);
+  const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
+  return ledgerOf({
+    from: MON, to: WED, now, records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, isOnceRRule(plan.scheduleRrule)]]),
+    clocks: routineClocksOf([plan]), schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors, places: new Map([[plan.id, null]]),
+    lineItems: new Map(plan.steps.map((s): [string, string | null] => [s.id, null])),
+    accounts: [{ entityId: 'P', code: '6150', name: 'Meals' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
+  });
+};
+/** The stay's plan row on a night, and its plan entry. */
+const nightOf = (s: Sheet, day: string): { readonly row: LedgerPlanRow; readonly plan: LedgerEditingPlan } => {
+  const row = s.sheet.find((r): r is LedgerPlanRow => r.id === null && r.day === day) ?? assert.fail(`no plan row on ${day}`);
+  const plan = s.editing[row.key];
+  if (!plan.plan) return assert.fail(`${row.key} has no plan`);
+  return { row, plan };
+};
+/** Each row's BOOKED VIA and its tag, by night. */
+const viaIn = (s: Sheet): (readonly [string, string | null, string | null])[] => s.sheet.map((r) => [r.day, r.bookedVia, r.bookedViaTag] as const);
+const thrown = (run: () => unknown): string => { try { run(); } catch (error) { return error instanceof Error ? error.message : String(error); } return assert.fail('it did not throw'); };
+
+// ── PART 2 · V1 THE READ AND THE ROW ─────────────────────────────────────────
+
+test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id and the booked via’s id, name and own tag — the same read, no query added (ledgerAnswer.ts keeps its 185 lines, the registry’s :42 and :43); a row’s BOOKED VIA and its tag are its vendor row’s at the row’s own grain — every night’s, or one night’s alone — its editing entry names it, a recorded night reads it too; booked direct, none ("—"); a vendor row read without its booked via, or naming one the read did not carry, is thrown by name', () => {
+  const a = code(ANSWER);
+  assert.equal(count(a, 'vendor: { select: { id: true, vendor_name: true, entity_id: true, instagram_tag: true } }, booked_via_id: true, booked_via: { select: { id: true, vendor_name: true, instagram_tag: true } },'), 1, 'beside the vendor, in the one read');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'eight reads, as before');
+  const lines = linesOf(ANSWER);
+  assert.equal(lines.length, 185);
+  assert.match(lines[41], /start_time: true, end_time: true/, ':42');
+  assert.match(lines[42], /duration_minutes: true/, ':43');
+  assert.match(lines[87], /booked_via_id: true, booked_via: \{ select: \{ id: true, vendor_name: true, instagram_tag: true \} \},/, ':88');
+  // Every night's vendor row, booked via Blue Gull Booking: every night says it, and its own tag.
+  const every = sheetOf(stayPlan(), [harbor(null, GULL_VIA)]);
+  assert.deepEqual(viaIn(every), [MON, TUE, WED].map((d) => [d, 'Blue Gull Booking', 'blue.gull']));
+  // Tuesday's own vendor row: Tuesday alone — no vendor row holds the other two nights.
+  const tueOwn = sheetOf(stayPlan(), [harbor(nightAt(TUE), GULL_VIA)]);
+  assert.deepEqual(viaIn(tueOwn), [[MON, null, null], [TUE, 'Blue Gull Booking', 'blue.gull'], [WED, null, null]]);
+  // Booked direct: none — the cell's "—", the CSV's empty field.
+  const direct = sheetOf(stayPlan(), [harbor(null, null)]);
+  assert.deepEqual(viaIn(direct), [MON, TUE, WED].map((d) => [d, null, null]));
+  const d = nightOf(direct, TUE).row;
+  assert.deepEqual([cellWordsOf(d, 'bookedVia'), cellWordsOf(d, 'bookedViaTag'), LEDGER_CSV.bookedVia(d), LEDGER_CSV.bookedViaTag(d)], [BLANK, BLANK, '', '']);
+  const g = nightOf(every, TUE).row;
+  assert.deepEqual([cellWordsOf(g, 'bookedVia'), cellWordsOf(g, 'bookedViaTag'), LEDGER_CSV.bookedVia(g), LEDGER_CSV.bookedViaTag(g)], ['Blue Gull Booking', '@blue.gull', 'Blue Gull Booking', '@blue.gull']);
+  assert.deepEqual([g.vendor, g.instagramTag], ['Harbor Hostel', 'harbor.hostel'], 'the business and its own tag stand beside it');
+  // A booked via with no tag of its own: its name, no tag.
+  assert.deepEqual(viaIn(sheetOf(stayPlan(), [harbor(null, { ...GULL_VIA, instagram_tag: null })]))[0], [MON, 'Blue Gull Booking', null]);
+  // The editing entry: the vendor and its booked via, at the vendor row's grain.
+  assert.deepEqual(nightOf(every, TUE).plan.vendor, { id: 'v-harbor', name: 'Harbor Hostel', every: true, via: { id: 'v-gull', name: 'Blue Gull Booking' } });
+  assert.deepEqual(nightOf(tueOwn, TUE).plan.vendor, { id: 'v-harbor', name: 'Harbor Hostel', every: false, via: { id: 'v-gull', name: 'Blue Gull Booking' } });
+  assert.deepEqual(nightOf(direct, TUE).plan.vendor, { id: 'v-harbor', name: 'Harbor Hostel', every: true, via: null });
+  // A recorded night: its line's vendor row's, at the record's instant.
+  const RECORD: LedgerRecordInput = {
+    record: { id: 'r-stay', kind: 'routine_line', target_id: 'stay-line', occurrence_at: nightAt(TUE), outcome: 'done', done_at: nightAt(TUE), actual_cents: 3000, rating: null, note: null, notes: null, actual_minutes: null },
+    routineId: 'stay', routineName: 'Harbor Hostel', zone: ZONE, role: 'place', activity: null, timeOfDay: null, durationMinutes: null,
+  };
+  const held = sheetOf(stayPlan(), [harbor(nightAt(TUE), GULL_VIA)], MIDWEEK, { records: [RECORD] }).sheet.find((r) => r.id === 'r-stay') ?? assert.fail('no recorded row');
+  assert.deepEqual([held.vendor, held.bookedVia, held.bookedViaTag], ['Harbor Hostel', 'Blue Gull Booking', 'blue.gull']);
+  // Thrown by name, never a blank: a booked via the read did not carry; a vendor row read without its booked via; one that carries a booked via and names none.
+  assert.match(thrown(() => sheetOf(stayPlan(), [{ ...harbor(null, GULL_VIA), booked_via: null }])), /^ledger: line \S+: its vendor row pv-every names booked via v-gull, which the read did not carry$/);
+  const unread = Object.fromEntries(Object.entries(harbor(null, GULL_VIA)).filter(([k]) => k !== 'booked_via_id' && k !== 'booked_via')) as unknown as LedgerVendorRow;
+  assert.match(thrown(() => sheetOf(stayPlan(), [unread])), /^ledger: line \S+: its vendor row pv-every was read without its booked via — the read selects booked_via_id and booked_via$/);
+  assert.match(thrown(() => sheetOf(stayPlan(), [{ ...harbor(null, GULL_VIA), booked_via_id: null }])), /^ledger: line \S+: its vendor row pv-every carries booked via v-gull and names none$/);
+});
+
+// ── PART 2 · V2 THE THIRTY-TWO COLUMNS ───────────────────────────────────────
+
+test('P2-V2 the thirty-two columns: BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
+  assert.equal(LEDGER_COLUMNS.length, 32);
+  const at = LEDGER_COLUMNS.indexOf('instagramTag');
+  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'went']);
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WENT']);
+  assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
+  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 32, 'no head word twice');
+  for (const c of ['bookedVia', 'bookedViaTag'] as const) {
+    assert.ok((VALUE_COLUMNS as readonly string[]).includes(c), `${c}: a VALUE column`);
+    assert.ok((TYPED_COLUMNS as readonly string[]).includes(c), `${c}: typed`);
+    assert.ok(c in NO_COLUMN_FILTERS, `${c}: filtered`);
+  }
+  const t = TYPED_COLUMNS.indexOf('vendor');
+  assert.deepEqual(TYPED_COLUMNS.slice(t, t + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag']);
+  // Sorted as VENDOR and INSTAGRAM TAG are — the same keys for the same words.
+  const g = nightOf(sheetOf(stayPlan(), [harbor(null, GULL_VIA)]), TUE).row;
+  const d = nightOf(sheetOf(stayPlan(), [harbor(null, null)]), TUE).row;
+  for (const row of [g, d]) {
+    assert.deepEqual(sortKeyOf(row, 'bookedVia'), sortKeyOf({ ...row, vendor: row.bookedVia }, 'vendor'));
+    assert.deepEqual(sortKeyOf(row, 'bookedViaTag'), sortKeyOf({ ...row, instagramTag: row.bookedViaTag }, 'instagramTag'));
+  }
+  // The CSV: the two head words after INSTAGRAM TAG's, the two fields after its field.
+  const [head, line] = ledgerCsv([g]).split('\r\n');
+  assert.deepEqual(head.split(',').slice(at - 1, at + 3), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG']);
+  assert.deepEqual(line.split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', 'Blue Gull Booking', '@blue.gull']);
+  assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', '', '']);
+  // The TOTAL's label spans every column before COA — two more, by itself.
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 21);
+  const s = code(SECTION);
+  assert.equal(count(s, '<th scope="row" colSpan={LEDGER_COLUMNS.indexOf(\'account\')}'), 1);
+  // The section: the two cells on the vendor's line, after the tag's, and nothing else of it moved.
+  assert.equal(linesOf(SECTION).length, 661);
+  const vendorLine = linesOf(SECTION).find((l) => l.includes('data-ledger-cell="vendor"')) ?? assert.fail('no vendor cell');
+  const cells = [...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag']);
+  assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedVia')}>{boxIn(row, 'bookedVia') ?? vendorCellWords(row.bookedVia)}</td>"));
+  assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedViaTag')}>{boxIn(row, 'bookedViaTag') ?? tagCellWords(row.bookedViaTag)}</td>"));
+  // The one box renderer: BOOKED VIA over the book's vendors, its tag as the vendor's tag's box.
+  const box = code(BOX);
+  assert.equal(count(box, "case 'bookedVia':"), 1);
+  assert.equal(count(box, "case 'bookedViaTag':"), 1);
+  assert.equal(count(box, 'data-ledger-expense-box="via"'), 1);
+  assert.equal(count(box, 'data-ledger-expense-box="viaTag"'), 1);
+});
+
+// ── PART 2 · V3 THE CELLS ───────────────────────────────────────────────────
+
+type Sent = { readonly url: string; readonly method: string; readonly body: unknown };
+async function standIn<T>(queue: readonly (readonly [number, unknown])[], run: () => Promise<T>): Promise<{ readonly result: T; readonly sent: readonly Sent[] }> {
+  const g = globalThis as unknown as { fetch: unknown };
+  const real = g.fetch;
+  const sent: Sent[] = [];
+  const left = [...queue];
+  g.fetch = async (url: string, init?: RequestInit) => {
+    sent.push({ url, method: init?.method ?? 'GET', body: init?.body === undefined ? null : JSON.parse(String(init.body)) });
+    const next = left.shift();
+    if (next === undefined) throw new Error(`no answer queued for ${url}`);
+    return new Response(JSON.stringify(next[1]), { status: next[0], headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const result = await run();
+    assert.equal(left.length, 0, 'every queued answer was asked for');
+    return { result, sent };
+  } finally {
+    g.fetch = real;
+  }
+}
+
+test('P2-V3 the cells open in place: BOOKED VIA as VENDOR — one of the book’s, or a new name added then set, blank clears — written at its vendor row’s grain beside the row’s vendor, unchanged; its tag as INSTAGRAM TAG, the booked via’s own; refused by name before any write: no VENDOR, the VENDOR itself either way round, a tag with no booked via; on a night of a repeating plan whose vendor is every night’s, refused as ITEMS is there', async () => {
+  const opens = (s: Sheet, n: { readonly row: LedgerPlanRow; readonly plan: LedgerEditingPlan }, c: TypedColumn): string | null => cellOpens(c, n.row, s.recording[n.row.key], n.plan).refusal;
+  // No vendor: BOOKED VIA needs the business first; its tag needs a booked via.
+  const bare = sheetOf(stayPlan());
+  const b = nightOf(bare, TUE);
+  assert.deepEqual([opens(bare, b, 'bookedVia'), opens(bare, b, 'bookedViaTag')], [VIA_NEEDS_VENDOR_WORDS, VIA_TAG_NEEDS_VIA_WORDS]);
+  assert.deepEqual(viaCellAt(b.row, b.plan), { ok: false, words: VIA_NEEDS_VENDOR_WORDS });
+  // Every night's vendor row: BOOKED VIA on one night would write every night — refused before any typing (ROW-01), the write thrown by name; its tag is the booked via's — it opens.
+  const every = sheetOf(stayPlan(), [harbor(null, GULL_VIA)]);
+  const e = nightOf(every, TUE);
+  assert.deepEqual([opens(every, e, 'bookedVia'), opens(every, e, 'bookedViaTag')], [REPEATING_ROW_WORDS('Harbor Hostel'), null]);
+  assert.equal(thrown(() => viaCellAt(e.row, e.plan)), 'ledger: BOOKED VIA on a day of the plan "Harbor Hostel" would write its every-day vendor row — no such cell saves');
+  // Tuesday's own vendor row: it saves there, at its instant, beside Harbor Hostel.
+  const own = sheetOf(stayPlan(), [harbor(nightAt(TUE), GULL_VIA)]);
+  const o = nightOf(own, TUE);
+  assert.deepEqual([opens(own, o, 'bookedVia'), opens(own, o, 'bookedViaTag')], [null, null]);
+  assert.deepEqual(viaCellAt(o.row, o.plan), { ok: true, address: { kind: 'routine_line', id: 'stay-line', instant: nightAt(TUE) }, vendorId: 'v-harbor' });
+  // A one-off: its vendor row is its every-occurrence row — written there; booked direct, its tag refused.
+  const once = sheetOf(stayPlan({ scheduleRrule: ONCE, endDate: MON }), [harbor(null, null)]);
+  const m = nightOf(once, MON);
+  assert.deepEqual([m.plan.once, opens(once, m, 'bookedVia'), opens(once, m, 'bookedViaTag')], [true, null, VIA_TAG_NEEDS_VIA_WORDS]);
+  assert.deepEqual(viaCellAt(m.row, m.plan), { ok: true, address: { kind: 'routine_line', id: 'stay-line', instant: null }, vendorId: 'v-harbor' });
+  // Either way round, by id: BOOKED VIA picked as the row's vendor; VENDOR picked as the row's booked via.
+  assert.deepEqual([viaCellRefusal(o.plan, 'v-harbor'), viaCellRefusal(o.plan, 'v-gull'), vendorCellRefusal(o.plan, 'v-gull'), vendorCellRefusal(o.plan, 'v-harbor'), vendorCellRefusal(m.plan, 'v-gull')], [VIA_IS_VENDOR_WORDS, null, VIA_IS_VENDOR_WORDS, null, null]);
+  // The tag: the booked via's own, through the tag's one writer; its reach every row with it; the boxes open on what the cells print.
+  assert.deepEqual(planCellWrite(o.row, o.plan, 'bookedViaTag', '@gull.stays'), { ok: true, write: { to: 'tag', vendorId: 'v-gull', tag: '@gull.stays' } });
+  assert.equal(cellReachWords('bookedViaTag', o.plan, TUE), tagReachWords('Blue Gull Booking'));
+  assert.deepEqual([boxTextOf(o.row, 'bookedVia', o.plan), boxTextOf(o.row, 'bookedViaTag', o.plan), boxTextOf(m.row, 'bookedVia', m.plan)], ['Blue Gull Booking', '@blue.gull', '']);
+  assert.equal(thrown(() => planCellWrite(m.row, m.plan, 'bookedViaTag', 'x')), `ledger: BOOKED VIA INSTAGRAM TAG is the booked via's — the row ${m.row.key} has none, and no such cell saves`);
+  // The saves, over a stand-in fetch.
+  const read: CellVendors = { kind: 'read', vendors: [
+    { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' },
+    { id: 'v-gull', vendor_name: 'Blue Gull Booking', entity_id: 'P', instagram_tag: 'blue.gull' },
+    { id: 'v-pier-b', vendor_name: 'Pier Desk', entity_id: 'B', instagram_tag: null },
+  ] };
+  const tueAt = { kind: 'routine_line', id: 'stay-line', instant: nightAt(TUE) };
+  const POST = '/api/operations/plan-vendors';
+  // One of the book's, by the directory's name rule: set beside the row's vendor — the one POST says both.
+  let run = await standIn([[200, { outcome: 'replaced' }]], () => saveViaCell(o.row, o.plan, '  blue   GULL booking ', read));
+  assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: POST, method: 'POST', body: { ...tueAt, vendorId: 'v-harbor', bookedViaId: 'v-gull' } }]);
+  // A new one — another book's of the same name is not this book's: added, then set.
+  run = await standIn([[201, { id: 'v-pier', vendor_name: 'Pier Desk', entity_id: 'P' }], [200, { outcome: 'replaced' }]], () => saveViaCell(o.row, o.plan, 'Pier Desk', read));
+  assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: '/api/operations/vendor-directory', method: 'POST', body: { entityId: 'P', name: 'Pier Desk' } }, { url: POST, method: 'POST', body: { ...tueAt, vendorId: 'v-harbor', bookedViaId: 'v-pier' } }]);
+  // …added, then refused on the row: the add that stands is said with the route's words.
+  run = await standIn([[201, { id: 'v-pier', vendor_name: 'Pier Desk', entity_id: 'P' }], [409, { error: 'via-is-vendor', message: 'the route’s refusal' }]], () => saveViaCell(o.row, o.plan, 'Pier Desk', read));
+  assert.deepEqual(run.result, { ok: false, words: vendorAddedNotSetWords('Pier Desk', 'the route’s refusal') });
+  // Blank: cleared with null — the vendor kept.
+  run = await standIn([[200, { outcome: 'replaced' }]], () => saveViaCell(o.row, o.plan, '   ', read));
+  assert.deepEqual([run.result, ...run.sent], [{ ok: true }, { url: POST, method: 'POST', body: { ...tueAt, vendorId: 'v-harbor', bookedViaId: null } }]);
+  // Refused, nothing sent: the row's own vendor; no vendor; the vendors unread — never guessed.
+  for (const [row, plan, text, vendors, words] of [
+    [o.row, o.plan, ' harbor hostel', read, VIA_IS_VENDOR_WORDS],
+    [b.row, b.plan, 'Blue Gull Booking', read, VIA_NEEDS_VENDOR_WORDS],
+    [o.row, o.plan, 'Blue Gull Booking', { kind: 'reading' }, VENDORS_LOADING_WORDS],
+  ] as const) {
+    run = await standIn([], () => saveViaCell(row, plan, text, vendors));
+    assert.deepEqual([run.result, run.sent.length], [{ ok: false, words }, 0], text);
+  }
+  // VENDOR the other way round: the row's booked via picked as its vendor — refused, nothing sent.
+  const vendorRun = await standIn([], () => saveVendorCell(o.row, o.plan, 'Blue Gull Booking', read));
+  assert.deepEqual([vendorRun.result, vendorRun.sent.length], [{ ok: false, words: VIA_IS_VENDOR_WORDS }, 0]);
+});
+
+// ── PART 2 · V4 "+ EXPENSE" ─────────────────────────────────────────────────
+
+test('P2-V4 "+ expense": BOOKED VIA and its tag are two boxes after INSTAGRAM TAG, in the sheet’s words; read as VENDOR and its tag are, refused by name as the cells — no VENDOR, the VENDOR itself either way round, both picked and typed, a tag with no booked via; the steps in order: the booked via added after the vendor, the ONE vendor write carrying both, its tag after the vendor’s and standing when it carries one; on a recurring row BOOKED VIA goes with its VENDOR, the first day’s', () => {
+  const v0 = EXPENSE_FIELDS.indexOf('vendor');
+  assert.deepEqual(EXPENSE_FIELDS.slice(v0, v0 + 4), ['vendor', 'tag', 'via', 'viaTag']);
+  assert.equal(EXPENSE_FIELDS.length, 24);
+  assert.deepEqual([EXPENSE_FIELD_WORDS.via, EXPENSE_FIELD_WORDS.viaTag], ['BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG']);
+  assert.deepEqual([EMPTY_EXPENSE.viaId, EMPTY_EXPENSE.viaName, EMPTY_EXPENSE.viaTag], ['', '', '']);
+  assert.deepEqual([...EXPENSE_STEPS], ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record']);
+  assert.deepEqual([STEP_WORDS.viaDirectory, STEP_WORDS.viaTag], ['the booked via, added to the book', "the booked via's Instagram tag"]);
+  // A night at the hostel, one-time, ahead.
+  const NIGHT: ExpenseDraft = { ...EMPTY_EXPENSE, day: MON, time: '20:30', end: '21:30', name: 'Harbor Hostel', amount: '30.00', coa: '6150', book: 'P' };
+  const read = (over: Partial<ExpenseDraft>) => expenseInput({ ...NIGHT, ...over }, ZONE, AHEAD);
+  const value = (over: Partial<ExpenseDraft>) => {
+    const got = read(over);
+    if (!got.ok) return assert.fail(`refused on ${got.field}: ${got.message}`);
+    return got.value;
+  };
+  const picked = value({ vendorId: 'v-harbor', viaId: 'v-gull', viaTag: ' @blue.gull ' });
+  assert.deepEqual([picked.vendor, picked.via, picked.viaTag], [{ kind: 'existing', id: 'v-harbor' }, { kind: 'existing', id: 'v-gull' }, 'blue.gull']);
+  const typed = value({ vendorName: 'Harbor Hostel', viaName: '  Blue   Gull Booking ' });
+  assert.deepEqual([typed.vendor, typed.via, typed.viaTag], [{ kind: 'new', name: 'Harbor Hostel' }, { kind: 'new', name: 'Blue Gull Booking' }, null]);
+  assert.deepEqual([value({ vendorName: 'Harbor Hostel' }).via, value({}).via], [{ kind: 'none' }, { kind: 'none' }], 'booked direct');
+  // Refused by name, before any write.
+  assert.deepEqual(read({ viaName: 'Blue Gull Booking' }), { ok: false, field: 'via', message: VIA_NEEDS_VENDOR_WORDS });
+  assert.deepEqual(read({ vendorId: 'v-harbor', viaId: 'v-harbor' }), { ok: false, field: 'via', message: VIA_IS_VENDOR_WORDS });
+  assert.deepEqual(read({ vendorName: 'Harbor Hostel', viaName: ' harbor  HOSTEL' }), { ok: false, field: 'via', message: VIA_IS_VENDOR_WORDS });
+  assert.deepEqual(read({ vendorId: 'v-harbor', viaId: 'v-gull', viaName: 'Pier Desk' }), { ok: false, field: 'via', message: VIA_BOTH_WORDS });
+  assert.deepEqual(read({ vendorId: 'v-harbor', viaTag: 'blue.gull' }), { ok: false, field: 'viaTag', message: VIA_TAG_NEEDS_VIA_WORDS });
+  const badTag = readInstagramTag('two words');
+  if (badTag.ok) return assert.fail('a tag with a space is no tag');
+  assert.deepEqual(read({ vendorId: 'v-harbor', viaId: 'v-gull', viaTag: 'two words' }), { ok: false, field: 'viaTag', message: badTag.message });
+  // The ONE vendor write carries both; booked direct, no key.
+  assert.deepEqual(vendorBody(picked, 'stay-line', 'v-harbor', 'v-gull'), { kind: 'routine_line', id: 'stay-line', instant: nightAt(MON), vendorId: 'v-harbor', bookedViaId: 'v-gull' });
+  assert.equal('bookedViaId' in vendorBody(picked, 'stay-line', 'v-harbor', null), false);
+  // A recurring row: BOOKED VIA goes with its VENDOR — the one vendor write, at the first day's instant.
+  const nightly = value({ vendorId: 'v-harbor', viaId: 'v-gull', recurring: 'recurring', frequency: 'FREQ=DAILY' });
+  assert.equal(nightly.rule !== null, true, 'a recurring row');
+  assert.deepEqual(vendorBody(nightly, 'stay-line', 'v-harbor', 'v-gull'), { kind: 'routine_line', id: 'stay-line', instant: nightAt(MON), vendorId: 'v-harbor', bookedViaId: 'v-gull' });
+  // The form, in its order: the rule read with both, the vendor added, the booked via added, the ONE vendor write, the vendor's tag, the booked via's tag.
+  const f = code(FORM);
+  inOrder(f, [
+    'const pickedVia = pick(viaTyped, \'via\');',
+    'expenseInput({ ...draft, vendorId, vendorName, viaId, viaName }, zone, new Date())',
+    'await addVendor(v.bookId, v.vendor.name)',
+    'await addVendor(v.bookId, v.via.name)',
+    'await setVendor(vendorBody(v, line.value.lineId, onStop, viaOnStop))',
+    'await setVendorTag(onStop, v.tag)',
+    'TAG_STANDS_WORDS(viaCarries)',
+    'await setVendorTag(viaOnStop, v.viaTag)',
+  ], 'the form');
+  assert.equal(count(f, "failed('viaDirectory', addedVia.words)"), 1);
+  assert.equal(count(f, "failed('viaTag', viaTagged.words)"), 1);
+  assert.equal(count(f, "done.push({ step: 'viaDirectory', state: 'not asked', words: '' })"), 1);
+  assert.equal(count(f, "done.push({ step: 'viaTag', state: 'not asked', words: '' })"), 1);
+  assert.equal(linesOf(FORM).length, 307, 'the form keeps its lines — the registry cites :78 and :87');
+});
+
+// ── PART 2 · V5 THE PASTE ───────────────────────────────────────────────────
+
+const TAB = '\t';
+type Typed = Partial<Record<PasteHead, string>>;
+const typedLine = (heads: readonly PasteHead[], typed: Typed): string => heads.map((head) => (head in typed ? typed[head] : '')).join(TAB);
+const sheetText = (rows: readonly Typed[], heads: readonly PasteHead[] = PASTE_READ_HEADS): string => [heads.join(TAB), ...rows.map((row) => typedLine(heads, row))].join('\n');
+const pasteOf = (rows: readonly Typed[], heads: readonly PasteHead[] = PASTE_READ_HEADS): Paste => {
+  const read = readPaste(sheetText(rows, heads));
+  if (!read.ok) return assert.fail(`refused: ${read.words}`);
+  return read.value;
+};
+/** The sheet as it stood before the two columns — no Booked Via, no Booked Via Instagram Tag. */
+const FOURTEEN = PASTE_READ_HEADS.filter((head) => head !== 'Booked Via' && head !== 'Booked Via Instagram Tag');
+const P_ZONE = 'Africa/Nairobi'; // three hours ahead of UTC the year round
+const SAT = '2027-06-12';
+const SUN = '2027-06-13';
+const atP = (day: string, clock: string): string => new Date(`${day}T${clock}:00.000+03:00`).toISOString();
+/** Monday morning: the weekend past. */
+const P_NOW = new Date('2027-06-14T06:00:00.000Z');
+/** Sunday's night at the hostel — a plan row whose vendor for the day stands: Harbor Hostel, booked via Blue Gull Booking. */
+const NIGHT_SUN: LedgerPlanRow = {
+  id: null, key: `routine_line:line-night:${atP(SUN, '20:00')}`, address: { kind: 'routine_line', id: 'line-night', instant: atP(SUN, '20:00') }, match: null, day: SUN, time: '20:00',
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null,
+  cents: 3000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 60, loggedMinutes: null, endDay: SUN, recurring: 'recurring', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS,
+};
+const NIGHT_ENTRY: LedgerRecording = {
+  takes: true, plannedAt: NIGHT_SUN.address.instant, held: null,
+  vendor: { kind: 'box', line: { entityId: 'P', code: '6150', day: SUN, cents: 3000, source: 'routine', label: 'Night', line: 'Night', time: '20:00', address: { kind: 'routine_line', id: 'line-night', instant: NIGHT_SUN.address.instant }, vendor: { id: 'v-harbor', name: 'Harbor Hostel', entityId: 'P', grain: 'occurrence' }, superseded: null } },
+};
+const HARBOR_V: PasteVendor = { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' };
+const GULL_V: PasteVendor = { id: 'v-gull', vendor_name: 'Blue Gull Booking', entity_id: 'P', instagram_tag: 'blue.gull' };
+const P_CONTEXT: PasteContext = {
+  books: [{ id: 'P', name: 'Home', entityType: 'personal' }], sheet: [NIGHT_SUN], recording: { [NIGHT_SUN.key]: NIGHT_ENTRY },
+  charts: { P: [{ id: 'acct-6150', code: '6150', name: 'Lodging' }] }, subAccounts: { P: [] }, vendors: [HARBOR_V], zone: P_ZONE, now: P_NOW,
+};
+const ONE_OFF: PastePick = { kind: 'oneOff', code: '6150' };
+const placedWith = (paste: Paste, pick: PastePick, context: PasteContext = P_CONTEXT): PastePlacement[] => {
+  const picks: Record<string, PastePick> = {};
+  for (const row of paste.rows) if (row.kind === 'read') picks[kindKeyOf(row.cells)] = pick;
+  return placePaste(paste, picks, context);
+};
+/** A night booked on Saturday — the business, who was paid, and that one's tag — recorded at 30.00. */
+const HOSTEL: Typed = { 'Start Date': '6/12/27', 'Start Time': '8:00 PM', Category: 'Lodging', Entity: 'Personal', Type: 'Hostel night', Vendor: 'Harbor Hostel', 'Booked Via': 'Blue Gull Booking', 'Booked Via Instagram Tag': '@blue.gull', 'Total (USD)': '30' };
+/** Writers that record their calls and hold nothing — ids made up, in the order asked. */
+function recorder() {
+  const calls: (readonly [string, ...unknown[]])[] = [];
+  let vendors = 0;
+  const writers: PasteWriters = {
+    createOneOff: async (body) => { calls.push(['createOneOff', body]); return { ok: true, value: { routineId: 'rt-1' } }; },
+    readOneOffLine: async (routineId) => { calls.push(['readOneOffLine', routineId]); return { ok: true, value: { lineId: `line-of-${routineId}` } }; },
+    setLineMinutes: async (lineId, minutes) => { calls.push(['setLineMinutes', lineId, minutes]); return { ok: true, value: null }; },
+    addVendor: async (entityId, name) => { calls.push(['addVendor', entityId, name]); vendors += 1; return { ok: true, value: { vendorId: `v-new-${vendors}` } }; },
+    setVendor: async (body) => { calls.push(['setVendor', body]); return { ok: true, value: { outcome: 'set' } }; },
+    setVendorTag: async (vendorId, tag) => { calls.push(['setVendorTag', vendorId, tag]); return { ok: true, value: null }; },
+    addSubAccount: async (accountId, name, subCode) => { calls.push(['addSubAccount', accountId, name, subCode]); return { ok: true, value: null }; },
+    setRecord: async (body) => { calls.push(['setRecord', body]); return { ok: true }; },
+  };
+  return { calls, writers };
+}
+
+test('P2-V5 the paste: Booked Via and Booked Via Instagram Tag are read when the sheet has them — never required, and a sheet without them pastes exactly as before; refused on their own cells as the cells refuse; a new one-off’s booked via is "+ expense"’s, written with its vendor; a booked via new to the book is added once a save, counted and listed beside the new vendors; its tag set as the vendor’s is — on a vendor that carries none; on a stop whose vendor stands, not written and said', async () => {
+  // The heads: sixteen, the two after Instagram Tag; neither required; the rule's two boxes under them.
+  const t0 = PASTE_READ_HEADS.indexOf('Instagram Tag');
+  assert.deepEqual(PASTE_READ_HEADS.slice(t0 - 1, t0 + 4), ['Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Total (USD)']);
+  assert.equal(PASTE_READ_HEADS.length, 16);
+  assert.deepEqual([...PASTE_REQUIRED_HEADS], ['Start Date', 'Category', 'Entity', 'Type', 'Vendor']);
+  assert.equal(count(code(PASTE_RULE), "via: 'Booked Via', viaTag: 'Booked Via Instagram Tag',"), 1, 'EXPENSE_HEADS: the two boxes under their own columns');
+  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'tag', 'viaTag', 'record']);
+  // WITHOUT THEM: the same row read under the fourteen heads and under the sixteen with the two blank — one row, one placement, one write, one run.
+  const plain: Typed = { ...HOSTEL, 'Booked Via': '', 'Booked Via Instagram Tag': '' };
+  const before = pasteOf([plain], FOURTEEN);
+  const now = pasteOf([plain]);
+  assert.deepEqual(before.rows, now.rows);
+  assert.deepEqual([before.unknown, now.unknown], [[], []], 'neither is "not one of the sheet’s columns"');
+  const placedBefore = placedWith(before, ONE_OFF);
+  assert.deepEqual(placedBefore, placedWith(now, ONE_OFF));
+  const plainOne = placedBefore[0];
+  if (plainOne.kind !== 'oneOff') return assert.fail(`placed: ${plainOne.kind}`);
+  assert.deepEqual([plainOne.via, plainOne.viaTag], [{ kind: 'none' }, null]);
+  const plainRun = recorder();
+  await runPaste(pasteWritesOf(before.rows, placedBefore), plainRun.writers, () => undefined, []);
+  assert.deepEqual(plainRun.calls.map((c) => c[0]), ['createOneOff', 'readOneOffLine', 'setVendor', 'setRecord'], 'as before: no booked via asked');
+  assert.equal('bookedViaId' in (plainRun.calls[2][1] as object), false);
+  // WITH THEM: Harbor Hostel the book's own, Blue Gull Booking new to it, its tag set on it once added.
+  const paste = pasteOf([HOSTEL]);
+  const row = paste.rows[0];
+  if (row.kind !== 'read') return assert.fail(`the row is ${row.kind}`);
+  assert.deepEqual([row.typed.via, row.typed.viaTag, row.cells.vendor, row.cells.via, row.cells.viaTag], ['Blue Gull Booking', '@blue.gull', 'Harbor Hostel', 'Blue Gull Booking', 'blue.gull']);
+  const placements = placedWith(paste, ONE_OFF);
+  const one = placements[0];
+  if (one.kind !== 'oneOff') return assert.fail(`placed: ${one.kind}`);
+  assert.deepEqual([one.vendor, one.via, one.viaTag, one.values.via], [{ kind: 'own', id: 'v-harbor', name: 'Harbor Hostel' }, { kind: 'new', name: 'Blue Gull Booking' }, { vendorId: null, tag: 'blue.gull' }, { kind: 'new', name: 'Blue Gull Booking' }]);
+  const lands = pasteShown(paste, placements)[0].lands;
+  assert.ok(lands.includes(viaNewWords('Blue Gull Booking', 'Personal')), lands);
+  assert.ok(lands.includes(viaTagSetWords('blue.gull')), lands);
+  assert.deepEqual([viaNewWords('Blue Gull Booking', 'Personal'), viaOwnWords('Blue Gull Booking', 'Personal'), viaTagSetWords('blue.gull')], ['booked via "Blue Gull Booking": new to Personal', 'booked via "Blue Gull Booking": Personal\'s own', "booked via's tag: @blue.gull"]);
+  const writes = pasteWritesOf(paste.rows, placements);
+  assert.deepEqual(newVendorLines(writes), ['new to Personal (1): Blue Gull Booking']);
+  const save = saveWords(writes, []);
+  for (const said of ['1 vendor added to a book', '2 vendors set on a stop', '1 tag set on a vendor']) assert.ok(save.includes(said), `${said} — ${save}`);
+  const ran = recorder();
+  const outcomes = await runPaste(writes, ran.writers, () => undefined, []);
+  assert.deepEqual(ran.calls.map((c) => c[0]), ['createOneOff', 'readOneOffLine', 'addVendor', 'setVendor', 'setVendorTag', 'setRecord']);
+  assert.deepEqual(ran.calls.slice(2, 5), [
+    ['addVendor', 'P', 'Blue Gull Booking'],
+    ['setVendor', { kind: 'routine_line', id: 'line-of-rt-1', instant: atP(SAT, '20:00'), vendorId: 'v-harbor', bookedViaId: 'v-new-1' }],
+    ['setVendorTag', 'v-new-1', 'blue.gull'],
+  ]);
+  assert.deepEqual(outcomes, [{ row: 2, state: 'written', steps: ['stop', 'line', 'viaDirectory', 'vendor', 'viaTag', 'record'] }]);
+  // Added ONCE a save, whichever row or column names it first: a vendor on one row, the booked via on the next.
+  const two = pasteOf([{ ...HOSTEL, Type: 'Ferry desk', 'Start Time': '9:00 AM', Vendor: 'Blue Gull Booking', 'Booked Via': '', 'Booked Via Instagram Tag': '' }, HOSTEL]);
+  const twoWrites = pasteWritesOf(two.rows, placedWith(two, ONE_OFF));
+  assert.deepEqual(newVendorLines(twoWrites), ['new to Personal (1): Blue Gull Booking']);
+  const twoRun = recorder();
+  await runPaste(twoWrites, twoRun.writers, () => undefined, []);
+  assert.deepEqual(twoRun.calls.filter((c) => c[0] === 'addVendor'), [['addVendor', 'P', 'Blue Gull Booking']]);
+  assert.deepEqual(twoRun.calls.filter((c) => c[0] === 'setVendor').map((c) => c[1]), [
+    { kind: 'routine_line', id: 'line-of-rt-1', instant: atP(SAT, '09:00'), vendorId: 'v-new-1' },
+    { kind: 'routine_line', id: 'line-of-rt-1', instant: atP(SAT, '20:00'), vendorId: 'v-harbor', bookedViaId: 'v-new-1' },
+  ]);
+  // Its tag, as the vendor's: a booked via that carries one keeps it — said; the same handle, quiet.
+  const carries = { ...P_CONTEXT, vendors: [HARBOR_V, GULL_V] };
+  const stands = placedWith(pasteOf([{ ...HOSTEL, 'Booked Via Instagram Tag': '@gull.stays' }]), ONE_OFF, carries)[0];
+  if (stands.kind !== 'oneOff') return assert.fail(`placed: ${stands.kind}`);
+  assert.deepEqual([stands.via, stands.viaTag, stands.notWritten.includes(viaTagStandsWords('Blue Gull Booking', 'blue.gull'))], [{ kind: 'own', id: 'v-gull', name: 'Blue Gull Booking' }, null, true]);
+  const same = placedWith(pasteOf([HOSTEL]), ONE_OFF, carries)[0];
+  if (same.kind !== 'oneOff') return assert.fail(`placed: ${same.kind}`);
+  assert.deepEqual([same.viaTag, same.notWritten.some((w) => w.startsWith('Booked Via'))], [null, false]);
+  // Refused on their own cells, in the cells' words.
+  const refusedOf = (typed: Typed): [string, string] => {
+    const r = pasteOf([typed]).rows[0];
+    if (r.kind !== 'refused') return assert.fail(`the row is ${r.kind}`);
+    return [r.head, r.why];
+  };
+  assert.deepEqual(refusedOf({ ...HOSTEL, Vendor: '' }), ['Booked Via', VIA_NEEDS_VENDOR_WORDS]);
+  assert.deepEqual(refusedOf({ ...HOSTEL, 'Booked Via': ' harbor  HOSTEL ' }), ['Booked Via', VIA_IS_VENDOR_WORDS]);
+  assert.deepEqual(refusedOf({ ...HOSTEL, 'Booked Via': '' }), ['Booked Via Instagram Tag', VIA_TAG_NEEDS_VIA_WORDS]);
+  const badTag = readInstagramTag('two words');
+  if (badTag.ok) return assert.fail('a tag with a space is no tag');
+  assert.deepEqual(refusedOf({ ...HOSTEL, 'Booked Via Instagram Tag': 'two words' }), ['Booked Via Instagram Tag', badTag.message]);
+  // ON A STOP WHOSE VENDOR STANDS: the booked via rides its vendor's one write — not written; another said, the same quiet; a tag on a booked via not added, said.
+  const ON_NIGHT: PastePick = { kind: 'plan', plan: 'Night' };
+  const night: Typed = { 'Start Date': '6/13/27', Category: 'Lodging', Entity: 'Personal', Type: 'Night', Vendor: 'Harbor Hostel', 'Booked Via': 'Pier Desk', 'Booked Via Instagram Tag': '@pier.desk' };
+  const other = placedWith(pasteOf([night]), ON_NIGHT)[0];
+  if (other.kind !== 'plan') return assert.fail(`placed: ${other.kind}`);
+  assert.deepEqual([other.vendor, other.via, other.viaTag, other.notWritten], [{ kind: 'none' }, { kind: 'none' }, null, [viaNotWrittenWords('Harbor Hostel', 'Blue Gull Booking'), VIA_TAG_VIA_NOT_ADDED_WORDS]]);
+  assert.equal(viaNotWrittenWords('Harbor Hostel', 'Blue Gull Booking'), 'Booked Via — not written: this stop already has the vendor "Harbor Hostel", booked via "Blue Gull Booking" — the paste does not change a vendor');
+  const quiet = placedWith(pasteOf([{ ...night, 'Booked Via': ' blue gull BOOKING', 'Booked Via Instagram Tag': '' }]), ON_NIGHT)[0];
+  if (quiet.kind !== 'plan') return assert.fail(`placed: ${quiet.kind}`);
+  assert.deepEqual([quiet.via, quiet.notWritten], [{ kind: 'none' }, []]);
+  assert.deepEqual(pasteWritesOf(pasteOf([night]).rows, [other]), [], 'nothing to write');
 });

@@ -326,7 +326,7 @@ const supperPlan = (over: Partial<RoutinePlanInput> = {}): RoutinePlanInput => (
 /** Gull Grill on Harbor Diner — for every day (null) or one day's supper — with its planned items, or none; on the line, or (null) on a plan with none. */
 const gull = (occurrence: string | null, items: string | null, stepId: string | null = 'supper-line'): LedgerVendorRow => ({
   id: `pv-${occurrence ?? 'every'}`, routine_id: stepId === null ? 'supper' : null, step_id: stepId, task_id: null, occurrence_at: occurrence === null ? null : new Date(occurrence), items,
-  vendor: { id: 'v-gull', vendor_name: 'Gull Grill', entity_id: 'P', instagram_tag: null },
+  vendor: { id: 'v-gull', vendor_name: 'Gull Grill', entity_id: 'P', instagram_tag: null }, booked_via_id: null, booked_via: null, // VIA-01 (2026-11-30): booked direct — no booked via
   routine: stepId === null ? { name: 'Harbor Diner', timezone: ZONE } : null,
   step: stepId === null ? null : { activity: 'Harbor Diner', routine_id: 'supper', routine: { name: 'Harbor Diner', timezone: ZONE } },
   task: null,
@@ -548,7 +548,7 @@ test('P2-I6 "+ expense": a recurring row’s ITEMS are its line’s — read by 
   // With a VENDOR too: still the line's — the vendor body carries no items.
   const withGull = expenseValue({ note: 'Supper', vendorName: 'Gull Grill' });
   assert.deepEqual([withGull.lineItems, withGull.items, withGull.vendor], ['Supper', null, { kind: 'new', name: 'Gull Grill' }]);
-  assert.deepEqual(vendorBody(withGull, 'supper-line', 'v-gull'), { kind: 'routine_line', id: 'supper-line', instant: withGull.instant, vendorId: 'v-gull' });
+  assert.deepEqual(vendorBody(withGull, 'supper-line', 'v-gull', null /* VIA-01 (2026-11-30): booked direct — no bookedViaId */), { kind: 'routine_line', id: 'supper-line', instant: withGull.instant, vendorId: 'v-gull' });
   // A charge on a recurring row (no START TIME): the line's too.
   const charge = expenseValue({ time: '', end: '', note: 'Supper' });
   assert.deepEqual([charge.allDay, charge.lineItems, charge.items], [true, 'Supper', null]);
@@ -572,7 +572,7 @@ test('P2-I6 "+ expense": a recurring row’s ITEMS are its line’s — read by 
   const oneTime = (over: Partial<ExpenseDraft>) => ({ recurring: ONE_TIME_WORDS, frequency: '', ...over });
   assert.deepEqual(expense(oneTime({ note: 'Supper' })), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS });
   const once = expenseValue(oneTime({ note: 'Supper', vendorName: 'Gull Grill' }));
-  assert.deepEqual([once.items, once.lineItems, 'items' in oneOffBody(once).lines[0], vendorBody(once, 'supper-line', 'v-gull').items], ['Supper', null, false, 'Supper']);
+  assert.deepEqual([once.items, once.lineItems, 'items' in oneOffBody(once).lines[0], vendorBody(once, 'supper-line', 'v-gull', null /* VIA-01 (2026-11-30): booked direct — no bookedViaId */).items], ['Supper', null, false, 'Supper']);
   const recordedOnce = expenseValue(oneTime({ note: 'Supper' }), MIDWEEK);
   assert.deepEqual([recordedOnce.note, recordedOnce.items, recordedOnce.lineItems], ['Supper', null, null]);
   // In the source: the vendor's reading a one-time row's, the record's where a record is taken, the line's after both.
@@ -591,7 +591,7 @@ test('P2-I6 "+ expense": a recurring row’s ITEMS are its line’s — read by 
 test('P2-I7 what did not move: the frame asks and saves through the rule as before (LedgerSection’s dayCellAsk line, cellSaves.ts), "+ expense" sends its one create body, the paste writes ITEMS with its vendor — none of them knows the line’s ITEMS; the rule reads itemsOnLine in its three places', () => {
   for (const file of [FORM, SECTION, SAVES, PASTE]) assert.doesNotMatch(code(file), /\blineItems\b|\bitemsOnLine\b|\bitemsAt\b/, `${file} knows nothing of the line’s ITEMS`);
   assert.equal(count(code(FORM), 'await createOneOff(oneOffBody(v));'), 1, '"+ expense": the one create body');
-  assert.equal(count(code(FORM), 'const setAnswer = await setVendor(vendorBody(v, line.value.lineId, onStop));'), 1, 'the one vendor write');
+  assert.equal(count(code(FORM), 'const setAnswer = await setVendor(vendorBody(v, line.value.lineId, onStop, viaOnStop));'), 1, 'the one vendor write'); // VIA-01 (2026-11-30): the one vendor write carries the booked via
   assert.equal(count(code(SECTION), 'const day = dayCellAsk(row, editing[row.key], at.column, typed);'), 1, 'the frame asks as it did');
   const rules = code(LEDGER_RULES);
   assert.equal(count(rules, 'export const itemsOnLine = ('), 1);

@@ -106,6 +106,6 @@ test('R8 in the source: SHEET-03’s refusal and its words are gone; `until` rea
   assert.ok(route.includes("if (v === null || v === undefined || v === '') return { value: null, error: null };"), "'' read as none");
   // The form, the paste and the cell, as they were.
   assert.ok(code(FORM).includes("case 'endDate': return <ColumnBox column=\"endDate\" value={draft.endDate} onChange={set('endDate')} />;"), 'END DATE a box on every row');
-  assert.ok(code(PASTE).includes("end: '', tag: '', notes: '', recurring: 'one-time', frequency: '',"), 'the paste’s drafts one-time');
+  assert.ok(code(PASTE).includes("end: '', tag: '', viaTag: '', notes: '', recurring: 'one-time', frequency: '',"), 'the paste’s drafts one-time'); // VIA-01 (2026-11-30): the paste hands the booked via's tag blank too — set LAST, as the vendor's
   assert.match(rules, /if \(!editing\.once && \(column === 'book' \|\| column === 'endDate' \|\| \(column === 'subAccountName' && editing\.lineId === null\)\)\) return \{ refusal: REPEATING_WHOLE_WORDS\(editing\.routineName, headWordOf\(column\)\) \};/, 'on a day of a repeating plan, END DATE the whole plan’s');
 });
