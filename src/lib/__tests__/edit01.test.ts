@@ -115,7 +115,7 @@ test('E1 the input’s `once`: each routine’s id → rruleHelpers.ts isOnceRRu
   const a = code(ANSWER);
   assert.match(a, /import \{ instantToZoned \} from '@\/lib\/time'; import \{ isOnceRRule \} from '@\/lib\/operations\/rruleHelpers';/, 'imported on a line that stood — the two lines the registry cites below hold');
   assert.match(a, /locations: new Map\(roles\.map\(\(r\) => \[r\.id, locationClassOf\(r\.location_class, `routine \$\{r\.id\}`\)\]\)\),\n\s*subAccounts,\n\s*once: new Map\(routineInputs\.map\(\(r\): \[string, boolean\] => \[r\.id, isOnceRRule\(r\.scheduleRrule\)\]\)\),/);
-  assert.equal((a.match(/\.findMany\(|\.findFirst\(/g) ?? []).length, 8, 'the eight reads — the stays read gone, none added'); // ROWPLACE-01 (2026-11-30): 9, 'the nine reads as they were', until then
+  assert.equal((a.match(/\.findMany\(|\.findFirst\(/g) ?? []).length, 9, 'the answer’s eight reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8, 'the eight reads — the stays read gone, none added', until then · ROWPLACE-01 (2026-11-30): 9, 'the nine reads as they were', until then
   assert.match(thrown(() => ledgerOf(input({ once: new Map([...ONCE].filter(([id]) => id !== 'lunch')) }))), /^ledger: line line:lunch-line:\S+ is of routine lunch, whether it is a one-off was not read$/);
   assert.match(code(SHEET_RULES), /readonly once: ReadonlyMap<string, boolean>;/);
 });

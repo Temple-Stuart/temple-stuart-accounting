@@ -153,7 +153,7 @@ test('2 the ledger (SHEET-02 (2026-11-29): PLANNED MIN left the sheet — the ro
   assert.match(route, /import \{ plannedMinutesOf \} from '@\/lib\/operations\/supersession';/); // SUPERSEDE-01a (2026-11-07): the leaf is the one door
   assert.equal((route.match(/plannedMinutesOf\(/g) ?? []).length, 2, 'the answer function applies the rule; it restates nothing');
   // READS-01b (2026-11-07): the nine queries are the gate's users read, still on the route, and the eight the answer function runs — no new query.
-  assert.equal((route.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'the times ride the record include — no query was added for them'); // ROWPLACE-01 (2026-11-30): eight — the stays read gone · COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; eight until then
+  assert.equal((route.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'the times ride the record include — no query was added for them; the ninth is ALL’s (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then · ROWPLACE-01 (2026-11-30): eight — the stays read gone · COALEVELS-01 (2026-11-27): nine — the caller's active sub-accounts joined the eight; eight until then
   assert.equal((code(ROUTE).match(/prisma\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 1, 'the route reads the users row and nothing else');
   for (const f of [ROUTE, ANSWER]) assert.doesNotMatch(code(f), /start_time\.|end_time\.|getUTCHours|toISOString\(\)\.slice\(11, 16\)\) -/, `no arithmetic on the times in ${f}`);
   // The pure half: the row copies the figure; the words say what it is now.

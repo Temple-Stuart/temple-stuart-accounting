@@ -392,9 +392,9 @@ const thrown = (run: () => unknown): string => { try { run(); } catch (error) { 
 test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id and the booked via’s id, name and own tag — the same read, no query added (ledgerAnswer.ts keeps its 185 lines, the registry’s :42 and :43); a row’s BOOKED VIA and its tag are its vendor row’s at the row’s own grain — every night’s, or one night’s alone — its editing entry names it, a recorded night reads it too; booked direct, none ("—"); a vendor row read without its booked via, or naming one the read did not carry, is thrown by name', () => {
   const a = code(ANSWER);
   assert.equal(count(a, 'vendor: { select: { id: true, vendor_name: true, entity_id: true, instagram_tag: true } }, booked_via_id: true, booked_via: { select: { id: true, vendor_name: true, instagram_tag: true } },'), 1, 'beside the vendor, in the one read');
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'eight reads, as before');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'eight reads, as before, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then
   const lines = linesOf(ANSWER);
-  assert.equal(lines.length, 185);
+  assert.equal(lines.length, 197); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then
   assert.match(lines[41], /start_time: true, end_time: true/, ':42');
   assert.match(lines[42], /duration_minutes: true/, ':43');
   assert.match(lines[87], /booked_via_id: true, booked_via: \{ select: \{ id: true, vendor_name: true, instagram_tag: true \} \},/, ':88');

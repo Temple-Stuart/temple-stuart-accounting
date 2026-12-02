@@ -305,9 +305,9 @@ test('P2-A4 the answer reads each routine’s place with its role and its Locati
   assert.ok(a.includes('db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }),'), 'the roles read selects place'); // ITEMS-01 (2026-12-01): and each active line's id and its own ITEMS, in the same read — `place: true } }` until then
   assert.ok(a.includes('places: new Map(roles.map((r): [string, string | null] => [r.id, r.place])),'), 'every routine’s place, handed to the rule');
   assert.doesNotMatch(a, /operations_stays|stayRowOf|stayRows|stays:/, 'no stays read, none handed in');
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'eight reads');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'eight reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then
   assert.match(a, /type Db = Pick<PrismaClient, 'entities' \| 'chart_of_accounts' \| 'chart_of_sub_accounts' \| 'operations_routines' \| 'planned_item_vendors' \| 'operations_stop_records' \| 'planned_item_links'>;/);
-  assert.equal(linesOf(ANSWER).length, 185, 'the file’s length — no line the registry cites moved');
+  assert.equal(linesOf(ANSWER).length, 197, 'the file’s length — no line the registry cites moved'); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then
   assert.match(linesOf(ANSWER)[41], /start_time: true, end_time: true/, ':42');
   assert.match(linesOf(ANSWER)[42], /duration_minutes: true/, ':43');
   const RECORD_ROW = {
