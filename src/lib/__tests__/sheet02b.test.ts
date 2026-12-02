@@ -197,8 +197,8 @@ test('T3 FREQUENCY on a one-off: a Tuesday row with weekly Thu is refused by nam
   assert.deepEqual(refused.result, { ok: false, words: FREQUENCY_SKIPS_DAY_WORDS('weekly · Thu', '2027-04-06') });
   assert.deepEqual(refused.sent, [], 'nothing sent');
   // Weekly Tue: the routines PATCH, as SHEET-02 made it.
-  const body = { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=12;BYMINUTE=30;BYSECOND=0', start_time: '12:30', end_time: '13:30', end_date: null, name: 'Lunch' };
-  assert.deepEqual(planCellWrite(LUNCH, L, 'frequency', 'FREQ=WEEKLY;BYDAY=TU'), { ok: true, write: { to: 'plan', routineId: 'lunch', body, type: 'Lunch' } });
+  const body = { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=12;BYMINUTE=30;BYSECOND=0', start_time: '12:30', end_time: '13:30', end_date: null, name: 'Lunch · 2027-04-06 12:30' }; // PLANNAME-02 (2026-12-02): the one-off's TYPE, day and time — 'Lunch', its TYPE, until then
+  assert.deepEqual(planCellWrite(LUNCH, L, 'frequency', 'FREQ=WEEKLY;BYDAY=TU'), { ok: true, write: { to: 'plan', routineId: 'lunch', body, name: 'Lunch · 2027-04-06 12:30' } }); // PLANNAME-02 (2026-12-02): the name sent — `type: 'Lunch'` until then
   const saved = await standIn([[200, { routine: { id: 'lunch' } }]], () => savePlanCell(LUNCH, L, 'frequency', 'FREQ=WEEKLY;BYDAY=TU'));
   assert.deepEqual(saved.result, { ok: true });
   assert.deepEqual(saved.sent, [{ url: '/api/operations/routines/lunch', method: 'PATCH', body }], 'one PATCH, its body as before');
@@ -231,7 +231,7 @@ test('T3 FREQUENCY on a one-off: a Tuesday row with weekly Thu is refused by nam
 
 test('T4 a charge and a timed row in Tokyo: the charge repeats at its midnight on its own day, sends no time — monthly on the 15th from the 29th refused; the late evening and the morning fall on Tuesday, read in their zone, not UTC', async () => {
   const M = planOf(MEMBERSHIP);
-  assert.deepEqual(planCellWrite(MEMBERSHIP, M, 'frequency', 'FREQ=MONTHLY;BYMONTHDAY=29'), { ok: true, write: { to: 'plan', routineId: 'membership', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=MONTHLY;BYMONTHDAY=29;BYHOUR=0;BYMINUTE=0;BYSECOND=0', end_date: null, name: 'Gym Membership' }, type: 'Gym Membership' } }, 'a charge: no start, no end');
+  assert.deepEqual(planCellWrite(MEMBERSHIP, M, 'frequency', 'FREQ=MONTHLY;BYMONTHDAY=29'), { ok: true, write: { to: 'plan', routineId: 'membership', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=MONTHLY;BYMONTHDAY=29;BYHOUR=0;BYMINUTE=0;BYSECOND=0', end_date: null, name: 'Gym Membership · 2027-04-29' }, name: 'Gym Membership · 2027-04-29' } }, 'a charge: no start, no end — named for its day alone'); // PLANNAME-02 (2026-12-02): `name: 'Gym Membership'` and `type: 'Gym Membership'` until then
   assert.ok(planCellWrite(MEMBERSHIP, M, 'frequency', 'FREQ=WEEKLY;BYDAY=TH').ok, 'Thursday the 29th, weekly Thu');
   assert.deepEqual(planCellWrite(MEMBERSHIP, M, 'frequency', 'FREQ=MONTHLY;BYMONTHDAY=15'), { ok: false, words: 'monthly · 15th does not fall on 2027-04-29 — this row\'s record and vendor sit on that day; pick a frequency that does' });
   const nothing = await standIn([], () => savePlanCell(MEMBERSHIP, M, 'frequency', 'FREQ=MONTHLY;BYMONTHDAY=15'));
@@ -239,7 +239,7 @@ test('T4 a charge and a timed row in Tokyo: the charge repeats at its midnight o
   // The late evening (23:30 Tuesday in Tokyo — 14:30 that day in UTC) and the morning (06:30 Tuesday in Tokyo — Monday evening in UTC).
   const D = planOf(DINNER);
   const dinner = planCellWrite(DINNER, D, 'frequency', 'FREQ=WEEKLY;BYDAY=TU');
-  assert.deepEqual(dinner, { ok: true, write: { to: 'plan', routineId: 'dinner', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=23;BYMINUTE=30;BYSECOND=0', start_time: '23:30', end_time: '23:55', end_date: null, name: 'Dinner' }, type: 'Dinner' } });
+  assert.deepEqual(dinner, { ok: true, write: { to: 'plan', routineId: 'dinner', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=23;BYMINUTE=30;BYSECOND=0', start_time: '23:30', end_time: '23:55', end_date: null, name: 'Dinner · 2027-04-06 23:30' }, name: 'Dinner · 2027-04-06 23:30' } }); // PLANNAME-02 (2026-12-02): `name: 'Dinner'` and `type: 'Dinner'` until then
   assert.deepEqual(planCellWrite(DINNER, D, 'frequency', 'FREQ=WEEKLY;BYDAY=WE'), { ok: false, words: FREQUENCY_SKIPS_DAY_WORDS('weekly · Wed', '2027-04-06') });
   const G = planOf(MORNING);
   assert.ok(planCellWrite(MORNING, G, 'frequency', 'FREQ=WEEKLY;BYDAY=TU').ok, 'the morning: Tuesday in its zone');

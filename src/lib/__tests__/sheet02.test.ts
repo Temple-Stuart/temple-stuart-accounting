@@ -498,15 +498,15 @@ test('P3-T2 RECURRING on a one-off: one-time or recurring — "recurring" opens 
   assert.match(b, /case 'frequency': return <FrequencyBox value=\{value\} onChange=\{onChange\} onKeyDown=\{onKeyDown\} onBlur=\{onBlur\} autoFocus=\{autoFocus\} \/>;/);
 });
 
-test('P3-T3 FREQUENCY’s Enter on a one-off: the routines PATCH { cadence_mode custom, its compiled rule, the row’s START and END TIME when it has them, end_date null, its TYPE } — the route’s own compile reads it, a timed one and a charge; a charge sends no time and the route makes it repeat by its all-day rule', () => {
+test('P3-T3 FREQUENCY’s Enter on a one-off: the routines PATCH { cadence_mode custom, its compiled rule, the row’s START and END TIME when it has them, end_date null, its name — its TYPE, day and time (re-pointed by PLANNAME-02, 2026-12-02: its TYPE until then) } — the route’s own compile reads it, a timed one and a charge; a charge sends no time and the route makes it repeat by its all-day rule', () => {
   const L = planOf(LUNCH);
   const weekly = planCellWrite(LUNCH, L, 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH');
-  assert.deepEqual(weekly, { ok: true, write: { to: 'plan', routineId: 'lunch', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=12;BYMINUTE=30;BYSECOND=0', start_time: '12:30', end_time: '13:30', end_date: null, name: 'Lunch' }, type: 'Lunch' } });
+  assert.deepEqual(weekly, { ok: true, write: { to: 'plan', routineId: 'lunch', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=12;BYMINUTE=30;BYSECOND=0', start_time: '12:30', end_time: '13:30', end_date: null, name: 'Lunch · 2027-04-06 12:30' }, name: 'Lunch · 2027-04-06 12:30' } }); // PLANNAME-02 (2026-12-02): the one-off's TYPE, day and time, sent and carried — `name: 'Lunch'` and `type: 'Lunch'`, its TYPE, until then
   assert.deepEqual(planCellWrite(LUNCH, L, 'frequency', 'FREQ=WEEKLY'), { ok: false, words: (frequencyRuleOf('FREQ=WEEKLY', '12:30', LUNCH.day) as { ok: false; words: string }).words }, 'refused before any write, in the compiler’s words');
   const T = planOf(TICKET);
   assert.ok(T.once && TICKET.id === null && TICKET.allDay, 'a one-off charge');
   const monthly = planCellWrite(TICKET, T, 'frequency', 'FREQ=MONTHLY;BYMONTHDAY=10');
-  assert.deepEqual(monthly, { ok: true, write: { to: 'plan', routineId: 'ticket', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=MONTHLY;BYMONTHDAY=10;BYHOUR=0;BYMINUTE=0;BYSECOND=0', end_date: null, name: 'Ferry Ticket' }, type: 'Ferry Ticket' } }, 'a charge: no start time, no end time');
+  assert.deepEqual(monthly, { ok: true, write: { to: 'plan', routineId: 'ticket', body: { cadence_mode: 'custom', custom_rrule: 'FREQ=MONTHLY;BYMONTHDAY=10;BYHOUR=0;BYMINUTE=0;BYSECOND=0', end_date: null, name: 'Ferry Ticket · 2027-04-10' }, name: 'Ferry Ticket · 2027-04-10' } }, 'a charge: no start time, no end time — named for its day alone'); // PLANNAME-02 (2026-12-02): `name: 'Ferry Ticket'` and `type: 'Ferry Ticket'` until then
   // The route's own compile over each body, as the PATCH calls it (its effective start date and start time): the rule comes back as sent.
   if (!weekly.ok || weekly.write.to !== 'plan' || !monthly.ok || monthly.write.to !== 'plan') return assert.fail('two plan writes');
   assert.equal(compileFormToRRule({ ...weekly.write.body, start_date: '2027-04-06', start_time: '12:30' } as unknown as RoutineForm), weekly.write.body.custom_rrule);
@@ -521,8 +521,8 @@ test('P3-T3 FREQUENCY’s Enter on a one-off: the routines PATCH { cadence_mode 
   assert.match(patch, /const dateMoved = isOnceRRule\(existing\.schedule_rrule\) && isOnceRRule\(nextRrule\) && /);
 });
 
-test('P3-T4 a name another plan holds: the routines PATCH’s 409 on name said by the row’s TYPE — "a plan named … exists — rename this row’s TYPE first"; every other refusal the route’s own words; the other writers’ answers as they were', async () => {
-  assert.equal(planNameTakenWords('Lunch'), 'a plan named "Lunch" exists — rename this row\'s TYPE first');
+test('P3-T4 a name another plan holds: the routines PATCH’s 409 on name said by the name sent (re-pointed by PLANNAME-02, 2026-12-02: by the row’s TYPE until then) — "a plan named … exists — rename this row’s TYPE first"; every other refusal the route’s own words; the other writers’ answers as they were', async () => {
+  assert.equal(planNameTakenWords('Lunch · 2027-04-06 12:30'), 'a plan named "Lunch · 2027-04-06 12:30" exists — rename this row\'s TYPE first'); // PLANNAME-02 (2026-12-02): the name sent — the row's TYPE, 'Lunch', until then
   const taken: readonly [number, unknown] = [409, { error: 'Duplicate', field: 'name', message: 'a routine with this name already exists' }];
   const write = planCellWrite(LUNCH, planOf(LUNCH), 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH');
   if (!write.ok || write.write.to !== 'plan') return assert.fail('a plan write');
@@ -539,15 +539,15 @@ test('P3-T4 a name another plan holds: the routines PATCH’s 409 on name said b
   assert.deepEqual((await standIn([race], () => savePlanCell(LUNCH, planOf(LUNCH), 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH'))).result, { ok: false, words: 'a made-up race on the clock' });
   run = await standIn([[200, { routine: { id: 'lunch' } }]], () => makePlan('lunch', body));
   assert.deepEqual(run.result, { ok: true });
-  // Through the sheet's own save: the taken name said by the row's TYPE.
+  // Through the sheet's own save: the taken name said by the name sent (PLANNAME-02, 2026-12-02 — by the row's TYPE until then).
   const saved = await standIn([taken], () => savePlanCell(LUNCH, planOf(LUNCH), 'frequency', 'FREQ=WEEKLY;BYDAY=TU,TH'));
-  assert.deepEqual(saved.result, { ok: false, words: planNameTakenWords('Lunch') });
+  assert.deepEqual(saved.result, { ok: false, words: planNameTakenWords('Lunch · 2027-04-06 12:30') }); // PLANNAME-02 (2026-12-02): said by the name sent — the row's TYPE, 'Lunch', until then
   // Every other writer reads its refusal as it always did — the words alone.
   const other = await standIn([taken], () => patchRoutine('lunch', { name: 'Lunch' }));
   assert.deepEqual(other.result, { ok: false, words: 'a routine with this name already exists' });
   const w = code(WRITERS);
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
-  assert.match(code(CELL_SAVES), /case 'plan': \{ const made = await makePlan\(write\.routineId, write\.body\); return made\.ok \? \{ ok: true \} : \{ ok: false, words: made\.nameTaken \? planNameTakenWords\(write\.type\) : made\.words \}; \}/);
+  assert.match(code(CELL_SAVES), /case 'plan': \{ const made = await makePlan\(write\.routineId, write\.body\); return made\.ok \? \{ ok: true \} : \{ ok: false, words: made\.nameTaken \? planNameTakenWords\(write\.name\) : made\.words \}; \}/); // PLANNAME-02 (2026-12-02): write.name, the name sent — write.type until then
 });
 
 test('P3-T5 on a day of a repeating plan RECURRING and FREQUENCY open and ask which days (ROW-02, 2026-11-30 — refused in REPEATING_ROW_WORDS until then); handed to the write as a one-off’s they are its error, as every plan cell is; on a row with no plan, in its entry’s words', () => {
