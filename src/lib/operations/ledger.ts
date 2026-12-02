@@ -3135,7 +3135,7 @@ export const recurringNextColumn = (typed: string): 'frequency' | null => {
   if (typed === ONE_TIME_WORDS) return null;
   throw new Error(`ledger: RECURRING is one-time or recurring — not ${JSON.stringify(typed)}`);
 };
-/** A FREQUENCY whose TYPE another plan holds — the routines PATCH's 409 on the name, said by the row's TYPE (Alex's words). */
+/** A FREQUENCY whose name another routine holds — the routines PATCH's 409 on the name, said by the name sent (Alex's words). PLANNAME-02 (2026-12-02): the name FREQUENCY sends — the one-off's TYPE, day and time; the row's TYPE until then. */
 export const planNameTakenWords = (type: string): string => `a plan named "${type}" exists — rename this row's TYPE first`;
 /** What FREQUENCY reaches on a one-off: the routine itself, from its day on. */
 export const FREQUENCY_REACH_WORDS = 'this one-off becomes a plan that repeats from its day, with no end — "this day and every day after" ends it; its record and vendor stay on its day';
@@ -3316,8 +3316,8 @@ export type PlanCellWrite =
   | { readonly to: 'type'; readonly routineId: string; readonly name: string; readonly lineId: string; readonly activity: string; readonly nameBack: string }
   | { readonly to: 'tag'; readonly vendorId: string; readonly tag: string }
   | { readonly to: 'items'; readonly address: PlanVendorAddress; readonly vendorId: string; readonly items: string }
-  /** SHEET-02 (2026-11-29) (PART 3): a one-off made a plan — the routines PATCH with FREQUENCY's body; a name another plan holds is said by the row's TYPE (planNameTakenWords). */
-  | { readonly to: 'plan'; readonly routineId: string; readonly body: PlanRoutineBody; readonly type: string } | { readonly to: 'split'; readonly routineId: string; readonly day: string; readonly reach: 'day' | 'after'; readonly change: DaySplitChange | null }; // ROW-02 (2026-11-30): a day of a repeating plan split off — the cell's own write wrapped with its day and reach (the routines PATCH's split)
+  /** SHEET-02 (2026-11-29) (PART 3): a one-off made a plan — the routines PATCH with FREQUENCY's body; a name another routine holds is said by the name sent (planNameTakenWords). PLANNAME-02 (2026-12-02): `name`, the name sent — `type`, the row's TYPE, until then. */
+  | { readonly to: 'plan'; readonly routineId: string; readonly body: PlanRoutineBody; readonly name: string } | { readonly to: 'split'; readonly routineId: string; readonly day: string; readonly reach: 'day' | 'after'; readonly change: DaySplitChange | null }; // ROW-02 (2026-11-30): a day of a repeating plan split off — the cell's own write wrapped with its day and reach (the routines PATCH's split)
 /** A plan cell's text, read: its write — or refused in the rule's words, before any write. */
 export type PlanCellRead = { readonly ok: true; readonly write: PlanCellWrite } | { readonly ok: false; readonly words: string };
 /** The one-off's name as "+ expense" and the paste give it: its TYPE, its day, its clock — none on a charge on its date. */
@@ -3454,7 +3454,7 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (dayLongOneOff(row)) return { ok: false, words: FREQUENCY_DAY_LONG_WORDS(row.endDay, endOf(row)) };
       // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a one-off made a plan — FREQUENCY's rule compiled at the row's clock (a charge's, ALL_DAY_CLOCK) and its day; the
       // routines PATCH's own compile reads it (cadence_mode custom), with the row's START and its END TIME when it has them (a charge, neither: the
-      // route's all-day rule), no end — it repeats until "this day and every day after" ends it — and the row's TYPE for its name.
+      // route's all-day rule), no end — it repeats until "this day and every day after" ends it — and its name: PLANNAME-02 (2026-12-02), PLANNAME-01's for a plan from its day at its clock (oneOffNameOf — TYPE · day · time, its day alone on a charge), a one-off's own since PASTE-02b; the row's TYPE until then.
       const at = charge ? clockWords(ALL_DAY_CLOCK) : clock;
       if (at === null) throw new Error(`ledger: the one-off ${row.key} is timed and holds no START — its FREQUENCY has no clock to repeat at`);
       const compiled = frequencyRuleOf(typed, at, row.day);
@@ -3463,7 +3463,8 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       if (firstRuleDay(compiled.rule, row.day, editing.zone) !== row.day) return { ok: false, words: FREQUENCY_SKIPS_DAY_WORDS(frequencyWords(compiled.rule, row.day), row.day) };
       const end = endOf(row);
       const timed: PlanRoutineBody = charge ? {} : end === null ? { start_time: at } : { start_time: at, end_time: end };
-      return { ok: true, write: { to: 'plan', routineId: editing.routineId, body: { cadence_mode: 'custom', custom_rrule: compiled.rule, ...timed, end_date: null, name: row.description }, type: row.description } };
+      const name = oneOffNameOf(row.description, row.day, clock);
+      return { ok: true, write: { to: 'plan', routineId: editing.routineId, body: { cadence_mode: 'custom', custom_rrule: compiled.rule, ...timed, end_date: null, name }, name } };
     }
     default: throw new Error(`ledger: ${headWordOf(column)} is no plan cell — its write is the record's or the vendor box's`);
   }
