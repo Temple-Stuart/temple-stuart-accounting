@@ -46,7 +46,7 @@ test('R1 a recurring row with END DATE: `until` is it — the plan’s last day;
   assert.equal(v.minutes, 60, 'END TIME read on its own day');
   const body = oneOffBody(v);
   assert.deepEqual([body.start_date, body.end_date, body.cadence_mode, body.custom_rrule], [MON, '2027-03-10', 'custom', v.rule]);
-  assert.equal(body.name, 'Harbor Diner', 'a plan keeps its bare TYPE for its name');
+  assert.equal(body.name, 'Harbor Diner · 2027-03-01 19:30', 'a plan is named as a one-off is — its TYPE, its START DATE and its START TIME'); // PLANNAME-01 (2026-12-02): 'Harbor Diner' until then — its bare TYPE
 });
 
 test('R2 END DATE blank on a recurring row: `until` null — a plan with no end; the create body’s end_date \'\', as before', () => {

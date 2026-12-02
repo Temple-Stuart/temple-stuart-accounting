@@ -569,7 +569,7 @@ test('P3-T6 the "+ expense" row: RECURRING (one-time first) and FREQUENCY after 
   assert.ok(weekly.ok);
   assert.equal(weekly.value.rule, 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=12;BYMINUTE=30;BYSECOND=0');
   const body = oneOffBody(weekly.value);
-  assert.deepEqual([body.name, body.cadence_mode, body.days, body.custom_rrule, body.start_date, body.end_date, body.start_time, body.end_time, body.byhour, body.byminute, body.role], ['Lunch', 'custom', 'custom', 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=12;BYMINUTE=30;BYSECOND=0', '2027-04-06', '', '12:30', '13:30', '12', '30', 'place'], 'its bare TYPE, the rule through the custom path, its START DATE, no end, its START and END TIME');
+  assert.deepEqual([body.name, body.cadence_mode, body.days, body.custom_rrule, body.start_date, body.end_date, body.start_time, body.end_time, body.byhour, body.byminute, body.role], ['Lunch · 2027-04-06 12:30', 'custom', 'custom', 'FREQ=WEEKLY;BYDAY=TU;BYHOUR=12;BYMINUTE=30;BYSECOND=0', '2027-04-06', '', '12:30', '13:30', '12', '30', 'place'], 'named as a one-off is, the rule through the custom path, its START DATE, no end, its START and END TIME'); // PLANNAME-01 (2026-12-02): its TYPE, its START DATE and its START TIME — 'Lunch', its bare TYPE, until then
   assert.deepEqual(body.lines, [{ activity: 'Lunch', budget_amount: '18.00', coa_code: '6150' }]);
   assert.equal(compileFormToRRule(body), body.custom_rrule, 'the create route’s own compile reads it back');
   assert.deepEqual(read({ recurring: 'recurring', frequency: 'FREQ=WEEKLY;BYDAY=TU' }), { ok: false, field: 'end', message: END_TIME_REQUIRED_WORDS }, 'no END TIME: refused before any write, in the route’s words');
