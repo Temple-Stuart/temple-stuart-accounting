@@ -1640,8 +1640,8 @@ export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
     case 'went': return wentCellWords(row);
     case 'stars': return starsCellWords(row.rating);
     case 'budget': return budgetCellWords(row.cents);
-    case 'coversFrom': return row.covers === null ? BLANK : row.covers.from; // SHEET-03 (2026-11-29): a booking's days, DAYS and DAILY COST — "—" on a row that covers nothing
-    case 'coversTo': return row.covers === null ? BLANK : row.covers.to;
+    case 'coversFrom': { const covers = rowCoversOf(row); return covers === null ? BLANK : covers.from; } // RECUR-03 (2026-12-02): what the row covers (rowCoversOf) — a booking's days, a day of a repeating plan its own · SHEET-03 (2026-11-29): a booking's days, DAYS and DAILY COST — "—" on a row that covers nothing
+    case 'coversTo': { const covers = rowCoversOf(row); return covers === null ? BLANK : covers.to; }
     case 'days': return daysCellWords(row);
     case 'dailyCost': return budgetCellWords(dailyCostCentsOf(row));
     case 'actual': return actualCellWords(row);
@@ -1729,9 +1729,9 @@ export function sortKeyOf(row: LedgerSheetRow, column: LedgerColumn): SortKey {
     case 'went': return text(wentOf(row));
     case 'stars': return num(row.rating);
     case 'budget': case 'actual': case 'variance': case 'match': case 'dailyCost': return num(cellCentsOf(row, column));
-    case 'coversFrom': return text(row.covers === null ? null : row.covers.from); // SHEET-03 (2026-11-29): by the day; DAYS as a number
-    case 'coversTo': return text(row.covers === null ? null : row.covers.to);
-    case 'days': return num(coversDaysOf(row));
+    case 'coversFrom': { const covers = rowCoversOf(row); return text(covers === null ? null : covers.from); } // RECUR-03 (2026-12-02): what the row covers (rowCoversOf) · SHEET-03 (2026-11-29): by the day; DAYS as a number
+    case 'coversTo': { const covers = rowCoversOf(row); return text(covers === null ? null : covers.to); }
+    case 'days': { const covers = rowCoversOf(row); return num(covers === null ? null : covers.days); }
     case 'underOver': return text(row.varianceCents === null ? null : varianceSignWords(row.varianceCents));
     case 'description': return text(descriptionOf(row));
     case 'notes': return text(row.notes);
@@ -2066,9 +2066,9 @@ export const LEDGER_CSV: Readonly<Record<LedgerColumn, (row: LedgerSheetRow) => 
   stars: (row) => row.rating === null ? '' : String(row.rating),
   budget: (row) => csvMoney(row.cents),
   // SHEET-03 (2026-11-29): a booking's days, DAYS and DAILY COST — a null is an EMPTY field.
-  coversFrom: (row) => row.covers === null ? '' : row.covers.from,
-  coversTo: (row) => row.covers === null ? '' : row.covers.to,
-  days: (row) => { const days = coversDaysOf(row); return days === null ? '' : String(days); },
+  coversFrom: (row) => { const covers = rowCoversOf(row); return covers === null ? '' : covers.from; }, // RECUR-03 (2026-12-02): what the row covers (rowCoversOf), as its cells say it
+  coversTo: (row) => { const covers = rowCoversOf(row); return covers === null ? '' : covers.to; },
+  days: (row) => { const covers = rowCoversOf(row); return covers === null ? '' : String(covers.days); },
   dailyCost: (row) => csvMoney(dailyCostCentsOf(row)),
   actual: (row) => csvMoney(row.actualCents),
   variance: (row) => csvMoney(row.varianceCents),
@@ -2837,8 +2837,8 @@ export const isTypedColumn = (column: LedgerColumn): column is TypedColumn => (T
 export const NEVER_OPENS_WORDS: Readonly<Record<Exclude<LedgerColumn, TypedColumn>, string>> = {
   day: `worked out from ${headWordOf('date')}`,
   account: `worked out from the codes of ${headWordOf('location')}, ${headWordOf('accountName')}, ${headWordOf('book')} and ${headWordOf('subAccountName')}`,
-  days: `worked out — ${headWordOf('coversTo')} less ${headWordOf('coversFrom')}`, // SHEET-03 (2026-11-29): a booking's nights and its price a night, in the sheet's order
-  dailyCost: `worked out — ${headWordOf('budget')} ÷ ${headWordOf('days')}`,
+  days: `worked out — ${headWordOf('coversTo')} less ${headWordOf('coversFrom')}; on a recurring row 1, its own day`, // RECUR-03 (2026-12-02): and a recurring row's — its own day · SHEET-03 (2026-11-29): a booking's nights and its price a night, in the sheet's order
+  dailyCost: `worked out — ${headWordOf('budget')} ÷ ${headWordOf('days')}; on a recurring row its ${headWordOf('budget')}`,
   variance: `worked out — ${headWordOf('actual')} less ${headWordOf('budget')}`,
   match: `the postings linked in Books — changed by its "${LINK_WORDS}"`,
   underOver: `worked out from the sign of ${headWordOf('variance')}`,
@@ -2878,7 +2878,7 @@ export function cellOpens(column: TypedColumn, row: LedgerSheetRow, recording: L
   if (column === 'bookedVia') return { refusal: editing.vendor === null ? VIA_NEEDS_VENDOR_WORDS : !editing.once && editing.vendor.every ? REPEATING_ROW_WORDS(editing.routineName) : null };
   if (column === 'bookedViaTag') return { refusal: editing.vendor === null || editing.vendor.via === null ? VIA_TAG_NEEDS_VIA_WORDS : null };
   if (column === 'description') return { refusal: itemsWritesRecord(row, recording) || itemsOnLine(row, editing) ? null : editing.vendor === null ? ITEMS_CELL_NO_VENDOR_WORDS : !editing.once && editing.vendor.every ? REPEATING_ROW_WORDS(editing.routineName) : null }; // ITEMS-01 (Alex, 2026-12-01): ITEMS that are the line's open — a repeating plan's day asks which days (dayCellAsk); a one-off writes its line
-  if (!editing.once && (column === 'book' || column === 'endDate' || (column === 'subAccountName' && editing.lineId === null))) return { refusal: REPEATING_WHOLE_WORDS(editing.routineName, headWordOf(column)) }; if (!editing.once && (column === 'coversFrom' || column === 'coversTo')) return { refusal: REPEATING_ROW_WORDS(editing.routineName) }; // ROW-02 (Alex, 2026-11-29): START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY open on a day of a repeating plan and ask which days (dayCellAsk); END DATE, ENTITY and a TYPE that is the routine's own name stay refused, in REPEATING_WHOLE_WORDS; COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then
+  if (!editing.once && (column === 'book' || column === 'endDate' || (column === 'subAccountName' && editing.lineId === null))) return { refusal: REPEATING_WHOLE_WORDS(editing.routineName, headWordOf(column)) }; if (!editing.once && (column === 'coversFrom' || column === 'coversTo')) return { refusal: DAY_COVERS_WORDS }; /* RECUR-03 (2026-12-02): it covers its own day — REPEATING_ROW_WORDS until then */ // ROW-02 (Alex, 2026-11-29): START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY open on a day of a repeating plan and ask which days (dayCellAsk); END DATE, ENTITY and a TYPE that is the routine's own name stay refused, in REPEATING_WHOLE_WORDS; COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then
   return { refusal: null };
 }
 /** The next cell to the right on the row — where Tab goes after its save (every typed cell opens); null after the last. */
@@ -2962,6 +2962,8 @@ export const CHARGE_TAKES_NO_RECORD_WORDS = `a charge takes no record — give i
 export const REPEATING_DATE_WORDS = (name: string): string => `a day of the plan "${name}" — its days are how it repeats; that is changed on Expenses`;
 /** ROW-01 (Alex, 2026-11-29): a day of a repeating plan's own cells, its ENTITY, and ITEMS on its every-day vendor — refused before a save (its ✕ too, until PART 3 asked to remove the day). EDIT-02's REPEATING_REACH_WORDS stood here — "every row of the plan … every day it repeats, past days too", what those cells reached until then. */
 export const REPEATING_ROW_WORDS = (name: string): string => `a day of the plan "${name}" — one day of a repeating plan is not changed here yet; the plan is changed on Expenses`;
+/** RECUR-03 (Alex, 2026-12-02 — "Each row's own day"): COVERS FROM and COVERS TO on a day of a repeating plan are not typed — the row covers its own day (rowCoversOf). REPEATING_ROW_WORDS said them until then. */
+export const DAY_COVERS_WORDS = `a recurring row covers its own day — ${headWordOf('coversFrom')} and ${headWordOf('coversTo')} are its ${headWordOf('date')}; ${headWordOf('days')} 1; ${headWordOf('dailyCost')} its ${headWordOf('budget')}`;
 /** EDIT-03 (2026-11-29): ENTITY on a row with a vendor — said after its reach, before the save: the vendor moves with the plan, as the book's own. */
 export const ENTITY_VENDOR_REACH_WORDS = ' — its vendor goes with it: that book\'s vendor of the same name, added there when it has none';
 /** EDIT-04 (2026-11-29): ENTITY on a row with a CATEGORY — said after its reach (and its vendor's): no account number carries over by itself. */
@@ -3177,15 +3179,39 @@ export const FREQUENCY_DAY_LONG_WORDS = (endDay: string, end: string | null): st
 // sheet's own count, its nights); DAILY COST the row's BUDGET over its DAYS, half up to the cent; both worked out, "—" on a row that covers nothing.
 // COVERS FROM and COVERS TO are typed on a one-off — either cell opens ONE box holding both days, its one value read and written by the pair below (as
 // FrequencyBox's is, frequencyPickOf / frequencyPickRule). The Budget report places a booking's money over its days (budget/days.ts).
-/** DAYS — COVERS TO less COVERS FROM, in days (its nights); null on a row that covers nothing. */
+// RECUR-03 (Alex, 2026-12-02 — "Each row's own day"): A DAY OF A REPEATING PLAN COVERS ITS OWN DAY — what a row shows it covers is ONE rule (rowCoversOf),
+// read by the four columns alone; a booking's days are as they were, and everything that reads a booking reads row.covers itself.
+/** DAYS — COVERS TO less COVERS FROM, in days (its nights); null on a row that covers nothing. A BOOKING's: the four columns read rowCoversOf (RECUR-03). */
 export const coversDaysOf = (row: Pick<LedgerSheetRow, 'covers'>): number | null => (row.covers === null ? null : spanDays(row.covers.from, row.covers.to) - 1);
-/** DAILY COST — the row's BUDGET over its DAYS, in cents, half up; null on a row that covers nothing or has no BUDGET. */
-export const dailyCostCentsOf = (row: Pick<LedgerSheetRow, 'covers' | 'cents'>): number | null => {
-  const days = coversDaysOf(row);
-  return days === null || row.cents === null ? null : Math.floor((2 * row.cents + days) / (2 * days));
+/** RECUR-03 (Alex, 2026-12-02): what a row shows it covers — its COVERS FROM, COVERS TO and DAYS. */
+export interface RowCovers {
+  readonly from: string;
+  readonly to: string;
+  readonly days: number;
+}
+/**
+ * RECUR-03 (Alex, 2026-12-02 — "Each row's own day"): WHAT A ROW SHOWS IT COVERS — the one rule COVERS FROM, COVERS TO, DAYS and DAILY COST read (the
+ * cells' words, the sort and filter values, the CSV, the section's "—"). A booking's days as they stand: row.covers, its DAYS its nights (coversDaysOf). A
+ * day of a repeating plan — row.recurring 'recurring' — its own day: COVERS FROM and COVERS TO its date, DAYS 1, so its DAILY COST is its BUDGET. Any
+ * other row covers nothing. A recurring row holding covers is this rule's error, thrown by name — a repeating plan holds no booking (the routines routes
+ * keep covers a one-off's, COVERS_ONE_OFF_WORDS; FREQUENCY on a covered row is refused, COVERS_REPEAT_WORDS) — never one of the two chosen. TOTAL, the
+ * bookings' line, /budget, the paste and the COVERS box read row.covers itself, as they did.
+ */
+export function rowCoversOf(row: Pick<LedgerSheetRow, 'key' | 'day' | 'recurring' | 'covers'>): RowCovers | null {
+  if (row.recurring === RECURRING_WORDS) {
+    if (row.covers !== null) throw new Error(`ledger: the row ${row.key} is a day of a repeating plan and holds the booking days ${row.covers.from} → ${row.covers.to} — a repeating plan holds no booking, and neither is shown`);
+    return { from: row.day, to: row.day, days: 1 };
+  }
+  const nights = coversDaysOf(row);
+  return row.covers === null || nights === null ? null : { from: row.covers.from, to: row.covers.to, days: nights };
+}
+/** DAILY COST — the row's BUDGET over its DAYS, in cents, half up; null on a row that covers nothing or has no BUDGET. RECUR-03 (2026-12-02): its DAYS what it covers (rowCoversOf) — a day of a repeating plan's DAILY COST its BUDGET. */
+export const dailyCostCentsOf = (row: Pick<LedgerSheetRow, 'key' | 'day' | 'recurring' | 'covers' | 'cents'>): number | null => {
+  const covers = rowCoversOf(row);
+  return covers === null || row.cents === null ? null : Math.floor((2 * row.cents + covers.days) / (2 * covers.days));
 };
-/** DAYS as its cell prints it — "—" on a row that covers nothing. */
-export const daysCellWords = (row: Pick<LedgerSheetRow, 'covers'>): string => { const days = coversDaysOf(row); return days === null ? BLANK : String(days); };
+/** DAYS as its cell prints it — "—" on a row that covers nothing. RECUR-03 (2026-12-02): what it covers (rowCoversOf) — 1 on a day of a repeating plan. */
+export const daysCellWords = (row: Pick<LedgerSheetRow, 'key' | 'day' | 'recurring' | 'covers'>): string => { const covers = rowCoversOf(row); return covers === null ? BLANK : String(covers.days); };
 /** The COVERS box's one value — both days as one text, ISO 8601's interval form 'FROM/TO' (each 'YYYY-MM-DD', or blank); '' when both are blank. */
 export const coversPickText = (pick: { readonly from: string; readonly to: string }): string => (pick.from === '' && pick.to === '' ? '' : `${pick.from}/${pick.to}`);
 /** The box's value read back to its two days, each trimmed — '' is both blank; null for a text of no shape the box writes. */
