@@ -17,7 +17,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { code, comments } from '../sourceText';
 import {
-  ALL_MIX_WORDS, LEDGER_SPAN_MAX_DAYS, TODAY_ALONE_WORDS, allAskInput, allOrderWords, allParamWords, allSpanOf, allSpanWords,
+  ALL_MIX_WORDS, LEDGER_SPAN_MAX_DAYS, TODAY_ALONE_WORDS, allAskInput, allOrderWords, allParamWords, allSpanOf, spanInput, // SHEET-04b (2026-12-02): allSpanWords went — ALL has no day limit; spanInput keeps FROM and TO's
   ledgerFailedWords, noRowsWords, orderWords, periodWords, spanDays, spanWords, todayParamWords,
   EMPTY_EXPENSE, ITEMS_PLANNED_NO_VENDOR_WORDS, NOTE_CONTROL_WORDS, aheadFieldWords, chargeFieldWords, expenseInput, recordBody, vendorBody, type ExpenseDraft,
 } from '../operations/ledger';
@@ -34,7 +34,7 @@ const WRITES = 'src/components/workbench/operations/ledger/ledgerWrites.ts';
 
 const TODAY = '2027-03-10';
 const linesOf = (file: string): string[] => code(file).replace(/\n$/, '').split('\n');
-const none = { firstStart: null, lastEnd: null, lastCoversTo: null } as const;
+const none = { firstStart: null, lastEnd: null, lastCoversTo: null, firstDays: [] } as const; // SHEET-04b (2026-12-02): AllSpanFacts' firstDays — each later open-ended plan's first day; none in this file's facts
 
 function inOrder(text: string, parts: readonly string[], message: string): void {
   let at = -1;
@@ -50,34 +50,34 @@ function inOrder(text: string, parts: readonly string[], message: string): void 
 test('P1-A1 allSpanOf: no routine → from = to = today; FROM the earliest start day; TO the latest of today, the latest end_date and the latest covers_to', () => {
   assert.deepEqual(allSpanOf(none, TODAY), { ok: true, from: TODAY, to: TODAY }, 'no routine: today alone');
   // An open-ended plan (no end) started earlier: it shows its days from its start through today.
-  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: null, lastCoversTo: null }, TODAY), { ok: true, from: '2027-01-04', to: TODAY });
+  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: null, lastCoversTo: null, firstDays: [] }, TODAY), { ok: true, from: '2027-01-04', to: TODAY }); // SHEET-04b (2026-12-02): firstDays none
   // A one-off ("Gull Island Ferry") or an ending plan whose last day is ahead: TO is that day.
-  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-05-20', lastCoversTo: null }, TODAY), { ok: true, from: '2027-01-04', to: '2027-05-20' });
+  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-05-20', lastCoversTo: null, firstDays: [] }, TODAY), { ok: true, from: '2027-01-04', to: '2027-05-20' }); // SHEET-04b (2026-12-02): firstDays none
   // A booking ("Harbor Hostel") whose COVERS TO is later still: TO is its covers_to.
-  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-05-20', lastCoversTo: '2027-06-02' }, TODAY), { ok: true, from: '2027-01-04', to: '2027-06-02' });
+  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-05-20', lastCoversTo: '2027-06-02', firstDays: [] }, TODAY), { ok: true, from: '2027-01-04', to: '2027-06-02' }); // SHEET-04b (2026-12-02): firstDays none
   // A covers_to before the latest end: the end wins.
-  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-06-02', lastCoversTo: '2027-05-20' }, TODAY), { ok: true, from: '2027-01-04', to: '2027-06-02' });
+  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-06-02', lastCoversTo: '2027-05-20', firstDays: [] }, TODAY), { ok: true, from: '2027-01-04', to: '2027-06-02' }); // SHEET-04b (2026-12-02): firstDays none
   // Last days behind today never pull TO back: today is always in the span.
-  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-02-01', lastCoversTo: '2027-02-10' }, TODAY), { ok: true, from: '2027-01-04', to: TODAY });
+  assert.deepEqual(allSpanOf({ firstStart: '2027-01-04', lastEnd: '2027-02-01', lastCoversTo: '2027-02-10', firstDays: [] }, TODAY), { ok: true, from: '2027-01-04', to: TODAY }); // SHEET-04b (2026-12-02): firstDays none
   // A start ahead of today with a last day after it (a future one-off): the span is the routine's own.
-  assert.deepEqual(allSpanOf({ firstStart: '2027-04-01', lastEnd: '2027-04-03', lastCoversTo: null }, TODAY), { ok: true, from: '2027-04-01', to: '2027-04-03' });
+  assert.deepEqual(allSpanOf({ firstStart: '2027-04-01', lastEnd: '2027-04-03', lastCoversTo: null, firstDays: [] }, TODAY), { ok: true, from: '2027-04-01', to: '2027-04-03' }); // SHEET-04b (2026-12-02): firstDays none
   // No routine names a start day (plans saved with no start_date) — FROM is today, as with no routine; an end ahead is still TO.
-  assert.deepEqual(allSpanOf({ firstStart: null, lastEnd: '2027-04-01', lastCoversTo: null }, TODAY), { ok: true, from: TODAY, to: '2027-04-01' });
+  assert.deepEqual(allSpanOf({ firstStart: null, lastEnd: '2027-04-01', lastCoversTo: null, firstDays: [] }, TODAY), { ok: true, from: TODAY, to: '2027-04-01' }); // SHEET-04b (2026-12-02): firstDays none
 });
 
-test('P1-A2 allSpanOf: past LEDGER_SPAN_MAX_DAYS refused by name in spanWords’ terms — never clamped; a FROM after TO refused in orderWords’ terms; a day that is not one throws', () => {
+test('P1-A2 (re-pointed by SHEET-04b, 2026-12-02 — Alex’s yes: ALL has no day limit; past LEDGER_SPAN_MAX_DAYS refused by name in spanWords’ terms until then) allSpanOf: any span whole, never clamped — FROM and TO keep their limit; a FROM after TO refused in orderWords’ terms; a day that is not one throws', () => {
   assert.equal(LEDGER_SPAN_MAX_DAYS, 400);
   assert.equal(spanDays('2027-01-01', '2028-02-04'), 400);
-  assert.deepEqual(allSpanOf({ firstStart: '2027-01-01', lastEnd: '2028-02-04', lastCoversTo: null }, TODAY), { ok: true, from: '2027-01-01', to: '2028-02-04' }, '400 days exactly');
-  const refused = allSpanOf({ firstStart: '2027-01-01', lastEnd: null, lastCoversTo: '2028-02-05' }, TODAY);
-  assert.deepEqual(refused, { ok: false, field: 'all', message: 'ALL, 2027-01-01 to 2028-02-05: from and to span 401 days — at most 400' }, '401 days: refused by name');
-  assert.ok(!('from' in refused) && !('to' in refused), 'never clamped — no span rides a refusal');
-  assert.equal(allSpanWords('2027-01-01', '2028-02-05'), `ALL, 2027-01-01 to 2028-02-05: ${spanWords(401)}`, 'in spanWords’ terms');
+  assert.deepEqual(allSpanOf({ firstStart: '2027-01-01', lastEnd: '2028-02-04', lastCoversTo: null, firstDays: [] }, TODAY), { ok: true, from: '2027-01-01', to: '2028-02-04' }, '400 days exactly'); // SHEET-04b (2026-12-02): firstDays none
+  const whole = allSpanOf({ firstStart: '2027-01-01', lastEnd: null, lastCoversTo: '2028-02-05', firstDays: [] }, TODAY); // SHEET-04b (2026-12-02): `refused` until then
+  assert.deepEqual(whole, { ok: true, from: '2027-01-01', to: '2028-02-05' }, '401 days: the whole span'); // SHEET-04b (2026-12-02): refused 'ALL, 2027-01-01 to 2028-02-05: from and to span 401 days — at most 400' until then
+  assert.ok(whole.ok && spanDays(whole.from, whole.to) === 401, 'never clamped — the span is the rows’ own'); // SHEET-04b (2026-12-02): no span rode its refusal until then
+  assert.deepEqual(spanInput('2027-01-01', '2028-02-05'), { ok: false, field: 'to', message: spanWords(401) }, 'FROM and TO keep their limit, in spanWords’ terms'); // SHEET-04b (2026-12-02): allSpanWords in spanWords' terms until then
   // Open-ended plans alone, each starting after today: the first day is after the last — refused, never turned round or moved.
-  assert.deepEqual(allSpanOf({ firstStart: '2027-04-05', lastEnd: null, lastCoversTo: null }, TODAY), { ok: false, field: 'all', message: 'ALL, 2027-04-05 to 2027-03-10: to 2027-03-10 is before from 2027-04-05' });
+  assert.deepEqual(allSpanOf({ firstStart: '2027-04-05', lastEnd: null, lastCoversTo: null, firstDays: [] }, TODAY), { ok: false, field: 'all', message: 'ALL, 2027-04-05 to 2027-03-10: to 2027-03-10 is before from 2027-04-05' }); // SHEET-04b (2026-12-02): firstDays none
   assert.equal(allOrderWords('2027-04-05', TODAY), `ALL, 2027-04-05 to ${TODAY}: ${orderWords('2027-04-05', TODAY)}`, 'in orderWords’ terms');
   assert.throws(() => allSpanOf(none, '2027-02-30'), /ledger: ALL's "2027-02-30" is not a 'YYYY-MM-DD' day/);
-  assert.throws(() => allSpanOf({ firstStart: '03/01/2027', lastEnd: null, lastCoversTo: null }, TODAY), /is not a 'YYYY-MM-DD' day/);
+  assert.throws(() => allSpanOf({ firstStart: '03/01/2027', lastEnd: null, lastCoversTo: null, firstDays: [] }, TODAY), /is not a 'YYYY-MM-DD' day/); // SHEET-04b (2026-12-02): firstDays none
 });
 
 // ── PART 1 · B · THE ASK (allAskInput) ──────────────────────────────────────
@@ -101,19 +101,19 @@ test('P1-B1 allAskInput: all=1 with a real today, and nothing else; neither give
 
 // ── PART 1 · C · THE ONE AGGREGATE (allSpanAsked) ───────────────────────────
 
-test('P1-C1 allSpanAsked: ONE aggregate, user-scoped, over the active routines — the earliest start_date, the latest end_date and covers_to, read as days; allSpanOf decides', async () => {
+test('P1-C1 allSpanAsked: ONE aggregate, user-scoped, over the active routines — the earliest start_date, the latest end_date and covers_to, read as days; allSpanOf decides (re-pointed by SHEET-04b, 2026-12-02: then ONE read of the open-ended plans starting after its TO — none here)', async () => {
   const calls: unknown[] = [];
   const at = (day: string) => new Date(`${day}T00:00:00.000Z`);
-  const dbOf = (answer: unknown) => ({ operations_routines: { aggregate: async (args: unknown) => { calls.push(args); return answer; } } }) as unknown as Parameters<typeof allSpanAsked>[0];
+  const dbOf = (answer: unknown) => ({ operations_routines: { aggregate: async (args: unknown) => { calls.push(args); return answer; }, findMany: async (args: unknown) => { calls.push(args); return []; } } }) as unknown as Parameters<typeof allSpanAsked>[0]; // SHEET-04b (2026-12-02): and the one read of later open-ended plans — none
   const read = await allSpanAsked(dbOf({ _min: { start_date: at('2027-01-04') }, _max: { end_date: at('2027-05-20'), covers_to: at('2027-06-02') } }), 'user-harbor', TODAY);
   assert.deepEqual(read, { ok: true, from: '2027-01-04', to: '2027-06-02' });
-  assert.deepEqual(calls, [{ where: { user_id: 'user-harbor', is_active: true }, _min: { start_date: true }, _max: { end_date: true, covers_to: true } }], 'one call, the caller’s active routines, three days');
+  assert.deepEqual(calls, [{ where: { user_id: 'user-harbor', is_active: true }, _min: { start_date: true }, _max: { end_date: true, covers_to: true } }, { where: { user_id: 'user-harbor', is_active: true, end_date: null, start_date: { gt: at('2027-06-02') } }, select: { schedule_rrule: true, timezone: true, start_date: true, end_date: true, removed_days: true } }], 'the aggregate, the caller’s active routines, three days — then the open-ended plans starting after its TO'); // SHEET-04b (2026-12-02): the aggregate alone until then
   assert.deepEqual(await allSpanAsked(dbOf({ _min: { start_date: null }, _max: { end_date: null, covers_to: null } }), 'user-harbor', TODAY), { ok: true, from: TODAY, to: TODAY }, 'no routine: today');
-  assert.deepEqual(await allSpanAsked(dbOf({ _min: { start_date: at('2026-11-01') }, _max: { end_date: null, covers_to: at('2028-01-01') } }), 'user-harbor', TODAY), { ok: false, field: 'all', message: allSpanWords('2026-11-01', '2028-01-01') }, 'past 400 days: refused');
+  assert.deepEqual(await allSpanAsked(dbOf({ _min: { start_date: at('2026-11-01') }, _max: { end_date: null, covers_to: at('2028-01-01') } }), 'user-harbor', TODAY), { ok: true, from: '2026-11-01', to: '2028-01-01' }, 'past 400 days: the whole span'); // SHEET-04b (2026-12-02): refused in allSpanWords until then
   const a = code(ANSWER);
   assert.equal((a.match(/\.aggregate\(/g) ?? []).length, 1, 'one aggregate in the file');
   const body = a.slice(a.indexOf('export async function allSpanAsked('));
-  assert.doesNotMatch(body, /findMany|findFirst|prisma\./, 'not the rows; the client is handed in');
+  assert.doesNotMatch(body, /findFirst|prisma\./, 'the client is handed in'); assert.equal((body.match(/\.findMany\(/g) ?? []).length, 1, 'one read — the open-ended plans starting after the base TO'); // SHEET-04b (2026-12-02): /findMany|findFirst|prisma\./ — no rows read — until then
   assert.match(a, /export async function taskLedgerAnswerOf\(db: Db, userId: string, span: \{ from: string; to: string \}, now: Date\) \{/, 'the answer function as it was');
 });
 
@@ -154,7 +154,7 @@ test('P1-E1 readLedgerAll(today) asks all=1 with the caller’s today and reads 
     assert.deepEqual(ok.ok ? [ok.value.from, ok.value.to] : null, ['2027-01-04', '2027-06-02'], 'the span is the answer’s own');
     g.fetch = answer(200, { ...whole, sheet: undefined });
     assert.deepEqual(await readLedgerAll(TODAY), { ok: false, words: ledgerFailedWords('the ledger came back without its sheet') }, 'the one check — as readLedger’s');
-    const words = allSpanWords('2026-11-01', '2028-01-01');
+    const words = allOrderWords('2027-04-05', TODAY); // SHEET-04b (2026-12-02): ALL's one refusal left — allSpanWords('2026-11-01', '2028-01-01') until then
     g.fetch = answer(400, { error: 'Validation', field: 'all', message: words });
     assert.deepEqual(await readLedgerAll(TODAY), { ok: false, words: ledgerFailedWords(`Validation: ${words}`) }, 'ALL refused: its words on the sheet');
   } finally {

@@ -364,8 +364,8 @@ test('P2-I1 the read: the answer’s roles read selects each active line’s id 
   const a = code(ANSWER);
   assert.equal(count(a, 'db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }),'), 1, 'the roles read: its active lines’ id and own ITEMS beside its place');
   assert.equal(count(a, 'lineItems: new Map(roles.flatMap((r) => r.steps.map((s): [string, string | null] => [s.id, s.items]))),'), 1, 'handed to the rule by line id');
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 8, 'eight reads, as before');
-  assert.equal(linesOf(ANSWER).length, 185, 'the file’s length — the registry cites :42 and :43');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'eight reads, as before, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then
+  assert.equal(linesOf(ANSWER).length, 197, 'the file’s length — the registry cites :42 and :43'); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then
   assert.match(linesOf(ANSWER)[41], /start_time: true, end_time: true/, ':42');
   assert.match(linesOf(ANSWER)[42], /duration_minutes: true/, ':43');
   assert.match(code(LEDGER_RULES), /readonly places: ReadonlyMap<string, string \| null>;\n\s*readonly lineItems: ReadonlyMap<string, string \| null>;\n\s*readonly accounts: readonly LedgerAccount\[\];/);

@@ -4,7 +4,7 @@ import { BudgetInputError, toReportAccount, toReportEntity, toRoutinePlanInput, 
 import type { RoutineWords } from '@/lib/budget/planLines';
 import { loadRoutineBudgetInputs } from '@/lib/operations/routineBudgetInputs';
 import { LINKED_POSTING_SELECT } from '@/lib/calendar/postingAmount';
-import { accountPlacesOf, allSpanOf, bookingSharesOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type AllSpanResult, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
+import { accountPlacesOf, allSpanOf, bookingSharesOf, firstPlanDayOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type AllSpanResult, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
 import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord';
 import { plannedMinutesOf } from '@/lib/operations/supersession';
 import { locationClassOf } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): a routine's stored Location, read by its one rule — imported on this line so the two lines the registry cites below do not move · ROWPLACE-01 (2026-11-30): stayRowOf stood first on it — the stays read is gone
@@ -176,10 +176,22 @@ export type TaskLedgerAnswer = Awaited<ReturnType<typeof taskLedgerAnswerOf>>;
  * SHEET-04 (Alex, 2026-11-30) — ALL's span from the caller's own rows, for the GET's all=1: ONE aggregate, user-scoped, over the
  * caller's active routines (one-offs and plans — is_active, as the ONE loader reads them): the earliest start_date, the latest
  * end_date and the latest covers_to — three days, not the rows; each @db.Date read as its day (reportInputs.ts utcDay), none
- * where no routine holds one. ledger.ts allSpanOf decides the span, or refuses it by name. taskLedgerAnswerOf is untouched.
+ * where no routine holds one. SHEET-04b (Alex's yes, 2026-12-02 — "Yes, show every row"): then ONE more read, user-scoped — the
+ * caller's active routines with no end_date that start after the base TO (the latest of today and those two last days): their
+ * schedule_rrule, timezone, start_date, end_date and removed_days, and each one's first day (ledger.ts firstPlanDayOf — none when
+ * every day within RULE_DAY_HORIZON is removed: it adds nothing), handed to allSpanOf as firstDays. ledger.ts allSpanOf decides
+ * the span, or refuses it by name. taskLedgerAnswerOf is untouched.
  */
 export async function allSpanAsked(db: Pick<Db, 'operations_routines'>, userId: string, today: string): Promise<AllSpanResult> {
   const days = await db.operations_routines.aggregate({ where: { user_id: userId, is_active: true }, _min: { start_date: true }, _max: { end_date: true, covers_to: true } });
   const dayOf = (date: Date | null): string | null => (date === null ? null : utcDay(date));
-  return allSpanOf({ firstStart: dayOf(days._min.start_date), lastEnd: dayOf(days._max.end_date), lastCoversTo: dayOf(days._max.covers_to) }, today);
+  const lastEnd = dayOf(days._max.end_date);
+  const lastCoversTo = dayOf(days._max.covers_to);
+  const baseTo = [lastEnd, lastCoversTo].reduce<string>((latest, day) => (day !== null && day > latest ? day : latest), today);
+  const later = await db.operations_routines.findMany({
+    where: { user_id: userId, is_active: true, end_date: null, start_date: { gt: new Date(`${baseTo}T00:00:00.000Z`) } },
+    select: { schedule_rrule: true, timezone: true, start_date: true, end_date: true, removed_days: true },
+  });
+  const firstDays = later.map(firstPlanDayOf).filter((day): day is string => day !== null);
+  return allSpanOf({ firstStart: dayOf(days._min.start_date), lastEnd, lastCoversTo, firstDays }, today);
 }

@@ -1475,7 +1475,7 @@ export interface Period {
   readonly to: string;
 }
 
-/** The route refuses a span past this — read by name, never clamped. */
+/** The route refuses a span asked by FROM and TO past this — read by name, never clamped. SHEET-04b (Alex's yes, 2026-12-02): ALL has none (allSpanOf). */
 export const LEDGER_SPAN_MAX_DAYS = 400;
 
 const DAY_MS = 86_400_000;
@@ -1507,19 +1507,19 @@ export function periodOf(kind: PeriodKind, anchor: string, today: string, firstR
 }
 
 /**
- * SHEET-04 (Alex, 2026-11-30) — EVERY ROW, ALWAYS: ALL's span, worked out from the caller's own rows. `facts` are what ONE
- * user-scoped aggregate of the caller's active routines (one-offs and plans) reads (ledgerAnswer.ts allSpanAsked): the
- * earliest start_date; the latest end_date — every one-off's last day (the routines routes give each one-off its end: an
- * empty end is its start day) and every ending plan's; the latest covers_to — every booking's last day. FROM is the earliest
- * start day; TO is the latest of today and those last days, and an open-ended plan shows its days through that TO. No routine
- * names a start day (none at all, or only plans saved with no start_date) → FROM is today, as with no routine: from = to = today.
- * A span past LEDGER_SPAN_MAX_DAYS is refused by name in spanWords' terms (allSpanWords), never clamped; a FROM after TO —
- * open-ended plans alone, each starting after today — is refused by name in orderWords' terms (allOrderWords).
+ * SHEET-04 (Alex, 2026-11-30) — EVERY ROW, ALWAYS: ALL's span, worked out from the caller's own rows. `facts` are what ONE user-scoped aggregate of
+ * the caller's active routines (one-offs and plans) reads (ledgerAnswer.ts allSpanAsked): the earliest start_date; the latest end_date — every one-off's
+ * last day (the routines routes give each one-off its end: an empty end is its start day) and every ending plan's; the latest covers_to — every booking's
+ * last day; and, SHEET-04b (Alex's yes, 2026-12-02), firstDays — the first day of each open-ended plan that starts after the latest of those, read by one
+ * more user-scoped read (firstPlanDayOf). FROM is the earliest start day — today when no routine names one; TO is the latest of today, those last days and
+ * those first days, so every row shows. ALL has no day limit (SHEET-04b: past LEDGER_SPAN_MAX_DAYS it was refused by name until then); a FROM after TO — an
+ * open-ended plan starting after today with no day left within RULE_DAY_HORIZON — is refused by name in orderWords' terms (allOrderWords).
  */
 export interface AllSpanFacts {
   readonly firstStart: string | null;
   readonly lastEnd: string | null;
   readonly lastCoversTo: string | null;
+  readonly firstDays: readonly string[];
 }
 
 export type AllSpanResult =
@@ -1527,13 +1527,13 @@ export type AllSpanResult =
   | { readonly ok: false; readonly field: 'all'; readonly message: string };
 
 export function allSpanOf(facts: AllSpanFacts, today: string): AllSpanResult {
-  for (const day of [today, facts.firstStart, facts.lastEnd, facts.lastCoversTo]) {
+  for (const day of [today, facts.firstStart, facts.lastEnd, facts.lastCoversTo, ...facts.firstDays]) {
     if (day !== null && !isIsoDay(day)) throw new Error(`ledger: ALL's ${JSON.stringify(day)} is not a 'YYYY-MM-DD' day`);
   }
-  const to = [facts.lastEnd, facts.lastCoversTo].reduce<string>((latest, day) => (day !== null && day > latest ? day : latest), today);
+  const to = [facts.lastEnd, facts.lastCoversTo, ...facts.firstDays].reduce<string>((latest, day) => (day !== null && day > latest ? day : latest), today); // SHEET-04b (Alex's yes, 2026-12-02): and each later open-ended plan's first day
   const from = facts.firstStart === null ? today : facts.firstStart;
   if (to < from) return { ok: false, field: 'all', message: allOrderWords(from, to) };
-  if (spanDays(from, to) > LEDGER_SPAN_MAX_DAYS) return { ok: false, field: 'all', message: allSpanWords(from, to) };
+  // SHEET-04b (Alex's yes, 2026-12-02): ALL has no day limit — a span past LEDGER_SPAN_MAX_DAYS was refused here by name (allSpanWords) until then.
   return { ok: true, from, to };
 }
 
@@ -1993,12 +1993,12 @@ export const perDayWords = (cents: number | null): string => planDollars(cents);
 export const dayParamWords = (field: SpanField, raw: unknown): string => `${field} ${JSON.stringify(raw)} is not a 'YYYY-MM-DD' day`;
 export const orderWords = (from: string, to: string): string => `to ${to} is before from ${from}`;
 export const spanWords = (days: number): string => `from and to span ${days} days — at most ${LEDGER_SPAN_MAX_DAYS}`;
-/** SHEET-04 (Alex, 2026-11-30): the ALL ask's refusals (allAskInput), and ALL's own span refused (allSpanOf) — in spanWords' and orderWords' terms, its two days named. */
+/** SHEET-04 (Alex, 2026-11-30): the ALL ask's refusals (allAskInput), and ALL's own span refused (allSpanOf) — in orderWords' terms, its two days named (SHEET-04b, Alex's yes, 2026-12-02: ALL has no day limit; in spanWords' terms too until then). */
 export const ALL_MIX_WORDS = 'all=1 with today asks for ALL; from and to ask for a span — ask one or the other';
 export const TODAY_ALONE_WORDS = 'today is asked with all=1';
 export const allParamWords = (raw: unknown): string => `all ${JSON.stringify(raw)} is 1, or absent`;
 export const todayParamWords = (raw: unknown): string => `today ${JSON.stringify(raw)} is not a 'YYYY-MM-DD' day`;
-export const allSpanWords = (from: string, to: string): string => `ALL, ${from} to ${to}: ${spanWords(spanDays(from, to))}`;
+// SHEET-04b (Alex's yes, 2026-12-02): allSpanWords stood here — ALL past LEDGER_SPAN_MAX_DAYS, refused in spanWords' terms; ALL has no day limit, and it was read nowhere else.
 export const allOrderWords = (from: string, to: string): string => `ALL, ${from} to ${to}: ${orderWords(from, to)}`;
 /** Under the table, by name and count — nothing is hidden. */
 export const noLineWords = (n: number, doubled: number): string =>
@@ -3159,6 +3159,19 @@ export function firstRuleDay(rule: string, day: string, zone: string): string | 
   const plan: RoutineDayInput = { timezone: zone, schedule_rrule: rule, start_date: new Date(`${day}T00:00:00.000Z`), end_date: null, removed_days: [] };
   const first = routineOccurrencesOn(plan, day, shiftDay(day, RULE_DAY_HORIZON))[0];
   return first === undefined ? null : instantToZoned(first, zone).date;
+}
+/**
+ * SHEET-04b (Alex's yes, 2026-12-02 — "Yes, show every row"): A PLAN'S FIRST DAY — the first day it still has from its START DATE, its removed days
+ * skipped, at most RULE_DAY_HORIZON days on: the day module's own expansion (routineDay.ts routineOccurrencesOn) over [start, start + RULE_DAY_HORIZON],
+ * the first occurrence's day read in the plan's zone, as firstRuleDay reads one; null when it has none there — a plan whose days are all removed has no
+ * row to show. The routes' one reading of a plan's first day agrees: isPlanFirstDay(plan, firstPlanDayOf(plan)) (removeDays.ts). ALL's span reaches it
+ * for an open-ended plan that starts after every other row (ledgerAnswer.ts allSpanAsked). A plan with no START DATE has none to read from — thrown by name.
+ */
+export function firstPlanDayOf(plan: RoutineDayInput): string | null {
+  if (plan.start_date === null) throw new Error('ledger: a plan with no START DATE has no first day to read — its first day is read from its START DATE');
+  const start = plan.start_date.toISOString().slice(0, 10);
+  const first = routineOccurrencesOn(plan, start, shiftDay(start, RULE_DAY_HORIZON))[0];
+  return first === undefined ? null : instantToZoned(first, plan.timezone).date;
 }
 /** FREQUENCY on a one-off whose rule does not fall on the row's own day (Alex's words) — `freq` in the sheet's own FREQUENCY words (rruleHelpers.ts frequencyWords). */
 export const FREQUENCY_SKIPS_DAY_WORDS = (freq: string, day: string): string => `${freq} does not fall on ${day} — this row's record and vendor sit on that day; pick a frequency that does`;

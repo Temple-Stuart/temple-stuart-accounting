@@ -62,11 +62,11 @@
  * same rule over the same reads; `rows` is as it was. No query is added and this route's code is unchanged.
  *
  * SHEET-04 (Alex, 2026-11-30): GET ?all=1&today=YYYY-MM-DD (and nothing else) → the same answer over ALL's span, worked out
- * from the caller's own rows: the earliest start day of their active routines, to the latest of today and every one-off's,
- * booking's and ending plan's last day (ledger.ts allSpanOf, over ONE user-scoped aggregate — ledgerAnswer.ts allSpanAsked);
- * the answer's from and to are that span. today must be a real day; all anything but 1, today alone, or either beside from or
- * to is a 400 naming the field (allAskInput); ALL past 400 days, or starting after its last day, is a 400 naming `all` —
- * refused, never clamped. Neither given: from and to exactly as before. first_record still rides the answer.
+ * from the caller's own rows: the earliest start day of their active routines, to the latest of today, every one-off's, booking's and ending plan's last
+ * day, and (SHEET-04b, Alex's yes, 2026-12-02) the first day of every open-ended plan that starts after those (ledger.ts allSpanOf, over ONE user-scoped
+ * aggregate and one user-scoped read — ledgerAnswer.ts allSpanAsked); the answer's from and to are that span. today must be a real day; all anything but 1,
+ * today alone, or either beside from or to is a 400 naming the field (allAskInput); ALL starting after its last day is a 400 naming `all`, never turned round.
+ * ALL has no day limit (SHEET-04b — past 400 days it was refused, never clamped, until then). Neither given: from and to exactly as before. first_record still rides the answer.
  */
 
 import { NextRequest, NextResponse } from 'next/server';

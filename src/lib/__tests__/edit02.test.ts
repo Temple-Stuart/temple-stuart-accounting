@@ -243,7 +243,7 @@ test('X3 (re-pointed by ROWPLACE-01 (2026-11-30) — the sheet writes no trip: n
   assert.match(rules, /readonly clocks: ReadonlyMap<string, LedgerRoutineClock>;/);
   const answer = code(ANSWER);
   assert.match(answer, /once: new Map\(routineInputs\.map\(\(r\): \[string, boolean\] => \[r\.id, isOnceRRule\(r\.scheduleRrule\)\]\)\),\n\s*clocks: routineClocksOf\(routineInputs\),/);
-  assert.equal((answer.match(/\.findMany\(|\.findFirst\(/g) ?? []).length, 8, 'the eight reads — the stays read gone, none added'); // ROWPLACE-01 (2026-11-30): 9, 'the nine reads as they were', until then
+  assert.equal((answer.match(/\.findMany\(|\.findFirst\(/g) ?? []).length, 9, 'the answer’s eight reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8, 'the eight reads — the stays read gone, none added', until then · ROWPLACE-01 (2026-11-30): 9, 'the nine reads as they were', until then
 });
 
 // ── X4 · EVERY CELL OPENS; A REFUSAL IS SAID BEFORE A SAVE (ruling 1.3) ──────
