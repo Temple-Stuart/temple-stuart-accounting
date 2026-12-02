@@ -15,7 +15,7 @@
 
 import { RRule, RRuleSet, rrulestr, Frequency } from 'rrule';
 import { ValidationError } from '@/lib/errors/ValidationError';
-import { instantToZoned } from '@/lib/time';
+import { instantToZoned, keptFormatter } from '@/lib/time';
 import type { CadenceGroup, CadenceMode, DaysChoice, RoutineForm, WeekDay } from '@/components/workbench/operations/routines/types';
 import { isStop, type StopRole } from '@/lib/operations/stopRole';
 import { CADENCE_GROUP_LABELS, DEFAULT_ROUTINE_FORM, WEEKDAYS, WEEKDAY_LABELS, WEEKDAY_ORDER, WEEKEND } from '@/components/workbench/operations/routines/types';
@@ -773,13 +773,20 @@ function shiftFloatingToZone(floatingDate: Date, timezone: string): Date {
 }
 
 /**
+ * TYPING-01 (2026-12-02): getTimezoneOffsetMs's formatters, one a zone — each built on first use, with exactly the options it always had, and
+ * kept (lib/time.ts keptFormatter). Intl.DateTimeFormat keeps no state between calls, and formatToParts reads each instant on its own, DST
+ * included. A zone Intl refuses throws its RangeError from the build, on every call, and nothing is kept. The offset math stays this file's own.
+ */
+const OFFSET_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+/**
  * Get the offset in milliseconds between UTC and the named timezone at
  * the given instant. Positive when the timezone is BEHIND UTC (e.g.,
  * America/Los_Angeles is UTC-8 standard or UTC-7 DST → offset is
  * +28800000 or +25200000 ms).
  */
 function getTimezoneOffsetMs(instant: Date, timezone: string): number {
-  const formatter = new Intl.DateTimeFormat('en-US', {
+  const formatter = keptFormatter(OFFSET_FORMATTERS, timezone, () => new Intl.DateTimeFormat('en-US', {
     timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
@@ -788,7 +795,7 @@ function getTimezoneOffsetMs(instant: Date, timezone: string): number {
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
-  });
+  })); // TYPING-01 (2026-12-02): built once a zone, then kept (keptFormatter)
   const parts = formatter.formatToParts(instant);
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? '0');
   const tzAsUtc = Date.UTC(

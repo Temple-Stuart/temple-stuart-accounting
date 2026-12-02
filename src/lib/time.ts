@@ -31,16 +31,38 @@ function assertZone(ianaZone: string): void {
 }
 
 /**
+ * TYPING-01 (2026-12-02): A ZONE'S DATE FORMATTER IS BUILT ONCE. Each formatter below is built on its first use, with exactly the options it
+ * always had, and then kept by zone — one map for each of the two option sets: the offset's, with seconds (zoneOffsetMs), and the wall
+ * clock's, without (instantToZoned). Intl.DateTimeFormat keeps no state between calls, and formatToParts reads each instant on its own, DST
+ * included, so one formatter a zone gives the parts one an instant gave. A zone Intl refuses throws its RangeError from the build, on every
+ * call, and nothing is kept. rruleHelpers.ts keeps its own offset formatters by the same rule (keptFormatter) — its offset math stays its own.
+ */
+const OFFSET_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+const WALL_CLOCK_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * TYPING-01: `zone`'s formatter in `kept` — built by `build` on first use, kept under the name Intl gives the zone, so a map never holds more
+ * than Intl's own zone names.
+ */
+export function keptFormatter(kept: Map<string, Intl.DateTimeFormat>, zone: string, build: () => Intl.DateTimeFormat): Intl.DateTimeFormat {
+  const held = kept.get(zone);
+  if (held !== undefined) return held;
+  const built = build();
+  if (built.resolvedOptions().timeZone === zone) kept.set(zone, built);
+  return built;
+}
+
+/**
  * Milliseconds offset between UTC and `ianaZone` at `instant`. Positive when the zone is
  * BEHIND UTC (America/Los_Angeles → +25_200_000 in PDT, +28_800_000 in PST). DST-correct —
  * `Intl` is applied at this specific instant. Lifted from rruleHelpers.getTimezoneOffsetMs.
  */
 function zoneOffsetMs(instant: Date, ianaZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = keptFormatter(OFFSET_FORMATTERS, ianaZone, () => new Intl.DateTimeFormat('en-US', {
     timeZone: ianaZone,
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-  }).formatToParts(instant);
+  })).formatToParts(instant); // TYPING-01 (2026-12-02): built once a zone, then kept (keptFormatter)
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? '0');
   const h = get('hour');
   const tzAsUtc = Date.UTC(get('year'), get('month') - 1, get('day'), h === 24 ? 0 : h, get('minute'), get('second'));
@@ -80,11 +102,11 @@ export function instantToZoned(instant: Date, targetZone: string): { date: strin
   if (!(instant instanceof Date) || Number.isNaN(instant.getTime())) {
     throw new Error(`instantToZoned: instant must be a valid Date, got ${String(instant)}`);
   }
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = keptFormatter(WALL_CLOCK_FORMATTERS, targetZone, () => new Intl.DateTimeFormat('en-US', {
     timeZone: targetZone,
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hour12: false,
-  }).formatToParts(instant);
+  })).formatToParts(instant); // TYPING-01 (2026-12-02): built once a zone, then kept (keptFormatter)
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   let hour = get('hour');
   if (hour === '24') hour = '00'; // Intl (hour12:false) can render midnight as '24'
