@@ -44,7 +44,7 @@ import { addExpenseAccount } from '../../components/workbench/operations/ledger/
 import {
   COVERS_BOX_WORDS, COVERS_ONE_BLANK_WORDS, COVERS_REPEAT_WORDS, EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, LEDGER_COLUMNS, // RECUR-02 (2026-12-01): COVERS_RECURRING_WORDS imported here until then — the refusal is lifted
   LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE, MONEY_HEAD_WORDS, NEVER_OPENS_WORDS, NO_COLUMN_FILTERS, NO_MONEY_FILTER, NO_VALUE_FILTER, PLAN_CELLS,
-  AMOUNT_ZERO_WORDS, REPEATING_ROW_WORDS, TYPED_COLUMNS, boxTextOf, budgetCellWords, endDateBeforeWords, lengthMinutesOf, cellCentsOf, cellOpens, cellWordsOf, columnKind, coversDaysOf, coversPickOf, // RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS imported here until then — the refusal is lifted
+  AMOUNT_ZERO_WORDS, DAY_COVERS_WORDS, TYPED_COLUMNS, boxTextOf, budgetCellWords, endDateBeforeWords, lengthMinutesOf, cellCentsOf, cellOpens, cellWordsOf, columnKind, coversDaysOf, coversPickOf, // RECUR-01 (2026-11-30): RECURRING_END_DATE_WORDS imported here until then — the refusal is lifted
   coversPickText, coversUnreadWords, dailyCostCentsOf, dayTypedWords, expenseInput, headWordOf, ledgerCsv, ledgerOf, oneOffBody, planCellWrite,
   planMinutesOf, routineClocksOf, routineSchedulesOf, sortRows, type LedgerEditingPlan, type LedgerInput, type LedgerSheetRow,
 } from '../operations/ledger';
@@ -129,8 +129,8 @@ test('P1-T1 thirty columns: COVERS FROM · COVERS TO · DAYS · DAILY COST after
   assert.deepEqual(TYPED_COLUMNS.slice(TYPED_COLUMNS.indexOf('budget'), TYPED_COLUMNS.indexOf('budget') + 3), ['budget', 'coversFrom', 'coversTo']);
   assert.ok(!(TYPED_COLUMNS as readonly string[]).includes('days') && !(TYPED_COLUMNS as readonly string[]).includes('dailyCost'));
   assert.deepEqual(PLAN_CELLS.slice(-2), ['coversFrom', 'coversTo']);
-  assert.equal(NEVER_OPENS_WORDS.days, 'worked out — COVERS TO less COVERS FROM');
-  assert.equal(NEVER_OPENS_WORDS.dailyCost, 'worked out — BUDGET ÷ DAYS');
+  assert.equal(NEVER_OPENS_WORDS.days, 'worked out — COVERS TO less COVERS FROM; on a recurring row 1, its own day'); // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day
+  assert.equal(NEVER_OPENS_WORDS.dailyCost, 'worked out — BUDGET ÷ DAYS; on a recurring row its BUDGET'); // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day
   assert.deepEqual(Object.keys(NEVER_OPENS_WORDS), ['day', 'account', 'days', 'dailyCost', 'variance', 'match', 'underOver'], 'in the sheet’s order');
   // The blank row: two boxes after BUDGET, labelled by their head words.
   assert.deepEqual(EXPENSE_FIELDS.slice(EXPENSE_FIELDS.indexOf('amount'), EXPENSE_FIELDS.indexOf('amount') + 3), ['amount', 'coversFrom', 'coversTo']);
@@ -144,15 +144,15 @@ test('P1-T2 the four cells: the two days as stored, DAYS their nights, DAILY COS
   assert.deepEqual(wordsOf(HOSTEL), ['2027-06-28', '2027-07-01', '3', '$33.33']);
   assert.deepEqual(wordsOf(MOPED), ['2027-07-20', '2027-08-19', '30', '$16.67'], 'across the month’s end');
   assert.deepEqual(wordsOf(AIR), ['—', '—', '—', '—'], 'a row that covers nothing');
-  assert.deepEqual(wordsOf(FERRY), ['—', '—', '—', '—'], 'a plan covers nothing');
+  assert.deepEqual(wordsOf(FERRY), ['2027-07-05', '2027-07-05', '1', '$12'], 'a day of a repeating plan covers its own day — its date, 1, its BUDGET'); // RECUR-03 (2026-12-02): RECUR-03: a plan's day covers its own day — '—' four times, and 'a plan covers nothing', until then
   assert.deepEqual(wordsOf({ ...HOSTEL, cents: null }), ['2027-06-28', '2027-07-01', '3', '—'], 'no BUDGET: no DAILY COST, the days still counted');
   assert.deepEqual([cellCentsOf(HOSTEL, 'dailyCost'), cellCentsOf(MOPED, 'dailyCost'), cellCentsOf(AIR, 'dailyCost')], [3333, 1667, null]);
   // Half up to the cent, nothing else: the exact cent, a half, under a half, over a half.
-  const daily = (cents: number, from: string, to: string): number | null => dailyCostCentsOf({ cents, covers: { from, to } });
+  const daily = (cents: number, from: string, to: string): number | null => dailyCostCentsOf({ key: 'stay', day: '2027-06-28', recurring: 'one-time', cents, covers: { from, to } }); // RECUR-03 (2026-12-02): a one-time row, as a booking is — what it covers is read by rowCoversOf now
   assert.deepEqual([daily(10000, '2027-06-28', '2027-07-01'), daily(50000, '2027-07-20', '2027-08-19')], [3333, 1667]);
   assert.deepEqual([daily(1000, '2027-06-28', '2027-07-06'), daily(1001, '2027-06-28', '2027-06-30'), daily(1003, '2027-06-28', '2027-06-30'), daily(999, '2027-06-28', '2027-06-30'), daily(1, '2027-06-28', '2027-07-01')], [125, 501, 502, 500, 0]);
-  assert.equal(dailyCostCentsOf({ cents: null, covers: { from: '2027-06-28', to: '2027-07-01' } }), null);
-  assert.equal(dailyCostCentsOf({ cents: 10000, covers: null }), null);
+  assert.equal(dailyCostCentsOf({ key: 'stay', day: '2027-06-28', recurring: 'one-time', cents: null, covers: { from: '2027-06-28', to: '2027-07-01' } }), null); // RECUR-03 (2026-12-02): a one-time row
+  assert.equal(dailyCostCentsOf({ key: 'stay', day: '2027-06-28', recurring: 'one-time', cents: 10000, covers: null }), null); // RECUR-03 (2026-12-02): a one-time row
   // DAYS: TO less FROM — one night; across a year's end.
   assert.deepEqual([coversDaysOf({ covers: { from: '2027-06-28', to: '2027-06-29' } }), coversDaysOf({ covers: { from: '2027-12-30', to: '2028-01-02' } }), coversDaysOf({ covers: null })], [1, 3, null]);
   // DAYS sorts as a number — nine before thirty (as text "30" would come first).
@@ -228,9 +228,9 @@ test('P1-T4 the COVERS box: either day opens ONE box holding both (its value "FR
 
 // ── PART 1 · T5 A REPEATING ROW · T6 FREQUENCY ON A COVERED ONE-OFF ──────────
 
-test('P1-T5 COVERS FROM and COVERS TO on a day of a repeating plan are refused as its other plan cells are — before the box opens', () => {
+test('P1-T5 (re-pointed by RECUR-03, 2026-12-02 — in their own words: a recurring row covers its own day; refused as its other plan cells are until then) COVERS FROM and COVERS TO on a day of a repeating plan are refused before the box opens', () => {
   for (const column of ['coversFrom', 'coversTo'] as const) {
-    assert.equal(cellOpens(column, FERRY, ledger.recording[FERRY.key], ledger.editing[FERRY.key]).refusal, REPEATING_ROW_WORDS('Ferry Pass'), column);
+    assert.equal(cellOpens(column, FERRY, ledger.recording[FERRY.key], ledger.editing[FERRY.key]).refusal, DAY_COVERS_WORDS, column); // RECUR-03 (2026-12-02): it covers its own day — REPEATING_ROW_WORDS('Ferry Pass') until then
     assert.equal(cellOpens(column, HOSTEL, ledger.recording[HOSTEL.key], ledger.editing[HOSTEL.key]).refusal, null, `${column} opens on a one-off`);
   }
 });
