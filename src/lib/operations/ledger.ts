@@ -2245,7 +2245,7 @@ export const starsTypedWords = (typed: string): string => `${JSON.stringify(type
 //   The one-off's LINE keeps the bare name (oneOffBody — `activity: v.name`): the line is what the time sheet prints under SUB ACCOUNT
 // NAME (dayCard.ts stopName — the line when there is one) and what Expenses prints under its own SUB ACCOUNT NAME (work.ts
 // routineSubAccountOf); the routine's name is what Expenses' routine column prints (work.ts routineNameOf). No routine that stands is
-// read or touched by this: a one-off made before it has the name it was given.
+// read or touched by this: a one-off made before it has the name it was given. PLANNAME-01 (2026-12-02): a plan "+ expense" makes is named so too, by the one body — its TYPE, its START DATE and its START TIME — and its line keeps the bare TYPE; it kept its bare TYPE for its name until then, so a second plan of one TYPE was refused and never written. A plan or one-off made before keeps the name it was given.
 export const ONE_OFF_NAME_TAIL = ' · YYYY-MM-DD HH:MM'.length;
 export const ONE_OFF_NAME_MAX = 200 - ONE_OFF_NAME_TAIL;
 export const oneOffRoutineName = (v: Pick<ExpenseValues, 'name' | 'day' | 'time' | 'allDay'>): string => (v.allDay ? `${v.name} · ${v.day}` : `${v.name} · ${v.day} ${v.time}`); // PASTE-03 (2026-11-28): a charge on its date is named for its day alone — it has no time
@@ -2491,11 +2491,11 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   };
 }
 
-/** The create route's body: a one-off (cadence once on the day, at the time, in the zone), role place, one line — the thing itself, with the amount and the COA. PASTE-02b (2026-11-27): the routine is named for its day and time (oneOffRoutineName) — the bare name until then, which the one-name rule refused the second time; its line keeps the bare name. */
+/** The create route's body: a one-off (cadence once on the day, at the time, in the zone), role place, one line — the thing itself, with the amount and the COA. PASTE-02b (2026-11-27): the routine is named for its day and time (oneOffRoutineName) — the bare name until then, which the one-name rule refused the second time; its line keeps the bare name. PLANNAME-01 (2026-12-02): a recurring row's plan is named so too — its TYPE, its START DATE and its START TIME (its START DATE alone, all day); its bare TYPE until then, so a second plan of one TYPE was refused. */
 export const oneOffBody = (v: ExpenseValues): RoutineForm => ({
-  // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a recurring row is a plan — its bare TYPE for its name, FREQUENCY's compiled rule through the create route's custom path, no end,
+  // SHEET-02 (2026-11-29) (PART 3) (Alex, 2026-11-29): a recurring row is a plan — named as a one-off is (PLANNAME-01, 2026-12-02: its TYPE, its START DATE and its START TIME, oneOffRoutineName — its bare TYPE until then), FREQUENCY's compiled rule through the create route's custom path, no end,
   // and its END TIME (planEndTime); a one-time row as it was.
-  name: v.rule === null ? oneOffRoutineName(v) : v.name, description: '', entity_id: v.bookId,
+  name: oneOffRoutineName(v), description: '', entity_id: v.bookId,
   ...(v.rule === null
     ? { cadence_mode: 'once' as const, days: 'once' as const /* FORM-01 (2026-10-19): the form's days choice — a one-off */, custom_rrule: '' }
     : { cadence_mode: 'custom' as const, days: 'custom' as const, custom_rrule: v.rule }),
