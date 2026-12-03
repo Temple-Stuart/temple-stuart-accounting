@@ -204,6 +204,17 @@
   --ts-radius:      0.25rem; /* default card */
 }
 
+/* BOX-01 (Alex, 2026-12-02): THE SHEET'S BOX DRAWS ITS SCROLLBARS — down the right side and along the bottom, all the time, so the table is dragged
+   across its columns and down its rows on a laptop without a scroll first (a Mac draws overlay bars only while a scroll is under way). The box is
+   the one LedgerSection sizes (max-h, overflow-y-auto) around the sheet's table (DataTable's data-ledger-table). Theme tokens only. No
+   scrollbar-width or scrollbar-color here: in Chromium either one switches these ::-webkit-scrollbar rules off. Firefox keeps its own bars.
+   Its seat: among the base rules, above body — a rule added to this file goes above the hero's comment (HOME-MENU-01, ruling i), and none sits under a port (HOME-TRIM-01, ruling g). */
+[data-ledger] div:has(> [data-ledger-table])::-webkit-scrollbar { width: 14px; height: 14px; }
+[data-ledger] div:has(> [data-ledger-table])::-webkit-scrollbar-track { background: rgb(var(--ts-bg-row)); }
+[data-ledger] div:has(> [data-ledger-table])::-webkit-scrollbar-thumb { background: var(--ts-text-faint); border-radius: 7px; border: 3px solid rgb(var(--ts-bg-row)); }
+[data-ledger] div:has(> [data-ledger-table])::-webkit-scrollbar-thumb:hover { background: var(--ts-text-muted); }
+[data-ledger] div:has(> [data-ledger-table])::-webkit-scrollbar-corner { background: rgb(var(--ts-bg-row)); }
+
 /* REPAINT-1: the @media (prefers-color-scheme: dark) body flip died here —
    the app never flips on OS-dark again (dark is retired as a default). */
 
