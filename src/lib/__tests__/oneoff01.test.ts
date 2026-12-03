@@ -192,7 +192,7 @@ test('a one-off created in Tasks appears on that day only — with its line and 
     start_time: '1970-01-01T14:00:00.000Z', end_time: '1970-01-01T14:45:00.000Z',
     occurrences: [instant.toISOString()],
     coa_code: null, budget_amount: null,
-    steps: [{ id: 's1', is_active: true, step_order: 0, activity: 'Haircut', time_of_day: null, budget_amount: 300, coa_code: '8150' }],
+    steps: [{ id: 's1', is_active: true, step_order: 0, activity: 'Haircut', time_of_day: null, duration_minutes: 45, budget_amount: 300, coa_code: '8150' }], // CAL-END (2026-12-03): the line's 45 minutes — a one-line routine's END is its line's, 14:00 + 45 = 14:45 below; the routine's end_time 14:45 until then
     location: 'Thonglor', latitude: 13.7308, longitude: 100.5698, cadence: 'once',
   };
   const tiles = mapOperationsRoutines({ routines: [entry], truncated: false });

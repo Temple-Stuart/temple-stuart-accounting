@@ -104,7 +104,7 @@ test('MONTH AND DAY AGREE, for both shapes', () => {
       start_time: '1970-01-01T07:00:00.000Z', end_time: '1970-01-01T09:00:00.000Z',
       occurrences: ['2026-09-19T07:00:00.000Z'],
       coa_code: r.coa_code, budget_amount: typeof r.budget_amount === 'string' ? Number(r.budget_amount) : r.budget_amount,
-      steps: r.steps.map((s) => ({ ...s, is_active: true, time_of_day: s.time_of_day ?? null, budget_amount: s.budget_amount == null ? null : Number(s.budget_amount) })),
+      steps: r.steps.map((s) => ({ ...s, is_active: true, time_of_day: s.time_of_day ?? null, duration_minutes: null, budget_amount: s.budget_amount == null ? null : Number(s.budget_amount) })), // CAL-END (2026-12-03): each line's stored minutes, declared — none here; a three-line routine and a stepless one are drawn on their window, as before
     }],
     truncated: false,
   });
