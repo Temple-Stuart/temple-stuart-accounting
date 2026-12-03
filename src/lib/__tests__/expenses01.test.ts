@@ -131,7 +131,7 @@ test('C Expenses is at /expenses with gate null, its home and links as EXPENSES-
 test('D Calendar, Time, Budget and the day card read routines as before — none names the new page or the section; no redirect, no route, no schema', () => {
   const untouched: Array<[string, RegExp]> = [
     ['src/app/calendar/page.tsx', /<HubCalendar \/>/],
-    ['src/components/hub/HubCalendar.tsx', /fetch\(`\/api\/hub\/operations-routines\?from=\$\{from\}&to=\$\{to\}`\)/],
+    ['src/components/hub/HubCalendar.tsx', /readJson\(`\/api\/operations\/ledger\?from=\$\{range\.from\}&to=\$\{range\.to\}`\)/], // CAL-TWO (2026-12-03): the calendar reads the time sheet's rows — the routines window until then
     ['src/app/time/page.tsx', /<LedgerSection \/>\n\s*<\/div>/], // SHEET-01 (2026-11-28): the page mounts the ledger alone — the two journal tables after it until then
     ['src/app/budget/page.tsx', /BudgetReport/],
     ['src/components/budget/BudgetReport.tsx', /`\/api\/budget\/report\?\$\{query\}`/],

@@ -73,17 +73,17 @@ test('T1 the seven are EXCLUDED by name, each with a dated reason naming its wri
   assert.doesNotThrow(() => calendarSourcesLaw());
 });
 
-test('T2 the allowlist is manual, trip and reservation in the day\'s order, unchanged in label, icon and tint; the two merged layers are still the first exclusions', () => {
-  assert.deepEqual(CALENDAR_SOURCES.map((r) => r.source), ['manual', 'trip', 'reservation']);
+test('T2 the allowlist is trip and reservation (CAL-TWO, 2026-12-03: manual excluded, the last exclusion) in the day\'s order, unchanged in label, icon and tint; the two merged layers are still the first exclusions', () => {
+  assert.deepEqual(CALENDAR_SOURCES.map((r) => r.source), ['trip', 'reservation']); // CAL-TWO (2026-12-03): manual left the allowlist — ['manual', 'trip', 'reservation'] until then
   assert.deepEqual(EXCLUDED_CALENDAR_SOURCES.slice(0, 2).map((e) => e.source), ['project', 'routines']);
   for (const e of EXCLUDED_CALENDAR_SOURCES.slice(0, 2)) {
     assert.match(e.why, /^not a calendar_events row — .* merged separately; admitting it here would draw each (block|occurrence) twice$/);
   }
-  assert.deepEqual(EXCLUDED_CALENDAR_SOURCES.slice(2).map((e) => e.source), [...RETIRED]);
+  assert.deepEqual(EXCLUDED_CALENDAR_SOURCES.slice(2).map((e) => e.source), [...RETIRED, 'manual']); // CAL-TWO (2026-12-03): and manual, last — the seven alone until then
   const by = (s: string) => CALENDAR_SOURCES.find((r) => r.source === s)!;
-  assert.deepEqual([by('manual').label, by('trip').label, by('reservation').label], ['Added by hand', 'Trips', 'Bookings']);
-  assert.deepEqual([by('manual').icon, by('trip').icon, by('reservation').icon], ['✍️', '✈️', '🏨']);
-  assert.deepEqual([by('manual').tint.dot, by('trip').tint.dot, by('reservation').tint.dot], ['bg-rose-500', 'bg-cyan-500', 'bg-amber-500']);
+  assert.deepEqual([by('trip').label, by('reservation').label], ['Trips', 'Bookings']); // CAL-TWO (2026-12-03): manual's label left the allowlist with it
+  assert.deepEqual([by('trip').icon, by('reservation').icon], ['✈️', '🏨']); // CAL-TWO (2026-12-03): and its icon, with it
+  assert.deepEqual([by('trip').tint.dot, by('reservation').tint.dot], ['bg-cyan-500', 'bg-amber-500']); // CAL-TWO (2026-12-03): and its rose
 });
 
 test('T3 the drill owner map has no key for a retired source and keeps a door for every rendered one', () => {
@@ -91,7 +91,7 @@ test('T3 the drill owner map has no key for a retired source and keeps a door fo
     assert.equal(EVENT_SOURCE_OWNER[s], undefined, `${s} has no owner`);
     assert.throws(() => ownerOf('calendar_event', s), /has no owner/);
   }
-  assert.deepEqual(Object.keys(EVENT_SOURCE_OWNER).sort(), CALENDAR_SOURCES.map((r) => r.source).sort());
+  assert.deepEqual(Object.keys(EVENT_SOURCE_OWNER).sort(), [...CALENDAR_SOURCES.map((r) => r.source), 'manual'].sort()); // CAL-TWO (2026-12-03): manual keeps its door — excluded while the calendar shows the Time and Travel tabs, not retired: its rows stay stored and return with their tab
   assert.equal(ownerOf('calendar_event', 'manual'), 'Calendar');
   assert.equal(ownerOf('calendar_event', 'trip'), 'Travel');
   assert.equal(ownerOf('calendar_event', 'reservation'), 'Travel');

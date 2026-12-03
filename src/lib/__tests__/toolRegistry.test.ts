@@ -52,7 +52,7 @@ test('CRM is the one four-beat PARTIAL (CRM-01b); Budget keeps its census note; 
   assert.deepEqual(byName('Calendar').beats, { discover: true, decide: false, commit: false, record: true });
   // A two-beat row states what it DOES; the law does not require a why here,
   // and the one it carries is customer copy with no source path in it.
-  assert.match(byName('Calendar').why ?? '', /^the view every tool logs to —/);
+  assert.match(byName('Calendar').why ?? '', /^the Time tab's rows and the Travel tab's bookings on one grid/); // CAL-TWO (2026-12-03): re-stated — /^the view every tool logs to —/ until then
   assert.doesNotMatch(byName('Calendar').why ?? '', /\.tsx?:|src\//);
   // TASKS-01: a customer's line — what is not done for a customer, without the founder's build note.
   assert.equal(byName('Tasks').why, undefined, 'TASKS-03: a LIVE row carries no why');

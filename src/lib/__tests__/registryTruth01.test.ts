@@ -18,7 +18,7 @@
  *      prints one Profit Margin; the projections key is read by a component and returned by no route;
  *   T7 Budget — a plan's money may sit on an income account and is compared as income; travel budgets are not
  *      connected; a task counts only on a day that holds a calendar block;
- *   T8 Calendar — the grid file sends three GETs and no write; the panels it mounts write; no route under
+ *   T8 Calendar — the grid file sends two GETs (CAL-TWO, 2026-12-03 — three until then) and no write; the panels it mounts write; no route under
  *      /api/calendar inserts a calendar_events row, its events route updates and deletes one; new rows are Travel's,
  *      which also re-states them and removes an option's row on its uncommit (a trip's delete reaches only a row keyed
  *      by the trip's own id); every other insert and delete sits in a retired route no screen calls;
@@ -103,14 +103,14 @@ test('T1 the six lines: each no longer carries its false phrase and carries its 
   // Calendar — the citation's discover words and the note beside ownTable.
   const calendar = tool('Calendar');
   assert.doesNotMatch(calendar.citation, /the grid writes nothing/);
-  assert.match(calendar.citation, /\(\/api\/hub\/operations-routines\) — three GETs, the only requests the grid file itself sends; the panels it mounts write \(each named with its file:line in the note beside ownTable above\) · record: /);
+  assert.match(calendar.citation, /\(\/api\/operations\/ledger — the time sheet's rows for the range; CAL-TWO, 2026-12-03\) — two GETs, the only requests the grid file itself sends; the panels it mounts write \(each named with its file:line in the note beside ownTable above\) · record: /); // CAL-TWO (2026-12-03): two GETs — three, the routines window last, until then
   assert.match(calendar.citation, / · no commit: no POST since ONEOFF-01 on the events route, nothing is authored on the calendar · no decide: no persisted draft$/);
   assert.equal(calendar.ownTable, null, 'ownTable stands — reported, not changed');
   const notes = comments(REGISTRY);
   assert.doesNotMatch(notes, /its own routes are three GETs/);
   assert.doesNotMatch(notes, /calendar_events is written by Travel's itinerary route/);
   assert.match(notes, /REGISTRY-TRUTH-01 \(2026-11-10\), re-read against the code: its own routes write no NEW calendar_events row/);
-  assert.match(notes, /The grid file itself sends three GETs and no write \(src\/components\/hub\/HubCalendar\.tsx:\d+, :\d+, :\d+\); the panels it mounts write/);
+  assert.match(notes, /The grid file itself sends two GETs and no write \(src\/components\/hub\/HubCalendar\.tsx:\d+, :\d+ — CAL-TWO, 2026-12-03: three until then, the third the routines window\); the panels it mounts write/); // CAL-TWO (2026-12-03): three GETs, three cites, until then
   assert.doesNotMatch(notes, /Travel also re-states and removes them/);
   assert.match(notes, /a trip's delete removes only a row keyed by the trip's own id \(src\/app\/api\/trips\/\[id\]\/route\.ts:\d+\) — the key the legacy planner's commit wrote before it was deleted, not the key vendor-commit writes;/);
   assert.match(notes, /routes still hold inserts and deletes no screen calls\./);
@@ -299,11 +299,12 @@ test('T7 Budget: a plan\'s money may sit on an income account and is compared as
 });
 
 // ── T8 · CALENDAR ───────────────────────────────────────────────────────────────────────────────────────────────────
-test('T8 Calendar: the grid file sends three GETs and no write; the panels it mounts write; no route under /api/calendar inserts a calendar_events row; new rows are Travel\'s, which re-states them and removes an option\'s row on its uncommit; every other insert and delete sits in a retired route no screen calls', () => {
+test('T8 Calendar: the grid file sends two GETs (CAL-TWO, 2026-12-03 — three until then) and no write; the panels it mounts write; no route under /api/calendar inserts a calendar_events row; new rows are Travel\'s, which re-states them and removes an option\'s row on its uncommit; every other insert and delete sits in a retired route no screen calls', () => {
   const grid = code('src/components/hub/HubCalendar.tsx');
-  assert.equal(count(grid, /\bfetch\(/g), 3, 'three requests in the grid file');
+  assert.equal(count(grid, /\bfetch\(/g) + count(grid, /\breadJson\(/g), 2, 'two requests in the grid file'); // CAL-TWO (2026-12-03): the calendar read, and the time sheet's through readJson — three fetches until then
   assert.doesNotMatch(grid, /method:\s*'(POST|PATCH|PUT|DELETE)'/, 'the grid file itself sends no write');
-  for (const panel of ['HubEventCard', 'EventDetailPanel', 'CorrectEventForm', 'DayView']) {
+  assert.doesNotMatch(grid, /<HubEventCard\b/); // CAL-TWO (2026-12-03): the card left with Tasks' planned blocks
+  for (const panel of ['EventDetailPanel', 'CorrectEventForm', 'DayView']) {
     assert.match(grid, new RegExp(`<${panel}\\b`), `the grid mounts ${panel}`);
   }
   // …and each of the four writes.

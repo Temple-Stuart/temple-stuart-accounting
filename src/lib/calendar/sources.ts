@@ -47,6 +47,13 @@
  * exports and drops them, GET /api/calendar still returns them, and the grid's
  * load filter (HubCalendar.tsx, isRenderedCalendarSource) drops them — the shape
  * DAY-01 set. The census above is untouched: it describes what exists.
+ *
+ * CAL-TWO (Alex, 2026-12-03): `manual` LEAVES THE GRID. The calendar shows a tab
+ * only when the tab is finished — the Time and Travel tabs today ("one tab at a
+ * time") — so the rows entered by hand before ONEOFF-01 move from the allowlist to
+ * EXCLUDED_CALENDAR_SOURCES below, with their reason. Nothing is deleted: they stay
+ * in calendar_events and return when their tab is finished. The census above is
+ * untouched: it describes what exists.
  */
 
 /** A source the calendar renders, and why. */
@@ -77,6 +84,7 @@ export interface CalendarSourceRule {
  * CAL-01 (2026-10-24): violet, orange, pink, purple, slate, blue and green are
  * worn by no rendered source now — their seven sources are EXCLUDED below. The
  * quartets stay here, literal and unused, rather than being retyped later.
+ * CAL-TWO (2026-12-03): rose too — `manual` is excluded below.
  */
 const TINTS = {
   cyan:   { text: 'text-cyan-600',   bg: 'bg-cyan-50',   dot: 'bg-cyan-500',   badge: 'bg-cyan-400' },
@@ -97,16 +105,7 @@ const TINTS = {
  * planned, what you owe.
  */
 export const CALENDAR_SOURCES: readonly CalendarSourceRule[] = [
-  {
-    source: 'manual',
-    icon: '\u270D\ufe0f',
-    tint: TINTS.rose,
-    label: 'Added by hand',
-    // ONEOFF-01: no writer INSERTS this source any more — POST is gone. The two
-    // citations are the correction and the removal of a row that already exists.
-    writtenBy: 'src/app/api/calendar/events/route.ts:107 (PATCH) · :134 (DELETE) — no POST since ONEOFF-01',
-    why: 'an event the person entered by hand before ONEOFF-01 — food, the gym, a haircut. No new rows since ONEOFF-01; existing rows render and remain editable. A one-off is a routine planned in Tasks now, and it logs here like every other routine',
-  },
+  // CAL-TWO (Alex, 2026-12-03): `manual` stood first here — it is EXCLUDED below, with its reason.
   {
     source: 'trip',
     icon: '✈️',
@@ -149,6 +148,9 @@ export interface ExcludedCalendarSource {
  * it — and the PR that retired the tool. The hub's load filter drops their rows
  * (isRenderedCalendarSource); GET /api/calendar is unchanged and still returns
  * them; nothing here deletes a row — TABLES exports and drops them.
+ *
+ * CAL-TWO (Alex, 2026-12-03): the last is `manual` — the rows entered by hand
+ * before ONEOFF-01, excluded while the calendar shows the Time and Travel tabs only.
  */
 export const EXCLUDED_CALENDAR_SOURCES: readonly ExcludedCalendarSource[] = [
   {
@@ -186,6 +188,10 @@ export const EXCLUDED_CALENDAR_SOURCES: readonly ExcludedCalendarSource[] = [
   {
     source: 'health',
     why: 'written only by src/app/api/budget/[module]/[id]/route.ts:104 (MODULE = health), a tool retired in TAB13-02b (#1767, 2026-09-27 — the six-category switcher and its BudgetingPage mount left /budget); its rows stay in calendar_events until TABLES exports and drops them (2026-10-24)',
+  },
+  {
+    source: 'manual',
+    why: 'an event the person entered by hand before ONEOFF-01 — food, the gym, a haircut; no route inserts one since ONEOFF-01 — src/app/api/calendar/events/route.ts:107 (PATCH) · :134 (DELETE) re-state and remove a row that exists. CAL-TWO (Alex, 2026-12-03, "one tab at a time"): the calendar shows the Time and Travel tabs only — these rows stay stored in calendar_events and return when their tab is finished',
   },
 ] as const;
 

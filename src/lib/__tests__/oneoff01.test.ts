@@ -10,7 +10,7 @@ import { CADENCE_GROUP_ORDER, CADENCE_MODE_LABELS, DEFAULT_ROUTINE_FORM } from '
 import { mapOperationsRoutines, type RoutineWindowEntry } from '../hub/mapOperationsRoutines';
 import { buildDay, dayParts, mapSplit } from '../calendar/day';
 import { buildDrill } from '../calendar/chain';
-import { CALENDAR_SOURCES, MANUAL_EVENT_SOURCE, isRenderedCalendarSource } from '../calendar/sources';
+import { CALENDAR_SOURCES, EXCLUDED_CALENDAR_SOURCES, MANUAL_EVENT_SOURCE, isRenderedCalendarSource } from '../calendar/sources';
 import { TOOL_REGISTRY } from '../toolRegistry';
 import { claimLine } from '../offer';
 import { code, comments } from '../sourceText';
@@ -225,7 +225,7 @@ test('a one-off created in Tasks appears on that day only — with its line and 
   const nextDay = '2026-09-25';
   assert.equal([tile].filter((e) => (e.startDate ?? '') <= nextDay && nextDay <= (e.endDate ?? e.startDate ?? '')).length, 0);
 
-  // The chain panel: a routine owned by Tasks, with its line, its pin and no guessed actual.
+  // The chain panel: a routine, owned by Time (CAL-TWO, 2026-12-03 — Tasks until then), with its line, its pin and no guessed actual.
   const drill = buildDrill(
     { id: tile.id, source: tile.source, title: tile.title, startDate: tile.startDate, startTime: tile.startTime, endTime: tile.endTime,
       location: tile.location, latitude: tile.latitude, longitude: tile.longitude, coaCode: tile.coaCode, budgetAmount: tile.budgetAmount ?? null },
@@ -233,7 +233,7 @@ test('a one-off created in Tasks appears on that day only — with its line and 
     { lines: [{ stepId: 's1', activity: 'Haircut', timeOfDay: null, amount: 300, coaCode: '8150' }], coverage: { counted: 1, of: 1 }, ignoredRoutineLevel: null },
   );
   assert.equal(drill.kind, 'routine');
-  assert.equal(drill.owner, 'Tasks');
+  assert.equal(drill.owner, 'Time'); // CAL-TWO (2026-12-03): the routine kind's door is the Time tab — 'Tasks' until then
   assert.deepEqual(drill.pin, { lat: 13.7308, lon: 100.5698 });
   assert.equal(drill.planned, 300);
   assert.equal(drill.actual, null);
@@ -347,19 +347,19 @@ test('POST /api/calendar/events is gone — a method the route does not export a
   assert.deepEqual(manualWriters, []);
 });
 
-test('an existing hand-entered row still renders, corrects and deletes — from the day and from the chain panel', () => {
-  // The allowlist keeps 'manual' with its amended reason and cites the two verbs that remain.
-  const entry = CALENDAR_SOURCES.find((r) => r.source === MANUAL_EVENT_SOURCE)!;
-  assert.ok(entry);
-  assert.match(entry.why, /No new rows since ONEOFF-01; existing rows render and remain editable\./);
-  assert.doesNotMatch(entry.writtenBy, /\(POST\)/);
-  const cited = [...entry.writtenBy.matchAll(/:(\d+) \((PATCH|DELETE)\)/g)].map((m) => [Number(m[1]), m[2]] as const);
+test('an existing hand-entered row is kept — excluded from the calendar by CAL-TWO (2026-12-03), still corrected and deleted by the code that did — from the day and from the chain panel', () => {
+  // CAL-TWO (2026-12-03): 'manual' is EXCLUDED by name, its reason citing the two verbs that remain — the allowlist kept it, rendered and editable, until then.
+  const entry = EXCLUDED_CALENDAR_SOURCES.find((r) => r.source === MANUAL_EVENT_SOURCE)!;
+  assert.ok(entry); assert.equal(CALENDAR_SOURCES.some((r) => r.source === MANUAL_EVENT_SOURCE), false);
+  assert.match(entry.why, /CAL-TWO \(Alex, 2026-12-03, "one tab at a time"\): the calendar shows the Time and Travel tabs only — these rows stay stored in calendar_events and return when their tab is finished$/);
+  assert.doesNotMatch(entry.why, /\(POST\)/);
+  const cited = [...entry.why.matchAll(/:(\d+) \((PATCH|DELETE)\)/g)].map((m) => [Number(m[1]), m[2]] as const);
   assert.equal(cited.length, 2);
   for (const [n, verb] of cited) {
     assert.ok(lineOf(EV_ROUTE, n).includes(verb === 'PATCH' ? 'UPDATE calendar_events' : 'DELETE FROM calendar_events'), `${EV_ROUTE}:${n} is the ${verb}`);
   }
-  assert.equal(isRenderedCalendarSource(MANUAL_EVENT_SOURCE), true);
-  // It renders: a pre-ruling row through the same day leaf, pin and all.
+  assert.equal(isRenderedCalendarSource(MANUAL_EVENT_SOURCE), false); // CAL-TWO (2026-12-03): the calendar hands the day none — true until then
+  // The day leaf still reads one, pin and all, should it be handed one.
   const rows = buildDay([{ id: 'old', source: MANUAL_EVENT_SOURCE, title: 'Dentist', startDate: DAY, startTime: '09:00', budgetAmount: 120, latitude: 13.7, longitude: 100.5 }], DAY);
   assert.equal(rows.length, 1);
   assert.equal(mapSplit(rows).pinned.length, 1);
@@ -446,7 +446,7 @@ test('the Calendar row lost commit and kept record; Tasks\' row gained nothing',
   assert.deepEqual(cal.beats, { discover: true, decide: false, commit: false, record: true });
   assert.equal(cal.status, 'PARTIAL');
   assert.equal(claimLine(cal), 'partial — discover · record');
-  assert.match(cal.why ?? '', /nothing is authored here — a one-off is a routine planned in Tasks/);
+  assert.match(cal.why ?? '', /nothing is entered here yet/); // CAL-TWO (2026-12-03): the why re-stated — "nothing is authored here — a one-off is a routine planned in Tasks" until then
   assert.match(cal.citation, /no commit: no POST since ONEOFF-01/);
   assert.doesNotMatch(cal.citation, /AddEventForm|POST, INSERT/);
   const tasks = TOOL_REGISTRY.find((t) => t.name === 'Tasks')!;

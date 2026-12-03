@@ -208,7 +208,7 @@ test('every HB-4a reader reads the leaf — none restates the rule', () => {
     // WORK-01 (Alex, 2026-10-24): RoutineRow left — THE WORK's AMOUNT (work.ts) and the editor's head (RoutineEditForm) read the leaf.
     'src/lib/operations/work.ts',
     'src/components/workbench/operations/routines/RoutineEditForm.tsx',
-    'src/components/hub/HubCalendar.tsx',
+    // CAL-TWO (2026-12-03): HubCalendar.tsx left — the calendar reads no routine's money now (the law's LINES_READERS too).
     // WEEK-01 (2026-09-30): the week's row heads read the leaf too.
     // TASKS-ONE-02 (2026-10-14): TodaysStrip.tsx and week/WeekSection.tsx are deleted (Alex's ruling: the day card
     // replaces the Today strip and the week grid) — they leave this list with their code, as they leave the law's
@@ -232,7 +232,7 @@ test('every HB-4a reader reads the leaf — none restates the rule', () => {
   // The window feed carries the lines.
   assert.match(code('src/app/api/hub/operations-routines/route.ts'), /include: \{ steps: \{ where: \{ is_active: true \}/);
   // The census cites the leaf.
-  assert.match(code('src/lib/calendar/chain.ts'), /routinePlanned\(\) over operations_routine_steps\.budget_amount/);
+  assert.match(code('src/lib/calendar/chain.ts'), /BUDGET for the row \(GET \/api\/operations\/ledger, its sheet — ledger\.ts LedgerSheetRow\.cents/); // CAL-TWO (2026-12-03): the routine kind's planned figure is the time sheet's row — /routinePlanned\(\) over operations_routine_steps\.budget_amount/ until then
   // The step editor uses the SAME picker HB-4a uses.
   const editor = code('src/components/workbench/operations/routines/RoutineStepList.tsx');
   assert.match(editor, /<CoaSelect/);

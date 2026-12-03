@@ -5,7 +5,7 @@ import {
   EVENT_CATEGORIES, categoryOf, buildManualEvent, type ManualEventInput,
 } from '../calendar/manualEvent';
 import {
-  CALENDAR_SOURCES, MANUAL_EVENT_SOURCE, MANUAL_EVENT_BADGE, isManualEvent, isRenderedCalendarSource,
+  CALENDAR_SOURCES, EXCLUDED_CALENDAR_SOURCES, MANUAL_EVENT_SOURCE, MANUAL_EVENT_BADGE, isManualEvent, isRenderedCalendarSource,
 } from '../calendar/sources';
 import { buildDay, expectedTotal, coverageLine, mapSplit, type DayEventInput } from '../calendar/day';
 import { code } from '../sourceText';
@@ -188,12 +188,12 @@ test('a hand-entered event with coordinates pins on the map; one without is list
 // ───────────────────────────────────────────────────────────────────────────
 // The source, the census, the form, the marking.
 // ───────────────────────────────────────────────────────────────────────────
-test('the manual source is in DAY-01\'s allowlist with its writer and its reason, and is a NEW value', () => {
-  const entry = CALENDAR_SOURCES.find((r) => r.source === MANUAL_EVENT_SOURCE);
-  assert.ok(entry, 'the calendar must render the source it now writes');
-  assert.match(entry!.writtenBy, /calendar\/events\/route\.ts:\d+/);
+test('the manual source is named with its writer and its reason, and is a NEW value — EXCLUDED since CAL-TWO (2026-12-03), in DAY-01\'s allowlist until then', () => {
+  const entry = EXCLUDED_CALENDAR_SOURCES.find((r) => r.source === MANUAL_EVENT_SOURCE); // CAL-TWO (2026-12-03): excluded by name — the allowlist's until then
+  assert.ok(entry, 'the hand-entered source is named, with its reason');
+  assert.match(entry!.why, /calendar\/events\/route\.ts:\d+/); // CAL-TWO: its reason cites the route — the allowlist entry's writtenBy did until then
   assert.ok(entry!.why.length > 20);
-  assert.equal(isRenderedCalendarSource(MANUAL_EVENT_SOURCE), true);
+  assert.equal(isRenderedCalendarSource(MANUAL_EVENT_SOURCE), false); // CAL-TWO (2026-12-03): it renders no more — true until then
   assert.equal(isManualEvent(MANUAL_EVENT_SOURCE), true);
   assert.equal(isManualEvent('trip'), false);
   // It is a NEW value: no existing source means "entered by a person".

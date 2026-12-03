@@ -112,13 +112,16 @@ export const KIND_FACTS: readonly KindFacts[] = [
   {
     kind: 'routine',
     linkable: true,
-    plannedColumn: 'routinePlanned() over operations_routine_steps.budget_amount (the lines) or operations_routines.budget_amount (stepless) — never both',
+    // CAL-TWO (Alex, 2026-12-03): every routine-source tile the calendar draws is a row of the time sheet — planned is its BUDGET,
+    // its account the row's, its door the Time tab. Until then: routinePlanned() over the routine's lines or its own budget, the
+    // lines' codes, and Tasks.
+    plannedColumn: 'the time sheet\u2019s BUDGET for the row (GET /api/operations/ledger, its sheet — ledger.ts LedgerSheetRow.cents, the row\u2019s line\u2019s amount)',
     actualColumn: null,
     actualSource: null,
-    coaColumn: 'operations_routine_steps.coa_code per line; operations_routines.coa_code only for a stepless routine',
+    coaColumn: 'the row\u2019s account (LedgerSheetRow.coa — its line\u2019s code in its book, with the chart\u2019s name)',
     postedLink: null,
-    owner: 'Tasks',
-    note: 'An occurrence is synthesised for the window (id `routine:<id>:<iso>`), not a stored row. LINES-01: a lined occurrence links its postings to the LINE (kind routine_line, keyed on the step and the instant); its actual is the sum of its lines\u2019 actuals.',
+    owner: 'Time',
+    note: 'A row of the time sheet (id `time:<key>`, the sheet\u2019s own key), not a stored calendar row. CAL-TWO (2026-12-03): its id carries no routine instant, so the panel offers it no link (EventDetailPanel targetOf) — filling or matching a row from the calendar is the next step. Until then an occurrence was synthesised for the window (id `routine:<id>:<iso>`) and a lined occurrence linked its postings to the LINE (kind routine_line).',
   },
   {
     kind: 'project_task',

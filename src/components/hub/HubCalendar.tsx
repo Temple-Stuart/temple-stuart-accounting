@@ -5,16 +5,18 @@
  * logic out of the /hub page (verbatim) into a self-contained component so it can be
  * mounted on the public home page (account-gated) while /hub stays untouched.
  *
- * It fetches the SAME three sources the Hub merges and renders the SAME shared grid:
+ * CAL-TWO (Alex, 2026-12-03): it fetches TWO sources — the tabs that are finished — and renders the SAME shared grid:
  *   • /api/calendar          → calendar_events (DAY-01: filtered to the NAMED
  *     source allowlist in src/lib/calendar/sources.ts — was a bare `source === 'trip'`,
  *     which threw away every home bill, planned purchase, budget line and agenda item
- *     the app writes)
- *   • /api/operations/daily-plan/items → operations blocks (mapOperationsBlocks)
- *   • /api/hub/operations-routines     → routine occurrences (mapOperationsRoutines)
- * merged into CalendarGrid (the same component /hub + /trade-log use).
+ *     the app writes) — Travel's bookings, trip and reservation
+ *   • /api/operations/ledger → the time sheet's own rows for the range (mapTimeRows) — the Time layer
+ * merged into CalendarGrid (the same component /hub + /trade-log use). Until CAL-TWO it fetched three: the two
+ * loaders that left — /api/operations/daily-plan/items (Tasks' planned blocks, mapOperationsBlocks) and
+ * /api/hub/operations-routines (routine occurrences, mapOperationsRoutines) — are read by the calendar no more; nothing
+ * they drew is deleted, and their tab links in when it is finished.
  *
- * AUTH: all three routes are account-gated (NOT public). Logged IN, the component
+ * AUTH: both routes are account-gated (NOT public). Logged IN, the component
  * fetches and renders the viewer's real calendar. Logged OUT, the home page passes
  * a static `demoEvents` seed — the fetch effect early-returns, so it never calls a
  * personal route for a guest (PR-HCR-DEMO).
@@ -22,14 +24,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import CalendarGrid, { type CalendarEvent as GridEvent, type SourceConfig } from '@/components/shared/CalendarGrid';
-import HubEventCard from '@/components/hub/HubEventCard';
 import EventDetailPanel from '@/components/hub/EventDetailPanel';
-import { buildDrill, type DrillRow, type RoutineLines, type TaskCosts } from '@/lib/calendar/chain';
-import { routinePlanned } from '@/lib/operations/routineLines';
-import { parseRoutineTileId } from '@/lib/calendar/linkKeys';
-import { mapOperationsBlocks } from '@/lib/hub/mapOperationsBlocks';
-import { mapOperationsRoutines, type RoutinesWindowResponse } from '@/lib/hub/mapOperationsRoutines';
-import type { DailyPlanItem, CalendarBlockSummary } from '@/components/workbench/operations/dailyplan/types';
+import { buildDrill, type DrillRow } from '@/lib/calendar/chain';
+// CAL-TWO (2026-12-03): the Time layer — the time sheet's own rows, read through the one way an answer is read.
+import { mapTimeRows, timeRowsFailedWords } from '@/lib/hub/mapTimeRows';
+import type { LedgerSheetRow } from '@/lib/operations/ledger';
+import { readJson } from '@/components/workbench/operations/week/weekReads';
 // DAY-01: which calendar_events sources render, by name and with a reason each.
 import { CALENDAR_SOURCES, isRenderedCalendarSource } from '@/lib/calendar/sources';
 import DayView from '@/components/hub/DayView';
@@ -158,9 +158,9 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
   });
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [operationsItems, setOperationsItems] = useState<DailyPlanItem[]>([]);
-  const [routinesWindow, setRoutinesWindow] = useState<RoutinesWindowResponse>({ routines: [], truncated: false });
-  const [cardSelection, setCardSelection] = useState<{ item: DailyPlanItem; block: CalendarBlockSummary } | null>(null);
+  // CAL-TWO (2026-12-03): the time sheet's rows for the range, and the words of a read that failed (null: it did not).
+  const [timeRows, setTimeRows] = useState<readonly LedgerSheetRow[]>([]);
+  const [timeRowsFailed, setTimeRowsFailed] = useState<string | null>(null);
   // PR-HCR3: the clicked event for the read-only type-aware detail panel.
   const [detailEvent, setDetailEvent] = useState<DrillRow | null>(null);
 
@@ -186,7 +186,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
     longitude: e.longitude ?? null,
   });
 
-  // ── The 3 calendar loaders — SAME logic as hub/page.tsx:192-294. ──
+  // ── The 2 calendar loaders (CAL-TWO, 2026-12-03 — 3 until then, SAME logic as hub/page.tsx:192-294). ──
   const loadCalendar = async () => {
     try {
       const res = await fetch(`/api/calendar?from=${range.from}&to=${range.to}`);
@@ -201,44 +201,23 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
     } catch (err) { console.error('Failed to load calendar:', err); }
   };
 
-  const loadOperationsBlocks = async () => {
-    try {
-      const from = range.from;
-      const to = range.to;
-      const res = await fetch(`/api/operations/daily-plan/items?from=${from}&to=${to}`);
-      setOperationsItems(res.ok ? ((await res.json()).items || []) : []);
-    } catch (err) {
-      console.error('Failed to load operations blocks:', err);
-      setOperationsItems([]);
-    }
+  // CAL-TWO (Alex, 2026-12-03): THE TIME LAYER — the time sheet's own answer for the range the grid shows (a FROM/TO span —
+  // the ledger route's spanInput), through the one way an answer is read (weekReads.ts readJson: ok, or the route's own
+  // words). A read that fails is said above the grid and no Time tile is drawn — never an empty layer passed off as a quiet day.
+  const loadTimeRows = async () => {
+    const read = await readJson(`/api/operations/ledger?from=${range.from}&to=${range.to}`);
+    if (!read.ok) { setTimeRows([]); setTimeRowsFailed(read.words); return; }
+    if (!Array.isArray(read.value.sheet)) { setTimeRows([]); setTimeRowsFailed('the answer came back without its sheet'); return; }
+    setTimeRows(read.value.sheet as LedgerSheetRow[]);
+    setTimeRowsFailed(null);
   };
 
-  const loadOperationsRoutines = async () => {
-    try {
-      const from = range.from;
-      const to = range.to;
-      const res = await fetch(`/api/hub/operations-routines?from=${from}&to=${to}`);
-      if (res.ok) {
-        const data: RoutinesWindowResponse = await res.json();
-        setRoutinesWindow(data);
-        if (data.truncated) {
-          console.warn('[Hub] Routines window truncated — occurrence cap reached. Not all recurring routines may be visible.');
-        }
-      } else {
-        setRoutinesWindow({ routines: [], truncated: false });
-      }
-    } catch (err) {
-      console.error('Failed to load operations routines:', err);
-      setRoutinesWindow({ routines: [], truncated: false });
-    }
-  };
-
-  // Demo mode is STATIC: skip all three personal fetches entirely (the zero-fetch
-  // guarantee — a logged-out guest never calls /api/calendar, /api/operations/*,
-  // or /api/hub/*). The real, logged-in path is unchanged.
+  // Demo mode is STATIC: skip both personal fetches entirely (the zero-fetch
+  // guarantee — a logged-out guest never calls /api/calendar or /api/operations/*).
+  // The real, logged-in path is unchanged.
   useEffect(() => {
     if (demoEvents) return;
-    loadCalendar(); loadOperationsBlocks(); loadOperationsRoutines();
+    loadCalendar(); loadTimeRows();
   }, [range.from, range.to, demoEvents]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── The merge — SAME as hub/page.tsx:379-394. In demo mode, render the static
@@ -286,82 +265,20 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
         ? { details: [[e.vendor_name, e.item_category].filter(Boolean).join(' · ')].filter((d) => d.length > 0) }
         : {}),
     }));
-    // mapOperationsBlocks is SHARED with /hub and still emits source:'operations'
-    // there; remap to 'project' HERE so these land on the renamed Projects layer
-    // without touching the shared mapper or /hub (PR-HCR-LAYERS).
-    const projectEvents: GridEvent[] = mapOperationsBlocks(operationsItems).map((e) => ({ ...e, source: 'project' }));
-    // mapOperationsRoutines sets href:'/calendar' (ORPHAN-01); on the master calendar
-    // we want a routine click to open the detail panel, not navigate away. Drop the
-    // href HERE (PR-HCR3.2) so CalendarGrid falls through to onEventClick — same
-    // local-remap pattern as the project source above. The shared mapper is untouched,
-    // so /hub keeps its href-navigation behavior.
-    const routineEvents: GridEvent[] = mapOperationsRoutines(routinesWindow).map((e) => ({ ...e, href: undefined }));
-    return [...calendarSourceEvents, ...projectEvents, ...routineEvents];
-  }, [demoEvents, events, operationsItems, routinesWindow]);
+    // CAL-TWO (2026-12-03): the Time layer — one tile per row of the time sheet (mapTimeRows), no href, so a click opens the
+    // detail panel. Tasks' planned blocks (mapOperationsBlocks) and the routines window (mapOperationsRoutines) stood here.
+    const timeEvents: GridEvent[] = mapTimeRows(timeRows);
+    return [...calendarSourceEvents, ...timeEvents];
+  }, [demoEvents, events, timeRows]);
 
-  // ── Click → open a detail panel (PR-HCR3). A LIVE project block keeps its rich
-  //    HubEventCard (reschedule/reconcile); everything else (the demo's trip/
-  //    project/routine/trade, and live trip/trade) opens the read-only, type-aware
-  //    EventDetailPanel. Live routines never reach here — CalendarGrid navigates
-  //    them via their href (mapOperationsRoutines), which we leave unchanged. ──
+  // ── Click → open the read-only, type-aware EventDetailPanel (PR-HCR3). CAL-TWO
+  //    (2026-12-03): a live project block opened its HubEventCard here; the blocks
+  //    left the calendar with it, so every tile opens the panel. ──
   const handleEventClick = (event: GridEvent) => {
-    if (!isDemo && event.source === 'project') {
-      for (const item of operationsItems) {
-        const block = item.calendar_blocks.find((b) => b.id === event.id);
-        if (block) { setCardSelection({ item, block }); return; }
-      }
-    }
     setDetailEvent(drillOf(event));
   };
 
-  /**
-   * DRILL-01: the two figures a project block's task carries, keyed by the BLOCK
-   * id the grid uses. mapOperationsBlocks collapses them into one `budgetAmount`
-   * (actual ?? estimated), so the panel reads the columns apart from the items
-   * this component already holds. Nothing is fetched for it.
-   */
-  const taskCostsByBlock = useMemo(() => {
-    const m = new Map<string, TaskCosts>();
-    const num = (v: string | null | undefined): number | null => {
-      if (v == null || String(v).trim() === '') return null;
-      const n = Number(v);
-      return Number.isFinite(n) ? n : null;
-    };
-    for (const item of operationsItems) {
-      const costs: TaskCosts = {
-        estimated: num(item.task?.estimated_cost_usd),
-        actual: num(item.task?.actual_cost_usd),
-        coaCode: item.task?.coa_code ?? null,
-      };
-      for (const block of item.calendar_blocks) m.set(block.id, costs);
-    }
-    return m;
-  }, [operationsItems]);
-
-  /**
-   * LINES-01: a routine's lines, keyed by routine id, from the window feed this
-   * component already holds. The panel lists them and links postings to them.
-   */
-  const routineLinesById = useMemo(() => {
-    const m = new Map<string, RoutineLines>();
-    for (const r of routinesWindow.routines) {
-      const p = routinePlanned({ budget_amount: r.budget_amount, coa_code: r.coa_code, steps: r.steps ?? null });
-      // CAL-02 (Alex, 2026-10-27): each line's own account, as the window route read it — by the line's id, never guessed.
-      const stepsById = new Map((r.steps ?? []).map((s) => [s.id, s]));
-      m.set(r.routine_id, {
-        lines: p.lines.map((l) => {
-          const s = stepsById.get(l.id);
-          if (s === undefined) throw new Error(`HubCalendar: line ${l.id} of ${r.name} is not among the window's steps`);
-          return { stepId: l.id, activity: l.activity, timeOfDay: l.timeOfDay ? l.timeOfDay.slice(11, 16) : null, amount: l.amount, coaCode: l.coaCode, account: s.account, accountState: s.account_state };
-        }),
-        coverage: p.coverage,
-        ignoredRoutineLevel: p.ignoredRoutineLevel,
-      });
-    }
-    return m;
-  }, [routinesWindow]);
-
-  /** One merged-grid row → the panel's input. Pure; it reads no route. */
+  /** One merged-grid row → the panel's input. Pure; it reads no route. CAL-TWO (2026-12-03): handed no task costs and no routine lines — a Time tile is one row of the sheet. */
   const drillOf = (e: GridEvent): DrillRow => buildDrill({
     id: e.id, source: e.source, title: e.title,
     startDate: e.startDate, endDate: e.endDate,
@@ -371,7 +288,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
     // CAL-02: the tile's account, as the mapper decided it.
     account: e.account, accountState: e.accountState,
     vendor: e.vendor ?? null, provider: e.provider ?? null, tripItemId: e.tripItemId ?? null, itemType: e.itemType ?? null,
-  }, taskCostsByBlock.get(e.id) ?? null, routineLinesById.get(parseRoutineTileId(e.id)?.routineId ?? '') ?? null);
+  });
 
   // PR-Calendar-Flush: the descriptive caption + the parent purple band are gone — the
   // grid's toolbar flows flush under the tab row.
@@ -382,8 +299,11 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
     <div>
       {/* Edge-to-edge day-view grid. On phone it's day-only with a week strip; the grid's
           nav drives this component's fetch month via onMonthChange. */}
-      {/* ONEOFF-01: NOTHING is authored above the grid. A one-off is a routine
-          planned in Tasks, and it logs here like every other routine. */}
+      {/* ONEOFF-01: NOTHING is authored above the grid. CAL-TWO (2026-12-03): one line
+          stands there only when the time sheet's rows could not be read. */}
+      {timeRowsFailed !== null && (
+        <p className="px-4 py-2 text-xs text-brand-red" data-calendar-time-failed>{timeRowsFailedWords(timeRowsFailed)}</p>
+      )}
       <CalendarGrid
         events={gridEvents}
         sourceConfig={HUB_GRID_CONFIG}
@@ -401,15 +321,6 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
         onDayClick={(dateKey) => setOpenDay(dateKey)}
         flush={true}
       />
-
-      {cardSelection && (
-        <HubEventCard
-          item={cardSelection.item}
-          block={cardSelection.block}
-          onClose={() => setCardSelection(null)}
-          onUpdated={() => { loadOperationsBlocks(); setCardSelection(null); }}
-        />
-      )}
 
       {detailEvent && (
         <EventDetailPanel

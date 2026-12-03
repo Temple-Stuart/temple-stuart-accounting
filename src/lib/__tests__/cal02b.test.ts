@@ -207,9 +207,9 @@ test('D the drill row carries the tile’s account and each line its own; the pa
   assert.match(panel, /import \{ readAccountWords \} from '@\/lib\/hub\/tileAccount';/);
   const hub = code(HUB);
   assert.match(hub, /account: e\.account, accountState: e\.accountState,/, 'the tile’s account reaches the drill row');
-  assert.match(hub, /const stepsById = new Map\(\(r\.steps \?\? \[\]\)\.map\(\(s\) => \[s\.id, s\]\)\);/);
-  assert.match(hub, /coaCode: l\.coaCode, account: s\.account, accountState: s\.account_state \};/, 'each line’s own read, by its id');
-  assert.match(hub, /if \(s === undefined\) throw new Error\(`HubCalendar: line \$\{l\.id\} of \$\{r\.name\} is not among the window's steps`\);/);
+  assert.doesNotMatch(hub, /stepsById|routineLinesById|routinePlanned\(/); // CAL-TWO (2026-12-03): the calendar reads no routine's lines — a Time tile is one row of the time sheet; each line's own account was read here, by its id, until then
+  assert.match(code('src/lib/hub/mapTimeRows.ts'), /\n\s*account,\n\s*accountState,\n/, 'CAL-TWO (2026-12-03): a Time tile carries its row’s account');
+  assert.doesNotMatch(hub, /is not among the window's steps/); // CAL-TWO (2026-12-03): with the window's steps gone
   const chain = code(CHAIN);
   assert.match(chain, /\.\.\.\(e\.accountState === undefined \? \{\} : \{ account: e\.account \?\? null, accountState: e\.accountState \}\),/);
   assert.match(chain, /readonly account\?: TileAccount \| null;\n\s*readonly accountState\?: AccountState;\n\}/, 'DrillLine gains the two');
@@ -225,7 +225,7 @@ test('E no colour, no legend (as CAL-02 left them — CAL-03 colours routine til
   assert.ok(start > 0 && end > start, 'the legend block is where it was');
   const sha = (s: string): string => createHash('sha256').update(s).digest('hex');
   // CAL-03 (Alex, 2026-10-27): the legend lists the accounts now (accountPalette.ts legendOf) — its pin is cal03.test.ts; CAL-02's byte pin on the block moved there.
-  assert.equal(sha(code(SOURCES) + comments(SOURCES)), '288471dab672b2a19a5dd554afc0185388c17f3acec92d24a5a71059255a57b5', 'sources.ts, byte for byte (captured on main 935af394)');
+  assert.equal(sha(code(SOURCES) + comments(SOURCES)), '65a32be2a81318ab74bf70a50df57a98916df6ee1aae138a4d6d49c514a6e1a4', 'sources.ts, byte for byte (CAL-TWO, 2026-12-03: re-captured with manual moved to EXCLUDED — main 935af394 until then)');
   assert.match(grid, /const config = sourceConfig\[event\.source\] \|\| \{ badge: 'bg-gray-400', dot: 'bg-gray-400' \};/, 'a tile is coloured by its source, as before');
   // CAL-03 (Alex, 2026-10-27): the grid hands each event to accountPalette (tileQuartetOf, legendOf) — no line of the grid reads the two fields itself.
   assert.doesNotMatch(grid, /\.(account|accountState)\b|accountWords|tileAccountOf/, 'no line of the grid reads the account fields itself — the palette module does');

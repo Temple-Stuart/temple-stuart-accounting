@@ -1330,13 +1330,13 @@ const FOREIGN_PHASE_ALLOWED: ReadonlyArray<{ route: string; pipe: string; num: s
 // COCKPIT-PERF-01 (Alex, 2026-10-27, ruling A): "as a CSS-hidden section" stood above — each section is now MOUNTED
 // only while its tab is active (data-cockpit-panel; a switch unmounts the old one), still one component, still tabs.
 const COCKPIT_COMPONENT = 'src/components/home/ModuleLauncher.tsx';
-// THE MERGED GRID is HubCalendar — the one component that fetches the three
-// sources (trip events, daily-plan blocks, routine occurrences) and merges them.
+// THE MERGED GRID is HubCalendar — the one component that fetches the two sources (the calendar's own rows — Travel's bookings —
+// and the time sheet's rows) and merges them. CAL-TWO (Alex, 2026-12-03): two — the daily-plan blocks and the routine occurrences were the second and third sources until then.
 // CalendarGrid is NOT on this list and deliberately so: it is a SHARED
 // PRIMITIVE, and Trade Log's P&L calendar has fed it its own rows since long
 // before this law (src/app/trade-log/page.tsx — plCalendarEvents,
 // PL_SOURCE_CONFIG). Naming it here would break Trade Log for no gain: a grid
-// component is not a calendar, the three merged sources are.
+// component is not a calendar, the two merged sources are.
 const MERGED_GRID = ['src/components/hub/HubCalendar.tsx'];
 // /accounts was on NAV-25's list as Banking + Books' Feed; with 01 Feed recorded
 // against /books above it serves ONE tool, so it is NOT grandfathered here.
@@ -2339,10 +2339,10 @@ for (const abs of tsFiles(resolve(ROOT, 'src'))) {
 }
 if (evWriters === 0) evFail('no calendar_events writer found at all — the law has nothing to hold');
 
-// LAW 2 — the manual source is named in the allowlist, and the writer reads it
+// LAW 2 — the manual source is NAMED: rendered by the allowlist, or excluded with its reason — CAL-TWO (Alex, 2026-12-03): held back while the calendar shows the Time and Travel tabs; LAW 1 above already fails any writer that inserts one, so no row of it is written to go undrawn ("in the allowlist" until then) — and the writer reads it
 // from there rather than typing the string a second time.
-if (!CALENDAR_SOURCES.some((r) => r.source === MANUAL_EVENT_SOURCE)) {
-  evFail(`the allowlist does not name '${MANUAL_EVENT_SOURCE}' — a hand-entered event would be written and never drawn (the agenda dead write, again)`);
+if (!CALENDAR_SOURCES.some((r) => r.source === MANUAL_EVENT_SOURCE) && !EXCLUDED_CALENDAR_SOURCES.some((e) => e.source === MANUAL_EVENT_SOURCE && e.why !== '')) {
+  evFail(`'${MANUAL_EVENT_SOURCE}' is named nowhere — neither rendered by the allowlist nor excluded with its reason, so a hand-entered row could stand undrawn and unexplained (the agenda dead write, again)`);
 }
 const evRouteBody = dayCode(EV_ROUTE);
 if (!evRouteBody) evFail(`${EV_ROUTE} is missing — there is no way to add an event by hand`);
@@ -2424,7 +2424,7 @@ const evDayView = dayCode(DAY_VIEW_FILE);
 if (evDayView && !/isManualEvent\(/.test(evDayView)) evFail(`${DAY_VIEW_FILE} does not mark a hand-entered event — provenance is visible, as TRADE-LOG-01 rules for a hand-entered trade`);
 if (evDayView && !/data-correct-event/.test(evDayView)) evFail(`${DAY_VIEW_FILE} offers no correction on a hand-entered event`);
 
-if (evViolations === 0) console.log(`✔ The event laws passed — ${evWriters} calendar_events writer(s), every one setting user_id and source, none of them the manual source (ONEOFF-01: the calendar authors nothing, POST is gone); '${MANUAL_EVENT_SOURCE}' stays in the allowlist for its pre-ruling rows; ${EVENT_CATEGORIES.length} categories in the census, each citing the writer it was gathered from; the correction route is user-scoped on both verbs, refuses another source's row with its reason, writes no recurrence and never calls a provider directly.`);
+if (evViolations === 0) console.log(`✔ The event laws passed — ${evWriters} calendar_events writer(s), every one setting user_id and source, none of them the manual source (ONEOFF-01: the calendar authors nothing, POST is gone); '${MANUAL_EVENT_SOURCE}' is named — excluded with its reason since CAL-TWO (2026-12-03), its pre-ruling rows stored; ${EVENT_CATEGORIES.length} categories in the census, each citing the writer it was gathered from; the correction route is user-scoped on both verbs, refuses another source's row with its reason, writes no recurrence and never calls a provider directly.`);
 });
 lawGuard('The geo law', () => {
 
@@ -3168,7 +3168,7 @@ const LINES_READERS = [
   // (src/lib/operations/work.ts) and its editor's head (RoutineEditForm.tsx); both read the leaf.
   'src/lib/operations/work.ts',
   'src/components/workbench/operations/routines/RoutineEditForm.tsx',
-  'src/components/hub/HubCalendar.tsx',
+  // CAL-TWO (Alex, 2026-12-03): 'src/components/hub/HubCalendar.tsx' left this list — the calendar reads no routine's money now: a Time tile's BUDGET is the time sheet's own (src/lib/hub/mapTimeRows.ts), and the routines window and its lines are read by the calendar no more. Every reader that remains is still held to the leaf.
   // TASKS-ONE-02 (2026-10-14): TodaysStrip.tsx and week/WeekSection.tsx (WEEK-01's
   // reader) are deleted — Alex's ruling, the day card replaces the week grid and the
   // Today strip — so they leave this list with their code. Every reader that remains
