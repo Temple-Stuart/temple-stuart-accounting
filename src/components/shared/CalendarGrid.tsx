@@ -224,6 +224,19 @@ function resolveDisplayZone(tzMode: TzMode, eventZone: string | null | undefined
   return tzMode === 'home' ? HOME_ANCHOR : (eventZone ?? HOME_ANCHOR);
 }
 
+// FOOT-01 (Alex, 2026-12-03): THE FIRST DAY THE GRID FILES A TILE UNDER, and its start minute — the one rule eventsByDateKey
+// files a tile by and perDayBudget counts its money on. PR-tz-3b/4: a tile with a stored instant (startAt) departs on that
+// instant's day and minute in the DEPART zone resolved from the toggle (Home → HOME_ANCHOR; Trip Local → start_zone), so
+// day-membership matches getBlocksForDay's depart-day geometry; any other tile on its startDate, at its naive startTime (none on
+// an all-day tile). Moved here from eventsByDateKey, unchanged, so the two read one rule.
+function firstDayOf(e: CalendarEvent, tzMode: TzMode): { readonly key: string; readonly minute: number | null } {
+  if (e.startAt) {
+    const dep = instantToZoned(new Date(e.startAt), resolveDisplayZone(tzMode, e.startZone));
+    return { key: dep.date, minute: timeToMinutes(dep.time) };
+  }
+  return { key: dateToKey(parseDate(e.startDate)), minute: e.startTime ? timeToMinutes(e.startTime) : null };
+}
+
 // PR-Hotel-Daily-Amortize: lodging is identified by its travel COA — '9200' is the lodging
 // account (VENDOR_TYPE_TO_COA.lodging, vendor-commit/route.ts:13); coa_code is stored as
 // '<prefix>-<number>' (e.g. 'P-9200'). Suffix-match is retroactive (every committed hotel carries
@@ -236,15 +249,18 @@ const isLodgingCoa = (c?: string | null): boolean => !!c && c.split('-').pop() =
 // CONTINUOUS occupancy span (Span-Fill: a member of every day check-in→check-out inclusive), but
 // its cost is one whole-stay total — so the per-day footer shows the AMORTIZED nightly rate
 // (total ÷ nights) on each occupied night and $0 on the check-out day (= endDate), so the per-day
-// sum reconciles to the stored total exactly. Everything else (flights, single-day, non-lodging)
-// is unchanged. nights is the explicit date-diff (NO +1 — that would be days). NO FALLBACK:
+// sum reconciles to the stored total exactly. FOOT-01 (Alex, 2026-12-03): every other tile (flights,
+// timed stops, single-day, non-lodging) counts its amount ONCE, on the first day the grid files it
+// under (firstDayOf — its instant's day in the display zone, else its startDate), and 0 on every other
+// day it spans; until then it was added on each of them, and since CAL-END a stop past midnight spans
+// its days. nights is the explicit date-diff (NO +1 — that would be days). NO FALLBACK:
 // nights <= 0 (bad dates) → full amount on the start day only, left visibly wrong, never
 // divide-by-zero or silently defaulted.
-function perDayBudget(e: CalendarEvent, dayKey: string): number {
+export function perDayBudget(e: CalendarEvent, dayKey: string, tzMode: TzMode): number {
   const full = e.budgetAmount || 0;
   const isLodgingSpannedAllDay =
     isLodgingCoa(e.coaCode) && !e.startTime && !!e.endDate && e.endDate !== e.startDate;
-  if (!isLodgingSpannedAllDay) return full;
+  if (!isLodgingSpannedAllDay) return dayKey === firstDayOf(e, tzMode).key ? full : 0;
   const startD = parseDate(e.startDate);
   const endD = parseDate(e.endDate!);
   const nights = Math.round((endD.getTime() - startD.getTime()) / 86_400_000);
@@ -491,18 +507,8 @@ export default function CalendarGrid({
       // PR-tz-3b: anchor the depart day + the span's start minute to the stored instant when
       // present (else the naive startDate/startTime). Day-membership then covers the days the
       // duration spans IN THE ANCHOR — same coverage rule as PR-Month-Phantom-Fix.
-      let startKey: string;
-      let startMinForSpan: number | null;
-      if (e.startAt) {
-        // PR-tz-4: bucket by the DEPART zone resolved from the toggle (Home → HOME_ANCHOR; Trip
-        // Local → start_zone), so day-membership matches getBlocksForDay's depart-day geometry.
-        const dep = instantToZoned(new Date(e.startAt), resolveDisplayZone(tzMode, e.startZone));
-        startKey = dep.date;
-        startMinForSpan = timeToMinutes(dep.time);
-      } else {
-        startKey = dateToKey(parseDate(e.startDate));
-        startMinForSpan = e.startTime ? timeToMinutes(e.startTime) : null;
-      }
+      // FOOT-01 (2026-12-03): the anchor is firstDayOf's — the one rule perDayBudget counts a tile's money on (PR-tz-4's depart zone moved there with it).
+      const { key: startKey, minute: startMinForSpan } = firstDayOf(e, tzMode);
       pushOn(startKey, e);
 
       if (e.durationMinutes != null) {
@@ -998,8 +1004,9 @@ export default function CalendarGrid({
                     const dayEvents = getEventsForDate(day);
                     // PR-Hotel-Daily-Amortize: per-day footer uses perDayBudget so a multi-day
                     // lodging stay shows its nightly rate (total ÷ nights), $0 on checkout — not
-                    // the full stay total repeated on every spanned day.
-                    const total = dayEvents.reduce((s, e) => s + perDayBudget(e, dateToKey(day)), 0);
+                    // the full stay total repeated on every spanned day. FOOT-01 (2026-12-03): every other tile once, on the first
+                    // day the grid files it under — the toggle (tzMode) decides that day for a tile with a stored instant.
+                    const total = dayEvents.reduce((s, e) => s + perDayBudget(e, dateToKey(day), tzMode), 0);
                     const totalKind = dayEvents.some(e => kindForSource(e.source) === 'pnl') ? 'pnl' : 'expense';
                     return (
                       <div key={idx} className="flex-1 border-l border-border-light px-1 py-1 text-center">
@@ -1021,8 +1028,8 @@ export default function CalendarGrid({
                   if (!day) return <div key={`empty-${idx}`} className="min-h-[90px]" />;
                   const date = new Date(selectedYear, selectedMonth, day);
                   const dayEvents = getEventsForDate(date);
-                  // PR-Hotel-Daily-Amortize: same nightly amortization as the week/day footer.
-                  const dayTotal = dayEvents.reduce((sum, e) => sum + perDayBudget(e, dateToKey(date)), 0);
+                  // PR-Hotel-Daily-Amortize: same nightly amortization as the week/day footer. FOOT-01 (2026-12-03): and every other tile once, on its first day.
+                  const dayTotal = dayEvents.reduce((sum, e) => sum + perDayBudget(e, dateToKey(date), tzMode), 0);
                   const isToday = day === now.getDate() && selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
                   const hl = isInHighlight(date);
                   const showDayTotal = showBudgetTotals && dayEvents.length > 0 && dayTotal !== 0;
