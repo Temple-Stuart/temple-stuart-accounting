@@ -137,7 +137,9 @@ export async function GET(request: NextRequest) {
       budget_amount: number | null;
       // LINES-01: each active line with its own amount and account. The tile's
       // money is decided by routinePlanned() in the mapper, not here.
-      steps: { id: string; is_active: boolean; step_order: number; activity: string; time_of_day: string | null; budget_amount: number | null; coa_code: string | null }[];
+      // CAL-END (Alex, 2026-12-03): and its own clock and stored minutes — a routine with one line is drawn by its line's clock
+      // and minutes, as the time sheet draws its row (the mapper, through the sheet's own END function, ledger.ts lengthEndOf).
+      steps: { id: string; is_active: boolean; step_order: number; activity: string; time_of_day: string | null; duration_minutes: number | null; budget_amount: number | null; coa_code: string | null }[];
       // ONEOFF-01: the routine's place, so the occurrence pins on the day map;
       // and its cadence, so a one-off is not drawn with a recurrence glyph.
       location: string | null;
@@ -219,6 +221,7 @@ export async function GET(request: NextRequest) {
           step_order: st.step_order,
           activity: st.activity,
           time_of_day: st.time_of_day ? st.time_of_day.toISOString() : null,
+          duration_minutes: st.duration_minutes, // CAL-END (Alex, 2026-12-03): the line's stored minutes, a whole number or null as stored — what the sheet's END reads
           budget_amount: st.budget_amount != null ? Number(st.budget_amount) : null,
           coa_code: st.coa_code,
         })),

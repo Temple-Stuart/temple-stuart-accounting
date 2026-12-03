@@ -6,8 +6,8 @@
  *
  * Display strategy (PR-Ops-5.8):
  *
- *   TIMED routines (routine.start_time present):
- *     - startTime / endTime are extracted DIRECTLY from routine.start_time /
+ *   TIMED routines (routine.start_time present; CAL-END: or a one-line routine's line clock):
+ *     - startTime / endTime (a routine with no line, or several — CAL-END below) are extracted DIRECTLY from routine.start_time /
  *       routine.end_time via .slice(11, 16), mirroring the routines-page
  *       convention (DailyPlanRoutineRow.tsx:65-79 / RoutineRow.tsx:211-222).
  *       TASKS-ONE-02 (2026-10-14): DailyPlanRoutineRow.tsx is deleted with the
@@ -19,6 +19,14 @@
  *       the occurrence ISO via browser-local getHours(), causing the Hub to
  *       disagree with the routines page (e.g., gym intent 07:00–09:00 rendered
  *       at 02:00 on the Hub for some viewer-timezone × routine-timezone combos).
+ *     - CAL-END (Alex, 2026-12-03): A ROUTINE WITH ONE ACTIVE LINE IS DRAWN AS THAT LINE'S ROW ON THE TIME
+ *       SHEET. START: the line's own clock (supersession.ts clockOf), else routine.start_time as above;
+ *       neither → all-day, as below. END: the line's minutes by the one rule (supersession.ts
+ *       plannedMinutesOf), through the sheet's own END function (ledger.ts lengthEndOf) on the occurrence's
+ *       day — its end clock the tile's endTime, the day it reaches the tile's endDate when that is a later
+ *       day. No minutes → no endTime: the grid draws its "no end time" marker, and routine.end_time is not
+ *       read. The mapper states the END; the extent stays the grid's. A routine with no line, or several,
+ *       keeps its intent-window above.
  *
  *   TIME-LESS routines (routine.start_time is null — cadence-only):
  *     - Emitted WITHOUT startTime, which CalendarGrid interprets as an all-day
@@ -50,6 +58,8 @@
 import type { CalendarEvent } from '@/components/shared/CalendarGrid';
 import { routinePlanned, type RoutineLineInput } from '@/lib/operations/routineLines';
 import { tileAccountOf, type AccountState, type TileAccount } from '@/lib/hub/tileAccount';
+import { clockOf, plannedMinutesOf } from '@/lib/operations/supersession';
+import { lengthEndOf } from '@/lib/operations/ledger';
 
 export interface RoutineWindowEntry {
   routine_id: string;
@@ -66,8 +76,9 @@ export interface RoutineWindowEntry {
    * The tile's money is routinePlanned() over these and the two fields above —
    * the sum of the lines when any carries an amount, else the routine-level
    * pair. Never both. Absent ⇒ a stepless routine, as before.
+   * CAL-END (2026-12-03): and each its own clock and stored minutes (RoutineLineTimes) — a one-line routine's tile is drawn by them.
    */
-  steps?: (RoutineLineInput & RoutineLineAccount)[] | null;
+  steps?: (RoutineLineInput & RoutineLineAccount & RoutineLineTimes)[] | null;
   /**
    * CAL-02 (Alex, 2026-10-27): the routine's own account, read on the server with
    * its book's chart — the chart's name beside the code; 'missing' (name null)
@@ -96,6 +107,15 @@ export interface RoutineWindowEntry {
 export interface RoutineLineAccount {
   account?: TileAccount | null;
   account_state?: AccountState;
+}
+
+/**
+ * CAL-END (Alex, 2026-12-03): each line's own clock and stored minutes, as the window route sends them — what the time sheet
+ * draws a line's START and END from. Declared, not optional: the window answer always carries both.
+ */
+export interface RoutineLineTimes {
+  time_of_day: string | null;      // "1970-01-01THH:MM:SS.000Z" or null — the line's own clock
+  duration_minutes: number | null; // the line's stored minutes, a whole number, or null — no END
 }
 
 export interface RoutinesWindowResponse {
@@ -130,14 +150,33 @@ function formatDateInZone(iso: string, timezone: string): string {
   }
 }
 
+/**
+ * CAL-END (Alex, 2026-12-03): a one-line routine's END on an occurrence's day, as the time sheet states it — the sheet's own END
+ * function (ledger.ts lengthEndOf) over the day, the tile's START and the line's minutes: its end clock is the tile's endTime,
+ * and the day it reaches the tile's endDate when that is a later day (none on the same day — the tile keeps the shape it had).
+ * No minutes → no END: the grid draws its "no end time" marker. The routine's end_time is not read — a blank END on the sheet
+ * is a blank END here.
+ */
+function lineEndOn(day: string, start: string, minutes: number | null): { readonly endTime: string | null; readonly endDate: string | null } {
+  if (minutes === null) return { endTime: null, endDate: null };
+  const { end, endDay } = lengthEndOf(day, start, minutes);
+  return { endTime: end, endDate: endDay > day ? endDay : null };
+}
+
 export function mapOperationsRoutines(response: RoutinesWindowResponse): CalendarEvent[] {
   const events: CalendarEvent[] = [];
 
   for (const routine of response.routines) {
+    // CAL-END (Alex, 2026-12-03): a routine with ONE active line (active as routinePlanned counts it — an explicit is_active
+    // false is not) is drawn as that line's row on the time sheet; `line` is null with no line, or several.
+    const active = (routine.steps ?? []).filter((s) => s.is_active !== false);
+    const line = active.length === 1 ? active[0] : null;
     // Intent-window times — literal HH:MM the user typed, no tz math.
     // Matches DailyPlanRoutineRow.tsx:65-79 exactly (deleted TASKS-ONE-02, 2026-10-14 — the rule is unchanged).
-    const startTime = routine.start_time ? routine.start_time.slice(11, 16) : null;
-    const endTime = routine.end_time ? routine.end_time.slice(11, 16) : null;
+    // CAL-END: a one-line routine's START is its line's own clock when it has one (supersession.ts clockOf).
+    const startTime = line !== null && line.time_of_day !== null ? clockOf(line.time_of_day) : routine.start_time ? routine.start_time.slice(11, 16) : null;
+    // CAL-END: and its line's minutes by the one rule (supersession.ts plannedMinutesOf) — null when the line states none.
+    const lineMinutes = line === null ? null : plannedMinutesOf({ kind: 'line', duration_minutes: line.duration_minutes });
     // Carry the routine's COA + budget onto every occurrence tile so the detail panel can show
     // them (snake→camel, mirroring the lodging feed at HubCalendar.tsx:207,204). Real values
     // only — coaCode passes null truthfully; budgetAmount is number-or-absent (CalendarEvent's
@@ -160,12 +199,18 @@ export function mapOperationsRoutines(response: RoutinesWindowResponse): Calenda
       const startDate = formatDateInZone(occISO, routine.timezone);
 
       if (startTime) {
+        // CAL-END: the tile's END — a one-line routine's its line's on this day (lineEndOn: none without minutes, never the
+        // routine's end_time); a routine with no line, or several, its intent-window's end, as before.
+        const { endTime, endDate } = line === null
+          ? { endTime: routine.end_time ? routine.end_time.slice(11, 16) : null, endDate: null }
+          : lineEndOn(startDate, startTime, lineMinutes);
         // Timed routine → hourly-grid block at the user's intent window.
         events.push({
           id: `routine:${routine.routine_id}:${occISO}`,
           source: ROUTINES_SOURCE,
           title: routine.name,
           startDate,
+          ...(endDate === null ? {} : { endDate }),
           startTime,
           endTime: endTime ?? undefined,
           isRecurring,
