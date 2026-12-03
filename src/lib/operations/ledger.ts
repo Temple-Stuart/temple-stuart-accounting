@@ -3623,7 +3623,7 @@ export function dayCellAsk(row: LedgerSheetRow, editing: LedgerEditing, column: 
 // answer carries each booking's share of the period's days (ledgerAnswer.ts): days.ts buildBookingBudgetLines over the answer's [from, to] and the
 // covered routines it already holds — SHEET-03's one split, covered day k carrying ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋ cents, so a day's share can sit a cent off
 // DAILY COST, which rounds half up — read here by routine (bookingSharesOf). TOTAL's BUDGET is the rows shown that are not bookings plus every
-// booking's share, its row shown or not; the line under TOTAL names each (totalBudgetOf). With a filter on, TOTAL sums the rows shown, as it always
+// booking's share, its row shown or not; TOTAL BUDGET's title names each (totalBudgetOf; BOX-01, 2026-12-02: the line under TOTAL until then). With a filter on, TOTAL sums the rows shown, as it always
 // has — a booking at its price on its own row — and the line says so. It stands before the table class, the file's last line, so that no line the
 // registry or a test cites moves.
 /** One booking's share of the period, by routine: its TYPE, its days in the period, its DAYS, and its cents. */
@@ -3677,21 +3677,21 @@ export const nightlessBookingWords = (row: Pick<LedgerSheetRow, 'description' | 
   if (row.covers === null) throw new Error(`ledger: "${row.description}" covers no days — it is no booking to name`);
   return `${row.description} 0 of ${coversDaysOf(row)} days $0.00 — its nights are ${row.covers.from} → ${row.covers.to}`;
 };
-/** The line under TOTAL with no filter on (Alex's words) — each booking by its days in this period, its share as BUDGET prints a figure; then (TIDY-01) each booking row shown with no night in it (nightlessBookingWords). */
+/** TOTAL BUDGET's title with no filter on (Alex's words; BOX-01, 2026-12-02: the line under TOTAL until then) — each booking by its days in this period, its share as BUDGET prints a figure; then (TIDY-01) each booking row shown with no night in it (nightlessBookingWords). */
 export const bookingsLineWords = (shares: readonly LedgerBookingShare[], nightless: readonly Pick<LedgerSheetRow, 'description' | 'covers'>[]): string =>
   `bookings, by their days in this period: ${[...shares.map((b) => `${b.type} ${b.days} of ${b.of} days ${budgetCellWords(b.cents)}`), ...nightless.map(nightlessBookingWords)].join(' · ')}`;
-/** The line under TOTAL with a filter on (Alex's words) — TOTAL sums the rows shown, a booking at its price on its own row. */
+/** TOTAL BUDGET's title with a filter on (Alex's words; BOX-01, 2026-12-02: the line under TOTAL until then) — TOTAL sums the rows shown, a booking at its price on its own row. */
 export const BOOKINGS_FILTERED_WORDS = 'a filter is on — a booking counts its price on its own row, where that row is shown';
-/** TOTAL's BUDGET by the booking rule, whole cents (null when nothing holds a figure), and the line under TOTAL — null when it has nothing to say. */
+/** TOTAL's BUDGET by the booking rule, whole cents (null when nothing holds a figure), and the words TOTAL BUDGET's title says (`line`; BOX-01, 2026-12-02: the line under TOTAL until then) — null when it has nothing to say. */
 export interface TotalBudget {
   readonly cents: number | null;
   readonly line: string | null;
 }
 /**
  * TOTAL's BUDGET. With no filter on: the rows shown that are not bookings (a row whose plan covers days — row.covers, SHEET-03), summed by the TOTAL rule
- * (ledgerTotals), plus every booking's share of the period, its row shown or not; null when neither holds a figure. The line names each booking that
+ * (ledgerTotals), plus every booking's share of the period, its row shown or not; null when neither holds a figure. The line — TOTAL BUDGET's title (BOX-01, 2026-12-02: drawn under TOTAL until then) — names each booking that
  * has a share — and (TIDY-01, 2026-11-29) each booking row shown whose nights all fall outside `period`, the period read; with none, there is no line. With a filter on: ledgerTotals' BUDGET over the rows shown, as it always was — a booking at its price on its
- * own row — and, when the period holds a booking, the line says so. TOTAL's other figures are ledgerTotals' over the rows shown, unchanged.
+ * own row — and, when the period holds a booking, the line says so, as TOTAL BUDGET's title. TOTAL's other figures are ledgerTotals' over the rows shown, unchanged.
  */
 export function totalBudgetOf(shown: readonly LedgerSheetRow[], bookings: readonly LedgerBookingShare[], filtered: boolean, period: { readonly from: string; readonly to: string } | null): TotalBudget {
   if (filtered) return { cents: ledgerTotals(shown).budgetCents, line: bookings.length > 0 || shown.some((r) => r.covers !== null) ? BOOKINGS_FILTERED_WORDS : null };

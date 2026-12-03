@@ -295,7 +295,7 @@ export default function LedgerSection() {
   const totals = ledgerTotals(shown);
   // LEDGER-02: the rows SHOWN as a CSV, named by the period read. IDIOM-01 (2026-10-24): the writing (ledger.ts ledgerCsv = the idiom's tableCsv over
   // LEDGER_TABLE — a Blob, UTF-8, no BOM, an object URL revoked after the click) is DataTable's; this file names the file, and nothing to download until a row is shown.
-  const csvPeriod: Period | null = shown.length > 0 ? span : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), span); // SHEET-04 (2026-11-30): the span read — the answer's own from and to (answer.period until then) · TIDY-01 (2026-11-29): and the period read — a booking row with no night in it is named · ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; the line under TOTAL says which (ledger.ts totalBudgetOf) — on this line, so no line moves
+  const csvPeriod: Period | null = shown.length > 0 ? span : null; const total = totalBudgetOf(shown, bookings, anyColumnFilterOn(filters), span); // SHEET-04 (2026-11-30): the span read — the answer's own from and to (answer.period until then) · TIDY-01 (2026-11-29): and the period read — a booking row with no night in it is named · ROW-02 (Alex, 2026-11-29) (PART 3): TOTAL's BUDGET counts a booking by its days in the period, its row shown or not — with a filter on, the rows shown, as always; TOTAL BUDGET's title says which (ledger.ts totalBudgetOf; BOX-01, Alex, 2026-12-02: the line under TOTAL until then) — on this line, so no line moves
   const csv = csvPeriod === null ? null : { name: ledgerCsvFileName(csvPeriod.from, csvPeriod.to) };
 
 
@@ -445,15 +445,15 @@ export default function LedgerSection() {
                   LOGGED MIN, each its column's sum over the rows shown — gone with their columns. Nineteen, typed, before SHEET-01. */}
               <th scope="row" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>
               <td className={cell} data-ledger-total-account />
-              <td className={`${money} ${total.cents === null ? BLANK_CLASS : ''}`} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>
-              {/* SHEET-03 (2026-11-29): no total under COVERS FROM, COVERS TO, DAYS or DAILY COST. ROW-02 (Alex, 2026-11-29) (PART 3): BUDGET's sum counts a booking by its days in the period (ledger.ts totalBudgetOf), and the line beneath the row says how — each booking, or that a filter is on; BUDGET's sum counted a booking's price on its START DATE until then. */}
+              <td className={`${money} ${total.cents === null ? BLANK_CLASS : ''}`} title={total.line === null ? undefined : total.line} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>
+              {/* SHEET-03 (2026-11-29): no total under COVERS FROM, COVERS TO, DAYS or DAILY COST. ROW-02 (Alex, 2026-11-29) (PART 3): BUDGET's sum counts a booking by its days in the period (ledger.ts totalBudgetOf), and its title says how — each booking, or that a filter is on (BOX-01, Alex, 2026-12-02: a line beneath the row until then, pinned with the tfoot to the box's bottom edge and drawn over TOTAL); BUDGET's sum counted a booking's price on its START DATE until then. */}
               <td className={cell} data-ledger-total-covers-from /><td className={cell} data-ledger-total-covers-to /><td className={cell} data-ledger-total-days /><td className={cell} data-ledger-total-daily-cost />
               <td className={`${money} ${totals.actualCents === null ? BLANK_CLASS : totals.varianceCents === null ? '' : varianceTone(totals.varianceCents)}`} data-ledger-total-actual>{budgetCellWords(totals.actualCents)}</td>
               <td className={`${money} ${varianceTone(totals.varianceCents)}`} data-ledger-total-variance>{varianceCellWords(totals.varianceCents)}</td>
               <td className={`${money} ${totals.matchCents === null ? BLANK_CLASS : ''}`} data-ledger-total-match>{matchTotalWords(totals.matchCents)}</td>
               <td className={`${cell} whitespace-nowrap ${varianceTone(totals.varianceCents)}`} data-ledger-total-under-over>{underOverWords(totals.varianceCents)}</td>
               <td className={cell} data-ledger-total-notes />
-            </tr>{total.line !== null && <tr className="border-t border-border text-text-muted" data-ledger-bookings-line><td colSpan={LEDGER_COLUMNS.length} className={cell}>{total.line}</td></tr>}
+            </tr>
           </tfoot>
         )}
       >
