@@ -441,7 +441,7 @@ test('P3-A1 the draft holds the row’s own place — CITY · REGION · COUNTRY,
   assert.deepEqual([EMPTY_EXPENSE.city, EMPTY_EXPENSE.region, EMPTY_EXPENSE.country], ['', '', '']);
   assert.deepEqual(EXPENSE_FIELDS.slice(3, 8), ['end', 'city', 'region', 'country', 'location']);
   assert.deepEqual((['city', 'region', 'country'] as const).map((field) => EXPENSE_FIELD_WORDS[field]), ['CITY', 'REGION', 'COUNTRY']);
-  assert.equal(EXPENSE_FIELDS.length, 24); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 22 until then
+  assert.equal(EXPENSE_FIELDS.length, 25); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 22 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 24 until then
 });
 
 test('P3-A2 expenseInput reads the three by rowPlaceInput, refused on its own box — none typed, none; a place, the value’s; read after the ENTITY and before the LOCATION', () => {
@@ -558,7 +558,7 @@ test('P3-B4 a stop that stands keeps its place: another place, compared part by 
 // ── PART 3 · C · WHAT WENT (ruling 9) ───────────────────────────────────────
 
 test('P3-C1 the save writes no trip: nine steps, no "stay"; no addStay writer; the runner and the button take no trips; tripOutcomeWords is gone', () => {
-  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'tag', 'viaTag', 'record']); // VIA-01 (2026-11-30): eleven — the booked via added after the vendor, its tag after the vendor’s
+  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'why', 'tag', 'viaTag', 'record']); // VIA-01 (2026-11-30): eleven — the booked via added after the vendor, its tag after the vendor’s · PLANWHY-01 (2026-12-04): 'why' after 'items' — twelve steps
   assert.equal('stay' in PASTE_STEP_WORDS, false);
   assert.deepEqual([runPaste.length, saveWords.length], [4, 2]);
   assert.equal('tripOutcomeWords' in saveRule, false);

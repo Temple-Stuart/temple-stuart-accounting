@@ -104,7 +104,7 @@ export async function addVendor(entityId: string, name: string): Promise<WriteAn
 }
 
 /** The vendor on the line's one occurrence — or, PASTE-02 (2026-11-27), on a routine's own (`kind: 'routine_line'` alone until then). COALEVELS-01 (2026-11-27): with the plan's items, when the caller hands any — sent as handed; a body without the key says nothing of them. EDIT-01 (2026-11-28): or on every occurrence — the instant null, as the route reads it (a string until then). */
-export async function setVendor(body: { readonly kind: 'routine_line' | 'routine'; readonly id: string; readonly instant: string | null; readonly vendorId: string; readonly items?: string; readonly bookedViaId?: string | null }): Promise<WriteAnswer<{ readonly outcome: string }>> { // VIA-01 (2026-11-30): and the booked via — a vendor id sets it, null clears it, no key keeps it (the route's reading)
+export async function setVendor(body: { readonly kind: 'routine_line' | 'routine'; readonly id: string; readonly instant: string | null; readonly vendorId: string; readonly items?: string; readonly bookedViaId?: string | null; readonly why?: string | null }): Promise<WriteAnswer<{ readonly outcome: string }>> { // VIA-01 (2026-11-30): and the booked via — a vendor id sets it, null clears it, no key keeps it (the route's reading) · PLANWHY-01 (2026-12-04): and the why — a text sets it, null clears it, no key keeps it
   const answer = await send('POST', '/api/operations/plan-vendors', body);
   if (!answer.ok) return answer;
   return { ok: true, value: { outcome: typeof answer.body.outcome === 'string' ? answer.body.outcome : '' } };

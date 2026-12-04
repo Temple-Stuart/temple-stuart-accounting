@@ -139,13 +139,13 @@ test('T6 firstPlanDayOf agrees with isPlanFirstDay — a daily, a weekly and a m
 
 // ── T7 · THE REGISTRY'S LINES ────────────────────────────────────────────────
 
-test('T7 the three lines held in place are where they were — ledger.ts:1645 and ledgerAnswer.ts:42 and :43, read as text — and the new lines sit below them', () => {
+test('T7 the three lines held in place are where they were — ledger.ts:1645 and ledgerAnswer.ts:42 and :43, read as text — and the new lines sit below them (PLANWHY-01, 2026-12-04: the first of the three is at ledger.ts:1667 now — the rule file grew above it)', () => {
   const ledger = code(LEDGER).split('\n');
   const answer = code(ANSWER).split('\n');
-  assert.equal(ledger[1644], "    case 'days': return daysCellWords(row);");
+  assert.equal(ledger[1666], "    case 'days': return daysCellWords(row);"); // PLANWHY-01 (2026-12-04): :1667 — the rule file grew above it (the row's why on both row types, its read at its grain, WHY's cell words); :1645 until then. The registry's Time row cites no line of the rule file (timewide01 T8) — the :1645 in its prose is the dated note of a cite that left with the minutes
   assert.equal(answer[41], '  routine: { select: { name: true, timezone: true, role: true, start_time: true, end_time: true } },');
   assert.ok(answer[42].startsWith('  step: { select: { activity: true, time_of_day: true, duration_minutes: true, routine_id: true, routine: { select: { name: true, timezone: true, role: true } } } },'));
   // The new lines sit below them: firstPlanDayOf beside firstRuleDay, allSpanAsked at the answer file's foot.
-  assert.ok(ledger.findIndex((l) => l.startsWith('export function firstPlanDayOf(')) > 1644);
+  assert.ok(ledger.findIndex((l) => l.startsWith('export function firstPlanDayOf(')) > 1666);
   assert.ok(answer.findIndex((l) => l.startsWith('export async function allSpanAsked(')) > 42);
 });

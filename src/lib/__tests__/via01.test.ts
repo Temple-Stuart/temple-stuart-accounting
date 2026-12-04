@@ -359,7 +359,7 @@ const GULL_VIA: LedgerVendorFacts = { id: 'v-gull', vendor_name: 'Blue Gull Book
 /** Harbor Hostel — the business — on the stay: every night (null) or one night's; booked via the vendor handed, or direct (null). */
 const harbor = (occurrence: string | null, via: LedgerVendorFacts | null): LedgerVendorRow => ({
   id: `pv-${occurrence ?? 'every'}`, routine_id: null, step_id: 'stay-line', task_id: null, occurrence_at: occurrence === null ? null : new Date(occurrence), items: null,
-  vendor: { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' }, booked_via_id: via === null ? null : via.id, booked_via: via,
+  vendor: { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' }, booked_via_id: via === null ? null : via.id, booked_via: via, why: null, // PLANWHY-01 (2026-12-04): a vendor row says its why — none here
   routine: null, step: { activity: 'Harbor Hostel', routine_id: 'stay', routine: { name: 'Harbor Hostel', timezone: ZONE } }, task: null,
 });
 type Sheet = ReturnType<typeof ledgerOf>;
@@ -434,13 +434,13 @@ test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id
 
 // ── PART 2 · V2 THE THIRTY-TWO COLUMNS ───────────────────────────────────────
 
-test('P2-V2 the thirty-two columns: BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
-  assert.equal(LEDGER_COLUMNS.length, 32);
+test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: WHY after them): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
+  assert.equal(LEDGER_COLUMNS.length, 33); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then
   const at = LEDGER_COLUMNS.indexOf('instagramTag');
-  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'went']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WENT']);
+  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why']); // PLANWHY-01 (2026-12-04): WHY follows them — 'went' until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
-  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 32, 'no head word twice');
+  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 33, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then
   for (const c of ['bookedVia', 'bookedViaTag'] as const) {
     assert.ok((VALUE_COLUMNS as readonly string[]).includes(c), `${c}: a VALUE column`);
     assert.ok((TYPED_COLUMNS as readonly string[]).includes(c), `${c}: typed`);
@@ -461,14 +461,14 @@ test('P2-V2 the thirty-two columns: BOOKED VIA and BOOKED VIA INSTAGRAM TAG afte
   assert.deepEqual(line.split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', 'Blue Gull Booking', '@blue.gull']);
   assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', '', '']);
   // The TOTAL's label spans every column before COA — two more, by itself.
-  assert.equal(LEDGER_COLUMNS.indexOf('account'), 21);
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 22); // PLANWHY-01 (2026-12-04): three more, by itself — WHY too; 21 until then
   const s = code(SECTION);
   assert.equal(count(s, '<th scope="row" colSpan={LEDGER_COLUMNS.indexOf(\'account\')}'), 1);
   // The section: the two cells on the vendor's line, after the tag's, and nothing else of it moved.
   assert.equal(linesOf(SECTION).length, 661);
   const vendorLine = linesOf(SECTION).find((l) => l.includes('data-ledger-cell="vendor"')) ?? assert.fail('no vendor cell');
   const cells = [...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag']);
+  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why']); // PLANWHY-01 (2026-12-04): and WHY's cell on the same line, after them
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedVia')}>{boxIn(row, 'bookedVia') ?? vendorCellWords(row.bookedVia)}</td>"));
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedViaTag')}>{boxIn(row, 'bookedViaTag') ?? tagCellWords(row.bookedViaTag)}</td>"));
   // The one box renderer: BOOKED VIA over the book's vendors, its tag as the vendor's tag's box.
@@ -570,7 +570,7 @@ test('P2-V3 the cells open in place: BOOKED VIA as VENDOR — one of the book’
 test('P2-V4 "+ expense": BOOKED VIA and its tag are two boxes after INSTAGRAM TAG, in the sheet’s words; read as VENDOR and its tag are, refused by name as the cells — no VENDOR, the VENDOR itself either way round, both picked and typed, a tag with no booked via; the steps in order: the booked via added after the vendor, the ONE vendor write carrying both, its tag after the vendor’s and standing when it carries one; on a recurring row BOOKED VIA goes with its VENDOR, the first day’s', () => {
   const v0 = EXPENSE_FIELDS.indexOf('vendor');
   assert.deepEqual(EXPENSE_FIELDS.slice(v0, v0 + 4), ['vendor', 'tag', 'via', 'viaTag']);
-  assert.equal(EXPENSE_FIELDS.length, 24);
+  assert.equal(EXPENSE_FIELDS.length, 25); // PLANWHY-01 (2026-12-04): twenty-five — WHY after them; 24 until then
   assert.deepEqual([EXPENSE_FIELD_WORDS.via, EXPENSE_FIELD_WORDS.viaTag], ['BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG']);
   assert.deepEqual([EMPTY_EXPENSE.viaId, EMPTY_EXPENSE.viaName, EMPTY_EXPENSE.viaTag], ['', '', '']);
   assert.deepEqual([...EXPENSE_STEPS], ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record']);
@@ -645,7 +645,7 @@ const P_NOW = new Date('2027-06-14T06:00:00.000Z');
 /** Sunday's night at the hostel — a plan row whose vendor for the day stands: Harbor Hostel, booked via Blue Gull Booking. */
 const NIGHT_SUN: LedgerPlanRow = {
   id: null, key: `routine_line:line-night:${atP(SUN, '20:00')}`, address: { kind: 'routine_line', id: 'line-night', instant: atP(SUN, '20:00') }, match: null, day: SUN, time: '20:00',
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null,
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', why: null, description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // PLANWHY-01 (2026-12-04): the row's why — none here
   cents: 3000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 60, loggedMinutes: null, endDay: SUN, recurring: 'recurring', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS,
 };
 const NIGHT_ENTRY: LedgerRecording = {
@@ -686,11 +686,11 @@ function recorder() {
 test('P2-V5 the paste: Booked Via and Booked Via Instagram Tag are read when the sheet has them — never required, and a sheet without them pastes exactly as before; refused on their own cells as the cells refuse; a new one-off’s booked via is "+ expense"’s, written with its vendor; a booked via new to the book is added once a save, counted and listed beside the new vendors; its tag set as the vendor’s is — on a vendor that carries none; on a stop whose vendor stands, not written and said', async () => {
   // The heads: sixteen, the two after Instagram Tag; neither required; the rule's two boxes under them.
   const t0 = PASTE_READ_HEADS.indexOf('Instagram Tag');
-  assert.deepEqual(PASTE_READ_HEADS.slice(t0 - 1, t0 + 4), ['Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Total (USD)']);
-  assert.equal(PASTE_READ_HEADS.length, 16);
+  assert.deepEqual(PASTE_READ_HEADS.slice(t0 - 1, t0 + 4), ['Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why']); // PLANWHY-01 (2026-12-04): 'Why' follows them — 'Total (USD)' until then
+  assert.equal(PASTE_READ_HEADS.length, 17); // PLANWHY-01 (2026-12-04): seventeen — 'Why' after them; 16 until then
   assert.deepEqual([...PASTE_REQUIRED_HEADS], ['Start Date', 'Category', 'Entity', 'Type', 'Vendor']);
   assert.equal(count(code(PASTE_RULE), "via: 'Booked Via', viaTag: 'Booked Via Instagram Tag',"), 1, 'EXPENSE_HEADS: the two boxes under their own columns');
-  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'tag', 'viaTag', 'record']);
+  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'why', 'tag', 'viaTag', 'record']); // PLANWHY-01 (2026-12-04): twelve — 'why' after 'items'
   // WITHOUT THEM: the same row read under the fourteen heads and under the sixteen with the two blank — one row, one placement, one write, one run.
   const plain: Typed = { ...HOSTEL, 'Booked Via': '', 'Booked Via Instagram Tag': '' };
   const before = pasteOf([plain], FOURTEEN);

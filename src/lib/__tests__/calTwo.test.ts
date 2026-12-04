@@ -33,7 +33,7 @@ const planRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: 'routine_line:kayak-line:2027-04-05T13:00:00.000Z', address: { kind: 'routine_line', id: 'kayak-line', instant: '2027-04-05T13:00:00.000Z' }, match: null,
   day: '2027-04-05', time: '13:00', place: { city: 'Seaview', region: 'North Cape', country: 'Testland' }, book: 'Personal', location: null,
   segments: { entity: 'P', location: null, category: '9400', type: null, code: 'P-9400' }, coa: { account: 'P-9400', name: 'Activities' },
-  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, description: 'Harbor Kayak', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null,
+  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Harbor Kayak', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // PLANWHY-01 (2026-12-04): the row's why — none here
   cents: 4000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 300, loggedMinutes: null,
   endDay: '2027-04-05', recurring: RECURRING_WORDS, frequency: 'weekly', covers: null, allDay: false, went: PLANNED_WORD, ...over,
 });
@@ -42,7 +42,7 @@ const recordedRow = (over: Partial<LedgerRow> = {}): LedgerRow => ({
   id: 'record-diner', key: 'record:diner:2027-04-06T09:00:00.000Z', address: { kind: 'routine_line', id: 'diner-line', instant: '2027-04-06T09:00:00.000Z' }, match: null,
   day: '2027-04-06', time: '09:00', place: { city: 'Seaview', region: null, country: null }, book: 'Personal', location: null,
   segments: { entity: 'P', location: null, category: '5100', type: null, code: 'P-5100' }, coa: { account: 'P-5100', name: 'Dining' },
-  vendor: 'Harbor Diner', instagramTag: null, bookedVia: null, bookedViaTag: null, description: 'Harbor Diner', rating: null, note: null, notes: null,
+  vendor: 'Harbor Diner', instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Harbor Diner', rating: null, note: null, notes: null,
   cents: 1200, budgetState: 'matched', outcome: 'done', actualCents: 1450, varianceCents: 250, plannedMinutes: 60, loggedMinutes: null,
   endDay: '2027-04-06', recurring: ONE_TIME_WORDS, frequency: null, covers: null, ...over,
 });

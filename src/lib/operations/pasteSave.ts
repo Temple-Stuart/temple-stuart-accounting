@@ -33,6 +33,11 @@
  * before it added, as a vendor or as a booked via, is where its id comes from (one list, DIM-1) — and is set in the vendor's ONE write (the plan-vendors
  * POST takes bookedViaId beside the vendor); its tag after the vendor's. Eleven steps ('viaDirectory', 'viaTag'), the same eight writers. The names a save
  * adds, and the button's counts, include the booked vias.
+ *
+ * PLANWHY-01 (Alex, 2026-12-04) — A ROW'S WHY, ON ITS STOP'S VENDOR ROW. The why rides the vendor's ONE write (the plan-vendors POST takes why beside the vendor): a new
+ * one-off's body carries it (ledger.ts vendorBody), a stop's body carries it here. His answer in the session ("fill empty WHYs"): a stop's STANDING vendor is named to carry
+ * the row's why as it is named to carry its planned items — ONE call, nothing of the vendor written. Twelve steps ('why', after 'items'), the same eight writers. The button
+ * counts the stops given a why.
  */
 import { NOT_TRIED_WORDS, STEP_WORDS, oneOffBody, recordBody, vendorBody, type BookWord, type ExpenseValues, type LedgerAddress } from '@/lib/operations/ledger';
 import type { PasteChartAdd, PastePlacement, PasteRecordBody, PasteRow, PasteShownRow, PastedTag, PastedVendor, PastedVia } from '@/lib/operations/pasteRows';
@@ -51,15 +56,16 @@ export interface PasteWriteBook {
  * `oneOff`: a new one-off — "+ expense"'s own values for it, its minutes or null, whether it is recorded went, and the notes of
  * that record. Both carry the row's number in the paste, its day, its book, its vendor (none · the book's own · new to the book ·
  * standing), the tag it sets on its vendor or null, and the planned items it writes or null. VIA-01 (2026-11-30): and its booked via (none · the book's own ·
- * new to the book — set with its vendor) and the tag it sets on that, or null.
+ * new to the book — set with its vendor) and the tag it sets on that, or null. PLANWHY-01 (2026-12-04): and the why it writes on its stop's vendor row (`whyPicked` — pasteRows.ts
+ * names the pasted cell so), or null.
  */
 export type PasteWrite =
-  | { readonly kind: 'stop'; readonly row: number; readonly day: string; readonly book: PasteWriteBook; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly address: LedgerAddress; readonly record: PasteRecordBody | null }
-  | { readonly kind: 'oneOff'; readonly row: number; readonly day: string; readonly book: PasteWriteBook; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly values: ExpenseValues; readonly minutes: number | null; readonly went: boolean; readonly notes: string | null };
+  | { readonly kind: 'stop'; readonly row: number; readonly day: string; readonly book: PasteWriteBook; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly whyPicked: string | null; readonly address: LedgerAddress; readonly record: PasteRecordBody | null }
+  | { readonly kind: 'oneOff'; readonly row: number; readonly day: string; readonly book: PasteWriteBook; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly whyPicked: string | null; readonly values: ExpenseValues; readonly minutes: number | null; readonly went: boolean; readonly notes: string | null };
 
 /**
  * THE WRITES of a paste: the placed rows that have something to write, in the paste's order. A row on a stop is one when it has a
- * vendor (the book's own, new, or the stop's standing one — named to carry planned items), a record's body, or a tag to set (VIA-01: its booked via's among them); every
+ * vendor (the book's own, new, or the stop's standing one — named to carry planned items or a why, PLANWHY-01), a record's body, or a tag to set (VIA-01: its booked via's among them); every
  * new one-off is one. A row on a stop with none of the three — its vendor and its record already stand, or it holds none — is
  * not. The placements are placePaste's, row for row.
  */
@@ -70,10 +76,10 @@ export function pasteWritesOf(rows: readonly Pick<PasteRow, 'number'>[], placeme
     const row = rows[i].number;
     if (placement.kind === 'plan') {
       if (placement.vendor.kind === 'none' && placement.record === null && placement.tag === null && placement.viaTag === null) return; // VIA-01 (2026-11-30): or its booked via's tag
-      writes.push({ kind: 'stop', row, day: placement.stop.day, book: { id: placement.book.id, word: placement.book.word }, vendor: placement.vendor, via: placement.via, tag: placement.tag, viaTag: placement.viaTag, items: placement.items, address: placement.stop.address, record: placement.record });
+      writes.push({ kind: 'stop', row, day: placement.stop.day, book: { id: placement.book.id, word: placement.book.word }, vendor: placement.vendor, via: placement.via, tag: placement.tag, viaTag: placement.viaTag, items: placement.items, whyPicked: placement.whyPicked, address: placement.stop.address, record: placement.record });
     } else if (placement.kind === 'oneOff') {
       writes.push({
-        kind: 'oneOff', row, day: placement.values.day, book: { id: placement.book.id, word: placement.book.word }, vendor: placement.vendor, via: placement.via, tag: placement.tag, viaTag: placement.viaTag, items: placement.items,
+        kind: 'oneOff', row, day: placement.values.day, book: { id: placement.book.id, word: placement.book.word }, vendor: placement.vendor, via: placement.via, tag: placement.tag, viaTag: placement.viaTag, items: placement.items, whyPicked: placement.whyPicked,
         values: placement.values, minutes: placement.minutes, went: placement.happened.kind === 'went', notes: placement.happened.kind === 'went' ? placement.happened.notes : null,
       });
     }
@@ -95,10 +101,10 @@ export const pasteAddsOf = (listed: readonly PasteChartAdd[]): PasteAdd[] =>
 // ── 2 · A ROW'S STEPS ───────────────────────────────────────────────────────
 
 /** The save's steps, in the order they run — the chart's additions first, before any row; then a row's, each only when the row has it. COALEVELS-01 (2026-11-27): nine — 'sub-account' at the head, 'items' and 'tag' after 'vendor'; six until then. SHEET-01 (2026-11-28): ten — 'stay' at the head. ROWPLACE-01 (2026-11-30): nine — 'stay' gone with the trips. */
-export const PASTE_STEPS = ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'tag', 'viaTag', 'record'] as const; // VIA-01 (2026-11-30): eleven — the booked via added to the book after the vendor, its tag after the vendor's; nine until then
+export const PASTE_STEPS = ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'why', 'tag', 'viaTag', 'record'] as const; // PLANWHY-01 (2026-12-04): twelve — 'why' after 'items': a row's why, written with its vendor's write or on its stop's standing vendor · VIA-01 (2026-11-30): eleven — the booked via added to the book after the vendor, its tag after the vendor's; nine until then
 export type PasteStep = (typeof PASTE_STEPS)[number];
 /** Their words are "+ expense"'s own (ledger.ts STEP_WORDS), and three more (ROWPLACE-01, 2026-11-30: 'the trip', the fourth, left with its step). */
-export const PASTE_STEP_WORDS: Readonly<Record<PasteStep, string>> = { ...STEP_WORDS, 'sub-account': 'the sub-account', minutes: "the stop's minutes", items: 'the planned items', tag: "the vendor's Instagram tag" };
+export const PASTE_STEP_WORDS: Readonly<Record<PasteStep, string>> = { ...STEP_WORDS, 'sub-account': 'the sub-account', minutes: "the stop's minutes", items: 'the planned items', why: 'the why', tag: "the vendor's Instagram tag" }; // PLANWHY-01 (2026-12-04): and 'the why'
 
 /** A writer's answer: what came back, or the route's own words. */
 export type PasteAnswer<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly words: string };
@@ -116,8 +122,8 @@ export interface PasteWriters {
   readonly setLineMinutes: (lineId: string, minutes: number) => Promise<PasteAnswer<unknown>>;
   /** A new vendor in the book; its id. */
   readonly addVendor: (entityId: string, name: string) => Promise<PasteAnswer<{ readonly vendorId: string }>>;
-  /** The vendor on the stop — a line's occurrence, or a routine's own — and, when the row writes any, its planned items with it. VIA-01 (2026-11-30): and its booked via, in the same write (absent: kept). */
-  readonly setVendor: (body: { readonly kind: LedgerAddress['kind']; readonly id: string; readonly instant: string; readonly vendorId: string; readonly items?: string; readonly bookedViaId?: string }) => Promise<PasteAnswer<unknown>>;
+  /** The vendor on the stop — a line's occurrence, or a routine's own — and, when the row writes any, its planned items with it. VIA-01 (2026-11-30): and its booked via, in the same write (absent: kept). PLANWHY-01 (2026-12-04): and its why, in the same write (absent: kept). */
+  readonly setVendor: (body: { readonly kind: LedgerAddress['kind']; readonly id: string; readonly instant: string; readonly vendorId: string; readonly items?: string; readonly bookedViaId?: string; readonly why?: string }) => Promise<PasteAnswer<unknown>>;
   /** A vendor's Instagram tag. */
   readonly setVendorTag: (vendorId: string, tag: string) => Promise<PasteAnswer<unknown>>;
   /** A sub-account under an account of the chart. */
@@ -180,7 +186,10 @@ async function runWrite(write: PasteWrite, writers: PasteWriters, added: Map<str
   const vendorOn = async (bodyOf: (vendorId: string, viaId: string | null) => Parameters<PasteWriters['setVendor']>[0]): Promise<PasteOutcome | null> => {
     if (write.vendor.kind === 'none' || write.vendor.kind === 'standing') {
       if (write.via.kind !== 'none') throw new Error(`pasteSave: row ${write.row} sets a booked via and writes ${write.vendor.kind === 'none' ? 'no vendor' : "its stop's standing vendor"} — a booked via rides its vendor's own write`);
-      if (write.vendor.kind === 'none') return null;
+      if (write.vendor.kind === 'none') {
+        if (write.whyPicked !== null) throw new Error(`pasteSave: row ${write.row} sets a why and writes no vendor — a why rides its vendor's own write`); // PLANWHY-01 (2026-12-04)
+        return null;
+      }
     }
     let vendorId: string;
     if (write.vendor.kind === 'own' || write.vendor.kind === 'standing') {
@@ -200,15 +209,19 @@ async function runWrite(write: PasteWrite, writers: PasteWriters, added: Map<str
     }
     const body = bodyOf(vendorId, viaId);
     if (write.vendor.kind === 'standing') {
-      if (write.items === null) throw new Error(`pasteSave: row ${write.row} names its stop's standing vendor and writes no planned items — a standing vendor is named only to carry them`);
-      const set = await writers.setVendor({ ...body, items: write.items });
-      if (!set.ok) return failed('items', set.words);
-      steps.push('items');
+      // PLANWHY-01 (Alex, 2026-12-04): a standing vendor is named to carry the row's planned items, its why, or both — ONE call: the step 'items', the step 'why', or the two;
+      // a refusal fails the first of them. The why is in the body (the stop's own, below).
+      if (write.items === null && write.whyPicked === null) throw new Error(`pasteSave: row ${write.row} names its stop's standing vendor and writes no planned items and no why — a standing vendor is named only to carry them`);
+      const set = await writers.setVendor(write.items === null ? body : { ...body, items: write.items });
+      if (!set.ok) return failed(write.items === null ? 'why' : 'items', set.words);
+      if (write.items !== null) steps.push('items');
+      if (write.whyPicked !== null) steps.push('why');
     } else {
       const set = await writers.setVendor(write.items === null ? body : { ...body, items: write.items });
       if (!set.ok) return failed('vendor', set.words);
       steps.push('vendor');
       if (write.items !== null) steps.push('items');
+      if (write.whyPicked !== null) steps.push('why'); // PLANWHY-01 (2026-12-04): the why rode that write — the body carries it (a stop's, below; a one-off's, ledger.ts vendorBody)
     }
     endedOn = vendorId;
     viaEndedOn = viaId;
@@ -241,7 +254,7 @@ async function runWrite(write: PasteWrite, writers: PasteWriters, added: Map<str
   if (write.kind === 'stop') {
     // ON A STOP THAT STANDS: the vendor at the sheet row's own address — the address that row's own vendor box plans "this day" at — its tag, then the record form's own body.
     const address = write.address;
-    const vendorFailed = await vendorOn((vendorId, viaId) => ({ kind: address.kind, id: address.id, instant: address.instant, vendorId, ...(viaId === null ? {} : { bookedViaId: viaId }) })); // VIA-01 (2026-11-30): and its booked via
+    const vendorFailed = await vendorOn((vendorId, viaId) => ({ kind: address.kind, id: address.id, instant: address.instant, vendorId, ...(viaId === null ? {} : { bookedViaId: viaId }), ...(write.whyPicked === null ? {} : { why: write.whyPicked }) })); // VIA-01 (2026-11-30): and its booked via · PLANWHY-01 (2026-12-04): and its why — the same one write
     if (vendorFailed !== null) return vendorFailed;
     const tagFailed = (await tagOn(write.tag, endedOn, 'tag')) ?? (await tagOn(write.viaTag, viaEndedOn, 'viaTag'));
     if (tagFailed !== null) return tagFailed;
@@ -252,6 +265,8 @@ async function runWrite(write: PasteWrite, writers: PasteWriters, added: Map<str
 
   // A NEW ONE-OFF: the stop, its line read back, the stop's minutes — then its vendor, its vendor's tag and its record on that line's one occurrence, the record only when it is recorded went.
   const values = write.values;
+  // PLANWHY-01 (2026-12-04): a one-off's why is the one its vendor's body carries (vendorBody reads the values); a write that says another is this file's error, thrown by name.
+  if (write.whyPicked !== values.why) throw new Error(`pasteSave: row ${write.row} writes a why its "+ expense" values do not hold — a one-off's why is the one its vendor's body carries`);
   const created = await writers.createOneOff(oneOffBody(values));
   if (!created.ok) return failed('stop', created.words);
   steps.push('stop');
@@ -364,19 +379,20 @@ export const VENDORS_STAY_WORDS = 'a vendor added to a book is never renamed or 
 /**
  * The button — what the save writes: its rows; the sub-accounts added to the chart (ROWPLACE-01, 2026-11-30: the trips added before them until then); the vendors added to a book (a new name once a book); the vendors set on a stop — the book's own and
  * the new: a standing one is not set; the tags set on a vendor; the stops given planned items; the records; the one-offs. VIA-01 (2026-11-30): a row's booked via
- * counts as a vendor added (when new), a vendor set on a stop, and its tag as a tag set on a vendor.
+ * counts as a vendor added (when new), a vendor set on a stop, and its tag as a tag set on a vendor. PLANWHY-01 (2026-12-04): and the stops given a why, after the planned items.
  */
 export function saveWords(writes: readonly PasteWrite[], adds: readonly PasteAdd[]): string {
   const added = newVendorsOf(writes).reduce((sum, entry) => sum + entry.names.length, 0);
   const set = writes.filter((write) => write.vendor.kind === 'own' || write.vendor.kind === 'new').length + writes.filter((write) => write.via.kind !== 'none').length; // VIA-01 (2026-11-30): a booked via is a vendor set on a stop
   const tags = writes.filter((write) => write.tag !== null).length + writes.filter((write) => write.viaTag !== null).length; // VIA-01 (2026-11-30): and the booked via's tag
   const items = writes.filter((write) => write.items !== null).length;
+  const whys = writes.filter((write) => write.whyPicked !== null).length; // PLANWHY-01 (2026-12-04): the stops given a why — a new one-off's among them
   const records = writes.filter((write) => (write.kind === 'oneOff' ? write.went : write.record !== null)).length;
   const oneOffs = writes.filter((write) => write.kind === 'oneOff').length;
-  return `save ${counted(writes.length, 'row', 'rows')} — ${counted(adds.length, 'sub-account added to the chart', 'sub-accounts added to the chart')} · ${counted(added, 'vendor added to a book', 'vendors added to a book')} · ${counted(set, 'vendor set on a stop', 'vendors set on a stop')} · ${counted(tags, 'tag set on a vendor', 'tags set on a vendor')} · ${counted(items, 'stop given planned items', 'stops given planned items')} · ${counted(records, 'record', 'records')} · ${counted(oneOffs, 'one-off', 'one-offs')}`;
+  return `save ${counted(writes.length, 'row', 'rows')} — ${counted(adds.length, 'sub-account added to the chart', 'sub-accounts added to the chart')} · ${counted(added, 'vendor added to a book', 'vendors added to a book')} · ${counted(set, 'vendor set on a stop', 'vendors set on a stop')} · ${counted(tags, 'tag set on a vendor', 'tags set on a vendor')} · ${counted(items, 'stop given planned items', 'stops given planned items')} · ${counted(whys, 'stop given a why', 'stops given a why')} · ${counted(records, 'record', 'records')} · ${counted(oneOffs, 'one-off', 'one-offs')}`;
 }
 /** No write at all. */
-export const NOTHING_TO_SAVE_WORDS = 'nothing to save — no placed row has a vendor to plan, a tag to set, planned items to write, a record to make or a one-off to add';
+export const NOTHING_TO_SAVE_WORDS = 'nothing to save — no placed row has a vendor to plan, a tag to set, planned items to write, a why to set, a record to make or a one-off to add'; // PLANWHY-01 (2026-12-04): or a why to set
 /** An addition's outcome, on its line: written, or not written and the route's own words. */
 export const addOutcomeWords = (outcome: PasteAddOutcome): string => (outcome.state === 'written' ? `written: ${PASTE_STEP_WORDS['sub-account']}` : `not written: ${PASTE_STEP_WORDS['sub-account']} — ${outcome.words}`);
 // ROWPLACE-01 (2026-11-30): tripOutcomeWords stood here — a trip's outcome, on its line; the paste writes no trip.
