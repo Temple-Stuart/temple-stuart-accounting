@@ -1,4 +1,4 @@
--- PLANWHY-01 (Alex, 2026-12-04) — WHY: WHY THE PLACE WAS PICKED, ON THE PLAN'S VENDOR ROW. planned_item_vendors.why and its CHECK.
+-- WHY-01 (Alex, 2026-12-04) — WHY: WHY THE PLACE WAS PICKED, ON THE PLAN'S VENDOR ROW. planned_item_vendors.why and its CHECK.
 --
 -- A plan's vendor row names the business (vendor_id) and what is planned to be had there (items). WHY is one line more of the same row, at
 -- that row's own grain: why the place was picked, in the person's own words. NOTES — a stop's record — stays how it went.

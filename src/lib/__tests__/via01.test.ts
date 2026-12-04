@@ -72,7 +72,7 @@ const handlerOf = (src: string, method: string): string => {
 
 test('P1-V1 the migration: booked_via_id UUID, nullable — a foreign key to the vendor list ON DELETE RESTRICT (as vendor_id), a CHECK that it is never the row’s own vendor_id, an index; no default, no backfill, no trigger touched; the newest migration, after ITEMS-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (PLANWHY-01 followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_planwhy_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (PLANWHY-01 followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
   assert.equal(dirs[dirs.length - 3], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // PLANWHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   inOrder(sql, [

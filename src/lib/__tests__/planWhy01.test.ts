@@ -1,7 +1,7 @@
 /**
  * PLANWHY-01 (Alex, 2026-12-04) — WHY: WHY THE PLACE WAS PICKED, ON THE PLAN'S VENDOR ROW.
  *
- * PART 1 — THE COLUMN AND ITS WRITERS. planned_item_vendors.why (20261204120000_planwhy_01_plan_why): VARCHAR(280), nullable, a CHECK that it is
+ * PART 1 — THE COLUMN AND ITS WRITERS. planned_item_vendors.why (20261204120000_why_01_plan_why): VARCHAR(280), nullable, a CHECK that it is
  * NULL or says something — items' CHECK, word for word. The plan-vendors POST takes why beside items and bookedViaId, the same way
  * (planVendor.ts readPlanWhy, itemsAfter): a text sets it, null or a blank clears it, absent keeps what the row holds; a change of the why
  * alone is answered 'why'; its DELETE clears the row with it; both audits say it. The routines PATCH's split gives the every-day row's why
@@ -48,7 +48,7 @@ import {
 import { NOTHING_TO_SAVE_WORDS, PASTE_STEPS, PASTE_STEP_WORDS, pasteOutcomeWords, pasteWritesOf, runPaste, saveWords, type PasteWrite, type PasteWriters } from '../operations/pasteSave';
 import { saveCell, type CellVendors } from '../../components/workbench/operations/ledger/cellSaves';
 
-const MIGRATION_DIR = '20261204120000_planwhy_01_plan_why';
+const MIGRATION_DIR = '20261204120000_why_01_plan_why'; // PLANWHY-01 (2026-12-04): the folder keeps the name main merged it under (PR #2046, before this work was named PLANWHY-01) — a production build applies a migration by the name of its folder, so a merged one is never re-named: a re-named folder is a NEW migration, adding a column that is already there. The folder and its file are main’s, byte for byte.
 const MIGRATION = `prisma/migrations/${MIGRATION_DIR}/migration.sql`;
 const SCHEMA = 'prisma/schema.prisma';
 const PV_ROUTE = 'src/app/api/operations/plan-vendors/route.ts';

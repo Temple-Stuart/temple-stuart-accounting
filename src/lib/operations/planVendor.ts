@@ -442,7 +442,7 @@ export function viaAllows(vendorId: string, viaNext: string | null): { readonly 
 
 // ── PLANWHY-01 (Alex, 2026-12-04): WHY — WHY THE PLACE WAS PICKED, ON THE PLAN'S VENDOR ROW ──
 // One line more of the row that names the business, at that row's own grain: why the place was picked, in the person's own words
-// (planned_item_vendors.why — never blank, the migration's CHECK, 20261204120000_planwhy_01_plan_why). The plan-vendors POST reads it beside items
+// (planned_item_vendors.why — never blank, the migration's CHECK, 20261204120000_why_01_plan_why). The plan-vendors POST reads it beside items
 // and the booked via, the same way: a text sets it, null or a blank clears it, absent keeps what the row holds (itemsAfter — the one reading
 // of "unchanged"). A stop's NOTES stay how it went.
 /** planned_item_vendors.why is VarChar(280) — one line of the person's own, the length of an items line; counted in characters, as planned items are (PLANNED_ITEMS_MAX). */
