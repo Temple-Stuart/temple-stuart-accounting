@@ -170,6 +170,12 @@ export interface CalendarGridProps {
    * caller that does not pass it (only /calendar's HubCalendar does), each class is the one it was.
    */
   fillRoom?: boolean;
+  /**
+   * CAL-MONTH (2026-12-04): a month day lists its stops by name under its total — the day and week's own blocks in start
+   * order, a stop over several days on each day it runs, and "+N more" when they do not fit (monthStopRowsOf, MonthStops) —
+   * in place of the detail lines and the dots. Without it the month cell is the one it was (Trade Log's month).
+   */
+  monthStops?: boolean;
   /** CAL-DS-THEME: light default (byte-identical); HubCalendar passes 'dark'. */
 }
 
@@ -273,6 +279,102 @@ export function perDayBudget(e: CalendarEvent, dayKey: string, tzMode: TzMode): 
   const nights = Math.round((endD.getTime() - startD.getTime()) / 86_400_000);
   if (nights <= 0) return dayKey === dateToKey(startD) ? full : 0;
   return dayKey === dateToKey(endD) ? 0 : full / nights;
+}
+
+/**
+ * HOTEL-01: the words an all-day tile is drawn with — a stay whose check-in time is not stated says so. CAL-MONTH (2026-12-04):
+ * one function, read by the week's all-day row and by a month day's list (monthStopRowsOf), so the two say the same; the
+ * expression is the all-day row's own, moved here unchanged.
+ */
+function allDayWords(event: CalendarEvent): string {
+  return event.itemType === 'lodging' ? `⚠ ${event.title} · check-in time not stated` : event.title;
+}
+
+/** CAL-MONTH (2026-12-04): a stop a month day lists is this many pixels tall — the drawing and the count of what fits read this one number. */
+const MONTH_STOP_ROW_PX = 18;
+
+/** CAL-MONTH (2026-12-04): one stop a month day lists — its dot's class, its words, and its time at the right (null: none is drawn). */
+interface MonthStopRow {
+  readonly key: string;
+  readonly dot: string;
+  readonly words: string;
+  readonly time: string | null;
+}
+
+/**
+ * CAL-MONTH (Alex, 2026-12-04): WHAT A MONTH DAY LISTS, over the tiles the day holds (getEventsForDate's — the legend's
+ * toggles read), in this order:
+ *   a. each all-day tile: its all-day words (allDayWords), no time;
+ *   b. each timed tile the day holds that getBlocksForDay builds no block for on this day — a stop over more than one
+ *      midnight, on the days between its ends: its title, no time;
+ *   c. each block getBlocksForDay builds for the day — the blocks the day and week views draw — in start order: its label
+ *      (the week's own words: "arr …", "⚠ … · no end time"), and its start at the right unless it is an arrival half.
+ * A row's dot is the tile's account swatch when it wears one (tileQuartetOf), else its source's dot in the grid's
+ * sourceConfig; a source with no entry there is thrown, named — every source a grid is handed has its colour. A block that
+ * is not an arrival half and carries no start is thrown too: getBlocksForDay gives every block it builds one. Pure.
+ */
+export function monthStopRowsOf(dayKey: string, dayEvents: readonly CalendarEvent[], tzMode: TzMode, sourceConfig: Record<string, SourceConfig>): MonthStopRow[] {
+  const dotOf = (event: CalendarEvent): string => {
+    const quartet = tileQuartetOf(event);
+    if (quartet !== null) return quartet.swatch;
+    const config = sourceConfig[event.source];
+    if (config === undefined) throw new Error(`CalendarGrid: the source '${event.source}' has no colour in this grid's sourceConfig — every source a grid is handed is named there`);
+    return config.dot;
+  };
+  const timeOf = (block: DayBlock): string | null => {
+    if (block.isArrive) return null;
+    if (block.startLabel === undefined) throw new Error(`CalendarGrid: the block for '${block.event.title}' on ${dayKey} carries no start — getBlocksForDay gives every block it builds one`);
+    return block.startLabel;
+  };
+  const blocks = getBlocksForDay(dayKey, [...dayEvents], tzMode);
+  const allDay = dayEvents.filter((event) => !event.startTime).map((event) => ({ key: event.id, dot: dotOf(event), words: allDayWords(event), time: null }));
+  const between = dayEvents.filter((event) => !!event.startTime && !blocks.some((block) => block.event === event)).map((event) => ({ key: event.id, dot: dotOf(event), words: event.title, time: null }));
+  const timed = [...blocks].sort((a, b) => a.startMin - b.startMin).map((block) => ({ key: block.event.id, dot: dotOf(block.event), words: block.label, time: timeOf(block) }));
+  return [...allDay, ...between, ...timed];
+}
+
+/**
+ * CAL-MONTH (2026-12-04): how many of a day's `count` listed stops are drawn when `fits` rows fit its list (null: not
+ * measured yet). Every row when every row fits; else the rows that fit less one, and a last line saying "+N more" for the N
+ * not drawn — nothing is cut off unsaid. Not measured: none, and no "+N". Pure.
+ */
+export function monthStopsShown(count: number, fits: number | null): { readonly shown: number; readonly more: number } {
+  if (fits === null) return { shown: 0, more: 0 };
+  if (count <= fits) return { shown: count, more: 0 };
+  const shown = fits === 0 ? 0 : fits - 1;
+  return { shown, more: count - shown };
+}
+
+/**
+ * CAL-MONTH (2026-12-04): a month day's list, under its total — each stop monthStopRowsOf names as a dot, its words and its
+ * time at the right, MONTH_STOP_ROW_PX tall. It takes what the day's number and total leave; its height is measured as the day
+ * deck measures its plate (a ResizeObserver), and until it is measured no row is drawn.
+ */
+function MonthStops({ rows }: { readonly rows: readonly MonthStopRow[] }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const el = list.current;
+    if (el === null) return;
+    const measure = () => setHeight(el.clientHeight);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+  const { shown, more } = monthStopsShown(rows.length, height === null ? null : Math.floor(height / MONTH_STOP_ROW_PX));
+  return (
+    <div ref={list} className="flex-1 min-h-0 overflow-hidden" data-month-stops={rows.length}>
+      {rows.slice(0, shown).map((row) => (
+        <div key={row.key} className="flex items-center gap-1 text-[10px] leading-none" style={{ height: MONTH_STOP_ROW_PX }} title={row.time === null ? row.words : `${row.time} ${row.words}`} data-month-stop>
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${row.dot}`} />
+          <span className="min-w-0 flex-1 truncate text-text-secondary">{row.words}</span>
+          {row.time !== null && <span className="shrink-0 tabular-nums text-text-muted">{row.time}</span>}
+        </div>
+      ))}
+      {more > 0 && <div className="flex items-center text-[10px] leading-none text-text-faint" style={{ height: MONTH_STOP_ROW_PX }} data-month-more={more}>+{more} more</div>}
+    </div>
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -446,6 +548,7 @@ export default function CalendarGrid({
   onRangeChange,
   flush = false,
   fillRoom = false,
+  monthStops = false,
 }: CalendarGridProps) {
   const router = useRouter();
   const now = new Date();
@@ -863,7 +966,7 @@ export default function CalendarGrid({
                                 {/* HOTEL-01 (2026-09-22): a stay here has NO stated check-in time (a stated
                                     one draws below at its clock) — flagged, exactly as GRID-01 flags a row
                                     without a stated end; no clock is invented to draw a marker at. */}
-                                {event.itemType === 'lodging' ? `⚠ ${event.title} · check-in time not stated` : event.title}
+                                {allDayWords(event)}
                               </div>
                             );
                           })}
@@ -1026,7 +1129,8 @@ export default function CalendarGrid({
               )}
             </div>
           ) : (
-            /* Month view — unchanged */
+            /* Month view — CAL-MONTH (2026-12-04): with monthStops a day lists its stops under its total (MonthStops, over
+               monthStopRowsOf's rows) in place of its detail lines and its dots; without it, the day is drawn as it was. */
             <div className={fillRoom ? 'p-4 sm:flex sm:min-h-0 sm:flex-1 sm:flex-col' : 'p-4'}>
               <div className="grid grid-cols-7 gap-1 mb-2">
                 {DAYS.map(day => <div key={day} className="text-center text-sm font-semibold text-text-muted py-2">{day}</div>)}
@@ -1082,13 +1186,14 @@ export default function CalendarGrid({
                       <div className="flex flex-col h-full">
                         <div className={`text-xs font-semibold mb-0.5 ${isToday ? 'text-brand-purple' : 'text-text-secondary'}`}>{day}</div>
                         {dayEvents.length > 0 && (
-                          <div className="flex-1 flex flex-col">
+                          <div className={monthStops ? 'flex-1 min-h-0 flex flex-col' : 'flex-1 flex flex-col'}>
                             {showDayTotal && (
                               <div className={`text-sm font-bold font-mono tabular-nums ${moneyColorClass(dayTotal, dayKind)}`}>
                                 {formatMoney(dayTotal, { kind: dayKind, fractionDigits: 0 })}
                               </div>
                             )}
-                            {allDetails.length > 0 && (
+                            {monthStops && <MonthStops rows={monthStopRowsOf(dateToKey(date), dayEvents, tzMode, sourceConfig)} />}
+                            {!monthStops && allDetails.length > 0 && (
                               <div className="mt-0.5 space-y-px">
                                 {allDetails.slice(0, 2).map((detail, i) => (
                                   <div key={i} className="text-[10px] text-text-muted truncate leading-tight">{detail}</div>
@@ -1096,7 +1201,7 @@ export default function CalendarGrid({
                                 {allDetails.length > 2 && <div className="text-[9px] text-text-faint">+{allDetails.length - 2} more</div>}
                               </div>
                             )}
-                            {!showDayTotal && (
+                            {!monthStops && !showDayTotal && (
                               <div className="flex flex-wrap gap-0.5 mt-auto">
                                 {dayEvents.slice(0, 4).map((e, i) => {
                                   const config = sourceConfig[e.source] || { dot: 'bg-gray-400' };

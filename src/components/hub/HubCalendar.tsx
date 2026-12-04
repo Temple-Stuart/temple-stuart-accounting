@@ -321,6 +321,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
         onDayClick={(dateKey) => setOpenDay(dateKey)}
         flush={true}
         fillRoom={fillRoom}
+        monthStops={true}
       />
 
       {detailEvent && (

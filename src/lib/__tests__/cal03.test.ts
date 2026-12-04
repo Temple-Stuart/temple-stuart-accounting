@@ -179,7 +179,7 @@ test('E the grid colours a routine tile and its dot by the module and lists the 
   const grid = code(GRID);
   // CAL-03b (Alex, 2026-10-27; COCKPIT-PERF-01): the import was `{ legendOf, sharesColourWords, tileQuartetOf }` — chipShows and toggleShown joined it (the chips toggle their tiles; cockpitPerf01.test.ts).
   assert.match(grid, /import \{ chipShows, legendOf, sharesColourWords, tileQuartetOf, toggleShown \} from '@\/lib\/calendar\/accountPalette';/);
-  assert.equal((grid.match(/const quartet = tileQuartetOf\((event|block\.event|e)\);/g) ?? []).length, 3, 'the all-day tile, the timed block, the month dot');
+  assert.equal((grid.match(/const quartet = tileQuartetOf\((event|block\.event|e)\);/g) ?? []).length, 4, 'the all-day tile, the timed block, the month dot, the month list’s dot'); // CAL-MONTH (2026-12-04): a listed stop's dot reads the module too (monthStopRowsOf) — 3 until then
   assert.equal((grid.match(/\$\{quartet \? `\$\{quartet\.bg\} \$\{quartet\.text\} border \$\{quartet\.border\}` : `\$\{(config\.badge \|\| config\.dot|badgeColor)\} text-white`\}/g) ?? []).length, 2, 'the two tile shapes: the quartet, else the source’s badge and white text as before');
   assert.match(grid, /\$\{quartet \? quartet\.swatch : config\.dot\}/, 'the month dot');
   assert.match(grid, /const config = sourceConfig\[event\.source\] \|\| \{ badge: 'bg-gray-400', dot: 'bg-gray-400' \};/, 'the source line stands');
