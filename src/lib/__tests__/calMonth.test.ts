@@ -181,7 +181,7 @@ test('T6 HubCalendar passes monthStops={true} and Trade Log’s grid passes none
   // Exported: the two pure functions, for this test — nothing else new (perDayBudget is FOOT-01's).
   assert.deepEqual(Object.keys(Grid).sort(), ['default', 'monthStopRowsOf', 'monthStopsShown', 'perDayBudget']);
   assert.equal(countOf(grid, /\ballDayWords\(/g), 3, 'its definition, the all-day row, the month list');
-  assert.match(grid, /\n\s*\{allDayWords\(event\)\}\n\s*<\/div>/, 'the all-day row');
+  assert.match(grid, /\n\s*\{event\.startTime \? event\.title : allDayWords\(event\)\}\n\s*<\/div>/, 'the all-day row'); // CAL-BOOK (2026-12-04): a tile with a clock there is one of tilesBetween's, named by its title — {allDayWords(event)} until then
   assert.match(functionBody(grid, 'monthStopRowsOf') ?? '', /words: allDayWords\(event\)/, 'the month list');
   // The builder span — getBlocksForDay to the component — is the builder alone.
   const builder = grid.slice(grid.indexOf('function getBlocksForDay('), grid.indexOf('export default function CalendarGrid('));

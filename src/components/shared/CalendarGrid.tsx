@@ -39,6 +39,13 @@ export interface CalendarEvent {
   isRecurring?: boolean;
   location?: string | null;
   budgetAmount?: number;
+  /**
+   * CAL-BOOK (Alex, 2026-12-04): A BOOKING'S DAYS AND ITS MONEY ON THEM, set by the tile's owner. bookedDays: the days it covers ('YYYY-MM-DD', COVERS
+   * FROM through the day before COVERS TO) — the grid files the tile under each (eventsByDateKey). budgetByDay: its BUDGET placed on those days, in
+   * dollars, by the time sheet's own split — a day's money reads it (perDayBudget). A tile that covers no days carries neither.
+   */
+  bookedDays?: readonly string[];
+  budgetByDay?: Readonly<Record<string, number>>;
   /** PR-Hotel-Daily-Amortize: the event's COA code (e.g. 'P-9200'), plumbed from
    *  calendar_events.coa_code (snake→camel like durationMinutes). Used in the per-day footer
    *  to identify lodging (suffix '9200') for nightly amortization. Null on non-trip/old rows. */
@@ -269,7 +276,11 @@ const isLodgingCoa = (c?: string | null): boolean => !!c && c.split('-').pop() =
 // its days. nights is the explicit date-diff (NO +1 — that would be days). NO FALLBACK:
 // nights <= 0 (bad dates) → full amount on the start day only, left visibly wrong, never
 // divide-by-zero or silently defaulted.
+// CAL-BOOK (Alex, 2026-12-04): A TILE WHOSE OWNER PLACED ITS MONEY ON ITS DAYS — budgetByDay, a booking's BUDGET by the time sheet's own split
+// (ledger.ts bookingDaysOf) — counts the amount it names for this day and 0 on a day it does not name; that is read first. Every other tile as
+// above: FOOT-01's one day, and a lodging stay's nightly split, untouched.
 export function perDayBudget(e: CalendarEvent, dayKey: string, tzMode: TzMode): number {
+  if (e.budgetByDay !== undefined) return dayKey in e.budgetByDay ? e.budgetByDay[dayKey] : 0;
   const full = e.budgetAmount || 0;
   const isLodgingSpannedAllDay =
     isLodgingCoa(e.coaCode) && !e.startTime && !!e.endDate && e.endDate !== e.startDate;
@@ -302,6 +313,15 @@ interface MonthStopRow {
 }
 
 /**
+ * CAL-BOOK (Alex, 2026-12-04): THE TILES A DAY HOLDS THAT THE BUILDER DRAWS NO BLOCK FOR ON IT — each timed tile among the day's whose block
+ * getBlocksForDay does not build for that day: a booking's covered days between its ends, a long stop's days between. ONE function, read by the
+ * week's all-day row (after the day's all-day tiles, each by its title) and by a month day's list (monthStopRowsOf, rule b).
+ */
+function tilesBetween(dayEvents: readonly CalendarEvent[], blocks: readonly DayBlock[]): CalendarEvent[] {
+  return dayEvents.filter((event) => !!event.startTime && !blocks.some((block) => block.event === event));
+}
+
+/**
  * CAL-MONTH (Alex, 2026-12-04): WHAT A MONTH DAY LISTS, over the tiles the day holds (getEventsForDate's — the legend's
  * toggles read), in this order:
  *   a. each all-day tile: its all-day words (allDayWords), no time;
@@ -328,7 +348,7 @@ export function monthStopRowsOf(dayKey: string, dayEvents: readonly CalendarEven
   };
   const blocks = getBlocksForDay(dayKey, [...dayEvents], tzMode);
   const allDay = dayEvents.filter((event) => !event.startTime).map((event) => ({ key: event.id, dot: dotOf(event), words: allDayWords(event), time: null }));
-  const between = dayEvents.filter((event) => !!event.startTime && !blocks.some((block) => block.event === event)).map((event) => ({ key: event.id, dot: dotOf(event), words: event.title, time: null }));
+  const between = tilesBetween(dayEvents, blocks).map((event) => ({ key: event.id, dot: dotOf(event), words: event.title, time: null }));
   const timed = [...blocks].sort((a, b) => a.startMin - b.startMin).map((block) => ({ key: block.event.id, dot: dotOf(block.event), words: block.label, time: timeOf(block) }));
   return [...allDay, ...between, ...timed];
 }
@@ -621,6 +641,8 @@ export default function CalendarGrid({
       // FOOT-01 (2026-12-03): the anchor is firstDayOf's — the one rule perDayBudget counts a tile's money on (PR-tz-4's depart zone moved there with it).
       const { key: startKey, minute: startMinForSpan } = firstDayOf(e, tzMode);
       pushOn(startKey, e);
+      // CAL-BOOK (2026-12-04): a booking is filed under each day it covers too — its owner names them (bookedDays).
+      if (e.bookedDays !== undefined) for (const day of e.bookedDays) pushOn(day, e);
 
       if (e.durationMinutes != null) {
         // A flight belongs to the days its TRUE elapsed time covers — start → start+duration —
@@ -937,9 +959,11 @@ export default function CalendarGrid({
 
               {/* All-day events row */}
               {(() => {
+                // CAL-BOOK (2026-12-04): after a day's all-day tiles, the tiles it holds that the builder draws no block for on that day — a
+                // booking's covered days between its ends, a long stop's days between (tilesBetween) — each by its title.
                 const allDayEvents = gridDays.map(day => {
                   const dayEvts = getEventsForDate(day);
-                  return dayEvts.filter(e => !e.startTime);
+                  return [...dayEvts.filter(e => !e.startTime), ...tilesBetween(dayEvts, getBlocksForDay(dateToKey(day), dayEvts, tzMode))];
                 });
                 const hasAnyAllDay = allDayEvents.some(evts => evts.length > 0);
                 if (!hasAnyAllDay) return null;
@@ -962,11 +986,12 @@ export default function CalendarGrid({
                                 className={`${quartet ? `${quartet.bg} ${quartet.text} border ${quartet.border}` : `${config.badge || config.dot} text-white`} text-[10px] px-1.5 py-0.5 rounded truncate mb-0.5 ${(event.href || onEventClick) ? 'cursor-pointer hover:opacity-90' : ''}`}
                                 title={event.title}
                                 data-tile-quartet={quartet ? quartet.swatch : undefined}
-                                data-lodging-unstated={event.itemType === 'lodging' ? 'true' : undefined}>
+                                data-lodging-unstated={!event.startTime && event.itemType === 'lodging' ? 'true' : undefined}>
                                 {/* HOTEL-01 (2026-09-22): a stay here has NO stated check-in time (a stated
                                     one draws below at its clock) — flagged, exactly as GRID-01 flags a row
-                                    without a stated end; no clock is invented to draw a marker at. */}
-                                {allDayWords(event)}
+                                    without a stated end; no clock is invented to draw a marker at.
+                                    CAL-BOOK (2026-12-04): a tile with a clock here is one of tilesBetween's — named by its title. */}
+                                {event.startTime ? event.title : allDayWords(event)}
                               </div>
                             );
                           })}
