@@ -308,7 +308,7 @@
  * with a budget or with none ('priced stops' until then). "+ expense" no longer requires AMOUNT: blank is a stop with no budget;
  * a typed amount is still above 0.
  */
-import { centsFromDecimalString, isIsoDay, readOccurrenceKey, type NotPlaced, type RoutinePlanInput } from '@/lib/budget/days';
+import { bookingShareCents, centsFromDecimalString, isIsoDay, readOccurrenceKey, type NotPlaced, type RoutinePlanInput } from '@/lib/budget/days';
 import { columnOf, type ColumnKind, type SortKey, type TableColumn } from '@/lib/table/columns';
 import { csvMoney, tableCsv } from '@/lib/table/csv';
 import { NO_MONEY_FILTER, NO_TEXT_FILTER, NO_VALUE_FILTER, anyFilterOn, columnValuesOf, filterOn, filterRows, rowPasses, type ColumnValue, type MoneyFilter, type TextFilter, type ValueFilter } from '@/lib/table/filters';
@@ -3223,6 +3223,18 @@ export const dailyCostCentsOf = (row: Pick<LedgerSheetRow, 'key' | 'day' | 'recu
   const covers = rowCoversOf(row);
   return covers === null || row.cents === null ? null : Math.floor((2 * row.cents + covers.days) / (2 * covers.days));
 };
+/**
+ * CAL-BOOK (Alex, 2026-12-04): A BOOKING'S DAYS, EACH WITH ITS SHARE — one entry per day it covers, COVERS FROM through the day before COVERS TO
+ * (its nights, coversDaysOf), each day's share of its BUDGET by the Budget's own split (budget/days.ts bookingShareCents), null cents on a row
+ * with no BUDGET. Null on a row that covers nothing. It reads row.covers itself, as TOTAL does — a day of a repeating plan is no booking.
+ */
+export function bookingDaysOf(row: Pick<LedgerSheetRow, 'covers' | 'cents'>): { readonly day: string; readonly cents: number | null }[] | null {
+  const nights = coversDaysOf(row);
+  if (row.covers === null || nights === null) return null;
+  const from = row.covers.from;
+  const cents = row.cents;
+  return Array.from({ length: nights }, (_, k) => ({ day: shiftDay(from, k), cents: cents === null ? null : bookingShareCents(cents, nights, k) }));
+}
 /** DAYS as its cell prints it — "—" on a row that covers nothing. RECUR-03 (2026-12-02): what it covers (rowCoversOf) — 1 on a day of a repeating plan. */
 export const daysCellWords = (row: Pick<LedgerSheetRow, 'key' | 'day' | 'recurring' | 'covers'>): string => { const covers = rowCoversOf(row); return covers === null ? BLANK : String(covers.days); };
 /** The COVERS box's one value — both days as one text, ISO 8601's interval form 'FROM/TO' (each 'YYYY-MM-DD', or blank); '' when both are blank. */

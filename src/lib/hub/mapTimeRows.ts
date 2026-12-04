@@ -10,7 +10,7 @@
  *   · title its TYPE (row.description); startDate its day;
  *   · START the row's clock, none on an all-day plan row (startOf's own test — an all-day tile); END endOf's, the sheet's;
  *     endDate the row's END DATE when it is a later day, on a timed tile;
- *   · budgetAmount its BUDGET (row.cents / 100), absent when the row names none;
+ *   · budgetAmount its BUDGET (row.cents / 100), absent when the row names none; CAL-BOOK (2026-12-04): a booking's days (bookedDays) and its BUDGET on each (budgetByDay), by the time sheet's own split (ledger.ts bookingDaysOf) — neither on a row that covers nothing;
  *   · its account — the book's letter, the four digits (the row's own levels, segments) and the chart's name: 'account', or
  *     'missing' when the chart has no name; no account → 'none';
  *   · location its CITY, REGION and COUNTRY as the sheet's cells word them, joined; none with no place;
@@ -21,7 +21,7 @@ import type { CalendarEvent } from '@/components/shared/CalendarGrid';
 import { ROUTINES_SOURCE } from '@/lib/hub/mapOperationsRoutines';
 import type { TileAccount, TileAccountState } from '@/lib/hub/tileAccount';
 import { BLANK } from '@/lib/budget/format';
-import { RECURRING_WORDS, cityWords, countryWords, endOf, regionWords, startOf, type LedgerSheetRow } from '@/lib/operations/ledger';
+import { RECURRING_WORDS, bookingDaysOf, cityWords, countryWords, endOf, regionWords, startOf, type LedgerSheetRow } from '@/lib/operations/ledger';
 import { ROLE_SHORT_WORDS } from '@/lib/operations/stopRole';
 
 /** The id a Time tile carries: the sheet's own key for the row. It holds no routine instant, so the panel offers it no link. */
@@ -45,6 +45,7 @@ export function timeTileOf(row: LedgerSheetRow): CalendarEvent {
   const startTime = start === ROLE_SHORT_WORDS.all_day ? null : start;
   const endTime = startTime === null ? null : endOf(row);
   const { account, accountState } = accountOfRow(row);
+  const booked = bookingDaysOf(row);
   return {
     id: timeTileId(row),
     source: ROUTINES_SOURCE,
@@ -54,11 +55,24 @@ export function timeTileOf(row: LedgerSheetRow): CalendarEvent {
     ...(startTime === null ? {} : { startTime }),
     ...(endTime === null ? {} : { endTime }),
     ...(row.cents === null ? {} : { budgetAmount: row.cents / 100 }),
+    ...(booked === null ? {} : { bookedDays: booked.map((d) => d.day) }),
+    ...(booked === null || row.cents === null ? {} : { budgetByDay: budgetByDayOf(row.key, booked) }),
     account,
     accountState,
     location: row.place === null ? null : [cityWords(row), regionWords(row), countryWords(row)].filter((w) => w !== BLANK).join(', '),
     isRecurring: row.recurring === RECURRING_WORDS,
   };
+}
+
+/**
+ * CAL-BOOK (2026-12-04): a booking's BUDGET on its days, in dollars — each day's share as bookingDaysOf placed it. A day with no share on a row that
+ * names a BUDGET is thrown, by name: bookingDaysOf gives every day of such a row its share.
+ */
+function budgetByDayOf(key: string, days: readonly { readonly day: string; readonly cents: number | null }[]): Record<string, number> {
+  return Object.fromEntries(days.map(({ day, cents }) => {
+    if (cents === null) throw new Error(`mapTimeRows: row ${key} names a BUDGET and its booked day ${day} carries no share — bookingDaysOf gives every day of such a row one`);
+    return [day, cents / 100];
+  }));
 }
 
 /** The time sheet's answer (`sheet`) → the calendar's Time layer: one tile per row, in the sheet's order. */

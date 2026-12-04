@@ -452,6 +452,16 @@ const DAY_MS = 86_400_000;
 const utcMidnight = (day: IsoDay): number => Date.parse(`${day}T00:00:00.000Z`);
 /** ⌊a / b⌋ for integers, b above 0 — exact, by BigInt, whatever the sign of a (a planned figure may be negative: R5). */
 const floorDiv = (a: bigint, b: bigint): bigint => (a >= BigInt(0) || a % b === BigInt(0) ? a / b : a / b - BigInt(1));
+/**
+ * CAL-BOOK (Alex, 2026-12-04): COVERED DAY k's SHARE of `cents` over `nights` — ⌊P·(k+1)/D⌋ − ⌊P·k/D⌋, exact, by BigInt, so a booking's
+ * days sum to P (SHEET-03's split, moved here from buildBookingBudgetLines unchanged). ONE function: the Budget's booking lines read it,
+ * and the time sheet's booking days on the calendar (operations/ledger.ts bookingDaysOf).
+ */
+export function bookingShareCents(cents: number, nights: number, k: number): number {
+  const whole = BigInt(cents);
+  const over = BigInt(nights);
+  return Number(floorDiv(whole * BigInt(k + 1), over) - floorDiv(whole * BigInt(k), over));
+}
 
 /**
  * SHEET-03 (Alex, 2026-11-29) — A BOOKING COUNTS ON ITS DAYS. A covered one-off — a stay, a flight, a rental — covers D days,
@@ -533,15 +543,12 @@ export function buildBookingBudgetLines(routines: readonly RoutinePlanInput[], r
         for (const d of days) notPlaced.push({ ...base, sourceId, cents: null, day: d.day, reason: 'amount not whole cents', detail: cents.detail });
         continue;
       }
-      const whole = BigInt(cents.cents);
-      const over = BigInt(nights);
-      const shareOf = (k: number): number => Number(floorDiv(whole * BigInt(k + 1), over) - floorDiv(whole * BigInt(k), over));
       const code = parseBudgetCode(item.code, routine.entityType);
       if (!code.ok) {
-        for (const d of days) notPlaced.push({ ...base, sourceId, cents: shareOf(d.k), day: d.day, reason: code.reason, detail: code.detail });
+        for (const d of days) notPlaced.push({ ...base, sourceId, cents: bookingShareCents(cents.cents, nights, d.k), day: d.day, reason: code.reason, detail: code.detail });
         continue;
       }
-      for (const d of days) lines.push({ entityId: routine.entityId, code: code.code, day: d.day, cents: shareOf(d.k), source: 'routine', sourceId });
+      for (const d of days) lines.push({ entityId: routine.entityId, code: code.code, day: d.day, cents: bookingShareCents(cents.cents, nights, d.k), source: 'routine', sourceId });
     }
   }
   return { lines: sortLines(lines), notPlaced: sortNotPlaced(notPlaced) };
