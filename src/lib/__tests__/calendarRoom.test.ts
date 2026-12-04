@@ -45,12 +45,13 @@ test('the grid needs nothing but a Next page — its one context is the app rout
   }
 });
 
-test('the three sources are the three routes — unchanged, no new data path', () => {
+test('the two sources are the two routes (CAL-TWO, 2026-12-03 — three until then) — no new data path', () => {
   const hub = code('src/components/hub/HubCalendar.tsx');
-  for (const route of ['/api/calendar?', '/api/operations/daily-plan/items?', '/api/hub/operations-routines?']) {
-    assert.ok(hub.includes(route), `${route} is still one of the three`);
+  for (const route of ['/api/calendar?', '/api/operations/ledger?']) { // CAL-TWO (2026-12-03): the time sheet's read — /api/operations/daily-plan/items? and /api/hub/operations-routines? until then
+    assert.ok(hub.includes(route), `${route} is one of the two`);
   }
-  // Read-only: three GETs, no write anywhere in the GRID itself.
+  // Read-only: two GETs, no write anywhere in the GRID itself.
+  for (const gone of ['/api/operations/daily-plan/items', '/api/hub/operations-routines']) assert.equal(hub.includes(gone), false, `CAL-TWO (2026-12-03): ${gone} is read by the calendar no more`);
   assert.ok(!/method:\s*'(POST|PATCH|PUT|DELETE)'/.test(hub), 'the grid writes nothing');
   // TRUTH-CAL: this used to assert the bare `source === 'trip'` filter and the
   // registry note that described it. DAY-01 DELETED that filter — the only two

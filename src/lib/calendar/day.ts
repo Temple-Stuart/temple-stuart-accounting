@@ -307,7 +307,7 @@ export function dayParts(rows: readonly DayRow[], tasks: readonly DayTask[] = []
 
   const all: DayPart[] = [
     { key: 'events', label: 'Events', total: expectedTotal(eventRows), noun: 'event', verb: 'planned' },
-    { key: 'routines', label: 'Routines', total: expectedTotal(routineRows), noun: 'routine', verb: 'planned' },
+    { key: 'routines', label: 'Time', total: expectedTotal(routineRows), noun: 'stop', verb: 'planned' }, // CAL-TWO (Alex, 2026-12-03): the time sheet's rows — labeled 'Routines', a 'routine' each, until then; the key unchanged
     { key: 'tasks', label: 'Tasks', total: tasksTotal(tasks), noun: 'task', verb: 'costed' },
   ];
   const parts = all.filter((p) => p.total.of > 0);

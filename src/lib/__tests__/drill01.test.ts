@@ -101,10 +101,10 @@ test('each kind of row builds the columns STEP 0.2 says it has', () => {
   assert.equal(trip.coaCode, 'P-9200');
   assert.equal(trip.endDate, '2026-09-22');
 
-  // A routine occurrence: Tasks', per-occurrence budget, no actual anywhere.
+  // A routine-source tile: the Time tab's (CAL-TWO, 2026-12-03 — Tasks' until then), its budget, no actual anywhere.
   const routine = buildDrill({ id: 'routine:r1:2026-09-19T00:00:00Z', source: 'routines', title: 'Gym', startDate: '2026-09-19', coaCode: '8210', budgetAmount: 100 });
   assert.equal(routine.kind, 'routine');
-  assert.equal(routine.owner, 'Tasks');
+  assert.equal(routine.owner, 'Time'); // CAL-TWO (2026-12-03): every routine-source tile the calendar draws is a row of the time sheet — 'Tasks' until then
   assert.equal(routine.planned, 100);
   assert.equal(routine.chain?.state, 'NOT_LINKED');
 
@@ -131,7 +131,7 @@ test('every admitted calendar source names an owner, and every owner link resolv
   for (const s of CALENDAR_SOURCES) {
     assert.ok(EVENT_SOURCE_OWNER[s.source], `${s.source} names the tool that writes it`);
   }
-  assert.equal(Object.keys(EVENT_SOURCE_OWNER).length, CALENDAR_SOURCES.length, 'no owner for a source the grid does not render');
+  assert.equal(Object.keys(EVENT_SOURCE_OWNER).length, CALENDAR_SOURCES.length + 1, 'no owner for a source the grid does not render — manual aside'); assert.equal(EVENT_SOURCE_OWNER.manual, 'Calendar'); // CAL-TWO (2026-12-03): manual, excluded and not retired, keeps its door — its rows stay stored and return with their tab
   // CAL-01 (2026-10-24): both sides shrank by seven — the retired tools' sources
   // left the allowlist and the owner map together. The count pin above stands as
   // written; this names the seven so the map cannot keep a door for a row the grid
@@ -146,7 +146,7 @@ test('every admitted calendar source names an owner, and every owner link resolv
     assert.ok(tool.href, `${name} has a door the panel can link to`);
   }
   assert.equal(ownerOf('calendar_event', 'trip'), 'Travel');
-  assert.equal(ownerOf('routine', 'routines'), 'Tasks');
+  assert.equal(ownerOf('routine', 'routines'), 'Time'); // CAL-TWO (2026-12-03): a routine-source tile is a row of the time sheet — 'Tasks' until then
   assert.equal(ownerOf('project_task', 'project'), 'Tasks');
   assert.equal(ownerOf('trade', 'trade'), 'Trade Log');
   assert.throws(() => ownerOf('calendar_event', 'nonesuch'), /has no owner/);
@@ -205,19 +205,19 @@ test('every row on the day opens the panel — none navigates away, none is iner
   const hub = code(HUB);
   assert.match(hub, /onRowOpen=\{\(id\) =>/, 'the calendar hands the day view the opener');
   assert.match(hub, /setDetailEvent\(drillOf\(e\)\)/);
-  // A routine tile's href is still dropped so it opens the panel instead of navigating.
-  assert.match(hub, /mapOperationsRoutines\(routinesWindow\)\.map\(\(e\) => \(\{ \.\.\.e, href: undefined \}\)\)/);
+  // A routine-source tile opens the panel instead of navigating. CAL-TWO (2026-12-03): a Time tile carries no href at all — mapOperationsRoutines' was dropped here until then.
+  assert.match(hub, /const timeEvents: GridEvent\[\] = mapTimeRows\(timeRows\);/); assert.doesNotMatch(code('src/lib/hub/mapTimeRows.ts'), /href/);
 });
 
-test('the mapper that collapses the two figures is untouched, and the panel reads around it', () => {
+test('the mapper that collapses the two figures is untouched (CAL-TWO, 2026-12-03: and read by the calendar no more)', () => {
   // mapOperationsBlocks still emits ONE budgetAmount — the grid and every total
   // keep their numbers. DRILL-01 reads the task's two columns apart instead.
   const mapper = code('src/lib/hub/mapOperationsBlocks.ts');
   assert.match(mapper, /item\.task\?\.actual_cost_usd \?\? item\.task\?\.estimated_cost_usd/);
   const hub = code(HUB);
-  assert.match(hub, /estimated: num\(item\.task\?\.estimated_cost_usd\)/);
-  assert.match(hub, /actual: num\(item\.task\?\.actual_cost_usd\)/);
-  assert.match(hub, /coaCode: item\.task\?\.coa_code \?\? null/);
+  assert.doesNotMatch(hub, /estimated_cost_usd|actual_cost_usd|taskCostsByBlock/); // CAL-TWO (2026-12-03): Tasks' planned blocks left the calendar — the panel read their task's two columns apart here until then
+  assert.doesNotMatch(hub, /mapOperationsBlocks/); // CAL-TWO (2026-12-03): the mapper stays compiled, read by the calendar no more
+  assert.match(hub, /itemType: e\.itemType \?\? null,\n\s*\}\);/, 'CAL-TWO (2026-12-03): drillOf is handed no task costs and no routine lines');
 });
 
 test('the three states are the whole set, in the leaf and on the screen', () => {

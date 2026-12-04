@@ -43,7 +43,7 @@ test('a day with events and routines shows BOTH parts, each with its own count',
   assert.deepEqual(events.total, { total: 210, covered: 2, of: 3 });
   assert.deepEqual(routines.total, { total: 130, covered: 2, of: 3 });
   assert.equal(partLine(events), 'Events: $210 planned across 2 of 3 events');
-  assert.equal(partLine(routines), 'Routines: $130 planned across 2 of 3 routines');
+  assert.equal(partLine(routines), 'Time: $130 planned across 2 of 3 stops'); // CAL-TWO (2026-12-03): the part's label and noun — 'Routines', 'routines' until then
 
   // The routines are NO LONGER inside the Events figure — the defect, gone.
   const beforeThisPR = expectedTotal(rows);
@@ -59,7 +59,7 @@ test('a routine with no budget_amount is counted OUT of its part, never as zero'
   ], DAY);
   const part = dayParts(rows, []).parts.find((p) => p.key === 'routines')!;
   assert.deepEqual(part.total, { total: 100, covered: 1, of: 3 });
-  assert.equal(partLine(part), 'Routines: $100 planned across 1 of 3 routines');
+  assert.equal(partLine(part), 'Time: $100 planned across 1 of 3 stops'); // CAL-TWO (2026-12-03): 'Routines', 'routines' until then
   // Blank, not $0 — the row itself says so too.
   assert.deepEqual(rows.map((r) => r.expected).sort((a, b) => (a ?? -1) - (b ?? -1)), [null, null, 100]);
   // A REAL zero is a number the app has, and it counts.
@@ -102,7 +102,7 @@ test('the parts sum to the day total, and the sum says which parts it added', ()
   // The grand total IS the parts added — not a second sweep of the rows.
   assert.equal(totals.total, totals.parts.reduce((s, p) => s + p.total.total, 0));
   assert.equal(totals.total, 210 + 130 + 38);
-  assert.equal(dayTotalLine(totals), '$378 — Events $210 + Routines $130 + Tasks $38');
+  assert.equal(dayTotalLine(totals), '$378 — Events $210 + Time $130 + Tasks $38'); // CAL-TWO (2026-12-03): 'Routines $130' until then
 
   // Every part's coverage comes from DAY-01's own coverageLine.
   for (const p of totals.parts) {

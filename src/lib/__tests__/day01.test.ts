@@ -36,7 +36,7 @@ test('a day shows every source the allowlist names and none it excludes — the 
   // the seven retired tools' sources left the allowlist for EXCLUDED, by name and
   // with a dated reason; what renders is trip, manual and reservation. Same shape:
   // what renders, renders by name; what does not is named, never omitted.
-  for (const s of ['trip', 'manual', 'reservation']) {
+  for (const s of ['trip', 'reservation']) { // CAL-TWO (2026-12-03): manual is excluded — the calendar shows the Time and Travel tabs only; ['trip', 'manual', 'reservation'] until then
     assert.equal(isRenderedCalendarSource(s), true, `${s} writes calendar_events and must render`);
   }
   const RETIRED = ['home', 'shopping', 'agenda', 'personal', 'auto', 'growth', 'health'];
@@ -46,13 +46,15 @@ test('a day shows every source the allowlist names and none it excludes — the 
   // Every exclusion is refused BY NAME, with a reason of one of the two shapes:
   // the two merged layers (DAY-01) and the seven retired sources (CAL-01, 2026-10-24).
   const MERGED = ['project', 'routines'];
+  const HELD = ['manual']; // CAL-TWO (2026-12-03): a third shape — a source held back until its tab is finished, its rows stored
   for (const e of EXCLUDED_CALENDAR_SOURCES) {
     assert.equal(isRenderedCalendarSource(e.source), false);
     if (MERGED.includes(e.source)) assert.match(e.why, /merged separately|not a calendar_events row/);
     else if (RETIRED.includes(e.source)) assert.match(e.why, /^written only by src\/app\/api\/\S+\/route\.ts:\d+.*, a tool retired in (BUDGET-02 \(#1846, 2026-10-20|TAB13-02b \(#1767, 2026-09-27).*; its rows stay in calendar_events until TABLES exports and drops them \(2026-10-24\)$/);
+    else if (HELD.includes(e.source)) assert.match(e.why, /CAL-TWO \(Alex, 2026-12-03, "one tab at a time"\): the calendar shows the Time and Travel tabs only — these rows stay stored in calendar_events and return when their tab is finished$/);
     else assert.fail(`${e.source} is excluded for a reason this test does not know`);
   }
-  assert.equal(EXCLUDED_CALENDAR_SOURCES.length, MERGED.length + RETIRED.length, 'the two shapes cover the whole list');
+  assert.equal(EXCLUDED_CALENDAR_SOURCES.length, MERGED.length + RETIRED.length + HELD.length, 'the three shapes cover the whole list'); // CAL-TWO (2026-12-03): two shapes until then
   assert.equal(isRenderedCalendarSource('a-source-nobody-writes'), false);
   assert.equal(isRenderedCalendarSource(null), false);
   assert.equal(isRenderedCalendarSource(undefined), false);

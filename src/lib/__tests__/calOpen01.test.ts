@@ -26,8 +26,8 @@ const LINE_CLOSES = 'routines and projects are planned in Tasks';
 // ONEOFF-01 (2026-09-18, the ruling after this one) REWROTE the why by its own
 // STEP 3 — the calendar authors nothing — so the pin below is that text now. What
 // this test holds is unchanged: the why renders on the sheet, never on /calendar.
-const WHY_OPENS = 'the view every tool logs to';
-const WHY = 'the view every tool logs to — trips, routine occurrences and one-offs, project blocks and the days entered by hand before ONEOFF-01, on one grid, with the day\'s total naming each part; nothing is authored here — a one-off is a routine planned in Tasks — and an event entered by hand before the ruling can still be corrected or removed';
+const WHY_OPENS = 'the Time tab'; // CAL-TWO (2026-12-03): the why re-stated — it opened 'the view every tool logs to' until then
+const WHY = 'the Time tab\'s rows and the Travel tab\'s bookings on one grid, with each day\'s total; nothing is entered here yet — a stop\'s cells are filled on the time sheet, and its receipt is not attached anywhere yet — and the other tabs link in when they are finished'; // CAL-TWO (2026-12-03): re-stated by ruling — 'the view every tool logs to — trips, routine occurrences and one-offs, project blocks and the days entered by hand before ONEOFF-01, …' until then
 
 function tsFilesUnder(dir: string): string[] {
   const out: string[] = [];
@@ -73,7 +73,7 @@ test('the prose moved nowhere — string #1 is in no rendered file, string #2 on
 
 test('the registry why-note is untouched, and it still renders on the sheet, not on /calendar', () => {
   const row = TOOL_REGISTRY.find((t) => t.name === 'Calendar')!;
-  assert.equal(row.why, WHY, 'the row CAL-OPEN-01 left untouched; ONEOFF-01 rewrote it by ruling');
+  assert.equal(row.why, WHY, 'the row CAL-OPEN-01 left untouched; ONEOFF-01 rewrote it by ruling, and CAL-TWO (2026-12-03) re-stated it');
   assert.equal(row.status, 'PARTIAL');
   assert.equal(row.home, '/calendar');
   // nav.ts still hands the why on as the tool's line — the rail and the sheet read it.

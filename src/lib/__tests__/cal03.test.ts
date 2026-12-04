@@ -201,8 +201,8 @@ test('E the grid colours a routine tile and its dot by the module and lists the 
   assert.doesNotMatch(grid, /bg-\$\{|text-\$\{|border-\$\{/);
   // sources.ts: byte for byte as CAL-02 pinned it; the sources' tints untouched.
   const sha = (s: string): string => createHash('sha256').update(s).digest('hex');
-  assert.equal(sha(code(SOURCES) + comments(SOURCES)), '288471dab672b2a19a5dd554afc0185388c17f3acec92d24a5a71059255a57b5', 'sources.ts, byte for byte (captured on main 935af394)');
-  assert.deepEqual(CALENDAR_SOURCES.map((s) => [s.source, s.tint.badge]), [['manual', 'bg-rose-400'], ['trip', 'bg-cyan-400'], ['reservation', 'bg-amber-400']]);
+  assert.equal(sha(code(SOURCES) + comments(SOURCES)), '65a32be2a81318ab74bf70a50df57a98916df6ee1aae138a4d6d49c514a6e1a4', 'sources.ts, byte for byte (CAL-TWO, 2026-12-03: re-captured with manual moved to EXCLUDED — main 935af394 until then)');
+  assert.deepEqual(CALENDAR_SOURCES.map((s) => [s.source, s.tint.badge]), [['trip', 'bg-cyan-400'], ['reservation', 'bg-amber-400']]); // CAL-TWO (2026-12-03): manual and its rose left the allowlist — ['manual', 'bg-rose-400'] first until then
   // The law: the palette's quartets are literals, and eight.
   const law = code(LAW);
   assert.match(law, /import \{ ACCOUNT_QUARTETS, GREY_QUARTET, QUARTET_COUNT, SEVERAL_QUARTET \} from '\.\.\/src\/lib\/calendar\/accountPalette';/);
