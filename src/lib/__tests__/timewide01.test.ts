@@ -105,16 +105,16 @@ test('T2 the main’s class is the three-way choice as ruled: with `page` and `w
 
 // ── T3 · WHO PASSES IT (ruling B) ────────────────────────────────────────────
 
-test('T3 of every file under src that mounts AppLayout, exactly one passes `wide` — src/app/time/page.tsx, as <AppLayout page wide>; the seven other `page` mounts are bare; the Time page’s sections are as they were', () => {
+test('T3 of every file under src that mounts AppLayout, exactly two pass `wide` — src/app/time/page.tsx and src/app/calendar/page.tsx (CAL-FILL, 2026-12-04: /time alone until then), each as <AppLayout page wide>; the six other `page` mounts are bare; the Time page’s sections are as they were', () => {
   // The build law's own pattern for a mount — it takes props.
   assert.ok(code(LAW).includes('const MOUNT_APP_LAYOUT = /<AppLayout(\\s[^>]*)?>/g;'));
   const mounts = walk('src', /\.tsx$/).flatMap((file) => [...code(file).matchAll(/<AppLayout(\s[^>]*)?>/g)].map((m) => ({ file, mount: m[0] })));
   assert.ok(mounts.length > 8, 'the walk found the mounts');
-  assert.deepEqual(mounts.filter((m) => /\bwide\b/.test(m.mount)), [{ file: TIME_PAGE, mount: '<AppLayout page wide>' }]);
-  // Under src/app: the eight pages that mount it with `page` — seven bare, as they were.
+  assert.deepEqual(mounts.filter((m) => /\bwide\b/.test(m.mount)).sort((a, b) => (a.file < b.file ? -1 : 1)), [{ file: 'src/app/calendar/page.tsx', mount: '<AppLayout page wide>' }, { file: TIME_PAGE, mount: '<AppLayout page wide>' }]); // CAL-FILL (2026-12-04): /calendar passes it too, the two in file order — [{ file: TIME_PAGE, mount: '<AppLayout page wide>' }] until then
+  // Under src/app: the eight pages that mount it with `page` — six bare, as they were (CAL-FILL, 2026-12-04: seven until then).
   const paged = mounts.filter((m) => m.file.startsWith('src/app/') && /^<AppLayout page\b/.test(m.mount)).sort((a, b) => (a.file < b.file ? -1 : 1));
   assert.deepEqual(paged.map((m) => m.file), ['accounts', 'bill-pay', 'budget', 'calendar', 'crm', 'expenses', 'tasks', 'time'].map((room) => `src/app/${room}/page.tsx`));
-  assert.deepEqual(paged.filter((m) => m.file !== TIME_PAGE).map((m) => m.mount), Array.from({ length: 7 }, () => '<AppLayout page>'));
+  assert.deepEqual(paged.filter((m) => m.file !== TIME_PAGE && m.file !== 'src/app/calendar/page.tsx').map((m) => m.mount), Array.from({ length: 6 }, () => '<AppLayout page>')); // CAL-FILL (2026-12-04): six bare — /calendar passes `wide` too; seven until then
   // No mount outside src/app passes `page` at all, so none can be wide.
   assert.deepEqual(mounts.filter((m) => !m.file.startsWith('src/app/') && /\bpage\b/.test(m.mount)), []);
   // The Time page: one mount, and inside it what was there — the opener, the provider, the three sections in their order.

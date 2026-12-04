@@ -58,7 +58,7 @@ export interface AppLayoutProps {
    * page's own gutter and padding, and no cap. Read only together with `page`;
    * without it this prop does nothing. A `page` main stops at max-w-7xl (1,216 px
    * of content from lg), and the time sheet's table is wider than that at its
-   * narrowest (96rem), so /time passes it — and no other page does. COALEVELS-01 (2026-11-27): the wide page's padding is its OWN — px-3 py-2, so the sheet starts right under the bar; the page's (px-4 lg:px-8 py-6 sm:py-8) until then.
+   * narrowest (96rem), so /time passes it. CAL-FILL (Alex, 2026-12-04): /calendar passes it too, its grid filling the window from the rail to the edge — /time and /calendar pass it, and no other page does (/time alone until then). COALEVELS-01 (2026-11-27): the wide page's padding is its OWN — px-3 py-2, so the sheet starts right under the bar; the page's (px-4 lg:px-8 py-6 sm:py-8) until then.
    */
   wide?: boolean;
   /**

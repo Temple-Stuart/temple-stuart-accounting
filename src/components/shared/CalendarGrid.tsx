@@ -163,6 +163,13 @@ export interface CalendarGridProps {
    * caller that does not pass this keeps exactly the behaviour it had.
    */
   onDayClick?: (dateKey: string) => void;
+  /**
+   * CAL-FILL (2026-12-04): fill the parent's height from sm. The card is a column as tall as its parent and its body
+   * takes what the toolbar and the legend leave: in Day and Week the hours' box runs down to the day's totals at the
+   * parent's foot and scrolls on its own, never the page; in Month the weeks share the height. Below sm, and for every
+   * caller that does not pass it (only /calendar's HubCalendar does), each class is the one it was.
+   */
+  fillRoom?: boolean;
   /** CAL-DS-THEME: light default (byte-identical); HubCalendar passes 'dark'. */
 }
 
@@ -438,6 +445,7 @@ export default function CalendarGrid({
   onMonthChange,
   onRangeChange,
   flush = false,
+  fillRoom = false,
 }: CalendarGridProps) {
   const router = useRouter();
   const now = new Date();
@@ -681,7 +689,7 @@ export default function CalendarGrid({
   // ═══════════════════════════════════════════════════════════════
 
   return (
-    <div className={flush ? 'bg-white overflow-hidden' : `bg-white ${hubMobileToolbar ? 'rounded-lg' : 'rounded'} border border-border overflow-hidden shadow-sm`}>
+    <div className={`${flush ? 'bg-white overflow-hidden' : `bg-white ${hubMobileToolbar ? 'rounded-lg' : 'rounded'} border border-border overflow-hidden shadow-sm`}${fillRoom ? ' sm:flex sm:min-h-0 sm:flex-1 sm:flex-col' : ''}`}>
       {/* Mobile auto-default to Day view (PR-Ops-Cal-4) — opt-in only.
           Mounting the controller only when enableDayView keeps the responsive
           hook/listener off the prop-off path entirely. */}
@@ -774,11 +782,11 @@ export default function CalendarGrid({
         ) : null;
       })()}
 
-      <div className="flex">
+      <div className={fillRoom ? 'flex sm:min-h-0 sm:flex-1' : 'flex'}>
         {/* Calendar body */}
-        <div className="flex-1 min-w-0">
+        <div className={fillRoom ? 'flex-1 min-w-0 sm:flex sm:flex-col' : 'flex-1 min-w-0'}>
           {calendarView !== 'month' ? (
-            <div>
+            <div className={fillRoom ? 'sm:flex sm:min-h-0 sm:flex-1 sm:flex-col' : undefined}>
               {/* PR-Calendar-Native: phone-day-only → a tappable week strip (S M T W T F
                   S + dates, selected day in a purple circle, today in red). Tap a day to
                   switch; the toolbar arrows move day-by-day and the strip follows across
@@ -868,7 +876,7 @@ export default function CalendarGrid({
               })()}
 
               {/* Scrollable time grid */}
-              <div ref={scrollRef} className="overflow-y-auto" style={{ maxHeight: '600px' }}>
+              <div ref={scrollRef} className={fillRoom ? 'overflow-y-auto max-h-[600px] sm:max-h-none sm:min-h-0 sm:flex-1 sm:overscroll-contain' : 'overflow-y-auto'} style={fillRoom ? undefined : { maxHeight: '600px' }}>
                 <div className="flex relative" style={{ height: `${TOTAL_HOURS * HOUR_HEIGHT}px` }}>
                   {/* Time gutter — calendar redesign: roomier width + clearer labels */}
                   <div className="w-16 flex-shrink-0 relative">
@@ -1019,13 +1027,13 @@ export default function CalendarGrid({
             </div>
           ) : (
             /* Month view — unchanged */
-            <div className="p-4">
+            <div className={fillRoom ? 'p-4 sm:flex sm:min-h-0 sm:flex-1 sm:flex-col' : 'p-4'}>
               <div className="grid grid-cols-7 gap-1 mb-2">
                 {DAYS.map(day => <div key={day} className="text-center text-sm font-semibold text-text-muted py-2">{day}</div>)}
               </div>
-              <div className="grid grid-cols-7 gap-1">
+              <div className={fillRoom ? 'grid grid-cols-7 gap-1 sm:min-h-0 sm:flex-1 sm:auto-rows-fr' : 'grid grid-cols-7 gap-1'}>
                 {calendarDays.map((day, idx) => {
-                  if (!day) return <div key={`empty-${idx}`} className="min-h-[90px]" />;
+                  if (!day) return <div key={`empty-${idx}`} className={fillRoom ? 'min-h-[90px] sm:min-h-0' : 'min-h-[90px]'} />;
                   const date = new Date(selectedYear, selectedMonth, day);
                   const dayEvents = getEventsForDate(date);
                   // PR-Hotel-Daily-Amortize: same nightly amortization as the week/day footer. FOOT-01 (2026-12-03): and every other tile once, on its first day.
@@ -1068,7 +1076,7 @@ export default function CalendarGrid({
                          the click it always advertised. Without onDayClick nothing changes. */
                       onClick={onDayClick ? () => onDayClick(dateToKey(date)) : undefined}
                       data-day-cell={dateToKey(date)}
-                      className={`min-h-[90px] p-1.5 rounded-lg border overflow-hidden transition-all cursor-pointer hover:border-border ${cellClass}`}
+                      className={`min-h-[90px] ${fillRoom ? 'sm:min-h-0 ' : ''}p-1.5 rounded-lg border overflow-hidden transition-all cursor-pointer hover:border-border ${cellClass}`}
                       style={cellStyle}
                     >
                       <div className="flex flex-col h-full">

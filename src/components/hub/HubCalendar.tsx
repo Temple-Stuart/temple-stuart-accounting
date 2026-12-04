@@ -130,7 +130,6 @@ const SOURCE_ICON: Record<string, string> = Object.fromEntries(
 );
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
 interface HubCalendarProps {
   /**
    * When set, the calendar renders THIS static list and fetches NOTHING — the
@@ -141,9 +140,10 @@ interface HubCalendarProps {
   demoEvents?: GridEvent[];
   /** Opens the home register/login modal — used by the demo's sign-up button. */
   onRequireAuth?: () => void;
+  /** CAL-FILL (2026-12-04): from sm, fill the parent's height — the root is a column as tall as its parent, and the grid (CalendarGrid's `fillRoom`) takes what the failure line above it leaves. Only /calendar passes it, its room the window's height; the cockpit's mount passes nothing and draws as it did. */
+  fillRoom?: boolean;
 }
-
-export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarProps = {}) {
+export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false }: HubCalendarProps = {}) {
   const isDemo = !!demoEvents;
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -296,7 +296,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
   // removed too (clutter, worst on phone's tight space); the logged-out sign-up CTA below
   // still tells a guest the data is a demo.
   return (
-    <div>
+    <div className={fillRoom ? 'sm:flex sm:h-full sm:flex-col' : undefined}>
       {/* Edge-to-edge day-view grid. On phone it's day-only with a week strip; the grid's
           nav drives this component's fetch month via onMonthChange. */}
       {/* ONEOFF-01: NOTHING is authored above the grid. CAL-TWO (2026-12-03): one line
@@ -320,6 +320,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth }: HubCalendarPr
            with nothing behind it; this is the click it advertised. */
         onDayClick={(dateKey) => setOpenDay(dateKey)}
         flush={true}
+        fillRoom={fillRoom}
       />
 
       {detailEvent && (
