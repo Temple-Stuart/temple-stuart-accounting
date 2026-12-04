@@ -138,7 +138,7 @@ test('T4 HubCalendar: fillRoom optional and false by default; its root a column 
     'fillRoom={fillRoom}',
   ]);
   assert.match(hub, /\n {2}return \(\n {4}<div className=\{fillRoom \? 'sm:flex sm:h-full sm:flex-col' : undefined\}>\n/, 'the root — without the prop, the bare <div> it was');
-  assert.match(hub, /\n {8}onDayClick=\{\(dateKey\) => setOpenDay\(dateKey\)\}\n {8}flush=\{true\}\n {8}fillRoom=\{fillRoom\}\n {6}\/>\n/, 'the grid, handed it after flush');
+  assert.match(hub, /\n {8}onDayClick=\{\(dateKey\) => setOpenDay\(dateKey\)\}\n {8}flush=\{true\}\n {8}fillRoom=\{fillRoom\}\n {8}monthStops=\{true\}\n {6}\/>\n/, 'the grid, handed it after flush'); // CAL-MONTH (2026-12-04): monthStops={true} follows it — the mount ended at fillRoom until then
   assert.match(prose(HUB), /CAL-FILL \(2026-12-04\): from sm, fill the parent's height — the root is a column as tall as its parent, and the grid \(CalendarGrid's `fillRoom`\) takes what the failure line above it leaves\./);
   // In the column, only the failure line and the grid stand in its flow: the panel, the correction and the day are fixed layers.
   for (const file of ['src/components/hub/EventDetailPanel.tsx', 'src/components/hub/CorrectEventForm.tsx', 'src/components/hub/DayView.tsx']) {
@@ -185,7 +185,7 @@ const withoutFill = (line: string): string => line
 test('T5 CalendarGrid: fillRoom optional and false by default; each of rule 3’s choices as ruled, its false arm today’s literal byte for byte; a true arm adds sm: classes only, but the phone’s 600 px as a class; the inline 600 px only without it', () => {
   const grid = code(GRID);
   assert.match(grid, /\n {2}onDayClick\?: \(dateKey: string\) => void;\n(?:[ \t]*\n)* {2}fillRoom\?: boolean;\n/, 'the prop, after onDayClick');
-  assert.match(grid, /\n {2}flush = false,\n {2}fillRoom = false,\n\}: CalendarGridProps\) \{/, 'false by default, after flush');
+  assert.match(grid, /\n {2}flush = false,\n {2}fillRoom = false,\n {2}monthStops = false,\n\}: CalendarGridProps\) \{/, 'false by default, after flush'); // CAL-MONTH (2026-12-04): monthStops = false follows it — the list ended at fillRoom until then
   assert.match(prose(GRID), /CAL-FILL \(2026-12-04\): fill the parent's height from sm\. The card is a column as tall as its parent and its body takes what the toolbar and the legend leave/);
   const lines = grid.split('\n').map((line) => line.trim());
   for (const [where, today, now] of CHOICES) {
@@ -214,7 +214,7 @@ test('T6 /calendar is the only file that passes fillRoom to HubCalendar, HubCale
   assert.deepEqual(hubMounts, [`${PAGE} <HubCalendar fillRoom />`, `${LAUNCHER} <HubCalendar />`].sort());
   const gridMounts = files.flatMap((file) => [...code(file).matchAll(/<CalendarGrid\b[\s\S]*?\/>/g)].map((m) => ({ file, mount: m[0] })));
   assert.deepEqual(gridMounts.map((g) => g.file).sort(), [HUB, TRADE_LOG].sort());
-  assert.match(gridMounts.find((g) => g.file === HUB)?.mount ?? '', /\n\s*flush=\{true\}\n\s*fillRoom=\{fillRoom\}\n\s*\/>$/);
+  assert.match(gridMounts.find((g) => g.file === HUB)?.mount ?? '', /\n\s*flush=\{true\}\n\s*fillRoom=\{fillRoom\}\n\s*monthStops=\{true\}\n\s*\/>$/); // CAL-MONTH (2026-12-04): monthStops={true} follows it — the mount ended at fillRoom until then
   const tradeLog = gridMounts.find((g) => g.file === TRADE_LOG)?.mount ?? '';
   assert.doesNotMatch(tradeLog, /\bfillRoom\b/);
   assert.match(tradeLog, /^<CalendarGrid\n\s*events=\{plCalendarEvents\}\n\s*sourceConfig=\{PL_SOURCE_CONFIG\}\n\s*defaultView="month"\n\s*showBudgetTotals=\{true\}\n\s*showCategoryLegend=\{false\}\n\s*compact=\{true\}\n\s*\/>$/, 'Trade Log’s grid, prop for prop, as it was');

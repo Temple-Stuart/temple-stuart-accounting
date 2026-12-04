@@ -85,7 +85,7 @@ test('T6 both totals read perDayBudget with the zone toggle; the day buckets and
   assert.match(grid, /const LODGING_COA_CODE = '9200';/);
   assert.match(grid, /isLodgingCoa\(e\.coaCode\) && !e\.startTime && !!e\.endDate && e\.endDate !== e\.startDate;/);
   assert.match(grid, /if \(nights <= 0\) return dayKey === dateToKey\(startD\) \? full : 0;\n\s*return dayKey === dateToKey\(endD\) \? 0 : full \/ nights;/);
-  assert.deepEqual(Object.keys(Grid).sort(), ['default', 'perDayBudget'], 'perDayBudget exported for this file, nothing else');
+  assert.deepEqual(Object.keys(Grid).sort(), ['default', 'monthStopRowsOf', 'monthStopsShown', 'perDayBudget'], 'perDayBudget exported for this file, the month list’s two pure functions for calMonth.test.ts, nothing else'); // CAL-MONTH (2026-12-04): monthStopRowsOf and monthStopsShown joined — ['default', 'perDayBudget'] until then
 });
 
 // ── T7 · A TILE WITH A STORED INSTANT: ONCE, ON THE DAY THE GRID FILES IT UNDER ─
