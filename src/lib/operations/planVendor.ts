@@ -440,7 +440,7 @@ export function viaAllows(vendorId: string, viaNext: string | null): { readonly 
   return viaNext !== null && viaNext === vendorId ? refuse(409, 'via-is-vendor', VIA_IS_VENDOR_WORDS) : { ok: true };
 }
 
-// ── WHY-01 (Alex, 2026-12-04): WHY — WHY THE PLACE WAS PICKED, ON THE PLAN'S VENDOR ROW ──
+// ── PLANWHY-01 (Alex, 2026-12-04): WHY — WHY THE PLACE WAS PICKED, ON THE PLAN'S VENDOR ROW ──
 // One line more of the row that names the business, at that row's own grain: why the place was picked, in the person's own words
 // (planned_item_vendors.why — never blank, the migration's CHECK, 20261204120000_why_01_plan_why). The plan-vendors POST reads it beside items
 // and the booked via, the same way: a text sets it, null or a blank clears it, absent keeps what the row holds (itemsAfter — the one reading

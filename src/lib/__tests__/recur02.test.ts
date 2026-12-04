@@ -186,5 +186,5 @@ test('C13 in the source: SHEET-03’s refusal and its words are gone; a recurrin
   assert.match(route, /if \(!once && coversFromResult\.value !== null\) \{\n\s*return NextResponse\.json\(\{ error: 'Validation', field: 'covers_from', message: COVERS_ONE_OFF_WORDS \}, \{ status: 400 \}\);/);
   assert.ok(route.includes("const endResult = parseDateOrNull(body.end_date, 'end_date');"));
   // The paste's drafts, one-time.
-  assert.ok(code(PASTE).includes("end: '', tag: '', viaTag: '', notes: '', recurring: 'one-time', frequency: '',")); // VIA-01 (2026-11-30): the paste hands the booked via's tag blank too — set LAST, as the vendor's
+  assert.ok(code(PASTE).includes("end: '', tag: '', viaTag: '', why: cells.whyPicked === null ? '' : cells.whyPicked, notes: '', recurring: 'one-time', frequency: '',")); // VIA-01 (2026-11-30): the paste hands the booked via's tag blank too — set LAST, as the vendor's · PLANWHY-01 (2026-12-04): the paste hands the row's Why in its box
 });

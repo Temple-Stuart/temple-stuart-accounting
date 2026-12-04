@@ -122,7 +122,7 @@ test('P1-B1 the migration holds HARD GATE 1’s three statements and no other �
   for (const words of ['THE LABELLED BACKFILL', 'its own user\'s trip', 'NULL: never a guessed place', 'no trip is changed or deleted', 'AUTHORED, NOT APPLIED']) assert.ok(header.includes(words), words);
   assert.doesNotMatch(code(MIGRATION), /DELETE|INSERT|CREATE (INDEX|TRIGGER|TYPE)|ADD VALUE|"operations_stays" SET/i, 'no other write; no index, trigger or enum value');
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 4], MIGRATION_DIR, 'three before the newest (ITEMS-01, VIA-01, then WHY-01, followed)'); // WHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (ITEMS-01, then VIA-01, followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (ITEMS-01 followed)', until then. ITEMS-01 (2026-12-01): its migration, 20261201120000_items_01_line_items, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 4], MIGRATION_DIR, 'three before the newest (ITEMS-01, VIA-01, then PLANWHY-01, followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (ITEMS-01, then VIA-01, followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (ITEMS-01 followed)', until then. ITEMS-01 (2026-12-01): its migration, 20261201120000_items_01_line_items, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
 });
 
 test('P1-B2 the schema declares place on operations_routines — VarChar(80), optional, directly after location_class; no line of the schema moves', () => {
@@ -441,7 +441,7 @@ test('P3-A1 the draft holds the row’s own place — CITY · REGION · COUNTRY,
   assert.deepEqual([EMPTY_EXPENSE.city, EMPTY_EXPENSE.region, EMPTY_EXPENSE.country], ['', '', '']);
   assert.deepEqual(EXPENSE_FIELDS.slice(3, 8), ['end', 'city', 'region', 'country', 'location']);
   assert.deepEqual((['city', 'region', 'country'] as const).map((field) => EXPENSE_FIELD_WORDS[field]), ['CITY', 'REGION', 'COUNTRY']);
-  assert.equal(EXPENSE_FIELDS.length, 24); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 22 until then
+  assert.equal(EXPENSE_FIELDS.length, 25); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 22 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 24 until then
 });
 
 test('P3-A2 expenseInput reads the three by rowPlaceInput, refused on its own box — none typed, none; a place, the value’s; read after the ENTITY and before the LOCATION', () => {
@@ -558,7 +558,7 @@ test('P3-B4 a stop that stands keeps its place: another place, compared part by 
 // ── PART 3 · C · WHAT WENT (ruling 9) ───────────────────────────────────────
 
 test('P3-C1 the save writes no trip: nine steps, no "stay"; no addStay writer; the runner and the button take no trips; tripOutcomeWords is gone', () => {
-  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'tag', 'viaTag', 'record']); // VIA-01 (2026-11-30): eleven — the booked via added after the vendor, its tag after the vendor’s
+  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'why', 'tag', 'viaTag', 'record']); // VIA-01 (2026-11-30): eleven — the booked via added after the vendor, its tag after the vendor’s · PLANWHY-01 (2026-12-04): 'why' after 'items' — twelve steps
   assert.equal('stay' in PASTE_STEP_WORDS, false);
   assert.deepEqual([runPaste.length, saveWords.length], [4, 2]);
   assert.equal('tripOutcomeWords' in saveRule, false);

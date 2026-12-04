@@ -152,7 +152,7 @@ test('T3 the sort and filter values and the CSV say what the cells say — a rec
   assert.deepEqual(fieldsOf(tea), [TUE, TUE, '1', '']);
   assert.deepEqual(fieldsOf(ferry), ['', '', '', '']);
   assert.deepEqual(fieldsOf(inn), [MON, THU, '3', '100.00']);
-  assert.equal(ledgerCsv([diner]).split('\r\n')[1], `Tuesday,${TUE},19:00,${TUE},20:00,,,,,recurring,daily · Mon–Sun,Meals,Personal,Harbor Diner,,,,,,planned,,P-6150,12.00,${TUE},${TUE},1,12.00,,,,,`);
+  assert.equal(ledgerCsv([diner]).split('\r\n')[1], `Tuesday,${TUE},19:00,${TUE},20:00,,,,,recurring,daily · Mon–Sun,Meals,Personal,Harbor Diner,,,,,,,planned,,P-6150,12.00,${TUE},${TUE},1,12.00,,,,,`); // PLANWHY-01 (2026-12-04): WHY, one empty field more after BOOKED VIA INSTAGRAM TAG's
 });
 
 // ── T4 · THE SECTION ─────────────────────────────────────────────────────────

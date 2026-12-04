@@ -1,7 +1,7 @@
 /**
  * VENDOR-01 (2026-09-29) — /api/operations/plan-vendors: WHO A PLAN'S MONEY IS PAID TO.
  *
- * POST   { kind, id, instant, vendorId, items? } → set the vendor at that address. TIMESHEET-04a (2026-11-27): items, when the body says them, are the plan's planned items there — a text sets them, null clears them, absent keeps what the row holds; the same vendor with other items is one write, answered 'items'. ITEMS-01 (Alex, 2026-12-01): items said for a line that keeps its own ITEMS are refused by name (409), before any write — they are the line's, every day; the vendor-row trigger's tag, a race, is answered 409 as the grain's is. VIA-01 (Alex, 2026-11-30): bookedViaId beside items, the same way — who was paid when it is not the vendor: a vendor id sets it (checked as the vendor is: the caller's, active, in the plan's book), null clears it, absent keeps what the row holds; the row's own vendor, either way round, refused 409 by name (VIA_IS_VENDOR_WORDS) before any write; nothing written when the vendor, the items and the booked via are all unchanged; the audit says both, before → after. WHY-01 (Alex, 2026-12-04): why beside items and bookedViaId, the same way — why the place was picked, one line (planVendor.ts readPlanWhy): a text sets it, null or a blank clears it, absent keeps what the row holds; nothing written when the vendor, the items, the booked via and the why are all unchanged; a change of the why alone is answered 'why'; the audit says it, before → after; the DELETE's row goes with its why, said.
+ * POST   { kind, id, instant, vendorId, items? } → set the vendor at that address. TIMESHEET-04a (2026-11-27): items, when the body says them, are the plan's planned items there — a text sets them, null clears them, absent keeps what the row holds; the same vendor with other items is one write, answered 'items'. ITEMS-01 (Alex, 2026-12-01): items said for a line that keeps its own ITEMS are refused by name (409), before any write — they are the line's, every day; the vendor-row trigger's tag, a race, is answered 409 as the grain's is. VIA-01 (Alex, 2026-11-30): bookedViaId beside items, the same way — who was paid when it is not the vendor: a vendor id sets it (checked as the vendor is: the caller's, active, in the plan's book), null clears it, absent keeps what the row holds; the row's own vendor, either way round, refused 409 by name (VIA_IS_VENDOR_WORDS) before any write; nothing written when the vendor, the items and the booked via are all unchanged; the audit says both, before → after. PLANWHY-01 (Alex, 2026-12-04): why beside items and bookedViaId, the same way — why the place was picked, one line (planVendor.ts readPlanWhy): a text sets it, null or a blank clears it, absent keeps what the row holds; nothing written when the vendor, the items, the booked via and the why are all unchanged; a change of the why alone is answered 'why'; the audit says it, before → after; the DELETE's row goes with its why, said.
  *        instant null = EVERY occurrence (a subscription); an instant = that ONE
  *        occurrence (today's lunch). The same vendor already there → 200, nothing
  *        written, nothing audited. Another vendor there → replaced. None → created.
@@ -51,7 +51,7 @@ import { BudgetDaysError, buildRoutineBudgetLines, type RoutinePlanInput } from 
 import { BudgetInputError, toReportEntity, toRoutinePlanInput } from '@/lib/budget/reportInputs';
 import {
   ITEMS_ON_LINE_WORDS, bookOf, grainAllows, isGrainRefusal, isLineItemsRefusal, itemsAfter, lineItemsAllow, moneyIsHere, occurrenceIn, occurrenceWindow, readPlanAddress, readPlannedItems, routineAsBudgetReads,
-  taskAsBudgetReads, vendorFits, writeFor, readBookedVia, viaAllows, readPlanWhy, type Book, type HeldVendor, type PlanAddress, type PlanFacts, type Refusal, // ITEMS-01 (2026-12-01): and a line's own ITEMS — its rule, its words, the trigger's tag · VIA-01 (2026-11-30): and the booked via — read as items are, never the vendor · WHY-01 (2026-12-04): and the why — read as items are
+  taskAsBudgetReads, vendorFits, writeFor, readBookedVia, viaAllows, readPlanWhy, type Book, type HeldVendor, type PlanAddress, type PlanFacts, type Refusal, // ITEMS-01 (2026-12-01): and a line's own ITEMS — its rule, its words, the trigger's tag · VIA-01 (2026-11-30): and the booked via — read as items are, never the vendor · PLANWHY-01 (2026-12-04): and the why — read as items are
 } from '@/lib/operations/planVendor';
 
 export const dynamic = 'force-dynamic';
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
       return NextResponse.json({ error: 'A JSON object body is required.' }, { status: 400 });
     }
-    const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown; bookedViaId?: unknown; why?: unknown }; // VIA-01 (2026-11-30): and the booked via · WHY-01 (2026-12-04): and the why
+    const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown; bookedViaId?: unknown; why?: unknown }; // VIA-01 (2026-11-30): and the booked via · PLANWHY-01 (2026-12-04): and the why
 
     // (b) The address.
     const read = readPlanAddress(body.kind, body.id, body.instant);
@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
       const items = readPlannedItems(body.items);
       if (!items.ok) return refused(items);
       said = items.items;
-    } const via = readBookedVia(body.bookedViaId); if (!via.ok) return refused(via); const why = readPlanWhy(body.why); if (!why.ok) return refused(why); // WHY-01 (Alex, 2026-12-04): THE WHY — read beside them, the same way: absent keeps what the row holds, null or a blank clears it, a text is the one line the row keeps; anything else refused 400 by name. · VIA-01 (Alex, 2026-11-30): THE BOOKED VIA — read as items are: absent keeps what the row holds, null clears it, a string names a vendor (checked at (g) as the vendor is); anything else refused 400. On this line so that no line of the route moves (the registry cites its DELETE).
+    } const via = readBookedVia(body.bookedViaId); if (!via.ok) return refused(via); const why = readPlanWhy(body.why); if (!why.ok) return refused(why); // PLANWHY-01 (Alex, 2026-12-04): THE WHY — read beside them, the same way: absent keeps what the row holds, null or a blank clears it, a text is the one line the row keeps; anything else refused 400 by name. · VIA-01 (Alex, 2026-11-30): THE BOOKED VIA — read as items are: absent keeps what the row holds, null clears it, a string names a vendor (checked at (g) as the vendor is); anything else refused 400. On this line so that no line of the route moves (the registry cites its DELETE).
 
     // (c) The plan is the caller's — and what (d)–(f) need of it.
     let routineRef: { id: string; name: string; entity_id: string } | null = null;
@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
     // (h) The grain.
     const rows = await prisma.planned_item_vendors.findMany({
       where: { user_id: user.id, ...planWhere(address) },
-      select: { id: true, occurrence_at: true, vendor_id: true, items: true, booked_via_id: true, why: true, vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } }, // VIA-01 (2026-11-30): and the booked via the row keeps, with its name · WHY-01 (2026-12-04): and the why it keeps
+      select: { id: true, occurrence_at: true, vendor_id: true, items: true, booked_via_id: true, why: true, vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } }, // VIA-01 (2026-11-30): and the booked via the row keeps, with its name · PLANWHY-01 (2026-12-04): and the why it keeps
     });
     const held: HeldVendor[] = rows.map((r) => ({ id: r.id, occurrenceAt: r.occurrence_at, vendorId: r.vendor_id, vendorName: r.vendor.vendor_name }));
     const grain = grainAllows(address, held, routineInput === null ? null : routineInput.timezone);
@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) {
     // TIMESHEET-04a (2026-11-27): the items the row holds now — none with no row — and the items it holds after: a body that says nothing of items leaves them. A row whose vendor
     // is replaced keeps its items unless the body says otherwise. Nothing is written only when neither the vendor nor the items change.
     const itemsNow = before === null ? null : before.items; const viaNow = before === null ? null : before.booked_via_id; const viaNameNow = before === null || before.booked_via === null ? null : before.booked_via.vendor_name; const whyNow = before === null ? null : before.why;
-    const itemsNext = itemsAfter(itemsNow, said); const viaNext = itemsAfter(viaNow, via.said); const viaNameNext = via.said === undefined ? viaNameNow : viaFits === null ? null : viaFits.vendor.vendor_name; const notVendor = viaAllows(fits.vendor.id, viaNext); if (!notVendor.ok) return refused(notVendor); const whyNext = itemsAfter(whyNow, why.said); // VIA-01 (2026-11-30): the booked via after the write, by itemsAfter — the one reading of "unchanged"; never the vendor, either way round · WHY-01 (2026-12-04): and the why after it, by the same reading
+    const itemsNext = itemsAfter(itemsNow, said); const viaNext = itemsAfter(viaNow, via.said); const viaNameNext = via.said === undefined ? viaNameNow : viaFits === null ? null : viaFits.vendor.vendor_name; const notVendor = viaAllows(fits.vendor.id, viaNext); if (!notVendor.ok) return refused(notVendor); const whyNext = itemsAfter(whyNow, why.said); // VIA-01 (2026-11-30): the booked via after the write, by itemsAfter — the one reading of "unchanged"; never the vendor, either way round · PLANWHY-01 (2026-12-04): and the why after it, by the same reading
     if (write === 'unchanged' && itemsNext === itemsNow && viaNext === viaNow && whyNext === whyNow) {
       return NextResponse.json({ outcome: 'unchanged', address: addressMeta(address), vendor: { id: fits.vendor.id, vendor_name: fits.vendor.vendor_name }, items: itemsNow, bookedViaId: viaNow, why: whyNow });
     }
@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
       payload: {
         before,
         after,
-        metadata: { address: addressMeta(address), vendor_name: fits.vendor.vendor_name, replaced: write === 'replace' ? (existing as HeldVendor).vendorName : null, booked_via: { before: viaNow === null ? null : { id: viaNow, vendor_name: viaNameNow }, after: viaNext === null ? null : { id: viaNext, vendor_name: viaNameNext } }, why: { before: whyNow, after: whyNext } }, // VIA-01 (2026-11-30): the booked via, before → after — its id and name · WHY-01 (2026-12-04): and the why, before → after
+        metadata: { address: addressMeta(address), vendor_name: fits.vendor.vendor_name, replaced: write === 'replace' ? (existing as HeldVendor).vendorName : null, booked_via: { before: viaNow === null ? null : { id: viaNow, vendor_name: viaNameNow }, after: viaNext === null ? null : { id: viaNext, vendor_name: viaNameNext } }, why: { before: whyNow, after: whyNext } }, // VIA-01 (2026-11-30): the booked via, before → after — its id and name · PLANWHY-01 (2026-12-04): and the why, before → after
       },
     });
 
@@ -262,7 +262,7 @@ export async function DELETE(request: NextRequest) {
       actor: { user_id: user.id, email: userEmail, type: 'human_user' },
       action: { type: 'operations_plan_vendor_cleared', description: `Cleared the vendor "${vendor.vendor_name}"${booked_via === null ? '' : ` (booked via "${booked_via.vendor_name}")`} from a plan` },
       target: { table: 'planned_item_vendors', id: row.id },
-      payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name, booked_via: { before: booked_via === null ? null : { id: before.booked_via_id, vendor_name: booked_via.vendor_name }, after: null }, why: { before: before.why, after: null } } }, // WHY-01 (2026-12-04): the row's why goes with it — said, before → none
+      payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name, booked_via: { before: booked_via === null ? null : { id: before.booked_via_id, vendor_name: booked_via.vendor_name }, after: null }, why: { before: before.why, after: null } } }, // PLANWHY-01 (2026-12-04): the row's why goes with it — said, before → none
     });
 
     return NextResponse.json({ outcome: 'cleared', address: addressMeta(address) });

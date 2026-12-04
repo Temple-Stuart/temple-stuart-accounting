@@ -88,6 +88,7 @@ async function writePlan(write: PlanCellWrite): Promise<CellSave> {
     }
     case 'tag': return savedOf(await setVendorTag(write.vendorId, write.tag));
     case 'items': return savedOf(await setVendor({ ...write.address, vendorId: write.vendorId, items: write.items }));
+    case 'why': return savedOf(await setVendor({ ...write.address, vendorId: write.vendorId, why: write.why })); // PLANWHY-01 (2026-12-04): the row's why, on its vendor row — the vendor unchanged; a text sets it, null clears it
     case 'plan': { const made = await makePlan(write.routineId, write.body); return made.ok ? { ok: true } : { ok: false, words: made.nameTaken ? planNameTakenWords(write.name) : made.words }; } // SHEET-02 (2026-11-29) (PART 3): a one-off made a plan — a taken name said by the name sent · PLANNAME-02 (2026-12-02): `write.type`, the row's TYPE, until then
     case 'split': return savedOf(await splitDay(write.routineId, { day: write.day, reach: write.reach, change: write.change })); // ROW-02 (2026-11-30) (PART 2): a day of a repeating plan split off — the routines PATCH's split
     default: { const none: never = write; throw new Error(`cellSaves: no writer for ${JSON.stringify(none)}`); }

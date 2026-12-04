@@ -72,8 +72,8 @@ const handlerOf = (src: string, method: string): string => {
 
 test('P1-V1 the migration: booked_via_id UUID, nullable — a foreign key to the vendor list ON DELETE RESTRICT (as vendor_id), a CHECK that it is never the row’s own vendor_id, an index; no default, no backfill, no trigger touched; the newest migration, after ITEMS-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (WHY-01 followed)'); // WHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
-  assert.equal(dirs[dirs.length - 3], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // WHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
+  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (PLANWHY-01 followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 3], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // PLANWHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   inOrder(sql, [
     'ALTER TABLE "planned_item_vendors" ADD COLUMN "booked_via_id" UUID;',
@@ -100,12 +100,12 @@ test('P1-V2 the schema holds its lines: 4,848; the model names its vendor and it
   const schema = code(SCHEMA);
   const lines = linesOf(SCHEMA);
   assert.equal(lines.length, 4848, 'the schema’s length — its lines are cited');
-  // planned_item_vendors' block (:378–:420): the model opens a line higher, closes at :420. WHY-01 (2026-12-04): and a line higher again — :397; why took the blank line of the block's doc comment (`lines[397]` until then).
+  // planned_item_vendors' block (:378–:420): the model opens a line higher, closes at :420. PLANWHY-01 (2026-12-04): and a line higher again — :397; why took the blank line of the block's doc comment (`lines[397]` until then).
   assert.equal(lines[396], 'model planned_item_vendors {');
   assert.equal(lines[419], '}', 'the model’s close, where it was');
   assert.equal(lines[420], '', 'and the line after it');
   const model = schema.slice(schema.indexOf('model planned_item_vendors {'), schema.indexOf('@@map("planned_item_vendors")'));
-  assert.match(model, /\n\s*items\s+String\?\s+@db\.VarChar\(280\)\s*\n\s*booked_via_id\s+String\?\s+@db\.Uuid\s*\n\s*why\s+String\?\s+@db\.VarChar\(280\)\s*\n/, 'after items; why after it, the last scalar'); // WHY-01 (2026-12-04): why stands after booked_via_id — 'after items — the last scalar' until then
+  assert.match(model, /\n\s*items\s+String\?\s+@db\.VarChar\(280\)\s*\n\s*booked_via_id\s+String\?\s+@db\.Uuid\s*\n\s*why\s+String\?\s+@db\.VarChar\(280\)\s*\n/, 'after items; why after it, the last scalar'); // PLANWHY-01 (2026-12-04): why stands after booked_via_id — 'after items — the last scalar' until then
   assert.match(model, /\n\s*vendor\s+operations_vendor_directory\s+@relation\("planned_vendor", fields: \[vendor_id\], references: \[id\], onDelete: Restrict\)\s*\n\s*booked_via\s+operations_vendor_directory\?\s+@relation\("planned_booked_via", fields: \[booked_via_id\], references: \[id\], onDelete: Restrict\)\s*\n/);
   assert.match(model, /@@index\(\[vendor_id\]\)\s*\n\s*@@index\(\[booked_via_id\]\)\s*\n/);
   assert.match(model, /occurrence_at DateTime\? @db\.Timestamptz\(6\)\s*\n/, 'its field comment written inline');
@@ -154,22 +154,22 @@ test('P1-V3 the POST takes bookedViaId beside items, the same way: a vendor id s
   const src = code(PV_ROUTE);
   const post = handlerOf(src, 'POST');
   inOrder(post, [
-    'const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown; bookedViaId?: unknown; why?: unknown };', // WHY-01 (2026-12-04): and the why — `bookedViaId?: unknown };` until then
+    'const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown; bookedViaId?: unknown; why?: unknown };', // PLANWHY-01 (2026-12-04): and the why — `bookedViaId?: unknown };` until then
     'const items = readPlannedItems(body.items);',
     'const via = readBookedVia(body.bookedViaId); if (!via.ok) return refused(via);',
     "if (typeof body.vendorId !== 'string') return NextResponse.json({ error: 'Validation', message: 'vendorId is required' }, { status: 400 });",
     'const fits = vendorFits(vendorRow, planBook, books);',
     "const viaFits = typeof via.said === 'string' ? vendorFits(isValidUuid(via.said) ? await prisma.operations_vendor_directory.findFirst({ where: { id: via.said, user_id: user.id }, select: { id: true, vendor_name: true, entity_id: true, is_active: true } }) : null, planBook, books) : null; if (viaFits !== null && !viaFits.ok) return refused(viaFits);",
-    'select: { id: true, occurrence_at: true, vendor_id: true, items: true, booked_via_id: true, why: true, vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } },', // WHY-01 (2026-12-04): and the why the row keeps
+    'select: { id: true, occurrence_at: true, vendor_id: true, items: true, booked_via_id: true, why: true, vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } },', // PLANWHY-01 (2026-12-04): and the why the row keeps
     'const viaNow = before === null ? null : before.booked_via_id;',
     'const viaNext = itemsAfter(viaNow, via.said);',
     'const notVendor = viaAllows(fits.vendor.id, viaNext); if (!notVendor.ok) return refused(notVendor);',
-    "if (write === 'unchanged' && itemsNext === itemsNow && viaNext === viaNow && whyNext === whyNow) {", // WHY-01 (2026-12-04): unchanged only when the why is too
-    'items: itemsNow, bookedViaId: viaNow, why: whyNow });', // WHY-01 (2026-12-04): and it answers the why the row keeps
-    'await prisma.planned_item_vendors.create({ data: { user_id: user.id, ...addressWhere(address), vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext, why: whyNext } })', // WHY-01 (2026-12-04): both writes carry the why
+    "if (write === 'unchanged' && itemsNext === itemsNow && viaNext === viaNow && whyNext === whyNow) {", // PLANWHY-01 (2026-12-04): unchanged only when the why is too
+    'items: itemsNow, bookedViaId: viaNow, why: whyNow });', // PLANWHY-01 (2026-12-04): and it answers the why the row keeps
+    'await prisma.planned_item_vendors.create({ data: { user_id: user.id, ...addressWhere(address), vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext, why: whyNext } })', // PLANWHY-01 (2026-12-04): both writes carry the why
     'await prisma.planned_item_vendors.update({ where: { id: (existing as HeldVendor).id, user_id: user.id }, data: { vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext, why: whyNext } });',
     'await writeAuditLog({',
-    "write === 'replace' ? 'replaced' : itemsNext === itemsNow ? viaNext === viaNow ? 'why' : 'via' : 'items',", // WHY-01 (2026-12-04): 'why' when the why alone changed — 'items' and 'via' as they were
+    "write === 'replace' ? 'replaced' : itemsNext === itemsNow ? viaNext === viaNow ? 'why' : 'via' : 'items',", // PLANWHY-01 (2026-12-04): 'why' when the why alone changed — 'items' and 'via' as they were
     'items: itemsNext, bookedViaId: viaNext, why: whyNext },',
   ], 'the POST');
   assert.equal(count(src, 'planned_item_vendors.create('), 1, 'its one create');
@@ -194,16 +194,16 @@ test('P1-V4 the DELETE clears the row — its booked via goes with it — and sa
     'const { vendor, booked_via, ...before } = row;',
     'await prisma.planned_item_vendors.delete({ where: { id: row.id, user_id: user.id } });',
     "description: `Cleared the vendor \"${vendor.vendor_name}\"${booked_via === null ? '' : ` (booked via \"${booked_via.vendor_name}\")`} from a plan` },",
-    'payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name, booked_via: { before: booked_via === null ? null : { id: before.booked_via_id, vendor_name: booked_via.vendor_name }, after: null }, why: { before: before.why, after: null } } },', // WHY-01 (2026-12-04): the row's why goes with it, said
+    'payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name, booked_via: { before: booked_via === null ? null : { id: before.booked_via_id, vendor_name: booked_via.vendor_name }, after: null }, why: { before: before.why, after: null } } },', // PLANWHY-01 (2026-12-04): the row's why goes with it, said
   ], 'the DELETE');
   const post = handlerOf(src, 'POST');
   inOrder(post, [
     'const viaNameNow = before === null || before.booked_via === null ? null : before.booked_via.vendor_name;',
     'const viaNameNext = via.said === undefined ? viaNameNow : viaFits === null ? null : viaFits.vendor.vendor_name;',
-    "description: write === 'unchanged' ? itemsNext === itemsNow ? viaNext === viaNow ? `${whyNext === null ? 'Cleared' : 'Set'} the why of a plan at \"${fits.vendor.vendor_name}\"` : `${viaNext === null ? 'Cleared' : 'Set'} the booked via of a plan at \"${fits.vendor.vendor_name}\"` : `${itemsNext === null ? 'Cleared' : 'Set'} the planned items of a plan at \"${fits.vendor.vendor_name}\"` : `Set the vendor of a plan to \"${fits.vendor.vendor_name}\"` },", // WHY-01 (2026-12-04): a change of the why alone is said as one
+    "description: write === 'unchanged' ? itemsNext === itemsNow ? viaNext === viaNow ? `${whyNext === null ? 'Cleared' : 'Set'} the why of a plan at \"${fits.vendor.vendor_name}\"` : `${viaNext === null ? 'Cleared' : 'Set'} the booked via of a plan at \"${fits.vendor.vendor_name}\"` : `${itemsNext === null ? 'Cleared' : 'Set'} the planned items of a plan at \"${fits.vendor.vendor_name}\"` : `Set the vendor of a plan to \"${fits.vendor.vendor_name}\"` },", // PLANWHY-01 (2026-12-04): a change of the why alone is said as one
     'before,',
     'after,',
-    'booked_via: { before: viaNow === null ? null : { id: viaNow, vendor_name: viaNameNow }, after: viaNext === null ? null : { id: viaNext, vendor_name: viaNameNext } }, why: { before: whyNow, after: whyNext } },', // WHY-01 (2026-12-04): and the why, before → after
+    'booked_via: { before: viaNow === null ? null : { id: viaNow, vendor_name: viaNameNow }, after: viaNext === null ? null : { id: viaNext, vendor_name: viaNameNext } }, why: { before: whyNow, after: whyNext } },', // PLANWHY-01 (2026-12-04): and the why, before → after
   ], 'the POST’s audit');
 });
 
@@ -215,7 +215,7 @@ test('P1-V5 the split: its carry moves a day’s own row by id — its booked vi
   inOrder(tx, [
     'const everyDay = await tx.planned_item_vendors.findMany({ where: { user_id: user.id, OR: activeOr, occurrence_at: null } });',
     'const after = await tx.planned_item_vendors.update({ where: { id: v.id }, data: { routine_id: v.routine_id === null ? null : created.id, step_id: v.step_id === null ? null : lineOf(v.step_id), occurrence_at: carryOf(v.occurrence_at as Date) } });',
-    'const row = await tx.planned_item_vendors.create({ data: { user_id: user.id, routine_id: e.routine_id === null ? null : created.id, step_id: e.step_id === null ? null : lineOf(e.step_id), occurrence_at: givenAt, vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items, why: e.why } });', // WHY-01 (2026-12-04): and its why
+    'const row = await tx.planned_item_vendors.create({ data: { user_id: user.id, routine_id: e.routine_id === null ? null : created.id, step_id: e.step_id === null ? null : lineOf(e.step_id), occurrence_at: givenAt, vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items, why: e.why } });', // PLANWHY-01 (2026-12-04): and its why
   ], 'the split');
   const lines = linesOf(ROUTINE_ROUTE);
   assert.equal(lines.length, 1007, 'the route’s length — its lines are cited');
@@ -292,14 +292,14 @@ test('P1-V7 the vendor law, in place (11,254 lines): the split’s give and the 
   const GIVE = shapeOf('PV_SPLIT_GIVE');
   const MOVE_WRITE = shapeOf('PV_MOVE_WRITE');
   const COPY = shapeOf('PV_MOVE_CREATE');
-  assert.equal(GIVE.source, String.raw`\.planned_item_vendors\.create\(\{ data: \{ user_id: user\.id, routine_id: e\.routine_id === null \? null : created\.id, step_id: e\.step_id === null \? null : lineOf\(e\.step_id\), occurrence_at: givenAt, vendor_id: e\.vendor_id, booked_via_id: e\.booked_via_id, items: e\.items, why: e\.why \} \}\)`); // WHY-01 (2026-12-04): widened by why alone — `items: e\.items \} \}\)` its end until then
+  assert.equal(GIVE.source, String.raw`\.planned_item_vendors\.create\(\{ data: \{ user_id: user\.id, routine_id: e\.routine_id === null \? null : created\.id, step_id: e\.step_id === null \? null : lineOf\(e\.step_id\), occurrence_at: givenAt, vendor_id: e\.vendor_id, booked_via_id: e\.booked_via_id, items: e\.items, why: e\.why \} \}\)`); // PLANWHY-01 (2026-12-04): widened by why alone — `items: e\.items \} \}\)` its end until then
   assert.equal(MOVE_WRITE.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: p\.id \}, data: \{ vendor_id: to\.vendor, booked_via_id: to\.via \} \}\)`);
   assert.equal(COPY.source, String.raw`\.operations_vendor_directory\.create\(\{ data: \{ user_id: user\.id, entity_id: target\.id, vendor_name: add\.source\.vendor_name, instagram_tag: add\.source\.instagram_tag \}, select: \{ id: true, vendor_name: true, instagram_tag: true, entity_id: true \} \}\)`, 'the one copy’s shape unchanged');
   // Each once in the route as it stands; a write without the column, or with another, is no shape of the law's.
   const route = code(ROUTINE_ROUTE);
   const hits = (src: string, re: RegExp): number => (src.match(new RegExp(re.source, 'g')) ?? []).length;
   assert.deepEqual([hits(route, GIVE), hits(route, MOVE_WRITE), hits(route, COPY)], [1, 1, 1]);
-  const GIVE_CALL = 'vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items, why: e.why } });'; // WHY-01 (2026-12-04): the give as it stands, its why last — the two broken gives below keep it
+  const GIVE_CALL = 'vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items, why: e.why } });'; // PLANWHY-01 (2026-12-04): the give as it stands, its why last — the two broken gives below keep it
   const MOVE_CALL = 'data: { vendor_id: to.vendor, booked_via_id: to.via } });';
   for (const [why, broken, re] of [
     ['the give without the booked via', route.replace(GIVE_CALL, 'vendor_id: e.vendor_id, items: e.items, why: e.why } });'), GIVE],
@@ -323,7 +323,7 @@ test('P1-V7 the vendor law, in place (11,254 lines): the split’s give and the 
   assert.equal(CHECK.test(sql.replace(' OR "booked_via_id" <> "vendor_id"', '')), false, 'a CHECK that allows the vendor');
   // The ✔ line names what passed.
   assert.ok(law.includes("its vendor re-pointed, with its booked via (VIA-01), by id and nothing else, by the same route's book move alone — EDIT-03;"));
-  assert.ok(law.includes("and RESTRICT on vendor_id — and, VIA-01, on booked_via_id, never the row's own vendor — and, WHY-01, a why that is NULL or says something;")); // WHY-01 (2026-12-04): the ✔ line names the why's CHECK after it — `never the row's own vendor;` until then
+  assert.ok(law.includes("and RESTRICT on vendor_id — and, VIA-01, on booked_via_id, never the row's own vendor — and, PLANWHY-01, a why that is NULL or says something;")); // PLANWHY-01 (2026-12-04): the ✔ line names the why's CHECK after it — `never the row's own vendor;` until then
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -359,7 +359,7 @@ const GULL_VIA: LedgerVendorFacts = { id: 'v-gull', vendor_name: 'Blue Gull Book
 /** Harbor Hostel — the business — on the stay: every night (null) or one night's; booked via the vendor handed, or direct (null). */
 const harbor = (occurrence: string | null, via: LedgerVendorFacts | null): LedgerVendorRow => ({
   id: `pv-${occurrence ?? 'every'}`, routine_id: null, step_id: 'stay-line', task_id: null, occurrence_at: occurrence === null ? null : new Date(occurrence), items: null,
-  vendor: { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' }, booked_via_id: via === null ? null : via.id, booked_via: via,
+  vendor: { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' }, booked_via_id: via === null ? null : via.id, booked_via: via, why: null, // PLANWHY-01 (2026-12-04): a vendor row says its why — none here
   routine: null, step: { activity: 'Harbor Hostel', routine_id: 'stay', routine: { name: 'Harbor Hostel', timezone: ZONE } }, task: null,
 });
 type Sheet = ReturnType<typeof ledgerOf>;
@@ -434,13 +434,13 @@ test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id
 
 // ── PART 2 · V2 THE THIRTY-TWO COLUMNS ───────────────────────────────────────
 
-test('P2-V2 the thirty-two columns: BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
-  assert.equal(LEDGER_COLUMNS.length, 32);
+test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: WHY after them): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
+  assert.equal(LEDGER_COLUMNS.length, 33); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then
   const at = LEDGER_COLUMNS.indexOf('instagramTag');
-  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'went']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WENT']);
+  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why']); // PLANWHY-01 (2026-12-04): WHY follows them — 'went' until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
-  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 32, 'no head word twice');
+  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 33, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then
   for (const c of ['bookedVia', 'bookedViaTag'] as const) {
     assert.ok((VALUE_COLUMNS as readonly string[]).includes(c), `${c}: a VALUE column`);
     assert.ok((TYPED_COLUMNS as readonly string[]).includes(c), `${c}: typed`);
@@ -461,14 +461,14 @@ test('P2-V2 the thirty-two columns: BOOKED VIA and BOOKED VIA INSTAGRAM TAG afte
   assert.deepEqual(line.split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', 'Blue Gull Booking', '@blue.gull']);
   assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', '', '']);
   // The TOTAL's label spans every column before COA — two more, by itself.
-  assert.equal(LEDGER_COLUMNS.indexOf('account'), 21);
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 22); // PLANWHY-01 (2026-12-04): three more, by itself — WHY too; 21 until then
   const s = code(SECTION);
   assert.equal(count(s, '<th scope="row" colSpan={LEDGER_COLUMNS.indexOf(\'account\')}'), 1);
   // The section: the two cells on the vendor's line, after the tag's, and nothing else of it moved.
   assert.equal(linesOf(SECTION).length, 661);
   const vendorLine = linesOf(SECTION).find((l) => l.includes('data-ledger-cell="vendor"')) ?? assert.fail('no vendor cell');
   const cells = [...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag']);
+  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why']); // PLANWHY-01 (2026-12-04): and WHY's cell on the same line, after them
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedVia')}>{boxIn(row, 'bookedVia') ?? vendorCellWords(row.bookedVia)}</td>"));
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedViaTag')}>{boxIn(row, 'bookedViaTag') ?? tagCellWords(row.bookedViaTag)}</td>"));
   // The one box renderer: BOOKED VIA over the book's vendors, its tag as the vendor's tag's box.
@@ -570,7 +570,7 @@ test('P2-V3 the cells open in place: BOOKED VIA as VENDOR — one of the book’
 test('P2-V4 "+ expense": BOOKED VIA and its tag are two boxes after INSTAGRAM TAG, in the sheet’s words; read as VENDOR and its tag are, refused by name as the cells — no VENDOR, the VENDOR itself either way round, both picked and typed, a tag with no booked via; the steps in order: the booked via added after the vendor, the ONE vendor write carrying both, its tag after the vendor’s and standing when it carries one; on a recurring row BOOKED VIA goes with its VENDOR, the first day’s', () => {
   const v0 = EXPENSE_FIELDS.indexOf('vendor');
   assert.deepEqual(EXPENSE_FIELDS.slice(v0, v0 + 4), ['vendor', 'tag', 'via', 'viaTag']);
-  assert.equal(EXPENSE_FIELDS.length, 24);
+  assert.equal(EXPENSE_FIELDS.length, 25); // PLANWHY-01 (2026-12-04): twenty-five — WHY after them; 24 until then
   assert.deepEqual([EXPENSE_FIELD_WORDS.via, EXPENSE_FIELD_WORDS.viaTag], ['BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG']);
   assert.deepEqual([EMPTY_EXPENSE.viaId, EMPTY_EXPENSE.viaName, EMPTY_EXPENSE.viaTag], ['', '', '']);
   assert.deepEqual([...EXPENSE_STEPS], ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record']);
@@ -645,7 +645,7 @@ const P_NOW = new Date('2027-06-14T06:00:00.000Z');
 /** Sunday's night at the hostel — a plan row whose vendor for the day stands: Harbor Hostel, booked via Blue Gull Booking. */
 const NIGHT_SUN: LedgerPlanRow = {
   id: null, key: `routine_line:line-night:${atP(SUN, '20:00')}`, address: { kind: 'routine_line', id: 'line-night', instant: atP(SUN, '20:00') }, match: null, day: SUN, time: '20:00',
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null,
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', why: null, description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // PLANWHY-01 (2026-12-04): the row's why — none here
   cents: 3000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 60, loggedMinutes: null, endDay: SUN, recurring: 'recurring', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS,
 };
 const NIGHT_ENTRY: LedgerRecording = {
@@ -686,11 +686,11 @@ function recorder() {
 test('P2-V5 the paste: Booked Via and Booked Via Instagram Tag are read when the sheet has them — never required, and a sheet without them pastes exactly as before; refused on their own cells as the cells refuse; a new one-off’s booked via is "+ expense"’s, written with its vendor; a booked via new to the book is added once a save, counted and listed beside the new vendors; its tag set as the vendor’s is — on a vendor that carries none; on a stop whose vendor stands, not written and said', async () => {
   // The heads: sixteen, the two after Instagram Tag; neither required; the rule's two boxes under them.
   const t0 = PASTE_READ_HEADS.indexOf('Instagram Tag');
-  assert.deepEqual(PASTE_READ_HEADS.slice(t0 - 1, t0 + 4), ['Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Total (USD)']);
-  assert.equal(PASTE_READ_HEADS.length, 16);
+  assert.deepEqual(PASTE_READ_HEADS.slice(t0 - 1, t0 + 4), ['Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why']); // PLANWHY-01 (2026-12-04): 'Why' follows them — 'Total (USD)' until then
+  assert.equal(PASTE_READ_HEADS.length, 17); // PLANWHY-01 (2026-12-04): seventeen — 'Why' after them; 16 until then
   assert.deepEqual([...PASTE_REQUIRED_HEADS], ['Start Date', 'Category', 'Entity', 'Type', 'Vendor']);
   assert.equal(count(code(PASTE_RULE), "via: 'Booked Via', viaTag: 'Booked Via Instagram Tag',"), 1, 'EXPENSE_HEADS: the two boxes under their own columns');
-  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'tag', 'viaTag', 'record']);
+  assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'why', 'tag', 'viaTag', 'record']); // PLANWHY-01 (2026-12-04): twelve — 'why' after 'items'
   // WITHOUT THEM: the same row read under the fourteen heads and under the sixteen with the two blank — one row, one placement, one write, one run.
   const plain: Typed = { ...HOSTEL, 'Booked Via': '', 'Booked Via Instagram Tag': '' };
   const before = pasteOf([plain], FOURTEEN);

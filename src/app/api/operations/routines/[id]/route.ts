@@ -358,7 +358,7 @@ export async function PATCH(
           carriedVendors.push({ before: v, after });
         }
         // A plan line whose vendor is its every-day row: the copy is given that vendor — its own row on the day for this day only, an every-day row
-        // for every day after — the row's vendor_id and its items, nothing else (the sixth exception) — VIA-01 (2026-11-30): and its booked_via_id beside its vendor_id — WHY-01 (2026-12-04): and its why, why the place was picked, beside them. The plan keeps its own for its days.
+        // for every day after — the row's vendor_id and its items, nothing else (the sixth exception) — VIA-01 (2026-11-30): and its booked_via_id beside its vendor_id — PLANWHY-01 (2026-12-04): and its why, why the place was picked, beside them. The plan keeps its own for its days.
         const givenAt = ask.reach === 'day' ? parted.dayAt : null;
         const given: { readonly from: (typeof everyDay)[number]; readonly row: (typeof everyDay)[number] }[] = [];
         for (const e of everyDay) {

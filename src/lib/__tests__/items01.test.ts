@@ -81,8 +81,8 @@ const dbError = (words: string, where: 'message' | 'meta'): Error =>
 
 test('P1-I1 the migration: the column (VARCHAR(280), nullable) and its never-blank CHECK; the vendor-row trigger, on INSERT or UPDATE OF items, step_id, locks the line FOR NO KEY UPDATE before it reads; the line trigger, on UPDATE OF items alone, counts; both raise check_violation opening with LINE_ITEMS_TAG and the rule’s words; no default, no backfill; the newest; authored, not applied', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (VIA-01, then WHY-01, followed)'); // WHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (VIA-01 followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
-  assert.equal(dirs[dirs.length - 4], '20261130120000_rowplace_01_routine_place', 'right after ROWPLACE-01’s'); // WHY-01 (2026-12-04): `dirs[dirs.length - 3]` until then. VIA-01 (2026-11-30): `dirs[dirs.length - 2]` until then
+  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (VIA-01, then PLANWHY-01, followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (VIA-01 followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 4], '20261130120000_rowplace_01_routine_place', 'right after ROWPLACE-01’s'); // PLANWHY-01 (2026-12-04): `dirs[dirs.length - 3]` until then. VIA-01 (2026-11-30): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   // The column and its CHECK — the vendor row's own idiom (planned_item_vendors_items_not_blank, TIMESHEET-04a).
   inOrder(sql, [
@@ -326,7 +326,7 @@ const supperPlan = (over: Partial<RoutinePlanInput> = {}): RoutinePlanInput => (
 /** Gull Grill on Harbor Diner — for every day (null) or one day's supper — with its planned items, or none; on the line, or (null) on a plan with none. */
 const gull = (occurrence: string | null, items: string | null, stepId: string | null = 'supper-line'): LedgerVendorRow => ({
   id: `pv-${occurrence ?? 'every'}`, routine_id: stepId === null ? 'supper' : null, step_id: stepId, task_id: null, occurrence_at: occurrence === null ? null : new Date(occurrence), items,
-  vendor: { id: 'v-gull', vendor_name: 'Gull Grill', entity_id: 'P', instagram_tag: null }, booked_via_id: null, booked_via: null, // VIA-01 (2026-11-30): booked direct — no booked via
+  vendor: { id: 'v-gull', vendor_name: 'Gull Grill', entity_id: 'P', instagram_tag: null }, booked_via_id: null, booked_via: null, why: null, // VIA-01 (2026-11-30): booked direct — no booked via · PLANWHY-01 (2026-12-04): a vendor row says its why — none here
   routine: stepId === null ? { name: 'Harbor Diner', timezone: ZONE } : null,
   step: stepId === null ? null : { activity: 'Harbor Diner', routine_id: 'supper', routine: { name: 'Harbor Diner', timezone: ZONE } },
   task: null,
