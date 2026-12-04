@@ -44,15 +44,27 @@
  * own row (calendar_events, source 'manual'), which its owner may re-state or
  * remove from the day it sits on or from its chain panel. PATCH and DELETE
  * remain on the route; POST does not.
+ *
+ * CAL-FILL (Alex, 2026-12-04) — THE CALENDAR FILLS THE WINDOW. The page passes
+ * `wide` beside `page` — TIMEWIDE-01's prop, unchanged; /calendar is the second
+ * page to pass it — so the grid takes the window's width: the page's own gutter
+ * and padding, and no cap. From sm its room takes the window's height, and
+ * HubCalendar fills it (`fillRoom`, its one more optional prop, passed only
+ * here): the hours run to the window's foot with the day's totals under them,
+ * and the month's weeks share the height. Below sm the room has no height, so a
+ * phone keeps the layout it had.
  */
 import AppLayout from '@/components/ui/AppLayout';
 import HubCalendar from '@/components/hub/HubCalendar';
 
 export default function CalendarPage() {
+  // CAL-FILL (2026-12-04): from sm the room is the window's height less what stands above and below it — the bar's row,
+  // 3rem (ShellBar.tsx h-12), and its 1px border (the header's border-b), and the wide main's padding, 0.5rem above
+  // and 0.5rem below (AppLayout.tsx py-2). Below sm the room has no height, as before.
   return (
-    <AppLayout page>
-      <div data-calendar-room>
-        <HubCalendar />
+    <AppLayout page wide>
+      <div data-calendar-room className="sm:h-[calc(100vh-4rem-1px)]">
+        <HubCalendar fillRoom />
       </div>
     </AppLayout>
   );

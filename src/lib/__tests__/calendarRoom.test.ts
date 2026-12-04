@@ -13,10 +13,10 @@ import { code } from '../sourceText';
 
 // CAL-01 — the calendar is the calendar; the agenda planner is Budget's.
 
-test('/calendar mounts the SAME grid, bare — nothing only ModuleLauncher could supply', () => {
+test('/calendar mounts the SAME grid — bare but for one display prop, fillRoom (CAL-FILL, 2026-12-04: bare until then) — nothing only ModuleLauncher could supply', () => {
   const page = code('src/app/calendar/page.tsx');
-  assert.match(page, /<HubCalendar \/>/, 'the same component, mounted with no props');
-  assert.match(page, /<AppLayout page>/, 'it wears the one shell');
+  assert.match(page, /<HubCalendar fillRoom \/>/, 'the same component, with one display prop and no data'); // CAL-FILL (2026-12-04): <HubCalendar /> until then
+  assert.match(page, /<AppLayout page wide>/, 'it wears the one shell, as wide as the window'); // CAL-FILL (2026-12-04): TIMEWIDE-01's `wide`, /calendar the second page to pass it — <AppLayout page> until then
   // CAL-OPEN-01: no opener — the page names no tool and explains nothing; the
   // registry names it on the rail and the sheet.
   assert.doesNotMatch(page, /navToolByName\('Calendar'/, 'no opener names the tool here');
@@ -24,9 +24,10 @@ test('/calendar mounts the SAME grid, bare — nothing only ModuleLauncher could
   // TOOL-LAW-01: the room's mount went with the room. The cockpit's runway tab
   // is the only other mount, and it passes nothing either.
   assert.match(code('src/components/home/ModuleLauncher.tsx'), /<HubCalendar \/>/, 'the cockpit mounts it bare too');
-  // Every prop HubCalendar takes is optional, and the page passes none.
+  // Every prop HubCalendar takes is optional, and the page passes one — fillRoom, display only (CAL-FILL, 2026-12-04: none until then).
   assert.match(code('src/components/hub/HubCalendar.tsx'), /demoEvents\?:/);
   assert.match(code('src/components/hub/HubCalendar.tsx'), /onRequireAuth\?:/);
+  assert.match(code('src/components/hub/HubCalendar.tsx'), /fillRoom\?: boolean;/); // CAL-FILL (2026-12-04)
 });
 
 test('the grid needs nothing but a Next page — its one context is the app router', () => {

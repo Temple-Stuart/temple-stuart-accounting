@@ -56,7 +56,7 @@ test('/calendar renders neither string — no opener, no line prop, no why', () 
   assert.equal(page.includes(LINE_CLOSES), false, 'string #1 is gone, to its last clause');
   assert.equal(page.includes(WHY_OPENS), false, 'string #2 is not typed here either');
   // Nothing renders but the shell and the grid — the whole JSX, in order.
-  assert.match(page, /<AppLayout page>\s*<div data-calendar-room>\s*<HubCalendar \/>\s*<\/div>\s*<\/AppLayout>/,
+  assert.match(page, /<AppLayout page wide>\s*<div data-calendar-room className="sm:h-\[calc\(100vh-4rem-1px\)\]">\s*<HubCalendar fillRoom \/>\s*<\/div>\s*<\/AppLayout>/, // CAL-FILL (2026-12-04): the page is wide, its room takes the window's height from sm, the grid fills it — <AppLayout page>, <div data-calendar-room>, <HubCalendar /> until then
     'the shell, the room, the grid — and nothing else');
 });
 

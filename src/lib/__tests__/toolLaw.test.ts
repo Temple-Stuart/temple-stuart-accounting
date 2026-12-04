@@ -88,7 +88,7 @@ test('/tasks and /time each render exactly one opener, /calendar none, and only 
   // enforced opener law never required one (calOpen01.test.ts pins that).
   assert.equal((code('src/app/calendar/page.tsx').match(/<ToolOpener/g) ?? []).length, 0, 'the calendar has no opener');
   // The merged grid: HubCalendar, on /calendar and nowhere else among the three.
-  assert.match(code('src/app/calendar/page.tsx'), /<HubCalendar \/>/);
+  assert.match(code('src/app/calendar/page.tsx'), /<HubCalendar fillRoom \/>/); // CAL-FILL (2026-12-04): the grid fills the room — <HubCalendar \/> until then
   for (const f of ['src/app/tasks/page.tsx', 'src/app/time/page.tsx']) {
     assert.ok(!code(f).includes('HubCalendar'), `${f} does not mount the merged grid`);
   }
@@ -99,7 +99,7 @@ test('/tasks and /time each render exactly one opener, /calendar none, and only 
   // ONEOFF-01: EVENT-01's add-event form is GONE — the calendar authors
   // nothing, a one-off is a routine planned in Tasks. The grid mounts only
   // the correction of a row entered by hand before the ruling.
-  assert.match(code('src/app/calendar/page.tsx'), /<HubCalendar \/>/);
+  assert.match(code('src/app/calendar/page.tsx'), /<HubCalendar fillRoom \/>/); // CAL-FILL (2026-12-04): the grid fills the room — <HubCalendar \/> until then
   assert.doesNotMatch(code('src/components/hub/HubCalendar.tsx'), /AddEventForm/);
   assert.match(code('src/components/hub/HubCalendar.tsx'), /<CorrectEventForm/);
 });
