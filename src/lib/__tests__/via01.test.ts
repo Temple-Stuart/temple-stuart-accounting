@@ -72,8 +72,8 @@ const handlerOf = (src: string, method: string): string => {
 
 test('P1-V1 the migration: booked_via_id UUID, nullable — a foreign key to the vendor list ON DELETE RESTRICT (as vendor_id), a CHECK that it is never the row’s own vendor_id, an index; no default, no backfill, no trigger touched; the newest migration, after ITEMS-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 1], MIGRATION_DIR, 'the newest timestamped migration');
-  assert.equal(dirs[dirs.length - 2], '20261201120000_items_01_line_items', 'right after ITEMS-01’s');
+  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (PLANWHY-01 followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_planwhy_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 3], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // PLANWHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   inOrder(sql, [
     'ALTER TABLE "planned_item_vendors" ADD COLUMN "booked_via_id" UUID;',
@@ -100,12 +100,12 @@ test('P1-V2 the schema holds its lines: 4,848; the model names its vendor and it
   const schema = code(SCHEMA);
   const lines = linesOf(SCHEMA);
   assert.equal(lines.length, 4848, 'the schema’s length — its lines are cited');
-  // planned_item_vendors' block (:378–:420): the model opens a line higher, closes at :420.
-  assert.equal(lines[397], 'model planned_item_vendors {');
+  // planned_item_vendors' block (:378–:420): the model opens a line higher, closes at :420. PLANWHY-01 (2026-12-04): and a line higher again — :397; why took the blank line of the block's doc comment (`lines[397]` until then).
+  assert.equal(lines[396], 'model planned_item_vendors {');
   assert.equal(lines[419], '}', 'the model’s close, where it was');
   assert.equal(lines[420], '', 'and the line after it');
   const model = schema.slice(schema.indexOf('model planned_item_vendors {'), schema.indexOf('@@map("planned_item_vendors")'));
-  assert.match(model, /\n\s*items\s+String\?\s+@db\.VarChar\(280\)\s*\n\s*booked_via_id\s+String\?\s+@db\.Uuid\s*\n/, 'after items — the last scalar');
+  assert.match(model, /\n\s*items\s+String\?\s+@db\.VarChar\(280\)\s*\n\s*booked_via_id\s+String\?\s+@db\.Uuid\s*\n\s*why\s+String\?\s+@db\.VarChar\(280\)\s*\n/, 'after items; why after it, the last scalar'); // PLANWHY-01 (2026-12-04): why stands after booked_via_id — 'after items — the last scalar' until then
   assert.match(model, /\n\s*vendor\s+operations_vendor_directory\s+@relation\("planned_vendor", fields: \[vendor_id\], references: \[id\], onDelete: Restrict\)\s*\n\s*booked_via\s+operations_vendor_directory\?\s+@relation\("planned_booked_via", fields: \[booked_via_id\], references: \[id\], onDelete: Restrict\)\s*\n/);
   assert.match(model, /@@index\(\[vendor_id\]\)\s*\n\s*@@index\(\[booked_via_id\]\)\s*\n/);
   assert.match(model, /occurrence_at DateTime\? @db\.Timestamptz\(6\)\s*\n/, 'its field comment written inline');
@@ -154,23 +154,23 @@ test('P1-V3 the POST takes bookedViaId beside items, the same way: a vendor id s
   const src = code(PV_ROUTE);
   const post = handlerOf(src, 'POST');
   inOrder(post, [
-    'const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown; bookedViaId?: unknown };',
+    'const body = raw as { kind?: unknown; id?: unknown; instant?: unknown; vendorId?: unknown; items?: unknown; bookedViaId?: unknown; why?: unknown };', // PLANWHY-01 (2026-12-04): and the why — `bookedViaId?: unknown };` until then
     'const items = readPlannedItems(body.items);',
     'const via = readBookedVia(body.bookedViaId); if (!via.ok) return refused(via);',
     "if (typeof body.vendorId !== 'string') return NextResponse.json({ error: 'Validation', message: 'vendorId is required' }, { status: 400 });",
     'const fits = vendorFits(vendorRow, planBook, books);',
     "const viaFits = typeof via.said === 'string' ? vendorFits(isValidUuid(via.said) ? await prisma.operations_vendor_directory.findFirst({ where: { id: via.said, user_id: user.id }, select: { id: true, vendor_name: true, entity_id: true, is_active: true } }) : null, planBook, books) : null; if (viaFits !== null && !viaFits.ok) return refused(viaFits);",
-    'select: { id: true, occurrence_at: true, vendor_id: true, items: true, booked_via_id: true, vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } },',
+    'select: { id: true, occurrence_at: true, vendor_id: true, items: true, booked_via_id: true, why: true, vendor: { select: { vendor_name: true } }, booked_via: { select: { vendor_name: true } } },', // PLANWHY-01 (2026-12-04): and the why the row keeps
     'const viaNow = before === null ? null : before.booked_via_id;',
     'const viaNext = itemsAfter(viaNow, via.said);',
     'const notVendor = viaAllows(fits.vendor.id, viaNext); if (!notVendor.ok) return refused(notVendor);',
-    "if (write === 'unchanged' && itemsNext === itemsNow && viaNext === viaNow) {",
-    'items: itemsNow, bookedViaId: viaNow });',
-    'await prisma.planned_item_vendors.create({ data: { user_id: user.id, ...addressWhere(address), vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext } })',
-    'await prisma.planned_item_vendors.update({ where: { id: (existing as HeldVendor).id, user_id: user.id }, data: { vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext } });',
+    "if (write === 'unchanged' && itemsNext === itemsNow && viaNext === viaNow && whyNext === whyNow) {", // PLANWHY-01 (2026-12-04): unchanged only when the why is too
+    'items: itemsNow, bookedViaId: viaNow, why: whyNow });', // PLANWHY-01 (2026-12-04): and it answers the why the row keeps
+    'await prisma.planned_item_vendors.create({ data: { user_id: user.id, ...addressWhere(address), vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext, why: whyNext } })', // PLANWHY-01 (2026-12-04): both writes carry the why
+    'await prisma.planned_item_vendors.update({ where: { id: (existing as HeldVendor).id, user_id: user.id }, data: { vendor_id: fits.vendor.id, items: itemsNext, booked_via_id: viaNext, why: whyNext } });',
     'await writeAuditLog({',
-    "write === 'replace' ? 'replaced' : itemsNext === itemsNow ? 'via' : 'items',",
-    'items: itemsNext, bookedViaId: viaNext },',
+    "write === 'replace' ? 'replaced' : itemsNext === itemsNow ? viaNext === viaNow ? 'why' : 'via' : 'items',", // PLANWHY-01 (2026-12-04): 'why' when the why alone changed — 'items' and 'via' as they were
+    'items: itemsNext, bookedViaId: viaNext, why: whyNext },',
   ], 'the POST');
   assert.equal(count(src, 'planned_item_vendors.create('), 1, 'its one create');
   assert.equal(count(src, 'planned_item_vendors.update('), 1, 'its one update');
@@ -194,16 +194,16 @@ test('P1-V4 the DELETE clears the row — its booked via goes with it — and sa
     'const { vendor, booked_via, ...before } = row;',
     'await prisma.planned_item_vendors.delete({ where: { id: row.id, user_id: user.id } });',
     "description: `Cleared the vendor \"${vendor.vendor_name}\"${booked_via === null ? '' : ` (booked via \"${booked_via.vendor_name}\")`} from a plan` },",
-    'payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name, booked_via: { before: booked_via === null ? null : { id: before.booked_via_id, vendor_name: booked_via.vendor_name }, after: null } } },',
+    'payload: { before, after: null, metadata: { address: addressMeta(address), vendor_name: vendor.vendor_name, booked_via: { before: booked_via === null ? null : { id: before.booked_via_id, vendor_name: booked_via.vendor_name }, after: null }, why: { before: before.why, after: null } } },', // PLANWHY-01 (2026-12-04): the row's why goes with it, said
   ], 'the DELETE');
   const post = handlerOf(src, 'POST');
   inOrder(post, [
     'const viaNameNow = before === null || before.booked_via === null ? null : before.booked_via.vendor_name;',
     'const viaNameNext = via.said === undefined ? viaNameNow : viaFits === null ? null : viaFits.vendor.vendor_name;',
-    "description: write === 'unchanged' ? itemsNext === itemsNow ? `${viaNext === null ? 'Cleared' : 'Set'} the booked via of a plan at \"${fits.vendor.vendor_name}\"` : `${itemsNext === null ? 'Cleared' : 'Set'} the planned items of a plan at \"${fits.vendor.vendor_name}\"` : `Set the vendor of a plan to \"${fits.vendor.vendor_name}\"` },",
+    "description: write === 'unchanged' ? itemsNext === itemsNow ? viaNext === viaNow ? `${whyNext === null ? 'Cleared' : 'Set'} the why of a plan at \"${fits.vendor.vendor_name}\"` : `${viaNext === null ? 'Cleared' : 'Set'} the booked via of a plan at \"${fits.vendor.vendor_name}\"` : `${itemsNext === null ? 'Cleared' : 'Set'} the planned items of a plan at \"${fits.vendor.vendor_name}\"` : `Set the vendor of a plan to \"${fits.vendor.vendor_name}\"` },", // PLANWHY-01 (2026-12-04): a change of the why alone is said as one
     'before,',
     'after,',
-    'booked_via: { before: viaNow === null ? null : { id: viaNow, vendor_name: viaNameNow }, after: viaNext === null ? null : { id: viaNext, vendor_name: viaNameNext } } },',
+    'booked_via: { before: viaNow === null ? null : { id: viaNow, vendor_name: viaNameNow }, after: viaNext === null ? null : { id: viaNext, vendor_name: viaNameNext } }, why: { before: whyNow, after: whyNext } },', // PLANWHY-01 (2026-12-04): and the why, before → after
   ], 'the POST’s audit');
 });
 
@@ -215,7 +215,7 @@ test('P1-V5 the split: its carry moves a day’s own row by id — its booked vi
   inOrder(tx, [
     'const everyDay = await tx.planned_item_vendors.findMany({ where: { user_id: user.id, OR: activeOr, occurrence_at: null } });',
     'const after = await tx.planned_item_vendors.update({ where: { id: v.id }, data: { routine_id: v.routine_id === null ? null : created.id, step_id: v.step_id === null ? null : lineOf(v.step_id), occurrence_at: carryOf(v.occurrence_at as Date) } });',
-    'const row = await tx.planned_item_vendors.create({ data: { user_id: user.id, routine_id: e.routine_id === null ? null : created.id, step_id: e.step_id === null ? null : lineOf(e.step_id), occurrence_at: givenAt, vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items } });',
+    'const row = await tx.planned_item_vendors.create({ data: { user_id: user.id, routine_id: e.routine_id === null ? null : created.id, step_id: e.step_id === null ? null : lineOf(e.step_id), occurrence_at: givenAt, vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items, why: e.why } });', // PLANWHY-01 (2026-12-04): and its why
   ], 'the split');
   const lines = linesOf(ROUTINE_ROUTE);
   assert.equal(lines.length, 1007, 'the route’s length — its lines are cited');
@@ -292,18 +292,18 @@ test('P1-V7 the vendor law, in place (11,254 lines): the split’s give and the 
   const GIVE = shapeOf('PV_SPLIT_GIVE');
   const MOVE_WRITE = shapeOf('PV_MOVE_WRITE');
   const COPY = shapeOf('PV_MOVE_CREATE');
-  assert.equal(GIVE.source, String.raw`\.planned_item_vendors\.create\(\{ data: \{ user_id: user\.id, routine_id: e\.routine_id === null \? null : created\.id, step_id: e\.step_id === null \? null : lineOf\(e\.step_id\), occurrence_at: givenAt, vendor_id: e\.vendor_id, booked_via_id: e\.booked_via_id, items: e\.items \} \}\)`);
+  assert.equal(GIVE.source, String.raw`\.planned_item_vendors\.create\(\{ data: \{ user_id: user\.id, routine_id: e\.routine_id === null \? null : created\.id, step_id: e\.step_id === null \? null : lineOf\(e\.step_id\), occurrence_at: givenAt, vendor_id: e\.vendor_id, booked_via_id: e\.booked_via_id, items: e\.items, why: e\.why \} \}\)`); // PLANWHY-01 (2026-12-04): widened by why alone — `items: e\.items \} \}\)` its end until then
   assert.equal(MOVE_WRITE.source, String.raw`\.planned_item_vendors\.update\(\{ where: \{ id: p\.id \}, data: \{ vendor_id: to\.vendor, booked_via_id: to\.via \} \}\)`);
   assert.equal(COPY.source, String.raw`\.operations_vendor_directory\.create\(\{ data: \{ user_id: user\.id, entity_id: target\.id, vendor_name: add\.source\.vendor_name, instagram_tag: add\.source\.instagram_tag \}, select: \{ id: true, vendor_name: true, instagram_tag: true, entity_id: true \} \}\)`, 'the one copy’s shape unchanged');
   // Each once in the route as it stands; a write without the column, or with another, is no shape of the law's.
   const route = code(ROUTINE_ROUTE);
   const hits = (src: string, re: RegExp): number => (src.match(new RegExp(re.source, 'g')) ?? []).length;
   assert.deepEqual([hits(route, GIVE), hits(route, MOVE_WRITE), hits(route, COPY)], [1, 1, 1]);
-  const GIVE_CALL = 'vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items } });';
+  const GIVE_CALL = 'vendor_id: e.vendor_id, booked_via_id: e.booked_via_id, items: e.items, why: e.why } });'; // PLANWHY-01 (2026-12-04): the give as it stands, its why last — the two broken gives below keep it
   const MOVE_CALL = 'data: { vendor_id: to.vendor, booked_via_id: to.via } });';
   for (const [why, broken, re] of [
-    ['the give without the booked via', route.replace(GIVE_CALL, 'vendor_id: e.vendor_id, items: e.items } });'), GIVE],
-    ['the give with another vendor for it', route.replace(GIVE_CALL, 'vendor_id: e.vendor_id, booked_via_id: e.vendor_id, items: e.items } });'), GIVE],
+    ['the give without the booked via', route.replace(GIVE_CALL, 'vendor_id: e.vendor_id, items: e.items, why: e.why } });'), GIVE],
+    ['the give with another vendor for it', route.replace(GIVE_CALL, 'vendor_id: e.vendor_id, booked_via_id: e.vendor_id, items: e.items, why: e.why } });'), GIVE],
     ['the re-point of the vendor alone', route.replace(MOVE_CALL, 'data: { vendor_id: to.vendor } });'), MOVE_WRITE],
     ['the re-point with its items too', route.replace(MOVE_CALL, 'data: { vendor_id: to.vendor, booked_via_id: to.via, items: null } });'), MOVE_WRITE],
   ] as const) assert.equal(hits(broken, re), 0, why);
@@ -323,7 +323,7 @@ test('P1-V7 the vendor law, in place (11,254 lines): the split’s give and the 
   assert.equal(CHECK.test(sql.replace(' OR "booked_via_id" <> "vendor_id"', '')), false, 'a CHECK that allows the vendor');
   // The ✔ line names what passed.
   assert.ok(law.includes("its vendor re-pointed, with its booked via (VIA-01), by id and nothing else, by the same route's book move alone — EDIT-03;"));
-  assert.ok(law.includes("and RESTRICT on vendor_id — and, VIA-01, on booked_via_id, never the row's own vendor;"));
+  assert.ok(law.includes("and RESTRICT on vendor_id — and, VIA-01, on booked_via_id, never the row's own vendor — and, PLANWHY-01, a why that is NULL or says something;")); // PLANWHY-01 (2026-12-04): the ✔ line names the why's CHECK after it — `never the row's own vendor;` until then
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

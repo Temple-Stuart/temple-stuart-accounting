@@ -439,3 +439,22 @@ export function readBookedVia(raw: unknown): { readonly ok: true; readonly said:
 export function viaAllows(vendorId: string, viaNext: string | null): { readonly ok: true } | Refusal {
   return viaNext !== null && viaNext === vendorId ? refuse(409, 'via-is-vendor', VIA_IS_VENDOR_WORDS) : { ok: true };
 }
+
+// ── PLANWHY-01 (Alex, 2026-12-04): WHY — WHY THE PLACE WAS PICKED, ON THE PLAN'S VENDOR ROW ──
+// One line more of the row that names the business, at that row's own grain: why the place was picked, in the person's own words
+// (planned_item_vendors.why — never blank, the migration's CHECK, 20261204120000_planwhy_01_plan_why). The plan-vendors POST reads it beside items
+// and the booked via, the same way: a text sets it, null or a blank clears it, absent keeps what the row holds (itemsAfter — the one reading
+// of "unchanged"). A stop's NOTES stay how it went.
+/** planned_item_vendors.why is VarChar(280) — one line of the person's own, the length of an items line; counted in characters, as planned items are (PLANNED_ITEMS_MAX). */
+export const PLAN_WHY_MAX = 280;
+/** why as the body says it: absent (undefined) keeps what the row holds; null, or a text that is blank once spaced, clears it; else the one line the row keeps, spaced as readPlannedItems spaces items — or why not, 400. */
+export function readPlanWhy(raw: unknown): { readonly ok: true; readonly said: string | null | undefined } | Refusal {
+  if (raw === undefined || raw === null) return { ok: true, said: raw };
+  if (typeof raw !== 'string') return refuse(400, 'bad-why', 'why must be text, or null for none');
+  const why = spaced(raw);
+  if (why === '') return { ok: true, said: null };
+  if (holdsControl(why)) return refuse(400, 'bad-why', 'control characters are not a why');
+  const length = Array.from(why).length;
+  if (length > PLAN_WHY_MAX) return refuse(400, 'bad-why', `a why is at most ${PLAN_WHY_MAX} characters — this is ${length}`);
+  return { ok: true, said: why };
+}
