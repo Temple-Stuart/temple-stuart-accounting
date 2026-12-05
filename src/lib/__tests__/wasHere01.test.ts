@@ -98,8 +98,10 @@ const TRIP = ['canggu-2026-07', 'danang-2026-08', 'bangkok-2026-09', 'phuket-202
 /** TRIPCARDS-01 (2026-11-05): the stops booked ahead — no photo, no events, nothing in did or learned yet. */
 const BOOKED = ['cebu-2026-11', 'uluwatu-2026-11', 'pererenan-2026-12'];
 const LIVED = TRIP.filter((id) => !BOOKED.includes(id));
-/** TRIPPHOTO-08 / 09: every stop but Cebu has its photo — Uluwatu and Pererenan from his days there during the Canggu stay. */
-const WITH_PHOTO = TRIP.filter((id) => id !== 'cebu-2026-11');
+/** TRIPPHOTO-08 / 09: every stop but Cebu has its photo — Uluwatu and Pererenan from his days there during the Canggu stay. HOME-LIVE-01 (2026-12-05): Cebu has its photo too — every stop does. Until then: TRIP.filter((id) => id !== 'cebu-2026-11'). */
+const WITH_PHOTO = TRIP;
+/** HOME-LIVE-01 (2026-12-05): a stop with no photo yet is still drawn with no frame and no credit — held on Cebu's row as it stood until its photo came. */
+const CEBU_BARE: readonly WasHereRow[] = WAS_HERE.map((r) => (r.id === 'cebu-2026-11' ? { ...r, image: null } : r));
 
 const row = (id: string): WasHereRow => {
   const found = WAS_HERE.find((r) => r.id === id);
@@ -134,7 +136,7 @@ const refuses = (rows: WasHereRow[], words: string) => {
   assert.ok(v.some((line) => line.includes(words)), `expected a violation naming "${words}", got [${v.join(' | ')}]`);
 };
 const withEvent = (base: WasHereRow, ev: Partial<StopEvent>): WasHereRow => ({ ...base, events: [{ ...TRAM, ...ev }] });
-const render = (rows: readonly WasHereRow[] = WAS_HERE, today = TODAY, costs: readonly TripCosts[] = [...TRIP_COSTS, ...FIXTURE_COSTS]) => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today }));
+const render = (rows: readonly WasHereRow[] = WAS_HERE, today = TODAY, costs: readonly TripCosts[] = [...TRIP_COSTS, ...FIXTURE_COSTS]) => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today, live: { read: true, cards: [] } })); // HOME-LIVE-01 (2026-12-05): the view takes the live stops, a required prop — this test holds the typed row, so it states a read with no live stop
 const cardOf = (html: string, id: string) => { const at = html.indexOf(`data-was-here="${id}"`); const next = html.indexOf('data-was-here="', at + 1); return html.slice(at, next < 0 ? undefined : next); };
 const pillsOf = (html: string) => [...html.matchAll(/data-was-here-pill="[^"]+">([^<]*)</g)].map((m) => m[1]);
 const sectionsOf = (html: string) => [...html.matchAll(/data-was-here-section="([^"]+)"/g)].map((m) => m[1]);
@@ -270,7 +272,8 @@ test('T2 ten rows in trip order, the three booked ahead last (TRIPCARDS-01); eig
   assert.deepEqual(row('phuket-2026-10').image, { src: '/was-here/phuket-2026-10.jpg', alt: 'A shaded dirt path with a rope fence above a turquoise cove in Phuket, green hills around the bay', credit: 'Photo: Alex Stuart' });
   assert.deepEqual(row('bangkok-2026-10-21').image, { src: '/was-here/bangkok-2026-10-21.jpg', alt: 'Wat Arun lit gold at night at the end of a Bangkok street, a cyclist riding toward it', credit: 'Photo: Alex Stuart' });
   assert.deepEqual(row('siargao-2026').image, { src: '/was-here/siargao-2026.jpg', alt: 'A surfer paddling beside an outrigger boat off Siargao, the island and a breaking reef on the horizon', credit: 'Photo: Alex Stuart' });
-  assert.deepEqual(TRIP.filter((id) => row(id).image !== null), WITH_PHOTO, 'a photo for every stop he has been to, and for Uluwatu and Pererenan from his days there (TRIPPHOTO-08 / 09); none yet for Cebu');
+  assert.deepEqual(TRIP.filter((id) => row(id).image !== null), WITH_PHOTO, 'a photo for every stop he has been to, and for Uluwatu and Pererenan from his days there (TRIPPHOTO-08 / 09), and for Cebu'); // HOME-LIVE-01 (2026-12-05): '…; none yet for Cebu' until then
+  assert.deepEqual(row('cebu-2026-11').image, { src: '/was-here/cebu-2026-11.webp', alt: 'Cebu City’s lights at night, seen from the hills above it, the sea behind them', credit: 'Photo: Alex Stuart' }); // HOME-LIVE-01 (2026-12-05): Cebu's photo — a WebP
   assert.deepEqual(LIVED.filter((id) => row(id).image === null), [], 'every stop he has stayed at has its photo');
   assert.deepEqual(row('uluwatu-2026-11').image, { src: '/was-here/uluwatu-2026-11.jpg', alt: 'A dirt road on the cliffs at Uluwatu, a scooter heading down it toward the sea, a hand-painted parking sign in the scrub and waves breaking on the reef', credit: 'Photo: Alex Stuart' });
   assert.deepEqual(row('pererenan-2026-12').image, { src: '/was-here/pererenan-2026-12.jpg', alt: 'Sunset over Pererenan Beach, people walking along the sand and the rocks, a beach bar under the palms', credit: 'Photo: Alex Stuart' });
@@ -301,7 +304,7 @@ test('T2 ten rows in trip order, the three booked ahead last (TRIPCARDS-01); eig
     'chiangmai-2026-10': '153917683583fa2ef02b703c5c9ee58f26244af924e03a7250f5bba7b7900fcf', // TRIPPHOTO-04: its photo
     'bangkok-2026-10-21': '6fc949f32caca8e35ffa1cd30cde2edebca2cd7e8a4d157e0f4bf2945b76407b', // TRIPPHOTO-06: its photo
     'siargao-2026': '4cf5de0291bf7ac5d65dfe36d8576367ede4874e283e3192e11c3837ad956343', // TRIPPHOTO-07: its photo; TRIPCARDS-01: its end, Nov 13
-    'cebu-2026-11': '33891cfe1120c18a40aa9ce242884ec5664ff5b7626e9245b509ba13124ed97d', // TRIPCARDS-01: booked ahead
+    'cebu-2026-11': '7aefc3956f301701201697cfa9dea553d839a909085479b45db125daacf09fe6', // TRIPCARDS-01: booked ahead; HOME-LIVE-01 (2026-12-05): its photo — '33891cfe1120c18a40aa9ce242884ec5664ff5b7626e9245b509ba13124ed97d' until then (image: null)
     'uluwatu-2026-11': '7e75966cddcd231d3f10b5fc21b49b54e8a4defaf82566f5831e5d4d7861df3d', // TRIPCARDS-01: booked ahead; TRIPPHOTO-08: its photo
     'pererenan-2026-12': '70697d4b9cc46a3076bdebeedf4cb9786d6d7d7c74c8b8c2739be532ec0df748', // TRIPCARDS-01: booked ahead; TRIPPHOTO-09: its photo
   };
@@ -365,7 +368,7 @@ test('T3 stopEventLine for every status × sourceKind; onPill with the area when
 
 // ── T4 · THE SECTION, RENDERED ───────────────────────────────────────────────
 
-test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11-10); ten cards Canggu → Pererenan in one row that scrolls sideways, Stop 1 … Stop 10; nine photos, each inside the link to its stop\'s page; every card\'s three costs on one line each and its "Read the post →"; no label once he has left — and nothing else on any card: no post block, no event block, no line, no pills, no sections, no strip link', () => {
+test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11-10); ten cards Canggu → Pererenan in one row that scrolls sideways, Stop 1 … Stop 10; ten photos (nine until HOME-LIVE-01, 2026-12-05), each inside the link to its stop\'s page; every card\'s three costs on one line each and its "Read the post →"; no label once he has left — and nothing else on any card: no post block, no event block, no line, no pills, no sections, no strip link', () => {
   const html = render();
   assert.equal(MY_TRIP_ANCHOR, 'my-trip');
   assert.match(html, /<section id="my-trip" aria-label="My trip"/);
@@ -393,7 +396,7 @@ test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11
   // TRIPCARDS-03: "Stop n" is the stop line's first span (until then the line's own text: /data-was-here-stop="(\d+)">([^<]*)</g).
   assert.deepEqual([...html.matchAll(/data-was-here-stop="(\d+)"><span>([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]), TRIP.map((_, i) => [String(i + 1), `Stop ${i + 1}`]));
   // TRIPPHOTO-01 … 07; TRIPCARDS-01: every photo inside a link to its stop's page that stays out of the tab order.
-  assert.equal((html.match(/<img /g) ?? []).length, 9, 'nine photos on the act — every stop but Cebu (TRIPPHOTO-01 … 09)');
+  assert.equal((html.match(/<img /g) ?? []).length, 10, 'ten photos on the act — every stop (TRIPPHOTO-01 … 09, and Cebu\'s)'); // HOME-LIVE-01 (2026-12-05): Cebu's is the tenth. Until then: 9, 'nine photos on the act — every stop but Cebu (TRIPPHOTO-01 … 09)'
   for (const id of WITH_PHOTO) {
     const image = row(id).image!;
     // TRIPCARDS-03 (2026-11-12): the photo WHOLE — its link is the frame (the port's .ts-story-card__photo, 3 : 2) and holds the img alone,
@@ -402,8 +405,8 @@ test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11
     assert.match(cardOf(html, id), new RegExp(`<a href="/my-trip/${id}" tabindex="-1" aria-hidden="true" class="ts-story-card__photo"><img src="${esc(image.src)}" alt="${esc(asHtml(image.alt))}" loading="lazy"/></a>`), `${id}: its photo, whole, opens its page`);
     assert.ok(cardOf(html, id).includes('</p><span class="ts-story-card__credit">Photo: Alex Stuart</span></div>'), `${id}: its credit at the stop line's right`);
   }
-  assert.deepEqual(TRIP.filter((id) => !/<img /.test(cardOf(html, id))), ['cebu-2026-11'], 'only Cebu has no photo yet');
-  assert.doesNotMatch(cardOf(html, 'cebu-2026-11'), /<figure|<img|ts-story-card__photo|ts-story-card__credit/, 'no placeholder box and no credit while its image is null');
+  assert.deepEqual(TRIP.filter((id) => !/<img /.test(cardOf(html, id))), [], 'every card has its photo'); // HOME-LIVE-01 (2026-12-05): until then: ['cebu-2026-11'], 'only Cebu has no photo yet'
+  assert.doesNotMatch(cardOf(render(CEBU_BARE), 'cebu-2026-11'), /<figure|<img|ts-story-card__photo|ts-story-card__credit/, 'no placeholder box and no credit while its image is null'); // HOME-LIVE-01: held on Cebu's row as it stood (image: null) — until then on the live row
   // TRIPCARDS-01 (Alex, 2026-11-05): every card in the Canggu card's shape — its three costs, then "Read the post →" to its page.
   for (const id of TRIP) {
     const card = cardOf(html, id);
@@ -525,7 +528,8 @@ test('T4 TRIPCARDS-03 (Alex\'s brief, 2026-11-12; the board approved on the desi
   assert.deepEqual(TRIP.filter((id) => cardOf(html, id).includes('data-stop-status="now"')), ['siargao-2026'], 'one card ringed — the stop he is at');
   for (const id of WITH_PHOTO) assert.match(cardOf(html, id), /^data-was-here="[^"]+" data-was-here-image="photo" data-stop-status="[a-z]+"><a href="[^"]+" tabindex="-1" aria-hidden="true" class="ts-story-card__photo"><img [^>]*\/><\/a><div class="ts-story-card__body">/, `${id}: the photo, whole in its frame, then the body`);
   assert.doesNotMatch(html, /h-80|<figure|<figcaption|absolute|bg-text-primary|text-white|object-cover/, 'no crop, nothing drawn over the photo, no dark card');
-  assert.match(cardOf(html, 'cebu-2026-11'), /^data-was-here="cebu-2026-11" data-was-here-image="none" data-stop-status="next"><div class="ts-story-card__body"><div class="ts-story-card__meta"><p class="ts-story-card__stop" data-was-here-stop="8"><span>Stop 8<\/span><span class="ts-story-chip" data-status="next" data-was-here-label="true">COMING UP<\/span><\/p><\/div><h3 class="ts-story-card__city">Cebu<\/h3>/, 'Cebu: no frame and no credit — its stop line, then its place, open the card');
+  assert.match(cardOf(html, 'cebu-2026-11'), /^data-was-here="cebu-2026-11" data-was-here-image="photo" data-stop-status="next"><a href="\/my-trip\/cebu-2026-11" tabindex="-1" aria-hidden="true" class="ts-story-card__photo"><img src="\/was-here\/cebu-2026-11\.webp" alt="Cebu City’s lights at night, seen from the hills above it, the sea behind them" loading="lazy"\/><\/a><div class="ts-story-card__body">/, 'Cebu: its photo, whole in its frame, opens the card now'); // HOME-LIVE-01 (2026-12-05): Cebu has its photo; the card with none is held on the row as it stood, below
+  assert.match(cardOf(render(CEBU_BARE), 'cebu-2026-11'), /^data-was-here="cebu-2026-11" data-was-here-image="none" data-stop-status="next"><div class="ts-story-card__body"><div class="ts-story-card__meta"><p class="ts-story-card__stop" data-was-here-stop="8"><span>Stop 8<\/span><span class="ts-story-chip" data-status="next" data-was-here-label="true">COMING UP<\/span><\/p><\/div><h3 class="ts-story-card__city">Cebu<\/h3>/, 'Cebu: no frame and no credit — its stop line, then its place, open the card');
 });
 
 test('T4 the leaf, the words and the section read no clock; the section stores nothing and holds one piece of state — the row\'s two ends, which the arrows show (TRIPCARDS-03) — no typed date, no typed words of the post and no emoji; the near-miss and "No event" words are gone from it', () => {
@@ -545,7 +549,7 @@ test('T4 the leaf, the words and the section read no clock; the section stores n
   assert.doesNotMatch(section, /Beachwalk|better plans|Stop [0-9]/, 'nothing of the post typed here — the leaf and the words module hold every word');
   assert.doesNotMatch(section, /JUST_MISSED|JUST MISSED|NO_EVENT_LINE|No event|near_miss|missedPill|newestFirst|Newest first|relation/, 'WASHERE-03');
   assert.match(section, /tripOrder\(rows\)\.map\(\(row, i\) => <Entry key=\{row\.id\} row=\{row\} costs=\{costsFor\(costs, row\.id\)\} stop=\{i \+ 1\} today=\{today\} \/>\)/, 'trip order, the stop number derived from it, its costs or a loud failure');
-  assert.match(section, /return <WasHereView rows=\{WAS_HERE\} costs=\{TRIP_COSTS\} today=\{today\} \/>;/, 'TRIPCARDS-01: the live rows and their costs');
+  assert.match(section, /return <WasHereView rows=\{WAS_HERE\} costs=\{TRIP_COSTS\} today=\{today\} live=\{live\} \/>;/, 'TRIPCARDS-01: the live rows and their costs'); // HOME-LIVE-01 (2026-12-05): re-pointed — the default export hands the view the live stops it was handed, live={live} ("the live rows" in the message are the leaf’s own rows, as TRIPCARDS-01 meant it). Until then: … today=\{today\} \/>;
   assert.doesNotMatch(section, /not in my log yet|'n\/a'|\$\d|costsOf\(/, 'the cost words and every figure come from the words module and the costs leaf — no lookup that can come back empty');
   assert.doesNotMatch(section, /onPill|WHAT_WAS_ON|data-was-here-pill|wasHereLabel/, 'TRIPCARDS-01: the pills and the old label left the cards');
   assert.doesNotMatch(section, /@\/lib\/experiences|experienceLine|tripPostCards|@\/lib\/tripPosts'|#demo|row\.line|row\.did|row\.learned|row\.experienceId|row\.events/, 'TRIPCARDS-01: the card is the stop and what it cost — it reads nothing else of the row and no other leaf');
@@ -562,7 +566,7 @@ test('T5 Landing mounts the log once, after the experiences mount and the guest 
   const landing = code(LANDING);
   assert.equal((landing.match(/<WasHereSection today=\{today\}/g) ?? []).length, 1);
   const events = landing.indexOf('<ExperiencesSection today={today} />');
-  const mount = landing.indexOf('<WasHereSection today={today} />');
+  const mount = landing.indexOf('<WasHereSection today={today} live={live} />'); // HOME-LIVE-01 (2026-12-05): re-pointed — the mount hands Our Story the live stops too, live={live}, a required prop (src/lib/liveStopCards.ts FrontDoorLive). Until then: '<WasHereSection today={today} />'
   // HOME-TRAVEL-01 (Alex, 2026-11-12): the guest's strip is the trip card under the booking box, inside the travel block — Landing mounts no strip.
   // Until then: strip = landing.indexOf('<GuestTripStrip') and 'experiences → guest strip → my trip'.
   assert.equal(landing.indexOf('<GuestTripStrip'), -1, 'no strip of its own');

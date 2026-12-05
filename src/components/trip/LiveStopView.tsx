@@ -5,7 +5,7 @@
  * TripPostView.tsx wears them, and the live stop's own (.ts-live…, its root .ts-live) where the port has none. Top down:
  *   · the way back and the stop's number — no "of": the typed pages cannot count a live stop yet;
  *   · the head — the eyebrow, the title (worked out), the line under it (the stay row's WHY, only when there is one), the place and
- *     the dates, and the state's line with its count. No photo and no frame: a row holds none, and nothing stands in for one;
+ *     the dates, and the state's line with its count; beside it the stop's photo, when it has one — HOME-LIVE-01 (2026-12-05): drawn as TripPostView draws a typed stop's, from `image` (src/lib/wasHere.ts LIVE_STOP_IMAGES, resolved by the page); null → no figure and no frame, and nothing stands in ("No photo and no frame: a row holds none, and nothing stands in for one" until then);
  *   · the four figures; the tabs (TripPostTabs.tsx, as it is);
  *   · the day he aims for — one bar of the day's parts and its key; not drawn when no part has hours;
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
@@ -27,6 +27,7 @@
  */
 
 import type { ReactNode } from 'react';
+import type { WasHereImage } from '@/lib/wasHere';
 import { liveOpenDay, livePartOf, type LiveStop, type LiveStopRow } from '@/lib/liveStops';
 import {
   LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SECTION_KEYS, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay,
@@ -59,12 +60,14 @@ const SECTION_HOOKS: Readonly<Record<LiveSectionKey, string>> = { routine: 'rout
 /** A link out of the page: a new tab, and nothing of this page handed to it. */
 const OUT = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
-export default function LiveStopView({ stop, readAt, around }: {
+export default function LiveStopView({ stop, readAt, around, image }: {
   stop: LiveStop;
   /** The instant the sheet was read, ISO text in UTC. */
   readAt: string;
   /** The stop before and the stop after, each or null. */
   around: { before: StopAround | null; after: StopAround | null };
+  /** HOME-LIVE-01 (2026-12-05): the stop's photo — its entry in src/lib/wasHere.ts LIVE_STOP_IMAGES, resolved by the page — or null: then no figure is drawn. Required: the page states it. */
+  image: WasHereImage | null;
 }) {
   const placeLine = livePlaceLine(stop.place);
   const state = liveStateWords(stop);
@@ -143,6 +146,14 @@ export default function LiveStopView({ stop, readAt, around }: {
             <p className="ts-post__meta"><span>{placeLine}</span><span>{liveDatesWords(stop)}</span></p>
             <p className="ts-post__unwritten">{state.line} <b className="ts-live-count">{state.count}</b></p>
           </header>
+          {image !== null && (
+            <figure className="ts-post-photo">
+              {/* A plain <img>, as TripPostView draws a typed stop's: a file under public/, served as-is. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.src} alt={image.alt} className="ts-post-photo__img" />
+              <figcaption className="ts-post-photo__credit">{image.credit}</figcaption>
+            </figure>
+          )}
         </div>
         <div className="ts-post-tiles">
           {tiles.map((tile) => (

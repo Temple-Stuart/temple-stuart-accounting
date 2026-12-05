@@ -49,15 +49,15 @@ export function specsOf(src: string, file: string): string[] {
   visit(tree);
   return specs;
 }
-/** Everything a set of files imports, and what those import, to the end: the files under src, and the packages they reach outside it. */
-export function closureOf(entries: readonly string[]): { files: string[]; packages: string[] } {
+/** Everything a set of files imports, and what those import, to the end: the files under src, and the packages they reach outside it. HOME-LIVE-01 (2026-12-05): `walls` — files the walk lists and does NOT read on from: what a wall imports is another proof’s to hold, and the caller says which (homePages01 T7 hands it the front door’s one read). None unless handed. */
+export function closureOf(entries: readonly string[], walls: readonly string[] = []): { files: string[]; packages: string[] } {
   const seen = new Set<string>();
   const packages = new Set<string>();
   const queue = [...entries];
   while (queue.length > 0) {
     const file = queue.pop() as string;
     if (seen.has(file)) continue;
-    seen.add(file);
+    seen.add(file); if (walls.includes(file)) continue;
     for (const spec of specsOf(code(file), file)) {
       const next = fileOf(file, spec);
       if (next === null) packages.add(spec);

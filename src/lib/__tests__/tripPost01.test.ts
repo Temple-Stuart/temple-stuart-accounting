@@ -334,7 +334,7 @@ test('T4 a stop not written up yet: the place as the h1, the dates, the line tha
   assert.match(danang, /<a href="\/#demo" class="[^"]*">Book the stay and the flight<\/a>/);
   const cebu = render('cebu-2026-11');
   assert.ok(cebu.includes('data-trip-post-unwritten="true">Coming up — booked as of Nov 5, 2026. I haven’t stayed here yet.<'));
-  assert.doesNotMatch(cebu, /<img|data-trip-post-section="on"/, 'booked ahead: no photo yet, no events yet');
+  assert.doesNotMatch(cebu, /data-trip-post-section="on"/, 'booked ahead: no events yet'); assert.match(cebu, /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/cebu-2026-11\.webp" alt="Cebu City’s lights at night, seen from the hills above it, the sea behind them" class="[^"]*"\/><figcaption class="[^"]*">Photo: Alex Stuart<\/figcaption><\/figure>/, 'and its page draws his photo, with its credit'); // HOME-LIVE-01 (2026-12-05): Cebu has its photo. Until then: assert.doesNotMatch(cebu, /<img|data-trip-post-section="on"/, 'booked ahead: no photo yet, no events yet');
   // TRIPPHOTO-08 / 09 (2026-11-06): Uluwatu's and Pererenan's pages carry his photos from his days there.
   assert.match(render('uluwatu-2026-11'), /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/uluwatu-2026-11\.jpg"/);
   assert.match(render('pererenan-2026-12'), /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/pererenan-2026-12\.jpg"/);
@@ -393,7 +393,7 @@ test('T5 the route: static params for every stop, dynamicParams = true; \'/my-tr
 // ── T6 · THE CARDS ───────────────────────────────────────────────────────────
 
 test('T6 the cards: a grid; every card the stop and what it cost — place, dates, stop, the three costs, "Read the post →" to its page — and nothing of the post, the event or the line; the section imports no post, no card leaf and no event', () => {
-  const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today: TODAY }));
+  const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today: TODAY , live: { read: true, cards: [] } }));
   // TRIPCARDS-03 (2026-11-12): the row is the port's .ts-story-row (overflow-x: auto there). Until then: /<div class="[^"]*\boverflow-x-auto\b[^"]*" data-was-here-rail="true">/.
   assert.match(home, /<div class="ts-story-row" id="story-row" data-was-here-rail="true">/, 'TRIPCARDS-01 (2026-11-06): one row that scrolls sideways');
   assert.equal(MY_TRIP_LINE, "Stop by stop, dated, with the whole story where I've written it up.");
@@ -422,7 +422,7 @@ test('T6 the cards: a grid; every card the stop and what it cost — place, date
   assert.ok(cardHtml('danang-2026-08').includes(`<dd class="ts-story-cost__name"></dd>${amount('none', 'n/a')}`), 'no motorbike: n/a');
   assert.ok(cardHtml('pererenan-2026-12').includes(amount('unknown', 'not in my log yet')));
   assert.doesNotMatch(home, /Ice cream was a struggle/, 'no post body on the home page');
-  assert.throws(() => renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS.filter((c) => c.stopId !== 'cebu-2026-11'), today: TODAY })), /"cebu-2026-11" has no costs row/, 'a stop with no costs row fails loud — never a card without them');
+  assert.throws(() => renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS.filter((c) => c.stopId !== 'cebu-2026-11'), today: TODAY , live: { read: true, cards: [] } })), /"cebu-2026-11" has no costs row/, 'a stop with no costs row fails loud — never a card without them');
   const section = code(SECTION);
   assert.doesNotMatch(section, /tripPostCards|@\/lib\/tripPosts'|@\/lib\/experiences'|experienceWords/, 'the section imports no post, no card leaf and no event');
   assert.match(section, /import \{ TRIP_COSTS, type TripCosts \} from '@\/lib\/tripCosts';/);
@@ -432,7 +432,7 @@ test('T6 the cards: a grid; every card the stop and what it cost — place, date
 
 test('T7 the label from the server\'s day: none once he has left, I\'M HERE while he is there, COMING UP before — and the travel day is the next stop\'s (TRIPCARDS-01)', () => {
   const labels = (today: string) => {
-    const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today }));
+    const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today , live: { read: true, cards: [] } }));
     return Object.fromEntries(STOPS.map((id) => {
       const at = home.indexOf(`data-was-here="${id}"`); const next = home.indexOf('data-was-here="', at + 1);
       const card = home.slice(at, next < 0 ? undefined : next);

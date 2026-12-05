@@ -72,15 +72,15 @@
  * mounts the section computed ONCE and passed down — src/app/page.tsx for the landing and, since HOME-PAGES-01 (2026-11-14),
  * src/app/about/page.tsx for /about, which mounts the section under About Us ("the UTC calendar date src/app/page.tsx computed
  * ONCE" until then); nothing here reads the clock. PAINT: the port's classes only — no hex, no colour typed here. No
- * emoji, no countdown, no urgency words.
+ * emoji, no countdown, no urgency words. HOME-LIVE-01 (Alex, 2026-12-05) — THE ROW ENDS WITH THE LIVE STOPS. A live stop is a stop after the trip log’s last, read from the Time sheet’s rows; the page that mounts the section reads them on the server (src/lib/liveStopsFrontDoor.ts) and hands them in as `live`, a required prop — this file reads nothing. Read: each live stop’s card stands in the row after the typed stops’, in the cards’ order, drawn by the ONE card the typed stops are drawn by (TripCard, below) from its twelve facts (src/lib/liveStopCards.ts) — its number, its chip by the typed cards’ own status rule, its place by the title’s place (the city, and the region after it), its country, its dates, its photo when it has one, and its cost lines: the stay, the flight in when it has one, and its budget (src/lib/tripPostWords.ts liveStopCostRows). Its link opens its page, /my-trip/<id>: See the plan → while it is still to come, Read the post → after. The dots count every card. Not read (the read threw, and the server logged it): the typed stops alone, and under the row one line that says the newest stops could not be read — never a made-up card. The three new words are src/lib/wasHereWords.ts’s.
  */
 
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
-import { WAS_HERE, type WasHereRow } from '@/lib/wasHere';
-import { stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '@/lib/wasHereWords';
+import { WAS_HERE, type WasHereImage, type WasHereRow } from '@/lib/wasHere'; import type { FrontDoorLive, LiveStopCard } from '@/lib/liveStopCards'; // HOME-LIVE-01 (2026-12-05): the type of the live stops the pages hand in — a type alone, from a pure leaf; on this line, so no line below moves
+import { LIVE_STOPS_UNREAD, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, stopWords, titlePlace, tripOrder, type StopStatus } from '@/lib/wasHereWords';
 // TRIPCARDS-01: what each stop cost — the stay, the motorbike, the flight in.
 import { TRIP_COSTS, type TripCosts } from '@/lib/tripCosts';
-import { stopCostRows, tripPostHref } from '@/lib/tripPostWords';
+import { liveStopCostRows, stopCostRows, tripPostHref, type CostRowWords } from '@/lib/tripPostWords';
 
 /** The act's anchor. FOOTER-01 (2026-11-09): its one home is src/lib/homeAnchors.ts — imported back here, still exported from here. */
 import { MY_TRIP_ANCHOR } from '@/lib/homeAnchors';
@@ -183,11 +183,11 @@ function costsFor(costs: readonly TripCosts[], id: string): TripCosts {
   return found;
 }
 
-/** TRIPCARDS-01: what the stop cost — Stay, Motorbike, Flight in: the label, the name (or nothing), the amount (or n/a, or not in my log yet) — TRIPCARDS-03: the amount carries its line's kind. */
-function Costs({ costs }: { costs: TripCosts }) {
+/** TRIPCARDS-01: what the stop cost — Stay, Motorbike, Flight in: the label, the name (or nothing), the amount (or n/a, or not in my log yet) — TRIPCARDS-03: the amount carries its line's kind. HOME-LIVE-01 (2026-12-05): the lines are handed in — a typed stop's three (stopCostRows) or a live stop's (liveStopCostRows) — and drawn by this one block. */
+function Costs({ id, rows }: { id: string; rows: readonly CostRowWords[] }) {
   return (
-    <dl className={TRIP.costs} data-was-here-costs={costs.stopId}>
-      {stopCostRows(costs).map((c) => (
+    <dl className={TRIP.costs} data-was-here-costs={id}>
+      {rows.map((c) => (
         <div key={c.what} className={TRIP.cost} data-was-here-cost={c.what}>
           <dt className={TRIP.costLabel}>{c.what}</dt>
           <dd className={TRIP.costName} title={c.detail === '' ? undefined : c.detail}>{c.detail}</dd>
@@ -198,19 +198,47 @@ function Costs({ costs }: { costs: TripCosts }) {
   );
 }
 
-function Entry({ row, costs, stop, today }: { row: WasHereRow; costs: TripCosts; stop: number; today: string }) {
-  const status = stopStatus(row, today);
-  const label = stopLabel(row, today);
-  const href = tripPostHref(row.id);
+/**
+ * HOME-LIVE-01 (Alex, 2026-12-05): what a card draws. A typed stop's parts come from its row and its costs (Entry, below); a live
+ * stop's from its twelve facts (LiveEntry). Every part is REQUIRED — what differs between the two is stated by each, never
+ * defaulted here.
+ */
+interface TripCardParts {
+  id: string;
+  /** A live stop's card says so, beside its id (data-was-here-live); a typed stop's carries no such hook. */
+  live: boolean;
+  /** The stop's photo, or null: then no frame is drawn and the place opens the card. */
+  image: WasHereImage | null;
+  /** The stop's number: STOP n. */
+  stop: number;
+  status: StopStatus;
+  /** The chip's words, or null: no chip. */
+  label: string | null;
+  place: string;
+  /** Under the place — not drawn when a live stop's place holds none. */
+  country: string | null;
+  dates: string;
+  costs: readonly CostRowWords[];
+  /** The stop's page: the photo's link and the foot's. */
+  href: string;
+  /** The foot link's words. */
+  link: string;
+}
+
+/**
+ * THE CARD — the one article every stop is drawn by: TRIPCARDS-03's markup, as Entry drew it until HOME-LIVE-01 (2026-12-05),
+ * moved here whole so a live stop's card is the same article, classes and parts by construction and never a second copy.
+ */
+function TripCard({ id, live, image, stop, status, label, place, country, dates, costs, href, link }: TripCardParts) {
   return (
-    <article className={TRIP.card} data-was-here={row.id} data-was-here-image={row.image === null ? 'none' : 'photo'} data-stop-status={status}>
-      {row.image !== null && (
-        // TRIPCARDS-01: the photo opens the stop's page too — out of the tab order; "Read the post" is the link a keyboard meets.
+    <article className={TRIP.card} data-was-here={id} data-was-here-live={live ? true : undefined} data-was-here-image={image === null ? 'none' : 'photo'} data-stop-status={status}>
+      {image !== null && (
+        // TRIPCARDS-01: the photo opens the stop's page too — out of the tab order; the foot's link is the one a keyboard meets.
         <a href={href} tabIndex={-1} aria-hidden="true" className={TRIP.photo}>
           {/* A plain <img>, the Built-on wall's precedent (BuiltOnStrip.tsx REAL-MARKS — re-cited BUILTON-01, 2026-11-09: was Landing.tsx): a file under
               public/, served as-is, no optimizer and no remote loader. TRIPCARDS-03: no class — the port frames it at 3 : 2. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={row.image.src} alt={row.image.alt} loading="lazy" />
+          <img src={image.src} alt={image.alt} loading="lazy" />
         </a>
       )}
       <div className={TRIP.body}>
@@ -224,22 +252,37 @@ function Entry({ row, costs, stop, today }: { row: WasHereRow; costs: TripCosts;
               </span>
             )}
           </p>
-          {row.image !== null && <span className={TRIP.credit}>{row.image.credit}</span>}
+          {image !== null && <span className={TRIP.credit}>{image.credit}</span>}
         </div>
-        <h3 className={TRIP.place}>{row.city}</h3>
-        <p className={TRIP.country}>{row.country}</p>
-        <p className={TRIP.stay} data-was-here-stay>{stayWords(row)}</p>
+        <h3 className={TRIP.place}>{place}</h3>
+        {country !== null && <p className={TRIP.country}>{country}</p>}
+        <p className={TRIP.stay} data-was-here-stay>{dates}</p>
         <div className={TRIP.foot}>
-          <Costs costs={costs} />
-          <a href={href} className={TRIP.link} data-was-here-post-link>{READ_THE_POST}</a>
+          <Costs id={id} rows={costs} />
+          <a href={href} className={TRIP.link} data-was-here-post-link>{link}</a>
         </div>
       </div>
     </article>
   );
 }
 
+/** A typed stop's card: its row and its costs, as TripCard's parts — the markup is what it was. */
+function Entry({ row, costs, stop, today }: { row: WasHereRow; costs: TripCosts; stop: number; today: string }) {
+  return <TripCard id={row.id} live={false} image={row.image} stop={stop} status={stopStatus(row, today)} label={stopLabel(row, today)} place={row.city} country={row.country} dates={stayWords(row)} costs={stopCostRows(costs)} href={tripPostHref(row.id)} link={READ_THE_POST} />;
+}
+
+/**
+ * HOME-LIVE-01 (Alex, 2026-12-05): a live stop's card, from its twelve facts — its number; its chip by the typed cards' own status
+ * rule, handed its from and its to (no second rule); its place by the title's place, its country under it; its dates; its cost
+ * lines; and its link to its page — See the plan → while it is still to come, Read the post → in any other state.
+ */
+function LiveEntry({ card, today }: { card: LiveStopCard; today: string }) {
+  const stay = { start: card.from, end: card.to };
+  return <TripCard id={card.id} live image={card.image} stop={card.number} status={stopStatus(stay, today)} label={stopLabel(stay, today)} place={titlePlace(card.place)} country={card.place.country} dates={stayWords(stay)} costs={liveStopCostRows(card)} href={tripPostHref(card.id)} link={card.state === 'next' ? SEE_THE_PLAN : READ_THE_POST} />;
+}
+
 /** Props in, markup out — the tests render it, at rest; in the page, the row's two ends follow its scroll position. */
-export function WasHereView({ rows, costs, today }: { rows: readonly WasHereRow[]; costs: readonly TripCosts[]; today: string }) {
+export function WasHereView({ rows, costs, today, live }: { rows: readonly WasHereRow[]; costs: readonly TripCosts[]; today: string; live: FrontDoorLive }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<RowPlace>(ROW_AS_IT_OPENS);
   const settle = useCallback((row: HTMLElement): void => {
@@ -288,15 +331,21 @@ export function WasHereView({ rows, costs, today }: { rows: readonly WasHereRow[
         {/* TRIPCARDS-03, Alex's notes on the cards as built (2026-11-12): the row stands in the page container, the dots under it. */}
         <div ref={rowRef} className={TRIP.list} id={STORY_ROW_ID} data-was-here-rail onScroll={(event) => settle(event.currentTarget)} onFocus={bringIntoView}>
           {tripOrder(rows).map((row, i) => <Entry key={row.id} row={row} costs={costsFor(costs, row.id)} stop={i + 1} today={today} />)}
+          {/* HOME-LIVE-01 (2026-12-05): the live stops, after the typed ones, in the order they were handed in. */}
+          {live.read && live.cards.map((card) => <LiveEntry key={card.id} card={card} today={today} />)}
         </div>
         <div className={TRIP.pager} aria-hidden="true">
           {tripOrder(rows).map((row, i) => <span key={row.id} className={TRIP.pagerDot} data-current={i === place.current} />)}
+          {/* HOME-LIVE-01: a dot for each live card too — the dots count every card in the row. */}
+          {live.read && live.cards.map((card, i) => <span key={card.id} className={TRIP.pagerDot} data-current={rows.length + i === place.current} />)}
         </div>
+        {/* HOME-LIVE-01 (HARD GATE 2): the read failed — the typed stops stand above, and this line says the rest could not be read. Under the row and its dots; the lede's class, no rule of its own. */}
+        {!live.read && <p className={TRIP.sub} data-was-here-unread>{LIVE_STOPS_UNREAD}</p>}
       </div>
     </section>
   );
 }
 
-export default function WasHereSection({ today }: { today: string }) {
-  return <WasHereView rows={WAS_HERE} costs={TRIP_COSTS} today={today} />;
+export default function WasHereSection({ today, live }: { today: string; live: FrontDoorLive }) {
+  return <WasHereView rows={WAS_HERE} costs={TRIP_COSTS} today={today} live={live} />;
 }

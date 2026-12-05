@@ -81,7 +81,7 @@ test('T2 the two users wear PRIMARY_CTA bare (three until HOME-TRAVEL-01, 2026-1
   const trip = code(TRIP);
   assert.doesNotMatch(trip, /\bPRIMARY_CTA\b/, 'the trip card neither imports nor wears PRIMARY_CTA — Read the post → is the quiet pill');
   assert.match(trip, /\n {2}link: 'ts-story-card__post',/, 'the quiet pill: the port\'s class (tripCards03.test.ts holds its rule)');
-  assert.match(trip, /<a href=\{href\} className=\{TRIP\.link\} data-was-here-post-link>\{READ_THE_POST\}<\/a>/, 'the post link\'s words and hook unchanged');
+  assert.match(trip, /<a href=\{href\} className=\{TRIP\.link\} data-was-here-post-link>\{link\}<\/a>/, 'the post link\'s class and hook unchanged'); assert.match(trip, /<TripCard id=\{row\.id\} live=\{false\} [^\n]* link=\{READ_THE_POST\} \/>;/, 'and a typed stop\'s words are READ_THE_POST still'); // HOME-LIVE-01 (Alex, 2026-12-05): re-pointed — one card draws a typed stop and a live one, so the link takes its words as a part: a typed stop’s card states READ_THE_POST, as before; a live stop’s says See the plan → while it is still to come. Until then: /<a href=\{href\} className=\{TRIP\.link\} data-was-here-post-link>\{READ_THE_POST\}<\/a>/, 'the post link\'s words and hook unchanged'
   assert.match(trip, /export const READ_THE_POST = 'Read the post →';/);
   // HOME-TRAVEL-01 (Alex, 2026-11-12 20:26: "ok I approve the travel market place" — the board draws Look up as the quiet pill, beside Create free
   // account): the lookup no longer wears PRIMARY_CTA. Until then: assert.match(lookup, /import \{ PRIMARY_CTA \} from '@\/lib\/ds';/) and the button

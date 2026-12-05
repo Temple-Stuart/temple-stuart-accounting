@@ -464,7 +464,7 @@ test('T6 the mount is unchanged — the band once on the home page, in the lette
   assert.equal(sha256(flatCode(LETTER)), 'c774c75a11a77e8f9138b193eacab6b65a52e9f1127cafc526f36feac32ebf54', 'StopZeroSection.tsx\'s code, as main had it (one note re-said, its code not touched)');
   const css = code(GLOBALS);
   assert.equal(sha256(css.slice(css.indexOf('.ts-about {'), css.indexOf('.ts-tm {')).replace(/\s+/g, ' ').trim()), '78fda8673c4aff0a95ed9ebe499507df5308f36f968a97c72dd575235e83eb6f', 'the letter\'s port, as main had it — its layout (homeAbout01 T3 holds it to its reference)');
-  assert.equal(sha256(flatCode(ABOUT_PAGE)), 'd504f7913c69094b3366b4013eb30aed19c9f3fa266fbf09eb23561fa2b276dc', '/about\'s page, as main had it: the letter, then Our Story — and its description, the first quote, which does not change');
+  assert.equal(sha256(flatCode(ABOUT_PAGE)), 'b94124827e1c4fe773df92a2a186b8fefb90b4a71b7675e8eece8d048ef98b80', '/about\'s page: the letter, then Our Story — and its description, the first quote, which does not change'); // HOME-LIVE-01 (Alex, 2026-12-05): re-pointed — the page reads the front door’s live stops beside the day and hands them to Our Story: one import (src/lib/liveStopsFrontDoor.ts), an async page function, `const live = await loadFrontDoorLive();` on the day’s line, and live={live} on Our Story’s mount. The letter’s mount and the description did not change. Until then, "as main had it": 'd504f7913c69094b3366b4013eb30aed19c9f3fa266fbf09eb23561fa2b276dc'
   assert.ok(code(ABOUT_PAGE).includes('description: STOP_ZERO_STORY[0].quote,'), '(the page\'s description is quote 1)');
 });
 

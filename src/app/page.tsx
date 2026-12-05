@@ -7,7 +7,7 @@ import { ANSWERS_HOME } from '@/lib/answers';
 // SELL-02: per offer key, is its Stripe price id set — the one env-presence read, passed to both landings.
 import { offerAvailabilityFromEnv } from '@/lib/offer';
 import HomeClient from '@/components/home/HomeClient';
-import GuestLanding from '@/components/landing/GuestLanding';
+import GuestLanding from '@/components/landing/GuestLanding'; import { loadFrontDoorLive } from '@/lib/liveStopsFrontDoor'; // HOME-LIVE-01 (Alex, 2026-12-05): the front door’s live stops — the one read a guest’s render makes (the header’s note, below). On this line, so no line below moves.
 
 /**
  * FD-2 — the front door. Bare templestuart.com BRANCHES server-side (zero
@@ -33,7 +33,7 @@ import GuestLanding from '@/components/landing/GuestLanding';
  * reads STRIPE_*_PRICE_ID env presence only (getPriceIdFromEntitlementKey;
  * price-ID values never reach the client). cookies() makes this route
  * request-dynamic by nature; force-dynamic states it explicitly. (PR-PRICE-3:
- * this page IS the pricing surface now — /pricing redirects to /#modules.)
+ * this page IS the pricing surface now — /pricing redirects to /#modules.) HOME-LIVE-01 (Alex, 2026-12-05) — WHAT A GUEST’S RENDER READS CHANGED. Until then it read no database: the env presence above, and the clock. Now a guest’s render — and a guest’s alone: a signed-in arrival is sent on to its home before this, and the ?tab= renders return above it — also READS THE DATABASE, for the live stops Our Story lists after the typed ones: the owner’s own Time sheet rows, through loadFrontDoorLive (src/lib/liveStopsFrontDoor.ts) and nothing else — BLOG-LIVE-01’s one loader (src/lib/liveStopsLoad.ts): the one account by adminUserId(), the sheet’s own two functions, kept 60 seconds under one fixed key, with nothing of this request in it (no cookie, no header, no param and no search param reaches it). Twelve facts a stop leave the server (src/lib/liveStopCards.ts). When that read throws the landing still draws, and says the newest stops could not be read: the one catch stands in that file, ruled (HARD GATE 2), and nowhere here. Still ZERO paid and ZERO authed external calls, no query of this page’s own, nothing written; this file names no database client.
  *
  * HOME-02 (Alex, 2026-10-25) — A SIGNED-IN `/` LANDS ON /runway. After the
  * ?tab= map and before anything renders, a verified arrival (the same two
@@ -129,6 +129,6 @@ export default async function Page({ searchParams }: {
   // moved with Built on to /how-it-works (src/app/how-it-works/page.tsx), which checks once, at build — this page
   // computes no logoAvailability.
   // EVENTS-01: the one UTC calendar date every experience comparison reads (the day rule above).
-  const today = new Date().toISOString().slice(0, 10);
-  return <GuestLanding offerAvailability={offerAvailability} today={today} />;
+  const today = new Date().toISOString().slice(0, 10); const live = await loadFrontDoorLive(); // HOME-LIVE-01 (2026-12-05): the live stops, read beside the day — on the guest’s branch alone: every signed-in or ?tab= arrival has returned or been sent on above this line
+  return <GuestLanding offerAvailability={offerAvailability} today={today} live={live} />;
 }

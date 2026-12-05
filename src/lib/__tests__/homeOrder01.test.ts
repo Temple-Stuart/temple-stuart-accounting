@@ -98,7 +98,7 @@ const MOUNTS: ReadonlyArray<readonly [string, string]> = [
   // stood here, between the booking box and Stop 0, and the box's mount read '<LandingBookingSection onRequireAuth={onRequireAuth} events={…} />'.
   ['the booking box, the experiences inside it, the trip under it', '<LandingBookingSection onRequireAuth={onRequireAuth} today={today} events={<ExperiencesSection today={today} />} />'],
   ['About Us, the band', '<AboutBand />'], // HOME-TRIM-01 (2026-11-15): the letter left this page for /about and one band stands in its seat — until then this entry was ['Stop 0', '<StopZeroSection />']
-  ['MY TRIP', '<WasHereSection today={today} />'],
+  ['MY TRIP', '<WasHereSection today={today} live={live} />'], // HOME-LIVE-01 (2026-12-05): re-pointed — the mount hands Our Story the live stops too, live={live}, a required prop (src/lib/liveStopCards.ts FrontDoorLive). Until then: '<WasHereSection today={today} />'
   // HOME-FINISH-02 (2026-11-10), Part 5: the door left the page — until then ['the door', '<section aria-label="How it all connects" className="max-w-7xl mx-auto px-4 lg:px-8 py-9 border-b border-border">'] stood here, and the list held twelve.
   ['the footer', '<LandingFooter />'],
 ];

@@ -100,7 +100,7 @@ const TESTS = {
 const WRAPPER = '<div className="min-h-screen bg-bg-terminal text-text-primary">';
 /** The door /pricing hands its plans section, and /financial-software hands the how-to (ruling d). */
 const LINK_DOOR_TEXT = "{ kind: 'link', href: '/' }";
-const THE_DAY = 'const today = new Date().toISOString().slice(0, 10);';
+const THE_DAY = 'const today = new Date().toISOString().slice(0, 10);'; /** HOME-LIVE-01 (Alex, 2026-12-05): what /about’s page awaits beside the day, on the day’s line — the front door’s live stops (src/lib/liveStopsFrontDoor.ts) — and that file, the ONE place the page reads the database through. */ const THE_READ = 'const live = await loadFrontDoorLive();'; const FRONT_DOOR_READ = 'src/lib/liveStopsFrontDoor.ts';
 const FORCE_DYNAMIC = "export const dynamic = 'force-dynamic';";
 /** A page function's closing brace as the trip log law reads it: the first closing brace that stands alone at the start of a line. T3 holds this expression on the law's line. */
 const CLOSING_BRACE = /\n\}[ \t\r]*(?:\n|$)/;
@@ -142,8 +142,8 @@ const PS: OwnPage = {
 };
 const ABOUT: OwnPage = {
   path: ABOUT_PATH, file: 'src/app/about/page.tsx', fn: 'AboutPage', main: '<main>',
-  mounts: ['<StopZeroSection />', '<WasHereSection today={today} />'],
-  imports: ['next', '@/components/landing/LandingHeader', '@/components/landing/LandingFooter', '@/components/landing/StopZeroSection', '@/components/landing/WasHereSection', '@/lib/homePages', '@/lib/stopZeroWords'],
+  mounts: ['<StopZeroSection />', '<WasHereSection today={today} live={live} />'], // HOME-LIVE-01 (Alex, 2026-12-05): the log is handed the live stops the page read beside the day — '<WasHereSection today={today} />' until then
+  imports: ['next', '@/components/landing/LandingHeader', '@/components/landing/LandingFooter', '@/components/landing/StopZeroSection', '@/components/landing/WasHereSection', '@/lib/homePages', '@/lib/stopZeroWords', '@/lib/liveStopsFrontDoor'], // HOME-LIVE-01 (2026-12-05): the eighth, the front door’s one read — seven until then
   title: 'ABOUT_TITLE', description: 'STOP_ZERO_STORY[0].quote', exports: ['dynamic', 'metadata', 'AboutPage'], literals: ['force-dynamic'],
 };
 const PAGES = [FS, PS, ABOUT] as const;
@@ -256,8 +256,8 @@ test('T1 each page is /how-it-works\'s shell around the section\'s own component
     const src = code(page.file);
     // the page function, whole: the shell, the page's own mounts in <main>, and nothing else — no state, no effect, no word
     const drawn = [
-      `export default function ${page.fn}() {`,
-      ...(page === ABOUT ? [`  ${THE_DAY}`] : []),
+      `export default ${page === ABOUT ? 'async ' : ''}function ${page.fn}() {`, // HOME-LIVE-01 (2026-12-05): /about’s page function is async — it awaits the one read, beside the day; the other two are as they were
+      ...(page === ABOUT ? [`  ${THE_DAY} ${THE_READ}`] : []),
       '  return (',
       `    ${WRAPPER}`,
       '      <LandingHeader />',
@@ -269,7 +269,7 @@ test('T1 each page is /how-it-works\'s shell around the section\'s own component
       '  );',
       '}',
     ].join('\n');
-    assert.equal(src.slice(src.indexOf(`export default function ${page.fn}(`)).trim(), drawn, `${page.file}: the page function, whole, ends the file — the shell and its own mounts`);
+    assert.equal(src.slice(src.search(new RegExp(`export default (?:async )?function ${page.fn}\\(`))).trim(), drawn, `${page.file}: the page function, whole, ends the file — the shell and its own mounts`);
     // nothing else is mounted: every component and every element the file draws
     assert.deepEqual([...src.matchAll(/<([A-Z]\w*)/g)].map((m) => m[1]), ['LandingHeader', ...page.mounts.map((m) => (/^<(\w+)/.exec(m) as RegExpExecArray)[1]), 'LandingFooter'], `${page.file}: the bar, its section(s), the footer — and no other component`);
     assert.deepEqual([...src.matchAll(/<([a-z]\w*)/g)].map((m) => m[1]), ['div', 'main'], `${page.file}: the wrapper and <main> — and no other element`);
@@ -281,9 +281,9 @@ test('T1 each page is /how-it-works\'s shell around the section\'s own component
     assert.match(src, /^import LandingFooter from '@\/components\/landing\/LandingFooter';$/m);
     // a server page: no directive, no hook, no handler — and it exports only what a page file may (the build's type pass refuses any other)
     assert.doesNotMatch(src, /['"]use (client|server)['"]/, `${page.file}: no directive`);
-    assert.doesNotMatch(src, /\buse[A-Z]\w*\(|=>|\basync\b|\bawait\b/, `${page.file}: no hook, no arrow function, nothing awaited`);
+    assert.doesNotMatch(src, /\buse[A-Z]\w*\(|=>/, `${page.file}: no hook, no arrow function`); assert.deepEqual([(src.match(/\basync\b/g) ?? []).length, (src.match(/\bawait\b/g) ?? []).length], page === ABOUT ? [1, 1] : [0, 0], `${page.file}: ${page === ABOUT ? 'async once and one thing awaited — the one read (HOME-LIVE-01)' : 'nothing awaited'}`); // HOME-LIVE-01 (Alex, 2026-12-05): /about awaits ONE thing, the front door’s read. Until then one check held all three pages: assert.doesNotMatch(src, /\buse[A-Z]\w*\(|=>|\basync\b|\bawait\b/, '… no hook, no arrow function, nothing awaited')
     assert.equal(count(src, 'function '), 1, `${page.file}: one function — the page`);
-    assert.deepEqual([...src.matchAll(/^export (?:const|default function|function|type|interface|class|enum|let|var) (\w+)/gm)].map((m) => m[1]), page.exports, `${page.file}: its exports`);
+    assert.deepEqual([...src.matchAll(/^export (?:const|default (?:async )?function|function|type|interface|class|enum|let|var) (\w+)/gm)].map((m) => m[1]), page.exports, `${page.file}: its exports`); // HOME-LIVE-01 (2026-12-05): the default export may be an async function — /about’s is
     assert.equal(count(src, 'export '), page.exports.length, `${page.file}: and no other export`);
     // nothing lives under the route but the page, and no route handler answers at its path
     const folder = page.file.slice(0, -'/page.tsx'.length);
@@ -347,7 +347,7 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
   assert.equal(count(door, THE_DAY), 1, 'and computes the day so');
   const about = code(ABOUT.file);
   assert.equal(count(about, FORCE_DYNAMIC), 1, '/about is rendered per request: without it Next draws the page once, at build, and the day is the deploy\'s');
-  const at = about.indexOf(`export default function ${ABOUT.fn}() {`);
+  const at = about.indexOf(`export default async function ${ABOUT.fn}() {`); // HOME-LIVE-01 (2026-12-05): async — `export default function …` until then
   assert.ok(at > about.indexOf(FORCE_DYNAMIC) && about.indexOf(FORCE_DYNAMIC) > -1, 'the export stands at the module\'s top, above the page');
   // the page function is from its opening to its OWN closing brace — the first closing brace alone at the start of a line, as the law reads it — and the file ends there
   const end = at < 0 ? -1 : at + about.slice(at).search(CLOSING_BRACE);
@@ -358,7 +358,7 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
   assert.equal(count(about.slice(0, at), 'today') + count(about.slice(end), 'today'), 0, 'not at the module\'s top, above the function or below it, where it would be computed once per server instance');
   assert.equal(count(about, 'new Date('), 1, 'the clock is read once');
   assert.doesNotMatch(about, /Date\.now\(|performance\.now\(|toLocale/, 'and no other way');
-  assert.equal(count(about, '<WasHereSection today={today} />'), 1, 'the log is handed the day the page computed');
+  assert.equal(count(about, '<WasHereSection today={today} live={live} />'), 1, 'the log is handed the day the page computed, and the live stops it read'); assert.equal(count(about.slice(at, end), `  ${THE_DAY} ${THE_READ}\n`), 1, 'the read stands beside the day, on its line, inside the page function'); // HOME-LIVE-01 (Alex, 2026-12-05): the mount gains live={live} — '<WasHereSection today={today} />' until then
   assert.equal(count(about, '<WasHereSection'), 1, 'and it is mounted once in all: no second mount, whatever it is handed');
   assert.doesNotMatch(about, /\bcookies\(|\bheaders\(|searchParams|generateMetadata|revalidate/, 'force-dynamic is its one reason to render per request: no cookie, no header, no query read');
   // the other two are static server pages, as /how-it-works is
@@ -377,11 +377,11 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
     "const aboutEnd = aboutClose < 0 ? -1 : aboutAt + aboutClose;",
     "const aboutPage = aboutEnd < 0 ? '' : about.slice(aboutAt, aboutEnd);",
     "if (aboutEnd < 0 || /\\n\\}[ \\t]*[;\\w$]/.test(aboutPage)) violations.push('was here: src/app/about/page.tsx has no page function the law can read — export default function, closed by a brace alone at the start of its line (HOME-PAGES-01)');",
-    "const aboutMounts = (about.match(/<WasHereSection today=\\{today\\} \\/>/g) ?? []).length;",
+    "const aboutMounts = (about.match(/<WasHereSection today=\\{today\\} live=\\{live\\} \\/>/g) ?? []).length;", // HOME-LIVE-01 (2026-12-05): the mount the clause counts carries live={live} — /<WasHereSection today=\{today\} \/>/ until then
     "const aboutLogs = (about.match(/<WasHereSection\\b/g) ?? []).length;",
     "if (!about.includes(\"export const dynamic = 'force-dynamic';\")) violations.push('was here: src/app/about/page.tsx does not export dynamic = force-dynamic — a static /about keeps the day of its build, and every stop\\u2019s I\\u2019M HERE with it (HOME-PAGES-01)');",
     "if ((aboutPage.match(/const today = new Date\\(\\)\\.toISOString\\(\\)\\.slice\\(0, 10\\);/g) ?? []).length !== 1 || (about.match(/new Date\\(|Date\\.now\\(/g) ?? []).length !== 1) violations.push('was here: src/app/about/page.tsx does not compute today once, inside its page function, as new Date().toISOString().slice(0, 10) — the front door\\u2019s own expression (HOME-PAGES-01)');",
-    "if (aboutMounts !== 1 || aboutLogs !== 1) violations.push(`was here: src/app/about/page.tsx mounts <WasHereSection today={today} /> ${aboutMounts} time(s) and the log ${aboutLogs} time(s) in all — exactly once, with the day the page computed (HOME-PAGES-01)`);",
+    "if (aboutMounts !== 1 || aboutLogs !== 1) violations.push(`was here: src/app/about/page.tsx mounts <WasHereSection today={today} live={live} /> ${aboutMounts} time(s) and the log ${aboutLogs} time(s) in all — exactly once, with the day the page computed and the live stops it read (HOME-PAGES-01; HOME-LIVE-01, 2026-12-05)`);", // HOME-LIVE-01 (2026-12-05): the sentence names the mount as it is typed now and what it hands
     "}",
   ].join(' ');
   const clauseAt = lawLine[0].indexOf("{ const about = codeOf('src/app/about/page.tsx');");
@@ -392,7 +392,7 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
   assert.ok(CLAUSE.includes(`if (!about.includes("${FORCE_DYNAMIC}"))`), 'and force-dynamic by the export this test holds');
   assert.equal(count(code(LAW), "codeOf('src/app/about/page.tsx')"), 1, 'the law reads the page once');
   // what that reading is for: a signature closed over several lines, as the front door's is, puts a brace at a line's start above the body — and it is not the function's end
-  const wide = about.replace(`export default function ${ABOUT.fn}() {`, `export default async function ${ABOUT.fn}({ searchParams }: {\n  searchParams: Promise<Record<string, string>>;\n}) {`);
+  const wide = about.replace(`export default async function ${ABOUT.fn}() {`, `export default async function ${ABOUT.fn}({ searchParams }: {\n  searchParams: Promise<Record<string, string>>;\n}) {`); // HOME-LIVE-01 (2026-12-05): the page is async already
   const wideAt = wide.search(/^export default (?:async )?function /m);
   assert.ok(wideAt > -1 && wide !== about, '(a check that the wider signature was written)');
   assert.equal(count(wide.slice(wideAt, wideAt + wide.slice(wideAt).search(CLOSING_BRACE)), THE_DAY), 1, 'under the front door\'s signature — closed by a brace and a parenthesis on one line — the day is still read inside the page function');
@@ -423,7 +423,7 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
     const from = src.search(/^export default (?:async )?function /m);
     const close = from < 0 ? -1 : src.slice(from).search(CLOSING_BRACE);
     const page = close < 0 ? '' : src.slice(from, from + close);
-    const mounts = count(src, '<WasHereSection today={today} />');
+    const mounts = count(src, '<WasHereSection today={today} live={live} />'); // HOME-LIVE-01 (2026-12-05): as the clause counts it now
     const logs = (src.match(/<WasHereSection\b/g) ?? []).length;
     const raised: Record<Check, boolean> = {
       function: close < 0 || READ_PAST.test(page),
@@ -450,9 +450,9 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
   // the day at the module's top under it, a helper below. The reading runs past the function's end to the helper's brace and finds the day inside
   // it — so the clause refuses the page by name, as one it cannot read
   const page = whole(ABOUT.file);
-  assert.equal(count(page, `  ${THE_DAY}\n`), 1);
+  assert.equal(count(page, `  ${THE_DAY} ${THE_READ}\n`), 1); // HOME-LIVE-01 (2026-12-05): the read stands behind the day on its line — the day leaves the function below, the read stays in it
   assert.ok(page.endsWith('  );\n}\n'), '(the page ends with its function\'s closing brace)');
-  const closedAnotherWay = `${page.replace(`  ${THE_DAY}\n`, '').slice(0, -'}\n'.length)}};\n\n${THE_DAY}\n\nfunction helper(): number {\n  return 1;\n}\n`;
+  const closedAnotherWay = `${page.replace(`  ${THE_DAY} ${THE_READ}\n`, `  ${THE_READ}\n`).slice(0, -'}\n'.length)}};\n\n${THE_DAY}\n\nfunction helper(): number {\n  return 1;\n}\n`;
   assert.deepEqual(lawSays(closedAnotherWay).raises, ['function'], 'a function closed some other way and read past: refused by the first sentence, though the day check alone would pass it');
 });
 
@@ -616,7 +616,7 @@ test('T7 public: the three paths in PUBLIC_PATHS directly after \'/how-it-works\
   // each entry's dated note and its proof, as /how-it-works's gives one — and the one thing that is the root layout's, named
   const notes = said(MIDDLEWARE);
   const PROOF = 'no route handler under it, no fetch, no paid API, no database read, no env read, no session read';
-  assert.equal(count(notes, PROOF), 4, '/how-it-works\'s proof, and one for each of the three');
+  assert.equal(count(notes, PROOF), 3, '/how-it-works\'s proof, and one for each of the two static pages'); /* HOME-LIVE-01 (Alex, 2026-12-05) — HARD GATE 3: /about’s proof is re-said, dated — it reads the database now, in one place. Four until then: "/how-it-works's proof, and one for each of the three" */ assert.equal(count(notes, 'no data path of their own: no route handler under it, no fetch, no paid API, no session read (it calls neither cookies() nor headers()); its imports are LandingHeader, the two sections, LandingFooter and the pure leaves they read — and, since HOME-LIVE-01 (Alex, 2026-12-05), the front door\'s read (src/lib/liveStopsFrontDoor.ts), which is no pure leaf. THE RULING CHANGED THAT DAY: until then the list above also said "no database read, no env read", and the page read nothing but the clock. Now /about READS THE DATABASE, in one place:'), 1, '/about\'s proof, as HOME-LIVE-01 re-said it: what still holds, then the one read, dated'); for (const held of ['through BLOG-LIVE-01\'s one loader and nothing else (src/lib/liveStopsLoad.ts: the one account by adminUserId()', 'kept 60 seconds under one fixed key; nothing of a request in it', 'No query, no route, no env variable and no paid call is added, and nothing is written', 'When the read throws, the page still draws the typed stops and says the newest stops could not be read (HARD GATE 2: the one catch, in that file)']) assert.equal(count(notes, held), 1, `/about\'s note says: ${held.slice(0, 50)}…`);
   for (const [page, sentence] of [
     [FS, '/financial-software (HOME-PAGES-01, 2026-11-14) — the Financial Software section (src/components/landing/HowToSection.tsx; the home page keeps its own mount). SAFE BY CONSTRUCTION: a static server page (src/app/financial-software/page.tsx) over a client section with no data path — its only state is two React booleans — no route handler under it,'],
     [PS, '/professional-services (HOME-PAGES-01, 2026-11-14) — the Professional Services section (src/components/landing/ServicesSection.tsx; the home page keeps its own mount). SAFE BY CONSTRUCTION: a static server page (src/app/professional-services/page.tsx) over a client section with no data path — its only state is the picked door — no route handler under it,'],
@@ -645,11 +645,11 @@ test('T7 public: the three paths in PUBLIC_PATHS directly after \'/how-it-works\
   assert.match(law, /^const PLAN_SURFACES = \[[^\]]*'src\/app\/pricing\/page\.tsx', 'src\/app\/financial-software\/page\.tsx'\];/m, 'PLAN_SURFACES holds the page');
   assert.match(law, /^const SELLING_SURFACES = \[[^\]]*'src\/app\/pricing\/page\.tsx', 'src\/app\/financial-software\/page\.tsx'\];/m, 'and SELLING_SURFACES');
   // NO DATA PATH — the three pages and everything they import, to the end
-  const { files: closure, packages } = closureOf(PAGES.map((p) => p.file));
+  const { files: closure, packages } = closureOf(PAGES.map((p) => p.file), [FRONT_DOOR_READ]); /* HOME-LIVE-01 (Alex, 2026-12-05) — HARD GATE 1: /about has ONE data path now, and it is a wall here — src/lib/liveStopsFrontDoor.ts is listed, held on this line, and not read on from: what stands behind it (the one loader) is the build’s front door law’s and homeLive01.test.ts’s to hold. Everything else the three pages import is read to the end, as before. Until then: closureOf(PAGES.map((p) => p.file)) */ assert.deepEqual(closure.filter((f) => specsOf(code(f), f).some((spec) => /(?:^|\/)liveStopsFrontDoor$/.test(spec))), [ABOUT.file], 'the wall is imported by /about\'s page alone, of everything the three pages import'); assert.deepEqual(specsOf(code(FRONT_DOOR_READ), FRONT_DOOR_READ), ['./wasHere', './liveStopCards', './liveStops', './liveStopsLoad'], 'and what it imports itself: the trip log\'s leaf, the cards\' facts, a type of the reader\'s and — on demand — the one loader');
   for (const f of [...PAGES.map((p) => p.file), ...SIX_COMPONENTS, LEAF, FOOTER_WORDS]) assert.ok(closure.includes(f), `${f} is in what the pages import`);
   assert.ok(closure.length >= 31, `the whole closure was read (${closure.length} files — 31 when this was written: the three pages and the 28 of the six components' closure, the six and the 22 they import)`);
   assert.ok(notes.includes('28 files: the 27 the audit read, and this change\'s own leaf, src/lib/homePages.ts'), 'the count the proofs were read over, said at the entries');
-  assert.equal(closureOf([...SIX_COMPONENTS]).files.length, closure.length - PAGES.length, 'the pages add nothing to what the six components import but themselves');
+  assert.equal(closureOf([...SIX_COMPONENTS]).files.length, closure.length - PAGES.length - 1, 'the pages add nothing to what the six components import but themselves — and /about\'s one read'); assert.ok(closure.includes(FRONT_DOOR_READ) && closure.includes('src/lib/liveStopCards.ts') && !closure.includes('src/lib/liveStopsLoad.ts') && !closure.includes('src/lib/liveStops.ts'), 'the wall is in the list, with the cards\' leaf Our Story takes its prop\'s type from; nothing behind the wall is'); // HOME-LIVE-01 (2026-12-05): one file more than the pages themselves. Until then: closure.length - PAGES.length
   // and the packages that closure reaches, a closed list: a paid or outbound call made through an SDK carries none of the call shapes below,
   // so the door it would come in by is held shut here
   assert.deepEqual(packages, ['next', 'next/link', 'react'], 'the packages the closure imports: next, next/link and React — no client of any service');
@@ -702,7 +702,7 @@ test('T7 public: the three paths in PUBLIC_PATHS directly after \'/how-it-works\
 
 test('T8 the home page, as HOME-TRIM-02 left it (2026-11-15; "as HOME-TRIM-01 left it" until then), and HOME-TRIM-03 after it (2026-11-15): Landing.tsx mounts the bar, the two pillars\' sections (each its short view: the Financial Software section\'s since HOME-TRIM-02, the Professional Services section\'s since HOME-TRIM-03), the About Us band, Our Story and the footer once each, as typed, and the letter nowhere; it reads nothing of the pages\' leaf — the footer\'s words, the three pages, the band, (HOME-TRIM-03, 2026-11-15) the Professional Services section and (HOME-MENU-01, 2026-11-16) the top bar read it, as the Financial Software section did from HOME-TRIM-02 (2026-11-15) until HOME-PLANS-05 (2026-11-16), whose toggles open no page; no travel page. (HOME-PAGES-01\'s ruling h held the page unchanged until then, and this test was named: T8 the home page does not change: Landing.tsx mounts the bar, the four sections and the footer once each, as typed, and reads nothing of the pages\' leaf — the footer\'s words and the three pages alone read it; no travel page)', () => {
   const landing = code(LANDING);
-  for (const mount of ['<LandingHeader glass onRequireLogin={onRequireLogin} />', '<HowToSection view="short" onRequireAuth={onRequireAuth} />', '<ServicesSection view="short" />', '<AboutBand />', '<WasHereSection today={today} />', '<LandingFooter />']) { // HOME-TRIM-01 (2026-11-15): the fourth was '<StopZeroSection />' until then — the letter's one mount is /about's page's now (T1), and the About Us band holds its seat here; HOME-TRIM-02 (2026-11-15, ruling a): the second was '<HowToSection onRequireAuth={onRequireAuth} />' until then — the how-to mounts its short view here; HOME-TRIM-03 (2026-11-15, ruling a): the third was '<ServicesSection />' until then — the services section mounts its short view here
+  for (const mount of ['<LandingHeader glass onRequireLogin={onRequireLogin} />', '<HowToSection view="short" onRequireAuth={onRequireAuth} />', '<ServicesSection view="short" />', '<AboutBand />', '<WasHereSection today={today} live={live} />', '<LandingFooter />']) { // HOME-LIVE-01 (2026-12-05): the fifth was '<WasHereSection today={today} />' until then — the mount hands Our Story the live stops too. HOME-TRIM-01 (2026-11-15): the fourth was '<StopZeroSection />' until then — the letter's one mount is /about's page's now (T1), and the About Us band holds its seat here; HOME-TRIM-02 (2026-11-15, ruling a): the second was '<HowToSection onRequireAuth={onRequireAuth} />' until then — the how-to mounts its short view here; HOME-TRIM-03 (2026-11-15, ruling a): the third was '<ServicesSection />' until then — the services section mounts its short view here
     assert.equal(count(landing, mount), 1, `Landing.tsx: ${mount}, once, as typed`);
   }
   const order = ['<HowToSection ', '<ServicesSection ', '<AboutBand ', '<WasHereSection ', '<LandingFooter '].map((m) => landing.indexOf(m)); assert.equal(count(landing, 'StopZeroSection'), 0, 'the letter is mounted nowhere on the home page, and named nowhere in its code'); // '<StopZeroSection ' third in this order until HOME-TRIM-01

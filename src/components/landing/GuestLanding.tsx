@@ -32,7 +32,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import Landing from './Landing';
+import Landing from './Landing'; import type { FrontDoorLive } from '@/lib/liveStopCards'; // HOME-LIVE-01 (2026-12-05): the type of the live stops handed through — a type alone, from a pure leaf; on this line, so no line below moves
 import CheckoutResultBanner from '@/components/CheckoutResultBanner';
 import VerifyResultBanner from '@/components/VerifyResultBanner';
 import LoginBox from '@/components/LoginBox';
@@ -40,12 +40,12 @@ import LoginBox from '@/components/LoginBox';
 import { moduleDoorPlan } from '@/lib/offer';
 import { startEntitlementCheckout } from '@/lib/checkoutDoor';
 
-export default function GuestLanding({ offerAvailability, today }: {
+export default function GuestLanding({ offerAvailability, today, live }: {
   /** SELL-02: per offer key, is its Stripe price id set — page.tsx's env-presence read. */
   offerAvailability: Record<string, boolean>;
   /** EVENTS-01 (2026-10-30): THE DAY RULE — the UTC calendar date page.tsx computed once;
    *  passed through to the Landing for the experiences section. No clock is read here. */
-  today: string;
+  today: string; /** HOME-LIVE-01 (Alex, 2026-12-05): Our Story’s live stops — the cards page.tsx read beside the day (src/lib/liveStopsFrontDoor.ts), or that the read failed. REQUIRED; handed through to the Landing untouched. Nothing is read here. */ live: FrontDoorLive;
 }) {
   const [showLogin, setShowLogin] = useState(false);
   const [loginMode, setLoginMode] = useState<'login' | 'register'>('register');
@@ -97,7 +97,7 @@ export default function GuestLanding({ offerAvailability, today }: {
       {/* SELL-03b: a bad verification link lands here with ?verify=<state> — the declared error and the resend. */}
       <VerifyResultBanner />
       <Landing
-        today={today}
+        today={today} live={live}
         onRequireAuth={() => { setLoginMode('register'); setShowLogin(true); }}
         onRequireLogin={() => { setLoginMode('login'); setShowLogin(true); }}
       />

@@ -5,7 +5,7 @@ import StopZeroSection from '@/components/landing/StopZeroSection';
 import WasHereSection from '@/components/landing/WasHereSection';
 import { ABOUT_TITLE } from '@/lib/homePages';
 import { STOP_ZERO_STORY } from '@/lib/stopZeroWords';
-
+import { loadFrontDoorLive } from '@/lib/liveStopsFrontDoor';
 /**
  * /about (HOME-PAGES-01 — Alex's brief, 2026-11-14 19:11 Manila; his approval of the boards on the design canvas, 20:01
  * Manila) — ABOUT US AND, UNDER IT, OUR STORY, ON A PAGE OF THEIR OWN: the filled top bar, the two sections whole, the footer.
@@ -28,10 +28,10 @@ import { STOP_ZERO_STORY } from '@/lib/stopZeroWords';
  *      function: at the module's top it would be computed once per server instance, not once per request. The build's trip
  *      log law (scripts/assert-tool-registry.ts) holds both lines and the one mount; a build runs the laws.
  *
- * PUBLIC (middleware PUBLIC_PATHS '/about'; ruling f): no route handler, no fetch, no paid call, no database read, no env
- * read, no session read — it calls neither cookies() nor headers(). The one thing it reads is the server's clock, once per
+ * PUBLIC (middleware PUBLIC_PATHS '/about'; ruling f): no route handler, no fetch, no paid call, no session read — it calls
+ * neither cookies() nor headers() — and, the one read named below apart, no database read and no env read. It reads the server's clock, once per
  * request. Its imports are the bar, the two sections, the footer and the pure leaves they read. It exports what a page may:
- * `dynamic`, its metadata and itself.
+ * `dynamic`, its metadata and itself. HOME-LIVE-01 (Alex, 2026-12-05) — THE RULING ON WHAT THIS PAGE READS CHANGED. Until then the list above said "no database read, no env read" of the whole page, and "The one thing it reads is the server's clock". Now the page READS THE DATABASE, in one place: beside the day it awaits loadFrontDoorLive (src/lib/liveStopsFrontDoor.ts — one import more than the sentence above counts, and no pure leaf: the import on the line under the others) for the live stops Our Story lists after the typed ones. That is the owner's own Time sheet rows, through BLOG-LIVE-01's one loader and nothing else (src/lib/liveStopsLoad.ts: the one account by adminUserId() — an env read of the loader's own, as it stood — the sheet's own two functions, kept 60 seconds under one fixed key, nothing of a request in it). No query, no route, no env variable and no paid call is added, and nothing is written; twelve facts a stop leave the server (src/lib/liveStopCards.ts). When that read throws, the page still draws the typed stops and says the newest stops could not be read: the one catch stands in that file, ruled (HARD GATE 2), and never here. The page function is async for that one await, and for nothing else.
  */
 export const dynamic = 'force-dynamic';
 
@@ -40,14 +40,14 @@ export const metadata: Metadata = {
   description: STOP_ZERO_STORY[0].quote,
 };
 
-export default function AboutPage() {
-  const today = new Date().toISOString().slice(0, 10);
+export default async function AboutPage() {
+  const today = new Date().toISOString().slice(0, 10); const live = await loadFrontDoorLive();
   return (
     <div className="min-h-screen bg-bg-terminal text-text-primary">
       <LandingHeader />
       <main>
         <StopZeroSection />
-        <WasHereSection today={today} />
+        <WasHereSection today={today} live={live} />
       </main>
       <LandingFooter />
     </div>
