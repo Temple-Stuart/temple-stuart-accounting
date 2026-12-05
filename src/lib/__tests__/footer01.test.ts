@@ -302,7 +302,7 @@ test('T4 the footer renders the four columns once, above the disclaimer, then th
       assert.deepEqual([a.target, a.rel], links[j].external === true ? ['_blank', 'noopener noreferrer'] : [null, null], `${a.text}: ${links[j].external === true ? 'leaves the site, in a new tab' : 'stays on the site'}`);
     });
   });
-  assert.equal(sides[0][3].length, 11, 'eleven story links today: Stop 0 and the ten stops');
+  assert.equal(sides[0][3].length, 10, 'ten story links today: Stop 0 and the nine stops'); // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop, so the list ends at Stop 9; 11 and the ten stops until then
   // the socials: the bar's five SVGs, each beside its account's name, aria-hidden — and nowhere else in the footer
   const socials = inner.slice(starts[2], starts[3]);
   for (const [name, href, path] of SOCIALS) {

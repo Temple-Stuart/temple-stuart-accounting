@@ -785,7 +785,7 @@ test('P2-R1 the route: dynamicParams true; revalidate 60, a literal, and equal t
     'function entryOf(id: string): { row: WasHereRow; costs: TripCosts; post: TripPost | null; event: Experience | null } | null {',
     '  const row = WAS_HERE.find((r) => r.id === id);\n  if (row === undefined) return null;\n  const costs = costsOf(id);',
     '  return { row, costs, post: postOf(id), event };',
-    '        <TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} stops={WAS_HERE.length} around={stopsAround(WAS_HERE, id)} />',
+    '        <TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)} />', // TIMESTOP-01 (2026-12-05): the mount hands the view no count — the corner says its number alone; ' stops={WAS_HERE.length}' stood in it until then
     '  const title = entry.post === null ? `${stopHeading(entry.row)} — my trip — Temple Stuart` : `${entry.post.title} — Temple Stuart`;',
     '  const description = entry.post === null ? `Stop ${stopNumber(WAS_HERE, id)} of my trip: where I stayed and what it cost.` : entry.post.dek;',
   ]) assert.equal(count(page, line), 1, `as it was: ${line.trim().slice(0, 60)}`);
@@ -832,7 +832,7 @@ test('P2-R2 the route at work: every typed stop’s page holds the typed view, w
   assert.ok(loaded('/src/app/my-trip/[id]/page.tsx') && loaded('/src/lib/liveStops.ts') && loaded('/src/components/trip/LiveStopView.tsx'), 'the list read here is the list the modules this file runs are on');
   assert.equal(loaded('/src/lib/liveStopsLoad.ts'), false, 'the page module does not load the loader');
   const paramsOf = (id: string): { params: Promise<{ id: string }> } => ({ params: Promise.resolve({ id }) });
-  assert.equal(WAS_HERE.length, 10, 'the ten typed stops');
+  assert.equal(WAS_HERE.length, 9, 'the nine typed stops'); // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; 10, 'the ten typed stops' until then
   for (const row of WAS_HERE) {
     const html = renderToStaticMarkup(await PostPage.default(paramsOf(row.id)));
     const main = /<main data-trip-post-page="true">([\s\S]*)<\/main>/.exec(html);
@@ -841,7 +841,7 @@ test('P2-R2 the route at work: every typed stop’s page holds the typed view, w
     if (costs === null) return assert.fail(`${row.id} has its costs`);
     const event = row.experienceId === null ? null : EXPERIENCES.find((e) => e.id === row.experienceId);
     if (event === undefined) return assert.fail(`${row.id}: its event is one of the events`);
-    const typed = renderToStaticMarkup(React.createElement(TripPostView, { row, costs, post: postOf(row.id), event, stop: stopNumber(WAS_HERE, row.id), motoDays: motoDaysOf(row.id), stops: WAS_HERE.length, around: stopsAround(WAS_HERE, row.id) }));
+    const typed = renderToStaticMarkup(React.createElement(TripPostView, { row, costs, post: postOf(row.id), event, stop: stopNumber(WAS_HERE, row.id), motoDays: motoDaysOf(row.id), around: stopsAround(WAS_HERE, row.id) })); // TIMESTOP-01 (2026-12-05): the view takes no count; 'stops: WAS_HERE.length' until then
     assert.equal(main[1], typed, `${row.id}: its <main> holds the typed view, whole, and nothing else`);
     assert.ok(typed.includes(`data-trip-post="${row.id}"`) && typed.includes('class="ts-post__title"') && typed.length > 1500, `${row.id}: the typed view was drawn`);
     assert.doesNotMatch(html, /data-live-|ts-live/, `${row.id}: nothing of a live stop`);
@@ -849,7 +849,7 @@ test('P2-R2 the route at work: every typed stop’s page holds the typed view, w
     const post = postOf(row.id);
     assert.equal(meta.title, post === null ? `${stopHeading(row)} — my trip — Temple Stuart` : `${post.title} — Temple Stuart`, `${row.id}: its browser title, as it was`);
   }
-  assert.equal(loaded('/src/lib/liveStopsLoad.ts'), false, 'ten typed stops drawn and titled: the loader was never loaded');
+  assert.equal(loaded('/src/lib/liveStopsLoad.ts'), false, 'nine typed stops drawn and titled: the loader was never loaded'); // TIMESTOP-01 (2026-12-05): nine typed stops; 'ten' until Pererenan's row retired
   // an id that could be no live stop's: a 404, and no read
   const reference = thrown(() => notFound());
   const is404 = (error: unknown): boolean => error instanceof Error && 'digest' in error && 'digest' in reference && error.digest === reference.digest && typeof error.digest === 'string' && error.digest.length > 0;
@@ -1379,7 +1379,7 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   // TripPostView's one change, and bookLine's parameter
   assert.equal(count(code(TYPED_VIEW), 'export function PostSection({ id, label, first, hook, eyebrow, title, intro, children }: {'), 1, 'PostSection is exported');
   assert.deepEqual(Object.keys(TypedView).sort(), ['BOOK_BUTTON', 'BOOK_HREF', 'DID', 'LEARNED', 'POST_BACK', 'POST_BACK_HREF', 'PostSection', 'default'], 'and nothing else of the file is new');
-  assert.equal(code(TYPED_VIEW).split('\n').length - 1, 363, 'TripPostView.tsx: 363 lines'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — "What was on" is cut from the typed page: its section, its tab, its id and its hook left the file (fourteen lines), and nothing of BLOG-LIVE-01's one change moved. Until then: 377, 'TripPostView.tsx keeps its 377 lines'
+  assert.equal(code(TYPED_VIEW).split('\n').length - 1, 361, 'TripPostView.tsx: 361 lines'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — "What was on" is cut from the typed page: its section, its tab, its id and its hook left the file (fourteen lines), and nothing of BLOG-LIVE-01's one change moved. Until then: 377, 'TripPostView.tsx keeps its 377 lines' // TIMESTOP-01 (2026-12-05): the count prop and its doc left the file (two lines); 363 until then
   assert.equal(count(code(POST_WORDS), 'export function bookLine(row: Pick<WasHereRow, \'city\'>): string {'), 1, 'bookLine’s parameter narrows to what it reads: the city');
   assert.equal(code(POST_WORDS).split('\n').length - 1, 176, 'tripPostWords.ts: 176 lines'); // HOME-LIVE-01 (Alex, 2026-12-05): re-pointed — liveStopCostRows, a live stop’s card’s cost lines, stands at the foot of the file (seventeen lines; no line above it moved — its import of the one new label rides the wasHereWords import, and one header line gained a dated sentence). Until then: 159, "tripPostWords.ts keeps its 159 lines"
   assert.equal(bookLine(WAS_HERE[0]), bookLine({ city: WAS_HERE[0].city }), 'a typed stop’s line is what it was');

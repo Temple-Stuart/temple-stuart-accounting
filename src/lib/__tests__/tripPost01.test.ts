@@ -29,7 +29,7 @@ import assert from 'node:assert/strict';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code } from '../sourceText';
-import { WAS_HERE, type WasHereRow } from '../wasHere';
+import { LIVE_STOP_IMAGES, WAS_HERE, type WasHereRow } from '../wasHere'; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
 import { stayWords } from '../wasHereWords'; // TRIPPOST-02 (m2): an event's line and place, each drawn. Until then: import { onPill, stayWords } from '../wasHereWords'; BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" is cut, and onPill, stopEventLine and stopEventPlace left src/lib/wasHereWords.ts with the section, their one reader — until then: import { onPill, stayWords, stopEventLine, stopEventPlace } from '../wasHereWords';
 import { existsSync } from 'node:fs';
 import { experienceWindowLine, shortDayWords, weekdayWords } from '../experienceWords';
@@ -80,7 +80,7 @@ const eventFor = (id: string): Experience | null => {
   return found;
 };
 /** Every stop, in trip order (TRIPCARDS-01: the three booked ahead after Siargao). */
-const STOPS = ['canggu-2026-07', 'danang-2026-08', 'bangkok-2026-09', 'phuket-2026-10', 'chiangmai-2026-10', 'bangkok-2026-10-21', 'siargao-2026', 'cebu-2026-11', 'uluwatu-2026-11', 'pererenan-2026-12'];
+const STOPS = ['canggu-2026-07', 'danang-2026-08', 'bangkok-2026-09', 'phuket-2026-10', 'chiangmai-2026-10', 'bangkok-2026-10-21', 'siargao-2026', 'cebu-2026-11', 'uluwatu-2026-11']; // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; it ended the list until then
 const days = (post: TripPost) => post.weeks.flatMap((w) => w.days);
 /** React's own escaping of text: & < > " ' (renderToStaticMarkup). */
 const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
@@ -206,7 +206,7 @@ test('T2 what each stop cost — Alex\'s sheet, 2026-11-05: a row for every stop
     ['siargao-2026', 'Rodeo Sun Hotel 63824', 'Kook Moto Rental (Fazzio) 6353', 'Philippine Airlines 26050'],
     ['cebu-2026-11', 'The Noble Cebu 21726', 'unknown', 'Philippine Airlines 10405'],
     ['uluwatu-2026-11', 'Bombora Surf Camp 40016', 'unknown', 'Philippine Airlines 26512'],
-    ['pererenan-2026-12', 'Anaya Boutique Hotel 28590', 'unknown', 'unknown'],
+    // Pererenan's row left the costs with its stop // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; its row stood here until then
   ]);
   for (const id of STOPS) assert.ok(costsOf(id) !== null, `${id} has its costs`);
   assert.equal(costsOf('nowhere-2026'), null);
@@ -224,7 +224,7 @@ test('T3 the weekdays by arithmetic, the short day, and every line the post and 
   assert.equal(stopNumber(WAS_HERE, 'siargao-2026'), 7);
   assert.throws(() => stopNumber(WAS_HERE, 'nowhere-2026'), /is not a stop in the trip log/);
   assert.equal(postEyebrow(1), 'My trip · Stop 1');
-  assert.equal(stopNumber(WAS_HERE, 'pererenan-2026-12'), 10);
+  assert.equal(stopNumber(WAS_HERE, 'uluwatu-2026-11'), 9); assert.throws(() => stopNumber(WAS_HERE, 'pererenan-2026-12'), /is not a stop in the trip log/); // TIMESTOP-01 (2026-12-05): the log ends at Uluwatu, Stop 9; Pererenan, Stop 10 until then, is no stop of the log
   assert.deepEqual(postMeta(ROW), ['Canggu, Bali, Indonesia', 'Jul 1–30, 2026']);
   assert.equal(stopHeading(rowOf('cebu-2026-11')), 'Cebu, Philippines');
   assert.deepEqual(STOP_COST_LABELS, { stay: 'Stay', moto: 'Ground transport', flightIn: 'Flight in' }); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME — the middle line reads Ground transport ("motorbike reclassified as ground transportation for consistency"); every `what: 'Motorbike'` and every 'Motorbike' label below followed it. Until then: moto: 'Motorbike'
@@ -242,8 +242,8 @@ test('T3 the weekdays by arithmetic, the short day, and every line the post and 
     { what: 'Ground transport', detail: '', amount: NOT_APPLICABLE, kind: 'none' },
     { what: 'Flight in', detail: 'Thai Vietjet', amount: '$149.90', kind: 'paid' },
   ]);
-  assert.deepEqual(stopCostRows(costsFor('pererenan-2026-12')).map((r) => r.kind), ['paid', 'unknown', 'unknown'], 'the kinds are the lines\'');
-  assert.deepEqual(stopCostRows(costsFor('pererenan-2026-12')).map((r) => r.amount), ['$285.90', NOT_IN_LOG, NOT_IN_LOG]);
+  const twoUnknown: TripCosts = { stopId: 'made-up-2027', stay: { kind: 'paid', name: 'Harbor Hostel', amountCents: 31250 }, moto: { kind: 'unknown' }, flightIn: { kind: 'unknown' } }; assert.deepEqual(stopCostRows(twoUnknown).map((r) => r.kind), ['paid', 'unknown', 'unknown'], 'the kinds are the lines\''); // TIMESTOP-01 (2026-12-05): a made-up row — a paid stay, two lines not in the log; Pererenan's costs until then
+  assert.deepEqual(stopCostRows(twoUnknown).map((r) => r.amount), ['$312.50', NOT_IN_LOG, NOT_IN_LOG]); // TIMESTOP-01 (2026-12-05): the made-up row's words; Pererenan's until then
   assert.equal(NOT_IN_LOG, 'not in my log yet');
   assert.equal(NOT_APPLICABLE, 'n/a');
   assert.equal(unwrittenLine(rowOf('cebu-2026-11')), 'Coming up — booked as of Nov 5, 2026. I haven’t stayed here yet.', 'TRIPPHOTO-08: "stayed" — he spent days at Uluwatu and Pererenan from Canggu');
@@ -282,7 +282,7 @@ test('T3 the words and the date module read no clock and no locale; the words im
 // ── T4 · THE VIEW, RENDERED ──────────────────────────────────────────────────
 
 test('T4 the post rendered: the back link, the title, the photo, all thirty stories once, four weeks with only the first open, 77 chips, the three event links, the band, the order', () => {
-  const page = renderToStaticMarkup(React.createElement(TripPostView, { row: ROW, costs: COSTS, post: POST, event: null, stop: stopNumber(WAS_HERE, ID), motoDays: motoDaysOf(ID), stops: WAS_HERE.length, around: stopsAround(WAS_HERE, ID) })); // TRIPPOST-02 (m4). Until then: const page = renderToStaticMarkup(React.createElement(TripPostView, { row: ROW, costs: COSTS, post: POST, event: null, stop: stopNumber(WAS_HERE, ID) }));
+  const page = renderToStaticMarkup(React.createElement(TripPostView, { row: ROW, costs: COSTS, post: POST, event: null, stop: stopNumber(WAS_HERE, ID), motoDays: motoDaysOf(ID), around: stopsAround(WAS_HERE, ID) })); // TRIPPOST-02 (m4). Until then: const page = renderToStaticMarkup(React.createElement(TripPostView, { row: ROW, costs: COSTS, post: POST, event: null, stop: stopNumber(WAS_HERE, ID) })); // TIMESTOP-01 (2026-12-05): the view takes no count
   assert.match(page, /data-trip-post-kind="written"/);
   assert.doesNotMatch(page, /data-trip-post-section="(line|event|did|learned)"/, 'Canggu holds no line, no event and no lists of its own — its post holds its story');
   assert.equal(POST_BACK_HREF, '/#my-trip');
@@ -319,7 +319,7 @@ test('T4 the post rendered: the back link, the title, the photo, all thirty stor
 });
 
 test('T4 a stop not written up yet: the place as the h1, the dates, the line that says which, the stop\'s three costs, the band — and none of a post\'s sections (TRIPCARDS-01); "what was on" is cut (BLOG-FORMAT-01, 2026-12-05 — it stood between the costs and the band until then)', () => {
-  const render = (id: string) => renderToStaticMarkup(React.createElement(TripPostView, { row: rowOf(id), costs: costsFor(id), post: null, event: eventFor(id), stop: stopNumber(WAS_HERE, id), motoDays: motoDaysOf(id), stops: WAS_HERE.length, around: stopsAround(WAS_HERE, id) })); // TRIPPOST-02 (m4). Until then: const render = (id: string) => renderToStaticMarkup(React.createElement(TripPostView, { row: rowOf(id), costs: costsFor(id), post: null, event: eventFor(id), stop: stopNumber(WAS_HERE, id) }));
+  const render = (id: string) => renderToStaticMarkup(React.createElement(TripPostView, { row: rowOf(id), costs: costsFor(id), post: null, event: eventFor(id), stop: stopNumber(WAS_HERE, id), motoDays: motoDaysOf(id), around: stopsAround(WAS_HERE, id) })); // TRIPPOST-02 (m4). Until then: const render = (id: string) => renderToStaticMarkup(React.createElement(TripPostView, { row: rowOf(id), costs: costsFor(id), post: null, event: eventFor(id), stop: stopNumber(WAS_HERE, id) })); // TIMESTOP-01 (2026-12-05): the view takes no count
   const danang = render('danang-2026-08');
   assert.match(danang, /data-trip-post-kind="stop"/);
   assert.match(danang, /<h1 class="[^"]*">Da Nang \/ Hoi An, Vietnam<\/h1>/);
@@ -337,7 +337,7 @@ test('T4 a stop not written up yet: the place as the h1, the dates, the line tha
   assert.doesNotMatch(cebu, /data-trip-post-section="on"/, 'booked ahead: no events yet'); assert.match(cebu, /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/cebu-2026-11\.webp" alt="Cebu City’s lights at night, seen from the hills above it, the sea behind them" class="[^"]*"\/><figcaption class="[^"]*">Photo: Alex Stuart<\/figcaption><\/figure>/, 'and its page draws his photo, with its credit'); // HOME-LIVE-01 (2026-12-05): Cebu has its photo. Until then: assert.doesNotMatch(cebu, /<img|data-trip-post-section="on"/, 'booked ahead: no photo yet, no events yet');
   // TRIPPHOTO-08 / 09 (2026-11-06): Uluwatu's and Pererenan's pages carry his photos from his days there.
   assert.match(render('uluwatu-2026-11'), /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/uluwatu-2026-11\.jpg"/);
-  assert.match(render('pererenan-2026-12'), /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/pererenan-2026-12\.jpg"/);
+  assert.equal(LIVE_STOP_IMAGES['pererenan-2026-12'].src, '/was-here/pererenan-2026-12.jpg', 'Pererenan\'s page is drawn from the Time sheet now, with its photo'); // TIMESTOP-01 (2026-12-05): its typed page is gone; its photo moved into LIVE_STOP_IMAGES. Until then: assert.match(render('pererenan-2026-12'), …its photo…)
   assert.ok(cebu.includes('>The Noble Cebu<') && cebu.includes('>not in my log yet<'));
   // TRIPCARDS-01 (Alex, 2026-11-05): Siargao's event block and Alex's line left its card for this page — the booking band below them.
   const siargao = render('siargao-2026');
@@ -350,7 +350,7 @@ test('T4 a stop not written up yet: the place as the h1, the dates, the line tha
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'header → photo → his line → the event → the costs → the band');
   // A stop holding both lists shows DID (joined) and LEARNED (a paragraph each) after its line — never an empty eyebrow.
   const lisbon: WasHereRow = { ...rowOf('danang-2026-08'), id: 'lisbon-2026', city: 'Lisbon', country: 'Portugal', countryCode: 'PT', start: '2026-09-01', end: '2026-09-20', line: 'Three weeks of pastel de nata.', image: null, events: [], did: ['the 28 tram', 'Belém by bike'], learned: ['Book the tram early.', 'Then the pastel.'] };
-  const fixture = renderToStaticMarkup(React.createElement(TripPostView, { row: lisbon, costs: { ...COSTS, stopId: 'lisbon-2026' }, post: null, event: null, stop: 1, motoDays: null, stops: 1, around: { before: null, after: null } })); // TRIPPOST-02 (m4): the fixture has no stops around it. Until then: const fixture = renderToStaticMarkup(React.createElement(TripPostView, { row: lisbon, costs: { ...COSTS, stopId: 'lisbon-2026' }, post: null, event: null, stop: 1 }));
+  const fixture = renderToStaticMarkup(React.createElement(TripPostView, { row: lisbon, costs: { ...COSTS, stopId: 'lisbon-2026' }, post: null, event: null, stop: 1, motoDays: null, around: { before: null, after: null } })); // TRIPPOST-02 (m4): the fixture has no stops around it. Until then: const fixture = renderToStaticMarkup(React.createElement(TripPostView, { row: lisbon, costs: { ...COSTS, stopId: 'lisbon-2026' }, post: null, event: null, stop: 1 })); // TIMESTOP-01 (2026-12-05): the view takes no count
   assert.match(fixture, /data-trip-post-section="did"><p class="[^"]*">DID<\/p><p class="[^"]*">the 28 tram · Belém by bike<\/p><\/section>/);
   assert.match(fixture, /data-trip-post-section="learned"><p class="[^"]*">LEARNED<\/p><p class="[^"]*">Book the tram early\.<\/p><p class="[^"]*">Then the pastel\.<\/p><\/section>/);
   const lines = ['data-trip-post-section="line"', 'data-trip-post-section="did"', 'data-trip-post-section="learned"', 'data-trip-post-section="cost"'].map((n) => pos(fixture, n));
@@ -420,7 +420,7 @@ test('T6 the cards: a grid; every card the stop and what it cost — place, date
   assert.ok(canggu.includes(named('China Air', '$837.20')));
   assert.doesNotMatch(canggu, />DID<|>LEARNED<|data-was-here-label/, 'a stop he has left: no label');
   assert.ok(cardHtml('danang-2026-08').includes(`<dd class="ts-story-cost__name"></dd>${amount('none', 'n/a')}`), 'no motorbike: n/a');
-  assert.ok(cardHtml('pererenan-2026-12').includes(amount('unknown', 'not in my log yet')));
+  assert.ok(cardHtml('uluwatu-2026-11').includes(amount('unknown', 'not in my log yet'))); // TIMESTOP-01 (2026-12-05): a line not in the log, on Uluwatu's card — Pererenan's card left with its row; cardHtml('pererenan-2026-12') until then
   assert.doesNotMatch(home, /Ice cream was a struggle/, 'no post body on the home page');
   assert.throws(() => renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS.filter((c) => c.stopId !== 'cebu-2026-11'), today: TODAY , live: { read: true, cards: [] } })), /"cebu-2026-11" has no costs row/, 'a stop with no costs row fails loud — never a card without them');
   const section = code(SECTION);
@@ -443,7 +443,7 @@ test('T7 the label from the server\'s day: none once he has left, I\'M HERE whil
   const nov5 = labels('2026-11-05');
   assert.deepEqual(nov5, {
     'canggu-2026-07': null, 'danang-2026-08': null, 'bangkok-2026-09': null, 'phuket-2026-10': null, 'chiangmai-2026-10': null, 'bangkok-2026-10-21': null,
-    'siargao-2026': 'I&#x27;M HERE', 'cebu-2026-11': 'COMING UP', 'uluwatu-2026-11': 'COMING UP', 'pererenan-2026-12': 'COMING UP',
+    'siargao-2026': 'I&#x27;M HERE', 'cebu-2026-11': 'COMING UP', 'uluwatu-2026-11': 'COMING UP', // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; 'pererenan-2026-12': 'COMING UP' until then
   });
   const nov13 = labels('2026-11-13');
   assert.equal(nov13['siargao-2026'], null, 'the travel day out is the next stop\'s');

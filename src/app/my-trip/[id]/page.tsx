@@ -88,7 +88,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 /**
  * TRIPPOST-02 (Alex, 2026-11-23; ruling c): the view takes three more, each resolved here as the others are — the rental's days
- * (src/lib/tripCosts.ts, or null), how many stops the log holds, and the stop before and the stop after it, from the footer's own
+ * (src/lib/tripCosts.ts, or null), how many stops the log holds (TIMESTOP-01, 2026-12-05: no longer — a typed page's corner says its number alone), and the stop before and the stop after it, from the footer's own
  * list (src/lib/tripPostPageWords.ts stopsAround), so the two never disagree.
  * BLOG-LIVE-01 (Alex, 2026-12-04): a typed stop first, its render as it was; an id that is no typed stop is a live stop's (liveEntryOf) or a
  * 404. Both stand in the one frame — the top bar, the same <main>, the footer.
@@ -102,7 +102,7 @@ export default async function TripPostPage({ params }: { params: Promise<{ id: s
       <LandingHeader />
       <main data-trip-post-page>
         {entry !== null && (
-        <TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} stops={WAS_HERE.length} around={stopsAround(WAS_HERE, id)} />
+        <TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)} />
         )}
         {live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} />}
       </main>

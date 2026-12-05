@@ -46,7 +46,7 @@
  *
  *   T1 the law — every refusal by name over injected rows and events; the deleted
  *      refusals named absent; the live rows pass;
- *   T2 the rows — ten in trip order, the three booked ahead last; eight events; every
+ *   T2 the rows — nine in trip order, the two booked ahead last; eight events; every // TIMESTOP-01 (2026-12-05): ten and three until Pererenan's row retired
  *      stop's two lists empty (Canggu's moved into its post, TRIPPOST-01), a kept event
  *      byte for byte, every row at thirteen keys and byte for byte against its pinned
  *      digest (WASHERE-04);
@@ -55,8 +55,8 @@
  *      with "What was on" (stopEventLine for every status × sourceKind, onPill and the three ruled pills until then), the rows' events kept;
  *   T4 the section, rendered — the h2 "Our Story" (HOME-ORDER-01, 2026-11-10: Alex's heading, from
  *      src/lib/homeActWords.ts; "Where I've been, and where I'm going." until then,
- *      TRIPCARDS-01); ten cards Canggu → Pererenan in one sideways row with Stop 1 … Stop
- *      10, nine photos each inside the link to its stop's page, every card's three costs (one line each,
+ *      TRIPCARDS-01); nine cards Canggu → Uluwatu in one sideways row with Stop 1 … Stop // TIMESTOP-01 (2026-12-05): ten cards to Pererenan until its row retired
+ *      9, nine photos each inside the link to its stop's page, every card's three costs (one line each,
  *      the name's whole words in its title) and its "Read the post →", and nothing else — on the
  *      live rows and on fixtures that hold a line, two lists, an event and a stop's event; a
  *      stop with no costs row fails loud; no "No event" / JUST MISSED text anywhere, no clock;
@@ -75,7 +75,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createHash } from 'node:crypto';
 import { code, comments } from '../sourceText';
 import {
-  STOP_EVENT_FIELDS, WAS_HERE, WAS_HERE_FIELDS, WAS_HERE_IMAGE_SRC, WasHereLawError, wasHereLaw, type StopEvent, type WasHereRow,
+  LIVE_STOP_IMAGES, STOP_EVENT_FIELDS, WAS_HERE, WAS_HERE_FIELDS, WAS_HERE_IMAGE_SRC, WasHereLawError, wasHereLaw, type StopEvent, type WasHereRow, // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
 } from '../wasHere';
 import { listWords, stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords'; // BLOG-FORMAT-01 (Alex, 2026-12-05): onPill and stopEventLine left the leaf with "What was on", their one reader — until then: import { listWords, onPill, stayWords, stopEventLine, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
 import { TRIP_COSTS, type TripCosts } from '../tripCosts';
@@ -94,9 +94,9 @@ const LANDING = 'src/components/landing/Landing.tsx';
 const DECK = 'src/components/landing/PipelineDeck.tsx'; // PIPELINE-PAGE-01 (2026-11-09): the deck's own file — the 14 steps moved there whole from Landing.tsx
 const LAW = 'scripts/assert-tool-registry.ts';
 const TODAY = '2026-10-31';
-const TRIP = ['canggu-2026-07', 'danang-2026-08', 'bangkok-2026-09', 'phuket-2026-10', 'chiangmai-2026-10', 'bangkok-2026-10-21', 'siargao-2026', 'cebu-2026-11', 'uluwatu-2026-11', 'pererenan-2026-12'];
+const TRIP = ['canggu-2026-07', 'danang-2026-08', 'bangkok-2026-09', 'phuket-2026-10', 'chiangmai-2026-10', 'bangkok-2026-10-21', 'siargao-2026', 'cebu-2026-11', 'uluwatu-2026-11']; // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; it ended the trip until then
 /** TRIPCARDS-01 (2026-11-05): the stops booked ahead — no photo, no events, nothing in did or learned yet. */
-const BOOKED = ['cebu-2026-11', 'uluwatu-2026-11', 'pererenan-2026-12'];
+const BOOKED = ['cebu-2026-11', 'uluwatu-2026-11']; // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; three until then
 const LIVED = TRIP.filter((id) => !BOOKED.includes(id));
 /** TRIPPHOTO-08 / 09: every stop but Cebu has its photo — Uluwatu and Pererenan from his days there during the Canggu stay. HOME-LIVE-01 (2026-12-05): Cebu has its photo too — every stop does. Until then: TRIP.filter((id) => id !== 'cebu-2026-11'). */
 const WITH_PHOTO = TRIP;
@@ -236,8 +236,8 @@ test('T1 every event refusal, by name — overlap required of every event; the n
 
 // ── T2 · THE ROWS ────────────────────────────────────────────────────────────
 
-test('T2 ten rows in trip order, the three booked ahead last (TRIPCARDS-01); eight events; every stop\'s two lists empty — Canggu\'s moved into its post (TRIPPOST-01); a kept event byte for byte; every row at thirteen keys and byte for byte against its digest; each end the next start', () => {
-  assert.equal(WAS_HERE.length, 10);
+test('T2 nine rows in trip order, the two booked ahead last (TRIPCARDS-01; TIMESTOP-01, 2026-12-05: ten and three until Pererenan\'s row retired); eight events; every stop\'s two lists empty — Canggu\'s moved into its post (TRIPPOST-01); a kept event byte for byte; every row at thirteen keys and byte for byte against its digest; each end the next start', () => {
+  assert.equal(WAS_HERE.length, 9); // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; 10 until then
   assert.deepEqual(tripOrder(WAS_HERE).map((r) => r.id), TRIP);
   assert.equal(WAS_HERE.reduce((n, r) => n + r.events.length, 0), 8);
   assert.deepEqual(Object.fromEntries(WAS_HERE.map((r) => [r.id, r.events.map((ev) => ev.name)])), {
@@ -245,7 +245,7 @@ test('T2 ten rows in trip order, the three booked ahead last (TRIPCARDS-01); eig
     'danang-2026-08': ['Hoi An full-moon lantern night', 'Hoi An Creative Week 2026'],
     'bangkok-2026-09': ['Kodaline — Farewell Tour', 'ONE Fight Night 47: Stamp vs Flores', 'Post Malone — The BIG ASS Stadium World Tour'],
     'phuket-2026-10': [], 'chiangmai-2026-10': [], 'bangkok-2026-10-21': [], 'siargao-2026': [],
-    'cebu-2026-11': [], 'uluwatu-2026-11': [], 'pererenan-2026-12': [],
+    'cebu-2026-11': [], 'uluwatu-2026-11': [], // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop
   });
   assert.deepEqual(row('canggu-2026-07').events[1], {
     name: 'Rip Curl Cup Padang Padang 2026 — women\'s local trials', venue: 'Padang Padang Beach', area: 'Pecatu, Bukit Peninsula', start: '2026-07-21', end: '2026-07-21', status: 'took_place',
@@ -272,14 +272,14 @@ test('T2 ten rows in trip order, the three booked ahead last (TRIPCARDS-01); eig
   assert.deepEqual(row('phuket-2026-10').image, { src: '/was-here/phuket-2026-10.jpg', alt: 'A shaded dirt path with a rope fence above a turquoise cove in Phuket, green hills around the bay', credit: 'Photo: Alex Stuart' });
   assert.deepEqual(row('bangkok-2026-10-21').image, { src: '/was-here/bangkok-2026-10-21.jpg', alt: 'Wat Arun lit gold at night at the end of a Bangkok street, a cyclist riding toward it', credit: 'Photo: Alex Stuart' });
   assert.deepEqual(row('siargao-2026').image, { src: '/was-here/siargao-2026.jpg', alt: 'A surfer paddling beside an outrigger boat off Siargao, the island and a breaking reef on the horizon', credit: 'Photo: Alex Stuart' });
-  assert.deepEqual(TRIP.filter((id) => row(id).image !== null), WITH_PHOTO, 'a photo for every stop he has been to, and for Uluwatu and Pererenan from his days there (TRIPPHOTO-08 / 09), and for Cebu'); // HOME-LIVE-01 (2026-12-05): '…; none yet for Cebu' until then
+  assert.deepEqual(TRIP.filter((id) => row(id).image !== null), WITH_PHOTO, 'a photo for every stop he has been to, and for Uluwatu from his days there (TRIPPHOTO-08), and for Cebu'); // HOME-LIVE-01 (2026-12-05): '…; none yet for Cebu' until then // TIMESTOP-01 (2026-12-05): Pererenan's photo moved with its stop; '…Uluwatu and Pererenan … (TRIPPHOTO-08 / 09)…' until then
   assert.deepEqual(row('cebu-2026-11').image, { src: '/was-here/cebu-2026-11.webp', alt: 'Cebu City’s lights at night, seen from the hills above it, the sea behind them', credit: 'Photo: Alex Stuart' }); // HOME-LIVE-01 (2026-12-05): Cebu's photo — a WebP
   assert.deepEqual(LIVED.filter((id) => row(id).image === null), [], 'every stop he has stayed at has its photo');
   assert.deepEqual(row('uluwatu-2026-11').image, { src: '/was-here/uluwatu-2026-11.jpg', alt: 'A dirt road on the cliffs at Uluwatu, a scooter heading down it toward the sea, a hand-painted parking sign in the scrub and waves breaking on the reef', credit: 'Photo: Alex Stuart' });
-  assert.deepEqual(row('pererenan-2026-12').image, { src: '/was-here/pererenan-2026-12.jpg', alt: 'Sunset over Pererenan Beach, people walking along the sand and the rocks, a beach bar under the palms', credit: 'Photo: Alex Stuart' });
+  assert.deepEqual(LIVE_STOP_IMAGES['pererenan-2026-12'], { src: '/was-here/pererenan-2026-12.jpg', alt: 'Sunset over Pererenan Beach, people walking along the sand and the rocks, a beach bar under the palms', credit: 'Photo: Alex Stuart' }); // TIMESTOP-01 (2026-12-05): its photo moved from its row into LIVE_STOP_IMAGES, byte for byte; row('pererenan-2026-12').image until then
   assert.deepEqual(WAS_HERE.map((r) => [r.id, r.writtenOn]), TRIP.map((id) => [id, BOOKED.includes(id) ? '2026-11-05' : '2026-10-31']), 'TRIPCARDS-01: the booked-ahead stops were entered on Nov 5');
   assert.ok(WAS_HERE.every((r) => r.events.every((ev) => ev.checkedOn === '2026-10-31')));
-  // TRIPCARDS-01: a planned stop is one whose start is after its writtenOn — exactly the three, each with nothing lived yet.
+  // TRIPCARDS-01: a planned stop is one whose start is after its writtenOn — exactly the two, each with nothing lived yet. // TIMESTOP-01 (2026-12-05): the three until Pererenan's row retired
   assert.deepEqual(WAS_HERE.filter((r) => r.start > r.writtenOn).map((r) => r.id), BOOKED);
   for (const id of BOOKED) assert.ok(row(id).events.length === 0 && row(id).line === null && row(id).experienceId === null, `${id}: booked ahead — no events, no line yet`);
   assert.deepEqual(WAS_HERE.filter((r) => r.end === null), [], 'TRIPCARDS-01: every stop has its end — which one is current is the server\'s day to say (stopStatus)');
@@ -291,7 +291,7 @@ test('T2 ten rows in trip order, the three booked ahead last (TRIPCARDS-01); eig
     ['bangkok-2026-09', 'Bangkok', 'TH', '2026-08-28', '2026-09-25'], ['phuket-2026-10', 'Phuket', 'TH', '2026-09-25', '2026-10-08'],
     ['chiangmai-2026-10', 'Chiang Mai', 'TH', '2026-10-08', '2026-10-21'], ['bangkok-2026-10-21', 'Bangkok', 'TH', '2026-10-21', '2026-10-22'],
     ['siargao-2026', 'General Luna, Siargao', 'PH', '2026-10-22', '2026-11-13'], ['cebu-2026-11', 'Cebu', 'PH', '2026-11-13', '2026-11-20'],
-    ['uluwatu-2026-11', 'Uluwatu, Bali', 'ID', '2026-11-20', '2026-12-01'], ['pererenan-2026-12', 'Pererenan Beach, Bali', 'ID', '2026-12-01', '2026-12-11'],
+    ['uluwatu-2026-11', 'Uluwatu, Bali', 'ID', '2026-11-20', '2026-12-01'], // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; its row closed the list until then
   ]);
   assert.ok(EXPERIENCES.some((e) => e.id === row('siargao-2026').experienceId), 'the event it names exists');
   // WASHERE-04 (2026-11-03): privacy. Every row carries the thirteen keys in the ruled order, and is byte for byte as pinned.
@@ -306,7 +306,7 @@ test('T2 ten rows in trip order, the three booked ahead last (TRIPCARDS-01); eig
     'siargao-2026': '4cf5de0291bf7ac5d65dfe36d8576367ede4874e283e3192e11c3837ad956343', // TRIPPHOTO-07: its photo; TRIPCARDS-01: its end, Nov 13
     'cebu-2026-11': '7aefc3956f301701201697cfa9dea553d839a909085479b45db125daacf09fe6', // TRIPCARDS-01: booked ahead; HOME-LIVE-01 (2026-12-05): its photo — '33891cfe1120c18a40aa9ce242884ec5664ff5b7626e9245b509ba13124ed97d' until then (image: null)
     'uluwatu-2026-11': '7e75966cddcd231d3f10b5fc21b49b54e8a4defaf82566f5831e5d4d7861df3d', // TRIPCARDS-01: booked ahead; TRIPPHOTO-08: its photo
-    'pererenan-2026-12': '70697d4b9cc46a3076bdebeedf4cb9786d6d7d7c74c8b8c2739be532ec0df748', // TRIPCARDS-01: booked ahead; TRIPPHOTO-09: its photo
+    // Pererenan's digest left with its row // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; its digest stood here until then
   };
   assert.deepEqual(Object.keys(DIGESTS), TRIP);
   for (const r of WAS_HERE) assert.equal(createHash('sha256').update(JSON.stringify(r)).digest('hex'), DIGESTS[r.id], `${r.id}: byte for byte`);
@@ -321,14 +321,14 @@ test('T3 the words: the status and the label from the server\'s day (TRIPCARDS-0
   assert.equal(stopLabel(SIARGAO, TODAY), "I'M HERE");
   assert.equal(stopStatus(SIARGAO, '2026-10-21'), 'next');
   assert.equal(stopStatus(SIARGAO, '2027-06-01'), 'now', 'an open stay (end null) is current from its start on');
-  // The live trip, every day from Jul 1 to Dec 10: exactly one stop current — none before the first, none from Dec 11.
+  // The live trip, every day from Jul 1 to Nov 30: exactly one stop current — none before the first, none from Dec 1, the last stop's last day, which is the next stop's. // TIMESTOP-01 (2026-12-05): the log ends at Uluwatu; Jul 1 to Dec 10, none from Dec 11, until Pererenan's row retired
   const current = (d: string) => WAS_HERE.filter((r) => stopStatus(r, d) === 'now').map((r) => r.id);
   let days = 0;
-  for (let d = '2026-07-01'; d < '2026-12-11'; d = nextDay(d), days += 1) assert.equal(current(d).length, 1, `${d}: one stop is current`);
-  assert.equal(days, 163, 'Jul 1 → Dec 10, every day');
-  for (const [d, id] of [['2026-07-01', 'canggu-2026-07'], ['2026-07-30', 'danang-2026-08'], ['2026-10-21', 'bangkok-2026-10-21'], ['2026-10-22', 'siargao-2026'], ['2026-11-05', 'siargao-2026'], ['2026-11-12', 'siargao-2026'], ['2026-11-13', 'cebu-2026-11'], ['2026-11-20', 'uluwatu-2026-11'], ['2026-12-01', 'pererenan-2026-12'], ['2026-12-10', 'pererenan-2026-12']] as const) assert.deepEqual(current(d), [id], d);
+  for (let d = '2026-07-01'; d < '2026-12-01'; d = nextDay(d), days += 1) assert.equal(current(d).length, 1, `${d}: one stop is current`); // TIMESTOP-01 (2026-12-05): the log's last day; '2026-12-11' until then
+  assert.equal(days, 153, 'Jul 1 → Nov 30, every day'); // TIMESTOP-01 (2026-12-05): 163, Jul 1 → Dec 10, until then
+  for (const [d, id] of [['2026-07-01', 'canggu-2026-07'], ['2026-07-30', 'danang-2026-08'], ['2026-10-21', 'bangkok-2026-10-21'], ['2026-10-22', 'siargao-2026'], ['2026-11-05', 'siargao-2026'], ['2026-11-12', 'siargao-2026'], ['2026-11-13', 'cebu-2026-11'], ['2026-11-20', 'uluwatu-2026-11'], ['2026-11-30', 'uluwatu-2026-11']] as const) assert.deepEqual(current(d), [id], d); // TIMESTOP-01 (2026-12-05): Uluwatu's last night is the log's last current day; Pererenan's Dec 1 and Dec 10 until then
   assert.deepEqual(current('2026-06-30'), []);
-  assert.deepEqual(current('2026-12-11'), [], 'after the last stop, none');
+  assert.deepEqual(current('2026-12-01'), [], 'after the last stop, none — its last day is the next stop\'s'); // TIMESTOP-01 (2026-12-05): Dec 1, the log's last end; '2026-12-11' until then
   assert.equal(stayWords(SIARGAO), 'Since Oct 22, 2026');
   assert.equal(stayWords(row('siargao-2026')), 'Oct 22 – Nov 13, 2026');
   assert.equal(stayWords(LISBON), 'Sep 1–20, 2026');
@@ -368,7 +368,7 @@ test('T3 the event words left with "What was on" (BLOG-FORMAT-01, 2026-12-05): n
 
 // ── T4 · THE SECTION, RENDERED ───────────────────────────────────────────────
 
-test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11-10); ten cards Canggu → Pererenan in one row that scrolls sideways, Stop 1 … Stop 10; ten photos (nine until HOME-LIVE-01, 2026-12-05), each inside the link to its stop\'s page; every card\'s three costs on one line each and its "Read the post →"; no label once he has left — and nothing else on any card: no post block, no event block, no line, no pills, no sections, no strip link', () => {
+test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11-10); nine cards Canggu → Uluwatu in one row that scrolls sideways, Stop 1 … Stop 9; nine photos (TIMESTOP-01, 2026-12-05: ten cards and ten photos until Pererenan\'s row retired; nine photos until HOME-LIVE-01, 2026-12-05), each inside the link to its stop\'s page; every card\'s three costs on one line each and its "Read the post →"; no label once he has left — and nothing else on any card: no post block, no event block, no line, no pills, no sections, no strip link', () => {
   const html = render();
   assert.equal(MY_TRIP_ANCHOR, 'my-trip');
   assert.match(html, /<section id="my-trip" aria-label="My trip"/);
@@ -396,7 +396,7 @@ test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11
   // TRIPCARDS-03: "Stop n" is the stop line's first span (until then the line's own text: /data-was-here-stop="(\d+)">([^<]*)</g).
   assert.deepEqual([...html.matchAll(/data-was-here-stop="(\d+)"><span>([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]), TRIP.map((_, i) => [String(i + 1), `Stop ${i + 1}`]));
   // TRIPPHOTO-01 … 07; TRIPCARDS-01: every photo inside a link to its stop's page that stays out of the tab order.
-  assert.equal((html.match(/<img /g) ?? []).length, 10, 'ten photos on the act — every stop (TRIPPHOTO-01 … 09, and Cebu\'s)'); // HOME-LIVE-01 (2026-12-05): Cebu's is the tenth. Until then: 9, 'nine photos on the act — every stop but Cebu (TRIPPHOTO-01 … 09)'
+  assert.equal((html.match(/<img /g) ?? []).length, 9, 'nine photos on the act — every stop (TRIPPHOTO-01 … 08, and Cebu\'s)'); // HOME-LIVE-01 (2026-12-05): Cebu's is the tenth. Until then: 9, 'nine photos on the act — every stop but Cebu (TRIPPHOTO-01 … 09)' // TIMESTOP-01 (2026-12-05): Pererenan's photo left the act with its row; 10, '… (TRIPPHOTO-01 … 09, and Cebu's)' until then
   for (const id of WITH_PHOTO) {
     const image = row(id).image!;
     // TRIPCARDS-03 (2026-11-12): the photo WHOLE — its link is the frame (the port's .ts-story-card__photo, 3 : 2) and holds the img alone,
@@ -414,16 +414,16 @@ test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11
     assert.match(card, new RegExp(`<a href="/my-trip/${id}" class="[^"]*" data-was-here-post-link="true">${esc(READ_THE_POST)}</a>`), `${id}: its page`);
     assert.ok(pos(card, 'data-was-here-stop=') < pos(card, 'data-was-here-costs=') && pos(card, 'data-was-here-costs=') < pos(card, 'data-was-here-post-link'), `${id}: stop → costs → the link`);
   }
-  assert.equal((html.match(/data-was-here-post-link=/g) ?? []).length, 10, 'one "Read the post →" per card');
+  assert.equal((html.match(/data-was-here-post-link=/g) ?? []).length, 9, 'one "Read the post →" per card'); // TIMESTOP-01 (2026-12-05): nine cards — Pererenan's left with its row; 10 until then
   assert.deepEqual(costsOfCard(html, 'canggu-2026-07'), ['The Daun · $708.14', 'Nyoman Motorbike (Nmax) · $131.79', 'China Air · $837.20'], 'Alex: drop "Rental" so it stays on one line');
   assert.deepEqual(costsOfCard(html, 'bangkok-2026-10-21'), ['Eleven Bangkok Sukhumvit 11 · $43.98', 'n/a', 'Vietjet · $47.20']);
   assert.deepEqual(costsOfCard(html, 'danang-2026-08'), ['Sky Village Đà Nẵng · $980.73', 'n/a', 'Vietjet · $176.10']);
   assert.deepEqual(costsOfCard(html, 'bangkok-2026-09'), ['Premier Thonglor · $1,007.72', 'n/a', 'Thai Vietjet · $149.90']);
   assert.deepEqual(costsOfCard(html, 'siargao-2026'), ['Rodeo Sun Hotel · $638.24', 'Kook Moto Rental (Fazzio) · $63.53', 'Philippine Airlines · $260.50']);
   assert.deepEqual(costsOfCard(html, 'cebu-2026-11'), ['The Noble Cebu · $217.26', 'not in my log yet', 'Philippine Airlines · $104.05']);
-  assert.deepEqual(costsOfCard(html, 'pererenan-2026-12'), ['Anaya Boutique Hotel · $285.90', 'not in my log yet', 'not in my log yet']);
+  // Pererenan's card left the typed row with its stop // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; its card's three costs stood here until then
   // TRIPCARDS-01: the label from the server's day — none once he has left, I'M HERE while there, COMING UP before.
-  assert.deepEqual(TRIP.map((id) => labelOf(cardOf(html, id))), [null, null, null, null, null, null, 'I&#x27;M HERE', 'COMING UP', 'COMING UP', 'COMING UP']);
+  assert.deepEqual(TRIP.map((id) => labelOf(cardOf(html, id))), [null, null, null, null, null, null, 'I&#x27;M HERE', 'COMING UP', 'COMING UP']); // TIMESTOP-01 (2026-12-05): nine cards; a fourth 'COMING UP', Pererenan's, until then
   assert.doesNotMatch(html, /I WAS HERE/);
   const canggu = cardOf(html, 'canggu-2026-07');
   // TRIPCARDS-03 (2026-11-12): "the city, the country" — each its own line (until then one <h3>: />Canggu, Bali, Indonesia</).
@@ -462,7 +462,7 @@ test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11
   }
   // TRIPCARDS-03 (2026-11-12): the city and the country each their own line; "Stop n" the stop line's first span. Until then the
   // place was one <h3> ('Cebu, Philippines', 'Uluwatu, Bali, Indonesia', 'Pererenan Beach, Bali, Indonesia') and the stop's text the line's own.
-  for (const [id, city, country, stay, n] of [['cebu-2026-11', 'Cebu', 'Philippines', 'Nov 13–20, 2026', 8], ['uluwatu-2026-11', 'Uluwatu, Bali', 'Indonesia', 'Nov 20 – Dec 1, 2026', 9], ['pererenan-2026-12', 'Pererenan Beach, Bali', 'Indonesia', 'Dec 1–11, 2026', 10]] as const) {
+  for (const [id, city, country, stay, n] of [['cebu-2026-11', 'Cebu', 'Philippines', 'Nov 13–20, 2026', 8], ['uluwatu-2026-11', 'Uluwatu, Bali', 'Indonesia', 'Nov 20 – Dec 1, 2026', 9]] as const) { // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; its card closed the list until then
     const card = cardOf(html, id);
     assert.ok(card.includes(`>${city}</h3><p class="ts-story-card__country">${country}</p>`), `${id}: ${city}, ${country}`);
     assert.ok(card.includes(`data-was-here-stay="true">${stay}<`), `${id}: ${stay}`);

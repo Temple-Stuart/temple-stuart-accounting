@@ -442,7 +442,7 @@ test('T3 the footer\'s stylesheet in globals.css is the reference\'s, declaratio
 
 // ── T4 · THE MARKUP ──────────────────────────────────────────────────────────
 
-test('T4 the footer\'s render, its three folds set aside (HOME-PHONE-01), is the reference\'s footer, token for token, but for the crest\'s src and the three doors HOME-PAGES-01 moved; every class the port rules is worn, and every class worn is ruled (HOME-PHONE-01: "but the two the reference draws without a rule" until then)', () => {
+test('T4 the footer\'s render, its three folds set aside (HOME-PHONE-01), is the reference\'s footer, token for token, but for the crest\'s src, the three doors HOME-PAGES-01 moved and the story list\'s Stop 10 link (TIMESTOP-01, 2026-12-05); every class the port rules is worn, and every class worn is ruled (HOME-PHONE-01: "but the two the reference draws without a rule" until then)', () => { // TIMESTOP-01 (2026-12-05): the reference's Stop 10 link is set aside — the footer lists the log, which ends at Stop 9
   const reference = tokensOf(referenceFooter(), true);
   const marks = reference.filter((t) => t.startsWith('<img '));
   assert.deepEqual(marks, [`<img alt="" class="ts-ft-brand__mark" src="${REFERENCE_MARK}">`], 'the reference\'s one image: the crest, read from its place in the repo');
@@ -474,8 +474,8 @@ test('T4 the footer\'s render, its three folds set aside (HOME-PHONE-01), is the
   // fold is set aside here (foldsAside, above), and homePhone01.test.ts holds the whole render, folds and all, against design-refs/home-phone-01.
   // Until then app was the render's every token: tokensOf(html, false).
   const app = foldsAside(tokensOf(html, false));
-  assert.deepEqual(app, asBuilt, 'the footer is the reference\'s, but for the crest\'s src and the three doors HOME-PAGES-01 moved');
-  assert.equal(app.filter((t, i) => t !== reference[i]).length, 1 + MOVED.length, 'four tokens differ from the reference, and no fifth');
+  const stop10At = asBuilt.indexOf('<a class="ts-ft-link" href="/my-trip/pererenan-2026-12">'); const stop10End = asBuilt.indexOf('</li>', stop10At); assert.ok(stop10At > 0 && asBuilt[stop10At - 1] === '<li>' && asBuilt.slice(stop10At, stop10End).includes('#text "Stop 10"'), 'the reference draws Stop 10, Pererenan, in its story list'); const lessStop10 = (tokens: readonly string[]): string[] => [...tokens.slice(0, stop10At - 1), ...tokens.slice(stop10End + 1)]; assert.deepEqual(app, lessStop10(asBuilt), 'the footer is the reference\'s, but for the crest\'s src, the three doors HOME-PAGES-01 moved and the story list\'s Stop 10 link'); // TIMESTOP-01 (2026-12-05): the reference's Stop 10 <li> is set aside, whole — the log ends at Stop 9; `assert.deepEqual(app, asBuilt, …)` until then
+  assert.equal(app.filter((t, i) => t !== lessStop10(reference)[i]).length, 1 + MOVED.length, 'four tokens differ from the reference less its Stop 10 link, and no fifth'); // TIMESTOP-01 (2026-12-05): read against the reference less its Stop 10 link; `t !== reference[i]` until then
   assert.ok(app.length > 250, `the render was read (${app.length} tokens)`);
   // the classes: what the port rules is worn; what is worn is ruled
   const ruled = new Set(declarations(portCss()).flatMap((d) => d.split(' | ')[1].match(/\.ts-[\w-]+/g) ?? []).map((c) => c.slice(1)));
@@ -641,7 +641,7 @@ test('T6 every word from its home, none typed twice: the columns\' from footerWo
 
 test('T7 storyLinkParts splits every footerStoryLinks label into its stop and its place, and refuses by name (FooterStoryLabelError), naming the label, one with no " | " or with two', () => {
   const links = footerStoryLinks(WAS_HERE);
-  assert.ok(links.length > 10, `the labels were read (${links.length})`);
+  assert.ok(links.length > 9, `the labels were read (${links.length})`); // TIMESTOP-01 (2026-12-05): Stop 0 and nine stops, ten labels; > 10 until then
   for (const link of links) {
     const { stop, place } = storyLinkParts(link.label);
     assert.equal(`${stop} | ${place}`, link.label, `${link.label}: the stop and the place, and nothing lost`);
