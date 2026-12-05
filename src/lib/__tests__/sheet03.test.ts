@@ -117,7 +117,7 @@ const read = (over: Partial<typeof DRAFT>) => expenseInput({ ...DRAFT, ...over }
 // ── PART 1 · T1 THE THIRTY COLUMNS ───────────────────────────────────────────
 
 test('P1-T1 thirty columns: COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET — three VALUE columns and a MONEY one, each with its filter; COVERS FROM and COVERS TO typed plan cells, DAYS and DAILY COST worked out in their own words', () => {
-  assert.equal(LEDGER_COLUMNS.length, 33); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then
+  assert.equal(LEDGER_COLUMNS.length, 34); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then
   assert.deepEqual(LEDGER_COLUMNS.slice(LEDGER_COLUMNS.indexOf('budget'), LEDGER_COLUMNS.indexOf('budget') + 6), ['budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual']);
   assert.deepEqual(FOUR.map(headWordOf), ['COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST']);
   assert.deepEqual(LEDGER_HEAD_WORDS.slice(23, 29), ['BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL']); // VIA-01 (2026-11-30): BOOKED VIA and its tag before them — slice(20, 26) until then · PLANWHY-01 (2026-12-04): WHY before them — slice(22, 28) until then
@@ -404,7 +404,7 @@ test('P2-T2 a booking is placed as a new one-off by "+ expense"’s rule — END
   // Past its time: recorded went with its Total (USD), as any one-off of the paste is.
   const late = one(STAY, UNDER_TRAVEL, { ...PASTE_CONTEXT, now: new Date('2027-07-10T12:00:00.000Z') });
   if (late.kind !== 'oneOff') return assert.fail(`placed as ${late.kind}`);
-  assert.deepEqual([late.happened, late.values.actualCents, late.budgetCents], [{ kind: 'went', cents: 10000, items: null, notes: null }, 10000, 10000]);
+  assert.deepEqual([late.happened, late.values.actualCents, late.budgetCents], [{ kind: 'went', cents: 10000, items: null, notes: null, what: null }, 10000, 10000]); // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   assert.equal(countsWords([stay, rental]), '2 rows read · 0 on a plan · 2 one-offs (2 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them', 'a booking is counted as a one-off');
 });
 

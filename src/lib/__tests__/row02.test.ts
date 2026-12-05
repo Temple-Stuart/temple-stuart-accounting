@@ -820,7 +820,7 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   assert.match(s, /const shown = sortRows\(applyColumnFilters\(rows, filters\), sort\);\n\s*const totals = ledgerTotals\(shown\);\n/, 'the other figures: the rows shown, as they were');
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
   assert.ok(tfoot.includes('<td className={`${money} ${total.cents === null ? BLANK_CLASS : \'\'}`} title={total.line === null ? undefined : total.line} data-ledger-total-budget>{budgetCellWords(total.cents)}</td>')); // BOX-01 (2026-12-02): and its title, the words — no title until then
-  assert.ok(!tfoot.includes('data-ledger-bookings-line') && /data-ledger-total-notes \/>\n\s*<\/tr>\n\s*$/.test(tfoot), 'no line beneath the TOTAL row — its words are TOTAL BUDGET’s title'); // BOX-01 (2026-12-02): the line beneath the TOTAL row, every column wide, until then
+  assert.ok(!tfoot.includes('data-ledger-bookings-line') && /data-ledger-total-notes \/>\n\s*<td className=\{cell\} data-ledger-total-what \/>[^\n]*\n\s*<\/tr>\n\s*$/.test(tfoot), 'no line beneath the TOTAL row — its words are TOTAL BUDGET’s title'); // BOX-01 (2026-12-02): the line beneath the TOTAL row, every column wide, until then // RECWHAT-01 (2026-12-05): the row's last cell stands under WHAT, after NOTES'
   assert.equal((s.match(/totalBudgetOf\(/g) ?? []).length, 1);
   assert.ok(comments(SECTION).includes("BUDGET's sum counts a booking by its days in the period (ledger.ts totalBudgetOf)"));
 });

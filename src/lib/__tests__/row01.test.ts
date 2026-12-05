@@ -98,7 +98,7 @@ const VENDORS: LedgerVendorRow[] = [
   { id: 'pv-swim', routine_id: 'swim', step_id: null, task_id: null, occurrence_at: new Date(at(FRI, '06:00')), items: null, vendor: { id: 'v-lane', vendor_name: 'Lane Club', entity_id: 'P', instagram_tag: null }, booked_via_id: null, booked_via: null, why: null, routine: { name: 'Pool Swim', timezone: NBO }, step: null, task: null }, // VIA-01 (2026-11-30): booked direct — no booked via
 ];
 const record = (over: Partial<StopRecordRow> & { id: string; kind: StopRecordRow['kind']; target_id: string; occurrence_at: string }): StopRecordRow => ({
-  outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null, ...over,
+  outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...over, // RECWHAT-01 (2026-12-05): and its what — none here
 });
 const stop = (routineId: string, routineName: string, r: StopRecordRow): LedgerRecordInput => ({ record: r, routineId, routineName, zone: NBO, role: 'place', activity: null, timeOfDay: null, durationMinutes: null });
 const RECORDS: LedgerRecordInput[] = [

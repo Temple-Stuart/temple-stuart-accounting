@@ -97,7 +97,7 @@ const gym = routine({ id: GYM_ID, name: 'Gym', location: 'Fitness First', schedu
 const input = (over: Partial<DayCardInput> = {}): DayCardInput => ({ day: DAY, entries: [], lines: [], notPlaced: [], items: [], viewerZone: BKK, records: null, travel: null, marks: null, ...over });
 
 const record = (over: Partial<StopRecordRow> & { kind: StopRecordRow['kind']; target_id: string; occurrence_at: string }): StopRecordRow => ({
-  id: `rec-${over.target_id}`, outcome: 'done', done_at: null, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null, ...over,
+  id: `rec-${over.target_id}`, outcome: 'done', done_at: null, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...over, // RECWHAT-01 (2026-12-05): and its what — none here
 });
 /** Coffee, done 07:41 Bangkok (11 min late), $12 against a $10 plan, four stars. */
 const coffeeDone = record({ kind: 'routine_line', target_id: STEP_ID, occurrence_at: AT, done_at: '2026-10-11T00:41:00.000Z', actual_cents: 1200, rating: 4, note: 'the oat milk', actual_minutes: 42 });
@@ -109,7 +109,7 @@ test('T1 stopInput: the kind, the id, the instant, the outcome; done_at when don
   const base = { kind: 'routine_line', id: STEP_ID, instant: AT, outcome: 'done', done_at: '2026-10-11T00:41:00.000Z' };
   const ok = stopInput({ ...base, actual_cents: 1200, rating: 4, note: '  the  oat milk ', actual_minutes: 42 }, NOW);
   assert.ok(ok.ok);
-  assert.deepEqual(ok.value, { kind: 'routine_line', id: STEP_ID, instant: new Date(AT), outcome: 'done', doneAt: new Date('2026-10-11T00:41:00.000Z'), actualCents: 1200, rating: 4, note: 'the oat milk', notes: null, actualMinutes: 42 }); // TIMESHEET-04b (2026-11-27): the values say their notes — null, the body names none
+  assert.deepEqual(ok.value, { kind: 'routine_line', id: STEP_ID, instant: new Date(AT), outcome: 'done', doneAt: new Date('2026-10-11T00:41:00.000Z'), actualCents: 1200, rating: 4, note: 'the oat milk', notes: null, what: null, actualMinutes: 42 }); // TIMESHEET-04b (2026-11-27): the values say their notes — null, the body names none // RECWHAT-01 (2026-12-05): the value says its what, after its notes — null: the body names none
   const bare = stopInput(base, NOW);
   assert.ok(bare.ok);
   assert.deepEqual([bare.value.actualCents, bare.value.rating, bare.value.note, bare.value.actualMinutes], [null, null, null, null], 'absent is null — never 0, never ""');
@@ -182,8 +182,8 @@ test('T1 stopInput: the kind, the id, the instant, the outcome; done_at when don
 });
 
 test('T1 rows, keys, the plan columns, unchanged, the window', () => {
-  const db = { id: 'r1', routine_id: null, step_id: STEP_ID, occurrence_at: new Date(AT), outcome: 'done', done_at: new Date('2026-10-11T00:41:00.000Z'), actual_cents: 1200, rating: 4, note: 'the oat milk', notes: null, actual_minutes: 42 };
-  assert.deepEqual(stopRecordRowOf(db), { id: 'r1', kind: 'routine_line', target_id: STEP_ID, occurrence_at: AT, outcome: 'done', done_at: '2026-10-11T00:41:00.000Z', actual_cents: 1200, rating: 4, note: 'the oat milk', notes: null, actual_minutes: 42 }); // TIMESHEET-04b (2026-11-27): the row carries the record's notes, after its note — null here; the ten fields without it until then
+  const db = { id: 'r1', routine_id: null, step_id: STEP_ID, occurrence_at: new Date(AT), outcome: 'done', done_at: new Date('2026-10-11T00:41:00.000Z'), actual_cents: 1200, rating: 4, note: 'the oat milk', notes: null, what: null, actual_minutes: 42 }; // RECWHAT-01 (2026-12-05): the database's row holds a what — none here
+  assert.deepEqual(stopRecordRowOf(db), { id: 'r1', kind: 'routine_line', target_id: STEP_ID, occurrence_at: AT, outcome: 'done', done_at: '2026-10-11T00:41:00.000Z', actual_cents: 1200, rating: 4, note: 'the oat milk', notes: null, what: null, actual_minutes: 42 }); // RECWHAT-01 (2026-12-05): and the record's what, after its notes — null here; the eleven fields without it until then · TIMESHEET-04b (2026-11-27): the row carries the record's notes, after its note — null here; the ten fields without it until then
   assert.equal(stopRecordRowOf({ ...db, step_id: null, routine_id: GYM_ID, outcome: 'skipped', done_at: null }).kind, 'routine');
   assert.throws(() => stopRecordRowOf({ ...db, routine_id: GYM_ID }), /names two plans/, 'both columns set is the database’s error');
   assert.throws(() => stopRecordRowOf({ ...db, step_id: null }), /names no plan/);
@@ -466,47 +466,47 @@ test('T4 the migration: the table with its CHECKs, three cascades, two partial u
   // ROUTINE-02b (2026-10-18): one more audit-type migration followed (the newest); the order below moved by one.
   // DOCUMENTS-02 (Alex, 2026-10-30): the reconciliation's supersession — the newest; every position above moved by one.
   // HOME-SERVICES-02 (2026-11-16): its migration, 20261116132400_home_services_02_answers (proposals gains answers), is the newest now — every position read from the end below moved by one, and a message that says "the newest" names the one before it.
-  // TIMESHEET-04a (2026-11-27): its migration, 20261127160000_timesheet_04_tag_items_notes (three columns — a vendor's Instagram tag, a plan's planned items, a stop's notes), is the newest now — every position read from the end below moved by one more. COALEVELS-01 (2026-11-27): and its migration, 20261127230000_coa_levels_01_sub_accounts_location (a table of the chart's sub-accounts, and a routine's Location), is the newest now — every position moved by one more again. ROW-01 (2026-11-29): and its migration, 20261129100000_row_01_removed_days (a routine's removed days), is the newest now — every position moved by one more again. SHEET-02c (2026-11-29): and its migration, 20261129130000_sheet_02c_time_window (the time-window CHECK replaced), is the newest now — every position moved by one more again. SHEET-03 (2026-11-29): and its migration, 20261129150000_sheet_03_covers (a booking's days and their CHECK), is the newest now — every position moved by one more again. ROWPLACE-01 (2026-11-30): and its migration, 20261130120000_rowplace_01_routine_place (a routine's own place, its CHECK and its labelled backfill), is the newest now — every position moved by one more again. ITEMS-01 (2026-12-01): and its migration, 20261201120000_items_01_line_items (a line's own ITEMS, its CHECK and its two triggers), is the newest now — every position moved by one more again. VIA-01 (2026-11-30): and its migration, 20261201130000_via_01_booked_via (a vendor row's booked via — its RESTRICT, its CHECK and its index), is the newest now — every position moved by one more again. PLANWHY-01 (2026-12-04): and its migration, 20261204120000_why_01_plan_why (a vendor row's why — its column and its CHECK), is the newest now — every position moved by one more again.
-  assert.equal(dirs[dirs.length - 34], MIGRATION_DIR, 'the migration six before the newest (ROLE-01, JOURNAL-01, JOURNAL-02, TASKS-ONE-02, then RETRO-01, ROUTINE-02b followed)');
-  assert.equal(dirs[dirs.length - 33], '20261013030000_role_01_routine_role');
-  assert.equal(dirs[dirs.length - 32], '20261013120000_journal_01_day_journals');
-  assert.equal(dirs[dirs.length - 31], '20261013200000_journal_02_the_simple_journal');
-  assert.equal(dirs[dirs.length - 30], '20261014090000_tasks_one_02_completion_audit_types');
-  assert.equal(dirs[dirs.length - 29], '20261016120000_retro_01_stop_moved_audit_type', 'the migration before the newest (ROUTINE-02b followed)');
+  // TIMESHEET-04a (2026-11-27): its migration, 20261127160000_timesheet_04_tag_items_notes (three columns — a vendor's Instagram tag, a plan's planned items, a stop's notes), is the newest now — every position read from the end below moved by one more. COALEVELS-01 (2026-11-27): and its migration, 20261127230000_coa_levels_01_sub_accounts_location (a table of the chart's sub-accounts, and a routine's Location), is the newest now — every position moved by one more again. ROW-01 (2026-11-29): and its migration, 20261129100000_row_01_removed_days (a routine's removed days), is the newest now — every position moved by one more again. SHEET-02c (2026-11-29): and its migration, 20261129130000_sheet_02c_time_window (the time-window CHECK replaced), is the newest now — every position moved by one more again. SHEET-03 (2026-11-29): and its migration, 20261129150000_sheet_03_covers (a booking's days and their CHECK), is the newest now — every position moved by one more again. ROWPLACE-01 (2026-11-30): and its migration, 20261130120000_rowplace_01_routine_place (a routine's own place, its CHECK and its labelled backfill), is the newest now — every position moved by one more again. ITEMS-01 (2026-12-01): and its migration, 20261201120000_items_01_line_items (a line's own ITEMS, its CHECK and its two triggers), is the newest now — every position moved by one more again. VIA-01 (2026-11-30): and its migration, 20261201130000_via_01_booked_via (a vendor row's booked via — its RESTRICT, its CHECK and its index), is the newest now — every position moved by one more again. PLANWHY-01 (2026-12-04): and its migration, 20261204120000_why_01_plan_why (a vendor row's why — its column and its CHECK), is the newest now — every position moved by one more again. RECWHAT-01 (2026-12-05): and its migration, 20261205120000_recwhat_01_record_what (a stop record's what — what got done there — and its CHECK), is the newest now — every position moved by one more again.
+  assert.equal(dirs[dirs.length - 35], MIGRATION_DIR, 'the migration six before the newest (ROLE-01, JOURNAL-01, JOURNAL-02, TASKS-ONE-02, then RETRO-01, ROUTINE-02b followed)');
+  assert.equal(dirs[dirs.length - 34], '20261013030000_role_01_routine_role');
+  assert.equal(dirs[dirs.length - 33], '20261013120000_journal_01_day_journals');
+  assert.equal(dirs[dirs.length - 32], '20261013200000_journal_02_the_simple_journal');
+  assert.equal(dirs[dirs.length - 31], '20261014090000_tasks_one_02_completion_audit_types');
+  assert.equal(dirs[dirs.length - 30], '20261016120000_retro_01_stop_moved_audit_type', 'the migration before the newest (ROUTINE-02b followed)');
   // MOVE-01 (2026-10-19): one more audit-type migration followed (the newest); the order below moved by one.
-  assert.equal(dirs[dirs.length - 28], '20261018120000_routine_02b_rekeyed_audit_type', 'the migration before the newest (MOVE-01 followed)');
+  assert.equal(dirs[dirs.length - 29], '20261018120000_routine_02b_rekeyed_audit_type', 'the migration before the newest (MOVE-01 followed)');
   // JOURNAL-04 (2026-10-19): the evening answers' migration followed (the newest); the order below moved by one.
-  assert.equal(dirs[dirs.length - 27], '20261019090000_move_01_moved_audit_type', 'the migration before the newest (JOURNAL-04 followed)');
-  assert.equal(dirs[dirs.length - 26], '20261019210000_journal_04_evening_answers', 'the migration before the newest (LEDGER-03 followed)');
+  assert.equal(dirs[dirs.length - 28], '20261019090000_move_01_moved_audit_type', 'the migration before the newest (JOURNAL-04 followed)');
+  assert.equal(dirs[dirs.length - 27], '20261019210000_journal_04_evening_answers', 'the migration before the newest (LEDGER-03 followed)');
   // LEDGER-03 (Alex, 2026-10-19): two audit values for the planned-item link — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 25], '20261019230000_ledger_03_planned_item_link_audit', 'the migration before the newest (BACKLOG-01 followed)');
+  assert.equal(dirs[dirs.length - 26], '20261019230000_ledger_03_planned_item_link_audit', 'the migration before the newest (BACKLOG-01 followed)');
   // BACKLOG-01 (Alex, 2026-10-20): the capture's columns and the four statuses — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 24], '20261020120000_backlog_01_capture', 'the migration before the newest (BACKLOG-01b followed)');
+  assert.equal(dirs[dirs.length - 25], '20261020120000_backlog_01_capture', 'the migration before the newest (BACKLOG-01b followed)');
   // BACKLOG-01b (Alex, 2026-10-20): the brief's three columns — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 23], '20261020140000_backlog_01b_brief', 'the migration before the newest (JOURNAL-06 followed)');
+  assert.equal(dirs[dirs.length - 24], '20261020140000_backlog_01b_brief', 'the migration before the newest (JOURNAL-06 followed)');
   // JOURNAL-06 (Alex, 2026-10-20): the evening's five columns, the two CHECKs re-made — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 22], '20261020150000_journal_06_reflection', 'the migration before the newest (BACKLOG-02 followed)');
+  assert.equal(dirs[dirs.length - 23], '20261020150000_journal_06_reflection', 'the migration before the newest (BACKLOG-02 followed)');
   // BACKLOG-02 (Alex, 2026-10-20): the reorder route's one audit value — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 21], '20261020160000_backlog_02_reranked', 'the migration before the newest (DOCUMENTS-01 followed)');
+  assert.equal(dirs[dirs.length - 22], '20261020160000_backlog_02_reranked', 'the migration before the newest (DOCUMENTS-01 followed)');
   // DOCUMENTS-01 (Alex, 2026-10-28): source_documents, the receipt on its posting — the newest; every position above moved by one.
-  assert.equal(dirs[dirs.length - 20], '20261028120000_documents_01_source_documents', 'the migration before the newest (DOCUMENTS-02 followed)');
-  assert.equal(dirs[dirs.length - 19], '20261030120000_documents_02_reconciliation_supersession', 'the migration before the newest (FX-01 followed)');
+  assert.equal(dirs[dirs.length - 21], '20261028120000_documents_01_source_documents', 'the migration before the newest (DOCUMENTS-02 followed)');
+  assert.equal(dirs[dirs.length - 20], '20261030120000_documents_02_reconciliation_supersession', 'the migration before the newest (FX-01 followed)');
   // FX-01 (2026-10-30): the transactions currency migration followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 18], '20261030150000_fx_01_transactions_currency', 'the migration before the newest (TRAVEL-02b followed)');
+  assert.equal(dirs[dirs.length - 19], '20261030150000_fx_01_transactions_currency', 'the migration before the newest (TRAVEL-02b followed)');
   // TRAVEL-02b (2026-11-03): travel_expenses and the sixth link kind followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 17], '20261103120000_travel_02b_travel_expenses', 'the migration before the newest (TRAVEL-02c followed)');
+  assert.equal(dirs[dirs.length - 18], '20261103120000_travel_02b_travel_expenses', 'the migration before the newest (TRAVEL-02c followed)');
   // TRAVEL-02c (2026-11-03): living_baselines and the seventh link kind followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 16], '20261103200000_travel_02c_stay_link_living_baselines', 'the migration before the newest (ONE-FORM-01 followed)');
+  assert.equal(dirs[dirs.length - 17], '20261103200000_travel_02c_stay_link_living_baselines', 'the migration before the newest (ONE-FORM-01 followed)');
   // ONE-FORM-01 (2026-11-06): the sixth need, 'close', followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 15], '20261106120000_one_form_01_close_need', 'the migration before the newest (CRM-01a followed)');
+  assert.equal(dirs[dirs.length - 16], '20261106120000_one_form_01_close_need', 'the migration before the newest (CRM-01a followed)');
   // CRM-01a (2026-11-07): crm_contacts, the CRM's working table, followed — every pin above moved by one.
-  assert.equal(dirs[dirs.length - 14], '20261106150000_crm_01a_crm_contacts', 'right before CRM-02\'s');
+  assert.equal(dirs[dirs.length - 15], '20261106150000_crm_01a_crm_contacts', 'right before CRM-02\'s');
   // CRM-02 (2026-11-07): crm_forms and crm_form_submissions, the intake form's two tables, followed — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 13], '20261107212000_crm_02_intake_forms', 'right before SERVICES-01\'s');
+  assert.equal(dirs[dirs.length - 14], '20261107212000_crm_02_intake_forms', 'right before SERVICES-01\'s');
   // SERVICES-01 (2026-11-08): proposals_need_chk gains 'bookkeeping' — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 12], '20261108111500_services_01_bookkeeping_need', 'right before CASH-02a\'s');
+  assert.equal(dirs[dirs.length - 13], '20261108111500_services_01_bookkeeping_need', 'right before CASH-02a\'s');
   // CASH-02a (2026-11-08): travel_expenses gains paid_with — every pin above moved by one more.
-  assert.equal(dirs[dirs.length - 11], '20261108120000_cash_02a_paid_with', 'the newest migration');
+  assert.equal(dirs[dirs.length - 12], '20261108120000_cash_02a_paid_with', 'the newest migration');
   assert.ok(MIGRATION_DIR.slice(0, 14) > '20261012090000', 'after STAY-01’s');
 });
 
@@ -597,7 +597,7 @@ test('T5 the routes: the caller proven, the day placed by each routine’s zone;
   let at = -1;
   for (const stepText of order) { const i = post.indexOf(stepText); assert.ok(i > at, `POST: ${stepText} comes after the step before it (at ${i}, previous ${at})`); at = i; }
   assert.match(post, /data: \{ user_id: user\.id, routine_id: plan\.routine_id, step_id: plan\.step_id, occurrence_at: v\.instant, \.\.\.data \}/, 'the write is the rule’s answer at the plan’s address');
-  assert.match(post, /const data = \{ outcome: v\.outcome, done_at: v\.doneAt, actual_cents: v\.actualCents, rating: v\.rating, note: v\.note, notes: v\.notes, actual_minutes: v\.actualMinutes \};/); // TIMESHEET-04b (2026-11-27): the record's notes ride with the record, after the note — the line without "notes: v.notes" until then
+  assert.match(post, /const data = \{ outcome: v\.outcome, done_at: v\.doneAt, actual_cents: v\.actualCents, rating: v\.rating, note: v\.note, notes: v\.notes, what: v\.what, actual_minutes: v\.actualMinutes \};/); // TIMESHEET-04b (2026-11-27): the record's notes ride with the record, after the note — the line without "notes: v.notes" until then // RECWHAT-01 (2026-12-05): the POST's data carries the what, beside the notes — the line without it until then
   assert.doesNotMatch(post, /project_task|operations_project_tasks/, 'a task has no record here');
   assert.equal((post.match(/is_active: true/g) ?? []).length, 4, 'the line’s flag, the routine’s flag in both branches, and the active-lines filter');
   assert.equal((post.match(/role: true/g) ?? []).length, 2, 'the routine’s role read in both branches (ROLE-01: an all-day routine takes no record)');
@@ -633,7 +633,7 @@ test('T6 the one writer: POST / DELETE to the stops routes, the answer read as t
   const realFetch = globalThis.fetch;
   let answer: () => Response = () => new Response(JSON.stringify({ record: { id: 'r1' }, changed: true }), { status: 201, headers: { 'content-type': 'application/json' } });
   globalThis.fetch = (async (url: string, init?: RequestInit) => { sent.push({ url, init }); return answer(); }) as typeof fetch;
-  const body = { kind: 'routine_line' as const, id: STEP_ID, instant: AT, outcome: 'done' as const, done_at: '2026-10-11T00:41:00.000Z', actual_cents: 1200, rating: 4, note: 'the oat milk', notes: null, actual_minutes: 42 };
+  const body = { kind: 'routine_line' as const, id: STEP_ID, instant: AT, outcome: 'done' as const, done_at: '2026-10-11T00:41:00.000Z', actual_cents: 1200, rating: 4, note: 'the oat milk', notes: null, what: null, actual_minutes: 42 }; // RECWHAT-01 (2026-12-05): a body says its what — none here
   try {
     assert.deepEqual(await setStopRecord(body), { ok: true });
     answer = () => new Response(JSON.stringify({ error: 'Validation', field: 'instant', message: `no stop at ${AT} — the routine has no stop on ${DAY}` }), { status: 400, headers: { 'content-type': 'application/json' } });

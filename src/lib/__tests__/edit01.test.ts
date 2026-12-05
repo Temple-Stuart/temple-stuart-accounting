@@ -82,7 +82,7 @@ const VENDORS: LedgerVendorRow[] = [
   { id: 'pv-gym', routine_id: 'gym', step_id: null, task_id: null, occurrence_at: null, items: null, vendor: { id: 'v-iron', vendor_name: 'Iron Works', entity_id: 'P', instagram_tag: null }, booked_via_id: null, booked_via: null, why: null, routine: { name: 'Morning Gym', timezone: NBO }, step: null, task: null }, // VIA-01 (2026-11-30): booked direct — no booked via
 ];
 const record = (over: Partial<StopRecordRow> & { id: string; kind: StopRecordRow['kind']; target_id: string; occurrence_at: string }): StopRecordRow => ({
-  outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null, ...over,
+  outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...over, // RECWHAT-01 (2026-12-05): and its what — none here
 });
 const stop = (routineId: string, routineName: string, r: StopRecordRow): LedgerRecordInput => ({ record: r, routineId, routineName, zone: NBO, role: 'place', activity: null, timeOfDay: null, durationMinutes: null });
 const RECORDS: LedgerRecordInput[] = [
@@ -206,7 +206,7 @@ const noop = () => undefined;
 test('E5 the box is ONE renderer — ColumnBox — drawn by the blank row under every column he types and by a cell of the sheet when it opens: one set of words, one data attribute per column; WENT a choice; the blank row draws nothing of its own', () => {
   const f = code(FORM);
   // The blank row: every box is ColumnBox's — handed its draft's box; no input or select of its own but TRIP ENDS.
-  assert.deepEqual([...f.matchAll(/<ColumnBox column="(\w+)"/g)].map((m) => m[1]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes']); // VIA-01 (2026-11-30): BOOKED VIA's and its tag's boxes after INSTAGRAM TAG's · SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column · PLANWHY-01 (2026-12-04): 'why' after 'bookedViaTag'
+  assert.deepEqual([...f.matchAll(/<ColumnBox column="(\w+)"/g)].map((m) => m[1]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes', 'what']); // VIA-01 (2026-11-30): BOOKED VIA's and its tag's boxes after INSTAGRAM TAG's · SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column · PLANWHY-01 (2026-12-04): 'why' after 'bookedViaTag' // RECWHAT-01 (2026-12-05): 'what' after 'notes'
   assert.equal((f.match(/<input\b/g) ?? []).length, 0, 'no input of its own — every box is ColumnBox’s'); // ROWPLACE-01 (2026-11-30): TRIP ENDS's, the one until then, left with the trip line
   assert.equal((f.match(/<select\b|<CoaSelect\b/g) ?? []).length, 0);
   assert.ok(f.includes('<ColumnBox column="vendor" value={vendorTyped} onChange={setVendorTyped} vendors={vendors} listId="ledger-expense-vendors" />'));
@@ -254,7 +254,7 @@ test('E6 the frame: the open cell is React state — one at a time — opened on
   assert.deepEqual(opensWhich(recorded), TYPED_COLUMNS.filter((c) => !(['date', 'book', 'endDate', 'subAccountName', 'coversFrom', 'coversTo', 'bookedVia', 'bookedViaTag', 'why'] as readonly TypedColumn[]).includes(c)), 'PLANWHY-01 (2026-12-04): WHY would write this plan’s every-day vendor row too — refused as BOOKED VIA there is · VIA-01 (2026-11-30): BOOKED VIA would write this plan’s every-day vendor row — refused as ITEMS there is; its tag needs a booked via, and this row has none · ROW-02 (2026-11-30) (PART 2): and START, END, LOCATION, RECURRING, FREQUENCY, CATEGORY and BUDGET — they ask which days; END DATE, ENTITY and its TYPE (its routine’s own name) the whole plan’s, COVERS as it was (every plan cell refused until then) · ROW-01 (2026-11-29): a repeating plan’s recorded row saves its trip’s, its vendor’s and its record’s cells — DATE, its own cells and ENTITY refused, one row is one row (EDIT-02, 2026-11-28: every cell but DATE until then)'); assert.deepEqual(['description', 'vendor', 'instagramTag', 'went', 'stars', 'actual', 'notes'].filter((c) => !opensWhich(recorded).includes(c as TypedColumn)), [], 'a held record: ITEMS is its note; PART 3: its plan repeats — VENDOR and its tag open, the plan’s own cells do not');
   assert.equal(nextOpeningColumn('went'), 'stars'); // EDIT-02 (2026-11-28): every typed cell opens — Tab goes to the next typed column
   assert.equal(nextOpeningColumn('actual'), 'notes');
-  assert.equal(nextOpeningColumn('notes'), null, 'none to the right: it closes');
+  assert.equal(nextOpeningColumn('notes'), 'what'); assert.equal(nextOpeningColumn('what'), null, 'none to the right: it closes'); // RECWHAT-01 (2026-12-05): WHAT is the last typed column — NOTES' Tab walks into it; NOTES closed the walk until then
   // The line beneath: the column's head word, its reach, the keys — and the refusal in red; WENT none asks first.
   assert.match(s, /<tr className="border-t border-border" data-ledger-cell-said=\{row\.key\}>\n\s*<td colSpan=\{LEDGER_COLUMNS\.length\} className=\{cell\}>/);
   assert.ok(s.includes('<span className="font-semibold text-text-primary" data-ledger-cell-head>{headWordOf(open.column)}</span><span data-ledger-cell-reach>{cellReachWords(open.column, editing[row.key], row.day)}</span><span className="text-text-muted" data-ledger-cell-keys>{CELL_KEYS_WORDS}</span>'));
@@ -272,7 +272,7 @@ test('E6 the frame: the open cell is React state — one at a time — opened on
 // ── E7 · THE RECORD'S CELLS (ruling 2.3) ─────────────────────────────────────
 
 test('E7 the record’s cells — WENT, STARS, LOGGED MIN, ACTUAL, NOTES, and ITEMS on a held record — open on a row that takes a record and go through the record form’s own rule and writer: rowDraftOf with the one box replaced, recordInput, setStopRecord; WENT none is a clear, asked first; a row that takes none says why', async () => {
-  assert.deepEqual([...RECORD_CELLS], ['went', 'stars', 'actual', 'notes']); // SHEET-02 (2026-11-29): LOGGED MIN left with its column — the record form still writes it
+  assert.deepEqual([...RECORD_CELLS], ['went', 'stars', 'actual', 'notes', 'what']); // SHEET-02 (2026-11-29): LOGGED MIN left with its column — the record form still writes it // RECWHAT-01 (2026-12-05): WHAT is the record's fifth cell — four until then
   const recorded = rowOf('Morning Gym', THU, true)[0];
   const lunch = rowOf('Lunch', THU, false)[0];
   const dinner = rowOf('Dinner', FRI, false)[0];
@@ -290,7 +290,7 @@ test('E7 the record’s cells — WENT, STARS, LOGGED MIN, ACTUAL, NOTES, and IT
   assert.deepEqual(['went', 'actual', 'description'].map((c) => boxTextOf(lunch, c as TypedColumn, ledger.editing[lunch.key])), ['', '', 'soup and bread']);
   // The draft: the record form's own, the one box replaced.
   assert.deepEqual(recordCellDraft(recorded, takenOf(recorded).held, 'stars', '4'), { ...rowDraftOf(recorded, takenOf(recorded).held), stars: '4' });
-  assert.deepEqual(recordCellDraft(lunch, null, 'actual', '7.50'), { went: 'went', actual: '7.50', stars: '', minutes: '', note: 'soup and bread', notes: '' }, 'a first record, as the form writes one — ITEMS holding what was planned');
+  assert.deepEqual(recordCellDraft(lunch, null, 'actual', '7.50'), { went: 'went', actual: '7.50', stars: '', minutes: '', note: 'soup and bread', notes: '', what: '' }, 'a first record, as the form writes one — ITEMS holding what was planned'); // RECWHAT-01 (2026-12-05): the draft holds a WHAT box — blank with no record
   assert.deepEqual(recordCellDraft(recorded, takenOf(recorded).held, 'went', 'skipped').went, 'skipped');
   assert.deepEqual(recordCellDraft(recorded, takenOf(recorded).held, 'description', 'two sets').note, 'two sets');
   assert.throws(() => recordCellDraft(recorded, takenOf(recorded).held, 'went', ''), /WENT is went or skipped in a record's draft — "" is a clear, asked first/);
@@ -306,7 +306,7 @@ test('E7 the record’s cells — WENT, STARS, LOGGED MIN, ACTUAL, NOTES, and IT
   try {
     g.fetch = async (url: string, init: RequestInit) => { sent.push({ url, method: init.method ?? 'GET', body: init.body === undefined ? null : JSON.parse(String(init.body)) }); return answer(201, { record: {}, changed: true }); };
     assert.deepEqual(await saveRecordCell(lunch, takenOf(lunch), 'actual', '7.50', NOW), { ok: true });
-    assert.deepEqual([...sent], [{ url: '/api/operations/stops', method: 'POST', body: { kind: 'routine_line', id: 'lunch-line', instant: lunch.address.instant, outcome: 'done', done_at: takenOf(lunch).plannedAt, actual_cents: 750, rating: null, note: 'soup and bread', notes: null, actual_minutes: null } }]);
+    assert.deepEqual([...sent], [{ url: '/api/operations/stops', method: 'POST', body: { kind: 'routine_line', id: 'lunch-line', instant: lunch.address.instant, outcome: 'done', done_at: takenOf(lunch).plannedAt, actual_cents: 750, rating: null, note: 'soup and bread', notes: null, what: null, actual_minutes: null } }]); // RECWHAT-01 (2026-12-05): the cell's write says the record's what — null, it holds none
     sent.length = 0;
     assert.deepEqual(await saveRecordCell(recorded, takenOf(recorded), 'stars', '9', NOW), { ok: false, words: starsTypedWords('9') });
     assert.equal(sent.length, 0, 'refused by the rule: nothing sent');
@@ -339,7 +339,7 @@ test('E7 the record’s cells — WENT, STARS, LOGGED MIN, ACTUAL, NOTES, and IT
 // ── E8 · CELLS THAT NEVER OPEN (rulings 2.2, 2.3) ────────────────────────────
 
 test('E8 (re-pointed by EDIT-02 (2026-11-28) — nineteen columns he types and six that never open; fourteen and eleven until then) the columns he types, in the sheet’s order; the ones that never open each say why on hover; every cell of the sheet carries a title, and a typed one its click and its box', () => {
-  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE typed, after START TIME — eighteen until then */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes']); // VIA-01 (2026-11-30): bookedVia and bookedViaTag after instagramTag · SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO typed, after BUDGET · SHEET-02 (2026-11-29): LOGGED MIN left — eighteen · EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined · PLANWHY-01 (2026-12-04): 'why' after 'bookedViaTag'
+  assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE typed, after START TIME — eighteen until then */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes', 'what']); // VIA-01 (2026-11-30): bookedVia and bookedViaTag after instagramTag · SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO typed, after BUDGET · SHEET-02 (2026-11-29): LOGGED MIN left — eighteen · EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined · PLANWHY-01 (2026-12-04): 'why' after 'bookedViaTag' // RECWHAT-01 (2026-12-05): 'what' after 'notes'
   assert.deepEqual(LEDGER_COLUMNS.filter((c) => isTypedColumn(c)), [...TYPED_COLUMNS], 'in the sheet’s order');
   assert.deepEqual(NEVER_OPENS_WORDS, {
     day: 'worked out from START DATE', // EDIT-02 (2026-11-28): the six alone — DATE, CITY, REGION, COUNTRY and ENTITY open · SHEET-02 (2026-11-29): DATE is START DATE

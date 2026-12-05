@@ -38,10 +38,10 @@ test('T1 the tfoot holds one row — TOTAL (data-ledger-total) — and no compon
   const tfoot = tfootOf(code(SECTION));
   assert.equal(count(tfoot, '<tr'), 1, 'one row');
   assert.equal(count(tfoot, 'data-ledger-total>'), 1, 'TOTAL’s');
-  assert.match(tfoot, /data-ledger-total-notes \/>\n\s*<\/tr>\n\s*<\/tfoot>/, 'TOTAL’s row closes the tfoot');
+  assert.match(tfoot, /data-ledger-total-notes \/>\n\s*<td className=\{cell\} data-ledger-total-what \/>[^\n]*\n\s*<\/tr>\n\s*<\/tfoot>/, 'TOTAL’s row closes the tfoot'); // RECWHAT-01 (2026-12-05): the TOTAL row's last cell stands under WHAT, after NOTES' — NOTES' closed the row until then
   const drawing = filesUnder('src/components').filter((f) => code(f).includes('data-ledger-bookings-line'));
   assert.deepEqual(drawing, [], 'no component draws the line');
-  assert.equal(linesOf(SECTION).length, 661, 'the section keeps its length');
+  assert.equal(linesOf(SECTION).length, 664, 'the section’s length'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then
 });
 
 // ── T2 · TOTAL BUDGET'S TITLE ────────────────────────────────────────────────

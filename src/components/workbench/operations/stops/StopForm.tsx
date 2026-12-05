@@ -43,13 +43,20 @@
  * when blank. A record is written whole (the stops POST), so without the box a
  * save from the card would clear them unseen. With none held, no notes box is
  * drawn: the card is not where notes are first typed.
+ *
+ * RECWHAT-01 (Alex, 2026-12-05) — A RECORD'S WHAT RIDES THE SAME WAY. A record may
+ * hold what got done at the stop (stopRecord.ts — up to WHAT_MAX characters,
+ * typed on the time sheet's row). By the notes' own idiom: its box is SHOWN
+ * whenever the held record carries one, and sent with the body, trimmed, null
+ * when blank — so a save from the card never wipes a what nobody saw. With none
+ * held, no what box is drawn: the card is not where a what is first typed.
  */
 
 'use client';
 
 import { useState } from 'react';
 import { centsFromDecimalString } from '@/lib/budget/days';
-import { NEGATIVE_AMOUNT_WORDS, NOTES_MAX, RATING_WORDS, SKIP_REASON_WORDS, WHEN_WORDS, amountWords, clearStopQuestion, minutesTypedWords, timeBoxWords, type StopOutcome } from '@/lib/operations/stopRecord';
+import { NEGATIVE_AMOUNT_WORDS, NOTES_MAX, RATING_WORDS, SKIP_REASON_WORDS, WHAT_MAX, WHEN_WORDS, amountWords, clearStopQuestion, minutesTypedWords, timeBoxWords, type StopOutcome } from '@/lib/operations/stopRecord';
 import { NOTE_PROMPT_WORDS, type StopRole } from '@/lib/operations/stopRole';
 import { JOURNAL_RECORD_WORDS } from '@/lib/operations/journal';
 import { instantToZoned, zonedToInstant } from '@/lib/time';
@@ -72,6 +79,8 @@ interface Draft {
   readonly note: string;
   /** TIMESHEET-04b (2026-11-27): the record's notes — '' with none. */
   readonly notes: string;
+  /** RECWHAT-01 (2026-12-05): the record's what — '' with none. */
+  readonly what: string;
 }
 
 /** Cents as the dollars box shows them: '12.50', '12', '' for none. */
@@ -88,6 +97,7 @@ function draftOf(stop: Stop, day: string): Draft {
     minutes: r === null || r.actual_minutes === null ? '' : String(r.actual_minutes),
     note: r === null || r.note === null ? '' : r.note,
     notes: r === null || r.notes === null ? '' : r.notes,
+    what: r === null || r.what === null ? '' : r.what,
   };
 }
 
@@ -129,6 +139,8 @@ export default function StopForm({ stop, day, viewerZone, onChanged }: { stop: S
     note: asks.note || draft.note !== '',
     // TIMESHEET-04b (2026-11-27): no role asks for notes — the box shows only while the record holds some.
     notes: draft.notes !== '',
+    // RECWHAT-01 (2026-12-05): no role asks for a what — its box shows only while the record holds one.
+    what: draft.what !== '',
   };
 
   /** The body the route reads, or the form's own refusal — nothing guessed. */
@@ -160,9 +172,11 @@ export default function StopForm({ stop, day, viewerZone, onChanged }: { stop: S
     if (d.outcome === 'skipped' && note === '') return { ok: false, message: SKIP_REASON_WORDS };
     // TIMESHEET-04b (2026-11-27): the notes box is on the screen exactly while it holds text, so what is sent is what is shown — trimmed, null when blank.
     const notes = d.notes.trim();
+    // RECWHAT-01 (2026-12-05): the what box, as the notes' — on the screen exactly while it holds text, so what is sent is what is shown: trimmed, null when blank.
+    const what = d.what.trim();
     return {
       ok: true,
-      body: { kind: address.kind, id: address.id, instant: address.instant, outcome: d.outcome, done_at: doneAt, actual_cents: actualCents, rating: shown.rating ? d.rating : null, note: note === '' ? null : note, notes: notes === '' ? null : notes, actual_minutes: actualMinutes },
+      body: { kind: address.kind, id: address.id, instant: address.instant, outcome: d.outcome, done_at: doneAt, actual_cents: actualCents, rating: shown.rating ? d.rating : null, note: note === '' ? null : note, notes: notes === '' ? null : notes, what: what === '' ? null : what, actual_minutes: actualMinutes },
     };
   };
 
@@ -249,6 +263,9 @@ export default function StopForm({ stop, day, viewerZone, onChanged }: { stop: S
         )}
         {shown.notes && (
           <input type="text" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="notes" aria-label="Notes" className={`${box} w-72`} maxLength={NOTES_MAX} data-stop-notes />
+        )}
+        {shown.what && (
+          <input type="text" value={draft.what} onChange={(e) => setDraft({ ...draft, what: e.target.value })} placeholder="what" aria-label="What" className={`${box} w-72`} maxLength={WHAT_MAX} data-stop-what />
         )}
         <button type="submit" className={chip} disabled={busy}>save</button>
         {stop.record !== null && <button type="button" className={chip} disabled={busy} onClick={clear} data-stop-clear>clear</button>}

@@ -25,7 +25,7 @@ export interface StopBody {
   readonly done_at: string | null;
   readonly actual_cents: number | null;
   readonly rating: number | null;
-  readonly note: string | null; readonly notes: string | null; // TIMESHEET-04b (2026-11-27): the stop's notes — on this line so no line the registry cites in this file moves. Every sender of a body SAYS its notes (null for none): a record is written whole, so a body that left them out would clear them
+  readonly note: string | null; readonly notes: string | null; readonly what: string | null; // RECWHAT-01 (Alex, 2026-12-05): and what got done there — on this line too, for the same reason. Every sender SAYS its what (null for none), and one that rewrites a held record sends the what it holds: a record is written whole, so a body that left it out would clear his words unseen · TIMESHEET-04b (2026-11-27): the stop's notes — on this line so no line the registry cites in this file moves. Every sender of a body SAYS its notes (null for none): a record is written whole, so a body that left them out would clear them
   readonly actual_minutes: number | null;
 }
 

@@ -54,14 +54,14 @@ export interface PasteWriteBook {
 /**
  * What ONE placed row writes. `stop`: a row on a stop that stands — the sheet row's own address, and the record's body or null.
  * `oneOff`: a new one-off — "+ expense"'s own values for it, its minutes or null, whether it is recorded went, and the notes of
- * that record. Both carry the row's number in the paste, its day, its book, its vendor (none · the book's own · new to the book ·
+ * that record — RECWHAT-01 (2026-12-05): and its what, beside them. Both carry the row's number in the paste, its day, its book, its vendor (none · the book's own · new to the book ·
  * standing), the tag it sets on its vendor or null, and the planned items it writes or null. VIA-01 (2026-11-30): and its booked via (none · the book's own ·
  * new to the book — set with its vendor) and the tag it sets on that, or null. PLANWHY-01 (2026-12-04): and the why it writes on its stop's vendor row (`whyPicked` — pasteRows.ts
  * names the pasted cell so), or null.
  */
 export type PasteWrite =
   | { readonly kind: 'stop'; readonly row: number; readonly day: string; readonly book: PasteWriteBook; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly whyPicked: string | null; readonly address: LedgerAddress; readonly record: PasteRecordBody | null }
-  | { readonly kind: 'oneOff'; readonly row: number; readonly day: string; readonly book: PasteWriteBook; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly whyPicked: string | null; readonly values: ExpenseValues; readonly minutes: number | null; readonly went: boolean; readonly notes: string | null };
+  | { readonly kind: 'oneOff'; readonly row: number; readonly day: string; readonly book: PasteWriteBook; readonly vendor: PastedVendor; readonly via: PastedVia; readonly tag: PastedTag | null; readonly viaTag: PastedTag | null; readonly items: string | null; readonly whyPicked: string | null; readonly values: ExpenseValues; readonly minutes: number | null; readonly went: boolean; readonly notes: string | null; readonly what: string | null };
 
 /**
  * THE WRITES of a paste: the placed rows that have something to write, in the paste's order. A row on a stop is one when it has a
@@ -80,7 +80,7 @@ export function pasteWritesOf(rows: readonly Pick<PasteRow, 'number'>[], placeme
     } else if (placement.kind === 'oneOff') {
       writes.push({
         kind: 'oneOff', row, day: placement.values.day, book: { id: placement.book.id, word: placement.book.word }, vendor: placement.vendor, via: placement.via, tag: placement.tag, viaTag: placement.viaTag, items: placement.items, whyPicked: placement.whyPicked,
-        values: placement.values, minutes: placement.minutes, went: placement.happened.kind === 'went', notes: placement.happened.kind === 'went' ? placement.happened.notes : null,
+        values: placement.values, minutes: placement.minutes, went: placement.happened.kind === 'went', notes: placement.happened.kind === 'went' ? placement.happened.notes : null, what: placement.happened.kind === 'went' ? placement.happened.what : null,
       });
     }
   });
@@ -283,8 +283,8 @@ async function runWrite(write: PasteWrite, writers: PasteWriters, added: Map<str
   if (vendorFailed !== null) return vendorFailed;
   const tagFailed = (await tagOn(write.tag, endedOn, 'tag')) ?? (await tagOn(write.viaTag, viaEndedOn, 'viaTag'));
   if (tagFailed !== null) return tagFailed;
-  // "+ expense"'s body holds no notes — it has no NOTES box; the row's own ride the record.
-  const recordFailed = await recordOf(write.went ? { ...recordBody(values, lineId), notes: write.notes } : null);
+  // "+ expense"'s body holds no notes — it has no NOTES box; the row's own ride the record. RECWHAT-01 (2026-12-05): its what too, beside them — the draft hands WHAT blank, as NOTES.
+  const recordFailed = await recordOf(write.went ? { ...recordBody(values, lineId), notes: write.notes, what: write.what } : null);
   if (recordFailed !== null) return recordFailed;
   return { row: write.row, state: 'written', steps };
 }

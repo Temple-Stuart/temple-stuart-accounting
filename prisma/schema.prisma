@@ -454,7 +454,6 @@ model operations_stays {
 // OccurrenceAddress): exactly one of step_id ('routine_line') or routine_id
 // ('routine'), and the occurrence INSTANT. A task's record is the task's own row
 // (actual_cost_usd, actual_minutes, completed_at) — no task column here.
-//
 // HELD BY THE DATABASE (prisma/migrations/20261012140000_stop_01_operations_
 // stop_records — Prisma cannot express a partial index): the CHECKs (one plan
 // column; outcome done|skipped; done_at iff done; a skipped stop's reason; a
@@ -489,6 +488,7 @@ model operations_stop_records {
   created_at     DateTime  @default(now()) @db.Timestamptz(6)
   updated_at     DateTime  @updatedAt @db.Timestamptz(6)
   notes          String?   @db.VarChar(2000) // TIMESHEET-04a (2026-11-27): notes on a stop, never blank (the migration's CHECK). No reader and no writer until TIMESHEET-04b (the stops route, with the record): NULL on every row until then.
+  what           String?   @db.VarChar(2000) // RECWHAT-01 (Alex, 2026-12-05): WHAT — what got done at the stop, one line in the person's own words; never blank (the migration's CHECK, 20261205120000_recwhat_01_record_what). The record's, beside its notes (how it went) and never in their place; written by the stops route with the record (src/lib/operations/stopRecord.ts stopInput). NULL: none said. The field took the banner's one blank line — no line from the relations on moved.
   user    users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   routine operations_routines?      @relation(fields: [routine_id], references: [id], onDelete: Cascade)
   step    operations_routine_steps? @relation(fields: [step_id], references: [id], onDelete: Cascade)

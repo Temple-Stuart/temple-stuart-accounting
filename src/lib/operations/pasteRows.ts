@@ -95,7 +95,7 @@ import { placeKey, placeParts, type PlaceParts } from '@/lib/operations/stay'; /
 import { readTripName } from '@/lib/operations/tripName';
 import { VIA_IS_VENDOR_WORDS, instagramTagKey, instagramTagWords, readInstagramTag, readPlanWhy, readVendorName, vendorNameKey } from '@/lib/operations/planVendor';
 import { ALL_DAY_CLOCK, clockWords } from '@/lib/operations/rruleHelpers';
-import { CENTS_MAX, DONE_AT_SKEW_MS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, holdsControl } from '@/lib/operations/stopRecord';
+import { CENTS_MAX, DONE_AT_SKEW_MS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, WHAT_MAX, holdsControl } from '@/lib/operations/stopRecord';
 import { ROLE_SHORT_WORDS } from '@/lib/operations/stopRole';
 import { csvMoney } from '@/lib/table/csv';
 import { zonedToInstant } from '@/lib/time';
@@ -103,7 +103,7 @@ import { zonedToInstant } from '@/lib/time';
 // ── 1 · THE COLUMNS ─────────────────────────────────────────────────────────
 
 /** The sheet's columns this rule reads, by their own head words, in the order a row's cells are read. PLANWHY-01 (2026-12-04): seventeen — Why after Booked Via Instagram Tag, read when the sheet has it and never required (PASTE_REQUIRED_HEADS); sixteen until then. VIA-01 (2026-11-30): sixteen — Booked Via and Booked Via Instagram Tag after Instagram Tag, read when the sheet has them and never required (PASTE_REQUIRED_HEADS); fourteen until then. COALEVELS-01 (2026-11-27): fourteen — Location before Category, Notes after Items, Instagram Tag after Vendor; eleven until then. */
-export const PASTE_READ_HEADS = ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why', 'Total (USD)', 'Budget (USD)', 'Days'] as const;
+export const PASTE_READ_HEADS = ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'What', 'Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why', 'Total (USD)', 'Budget (USD)', 'Days'] as const; // RECWHAT-01 (2026-12-05): eighteen — What after Notes, read when the sheet has it and never required (PASTE_REQUIRED_HEADS); seventeen until then
 export type PasteHead = (typeof PASTE_READ_HEADS)[number] | (typeof PASTE_BOOKING_HEADS)[number]; // SHEET-03 (2026-11-29): and a booking's three — a refusal names its cell
 /** The head words a paste must carry — without them the first row is not the sheet's header row. */
 export const PASTE_REQUIRED_HEADS: readonly PasteHead[] = ['Start Date', 'Category', 'Entity', 'Type', 'Vendor'];
@@ -193,6 +193,9 @@ export const ITEMS_LONG_WORDS = `Items is at most ${NOTE_MAX} characters on a ro
 /** COALEVELS-01 (2026-11-27): the Notes are read as the Items are — the record's own bound (stopRecord.ts NOTES_MAX). */
 export const NOTES_CELL_CONTROL_WORDS = 'Notes holds a control character';
 export const NOTES_CELL_LONG_WORDS = `Notes is at most ${NOTES_MAX} characters on a row`;
+/** RECWHAT-01 (Alex, 2026-12-05): the What is read as the Notes are, after them — the record's own bound (stopRecord.ts WHAT_MAX). */
+export const WHAT_CELL_CONTROL_WORDS = 'What holds a control character';
+export const WHAT_CELL_LONG_WORDS = `What is at most ${WHAT_MAX} characters on a row`;
 export const amountTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not an amount in dollars ($12.50)`;
 export const AMOUNT_MOST_WORDS = `an amount is at most ${CENTS_MAX} cents`;
 export const daysTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not a number of days`;
@@ -219,6 +222,8 @@ export interface PasteTyped {
   readonly whyPicked: string;
   readonly items: string;
   readonly notes: string;
+  /** RECWHAT-01 (Alex, 2026-12-05): the What as typed — '' for a blank cell, or a paste with no such column. YOUR SHEET has no cell for it (it stays eleven). */
+  readonly what: string;
   readonly total: string;
   /** ROWPLACE-01 (Alex, 2026-11-30): the row's Trip Name as typed — '' for a blank cell, or a paste with no such column. The row's place is read from it (tripPlaceOf). */
   readonly trip: string;
@@ -245,6 +250,8 @@ export interface PasteCells {
   readonly items: string | null;
   /** COALEVELS-01 (2026-11-27): the row's notes — its record's, when it makes one. */
   readonly notes: string | null;
+  /** RECWHAT-01 (Alex, 2026-12-05): the row's what — what got done there — its record's, when it makes one, beside its notes. */
+  readonly what: string | null;
   /** The name as the directory would keep it (planVendor.ts readVendorName), or none. */
   readonly vendor: string | null;
   /** COALEVELS-01 (2026-11-27): the vendor's Instagram tag as the directory would keep it — no @ (planVendor.ts readInstagramTag) — or none. */
@@ -360,7 +367,7 @@ export function readDaysCell(typed: string): PasteCell<number | null> {
 function readRow(number: number, cellOf: (head: PasteHead) => string, trip: string): PasteRow {
   const typed: PasteTyped = {
     date: clean(cellOf('Start Date')), start: clean(cellOf('Start Time')), end: clean(cellOf('End Time')), entity: clean(cellOf('Entity')), location: clean(cellOf('Location')),
-    category: clean(cellOf('Category')), type: clean(cellOf('Type')), vendor: clean(cellOf('Vendor')), tag: clean(cellOf('Instagram Tag')), via: clean(cellOf('Booked Via')), viaTag: clean(cellOf('Booked Via Instagram Tag')), whyPicked: clean(cellOf('Why')), items: clean(cellOf('Items')), notes: clean(cellOf('Notes')), total: clean(cellOf('Total (USD)')), trip: clean(trip),
+    category: clean(cellOf('Category')), type: clean(cellOf('Type')), vendor: clean(cellOf('Vendor')), tag: clean(cellOf('Instagram Tag')), via: clean(cellOf('Booked Via')), viaTag: clean(cellOf('Booked Via Instagram Tag')), whyPicked: clean(cellOf('Why')), items: clean(cellOf('Items')), notes: clean(cellOf('Notes')), what: clean(cellOf('What')), total: clean(cellOf('Total (USD)')), trip: clean(trip),
   };
   const refused = (head: PasteHead, why: string): PasteRow => ({ kind: 'refused', number, typed, head, why });
   const day = readDayCell(typed.date);
@@ -382,6 +389,9 @@ function readRow(number: number, cellOf: (head: PasteHead) => string, trip: stri
   // COALEVELS-01 (2026-11-27): the Notes, read as the Items are, after them.
   if (holdsControl(typed.notes)) return refused('Notes', NOTES_CELL_CONTROL_WORDS);
   if (typed.notes.length > NOTES_MAX) return refused('Notes', NOTES_CELL_LONG_WORDS);
+  // RECWHAT-01 (2026-12-05): the What, read as the Notes are, after them.
+  if (holdsControl(typed.what)) return refused('What', WHAT_CELL_CONTROL_WORDS);
+  if (typed.what.length > WHAT_MAX) return refused('What', WHAT_CELL_LONG_WORDS);
   let vendor: string | null = null;
   if (typed.vendor !== '') {
     const name = readVendorName(typed.vendor);
@@ -445,7 +455,7 @@ function readRow(number: number, cellOf: (head: PasteHead) => string, trip: stri
     kind: 'read', number, typed,
     cells: {
       day: day.value, start: start.value, end: end.value, location: location.value, category: typed.category, entity: typed.entity, type: typed.type,
-      items: typed.items === '' ? null : typed.items, notes: typed.notes === '' ? null : typed.notes, vendor, tag: tag.tag, via, viaTag: viaTag.tag, whyPicked, totalCents: total.value, budgetCents: budget.value, days: days.value, booking,
+      items: typed.items === '' ? null : typed.items, notes: typed.notes === '' ? null : typed.notes, what: typed.what === '' ? null : typed.what, vendor, tag: tag.tag, via, viaTag: viaTag.tag, whyPicked, totalCents: total.value, budgetCents: budget.value, days: days.value, booking,
     },
   };
 }
@@ -782,6 +792,8 @@ export const noAccountWords = (code: string): string => `the book's chart has no
 /** PASTE-03 (Alex, 2026-11-28): a row with NO Start Time is a charge on its date — 'a one-off needs a Start Time' (ONE_OFF_NO_START_WORDS) refused it until then. What a charge takes no box for, said; and the two rows that would be one new charge. */
 export const CHARGE_TOTAL_WORDS = 'Total (USD) — not written: the row has no Start Time, so it is a charge on its date — and a charge on a date takes no record';
 export const CHARGE_NOTES_WORDS = 'Notes — not written: the row has no Start Time, so it is a charge on its date — notes sit on a record';
+/** RECWHAT-01 (Alex, 2026-12-05): a row's What is a record's, as its Notes are — where they are said and not written, it is said the same way, by its own head word. */
+export const CHARGE_WHAT_WORDS = 'What — not written: the row has no Start Time, so it is a charge on its date — what got done sits on a record';
 export const END_NO_START_WORDS = 'End Time — not written: the row has no Start Time';
 export const ITEMS_CHARGE_STANDS_WORDS = 'Items — not written: this charge already stands with its vendor';
 export const chargeTwiceWords = (row: number, name: string): string => `row ${row} of the paste is already a new charge named ${JSON.stringify(name)} on this day — a second one needs a Start Time`;
@@ -791,13 +803,16 @@ export const manyNamedWords = (name: string): string => `more than one stop name
 /** PASTE-02b (2026-11-27): a second row of the paste that would be the same new one-off — one name, day and Start Time. The routines hold one name a user, so only the first could be written. */
 export const oneOffTwiceWords = (row: number, name: string): string => `row ${row} of the paste is already a new one-off named ${JSON.stringify(name)} at this day and Start Time — a second one needs its own Start Time`;
 
-/** What is typed on a row and not written, each said by its head word. COALEVELS-01 (2026-11-27): a record that stands is said of the row's Notes too. */
-export const RECORDED_NOT_WRITTEN_WORDS = 'Total (USD), Items, Notes — not written: this stop is already recorded — the paste does not write over a record';
+/** What is typed on a row and not written, each said by its head word. COALEVELS-01 (2026-11-27): a record that stands is said of the row's Notes too. RECWHAT-01 (2026-12-05): and of its What. */
+export const RECORDED_NOT_WRITTEN_WORDS = 'Total (USD), Items, Notes, What — not written: this stop is already recorded — the paste does not write over a record';
 export const vendorNotWrittenWords = (standing: string): string => `Vendor — not written: this stop already has the vendor ${JSON.stringify(standing)} — the paste does not change a vendor`;
 export const TOTAL_AHEAD_WORDS = 'Total (USD) — not written: the stop is still ahead';
 /** COALEVELS-01 (2026-11-27): the Notes are a record's — a row that makes none says so. */
 export const NOTES_AHEAD_WORDS = 'Notes — not written: the stop is still ahead — notes sit on its record';
 export const NOTES_NO_TOTAL_WORDS = 'Notes — not written: the row holds no Total (USD), so no record is made';
+/** RECWHAT-01 (2026-12-05): the What, said as the Notes are. */
+export const WHAT_AHEAD_WORDS = 'What — not written: the stop is still ahead — what got done sits on its record';
+export const WHAT_NO_TOTAL_WORDS = 'What — not written: the row holds no Total (USD), so no record is made';
 /**
  * COALEVELS-01 (2026-11-27): THE ITEMS OF A ROW THAT MAKES NO RECORD ARE THE STOP'S PLANNED ITEMS — on the stop's vendor for that day.
  * Where they cannot be written, why. ('Items — not written: the stop is still ahead…' and '…the row holds no Total (USD)…' until then:
@@ -864,7 +879,7 @@ export interface PastedTag {
 
 /** WHAT HAPPENED at a placed row's stop that has no record: recorded went with this row's amount, items and notes · planned, still ahead · no record is made. */
 export type PastedOutcome =
-  | { readonly kind: 'went'; readonly cents: number; readonly items: string | null; readonly notes: string | null }
+  | { readonly kind: 'went'; readonly cents: number; readonly items: string | null; readonly notes: string | null; readonly what: string | null }
   | { readonly kind: 'planned' }
   | { readonly kind: 'not recorded' };
 /** …or, on a stop that stands, the stop's own record stands. A new one-off is a new stop: it has no record to stand. */
@@ -918,10 +933,10 @@ function happenedAt(instant: string, cells: PasteCells, now: Date, priced: boole
   const at = Date.parse(instant);
   if (!Number.isFinite(at)) throw new Error(`pasteRows: ${JSON.stringify(instant)} is no instant — a stop's time is ISO text`);
   if (at > now.getTime() + DONE_AT_SKEW_MS) {
-    return { happened: { kind: 'planned' }, notWritten: [...(cells.totalCents === null || priced ? [] : [TOTAL_AHEAD_WORDS]), ...(cells.notes === null ? [] : [NOTES_AHEAD_WORDS])] };
+    return { happened: { kind: 'planned' }, notWritten: [...(cells.totalCents === null || priced ? [] : [TOTAL_AHEAD_WORDS]), ...(cells.notes === null ? [] : [NOTES_AHEAD_WORDS]), ...(cells.what === null ? [] : [WHAT_AHEAD_WORDS])] };
   }
-  if (cells.totalCents !== null) return { happened: { kind: 'went', cents: cells.totalCents, items: cells.items, notes: cells.notes }, notWritten: [] };
-  return { happened: { kind: 'not recorded' }, notWritten: cells.notes === null ? [] : [NOTES_NO_TOTAL_WORDS] };
+  if (cells.totalCents !== null) return { happened: { kind: 'went', cents: cells.totalCents, items: cells.items, notes: cells.notes, what: cells.what }, notWritten: [] };
+  return { happened: { kind: 'not recorded' }, notWritten: [...(cells.notes === null ? [] : [NOTES_NO_TOTAL_WORDS]), ...(cells.what === null ? [] : [WHAT_NO_TOTAL_WORDS])] };
 }
 
 /**
@@ -933,7 +948,7 @@ function happenedAt(instant: string, cells: PasteCells, now: Date, priced: boole
 function chargeHappened(instant: string, cells: PasteCells, now: Date, priced: boolean): { readonly happened: PastedOutcome; readonly notWritten: readonly string[] } {
   const at = Date.parse(instant);
   if (!Number.isFinite(at)) throw new Error(`pasteRows: ${JSON.stringify(instant)} is no instant — a charge's day is ISO text`);
-  const said = [...(cells.totalCents === null || priced ? [] : [CHARGE_TOTAL_WORDS]), ...(cells.notes === null ? [] : [CHARGE_NOTES_WORDS])];
+  const said = [...(cells.totalCents === null || priced ? [] : [CHARGE_TOTAL_WORDS]), ...(cells.notes === null ? [] : [CHARGE_NOTES_WORDS]), ...(cells.what === null ? [] : [CHARGE_WHAT_WORDS])];
   return { happened: at > now.getTime() + DONE_AT_SKEW_MS ? { kind: 'planned' } : { kind: 'not recorded' }, notWritten: said };
 }
 
@@ -963,15 +978,15 @@ const partKey = (part: string | null): string | null => (part === null ? null : 
 const samePlace = (row: PlaceParts, stop: PlaceParts | null): boolean => stop !== null && partKey(row.city) === partKey(stop.city) && partKey(row.region) === partKey(stop.region) && partKey(row.country) === partKey(stop.country);
 
 /** The record form's boxes the paste fills, each under the sheet column it is filled from. It fills no stars and no minutes. COALEVELS-01 (2026-11-27): the NOTES box is filled from the Notes column — the paste filled none until it read one. */
-const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' | 'minutes'>, PasteHead>> = { went: 'Start Date', actual: 'Total (USD)', note: 'Items', notes: 'Notes' };
+const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' | 'minutes'>, PasteHead>> = { went: 'Start Date', actual: 'Total (USD)', note: 'Items', notes: 'Notes', what: 'What' }; // RECWHAT-01 (2026-12-05) (2/2): the WHAT box under the What column — filled from the row's cell, as NOTES' is; under no column in (1/2)
 /** "+ expense"'s boxes the paste fills, each under the sheet column it is filled from. It fills no stars. COALEVELS-01 (2026-11-27): the LOCATION box is filled from the Location column. */
-const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' | 'endDate' | 'recurring' | 'frequency' | 'coversFrom' | 'coversTo' | 'city' | 'region' | 'country'>, PasteHead>> = { // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY under no column — the row's place is read from its Trip Name first (tripPlaceOf)
+const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' | 'endDate' | 'recurring' | 'frequency' | 'coversFrom' | 'coversTo' | 'city' | 'region' | 'country'>, PasteHead>> = { // RECWHAT-01 (2026-12-05) (2/2): WHAT's box under the What column, as NOTES' is — handed blank, as NOTES' is; under no column in (1/2) · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY under no column — the row's place is read from its Trip Name first (tripPlaceOf)
   day: 'Start Date', time: 'Start Time', name: 'Type', amount: 'Budget (USD)', coa: 'Category', book: 'Entity', location: 'Location', vendor: 'Vendor', actual: 'Total (USD)', note: 'Items',
-  end: 'End Time', tag: 'Instagram Tag', via: 'Booked Via', viaTag: 'Booked Via Instagram Tag', why: 'Why', notes: 'Notes', // PLANWHY-01 (2026-12-04): WHY's box under the Why column — the paste fills it from the row's cell · VIA-01 (2026-11-30): the booked via's two boxes, each under its own column — the paste hands its tag blank (set LAST, as the vendor's) · SHEET-01 (2026-11-28): the rule's three new boxes the paste could fill, each under its own column — it hands them blank; LOGGED MIN it never fills, as STARS
+  end: 'End Time', tag: 'Instagram Tag', via: 'Booked Via', viaTag: 'Booked Via Instagram Tag', why: 'Why', notes: 'Notes', what: 'What', // PLANWHY-01 (2026-12-04): WHY's box under the Why column — the paste fills it from the row's cell · VIA-01 (2026-11-30): the booked via's two boxes, each under its own column — the paste hands its tag blank (set LAST, as the vendor's) · SHEET-01 (2026-11-28): the rule's three new boxes the paste could fill, each under its own column — it hands them blank; LOGGED MIN it never fills, as STARS
 };
 /** A refusal of the record form's rule, in its own words, under the column its box was filled from. A box the paste never fills is this file's error, thrown by name. */
 function refusedByRecord(field: RecordField, message: string): PastePlacement {
-  if (field === 'stars' || field === 'minutes') throw new Error(`pasteRows: the record's rule refused ${field}, which the paste never fills — ${message}`);
+  if (field === 'stars' || field === 'minutes') throw new Error(`pasteRows: the record's rule refused ${field}, which the paste never fills — ${message}`); // RECWHAT-01 (2026-12-05) (2/2): WHAT is filled now — under the What column (RECORD_HEADS); named here in (1/2)
   return { kind: 'refused', head: RECORD_HEADS[field], why: message };
 }
 /** SHEET-03 (Alex, 2026-11-29): a booking's boxes the paste fills from its own cells — its BUDGET from its Total (USD), its END DATE and its COVERS from its three. */
@@ -980,7 +995,7 @@ const BOOKING_EXPENSE_HEADS: Readonly<Record<'amount' | 'endDate' | 'coversFrom'
 function refusedByExpense(field: ExpenseField, message: string, booking: boolean): PastePlacement {
   if (booking && (field === 'amount' || field === 'endDate' || field === 'coversFrom' || field === 'coversTo')) return { kind: 'refused', head: BOOKING_EXPENSE_HEADS[field], why: message };
   if (field === 'city' || field === 'region' || field === 'country') throw new Error(`pasteRows: "+ expense"'s rule refused ${field} of a place the row's own place rule had read (tripPlaceOf) — ${message}`); // ROWPLACE-01 (2026-11-30)
-  if (field === 'stars' || field === 'endDate' || field === 'recurring' || field === 'frequency' || field === 'coversFrom' || field === 'coversTo') throw new Error(`pasteRows: "+ expense"'s rule refused ${field}, which the paste never fills — ${message}`); // SHEET-01 (2026-11-28): LOGGED MIN too — SHEET-02 (2026-11-29): it left the rule with its column; END DATE (PART 2), handed blank; RECURRING one-time and FREQUENCY blank (PART 3)
+  if (field === 'stars' || field === 'endDate' || field === 'recurring' || field === 'frequency' || field === 'coversFrom' || field === 'coversTo') throw new Error(`pasteRows: "+ expense"'s rule refused ${field}, which the paste never fills — ${message}`); // RECWHAT-01 (2026-12-05) (2/2): WHAT is under the What column now (EXPENSE_HEADS); named here in (1/2) · SHEET-01 (2026-11-28): LOGGED MIN too — SHEET-02 (2026-11-29): it left the rule with its column; END DATE (PART 2), handed blank; RECURRING one-time and FREQUENCY blank (PART 3)
   return { kind: 'refused', head: EXPENSE_HEADS[field], why: message };
 }
 
@@ -1166,8 +1181,8 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
       // A record stands: kept. It is quiet when it says what the row says — done, the row's Total (USD) its amount, the row's Items its line, the row's Notes its notes (none equal to
       // none). In every other case where the row holds a Total (USD), Items or Notes, it is said. A skipped record is a record: kept, and said. A stop that has a record takes no
       // planned items.
-      const same = entry.held.outcome === 'done' && entry.held.actual_cents === cells.totalCents && entry.held.note === cells.items && entry.held.notes === cells.notes;
-      const recordSaid = !same && (cells.totalCents !== null || cells.items !== null || cells.notes !== null) ? [RECORDED_NOT_WRITTEN_WORDS] : [];
+      const same = entry.held.outcome === 'done' && entry.held.actual_cents === cells.totalCents && entry.held.note === cells.items && entry.held.notes === cells.notes && entry.held.what === cells.what; // RECWHAT-01 (2026-12-05): and the row's What its what — compared as the Notes are
+      const recordSaid = !same && (cells.totalCents !== null || cells.items !== null || cells.notes !== null || cells.what !== null) ? [RECORDED_NOT_WRITTEN_WORDS] : []; // RECWHAT-01 (2026-12-05): a What typed is said too
       held.set(stop.key, number);
       const why = whyOnStop(stop, entry, cells, vendor, otherVendor); // PLANWHY-01 (2026-12-04): a recorded stop takes its why too — it is the plan's, as its vendor is
       return { kind: 'plan', book, plan, standing, stop, instant: entry.plannedAt, vendor: why.vendor, via: via.via, tag: null, viaTag: null, items: null, whyPicked: why.whyPicked, happened: { kind: 'recorded' }, record: null, notWritten: [...recordSaid, ...vendorSaid, ...via.said, ...why.said, ...endSaid] };
@@ -1178,7 +1193,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     // form saves a first went. A refusal of that rule refuses the row, in the rule's words, and the row holds no stop.
     let record: PasteRecordBody | null = null;
     if (happened.kind === 'went') {
-      const read = recordInput({ went: WENT_WORD, actual: csvMoney(happened.cents), stars: '', minutes: '', note: happened.items === null ? '' : happened.items, notes: happened.notes === null ? '' : happened.notes }, stop.address, { plannedAt: entry.plannedAt, held: entry.held }, context.now);
+      const read = recordInput({ went: WENT_WORD, actual: csvMoney(happened.cents), stars: '', minutes: '', note: happened.items === null ? '' : happened.items, notes: happened.notes === null ? '' : happened.notes, what: happened.what === null ? '' : happened.what }, stop.address, { plannedAt: entry.plannedAt, held: entry.held }, context.now);
       if (!read.ok) return refusedByRecord(read.field, read.message);
       record = read.body;
     }
@@ -1245,7 +1260,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
       day: cells.day, time: start === null ? '' : start, name: cells.type, amount: priceCents === null ? '' : csvMoney(priceCents), coa: account.code, book: book.id, location: cells.location === null ? '' : cells.location,
       vendorId: vendor.kind === 'own' ? vendor.id : '', vendorName: vendor.kind === 'new' ? vendor.name : '', viaId: via.kind === 'own' ? via.id : '', viaName: via.kind === 'new' ? via.name : '', // VIA-01 (2026-11-30): the booked via as the vendor
       actual: happened.kind === 'went' ? csvMoney(happened.cents) : '', stars: '', note: happened.kind === 'went' && happened.items !== null ? happened.items : '',
-      end: '', tag: '', viaTag: '', why: cells.whyPicked === null ? '' : cells.whyPicked, notes: '', recurring: 'one-time', frequency: '', // VIA-01 (2026-11-30): the booked via's tag is set LAST, as the vendor's (viaTagOf)
+      end: '', tag: '', viaTag: '', why: cells.whyPicked === null ? '' : cells.whyPicked, notes: '', what: '', recurring: 'one-time', frequency: '', // RECWHAT-01 (2026-12-05) (2/2): WHAT blank, as NOTES — the row's what rides its record with its notes (pasteSave.ts runOneOff) · VIA-01 (2026-11-30): the booked via's tag is set LAST, as the vendor's (viaTagOf)
       city: parts === null ? '' : parts.city, region: parts === null || parts.region === null ? '' : parts.region, country: parts === null || parts.country === null ? '' : parts.country, // ROWPLACE-01 (2026-11-30): the row's place
       endDate: cells.booking === null || cells.booking.endDate === null ? '' : cells.booking.endDate, coversFrom: cells.booking === null ? '' : cells.booking.covers.from, coversTo: cells.booking === null ? '' : cells.booking.covers.to, // SHEET-03 (2026-11-29): a booking's END DATE and COVERS; blank on any other row · SHEET-01 (2026-11-28): the rule's four new boxes, blank — the paste writes the minutes, the tag and the notes by its own steps, as before. SHEET-02 (2026-11-29): LOGGED MIN's box left the rule with its column; END DATE blank — one day, as the paste reads today (PART 2); RECURRING one-time, FREQUENCY blank — as every pasted row was (PART 3)
     }, context.zone, context.now);

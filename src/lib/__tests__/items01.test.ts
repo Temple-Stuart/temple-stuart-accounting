@@ -81,8 +81,8 @@ const dbError = (words: string, where: 'message' | 'meta'): Error =>
 
 test('P1-I1 the migration: the column (VARCHAR(280), nullable) and its never-blank CHECK; the vendor-row trigger, on INSERT or UPDATE OF items, step_id, locks the line FOR NO KEY UPDATE before it reads; the line trigger, on UPDATE OF items alone, counts; both raise check_violation opening with LINE_ITEMS_TAG and the rule’s words; no default, no backfill; the newest; authored, not applied', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (VIA-01, then PLANWHY-01, followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (VIA-01 followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
-  assert.equal(dirs[dirs.length - 4], '20261130120000_rowplace_01_routine_place', 'right after ROWPLACE-01’s'); // PLANWHY-01 (2026-12-04): `dirs[dirs.length - 3]` until then. VIA-01 (2026-11-30): `dirs[dirs.length - 2]` until then
+  assert.equal(dirs[dirs.length - 4], MIGRATION_DIR, 'three before the newest (VIA-01, PLANWHY-01, then RECWHAT-01, followed)'); // RECWHAT-01 (2026-12-05): its migration, 20261205120000_recwhat_01_record_what, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (VIA-01, then PLANWHY-01, followed)', until then. PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (VIA-01 followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 5], '20261130120000_rowplace_01_routine_place', 'right after ROWPLACE-01’s'); // RECWHAT-01 (2026-12-05): `dirs[dirs.length - 4]` until then. PLANWHY-01 (2026-12-04): `dirs[dirs.length - 3]` until then. VIA-01 (2026-11-30): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   // The column and its CHECK — the vendor row's own idiom (planned_item_vendors_items_not_blank, TIMESHEET-04a).
   inOrder(sql, [
@@ -495,7 +495,7 @@ test('P2-I4 the record’s ITEMS stand first: a past day’s ITEMS write its fir
   assert.equal(dayCellAsk(wed.row, wed.plan, 'description', 'Fish and chips')?.ok, true);
   // A recorded row: its ITEMS are its record's note — never the line's.
   const RECORD: LedgerRecordInput = {
-    record: { id: 'r-supper', kind: 'routine_line', target_id: 'supper-line', occurrence_at: supperAt(TUE), outcome: 'done', done_at: supperAt(TUE), actual_cents: 1200, rating: null, note: 'Fish and chips', notes: null, actual_minutes: null },
+    record: { id: 'r-supper', kind: 'routine_line', target_id: 'supper-line', occurrence_at: supperAt(TUE), outcome: 'done', done_at: supperAt(TUE), actual_cents: 1200, rating: null, note: 'Fish and chips', notes: null, what: null, actual_minutes: null }, // RECWHAT-01 (2026-12-05): and its what — none here
     routineId: 'supper', routineName: 'Harbor Diner', zone: ZONE, role: 'place', activity: null, timeOfDay: null, durationMinutes: null,
   };
   const recorded = sheetOf(supperPlan(), 'Supper', [], MIDWEEK, { records: [RECORD] });

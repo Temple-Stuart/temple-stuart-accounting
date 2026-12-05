@@ -50,7 +50,7 @@ export interface Plan {
   readonly rule?: string;
   readonly endDay?: string;
   readonly vendor?: { readonly name: string; readonly tag?: string | null; readonly via?: string | null; readonly viaTag?: string | null; readonly why?: string | null; readonly items?: string | null };
-  readonly record?: { readonly outcome: 'done' | 'skipped'; readonly cents?: number | null; readonly rating?: number | null; readonly note?: string | null; readonly notes?: string | null; readonly id?: string };
+  readonly record?: { readonly outcome: 'done' | 'skipped'; readonly cents?: number | null; readonly rating?: number | null; readonly note?: string | null; readonly notes?: string | null; readonly what?: string | null; readonly id?: string }; // RECWHAT-01 (2026-12-05): and what got done there — the record's what
 }
 
 const startOfPlan = (p: Plan): string | null => (p.start === undefined ? '10:00' : p.start);
@@ -92,7 +92,7 @@ function recordRowsOf(p: Plan): unknown[] {
   const at = new Date(`${p.day}T${start}:00.000Z`);
   return [{
     id: r.id === undefined ? `rec-${p.id}` : r.id, routine_id: null, step_id: `${p.id}-line`, occurrence_at: at, outcome: r.outcome, done_at: new Date(at.getTime() + 60 * 60_000),
-    actual_cents: r.cents === undefined ? null : r.cents, rating: r.rating === undefined ? null : r.rating, note: r.note === undefined ? null : r.note, notes: r.notes === undefined ? null : r.notes, actual_minutes: null,
+    actual_cents: r.cents === undefined ? null : r.cents, rating: r.rating === undefined ? null : r.rating, note: r.note === undefined ? null : r.note, notes: r.notes === undefined ? null : r.notes, what: r.what === undefined ? null : r.what, actual_minutes: null, // RECWHAT-01 (2026-12-05): the row says its what column, as the database would — null with none
     routine: null, step: { activity: p.kind, time_of_day: null, duration_minutes: minutesOfPlan(p), routine_id: p.id, routine: { name: nameOfPlan(p), timezone: ZONE, role: 'place' } },
   }];
 }
