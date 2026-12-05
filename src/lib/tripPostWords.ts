@@ -16,7 +16,7 @@
  *   stopHeading(row)              "Canggu, Bali, Indonesia" — the page's h1 while the stop is not
  *                                 written up (a written one's h1 is its post's title)
  *   postMeta(row)                 ["Canggu, Bali, Indonesia", "Jul 1–30, 2026"]
- *   stopCostRows(costs)           Stay · Motorbike · Flight in: the name and the amount — a stop
+ *   stopCostRows(costs)           Stay · Ground transport · Flight in: the name and the amount — a stop
  *                                 with none says NOT_APPLICABLE, one not in his log NOT_IN_LOG,
  *                                 never $0 — and, beside the words, the line's own kind (paid ·
  *                                 none · unknown), which the card paints by (TRIPCARDS-03). HOME-LIVE-01 (2026-12-05): liveStopCostRows(card), at the foot of this file, is a live stop’s card’s lines in the same shape — the stay, the flight in when it has one, its budget
@@ -51,10 +51,10 @@ export const TRIP_POST_BASE = '/my-trip';
 export const NOT_IN_LOG = 'not in my log yet';
 /** A cost he never had ("n/a" in his sheet — no motorbike: he took Grab). */
 export const NOT_APPLICABLE = 'n/a';
-/** The three a stop's costs name, in Alex's order (2026-11-05): the stay, the motorbike, the flight in. */
-export const STOP_COST_LABELS = { stay: 'Stay', moto: 'Motorbike', flightIn: 'Flight in' } as const;
-/** Under a page's costs when the stop has no post yet. */
-export const UNWRITTEN_COST_NOTE = 'These are the stay, the motorbike and the flight in. The rest of what I spent isn’t in my log yet.';
+/** The three a stop's costs name, in Alex's order (2026-11-05): the stay, the motorbike, the flight in. BLOG-FORMAT-01 (Alex, 2026-12-05): ONE NAME — the middle line reads Ground transport ("motorbike reclassified as ground transportation for consistency"; 'Motorbike' until then), and everything that says the line says it by READING this label: the word is typed nowhere a second time as a cost line's name. The key keeps its name, `moto`. */
+export const STOP_COST_LABELS = { stay: 'Stay', moto: 'Ground transport', flightIn: 'Flight in' } as const;
+/** Under a page's costs when the stop has no post yet. BLOG-FORMAT-01 (2026-12-05): the middle line named from its label, in small letters — "the motorbike" was typed here until then. */
+export const UNWRITTEN_COST_NOTE = `These are the stay, the ${STOP_COST_LABELS.moto.toLowerCase()} and the flight in. The rest of what I spent isn’t in my log yet.`;
 
 export function tripPostHref(stopId: string): string {
   return `${TRIP_POST_BASE}/${stopId}`;
@@ -102,7 +102,7 @@ function costLineWords(what: string, line: TripCostLine): CostRowWords {
   }
 }
 
-/** The stop's own three, in Alex's order: the stay, the motorbike, the flight in. */
+/** The stop's own three, in Alex's order: the stay, ground transport (the motorbike — STOP_COST_LABELS.moto), the flight in. */
 export function stopCostRows(costs: TripCosts): CostRowWords[] {
   return [
     costLineWords(STOP_COST_LABELS.stay, costs.stay),

@@ -51,7 +51,7 @@ import {
 } from '../liveStops';
 import {
   LIVE_BOOKED_LABEL, LIVE_BROWSER_TITLE_TAIL, LIVE_EVERY_DAY_LABEL, LIVE_MAP_WORDS, LIVE_NOTHING_PICKED, LIVE_NO_AMOUNT, LIVE_NO_ROWS_WORDS, LIVE_REST_TEXT, LIVE_SECTION_KEYS,
-  LIVE_SHARE_LABEL, LIVE_SHARE_UNIT, LIVE_STATE_WORDS, LIVE_TILE_LABELS, LIVE_TOTAL_LABEL, LiveStopWordsError, liveChipWords, liveClockWords, liveCostWords, liveCountWords,
+  LIVE_FIGURE_SAID_WORDS, LIVE_SHARE_LABEL, LIVE_SHARE_UNIT, LIVE_STATE_WORDS, LIVE_TOTAL_LABEL, LiveStopWordsError, liveChipWords, liveClockWords, liveCostWords, liveCountWords,
   liveDatesWords, liveMapHref, liveMetadataWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay, liveReadWords, liveRoutineBarWords, liveRowFootWords, liveRowLabel,
   liveRowNameWords, liveRowStateWords, liveRowWhenWords, liveSectionWords, liveShareWords, liveSpanWords, liveStateWords, liveTagHref, liveTileWords, liveTitleWords, liveTotalWords,
   liveStopsAround, liveWeekWords,
@@ -250,7 +250,7 @@ test('P1-L6 a day shows two of the five: a row on 9500 or 9960 with no booking d
     ['flight', 'Flight', 'Trip Flights', true, false],
     ['stay', 'Harbor Hostel', 'Trip Lodging', true, false],
     ['other', 'Reef Pass', 'Trip Outings', true, false],
-    ['other', 'Harbor Shuttle', 'Trip Rides', false, false],
+    ['ground', 'Harbor Shuttle', 'Trip Rides', false, false], // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — GROUND TRANSPORT IS A ROLE: a cost row on the ground account says so; 'other' until then
   ], 'the flight, the stay, a 9960 row that holds booking days and a ground-transport row: cost rows, each with its role');
   for (const kind of ['Flight', 'Harbor Hostel', 'Reef Pass', 'Harbor Shuttle']) assert.equal(inDays.some((row) => row.kind === kind), false, `${kind} is in no day`);
   assert.deepEqual([stop.places, stop.costRows], [12, 4]);
@@ -343,11 +343,11 @@ test('P1-L9 the words — the head and the four figures: a count in words at 1, 
   for (const bad of [0, 1000, -3, 1.5, Number.NaN]) assert.ok(thrown(() => liveCountWords(bad)) instanceof LiveStopWordsError, `${bad} is refused by name`);
   assert.equal(thrown(() => liveCountWords(0)).message, 'liveCountWords: 0 is not a whole number from 1 to 999');
   assert.equal(thrown(() => liveCountWords(1000)).message, 'liveCountWords: 1000 is not a whole number from 1 to 999');
-  // the title
-  assert.equal(liveTitleWords({ nights: 9, place: PLACE }), 'Nine days in Port Lark, Gull Coast.');
-  assert.equal(liveTitleWords({ nights: 21, place: { ...PLACE, region: null } }), 'Twenty-one days in Port Lark.', 'no region');
-  assert.equal(liveTitleWords({ nights: 104, place: { ...PLACE, region: 'Port Lark' } }), 'One hundred four days in Port Lark.', 'the city’s own word as its region: said once');
-  assert.equal(liveTitleWords({ nights: 1, place: PLACE }), 'One day in Port Lark, Gull Coast.', 'at one night');
+  const daysOf = (n: number): LiveStop['days'] => Array.from({ length: n }, (_, i) => ({ date: FROM, n: i + 1, rows: [], places: 0, budgetCents: null, spentCents: null })); // the title — BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — A LIVE STOP'S TITLE COUNTS THE DAYS ITS JOURNAL SHOWS (stop.days — only their count is read), not its nights. Until then each of the four below handed in { nights: n, place }, and the last read 'at one night'
+  assert.equal(liveTitleWords({ days: daysOf(9), place: PLACE }), 'Nine days in Port Lark, Gull Coast.');
+  assert.equal(liveTitleWords({ days: daysOf(21), place: { ...PLACE, region: null } }), 'Twenty-one days in Port Lark.', 'no region');
+  assert.equal(liveTitleWords({ days: daysOf(104), place: { ...PLACE, region: 'Port Lark' } }), 'One hundred four days in Port Lark.', 'the city’s own word as its region: said once');
+  assert.equal(liveTitleWords({ days: daysOf(1), place: PLACE }), 'One day in Port Lark, Gull Coast.', 'at one day');
   assert.deepEqual([livePlaceLine(PLACE), livePlaceLine({ city: 'Salt Flats', region: null, country: 'Lowland' }), livePlaceLine({ city: 'Salt Flats', region: null, country: null })], ['Port Lark, Gull Coast, Lowland', 'Salt Flats, Lowland', 'Salt Flats']);
   const stop = onlyStop(await liveOf(TRIP));
   assert.equal(liveTitleWords(stop), 'Nine days in Port Lark, Gull Coast.');
@@ -357,33 +357,33 @@ test('P1-L9 the words — the head and the four figures: a count in words at 1, 
   assert.deepEqual(liveStateWords(stop), { line: 'Coming up. This fills in as I go.', count: '0 of 15 filled in.' });
   const lived = onlyStop(await liveOf(LIVED, DURING));
   assert.deepEqual(liveStateWords(lived), { line: 'I’m here now. This fills in as I go.', count: '6 of 15 filled in.' });
-  // the four figures
-  assert.deepEqual(LIVE_TILE_LABELS, { duration: TILE_LABELS.duration, places: 'Places', budget: 'Budget', budgetDay: 'Budget / day' });
+  // the four figures — BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the typed pages' four, under their labels (TILE_LABELS), each note opening with what its cents are. Until then: LIVE_TILE_LABELS { duration: TILE_LABELS.duration, places: 'Places', budget: 'Budget', budgetDay: 'Budget / day' } and Duration ('9 nights', 'Mar 4–13, 2027') · Places ('12 places', '4 a day') · Budget ('$1,065.00', '12 places + 4 bookings') · Budget / day ('$118.33', '$1,065.00 ÷ 9 days')
+  assert.deepEqual([TILE_LABELS, LIVE_FIGURE_SAID_WORDS], [{ flight: 'Flight', stay: 'Stay / night', moto: 'Ground transport / day', fixed: 'Fixed bookings' }, { budget: 'Budget', paid: 'Paid', part: 'Part paid' }]);
   assert.deepEqual(liveTileWords(stop), [
-    { label: 'Duration', value: { kind: 'figure', text: '9', unit: 'nights' }, note: 'Mar 4–13, 2027' },
-    { label: 'Places', value: { kind: 'figure', text: '12', unit: 'places' }, note: '4 a day' },
-    { label: 'Budget', value: { kind: 'figure', text: '$1,065.00', unit: null }, note: '12 places + 4 bookings' },
-    { label: 'Budget / day', value: { kind: 'figure', text: '$118.33', unit: null }, note: '$1,065.00 ÷ 9 days' },
+    { label: 'Flight', value: { kind: 'figure', text: '$420.00', unit: null }, note: `Budget${JOIN}Lowland Air` },
+    { label: 'Stay / night', value: { kind: 'figure', text: '$40.00', unit: null }, note: `Budget${JOIN}$360.00 ÷ 9 nights` },
+    { label: 'Ground transport / day', value: { kind: 'figure', text: '$1.67', unit: null }, note: `Budget${JOIN}$15.00 ÷ 9 days` },
+    { label: 'Fixed bookings', value: { kind: 'figure', text: '$855.00', unit: null }, note: `Budget${JOIN}flight in + stay + reef pass + ground transport` },
   ]);
   assert.equal(lived.spentCents, 43150 + 36000 + 1250 + 1527, 'the flight, the stay, a brunch and a night out went with an amount');
-  assert.equal(liveTileWords(lived)[2].note, `12 places + 4 bookings${JOIN}spent so far $819.27`, 'something is spent: said after the counts');
-  // singular at one; a side of none left out; some rows with no budget; no budget at all; days that differ
+  assert.deepEqual([liveTotalWords(lived).note, liveTileWords(lived).map((tile) => tile.note)], [`12 places + 4 bookings${JOIN}spent so far $819.27`, [`Paid${JOIN}Lowland Air`, `Paid${JOIN}$360.00 ÷ 9 nights`, `Budget${JOIN}$15.00 ÷ 9 days`, `Part paid${JOIN}flight in + stay + reef pass + ground transport`]], 'something is spent: said in the total’s note, and each figure says what its cents are'); // until then: liveTileWords(lived)[2].note — the Budget figure's, which is the total's note
+  // singular at one; no flight and no ground row; a row with no budget; no amount at all — the counts and "with no budget" are the total's note (the Budget figure's too, until then); the Places figure's "a day" left with the figure
   const one = onlyStop(await liveOf([{ ...STAY, covers: [FROM, '2027-03-05'] }, { id: 'one', kind: 'Brunch', account: '9500', day: FROM, dollars: null }]));
   assert.deepEqual(liveTileWords(one).map((tile) => [tile.value, tile.note]), [
-    [{ kind: 'figure', text: '1', unit: 'night' }, 'Mar 4–5, 2027'],
-    [{ kind: 'figure', text: '1', unit: 'place' }, '1 a day'],
-    [{ kind: 'figure', text: '$360.00', unit: null }, `1 place + 1 booking${JOIN}1 with no budget`],
-    [{ kind: 'figure', text: '$360.00', unit: null }, '$360.00 ÷ 1 day'],
-  ]);
+    [{ kind: 'words', text: NOT_IN_LOG }, null],
+    [{ kind: 'figure', text: '$360.00', unit: null }, `Budget${JOIN}$360.00 ÷ 1 night`],
+    [{ kind: 'words', text: NOT_IN_LOG }, null],
+    [{ kind: 'figure', text: '$360.00', unit: null }, `Budget${JOIN}stay`],
+  ]); assert.equal(liveTotalWords(one).note, `1 place + 1 booking${JOIN}1 with no budget`);
   const alone = onlyStop(await liveOf([{ ...STAY, dollars: null }]));
   assert.deepEqual(liveTileWords(alone).map((tile) => [tile.value, tile.note]), [
-    [{ kind: 'figure', text: '9', unit: 'nights' }, 'Mar 4–13, 2027'],
-    [{ kind: 'figure', text: '0', unit: 'places' }, null],
-    [{ kind: 'words', text: NOT_IN_LOG }, '1 booking'],
     [{ kind: 'words', text: NOT_IN_LOG }, null],
-  ], 'no row holds a budget: the two figures say so in words, never $0; no place — that side is left out, and no "a day"');
+    [{ kind: 'words', text: NOT_IN_LOG }, null],
+    [{ kind: 'words', text: NOT_IN_LOG }, null],
+    [{ kind: 'words', text: NOT_IN_LOG }, null],
+  ], 'no row holds an amount: each of the four says so in words, never $0, with no note'); assert.equal(liveTotalWords(alone).note, '1 booking', 'no place — that side is left out');
   const uneven = onlyStop(await liveOf([STAY, ...dayPlans('2027-03-04'), ...dayPlans('2027-03-05').slice(0, 2)]));
-  assert.equal(liveTileWords(uneven)[1].note, null, 'the days do not all hold the parts’ count: no note');
+  assert.deepEqual(liveTileWords(uneven).map((tile) => tile.label), Object.values(TILE_LABELS), 'the four, whatever its days hold'); // until then: liveTileWords(uneven)[1].note was null, 'the days do not all hold the parts’ count: no note' — the Places figure's note, which left with the figure
 });
 
 test('P1-L10 the words — the sections and the clock: the four tabs; each section’s small heading, title and line, the day’s title counting the parts in words; a clock, short — noon, midnight, a half hour; a span — two halves, one half said once, an end at midnight; a start that is no clock; one clock alone; none', async () => {
@@ -465,8 +465,8 @@ test('P1-L12 the words — the costs, the read line and the browser title: a boo
     { name: STOP_COST_LABELS.flightIn, detail: `Lowland Air${JOIN}booked via Farefinch`, amount: '$420.00', figure: true },
     { name: STOP_COST_LABELS.stay, detail: `Booked via Harbor Hostel${JOIN}9 nights × $40.00`, amount: '$360.00', figure: true },
     { name: 'Reef Pass', detail: 'three days of the reef', amount: '$60.00', figure: true },
-    { name: 'Harbor Shuttle', detail: null, amount: '$15.00', figure: true },
-  ], 'the flight in and the stay by the trip post’s own labels, any other by its kind; a vendor and who it was booked via; its ITEMS; on the stay alone its nights at their cost; neither vendor nor ITEMS — no detail');
+    { name: STOP_COST_LABELS.moto, detail: null, amount: '$15.00', figure: true }, // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — a ground row is named by the typed pages' own label, Ground transport; by its kind, 'Harbor Shuttle', until then
+  ], 'the flight in, the stay and ground transport by the trip post’s own labels, any other by its kind; a vendor and who it was booked via; its ITEMS; on the stay alone its nights at their cost; neither vendor nor ITEMS — no detail');
   assert.deepEqual([STOP_COST_LABELS.flightIn, STOP_COST_LABELS.stay], ['Flight in', 'Stay']);
   const viaOnly = onlyStop(await liveOf([{ ...STAY, vendor: undefined }, { ...FLIGHT, dollars: null, vendor: undefined }])).costs.map(liveCostWords);
   assert.deepEqual(viaOnly, [{ name: 'Flight in', detail: null, amount: NOT_IN_LOG, figure: false }, { name: 'Stay', detail: '9 nights × $40.00', amount: '$360.00', figure: true }], 'no budget: said in words, never $0');
@@ -485,7 +485,7 @@ test('P1-L12 the words — the costs, the read line and the browser title: a boo
   assert.deepEqual(livePartCostWords({ label: 'Brunch', places: 1, eachCents: null, spentCents: null, budgetCents: null }), { name: 'Brunch', detail: '1 place', amount: NOT_IN_LOG, figure: false });
   assert.equal(livePartCostWords({ label: 'Brunch', places: 2, eachCents: null, spentCents: null, budgetCents: 2500 }).detail, '2 places');
   assert.deepEqual(liveTotalWords(stop), { label: 'Budget for the whole stop', note: '12 places + 4 bookings', amount: '$1,065.00' });
-  assert.equal(liveTotalWords(stop).note, liveTileWords(stop)[2].note, 'its note is the Budget figure’s');
+  assert.ok(!liveTileWords(stop).some((tile) => tile.note === liveTotalWords(stop).note), 'its note is its own: no figure carries it'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the Budget figure is not drawn. Until then: assert.equal(liveTotalWords(stop).note, liveTileWords(stop)[2].note, 'its note is the Budget figure’s')
   // "Budget by category"
   const share = liveShareWords(stop);
   if (share === null) return assert.fail('the trip has a budget a day');
@@ -495,7 +495,7 @@ test('P1-L12 the words — the costs, the read line and the browser title: a boo
     { from: 'cost', at: 0, name: 'Flight in', sum: '$420.00 ÷ 9 days', rate: '$46.67', budgetCents: 42000 },
     { from: 'cost', at: 1, name: 'Stay', sum: '$360.00 ÷ 9 days', rate: '$40.00', budgetCents: 36000 },
     { from: 'cost', at: 2, name: 'Reef Pass', sum: '$60.00 ÷ 9 days', rate: '$6.67', budgetCents: 6000 },
-    { from: 'cost', at: 3, name: 'Harbor Shuttle', sum: '$15.00 ÷ 9 days', rate: '$1.67', budgetCents: 1500 },
+    { from: 'cost', at: 3, name: 'Ground transport', sum: '$15.00 ÷ 9 days', rate: '$1.67', budgetCents: 1500 }, // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the ground row's name; 'Harbor Shuttle' until then
     { from: 'part', at: 0, name: 'Brunch', sum: '$30.00 ÷ 9 days', rate: '$3.33', budgetCents: 3000 },
     { from: 'part', at: 1, name: 'Outing', sum: '$75.00 ÷ 9 days', rate: '$8.33', budgetCents: 7500 },
     { from: 'part', at: 2, name: 'Dinner', sum: '$45.00 ÷ 9 days', rate: '$5.00', budgetCents: 4500 },
@@ -594,7 +594,7 @@ test('P1-L14 the loader and the law: loadLiveStops takes nothing, asks for admin
   // the loader
   const load = code(LOAD);
   assert.match(load, /export const LIVE_STOPS_SECONDS = 60;/);
-  assert.match(load, /const LIVE_STOPS_KEY = 'live-stops';/);
+  assert.match(load, /const LIVE_STOPS_KEY = 'live-stops-2';/); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — THE KEPT ANSWER'S KEY CHANGES WITH ITS SHAPE (a stop holds its four figures now); /const LIVE_STOPS_KEY = 'live-stops';/ until then
   assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsAnswer> => readLiveStops(prisma, adminUserId(), new Date()), [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'the whole read inside the cache: one fixed key, kept the sixty seconds');
   assert.match(load, /export function loadLiveStops\(\): Promise<LiveStopsAnswer> \{\s*return kept\(\);\s*\}/, 'no parameter');
   assert.deepEqual([count(load, 'new Date('), count(load, 'adminUserId('), count(load, 'unstable_cache(')], [1, 1, 1], 'the clock read once; the one account; one cache');
@@ -922,19 +922,19 @@ test('P2-V1 the view — the head: its two hooks; the way back and the stop’s 
   // the four figures
   const tiles = (el: El): [string | undefined, string][][] => wearing(el, 'ts-post-tile').map(drawn);
   assert.deepEqual(tiles(page), [
-    [['ts-post-tile__label', 'Duration'], ['ts-post-tile__value', '9 nights'], ['ts-post-tile__note', 'Mar 4–13, 2027']],
-    [['ts-post-tile__label', 'Places'], ['ts-post-tile__value', '12 places'], ['ts-post-tile__note', '4 a day']],
-    [['ts-post-tile__label', 'Budget'], ['ts-post-tile__value', '$1,065.00'], ['ts-post-tile__note', '12 places + 4 bookings']],
-    [['ts-post-tile__label', 'Budget / day'], ['ts-post-tile__value', '$118.33'], ['ts-post-tile__note', '$1,065.00 ÷ 9 days']],
+    [['ts-post-tile__label', 'Flight'], ['ts-post-tile__value', '$420.00'], ['ts-post-tile__note', 'Budget · Lowland Air']], // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the four are the typed pages' — Duration ('9 nights', 'Mar 4–13, 2027') · Places ('12 places', '4 a day') · Budget ('$1,065.00', '12 places + 4 bookings') · Budget / day ('$118.33', '$1,065.00 ÷ 9 days') until then
+    [['ts-post-tile__label', 'Stay / night'], ['ts-post-tile__value', '$40.00'], ['ts-post-tile__note', 'Budget · $360.00 ÷ 9 nights']],
+    [['ts-post-tile__label', 'Ground transport / day'], ['ts-post-tile__value', '$1.67'], ['ts-post-tile__note', 'Budget · $15.00 ÷ 9 days']],
+    [['ts-post-tile__label', 'Fixed bookings'], ['ts-post-tile__value', '$855.00'], ['ts-post-tile__note', 'Budget · flight in + stay + reef pass + ground transport']],
   ]);
-  assert.deepEqual(texts(page, 'ts-post-tile__unit'), ['nights', 'places'], 'a count’s unit in its own span');
+  assert.deepEqual(texts(page, 'ts-post-tile__unit'), [], 'no figure carries a unit'); // until then: ['nights', 'places'], 'a count’s unit in its own span'
   assert.equal(only(wearing(page, 'ts-post-tiles'), 'tiles').kids.length, 4);
   // a stop he is in
   const here = await HERE;
   const pageHere = pageOf(here);
   assert.equal(only(elements(pageHere), 'root').attrs['data-live-stop-state'], 'now');
   assert.equal(texts(pageHere, 'ts-post__unwritten')[0], 'I’m here now. This fills in as I go. 6 of 15 filled in.');
-  assert.deepEqual(tiles(pageHere)[2], [['ts-post-tile__label', 'Budget'], ['ts-post-tile__value', '$1,065.00'], ['ts-post-tile__note', '12 places + 4 bookings · spent so far $819.27']]);
+  assert.deepEqual([tiles(pageHere)[0], tiles(pageHere)[3]], [[['ts-post-tile__label', 'Flight'], ['ts-post-tile__value', '$431.50'], ['ts-post-tile__note', 'Paid · Lowland Air']], [['ts-post-tile__label', 'Fixed bookings'], ['ts-post-tile__value', '$866.50'], ['ts-post-tile__note', 'Part paid · flight in + stay + reef pass + ground transport']]]); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — what was paid, and the word for it. Until then: tiles(pageHere)[2], the Budget figure with 'spent so far $819.27' in its note (the total's note holds it still)
   // with no WHY on the stay: no line, and nothing in its place
   const bare = pageOf(await liveOf(NO_VENDOR));
   assert.deepEqual(wearing(bare, 'ts-post__dek'), []);
@@ -942,8 +942,8 @@ test('P2-V1 the view — the head: its two hooks; the way back and the stop’s 
   // a figure that cannot be worked out: in words, never $0
   const noBudget = markupOf(await liveOf(NO_BUDGET));
   const unbudgeted = wearing(readPage(noBudget), 'ts-post-tile').map(drawn);
-  assert.deepEqual(unbudgeted[2].slice(0, 2), [['ts-post-tile__label', 'Budget'], ['ts-post-tile__value ts-post-tile__value--words', NOT_IN_LOG]]);
-  assert.deepEqual(unbudgeted[3].slice(0, 2), [['ts-post-tile__label', 'Budget / day'], ['ts-post-tile__value ts-post-tile__value--words', NOT_IN_LOG]]);
+  assert.deepEqual(unbudgeted, Object.values(TILE_LABELS).map((label) => [['ts-post-tile__label', label], ['ts-post-tile__value ts-post-tile__value--words', NOT_IN_LOG]]), 'no row holds an amount: each of the four says so in words, with no note'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — until then: unbudgeted[2] and [3], Budget and Budget / day, in words
+  assert.deepEqual(Object.values(TILE_LABELS), ['Flight', 'Stay / night', 'Ground transport / day', 'Fixed bookings']);
   assert.doesNotMatch(noBudget, /\$0(?:\.00)?\b/, 'no $0 anywhere on a page with no budget');
 });
 
@@ -985,7 +985,7 @@ test('P2-V2 the view — the sections and the tabs: four sections in the page’
 
 test('P2-V3 the view — the day he aims for and the places he picked: the bar’s parts, each as wide as its minutes, in the six inks in order — the seventh part wearing the first again; its key; the same ink on a part’s bar, key, split row and its rows’ dots; a part with no hours is in the key and not on the bar; the picks under their part of the day, each a link that opens its day', async () => {
   assert.deepEqual([...LIVE_STOP_PART_INKS], ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto']);
-  assert.deepEqual(LIVE_STOP_COST_INKS, { flight: 'flight', stay: 'stay', other: 'moto' });
+  assert.deepEqual(LIVE_STOP_COST_INKS, { flight: 'flight', stay: 'stay', ground: 'moto', other: 'moto' }); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — 'ground' wears the ink 'other' wears; { flight: 'flight', stay: 'stay', other: 'moto' } until then
   const coming = await COMING;
   const stop = onlyStop(coming);
   const page = pageOf(coming);
@@ -1008,7 +1008,7 @@ test('P2-V3 the view — the day he aims for and the places he picked: the bar�
     assert.deepEqual([inkOf(elements(bar)[i]), keyOf(routine)[i][1], splitDots[stop.costs.length + i], dayDots[i]], [ink, `ts-post-dot ${ink}`, ink, `ts-post-dot ${ink}`], `${part.label}: one ink`);
   });
   assert.deepEqual(splitDots.slice(0, stop.costs.length), ['ts-post-ink--flight', 'ts-post-ink--stay', 'ts-post-ink--moto', 'ts-post-ink--moto'], 'a cost row wears its role’s ink: the flight, the stay, and the third for any other');
-  assert.deepEqual(stop.costs.map((cost) => cost.role), ['flight', 'stay', 'other', 'other']);
+  assert.deepEqual(stop.costs.map((cost) => cost.role), ['flight', 'stay', 'other', 'ground']); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the shuttle's row is on the ground account; ['flight', 'stay', 'other', 'other'] until then
   // seven parts: the seventh wears the first again
   const seven = pageOf(await liveOf(SEVEN));
   const sevenBar = only(wearing(sectionOf(seven, 'live-routine'), 'ts-post-bar'), 'bar');
@@ -1066,13 +1066,13 @@ test('P2-V4 the view — what it costs: the left card — the bookings under the
     [[['ts-post-cost__name', 'Flight in'], ['ts-post-cost__detail', 'Lowland Air · booked via Farefinch']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$420.00'],
     [[['ts-post-cost__name', 'Stay'], ['ts-post-cost__detail', 'Booked via Harbor Hostel · 9 nights × $40.00']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$360.00'],
     [[['ts-post-cost__name', 'Reef Pass'], ['ts-post-cost__detail', 'three days of the reef']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$60.00'],
-    [[['ts-post-cost__name', 'Harbor Shuttle']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$15.00'],
+    [[['ts-post-cost__name', 'Ground transport']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$15.00'], // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — a ground row is named by the label in "Booked for the whole stay"; 'Harbor Shuttle', its kind, until then
     [[['ts-post-cost__name', 'Brunch'], ['ts-post-cost__detail', '3 × $10.00']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$30.00'],
     [[['ts-post-cost__name', 'Outing'], ['ts-post-cost__detail', '3 × $25.00']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$75.00'],
     [[['ts-post-cost__name', 'Dinner'], ['ts-post-cost__detail', '3 × $15.00']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$45.00'],
     [[['ts-post-cost__name', 'Night Out'], ['ts-post-cost__detail', '3 × $20.00']], 'p', 'ts-post-cost__amount ts-post-cost__amount--paid', '$60.00'],
   ], 'a booking’s two lines — its name, then who was paid and what it is; the shuttle, with neither, draws its name alone');
-  assert.deepEqual(stop.costs.map((cost) => liveCostWords(cost).name), ['Flight in', 'Stay', 'Reef Pass', 'Harbor Shuttle'], 'each the leaf’s');
+  assert.deepEqual(stop.costs.map((cost) => liveCostWords(cost).name), ['Flight in', 'Stay', 'Reef Pass', 'Ground transport'], 'each the leaf’s'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — […, 'Harbor Shuttle'] until then
   const total = only(wearing(left, 'ts-post-total'), 'total');
   assert.deepEqual(elements(total).map((e) => [e.tag, e.attrs.class === undefined ? drawn(e) : [[e.attrs.class, textOf(e)]]]), [['div', [['ts-post-total__label', LIVE_TOTAL_LABEL], ['ts-post-total__note', '12 places + 4 bookings']]], ['p', [['ts-post-total__amount', '$1,065.00']]]]);
   assert.equal(liveTotalWords(stop).amount, '$1,065.00');
@@ -1080,14 +1080,14 @@ test('P2-V4 the view — what it costs: the left card — the bookings under the
   assert.deepEqual(elements(right).map((e) => [e.tag, e.attrs.class]), [['p', 'ts-post-card__label'], ['p', 'ts-post-rate'], ['p', 'ts-post-rate__note'], ['div', 'ts-post-bar ts-post-bar--split'], ['div', 'ts-post-split'], ['div', 'ts-post-rest ts-post-rest--foot']]);
   assert.deepEqual([texts(right, 'ts-post-card__label'), texts(right, 'ts-post-rate'), texts(right, 'ts-post-rate__unit'), texts(right, 'ts-post-rate__note')], [[LIVE_SHARE_LABEL], ['$118.33 a day, on average'], [LIVE_SHARE_UNIT], ['$1,065.00 spread over 9 days.']]);
   const split = only(wearing(right, 'ts-post-bar--split'), 'split bar');
-  assert.deepEqual([split.attrs.role, split.attrs['aria-label']], ['img', 'Flight in · $46.67, Stay · $40.00, Reef Pass · $6.67, Harbor Shuttle · $1.67, Brunch · $3.33, Outing · $8.33, Dinner · $5.00, Night Out · $6.67']);
+  assert.deepEqual([split.attrs.role, split.attrs['aria-label']], ['img', 'Flight in · $46.67, Stay · $40.00, Reef Pass · $6.67, Ground transport · $1.67, Brunch · $3.33, Outing · $8.33, Dinner · $5.00, Night Out · $6.67']); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the ground row's name in the bar's words; 'Harbor Shuttle · $1.67' until then
   assert.deepEqual(elements(split).map((e) => [e.attrs.class, e.attrs.style]), [
     ['ts-post-bar__part ts-post-ink--flight', 'flex-grow:42000'], ['ts-post-bar__part ts-post-ink--stay', 'flex-grow:36000'], ['ts-post-bar__part ts-post-ink--moto', 'flex-grow:6000'], ['ts-post-bar__part ts-post-ink--moto', 'flex-grow:1500'],
     ['ts-post-bar__part ts-post-ink--meals', 'flex-grow:3000'], ['ts-post-bar__part ts-post-ink--activity', 'flex-grow:7500'], ['ts-post-bar__part ts-post-ink--focus', 'flex-grow:4500'], ['ts-post-bar__part ts-post-ink--sleep', 'flex-grow:6000'],
   ], 'a part a row, as wide as its budget');
   const rows = (card: El): (string | undefined)[][] => wearing(card, 'ts-post-split__row').map((row) => [elements(row)[0].attrs.class, texts(row, 'ts-post-split__name')[0], texts(row, 'ts-post-split__sum')[0], texts(row, 'ts-post-split__rate')[0]]);
   assert.deepEqual(rows(right), [
-    ['ts-post-dot ts-post-ink--flight', 'Flight in', '$420.00 ÷ 9 days', '$46.67'], ['ts-post-dot ts-post-ink--stay', 'Stay', '$360.00 ÷ 9 days', '$40.00'], ['ts-post-dot ts-post-ink--moto', 'Reef Pass', '$60.00 ÷ 9 days', '$6.67'], ['ts-post-dot ts-post-ink--moto', 'Harbor Shuttle', '$15.00 ÷ 9 days', '$1.67'],
+    ['ts-post-dot ts-post-ink--flight', 'Flight in', '$420.00 ÷ 9 days', '$46.67'], ['ts-post-dot ts-post-ink--stay', 'Stay', '$360.00 ÷ 9 days', '$40.00'], ['ts-post-dot ts-post-ink--moto', 'Reef Pass', '$60.00 ÷ 9 days', '$6.67'], ['ts-post-dot ts-post-ink--moto', 'Ground transport', '$15.00 ÷ 9 days', '$1.67'], // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — and in "Budget by category"; 'Harbor Shuttle' until then
     ['ts-post-dot ts-post-ink--meals', 'Brunch', '$30.00 ÷ 9 days', '$3.33'], ['ts-post-dot ts-post-ink--activity', 'Outing', '$75.00 ÷ 9 days', '$8.33'], ['ts-post-dot ts-post-ink--focus', 'Dinner', '$45.00 ÷ 9 days', '$5.00'], ['ts-post-dot ts-post-ink--sleep', 'Night Out', '$60.00 ÷ 9 days', '$6.67'],
   ]);
   assert.deepEqual(wearing(right, 'ts-post-split__row').map((row) => elements(row).map((e) => [e.tag, classesOf(e)[0]])), Array.from({ length: 8 }, () => [['span', 'ts-post-dot'], ['p', 'ts-post-split__what'], ['p', 'ts-post-split__rate']]));
@@ -1342,7 +1342,7 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   assert.doesNotMatch(days, /data-trip-post/);
   // no word typed in either file's JSX, and none of the leaf's fixed words retyped
   const WORDY = new Set(['aria-label', 'alt', 'title', 'placeholder']);
-  const fixed = [LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_TOTAL_LABEL, LIVE_SHARE_LABEL, LIVE_SHARE_UNIT, LIVE_REST_TEXT, LIVE_NO_ROWS_WORDS, LIVE_NOTHING_PICKED, LIVE_NO_AMOUNT, LIVE_MAP_WORDS, ...Object.values(LIVE_STATE_WORDS), ...Object.values(LIVE_TILE_LABELS)];
+  const fixed = [LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_TOTAL_LABEL, LIVE_SHARE_LABEL, LIVE_SHARE_UNIT, LIVE_REST_TEXT, LIVE_NO_ROWS_WORDS, LIVE_NOTHING_PICKED, LIVE_NO_AMOUNT, LIVE_MAP_WORDS, ...Object.values(LIVE_STATE_WORDS), ...Object.values(LIVE_FIGURE_SAID_WORDS), ...Object.values(TILE_LABELS)]; // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the figures' labels are the typed pages' (TILE_LABELS) and their three words the leaf's; ...Object.values(LIVE_TILE_LABELS) until then
   assert.equal(new Set(fixed).size, fixed.length);
   for (const file of [VIEW, JOURNAL]) {
     const text = code(file);
@@ -1379,7 +1379,7 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   // TripPostView's one change, and bookLine's parameter
   assert.equal(count(code(TYPED_VIEW), 'export function PostSection({ id, label, first, hook, eyebrow, title, intro, children }: {'), 1, 'PostSection is exported');
   assert.deepEqual(Object.keys(TypedView).sort(), ['BOOK_BUTTON', 'BOOK_HREF', 'DID', 'LEARNED', 'POST_BACK', 'POST_BACK_HREF', 'PostSection', 'default'], 'and nothing else of the file is new');
-  assert.equal(code(TYPED_VIEW).split('\n').length - 1, 377, 'TripPostView.tsx keeps its 377 lines');
+  assert.equal(code(TYPED_VIEW).split('\n').length - 1, 363, 'TripPostView.tsx: 363 lines'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — "What was on" is cut from the typed page: its section, its tab, its id and its hook left the file (fourteen lines), and nothing of BLOG-LIVE-01's one change moved. Until then: 377, 'TripPostView.tsx keeps its 377 lines'
   assert.equal(count(code(POST_WORDS), 'export function bookLine(row: Pick<WasHereRow, \'city\'>): string {'), 1, 'bookLine’s parameter narrows to what it reads: the city');
   assert.equal(code(POST_WORDS).split('\n').length - 1, 176, 'tripPostWords.ts: 176 lines'); // HOME-LIVE-01 (Alex, 2026-12-05): re-pointed — liveStopCostRows, a live stop’s card’s cost lines, stands at the foot of the file (seventeen lines; no line above it moved — its import of the one new label rides the wasHereWords import, and one header line gained a dated sentence). Until then: 159, "tripPostWords.ts keeps its 159 lines"
   assert.equal(bookLine(WAS_HERE[0]), bookLine({ city: WAS_HERE[0].city }), 'a typed stop’s line is what it was');

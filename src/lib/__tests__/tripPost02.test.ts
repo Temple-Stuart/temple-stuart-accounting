@@ -25,7 +25,7 @@
  *   T6  the figures leaf — a rate's half rounds up; a day's share is the rounding of the unrounded sum, never the sum of the rounded
  *       rates; when it is not drawn; dayNumber's inverse across a span of years; an empty seat for a date with no entry; and the README's
  *       table of the ten stops' figures, cell for cell, as the two leaves build it;
- *   T7  the words — every new word the README's table names is the new leaf's, a fixed word typed there once; Source ↗ is SOURCE_LINK;
+ *   T7  the words — every new word the README's table names is the new leaf's, a fixed word typed there once; Source ↗ left with "What was on" (BLOG-FORMAT-01);
  *       and the JSX types none: no word in its text, no word-bearing attribute a literal, no new word in the view or its two pieces;
  *   T8  the data — the two leaves' new refusals, each by name over injected rows and posts; the live data as the README gives it; the
  *       build law's two clauses on the trip post law's line, and the file's length; the seeds on file;
@@ -56,16 +56,15 @@ import TripPostView, * as View from '@/components/trip/TripPostView';
 import { READING_LINE, litTab } from '@/components/trip/TripPostTabs';
 import { arrowEnds, weekOfDay } from '@/components/trip/TripPostJournal';
 import { dayNumber, weekdayWords } from '../experienceWords';
-import { TRIP_COSTS, TRIP_COST_FIELDS, TRIP_MOTO_DAYS, costsOf, motoDaysOf, tripCostsLaw, type TripCosts, type TripMotoDays } from '../tripCosts';
+import { TRIP_COSTS, TRIP_COST_FIELDS, TRIP_MOTO_DAYS, costsOf, motoDaysOf, tripCostsLaw, type TripCostLine, type TripCosts, type TripMotoDays } from '../tripCosts';
 import { TRIP_POSTS, TRIP_POST_FIELDS, TRIP_POST_ROUTINE_KINDS, postOf, tripPostsLaw, type TripPost } from '../tripPosts';
-import { NOT_APPLICABLE, NOT_IN_LOG } from '../tripPostWords';
+import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS } from '../tripPostWords';
 import { functionalMoneyWords } from '../books/functionalCurrency';
 import {
   TripFiguresError, calendarSeats, civilFromDays, dayShareCents, daysBetween, lineFigure, motoDayCount, nightsOf, rateCents, routineTotals, stopFigures, weekdayDates,
   type StopFigures,
 } from '../tripFigures';
 import * as Words from '../tripPostPageWords';
-import { SOURCE_LINK } from '@/components/landing/ExperiencesSection';
 import { SEEDS as TRIPPOST_SEEDS } from '../../../scripts/proofs/trippost02.seeds';
 
 const ROOT = process.cwd();
@@ -265,6 +264,73 @@ const LISBON: TripPost = {
 /** tripPost01's Lisbon stop: his line, DID and LEARNED; no photo, no events. */
 const LISBON_ROW: WasHereRow = { ...row('danang-2026-08'), id: 'lisbon-2026', city: 'Lisbon', country: 'Portugal', countryCode: 'PT', start: '2026-09-01', end: '2026-09-20', line: 'Three weeks of pastel de nata.', image: null, events: [], did: ['the 28 tram', 'Belém by bike'], learned: ['Book the tram early.', 'Then the pastel.'] };
 
+// ── BLOG-FORMAT-01 (Alex, 2026-12-05) — WHAT THE PAGE NO LONGER TAKES FROM THE HANDOFF ─────────────────────────
+// The README and the reference stand byte for byte as they landed (T1). The page differs from them in what he changed on
+// 2026-12-05, and each difference is NAMED here, applied to the handoff's own text before a test compares, and held to have
+// been THERE to change — so a difference that stops applying fails by name, and nothing else may differ:
+//   1 THE TITLE of the one written post ("This trip title should just be Thirty days in Canggu");
+//   2 A COST LINE'S NAME — the handoff's "Motorbike" / "motorbike", wherever it names that line, reads STOP_COST_LABELS.moto
+//     ("motorbike reclassified as ground transportation for consistency"); a vendor's own name and a day's story are not touched;
+//   3 "WHAT WAS ON" — its tab and its section, whole ("we can cut this for now");
+//   4 THE FOUR FIGURES — the Flight figure stands where the handoff's Duration stood (the flight in: what it cost and, under it, the name its cost
+//     line holds — or why not, in words), and the third figure's label reads TILE_LABELS.moto, "Ground transport / day". The other three figures'
+//     values and sums are the handoff's own.
+/** The cost line's name as the pages say it, and in small letters. */
+const GROUND = STOP_COST_LABELS.moto;
+const ground = GROUND.toLowerCase();
+/** The handoff's title for the one written post, and the post's title now. */
+const HANDOFF_TITLE = 'Thirty days in Canggu with no plan.';
+const TITLE_NOW = 'Thirty days in Canggu.';
+/** A line of the handoff's that names the cost line in small letters, as the page says it now. */
+const lineNow = (handoff: string): string => { assert.ok(handoff.includes('motorbike'), `(the handoff's "${handoff.slice(0, 60)}" names the motorbike)`); return handoff.split('motorbike').join(ground); };
+/** The Flight figure's tokens, as the page draws it for a flight-in line of the costs table. */
+function flightTileTokens(flightIn: TripCostLine): string[] {
+  const text = (words: string): string => `#text ${JSON.stringify(words)}`;
+  const head = ['<div class="ts-post-tile">', '<p class="ts-post-tile__label">', text(Words.TILE_LABELS.flight), '</p>'];
+  if (flightIn.kind === 'paid') return [...head, '<p class="ts-post-tile__value">', text(functionalMoneyWords(flightIn.amountCents)), '</p>', '<p class="ts-post-tile__note">', text(flightIn.name), '</p>', '</div>'];
+  return [...head, '<p class="ts-post-tile__value ts-post-tile__value--words">', text(flightIn.kind === 'none' ? NOT_APPLICABLE : NOT_IN_LOG), '</p>', '</div>'];
+}
+/**
+ * The reference's page for a stop, as the page is drawn since BLOG-FORMAT-01: its tokens with the four differences applied — `flightIn` the stop's
+ * flight-in line of the costs table, which the Flight figure is drawn from. `had` says how many times each was there to change, and the test holds
+ * each count.
+ */
+function sinceBlogFormat01(tokens: readonly string[], flightIn: TripCostLine): { tokens: string[]; had: { title: number; name: number; said: number; tab: number; section: number; duration: number; figure: number } } {
+  const had = { title: 0, name: 0, said: 0, tab: 0, section: 0, duration: 0, figure: 0 };
+  const out: string[] = [];
+  const text = (words: string): string => `#text ${JSON.stringify(words)}`;
+  const NAMED_AFTER = new Set(['<p class="ts-post-cost__what">', '<span class="ts-post-split__name">']);
+  /** The handoff's lines that name the cost line in small letters: the figures' note, the share's note, the note under an unwritten stop's costs. */
+  const SAID = /^#text "(?:[a-z ·,+]*\bmotorbike\b[a-z ·,+]*|Fixed bookings normalized over the \d+-night stay; motorbike over its \d+ rental days?\.|These are the stay, the motorbike and the flight in\. [^"]*)"$/;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    // 3 — the tab: its link, its words, its close
+    if (token === '<a class="ts-post-tab" href="#post-on">') { assert.deepEqual(tokens.slice(i + 1, i + 3), [text('What was on'), '</a>'], 'the tab holds its words alone'); had.tab += 1; i += 2; continue; }
+    // 3 — the section: from its opening to its own close (a section holds no section)
+    if (token.startsWith('<section ') && token.includes(' data-trip-post-section="on"')) {
+      const close = tokens.indexOf('</section>', i);
+      assert.ok(close > i && !tokens.slice(i + 1, close).some((t) => t.startsWith('<section')), 'the section, to its own close');
+      had.section += 1; i = close; continue;
+    }
+    // 4 — the Duration figure, whole (a figure holds no div), is the Flight figure; the third figure's label
+    if (token === '<div class="ts-post-tile">' && tokens[i + 2] === text('Duration')) {
+      const close = tokens.indexOf('</div>', i);
+      assert.ok(close > i && tokens.slice(i + 1, close).includes('<span class="ts-post-tile__unit">'), 'the handoff\'s Duration figure, to its own close — the one figure that carried a unit');
+      had.duration += 1; out.push(...flightTileTokens(flightIn)); i = close; continue;
+    }
+    if (token === text('Motorbike / day') && tokens[i - 1] === '<p class="ts-post-tile__label">') { had.figure += 1; out.push(text(Words.TILE_LABELS.moto)); continue; }
+    // 1 — the title
+    if (token === text(HANDOFF_TITLE)) { had.title += 1; out.push(text(TITLE_NOW)); continue; }
+    // 2 — the line's name, where it stands as a name: the breakdown's line and the day's share's line
+    if (token === text('Motorbike') && NAMED_AFTER.has(tokens[i - 1])) { had.name += 1; out.push(text(GROUND)); continue; }
+    // 2 — and where a sentence or the bar's words say it in small letters
+    if (SAID.test(token)) { had.said += 1; out.push(token.split('motorbike').join(ground)); continue; }
+    if (token.startsWith('<div ') && token.includes(' aria-label="A day from the fixed bookings: ') && token.includes(', motorbike $')) { had.said += 1; out.push(token.replace(', motorbike $', `, ${ground} $`)); continue; }
+    out.push(token);
+  }
+  return { tokens: out, had };
+}
+
 // ── T1 · THE HANDOFF ─────────────────────────────────────────────────────────
 
 test('T1 the handoff landed byte for byte: the README and the reference by sha256 and size; the folder holds the two; one stylesheet, two pages; the photos from public/was-here/ and nothing else but the fonts', () => {
@@ -346,21 +412,33 @@ test('T3 ruling k\'s four properties of every selector; the seat of ruling i, co
   assert.doesNotMatch(outside, /\[\s*class\s*[~|^$*]?=\s*["']?[^"'\]]*\bpost/, 'and none reaches them through a class attribute selector');
 });
 
-test('T3 the classes the page wears — over all ten stops, the Lisbon fixture and a post with a gap in its days — are the classes the port rules, one list', () => {
+test('T3 the classes the page wears — over all ten stops, the Lisbon fixture and a post with a gap in its days — are the classes the port rules, one list, but for the seven of "What was on" and a figure\'s unit: ruled still, worn by no page (BLOG-FORMAT-01, 2026-12-05)', () => {
   const pages = [...TRIP.map(render), renderWith(LISBON_ROW, null), renderWith(LISBON_ROW, LISBON), renderWith(LISBON_ROW, { ...LISBON, routine: null, feature: null })];
   const worn = [...new Set(pages.flatMap(classesOf))].sort();
   const ruled = [...new Set(declarations(port()).flatMap((d) => [...d.split(' | ')[1].matchAll(/\.([A-Za-z][\w-]*)/g)].map((m) => m[1])))].sort();
   assert.ok(ruled.length > 100, `the port's classes were read (${ruled.length})`);
-  assert.deepEqual(worn, ruled, 'one list: every class worn is ruled, and every class ruled is worn');
+  // BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" is cut and src/app/globals.css stands whole (his ruling) — the section's seven classes are ruled still, and worn by no page. Until then: assert.deepEqual(worn, ruled, 'one list: every class worn is ruled, and every class ruled is worn').
+  const onClasses = ruled.filter((c) => c === 'ts-post-on' || c.startsWith('ts-post-on__'));
+  assert.deepEqual(onClasses, ['ts-post-on', 'ts-post-on__name', 'ts-post-on__place', 'ts-post-on__row', 'ts-post-on__source', 'ts-post-on__when', 'ts-post-on__words'], 'the cut section\'s classes: ruled in the port, as the reference has them');
+  assert.deepEqual(worn.filter((c) => onClasses.includes(c)), [], 'and worn by no page');
+  // BLOG-FORMAT-01 (Alex, 2026-12-05), the four figures: the Duration figure is not drawn, and it alone carried a unit ("29 nights") — the unit's class is ruled still, and worn by no page. Until then (commit 1 of this change): assert.deepEqual(worn, ruled.filter((c) => !onClasses.includes(c)), …).
+  const unitClass: string[] = ruled.filter((c) => c === 'ts-post-tile__unit');
+  assert.deepEqual(unitClass, ['ts-post-tile__unit'], 'a figure\'s unit: ruled in the port, as the reference has it');
+  assert.deepEqual(worn.filter((c) => unitClass.includes(c)), [], 'and worn by no page: no figure carries a unit');
+  assert.deepEqual(worn, ruled.filter((c) => !onClasses.includes(c) && !unitClass.includes(c)), 'one list: every class worn is ruled, and every other class ruled is worn');
 });
 
 // ── T4 · THE PAGE AT REST ────────────────────────────────────────────────────
 
-test('T4 the page at rest IS the reference\'s markup, token for token: Canggu\'s render is its first page, Siargao\'s its second', () => {
-  for (const id of ['canggu-2026-07', 'siargao-2026']) {
-    const want = tokensOf(referencePage(id), true);
-    assert.ok(want.length > 200, `${id}: the reference's page was read (${want.length} tokens)`);
-    assert.deepEqual(tokensOf(render(id), false), want, `${id}: the reference's page, token for token`);
+test('T4 the page at rest IS the reference\'s markup, token for token: Canggu\'s render is its first page, Siargao\'s its second — with the named differences of BLOG-FORMAT-01 (2026-12-05) applied, each held to have been there', () => {
+  // BLOG-FORMAT-01 (Alex, 2026-12-05): the reference's page with his four differences applied (sinceBlogFormat01, above), each held to have been there to change. Until then the reference's tokens stood as they were: assert.deepEqual(tokensOf(render(id), false), want, …).
+  const HAD = { 'canggu-2026-07': { title: 1, name: 2, said: 3, tab: 1, section: 1, duration: 1, figure: 1 }, 'siargao-2026': { title: 0, name: 1, said: 2, tab: 0, section: 0, duration: 1, figure: 1 } } as const;
+  for (const id of ['canggu-2026-07', 'siargao-2026'] as const) {
+    const reference = tokensOf(referencePage(id), true);
+    assert.ok(reference.length > 200, `${id}: the reference's page was read (${reference.length} tokens)`);
+    const { tokens: want, had } = sinceBlogFormat01(reference, costs(id).flightIn);
+    assert.deepEqual(had, HAD[id], `${id}: each difference was there to change, as many times as named — the title, the line's name, the sentences that say it, the tab, the section, the Duration figure, the third figure's label`);
+    assert.deepEqual(tokensOf(render(id), false), want, `${id}: the reference's page, token for token, but for the four named differences`);
   }
 });
 
@@ -387,7 +465,7 @@ test('T5 every stop renders, each kind drawing what the stop holds and nothing e
     assert.equal(/ id="post-/.test(html), written, `${id}: ids only where a tab opens them`);
     for (const hook of ['short', 'routine', 'picks', 'days', 'differently', 'written']) assert.equal(has(hook), written, `${id}: ${hook}, only on a stop written up`);
     assert.ok(has('cost'), `${id}: what it cost`);
-    assert.equal(has('on'), r.events.length > 0, `${id}: what was on, where it has events`);
+    assert.ok(!has('on') && !/What was on|post-on|ts-post-on/.test(html), `${id}: no "What was on" — no section, no tab, no id, no class of it`); // BLOG-FORMAT-01 (Alex, 2026-12-05): the section is cut on every stop, with events or without. Until then: assert.equal(has('on'), r.events.length > 0, '… what was on, where it has events')
     assert.equal(/<p class="ts-post-section__eyebrow">\d\d \/ /.test(html), written, `${id}: numbered small headings only on a stop written up`);
     const around = Words.stopsAround(WAS_HERE, id);
     const before = around.before ?? assert.fail(`${id} has a stop before it`);
@@ -407,19 +485,25 @@ test('T5 every stop renders, each kind drawing what the stop holds and nothing e
   });
 });
 
-test('T5 the README\'s table of the ten stops\' figures, cell for cell, as the page draws them', () => {
+test('T5 the README\'s table of the ten stops\' figures, cell for cell, as the page draws them — its "motorbike" read as the label\'s word, its first cell (how long) held against the figures leaf, and the page\'s first figure the flight in (BLOG-FORMAT-01, 2026-12-05)', () => {
   const table = readmeSection('The figures').split('\n').filter((l) => /^\| \d+ · /.test(l));
   assert.equal(table.length, 10);
   TRIP.forEach((id, i) => {
     const html = render(id);
     const tiles = [...html.matchAll(/<div class="ts-post-tile"><p class="ts-post-tile__label">([^<]*)<\/p><p class="ts-post-tile__value(?: ts-post-tile__value--words)?">([^<]*)(?:<span class="ts-post-tile__unit">([^<]*)<\/span>)?<\/p>(?:<p class="ts-post-tile__note">([^<]*)<\/p>)?<\/div>/g)]
       .map((m) => ({ label: decode(m[1]), value: decode(m[2]).trim(), unit: m[3] === undefined ? null : decode(m[3]), note: m[4] === undefined ? null : decode(m[4]) }));
-    assert.deepEqual(tiles.map((t) => t.label), [Words.TILE_LABELS.duration, Words.TILE_LABELS.stay, Words.TILE_LABELS.moto, Words.TILE_LABELS.fixed], `${id}: the four figures, in order`);
+    assert.deepEqual(tiles.map((t) => t.label), [Words.TILE_LABELS.flight, Words.TILE_LABELS.stay, Words.TILE_LABELS.moto, Words.TILE_LABELS.fixed], `${id}: the four figures, in order`); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the four are Flight · Stay / night · Ground transport / day · Fixed bookings; [TILE_LABELS.duration, …stay, …moto, …fixed] until then
     const figure = (t: { value: string; unit: string | null }): string => (t.unit === null ? t.value : `${t.value} ${t.unit}`);
     const cell = (t: { value: string; unit: string | null; note: string | null }): string => (t.note === null ? figure(t) : `${figure(t)} (${t.note})`);
     const share = /<p class="ts-post-rate">([^<]*) <span class="ts-post-rate__unit">([^<]*)<\/span><\/p>/.exec(html);
-    assert.equal(`| ${i + 1} · ${row(id).city} | ${figure(tiles[0])} | ${cell(tiles[1])} | ${cell(tiles[2])} | ${cell(tiles[3])} | ${share === null ? 'not drawn' : `${decode(share[1])} ${decode(share[2])}`} |`, table[i], `${id}, cell for cell`);
-    assert.equal(tiles[0].note, stayWordsOf(id), `${id}: under how long, its dates`);
+    // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the README's row opens with how long the stay was, which the page draws as a figure no more: that cell is held against the figures leaf (its nights), and the other four against the page, as before. Until then the row's first cell was the page's first figure — figure(tiles[0]) — and under it stood the dates: assert.equal(tiles[0].note, stayWordsOf(id), …).
+    const nights = figuresOf(id).nights ?? assert.fail(`${id} has an end`);
+    assert.equal(`| ${i + 1} · ${row(id).city} | ${Words.nightsWords(nights)} | ${cell(tiles[1])} | ${cell(tiles[2])} | ${cell(tiles[3])} | ${share === null ? 'not drawn' : `${decode(share[1])} ${decode(share[2])}`} |`, table[i].split('motorbike').join(ground), `${id}, cell for cell`); // BLOG-FORMAT-01 (2026-12-05): the README's row, its "motorbike" read as the line's name is said now (difference 2) — table[i] itself until then
+    // the page's first figure is the flight in, from the costs table: its amount and, under it, its cost line's name — or why not, in words, with nothing under it
+    const flightIn = costs(id).flightIn;
+    assert.deepEqual(tiles[0], flightIn.kind === 'paid' ? { label: 'Flight', value: functionalMoneyWords(flightIn.amountCents), unit: null, note: flightIn.name } : { label: 'Flight', value: flightIn.kind === 'none' ? NOT_APPLICABLE : NOT_IN_LOG, unit: null, note: null }, `${id}: the Flight figure`);
+    assert.ok(tiles.every((t) => t.unit === null) && !html.includes('ts-post-tile__unit'), `${id}: no figure carries a unit`);
+    assert.ok(html.includes(`<span>${escaped(stayWordsOf(id))}</span>`), `${id}: its dates stand where they stood, in the head's meta line`);
   });
 });
 
@@ -516,19 +600,21 @@ test('T6 dayNumber\'s inverse: civilFromDays turns every day from 1600 to 2400 b
   ], 'each kind once, in the order the day meets it, its hours summed');
 });
 
-test('T6 the README\'s table of the ten stops\' figures, cell for cell, as the figures leaf and the words leaf build them', () => {
+test('T6 the README\'s table of the ten stops\' figures, cell for cell, as the figures leaf and the words leaf build them — its "motorbike" read as the label\'s word, its first cell from the figures leaf, the first figure the flight in (BLOG-FORMAT-01, 2026-12-05)', () => {
   const table = readmeSection('The figures').split('\n').filter((l) => /^\| \d+ · /.test(l));
-  assert.equal(table.length, 10, 'ten rows');
+  assert.equal(table.length, 10, 'ten rows'); assert.equal(table.filter((line) => line.includes('motorbike')).length, 6, '(the README names the motorbike in the six rows whose fixed bookings hold or miss one: difference 2 has something to change)');
   const cell = (t: Words.TileWords): string => {
     const value = t.value.kind === 'figure' ? (t.value.unit === null ? t.value.text : `${t.value.text} ${t.value.unit}`) : t.value.text;
     return t.note === null ? value : `${value} (${t.note})`;
   };
   tripOrder(WAS_HERE).forEach((r, i) => {
     const f = figuresOf(r.id);
-    const tiles = Words.tileWords(r, f);
-    const howLong = tiles[0].value.kind === 'figure' ? `${tiles[0].value.text} ${tiles[0].value.unit}` : tiles[0].value.text;
+    const tiles = Words.tileWords(f, costs(r.id).flightIn); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the four are Flight · Stay / night · Ground transport / day · Fixed bookings, the flight's cost line handed in; Words.tileWords(r, f) until then, its first tile how long the stay was
+    const howLong = Words.nightsWords(f.nights ?? assert.fail(`${r.id} has an end`)); // the README's first cell, from the figures leaf: no figure of the page any more. Until then: tiles[0]'s text and unit
+    const flightIn = costs(r.id).flightIn;
+    assert.deepEqual(tiles[0], flightIn.kind === 'paid' ? { label: 'Flight', value: { kind: 'figure', text: functionalMoneyWords(flightIn.amountCents), unit: null }, note: flightIn.name } : { label: 'Flight', value: { kind: 'words', text: flightIn.kind === 'none' ? NOT_APPLICABLE : NOT_IN_LOG }, note: null }, `${r.id}: the Flight figure, from its cost line`);
     const share = f.dayShareCents === null ? 'not drawn' : `${functionalMoneyWords(f.dayShareCents)} ${Words.PER_DAY}`;
-    assert.equal(`| ${i + 1} · ${r.city} | ${howLong} | ${cell(tiles[1])} | ${cell(tiles[2])} | ${cell(tiles[3])} | ${share} |`, table[i], `${r.id}, cell for cell`);
+    assert.equal(`| ${i + 1} · ${r.city} | ${howLong} | ${cell(tiles[1])} | ${cell(tiles[2])} | ${cell(tiles[3])} | ${share} |`, table[i].split('motorbike').join(ground), `${r.id}, cell for cell`); // BLOG-FORMAT-01 (2026-12-05): the README's row, its "motorbike" read as the line's name is said now (difference 2) — table[i] itself until then
   });
 });
 
@@ -541,7 +627,7 @@ test('T6 the two leaves are pure: no clock, no locale call; the figures leaf imp
 
 // ── T7 · THE WORDS ───────────────────────────────────────────────────────────
 
-test('T7 every new word the README names is the new leaf\'s; each fixed word typed there once; Source ↗ is the events band\'s own SOURCE_LINK', () => {
+test('T7 every new word the README names is the new leaf\'s; each fixed word typed there once; "What was on", its two motorbike sentences, Source ↗ and two of the four figures\' labels are the named differences (BLOG-FORMAT-01, 2026-12-05 — Source ↗ was the events band\'s own SOURCE_LINK until then)', () => {
   const table = readmeSection('Words');
   const newWords = table.slice(table.indexOf('**New words.**'));
   const canggu = figuresOf('canggu-2026-07');
@@ -550,10 +636,10 @@ test('T7 every new word the README names is the new leaf\'s; each fixed word typ
   const said: ReadonlyArray<readonly [word: string, given: string, fixed: boolean]> = [
     ['Stop 1 of 10', Words.stopCountWords(1, 10), false],
     ['On this page', Words.TABS_LABEL, true],
-    ['Duration', Words.TILE_LABELS.duration, true], ['Stay / night', Words.TILE_LABELS.stay, true], ['Motorbike / day', Words.TILE_LABELS.moto, true], ['Fixed bookings', Words.TILE_LABELS.fixed, true],
+    ['Stay / night', Words.TILE_LABELS.stay, true], ['Fixed bookings', Words.TILE_LABELS.fixed, true], // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the handoff's Duration and Motorbike / day stood here (['Duration', Words.TILE_LABELS.duration, true] and ['Motorbike / day', Words.TILE_LABELS.moto, true]); they are difference 4, named under the list
     ['29 nights', Words.nightsWords(29), false], ['1 night', Words.nightsWords(1), false], ['27 days', Words.daysWords(27), false], ['1 day', Words.daysWords(1), false],
-    ['$708.14 ÷ 29 nights', Words.spreadWords(70814, 29, 'nights'), false], ['$63.53 total', Words.totalWords(6353), false], ['stay + motorbike + flight in', Words.fixedNoteWords(canggu), false],
-    ...(['story', 'routine', 'favorites', 'costs', 'journal', 'learned', 'on'] as const).flatMap((k) => [
+    ['$708.14 ÷ 29 nights', Words.spreadWords(70814, 29, 'nights'), false], ['$63.53 total', Words.totalWords(6353), false],
+    ...(['story', 'routine', 'favorites', 'costs', 'journal', 'learned'] as const).flatMap((k) => [
       [Words.SECTION_WORDS[k].tab, Words.SECTION_WORDS[k].tab, true], [Words.SECTION_WORDS[k].eyebrow, Words.SECTION_WORDS[k].eyebrow, true], [Words.SECTION_WORDS[k].title, Words.SECTION_WORDS[k].title, true],
     ] as const),
     ['01 / The experience', Words.numberedEyebrow(1, Words.SECTION_WORDS.story.eyebrow), false],
@@ -566,12 +652,10 @@ test('T7 every new word the README names is the new leaf\'s; each fixed word typ
     ['Booking breakdown', Words.BREAKDOWN_LABEL, true], ['Fixed bookings total', Words.TOTAL_LABEL, true], ['Fixed bookings in my log', Words.TOTAL_IN_LOG_LABEL, true],
     ['Excludes meals, activities and other spending', Words.TOTAL_NOTE, true], ['Also in my log', Words.ALSO_IN_LOG, true],
     ['Daily cost allocation', Words.SHARE_LABEL, true], ['/ day', Words.PER_DAY, true],
-    ['Fixed bookings normalized over the 29-night stay; motorbike over its 27 rental days.', Words.shareNoteWords(canggu), false],
     ['A day from the fixed bookings: stay $24.42, ', Words.splitBarWords(canggu).slice(0, 'A day from the fixed bookings: stay $24.42, '.length), false],
     ['The rest', Words.REST_LABEL, true],
     ['30 days', Words.daysWords(30), false], ['Day 1 of 30', Words.dayOfWords(1, 30), false], ['Earlier day', Words.EARLIER_DAY, true], ['Later day', Words.LATER_DAY, true],
     ['The big takeaway', Words.TAKEAWAY_LABEL, true],
-    ['Source ↗', Words.SOURCE_WORD, true],
     ['More stops', Words.PAGER_LABEL, true], ['← Stop 0', Words.pagerBeforeWords('Stop 0'), false], ['Stop 2 →', Words.pagerAfterWords('Stop 2'), false],
   ];
   const leaf = code(WORDS);
@@ -580,19 +664,40 @@ test('T7 every new word the README names is the new leaf\'s; each fixed word typ
     assert.equal(given, word, `the leaf gives "${word}"`);
     if (fixed) assert.equal(count(leaf, `'${word}'`), 1, `"${word}" is typed in the leaf once, whole`);
   }
-  assert.equal(Words.SOURCE_WORD, SOURCE_LINK, 'copied from SOURCE_LINK, and held equal');
+  // BLOG-FORMAT-01 (Alex, 2026-12-05) — the handoff's words the page no longer says, each named: the README's table still writes them (it stands as it landed), and the leaf gives what he ruled.
+  //   difference 2: a sentence that names the cost line says it from its label. Until then these two stood in `said` above, given as the README writes them.
+  for (const [handoff, given] of [['stay + motorbike + flight in', Words.fixedNoteWords(canggu)], ['Fixed bookings normalized over the 29-night stay; motorbike over its 27 rental days.', Words.shareNoteWords(canggu)]] as const) {
+    assert.ok(newWords.includes(handoff), `the README's New words table names "${handoff}"`);
+    assert.equal(given, lineNow(handoff), `the leaf gives it with the line's name read from its label: "${lineNow(handoff)}"`);
+  }
+  assert.deepEqual([Words.fixedNoteWords(canggu), Words.shareNoteWords(canggu)], ['stay + ground transport + flight in', 'Fixed bookings normalized over the 29-night stay; ground transport over its 27 rental days.']);
+  assert.doesNotMatch(leaf, /[Mm]otorbike over|\+ motorbike|'motorbike'|"motorbike"/, 'and the leaf types the old name in no sentence');
+  //   difference 3: "What was on" is cut — its three words and the copied Source ↗ left the leaf with it. Until then: the section's key stood in the list above, ['Source ↗', Words.SOURCE_WORD, true] in `said`, and assert.equal(Words.SOURCE_WORD, SOURCE_LINK, 'copied from SOURCE_LINK, and held equal').
+  for (const cut of ['What was on', 'While I was there', 'What was on while I was there.', 'Source ↗']) {
+    assert.ok(newWords.includes(cut), `the README's New words table names "${cut}"`);
+    assert.ok(!leaf.includes(cut), `and the leaf holds "${cut}" no more`);
+  }
+  assert.deepEqual(Object.keys(Words.SECTION_WORDS), ['story', 'routine', 'favorites', 'costs', 'journal', 'learned'], 'six sections');
+  //   difference 4: the four figures — the handoff's two labels the page no longer draws, and the two it draws in their place, each typed in the leaf once.
+  for (const handoff of ['Duration', 'Motorbike / day']) {
+    assert.ok(newWords.includes(handoff), `the README's New words table names "${handoff}"`);
+    assert.ok(!leaf.includes(`'${handoff}'`), `and the leaf holds "${handoff}" no more`);
+  }
+  assert.deepEqual(Words.TILE_LABELS, { flight: 'Flight', stay: 'Stay / night', moto: 'Ground transport / day', fixed: 'Fixed bookings' }, 'the four figures\' labels');
+  for (const label of ['Flight', 'Ground transport / day']) assert.equal(count(leaf, `'${label}'`), 1, `"${label}" is typed in the leaf once, whole`);
+  assert.ok(!('SOURCE_WORD' in Words), 'no SOURCE_WORD');
   assert.equal(Words.shareNoteWords(figuresOf('danang-2026-08')), 'Fixed bookings normalized over the 29-night stay.', 'no motorbike clause where there is none');
   assert.equal(Words.splitBarWords(figuresOf('danang-2026-08')), 'A day from the fixed bookings: stay $33.82, flight in $6.07');
   assert.equal(Words.routineBarWords(routineTotals(day)), 'A day in 24 hours: activity 2 hours, meals 2 hours, focus 8 hours, entertainment 4 hours, sleep 8 hours');
   assert.deepEqual(TRIP_POST_ROUTINE_KINDS.map((k) => Words.routineKeyWords(k, 1)), ['Activity · 1h', 'Meals · 1h', 'Focus · 1h', 'Entertainment · 1h', 'Sleep · 1h']);
   assert.equal(Words.totalLabel(figuresOf('cebu-2026-11')), Words.TOTAL_IN_LOG_LABEL, 'a line not in his log: the total is what is in his log');
   assert.equal(Words.totalLabel(figuresOf('siargao-2026')), Words.TOTAL_LABEL);
-  assert.equal(Words.fixedNoteWords(figuresOf('pererenan-2026-12')), `stay · motorbike, flight in ${NOT_IN_LOG}`);
+  assert.equal(Words.fixedNoteWords(figuresOf('pererenan-2026-12')), `stay · ${ground}, flight in ${NOT_IN_LOG}`); // BLOG-FORMAT-01 (2026-12-05): the line's name from its label — `stay · motorbike, flight in …` until then
   assert.equal(Words.stayDetailWords(figuresOf('canggu-2026-07')), '29 nights');
   assert.equal(Words.motoDetailWords(figuresOf('canggu-2026-07'), motoDaysOf('canggu-2026-07')), '27 days · Jul 3–30, 2026');
   assert.equal(Words.motoDetailWords(figuresOf('siargao-2026'), motoDaysOf('siargao-2026')), null, 'no days on file: no line under the rental');
   assert.deepEqual([Words.twoDigits(1), Words.twoDigits(10), Words.calendarDayWords('2026-07-01'), Words.calendarDayWords('2026-07-30')], ['01', '10', '01', '30']);
-  const tiles = Words.tileWords(row('danang-2026-08'), figuresOf('danang-2026-08'));
+  const tiles = Words.tileWords(figuresOf('danang-2026-08'), costs('danang-2026-08').flightIn); // BLOG-FORMAT-01 (2026-12-05): re-pointed — tileWords takes the figures and the flight's cost line; Words.tileWords(row('danang-2026-08'), figuresOf('danang-2026-08')) until then
   assert.deepEqual(tiles[2], { label: Words.TILE_LABELS.moto, value: { kind: 'words', text: NOT_APPLICABLE }, note: null }, 'a line he never had: n/a, and nothing under it');
 });
 
@@ -602,7 +707,7 @@ test('T7 the JSX types none: no word in a run of JSX text, no word-bearing attri
     Words.TABS_LABEL, ...Object.values(Words.TILE_LABELS), ...Object.values(Words.SECTION_WORDS).flatMap((s) => [s.tab, s.eyebrow, s.title]),
     Words.ROUTINE_INTRO, Words.FAVORITES_INTRO, Words.COSTS_INTRO_SHARED, Words.COSTS_INTRO, Words.JOURNAL_INTRO, ...Object.values(Words.ROUTINE_KIND_LABELS),
     Words.READ_THAT_DAY, Words.BREAKDOWN_LABEL, Words.TOTAL_LABEL, Words.TOTAL_IN_LOG_LABEL, Words.TOTAL_NOTE, Words.ALSO_IN_LOG, Words.SHARE_LABEL, Words.PER_DAY,
-    Words.REST_LABEL, Words.EARLIER_DAY, Words.LATER_DAY, Words.TAKEAWAY_LABEL, Words.SOURCE_WORD, Words.PAGER_LABEL,
+    Words.REST_LABEL, Words.EARLIER_DAY, Words.LATER_DAY, Words.TAKEAWAY_LABEL, Words.PAGER_LABEL, // BLOG-FORMAT-01 (2026-12-05): Words.SOURCE_WORD stood between the last two until the section that read it was cut
   ];
   assert.equal(new Set(fixed).size, fixed.length, 'each fixed new word once');
   for (const file of [VIEW, TABS, JOURNAL]) {

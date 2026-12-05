@@ -16,7 +16,10 @@
  *                      after the seam and is no stop's is on no page: counted in `unplaced`, drawn nowhere.
  *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS, and three things this file says of its own (booking · stay · inDay). Nothing
  *                      else of the row.
- *   THE FIGURES        Worked out once, here; the page adds nothing up.
+ *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
+ *                      flight in, the stay a night, ground transport a day, the fixed bookings — are worked out here too (`four`), each its
+ *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
+ *                      (src/lib/liveStopWords.ts liveRowAmount), which the words read too.
  *
  * The answer is WIRE-SHAPED — strings, numbers, booleans, nulls, lists and plain objects — because it is kept as JSON.
  */
@@ -26,7 +29,7 @@ import { tripOrder } from './wasHereWords';
 import { dayNumber } from './experienceWords';
 import { civilFromDays, rateCents } from './tripFigures';
 import { JOIN } from './tripPostPageWords';
-import { liveSpanWords } from './liveStopWords';
+import { liveRowAmount, liveSpanWords } from './liveStopWords';
 import { SKIPPED_WORD } from './operations/stopRecord';
 import type { LocationClass } from './operations/locationClass';
 import { BOOK_WORDS, WENT_WORD, coversDaysOf, dailyCostCentsOf, descriptionOf, endOf, minutesFromTo, rowCoversOf, startOf, wentOf, type LedgerSheetRow } from './operations/ledger';
@@ -46,6 +49,8 @@ export const LIVE_STOP_STAY_ACCOUNT = '9200';
 export const LIVE_STOP_DAY_ACCOUNTS = ['9500', '9960'] as const;
 /** The one of the five whose cost row is the flight in. */
 export const LIVE_STOP_FLIGHT_ACCOUNT = '9100';
+/** The one of the five whose cost rows are ground transport (BLOG-FORMAT-01, 2026-12-05). */
+export const LIVE_STOP_GROUND_ACCOUNT = '9600';
 /** The Location a row stands at to pass the list (operations/locationClass.ts). */
 const LIVE_STOP_LOCATION: LocationClass = 'travel';
 
@@ -103,7 +108,8 @@ export interface LiveStopRow {
 }
 
 export type LiveStopState = 'next' | 'now' | 'final' | 'past';
-export type LiveStopRole = 'flight' | 'stay' | 'other';
+/** A cost row's role: the flight in · the stop's own stay row · ground transport (BLOG-FORMAT-01, 2026-12-05: a row on LIVE_STOP_GROUND_ACCOUNT — 'other' until then) · any other. */
+export type LiveStopRole = 'flight' | 'stay' | 'ground' | 'other';
 
 /** A day of the stay: its date, its place among the days, its day rows in the stop's order, and what they come to. */
 export interface LiveStopDay {
@@ -144,6 +150,27 @@ export interface LiveStopCost {
   row: LiveStopRow;
 }
 
+/** What a figure's cents are (BLOG-FORMAT-01, 2026-12-05): 'budget' when no row in it went with an amount; 'paid' when every row in it that holds an amount went with one; 'part' otherwise. */
+export type LiveStopFigureSaid = 'budget' | 'paid' | 'part';
+
+/** One of a stop's four figures: the amounts of the cost rows in it, summed — null when none holds an amount — and the ONE word for what the cents are. */
+export interface LiveStopFigure {
+  cents: number | null;
+  said: LiveStopFigureSaid;
+}
+
+/** THE FOUR FIGURES the page's head draws (BLOG-FORMAT-01, 2026-12-05) — worked out here, once; the words add nothing up. */
+export interface LiveStopFour {
+  /** The flight in — the first cost row whose role is 'flight': its amount, and its vendor (null when the row holds none, or the stop has no flight). */
+  flight: LiveStopFigure & { vendor: string | null };
+  /** The stay row's amount, and that amount ÷ the stop's nights, half up, once — null when there is no amount or no night. */
+  stay: LiveStopFigure & { rateCents: number | null };
+  /** The 'ground' rows' amounts, summed (a row with no amount adds nothing), and that sum ÷ the stop's nights — null when there is no amount or no night. */
+  ground: LiveStopFigure & { rateCents: number | null };
+  /** Every cost row's amount, summed — the rows "Booked for the whole stay" lists. `noAmount`: how many cost rows hold none — the words say how many; a row with none is never counted as 0. */
+  fixed: LiveStopFigure & { noAmount: number };
+}
+
 export interface LiveStop {
   id: string;
   /** The typed stops' count plus its place among the live stops. */
@@ -166,6 +193,8 @@ export interface LiveStop {
   noAmount: number;
   /** budgetCents ÷ nights, half up, once — null when there is no budget or no night. */
   dayShareCents: number | null;
+  /** The four figures the page's head draws: the flight in, the stay a night, ground transport a day, the fixed bookings. */
+  four: LiveStopFour;
   state: LiveStopState;
   /** The stay row's why, or null. */
   line: string | null;
@@ -364,6 +393,35 @@ function stateOf(today: string, from: string, to: string, takes: number, filled:
   return takes > 0 && filled === takes ? 'final' : 'past';
 }
 
+/** A cost row's role: the flight in by its account; else the stop's own stay row; else ground transport by its account; else other. */
+const roleOf = (entry: { readonly row: LiveStopRow; readonly account: string }): LiveStopRole =>
+  (entry.account === LIVE_STOP_FLIGHT_ACCOUNT ? 'flight' : entry.row.stay ? 'stay' : entry.account === LIVE_STOP_GROUND_ACCOUNT ? 'ground' : 'other');
+
+/** One of the four figures, from the cost rows in it: each row's amount by the ONE rule (liveRowAmount), summed — null when none holds one — and what the cents are. */
+function figureOf(rows: readonly LiveStopRow[]): LiveStopFigure {
+  const amounts = rows.flatMap((row) => { const amount = liveRowAmount(row); return amount === null ? [] : [amount]; });
+  const went = amounts.filter((amount) => amount.paid).length;
+  return { cents: amounts.length === 0 ? null : amounts.reduce((sum, amount) => sum + amount.cents, 0), said: went === 0 ? 'budget' : went === amounts.length ? 'paid' : 'part' };
+}
+
+/** A figure a night: its cents ÷ the stop's nights, half up, once — null when there are no cents or no night. The divisor is the one "Budget by category" spreads a row over. */
+const aNight = (cents: number | null, nights: number): number | null => (cents === null || nights === 0 ? null : rateCents(cents, nights));
+
+/** THE FOUR FIGURES of a stop, from its cost rows in the stop's order. */
+function fourOf(costs: readonly LiveStopCost[], nights: number): LiveStopFour {
+  // The flight in is the FIRST cost row whose role is 'flight' — the rule the front door's card holds too (src/lib/liveStopCards.ts liveStopCardsOf). ONE rule, named in both.
+  const flightIn = costs.find((cost) => cost.role === 'flight');
+  const rowsOf = (role: LiveStopRole): LiveStopRow[] => costs.filter((cost) => cost.role === role).map((cost) => cost.row);
+  const stay = figureOf(rowsOf('stay'));
+  const ground = figureOf(rowsOf('ground'));
+  return {
+    flight: { ...figureOf(flightIn === undefined ? [] : [flightIn.row]), vendor: flightIn === undefined ? null : flightIn.row.vendor },
+    stay: { ...stay, rateCents: aNight(stay.cents, nights) },
+    ground: { ...ground, rateCents: aNight(ground.cents, nights) },
+    fixed: { ...figureOf(costs.map((cost) => cost.row)), noAmount: costs.filter((cost) => liveRowAmount(cost.row) === null).length },
+  };
+}
+
 /** The stop's figures, from its handed-over rows in the stop's order. */
 function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account: string }[], from: string, to: string, nights: number, today: string): Omit<LiveStop, 'id' | 'number' | 'place' | 'from' | 'to' | 'nights'> {
   const all = rows.map((entry) => entry.row);
@@ -388,6 +446,7 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
   });
   const weeks: LiveStopWeek[] = [];
   for (let i = 0; i < days.length; i += 7) weeks.push({ n: weeks.length + 1, first: days[i].date, last: days[Math.min(i + 6, days.length - 1)].date });
+  const costs: LiveStopCost[] = rows.filter((entry) => !entry.row.inDay).map((entry) => ({ role: roleOf(entry), row: entry.row }));
 
   return {
     places: dayRows.length,
@@ -399,12 +458,13 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
     spentCents: spentOf(all),
     noAmount: all.filter((row) => row.went === WENT_WORD && row.actualCents === null).length,
     dayShareCents: budgetCents === null || nights === 0 ? null : rateCents(budgetCents, nights),
+    four: fourOf(costs, nights),
     state: stateOf(today, from, to, takes, filled),
     line: stay.why,
     days,
     weeks,
     parts: partsOf(dayRows),
-    costs: rows.filter((entry) => !entry.row.inDay).map((entry) => ({ role: entry.account === LIVE_STOP_FLIGHT_ACCOUNT ? 'flight' : entry.row.stay ? 'stay' : 'other', row: entry.row })),
+    costs,
     noHours: dayRows.filter((row) => !isClock(row.start) || !isClock(row.end)).length,
   };
 }

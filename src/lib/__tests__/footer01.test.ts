@@ -159,7 +159,7 @@ test('T2 footerStoryLinks(WAS_HERE): Stop 0, then one link per stop of the trip 
   // HOME-FINISH-02 (Alex, 2026-11-10 20:53 · 20:56). Until then this test read 'T2 footerBlogLinks(TRIP_POSTS): the four sections, then one link per
   // written post — Canggu's today; a second post adds itself, after the first': { label: 'Book travel', href: '/#demo' }, { label: 'Events', href:
   // '/#events' }, { label: 'Stop 0', href: '/#stop-0' }, { label: 'My trip', href: '/#my-trip' }, then { label: post.title, href:
-  // tripPostHref(post.stopId) } per post ({ label: 'Thirty days in Canggu with no plan.', href: '/my-trip/canggu-2026-07' } today).
+  // tripPostHref(post.stopId) } per post ({ label: 'Thirty days in Canggu with no plan.', href: '/my-trip/canggu-2026-07' } today). BLOG-FORMAT-01 (2026-12-05): that title is the post's title as it read then — Alex ruled it 'Thirty days in Canggu.' on 2026-12-05; this line quotes the test as it stood, and no footer link reads a post's title.
   const links = footerStoryLinks(WAS_HERE);
   assert.equal(FOOTER_STOP_ZERO_LABEL, 'Stop 0 | Los Angeles');
   // HOME-PAGES-01 (Alex's answer to the audit, 2026-11-14: "The footer's Stop 0 | Los Angeles goes to /about, with no fragment. This replaces
