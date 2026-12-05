@@ -19,8 +19,8 @@ import type { LiveStopsAnswer } from './liveStops';
 /** How long one read is kept, in seconds. The page's own `revalidate` is this number, typed there as a literal — a segment config must be one. */
 export const LIVE_STOPS_SECONDS = 60;
 
-/** The one key the read is kept under — change it whenever the answer's shape changes. BLOG-FORMAT-01 (2026-12-05): 'live-stops' until a stop gained its four figures; an answer kept under the old key holds none. */
-const LIVE_STOPS_KEY = 'live-stops-2';
+/** The one key the read is kept under — change it whenever the answer's shape changes. BLOG-FORMAT-01 (2026-12-05): 'live-stops' until a stop gained its four figures; an answer kept under the old key holds none. DAYNOTES-01 (2026-12-05): 'live-stops-2' until a row handed its notes and its what; an answer kept under that key holds neither. */
+const LIVE_STOPS_KEY = 'live-stops-3';
 
 const kept = unstable_cache(async (): Promise<LiveStopsAnswer> => readLiveStops(prisma, adminUserId(), new Date()), [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });
 

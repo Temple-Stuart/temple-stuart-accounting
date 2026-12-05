@@ -521,10 +521,10 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
   assert.equal(count(code(LIVE_VIEW), 'const tiles = liveTileWords(stop);'), 1, 'the view draws what the words give');
 });
 
-test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-2, its comment says when to change it, and every other line of the loader is what it was on main', () => {
+test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-3 (DAYNOTES-01, 2026-12-05 — live-stops-2 until then), its comment says when to change it, and every other line of the loader is what it was on main', () => {
   const lines = whole(LOAD).split('\n');
   assert.equal(lines.length, 31, 'thirty lines, as it had');
-  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-2';", 'the key');
+  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-3';", 'the key'); // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what
   assert.ok(lines[21].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[21].endsWith('*/'), 'and its comment says when to change it');
   const others = [...lines.slice(0, 21), ...lines.slice(23)].join('\n');
   assert.deepEqual([others.length, sha256(others)], [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], 'every other line: its length and its sha256, as main (b165bc90) held them');

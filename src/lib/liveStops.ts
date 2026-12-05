@@ -14,8 +14,8 @@
  *   A STOP'S ROWS      The rows that pass, stand at the stop's place and fall on a day of the stay or hold booking days that
  *                      overlap its nights. A row two stops could claim is the later stop's. A row that passes, stands on or
  *                      after the seam and is no stop's is on no page: counted in `unplaced`, drawn nowhere.
- *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS, and three things this file says of its own (booking · stay · inDay). Nothing
- *                      else of the row.
+ *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS — twenty-one: DAYNOTES-01 (Alex, 2026-12-05) added the record's notes and its what,
+ *                      drawn on a day row's card alone; nineteen until then — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
  *                      flight in, the stay a night, ground transport a day, the fixed bookings — are worked out here too (`four`), each its
  *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
@@ -54,10 +54,10 @@ export const LIVE_STOP_GROUND_ACCOUNT = '9600';
 /** The Location a row stands at to pass the list (operations/locationClass.ts). */
 const LIVE_STOP_LOCATION: LocationClass = 'travel';
 
-/** What a row hands over — exactly these, in this order, each by the sheet's own rule. */
+/** What a row hands over — exactly these, in this order, each by the sheet's own rule. DAYNOTES-01 (Alex, 2026-12-05): twenty-one — the record's notes and its what, last, in the sheet's order; nineteen until then. */
 export const LIVE_STOP_FACTS = [
   'day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars',
-  'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents',
+  'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what',
 ] as const;
 /** The three things this file says of a row beside its facts. */
 export const LIVE_STOP_SAID = ['booking', 'stay', 'inDay'] as const;
@@ -78,7 +78,7 @@ export interface LiveStopCovers {
   days: number;
 }
 
-/** A row of a stop: the nineteen facts and the three things said of it. */
+/** A row of a stop: the twenty-one facts and the three things said of it. DAYNOTES-01 (2026-12-05): the nineteen until the record's notes and its what joined. */
 export interface LiveStopRow {
   day: string;
   endDay: string;
@@ -99,6 +99,9 @@ export interface LiveStopRow {
   varianceCents: number | null;
   covers: LiveStopCovers | null;
   dailyCostCents: number | null;
+  /** DAYNOTES-01 (Alex, 2026-12-05): the record's notes (how it went) and its what (what got done) as the sheet holds them — null with none. Drawn on a day row's card alone. */
+  notes: string | null;
+  what: string | null;
   /** It holds booking days. */
   booking: boolean;
   /** It is its stop's stay row. */
@@ -259,7 +262,7 @@ export const liveIdTakenWords = (id: string): string => `the id ${JSON.stringify
 
 // ── WHAT A ROW HANDS OVER ───────────────────────────────────────────────────────────────────────────────────────
 
-/** The nineteen facts and the three things said — and nothing else of the row. */
+/** The twenty-one facts and the three things said — and nothing else of the row. DAYNOTES-01 (2026-12-05): the nineteen until the record's notes and its what joined, each as the sheet holds it. */
 function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
   const account = accountOf(row);
   if (row.coa === null || account === null) throw new LiveStopsError(`liveStopsOf: a row that passed the list holds no account — a row on a page names its category`);
@@ -284,6 +287,8 @@ function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
     varianceCents: row.varianceCents,
     covers: covers === null ? null : { from: covers.from, to: covers.to, days: covers.days },
     dailyCostCents: dailyCostCentsOf(row),
+    notes: row.notes,
+    what: row.what,
     booking: row.covers !== null,
     stay,
     inDay: inList(LIVE_STOP_DAY_ACCOUNTS, account) && row.covers === null,
