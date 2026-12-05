@@ -334,7 +334,7 @@ test('T4 a stop not written up yet: the place as the h1, the dates, the line tha
   assert.match(danang, /<a href="\/#demo" class="[^"]*">Book the stay and the flight<\/a>/);
   const cebu = render('cebu-2026-11');
   assert.ok(cebu.includes('data-trip-post-unwritten="true">Coming up — booked as of Nov 5, 2026. I haven’t stayed here yet.<'));
-  assert.doesNotMatch(cebu, /<img|data-trip-post-section="on"/, 'booked ahead: no photo yet, no events yet');
+  assert.doesNotMatch(cebu, /data-trip-post-section="on"/, 'booked ahead: no events yet'); assert.match(cebu, /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/cebu-2026-11\.webp" alt="Cebu City’s lights at night, seen from the hills above it, the sea behind them" class="[^"]*"\/><figcaption class="[^"]*">Photo: Alex Stuart<\/figcaption><\/figure>/, 'and its page draws his photo, with its credit'); // HOME-LIVE-01 (2026-12-05): Cebu has its photo. Until then: assert.doesNotMatch(cebu, /<img|data-trip-post-section="on"/, 'booked ahead: no photo yet, no events yet');
   // TRIPPHOTO-08 / 09 (2026-11-06): Uluwatu's and Pererenan's pages carry his photos from his days there.
   assert.match(render('uluwatu-2026-11'), /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/uluwatu-2026-11\.jpg"/);
   assert.match(render('pererenan-2026-12'), /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/pererenan-2026-12\.jpg"/);

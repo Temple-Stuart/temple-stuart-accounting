@@ -29,7 +29,7 @@
  *       the port's rules for all of it; nothing stored;
  *   T7  the words — every word drawn is its home's, in order; the JSX types none; the two new words live beside Read the post →;
  *   T8  the photo law — each header read (a JPEG's frame header and EXIF orientation; a WebP's VP8, VP8L, VP8X), every refusal by name;
- *       the nine photos on disk as their headers say, each within 1%; the law's photo line holds the clause with no line added; no
+ *       the ten photos on disk as their headers say (nine until HOME-LIVE-01, 2026-12-05: Cebu's came that day), each within 1%; the law's photo line holds the clause with no line added; no
  *       dependency; the seeds on file, each expecting the clause's own words;
  *   T9  the rulings — Alex's brief and approval quoted exact wherever quoted; the two reversed rulings named with his words; the heading
  *       violet (no word of gold launched this run); About Us untouched;
@@ -95,6 +95,8 @@ const cardOf = (html: string, id: string): string => { const at = html.indexOf(`
 const row = (id: string): WasHereRow => { const found = WAS_HERE.find((r) => r.id === id); assert.ok(found, `${id} is a stop`); return found; };
 const costsOf = (id: string): TripCosts => { const found = TRIP_COSTS.find((c) => c.stopId === id); assert.ok(found, `${id} has its costs`); return found; };
 const TRIP = tripOrder(WAS_HERE).map((r) => r.id);
+/** HOME-LIVE-01 (2026-12-05): the rows as the reference holds them — the page as it opened on 2026-11-12, when Cebu had no photo yet (its photo came on 2026-12-05). The reference is the handoff, byte for byte; it is compared with these rows, and the live rows differ by Cebu's card alone (T4). */
+const AS_REFERENCED: readonly WasHereRow[] = WAS_HERE.map((r) => (r.id === 'cebu-2026-11' ? { ...r, image: null } : r));
 
 // ── the stylesheets, read as lists of declarations ───────────────────────────
 
@@ -385,7 +387,7 @@ test('T1 the handoff is in the tree — the README and the reference, byte for b
   assert.deepEqual(readdirSync(resolve(ROOT, 'design-refs/tripcards-03')).sort(), ['README.md', 'Section-Reference.html'], 'the reference\'s folder holds the two files');
   const section = referenceSection();
   const sources = [...section.matchAll(/ src="([^"]*)"/g)].map((m) => m[1]);
-  assert.deepEqual(sources, WAS_HERE.filter((r) => r.image !== null).sort((a, b) => a.start.localeCompare(b.start)).map((r) => `../../public${r.image!.src}`), 'its nine photos: the leaf\'s own files, read from public/was-here/');
+  assert.deepEqual(sources, AS_REFERENCED.filter((r) => r.image !== null).sort((a, b) => a.start.localeCompare(b.start)).map((r) => `../../public${r.image!.src}`), 'its nine photos: the leaf\'s own files, read from public/was-here/'); // HOME-LIVE-01 (2026-12-05): the reference's nine are the leaf's photos but Cebu's, which came today. Until then: WAS_HERE.filter((r) => r.image !== null)
   assert.deepEqual([...referenceText().matchAll(/<link [^>]*href="([^"]*)"/g)].map((m) => m[1]), ['https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap'], 'and the fonts — "only so the file renders alone"');
 });
 
@@ -472,13 +474,17 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
 test('T4 the page at rest — the section\'s render on 2026-11-12 is the reference\'s markup, token for token, but for a photo\'s path in the app and Alex\'s two notes on the cards as built (the row in the page container, the dots under it); the default export draws the view with the live leaves', () => {
   const html = renderToStaticMarkup(React.createElement(WasHereSection, { today: DAY }));
   assert.equal(html, render(DAY), 'the default export: the live rows and their costs');
+  // HOME-LIVE-01 (2026-12-05): the reference is the page as it opened on 2026-11-12 — Cebu had no photo. It is compared with the rows as it holds them; the live section is that one, but for Cebu's card. Until then: const got = tokensOf(html, false);
+  const asThen = render(DAY, AS_REFERENCED);
+  assert.notEqual(html, asThen, 'the live section is no longer the reference\'s, card for card');
+  assert.equal(html.replace(cardOf(html, 'cebu-2026-11'), cardOf(asThen, 'cebu-2026-11')), asThen, 'it differs by one card alone: Cebu\'s, which has its photo now');
   const want = tokensOf(asBuilt(referenceSection()), true);
-  const got = tokensOf(html, false);
+  const got = tokensOf(asThen, false);
   assert.ok(want.length > 600, `a whole section was compared (${want.length} tokens)`);
   assert.deepEqual(got, want, 'the section at rest IS the reference\'s markup: every tag with every attribute, every word, in order');
   // the photo's path, where it is meant to be and nowhere else
   assert.equal(count(referenceSection(), 'src="../../public/was-here/'), 9, 'the reference reads its nine photos from public/');
-  assert.equal(count(html, 'src="/was-here/'), 9, 'the app serves them from /was-here/');
+  assert.equal(count(asThen, 'src="/was-here/'), 9, 'the app serves them from /was-here/'); assert.equal(count(html, 'src="/was-here/'), 10, 'and a tenth, Cebu\'s, since HOME-LIVE-01 (2026-12-05)'); // HOME-LIVE-01: until then: assert.equal(count(html, 'src="/was-here/'), 9, …)
   // Alex's notes, where they are meant to be: the row inside the page container, after the head; the dots after the row, one per stop
   assert.ok(html.includes('</button></div></div><div class="ts-story-row" id="story-row" data-was-here-rail="true">'), 'the arrows and the head close, and the row opens inside the page container');
   assert.ok(html.includes('</article></div><div class="ts-story-dots" aria-hidden="true">') && html.endsWith('</span></div></div></section>'), 'the dots follow the row, the page container closes after them');
@@ -542,7 +548,10 @@ test('T5 the card: the stop line from the server\'s day — no chip once he has 
     assert.ok(card.includes(`<a href="/my-trip/${id}" tabindex="-1" aria-hidden="true" class="ts-story-card__photo"><img src="${image.src}"`), `${id}: the photo opens the post, out of the tab order`);
     assert.ok(card.includes(`<span class="ts-story-card__credit">${image.credit}</span>`), `${id}: its credit`);
   }
-  assert.deepEqual(TRIP.filter((id) => row(id).image === null), ['cebu-2026-11'], 'Cebu has no photo yet');
+  assert.deepEqual(TRIP.filter((id) => row(id).image === null), [], 'every stop has its photo'); // HOME-LIVE-01 (2026-12-05): Cebu has its photo. Until then: ['cebu-2026-11'], 'Cebu has no photo yet'
+  const bare = cardOf(render(DAY, AS_REFERENCED), 'cebu-2026-11'); // HOME-LIVE-01: a stop with no photo is still drawn with no frame — held on Cebu's row as the reference holds it
+  assert.doesNotMatch(bare, /<img|ts-story-card__photo|ts-story-card__credit/, 'a stop with no photo: no image, no box, no credit');
+  assert.ok(bare.startsWith('data-was-here="cebu-2026-11" data-was-here-image="none"'), 'and its card says so: data-was-here-image="none"');
   assert.ok(port.includes(' | .ts-story-card[data-was-here-image="none"] .ts-story-card__city | font-size: 30px'), 'its place at 30px');
   for (const decl of ['aspect-ratio: 3 / 2', 'object-fit: cover', 'width: 100%', 'height: auto']) assert.ok(port.includes(` | .ts-story-card__photo img | ${decl}`), `the frame: ${decl}`);
   assert.equal(port.filter((d) => /position\s*:/.test(d)).length, 0, 'nothing is laid over anything');
@@ -584,7 +593,7 @@ test('T6 the row at work: where it stands and when a card is cut, as pure functi
   const html = render(DAY);
   const stops = [...html.matchAll(/<button [^>]*aria-label="([^"]+)"|<a href="([^"]+)"( tabindex="-1")?/g)].filter((m) => m[3] === undefined).map((m) => m[1] ?? m[2]);
   assert.deepEqual(stops, [EARLIER_STOPS, LATER_STOPS, ...TRIP.map((id) => `/my-trip/${id}`)], 'the arrows, then the ten posts in trip order');
-  assert.equal(count(html, 'tabindex="-1"'), 9, 'the nine photos, out of the tab order');
+  assert.equal(count(html, 'tabindex="-1"'), 10, 'the ten photos, out of the tab order'); // HOME-LIVE-01 (2026-12-05): Cebu's is the tenth. Until then: 9, 'the nine photos, out of the tab order'
   // the port's rules: the arrows from 768px, faded at an end; the row swiped under it, its scrollbar hidden both ways, always at rest on a card
   const port = declarations(portCss());
   for (const decl of [
@@ -660,10 +669,10 @@ const vp8l = (width: number, height: number): Uint8Array => { const bits = ((wid
 const vp8x = (width: number, height: number): Uint8Array => riff('VP8X', [0x10, 0, 0, 0, ...le24(width - 1), ...le24(height - 1)]);
 const refusal = (read: ReturnType<typeof jpegSize>): string => { assert.equal(read.ok, false, 'refused'); return read.ok ? '' : read.why; };
 
-/** The nine photos on disk, as their headers — and `file public/was-here/*` — say (the audit, 2026-11-12). */
+/** The nine photos on disk, as their headers — and `file public/was-here/*` — say (the audit, 2026-11-12). HOME-LIVE-01 (2026-12-05): and Cebu's, the tenth — a WebP, 1024 × 683, read from its own header as the nine are. */
 const ON_DISK: ReadonlyArray<readonly [id: string, width: number, height: number]> = [
   ['canggu-2026-07', 953, 635], ['danang-2026-08', 1415, 943], ['bangkok-2026-09', 948, 632], ['phuket-2026-10', 1206, 804], ['chiangmai-2026-10', 1254, 836],
-  ['bangkok-2026-10-21', 1412, 941], ['siargao-2026', 780, 520], ['uluwatu-2026-11', 1223, 815], ['pererenan-2026-12', 945, 630],
+  ['bangkok-2026-10-21', 1412, 941], ['siargao-2026', 780, 520], ['uluwatu-2026-11', 1223, 815], ['pererenan-2026-12', 945, 630], ['cebu-2026-11', 1024, 683],
 ];
 
 test('T8 the photo law: a JPEG\'s frame header (turned by its EXIF orientation) and a WebP\'s VP8, VP8L or VP8X chunk give its size; anything else is refused by name; 1% from 3 : 2 is measured exactly', () => {
@@ -701,7 +710,7 @@ test('T8 the photo law: a JPEG\'s frame header (turned by its EXIF orientation) 
   assert.deepEqual(photoShapeViolations('lisbon-2026', '/was-here/lisbon-2026.jpg', bytes('not a photo')), ['was here: lisbon-2026\'s photo /was-here/lisbon-2026.jpg has no size the build can read — it is not a JPEG — it does not open with the SOI marker FF D8 (TRIPCARDS-03: the card shows a photo whole at 3 : 2, so the build reads each one\'s shape from its own header)'], 'a header it cannot read is refused by name, never passed');
 });
 
-test('T8 the nine photos on disk are 3 : 2 within 1% (within 0.1%, as the README says), each read from its own header; the law\'s photo line holds the clause, and no line of the law moved; no dependency; the seeds are on file and each expects the clause\'s own words', () => {
+test('T8 the ten photos on disk (nine until HOME-LIVE-01, 2026-12-05) are 3 : 2 within 1% (within 0.1%, as the README says), each read from its own header; the law\'s photo line holds the clause, and no line of the law moved; no dependency; the seeds are on file and each expects the clause\'s own words', () => {
   assert.deepEqual(WAS_HERE.filter((r) => r.image !== null).map((r) => r.id).sort(), ON_DISK.map(([id]) => id).sort(), 'every photo the log names');
   for (const [id, width, height] of ON_DISK) {
     const src = row(id).image!.src;
@@ -716,7 +725,7 @@ test('T8 the nine photos on disk are 3 : 2 within 1% (within 0.1%, as the README
   assert.equal(photoLine.length, 1, 'one photo line');
   const clause = 'if (existsSync(abs)) violations.push(...photoShapeViolations(row.id, row.image.src, photoBytes(abs)));';
   assert.ok(photoLine[0].indexOf('at most 400 KB (WASHERE-01)`);') < photoLine[0].indexOf(clause), 'the clause follows the 400 KB check on its line');
-  assert.equal(count(code(LAW), 'photoShapeViolations('), 2, 'called twice: the stop photos on the trip log law\'s photo line, and the posts\' favorite photos on the trip post law\'s line'); // TRIPPOST-02 (2026-11-23): re-pointed by Alex's yes, since ruling h holds the favorite photo to the stop photos' law. Until then: assert.equal(count(code(LAW), 'photoShapeViolations('), 1, 'called once');
+  assert.equal(count(code(LAW), 'photoShapeViolations('), 3, 'called three times: the stop photos on the trip log law\'s photo line, the live stops\' photos on that law\'s next closing line, and the posts\' favorite photos on the trip post law\'s line'); // HOME-LIVE-01 (2026-12-05): re-pointed — the trip log law holds a live stop's photo as it holds a row's (LIVE_STOP_IMAGES). Until then: 2, 'called twice: …'. TRIPPOST-02 (2026-11-23): re-pointed by Alex's yes, since ruling h holds the favorite photo to the stop photos' law. Until then: assert.equal(count(code(LAW), 'photoShapeViolations('), 1, 'called once');
   assert.ok(lines.some((l) => l.startsWith("import { WAS_HERE, wasHereLaw } from '../src/lib/wasHere';") && l.includes("import { photoBytes, photoShapeViolations } from '../src/lib/photoSize';")), 'its import rides the trip log\'s import line');
   assert.ok(lines.some((l) => l.includes('with a photo on disk at no more than 400 KB, each within 1% of 3 : 2 by its own header;')), 'the verdict says so');
   // no line moved: the lines other files cite by number still hold what they cite
@@ -741,7 +750,7 @@ test('T8 the nine photos on disk are 3 : 2 within 1% (within 0.1%, as the README
   const [swapped, tighter] = TRIPCARDS_SEEDS;
   assert.equal(swapped.expect, `was here: canggu-2026-07's photo /was-here/canggu-2026-07.jpg is ${635} × ${953} —`, 'a: Canggu read as 2 : 3');
   assert.equal(tighter.expect, 'was here: canggu-2026-07\'s photo /was-here/canggu-2026-07.jpg is 953 × 635 — 0.05% from 3 : 2, more than 0.03%', 'b: Canggu, 0.05% from 3 : 2, refused at 0.03%');
-  assert.equal(ON_DISK.filter(([, w, h]) => offThreeTwo({ width: w, height: h }) > 0.0003).length, 4, 'b: four photos stand more than 0.03% from 3 : 2, and five stand on it');
+  assert.equal(ON_DISK.filter(([, w, h]) => offThreeTwo({ width: w, height: h }) > 0.0003).length, 5, 'b: five photos stand more than 0.03% from 3 : 2, and five stand on it'); // HOME-LIVE-01 (2026-12-05): Cebu's, 1024 × 683, is the fifth off by more than 0.03% (0.05%). Until then: 4, 'b: four photos stand more than 0.03% from 3 : 2, and five stand on it'
 });
 
 // ── T9 · THE RULINGS ─────────────────────────────────────────────────────────
