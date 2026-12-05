@@ -243,10 +243,10 @@ function referencePage(id: string): string {
 function render(id: string): string {
   const r = row(id);
   const event = r.experienceId === null ? null : EXPERIENCES.find((e) => e.id === r.experienceId) ?? assert.fail(`${id}'s event is an EXPERIENCES row`);
-  return renderToStaticMarkup(React.createElement(TripPostView, { row: r, costs: costs(id), post: postOf(id), event, stop: stopNumber(WAS_HERE, id), motoDays: motoDaysOf(id), stops: WAS_HERE.length, around: Words.stopsAround(WAS_HERE, id) }));
+  return renderToStaticMarkup(React.createElement(TripPostView, { row: r, costs: costs(id), post: postOf(id), event, stop: stopNumber(WAS_HERE, id), motoDays: motoDaysOf(id), around: Words.stopsAround(WAS_HERE, id) })); // TIMESTOP-01 (2026-12-05): the view takes no count
 }
 /** A page for a stop the leaves do not hold — a fixture, with no stops around it. */
-const renderWith = (r: WasHereRow, post: TripPost | null): string => renderToStaticMarkup(React.createElement(TripPostView, { row: r, costs: { ...costs('canggu-2026-07'), stopId: r.id }, post, event: null, stop: 1, motoDays: null, stops: 1, around: { before: null, after: null } }));
+const renderWith = (r: WasHereRow, post: TripPost | null): string => renderToStaticMarkup(React.createElement(TripPostView, { row: r, costs: { ...costs('canggu-2026-07'), stopId: r.id }, post, event: null, stop: 1, motoDays: null, around: { before: null, after: null } })); // TIMESTOP-01 (2026-12-05): the view takes no count
 const classesOf = (html: string): string[] => [...new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)))].sort();
 
 /** A post the leaves do not hold, with a gap in its days (Sep 1, then Sep 8) — and its day and its favorite. */
@@ -430,7 +430,7 @@ test('T3 the classes the page wears — over all ten stops, the Lisbon fixture a
 
 // ── T4 · THE PAGE AT REST ────────────────────────────────────────────────────
 
-test('T4 the page at rest IS the reference\'s markup, token for token: Canggu\'s render is its first page, Siargao\'s its second — with the named differences of BLOG-FORMAT-01 (2026-12-05) applied, each held to have been there', () => {
+test('T4 the page at rest IS the reference\'s markup, token for token: Canggu\'s render is its first page, Siargao\'s its second — with the named differences of BLOG-FORMAT-01 (2026-12-05) and TIMESTOP-01\'s corner (2026-12-05: the number alone) applied, each held to have been there', () => {
   // BLOG-FORMAT-01 (Alex, 2026-12-05): the reference's page with his four differences applied (sinceBlogFormat01, above), each held to have been there to change. Until then the reference's tokens stood as they were: assert.deepEqual(tokensOf(render(id), false), want, …).
   const HAD = { 'canggu-2026-07': { title: 1, name: 2, said: 3, tab: 1, section: 1, duration: 1, figure: 1 }, 'siargao-2026': { title: 0, name: 1, said: 2, tab: 0, section: 0, duration: 1, figure: 1 } } as const;
   for (const id of ['canggu-2026-07', 'siargao-2026'] as const) {
@@ -438,7 +438,7 @@ test('T4 the page at rest IS the reference\'s markup, token for token: Canggu\'s
     assert.ok(reference.length > 200, `${id}: the reference's page was read (${reference.length} tokens)`);
     const { tokens: want, had } = sinceBlogFormat01(reference, costs(id).flightIn);
     assert.deepEqual(had, HAD[id], `${id}: each difference was there to change, as many times as named — the title, the line's name, the sentences that say it, the tab, the section, the Duration figure, the third figure's label`);
-    assert.deepEqual(tokensOf(render(id), false), want, `${id}: the reference's page, token for token, but for the four named differences`);
+    assert.equal(want.filter((t) => /^#text "Stop \d+ of 10"$/.test(t)).length, 1, `${id}: the reference's corner counts the log, once`); assert.deepEqual(tokensOf(render(id), false), want.map((t) => t.replace(/^#text "Stop (\d+) of 10"$/, '#text "Stop $1"')), `${id}: the reference's page, token for token, but for the four named differences — and its corner, which says the number alone`); // TIMESTOP-01 (2026-12-05): the corner says its number alone; the reference's 'Stop N of 10' is read as 'Stop N'
   }
 });
 
@@ -454,7 +454,7 @@ test('T5 every stop renders, each kind drawing what the stop holds and nothing e
     const written = postOf(id) !== null;
     const has = (hook: string): boolean => html.includes(`data-trip-post-section="${hook}"`);
     assert.ok(html.startsWith(`<div class="ts-post" data-trip-post="${id}" data-trip-post-kind="${written ? 'written' : 'stop'}">`), `${id}: its kind`);
-    assert.ok(html.includes(`<a href="/#my-trip" class="ts-post__back" data-trip-post-back="true">${View.POST_BACK}</a><p class="ts-post__count">Stop ${i + 1} of ${WAS_HERE.length}</p>`), `${id}: the way back, and Stop ${i + 1} of ${WAS_HERE.length}`);
+    assert.ok(html.includes(`<a href="/#my-trip" class="ts-post__back" data-trip-post-back="true">${View.POST_BACK}</a><p class="ts-post__count">Stop ${i + 1}</p>`), `${id}: the way back, and Stop ${i + 1}`); // TIMESTOP-01 (2026-12-05): the corner says its number alone; `Stop ${i + 1} of ${WAS_HERE.length}` until then
     assert.ok(has('header'), `${id}: its head`);
     assert.equal(has('photo'), r.image !== null, `${id}: its photo where it has one, no frame where it has none`);
     assert.equal(count(html, '<div class="ts-post-tile">'), 4, `${id}: four figures`);
@@ -485,9 +485,9 @@ test('T5 every stop renders, each kind drawing what the stop holds and nothing e
   });
 });
 
-test('T5 the README\'s table of the ten stops\' figures, cell for cell, as the page draws them — its "motorbike" read as the label\'s word, its first cell (how long) held against the figures leaf, and the page\'s first figure the flight in (BLOG-FORMAT-01, 2026-12-05)', () => {
+test('T5 the README\'s table of the ten stops\' figures, cell for cell, as the pages draw the first nine (TIMESTOP-01, 2026-12-05: the tenth, Pererenan\'s, is the Time sheet\'s now) — its "motorbike" read as the label\'s word, its first cell (how long) held against the figures leaf, and the page\'s first figure the flight in (BLOG-FORMAT-01, 2026-12-05)', () => {
   const table = readmeSection('The figures').split('\n').filter((l) => /^\| \d+ · /.test(l));
-  assert.equal(table.length, 10);
+  assert.equal(table.length, 10); assert.equal(TRIP.length, 9, 'the typed pages draw the first nine rows'); assert.ok(table[9].startsWith('| 10 · Pererenan Beach, Bali |'), 'the tenth row is Pererenan\'s, the Time sheet\'s now'); // TIMESTOP-01 (2026-12-05): the README stands as it landed, ten rows; the typed pages draw nine
   TRIP.forEach((id, i) => {
     const html = render(id);
     const tiles = [...html.matchAll(/<div class="ts-post-tile"><p class="ts-post-tile__label">([^<]*)<\/p><p class="ts-post-tile__value(?: ts-post-tile__value--words)?">([^<]*)(?:<span class="ts-post-tile__unit">([^<]*)<\/span>)?<\/p>(?:<p class="ts-post-tile__note">([^<]*)<\/p>)?<\/div>/g)]
@@ -561,8 +561,8 @@ test('T6 nights, a rental\'s days and the fixed bookings: the stay\'s end less i
   assert.equal(motoDayCount(null), null, 'a rental with no row has none');
   const canggu = figuresOf('canggu-2026-07');
   assert.deepEqual([canggu.nights, canggu.motoDays, canggu.fixedCents], [29, 27, 167713]);
-  const pererenan = figuresOf('pererenan-2026-12');
-  assert.deepEqual([pererenan.stay.kind, pererenan.moto.kind, pererenan.flightIn.kind, pererenan.fixedCents], ['paid', 'unknown', 'unknown', 28590]);
+  const twoUnknown = stopFigures({ start: '2027-03-04', end: '2027-03-13' }, { stopId: 'made-up-2027', stay: { kind: 'paid', name: 'Harbor Hostel', amountCents: 31250 }, moto: { kind: 'unknown' }, flightIn: { kind: 'unknown' } }, null); // TIMESTOP-01 (2026-12-05): a made-up stop — a paid stay, two lines not in the log; Pererenan's figures until then
+  assert.deepEqual([twoUnknown.stay.kind, twoUnknown.moto.kind, twoUnknown.flightIn.kind, twoUnknown.fixedCents], ['paid', 'unknown', 'unknown', 31250]); // TIMESTOP-01 (2026-12-05): the made-up stop's; Pererenan's until then
   const nothing = stopFigures({ start: '2026-07-01', end: '2026-07-30' }, { stopId: 'x', stay: { kind: 'unknown' }, moto: { kind: 'none' }, flightIn: { kind: 'unknown' } }, null);
   assert.equal(nothing.fixedCents, null, 'no line paid: no sum, never $0');
   assert.throws(() => stopFigures({ start: '2026-07-01', end: '2026-07-01' }, costs('canggu-2026-07'), null), /spread across nothing has no rate/, 'a stay that ends the day it starts: the rate is refused by name');
@@ -634,7 +634,7 @@ test('T7 every new word the README names is the new leaf\'s; each fixed word typ
   const day = postOf('canggu-2026-07')?.routine ?? assert.fail('Canggu has its day');
   // [the word as the README's New words table writes it, what the leaf gives for it, whether the leaf types it whole]
   const said: ReadonlyArray<readonly [word: string, given: string, fixed: boolean]> = [
-    ['Stop 1 of 10', Words.stopCountWords(1, 10), false],
+    // 'Stop 1 of 10' — difference 5, named under the list // TIMESTOP-01 (2026-12-05): the corner says its number alone; ['Stop 1 of 10', Words.stopCountWords(1, 10), false] until then
     ['On this page', Words.TABS_LABEL, true],
     ['Stay / night', Words.TILE_LABELS.stay, true], ['Fixed bookings', Words.TILE_LABELS.fixed, true], // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the handoff's Duration and Motorbike / day stood here (['Duration', Words.TILE_LABELS.duration, true] and ['Motorbike / day', Words.TILE_LABELS.moto, true]); they are difference 4, named under the list
     ['29 nights', Words.nightsWords(29), false], ['1 night', Words.nightsWords(1), false], ['27 days', Words.daysWords(27), false], ['1 day', Words.daysWords(1), false],
@@ -663,7 +663,7 @@ test('T7 every new word the README names is the new leaf\'s; each fixed word typ
     assert.ok(newWords.includes(word), `the README's New words table names "${word}"`);
     assert.equal(given, word, `the leaf gives "${word}"`);
     if (fixed) assert.equal(count(leaf, `'${word}'`), 1, `"${word}" is typed in the leaf once, whole`);
-  }
+  } assert.ok(newWords.includes('Stop 1 of 10') && !('stopCountWords' in Words), 'difference 5: the README names "Stop 1 of 10"; the leaf gives the corner no count — the page reads stopWords, the number alone'); // TIMESTOP-01 (2026-12-05): the handoff's corner words, named
   // BLOG-FORMAT-01 (Alex, 2026-12-05) — the handoff's words the page no longer says, each named: the README's table still writes them (it stands as it landed), and the leaf gives what he ruled.
   //   difference 2: a sentence that names the cost line says it from its label. Until then these two stood in `said` above, given as the README writes them.
   for (const [handoff, given] of [['stay + motorbike + flight in', Words.fixedNoteWords(canggu)], ['Fixed bookings normalized over the 29-night stay; motorbike over its 27 rental days.', Words.shareNoteWords(canggu)]] as const) {
@@ -692,7 +692,7 @@ test('T7 every new word the README names is the new leaf\'s; each fixed word typ
   assert.deepEqual(TRIP_POST_ROUTINE_KINDS.map((k) => Words.routineKeyWords(k, 1)), ['Activity · 1h', 'Meals · 1h', 'Focus · 1h', 'Entertainment · 1h', 'Sleep · 1h']);
   assert.equal(Words.totalLabel(figuresOf('cebu-2026-11')), Words.TOTAL_IN_LOG_LABEL, 'a line not in his log: the total is what is in his log');
   assert.equal(Words.totalLabel(figuresOf('siargao-2026')), Words.TOTAL_LABEL);
-  assert.equal(Words.fixedNoteWords(figuresOf('pererenan-2026-12')), `stay · ${ground}, flight in ${NOT_IN_LOG}`); // BLOG-FORMAT-01 (2026-12-05): the line's name from its label — `stay · motorbike, flight in …` until then
+  assert.equal(Words.fixedNoteWords(stopFigures({ start: '2027-03-04', end: '2027-03-13' }, { stopId: 'made-up-2027', stay: { kind: 'paid', name: 'Harbor Hostel', amountCents: 31250 }, moto: { kind: 'unknown' }, flightIn: { kind: 'unknown' } }, null)), `stay · ${ground}, flight in ${NOT_IN_LOG}`); // BLOG-FORMAT-01 (2026-12-05): the line's name from its label — `stay · motorbike, flight in …` until then // TIMESTOP-01 (2026-12-05): a made-up stop — a paid stay, two lines not in the log; Pererenan's figures until then
   assert.equal(Words.stayDetailWords(figuresOf('canggu-2026-07')), '29 nights');
   assert.equal(Words.motoDetailWords(figuresOf('canggu-2026-07'), motoDaysOf('canggu-2026-07')), '27 days · Jul 3–30, 2026');
   assert.equal(Words.motoDetailWords(figuresOf('siargao-2026'), motoDaysOf('siargao-2026')), null, 'no days on file: no line under the rental');
@@ -896,7 +896,7 @@ test('T9 the two client files: use client; their state React state alone — not
   assert.deepEqual([View.POST_BACK, View.POST_BACK_HREF, View.DID, View.LEARNED, View.BOOK_BUTTON, View.BOOK_HREF], ['← Back to my trip', '/#my-trip', 'DID', 'LEARNED', 'Book the stay and the flight', '/#demo']);
   assert.ok(view.includes('export const POST_BACK_HREF = `/#${MY_TRIP_ANCHOR}`;') && view.includes('export const BOOK_HREF = `/#${DEMO_ANCHOR}`;'), 'the two href lines, letter for letter');
   const page = code(PAGE);
-  assert.ok(page.includes('motoDays={motoDaysOf(id)} stops={WAS_HERE.length} around={stopsAround(WAS_HERE, id)}'), 'the three props, each resolved by the page');
+  assert.ok(page.includes('motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)}'), 'the two props, each resolved by the page'); // TIMESTOP-01 (2026-12-05): the count left — the corner says its number alone; three props until then
   assert.doesNotMatch(page, /'use client'/, 'the page stays a server component');
   assert.equal(count(page, '<LandingHeader />'), 1, 'its top bar, as it was');
   assert.equal(count(page, '<LandingFooter />'), 1, 'its footer, as it was');

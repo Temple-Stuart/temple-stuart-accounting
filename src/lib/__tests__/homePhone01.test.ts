@@ -457,7 +457,7 @@ test('T2 the port\'s new rules ARE the reference\'s second stylesheet, declarati
 
 // ── T3 · THE RENDER ──────────────────────────────────────────────────────────
 
-test('T3 the footer\'s render is the reference\'s footer as its own script paints it, token for token — folded, with each fold open, and with all three — but for the house prefix, the ids and the crest\'s src; the footer as a page renders it is the folded one', () => {
+test('T3 the footer\'s render is the reference\'s footer as its own script paints it, token for token — folded, with each fold open, and with all three — but for the house prefix, the ids, the crest\'s src and the story list\'s Stop 10 link (TIMESTOP-01, 2026-12-05); the footer as a page renders it is the folded one', () => { // TIMESTOP-01 (2026-12-05): the reference's Stop 10 link is set aside — the log ends at Stop 9
   const marks = tokensOf(footerOf(REFERENCE), true).filter((t) => t.startsWith('<img '));
   assert.deepEqual(marks, [`<img alt="" class="ts-ft-brand__mark" src="${REFERENCE_MARK}">`], 'the reference\'s one image: the crest, read from its place in the repo');
   assert.equal(resolve(ROOT, FOLDER, REFERENCE_MARK), resolve(ROOT, `public${BAR_MARK_SRC}`), 'the same file the app serves at BAR_MARK_SRC');
@@ -465,9 +465,9 @@ test('T3 the footer\'s render is the reference\'s footer as its own script paint
     const drawn = open.map((id) => (FOLDS.find(([, app]) => app === id) as readonly [string, string])[0]);
     const reference = painted(drawn);
     const app = tokensOf(rendered(open), false);
-    assert.deepEqual(app, asBuilt(reference), `${name}: the render is the reference's footer, painted, but for the house prefix, the ids and the crest's src`);
+    const lessStop10 = (tokens: readonly string[]): string[] => { const at = tokens.indexOf('<a class="ts-ft-link" href="/my-trip/pererenan-2026-12">'); const end = tokens.indexOf('</li>', at); assert.ok(at > 0 && tokens[at - 1] === '<li>' && tokens.slice(at, end).includes('#text "Stop 10"'), `${name}: the reference draws Stop 10, Pererenan, in its story list`); return [...tokens.slice(0, at - 1), ...tokens.slice(end + 1)]; }; assert.deepEqual(app, lessStop10(asBuilt(reference)), `${name}: the render is the reference's footer, painted, but for the house prefix, the ids, the crest's src and the story list's Stop 10 link`); // TIMESTOP-01 (2026-12-05): the reference's Stop 10 <li> is set aside, whole; `assert.deepEqual(app, asBuilt(reference), …)` until then
     // and what differs from the reference, the prefix aside, is those alone: the crest, and each fold's row and list by their ids
-    const prefixedOnly = tokensOf(reference, true);
+    const prefixedOnly = lessStop10(tokensOf(reference, true)); // TIMESTOP-01 (2026-12-05): the reference less its Stop 10 link; `tokensOf(reference, true)` until then
     assert.equal(app.length, prefixedOnly.length, `${name}: as many tokens as the reference`);
     assert.equal(app.filter((t, i) => t !== prefixedOnly[i]).length, 1 + 2 * FOLDS.length, `${name}: seven tokens differ — the crest, and each fold's row and list — and no eighth`);
     for (const [, id] of FOLDS) {

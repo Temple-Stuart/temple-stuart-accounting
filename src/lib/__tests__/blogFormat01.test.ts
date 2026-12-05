@@ -122,7 +122,7 @@ const WRITTEN: TripPost = {
 };
 
 const pageOf = (row: WasHereRow, costs: TripCosts, post: TripPost | null, motoDays: TripMotoDays | null = null, event: Experience | null = null): string =>
-  renderToStaticMarkup(React.createElement(TripPostView, { row, costs, post, event, stop: 1, motoDays, stops: 1, around: { before: null, after: null } }));
+  renderToStaticMarkup(React.createElement(TripPostView, { row, costs, post, event, stop: 1, motoDays, around: { before: null, after: null } })); // TIMESTOP-01 (2026-12-05): the view takes no count — the corner says its number alone; 'stops: 1' until then
 const cardOf = (row: WasHereRow, costs: TripCosts): string => renderToStaticMarkup(React.createElement(WasHereView, { rows: [row], costs: [costs], today: '2027-04-01', live: { read: true, cards: [] } }));
 /** A card's line, as the section draws one: its hook, its label, its name (or none), its amount by its kind. */
 const cardLine = (label: string, name: string, amount: string, kind: TripCostLine['kind']): string =>

@@ -52,7 +52,7 @@ import { resolve } from 'node:path';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
-import { WAS_HERE, type WasHereRow } from '../wasHere';
+import { LIVE_STOP_IMAGES, WAS_HERE, type WasHereRow } from '../wasHere'; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
 import { stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
 import { TRIP_COSTS, type TripCosts } from '../tripCosts';
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, stopCostRows } from '../tripPostWords';
@@ -387,7 +387,7 @@ test('T1 the handoff is in the tree — the README and the reference, byte for b
   assert.deepEqual(readdirSync(resolve(ROOT, 'design-refs/tripcards-03')).sort(), ['README.md', 'Section-Reference.html'], 'the reference\'s folder holds the two files');
   const section = referenceSection();
   const sources = [...section.matchAll(/ src="([^"]*)"/g)].map((m) => m[1]);
-  assert.deepEqual(sources, AS_REFERENCED.filter((r) => r.image !== null).sort((a, b) => a.start.localeCompare(b.start)).map((r) => `../../public${r.image!.src}`), 'its nine photos: the leaf\'s own files, read from public/was-here/'); // HOME-LIVE-01 (2026-12-05): the reference's nine are the leaf's photos but Cebu's, which came today. Until then: WAS_HERE.filter((r) => r.image !== null)
+  assert.deepEqual(sources, AS_REFERENCED.filter((r) => r.image !== null).sort((a, b) => a.start.localeCompare(b.start)).map((r) => `../../public${r.image!.src}`).concat(`../../public${LIVE_STOP_IMAGES['pererenan-2026-12'].src}`), 'its nine photos: the leaf\'s own files, read from public/was-here/ — the last, Pererenan\'s, LIVE_STOP_IMAGES\''); // HOME-LIVE-01 (2026-12-05): the reference's nine are the leaf's photos but Cebu's, which came today. Until then: WAS_HERE.filter((r) => r.image !== null) // TIMESTOP-01 (2026-12-05): the reference's ninth photo is Pererenan's, which moved from its row into LIVE_STOP_IMAGES, byte for byte
   assert.deepEqual([...referenceText().matchAll(/<link [^>]*href="([^"]*)"/g)].map((m) => m[1]), ['https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap'], 'and the fonts — "only so the file renders alone"');
 });
 
@@ -471,7 +471,7 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
 
 // ── T4 · THE PAGE AT REST ────────────────────────────────────────────────────
 
-test('T4 the page at rest — the section\'s render on 2026-11-12 is the reference\'s markup, token for token, but for a photo\'s path in the app and Alex\'s two notes on the cards as built (the row in the page container, the dots under it); the default export draws the view with the live leaves', () => {
+test('T4 the page at rest — the section\'s render on 2026-11-12 is the reference\'s markup, token for token, but for a photo\'s path in the app, Alex\'s two notes on the cards as built and the reference\'s tenth card and dot (TIMESTOP-01, 2026-12-05: Pererenan\'s, the Time sheet\'s now) (the row in the page container, the dots under it); the default export draws the view with the live leaves', () => {
   const html = renderToStaticMarkup(React.createElement(WasHereSection, { today: DAY, live: { read: true, cards: [] } })); // HOME-LIVE-01 (2026-12-05): the section takes the live stops too — a read with no live stop here
   assert.equal(html, render(DAY), 'the default export: the live rows and their costs');
   // HOME-LIVE-01 (2026-12-05): the reference is the page as it opened on 2026-11-12 — Cebu had no photo. It is compared with the rows as it holds them; the live section is that one, but for Cebu's card. Until then: const got = tokensOf(html, false);
@@ -483,10 +483,10 @@ test('T4 the page at rest — the section\'s render on 2026-11-12 is the referen
   assert.deepEqual(had, { hook: 10, word: 10 }, 'the handoff names the old label twice a card, on ten cards — each read as the label'); assert.equal(STOP_COST_LABELS.moto, 'Ground transport'); assert.equal(handoff.filter((t, i) => t !== want[i]).length, 20, 'and the comparison differs from the handoff by those twenty tokens alone');
   const got = tokensOf(asThen, false);
   assert.ok(want.length > 600, `a whole section was compared (${want.length} tokens)`);
-  assert.deepEqual(got, want, 'the section at rest IS the reference\'s markup: every tag with every attribute, every word, in order');
+  const tenth = want.indexOf('<article class="ts-story-card" data-stop-status="next" data-was-here="pererenan-2026-12" data-was-here-image="photo">'); const tenthEnd = want.indexOf('</article>', tenth); const lastDot = want.lastIndexOf('<span class="ts-story-dot" data-current="false">'); assert.ok(tenth > 0 && tenthEnd > tenth && lastDot > tenthEnd && want[lastDot + 1] === '</span>', 'the reference draws Pererenan\'s card, the tenth, and a tenth dot'); assert.deepEqual(got, [...want.slice(0, tenth), ...want.slice(tenthEnd + 1, lastDot), ...want.slice(lastDot + 2)], 'the section at rest IS the reference\'s markup: every tag with every attribute, every word, in order — but for its tenth card and its tenth dot'); // TIMESTOP-01 (2026-12-05): the reference's tenth card, Pererenan's, and its tenth dot are set aside, whole — the typed row holds nine; `assert.deepEqual(got, want, …)` until then
   // the photo's path, where it is meant to be and nowhere else
   assert.equal(count(referenceSection(), 'src="../../public/was-here/'), 9, 'the reference reads its nine photos from public/');
-  assert.equal(count(asThen, 'src="/was-here/'), 9, 'the app serves them from /was-here/'); assert.equal(count(html, 'src="/was-here/'), 10, 'and a tenth, Cebu\'s, since HOME-LIVE-01 (2026-12-05)'); // HOME-LIVE-01: until then: assert.equal(count(html, 'src="/was-here/'), 9, …)
+  assert.equal(count(asThen, 'src="/was-here/'), 8, 'the app serves them from /was-here/ — eight: Pererenan\'s card left the typed row'); assert.equal(count(html, 'src="/was-here/'), 9, 'and a ninth, Cebu\'s, since HOME-LIVE-01 (2026-12-05)'); // HOME-LIVE-01: until then: assert.equal(count(html, 'src="/was-here/'), 9, …) // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; 9 and 10 until then
   // Alex's notes, where they are meant to be: the row inside the page container, after the head; the dots after the row, one per stop
   assert.ok(html.includes('</button></div></div><div class="ts-story-row" id="story-row" data-was-here-rail="true">'), 'the arrows and the head close, and the row opens inside the page container');
   assert.ok(html.includes('</article></div><div class="ts-story-dots" aria-hidden="true">') && html.endsWith('</span></div></div></section>'), 'the dots follow the row, the page container closes after them');
@@ -524,8 +524,8 @@ test('T5 the card: the stop line from the server\'s day — no chip once he has 
     assert.deepEqual([...cardOf(html, id).matchAll(/<dd class="ts-story-cost__amount" data-kind="([^"]+)">/g)].map((m) => m[1]), [c.stay.kind, c.moto.kind, c.flightIn.kind], `${id}: stay, ground transport and flight in, each by its own line's kind`);
     kinds += 3;
   }
-  assert.equal(kinds, 30);
-  assert.deepEqual(['paid', 'none', 'unknown'].map((k) => count(html, `data-kind="${k}"`)), [22, 4, 4], 'twenty-two paid, four none, four not in the log');
+  assert.equal(kinds, 27); // TIMESTOP-01 (2026-12-05): nine stops, three lines each; 30 until then
+  assert.deepEqual(['paid', 'none', 'unknown'].map((k) => count(html, `data-kind="${k}"`)), [21, 4, 2], 'twenty-one paid, four none, two not in the log'); // TIMESTOP-01 (2026-12-05): Pererenan's card — a paid stay and two lines not in the log — left with its row; [22, 4, 4] until then
   const misleading: TripCosts = { stopId: 'cebu-2026-11', stay: { kind: 'paid', name: NOT_IN_LOG, amountCents: 100 }, moto: { kind: 'none' }, flightIn: { kind: 'unknown' } };
   assert.deepEqual(stopCostRows(misleading).map((r) => r.kind), ['paid', 'none', 'unknown'], 'a paid line named like the words for none is still paid');
   const section = code(SECTION);
@@ -594,8 +594,8 @@ test('T6 the row at work: where it stands and when a card is cut, as pure functi
   // the keyboard's order: the two arrows, then each card's post, in trip order — the photos skipped
   const html = render(DAY);
   const stops = [...html.matchAll(/<button [^>]*aria-label="([^"]+)"|<a href="([^"]+)"( tabindex="-1")?/g)].filter((m) => m[3] === undefined).map((m) => m[1] ?? m[2]);
-  assert.deepEqual(stops, [EARLIER_STOPS, LATER_STOPS, ...TRIP.map((id) => `/my-trip/${id}`)], 'the arrows, then the ten posts in trip order');
-  assert.equal(count(html, 'tabindex="-1"'), 10, 'the ten photos, out of the tab order'); // HOME-LIVE-01 (2026-12-05): Cebu's is the tenth. Until then: 9, 'the nine photos, out of the tab order'
+  assert.deepEqual(stops, [EARLIER_STOPS, LATER_STOPS, ...TRIP.map((id) => `/my-trip/${id}`)], 'the arrows, then the nine posts in trip order'); // TIMESTOP-01 (2026-12-05): nine typed stops; 'the ten posts' until then
+  assert.equal(count(html, 'tabindex="-1"'), 9, 'the nine photos, out of the tab order'); // HOME-LIVE-01 (2026-12-05): Cebu's is the tenth. Until then: 9, 'the nine photos, out of the tab order' // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; 10 until then
   // the port's rules: the arrows from 768px, faded at an end; the row swiped under it, its scrollbar hidden both ways, always at rest on a card
   const port = declarations(portCss());
   for (const decl of [
@@ -713,9 +713,9 @@ test('T8 the photo law: a JPEG\'s frame header (turned by its EXIF orientation) 
 });
 
 test('T8 the ten photos on disk (nine until HOME-LIVE-01, 2026-12-05) are 3 : 2 within 1% (within 0.1%, as the README says), each read from its own header; the law\'s photo line holds the clause, and no line of the law moved; no dependency; the seeds are on file and each expects the clause\'s own words', () => {
-  assert.deepEqual(WAS_HERE.filter((r) => r.image !== null).map((r) => r.id).sort(), ON_DISK.map(([id]) => id).sort(), 'every photo the log names');
+  assert.deepEqual([...WAS_HERE.filter((r) => r.image !== null).map((r) => r.id), 'pererenan-2026-12'].sort(), ON_DISK.map(([id]) => id).sort(), 'every photo the log names, and the one it handed LIVE_STOP_IMAGES'); // TIMESTOP-01 (2026-12-05): Pererenan's photo moved from its row into LIVE_STOP_IMAGES — the file on disk did not move; the log's photos alone until then
   for (const [id, width, height] of ON_DISK) {
-    const src = row(id).image!.src;
+    const src = id === 'pererenan-2026-12' ? LIVE_STOP_IMAGES['pererenan-2026-12'].src : row(id).image!.src; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now, by name; `row(id).image!.src` for every id until then
     const file = photoBytes(resolve(ROOT, 'public', src.slice(1)));
     assert.deepEqual(headerSize(src, file), { ok: true, turned: false, width, height }, `${id}: ${width} × ${height}`);
     assert.ok(offThreeTwo({ width, height }) < 0.001, `${id}: within 0.1% of 3 : 2`);

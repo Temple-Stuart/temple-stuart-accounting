@@ -26,14 +26,14 @@ import type { TripPost, TripPostRoutineKind } from '@/lib/tripPosts';
 import type { TripCosts, TripMotoDays } from '@/lib/tripCosts';
 import type { Experience } from '@/lib/experiences';
 import { dateWords, experienceWindowLine, weekdayWords } from '@/lib/experienceWords';
-import { listWords, stayWords } from '@/lib/wasHereWords';
+import { listWords, stayWords, stopWords } from '@/lib/wasHereWords';
 import { UNWRITTEN_COST_NOTE, bookLine, chipLabel, costRows, dayLabel, postEyebrow, postMeta, stopHeading, unwrittenLine, weekEyebrow, writtenLine } from '@/lib/tripPostWords';
 import { calendarSeats, routineTotals, stopFigures, weekdayDates } from '@/lib/tripFigures';
 import {
   ALSO_IN_LOG, BREAKDOWN_LABEL, COSTS_INTRO, COSTS_INTRO_SHARED, EARLIER_DAY, FAVORITES_INTRO, JOIN, JOURNAL_INTRO, LATER_DAY, PAGER_LABEL, PER_DAY, READ_THAT_DAY,
   REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, SHARE_LABEL, TABS_LABEL, TAKEAWAY_LABEL, TOTAL_NOTE, TripPostPageWordsError, calendarDayWords, dayOfWords,
   daysWords, eventKindWords, motoDetailWords, numberedEyebrow, pagerAfterWords, pagerBeforeWords, routineBarWords, routineKeyWords, shareNoteWords, splitBarWords,
-  splitRows, stayDetailWords, stopCountWords, tileWords, totalAmountWords, totalLabel, twoDigits, type PostSectionKey, type StopAround,
+  splitRows, stayDetailWords, tileWords, totalAmountWords, totalLabel, twoDigits, type PostSectionKey, type StopAround,
 } from '@/lib/tripPostPageWords';
 import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import { DEMO_ANCHOR, MY_TRIP_ANCHOR } from '@/lib/homeAnchors'; // FOOTER-01 (2026-11-09): the front door's anchors, from their one home
@@ -107,7 +107,7 @@ function shortValueOf(post: TripPost, label: string): string {
   return line.value;
 }
 
-export default function TripPostView({ row, costs, post, event, stop, motoDays, stops, around }: {
+export default function TripPostView({ row, costs, post, event, stop, motoDays, around }: {
   row: WasHereRow;
   costs: TripCosts;
   post: TripPost | null;
@@ -115,8 +115,6 @@ export default function TripPostView({ row, costs, post, event, stop, motoDays, 
   stop: number;
   /** The rental's days, or null (TRIP_MOTO_DAYS). */
   motoDays: TripMotoDays | null;
-  /** How many stops the log holds. */
-  stops: number;
   /** The stop before and the stop after (the footer's own list), each or null. */
   around: { before: StopAround | null; after: StopAround | null };
 }) {
@@ -206,7 +204,7 @@ export default function TripPostView({ row, costs, post, event, stop, motoDays, 
       <div className="ts-post__inner ts-post__top">
         <div className="ts-post__crumb">
           <a href={POST_BACK_HREF} className="ts-post__back" data-trip-post-back>{POST_BACK}</a>
-          <p className="ts-post__count">{stopCountWords(stop, stops)}</p>
+          <p className="ts-post__count">{stopWords(stop)}</p>
         </div>
         <div className="ts-post__hero">
           {post !== null ? (

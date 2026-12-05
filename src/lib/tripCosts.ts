@@ -61,8 +61,6 @@ export const TRIP_COSTS: readonly TripCosts[] = [
   { stopId: 'siargao-2026', stay: paid('Rodeo Sun Hotel', 63824), moto: paid('Kook Moto Rental (Fazzio)', 6353), flightIn: paid('Philippine Airlines', 26050) },
   { stopId: 'cebu-2026-11', stay: paid('The Noble Cebu', 21726), moto: UNKNOWN, flightIn: paid('Philippine Airlines', 10405) },
   { stopId: 'uluwatu-2026-11', stay: paid('Bombora Surf Camp', 40016), moto: UNKNOWN, flightIn: paid('Philippine Airlines', 26512) },
-  // His sheet repeats Uluwatu's flight on these rows; Uluwatu to Pererenan is on the same island, so the flight in waits for his word.
-  { stopId: 'pererenan-2026-12', stay: paid('Anaya Boutique Hotel', 28590), moto: UNKNOWN, flightIn: UNKNOWN },
 ];
 
 /** TRIPPOST-02: a rental's days — the day he got the motorbike and the day he returned it, 'YYYY-MM-DD' each. */

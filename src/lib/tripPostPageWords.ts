@@ -9,7 +9,6 @@
  * read left with it: its key and its words in SECTION_WORDS, and SOURCE_WORD — "Source ↗", the events band's own word, copied here
  * once for that section's links. A cost line's name is read from STOP_COST_LABELS wherever a sentence here says it (ONE NAME).
  *
- *   stopCountWords(n, stops)       "Stop 1 of 10"
  *   tileWords(figures, flightIn)   the four figures — Flight · Stay / night · Ground transport / day · Fixed bookings (BLOG-FORMAT-01): their labels, each value (an amount, or why not in words) and its sum, or the flight's name
  *   fixedNoteWords(figures)        "stay + ground transport + flight in" · "stay + flight in · ground transport not in my log yet"
  *   totalLabel(figures)            "Fixed bookings total" · "Fixed bookings in my log"
@@ -29,7 +28,6 @@ import type { TripPostRoutineKind } from './tripPosts';
 import type { LineFigure, StopFigures } from './tripFigures';
 import { experienceCategoryLabel, type Experience } from './experiences';
 import { dateWords } from './experienceWords';
-import { stopWords } from './wasHereWords';
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { functionalMoneyWords } from './books/functionalCurrency';
@@ -43,13 +41,6 @@ export class TripPostPageWordsError extends Error {
 
 /** Between two parts of one line. */
 export const JOIN = ' · ';
-
-// ── THE CRUMB ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** "Stop 1 of 10": the stop's number, by stopWords, of the stops in the log. */
-export function stopCountWords(n: number, stops: number): string {
-  return `${stopWords(n)} of ${stops}`;
-}
 
 // ── THE FOUR FIGURES ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 

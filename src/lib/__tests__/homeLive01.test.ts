@@ -111,17 +111,17 @@ function liveIdShape(): { shape: RegExp; literal: string; max: number } {
   return { shape: new RegExp(held[1].slice(1, -1)), literal: held[1], max: Number(held[2]) };
 }
 
-test('P1-H2 a live stop’s photo: LIVE_STOP_IMAGES is frozen, and so is each entry; each entry is an image of the rows’ own shape — its src by the rows’ rule, its words said, the one credit, its file on disk at no more than 400 KB and within 1% of 3 : 2 by its own header; its key is shaped as a live stop’s id is and is no typed stop’s; the one file today is byte for byte the one that reached the build; an id that holds no entry has no photo', async () => {
+test('P1-H2 a live stop’s photo: LIVE_STOP_IMAGES is frozen, and so is each entry; each entry is an image of the rows’ own shape — its src by the rows’ rule, its words said, the one credit, its file on disk at no more than 400 KB and within 1% of 3 : 2 by its own header; its key is shaped as a live stop’s id is and is no typed stop’s; the first file is byte for byte the one that reached the build (TIMESTOP-01, 2026-12-05: the one file until then — the second, Pererenan’s, moved from its row); an id that holds no entry has no photo', async () => {
   assert.ok(Object.isFrozen(LIVE_STOP_IMAGES), 'frozen');
   const entries = Object.entries(LIVE_STOP_IMAGES);
-  assert.equal(entries.length, 1, 'one entry today');
+  assert.equal(entries.length, 2, 'two entries today'); // TIMESTOP-01 (2026-12-05): Pererenan's photo moved here from its row, which retired; 1, 'one entry today' until then
   const { shape, max } = liveIdShape();
   const typed = new Set(WAS_HERE.map((r) => r.id));
   for (const [id, image] of entries) {
     assert.ok(Object.isFrozen(image), `${id}: its entry is frozen`);
     assert.deepEqual(Object.keys(image), ['src', 'alt', 'credit'], `${id}: an image of the rows’ own shape`);
     assert.match(image.src, WAS_HERE_IMAGE_SRC, `${id}: its src by the rows’ rule`);
-    assert.equal(image.src, `/was-here/${id}.webp`, `${id}: its file is named for it`);
+    assert.ok([`/was-here/${id}.webp`, `/was-here/${id}.jpg`].includes(image.src), `${id}: its file is named for it — a .webp, or the .jpg a retired row held`); // TIMESTOP-01 (2026-12-05): Pererenan's photo is the .jpg its row held, moved byte for byte; `.webp` alone until then
     assert.ok(image.alt.trim().length > 20 && image.credit === CREDIT, `${id}: its words said, the one credit`);
     assert.ok(shape.test(id) && id.length <= max, `${id}: shaped as a live stop’s id is`);
     assert.ok(!typed.has(id), `${id}: no typed stop’s id`);
@@ -132,7 +132,7 @@ test('P1-H2 a live stop’s photo: LIVE_STOP_IMAGES is frozen, and so is each en
     assert.ok(offThreeTwo(size) <= 0.01, `${id}: within 1% of 3 : 2`);
     assert.deepEqual(photoShapeViolations(id, image.src, bytes), [], `${id}: the photo law passes it`);
   }
-  // the one file today: the bytes that reached the build
+  // the first file: the bytes that reached the build // TIMESTOP-01 (2026-12-05): the one file until then; the second, Pererenan's, is held by timeStop01.test.ts
   const only = photoBytes(fileOf(entries[0][1].src));
   assert.deepEqual([only.length, sha256(only)], [257144, '34ef94e468a692a0c8733d00b7a158cdf7385506fc32e7e2c0362910ccd5543f']);
   assert.deepEqual(headerSize(entries[0][1].src, only), { ok: true, turned: false, width: 1122, height: 748 });
@@ -668,10 +668,10 @@ test('P3-H3 the row with two live stops: the typed cards exactly as they are dra
   const asTyped = PORT_LARK_CARD.replace(' data-was-here-live="true"', '').replace('data-was-here-stop="3"><span>Stop 3</span>', 'data-was-here-stop="1"><span>Stop 1</span>').replace('<div class="ts-story-cost" data-was-here-cost="Budget"><dt class="ts-story-cost__what">Budget</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="paid">$1,065.00</dd></div>', '').replace('</dd></div><div class="ts-story-cost" data-was-here-cost="Flight in">', '</dd></div><div class="ts-story-cost" data-was-here-cost="Ground transport"><dt class="ts-story-cost__what">Ground transport</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="none">n/a</dd></div><div class="ts-story-cost" data-was-here-cost="Flight in">').replace('See the plan →', READ_THE_POST); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: a typed card's middle line reads Ground transport; data-was-here-cost="Motorbike" and <dt …>Motorbike</dt> until then
   assert.equal(articlesOf(typedTwin)[0], asTyped, 'but for its live hook, its number, its cost lines and its link’s words, a live stop’s card IS a typed stop’s card');
   // every card carries the row's hook; the live ones say so beside it
-  assert.equal(count(withTwo, '<article class="ts-story-card" data-was-here="'), 12);
+  assert.equal(count(withTwo, '<article class="ts-story-card" data-was-here="'), 11); // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop: nine typed cards and the two live; 12 until then
   assert.deepEqual([count(withTwo, 'data-was-here-live="true"'), count(typedOnly, 'data-was-here-live')], [2, 0]);
   // the dots count every card, typed and live
-  assert.deepEqual([dotsOf(typedOnly), dotsOf(withTwo), dotsOf(drawn({ read: true, cards: [cards[0]] }))], [10, 12, 11]);
+  assert.deepEqual([dotsOf(typedOnly), dotsOf(withTwo), dotsOf(drawn({ read: true, cards: [cards[0]] }))], [9, 11, 10]); // TIMESTOP-01 (2026-12-05): nine typed stops; [10, 12, 11] until then
   assert.equal(count(withTwo, 'data-current="true"'), 1, 'one dot lit: the first card’s, as the page opens');
   assert.equal(withTwo.replace(articles.slice(WAS_HERE.length).join(''), '').replace('<span class="ts-story-dot" data-current="false"></span><span class="ts-story-dot" data-current="false"></span></div></div></section>', '</div></div></section>'), typedOnly, 'with read true and no cards: the row with two, less the two cards and their two dots — nothing else differs');
   assert.doesNotMatch(withTwo, /data-was-here-unread|could not be read/, 'a read row says nothing of a failed read');
@@ -720,7 +720,7 @@ test('P3-H5 the line when the read failed: the typed cards as they are drawn wit
   const unread = drawn({ read: false });
   const LINE = '<p class="ts-story__lede" data-was-here-unread="true">The newest stops could not be read just now.</p>';
   assert.equal(railOf(unread), railOf(typedOnly), 'the typed stops, exactly as a read with no live stop draws them');
-  assert.deepEqual([articlesOf(unread).length, count(unread, 'data-was-here-live'), dotsOf(unread)], [10, 0, 10], 'ten cards, none live, ten dots');
+  assert.deepEqual([articlesOf(unread).length, count(unread, 'data-was-here-live'), dotsOf(unread)], [9, 0, 9], 'nine cards, none live, nine dots'); // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; [10, 0, 10], 'ten cards, none live, ten dots' until then
   assert.equal(count(unread, LINE), 1, 'the line, once');
   assert.ok(unread.endsWith(`</div>${LINE}</div></section>`), 'under the row and its dots, the last thing in the section');
   assert.equal(unread.replace(LINE, ''), typedOnly, 'the line is the one difference from a read with no live stop');

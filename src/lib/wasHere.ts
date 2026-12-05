@@ -164,15 +164,11 @@ export const WAS_HERE: readonly WasHereRow[] = [
     // TRIPPHOTO-07 (Alex, 2026-11-05): his photo of the stop — cropped to 3:2 without the boatman's face, metadata stripped.
     image: { src: '/was-here/siargao-2026.jpg', alt: 'A surfer paddling beside an outrigger boat off Siargao, the island and a breaking reef on the horizon', credit: 'Photo: Alex Stuart' },
     writtenOn: WRITTEN, did: [], learned: [], events: [] },
-  // TRIPCARDS-01 (Alex, 2026-11-05): the stops he has booked ahead — Cebu, Uluwatu, Pererenan. Planned: no events, no lists yet.
+  // TRIPCARDS-01 (Alex, 2026-11-05): the stops he has booked ahead — Cebu, Uluwatu, Pererenan. Planned: no events, no lists yet. TIMESTOP-01 (Alex, 2026-12-05): Pererenan's row retired — the Time sheet draws that stop (src/lib/liveStops.ts); its photo is LIVE_STOP_IMAGES' below.
   { id: 'cebu-2026-11', city: 'Cebu', country: 'Philippines', countryCode: 'PH', start: '2026-11-13', end: '2026-11-20', experienceId: null, line: null, image: { src: '/was-here/cebu-2026-11.webp', alt: 'Cebu City’s lights at night, seen from the hills above it, the sea behind them', credit: 'Photo: Alex Stuart' }, writtenOn: PLANNED, did: [], learned: [], events: [] }, // HOME-LIVE-01 (Alex, 2026-12-05): his photo of the stop, cropped to 3:2, metadata stripped; a .webp, as the two photos of that day reached the build (his answer, 2026-12-05) — `image: null` until then; on this line, so no line below moves
   { id: 'uluwatu-2026-11', city: 'Uluwatu, Bali', country: 'Indonesia', countryCode: 'ID', start: '2026-11-20', end: '2026-12-01', experienceId: null, line: null,
     // TRIPPHOTO-08 (Alex, 2026-11-06): his photo from a day there during the Canggu stay, until he has one from the stop — cropped to 3:2, a stranger's number plate blurred, metadata stripped.
     image: { src: '/was-here/uluwatu-2026-11.jpg', alt: 'A dirt road on the cliffs at Uluwatu, a scooter heading down it toward the sea, a hand-painted parking sign in the scrub and waves breaking on the reef', credit: 'Photo: Alex Stuart' },
-    writtenOn: PLANNED, did: [], learned: [], events: [] },
-  { id: 'pererenan-2026-12', city: 'Pererenan Beach, Bali', country: 'Indonesia', countryCode: 'ID', start: '2026-12-01', end: '2026-12-11', experienceId: null, line: null,
-    // TRIPPHOTO-09 (Alex, 2026-11-06): his photo from a day there during the Canggu stay, until he has one from the stop — cropped to 3:2, the one face turned to the camera blurred, metadata stripped.
-    image: { src: '/was-here/pererenan-2026-12.jpg', alt: 'Sunset over Pererenan Beach, people walking along the sand and the rocks, a beach bar under the palms', credit: 'Photo: Alex Stuart' },
     writtenOn: PLANNED, did: [], learned: [], events: [] },
 ];
 
@@ -272,4 +268,6 @@ wasHereLaw();
 export const LIVE_STOP_IMAGES: Readonly<Record<string, WasHereImage>> = Object.freeze({
   // his photo for the stop — cropped to 3:2, strangers' number plates blurred, metadata stripped; a .webp, as it reached the build (his answer, 2026-12-05).
   'thonglor-2026-12': Object.freeze({ src: '/was-here/thonglor-2026-12.webp', alt: 'A tuk-tuk in the night traffic of Yaowarat Road, under Chinatown’s neon signs', credit: 'Photo: Alex Stuart' }),
+  // TRIPPHOTO-09 (Alex, 2026-11-06): his photo from a day there during the Canggu stay, until he has one from the stop — cropped to 3:2, the one face turned to the camera blurred, metadata stripped.
+  'pererenan-2026-12': Object.freeze({ src: '/was-here/pererenan-2026-12.jpg', alt: 'Sunset over Pererenan Beach, people walking along the sand and the rocks, a beach bar under the palms', credit: 'Photo: Alex Stuart' }),
 });
