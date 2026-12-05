@@ -31,7 +31,7 @@
 import type { LiveStop, LiveStopCost, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
-import { stopWords } from './wasHereWords';
+import { PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';
 import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
 import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
@@ -68,15 +68,15 @@ const capitalised = (words: string): string => `${words.charAt(0).toUpperCase()}
 
 // ── THE HEAD ────────────────────────────────────────────────────────────────────────────────────────────────
 
-const PLACE_JOIN = ', ';
+// PLACE_JOIN, the join between a place’s parts, is src/lib/wasHereWords.ts’s since HOME-LIVE-01 (2026-12-05): typed once, there, and imported above (`const PLACE_JOIN = ', ';` stood on this line until then).
 
 /** The place line: the place's parts that are not null, joined ", ". */
 export function livePlaceLine(place: LiveStopPlace): string {
   return [place.city, place.region, place.country].filter((part): part is string => part !== null).join(PLACE_JOIN);
 }
 
-/** The title's place: the city and the region — the region left out when it is null or the same word as the city. */
-const titlePlace = (place: LiveStopPlace): string => (place.region === null || place.region === place.city ? place.city : `${place.city}${PLACE_JOIN}${place.region}`);
+// The title’s place — the city and the region, the region left out when it is null or the same word as the city — is src/lib/wasHereWords.ts titlePlace since HOME-LIVE-01 (2026-12-05):
+// moved there whole, so the front door’s card of a live stop reads the ONE function without this file’s own imports behind it. Imported above; the title below reads it as it did.
 
 /** The title, worked out: the nights in words, capitalised, "days in" ("day in" at one), the place, a full stop. */
 export function liveTitleWords(stop: Pick<LiveStop, 'nights' | 'place'>): string {

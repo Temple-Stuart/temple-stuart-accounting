@@ -27,14 +27,14 @@ import { dateWords, dayWords } from './experienceWords';
 export type StopStatus = 'past' | 'now' | 'next';
 
 /** Where a stop sits against the server's day (`today`, 'YYYY-MM-DD') — string compares, no clock. */
-export function stopStatus(row: WasHereRow, today: string): StopStatus {
+export function stopStatus(row: Pick<WasHereRow, 'start' | 'end'>, today: string): StopStatus { // HOME-LIVE-01 (2026-12-05): the parameter narrows to what is read — a start and an end — so a live stop’s from and to are handed in too: one status rule, no second
   if (today < row.start) return 'next';
   if (row.end !== null && today >= row.end) return 'past';
   return 'now';
 }
 
 /** The card's label: "I'M HERE" while he is there, "COMING UP" before — and none once he has left. */
-export function stopLabel(row: WasHereRow, today: string): string | null {
+export function stopLabel(row: Pick<WasHereRow, 'start' | 'end'>, today: string): string | null { // HOME-LIVE-01 (2026-12-05): narrowed as stopStatus is
   switch (stopStatus(row, today)) {
     case 'now': return 'I\'M HERE';
     case 'next': return 'COMING UP';
@@ -42,7 +42,7 @@ export function stopLabel(row: WasHereRow, today: string): string | null {
   }
 }
 
-export function stayWords(row: WasHereRow): string {
+export function stayWords(row: Pick<WasHereRow, 'start' | 'end'>): string { // HOME-LIVE-01 (2026-12-05): narrowed as stopStatus is
   return row.end === null ? `Since ${dayWords(row.start)}` : dateWords(row.start, row.end);
 }
 
@@ -84,3 +84,27 @@ export function stopEventPlace(ev: StopEvent): string {
 export function onPill(ev: StopEvent): string {
   return `${ev.name} · ${stopEventPlace(ev)} · ${stopEventLine(ev)}`;
 }
+
+// ── HOME-LIVE-01 (Alex, 2026-12-05) — A LIVE STOP'S CARD ON THE FRONT DOOR ───────────────────────────────────────
+// A live stop — a stop after the trip log's last, read from the Time sheet's rows (src/lib/liveStops.ts) — has a card in Our
+// Story's row, after the typed stops' (src/components/landing/WasHereSection.tsx). Its three NEW words are typed ONCE, here, and
+// the JSX types none. HERE and not in src/lib/liveStopWords.ts: the section is a client component on the public landing, and
+// this leaf is the words file it already reads — it imports types and the one date module and nothing else, while the live
+// stop page's words import the sheet's own rules, which the landing has no use for and the public pages' import closure does
+// not hold. For the same reason the title's place — the function BLOG-LIVE-01's page title uses for a place (liveStopWords.ts
+// liveTitleWords) — stands here now, moved whole with its join, and that file imports it back: one function, read by both.
+
+/** The join between a place's parts: "Port Lark, Gull Coast". */
+export const PLACE_JOIN = ', ';
+
+/** The title's place: the city, and the region after it — the region left out when it is null or the same word as the city. */
+export function titlePlace(place: { readonly city: string; readonly region: string | null }): string {
+  return place.region === null || place.region === place.city ? place.city : `${place.city}${PLACE_JOIN}${place.region}`;
+}
+
+/** A live stop's card's link while the stop is still to come — its page is the plan; in any other state the link is the cards' own, Read the post →. */
+export const SEE_THE_PLAN = 'See the plan →';
+/** The last of a live stop's cost lines: the stop's whole budget, with no name. */
+export const LIVE_BUDGET_LABEL = 'Budget';
+/** Under the row when the sheet could not be read: the typed stops are drawn, and this line says the rest could not be. */
+export const LIVE_STOPS_UNREAD = 'The newest stops could not be read just now.';
