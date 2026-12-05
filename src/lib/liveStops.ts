@@ -1,0 +1,488 @@
+/**
+ * BLOG-LIVE-01 (Alex, 2026-12-04) — THE LIVE STOPS: the stops of the trip after the trip log's last, worked out from the Time
+ * sheet's own rows. PURE: no prisma, no next, no react, no clock, no env — the sheet's rows, the typed stops and the day are
+ * arguments (src/lib/liveStopsRead.ts hands them in). Every fact of a row is read by the sheet's own rule (operations/ledger.ts).
+ *
+ *   THE PRIVACY LIST   A sheet row may reach a page only when ALL hold: its book is Personal; its Location is travel; its
+ *                      account — the row's own category level — is one of LIVE_STOP_ACCOUNTS; and it has a place. A row with no
+ *                      book, no Location, no account read or no place fails — closed, never guessed. A row that fails never
+ *                      leaves this file: not handed over, not counted, not summed, not named.
+ *   THE SEAM           The typed log tells the trip up to its last stop's end. A last typed stop with no end has no seam: thrown.
+ *   A LIVE STOP        A row that passes, stands on the stay's account, holds booking days and whose COVERS FROM is on or after
+ *                      the seam. The stops stand in COVERS FROM order. Its id is its city's slug, its year and its month — and its
+ *                      day too where that id is taken; still taken, or an empty slug, and the stay is REFUSED by name.
+ *   A STOP'S ROWS      The rows that pass, stand at the stop's place and fall on a day of the stay or hold booking days that
+ *                      overlap its nights. A row two stops could claim is the later stop's. A row that passes, stands on or
+ *                      after the seam and is no stop's is on no page: counted in `unplaced`, drawn nowhere.
+ *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS, and three things this file says of its own (booking · stay · inDay). Nothing
+ *                      else of the row.
+ *   THE FIGURES        Worked out once, here; the page adds nothing up.
+ *
+ * The answer is WIRE-SHAPED — strings, numbers, booleans, nulls, lists and plain objects — because it is kept as JSON.
+ */
+
+import type { WasHereRow } from './wasHere';
+import { tripOrder } from './wasHereWords';
+import { dayNumber } from './experienceWords';
+import { civilFromDays, rateCents } from './tripFigures';
+import { JOIN } from './tripPostPageWords';
+import { liveSpanWords } from './liveStopWords';
+import { SKIPPED_WORD } from './operations/stopRecord';
+import type { LocationClass } from './operations/locationClass';
+import { BOOK_WORDS, WENT_WORD, coversDaysOf, dailyCostCentsOf, descriptionOf, endOf, minutesFromTo, rowCoversOf, startOf, wentOf, type LedgerSheetRow } from './operations/ledger';
+
+export class LiveStopsError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LiveStopsError';
+  }
+}
+
+/** privacy — 2026-12-04 */
+export const LIVE_STOP_ACCOUNTS = ['9100', '9200', '9500', '9600', '9960'] as const;
+/** privacy — 2026-12-04 */
+export const LIVE_STOP_STAY_ACCOUNT = '9200';
+/** The two of the five a day draws; every other row of a stop is a cost row. */
+export const LIVE_STOP_DAY_ACCOUNTS = ['9500', '9960'] as const;
+/** The one of the five whose cost row is the flight in. */
+export const LIVE_STOP_FLIGHT_ACCOUNT = '9100';
+/** The Location a row stands at to pass the list (operations/locationClass.ts). */
+const LIVE_STOP_LOCATION: LocationClass = 'travel';
+
+/** What a row hands over — exactly these, in this order, each by the sheet's own rule. */
+export const LIVE_STOP_FACTS = [
+  'day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars',
+  'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents',
+] as const;
+/** The three things this file says of a row beside its facts. */
+export const LIVE_STOP_SAID = ['booking', 'stay', 'inDay'] as const;
+
+// ── THE ANSWER'S SHAPES ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** A place, as typed: its city, its region and its country. */
+export interface LiveStopPlace {
+  city: string;
+  region: string | null;
+  country: string | null;
+}
+
+/** A row's booking days and their count, by the sheet's rule (rowCoversOf). */
+export interface LiveStopCovers {
+  from: string;
+  to: string;
+  days: number;
+}
+
+/** A row of a stop: the nineteen facts and the three things said of it. */
+export interface LiveStopRow {
+  day: string;
+  endDay: string;
+  start: string | null;
+  end: string | null;
+  category: string | null;
+  kind: string;
+  items: string | null;
+  vendor: string | null;
+  tag: string | null;
+  via: string | null;
+  viaTag: string | null;
+  why: string | null;
+  went: string | null;
+  stars: number | null;
+  budgetCents: number | null;
+  actualCents: number | null;
+  varianceCents: number | null;
+  covers: LiveStopCovers | null;
+  dailyCostCents: number | null;
+  /** It holds booking days. */
+  booking: boolean;
+  /** It is its stop's stay row. */
+  stay: boolean;
+  /** It is a DAY ROW: on one of LIVE_STOP_DAY_ACCOUNTS, and no booking. Every other row is a COST ROW. */
+  inDay: boolean;
+}
+
+export type LiveStopState = 'next' | 'now' | 'final' | 'past';
+export type LiveStopRole = 'flight' | 'stay' | 'other';
+
+/** A day of the stay: its date, its place among the days, its day rows in the stop's order, and what they come to. */
+export interface LiveStopDay {
+  date: string;
+  n: number;
+  rows: LiveStopRow[];
+  places: number;
+  budgetCents: number | null;
+  spentCents: number | null;
+}
+
+/** A run of seven days from the first: its number, its first day and its last. */
+export interface LiveStopWeek {
+  n: number;
+  first: string;
+  last: string;
+}
+
+/** A part of a day: the day rows of one kind, start and end. */
+export interface LiveStopPart {
+  kind: string;
+  start: string | null;
+  end: string | null;
+  /** end − start in minutes; 0 where it has no hours. */
+  minutes: number;
+  places: number;
+  filled: number;
+  budgetCents: number | null;
+  spentCents: number | null;
+  /** The one budget every row of the part holds — null when they differ or one holds none. */
+  eachCents: number | null;
+  label: string;
+}
+
+/** A cost row and its role. */
+export interface LiveStopCost {
+  role: LiveStopRole;
+  row: LiveStopRow;
+}
+
+export interface LiveStop {
+  id: string;
+  /** The typed stops' count plus its place among the live stops. */
+  number: number;
+  place: LiveStopPlace;
+  from: string;
+  to: string;
+  nights: number;
+  /** How many of its rows are day rows, and how many are not. */
+  places: number;
+  costRows: number;
+  /** Rows that take a record; rows whose record is in. */
+  takes: number;
+  filled: number;
+  /** The budgets that are not null, summed — null when no row holds one. `noBudget`: how many hold none. */
+  budgetCents: number | null;
+  noBudget: number;
+  /** What the rows that went paid, summed — null when none says. `noAmount`: rows that went with no amount; said, never 0. */
+  spentCents: number | null;
+  noAmount: number;
+  /** budgetCents ÷ nights, half up, once — null when there is no budget or no night. */
+  dayShareCents: number | null;
+  state: LiveStopState;
+  /** The stay row's why, or null. */
+  line: string | null;
+  days: LiveStopDay[];
+  weeks: LiveStopWeek[];
+  parts: LiveStopPart[];
+  costs: LiveStopCost[];
+  /** Day rows with no start or no end: each a part of its own kind with no hours. */
+  noHours: number;
+}
+
+/** A stay that could be given no id: its place, its first day, and why. */
+export interface LiveStopRefused {
+  place: LiveStopPlace;
+  from: string;
+  why: string;
+}
+
+export interface LiveStopsAnswer {
+  stops: LiveStop[];
+  refused: LiveStopRefused[];
+  /** Rows that pass the list, stand on or after the seam and are no stop's: counted, drawn nowhere. */
+  unplaced: number;
+  /** The instant the sheet was read, ISO text. */
+  readAt: string;
+}
+
+// ── THE PRIVACY LIST ────────────────────────────────────────────────────────────────────────────────────────────
+
+const inList = (list: readonly string[], code: string): boolean => list.includes(code);
+
+/** The row's own account — its category level; null when the row holds none. */
+const accountOf = (row: LedgerSheetRow): string | null => (row.segments === null ? null : row.segments.category);
+
+/** May this row reach a page? Every condition, or it fails. */
+export function livePasses(row: LedgerSheetRow): boolean {
+  const account = accountOf(row);
+  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && inList(LIVE_STOP_ACCOUNTS, account) && row.place !== null;
+}
+
+// ── DAYS, CLOCKS, IDS ───────────────────────────────────────────────────────────────────────────────────────────
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const READ_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY_MINUTES = 24 * 60;
+
+const isClock = (text: string | null): text is string => text !== null && CLOCK.test(text);
+/** A clock's minutes past midnight. */
+const clockMinutes = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+
+/** A city as an id's first part: NFKD, combining marks dropped, lower case, every run outside a–z and 0–9 one '-', both ends trimmed. */
+export function liveSlug(text: string): string {
+  return text.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+const samePlace = (a: LiveStopPlace, b: LiveStopPlace): boolean => a.city === b.city && a.region === b.region && a.country === b.country;
+
+/** Why a stay is refused — the reader's own words; the page draws none. */
+export const liveNoSlugWords = (city: string): string => `its city ${JSON.stringify(city)} gives no letter or digit to make an id of`;
+export const liveIdTakenWords = (id: string): string => `the id ${JSON.stringify(id)} is already a stop's, with its day too`;
+
+// ── WHAT A ROW HANDS OVER ───────────────────────────────────────────────────────────────────────────────────────
+
+/** The nineteen facts and the three things said — and nothing else of the row. */
+function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
+  const account = accountOf(row);
+  if (row.coa === null || account === null) throw new LiveStopsError(`liveStopsOf: a row that passed the list holds no account — a row on a page names its category`);
+  const covers = rowCoversOf(row);
+  return {
+    day: row.day,
+    endDay: row.endDay,
+    start: startOf(row),
+    end: endOf(row),
+    category: row.coa.name,
+    kind: row.description,
+    items: descriptionOf(row),
+    vendor: row.vendor,
+    tag: row.instagramTag,
+    via: row.bookedVia,
+    viaTag: row.bookedViaTag,
+    why: row.why,
+    went: wentOf(row),
+    stars: row.rating,
+    budgetCents: row.cents,
+    actualCents: row.actualCents,
+    varianceCents: row.varianceCents,
+    covers: covers === null ? null : { from: covers.from, to: covers.to, days: covers.days },
+    dailyCostCents: dailyCostCentsOf(row),
+    booking: row.covers !== null,
+    stay,
+    inDay: inList(LIVE_STOP_DAY_ACCOUNTS, account) && row.covers === null,
+  };
+}
+
+// ── THE FIGURES ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+const isFilled = (row: LiveStopRow): boolean => row.went === WENT_WORD || row.went === SKIPPED_WORD;
+
+/** The budgets that are not null, summed — null when none is. */
+function budgetOf(rows: readonly LiveStopRow[]): number | null {
+  const held = rows.filter((row) => row.budgetCents !== null);
+  return held.length === 0 ? null : held.reduce((sum, row) => sum + (row.budgetCents as number), 0);
+}
+
+/** What the rows that went paid, summed — null when none says. A skipped row adds nothing. */
+function spentOf(rows: readonly LiveStopRow[]): number | null {
+  const paid = rows.filter((row) => row.went === WENT_WORD && row.actualCents !== null);
+  return paid.length === 0 ? null : paid.reduce((sum, row) => sum + (row.actualCents as number), 0);
+}
+
+/** A part's minutes: end − start, an end of 23:59 midnight's; 0 where either is no clock. */
+function partMinutes(start: string | null, end: string | null): number {
+  if (!isClock(start) || !isClock(end)) return 0;
+  return end === '23:59' ? DAY_MINUTES - clockMinutes(start) : minutesFromTo(start, end);
+}
+
+/** A clock's place in an order — a text that is no clock after every clock. */
+const clockOrder = (text: string | null): number => (isClock(text) ? clockMinutes(text) : DAY_MINUTES);
+
+/** The ITEMS most of the rows hold — a tie: the one seen first; null when none holds any. */
+function commonestItems(rows: readonly LiveStopRow[]): string | null {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (row.items === null) continue;
+    const seen = counts.get(row.items);
+    counts.set(row.items, seen === undefined ? 1 : seen + 1);
+  }
+  let best: string | null = null;
+  let most = 0;
+  for (const [items, count] of counts) if (count > most) { best = items; most = count; }
+  return best;
+}
+
+/** THE PARTS OF A DAY: the day rows grouped by kind, start and end together, in start order, then end, then first seen. */
+function partsOf(dayRows: readonly LiveStopRow[]): LiveStopPart[] {
+  const groups: { kind: string; start: string | null; end: string | null; rows: LiveStopRow[] }[] = [];
+  for (const row of dayRows) {
+    const group = groups.find((g) => g.kind === row.kind && g.start === row.start && g.end === row.end);
+    if (group === undefined) groups.push({ kind: row.kind, start: row.start, end: row.end, rows: [row] });
+    else group.rows.push(row);
+  }
+  const ordered = groups.map((group, seen) => ({ group, seen })).sort((a, b) => clockOrder(a.group.start) - clockOrder(b.group.start) || clockOrder(a.group.end) - clockOrder(b.group.end) || a.seen - b.seen).map(({ group }) => group);
+  // its label: the kind, when no other part holds that kind; else the ITEMS most of its rows hold; a part none of whose rows holds ITEMS — the kind
+  const labels = ordered.map((group) => {
+    if (ordered.filter((other) => other.kind === group.kind).length === 1) return group.kind;
+    const items = commonestItems(group.rows);
+    return items === null ? group.kind : items;
+  });
+  // two parts left with one label each take their hours after it
+  const finalLabels = labels.map((label, i) => {
+    if (labels.filter((other) => other === label).length === 1) return label;
+    const span = liveSpanWords(ordered[i].start, ordered[i].end);
+    return span === null ? label : `${label}${JOIN}${span}`;
+  });
+  return ordered.map((group, i) => {
+    const budgets = group.rows.map((row) => row.budgetCents);
+    const first = budgets[0];
+    return {
+      kind: group.kind,
+      start: group.start,
+      end: group.end,
+      minutes: partMinutes(group.start, group.end),
+      places: group.rows.length,
+      filled: group.rows.filter(isFilled).length,
+      budgetCents: budgetOf(group.rows),
+      spentCents: spentOf(group.rows),
+      eachCents: first !== null && budgets.every((cents) => cents === first) ? first : null,
+      label: finalLabels[i],
+    };
+  });
+}
+
+/** The part a day row belongs to — its place among the parts. A row that is in no part is this file's error, thrown by name. */
+export function livePartOf(parts: readonly Pick<LiveStopPart, 'kind' | 'start' | 'end'>[], row: Pick<LiveStopRow, 'kind' | 'start' | 'end'>): number {
+  const at = parts.findIndex((part) => part.kind === row.kind && part.start === row.start && part.end === row.end);
+  if (at === -1) throw new LiveStopsError(`livePartOf: a day row of kind ${JSON.stringify(row.kind)} is in no part of its stop`);
+  return at;
+}
+
+/**
+ * The day the days open on — its place among the stop's days, from 0: the first; or, while the stop is the one he is in, the first
+ * day that is not before `today`. A stop he is in with no such day is this file's error, thrown by name.
+ */
+export function liveOpenDay(stop: Pick<LiveStop, 'state' | 'days'>, today: string): number {
+  if (!ISO_DAY.test(today)) throw new LiveStopsError(`liveOpenDay: today ${JSON.stringify(today)} is not YYYY-MM-DD`);
+  if (stop.state !== 'now') return 0;
+  const at = stop.days.findIndex((day) => day.date >= today);
+  if (at === -1) throw new LiveStopsError(`liveOpenDay: a stop he is in holds no day on or after ${today}`);
+  return at;
+}
+
+function stateOf(today: string, from: string, to: string, takes: number, filled: number): LiveStopState {
+  if (today < from) return 'next';
+  if (today < to) return 'now';
+  return takes > 0 && filled === takes ? 'final' : 'past';
+}
+
+/** The stop's figures, from its handed-over rows in the stop's order. */
+function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account: string }[], from: string, to: string, nights: number, today: string): Omit<LiveStop, 'id' | 'number' | 'place' | 'from' | 'to' | 'nights'> {
+  const all = rows.map((entry) => entry.row);
+  const dayRows = all.filter((row) => row.inDay);
+  const takes = all.filter((row) => row.went !== null).length;
+  const filled = all.filter(isFilled).length;
+  const budgetCents = budgetOf(all);
+  const stay = all.find((row) => row.stay);
+  if (stay === undefined) throw new LiveStopsError('liveStopsOf: a stop whose rows do not hold its own stay row');
+
+  // every date from `from` through `to`, ascending — `to` itself only when a day row falls on it
+  const first = dayNumber(from);
+  const last = dayNumber(to);
+  const dates: string[] = [];
+  for (let n = first; n < last; n += 1) dates.push(civilFromDays(n));
+  if (dayRows.some((row) => row.day === to)) dates.push(to);
+  const stray = dayRows.find((row) => !dates.includes(row.day));
+  if (stray !== undefined) throw new LiveStopsError(`liveStopsOf: a day row on ${stray.day} is on no day of its stop, ${from} to ${to}`);
+  const days: LiveStopDay[] = dates.map((date, i) => {
+    const onDay = dayRows.filter((row) => row.day === date);
+    return { date, n: i + 1, rows: onDay, places: onDay.length, budgetCents: budgetOf(onDay), spentCents: spentOf(onDay) };
+  });
+  const weeks: LiveStopWeek[] = [];
+  for (let i = 0; i < days.length; i += 7) weeks.push({ n: weeks.length + 1, first: days[i].date, last: days[Math.min(i + 6, days.length - 1)].date });
+
+  return {
+    places: dayRows.length,
+    costRows: all.length - dayRows.length,
+    takes,
+    filled,
+    budgetCents,
+    noBudget: all.filter((row) => row.budgetCents === null).length,
+    spentCents: spentOf(all),
+    noAmount: all.filter((row) => row.went === WENT_WORD && row.actualCents === null).length,
+    dayShareCents: budgetCents === null || nights === 0 ? null : rateCents(budgetCents, nights),
+    state: stateOf(today, from, to, takes, filled),
+    line: stay.why,
+    days,
+    weeks,
+    parts: partsOf(dayRows),
+    costs: rows.filter((entry) => !entry.row.inDay).map((entry) => ({ role: entry.account === LIVE_STOP_FLIGHT_ACCOUNT ? 'flight' : entry.row.stay ? 'stay' : 'other', row: entry.row })),
+    noHours: dayRows.filter((row) => !isClock(row.start) || !isClock(row.end)).length,
+  };
+}
+
+// ── THE ANSWER ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The live stops of a sheet: the stops after the typed log's last, each with its rows and its figures; the stays that could be
+ * given no id; how many rows are on no page; and when the sheet was read. `today` is 'YYYY-MM-DD' and `readAt` an instant in UTC,
+ * both handed in — no clock is read here.
+ */
+export function liveStopsOf(sheet: readonly LedgerSheetRow[], typedStops: readonly WasHereRow[], at: { today: string; readAt: string }): LiveStopsAnswer {
+  if (!ISO_DAY.test(at.today)) throw new LiveStopsError(`liveStopsOf: today ${JSON.stringify(at.today)} is not YYYY-MM-DD`);
+  if (!READ_AT.test(at.readAt)) throw new LiveStopsError(`liveStopsOf: readAt ${JSON.stringify(at.readAt)} is not an instant in UTC (YYYY-MM-DDTHH:MM:SS.sssZ)`);
+
+  // THE SEAM: the end of the typed log's last stop
+  const typed = tripOrder(typedStops);
+  if (typed.length === 0) throw new LiveStopsError('liveStopsOf: the typed log holds no stop — there is no seam');
+  const lastTyped = typed[typed.length - 1];
+  if (lastTyped.end === null) throw new LiveStopsError(`liveStopsOf: the typed log's last stop, ${JSON.stringify(lastTyped.id)}, has no end — there is no seam`);
+  const seam = lastTyped.end;
+
+  // THE PRIVACY LIST: a row that fails goes no further than this line
+  const passing = sheet.map((row, order) => ({ row, order })).filter(({ row }) => livePasses(row));
+  const placeOf = (row: LedgerSheetRow): LiveStopPlace => {
+    if (row.place === null) throw new LiveStopsError('liveStopsOf: a row that passed the list holds no place');
+    return { city: row.place.city, region: row.place.region, country: row.place.country };
+  };
+
+  // THE LIVE STOPS: the stays on or after the seam, in COVERS FROM order — each given its id, or refused by name
+  const stays = passing
+    .flatMap(({ row, order }) => (accountOf(row) === LIVE_STOP_STAY_ACCOUNT && row.covers !== null && row.covers.from >= seam ? [{ row, order, covers: row.covers }] : []))
+    .sort((a, b) => a.covers.from.localeCompare(b.covers.from) || a.order - b.order);
+  const taken = new Set(typedStops.map((stop) => stop.id));
+  const refused: LiveStopRefused[] = [];
+  const accepted: { readonly id: string; readonly order: number; readonly place: LiveStopPlace; readonly from: string; readonly to: string; readonly nights: number }[] = [];
+  for (const { row, order, covers } of stays) {
+    const nights = coversDaysOf(row);
+    if (nights === null) throw new LiveStopsError('liveStopsOf: a stay with no booking days');
+    const place = placeOf(row);
+    const slug = liveSlug(place.city);
+    if (slug === '') { refused.push({ place, from: covers.from, why: liveNoSlugWords(place.city) }); continue; }
+    const byMonth = `${slug}-${covers.from.slice(0, 4)}-${covers.from.slice(5, 7)}`;
+    const byDay = `${byMonth}-${covers.from.slice(8, 10)}`;
+    const id = !taken.has(byMonth) ? byMonth : !taken.has(byDay) ? byDay : null;
+    if (id === null) { refused.push({ place, from: covers.from, why: liveIdTakenWords(byDay) }); continue; }
+    taken.add(id);
+    accepted.push({ id, order, place, from: covers.from, to: covers.to, nights });
+  }
+
+  // A STOP'S ROWS: at its place, on a day of the stay or holding booking days that overlap its nights — a row two stops could claim is the later stop's; its own stay row is its own
+  const claims = (stop: (typeof accepted)[number], row: LedgerSheetRow): boolean =>
+    samePlace(placeOf(row), stop.place) && ((row.day >= stop.from && row.day <= stop.to) || (row.covers !== null && row.covers.from < stop.to && row.covers.to > stop.from));
+  const ownerOf = (row: LedgerSheetRow, order: number): number => {
+    const own = accepted.findIndex((stop) => stop.order === order);
+    if (own > -1) return own;
+    let owner = -1;
+    accepted.forEach((stop, i) => { if (claims(stop, row)) owner = i; });
+    return owner;
+  };
+  const owned: { row: LedgerSheetRow; order: number }[][] = accepted.map(() => []);
+  let unplaced = 0;
+  for (const { row, order } of passing) {
+    const owner = ownerOf(row, order);
+    if (owner > -1) owned[owner].push({ row, order });
+    else if (row.day >= seam) unplaced += 1;
+  }
+
+  const stops: LiveStop[] = accepted.map((stop, i) => {
+    // their order: the day; then the clock — a row with no clock after the day's clocked rows; then the sheet's own order
+    const inOrder = [...owned[i]].sort((a, b) => a.row.day.localeCompare(b.row.day) || clockOrder(startOf(a.row)) - clockOrder(startOf(b.row)) || a.order - b.order);
+    const rows = inOrder.map(({ row, order }) => {
+      const account = accountOf(row);
+      if (account === null) throw new LiveStopsError('liveStopsOf: a row that passed the list holds no account');
+      return { row: handOver(row, order === stop.order), account };
+    });
+    return { id: stop.id, number: typedStops.length + i + 1, place: stop.place, from: stop.from, to: stop.to, nights: stop.nights, ...figuresOf(rows, stop.from, stop.to, stop.nights, at.today) };
+  });
+
+  return { stops, refused, unplaced, readAt: at.readAt };
+}

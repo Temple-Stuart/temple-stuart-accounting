@@ -1,0 +1,476 @@
+/**
+ * BLOG-LIVE-01 (Alex, 2026-12-04) — THE WORDS a live stop's page is drawn in: a stop after the trip log's last, read from the Time
+ * sheet's own rows (src/lib/liveStops.ts) and drawn in the trip post's format (src/components/trip/LiveStopView.tsx). PURE, as
+ * src/lib/tripPostPageWords.ts is: no clock, no locale call, no fetch, no React. Every NEW word of the page is typed ONCE, here, and
+ * the view's JSX types none. A word the trip post already holds is read from its home (tripPostWords.ts, tripPostPageWords.ts,
+ * wasHereWords.ts); every date is the one date module's (experienceWords.ts); every amount the one money formatter's
+ * (books/functionalCurrency.ts functionalMoneyWords, with its cents, as the trip posts print); a row's under or over and its stars
+ * are the sheet's own (operations/ledger.ts); a tag's @ is the vendors' (operations/planVendor.ts).
+ *
+ * No word drawn on the page holds a long dash: a name and its detail sit on two lines or are joined by JOIN. The browser title
+ * alone keeps the typed stops' form. A day's meals and activities are "places" or "things"; the word "stop" means a stop of the trip.
+ *
+ *   liveCountWords(n)                "twenty-one" · "one hundred four" — 1 to 999, or thrown by name
+ *   liveTitleWords(stop)             "Nine days in Port Lark, Gull Coast." — worked out, never typed
+ *   livePlaceLine(place)             "Port Lark, Gull Coast, Lowland"
+ *   liveDatesWords(stop)             "Mar 4–13, 2027"
+ *   liveStateWords(stop)             the state's line, and its count: "0 of 12 filled in."
+ *   liveTileWords(stop)              the four figures: Duration · Places · Budget · Budget / day
+ *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro
+ *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
+ *   livePartKeyWords · liveRoutineBarWords   a part's key line, and the bar's words
+ *   liveRowLabel · liveRowWhenWords · liveRowNameWords · liveRowStateWords · liveRowFootWords · liveChipWords   a day row's card
+ *   liveTagHref · liveMapHref        a tag's link and a place's map link — fixed hosts, the text only inside the path or the query
+ *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
+ *   liveCostWords · livePartCostWords · liveTotalWords · liveShareWords   the two costs cards
+ *   liveStopsAround(typed, stops, at)   the stop before and the stop after: the typed log's last before the first live stop
+ *   liveReadWords(readAt)            "Read from my trip sheet Mar 2, 2027. It updates by itself as I fill the sheet in."
+ *   liveMetadataWords(stop)          the browser title and the description
+ */
+
+import type { LiveStop, LiveStopCost, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
+import type { WasHereRow } from './wasHere';
+import { dateWords, dayWords } from './experienceWords';
+import { stopWords } from './wasHereWords';
+import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
+import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
+import { footerStoryLinks, storyLinkParts } from './footerWords';
+import { rateCents } from './tripFigures';
+import { functionalMoneyWords } from './books/functionalCurrency';
+import { WENT_WORD, ledgerStarsWords, underOverWords } from './operations/ledger';
+import { instagramTagWords } from './operations/planVendor';
+
+export class LiveStopWordsError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LiveStopWordsError';
+  }
+}
+
+// ── A COUNT IN WORDS ───────────────────────────────────────────────────────────────────────────────────────────
+
+const ONES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'] as const;
+const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'] as const;
+const HUNDRED = 'hundred';
+
+/** A count in words, 1 to 999: "one" · "thirteen" · "twenty-one" · "one hundred four". Anything else is refused by name. */
+export function liveCountWords(n: number): string {
+  if (!Number.isSafeInteger(n) || n < 1 || n > 999) throw new LiveStopWordsError(`liveCountWords: ${String(n)} is not a whole number from 1 to 999`);
+  const under = (m: number): string => (m < 20 ? ONES[m - 1] : m % 10 === 0 ? TENS[m / 10 - 2] : `${TENS[Math.floor(m / 10) - 2]}-${ONES[(m % 10) - 1]}`);
+  const hundreds = Math.floor(n / 100);
+  const rest = n % 100;
+  if (hundreds === 0) return under(rest);
+  return rest === 0 ? `${ONES[hundreds - 1]} ${HUNDRED}` : `${ONES[hundreds - 1]} ${HUNDRED} ${under(rest)}`;
+}
+
+/** A line's first letter as a capital: "twenty-one" → "Twenty-one". */
+const capitalised = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
+// ── THE HEAD ────────────────────────────────────────────────────────────────────────────────────────────────
+
+const PLACE_JOIN = ', ';
+
+/** The place line: the place's parts that are not null, joined ", ". */
+export function livePlaceLine(place: LiveStopPlace): string {
+  return [place.city, place.region, place.country].filter((part): part is string => part !== null).join(PLACE_JOIN);
+}
+
+/** The title's place: the city and the region — the region left out when it is null or the same word as the city. */
+const titlePlace = (place: LiveStopPlace): string => (place.region === null || place.region === place.city ? place.city : `${place.city}${PLACE_JOIN}${place.region}`);
+
+/** The title, worked out: the nights in words, capitalised, "days in" ("day in" at one), the place, a full stop. */
+export function liveTitleWords(stop: Pick<LiveStop, 'nights' | 'place'>): string {
+  return `${capitalised(liveCountWords(stop.nights))} ${daysUnit(stop.nights)} in ${titlePlace(stop.place)}.`;
+}
+
+/** The stay's dates, by the one date module. */
+export function liveDatesWords(stop: Pick<LiveStop, 'from' | 'to'>): string {
+  return dateWords(stop.from, stop.to);
+}
+
+/** The state's line, by state. */
+export const LIVE_STATE_WORDS: Readonly<Record<LiveStopState, string>> = {
+  next: 'Coming up. This fills in as I go.',
+  now: 'I’m here now. This fills in as I go.',
+  past: 'I’ve left. I’m still filling this one in.',
+  final: 'Final. Everything is filled in.',
+};
+
+/** The state's line and, after it, how many of the rows that take a record are filled in: "0 of 12 filled in." */
+export function liveStateWords(stop: Pick<LiveStop, 'state' | 'filled' | 'takes'>): { line: string; count: string } {
+  return { line: LIVE_STATE_WORDS[stop.state], count: `${stop.filled} of ${stop.takes} filled in.` };
+}
+
+// ── THE FOUR FIGURES ────────────────────────────────────────────────────────────────────────────────────────────
+
+export const LIVE_TILE_LABELS = { duration: TILE_LABELS.duration, places: 'Places', budget: 'Budget', budgetDay: 'Budget / day' } as const;
+
+const placesUnit = (n: number): string => (n === 1 ? 'place' : 'places');
+const bookingsUnit = (n: number): string => (n === 1 ? 'booking' : 'bookings');
+
+/** "8 places" · "1 place". */
+const placesWords = (n: number): string => `${n} ${placesUnit(n)}`;
+
+/** "spent $15.27 so far" — a part's and a cost's. */
+const spentSoFarWords = (cents: number): string => `spent ${functionalMoneyWords(cents)} so far`;
+
+/** The Budget figure's note: "8 places + 2 bookings" (a side of none left out), what is spent so far, and how many rows hold no budget. Null when there is nothing to say. */
+function budgetNoteWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCents' | 'budgetCents' | 'noBudget'>): string | null {
+  const sides: string[] = [];
+  if (stop.places > 0) sides.push(placesWords(stop.places));
+  if (stop.costRows > 0) sides.push(`${stop.costRows} ${bookingsUnit(stop.costRows)}`);
+  const parts: string[] = [];
+  if (sides.length > 0) parts.push(sides.join(' + '));
+  if (stop.spentCents !== null) parts.push(`spent so far ${functionalMoneyWords(stop.spentCents)}`);
+  if (stop.budgetCents !== null && stop.noBudget > 0) parts.push(`${stop.noBudget} with no budget`);
+  return parts.length === 0 ? null : parts.join(JOIN);
+}
+
+/** The Places figure's note: the parts' count and "a day", when every day that holds a day row holds that many. */
+function placesNoteWords(stop: Pick<LiveStop, 'parts' | 'days'>): string | null {
+  const each = stop.parts.length;
+  const held = stop.days.filter((day) => day.places > 0);
+  return each > 0 && held.length > 0 && held.every((day) => day.places === each) ? `${each} a day` : null;
+}
+
+/** The four figures — how long, how many places, the budget, the budget a day — each with its note. A figure that cannot be worked out says why in words, never $0. */
+export function liveTileWords(stop: LiveStop): TileWords[] {
+  const duration: TileWords = { label: LIVE_TILE_LABELS.duration, value: { kind: 'figure', text: String(stop.nights), unit: nightsUnit(stop.nights) }, note: liveDatesWords(stop) };
+  const places: TileWords = { label: LIVE_TILE_LABELS.places, value: { kind: 'figure', text: String(stop.places), unit: placesUnit(stop.places) }, note: placesNoteWords(stop) };
+  const budget: TileWords = stop.budgetCents === null
+    ? { label: LIVE_TILE_LABELS.budget, value: { kind: 'words', text: NOT_IN_LOG }, note: budgetNoteWords(stop) }
+    : { label: LIVE_TILE_LABELS.budget, value: { kind: 'figure', text: functionalMoneyWords(stop.budgetCents), unit: null }, note: budgetNoteWords(stop) };
+  const budgetDay: TileWords = stop.dayShareCents === null || stop.budgetCents === null
+    ? { label: LIVE_TILE_LABELS.budgetDay, value: { kind: 'words', text: NOT_IN_LOG }, note: null }
+    : { label: LIVE_TILE_LABELS.budgetDay, value: { kind: 'figure', text: functionalMoneyWords(stop.dayShareCents), unit: null }, note: spreadWords(stop.budgetCents, stop.nights, 'days') };
+  return [duration, places, budget, budgetDay];
+}
+
+// ── THE SECTIONS ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The four sections a live stop can draw, in the page's order. */
+export const LIVE_SECTION_KEYS = ['routine', 'picks', 'costs', 'journal'] as const;
+export type LiveSectionKey = (typeof LIVE_SECTION_KEYS)[number];
+
+/** A section's words: its tab (also its name for a screen reader), its small heading, its heading and its line. */
+export interface LiveSectionWords {
+  tab: string;
+  eyebrow: string;
+  title: string;
+  intro: string;
+}
+
+/**
+ * One section's words — asked for a section that is drawn. The day's heading counts the parts in words ("Four things a day."), so a
+ * stop with no part has no such heading: asked all the same, it is refused by name (liveCountWords).
+ */
+export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'parts' | 'state'>): LiveSectionWords {
+  switch (key) {
+    case 'routine': {
+      const things = stop.parts.length;
+      return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title: `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`, intro: ROUTINE_INTRO };
+    }
+    case 'picks': return { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' };
+    case 'costs': return {
+      tab: 'Costs',
+      eyebrow: SECTION_WORDS.costs.eyebrow,
+      title: stop.state === 'next' ? 'What I think it’ll cost.' : 'What it costs.',
+      intro: 'Budget is what I plan to spend. Spent is what I really paid, once I’ve been.',
+    };
+    case 'journal': return { tab: 'Daily plan', eyebrow: SECTION_WORDS.journal.eyebrow, title: 'The daily plan.', intro: 'Pick a day to see where I’m going, when, and what it costs.' };
+  }
+}
+
+// ── A CLOCK, SHORT ──────────────────────────────────────────────────────────────────────────────────────────────
+
+const CLOCK = /^(\d{2}):(\d{2})$/;
+const AM = 'am';
+const PM = 'pm';
+const MIDNIGHT = 'midnight';
+/** Between a span's two clocks: an en dash, no spaces. */
+const SPAN_DASH = '–';
+
+interface Clock { readonly hour: number; readonly minute: number }
+
+/** 'HH:MM' → its hour and minute; null for a text that is no clock. */
+function clockOf(text: string): Clock | null {
+  const m = CLOCK.exec(text);
+  if (m === null) return null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  return hour > 23 || minute > 59 ? null : { hour, minute };
+}
+
+const halfOf = (c: Clock): string => (c.hour < 12 ? AM : PM);
+const faceOf = (c: Clock): string => {
+  const hour = c.hour % 12 === 0 ? 12 : c.hour % 12;
+  return c.minute === 0 ? String(hour) : `${hour}:${String(c.minute).padStart(2, '0')}`;
+};
+/** An end at midnight: '00:00', or the last minute of the day. */
+const endsAtMidnight = (end: string): boolean => end === '00:00' || end === '23:59';
+
+/** A clock, short: '18:00' → "6pm" · '18:30' → "6:30pm" · '12:00' → "12pm" · '00:00' → "12am". A text that is no clock is refused by name. */
+export function liveClockWords(clock: string): string {
+  const c = clockOf(clock);
+  if (c === null) throw new LiveStopWordsError(`liveClockWords: ${JSON.stringify(clock)} is not a clock (HH:MM)`);
+  return `${faceOf(c)}${halfOf(c)}`;
+}
+
+/**
+ * A row's hours: "10am–1pm"; both in one half of the day, the half said once — "1–6pm"; an end at midnight — "9pm–midnight".
+ * A start that is no clock prints as it is. A row with one clock says it alone. None → null: nothing is drawn.
+ */
+export function liveSpanWords(start: string | null, end: string | null): string | null {
+  const s = start === null ? null : clockOf(start);
+  const e = end === null ? null : clockOf(end);
+  if (start !== null && s === null) return start;
+  if (s === null) return e === null || end === null ? null : endsAtMidnight(end) ? MIDNIGHT : `${faceOf(e)}${halfOf(e)}`;
+  if (e === null || end === null) return `${faceOf(s)}${halfOf(s)}`;
+  if (endsAtMidnight(end)) return `${faceOf(s)}${halfOf(s)}${SPAN_DASH}${MIDNIGHT}`;
+  return halfOf(s) === halfOf(e) ? `${faceOf(s)}${SPAN_DASH}${faceOf(e)}${halfOf(e)}` : `${faceOf(s)}${halfOf(s)}${SPAN_DASH}${faceOf(e)}${halfOf(e)}`;
+}
+
+/** A label and, after JOIN, its hours — the label alone where there are none. */
+const withSpan = (label: string, start: string | null, end: string | null): string => {
+  const span = liveSpanWords(start, end);
+  return span === null ? label : `${label}${JOIN}${span}`;
+};
+
+/** A part's key line: its label, JOIN, its hours. */
+export function livePartKeyWords(part: Pick<LiveStopPart, 'label' | 'start' | 'end'>): string {
+  return withSpan(part.label, part.start, part.end);
+}
+
+/** The day's bar, for a screen reader: the parts' key lines. */
+export function liveRoutineBarWords(parts: readonly Pick<LiveStopPart, 'label' | 'start' | 'end'>[]): string {
+  return parts.map(livePartKeyWords).join(PLACE_JOIN);
+}
+
+// ── A DAY ROW'S CARD ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A day row's name when no place is picked for it. */
+export const LIVE_NOTHING_PICKED = 'Nothing picked yet';
+/** A row that went with no amount typed says so — never 0. */
+export const LIVE_NO_AMOUNT = 'no amount typed';
+export const LIVE_MAP_WORDS = 'Map';
+/** A day with no day row. */
+export const LIVE_NO_ROWS_WORDS = 'Nothing planned for this day yet.';
+const BUDGET_WORD = 'Budget';
+const SPENT_WORD = 'Spent';
+
+/** A day row's label: its ITEMS, else its kind. */
+export function liveRowLabel(row: Pick<LiveStopRow, 'items' | 'kind'>): string {
+  return row.items === null ? row.kind : row.items;
+}
+
+/** A day row's when-line: its label, JOIN, its hours. */
+export function liveRowWhenWords(row: Pick<LiveStopRow, 'items' | 'kind' | 'start' | 'end'>): string {
+  return withSpan(liveRowLabel(row), row.start, row.end);
+}
+
+/** A day row's name: its vendor; none, that nothing is picked yet. */
+export function liveRowNameWords(row: Pick<LiveStopRow, 'vendor'>): string {
+  return row.vendor === null ? LIVE_NOTHING_PICKED : row.vendor;
+}
+
+/** He went: the row's WENT is the sheet's own word for it. */
+export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;
+
+/** A row's state: the sheet's own WENT word, and its stars after it when it has them. Null on a row that takes no record. */
+export function liveRowStateWords(row: Pick<LiveStopRow, 'went' | 'stars'>): string | null {
+  if (row.went === null) return null;
+  return row.stars === null ? row.went : `${row.went} ${ledgerStarsWords(row.stars)}`;
+}
+
+/** A tag's page — only for a tag of 1 to 30 letters, digits, dots and underscores; any other tag has no link. */
+export function liveTagHref(tag: string): string | null {
+  return /^[A-Za-z0-9._]{1,30}$/.test(tag) ? `https://www.instagram.com/${tag}/` : null;
+}
+
+/** A place on the map: the host and path fixed, the vendor and the place line only ever inside the encoded query. */
+export function liveMapHref(vendor: string, placeLine: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([vendor, placeLine].join(PLACE_JOIN))}`;
+}
+
+/** A day row's foot, piece by piece — each null where the row has nothing to say of it. */
+export interface LiveRowFootWords {
+  /** "Budget $10.00". */
+  budget: string | null;
+  /** "Spent $12.50" — once it went with an amount. */
+  spent: string | null;
+  /** "$2.50 over" · "$4.73 under" · "even" — once it went with an amount, against a budget. */
+  delta: string | null;
+  /** Went, with no amount typed. */
+  noAmount: string | null;
+  /** The vendor's tag, with its @, and its link where the tag is one. */
+  tag: { words: string; href: string | null } | null;
+  /** The map link — only on a row with a vendor. */
+  map: { words: string; href: string } | null;
+}
+
+export function liveRowFootWords(row: Pick<LiveStopRow, 'budgetCents' | 'went' | 'actualCents' | 'varianceCents' | 'tag' | 'vendor'>, placeLine: string): LiveRowFootWords {
+  const went = row.went === WENT_WORD;
+  const delta = !went || row.actualCents === null || row.varianceCents === null
+    ? null
+    : row.varianceCents === 0 ? underOverWords(0) : `${functionalMoneyWords(Math.abs(row.varianceCents))} ${underOverWords(row.varianceCents)}`;
+  return {
+    budget: row.budgetCents === null ? null : `${BUDGET_WORD} ${functionalMoneyWords(row.budgetCents)}`,
+    spent: went && row.actualCents !== null ? `${SPENT_WORD} ${functionalMoneyWords(row.actualCents)}` : null,
+    delta,
+    noAmount: went && row.actualCents === null ? LIVE_NO_AMOUNT : null,
+    tag: row.tag === null ? null : { words: instagramTagWords(row.tag), href: liveTagHref(row.tag) },
+    map: row.vendor === null ? null : { words: LIVE_MAP_WORDS, href: liveMapHref(row.vendor, placeLine) },
+  };
+}
+
+/** A day's chip: the row's label and its vendor — null on a row with no vendor, which draws none. */
+export function liveChipWords(row: Pick<LiveStopRow, 'items' | 'kind' | 'vendor'>): { kind: string; value: string } | null {
+  return row.vendor === null ? null : { kind: liveRowLabel(row), value: row.vendor };
+}
+
+/** A week's line: "Week 1", JOIN, its span of days. */
+export function liveWeekWords(week: LiveStopWeek): string {
+  return `Week ${week.n}${JOIN}${dateWords(week.first, week.last)}`;
+}
+
+// ── THE COSTS ───────────────────────────────────────────────────────────────────────────────────────────────
+
+export const LIVE_BOOKED_LABEL = 'Booked for the whole stay';
+export const LIVE_EVERY_DAY_LABEL = 'Every day';
+export const LIVE_TOTAL_LABEL = 'Budget for the whole stop';
+export const LIVE_SHARE_LABEL = 'Budget by category';
+export const LIVE_SHARE_UNIT = 'a day, on average';
+export const LIVE_REST_TEXT = 'Every number is a budget, not a bill. What I really spend shows up here after I’ve been.';
+const BOOKED_VIA = 'Booked via';
+const BOOKED_VIA_AFTER = 'booked via';
+const TIMES = ' × ';
+
+/** One line of a costs card: its name, its detail (null where there is none) and its amount — `figure` false where the amount is words. */
+export interface LiveCostWords {
+  name: string;
+  detail: string | null;
+  amount: string;
+  figure: boolean;
+}
+
+/** What a cost row paid: its amount once it went with one — null until then. */
+const paidOf = (row: Pick<LiveStopRow, 'went' | 'actualCents'>): number | null => (row.went === WENT_WORD ? row.actualCents : null);
+
+/** A cost row's name: the flight in and the stay by the trip post's own labels; any other by its kind. */
+export function liveCostName(cost: LiveStopCost): string {
+  return cost.role === 'flight' ? STOP_COST_LABELS.flightIn : cost.role === 'stay' ? STOP_COST_LABELS.stay : cost.row.kind;
+}
+
+/**
+ * A cost row in "Booked for the whole stay": who was paid, its ITEMS, and on the stay alone its nights at their cost a night; its
+ * amount the budget. Once it went with an amount: the amount paid, and the budget joined to its detail.
+ */
+export function liveCostWords(cost: LiveStopCost): LiveCostWords {
+  const row = cost.row;
+  const parts: string[] = [];
+  if (row.vendor !== null && row.via !== null) parts.push(`${row.vendor}${JOIN}${BOOKED_VIA_AFTER} ${row.via}`);
+  else if (row.via !== null) parts.push(`${BOOKED_VIA} ${row.via}`);
+  else if (row.vendor !== null) parts.push(`${BOOKED_VIA} ${row.vendor}`);
+  if (row.items !== null) parts.push(row.items);
+  if (cost.role === 'stay' && row.covers !== null && row.dailyCostCents !== null) parts.push(`${nightsWords(row.covers.days)}${TIMES}${functionalMoneyWords(row.dailyCostCents)}`);
+  const paid = paidOf(row);
+  if (paid !== null && row.budgetCents !== null) parts.push(`of ${functionalMoneyWords(row.budgetCents)} budget`);
+  const amountCents = paid !== null ? paid : row.budgetCents;
+  return { name: liveCostName(cost), detail: parts.length === 0 ? null : parts.join(JOIN), amount: amountCents === null ? NOT_IN_LOG : functionalMoneyWords(amountCents), figure: amountCents !== null };
+}
+
+/** A part in "Every day": how many at how much each ("9 × $10.00") or how many places, what is spent so far; its amount the part's budget. */
+export function livePartCostWords(part: Pick<LiveStopPart, 'label' | 'places' | 'eachCents' | 'spentCents' | 'budgetCents'>): LiveCostWords {
+  const parts: string[] = [part.eachCents === null ? placesWords(part.places) : `${part.places}${TIMES}${functionalMoneyWords(part.eachCents)}`];
+  if (part.spentCents !== null) parts.push(spentSoFarWords(part.spentCents));
+  return { name: part.label, detail: parts.join(JOIN), amount: part.budgetCents === null ? NOT_IN_LOG : functionalMoneyWords(part.budgetCents), figure: part.budgetCents !== null };
+}
+
+/** The card's total: its label, its note (the Budget figure's) and the stop's budget. */
+export function liveTotalWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCents' | 'budgetCents' | 'noBudget'>): { label: string; note: string | null; amount: string } {
+  return { label: LIVE_TOTAL_LABEL, note: budgetNoteWords(stop), amount: stop.budgetCents === null ? NOT_IN_LOG : functionalMoneyWords(stop.budgetCents) };
+}
+
+/** One line of "Budget by category": where it stands among the cost rows or the parts, its name, its sum, its share a day, and the budget its bar grows by. */
+export interface LiveShareRow {
+  from: 'cost' | 'part';
+  at: number;
+  name: string;
+  sum: string;
+  rate: string;
+  budgetCents: number;
+}
+
+/**
+ * "Budget by category": the budget a day, how it was spread, and a line for each cost row and each part that holds a budget — its
+ * budget over the stay's days, and what is spent of it so far. Null where the stop has no budget a day. The foot — the rest —
+ * stands only while the stop is coming up.
+ */
+export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCents' | 'nights' | 'costs' | 'parts' | 'state'>): {
+  label: string; rate: string; unit: string; note: string; bar: string; rows: LiveShareRow[]; rest: { label: string; text: string } | null;
+} | null {
+  if (stop.dayShareCents === null || stop.budgetCents === null) return null;
+  const nights = stop.nights;
+  const sumOf = (budgetCents: number, spentCents: number | null): string =>
+    (spentCents === null ? spreadWords(budgetCents, nights, 'days') : `${spreadWords(budgetCents, nights, 'days')}${JOIN}${spentSoFarWords(spentCents)}`);
+  const rows: LiveShareRow[] = [];
+  stop.costs.forEach((cost, at) => {
+    const budgetCents = cost.row.budgetCents;
+    if (budgetCents === null) return;
+    rows.push({ from: 'cost', at, name: liveCostName(cost), sum: sumOf(budgetCents, paidOf(cost.row)), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
+  });
+  stop.parts.forEach((part, at) => {
+    const budgetCents = part.budgetCents;
+    if (budgetCents === null) return;
+    rows.push({ from: 'part', at, name: part.label, sum: sumOf(budgetCents, part.spentCents), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
+  });
+  return {
+    label: LIVE_SHARE_LABEL,
+    rate: functionalMoneyWords(stop.dayShareCents),
+    unit: LIVE_SHARE_UNIT,
+    note: `${functionalMoneyWords(stop.budgetCents)} spread over ${daysWords(nights)}.`,
+    bar: rows.map((row) => `${row.name}${JOIN}${row.rate}`).join(PLACE_JOIN),
+    rows,
+    rest: stop.state === 'next' ? { label: REST_LABEL, text: LIVE_REST_TEXT } : null,
+  };
+}
+
+// ── THE STOPS AROUND IT ─────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The stop before and the stop after a live stop — `at` its place among the live stops, from 0. Before the first live stop stands
+ * the typed log's last: the footer's own last entry (footerWords.ts footerStoryLinks, split by storyLinkParts, as the typed pages'
+ * stopsAround reads it). Between live stops, the live stop before or after: its stop's words, its place line, its page. None after
+ * the last. A place that is no live stop's is refused by name.
+ */
+export function liveStopsAround(typed: readonly WasHereRow[], stops: readonly Pick<LiveStop, 'id' | 'number' | 'place'>[], at: number): { before: StopAround | null; after: StopAround | null } {
+  if (!Number.isInteger(at) || at < 0 || at >= stops.length) throw new LiveStopWordsError(`liveStopsAround: ${String(at)} is no place among ${stops.length} live stop(s)`);
+  const beside = (stop: Pick<LiveStop, 'id' | 'number' | 'place'>): StopAround => ({ stop: stopWords(stop.number), place: livePlaceLine(stop.place), href: tripPostHref(stop.id) });
+  const story = footerStoryLinks(typed);
+  const last = story[story.length - 1];
+  return { before: at > 0 ? beside(stops[at - 1]) : { ...storyLinkParts(last.label), href: last.href }, after: at < stops.length - 1 ? beside(stops[at + 1]) : null };
+}
+
+// ── THE READ LINE, THE BROWSER TITLE ────────────────────────────────────────────────────────────────────────────────────
+
+const READ_AT = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/** The UTC day of the instant the sheet was read ('YYYY-MM-DD'); an instant that is not ISO text in UTC is refused by name. */
+export function liveReadDay(readAt: string): string {
+  const m = READ_AT.exec(readAt);
+  if (m === null) throw new LiveStopWordsError(`liveReadDay: ${JSON.stringify(readAt)} is not an instant in UTC (YYYY-MM-DDTHH:MM:SS.sssZ)`);
+  return m[1];
+}
+
+/** "Read from my trip sheet Mar 2, 2027. It updates by itself as I fill the sheet in." */
+export function liveReadWords(readAt: string): string {
+  return `Read from my trip sheet ${dayWords(liveReadDay(readAt))}. It updates by itself as I fill the sheet in.`;
+}
+
+/** The browser title's tail — the typed stops' own form (src/app/my-trip/[id]/page.tsx), and the one place a long dash stands. */
+export const LIVE_BROWSER_TITLE_TAIL = ' — my trip — Temple Stuart';
+
+/** The page's metadata: the title with the typed stops' tail, and the line under it in a search result. */
+export function liveMetadataWords(stop: Pick<LiveStop, 'nights' | 'place' | 'number'>): { title: string; description: string } {
+  return { title: `${liveTitleWords(stop)}${LIVE_BROWSER_TITLE_TAIL}`, description: `${stopWords(stop.number)} of my trip: the plan day by day, and what it costs.` };
+}

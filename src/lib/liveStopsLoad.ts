@@ -1,0 +1,30 @@
+/**
+ * BLOG-LIVE-01 (Alex, 2026-12-04) — THE LOADER: the one read (src/lib/liveStopsRead.ts), for the one account, kept a minute.
+ *
+ *   WHOSE ROWS   adminUserId() (src/lib/admin.ts) — the one account. loadLiveStops takes nothing: no part of a request reaches
+ *                the read.
+ *   HOW OFTEN    the whole read stands inside next/cache's unstable_cache under ONE fixed key, which holds nothing of any
+ *                request, and is kept LIVE_STOPS_SECONDS — so no traffic and no made-up path makes the database work harder
+ *                than once a minute.
+ *   The database is the app's own client (src/lib/prisma.ts); the clock is read once, here. A throw is not kept and not caught:
+ *   the page fails loud.
+ */
+
+import { unstable_cache } from 'next/cache';
+import { prisma } from './prisma';
+import { adminUserId } from './admin';
+import { readLiveStops } from './liveStopsRead';
+import type { LiveStopsAnswer } from './liveStops';
+
+/** How long one read is kept, in seconds. The page's own `revalidate` is this number, typed there as a literal — a segment config must be one. */
+export const LIVE_STOPS_SECONDS = 60;
+
+/** The one key the read is kept under. */
+const LIVE_STOPS_KEY = 'live-stops';
+
+const kept = unstable_cache(async (): Promise<LiveStopsAnswer> => readLiveStops(prisma, adminUserId(), new Date()), [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });
+
+/** The live stops of the owner's sheet — read at most once a minute. */
+export function loadLiveStops(): Promise<LiveStopsAnswer> {
+  return kept();
+}

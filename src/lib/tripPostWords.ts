@@ -150,7 +150,7 @@ export function chipLabel(kind: TripPostChipKind): string {
   return CHIP_LABELS[kind];
 }
 
-export function bookLine(row: WasHereRow): string {
+export function bookLine(row: Pick<WasHereRow, 'city'>): string { // BLOG-LIVE-01 (2026-12-04): its parameter narrows to what it reads, the city — a live stop's page hands its own
   return `Going to ${row.city}? Book the stay and the flight here.`;
 }
 
