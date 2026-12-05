@@ -102,16 +102,16 @@ const NOW = new Date('2027-06-14T09:00:00.000Z');
 /** A plan row of the sheet — a priced stop with no record on it — at a line's address. It says no vendor, no tag, no Location and nothing planned to be had, unless a test says so. */
 const planned = (id: string, day: string, clock: string, name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: `routine_line:${id}:${at(day, clock)}`, address: { kind: 'routine_line', id, instant: at(day, clock) }, match: null, day, time: clock,
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: name, rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here // VIA-01 (2026-11-30): booked direct — no booked via // PLANWHY-01 (2026-12-04): the row's why — none here
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: name, rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here // VIA-01 (2026-11-30): booked direct — no booked via // PLANWHY-01 (2026-12-04): the row's why — none here // RECWHAT-01 (2026-12-05): and its what — none here
   cents: 650, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 30, loggedMinutes: null, endDay: day, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** A record as the stops GET answers one, and the recorded row that holds it. */
 const recordOf = (id: string, target: string, day: string, clock: string, over: Partial<StopRecordRow> = {}): StopRecordRow => ({
-  id, kind: 'routine_line', target_id: target, occurrence_at: at(day, clock), outcome: 'done', done_at: at(day, clock), actual_cents: 1500, rating: null, note: 'the set menu', notes: null, actual_minutes: null, ...over,
+  id, kind: 'routine_line', target_id: target, occurrence_at: at(day, clock), outcome: 'done', done_at: at(day, clock), actual_cents: 1500, rating: null, note: 'the set menu', notes: null, what: null, actual_minutes: null, ...over, // RECWHAT-01 (2026-12-05): and its what — none here
 });
 const recorded = (record: StopRecordRow, day: string, clock: string, name: string, over: Partial<LedgerRow> = {}): LedgerRow => ({
   id: record.id, key: `routine_line:${record.target_id}:${at(day, clock)}`, address: { kind: 'routine_line', id: record.target_id, instant: at(day, clock) }, match: null, day, time: clock,
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: name, rating: record.rating, note: record.note, notes: record.notes, // VIA-01 (2026-11-30): booked direct — no booked via
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Dining Out' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: name, rating: record.rating, note: record.note, notes: record.notes, what: record.what, // VIA-01 (2026-11-30): booked direct — no booked via // RECWHAT-01 (2026-12-05): and its what — the record's
   cents: 1500, budgetState: 'matched', outcome: record.outcome, actualCents: record.actual_cents, varianceCents: null, plannedMinutes: null, loggedMinutes: record.actual_minutes, endDay: day, recurring: 'one-time', frequency: null, covers: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's
 });
 /** The vendor a plan line names: for this day alone ('occurrence'), or every time ('every'). */
@@ -284,7 +284,7 @@ test('T3 the notes: a row that went carries them into what happened and into the
   // On a stop that stands: what happened holds them, and so does the record form's own body.
   const went = onStop(landed(SOUP, ON_PLAN('Soup')).placement);
   assert.deepEqual(went.happened, { kind: 'went', cents: 690, items: 'two bowls', notes: 'sat by the window' });
-  assert.deepEqual(went.record, { kind: 'routine_line', id: 'line-soup', instant: at(SUN, '12:30'), outcome: 'done', done_at: at(SUN, '12:30'), actual_cents: 690, rating: null, note: 'two bowls', notes: 'sat by the window', actual_minutes: null });
+  assert.deepEqual(went.record, { kind: 'routine_line', id: 'line-soup', instant: at(SUN, '12:30'), outcome: 'done', done_at: at(SUN, '12:30'), actual_cents: 690, rating: null, note: 'two bowls', notes: 'sat by the window', what: null, actual_minutes: null }); // RECWHAT-01 (2026-12-05): and its what — none: the paste reads no What column in this part
   assert.deepEqual(went.notWritten, []);
   const bare = onStop(landed({ ...SOUP, Notes: '' }, ON_PLAN('Soup')).placement);
   assert.deepEqual([bare.happened, bare.record === null ? 'no record' : bare.record.notes], [{ kind: 'went', cents: 690, items: 'two bowls', notes: null }, null], 'no Notes typed: the body says none');

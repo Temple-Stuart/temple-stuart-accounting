@@ -275,6 +275,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
       case 'match': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'underOver': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;
       case 'notes': return <ColumnBox column="notes" value={draft.notes} onChange={set('notes')} />;
+      case 'what': return <ColumnBox column="what" value={draft.what} onChange={set('what')} />;
       default: { const none: never = key; throw new Error(`ExpenseForm: no cell for the column ${String(none)}`); }
     }
   };

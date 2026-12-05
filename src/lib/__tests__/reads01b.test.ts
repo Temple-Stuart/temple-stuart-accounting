@@ -139,7 +139,7 @@ function fakeDb(rows: Readonly<Record<string, readonly unknown[]>>, calls: Call[
 const at = (iso: string): Date => new Date(iso);
 const RECORD = {
   id: 'rec-gym', routine_id: 'r-gym', step_id: null, occurrence_at: at('2026-11-20T12:00:00Z'), outcome: 'done', done_at: at('2026-11-20T12:50:00Z'),
-  actual_cents: 500, rating: 4, note: null, notes: null, actual_minutes: 50, // TIMESHEET-04b (2026-11-27): the table holds a notes column — the fake row says it, as the database would
+  actual_cents: 500, rating: 4, note: null, notes: null, what: null, actual_minutes: 50, // TIMESHEET-04b (2026-11-27): the table holds a notes column — the fake row says it, as the database would // RECWHAT-01 (2026-12-05): and a what column — the fake row says it, as the database would
   routine: { name: 'Gym', timezone: 'Asia/Makassar', role: 'place', start_time: at('1970-01-01T20:00:00Z'), end_time: at('1970-01-01T21:00:00Z') },
   step: null,
 } as const;

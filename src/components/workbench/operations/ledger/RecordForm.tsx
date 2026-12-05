@@ -49,7 +49,7 @@
 
 import { useState } from 'react';
 import { ACCOUNT_CELL_WORDS } from '@/lib/coa/accountCell';
-import { NOTES_MAX, NOTE_MAX, SKIPPED_WORD, clearStopQuestion } from '@/lib/operations/stopRecord';
+import { NOTES_MAX, NOTE_MAX, SKIPPED_WORD, WHAT_MAX, clearStopQuestion } from '@/lib/operations/stopRecord';
 import {
   CANCEL_EXPENSE_WORDS, CLEAR_RECORD_WORDS, RECORD_FIELD_WORDS, RECORD_TITLE_WORDS, SAVE_RECORD_WORDS, SKIP_REASON_PLACEHOLDER_WORDS, STARS_RUBRIC_WORDS, WENT_WORD,
   recordInput, rowDraftOf, wentCellWords,
@@ -153,7 +153,7 @@ export default function RecordForm({ row, entry, onWritten, onVendor, onClose }:
         {field('actual', <input type="text" inputMode="decimal" value={draft.actual} onChange={(e) => set('actual')(e.target.value)} className={`${box} w-20 font-mono tabular-nums`} data-record-form-actual />)}
         {field('stars', <input type="text" inputMode="numeric" value={draft.stars} onChange={(e) => set('stars')(e.target.value)} className={`${box} w-10`} maxLength={1} title={STARS_RUBRIC_WORDS} data-record-form-stars />)}
         {field('minutes', <input type="text" inputMode="numeric" value={draft.minutes} onChange={(e) => set('minutes')(e.target.value)} className={`${box} w-16 font-mono tabular-nums`} data-record-form-minutes />)}
-        {field('note', <input type="text" value={draft.note} onChange={(e) => set('note')(e.target.value)} className={`${box} w-64`} maxLength={NOTE_MAX} placeholder={draft.went === SKIPPED_WORD ? SKIP_REASON_PLACEHOLDER_WORDS : undefined} data-record-form-note />)}{field('notes', <input type="text" value={draft.notes} onChange={(e) => set('notes')(e.target.value)} className={`${box} w-96`} maxLength={NOTES_MAX} data-record-form-notes />)}
+        {field('note', <input type="text" value={draft.note} onChange={(e) => set('note')(e.target.value)} className={`${box} w-64`} maxLength={NOTE_MAX} placeholder={draft.went === SKIPPED_WORD ? SKIP_REASON_PLACEHOLDER_WORDS : undefined} data-record-form-note />)}{field('notes', <input type="text" value={draft.notes} onChange={(e) => set('notes')(e.target.value)} className={`${box} w-96`} maxLength={NOTES_MAX} data-record-form-notes />)}{field('what', <input type="text" value={draft.what} onChange={(e) => set('what')(e.target.value)} className={`${box} w-96`} maxLength={WHAT_MAX} data-record-form-what />)}
         <button type="submit" className={chip} disabled={busy} aria-busy={busy} data-record-form-save>{SAVE_RECORD_WORDS}</button>
         {entry.held !== null && <button type="button" className={chip} disabled={busy} onClick={clear} data-record-form-clear>{CLEAR_RECORD_WORDS}</button>}
         <button type="button" className={chip} disabled={busy} onClick={onClose} data-record-form-cancel>{CANCEL_EXPENSE_WORDS}</button>

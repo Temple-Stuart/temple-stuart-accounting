@@ -33,7 +33,7 @@ const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text
 const clockBox = `${box} font-mono tabular-nums`;
 
 /** The columns that have a box — every column he types, and the blank row's DATE, ENTITY and the trip's three. */
-export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'bookedVia' | 'bookedViaTag' | 'why' | 'went' | 'stars' | 'budget' | 'coversFrom' | 'coversTo' | 'covers' | 'actual' | 'notes'; // SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
+export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'bookedVia' | 'bookedViaTag' | 'why' | 'went' | 'stars' | 'budget' | 'coversFrom' | 'coversTo' | 'covers' | 'actual' | 'notes' | 'what'; // RECWHAT-01 (2026-12-05): WHAT's box after NOTES', the same box · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
 
 export interface ColumnBoxProps {
   readonly column: BoxColumn;
@@ -149,6 +149,7 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     }
     case 'actual': return <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.actual} className={clockBox} data-ledger-expense-box="actual" {...keys} />;
     case 'notes': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.notes} className={box} data-ledger-expense-box="notes" {...keys} />;
+    case 'what': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.what} className={box} data-ledger-expense-box="what" {...keys} />;
     default: { const none: never = column; throw new Error(`ColumnBox: no box for the column ${String(none)}`); }
   }
 }

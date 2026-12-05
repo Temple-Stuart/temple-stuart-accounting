@@ -253,7 +253,7 @@ test('T7 dayPlanOf: an occurrence vendor at an occurrence that carries no money 
 // ── T8 · THE TIME SHEET (ruling 1.5) ─────────────────────────────────────────
 
 const record = (over: Partial<StopRecordRow> & { id: string; target_id: string; occurrence_at: string }): StopRecordRow => ({
-  kind: 'routine_line', outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null, ...over,
+  kind: 'routine_line', outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...over, // RECWHAT-01 (2026-12-05): and its what — none here
 });
 /** Monday's walk: recorded went, $5. */
 const WALK_MON = record({ id: 'r-walk', target_id: 'walk', occurrence_at: at(MON, '09:00'), actual_cents: 500 });
@@ -362,7 +362,7 @@ test('T10 the paste: a blank Budget (USD) places a new one-off whose budget is n
   const stop: LedgerPlanRow = {
     id: null, key: `line:kayak-line:${instant}`, address: { kind: 'routine_line', id: 'kayak-line', instant }, match: null, day: MON, time: '15:00', place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Kayak', // VIA-01 (2026-11-30): booked direct — no booked via · PLANWHY-01 (2026-12-04): the row's why — none here
-    rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's · ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here
+    rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: MON, recurring: 'one-time', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's · ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here // RECWHAT-01 (2026-12-05): and its what — none here
   };
   const saved: PasteContext = { ...CONTEXT, sheet: [stop], recording: { [stop.key]: { takes: true, plannedAt: instant, held: null, vendor: { kind: 'none' } } } };
   const again = placedAll(paste, ONE_OFF, saved);
@@ -516,7 +516,7 @@ const chargeRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => {
   return {
     id: null, key: `line:museum-line:${instant}`, address: { kind: 'routine_line', id: 'museum-line', instant }, match: null, day: MON, time: null, place: null, book: 'Personal', location: null,
     segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Museum', // VIA-01 (2026-11-30): booked direct — no booked via
-    rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, covers: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's · ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here
+    rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, endDay: over.day ?? MON, recurring: 'one-time', frequency: null, covers: null, allDay: true, went: null, ...over, // SHEET-02 (2026-11-29): the three new fields — END DATE its day, RECURRING and FREQUENCY its plan's · ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here // RECWHAT-01 (2026-12-05): and its what — none here
   };
 };
 const onSheet = (rows: readonly LedgerPlanRow[], over: Partial<PasteContext> = {}): PasteContext => ({

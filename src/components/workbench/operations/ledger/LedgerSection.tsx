@@ -394,6 +394,8 @@ export default function LedgerSection() {
                 </td>
                 <td className={`${cell} whitespace-nowrap ${NOT_TYPED_TINT} ${row.varianceCents === null ? BLANK_CLASS : actualTone(delta.over)}`} data-ledger-cell="under-over" title={titleOf(row, 'underOver')}>{underOverWords(row.varianceCents)}</td>
                 <td className={`${cell} ${row.notes === null ? BLANK_CLASS : 'text-text-muted'}`} data-ledger-cell="notes" title={titleOf(row, 'notes', row.notes ?? undefined)} onClick={(e) => clickCell(e, row, 'notes')}>{boxIn(row, 'notes') ?? noteCellWords(row.notes)}</td>
+                {/* RECWHAT-01 (Alex, 2026-12-05): WHAT — what got done at the stop, the record's — after NOTES and drawn as NOTES' cell is: one line, cut at NOTES' width (ledger.ts LEDGER_TABLE_CLASS), said whole in its title, opening as its box. Its note stands on its own line: a comment after a lone closing tag is not read as one by the tests' reader (sourceText.ts). */}
+                <td className={`${cell} ${row.what === null ? BLANK_CLASS : 'text-text-muted'}`} data-ledger-cell="what" title={titleOf(row, 'what', row.what ?? undefined)} onClick={(e) => clickCell(e, row, 'what')}>{boxIn(row, 'what') ?? noteCellWords(row.what)}</td>
               </tr>
               {/* EDIT-01 (Alex, 2026-11-28): THE OPEN CELL'S LINE — the column's head word, what the change reaches, the keys; WENT none asks first (clear · keep);
                   a refusal in red, the box staying open with what was typed. */}
@@ -453,6 +455,7 @@ export default function LedgerSection() {
               <td className={`${money} ${totals.matchCents === null ? BLANK_CLASS : ''}`} data-ledger-total-match>{matchTotalWords(totals.matchCents)}</td>
               <td className={`${cell} whitespace-nowrap ${varianceTone(totals.varianceCents)}`} data-ledger-total-under-over>{underOverWords(totals.varianceCents)}</td>
               <td className={cell} data-ledger-total-notes />
+              <td className={cell} data-ledger-total-what />{/* RECWHAT-01 (2026-12-05): a blank cell under WHAT, as under NOTES — text has no sum */}
             </tr>
           </tfoot>
         )}

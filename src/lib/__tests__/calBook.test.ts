@@ -32,7 +32,7 @@ const bookingRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: 'routine_line:scooter-line:2027-03-01T15:00:00.000Z', address: { kind: 'routine_line', id: 'scooter-line', instant: '2027-03-01T15:00:00.000Z' }, match: null,
   day: '2027-03-01', time: '15:00', place: { city: 'Seaview', region: null, country: null }, book: 'Personal', location: null,
   segments: { entity: 'P', location: null, category: '9300', type: null, code: 'P-9300' }, coa: { account: 'P-9300', name: 'Rentals' },
-  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Harbor Scooter', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // PLANWHY-01 (2026-12-04): the row's why — none here
+  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Harbor Scooter', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // PLANWHY-01 (2026-12-04): the row's why — none here // RECWHAT-01 (2026-12-05): and its what — none here
   cents: 42000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 9840, loggedMinutes: null,
   endDay: '2027-03-08', recurring: ONE_TIME_WORDS, frequency: null, covers: { from: '2027-03-01', to: '2027-03-08' }, allDay: false, went: PLANNED_WORD, ...over,
 });

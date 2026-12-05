@@ -26,6 +26,8 @@ export type StopOutcome = (typeof STOP_OUTCOMES)[number];
 export const NOTE_MAX = 280;
 /** TIMESHEET-04b (Alex, 2026-11-27): the notes column (VARCHAR(2000) — prisma/schema.prisma operations_stop_records.notes, TIMESHEET-04a's migration). */
 export const NOTES_MAX = 2000;
+/** RECWHAT-01 (Alex, 2026-12-05): the what column (VARCHAR(2000) — prisma/schema.prisma operations_stop_records.what, 20261205120000_recwhat_01_record_what): what got done at the stop, in his own words — as long as the notes may be, since it is free text of the same kind, beside them. */
+export const WHAT_MAX = 2000;
 /** A stop's minutes fit in a day (the migration's CHECK). */
 export const MINUTES_MAX = 1440;
 /** The actual_cents column is an INTEGER. */
@@ -52,6 +54,8 @@ export interface StopRecordRow {
   readonly note: string | null;
   /** TIMESHEET-04b (2026-11-27): the stop's notes — up to NOTES_MAX characters, never blank (the column's CHECK); null with none. Beside the note, never in its place. */
   readonly notes: string | null;
+  /** RECWHAT-01 (2026-12-05): what got done at the stop — up to WHAT_MAX characters, never blank (the column's CHECK); null with none. Beside the notes (how it went), never in their place. */
+  readonly what: string | null;
   readonly actual_minutes: number | null;
 }
 
@@ -66,6 +70,7 @@ export interface StopRecordDbRow {
   readonly rating: number | null;
   readonly note: string | null;
   readonly notes: string | null;
+  readonly what: string | null;
   readonly actual_minutes: number | null;
 }
 
@@ -87,6 +92,7 @@ export function stopRecordRowOf(row: StopRecordDbRow): StopRecordRow {
     rating: row.rating,
     note: row.note,
     notes: row.notes,
+    what: row.what,
     actual_minutes: row.actual_minutes,
   };
 }
@@ -137,10 +143,12 @@ export interface StopRecordValues {
   readonly note: string | null;
   /** TIMESHEET-04b (2026-11-27): the notes as the rule keeps them — one line, or null. */
   readonly notes: string | null;
+  /** RECWHAT-01 (2026-12-05): what got done, as the rule keeps it — one line, or null. */
+  readonly what: string | null;
   readonly actualMinutes: number | null;
 }
 
-export type StopField = 'kind' | 'id' | 'instant' | 'outcome' | 'done_at' | 'actual_cents' | 'rating' | 'note' | 'notes' | 'actual_minutes';
+export type StopField = 'kind' | 'id' | 'instant' | 'outcome' | 'done_at' | 'actual_cents' | 'rating' | 'note' | 'notes' | 'what' | 'actual_minutes';
 
 export type StopInputResult =
   | { readonly ok: true; readonly value: StopRecordValues }
@@ -189,6 +197,10 @@ const given = (raw: unknown): boolean => raw !== undefined && raw !== null;
  * none; a string, trimmed, every run of whitespace one space, no control characters (holdsControl), at most NOTES_MAX characters;
  * '' is none. Each refusal names the field 'notes'. NEVER REQUIRED, done or skipped: a skip's reason is still its note. A body
  * that names no notes writes none — a record is written whole.
+ * RECWHAT-01 (Alex, 2026-12-05): what — what got done at the stop — read after the notes and before the minutes, exactly as the notes
+ * are read: absent or null is none; a string, trimmed, every run of whitespace one space, no control characters (holdsControl), at most
+ * WHAT_MAX characters; '' is none. Each refusal names the field 'what'. NEVER REQUIRED, done or skipped. A body that names no what
+ * writes none — so every sender of a record says its what, and one that rewrites a held record sends the what it holds.
  */
 export function stopInput(body: unknown, now: Date): StopInputResult {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
@@ -244,6 +256,15 @@ export function stopInput(body: unknown, now: Date): StopInputResult {
     notes = n === '' ? null : n;
   }
 
+  let what: string | null = null;
+  if (given(b.what)) {
+    if (typeof b.what !== 'string') return refuse('what', 'what must be a string');
+    const w = b.what.trim().replace(/\s+/g, ' ');
+    if (holdsControl(w)) return refuse('what', 'control characters are not a what');
+    if (w.length > WHAT_MAX) return refuse('what', `what is at most ${WHAT_MAX} characters (${w.length} given)`);
+    what = w === '' ? null : w;
+  }
+
   let actualMinutes: number | null = null;
   if (given(b.actual_minutes)) {
     const m = b.actual_minutes;
@@ -251,10 +272,10 @@ export function stopInput(body: unknown, now: Date): StopInputResult {
     actualMinutes = m;
   }
 
-  return { ok: true, value: { kind: b.kind, id: b.id, instant, outcome: b.outcome, doneAt, actualCents, rating, note, notes, actualMinutes } };
+  return { ok: true, value: { kind: b.kind, id: b.id, instant, outcome: b.outcome, doneAt, actualCents, rating, note, notes, what, actualMinutes } };
 }
 
-/** Would writing `v` over `row` change nothing? (The instant and the plan are the row's address — the same by construction.) TIMESHEET-04b (2026-11-27): the notes are compared too — a write whose notes alone differ is a change. */
+/** Would writing `v` over `row` change nothing? (The instant and the plan are the row's address — the same by construction.) TIMESHEET-04b (2026-11-27): the notes are compared too — a write whose notes alone differ is a change. RECWHAT-01 (2026-12-05): and the what — a write whose what alone differs is a change. */
 export const unchanged = (row: StopRecordRow, v: StopRecordValues): boolean =>
   row.outcome === v.outcome
   && row.done_at === (v.doneAt === null ? null : v.doneAt.toISOString())
@@ -262,6 +283,7 @@ export const unchanged = (row: StopRecordRow, v: StopRecordValues): boolean =>
   && row.rating === v.rating
   && row.note === v.note
   && row.notes === v.notes
+  && row.what === v.what
   && row.actual_minutes === v.actualMinutes;
 
 // ── WORDS ───────────────────────────────────────────────────────────────────

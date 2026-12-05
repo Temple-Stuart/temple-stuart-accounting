@@ -122,7 +122,7 @@ test('P1-B1 the migration holds HARD GATE 1’s three statements and no other �
   for (const words of ['THE LABELLED BACKFILL', 'its own user\'s trip', 'NULL: never a guessed place', 'no trip is changed or deleted', 'AUTHORED, NOT APPLIED']) assert.ok(header.includes(words), words);
   assert.doesNotMatch(code(MIGRATION), /DELETE|INSERT|CREATE (INDEX|TRIGGER|TYPE)|ADD VALUE|"operations_stays" SET/i, 'no other write; no index, trigger or enum value');
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 4], MIGRATION_DIR, 'three before the newest (ITEMS-01, VIA-01, then PLANWHY-01, followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (ITEMS-01, then VIA-01, followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (ITEMS-01 followed)', until then. ITEMS-01 (2026-12-01): its migration, 20261201120000_items_01_line_items, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 5], MIGRATION_DIR, 'four before the newest (ITEMS-01, VIA-01, PLANWHY-01, then RECWHAT-01, followed)'); // RECWHAT-01 (2026-12-05): its migration, 20261205120000_recwhat_01_record_what, is the newest now — `dirs[dirs.length - 4]`, 'three before the newest (ITEMS-01, VIA-01, then PLANWHY-01, followed)', until then. PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (ITEMS-01, then VIA-01, followed)', until then. VIA-01 (2026-11-30): its migration, 20261201130000_via_01_booked_via, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (ITEMS-01 followed)', until then. ITEMS-01 (2026-12-01): its migration, 20261201120000_items_01_line_items, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
 });
 
 test('P1-B2 the schema declares place on operations_routines — VarChar(80), optional, directly after location_class; no line of the schema moves', () => {
@@ -215,7 +215,7 @@ const ROLES = new Map(PLANS.map((r): [string, string] => [r.id, r.role]).concat(
 const PLACES = new Map<string, string | null>([['ferry', PINE], ['snack', null], ['walk', HARBOR], ['kiosk', GULL]]);
 const WORDS = new Map<string, RoutineWords>(PLANS.map((r): [string, RoutineWords] => [r.id, { name: r.name, timezone: NBO, steps: new Map(r.steps.map((s) => [s.id, { activity: r.name.split(' · ')[0], timeOfDay: null }])) }]));
 const record = (over: Partial<StopRecordRow> & { id: string; target_id: string; occurrence_at: string }): StopRecordRow => ({
-  kind: 'routine', outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, actual_minutes: null, ...over,
+  kind: 'routine', outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...over, // RECWHAT-01 (2026-12-05): and its what — none here
 });
 const stop = (routineId: string, routineName: string, r: StopRecordRow): LedgerRecordInput => ({ record: r, routineId, routineName, zone: NBO, role: 'place', activity: null, timeOfDay: null, durationMinutes: null });
 const RECORDS: LedgerRecordInput[] = [
@@ -311,7 +311,7 @@ test('P2-A4 the answer reads each routine’s place with its role and its Locati
   assert.match(linesOf(ANSWER)[41], /start_time: true, end_time: true/, ':42');
   assert.match(linesOf(ANSWER)[42], /duration_minutes: true/, ':43');
   const RECORD_ROW = {
-    id: 'rec-walk', routine_id: 'walk', step_id: null, occurrence_at: new Date(atNbo(THU, '07:00')), outcome: 'done', done_at: new Date(atNbo(THU, '07:40')), actual_cents: 500, rating: null, note: null, notes: null, actual_minutes: 40,
+    id: 'rec-walk', routine_id: 'walk', step_id: null, occurrence_at: new Date(atNbo(THU, '07:00')), outcome: 'done', done_at: new Date(atNbo(THU, '07:40')), actual_cents: 500, rating: null, note: null, notes: null, what: null, actual_minutes: 40, // RECWHAT-01 (2026-12-05): the database's row holds a what — none here
     routine: { name: 'Shore Walk', timezone: NBO, role: 'place', start_time: new Date(timeJson('07:00')), end_time: new Date(timeJson('08:00')) }, step: null,
   };
   const answerWith = (routine: Record<string, unknown>) => {
@@ -441,7 +441,7 @@ test('P3-A1 the draft holds the row’s own place — CITY · REGION · COUNTRY,
   assert.deepEqual([EMPTY_EXPENSE.city, EMPTY_EXPENSE.region, EMPTY_EXPENSE.country], ['', '', '']);
   assert.deepEqual(EXPENSE_FIELDS.slice(3, 8), ['end', 'city', 'region', 'country', 'location']);
   assert.deepEqual((['city', 'region', 'country'] as const).map((field) => EXPENSE_FIELD_WORDS[field]), ['CITY', 'REGION', 'COUNTRY']);
-  assert.equal(EXPENSE_FIELDS.length, 25); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 22 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 24 until then
+  assert.equal(EXPENSE_FIELDS.length, 26); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 22 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 24 until then // RECWHAT-01 (2026-12-05): WHAT after NOTES — 25 until then
 });
 
 test('P3-A2 expenseInput reads the three by rowPlaceInput, refused on its own box — none typed, none; a place, the value’s; read after the ENTITY and before the LOCATION', () => {
@@ -551,7 +551,7 @@ test('P3-B4 a stop that stands keeps its place: another place, compared part by 
   for (const write of pasteWritesOf(PASTE.rows, PLACED)) if (write.kind === 'stop') assert.equal('place' in write, false);
   const rules = code(PASTE_RULE);
   assert.ok(rules.includes('notWritten: [...placed.notWritten, ...tag.said, ...viaTag.said, ...locationSaid, ...tripPlace.said, ...placeSaid] };'), 'the place said last'); // VIA-01 (2026-11-30): the booked via's tag said after the vendor's — the place still last
-  assert.match(rules, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo' \| 'city' \| 'region' \| 'country'>, PasteHead>> = \{/);
+  assert.match(rules, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo' \| 'city' \| 'region' \| 'country' \| 'what'>, PasteHead>> = \{/); // RECWHAT-01 (2026-12-05): (1/2) WHAT's box under no column of the paste yet — the Exclude names it
   assert.match(rules, /if \(field === 'city' \|\| field === 'region' \|\| field === 'country'\) throw new Error\(`pasteRows: "\+ expense"'s rule refused \$\{field\} of a place the row's own place rule had read \(tripPlaceOf\) — \$\{message\}`\);/, 'a refusal of the three is thrown by name');
 });
 

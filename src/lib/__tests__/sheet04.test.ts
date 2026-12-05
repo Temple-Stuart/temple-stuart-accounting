@@ -183,7 +183,7 @@ test('P1-F1 the sheet: no period buttons, no ‹ ›, no date box, no no-first l
   assert.match(s, /\{today !== null && \(answer === null \|\| reading\) && <div className="text-xs text-text-muted" data-ledger-loading>\{LEDGER_LOADING_WORDS\}<\/div>\}/);
   const span = { from: '2027-01-04', to: '2027-06-02' };
   assert.equal(noRowsWords(span), `nothing planned or recorded ${periodWords(span)}`, 'the empty sheet’s own words, over the span');
-  assert.equal(linesOf(SECTION).length, 661, 'every line keeps its number — the registry cites :368, :371, :379 and more');
+  assert.equal(linesOf(SECTION).length, 664, 'every line above NOTES’ cell keeps its number — the registry cites :368, :371, :379 and more'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then
 });
 
 // ── PART 2 · ITEMS ON A STOP THAT TAKES NO RECORD ARE ITS PLANNED ITEMS ─────
@@ -269,5 +269,5 @@ test('P2-B1 the save: ONE setVendor — vendorBody, which carries the planned it
   assert.match(form, /if \(v\.items !== null\) throw new Error\('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write \(ITEMS_PLANNED_NO_VENDOR_WORDS\)'\); if \(viaOnStop !== null\) throw new Error\('ExpenseForm: a BOOKED VIA with no vendor on the stop — the rule refuses one before any write \(VIA_NEEDS_VENDOR_WORDS\)'\); done\.push\(\{ step: 'vendor', state: 'not asked', words: '' \}\);/); // VIA-01 (2026-11-30): and a BOOKED VIA with no vendor, thrown by name the same way
   assert.match(code(WRITES), /export async function setVendor\(body: \{ readonly kind: 'routine_line' \| 'routine'; readonly id: string; readonly instant: string \| null; readonly vendorId: string; readonly items\?: string; readonly bookedViaId\?: string \| null; readonly why\?: string \| null \}\)/, 'the writer as it stands — its items'); // VIA-01 (2026-11-30): and the booked via beside the vendor · PLANWHY-01 (2026-12-04): and the why beside them
   assert.match(linesOf(FORM)[77], /^export default function ExpenseRow\(/, 'ExpenseForm.tsx:78 — the registry’s cite — did not move');
-  assert.equal(linesOf(FORM).length, 307, 'the form’s length — the guard stands on the line it joined'); // ROWPLACE-01 (2026-11-30): 303 — the trip's read, plan, step and line left the form; 359 until then · RECUR-02 (2026-12-01): 307 — the share's read (three lines) and its line (one) joined the form; 303 until then
+  assert.equal(linesOf(FORM).length, 308, 'the form’s length — the guard stands on the line it joined'); // ROWPLACE-01 (2026-11-30): 303 — the trip's read, plan, step and line left the form; 359 until then · RECUR-02 (2026-12-01): 307 — the share's read (three lines) and its line (one) joined the form; 303 until then // RECWHAT-01 (2026-12-05): 308 — WHAT's box, a case after NOTES' (below the guard's line); 307 until then
 });

@@ -319,7 +319,7 @@ import { dayPlanOf, daysOf, type PlanLine, type PlanVendorRow, type RoutineWords
 import { shiftDay } from '@/lib/budget/reportView';
 import { deriveAccountString, entityLetter } from '@/lib/accountString';
 import { placeParts, readPlace, type PlaceParts } from '@/lib/operations/stay'; // ROWPLACE-01 (2026-11-30): and readPlace — a row's own place, by the one place rule; coveringStay, handOffOf, placeKey, stayInput and StayRow left with the row's trip (PART 3)
-import { CENTS_MAX, DONE_AT_SKEW_MS, LINES_WORDS, MINUTES_MAX, NEGATIVE_AMOUNT_WORDS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, RATING_WORDS, SKIPPED_WORD, SKIP_REASON_WORDS, amountWords, holdsControl, minutesTypedWords, recordKey, refusedWords, type StopOutcome, type StopRecordRow } from '@/lib/operations/stopRecord';
+import { CENTS_MAX, DONE_AT_SKEW_MS, LINES_WORDS, MINUTES_MAX, NEGATIVE_AMOUNT_WORDS, NOTES_MAX, NOTE_MAX, NOT_RECORDED_WORDS, RATING_WORDS, SKIPPED_WORD, SKIP_REASON_WORDS, WHAT_MAX, amountWords, holdsControl, minutesTypedWords, recordKey, refusedWords, type StopOutcome, type StopRecordRow } from '@/lib/operations/stopRecord';
 import { NOT_A_STOP_RECORD_WORDS, ROLE_SHORT_WORDS, isStop, isStopRole, type StopRole } from '@/lib/operations/stopRole';
 // TIMESHEET-04b (2026-11-27): the tag as it is printed, with its @ — the vendor rule's one word for it (planVendor.ts imports nothing of this file).
 import { VIA_IS_VENDOR_WORDS, instagramTagWords, readInstagramTag, readPlanWhy, readPlannedItems, vendorNameKey } from '@/lib/operations/planVendor'; // SHEET-04 (2026-11-30): and readPlannedItems — ITEMS on a stop that takes no record, read by the plan-vendors route's own rule
@@ -672,6 +672,8 @@ export interface LedgerRow {
   readonly note: string | null;
   /** TIMESHEET-04b (2026-11-27): the record's notes (stopRecord.ts NOTES_MAX) — printed under NOTES; null with none. */
   readonly notes: string | null;
+  /** RECWHAT-01 (Alex, 2026-12-05): what got done at the stop, in his own words (stopRecord.ts WHAT_MAX) — the record's, printed under WHAT; null with none. */
+  readonly what: string | null;
   /** The matched line's cents — the card's BUDGET cell; null when none. */
   readonly cents: number | null;
   readonly budgetState: BudgetState;
@@ -771,6 +773,8 @@ export interface LedgerPlanRow {
   readonly itemsAt: LedgerItemsAt;
   /** TIMESHEET-04b (2026-11-27): notes are a record's — a row with no record has none. */
   readonly notes: null;
+  /** RECWHAT-01 (2026-12-05): a what is a record's — a row with no record has none. */
+  readonly what: null;
   /** The line's cents — BUDGET. PASTE-03 (2026-11-28): null on a line that names its account and no amount — a stop with no budget; never 0 for a blank (`number` until then). */
   readonly cents: number | null;
   readonly outcome: null;
@@ -1310,6 +1314,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       rating: r.record.rating,
       note: r.record.note,
       notes: r.record.notes,
+      what: r.record.what, // RECWHAT-01 (2026-12-05): the record's what — what got done there
       cents,
       budgetState,
       outcome: r.record.outcome,
@@ -1418,6 +1423,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
         plannedItems: items.plannedItems,
         itemsAt: items.itemsAt,
         notes: null,
+        what: null, // RECWHAT-01 (2026-12-05): no record, no what
         cents: lineCentsOf(l), // PASTE-03 (2026-11-28): null on a line that names no amount
         outcome: null,
         actualCents: null,
@@ -1622,12 +1628,12 @@ export const CELL_WORDS: Readonly<Record<CellWordsKey, (row: LedgerSheetRow) => 
 // ── LEDGER-04 (Alex, 2026-10-20): THE COLUMNS — FILTERS THE SHEET'S WAY, AND SORT ──
 
 /** The twenty-three columns by key, in the head's order — LEDGER_HEAD_WORDS[i] is LEDGER_COLUMNS[i]'s word (headWordOf). TIME-03 (2026-10-26): plannedMinutes and loggedMinutes after stars, nothing reordered; sixteen until then. TIMESHEET-01 (2026-11-24): start and end after date, went after vendor — each beside the fact it extends, nothing else moved; eighteen until then. TIMESHEET-04b (2026-11-27): instagramTag after vendor, notes after description — each beside the fact it extends, nothing else moved; twenty-one until then. COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own order — region after city, location after country, then accountName · book · subAccountName · description (the account's levels, and the items), account before budget, notes last. NO KEY IS RENAMED: each prints under the sheet's word for it (LEDGER_HEAD_WORDS). Twenty-three, in the app's order, until then. */
-export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'account', 'budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual', 'variance', 'match', 'underOver', 'notes'] as const; // PLANWHY-01 (Alex, 2026-12-04): THIRTY-THREE — WHY after BOOKED VIA INSTAGRAM TAG: why the place was picked, one line, the plan's vendor row's. VIA-01 (Alex, 2026-11-30): THIRTY-TWO — BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG: who was paid when it is not the vendor, and its own tag. SHEET-03 (Alex, 2026-11-29): THIRTY — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET. SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
+export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'account', 'budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual', 'variance', 'match', 'underOver', 'notes', 'what'] as const; // RECWHAT-01 (Alex, 2026-12-05): THIRTY-FOUR — WHAT after NOTES, the last: what got done at the stop, in his own words, the record's as NOTES is. PLANWHY-01 (Alex, 2026-12-04): THIRTY-THREE — WHY after BOOKED VIA INSTAGRAM TAG: why the place was picked, one line, the plan's vendor row's. VIA-01 (Alex, 2026-11-30): THIRTY-TWO — BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG: who was paid when it is not the vendor, and its own tag. SHEET-03 (Alex, 2026-11-29): THIRTY — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET. SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
 export type LedgerColumn = (typeof LEDGER_COLUMNS)[number];
 /** A VALUE column filters by a checklist of its cell words; a MONEY column by a min and a max; a TEXT column by a contains-text. TIME-03: the two minutes columns are VALUE columns — whole minutes as words, sorted as numbers. TIMESHEET-01: START, END and WENT are VALUE columns — START and END sorted by the clock. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG is a VALUE column (a checklist of the tags present); NOTES a TEXT column beside DESCRIPTION (one TEXT column until then). COALEVELS-01 (2026-11-27): REGION and LOCATION are VALUE columns — region after city, location after country. */
 export const VALUE_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'went', 'stars', 'coversFrom', 'coversTo', 'days', 'underOver'] as const; // VIA-01 (2026-11-30): BOOKED VIA and its tag are VALUE columns, as VENDOR and INSTAGRAM TAG are — a checklist of the names and tags present · SHEET-03 (2026-11-29): COVERS FROM and COVERS TO (days) and DAYS (sorted as numbers) are VALUE columns, in the head's order · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY are VALUE columns — a checklist of their cell words; the two minutes columns are gone
 export const MONEY_COLUMNS = ['budget', 'dailyCost', 'actual', 'variance', 'match'] as const; // SHEET-03 (2026-11-29): DAILY COST — a min and a max, after BUDGET as its head
-export const TEXT_COLUMNS = ['description', 'why', 'notes'] as const; // PLANWHY-01 (2026-12-04): WHY is a TEXT column — NOTES' contains-text — in the head's order
+export const TEXT_COLUMNS = ['description', 'why', 'notes', 'what'] as const; // RECWHAT-01 (2026-12-05): WHAT is a TEXT column — NOTES' contains-text — after it · PLANWHY-01 (2026-12-04): WHY is a TEXT column — NOTES' contains-text — in the head's order
 export type ValueColumn = (typeof VALUE_COLUMNS)[number];
 export type MoneyColumn = (typeof MONEY_COLUMNS)[number];
 export type TextColumn = (typeof TEXT_COLUMNS)[number];
@@ -1672,6 +1678,7 @@ export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
     case 'underOver': return underOverWords(row.varianceCents);
     case 'description': return noteCellWords(descriptionOf(row)); // TIMESHEET-04b (2026-11-27): a plan row's planned items, a recorded row's note (descriptionOf) — the record's note alone until then
     case 'notes': return noteCellWords(row.notes);
+    case 'what': return noteCellWords(row.what); // RECWHAT-01 (2026-12-05): as NOTES' — the line, "—" for none
   }
 }
 /** A MONEY column's figure in cents — the CSV's own figure for the cell (ACTUAL as held whether done or skipped; MATCH the readable sum); null is a blank cell. */
@@ -1683,6 +1690,7 @@ export function cellTextOf(row: LedgerSheetRow, column: TextColumn): string | nu
     case 'description': return descriptionOf(row);
     case 'why': return row.why; // PLANWHY-01 (2026-12-04): the row's why — what its contains-text reads; null is a blank cell
     case 'notes': return row.notes;
+    case 'what': return row.what; // RECWHAT-01 (2026-12-05): the record's what — what its contains-text reads; null is a blank cell
   }
 }
 
@@ -1707,7 +1715,7 @@ export const NO_COLUMN_FILTERS: ColumnFilters = Object.freeze({
   subAccountName: NO_VALUE_FILTER, vendor: NO_VALUE_FILTER, instagramTag: NO_VALUE_FILTER, bookedVia: NO_VALUE_FILTER, bookedViaTag: NO_VALUE_FILTER, went: NO_VALUE_FILTER, stars: NO_VALUE_FILTER, underOver: NO_VALUE_FILTER,
   budget: NO_MONEY_FILTER, actual: NO_MONEY_FILTER, variance: NO_MONEY_FILTER, match: NO_MONEY_FILTER, dailyCost: NO_MONEY_FILTER,
   coversFrom: NO_VALUE_FILTER, coversTo: NO_VALUE_FILTER, days: NO_VALUE_FILTER, // SHEET-03 (2026-11-29)
-  description: NO_TEXT_FILTER, why: NO_TEXT_FILTER, notes: NO_TEXT_FILTER, // PLANWHY-01 (2026-12-04): WHY's contains-text
+  description: NO_TEXT_FILTER, why: NO_TEXT_FILTER, notes: NO_TEXT_FILTER, what: NO_TEXT_FILTER, // RECWHAT-01 (2026-12-05): WHAT's contains-text, NOTES' own · PLANWHY-01 (2026-12-04): WHY's contains-text
 });
 /** Whether a column's filter narrows anything — the mark on its header. */
 export const columnFilterOn = (filters: ColumnFilters, column: LedgerColumn): boolean => filterOn(filters, column, columnKind(column));
@@ -1759,6 +1767,7 @@ export function sortKeyOf(row: LedgerSheetRow, column: LedgerColumn): SortKey {
     case 'underOver': return text(row.varianceCents === null ? null : varianceSignWords(row.varianceCents));
     case 'description': return text(descriptionOf(row));
     case 'notes': return text(row.notes);
+    case 'what': return text(row.what); // RECWHAT-01 (2026-12-05): as NOTES' — by its text
   }
 }
 /** The rows by one column; ties keep the order given (a stable sort), blanks last either way; null gives the rows as they came. The TOTAL row is not a row here. */
@@ -1903,7 +1912,7 @@ export const LEDGER_TITLE_WORDS = 'Time sheet';
  * COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own words and order — REGION after CITY, LOCATION after COUNTRY; CATEGORY, ENTITY, TYPE and ITEMS where ACCOUNT NAME, BOOK, SUB ACCOUNT NAME and DESCRIPTION stood; COA (was ACCOUNT) before BUDGET; NOTES last.
  * SHEET-02 (Alex, 2026-11-29 — "it should be start date, start time, end date, end time"; "not sure that mins logged, mins planned is honestly needed"): TWENTY-SIX — DATE, START and END are START DATE, START TIME and END TIME, END DATE between them; RECURRING · FREQUENCY after LOCATION; PLANNED MIN · LOGGED MIN gone.
  */
-export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY', 'WENT', 'STARS', 'COA', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES'] as const; // PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG · VIA-01 (2026-11-30): BOOKED VIA · BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET
+export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY', 'WENT', 'STARS', 'COA', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES', 'WHAT'] as const; // RECWHAT-01 (2026-12-05): WHAT after NOTES, the last · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG · VIA-01 (2026-11-30): BOOKED VIA · BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET
 /** The money columns — right-aligned in the table. */
 export const MONEY_HEAD_WORDS = ['BUDGET', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH'] as const; // SHEET-03 (2026-11-29): DAILY COST, a money column
 export const PERIOD_WORDS: Readonly<Record<PeriodKind, string>> = { month: 'Month', week: 'Week', day: 'Day', all: 'All' };
@@ -2103,6 +2112,7 @@ export const LEDGER_CSV: Readonly<Record<LedgerColumn, (row: LedgerSheetRow) => 
   // TIMESHEET-04b (2026-11-27): DESCRIPTION is what the cell prints (descriptionOf — a plan row's planned items, a recorded row's note); NOTES the record's notes.
   description: (row) => descriptionOf(row) ?? '',
   notes: (row) => row.notes ?? '',
+  what: (row) => row.what ?? '', // RECWHAT-01 (2026-12-05): the record's what, as NOTES stands — '' for none
 };
 /**
  * IDIOM-01 (Alex, 2026-10-24): THE LEDGER'S SPEC for the shared idiom (src/lib/table/columns.ts TableColumn) — the columns (twenty-six since SHEET-02; twenty-five since COALEVELS-01; twenty-three since TIMESHEET-04b; twenty-one since TIMESHEET-01, over the sheet's rows; eighteen since TIME-03, sixteen until then) in the
@@ -2143,7 +2153,7 @@ export function ledgerCsv(rows: readonly LedgerSheetRow[]): string {
 // stops at its step and is said by name; nothing is retried, nothing is rolled
 // back — what was written is said as written.
 
-export const EXPENSE_FIELDS = ['day', 'time', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'via', 'viaTag', 'why', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes'] as const; // PLANWHY-01 (Alex, 2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — twenty-five · VIA-01 (Alex, 2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — twenty-four · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME — twenty-two, the row's own place · SHEET-03 (2026-11-29): COVERS FROM and COVERS TO after BUDGET — nineteen · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME — fifteen; PART 3: RECURRING and FREQUENCY after LOCATION — seventeen · COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then. SHEET-02 (2026-11-29): fourteen — LOGGED MIN left with its column
+export const EXPENSE_FIELDS = ['day', 'time', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'coa', 'book', 'name', 'note', 'vendor', 'tag', 'via', 'viaTag', 'why', 'stars', 'amount', 'coversFrom', 'coversTo', 'actual', 'notes', 'what'] as const; // RECWHAT-01 (Alex, 2026-12-05): WHAT after NOTES — twenty-six: the new record's what, a box of its own · PLANWHY-01 (Alex, 2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — twenty-five · VIA-01 (Alex, 2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — twenty-four · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME — twenty-two, the row's own place · SHEET-03 (2026-11-29): COVERS FROM and COVERS TO after BUDGET — nineteen · SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME — fifteen; PART 3: RECURRING and FREQUENCY after LOCATION — seventeen · COALEVELS-01 (2026-11-27): LOCATION after the book — ten boxes until then. SHEET-01 (2026-11-28): fifteen, in the sheet's order — END, INSTAGRAM TAG, LOGGED MIN and NOTES joined; eleven until then. SHEET-02 (2026-11-29): fourteen — LOGGED MIN left with its column
 export type ExpenseField = (typeof EXPENSE_FIELDS)[number];
 
 /** The form's draft — every box a string; vendorId '' and vendorName '' mean no vendor. */
@@ -2165,6 +2175,8 @@ export interface ExpenseDraft {
   readonly end: string;
   readonly tag: string;
   readonly notes: string;
+  /** RECWHAT-01 (2026-12-05): WHAT — what got done there, the new record's; blank for none. */
+  readonly what: string;
   /** SHEET-02 (2026-11-29) (PART 2): END DATE ('YYYY-MM-DD') — blank for its START DATE. */
   readonly endDate: string;
   /** SHEET-02 (2026-11-29) (PART 3): RECURRING — one-time (its box's first word) or recurring; and FREQUENCY, the box's pick (frequencyPickRule) — blank on a one-time row. */
@@ -2184,7 +2196,7 @@ export interface ExpenseDraft {
   /** PLANWHY-01 (Alex, 2026-12-04): WHY — why the place was picked, one line; blank for none. It goes with the row's VENDOR (readPlanWhy reads it). */
   readonly why: string;
 }
-export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '', endDate: '', recurring: ONE_TIME_WORDS, frequency: '', coversFrom: '', coversTo: '', city: '', region: '', country: '', viaId: '', viaName: '', viaTag: '', why: '' }; // PLANWHY-01 (2026-12-04): and WHY, empty to start · ROWPLACE-01 (2026-11-30): the three place boxes, empty to start · VIA-01 (2026-11-30): and BOOKED VIA with its tag
+export const EMPTY_EXPENSE: ExpenseDraft = { day: '', time: '', name: '', amount: '', coa: '', book: '', location: '', vendorId: '', vendorName: '', actual: '', stars: '', note: '', end: '', tag: '', notes: '', endDate: '', recurring: ONE_TIME_WORDS, frequency: '', coversFrom: '', coversTo: '', city: '', region: '', country: '', viaId: '', viaName: '', viaTag: '', why: '', what: '' }; // RECWHAT-01 (2026-12-05): and WHAT, empty to start · PLANWHY-01 (2026-12-04): and WHY, empty to start · ROWPLACE-01 (2026-11-30): the three place boxes, empty to start · VIA-01 (2026-11-30): and BOOKED VIA with its tag
 
 export type ExpenseVendor = { readonly kind: 'none' } | { readonly kind: 'existing'; readonly id: string } | { readonly kind: 'new'; readonly name: string };
 
@@ -2224,6 +2236,8 @@ export interface ExpenseValues {
   readonly why: string | null;
   /** SHEET-01: the record's NOTES, trimmed, or null. SHEET-02 (2026-11-29): its LOGGED MIN stood below — gone with its column. */
   readonly notes: string | null;
+  /** RECWHAT-01 (2026-12-05): the record's WHAT — what got done there — trimmed, or null. */
+  readonly what: string | null;
   /** SHEET-02 (2026-11-29) (PART 2): the day the one-off ends ('YYYY-MM-DD') — its START DATE when END DATE was left blank, else the later day typed. RECUR-01 (2026-11-30): on a recurring row, its START DATE — the day its END TIME is read on; its last day is `until`. */
   readonly endDate: string;
   /** SHEET-02 (2026-11-29) (PART 3): a recurring row's rule — FREQUENCY compiled at the row's clock and day (frequencyRuleOf); null on a one-time row. */
@@ -2252,7 +2266,7 @@ const refuseExpense = (field: ExpenseField, message: string): ExpenseInputResult
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /** LEDGER-04 (Alex, 2026-10-20): the stop's name is the SUB ACCOUNT NAME and the note the DESCRIPTION — the ledger's own heads; the fields keep their names. COALEVELS-01 (Alex, 2026-11-27): THE FORM SAYS THE SHEET'S WORDS — the name is the TYPE, the account the CATEGORY, the book the ENTITY, the note the ITEMS, and the new box the LOCATION: each the column's own head word (headWordOf), so every sentence built from them follows. 'SUB ACCOUNT NAME', 'COA', 'BOOK' and 'DESCRIPTION', typed here, until then. */
-export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), endDate: headWordOf('endDate'), end: headWordOf('end'), city: headWordOf('city'), region: headWordOf('region'), country: headWordOf('country'), location: headWordOf('location'), recurring: headWordOf('recurring'), frequency: headWordOf('frequency'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), via: headWordOf('bookedVia'), viaTag: headWordOf('bookedViaTag'), why: headWordOf('why'), stars: headWordOf('stars'), amount: headWordOf('budget'), coversFrom: headWordOf('coversFrom'), coversTo: headWordOf('coversTo'), actual: headWordOf('actual'), notes: headWordOf('notes') }; // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY by theirs · SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
+export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = { day: headWordOf('date'), time: headWordOf('start'), endDate: headWordOf('endDate'), end: headWordOf('end'), city: headWordOf('city'), region: headWordOf('region'), country: headWordOf('country'), location: headWordOf('location'), recurring: headWordOf('recurring'), frequency: headWordOf('frequency'), coa: headWordOf('accountName'), book: headWordOf('book'), name: headWordOf('subAccountName'), note: headWordOf('description'), vendor: headWordOf('vendor'), tag: headWordOf('instagramTag'), via: headWordOf('bookedVia'), viaTag: headWordOf('bookedViaTag'), why: headWordOf('why'), stars: headWordOf('stars'), amount: headWordOf('budget'), coversFrom: headWordOf('coversFrom'), coversTo: headWordOf('coversTo'), actual: headWordOf('actual'), notes: headWordOf('notes'), what: headWordOf('what') }; // RECWHAT-01 (2026-12-05): WHAT by its own · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY by theirs · SHEET-01 (Alex, 2026-11-28): EVERY BOX BY ITS COLUMN'S OWN HEAD WORD — DATE, START, END, … NOTES; DAY, TIME, AMOUNT, VENDOR, ACTUAL and STARS typed until then
 /** COALEVELS-01 (2026-11-27): the Location's choices, for the form that asks it — the rule file's own (locationClass.ts), read here so the form names one home for its words. */
 export { LOCATION_CLASSES, LOCATION_WORDS } from '@/lib/operations/locationClass';
 /** COALEVELS-01 (2026-11-27): the LOCATION box's first choice — none: the stop says no Location. The sheet's own marker for a blank. */
@@ -2304,7 +2318,7 @@ export const ACTUAL_RANGE_WORDS = `${EXPENSE_FIELD_WORDS.actual} is at most ${fo
 /** DESCRIPTION holding a control character or a surrogate half with no partner — both forms. */
 export const NOTE_CONTROL_WORDS = `${EXPENSE_FIELD_WORDS.note} holds a control character — type it again without it`;
 /** A box of the record, typed in "+ expense" for a stop still ahead. */
-export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come`; // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too
+export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes' | 'what'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come`; // RECWHAT-01 (2026-12-05): WHAT too, in the same words with its own name · SHEET-01 (2026-11-28): NOTES and LOGGED MIN too
 
 // ── PASTE-03 (Alex, 2026-11-28): A STOP WITH NO TIME IS A CHARGE ON ITS DATE ──
 //
@@ -2317,7 +2331,7 @@ export const aheadFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): s
 // are each refused by name before that box's own reading (chargeFieldWords), and the form never asks the record (ExpenseForm.tsx —
 // the step is said as 'charge'). Its vendor is planned as any stop's. A typed TIME is read as it was.
 /** A box of the record, typed in "+ expense" with no TIME — a charge on its date. */
-export const chargeFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and with no ${EXPENSE_FIELD_WORDS.time} this is a charge on its date — it takes no record; give it a ${EXPENSE_FIELD_WORDS.time}, or leave this blank`; // SHEET-01 (2026-11-28): NOTES and LOGGED MIN too, and the box named by its word — START; TIME until then
+export const chargeFieldWords = (field: 'actual' | 'stars' | 'note' | 'notes' | 'what'): string => `${EXPENSE_FIELD_WORDS[field]} is the record's, and with no ${EXPENSE_FIELD_WORDS.time} this is a charge on its date — it takes no record; give it a ${EXPENSE_FIELD_WORDS.time}, or leave this blank`; // RECWHAT-01 (2026-12-05): WHAT too · SHEET-01 (2026-11-28): NOTES and LOGGED MIN too, and the box named by its word — START; TIME until then
 /** SHEET-04 (Alex, 2026-11-30): ITEMS typed on a stop that takes no record — a charge, or a stop still ahead — with no VENDOR to keep them with. It reads "ITEMS on a stop that takes no record are its planned items, kept with its VENDOR — name a VENDOR, or leave ITEMS blank". */
 export const ITEMS_PLANNED_NO_VENDOR_WORDS = `${EXPENSE_FIELD_WORDS.note} on a stop that takes no record are its planned items, kept with its ${EXPENSE_FIELD_WORDS.vendor} — name a ${EXPENSE_FIELD_WORDS.vendor}, or leave ${EXPENSE_FIELD_WORDS.note} blank`;
 
@@ -2521,13 +2535,19 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
   if (notes !== '' && ahead) return refuseExpense('notes', aheadFieldWords('notes'));
   if (holdsControl(notes)) return refuseExpense('notes', NOTES_CONTROL_WORDS);
   if (notes.length > NOTES_MAX) return refuseExpense('notes', NOTES_LONG_WORDS);
+  // RECWHAT-01 (Alex, 2026-12-05): WHAT, after NOTES and by NOTES' own reading — the record's: refused for a charge and for a stop ahead; then controls, then length.
+  const what = draft.what.trim().replace(/\s+/g, ' ');
+  if (what !== '' && allDay) return refuseExpense('what', chargeFieldWords('what'));
+  if (what !== '' && ahead) return refuseExpense('what', aheadFieldWords('what'));
+  if (holdsControl(what)) return refuseExpense('what', WHAT_CONTROL_WORDS);
+  if (what.length > WHAT_MAX) return refuseExpense('what', WHAT_LONG_WORDS);
   // SHEET-02 (2026-11-29): LOGGED MIN was read here — the record's minutes, refused for a charge and for a stop ahead — until it left with its column.
   return {
     ok: true,
     value: {
       day: draft.day, time: allDay ? '' : draft.time, allDay, zone, instant: instant.toISOString(),
       name, amount: share === null ? amount : csvMoney(share.each), coa, bookId: draft.book, location: location.value, vendor, actualCents, rating, note: allDay || ahead || note === '' ? null : note, items, ahead, // SHEET-04 (2026-11-30): a stop that takes no record holds no record's note — its ITEMS are `items` · RECUR-02 (2026-12-01): within its COVERS, the day's share
-      minutes, tag, via, viaTag, why, notes: notes === '' ? null : notes, endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until: share === null ? until : coversTo, share, lineItems, // ITEMS-01 (2026-12-01): a recurring row's ITEMS, its line's · ROWPLACE-01 (2026-11-30): the row's own place, or none · RECUR-01 (2026-11-30): a recurring row's endDate its START DATE, its last day `until` · RECUR-02 (2026-12-01): within its COVERS, its last day COVERS TO, and its share
+      minutes, tag, via, viaTag, why, notes: notes === '' ? null : notes, what: what === '' ? null : what, endDate: rule === null ? endDate : draft.day, rule, covers, place: place.kind === 'place' ? place.place : null, until: share === null ? until : coversTo, share, lineItems, // ITEMS-01 (2026-12-01): a recurring row's ITEMS, its line's · ROWPLACE-01 (2026-11-30): the row's own place, or none · RECUR-01 (2026-11-30): a recurring row's endDate its START DATE, its last day `until` · RECUR-02 (2026-12-01): within its COVERS, its last day COVERS TO, and its share
     },
   };
 }
@@ -2562,9 +2582,9 @@ const planEndTime = (v: ExpenseValues): string => {
 export const vendorBody = (v: ExpenseValues, lineId: string, vendorId: string, viaId: string | null): { readonly kind: 'routine_line'; readonly id: string; readonly instant: string; readonly vendorId: string; readonly items?: string; readonly bookedViaId?: string; readonly why?: string } =>
   ({ kind: 'routine_line', id: lineId, instant: v.instant, vendorId, ...(v.items === null ? {} : { items: v.items }), ...(viaId === null ? {} : { bookedViaId: viaId }), ...(v.why === null ? {} : { why: v.why }) }); // VIA-01 (2026-11-30): and the booked via — the one write carries both; none, no key · PLANWHY-01 (2026-12-04): and the why — the same one write; none, no key
 
-/** The stops POST's body: the line's record at its occurrence — done at the stop's own instant, the actual, the stars, the note. TIMESHEET-04b (2026-11-27): it SAYS its notes — null: "+ expense" has no NOTES box. SHEET-01 (2026-11-28): it has — NOTES and LOGGED MIN ride the record. SHEET-02 (2026-11-29): LOGGED MIN left the sheet — the record says none (null); its form still writes it. */
+/** The stops POST's body: the line's record at its occurrence — done at the stop's own instant, the actual, the stars, the note. TIMESHEET-04b (2026-11-27): it SAYS its notes — null: "+ expense" has no NOTES box. SHEET-01 (2026-11-28): it has — NOTES and LOGGED MIN ride the record. SHEET-02 (2026-11-29): LOGGED MIN left the sheet — the record says none (null); its form still writes it. RECWHAT-01 (Alex, 2026-12-05): it SAYS its what — the WHAT its box holds, null for none: this record is new, so there is no held what to keep. */
 export const recordBody = (v: ExpenseValues, lineId: string): StopBody =>
-  ({ kind: 'routine_line', id: lineId, instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: v.actualCents, rating: v.rating, note: v.note, notes: v.notes, actual_minutes: null });
+  ({ kind: 'routine_line', id: lineId, instant: v.instant, outcome: 'done', done_at: v.instant, actual_cents: v.actualCents, rating: v.rating, note: v.note, notes: v.notes, what: v.what, actual_minutes: null });
 
 // The outcome: one line per step, each said by name.
 export const EXPENSE_STEPS = ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record'] as const; // VIA-01 (2026-11-30): nine — the booked via added to the book after the vendor, its tag after the vendor's · ROWPLACE-01 (2026-11-30): seven — the row writes no trip ('trip' first until then) · SHEET-01 (2026-11-28): eight — the trip first, END's minutes after the line, the tag after the vendor; five until then
@@ -2701,8 +2721,8 @@ export const VENDOR_NO_ID_WORDS = 'the vendor came back without its id';
 // setStopRecord, clearStopRecord) and the stops route stays the authority — a
 // refusal of its own is shown in its own words.
 
-/** The form's boxes, in the order they stand — the order the rule reads them in. TIMESHEET-04b (2026-11-27): NOTES last, after DESCRIPTION (five until then). */
-export const RECORD_FIELDS = ['went', 'actual', 'stars', 'minutes', 'note', 'notes'] as const;
+/** The form's boxes, in the order they stand — the order the rule reads them in. TIMESHEET-04b (2026-11-27): NOTES last, after DESCRIPTION (five until then). RECWHAT-01 (Alex, 2026-12-05): WHAT last, after NOTES — seven. */
+export const RECORD_FIELDS = ['went', 'actual', 'stars', 'minutes', 'note', 'notes', 'what'] as const;
 export type RecordField = (typeof RECORD_FIELDS)[number];
 /** went | skipped — the WENT column's own two words for a record. */
 export type RecordWent = typeof WENT_WORD | typeof SKIPPED_WORD;
@@ -2716,15 +2736,19 @@ export interface RecordDraft {
   readonly note: string;
   /** TIMESHEET-04b (2026-11-27): the NOTES box. */
   readonly notes: string;
+  /** RECWHAT-01 (2026-12-05): the WHAT box — what got done there. */
+  readonly what: string;
 }
 
 /**
  * The draft a form opens with. From the held record: its outcome, its dollars (csv.ts csvMoney — two decimals from the integer
  * cents, so centsOf reads them back to the same cents), its stars, its minutes, its note. With none: went, every box blank.
  * TIMESHEET-04b (2026-11-27): and its notes — '' with none.
+ * RECWHAT-01 (Alex, 2026-12-05): and its what — the held record's, '' with none. Every draft this file builds for a row starts here (rowDraftOf,
+ * recordCellDraft), so a NOTES, STARS, ACTUAL or WENT cell saved on a row sends the what its record holds: a record is written whole.
  */
 export function recordDraftOf(held: StopRecordRow | null): RecordDraft {
-  if (held === null) return { went: WENT_WORD, actual: '', stars: '', minutes: '', note: '', notes: '' };
+  if (held === null) return { went: WENT_WORD, actual: '', stars: '', minutes: '', note: '', notes: '', what: '' };
   return {
     went: held.outcome === 'skipped' ? SKIPPED_WORD : WENT_WORD,
     actual: csvMoney(held.actual_cents),
@@ -2732,6 +2756,7 @@ export function recordDraftOf(held: StopRecordRow | null): RecordDraft {
     minutes: held.actual_minutes === null ? '' : String(held.actual_minutes),
     note: held.note === null ? '' : held.note,
     notes: held.notes === null ? '' : held.notes,
+    what: held.what === null ? '' : held.what,
   };
 }
 
@@ -2759,6 +2784,9 @@ export const NOTE_LONG_WORDS = `${EXPENSE_FIELD_WORDS.note} is at most ${NOTE_MA
 /** TIMESHEET-04b (2026-11-27): the NOTES box's two refusals, each named by the column's own head word (stopRecord.ts NOTES_MAX, holdsControl — the route's). */
 export const NOTES_LONG_WORDS = `${headWordOf('notes')} is at most ${NOTES_MAX} characters`;
 export const NOTES_CONTROL_WORDS = `${headWordOf('notes')} holds a control character — type it again without it`;
+/** RECWHAT-01 (Alex, 2026-12-05): the WHAT box's two refusals, each named by the column's own head word (stopRecord.ts WHAT_MAX, holdsControl — the route's) — NOTES' two, in the same words with its own name. */
+export const WHAT_LONG_WORDS = `${headWordOf('what')} is at most ${WHAT_MAX} characters`;
+export const WHAT_CONTROL_WORDS = `${headWordOf('what')} holds a control character — type it again without it`;
 
 /**
  * THE ONE RULE FOR WHAT THE RECORD FORM IS GIVEN (ruling C) — the boxes read in their order, the first bad one named, nothing filled
@@ -2774,6 +2802,9 @@ export const NOTES_CONTROL_WORDS = `${headWordOf('notes')} holds a control chara
  *   TIMESHEET-04b (Alex, 2026-11-27) — NOTES, read after DESCRIPTION: trimmed, spaces collapsed; without a control character
  * (holdsControl), then at most NOTES_MAX characters — the stops rule's own order; blank → null. NEVER REQUIRED, went or skipped: a
  * skip's reason is still its DESCRIPTION. The body says its notes.
+ * RECWHAT-01 (Alex, 2026-12-05) — WHAT, read after NOTES by NOTES' own reading: trimmed, spaces collapsed; without a control character,
+ * then at most WHAT_MAX characters; blank → null. NEVER REQUIRED, went or skipped. The body says its what — the draft's, which opens
+ * holding the held record's (recordDraftOf), so a save of any other box sends the what the record holds.
  */
 export function recordInput(draft: RecordDraft, address: LedgerAddress, given: Pick<LedgerRecordingTaken, 'plannedAt' | 'held'>, now: Date): RecordInputResult {
   let doneAt: string | null = null;
@@ -2817,9 +2848,13 @@ export function recordInput(draft: RecordDraft, address: LedgerAddress, given: P
   const notes = draft.notes.trim().replace(/\s+/g, ' ');
   if (holdsControl(notes)) return refuseRecord('notes', NOTES_CONTROL_WORDS);
   if (notes.length > NOTES_MAX) return refuseRecord('notes', NOTES_LONG_WORDS);
+  // RECWHAT-01 (2026-12-05): WHAT after NOTES — NOTES' own reading, on the same trimmed and collapsed text: controls, then length. Never required.
+  const what = draft.what.trim().replace(/\s+/g, ' ');
+  if (holdsControl(what)) return refuseRecord('what', WHAT_CONTROL_WORDS);
+  if (what.length > WHAT_MAX) return refuseRecord('what', WHAT_LONG_WORDS);
   return {
     ok: true,
-    body: { kind: address.kind, id: address.id, instant: address.instant, outcome: draft.went === SKIPPED_WORD ? 'skipped' : 'done', done_at: doneAt, actual_cents: actualCents, rating, note: note === '' ? null : note, notes: notes === '' ? null : notes, actual_minutes: actualMinutes },
+    body: { kind: address.kind, id: address.id, instant: address.instant, outcome: draft.went === SKIPPED_WORD ? 'skipped' : 'done', done_at: doneAt, actual_cents: actualCents, rating, note: note === '' ? null : note, notes: notes === '' ? null : notes, what: what === '' ? null : what, actual_minutes: actualMinutes },
   };
 }
 
@@ -2833,7 +2868,7 @@ export const SKIP_REASON_PLACEHOLDER_WORDS = 'why — required';
 /** The STARS box's title — the rubric (stopRecord.ts RATING_WORDS), five to one, so a star typed here means what it means on the card. */
 export const STARS_RUBRIC_WORDS = ([5, 4, 3, 2, 1] as const).map((n) => `${n} — ${RATING_WORDS[n]}`).join(' · ');
 /** The form's labels: a column's own head word, or the "+ expense" form's — no second word for a thing the table already names. */
-export const RECORD_FIELD_WORDS: Readonly<Record<RecordField, string>> = { went: headWordOf('went'), actual: EXPENSE_FIELD_WORDS.actual, stars: EXPENSE_FIELD_WORDS.stars, minutes: LOGGED_MIN_WORDS, note: EXPENSE_FIELD_WORDS.note, notes: headWordOf('notes') };
+export const RECORD_FIELD_WORDS: Readonly<Record<RecordField, string>> = { went: headWordOf('went'), actual: EXPENSE_FIELD_WORDS.actual, stars: EXPENSE_FIELD_WORDS.stars, minutes: LOGGED_MIN_WORDS, note: EXPENSE_FIELD_WORDS.note, notes: headWordOf('notes'), what: headWordOf('what') }; // RECWHAT-01 (2026-12-05): WHAT by its column's own head word
 
 // ── LEDGER-03 (Alex, 2026-10-19): THE PICKER'S WORDS — LINK-01's list, on the row ──
 //
@@ -2866,14 +2901,14 @@ export const postingDateWords = (date: string | null): string => (date === null 
 // blank row's own (ledger/ColumnBox.tsx) — on any row of the sheet, and saves where its value lives: LedgerSection.tsx is the frame (the open
 // cell, its keys, the line beneath it), ledger/cellSaves.ts the writes. Here: the columns he types, and why each other column never opens;
 // whether a typed cell opens on a row, by the row's entries in `recording` and `editing` — the record's cells (WENT, STARS, LOGGED MIN, ACTUAL,
-// NOTES, and ITEMS on a row whose record is held) open on a row that takes a record; the text a box opens with; the record's draft with one
+// NOTES, WHAT since RECWHAT-01 (2026-12-05), and ITEMS on a row whose record is held) open on a row that takes a record; the text a box opens with; the record's draft with one
 // box replaced, for the record form's own rule (recordInput) and its one writer; and the words. Every word the frame says is here. Placed
 // above the TIMEWIDE-01 block, so its constant stays this file's last line and no cited line moves.
 //   EDIT-02 (Alex, 2026-11-28): "they should all be able to be edited, eccept for formula driven cells". EVERY column but the six worked out
 // (DAY, PLANNED MIN, COA, VARIANCE, UNDER / OVER, and MATCH — its "link") opens as its box on EVERY row. A cell whose save would be refused
 // whatever is typed says why on its line as it opens, and Enter is refused in those words — a box never opens to fail silently.
 /** The columns he types, in the sheet's order — every column but the six worked out; a cell of one opens as its box on every row. EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined (fourteen until then). SHEET-02 (2026-11-29): LOGGED MIN left with its column — eighteen; END DATE, RECURRING and FREQUENCY are worked out until they open. */
-export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes'] as const satisfies readonly LedgerColumn[]; // PLANWHY-01 (2026-12-04): WHY, typed as ITEMS is, after BOOKED VIA INSTAGRAM TAG — twenty-six · VIA-01 (2026-11-30): BOOKED VIA and its tag, typed as VENDOR and INSTAGRAM TAG are, after them · // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — typed on a one-off, one box holding both
+export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes', 'what'] as const satisfies readonly LedgerColumn[]; // RECWHAT-01 (Alex, 2026-12-05): WHAT, typed as NOTES is, after it — twenty-seven, so Tab walks from NOTES into it · PLANWHY-01 (2026-12-04): WHY, typed as ITEMS is, after BOOKED VIA INSTAGRAM TAG — twenty-six · VIA-01 (2026-11-30): BOOKED VIA and its tag, typed as VENDOR and INSTAGRAM TAG are, after them · // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — typed on a one-off, one box holding both
 export type TypedColumn = (typeof TYPED_COLUMNS)[number];
 export const isTypedColumn = (column: LedgerColumn): column is TypedColumn => (TYPED_COLUMNS as readonly LedgerColumn[]).includes(column);
 /** Why each column that never opens never does — said on hover, in its cell's title. EDIT-02 (2026-11-28): the six worked out alone (eleven until then). SHEET-02 (2026-11-29): PLANNED MIN gone; END DATE, RECURRING and FREQUENCY worked out — eight; PART 2: END DATE typed on a one-off — seven; PART 3: RECURRING and FREQUENCY typed on a one-off — five. */
@@ -2887,7 +2922,7 @@ export const NEVER_OPENS_WORDS: Readonly<Record<Exclude<LedgerColumn, TypedColum
   underOver: `worked out from the sign of ${headWordOf('variance')}`,
 };
 /** The record's cells — each through the record form's one rule and writer. ITEMS is one of them on a row whose record is held: the record's note. */
-export const RECORD_CELLS = ['went', 'stars', 'actual', 'notes'] as const satisfies readonly TypedColumn[]; // SHEET-02 (2026-11-29): LOGGED MIN left with its column
+export const RECORD_CELLS = ['went', 'stars', 'actual', 'notes', 'what'] as const satisfies readonly TypedColumn[]; // RECWHAT-01 (Alex, 2026-12-05): WHAT is a record's cell — five; it opens, refuses and saves as NOTES does on every kind of row · SHEET-02 (2026-11-29): LOGGED MIN left with its column
 /** EDIT-02 (2026-11-28): a typed cell opens on every row — with the refusal its save meets whatever is typed, said on its line as it opens; null: it saves what is typed (whether it opened, and why not, until then). */
 export type CellOpen = { readonly refusal: string | null };
 /** The cell is the record's on this row: a record cell, or ITEMS on a row whose record is held (the record's note). Else it is the plan's or its vendor's. */
@@ -2960,6 +2995,7 @@ export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: Led
     case 'coversFrom': case 'coversTo': return row.covers === null ? '' : coversPickText(row.covers); // SHEET-03 (2026-11-29): one box holding both days
     case 'actual': return csvMoney(row.actualCents);
     case 'notes': return row.notes ?? '';
+    case 'what': return row.what ?? ''; // RECWHAT-01 (2026-12-05): the row's what, '' for none
     default: { const none: never = column; throw new Error(`ledger: no box text for the column ${String(none)}`); }
   }
 }
@@ -2977,6 +3013,7 @@ export function recordCellDraft(row: LedgerSheetRow, held: StopRecordRow | null,
     case 'stars': return { ...draft, stars: text };
     case 'actual': return { ...draft, actual: text };
     case 'notes': return { ...draft, notes: text };
+    case 'what': return { ...draft, what: text }; // RECWHAT-01 (2026-12-05): the WHAT cell's text in its box — every other box as the held record has it
     case 'description': return { ...draft, note: text };
     default: throw new Error(`ledger: ${headWordOf(column)} is no box of the record`);
   }
@@ -3796,4 +3833,5 @@ export function totalBudgetOf(shown: readonly LedgerSheetRow[], bookings: readon
 // themselves whole in their title (the section sets it). Three variants until then.
 //   PLANWHY-01 (Alex, 2026-12-04 — his answer in the session: one line, cut at 16rem): FIVE cells are cut now — WHY, the fifth, after the vendor's, at
 // 16rem with an ellipsis, said whole in its title as the four are; every body cell is still ONE line. Forty-six classes; forty-four until then.
-export const LEDGER_TABLE_CLASS = 'min-w-[96rem] [&_th]:whitespace-normal [&_th]:px-1.5 [&_th]:py-1 [&_th]:align-bottom [&_td]:px-1.5 [&_td[data-ledger-cell]]:py-0.5 [&_td[data-ledger-cell]]:align-middle [&_td[data-ledger-cell]]:whitespace-nowrap [&_th]:border-l [&_th]:border-border [&_td]:border-l [&_td]:border-border [&_th:first-child]:border-l-0 [&_td:first-child]:border-l-0 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-bg-row [&_thead_th]:shadow-[inset_0_-1px_0_rgb(var(--ts-border))] [&_tfoot_th]:sticky [&_tfoot_th]:bottom-0 [&_tfoot_th]:bg-bg-row [&_tfoot_th]:py-0.5 [&_tfoot_th]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tfoot_td]:sticky [&_tfoot_td]:bottom-0 [&_tfoot_td]:bg-bg-row [&_tfoot_td]:py-0.5 [&_tfoot_td]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tr[data-ledger-row]:hover]:bg-bg-row [&_[data-ledger-pill]]:px-1.5 [&_[data-ledger-pill]]:py-0 [&_td[data-ledger-cell]_button]:px-1 [&_td[data-ledger-cell]_button]:py-0 [&_td[data-ledger-cell]_button]:leading-[14px] [&_td[data-ledger-cell=sub-account-name]]:max-w-[12rem] [&_td[data-ledger-cell=sub-account-name]]:truncate [&_td[data-ledger-cell=description]]:max-w-[16rem] [&_td[data-ledger-cell=description]]:truncate [&_td[data-ledger-cell=vendor]]:max-w-[11rem] [&_td[data-ledger-cell=vendor]]:truncate [&_td[data-ledger-cell=why]]:max-w-[16rem] [&_td[data-ledger-cell=why]]:truncate [&_td[data-ledger-cell=notes]]:max-w-[14rem] [&_td[data-ledger-cell=notes]]:truncate';
+//   RECWHAT-01 (Alex, 2026-12-05): SIX cells are cut now — WHAT, the sixth and the last, cut as NOTES is (14rem, an ellipsis) and said whole in its title. Forty-eight classes; forty-six until then.
+export const LEDGER_TABLE_CLASS = 'min-w-[96rem] [&_th]:whitespace-normal [&_th]:px-1.5 [&_th]:py-1 [&_th]:align-bottom [&_td]:px-1.5 [&_td[data-ledger-cell]]:py-0.5 [&_td[data-ledger-cell]]:align-middle [&_td[data-ledger-cell]]:whitespace-nowrap [&_th]:border-l [&_th]:border-border [&_td]:border-l [&_td]:border-border [&_th:first-child]:border-l-0 [&_td:first-child]:border-l-0 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-bg-row [&_thead_th]:shadow-[inset_0_-1px_0_rgb(var(--ts-border))] [&_tfoot_th]:sticky [&_tfoot_th]:bottom-0 [&_tfoot_th]:bg-bg-row [&_tfoot_th]:py-0.5 [&_tfoot_th]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tfoot_td]:sticky [&_tfoot_td]:bottom-0 [&_tfoot_td]:bg-bg-row [&_tfoot_td]:py-0.5 [&_tfoot_td]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tr[data-ledger-row]:hover]:bg-bg-row [&_[data-ledger-pill]]:px-1.5 [&_[data-ledger-pill]]:py-0 [&_td[data-ledger-cell]_button]:px-1 [&_td[data-ledger-cell]_button]:py-0 [&_td[data-ledger-cell]_button]:leading-[14px] [&_td[data-ledger-cell=sub-account-name]]:max-w-[12rem] [&_td[data-ledger-cell=sub-account-name]]:truncate [&_td[data-ledger-cell=description]]:max-w-[16rem] [&_td[data-ledger-cell=description]]:truncate [&_td[data-ledger-cell=vendor]]:max-w-[11rem] [&_td[data-ledger-cell=vendor]]:truncate [&_td[data-ledger-cell=why]]:max-w-[16rem] [&_td[data-ledger-cell=why]]:truncate [&_td[data-ledger-cell=notes]]:max-w-[14rem] [&_td[data-ledger-cell=notes]]:truncate [&_td[data-ledger-cell=what]]:max-w-[14rem] [&_td[data-ledger-cell=what]]:truncate';

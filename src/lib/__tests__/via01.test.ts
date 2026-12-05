@@ -72,8 +72,8 @@ const handlerOf = (src: string, method: string): string => {
 
 test('P1-V1 the migration: booked_via_id UUID, nullable — a foreign key to the vendor list ON DELETE RESTRICT (as vendor_id), a CHECK that it is never the row’s own vendor_id, an index; no default, no backfill, no trigger touched; the newest migration, after ITEMS-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (PLANWHY-01 followed)'); // PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
-  assert.equal(dirs[dirs.length - 3], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // PLANWHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
+  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (PLANWHY-01, then RECWHAT-01, followed)'); // RECWHAT-01 (2026-12-05): its migration, 20261205120000_recwhat_01_record_what, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (PLANWHY-01 followed)', until then. PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 4], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // RECWHAT-01 (2026-12-05): `dirs[dirs.length - 3]` until then. PLANWHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   inOrder(sql, [
     'ALTER TABLE "planned_item_vendors" ADD COLUMN "booked_via_id" UUID;',
@@ -420,7 +420,7 @@ test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id
   assert.deepEqual(nightOf(direct, TUE).plan.vendor, { id: 'v-harbor', name: 'Harbor Hostel', every: true, via: null });
   // A recorded night: its line's vendor row's, at the record's instant.
   const RECORD: LedgerRecordInput = {
-    record: { id: 'r-stay', kind: 'routine_line', target_id: 'stay-line', occurrence_at: nightAt(TUE), outcome: 'done', done_at: nightAt(TUE), actual_cents: 3000, rating: null, note: null, notes: null, actual_minutes: null },
+    record: { id: 'r-stay', kind: 'routine_line', target_id: 'stay-line', occurrence_at: nightAt(TUE), outcome: 'done', done_at: nightAt(TUE), actual_cents: 3000, rating: null, note: null, notes: null, what: null, actual_minutes: null }, // RECWHAT-01 (2026-12-05): and its what — none here
     routineId: 'stay', routineName: 'Harbor Hostel', zone: ZONE, role: 'place', activity: null, timeOfDay: null, durationMinutes: null,
   };
   const held = sheetOf(stayPlan(), [harbor(nightAt(TUE), GULL_VIA)], MIDWEEK, { records: [RECORD] }).sheet.find((r) => r.id === 'r-stay') ?? assert.fail('no recorded row');
@@ -435,12 +435,12 @@ test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id
 // ── PART 2 · V2 THE THIRTY-TWO COLUMNS ───────────────────────────────────────
 
 test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: WHY after them): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
-  assert.equal(LEDGER_COLUMNS.length, 33); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then
+  assert.equal(LEDGER_COLUMNS.length, 34); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then
   const at = LEDGER_COLUMNS.indexOf('instagramTag');
   assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why']); // PLANWHY-01 (2026-12-04): WHY follows them — 'went' until then
   assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
-  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 33, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then
+  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 34, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then // RECWHAT-01 (2026-12-05): 34 — 33 until then
   for (const c of ['bookedVia', 'bookedViaTag'] as const) {
     assert.ok((VALUE_COLUMNS as readonly string[]).includes(c), `${c}: a VALUE column`);
     assert.ok((TYPED_COLUMNS as readonly string[]).includes(c), `${c}: typed`);
@@ -465,7 +465,7 @@ test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: W
   const s = code(SECTION);
   assert.equal(count(s, '<th scope="row" colSpan={LEDGER_COLUMNS.indexOf(\'account\')}'), 1);
   // The section: the two cells on the vendor's line, after the tag's, and nothing else of it moved.
-  assert.equal(linesOf(SECTION).length, 661);
+  assert.equal(linesOf(SECTION).length, 664); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then
   const vendorLine = linesOf(SECTION).find((l) => l.includes('data-ledger-cell="vendor"')) ?? assert.fail('no vendor cell');
   const cells = [...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why']); // PLANWHY-01 (2026-12-04): and WHY's cell on the same line, after them
@@ -570,7 +570,7 @@ test('P2-V3 the cells open in place: BOOKED VIA as VENDOR — one of the book’
 test('P2-V4 "+ expense": BOOKED VIA and its tag are two boxes after INSTAGRAM TAG, in the sheet’s words; read as VENDOR and its tag are, refused by name as the cells — no VENDOR, the VENDOR itself either way round, both picked and typed, a tag with no booked via; the steps in order: the booked via added after the vendor, the ONE vendor write carrying both, its tag after the vendor’s and standing when it carries one; on a recurring row BOOKED VIA goes with its VENDOR, the first day’s', () => {
   const v0 = EXPENSE_FIELDS.indexOf('vendor');
   assert.deepEqual(EXPENSE_FIELDS.slice(v0, v0 + 4), ['vendor', 'tag', 'via', 'viaTag']);
-  assert.equal(EXPENSE_FIELDS.length, 25); // PLANWHY-01 (2026-12-04): twenty-five — WHY after them; 24 until then
+  assert.equal(EXPENSE_FIELDS.length, 26); // PLANWHY-01 (2026-12-04): twenty-five — WHY after them; 24 until then // RECWHAT-01 (2026-12-05): twenty-six — WHAT after NOTES; 25 until then
   assert.deepEqual([EXPENSE_FIELD_WORDS.via, EXPENSE_FIELD_WORDS.viaTag], ['BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG']);
   assert.deepEqual([EMPTY_EXPENSE.viaId, EMPTY_EXPENSE.viaName, EMPTY_EXPENSE.viaTag], ['', '', '']);
   assert.deepEqual([...EXPENSE_STEPS], ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record']);
@@ -620,7 +620,7 @@ test('P2-V4 "+ expense": BOOKED VIA and its tag are two boxes after INSTAGRAM TA
   assert.equal(count(f, "failed('viaTag', viaTagged.words)"), 1);
   assert.equal(count(f, "done.push({ step: 'viaDirectory', state: 'not asked', words: '' })"), 1);
   assert.equal(count(f, "done.push({ step: 'viaTag', state: 'not asked', words: '' })"), 1);
-  assert.equal(linesOf(FORM).length, 307, 'the form keeps its lines — the registry cites :78 and :87');
+  assert.equal(linesOf(FORM).length, 308, 'the form’s lines — the registry cites :78 and :87, both above the new case'); // RECWHAT-01 (2026-12-05): 308 — WHAT's box, a case after NOTES'; 307 until then
 });
 
 // ── PART 2 · V5 THE PASTE ───────────────────────────────────────────────────
@@ -645,7 +645,7 @@ const P_NOW = new Date('2027-06-14T06:00:00.000Z');
 /** Sunday's night at the hostel — a plan row whose vendor for the day stands: Harbor Hostel, booked via Blue Gull Booking. */
 const NIGHT_SUN: LedgerPlanRow = {
   id: null, key: `routine_line:line-night:${atP(SUN, '20:00')}`, address: { kind: 'routine_line', id: 'line-night', instant: atP(SUN, '20:00') }, match: null, day: SUN, time: '20:00',
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', why: null, description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, // PLANWHY-01 (2026-12-04): the row's why — none here
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', why: null, description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // PLANWHY-01 (2026-12-04): the row's why — none here // RECWHAT-01 (2026-12-05): and its what — none here
   cents: 3000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 60, loggedMinutes: null, endDay: SUN, recurring: 'recurring', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS,
 };
 const NIGHT_ENTRY: LedgerRecording = {

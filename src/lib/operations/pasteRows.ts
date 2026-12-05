@@ -963,15 +963,15 @@ const partKey = (part: string | null): string | null => (part === null ? null : 
 const samePlace = (row: PlaceParts, stop: PlaceParts | null): boolean => stop !== null && partKey(row.city) === partKey(stop.city) && partKey(row.region) === partKey(stop.region) && partKey(row.country) === partKey(stop.country);
 
 /** The record form's boxes the paste fills, each under the sheet column it is filled from. It fills no stars and no minutes. COALEVELS-01 (2026-11-27): the NOTES box is filled from the Notes column — the paste filled none until it read one. */
-const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' | 'minutes'>, PasteHead>> = { went: 'Start Date', actual: 'Total (USD)', note: 'Items', notes: 'Notes' };
+const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' | 'minutes' | 'what'>, PasteHead>> = { went: 'Start Date', actual: 'Total (USD)', note: 'Items', notes: 'Notes' }; // RECWHAT-01 (2026-12-05) (1/2): the form's WHAT box is under no column — the paste reads no What yet, and its record's draft says none (below)
 /** "+ expense"'s boxes the paste fills, each under the sheet column it is filled from. It fills no stars. COALEVELS-01 (2026-11-27): the LOCATION box is filled from the Location column. */
-const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' | 'endDate' | 'recurring' | 'frequency' | 'coversFrom' | 'coversTo' | 'city' | 'region' | 'country'>, PasteHead>> = { // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY under no column — the row's place is read from its Trip Name first (tripPlaceOf)
+const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' | 'endDate' | 'recurring' | 'frequency' | 'coversFrom' | 'coversTo' | 'city' | 'region' | 'country' | 'what'>, PasteHead>> = { // RECWHAT-01 (2026-12-05) (1/2): WHAT's box under no column yet, as STARS' is · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY under no column — the row's place is read from its Trip Name first (tripPlaceOf)
   day: 'Start Date', time: 'Start Time', name: 'Type', amount: 'Budget (USD)', coa: 'Category', book: 'Entity', location: 'Location', vendor: 'Vendor', actual: 'Total (USD)', note: 'Items',
   end: 'End Time', tag: 'Instagram Tag', via: 'Booked Via', viaTag: 'Booked Via Instagram Tag', why: 'Why', notes: 'Notes', // PLANWHY-01 (2026-12-04): WHY's box under the Why column — the paste fills it from the row's cell · VIA-01 (2026-11-30): the booked via's two boxes, each under its own column — the paste hands its tag blank (set LAST, as the vendor's) · SHEET-01 (2026-11-28): the rule's three new boxes the paste could fill, each under its own column — it hands them blank; LOGGED MIN it never fills, as STARS
 };
 /** A refusal of the record form's rule, in its own words, under the column its box was filled from. A box the paste never fills is this file's error, thrown by name. */
 function refusedByRecord(field: RecordField, message: string): PastePlacement {
-  if (field === 'stars' || field === 'minutes') throw new Error(`pasteRows: the record's rule refused ${field}, which the paste never fills — ${message}`);
+  if (field === 'stars' || field === 'minutes' || field === 'what') throw new Error(`pasteRows: the record's rule refused ${field}, which the paste never fills — ${message}`); // RECWHAT-01 (2026-12-05) (1/2): WHAT too — its draft says none
   return { kind: 'refused', head: RECORD_HEADS[field], why: message };
 }
 /** SHEET-03 (Alex, 2026-11-29): a booking's boxes the paste fills from its own cells — its BUDGET from its Total (USD), its END DATE and its COVERS from its three. */
@@ -980,7 +980,7 @@ const BOOKING_EXPENSE_HEADS: Readonly<Record<'amount' | 'endDate' | 'coversFrom'
 function refusedByExpense(field: ExpenseField, message: string, booking: boolean): PastePlacement {
   if (booking && (field === 'amount' || field === 'endDate' || field === 'coversFrom' || field === 'coversTo')) return { kind: 'refused', head: BOOKING_EXPENSE_HEADS[field], why: message };
   if (field === 'city' || field === 'region' || field === 'country') throw new Error(`pasteRows: "+ expense"'s rule refused ${field} of a place the row's own place rule had read (tripPlaceOf) — ${message}`); // ROWPLACE-01 (2026-11-30)
-  if (field === 'stars' || field === 'endDate' || field === 'recurring' || field === 'frequency' || field === 'coversFrom' || field === 'coversTo') throw new Error(`pasteRows: "+ expense"'s rule refused ${field}, which the paste never fills — ${message}`); // SHEET-01 (2026-11-28): LOGGED MIN too — SHEET-02 (2026-11-29): it left the rule with its column; END DATE (PART 2), handed blank; RECURRING one-time and FREQUENCY blank (PART 3)
+  if (field === 'stars' || field === 'endDate' || field === 'recurring' || field === 'frequency' || field === 'coversFrom' || field === 'coversTo' || field === 'what') throw new Error(`pasteRows: "+ expense"'s rule refused ${field}, which the paste never fills — ${message}`); // RECWHAT-01 (2026-12-05) (1/2): WHAT too, handed blank · SHEET-01 (2026-11-28): LOGGED MIN too — SHEET-02 (2026-11-29): it left the rule with its column; END DATE (PART 2), handed blank; RECURRING one-time and FREQUENCY blank (PART 3)
   return { kind: 'refused', head: EXPENSE_HEADS[field], why: message };
 }
 
@@ -1178,7 +1178,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
     // form saves a first went. A refusal of that rule refuses the row, in the rule's words, and the row holds no stop.
     let record: PasteRecordBody | null = null;
     if (happened.kind === 'went') {
-      const read = recordInput({ went: WENT_WORD, actual: csvMoney(happened.cents), stars: '', minutes: '', note: happened.items === null ? '' : happened.items, notes: happened.notes === null ? '' : happened.notes }, stop.address, { plannedAt: entry.plannedAt, held: entry.held }, context.now);
+      const read = recordInput({ went: WENT_WORD, actual: csvMoney(happened.cents), stars: '', minutes: '', note: happened.items === null ? '' : happened.items, notes: happened.notes === null ? '' : happened.notes, what: '' }, stop.address, { plannedAt: entry.plannedAt, held: entry.held }, context.now);
       if (!read.ok) return refusedByRecord(read.field, read.message);
       record = read.body;
     }
@@ -1245,7 +1245,7 @@ export function placePaste(paste: Pick<Paste, 'rows'>, picks: Readonly<Record<st
       day: cells.day, time: start === null ? '' : start, name: cells.type, amount: priceCents === null ? '' : csvMoney(priceCents), coa: account.code, book: book.id, location: cells.location === null ? '' : cells.location,
       vendorId: vendor.kind === 'own' ? vendor.id : '', vendorName: vendor.kind === 'new' ? vendor.name : '', viaId: via.kind === 'own' ? via.id : '', viaName: via.kind === 'new' ? via.name : '', // VIA-01 (2026-11-30): the booked via as the vendor
       actual: happened.kind === 'went' ? csvMoney(happened.cents) : '', stars: '', note: happened.kind === 'went' && happened.items !== null ? happened.items : '',
-      end: '', tag: '', viaTag: '', why: cells.whyPicked === null ? '' : cells.whyPicked, notes: '', recurring: 'one-time', frequency: '', // VIA-01 (2026-11-30): the booked via's tag is set LAST, as the vendor's (viaTagOf)
+      end: '', tag: '', viaTag: '', why: cells.whyPicked === null ? '' : cells.whyPicked, notes: '', what: '', recurring: 'one-time', frequency: '', // RECWHAT-01 (2026-12-05) (1/2): the draft SAYS its what — none: the paste reads no What column yet · VIA-01 (2026-11-30): the booked via's tag is set LAST, as the vendor's (viaTagOf)
       city: parts === null ? '' : parts.city, region: parts === null || parts.region === null ? '' : parts.region, country: parts === null || parts.country === null ? '' : parts.country, // ROWPLACE-01 (2026-11-30): the row's place
       endDate: cells.booking === null || cells.booking.endDate === null ? '' : cells.booking.endDate, coversFrom: cells.booking === null ? '' : cells.booking.covers.from, coversTo: cells.booking === null ? '' : cells.booking.covers.to, // SHEET-03 (2026-11-29): a booking's END DATE and COVERS; blank on any other row · SHEET-01 (2026-11-28): the rule's four new boxes, blank — the paste writes the minutes, the tag and the notes by its own steps, as before. SHEET-02 (2026-11-29): LOGGED MIN's box left the rule with its column; END DATE blank — one day, as the paste reads today (PART 2); RECURRING one-time, FREQUENCY blank — as every pasted row was (PART 3)
     }, context.zone, context.now);

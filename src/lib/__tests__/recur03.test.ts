@@ -152,14 +152,14 @@ test('T3 the sort and filter values and the CSV say what the cells say — a rec
   assert.deepEqual(fieldsOf(tea), [TUE, TUE, '1', '']);
   assert.deepEqual(fieldsOf(ferry), ['', '', '', '']);
   assert.deepEqual(fieldsOf(inn), [MON, THU, '3', '100.00']);
-  assert.equal(ledgerCsv([diner]).split('\r\n')[1], `Tuesday,${TUE},19:00,${TUE},20:00,,,,,recurring,daily · Mon–Sun,Meals,Personal,Harbor Diner,,,,,,,planned,,P-6150,12.00,${TUE},${TUE},1,12.00,,,,,`); // PLANWHY-01 (2026-12-04): WHY, one empty field more after BOOKED VIA INSTAGRAM TAG's
+  assert.equal(ledgerCsv([diner]).split('\r\n')[1], `Tuesday,${TUE},19:00,${TUE},20:00,,,,,recurring,daily · Mon–Sun,Meals,Personal,Harbor Diner,,,,,,,planned,,P-6150,12.00,${TUE},${TUE},1,12.00,,,,,,`); // PLANWHY-01 (2026-12-04): WHY, one empty field more after BOOKED VIA INSTAGRAM TAG's // RECWHAT-01 (2026-12-05): WHAT, one empty field more at the line's end
 });
 
 // ── T4 · THE SECTION ─────────────────────────────────────────────────────────
 
 test('T4 the section: the four cells print the rule’s words and take "—"’s class from what the row covers (rowCoversOf) and DAILY COST’s cents — every line in its place, 661', () => {
   const lines = linesOf(SECTION);
-  assert.equal(lines.length, 661, 'the registry cites :368, :371 and :379');
+  assert.equal(lines.length, 664, 'the registry cites :368, :371 and :379'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then — the three cited lines stand above both
   assert.ok(lines[384].includes("${rowCoversOf(row) === null ? BLANK_CLASS : ''}`} data-ledger-cell=\"covers-from\" title={titleOf(row, 'coversFrom')} onClick={(e) => clickCell(e, row, 'coversFrom')}>{boxIn(row, 'coversFrom') ?? cellWordsOf(row, 'coversFrom')}</td>"), ':385');
   assert.ok(lines[385].includes("${rowCoversOf(row) === null ? BLANK_CLASS : ''}`} data-ledger-cell=\"covers-to\" title={titleOf(row, 'coversTo')} onClick={(e) => clickCell(e, row, 'coversTo')}>{boxIn(row, 'coversTo') ?? cellWordsOf(row, 'coversTo')}</td>"), ':386');
   assert.ok(lines[386].includes("${NOT_TYPED_TINT} ${rowCoversOf(row) === null ? BLANK_CLASS : ''}`} data-ledger-cell=\"days\" title={titleOf(row, 'days')}>{cellWordsOf(row, 'days')}</td>"), ':387');
@@ -221,7 +221,7 @@ test('T6 COVERS FROM and COVERS TO on a day of a repeating plan stay closed, in 
 
 test('T7 a recorded day of a repeating plan covers its own day as a planned one does — its WENT and ACTUAL its record’s; its four cells, sort values and CSV fields the same', () => {
   const RECORD: LedgerRecordInput = {
-    record: { id: 'r-diner-tue', kind: 'routine_line', target_id: 'diner-line', occurrence_at: at(TUE, '19:00'), outcome: 'done', done_at: at(TUE, '19:00'), actual_cents: 1350, rating: null, note: null, notes: null, actual_minutes: null },
+    record: { id: 'r-diner-tue', kind: 'routine_line', target_id: 'diner-line', occurrence_at: at(TUE, '19:00'), outcome: 'done', done_at: at(TUE, '19:00'), actual_cents: 1350, rating: null, note: null, notes: null, what: null, actual_minutes: null }, // RECWHAT-01 (2026-12-05): and its what — none here
     routineId: 'diner', routineName: 'Harbor Diner', zone: ZONE, role: 'place', activity: null, timeOfDay: null, durationMinutes: null,
   };
   const recorded = sheetOf(PLANS, MIDWEEK, { records: [RECORD] }).ledger;
