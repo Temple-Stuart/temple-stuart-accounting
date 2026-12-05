@@ -6,7 +6,7 @@
  *   · the way back and the stop's number — no "of": the typed pages cannot count a live stop yet;
  *   · the head — the eyebrow, the title (worked out), the line under it (the stay row's WHY, only when there is one), the place and
  *     the dates, and the state's line with its count; beside it the stop's photo, when it has one — HOME-LIVE-01 (2026-12-05): drawn as TripPostView draws a typed stop's, from `image` (src/lib/wasHere.ts LIVE_STOP_IMAGES, resolved by the page); null → no figure and no frame, and nothing stands in ("No photo and no frame: a row holds none, and nothing stands in for one" until then);
- *   · the four figures; the tabs (TripPostTabs.tsx, as it is);
+ *   · the four figures — the typed pages' four, under their labels (BLOG-FORMAT-01, 2026-12-05); the tabs (TripPostTabs.tsx, as it is);
  *   · the day he aims for — one bar of the day's parts and its key; not drawn when no part has hours;
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
  *     row holds a vendor;
@@ -45,8 +45,8 @@ import { BOOK_BUTTON, BOOK_HREF, POST_BACK, POST_BACK_HREF, PostSection } from '
 
 /** The inks of a day's parts, by a part's place among them — the port's own classes, as colours only; the seventh part wears the first again. */
 export const LIVE_STOP_PART_INKS = ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto'] as const;
-/** A cost row's ink, by its role. */
-export const LIVE_STOP_COST_INKS = { flight: 'flight', stay: 'stay', other: 'moto' } as const;
+/** A cost row's ink, by its role. BLOG-FORMAT-01 (2026-12-05): a 'ground' row wears the ink 'other' wears. */
+export const LIVE_STOP_COST_INKS = { flight: 'flight', stay: 'stay', ground: 'moto', other: 'moto' } as const;
 
 const inkClass = (ink: string): string => `ts-post-ink--${ink}`;
 /** The ink a part wears: on its bar, its key, its split row and its rows' dots in a day. */

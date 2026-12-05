@@ -577,7 +577,7 @@ test('P3-H1 the words: the three new ones are typed once, in the trip log’s wo
   const liveWords = code(LIVE_WORDS);
   assert.equal(count(liveWords, "import { PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';"), 1, 'the live stop page’s words read it, and its join, from the leaf');
   assert.doesNotMatch(liveWords, /const titlePlace\b|const PLACE_JOIN\b|function titlePlace\b/, 'and hold no copy of either');
-  assert.deepEqual([count(liveWords, 'titlePlace'), liveWords.split('\n').length - 1], [2, 476], 'named twice there — its import and the title — in a file that keeps its 476 lines');
+  assert.deepEqual([count(liveWords, 'titlePlace'), liveWords.split('\n').length - 1], [2, 514], 'named twice there — its import and the title — in a file of 514 lines'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the live page's four figures, their three words and the one amount rule are worded there now. Until then: [2, 476], '… in a file that keeps its 476 lines'
   const stop = onlyStop(await liveOf(TRIP));
   assert.equal(liveTitleWords(stop), 'Nine days in Port Lark, Gull Coast.', 'the live page’s title is what it was');
   assert.equal(count(section, 'titlePlace'), 2, 'the section: its import, and a live card’s place');

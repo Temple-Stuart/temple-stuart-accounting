@@ -11,11 +11,12 @@
  * alone keeps the typed stops' form. A day's meals and activities are "places" or "things"; the word "stop" means a stop of the trip.
  *
  *   liveCountWords(n)                "twenty-one" · "one hundred four" — 1 to 999, or thrown by name
- *   liveTitleWords(stop)             "Nine days in Port Lark, Gull Coast." — worked out, never typed
+ *   liveTitleWords(stop)             "Nine days in Port Lark, Gull Coast." — worked out from the days its journal shows (BLOG-FORMAT-01), never typed
  *   livePlaceLine(place)             "Port Lark, Gull Coast, Lowland"
  *   liveDatesWords(stop)             "Mar 4–13, 2027"
  *   liveStateWords(stop)             the state's line, and its count: "0 of 12 filled in."
- *   liveTileWords(stop)              the four figures: Duration · Places · Budget · Budget / day
+ *   liveTileWords(stop)              the four figures: Flight · Stay / night · Ground transport / day · Fixed bookings — the typed pages' labels, the reader's figures (BLOG-FORMAT-01; Duration · Places · Budget · Budget / day until then)
+ *   liveRowAmount(row)               a cost row's amount — ONE rule, read by the words and by the reader's four figures (BLOG-FORMAT-01)
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
  *   livePartKeyWords · liveRoutineBarWords   a part's key line, and the bar's words
@@ -28,12 +29,12 @@
  *   liveMetadataWords(stop)          the browser title and the description
  */
 
-import type { LiveStop, LiveStopCost, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
+import type { LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
 import { PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';
 import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
-import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
+import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
@@ -78,9 +79,15 @@ export function livePlaceLine(place: LiveStopPlace): string {
 // The title’s place — the city and the region, the region left out when it is null or the same word as the city — is src/lib/wasHereWords.ts titlePlace since HOME-LIVE-01 (2026-12-05):
 // moved there whole, so the front door’s card of a live stop reads the ONE function without this file’s own imports behind it. Imported above; the title below reads it as it did.
 
-/** The title, worked out: the nights in words, capitalised, "days in" ("day in" at one), the place, a full stop. */
-export function liveTitleWords(stop: Pick<LiveStop, 'nights' | 'place'>): string {
-  return `${capitalised(liveCountWords(stop.nights))} ${daysUnit(stop.nights)} in ${titlePlace(stop.place)}.`;
+/**
+ * The title, worked out: the stop's days in words, capitalised, "days in" ("day in" at one), the place, a full stop. BLOG-FORMAT-01 (Alex,
+ * 2026-12-05): A LIVE STOP'S TITLE COUNTS THE DAYS ITS JOURNAL SHOWS — stop.days, the days the reader builds (every date from `from` up to `to`, and
+ * `to` itself when a day row falls on it) — and not stop.nights: a stay of nine nights with a row on its last morning is "Ten days in …". Until then
+ * it counted the nights.
+ */
+export function liveTitleWords(stop: Pick<LiveStop, 'days' | 'place'>): string {
+  const days = stop.days.length;
+  return `${capitalised(liveCountWords(days))} ${daysUnit(days)} in ${titlePlace(stop.place)}.`;
 }
 
 /** The stay's dates, by the one date module. */
@@ -103,7 +110,9 @@ export function liveStateWords(stop: Pick<LiveStop, 'state' | 'filled' | 'takes'
 
 // ── THE FOUR FIGURES ────────────────────────────────────────────────────────────────────────────────────────────
 
-export const LIVE_TILE_LABELS = { duration: TILE_LABELS.duration, places: 'Places', budget: 'Budget', budgetDay: 'Budget / day' } as const;
+// BLOG-FORMAT-01 (Alex, 2026-12-05): the four figures' labels are the typed pages' own — TILE_LABELS (src/lib/tripPostPageWords.ts), typed ONCE and read by
+// both pages. The live page's own list stood on this line until then (LIVE_TILE_LABELS: Duration · Places · Budget · Budget / day), and with it the
+// Places figure's note (placesNoteWords — nothing else read it).
 
 const placesUnit = (n: number): string => (n === 1 ? 'place' : 'places');
 const bookingsUnit = (n: number): string => (n === 1 ? 'booking' : 'bookings');
@@ -114,7 +123,7 @@ const placesWords = (n: number): string => `${n} ${placesUnit(n)}`;
 /** "spent $15.27 so far" — a part's and a cost's. */
 const spentSoFarWords = (cents: number): string => `spent ${functionalMoneyWords(cents)} so far`;
 
-/** The Budget figure's note: "8 places + 2 bookings" (a side of none left out), what is spent so far, and how many rows hold no budget. Null when there is nothing to say. */
+/** The total's note in the costs card (the Budget figure's too, until BLOG-FORMAT-01): "8 places + 2 bookings" (a side of none left out), what is spent so far, and how many rows hold no budget. Null when there is nothing to say. */
 function budgetNoteWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCents' | 'budgetCents' | 'noBudget'>): string | null {
   const sides: string[] = [];
   if (stop.places > 0) sides.push(placesWords(stop.places));
@@ -126,24 +135,39 @@ function budgetNoteWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCent
   return parts.length === 0 ? null : parts.join(JOIN);
 }
 
-/** The Places figure's note: the parts' count and "a day", when every day that holds a day row holds that many. */
-function placesNoteWords(stop: Pick<LiveStop, 'parts' | 'days'>): string | null {
-  const each = stop.parts.length;
-  const held = stop.days.filter((day) => day.places > 0);
-  return each > 0 && held.length > 0 && held.every((day) => day.places === each) ? `${each} a day` : null;
-}
+/** What a figure's cents are, in words (BLOG-FORMAT-01, 2026-12-05) — each typed once: a figure's note opens with its word. "Budget" is the word a day row's foot says its budget with (liveRowFootWords): ONE word, so its constant stands here now, above its first reader — beside SPENT_WORD until then. */
+const BUDGET_WORD = 'Budget';
+export const LIVE_FIGURE_SAID_WORDS: Readonly<Record<LiveStopFigureSaid, string>> = { budget: BUDGET_WORD, paid: 'Paid', part: 'Part paid' };
 
-/** The four figures — how long, how many places, the budget, the budget a day — each with its note. A figure that cannot be worked out says why in words, never $0. */
-export function liveTileWords(stop: LiveStop): TileWords[] {
-  const duration: TileWords = { label: LIVE_TILE_LABELS.duration, value: { kind: 'figure', text: String(stop.nights), unit: nightsUnit(stop.nights) }, note: liveDatesWords(stop) };
-  const places: TileWords = { label: LIVE_TILE_LABELS.places, value: { kind: 'figure', text: String(stop.places), unit: placesUnit(stop.places) }, note: placesNoteWords(stop) };
-  const budget: TileWords = stop.budgetCents === null
-    ? { label: LIVE_TILE_LABELS.budget, value: { kind: 'words', text: NOT_IN_LOG }, note: budgetNoteWords(stop) }
-    : { label: LIVE_TILE_LABELS.budget, value: { kind: 'figure', text: functionalMoneyWords(stop.budgetCents), unit: null }, note: budgetNoteWords(stop) };
-  const budgetDay: TileWords = stop.dayShareCents === null || stop.budgetCents === null
-    ? { label: LIVE_TILE_LABELS.budgetDay, value: { kind: 'words', text: NOT_IN_LOG }, note: null }
-    : { label: LIVE_TILE_LABELS.budgetDay, value: { kind: 'figure', text: functionalMoneyWords(stop.dayShareCents), unit: null }, note: spreadWords(stop.budgetCents, stop.nights, 'days') };
-  return [duration, places, budget, budgetDay];
+/** Between the names of the cost rows a figure holds: "flight in + stay". */
+const NAMES_JOIN = ' + ';
+
+/** "2 with no amount" — how many cost rows hold none; said only when one does. */
+const noAmountWords = (n: number): string => `${n} with no amount`;
+
+/** A figure's note: its word, then JOIN and what it came from — or the word alone. */
+const saidNote = (said: LiveStopFigureSaid, from: string | null): string => (from === null ? LIVE_FIGURE_SAID_WORDS[said] : `${LIVE_FIGURE_SAID_WORDS[said]}${JOIN}${from}`);
+
+/** A figure that cannot be worked out says why in words, with no note — never $0. */
+const notInLogTile = (label: string): TileWords => ({ label, value: { kind: 'words', text: NOT_IN_LOG }, note: null });
+const amountTile = (label: string, cents: number, note: string): TileWords => ({ label, value: { kind: 'figure', text: functionalMoneyWords(cents), unit: null }, note });
+
+/**
+ * The four figures (BLOG-FORMAT-01, Alex, 2026-12-05) — the flight in, the stay a night, ground transport a day, the fixed bookings — in the typed
+ * pages' order and under their labels. Every number is the reader's (stop.four, src/lib/liveStops.ts): nothing is added up here. A figure's note
+ * opens with what its cents are — Budget · Paid · Part paid — then: the flight's vendor (the word alone when the row holds none); the stay's amount
+ * over the nights; the ground rows' sum over the stop's days; the names of the cost rows that hold an amount, in small letters, each once, in the
+ * rows' order — and, only when a cost row holds none, how many do. A figure with no cents is NOT_IN_LOG, in words, with no note.
+ */
+export function liveTileWords(stop: Pick<LiveStop, 'four' | 'nights' | 'costs'>): TileWords[] {
+  const { flight, stay, ground, fixed } = stop.four;
+  const names = [...new Set(stop.costs.filter((cost) => liveRowAmount(cost.row) !== null).map((cost) => liveCostName(cost).toLowerCase()))].join(NAMES_JOIN);
+  return [
+    flight.cents === null ? notInLogTile(TILE_LABELS.flight) : amountTile(TILE_LABELS.flight, flight.cents, saidNote(flight.said, flight.vendor)),
+    stay.cents === null || stay.rateCents === null ? notInLogTile(TILE_LABELS.stay) : amountTile(TILE_LABELS.stay, stay.rateCents, saidNote(stay.said, spreadWords(stay.cents, stop.nights, 'nights'))),
+    ground.cents === null || ground.rateCents === null ? notInLogTile(TILE_LABELS.moto) : amountTile(TILE_LABELS.moto, ground.rateCents, saidNote(ground.said, spreadWords(ground.cents, stop.nights, 'days'))),
+    fixed.cents === null ? notInLogTile(TILE_LABELS.fixed) : amountTile(TILE_LABELS.fixed, fixed.cents, saidNote(fixed.said, fixed.noAmount > 0 ? `${names}${JOIN}${noAmountWords(fixed.noAmount)}` : names)),
+  ];
 }
 
 // ── THE SECTIONS ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -255,7 +279,6 @@ export const LIVE_NO_AMOUNT = 'no amount typed';
 export const LIVE_MAP_WORDS = 'Map';
 /** A day with no day row. */
 export const LIVE_NO_ROWS_WORDS = 'Nothing planned for this day yet.';
-const BUDGET_WORD = 'Budget';
 const SPENT_WORD = 'Spent';
 
 /** A day row's label: its ITEMS, else its kind. */
@@ -353,12 +376,28 @@ export interface LiveCostWords {
   figure: boolean;
 }
 
-/** What a cost row paid: its amount once it went with one — null until then. */
-const paidOf = (row: Pick<LiveStopRow, 'went' | 'actualCents'>): number | null => (row.went === WENT_WORD ? row.actualCents : null);
+/**
+ * A COST ROW'S AMOUNT — ONE RULE (BLOG-FORMAT-01, Alex, 2026-12-05): what the row paid once it went with an amount; its budget until then; null when
+ * it holds neither. `paid` says which the cents are. Typed ONCE, here, and read by the words of this file (liveCostWords, liveShareWords,
+ * liveTileWords) and by the reader's four figures (src/lib/liveStops.ts fourOf). It stands HERE because the reader already imports a value from this
+ * file and this file imports only types back: typed in the reader, the words would have had to import a value from it — a cycle. Until then the rule
+ * was this file's alone, in two places: paidOf (`row.went === WENT_WORD ? row.actualCents : null`) and, in liveCostWords, `paid !== null ? paid :
+ * row.budgetCents`. Every amount those gave is what this gives.
+ */
+export function liveRowAmount(row: Pick<LiveStopRow, 'went' | 'actualCents' | 'budgetCents'>): { cents: number; paid: boolean } | null {
+  if (row.went === WENT_WORD && row.actualCents !== null) return { cents: row.actualCents, paid: true };
+  return row.budgetCents === null ? null : { cents: row.budgetCents, paid: false };
+}
 
-/** A cost row's name: the flight in and the stay by the trip post's own labels; any other by its kind. */
+/** What a cost row paid: its amount once it went with one — null until then. Read from the one rule. */
+const paidOf = (row: Pick<LiveStopRow, 'went' | 'actualCents' | 'budgetCents'>): number | null => {
+  const amount = liveRowAmount(row);
+  return amount !== null && amount.paid ? amount.cents : null;
+};
+
+/** A cost row's name: the flight in, the stay and ground transport by the trip post's own labels; any other by its kind. BLOG-FORMAT-01 (Alex, 2026-12-05): a 'ground' row reads STOP_COST_LABELS.moto — the typed pages' own word — where it read its kind until then. */
 export function liveCostName(cost: LiveStopCost): string {
-  return cost.role === 'flight' ? STOP_COST_LABELS.flightIn : cost.role === 'stay' ? STOP_COST_LABELS.stay : cost.row.kind;
+  return cost.role === 'flight' ? STOP_COST_LABELS.flightIn : cost.role === 'stay' ? STOP_COST_LABELS.stay : cost.role === 'ground' ? STOP_COST_LABELS.moto : cost.row.kind;
 }
 
 /**
@@ -373,10 +412,9 @@ export function liveCostWords(cost: LiveStopCost): LiveCostWords {
   else if (row.vendor !== null) parts.push(`${BOOKED_VIA} ${row.vendor}`);
   if (row.items !== null) parts.push(row.items);
   if (cost.role === 'stay' && row.covers !== null && row.dailyCostCents !== null) parts.push(`${nightsWords(row.covers.days)}${TIMES}${functionalMoneyWords(row.dailyCostCents)}`);
-  const paid = paidOf(row);
-  if (paid !== null && row.budgetCents !== null) parts.push(`of ${functionalMoneyWords(row.budgetCents)} budget`);
-  const amountCents = paid !== null ? paid : row.budgetCents;
-  return { name: liveCostName(cost), detail: parts.length === 0 ? null : parts.join(JOIN), amount: amountCents === null ? NOT_IN_LOG : functionalMoneyWords(amountCents), figure: amountCents !== null };
+  const amount = liveRowAmount(row);
+  if (amount !== null && amount.paid && row.budgetCents !== null) parts.push(`of ${functionalMoneyWords(row.budgetCents)} budget`);
+  return { name: liveCostName(cost), detail: parts.length === 0 ? null : parts.join(JOIN), amount: amount === null ? NOT_IN_LOG : functionalMoneyWords(amount.cents), figure: amount !== null };
 }
 
 /** A part in "Every day": how many at how much each ("9 × $10.00") or how many places, what is spent so far; its amount the part's budget. */
@@ -386,7 +424,7 @@ export function livePartCostWords(part: Pick<LiveStopPart, 'label' | 'places' | 
   return { name: part.label, detail: parts.join(JOIN), amount: part.budgetCents === null ? NOT_IN_LOG : functionalMoneyWords(part.budgetCents), figure: part.budgetCents !== null };
 }
 
-/** The card's total: its label, its note (the Budget figure's) and the stop's budget. */
+/** The card's total: its label, its note (budgetNoteWords) and the stop's budget. */
 export function liveTotalWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCents' | 'budgetCents' | 'noBudget'>): { label: string; note: string | null; amount: string } {
   return { label: LIVE_TOTAL_LABEL, note: budgetNoteWords(stop), amount: stop.budgetCents === null ? NOT_IN_LOG : functionalMoneyWords(stop.budgetCents) };
 }
@@ -471,6 +509,6 @@ export function liveReadWords(readAt: string): string {
 export const LIVE_BROWSER_TITLE_TAIL = ' — my trip — Temple Stuart';
 
 /** The page's metadata: the title with the typed stops' tail, and the line under it in a search result. */
-export function liveMetadataWords(stop: Pick<LiveStop, 'nights' | 'place' | 'number'>): { title: string; description: string } {
+export function liveMetadataWords(stop: Pick<LiveStop, 'days' | 'place' | 'number'>): { title: string; description: string } { // BLOG-FORMAT-01 (2026-12-05): the title counts the stop's days — 'nights' | 'place' | 'number' until then
   return { title: `${liveTitleWords(stop)}${LIVE_BROWSER_TITLE_TAIL}`, description: `${stopWords(stop.number)} of my trip: the plan day by day, and what it costs.` };
 }

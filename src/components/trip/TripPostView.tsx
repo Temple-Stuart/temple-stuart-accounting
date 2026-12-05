@@ -9,7 +9,7 @@
  *   · the way back and the stop's place among the stops in the log;
  *   · the head — the eyebrow, the post's title, its dek, the place and the dates; or, not written up, the place as the title, the
  *     dates and the line that says so — beside the stop's photo, whole (a stop with no photo has no frame);
- *   · the four figures (src/lib/tripFigures.ts), each with its sum, or why not, in words;
+ *   · the four figures (src/lib/tripFigures.ts) — Flight · Stay / night · Ground transport / day · Fixed bookings (BLOG-FORMAT-01, 2026-12-05: Duration stood first until then) — each with its sum or its name, or why not, in words;
  *   · what the stop holds of its own: Alex's line, the event it was around (its four lines), DID and LEARNED;
  *   · written up: the tabs (TripPostTabs.tsx), then the short version, his day, his favorites, what it cost, the journal
  *     (TripPostJournal.tsx) and what he learned, each numbered by its place;
@@ -121,7 +121,7 @@ export default function TripPostView({ row, costs, post, event, stop, motoDays, 
   around: { before: StopAround | null; after: StopAround | null };
 }) {
   const figures = stopFigures(row, costs, motoDays);
-  const tiles = tileWords(row, figures);
+  const tiles = tileWords(figures, costs.flightIn); // BLOG-FORMAT-01 (2026-12-05): the Flight figure's name is its cost line's — handed in beside the figures worked out from the same costs row; tileWords(row, figures) until then
   const rows = costRows(costs, post);
   const lines = rows.slice(0, 3);
   const own = rows.slice(3);

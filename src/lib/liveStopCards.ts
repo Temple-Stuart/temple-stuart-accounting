@@ -85,7 +85,7 @@ export function liveStopCardsOf(stops: readonly LiveStopCardSource[], images: Re
   return stops.map((stop) => {
     const stay = stop.costs.find((cost) => cost.role === 'stay');
     if (stay === undefined) throw new Error(`liveStopCardsOf: the stop "${stop.id}" holds no stay row among its cost rows`);
-    const flight = stop.costs.find((cost) => cost.role === 'flight');
+    const flight = stop.costs.find((cost) => cost.role === 'flight'); // the flight in: the FIRST cost row whose role is 'flight' — the rule the live page's Flight figure holds too (src/lib/liveStops.ts fourOf; BLOG-FORMAT-01, 2026-12-05). ONE rule, named in both.
     return {
       id: stop.id,
       number: stop.number,

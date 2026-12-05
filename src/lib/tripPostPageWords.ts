@@ -10,7 +10,7 @@
  * once for that section's links. A cost line's name is read from STOP_COST_LABELS wherever a sentence here says it (ONE NAME).
  *
  *   stopCountWords(n, stops)       "Stop 1 of 10"
- *   tileWords(row, figures)        the four figures: their labels, each value (a number, or why not in words) and its sum
+ *   tileWords(figures, flightIn)   the four figures — Flight · Stay / night · Ground transport / day · Fixed bookings (BLOG-FORMAT-01): their labels, each value (an amount, or why not in words) and its sum, or the flight's name
  *   fixedNoteWords(figures)        "stay + ground transport + flight in" · "stay + flight in · ground transport not in my log yet"
  *   totalLabel(figures)            "Fixed bookings total" · "Fixed bookings in my log"
  *   stayDetailWords · motoDetailWords  "29 nights" · "27 days · Jul 3–30, 2026"
@@ -24,12 +24,12 @@
  */
 
 import type { WasHereRow } from './wasHere';
-import type { TripMotoDays } from './tripCosts';
+import type { TripCostLine, TripMotoDays } from './tripCosts';
 import type { TripPostRoutineKind } from './tripPosts';
 import type { LineFigure, StopFigures } from './tripFigures';
 import { experienceCategoryLabel, type Experience } from './experiences';
 import { dateWords } from './experienceWords';
-import { stayWords, stopWords } from './wasHereWords';
+import { stopWords } from './wasHereWords';
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { functionalMoneyWords } from './books/functionalCurrency';
@@ -53,7 +53,8 @@ export function stopCountWords(n: number, stops: number): string {
 
 // ── THE FOUR FIGURES ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const TILE_LABELS = { duration: 'Duration', stay: 'Stay / night', moto: 'Motorbike / day', fixed: 'Fixed bookings' } as const;
+/** The four figures' labels — TYPED ONCE, READ BY BOTH PAGES: a typed stop's (tileWords, below) and a live stop's (src/lib/liveStopWords.ts liveTileWords). BLOG-FORMAT-01 (Alex, 2026-12-05): Flight stands where Duration stood, and the third reads Ground transport / day ({ duration: 'Duration', stay: 'Stay / night', moto: 'Motorbike / day', fixed: 'Fixed bookings' } until then). A figure's label is its own word, typed here — as 'Stay / night' stands beside the cost line's 'Stay'; ONE NAME (src/lib/tripPostWords.ts) is about a cost line's name. */
+export const TILE_LABELS = { flight: 'Flight', stay: 'Stay / night', moto: 'Ground transport / day', fixed: 'Fixed bookings' } as const;
 
 export function nightsUnit(n: number): string {
   return n === 1 ? 'night' : 'nights';
@@ -123,17 +124,33 @@ export function fixedNoteWords(figures: StopFigures): string {
   return parts.join(JOIN);
 }
 
-/** The four figures — how long, the stay a night, the motorbike a day, the fixed bookings — each with its sum. */
-export function tileWords(row: WasHereRow, figures: StopFigures): TileWords[] {
-  const duration: TileWords = figures.nights === null
-    ? { label: TILE_LABELS.duration, value: { kind: 'words', text: NOT_IN_LOG }, note: stayWords(row) }
-    : { label: TILE_LABELS.duration, value: { kind: 'figure', text: String(figures.nights), unit: nightsUnit(figures.nights) }, note: stayWords(row) };
+/**
+ * The Flight figure (BLOG-FORMAT-01, 2026-12-05): the flight in — what it cost, and under it the name its cost line holds; a stop that had none, or
+ * one whose flight is not in his log, says so in words with no note. The figure holds the amount and the line the name: the two are the ONE
+ * line of the costs table, and a pair that is not is refused by name — never a name beside another line's amount.
+ */
+function flightTile(figure: LineFigure, line: TripCostLine): TileWords {
+  if (figure.kind !== line.kind || (figure.kind === 'paid' && line.kind === 'paid' && figure.amountCents !== line.amountCents)) throw new TripPostPageWordsError('tileWords: the flight in handed in is not the line the figures were worked out from');
+  switch (line.kind) {
+    case 'none': return { label: TILE_LABELS.flight, value: { kind: 'words', text: NOT_APPLICABLE }, note: null };
+    case 'unknown': return { label: TILE_LABELS.flight, value: { kind: 'words', text: NOT_IN_LOG }, note: null };
+    case 'paid': return { label: TILE_LABELS.flight, value: { kind: 'figure', text: functionalMoneyWords(line.amountCents), unit: null }, note: line.name };
+  }
+}
+
+/**
+ * The four figures — the flight in, the stay a night, ground transport a day, the fixed bookings — each with its sum, and the flight with its name.
+ * BLOG-FORMAT-01 (Alex, 2026-12-05): the Duration figure is not drawn (the dates stand in the head's meta line and the breakdown's nights), and the
+ * flight in stands first. `flightIn` is the stop's flight-in line of the costs table (src/lib/tripCosts.ts), handed in by the view beside the figures
+ * worked out from the same row: the figures hold no name. Until then: tileWords(row, figures) — Duration · Stay / night · Motorbike / day · Fixed bookings.
+ */
+export function tileWords(figures: StopFigures, flightIn: TripCostLine): TileWords[] {
   const note = fixedNoteWords(figures);
   const everyNone = LINES.every((l) => figures[l.key].kind === 'none');
   const fixed: TileWords = figures.fixedCents === null
     ? { label: TILE_LABELS.fixed, value: { kind: 'words', text: everyNone ? NOT_APPLICABLE : NOT_IN_LOG }, note: note === '' ? null : note }
     : { label: TILE_LABELS.fixed, value: { kind: 'figure', text: functionalMoneyWords(figures.fixedCents), unit: null }, note };
-  return [duration, rateTile(TILE_LABELS.stay, figures.stay, 'nights'), rateTile(TILE_LABELS.moto, figures.moto, 'days'), fixed];
+  return [flightTile(figures.flightIn, flightIn), rateTile(TILE_LABELS.stay, figures.stay, 'nights'), rateTile(TILE_LABELS.moto, figures.moto, 'days'), fixed];
 }
 
 // ── WHAT IT COST ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
