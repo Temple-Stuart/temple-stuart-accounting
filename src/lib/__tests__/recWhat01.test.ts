@@ -29,6 +29,10 @@ import { code, comments, rejoin } from '../sourceText';
 import { BLANK } from '../budget/format';
 import { allSpanAsked, taskLedgerAnswerOf } from '../operations/ledgerAnswer';
 import { LIVE_STOP_FACTS, LIVE_STOP_SAID, liveStopsOf } from '../liveStops';
+import * as React from 'react'; // DAYNOTES-01 (2026-12-05): P1-W13 draws the page
+import { renderToStaticMarkup } from 'react-dom/server';
+import LiveStopView from '@/components/trip/LiveStopView';
+import { LIVE_WHAT_LABEL, liveStopsAround } from '../liveStopWords';
 import { NOTES_MAX, WHAT_MAX, stopInput, stopRecordRowOf, unchanged, type StopRecordDbRow, type StopRecordValues } from '../operations/stopRecord';
 import {
   CHARGE_TAKES_NO_RECORD_WORDS, EMPTY_EXPENSE, EXPENSE_FIELDS, EXPENSE_FIELD_WORDS, LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE_CLASS, NO_COLUMN_FILTERS, RECORD_CELLS,
@@ -64,6 +68,7 @@ const PASTE_SAVE = 'src/lib/operations/pasteSave.ts';
 const LIVE = 'src/lib/liveStops.ts';
 
 const whole = (file: string): string => rejoin(code(file), comments(file));
+Object.assign(globalThis, { React }); // DAYNOTES-01 (2026-12-05): the page is rendered in P1-W13
 const linesOf = (file: string): string[] => code(file).replace(/\n$/, '').split('\n');
 const count = (hay: string, needle: string): number => hay.split(needle).length - 1;
 const flat = (s: string): string => s.replace(/\s+/g, ' ').trim();
@@ -470,11 +475,11 @@ test('P1-W12b the record form’s rule: seven fields — WHAT the last, its own 
 
 // ── PART 1 · W13 NOT THE BLOG (rule 10) ──────────────────────────────────────
 
-test('P1-W13 NOT THE BLOG: liveStops.ts is not touched — WHAT is not one of the nineteen facts; a row handed to the public page carries no what, though its sheet row holds one', async () => {
-  assert.equal(LIVE_STOP_FACTS.length, 19);
-  assert.ok(!(LIVE_STOP_FACTS as readonly string[]).includes('what') && !(LIVE_STOP_FACTS as readonly string[]).includes('notes'));
-  assert.equal(linesOf(LIVE).length, 548, 'its lines as they were');
-  assert.doesNotMatch(code(LIVE), /\.what\b|\bwhat:/, 'it reads no what');
+test('P1-W13 THE BLOG — WHAT and NOTES are among the twenty-one facts a row hands its page, and drawn on a day row’s card alone (DAYNOTES-01, 2026-12-05, by the owner’s word: WHAT was not one of the nineteen, and liveStops.ts untouched, until then)', async () => {
+  assert.equal(LIVE_STOP_FACTS.length, 21); // DAYNOTES-01 (2026-12-05): 21 — 19 until then
+  assert.deepEqual(LIVE_STOP_FACTS.slice(-2), ['notes', 'what']); // DAYNOTES-01 (2026-12-05): both among them, last — neither until then
+  assert.equal(linesOf(LIVE).length, 553, 'its lines — the two facts handed'); // DAYNOTES-01 (2026-12-05): 553 — 548, as they were, until then
+  assert.match(code(LIVE), /\bwhat: row\.what,/, 'it hands the what, as the sheet holds it'); // DAYNOTES-01 (2026-12-05): it read no what until then
   // His lived trip, the first day's brunch recorded with a what.
   const plans: Plan[] = LIVED.map((p) => (p.id === 'brunch-2027-03-04' && p.record !== undefined ? { ...p, record: { ...p.record, what: WHAT_LINE } } : p));
   assert.equal(plans.filter((p) => p.record?.what === WHAT_LINE).length, 1);
@@ -492,8 +497,11 @@ test('P1-W13 NOT THE BLOG: liveStops.ts is not touched — WHAT is not one of th
   walk(answer);
   const brunch = handed.filter((r) => r.kind === 'Brunch' && r.day === '2027-03-04');
   assert.equal(brunch.length >= 1, true, 'the row was handed over');
-  for (const row of handed) assert.deepEqual(Object.keys(row).sort(), [...LIVE_STOP_FACTS, ...LIVE_STOP_SAID].sort(), 'its facts and the three it says — no what');
-  assert.ok(!JSON.stringify(answer).includes(WHAT_LINE), 'the what is nowhere in the public answer');
+  for (const row of handed) assert.deepEqual(Object.keys(row).sort(), [...LIVE_STOP_FACTS, ...LIVE_STOP_SAID].sort(), 'its facts and the three it says'); // DAYNOTES-01 (2026-12-05): the what among the facts — '… — no what' until then
+  assert.ok(brunch.every((r) => r.what === WHAT_LINE), 'the day row hands its what'); // DAYNOTES-01 (2026-12-05): handed now — 'the what is nowhere in the public answer' until then
+  const markup = renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null }));
+  assert.equal(count(markup, WHAT_LINE), 1, 'drawn once'); // DAYNOTES-01 (2026-12-05)
+  assert.ok(markup.includes(`<p class="ts-live-stop__said" data-live-said="what"><span class="ts-live-stop__said-label">${LIVE_WHAT_LABEL}</span>${WHAT_LINE}</p>`), 'on its day row’s card, under its label'); // DAYNOTES-01 (2026-12-05)
 });
 
 // ── PART 2 · THE PASTE READS WHAT ────────────────────────────────────────────

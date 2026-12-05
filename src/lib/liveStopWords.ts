@@ -296,6 +296,10 @@ export function liveRowNameWords(row: Pick<LiveStopRow, 'vendor'>): string {
   return row.vendor === null ? LIVE_NOTHING_PICKED : row.vendor;
 }
 
+/** DAYNOTES-01 (Alex, 2026-12-05): a day row's two said lines, each under its label — the record's notes (how it went) and its what (what got done), drawn as typed. */
+export const LIVE_NOTES_LABEL = 'How it went';
+export const LIVE_WHAT_LABEL = 'What I got done';
+
 /** He went: the row's WENT is the sheet's own word for it. */
 export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;
 

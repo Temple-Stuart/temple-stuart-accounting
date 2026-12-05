@@ -200,11 +200,11 @@ test('P1-L4 a stop’s rows: a row on a day of the stay; a booking that lands th
   assert.deepEqual(kindsOn(ordered, '2027-03-05'), ['Early', 'Same Clock B', 'Late', 'Charge']);
 });
 
-test('P1-L5 what a row hands over: its keys are exactly the nineteen and the three, in order; each fact by the sheet’s own rule; a record’s id, its row’s key, its address and its NOTES — each a string of its own — are nowhere in the serialized answer, and its WHY is', async () => {
-  assert.deepEqual([...LIVE_STOP_FACTS], ['day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars', 'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents']);
-  assert.equal(LIVE_STOP_FACTS.length, 19);
+test('P1-L5 what a row hands over: its keys are exactly the twenty-one and the three, in order; each fact by the sheet’s own rule; a record’s id, its row’s key and its address — each a string of its own — are nowhere in the serialized answer, and its WHY and its NOTES are', async () => { // DAYNOTES-01 (2026-12-05): re-pointed by the owner's word — the row's notes and its what are facts now, twenty-one; the nineteen, and its NOTES held back, until then
+  assert.deepEqual([...LIVE_STOP_FACTS], ['day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars', 'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what']); // DAYNOTES-01 (2026-12-05): the notes and the what, last — twenty-one
+  assert.equal(LIVE_STOP_FACTS.length, 21); // DAYNOTES-01 (2026-12-05): 21 — 19 until then
   assert.deepEqual([...LIVE_STOP_SAID], ['booking', 'stay', 'inDay']);
-  for (const held of ['notes', 'id', 'key', 'address', 'match', 'account', 'segments', 'book', 'location', 'recurring', 'minutes']) assert.equal((LIVE_STOP_FACTS as readonly string[]).includes(held), false, `${held} is no fact handed over`);
+  for (const held of ['id', 'key', 'address', 'match', 'account', 'segments', 'book', 'location', 'recurring', 'minutes']) assert.equal((LIVE_STOP_FACTS as readonly string[]).includes(held), false, `${held} is no fact handed over`); // DAYNOTES-01 (2026-12-05): notes leaves the held names — every other stays held back
   const secret: Plan = {
     id: 'zzlineid-secret', kind: 'Brunch', account: '9500', day: '2027-03-05', start: '10:00', minutes: 180, dollars: 10,
     vendor: { name: 'Blue Gull Noodles', tag: 'made.up_bluegull', via: 'Table Finch', viaTag: 'made.up_tablefinch', why: 'closest bowl to the ferry' },
@@ -216,13 +216,13 @@ test('P1-L5 what a row hands over: its keys are exactly the nineteen and the thr
   assert.deepEqual([source.key.includes('zzlineid-secret'), source.address.id, source.notes], [true, 'zzlineid-secret-line', 'zznotes-secret the bowl was cold'], 'the sheet row holds its key, its address and its notes');
   const answer = liveStopsOf(sheet, TYPED, { today: BEFORE, readAt: readAtOf(BEFORE) });
   const text = JSON.stringify(answer);
-  for (const held of ['zzrecordid-secret', 'zzlineid-secret', 'zznotes-secret', 'P-9500', '"9500"', 'Personal', '"travel"', '"TRV"']) assert.equal(text.includes(held), false, `${held} never leaves the reader`);
-  assert.ok(text.includes('closest bowl to the ferry'), 'its WHY does');
+  for (const held of ['zzrecordid-secret', 'zzlineid-secret', 'P-9500', '"9500"', 'Personal', '"travel"', '"TRV"']) assert.equal(text.includes(held), false, `${held} never leaves the reader`); // DAYNOTES-01 (2026-12-05): the record's id, the line's key, the account and the book stay held; the notes are handed now (below)
+  assert.ok(text.includes('closest bowl to the ferry'), 'its WHY does'); assert.ok(text.includes('zznotes-secret the bowl was cold'), 'and its NOTES do — handed now'); // DAYNOTES-01 (2026-12-05): the notes ARE handed
   const row = onlyStop(answer).days[1].rows[0];
-  assert.deepEqual(Object.keys(row), [...LIVE_STOP_FACTS, ...LIVE_STOP_SAID], 'exactly the nineteen and the three');
+  assert.deepEqual(Object.keys(row), [...LIVE_STOP_FACTS, ...LIVE_STOP_SAID], 'exactly the twenty-one and the three'); // DAYNOTES-01 (2026-12-05): twenty-one
   assert.deepEqual(row, {
     day: '2027-03-05', endDay: '2027-03-05', start: '10:00', end: '13:00', category: 'Trip Meals', kind: 'Brunch', items: 'Noodle bowl', vendor: 'Blue Gull Noodles', tag: 'made.up_bluegull', via: 'Table Finch', viaTag: 'made.up_tablefinch',
-    why: 'closest bowl to the ferry', went: WENT_WORD, stars: 4, budgetCents: 1000, actualCents: 1250, varianceCents: 250, covers: null, dailyCostCents: null, booking: false, stay: false, inDay: true,
+    why: 'closest bowl to the ferry', went: WENT_WORD, stars: 4, budgetCents: 1000, actualCents: 1250, varianceCents: 250, covers: null, dailyCostCents: null, notes: 'zznotes-secret the bowl was cold', what: null, booking: false, stay: false, inDay: true, // DAYNOTES-01 (2026-12-05): the row's notes as the sheet holds them, and its what — none here
   } satisfies LiveStopRow);
   // every row of every stop, and nothing beside the rows, the figures and the four top keys
   const every = (stop: LiveStop): LiveStopRow[] => [...stop.days.flatMap((day) => day.rows), ...stop.costs.map((cost) => cost.row)];
@@ -594,7 +594,7 @@ test('P1-L14 the loader and the law: loadLiveStops takes nothing, asks for admin
   // the loader
   const load = code(LOAD);
   assert.match(load, /export const LIVE_STOPS_SECONDS = 60;/);
-  assert.match(load, /const LIVE_STOPS_KEY = 'live-stops-2';/); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — THE KEPT ANSWER'S KEY CHANGES WITH ITS SHAPE (a stop holds its four figures now); /const LIVE_STOPS_KEY = 'live-stops';/ until then
+  assert.match(load, /const LIVE_STOPS_KEY = 'live-stops-3';/); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — THE KEPT ANSWER'S KEY CHANGES WITH ITS SHAPE (a stop holds its four figures now); /const LIVE_STOPS_KEY = 'live-stops';/ until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what; 'live-stops-2' until then
   assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsAnswer> => readLiveStops(prisma, adminUserId(), new Date()), [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'the whole read inside the cache: one fixed key, kept the sixty seconds');
   assert.match(load, /export function loadLiveStops\(\): Promise<LiveStopsAnswer> \{\s*return kept\(\);\s*\}/, 'no parameter');
   assert.deepEqual([count(load, 'new Date('), count(load, 'adminUserId('), count(load, 'unstable_cache(')], [1, 1, 1], 'the clock read once; the one account; one cache');
@@ -635,7 +635,7 @@ test('P1-L14 the loader and the law: loadLiveStops takes nothing, asks for admin
   assert.deepEqual(clean.violations, [], 'as it stands, the law passes');
   assert.equal(clean.said.length, 1);
   assert.ok(clean.said[0].startsWith('✔ The live stop law passed — '));
-  assert.ok(clean.said[0].includes('a row passes on 5 accounts — a sixth is a ruling, not an entry — and a day draws 2 of them; a row hands over 19 facts'));
+  assert.ok(clean.said[0].includes('a row passes on 5 accounts — a sixth is a ruling, not an entry — and a day draws 2 of them; a row hands over 21 facts')); // DAYNOTES-01 (2026-12-05): 21 — 19 until then
   // each hand-made break: the broken source in, the law's own refusal out
   const reader = code(READER);
   const words = code(WORDS);
@@ -644,16 +644,16 @@ test('P1-L14 the loader and the law: loadLiveStops takes nothing, asks for admin
   const page = code(PAGE);
   const swap = (source: string, from: string, to: string): string => { assert.equal(count(source, from), 1, `the anchor stands once: ${from}`); return source.replace(from, to); };
   const FIVE = "export const LIVE_STOP_ACCOUNTS = ['9100', '9200', '9500', '9600', '9960'] as const;";
-  const FACTS_TAIL = "'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents',\n] as const;";
+  const FACTS_TAIL = "'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what',\n] as const;"; // DAYNOTES-01 (2026-12-05): the list's tail is the what now
   const breaks: readonly (readonly [what: string, broken: Readonly<Record<string, string>>, says: RegExp, walked?: readonly { file: string; src: string }[]])[] = [
     ['a sixth account', { [READER]: swap(reader, FIVE, "export const LIVE_STOP_ACCOUNTS = ['9100', '9200', '9500', '9600', '9960', '9400'] as const;") }, /^live stop law: src\/lib\/liveStops\.ts: LIVE_STOP_ACCOUNTS is \[9100, 9200, 9500, 9600, 9960, 9400\] — exactly 9100, 9200, 9500, 9600, 9960, in that order: a sixth account is a ruling, not an entry$/],
     ['the five out of order', { [READER]: swap(reader, FIVE, "export const LIVE_STOP_ACCOUNTS = ['9200', '9100', '9500', '9600', '9960'] as const;") }, /LIVE_STOP_ACCOUNTS is \[9200, 9100, 9500, 9600, 9960\]/],
     ['one of the five gone', { [READER]: swap(reader, FIVE, "export const LIVE_STOP_ACCOUNTS = ['9100', '9200', '9500', '9960'] as const;") }, /LIVE_STOP_ACCOUNTS is \[9100, 9200, 9500, 9960\]/],
     ['a stay account that is not one of the five', { [READER]: swap(reader, "export const LIVE_STOP_STAY_ACCOUNT = '9200';", "export const LIVE_STOP_STAY_ACCOUNT = '9300';") }, /LIVE_STOP_STAY_ACCOUNT is 9300 — one of the five$/],
     ['a third account in a day', { [READER]: swap(reader, "export const LIVE_STOP_DAY_ACCOUNTS = ['9500', '9960'] as const;", "export const LIVE_STOP_DAY_ACCOUNTS = ['9500', '9960', '9600'] as const;") }, /LIVE_STOP_DAY_ACCOUNTS is \[9500, 9960, 9600\] — exactly 9500, 9960, each one of the five$/],
-    ['a twentieth fact — the notes', { [READER]: swap(reader, FACTS_TAIL, "'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes',\n] as const;") }, /LIVE_STOP_FACTS names notes — it never leaves the server$/],
+    ['a twenty-second fact — the record’s id', { [READER]: swap(reader, FACTS_TAIL, "'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what', 'id',\n] as const;") }, /LIVE_STOP_FACTS names id — it never leaves the server$/], // DAYNOTES-01 (2026-12-05): a held name the law must still refuse — the notes are a fact now; 'a twentieth fact — the notes' until then
     ['a fact renamed to the row’s key', { [READER]: swap(reader, "  'day', 'endDay', 'start', 'end', 'category',", "  'key', 'endDay', 'start', 'end', 'category',") }, /LIVE_STOP_FACTS names key — it never leaves the server$/],
-    ['a fact dropped', { [READER]: swap(reader, "'why', 'went', 'stars',", "'went', 'stars',") }, /LIVE_STOP_FACTS is \[[^\]]*\] — exactly the nineteen, in order: day, endDay, start, end, category, kind, items, vendor, tag, via, viaTag, why, went, stars, budgetCents, actualCents, varianceCents, covers, dailyCostCents$/],
+    ['a fact dropped', { [READER]: swap(reader, "'why', 'went', 'stars',", "'went', 'stars',") }, /LIVE_STOP_FACTS is \[[^\]]*\] — exactly the twenty-one, in order: day, endDay, start, end, category, kind, items, vendor, tag, via, viaTag, why, went, stars, budgetCents, actualCents, varianceCents, covers, dailyCostCents, notes, what$/], // DAYNOTES-01 (2026-12-05): the twenty-one in the law's message
     ['the reader importing prisma', { [READER]: `import { prisma } from './prisma';\n${reader}` }, /^live stop law: src\/lib\/liveStops\.ts imports \.\/prisma — the reader and its words are pure: no prisma, no next, no react$/],
     ['the words importing react', { [WORDS]: `import { createElement } from 'react';\n${words}` }, /src\/lib\/liveStopWords\.ts imports react — the reader and its words are pure/],
     ['the words importing next', { [WORDS]: `import { headers } from 'next/headers';\n${words}` }, /src\/lib\/liveStopWords\.ts imports next\/headers — the reader and its words are pure/],
@@ -1256,8 +1256,8 @@ function liveBlock(): string {
 
 test('P2-V7 the view — the whole page, over every made-up page: its hooks are its own, and the one data-trip-post it carries is the shared section hook; nothing is drawn empty; no long dash in the page’s own words, and no "stop" but the trip’s; a link out opens a new tab, with rel, at one of two fixed places; every class it wears is ruled — the port’s or the live block’s — and every class the live block rules is worn', async () => {
   const two = await liveOf(TWO_STOPS);
-  const markups = [...[await COMING, await HERE, await liveOf(NO_VENDOR), await liveOf(STAY_ALONE), await liveOf(NO_BUDGET), await liveOf(NO_HOURS), await liveOf(SEVEN), await liveOf(TRIP, '2027-03-20')].map((answer) => markupOf(answer)), markupOf(two, 0), markupOf(two, 1)];
-  assert.equal(markups.length, 10);
+  const markups = [...[await COMING, await HERE, await liveOf(NO_VENDOR), await liveOf(STAY_ALONE), await liveOf(NO_BUDGET), await liveOf(NO_HOURS), await liveOf(SEVEN), await liveOf(TRIP, '2027-03-20'), await liveOf(LIVED.map((p) => (p.id === 'brunch-2027-03-04' && p.record !== undefined ? { ...p, record: { ...p.record, notes: 'sat by the harbor window', what: 'fixed the ferry timetable' } } : p)), DURING)].map((answer) => markupOf(answer)), markupOf(two, 0), markupOf(two, 1)]; // DAYNOTES-01 (2026-12-05): and a page whose day row holds notes and a what — so the block's two new rules are worn
+  assert.equal(markups.length, 11); // DAYNOTES-01 (2026-12-05): eleven — the page with a day row's two said lines; ten until then
   const worn = new Set<string>();
   const hooked = new Set<string>();
   for (const markup of markups) {
@@ -1300,7 +1300,7 @@ test('P2-V7 the view — the whole page, over every made-up page: its hooks are 
     }
     for (const cls of all.flatMap(classesOf)) worn.add(cls);
   }
-  assert.deepEqual([...hooked].sort(), ['data-live-day', 'data-live-pick', 'data-live-row', 'data-live-stop', 'data-live-stop-state', 'data-trip-post-section'], 'its hooks, all told');
+  assert.deepEqual([...hooked].sort(), ['data-live-day', 'data-live-pick', 'data-live-row', 'data-live-said', 'data-live-stop', 'data-live-stop-state', 'data-trip-post-section'], 'its hooks, all told'); // DAYNOTES-01 (2026-12-05): and data-live-said, on a day row's two said lines
   // every class worn is ruled, and every class the live block rules is worn
   const css = code(GLOBALS);
   const port = css.slice(css.indexOf('.ts-post {'), css.indexOf('.ts-about {'));
@@ -1336,7 +1336,7 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   assert.deepEqual(closureOf([VIEW]).files.filter(isClient), ['src/components/trip/LiveStopJournal.tsx', 'src/components/trip/TripPostJournal.tsx', 'src/components/trip/TripPostTabs.tsx']);
   assert.match(view, /^import LiveStopJournal, \{ type LiveJournalDay, type LiveJournalWeek \} from '\.\/LiveStopJournal';$/m, 'the days: the component and two types');
   assert.ok(!specsOf(view, VIEW).includes('./TripPostJournal'), 'the typed days are reached through the live days alone, client to client');
-  assert.deepEqual([...new Set([...view.matchAll(/\b(data-live-[a-z-]+)=/g)].map((m) => m[1]))].sort(), ['data-live-pick', 'data-live-row', 'data-live-stop', 'data-live-stop-state']);
+  assert.deepEqual([...new Set([...view.matchAll(/\b(data-live-[a-z-]+)=/g)].map((m) => m[1]))].sort(), ['data-live-pick', 'data-live-row', 'data-live-said', 'data-live-stop', 'data-live-stop-state']); // DAYNOTES-01 (2026-12-05): and data-live-said — the view's own hook for a said line
   const days = code(JOURNAL);
   assert.deepEqual([...new Set([...days.matchAll(/\b(data-live-[a-z-]+)[=\]]/g)].map((m) => m[1]))].sort(), ['data-live-day', 'data-live-pick']);
   assert.doesNotMatch(days, /data-trip-post/);
@@ -1415,6 +1415,8 @@ const LIVE_RULES = [
   '.ts-live-stop__state--went { border-color: var(--ts-fs-button-line); background-color: var(--ts-ps-wash); color: var(--ts-hero-violet-2); }',
   '.ts-live-stop__name { margin: 8px 0 0; font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ts-hero-violet-4); text-wrap: balance; }',
   '.ts-live-stop__why { margin: 10px 0 0; max-width: 660px; font-size: clamp(16px, 0.2vw + 15px, 17.5px); line-height: 1.65; color: var(--ts-fs-ink); text-wrap: pretty; }',
+  '.ts-live-stop__said { margin: 12px 0 0; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; text-wrap: pretty; }', // DAYNOTES-01 (2026-12-05): a day row's two said lines, and their label
+  '.ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
   '.ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }',
   '.ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }',
   '.ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }',
@@ -1433,7 +1435,7 @@ test('P2-S1 the look: the live stop’s own block in globals.css, rule for rule 
   const block = liveBlock();
   const rules = rulesOf(block);
   assert.deepEqual(rules.map((rule) => `${rule.media === '' ? '' : `${rule.media} | `}${rule.selector} { ${rule.decls.join('; ')}; }`), LIVE_RULES);
-  assert.equal(rules.length, 21);
+  assert.equal(rules.length, 23); // DAYNOTES-01 (2026-12-05): 23 — the two said lines' rules; 21 until then
   for (const rule of rules) {
     for (const one of rule.selector.split(',')) assert.match(one.trim(), /^\.ts-live(?:[-_][\w-]*)?(?=$|[\s:.>])/, `${one.trim()}: begins with a class of its own`);
     for (const m of rule.selector.matchAll(/\.([A-Za-z][\w-]*)/g)) assert.match(m[1], /^ts-live(?:$|[-_])/, `${rule.selector}: .${m[1]} is the live stop’s`);

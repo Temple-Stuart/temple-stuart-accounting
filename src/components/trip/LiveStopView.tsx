@@ -12,12 +12,12 @@
  *     row holds a vendor;
  *   · what it costs — the bookings and the day's parts, the total; and the budget by category, not drawn when there is no budget a day;
  *   · the days (LiveStopJournal.tsx), each day's rows as cards in clock order: the kind and its hours, the place, the WHY typed for
- *     it, its budget, its tag, a map link;
+ *     it, how it went and what got done (DAYNOTES-01, 2026-12-05: the record's notes and its what, each under its label, only when typed), its budget, its tag, a map link;
  *   · the stop before and the stop after, the band, and the line that says when the sheet was read.
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
  * drawn; a tab whose section is not drawn is not drawn. Nothing is drawn empty.
  *
- * ITS HOOKS are its own — data-live-stop (the id), data-live-stop-state, data-live-day, data-live-row, data-live-pick. The two shared
+ * ITS HOOKS are its own — data-live-stop (the id), data-live-stop-state, data-live-day, data-live-row, data-live-pick, data-live-said (DAYNOTES-01). The two shared
  * components keep the one hook they carry, data-trip-post-section, on a section and on the tabs (Alex's answer in the session,
  * 2026-12-05: both stay exactly as they are); this file types no data-trip-post attribute of its own.
  *
@@ -30,7 +30,7 @@ import type { ReactNode } from 'react';
 import type { WasHereImage } from '@/lib/wasHere';
 import { liveOpenDay, livePartOf, type LiveStop, type LiveStopRow } from '@/lib/liveStops';
 import {
-  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SECTION_KEYS, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay,
+  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_NOTES_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SECTION_KEYS, LIVE_WHAT_LABEL, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay,
   liveReadWords, liveRoutineBarWords, liveRowFootWords, liveRowNameWords, liveRowStateWords, liveRowWent, liveRowWhenWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
   liveTitleWords, liveTotalWords, liveWeekWords, type LiveSectionKey, type LiveShareRow,
 } from '@/lib/liveStopWords';
@@ -103,7 +103,7 @@ export default function LiveStopView({ stop, readAt, around, image }: {
   }));
   const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first }));
 
-  /** A day row's card: its when-line and its state, its name, its WHY as typed, its foot. A part that is null is not drawn. */
+  /** A day row's card: its when-line and its state, its name, its WHY as typed, how it went and what got done — each under its label, as typed (DAYNOTES-01, 2026-12-05) — its foot. A part that is null is not drawn. */
   const card = (row: LiveStopRow, n: number): ReactNode => {
     const rowState = liveRowStateWords(row);
     const foot = liveRowFootWords(row, placeLine);
@@ -123,6 +123,8 @@ export default function LiveStopView({ stop, readAt, around, image }: {
         </p>
         <h3 className="ts-live-stop__name">{liveRowNameWords(row)}</h3>
         {row.why !== null && <p className="ts-live-stop__why">{row.why}</p>}
+        {row.notes !== null && <p className="ts-live-stop__said" data-live-said="notes"><span className="ts-live-stop__said-label">{LIVE_NOTES_LABEL}</span>{row.notes}</p>}
+        {row.what !== null && <p className="ts-live-stop__said" data-live-said="what"><span className="ts-live-stop__said-label">{LIVE_WHAT_LABEL}</span>{row.what}</p>}
         {pieces.length > 0 && <p className="ts-live-stop__foot">{pieces}</p>}
       </article>
     );
