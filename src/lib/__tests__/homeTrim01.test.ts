@@ -434,7 +434,7 @@ test('T6 the band is mounted once on the home page, in the letter\'s seat — it
   assert.ok(comments(LANDING).split('\n')[452].includes('#stop-0, #my-trip, #modules …) does nothing.'), 'line 453: the old-links effect\'s note, which ruling e cites, where it stood');
   // the seat: between the travel section's close and Our Story's mount, nothing but comments on either side
   const TRAVEL_OPEN = '<section aria-label="Live demo — travel" className="ts-tm">';
-  const OUR_STORY = '<WasHereSection today={today} />';
+  const OUR_STORY = '<WasHereSection today={today} live={live} />'; // HOME-LIVE-01 (2026-12-05): re-pointed — the mount hands Our Story the live stops too, live={live}, a required prop (src/lib/liveStopCards.ts FrontDoorLive). Until then: '<WasHereSection today={today} />' — HOME-TRIM-01’s ruling i held the mount and its props as they were then; one prop more is HOME-LIVE-01’s
   assert.equal(count(landing, TRAVEL_OPEN), 1, 'the travel section, once');
   assert.equal(count(landing, OUR_STORY), 1, 'Our Story, once (ruling i: its mount and its props as they were)');
   const travelEnd = landing.indexOf('</section>', landing.indexOf(TRAVEL_OPEN)) + '</section>'.length;

@@ -90,7 +90,7 @@ const whole = (file: string): string => rejoin(code(file), comments(file));
 const size = (file: string): number => statSync(resolve(ROOT, file)).size;
 /** HTML's entities, read as the characters they are (React writes ' as &#x27;, the reference types it). */
 const decode = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const render = (today: string, rows: readonly WasHereRow[] = WAS_HERE, costs: readonly TripCosts[] = TRIP_COSTS): string => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today }));
+const render = (today: string, rows: readonly WasHereRow[] = WAS_HERE, costs: readonly TripCosts[] = TRIP_COSTS): string => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today, live: { read: true, cards: [] } })); // HOME-LIVE-01 (2026-12-05): the view takes the live stops, a required prop — this test holds the typed row, so it states a read with no live stop
 const cardOf = (html: string, id: string): string => { const at = html.indexOf(`data-was-here="${id}"`); const next = html.indexOf('data-was-here="', at + 1); return html.slice(at, next < 0 ? undefined : next); };
 const row = (id: string): WasHereRow => { const found = WAS_HERE.find((r) => r.id === id); assert.ok(found, `${id} is a stop`); return found; };
 const costsOf = (id: string): TripCosts => { const found = TRIP_COSTS.find((c) => c.stopId === id); assert.ok(found, `${id} has its costs`); return found; };
@@ -472,7 +472,7 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
 // ── T4 · THE PAGE AT REST ────────────────────────────────────────────────────
 
 test('T4 the page at rest — the section\'s render on 2026-11-12 is the reference\'s markup, token for token, but for a photo\'s path in the app and Alex\'s two notes on the cards as built (the row in the page container, the dots under it); the default export draws the view with the live leaves', () => {
-  const html = renderToStaticMarkup(React.createElement(WasHereSection, { today: DAY }));
+  const html = renderToStaticMarkup(React.createElement(WasHereSection, { today: DAY, live: { read: true, cards: [] } })); // HOME-LIVE-01 (2026-12-05): the section takes the live stops too — a read with no live stop here
   assert.equal(html, render(DAY), 'the default export: the live rows and their costs');
   // HOME-LIVE-01 (2026-12-05): the reference is the page as it opened on 2026-11-12 — Cebu had no photo. It is compared with the rows as it holds them; the live section is that one, but for Cebu's card. Until then: const got = tokensOf(html, false);
   const asThen = render(DAY, AS_REFERENCED);

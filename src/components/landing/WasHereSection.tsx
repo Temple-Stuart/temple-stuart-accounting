@@ -76,7 +76,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
-import { WAS_HERE, type WasHereRow } from '@/lib/wasHere';
+import { WAS_HERE, type WasHereRow } from '@/lib/wasHere'; import type { FrontDoorLive } from '@/lib/liveStopCards'; // HOME-LIVE-01 (2026-12-05): the type of the live stops the pages hand in — a type alone, from a pure leaf; on this line, so no line below moves
 import { stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '@/lib/wasHereWords';
 // TRIPCARDS-01: what each stop cost — the stay, the motorbike, the flight in.
 import { TRIP_COSTS, type TripCosts } from '@/lib/tripCosts';
@@ -239,7 +239,7 @@ function Entry({ row, costs, stop, today }: { row: WasHereRow; costs: TripCosts;
 }
 
 /** Props in, markup out — the tests render it, at rest; in the page, the row's two ends follow its scroll position. */
-export function WasHereView({ rows, costs, today }: { rows: readonly WasHereRow[]; costs: readonly TripCosts[]; today: string }) {
+export function WasHereView({ rows, costs, today }: { rows: readonly WasHereRow[]; costs: readonly TripCosts[]; today: string; live: FrontDoorLive }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<RowPlace>(ROW_AS_IT_OPENS);
   const settle = useCallback((row: HTMLElement): void => {
@@ -297,6 +297,6 @@ export function WasHereView({ rows, costs, today }: { rows: readonly WasHereRow[
   );
 }
 
-export default function WasHereSection({ today }: { today: string }) {
-  return <WasHereView rows={WAS_HERE} costs={TRIP_COSTS} today={today} />;
+export default function WasHereSection({ today, live }: { today: string; live: FrontDoorLive }) {
+  return <WasHereView rows={WAS_HERE} costs={TRIP_COSTS} today={today} live={live} />;
 }

@@ -47,7 +47,7 @@ const BOOKING = '<LandingBookingSection onRequireAuth={onRequireAuth} today={tod
 // HOME-FINISH-02 (Alex, 2026-11-10 20:56), Part 4: the travel block's foot row left the page; its last child is the booking lookup, and that marks
 // the block's end now. Until then: TRAVEL_FOOT = 'One trip holds everything — plans, bookings, budget.'.
 const TRAVEL_FOOT = "<GuestBookingLookup onOpened={() => window.location.assign('/booking/manage')} />";
-const MY_TRIP = '<WasHereSection today={today} />';
+const MY_TRIP = '<WasHereSection today={today} live={live} />'; // HOME-LIVE-01 (2026-12-05): re-pointed — the mount hands Our Story the live stops too, live={live}, a required prop (src/lib/liveStopCards.ts FrontDoorLive). Until then: '<WasHereSection today={today} />'
 const GUEST_STRIP = '<GuestTripStrip onRequireAuth={onRequireAuth} />'; // HOME-TRAVEL-01 (2026-11-12): counted ZERO times now — the trip card renders inside the travel block (once, as the page's own act, until then)
 const STOP_ZERO = '<StopZeroSection />'; const ABOUT_BAND = '<AboutBand />'; // HOME-TRIM-01 (2026-11-15): the About Us band holds the letter's seat on this page — STOP_ZERO is counted ZERO times now (once, between the travel block and MY TRIP, until then), and ABOUT_BAND once in its place
 const HOW_TO = '<HowToSection view="short" onRequireAuth={onRequireAuth} />'; // HOME-BRIEF-03 (Alex, 2026-11-10): the how-to, between the plans and the services section. HOME-BRIEF-04 (2026-11-10): it IS the Software Plans — in the plans' seat, handed the door ('<HowToSection />' until then). HOME-TRIM-02 (Alex's brief, 2026-11-14 19:11 Manila; built 2026-11-15), ruling a: and the short view — '<HowToSection onRequireAuth={onRequireAuth} />' until then

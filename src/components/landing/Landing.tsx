@@ -204,7 +204,7 @@ import LandingFooter from './LandingFooter';
 import ExperiencesSection from './ExperiencesSection'; import AboutBand from './AboutBand'; // HOME-TRIM-01 (2026-11-15): the About Us band — the heading, the three parts of Alex's letter, one door to /about (HOME-ABOUT-02, 2026-11-15: "the first quote of Alex's letter" in place of its three parts until then) — takes the letter's import on this line, as its mount takes the letter's below (the brief's ruling e); the letter stands on /about alone now (src/app/about/page.tsx). Until then: "import StopZeroSection from './StopZeroSection'; // STOP0-01 (2026-11-09): Stop 0, Alex's letter, mounted between the experiences and MY TRIP — the import rides this line, so every line above :1807 stays"
 // WASHERE-01 (2026-10-31): the trip log — Alex's own stops, in trip order, each naming
 // an experience by id; the leaf's rows, the words modules' lines, the server's day.
-import WasHereSection from './WasHereSection';
+import WasHereSection from './WasHereSection'; import type { FrontDoorLive } from '@/lib/liveStopCards'; // HOME-LIVE-01 (2026-12-05): the type of the live stops handed through to Our Story — a type alone, from a pure leaf; on this line, so no line below moves
 // HOME-05a (2026-11-03) mounted the 2026 close here as CloseOfferSection.tsx; HOME-PANELS-01 (2026-11-07) made it
 // CloseOfferCard.tsx, both over src/lib/offer/close.ts. SERVICES-01 (Alex, 2026-11-08) retired it — card, leaf, words
 // and law are gone; bookkeeping is a door now. ONE-FORM-01 (2026-11-06): the doors open the ONE proposal form with
@@ -414,7 +414,7 @@ interface Props {
   /** EVENTS-01 (2026-10-30): THE DAY RULE — the UTC calendar date ('YYYY-MM-DD')
    *  src/app/page.tsx computed ONCE and passed down; the experiences compare their
    *  dates to it as strings. No component reads the clock during render. */
-  today: string;
+  today: string; /** HOME-LIVE-01 (Alex, 2026-12-05): Our Story’s live stops — the cards src/app/page.tsx read beside the day, or that the read failed (src/lib/liveStopCards.ts FrontDoorLive). REQUIRED, never defaulted; handed to WasHereSection untouched. Nothing is read here. */ live: FrontDoorLive;
 }
 
 // REPAINT-2 (Direction C): the local HERO_BG radial-glow const DIED — the
@@ -433,7 +433,7 @@ interface Props {
 // BUILTON-01 (2026-11-09): logoAvailability LEFT this component too — Built on moved to /how-it-works, under the 14 steps
 // (src/components/landing/BuiltOnStrip.tsx), and that page's build-time check feeds the chips there; the sentence
 // above is history.
-export default function Landing({ onRequireAuth, onRequireLogin, today }: Props) {
+export default function Landing({ onRequireAuth, onRequireLogin, today, live }: Props) {
   // LOBBY-DECK-1b: the demo modal's open flag.
   // UNREACHABLE AS OF THE MODULES RETIREMENT, DECLARED — the only
   // setShowDemo(true) in the file was the merged section's header button, which
@@ -756,7 +756,7 @@ export default function Landing({ onRequireAuth, onRequireLogin, today }: Props)
             photos. The card EVENTS-01 pinned inside the experiences lives here now: the
             events filter serves the reader; "I was here" is Alex's own trip. A cream act
             with its own border-b (the DONE-FOR-YOU idiom), id="my-trip". ───────────── */}
-      <WasHereSection today={today} />
+      <WasHereSection today={today} live={live} />
 
       {/* HOME-FINISH-02 (2026-11-10 — Alex's layout ends at Our Story; the chat's pick, shown to him with the pictures at 21:25): the
           14-steps button that stood here left the page — PIPELINE-PAGE-01's door, one cream act holding one link to /how-it-works in

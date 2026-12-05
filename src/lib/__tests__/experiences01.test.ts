@@ -419,8 +419,8 @@ test('T5 Landing mounts the section once — inside the booking mount, as the bo
   assert.match(landing.slice(travelEnd, landing.indexOf('<AboutBand />')), /^\s*(\{\s*\}\s*)*$/, 'the travel block\'s </section> → the About Us band: comments only — no act of the guest\'s trip between them'); assert.ok(landing.indexOf('<AboutBand />') > travelEnd, 'and the band is there to be found'); // HOME-TRIM-01 (2026-11-15): the letter left the home page for /about and the About Us band took its seat (AboutBand.tsx). Until then this line sliced to landing.indexOf('<StopZeroSection />') and its message read 'the travel block\'s </section> → Stop 0: comments only — no band between them' — the band it ruled out was the guest strip's own, HOME-TRAVEL-01's note above.
   assert.match(landing, /<GuestBookingLookup onOpened=\{\(\) => window\.location\.assign\('\/booking\/manage'\)\} \/>/);
   assert.match(landing, /import ExperiencesSection from '\.\/ExperiencesSection';/);
-  assert.match(landing, /  today: string;\n\}/);
-  assert.match(landing, /export default function Landing\(\{ onRequireAuth, onRequireLogin, today \}: Props\)/); // BUILTON-01 (2026-11-09): logoAvailability left with Built on (BuiltOnStrip.tsx, on /how-it-works)
+  assert.match(landing, /  today: string; +live: FrontDoorLive;\n\}/); // HOME-LIVE-01 (2026-12-05): re-pointed — Props gains `live`, Our Story’s live stops, behind `today` on its line (Landing.tsx keeps its length). Until then: /  today: string;\n\}/
+  assert.match(landing, /export default function Landing\(\{ onRequireAuth, onRequireLogin, today, live \}: Props\)/); // BUILTON-01 (2026-11-09): logoAvailability left with Built on (BuiltOnStrip.tsx, on /how-it-works). HOME-LIVE-01 (2026-12-05): re-pointed — the signature gains `live`; until then `{ onRequireAuth, onRequireLogin, today }`
   assert.match(comments(LANDING), /EXPERIENCES {9}— the events section under the strip \(EVENTS-01\)/);
   assert.match(comments(DECK), /live demo \| experiences {2}→ the demo act's border-b \(EVENTS-01/); // PIPELINE-PAGE-01 (2026-11-09): the seam ledger moved with the deck
 });
@@ -429,7 +429,7 @@ test('T5 the day rule: page.tsx computes today once as the UTC calendar date and
   const page = code(PAGE);
   assert.match(page, /const today = new Date\(\)\.toISOString\(\)\.slice\(0, 10\);/);
   assert.equal((page.match(/new Date\(\)/g) ?? []).length, 1, 'once');
-  assert.match(page, /return <GuestLanding offerAvailability=\{offerAvailability\} today=\{today\} \/>;/); // BUILTON-01 (2026-11-09): the logo check moved with Built on to /how-it-works
+  assert.match(page, /return <GuestLanding offerAvailability=\{offerAvailability\} today=\{today\} live=\{live\} \/>;/); // BUILTON-01 (2026-11-09): the logo check moved with Built on to /how-it-works. HOME-LIVE-01 (2026-12-05): re-pointed — the guest mount gains live={live}, the live stops page.tsx reads beside the day
   const guest = code(GUEST);
   assert.match(guest, /today: string;/);
   assert.match(guest, /<Landing\n\s+today=\{today\}/); // BUILTON-01 (2026-11-09): the logoAvailability line left with Built on

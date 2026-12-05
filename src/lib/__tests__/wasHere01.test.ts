@@ -136,7 +136,7 @@ const refuses = (rows: WasHereRow[], words: string) => {
   assert.ok(v.some((line) => line.includes(words)), `expected a violation naming "${words}", got [${v.join(' | ')}]`);
 };
 const withEvent = (base: WasHereRow, ev: Partial<StopEvent>): WasHereRow => ({ ...base, events: [{ ...TRAM, ...ev }] });
-const render = (rows: readonly WasHereRow[] = WAS_HERE, today = TODAY, costs: readonly TripCosts[] = [...TRIP_COSTS, ...FIXTURE_COSTS]) => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today }));
+const render = (rows: readonly WasHereRow[] = WAS_HERE, today = TODAY, costs: readonly TripCosts[] = [...TRIP_COSTS, ...FIXTURE_COSTS]) => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today, live: { read: true, cards: [] } })); // HOME-LIVE-01 (2026-12-05): the view takes the live stops, a required prop — this test holds the typed row, so it states a read with no live stop
 const cardOf = (html: string, id: string) => { const at = html.indexOf(`data-was-here="${id}"`); const next = html.indexOf('data-was-here="', at + 1); return html.slice(at, next < 0 ? undefined : next); };
 const pillsOf = (html: string) => [...html.matchAll(/data-was-here-pill="[^"]+">([^<]*)</g)].map((m) => m[1]);
 const sectionsOf = (html: string) => [...html.matchAll(/data-was-here-section="([^"]+)"/g)].map((m) => m[1]);
@@ -549,7 +549,7 @@ test('T4 the leaf, the words and the section read no clock; the section stores n
   assert.doesNotMatch(section, /Beachwalk|better plans|Stop [0-9]/, 'nothing of the post typed here — the leaf and the words module hold every word');
   assert.doesNotMatch(section, /JUST_MISSED|JUST MISSED|NO_EVENT_LINE|No event|near_miss|missedPill|newestFirst|Newest first|relation/, 'WASHERE-03');
   assert.match(section, /tripOrder\(rows\)\.map\(\(row, i\) => <Entry key=\{row\.id\} row=\{row\} costs=\{costsFor\(costs, row\.id\)\} stop=\{i \+ 1\} today=\{today\} \/>\)/, 'trip order, the stop number derived from it, its costs or a loud failure');
-  assert.match(section, /return <WasHereView rows=\{WAS_HERE\} costs=\{TRIP_COSTS\} today=\{today\} \/>;/, 'TRIPCARDS-01: the live rows and their costs');
+  assert.match(section, /return <WasHereView rows=\{WAS_HERE\} costs=\{TRIP_COSTS\} today=\{today\} live=\{live\} \/>;/, 'TRIPCARDS-01: the live rows and their costs'); // HOME-LIVE-01 (2026-12-05): re-pointed — the default export hands the view the live stops it was handed, live={live} ("the live rows" in the message are the leaf’s own rows, as TRIPCARDS-01 meant it). Until then: … today=\{today\} \/>;
   assert.doesNotMatch(section, /not in my log yet|'n\/a'|\$\d|costsOf\(/, 'the cost words and every figure come from the words module and the costs leaf — no lookup that can come back empty');
   assert.doesNotMatch(section, /onPill|WHAT_WAS_ON|data-was-here-pill|wasHereLabel/, 'TRIPCARDS-01: the pills and the old label left the cards');
   assert.doesNotMatch(section, /@\/lib\/experiences|experienceLine|tripPostCards|@\/lib\/tripPosts'|#demo|row\.line|row\.did|row\.learned|row\.experienceId|row\.events/, 'TRIPCARDS-01: the card is the stop and what it cost — it reads nothing else of the row and no other leaf');
@@ -566,7 +566,7 @@ test('T5 Landing mounts the log once, after the experiences mount and the guest 
   const landing = code(LANDING);
   assert.equal((landing.match(/<WasHereSection today=\{today\}/g) ?? []).length, 1);
   const events = landing.indexOf('<ExperiencesSection today={today} />');
-  const mount = landing.indexOf('<WasHereSection today={today} />');
+  const mount = landing.indexOf('<WasHereSection today={today} live={live} />'); // HOME-LIVE-01 (2026-12-05): re-pointed — the mount hands Our Story the live stops too, live={live}, a required prop (src/lib/liveStopCards.ts FrontDoorLive). Until then: '<WasHereSection today={today} />'
   // HOME-TRAVEL-01 (Alex, 2026-11-12): the guest's strip is the trip card under the booking box, inside the travel block — Landing mounts no strip.
   // Until then: strip = landing.indexOf('<GuestTripStrip') and 'experiences → guest strip → my trip'.
   assert.equal(landing.indexOf('<GuestTripStrip'), -1, 'no strip of its own');
