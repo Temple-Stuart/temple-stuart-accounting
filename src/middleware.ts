@@ -231,13 +231,13 @@ const PUBLIC_PATHS = [
   // the ownership law lists it as a public writer with those guards. isPublic's rule is p or p + '/', so this entry
   // covers nothing else.
   '/api/f',
-  // TRIPPOST-01 (2026-11-05): Alex's trip posts, /my-trip/<stop id> — static server pages
-  // from the trip's pure leaves (src/lib/wasHere.ts, tripCosts.ts, tripPosts.ts, experiences.ts):
-  // zero fetch, zero authed reads, zero paid calls, zero env reads, zero database reads.
-  // Prefix-matching makes every /my-trip/* path public — acceptable ONLY because the [id]
-  // route sets dynamicParams = false, so every id the leaves do not hold 404s, and the page
-  // renders fixed words. isPublic's rule is p or p + '/', so this entry covers nothing else:
-  // the signed-in /trips stays private.
+  // TRIPPOST-01 (2026-11-05): Alex's trip posts, /my-trip/<stop id>. BLOG-LIVE-01 (Alex, 2026-12-04) re-says why the prefix is safe:
+  // a typed stop is a page prerendered from the trip's pure leaves, with no read. Any other id is rendered on demand and may read the
+  // database — ONE account's rows (adminUserId(): no cookie, header, query or param reaches the read, and the path's id is only compared
+  // with the ids the reader worked out), through the Time sheet's own two functions; only rows on the privacy list leave the server,
+  // nineteen facts each; the read is kept 60 seconds under one fixed key, so no path makes the database work harder than once a minute.
+  // It writes nothing and calls no paid service, and an id that is no stop's is a 404. isPublic's rule is p or p + '/', so this entry
+  // covers nothing else: the signed-in /trips stays private.
   '/my-trip',
 ];
 

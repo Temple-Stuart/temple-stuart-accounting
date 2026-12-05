@@ -11,7 +11,7 @@
  *   T4 the view, rendered — the back link, the title, the photo (TRIPPHOTO-01), all thirty stories
  *      once, four weeks with only the first open, 77 chips, the three event links, the band's link,
  *      the order;
- *   T5 the route and the door — static params, dynamicParams = false, '/my-trip' public and
+ *   T5 the route and the door — static params, dynamicParams = true (BLOG-LIVE-01, 2026-12-04; false until then), '/my-trip' public and
  *      nothing else with it, the page route listed, the law seated after the trip log's;
  *   T6 the cards — the grid; Canggu's post block and no DID, LEARNED or WHAT WAS ON; Da Nang and
  *      Bangkok keep their pills; the section never imports the post body.
@@ -361,8 +361,8 @@ test('T4 a stop not written up yet: the place as the h1, the dates, the line tha
 
 // ── T5 · THE ROUTE AND THE DOOR ──────────────────────────────────────────────
 
-test('T5 the route: static params for every stop, dynamicParams = false; \'/my-trip\' is public and covers nothing else; the page route is listed; the law sits after the trip log\'s', () => {
-  assert.equal(PostPage.dynamicParams, false);
+test('T5 the route: static params for every stop, dynamicParams = true; \'/my-trip\' is public and covers nothing else; the page route is listed; the law sits after the trip log\'s', () => { // BLOG-LIVE-01 (2026-12-04): the static ruling changed — a typed stop is prerendered as before, any other id is rendered on demand (a live stop, or a 404); 'dynamicParams = false' until then
+  assert.equal(PostPage.dynamicParams, true); // BLOG-LIVE-01 (2026-12-04): true — `assert.equal(PostPage.dynamicParams, false);` until then; the stops prerendered are the trip log's, as the next line holds
   assert.deepEqual(PostPage.generateStaticParams(), STOPS.map((id) => ({ id })), 'TRIPCARDS-01: every stop has its page');
   assert.match(code(PAGE), /notFound\(\)/);
   assert.match(code(PAGE), /if \(row === undefined\) return null;[\s\S]*if \(costs === null\) throw new Error\(/, 'an id that is not a stop 404s; a stop with no costs row fails loud — never a 404 that hides it');

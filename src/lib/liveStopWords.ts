@@ -23,15 +23,18 @@
  *   liveTagHref · liveMapHref        a tag's link and a place's map link — fixed hosts, the text only inside the path or the query
  *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
  *   liveCostWords · livePartCostWords · liveTotalWords · liveShareWords   the two costs cards
+ *   liveStopsAround(typed, stops, at)   the stop before and the stop after: the typed log's last before the first live stop
  *   liveReadWords(readAt)            "Read from my trip sheet Mar 2, 2027. It updates by itself as I fill the sheet in."
  *   liveMetadataWords(stop)          the browser title and the description
  */
 
 import type { LiveStop, LiveStopCost, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
+import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
 import { stopWords } from './wasHereWords';
-import { NOT_IN_LOG, STOP_COST_LABELS } from './tripPostWords';
-import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsUnit, nightsWords, spreadWords, type TileWords } from './tripPostPageWords';
+import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
+import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
+import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
 import { WENT_WORD, ledgerStarsWords, underOverWords } from './operations/ledger';
@@ -108,7 +111,7 @@ const bookingsUnit = (n: number): string => (n === 1 ? 'booking' : 'bookings');
 /** "8 places" · "1 place". */
 const placesWords = (n: number): string => `${n} ${placesUnit(n)}`;
 
-/** "spent $29.08 so far" — a part's and a cost's. */
+/** "spent $15.27 so far" — a part's and a cost's. */
 const spentSoFarWords = (cents: number): string => `spent ${functionalMoneyWords(cents)} so far`;
 
 /** The Budget figure's note: "8 places + 2 bookings" (a side of none left out), what is spent so far, and how many rows hold no budget. Null when there is nothing to say. */
@@ -270,6 +273,9 @@ export function liveRowNameWords(row: Pick<LiveStopRow, 'vendor'>): string {
   return row.vendor === null ? LIVE_NOTHING_PICKED : row.vendor;
 }
 
+/** He went: the row's WENT is the sheet's own word for it. */
+export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;
+
 /** A row's state: the sheet's own WENT word, and its stars after it when it has them. Null on a row that takes no record. */
 export function liveRowStateWords(row: Pick<LiveStopRow, 'went' | 'stars'>): string | null {
   if (row.went === null) return null;
@@ -427,6 +433,22 @@ export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCen
     rows,
     rest: stop.state === 'next' ? { label: REST_LABEL, text: LIVE_REST_TEXT } : null,
   };
+}
+
+// ── THE STOPS AROUND IT ─────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The stop before and the stop after a live stop — `at` its place among the live stops, from 0. Before the first live stop stands
+ * the typed log's last: the footer's own last entry (footerWords.ts footerStoryLinks, split by storyLinkParts, as the typed pages'
+ * stopsAround reads it). Between live stops, the live stop before or after: its stop's words, its place line, its page. None after
+ * the last. A place that is no live stop's is refused by name.
+ */
+export function liveStopsAround(typed: readonly WasHereRow[], stops: readonly Pick<LiveStop, 'id' | 'number' | 'place'>[], at: number): { before: StopAround | null; after: StopAround | null } {
+  if (!Number.isInteger(at) || at < 0 || at >= stops.length) throw new LiveStopWordsError(`liveStopsAround: ${String(at)} is no place among ${stops.length} live stop(s)`);
+  const beside = (stop: Pick<LiveStop, 'id' | 'number' | 'place'>): StopAround => ({ stop: stopWords(stop.number), place: livePlaceLine(stop.place), href: tripPostHref(stop.id) });
+  const story = footerStoryLinks(typed);
+  const last = story[story.length - 1];
+  return { before: at > 0 ? beside(stops[at - 1]) : { ...storyLinkParts(last.label), href: last.href }, after: at < stops.length - 1 ? beside(stops[at + 1]) : null };
 }
 
 // ── THE READ LINE, THE BROWSER TITLE ────────────────────────────────────────────────────────────────────────────────────

@@ -346,6 +346,18 @@ export function livePartOf(parts: readonly Pick<LiveStopPart, 'kind' | 'start' |
   return at;
 }
 
+/**
+ * The day the days open on — its place among the stop's days, from 0: the first; or, while the stop is the one he is in, the first
+ * day that is not before `today`. A stop he is in with no such day is this file's error, thrown by name.
+ */
+export function liveOpenDay(stop: Pick<LiveStop, 'state' | 'days'>, today: string): number {
+  if (!ISO_DAY.test(today)) throw new LiveStopsError(`liveOpenDay: today ${JSON.stringify(today)} is not YYYY-MM-DD`);
+  if (stop.state !== 'now') return 0;
+  const at = stop.days.findIndex((day) => day.date >= today);
+  if (at === -1) throw new LiveStopsError(`liveOpenDay: a stop he is in holds no day on or after ${today}`);
+  return at;
+}
+
 function stateOf(today: string, from: string, to: string, takes: number, filled: number): LiveStopState {
   if (today < from) return 'next';
   if (today < to) return 'now';

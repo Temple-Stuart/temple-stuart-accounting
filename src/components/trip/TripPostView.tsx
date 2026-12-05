@@ -81,8 +81,8 @@ const KIND_INK: Readonly<Record<TripPostRoutineKind, string>> = {
 };
 const LINE_INK = { stay: 'ts-post-ink--stay', moto: 'ts-post-ink--moto', flightIn: 'ts-post-ink--flight' } as const;
 
-/** A section: its small heading, its heading, its line where it has one, then what it holds. */
-function PostSection({ id, label, first, hook, eyebrow, title, intro, children }: {
+/** A section: its small heading, its heading, its line where it has one, then what it holds. BLOG-LIVE-01 (2026-12-04): exported — a live stop's page (LiveStopView.tsx) draws its sections by this one component too. */
+export function PostSection({ id, label, first, hook, eyebrow, title, intro, children }: {
   id: string | null;
   label: string;
   first: boolean;

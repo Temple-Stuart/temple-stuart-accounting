@@ -215,6 +215,41 @@
 [data-ledger] div:has(> [data-ledger-table])::-webkit-scrollbar-thumb:hover { background: var(--ts-text-muted); }
 [data-ledger] div:has(> [data-ledger-table])::-webkit-scrollbar-corner { background: rgb(var(--ts-bg-row)); }
 
+/* BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE — /my-trip/<id> for a stop after the trip log's last, drawn from the Time sheet's own rows in
+   the trip post's format (src/components/trip/LiveStopView.tsx and its client piece, LiveStopJournal.tsx). The page wears the trip post's port
+   (TRIPPOST-02, below), not a rule of which changes. These are the live stop's OWN rules, for what the port has none: a day's rows as cards under
+   its chips, a pick that is a link, the box the days scroll to, the line that says when the sheet was read, and the count in the state's line —
+   drawn as the mock Alex approved drew them. Every selector begins with a class of its own, and none names a class of the port. It types no hex
+   and no rgb value: every colour is a token :root already holds.
+   Its seat: among the base rules, above body, beside BOX-01's — the foot is the menu's block's (HOME-MENU-01, ruling i), no rule sits under a port
+   (HOME-TRIM-01, ruling g), and every port is held between its own neighbours. It stands ABOVE the port, so a rule that must answer one of the
+   port's (the chips' row, a pick's link, the read line — each on an element that wears both classes) begins at the page's own root class. */
+.ts-live .ts-live-chips { clear: both; margin-top: 0; padding-top: 16px; }
+.ts-live-stops { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
+.ts-live-stop { padding: 20px 0; border-top: 1px solid var(--ts-fs-rule); }
+.ts-live-stop:last-child { padding-bottom: 4px; }
+.ts-live-stop__when { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
+.ts-live-stop__state { margin-left: auto; padding: 3px 10px; border: 1px solid var(--ts-fs-chip-line); border-radius: 999px; background-color: rgb(var(--ts-fs-white)); letter-spacing: 0.06em; color: var(--ts-fs-ink-soft); }
+.ts-live-stop__state--went { border-color: var(--ts-fs-button-line); background-color: var(--ts-ps-wash); color: var(--ts-hero-violet-2); }
+.ts-live-stop__name { margin: 8px 0 0; font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ts-hero-violet-4); text-wrap: balance; }
+.ts-live-stop__why { margin: 10px 0 0; max-width: 660px; font-size: clamp(16px, 0.2vw + 15px, 17.5px); line-height: 1.65; color: var(--ts-fs-ink); text-wrap: pretty; }
+.ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }
+.ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }
+.ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }
+.ts-live-stop__link { display: inline-flex; align-items: center; min-height: 36px; font-weight: 500; color: var(--ts-hero-violet-3); text-decoration: none; }
+.ts-live-pick { display: flex; }
+.ts-live .ts-live-pick__link { min-height: 36px; text-decoration: none; cursor: pointer; transition: border-color 0.16s ease; }
+.ts-live-days { scroll-margin-top: 76px; }
+.ts-live .ts-live-read { max-width: 720px; line-height: 1.6; }
+.ts-live-count { font-weight: 600; color: var(--ts-hero-violet-3); }
+@media (hover: hover) {
+  .ts-live-stop__link:hover { color: var(--ts-hero-violet-2); text-decoration: underline; }
+  .ts-live .ts-live-pick__link:hover { border-color: var(--ts-hero-violet-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-live .ts-live-pick__link { transition: none; }
+}
+
 /* REPAINT-1: the @media (prefers-color-scheme: dark) body flip died here —
    the app never flips on OS-dark again (dark is retired as a default). */
 
