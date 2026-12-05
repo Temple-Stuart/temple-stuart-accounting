@@ -30,7 +30,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code } from '../sourceText';
 import { WAS_HERE, type WasHereRow } from '../wasHere';
-import { onPill, stayWords, stopEventLine, stopEventPlace } from '../wasHereWords'; // TRIPPOST-02 (m2): an event's line and place, each drawn. Until then: import { onPill, stayWords } from '../wasHereWords';
+import { stayWords } from '../wasHereWords'; // TRIPPOST-02 (m2): an event's line and place, each drawn. Until then: import { onPill, stayWords } from '../wasHereWords'; BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" is cut, and onPill, stopEventLine and stopEventPlace left src/lib/wasHereWords.ts with the section, their one reader — until then: import { onPill, stayWords, stopEventLine, stopEventPlace } from '../wasHereWords';
 import { existsSync } from 'node:fs';
 import { experienceWindowLine, shortDayWords, weekdayWords } from '../experienceWords';
 import { EXPERIENCES, type Experience } from '../experiences';
@@ -176,7 +176,7 @@ test('T1 every post refusal, by name', () => {
 test('T2 the Canggu card and post: thirty days Jul 1 → 30 each once, four weeks of 7, 7, 7 and 9, 77 chips, ten lessons, seven picks, the post\'s own cost in cents', () => {
   assert.equal(TRIP_POSTS.length, 1);
   assert.equal(POST.stopId, ID);
-  assert.equal(POST.title, 'Thirty days in Canggu with no plan.', 'TRIPCARDS-01: the title, moved in from the card leaf byte for byte');
+  assert.equal(POST.title, 'Thirty days in Canggu.', 'the title, as Alex ruled it on 2026-12-05'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — his title for the post ("This trip title should just be Thirty days in Canggu"). Until then: 'Thirty days in Canggu with no plan.', 'TRIPCARDS-01: the title, moved in from the card leaf byte for byte'
   assert.equal(POST.dek, 'I showed up in Bali without a plan. Here’s every day of it: where I ate, what I did, what it cost, and what I’d do differently.');
   const dates = days(POST).map((d) => d.date);
   assert.equal(dates.length, 30);
@@ -227,19 +227,19 @@ test('T3 the weekdays by arithmetic, the short day, and every line the post and 
   assert.equal(stopNumber(WAS_HERE, 'pererenan-2026-12'), 10);
   assert.deepEqual(postMeta(ROW), ['Canggu, Bali, Indonesia', 'Jul 1–30, 2026']);
   assert.equal(stopHeading(rowOf('cebu-2026-11')), 'Cebu, Philippines');
-  assert.deepEqual(STOP_COST_LABELS, { stay: 'Stay', moto: 'Motorbike', flightIn: 'Flight in' });
+  assert.deepEqual(STOP_COST_LABELS, { stay: 'Stay', moto: 'Ground transport', flightIn: 'Flight in' }); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME — the middle line reads Ground transport ("motorbike reclassified as ground transportation for consistency"); every `what: 'Motorbike'` and every 'Motorbike' label below followed it. Until then: moto: 'Motorbike'
   // TRIPCARDS-03 (Alex's brief, 2026-11-12): every row carries its line's kind beside its words — the card paints an amount by it, never by
   // the words; a post's own cost is paid, or unknown while its amount is not in the log. Until then the rows were { what, detail, amount }.
   assert.deepEqual(stopCostRows(COSTS), [
     { what: 'Stay', detail: 'The Daun', amount: '$708.14', kind: 'paid' },
-    { what: 'Motorbike', detail: 'Nyoman Motorbike (Nmax)', amount: '$131.79', kind: 'paid' },
+    { what: 'Ground transport', detail: 'Nyoman Motorbike (Nmax)', amount: '$131.79', kind: 'paid' },
     { what: 'Flight in', detail: 'China Air', amount: '$837.20', kind: 'paid' },
   ]);
   assert.deepEqual(costRows(COSTS, POST), [...stopCostRows(COSTS), { what: 'My next visa (Vietnam, for stop 2)', detail: 'Expedited, because I applied late · standard is $25', amount: '$100.00', kind: 'paid' }]);
   assert.deepEqual(costRows(COSTS, { ...POST, costs: [{ what: 'A visa run', detail: 'Not booked yet', amountCents: null }] }).slice(3), [{ what: 'A visa run', detail: 'Not booked yet', amount: NOT_IN_LOG, kind: 'unknown' }], 'a post\'s cost with no amount in the log: unknown');
   assert.deepEqual(costRows(costsFor('bangkok-2026-09'), null), [
     { what: 'Stay', detail: 'Premier Thonglor', amount: '$1,007.72', kind: 'paid' },
-    { what: 'Motorbike', detail: '', amount: NOT_APPLICABLE, kind: 'none' },
+    { what: 'Ground transport', detail: '', amount: NOT_APPLICABLE, kind: 'none' },
     { what: 'Flight in', detail: 'Thai Vietjet', amount: '$149.90', kind: 'paid' },
   ]);
   assert.deepEqual(stopCostRows(costsFor('pererenan-2026-12')).map((r) => r.kind), ['paid', 'unknown', 'unknown'], 'the kinds are the lines\'');
@@ -287,10 +287,10 @@ test('T4 the post rendered: the back link, the title, the photo, all thirty stor
   assert.doesNotMatch(page, /data-trip-post-section="(line|event|did|learned)"/, 'Canggu holds no line, no event and no lists of its own — its post holds its story');
   assert.equal(POST_BACK_HREF, '/#my-trip');
   assert.match(page, new RegExp(`<a href="/#my-trip" class="[^"]*" data-trip-post-back="true">${POST_BACK}</a>`));
-  assert.match(page, /<h1 class="[^"]*">Thirty days in Canggu with no plan\.<\/h1>/);
+  assert.match(page, /<h1 class="[^"]*">Thirty days in Canggu\.<\/h1>/); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the title he ruled; /…>Thirty days in Canggu with no plan\.<\/h1>/ until then
   assert.ok(page.includes('>My trip · Stop 1<'));
   for (const part of postMeta(ROW)) assert.ok(page.includes(`<span>${html(part)}</span>`), part);
-  assert.deepEqual([...page.matchAll(/data-trip-post-cost="true"><div><p class="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]), ['Stay', 'Motorbike', 'Flight in', 'My next visa (Vietnam, for stop 2)'], 'the stop\'s three, then the post\'s own');
+  assert.deepEqual([...page.matchAll(/data-trip-post-cost="true"><div><p class="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]), ['Stay', 'Ground transport', 'Flight in', 'My next visa (Vietnam, for stop 2)'], 'the stop\'s three, then the post\'s own');
   assert.ok(page.includes('>$837.20<') && page.includes('>$131.79<'));
   assert.doesNotMatch(page, /data-trip-post-unwritten/);
   for (const d of days(POST)) assert.equal(count(page, html(d.story)), 1, `${d.date}: its story, once`);
@@ -303,8 +303,8 @@ test('T4 the post rendered: the back link, the title, the photo, all thirty stor
   assert.equal(count(page, 'data-trip-post-day='), 30);
   assert.ok(page.includes('>Wed Jul 1<') && page.includes('>Thu Jul 30<'));
   const links = [...page.matchAll(/<a href="([^"]+)" rel="noopener" target="_blank" class="[^"]*" data-trip-post-event="[^"]*">([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(links, ROW.events.map((ev) => [html(ev.sourceUrl), 'Source ↗'])); for (const ev of ROW.events) { for (const part of [stopEventLine(ev), ev.name, stopEventPlace(ev)]) assert.ok(page.includes(`>${html(part)}<`), `${part}: drawn`); assert.ok(!page.includes(html(onPill(ev))), 'no longer one line in a pill'); } // TRIPPOST-02 (m2). Until then: assert.deepEqual(links, ROW.events.map((ev) => [html(ev.sourceUrl), html(onPill(ev))]));
-  assert.equal(links.length, 3);
+  assert.deepEqual(links, [], 'no event of the stop is drawn: "What was on" is cut'); for (const ev of ROW.events) { assert.ok(!page.includes(`>${html(ev.name)}<`) && !page.includes(html(ev.sourceUrl)), `${ev.name}: not drawn, nor its source linked`); } assert.doesNotMatch(page, /What was on|Source ↗|data-trip-post-event=|data-trip-post-section="on"|id="post-on"|href="#post-on"|ts-post-on/, 'no tab, no section, no hook, no id, no class and no word of it'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the section is cut ("we can cut this for now"). Until then (TRIPPOST-02, m2): assert.deepEqual(links, ROW.events.map((ev) => [html(ev.sourceUrl), 'Source ↗'])), each event's line, name and place drawn, and assert.equal(links.length, 3)
+  assert.equal(ROW.events.length, 3, 'the stop\'s three events stay in the trip log');
   // TRIPPHOTO-01 (2026-11-05): the stop's photo under the header — Alex's own, its credit under it.
   assert.match(page, /<figure class="[^"]*" data-trip-post-section="photo"><img src="\/was-here\/canggu-2026-07\.jpg" alt="Sunset at Canggu: the sun sinking into a low cloud over the sea, a surfer in silhouette riding a wave" class="[^"]*"\/><figcaption class="[^"]*">Photo: Alex Stuart<\/figcaption><\/figure>/);
   assert.ok(pos(page, 'data-trip-post-section="header"') < pos(page, 'data-trip-post-section="photo"') && pos(page, 'data-trip-post-section="photo"') < pos(page, 'data-trip-post-section="short"'), 'header → photo → the short version');
@@ -312,13 +312,13 @@ test('T4 the post rendered: the back link, the title, the photo, all thirty stor
   assert.match(page, /<a href="\/#demo" class="[^"]*">Book the stay and the flight<\/a>/);
   assert.ok(page.includes('>Going to Canggu, Bali? Book the stay and the flight here.<'));
   assert.ok(page.includes('>Written Nov 5, 2026<'));
-  const order = ['data-trip-post-back', 'data-trip-post-section="header"', 'data-trip-post-section="photo"', 'data-trip-post-section="tiles"', 'data-trip-post-section="tabs"', 'data-trip-post-section="short"', 'data-trip-post-section="routine"', 'data-trip-post-section="picks"', 'data-trip-post-section="cost"', 'data-trip-post-section="days"', 'data-trip-post-section="differently"', 'data-trip-post-section="on"', 'data-trip-post-section="pager"', 'data-trip-post-section="book"', 'data-trip-post-section="written"']; // TRIPPOST-02 (m3). Until then: const order = ['data-trip-post-back', 'data-trip-post-section="header"', 'data-trip-post-section="short"', 'data-trip-post-section="differently"', 'data-trip-post-section="cost"', 'data-trip-post-section="days"', 'data-trip-post-section="on"', 'data-trip-post-section="picks"', 'data-trip-post-section="book"', 'data-trip-post-section="written"'];
+  const order = ['data-trip-post-back', 'data-trip-post-section="header"', 'data-trip-post-section="photo"', 'data-trip-post-section="tiles"', 'data-trip-post-section="tabs"', 'data-trip-post-section="short"', 'data-trip-post-section="routine"', 'data-trip-post-section="picks"', 'data-trip-post-section="cost"', 'data-trip-post-section="days"', 'data-trip-post-section="differently"', 'data-trip-post-section="pager"', 'data-trip-post-section="book"', 'data-trip-post-section="written"']; // BLOG-FORMAT-01 (2026-12-05): 'data-trip-post-section="on"' stood after "differently" until the section was cut. TRIPPOST-02 (m3). Until then: const order = ['data-trip-post-back', 'data-trip-post-section="header"', 'data-trip-post-section="short"', 'data-trip-post-section="differently"', 'data-trip-post-section="cost"', 'data-trip-post-section="days"', 'data-trip-post-section="on"', 'data-trip-post-section="picks"', 'data-trip-post-section="book"', 'data-trip-post-section="written"'];
   const at = order.map((n) => pos(page, n));
   assert.deepEqual([...at].sort((a, b) => a - b), at, 'the sections, top to bottom');
   assert.match(page, /Ice cream was a struggle\./, 'the Jul 9 story renders on the post page');
 });
 
-test('T4 a stop not written up yet: the place as the h1, the dates, the line that says which, the stop\'s three costs, what was on, the band — and none of a post\'s sections (TRIPCARDS-01)', () => {
+test('T4 a stop not written up yet: the place as the h1, the dates, the line that says which, the stop\'s three costs, the band — and none of a post\'s sections (TRIPCARDS-01); "what was on" is cut (BLOG-FORMAT-01, 2026-12-05 — it stood between the costs and the band until then)', () => {
   const render = (id: string) => renderToStaticMarkup(React.createElement(TripPostView, { row: rowOf(id), costs: costsFor(id), post: null, event: eventFor(id), stop: stopNumber(WAS_HERE, id), motoDays: motoDaysOf(id), stops: WAS_HERE.length, around: stopsAround(WAS_HERE, id) })); // TRIPPOST-02 (m4). Until then: const render = (id: string) => renderToStaticMarkup(React.createElement(TripPostView, { row: rowOf(id), costs: costsFor(id), post: null, event: eventFor(id), stop: stopNumber(WAS_HERE, id) }));
   const danang = render('danang-2026-08');
   assert.match(danang, /data-trip-post-kind="stop"/);
@@ -326,10 +326,10 @@ test('T4 a stop not written up yet: the place as the h1, the dates, the line tha
   assert.ok(danang.includes('>My trip · Stop 2<') && danang.includes(`<span>${stayWords(rowOf('danang-2026-08'))}</span>`));
   assert.ok(danang.includes('data-trip-post-unwritten="true">I haven’t written this stop up yet.<'));
   assert.match(danang, /<img src="\/was-here\/danang-2026-08\.jpg"/);
-  assert.deepEqual([...danang.matchAll(/data-trip-post-cost="true"><div><p class="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]), ['Stay', 'Motorbike', 'Flight in']);
+  assert.deepEqual([...danang.matchAll(/data-trip-post-cost="true"><div><p class="[^"]*">([^<]*)<\/p>/g)].map((m) => m[1]), ['Stay', 'Ground transport', 'Flight in']);
   assert.ok(danang.includes('>n/a<') && danang.includes('>$980.73<') && danang.includes('>$176.10<'));
-  assert.ok(danang.includes(`>${UNWRITTEN_COST_NOTE}<`));
-  assert.equal(count(danang, 'data-trip-post-event='), 2, 'its two events live here now');
+  assert.ok(danang.includes(`>${UNWRITTEN_COST_NOTE}<`)); assert.equal(UNWRITTEN_COST_NOTE, 'These are the stay, the ground transport and the flight in. The rest of what I spent isn’t in my log yet.', 'the note names the middle line from its label');
+  assert.equal(count(danang, 'data-trip-post-event='), 0, 'none of its events is drawn'); assert.equal(rowOf('danang-2026-08').events.length, 2, 'its two events stay in the trip log'); assert.doesNotMatch(danang, /What was on|data-trip-post-section="on"|ts-post-on/); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — "What was on" is cut on a stop not written up too. Until then: assert.equal(count(danang, 'data-trip-post-event='), 2, 'its two events live here now')
   for (const section of ['short', 'differently', 'days', 'picks', 'written', 'line', 'event', 'did', 'learned']) assert.doesNotMatch(danang, new RegExp(`data-trip-post-section="${section}"`), `no ${section} before he writes it`);
   assert.match(danang, /<a href="\/#demo" class="[^"]*">Book the stay and the flight<\/a>/);
   const cebu = render('cebu-2026-11');
@@ -403,7 +403,7 @@ test('T6 the cards: a grid; every card the stop and what it cost — place, date
   for (const id of STOPS) {
     const card = cardHtml(id);
     assert.match(card, new RegExp(`<a href="/my-trip/${id}" class="[^"]*" data-was-here-post-link="true">Read the post →</a>`), `${id}: its page`);
-    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), ['Stay', 'Motorbike', 'Flight in'], `${id}: its three costs`);
+    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), ['Stay', 'Ground transport', 'Flight in'], `${id}: its three costs`);
     assert.doesNotMatch(card, /data-was-here-pill|WHAT WAS ON|I WAS HERE|data-was-here-post=|data-was-here-event|data-was-here-line|href="#demo"/, `${id}: no pills, no post block, no event, no line, no strip link`);
   }
   const canggu = cardHtml(ID);

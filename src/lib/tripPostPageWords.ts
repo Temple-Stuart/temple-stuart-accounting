@@ -5,13 +5,13 @@
  * JSX types none. PURE: no clock, no locale call, no fetch, no React. It takes the figures (src/lib/tripFigures.ts) and the leaves'
  * rows as arguments and never looks one up; every amount is printed by the one money formatter (functionalMoneyWords).
  *
- * Source ↗ is the events band's own word (SOURCE_LINK, src/components/landing/ExperiencesSection.tsx). That file is a client
- * module, whose exports reach a server component as references, never strings, so the word is copied here once; the test holds
- * the two equal.
+ * BLOG-FORMAT-01 (Alex, 2026-12-05): the page's last section, "What was on", is cut ("we can cut this for now"), and what only it
+ * read left with it: its key and its words in SECTION_WORDS, and SOURCE_WORD — "Source ↗", the events band's own word, copied here
+ * once for that section's links. A cost line's name is read from STOP_COST_LABELS wherever a sentence here says it (ONE NAME).
  *
  *   stopCountWords(n, stops)       "Stop 1 of 10"
  *   tileWords(row, figures)        the four figures: their labels, each value (a number, or why not in words) and its sum
- *   fixedNoteWords(figures)        "stay + motorbike + flight in" · "stay + flight in · motorbike not in my log yet"
+ *   fixedNoteWords(figures)        "stay + ground transport + flight in" · "stay + flight in · ground transport not in my log yet"
  *   totalLabel(figures)            "Fixed bookings total" · "Fixed bookings in my log"
  *   stayDetailWords · motoDetailWords  "29 nights" · "27 days · Jul 3–30, 2026"
  *   shareNoteWords · splitBarWords · splitRows  the day's share: how it was worked out, the bar's words, each line's sum
@@ -100,7 +100,7 @@ const LINES = [
   { key: 'flightIn', label: STOP_COST_LABELS.flightIn, per: 'nights' },
 ] as const;
 
-/** The costs' labels in small letters: stay · motorbike · flight in. */
+/** The costs' labels in small letters: stay · ground transport · flight in. */
 const small = (label: string): string => label.toLowerCase();
 
 function rateTile(label: string, line: LineFigure, per: 'nights' | 'days'): TileWords {
@@ -174,10 +174,10 @@ export const COSTS_INTRO_SHARED = 'Verified booking figures from the travel log.
 /** The section's line where it is not. */
 export const COSTS_INTRO = 'Verified booking figures from the travel log. Unrecorded daily expenses are not assumed to be zero.';
 
-/** How a day's share was worked out: "Fixed bookings normalized over the 29-night stay; motorbike over its 27 rental days." — no motorbike clause where there is none. */
+/** How a day's share was worked out: "Fixed bookings normalized over the 29-night stay; ground transport over its 27 rental days." — no rental clause where there is none. BLOG-FORMAT-01 (2026-12-05): the clause names the line from its label, in small letters ("motorbike" was typed in it until then). */
 export function shareNoteWords(figures: StopFigures): string {
   if (figures.nights === null) throw new TripPostPageWordsError('shareNoteWords: a stay with no end has no day\'s share');
-  const moto = figures.moto.kind === 'paid' && figures.moto.spread !== null ? `; motorbike over its ${figures.moto.spread.over} rental ${daysUnit(figures.moto.spread.over)}` : '';
+  const moto = figures.moto.kind === 'paid' && figures.moto.spread !== null ? `; ${small(STOP_COST_LABELS.moto)} over its ${figures.moto.spread.over} rental ${daysUnit(figures.moto.spread.over)}` : '';
   return `Fixed bookings normalized over the ${figures.nights}-night stay${moto}.`;
 }
 
@@ -202,7 +202,7 @@ export function splitRows(figures: StopFigures): SplitRow[] {
   return rows;
 }
 
-/** The day's bar, for a screen reader: "A day from the fixed bookings: stay $24.42, motorbike $4.88, flight in $28.87". */
+/** The day's bar, for a screen reader: "A day from the fixed bookings: stay $24.42, ground transport $4.88, flight in $28.87". */
 export function splitBarWords(figures: StopFigures): string {
   return `A day from the fixed bookings: ${splitRows(figures).map((r) => `${small(r.name)} ${r.rate}`).join(', ')}`;
 }
@@ -212,8 +212,8 @@ export function splitBarWords(figures: StopFigures): string {
 /** The tabs' name for a screen reader. */
 export const TABS_LABEL = 'On this page';
 
-/** The seven sections a written-up stop can draw, in the page's order. */
-export type PostSectionKey = 'story' | 'routine' | 'favorites' | 'costs' | 'journal' | 'learned' | 'on';
+/** The six sections a written-up stop can draw, in the page's order. BLOG-FORMAT-01 (Alex, 2026-12-05): seven until then — 'on', "What was on", is cut. */
+export type PostSectionKey = 'story' | 'routine' | 'favorites' | 'costs' | 'journal' | 'learned';
 
 /** Each section's tab (also its name for a screen reader), its small heading and its heading. */
 export const SECTION_WORDS: Readonly<Record<PostSectionKey, { tab: string; eyebrow: string; title: string }>> = {
@@ -223,7 +223,6 @@ export const SECTION_WORDS: Readonly<Record<PostSectionKey, { tab: string; eyebr
   costs: { tab: 'Real costs', eyebrow: 'Transparent spending', title: 'What it actually cost.' },
   journal: { tab: 'Daily journal', eyebrow: 'Day by day', title: 'The daily journal.' },
   learned: { tab: 'What I learned', eyebrow: 'What I would tell someone going', title: 'What I learned the hard way.' },
-  on: { tab: 'What was on', eyebrow: 'While I was there', title: 'What was on while I was there.' },
 };
 
 /** A whole number as two digits: "01" — a section's number, a lesson's. */
@@ -281,10 +280,7 @@ export const EARLIER_DAY = 'Earlier day';
 export const LATER_DAY = 'Later day';
 export const TAKEAWAY_LABEL = 'The big takeaway';
 
-// ── WHAT WAS ON, THE STOPS AROUND IT ───────────────────────────────────────────────────────────────────────────────────────────
-
-/** An event's link to its source — the events band's own word, copied from SOURCE_LINK (see the header). */
-export const SOURCE_WORD = 'Source ↗';
+// ── THE EVENT, THE STOPS AROUND IT (BLOG-FORMAT-01, 2026-12-05: "WHAT WAS ON, THE STOPS AROUND IT" until the section was cut) ──────────────────
 
 /** The event block's first line: its category, and its series where it has one ("Surf · WSL Championship Tour"). */
 export function eventKindWords(event: Pick<Experience, 'category' | 'series'>): string {

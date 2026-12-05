@@ -51,8 +51,8 @@
  *      byte for byte, every row at thirteen keys and byte for byte against its pinned
  *      digest (WASHERE-04);
  *   T3 the words — stopStatus and stopLabel from the server's day (one stop current on
- *      every day of the trip), the stay, tripOrder, stopWords, listWords, stopEventLine for
- *      every status × sourceKind, onPill, the three ruled pills from the live rows;
+ *      every day of the trip), the stay, tripOrder, stopWords, listWords — and, BLOG-FORMAT-01 (2026-12-05): the event words gone
+ *      with "What was on" (stopEventLine for every status × sourceKind, onPill and the three ruled pills until then), the rows' events kept;
  *   T4 the section, rendered — the h2 "Our Story" (HOME-ORDER-01, 2026-11-10: Alex's heading, from
  *      src/lib/homeActWords.ts; "Where I've been, and where I'm going." until then,
  *      TRIPCARDS-01); ten cards Canggu → Pererenan in one sideways row with Stop 1 … Stop
@@ -77,7 +77,7 @@ import { code, comments } from '../sourceText';
 import {
   STOP_EVENT_FIELDS, WAS_HERE, WAS_HERE_FIELDS, WAS_HERE_IMAGE_SRC, WasHereLawError, wasHereLaw, type StopEvent, type WasHereRow,
 } from '../wasHere';
-import { listWords, onPill, stayWords, stopEventLine, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
+import { listWords, stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords'; // BLOG-FORMAT-01 (Alex, 2026-12-05): onPill and stopEventLine left the leaf with "What was on", their one reader — until then: import { listWords, onPill, stayWords, stopEventLine, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
 import { TRIP_COSTS, type TripCosts } from '../tripCosts';
 import { EXPERIENCES, EXPERIENCE_FIELDS } from '../experiences';
 import {
@@ -349,21 +349,21 @@ test('T3 the words: the status and the label from the server\'s day (TRIPCARDS-0
   assert.doesNotMatch(words, /wasHereLabel|I WAS HERE/, 'TRIPCARDS-01: the old label left with "I was here"');
 });
 
-test('T3 stopEventLine for every status × sourceKind; onPill with the area when venue is null; the three ruled pills from the live rows', () => {
+test('T3 the event words left with "What was on" (BLOG-FORMAT-01, 2026-12-05): no stopEventLine, no stopEventPlace, no onPill and no source word in the words leaf; the three ruled events stay in the log, whole', () => {
+  // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed in place — the stop page's "What was on" section is cut ("we can cut this for now"), and the
+  // three words only it read left src/lib/wasHereWords.ts with it. Until then this test held stopEventLine for every status × sourceKind
+  // ('Sep 5–6, 2026 · took place · per The Hall' … 'Sep 5–6, 2026 · cancelled · reported by The Gazette'), onPill with the area when the
+  // venue is null, and the three ruled pills from the live rows. What it holds now: the words are typed nowhere, and the log keeps the events.
+  const words = code(WORDS);
+  assert.doesNotMatch(words, /stopEventLine|stopEventPlace|onPill|sourceWords|SOURCE_WORD/, 'the three functions and the source words: gone, not parked');
+  assert.doesNotMatch(words, /took place|postponed|cancelled|reported by|\bper \$\{/, 'no status word and no source word is typed in the leaf any more');
+  assert.match(words, /import type \{ WasHereRow \} from '\.\/wasHere';/, 'the leaf reads a row\'s type alone: StopEvent left its import with the words');
   const at = (status: StopEvent['status'], sourceKind: StopEvent['sourceKind']): StopEvent => ({ ...TRAM, status, sourceKind, sourceName: sourceKind === 'official' ? 'The Hall' : 'The Gazette' });
-  assert.equal(stopEventLine(at('took_place', 'official')), 'Sep 5–6, 2026 · took place · per The Hall');
-  assert.equal(stopEventLine(at('took_place', 'secondary')), 'Sep 5–6, 2026 · took place · reported by The Gazette');
-  assert.equal(stopEventLine(at('scheduled', 'official')), 'Sep 5–6, 2026 · per The Hall');
-  assert.equal(stopEventLine(at('scheduled', 'secondary')), 'Sep 5–6, 2026 · reported by The Gazette');
-  assert.equal(stopEventLine(at('postponed', 'official')), 'Sep 5–6, 2026 · postponed · per The Hall');
-  assert.equal(stopEventLine(at('postponed', 'secondary')), 'Sep 5–6, 2026 · postponed · reported by The Gazette');
-  assert.equal(stopEventLine(at('cancelled', 'official')), 'Sep 5–6, 2026 · cancelled · per The Hall');
-  assert.equal(stopEventLine(at('cancelled', 'secondary')), 'Sep 5–6, 2026 · cancelled · reported by The Gazette');
-  assert.equal(onPill(TRAM), 'Tram 28 centenary parade · Alfama · Sep 5–6, 2026 · took place · reported by Lisboa Cultura', 'the area when venue is null');
+  for (const status of ['took_place', 'scheduled', 'postponed', 'cancelled'] as const) for (const kind of ['official', 'secondary'] as const) assert.deepEqual(lawOver(withEvent(LISBON, at(status, kind))), [], `${status} × ${kind}: the log's law still takes it`);
   const ev = (stop: string, name: string) => { const e = row(stop).events.find((x) => x.name === name); if (!e) throw new Error(`${stop}: ${name} missing`); return e; };
-  assert.equal(onPill(ev('canggu-2026-07', 'Rip Curl Cup Padang Padang 2026 — women\'s local trials')), 'Rip Curl Cup Padang Padang 2026 — women\'s local trials · Padang Padang Beach · Jul 21, 2026 · took place · per Rip Curl Indonesia');
-  assert.equal(onPill(ev('bangkok-2026-09', 'Post Malone — The BIG ASS Stadium World Tour')), 'Post Malone — The BIG ASS Stadium World Tour · Rajamangala National Stadium · Sep 22, 2026 · postponed · reported by Time Out Bangkok');
-  assert.equal(onPill(ev('danang-2026-08', 'Hoi An Creative Week 2026')), 'Hoi An Creative Week 2026 · Song Hoai Square and the Ancient Town · Aug 28 – Sep 2, 2026 · took place · per Da Nang tourism portal; Tuoi Tre News');
+  assert.deepEqual((({ venue, start, end, status, sourceKind, sourceName }) => ({ venue, start, end, status, sourceKind, sourceName }))(ev('canggu-2026-07', 'Rip Curl Cup Padang Padang 2026 — women\'s local trials')), { venue: 'Padang Padang Beach', start: '2026-07-21', end: '2026-07-21', status: 'took_place', sourceKind: 'official', sourceName: 'Rip Curl Indonesia' });
+  assert.deepEqual((({ venue, start, end, status, sourceKind, sourceName }) => ({ venue, start, end, status, sourceKind, sourceName }))(ev('bangkok-2026-09', 'Post Malone — The BIG ASS Stadium World Tour')), { venue: 'Rajamangala National Stadium', start: '2026-09-22', end: '2026-09-22', status: 'postponed', sourceKind: 'secondary', sourceName: 'Time Out Bangkok' });
+  assert.deepEqual((({ venue, start, end, status, sourceKind, sourceName }) => ({ venue, start, end, status, sourceKind, sourceName }))(ev('danang-2026-08', 'Hoi An Creative Week 2026')), { venue: 'Song Hoai Square and the Ancient Town', start: '2026-08-28', end: '2026-09-02', status: 'took_place', sourceKind: 'official', sourceName: 'Da Nang tourism portal; Tuoi Tre News' });
 });
 
 // ── T4 · THE SECTION, RENDERED ───────────────────────────────────────────────
@@ -410,7 +410,7 @@ test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11
   // TRIPCARDS-01 (Alex, 2026-11-05): every card in the Canggu card's shape — its three costs, then "Read the post →" to its page.
   for (const id of TRIP) {
     const card = cardOf(html, id);
-    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"><dt class="[^"]*">([^<]*)<\/dt>/g)].map((m) => [m[1], m[2]]), [['Stay', 'Stay'], ['Motorbike', 'Motorbike'], ['Flight in', 'Flight in']], `${id}: its three costs`);
+    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"><dt class="[^"]*">([^<]*)<\/dt>/g)].map((m) => [m[1], m[2]]), [['Stay', 'Stay'], ['Ground transport', 'Ground transport'], ['Flight in', 'Flight in']], `${id}: its three costs`); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: the middle line's label reads Ground transport on the card; ['Motorbike', 'Motorbike'] until then
     assert.match(card, new RegExp(`<a href="/my-trip/${id}" class="[^"]*" data-was-here-post-link="true">${esc(READ_THE_POST)}</a>`), `${id}: its page`);
     assert.ok(pos(card, 'data-was-here-stop=') < pos(card, 'data-was-here-costs=') && pos(card, 'data-was-here-costs=') < pos(card, 'data-was-here-post-link'), `${id}: stop → costs → the link`);
   }

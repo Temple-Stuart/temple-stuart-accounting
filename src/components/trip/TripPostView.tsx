@@ -12,8 +12,8 @@
  *   · the four figures (src/lib/tripFigures.ts), each with its sum, or why not, in words;
  *   · what the stop holds of its own: Alex's line, the event it was around (its four lines), DID and LEARNED;
  *   · written up: the tabs (TripPostTabs.tsx), then the short version, his day, his favorites, what it cost, the journal
- *     (TripPostJournal.tsx), what he learned and what was on, each numbered by its place;
- *   · not written up: what it cost and, where it has events, what was on, unnumbered;
+ *     (TripPostJournal.tsx) and what he learned, each numbered by its place;
+ *   · not written up: what it cost, unnumbered. BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" — the stop's events, drawn last on both kinds of page until then — is cut ("we can cut this for now"): no section, no tab, no id, no hook. The event the stop was around stays in the head; a row's `events` stay in the trip log.
  *   · the stop before and the stop after (the footer's own list), the band, and on a stop written up the day it was written.
  * PURE and server-safe: props in, markup out. The lit tab and the open day are the two client pieces' own state; nothing else
  * changes on the page. Every word is read from the home the README's Words table names, and every new one from
@@ -26,12 +26,12 @@ import type { TripPost, TripPostRoutineKind } from '@/lib/tripPosts';
 import type { TripCosts, TripMotoDays } from '@/lib/tripCosts';
 import type { Experience } from '@/lib/experiences';
 import { dateWords, experienceWindowLine, weekdayWords } from '@/lib/experienceWords';
-import { listWords, stayWords, stopEventLine, stopEventPlace } from '@/lib/wasHereWords';
+import { listWords, stayWords } from '@/lib/wasHereWords';
 import { UNWRITTEN_COST_NOTE, bookLine, chipLabel, costRows, dayLabel, postEyebrow, postMeta, stopHeading, unwrittenLine, weekEyebrow, writtenLine } from '@/lib/tripPostWords';
 import { calendarSeats, routineTotals, stopFigures, weekdayDates } from '@/lib/tripFigures';
 import {
   ALSO_IN_LOG, BREAKDOWN_LABEL, COSTS_INTRO, COSTS_INTRO_SHARED, EARLIER_DAY, FAVORITES_INTRO, JOIN, JOURNAL_INTRO, LATER_DAY, PAGER_LABEL, PER_DAY, READ_THAT_DAY,
-  REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, SHARE_LABEL, SOURCE_WORD, TABS_LABEL, TAKEAWAY_LABEL, TOTAL_NOTE, TripPostPageWordsError, calendarDayWords, dayOfWords,
+  REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, SHARE_LABEL, TABS_LABEL, TAKEAWAY_LABEL, TOTAL_NOTE, TripPostPageWordsError, calendarDayWords, dayOfWords,
   daysWords, eventKindWords, motoDetailWords, numberedEyebrow, pagerAfterWords, pagerBeforeWords, routineBarWords, routineKeyWords, shareNoteWords, splitBarWords,
   splitRows, stayDetailWords, stopCountWords, tileWords, totalAmountWords, totalLabel, twoDigits, type PostSectionKey, type StopAround,
 } from '@/lib/tripPostPageWords';
@@ -57,7 +57,6 @@ const SECTION_IDS: Readonly<Record<PostSectionKey, string>> = {
   costs: 'post-costs',
   journal: 'post-journal',
   learned: 'post-learned',
-  on: 'post-on',
 };
 /** Each section's hook, as the page's tests have read it since TRIPPOST-01. */
 const SECTION_HOOKS: Readonly<Record<PostSectionKey, string>> = {
@@ -67,10 +66,9 @@ const SECTION_HOOKS: Readonly<Record<PostSectionKey, string>> = {
   costs: 'cost',
   journal: 'days',
   learned: 'differently',
-  on: 'on',
 };
-/** The page's order; a written-up stop draws its day only if the post has one, and what was on only if the stop has events. */
-const SECTION_ORDER: readonly PostSectionKey[] = ['story', 'routine', 'favorites', 'costs', 'journal', 'learned', 'on'];
+/** The page's order; a written-up stop draws its day only if the post has one. */
+const SECTION_ORDER: readonly PostSectionKey[] = ['story', 'routine', 'favorites', 'costs', 'journal', 'learned'];
 /** The ink of each part of a bar, and of its dot: a day's kinds, the bookings' three lines. */
 const KIND_INK: Readonly<Record<TripPostRoutineKind, string>> = {
   activity: 'ts-post-ink--activity',
@@ -130,7 +128,7 @@ export default function TripPostView({ row, costs, post, event, stop, motoDays, 
   const details = [stayDetailWords(figures), motoDetailWords(figures, motoDays), null];
   const split = figures.dayShareCents === null ? [] : splitRows(figures);
   const note = post === null ? UNWRITTEN_COST_NOTE : post.costNote;
-  const keys = post === null ? [] : SECTION_ORDER.filter((key) => (key !== 'routine' || post.routine !== null) && (key !== 'on' || row.events.length > 0));
+  const keys = post === null ? [] : SECTION_ORDER.filter((key) => key !== 'routine' || post.routine !== null);
   const head = (key: PostSectionKey) => ({
     id: post === null ? null : SECTION_IDS[key],
     label: SECTION_WORDS[key].tab,
@@ -199,16 +197,6 @@ export default function TripPostView({ row, costs, post, event, stop, motoDays, 
             <div className="ts-post-rest ts-post-rest--foot"><p className="ts-post-rest__label">{REST_LABEL}</p><p className="ts-post-rest__text">{note}</p></div>
           </div>
         )}
-      </div>
-    </PostSection>
-  );
-
-  const onSection = row.events.length > 0 && (
-    <PostSection {...head('on')} intro={null}>
-      <div className="ts-post-on">
-        {row.events.map((ev) => (
-          <div key={ev.name} className="ts-post-on__row"><div className="ts-post-on__words"><p className="ts-post-on__when">{stopEventLine(ev)}</p><p className="ts-post-on__name">{ev.name}</p><p className="ts-post-on__place">{stopEventPlace(ev)}</p></div><a href={ev.sourceUrl} rel="noopener" target="_blank" className="ts-post-on__source" data-trip-post-event={ev.name}>{SOURCE_WORD}</a></div>
-        ))}
       </div>
     </PostSection>
   );
@@ -358,8 +346,6 @@ export default function TripPostView({ row, costs, post, event, stop, motoDays, 
             <div className="ts-post-takeaway"><p className="ts-post-takeaway__label">{TAKEAWAY_LABEL}</p><p className="ts-post-takeaway__line">{post.lessons[0].lead}</p></div>
           </PostSection>
         )}
-
-        {onSection}
 
         {(around.before !== null || around.after !== null) && (
           <nav className="ts-post-pager" aria-label={PAGER_LABEL} data-trip-post-section="pager">

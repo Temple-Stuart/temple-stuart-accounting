@@ -478,7 +478,9 @@ test('T4 the page at rest — the section\'s render on 2026-11-12 is the referen
   const asThen = render(DAY, AS_REFERENCED);
   assert.notEqual(html, asThen, 'the live section is no longer the reference\'s, card for card');
   assert.equal(html.replace(cardOf(html, 'cebu-2026-11'), cardOf(asThen, 'cebu-2026-11')), asThen, 'it differs by one card alone: Cebu\'s, which has its photo now');
-  const want = tokensOf(asBuilt(referenceSection()), true);
+  const HANDOFF_LABEL = 'Motorbike'; const handoff = tokensOf(asBuilt(referenceSection()), true); const had = { hook: 0, word: 0 }; // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: a card's middle line reads Ground transport ("motorbike reclassified as ground transportation for consistency"). The reference is the handoff, byte for byte, and types the old label twice a card — in the line's hook and in its <dt>; it is compared with those two read as the label's own word, on each of its ten cards, and with nothing else changed. Until then: const want = tokensOf(asBuilt(referenceSection()), true);
+  const want = handoff.map((t, i) => { if (t === `<div class="ts-story-cost" data-was-here-cost="${HANDOFF_LABEL}">`) { had.hook += 1; return `<div class="ts-story-cost" data-was-here-cost="${STOP_COST_LABELS.moto}">`; } if (t === `#text ${JSON.stringify(HANDOFF_LABEL)}` && handoff[i - 1] === '<dt class="ts-story-cost__what">') { had.word += 1; return `#text ${JSON.stringify(STOP_COST_LABELS.moto)}`; } return t; });
+  assert.deepEqual(had, { hook: 10, word: 10 }, 'the handoff names the old label twice a card, on ten cards — each read as the label'); assert.equal(STOP_COST_LABELS.moto, 'Ground transport'); assert.equal(handoff.filter((t, i) => t !== want[i]).length, 20, 'and the comparison differs from the handoff by those twenty tokens alone');
   const got = tokensOf(asThen, false);
   assert.ok(want.length > 600, `a whole section was compared (${want.length} tokens)`);
   assert.deepEqual(got, want, 'the section at rest IS the reference\'s markup: every tag with every attribute, every word, in order');
@@ -519,7 +521,7 @@ test('T5 the card: the stop line from the server\'s day — no chip once he has 
   let kinds = 0;
   for (const id of TRIP) {
     const c = costsOf(id);
-    assert.deepEqual([...cardOf(html, id).matchAll(/<dd class="ts-story-cost__amount" data-kind="([^"]+)">/g)].map((m) => m[1]), [c.stay.kind, c.moto.kind, c.flightIn.kind], `${id}: stay, motorbike and flight in, each by its own line's kind`);
+    assert.deepEqual([...cardOf(html, id).matchAll(/<dd class="ts-story-cost__amount" data-kind="([^"]+)">/g)].map((m) => m[1]), [c.stay.kind, c.moto.kind, c.flightIn.kind], `${id}: stay, ground transport and flight in, each by its own line's kind`);
     kinds += 3;
   }
   assert.equal(kinds, 30);
@@ -627,7 +629,7 @@ test('T7 every word drawn is its home\'s, in order; the JSX types none — "My t
   // the words, as the README's "Words" table has them
   assert.deepEqual([MY_TRIP_EYEBROW, MY_TRIP_HEADLINE, MY_TRIP_LINE, READ_THE_POST, EARLIER_STOPS, LATER_STOPS], ['MY TRIP', 'Our Story', "Stop by stop, dated, with the whole story where I've written it up.", 'Read the post →', 'Earlier stops', 'Later stops']);
   assert.equal(MY_TRIP_HEADLINE, OUR_STORY_HEADING, 'the heading is the leaf\'s');
-  assert.deepEqual([STOP_COST_LABELS, NOT_APPLICABLE, NOT_IN_LOG], [{ stay: 'Stay', moto: 'Motorbike', flightIn: 'Flight in' }, 'n/a', 'not in my log yet']);
+  assert.deepEqual([STOP_COST_LABELS, NOT_APPLICABLE, NOT_IN_LOG], [{ stay: 'Stay', moto: 'Ground transport', flightIn: 'Flight in' }, 'n/a', 'not in my log yet']); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: the middle label reads Ground transport; the README's "Words" table (its row for STOP_COST_LABELS.moto) types the old word, Motorbike, and is the handoff as it was given. Until then: moto: 'Motorbike'
   // the JSX types none: each word stands in the section's code at most once — as its home's declaration — and "My trip" as the label
   const section = code(SECTION);
   const homes = new Map([[MY_TRIP_EYEBROW, "export const MY_TRIP_EYEBROW = 'MY TRIP';"], [MY_TRIP_LINE, 'export const MY_TRIP_LINE = "Stop by stop, dated, with the whole story where I\'ve written it up.";'], [READ_THE_POST, "export const READ_THE_POST = 'Read the post →';"], [EARLIER_STOPS, "export const EARLIER_STOPS = 'Earlier stops';"], [LATER_STOPS, "export const LATER_STOPS = 'Later stops';"], ['My trip', 'aria-label="My trip"']]);

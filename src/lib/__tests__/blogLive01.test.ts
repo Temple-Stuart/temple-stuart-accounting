@@ -1379,7 +1379,7 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   // TripPostView's one change, and bookLine's parameter
   assert.equal(count(code(TYPED_VIEW), 'export function PostSection({ id, label, first, hook, eyebrow, title, intro, children }: {'), 1, 'PostSection is exported');
   assert.deepEqual(Object.keys(TypedView).sort(), ['BOOK_BUTTON', 'BOOK_HREF', 'DID', 'LEARNED', 'POST_BACK', 'POST_BACK_HREF', 'PostSection', 'default'], 'and nothing else of the file is new');
-  assert.equal(code(TYPED_VIEW).split('\n').length - 1, 377, 'TripPostView.tsx keeps its 377 lines');
+  assert.equal(code(TYPED_VIEW).split('\n').length - 1, 363, 'TripPostView.tsx: 363 lines'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — "What was on" is cut from the typed page: its section, its tab, its id and its hook left the file (fourteen lines), and nothing of BLOG-LIVE-01's one change moved. Until then: 377, 'TripPostView.tsx keeps its 377 lines'
   assert.equal(count(code(POST_WORDS), 'export function bookLine(row: Pick<WasHereRow, \'city\'>): string {'), 1, 'bookLine’s parameter narrows to what it reads: the city');
   assert.equal(code(POST_WORDS).split('\n').length - 1, 176, 'tripPostWords.ts: 176 lines'); // HOME-LIVE-01 (Alex, 2026-12-05): re-pointed — liveStopCostRows, a live stop’s card’s cost lines, stands at the foot of the file (seventeen lines; no line above it moved — its import of the one new label rides the wasHereWords import, and one header line gained a dated sentence). Until then: 159, "tripPostWords.ts keeps its 159 lines"
   assert.equal(bookLine(WAS_HERE[0]), bookLine({ city: WAS_HERE[0].city }), 'a typed stop’s line is what it was');

@@ -16,12 +16,12 @@
  *
  * WASHERE-02 (2026-10-31) — the stops' events. WASHERE-03 cut the near-miss words:
  * daysBetween, missedWords and missedPill left with their fixtures (no caller).
- *   stopEventLine(ev)        dateWords(start, end) · the status words · per / reported by the source
- *   stopEventPlace(ev)       the venue, or the area when the page named none
- *   onPill(ev)               "<name> · <stopEventPlace> · <stopEventLine>"
+ * BLOG-FORMAT-01 (Alex, 2026-12-05): the stop page's "What was on" section is cut, and the three words it alone
+ * read left with it — stopEventLine, stopEventPlace and onPill, which read both (and the source words they
+ * joined). A row's `events`, and the log's own law on them, stay in the leaf (src/lib/wasHere.ts).
  */
 
-import type { StopEvent, WasHereRow } from './wasHere';
+import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
 
 export type StopStatus = 'past' | 'now' | 'next';
@@ -59,30 +59,6 @@ export function stopWords(n: number): string {
 /** DID: the items, joined. */
 export function listWords(items: readonly string[]): string {
   return items.join(' · ');
-}
-
-const sourceWords = (ev: StopEvent): string => (ev.sourceKind === 'official' ? `per ${ev.sourceName}` : `reported by ${ev.sourceName}`);
-
-/** dateWords(start, end) · the status words · the source: "Jul 21, 2026 · took place · per Rip Curl Indonesia". */
-export function stopEventLine(ev: StopEvent): string {
-  const when = dateWords(ev.start, ev.end);
-  const by = sourceWords(ev);
-  switch (ev.status) {
-    case 'took_place': return `${when} · took place · ${by}`;
-    case 'scheduled': return `${when} · ${by}`;
-    case 'postponed': return `${when} · postponed · ${by}`;
-    case 'cancelled': return `${when} · cancelled · ${by}`;
-  }
-}
-
-/** The venue, or the area when the page named no venue. */
-export function stopEventPlace(ev: StopEvent): string {
-  return ev.venue ?? ev.area;
-}
-
-/** The WHAT WAS ON pill. */
-export function onPill(ev: StopEvent): string {
-  return `${ev.name} · ${stopEventPlace(ev)} · ${stopEventLine(ev)}`;
 }
 
 // ── HOME-LIVE-01 (Alex, 2026-12-05) — A LIVE STOP'S CARD ON THE FRONT DOOR ───────────────────────────────────────

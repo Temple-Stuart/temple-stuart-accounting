@@ -171,7 +171,7 @@ export const TRIP_POST_FIELDS = ['stopId', 'title', 'dek', 'short', 'lessons', '
 export const TRIP_POSTS: readonly TripPost[] = [
   {
     stopId: 'canggu-2026-07',
-    title: 'Thirty days in Canggu with no plan.',
+    title: 'Thirty days in Canggu.',
     dek: 'I showed up in Bali without a plan. Here’s every day of it: where I ate, what I did, what it cost, and what I’d do differently.',
     short: [
       { label: 'Favorite restaurant', value: 'Ulekan' },
