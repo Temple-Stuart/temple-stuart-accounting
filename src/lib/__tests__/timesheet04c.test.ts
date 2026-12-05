@@ -233,7 +233,7 @@ const ran = async (typed: Typed, pick: PastePick, refuse: Refusals = {}, context
 // ── T1 · THE COLUMNS (ruling A) ──────────────────────────────────────────────
 
 test('T1 the columns: the fourteen read and the two with no column, in order; a row reads its tag without the @ and prints it as typed, and its notes cleaned; a paste whose header carries neither reads none; what is no tag refuses the row on Instagram Tag in the tag rule’s own words; a control character and 2001 characters of Notes are refused on Notes, 2000 are read', () => {
-  assert.deepEqual([...PASTE_READ_HEADS], ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why', 'Total (USD)', 'Budget (USD)', 'Days']); // VIA-01 (2026-11-30): sixteen — Booked Via and Booked Via Instagram Tag after Instagram Tag, never required · PLANWHY-01 (2026-12-04): 'Why' after 'Booked Via Instagram Tag' — seventeen heads
+  assert.deepEqual([...PASTE_READ_HEADS], ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'What', 'Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why', 'Total (USD)', 'Budget (USD)', 'Days']); // VIA-01 (2026-11-30): sixteen — Booked Via and Booked Via Instagram Tag after Instagram Tag, never required · PLANWHY-01 (2026-12-04): 'Why' after 'Booked Via Instagram Tag' — seventeen heads // RECWHAT-01 (2026-12-05) (2/2): eighteen — What after Notes, read when the sheet has it, never required; seventeen until then
   assert.deepEqual([...PASTE_NO_COLUMN_HEADS], ['Currency', 'Total']);
   // A row: the tag as the directory would keep it — no @ — and as he typed it; the notes cleaned.
   const row = readRowOf({ ...SOUP, 'Instagram Tag': '  @oat.house ', Notes: '  sat   by the   window ' });
@@ -283,15 +283,15 @@ test('T2 vendorsOf reads each vendor’s tag — text, or none; an entry without
 test('T3 the notes: a row that went carries them into what happened and into the record’s body — on a stop that stands, and on a new one-off; a stop still ahead, and a row with no Total (USD), each say them, after the Total’s sentence; a record that stands is quiet when it says the row’s amount, line and notes, and said when the notes alone differ', async () => {
   // On a stop that stands: what happened holds them, and so does the record form's own body.
   const went = onStop(landed(SOUP, ON_PLAN('Soup')).placement);
-  assert.deepEqual(went.happened, { kind: 'went', cents: 690, items: 'two bowls', notes: 'sat by the window' });
+  assert.deepEqual(went.happened, { kind: 'went', cents: 690, items: 'two bowls', notes: 'sat by the window', what: null }); // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   assert.deepEqual(went.record, { kind: 'routine_line', id: 'line-soup', instant: at(SUN, '12:30'), outcome: 'done', done_at: at(SUN, '12:30'), actual_cents: 690, rating: null, note: 'two bowls', notes: 'sat by the window', what: null, actual_minutes: null }); // RECWHAT-01 (2026-12-05): and its what — none: the paste reads no What column in this part
   assert.deepEqual(went.notWritten, []);
   const bare = onStop(landed({ ...SOUP, Notes: '' }, ON_PLAN('Soup')).placement);
-  assert.deepEqual([bare.happened, bare.record === null ? 'no record' : bare.record.notes], [{ kind: 'went', cents: 690, items: 'two bowls', notes: null }, null], 'no Notes typed: the body says none');
+  assert.deepEqual([bare.happened, bare.record === null ? 'no record' : bare.record.notes], [{ kind: 'went', cents: 690, items: 'two bowls', notes: null, what: null }, null], 'no Notes typed: the body says none'); // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   // On a new one-off: what happened holds them, the write carries them, and the runner sends them on the record — "+ expense"'s own body holds none.
   const fresh = landed(BOWLING, ONE_OFF('6200'));
   const bowling = oneOff(fresh.placement);
-  assert.deepEqual(bowling.happened, { kind: 'went', cents: 1800, items: 'two games', notes: 'lane four' });
+  assert.deepEqual(bowling.happened, { kind: 'went', cents: 1800, items: 'two games', notes: 'lane four', what: null }); // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   const write = fresh.writes[0];
   assert.ok(write.kind === 'oneOff');
   assert.deepEqual([write.went, write.notes], [true, 'lane four']);
@@ -320,7 +320,7 @@ test('T3 the notes: a row that went carries them into what happened and into the
   // …said when the notes alone differ — another text, or none typed where the record holds some.
   assert.deepEqual(onStop(landed({ ...DINNER, Notes: 'a table outside' }, ON_PLAN('Dinner')).placement).notWritten, [RECORDED_NOT_WRITTEN_WORDS]);
   assert.deepEqual(onStop(landed({ ...DINNER, Notes: '' }, ON_PLAN('Dinner')).placement).notWritten, [RECORDED_NOT_WRITTEN_WORDS]);
-  assert.equal(RECORDED_NOT_WRITTEN_WORDS, 'Total (USD), Items, Notes — not written: this stop is already recorded — the paste does not write over a record');
+  assert.equal(RECORDED_NOT_WRITTEN_WORDS, 'Total (USD), Items, Notes, What — not written: this stop is already recorded — the paste does not write over a record'); // RECWHAT-01 (2026-12-05) (2/2): the sentence names the What too
   // None is equal to none: a record with no notes is quiet for a row with none, and said for a row that types some — even alone.
   const noNotes: PasteContext = { ...CONTEXT, recording: { ...RECORDING, [DINNER_SUN.key]: entryOf(DINNER_SUN, { ...DINNER_RECORD, notes: null }) } };
   assert.deepEqual(onStop(landed({ ...DINNER, Notes: '' }, ON_PLAN('Dinner'), noNotes).placement).notWritten, []);
@@ -365,7 +365,7 @@ test('T4 the Items of a row that makes no record are its stop’s planned items:
   assert.deepEqual([another.vendor, another.items, another.notWritten], [{ kind: 'none' }, null, [ITEMS_OTHER_VENDOR_WORDS, vendorNotWrittenWords('Bean Bar')]]);
   // A row that went writes none: its Items are its record's line.
   const went = onStop(landed({ ...TEA, 'Total (USD)': '4' }, ON_PLAN('Tea')).placement);
-  assert.deepEqual([went.happened, went.items, went.vendor, went.record === null ? null : went.record.note, went.notWritten], [{ kind: 'went', cents: 400, items: 'a pot of mint', notes: null }, null, { kind: 'none' }, 'a pot of mint', []]);
+  assert.deepEqual([went.happened, went.items, went.vendor, went.record === null ? null : went.record.note, went.notWritten], [{ kind: 'went', cents: 400, items: 'a pot of mint', notes: null, what: null }, null, { kind: 'none' }, 'a pot of mint', []]); // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   // A stop that prints a vendor, and whose entry's slot holds none, is the rule's error — thrown by name, never guessed around.
   assert.throws(() => landed({ ...TEA, Type: 'Swim', Items: 'a towel' }, ON_PLAN('Swim')), /pasteRows: the stop "routine_line:line-swim:[^"]+" prints the vendor "Bean Bar", and its entry's vendor slot holds none/);
   // …and only when the row has items to plan there: the same row with none is placed.

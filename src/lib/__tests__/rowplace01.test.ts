@@ -551,7 +551,7 @@ test('P3-B4 a stop that stands keeps its place: another place, compared part by 
   for (const write of pasteWritesOf(PASTE.rows, PLACED)) if (write.kind === 'stop') assert.equal('place' in write, false);
   const rules = code(PASTE_RULE);
   assert.ok(rules.includes('notWritten: [...placed.notWritten, ...tag.said, ...viaTag.said, ...locationSaid, ...tripPlace.said, ...placeSaid] };'), 'the place said last'); // VIA-01 (2026-11-30): the booked via's tag said after the vendor's — the place still last
-  assert.match(rules, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo' \| 'city' \| 'region' \| 'country' \| 'what'>, PasteHead>> = \{/); // RECWHAT-01 (2026-12-05): (1/2) WHAT's box under no column of the paste yet — the Exclude names it
+  assert.match(rules, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo' \| 'city' \| 'region' \| 'country'>, PasteHead>> = \{/); // RECWHAT-01 (2026-12-05): (1/2) WHAT's box under no column of the paste yet — the Exclude names it // RECWHAT-01 (2026-12-05) (2/2): WHAT's box under the What column — the Exclude names it no more
   assert.match(rules, /if \(field === 'city' \|\| field === 'region' \|\| field === 'country'\) throw new Error\(`pasteRows: "\+ expense"'s rule refused \$\{field\} of a place the row's own place rule had read \(tripPlaceOf\) — \$\{message\}`\);/, 'a refusal of the three is thrown by name');
 });
 

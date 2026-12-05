@@ -687,7 +687,7 @@ test('P2-V5 the paste: Booked Via and Booked Via Instagram Tag are read when the
   // The heads: sixteen, the two after Instagram Tag; neither required; the rule's two boxes under them.
   const t0 = PASTE_READ_HEADS.indexOf('Instagram Tag');
   assert.deepEqual(PASTE_READ_HEADS.slice(t0 - 1, t0 + 4), ['Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why']); // PLANWHY-01 (2026-12-04): 'Why' follows them — 'Total (USD)' until then
-  assert.equal(PASTE_READ_HEADS.length, 17); // PLANWHY-01 (2026-12-04): seventeen — 'Why' after them; 16 until then
+  assert.equal(PASTE_READ_HEADS.length, 18); // PLANWHY-01 (2026-12-04): seventeen — 'Why' after them; 16 until then // RECWHAT-01 (2026-12-05) (2/2): eighteen — What after Notes, read when the sheet has it, never required; seventeen until then
   assert.deepEqual([...PASTE_REQUIRED_HEADS], ['Start Date', 'Category', 'Entity', 'Type', 'Vendor']);
   assert.equal(count(code(PASTE_RULE), "via: 'Booked Via', viaTag: 'Booked Via Instagram Tag',"), 1, 'EXPENSE_HEADS: the two boxes under their own columns');
   assert.deepEqual([...PASTE_STEPS], ['sub-account', 'stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'items', 'why', 'tag', 'viaTag', 'record']); // PLANWHY-01 (2026-12-04): twelve — 'why' after 'items'

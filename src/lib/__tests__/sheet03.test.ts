@@ -404,7 +404,7 @@ test('P2-T2 a booking is placed as a new one-off by "+ expense"’s rule — END
   // Past its time: recorded went with its Total (USD), as any one-off of the paste is.
   const late = one(STAY, UNDER_TRAVEL, { ...PASTE_CONTEXT, now: new Date('2027-07-10T12:00:00.000Z') });
   if (late.kind !== 'oneOff') return assert.fail(`placed as ${late.kind}`);
-  assert.deepEqual([late.happened, late.values.actualCents, late.budgetCents], [{ kind: 'went', cents: 10000, items: null, notes: null }, 10000, 10000]);
+  assert.deepEqual([late.happened, late.values.actualCents, late.budgetCents], [{ kind: 'went', cents: 10000, items: null, notes: null, what: null }, 10000, 10000]); // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   assert.equal(countsWords([stay, rental]), '2 rows read · 0 on a plan · 2 one-offs (2 new) · 0 waiting for a pick · 0 that cannot be placed · 0 dates with nothing on them', 'a booking is counted as a one-off');
 });
 

@@ -11,6 +11,11 @@
  * the CSV as NOTES is; its cell opens, refuses and saves exactly as NOTES does on every kind of row. NOT THE BLOG: a row handed to the public
  * page carries no what (liveStops.ts is not touched).
  *
+ * PART 2 — THE PASTE READS WHAT. 'What' after 'Notes' — eighteen heads; read when the sheet has it and never required, as the Notes are: its
+ * two refusals on its own cell; carried in the row's cells and in what happened; riding the row's record exactly where the Notes do (the record
+ * form's draft, the one-off's write and its record). Where a row's Notes are said and not written, its What is said the same way by its own
+ * head word — a charge, a stop still ahead, a row with no Total (USD), a stop already recorded. YOUR SHEET stays eleven columns.
+ *
  * The sheet is the one the Time sheet's own answer function builds (ledgerAnswer.ts taskLedgerAnswerOf) over the shared stand-in client
  * (liveStopFixture.ts). The migration, the schema, the routes and the forms are read from source with comments stripped (TEST-TRUTH-01) — no
  * database, no request, no clock. Made-up names and lines only ("Tin Kettle Cafe", "Blue Gull Noodles", "fixed the ferry timetable"), 2027 days.
@@ -33,6 +38,12 @@ import {
   type ExpenseDraft, type LedgerRecordingTaken, type LedgerRow, type LedgerSheetRow,
 } from '../operations/ledger';
 import { saveRecordCell, type CellSave } from '../../components/workbench/operations/ledger/cellSaves';
+import {
+  CHARGE_NOTES_WORDS, CHARGE_TOTAL_WORDS, CHARGE_WHAT_WORDS, NOTES_AHEAD_WORDS, NOTES_NO_TOTAL_WORDS, PASTE_READ_HEADS, PASTE_REQUIRED_HEADS, RECORDED_NOT_WRITTEN_WORDS, TOTAL_AHEAD_WORDS,
+  WHAT_AHEAD_WORDS, WHAT_CELL_CONTROL_WORDS, WHAT_CELL_LONG_WORDS, WHAT_NO_TOTAL_WORDS, YOUR_SHEET_COLUMNS, kindKeyOf, pasteShown, placePaste, readPaste,
+  type Paste, type PasteContext, type PastePick, type PastePlacement,
+} from '../operations/pasteRows';
+import { pasteWritesOf, runPaste, type PasteWriters } from '../operations/pasteSave';
 import { LIVED, OWNER, TYPED, readAtOf, sheetOf, standIn, tablesOf, type Plan } from './liveStopFixture';
 
 const MIGRATION_DIR = '20261205120000_recwhat_01_record_what';
@@ -49,6 +60,7 @@ const CARD_FORM = 'src/components/workbench/operations/stops/StopForm.tsx';
 const WRITES = 'src/components/workbench/operations/stops/stopWrites.ts';
 const RULES = 'src/lib/operations/ledger.ts';
 const PASTE = 'src/lib/operations/pasteRows.ts';
+const PASTE_SAVE = 'src/lib/operations/pasteSave.ts';
 const LIVE = 'src/lib/liveStops.ts';
 
 const whole = (file: string): string => rejoin(code(file), comments(file));
@@ -405,12 +417,13 @@ test('P1-W11d "+ EXPENSE" sends its WHAT box: read after NOTES by NOTES’ own r
   assert.ok(code(EXPENSE_FORM).includes("case 'what': return <ColumnBox column=\"what\" value={draft.what} onChange={set('what')} />;"), 'its box is the column’s one box');
 });
 
-test('P1-W11e THE PASTE’s two drafts say their what — none: it reads no What column in this part (RECORD_HEADS and EXPENSE_HEADS leave it out, as they leave STARS out)', () => {
+test('P1-W11e THE PASTE’s two drafts say their what — the record’s draft the row’s What, "+ expense"’s blank as its NOTES is, the row’s what riding the one-off’s record beside its notes (RECWHAT-01 (2026-12-05) (2/2) — in (1/2) both drafts said none and the two heads left WHAT out, as they leave STARS out)', () => {
   const p = code(PASTE);
-  assert.ok(p.includes("notes: happened.notes === null ? '' : happened.notes, what: '' }, stop.address,"), 'the record’s draft');
-  assert.ok(p.includes("notes: '', what: '', recurring: 'one-time', frequency: '',"), '"+ expense"’s draft');
-  assert.match(p, /const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' \| 'minutes' \| 'what'>, PasteHead>>/);
-  assert.match(p, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, [^>]*\| 'what'>, PasteHead>>/);
+  assert.ok(p.includes("notes: happened.notes === null ? '' : happened.notes, what: happened.what === null ? '' : happened.what }, stop.address,"), 'the record’s draft — the row’s What'); // RECWHAT-01 (2026-12-05) (2/2): `what: '' }` in (1/2)
+  assert.ok(p.includes("notes: '', what: '', recurring: 'one-time', frequency: '',"), '"+ expense"’s draft — blank, as NOTES');
+  assert.ok(code(PASTE_SAVE).includes('{ ...recordBody(values, lineId), notes: write.notes, what: write.what }'), 'the one-off’s record carries the row’s what with its notes'); // RECWHAT-01 (2026-12-05) (2/2)
+  assert.match(p, /const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' \| 'minutes'>, PasteHead>> = \{ went: 'Start Date', actual: 'Total \(USD\)', note: 'Items', notes: 'Notes', what: 'What' \};/); // RECWHAT-01 (2026-12-05) (2/2): `| 'what'` in the Exclude and no `what` in (1/2)
+  assert.match(p, /why: 'Why', notes: 'Notes', what: 'What',/, 'EXPENSE_HEADS: WHAT’s box under the What column'); // RECWHAT-01 (2026-12-05) (2/2): `| 'what'` in its Exclude in (1/2)
 });
 
 test('P1-W11f the one writer’s body: StopBody says its what on the line that says the note and the notes — :39, the line the registry cites, unmoved; no body literal in a sender names the notes and then the minutes without its what', () => {
@@ -481,4 +494,156 @@ test('P1-W13 NOT THE BLOG: liveStops.ts is not touched — WHAT is not one of th
   assert.equal(brunch.length >= 1, true, 'the row was handed over');
   for (const row of handed) assert.deepEqual(Object.keys(row).sort(), [...LIVE_STOP_FACTS, ...LIVE_STOP_SAID].sort(), 'its facts and the three it says — no what');
   assert.ok(!JSON.stringify(answer).includes(WHAT_LINE), 'the what is nowhere in the public answer');
+});
+
+// ── PART 2 · THE PASTE READS WHAT ────────────────────────────────────────────
+
+const TAB = '\t';
+type Typed = Readonly<Record<string, string>>;
+/** The sheet's head words a paste here carries — the Notes' neighbours and the money; `What` only where a test hands it. */
+const HEADS = ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'Vendor', 'Total (USD)', 'Budget (USD)'] as const;
+const WITH_WHAT = ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'What', 'Vendor', 'Total (USD)', 'Budget (USD)'] as const;
+const sheetText = (rows: readonly Typed[], heads: readonly string[]): string => [heads.join(TAB), ...rows.map((row) => heads.map((head) => row[head] ?? '').join(TAB))].join('\n');
+const pasteOf = (rows: readonly Typed[], heads: readonly string[] = WITH_WHAT): Paste => {
+  const read = readPaste(sheetText(rows, heads));
+  if (!read.ok) return assert.fail(`refused: ${read.words}`);
+  return read.value;
+};
+async function contextOf(): Promise<PasteContext> {
+  const a = await ANSWER;
+  return {
+    books: [{ id: 'B', name: 'Lark Shop', entityType: 'sole_prop' }, { id: 'P', name: 'Personal', entityType: 'personal' }], sheet: a.sheet, recording: a.recording,
+    charts: { P: [{ id: 'acct-P-9500', code: '9500', name: 'Trip Meals' }, { id: 'acct-P-9600', code: '9600', name: 'Trip Rides' }, { id: 'acct-P-9960', code: '9960', name: 'Trip Outings' }], B: [{ id: 'acct-B-9500', code: '9500', name: 'Client Meals' }] },
+    subAccounts: { P: [], B: [] },
+    vendors: [{ id: 'v-tin-kettle-cafe', vendor_name: 'Tin Kettle Cafe', entity_id: 'P', instagram_tag: null }, { id: 'v-blue-gull-noodles', vendor_name: 'Blue Gull Noodles', entity_id: 'P', instagram_tag: null }],
+    zone: 'UTC', now: NOW,
+  };
+}
+const ON_PLAN = (plan: string): PastePick => ({ kind: 'plan', plan });
+const ONE_OFF = (code: string): PastePick => ({ kind: 'oneOff', code });
+/** A paste placed, every row's kind given the one pick: its placements, the table, and what it writes. */
+async function placedOf(rows: readonly Typed[], pick: PastePick, heads: readonly string[] = WITH_WHAT) {
+  const paste = pasteOf(rows, heads);
+  const picks: Record<string, PastePick> = {};
+  for (const row of paste.rows) if (row.kind === 'read') picks[kindKeyOf(row.cells)] = pick;
+  const placements = placePaste(paste, picks, await contextOf());
+  return { paste, placements, shown: pasteShown(paste, placements), writes: pasteWritesOf(paste.rows, placements) };
+}
+const onStop = (placement: PastePlacement): Extract<PastePlacement, { readonly kind: 'plan' }> => {
+  if (placement.kind !== 'plan') return assert.fail(`placed: ${placement.kind}${placement.kind === 'refused' ? ` — ${placement.head}: ${placement.why}` : ''}`);
+  return placement;
+};
+const oneOff = (placement: PastePlacement): Extract<PastePlacement, { readonly kind: 'oneOff' }> => {
+  if (placement.kind !== 'oneOff') return assert.fail(`placed: ${placement.kind}${placement.kind === 'refused' ? ` — ${placement.head}: ${placement.why}` : ''}`);
+  return placement;
+};
+/** Stand-in writers: each answers as its route would, and every call is kept. */
+function recorder() {
+  const calls: (readonly [string, unknown])[] = [];
+  const ok = <T>(value: T) => ({ ok: true as const, value });
+  const writers: PasteWriters = {
+    createOneOff: async (body) => { calls.push(['createOneOff', body]); return ok({ routineId: 'rt-1' }); },
+    readOneOffLine: async (routineId) => { calls.push(['readOneOffLine', routineId]); return ok({ lineId: `line-of-${routineId}` }); },
+    setLineMinutes: async (lineId) => { calls.push(['setLineMinutes', lineId]); return ok(null); },
+    addVendor: async (entityId, name) => { calls.push(['addVendor', [entityId, name]]); return ok({ vendorId: 'v-new-1' }); },
+    setVendor: async (body) => { calls.push(['setVendor', body]); return ok({ outcome: 'set' as const }); },
+    setVendorTag: async (vendorId, tag) => { calls.push(['setVendorTag', [vendorId, tag]]); return ok(null); },
+    addSubAccount: async (accountId, name) => { calls.push(['addSubAccount', [accountId, name]]); return ok(null); },
+    setRecord: async (body) => { calls.push(['setRecord', body]); return { ok: true }; },
+  };
+  return { calls, writers };
+}
+const WALK: Typed = { 'Start Date': '3/4/27', Category: 'Trip Outings', Entity: 'Personal', Type: 'Walk', Notes: 'calm water', 'Total (USD)': '4.00' };
+const SUPPER: Typed = { 'Start Date': '3/4/27', 'Start Time': '7:00 PM', Category: 'Trip Meals', Entity: 'Personal', Type: 'Supper', Notes: 'by the harbor', 'Total (USD)': '14', 'Budget (USD)': '15' };
+
+test('P2-W1 the heads: eighteen — What after Notes, never required; a sheet with it reads its cell as the Notes are read: cleaned, a blank none; a control character or 2,001 characters refuse the row on What, by its own words', () => {
+  assert.deepEqual([...PASTE_READ_HEADS], ['Start Date', 'Start Time', 'End Time', 'Location', 'Category', 'Entity', 'Type', 'Items', 'Notes', 'What', 'Vendor', 'Instagram Tag', 'Booked Via', 'Booked Via Instagram Tag', 'Why', 'Total (USD)', 'Budget (USD)', 'Days']);
+  assert.ok(!PASTE_REQUIRED_HEADS.includes('What'), 'never required');
+  const read = pasteOf([{ ...WALK, What: '  fixed   the ferry    timetable ' }]); // a tab is the paste's own cell edge — spaces here
+  assert.deepEqual(read.unknown, [], 'What is one of the sheet’s columns now');
+  const row = read.rows[0];
+  if (row.kind !== 'read') return assert.fail(row.kind);
+  assert.deepEqual([row.typed.what, row.cells.what, row.cells.notes], [WHAT_LINE, WHAT_LINE, 'calm water'], 'cleaned as the Notes are — and beside them');
+  const blank = pasteOf([{ ...WALK, What: '   ' }]).rows[0];
+  assert.ok(blank.kind === 'read' && blank.cells.what === null, 'a blank cell is none');
+  const refusedOn = (what: string) => { const r = pasteOf([{ ...WALK, What: what }]).rows[0]; return r.kind === 'refused' ? [r.head, r.why] : r.kind; };
+  assert.deepEqual(refusedOn('fixed\u0007 it'), ['What', WHAT_CELL_CONTROL_WORDS]);
+  assert.deepEqual(refusedOn('w'.repeat(WHAT_MAX + 1)), ['What', WHAT_CELL_LONG_WORDS]);
+  assert.equal(refusedOn('w'.repeat(WHAT_MAX)), 'read', '2,000 is allowed');
+  assert.deepEqual([WHAT_CELL_CONTROL_WORDS, WHAT_CELL_LONG_WORDS], ['What holds a control character', 'What is at most 2000 characters on a row']);
+});
+
+test('P2-W2 a sheet WITHOUT the column reads as it did in Part 1: it places, shows and writes as the same sheet with a blank What column — every record’s what none — and YOUR SHEET stays eleven columns', async () => {
+  const rows: Typed[] = [WALK, { ...WALK, 'Total (USD)': '' }, { 'Start Date': '3/8/27', Category: 'Trip Rides', Entity: 'Personal', Type: 'Ferry', Notes: 'top deck', 'Total (USD)': '15' }, { 'Start Date': '3/4/27', Category: 'Trip Meals', Entity: 'Personal', Type: 'Lunch', 'Total (USD)': '9.00' }];
+  const picks: PastePick[] = [ON_PLAN('Walk'), ON_PLAN('Walk'), ON_PLAN('Ferry'), ON_PLAN('Lunch')];
+  for (const [i, row] of rows.entries()) {
+    const without = await placedOf([row], picks[i], HEADS);
+    const blank = await placedOf([{ ...row, What: '' }], picks[i], WITH_WHAT);
+    assert.deepEqual([without.placements, without.shown, without.writes], [blank.placements, blank.shown, blank.writes], `row ${i + 1}: no column is a blank column`);
+    assert.equal(without.shown[0].yours.length, 11, 'YOUR SHEET’s eleven cells');
+  }
+  assert.equal(YOUR_SHEET_COLUMNS.length, 11);
+  assert.ok(!YOUR_SHEET_COLUMNS.some((c) => c.head === 'WHAT'));
+  // Part 1's words, as they were: the Notes said where a row makes no record, nothing of a What it does not carry.
+  const went = onStop((await placedOf([WALK], ON_PLAN('Walk'), HEADS)).placements[0]);
+  assert.deepEqual([went.happened, went.notWritten, went.record?.what], [{ kind: 'went', cents: 400, items: null, notes: 'calm water', what: null }, [], null]);
+  assert.deepEqual(onStop((await placedOf([{ ...WALK, 'Total (USD)': '' }], ON_PLAN('Walk'), HEADS)).placements[0]).notWritten, [NOTES_NO_TOTAL_WORDS]);
+  assert.deepEqual(onStop((await placedOf([rows[2]], ON_PLAN('Ferry'), HEADS)).placements[0]).notWritten, [TOTAL_AHEAD_WORDS, NOTES_AHEAD_WORDS]);
+  assert.deepEqual(onStop((await placedOf([rows[3]], ON_PLAN('Lunch'), HEADS)).placements[0]).notWritten, [], 'a record that says what the row says is quiet');
+  // A record that holds a what, under a row with no What: kept, and said — as a record that holds notes is under a row with no Notes.
+  const kettle: Typed = { 'Start Date': '3/4/27', Category: 'Trip Meals', Entity: 'Personal', Type: 'Breakfast', Items: 'eggs on rye', Notes: KETTLE_NOTES, 'Total (USD)': '11.50' };
+  const held = onStop((await placedOf([kettle], ON_PLAN('Breakfast'), HEADS)).placements[0]);
+  assert.deepEqual([held.happened, held.record, held.notWritten], [{ kind: 'recorded' }, null, [RECORDED_NOT_WRITTEN_WORDS]]);
+});
+
+test('P2-W3 a What on a row that records rides its record exactly where the Notes do: on a stop that stands, the record form’s own body; on a new one-off, its write and the record the save sends', async () => {
+  const onPlan = onStop((await placedOf([{ ...WALK, What: WHAT_LINE }], ON_PLAN('Walk'))).placements[0]);
+  assert.deepEqual(onPlan.happened, { kind: 'went', cents: 400, items: null, notes: 'calm water', what: WHAT_LINE });
+  assert.deepEqual([onPlan.record?.notes, onPlan.record?.what, onPlan.notWritten], ['calm water', WHAT_LINE, []]);
+  const placed = await placedOf([{ ...SUPPER, What: 'checked the tide tables' }], ONE_OFF('9500'));
+  const made = oneOff(placed.placements[0]);
+  assert.deepEqual([made.happened, made.values.what, made.values.notes], [{ kind: 'went', cents: 1400, items: null, notes: 'by the harbor', what: 'checked the tide tables' }, null, null], '"+ expense"’s boxes blank — the row’s own ride the record');
+  const write = placed.writes[0];
+  assert.ok(write.kind === 'oneOff' && write.what === 'checked the tide tables' && write.notes === 'by the harbor');
+  const { calls, writers } = recorder();
+  const outcomes = await runPaste(placed.writes, writers, () => undefined, []);
+  assert.equal(outcomes[0].state, 'written');
+  const records = calls.filter((c) => c[0] === 'setRecord').map((c) => c[1] as Record<string, unknown>);
+  assert.equal(records.length, 1);
+  assert.deepEqual([records[0].notes, records[0].what, records[0].outcome], ['by the harbor', 'checked the tide tables', 'done']);
+});
+
+test('P2-W4 where a row’s Notes are said and not written, its What is said the same way by its own head word: a charge, a stop still ahead, a row with no Total (USD), a stop already recorded — and a record that says the row’s What is quiet', async () => {
+  // A charge on its date — a new one-off with no Start Time.
+  const charge = oneOff((await placedOf([{ 'Start Date': '3/5/27', Category: 'Trip Outings', Entity: 'Personal', Type: 'Harbor Map', Notes: 'two days', What: WHAT_LINE, 'Total (USD)': '5', 'Budget (USD)': '5' }], ONE_OFF('9960'))).placements[0]);
+  assert.deepEqual([charge.happened, charge.notWritten], [{ kind: 'not recorded' }, [CHARGE_TOTAL_WORDS, CHARGE_NOTES_WORDS, CHARGE_WHAT_WORDS]]);
+  // A stop still ahead.
+  const ahead = onStop((await placedOf([{ 'Start Date': '3/8/27', Category: 'Trip Rides', Entity: 'Personal', Type: 'Ferry', Notes: 'top deck', What: WHAT_LINE, 'Total (USD)': '15' }], ON_PLAN('Ferry'))).placements[0]);
+  assert.deepEqual([ahead.happened, ahead.record, ahead.notWritten], [{ kind: 'planned' }, null, [TOTAL_AHEAD_WORDS, NOTES_AHEAD_WORDS, WHAT_AHEAD_WORDS]]);
+  // A row with no Total (USD).
+  const noTotal = onStop((await placedOf([{ ...WALK, 'Total (USD)': '', What: WHAT_LINE }], ON_PLAN('Walk'))).placements[0]);
+  assert.deepEqual([noTotal.happened, noTotal.record, noTotal.notWritten], [{ kind: 'not recorded' }, null, [NOTES_NO_TOTAL_WORDS, WHAT_NO_TOTAL_WORDS]]);
+  const whatAlone = onStop((await placedOf([{ ...WALK, 'Total (USD)': '', Notes: '', What: WHAT_LINE }], ON_PLAN('Walk'))).placements[0]);
+  assert.deepEqual(whatAlone.notWritten, [WHAT_NO_TOTAL_WORDS], 'a What alone is said alone');
+  // A stop already recorded: its record kept; a What typed that it does not hold is said — and the record never written.
+  const lunch = await placedOf([{ 'Start Date': '3/4/27', Category: 'Trip Meals', Entity: 'Personal', Type: 'Lunch', What: 'rebuilt the pier sign', 'Total (USD)': '9.00' }], ON_PLAN('Lunch'));
+  const recorded = onStop(lunch.placements[0]);
+  assert.deepEqual([recorded.happened, recorded.record, recorded.notWritten], [{ kind: 'recorded' }, null, [RECORDED_NOT_WRITTEN_WORDS]]);
+  assert.equal(lunch.writes.length, 0, 'nothing written over it');
+  assert.equal(RECORDED_NOT_WRITTEN_WORDS, 'Total (USD), Items, Notes, What — not written: this stop is already recorded — the paste does not write over a record');
+  // A record that says what the row says — its What among it — is quiet.
+  const same = onStop((await placedOf([{ 'Start Date': '3/4/27', Category: 'Trip Meals', Entity: 'Personal', Type: 'Breakfast', Items: 'eggs on rye', Notes: KETTLE_NOTES, What: WHAT_LINE, 'Total (USD)': '11.50' }], ON_PLAN('Breakfast'))).placements[0]);
+  assert.deepEqual([same.happened, same.notWritten], [{ kind: 'recorded' }, []]);
+  assert.deepEqual([CHARGE_WHAT_WORDS, WHAT_AHEAD_WORDS, WHAT_NO_TOTAL_WORDS], [CHARGE_NOTES_WORDS.replace(/^Notes/, 'What').replace('notes sit on a record', 'what got done sits on a record'), NOTES_AHEAD_WORDS.replace(/^Notes/, 'What').replace('notes sit on its record', 'what got done sits on its record'), NOTES_NO_TOTAL_WORDS.replace(/^Notes/, 'What')], 'the Notes’ own sentences, by its own head word');
+});
+
+test('P2-W5 the two heads’ boxes: the record form’s WHAT and "+ expense"’s WHAT stand under the What column; neither is a box the paste never fills; YOUR SHEET is not widened', () => {
+  const p = code(PASTE);
+  assert.match(p, /const RECORD_HEADS: Readonly<Record<Exclude<RecordField, 'stars' \| 'minutes'>, PasteHead>> = \{ went: 'Start Date', actual: 'Total \(USD\)', note: 'Items', notes: 'Notes', what: 'What' \};/);
+  assert.match(p, /const EXPENSE_HEADS: Readonly<Record<Exclude<ExpenseField, 'stars' \| 'endDate' \| 'recurring' \| 'frequency' \| 'coversFrom' \| 'coversTo' \| 'city' \| 'region' \| 'country'>, PasteHead>> = \{/);
+  assert.match(p, /why: 'Why', notes: 'Notes', what: 'What',/);
+  assert.match(p, /if \(field === 'stars' \|\| field === 'minutes'\) throw new Error\(`pasteRows: the record's rule refused/, 'the record’s never-filled boxes: STARS and LOGGED MIN alone');
+  assert.match(p, /field === 'coversFrom' \|\| field === 'coversTo'\) throw new Error\(`pasteRows: "\+ expense"'s rule refused/, '"+ expense"’s: WHAT not among them');
+  assert.equal(count(p, "cellOf('What')"), 1, 'read once');
+  assert.ok(p.includes("typedCell(t.items), typedCell(t.notes), typedCell(t.total)]"), 'YOUR SHEET’s cells as they were — no WHAT');
 });

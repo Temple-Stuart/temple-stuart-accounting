@@ -726,7 +726,7 @@ test('P2-W6 the paste reads Why when the sheet has it — never required, and a 
   // The heads: seventeen, Why after Booked Via Instagram Tag; not required; the form's box under it.
   const h0 = PASTE_READ_HEADS.indexOf('Why');
   assert.deepEqual(PASTE_READ_HEADS.slice(h0 - 1, h0 + 2), ['Booked Via Instagram Tag', 'Why', 'Total (USD)']);
-  assert.equal(PASTE_READ_HEADS.length, 17);
+  assert.equal(PASTE_READ_HEADS.length, 18); // RECWHAT-01 (2026-12-05) (2/2): eighteen — What after Notes, read when the sheet has it, never required; seventeen until then
   assert.deepEqual([...PASTE_REQUIRED_HEADS], ['Start Date', 'Category', 'Entity', 'Type', 'Vendor']);
   const p = code(PASTE_RULE);
   assert.equal(count(p, "viaTag: 'Booked Via Instagram Tag', why: 'Why', notes: 'Notes',"), 1, 'EXPENSE_HEADS: WHY’s box under the Why column');

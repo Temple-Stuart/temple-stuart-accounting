@@ -174,7 +174,7 @@ const BOWLING: Typed = { 'Start Date': '6/13/27', 'Start Time': '8:00 PM', 'End 
 
 test('T1 a row on a stop that stands, recorded went: its record is the record form’s own body — recordInput’s for that row, at the sheet row’s own address, done at the stop’s planned instant — and the stops rule takes it', () => {
   const went = onStop(landed(LUNCH, ON_PLAN('Lunch')).placement);
-  assert.deepEqual([went.standing, went.plan, went.stop.key, went.happened], [false, 'Lunch', LUNCH_SUN.key, { kind: 'went', cents: 690, items: 'two kinds of soup', notes: null }]); // COALEVELS-01 (2026-11-27): what happened carries the row's notes — none typed
+  assert.deepEqual([went.standing, went.plan, went.stop.key, went.happened], [false, 'Lunch', LUNCH_SUN.key, { kind: 'went', cents: 690, items: 'two kinds of soup', notes: null, what: null }]); // COALEVELS-01 (2026-11-27): what happened carries the row's notes — none typed // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   // The body is the one rule's, handed the row as the record form's boxes: went, the Total (USD) as dollars, no stars, no minutes, the Items.
   const form = recordInput({ went: WENT_WORD, actual: '6.90', stars: '', minutes: '', note: 'two kinds of soup', notes: '', what: '' }, LUNCH_SUN.address, { plannedAt: at(SUN, '12:30'), held: null }, NOW); // RECWHAT-01 (2026-12-05): and the WHAT box — blank here
   assert.ok(form.ok);
@@ -207,7 +207,7 @@ test('T2 of the row, only what the stop lacks is written; what stands is said on
   // Another vendor standing → kept and said; the record is still made.
   const coffee: Typed = { 'Start Date': '6/13/27', Category: 'Dining', Entity: 'Personal', Type: 'Coffee', Vendor: 'Corner Cup', 'Total (USD)': '2.50' };
   const other = onStop(landed(coffee, ON_PLAN('Coffee')).placement);
-  assert.deepEqual([other.vendor, other.happened, other.notWritten], [{ kind: 'none' }, { kind: 'went', cents: 250, items: null, notes: null }, ['Vendor — not written: this stop already has the vendor "Bean Bar" — the paste does not change a vendor']]);
+  assert.deepEqual([other.vendor, other.happened, other.notWritten], [{ kind: 'none' }, { kind: 'went', cents: 250, items: null, notes: null, what: null }, ['Vendor — not written: this stop already has the vendor "Bean Bar" — the paste does not change a vendor']]); // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   assert.deepEqual(other.record === null ? null : [other.record.id, other.record.actual_cents, other.record.done_at], ['line-coffee', 250, at(SUN, '08:00')], 'the record is the stop’s to take: it has none');
   // A record that says the same — done, its amount the row's Total (USD), its note the row's Items → nothing is said; the vendor the stop lacks is still planned.
   const dinner: Typed = { 'Start Date': '6/13/27', Category: 'Dining', Entity: 'Personal', Type: 'Dinner', Vendor: 'Oat House', Items: 'the set menu', 'Total (USD)': '$15.00' };
@@ -249,7 +249,7 @@ test('T3 a kind picked a one-off whose stop already stands — that book, day, S
   const row = landed(cinema, ONE_OFF('6200'));
   const stood = onStop(row.placement);
   assert.deepEqual([stood.standing, stood.plan, stood.stop.key, stood.instant], [true, 'Cinema', CINEMA_SUN.key, at(SUN, '21:00')]);
-  assert.deepEqual([stood.vendor, stood.happened, stood.notWritten], [{ kind: 'own', id: 'v-oat', name: 'Oat House' }, { kind: 'went', cents: 1200, items: null, notes: null }, []]); // COALEVELS-01 (2026-11-27): and its notes
+  assert.deepEqual([stood.vendor, stood.happened, stood.notWritten], [{ kind: 'own', id: 'v-oat', name: 'Oat House' }, { kind: 'went', cents: 1200, items: null, notes: null, what: null }, []]); // COALEVELS-01 (2026-11-27): and its notes // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   assert.deepEqual(stood.record === null ? null : [stood.record.kind, stood.record.id, stood.record.instant, stood.record.done_at], ['routine_line', 'line-cinema', at(SUN, '21:00'), at(SUN, '21:00')], 'the record at the sheet row’s own address');
   // The preview: the stop's own cells — its END its own — and LANDS says it already stands.
   assert.deepEqual(sheetCells(row.shown.sheet), { start: '21:00', end: '23:00', account: 'P-6200', accountName: 'Recreation', subAccountName: 'Cinema', went: WENT_WORD, budget: '$12', actual: '$12' });
@@ -298,7 +298,7 @@ test('T4 a new one-off is "+ expense"’s: its values are that form’s one rule
     vendor: { kind: 'new', name: 'Pin Palace' }, actualCents: 1800, rating: null, note: 'two games', items: null, ahead: false, minutes: null, tag: null, via: { kind: 'none' }, viaTag: null, why: null, notes: null, what: null, endDate: SUN, rule: null, covers: null, place: null, until: null, share: null, lineItems: null, // VIA-01 (2026-11-30): booked direct — no booked via, no tag · ROWPLACE-01 (2026-11-30): no place — the row names no Trip Name · SHEET-02 (2026-11-29) (PART 3): no rule — the paste hands RECURRING one-time · SHEET-02 (2026-11-29) (PART 2): the day it ends — its START DATE: the paste hands END DATE blank · SHEET-02 (2026-11-29): LOGGED MIN left the blank row with its column — `logged: null` until then · SHEET-01 (2026-11-28): the paste hands the four new boxes blank — their readings none · SHEET-04 (2026-11-30): no planned items — the row is recorded went · RECUR-01 (2026-11-30): and no `until` — the paste's rows are one-time · RECUR-02 (2026-12-01): and no `share` — the paste's rows are one-time · ITEMS-01 (2026-12-01): and no `lineItems` — a recurring row's ITEMS on its line alone · PLANWHY-01 (2026-12-04): and no why — none typed // RECWHAT-01 (2026-12-05): the value says its what, after its notes — null, none typed
   });
   assert.deepEqual([went.instant, went.name, went.start, went.end, went.minutes, went.budgetCents], [at(SUN, '20:00'), 'Bowling', '20:00', '21:30', 90, 2000], 'its instant and its name are the values’ own');
-  assert.deepEqual([went.vendor, went.happened, went.notWritten], [{ kind: 'new', name: 'Pin Palace' }, { kind: 'went', cents: 1800, items: 'two games', notes: null }, []]); // COALEVELS-01 (2026-11-27): and its notes
+  assert.deepEqual([went.vendor, went.happened, went.notWritten], [{ kind: 'new', name: 'Pin Palace' }, { kind: 'went', cents: 1800, items: 'two games', notes: null, what: null }, []]); // COALEVELS-01 (2026-11-27): and its notes // RECWHAT-01 (2026-12-05) (2/2): what happened carries the row's what too — none typed
   // Another day is another stop, on that day.
   assert.deepEqual([oneOff(landed({ ...BOWLING, 'Start Date': '6/12/27' }, ONE_OFF('6200')).placement).values.day, oneOff(landed({ ...BOWLING, 'Start Date': '6/12/27' }, ONE_OFF('6200')).placement).instant], [SAT, at(SAT, '20:00')]);
   // The book's own vendor goes in by its id; no vendor, none.
