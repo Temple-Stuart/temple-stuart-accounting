@@ -166,7 +166,7 @@ type LiveSaid = keyof typeof LIVE_FIGURE_SAID_WORDS;
  * BLOG-LIVE-01b (Alex, 2026-12-06): read from the stop's own four figures (src/lib/liveStopCards.ts), the figures its page draws: the stay; ground
  * transport, its label read from STOP_COST_LABELS, only when the stop holds a ground row (its word not null); the flight in, only when the
  * stop has one (its word not null); then the stop's whole budget, under the one label, with no name, as it was. A line's detail is its
- * name, then JOIN and its word (LIVE_FIGURE_SAID_WORDS) — the word alone when it has no name — and, when its amount is null, the name
+ * word (LIVE_FIGURE_SAID_WORDS) first, then JOIN and its name — BLOG-LIVE-01c (2026-12-06): the word first, as the page's own figure notes open with it (src/lib/liveStopWords.ts saidNote), so a name cell that cuts a long line drops the end of the name, never the word; the name first until then — the word alone when it has no name — and, when its amount is null, the name
  * alone (the empty string with none), NOT_IN_LOG saying the rest. Every amount by the one money formatter, never $0. The kind beside the
  * words is the typed lines' own: an amount carries 'paid', as a typed paid amount does, and NOT_IN_LOG carries 'unknown' — the card
  * paints by the kind and decides none itself. Until BLOG-LIVE-01b: the stay's and the flight's budgets under their names alone, and no
@@ -175,7 +175,7 @@ type LiveSaid = keyof typeof LIVE_FIGURE_SAID_WORDS;
 export function liveStopCostRows(card: { readonly stayCents: number | null; readonly staySaid: LiveSaid; readonly stayName: string | null; readonly groundCents: number | null; readonly groundSaid: LiveSaid | null; readonly flightCents: number | null; readonly flightSaid: LiveSaid | null; readonly flightName: string | null; readonly budgetCents: number | null }): CostRowWords[] {
   const line = (what: string, name: string | null, cents: number | null, said: LiveSaid | null): CostRowWords => (cents === null
     ? { what, detail: name === null ? '' : name, amount: NOT_IN_LOG, kind: 'unknown' }
-    : { what, detail: [name, said === null ? null : LIVE_FIGURE_SAID_WORDS[said]].filter((part): part is string => part !== null).join(JOIN), amount: functionalMoneyWords(cents), kind: 'paid' });
+    : { what, detail: [said === null ? null : LIVE_FIGURE_SAID_WORDS[said], name].filter((part): part is string => part !== null).join(JOIN), amount: functionalMoneyWords(cents), kind: 'paid' });
   const ground = card.groundSaid === null ? [] : [line(STOP_COST_LABELS.moto, null, card.groundCents, card.groundSaid)];
   const flight = card.flightSaid === null ? [] : [line(STOP_COST_LABELS.flightIn, card.flightName, card.flightCents, card.flightSaid)];
   return [line(STOP_COST_LABELS.stay, card.stayName, card.stayCents, card.staySaid), ...ground, ...flight, line(LIVE_BUDGET_LABEL, null, card.budgetCents, null)];
