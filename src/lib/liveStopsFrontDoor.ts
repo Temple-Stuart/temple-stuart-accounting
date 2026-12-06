@@ -3,8 +3,8 @@
  *
  * `/` (a guest's render alone) and /about list the live stops in Our Story's row. They read them HERE and nowhere else:
  * loadFrontDoorLive awaits BLOG-LIVE-01's one loader (src/lib/liveStopsLoad.ts loadLiveStops — the one account, the Time sheet's
- * own two functions, kept 60 seconds under one fixed key) and hands over the cards' facts (src/lib/liveStopCards.ts): twelve
- * things a stop, and nothing else of a stop or a row. No query, no route, no env variable and no paid call is added; nothing is
+ * own two functions, kept 60 seconds under one fixed key) and hands over the cards' facts (src/lib/liveStopCards.ts): ten
+ * things a stop (HOME-LIVE-02, 2026-12-06 — this line said twelve, the count before BLOG-LIVE-01b's sixteen), and nothing else of a stop or a row. No query, no route, no env variable and no paid call is added; nothing is
  * written. loadFrontDoorLive takes NO parameter, and nothing of a request is named in this file.
  *
  * HARD GATE 2 (Alex, 2026-12-05) — "THE ONE CATCH — FALLBACK LOGIC, RULED." When that read throws, the front door still draws:

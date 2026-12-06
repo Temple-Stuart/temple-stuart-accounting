@@ -199,10 +199,10 @@ test('D6 the two rules, byte for byte, between the WHY’s and the foot’s — 
 
 // ── D7 · THE KEPT ANSWER'S KEY ───────────────────────────────────────────────
 
-test('D7 the kept answer’s key is live-stops-3 — the answer’s shape changed — its comment says why, and every other line of the loader stands', () => {
+test('D7 the kept answer’s key is live-stops-4 (HOME-LIVE-02, 2026-12-06; live-stops-3 until then) — the answer’s shape changed — its comment says why, and every other line of the loader stands', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
   const lines = whole(LOAD).split('\n');
   assert.equal(lines.length, 31);
-  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-3';");
+  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-4';"); // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
   assert.ok(lines[21].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[21].endsWith('*/') && lines[21].includes('DAYNOTES-01 (2026-12-05)'));
   const others = [...lines.slice(0, 21), ...lines.slice(23)].join('\n');
   assert.deepEqual([others.length, sha256(others)], [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], 'every other line as main holds it');

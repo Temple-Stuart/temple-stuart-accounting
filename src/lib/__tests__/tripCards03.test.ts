@@ -54,7 +54,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
 import { LIVE_STOP_IMAGES, WAS_HERE, type WasHereRow } from '../wasHere'; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
 import { stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
-import { TRIP_COSTS, type TripCosts } from '../tripCosts';
+import { TRIP_COSTS, type TripCosts } from '../tripCosts'; import type { LiveStopCard } from '../liveStopCards'; // HOME-LIVE-02 (2026-12-06): the census draws a made-up live card
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, stopCostRows } from '../tripPostWords';
 import { OUR_STORY_HEADING } from '../homeActWords';
 import { MY_TRIP_ANCHOR } from '../homeAnchors';
@@ -222,11 +222,11 @@ function referencePorted(): string[] {
 const NOTE_ROW = 'the page seems aligned down the whole page, but when we get to trip cards on web they extend out to the right, and idk it just looks lopisded and off...';
 const NOTE_PHONE = 'then on the phone web, the second card slightly shows.. it would look better with those like 3 dots under to indicate scrolling horizontal, but only show 1 card at a time, you know what I mean?';
 /** An edit the notes make to the reference's declarations: one replaced, dropped or added after another — each anchor found exactly once. */
-type NoteEdit = { note: 4 | 5 | 6; replace: string; by: string } | { note: 4 | 5 | 6; drop: string } | { note: 4 | 5 | 6; after: string; add: readonly string[] };
+type NoteEdit = { note: 4 | 5 | 6 | 7; replace: string; by: string } | { note: 4 | 5 | 6 | 7; drop: string } | { note: 4 | 5 | 6 | 7; after: string; add: readonly string[] }; // HOME-LIVE-02 (2026-12-06): the seventh difference joins; 4 | 5 | 6 until then
 const ROW_PAD = 'max(16px, calc((100% - 1280px) / 2 + 16px))';
 const ROW_PAD_WIDE = 'max(32px, calc((100% - 1280px) / 2 + 32px))';
 /**
- * THE FOURTH, FIFTH AND SIXTH DIFFERENCES (globals.css, its header) — Alex's notes on the cards as built, and what the fifth asks of a
+ * THE FOURTH, FIFTH, SIXTH AND SEVENTH DIFFERENCES (globals.css, its header) — Alex's notes on the cards as built, and what the fifth asks of a
  * narrow window, as named edits:
  *   4. the row stands in the page: no full-bleed padding, 8px into the gutter each side; a card whole in it — one, two from 768px,
  *      three from 1024px; the reference's 1024px rule for the row's padding goes;
@@ -234,6 +234,8 @@ const ROW_PAD_WIDE = 'max(32px, calc((100% - 1280px) / 2 + 32px))';
  *      dots' rules under the row's — rings that wrap, never squeeze, the one in view a disc by its border alone — hidden from 768px
  *      with the arrows shown; the dots skip their transition under reduced motion;
  *   6. an amount wraps rather than widen its card: white-space normal, where the reference has nowrap.
+ *   7. a live stop's card sets its budget beside its actual (HOME-LIVE-02, Alex, 2026-12-06): eight rules, directly after the paid amount's —
+ *      the line in two columns, its head row and its heads, the two inks, a dash for no amount yet, the type under the category, cut.
  * Two edits add after the arrows' 768px rule, each directly after it: the card's (4) and then the dots' (5), which lands between them.
  */
 const NOTE_EDITS: readonly NoteEdit[] = [
@@ -249,13 +251,23 @@ const NOTE_EDITS: readonly NoteEdit[] = [
   ] },
   { note: 4, replace: ' | .ts-story-card | flex: 0 0 min(352px, calc(100% - 32px))', by: ' | .ts-story-card | flex: 0 0 100%' },
   { note: 6, replace: ' | .ts-story-cost__amount | white-space: nowrap', by: ' | .ts-story-cost__amount | white-space: normal' },
+  { note: 7, after: ' | .ts-story-cost__amount[data-kind="paid"] | color: var(--ts-fs-gold-text)', add: [ // HOME-LIVE-02 (2026-12-06): the seventh: a live stop's card sets its budget beside its actual, eight rules directly after the paid amount's
+    ' | .ts-story-cost--two | grid-template-columns: minmax(0, 1fr) auto auto', ' | .ts-story-cost--two | column-gap: 14px', ' | .ts-story-cost--head | padding: 6px 0 4px', ' | .ts-story-cost__col | margin: 0',
+    ' | .ts-story-cost__col | min-width: 64px', ' | .ts-story-cost__col | font-family: var(--font-mono)', ' | .ts-story-cost__col | font-size: 10px', ' | .ts-story-cost__col | line-height: 1.4',
+    ' | .ts-story-cost__col | font-weight: 600', ' | .ts-story-cost__col | letter-spacing: 0.1em', ' | .ts-story-cost__col | text-transform: uppercase', ' | .ts-story-cost__col | color: var(--ts-fs-ink-muted)',
+    ' | .ts-story-cost__col | text-align: right', ' | .ts-story-cost--two .ts-story-cost__amount | min-width: 64px', ' | .ts-story-cost--two .ts-story-cost__amount | font-size: 13px', ' | .ts-story-cost--two .ts-story-cost__amount | font-weight: 600',
+    ' | .ts-story-cost__budget | color: var(--ts-fs-gold-text)', ' | .ts-story-cost__actual | color: var(--ts-hero-violet-2)', ' | .ts-story-cost--two .ts-story-cost__none | font-weight: 500', ' | .ts-story-cost--two .ts-story-cost__none | color: var(--ts-fs-ink-muted)',
+    ' | .ts-story-cost__sub | display: block', ' | .ts-story-cost__sub | margin-top: 2px', ' | .ts-story-cost__sub | overflow: hidden', ' | .ts-story-cost__sub | text-overflow: ellipsis',
+    ' | .ts-story-cost__sub | white-space: nowrap', ' | .ts-story-cost__sub | font-family: var(--font-sans)', ' | .ts-story-cost__sub | font-size: 12.5px', ' | .ts-story-cost__sub | line-height: 1.4',
+    ' | .ts-story-cost__sub | font-weight: 400', ' | .ts-story-cost__sub | letter-spacing: 0', ' | .ts-story-cost__sub | text-transform: none', ' | .ts-story-cost__sub | color: var(--ts-fs-ink)',
+  ] },
   { note: 4, after: '@media (min-width: 768px) | .ts-story__arrows | display: flex', add: ['@media (min-width: 768px) | .ts-story-card | flex-basis: calc((100% - 20px) / 2)'] },
   { note: 5, after: '@media (min-width: 768px) | .ts-story__arrows | display: flex', add: ['@media (min-width: 768px) | .ts-story-dots | display: none'] },
   { note: 4, drop: `@media (min-width: 1024px) | .ts-story-row | padding-inline: ${ROW_PAD_WIDE}` },
   { note: 4, replace: `@media (min-width: 1024px) | .ts-story-row | scroll-padding-inline: ${ROW_PAD_WIDE}`, by: '@media (min-width: 1024px) | .ts-story-card | flex-basis: calc((100% - 40px) / 3)' },
   { note: 5, replace: '@media (prefers-reduced-motion: reduce) | .ts-story-arrow, .ts-story-card__post | transition: none', by: '@media (prefers-reduced-motion: reduce) | .ts-story-arrow, .ts-story-card__post, .ts-story-dot | transition: none' },
 ];
-/** The reference's declarations, ported, with the fourth, fifth and sixth differences applied — each edit finding its one place, or the test says which did not. */
+/** The reference's declarations, ported, with the fourth, fifth, sixth and seventh differences applied — each edit finding its one place, or the test says which did not. */
 function withNotes(declared: readonly string[]): string[] {
   let out = [...declared];
   for (const edit of NOTE_EDITS) {
@@ -414,9 +426,9 @@ test('T2 the tokens, named and valued as the README\'s two tables: five already 
 
 // ── T3 · THE STYLESHEET ──────────────────────────────────────────────────────
 
-test('T3 the section\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, but for the six named differences (the fourth and fifth Alex\'s notes on the cards as built, the sixth what the fifth asks of a narrow window); no hex, no rgb value, no gradient; every class behind the prefix; every variable it reads declared; it stands directly above CHIP-FADE, under the marquee\'s keyframes; nothing else reaches the section; what it wears is what the port rules', () => {
+test('T3 the section\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, but for the seven named differences (the fourth and fifth Alex\'s notes on the cards as built, the sixth what the fifth asks of a narrow window, the seventh a live stop\'s card setting its budget beside its actual); no hex, no rgb value, no gradient; every class behind the prefix; every variable it reads declared; it stands directly above CHIP-FADE, under the marquee\'s keyframes; nothing else reaches the section; what it wears is what the port rules', () => { // HOME-LIVE-02 (2026-12-06): seven; six until then
   const port = declarations(portCss());
-  assert.deepEqual(port, withNotes(referencePorted()), 'the port is the reference\'s stylesheet, as the six differences leave it');
+  assert.deepEqual(port, withNotes(referencePorted()), 'the port is the reference\'s stylesheet, as the seven differences leave it'); // HOME-LIVE-02 (2026-12-06): seven; six until then
   assert.ok(port.length > 100, `the port was read (${port.length} declarations)`);
   const text = portCss();
   assert.doesNotMatch(text, /#[0-9a-fA-F]{3,8}\b/, 'no hex typed');
@@ -460,9 +472,10 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
     return /^(?:[a-z][a-z0-9-]*|\*|:(?:is|where|not)\()/i.test(compounds[0]) && !/^(html|body|from|to)$/i.test(compounds[0]);
   });
   assert.deepEqual(selectorsOutside.filter(typeFirst), [], 'no rule outside the port reaches the section by an element');
-  // what the section wears is what the port rules — on every day the cards can show, and for a stop with no photo — and no class is ruled for nothing
+  // what the section wears is what the port rules — on every day the cards can show, for a stop with no photo, and on a made-up live stop's card (HOME-LIVE-02) — and no class is ruled for nothing
   const ruled = new Set(selectors.flatMap((sel) => sel.match(/\.ts-[A-Za-z][\w-]*/g) ?? []).map((c) => c.slice(1)));
-  const worn = new Set(['2026-06-01', '2026-07-01', DAY, '2026-11-13', '2026-12-11'].flatMap((d) => classesOf(render(d))));
+  const LIVE_CARD: LiveStopCard = { id: 'port-lark-2027-03', number: WAS_HERE.length + 1, place: { city: 'Port Lark', region: null, country: 'Lowland' }, from: '2027-03-04', to: '2027-03-13', state: 'now', budgetCents: 42000, spentCents: 12500, costs: [{ category: 'Trip Lodging', type: 'Bunk Room', budgetCents: 36000, actualCents: 12500 }, { category: 'Trip Rides', type: 'Harbor Shuttle', budgetCents: 6000, actualCents: null }], image: null }; // HOME-LIVE-02 (2026-12-06): a made-up live card: its list wears the seventh's classes
+  const worn = new Set([...['2026-06-01', '2026-07-01', DAY, '2026-11-13', '2026-12-11'].flatMap((d) => classesOf(render(d))), ...classesOf(renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today: DAY, live: { read: true, cards: [LIVE_CARD] } })))]); // HOME-LIVE-02 (2026-12-06): and a made-up live card's; the typed days' alone until then
   assert.deepEqual([...worn].sort(), [...ruled].sort(), 'the classes worn and the classes ruled are one list');
   const map = /const TRIP = \{([\s\S]*?)\} as const;/.exec(code(SECTION));
   assert.ok(map, 'the class grammar');

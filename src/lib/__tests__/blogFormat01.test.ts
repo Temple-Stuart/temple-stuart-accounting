@@ -383,7 +383,7 @@ test('P2-T3 a cost row\'s amount — one rule: what it paid once it went with an
   assert.equal(count(liveWords, 'export function liveRowAmount(row: Pick<LiveStopRow, \'went\' | \'actualCents\' | \'budgetCents\'>): { cents: number; paid: boolean } | null {\n  if (row.went === WENT_WORD && row.actualCents !== null) return { cents: row.actualCents, paid: true };\n  return row.budgetCents === null ? null : { cents: row.budgetCents, paid: false };\n}'), 1, 'the rule, whole');
   assert.doesNotMatch(liveWords, /\? row\.actualCents : null|paid !== null \? paid : row\.budgetCents/, 'and not a second time: the two places that held it read it');
   assert.deepEqual([count(liveWords, 'liveRowAmount('), count(reader, 'liveRowAmount(')], [4, 2], 'named where it stands and where it is read: the words\' three readers, the reader\'s two');
-  assert.equal(count(reader, "import { liveRowAmount, liveSpanWords } from './liveStopWords';"), 1, 'the reader imports it, a value, beside the one it already read');
+  assert.equal(count(reader, "import { liveRowAmount, liveRowPaidCents, liveSpanWords } from './liveStopWords';"), 1, 'the reader imports it, a value, beside the one it already read'); // HOME-LIVE-02 (2026-12-06): the reader reads liveRowPaidCents too, for each cost's paidCents; liveRowAmount and liveSpanWords alone until then
   assert.deepEqual([...liveWords.matchAll(/^import .* from '\.\/liveStops';$/gm)].map((m) => m[0].slice(0, 13)), ['import type {'], 'the words import the reader\'s types alone: no value cycle');
 });
 
@@ -459,14 +459,14 @@ test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: bu
   const noVendor = onlyStop(await liveOf([{ ...FLIGHT_IN, vendor: undefined }, HOSTEL]));
   assert.deepEqual([noVendor.four.flight, fourOf(noVendor)[0]], [{ cents: 38500, said: 'budget', vendor: null }, ['Flight', '$385.00', 'Budget']]);
   assert.deepEqual([twoGround.four.flight, fourOf(twoGround)[0]], [{ cents: null, said: 'budget', vendor: null }, ['Flight', NOT_IN_LOG, null]], 'no flight row: not in the log, never $0');
-  // THE FIRST FLIGHT ROW — the rule the front door's card holds too: the two name each other, and agree
+  // THE FIRST FLIGHT ROW — the page's own: the front door's card lists every cost row instead, both flights among them // HOME-LIVE-02 (2026-12-06): the rule the card held too until then
   const twoFlights = onlyStop(await liveOf([FLIGHT_IN, HOSTEL, { id: 'hop', kind: 'Flight', account: '9100', day: '2027-03-08', start: '07:00', minutes: 90, dollars: 95, vendor: { name: 'Gull Hopper' } }]));
   assert.deepEqual(twoFlights.costs.map((cost) => [cost.role, cost.row.vendor]), [['flight', 'Lowland Air'], ['stay', 'Harbor Hostel'], ['flight', 'Gull Hopper']]);
   const card = liveStopCardsOf([twoFlights], {})[0];
-  assert.deepEqual([twoFlights.four.flight, [card.flightCents, card.flightName]], [{ cents: 38500, said: 'budget', vendor: 'Lowland Air' }, [38500, 'Lowland Air']], 'the first, on the page and on the card');
+  assert.deepEqual([twoFlights.four.flight, card.costs.map((cost) => [cost.category, cost.type, cost.budgetCents])], [{ cents: 38500, said: 'budget', vendor: 'Lowland Air' }, [['Trip Flights', 'Flight', 38500], ['Trip Lodging', 'Harbor Hostel', 36900], ['Trip Flights', 'Flight', 9500]]], 'the first on the page; every cost row on the card, in the stop’s order — both flights'); // HOME-LIVE-02 (2026-12-06): the card's flight figure and name until then
   assert.deepEqual([twoFlights.four.fixed.cents, fourOf(twoFlights)[3][2]], [38500 + 36900 + 9500, 'Budget · flight in + stay'], 'both flights are fixed bookings; the name is said once');
-  assert.deepEqual([count(code(READER), ".find((cost) => cost.role === 'flight')"), count(code(CARDS), ".find((cost) => cost.role === 'flight')")], [1, 1], 'one rule, typed where each reads it');
-  assert.ok(comments(READER).includes('src/lib/liveStopCards.ts liveStopCardsOf') && comments(CARDS).includes('src/lib/liveStops.ts fourOf'), 'and named in both');
+  assert.deepEqual([count(code(READER), ".find((cost) => cost.role === 'flight')"), count(code(CARDS), ".find((cost) => cost.role === 'flight')")], [1, 0], 'one rule, typed where the page reads it; the card finds no flight'); // HOME-LIVE-02 (2026-12-06): the card read it too until then: [1, 1]
+  assert.ok(comments(READER).includes('until HOME-LIVE-02 (2026-12-06) listed each of a stop\'s cost rows on it instead (src/lib/liveStopCards.ts liveStopCardsOf)') && !comments(CARDS).includes('src/lib/liveStops.ts fourOf'), 'the reader says the card held it until then; the card names it no more'); // HOME-LIVE-02 (2026-12-06): named in both until then
   // NO NIGHT — the sheet refuses a booking of no night, so the reader hands none over; the words say so in words all the same
   assert.deepEqual(liveTileWords({ nights: 0, costs: [], four: { flight: { cents: null, said: 'budget', vendor: null }, stay: { cents: 36900, said: 'budget', rateCents: null }, ground: { cents: 1500, said: 'budget', rateCents: null }, fixed: { cents: null, said: 'budget', noAmount: 0 } } }).map((tile) => [tile.value.text, tile.note]), [[NOT_IN_LOG, null], [NOT_IN_LOG, null], [NOT_IN_LOG, null], [NOT_IN_LOG, null]]);
   // the words add nothing up: every number they print is the reader's
@@ -521,10 +521,10 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
   assert.equal(count(code(LIVE_VIEW), 'const tiles = liveTileWords(stop);'), 1, 'the view draws what the words give');
 });
 
-test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-3 (DAYNOTES-01, 2026-12-05 — live-stops-2 until then), its comment says when to change it, and every other line of the loader is what it was on main', () => {
+test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-4 (HOME-LIVE-02, 2026-12-06 — live-stops-3 until then, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what it was on main', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
   const lines = whole(LOAD).split('\n');
   assert.equal(lines.length, 31, 'thirty lines, as it had');
-  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-3';", 'the key'); // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what
+  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-4';", 'the key'); // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
   assert.ok(lines[21].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[21].endsWith('*/'), 'and its comment says when to change it');
   const others = [...lines.slice(0, 21), ...lines.slice(23)].join('\n');
   assert.deepEqual([others.length, sha256(others)], [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], 'every other line: its length and its sha256, as main (b165bc90) held them');

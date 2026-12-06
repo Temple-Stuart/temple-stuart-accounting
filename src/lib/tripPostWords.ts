@@ -19,7 +19,7 @@
  *   stopCostRows(costs)           Stay · Ground transport · Flight in: the name and the amount — a stop
  *                                 with none says NOT_APPLICABLE, one not in his log NOT_IN_LOG,
  *                                 never $0 — and, beside the words, the line's own kind (paid ·
- *                                 none · unknown), which the card paints by (TRIPCARDS-03). HOME-LIVE-01 (2026-12-05): liveStopCostRows(card), at the foot of this file, is a live stop’s card’s lines in the same shape — the stay, the flight in when it has one, its budget. BLOG-LIVE-01b (2026-12-06): read from its four figures — the stay, ground transport when it holds a ground row, the flight in when it has one, each with its word, then the budget.
+ *                                 none · unknown), which the card paints by (TRIPCARDS-03). HOME-LIVE-01 (2026-12-05): liveStopCostRows(card), at the foot of this file, is a live stop’s card’s lines in the same shape — the stay, the flight in when it has one, its budget. BLOG-LIVE-01b (2026-12-06): read from its four figures — the stay, ground transport when it holds a ground row, the flight in when it has one, each with its word, then the budget. HOME-LIVE-02 (2026-12-06): a shape of its own (LiveCostRowWords) — each booking by its category and its type, its budget beside its actual, then the whole stop's.
  *   costRows(costs, post)         the stop's three, then the post's own costs, in order
  *   unwrittenLine(row)            a stop not written up says so: booked ahead ("Coming up …")
  *                                 or lived and not yet written
@@ -35,7 +35,7 @@ import type { WasHereRow } from './wasHere';
 import type { TripCostLine, TripCosts } from './tripCosts';
 import type { TripPost, TripPostChipKind, TripPostWeek } from './tripPosts';
 import { dateWords, dayWords, shortDayWords, weekdayWords } from './experienceWords';
-import { JOIN, LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, stayWords, stopWords, tripOrder } from './wasHereWords';
+import { LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, stayWords, stopWords, tripOrder } from './wasHereWords';
 import { functionalMoneyWords } from './books/functionalCurrency';
 
 export class TripPostWordsError extends Error {
@@ -158,25 +158,27 @@ export function writtenLine(post: TripPost): string {
   return `Written ${dayWords(post.writtenOn)}`;
 }
 
-/** BLOG-LIVE-01b (2026-12-06): a live stop's figure's word, by its key in the said words (src/lib/wasHereWords.ts). */
-type LiveSaid = keyof typeof LIVE_FIGURE_SAID_WORDS;
+/** HOME-LIVE-02 (Alex, 2026-12-06): a live card's line, a shape of its own — what (a booking's category, or the whole stop's label), name (its type; nothing on the whole stop's), and its two amounts, budget then actual, each its words and whether it is none: `none` comes from the cents (null), never from the words. A typed card's lines keep CostRowWords. */
+export interface LiveCostRowWords {
+  readonly what: string;
+  readonly name: string;
+  readonly budget: { readonly text: string; readonly none: boolean };
+  readonly actual: { readonly text: string; readonly none: boolean };
+}
 
 /**
- * HOME-LIVE-01 (Alex, 2026-12-05): a live stop's card's cost lines, in the typed card's own shape (CostRowWords, above).
- * BLOG-LIVE-01b (Alex, 2026-12-06): read from the stop's own four figures (src/lib/liveStopCards.ts), the figures its page draws: the stay; ground
- * transport, its label read from STOP_COST_LABELS, only when the stop holds a ground row (its word not null); the flight in, only when the
- * stop has one (its word not null); then the stop's whole budget, under the one label, with no name, as it was. A line's detail is its
- * word (LIVE_FIGURE_SAID_WORDS) first, then JOIN and its name — BLOG-LIVE-01c (2026-12-06): the word first, as the page's own figure notes open with it (src/lib/liveStopWords.ts saidNote), so a name cell that cuts a long line drops the end of the name, never the word; the name first until then — the word alone when it has no name — and, when its amount is null, the name
- * alone (the empty string with none), NOT_IN_LOG saying the rest. Every amount by the one money formatter, never $0. The kind beside the
- * words is the typed lines' own: an amount carries 'paid', as a typed paid amount does, and NOT_IN_LOG carries 'unknown' — the card
- * paints by the kind and decides none itself. Until BLOG-LIVE-01b: the stay's and the flight's budgets under their names alone, and no
- * ground transport line.
+ * HOME-LIVE-01 (Alex, 2026-12-05): a live stop's card's cost lines.
+ * HOME-LIVE-02 (Alex, 2026-12-06): in the sheet's own words, a shape of their own (LiveCostRowWords) — one line for each of the card's
+ * costs, in its order: what is its category (its chart account's name), name its TYPE, then its budget and its actual (what it paid);
+ * then the stop's line: what is LIVE_WHOLE_STOP_LABEL, no name, the stop's budget and what it spent. An amount's text is the one money
+ * formatter's words, or NO_AMOUNT_MARK when its cents are null — never $0 — and its `none` comes from the cents, never from the words.
+ * No vendor and no said word. Until HOME-LIVE-02: the stay, ground transport and the flight in under the typed cards' labels, each
+ * detail its word and its name, in the typed lines' shape (CostRowWords), then the stop's budget alone.
  */
-export function liveStopCostRows(card: { readonly stayCents: number | null; readonly staySaid: LiveSaid; readonly stayName: string | null; readonly groundCents: number | null; readonly groundSaid: LiveSaid | null; readonly flightCents: number | null; readonly flightSaid: LiveSaid | null; readonly flightName: string | null; readonly budgetCents: number | null }): CostRowWords[] {
-  const line = (what: string, name: string | null, cents: number | null, said: LiveSaid | null): CostRowWords => (cents === null
-    ? { what, detail: name === null ? '' : name, amount: NOT_IN_LOG, kind: 'unknown' }
-    : { what, detail: [said === null ? null : LIVE_FIGURE_SAID_WORDS[said], name].filter((part): part is string => part !== null).join(JOIN), amount: functionalMoneyWords(cents), kind: 'paid' });
-  const ground = card.groundSaid === null ? [] : [line(STOP_COST_LABELS.moto, null, card.groundCents, card.groundSaid)];
-  const flight = card.flightSaid === null ? [] : [line(STOP_COST_LABELS.flightIn, card.flightName, card.flightCents, card.flightSaid)];
-  return [line(STOP_COST_LABELS.stay, card.stayName, card.stayCents, card.staySaid), ...ground, ...flight, line(LIVE_BUDGET_LABEL, null, card.budgetCents, null)];
+export function liveStopCostRows(card: { readonly costs: readonly { readonly category: string; readonly type: string; readonly budgetCents: number | null; readonly actualCents: number | null }[]; readonly budgetCents: number | null; readonly spentCents: number | null }): LiveCostRowWords[] {
+  const amount = (cents: number | null): LiveCostRowWords['budget'] => (cents === null ? { text: NO_AMOUNT_MARK, none: true } : { text: functionalMoneyWords(cents), none: false });
+  return [
+    ...card.costs.map((cost) => ({ what: cost.category, name: cost.type, budget: amount(cost.budgetCents), actual: amount(cost.actualCents) })),
+    { what: LIVE_WHOLE_STOP_LABEL, name: '', budget: amount(card.budgetCents), actual: amount(card.spentCents) },
+  ];
 }

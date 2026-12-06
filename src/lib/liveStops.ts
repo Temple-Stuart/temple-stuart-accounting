@@ -29,7 +29,7 @@ import { tripOrder } from './wasHereWords';
 import { dayNumber } from './experienceWords';
 import { civilFromDays, rateCents } from './tripFigures';
 import { JOIN } from './tripPostPageWords';
-import { liveRowAmount, liveSpanWords } from './liveStopWords';
+import { liveRowAmount, liveRowPaidCents, liveSpanWords } from './liveStopWords';
 import { SKIPPED_WORD } from './operations/stopRecord';
 import type { LocationClass } from './operations/locationClass';
 import { BOOK_WORDS, WENT_WORD, coversDaysOf, dailyCostCentsOf, descriptionOf, endOf, minutesFromTo, rowCoversOf, startOf, wentOf, type LedgerSheetRow } from './operations/ledger';
@@ -151,6 +151,8 @@ export interface LiveStopPart {
 export interface LiveStopCost {
   role: LiveStopRole;
   row: LiveStopRow;
+  /** HOME-LIVE-02 (Alex, 2026-12-06): what the row paid — its amount once it went with one, by the one amount rule (src/lib/liveStopWords.ts liveRowPaidCents); null until then: planned, skipped, or went with no amount. A live stop's home card draws it beside the row's budget. */
+  paidCents: number | null;
 }
 
 /** What a figure's cents are (BLOG-FORMAT-01, 2026-12-05): 'budget' when no row in it went with an amount; 'paid' when every row in it that holds an amount went with one; 'part' otherwise. */
@@ -414,7 +416,7 @@ const aNight = (cents: number | null, nights: number): number | null => (cents =
 
 /** THE FOUR FIGURES of a stop, from its cost rows in the stop's order. */
 function fourOf(costs: readonly LiveStopCost[], nights: number): LiveStopFour {
-  // The flight in is the FIRST cost row whose role is 'flight' — the rule the front door's card holds too (src/lib/liveStopCards.ts liveStopCardsOf). ONE rule, named in both.
+  // The flight in is the FIRST cost row whose role is 'flight'. The front door's card held this rule too, until HOME-LIVE-02 (2026-12-06) listed each of a stop's cost rows on it instead (src/lib/liveStopCards.ts liveStopCardsOf).
   const flightIn = costs.find((cost) => cost.role === 'flight');
   const rowsOf = (role: LiveStopRole): LiveStopRow[] => costs.filter((cost) => cost.role === role).map((cost) => cost.row);
   const stay = figureOf(rowsOf('stay'));
@@ -451,7 +453,7 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
   });
   const weeks: LiveStopWeek[] = [];
   for (let i = 0; i < days.length; i += 7) weeks.push({ n: weeks.length + 1, first: days[i].date, last: days[Math.min(i + 6, days.length - 1)].date });
-  const costs: LiveStopCost[] = rows.filter((entry) => !entry.row.inDay).map((entry) => ({ role: roleOf(entry), row: entry.row }));
+  const costs: LiveStopCost[] = rows.filter((entry) => !entry.row.inDay).map((entry) => ({ role: roleOf(entry), row: entry.row, paidCents: liveRowPaidCents(entry.row) }));
 
   return {
     places: dayRows.length,

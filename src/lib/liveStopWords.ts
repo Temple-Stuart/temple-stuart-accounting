@@ -393,11 +393,11 @@ export function liveRowAmount(row: Pick<LiveStopRow, 'went' | 'actualCents' | 'b
   return row.budgetCents === null ? null : { cents: row.budgetCents, paid: false };
 }
 
-/** What a cost row paid: its amount once it went with one — null until then. Read from the one rule. */
-const paidOf = (row: Pick<LiveStopRow, 'went' | 'actualCents' | 'budgetCents'>): number | null => {
+/** What a cost row paid: its amount once it went with one — null until then. Read from the one rule. HOME-LIVE-02 (Alex, 2026-12-06): exported under this name, so the reader fills each cost's paidCents with it (src/lib/liveStops.ts LiveStopCost); paidOf, this file's alone, until then. */
+export function liveRowPaidCents(row: Pick<LiveStopRow, 'went' | 'actualCents' | 'budgetCents'>): number | null {
   const amount = liveRowAmount(row);
   return amount !== null && amount.paid ? amount.cents : null;
-};
+}
 
 /** A cost row's name: the flight in, the stay and ground transport by the trip post's own labels; any other by its kind. BLOG-FORMAT-01 (Alex, 2026-12-05): a 'ground' row reads STOP_COST_LABELS.moto — the typed pages' own word — where it read its kind until then. */
 export function liveCostName(cost: LiveStopCost): string {
@@ -461,7 +461,7 @@ export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCen
   stop.costs.forEach((cost, at) => {
     const budgetCents = cost.row.budgetCents;
     if (budgetCents === null) return;
-    rows.push({ from: 'cost', at, name: liveCostName(cost), sum: spreadWords(budgetCents, nights, 'days'), spent: spentLineOf(paidOf(cost.row)), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
+    rows.push({ from: 'cost', at, name: liveCostName(cost), sum: spreadWords(budgetCents, nights, 'days'), spent: spentLineOf(liveRowPaidCents(cost.row)), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
   });
   stop.parts.forEach((part, at) => {
     const budgetCents = part.budgetCents;
