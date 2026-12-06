@@ -66,6 +66,8 @@ const SUBSYSTEM_ACTION_TYPES: Record<string, AuditActionType[]> = {
     // JOURNAL-01 (2026-10-13): a day's journal set / cleared (journal routes).
     'operations_journal_set',
     'operations_journal_cleared',
+    // SUMMARY-01 (Alex, 2026-12-06): a live stop's summary published by its owner (stop-summary PATCH) — the owner's ruling.
+    'operations_stop_summary_published',
     // TASKS-ONE-02 (2026-10-14): a completion deleted / moved by the stops routes
     // (src/lib/operations/routineCompletion.ts) — its creation stays
     // 'operations_routine_completed', above.

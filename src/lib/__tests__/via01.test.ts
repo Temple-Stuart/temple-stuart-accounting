@@ -72,8 +72,8 @@ const handlerOf = (src: string, method: string): string => {
 
 test('P1-V1 the migration: booked_via_id UUID, nullable — a foreign key to the vendor list ON DELETE RESTRICT (as vendor_id), a CHECK that it is never the row’s own vendor_id, an index; no default, no backfill, no trigger touched; the newest migration, after ITEMS-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (PLANWHY-01, then RECWHAT-01, followed)'); // RECWHAT-01 (2026-12-05): its migration, 20261205120000_recwhat_01_record_what, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (PLANWHY-01 followed)', until then. PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
-  assert.equal(dirs[dirs.length - 4], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // RECWHAT-01 (2026-12-05): `dirs[dirs.length - 3]` until then. PLANWHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
+  assert.equal(dirs[dirs.length - 4], MIGRATION_DIR, 'three before the newest (PLANWHY-01, RECWHAT-01, then SUMMARY-01, followed)'); // SUMMARY-01 (2026-12-06): its migration, 20261206120000_summary_01_trip_stop_summaries, is the newest now — `dirs[dirs.length - 3]`, 'two before the newest (PLANWHY-01, then RECWHAT-01, followed)', until then. RECWHAT-01 (2026-12-05): its migration, 20261205120000_recwhat_01_record_what, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (PLANWHY-01 followed)', until then. PLANWHY-01 (2026-12-04): its migration, 20261204120000_why_01_plan_why, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 5], '20261201120000_items_01_line_items', 'right after ITEMS-01’s'); // SUMMARY-01 (2026-12-06): `dirs[dirs.length - 4]` until then. RECWHAT-01 (2026-12-05): `dirs[dirs.length - 3]` until then. PLANWHY-01 (2026-12-04): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   inOrder(sql, [
     'ALTER TABLE "planned_item_vendors" ADD COLUMN "booked_via_id" UUID;',
@@ -99,7 +99,7 @@ test('P1-V1 the migration: booked_via_id UUID, nullable — a foreign key to the
 test('P1-V2 the schema holds its lines: 4,848; the model names its vendor and its booked via (two named relations, RESTRICT each) and indexes it; the directory names both back-relations, the new one on its blank line; no line after the model’s close (:420) moved — :4297 is still the directory’s model line', () => {
   const schema = code(SCHEMA);
   const lines = linesOf(SCHEMA);
-  assert.equal(lines.length, 4848, 'the schema’s length — its lines are cited');
+  assert.equal(lines.length, 4884, 'the schema’s length — its lines are cited'); // SUMMARY-01 (2026-12-06): 4,884 — trip_stop_summaries stands after the last model (:4849–:4884), and the three lines it needed in other blocks each took the blank line beside them (users' back-relation :900, its close on :901; the enum's value :3157, its close on :3158; operations_ai_usage's back-relation on :4255), so no cited line moved; 4,848 until then
   // planned_item_vendors' block (:378–:420): the model opens a line higher, closes at :420. PLANWHY-01 (2026-12-04): and a line higher again — :397; why took the blank line of the block's doc comment (`lines[397]` until then).
   assert.equal(lines[396], 'model planned_item_vendors {');
   assert.equal(lines[419], '}', 'the model’s close, where it was');

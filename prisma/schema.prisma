@@ -897,8 +897,8 @@ model users {
   crm_contacts            crm_contacts[] // CRM-01a: the contacts this user is working — their stage, next step and last touch
   crm_forms               crm_forms[] // CRM-02: this user's own intake form (one row, crm_forms_user_id_key)
   crm_form_submissions    crm_form_submissions[] // CRM-02: every submission of their form — user_id is the form owner's
+  trip_stop_summaries     trip_stop_summaries[] // SUMMARY-01 (2026-12-06): this user's live stops' three summaries — the drafts and the published words
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // SELL-03b: EMAIL VERIFICATION TOKENS — the link's random half is stored
 // HASHED (sha256 hex); the link itself is signed (HMAC over the random half,
@@ -3154,8 +3154,8 @@ enum AuditActionType {
   // Both are in the audit-log route's planned_item_ list.
   planned_item_linked
   planned_item_unlinked
+  operations_stop_summary_published // SUMMARY-01 (Alex, 2026-12-06): a live stop's summary published by its owner (the stop-summary PATCH), appended in ALTER TYPE order by the owner's ruling — migration 20261206120000_summary_01_trip_stop_summaries; in the audit-log route's operations_ list
 }
-
 model audit_log {
   id String @id @default(uuid()) @db.Uuid
 
@@ -4252,7 +4252,7 @@ model operations_ai_usage {
   user             users                       @relation(fields: [user_id], references: [id])
   generated_tasks  operations_project_tasks[]  @relation("TaskSourceAiUsage")
   generated_pieces operations_content_pieces[] @relation("PieceSourceAiUsage")
-
+  stop_summary_drafts trip_stop_summaries[] // SUMMARY-01 (2026-12-06): the summary drafts this row's call wrote (trip_stop_summaries.draft_usage_id)
   @@index([user_id, created_at(sort: Desc)])
   @@index([target_table, target_id])
   @@index([purpose, created_at(sort: Desc)])
@@ -4845,4 +4845,40 @@ model crm_form_submissions {
   @@index([user_id, created_at], map: "crm_form_submissions_user_created_idx")
   @@index([form_id], map: "crm_form_submissions_form_id_idx")
   @@map("crm_form_submissions")
+}
+
+/// SUMMARY-01 (Alex, 2026-12-06): a live stop's three summaries — 'focus' (what got done there), 'life' (how its days
+/// went) and 'why' (the whole stop's why, from every row's; no title — the owner's ruling, 2026-12-06) — one row per
+/// (user, stop, kind). The draft is the last write's words, kept until the owner asks again; title, text and
+/// published_at are the words he published. The CHECKs (the kinds; for focus and life both-or-neither, not blank, a
+/// published title has its instant; a why's titles null) live in the migration. It stands after the schema's last model,
+/// and each line it needed in another block took that block's blank line, so no line above moved: the lines are cited.
+model trip_stop_summaries {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String
+  /// A live stop's id (src/lib/liveStops.ts).
+  stop_id        String    @db.VarChar(80)
+  /// 'focus' | 'life' | 'why' (CHECK).
+  kind           String    @db.VarChar(5)
+  /// The draft — focus and life: both or neither, never blank; a why: the title null (CHECKs).
+  draft_title    String?   @db.VarChar(80)
+  draft_text     String?   @db.VarChar(1200)
+  /// How many entries the draft was written from.
+  draft_entries  Int?
+  draft_at       DateTime? @db.Timestamptz(6)
+  /// The usage row the draft's call made — cleared when that row goes (SET NULL).
+  draft_usage_id String?   @db.Uuid
+  /// The published words — focus and life: both or neither, never blank, a title has its instant; a why: the title null (CHECKs).
+  title          String?   @db.VarChar(80)
+  text           String?   @db.VarChar(1200)
+  published_at   DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  /// Written by @updatedAt (no DB default).
+  updated_at     DateTime  @updatedAt @db.Timestamptz(6)
+
+  user        users                @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  draft_usage operations_ai_usage? @relation(fields: [draft_usage_id], references: [id], onDelete: SetNull)
+
+  @@unique([user_id, stop_id, kind], map: "trip_stop_summaries_one_per_kind")
+  @@map("trip_stop_summaries")
 }

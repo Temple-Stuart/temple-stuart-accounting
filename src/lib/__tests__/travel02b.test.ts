@@ -115,7 +115,9 @@ test('A the schema carries the model last, its relations RESTRICT, and the two b
   // before it. Moved, not loosened.
   // CRM-02 (2026-11-07): crm_forms and crm_form_submissions followed crm_contacts; crm_form_submissions is the schema's last now.
   assert.ok(schema.indexOf('@@map("crm_contacts")') < schema.indexOf('model crm_forms {'), 'crm_contacts, then CRM-02’s two');
-  assert.ok(schema.trimEnd().endsWith('@@map("crm_form_submissions")\n}'), 'crm_form_submissions, last');
+  // SUMMARY-01 (2026-12-06): trip_stop_summaries followed CRM-02's two, so that no line above it moved — crm_form_submissions is the last model but one.
+  assert.ok(schema.trimEnd().endsWith('@@map("trip_stop_summaries")\n}'), 'trip_stop_summaries, last');
+  assert.deepEqual(schema.slice(schema.indexOf('@@map("crm_form_submissions")\n}')).match(/^model \w+/gm), ['model trip_stop_summaries'], 'crm_form_submissions, the model before it — last until then');
   const afterBaselines = schema.slice(schema.indexOf('@@map("living_baselines")'), schema.indexOf('model crm_contacts {'));
   assert.ok(afterBaselines.length > 0 && !/^model /m.test(afterBaselines), 'living_baselines is the model just before it');
   const between = schema.slice(schema.indexOf('@@map("travel_expenses")'), schema.indexOf('model living_baselines {'));
