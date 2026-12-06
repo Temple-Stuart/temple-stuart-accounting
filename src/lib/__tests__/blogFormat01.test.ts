@@ -275,7 +275,7 @@ const WENT: readonly Plan[] = [{ ...FLIGHT_IN, record: { outcome: 'done', cents:
 const LIVED_DAYS: readonly Plan[] = [...recordedDay('2027-03-04'), ...dayPlans('2027-03-05'), ...dayPlans('2027-03-06')];
 
 const whole = (file: string): string => rejoin(code(file), comments(file));
-const livePageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: onlyStop(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null }));
+const livePageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: onlyStop(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 /** A page's four figures, as drawn: each label, its value and its note (null where none is drawn). */
 const tilesOf = (html: string): (string | null)[][] => [...html.matchAll(/<div class="ts-post-tile"><p class="ts-post-tile__label">([^<]*)<\/p><p class="ts-post-tile__value(?: ts-post-tile__value--words)?">([^<]*)<\/p>(?:<p class="ts-post-tile__note">([^<]*)<\/p>)?<\/div>/g)].map((m) => [m[1], m[2], m[3] === undefined ? null : m[3]]);
 /** The live page's costs section, whole: from its opening to its own close (a section holds no section). */
@@ -521,13 +521,13 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
   assert.equal(count(code(LIVE_VIEW), 'const tiles = liveTileWords(stop);'), 1, 'the view draws what the words give');
 });
 
-test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-4 (HOME-LIVE-02, 2026-12-06 — live-stops-3 until then, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what it was on main', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
+test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-5 (SUMMARY-02, 2026-12-06 — live-stops-4 until then; live-stops-3 before HOME-LIVE-02, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what SUMMARY-02 left (what it was on main until then)', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
   const lines = whole(LOAD).split('\n');
-  assert.equal(lines.length, 31, 'thirty lines, as it had');
-  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-4';", 'the key'); // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
-  assert.ok(lines[21].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[21].endsWith('*/'), 'and its comment says when to change it');
-  const others = [...lines.slice(0, 21), ...lines.slice(23)].join('\n');
-  assert.deepEqual([others.length, sha256(others)], [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], 'every other line: its length and its sha256, as main (b165bc90) held them');
+  assert.equal(lines.length, 41, 'forty lines'); // SUMMARY-02 (2026-12-06): the published summaries read beside the sheet's, in the one kept read — 31, 'thirty lines, as it had', until then
+  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-5';", 'the key'); // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
+  assert.ok(lines[24].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[24].endsWith('*/'), 'and its comment says when to change it'); // SUMMARY-02 (2026-12-06): lines[24]; lines[21] until then
+  const others = [...lines.slice(0, 24), ...lines.slice(26)].join('\n');
+  assert.deepEqual([others.length, sha256(others)], [2175, '544beaa06925ebadc3c40f291dbdc0f748fc44ded90497ad30db809362c9acf1'], 'every other line: its length and its sha256, as SUMMARY-02 left them'); // SUMMARY-02 (2026-12-06): the loader changed past its key — the summaries' read, its type, the kept read's two reads; [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], as main (b165bc90) held them, until then
   assert.equal(count(code(LOAD), '[LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS }'), 1, 'the one key the whole read is kept under');
   assert.ok(!code(LOAD).includes("'live-stops'"), 'the old key is gone');
 });

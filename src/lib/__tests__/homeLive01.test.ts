@@ -213,7 +213,7 @@ test('P1-H4 the live page’s head: with a photo the hero holds the head and, be
   const answer = await liveOf(TRIP);
   const stop = onlyStop(answer);
   const image: WasHereImage = { src: '/was-here/port-lark-2027-03.webp', alt: 'A made-up harbor at night, lamps along the wall & a ferry "in"', credit: CREDIT };
-  const drawn = (photo: WasHereImage | null): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: photo }));
+  const drawn = (photo: WasHereImage | null): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: photo, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
   const withPhoto = drawn(image);
   const without = drawn(null);
   const figure = '<figure class="ts-post-photo"><img src="/was-here/port-lark-2027-03.webp" alt="A made-up harbor at night, lamps along the wall &amp; a ferry &quot;in&quot;" class="ts-post-photo__img"/><figcaption class="ts-post-photo__credit">Photo: Alex Stuart</figcaption></figure>';
@@ -226,13 +226,13 @@ test('P1-H4 the live page’s head: with a photo the hero holds the head and, be
   assert.equal(count(withPhoto, 'data-trip-post-section="photo"'), 0, 'the typed page’s photo hook is not drawn');
   // the prop: required
   const view = code(VIEW);
-  assert.ok(view.includes('export default function LiveStopView({ stop, readAt, around, image }: {') && view.includes('  image: WasHereImage | null;\n}) {'), 'required: `image`, an image of the rows’ own type or null');
+  assert.ok(view.includes('export default function LiveStopView({ stop, readAt, around, image, summary }: {') && /\n  image: WasHereImage \| null;\n +\n  summary: PublishedSummary;\n\}\) \{/.test(view), 'required: `image`, an image of the rows’ own type or null'); // SUMMARY-02 (2026-12-06): the published summaries' prop, required, stands after it — its doc, then `summary: PublishedSummary;`; `({ stop, readAt, around, image }: {` and `  image: WasHereImage | null;\n}) {` until then
   assert.doesNotMatch(view, /image\?:|image = /, 'never optional, never defaulted');
   assert.ok(view.includes('{image !== null && (\n            <figure className="ts-post-photo">') && view.includes('<img src={image.src} alt={image.alt} className="ts-post-photo__img" />') && view.includes('<figcaption className="ts-post-photo__credit">{image.credit}</figcaption>'));
   // the page: resolved where the stop is found, by the found stop's own id; handed on
   const page = code(PAGE);
-  assert.equal(count(page, 'const stop = read.stops[at]; return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(LIVE_STOP_IMAGES).includes(stop.id) ? LIVE_STOP_IMAGES[stop.id] : null };'), 1, 'the entry the record holds under the found stop’s id — its own key, never a name every object answers to — or null');
-  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} />}'), 1, 'and handed to the view');
+  assert.equal(count(page, 'const stop = read.stops[at]; return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(LIVE_STOP_IMAGES).includes(stop.id) ? LIVE_STOP_IMAGES[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };'), 1, 'the entry the record holds under the found stop’s id — its own key, never a name every object answers to — or null');
+  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1, 'and handed to the view'); // SUMMARY-02 (2026-12-06): the stop's published summaries are found and handed on beside it (the line before ends `, summary: …`); `image={live.image} />}` and `: null };` until then
   assert.equal(count(page, 'LIVE_STOP_IMAGES'), 3, 'named three times: its import, and the two of the lookup');
   assert.equal(page.split('\n').length - 1, 112, 'the page keeps its 112 lines');
   assert.match(comments(PAGE), /HOME-LIVE-01 \(2026-12-05\): where the stop is found, its photo is resolved too — the entry src\/lib\/wasHere\.ts LIVE_STOP_IMAGES holds under the FOUND stop's own id/);
@@ -384,8 +384,8 @@ test('P2-H2 the one catch: the loader’s answer is handed over as cards — no 
   assert.doesNotMatch(door, /\bcookies\b|\bheaders\b|\bsearchParams\b|\bparams\b|NextRequest|process\.env|prisma|\bfetch\s*\(|['"]next\//, 'nothing of a request, no env, no client, nothing of next');
   assert.match(comments(DOOR), /HARD GATE 2 \(Alex, 2026-12-05\) — "THE ONE CATCH — FALLBACK LOGIC, RULED\."/);
   assert.match(comments(DOOR), /never silent, never a made-up card\./);
-  // the loader itself is as BLOG-LIVE-01 left it: it takes nothing and catches nothing
-  assert.match(code(LOAD), /export function loadLiveStops\(\): Promise<LiveStopsAnswer> \{\s*return kept\(\);\s*\}/);
+  // the loader itself is as SUMMARY-02 left it: it takes nothing and catches nothing — SUMMARY-02 (2026-12-06): its answer is the live stops and their published summaries, `Promise<LiveStopsLoaded>`; as BLOG-LIVE-01 left it, `Promise<LiveStopsAnswer>`, until then
+  assert.match(code(LOAD), /export function loadLiveStops\(\): Promise<LiveStopsLoaded> \{\s*return kept\(\);\s*\}/);
   assert.doesNotMatch(code(LOAD), /\bcatch\b|\btry\b/);
 });
 
@@ -578,7 +578,7 @@ test('P3-H1 the words: the three new ones are typed once, in the trip log’s wo
   const liveWords = code(LIVE_WORDS);
   assert.equal(count(liveWords, "import { LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';"), 1, 'the live stop page’s words read it, and its join, from the leaf'); // BLOG-LIVE-01b (2026-12-06): the line reads the budget's label and the said words from the leaf too (BUDGET_WORD gone, the said words moved there); the join, the stop's words and the title's place alone until then
   assert.doesNotMatch(liveWords, /const titlePlace\b|const PLACE_JOIN\b|function titlePlace\b/, 'and hold no copy of either');
-  assert.deepEqual([count(liveWords, 'titlePlace'), liveWords.split('\n').length - 1], [2, 549], 'named twice there — its import and the title — in a file of 549 lines'); // FOCUS-01 (2026-12-06): 549 — the stop's two cards' words; 520 until then // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the live page's four figures, their three words and the one amount rule are worded there now. Until then: [2, 476], '… in a file that keeps its 476 lines' // DAYNOTES-01 (2026-12-05): 518 — the two labels of a day row's said lines and their note; 514 until then // BLOG-LIVE-01b (2026-12-06): 520 — a share row's spent line, its doc and its field; 518 until then
+  assert.deepEqual([count(liveWords, 'titlePlace'), liveWords.split('\n').length - 1], [2, 552], 'named twice there — its import and the title — in a file of 552 lines'); // SUMMARY-02 (2026-12-06): 552 — FOCUS-01's card words gone, the owner's panel's words in their place; 549 until then // FOCUS-01 (2026-12-06): 549 — the stop's two cards' words; 520 until then // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the live page's four figures, their three words and the one amount rule are worded there now. Until then: [2, 476], '… in a file that keeps its 476 lines' // DAYNOTES-01 (2026-12-05): 518 — the two labels of a day row's said lines and their note; 514 until then // BLOG-LIVE-01b (2026-12-06): 520 — a share row's spent line, its doc and its field; 518 until then
   const stop = onlyStop(await liveOf(TRIP));
   assert.equal(liveTitleWords(stop), 'Nine days in Port Lark, Gull Coast.', 'the live page’s title is what it was');
   assert.equal(count(section, 'titlePlace'), 2, 'the section: its import, and a live card’s place');

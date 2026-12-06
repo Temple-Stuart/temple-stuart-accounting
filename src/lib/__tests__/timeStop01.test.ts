@@ -163,7 +163,7 @@ test('T4 the corner: a typed page says its number alone — "Stop 1" on Canggu, 
   assert.equal(count(code(VIEW), "import { listWords, stayWords, stopWords } from '@/lib/wasHereWords';"), 1, 'stopWords rides the view\'s wasHereWords import');
   // the live page's corner, as it was
   const live = onlyStop(await liveOf(TRIP));
-  const html = renderToStaticMarkup(React.createElement(LiveStopView, { stop: live, readAt: readAtOf(BEFORE), around: liveStopsAround(TYPED, [live], 0), image: null }));
+  const html = renderToStaticMarkup(React.createElement(LiveStopView, { stop: live, readAt: readAtOf(BEFORE), around: liveStopsAround(TYPED, [live], 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
   assert.equal(cornerOf(html), stopWords(live.number), 'its number alone, as it was');
   assert.equal(live.number, TYPED.length + 1);
   assert.equal(count(code(LIVE_VIEW), '<p className="ts-post__count">{stopWords(stop.number)}</p>'), 1, 'its line, as it was');

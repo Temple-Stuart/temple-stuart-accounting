@@ -4,10 +4,13 @@
  * post's own format. It wears the trip post's classes — src/app/globals.css's .ts-post port, not a rule of which changes — the way
  * TripPostView.tsx wears them, and the live stop's own (.ts-live…, its root .ts-live) where the port has none. Top down:
  *   · the way back and the stop's number — no "of": the typed pages cannot count a live stop yet;
- *   · the head — the eyebrow, the title (worked out), the line under it (the stay row's WHY, only when there is one), the place and
+ *   · the head — the eyebrow, the title (worked out), the line under it (SUMMARY-02, 2026-12-06: the stop's published why summary,
+ *     only when there is one — the stay row's WHY until then), the place and
  *     the dates, and the state's line with its count; beside it the stop's photo, when it has one — HOME-LIVE-01 (2026-12-05): drawn as TripPostView draws a typed stop's, from `image` (src/lib/wasHere.ts LIVE_STOP_IMAGES, resolved by the page); null → no figure and no frame, and nothing stands in ("No photo and no frame: a row holds none, and nothing stands in for one" until then);
+ *   · the owner's panel (SUMMARY-02, 2026-12-06: StopSummaryPanel.tsx) — under the head and its photo: a client piece that asks the
+ *     owner-only stop-summary route once mounted, in the browser, and draws nothing for anyone but him; nothing of it is drawn here;
  *   · the four figures — the typed pages' four, under their labels (BLOG-FORMAT-01, 2026-12-05); the tabs (TripPostTabs.tsx, as it is);
- *   · the day he aims for — one bar of the day's parts and its key; not drawn when no part has hours; FOCUS-01 (2026-12-06): under the bar, in the same section, The focus and The life — the what and the notes typed on the stop's day rows, in day order (src/lib/liveStopWords.ts liveSaidCards), each entry's line a link that opens its day, the first LIVE_SAID_SHOWN drawn and the rest folded under their count; a card with no entry is not drawn;
+ *   · the day he aims for — one bar of the day's parts and its key, drawn when a part has hours; SUMMARY-02 (2026-12-06): and under it, in the same section, The focus and The life as published — each its label, its title and its text, TripPostView's routine card in its pair, only the published ones, focus first — the section drawn when a part has hours or a card is published (FOCUS-01's cards of every typed what and notes until then);
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
  *     row holds a vendor;
  *   · what it costs — the bookings and the day's parts, the total; and the budget by category, not drawn when there is no budget a day;
@@ -17,11 +20,12 @@
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
  * drawn; a tab whose section is not drawn is not drawn. Nothing is drawn empty.
  *
- * ITS HOOKS are its own — data-live-stop (the id), data-live-stop-state, data-live-day, data-live-row, data-live-pick, data-live-said (DAYNOTES-01), data-live-said-card (FOCUS-01, 2026-12-06: each of the two cards). The two shared
+ * ITS HOOKS are its own — data-live-stop (the id), data-live-stop-state, data-live-day, data-live-row, data-live-pick, data-live-said (DAYNOTES-01), data-live-summary (SUMMARY-02, 2026-12-06: each published card, by its kind — FOCUS-01's data-live-said-card until then). The two shared
  * components keep the one hook they carry, data-trip-post-section, on a section and on the tabs (Alex's answer in the session,
  * 2026-12-05: both stay exactly as they are); this file types no data-trip-post attribute of its own.
  *
- * PURE and server-safe: props in, markup out. No clock — the day the days open on is read from the instant the sheet was read. Every
+ * PURE and server-safe: props in, markup out — the published summaries are a prop (the page's, from the one loader); the panel
+ * asks for its own, after mount. No clock — the day the days open on is read from the instant the sheet was read. Every
  * word is read from src/lib/liveStopWords.ts or the trip post's own leaves: none is typed here. The page adds nothing up: every
  * figure is the reader's.
  */
@@ -30,10 +34,11 @@ import type { ReactNode } from 'react';
 import type { WasHereImage } from '@/lib/wasHere';
 import { liveOpenDay, livePartOf, type LiveStop, type LiveStopRow } from '@/lib/liveStops';
 import {
-  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_NOTES_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SAID_SHOWN, LIVE_SECTION_KEYS, LIVE_WHAT_LABEL, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay,
-  liveReadWords, liveRoutineBarWords, liveRowFootWords, liveRowNameWords, liveRowStateWords, liveRowWent, liveRowWhenWords, liveSaidCards, liveSaidMoreWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
+  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_NOTES_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SECTION_KEYS, LIVE_WHAT_LABEL, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay,
+  liveReadWords, liveRoutineBarWords, liveRowFootWords, liveRowNameWords, liveRowStateWords, liveRowWent, liveRowWhenWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
   liveTitleWords, liveTotalWords, liveWeekWords, type LiveSectionKey, type LiveShareRow,
 } from '@/lib/liveStopWords';
+import type { PublishedSummary } from '@/lib/stopSummaryRead';
 import { dateWords, weekdayWords } from '@/lib/experienceWords';
 import { stopWords } from '@/lib/wasHereWords';
 import { bookLine, dayLabel, postEyebrow } from '@/lib/tripPostWords';
@@ -41,6 +46,7 @@ import { calendarSeats, weekdayDates } from '@/lib/tripFigures';
 import { EARLIER_DAY, JOIN, LATER_DAY, PAGER_LABEL, TABS_LABEL, calendarDayWords, dayOfWords, daysWords, numberedEyebrow, pagerAfterWords, pagerBeforeWords, type StopAround } from '@/lib/tripPostPageWords';
 import TripPostTabs from './TripPostTabs';
 import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './LiveStopJournal';
+import StopSummaryPanel from './StopSummaryPanel';
 import { BOOK_BUTTON, BOOK_HREF, POST_BACK, POST_BACK_HREF, PostSection } from './TripPostView';
 
 /** The inks of a day's parts, by a part's place among them — the port's own classes, as colours only; the seventh part wears the first again. */
@@ -60,7 +66,7 @@ const SECTION_HOOKS: Readonly<Record<LiveSectionKey, string>> = { routine: 'rout
 /** A link out of the page: a new tab, and nothing of this page handed to it. */
 const OUT = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
-export default function LiveStopView({ stop, readAt, around, image }: {
+export default function LiveStopView({ stop, readAt, around, image, summary }: {
   stop: LiveStop;
   /** The instant the sheet was read, ISO text in UTC. */
   readAt: string;
@@ -68,6 +74,8 @@ export default function LiveStopView({ stop, readAt, around, image }: {
   around: { before: StopAround | null; after: StopAround | null };
   /** HOME-LIVE-01 (2026-12-05): the stop's photo — its entry in src/lib/wasHere.ts LIVE_STOP_IMAGES, resolved by the page — or null: then no figure is drawn. Required: the page states it. */
   image: WasHereImage | null;
+  /** SUMMARY-02 (2026-12-06): the stop's published summaries — the line under its title and its two cards, each null until published (src/lib/stopSummaryRead.ts, read by the one loader). Required: the page states it. */
+  summary: PublishedSummary;
 }) {
   const placeLine = livePlaceLine(stop.place);
   const state = liveStateWords(stop);
@@ -77,10 +85,12 @@ export default function LiveStopView({ stop, readAt, around, image }: {
   const picks = stop.parts.map((part, at) => ({ part, at, rows: dayRows.filter((row) => row.vendor !== null && livePartOf(stop.parts, row) === at) })).filter((pick) => pick.rows.length > 0);
   const share = liveShareWords(stop);
   const total = liveTotalWords(stop);
-  const saidCards = liveSaidCards(stop); // FOCUS-01 (2026-12-06): The focus and The life, focus first; none when nothing is typed
+  // SUMMARY-02 (2026-12-06): The focus and The life as published, focus first — only the published ones (FOCUS-01's cards of every typed what and notes until then)
+  const hasHours = stop.parts.some((part) => part.minutes > 0);
+  const summaryCards = ([['focus', LIVE_FOCUS_LABEL, summary.focus], ['life', LIVE_LIFE_LABEL, summary.life]] as const).flatMap(([kind, label, words]) => (words === null ? [] : [{ kind, label, words }]));
 
-  // the sections drawn, in the page's order — each numbered by its place among them, each with the id its tab opens
-  const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'routine' || stop.parts.some((part) => part.minutes > 0)) && (key !== 'picks' || picks.length > 0));
+  // the sections drawn, in the page's order — each numbered by its place among them, each with the id its tab opens; SUMMARY-02 (2026-12-06): the routine section when a part has hours or a card is published
+  const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'routine' || hasHours || summaryCards.length > 0) && (key !== 'picks' || picks.length > 0));
   const head = (key: LiveSectionKey) => {
     const words = liveSectionWords(key, stop);
     return { id: LIVE_SECTION_IDS[key], label: words.tab, first: drawn[0] === key, hook: SECTION_HOOKS[key], eyebrow: numberedEyebrow(drawn.indexOf(key) + 1, words.eyebrow), title: words.title, intro: words.intro };
@@ -133,10 +143,6 @@ export default function LiveStopView({ stop, readAt, around, image }: {
   const cards: ReactNode[] = stop.days.map((day) => (day.rows.length === 0
     ? <p key={day.date} className="ts-post-entry__story">{LIVE_NO_ROWS_WORDS}</p>
     : <div key={day.date} className="ts-live-stops">{day.rows.map((row, i) => card(row, i + 1))}</div>));
-  /** FOCUS-01 (Alex, 2026-12-06): an entry of The focus or The life — its line, a link that opens its day (LiveStopJournal.tsx answers data-live-pick, anywhere on the page), then its words as typed, a text child, never HTML. */
-  const saidEntry = (entry: { day: string; when: string; text: string }, i: number): ReactNode => (
-    <div key={i} className="ts-live-said-entry"><a href={`#${LIVE_SECTION_IDS.journal}`} data-live-pick={entry.day} className="ts-live-said-entry__when">{entry.when}</a><p className="ts-post-card__text ts-live-said-entry__text">{entry.text}</p></div>
-  );
 
   return (
     <div className="ts-post ts-live" data-live-stop={stop.id} data-live-stop-state={stop.state}>
@@ -149,7 +155,7 @@ export default function LiveStopView({ stop, readAt, around, image }: {
           <header className="ts-post__head">
             <p className="ts-post__eyebrow">{postEyebrow(stop.number)}</p>
             <h1 className="ts-post__title">{liveTitleWords(stop)}</h1>
-            {stop.line !== null && <p className="ts-post__dek">{stop.line}</p>}
+            {summary.why !== null && <p className="ts-post__dek">{summary.why}</p>}
             <p className="ts-post__meta"><span>{placeLine}</span><span>{liveDatesWords(stop)}</span></p>
             <p className="ts-post__unwritten">{state.line} <b className="ts-live-count">{state.count}</b></p>
           </header>
@@ -162,6 +168,7 @@ export default function LiveStopView({ stop, readAt, around, image }: {
             </figure>
           )}
         </div>
+        <StopSummaryPanel stopId={stop.id} />
         <div className="ts-post-tiles">
           {tiles.map((tile) => (
             <div key={tile.label} className="ts-post-tile">
@@ -183,20 +190,21 @@ export default function LiveStopView({ stop, readAt, around, image }: {
         {drawn.includes('routine') && (
           <PostSection {...head('routine')}>
             <div className="ts-post-stack">
-              <div className="ts-post-card">
-                <div className="ts-post-bar" role="img" aria-label={liveRoutineBarWords(stop.parts)}>
-                  {stop.parts.map((part, i) => (part.minutes > 0 ? <span key={i} className={`ts-post-bar__part ${partInk(i)}`} style={{ flexGrow: part.minutes }} /> : null))}
+              {hasHours && (
+                <div className="ts-post-card">
+                  <div className="ts-post-bar" role="img" aria-label={liveRoutineBarWords(stop.parts)}>
+                    {stop.parts.map((part, i) => (part.minutes > 0 ? <span key={i} className={`ts-post-bar__part ${partInk(i)}`} style={{ flexGrow: part.minutes }} /> : null))}
+                  </div>
+                  <ul className="ts-post-key">
+                    {stop.parts.map((part, i) => <li key={i} className="ts-post-key__item"><span className={`ts-post-dot ${partInk(i)}`} aria-hidden="true" />{livePartKeyWords(part)}</li>)}
+                  </ul>
                 </div>
-                <ul className="ts-post-key">
-                  {stop.parts.map((part, i) => <li key={i} className="ts-post-key__item"><span className={`ts-post-dot ${partInk(i)}`} aria-hidden="true" />{livePartKeyWords(part)}</li>)}
-                </ul>
-              </div>
-              {saidCards.map((said) => (
-                <div key={said.key} className="ts-post-card" data-live-said-card={said.key}><p className="ts-post-card__label">{said.label}</p>
-                  {said.entries.slice(0, LIVE_SAID_SHOWN).map(saidEntry)}
-                  {said.entries.length > LIVE_SAID_SHOWN && <details className="ts-live-said-more"><summary>{liveSaidMoreWords(said.entries.length)}</summary>{said.entries.slice(LIVE_SAID_SHOWN).map(saidEntry)}</details>}
+              )}
+              {summaryCards.length > 0 && (
+                <div className="ts-post-pair">
+                  {summaryCards.map((card) => <div key={card.kind} className="ts-post-card" data-live-summary={card.kind}><p className="ts-post-card__label">{card.label}</p><p className="ts-post-card__title">{card.words.title}</p><p className="ts-post-card__text">{card.words.text}</p></div>)}
                 </div>
-              ))}
+              )}
             </div>
           </PostSection>
         )}

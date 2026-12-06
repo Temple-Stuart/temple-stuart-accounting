@@ -96,7 +96,7 @@ const NAMED = liveOf([
 
 const cardOf = (answer: LiveStopsAnswer): LiveStopCard => only(liveStopCardsOf(answer.stops, {}), 'card');
 /** A live stop's page as the route draws its body. */
-const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null }));
+const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 
 /** The ten, in the order a card holds them (HOME-LIVE-02, 2026-12-06 — the sixteen until then). */
 const TEN = ['id', 'number', 'place', 'from', 'to', 'state', 'budgetCents', 'spentCents', 'costs', 'image'];
@@ -310,8 +310,8 @@ test('K1 the live block: the when-line wraps and the state chip keeps to one lin
   const label = lines.indexOf(SAID_LABEL_RULE);
   assert.ok(label > when, 'the said label’s rule');
   assert.deepEqual(lines.slice(label + 1, label + 3), [TOTAL_RULE, SPENT_RULE], 'the two new rules, right after the said label’s');
-  assert.deepEqual(lines.slice(label + 3, label + 8).map((line) => line.split(' {')[0]), ['.ts-live .ts-live-said-entry', '.ts-live .ts-live-said-entry__when', '.ts-live .ts-live-said-entry__text', '.ts-live .ts-live-said-more', '.ts-live .ts-live-said-more > summary'], 'then FOCUS-01’s five'); // FOCUS-01 (2026-12-06): the stop's two cards' rules stand after the spent line's
-  assert.ok(lines[label + 8].startsWith('.ts-live-stop__foot { '), 'then the foot’s, as it stood'); // FOCUS-01 (2026-12-06): label + 8; label + 3 until then
+  assert.deepEqual(lines.slice(label + 3, label + 16).map((line) => line.split(' {')[0]), ['.ts-live .ts-live-summary', '.ts-live .ts-live-summary__note', '.ts-live .ts-live-summary__row', '.ts-live .ts-live-summary__label', '.ts-live .ts-live-summary__sums', '.ts-live .ts-live-summary__state', '.ts-live .ts-live-summary__box', '.ts-live .ts-live-summary__box--text', '.ts-live .ts-live-summary__buttons', '.ts-live .ts-live-summary__button', '.ts-live .ts-live-summary__button--primary', '.ts-live .ts-live-summary__button:disabled', '.ts-live .ts-live-summary__said'], 'then the owner’s panel’s thirteen'); // FOCUS-01 (2026-12-06): the stop's two cards' rules stand after the spent line's // SUMMARY-02 (2026-12-06): the owner's panel's thirteen stand where FOCUS-01's five stood — '.ts-live .ts-live-said-entry', '…__when', '…__text', '.ts-live .ts-live-said-more', '… > summary', 'then FOCUS-01’s five', until then
+  assert.ok(lines[label + 16].startsWith('.ts-live-stop__foot { '), 'then the foot’s, as it stood'); // FOCUS-01 (2026-12-06): label + 8; label + 3 until then // SUMMARY-02 (2026-12-06): label + 16; label + 8 until then
   const css = code(GLOBALS);
   for (const rule of [WHEN_RULE, STATE_RULE, TOTAL_RULE, SPENT_RULE, ...PORT_RULES]) assert.equal(count(css, rule), 1, rule);
   for (const selector of ['.ts-live-stop__when {', '.ts-live-stop__state {', '.ts-live-split__spent', '+ .ts-post-total']) assert.equal(count(css, selector), 1, `${selector}: one rule`);
@@ -344,7 +344,7 @@ test('J1 JOIN is typed once, in the trip log’s words leaf, which still imports
   assert.equal(code(PAGE_WORDS).split('\n')[42], "import { JOIN } from './wasHereWords'; export { JOIN };", 'tripPostPageWords.ts :43 reads it and re-exports it');
   assert.ok(code(LIVE_WORDS).split('\n')[36].startsWith('import { JOIN, ') && code(LIVE_WORDS).split('\n')[36].endsWith(" from './tripPostPageWords';"), 'liveStopWords.ts :37 reads it there still');
   assert.equal(code(READER).split('\n')[30], "import { JOIN } from './tripPostPageWords';", 'liveStops.ts :31 reads it there still');
-  assert.ok(code(VIEW).split('\n')[40].startsWith('import { EARLIER_DAY, JOIN, ') && code(VIEW).split('\n')[40].endsWith(" from '@/lib/tripPostPageWords';"), 'LiveStopView.tsx :41 reads it there still');
+  assert.ok(code(VIEW).split('\n')[45].startsWith('import { EARLIER_DAY, JOIN, ') && code(VIEW).split('\n')[45].endsWith(" from '@/lib/tripPostPageWords';"), 'LiveStopView.tsx :46 reads it there still'); // SUMMARY-02 (2026-12-06): :46 — the header's four lines on the panel and the published words, and the summary's type import, stand above it; :41 until then
   const post = spawnSync(TSX, ['-e', POST_FIRST], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(post.status, 0, `the card’s lines load first: ${post.stderr}`);
   assert.deepEqual(JSON.parse(post.stdout), [
