@@ -135,7 +135,7 @@ async function sentBy(run: () => Promise<CellSave>): Promise<{ readonly save: Ce
 
 test('P1-W1 the migration: what VARCHAR(2000), nullable, and a CHECK that it is NULL or says something — notes’ CHECK, word for word; two statements — no default, no backfill, no index, no trigger; the newest migration, after PLANWHY-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.deepEqual(dirs.slice(-2), ['20261204120000_why_01_plan_why', MIGRATION_DIR], 'the newest, after why_01_plan_why');
+  assert.deepEqual(dirs.slice(-3, -1), ['20261204120000_why_01_plan_why', MIGRATION_DIR], 'one before the newest (SUMMARY-01 followed), after why_01_plan_why'); // SUMMARY-01 (2026-12-06): its migration, 20261206120000_summary_01_trip_stop_summaries, is the newest now — `dirs.slice(-2)`, 'the newest, after why_01_plan_why', until then
   const sql = code(MIGRATION);
   const statements = sql.split(';').map(flat).filter((s) => s !== '');
   assert.deepEqual(statements, [
@@ -153,13 +153,13 @@ test('P1-W1 the migration: what VARCHAR(2000), nullable, and a CHECK that it is 
 
 test('P1-W2 the schema holds its lines: 4,848 — the banner’s bare `//` gone, what at :491 after notes, and no line from :492 on moved (main’s tail, byte for byte)', () => {
   const lines = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(lines.length, 4848);
+  assert.equal(lines.length, 4884); // SUMMARY-01 (2026-12-06): 4,884 — trip_stop_summaries stands after the last model (:4849–:4884), and the three lines it needed in other blocks each took the blank line beside them (users' back-relation :900, its close on :901; the enum's value :3157, its close on :3158; operations_ai_usage's back-relation on :4255), so no cited line moved; 4,848 until then
   assert.equal(lines[467], 'model operations_stop_records {', 'the model one line up — :468 (:469 until then)');
   assert.ok(!lines.slice(449, 467).some((l) => l.trim() === '//'), 'the banner has no bare `//` line now');
   assert.match(lines[489], /^ {2}notes {10}String\? {3}@db\.VarChar\(2000\) \/\//, 'notes at :490 — one line up');
   assert.match(lines[490], /^ {2}what {11}String\? {3}@db\.VarChar\(2000\) \/\/ RECWHAT-01/, 'what at :491, after notes');
-  // f558acd3's lines :492–:4848, hashed — every one where it stood.
-  assert.equal(createHash('sha256').update(`${lines.slice(491).join('\n')}\n`).digest('hex'), 'ad73f1f4d3b0d61920c7e72518dcd28fbe220f074d0d26d8dc4424f4afe6c29f');
+  // f558acd3's lines :492–:4848, hashed — every one where it stood. SUMMARY-01 (2026-12-06): the same lines, :492–:4848 alone (its model follows them), with the five it changed in place — :900–:901 (users' back-relation, the close on the blank after it), :3157–:3158 (the enum's value, the close on the blank after it) and :4255 (operations_ai_usage's back-relation on its blank); 'ad73f1f4d3b0d61920c7e72518dcd28fbe220f074d0d26d8dc4424f4afe6c29f' over `lines.slice(491)` until then.
+  assert.equal(createHash('sha256').update(`${lines.slice(491, 4848).join('\n')}\n`).digest('hex'), '61823243adb25818dec9498672f0ac6ff166a4e59f167f9f7b70a3412a0891ac');
   assert.match(lines[491], /^ {2}user {4}users {21}@relation\(fields: \[user_id\]/, ':492 is the relations’ first line, as it was');
 });
 

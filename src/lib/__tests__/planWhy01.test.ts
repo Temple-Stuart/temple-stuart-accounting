@@ -78,8 +78,8 @@ const LINE = 'closest bowl to the ferry';
 
 test('P1-W1 the migration: why VARCHAR(280), nullable, and a CHECK that it is NULL or says something — items’ CHECK, word for word; two statements — no default, no backfill, no index, no key, no trigger touched; the newest migration, after VIA-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (RECWHAT-01 followed)'); // RECWHAT-01 (2026-12-05): its migration, 20261205120000_recwhat_01_record_what, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
-  assert.equal(dirs[dirs.length - 3], '20261201130000_via_01_booked_via', 'right after VIA-01’s'); // RECWHAT-01 (2026-12-05): `dirs[dirs.length - 2]` until then
+  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (RECWHAT-01, then SUMMARY-01, followed)'); // SUMMARY-01 (2026-12-06): its migration, 20261206120000_summary_01_trip_stop_summaries, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (RECWHAT-01 followed)', until then. RECWHAT-01 (2026-12-05): its migration, 20261205120000_recwhat_01_record_what, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 4], '20261201130000_via_01_booked_via', 'right after VIA-01’s'); // SUMMARY-01 (2026-12-06): `dirs[dirs.length - 3]` until then. RECWHAT-01 (2026-12-05): `dirs[dirs.length - 2]` until then
   const sql = flat(code(MIGRATION));
   inOrder(sql, [
     'ALTER TABLE "planned_item_vendors" ADD COLUMN "why" VARCHAR(280);',
@@ -108,7 +108,7 @@ test('P1-W1 the migration: why VARCHAR(280), nullable, and a CHECK that it is NU
 test('P1-W2 the schema holds its lines: 4,848; why stands at :409, after booked_via_id — VarChar(280), nullable — on the line its doc comment’s blank gave up; the model opens at :397 and closes at :420; no line from :410 on moved', () => {
   const schema = code(SCHEMA);
   const lines = linesOf(SCHEMA);
-  assert.equal(lines.length, 4848, 'the schema’s length — its lines are cited');
+  assert.equal(lines.length, 4884, 'the schema’s length — its lines are cited'); // SUMMARY-01 (2026-12-06): 4,884 — trip_stop_summaries stands after the last model (:4849–:4884), and the three lines it needed in other blocks each took the blank line beside them (users' back-relation :900, its close on :901; the enum's value :3157, its close on :3158; operations_ai_usage's back-relation on :4255), so no cited line moved; 4,848 until then
   assert.equal(lines[396], 'model planned_item_vendors {', ':397 — a line higher');
   assert.match(lines[406], /^\s+items\s+String\?\s+@db\.VarChar\(280\)\s*$/, ':407');
   assert.match(lines[407], /^\s+booked_via_id\s+String\?\s+@db\.Uuid\s*$/, ':408');
