@@ -475,7 +475,7 @@ test('P1-W12b the record form’s rule: seven fields — WHAT the last, its own 
 
 // ── PART 1 · W13 NOT THE BLOG (rule 10) ──────────────────────────────────────
 
-test('P1-W13 THE BLOG — WHAT and NOTES are among the twenty-one facts a row hands its page, and drawn on a day row’s card alone (DAYNOTES-01, 2026-12-05, by the owner’s word: WHAT was not one of the nineteen, and liveStops.ts untouched, until then)', async () => {
+test('P1-W13 THE BLOG — WHAT and NOTES are among the twenty-one facts a row hands its page, and drawn on a day row’s card — and gathered from day rows into the stop’s two cards, never for a cost row (DAYNOTES-01, 2026-12-05, by the owner’s word: WHAT was not one of the nineteen, and liveStops.ts untouched, until then)', async () => { // FOCUS-01 (2026-12-06): the two cards gather them too; “drawn on a day row’s card alone” until then
   assert.equal(LIVE_STOP_FACTS.length, 21); // DAYNOTES-01 (2026-12-05): 21 — 19 until then
   assert.deepEqual(LIVE_STOP_FACTS.slice(-2), ['notes', 'what']); // DAYNOTES-01 (2026-12-05): both among them, last — neither until then
   assert.equal(linesOf(LIVE).length, 555, 'its lines — the two facts handed'); // DAYNOTES-01 (2026-12-05): 553 — 548, as they were, until then // HOME-LIVE-02 (2026-12-06): 555 — a cost row's paidCents and its doc; 553 until then
@@ -500,7 +500,8 @@ test('P1-W13 THE BLOG — WHAT and NOTES are among the twenty-one facts a row ha
   for (const row of handed) assert.deepEqual(Object.keys(row).sort(), [...LIVE_STOP_FACTS, ...LIVE_STOP_SAID].sort(), 'its facts and the three it says'); // DAYNOTES-01 (2026-12-05): the what among the facts — '… — no what' until then
   assert.ok(brunch.every((r) => r.what === WHAT_LINE), 'the day row hands its what'); // DAYNOTES-01 (2026-12-05): handed now — 'the what is nowhere in the public answer' until then
   const markup = renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null }));
-  assert.equal(count(markup, WHAT_LINE), 1, 'drawn once'); // DAYNOTES-01 (2026-12-05)
+  assert.equal(count(markup, WHAT_LINE), 2, 'drawn twice: on its day row’s card and in The focus'); // DAYNOTES-01 (2026-12-05) // FOCUS-01 (2026-12-06): the stop's focus card gathers it from its day row; drawn once until then
+  assert.ok(markup.includes(`<p class="ts-post-card__text ts-live-said-entry__text">${WHAT_LINE}</p>`) && markup.includes('data-live-said-card="focus"'), 'in The focus, as typed'); // FOCUS-01 (2026-12-06)
   assert.ok(markup.includes(`<p class="ts-live-stop__said" data-live-said="what"><span class="ts-live-stop__said-label">${LIVE_WHAT_LABEL}</span>${WHAT_LINE}</p>`), 'on its day row’s card, under its label'); // DAYNOTES-01 (2026-12-05)
 });
 

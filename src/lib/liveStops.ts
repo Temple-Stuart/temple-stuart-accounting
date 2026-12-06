@@ -15,7 +15,7 @@
  *                      overlap its nights. A row two stops could claim is the later stop's. A row that passes, stands on or
  *                      after the seam and is no stop's is on no page: counted in `unplaced`, drawn nowhere.
  *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS — twenty-one: DAYNOTES-01 (Alex, 2026-12-05) added the record's notes and its what,
- *                      drawn on a day row's card alone; nineteen until then — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
+ *                      drawn on a day row's card and — FOCUS-01 (2026-12-06) — gathered from day rows into the stop's two cards, never for a cost row; nineteen until then — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
  *                      flight in, the stay a night, ground transport a day, the fixed bookings — are worked out here too (`four`), each its
  *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
@@ -99,7 +99,7 @@ export interface LiveStopRow {
   varianceCents: number | null;
   covers: LiveStopCovers | null;
   dailyCostCents: number | null;
-  /** DAYNOTES-01 (Alex, 2026-12-05): the record's notes (how it went) and its what (what got done) as the sheet holds them — null with none. Drawn on a day row's card alone. */
+  /** DAYNOTES-01 (Alex, 2026-12-05): the record's notes (how it went) and its what (what got done) as the sheet holds them — null with none. Drawn on a day row's card, and gathered from day rows into the stop's two cards (FOCUS-01, 2026-12-06: The focus, The life); never drawn for a cost row. */
   notes: string | null;
   what: string | null;
   /** It holds booking days. */
