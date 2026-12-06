@@ -417,6 +417,12 @@ body {
         of CSS width and below (a 390px phone zoomed to 134% or more), "not in my log yet" on one line made its card wider than the
         page's column, and at 284px and below the row cut it. A figure holds no space and is never broken; at any width where the
         line fits, it is the reference's.
+     7. A LIVE STOP'S CARD SETS ITS BUDGET BESIDE ITS ACTUAL (HOME-LIVE-02, Alex, 2026-12-06). A typed stop's card keeps the
+        reference's three lines. A live stop's card lists each booking by its category, its type under it, cut with "…" when long
+        (.ts-story-cost__sub), then two columns, Budget and Actual (.ts-story-cost--two; its head row .ts-story-cost--head and the
+        heads .ts-story-cost__col). The head row is hidden from screen readers and each amount names its column. Budget is gold and
+        actual violet (.ts-story-cost__budget, .ts-story-cost__actual), the inks of the live page's day card foot (.ts-live-stop__budget,
+        .ts-live-stop__spent); a dash is no amount yet (.ts-story-cost__none). Every colour is a token, as this header asks.
    It types no hex and no rgb value: every colour is a token (the README: "The stylesheet types no hex and no rgb value outside
    :root"). It draws no gradient.
    WHAT LEAVES with it — TRIPCARDS-02's trip.com look (2026-11-08): the dark card and its 320px crop, the stop chip and the dark
@@ -495,6 +501,14 @@ body {
 .ts-story-cost__name { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; line-height: 1.4; color: var(--ts-fs-ink); }
 .ts-story-cost__amount { margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 1.4; font-weight: 500; color: var(--ts-fs-ink-muted); white-space: normal; text-align: right; }
 .ts-story-cost__amount[data-kind="paid"] { font-size: 13px; font-weight: 600; color: var(--ts-fs-gold-text); }
+.ts-story-cost--two { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 14px; }
+.ts-story-cost--head { padding: 6px 0 4px; }
+.ts-story-cost__col { margin: 0; min-width: 64px; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); text-align: right; }
+.ts-story-cost--two .ts-story-cost__amount { min-width: 64px; font-size: 13px; font-weight: 600; }
+.ts-story-cost__budget { color: var(--ts-fs-gold-text); }
+.ts-story-cost__actual { color: var(--ts-hero-violet-2); }
+.ts-story-cost--two .ts-story-cost__none { font-weight: 500; color: var(--ts-fs-ink-muted); }
+.ts-story-cost__sub { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-size: 12.5px; line-height: 1.4; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ts-fs-ink); }
 
 /* the post: the quiet pill, the card's width */
 .ts-story-card__post {

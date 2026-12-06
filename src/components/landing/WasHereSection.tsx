@@ -75,12 +75,12 @@
  * emoji, no countdown, no urgency words. HOME-LIVE-01 (Alex, 2026-12-05) — THE ROW ENDS WITH THE LIVE STOPS. A live stop is a stop after the trip log’s last, read from the Time sheet’s rows; the page that mounts the section reads them on the server (src/lib/liveStopsFrontDoor.ts) and hands them in as `live`, a required prop — this file reads nothing. Read: each live stop’s card stands in the row after the typed stops’, in the cards’ order, drawn by the ONE card the typed stops are drawn by (TripCard, below) from its twelve facts (src/lib/liveStopCards.ts) — its number, its chip by the typed cards’ own status rule, its place by the title’s place (the city, and the region after it), its country, its dates, its photo when it has one, and its cost lines: the stay, the flight in when it has one, and its budget (src/lib/tripPostWords.ts liveStopCostRows). Its link opens its page, /my-trip/<id>: See the plan → while it is still to come, Read the post → after. The dots count every card. Not read (the read threw, and the server logged it): the typed stops alone, and under the row one line that says the newest stops could not be read — never a made-up card. The three new words are src/lib/wasHereWords.ts’s.
  */
 
-import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { WAS_HERE, type WasHereImage, type WasHereRow } from '@/lib/wasHere'; import type { FrontDoorLive, LiveStopCard } from '@/lib/liveStopCards'; // HOME-LIVE-01 (2026-12-05): the type of the live stops the pages hand in — a type alone, from a pure leaf; on this line, so no line below moves
-import { LIVE_STOPS_UNREAD, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, stopWords, titlePlace, tripOrder, type StopStatus } from '@/lib/wasHereWords';
+import { LIVE_COST_HEADS, LIVE_STOPS_UNREAD, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, stopWords, titlePlace, tripOrder, type StopStatus } from '@/lib/wasHereWords';
 // TRIPCARDS-01: what each stop cost — the stay, the motorbike, the flight in.
 import { TRIP_COSTS, type TripCosts } from '@/lib/tripCosts';
-import { liveStopCostRows, stopCostRows, tripPostHref, type CostRowWords } from '@/lib/tripPostWords';
+import { liveStopCostRows, stopCostRows, tripPostHref, type CostRowWords, type LiveCostRowWords } from '@/lib/tripPostWords';
 
 /** The act's anchor. FOOTER-01 (2026-11-09): its one home is src/lib/homeAnchors.ts — imported back here, still exported from here. */
 import { MY_TRIP_ANCHOR } from '@/lib/homeAnchors';
@@ -135,6 +135,15 @@ const TRIP = {
   costLabel: 'ts-story-cost__what',
   costName: 'ts-story-cost__name',
   costAmount: 'ts-story-cost__amount',
+  // HOME-LIVE-02 (Alex, 2026-12-06): a live stop's list — each line two columns, budget beside actual; its head row, hidden from screen
+  // readers, and its two words; each amount's ink; a dash when there is none; the type under the category, ending in "…" when long.
+  costTwo: 'ts-story-cost--two',
+  costHead: 'ts-story-cost--head',
+  costCol: 'ts-story-cost__col',
+  costBudget: 'ts-story-cost__budget',
+  costActual: 'ts-story-cost__actual',
+  costNone: 'ts-story-cost__none',
+  costSub: 'ts-story-cost__sub',
   // TRIPCARDS-03 (the approved board): Read the post → is the quiet pill — HOME-FINISH-01's PRIMARY_CTA (src/lib/ds.ts) reversed.
   link: 'ts-story-card__post',
 } as const;
@@ -183,7 +192,7 @@ function costsFor(costs: readonly TripCosts[], id: string): TripCosts {
   return found;
 }
 
-/** TRIPCARDS-01: what the stop cost — Stay, Motorbike, Flight in: the label, the name (or nothing), the amount (or n/a, or not in my log yet) — TRIPCARDS-03: the amount carries its line's kind. HOME-LIVE-01 (2026-12-05): the lines are handed in — a typed stop's three (stopCostRows) or a live stop's (liveStopCostRows) — and drawn by this one block. */
+/** TRIPCARDS-01: what the stop cost — Stay, Motorbike, Flight in: the label, the name (or nothing), the amount (or n/a, or not in my log yet) — TRIPCARDS-03: the amount carries its line's kind. HOME-LIVE-01 (2026-12-05): the lines are handed in — a typed stop's three (stopCostRows) or a live stop's (liveStopCostRows) — and drawn by this one block. HOME-LIVE-02 (2026-12-06): a typed stop's three alone; a live stop's list is LiveCosts, below. */
 function Costs({ id, rows }: { id: string; rows: readonly CostRowWords[] }) {
   return (
     <dl className={TRIP.costs} data-was-here-costs={id}>
@@ -199,9 +208,39 @@ function Costs({ id, rows }: { id: string; rows: readonly CostRowWords[] }) {
 }
 
 /**
+ * HOME-LIVE-02 (Alex, 2026-12-06): a live stop's list, in the sheet's own words — each booking by its category, its type under it,
+ * then its budget beside its actual; the last line the whole stop's. The head row names the two columns and is hidden from screen
+ * readers, so each amount names its column itself (aria-label). An amount that is none wears __none, by the line's own `none` —
+ * never by its words. A line is keyed by its place in the list: two bookings can share a category.
+ */
+function LiveCosts({ id, rows }: { id: string; rows: readonly LiveCostRowWords[] }) {
+  const amount = (head: string, ink: string, value: LiveCostRowWords['budget']) => (
+    <dd className={value.none ? `${TRIP.costAmount} ${TRIP.costNone}` : `${TRIP.costAmount} ${ink}`} aria-label={`${head} ${value.text}`}>{value.text}</dd>
+  );
+  return (
+    <dl className={TRIP.costs} data-was-here-costs={id}>
+      <div className={`${TRIP.cost} ${TRIP.costTwo} ${TRIP.costHead}`} aria-hidden="true">
+        <dt className={TRIP.costLabel} />
+        <dd className={TRIP.costCol}>{LIVE_COST_HEADS.budget}</dd>
+        <dd className={TRIP.costCol}>{LIVE_COST_HEADS.actual}</dd>
+      </div>
+      {rows.map((row, i) => (
+        <div key={i} className={`${TRIP.cost} ${TRIP.costTwo}`} data-was-here-cost={row.what}>
+          <dt className={TRIP.costLabel}>{row.what}{row.name !== '' && <span className={TRIP.costSub}>{row.name}</span>}</dt>
+          {amount(LIVE_COST_HEADS.budget, TRIP.costBudget, row.budget)}
+          {amount(LIVE_COST_HEADS.actual, TRIP.costActual, row.actual)}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
  * HOME-LIVE-01 (Alex, 2026-12-05): what a card draws. A typed stop's parts come from its row and its costs (Entry, below); a live
- * stop's from its twelve facts (LiveEntry). Every part is REQUIRED — what differs between the two is stated by each, never
- * defaulted here.
+ * stop's from its ten facts (LiveEntry — HOME-LIVE-02, 2026-12-06; sixteen until then, twelve before BLOG-LIVE-01b). Every part is
+ * REQUIRED — what differs between the two is stated by each, never defaulted here. HOME-LIVE-02 (Alex, 2026-12-06): the cost list is
+ * the one part a live card draws differently, so it is handed in drawn: a typed stop's three lines (Costs) are the reference's, each
+ * a name and one amount; a live stop's (LiveCosts) set each booking's budget beside its actual, which the typed log does not hold.
  */
 interface TripCardParts {
   id: string;
@@ -218,7 +257,8 @@ interface TripCardParts {
   /** Under the place — not drawn when a live stop's place holds none. */
   country: string | null;
   dates: string;
-  costs: readonly CostRowWords[];
+  /** HOME-LIVE-02 (Alex, 2026-12-06): the cost list, drawn — a typed stop's Costs, a live stop's LiveCosts. Its lines, until then. */
+  costs: ReactNode;
   /** The stop's page: the photo's link and the foot's. */
   href: string;
   /** The foot link's words. */
@@ -258,7 +298,7 @@ function TripCard({ id, live, image, stop, status, label, place, country, dates,
         {country !== null && <p className={TRIP.country}>{country}</p>}
         <p className={TRIP.stay} data-was-here-stay>{dates}</p>
         <div className={TRIP.foot}>
-          <Costs id={id} rows={costs} />
+          {costs}
           <a href={href} className={TRIP.link} data-was-here-post-link>{link}</a>
         </div>
       </div>
@@ -268,17 +308,18 @@ function TripCard({ id, live, image, stop, status, label, place, country, dates,
 
 /** A typed stop's card: its row and its costs, as TripCard's parts — the markup is what it was. */
 function Entry({ row, costs, stop, today }: { row: WasHereRow; costs: TripCosts; stop: number; today: string }) {
-  return <TripCard id={row.id} live={false} image={row.image} stop={stop} status={stopStatus(row, today)} label={stopLabel(row, today)} place={row.city} country={row.country} dates={stayWords(row)} costs={stopCostRows(costs)} href={tripPostHref(row.id)} link={READ_THE_POST} />;
+  return <TripCard id={row.id} live={false} image={row.image} stop={stop} status={stopStatus(row, today)} label={stopLabel(row, today)} place={row.city} country={row.country} dates={stayWords(row)} costs={<Costs id={row.id} rows={stopCostRows(costs)} />} href={tripPostHref(row.id)} link={READ_THE_POST} />;
 }
 
 /**
- * HOME-LIVE-01 (Alex, 2026-12-05): a live stop's card, from its twelve facts — its number; its chip by the typed cards' own status
- * rule, handed its from and its to (no second rule); its place by the title's place, its country under it; its dates; its cost
- * lines; and its link to its page — See the plan → while it is still to come, Read the post → in any other state.
+ * HOME-LIVE-01 (Alex, 2026-12-05): a live stop's card, from its facts (ten since HOME-LIVE-02, 2026-12-06) — its number; its chip by
+ * the typed cards' own status rule, handed its from and its to (no second rule); its place by the title's place, its country under it;
+ * its dates; its list (HOME-LIVE-02: each booking's budget beside its actual, LiveCosts); and its link to its page — See the plan →
+ * while it is still to come, Read the post → in any other state.
  */
 function LiveEntry({ card, today }: { card: LiveStopCard; today: string }) {
   const stay = { start: card.from, end: card.to };
-  return <TripCard id={card.id} live image={card.image} stop={card.number} status={stopStatus(stay, today)} label={stopLabel(stay, today)} place={titlePlace(card.place)} country={card.place.country} dates={stayWords(stay)} costs={liveStopCostRows(card)} href={tripPostHref(card.id)} link={card.state === 'next' ? SEE_THE_PLAN : READ_THE_POST} />;
+  return <TripCard id={card.id} live image={card.image} stop={card.number} status={stopStatus(stay, today)} label={stopLabel(stay, today)} place={titlePlace(card.place)} country={card.place.country} dates={stayWords(stay)} costs={<LiveCosts id={card.id} rows={liveStopCostRows(card)} />} href={tripPostHref(card.id)} link={card.state === 'next' ? SEE_THE_PLAN : READ_THE_POST} />;
 }
 
 /** Props in, markup out — the tests render it, at rest; in the page, the row's two ends follow its scroll position. */

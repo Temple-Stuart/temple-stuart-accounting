@@ -1,26 +1,27 @@
 /**
  * BLOG-LIVE-01c (Alex, 2026-12-06) — on a home card's line, the word comes first.
  *
- * A live stop's card line (src/lib/tripPostWords.ts liveStopCostRows) reads its word — Budget · Paid · Part paid — then JOIN and its
- * name: "Paid · Harbor Hostel". With no name it is the word alone, and when the line holds no amount it is the name alone (or nothing),
- * NOT_IN_LOG saying the rest — both as they were. Why: the card's name cell cuts a long line from its end, so a word standing last was
- * the first thing lost; the stop's page already opens each figure's note with its word (src/lib/liveStopWords.ts saidNote), and the
- * card now reads in the page's order. Only the order of the two parts moved: no CSS, no view, no other word, no card fact.
+ * HOME-LIVE-02 (Alex, 2026-12-06): a card line carries no word now. Each of a live stop's card lines (src/lib/tripPostWords.ts
+ * liveStopCostRows) is one of its cost rows by its category and its type, its budget beside its actual, the whole stop's last; a line
+ * with no amount draws the mark. These four tests, whose subject was the word on a card line, now hold that no card line carries one —
+ * and that the stop's page keeps its words. Until then a line read its word — Budget · Paid · Part paid — then JOIN and its name
+ * ("Paid · Harbor Hostel"): the word first, because the card's name cell cut a long line from its end, and the stop's page already
+ * opens each figure's note with its word (src/lib/liveStopWords.ts saidNote).
  *
  * Driven through the shared fixture (liveStopFixture.ts) — the sheet the Time sheet's own answer function builds over a stand-in client —
  * and the front door's section rendered with renderToStaticMarkup; sources read with comments stripped. No database, no request, no
- * clock. Made-up everything: places, vendors, 2027 days and amounts.
+ * clock. Made-up everything: places, vendors, categories, types, 2027 days and amounts.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { code, comments, rejoin } from '../sourceText';
+import { code } from '../sourceText';
 import type { LiveStopsAnswer } from '../liveStops';
 import { liveStopCardsOf, type LiveStopCard } from '../liveStopCards';
-import { NOT_IN_LOG, STOP_COST_LABELS, liveStopCostRows } from '../tripPostWords';
+import { liveStopCostRows } from '../tripPostWords';
 import { TILE_LABELS } from '../tripPostPageWords';
-import { JOIN, LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS } from '../wasHereWords';
+import { JOIN, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL } from '../wasHereWords';
 import { liveTileWords } from '../liveStopWords';
 import { WasHereView } from '@/components/landing/WasHereSection';
 import { DURING, FLIGHT, FROM, PASS, SHUTTLE, STAY, THREE_DAYS, TO, TRIP, dayPlans, liveOf, onlyStop, recordedDay, type Plan } from './liveStopFixture';
@@ -28,8 +29,9 @@ import { DURING, FLIGHT, FROM, PASS, SHUTTLE, STAY, THREE_DAYS, TO, TRIP, dayPla
 Object.assign(globalThis, { React });
 
 const POST_WORDS = 'src/lib/tripPostWords.ts';
-const whole = (file: string): string => rejoin(code(file), comments(file));
 const only = <T,>(items: readonly T[], what: string): T => { assert.equal(items.length, 1, `one ${what}`); return items[0]; };
+/** The three said words — Budget · Paid · Part paid. */
+const SAID = Object.values(LIVE_FIGURE_SAID_WORDS);
 
 // ── THE MADE-UP STOPS: Port Lark, 2027-03-04 → 2027-03-13 ────────────────────────────────────────────────────────────────────────
 
@@ -49,88 +51,69 @@ const NAMELESS = liveOf([
   { id: 'stay', kind: 'Harbor Hostel', account: '9200', day: FROM, start: '15:00', minutes: null, dollars: 360, covers: [FROM, TO] },
   { ...FLIGHT, vendor: undefined, record: { outcome: 'done', cents: 39900 } },
 ], DURING);
+const FOUR = [COMING, RECORDED, NO_AMOUNT, NAMELESS];
 
 const cardOf = (answer: LiveStopsAnswer): LiveStopCard => only(liveStopCardsOf(answer.stops, {}), 'card');
 
-/** What each of a card's lines is built from — its label, its word, its name, its cents — in the lines' order, from the card's own facts. */
-const sourcesOf = (card: LiveStopCard) => [
-  { what: STOP_COST_LABELS.stay, said: card.staySaid, name: card.stayName, cents: card.stayCents },
-  ...(card.groundSaid === null ? [] : [{ what: STOP_COST_LABELS.moto, said: card.groundSaid, name: null, cents: card.groundCents }]),
-  ...(card.flightSaid === null ? [] : [{ what: STOP_COST_LABELS.flightIn, said: card.flightSaid, name: card.flightName, cents: card.flightCents }]),
-  { what: LIVE_BUDGET_LABEL, said: null, name: null, cents: card.budgetCents },
-];
+// ── W · NO WORD ON A CARD LINE ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// ── W · THE WORD FIRST ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-test('W1 on every card line with a word and an amount, the detail is the word, JOIN and the name — the word alone with no name; with no amount, the name alone or nothing — over four made-up stops', async () => {
-  const expected: [Promise<LiveStopsAnswer>, string[]][] = [
-    [COMING, [`Budget${JOIN}Harbor Hostel`, 'Budget', `Budget${JOIN}Lowland Air`, '']],
-    [RECORDED, [`Paid${JOIN}Harbor Hostel`, 'Part paid', `Paid${JOIN}Lowland Air`, '']],
-    [NO_AMOUNT, ['Harbor Hostel', '', 'Lowland Air', '']],
-    [NAMELESS, ['Budget', 'Paid', '']],
-  ];
-  let worded = 0;
-  for (const [answer, details] of expected) {
-    const card = cardOf(await answer);
-    const lines = liveStopCostRows(card);
-    assert.deepEqual(lines.map((line) => line.detail), details, 'the details, line by line');
-    const sources = sourcesOf(card);
-    assert.deepEqual(lines.map((line) => line.what), sources.map((source) => source.what), 'Stay, Ground transport, Flight in, the stop’s Budget — as they were');
-    lines.forEach((line, i) => {
-      const { said, name, cents } = sources[i];
-      if (cents === null) {
-        assert.deepEqual([line.detail, line.amount], [name === null ? '' : name, NOT_IN_LOG], `${line.what}: no amount — the name alone, or nothing`);
-      } else if (said === null) {
-        assert.equal(line.detail, '', 'the stop’s Budget line names nothing and says no word');
-      } else {
-        const word = LIVE_FIGURE_SAID_WORDS[said];
-        assert.ok(line.detail.startsWith(word), `${line.what}: "${line.detail}" starts with its word, "${word}"`);
-        assert.equal(line.detail, name === null ? word : `${word}${JOIN}${name}`, `${line.what}: the word, then JOIN and the name`);
-        worded += 1;
-      }
-    });
+test('W1 no card line carries a word: over four made-up stops — coming up, being recorded, with no amounts, with no vendor — each line is a cost row’s category and its type, the whole stop’s last, and no part of any line is or holds a said word or JOIN (HOME-LIVE-02, 2026-12-06 — the word, then JOIN and the name, until then)', async () => {
+  let parts = 0;
+  for (const answer of FOUR) {
+    const stop = onlyStop(await answer);
+    const lines = liveStopCostRows(cardOf(await answer));
+    assert.deepEqual(lines.map((line) => [line.what, line.name]), [...stop.costs.map((cost) => [cost.row.category, cost.row.kind]), [LIVE_WHOLE_STOP_LABEL, '']], 'each cost row’s category and its type, then the whole stop’s');
+    for (const line of lines) for (const part of [line.what, line.name, line.budget.text, line.actual.text]) {
+      for (const word of SAID) assert.ok(!part.includes(word), `"${part}" holds no "${word}"`);
+      assert.ok(!part.includes(JOIN), `"${part}" holds no JOIN`);
+      parts += 1;
+    }
   }
-  assert.equal(worded, 8, 'eight lines with a word and an amount were read: three coming up, three being recorded, two with no name');
+  assert.equal(parts, 72, 'eighteen lines, four parts each, were read: five coming up, six being recorded, four with no amounts, three with no vendor');
 });
 
-test('W2 the front door draws the same order: each name cell, and its title, shows the word, then JOIN and the name — the word alone with no name, the name alone with no amount', async () => {
-  const cellsOf = async (answer: Promise<LiveStopsAnswer>): Promise<(string | undefined)[][]> => {
+test('W2 the front door draws no word on a live card: its list holds no name cell, no JOIN, no "Paid" and no "Part paid"; its subs are the types, in the stop’s order; "Budget" stands only as the head’s column word — the hidden head row and each budget cell’s label (HOME-LIVE-02, 2026-12-06 — each name cell, and its title, the word, then JOIN and the name, until then)', async () => {
+  for (const answer of FOUR) {
     const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: [], costs: [], today: DURING, live: { read: true, cards: liveStopCardsOf((await answer).stops, {}) } }));
     const at = home.indexOf('data-was-here="port-lark-2027-03" data-was-here-live="true"');
     assert.ok(at > 0, 'the live card');
     const article = home.slice(at, home.indexOf('</article>', at));
-    return [...article.matchAll(/<dd class="ts-story-cost__name"(?: title="([^"]*)")?>([^<]*)<\/dd>/g)].map((m) => [m[1], m[2]]);
-  };
-  assert.deepEqual(await cellsOf(RECORDED), [
-    ['Paid · Harbor Hostel', 'Paid · Harbor Hostel'], ['Part paid', 'Part paid'], ['Paid · Lowland Air', 'Paid · Lowland Air'], [undefined, ''],
-  ]);
-  assert.deepEqual(await cellsOf(COMING), [
-    ['Budget · Harbor Hostel', 'Budget · Harbor Hostel'], ['Budget', 'Budget'], ['Budget · Lowland Air', 'Budget · Lowland Air'], [undefined, ''],
-  ]);
-  assert.deepEqual(await cellsOf(NO_AMOUNT), [['Harbor Hostel', 'Harbor Hostel'], [undefined, ''], ['Lowland Air', 'Lowland Air'], [undefined, '']]);
-  assert.deepEqual(await cellsOf(NAMELESS), [['Budget', 'Budget'], ['Paid', 'Paid'], [undefined, '']]);
+    const list = article.slice(article.indexOf('<dl '), article.indexOf('</dl>') + 5);
+    assert.ok(list.startsWith('<dl class="ts-story-costs"') && list.endsWith('</dl>'), 'the card’s list');
+    assert.ok(!list.includes('ts-story-cost__name'), 'no name cell');
+    assert.ok(!list.includes(JOIN), 'no JOIN');
+    for (const word of [LIVE_FIGURE_SAID_WORDS.paid, LIVE_FIGURE_SAID_WORDS.part]) assert.ok(!list.includes(word), `no "${word}"`);
+    assert.deepEqual([...list.matchAll(/<span class="ts-story-cost__sub">([^<]*)<\/span>/g)].map((m) => m[1]), onlyStop(await answer).costs.map((cost) => cost.row.kind), 'the subs: the types, in the stop’s order');
+    const head = only([...list.matchAll(/<div class="[^"]*ts-story-cost--head" aria-hidden="true">[\s\S]*?<\/div>/g)].map((m) => m[0]), 'head row');
+    const rest = list.replace(head, '').split(`aria-label="${LIVE_FIGURE_SAID_WORDS.budget} `).join('');
+    assert.ok(head.includes(`>${LIVE_FIGURE_SAID_WORDS.budget}</dd>`), 'the head row’s column word');
+    assert.ok(!rest.includes(LIVE_FIGURE_SAID_WORDS.budget), '"Budget" nowhere else');
+  }
 });
 
-test('W3 the card reads in the page’s order: the flight in’s line is the page’s flight note, word for word; the stay’s and ground transport’s lines open with the word their page notes open with', async () => {
+test('W3 the stop’s page keeps its words, and the card carries none: each figure’s note still opens with its word — the flight in’s is the word, JOIN and its vendor — while no card line holds a said word or the flight in’s vendor (HOME-LIVE-02, 2026-12-06 — the card’s lines read in the page’s order, word first, until then)', async () => {
   for (const answer of [await COMING, await RECORDED]) {
     const stop = onlyStop(answer);
-    const lines = liveStopCostRows(cardOf(answer));
     const tiles = liveTileWords(stop);
-    const line = (what: string) => only(lines.filter((l) => l.what === what), what);
     const note = (label: string): string => { const tile = only(tiles.filter((t) => t.label === label), label); assert.ok(tile.note !== null, `${label}: a note`); return tile.note; };
-    assert.equal(line(STOP_COST_LABELS.flightIn).detail, note(TILE_LABELS.flight), 'the flight in: the card’s line is the page’s note');
-    for (const [what, label] of [[STOP_COST_LABELS.stay, TILE_LABELS.stay], [STOP_COST_LABELS.moto, TILE_LABELS.moto]] as const) {
-      const first = line(what).detail.split(JOIN)[0];
-      assert.ok(Object.values(LIVE_FIGURE_SAID_WORDS).includes(first), `${what}: its line opens with a word`);
-      assert.ok(note(label).startsWith(`${first}${JOIN}`), `${what}: the page’s note opens with the same word`);
+    const vendor = stop.four.flight.vendor;
+    assert.ok(vendor !== null, 'the made-up flight in names its vendor');
+    assert.equal(note(TILE_LABELS.flight), `${LIVE_FIGURE_SAID_WORDS[stop.four.flight.said]}${JOIN}${vendor}`, 'the page’s flight in: the word, JOIN and its vendor, as it was');
+    for (const label of [TILE_LABELS.stay, TILE_LABELS.moto]) assert.ok(SAID.includes(note(label).split(JOIN)[0]), `the page’s ${label}: its note opens with its word, as it was`);
+    for (const line of liveStopCostRows(cardOf(answer))) for (const part of [line.what, line.name, line.budget.text, line.actual.text]) {
+      for (const word of SAID) assert.ok(!part.includes(word), `the card’s "${part}" holds no "${word}"`);
+      assert.ok(!part.includes(vendor), `the card’s "${part}" holds no vendor`);
     }
   }
 });
 
-test('W4 only the order moved: the builder puts the word, then the name, on its one line; its doc says the word comes first; the line with no amount is as it was; the file keeps its 182 lines', () => {
-  const lines = code(POST_WORDS).split('\n');
-  assert.equal(lines.length - 1, 182, 'tripPostWords.ts: 182 lines — no line moved');
-  assert.equal(lines[177], "    : { what, detail: [said === null ? null : LIVE_FIGURE_SAID_WORDS[said], name].filter((part): part is string => part !== null).join(JOIN), amount: functionalMoneyWords(cents), kind: 'paid' });", ':178 — the word, then the name');
-  assert.equal(lines[176], "    ? { what, detail: name === null ? '' : name, amount: NOT_IN_LOG, kind: 'unknown' }", ':177 — no amount: the name alone, as it was');
-  assert.ok(whole(POST_WORDS).split('\n')[168].startsWith(' * word (LIVE_FIGURE_SAID_WORDS) first, then JOIN and its name — BLOG-LIVE-01c (2026-12-06): the word first,'), ':169 — the doc says the word comes first, dated');
+test('W4 the builder reads no word: tripPostWords.ts names neither the three words nor JOIN; its live lines are each cost’s category, type and two amounts, then the whole stop’s label, budget and spent; the file holds 184 lines (HOME-LIVE-02, 2026-12-06 — :178 put the word, then the name, in 182 lines, until then)', () => {
+  const src = code(POST_WORDS);
+  assert.equal(src.split('\n').length - 1, 184, 'tripPostWords.ts: 184 lines');
+  assert.doesNotMatch(src, /LIVE_FIGURE_SAID_WORDS|\bJOIN\b/, 'neither the three words nor JOIN');
+  const at = src.indexOf('export function liveStopCostRows(');
+  assert.ok(at > 0, 'the builder');
+  const body = src.slice(at, src.indexOf('\n}\n', at));
+  assert.ok(body.includes('...card.costs.map((cost) => ({ what: cost.category, name: cost.type, budget: amount(cost.budgetCents), actual: amount(cost.actualCents) })),'), 'a cost: its category, its type and its two amounts');
+  assert.ok(body.includes("{ what: LIVE_WHOLE_STOP_LABEL, name: '', budget: amount(card.budgetCents), actual: amount(card.spentCents) },"), 'the whole stop: its label, its budget and its spent');
 });

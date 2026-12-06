@@ -11,14 +11,14 @@
  *
  * PART 2 — THE FRONT DOOR'S READ. `/` (a guest's render alone) and /about read the owner's rows for the live stops Our Story lists,
  * through ONE function — src/lib/liveStopsFrontDoor.ts loadFrontDoorLive, which awaits BLOG-LIVE-01's one loader and hands over the
- * cards' facts (src/lib/liveStopCards.ts): sixteen things a stop (BLOG-LIVE-01b, 2026-12-06 — twelve until then), and nothing else of a stop or a row. THE ONE CATCH stands there
+ * cards' facts (src/lib/liveStopCards.ts): ten things a stop (HOME-LIVE-02, 2026-12-06 — sixteen from BLOG-LIVE-01b, twelve before), and nothing else of a stop or a row. THE ONE CATCH stands there
  * (HARD GATE 2): a throw is logged and said — { read: false } — never silent, never a made-up card. The prop, `live`, is required
  * all the way down. The build's last clause, the front door law, holds the one place by reading the source; here its own code is
  * run over each hand-made break. No test here reaches a database: the catch is held by a loader of this file's own.
  *
  * PART 3 — THE CARDS. A live stop's card stands in Our Story's row after the typed stops', drawn by the ONE card the typed stops are
- * drawn by, from its facts (sixteen since BLOG-LIVE-01b, 2026-12-06; twelve until then): its number, its chip by the typed cards' own status rule, its place by the title's place, its
- * country, its dates, its photo when it has one, the stay, the flight in when it has one and its budget, and its link — See the plan
+ * drawn by, from its facts (ten since HOME-LIVE-02, 2026-12-06; sixteen from BLOG-LIVE-01b, twelve before): its number, its chip by the typed cards' own status rule, its place by the title's place, its
+ * country, its dates, its photo when it has one, its list — each booking by its category and its type, its budget beside its actual, then the whole stop's (HOME-LIVE-02; the stay, the flight in when it has one and its budget until BLOG-LIVE-01b) — and its link — See the plan
  * → while it is still to come, Read the post → after. The dots count every card. When the read failed, the typed stops stand and
  * one line under the row says the newest stops could not be read. The three new words are typed once, in src/lib/wasHereWords.ts.
  *
@@ -40,8 +40,8 @@ import { LIVE_STOP_IMAGES, WAS_HERE, WAS_HERE_IMAGE_SRC, type WasHereImage, type
 import { TRIP_COSTS, type TripCosts } from '../tripCosts';
 import { headerSize, offThreeTwo, photoBytes, photoShapeViolations } from '../photoSize';
 import { liveStopsAround, liveTitleWords } from '../liveStopWords';
-import { LIVE_BUDGET_LABEL, LIVE_STOPS_UNREAD, PLACE_JOIN, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, titlePlace, tripOrder } from '../wasHereWords';
-import { NOT_IN_LOG, STOP_COST_LABELS, liveStopCostRows, stopCostRows } from '../tripPostWords';
+import { LIVE_BUDGET_LABEL, LIVE_STOPS_UNREAD, LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, PLACE_JOIN, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, titlePlace, tripOrder } from '../wasHereWords'; // HOME-LIVE-02 (2026-12-06): the whole stop's label and the mark, for the live lines
+import { NOT_IN_LOG, liveStopCostRows, stopCostRows } from '../tripPostWords'; // HOME-LIVE-02 (2026-12-06): STOP_COST_LABELS left: no live line reads the typed labels now
 import type { LiveStopPlace, LiveStopState } from '../liveStops';
 import { liveStopCardsOf, type FrontDoorLive, type LiveStopCard } from '../liveStopCards';
 import { frontDoorLiveOf, loadFrontDoorLive } from '../liveStopsFrontDoor';
@@ -249,8 +249,8 @@ const MIDDLEWARE = 'src/middleware.ts';
 const GUEST = 'src/components/landing/GuestLanding.tsx';
 const LANDING = 'src/components/landing/Landing.tsx';
 const SECTION = 'src/components/landing/WasHereSection.tsx';
-/** Rule 4's twelve and BLOG-LIVE-01b's four (2026-12-06) — sixteen, in the order a card holds them. */
-const SIXTEEN = ['id', 'number', 'place', 'from', 'to', 'state', 'budgetCents', 'stayCents', 'staySaid', 'stayName', 'groundCents', 'groundSaid', 'flightCents', 'flightSaid', 'flightName', 'image']; // BLOG-LIVE-01b (2026-12-06): TWELVE until then: staySaid, groundCents, groundSaid and flightSaid joined
+/** HOME-LIVE-02's ten (2026-12-06), in the order a card holds them — rule 4's twelve and BLOG-LIVE-01b's four, sixteen, until then. */
+const TEN = ['id', 'number', 'place', 'from', 'to', 'state', 'budgetCents', 'spentCents', 'costs', 'image']; // HOME-LIVE-02 (2026-12-06): the stay's, ground's and flight's eight facts gave way to the stop's spent and its costs; SIXTEEN until then
 const PORT_LARK_ID = 'port-lark-2027-03';
 /** A made-up photo for the made-up stop. */
 const HARBOR: WasHereImage = { src: '/was-here/port-lark-2027-03.webp', alt: 'A made-up harbor at night', credit: CREDIT };
@@ -275,18 +275,18 @@ async function logged<T>(run: () => Promise<T>): Promise<{ got: T; errors: unkno
 }
 const loaded = (file: string): boolean => Object.keys(require.cache).some((name) => name.split('\\').join('/').endsWith(file));
 
-test('P2-H1 the cards’ facts: a card’s keys are exactly rule 4’s sixteen (BLOG-LIVE-01b, 2026-12-06 — twelve until then), its place a new object of three; the stay’s figure and word and the stay row’s vendor; the ground figure and word — both null with no ground row; the first flight’s figure, word and vendor — null when the stop has none; a null budget stays null; an id with no photo, or with one only a prototype answers for, has none; nothing of a day row, a tag, a why or another cost row is in a card; the stops’ order kept; a stop with no stay row is thrown by name; the leaf is pure', async () => {
+test('P2-H1 the cards’ facts: a card’s keys are exactly the ten (HOME-LIVE-02, 2026-12-06 — sixteen until then), its place a new object of three; its spent the stop’s; its costs one entry per cost row in the stop’s order — its category, its type, its budget and what it paid, no vendor; a null budget stays null; an id with no photo, or with one only a prototype answers for, has none; nothing of a day row, a tag, a why or another cost row is in a card; the stops’ order kept; a stop with no stay row is thrown by name; the leaf is pure', async () => { // HOME-LIVE-02 (2026-12-06): the stay's, ground's and first flight's figures, words and vendors until then
   assert.ok(PLACE_IS_THE_READERS && STATE_IS_THE_READERS, 'a card’s place and state are the reader’s own types');
   const answer = await liveOf(TRIP);
   const stop = onlyStop(answer);
   const cards = liveStopCardsOf(answer.stops, { [PORT_LARK_ID]: HARBOR });
   assert.equal(cards.length, 1);
   const card = cards[0];
-  assert.deepEqual(Object.keys(card), SIXTEEN, 'exactly the sixteen, in order'); // BLOG-LIVE-01b (2026-12-06): sixteen; TWELVE until then
+  assert.deepEqual(Object.keys(card), TEN, 'exactly the ten, in order'); // BLOG-LIVE-01b (2026-12-06): sixteen; TWELVE until then // HOME-LIVE-02 (2026-12-06): ten; sixteen until then
   assert.deepEqual(Object.keys(card.place), ['city', 'region', 'country']);
   assert.deepEqual(card, {
     id: PORT_LARK_ID, number: TYPED.length + 1, place: PLACE, from: FROM, to: TO, state: 'next', budgetCents: dollars(TRIP),
-    stayCents: 36000, staySaid: 'budget', stayName: 'Harbor Hostel', groundCents: 1500, groundSaid: 'budget', flightCents: 42000, flightSaid: 'budget', flightName: 'Lowland Air', image: HARBOR, // BLOG-LIVE-01b (2026-12-06): the stop's own figures — nothing went yet, so each its budget, said so; the shuttle its ground row
+    spentCents: null, costs: [{ category: 'Trip Flights', type: 'Flight', budgetCents: 42000, actualCents: null }, { category: 'Trip Lodging', type: 'Harbor Hostel', budgetCents: 36000, actualCents: null }, { category: 'Trip Outings', type: 'Reef Pass', budgetCents: 6000, actualCents: null }, { category: 'Trip Rides', type: 'Harbor Shuttle', budgetCents: 1500, actualCents: null }], image: HARBOR, // HOME-LIVE-02 (2026-12-06): nothing went yet: no spent, no actual; each cost row by its category and its type, in the stop's order. The stay's, ground's and flight's figures, words and names until then
   });
   assert.notEqual(card.place, stop.place, 'its place is a new object — the stop’s own is not handed on');
   assert.equal(card.image, HARBOR, 'the photo is the record’s own entry');
@@ -294,7 +294,7 @@ test('P2-H1 the cards’ facts: a card’s keys are exactly rule 4’s sixteen (
   // nothing else of a stop or a row: the day rows' vendors, a tag, a why, the booked-via, the items, the other cost rows — all in the stop, none in its card
   const wire = JSON.stringify(cards);
   const whole = JSON.stringify(answer.stops);
-  for (const held of ['Blue Gull Noodles', 'Tin Roof Bar', 'made.up_harborhostel', 'made.up_bluegull', 'a bunk by the harbor wall', 'closest bowl to the ferry', 'Farefinch', 'three days of the reef', 'Reef Pass', 'Harbor Shuttle', 'Brunch', 'Night Out', '"days"', '"rows"', '"costs"', '"spentCents"']) {
+  for (const held of ['Blue Gull Noodles', 'Tin Roof Bar', 'made.up_harborhostel', 'made.up_bluegull', 'a bunk by the harbor wall', 'closest bowl to the ferry', 'Farefinch', 'three days of the reef', 'Brunch', 'Night Out', '"days"', '"rows"']) { // HOME-LIVE-02 (2026-12-06): Reef Pass and Harbor Shuttle are cost rows' types, and costs and spentCents two of the ten facts' names — each on the card by design now; held off it until then
     assert.ok(whole.includes(held), `(the stop holds ${held})`);
     assert.ok(!wire.includes(held), `${held} is nowhere in the cards`);
   }
@@ -305,17 +305,17 @@ test('P2-H1 the cards’ facts: a card’s keys are exactly rule 4’s sixteen (
   assert.equal(liveStopCardsOf([{ ...stop, id: 'constructor' }], {})[0].image, null, 'nor a name every object answers to');
   // no flight
   const noFlight = liveStopCardsOf((await liveOf(TRIP.filter((plan) => plan !== FLIGHT))).stops, {})[0];
-  assert.deepEqual([noFlight.flightCents, noFlight.flightName], [null, null], 'a stop with no flight: null and null');
-  assert.deepEqual([noFlight.stayCents, noFlight.stayName, noFlight.budgetCents], [36000, 'Harbor Hostel', dollars(TRIP) - 42000]);
-  // the FIRST flight, of two
+  assert.deepEqual(noFlight.costs.map((cost) => cost.type), ['Harbor Hostel', 'Reef Pass', 'Harbor Shuttle'], 'a stop with no flight: no flight among its costs'); // HOME-LIVE-02 (2026-12-06): the flight's two facts, null, until then
+  assert.deepEqual([noFlight.costs[0], noFlight.budgetCents], [{ category: 'Trip Lodging', type: 'Harbor Hostel', budgetCents: 36000, actualCents: null }, dollars(TRIP) - 42000]); // HOME-LIVE-02 (2026-12-06): the stay's figure and name until then
+  // two flights: each its own line on the card, in the stop's order // HOME-LIVE-02 (2026-12-06): the first alone until then
   const twoFlights = liveStopCardsOf((await liveOf([...TRIP, { ...FLIGHT, id: 'flight-2', day: FROM, dollars: 77, vendor: { name: 'Gull Wings' } }])).stops, {})[0];
-  assert.deepEqual([twoFlights.flightCents, twoFlights.flightName], [42000, 'Lowland Air'], 'the first cost row whose role is flight');
-  // a flight with no budget and no vendor is still the flight: nulls of its own
+  assert.deepEqual(twoFlights.costs.filter((cost) => cost.category === 'Trip Flights').map((cost) => [cost.type, cost.budgetCents]), [['Flight', 42000], ['Flight', 7700]], 'each flight its own entry, in the stop’s order'); // HOME-LIVE-02 (2026-12-06): the first flight's figure and vendor until then
+  // a flight with no budget and no vendor is still a cost row: its budget null, never 0 // HOME-LIVE-02 (2026-12-06): nulls of its own until then
   const bareFlight = liveStopCardsOf((await liveOf([{ ...FLIGHT, dollars: null, vendor: undefined }, ...TRIP.filter((plan) => plan !== FLIGHT)])).stops, {})[0];
-  assert.deepEqual([bareFlight.flightCents, bareFlight.flightName], [null, null]);
+  assert.deepEqual(bareFlight.costs[0], { category: 'Trip Flights', type: 'Flight', budgetCents: null, actualCents: null }); // HOME-LIVE-02 (2026-12-06): its figure and name, null, until then
   // a null budget, a stay with no vendor: said as null, never 0 and never a word
   const bare = liveStopCardsOf((await liveOf([{ ...STAY, dollars: null, vendor: undefined }])).stops, {})[0];
-  assert.deepEqual([bare.budgetCents, bare.stayCents, bare.stayName, bare.flightCents, bare.flightName, bare.image], [null, null, null, null, null, null]);
+  assert.deepEqual([bare.budgetCents, bare.spentCents, bare.costs, bare.image], [null, null, [{ category: 'Trip Lodging', type: 'Harbor Hostel', budgetCents: null, actualCents: null }], null]); // HOME-LIVE-02 (2026-12-06): the stay's and flight's facts until then
   // two stops: the stops' order, each its own number, a place with no region
   const two = liveStopCardsOf((await liveOf([...TRIP, LODGE])).stops, { [PORT_LARK_ID]: HARBOR });
   assert.deepEqual(two.map((c) => [c.id, c.number, c.place.city, c.place.region, c.place.country, c.from, c.to, c.image === null]), [
@@ -539,8 +539,8 @@ const railOf = (html: string): string => { const open = '<div class="ts-story-ro
 const articlesOf = (html: string): string[] => [...railOf(html).matchAll(/<article [\s\S]*?<\/article>/g)].map((m) => m[0]);
 const idOf = (article: string): string => { const m = /^<article class="ts-story-card" data-was-here="([^"]+)"/.exec(article); if (m === null) return assert.fail('a card opens with its class and its id'); return m[1]; };
 const dotsOf = (html: string): number => count(html.slice(html.indexOf('<div class="ts-story-dots" aria-hidden="true">')), '<span class="ts-story-dot"');
-/** A card's cost lines, as drawn: the label, the name, the kind, the amount. */
-const linesOf = (article: string): string[][] => [...article.matchAll(/<div class="ts-story-cost" data-was-here-cost="([^"]*)"><dt class="ts-story-cost__what">([^<]*)<\/dt><dd class="ts-story-cost__name"(?: title="([^"]*)")?>([^<]*)<\/dd><dd class="ts-story-cost__amount" data-kind="([^"]*)">([^<]*)<\/dd><\/div>/g)].map((m) => [m[1], m[2], m[3] === undefined ? '(no title)' : m[3], m[4], m[5], m[6]]);
+/** HOME-LIVE-02 (2026-12-06): a live card's lines, as drawn — the label, the type under it (or none), and each amount's class and words. Until then a card's three lines: the label, the name, the kind, the amount. */
+const linesOf = (article: string): string[][] => [...article.matchAll(/<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="([^"]*)"><dt class="ts-story-cost__what">([^<]*)(?:<span class="ts-story-cost__sub">([^<]*)<\/span>)?<\/dt><dd class="([^"]*)" aria-label="[^"]*">([^<]*)<\/dd><dd class="([^"]*)" aria-label="[^"]*">([^<]*)<\/dd><\/div>/g)].map((m) => [m[1], m[3] ?? '(no type)', m[4], m[5], m[6], m[7]]);
 /** The two made-up live stops' cards: Port Lark with its photo, then Salt Flats — no photo, no flight, no budget, no region. */
 const twoCards = async (today: string = BEFORE_THE_TRIP): Promise<LiveStopCard[]> => liveStopCardsOf((await liveOf([...TRIP, LODGE], today)).stops, { [PORT_LARK_ID]: HARBOR });
 const BEFORE_THE_TRIP = '2027-03-01';
@@ -553,9 +553,10 @@ const PORT_LARK_CARD = [
   '<span class="ts-story-card__credit">Photo: Alex Stuart</span></div>',
   '<h3 class="ts-story-card__city">Port Lark, Gull Coast</h3><p class="ts-story-card__country">Lowland</p><p class="ts-story-card__dates" data-was-here-stay="true">Mar 4–13, 2027</p>',
   `<div class="ts-story-card__foot"><dl class="ts-story-costs" data-was-here-costs="${PORT_LARK_ID}">`,
-  '<div class="ts-story-cost" data-was-here-cost="Stay"><dt class="ts-story-cost__what">Stay</dt><dd class="ts-story-cost__name" title="Budget · Harbor Hostel">Budget · Harbor Hostel</dd><dd class="ts-story-cost__amount" data-kind="paid">$360.00</dd></div><div class="ts-story-cost" data-was-here-cost="Ground transport"><dt class="ts-story-cost__what">Ground transport</dt><dd class="ts-story-cost__name" title="Budget">Budget</dd><dd class="ts-story-cost__amount" data-kind="paid">$15.00</dd></div>', // BLOG-LIVE-01b (2026-12-06): the stay's name and its word; then ground transport, the stop holding a ground row // BLOG-LIVE-01c (2026-12-06): the stay's word first, then its name; the name first until then
-  '<div class="ts-story-cost" data-was-here-cost="Flight in"><dt class="ts-story-cost__what">Flight in</dt><dd class="ts-story-cost__name" title="Budget · Lowland Air">Budget · Lowland Air</dd><dd class="ts-story-cost__amount" data-kind="paid">$420.00</dd></div>', // BLOG-LIVE-01b (2026-12-06): the flight's name and its word // BLOG-LIVE-01c (2026-12-06): the flight's word first, then its name; the name first until then
-  '<div class="ts-story-cost" data-was-here-cost="Budget"><dt class="ts-story-cost__what">Budget</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="paid">$1,065.00</dd></div>',
+  '<div class="ts-story-cost ts-story-cost--two ts-story-cost--head" aria-hidden="true"><dt class="ts-story-cost__what"></dt><dd class="ts-story-cost__col">Budget</dd><dd class="ts-story-cost__col">Actual</dd></div>', // HOME-LIVE-02 (2026-12-06): the list: a head row hidden from screen readers, then each booking by its category and its type, its budget beside its actual, then the whole stop's. The stay, ground transport and the flight in, each with its word and name, and the stop's budget, until then
+  '<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="Trip Flights"><dt class="ts-story-cost__what">Trip Flights<span class="ts-story-cost__sub">Flight</span></dt><dd class="ts-story-cost__amount ts-story-cost__budget" aria-label="Budget $420.00">$420.00</dd><dd class="ts-story-cost__amount ts-story-cost__none" aria-label="Actual —">—</dd></div>', '<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="Trip Lodging"><dt class="ts-story-cost__what">Trip Lodging<span class="ts-story-cost__sub">Harbor Hostel</span></dt><dd class="ts-story-cost__amount ts-story-cost__budget" aria-label="Budget $360.00">$360.00</dd><dd class="ts-story-cost__amount ts-story-cost__none" aria-label="Actual —">—</dd></div>',
+  '<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="Trip Outings"><dt class="ts-story-cost__what">Trip Outings<span class="ts-story-cost__sub">Reef Pass</span></dt><dd class="ts-story-cost__amount ts-story-cost__budget" aria-label="Budget $60.00">$60.00</dd><dd class="ts-story-cost__amount ts-story-cost__none" aria-label="Actual —">—</dd></div>', '<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="Trip Rides"><dt class="ts-story-cost__what">Trip Rides<span class="ts-story-cost__sub">Harbor Shuttle</span></dt><dd class="ts-story-cost__amount ts-story-cost__budget" aria-label="Budget $15.00">$15.00</dd><dd class="ts-story-cost__amount ts-story-cost__none" aria-label="Actual —">—</dd></div>',
+  '<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="Whole stop"><dt class="ts-story-cost__what">Whole stop</dt><dd class="ts-story-cost__amount ts-story-cost__budget" aria-label="Budget $1,065.00">$1,065.00</dd><dd class="ts-story-cost__amount ts-story-cost__none" aria-label="Actual —">—</dd></div>',
   `</dl><a href="/my-trip/${PORT_LARK_ID}" class="ts-story-card__post" data-was-here-post-link="true">See the plan →</a></div></div></article>`,
 ].join('');
 
@@ -564,12 +565,12 @@ test('P3-H1 the words: the three new ones are typed once, in the trip log’s wo
   const words = code(WORDS);
   for (const typed of ["export const SEE_THE_PLAN = 'See the plan →';", "export const LIVE_BUDGET_LABEL = 'Budget';", "export const LIVE_STOPS_UNREAD = 'The newest stops could not be read just now.';", "export const PLACE_JOIN = ', ';"]) assert.equal(count(words, typed), 1, `${typed} — once`);
   const section = code(SECTION);
-  assert.doesNotMatch(section, /See the plan|could not be read|Budget|not in my log|NOT_IN_LOG|['"`], ['"`]/, 'the section types none of the new words, no cost word and no join');
-  assert.deepEqual([count(section, 'SEE_THE_PLAN'), count(section, 'LIVE_STOPS_UNREAD'), count(section, 'LIVE_BUDGET_LABEL')], [2, 2, 0], 'it reads two of them — each its import and its one use; the third is the cost lines’ own');
+  assert.doesNotMatch(section, /See the plan|could not be read|\bBudget\b|\bActual\b|Whole stop|['"`]—['"`]|not in my log|NOT_IN_LOG|['"`], ['"`]/, 'the section types none of the new words, no cost word and no join'); // HOME-LIVE-02 (2026-12-06): each word held by its own boundaries — the section names TRIP.costBudget, a class's key — and the live list's three new words join; /Budget/ bare until then
+  assert.deepEqual([count(section, 'SEE_THE_PLAN'), count(section, 'LIVE_STOPS_UNREAD'), count(section, 'LIVE_BUDGET_LABEL')], [2, 2, 0], 'it reads two of them — each its import and its one use; the third the live page’s words and the list’s heads read'); // HOME-LIVE-02 (2026-12-06): the cost lines read the third until then
   // typed nowhere else under src: the three, each in one file
   const everywhere = lawFiles();
   for (const [literal, home] of [['See the plan', WORDS], ['could not be read just now', WORDS]] as const) assert.deepEqual(everywhere.filter((f) => f.src.includes(literal)).map((f) => f.file), [home], `"${literal}" is typed in ${home} alone`);
-  assert.deepEqual(everywhere.filter((f) => f.src.includes('LIVE_BUDGET_LABEL')).map((f) => f.file).sort(), ['src/lib/liveStopWords.ts', POST_WORDS, WORDS], 'the budget’s label: typed in the words leaf, read by the cost lines’ builder and by the live page’s words — the said words’ Budget, and a day row’s foot'); // BLOG-LIVE-01b (2026-12-06): the live words read it too, BUDGET_WORD gone; the builder alone until then
+  assert.deepEqual(everywhere.filter((f) => f.src.includes('LIVE_BUDGET_LABEL')).map((f) => f.file).sort(), ['src/lib/liveStopWords.ts', WORDS], 'the budget’s label: typed in the words leaf, read there by the list’s heads and by the live page’s words — the said words’ Budget, and a day row’s foot'); // BLOG-LIVE-01b (2026-12-06): the live words read it too, BUDGET_WORD gone; the builder alone until then // HOME-LIVE-02 (2026-12-06): the cost lines' builder no longer reads it — the whole stop's line has its own label; it read it until then
   // the title's place: one function
   assert.deepEqual([titlePlace({ city: 'Port Lark', region: 'Gull Coast' }), titlePlace({ city: 'Salt Flats', region: null }), titlePlace({ city: 'Lark', region: 'Lark' }), titlePlace(PLACE)], ['Port Lark, Gull Coast', 'Salt Flats', 'Lark', 'Port Lark, Gull Coast'], 'the city, and the region after it — left out when it is null or the city’s own word');
   assert.equal(PLACE_JOIN, ', ');
@@ -598,40 +599,40 @@ test('P3-H1 the words: the three new ones are typed once, in the trip log’s wo
   assert.match(comments(WORDS), /HOME-LIVE-01 \(Alex, 2026-12-05\) — A LIVE STOP'S CARD ON THE FRONT DOOR/);
 });
 
-test('P3-H2 a live card’s cost lines: the stay — its label read, its word and its name, its figure; ground transport — only when the stop holds a ground row; the flight in — left out when the stop has none (BLOG-LIVE-01b, 2026-12-06: the stay’s and the flight’s budgets and names alone until then); the stop’s budget under the one new label, with no name; every amount by the one formatter and of the typed paid kind; a null says it is not in the log, never $0; the section decides no kind and types no cost word', async () => { // BLOG-LIVE-01c (2026-12-06): the word first; its name and its word until then
+test('P3-H2 a live card’s cost lines (HOME-LIVE-02, 2026-12-06): one for each of its costs, in its order — its category, its type, its budget and its actual — then the whole stop’s, its budget and what it spent; every amount by the one formatter; a null is the mark, never $0; the typed lines keep their own shape and kinds; the section decides no kind and types no cost word', async () => { // HOME-LIVE-02 (2026-12-06): the stay, ground transport and the flight in, each with its word and its name, and the stop's budget, until then
   const [port, salt] = await twoCards();
+  const mark = { text: NO_AMOUNT_MARK, none: true }; const money = (text: string) => ({ text, none: false }); // HOME-LIVE-02 (2026-12-06): an amount's two parts, its words and whether it is none
   assert.deepEqual(liveStopCostRows(port), [
-    { what: 'Stay', detail: 'Budget · Harbor Hostel', amount: '$360.00', kind: 'paid' }, { what: 'Ground transport', detail: 'Budget', amount: '$15.00', kind: 'paid' }, // BLOG-LIVE-01b (2026-12-06): the name, JOIN and its word; then ground transport, its word alone // BLOG-LIVE-01c (2026-12-06): the word, JOIN and the name; the name first until then
-    { what: 'Flight in', detail: 'Budget · Lowland Air', amount: '$420.00', kind: 'paid' }, // BLOG-LIVE-01b (2026-12-06): its name, JOIN and its word // BLOG-LIVE-01c (2026-12-06): the word, JOIN and the name; the name first until then
-    { what: 'Budget', detail: '', amount: '$1,065.00', kind: 'paid' },
+    { what: 'Trip Flights', name: 'Flight', budget: money('$420.00'), actual: mark }, { what: 'Trip Lodging', name: 'Harbor Hostel', budget: money('$360.00'), actual: mark }, // HOME-LIVE-02 (2026-12-06): each cost row by its category and its type, its budget beside its actual — nothing went yet
+    { what: 'Trip Outings', name: 'Reef Pass', budget: money('$60.00'), actual: mark }, { what: 'Trip Rides', name: 'Harbor Shuttle', budget: money('$15.00'), actual: mark },
+    { what: LIVE_WHOLE_STOP_LABEL, name: '', budget: money('$1,065.00'), actual: mark }, // HOME-LIVE-02 (2026-12-06): the whole stop's budget and what it spent; the stop's budget under the one label until then
   ]);
-  assert.deepEqual(liveStopCostRows(port).map((r) => r.what), [STOP_COST_LABELS.stay, STOP_COST_LABELS.moto, STOP_COST_LABELS.flightIn, LIVE_BUDGET_LABEL], 'the labels: the typed cards’ own three, read, and the one new word'); // BLOG-LIVE-01b (2026-12-06): ground transport's label joined
+  assert.deepEqual(liveStopCostRows(port).map((r) => r.what), [...port.costs.map((cost) => cost.category), LIVE_WHOLE_STOP_LABEL], 'the labels: each cost’s category, then the whole stop’s'); // HOME-LIVE-02 (2026-12-06): the typed cards' three labels and the one new word until then
   assert.deepEqual(liveStopCostRows(salt), [
-    { what: 'Stay', detail: '', amount: 'not in my log yet', kind: 'unknown' },
-    { what: 'Budget', detail: '', amount: 'not in my log yet', kind: 'unknown' },
-  ], 'no flight: its line is left out; no budget: said, never $0');
-  assert.equal(NOT_IN_LOG, 'not in my log yet');
-  const facts = { stayCents: 5000, staySaid: 'budget' as const, stayName: 'Harbor Hostel', groundCents: null, groundSaid: null, flightCents: null, flightSaid: null, flightName: null, budgetCents: 9000 }; // BLOG-LIVE-01b (2026-12-06): a card's facts now carry each figure's word; the ground's and the flight's null with none
-  assert.deepEqual(liveStopCostRows({ ...facts, flightName: 'Lowland Air', flightSaid: 'budget' as const })[1], { what: 'Flight in', detail: 'Lowland Air', amount: 'not in my log yet', kind: 'unknown' }, 'a flight with a name and no amount is drawn: its name alone, not in the log'); // BLOG-LIVE-01b (2026-12-06): a stop with a flight carries its word
-  assert.deepEqual(liveStopCostRows({ ...facts, flightCents: 12345, flightSaid: 'budget' as const })[1], { what: 'Flight in', detail: 'Budget', amount: '$123.45', kind: 'paid' }, 'a flight with an amount and no name is drawn: its word alone, its amount'); // BLOG-LIVE-01b (2026-12-06): the word alone with no name; the empty string until then
-  assert.deepEqual(liveStopCostRows({ ...facts, stayCents: 0, budgetCents: 0 }).map((r) => [r.amount, r.kind]), [['$0.00', 'paid'], ['$0.00', 'paid']], 'a budget of nothing is an amount, and says $0.00 — only a null is not in the log');
-  assert.deepEqual(liveStopCostRows({ ...facts, stayName: null })[0], { what: 'Stay', detail: 'Budget', amount: '$50.00', kind: 'paid' }, 'a stay with no vendor: its word alone, its amount'); // BLOG-LIVE-01b (2026-12-06): the word alone with no name; the empty string until then
-  for (const row of liveStopCostRows(port)) assert.deepEqual(Object.keys(row), ['what', 'detail', 'amount', 'kind'], 'a typed cost line’s own shape');
-  // the kinds are the typed lines' own: an amount as a typed paid amount, a null as a typed line not in the log
+    { what: 'Trip Lodging', name: 'Flats Lodge', budget: mark, actual: mark },
+    { what: LIVE_WHOLE_STOP_LABEL, name: '', budget: mark, actual: mark },
+  ], 'no flight, no budget: the mark, never $0'); // HOME-LIVE-02 (2026-12-06): its Stay and its Budget, each not in the log, until then
+  assert.deepEqual([NO_AMOUNT_MARK, NOT_IN_LOG], ['—', 'not in my log yet'], 'the live lines’ mark, and the typed lines’ words as they were'); // HOME-LIVE-02 (2026-12-06): NOT_IN_LOG alone until then
+  const facts = { budgetCents: 9000, spentCents: 0, costs: [{ category: 'Trip Lodging', type: 'Bunk Room', budgetCents: 0, actualCents: 0 }] }; // HOME-LIVE-02 (2026-12-06): a made-up card's three facts the lines read; the stay's, ground's and flight's until then
+  assert.deepEqual(liveStopCostRows(facts).map((r) => [r.budget, r.actual]), [[money('$0.00'), money('$0.00')], [money('$90.00'), money('$0.00')]], 'nothing is an amount, and says $0.00 — only a null is the mark');
+  assert.deepEqual(liveStopCostRows({ ...facts, costs: [] }), [{ what: LIVE_WHOLE_STOP_LABEL, name: '', budget: money('$90.00'), actual: money('$0.00') }], 'no cost row: the whole stop’s line alone');
+  assert.deepEqual(liveStopCostRows({ ...facts, spentCents: null, costs: [{ ...facts.costs[0], budgetCents: null, actualCents: 12345 }] }).map((r) => [r.budget, r.actual]), [[mark, money('$123.45')], [money('$90.00'), mark]], 'a cost paid with no budget: the mark beside what it paid; a stop that says no spent: the mark');
+  for (const row of liveStopCostRows(port)) assert.deepEqual([Object.keys(row), Object.keys(row.budget), Object.keys(row.actual)], [['what', 'name', 'budget', 'actual'], ['text', 'none'], ['text', 'none']], 'a live line’s own shape'); // HOME-LIVE-02 (2026-12-06): a typed cost line's shape until then
+  // the typed lines keep their own shape and kinds: an amount as a typed paid amount, nothing as n/a, a null as not in the log
   const typed: TripCosts = { stopId: 'x', stay: { kind: 'paid', name: 'Harbor Hostel', amountCents: 36000 }, moto: { kind: 'none' }, flightIn: { kind: 'unknown' } };
-  assert.deepEqual([[stopCostRows(typed)[0].what, stopCostRows(typed)[0].amount, stopCostRows(typed)[0].kind], stopCostRows(typed)[2].kind, stopCostRows(typed)[2].amount], [[liveStopCostRows(port)[0].what, liveStopCostRows(port)[0].amount, liveStopCostRows(port)[0].kind], 'unknown', NOT_IN_LOG]); // BLOG-LIVE-01b (2026-12-06): the live line's detail carries its word, which a typed line's does not; the whole line was compared until then
+  assert.deepEqual([stopCostRows(typed).map((r) => Object.keys(r).join()), stopCostRows(typed).map((r) => r.kind), stopCostRows(typed)[2].amount], [['what,detail,amount,kind', 'what,detail,amount,kind', 'what,detail,amount,kind'], ['paid', 'none', 'unknown'], NOT_IN_LOG], 'the typed lines: their own shape and kinds, as they were'); // HOME-LIVE-02 (2026-12-06): the live line's label, amount and kind were compared with the typed until then
   // the builder stands at the foot of the trip post's words; no line above it moved
   const post = code(POST_WORDS);
   const postLines = post.split('\n');
   assert.ok(postLines[50].startsWith("export const NOT_IN_LOG = 'not in my log yet';") && postLines[54].startsWith('export const STOP_COST_LABELS = ') && postLines[58].startsWith('export function tripPostHref(') && postLines[82].startsWith('export interface CostRowWords {') && postLines[105].startsWith('export function stopCostRows('), 'the lines other files cite hold what they held (:51, :55, :59, :83, :106)');
   assert.ok(post.indexOf('export function liveStopCostRows(card: {') > post.indexOf('export function writtenLine('), 'at the foot of the file');
-  assert.equal(count(post, "import { JOIN, LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, stayWords, stopWords, tripOrder } from './wasHereWords';"), 1, 'the one new label, the said words and JOIN, read from the leaf'); // BLOG-LIVE-01b (2026-12-06): JOIN and the said words ride the leaf's import line
+  assert.equal(count(post, "import { LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, stayWords, stopWords, tripOrder } from './wasHereWords';"), 1, 'the whole stop’s label and the mark, read from the leaf'); // HOME-LIVE-02 (2026-12-06): the one new label, the said words and JOIN, read from the leaf, until then
   assert.doesNotMatch(post.slice(post.indexOf('export function liveStopCostRows(')), /['"]\$|\$0|toFixed|\/ 100/, 'no amount is formatted by hand');
-  // the section: the lines are handed to the one block that draws them, which paints by the kind it is handed
+  // the section: a typed stop's three lines go to Costs, a live stop's list to LiveCosts, each handed to the card drawn (HOME-LIVE-02, 2026-12-06; one block drew both until then)
   const section = code(SECTION);
   assert.equal(count(section, '<dd className={TRIP.costAmount} data-kind={c.kind}>{c.amount}</dd>'), 1);
   assert.equal(count(section, 'function Costs({ id, rows }: { id: string; rows: readonly CostRowWords[] }) {'), 1);
-  assert.deepEqual([count(section, 'costs={stopCostRows(costs)}'), count(section, 'costs={liveStopCostRows(card)}'), count(section, '<Costs id={id} rows={costs} />'), count(section, '<dl ')], [1, 1, 1, 1], 'a typed stop’s three and a live stop’s lines, drawn by one block');
+  assert.deepEqual([count(section, 'costs={<Costs id={row.id} rows={stopCostRows(costs)} />}'), count(section, 'costs={<LiveCosts id={card.id} rows={liveStopCostRows(card)} />}'), count(section, '          {costs}\n'), count(section, '<dl ')], [1, 1, 1, 2], 'a typed stop’s three drawn by Costs, a live stop’s list by LiveCosts, the card drawing what it is handed'); // HOME-LIVE-02 (2026-12-06): the two lists handed in drawn; lines handed to one block until then
   assert.doesNotMatch(section, /\.kind\s*[!=]==|Cents\s*[!=]==|functionalMoneyWords/, 'the section decides no kind, reads no cents and formats no amount');
 });
 
@@ -649,14 +650,14 @@ test('P3-H3 the row with two live stops: the typed cards exactly as they are dra
   assert.deepEqual(drawn({ read: true, cards: [cards[1], cards[0]] }).match(/data-was-here-live="true"/g)?.length, 2);
   assert.deepEqual(articlesOf(drawn({ read: true, cards: [cards[1], cards[0]] })).slice(WAS_HERE.length).map(idOf), [SALT_FLATS_ID, PORT_LARK_ID], 'the cards’ own order, never re-sorted');
   // Port Lark's card, whole
-  assert.equal(articles[WAS_HERE.length], PORT_LARK_CARD, 'every part of rule 9: its hooks, its photo opening its page, STOP n and its chip, its place and country, its dates, its three cost lines, its link');
+  assert.equal(articles[WAS_HERE.length], PORT_LARK_CARD, 'every part of rule 9: its hooks, its photo opening its page, STOP n and its chip, its place and country, its dates, its list, its link'); // HOME-LIVE-02 (2026-12-06): its list now; its three cost lines until then
   assert.equal(count(PORT_LARK_CARD, `href="/my-trip/${PORT_LARK_ID}"`), 2, 'its photo and its link open the stop’s page');
   assert.deepEqual([cards[0].number, cards[0].state], [3, 'next']);
   // Salt Flats: no photo, no flight, no budget; then with no country
   const salt = articles[WAS_HERE.length + 1];
   assert.ok(salt.startsWith(`<article class="ts-story-card" data-was-here="${SALT_FLATS_ID}" data-was-here-live="true" data-was-here-image="none" data-stop-status="next"><div class="ts-story-card__body"><div class="ts-story-card__meta"><p class="ts-story-card__stop" data-was-here-stop="4"><span>Stop 4</span><span class="ts-story-chip" data-status="next" data-was-here-label="true">COMING UP</span></p></div><h3 class="ts-story-card__city">Salt Flats</h3><p class="ts-story-card__country">Lowland</p><p class="ts-story-card__dates" data-was-here-stay="true">Mar 13–16, 2027</p>`), 'no photo: no frame, no credit — its place opens the card; no region: the city alone');
   assert.doesNotMatch(salt, /<img|ts-story-card__photo|ts-story-card__credit|<figure/, 'nothing stands in for a photo');
-  assert.deepEqual(linesOf(salt), [['Stay', 'Stay', '(no title)', '', 'unknown', 'not in my log yet'], ['Budget', 'Budget', '(no title)', '', 'unknown', 'not in my log yet']], 'no flight line; a null budget says it is not in the log');
+  assert.deepEqual(linesOf(salt), [['Trip Lodging', 'Flats Lodge', 'ts-story-cost__amount ts-story-cost__none', '—', 'ts-story-cost__amount ts-story-cost__none', '—'], ['Whole stop', '(no type)', 'ts-story-cost__amount ts-story-cost__none', '—', 'ts-story-cost__amount ts-story-cost__none', '—']], 'no flight line; no budget and nothing spent: the mark, never $0'); // HOME-LIVE-02 (2026-12-06): its stay's line and its budget's, each not in the log, until then
   assert.equal(count(salt, `href="/my-trip/${SALT_FLATS_ID}"`), 1, 'one link to its page: the foot’s');
   assert.ok(salt.endsWith(`<a href="/my-trip/${SALT_FLATS_ID}" class="ts-story-card__post" data-was-here-post-link="true">See the plan →</a></div></div></article>`));
   const nowhere = articlesOf(drawn({ read: true, cards: [{ ...cards[1], place: { city: 'Salt Flats', region: null, country: null } }] }))[WAS_HERE.length];
@@ -665,8 +666,8 @@ test('P3-H3 the row with two live stops: the typed cards exactly as they are dra
   const twin: WasHereRow = { ...WAS_HERE[0], id: PORT_LARK_ID, city: 'Port Lark, Gull Coast', country: 'Lowland', start: FROM, end: TO, image: HARBOR };
   const twinCosts: TripCosts = { stopId: PORT_LARK_ID, stay: { kind: 'paid', name: 'Harbor Hostel', amountCents: 36000 }, moto: { kind: 'none' }, flightIn: { kind: 'paid', name: 'Lowland Air', amountCents: 42000 } };
   const typedTwin = renderToStaticMarkup(React.createElement(WasHereView, { rows: [twin], costs: [twinCosts], today: DAY, live: { read: true, cards: [] } }));
-  const asTyped = PORT_LARK_CARD.replace(' data-was-here-live="true"', '').replace('data-was-here-stop="3"><span>Stop 3</span>', 'data-was-here-stop="1"><span>Stop 1</span>').replace('<div class="ts-story-cost" data-was-here-cost="Budget"><dt class="ts-story-cost__what">Budget</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="paid">$1,065.00</dd></div>', '').replace('<dd class="ts-story-cost__name" title="Budget">Budget</dd><dd class="ts-story-cost__amount" data-kind="paid">$15.00</dd>', '<dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="none">n/a</dd>').split('Budget · ').join('').replace('See the plan →', READ_THE_POST); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: a typed card's middle line reads Ground transport; data-was-here-cost="Motorbike" and <dt …>Motorbike</dt> until then // BLOG-LIVE-01b (2026-12-06): the live card draws its ground line and each line's word now: the typed twin's ground line is its own n/a, and its lines carry no word; a typed ground line was put in before the flight until then // BLOG-LIVE-01c (2026-12-06): a live line's word stands before its name now, so the word and JOIN come off the front; ' · Budget' came off the end until then
-  assert.equal(articlesOf(typedTwin)[0], asTyped, 'but for its live hook, its number, its cost lines and its link’s words, a live stop’s card IS a typed stop’s card');
+  const withoutList = (article: string): string => article.replace(/<dl class="ts-story-costs" data-was-here-costs="[^"]*">[\s\S]*?<\/dl>/, '<dl>(the list)</dl>'); const asTyped = withoutList(PORT_LARK_CARD).replace(' data-was-here-live="true"', '').replace('data-was-here-stop="3"><span>Stop 3</span>', 'data-was-here-stop="1"><span>Stop 1</span>').replace('See the plan →', READ_THE_POST); // HOME-LIVE-02 (2026-12-06): a live card's list differs from a typed card's by design — each booking's budget beside its actual — so everything but the list is compared, and the list is held in homeLive02.test.ts; the lines were made the typed twin's, by edits, until then
+  assert.equal(withoutList(articlesOf(typedTwin)[0]), asTyped, 'but for its live hook, its number, its list and its link’s words, a live stop’s card IS a typed stop’s card'); // HOME-LIVE-02 (2026-12-06): its list, set aside in both, stands where the typed card's does; its cost lines were compared until then
   // every card carries the row's hook; the live ones say so beside it
   assert.equal(count(withTwo, '<article class="ts-story-card" data-was-here="'), 11); // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop: nine typed cards and the two live; 12 until then
   assert.deepEqual([count(withTwo, 'data-was-here-live="true"'), count(typedOnly, 'data-was-here-live')], [2, 0]);
@@ -678,8 +679,8 @@ test('P3-H3 the row with two live stops: the typed cards exactly as they are dra
   // the section: one card, two callers
   const section = code(SECTION);
   assert.deepEqual([count(section, '<article '), count(section, '<TripCard '), count(section, 'function TripCard({ id, live, image, stop, status, label, place, country, dates, costs, href, link }: TripCardParts) {')], [1, 2, 1], 'one article in the file, drawn for a typed stop and for a live one');
-  assert.equal(count(section, '<TripCard id={row.id} live={false} image={row.image} stop={stop} status={stopStatus(row, today)} label={stopLabel(row, today)} place={row.city} country={row.country} dates={stayWords(row)} costs={stopCostRows(costs)} href={tripPostHref(row.id)} link={READ_THE_POST} />'), 1, 'a typed stop’s parts');
-  assert.equal(count(section, '<TripCard id={card.id} live image={card.image} stop={card.number} status={stopStatus(stay, today)} label={stopLabel(stay, today)} place={titlePlace(card.place)} country={card.place.country} dates={stayWords(stay)} costs={liveStopCostRows(card)} href={tripPostHref(card.id)} link={card.state === \'next\' ? SEE_THE_PLAN : READ_THE_POST} />'), 1, 'a live stop’s parts');
+  assert.equal(count(section, '<TripCard id={row.id} live={false} image={row.image} stop={stop} status={stopStatus(row, today)} label={stopLabel(row, today)} place={row.city} country={row.country} dates={stayWords(row)} costs={<Costs id={row.id} rows={stopCostRows(costs)} />} href={tripPostHref(row.id)} link={READ_THE_POST} />'), 1, 'a typed stop’s parts'); // HOME-LIVE-02 (2026-12-06): the typed stop's list handed in drawn; its lines until then
+  assert.equal(count(section, '<TripCard id={card.id} live image={card.image} stop={card.number} status={stopStatus(stay, today)} label={stopLabel(stay, today)} place={titlePlace(card.place)} country={card.place.country} dates={stayWords(stay)} costs={<LiveCosts id={card.id} rows={liveStopCostRows(card)} />} href={tripPostHref(card.id)} link={card.state === \'next\' ? SEE_THE_PLAN : READ_THE_POST} />'), 1, 'a live stop’s parts'); // HOME-LIVE-02 (2026-12-06): the live stop's list handed in drawn; its lines until then
   assert.equal(count(section, 'const stay = { start: card.from, end: card.to };'), 1, 'its from and its to, handed to the typed stops’ own rule');
   assert.equal(count(section, '          {tripOrder(rows).map((row, i) => <Entry key={row.id} row={row} costs={costsFor(costs, row.id)} stop={i + 1} today={today} />)}\n'), 1, 'the typed stops’ line, as it was');
   assert.equal(count(section, '{live.read && live.cards.map((card) => <LiveEntry key={card.id} card={card} today={today} />)}'), 1, 'then the live stops, after it');
@@ -735,11 +736,13 @@ test('P3-H5 the line when the read failed: the typed cards as they are drawn wit
   assert.equal(count(section, "  sub: 'ts-story__lede',"), 1, 'TRIP.sub is the lede’s class');
   assert.deepEqual([count(section, 'live.read'), count(section, 'live.cards')], [3, 2], 'the read is asked three times — the cards, their dots, the line — and the cards drawn from twice');
   assert.doesNotMatch(section, /\bcatch\b|\btry\b|\?\?|\|\| \[\]/, 'no catch, no stand-in list: the section draws what it is handed');
-  // no new CSS: the two new hooks are named by no rule, and the stylesheet's story rules are what they were
+  // no new CSS: the two new hooks are named by no rule, and the stylesheet's story rules are what they were (HOME-LIVE-02, 2026-12-06: but for the seventh difference's eight rules, set aside below)
   const css = code(GLOBALS);
   assert.doesNotMatch(css, /was-here-unread|was-here-live/, 'no rule names either new hook');
   assert.equal(count(css, '.ts-story__lede {'), 1, 'one rule for the lede, the head’s own');
   const port = css.slice(css.indexOf('.ts-story {'), css.indexOf('.ts-chipfade {'));
   assert.ok(port.length > 3000 && port.includes('.ts-story-card__post'), '(the story port was read: from its first rule to the rule after its last)');
-  assert.equal(createHash('sha256').update(port.replace(/\s+/g, ' ').trim()).digest('hex'), 'bb447a99dbfd3624162aea0138962b3f00bda70675c07e952241bb50334750e9', 'the story port’s rules, whitespace collapsed, are what main held: this change adds none and edits none');
+  const SEVENTH = ['.ts-story-cost--two { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 14px; }', '.ts-story-cost--head { padding: 6px 0 4px; }', '.ts-story-cost__col { margin: 0; min-width: 64px; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); text-align: right; }', '.ts-story-cost--two .ts-story-cost__amount { min-width: 64px; font-size: 13px; font-weight: 600; }', '.ts-story-cost__budget { color: var(--ts-fs-gold-text); }', '.ts-story-cost__actual { color: var(--ts-hero-violet-2); }', '.ts-story-cost--two .ts-story-cost__none { font-weight: 500; color: var(--ts-fs-ink-muted); }', '.ts-story-cost__sub { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-size: 12.5px; line-height: 1.4; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ts-fs-ink); }']; // HOME-LIVE-02 (2026-12-06): the seventh difference's eight rules
+  assert.equal(SEVENTH.filter((rule) => port.split('\n').includes(rule)).length, 8, 'the seventh difference’s eight rules, each a line of the port');
+  assert.equal(createHash('sha256').update(port.split('\n').filter((line) => !SEVENTH.includes(line)).join('\n').replace(/\s+/g, ' ').trim()).digest('hex'), 'bb447a99dbfd3624162aea0138962b3f00bda70675c07e952241bb50334750e9', 'the story port’s rules, whitespace collapsed and the seventh’s eight set aside, are what main held: HOME-LIVE-02 adds those eight and edits none'); // HOME-LIVE-02 (2026-12-06): the eight set aside first; the whole port was what main held until then
 });

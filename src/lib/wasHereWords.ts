@@ -80,8 +80,16 @@ export function titlePlace(place: { readonly city: string; readonly region: stri
 
 /** A live stop's card's link while the stop is still to come — its page is the plan; in any other state the link is the cards' own, Read the post →. */
 export const SEE_THE_PLAN = 'See the plan →';
-/** The last of a live stop's cost lines: the stop's whole budget, with no name. */
+/** The word for a budget: a live stop's card's budget column (LIVE_COST_HEADS, below), a live figure's said word and a day row's foot. HOME-LIVE-02 (Alex, 2026-12-06): the last of a live stop's cost lines — the stop's whole budget, with no name — until then. */
 export const LIVE_BUDGET_LABEL = 'Budget';
+/** HOME-LIVE-02 (Alex, 2026-12-06): the last of a live stop's card lines — the whole stop's budget and what it spent, with no name. */
+export const LIVE_WHOLE_STOP_LABEL = 'Whole stop';
+/** HOME-LIVE-02: the head of a live stop's card's second amount column — what each booking paid. */
+export const LIVE_ACTUAL_LABEL = 'Actual';
+/** HOME-LIVE-02: an amount a live stop's card line does not hold yet — a dash, never $0. */
+export const NO_AMOUNT_MARK = '—';
+/** HOME-LIVE-02: the heads of a live stop's card's two amount columns, in their order — its budget, then its actual. */
+export const LIVE_COST_HEADS: Readonly<{ budget: string; actual: string }> = { budget: LIVE_BUDGET_LABEL, actual: LIVE_ACTUAL_LABEL };
 /** BLOG-LIVE-01b (Alex, 2026-12-06): what a live stop's figure's cents are, in words, typed once, here — 'budget' when no row in it went with an amount, 'paid' when every row in it that holds one went with one, 'part' otherwise. Keyed by the three words: this leaf names no type of the reader's, and the build's type pass holds the keys equal to the reader's LiveStopFigureSaid where src/lib/liveStopWords.ts reads them. Read there by the live page's figures, and by a live stop's card's lines (src/lib/tripPostWords.ts liveStopCostRows). */
 export const LIVE_FIGURE_SAID_WORDS: Readonly<Record<'budget' | 'paid' | 'part', string>> = { budget: LIVE_BUDGET_LABEL, paid: 'Paid', part: 'Part paid' };
 /** BLOG-LIVE-01b (Alex, 2026-12-06): between two parts of one line — typed once, here, beside the words it joins on a card's line. src/lib/tripPostPageWords.ts typed it until then; it reads it from here and re-exports it, so its readers do not move. listWords joins with it. */

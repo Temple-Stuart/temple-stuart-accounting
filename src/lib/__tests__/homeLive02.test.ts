@@ -1,0 +1,344 @@
+/**
+ * HOME-LIVE-02 (Alex, 2026-12-06) — a live stop's home card shows each booking's budget beside its actual.
+ *
+ * THE READER (src/lib/liveStops.ts): each of a stop's cost rows carries what it paid (LiveStopCost paidCents) — its amount once it went
+ * with one, by the one amount rule (src/lib/liveStopWords.ts liveRowPaidCents, which reads liveRowAmount); null when it is planned,
+ * skipped, or went with no amount. The kept answer's key moves to 'live-stops-4' (src/lib/liveStopsLoad.ts). The stop's page reads none
+ * of it: it draws what it drew.
+ * THE CARD (src/lib/liveStopCards.ts): ten facts, its costs one entry each — category, type, budget, actual — in the stop's order; no
+ * vendor; the stop's spent its own; a cost row with no category thrown by name.
+ * THE LINES (src/lib/tripPostWords.ts liveStopCostRows): one a cost row, then the whole stop's; its label the category, its name the
+ * type; each amount the formatter's words, or the mark when its cents are null — its `none` from the cents.
+ * THE DRAWN CARD (src/components/landing/WasHereSection.tsx LiveCosts): a head row hidden from screen readers with the two heads, then
+ * each line — its category, its type under it, its budget and its actual, each naming its column. A typed card draws as it drew.
+ * THE LOOK (src/app/globals.css): eight rules after the typed amount's, and the header's seventh difference.
+ *
+ * Driven through the shared fixture (liveStopFixture.ts) — the sheet the Time sheet's own answer function builds over a stand-in client —
+ * and the views rendered with renderToStaticMarkup; sources read with comments stripped. No database, no request, no clock. Made-up
+ * everything: places, vendors, categories, types, 2027 days and amounts. The stay's type (Bunk Room) is not its vendor's name (Harbor
+ * Hostel), so a vendor on a card would show.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { code, comments, rejoin } from '../sourceText';
+import type { LiveStopsAnswer } from '../liveStops';
+import { liveStopCardsOf, type LiveStopCard } from '../liveStopCards';
+import { liveStopCostRows } from '../tripPostWords';
+import { LIVE_ACTUAL_LABEL, LIVE_BUDGET_LABEL, LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK } from '../wasHereWords';
+import { liveCostWords, liveRowAmount, liveRowPaidCents, liveStopsAround, liveTotalWords } from '../liveStopWords';
+import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
+import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
+import { functionalMoneyWords } from '../books/functionalCurrency';
+import type { TripCosts } from '../tripCosts';
+import LiveStopView from '@/components/trip/LiveStopView';
+import { WasHereView } from '@/components/landing/WasHereSection';
+import { BEFORE, DURING, FLIGHT, PASS, SHUTTLE, STAY, THREE_DAYS, TYPED, dayPlans, liveOf, onlyStop, recordedDay, type Plan } from './liveStopFixture';
+
+Object.assign(globalThis, { React });
+
+const ROOT = process.cwd();
+const READER = 'src/lib/liveStops.ts';
+const LIVE_WORDS = 'src/lib/liveStopWords.ts';
+const LOAD = 'src/lib/liveStopsLoad.ts';
+const CARDS = 'src/lib/liveStopCards.ts';
+const POST_WORDS = 'src/lib/tripPostWords.ts';
+const LOG_WORDS = 'src/lib/wasHereWords.ts';
+const SECTION = 'src/components/landing/WasHereSection.tsx';
+const GLOBALS = 'src/app/globals.css';
+/** The trip's and the live stop's words and views: where a word of the card would be typed again, if anywhere. */
+const TRIP_FILES = [POST_WORDS, 'src/lib/tripPostPageWords.ts', LIVE_WORDS, READER, CARDS, 'src/components/trip/LiveStopView.tsx', SECTION, 'src/components/trip/TripPostView.tsx', 'src/components/trip/LiveStopJournal.tsx'];
+
+const whole = (file: string): string => rejoin(code(file), comments(file));
+const count = (hay: string, needle: string): number => hay.split(needle).length - 1;
+const only = <T,>(items: readonly T[], what: string): T => { assert.equal(items.length, 1, `one ${what}`); return items[0]; };
+const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
+/** Every .ts and .tsx file under src, tests aside. */
+const srcFiles = (dir = 'src'): string[] => readdirSync(join(ROOT, dir)).flatMap((name) => {
+  const path = `${dir}/${name}`;
+  return statSync(join(ROOT, path)).isDirectory() ? (name === '__tests__' ? [] : srcFiles(path)) : /\.tsx?$/.test(name) ? [path] : [];
+});
+
+// ── THE MADE-UP STOPS: Port Lark, 2027-03-04 → 2027-03-13 ────────────────────────────────────────────────────────────────────────
+
+/** The flight in, at a made-up budget of its own. */
+const AIR: Plan = { ...FLIGHT, dollars: 395 };
+/** The stay, its type not its vendor's name. */
+const BUNK: Plan = { ...STAY, kind: 'Bunk Room' };
+/** A ferry: a ground row with hours, so it takes a record — booked through a made-up site. */
+const FERRY: Plan = { id: 'ferry', kind: 'Harbor Ferry', account: '9600', day: '2027-03-05', start: '07:00', minutes: 30, dollars: 12, vendor: { name: 'Gull Ferries', via: 'Tidebook' } };
+/** The shuttle (a charge on a date, so it takes no record) and the pass, each with a made-up vendor. */
+const VANS: Plan = { ...SHUTTLE, vendor: { name: 'Quay Vans', tag: 'made.up_quayvans' } };
+const REEF: Plan = { ...PASS, vendor: { name: 'Reef Office', why: 'the only desk that sells the pass' } };
+/** Coming up: every booking a budget. */
+const COMING = liveOf([AIR, BUNK, VANS, REEF, ...THREE_DAYS.flatMap(dayPlans)]);
+/** Being recorded, read on its third day: the flight in, the stay and the ferry went with amounts ($431.50, $332.75, $13.75 — not their budgets); the pass and the shuttle hold none. */
+const RECORDED = liveOf([
+  { ...AIR, record: { outcome: 'done', cents: 43150 } }, { ...BUNK, record: { outcome: 'done', cents: 33275 } }, { ...FERRY, record: { outcome: 'done', cents: 1375 } },
+  VANS, REEF, ...recordedDay('2027-03-04'), ...dayPlans('2027-03-05'), ...dayPlans('2027-03-06'),
+], DURING);
+/** Read on its third day, no booking paid: the flight in skipped, the stay went with no amount, the ferry and the pass gone by with no record, the shuttle a charge — while two day rows went with amounts. */
+const UNPAID = liveOf([{ ...AIR, record: { outcome: 'skipped' } }, { ...BUNK, record: { outcome: 'done' } }, FERRY, VANS, REEF, ...recordedDay('2027-03-04'), ...dayPlans('2027-03-05')], DURING);
+/** The flight in, the stay and the shuttle with no budget and no record. */
+const NO_AMOUNT = liveOf([{ ...AIR, dollars: null }, { ...BUNK, dollars: null }, { ...VANS, dollars: null }, ...THREE_DAYS.flatMap(dayPlans)]);
+/** A shuttle budgeted at $0. */
+const ZERO = liveOf([BUNK, { ...VANS, dollars: 0 }, ...THREE_DAYS.flatMap(dayPlans)]);
+const FIVE: readonly [string, Promise<LiveStopsAnswer>][] = [['coming', COMING], ['recorded', RECORDED], ['unpaid', UNPAID], ['noAmount', NO_AMOUNT], ['zero', ZERO]];
+
+const cardOf = (answer: LiveStopsAnswer): LiveStopCard => only(liveStopCardsOf(answer.stops, {}), 'card');
+const PORT_LARK_ID = 'port-lark-2027-03';
+/** The front door's row, drawn with these live cards. */
+const home = (cards: LiveStopCard[], rows = [] as typeof TYPED[number][], costs: TripCosts[] = [], today = DURING): string => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today, live: { read: true, cards } }));
+/** A live card's list, as the front door draws it. */
+const listOf = (markup: string, id = PORT_LARK_ID): string => {
+  const at = markup.indexOf(`data-was-here="${id}" data-was-here-live="true"`);
+  assert.ok(at > 0, `the live card ${id}`);
+  const article = markup.slice(at, markup.indexOf('</article>', at));
+  return article.slice(article.indexOf('<dl '), article.indexOf('</dl>') + 5);
+};
+/** A drawn line: its hook, its label, its type (undefined with none), and each amount's class, label and words. */
+const LINE = /<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="([^"]*)"><dt class="ts-story-cost__what">([^<]*)(?:<span class="ts-story-cost__sub">([^<]*)<\/span>)?<\/dt><dd class="([^"]*)" aria-label="([^"]*)">([^<]*)<\/dd><dd class="([^"]*)" aria-label="([^"]*)">([^<]*)<\/dd><\/div>/g;
+const drawnLines = (list: string) => [...list.matchAll(LINE)].map((m) => m.slice(1));
+const MONEY = (text: string): { text: string; none: boolean } => ({ text, none: false });
+const MARK = { text: '—', none: true };
+
+// ── R · THE READER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('R1 each cost row carries what it paid, by the one function: its amount once it went with one — never its budget; null when planned, skipped, gone by with no record, a charge, or went with no amount; the cost holds role, row and paidCents, and no paidOf is left', async () => {
+  for (const [, answer] of FIVE) for (const cost of onlyStop(await answer).costs) {
+    assert.equal(cost.paidCents, liveRowPaidCents(cost.row), 'the one function');
+    const amount = liveRowAmount(cost.row);
+    assert.equal(cost.paidCents, amount !== null && amount.paid ? amount.cents : null, 'by the one amount rule');
+  }
+  assert.deepEqual(onlyStop(await RECORDED).costs.map((cost) => [cost.row.kind, cost.row.budgetCents, cost.paidCents]), [['Flight', 39500, 43150], ['Bunk Room', 36000, 33275], ['Harbor Ferry', 1200, 1375], ['Reef Pass', 6000, null], ['Harbor Shuttle', 1500, null]], 'what each paid, beside its budget — never the budget');
+  assert.deepEqual(onlyStop(await UNPAID).costs.map((cost) => [cost.row.kind, cost.row.went, cost.row.actualCents, cost.paidCents]), [['Flight', SKIPPED_WORD, null, null], ['Bunk Room', WENT_WORD, null, null], ['Harbor Ferry', NOT_RECORDED_WORDS, null, null], ['Reef Pass', NOT_RECORDED_WORDS, null, null], ['Harbor Shuttle', null, null, null]], 'skipped, went with no amount, gone by, a charge: nothing paid');
+  assert.deepEqual(onlyStop(await COMING).costs.map((cost) => [cost.row.went, cost.paidCents]), [[PLANNED_WORD, null], [PLANNED_WORD, null], [PLANNED_WORD, null], [null, null]], 'planned: nothing paid');
+  const reader = code(READER);
+  const cost = /export interface LiveStopCost \{\n([\s\S]*?)\n\}/.exec(reader);
+  assert.ok(cost !== null, 'the cost’s interface');
+  assert.deepEqual([...cost[1].matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]), ['role', 'row', 'paidCents']);
+  assert.equal(count(reader, '({ role: roleOf(entry), row: entry.row, paidCents: liveRowPaidCents(entry.row) })'), 1, 'the reader fills it with the one function');
+  assert.match(reader, /^import \{ liveRowAmount, liveRowPaidCents, liveSpanWords \} from '\.\/liveStopWords';$/m);
+  const words = code(LIVE_WORDS);
+  assert.equal(count(words, "export function liveRowPaidCents(row: Pick<LiveStopRow, 'went' | 'actualCents' | 'budgetCents'>): number | null {\n  const amount = liveRowAmount(row);\n  return amount !== null && amount.paid ? amount.cents : null;\n}"), 1, 'typed once, reading the one rule');
+  assert.deepEqual(srcFiles().filter((file) => /\bpaidOf\b/.test(code(file))), [], 'paidOf: no code names it');
+});
+
+test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — and the recorded stop’s cost rows and total say what they said', async () => {
+  const MAIN: Readonly<Record<string, readonly [string, number]>> = PAGES_ON_MAIN;
+  for (const [name, answer] of FIVE) {
+    const a = await answer;
+    const page = renderToStaticMarkup(React.createElement(LiveStopView, { stop: a.stops[0], readAt: a.readAt, around: liveStopsAround(TYPED, a.stops, 0), image: null }));
+    assert.deepEqual([sha(page), page.length], MAIN[name], `${name}: the page as main drew it`);
+  }
+  const stop = onlyStop(await RECORDED);
+  assert.deepEqual(stop.costs.map((cost) => liveCostWords(cost).amount), ['$431.50', '$332.75', '$13.75', '$60.00', '$15.00']);
+  assert.deepEqual(liveTotalWords(stop), { label: 'Budget for the whole stop', note: '12 places + 5 bookings · spent so far $805.77', amount: '$1,052.00' });
+});
+
+test('R3 the kept answer’s key is live-stops-4 — an answer kept under live-stops-3 holds no paidCents — and no code names the old key', () => {
+  const load = code(LOAD);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-4';"), 1);
+  assert.equal(count(load, "'live-stops-"), 1, 'one key');
+  assert.ok(whole(LOAD).includes("HOME-LIVE-02 (2026-12-06): 'live-stops-3' until a cost row gained what it paid; an answer kept under that key holds none."), 'the doc says why, dated');
+  assert.deepEqual(srcFiles().filter((file) => code(file).includes('live-stops-3')), [], 'no code names live-stops-3');
+});
+
+// ── C · THE CARD ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const TEN = ['id', 'number', 'place', 'from', 'to', 'state', 'budgetCents', 'spentCents', 'costs', 'image'];
+const COST_KEYS = ['category', 'type', 'budgetCents', 'actualCents'];
+
+test('C1 the card holds exactly its ten facts, in order, and each cost exactly its four, in order — in the stop’s order, its category and type, its budget, and what it paid; its budget and its spent the stop’s own', async () => {
+  const src = code(CARDS);
+  const card = /export interface LiveStopCard \{\n([\s\S]*?)\n\}/.exec(src);
+  const cost = /export interface LiveStopCardCost \{\n([\s\S]*?)\n\}/.exec(src);
+  assert.ok(card !== null && cost !== null, 'the two interfaces');
+  assert.deepEqual([...card[1].matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]), TEN, 'the card’s interface');
+  assert.deepEqual([...cost[1].matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]), COST_KEYS, 'a cost’s interface');
+  for (const [name, answer] of FIVE) {
+    const stop = onlyStop(await answer);
+    const built = cardOf(await answer);
+    assert.deepEqual(Object.keys(built), TEN, `${name}: the ten own keys, in order`);
+    for (const c of built.costs) assert.deepEqual(Object.keys(c), COST_KEYS, `${name}: each cost’s four, in order`);
+    assert.deepEqual(built.costs, stop.costs.map((c) => ({ category: c.row.category, type: c.row.kind, budgetCents: c.row.budgetCents, actualCents: c.paidCents })), `${name}: one a cost row, in the stop’s order`);
+    assert.deepEqual([built.budgetCents, built.spentCents], [stop.budgetCents, stop.spentCents], `${name}: the stop’s budget and spent`);
+  }
+  assert.deepEqual([cardOf(await RECORDED).spentCents, cardOf(await UNPAID).spentCents, cardOf(await COMING).spentCents], [80577, 2777, null], 'the spent counts the day rows too — no sum of the costs');
+});
+
+test('C2 no vendor reaches a card: not a cost row’s vendor, the site it was booked through, its tag or its why — the stay’s type stands where its vendor’s name would', async () => {
+  for (const [name, answer] of FIVE) {
+    const stop = onlyStop(await answer);
+    const text = JSON.stringify(cardOf(await answer));
+    const theirs = stop.costs.flatMap((c) => [c.row.vendor, c.row.via, c.row.tag, c.row.why]).filter((part): part is string => part !== null);
+    assert.ok(theirs.length > 0, `${name}: the made-up rows name vendors`);
+    for (const part of theirs) assert.ok(!text.includes(part), `${name}: "${part}" is not on the card`);
+    assert.ok(!/"vendor"|"via"|"tag"|"why"/.test(text), `${name}: no such key`);
+  }
+  assert.deepEqual(cardOf(await RECORDED).costs[1], { category: 'Trip Lodging', type: 'Bunk Room', budgetCents: 36000, actualCents: 33275 });
+  assert.doesNotMatch(code(CARDS), /vendor/, 'the card’s leaf reads no vendor');
+});
+
+test('C3 a cost row with no category is thrown by name — a card never draws a blank label', async () => {
+  const stop = onlyStop(await RECORDED);
+  const nameless = { ...stop, costs: stop.costs.map((c, i) => (i === 2 ? { ...c, row: { ...c.row, category: null } } : c)) };
+  assert.throws(() => liveStopCardsOf([nameless], {}), { message: `liveStopCardsOf: the stop "${PORT_LARK_ID}" holds a cost row with no category` });
+});
+
+// ── L · THE LINES ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('L1 one line a cost row, in the stop’s order, then the whole stop’s: its label the category, its name the type — two bookings of one category two lines', async () => {
+  assert.deepEqual(liveStopCostRows(cardOf(await RECORDED)), [
+    { what: 'Trip Flights', name: 'Flight', budget: MONEY('$395.00'), actual: MONEY('$431.50') },
+    { what: 'Trip Lodging', name: 'Bunk Room', budget: MONEY('$360.00'), actual: MONEY('$332.75') },
+    { what: 'Trip Rides', name: 'Harbor Ferry', budget: MONEY('$12.00'), actual: MONEY('$13.75') },
+    { what: 'Trip Outings', name: 'Reef Pass', budget: MONEY('$60.00'), actual: MARK },
+    { what: 'Trip Rides', name: 'Harbor Shuttle', budget: MONEY('$15.00'), actual: MARK },
+    { what: LIVE_WHOLE_STOP_LABEL, name: '', budget: MONEY('$1,052.00'), actual: MONEY('$805.77') },
+  ]);
+  assert.deepEqual(liveStopCostRows(cardOf(await COMING)).map((line) => [line.what, line.name, line.budget.text, line.actual.text]), [['Trip Flights', 'Flight', '$395.00', '—'], ['Trip Lodging', 'Bunk Room', '$360.00', '—'], ['Trip Outings', 'Reef Pass', '$60.00', '—'], ['Trip Rides', 'Harbor Shuttle', '$15.00', '—'], [LIVE_WHOLE_STOP_LABEL, '', '$1,040.00', '—']]);
+  for (const [name, answer] of FIVE) {
+    const card = cardOf(await answer);
+    const lines = liveStopCostRows(card);
+    assert.deepEqual(lines.map((line) => [line.what, line.name]), [...card.costs.map((c) => [c.category, c.type]), [LIVE_WHOLE_STOP_LABEL, '']], `${name}: its category and its type, then the whole stop’s`);
+  }
+});
+
+test('L2 each amount is the formatter’s words, or the mark when its cents are null — never $0, its none from the cents: a $0 budget is $0.00; the whole stop’s actual is the stop’s spent, not its costs summed', async () => {
+  const words = (cents: number | null) => (cents === null ? MARK : MONEY(functionalMoneyWords(cents)));
+  for (const [name, answer] of FIVE) {
+    const card = cardOf(await answer);
+    const lines = liveStopCostRows(card);
+    card.costs.forEach((c, i) => assert.deepEqual([lines[i].budget, lines[i].actual], [words(c.budgetCents), words(c.actualCents)], `${name}: ${c.type}`));
+    assert.deepEqual([lines[lines.length - 1].budget, lines[lines.length - 1].actual], [words(card.budgetCents), words(card.spentCents)], `${name}: the whole stop’s`);
+    for (const line of lines) for (const amount of [line.budget, line.actual]) assert.ok(amount.none ? amount.text === NO_AMOUNT_MARK : amount.text !== NO_AMOUNT_MARK, 'none: the mark, and the mark only');
+  }
+  assert.deepEqual(liveStopCostRows(cardOf(await NO_AMOUNT)).map((line) => [line.budget, line.actual]), [[MARK, MARK], [MARK, MARK], [MARK, MARK], [MONEY('$210.00'), MARK]], 'no amounts: the mark, never $0');
+  assert.deepEqual(liveStopCostRows(cardOf(await ZERO))[1].budget, MONEY('$0.00'), 'a $0 budget is an amount');
+  assert.deepEqual(liveStopCostRows(cardOf(await UNPAID)).map((line) => line.actual), [MARK, MARK, MARK, MARK, MARK, MONEY('$27.77')], 'nothing paid on a booking, but the stop spent on its days');
+  assert.deepEqual(liveStopCostRows(cardOf(await RECORDED))[5].actual, MONEY('$805.77'), 'the stop’s spent — its costs paid $778.00');
+  const post = code(POST_WORDS);
+  assert.equal(count(post, "  const amount = (cents: number | null): LiveCostRowWords['budget'] => (cents === null ? { text: NO_AMOUNT_MARK, none: true } : { text: functionalMoneyWords(cents), none: false });"), 1, 'none from the cents, never from the words');
+});
+
+test('L3 the four words are typed once, in the trip log’s words leaf — Whole stop, Actual, the mark, and the heads reading Budget and Actual — and no trip or live file types them again', () => {
+  assert.deepEqual([LIVE_WHOLE_STOP_LABEL, LIVE_ACTUAL_LABEL, NO_AMOUNT_MARK], ['Whole stop', 'Actual', '—']);
+  assert.deepEqual(LIVE_COST_HEADS, { budget: 'Budget', actual: 'Actual' });
+  assert.deepEqual([LIVE_COST_HEADS.budget, LIVE_COST_HEADS.actual], [LIVE_BUDGET_LABEL, LIVE_ACTUAL_LABEL], 'the heads read the two labels');
+  const leaf = code(LOG_WORDS);
+  for (const line of ["export const LIVE_WHOLE_STOP_LABEL = 'Whole stop';", "export const LIVE_ACTUAL_LABEL = 'Actual';", "export const NO_AMOUNT_MARK = '—';", 'export const LIVE_COST_HEADS: Readonly<{ budget: string; actual: string }> = { budget: LIVE_BUDGET_LABEL, actual: LIVE_ACTUAL_LABEL };']) assert.equal(count(leaf, line), 1, line);
+  for (const word of ["'Whole stop'", "'Actual'", "'—'"]) {
+    assert.equal(count(leaf, word), 1, `${word}: once in the leaf`);
+    for (const file of TRIP_FILES) assert.equal(count(code(file), word), 0, `${word} is not typed in ${file}`);
+  }
+  assert.deepEqual(srcFiles().filter((file) => code(file).includes("'Whole stop'")), [LOG_WORDS], 'Whole stop: once in src');
+  assert.match(code(POST_WORDS), /^import \{ LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, stayWords, stopWords, tripOrder \} from '\.\/wasHereWords';$/m, 'the lines read the label and the mark from the leaf');
+});
+
+test('L4 no card line holds a said word or a vendor — over five made-up stops, every part of every line', async () => {
+  for (const [name, answer] of FIVE) {
+    const stop = onlyStop(await answer);
+    const vendors = stop.costs.flatMap((c) => [c.row.vendor, c.row.via]).filter((part): part is string => part !== null);
+    for (const line of liveStopCostRows(cardOf(await answer))) for (const part of [line.what, line.name, line.budget.text, line.actual.text]) {
+      for (const word of Object.values(LIVE_FIGURE_SAID_WORDS)) assert.ok(!part.includes(word), `${name}: "${part}" holds no "${word}"`);
+      for (const vendor of vendors) assert.ok(!part.includes(vendor), `${name}: "${part}" holds no "${vendor}"`);
+    }
+  }
+});
+
+// ── D · THE DRAWN CARD ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('D1 the recorded stop’s card, its list whole: the hidden head row with the two heads, then each booking — its category, its type under it, its budget in gold and its actual in violet, each naming its column, the mark wearing __none — and the whole stop’s last, with no type', async () => {
+  const line = (what: string, type: string | null, budget: string, actual: string): string => {
+    const dd = (head: string, ink: string, text: string): string => `<dd class="ts-story-cost__amount ${text === '—' ? 'ts-story-cost__none' : ink}" aria-label="${head} ${text}">${text}</dd>`;
+    return `<div class="ts-story-cost ts-story-cost--two" data-was-here-cost="${what}"><dt class="ts-story-cost__what">${what}${type === null ? '' : `<span class="ts-story-cost__sub">${type}</span>`}</dt>${dd('Budget', 'ts-story-cost__budget', budget)}${dd('Actual', 'ts-story-cost__actual', actual)}</div>`;
+  };
+  assert.equal(listOf(home(liveStopCardsOf((await RECORDED).stops, {}))), [
+    `<dl class="ts-story-costs" data-was-here-costs="${PORT_LARK_ID}">`,
+    '<div class="ts-story-cost ts-story-cost--two ts-story-cost--head" aria-hidden="true"><dt class="ts-story-cost__what"></dt><dd class="ts-story-cost__col">Budget</dd><dd class="ts-story-cost__col">Actual</dd></div>',
+    line('Trip Flights', 'Flight', '$395.00', '$431.50'),
+    line('Trip Lodging', 'Bunk Room', '$360.00', '$332.75'),
+    line('Trip Rides', 'Harbor Ferry', '$12.00', '$13.75'),
+    line('Trip Outings', 'Reef Pass', '$60.00', '—'),
+    line('Trip Rides', 'Harbor Shuttle', '$15.00', '—'),
+    line('Whole stop', null, '$1,052.00', '$805.77'),
+    '</dl>',
+  ].join(''));
+});
+
+test('D2 every live card’s list: one head row, hidden, its two heads in order; then the lines, each drawn from its words — a type only when there is one, two amounts each with its class and its column’s name; the mark wears __none and no ink, $0.00 its ink', async () => {
+  for (const [name, answer] of FIVE) {
+    const card = cardOf(await answer);
+    const list = listOf(home([card]));
+    assert.equal(count(list, 'aria-hidden="true"'), 1, `${name}: one hidden row`);
+    assert.equal(count(list, '<div class="ts-story-cost ts-story-cost--two ts-story-cost--head" aria-hidden="true"><dt class="ts-story-cost__what"></dt><dd class="ts-story-cost__col">Budget</dd><dd class="ts-story-cost__col">Actual</dd></div>'), 1, `${name}: the head row`);
+    const lines = liveStopCostRows(card);
+    const amount = (head: string, ink: string, value: { text: string; none: boolean }) => [value.none ? 'ts-story-cost__amount ts-story-cost__none' : `ts-story-cost__amount ${ink}`, `${head} ${value.text}`, value.text];
+    assert.deepEqual(drawnLines(list), lines.map((l) => [l.what, l.what, l.name === '' ? undefined : l.name, ...amount(LIVE_COST_HEADS.budget, 'ts-story-cost__budget', l.budget), ...amount(LIVE_COST_HEADS.actual, 'ts-story-cost__actual', l.actual)]), `${name}: each line from its words`);
+    assert.equal(count(list, '<div class="ts-story-cost'), lines.length + 1, `${name}: the head row and the lines, nothing else`);
+  }
+  assert.deepEqual(drawnLines(listOf(home([cardOf(await ZERO)])))[1].slice(3, 6), ['ts-story-cost__amount ts-story-cost__budget', 'Budget $0.00', '$0.00'], '$0.00 wears its ink');
+  const typeless = { ...cardOf(await COMING), costs: [{ category: 'Trip Rides', type: '', budgetCents: 900, actualCents: null }] };
+  assert.deepEqual(drawnLines(listOf(home([typeless])))[0].slice(0, 3), ['Trip Rides', 'Trip Rides', undefined], 'no type, no sub');
+  assert.ok(code(SECTION).includes("<dd className={value.none ? `${TRIP.costAmount} ${TRIP.costNone}` : `${TRIP.costAmount} ${ink}`} aria-label={`${head} ${value.text}`}>{value.text}</dd>"), 'the class by the line’s none, never by its words');
+});
+
+test('D3 two bookings of one category draw two lines, each its own type and amounts', async () => {
+  const rides = drawnLines(listOf(home(liveStopCardsOf((await RECORDED).stops, {})))).filter((l) => l[0] === 'Trip Rides');
+  assert.deepEqual(rides.map((l) => [l[2], l[5], l[8]]), [['Harbor Ferry', '$12.00', '$13.75'], ['Harbor Shuttle', '$15.00', '—']]);
+});
+
+test('D4 a typed stop’s card draws byte for byte as main (60bc57b4) drew it — its three lines, one column, its name cells — and a live card beside it changes none of it', async () => {
+  const costs: TripCosts = { stopId: TYPED[0].id, stay: { kind: 'paid', name: 'Quay Rooms', amountCents: 28000 }, moto: { kind: 'unknown' }, flightIn: { kind: 'none' } };
+  const articleOf = (markup: string): string => { const at = markup.indexOf(`<article class="ts-story-card" data-was-here="${TYPED[0].id}"`); assert.ok(at >= 0, 'the typed card'); return markup.slice(at, markup.indexOf('</article>', at) + 10); };
+  const typed = articleOf(home([], [TYPED[0]], [costs], BEFORE));
+  assert.equal(typed, TYPED_ON_MAIN, 'as main drew it');
+  assert.equal(articleOf(home(liveStopCardsOf((await RECORDED).stops, {}), [TYPED[0]], [costs], BEFORE)), TYPED_ON_MAIN, 'beside a live card, the same');
+  assert.doesNotMatch(typed, /ts-story-cost--two|ts-story-cost--head|ts-story-cost__col|ts-story-cost__budget|ts-story-cost__actual|ts-story-cost__none|ts-story-cost__sub/, 'no class of the live list');
+});
+
+// ── S · THE LOOK ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const EIGHT = [
+  '.ts-story-cost--two { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 14px; }',
+  '.ts-story-cost--head { padding: 6px 0 4px; }',
+  '.ts-story-cost__col { margin: 0; min-width: 64px; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); text-align: right; }',
+  '.ts-story-cost--two .ts-story-cost__amount { min-width: 64px; font-size: 13px; font-weight: 600; }',
+  '.ts-story-cost__budget { color: var(--ts-fs-gold-text); }',
+  '.ts-story-cost__actual { color: var(--ts-hero-violet-2); }',
+  '.ts-story-cost--two .ts-story-cost__none { font-weight: 500; color: var(--ts-fs-ink-muted); }',
+  '.ts-story-cost__sub { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-size: 12.5px; line-height: 1.4; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ts-fs-ink); }',
+];
+
+test('S1 the eight rules, byte for byte, each once, directly after the typed amount’s paid rule', () => {
+  const css = code(GLOBALS);
+  for (const rule of EIGHT) assert.equal(count(css, rule), 1, rule);
+  const paid = '.ts-story-cost__amount[data-kind="paid"] { font-size: 13px; font-weight: 600; color: var(--ts-fs-gold-text); }\n';
+  assert.equal(count(css, paid), 1);
+  assert.ok(css.includes(paid + EIGHT.join('\n') + '\n'), 'in place, in order');
+});
+
+test('S2 the header’s seventh difference, dated and naming HOME-LIVE-02, after the sixth and before the header’s rule on colour — naming every class of the eight rules', () => {
+  const css = comments(GLOBALS); // the header is prose: read from the stylesheet's comments alone
+  const sixth = css.indexOf('     6. AN AMOUNT WRAPS RATHER THAN WIDEN ITS CARD.');
+  const seventh = css.indexOf("     7. A LIVE STOP'S CARD SETS ITS BUDGET BESIDE ITS ACTUAL (HOME-LIVE-02, Alex, 2026-12-06).");
+  const hex = css.indexOf('   It types no hex and no rgb value', seventh);
+  assert.ok(sixth > 0 && seventh > sixth && hex > seventh, 'after the sixth, and before the rule on colour');
+  assert.equal(count(css, "7. A LIVE STOP'S CARD SETS ITS BUDGET BESIDE ITS ACTUAL"), 1);
+  assert.ok(css.slice(sixth, seventh).endsWith("line fits, it is the reference's.\n"), 'directly after the sixth');
+  assert.ok(css.slice(seventh, hex).endsWith('Every colour is a token, as this header asks.\n'), 'and directly before the rule on colour');
+  assert.ok(!/\n {5}8\. /.test(css.slice(seventh, hex)), 'nothing between');
+  const text = css.slice(seventh, hex);
+  for (const cls of ['.ts-story-cost__sub', '.ts-story-cost--two', '.ts-story-cost--head', '.ts-story-cost__col', '.ts-story-cost__budget', '.ts-story-cost__actual', '.ts-story-cost__none']) assert.ok(text.includes(cls), `it names ${cls}`);
+});
+
+/** The five made-up stops' pages as main (60bc57b4) drew them: sha-256 and length, drawn over the same fixture. */
+const PAGES_ON_MAIN: Readonly<Record<string, readonly [string, number]>> = { coming: ['5f939157dc3a3cbb184f887840dbf9b4743eea664dad79af75c02c23bffddab0', 24358], recorded: ['9aa045e9d1964b53273670b990c0e3cb98033292a60ffbcb447971133292c946', 26095], unpaid: ['4ed35f4e989788e8fa208fcc3a2ed1ae8fdb6c6680da88443442ea6d468d9a9d', 23045], noAmount: ['df6c78a4d5a75a9827806e7978a00955cc1095b144c0730fe84844ab2cc76c72', 22384], zero: ['f6fab0f47dc2816cf41626e96304553ed40cc9bc41858d1ee4fb79f4f8084763', 23058] };
+
+/** The made-up typed card (Old Quay: the stay paid to a made-up vendor, ground transport not in the log, no flight in) as main (60bc57b4) drew it. */
+const TYPED_ON_MAIN = '<article class="ts-story-card" data-was-here="old-quay-2027-02" data-was-here-image="none" data-stop-status="now"><div class="ts-story-card__body"><div class="ts-story-card__meta"><p class="ts-story-card__stop" data-was-here-stop="1"><span>Stop 1</span><span class="ts-story-chip" data-status="now" data-was-here-label="true"><span class="ts-story-chip__dot" aria-hidden="true"></span>I&#x27;M HERE</span></p></div><h3 class="ts-story-card__city">Old Quay</h3><p class="ts-story-card__country">Lowland</p><p class="ts-story-card__dates" data-was-here-stay="true">Feb 20 – Mar 4, 2027</p><div class="ts-story-card__foot"><dl class="ts-story-costs" data-was-here-costs="old-quay-2027-02"><div class="ts-story-cost" data-was-here-cost="Stay"><dt class="ts-story-cost__what">Stay</dt><dd class="ts-story-cost__name" title="Quay Rooms">Quay Rooms</dd><dd class="ts-story-cost__amount" data-kind="paid">$280.00</dd></div><div class="ts-story-cost" data-was-here-cost="Ground transport"><dt class="ts-story-cost__what">Ground transport</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="unknown">not in my log yet</dd></div><div class="ts-story-cost" data-was-here-cost="Flight in"><dt class="ts-story-cost__what">Flight in</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="none">n/a</dd></div></dl><a href="/my-trip/old-quay-2027-02" class="ts-story-card__post" data-was-here-post-link="true">Read the post →</a></div></div></article>';
