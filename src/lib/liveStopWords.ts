@@ -32,13 +32,13 @@
 import type { LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
-import { PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';
+import { LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';
 import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
 import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
-import { WENT_WORD, ledgerStarsWords, underOverWords } from './operations/ledger';
+import { WENT_WORD, ledgerStarsWords, underOverWords } from './operations/ledger'; import { SKIPPED_WORD } from './operations/stopRecord'; // BLOG-LIVE-01b (2026-12-06): the sheet's skipped word, for the name line — on this line, so no line below moves
 import { instagramTagWords } from './operations/planVendor';
 
 export class LiveStopWordsError extends Error {
@@ -135,9 +135,9 @@ function budgetNoteWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCent
   return parts.length === 0 ? null : parts.join(JOIN);
 }
 
-/** What a figure's cents are, in words (BLOG-FORMAT-01, 2026-12-05) — each typed once: a figure's note opens with its word. "Budget" is the word a day row's foot says its budget with (liveRowFootWords): ONE word, so its constant stands here now, above its first reader — beside SPENT_WORD until then. */
-const BUDGET_WORD = 'Budget';
-export const LIVE_FIGURE_SAID_WORDS: Readonly<Record<LiveStopFigureSaid, string>> = { budget: BUDGET_WORD, paid: 'Paid', part: 'Part paid' };
+/** What a figure's cents are, in words (BLOG-FORMAT-01, 2026-12-05) — a figure's note opens with its word. BLOG-LIVE-01b (Alex, 2026-12-06): the words moved to src/lib/wasHereWords.ts LIVE_FIGURE_SAID_WORDS, typed once there and keyed by the three words, so a live stop's card on the front door reads them too; its 'Budget' is LIVE_BUDGET_LABEL, the word a day row's foot says its budget with (BUDGET_WORD, here, until then). They are read here through SAID_WORDS, whose type the build's type pass holds: the words' keys equal to the reader's LiveStopFigureSaid, both ways. */
+type SameKeys<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const SAID_WORDS: SameKeys<keyof typeof LIVE_FIGURE_SAID_WORDS, LiveStopFigureSaid> extends true ? Readonly<Record<LiveStopFigureSaid, string>> : never = LIVE_FIGURE_SAID_WORDS;
 
 /** Between the names of the cost rows a figure holds: "flight in + stay". */
 const NAMES_JOIN = ' + ';
@@ -146,7 +146,7 @@ const NAMES_JOIN = ' + ';
 const noAmountWords = (n: number): string => `${n} with no amount`;
 
 /** A figure's note: its word, then JOIN and what it came from — or the word alone. */
-const saidNote = (said: LiveStopFigureSaid, from: string | null): string => (from === null ? LIVE_FIGURE_SAID_WORDS[said] : `${LIVE_FIGURE_SAID_WORDS[said]}${JOIN}${from}`);
+const saidNote = (said: LiveStopFigureSaid, from: string | null): string => (from === null ? SAID_WORDS[said] : `${SAID_WORDS[said]}${JOIN}${from}`);
 
 /** A figure that cannot be worked out says why in words, with no note — never $0. */
 const notInLogTile = (label: string): TileWords => ({ label, value: { kind: 'words', text: NOT_IN_LOG }, note: null });
@@ -291,9 +291,9 @@ export function liveRowWhenWords(row: Pick<LiveStopRow, 'items' | 'kind' | 'star
   return withSpan(liveRowLabel(row), row.start, row.end);
 }
 
-/** A day row's name: its vendor; none, that nothing is picked yet. */
-export function liveRowNameWords(row: Pick<LiveStopRow, 'vendor'>): string {
-  return row.vendor === null ? LIVE_NOTHING_PICKED : row.vendor;
+/** A day row's name: its vendor; none, that nothing is picked yet while the row holds no record. BLOG-LIVE-01b (Alex, 2026-12-06): with no vendor and a record — its WENT the sheet's went or skipped, the reader's own test of a filled row — it has no name line: null ("nothing picked yet" until then). A row with no record says planned or not recorded in its WENT, as the sheet does, and keeps the words. */
+export function liveRowNameWords(row: Pick<LiveStopRow, 'vendor' | 'went'>): string | null {
+  return row.vendor !== null ? row.vendor : row.went === WENT_WORD || row.went === SKIPPED_WORD ? null : LIVE_NOTHING_PICKED;
 }
 
 /** DAYNOTES-01 (Alex, 2026-12-05): a day row's two said lines, each under its label — the record's notes (how it went) and its what (what got done), drawn as typed. */
@@ -341,7 +341,7 @@ export function liveRowFootWords(row: Pick<LiveStopRow, 'budgetCents' | 'went' |
     ? null
     : row.varianceCents === 0 ? underOverWords(0) : `${functionalMoneyWords(Math.abs(row.varianceCents))} ${underOverWords(row.varianceCents)}`;
   return {
-    budget: row.budgetCents === null ? null : `${BUDGET_WORD} ${functionalMoneyWords(row.budgetCents)}`,
+    budget: row.budgetCents === null ? null : `${LIVE_BUDGET_LABEL} ${functionalMoneyWords(row.budgetCents)}`, // BLOG-LIVE-01b (2026-12-06): 'Budget' typed once — LIVE_BUDGET_LABEL; BUDGET_WORD until then
     spent: went && row.actualCents !== null ? `${SPENT_WORD} ${functionalMoneyWords(row.actualCents)}` : null,
     delta,
     noAmount: went && row.actualCents === null ? LIVE_NO_AMOUNT : null,
@@ -439,6 +439,8 @@ export interface LiveShareRow {
   at: number;
   name: string;
   sum: string;
+  /** BLOG-LIVE-01b (2026-12-06): what is spent of it so far, on a separate line, below the sum — null when nothing is; it stood in the sum, after JOIN, until then. */
+  spent: string | null;
   rate: string;
   budgetCents: number;
 }
@@ -453,18 +455,18 @@ export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCen
 } | null {
   if (stop.dayShareCents === null || stop.budgetCents === null) return null;
   const nights = stop.nights;
-  const sumOf = (budgetCents: number, spentCents: number | null): string =>
-    (spentCents === null ? spreadWords(budgetCents, nights, 'days') : `${spreadWords(budgetCents, nights, 'days')}${JOIN}${spentSoFarWords(spentCents)}`);
+  // BLOG-LIVE-01b (2026-12-06): the sum is the spread alone, and what is spent so far a separate line — joined after the sum by JOIN until then
+  const spentLineOf = (spentCents: number | null): string | null => (spentCents === null ? null : spentSoFarWords(spentCents));
   const rows: LiveShareRow[] = [];
   stop.costs.forEach((cost, at) => {
     const budgetCents = cost.row.budgetCents;
     if (budgetCents === null) return;
-    rows.push({ from: 'cost', at, name: liveCostName(cost), sum: sumOf(budgetCents, paidOf(cost.row)), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
+    rows.push({ from: 'cost', at, name: liveCostName(cost), sum: spreadWords(budgetCents, nights, 'days'), spent: spentLineOf(paidOf(cost.row)), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
   });
   stop.parts.forEach((part, at) => {
     const budgetCents = part.budgetCents;
     if (budgetCents === null) return;
-    rows.push({ from: 'part', at, name: part.label, sum: sumOf(budgetCents, part.spentCents), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
+    rows.push({ from: 'part', at, name: part.label, sum: spreadWords(budgetCents, nights, 'days'), spent: spentLineOf(part.spentCents), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
   });
   return {
     label: LIVE_SHARE_LABEL,

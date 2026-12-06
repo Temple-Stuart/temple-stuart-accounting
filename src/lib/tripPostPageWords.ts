@@ -39,8 +39,8 @@ export class TripPostPageWordsError extends Error {
   }
 }
 
-/** Between two parts of one line. */
-export const JOIN = ' · ';
+/** Between two parts of one line — BLOG-LIVE-01b (Alex, 2026-12-06): typed once in src/lib/wasHereWords.ts, read from there and re-exported here, so this file's readers do not move; it was typed here until then. */
+import { JOIN } from './wasHereWords'; export { JOIN };
 
 // ── THE FOUR FIGURES ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 

@@ -70,7 +70,7 @@ import * as PageWords from '../tripPostPageWords';
 import { JOIN, SECTION_WORDS, SHARE_LABEL, TILE_LABELS, TripPostPageWordsError, eventKindWords, fixedNoteWords, shareNoteWords, splitBarWords, splitRows, tileWords } from '../tripPostPageWords';
 import { LIVE_STOP_ACCOUNTS, LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, type LiveStop, type LiveStopsAnswer } from '../liveStops';
 import * as LiveWords from '../liveStopWords';
-import { LIVE_FIGURE_SAID_WORDS, liveCostName, liveCostWords, liveMetadataWords, liveRowAmount, liveShareWords, liveStopsAround, liveTileWords, liveTitleWords } from '../liveStopWords';
+import { liveCostName, liveCostWords, liveMetadataWords, liveRowAmount, liveShareWords, liveStopsAround, liveTileWords, liveTitleWords } from '../liveStopWords'; // BLOG-LIVE-01b (2026-12-06): LIVE_FIGURE_SAID_WORDS moved to src/lib/wasHereWords.ts — read below through WasHereWords
 import { liveStopCardsOf } from '../liveStopCards';
 import { WENT_WORD } from '../operations/ledger';
 import { SKIPPED_WORD } from '../operations/stopRecord';
@@ -376,7 +376,7 @@ test('P2-T3 a cost row\'s amount — one rule: what it paid once it went with an
   // what the costs cards give is what the rule gives: the amount, and "of … budget" only on a row that paid
   assert.deepEqual(stop.costs.map((cost) => { const words = liveCostWords(cost); return [words.amount, words.figure, words.detail !== null && words.detail.includes('budget')]; }), [['$412.50', true, true], ['$369.00', true, false], ['$21.50', true, true], ['$14.00', true, false], ['$15.00', true, false], ['$9.00', true, false], [NOT_IN_LOG, false, false]]);
   const share = liveShareWords(stop) ?? assert.fail('the stop has a budget a day');
-  assert.deepEqual(share.rows.filter((row) => row.from === 'cost').map((row) => row.sum.includes('spent')), [true, false, true, false, false, false], '"spent so far" on the two rows that paid, by the same rule');
+  assert.deepEqual(share.rows.filter((row) => row.from === 'cost').map((row) => row.spent !== null && row.spent.includes('spent') && !row.sum.includes('spent')), [true, false, true, false, false, false], '"spent so far" on the two rows that paid, by the same rule — a separate line, out of the sum'); // BLOG-LIVE-01b (2026-12-06): the spent is a field of its own; read inside the sum until then
   // TYPED ONCE, in the words' leaf: the reader reads it, and the words read only types back
   const liveWords = code(LIVE_WORDS);
   const reader = code(READER);
@@ -414,10 +414,10 @@ test('P2-T4 ground transport is a role: a cost row on the ground account — wit
 });
 
 test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: budgets only, all paid, part paid, nothing typed; two ground rows summed; a ground row with no amount adding nothing; the fixed bookings\' note with and without "N with no amount"; the flight\'s vendor, or the word alone; the first flight row; no night', async () => {
-  assert.deepEqual(LIVE_FIGURE_SAID_WORDS, { budget: 'Budget', paid: 'Paid', part: 'Part paid' });
+  assert.deepEqual(WasHereWords.LIVE_FIGURE_SAID_WORDS, { budget: 'Budget', paid: 'Paid', part: 'Part paid' }); // BLOG-LIVE-01b (2026-12-06): the said words' one home is the trip log's words leaf
   const liveWords = code(LIVE_WORDS);
-  for (const word of ['Budget', 'Paid', 'Part paid']) assert.equal(count(liveWords, `'${word}'`), 1, `"${word}" is typed once`);
-  assert.equal(count(liveWords, "{ budget: BUDGET_WORD, paid: 'Paid', part: 'Part paid' }"), 1, 'the figure\'s "Budget" is the word a day row\'s foot says its budget with: one constant, read by both');
+  for (const word of ['Budget', 'Paid', 'Part paid']) assert.deepEqual([count(code('src/lib/wasHereWords.ts'), `'${word}'`), count(liveWords, `'${word}'`)], [1, 0], `"${word}" is typed once, in the trip log's words leaf`); // BLOG-LIVE-01b (2026-12-06): typed in src/lib/wasHereWords.ts now; in the live words until then
+  assert.equal(count(code('src/lib/wasHereWords.ts'), "{ budget: LIVE_BUDGET_LABEL, paid: 'Paid', part: 'Part paid' }"), 1, 'the figure\'s "Budget" is the word a day row\'s foot says its budget with: one constant, LIVE_BUDGET_LABEL, read by both'); // BLOG-LIVE-01b (2026-12-06): BUDGET_WORD went; LIVE_BUDGET_LABEL is the one 'Budget'
   assert.equal(JOIN, ' · ');
   // BUDGETS ONLY — no row went with an amount
   const budgets = onlyStop(await liveOf([FLIGHT_IN, HOSTEL, SHUTTLE, PASS, ...DAYS]));
@@ -502,9 +502,9 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
     assert.ok(!page.includes('ts-post-tile__unit'), `${name}: no figure carries a unit`);
   }
   // the costs section, with no ground row: byte for byte what it was — coming up, and once he has paid
-  for (const name of ['comingNoGround', 'livedNoGround'] as const) {
+  const spentAsMain = (s: string): string => s.split('</span><span class="ts-post-split__sum ts-live-split__spent">').join(JOIN); for (const name of ['comingNoGround', 'livedNoGround'] as const) { // BLOG-LIVE-01b (2026-12-06): a share row's spent line read back into its sum, as main drew it
     const section = costsSectionOf(pages[name]);
-    assert.deepEqual([section.length, sha256(section)], ON_MAIN[name], `${name}: the costs section is main's, byte for byte`);
+    const asMain = spentAsMain(section); assert.deepEqual([asMain.length, sha256(asMain)], ON_MAIN[name], `${name}: the costs section is main's, byte for byte — but for what is spent so far, on a separate line`); // BLOG-LIVE-01b (2026-12-06): main's, but for the spent's separate line; the section itself until then
     assert.ok(!section.includes('Ground transport'), `${name}: and names no ground transport`);
   }
   // with a ground row: it is named by the label in both of its cards (and in the bar's words) — and nothing else of the section changed
@@ -513,7 +513,7 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
     assert.deepEqual([count(section, 'Ground transport'), count(section, 'Harbor Shuttle')], [3, 0], `${name}: the label three times — the booking's line, the bar's words, the category's row — and its kind nowhere`);
     assert.ok(section.includes('<div class="ts-post-cost"><div><p class="ts-post-cost__name">Ground transport</p></div><p class="ts-post-cost__amount ts-post-cost__amount--paid">$15.00</p></div>'), `${name}: in "Booked for the whole stay"`);
     assert.ok(section.includes('<span class="ts-post-dot ts-post-ink--moto" aria-hidden="true"></span><p class="ts-post-split__what"><span class="ts-post-split__name">Ground transport</span> <span class="ts-post-split__sum">$15.00 ÷ 9 days</span></p><p class="ts-post-split__rate">$1.67</p>'), `${name}: in "Budget by category", in the ink 'other' wears`);
-    const asItWas = section.split('Ground transport').join('Harbor Shuttle');
+    const asItWas = spentAsMain(section).split('Ground transport').join('Harbor Shuttle'); // BLOG-LIVE-01b (2026-12-06): and the spent read back into its sum
     assert.deepEqual([asItWas.length, sha256(asItWas)], ON_MAIN[name], `${name}: with the row named by its kind again, the section is main's, byte for byte`);
   }
   // the total and its note stand: the costs section is not touched

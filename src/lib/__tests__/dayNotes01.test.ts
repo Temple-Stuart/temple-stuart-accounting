@@ -191,7 +191,7 @@ test('D6 the two rules, byte for byte, between the WHY’s and the foot’s — 
     '.ts-live-stop__said { margin: 12px 0 0; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; text-wrap: pretty; }',
     '.ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
   ]);
-  assert.ok(lines[why + 3].startsWith('.ts-live-stop__foot { '), 'then the foot’s');
+  assert.ok(lines[why + 3].startsWith('.ts-live .ts-post-cost--own + .ts-post-total { ') && lines[why + 4].startsWith('.ts-live .ts-live-split__spent { ') && lines[why + 5].startsWith('.ts-live-stop__foot { '), 'then BLOG-LIVE-01b’s two, then the foot’s'); // BLOG-LIVE-01b (2026-12-06): the total's margin and the spent line stand after the said label; the foot's came next until then
   assert.equal(count(code(GLOBALS), '.ts-live-stop__said '), 1);
   assert.equal(count(code(GLOBALS), '.ts-live-stop__said-label '), 1);
   assert.match(comments(GLOBALS), /DAYNOTES-01 \(Alex, 2026-12-05\): and a day row's two said lines — how it went, what got done — each under its label/);

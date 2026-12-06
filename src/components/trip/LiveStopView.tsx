@@ -11,7 +11,7 @@
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
  *     row holds a vendor;
  *   · what it costs — the bookings and the day's parts, the total; and the budget by category, not drawn when there is no budget a day;
- *   · the days (LiveStopJournal.tsx), each day's rows as cards in clock order: the kind and its hours, the place, the WHY typed for
+ *   · the days (LiveStopJournal.tsx), each day's rows as cards in clock order: the kind and its hours, the place (BLOG-LIVE-01b, 2026-12-06: not drawn for a row with no vendor once it holds a record), the WHY typed for
  *     it, how it went and what got done (DAYNOTES-01, 2026-12-05: the record's notes and its what, each under its label, only when typed), its budget, its tag, a map link;
  *   · the stop before and the stop after, the band, and the line that says when the sheet was read.
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
@@ -103,9 +103,9 @@ export default function LiveStopView({ stop, readAt, around, image }: {
   }));
   const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first }));
 
-  /** A day row's card: its when-line and its state, its name, its WHY as typed, how it went and what got done — each under its label, as typed (DAYNOTES-01, 2026-12-05) — its foot. A part that is null is not drawn. */
+  /** A day row's card: its when-line and its state, its name (BLOG-LIVE-01b, 2026-12-06: not drawn when it has none), its WHY as typed, how it went and what got done — each under its label, as typed (DAYNOTES-01, 2026-12-05) — its foot. A part that is null is not drawn. */
   const card = (row: LiveStopRow, n: number): ReactNode => {
-    const rowState = liveRowStateWords(row);
+    const rowState = liveRowStateWords(row); const nameLine = liveRowNameWords(row); // BLOG-LIVE-01b (2026-12-06): null for a row with no vendor that holds a record
     const foot = liveRowFootWords(row, placeLine);
     const pieces: ReactNode[] = [];
     if (foot.budget !== null) pieces.push(<span key="budget" className="ts-live-stop__budget">{foot.budget}</span>);
@@ -121,7 +121,7 @@ export default function LiveStopView({ stop, readAt, around, image }: {
           <span>{liveRowWhenWords(row)}</span>
           {rowState !== null && <span className={liveRowWent(row) ? 'ts-live-stop__state ts-live-stop__state--went' : 'ts-live-stop__state'}>{rowState}</span>}
         </p>
-        <h3 className="ts-live-stop__name">{liveRowNameWords(row)}</h3>
+        {nameLine !== null && <h3 className="ts-live-stop__name">{nameLine}</h3>}
         {row.why !== null && <p className="ts-live-stop__why">{row.why}</p>}
         {row.notes !== null && <p className="ts-live-stop__said" data-live-said="notes"><span className="ts-live-stop__said-label">{LIVE_NOTES_LABEL}</span>{row.notes}</p>}
         {row.what !== null && <p className="ts-live-stop__said" data-live-said="what"><span className="ts-live-stop__said-label">{LIVE_WHAT_LABEL}</span>{row.what}</p>}
@@ -240,7 +240,7 @@ export default function LiveStopView({ stop, readAt, around, image }: {
                 </div>
                 <div className="ts-post-split">
                   {share.rows.map((row, i) => (
-                    <div key={i} className="ts-post-split__row"><span className={`ts-post-dot ${shareInk(row)}`} aria-hidden="true" /><p className="ts-post-split__what"><span className="ts-post-split__name">{row.name}</span> <span className="ts-post-split__sum">{row.sum}</span></p><p className="ts-post-split__rate">{row.rate}</p></div>
+                    <div key={i} className="ts-post-split__row"><span className={`ts-post-dot ${shareInk(row)}`} aria-hidden="true" /><p className="ts-post-split__what"><span className="ts-post-split__name">{row.name}</span> <span className="ts-post-split__sum">{row.sum}</span>{row.spent !== null && <span className="ts-post-split__sum ts-live-split__spent">{row.spent}</span>}</p><p className="ts-post-split__rate">{row.rate}</p></div>
                   ))}
                 </div>
                 {share.rest !== null && <div className="ts-post-rest ts-post-rest--foot"><p className="ts-post-rest__label">{share.rest.label}</p><p className="ts-post-rest__text">{share.rest.text}</p></div>}
