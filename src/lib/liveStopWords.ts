@@ -33,7 +33,7 @@ import type { LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopPart, LiveStop
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
 import { LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';
-import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
+import { NOT_IN_LOG, STOP_COST_LABELS, dayLabel, tripPostHref } from './tripPostWords';
 import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
@@ -299,6 +299,35 @@ export function liveRowNameWords(row: Pick<LiveStopRow, 'vendor' | 'went'>): str
 /** DAYNOTES-01 (Alex, 2026-12-05): a day row's two said lines, each under its label — the record's notes (how it went) and its what (what got done), drawn as typed. */
 export const LIVE_NOTES_LABEL = 'How it went';
 export const LIVE_WHAT_LABEL = 'What I got done';
+/** FOCUS-01 (Alex, 2026-12-06): the labels of the stop's two cards under its day — The focus gathers its day rows' what (what got done), The life their notes (how it went). */
+export const LIVE_FOCUS_LABEL = 'The focus';
+export const LIVE_LIFE_LABEL = 'The life';
+/** How many entries a card shows before the rest fold (FOCUS-01). */
+export const LIVE_SAID_SHOWN = 3;
+
+/** FOCUS-01: the words that open the rest of a card's entries, with how many it holds in all. */
+export function liveSaidMoreWords(n: number): string {
+  return `Show all ${n}`;
+}
+
+/**
+ * FOCUS-01 (Alex, 2026-12-06): the stop's two cards — The focus from each day row's what, The life from each day row's notes — focus
+ * first. Each reads stop.days in day order and each day's rows in the order the page draws them: day rows alone, never a cost row. An
+ * entry is its day (the date its link opens), its line — dayLabel, JOIN, the row's when-line, and JOIN and its vendor when it has one —
+ * and its text, the string exactly as the row holds it, drawn where the day card draws it (a what or notes that is not null). A card
+ * with no entry is left out, so an empty array means no card. Pure: it adds nothing up and reads nothing but its argument.
+ */
+export function liveSaidCards(stop: Pick<LiveStop, 'days'>): { key: 'focus' | 'life'; label: string; entries: { day: string; when: string; text: string }[] }[] {
+  const entriesOf = (said: (row: LiveStopRow) => string | null): { day: string; when: string; text: string }[] => stop.days.flatMap((day) => day.rows.flatMap((row) => {
+    const text = said(row);
+    return text === null ? [] : [{ day: day.date, when: [dayLabel(day.date), liveRowWhenWords(row), ...(row.vendor === null ? [] : [row.vendor])].join(JOIN), text }];
+  }));
+  const cards: { key: 'focus' | 'life'; label: string; entries: { day: string; when: string; text: string }[] }[] = [
+    { key: 'focus', label: LIVE_FOCUS_LABEL, entries: entriesOf((row) => row.what) },
+    { key: 'life', label: LIVE_LIFE_LABEL, entries: entriesOf((row) => row.notes) },
+  ];
+  return cards.filter((card) => card.entries.length > 0);
+}
 
 /** He went: the row's WENT is the sheet's own word for it. */
 export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;

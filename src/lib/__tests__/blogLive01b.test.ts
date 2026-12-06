@@ -310,7 +310,8 @@ test('K1 the live block: the when-line wraps and the state chip keeps to one lin
   const label = lines.indexOf(SAID_LABEL_RULE);
   assert.ok(label > when, 'the said label’s rule');
   assert.deepEqual(lines.slice(label + 1, label + 3), [TOTAL_RULE, SPENT_RULE], 'the two new rules, right after the said label’s');
-  assert.ok(lines[label + 3].startsWith('.ts-live-stop__foot { '), 'then the foot’s, as it stood');
+  assert.deepEqual(lines.slice(label + 3, label + 8).map((line) => line.split(' {')[0]), ['.ts-live .ts-live-said-entry', '.ts-live .ts-live-said-entry__when', '.ts-live .ts-live-said-entry__text', '.ts-live .ts-live-said-more', '.ts-live .ts-live-said-more > summary'], 'then FOCUS-01’s five'); // FOCUS-01 (2026-12-06): the stop's two cards' rules stand after the spent line's
+  assert.ok(lines[label + 8].startsWith('.ts-live-stop__foot { '), 'then the foot’s, as it stood'); // FOCUS-01 (2026-12-06): label + 8; label + 3 until then
   const css = code(GLOBALS);
   for (const rule of [WHEN_RULE, STATE_RULE, TOTAL_RULE, SPENT_RULE, ...PORT_RULES]) assert.equal(count(css, rule), 1, rule);
   for (const selector of ['.ts-live-stop__when {', '.ts-live-stop__state {', '.ts-live-split__spent', '+ .ts-post-total']) assert.equal(count(css, selector), 1, `${selector}: one rule`);

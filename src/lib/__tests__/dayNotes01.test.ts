@@ -4,7 +4,7 @@
  * The owner's word changes the live stop's privacy list by exactly two facts: a row hands its record's notes and its what, last, in the
  * sheet's order — twenty-one facts (src/lib/liveStops.ts LIVE_STOP_FACTS). Every other fact, the three things said, and every other name
  * held back (id, key, address, match, account, segments, book, location — for privacy) stay as they were; the build law says so, exactly.
- * The two are DRAWN on a day row's card alone (src/components/trip/LiveStopView.tsx), each under its label (src/lib/liveStopWords.ts), as a
+ * The two are DRAWN on a day row's card (src/components/trip/LiveStopView.tsx) — and, since FOCUS-01 (2026-12-06), gathered from day rows into the stop's two cards (focus01.test.ts) — each under its label (src/lib/liveStopWords.ts), as a
  * text child — never as HTML — and only when the row holds it. A cost row (the flight, the stay, a booking) hands them and nothing draws
  * them. The kept answer's key changes with its shape (src/lib/liveStopsLoad.ts). Two rules in the live stop's own block (globals.css).
  *
@@ -191,7 +191,7 @@ test('D6 the two rules, byte for byte, between the WHY’s and the foot’s — 
     '.ts-live-stop__said { margin: 12px 0 0; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; text-wrap: pretty; }',
     '.ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
   ]);
-  assert.ok(lines[why + 3].startsWith('.ts-live .ts-post-cost--own + .ts-post-total { ') && lines[why + 4].startsWith('.ts-live .ts-live-split__spent { ') && lines[why + 5].startsWith('.ts-live-stop__foot { '), 'then BLOG-LIVE-01b’s two, then the foot’s'); // BLOG-LIVE-01b (2026-12-06): the total's margin and the spent line stand after the said label; the foot's came next until then
+  assert.ok(lines[why + 3].startsWith('.ts-live .ts-post-cost--own + .ts-post-total { ') && lines[why + 4].startsWith('.ts-live .ts-live-split__spent { ') && lines.slice(why + 5, why + 10).every((line) => line.startsWith('.ts-live .ts-live-said-')) && lines[why + 10].startsWith('.ts-live-stop__foot { '), 'then BLOG-LIVE-01b’s two, FOCUS-01’s five, then the foot’s'); // BLOG-LIVE-01b (2026-12-06): the total's margin and the spent line stand after the said label; the foot's came next until then // FOCUS-01 (2026-12-06): the stop's two cards' five rules stand between the spent line's and the foot's; the foot's at why + 5 until then
   assert.equal(count(code(GLOBALS), '.ts-live-stop__said '), 1);
   assert.equal(count(code(GLOBALS), '.ts-live-stop__said-label '), 1);
   assert.match(comments(GLOBALS), /DAYNOTES-01 \(Alex, 2026-12-05\): and a day row's two said lines — how it went, what got done — each under its label/);
@@ -250,5 +250,5 @@ test('D9 the build law, re-said in place: exactly the twenty-one, in order; the 
   assert.ok(clause.includes('exactly the twenty-one, in order: ${TWENTY_ONE.join'), 'its message says twenty-one');
   assert.ok(clause.includes('a row hands over ${TWENTY_ONE.length} facts and none of id, key, address, match, account, segments, book or location;'));
   assert.doesNotMatch(clause, /NINETEEN|nineteen|'notes', 'id'/, 'no nineteen left, and notes no longer held');
-  assert.match(whole(LAW).split('\n')[732], /twenty-one facts a row \(DAYNOTES-01, Alex, 2026-12-05: nineteen until the record's notes and its what joined, drawn on a day row's card alone; the other names stay held back, for privacy\)/);
+  assert.match(whole(LAW).split('\n')[732], /twenty-one facts a row \(DAYNOTES-01, Alex, 2026-12-05: nineteen until the record's notes and its what joined, drawn on a day row's card and, since FOCUS-01 \(2026-12-06\), gathered from day rows into the stop's two cards, never for a cost row; the other names stay held back, for privacy\)/); // FOCUS-01 (2026-12-06): the law's words say where the two are drawn now; "drawn on a day row's card alone" until then
 });

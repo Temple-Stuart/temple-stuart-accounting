@@ -1254,10 +1254,13 @@ function liveBlock(): string {
   return css.slice(at, end);
 }
 
+/** FOCUS-01 (2026-12-06): four made-up whats typed on the lived trip's day rows — one more than a card shows before its fold. */
+const FOCUS_FOUR: Readonly<Record<string, string>> = { 'dinner-2027-03-04': 'drafted the harbor map', 'night-2027-03-04': 'sorted the reef photos', 'outing-2027-03-05': 'wrote up the ferry notes', 'dinner-2027-03-05': 'planned the cliff walk' };
+
 test('P2-V7 the view — the whole page, over every made-up page: its hooks are its own, and the one data-trip-post it carries is the shared section hook; nothing is drawn empty; no long dash in the page’s own words, and no "stop" but the trip’s; a link out opens a new tab, with rel, at one of two fixed places; every class it wears is ruled — the port’s or the live block’s — and every class the live block rules is worn', async () => {
   const two = await liveOf(TWO_STOPS);
-  const markups = [...[await COMING, await HERE, await liveOf(NO_VENDOR), await liveOf(STAY_ALONE), await liveOf(NO_BUDGET), await liveOf(NO_HOURS), await liveOf(SEVEN), await liveOf(TRIP, '2027-03-20'), await liveOf(LIVED.map((p) => (p.id === 'brunch-2027-03-04' && p.record !== undefined ? { ...p, record: { ...p.record, notes: 'sat by the harbor window', what: 'fixed the ferry timetable' } } : p)), DURING)].map((answer) => markupOf(answer)), markupOf(two, 0), markupOf(two, 1)]; // DAYNOTES-01 (2026-12-05): and a page whose day row holds notes and a what — so the block's two new rules are worn
-  assert.equal(markups.length, 11); // DAYNOTES-01 (2026-12-05): eleven — the page with a day row's two said lines; ten until then
+  const markups = [...[await COMING, await HERE, await liveOf(NO_VENDOR), await liveOf(STAY_ALONE), await liveOf(NO_BUDGET), await liveOf(NO_HOURS), await liveOf(SEVEN), await liveOf(TRIP, '2027-03-20'), await liveOf(LIVED.map((p) => (p.id === 'brunch-2027-03-04' && p.record !== undefined ? { ...p, record: { ...p.record, notes: 'sat by the harbor window', what: 'fixed the ferry timetable' } } : p)), DURING), await liveOf(LIVED.map((p) => (FOCUS_FOUR[p.id] === undefined ? p : { ...p, record: { ...(p.record ?? { outcome: 'done' as const }), what: FOCUS_FOUR[p.id] } })), DURING)].map((answer) => markupOf(answer)), markupOf(two, 0), markupOf(two, 1)]; // DAYNOTES-01 (2026-12-05): and a page whose day row holds notes and a what — so the block's two new rules are worn // FOCUS-01 (2026-12-06): and a page whose focus card holds four entries — so the fold's rules are worn
+  assert.equal(markups.length, 12); // DAYNOTES-01 (2026-12-05): eleven — the page with a day row's two said lines; ten until then // FOCUS-01 (2026-12-06): twelve — the page with four whats typed; eleven until then
   const worn = new Set<string>();
   const hooked = new Set<string>();
   for (const markup of markups) {
@@ -1300,7 +1303,7 @@ test('P2-V7 the view — the whole page, over every made-up page: its hooks are 
     }
     for (const cls of all.flatMap(classesOf)) worn.add(cls);
   }
-  assert.deepEqual([...hooked].sort(), ['data-live-day', 'data-live-pick', 'data-live-row', 'data-live-said', 'data-live-stop', 'data-live-stop-state', 'data-trip-post-section'], 'its hooks, all told'); // DAYNOTES-01 (2026-12-05): and data-live-said, on a day row's two said lines
+  assert.deepEqual([...hooked].sort(), ['data-live-day', 'data-live-pick', 'data-live-row', 'data-live-said', 'data-live-said-card', 'data-live-stop', 'data-live-stop-state', 'data-trip-post-section'], 'its hooks, all told'); // FOCUS-01 (2026-12-06): and data-live-said-card, each of the stop's two cards // DAYNOTES-01 (2026-12-05): and data-live-said, on a day row's two said lines
   // every class worn is ruled, and every class the live block rules is worn
   const css = code(GLOBALS);
   const port = css.slice(css.indexOf('.ts-post {'), css.indexOf('.ts-about {'));
@@ -1336,7 +1339,7 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   assert.deepEqual(closureOf([VIEW]).files.filter(isClient), ['src/components/trip/LiveStopJournal.tsx', 'src/components/trip/TripPostJournal.tsx', 'src/components/trip/TripPostTabs.tsx']);
   assert.match(view, /^import LiveStopJournal, \{ type LiveJournalDay, type LiveJournalWeek \} from '\.\/LiveStopJournal';$/m, 'the days: the component and two types');
   assert.ok(!specsOf(view, VIEW).includes('./TripPostJournal'), 'the typed days are reached through the live days alone, client to client');
-  assert.deepEqual([...new Set([...view.matchAll(/\b(data-live-[a-z-]+)=/g)].map((m) => m[1]))].sort(), ['data-live-pick', 'data-live-row', 'data-live-said', 'data-live-stop', 'data-live-stop-state']); // DAYNOTES-01 (2026-12-05): and data-live-said — the view's own hook for a said line
+  assert.deepEqual([...new Set([...view.matchAll(/\b(data-live-[a-z-]+)=/g)].map((m) => m[1]))].sort(), ['data-live-pick', 'data-live-row', 'data-live-said', 'data-live-said-card', 'data-live-stop', 'data-live-stop-state']); // FOCUS-01 (2026-12-06): and data-live-said-card // DAYNOTES-01 (2026-12-05): and data-live-said — the view's own hook for a said line
   const days = code(JOURNAL);
   assert.deepEqual([...new Set([...days.matchAll(/\b(data-live-[a-z-]+)[=\]]/g)].map((m) => m[1]))].sort(), ['data-live-day', 'data-live-pick']);
   assert.doesNotMatch(days, /data-trip-post/);
@@ -1417,6 +1420,7 @@ const LIVE_RULES = [
   '.ts-live-stop__why { margin: 10px 0 0; max-width: 660px; font-size: clamp(16px, 0.2vw + 15px, 17.5px); line-height: 1.65; color: var(--ts-fs-ink); text-wrap: pretty; }',
   '.ts-live-stop__said { margin: 12px 0 0; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; text-wrap: pretty; }', // DAYNOTES-01 (2026-12-05): a day row's two said lines, and their label
   '.ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }', '.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }', '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }', // BLOG-LIVE-01b (2026-12-06): the total's margin after the parts, and the spent line under a share row's sum, after the said label
+  '.ts-live .ts-live-said-entry { margin-top: 18px; }', '.ts-live .ts-live-said-entry__when { display: block; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ts-hero-violet-2); text-decoration: none; }', '.ts-live .ts-live-said-entry__text { margin: 4px 0 0; overflow-wrap: anywhere; }', '.ts-live .ts-live-said-more { margin-top: 18px; }', '.ts-live .ts-live-said-more > summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ts-hero-violet-2); }', // FOCUS-01 (2026-12-06): the stop's two cards — an entry, its line, its words, the fold and its summary — after the spent line's
   '.ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }',
   '.ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }',
   '.ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }',
@@ -1435,7 +1439,7 @@ test('P2-S1 the look: the live stop’s own block in globals.css, rule for rule 
   const block = liveBlock();
   const rules = rulesOf(block);
   assert.deepEqual(rules.map((rule) => `${rule.media === '' ? '' : `${rule.media} | `}${rule.selector} { ${rule.decls.join('; ')}; }`), LIVE_RULES);
-  assert.equal(rules.length, 25); const TOTAL_MARGIN = '.ts-live .ts-post-cost--own + .ts-post-total'; // DAYNOTES-01 (2026-12-05): 23 — the two said lines' rules; 21 until then // BLOG-LIVE-01b (2026-12-06): 25 — the two rules; 23 until then
+  assert.equal(rules.length, 30); const TOTAL_MARGIN = '.ts-live .ts-post-cost--own + .ts-post-total'; // DAYNOTES-01 (2026-12-05): 23 — the two said lines' rules; 21 until then // BLOG-LIVE-01b (2026-12-06): 25 — the two rules; 23 until then // FOCUS-01 (2026-12-06): 30 — the two cards' five; 25 until then
   for (const rule of rules) {
     for (const one of rule.selector.split(',')) assert.match(one.trim(), /^\.ts-live(?:[-_][\w-]*)?(?=$|[\s:.>])/, `${one.trim()}: begins with a class of its own`);
     for (const m of rule.selector.matchAll(/\.([A-Za-z][\w-]*)/g)) assert.match(m[1], rule.selector === TOTAL_MARGIN ? /^(?:ts-live|ts-post-cost--own|ts-post-total)$/ : /^ts-live(?:$|[-_])/, `${rule.selector}: .${m[1]} is the live stop’s`); // BLOG-LIVE-01b (2026-12-06): the total's margin rule names two of the port's classes behind the page's own — every other selector, the live stop's alone
@@ -1464,8 +1468,8 @@ test('P2-S1 the look: the live stop’s own block in globals.css, rule for rule 
   assert.ok(at < css.indexOf('\nbody {') && css.indexOf('\nbody {') < css.indexOf('.ts-post {'), 'among the base rules: above body, and so above the trip post’s port');
   assert.match(block.slice(block.lastIndexOf('@media')), /^@media \(prefers-reduced-motion: reduce\) \{\s*\.ts-live \.ts-live-pick__link \{[^{}]*\}\s*\}\s*$/, 'its last rule directly above body’s: comments between and nothing else');
   assert.doesNotMatch(css.slice(0, at) + css.slice(css.indexOf('\nbody {', at)), /\.ts-live/, 'no rule outside the block names one of its classes');
-  // the five rules that begin at the page's root class: each on an element that wears a class of the port too // BLOG-LIVE-01b (2026-12-06): five — the total's margin (on the port's total) and a share row's spent line (on a span that wears the port's sum class too) join; three until then
-  assert.deepEqual(rules.filter((rule) => rule.selector.startsWith('.ts-live ')).map((rule) => `${rule.media}|${rule.selector}`), ['|.ts-live .ts-live-chips', '|.ts-live .ts-post-cost--own + .ts-post-total', '|.ts-live .ts-live-split__spent', '|.ts-live .ts-live-pick__link', '|.ts-live .ts-live-read', '@media (hover: hover)|.ts-live .ts-live-pick__link:hover', '@media (prefers-reduced-motion: reduce)|.ts-live .ts-live-pick__link']); // BLOG-LIVE-01b (2026-12-06): the two new rules, in place after the said label's; the chips', the pick link's and the read's alone until then
+  // the rules that begin at the page's root class: the five that answer an element that wears a class of the port too, and FOCUS-01's five (2026-12-06), which all begin there — one of them on a paragraph that wears the port's text class // BLOG-LIVE-01b (2026-12-06): five — the total's margin (on the port's total) and a share row's spent line (on a span that wears the port's sum class too) join; three until then
+  assert.deepEqual(rules.filter((rule) => rule.selector.startsWith('.ts-live ')).map((rule) => `${rule.media}|${rule.selector}`), ['|.ts-live .ts-live-chips', '|.ts-live .ts-post-cost--own + .ts-post-total', '|.ts-live .ts-live-split__spent', '|.ts-live .ts-live-said-entry', '|.ts-live .ts-live-said-entry__when', '|.ts-live .ts-live-said-entry__text', '|.ts-live .ts-live-said-more', '|.ts-live .ts-live-said-more > summary', '|.ts-live .ts-live-pick__link', '|.ts-live .ts-live-read', '@media (hover: hover)|.ts-live .ts-live-pick__link:hover', '@media (prefers-reduced-motion: reduce)|.ts-live .ts-live-pick__link']); // BLOG-LIVE-01b (2026-12-06): the two new rules, in place after the said label's; the chips', the pick link's and the read's alone until then // FOCUS-01 (2026-12-06): the two cards' five, after the spent line's
   const said = comments(GLOBALS);
   assert.ok(said.includes('BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP\'S PAGE'), 'its header, dated');
   assert.ok(said.includes('Its seat: among the base rules, above body, beside BOX-01\'s'), 'which says its seat');

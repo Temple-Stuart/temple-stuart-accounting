@@ -227,7 +227,8 @@
    DAYNOTES-01 (Alex, 2026-12-05): and a day row's two said lines — how it went, what got done — each under its label (.ts-live-stop__said and its label).
    BLOG-LIVE-01b (Alex, 2026-12-06): and two for the costs: a 12px margin over the total where it follows a stop's own parts (.ts-live .ts-post-cost--own + .ts-post-total —
    the one rule that names two of the port's classes, behind the page's own root class, for elements that wear none of its own) and a share row's
-   spent line under its sum (.ts-live .ts-live-split__spent); and a day card's when-line may wrap, its state chip kept on one line. */
+   spent line under its sum (.ts-live .ts-live-split__spent); and a day card's when-line may wrap, its state chip kept on one line.
+   FOCUS-01 (Alex, 2026-12-06): and the stop's two cards under its day, The focus and The life — an entry (.ts-live-said-entry), its line a link to its day and its words as typed, and the fold that holds the rest (.ts-live-said-more). */
 .ts-live .ts-live-chips { clear: both; margin-top: 0; padding-top: 16px; }
 .ts-live-stops { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
 .ts-live-stop { padding: 20px 0; border-top: 1px solid var(--ts-fs-rule); }
@@ -241,6 +242,11 @@
 .ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
 .ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }
 .ts-live .ts-live-split__spent { display: block; margin-top: 2px; }
+.ts-live .ts-live-said-entry { margin-top: 18px; }
+.ts-live .ts-live-said-entry__when { display: block; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ts-hero-violet-2); text-decoration: none; }
+.ts-live .ts-live-said-entry__text { margin: 4px 0 0; overflow-wrap: anywhere; }
+.ts-live .ts-live-said-more { margin-top: 18px; }
+.ts-live .ts-live-said-more > summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ts-hero-violet-2); }
 .ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }
 .ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }
 .ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }
