@@ -135,7 +135,7 @@ async function sentBy(run: () => Promise<CellSave>): Promise<{ readonly save: Ce
 
 test('P1-W1 the migration: what VARCHAR(2000), nullable, and a CHECK that it is NULL or says something — notes’ CHECK, word for word; two statements — no default, no backfill, no index, no trigger; the newest migration, after PLANWHY-01’s', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.deepEqual(dirs.slice(-3, -1), ['20261204120000_why_01_plan_why', MIGRATION_DIR], 'one before the newest (SUMMARY-01 followed), after why_01_plan_why'); // SUMMARY-01 (2026-12-06): its migration, 20261206120000_summary_01_trip_stop_summaries, is the newest now — `dirs.slice(-2)`, 'the newest, after why_01_plan_why', until then
+  assert.deepEqual(dirs.slice(-4, -2), ['20261204120000_why_01_plan_why', MIGRATION_DIR], 'two before the newest (SUMMARY-01, then SUMMARY-02, followed), after why_01_plan_why'); // SUMMARY-02 (2026-12-06): its migration, 20261206130000_summary_02_why_checks, is the newest now — `dirs.slice(-3, -1)`, 'one before the newest (SUMMARY-01 followed), after why_01_plan_why', until then. SUMMARY-01 (2026-12-06): its migration, 20261206120000_summary_01_trip_stop_summaries, is the newest now — `dirs.slice(-2)`, 'the newest, after why_01_plan_why', until then
   const sql = code(MIGRATION);
   const statements = sql.split(';').map(flat).filter((s) => s !== '');
   assert.deepEqual(statements, [
@@ -475,7 +475,7 @@ test('P1-W12b the record form’s rule: seven fields — WHAT the last, its own 
 
 // ── PART 1 · W13 NOT THE BLOG (rule 10) ──────────────────────────────────────
 
-test('P1-W13 THE BLOG — WHAT and NOTES are among the twenty-one facts a row hands its page, and drawn on a day row’s card — and gathered from day rows into the stop’s two cards, never for a cost row (DAYNOTES-01, 2026-12-05, by the owner’s word: WHAT was not one of the nineteen, and liveStops.ts untouched, until then)', async () => { // FOCUS-01 (2026-12-06): the two cards gather them too; “drawn on a day row’s card alone” until then
+test('P1-W13 THE BLOG — WHAT and NOTES are among the twenty-one facts a row hands its page, and drawn on a day row’s card alone again, never for a cost row (DAYNOTES-01, 2026-12-05, by the owner’s word: WHAT was not one of the nineteen, and liveStops.ts untouched, until then)', async () => { // FOCUS-01 (2026-12-06): the two cards gather them too; “drawn on a day row’s card alone” until then // SUMMARY-02 (2026-12-06): FOCUS-01's two cards are gone — drawn on a day row's card alone again; “— and gathered from day rows into the stop’s two cards” until then
   assert.equal(LIVE_STOP_FACTS.length, 21); // DAYNOTES-01 (2026-12-05): 21 — 19 until then
   assert.deepEqual(LIVE_STOP_FACTS.slice(-2), ['notes', 'what']); // DAYNOTES-01 (2026-12-05): both among them, last — neither until then
   assert.equal(linesOf(LIVE).length, 555, 'its lines — the two facts handed'); // DAYNOTES-01 (2026-12-05): 553 — 548, as they were, until then // HOME-LIVE-02 (2026-12-06): 555 — a cost row's paidCents and its doc; 553 until then
@@ -499,9 +499,9 @@ test('P1-W13 THE BLOG — WHAT and NOTES are among the twenty-one facts a row ha
   assert.equal(brunch.length >= 1, true, 'the row was handed over');
   for (const row of handed) assert.deepEqual(Object.keys(row).sort(), [...LIVE_STOP_FACTS, ...LIVE_STOP_SAID].sort(), 'its facts and the three it says'); // DAYNOTES-01 (2026-12-05): the what among the facts — '… — no what' until then
   assert.ok(brunch.every((r) => r.what === WHAT_LINE), 'the day row hands its what'); // DAYNOTES-01 (2026-12-05): handed now — 'the what is nowhere in the public answer' until then
-  const markup = renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null }));
-  assert.equal(count(markup, WHAT_LINE), 2, 'drawn twice: on its day row’s card and in The focus'); // DAYNOTES-01 (2026-12-05) // FOCUS-01 (2026-12-06): the stop's focus card gathers it from its day row; drawn once until then
-  assert.ok(markup.includes(`<p class="ts-post-card__text ts-live-said-entry__text">${WHAT_LINE}</p>`) && markup.includes('data-live-said-card="focus"'), 'in The focus, as typed'); // FOCUS-01 (2026-12-06)
+  const markup = renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+  assert.equal(count(markup, WHAT_LINE), 1, 'drawn once: on its day row’s card alone'); // DAYNOTES-01 (2026-12-05) // FOCUS-01 (2026-12-06): the stop's focus card gathers it from its day row; drawn once until then // SUMMARY-02 (2026-12-06): drawn once again — FOCUS-01's focus card is gone; 2, 'drawn twice: on its day row’s card and in The focus', until then
+  assert.ok(!markup.includes('ts-live-said-entry') && !markup.includes('data-live-said-card'), 'no card gathers it'); // FOCUS-01 (2026-12-06) // SUMMARY-02 (2026-12-06): the focus card that drew it as typed is gone — the stop's cards are its published summaries (summary02.test.ts); 'in The focus, as typed' until then
   assert.ok(markup.includes(`<p class="ts-live-stop__said" data-live-said="what"><span class="ts-live-stop__said-label">${LIVE_WHAT_LABEL}</span>${WHAT_LINE}</p>`), 'on its day row’s card, under its label'); // DAYNOTES-01 (2026-12-05)
 });
 

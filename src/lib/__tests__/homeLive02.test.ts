@@ -128,21 +128,30 @@ test('R1 each cost row carries what it paid, by the one function: its amount onc
   assert.deepEqual(srcFiles().filter((file) => /\bpaidOf\b/.test(code(file))), [], 'paidOf: no code names it');
 });
 
-test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — and the recorded stop’s cost rows and total say what they said', async () => {
+test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — less the stay’s own WHY under the title (SUMMARY-02) — and the recorded stop’s cost rows and total say what they said', async () => {
   const MAIN: Readonly<Record<string, readonly [string, number]>> = PAGES_ON_MAIN;
+  let putBack = 0;
   for (const [name, answer] of FIVE) {
     const a = await answer;
-    const page = renderToStaticMarkup(React.createElement(LiveStopView, { stop: a.stops[0], readAt: a.readAt, around: liveStopsAround(TYPED, a.stops, 0), image: null }));
-    assert.deepEqual([sha(page), page.length], MAIN[name], `${name}: the page as main drew it`);
+    const page = renderToStaticMarkup(React.createElement(LiveStopView, { stop: a.stops[0], readAt: a.readAt, around: liveStopsAround(TYPED, a.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+    // SUMMARY-02 (2026-12-06): the line under the title is the stop's published why, and none is published here — main drew the stay's own WHY (stop.line) there. Put back where main drew it, the page is main's, byte for byte; `[sha(page), page.length]`, 'the page as main drew it', until then
+    assert.equal(page.includes('ts-post__dek'), false, `${name}: no line under the title`);
+    assert.equal(count(page, '</h1>'), 1, `${name}: one title`);
+    const [head, tail] = page.split('</h1>');
+    const line = a.stops[0].line;
+    if (line !== null) putBack += 1;
+    const asMain = line === null ? page : `${head}</h1>${renderToStaticMarkup(React.createElement('p', { className: 'ts-post__dek' }, line))}${tail}`;
+    assert.deepEqual([sha(asMain), asMain.length], MAIN[name], `${name}: the page as main drew it, the stay's WHY put back`);
   }
+  assert.equal(putBack, 5, 'each of the five held a WHY of its stay, which the page no longer draws'); // SUMMARY-02 (2026-12-06)
   const stop = onlyStop(await RECORDED);
   assert.deepEqual(stop.costs.map((cost) => liveCostWords(cost).amount), ['$431.50', '$332.75', '$13.75', '$60.00', '$15.00']);
   assert.deepEqual(liveTotalWords(stop), { label: 'Budget for the whole stop', note: '12 places + 5 bookings · spent so far $805.77', amount: '$1,052.00' });
 });
 
-test('R3 the kept answer’s key is live-stops-4 — an answer kept under live-stops-3 holds no paidCents — and no code names the old key', () => {
+test('R3 the kept answer’s key is live-stops-5 (SUMMARY-02, 2026-12-06; live-stops-4 until then) — an answer kept under live-stops-3 holds no paidCents — and no code names live-stops-3', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-4';"), 1);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-5';"), 1); // SUMMARY-02 (2026-12-06): 'live-stops-5' — the answer carries the published summaries; 'live-stops-4' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("HOME-LIVE-02 (2026-12-06): 'live-stops-3' until a cost row gained what it paid; an answer kept under that key holds none."), 'the doc says why, dated');
   assert.deepEqual(srcFiles().filter((file) => code(file).includes('live-stops-3')), [], 'no code names live-stops-3');

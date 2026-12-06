@@ -228,7 +228,7 @@
    BLOG-LIVE-01b (Alex, 2026-12-06): and two for the costs: a 12px margin over the total where it follows a stop's own parts (.ts-live .ts-post-cost--own + .ts-post-total —
    the one rule that names two of the port's classes, behind the page's own root class, for elements that wear none of its own) and a share row's
    spent line under its sum (.ts-live .ts-live-split__spent); and a day card's when-line may wrap, its state chip kept on one line.
-   FOCUS-01 (Alex, 2026-12-06): and the stop's two cards under its day, The focus and The life — an entry (.ts-live-said-entry), its line a link to its day and its words as typed, and the fold that holds the rest (.ts-live-said-more). */
+   SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone. */
 .ts-live .ts-live-chips { clear: both; margin-top: 0; padding-top: 16px; }
 .ts-live-stops { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
 .ts-live-stop { padding: 20px 0; border-top: 1px solid var(--ts-fs-rule); }
@@ -242,11 +242,19 @@
 .ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
 .ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }
 .ts-live .ts-live-split__spent { display: block; margin-top: 2px; }
-.ts-live .ts-live-said-entry { margin-top: 18px; }
-.ts-live .ts-live-said-entry__when { display: block; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ts-hero-violet-2); text-decoration: none; }
-.ts-live .ts-live-said-entry__text { margin: 4px 0 0; overflow-wrap: anywhere; }
-.ts-live .ts-live-said-more { margin-top: 18px; }
-.ts-live .ts-live-said-more > summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ts-hero-violet-2); }
+.ts-live .ts-live-summary { margin-top: clamp(20px, 2.4vw, 32px); padding: 18px 20px 20px; border: 1.5px dashed var(--ts-hero-violet-2); border-radius: 14px; background-color: var(--ts-ps-wash); }
+.ts-live .ts-live-summary__note { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-hero-violet-2); }
+.ts-live .ts-live-summary__row { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ts-fs-rule); }
+.ts-live .ts-live-summary__label { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
+.ts-live .ts-live-summary__sums { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--ts-fs-ink); }
+.ts-live .ts-live-summary__state { margin: 2px 0 0; font-family: var(--font-mono); font-size: 12px; line-height: 1.4; color: var(--ts-fs-ink-soft); }
+.ts-live .ts-live-summary__box { display: block; box-sizing: border-box; width: 100%; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--ts-fs-chip-line); border-radius: 8px; background-color: rgb(var(--ts-fs-white)); font: inherit; font-size: 15px; line-height: 1.5; color: var(--ts-fs-ink); }
+.ts-live .ts-live-summary__box--text { resize: vertical; }
+.ts-live .ts-live-summary__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ts-live .ts-live-summary__button { min-height: 36px; padding: 6px 16px; border: 1px solid var(--ts-hero-violet-2); border-radius: 999px; background-color: transparent; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ts-hero-violet-2); cursor: pointer; }
+.ts-live .ts-live-summary__button--primary { background-color: var(--ts-hero-violet-2); color: rgb(var(--ts-fs-white)); }
+.ts-live .ts-live-summary__button:disabled { opacity: 0.45; cursor: not-allowed; }
+.ts-live .ts-live-summary__said { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: rgb(var(--ts-red)); overflow-wrap: anywhere; }
 .ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }
 .ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }
 .ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }

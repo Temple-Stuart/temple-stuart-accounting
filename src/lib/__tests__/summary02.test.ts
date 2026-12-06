@@ -1,0 +1,537 @@
+/**
+ * SUMMARY-02 (Alex, 2026-12-06) — a live stop's summaries on its page: the owner's panel, the published words.
+ *
+ * THE MIGRATION (prisma/migrations/20261206130000_summary_02_why_checks): two CHECKs for a why — its texts never blank, its published
+ * text with its instant — byte for byte; schema.prisma does not change.
+ * THE READ (src/lib/stopSummaryRead.ts readPublishedSummaries): one query of the owner's PUBLISHED rows — stop_id, kind, title, text —
+ * answered by stop id, { why, focus, life }; a stop with none published is absent; a draft never reaches it.
+ * THE LOADER (src/lib/liveStopsLoad.ts): the one kept read reads both for adminUserId(), under the key 'live-stops-5'.
+ * THE PAGE (src/app/my-trip/[id]/page.tsx): liveEntryOf hands the found stop's summaries over, or all three null; the mount passes
+ * them; no other line of the page moves.
+ * THE VIEW (src/components/trip/LiveStopView.tsx): the line under the title is the published why — never the stay's own WHY; the
+ * published focus and life are the routine section's pair, as the typed page draws its own cards, focus first; the section stands when
+ * a part has hours or a card is published, the bar's card only when a part has hours; the panel sits under the head.
+ * THE PANEL (src/components/trip/StopSummaryPanel.tsx): client-only; GET with redirect 'manual'; only a 200 JSON draws it, a 5xx
+ * draws its message, anything else nothing; Write and Publish, their bodies; every refusal its own words, by the owner's ruling.
+ * THE LOOK (src/app/globals.css) and THE WORDS (src/lib/liveStopWords.ts): FOCUS-01's five rules and three words gone; the panel's
+ * thirteen rules and its words, each typed once.
+ *
+ * Driven through the shared fixture (liveStopFixture.ts) — the sheet the Time sheet's own answer function builds over a stand-in client —
+ * and the view rendered with renderToStaticMarkup; the read run over a stand-in table; the panel's request run over a stand-in fetch;
+ * sources read with comments stripped (TEST-TRUTH-01). No database, no request, no clock. Made-up everything: places, owners, words.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { code, comments, rejoin } from '../sourceText';
+import type { LiveStopsAnswer } from '../liveStops';
+import { readPublishedSummaries, StopSummaryReadError, type PublishedSummary, type PublishedWords } from '../stopSummaryRead';
+import * as LIVE_WORDS from '../liveStopWords';
+import {
+  LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SUMMARY_NOTE, LIVE_SUMMARY_NOT_PUBLISHED, LIVE_SUMMARY_PUBLISH, LIVE_SUMMARY_REWRITE, LIVE_SUMMARY_SIGNED_OUT,
+  LIVE_SUMMARY_SUMS_UP, LIVE_SUMMARY_TEXT_BOX, LIVE_SUMMARY_TITLE_BOX, LIVE_SUMMARY_UNREACHED, LIVE_SUMMARY_WHY_LABEL, LIVE_SUMMARY_WRITE,
+  liveReadDay, liveStopsAround, liveSummaryCountWords, liveSummaryDraftWords, liveSummaryNoWords, liveSummaryPublishedWords,
+} from '../liveStopWords';
+import { dayWords } from '../experienceWords';
+import LiveStopView, { LIVE_SECTION_IDS } from '@/components/trip/LiveStopView';
+import StopSummaryPanel, {
+  PANEL_KINDS, SUMMARY_ROUTE, SummaryPanelView, panelOf, publishInit, send, summaryReadInit, summaryReadUrl, writeAnswerOf, writeInit,
+  type PanelRows, type Reply,
+} from '@/components/trip/StopSummaryPanel';
+import { FLIGHT, OWNER, STAY, THREE_DAYS, TYPED, dayPlans, liveOf, onlyStop, type Plan } from './liveStopFixture';
+
+Object.assign(globalThis, { React });
+
+const MIGRATION = 'prisma/migrations/20261206130000_summary_02_why_checks/migration.sql';
+const SCHEMA = 'prisma/schema.prisma';
+const READ = 'src/lib/stopSummaryRead.ts';
+const LOAD = 'src/lib/liveStopsLoad.ts';
+const LIVE_READ = 'src/lib/liveStopsRead.ts';
+const PAGE = 'src/app/my-trip/[id]/page.tsx';
+const VIEW = 'src/components/trip/LiveStopView.tsx';
+const TYPED_VIEW = 'src/components/trip/TripPostView.tsx';
+const PANEL = 'src/components/trip/StopSummaryPanel.tsx';
+const WORDS = 'src/lib/liveStopWords.ts';
+const GLOBALS = 'src/app/globals.css';
+const ROUTE = 'src/app/api/operations/stop-summary/route.ts';
+
+const count = (hay: string, needle: string): number => hay.split(needle).length - 1;
+const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
+const whole = (file: string): string => rejoin(code(file), comments(file));
+/** Every .ts and .tsx file under src, tests aside. */
+const srcFiles = (dir = 'src'): string[] => readdirSync(join(process.cwd(), dir)).flatMap((name) => {
+  const path = `${dir}/${name}`;
+  return statSync(join(process.cwd(), path)).isDirectory() ? (name === '__tests__' ? [] : srcFiles(path)) : /\.tsx?$/.test(name) ? [path] : [];
+});
+/** Text written as React writes a text child. */
+const esc = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+/** The element that opens at `at`, whole: its tag counted open and shut to its own close. */
+const elementAt = (html: string, at: number, tag: string): string => {
+  let depth = 0;
+  const re = new RegExp(`<${tag}[\\s>]|</${tag}>`, 'g');
+  re.lastIndex = at;
+  for (let m = re.exec(html); m !== null; m = re.exec(html)) {
+    depth += m[0].startsWith('</') ? -1 : 1;
+    if (depth === 0) return html.slice(at, m.index + m[0].length);
+  }
+  return assert.fail(`<${tag}> at ${at} is never shut`);
+};
+
+// ── THE MADE-UP STOP: Port Lark, read on 2027-03-07 ───────────────────────────────────────────────────────────────────────────────
+
+const READ_ON = '2027-03-07';
+/** The stay's own WHY — the line under the title until SUMMARY-02. */
+const STAY_WHY = 'a bunk by the harbor wall';
+/** The flight in and the stay, each with a record that holds notes and a what: a cost row's words, drawn nowhere. */
+const COST_SAID = ['qqair-notes the seat rattled', 'qqair-what drafted the week', 'qqbunk-notes thin walls', 'qqbunk-what fixed the router'];
+const AIR: Plan = { ...FLIGHT, record: { outcome: 'done', cents: 43150, notes: COST_SAID[0], what: COST_SAID[1] } };
+const BUNK: Plan = { ...STAY, record: { outcome: 'done', cents: 36000, notes: COST_SAID[2], what: COST_SAID[3] } };
+const SWIM: Plan = { id: 'swim', kind: 'Sea Swim', account: '9960', day: '2027-03-05', start: '07:00', minutes: 60, dollars: 5, record: { outcome: 'done', what: 'mapped the cove', notes: 'cold but clear' } };
+/** Day rows with words, and two cost rows with words of their own. */
+const SAID = liveOf([AIR, BUNK, SWIM, ...THREE_DAYS.flatMap(dayPlans)], READ_ON);
+/** The stay and one visit at a clock with no end: the stop's one part has no hours. */
+const DOCK: Plan = { id: 'dock', kind: 'Dock Visit', account: '9960', day: '2027-03-05', start: '10:00', minutes: null, dollars: 5 };
+const NO_HOURS = liveOf([STAY, DOCK], READ_ON);
+
+const NOTHING: PublishedSummary = { why: null, focus: null, life: null };
+const WHY = 'Came for the cove and the ferry; planned the mornings around the water.';
+const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'Four mornings at the  harbor desk, and the app shipped.' }; // two spaces: as published
+const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'A swim before the ferry, tea after it, every day.' };
+const ALL: PublishedSummary = { why: WHY, focus: FOCUS, life: LIFE };
+
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary }));
+const cardHtml = (key: 'focus' | 'life', label: string, words: PublishedWords): string => `<div class="ts-post-card" data-live-summary="${key}"><p class="ts-post-card__label">${label}</p><p class="ts-post-card__title">${esc(words.title)}</p><p class="ts-post-card__text">${esc(words.text)}</p></div>`;
+const routineOf = (page: string): string | null => {
+  const at = page.indexOf(`<section id="${LIVE_SECTION_IDS.routine}"`);
+  return at === -1 ? null : elementAt(page, at, 'section');
+};
+
+// ── M · THE MIGRATION ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('M1 the migration holds the two CHECKs for a why, byte for byte, and nothing else; it is the newest, after SUMMARY-01’s', () => {
+  const sql = code(MIGRATION);
+  const statements = sql.split(';').map((part) => part.replace(/\s+/g, ' ').trim()).filter((part) => part !== '');
+  assert.deepEqual(statements, [
+    'ALTER TABLE "trip_stop_summaries" ADD CONSTRAINT "trip_stop_summaries_why_text" CHECK ("kind" <> \'why\' OR (("draft_text" IS NULL OR length(btrim("draft_text")) > 0) AND ("text" IS NULL OR length(btrim("text")) > 0)))',
+    'ALTER TABLE "trip_stop_summaries" ADD CONSTRAINT "trip_stop_summaries_why_published_at" CHECK ("kind" <> \'why\' OR "text" IS NULL OR "published_at" IS NOT NULL)',
+  ]);
+  assert.ok(sql.includes('  CHECK ("kind" <> \'why\' OR (("draft_text" IS NULL OR length(btrim("draft_text")) > 0) AND ("text" IS NULL OR length(btrim("text")) > 0)));\n'), 'the first CHECK, byte for byte');
+  assert.ok(sql.includes('  CHECK ("kind" <> \'why\' OR "text" IS NULL OR "published_at" IS NOT NULL);'), 'the second, byte for byte');
+  const dirs = readdirSync(join(process.cwd(), 'prisma/migrations')).filter((name) => /^\d{14}_/.test(name)).sort();
+  assert.deepEqual(dirs.slice(-2), ['20261206120000_summary_01_trip_stop_summaries', '20261206130000_summary_02_why_checks'], 'the newest, after SUMMARY-01’s');
+  assert.match(comments(MIGRATION), /schema\.prisma does not change: Prisma holds no CHECK\./);
+});
+
+test('M2 schema.prisma is what main (f2b353f0) holds — no line of it moves', () => {
+  assert.deepEqual([code(SCHEMA).length, sha256(code(SCHEMA))], [219703, '3cbd6c2000c46f70297f0cd37c1e64313d5db2371fb872b695339fd92d17eb50']);
+});
+
+// ── R · THE READ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type Row = { user_id: string; stop_id: string; kind: string; title: string | null; text: string | null; published_at: Date | null; draft_title: string | null; draft_text: string | null };
+const OTHER = 'owner-made-up-2';
+const AT = new Date('2027-03-06T09:30:00.000Z');
+const row = (user: string, stop: string, kind: string, words: { title?: string | null; text?: string | null; draft?: string | null; published?: boolean }): Row => ({
+  user_id: user, stop_id: stop, kind, title: words.title ?? null, text: words.text ?? null, published_at: words.published === true ? AT : null, draft_title: null, draft_text: words.draft ?? null,
+});
+const TABLE: readonly Row[] = [
+  row(OWNER, 'port-lark-2027-03', 'why', { text: WHY, published: true }),
+  row(OWNER, 'port-lark-2027-03', 'focus', { title: FOCUS.title, text: FOCUS.text, published: true, draft: 'a newer focus, not published' }),
+  row(OWNER, 'port-lark-2027-03', 'life', { draft: 'a life drafted, never published' }),
+  row(OWNER, 'salt-flats-2027-04', 'life', { title: LIFE.title, text: LIFE.text, published: true }),
+  row(OWNER, 'reef-end-2027-05', 'why', { draft: 'a why drafted, never published' }),
+  row(OTHER, 'port-lark-2027-03', 'focus', { title: 'another owner', text: 'another owner’s focus', published: true }),
+];
+/** A stand-in for the one table: it keeps each call, and answers findMany by its where and its select, as Prisma would. */
+const tableOf = (rows: readonly Row[]) => {
+  const calls: unknown[] = [];
+  const findMany = async (args: { where: Record<string, unknown>; select: Record<string, true> }) => {
+    calls.push(args);
+    const kept = rows.filter((r) => Object.entries(args.where).every(([key, want]) => {
+      const have = (r as Record<string, unknown>)[key];
+      if (typeof want === 'object' && want !== null && 'not' in want) return have !== (want as { not: unknown }).not;
+      return have === want;
+    }));
+    return kept.map((r) => Object.fromEntries(Object.keys(args.select).map((key) => [key, (r as Record<string, unknown>)[key]])));
+  };
+  return { db: { trip_stop_summaries: { findMany } } as unknown as Parameters<typeof readPublishedSummaries>[0], calls };
+};
+
+test('R1 one query: the owner’s rows that are published, and of each its stop, its kind, its title and its text — no draft column', async () => {
+  const { db, calls } = tableOf(TABLE);
+  await readPublishedSummaries(db, OWNER);
+  assert.deepEqual(calls, [{ where: { user_id: OWNER, published_at: { not: null } }, select: { stop_id: true, kind: true, title: true, text: true } }]);
+  const src = code(READ);
+  assert.equal(count(src, 'findMany('), 1, 'one query');
+  assert.doesNotMatch(src, /draft_|findFirst|findUnique|\$queryRaw|update|create|delete|upsert/, 'no draft column, no other read, no write');
+});
+
+test('R2 answered by stop id: { why, focus, life }, each null until published; a stop with none published is absent; no draft and no other owner’s row reaches it', async () => {
+  const { db } = tableOf(TABLE);
+  const read = await readPublishedSummaries(db, OWNER);
+  assert.deepEqual(read, {
+    'port-lark-2027-03': { why: WHY, focus: FOCUS, life: null },
+    'salt-flats-2027-04': { why: null, focus: null, life: LIFE },
+  });
+  const said = JSON.stringify(read);
+  for (const never of ['a newer focus, not published', 'a life drafted, never published', 'a why drafted, never published', 'another owner']) assert.equal(said.includes(never), false, `${never}: not read`);
+  assert.deepEqual(await readPublishedSummaries(tableOf([]).db, OWNER), {}, 'nothing published: an empty answer');
+});
+
+test('R3 a published row the table should never hold is refused by name — a kind not one of the three, no text, a focus or a life with no title', async () => {
+  const refused = async (bad: Row, words: string): Promise<void> => {
+    await assert.rejects(readPublishedSummaries(tableOf([bad]).db, OWNER), (error: unknown) => error instanceof StopSummaryReadError && error.message === words);
+  };
+  await refused(row(OWNER, 'port-lark-2027-03', 'mood', { title: 't', text: 'x', published: true }), 'readPublishedSummaries: the stop port-lark-2027-03 holds a published row of kind "mood" — not focus, life or why');
+  await refused(row(OWNER, 'port-lark-2027-03', 'why', { published: true }), "readPublishedSummaries: the stop port-lark-2027-03's published why holds no text");
+  await refused(row(OWNER, 'port-lark-2027-03', 'focus', { text: 'x', published: true }), "readPublishedSummaries: the stop port-lark-2027-03's published focus holds no title");
+  await refused(row(OWNER, 'port-lark-2027-03', 'life', { text: 'x', published: true }), "readPublishedSummaries: the stop port-lark-2027-03's published life holds no title");
+});
+
+// ── L · THE LOADER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('L1 the kept answer’s key is live-stops-5 — the answer carries the published summaries — and its comment says why, dated', () => {
+  const load = code(LOAD);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-5';"), 1);
+  assert.equal(count(load, "'live-stops-"), 1, 'one key');
+  assert.ok(whole(LOAD).includes("SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none."));
+});
+
+test('L2 the one kept read reads both for the one owner — the live stops and the published summaries, for adminUserId() — and answers the live answer and `summaries`; readLiveStops is as main holds it', () => {
+  const load = code(LOAD);
+  assert.ok(load.includes("import { readPublishedSummaries, type PublishedSummaries } from './stopSummaryRead';"));
+  assert.ok(load.includes('export type LiveStopsLoaded = LiveStopsAnswer & { summaries: PublishedSummaries };'));
+  assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsLoaded> => {\n  const ownerId = adminUserId();\n  const [live, summaries] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId)]);\n  return { ...live, summaries };\n}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'both reads, one owner id, inside the one kept read');
+  assert.deepEqual([count(load, 'adminUserId()'), count(load, 'readPublishedSummaries('), count(load, 'readLiveStops(')], [1, 1, 1]);
+  assert.ok(load.includes('export function loadLiveStops(): Promise<LiveStopsLoaded> {\n  return kept();\n}'), 'it takes nothing');
+  assert.deepEqual([code(LIVE_READ).length, sha256(code(LIVE_READ))], [2018, '2b019b5e39355aa5ebf33037e391242045108b4454ff5e038ef6859531bf3a9b'], 'liveStopsRead.ts as main (f2b353f0) holds it');
+  assert.deepEqual(srcFiles().filter((file) => code(file).includes('readPublishedSummaries(')).sort(), [LOAD, READ].sort(), 'the loader alone calls it — the route reads its own rows');
+});
+
+// ── P · THE PAGE ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('P1 liveEntryOf hands the found stop’s summaries over — the entry under its own id, or all three null — and the mount passes them as `summary`', () => {
+  const page = code(PAGE);
+  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };'), 1, 'its own key, never a name every object answers to — or all three null');
+  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary }> {'), 1, 'its type');
+  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1, 'handed to the view');
+  assert.equal(count(page, "import type { PublishedSummary } from '@/lib/stopSummaryRead';"), 1);
+});
+
+test('P2 no other line of the page moves: 112 lines; only :12, :66, :68, :74 and :107 changed, every other line as main (f2b353f0) holds it — its metadata among them', () => {
+  const lines = whole(PAGE).split('\n');
+  assert.equal(lines.length, 113, '112 lines and the last newline');
+  const others = lines.filter((_, i) => ![11, 65, 67, 73, 106].includes(i)).join('\n');
+  assert.deepEqual([others.length, sha256(others)], [6895, '0e6f015dad6d306772c4f7c72771076f6e2ed8c53c8a91c478e9ad0dc140f1d4']);
+  assert.ok(lines[11].endsWith('// SUMMARY-02 (2026-12-06): a live stop\'s published summaries — on this line, so no line below moves'));
+});
+
+// ── V · THE VIEW ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('V1 the line under the title is the published why — never the stay’s own WHY, which is drawn nowhere on the page', async () => {
+  const answer = await SAID;
+  assert.equal(onlyStop(answer).line, STAY_WHY, 'the reader still hands the stay’s WHY (liveStops.ts sets `line: stay.why`) — left as it is');
+  const page = pageOf(answer, ALL);
+  assert.ok(page.includes(`</h1><p class="ts-post__dek">${esc(WHY)}</p><p class="ts-post__meta">`), 'the published why, under the title');
+  assert.equal(count(page, 'ts-post__dek'), 1);
+  for (const summary of [ALL, NOTHING]) assert.equal(pageOf(answer, summary).includes(STAY_WHY), false, 'the stay’s WHY: nowhere');
+  const view = code(VIEW);
+  assert.doesNotMatch(view, /\bstop\.line\b/, 'the view reads no stop.line');
+  assert.ok(view.includes('{summary.why !== null && <p className="ts-post__dek">{summary.why}</p>}'));
+});
+
+test('V2 no line under the title when no why is published — whatever else is', async () => {
+  const answer = await SAID;
+  for (const summary of [NOTHING, { why: null, focus: FOCUS, life: LIFE }]) {
+    const page = pageOf(answer, summary);
+    assert.equal(page.includes('ts-post__dek'), false, 'no line');
+    assert.ok(page.includes('</h1><p class="ts-post__meta">'), 'the title, then its meta');
+  }
+});
+
+test('V3 the published focus and life: one pair, focus first, each the typed page’s own routine card with its hook — byte for byte', async () => {
+  const page = pageOf(await SAID, ALL);
+  assert.equal(count(page, '<div class="ts-post-pair">'), 1);
+  assert.ok(page.includes(`<div class="ts-post-pair">${cardHtml('focus', LIVE_FOCUS_LABEL, FOCUS)}${cardHtml('life', LIVE_LIFE_LABEL, LIFE)}</div>`), 'focus first, each whole');
+  assert.ok(page.includes('<p class="ts-post-card__text">Four mornings at the  harbor desk, and the app shipped.</p>'), 'two spaces kept: as published');
+  const typed = code(TYPED_VIEW);
+  const view = code(VIEW);
+  const typedCard = '<div key={card.label} className="ts-post-card"><p className="ts-post-card__label">{card.label}</p><p className="ts-post-card__title">{card.title}</p><p className="ts-post-card__text">{card.text}</p></div>';
+  const liveCard = '<div key={card.kind} className="ts-post-card" data-live-summary={card.kind}><p className="ts-post-card__label">{card.label}</p><p className="ts-post-card__title">{card.words.title}</p><p className="ts-post-card__text">{card.words.text}</p></div>';
+  assert.equal(count(typed, `<div className="ts-post-pair">\n                {post.routine.cards.map((card) => ${typedCard})}`), 1, 'the typed page’s routine card');
+  assert.equal(count(view, `<div className="ts-post-pair">\n                  {summaryCards.map((card) => ${liveCard})}`), 1, 'the live page’s: the same card, its key the kind, its hook, its words the published ones');
+  assert.deepEqual(drawnOf(pageOf(await SAID, { why: null, focus: null, life: LIFE })), ['life']);
+  assert.deepEqual(drawnOf(pageOf(await SAID, { why: WHY, focus: FOCUS, life: null })), ['focus']);
+  assert.equal(pageOf(await SAID, { why: WHY, focus: null, life: null }).includes('ts-post-pair'), false, 'a why alone: no pair');
+});
+const drawnOf = (page: string): string[] => [...page.matchAll(/data-live-summary="(\w+)"/g)].map((m) => m[1]);
+
+test('V4 the routine section stands when a part has hours OR a card is published; the bar’s card only when a part has hours', async () => {
+  // hours, nothing published: the bar's card alone
+  const hours = routineOf(pageOf(await SAID, NOTHING));
+  assert.ok(hours !== null && hours.includes('<div class="ts-post-bar"') && !hours.includes('ts-post-pair'), 'hours: the bar’s card, no pair');
+  // hours and the cards: the bar's card, then the pair
+  const both = routineOf(pageOf(await SAID, ALL));
+  assert.ok(both !== null && both.indexOf('<div class="ts-post-bar"') < both.indexOf('<div class="ts-post-pair">'), 'the bar’s card, then the pair');
+  // no hours, nothing published: no section, and no tab for it
+  const stop = onlyStop(await NO_HOURS);
+  assert.deepEqual(stop.parts.map((part) => [part.kind, part.minutes]), [['Dock Visit', 0]], 'one part, and it has no hours');
+  const bare = pageOf(await NO_HOURS, NOTHING);
+  assert.equal(routineOf(bare), null, 'no section');
+  assert.equal(bare.includes(`href="#${LIVE_SECTION_IDS.routine}"`), false, 'no tab');
+  // no hours, a card published: the section, its pair alone
+  for (const summary of [ALL, { why: null, focus: null, life: LIFE }]) {
+    const page = pageOf(await NO_HOURS, summary);
+    const routine = routineOf(page);
+    assert.ok(routine !== null, 'the section stands');
+    assert.ok(page.includes(`href="#${LIVE_SECTION_IDS.routine}"`), 'and its tab');
+    assert.equal(routine.includes('ts-post-bar'), false, 'no bar’s card');
+    assert.ok(routine.endsWith(`<div class="ts-post-stack"><div class="ts-post-pair">${drawnOf(routine).map((key) => cardHtml(key as 'focus' | 'life', key === 'focus' ? LIVE_FOCUS_LABEL : LIVE_LIFE_LABEL, key === 'focus' ? FOCUS : LIFE)).join('')}</div></div></section>`), 'the pair alone');
+  }
+  const view = code(VIEW);
+  assert.ok(view.includes("(key !== 'routine' || hasHours || summaryCards.length > 0)"), 'the rule, by source');
+  assert.ok(view.includes('const hasHours = stop.parts.some((part) => part.minutes > 0);'));
+});
+
+test('V5 no raw entry, no fold, no cost row’s notes: the rows’ words stay on their day cards; a cost row’s are drawn nowhere', async () => {
+  const answer = await SAID;
+  const page = pageOf(answer, ALL);
+  for (const gone of ['ts-live-said-', 'data-live-said-card', '<details', 'Show all']) assert.equal(count(page, gone), 0, `${gone}: none`);
+  for (const said of COST_SAID) assert.equal(page.includes(said.split(' ')[0]), false, `${said.split(' ')[0]}: nowhere`);
+  for (const said of ['mapped the cove', 'cold but clear']) assert.equal(count(page, said), 1, `${said}: once — on its day card`);
+  const stop = onlyStop(answer);
+  assert.ok(stop.costs.some((cost) => cost.row.notes === COST_SAID[0]) && stop.costs.some((cost) => cost.row.what === COST_SAID[3]), 'the cost rows hold them');
+});
+
+test('V6 a published why, title or text that looks like markup is drawn as text — a text child, never HTML', async () => {
+  const markup: PublishedSummary = { why: '<i>why</i> & so', focus: { title: '<b>bold</b> title', text: 'R&amp;D <script>x</script>' }, life: null };
+  const page = pageOf(await SAID, markup);
+  assert.ok(page.includes('<p class="ts-post__dek">&lt;i&gt;why&lt;/i&gt; &amp; so</p>'));
+  assert.ok(page.includes('<p class="ts-post-card__title">&lt;b&gt;bold&lt;/b&gt; title</p><p class="ts-post-card__text">R&amp;amp;D &lt;script&gt;x&lt;/script&gt;</p>'));
+  assert.equal(count(page, '<script'), 0);
+  assert.equal(count(page, '<b>bold'), 0);
+  assert.doesNotMatch(code(VIEW), /dangerouslySetInnerHTML|innerHTML/, 'the view sets no HTML');
+});
+
+test('V7 the owner’s panel stands after the head and its photo, before the figures — handed the stop’s id — and the page kept for everyone holds none of it', async () => {
+  const view = code(VIEW);
+  assert.ok(view.includes('          )}\n        </div>\n        <StopSummaryPanel stopId={stop.id} />\n        <div className="ts-post-tiles">'), 'after the hero, before the tiles');
+  assert.equal(count(view, '<StopSummaryPanel '), 1);
+  assert.ok(view.includes("import StopSummaryPanel from './StopSummaryPanel';"));
+  const page = pageOf(await SAID, ALL);
+  for (const none of ['ts-live-summary', 'data-live-summary-panel', 'data-live-summary-row', LIVE_SUMMARY_NOTE]) assert.equal(page.includes(none), false, `${none}: not on the server's page`);
+  assert.ok(page.includes('</div><div class="ts-post-tiles">'), 'the hero, then the tiles, on the server');
+});
+
+// ── C · THE PANEL ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const STOP_ID = 'port-lark-2027-03';
+const AT_ISO = '2027-03-06T09:30:00.000Z';
+const ROWS: PanelRows = {
+  why: { entries: 0, draft: null, published: null },
+  focus: { entries: 3, draft: null, published: null },
+  life: { entries: 2, draft: { title: LIFE.title, text: LIFE.text, at: AT_ISO }, published: { at: AT_ISO } },
+};
+const GET_BODY = { stop: STOP_ID, why: { draft: null, published: null, entries: 0 }, focus: { draft: null, published: null, entries: 3 }, life: { draft: { title: LIFE.title, text: LIFE.text, entries: 2, at: AT_ISO }, published: { title: LIFE.title, text: LIFE.text, at: AT_ISO }, entries: 2 } };
+const answered = (status: number, body: Readonly<Record<string, unknown>> | null): Reply => ({ kind: 'answered', status, body });
+const BOXES_NONE = { why: null, focus: null, life: null } as const;
+const SAID_NONE = { why: null, focus: null, life: null } as const;
+const noop = (): void => undefined;
+const panelHtml = (props: Partial<React.ComponentProps<typeof SummaryPanelView>>): string => renderToStaticMarkup(React.createElement(SummaryPanelView, {
+  draw: { draw: 'rows', rows: ROWS }, boxes: { ...BOXES_NONE, life: { title: LIFE.title, text: LIFE.text } }, busy: null, said: SAID_NONE, onWrite: noop, onPublish: noop, onEdit: noop, ...props,
+}));
+
+/** Runs `run` with fetch answered by `answer`, the calls kept; fetch is put back after. */
+async function withFetch<T>(answer: (url: string, init: RequestInit) => Promise<Response>, run: () => Promise<T>): Promise<{ result: T; calls: [string, RequestInit][] }> {
+  const calls: [string, RequestInit][] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    calls.push([url, init]);
+    return answer(url, init);
+  }) as typeof fetch;
+  try {
+    return { result: await run(), calls };
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+test('C1 every request goes with redirect ‘manual’ and the page’s own cookies — the read, Write and Publish alike — to the owner-only route, and fetch is called in one place', async () => {
+  const SAME = { redirect: 'manual', credentials: 'same-origin' };
+  assert.deepEqual(summaryReadInit, SAME, 'the read: GET, no body');
+  for (const init of [writeInit(STOP_ID, 'focus'), publishInit(STOP_ID, 'life', { title: 't', text: 'x' }), publishInit(STOP_ID, 'why', { title: null, text: 'x' })]) {
+    assert.deepEqual([init.redirect, init.credentials], ['manual', 'same-origin']);
+  }
+  assert.equal(SUMMARY_ROUTE, '/api/operations/stop-summary');
+  assert.ok(existsSync(join(process.cwd(), ROUTE)), 'SUMMARY-01’s route');
+  assert.equal(summaryReadUrl(STOP_ID), '/api/operations/stop-summary?stop=port-lark-2027-03');
+  assert.equal(summaryReadUrl('a b&c'), '/api/operations/stop-summary?stop=a%20b%26c', 'the id encoded');
+  const { calls } = await withFetch(async () => json(200, GET_BODY), () => send(summaryReadUrl(STOP_ID), summaryReadInit));
+  assert.deepEqual(calls, [[summaryReadUrl(STOP_ID), SAME]], 'the read sent as built');
+  const panel = code(PANEL);
+  assert.equal(count(panel, 'fetch('), 1, 'one call of fetch');
+  assert.ok(panel.includes('res = await fetch(url, init);'));
+  assert.deepEqual([count(panel, 'send(summaryReadUrl(stopId), summaryReadInit)'), count(panel, 'send(SUMMARY_ROUTE, writeInit(stopId, kind))'), count(panel, 'send(SUMMARY_ROUTE, publishInit(stopId, kind, box))')], [1, 1, 1], 'each request with its own init');
+  assert.equal(count(panel, "const SAME = { redirect: 'manual', credentials: 'same-origin' } as const;"), 1);
+});
+
+test('C2 only a 200 JSON draws the panel; a redirect, a 401, a 404 — anyone not the owner — draw nothing, as does any other answer and a read that never arrived; a 5xx draws the panel with its own message', async () => {
+  assert.deepEqual(panelOf(answered(200, GET_BODY)), { draw: 'rows', rows: ROWS });
+  for (const reply of [{ kind: 'redirected' }, { kind: 'unreached' }, answered(401, { error: 'Unauthorized' }), answered(404, { error: 'Not found' }), answered(403, { error: 'Forbidden' }), answered(429, { error: 'Too many' }), answered(400, { message: 'bad' }), answered(200, null), answered(302, null)] as const) {
+    assert.deepEqual(panelOf(reply), { draw: 'nothing' }, JSON.stringify(reply));
+  }
+  assert.deepEqual(panelOf(answered(500, { error: 'Internal', message: 'the made-up database is down' })), { draw: 'words', words: 'the made-up database is down' });
+  assert.deepEqual(panelOf(answered(503, null)), { draw: 'words', words: 'the route answered 503 with no words' }, 'a 5xx that is no JSON: said as such');
+  assert.deepEqual(panelOf(answered(500, { error: 'only an error' })), { draw: 'words', words: 'the route answered 500 with no words' }, 'never another field in its place');
+  assert.deepEqual(panelOf(answered(200, { stop: STOP_ID })), { draw: 'words', words: 'the route answered 200 with no words' }, 'a 200 JSON whose rows cannot be read');
+  // the request read once: a redirect stays a redirect; an answer that is no JSON holds no body; a request that never arrived
+  const opaque = { type: 'opaqueredirect', status: 0, headers: new Headers() } as unknown as Response;
+  assert.deepEqual((await withFetch(async () => opaque, () => send(summaryReadUrl(STOP_ID), summaryReadInit))).result, { kind: 'redirected' });
+  assert.deepEqual((await withFetch(async () => new Response('<html>a sign-in page</html>', { status: 200, headers: { 'content-type': 'text/html' } }), () => send(summaryReadUrl(STOP_ID), summaryReadInit))).result, answered(200, null));
+  assert.deepEqual((await withFetch(async () => new Response('{not json', { status: 500, headers: { 'content-type': 'application/json' } }), () => send(summaryReadUrl(STOP_ID), summaryReadInit))).result, answered(500, null));
+  assert.deepEqual((await withFetch(async () => { throw new TypeError('made-up: offline'); }, () => send(summaryReadUrl(STOP_ID), summaryReadInit))).result, { kind: 'unreached' });
+  assert.deepEqual((await withFetch(async () => json(404, { error: 'Not found' }), () => send(summaryReadUrl(STOP_ID), summaryReadInit))).result, answered(404, { error: 'Not found' }));
+});
+
+test('C3 the three methods’ bodies: GET none; Write POSTs { stop, kind }; Publish PATCHes { stop, kind, title, text } with the boxes’ words — a why its text alone', () => {
+  assert.equal(summaryReadInit.method, undefined, 'GET');
+  assert.equal(summaryReadInit.body, undefined);
+  const write = writeInit(STOP_ID, 'focus');
+  assert.deepEqual([write.method, write.headers, write.body], ['POST', { 'Content-Type': 'application/json' }, '{"stop":"port-lark-2027-03","kind":"focus"}']);
+  const life = publishInit(STOP_ID, 'life', { title: 'Cold water', text: 'tea after it' });
+  assert.deepEqual([life.method, life.headers, life.body], ['PATCH', { 'Content-Type': 'application/json' }, '{"stop":"port-lark-2027-03","kind":"life","title":"Cold water","text":"tea after it"}']);
+  assert.equal(publishInit(STOP_ID, 'focus', { title: FOCUS.title, text: FOCUS.text }).body, JSON.stringify({ stop: STOP_ID, kind: 'focus', title: FOCUS.title, text: FOCUS.text }));
+  assert.equal(publishInit(STOP_ID, 'why', { title: null, text: WHY }).body, JSON.stringify({ stop: STOP_ID, kind: 'why', text: WHY }), 'a why: its text alone');
+});
+
+test('C4 three rows — the line under the title, The focus, The life — each its label, its “Sums up every …” line, its count and its states; Write disabled at no entry and while a request is out; Rewrite once a draft stands; Publish with the boxes', () => {
+  const html = panelHtml({});
+  assert.ok(html.startsWith(`<section class="ts-live-summary" data-live-summary-panel="true" aria-label="${LIVE_SUMMARY_NOTE}"><p class="ts-live-summary__note">${LIVE_SUMMARY_NOTE}</p>`));
+  assert.deepEqual([...html.matchAll(/data-live-summary-row="(\w+)"/g)].map((m) => m[1]), [...PANEL_KINDS]);
+  assert.deepEqual(PANEL_KINDS, ['why', 'focus', 'life']);
+  assert.deepEqual([...html.matchAll(/<p class="ts-live-summary__label">([^<]*)<\/p>/g)].map((m) => m[1]), [LIVE_SUMMARY_WHY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL]);
+  assert.deepEqual([...html.matchAll(/<p class="ts-live-summary__sums">([^<]*)<\/p>/g)].map((m) => m[1]), [LIVE_SUMMARY_SUMS_UP.why, LIVE_SUMMARY_SUMS_UP.focus, LIVE_SUMMARY_SUMS_UP.life]);
+  const states = [...html.matchAll(/<p class="ts-live-summary__state">([^<]*)<\/p>/g)].map((m) => m[1]);
+  assert.deepEqual(states, ['Nothing typed yet', LIVE_SUMMARY_NOT_PUBLISHED, '3 typed', LIVE_SUMMARY_NOT_PUBLISHED, '2 typed', liveSummaryPublishedWords(AT_ISO), liveSummaryDraftWords(AT_ISO)]);
+  const button = (kind: string, what: 'write' | 'publish'): string | undefined => new RegExp(`<button [^>]*data-live-summary-${what}="${kind}"[^>]*>([^<]*)</button>`).exec(html)?.[0];
+  assert.match(button('why', 'write') ?? '', /disabled=""/, 'no entry: Write disabled');
+  assert.doesNotMatch(button('focus', 'write') ?? 'missing', /disabled/, 'entries: Write enabled');
+  assert.ok((button('focus', 'write') ?? '').includes('class="ts-live-summary__button ts-live-summary__button--primary"') && (button('focus', 'write') ?? '').endsWith(`>${LIVE_SUMMARY_WRITE}</button>`), 'no draft: Write, filled');
+  assert.ok((button('life', 'write') ?? '').endsWith(`>${LIVE_SUMMARY_REWRITE}</button>`) && (button('life', 'write') ?? '').includes('class="ts-live-summary__button"'), 'a draft: Rewrite, not filled');
+  assert.ok((button('life', 'publish') ?? '').includes('class="ts-live-summary__button ts-live-summary__button--primary"') && (button('life', 'publish') ?? '').endsWith(`>${LIVE_SUMMARY_PUBLISH}</button>`), 'a draft: Publish, filled');
+  assert.equal(button('focus', 'publish'), undefined, 'no draft: no Publish');
+  assert.ok(html.includes(`<input class="ts-live-summary__box" aria-label="${LIVE_SUMMARY_TITLE_BOX}" value="${esc(LIFE.title)}"/>`), 'the title box');
+  assert.ok(html.includes(`<textarea class="ts-live-summary__box ts-live-summary__box--text" aria-label="${LIVE_SUMMARY_TEXT_BOX}" rows="5">${esc(LIFE.text)}</textarea>`), 'the text box');
+  const whyBox = panelHtml({ boxes: { ...BOXES_NONE, why: { title: null, text: WHY } } });
+  const whyRow = /<div class="ts-live-summary__row" data-live-summary-row="why">[\s\S]*?<\/div><\/div>/.exec(whyBox)?.[0] ?? '';
+  assert.ok(whyRow.includes('<textarea') && !whyRow.includes('<input'), 'a why: its text box alone');
+  // while a request is out, every button is disabled
+  const busy = panelHtml({ busy: 'focus' });
+  assert.equal(count(busy, '<button '), 4);
+  assert.equal(count(busy, 'disabled=""'), 4, 'all four');
+  assert.ok(code(PANEL).includes('disabled={row.entries === 0 || busy !== null}'));
+});
+
+test('C5 every refusal shows its own words — the owner’s ruling, 2026-12-06: 429 and 404 the body’s error; 400, 409, 413, 502 and a 5xx its message; a redirect or a 401 signed out; no JSON or no such field “the route answered N with no words”; no connection by name', () => {
+  assert.deepEqual(writeAnswerOf({ kind: 'unreached' }), { ok: false, words: LIVE_SUMMARY_UNREACHED });
+  assert.deepEqual(writeAnswerOf({ kind: 'redirected' }), { ok: false, words: LIVE_SUMMARY_SIGNED_OUT });
+  assert.deepEqual(writeAnswerOf(answered(401, { error: 'Unauthorized' })), { ok: false, words: LIVE_SUMMARY_SIGNED_OUT });
+  const BOTH_FIELDS = { error: 'the error field', message: 'the message field' };
+  for (const status of [404, 429]) assert.deepEqual(writeAnswerOf(answered(status, BOTH_FIELDS)), { ok: false, words: 'the error field' }, `${status}: error`);
+  for (const status of [400, 409, 413, 502, 500, 503]) assert.deepEqual(writeAnswerOf(answered(status, BOTH_FIELDS)), { ok: false, words: 'the message field' }, `${status}: message`);
+  for (const [status, body] of [[429, { message: 'm' }], [404, { message: 'm' }], [409, { error: 'e' }], [502, { error: 'e' }], [500, null], [409, { message: 7 }]] as const) {
+    assert.deepEqual(writeAnswerOf(answered(status, body)), { ok: false, words: liveSummaryNoWords(status) }, `${status} ${JSON.stringify(body)}: no words — never another field`);
+  }
+  assert.deepEqual(writeAnswerOf(answered(403, BOTH_FIELDS)), { ok: false, words: 'the route answered 403 with no words' }, 'a status the ruling names no field for');
+  assert.deepEqual(writeAnswerOf(answered(200, { draft: { title: 't', text: 'x', at: AT_ISO } })), { ok: true, body: { draft: { title: 't', text: 'x', at: AT_ISO } } });
+  assert.deepEqual([LIVE_SUMMARY_SIGNED_OUT, LIVE_SUMMARY_UNREACHED, liveSummaryNoWords(413)], ['signed out — sign in again', 'no connection: the request did not reach the server', 'the route answered 413 with no words']);
+  // drawn in its row, as text
+  const html = panelHtml({ said: { ...SAID_NONE, focus: 'nothing is typed for <b>focus</b> on this stop yet' } });
+  assert.ok(html.includes('<p class="ts-live-summary__said" role="alert">nothing is typed for &lt;b&gt;focus&lt;/b&gt; on this stop yet</p>'));
+  const words = renderToStaticMarkup(React.createElement(SummaryPanelView, { draw: { draw: 'words', words: 'the made-up database is down' }, boxes: BOXES_NONE, busy: null, said: SAID_NONE, onWrite: noop, onPublish: noop, onEdit: noop }));
+  assert.equal(words, `<section class="ts-live-summary" data-live-summary-panel="true" aria-label="${LIVE_SUMMARY_NOTE}"><p class="ts-live-summary__note">${LIVE_SUMMARY_NOTE}</p><p class="ts-live-summary__said" role="alert">the made-up database is down</p></section>`, 'a 5xx: the panel with its words alone');
+  assert.doesNotMatch(code(PANEL), /dangerouslySetInnerHTML|innerHTML/);
+});
+
+test('C6 client-only: it is a client file, draws nothing on the server, and stores nothing in the browser', () => {
+  assert.ok(whole(PANEL).startsWith("'use client';\n"), 'a client file');
+  assert.equal(renderToStaticMarkup(React.createElement(StopSummaryPanel, { stopId: STOP_ID })), '', 'nothing until its read answers');
+  assert.doesNotMatch(code(PANEL), /localStorage|sessionStorage|document\.cookie|indexedDB|caches\.|window\.name/, 'nothing kept in the browser');
+  assert.doesNotMatch(code(VIEW), /'use client'/, 'the view stays a server file');
+});
+
+test('C7 the panel’s words are typed once, in the live words leaf — the panel and the live page’s other files type none; a time is worded by dayWords of liveReadDay, as the read line is', () => {
+  const words = code(WORDS);
+  const panel = code(PANEL);
+  const livePage = [PANEL, VIEW, PAGE, 'src/components/trip/LiveStopJournal.tsx', 'src/lib/liveStops.ts'];
+  /** A word typed: a phrase anywhere; a single word as a literal or as JSX text — not inside a name such as WriteAnswer. */
+  const typesIt = (src: string, word: string): boolean => (word.includes(' ') ? src.includes(word) : [`'${word}'`, `"${word}"`, `\`${word}\``, `>${word}<`].some((form) => src.includes(form)));
+  const typed = [LIVE_SUMMARY_NOTE, LIVE_SUMMARY_WHY_LABEL, ...Object.values(LIVE_SUMMARY_SUMS_UP), LIVE_SUMMARY_NOT_PUBLISHED, LIVE_SUMMARY_WRITE, LIVE_SUMMARY_REWRITE, LIVE_SUMMARY_PUBLISH, LIVE_SUMMARY_TITLE_BOX, LIVE_SUMMARY_TEXT_BOX, LIVE_SUMMARY_SIGNED_OUT, LIVE_SUMMARY_UNREACHED];
+  for (const word of typed) {
+    assert.equal(count(words, `'${word}'`), 1, `${word}: typed once in the leaf`);
+    assert.deepEqual(livePage.filter((file) => typesIt(code(file), word)), [], `${word}: in no other file of the live page`);
+  }
+  for (const literal of ['Nothing typed yet', ' typed`', 'Published ', 'Draft written ', 'with no words']) assert.equal(count(panel, literal), 0, `the panel types no “${literal}”`);
+  assert.deepEqual([liveSummaryCountWords(0), liveSummaryCountWords(1), liveSummaryCountWords(12)], ['Nothing typed yet', '1 typed', '12 typed']);
+  assert.equal(liveSummaryPublishedWords(AT_ISO), `Published ${dayWords(liveReadDay(AT_ISO))}`);
+  assert.equal(liveSummaryDraftWords(AT_ISO), `Draft written ${dayWords(liveReadDay(AT_ISO))}`);
+  assert.deepEqual([liveSummaryPublishedWords(AT_ISO), liveSummaryDraftWords(AT_ISO)], ['Published Mar 6, 2027', 'Draft written Mar 6, 2027'], 'the day alone, as the read line says it');
+});
+
+// ── K · THE LOOK ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const PANEL_RULES = [
+  '.ts-live .ts-live-summary { margin-top: clamp(20px, 2.4vw, 32px); padding: 18px 20px 20px; border: 1.5px dashed var(--ts-hero-violet-2); border-radius: 14px; background-color: var(--ts-ps-wash); }',
+  '.ts-live .ts-live-summary__note { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-hero-violet-2); }',
+  '.ts-live .ts-live-summary__row { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ts-fs-rule); }',
+  '.ts-live .ts-live-summary__label { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
+  '.ts-live .ts-live-summary__sums { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--ts-fs-ink); }',
+  '.ts-live .ts-live-summary__state { margin: 2px 0 0; font-family: var(--font-mono); font-size: 12px; line-height: 1.4; color: var(--ts-fs-ink-soft); }',
+  '.ts-live .ts-live-summary__box { display: block; box-sizing: border-box; width: 100%; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--ts-fs-chip-line); border-radius: 8px; background-color: rgb(var(--ts-fs-white)); font: inherit; font-size: 15px; line-height: 1.5; color: var(--ts-fs-ink); }',
+  '.ts-live .ts-live-summary__box--text { resize: vertical; }',
+  '.ts-live .ts-live-summary__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }',
+  '.ts-live .ts-live-summary__button { min-height: 36px; padding: 6px 16px; border: 1px solid var(--ts-hero-violet-2); border-radius: 999px; background-color: transparent; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ts-hero-violet-2); cursor: pointer; }',
+  '.ts-live .ts-live-summary__button--primary { background-color: var(--ts-hero-violet-2); color: rgb(var(--ts-fs-white)); }',
+  '.ts-live .ts-live-summary__button:disabled { opacity: 0.45; cursor: not-allowed; }',
+  '.ts-live .ts-live-summary__said { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: rgb(var(--ts-red)); overflow-wrap: anywhere; }',
+];
+
+test('K1 the panel’s thirteen rules, byte for byte, in the live block where FOCUS-01’s five stood — each beginning at the page’s root class, every colour a :root token: a dashed violet box, small mono labels, pill buttons with the next step filled', () => {
+  const css = code(GLOBALS);
+  const spent = '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }';
+  assert.ok(css.includes(`${spent}\n${PANEL_RULES.join('\n')}\n.ts-live-stop__foot { `), 'in place, in order');
+  for (const rule of PANEL_RULES) assert.equal(count(css, rule), 1, rule.split(' {')[0]);
+  assert.equal(count(css, '.ts-live-summary'), 13, 'no other rule names the panel');
+  assert.equal(count(css, '.ts-live-said-'), 0, 'FOCUS-01’s five are gone');
+  const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
+  for (const rule of PANEL_RULES) {
+    assert.ok(rule.startsWith('.ts-live .ts-live-summary'), 'begins at the root class');
+    assert.doesNotMatch(rule, /#[0-9a-fA-F]{3,8}\b/, 'no hex');
+    assert.doesNotMatch(rule.replace(/rgb\(var\(--ts-[\w-]+\)\)/g, ''), /rgba?\(/, 'an rgb() wraps a token alone');
+    for (const [, token] of rule.matchAll(/var\((--ts-[\w-]+)\)/g)) assert.equal([...root.matchAll(new RegExp(`(^|[\\s;{])${token}\\s*:`, 'gm'))].length, 1, `${token}: in :root`);
+  }
+  assert.ok(PANEL_RULES[0].includes('border: 1.5px dashed var(--ts-hero-violet-2)'), 'a dashed violet box');
+  assert.ok([PANEL_RULES[1], PANEL_RULES[3]].every((rule) => rule.includes('font-family: var(--font-mono); font-size: 11px;')), 'small mono labels');
+  assert.ok(PANEL_RULES[9].includes('border-radius: 999px') && PANEL_RULES[10].includes('background-color: var(--ts-hero-violet-2)'), 'pill buttons, the next step filled');
+});
+
+test('K2 the live block’s header: FOCUS-01’s sentence is gone and SUMMARY-02’s, dated, closes it — naming the panel and saying FOCUS-01’s cards are gone', () => {
+  const said = comments(GLOBALS);
+  assert.equal(count(said, "FOCUS-01 (Alex, 2026-12-06): and the stop's two cards under its day"), 0);
+  assert.equal(count(said, "SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone. */"), 1);
+});
+
+// ── W · THE WORDS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('W1 FOCUS-01’s three words are gone — liveSaidCards, liveSaidMoreWords, LIVE_SAID_SHOWN — from the leaf and from every file under src; the two labels stay', () => {
+  for (const name of ['liveSaidCards', 'liveSaidMoreWords', 'LIVE_SAID_SHOWN']) {
+    assert.equal(name in LIVE_WORDS, false, `${name}: not exported`);
+    assert.deepEqual(srcFiles().filter((file) => code(file).includes(name)), [], `${name}: named nowhere`);
+  }
+  assert.deepEqual([LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL], ['The focus', 'The life']);
+});

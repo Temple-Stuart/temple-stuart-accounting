@@ -4,7 +4,7 @@
  * The owner's word changes the live stop's privacy list by exactly two facts: a row hands its record's notes and its what, last, in the
  * sheet's order — twenty-one facts (src/lib/liveStops.ts LIVE_STOP_FACTS). Every other fact, the three things said, and every other name
  * held back (id, key, address, match, account, segments, book, location — for privacy) stay as they were; the build law says so, exactly.
- * The two are DRAWN on a day row's card (src/components/trip/LiveStopView.tsx) — and, since FOCUS-01 (2026-12-06), gathered from day rows into the stop's two cards (focus01.test.ts) — each under its label (src/lib/liveStopWords.ts), as a
+ * The two are DRAWN on a day row's card alone (src/components/trip/LiveStopView.tsx) — SUMMARY-02 (2026-12-06): FOCUS-01's two cards, which gathered them from day rows, are gone; a stop's cards are its published summaries (summary02.test.ts) — each under its label (src/lib/liveStopWords.ts), as a
  * text child — never as HTML — and only when the row holds it. A cost row (the flight, the stay, a booking) hands them and nothing draws
  * them. The kept answer's key changes with its shape (src/lib/liveStopsLoad.ts). Two rules in the live stop's own block (globals.css).
  *
@@ -79,7 +79,7 @@ const dayRowOf = (stop: LiveStop, vendor: string): LiveStopRow => {
   assert.equal(found.length, 1, `one day row of ${vendor}`);
   return found[0];
 };
-const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null }));
+const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 /** A day row's card — the article whose name is the vendor's. */
 const cardOf = (markup: string, vendor: string): string => {
   const cards = [...markup.matchAll(/<article class="ts-live-stop" data-live-row="\d+">([\s\S]*?)<\/article>/g)].map((m) => m[1]).filter((card) => card.includes(`<h3 class="ts-live-stop__name">${vendor}</h3>`));
@@ -183,7 +183,7 @@ test('D5 a cost row — the flight in, the stay — whose record holds notes and
 
 // ── D6 · THE TWO RULES ───────────────────────────────────────────────────────
 
-test('D6 the two rules, byte for byte, between the WHY’s and the foot’s — in the live stop’s own block, whose header names them', () => {
+test('D6 the two rules, byte for byte, between the WHY’s and the foot’s — in the live stop’s own block, whose header names them; the owner’s panel’s thirteen (SUMMARY-02) where FOCUS-01’s five stood', () => {
   const lines = whole(GLOBALS).split('\n');
   const why = lines.indexOf('.ts-live-stop__why { margin: 10px 0 0; max-width: 660px; font-size: clamp(16px, 0.2vw + 15px, 17.5px); line-height: 1.65; color: var(--ts-fs-ink); text-wrap: pretty; }');
   assert.ok(why > 0, 'the WHY’s rule');
@@ -191,7 +191,7 @@ test('D6 the two rules, byte for byte, between the WHY’s and the foot’s — 
     '.ts-live-stop__said { margin: 12px 0 0; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; text-wrap: pretty; }',
     '.ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
   ]);
-  assert.ok(lines[why + 3].startsWith('.ts-live .ts-post-cost--own + .ts-post-total { ') && lines[why + 4].startsWith('.ts-live .ts-live-split__spent { ') && lines.slice(why + 5, why + 10).every((line) => line.startsWith('.ts-live .ts-live-said-')) && lines[why + 10].startsWith('.ts-live-stop__foot { '), 'then BLOG-LIVE-01b’s two, FOCUS-01’s five, then the foot’s'); // BLOG-LIVE-01b (2026-12-06): the total's margin and the spent line stand after the said label; the foot's came next until then // FOCUS-01 (2026-12-06): the stop's two cards' five rules stand between the spent line's and the foot's; the foot's at why + 5 until then
+  assert.ok(lines[why + 3].startsWith('.ts-live .ts-post-cost--own + .ts-post-total { ') && lines[why + 4].startsWith('.ts-live .ts-live-split__spent { ') && lines.slice(why + 5, why + 18).every((line) => line.startsWith('.ts-live .ts-live-summary')) && lines[why + 18].startsWith('.ts-live-stop__foot { '), 'then BLOG-LIVE-01b’s two, the panel’s thirteen, then the foot’s'); // SUMMARY-02 (2026-12-06): the owner's panel's thirteen rules (.ts-live .ts-live-summary…) stand where FOCUS-01's five (.ts-live .ts-live-said-…) stood, the foot's at why + 18; FOCUS-01's five, the foot's at why + 10, until then // BLOG-LIVE-01b (2026-12-06): the total's margin and the spent line stand after the said label; the foot's came next until then // FOCUS-01 (2026-12-06): the stop's two cards' five rules stand between the spent line's and the foot's; the foot's at why + 5 until then
   assert.equal(count(code(GLOBALS), '.ts-live-stop__said '), 1);
   assert.equal(count(code(GLOBALS), '.ts-live-stop__said-label '), 1);
   assert.match(comments(GLOBALS), /DAYNOTES-01 \(Alex, 2026-12-05\): and a day row's two said lines — how it went, what got done — each under its label/);
@@ -199,13 +199,13 @@ test('D6 the two rules, byte for byte, between the WHY’s and the foot’s — 
 
 // ── D7 · THE KEPT ANSWER'S KEY ───────────────────────────────────────────────
 
-test('D7 the kept answer’s key is live-stops-4 (HOME-LIVE-02, 2026-12-06; live-stops-3 until then) — the answer’s shape changed — its comment says why, and every other line of the loader stands', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
+test('D7 the kept answer’s key is live-stops-5 (SUMMARY-02, 2026-12-06; live-stops-4 until then, live-stops-3 before HOME-LIVE-02) — the answer’s shape changed — its comment says why, and every other line of the loader stands as SUMMARY-02 left it', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
   const lines = whole(LOAD).split('\n');
-  assert.equal(lines.length, 31);
-  assert.equal(lines[22], "const LIVE_STOPS_KEY = 'live-stops-4';"); // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
-  assert.ok(lines[21].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[21].endsWith('*/') && lines[21].includes('DAYNOTES-01 (2026-12-05)'));
-  const others = [...lines.slice(0, 21), ...lines.slice(23)].join('\n');
-  assert.deepEqual([others.length, sha256(others)], [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], 'every other line as main holds it');
+  assert.equal(lines.length, 41); // SUMMARY-02 (2026-12-06): 41 — the published summaries read beside the sheet's; 31 until then
+  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-5';"); // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
+  assert.ok(lines[24].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[24].endsWith('*/') && lines[24].includes('DAYNOTES-01 (2026-12-05)')); // SUMMARY-02 (2026-12-06): lines[24]; lines[21] until then
+  const others = [...lines.slice(0, 24), ...lines.slice(26)].join('\n');
+  assert.deepEqual([others.length, sha256(others)], [2175, '544beaa06925ebadc3c40f291dbdc0f748fc44ded90497ad30db809362c9acf1'], 'every other line as SUMMARY-02 left it'); // SUMMARY-02 (2026-12-06): the loader changed past its key; [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], as main held it, until then
   assert.ok(!code(LOAD).includes("'live-stops-2'") && !code(LOAD).includes("'live-stops'"), 'the old keys are gone');
 });
 

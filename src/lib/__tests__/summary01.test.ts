@@ -397,7 +397,7 @@ const table = (): string => {
 
 test('M1 the migration: the newest; one table column for column, the UNIQUE and the CHECKs by name, two foreign keys, one ADD VALUE the migration does not use — nothing written, nothing dropped', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 1], MIGRATION_DIR, 'the newest timestamped migration');
+  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (SUMMARY-02 followed)'); // SUMMARY-02 (2026-12-06): its migration, 20261206130000_summary_02_why_checks, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
   const sql = code(MIGRATION);
   assert.deepEqual(table().split('\n').map((l) => l.trim()).filter((l) => /^"\w+"\s+[A-Z]/.test(l)).map((l) => l.replace(/,$/, '').replace(/\s+/g, ' ')), [
     '"id" UUID NOT NULL DEFAULT gen_random_uuid()',
