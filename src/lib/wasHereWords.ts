@@ -56,9 +56,9 @@ export function stopWords(n: number): string {
   return `Stop ${n}`;
 }
 
-/** DID: the items, joined. */
+/** DID: the items, joined by JOIN (below) — BLOG-LIVE-01b (2026-12-06): " · " is typed once, there; it was typed here until then. */
 export function listWords(items: readonly string[]): string {
-  return items.join(' · ');
+  return items.join(JOIN);
 }
 
 // ── HOME-LIVE-01 (Alex, 2026-12-05) — A LIVE STOP'S CARD ON THE FRONT DOOR ───────────────────────────────────────
@@ -82,5 +82,9 @@ export function titlePlace(place: { readonly city: string; readonly region: stri
 export const SEE_THE_PLAN = 'See the plan →';
 /** The last of a live stop's cost lines: the stop's whole budget, with no name. */
 export const LIVE_BUDGET_LABEL = 'Budget';
+/** BLOG-LIVE-01b (Alex, 2026-12-06): what a live stop's figure's cents are, in words, typed once, here — 'budget' when no row in it went with an amount, 'paid' when every row in it that holds one went with one, 'part' otherwise. Keyed by the three words: this leaf names no type of the reader's, and the build's type pass holds the keys equal to the reader's LiveStopFigureSaid where src/lib/liveStopWords.ts reads them. Read there by the live page's figures, and by a live stop's card's lines (src/lib/tripPostWords.ts liveStopCostRows). */
+export const LIVE_FIGURE_SAID_WORDS: Readonly<Record<'budget' | 'paid' | 'part', string>> = { budget: LIVE_BUDGET_LABEL, paid: 'Paid', part: 'Part paid' };
+/** BLOG-LIVE-01b (Alex, 2026-12-06): between two parts of one line — typed once, here, beside the words it joins on a card's line. src/lib/tripPostPageWords.ts typed it until then; it reads it from here and re-exports it, so its readers do not move. listWords joins with it. */
+export const JOIN = ' · ';
 /** Under the row when the sheet could not be read: the typed stops are drawn, and this line says the rest could not be. */
 export const LIVE_STOPS_UNREAD = 'The newest stops could not be read just now.';

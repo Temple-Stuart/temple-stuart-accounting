@@ -224,18 +224,23 @@
    Its seat: among the base rules, above body, beside BOX-01's — the foot is the menu's block's (HOME-MENU-01, ruling i), no rule sits under a port
    (HOME-TRIM-01, ruling g), and every port is held between its own neighbours. It stands ABOVE the port, so a rule that must answer one of the
    port's (the chips' row, a pick's link, the read line — each on an element that wears both classes) begins at the page's own root class.
-   DAYNOTES-01 (Alex, 2026-12-05): and a day row's two said lines — how it went, what got done — each under its label (.ts-live-stop__said and its label). */
+   DAYNOTES-01 (Alex, 2026-12-05): and a day row's two said lines — how it went, what got done — each under its label (.ts-live-stop__said and its label).
+   BLOG-LIVE-01b (Alex, 2026-12-06): and two for the costs: a 12px margin over the total where it follows a stop's own parts (.ts-live .ts-post-cost--own + .ts-post-total —
+   the one rule that names two of the port's classes, behind the page's own root class, for elements that wear none of its own) and a share row's
+   spent line under its sum (.ts-live .ts-live-split__spent); and a day card's when-line may wrap, its state chip kept on one line. */
 .ts-live .ts-live-chips { clear: both; margin-top: 0; padding-top: 16px; }
 .ts-live-stops { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
 .ts-live-stop { padding: 20px 0; border-top: 1px solid var(--ts-fs-rule); }
 .ts-live-stop:last-child { padding-bottom: 4px; }
-.ts-live-stop__when { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
-.ts-live-stop__state { margin-left: auto; padding: 3px 10px; border: 1px solid var(--ts-fs-chip-line); border-radius: 999px; background-color: rgb(var(--ts-fs-white)); letter-spacing: 0.06em; color: var(--ts-fs-ink-soft); }
+.ts-live-stop__when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
+.ts-live-stop__state { margin-left: auto; white-space: nowrap; padding: 3px 10px; border: 1px solid var(--ts-fs-chip-line); border-radius: 999px; background-color: rgb(var(--ts-fs-white)); letter-spacing: 0.06em; color: var(--ts-fs-ink-soft); }
 .ts-live-stop__state--went { border-color: var(--ts-fs-button-line); background-color: var(--ts-ps-wash); color: var(--ts-hero-violet-2); }
 .ts-live-stop__name { margin: 8px 0 0; font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ts-hero-violet-4); text-wrap: balance; }
 .ts-live-stop__why { margin: 10px 0 0; max-width: 660px; font-size: clamp(16px, 0.2vw + 15px, 17.5px); line-height: 1.65; color: var(--ts-fs-ink); text-wrap: pretty; }
 .ts-live-stop__said { margin: 12px 0 0; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; text-wrap: pretty; }
 .ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
+.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }
+.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }
 .ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }
 .ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }
 .ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }

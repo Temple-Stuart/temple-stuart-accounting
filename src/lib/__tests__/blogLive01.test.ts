@@ -41,7 +41,7 @@ import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
 import { LOCATION_CLASSES } from '../operations/locationClass';
 import { NOT_IN_LOG, STOP_COST_LABELS, bookLine, dayLabel, postEyebrow, stopHeading, stopNumber, tripPostHref } from '../tripPostWords';
 import { EARLIER_DAY, JOIN, LATER_DAY, PAGER_LABEL, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TABS_LABEL, TILE_LABELS, pagerAfterWords, pagerBeforeWords, stopsAround } from '../tripPostPageWords';
-import { stopWords } from '../wasHereWords';
+import { LIVE_FIGURE_SAID_WORDS, stopWords } from '../wasHereWords'; // BLOG-LIVE-01b (2026-12-06): the said words, read from their one home now — the live words' import until then
 import { costsOf, motoDaysOf } from '../tripCosts';
 import { postOf } from '../tripPosts';
 import { EXPERIENCES } from '../experiences';
@@ -51,7 +51,7 @@ import {
 } from '../liveStops';
 import {
   LIVE_BOOKED_LABEL, LIVE_BROWSER_TITLE_TAIL, LIVE_EVERY_DAY_LABEL, LIVE_MAP_WORDS, LIVE_NOTHING_PICKED, LIVE_NO_AMOUNT, LIVE_NO_ROWS_WORDS, LIVE_REST_TEXT, LIVE_SECTION_KEYS,
-  LIVE_FIGURE_SAID_WORDS, LIVE_SHARE_LABEL, LIVE_SHARE_UNIT, LIVE_STATE_WORDS, LIVE_TOTAL_LABEL, LiveStopWordsError, liveChipWords, liveClockWords, liveCostWords, liveCountWords,
+  LIVE_SHARE_LABEL, LIVE_SHARE_UNIT, LIVE_STATE_WORDS, LIVE_TOTAL_LABEL, LiveStopWordsError, liveChipWords, liveClockWords, liveCostWords, liveCountWords, // BLOG-LIVE-01b (2026-12-06): LIVE_FIGURE_SAID_WORDS moved to src/lib/wasHereWords.ts, imported above
   liveDatesWords, liveMapHref, liveMetadataWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay, liveReadWords, liveRoutineBarWords, liveRowFootWords, liveRowLabel,
   liveRowNameWords, liveRowStateWords, liveRowWhenWords, liveSectionWords, liveShareWords, liveSpanWords, liveStateWords, liveTagHref, liveTileWords, liveTitleWords, liveTotalWords,
   liveStopsAround, liveWeekWords,
@@ -413,13 +413,13 @@ test('P1-L10 the words — the sections and the clock: the four tabs; each secti
   assert.equal(livePartKeyWords({ label: 'Brunch', start: null, end: null }), 'Brunch', 'no hours: the label alone');
 });
 
-test('P1-L11 the words — a day row’s card: its label — its ITEMS, else its kind; its when-line; its name, or that nothing is picked yet; its state — the sheet’s own WENT word and its stars; its foot — Budget, Spent and how far over or under by the sheet’s own word, or that no amount was typed; the tag with its @ and its link, a tag with a slash getting none; the map’s link, its text only inside the encoded query; a day’s chip; a week’s line; a day with no row', async () => {
+test('P1-L11 the words — a day row’s card: its label — its ITEMS, else its kind; its when-line; its name, or that nothing is picked yet while it holds no record — none once it went or was skipped (BLOG-LIVE-01b, 2026-12-06); its state — the sheet’s own WENT word and its stars; its foot — Budget, Spent and how far over or under by the sheet’s own word, or that no amount was typed; the tag with its @ and its link, a tag with a slash getting none; the map’s link, its text only inside the encoded query; a day’s chip; a week’s line; a day with no row', async () => {
   const lived = onlyStop(await liveOf(LIVED, DURING));
   const [brunch, outing, dinner, night] = lived.days[0].rows;
   const planned = lived.days[1].rows[1];
   assert.deepEqual([brunch, outing, dinner, night, planned].map(liveRowLabel), ['Noodle bowl', 'Outing', 'Dinner', 'Night Out', 'Outing'], 'its ITEMS, else its kind');
   assert.deepEqual([brunch, outing, night].map(liveRowWhenWords), [`Noodle bowl${JOIN}10am–1pm`, `Outing${JOIN}1–6pm`, `Night Out${JOIN}9pm–midnight`]);
-  assert.deepEqual([brunch, outing].map(liveRowNameWords), ['Blue Gull Noodles', LIVE_NOTHING_PICKED]);
+  assert.deepEqual([brunch, outing, planned].map(liveRowNameWords), ['Blue Gull Noodles', null, LIVE_NOTHING_PICKED], 'its vendor; none and skipped: no name line; none and no record: that nothing is picked yet'); // BLOG-LIVE-01b (2026-12-06): a row with no vendor that holds a record has no name line; ['Blue Gull Noodles', LIVE_NOTHING_PICKED] for brunch and the skipped outing until then
   assert.equal(LIVE_NOTHING_PICKED, 'Nothing picked yet');
   assert.deepEqual([brunch, outing, dinner, night, planned].map(liveRowStateWords), [`${WENT_WORD} ★★★★`, SKIPPED_WORD, WENT_WORD, `${WENT_WORD} ★★★★★`, NOT_RECORDED_WORDS], 'the sheet’s own WENT word, its stars after it when it has them');
   assert.equal(liveRowStateWords({ went: null, stars: null }), null, 'a row that takes no record draws no state');
@@ -492,20 +492,20 @@ test('P1-L12 the words — the costs, the read line and the browser title: a boo
   assert.deepEqual([share.label, share.rate, share.unit, share.note, share.rest], ['Budget by category', '$118.33', 'a day, on average', '$1,065.00 spread over 9 days.', { label: REST_LABEL, text: LIVE_REST_TEXT }]);
   assert.deepEqual([REST_LABEL, LIVE_REST_TEXT], ['The rest', 'Every number is a budget, not a bill. What I really spend shows up here after I’ve been.']);
   assert.deepEqual(share.rows, [
-    { from: 'cost', at: 0, name: 'Flight in', sum: '$420.00 ÷ 9 days', rate: '$46.67', budgetCents: 42000 },
-    { from: 'cost', at: 1, name: 'Stay', sum: '$360.00 ÷ 9 days', rate: '$40.00', budgetCents: 36000 },
-    { from: 'cost', at: 2, name: 'Reef Pass', sum: '$60.00 ÷ 9 days', rate: '$6.67', budgetCents: 6000 },
-    { from: 'cost', at: 3, name: 'Ground transport', sum: '$15.00 ÷ 9 days', rate: '$1.67', budgetCents: 1500 }, // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the ground row's name; 'Harbor Shuttle' until then
-    { from: 'part', at: 0, name: 'Brunch', sum: '$30.00 ÷ 9 days', rate: '$3.33', budgetCents: 3000 },
-    { from: 'part', at: 1, name: 'Outing', sum: '$75.00 ÷ 9 days', rate: '$8.33', budgetCents: 7500 },
-    { from: 'part', at: 2, name: 'Dinner', sum: '$45.00 ÷ 9 days', rate: '$5.00', budgetCents: 4500 },
-    { from: 'part', at: 3, name: 'Night Out', sum: '$60.00 ÷ 9 days', rate: '$6.67', budgetCents: 6000 },
+    { from: 'cost', at: 0, name: 'Flight in', sum: '$420.00 ÷ 9 days', spent: null, rate: '$46.67', budgetCents: 42000 }, // BLOG-LIVE-01b (2026-12-06): nothing spent before the stop: spent null, a line of its own
+    { from: 'cost', at: 1, name: 'Stay', sum: '$360.00 ÷ 9 days', spent: null, rate: '$40.00', budgetCents: 36000 }, // BLOG-LIVE-01b (2026-12-06): spent null
+    { from: 'cost', at: 2, name: 'Reef Pass', sum: '$60.00 ÷ 9 days', spent: null, rate: '$6.67', budgetCents: 6000 }, // BLOG-LIVE-01b (2026-12-06): spent null
+    { from: 'cost', at: 3, name: 'Ground transport', sum: '$15.00 ÷ 9 days', spent: null, rate: '$1.67', budgetCents: 1500 }, // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the ground row's name; 'Harbor Shuttle' until then // BLOG-LIVE-01b (2026-12-06): spent null
+    { from: 'part', at: 0, name: 'Brunch', sum: '$30.00 ÷ 9 days', spent: null, rate: '$3.33', budgetCents: 3000 }, // BLOG-LIVE-01b (2026-12-06): spent null
+    { from: 'part', at: 1, name: 'Outing', sum: '$75.00 ÷ 9 days', spent: null, rate: '$8.33', budgetCents: 7500 }, // BLOG-LIVE-01b (2026-12-06): spent null
+    { from: 'part', at: 2, name: 'Dinner', sum: '$45.00 ÷ 9 days', spent: null, rate: '$5.00', budgetCents: 4500 }, // BLOG-LIVE-01b (2026-12-06): spent null
+    { from: 'part', at: 3, name: 'Night Out', sum: '$60.00 ÷ 9 days', spent: null, rate: '$6.67', budgetCents: 6000 }, // BLOG-LIVE-01b (2026-12-06): spent null
   ], 'a row for each cost row and each part: its budget over the stay’s days, half up');
   assert.equal(share.bar, share.rows.map((row) => `${row.name}${JOIN}${row.rate}`).join(', '));
   const livedShare = liveShareWords(lived);
   if (livedShare === null) return assert.fail('the lived trip has a budget a day');
   assert.equal(livedShare.rest, null, 'any state but coming up: the foot is not drawn');
-  assert.deepEqual([livedShare.rows[0].sum, livedShare.rows[4].sum, livedShare.rows[5].sum], [`$420.00 ÷ 9 days${JOIN}spent $431.50 so far`, `$30.00 ÷ 9 days${JOIN}spent $12.50 so far`, '$75.00 ÷ 9 days']);
+  assert.deepEqual([livedShare.rows[0].sum, livedShare.rows[0].spent, livedShare.rows[4].sum, livedShare.rows[4].spent, livedShare.rows[5].sum, livedShare.rows[5].spent], ['$420.00 ÷ 9 days', 'spent $431.50 so far', '$30.00 ÷ 9 days', 'spent $12.50 so far', '$75.00 ÷ 9 days', null]); // BLOG-LIVE-01b (2026-12-06): the sum is the spread alone, and what is spent so far a separate line; joined into the sum by JOIN until then
   const partial = liveShareWords(onlyStop(await liveOf([STAY, { id: 'bare', kind: 'Brunch', account: '9500', day: '2027-03-05', dollars: null }])));
   assert.deepEqual(partial === null ? null : partial.rows.map((row) => row.name), ['Stay'], 'a row with no budget is not drawn');
   assert.equal(liveShareWords(onlyStop(await liveOf([{ ...STAY, dollars: null }]))), null, 'no budget a day: no card');
@@ -1100,7 +1100,7 @@ test('P2-V4 the view — what it costs: the left card — the bookings under the
   ], 'once it went with an amount: the amount paid, and the budget in its second line');
   assert.deepEqual(texts(here, 'ts-post-cost__detail').slice(3), ['3 × $10.00 · spent $12.50 so far', '3 × $25.00', '3 × $15.00', '3 × $20.00 · spent $15.27 so far']);
   assert.deepEqual(texts(here, 'ts-post-total__note'), ['12 places + 4 bookings · spent so far $819.27']);
-  assert.deepEqual(rows(here).map((row) => row[2]).filter((sum) => String(sum).includes('spent')), ['$420.00 ÷ 9 days · spent $431.50 so far', '$360.00 ÷ 9 days · spent $360.00 so far', '$30.00 ÷ 9 days · spent $12.50 so far', '$60.00 ÷ 9 days · spent $15.27 so far']);
+  assert.deepEqual(rows(here).map((row) => row[2]).filter((sum) => String(sum).includes('spent')), [], 'the sum is the spread alone'); assert.deepEqual(texts(here, 'ts-live-split__spent'), ['spent $431.50 so far', 'spent $360.00 so far', 'spent $12.50 so far', 'spent $15.27 so far'], 'what is spent so far, a separate line below the sum'); // BLOG-LIVE-01b (2026-12-06): the spent left the sum for a line of its own; the four sums with ' · spent … so far' until then
   assert.deepEqual(wearing(here, 'ts-post-rest'), [], 'no foot once he is there');
   // a stay alone: no day's parts, and their label is not drawn
   const alone = only(wearing(sectionOf(pageOf(await liveOf(STAY_ALONE)), 'live-costs'), 'ts-post-costs'), 'costs');
@@ -1180,7 +1180,7 @@ test('P2-V5 the view — the days: every day in the markup with one shown — th
   assert.deepEqual([calendarOf(pageHere).seats, arrows(pageHere).map((arrow) => arrow[1])], [seatsWith(2), ['ts-post-step', 'ts-post-step']]);
   assert.deepEqual(cardsOf(dayOf(pageHere, '2027-03-04')), [
     { n: '1', dot: 'ts-post-dot ts-post-ink--meals', when: 'Noodle bowl · 10am–1pm', state: [['ts-live-stop__state ts-live-stop__state--went', `${WENT_WORD} ★★★★`]], name: ['Blue Gull Noodles'], why: ['closest bowl to the ferry'], foot: [['span', 'ts-live-stop__budget', 'Budget $10.00'], ['span', 'ts-live-stop__spent', 'Spent $12.50'], ['span', undefined, '$2.50 over'], ['a', 'ts-live-stop__link', '@made.up_bluegull'], ['a', 'ts-live-stop__link', 'Map']] },
-    { n: '2', dot: 'ts-post-dot ts-post-ink--activity', when: 'Outing · 1–6pm', state: [['ts-live-stop__state', SKIPPED_WORD]], name: [LIVE_NOTHING_PICKED], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $25.00']] },
+    { n: '2', dot: 'ts-post-dot ts-post-ink--activity', when: 'Outing · 1–6pm', state: [['ts-live-stop__state', SKIPPED_WORD]], name: [], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $25.00']] }, // BLOG-LIVE-01b (2026-12-06): skipped, with no vendor: no name line — [LIVE_NOTHING_PICKED] until then
     { n: '3', dot: 'ts-post-dot ts-post-ink--focus', when: 'Dinner · 6–9pm', state: [['ts-live-stop__state ts-live-stop__state--went', WENT_WORD]], name: ['Lantern Deck'], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $15.00'], ['span', undefined, LIVE_NO_AMOUNT], ['span', undefined, '@lantern/deck'], ['a', 'ts-live-stop__link', 'Map']] },
     { n: '4', dot: 'ts-post-dot ts-post-ink--sleep', when: 'Night Out · 9pm–midnight', state: [['ts-live-stop__state ts-live-stop__state--went', `${WENT_WORD} ★★★★★`]], name: ['Pier & Co / Late Room'], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $20.00'], ['span', 'ts-live-stop__spent', 'Spent $15.27'], ['span', undefined, '$4.73 under'], ['a', 'ts-live-stop__link', 'Map']] },
   ], 'a row that went: its state dressed as gone, Spent and how far over or under; one skipped, its state plain; one that went with no amount says so; a tag with a slash is words, no link');
@@ -1381,7 +1381,7 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   assert.deepEqual(Object.keys(TypedView).sort(), ['BOOK_BUTTON', 'BOOK_HREF', 'DID', 'LEARNED', 'POST_BACK', 'POST_BACK_HREF', 'PostSection', 'default'], 'and nothing else of the file is new');
   assert.equal(code(TYPED_VIEW).split('\n').length - 1, 361, 'TripPostView.tsx: 361 lines'); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — "What was on" is cut from the typed page: its section, its tab, its id and its hook left the file (fourteen lines), and nothing of BLOG-LIVE-01's one change moved. Until then: 377, 'TripPostView.tsx keeps its 377 lines' // TIMESTOP-01 (2026-12-05): the count prop and its doc left the file (two lines); 363 until then
   assert.equal(count(code(POST_WORDS), 'export function bookLine(row: Pick<WasHereRow, \'city\'>): string {'), 1, 'bookLine’s parameter narrows to what it reads: the city');
-  assert.equal(code(POST_WORDS).split('\n').length - 1, 176, 'tripPostWords.ts: 176 lines'); // HOME-LIVE-01 (Alex, 2026-12-05): re-pointed — liveStopCostRows, a live stop’s card’s cost lines, stands at the foot of the file (seventeen lines; no line above it moved — its import of the one new label rides the wasHereWords import, and one header line gained a dated sentence). Until then: 159, "tripPostWords.ts keeps its 159 lines"
+  assert.equal(code(POST_WORDS).split('\n').length - 1, 182, 'tripPostWords.ts: 182 lines'); // HOME-LIVE-01 (Alex, 2026-12-05): re-pointed — liveStopCostRows, a live stop’s card’s cost lines, stands at the foot of the file (seventeen lines; no line above it moved — its import of the one new label rides the wasHereWords import, and one header line gained a dated sentence). Until then: 159, "tripPostWords.ts keeps its 159 lines" // BLOG-LIVE-01b (2026-12-06): 182 — the card's lines read the stop's four figures: the said key's type and its doc (three lines), the builder's doc (two) and its ground line (one); 176 until then
   assert.equal(bookLine(WAS_HERE[0]), bookLine({ city: WAS_HERE[0].city }), 'a typed stop’s line is what it was');
 });
 
@@ -1410,13 +1410,13 @@ const LIVE_RULES = [
   '.ts-live-stops { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }',
   '.ts-live-stop { padding: 20px 0; border-top: 1px solid var(--ts-fs-rule); }',
   '.ts-live-stop:last-child { padding-bottom: 4px; }',
-  '.ts-live-stop__when { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
-  '.ts-live-stop__state { margin-left: auto; padding: 3px 10px; border: 1px solid var(--ts-fs-chip-line); border-radius: 999px; background-color: rgb(var(--ts-fs-white)); letter-spacing: 0.06em; color: var(--ts-fs-ink-soft); }',
+  '.ts-live-stop__when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }', // BLOG-LIVE-01b (2026-12-06): the when-line wraps
+  '.ts-live-stop__state { margin-left: auto; white-space: nowrap; padding: 3px 10px; border: 1px solid var(--ts-fs-chip-line); border-radius: 999px; background-color: rgb(var(--ts-fs-white)); letter-spacing: 0.06em; color: var(--ts-fs-ink-soft); }', // BLOG-LIVE-01b (2026-12-06): the state chip keeps to one line
   '.ts-live-stop__state--went { border-color: var(--ts-fs-button-line); background-color: var(--ts-ps-wash); color: var(--ts-hero-violet-2); }',
   '.ts-live-stop__name { margin: 8px 0 0; font-size: 19px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ts-hero-violet-4); text-wrap: balance; }',
   '.ts-live-stop__why { margin: 10px 0 0; max-width: 660px; font-size: clamp(16px, 0.2vw + 15px, 17.5px); line-height: 1.65; color: var(--ts-fs-ink); text-wrap: pretty; }',
   '.ts-live-stop__said { margin: 12px 0 0; max-width: 660px; font-size: 15.5px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; text-wrap: pretty; }', // DAYNOTES-01 (2026-12-05): a day row's two said lines, and their label
-  '.ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
+  '.ts-live-stop__said-label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }', '.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }', '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }', // BLOG-LIVE-01b (2026-12-06): the total's margin after the parts, and the spent line under a share row's sum, after the said label
   '.ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }',
   '.ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }',
   '.ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }',
@@ -1431,17 +1431,17 @@ const LIVE_RULES = [
   '@media (prefers-reduced-motion: reduce) | .ts-live .ts-live-pick__link { transition: none; }',
 ];
 
-test('P2-S1 the look: the live stop’s own block in globals.css, rule for rule as the mock drew it; every selector begins with a class of its own; it names no class of the trip post’s port; it types no hex and no rgb value — every colour a token :root already holds; it declares no token; its seat — among the base rules, directly under the sheet box’s, above body and above the port — and no rule outside it names one of its classes', () => {
+test('P2-S1 the look: the live stop’s own block in globals.css, rule for rule as the mock drew it; every selector begins with a class of its own; it names no class of the trip post’s port but in its one rule for the total’s margin (BLOG-LIVE-01b, 2026-12-06); it types no hex and no rgb value — every colour a token :root already holds; it declares no token; its seat — among the base rules, directly under the sheet box’s, above body and above the port — and no rule outside it names one of its classes', () => {
   const block = liveBlock();
   const rules = rulesOf(block);
   assert.deepEqual(rules.map((rule) => `${rule.media === '' ? '' : `${rule.media} | `}${rule.selector} { ${rule.decls.join('; ')}; }`), LIVE_RULES);
-  assert.equal(rules.length, 23); // DAYNOTES-01 (2026-12-05): 23 — the two said lines' rules; 21 until then
+  assert.equal(rules.length, 25); const TOTAL_MARGIN = '.ts-live .ts-post-cost--own + .ts-post-total'; // DAYNOTES-01 (2026-12-05): 23 — the two said lines' rules; 21 until then // BLOG-LIVE-01b (2026-12-06): 25 — the two rules; 23 until then
   for (const rule of rules) {
     for (const one of rule.selector.split(',')) assert.match(one.trim(), /^\.ts-live(?:[-_][\w-]*)?(?=$|[\s:.>])/, `${one.trim()}: begins with a class of its own`);
-    for (const m of rule.selector.matchAll(/\.([A-Za-z][\w-]*)/g)) assert.match(m[1], /^ts-live(?:$|[-_])/, `${rule.selector}: .${m[1]} is the live stop’s`);
+    for (const m of rule.selector.matchAll(/\.([A-Za-z][\w-]*)/g)) assert.match(m[1], rule.selector === TOTAL_MARGIN ? /^(?:ts-live|ts-post-cost--own|ts-post-total)$/ : /^ts-live(?:$|[-_])/, `${rule.selector}: .${m[1]} is the live stop’s`); // BLOG-LIVE-01b (2026-12-06): the total's margin rule names two of the port's classes behind the page's own — every other selector, the live stop's alone
     assert.ok(!rule.selector.includes('[') && !rule.selector.includes('#'), `${rule.selector}: no attribute selector, no id`);
   }
-  assert.doesNotMatch(block, /\.ts-post\b|\.ts-post[-_]/, 'it names no class of the port');
+  assert.doesNotMatch(block.split(`${TOTAL_MARGIN} {`).join(''), /\.ts-post\b|\.ts-post[-_]/, 'it names no class of the port but in its one rule for the total’s margin'); assert.equal(count(block, `${TOTAL_MARGIN} {`), 1, 'that rule, once'); // BLOG-LIVE-01b (2026-12-06): the one rule set aside, held once; the whole block named none until then
   assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/, 'no hex typed');
   assert.doesNotMatch(block, /rgba?\(\s*[\d.]/, 'no rgb value typed: its one rgb() reads a token');
   assert.equal(count(block, 'rgb('), 1);
@@ -1464,8 +1464,8 @@ test('P2-S1 the look: the live stop’s own block in globals.css, rule for rule 
   assert.ok(at < css.indexOf('\nbody {') && css.indexOf('\nbody {') < css.indexOf('.ts-post {'), 'among the base rules: above body, and so above the trip post’s port');
   assert.match(block.slice(block.lastIndexOf('@media')), /^@media \(prefers-reduced-motion: reduce\) \{\s*\.ts-live \.ts-live-pick__link \{[^{}]*\}\s*\}\s*$/, 'its last rule directly above body’s: comments between and nothing else');
   assert.doesNotMatch(css.slice(0, at) + css.slice(css.indexOf('\nbody {', at)), /\.ts-live/, 'no rule outside the block names one of its classes');
-  // the three rules that begin at the page's root class: each on an element that wears a class of the port too
-  assert.deepEqual(rules.filter((rule) => rule.selector.startsWith('.ts-live ')).map((rule) => `${rule.media}|${rule.selector}`), ['|.ts-live .ts-live-chips', '|.ts-live .ts-live-pick__link', '|.ts-live .ts-live-read', '@media (hover: hover)|.ts-live .ts-live-pick__link:hover', '@media (prefers-reduced-motion: reduce)|.ts-live .ts-live-pick__link']);
+  // the five rules that begin at the page's root class: each on an element that wears a class of the port too // BLOG-LIVE-01b (2026-12-06): five — the total's margin (on the port's total) and a share row's spent line (on a span that wears the port's sum class too) join; three until then
+  assert.deepEqual(rules.filter((rule) => rule.selector.startsWith('.ts-live ')).map((rule) => `${rule.media}|${rule.selector}`), ['|.ts-live .ts-live-chips', '|.ts-live .ts-post-cost--own + .ts-post-total', '|.ts-live .ts-live-split__spent', '|.ts-live .ts-live-pick__link', '|.ts-live .ts-live-read', '@media (hover: hover)|.ts-live .ts-live-pick__link:hover', '@media (prefers-reduced-motion: reduce)|.ts-live .ts-live-pick__link']); // BLOG-LIVE-01b (2026-12-06): the two new rules, in place after the said label's; the chips', the pick link's and the read's alone until then
   const said = comments(GLOBALS);
   assert.ok(said.includes('BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP\'S PAGE'), 'its header, dated');
   assert.ok(said.includes('Its seat: among the base rules, above body, beside BOX-01\'s'), 'which says its seat');
