@@ -87,7 +87,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'a swim before the ferry, tea after it, every day' };
 const BOTH: PublishedSummary = { why: null, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then
 /** The element that opens at `at`, whole: its tag counted open and shut to its own close. */
 const elementAt = (html: string, at: number, tag: string): string => {
   let depth = 0;
@@ -219,11 +219,11 @@ test('P4 text that looks like markup is drawn as text — the published title an
   assert.ok(view.includes('<p className="ts-post-card__title">{card.words.title}</p><p className="ts-post-card__text">{card.words.text}</p>'), 'its title and its text, text children');
 });
 
-test('P5 a cost row’s notes and what appear nowhere in the page; a day row’s appear on its day card alone — once each, the cards drawn', async () => {
+test('P5 a cost row’s notes and what appear nowhere in the page; nor do a day row’s — DAYS-03 (2026-12-07): their day cards are gone (on its day card alone, once each, until then)', async () => {
   // SUMMARY-02 (2026-12-06): re-pointed — a day row's what was drawn twice, on its day card and in The focus, until then
   const page = pageOf(await SAID, BOTH);
   for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `${said.split(' ')[0]}: nowhere in the page`);
-  for (const said of ['sketched the  pier', 'mapped the cove', 'cold but clear', 'try again on Friday']) assert.equal(count(page, said), 1, `${said}: drawn once, on its day card`);
+  for (const said of ['sketched the  pier', 'mapped the cove', 'cold but clear', 'try again on Friday']) assert.equal(count(page, said), 0, `${said}: drawn nowhere`); // DAYS-03 (2026-12-07): 1 — `drawn once, on its day card` — until then
 });
 
 // ── C · THE LOOK AND THE WORDS ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ const FIVE = [
   '.ts-live .ts-live-said-more > summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ts-hero-violet-2); }',
 ];
 
-test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stand where they stood — directly after the share row’s spent line’s and before the foot’s — each beginning at the page’s root class and naming no class of the port; no hex; every colour a token :root holds', () => {
+test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stand where they stood — directly after the share row’s spent line’s and before the pick’s (DAYS-03, 2026-12-07: the foot’s, gone with the cards, until then) — each beginning at the page’s root class and naming no class of the port; no hex; every colour a token :root holds', () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then the five rules, byte for byte, each once, stood there
   const css = code(GLOBALS);
   for (const rule of FIVE) assert.equal(count(css, rule), 0, `gone: ${rule.split(' {')[0]}`);
@@ -247,7 +247,7 @@ test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stan
   const spent = lines.indexOf(SPENT_RULE);
   assert.ok(spent > 0, 'the spent line’s rule');
   const panel = lines.slice(spent + 1, spent + 14);
-  assert.ok(lines[spent + 14].startsWith('.ts-live-stop__foot { '), 'then the foot’s');
+  assert.ok(lines[spent + 14].startsWith('.ts-live-pick { '), 'then the pick’s'); // DAYS-03 (2026-12-07): '.ts-live-stop__foot { ', 'then the foot’s', until then
   const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
   for (const rule of panel) {
     assert.ok(rule.startsWith('.ts-live .ts-live-summary'), `${rule.split(' {')[0]}: begins at the root class`);
@@ -259,14 +259,16 @@ test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stan
   }
 });
 
-test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; the header’s last line, which closes it, is SUMMARY-02’s dated sentence, and it says FOCUS-01’s cards and their fold are gone', () => {
+test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; SUMMARY-02’s dated sentence says FOCUS-01’s cards and their fold are gone, and DAYS-03’s, on the line after it, closes the header (DAYS-03, 2026-12-07 — SUMMARY-02’s closed it until then)', () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then the header named FOCUS-01 and the two cards in one dated sentence, its last line
   const said = comments(GLOBALS);
   assert.equal(count(said, 'FOCUS-01 (Alex, 2026-12-06): and the stop\'s two cards under its day, The focus and The life'), 0, 'FOCUS-01’s sentence is gone');
-  const close = '(.ts-live-said-…), are gone. */';
+  const gone = '(.ts-live-said-…), are gone.';
+  const close = "and the link's hover. */"; // DAYS-03 (2026-12-07): its sentence closes the header — '(.ts-live-said-…), are gone. */', SUMMARY-02's, until then
   const header = said.slice(said.indexOf("BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE"), said.indexOf(close) + close.length);
   assert.ok(header.includes('DAYNOTES-01') && header.includes('BLOG-LIVE-01b') && header.endsWith(close), 'the block’s header, to its close');
-  assert.ok(header.slice(header.indexOf('SUMMARY-02 (Alex, 2026-12-06)')).split('\n').length === 1, 'SUMMARY-02’s sentence is its last line, and closes it');
+  const tail = header.slice(header.indexOf('SUMMARY-02 (Alex, 2026-12-06)')).split('\n');
+  assert.ok(tail.length === 2 && tail[0].endsWith(gone) && tail[1].trimStart().startsWith('DAYS-03 (2026-12-07): the row cards left the days'), 'SUMMARY-02’s sentence is one line; DAYS-03’s, the next, closes the header'); // DAYS-03 (2026-12-07): SUMMARY-02's sentence was the last line, and closed it, until then
   assert.ok(header.includes("FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone."), 'and it says FOCUS-01’s cards are gone');
 });
 
@@ -291,7 +293,7 @@ test('C4 liveSaidCards is gone — no file under src names it; the cards are rea
   const stop: LiveStop = onlyStop(answer);
   const summary: PublishedSummary = { why: 'a made-up why', focus: { ...FOCUS }, life: { ...LIFE } };
   const before = JSON.stringify([stop, summary]);
-  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary }));
+  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
   assert.equal(JSON.stringify([stop, summary]), before, 'nothing of the stop or the summary is changed');
   const view = code(VIEW);
   const at = view.indexOf('const summaryCards = ');

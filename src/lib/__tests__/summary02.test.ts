@@ -103,7 +103,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'Four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'A swim before the ferry, tea after it, every day.' };
 const ALL: PublishedSummary = { why: WHY, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary }));
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
 const cardHtml = (key: 'focus' | 'life', label: string, words: PublishedWords): string => `<div class="ts-post-card" data-live-summary="${key}"><p class="ts-post-card__label">${label}</p><p class="ts-post-card__title">${esc(words.title)}</p><p class="ts-post-card__text">${esc(words.text)}</p></div>`;
 const routineOf = (page: string): string | null => {
   const at = page.indexOf(`<section id="${LIVE_SECTION_IDS.routine}"`);
@@ -194,18 +194,19 @@ test('R3 a published row the table should never hold is refused by name — a ki
 
 // ── L · THE LOADER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the kept answer’s key is live-stops-5 — the answer carries the published summaries — and its comment says why, dated', () => {
+test('L1 the kept answer’s key is live-stops-6 — the answer carries the published days too (DAYS-03, 2026-12-07; live-stops-5, for the published summaries, until then) — and its comment says why, dated', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-5';"), 1);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-6';"), 1); // DAYS-03 (2026-12-07): 'live-stops-5' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none."));
+  assert.ok(whole(LOAD).includes("DAYS-03 (2026-12-07): 'live-stops-5' until the answer carried the owner's published days; an answer kept under that key holds none."), 'and DAYS-03’s, dated'); // DAYS-03 (2026-12-07)
 });
 
 test('L2 the one kept read reads both for the one owner — the live stops and the published summaries, for adminUserId() — and answers the live answer and `summaries`; readLiveStops is as main holds it', () => {
   const load = code(LOAD);
   assert.ok(load.includes("import { readPublishedSummaries, type PublishedSummaries } from './stopSummaryRead';"));
-  assert.ok(load.includes('export type LiveStopsLoaded = LiveStopsAnswer & { summaries: PublishedSummaries };'));
-  assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsLoaded> => {\n  const ownerId = adminUserId();\n  const [live, summaries] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId)]);\n  return { ...live, summaries };\n}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'both reads, one owner id, inside the one kept read');
+  assert.ok(load.includes('export type LiveStopsLoaded = LiveStopsAnswer & { summaries: PublishedSummaries; days: PublishedDaysByStop };')); // DAYS-03 (2026-12-07): and the published days — `{ summaries: PublishedSummaries }` until then
+  assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsLoaded> => {\n  const ownerId = adminUserId();\n  const [live, summaries, days] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId), readPublishedDays(prisma, ownerId)]);\n  return { ...live, summaries, days };\n}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'both reads, one owner id, inside the one kept read'); // DAYS-03 (2026-12-07): and the published days, the third read of the one Promise.all — `[live, summaries]`, its two reads and `{ ...live, summaries }` until then
   assert.deepEqual([count(load, 'adminUserId()'), count(load, 'readPublishedSummaries('), count(load, 'readLiveStops(')], [1, 1, 1]);
   assert.ok(load.includes('export function loadLiveStops(): Promise<LiveStopsLoaded> {\n  return kept();\n}'), 'it takes nothing');
   assert.deepEqual([code(LIVE_READ).length, sha256(code(LIVE_READ))], [2018, '2b019b5e39355aa5ebf33037e391242045108b4454ff5e038ef6859531bf3a9b'], 'liveStopsRead.ts as main (f2b353f0) holds it');
@@ -216,9 +217,9 @@ test('L2 the one kept read reads both for the one owner — the live stops and t
 
 test('P1 liveEntryOf hands the found stop’s summaries over — the entry under its own id, or all three null — and the mount passes them as `summary`', () => {
   const page = code(PAGE);
-  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };'), 1, 'its own key, never a name every object answers to — or all three null');
-  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary }> {'), 1, 'its type');
-  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1, 'handed to the view');
+  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };'), 1, 'its own key, never a name every object answers to — or all three null'); // DAYS-03 (2026-12-07): the published days follow, the same way — `… life: null } };` until then
+  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary; journal: PublishedDays }> {'), 1, 'its type'); // DAYS-03 (2026-12-07): and `journal: PublishedDays` — `summary: PublishedSummary }> {` until then
+  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} journal={live.journal} />}'), 1, 'handed to the view'); // DAYS-03 (2026-12-07): and the published days — `summary={live.summary} />}` until then
   assert.equal(count(page, "import type { PublishedSummary } from '@/lib/stopSummaryRead';"), 1);
 });
 
@@ -297,12 +298,12 @@ test('V4 the routine section stands when a part has hours OR a card is published
   assert.ok(view.includes('const hasHours = stop.parts.some((part) => part.minutes > 0);'));
 });
 
-test('V5 no raw entry, no fold, no cost row’s notes: the rows’ words stay on their day cards; a cost row’s are drawn nowhere', async () => {
+test('V5 no raw entry, no fold, no cost row’s notes: the rows’ words are drawn nowhere now (DAYS-03, 2026-12-07 — on their day cards until then); a cost row’s are drawn nowhere', async () => {
   const answer = await SAID;
   const page = pageOf(answer, ALL);
   for (const gone of ['ts-live-said-', 'data-live-said-card', '<details', 'Show all']) assert.equal(count(page, gone), 0, `${gone}: none`);
   for (const said of COST_SAID) assert.equal(page.includes(said.split(' ')[0]), false, `${said.split(' ')[0]}: nowhere`);
-  for (const said of ['mapped the cove', 'cold but clear']) assert.equal(count(page, said), 1, `${said}: once — on its day card`);
+  for (const said of ['mapped the cove', 'cold but clear']) assert.equal(count(page, said), 0, `${said}: nowhere — its day card is gone`); // DAYS-03 (2026-12-07): 1, `once — on its day card`, until then
   const stop = onlyStop(answer);
   assert.ok(stop.costs.some((cost) => cost.row.notes === COST_SAID[0]) && stop.costs.some((cost) => cost.row.what === COST_SAID[3]), 'the cost rows hold them');
 });
@@ -504,7 +505,7 @@ const PANEL_RULES = [
 test('K1 the panel’s thirteen rules, byte for byte, in the live block where FOCUS-01’s five stood — each beginning at the page’s root class, every colour a :root token: a dashed violet box, small mono labels, pill buttons with the next step filled', () => {
   const css = code(GLOBALS);
   const spent = '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }';
-  assert.ok(css.includes(`${spent}\n${PANEL_RULES.join('\n')}\n.ts-live-stop__foot { `), 'in place, in order');
+  assert.ok(css.includes(`${spent}\n${PANEL_RULES.join('\n')}\n.ts-live-pick { `), 'in place, in order'); // DAYS-03 (2026-12-07): then the pick's — the foot's, '.ts-live-stop__foot { ', gone with the cards, until then
   for (const rule of PANEL_RULES) assert.equal(count(css, rule), 1, rule.split(' {')[0]);
   assert.equal(count(css, '.ts-live-summary'), 13, 'no other rule names the panel');
   assert.equal(count(css, '.ts-live-said-'), 0, 'FOCUS-01’s five are gone');
@@ -520,10 +521,10 @@ test('K1 the panel’s thirteen rules, byte for byte, in the live block where FO
   assert.ok(PANEL_RULES[9].includes('border-radius: 999px') && PANEL_RULES[10].includes('background-color: var(--ts-hero-violet-2)'), 'pill buttons, the next step filled');
 });
 
-test('K2 the live block’s header: FOCUS-01’s sentence is gone and SUMMARY-02’s, dated, closes it — naming the panel and saying FOCUS-01’s cards are gone', () => {
+test('K2 the live block’s header: FOCUS-01’s sentence is gone and SUMMARY-02’s, dated, names the panel and says FOCUS-01’s cards are gone — DAYS-03’s, on the next line, closes it (DAYS-03, 2026-12-07; SUMMARY-02’s closed it until then)', () => {
   const said = comments(GLOBALS);
   assert.equal(count(said, "FOCUS-01 (Alex, 2026-12-06): and the stop's two cards under its day"), 0);
-  assert.equal(count(said, "SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone. */"), 1);
+  assert.equal(count(said, "SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone.\n   DAYS-03 (2026-12-07): the row cards left the days"), 1); // DAYS-03 (2026-12-07): '… are gone. */' — SUMMARY-02's sentence closing the header — until then
 });
 
 // ── W · THE WORDS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────

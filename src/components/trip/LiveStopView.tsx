@@ -14,28 +14,28 @@
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
  *     row holds a vendor;
  *   · what it costs — the bookings and the day's parts, the total; and the budget by category, not drawn when there is no budget a day;
- *   · the days (LiveStopJournal.tsx), each day's rows as cards in clock order: the kind and its hours, the place (BLOG-LIVE-01b, 2026-12-06: not drawn for a row with no vendor once it holds a record), the WHY typed for
- *     it, how it went and what got done (DAYNOTES-01, 2026-12-05: the record's notes and its what, each under its label, only when typed), its budget, its tag, a map link;
+ *   · the days (LiveStopJournal.tsx) — DAYS-03 (2026-12-07): in the typed post's own words and entry markup, opening on the newest day whose paragraph is published (on liveOpenDay's day while none is): a day's name and its place among the days, its week's line and its published title, its published paragraph, and its chips — the places marked went, each under its part of the day;
+ *     a published word for a date or a week the stop does not hold is not drawn. Until then each day's rows as cards in clock order: the kind and its hours, the place, the WHY, how it went and what got done (DAYNOTES-01), its budget, its tag, a map link;
  *   · the stop before and the stop after, the band, and the line that says when the sheet was read.
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
  * drawn; a tab whose section is not drawn is not drawn. Nothing is drawn empty.
  *
- * ITS HOOKS are its own — data-live-stop (the id), data-live-stop-state, data-live-day, data-live-row, data-live-pick, data-live-said (DAYNOTES-01), data-live-summary (SUMMARY-02, 2026-12-06: each published card, by its kind — FOCUS-01's data-live-said-card until then). The two shared
+ * ITS HOOKS are its own — data-live-stop (the id), data-live-stop-state, data-live-day, data-live-pick, data-live-summary (SUMMARY-02, 2026-12-06: each published card, by its kind — FOCUS-01's data-live-said-card until then); DAYS-03 (2026-12-07): data-live-row and data-live-said (DAYNOTES-01) left with the row cards. The two shared
  * components keep the one hook they carry, data-trip-post-section, on a section and on the tabs (Alex's answer in the session,
  * 2026-12-05: both stay exactly as they are); this file types no data-trip-post attribute of its own.
  *
- * PURE and server-safe: props in, markup out — the published summaries are a prop (the page's, from the one loader); the panel
- * asks for its own, after mount. No clock — the day the days open on is read from the instant the sheet was read. Every
+ * PURE and server-safe: props in, markup out — the published summaries are a prop (the page's, from the one loader), and so are the published days (DAYS-03, 2026-12-07); the panel
+ * asks for its own, after mount. No clock — the day the days open on is the newest published one's, or read from the instant the sheet was read. Every
  * word is read from src/lib/liveStopWords.ts or the trip post's own leaves: none is typed here. The page adds nothing up: every
  * figure is the reader's.
  */
 
-import type { ReactNode } from 'react';
+import type { PublishedDays } from '@/lib/stopDaysRead'; // DAYS-03 (2026-12-07): the stop's published days; react's ReactNode, the row cards' alone, on this line until then
 import type { WasHereImage } from '@/lib/wasHere';
-import { liveOpenDay, livePartCategories, livePartOf, type LiveStop, type LiveStopRow } from '@/lib/liveStops';
+import { liveJournalOpenDay, livePartCategories, livePartOf, type LiveStop } from '@/lib/liveStops';
 import {
-  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_NOTES_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SECTION_KEYS, LIVE_WHAT_LABEL, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePlaceLine, liveReadDay,
-  liveReadWords, liveRoutineBarWords, liveRoutineKey, liveRoutineKeyWords, liveRowFootWords, liveRowNameWords, liveRowStateWords, liveRowWent, liveRowWhenWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
+  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePlaceLine, liveReadDay,
+  liveReadWords, liveRoutineBarWords, liveRoutineKey, liveRoutineKeyWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
   liveTitleWords, liveTotalWords, liveWeekWords, type LiveSectionKey, type LiveShareRow,
 } from '@/lib/liveStopWords';
 import type { PublishedSummary } from '@/lib/stopSummaryRead';
@@ -55,7 +55,7 @@ export const LIVE_STOP_PART_INKS = ['meals', 'activity', 'focus', 'sleep', 'ente
 export const LIVE_STOP_COST_INKS = { flight: 'flight', stay: 'stay', ground: 'moto', other: 'moto' } as const;
 
 const inkClass = (ink: string): string => `ts-post-ink--${ink}`;
-/** The ink a part wears — its category's (DAYBAR-01, 2026-12-07; its own place among the parts until then): LIVE_STOP_PART_INKS at its category's place among the stop's categories, in the order the parts first hold them, so two parts of one category wear one ink and the seventh category wears the first again. `categories` is the stop's, one per part (livePartCategories). On its bar, its split row and its rows' dots in a day; a key line wears its category's — its first part's. */
+/** The ink a part wears — its category's (DAYBAR-01, 2026-12-07; its own place among the parts until then): LIVE_STOP_PART_INKS at its category's place among the stop's categories, in the order the parts first hold them, so two parts of one category wear one ink and the seventh category wears the first again. `categories` is the stop's, one per part (livePartCategories). On its bar and its split row (DAYS-03, 2026-12-07: and its rows' dots in a day, on their cards, until then); a key line wears its category's — its first part's. */
 const partInk = (categories: readonly string[], at: number): string => inkClass(LIVE_STOP_PART_INKS[[...new Set(categories)].indexOf(categories[at]) % LIVE_STOP_PART_INKS.length]);
 
 /** Each section's id — what its tab opens. */
@@ -63,10 +63,9 @@ export const LIVE_SECTION_IDS: Readonly<Record<LiveSectionKey, string>> = { rout
 /** Each section's hook on the shared section component — the typed page's own word for the section that holds the same thing. */
 const SECTION_HOOKS: Readonly<Record<LiveSectionKey, string>> = { routine: 'routine', picks: 'picks', costs: 'cost', journal: 'days' };
 
-/** A link out of the page: a new tab, and nothing of this page handed to it. */
-const OUT = { target: '_blank', rel: 'noopener noreferrer' } as const;
+// DAYS-03 (2026-12-07): OUT, a link out of the page (a new tab, nothing of this page handed to it), stood here until then — the row cards' tag and map links, its only wearers, left with them.
 
-export default function LiveStopView({ stop, readAt, around, image, summary }: {
+export default function LiveStopView({ stop, readAt, around, image, summary, journal }: {
   stop: LiveStop;
   /** The instant the sheet was read, ISO text in UTC. */
   readAt: string;
@@ -76,6 +75,8 @@ export default function LiveStopView({ stop, readAt, around, image, summary }: {
   image: WasHereImage | null;
   /** SUMMARY-02 (2026-12-06): the stop's published summaries — the line under its title and its two cards, each null until published (src/lib/stopSummaryRead.ts, read by the one loader). Required: the page states it. */
   summary: PublishedSummary;
+  /** DAYS-03 (2026-12-07): the stop's published days — its paragraphs by date and its week titles by number, each list empty until published (src/lib/stopDaysRead.ts, read by the one loader). Required: the page states it. */
+  journal: PublishedDays;
 }) {
   const placeLine = livePlaceLine(stop.place);
   const state = liveStateWords(stop);
@@ -107,45 +108,26 @@ export default function LiveStopView({ stop, readAt, around, image, summary }: {
     if (week === undefined) throw new Error(`LiveStopView: ${date} is in no week of the stop`);
     return week;
   };
-  const journalDays: LiveJournalDay[] = stop.days.map((day) => ({
-    date: day.date,
-    label: dayLabel(day.date),
-    seat: calendarDayWords(day.date),
-    place: dayOfWords(day.n, stop.days.length),
-    week: liveWeekWords(weekOf(day.date)),
-    chips: day.rows.flatMap((row) => { const chip = liveChipWords(row); return chip === null ? [] : [chip]; }),
-  }));
-  const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first }));
-
-  /** A day row's card: its when-line and its state, its name (BLOG-LIVE-01b, 2026-12-06: not drawn when it has none), its WHY as typed, how it went and what got done — each under its label, as typed (DAYNOTES-01, 2026-12-05) — its foot. A part that is null is not drawn. */
-  const card = (row: LiveStopRow, n: number): ReactNode => {
-    const rowState = liveRowStateWords(row); const nameLine = liveRowNameWords(row); // BLOG-LIVE-01b (2026-12-06): null for a row with no vendor that holds a record
-    const foot = liveRowFootWords(row, placeLine);
-    const pieces: ReactNode[] = [];
-    if (foot.budget !== null) pieces.push(<span key="budget" className="ts-live-stop__budget">{foot.budget}</span>);
-    if (foot.spent !== null) pieces.push(<span key="spent" className="ts-live-stop__spent">{foot.spent}</span>);
-    if (foot.delta !== null) pieces.push(<span key="delta">{foot.delta}</span>);
-    if (foot.noAmount !== null) pieces.push(<span key="none">{foot.noAmount}</span>);
-    if (foot.tag !== null) pieces.push(foot.tag.href === null ? <span key="tag">{foot.tag.words}</span> : <a key="tag" href={foot.tag.href} className="ts-live-stop__link" {...OUT}>{foot.tag.words}</a>);
-    if (foot.map !== null) pieces.push(<a key="map" href={foot.map.href} className="ts-live-stop__link" {...OUT}>{foot.map.words}</a>);
-    return (
-      <article key={n} className="ts-live-stop" data-live-row={n}>
-        <p className="ts-live-stop__when">
-          <span className={`ts-post-dot ${partInk(categories, livePartOf(stop.parts, row))}`} aria-hidden="true" />
-          <span>{liveRowWhenWords(row)}</span>
-          {rowState !== null && <span className={liveRowWent(row) ? 'ts-live-stop__state ts-live-stop__state--went' : 'ts-live-stop__state'}>{rowState}</span>}
-        </p>
-        {nameLine !== null && <h3 className="ts-live-stop__name">{nameLine}</h3>}
-        {row.why !== null && <p className="ts-live-stop__why">{row.why}</p>}
-        {row.notes !== null && <p className="ts-live-stop__said" data-live-said="notes"><span className="ts-live-stop__said-label">{LIVE_NOTES_LABEL}</span>{row.notes}</p>}
-        {row.what !== null && <p className="ts-live-stop__said" data-live-said="what"><span className="ts-live-stop__said-label">{LIVE_WHAT_LABEL}</span>{row.what}</p>}
-        {pieces.length > 0 && <p className="ts-live-stop__foot">{pieces}</p>}
-      </article>
-    );
-  };
-  const cards: ReactNode[] = stop.days.map((day) => (day.rows.length === 0
-    ? <p key={day.date} className="ts-post-entry__story">{LIVE_NO_ROWS_WORDS}</p>
-    : <div key={day.date} className="ts-live-stops">{day.rows.map((row, i) => card(row, i + 1))}</div>));
+  // DAYS-03 (2026-12-07): the published words, each found by a date or a week the stop holds — a published word for a date or a week it does not hold is not drawn
+  const storyOf = (date: string): string | null => { const found = journal.days.find((day) => day.date === date); return found === undefined ? null : found.story; };
+  const titleOf = (n: number): string | null => { const found = journal.weeks.find((week) => week.n === n); return found === undefined ? null : found.title; };
+  const journalDays: LiveJournalDay[] = stop.days.map((day) => {
+    const week = weekOf(day.date);
+    return {
+      date: day.date,
+      label: dayLabel(day.date),
+      seat: calendarDayWords(day.date),
+      place: dayOfWords(day.n, stop.days.length),
+      week: liveWeekWords(week),
+      weekTitle: titleOf(week.n),
+      story: storyOf(day.date),
+      // DAYS-03 (2026-12-07): the places marked went, each under its part of the day — the row's part found by livePartOf over the stop's parts; every row that held a vendor, under its own label, until then
+      chips: day.rows.flatMap((row) => { const chip = liveChipWords(row, stop.parts[livePartOf(stop.parts, row)]); return chip === null ? [] : [chip]; }),
+    };
+  });
+  const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), title: titleOf(week.n), first: week.first }));
+  // DAYS-03 (2026-12-07): the calendar opens on the newest day whose paragraph is published — while none is, on liveOpenDay's day, as it did. The row cards (each row's when-line and state, name, WHY, notes, what and foot) were drawn here until then, one list a day.
+  const opens = liveJournalOpenDay(stop, journal.days.map((day) => day.date), liveReadDay(readAt));
 
   return (
     <div className="ts-post ts-live" data-live-stop={stop.id} data-live-stop-state={stop.state}>
@@ -282,8 +264,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary }: {
             earlier={EARLIER_DAY}
             later={LATER_DAY}
             join={JOIN}
-            opens={liveOpenDay(stop, liveReadDay(readAt))}
-            cards={cards}
+            opens={opens}
           />
         </PostSection>
 

@@ -4,8 +4,8 @@
  * src/lib/tripPostPageWords.ts is: no clock, no locale call, no fetch, no React. Every NEW word of the page is typed ONCE, here, and
  * the view's JSX types none. A word the trip post already holds is read from its home (tripPostWords.ts, tripPostPageWords.ts,
  * wasHereWords.ts); every date is the one date module's (experienceWords.ts); every amount the one money formatter's
- * (books/functionalCurrency.ts functionalMoneyWords, with its cents, as the trip posts print); a row's under or over and its stars
- * are the sheet's own (operations/ledger.ts); a tag's @ is the vendors' (operations/planVendor.ts).
+ * (books/functionalCurrency.ts functionalMoneyWords, with its cents, as the trip posts print); a row's went is the sheet's own word
+ * (operations/ledger.ts). DAYS-03 (2026-12-07): a row's under or over and its stars (operations/ledger.ts) and a tag's @ (operations/planVendor.ts) were the row cards' words, and left with them.
  *
  * No word drawn on the page holds a long dash: a name and its detail sit on two lines or are joined by JOIN. The browser title
  * alone keeps the typed stops' form. A day's meals and activities are "places" or "things"; the word "stop" means a stop of the trip.
@@ -20,8 +20,8 @@
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
  *   liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords   the day's title — its hours and the typed post's tail ("12 hours 30 minutes. Intentionally spent."); its key, one line per category with its parts' minutes summed ("Trip Outings · 1h 30m"); the bar's words, the key's lines (DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, until then)
- *   liveRowLabel · liveRowWhenWords · liveRowNameWords · liveRowStateWords · liveRowFootWords · liveChipWords   a day row's card
- *   liveTagHref · liveMapHref        a tag's link and a place's map link — fixed hosts, the text only inside the path or the query
+ *   liveRowLabel · liveRowWhenWords · liveChipWords   a day row's label and its when-line; a day's chip — a place marked went, under its part of the day (DAYS-03, 2026-12-07)
+ *                                    DAYS-03 (2026-12-07): a day row's card until then — its name, its state and its foot (liveRowNameWords · liveRowStateWords · liveRowFootWords), with a tag's link and a place's map link (liveTagHref · liveMapHref); they went with the cards
  *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
  *   liveCostWords · livePartCostWords · liveTotalWords · liveShareWords   the two costs cards
  *   liveStopsAround(typed, stops, at)   the stop before and the stop after: the typed log's last before the first live stop
@@ -32,14 +32,13 @@
 import type { LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
-import { LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords';
+import { LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here
 import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
-import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
+import { JOIN, JOURNAL_INTRO, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
-import { WENT_WORD, ledgerStarsWords, underOverWords } from './operations/ledger'; import { SKIPPED_WORD } from './operations/stopRecord'; // BLOG-LIVE-01b (2026-12-06): the sheet's skipped word, for the name line — on this line, so no line below moves
-import { instagramTagWords } from './operations/planVendor';
+import { WENT_WORD } from './operations/ledger'; // DAYS-03 (2026-12-07): the went word alone — ledgerStarsWords and underOverWords (a card's state and foot), stopRecord's SKIPPED_WORD (its name line) and planVendor's instagramTagWords (its tag) were the row cards' and left with them
 import { minutesText } from './activities/products'; // DAYBAR-01 (2026-12-07): a key line's hours — "9h" · "1h 30m" · "45m" — the activity cards' own, which the browser already loads
 
 export class LiveStopWordsError extends Error {
@@ -136,7 +135,7 @@ function budgetNoteWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCent
   return parts.length === 0 ? null : parts.join(JOIN);
 }
 
-/** What a figure's cents are, in words (BLOG-FORMAT-01, 2026-12-05) — a figure's note opens with its word. BLOG-LIVE-01b (Alex, 2026-12-06): the words moved to src/lib/wasHereWords.ts LIVE_FIGURE_SAID_WORDS, typed once there and keyed by the three words, so a live stop's card on the front door reads them too; its 'Budget' is LIVE_BUDGET_LABEL, the word a day row's foot says its budget with (BUDGET_WORD, here, until then). They are read here through SAID_WORDS, whose type the build's type pass holds: the words' keys equal to the reader's LiveStopFigureSaid, both ways. */
+/** What a figure's cents are, in words (BLOG-FORMAT-01, 2026-12-05) — a figure's note opens with its word. BLOG-LIVE-01b (Alex, 2026-12-06): the words moved to src/lib/wasHereWords.ts LIVE_FIGURE_SAID_WORDS, typed once there and keyed by the three words, so a live stop's card on the front door reads them too; its 'Budget' is LIVE_BUDGET_LABEL, the word a day row's foot said its budget with (BUDGET_WORD, here, until then; DAYS-03, 2026-12-07: the foot is gone). They are read here through SAID_WORDS, whose type the build's type pass holds: the words' keys equal to the reader's LiveStopFigureSaid, both ways. */
 type SameKeys<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const SAID_WORDS: SameKeys<keyof typeof LIVE_FIGURE_SAID_WORDS, LiveStopFigureSaid> extends true ? Readonly<Record<LiveStopFigureSaid, string>> : never = LIVE_FIGURE_SAID_WORDS;
 
@@ -226,7 +225,7 @@ export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'part
       title: stop.state === 'next' ? 'What I think it’ll cost.' : 'What it costs.',
       intro: 'Budget is what I plan to spend. Spent is what I really paid, once I’ve been.',
     };
-    case 'journal': return { tab: 'Daily plan', eyebrow: SECTION_WORDS.journal.eyebrow, title: 'The daily plan.', intro: 'Pick a day to see where I’m going, when, and what it costs.' };
+    case 'journal': return { tab: SECTION_WORDS.journal.tab, eyebrow: SECTION_WORDS.journal.eyebrow, title: SECTION_WORDS.journal.title, intro: JOURNAL_INTRO }; // DAYS-03 (2026-12-07): the typed post's own tab, title and intro, read from src/lib/tripPostPageWords.ts — the live page's own 'Daily plan', 'The daily plan.' and its line until then
   }
 }
 
@@ -315,16 +314,11 @@ export function liveRoutineBarWords(key: readonly LiveRoutineKeyLine[]): string 
   return key.map(liveRoutineKeyWords).join(PLACE_JOIN);
 }
 
-// ── A DAY ROW'S CARD ────────────────────────────────────────────────────────────────────────────────────────────
-
-/** A day row's name when no place is picked for it. */
-export const LIVE_NOTHING_PICKED = 'Nothing picked yet';
-/** A row that went with no amount typed says so — never 0. */
-export const LIVE_NO_AMOUNT = 'no amount typed';
-export const LIVE_MAP_WORDS = 'Map';
-/** A day with no day row. */
-export const LIVE_NO_ROWS_WORDS = 'Nothing planned for this day yet.';
-const SPENT_WORD = 'Spent';
+// ── A DAY ROW ───────────────────────────────────────────────────────────────────────────────────────────────────
+// DAYS-03 (2026-12-07): A DAY ROW'S CARD until then. The cards left the days, and with them the words only they read: LIVE_NOTHING_PICKED,
+// LIVE_NO_AMOUNT, LIVE_MAP_WORDS, LIVE_NO_ROWS_WORDS and SPENT_WORD; liveRowNameWords, LIVE_NOTES_LABEL and LIVE_WHAT_LABEL; liveRowStateWords,
+// liveTagHref, liveMapHref and liveRowFootWords with its LiveRowFootWords. A row's when-line stays, and the label it reads: the day and summary prompts
+// read it (src/lib/stopDays.ts, src/lib/stopSummary.ts).
 
 /** A day row's label: its ITEMS, else its kind. */
 export function liveRowLabel(row: Pick<LiveStopRow, 'items' | 'kind'>): string {
@@ -336,14 +330,6 @@ export function liveRowWhenWords(row: Pick<LiveStopRow, 'items' | 'kind' | 'star
   return withSpan(liveRowLabel(row), row.start, row.end);
 }
 
-/** A day row's name: its vendor; none, that nothing is picked yet while the row holds no record. BLOG-LIVE-01b (Alex, 2026-12-06): with no vendor and a record — its WENT the sheet's went or skipped, the reader's own test of a filled row — it has no name line: null ("nothing picked yet" until then). A row with no record says planned or not recorded in its WENT, as the sheet does, and keeps the words. */
-export function liveRowNameWords(row: Pick<LiveStopRow, 'vendor' | 'went'>): string | null {
-  return row.vendor !== null ? row.vendor : row.went === WENT_WORD || row.went === SKIPPED_WORD ? null : LIVE_NOTHING_PICKED;
-}
-
-/** DAYNOTES-01 (Alex, 2026-12-05): a day row's two said lines, each under its label — the record's notes (how it went) and its what (what got done), drawn as typed. */
-export const LIVE_NOTES_LABEL = 'How it went';
-export const LIVE_WHAT_LABEL = 'What I got done';
 /** FOCUS-01 (Alex, 2026-12-06): the labels of the stop's two cards under its day. SUMMARY-02 (2026-12-06): the cards are its published summaries now — The focus sums up every what (what got done), The life every notes (how it went) — and the owner's panel's two rows wear the same labels. */
 export const LIVE_FOCUS_LABEL = 'The focus';
 export const LIVE_LIFE_LABEL = 'The life';
@@ -386,56 +372,15 @@ export const liveWeekTitleBoxWords = (words: string): string => `${words}: title
 /** He went: the row's WENT is the sheet's own word for it. */
 export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;
 
-/** A row's state: the sheet's own WENT word, and its stars after it when it has them. Null on a row that takes no record. */
-export function liveRowStateWords(row: Pick<LiveStopRow, 'went' | 'stars'>): string | null {
-  if (row.went === null) return null;
-  return row.stars === null ? row.went : `${row.went} ${ledgerStarsWords(row.stars)}`;
-}
-
-/** A tag's page — only for a tag of 1 to 30 letters, digits, dots and underscores; any other tag has no link. */
-export function liveTagHref(tag: string): string | null {
-  return /^[A-Za-z0-9._]{1,30}$/.test(tag) ? `https://www.instagram.com/${tag}/` : null;
-}
-
-/** A place on the map: the host and path fixed, the vendor and the place line only ever inside the encoded query. */
-export function liveMapHref(vendor: string, placeLine: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([vendor, placeLine].join(PLACE_JOIN))}`;
-}
-
-/** A day row's foot, piece by piece — each null where the row has nothing to say of it. */
-export interface LiveRowFootWords {
-  /** "Budget $10.00". */
-  budget: string | null;
-  /** "Spent $12.50" — once it went with an amount. */
-  spent: string | null;
-  /** "$2.50 over" · "$4.73 under" · "even" — once it went with an amount, against a budget. */
-  delta: string | null;
-  /** Went, with no amount typed. */
-  noAmount: string | null;
-  /** The vendor's tag, with its @, and its link where the tag is one. */
-  tag: { words: string; href: string | null } | null;
-  /** The map link — only on a row with a vendor. */
-  map: { words: string; href: string } | null;
-}
-
-export function liveRowFootWords(row: Pick<LiveStopRow, 'budgetCents' | 'went' | 'actualCents' | 'varianceCents' | 'tag' | 'vendor'>, placeLine: string): LiveRowFootWords {
-  const went = row.went === WENT_WORD;
-  const delta = !went || row.actualCents === null || row.varianceCents === null
-    ? null
-    : row.varianceCents === 0 ? underOverWords(0) : `${functionalMoneyWords(Math.abs(row.varianceCents))} ${underOverWords(row.varianceCents)}`;
-  return {
-    budget: row.budgetCents === null ? null : `${LIVE_BUDGET_LABEL} ${functionalMoneyWords(row.budgetCents)}`, // BLOG-LIVE-01b (2026-12-06): 'Budget' typed once — LIVE_BUDGET_LABEL; BUDGET_WORD until then
-    spent: went && row.actualCents !== null ? `${SPENT_WORD} ${functionalMoneyWords(row.actualCents)}` : null,
-    delta,
-    noAmount: went && row.actualCents === null ? LIVE_NO_AMOUNT : null,
-    tag: row.tag === null ? null : { words: instagramTagWords(row.tag), href: liveTagHref(row.tag) },
-    map: row.vendor === null ? null : { words: LIVE_MAP_WORDS, href: liveMapHref(row.vendor, placeLine) },
-  };
-}
-
-/** A day's chip: the row's label and its vendor — null on a row with no vendor, which draws none. */
-export function liveChipWords(row: Pick<LiveStopRow, 'items' | 'kind' | 'vendor'>): { kind: string; value: string } | null {
-  return row.vendor === null ? null : { kind: liveRowLabel(row), value: row.vendor };
+/**
+ * A day's chip (DAYS-03, 2026-12-07): a place marked went — a day row that holds a vendor and whose WENT is the sheet's went word
+ * (liveRowWent) — under its part of the day's label (LiveStopPart.label, the word the places section heads its places with), then
+ * its vendor. Every other row — planned, skipped, not recorded, or with no vendor — gives none. `part` is the row's own part, which
+ * the view finds (src/lib/liveStops.ts livePartOf over the stop's parts). The row's label and its vendor, for every row that held a
+ * vendor, until then.
+ */
+export function liveChipWords(row: Pick<LiveStopRow, 'went' | 'vendor'>, part: Pick<LiveStopPart, 'label'>): { kind: string; value: string } | null {
+  return row.vendor !== null && liveRowWent(row) ? { kind: part.label, value: row.vendor } : null;
 }
 
 /** A week's line: "Week 1", JOIN, its span of days. */

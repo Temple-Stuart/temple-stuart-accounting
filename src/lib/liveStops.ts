@@ -416,6 +416,17 @@ export function liveOpenDay(stop: Pick<LiveStop, 'state' | 'days'>, today: strin
   return at;
 }
 
+/**
+ * DAYS-03 (2026-12-07): the day a stop's calendar opens on — its place among the stop's days, from 0: the newest of its days whose
+ * paragraph is published (`published`, the dates of the stop's published paragraphs; a date that is no day of the stop opens none);
+ * while none is, liveOpenDay's day. A `today` that is not YYYY-MM-DD is this file's error, thrown by name, in both. Pure.
+ */
+export function liveJournalOpenDay(stop: Pick<LiveStop, 'state' | 'days'>, published: readonly string[], today: string): number {
+  if (!ISO_DAY.test(today)) throw new LiveStopsError(`liveJournalOpenDay: today ${JSON.stringify(today)} is not YYYY-MM-DD`);
+  const newest = stop.days.reduce((at, day, i) => (published.includes(day.date) && (at === -1 || day.date > stop.days[at].date) ? i : at), -1);
+  return newest === -1 ? liveOpenDay(stop, today) : newest;
+}
+
 function stateOf(today: string, from: string, to: string, takes: number, filled: number): LiveStopState {
   if (today < from) return 'next';
   if (today < to) return 'now';

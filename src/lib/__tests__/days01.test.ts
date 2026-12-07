@@ -874,11 +874,16 @@ test('X3 operations_stop_places_published stands only in PLACES-01’s migration
   assert.equal(comments(MIGRATION).includes(OLD_VALUE), false, 'its notes name it nowhere');
 });
 
+// DAYS-03 (2026-12-07): a page reads the published words now — the stop page's calendar, through src/lib/stopDaysRead.ts, the one read the
+// page's kept loader makes (published rows alone, no draft column): outside the tests, the route and that read alone query trip_stop_days
+// and import the days' words. The route alone, no page reading the table yet, until then.
 // DAYS-02 (2026-12-07): the calendar's day card (src/components/hub/CalendarDayStory.tsx) reads, writes and publishes the days through
 // the route — GET ?day= — and names neither the table nor the days' words, so X4 holds as it stands. The page that reads the published
 // words is DAYS-03 now (the stop page's calendar).
-test('X4 no page reads the new table yet (DAYS-02): outside the tests, the route alone queries trip_stop_days and imports the days’ words', () => {
+test('X4 outside the tests, the route and the published read (src/lib/stopDaysRead.ts, DAYS-03, 2026-12-07) alone query trip_stop_days and import the days’ words — the route alone, no page reading the new table yet (DAYS-02), until then', () => {
   const files = filesUnder('src').filter((file) => /\.(ts|tsx)$/.test(file) && !isTest(file));
-  assert.deepEqual(files.filter((file) => code(file).includes('trip_stop_days')), [ROUTE]);
-  assert.deepEqual(files.filter((file) => /from '(@\/lib|\.{1,2}(\/\.\.)*)\/stopDays'/.test(code(file))), [ROUTE]);
+  const PUBLISHED_READ = 'src/lib/stopDaysRead.ts';
+  assert.deepEqual(files.filter((file) => code(file).includes('trip_stop_days')).sort(), [ROUTE, PUBLISHED_READ].sort()); // DAYS-03 (2026-12-07): and the published read; [ROUTE] until then
+  assert.deepEqual(files.filter((file) => /from '(@\/lib|\.{1,2}(\/\.\.)*)\/stopDays'/.test(code(file))).sort(), [ROUTE, PUBLISHED_READ].sort()); // DAYS-03 (2026-12-07): and the published read; [ROUTE] until then
+  assert.ok(!code(PUBLISHED_READ).includes('draft_'), 'the published read names no draft column');
 });
