@@ -130,7 +130,7 @@ test('C Expenses is at /expenses with gate null, its home and links as EXPENSES-
 
 test('D Calendar, Time, Budget and the day card read routines as before — none names the new page or the section; no redirect, no route, no schema', () => {
   const untouched: Array<[string, RegExp]> = [
-    ['src/app/calendar/page.tsx', /<HubCalendar fillRoom \/>/], // CAL-FILL (2026-12-04): the page hands the grid its one display prop — <HubCalendar \/> until then
+    ['src/app/calendar/page.tsx', /<HubCalendar fillRoom onPickDay=\{setPicked\} \/>/], // DAYS-02 (2026-12-07): the page hands the grid onPickDay beside its display prop — `<HubCalendar fillRoom \/>` until then // CAL-FILL (2026-12-04): the page hands the grid its one display prop — <HubCalendar \/> until then
     ['src/components/hub/HubCalendar.tsx', /readJson\(`\/api\/operations\/ledger\?from=\$\{range\.from\}&to=\$\{range\.to\}`\)/], // CAL-TWO (2026-12-03): the calendar reads the time sheet's rows — the routines window until then
     ['src/app/time/page.tsx', /<LedgerSection \/>\n\s*<\/div>/], // SHEET-01 (2026-11-28): the page mounts the ledger alone — the two journal tables after it until then
     ['src/app/budget/page.tsx', /BudgetReport/],

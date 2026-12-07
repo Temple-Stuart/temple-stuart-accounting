@@ -53,19 +53,39 @@
  * here): the hours run to the window's foot with the day's totals under them,
  * and the month's weeks share the height. Below sm the room has no height, so a
  * phone keeps the layout it had.
+ *
+ * DAYS-02 (Alex, 2026-12-07) — THE DAY'S PARAGRAPH UNDER THE GRID. PLAN-01 and
+ * ONEOFF-01 ruled "the calendar authors nothing"; by the owner's ruling of
+ * 2026-12-07 the day's paragraph is now written and published from under the
+ * grid: CalendarDayStory, right after the room, in the page's own gutter, for
+ * the day the page holds — the viewer's local date today, read on mount
+ * (localToday), then the day of any event or day opened (HubCalendar's
+ * onPickDay, its one more optional prop, passed only here). It speaks to the
+ * stop-days route alone. No calendar row is added, and the one-off law's checks
+ * (scripts/assert-tool-registry.ts, its section 1 from :3730) stand unchanged
+ * and pass.
  */
+import { useEffect, useState } from 'react';
 import AppLayout from '@/components/ui/AppLayout';
 import HubCalendar from '@/components/hub/HubCalendar';
+import CalendarDayStory from '@/components/hub/CalendarDayStory';
+import { localToday } from '@/lib/localToday';
 
 export default function CalendarPage() {
+  // DAYS-02 (2026-12-07): the picked day, in React state — the viewer's local date today, read on mount, never in the server render.
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    setPicked(localToday());
+  }, []);
   // CAL-FILL (2026-12-04): from sm the room is the window's height less what stands above and below it — the bar's row,
   // 3rem (ShellBar.tsx h-12), and its 1px border (the header's border-b), and the wide main's padding, 0.5rem above
   // and 0.5rem below (AppLayout.tsx py-2). Below sm the room has no height, as before.
   return (
     <AppLayout page wide>
       <div data-calendar-room className="sm:h-[calc(100vh-4rem-1px)]">
-        <HubCalendar fillRoom />
+        <HubCalendar fillRoom onPickDay={setPicked} />
       </div>
+      {picked !== null && <CalendarDayStory day={picked} />}
     </AppLayout>
   );
 }

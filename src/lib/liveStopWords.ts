@@ -376,6 +376,12 @@ export const LIVE_SUMMARY_SIGNED_OUT = 'signed out — sign in again';
 export const LIVE_SUMMARY_UNREACHED = 'no connection: the request did not reach the server';
 /** An answer that is no JSON, or that lacks its status's field: said as such, with its status — never another field in its place. */
 export const liveSummaryNoWords = (status: number): string => `the route answered ${status} with no words`;
+/** DAYS-02 (2026-12-07): the calendar's day card (src/components/hub/CalendarDayStory.tsx) — its paragraph box's label, and the box's name for a screen reader. */
+export const LIVE_DAY_STORY_LABEL = 'The day’s paragraph';
+/** A day of a live stop that holds no record, and no words in a list for it or its week. */
+export const LIVE_DAYS_NOTHING_RECORDED = 'Nothing recorded yet';
+/** The week title box's name for a screen reader: its week's words, then "title" — "Week 1 · Mar 4–10, 2027: title". */
+export const liveWeekTitleBoxWords = (words: string): string => `${words}: title`;
 
 /** He went: the row's WENT is the sheet's own word for it. */
 export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;

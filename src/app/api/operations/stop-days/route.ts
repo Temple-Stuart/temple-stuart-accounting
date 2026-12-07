@@ -7,6 +7,11 @@
  *                                 dates that hold a record now (recorded); and what a write would ask for now (ask:
  *                                 daysAskOf with the published lists). Stored lists are read through storedDaysOf and
  *                                 storedWeeksOf — one they refuse is never answered: the fail-closed 500. Writes nothing.
+ *       ?day=YYYY-MM-DD        → DAYS-02 (2026-12-07): the same answer, for the owner's live stop whose days hold that day —
+ *                                 the later one when two do (a stop's last day, when a row stands on it, is the next stop's
+ *                                 first). Exactly one of ?stop and ?day is asked: both, neither, a day isIsoDay refuses and
+ *                                 a day no live stop holds get the same 404. Both answer, beside the rest, the stop's place
+ *                                 (titlePlace), its days ({ date, n }) and its weeks ({ n, first, last }).
  * POST  { stop }               → writes the draft. What it asks for first (daysAskOf with the published lists): nothing
  *                                 to ask is a 409, and more days or characters than one write reads a 413
  *                                 (daysInputRefusal) — neither spends anything. Then the AI caps, reserved before the paid
@@ -32,7 +37,9 @@
  *
  * NOT PUBLIC: src/middleware.ts PUBLIC_PATHS (:50–) holds no entry that covers /api/operations — isPublic (:244–245)
  * matches an entry or the entry and a slash — and its two bypasses under /api/operations are the exact suffixes
- * …/audit-ingest (:261) and …/exec-ingest (:270), under /api/operations/projects/. No page reads the table yet (DAYS-02).
+ * …/audit-ingest (:261) and …/exec-ingest (:270), under /api/operations/projects/. DAYS-02 (2026-12-07): the calendar's day
+ * card (src/components/hub/CalendarDayStory.tsx) reads, writes and publishes through this route; the page that reads the
+ * published words is DAYS-03 (the stop page's calendar) — "No page reads the table yet (DAYS-02)" until then.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma, type trip_stop_days } from '@prisma/client';
@@ -47,6 +54,8 @@ import { recordUsage } from '@/lib/ai/recordUsage';
 import { MODEL_SONNET_4 } from '@/lib/ai/client';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { failClosedResponse } from '@/lib/http/failClosedResponse';
+import { titlePlace } from '@/lib/wasHereWords';
+import { isIsoDay } from '@/lib/budget/days';
 import type { LiveStop } from '@/lib/liveStops';
 import {
   dayStoriesOf, daysAskOf, daysEntriesOf, daysInputRefusal, daysSystemPrompt, daysUserMessage, parseDays, storedDaysOf, storedWeeksOf, weekTitlesOf,
@@ -116,18 +125,41 @@ function askOf(stop: LiveStop, published: { days: DayStory[]; weeks: WeekTitle[]
   return published === null ? daysAskOf(stop, [], []) : daysAskOf(stop, published.days, published.weeks);
 }
 
+/**
+ * DAYS-02 (2026-12-07): the gate's third step for GET ?day= — the owner's live stop whose days hold that day, read as liveStopOf
+ * reads the stops; the later one when two do — or null: a day isIsoDay refuses, or one no live stop holds.
+ */
+async function liveStopOnDay(day: string): Promise<LiveStop | null> {
+  if (!isIsoDay(day)) return null;
+  const { stops } = await readLiveStops(prisma, adminUserId(), new Date());
+  const holding = stops.filter((s) => s.days.some((d) => d.date === day));
+  return holding.length === 0 ? null : holding[holding.length - 1];
+}
+
+/** DAYS-02 (2026-12-07): the stop GET is asked for — by exactly one of ?stop and ?day; both, or neither, name none, and get the same 404. */
+async function askedStopOf(params: URLSearchParams): Promise<LiveStop | null> {
+  const id = params.get('stop');
+  const day = params.get('day');
+  if (id !== null && day === null) return liveStopOf(id);
+  if (day !== null && id === null) return liveStopOnDay(day);
+  return null;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const owner = await ownerOf();
     if (!owner.ok) return owner.response;
     const { user } = owner;
-    const stop = await liveStopOf(request.nextUrl.searchParams.get('stop'));
+    const stop = await askedStopOf(request.nextUrl.searchParams);
     if (stop === null) return notFound();
 
     const row = await prisma.trip_stop_days.findFirst({ where: { user_id: user.id, stop_id: stop.id } });
     const published = publishedOf(row);
     return NextResponse.json({
       stop: stop.id,
+      place: titlePlace(stop.place),
+      days: stop.days.map((day) => ({ date: day.date, n: day.n })),
+      weeks: stop.weeks.map((week) => ({ n: week.n, first: week.first, last: week.last })),
       draft: draftOf(row),
       published,
       recorded: daysEntriesOf(stop).map((day) => day.date),
