@@ -89,7 +89,7 @@ const VOICE: Readonly<Record<SummaryKind, { shape: string; aim: string }>> = {
   why: { shape: 'Give two to four sentences, under 500 characters, and no title.', aim: 'Say why I came to this place and planned what I planned: the reasons in the entries.' },
 };
 
-/** The voice's shared lines, typed once here and read by summarySystemPrompt and placesSystemPrompt (PLACES-01, 2026-12-07, src/lib/stopPlaces.ts): who speaks, the words, what is never added, what is spoken of, the guard. */
+/** The voice's shared lines, typed once here and read by summarySystemPrompt and daysSystemPrompt (DAYS-01, 2026-12-07, src/lib/stopDays.ts; PLACES-01's prompt, removed by DAYS-01, until then): who speaks, the words, what is never added, what is spoken of, the guard. */
 export const VOICE_SPEAKER = 'Write as the traveler, in the first person.';
 export const VOICE_PLAIN_WORDS = 'Use plain words a ten-year-old understands, in short sentences.';
 export const VOICE_NEVER_ADD = 'Use only what the entries say. Never add a place, a person, a number or a feeling they do not hold, and name no person.';

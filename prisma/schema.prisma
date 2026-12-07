@@ -898,7 +898,7 @@ model users {
   crm_forms               crm_forms[] // CRM-02: this user's own intake form (one row, crm_forms_user_id_key)
   crm_form_submissions    crm_form_submissions[] // CRM-02: every submission of their form — user_id is the form owner's
   trip_stop_summaries     trip_stop_summaries[] // SUMMARY-01 (2026-12-06): this user's live stops' three summaries — the drafts and the published words
-  trip_stop_places        trip_stop_places[] // PLACES-01 (2026-12-07): this user's live stops' places — the drafts and the published lines
+  trip_stop_days          trip_stop_days[] // DAYS-01 (2026-12-07): this user's live stops' days — the drafts and the published paragraphs and titles; PLACES-01's places until then
 }
 // ═══════════════════════════════════════════════════════════════════
 // SELL-03b: EMAIL VERIFICATION TOKENS — the link's random half is stored
@@ -3155,7 +3155,7 @@ enum AuditActionType {
   planned_item_linked
   planned_item_unlinked
   operations_stop_summary_published // SUMMARY-01 (Alex, 2026-12-06): a live stop's summary published by its owner (the stop-summary PATCH), appended in ALTER TYPE order by the owner's ruling — migration 20261206120000_summary_01_trip_stop_summaries; in the audit-log route's operations_ list
-  operations_stop_places_published // PLACES-01 (Alex, 2026-12-07): a live stop's places published by its owner (the stop-places PATCH), appended in ALTER TYPE order — migration 20261207120000_places_01_trip_stop_places; in the audit-log route's operations_ list
+  operations_stop_days_published // DAYS-01 (Alex, 2026-12-07): a live stop's days published by its owner (the stop-days PATCH) — PLACES-01's value, renamed in place by migration 20261207130000_days_01_trip_stop_days; in the audit-log route's operations_ list
 }
 model audit_log {
   id String @id @default(uuid()) @db.Uuid
@@ -4253,7 +4253,7 @@ model operations_ai_usage {
   generated_tasks  operations_project_tasks[]  @relation("TaskSourceAiUsage")
   generated_pieces operations_content_pieces[] @relation("PieceSourceAiUsage")
   stop_summary_drafts trip_stop_summaries[] // SUMMARY-01 (2026-12-06): the summary drafts this row's call wrote (trip_stop_summaries.draft_usage_id)
-  stop_places_drafts  trip_stop_places[] // PLACES-01 (2026-12-07): the places drafts this row's call wrote (trip_stop_places.draft_usage_id)
+  stop_days_drafts    trip_stop_days[] // DAYS-01 (2026-12-07): the days drafts this row's call wrote (trip_stop_days.draft_usage_id); PLACES-01's places drafts until then
   @@index([user_id, created_at(sort: Desc)])
   @@index([target_table, target_id])
   @@index([purpose, created_at(sort: Desc)])
@@ -4883,23 +4883,28 @@ model trip_stop_summaries {
   @@map("trip_stop_summaries")
 }
 
-/// PLACES-01 (Alex, 2026-12-07): a live stop's places, one short line each — why I went, how it went, what I got done
-/// there — one row per (user, stop). draft_lines is the last write's lines, one for each place (its facts and its three
-/// lines), kept until the owner asks again; lines and published_at are the lines he published. The CHECKs (each pair
-/// both or neither; each list a JSON array of 1 to 50 items) live in the migration. It stands after the schema's last
-/// model, and each line it needed in another block took the nearest blank line below it, so no cited line moved.
-model trip_stop_places {
+/// DAYS-01 (Alex, 2026-12-07): a live stop's days in its owner's voice — one paragraph for each day that holds a record,
+/// and a title for each week — one row per (user, stop). draft_days and draft_weeks are the last write's paragraphs and
+/// titles, kept until the owner asks again; days, weeks and published_at are what he published. The CHECKs (each list a
+/// JSON array of at most 400 days or 60 weeks; the draft's two lists and its instant all or none, and the published two
+/// and theirs; a draft, and a publish, holding one item at least) live in the migration. It stands where PLACES-01's
+/// model stood, the schema's last; the same migration drops PLACES-01's table.
+model trip_stop_days {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id        String
   /// A live stop's id (src/lib/liveStops.ts).
   stop_id        String    @db.VarChar(80)
-  /// The draft — one line for each place, its facts and its three lines (src/lib/stopPlaces.ts placeLinesOf); with its instant, both or neither; 1 to 50 lines (CHECKs).
-  draft_lines    Json?
+  /// The draft's paragraphs, { date, story } each (src/lib/stopDays.ts storedDaysOf); with draft_weeks and draft_at, all or none; at most 400 (CHECKs).
+  draft_days     Json?
+  /// The draft's titles, { n, title } each (src/lib/stopDays.ts storedWeeksOf); at most 60 (CHECKs).
+  draft_weeks    Json?
   draft_at       DateTime? @db.Timestamptz(6)
   /// The usage row the draft's call made — cleared when that row goes (SET NULL).
   draft_usage_id String?   @db.Uuid
-  /// The published lines — the draft's facts with the owner's lines; with their instant, both or neither; 1 to 50 lines (CHECKs).
-  lines          Json?
+  /// The published paragraphs, { date, story } each; with weeks and published_at, all or none; at most 400 (CHECKs).
+  days           Json?
+  /// The published titles, { n, title } each; at most 60 (CHECKs).
+  weeks          Json?
   published_at   DateTime? @db.Timestamptz(6)
   created_at     DateTime  @default(now()) @db.Timestamptz(6)
   /// Written by @updatedAt (no DB default).
@@ -4908,6 +4913,6 @@ model trip_stop_places {
   user        users                @relation(fields: [user_id], references: [id], onDelete: Cascade)
   draft_usage operations_ai_usage? @relation(fields: [draft_usage_id], references: [id], onDelete: SetNull)
 
-  @@unique([user_id, stop_id], map: "trip_stop_places_one_per_stop")
-  @@map("trip_stop_places")
+  @@unique([user_id, stop_id], map: "trip_stop_days_one_per_stop")
+  @@map("trip_stop_days")
 }

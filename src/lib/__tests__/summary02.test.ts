@@ -122,12 +122,12 @@ test('M1 the migration holds the two CHECKs for a why, byte for byte, and nothin
   assert.ok(sql.includes('  CHECK ("kind" <> \'why\' OR (("draft_text" IS NULL OR length(btrim("draft_text")) > 0) AND ("text" IS NULL OR length(btrim("text")) > 0)));\n'), 'the first CHECK, byte for byte');
   assert.ok(sql.includes('  CHECK ("kind" <> \'why\' OR "text" IS NULL OR "published_at" IS NOT NULL);'), 'the second, byte for byte');
   const dirs = readdirSync(join(process.cwd(), 'prisma/migrations')).filter((name) => /^\d{14}_/.test(name)).sort();
-  assert.deepEqual(dirs.slice(-3, -1), ['20261206120000_summary_01_trip_stop_summaries', '20261206130000_summary_02_why_checks'], 'one before the newest, after SUMMARY-01’s (PLACES-01 followed)'); // PLACES-01 (2026-12-07): its migration, 20261207120000_places_01_trip_stop_places, is the newest now — `dirs.slice(-2)`, 'the newest, after SUMMARY-01’s', until then
+  assert.deepEqual(dirs.slice(-4, -2), ['20261206120000_summary_01_trip_stop_summaries', '20261206130000_summary_02_why_checks'], 'two before the newest, after SUMMARY-01’s (PLACES-01, then DAYS-01, followed)'); // DAYS-01 (2026-12-07): its migration, 20261207130000_days_01_trip_stop_days, is the newest now — `dirs.slice(-3, -1)` until then. PLACES-01 (2026-12-07): its migration, 20261207120000_places_01_trip_stop_places, is the newest now — `dirs.slice(-2)`, 'the newest, after SUMMARY-01’s', until then
   assert.match(comments(MIGRATION), /schema\.prisma does not change: Prisma holds no CHECK\./);
 });
 
 test('M2 schema.prisma is what main (f2b353f0) holds — no line of it moves', () => {
-  assert.deepEqual([code(SCHEMA).length, sha256(code(SCHEMA))], [222091, 'e4efe35c8047fe6c46ae0958f22de19d97c4ba135fe8ae2c29949e0507a9657c']); // PLACES-01 (2026-12-07): the schema as PLACES-01 leaves it — trip_stop_places, its two back-relations and one enum value; [219703, '3cbd6c2000c46f70297f0cd37c1e64313d5db2371fb872b695339fd92d17eb50'] until then
+  assert.deepEqual([code(SCHEMA).length, sha256(code(SCHEMA))], [222431, '632af78e0734367e912ab8b2a83b14bea146445680bb52c94829f22146d4070c']); // DAYS-01 (2026-12-07): the schema as DAYS-01 leaves it — trip_stop_days where trip_stop_places stood, its two back-relations and the enum value renamed in place; [222091, 'e4efe35c8047fe6c46ae0958f22de19d97c4ba135fe8ae2c29949e0507a9657c'] until then. PLACES-01 (2026-12-07): the schema as PLACES-01 leaves it — trip_stop_places, its two back-relations and one enum value; [219703, '3cbd6c2000c46f70297f0cd37c1e64313d5db2371fb872b695339fd92d17eb50'] until then
 });
 
 // ── R · THE READ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
