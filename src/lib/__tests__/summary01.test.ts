@@ -397,7 +397,7 @@ const table = (): string => {
 
 test('M1 the migration: the newest; one table column for column, the UNIQUE and the CHECKs by name, two foreign keys, one ADD VALUE the migration does not use — nothing written, nothing dropped', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (SUMMARY-02, then PLACES-01, followed)'); // PLACES-01 (2026-12-07): its migration, 20261207120000_places_01_trip_stop_places, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (SUMMARY-02 followed)', until then. SUMMARY-02 (2026-12-06): its migration, 20261206130000_summary_02_why_checks, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 4], MIGRATION_DIR, 'three before the newest (SUMMARY-02, PLACES-01, then DAYS-01, followed)'); // DAYS-01 (2026-12-07): its migration, 20261207130000_days_01_trip_stop_days, is the newest now — `dirs[dirs.length - 3]` until then. PLACES-01 (2026-12-07): its migration, 20261207120000_places_01_trip_stop_places, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (SUMMARY-02 followed)', until then. SUMMARY-02 (2026-12-06): its migration, 20261206130000_summary_02_why_checks, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
   const sql = code(MIGRATION);
   assert.deepEqual(table().split('\n').map((l) => l.trim()).filter((l) => /^"\w+"\s+[A-Z]/.test(l)).map((l) => l.replace(/,$/, '').replace(/\s+/g, ' ')), [
     '"id" UUID NOT NULL DEFAULT gen_random_uuid()',
@@ -471,7 +471,7 @@ test('M3 the model: column for column with the SQL, the unique map the SQL const
 
 test('M4 no cited line of the schema moved: the model stands after the last (:4849–:4884); each line it needed in another block took the blank beside it', () => {
   const raw = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(raw.length, 4913); // PLACES-01 (2026-12-07): trip_stop_places stands after it (:4885–:4913) — 4884 until then
+  assert.equal(raw.length, 4918); // DAYS-01 (2026-12-07): trip_stop_days stands after it, where trip_stop_places stood (:4885–:4918) — 4913 until then. PLACES-01 (2026-12-07): trip_stop_places stands after it (:4885–:4913) — 4884 until then
   assert.equal(raw[4848], '', ':4849 — the blank before it');
   assert.match(raw[4849], /^\/\/\/ SUMMARY-01 \(Alex, 2026-12-06\): a live stop's three summaries/, ':4850 — its doc');
   assert.equal(raw[4855], 'model trip_stop_summaries {', ':4856');
@@ -490,11 +490,11 @@ test('M4 no cited line of the schema moved: the model stands after the last (:48
 
 test('M5 the audit value: last in AuditActionType (ALTER TYPE order), known to the client, listed by the audit-log route under operations_ after JOURNAL-01’s pair — and PATCH writes it', () => {
   const values = /enum AuditActionType \{([\s\S]*?)\n\}/.exec(code(SCHEMA))?.[1].split(/\s+/).filter(Boolean) ?? [];
-  assert.deepEqual(values.slice(-4, -1), ['planned_item_linked', 'planned_item_unlinked', 'operations_stop_summary_published'], 'appended after LEDGER-03’s pair'); // PLACES-01 (Alex, 2026-12-07): operations_stop_places_published follows it — `values.slice(-3)` until then
+  assert.deepEqual(values.slice(-4, -1), ['planned_item_linked', 'planned_item_unlinked', 'operations_stop_summary_published'], 'appended after LEDGER-03’s pair'); // DAYS-01 (2026-12-07): operations_stop_days_published follows it now, PLACES-01's value renamed in place — no position moved. PLACES-01 (Alex, 2026-12-07): operations_stop_places_published follows it — `values.slice(-3)` until then
   assert.equal(values.filter((v) => v === 'operations_stop_summary_published').length, 1);
   assert.equal(AuditActionType.operations_stop_summary_published, 'operations_stop_summary_published', 'prisma generate ran');
   const ops = /operations_: \[([\s\S]*?)\],/.exec(code(AUDIT_LOG))?.[1] ?? '';
-  assert.match(ops, /'operations_journal_set',\s*'operations_journal_cleared',\s*'operations_stop_summary_published',\s*'operations_stop_places_published',\s*'operations_routine_uncompleted',/); // PLACES-01 (Alex, 2026-12-07): the places' published type follows it in the list
+  assert.match(ops, /'operations_journal_set',\s*'operations_journal_cleared',\s*'operations_stop_summary_published',\s*'operations_stop_days_published',\s*'operations_routine_uncompleted',/); // DAYS-01 (2026-12-07): PLACES-01's value, renamed in place — 'operations_stop_places_published' until then. PLACES-01 (Alex, 2026-12-07): the places' published type follows it in the list
   assert.equal(count(code(AUDIT_LOG), "'operations_stop_summary_published'"), 1);
   assert.match(comments(AUDIT_LOG), /SUMMARY-01 \(Alex, 2026-12-06\): a live stop's summary published by its owner \(stop-summary PATCH\) — the owner's ruling\./);
   assert.equal(count(code(ROUTE), "type: 'operations_stop_summary_published'"), 1);

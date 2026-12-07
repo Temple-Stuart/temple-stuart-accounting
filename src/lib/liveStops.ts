@@ -299,7 +299,7 @@ function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
 
 // ── THE FIGURES ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-const isFilled = (row: LiveStopRow): boolean => row.went === WENT_WORD || row.went === SKIPPED_WORD;
+export const liveRowFilled = (row: LiveStopRow): boolean => row.went === WENT_WORD || row.went === SKIPPED_WORD; // DAYS-01 (2026-12-07): exported — a row that holds a record, the days' entries' test too (src/lib/stopDays.ts); isFilled, the reader's own, until then
 
 /** The budgets that are not null, summed — null when none is. */
 function budgetOf(rows: readonly LiveStopRow[]): number | null {
@@ -366,7 +366,7 @@ function partsOf(dayRows: readonly LiveStopRow[]): LiveStopPart[] {
       end: group.end,
       minutes: partMinutes(group.start, group.end),
       places: group.rows.length,
-      filled: group.rows.filter(isFilled).length,
+      filled: group.rows.filter(liveRowFilled).length,
       budgetCents: budgetOf(group.rows),
       spentCents: spentOf(group.rows),
       eachCents: first !== null && budgets.every((cents) => cents === first) ? first : null,
@@ -456,7 +456,7 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
   const all = rows.map((entry) => entry.row);
   const dayRows = all.filter((row) => row.inDay);
   const takes = all.filter((row) => row.went !== null).length;
-  const filled = all.filter(isFilled).length;
+  const filled = all.filter(liveRowFilled).length;
   const budgetCents = budgetOf(all);
   const stay = all.find((row) => row.stay);
   if (stay === undefined) throw new LiveStopsError('liveStopsOf: a stop whose rows do not hold its own stay row');
