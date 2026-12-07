@@ -383,6 +383,28 @@ export function livePartOf(parts: readonly Pick<LiveStopPart, 'kind' | 'start' |
 }
 
 /**
+ * DAYBAR-01 (Alex, 2026-12-07): each part's category, in the parts' order — the one category (LiveStopRow.category) every day row of
+ * the part holds, each row's part found by livePartOf. A part whose rows hold no category, or more than one, is refused by name,
+ * with what its rows hold. It reads nothing but its argument. Asked at render by the view, like livePartOf: the reader and the
+ * loader never call it, so a stop's answer does not change.
+ */
+export function livePartCategories(stop: Pick<LiveStop, 'parts' | 'days'>): string[] {
+  const held: (string | null)[][] = stop.parts.map(() => []);
+  for (const day of stop.days) {
+    for (const row of day.rows) {
+      const at = livePartOf(stop.parts, row);
+      if (!held[at].includes(row.category)) held[at].push(row.category);
+    }
+  }
+  return stop.parts.map((part, at) => {
+    const categories = held[at];
+    if (categories.length === 1 && categories[0] !== null) return categories[0];
+    if (categories.every((category) => category === null)) throw new LiveStopsError(`livePartCategories: the part ${JSON.stringify(part.label)} holds no category — its rows hold ${JSON.stringify(categories)}`);
+    throw new LiveStopsError(`livePartCategories: the part ${JSON.stringify(part.label)} holds more than one category — its rows hold ${JSON.stringify(categories)}`);
+  });
+}
+
+/**
  * The day the days open on — its place among the stop's days, from 0: the first; or, while the stop is the one he is in, the first
  * day that is not before `today`. A stop he is in with no such day is this file's error, thrown by name.
  */
