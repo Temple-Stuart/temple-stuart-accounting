@@ -14,11 +14,15 @@
  *                                       vendor when it has one) and its text, the string as the row holds it.
  *   SUMMARY_MAX_INPUT                   the most characters of entries one write reads; over it the write is refused by name
  *                                       (summaryInputRefusal) — the entries are never cut.
- *   summarySystemPrompt(kind)           the voice, typed once here: eight lines, three of them the kind's own — its shape,
- *                                       its aim and the answer it asks for.
+ *   summarySystemPrompt(kind)           the voice, typed once here: eight lines, two of them the kind's own — its shape and
+ *                                       its aim — and the answer, the form by its name (AIFORM-01, 2026-12-07: the kind's own
+ *                                       JSON shape until then).
  *   summaryUserMessage(…)               the place, the stop's dates, the kind and the entries, one a line.
- *   parseSummary(reply, kind)           the kind's own shape — {"title", "text"} for focus and life, {"text"} for a why — or a
- *                                       refusal by name; never repaired and never cut.
+ *   summaryFormOf(kind)                 AIFORM-01 (2026-12-07): the form a summary's answer is filled in on
+ *                                       (src/lib/ai/answerForm.ts), write_summary — built from the kind's own keys.
+ *   parseSummary(value, kind)           the form's value held to the kind's own shape — {"title", "text"} for focus and life,
+ *                                       {"text"} for a why — or a refusal by name; never repaired and never cut. AIFORM-01
+ *                                       (2026-12-07): the reply's text, parsed as JSON, until then.
  *   summaryWordsOf(kind, title, text)   the limits a title and a text are held to: the parser's, and the publish's. A why's
  *                                       title is null.
  *
@@ -29,6 +33,7 @@ import { dayLabel } from './tripPostWords';
 import { JOIN } from './tripPostPageWords';
 import { liveDatesWords, liveRowWhenWords } from './liveStopWords';
 import { titlePlace } from './wasHereWords';
+import type { AnswerForm } from './ai/answerForm';
 
 /** The three kinds, in their order — 'why' joined by the owner's ruling (2026-12-06). */
 export const SUMMARY_KINDS = ['focus', 'life', 'why'] as const;
@@ -74,12 +79,28 @@ export function summaryInputRefusal(entries: readonly SummaryEntry[]): string | 
   return characters > SUMMARY_MAX_INPUT ? `the entries hold ${characters} characters, more than the ${SUMMARY_MAX_INPUT} one summary reads — nothing is cut` : null;
 }
 
-/** The answer each kind asks for and the parser holds it to: its keys, and the shape the prompt and the refusals name. */
+/** The answer each kind asks for and the parser holds it to: its keys — the form's and the parser's — and the shape the refusals name (AIFORM-01, 2026-12-07: the prompt named it too, until then). */
 const ANSWER: Readonly<Record<SummaryKind, { keys: readonly string[]; shape: string }>> = {
   focus: { keys: ['text', 'title'], shape: '{"title": "...", "text": "..."}' },
   life: { keys: ['text', 'title'], shape: '{"title": "...", "text": "..."}' },
   why: { keys: ['text'], shape: '{"text": "..."}' },
 };
+
+/** AIFORM-01 (2026-12-07): the name of the form a summary is filled in on — typed here once; summaryFormOf and the answer line read it. */
+const SUMMARY_FORM_NAME = 'write_summary';
+
+/**
+ * AIFORM-01 (2026-12-07): the form a summary's answer is filled in on, forced (src/lib/ai/answerForm.ts formCall) — built from the kind's own
+ * keys (ANSWER[kind].keys), each a string, every one required, no other allowed: title and text for focus and life, text alone for a why.
+ */
+export function summaryFormOf(kind: SummaryKind): AnswerForm {
+  const { keys } = ANSWER[kind];
+  return {
+    name: SUMMARY_FORM_NAME,
+    description: 'The summary asked for, in the voice and the shape asked for.',
+    input_schema: { type: 'object', properties: Object.fromEntries(keys.map((key) => [key, { type: 'string' }])), required: [...keys], additionalProperties: false },
+  };
+}
 
 /** Focus and life give a title; a why gives none, and fewer characters (the owner's ruling, 2026-12-06). */
 const TITLED = 'Give a title of two to four words, then two to four sentences, under 600 characters.';
@@ -106,7 +127,7 @@ export function summarySystemPrompt(kind: SummaryKind): string {
     VOICE_NEVER_ADD,
     VOICE_TOPICS,
     VOICE_GUARD,
-    `Answer with JSON only: ${ANSWER[kind].shape}.`,
+    `Answer by filling in the form ${SUMMARY_FORM_NAME}.`,
   ].join('\n');
 }
 
@@ -144,15 +165,12 @@ export function summaryWordsOf(kind: SummaryKind, title: unknown, text: unknown)
   return { ok: true, title: held.title, text };
 }
 
-/** The reply, read as the kind's own shape and nothing else — or refused by name. Never repaired, never cut. */
-export function parseSummary(reply: string, kind: SummaryKind): SummaryWords {
+/**
+ * The form's value (summaryFormOf, as formAnswerOf hands it — AIFORM-01, 2026-12-07: the reply's text, parsed as JSON, until then), read as the
+ * kind's own shape and nothing else — or refused by name. Never parsed, never repaired, never cut.
+ */
+export function parseSummary(value: unknown, kind: SummaryKind): SummaryWords {
   const { keys: asked, shape } = ANSWER[kind];
-  let value: unknown;
-  try {
-    value = JSON.parse(reply);
-  } catch {
-    return { ok: false, why: `the reply is not JSON — ${shape} and nothing around it` };
-  }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false, why: 'the reply is not a JSON object' };
   const keys = Object.keys(value).sort();
   if (keys.length !== asked.length || keys.some((key, i) => key !== asked[i])) return { ok: false, why: `the reply holds [${keys.join(', ')}], not ${shape} alone` };

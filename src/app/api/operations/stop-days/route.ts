@@ -17,9 +17,12 @@
  *                                 (daysInputRefusal) — neither spends anything. Then the AI caps, reserved before the paid
  *                                 call as the stop-summary route reserves them (src/lib/ai/caps.ts aiCaps). Then the row
  *                                 for (user, stop), found or made with no draft, so the call has a target. Then the one
- *                                 call (src/lib/ai/recordUsage.ts: its usage row and its audit row). A reply cut at its
- *                                 limit is a 502 before the parser, and a reply parseDays refuses a 502 with the reason:
- *                                 either way the draft stays as it was, and the usage row stands, since the call was made.
+ *                                 call (src/lib/ai/recordUsage.ts: its usage row and its audit row), asking for one form,
+ *                                 forced (AIFORM-01, 2026-12-07: src/lib/ai/answerForm.ts formCall — DAYS_FORM). A reply cut
+ *                                 at its limit is a 502 before the form is read (REPLY_CUT_WORDS); a reply that does not fill
+ *                                 in the form once is a 502 in formAnswerOf's words; and a form parseDays refuses is a 502
+ *                                 with the reason. The reply's text is never read. Every way, the draft stays as it was, and
+ *                                 the usage row stands, since the call was made.
  *                                 Otherwise the draft's days, weeks, instant and usage row are written and answered; the
  *                                 published lists are untouched.
  * PATCH { stop, days, weeks }  → publishes. dayStoriesOf and weekTitlesOf hold every date and every week to the stop read
@@ -51,6 +54,7 @@ import { aiCaps } from '@/lib/ai/caps';
 import { aiHourlyCap } from '@/lib/ai-rate-limit';
 import { requireRoutineBudget } from '@/lib/routineFireBudget';
 import { recordUsage } from '@/lib/ai/recordUsage';
+import { REPLY_CUT_WORDS, formAnswerOf, formCall } from '@/lib/ai/answerForm';
 import { MODEL_SONNET_4 } from '@/lib/ai/client';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { failClosedResponse } from '@/lib/http/failClosedResponse';
@@ -58,7 +62,7 @@ import { titlePlace } from '@/lib/wasHereWords';
 import { isIsoDay } from '@/lib/budget/days';
 import type { LiveStop } from '@/lib/liveStops';
 import {
-  dayStoriesOf, daysAskOf, daysEntriesOf, daysInputRefusal, daysSystemPrompt, daysUserMessage, parseDays, storedDaysOf, storedWeeksOf, weekTitlesOf,
+  DAYS_FORM, dayStoriesOf, daysAskOf, daysEntriesOf, daysInputRefusal, daysSystemPrompt, daysUserMessage, parseDays, storedDaysOf, storedWeeksOf, weekTitlesOf,
   type DayStory, type DaysAsk, type WeekTitle,
 } from '@/lib/stopDays';
 
@@ -213,11 +217,15 @@ export async function POST(request: NextRequest) {
       targetId: row.id,
       inputsSummary: `stop ${stop.id} · ${ask.dates.length} days · ${ask.weeks.length} weeks`,
       auditDescription: `Wrote a draft of ${ask.dates.length} day paragraphs and ${ask.weeks.length} week titles for the stop ${stop.id}`,
+      ...formCall(DAYS_FORM),
     });
 
-    // A reply cut at its limit, or one the parser refuses, leaves the draft as it was; the usage row stands.
-    if (result.stopReason === 'max_tokens') return NextResponse.json({ error: 'Bad Gateway', message: 'the reply was cut at its limit (max_tokens) — nothing is kept' }, { status: 502 });
-    const parsed = parseDays(result.text, ask);
+    // AIFORM-01 (2026-12-07): a reply cut at its limit, one that does not fill in its form once, or a form the parser refuses, leaves the draft
+    // as it was; the usage row stands. The reply's text is never read.
+    if (result.stopReason === 'max_tokens') return NextResponse.json({ error: 'Bad Gateway', message: REPLY_CUT_WORDS }, { status: 502 });
+    const form = formAnswerOf(result.toolUses, DAYS_FORM);
+    if (!form.ok) return NextResponse.json({ error: 'Bad Gateway', message: form.why }, { status: 502 });
+    const parsed = parseDays(form.value, ask);
     if (!parsed.ok) return NextResponse.json({ error: 'Bad Gateway', message: parsed.why }, { status: 502 });
 
     const written = await prisma.trip_stop_days.update({
