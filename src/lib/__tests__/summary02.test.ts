@@ -334,7 +334,7 @@ const AT_ISO = '2027-03-06T09:30:00.000Z';
 const ROWS: PanelRows = {
   why: { entries: 0, draft: null, published: null },
   focus: { entries: 3, draft: null, published: null },
-  life: { entries: 2, draft: { title: LIFE.title, text: LIFE.text, at: AT_ISO }, published: { at: AT_ISO } },
+  life: { entries: 2, draft: { title: LIFE.title, text: LIFE.text, at: AT_ISO }, published: { title: LIFE.title, text: LIFE.text, at: AT_ISO } }, // SUMMARY-03 (2026-12-07): a row's published words beside their instant, as the route answers them; published: { at: AT_ISO } until then
 };
 const GET_BODY = { stop: STOP_ID, why: { draft: null, published: null, entries: 0 }, focus: { draft: null, published: null, entries: 3 }, life: { draft: { title: LIFE.title, text: LIFE.text, entries: 2, at: AT_ISO }, published: { title: LIFE.title, text: LIFE.text, at: AT_ISO }, entries: 2 } };
 const answered = (status: number, body: Readonly<Record<string, unknown>> | null): Reply => ({ kind: 'answered', status, body });
