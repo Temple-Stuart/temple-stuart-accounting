@@ -397,7 +397,7 @@ const table = (): string => {
 
 test('M1 the migration: the newest; one table column for column, the UNIQUE and the CHECKs by name, two foreign keys, one ADD VALUE the migration does not use — nothing written, nothing dropped', () => {
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 2], MIGRATION_DIR, 'one before the newest (SUMMARY-02 followed)'); // SUMMARY-02 (2026-12-06): its migration, 20261206130000_summary_02_why_checks, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
+  assert.equal(dirs[dirs.length - 3], MIGRATION_DIR, 'two before the newest (SUMMARY-02, then PLACES-01, followed)'); // PLACES-01 (2026-12-07): its migration, 20261207120000_places_01_trip_stop_places, is the newest now — `dirs[dirs.length - 2]`, 'one before the newest (SUMMARY-02 followed)', until then. SUMMARY-02 (2026-12-06): its migration, 20261206130000_summary_02_why_checks, is the newest now — `dirs[dirs.length - 1]`, 'the newest timestamped migration', until then
   const sql = code(MIGRATION);
   assert.deepEqual(table().split('\n').map((l) => l.trim()).filter((l) => /^"\w+"\s+[A-Z]/.test(l)).map((l) => l.replace(/,$/, '').replace(/\s+/g, ' ')), [
     '"id" UUID NOT NULL DEFAULT gen_random_uuid()',
@@ -471,30 +471,30 @@ test('M3 the model: column for column with the SQL, the unique map the SQL const
 
 test('M4 no cited line of the schema moved: the model stands after the last (:4849–:4884); each line it needed in another block took the blank beside it', () => {
   const raw = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(raw.length, 4884);
+  assert.equal(raw.length, 4913); // PLACES-01 (2026-12-07): trip_stop_places stands after it (:4885–:4913) — 4884 until then
   assert.equal(raw[4848], '', ':4849 — the blank before it');
   assert.match(raw[4849], /^\/\/\/ SUMMARY-01 \(Alex, 2026-12-06\): a live stop's three summaries/, ':4850 — its doc');
   assert.equal(raw[4855], 'model trip_stop_summaries {', ':4856');
-  assert.equal(raw[4883], '}', ':4884 — the schema’s last line');
+  assert.equal(raw[4883], '}', ':4884 — its close'); // PLACES-01 (2026-12-07): ':4884 — the schema’s last line' until trip_stop_places stood after it
   assert.match(raw[899], /^ {2}trip_stop_summaries {5}trip_stop_summaries\[\] \/\/ SUMMARY-01 \(2026-12-06\): /, ':900 — users’ back-relation, its last');
-  assert.equal(raw[900], '}', ':901 — users closes on the blank that followed it');
-  assert.match(raw[901], /^\/\/ ═+$/, ':902 — the banner after it, where it was');
+  assert.equal(raw[901], '}', ':902 — users closes'); // PLACES-01 (2026-12-07): its back-relation took :901 and the banner the blank after it (:908) — `raw[900]`, ':901 — users closes on the blank that followed it', until then
+  assert.match(raw[902], /^\/\/ ═+$/, ':903 — the banner after it'); // PLACES-01 (2026-12-07): `raw[901]`, ':902', until then
   assert.match(raw[3156], /^ {2}operations_stop_summary_published \/\/ SUMMARY-01 \(Alex, 2026-12-06\): /, ':3157 — the enum’s value, its last');
-  assert.equal(raw[3157], '}', ':3158 — the enum closes on the blank that followed it');
-  assert.equal(raw[3158], 'model audit_log {', ':3159 — where it was');
+  assert.equal(raw[3158], '}', ':3159 — the enum closes'); // PLACES-01 (2026-12-07): its value took :3158 and audit_log's id the blank after it (:3161) — `raw[3157]`, ':3158', until then
+  assert.equal(raw[3159], 'model audit_log {', ':3160'); // PLACES-01 (2026-12-07): `raw[3158]`, ':3159 — where it was', until then
   assert.match(raw[4253], /^ {2}generated_pieces operations_content_pieces\[\] @relation\("PieceSourceAiUsage"\)$/, ':4254 — where it was');
   assert.match(raw[4254], /^ {2}stop_summary_drafts trip_stop_summaries\[\] \/\/ SUMMARY-01 \(2026-12-06\): /, ':4255 — operations_ai_usage’s back-relation on its blank, between its relations and its indexes');
-  assert.match(raw[4255], /^ {2}@@index\(\[user_id, created_at\(sort: Desc\)\]\)$/, ':4256 — where it was');
+  assert.match(raw[4256], /^ {2}@@index\(\[user_id, created_at\(sort: Desc\)\]\)$/, ':4257'); // PLACES-01 (2026-12-07): its back-relation took :4256 and the model's close the blank after it (:4261) — `raw[4255]`, ':4256 — where it was', until then
   assert.equal(raw[4296], 'model operations_vendor_directory {', ':4297 — the registry cites it, where it was');
 });
 
 test('M5 the audit value: last in AuditActionType (ALTER TYPE order), known to the client, listed by the audit-log route under operations_ after JOURNAL-01’s pair — and PATCH writes it', () => {
   const values = /enum AuditActionType \{([\s\S]*?)\n\}/.exec(code(SCHEMA))?.[1].split(/\s+/).filter(Boolean) ?? [];
-  assert.deepEqual(values.slice(-3), ['planned_item_linked', 'planned_item_unlinked', 'operations_stop_summary_published'], 'appended after LEDGER-03’s pair');
+  assert.deepEqual(values.slice(-4, -1), ['planned_item_linked', 'planned_item_unlinked', 'operations_stop_summary_published'], 'appended after LEDGER-03’s pair'); // PLACES-01 (Alex, 2026-12-07): operations_stop_places_published follows it — `values.slice(-3)` until then
   assert.equal(values.filter((v) => v === 'operations_stop_summary_published').length, 1);
   assert.equal(AuditActionType.operations_stop_summary_published, 'operations_stop_summary_published', 'prisma generate ran');
   const ops = /operations_: \[([\s\S]*?)\],/.exec(code(AUDIT_LOG))?.[1] ?? '';
-  assert.match(ops, /'operations_journal_set',\s*'operations_journal_cleared',\s*'operations_stop_summary_published',\s*'operations_routine_uncompleted',/);
+  assert.match(ops, /'operations_journal_set',\s*'operations_journal_cleared',\s*'operations_stop_summary_published',\s*'operations_stop_places_published',\s*'operations_routine_uncompleted',/); // PLACES-01 (Alex, 2026-12-07): the places' published type follows it in the list
   assert.equal(count(code(AUDIT_LOG), "'operations_stop_summary_published'"), 1);
   assert.match(comments(AUDIT_LOG), /SUMMARY-01 \(Alex, 2026-12-06\): a live stop's summary published by its owner \(stop-summary PATCH\) — the owner's ruling\./);
   assert.equal(count(code(ROUTE), "type: 'operations_stop_summary_published'"), 1);
