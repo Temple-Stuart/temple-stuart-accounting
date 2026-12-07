@@ -37,8 +37,8 @@ export const PANEL_KINDS = ['why', 'focus', 'life'] as const satisfies readonly 
 const LABELS: Readonly<Record<SummaryKind, string>> = { why: LIVE_SUMMARY_WHY_LABEL, focus: LIVE_FOCUS_LABEL, life: LIVE_LIFE_LABEL };
 
 /** Every request the panel makes: no redirect followed — a visitor's redirect stays a redirect — and the page's own cookies. */
-const SAME = { redirect: 'manual', credentials: 'same-origin' } as const;
-const JSON_BODY = { 'Content-Type': 'application/json' } as const;
+export const SAME = { redirect: 'manual', credentials: 'same-origin' } as const;
+export const JSON_BODY = { 'Content-Type': 'application/json' } as const;
 
 export const summaryReadUrl = (stopId: string): string => `${SUMMARY_ROUTE}?stop=${encodeURIComponent(stopId)}`;
 export const summaryReadInit: RequestInit = { ...SAME };

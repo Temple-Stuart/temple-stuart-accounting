@@ -219,7 +219,7 @@ export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'part
       const title = minutes > 0 ? `${liveHoursWords(minutes)}. ${LIVE_ROUTINE_TITLE_TAIL}` : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
       return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title, intro: ROUTINE_INTRO };
     }
-    case 'picks': return { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' };
+    case 'picks': return { tab: 'Places', eyebrow: 'The experience first hand', title: 'Every place I went.', intro: 'Why I went, how it went and what I got done, one line each. Tap a place to see its day.' }; // PLACES-02 (2026-12-07): every place whose lines are published; 'My picks', 'The places', 'Places I picked.' and 'Every place on the plan. Tap a place to see its day.' until then
     case 'costs': return {
       tab: 'Costs',
       eyebrow: SECTION_WORDS.costs.eyebrow,
@@ -376,6 +376,18 @@ export const LIVE_SUMMARY_SIGNED_OUT = 'signed out — sign in again';
 export const LIVE_SUMMARY_UNREACHED = 'no connection: the request did not reach the server';
 /** An answer that is no JSON, or that lacks its status's field: said as such, with its status — never another field in its place. */
 export const liveSummaryNoWords = (status: number): string => `the route answered ${status} with no words`;
+/**
+ * PLACES-02 (Alex, 2026-12-07): THE PLACES — the owner's places panel's label, what it sums up and how many places are marked went
+ * (src/components/trip/StopPlacesPanel.tsx; its note, states, buttons and refusals are the summary panel's words above), and the
+ * page's list of every place he went: its head's first column word, and why I went — LIVE_NOTES_LABEL and LIVE_WHAT_LABEL are its
+ * other two.
+ */
+export const LIVE_PLACES_LABEL = 'The places';
+export const LIVE_PLACES_SUMS_UP = 'One short line each, for every place marked went';
+/** How many places are marked went: none — "No place marked went yet"; "1 place marked went"; "3 places marked went". */
+export const livePlacesCountWords = (n: number): string => (n === 0 ? 'No place marked went yet' : n === 1 ? '1 place marked went' : `${n} places marked went`);
+export const LIVE_WHY_WENT_LABEL = 'Why I went';
+export const LIVE_PLACE_HEAD = 'Place';
 
 /** He went: the row's WENT is the sheet's own word for it. */
 export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;

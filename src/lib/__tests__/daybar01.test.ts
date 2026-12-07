@@ -64,7 +64,7 @@ const thrown = (run: () => unknown): unknown => {
   return assert.fail('it was not refused');
 };
 
-const pageOf = (answer: LiveStopsAnswer, stop: LiveStop = answer.stops[0]): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } }));
+const pageOf = (answer: LiveStopsAnswer, stop: LiveStop = answer.stops[0]): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, places: [] })); // PLACES-02 (2026-12-07): the view’s required `places` — none published here (places02.test.ts draws the published ones)
 const sectionOf = (page: string, id: string): string => {
   const at = page.indexOf(`<section id="${id}"`);
   assert.ok(at > -1, `the section ${id}`);

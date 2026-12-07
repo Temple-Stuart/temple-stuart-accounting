@@ -19,6 +19,8 @@
  *   placeTextsOf(value, count)       a publish's lines, held to the parser's limits — or a refusal by name.
  *   placeLineOf(facts, text)         a kept line: a place's facts, with its three lines and nothing else of the text.
  *   placeLinesOf(value)              a stored value read back — or a refusal by name.
+ *   placeDayWords(facts)             PLACES-02 (2026-12-07): a place's day and hours — the page's link to its day;
+ *   placeWhenWords(facts)            and with its vendor after them — an entry's when, built here once.
  *
  * PURE: no client, no database, no clock, no env — the stop is an argument.
  */
@@ -58,13 +60,24 @@ export type PlaceText = {
 /** A kept line — what draft_lines and lines hold, one for each place: its facts and its three lines. */
 export type PlaceLine = PlaceFacts & PlaceText;
 
+/** PLACES-02 (Alex, 2026-12-07): a place's day and hours — dayLabel(day), JOIN, its when-line (liveRowWhenWords): the page's link to its day. */
+export function placeDayWords(facts: PlaceFacts): string {
+  return [dayLabel(facts.day), liveRowWhenWords(facts)].join(JOIN);
+}
+
+/** PLACES-02 (Alex, 2026-12-07): a place's whole when — placeDayWords, JOIN, its vendor: an entry's when, and the editor's line over its boxes. */
+export function placeWhenWords(facts: PlaceFacts): string {
+  return [placeDayWords(facts), facts.vendor].join(JOIN);
+}
+
 /** A row's place: none unless it has a vendor and is marked went. */
 function entryOfRow(row: LiveStopRow): PlaceEntry[] {
   const vendor = row.vendor;
   if (vendor === null || !liveRowWent(row)) return [];
+  const facts: PlaceFacts = { day: row.day, start: row.start, end: row.end, kind: row.kind, items: row.items, vendor, stars: row.stars };
   return [{
-    day: row.day, start: row.start, end: row.end, kind: row.kind, items: row.items, vendor, stars: row.stars,
-    when: [dayLabel(row.day), liveRowWhenWords(row), vendor].join(JOIN),
+    ...facts,
+    when: placeWhenWords(facts),
     why: row.why, notes: row.notes, what: row.what,
   }];
 }

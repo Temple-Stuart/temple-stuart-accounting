@@ -5,7 +5,7 @@
  * text with its instant — byte for byte; schema.prisma does not change.
  * THE READ (src/lib/stopSummaryRead.ts readPublishedSummaries): one query of the owner's PUBLISHED rows — stop_id, kind, title, text —
  * answered by stop id, { why, focus, life }; a stop with none published is absent; a draft never reaches it.
- * THE LOADER (src/lib/liveStopsLoad.ts): the one kept read reads both for adminUserId(), under the key 'live-stops-5'.
+ * THE LOADER (src/lib/liveStopsLoad.ts): the one kept read reads both for adminUserId(), under the key 'live-stops-5' (PLACES-02, 2026-12-07: 'live-stops-6' now — it reads the published places too).
  * THE PAGE (src/app/my-trip/[id]/page.tsx): liveEntryOf hands the found stop's summaries over, or all three null; the mount passes
  * them; no other line of the page moves.
  * THE VIEW (src/components/trip/LiveStopView.tsx): the line under the title is the published why — never the stay's own WHY; the
@@ -103,7 +103,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'Four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'A swim before the ferry, tea after it, every day.' };
 const ALL: PublishedSummary = { why: WHY, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary }));
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, places: [] })); // PLACES-02 (2026-12-07): and its required `places` — none published here (places02.test.ts draws the published ones)
 const cardHtml = (key: 'focus' | 'life', label: string, words: PublishedWords): string => `<div class="ts-post-card" data-live-summary="${key}"><p class="ts-post-card__label">${label}</p><p class="ts-post-card__title">${esc(words.title)}</p><p class="ts-post-card__text">${esc(words.text)}</p></div>`;
 const routineOf = (page: string): string | null => {
   const at = page.indexOf(`<section id="${LIVE_SECTION_IDS.routine}"`);
@@ -194,9 +194,9 @@ test('R3 a published row the table should never hold is refused by name — a ki
 
 // ── L · THE LOADER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the kept answer’s key is live-stops-5 — the answer carries the published summaries — and its comment says why, dated', () => {
+test('L1 the kept answer’s key is live-stops-6 (PLACES-02, 2026-12-07; live-stops-5, the answer carrying the published summaries, until then) — and its comment says why, dated', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-5';"), 1);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-6';"), 1); // PLACES-02 (2026-12-07): 'live-stops-6' — the answer carries the published places too; 'live-stops-5' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none."));
 });
@@ -204,8 +204,8 @@ test('L1 the kept answer’s key is live-stops-5 — the answer carries the publ
 test('L2 the one kept read reads both for the one owner — the live stops and the published summaries, for adminUserId() — and answers the live answer and `summaries`; readLiveStops is as main holds it', () => {
   const load = code(LOAD);
   assert.ok(load.includes("import { readPublishedSummaries, type PublishedSummaries } from './stopSummaryRead';"));
-  assert.ok(load.includes('export type LiveStopsLoaded = LiveStopsAnswer & { summaries: PublishedSummaries };'));
-  assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsLoaded> => {\n  const ownerId = adminUserId();\n  const [live, summaries] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId)]);\n  return { ...live, summaries };\n}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'both reads, one owner id, inside the one kept read');
+  assert.ok(load.includes('export type LiveStopsLoaded = LiveStopsAnswer & { summaries: PublishedSummaries; places: PublishedPlaces };')); // PLACES-02 (2026-12-07): and `places` — the published places; `{ summaries: PublishedSummaries }` until then
+  assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsLoaded> => {\n  const ownerId = adminUserId();\n  const [live, summaries, places] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId), readPublishedPlaces(prisma, ownerId)]);\n  return { ...live, summaries, places };\n}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'both reads, one owner id, inside the one kept read'); // PLACES-02 (2026-12-07): and the published places, the third read of the one Promise.all; `[live, summaries]` and `{ ...live, summaries }` until then
   assert.deepEqual([count(load, 'adminUserId()'), count(load, 'readPublishedSummaries('), count(load, 'readLiveStops(')], [1, 1, 1]);
   assert.ok(load.includes('export function loadLiveStops(): Promise<LiveStopsLoaded> {\n  return kept();\n}'), 'it takes nothing');
   assert.deepEqual([code(LIVE_READ).length, sha256(code(LIVE_READ))], [2018, '2b019b5e39355aa5ebf33037e391242045108b4454ff5e038ef6859531bf3a9b'], 'liveStopsRead.ts as main (f2b353f0) holds it');
@@ -216,9 +216,9 @@ test('L2 the one kept read reads both for the one owner — the live stops and t
 
 test('P1 liveEntryOf hands the found stop’s summaries over — the entry under its own id, or all three null — and the mount passes them as `summary`', () => {
   const page = code(PAGE);
-  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };'), 1, 'its own key, never a name every object answers to — or all three null');
-  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary }> {'), 1, 'its type');
-  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1, 'handed to the view');
+  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, places: '), 1, 'its own key, never a name every object answers to — or all three null'); // PLACES-02 (2026-12-07): the published places follow on the same line; `… life: null } };` until then
+  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary; places: readonly PlaceLine[] }> {'), 1, 'its type'); // PLACES-02 (2026-12-07): and its published places; `summary: PublishedSummary }> {` until then
+  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} places={live.places} />}'), 1, 'handed to the view'); // PLACES-02 (2026-12-07): and its published places; `summary={live.summary} />}` until then
   assert.equal(count(page, "import type { PublishedSummary } from '@/lib/stopSummaryRead';"), 1);
 });
 
@@ -227,7 +227,7 @@ test('P2 no other line of the page moves: 112 lines; only :12, :66, :68, :74 and
   assert.equal(lines.length, 113, '112 lines and the last newline');
   const others = lines.filter((_, i) => ![11, 65, 67, 73, 106].includes(i)).join('\n');
   assert.deepEqual([others.length, sha256(others)], [6895, '0e6f015dad6d306772c4f7c72771076f6e2ed8c53c8a91c478e9ad0dc140f1d4']);
-  assert.ok(lines[11].endsWith('// SUMMARY-02 (2026-12-06): a live stop\'s published summaries — on this line, so no line below moves'));
+  assert.ok(lines[11].endsWith('// SUMMARY-02 (2026-12-06): a live stop\'s published summaries — on this line, so no line below moves. PLACES-02 (2026-12-07): and its published places, on the same line')); // PLACES-02 (2026-12-07): the line's note gains the places' sentence, and its import rides the line — the five lines PLACES-02 changed are SUMMARY-02's five, so every other line still holds; `… so no line below moves'` until then
 });
 
 // ── V · THE VIEW ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -319,7 +319,7 @@ test('V6 a published why, title or text that looks like markup is drawn as text 
 
 test('V7 the owner’s panel stands after the head and its photo, before the figures — handed the stop’s id — and the page kept for everyone holds none of it', async () => {
   const view = code(VIEW);
-  assert.ok(view.includes('          )}\n        </div>\n        <StopSummaryPanel stopId={stop.id} />\n        <div className="ts-post-tiles">'), 'after the hero, before the tiles');
+  assert.ok(view.includes('          )}\n        </div>\n        <StopSummaryPanel stopId={stop.id} />\n        <StopPlacesPanel stopId={stop.id} />\n        <div className="ts-post-tiles">'), 'after the hero, before the tiles'); // PLACES-02 (2026-12-07): the places panel follows it, before the tiles; `<StopSummaryPanel stopId={stop.id} />\n        <div className="ts-post-tiles">` until then
   assert.equal(count(view, '<StopSummaryPanel '), 1);
   assert.ok(view.includes("import StopSummaryPanel from './StopSummaryPanel';"));
   const page = pageOf(await SAID, ALL);
@@ -504,7 +504,7 @@ const PANEL_RULES = [
 test('K1 the panel’s thirteen rules, byte for byte, in the live block where FOCUS-01’s five stood — each beginning at the page’s root class, every colour a :root token: a dashed violet box, small mono labels, pill buttons with the next step filled', () => {
   const css = code(GLOBALS);
   const spent = '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }';
-  assert.ok(css.includes(`${spent}\n${PANEL_RULES.join('\n')}\n.ts-live-stop__foot { `), 'in place, in order');
+  assert.ok(css.includes(`${spent}\n${PANEL_RULES.join('\n')}\n.ts-live .ts-live-places-edit { `), 'in place, in order'); // PLACES-02 (2026-12-07): the places' rules follow the panel's thirteen, the first its editor's box; `\n.ts-live-stop__foot { ` until then
   for (const rule of PANEL_RULES) assert.equal(count(css, rule), 1, rule.split(' {')[0]);
   assert.equal(count(css, '.ts-live-summary'), 13, 'no other rule names the panel');
   assert.equal(count(css, '.ts-live-said-'), 0, 'FOCUS-01’s five are gone');
@@ -520,10 +520,10 @@ test('K1 the panel’s thirteen rules, byte for byte, in the live block where FO
   assert.ok(PANEL_RULES[9].includes('border-radius: 999px') && PANEL_RULES[10].includes('background-color: var(--ts-hero-violet-2)'), 'pill buttons, the next step filled');
 });
 
-test('K2 the live block’s header: FOCUS-01’s sentence is gone and SUMMARY-02’s, dated, closes it — naming the panel and saying FOCUS-01’s cards are gone', () => {
+test('K2 the live block’s header: FOCUS-01’s sentence is gone and SUMMARY-02’s, dated, stands on its last line — naming the panel and saying FOCUS-01’s cards are gone; PLACES-02’s follows it there and closes it (2026-12-07; SUMMARY-02’s closed it until then)', () => {
   const said = comments(GLOBALS);
   assert.equal(count(said, "FOCUS-01 (Alex, 2026-12-06): and the stop's two cards under its day"), 0);
-  assert.equal(count(said, "SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone. */"), 1);
+  assert.equal(count(said, "SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone. PLACES-02 (Alex, 2026-12-07): and the places"), 1); // PLACES-02 (2026-12-07): PLACES-02's sentence follows it on the same line, and closes the header; `are gone. */` until then
 });
 
 // ── W · THE WORDS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
