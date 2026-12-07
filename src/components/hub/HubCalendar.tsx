@@ -16,6 +16,11 @@
  * /api/hub/operations-routines (routine occurrences, mapOperationsRoutines) — are read by the calendar no more; nothing
  * they drew is deleted, and their tab links in when it is finished.
  *
+ * CAL-EDIT (2026-12-07): the time sheet's answer is read through the sheet's own reader (ledgerReads.ts readLedger), and what it gives
+ * each row — its record's entry and its cells' entry — is kept beside the rows (timeEntries). A Time tile's panel is handed the row's
+ * ENTITY, TYPE, ITEMS and VENDOR and the row's box (TimeRowBox), which writes its record and WHY through the time sheet's own leaf;
+ * after a save the sheet is read again and onTimeSaved is told — /calendar's day card reads its day again.
+ *
  * AUTH: both routes are account-gated (NOT public). Logged IN, the component
  * fetches and renders the viewer's real calendar. Logged OUT, the home page passes
  * a static `demoEvents` seed — the fetch effect early-returns, so it never calls a
@@ -25,11 +30,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import CalendarGrid, { type CalendarEvent as GridEvent, type SourceConfig } from '@/components/shared/CalendarGrid';
 import EventDetailPanel from '@/components/hub/EventDetailPanel';
+import TimeRowBox from '@/components/hub/TimeRowBox';
 import { buildDrill, type DrillRow } from '@/lib/calendar/chain';
-// CAL-TWO (2026-12-03): the Time layer — the time sheet's own rows, read through the one way an answer is read.
-import { mapTimeRows, timeRowsFailedWords } from '@/lib/hub/mapTimeRows';
+// CAL-TWO (2026-12-03): the Time layer — the time sheet's own rows, read through the one way an answer is read. CAL-EDIT (2026-12-07): through
+// the sheet's own reader, its one check holding each row's entries — and the row behind an open Time tile, with its four facts.
+import { NO_TIME_ENTRIES, mapTimeRows, timeFactsOf, timeRowsFailedWords, timeTileRowOf, type TimeEntries } from '@/lib/hub/mapTimeRows';
 import type { LedgerSheetRow } from '@/lib/operations/ledger';
-import { readJson } from '@/components/workbench/operations/week/weekReads';
+import { readLedger } from '@/components/workbench/operations/ledger/ledgerReads';
 // DAY-01: which calendar_events sources render, by name and with a reason each.
 import { CALENDAR_SOURCES, isRenderedCalendarSource } from '@/lib/calendar/sources';
 import DayView from '@/components/hub/DayView';
@@ -141,9 +148,9 @@ interface HubCalendarProps {
   /** Opens the home register/login modal — used by the demo's sign-up button. */
   onRequireAuth?: () => void;
   /** CAL-FILL (2026-12-04): from sm, fill the parent's height — the root is a column as tall as its parent, and the grid (CalendarGrid's `fillRoom`) takes what the failure line above it leaves. Only /calendar passes it, its room the window's height; the cockpit's mount passes nothing and draws as it did. */
-  fillRoom?: boolean; onPickDay?: (date: string) => void; // DAYS-02 (2026-12-07): onPickDay, beside it — told the day the calendar picks (an event's start date, read as the day view reads one, or a day's key) for /calendar's day card (src/components/hub/CalendarDayStory.tsx); only /calendar passes it, the cockpit's mount passes nothing and draws as it did. On this line, so no line the registry cites moves.
+  fillRoom?: boolean; onPickDay?: (date: string) => void; onTimeSaved?: () => void; // DAYS-02 (2026-12-07): onPickDay, beside it — told the day the calendar picks (an event's start date, read as the day view reads one, or a day's key) for /calendar's day card (src/components/hub/CalendarDayStory.tsx); only /calendar passes it, the cockpit's mount passes nothing and draws as it did. On this line, so no line the registry cites moves. CAL-EDIT (2026-12-07): onTimeSaved, beside it — told when a Time tile's box has written its row (TimeRowBox's onSaved), so the day card reads its day again; only /calendar passes it.
 }
-export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false, onPickDay }: HubCalendarProps = {}) {
+export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false, onPickDay, onTimeSaved }: HubCalendarProps = {}) {
   const isDemo = !!demoEvents;
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -161,7 +168,9 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
   // CAL-TWO (2026-12-03): the time sheet's rows for the range, and the words of a read that failed (null: it did not).
   const [timeRows, setTimeRows] = useState<readonly LedgerSheetRow[]>([]);
   const [timeRowsFailed, setTimeRowsFailed] = useState<string | null>(null);
-  // PR-HCR3: the clicked event for the read-only type-aware detail panel.
+  // CAL-EDIT (2026-12-07): what the same answer gives each row, by its key — its record's entry and its cells' entry (LedgerAnswer's recording and editing); none until it is read.
+  const [timeEntries, setTimeEntries] = useState<TimeEntries>(NO_TIME_ENTRIES);
+  // PR-HCR3: the clicked event for the type-aware detail panel — read-only until CAL-EDIT (2026-12-07): a Time tile's panel writes its row's record and WHY (TimeRowBox).
   const [detailEvent, setDetailEvent] = useState<DrillRow | null>(null);
 
   // DAY-01 STEP 2: the day the reader opened, 'YYYY-MM-DD'. Null = no day panel.
@@ -201,14 +210,14 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
     } catch (err) { console.error('Failed to load calendar:', err); }
   };
 
-  // CAL-TWO (Alex, 2026-12-03): THE TIME LAYER — the time sheet's own answer for the range the grid shows (a FROM/TO span —
-  // the ledger route's spanInput), through the one way an answer is read (weekReads.ts readJson: ok, or the route's own
-  // words). A read that fails is said above the grid and no Time tile is drawn — never an empty layer passed off as a quiet day.
+  // CAL-TWO (Alex, 2026-12-03): THE TIME LAYER — the time sheet's own answer for the range the grid shows (a FROM/TO span — the ledger route's spanInput). CAL-EDIT
+  // (2026-12-07): through the sheet's own reader (ledgerReads.ts readLedger — weekReads.ts readJson until then), whose one check holds every row's recording and editing
+  // entry; the rows are kept with those entries (timeEntries). A read that fails is said above the grid and no Time tile is drawn — never an empty layer passed off as a quiet day.
   const loadTimeRows = async () => {
-    const read = await readJson(`/api/operations/ledger?from=${range.from}&to=${range.to}`);
+    const read = await readLedger(range.from, range.to);
     if (!read.ok) { setTimeRows([]); setTimeRowsFailed(read.words); return; }
-    if (!Array.isArray(read.value.sheet)) { setTimeRows([]); setTimeRowsFailed('the answer came back without its sheet'); return; }
-    setTimeRows(read.value.sheet as LedgerSheetRow[]);
+    setTimeRows(read.value.sheet);
+    setTimeEntries({ recording: read.value.recording, editing: read.value.editing });
     setTimeRowsFailed(null);
   };
 
@@ -271,9 +280,9 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
     return [...calendarSourceEvents, ...timeEvents];
   }, [demoEvents, events, timeRows]);
 
-  // ── Click → open the read-only, type-aware EventDetailPanel (PR-HCR3). CAL-TWO
-  //    (2026-12-03): a live project block opened its HubEventCard here; the blocks
-  //    left the calendar with it, so every tile opens the panel. ──
+  // ── Click → open the type-aware EventDetailPanel (PR-HCR3 — read-only until CAL-EDIT, 2026-12-07: a Time tile's
+  //    panel writes its row's record and WHY). CAL-TWO (2026-12-03): a live project block opened its HubEventCard here;
+  //    the blocks left the calendar with it, so every tile opens the panel. ──
   const handleEventClick = (event: GridEvent) => {
     setDetailEvent(drillOf(event)); onPickDay?.((event.startDate || '').slice(0, 10)); // DAYS-02 (2026-12-07): the event's day is the day card's
   };
@@ -289,6 +298,12 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
     account: e.account, accountState: e.accountState,
     vendor: e.vendor ?? null, provider: e.provider ?? null, tripItemId: e.tripItemId ?? null, itemType: e.itemType ?? null,
   });
+
+  // CAL-EDIT (2026-12-07): the row behind the open tile — a Time tile's, found or gone (timeTileRowOf); undefined for any other tile, and in demo mode,
+  // where nothing is written.
+  const openTime = detailEvent === null || isDemo ? undefined : timeTileRowOf(detailEvent.id, timeRows, timeEntries);
+  /** CAL-EDIT (2026-12-07): a Time tile's box has written its row — the sheet is read again, and the page is told. */
+  const timeSaved = (): void => { loadTimeRows(); onTimeSaved?.(); };
 
   // PR-Calendar-Flush: the descriptive caption + the parent purple band are gone — the
   // grid's toolbar flows flush under the tab row.
@@ -337,6 +352,10 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
             if (e) { setEditEvent(editableOf(e)); setDetailEvent(null); }
           }}
           onRemoved={() => { setDetailEvent(null); loadCalendar(); }}
+          /* CAL-EDIT (2026-12-07): a Time tile's panel lists its row's four facts while the row is found, and holds the
+             row's box, found or gone; any other tile, and every tile in demo mode, is handed neither. */
+          moreFacts={openTime !== undefined && openTime.found ? timeFactsOf(openTime.row) : undefined}
+          box={openTime === undefined ? undefined : <TimeRowBox key={detailEvent.id} time={openTime} onSaved={timeSaved} />}
         />
       )}
 

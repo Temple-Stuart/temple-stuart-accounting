@@ -104,7 +104,7 @@ test('T1 the six lines: each no longer carries its false phrase and carries its 
   const calendar = tool('Calendar');
   assert.doesNotMatch(calendar.citation, /the grid writes nothing/);
   assert.match(calendar.citation, /\(\/api\/operations\/ledger — the time sheet's rows for the range; CAL-TWO, 2026-12-03\) — two GETs, the only requests the grid file itself sends; the panels it mounts write \(each named with its file:line in the note beside ownTable above\) · record: /); // CAL-TWO (2026-12-03): two GETs — three, the routines window last, until then
-  assert.match(calendar.citation, / · no commit: no POST since ONEOFF-01 on the events route, nothing is authored on the calendar · no decide: no persisted draft$/);
+  assert.match(calendar.citation, / · no commit: no POST since ONEOFF-01 on the events route — no calendar row is added; a Time row's record and WHY are the time sheet's, written from its panel through the sheet's own rules and writers \(named in the note beside ownTable above\) · no decide: no persisted draft$/); // CAL-EDIT (2026-12-07): the no-commit clause re-stated — ', nothing is authored on the calendar' until then
   assert.equal(calendar.ownTable, null, 'ownTable stands — reported, not changed');
   const notes = comments(REGISTRY);
   assert.doesNotMatch(notes, /its own routes are three GETs/);
@@ -301,7 +301,7 @@ test('T7 Budget: a plan\'s money may sit on an income account and is compared as
 // ── T8 · CALENDAR ───────────────────────────────────────────────────────────────────────────────────────────────────
 test('T8 Calendar: the grid file sends two GETs (CAL-TWO, 2026-12-03 — three until then) and no write; the panels it mounts write; no route under /api/calendar inserts a calendar_events row; new rows are Travel\'s, which re-states them and removes an option\'s row on its uncommit; every other insert and delete sits in a retired route no screen calls', () => {
   const grid = code('src/components/hub/HubCalendar.tsx');
-  assert.equal(count(grid, /\bfetch\(/g) + count(grid, /\breadJson\(/g), 2, 'two requests in the grid file'); // CAL-TWO (2026-12-03): the calendar read, and the time sheet's through readJson — three fetches until then
+  assert.equal(count(grid, /\bfetch\(/g) + count(grid, /\breadJson\(/g) + count(grid, /\breadLedger\(/g), 2, 'two requests in the grid file'); // CAL-EDIT (2026-12-07): the time sheet's through its own reader, readLedger — readJson until then // CAL-TWO (2026-12-03): the calendar read, and the time sheet's through readJson — three fetches until then
   assert.doesNotMatch(grid, /method:\s*'(POST|PATCH|PUT|DELETE)'/, 'the grid file itself sends no write');
   assert.doesNotMatch(grid, /<HubEventCard\b/); // CAL-TWO (2026-12-03): the card left with Tasks' planned blocks
   for (const panel of ['EventDetailPanel', 'CorrectEventForm', 'DayView']) {

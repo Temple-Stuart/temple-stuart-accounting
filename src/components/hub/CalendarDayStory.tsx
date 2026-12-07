@@ -9,6 +9,9 @@
  *     200 JSON answer it can read, holding the day, draws the card; a 5xx can reach the owner alone, past the gate, so it draws the
  *     card with its own words (wordsOf); a 404 (a day of no live stop, or anyone not the owner), a redirect, a 401, any other answer
  *     and a read that never reached the server draw nothing (dayDrawOf).
+ *   · CAL-EDIT (2026-12-07): AND WHENEVER THE PAGE'S `reads` CHANGES — a Time row written from its calendar panel — it asks again. A
+ *     read of the day it already draws replaces only what the read draws, keeping the boxes, the request out and the said line, so
+ *     nothing typed is lost (againOf); any other read is the card (cardOf).
  *   · IT NEVER DRAWS ON THE SERVER: it draws nothing until its read answers.
  *   · THE BOXES OPEN ON THE NEWEST WORDS, item by item (dayStoryOf): the paragraph on the newest words for the day, the title on the
  *     newest for its week — the published words when their instant is as new as the draft's or newer, else the draft's
@@ -232,13 +235,13 @@ export function publishBodyOf(answer: DayAnswer, day: string, week: number, boxe
 /** Publish: PATCH { stop, days, weeks }. */
 export const dayPublishInit = (body: DayPublish): RequestInit => ({ ...SAME, method: 'PATCH', headers: JSON_BODY, body: JSON.stringify(body) });
 
-/** The boxes' classes: CorrectEventForm.tsx's INPUT at the body's size — a paragraph cannot be read at 11px. */
-const BOX = 'w-full rounded border border-border bg-white px-2 py-1.5 text-sm text-text-primary outline-none focus:border-brand-purple';
-const STATE = 'font-mono text-xs text-text-faint';
-/** Write wears EventDetailPanel.tsx's button classes; Publish, MatchReviewSection.tsx's primary classes. */
-const WRITE_BUTTON = 'rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:bg-bg-row';
-const PUBLISH_BUTTON = 'rounded bg-brand-purple px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50';
-const SAID = 'text-xs text-status-danger';
+/** The boxes' classes: CorrectEventForm.tsx's INPUT at the body's size — a paragraph cannot be read at 11px. CAL-EDIT (2026-12-07): BOX, STATE, PUBLISH_BUTTON and SAID are exported — a Time row's box (TimeRowBox.tsx) wears them. */
+export const BOX = 'w-full rounded border border-border bg-white px-2 py-1.5 text-sm text-text-primary outline-none focus:border-brand-purple';
+export const STATE = 'font-mono text-xs text-text-faint';
+/** Write wears EventDetailPanel.tsx's button classes, and Publish's disabled look (CAL-EDIT, 2026-12-07 — none until then); Publish, MatchReviewSection.tsx's primary classes. */
+const WRITE_BUTTON = 'rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:bg-bg-row disabled:opacity-50';
+export const PUBLISH_BUTTON = 'rounded bg-brand-purple px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50';
+export const SAID = 'text-xs text-status-danger';
 /** The card, in the event panel's own look: its card (EventDetailPanel.tsx) at the panel's width. */
 const CARD = 'mt-4 max-w-lg rounded-lg border border-border p-3';
 /** The head, laid out as EventDetailPanel.tsx's Row lays a row out. */
@@ -306,7 +309,7 @@ export function DayStoryView({ day, answer, facts, boxes, busy, said, onWrite, o
 }
 
 /** The card's state, for the day it answers: what its read drew, the boxes' words, whether a request is out, and the said line. */
-interface Card {
+export interface Card {
   readonly day: string;
   readonly draw: DayDraw;
   readonly boxes: DayBoxes;
@@ -323,18 +326,29 @@ function cardOf(day: string, reply: Reply): Card {
   return { day, draw, boxes, busy: false, said: null };
 }
 
-export default function CalendarDayStory({ day }: { day: string }) {
+/**
+ * CAL-EDIT (2026-12-07): a read's card, landing on the card there is — pure. A read of the day the card already draws, while it draws the day,
+ * replaces only what the read draws, and keeps the boxes, the request out and the said line: nothing typed in the paragraph or the title is lost.
+ * Any other read is the card (cardOf).
+ */
+export function againOf(now: Card | null, read: Card): Card {
+  if (now === null || now.day !== read.day || now.draw.draw !== 'day') return read;
+  return { ...now, draw: read.draw };
+}
+
+/** CAL-EDIT (2026-12-07): `reads` — the page's count of Time rows written from the calendar (0 unless handed); each change reads the day again. */
+export default function CalendarDayStory({ day, reads = 0 }: { day: string; reads?: number }) {
   const [card, setCard] = useState<Card | null>(null);
 
   useEffect(() => {
     let current = true;
     void send(dayReadUrl(day), dayReadInit).then((reply) => {
-      if (current) setCard(cardOf(day, reply));
+      if (current) setCard((now) => againOf(now, cardOf(day, reply)));
     });
     return () => {
       current = false;
     };
-  }, [day]);
+  }, [day, reads]);
 
   if (card === null || card.day !== day || card.draw.draw === 'nothing') return null;
   if (card.draw.draw === 'words') return <DayStoryWordsView words={card.draw.words} />;

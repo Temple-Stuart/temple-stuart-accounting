@@ -67,7 +67,7 @@ const ruleOf = (rules: Map<string, CompiledRule[]>, cls: string): CompiledRule =
 test('T1 the page renders, in order and nothing else: <AppLayout page wide> → the room, as tall as the window from sm → <HubCalendar fillRoom /> → their closes; the header and the room say why', () => {
   const page = code(PAGE);
   const body = page.slice(page.indexOf('export default function CalendarPage() {'));
-  assert.equal(body.replace(/\s+/g, ' ').trim(), `export default function CalendarPage() { const [picked, setPicked] = useState<string | null>(null); useEffect(() => { setPicked(localToday()); }, []); return ( <AppLayout page wide> <div data-calendar-room className="${ROOM_CLASS}"> <HubCalendar fillRoom onPickDay={setPicked} /> </div> {picked !== null && <CalendarDayStory day={picked} />} </AppLayout> ); }`); // DAYS-02 (2026-12-07): the page holds the picked day — today, read on mount — hands HubCalendar onPickDay, and mounts the day card right after the room; `<HubCalendar fillRoom /> </div> </AppLayout>` and no state until then
+  assert.equal(body.replace(/\s+/g, ' ').trim(), `export default function CalendarPage() { const [picked, setPicked] = useState<string | null>(null); useEffect(() => { setPicked(localToday()); }, []); const [reads, setReads] = useState(0); const bumpReads = (): void => setReads((n) => n + 1); return ( <AppLayout page wide> <div data-calendar-room className="${ROOM_CLASS}"> <HubCalendar fillRoom onPickDay={setPicked} onTimeSaved={bumpReads} /> </div> {picked !== null && <CalendarDayStory day={picked} reads={reads} />} </AppLayout> ); }`); // CAL-EDIT (2026-12-07): the page keeps `reads`, bumped by HubCalendar's onTimeSaved and handed to the day card — no count, `<HubCalendar fillRoom onPickDay={setPicked} />` and `<CalendarDayStory day={picked} />` until then // DAYS-02 (2026-12-07): the page holds the picked day — today, read on mount — hands HubCalendar onPickDay, and mounts the day card right after the room; `<HubCalendar fillRoom /> </div> </AppLayout>` and no state until then
   assert.deepEqual([countOf(page, /<AppLayout\b/g), countOf(page, /data-calendar-room/g), countOf(page, /<HubCalendar\b/g)], [1, 1, 1], 'one of each in the file');
   // The words: the header's dated paragraph, and the note above the room naming the three it takes off the window's height.
   const said = prose(PAGE);
@@ -129,11 +129,11 @@ test('T3 compiled with the repo’s Tailwind config, the classes are real: the r
 
 test('T4 HubCalendar: fillRoom optional and false by default; its root a column as tall as its parent from sm with it, the bare <div> without; the grid handed fillRoom={fillRoom}; the cockpit’s mount still <HubCalendar />', () => {
   const hub = code(HUB);
-  assert.match(hub, /\ninterface HubCalendarProps \{\n[\s\S]*?\n {2}demoEvents\?: GridEvent\[\];\n(?:[ \t]*\n)* {2}onRequireAuth\?: \(\) => void;\n(?:[ \t]*\n)* {2}fillRoom\?: boolean; onPickDay\?: \(date: string\) => void;[ ]*\n\}\n/, 'optional, after the two it had'); // DAYS-02 (2026-12-07): onPickDay stands beside it, on its line, so no line moves — `fillRoom\?: boolean;\n\}` until then
+  assert.match(hub, /\ninterface HubCalendarProps \{\n[\s\S]*?\n {2}demoEvents\?: GridEvent\[\];\n(?:[ \t]*\n)* {2}onRequireAuth\?: \(\) => void;\n(?:[ \t]*\n)* {2}fillRoom\?: boolean; onPickDay\?: \(date: string\) => void; onTimeSaved\?: \(\) => void;[ ]*\n\}\n/, 'optional, after the two it had'); // CAL-EDIT (2026-12-07): onTimeSaved stands beside onPickDay, on its line — `onPickDay\?: \(date: string\) => void;[ ]*\n\}` until then // DAYS-02 (2026-12-07): onPickDay stands beside it, on its line, so no line moves — `fillRoom\?: boolean;\n\}` until then
   // Named on four lines: the prop, the parameter (false by default), the root's choice, the grid's handoff.
   assert.deepEqual(hub.split('\n').filter((line) => /\bfillRoom\b/.test(line)).map((line) => line.trim()), [
-    'fillRoom?: boolean; onPickDay?: (date: string) => void;', // DAYS-02 (2026-12-07): onPickDay beside it — 'fillRoom?: boolean;' until then
-    'export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false, onPickDay }: HubCalendarProps = {}) {', // DAYS-02 (2026-12-07): the parameter takes onPickDay too — `fillRoom = false }` until then
+    'fillRoom?: boolean; onPickDay?: (date: string) => void; onTimeSaved?: () => void;', // CAL-EDIT (2026-12-07): onTimeSaved beside onPickDay — without it until then // DAYS-02 (2026-12-07): onPickDay beside it — 'fillRoom?: boolean;' until then
+    'export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false, onPickDay, onTimeSaved }: HubCalendarProps = {}) {', // CAL-EDIT (2026-12-07): the parameter takes onTimeSaved too — `onPickDay }` until then // DAYS-02 (2026-12-07): the parameter takes onPickDay too — `fillRoom = false }` until then
     "<div className={fillRoom ? 'sm:flex sm:h-full sm:flex-col' : undefined}>",
     'fillRoom={fillRoom}',
   ]);
@@ -211,7 +211,7 @@ test('T6 /calendar is the only file that passes fillRoom to HubCalendar, HubCale
   const files = walk('src', /\.tsx?$/);
   assert.deepEqual(files.filter((file) => /\bfillRoom\b/.test(code(file))).sort(), [PAGE, HUB, GRID].sort());
   const hubMounts = files.flatMap((file) => [...code(file).matchAll(/<HubCalendar\b[^>]*\/>/g)].map((m) => `${file} ${m[0]}`)).sort();
-  assert.deepEqual(hubMounts, [`${PAGE} <HubCalendar fillRoom onPickDay={setPicked} />`, `${LAUNCHER} <HubCalendar />`].sort()); // DAYS-02 (2026-12-07): the page hands it onPickDay — `<HubCalendar fillRoom />` until then
+  assert.deepEqual(hubMounts, [`${PAGE} <HubCalendar fillRoom onPickDay={setPicked} onTimeSaved={bumpReads} />`, `${LAUNCHER} <HubCalendar />`].sort()); // CAL-EDIT (2026-12-07): the page hands it onTimeSaved too — `<HubCalendar fillRoom onPickDay={setPicked} />` until then // DAYS-02 (2026-12-07): the page hands it onPickDay — `<HubCalendar fillRoom />` until then
   const gridMounts = files.flatMap((file) => [...code(file).matchAll(/<CalendarGrid\b[\s\S]*?\/>/g)].map((m) => ({ file, mount: m[0] })));
   assert.deepEqual(gridMounts.map((g) => g.file).sort(), [HUB, TRADE_LOG].sort());
   assert.match(gridMounts.find((g) => g.file === HUB)?.mount ?? '', /\n\s*flush=\{true\}\n\s*fillRoom=\{fillRoom\}\n\s*monthStops=\{true\}\n\s*\/>$/); // CAL-MONTH (2026-12-04): monthStops={true} follows it — the mount ended at fillRoom until then

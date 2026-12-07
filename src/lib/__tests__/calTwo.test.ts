@@ -110,9 +110,9 @@ test('T5 a row with no account → accountState none; a code the chart does not 
 
 test('T6 HubCalendar sends two GETs — /api/calendar and /api/operations/ledger with the range — and none to the daily-plan items or the routines window', () => {
   const hub = code(HUB);
-  assert.equal((hub.match(/\bfetch\(/g) ?? []).length + (hub.match(/\breadJson\(/g) ?? []).length, 2, 'two reads');
+  assert.equal((hub.match(/\bfetch\(/g) ?? []).length + (hub.match(/\breadJson\(/g) ?? []).length + (hub.match(/\breadLedger\(/g) ?? []).length, 2, 'two reads'); // CAL-EDIT (2026-12-07): readLedger( counted with fetch( and readJson( — the time sheet's own reader holds the second; readJson( until then
   assert.match(hub, /fetch\(`\/api\/calendar\?from=\$\{range\.from\}&to=\$\{range\.to\}`\)/);
-  assert.match(hub, /readJson\(`\/api\/operations\/ledger\?from=\$\{range\.from\}&to=\$\{range\.to\}`\)/);
+  assert.match(hub, /readLedger\(range\.from, range\.to\)/); // CAL-EDIT (2026-12-07): the time sheet's own reader, for the range — `readJson\(`\/api\/operations\/ledger\?from=…&to=…`\)` until then
   for (const gone of ['/api/operations/daily-plan/items', '/api/hub/operations-routines', 'mapOperationsRoutines', 'mapOperationsBlocks', 'HubEventCard', 'routinePlanned', 'parseRoutineTileId']) {
     assert.equal(hub.includes(gone), false, `${gone} is read by the calendar no more`);
   }
@@ -148,7 +148,7 @@ test('T8 the Calendar registry row: PARTIAL, two beats; its why and customer lin
   assert.match(cal.customer ?? '', /time sheet/);
   assert.match(cal.customer ?? '', /Travel/);
   assert.match(cal.why ?? '', /^the Time tab's rows and the Travel tab's bookings on one grid/);
-  assert.match(cal.citation, /HubCalendar\.tsx:192 \(\/api\/calendar — Travel's bookings\) · :208 \(\/api\/operations\/ledger/);
+  assert.match(cal.citation, /HubCalendar\.tsx:201 \(\/api\/calendar — Travel's bookings\) · :217 \(\/api\/operations\/ledger/); // CAL-EDIT (2026-12-07): re-pointed, the words as they stood — :192 and :208 until then
   assert.match(cal.note ?? '', /two calendar_events sources render — trip and reservation/);
   assert.match(cal.note ?? '', /manual is EXCLUDED at :193 with its reason/);
 });

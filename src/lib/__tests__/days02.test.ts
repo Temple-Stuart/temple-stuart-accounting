@@ -271,7 +271,7 @@ test('R2 nothing is drawn on the server, and the card asks GET ?day=<day> with S
   assert.equal(renderToStaticMarkup(React.createElement(CalendarDayStory, { day: D1 })), '', 'the server render holds none of it');
   const card = code(CARD);
   assert.ok(card.includes('const [card, setCard] = useState<Card | null>(null);'), 'nothing until a read answers');
-  inOrder(card, ['useEffect(() => {', 'let current = true;', 'void send(dayReadUrl(day), dayReadInit).then((reply) => {', 'if (current) setCard(cardOf(day, reply));', 'current = false;', '}, [day]);'], 'the read');
+  inOrder(card, ['useEffect(() => {', 'let current = true;', 'void send(dayReadUrl(day), dayReadInit).then((reply) => {', 'if (current) setCard((now) => againOf(now, cardOf(day, reply)));', 'current = false;', '}, [day, reads]);'], 'the read'); // CAL-EDIT (2026-12-07): the read lands through againOf, and it runs again whenever the page's `reads` changes — `setCard(cardOf(day, reply))` and `[day]` until then
   assert.ok(card.includes('if (card === null || card.day !== day || card.draw.draw === \'nothing\') return null;'), 'a card for another day is not drawn');
   assert.equal(dayReadUrl(D1), '/api/operations/stop-days?day=2027-03-04');
   assert.deepEqual(dayReadInit, { redirect: 'manual', credentials: 'same-origin' });
@@ -282,7 +282,7 @@ test('R2 nothing is drawn on the server, and the card asks GET ?day=<day> with S
 
 const BOX = 'w-full rounded border border-border bg-white px-2 py-1.5 text-sm text-text-primary outline-none focus:border-brand-purple';
 const STATE = 'font-mono text-xs text-text-faint';
-const WRITE = 'rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:bg-bg-row';
+const WRITE = 'rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:bg-bg-row disabled:opacity-50'; // CAL-EDIT (2026-12-07): Write wears Publish's disabled look — it ended at hover:bg-bg-row until then
 const PUBLISH = 'rounded bg-brand-purple px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50';
 const view = (answer: DayAnswer, day: string, boxes: DayBoxes, busy = false, said: string | null = null): string =>
   renderToStaticMarkup(React.createElement(DayStoryView, { day, answer, facts: facts(answer, day), boxes, busy, said, onWrite: () => undefined, onPublish: () => undefined, onEdit: () => undefined }));
@@ -344,7 +344,7 @@ test('V4 shared, not retyped: labelClass is EventDetailPanel’s, imported; SAME
   assert.match(card, /import \{ JSON_BODY, SAME, instantOf, readableAt, send, wordsOf, writeAnswerOf, type Reply \} from '@\/components\/trip\/StopSummaryPanel';/);
   assert.ok(!card.includes('text-text-faint uppercase tracking-wide text-xs font-mono'), 'labelClass is not retyped');
   assert.ok(!card.includes("redirect: 'manual'") && !card.includes("'Content-Type'") && !card.includes('Date.parse') && !/\bfetch\(/.test(card), 'SAME, JSON_BODY, the instant readers and send are not retyped');
-  assert.ok(whole(EVENT_PANEL).split('\n')[426].includes(`className="${WRITE}"`), 'EventDetailPanel’s button classes (:427)');
+  assert.ok(whole(EVENT_PANEL).split('\n')[454].includes(`className="${WRITE.replace(' disabled:opacity-50', '')}"`) && WRITE.endsWith(' disabled:opacity-50') && PUBLISH.endsWith(' disabled:opacity-50'), 'EventDetailPanel’s button classes (:455), and Publish’s disabled look'); // CAL-EDIT (2026-12-07): the panel's line moved with its two props, and Write gained Publish's disabled:opacity-50 — `[426]` and the panel's classes alone until then
   assert.ok(whole(MATCH).split('\n')[170].includes(`className="${PUBLISH}"`), 'MatchReviewSection’s primary classes (:171)');
   assert.doesNotMatch(card, /dangerouslySetInnerHTML|innerHTML/);
   assert.doesNotMatch(card, />[^<>{}\n]*[A-Za-z][^<>{}\n]*<\/[a-z]/, 'every text is an expression — no word typed between tags');
@@ -411,8 +411,8 @@ test('W1 Write says Rewrite when the draft holds this day or its week, else Writ
   assert.ok(view(answerOf(stop, lists([{ date: D1, story: 'x' }], [], EARLY), null), D1, { story: 'x', title: '' }).includes(`>${LIVE_SUMMARY_REWRITE}</button>`), 'the draft holds the day');
   assert.ok(view(answerOf(stop, lists([], [{ n: 1, title: 'x' }], EARLY), null), D1, { story: '', title: 'x' }).includes(`>${LIVE_SUMMARY_REWRITE}</button>`), 'the draft holds its week');
   assert.ok(view(answerOf(stop, lists([{ date: D4, story: 'x' }], [{ n: 2, title: 'y' }], EARLY), null), D1, { story: '', title: '' }).includes(`>${LIVE_SUMMARY_WRITE}</button>`), 'the draft holds another day and week only');
-  assert.ok(!writeTag(answerOf(stop, null, null)).includes('disabled'), 'asked: enabled');
-  assert.ok(!writeTag(answerOf(stop, null, null, { dates: [], weeks: [2] })).includes('disabled'), 'a week asked: enabled');
+  assert.ok(!writeTag(answerOf(stop, null, null)).includes('disabled=""'), 'asked: enabled'); // CAL-EDIT (2026-12-07): the attribute — the class names disabled:opacity-50 now; includes('disabled') until then
+  assert.ok(!writeTag(answerOf(stop, null, null, { dates: [], weeks: [2] })).includes('disabled=""'), 'a week asked: enabled'); // CAL-EDIT (2026-12-07): the attribute, as above
   assert.ok(writeTag(answerOf(stop, null, null, NOTHING_ASKED)).includes('disabled=""'), 'nothing asked: disabled');
   assert.ok(writeTag(answerOf(stop, null, null), true).includes('disabled=""'), 'busy: disabled');
   assert.ok(tag(view(answerOf(stop, null, null), D1, { story: '', title: '' }, true), 'data-calendar-day-publish').includes('disabled=""'), 'Publish too, while busy');
@@ -447,9 +447,9 @@ test('W2 Write sends POST { stop }; its new draft fills only this day’s box an
 
 test('C1 HubCalendar gains onPickDay, optional, beside fillRoom on its line — no line moves: an event click hands it the event’s start date as the day view reads one, a day click its key; ModuleLauncher’s mount passes none', () => {
   const hub = code(HUB);
-  assert.match(hub, / {2}fillRoom\?: boolean; onPickDay\?: \(date: string\) => void; *\n\}/, 'beside fillRoom, on its line');
-  assert.equal(whole(HUB).replace(/\n$/, '').split('\n').length, 409, 'no line of HubCalendar moved — the registry cites :192, :199 and :208');
-  assert.ok(hub.includes('export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false, onPickDay }: HubCalendarProps = {}) {'));
+  assert.match(hub, / {2}fillRoom\?: boolean; onPickDay\?: \(date: string\) => void; onTimeSaved\?: \(\) => void; *\n\}/, 'beside fillRoom, on its line'); // CAL-EDIT (2026-12-07): onTimeSaved beside it — the line ended at onPickDay's until then
+  assert.equal(whole(HUB).replace(/\n$/, '').split('\n').length, 428, 'the registry cites :201, :208 and :217'); // CAL-EDIT (2026-12-07): its lines moved with the Time box — 409, no line moved and the registry citing :192, :199 and :208, until then
+  assert.ok(hub.includes('export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false, onPickDay, onTimeSaved }: HubCalendarProps = {}) {')); // CAL-EDIT (2026-12-07): onTimeSaved taken beside it — `onPickDay }` until then
   inOrder(hub, ['const handleEventClick = (event: GridEvent) => {', 'setDetailEvent(drillOf(event));', "onPickDay?.((event.startDate || '').slice(0, 10));", '};'], 'the event click');
   assert.ok(hub.includes('onDayClick={(dateKey) => { setOpenDay(dateKey); onPickDay?.(dateKey); }}'), 'the day click');
   assert.ok(hub.includes("const start = (e.startDate || '').slice(0, 10);"), 'the day view reads an event’s day the same way');
@@ -464,7 +464,7 @@ test('C2 the page holds the picked day in React state — the viewer’s local d
   assert.match(page, /import CalendarDayStory from '@\/components\/hub\/CalendarDayStory';/);
   assert.match(page, /import \{ localToday \} from '@\/lib\/localToday';/);
   inOrder(page, ['const [picked, setPicked] = useState<string | null>(null);', 'useEffect(() => {', 'setPicked(localToday());', '}, []);'], 'today, on mount');
-  assert.match(page, /<AppLayout page wide>\s*<div data-calendar-room className="sm:h-\[calc\(100vh-4rem-1px\)\]">\s*<HubCalendar fillRoom onPickDay=\{setPicked\} \/>\s*<\/div>\s*\{picked !== null && <CalendarDayStory day=\{picked\} \/>\}\s*<\/AppLayout>/, 'right after the room, inside AppLayout');
+  assert.match(page, /<AppLayout page wide>\s*<div data-calendar-room className="sm:h-\[calc\(100vh-4rem-1px\)\]">\s*<HubCalendar fillRoom onPickDay=\{setPicked\} onTimeSaved=\{bumpReads\} \/>\s*<\/div>\s*\{picked !== null && <CalendarDayStory day=\{picked\} reads=\{reads\} \/>\}\s*<\/AppLayout>/, 'right after the room, inside AppLayout'); // CAL-EDIT (2026-12-07): the grid hands the page onTimeSaved and the card takes the count — `onPickDay=\{setPicked\} \/>` and `day=\{picked\} \/>` until then
   assert.equal(count(page, '<CalendarDayStory'), 1);
   const notes = comments(PAGE);
   assert.match(notes, /DAYS-02 \(Alex, 2026-12-07\) — THE DAY'S PARAGRAPH UNDER THE GRID\. PLAN-01 and\s*\n \* ONEOFF-01 ruled "the calendar authors nothing"; by the owner's ruling of\s*\n \* 2026-12-07 the day's paragraph is now written and published from under the\s*\n \* grid/);
@@ -528,10 +528,10 @@ test('L1 the one-off law’s section 1 still passes over the calendar’s import
   assert.match(registry, /const ONEOFF_CAL_PAGE = 'src\/app\/calendar\/page\.tsx';/);
 });
 
-test('L2 EventDetailPanel.tsx and StopSummaryPanel.tsx are byte for byte main’s (72b0efaf) but for their exports', () => {
+test('L2 EventDetailPanel.tsx and StopSummaryPanel.tsx are byte for byte main’s (72b0efaf) but for their exports — and, CAL-EDIT (2026-12-07), the panel’s moreFacts and box', () => {
   const panel = whole(EVENT_PANEL);
   assert.equal(count(panel, 'export const labelClass ='), 1);
-  assert.equal(sha256(panel.replace('export const labelClass =', 'const labelClass =')), 'f8eb9e968096e40178e61db8488444ac02f13793f61b6428906b67ec4b578e6c', 'EventDetailPanel.tsx: labelClass exported, nothing else');
+  assert.equal(sha256(panel.replace('export const labelClass =', 'const labelClass =')), 'b5a94a9e0e06ffb6672926a490c476347a422dbe20e391f7882a0d4e3828eaec', 'EventDetailPanel.tsx: labelClass exported, and CAL-EDIT’s moreFacts and box'); // CAL-EDIT (2026-12-07): the panel takes moreFacts and box and draws its census line only with no box — main's f8eb9e968096e40178e61db8488444ac02f13793f61b6428906b67ec4b578e6c until then
   const summary = whole(SUMMARY_PANEL);
   const undone = ['SAME', 'JSON_BODY', 'readableAt', 'instantOf'].reduce((text, name) => {
     assert.equal(count(text, `export const ${name} =`), 1, name);

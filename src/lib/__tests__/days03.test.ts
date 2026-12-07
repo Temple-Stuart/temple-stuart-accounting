@@ -372,7 +372,7 @@ test('B1 the typed posts, the card under the calendar, the days’ words and the
   const MAIN: Readonly<Record<string, readonly [number, string]>> = {
     'src/components/trip/TripPostView.tsx': [22455, '394dd007e28692df47c4c6569825e4f48d4cd0568ed9ca998d5ef61600bedc1c'],
     'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
-    'src/components/hub/CalendarDayStory.tsx': [20885, 'c771cda483afad3b99fc228a3a1e67a8291c8c9191c994c20d03ad8c4770521f'],
+    'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'], // CAL-EDIT (2026-12-07): the card reads its day again on the page's `reads` (againOf), exports BOX, STATE, PUBLISH_BUTTON and SAID, and Write wears Publish's disabled look — [20885, 'c771cda483afad3b99fc228a3a1e67a8291c8c9191c994c20d03ad8c4770521f'] until then
     'src/lib/stopDays.ts': [18728, 'dcd629e545c4c250c73a6beb7034a62570a5d35d585bc87461a8fac2016eec9c'],
     'src/app/api/operations/stop-days/route.ts': [16380, '76acba21b729f567b268d65a89af86df2576541b0df1c2e6b912825e25663a62'],
   };

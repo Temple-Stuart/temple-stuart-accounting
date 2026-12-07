@@ -15,7 +15,7 @@ import { code } from '../sourceText';
 
 test('/calendar mounts the SAME grid — bare but for one display prop, fillRoom (CAL-FILL, 2026-12-04: bare until then) — nothing only ModuleLauncher could supply', () => {
   const page = code('src/app/calendar/page.tsx');
-  assert.match(page, /<HubCalendar fillRoom onPickDay=\{setPicked\} \/>/, 'the same component, with one display prop, one callback and no data'); // DAYS-02 (2026-12-07): the page hands the grid onPickDay — a callback, not data: the grid tells the page the day it picks, for the day card — `<HubCalendar fillRoom \/>` until then // CAL-FILL (2026-12-04): <HubCalendar /> until then
+  assert.match(page, /<HubCalendar fillRoom onPickDay=\{setPicked\} onTimeSaved=\{bumpReads\} \/>/, 'the same component, with one display prop, two callbacks and no data'); // CAL-EDIT (2026-12-07): and onTimeSaved — a callback too: the grid tells the page a Time row was written, for the day card — `onPickDay=\{setPicked\} \/>` and one callback until then // DAYS-02 (2026-12-07): the page hands the grid onPickDay — a callback, not data: the grid tells the page the day it picks, for the day card — `<HubCalendar fillRoom \/>` until then // CAL-FILL (2026-12-04): <HubCalendar /> until then
   assert.match(page, /<AppLayout page wide>/, 'it wears the one shell, as wide as the window'); // CAL-FILL (2026-12-04): TIMEWIDE-01's `wide`, /calendar the second page to pass it — <AppLayout page> until then
   // CAL-OPEN-01: no opener — the page names no tool and explains nothing; the
   // registry names it on the rail and the sheet.
@@ -48,9 +48,10 @@ test('the grid needs nothing but a Next page — its one context is the app rout
 
 test('the two sources are the two routes (CAL-TWO, 2026-12-03 — three until then) — no new data path', () => {
   const hub = code('src/components/hub/HubCalendar.tsx');
-  for (const route of ['/api/calendar?', '/api/operations/ledger?']) { // CAL-TWO (2026-12-03): the time sheet's read — /api/operations/daily-plan/items? and /api/hub/operations-routines? until then
+  for (const route of ['/api/calendar?']) { // CAL-EDIT (2026-12-07): the time sheet's route is its own reader's (below) — '/api/operations/ledger?' was typed in the grid until then // CAL-TWO (2026-12-03): the time sheet's read — /api/operations/daily-plan/items? and /api/hub/operations-routines? until then
     assert.ok(hub.includes(route), `${route} is one of the two`);
   }
+  assert.ok(hub.includes('readLedger(range.from, range.to)') && code('src/components/workbench/operations/ledger/ledgerReads.ts').includes('/api/operations/ledger?'), '/api/operations/ledger? is the other, through the time sheet’s own reader'); // CAL-EDIT (2026-12-07)
   // Read-only: two GETs, no write anywhere in the GRID itself.
   for (const gone of ['/api/operations/daily-plan/items', '/api/hub/operations-routines']) assert.equal(hub.includes(gone), false, `CAL-TWO (2026-12-03): ${gone} is read by the calendar no more`);
   assert.ok(!/method:\s*'(POST|PATCH|PUT|DELETE)'/.test(hub), 'the grid writes nothing');

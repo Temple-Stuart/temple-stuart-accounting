@@ -21,7 +21,7 @@ import type { CalendarEvent } from '@/components/shared/CalendarGrid';
 import { ROUTINES_SOURCE } from '@/lib/hub/mapOperationsRoutines';
 import type { TileAccount, TileAccountState } from '@/lib/hub/tileAccount';
 import { BLANK } from '@/lib/budget/format';
-import { RECURRING_WORDS, bookingDaysOf, cityWords, countryWords, endOf, regionWords, startOf, type LedgerSheetRow } from '@/lib/operations/ledger';
+import { RECURRING_WORDS, bookingDaysOf, cellWordsOf, cityWords, countryWords, endOf, headWordOf, regionWords, startOf, type LedgerColumn, type LedgerEditing, type LedgerRecording, type LedgerSheetRow } from '@/lib/operations/ledger';
 import { ROLE_SHORT_WORDS } from '@/lib/operations/stopRole';
 
 /** The id a Time tile carries: the sheet's own key for the row. It holds no routine instant, so the panel offers it no link. */
@@ -78,4 +78,57 @@ function budgetByDayOf(key: string, days: readonly { readonly day: string; reado
 /** The time sheet's answer (`sheet`) → the calendar's Time layer: one tile per row, in the sheet's order. */
 export function mapTimeRows(sheet: readonly LedgerSheetRow[]): CalendarEvent[] {
   return sheet.map(timeTileOf);
+}
+
+// ── CAL-EDIT (2026-12-07): THE ROW BEHIND A TIME TILE ───────────────────────
+//
+// A Time tile's panel lists its row's ENTITY, TYPE, ITEMS and VENDOR and writes the row's record and WHY (src/components/hub/TimeRowBox.tsx). The
+// row and what its cells are given are the time sheet's own answer's — LedgerAnswer's `sheet`, `recording` and `editing`, read together by
+// ledgerReads.ts readLedger and checked by its one check: nothing is read again when a panel opens.
+
+/** What the time sheet's answer gives each row, by the row's key, as LedgerAnswer holds them: its record's entry and its cells' entry. */
+export interface TimeEntries {
+  readonly recording: Readonly<Record<string, LedgerRecording>>;
+  readonly editing: Readonly<Record<string, LedgerEditing>>;
+}
+/** Before the answer is read: no entry for any row. */
+export const NO_TIME_ENTRIES: TimeEntries = { recording: {}, editing: {} };
+
+/** The row behind an open Time tile: found, with its two entries — or gone, when the sheet's answer holds no row with the tile's id. */
+export type TimeTileRow =
+  | { readonly found: true; readonly row: LedgerSheetRow; readonly recording: LedgerRecording; readonly editing: LedgerEditing }
+  | { readonly found: false };
+
+/** The start every Time tile's id carries — timeTileId's own, read from it, never typed. */
+const TIME_TILE_START = timeTileId({ key: '' });
+
+/**
+ * The row behind a tile: undefined when the id is not one timeTileId makes (a tile of another layer); gone when no row of the sheet has that
+ * id; else the row and its two entries. A found row missing either entry is the answer's error, thrown by name — the one check of the time
+ * sheet's answer (ledgerReads.ts ledgerAnswerOf) holds both for every row of its sheet.
+ */
+export function timeTileRowOf(id: string, sheet: readonly LedgerSheetRow[], entries: TimeEntries): TimeTileRow | undefined {
+  if (!id.startsWith(TIME_TILE_START)) return undefined;
+  const row = sheet.find((r) => timeTileId(r) === id);
+  if (row === undefined) return { found: false };
+  const recording = entries.recording[row.key];
+  if (recording === undefined) throw new Error(`mapTimeRows: row ${row.key} has no recording entry — the time sheet's answer holds one for every row of its sheet`);
+  const editing = entries.editing[row.key];
+  if (editing === undefined) throw new Error(`mapTimeRows: row ${row.key} has no editing entry — the time sheet's answer holds one for every row of its sheet`);
+  return { found: true, row, recording, editing };
+}
+
+/** The four facts a Time tile's panel lists under ACCOUNT, in this order: ENTITY, TYPE, ITEMS and VENDOR. */
+export const TIME_FACT_COLUMNS = ['book', 'subAccountName', 'description', 'vendor'] as const satisfies readonly LedgerColumn[];
+
+/** One fact as the panel draws it: its label, its value and its hook. */
+export interface TimeFact {
+  readonly label: string;
+  readonly value: string;
+  readonly testId: string;
+}
+
+/** A row's four facts, in TIME_FACT_COLUMNS' order — each labelled with its column's head word (headWordOf), valued as the time sheet prints the cell (cellWordsOf — "—" for a blank), its hook the column. No word is typed here. */
+export function timeFactsOf(row: LedgerSheetRow): TimeFact[] {
+  return TIME_FACT_COLUMNS.map((column) => ({ label: headWordOf(column), value: cellWordsOf(row, column), testId: column }));
 }
