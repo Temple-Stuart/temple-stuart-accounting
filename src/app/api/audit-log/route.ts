@@ -68,6 +68,8 @@ const SUBSYSTEM_ACTION_TYPES: Record<string, AuditActionType[]> = {
     'operations_journal_cleared',
     // SUMMARY-01 (Alex, 2026-12-06): a live stop's summary published by its owner (stop-summary PATCH) — the owner's ruling.
     'operations_stop_summary_published',
+    // PLACES-01 (Alex, 2026-12-07): a live stop's places published by its owner (stop-places PATCH).
+    'operations_stop_places_published',
     // TASKS-ONE-02 (2026-10-14): a completion deleted / moved by the stops routes
     // (src/lib/operations/routineCompletion.ts) — its creation stays
     // 'operations_routine_completed', above.
