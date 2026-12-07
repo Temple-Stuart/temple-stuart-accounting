@@ -12,6 +12,8 @@
  *   · IT NEVER DRAWS ON THE SERVER: it draws nothing until its read answers, so the page kept for everyone holds none of it.
  *   · WRITE sends POST { stop, kind } (writeInit) — disabled while nothing is typed and while a request is out. PUBLISH sends PATCH
  *     { stop, kind, title, text } with the boxes' words — a why's text alone, as the route takes it (publishInit).
+ *   · SUMMARY-03 (Alex, 2026-12-07): THE BOXES OPEN ON THE NEWEST WORDS — a row's published words when they are as new as its draft
+ *     or newer, else its draft's (newestBox, boxesOf); a Rewrite fills them with its new draft, and a Publish leaves them as published.
  *   · EVERY REFUSAL says its own words in its row, read by its status, each from its one field (wordsOf, writeAnswerOf) — the owner's
  *     ruling, 2026-12-06: 429 and 404 the body's `error`; 400, 409, 413, 502 and a 5xx its `message`; a redirect or a 401, signed
  *     out, by name; an answer that is no JSON, or that lacks its status's field, "the route answered N with no words" — never another
@@ -102,25 +104,30 @@ export function wordsOf(status: number, body: Readonly<Record<string, unknown>> 
   return typeof said === 'string' ? said : liveSummaryNoWords(status);
 }
 
-/** A row as GET answers it: how many entries the stop holds now, its draft (a why's title null) and when it was published. */
+/**
+ * A row as GET answers it: how many entries the stop holds now, its draft and its published words (a why's title null), each with its
+ * instant. SUMMARY-03 (2026-12-07): the published words beside their instant — when it was published, alone, until then.
+ */
 export interface PanelRow {
   readonly entries: number;
   readonly draft: { readonly title: string | null; readonly text: string; readonly at: string } | null;
-  readonly published: { readonly at: string } | null;
+  readonly published: { readonly title: string | null; readonly text: string; readonly at: string } | null;
 }
 export type PanelRows = Readonly<Record<SummaryKind, PanelRow>>;
 
-/** A draft as the route answers it — or undefined when the answer does not hold one. */
+/** An instant as the route answers it — a string Date.parse reads (SUMMARY-03, 2026-12-07); one that cannot be read refuses the answer. */
+const readableAt = (at: unknown): at is string => typeof at === 'string' && Number.isFinite(Date.parse(at));
+/** A draft as the route answers it — or undefined when the answer does not hold one, or its instant cannot be read. */
 function draftOf(value: unknown): NonNullable<PanelRow['draft']> | undefined {
   if (!isRecord(value)) return undefined;
   const { title, text, at } = value;
-  return typeof text === 'string' && typeof at === 'string' && (title === null || typeof title === 'string') ? { title, text, at } : undefined;
+  return typeof text === 'string' && readableAt(at) && (title === null || typeof title === 'string') ? { title, text, at } : undefined;
 }
-/** A published state as the route answers it — or undefined when the answer does not hold one. */
+/** Published words as the route answers them — title, text and instant (SUMMARY-03, 2026-12-07; the instant alone until then) — or undefined when the answer does not hold them, or its instant cannot be read. */
 function publishedOf(value: unknown): NonNullable<PanelRow['published']> | undefined {
   if (!isRecord(value)) return undefined;
-  const { at } = value;
-  return typeof at === 'string' ? { at } : undefined;
+  const { title, text, at } = value;
+  return typeof text === 'string' && readableAt(at) && (title === null || typeof title === 'string') ? { title, text, at } : undefined;
 }
 function rowOf(value: unknown): PanelRow | undefined {
   if (!isRecord(value) || typeof value.entries !== 'number') return undefined;
@@ -172,6 +179,30 @@ type Said = Readonly<Record<SummaryKind, string | null>>;
 const NOTHING_SAID: Said = { why: null, focus: null, life: null };
 const boxOf = (draft: PanelRow['draft']): Box | null => (draft === null ? null : { title: draft.title, text: draft.text });
 
+/** An instant newestBox weighs: Date.parse's. One that cannot be read is refused by name, never weighed. */
+const instantOf = (at: string): number => {
+  const ms = Date.parse(at);
+  if (!Number.isFinite(ms)) throw new Error(`newestBox: the instant ${JSON.stringify(at)} cannot be read`);
+  return ms;
+};
+
+/**
+ * SUMMARY-03 (Alex, 2026-12-07): a row's newest words, the ones its boxes open on — its published title and text when they are as new
+ * as its draft or newer (the same instant goes to the published words), else its draft's; the one it holds when it holds one; null
+ * when it holds neither. One rule, by the two instants; pure.
+ */
+export function newestBox(row: PanelRow): Box | null {
+  const { draft, published } = row;
+  if (published !== null && draft !== null) return instantOf(published.at) >= instantOf(draft.at) ? { title: published.title, text: published.text } : { title: draft.title, text: draft.text };
+  if (published !== null) return { title: published.title, text: published.text };
+  return boxOf(draft);
+}
+
+/** SUMMARY-03 (Alex, 2026-12-07): each kind's newest words — the boxes the panel opens on. Pure. */
+export function boxesOf(rows: PanelRows): Boxes {
+  return { why: newestBox(rows.why), focus: newestBox(rows.focus), life: newestBox(rows.life) };
+}
+
 /** The panel drawn — pure: its rows, the boxes' words, the row whose request is out, each row's words, and what each button does. */
 export function SummaryPanelView({ draw, boxes, busy, said, onWrite, onPublish, onEdit }: {
   draw: Exclude<PanelDraw, { draw: 'nothing' }>;
@@ -222,7 +253,7 @@ export default function StopSummaryPanel({ stopId }: { stopId: string }) {
       if (!mounted) return;
       const next = panelOf(reply);
       setDraw(next);
-      if (next.draw === 'rows') setBoxes({ why: boxOf(next.rows.why.draft), focus: boxOf(next.rows.focus.draft), life: boxOf(next.rows.life.draft) });
+      if (next.draw === 'rows') setBoxes(boxesOf(next.rows)); // SUMMARY-03 (2026-12-07): each row's newest words; its draft's (boxOf) until then
     });
     return () => {
       mounted = false;
