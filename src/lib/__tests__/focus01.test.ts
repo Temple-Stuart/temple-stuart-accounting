@@ -87,7 +87,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'a swim before the ferry, tea after it, every day' };
 const BOTH: PublishedSummary = { why: null, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, places: [] })); // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then // PLACES-02 (2026-12-07): and its required `places` — none published here (places02.test.ts draws the published ones)
 /** The element that opens at `at`, whole: its tag counted open and shut to its own close. */
 const elementAt = (html: string, at: number, tag: string): string => {
   let depth = 0;
@@ -247,7 +247,7 @@ test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stan
   const spent = lines.indexOf(SPENT_RULE);
   assert.ok(spent > 0, 'the spent line’s rule');
   const panel = lines.slice(spent + 1, spent + 14);
-  assert.ok(lines[spent + 14].startsWith('.ts-live-stop__foot { '), 'then the foot’s');
+  assert.ok(lines[spent + 37].startsWith('.ts-live-stop__foot { '), 'then the foot’s'); // PLACES-02 (2026-12-07): spent + 37 — the places' twenty-three lines (twenty-one rules and the fold's two braces) stand after the panel's thirteen; spent + 14 until then
   const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
   for (const rule of panel) {
     assert.ok(rule.startsWith('.ts-live .ts-live-summary'), `${rule.split(' {')[0]}: begins at the root class`);
@@ -263,7 +263,7 @@ test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it 
   // SUMMARY-02 (2026-12-06): re-pointed — until then the header named FOCUS-01 and the two cards in one dated sentence, its last line
   const said = comments(GLOBALS);
   assert.equal(count(said, 'FOCUS-01 (Alex, 2026-12-06): and the stop\'s two cards under its day, The focus and The life'), 0, 'FOCUS-01’s sentence is gone');
-  const close = '(.ts-live-said-…), are gone. */';
+  const close = "(.ts-live-pick …) are gone. */"; // PLACES-02 (2026-12-07): PLACES-02's sentence follows SUMMARY-02's on the header's last line, and closes it; '(.ts-live-said-…), are gone. */' until then
   const header = said.slice(said.indexOf("BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE"), said.indexOf(close) + close.length);
   assert.ok(header.includes('DAYNOTES-01') && header.includes('BLOG-LIVE-01b') && header.endsWith(close), 'the block’s header, to its close');
   assert.ok(header.slice(header.indexOf('SUMMARY-02 (Alex, 2026-12-06)')).split('\n').length === 1, 'SUMMARY-02’s sentence is its last line, and closes it');
@@ -291,7 +291,7 @@ test('C4 liveSaidCards is gone — no file under src names it; the cards are rea
   const stop: LiveStop = onlyStop(answer);
   const summary: PublishedSummary = { why: 'a made-up why', focus: { ...FOCUS }, life: { ...LIFE } };
   const before = JSON.stringify([stop, summary]);
-  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary }));
+  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, places: [] })); // PLACES-02 (2026-12-07): and its required `places` — none published here (places02.test.ts draws the published ones)
   assert.equal(JSON.stringify([stop, summary]), before, 'nothing of the stop or the summary is changed');
   const view = code(VIEW);
   const at = view.indexOf('const summaryCards = ');

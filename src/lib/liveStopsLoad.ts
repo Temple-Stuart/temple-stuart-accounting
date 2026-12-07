@@ -7,7 +7,7 @@
  *                request, and is kept LIVE_STOPS_SECONDS — so no traffic and no made-up path makes the database work harder
  *                than once a minute.
  *   SUMMARY-02 (Alex, 2026-12-06): the same kept read also reads the owner's PUBLISHED summaries (src/lib/stopSummaryRead.ts
- *   readPublishedSummaries) — the answer is the live stops plus `summaries`, by stop id. A draft never reaches it.
+ *   readPublishedSummaries) — the answer is the live stops plus `summaries`, by stop id. A draft never reaches it. PLACES-02 (Alex, 2026-12-07): and his PUBLISHED places (src/lib/stopPlacesRead.ts readPublishedPlaces) — `places`, by stop id.
  *   The database is the app's own client (src/lib/prisma.ts); the clock is read once, here. A throw is not kept and not caught:
  *   the page fails loud.
  */
@@ -16,22 +16,22 @@ import { unstable_cache } from 'next/cache';
 import { prisma } from './prisma';
 import { adminUserId } from './admin';
 import { readLiveStops } from './liveStopsRead';
-import { readPublishedSummaries, type PublishedSummaries } from './stopSummaryRead';
+import { readPublishedSummaries, type PublishedSummaries } from './stopSummaryRead'; import { readPublishedPlaces, type PublishedPlaces } from './stopPlacesRead'; // PLACES-02 (2026-12-07): the published places — on this line, so no line below moves
 import type { LiveStopsAnswer } from './liveStops';
 
 /** How long one read is kept, in seconds. The page's own `revalidate` is this number, typed there as a literal — a segment config must be one. */
 export const LIVE_STOPS_SECONDS = 60;
 
-/** The one key the read is kept under — change it whenever the answer's shape changes. BLOG-FORMAT-01 (2026-12-05): 'live-stops' until a stop gained its four figures; an answer kept under the old key holds none. DAYNOTES-01 (2026-12-05): 'live-stops-2' until a row handed its notes and its what; an answer kept under that key holds neither. HOME-LIVE-02 (2026-12-06): 'live-stops-3' until a cost row gained what it paid; an answer kept under that key holds none. SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none. */
-const LIVE_STOPS_KEY = 'live-stops-5';
+/** The one key the read is kept under — change it whenever the answer's shape changes. BLOG-FORMAT-01 (2026-12-05): 'live-stops' until a stop gained its four figures; an answer kept under the old key holds none. DAYNOTES-01 (2026-12-05): 'live-stops-2' until a row handed its notes and its what; an answer kept under that key holds neither. HOME-LIVE-02 (2026-12-06): 'live-stops-3' until a cost row gained what it paid; an answer kept under that key holds none. SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none. PLACES-02 (2026-12-07): 'live-stops-5' until the answer carried the owner's published places; an answer kept under that key holds none. */
+const LIVE_STOPS_KEY = 'live-stops-6';
 
-/** What the kept read answers (SUMMARY-02): the live stops, and the owner's published summaries by stop id. */
-export type LiveStopsLoaded = LiveStopsAnswer & { summaries: PublishedSummaries };
+/** What the kept read answers (SUMMARY-02): the live stops, and the owner's published summaries by stop id — PLACES-02 (2026-12-07): and his published places, by stop id. */
+export type LiveStopsLoaded = LiveStopsAnswer & { summaries: PublishedSummaries; places: PublishedPlaces };
 
 const kept = unstable_cache(async (): Promise<LiveStopsLoaded> => {
   const ownerId = adminUserId();
-  const [live, summaries] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId)]);
-  return { ...live, summaries };
+  const [live, summaries, places] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId), readPublishedPlaces(prisma, ownerId)]);
+  return { ...live, summaries, places };
 }, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });
 
 /** The live stops of the owner's sheet and their published summaries — read at most once a minute. */

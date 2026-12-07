@@ -9,7 +9,7 @@ import { postOf, type TripPost } from '@/lib/tripPosts';
 import { costsOf, motoDaysOf, type TripCosts } from '@/lib/tripCosts';
 import { EXPERIENCES, type Experience } from '@/lib/experiences';
 import { stopHeading, stopNumber } from '@/lib/tripPostWords'; import { stopsAround, type StopAround } from '@/lib/tripPostPageWords';
-import type { LiveStop } from '@/lib/liveStops'; import type { PublishedSummary } from '@/lib/stopSummaryRead'; // SUMMARY-02 (2026-12-06): a live stop's published summaries — on this line, so no line below moves
+import type { LiveStop } from '@/lib/liveStops'; import type { PublishedSummary } from '@/lib/stopSummaryRead'; import type { PlaceLine } from '@/lib/stopPlaces'; // SUMMARY-02 (2026-12-06): a live stop's published summaries — on this line, so no line below moves. PLACES-02 (2026-12-07): and its published places, on the same line
 import { liveMetadataWords, liveStopsAround } from '@/lib/liveStopWords';
 
 /**
@@ -63,15 +63,15 @@ const LIVE_ID_MAX = 80;
 /**
  * BLOG-LIVE-01 (Alex, 2026-12-04): the live stop whose id this is, when the sheet was read, and the stop before it and after it. An id
  * that could be no live stop's → 404 with no read. Otherwise the one read (src/lib/liveStopsLoad.ts — imported HERE, on demand, so a
- * typed stop never loads it) and the stop whose id it is; none → 404. The id is compared, and nothing more. HOME-LIVE-01 (2026-12-05): where the stop is found, its photo is resolved too — the entry src/lib/wasHere.ts LIVE_STOP_IMAGES holds under the FOUND stop's own id (an id the reader worked out, never the path's), or null: then the page draws no figure. SUMMARY-02 (2026-12-06): and its published summaries — the entry the one read's `summaries` holds under the FOUND stop's own id, or all three null: then nothing of them is drawn.
+ * typed stop never loads it) and the stop whose id it is; none → 404. The id is compared, and nothing more. HOME-LIVE-01 (2026-12-05): where the stop is found, its photo is resolved too — the entry src/lib/wasHere.ts LIVE_STOP_IMAGES holds under the FOUND stop's own id (an id the reader worked out, never the path's), or null: then the page draws no figure. SUMMARY-02 (2026-12-06): and its published summaries — the entry the one read's `summaries` holds under the FOUND stop's own id, or all three null: then nothing of them is drawn. PLACES-02 (2026-12-07): and its published places — the lines the one read's `places` holds under the FOUND stop's own id, or an empty list: then no places section is drawn.
  */
-async function liveEntryOf(id: string): Promise<{ stop: LiveStop; readAt: string; around: { before: StopAround | null; after: StopAround | null }; image: WasHereImage | null; summary: PublishedSummary }> {
+async function liveEntryOf(id: string): Promise<{ stop: LiveStop; readAt: string; around: { before: StopAround | null; after: StopAround | null }; image: WasHereImage | null; summary: PublishedSummary; places: readonly PlaceLine[] }> {
   if (id.length > LIVE_ID_MAX || !LIVE_ID.test(id)) notFound();
   const { loadLiveStops } = await import('@/lib/liveStopsLoad');
   const read = await loadLiveStops();
   const at = read.stops.findIndex((stop) => stop.id === id);
   if (at === -1) notFound();
-  const stop = read.stops[at]; return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(LIVE_STOP_IMAGES).includes(stop.id) ? LIVE_STOP_IMAGES[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };
+  const stop = read.stops[at]; return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(LIVE_STOP_IMAGES).includes(stop.id) ? LIVE_STOP_IMAGES[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, places: Object.keys(read.places).includes(stop.id) ? read.places[stop.id] : [] };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -104,7 +104,7 @@ export default async function TripPostPage({ params }: { params: Promise<{ id: s
         {entry !== null && (
         <TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)} />
         )}
-        {live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}
+        {live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} places={live.places} />}
       </main>
       <LandingFooter />
     </div>

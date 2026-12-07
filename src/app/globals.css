@@ -228,7 +228,7 @@
    BLOG-LIVE-01b (Alex, 2026-12-06): and two for the costs: a 12px margin over the total where it follows a stop's own parts (.ts-live .ts-post-cost--own + .ts-post-total —
    the one rule that names two of the port's classes, behind the page's own root class, for elements that wear none of its own) and a share row's
    spent line under its sum (.ts-live .ts-live-split__spent); and a day card's when-line may wrap, its state chip kept on one line.
-   SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone. */
+   SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone. PLACES-02 (Alex, 2026-12-07): and the places — the owner's places panel under the summary panel, its when-line and three labeled boxes for each place (.ts-live-places-edit and its parts), and the page's list of every place he went (.ts-live-places and its parts): a head of four column words over one row a place, four columns that fold into one under 760px, each line under its own column word there; a pick's chip and its rules (.ts-live-pick …) are gone. */
 .ts-live .ts-live-chips { clear: both; margin-top: 0; padding-top: 16px; }
 .ts-live-stops { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
 .ts-live-stop { padding: 20px 0; border-top: 1px solid var(--ts-fs-rule); }
@@ -255,21 +255,38 @@
 .ts-live .ts-live-summary__button--primary { background-color: var(--ts-hero-violet-2); color: rgb(var(--ts-fs-white)); }
 .ts-live .ts-live-summary__button:disabled { opacity: 0.45; cursor: not-allowed; }
 .ts-live .ts-live-summary__said { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: rgb(var(--ts-red)); overflow-wrap: anywhere; }
+.ts-live .ts-live-places-edit { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--ts-fs-rule); }
+.ts-live .ts-live-places-edit__when { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ts-hero-violet-2); overflow-wrap: anywhere; }
+.ts-live .ts-live-places-edit__field { display: block; margin-top: 10px; }
+.ts-live .ts-live-places-card { margin-top: clamp(20px, 2.4vw, 32px); }
+.ts-live .ts-live-places { margin: 0; padding: 0; list-style: none; }
+.ts-live .ts-live-places__heads, .ts-live .ts-live-places__row { display: grid; grid-template-columns: minmax(0, 0.9fr) repeat(3, minmax(0, 1fr)); column-gap: 20px; }
+.ts-live .ts-live-places__head { padding-bottom: 10px; font-family: var(--font-mono); font-size: 11px; line-height: 1.3; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
+.ts-live .ts-live-places__row { padding: 16px 0; border-top: 1px solid var(--ts-fs-rule); }
+.ts-live .ts-live-places__place { grid-column: 1; }
+.ts-live .ts-live-places__when { display: block; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ts-hero-violet-2); text-decoration: none; }
+.ts-live .ts-live-places__name { display: block; margin-top: 6px; font-size: 17px; line-height: 1.3; font-weight: 600; color: var(--ts-hero-violet-4); }
+.ts-live .ts-live-places__stars { display: block; margin-top: 4px; font-size: 13px; letter-spacing: 0.08em; color: var(--ts-hero-violet-2); }
+.ts-live .ts-live-places__line { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ts-fs-ink); overflow-wrap: anywhere; }
+.ts-live .ts-live-places__line--why { grid-column: 2; }
+.ts-live .ts-live-places__line--how { grid-column: 3; }
+.ts-live .ts-live-places__line--what { grid-column: 4; }
+.ts-live .ts-live-places__label { display: none; }
+@media (max-width: 760px) {
+  .ts-live .ts-live-places__heads { display: none; }
+  .ts-live .ts-live-places__row { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .ts-live .ts-live-places__place, .ts-live .ts-live-places__line--why, .ts-live .ts-live-places__line--how, .ts-live .ts-live-places__line--what { grid-column: 1; }
+  .ts-live .ts-live-places__label { display: block; margin-bottom: 2px; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
+}
 .ts-live-stop__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 10px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4; color: var(--ts-fs-ink-muted); }
 .ts-live-stop__budget { font-weight: 600; color: var(--ts-fs-gold-text); }
 .ts-live-stop__spent { font-weight: 600; color: var(--ts-hero-violet-2); }
 .ts-live-stop__link { display: inline-flex; align-items: center; min-height: 36px; font-weight: 500; color: var(--ts-hero-violet-3); text-decoration: none; }
-.ts-live-pick { display: flex; }
-.ts-live .ts-live-pick__link { min-height: 36px; text-decoration: none; cursor: pointer; transition: border-color 0.16s ease; }
 .ts-live-days { scroll-margin-top: 76px; }
 .ts-live .ts-live-read { max-width: 720px; line-height: 1.6; }
 .ts-live-count { font-weight: 600; color: var(--ts-hero-violet-3); }
 @media (hover: hover) {
   .ts-live-stop__link:hover { color: var(--ts-hero-violet-2); text-decoration: underline; }
-  .ts-live .ts-live-pick__link:hover { border-color: var(--ts-hero-violet-2); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ts-live .ts-live-pick__link { transition: none; }
 }
 
 /* REPAINT-1: the @media (prefers-color-scheme: dark) body flip died here —
