@@ -190,9 +190,9 @@ test('G4 the header says what GET by day answers, and its note now says the page
   assert.match(notes, /DAYS-02 \(2026-12-07\): the calendar's day\s*\n \* card \(src\/components\/hub\/CalendarDayStory\.tsx\) reads, writes and publishes through this route; the page that reads the\s*\n \* published words is DAYS-03 \(the stop page's calendar\) — "No page reads the table yet \(DAYS-02\)" until then\./);
 });
 
-test('G5 POST and PATCH are byte for byte main’s (72b0efaf): Write’s paid call is DAYS-01’s, behind its gate and its AI caps, unchanged', () => {
+test('G5 POST and PATCH are byte for byte main’s (72b0efaf): Write’s paid call is DAYS-01’s, behind its gate and its AI caps, unchanged — but for the form AIFORM-01 asks for (2026-12-07)', () => {
   const route = code(ROUTE);
-  assert.equal(sha256(handlerOf(route, 'POST')), '14024a4968d4cb20ca6f36997c0cc13376b5ba650e203dd5694927c3216e6a5e', 'POST');
+  assert.equal(sha256(handlerOf(route, 'POST')), '66f9b1c8b51f0a51b83a5655e7ea64a459c8fcb8f3524ae78b8cabd5ae651993', 'POST'); // AIFORM-01 (2026-12-07): the call asks for its form, forced, and the form is read before parseDays (src/lib/ai/answerForm.ts) — main's 14024a4968d4cb20ca6f36997c0cc13376b5ba650e203dd5694927c3216e6a5e until then
   assert.equal(sha256(handlerOf(route, 'PATCH')), 'b04044588f99dbf57ba539614d916d407f313fdfcdb2c437c6d6999b1c1c6657', 'PATCH');
   assert.ok(handlerOf(route, 'POST').indexOf('aiCaps(') < handlerOf(route, 'POST').indexOf('recordUsage('), 'the caps before the paid call');
 });

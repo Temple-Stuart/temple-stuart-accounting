@@ -11,10 +11,14 @@
  *                                     reserved before the paid call as src/app/api/ai/cart-plan/route.ts reserves them
  *                                     (src/lib/ai/caps.ts aiCaps), a refusal answered as cart-plan answers it. Then the row
  *                                     for (user, stop, kind), found or made with no draft, so the call has a target. Then
- *                                     the one call (src/lib/ai/recordUsage.ts: its usage row and its audit row). Then
- *                                     parseSummary, held to the kind's own shape: a reply it refuses is a 502 with the
- *                                     reason, and the draft stays as it was — the usage row stands, since the call was
- *                                     made. Otherwise the draft is written (a why's title null) and answered; the
+ *                                     the one call (src/lib/ai/recordUsage.ts: its usage row and its audit row), asking
+ *                                     for one form, forced (AIFORM-01, 2026-12-07: src/lib/ai/answerForm.ts formCall —
+ *                                     summaryFormOf(kind)). A reply cut at its limit is a 502 before the form is read
+ *                                     (REPLY_CUT_WORDS); a reply that does not fill in the form once is a 502 in
+ *                                     formAnswerOf's words. Then parseSummary, held to the kind's own shape: a form it
+ *                                     refuses is a 502 with the reason. The reply's text is never read. Every way, the draft
+ *                                     stays as it was — the usage row stands, since the call was made. Otherwise the draft
+ *                                     is written (a why's title null) and answered; the
  *                                     published words are untouched.
  * PATCH { stop, kind, title, text } → publishes: the words held to parseSummary's limits for the kind (summaryWordsOf — a
  *                                     400; a why takes { stop, kind, text } alone, and a title sent with it is refused),
@@ -42,11 +46,12 @@ import { aiCaps } from '@/lib/ai/caps';
 import { aiHourlyCap } from '@/lib/ai-rate-limit';
 import { requireRoutineBudget } from '@/lib/routineFireBudget';
 import { recordUsage } from '@/lib/ai/recordUsage';
+import { REPLY_CUT_WORDS, formAnswerOf, formCall } from '@/lib/ai/answerForm';
 import { MODEL_SONNET_4 } from '@/lib/ai/client';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { failClosedResponse } from '@/lib/http/failClosedResponse';
 import type { LiveStop } from '@/lib/liveStops';
-import { SUMMARY_KINDS, isSummaryKind, parseSummary, summaryEntriesOf, summaryInputRefusal, summarySystemPrompt, summaryUserMessage, summaryWordsOf } from '@/lib/stopSummary';
+import { SUMMARY_KINDS, isSummaryKind, parseSummary, summaryEntriesOf, summaryFormOf, summaryInputRefusal, summarySystemPrompt, summaryUserMessage, summaryWordsOf } from '@/lib/stopSummary';
 
 /** The gate's first two steps: the verified cookie and the user it names (a 401 when either is missing), then the owner (a 404 for anyone else). */
 async function ownerOf(): Promise<{ ok: true; user: { id: string }; userEmail: string } | { ok: false; response: NextResponse }> {
@@ -136,6 +141,7 @@ export async function POST(request: NextRequest) {
       update: {},
     });
 
+    const summaryForm = summaryFormOf(kind);
     const result = await recordUsage({
       userId: user.id,
       userEmail,
@@ -149,10 +155,15 @@ export async function POST(request: NextRequest) {
       targetId: row.id,
       inputsSummary: `stop ${stop.id} · ${kind} · ${entries.length} entries`,
       auditDescription: `Wrote a draft of the ${kind} summary of the stop ${stop.id}`,
+      ...formCall(summaryForm),
     });
 
-    // A reply the parser refuses — not the kind's own shape — leaves the draft as it was; the usage row stands.
-    const parsed = parseSummary(result.text, kind);
+    // AIFORM-01 (2026-12-07): a reply cut at its limit (a part of a form), one that does not fill in its form once, or a form the parser refuses —
+    // not the kind's own shape — leaves the draft as it was; the usage row stands. The reply's text is never read.
+    if (result.stopReason === 'max_tokens') return NextResponse.json({ error: 'Bad Gateway', message: REPLY_CUT_WORDS }, { status: 502 });
+    const form = formAnswerOf(result.toolUses, summaryForm);
+    if (!form.ok) return NextResponse.json({ error: 'Bad Gateway', message: form.why }, { status: 502 });
+    const parsed = parseSummary(form.value, kind);
     if (!parsed.ok) return NextResponse.json({ error: 'Bad Gateway', message: parsed.why }, { status: 502 });
 
     const written = await prisma.trip_stop_summaries.update({

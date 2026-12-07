@@ -22,8 +22,10 @@
  *   daysInputRefusal(ask, message)       more days than one write asks for, or more characters than it reads — by name.
  *   daysSystemPrompt()                   the voice: the five lines it shares with summarySystemPrompt, read from
  *                                        src/lib/stopSummary.ts, and its own three.
- *   parseDays(reply, ask)                the asked days' paragraphs and the asked weeks' titles, in order — or a refusal by
- *                                        name.
+ *   DAYS_FORM                            AIFORM-01 (2026-12-07): the form a write's answer is filled in on (src/lib/ai/answerForm.ts),
+ *                                        write_days — built from the parser's own keys.
+ *   parseDays(value, ask)                the form's value read as the asked days' paragraphs and the asked weeks' titles, in order —
+ *                                        or a refusal by name. AIFORM-01 (2026-12-07): the reply's text, parsed as JSON, until then.
  *   dayStoriesOf, weekTitlesOf           a publish's two lists, each date a day and each n a week of the stop read now — or
  *                                        a refusal by name.
  *   storedDaysOf, storedWeeksOf          a stored list read back — or a refusal by name.
@@ -36,6 +38,7 @@ import { JOIN } from './tripPostPageWords';
 import { liveDatesWords, liveRowWhenWords } from './liveStopWords';
 import { titlePlace } from './wasHereWords';
 import { SUMMARY_MAX_INPUT, SUMMARY_TEXT_MAX, SUMMARY_TITLE_MAX, VOICE_GUARD, VOICE_NEVER_ADD, VOICE_PLAIN_WORDS, VOICE_SPEAKER, VOICE_TOPICS } from './stopSummary';
+import type { AnswerForm } from './ai/answerForm';
 
 /** One entry: a day row that holds a record — its day, its line, and its WENT, WHY, NOTES and WHAT as the row holds them. */
 export type DayEntry = {
@@ -133,10 +136,34 @@ export function daysInputRefusal(ask: DaysAsk, message: string): string | null {
   return null;
 }
 
-/** The days' own three lines: the shape, what each reads, the answer. */
+/** The parser's keys — a reply's, a day's and a week's: what parseDays holds the form's value to, and what DAYS_FORM is built from. */
+const REPLY_KEYS = ['days', 'weeks'] as const;
+const DAY_KEYS = ['date', 'story'] as const;
+const WEEK_KEYS = ['n', 'title'] as const;
+
+/**
+ * AIFORM-01 (2026-12-07): the form a write's answer is filled in on, forced (src/lib/ai/answerForm.ts formCall) — built from the parser's own
+ * keys: "days", a list of { date, story }, and "weeks", a list of { n, title }; every key required, no other allowed. Its name is typed here
+ * once, and the answer line reads it.
+ */
+export const DAYS_FORM: AnswerForm = {
+  name: 'write_days',
+  description: 'The paragraphs for the days asked for and the titles for the weeks asked for, each in the order asked.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      [REPLY_KEYS[0]]: { type: 'array', items: { type: 'object', properties: { [DAY_KEYS[0]]: { type: 'string' }, [DAY_KEYS[1]]: { type: 'string' } }, required: [...DAY_KEYS], additionalProperties: false } },
+      [REPLY_KEYS[1]]: { type: 'array', items: { type: 'object', properties: { [WEEK_KEYS[0]]: { type: 'integer' }, [WEEK_KEYS[1]]: { type: 'string' } }, required: [...WEEK_KEYS], additionalProperties: false } },
+    },
+    required: [...REPLY_KEYS],
+    additionalProperties: false,
+  },
+};
+
+/** The days' own three lines: the shape, what each reads, the answer — AIFORM-01 (2026-12-07): the answer fills in DAYS_FORM, by its name ("Answer with JSON only" and its shape until then). */
 const DAYS_SHAPE = 'For each day asked for, write one paragraph that tells that day in order, in one to eight sentences, under 900 characters. For each week asked for, write a title of two to eight words.';
 const DAYS_SOURCE = "A day's paragraph uses only that day's own entries. A week's title uses only the entries of that week's days. A row marked skipped did not go as planned: say only what its own entry says about it.";
-const DAYS_ANSWER = 'Answer with JSON only: {"days": [{"date": "YYYY-MM-DD", "story": "..."}], "weeks": [{"n": 1, "title": "..."}]}, one item for each day and each week asked for, in the order asked.';
+const DAYS_ANSWER = `Answer by filling in the form ${DAYS_FORM.name}: one item in "days" for each day asked for and one in "weeks" for each week asked for, in the order asked.`;
 
 /** The voice, in summarySystemPrompt's order: who speaks, the words, the shape, what each reads, what is never added, what is spoken of, the guard, the answer. */
 export function daysSystemPrompt(): string {
@@ -164,19 +191,12 @@ function wordsOf(value: unknown, name: string, max: number): Held<string> {
   return { ok: true, value };
 }
 
-const REPLY_KEYS = ['days', 'weeks'] as const;
-const DAY_KEYS = ['date', 'story'] as const;
-const WEEK_KEYS = ['n', 'title'] as const;
-const ANSWER_WORDS = '{"days": [{"date", "story"}, …], "weeks": [{"n", "title"}, …]}';
-
-/** The reply, read as {"days": [...], "weeks": [...]} and nothing else — one item for each asked day and week, in the order asked — or refused by name. Never repaired, never cut. */
-export function parseDays(reply: string, ask: DaysAsk): DaysWords {
-  let value: unknown;
-  try {
-    value = JSON.parse(reply);
-  } catch {
-    return { ok: false, why: `the reply is not JSON — ${ANSWER_WORDS} and nothing around it` };
-  }
+/**
+ * The form's value (DAYS_FORM, as formAnswerOf hands it — AIFORM-01, 2026-12-07: the reply's text, parsed as JSON, until then), read as
+ * {"days": [...], "weeks": [...]} and nothing else — one item for each asked day and week, in the order asked — or refused by name. Never
+ * parsed, never repaired, never cut.
+ */
+export function parseDays(value: unknown, ask: DaysAsk): DaysWords {
   if (!isRecord(value)) return { ok: false, why: 'the reply is not a JSON object' };
   if (!holdsAlone(value, REPLY_KEYS)) return { ok: false, why: `the reply holds [${keysOf(value)}], not "days" and "weeks" alone` };
   const { days, weeks } = value;
