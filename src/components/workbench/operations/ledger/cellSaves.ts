@@ -31,11 +31,11 @@
  */
 import {
   VENDORS_LOADING_WORDS, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, vendorAddedNotSetWords, vendorCellRefusal, viaCellAt, viaCellRefusal,
-  type LedgerEditing, type LedgerEditingPlan, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type PlanCellWrite, type RowDelete, type TypedColumn,
+  type LedgerEditing, type LedgerEditingPlan, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type PlanCellRead, type PlanCellWrite, type RecordDraft, type RowDelete, type TypedColumn,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, type PasteVendor } from '@/lib/operations/pasteRows';
 import type { StopRecordRow } from '@/lib/operations/stopRecord';
-import { clearStopRecord, setStopRecord } from '../stops/stopWrites';
+import { clearStopRecord, setStopRecord, type StopBody } from '../stops/stopWrites';
 import { addVendor, clearVendor, deleteRoutine, makePlan, patchLine, patchRoutine, readVendors, removeDay, setLineMinutes, setVendor, setVendorTag, splitDay, type WriteAnswer } from './ledgerWrites';
 
 /** A cell's save: accepted, or refused in words. */
@@ -200,4 +200,68 @@ export async function deleteRow(target: RowDelete, after: boolean): Promise<Cell
   } catch (error) {
     return { ok: false, words: wordsOf(error) };
   }
+}
+
+// ── CAL-EDIT (2026-12-07): A TIME ROW'S BOX ON THE CALENDAR ─────────────────
+//
+// The panel of a Time tile on the calendar (src/components/hub/TimeRowBox.tsx) writes the row's record and its WHY — the two writes the sheet
+// makes for those cells, by the same rules and through the same writers: the record by the record form's rule (ledger.ts recordInput, at the
+// row's own address with its `recording` entry and the clock handed in) and its one writer (setStopRecord); WHY by the plan's rule
+// (ledger.ts planCellWrite) and its writer (writePlan's 'why' — setVendor, at the row's vendor grain). BOTH RULES READ FIRST: a refusal of
+// either, or what either throws by name, is said in its words and nothing is sent. Then the record, then WHY: a route's refusal, or a request
+// that never reached it, stops there in its words, `recordSaved` saying whether the record was already written. Nothing is retried, nothing
+// rolled back, nothing stored. A record handed for a row that takes none, or WHY for a row with no plan, is the caller's error, thrown by name.
+
+/** What a Time row's box hands to be written (src/lib/hub/timeBox.ts timeBoxWrites): the record's draft and WHY's text — each null when unchanged. */
+export interface TimeBoxWrite {
+  readonly record: RecordDraft | null;
+  readonly why: string | null;
+}
+/** The box's save: accepted, or refused in words — and whether the record was written before the refusal. */
+export type TimeBoxSave = { readonly ok: true } | { readonly ok: false; readonly words: string; readonly recordSaved: boolean };
+
+/** The record by the record form's rule, before anything is sent: its body, or its refusal — the rule's, or what it throws by name — in words. */
+function timeRecordRead(row: LedgerSheetRow, recording: LedgerRecording, draft: RecordDraft, now: Date): { readonly ok: true; readonly body: StopBody } | { readonly ok: false; readonly words: string } {
+  if (!recording.takes) throw new Error(`cellSaves: a record is handed for ${row.key}, and the row takes no record`);
+  try {
+    const read = recordInput(draft, row.address, recording, now);
+    return read.ok ? { ok: true, body: read.body } : { ok: false, words: read.message };
+  } catch (error) {
+    return { ok: false, words: wordsOf(error) };
+  }
+}
+
+/** WHY by the plan's rule, before anything is sent: its write, or its refusal — the rule's, or what it throws by name — in words. */
+function timeWhyRead(row: LedgerSheetRow, editing: LedgerEditing, typed: string): PlanCellRead {
+  if (!editing.plan) throw new Error(`cellSaves: WHY is handed for ${row.key}, and the row has no plan to change`);
+  try {
+    return planCellWrite(row, editing, 'why', typed);
+  } catch (error) {
+    return { ok: false, words: wordsOf(error) };
+  }
+}
+
+/** A Time row's box, saved: both rules first, then the record through its one writer, then WHY through its writer. */
+export async function saveTimeBox(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing, writes: TimeBoxWrite, now: Date): Promise<TimeBoxSave> {
+  const record = writes.record === null ? null : timeRecordRead(row, recording, writes.record, now);
+  const why = writes.why === null ? null : timeWhyRead(row, editing, writes.why);
+  if (record !== null && !record.ok) return { ok: false, words: record.words, recordSaved: false };
+  if (why !== null && !why.ok) return { ok: false, words: why.words, recordSaved: false };
+  if (record !== null) {
+    try {
+      const answer = await setStopRecord(record.body);
+      if (!answer.ok) return { ok: false, words: answer.message, recordSaved: false };
+    } catch (error) {
+      return { ok: false, words: wordsOf(error), recordSaved: false };
+    }
+  }
+  if (why !== null) {
+    try {
+      const saved = await writePlan(why.write);
+      if (!saved.ok) return { ok: false, words: saved.words, recordSaved: record !== null };
+    } catch (error) {
+      return { ok: false, words: wordsOf(error), recordSaved: record !== null };
+    }
+  }
+  return { ok: true };
 }

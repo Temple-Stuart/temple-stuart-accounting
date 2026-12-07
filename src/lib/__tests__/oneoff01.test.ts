@@ -446,7 +446,7 @@ test('the Calendar row lost commit and kept record; Tasks\' row gained nothing',
   assert.deepEqual(cal.beats, { discover: true, decide: false, commit: false, record: true });
   assert.equal(cal.status, 'PARTIAL');
   assert.equal(claimLine(cal), 'partial — discover · record');
-  assert.match(cal.why ?? '', /nothing is entered here yet/); // CAL-TWO (2026-12-03): the why re-stated — "nothing is authored here — a one-off is a routine planned in Tasks" until then
+  assert.match(cal.why ?? '', /new rows are still entered on the time sheet/); // CAL-EDIT (2026-12-07): the why re-stated — a Time row's record and WHY are written from its panel, and no row is added here: /nothing is entered here yet/ until then // CAL-TWO (2026-12-03): the why re-stated — "nothing is authored here — a one-off is a routine planned in Tasks" until then
   assert.match(cal.citation, /no commit: no POST since ONEOFF-01/);
   assert.doesNotMatch(cal.citation, /AddEventForm|POST, INSERT/);
   const tasks = TOOL_REGISTRY.find((t) => t.name === 'Tasks')!;

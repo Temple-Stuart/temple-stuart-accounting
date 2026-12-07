@@ -121,7 +121,7 @@ export const KIND_FACTS: readonly KindFacts[] = [
     coaColumn: 'the row\u2019s account (LedgerSheetRow.coa — its line\u2019s code in its book, with the chart\u2019s name)',
     postedLink: null,
     owner: 'Time',
-    note: 'A row of the time sheet (id `time:<key>`, the sheet\u2019s own key), not a stored calendar row. CAL-TWO (2026-12-03): its id carries no routine instant, so the panel offers it no link (EventDetailPanel targetOf) — filling or matching a row from the calendar is the next step. Until then an occurrence was synthesised for the window (id `routine:<id>:<iso>`) and a lined occurrence linked its postings to the LINE (kind routine_line).',
+    note: 'A row of the time sheet (id `time:<key>`, the sheet\u2019s own key), not a stored calendar row. CAL-TWO (2026-12-03): its id carries no routine instant, so the panel offers it no link (EventDetailPanel targetOf) — CAL-EDIT (2026-12-07): its went or skipped, why, how it went and what got done are written from its panel (TimeRowBox), and matching it to a posting from the calendar is still the next step. Until then an occurrence was synthesised for the window (id `routine:<id>:<iso>`) and a lined occurrence linked its postings to the LINE (kind routine_line).',
   },
   {
     kind: 'project_task',

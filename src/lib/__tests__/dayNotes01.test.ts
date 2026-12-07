@@ -185,7 +185,7 @@ test('D7 the kept answer’s key is live-stops-6 (DAYS-03, 2026-12-07; live-stop
 
 // ── D8 · WHAT DOES NOT READ THEM ─────────────────────────────────────────────
 
-test('D8 the typed page (TripPostView) and the home cards (liveStopCards.ts) never read notes or what; the two labels are typed nowhere now (DAYS-03, 2026-12-07 — the words typed each once until then)', () => {
+test('D8 the typed page (TripPostView) and the home cards (liveStopCards.ts) never read notes or what; the two labels are typed once each, as the calendar box’s (CAL-EDIT, 2026-12-07 — nowhere from DAYS-03, 2026-12-07, and each once in the words before it)', () => {
   const typed = code(TYPED_PAGE);
   assert.doesNotMatch(typed, /liveStops|liveStopWords|LiveStopRow/, 'the typed page reads nothing of a live stop');
   assert.doesNotMatch(typed, /\bnotes\b/);
@@ -205,7 +205,7 @@ test('D8 the typed page (TripPostView) and the home cards (liveStopCards.ts) nev
     walk('src');
     return n;
   };
-  assert.deepEqual([typedOnce('How it went'), typedOnce('What I got done')], [0, 0], 'neither label typed anywhere under src'); // DAYS-03 (2026-12-07): [1, 1], 'each label typed once, in the words', until then
+  assert.deepEqual([typedOnce('How it went'), typedOnce('What I got done'), count(code('src/lib/hub/timeBox.ts'), 'How it went'), count(code('src/lib/hub/timeBox.ts'), 'What I got done')], [1, 1, 1, 1], 'each typed once under src — the calendar box’s labels, timeBox.ts’s'); // CAL-EDIT (2026-12-07): TIME_NOTES_LABEL and TIME_WHAT_LABEL, src/lib/hub/timeBox.ts — [0, 0], neither typed anywhere under src, until then // DAYS-03 (2026-12-07): [1, 1], 'each label typed once, in the words', until then
   assert.doesNotMatch(code(VIEW), /How it went|What I got done/, 'the view types neither');
 });
 

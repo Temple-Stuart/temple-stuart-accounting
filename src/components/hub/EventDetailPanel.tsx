@@ -50,9 +50,17 @@
  *
  * Chrome is unchanged from PR-HCR3: a dimmed backdrop, a centered max-w-lg box,
  * click-outside + Escape to close, × button, brand-purple header.
+ *
+ * CAL-EDIT (2026-12-07). The calendar hands a Time tile's panel two things more
+ * (HubCalendar.tsx): `moreFacts`, drawn as rows right after ACCOUNT in the first
+ * card — the row's ENTITY, TYPE, ITEMS and VENDOR as the time sheet prints them
+ * (mapTimeRows.ts timeFactsOf) — and `box`, drawn right after that card: the
+ * row's own box (TimeRowBox.tsx), which writes its record and WHY through the
+ * time sheet's leaf. A panel handed a box draws no census line. The panel itself
+ * reaches no new route.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ACTUAL_SOURCE_LABEL, buildChain, type DrillRow } from '@/lib/calendar/chain';
 import { FREE_TEXT_RULE, linkedSourceLine, sumLinks, typedVsLinked, variance, type LinkedPosting } from '@/lib/calendar/links';
@@ -82,6 +90,18 @@ interface Props {
    */
   onCorrect?: (id: string) => void;
   onRemoved?: () => void;
+  /**
+   * CAL-EDIT (2026-12-07): facts more, drawn as rows right after ACCOUNT in the
+   * first card, each with its label, its value and its hook — a Time tile's
+   * ENTITY, TYPE, ITEMS and VENDOR, handed by the calendar. None: no row more.
+   */
+  moreFacts?: readonly { readonly label: string; readonly value: string; readonly testId: string }[];
+  /**
+   * CAL-EDIT (2026-12-07): a box drawn right after the first card — a Time
+   * tile's own box (TimeRowBox.tsx), handed by the calendar. A panel handed a
+   * box draws no census line; with none, every panel draws it as before.
+   */
+  box?: ReactNode;
 }
 
 /** The legend hues, unchanged — the panel wears the layer the row came from. */
@@ -162,7 +182,7 @@ function targetOf(row: DrillRow): { kind: LinkableKind; id: string; instant: str
 
 interface LinkRow extends LinkedPosting { linkedAt: string; linkedBy: string | null }
 
-export default function EventDetailPanel({ row, onClose, linkable = true, onCorrect, onRemoved }: Props) {
+export default function EventDetailPanel({ row, onClose, linkable = true, onCorrect, onRemoved, moreFacts, box }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const dot = KIND_DOT[row.source] ?? 'bg-border';
   const ownerTool = navToolByName(row.owner, TOOL_GATE);
@@ -329,6 +349,11 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
             {row.kind === 'routine' && (
               <Row label="Account" value={readAccountWords(row)} testId="account" />
             )}
+            {/* CAL-EDIT (2026-12-07): the facts the caller hands, right after ACCOUNT — a Time tile's
+                ENTITY, TYPE, ITEMS and VENDOR, in the time sheet's own words. */}
+            {moreFacts !== undefined && moreFacts.map((fact) => (
+              <Row key={fact.testId} label={fact.label} value={fact.value} testId={fact.testId} />
+            ))}
             {/* LINES-01: a lined routine has a category PER LINE, listed below —
                 one routine-level chip would be a lie about a routine that has three.
                 CAL-02: every other kind keeps this row as it was. */}
@@ -336,6 +361,9 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
               <Row label="Category (COA)" value={row.coaCode ?? NONE} mono testId="coa" />
             )}
           </div>
+
+          {/* CAL-EDIT (2026-12-07): the box the caller hands, right after the first card — a Time tile's own. */}
+          {box}
 
           {/* THE LINES — LINES-01. Each with its time, activity, amount (or —) and
               account (CAL-02: its own account words), then the total with its coverage. */}
@@ -562,7 +590,8 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
             </Link>
           )}
 
-          <p className="mt-4 text-xs text-text-faint" data-drill-census>{row.facts.note}</p>
+          {/* CAL-EDIT (2026-12-07): the census line, on a panel handed no box. */}
+          {box === undefined && <p className="mt-4 text-xs text-text-faint" data-drill-census>{row.facts.note}</p>}
         </div>
       </div>
     </div>

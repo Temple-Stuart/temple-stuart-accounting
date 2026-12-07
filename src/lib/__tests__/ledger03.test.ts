@@ -58,7 +58,7 @@ const MIGRATION = `${MIGRATIONS}/${MIGRATION_DIR}/migration.sql`;
 // CAL-02 (Alex, 2026-10-27): the panel's Category (COA) row became ACCOUNT for a routine occurrence and each line prints its own account words (cal02b.test.ts) — the byte-for-byte pin moved from 9680cf7b's 4e448408… to this change's file.
 // LINK-LAW-01 (Alex, 2026-10-28, ruling C): a reversed linked posting wears a tag and the actual's note says how many were left out; each candidate list says how
 // many reversed postings it did not offer — the byte-for-byte pin moved from CAL-02's 333c96a6… to this change's file (linkLaw01.test.ts drives the words).
-const PANEL_SHA256 = '423fa7e0de793233eb1da0cf68ed51cebffd7e07500ca1f954f73bf31995c4e7'; // DAYS-02 (2026-12-07): labelClass exported for the calendar's day card, the file's one change — LINK-LAW-01's f8eb9e968096e40178e61db8488444ac02f13793f61b6428906b67ec4b578e6c until then
+const PANEL_SHA256 = '9abda0f9d38a23af8e86a437e450adc82c7678673b845c1ec7c6a9a2482588b2'; // CAL-EDIT (2026-12-07): the panel takes moreFacts and box, and draws its census line only with no box — 423fa7e0de793233eb1da0cf68ed51cebffd7e07500ca1f954f73bf31995c4e7 until then // DAYS-02 (2026-12-07): labelClass exported for the calendar's day card, the file's one change — LINK-LAW-01's f8eb9e968096e40178e61db8488444ac02f13793f61b6428906b67ec4b578e6c until then
 
 // ── FIXTURES (the Budget's own shapes, as ledger02.test.ts builds them) ─────
 

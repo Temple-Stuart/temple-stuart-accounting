@@ -20,9 +20,10 @@ test('the beats are what the page renders — discover and record; no commit sin
 
   // discover — two GETs in the grid, and the grid itself writes nothing. CAL-TWO (2026-12-03): the time sheet's read — /api/operations/daily-plan/items and /api/hub/operations-routines until then.
   const grid = code('src/components/hub/HubCalendar.tsx');
-  for (const feed of ['/api/calendar?', '/api/operations/ledger?']) {
+  for (const feed of ['/api/calendar?']) { // CAL-EDIT (2026-12-07): the time sheet's feed is read through its own reader (below) — '/api/operations/ledger?' was typed in the grid until then
     assert.ok(grid.includes(feed), `the grid reads ${feed}`);
   }
+  assert.ok(grid.includes('readLedger(range.from, range.to)') && code('src/components/workbench/operations/ledger/ledgerReads.ts').includes('/api/operations/ledger?'), 'the grid reads /api/operations/ledger? through the time sheet’s own reader'); // CAL-EDIT (2026-12-07)
   for (const gone of ['/api/operations/daily-plan/items', '/api/hub/operations-routines']) assert.equal(grid.includes(gone), false, `the grid no longer reads ${gone}`);
 
   // NO commit — ONEOFF-01: nothing is set here. The add form is gone, the route
@@ -85,9 +86,9 @@ test('every file:line the row prints resolves to the line it names', () => {
   // CAL-TWO (2026-12-03): the row re-stated — the two GETs (:208 the time sheet's), the Time layer's tile, the two rendered sources and
   // manual's exclusion; DayView.tsx:221, the events route's :82 and :123 and sources.ts:101 left the citation with the hand-entered rows.
   const CITED: ReadonlyArray<readonly [string, number, string]> = [
-    ['src/components/hub/HubCalendar.tsx', 192, '/api/calendar?'],
-    ['src/components/hub/HubCalendar.tsx', 199, 'isRenderedCalendarSource'],
-    ['src/components/hub/HubCalendar.tsx', 208, '/api/operations/ledger?'],
+    ['src/components/hub/HubCalendar.tsx', 201, '/api/calendar?'], // CAL-EDIT (2026-12-07): HubCalendar's lines moved with the Time box — :192, :199 and :208 until then
+    ['src/components/hub/HubCalendar.tsx', 208, 'isRenderedCalendarSource'],
+    ['src/components/hub/HubCalendar.tsx', 217, 'readLedger(range.from, range.to)'], // CAL-EDIT (2026-12-07): the time sheet's own reader — '/api/operations/ledger?', the readJson call's, until then
     ['src/lib/hub/mapTimeRows.ts', 43, 'export function timeTileOf'],
     ['src/lib/calendar/day.ts', 304, 'export function dayParts'],
     ['src/lib/calendar/sources.ts', 110, "source: 'trip'"],

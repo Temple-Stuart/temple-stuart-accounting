@@ -70,7 +70,7 @@ test('/calendar authors nothing — no routines strip, no routine surface', () =
   assert.doesNotMatch(page, /routines and projects are planned in Tasks/);
   assert.match(comments(CALENDAR), /one act of planning, and the calendar is the VIEW everything logs to/);
   // The grid and the day view stay — that is the whole tool.
-  assert.match(page, /<HubCalendar fillRoom onPickDay=\{setPicked\} \/>/); // DAYS-02 (2026-12-07): the page hands the grid onPickDay — a callback, not data: the grid tells the page the day it picks, for the day card — `<HubCalendar fillRoom \/>` until then // CAL-FILL (2026-12-04): the grid fills the room — <HubCalendar \/> until then
+  assert.match(page, /<HubCalendar fillRoom onPickDay=\{setPicked\} onTimeSaved=\{bumpReads\} \/>/); // CAL-EDIT (2026-12-07): and onTimeSaved — a callback too: the grid tells the page a Time row was written — `onPickDay=\{setPicked\} \/>` until then // DAYS-02 (2026-12-07): the page hands the grid onPickDay — a callback, not data: the grid tells the page the day it picks, for the day card — `<HubCalendar fillRoom \/>` until then // CAL-FILL (2026-12-04): the grid fills the room — <HubCalendar \/> until then
 });
 
 test("ONEOFF-01: the calendar authors nothing — EVENT-01's add form is gone; a pre-ruling row is still corrected", () => {

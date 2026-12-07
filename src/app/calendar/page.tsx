@@ -64,6 +64,10 @@
  * stop-days route alone. No calendar row is added, and the one-off law's checks
  * (scripts/assert-tool-registry.ts, its section 1 from :3730) stand unchanged
  * and pass.
+ *   CAL-EDIT (2026-12-07): the page keeps a count, `reads`, in React state —
+ * bumped whenever a Time row is written from its calendar panel (HubCalendar's
+ * onTimeSaved, passed only here) — and hands it to the day card, which reads its
+ * day again, so a day just recorded draws its boxes and Write.
  */
 import { useEffect, useState } from 'react';
 import AppLayout from '@/components/ui/AppLayout';
@@ -77,15 +81,18 @@ export default function CalendarPage() {
   useEffect(() => {
     setPicked(localToday());
   }, []);
+  // CAL-EDIT (2026-12-07): how many times a Time row was written from the calendar — the day card reads its day again on each.
+  const [reads, setReads] = useState(0);
+  const bumpReads = (): void => setReads((n) => n + 1);
   // CAL-FILL (2026-12-04): from sm the room is the window's height less what stands above and below it — the bar's row,
   // 3rem (ShellBar.tsx h-12), and its 1px border (the header's border-b), and the wide main's padding, 0.5rem above
   // and 0.5rem below (AppLayout.tsx py-2). Below sm the room has no height, as before.
   return (
     <AppLayout page wide>
       <div data-calendar-room className="sm:h-[calc(100vh-4rem-1px)]">
-        <HubCalendar fillRoom onPickDay={setPicked} />
+        <HubCalendar fillRoom onPickDay={setPicked} onTimeSaved={bumpReads} />
       </div>
-      {picked !== null && <CalendarDayStory day={picked} />}
+      {picked !== null && <CalendarDayStory day={picked} reads={reads} />}
     </AppLayout>
   );
 }
