@@ -76,7 +76,7 @@ import { WENT_WORD } from '../operations/ledger';
 import { SKIPPED_WORD } from '../operations/stopRecord';
 import { WasHereView } from '@/components/landing/WasHereSection';
 import TripPostView from '@/components/trip/TripPostView';
-import LiveStopView, { LIVE_STOP_COST_INKS } from '@/components/trip/LiveStopView';
+import LiveStopView, { LIVE_STOP_COST_INKS, LIVE_STOP_PART_INKS } from '@/components/trip/LiveStopView'; // DAYBAR-01 (2026-12-07): and the part inks, to put a part row's ink back as main drew it
 import * as PostPage from '@/app/my-trip/[id]/page';
 
 // The components are compiled for the classic JSX runtime here: React in scope (homeLive01.test.ts's and tripPost02.test.ts's line).
@@ -476,7 +476,7 @@ test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: bu
   assert.equal(count(code(READER), 'four: fourOf(costs, nights),'), 1, 'worked out once, in the reader');
 });
 
-test('P2-T6 the live page rendered: the four labels in order, each with its note; none of the four old labels as a figure; the costs section byte for byte what it was on main for a stop with no ground row; a ground row named by the label in both of its cards — and nothing else of the section changed', async () => {
+test('P2-T6 the live page rendered: the four labels in order, each with its note; none of the four old labels as a figure; the costs section byte for byte what it was on main for a stop with no ground row, its part rows’ inks put back by place (DAYBAR-01); a ground row named by the label in both of its cards — and nothing else of the section changed', async () => {
   // On main (b165bc90) the costs section of each of these four made-up stops was taken whole: its length and its sha256.
   const ON_MAIN = {
     comingNoGround: [5608, '91d8ea43afa602a38db3a262e2daedc741914563a9fa43ada4e7562f98851e60'],
@@ -484,11 +484,21 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
     comingWithGround: [6166, '75a4956eca953d5c7d2289fdebc77a1362444ad583181a6b648c9a474e75dd0b'],
     livedWithGround: [6137, 'eab3f9eafc1671423af4de6d40cf3ade6bb93906765e82c3d29111a8479a9dab'],
   } as const;
-  const pages = {
-    comingNoGround: livePageOf(await liveOf([FLIGHT_IN, HOSTEL, PASS, ...DAYS])),
-    livedNoGround: livePageOf(await liveOf([...WENT, PASS, ...LIVED_DAYS], DURING)),
-    comingWithGround: livePageOf(await liveOf([FLIGHT_IN, HOSTEL, SHUTTLE, PASS, ...DAYS])),
-    livedWithGround: livePageOf(await liveOf([...WENT, SHUTTLE, PASS, ...LIVED_DAYS], DURING)),
+  const answers = {
+    comingNoGround: await liveOf([FLIGHT_IN, HOSTEL, PASS, ...DAYS]),
+    livedNoGround: await liveOf([...WENT, PASS, ...LIVED_DAYS], DURING),
+    comingWithGround: await liveOf([FLIGHT_IN, HOSTEL, SHUTTLE, PASS, ...DAYS]),
+    livedWithGround: await liveOf([...WENT, SHUTTLE, PASS, ...LIVED_DAYS], DURING),
+  }; // DAYBAR-01 (2026-12-07): the answers kept beside their pages, to read each split's rows
+  const pages = { comingNoGround: livePageOf(answers.comingNoGround), livedNoGround: livePageOf(answers.livedNoGround), comingWithGround: livePageOf(answers.comingWithGround), livedWithGround: livePageOf(answers.livedWithGround) };
+  // DAYBAR-01 (2026-12-07): a part's split row wears its category's ink now — put back as main drew it, by the part's own place among the parts, the section is main's. A cost row's ink is its role's, then and now. The section's inks are the split's alone: its bar's, then its rows', each in the rows' order
+  const inksAsMain = (section: string, answer: LiveStopsAnswer): string => {
+    const share = liveShareWords(onlyStop(answer)) ?? assert.fail('the stop has a budget a day');
+    const was = share.rows.map((row) => (row.from === 'cost' ? null : LIVE_STOP_PART_INKS[row.at % LIVE_STOP_PART_INKS.length]));
+    let k = 0;
+    const out = section.replace(/ts-post-ink--[a-z]+/g, (ink: string) => { const old = was[k % was.length]; k += 1; return old === null ? ink : `ts-post-ink--${old}`; });
+    assert.equal(k, 2 * was.length, 'the section’s inks: the split’s bar, then its rows');
+    return out;
   };
   // the four figures, in order, each with its note
   assert.deepEqual(tilesOf(pages.comingWithGround), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay / night', '$41.00', 'Budget · $369.00 ÷ 9 nights'], ['Ground transport / day', '$1.67', 'Budget · $15.00 ÷ 9 days'], ['Fixed bookings', '$829.00', 'Budget · flight in + stay + reef pass + ground transport']]);
@@ -504,7 +514,7 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
   // the costs section, with no ground row: byte for byte what it was — coming up, and once he has paid
   const spentAsMain = (s: string): string => s.split('</span><span class="ts-post-split__sum ts-live-split__spent">').join(JOIN); for (const name of ['comingNoGround', 'livedNoGround'] as const) { // BLOG-LIVE-01b (2026-12-06): a share row's spent line read back into its sum, as main drew it
     const section = costsSectionOf(pages[name]);
-    const asMain = spentAsMain(section); assert.deepEqual([asMain.length, sha256(asMain)], ON_MAIN[name], `${name}: the costs section is main's, byte for byte — but for what is spent so far, on a separate line`); // BLOG-LIVE-01b (2026-12-06): main's, but for the spent's separate line; the section itself until then
+    const asMain = inksAsMain(spentAsMain(section), answers[name]); assert.deepEqual([asMain.length, sha256(asMain)], ON_MAIN[name], `${name}: the costs section is main's, byte for byte — but for what is spent so far, on a separate line, and a part row's ink, its category's`); // DAYBAR-01 (2026-12-07): and each part row's ink put back by its place; spentAsMain(section) alone until then // BLOG-LIVE-01b (2026-12-06): main's, but for the spent's separate line; the section itself until then
     assert.ok(!section.includes('Ground transport'), `${name}: and names no ground transport`);
   }
   // with a ground row: it is named by the label in both of its cards (and in the bar's words) — and nothing else of the section changed
@@ -513,7 +523,7 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
     assert.deepEqual([count(section, 'Ground transport'), count(section, 'Harbor Shuttle')], [3, 0], `${name}: the label three times — the booking's line, the bar's words, the category's row — and its kind nowhere`);
     assert.ok(section.includes('<div class="ts-post-cost"><div><p class="ts-post-cost__name">Ground transport</p></div><p class="ts-post-cost__amount ts-post-cost__amount--paid">$15.00</p></div>'), `${name}: in "Booked for the whole stay"`);
     assert.ok(section.includes('<span class="ts-post-dot ts-post-ink--moto" aria-hidden="true"></span><p class="ts-post-split__what"><span class="ts-post-split__name">Ground transport</span> <span class="ts-post-split__sum">$15.00 ÷ 9 days</span></p><p class="ts-post-split__rate">$1.67</p>'), `${name}: in "Budget by category", in the ink 'other' wears`);
-    const asItWas = spentAsMain(section).split('Ground transport').join('Harbor Shuttle'); // BLOG-LIVE-01b (2026-12-06): and the spent read back into its sum
+    const asItWas = inksAsMain(spentAsMain(section), answers[name]).split('Ground transport').join('Harbor Shuttle'); // BLOG-LIVE-01b (2026-12-06): and the spent read back into its sum // DAYBAR-01 (2026-12-07): and each part row's ink put back by its place
     assert.deepEqual([asItWas.length, sha256(asItWas)], ON_MAIN[name], `${name}: with the row named by its kind again, the section is main's, byte for byte`);
   }
   // the total and its note stand: the costs section is not touched

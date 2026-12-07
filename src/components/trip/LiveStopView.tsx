@@ -10,7 +10,7 @@
  *   · the owner's panel (SUMMARY-02, 2026-12-06: StopSummaryPanel.tsx) — under the head and its photo: a client piece that asks the
  *     owner-only stop-summary route once mounted, in the browser, and draws nothing for anyone but him; nothing of it is drawn here;
  *   · the four figures — the typed pages' four, under their labels (BLOG-FORMAT-01, 2026-12-05); the tabs (TripPostTabs.tsx, as it is);
- *   · the day he aims for — one bar of the day's parts and its key, drawn when a part has hours; SUMMARY-02 (2026-12-06): and under it, in the same section, The focus and The life as published — each its label, its title and its text, TripPostView's routine card in its pair, only the published ones, focus first — the section drawn when a part has hours or a card is published (FOCUS-01's cards of every typed what and notes until then);
+ *   · the day he aims for — DAYBAR-01 (2026-12-07): its title, its hours and the typed post's tail (the count of its parts when they hold none); one bar of the day's parts in their order, each as wide as its hours, each in its category's ink; its key, one line per category with its hours (a line and an ink per part until then) — drawn when a part has hours; SUMMARY-02 (2026-12-06): and under it, in the same section, The focus and The life as published — each its label, its title and its text, TripPostView's routine card in its pair, only the published ones, focus first — the section drawn when a part has hours or a card is published (FOCUS-01's cards of every typed what and notes until then);
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
  *     row holds a vendor;
  *   · what it costs — the bookings and the day's parts, the total; and the budget by category, not drawn when there is no budget a day;
@@ -32,10 +32,10 @@
 
 import type { ReactNode } from 'react';
 import type { WasHereImage } from '@/lib/wasHere';
-import { liveOpenDay, livePartOf, type LiveStop, type LiveStopRow } from '@/lib/liveStops';
+import { liveOpenDay, livePartCategories, livePartOf, type LiveStop, type LiveStopRow } from '@/lib/liveStops';
 import {
-  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_NOTES_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SECTION_KEYS, LIVE_WHAT_LABEL, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay,
-  liveReadWords, liveRoutineBarWords, liveRowFootWords, liveRowNameWords, liveRowStateWords, liveRowWent, liveRowWhenWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
+  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_NOTES_LABEL, LIVE_NO_ROWS_WORDS, LIVE_SECTION_KEYS, LIVE_WHAT_LABEL, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePlaceLine, liveReadDay,
+  liveReadWords, liveRoutineBarWords, liveRoutineKey, liveRoutineKeyWords, liveRowFootWords, liveRowNameWords, liveRowStateWords, liveRowWent, liveRowWhenWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
   liveTitleWords, liveTotalWords, liveWeekWords, type LiveSectionKey, type LiveShareRow,
 } from '@/lib/liveStopWords';
 import type { PublishedSummary } from '@/lib/stopSummaryRead';
@@ -49,14 +49,14 @@ import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './Li
 import StopSummaryPanel from './StopSummaryPanel';
 import { BOOK_BUTTON, BOOK_HREF, POST_BACK, POST_BACK_HREF, PostSection } from './TripPostView';
 
-/** The inks of a day's parts, by a part's place among them — the port's own classes, as colours only; the seventh part wears the first again. */
+/** The inks of a day's parts, by their category (DAYBAR-01, 2026-12-07): a category's place among the stop's categories, in the order the parts first hold them — the port's own classes, as colours only; the seventh category wears the first again. By a part's own place among the parts until then. */
 export const LIVE_STOP_PART_INKS = ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto'] as const;
 /** A cost row's ink, by its role. BLOG-FORMAT-01 (2026-12-05): a 'ground' row wears the ink 'other' wears. */
 export const LIVE_STOP_COST_INKS = { flight: 'flight', stay: 'stay', ground: 'moto', other: 'moto' } as const;
 
 const inkClass = (ink: string): string => `ts-post-ink--${ink}`;
-/** The ink a part wears: on its bar, its key, its split row and its rows' dots in a day. */
-const partInk = (at: number): string => inkClass(LIVE_STOP_PART_INKS[at % LIVE_STOP_PART_INKS.length]);
+/** The ink a part wears — its category's (DAYBAR-01, 2026-12-07; its own place among the parts until then): LIVE_STOP_PART_INKS at its category's place among the stop's categories, in the order the parts first hold them, so two parts of one category wear one ink and the seventh category wears the first again. `categories` is the stop's, one per part (livePartCategories). On its bar, its split row and its rows' dots in a day; a key line wears its category's — its first part's. */
+const partInk = (categories: readonly string[], at: number): string => inkClass(LIVE_STOP_PART_INKS[[...new Set(categories)].indexOf(categories[at]) % LIVE_STOP_PART_INKS.length]);
 
 /** Each section's id — what its tab opens. */
 export const LIVE_SECTION_IDS: Readonly<Record<LiveSectionKey, string>> = { routine: 'live-routine', picks: 'live-picks', costs: 'live-costs', journal: 'live-journal' };
@@ -81,6 +81,9 @@ export default function LiveStopView({ stop, readAt, around, image, summary }: {
   const state = liveStateWords(stop);
   const tiles = liveTileWords(stop);
   const dayRows = stop.days.flatMap((day) => day.rows);
+  // DAYBAR-01 (2026-12-07): each part's category, in the parts' order — asked here, at render, like livePartOf; a part whose rows hold none, or two, is refused by name and the page with it — and the day's key, one line per category
+  const categories = livePartCategories(stop);
+  const routineKey = liveRoutineKey(stop.parts, categories);
   // a part of the day with a place picked: its rows that hold a vendor, each with its day
   const picks = stop.parts.map((part, at) => ({ part, at, rows: dayRows.filter((row) => row.vendor !== null && livePartOf(stop.parts, row) === at) })).filter((pick) => pick.rows.length > 0);
   const share = liveShareWords(stop);
@@ -95,7 +98,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary }: {
     const words = liveSectionWords(key, stop);
     return { id: LIVE_SECTION_IDS[key], label: words.tab, first: drawn[0] === key, hook: SECTION_HOOKS[key], eyebrow: numberedEyebrow(drawn.indexOf(key) + 1, words.eyebrow), title: words.title, intro: words.intro };
   };
-  const shareInk = (row: LiveShareRow): string => (row.from === 'cost' ? inkClass(LIVE_STOP_COST_INKS[stop.costs[row.at].role]) : partInk(row.at));
+  const shareInk = (row: LiveShareRow): string => (row.from === 'cost' ? inkClass(LIVE_STOP_COST_INKS[stop.costs[row.at].role]) : partInk(categories, row.at));
 
   // the days, in the words they are drawn in: every day, its place among them, its week
   const dates = stop.days.map((day) => day.date);
@@ -128,7 +131,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary }: {
     return (
       <article key={n} className="ts-live-stop" data-live-row={n}>
         <p className="ts-live-stop__when">
-          <span className={`ts-post-dot ${partInk(livePartOf(stop.parts, row))}`} aria-hidden="true" />
+          <span className={`ts-post-dot ${partInk(categories, livePartOf(stop.parts, row))}`} aria-hidden="true" />
           <span>{liveRowWhenWords(row)}</span>
           {rowState !== null && <span className={liveRowWent(row) ? 'ts-live-stop__state ts-live-stop__state--went' : 'ts-live-stop__state'}>{rowState}</span>}
         </p>
@@ -192,11 +195,11 @@ export default function LiveStopView({ stop, readAt, around, image, summary }: {
             <div className="ts-post-stack">
               {hasHours && (
                 <div className="ts-post-card">
-                  <div className="ts-post-bar" role="img" aria-label={liveRoutineBarWords(stop.parts)}>
-                    {stop.parts.map((part, i) => (part.minutes > 0 ? <span key={i} className={`ts-post-bar__part ${partInk(i)}`} style={{ flexGrow: part.minutes }} /> : null))}
+                  <div className="ts-post-bar" role="img" aria-label={liveRoutineBarWords(routineKey)}>
+                    {stop.parts.map((part, i) => (part.minutes > 0 ? <span key={i} className={`ts-post-bar__part ${partInk(categories, i)}`} style={{ flexGrow: part.minutes }} /> : null))}
                   </div>
                   <ul className="ts-post-key">
-                    {stop.parts.map((part, i) => <li key={i} className="ts-post-key__item"><span className={`ts-post-dot ${partInk(i)}`} aria-hidden="true" />{livePartKeyWords(part)}</li>)}
+                    {routineKey.map((line) => <li key={line.category} className="ts-post-key__item"><span className={`ts-post-dot ${partInk(categories, categories.indexOf(line.category))}`} aria-hidden="true" />{liveRoutineKeyWords(line)}</li>)}
                   </ul>
                 </div>
               )}

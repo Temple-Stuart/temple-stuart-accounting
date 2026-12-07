@@ -128,8 +128,7 @@ test('R1 each cost row carries what it paid, by the one function: its amount onc
   assert.deepEqual(srcFiles().filter((file) => /\bpaidOf\b/.test(code(file))), [], 'paidOf: no code names it');
 });
 
-test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — less the stay’s own WHY under the title (SUMMARY-02) — and the recorded stop’s cost rows and total say what they said', async () => {
-  const MAIN: Readonly<Record<string, readonly [string, number]>> = PAGES_ON_MAIN;
+test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — less the stay’s own WHY under the title (SUMMARY-02), and with what DAYBAR-01 draws set aside: every ink, and the day section’s title, its bar’s words and its key — and the recorded stop’s cost rows and total say what they said', async () => {
   let putBack = 0;
   for (const [name, answer] of FIVE) {
     const a = await answer;
@@ -141,7 +140,10 @@ test('R2 the stop’s page reads none of it: over five made-up stops it draws, b
     const line = a.stops[0].line;
     if (line !== null) putBack += 1;
     const asMain = line === null ? page : `${head}</h1>${renderToStaticMarkup(React.createElement('p', { className: 'ts-post__dek' }, line))}${tail}`;
-    assert.deepEqual([sha(asMain), asMain.length], MAIN[name], `${name}: the page as main drew it, the stay's WHY put back`);
+    // DAYBAR-01 (2026-12-07): the day section's title, its bar's words, its key and every ink follow the category now — set aside, each page is main's, byte for byte; whole, it is the page as DAYBAR-01 draws it. `[sha(asMain), asMain.length]`, PAGES_ON_MAIN[name], 'the page as main drew it, the stay's WHY put back', until then
+    const aside = daybarAside(asMain);
+    assert.deepEqual([sha(aside), aside.length], MAIN_ASIDE[name], `${name}: main's page, what DAYBAR-01 draws set aside`);
+    assert.deepEqual([sha(asMain), asMain.length], PAGES_DAYBAR[name], `${name}: the page as DAYBAR-01 draws it, the stay's WHY put back`);
   }
   assert.equal(putBack, 5, 'each of the five held a WHY of its stay, which the page no longer draws'); // SUMMARY-02 (2026-12-06)
   const stop = onlyStop(await RECORDED);
@@ -346,8 +348,32 @@ test('S2 the header’s seventh difference, dated and naming HOME-LIVE-02, after
   for (const cls of ['.ts-story-cost__sub', '.ts-story-cost--two', '.ts-story-cost--head', '.ts-story-cost__col', '.ts-story-cost__budget', '.ts-story-cost__actual', '.ts-story-cost__none']) assert.ok(text.includes(cls), `it names ${cls}`);
 });
 
-/** The five made-up stops' pages as main (60bc57b4) drew them: sha-256 and length, drawn over the same fixture. */
-const PAGES_ON_MAIN: Readonly<Record<string, readonly [string, number]>> = { coming: ['5f939157dc3a3cbb184f887840dbf9b4743eea664dad79af75c02c23bffddab0', 24358], recorded: ['9aa045e9d1964b53273670b990c0e3cb98033292a60ffbcb447971133292c946', 26095], unpaid: ['4ed35f4e989788e8fa208fcc3a2ed1ae8fdb6c6680da88443442ea6d468d9a9d', 23045], noAmount: ['df6c78a4d5a75a9827806e7978a00955cc1095b144c0730fe84844ab2cc76c72', 22384], zero: ['f6fab0f47dc2816cf41626e96304553ed40cc9bc41858d1ee4fb79f4f8084763', 23058] };
+/**
+ * DAYBAR-01 (2026-12-07): a page with what DAYBAR-01 draws set aside — every ink, and the day section's title, its bar's words and its key — so the
+ * rest of it can be held against main's.
+ */
+const daybarAside = (page: string): string => {
+  const inked = (html: string): string => html.replace(/ts-post-ink--[a-z]+/g, 'ts-post-ink--');
+  const at = page.indexOf('<section id="live-routine"');
+  if (at === -1) return inked(page);
+  const end = page.indexOf('</section>', at) + '</section>'.length;
+  const routine = page.slice(at, end)
+    .replace(/(<h2 class="ts-post-section__title">)[^<]*(<\/h2>)/, '$1$2')
+    .replace(/(<div class="ts-post-bar" role="img" aria-label=")[^"]*(")/, '$1$2')
+    .replace(/<ul class="ts-post-key">[\s\S]*?<\/ul>/, '<ul class="ts-post-key"></ul>');
+  return inked(page.slice(0, at) + routine + page.slice(end));
+};
+/**
+ * DAYBAR-01 (2026-12-07): the five made-up stops' pages as main drew them, the stay's WHY put back, with what DAYBAR-01 draws set aside (daybarAside) —
+ * sha-256 and length, worked out from main's own pages (cd53fc6a: each, with the WHY put back, the page main (60bc57b4) drew). Until
+ * then the pages were held whole, as main (60bc57b4) drew them: coming ['5f939157dc3a3cbb184f887840dbf9b4743eea664dad79af75c02c23bffddab0',
+ * 24358], recorded ['9aa045e9d1964b53273670b990c0e3cb98033292a60ffbcb447971133292c946', 26095], unpaid
+ * ['4ed35f4e989788e8fa208fcc3a2ed1ae8fdb6c6680da88443442ea6d468d9a9d', 23045], noAmount
+ * ['df6c78a4d5a75a9827806e7978a00955cc1095b144c0730fe84844ab2cc76c72', 22384], zero ['f6fab0f47dc2816cf41626e96304553ed40cc9bc41858d1ee4fb79f4f8084763', 23058].
+ */
+const MAIN_ASIDE: Readonly<Record<string, readonly [string, number]>> = { coming: ['d4612bd4acf000ebae008f7bfd1157c23f67409af134b9ba1d52f52dd9954431', 23595], recorded: ['7a9e2f3a0a2e993cddf601f245e2ce7f5f173a12a620d4dbe364594d9b28e566', 25324], unpaid: ['5e9763d48c75ee815463b1bd13fb3b8713441e70d988be410e6ffbc564d40291', 22297], noAmount: ['40229526c20cf9b431216b2e39c2e12450e243b4464d65d1522d2e0870433f6b', 21657], zero: ['0dbe19303d124c17b15cb6c20c97722abb887149a39f539d943170a0dbccbc53', 22315] };
+/** DAYBAR-01 (2026-12-07): the five pages as DAYBAR-01 draws them, the stay's WHY put back — sha-256 and length. */
+const PAGES_DAYBAR: Readonly<Record<string, readonly [string, number]>> = { coming: ['9eae1b5a96bbb1de029e1df18930e89f41b0b43557cf0d13c890b61cfc8fad6c', 24098], recorded: ['87b33fbfbf6efc35e98d42689060c3e85cd9e32ade7a95210ab049f7730fe300', 25835], unpaid: ['07f07648c2b9fcf445fe22d3d16530ad1b22532f8fc93e69f5298d838db739ba', 22782], noAmount: ['2a60cb6895b32e2f4749c0a77884b641ffe46dcfe6e2866e8cff340c9399c18e', 22124], zero: ['49b776c07a1305313efeecbe579c50a83516a0ac61dd0b4f5bd731839738792e', 22798] };
 
 /** The made-up typed card (Old Quay: the stay paid to a made-up vendor, ground transport not in the log, no flight in) as main (60bc57b4) drew it. */
 const TYPED_ON_MAIN = '<article class="ts-story-card" data-was-here="old-quay-2027-02" data-was-here-image="none" data-stop-status="now"><div class="ts-story-card__body"><div class="ts-story-card__meta"><p class="ts-story-card__stop" data-was-here-stop="1"><span>Stop 1</span><span class="ts-story-chip" data-status="now" data-was-here-label="true"><span class="ts-story-chip__dot" aria-hidden="true"></span>I&#x27;M HERE</span></p></div><h3 class="ts-story-card__city">Old Quay</h3><p class="ts-story-card__country">Lowland</p><p class="ts-story-card__dates" data-was-here-stay="true">Feb 20 – Mar 4, 2027</p><div class="ts-story-card__foot"><dl class="ts-story-costs" data-was-here-costs="old-quay-2027-02"><div class="ts-story-cost" data-was-here-cost="Stay"><dt class="ts-story-cost__what">Stay</dt><dd class="ts-story-cost__name" title="Quay Rooms">Quay Rooms</dd><dd class="ts-story-cost__amount" data-kind="paid">$280.00</dd></div><div class="ts-story-cost" data-was-here-cost="Ground transport"><dt class="ts-story-cost__what">Ground transport</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="unknown">not in my log yet</dd></div><div class="ts-story-cost" data-was-here-cost="Flight in"><dt class="ts-story-cost__what">Flight in</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="none">n/a</dd></div></dl><a href="/my-trip/old-quay-2027-02" class="ts-story-card__post" data-was-here-post-link="true">Read the post →</a></div></div></article>';

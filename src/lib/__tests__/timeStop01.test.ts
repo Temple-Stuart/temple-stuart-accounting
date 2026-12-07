@@ -137,7 +137,7 @@ test('T3 the reader, over a made-up sheet: a stay that begins where the made-up 
   // the reader is untouched: its seam is the typed log's last end, and a live stop's number counts the log
   const reader = code(READER);
   for (const line of ['  const typed = tripOrder(typedStops);', '  const lastTyped = typed[typed.length - 1];', '  const seam = lastTyped.end;', 'number: typedStops.length + i + 1,']) assert.equal(count(reader, line), 1, `the reader holds ${line.trim()}`);
-  assert.equal(reader.replace(/\n$/, '').split('\n').length, 555, 'its 555 lines, as HOME-LIVE-02 leaves them'); // HOME-LIVE-02 (2026-12-06): a cost row's paidCents and its doc joined; 553 until then
+  assert.equal(reader.replace(/\n$/, '').split('\n').length, 577, 'its 577 lines, as DAYBAR-01 leaves them'); // DAYBAR-01 (2026-12-07): a part's category, livePartCategories, joined after livePartOf; 555, 'its 555 lines, as HOME-LIVE-02 leaves them', until then // HOME-LIVE-02 (2026-12-06): a cost row's paidCents and its doc joined; 553 until then
 });
 
 // ── T4 · THE CORNER ──────────────────────────────────────────────────────────

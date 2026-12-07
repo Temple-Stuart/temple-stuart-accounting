@@ -47,12 +47,12 @@ import { postOf } from '../tripPosts';
 import { EXPERIENCES } from '../experiences';
 import {
   LIVE_STOP_ACCOUNTS, LIVE_STOP_DAY_ACCOUNTS, LIVE_STOP_FACTS, LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_SAID, LIVE_STOP_STAY_ACCOUNT, LiveStopsError, liveIdTakenWords, liveNoSlugWords,
-  liveOpenDay, livePartOf, livePasses, liveSlug, liveStopsOf, type LiveStop, type LiveStopRow, type LiveStopsAnswer,
+  liveOpenDay, livePartCategories, livePartOf, livePasses, liveSlug, liveStopsOf, type LiveStop, type LiveStopRow, type LiveStopsAnswer,
 } from '../liveStops';
 import {
   LIVE_BOOKED_LABEL, LIVE_BROWSER_TITLE_TAIL, LIVE_EVERY_DAY_LABEL, LIVE_MAP_WORDS, LIVE_NOTHING_PICKED, LIVE_NO_AMOUNT, LIVE_NO_ROWS_WORDS, LIVE_REST_TEXT, LIVE_SECTION_KEYS,
   LIVE_SHARE_LABEL, LIVE_SHARE_UNIT, LIVE_STATE_WORDS, LIVE_TOTAL_LABEL, LiveStopWordsError, liveChipWords, liveClockWords, liveCostWords, liveCountWords, // BLOG-LIVE-01b (2026-12-06): LIVE_FIGURE_SAID_WORDS moved to src/lib/wasHereWords.ts, imported above
-  liveDatesWords, liveMapHref, liveMetadataWords, livePartCostWords, livePartKeyWords, livePlaceLine, liveReadDay, liveReadWords, liveRoutineBarWords, liveRowFootWords, liveRowLabel,
+  liveDatesWords, liveMapHref, liveMetadataWords, livePartCostWords, livePlaceLine, liveReadDay, liveReadWords, liveRoutineBarWords, liveRoutineKey, liveRoutineKeyWords, liveRowFootWords, liveRowLabel,
   liveRowNameWords, liveRowStateWords, liveRowWhenWords, liveSectionWords, liveShareWords, liveSpanWords, liveStateWords, liveTagHref, liveTileWords, liveTitleWords, liveTotalWords,
   liveStopsAround, liveWeekWords,
 } from '../liveStopWords';
@@ -387,13 +387,14 @@ test('P1-L9 the words — the head and the four figures: a count in words at 1, 
   assert.deepEqual(liveTileWords(uneven).map((tile) => tile.label), Object.values(TILE_LABELS), 'the four, whatever its days hold'); // until then: liveTileWords(uneven)[1].note was null, 'the days do not all hold the parts’ count: no note' — the Places figure's note, which left with the figure
 });
 
-test('P1-L10 the words — the sections and the clock: the four tabs; each section’s small heading, title and line, the day’s title counting the parts in words; a clock, short — noon, midnight, a half hour; a span — two halves, one half said once, an end at midnight; a start that is no clock; one clock alone; none', async () => {
+test('P1-L10 the words — the sections and the clock: the four tabs; each section’s small heading, title and line, the day’s title — its hours and the typed post’s tail, or the count of its parts in words when they hold no minutes (DAYBAR-01); a clock, short — noon, midnight, a half hour; a span — two halves, one half said once, an end at midnight; a start that is no clock; one clock alone; none', async () => {
   const stop = onlyStop(await liveOf(TRIP));
   assert.deepEqual([...LIVE_SECTION_KEYS], ['routine', 'picks', 'costs', 'journal']);
   assert.deepEqual(LIVE_SECTION_KEYS.map((key) => liveSectionWords(key, stop).tab), ['Daily routine', 'My picks', 'Costs', 'Daily plan']);
-  assert.deepEqual(liveSectionWords('routine', stop), { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title: 'Four things a day.', intro: ROUTINE_INTRO });
+  assert.deepEqual(liveSectionWords('routine', stop), { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title: '14 hours. Intentionally spent.', intro: ROUTINE_INTRO }); // DAYBAR-01 (2026-12-07): its parts' 840 minutes and the typed post's tail; 'Four things a day.' until then
   assert.deepEqual([SECTION_WORDS.routine.tab, SECTION_WORDS.routine.eyebrow], ['Daily routine', 'How I structure my day'], 'read from the trip post’s own section words, key `routine`');
-  assert.equal(liveSectionWords('routine', { parts: stop.parts.slice(0, 1), state: 'next' }).title, 'One thing a day.');
+  assert.equal(liveSectionWords('routine', { parts: stop.parts.slice(0, 1), state: 'next' }).title, '3 hours. Intentionally spent.'); // DAYBAR-01 (2026-12-07): one part of 180 minutes; 'One thing a day.' until then
+  assert.equal(liveSectionWords('routine', { parts: stop.parts.slice(0, 1).map((part) => ({ ...part, minutes: 0 })), state: 'next' }).title, 'One thing a day.', 'parts that hold no minutes: the count of the parts, as it was'); // DAYBAR-01 (2026-12-07)
   assert.ok(thrown(() => liveSectionWords('routine', { parts: [], state: 'next' })) instanceof LiveStopWordsError, 'a stop with no part has no such heading: asked, it is refused by name');
   assert.deepEqual(liveSectionWords('picks', stop), { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' });
   assert.deepEqual(liveSectionWords('costs', stop), { tab: 'Costs', eyebrow: SECTION_WORDS.costs.eyebrow, title: 'What I think it’ll cost.', intro: 'Budget is what I plan to spend. Spent is what I really paid, once I’ve been.' });
@@ -407,11 +408,14 @@ test('P1-L10 the words — the sections and the clock: the four tabs; each secti
   assert.deepEqual([liveSpanWords('08:00', '09:30'), liveSpanWords('11:30', '12:00'), liveSpanWords('12:00', '13:15'), liveSpanWords('00:00', '06:00')], ['8–9:30am', '11:30am–12pm', '12–1:15pm', '12–6am']);
   assert.deepEqual([liveSpanWords('all day', null), liveSpanWords('10:00', null), liveSpanWords(null, '13:00'), liveSpanWords(null, '00:00'), liveSpanWords(null, null)], ['all day', '10am', '1pm', 'midnight', null], 'a start that is no clock prints as it is; one clock says it alone; none, nothing');
   assert.doesNotMatch(String(liveSpanWords('10:00', '13:00')), / /, 'an en dash, no spaces');
-  // a part's key line, and the bar's words
-  assert.deepEqual(stop.parts.map(livePartKeyWords), [`Brunch${JOIN}10am–1pm`, `Outing${JOIN}1–6pm`, `Dinner${JOIN}6–9pm`, `Night Out${JOIN}9pm–midnight`]);
-  assert.equal(liveRoutineBarWords(stop.parts), `Brunch${JOIN}10am–1pm, Outing${JOIN}1–6pm, Dinner${JOIN}6–9pm, Night Out${JOIN}9pm–midnight`);
-  assert.equal(livePartKeyWords({ label: 'Market Stall', start: 'all day', end: null }), `Market Stall${JOIN}all day`);
-  assert.equal(livePartKeyWords({ label: 'Brunch', start: null, end: null }), 'Brunch', 'no hours: the label alone');
+  // the day's key and the bar's words — DAYBAR-01 (2026-12-07): one line per category, its parts' minutes summed, and the bar's words the key's lines; a part's key line (livePartKeyWords: Brunch · 10am–1pm, Outing · 1–6pm, Dinner · 6–9pm, Night Out · 9pm–midnight) until then, gone now
+  const key = liveRoutineKey(stop.parts, livePartCategories(stop));
+  assert.deepEqual(key.map(liveRoutineKeyWords), [`Trip Meals${JOIN}6h`, `Trip Outings${JOIN}8h`]);
+  assert.equal(liveRoutineBarWords(key), `Trip Meals${JOIN}6h, Trip Outings${JOIN}8h`);
+  assert.doesNotMatch(code(WORDS), /\blivePartKeyWords\b/, 'a part’s key line is gone'); // DAYBAR-01 (2026-12-07)
+  // DAYBAR-01 (2026-12-07): a label and its hours, the label alone with none — said now by the one reader of withSpan, a day row's when-line; by livePartKeyWords until then
+  assert.equal(liveRowWhenWords({ items: null, kind: 'Market Stall', start: 'all day', end: null }), `Market Stall${JOIN}all day`);
+  assert.equal(liveRowWhenWords({ items: null, kind: 'Brunch', start: null, end: null }), 'Brunch', 'no hours: the label alone');
 });
 
 test('P1-L11 the words — a day row’s card: its label — its ITEMS, else its kind; its when-line; its name, or that nothing is picked yet while it holds no record — none once it went or was skipped (BLOG-LIVE-01b, 2026-12-06); its state — the sheet’s own WENT word and its stars; its foot — Budget, Spent and how far over or under by the sheet’s own word, or that no amount was typed; the tag with its @ and its link, a tag with a slash getting none; the map’s link, its text only inside the encoded query; a day’s chip; a week’s line; a day with no row', async () => {
@@ -523,7 +527,7 @@ test('P1-L12 the words — the costs, the read line and the browser title: a boo
   assert.deepEqual(dashed, ["export const LIVE_SUMMARY_SIGNED_OUT = 'signed out — sign in again';", "export const LIVE_BROWSER_TITLE_TAIL = ' — my trip — Temple Stuart';"], 'the two lines of the leaf’s code that hold a long dash'); // SUMMARY-02 (2026-12-06): and the owner's panel's signed-out words, his own (his ruling, 2026-12-06) — drawn in the panel alone, never on the page; 'the one line …', the browser title's, until then
   const drawn = JSON.stringify([
     liveTitleWords(stop), livePlaceLine(stop.place), liveDatesWords(stop), Object.values(LIVE_STATE_WORDS), liveStateWords(lived), liveTileWords(stop), liveTileWords(lived), LIVE_SECTION_KEYS.map((key) => liveSectionWords(key, stop)),
-    LIVE_SECTION_KEYS.map((key) => liveSectionWords(key, lived)), stop.parts.map(livePartKeyWords), liveRoutineBarWords(stop.parts), lived.days.flatMap((day) => day.rows.map((row) => [liveRowWhenWords(row), liveRowNameWords(row), liveRowStateWords(row), liveRowFootWords(row, 'Port Lark'), liveChipWords(row)])),
+    LIVE_SECTION_KEYS.map((key) => liveSectionWords(key, lived)), liveRoutineKey(stop.parts, livePartCategories(stop)).map(liveRoutineKeyWords), liveRoutineBarWords(liveRoutineKey(stop.parts, livePartCategories(stop))), lived.days.flatMap((day) => day.rows.map((row) => [liveRowWhenWords(row), liveRowNameWords(row), liveRowStateWords(row), liveRowFootWords(row, 'Port Lark'), liveChipWords(row)])), // DAYBAR-01 (2026-12-07): the key's words and the bar's — stop.parts.map(livePartKeyWords) and liveRoutineBarWords(stop.parts) until then
     lived.weeks.map(liveWeekWords), stop.costs.map(liveCostWords), lived.costs.map(liveCostWords), stop.parts.map(livePartCostWords), liveTotalWords(stop), share, livedShare, liveReadWords('2027-03-02T08:00:00.000Z'), liveMetadataWords(stop).description,
     LIVE_NO_ROWS_WORDS, LIVE_NOTHING_PICKED, LIVE_NO_AMOUNT, LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL,
   ]);
@@ -955,7 +959,7 @@ test('P2-V2 the view — the sections and the tabs: four sections in the page’
   assert.deepEqual(LIVE_SECTION_KEYS.map((key) => LIVE_SECTION_IDS[key]), ['live-routine', 'live-picks', 'live-costs', 'live-journal'], 'the page’s order');
   const page = pageOf(await COMING);
   assert.deepEqual(sectionFacts(page), [
-    ['live-routine', 'Daily routine', '01 / How I structure my day', 'Four things a day.', 'ts-post-section ts-post-section--first'],
+    ['live-routine', 'Daily routine', '01 / How I structure my day', '14 hours. Intentionally spent.', 'ts-post-section ts-post-section--first'], // DAYBAR-01 (2026-12-07): the day's title is its hours and the typed post's tail; 'Four things a day.' until then
     ['live-picks', 'My picks', '02 / The places', 'Places I picked.', 'ts-post-section'],
     ['live-costs', 'Costs', '03 / Transparent spending', 'What I think it’ll cost.', 'ts-post-section'],
     ['live-journal', 'Daily plan', '04 / Day by day', 'The daily plan.', 'ts-post-section'],
@@ -982,11 +986,11 @@ test('P2-V2 the view — the sections and the tabs: four sections in the page’
   const alone = pageOf(await liveOf(STAY_ALONE));
   assert.deepEqual(sectionFacts(alone).map((s) => [s[0], s[2]]), [['live-costs', '01 / Transparent spending'], ['live-journal', '02 / Day by day']]);
   assert.deepEqual(tabFacts(alone), [['#live-costs', 'Costs'], ['#live-journal', 'Daily plan']]);
-  // seven parts: the title counts them in words
-  assert.equal(sectionFacts(pageOf(await liveOf(SEVEN)))[0][3], 'Seven things a day.');
+  // seven parts of an hour each: the title says their hours — DAYBAR-01 (2026-12-07); the title counted them in words ('Seven things a day.') until then
+  assert.equal(sectionFacts(pageOf(await liveOf(SEVEN)))[0][3], '7 hours. Intentionally spent.');
 });
 
-test('P2-V3 the view — the day he aims for and the places he picked: the bar’s parts, each as wide as its minutes, in the six inks in order — the seventh part wearing the first again; its key; the same ink on a part’s bar, key, split row and its rows’ dots; a part with no hours is in the key and not on the bar; the picks under their part of the day, each a link that opens its day', async () => {
+test('P2-V3 the view — the day he aims for and the places he picked: the bar’s parts, each as wide as its minutes, each in its category’s ink — two parts of one category in one (DAYBAR-01); its key, one line per category; the same ink on a part’s bar, its category’s key line, its split row and its rows’ dots; a part with no hours adds nothing to its category’s line and is not on the bar; the picks under their part of the day, each a link that opens its day', async () => {
   assert.deepEqual([...LIVE_STOP_PART_INKS], ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto']);
   assert.deepEqual(LIVE_STOP_COST_INKS, { flight: 'flight', stay: 'stay', ground: 'moto', other: 'moto' }); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — 'ground' wears the ink 'other' wears; { flight: 'flight', stay: 'stay', other: 'moto' } until then
   const coming = await COMING;
@@ -996,35 +1000,38 @@ test('P2-V3 the view — the day he aims for and the places he picked: the bar�
   assert.deepEqual(elements(routine).slice(3).map((e) => e.attrs.class), ['ts-post-stack']);
   assert.deepEqual(elements(only(wearing(routine, 'ts-post-stack'), 'stack')).map((card) => [card.attrs.class, elements(card).map((e) => [e.tag, e.attrs.class])]), [['ts-post-card', [['div', 'ts-post-bar'], ['ul', 'ts-post-key']]]]);
   const bar = only(wearing(routine, 'ts-post-bar'), 'bar');
-  assert.deepEqual([bar.attrs.role, bar.attrs['aria-label']], ['img', 'Brunch · 10am–1pm, Outing · 1–6pm, Dinner · 6–9pm, Night Out · 9pm–midnight']);
-  assert.equal(bar.attrs['aria-label'], liveRoutineBarWords(stop.parts), 'its words are the parts’ key lines');
-  assert.deepEqual(elements(bar).map((e) => [e.tag, e.attrs.class, e.attrs.style]), [['span', 'ts-post-bar__part ts-post-ink--meals', 'flex-grow:180'], ['span', 'ts-post-bar__part ts-post-ink--activity', 'flex-grow:300'], ['span', 'ts-post-bar__part ts-post-ink--focus', 'flex-grow:180'], ['span', 'ts-post-bar__part ts-post-ink--sleep', 'flex-grow:180']]);
+  assert.deepEqual([bar.attrs.role, bar.attrs['aria-label']], ['img', 'Trip Meals · 6h, Trip Outings · 8h']); // DAYBAR-01 (2026-12-07): the key's lines; 'Brunch · 10am–1pm, Outing · 1–6pm, Dinner · 6–9pm, Night Out · 9pm–midnight' until then
+  assert.equal(bar.attrs['aria-label'], liveRoutineBarWords(liveRoutineKey(stop.parts, livePartCategories(stop))), 'its words are the key’s lines'); // DAYBAR-01 (2026-12-07): the parts' key lines, liveRoutineBarWords(stop.parts), until then
+  assert.deepEqual(elements(bar).map((e) => [e.tag, e.attrs.class, e.attrs.style]), [['span', 'ts-post-bar__part ts-post-ink--meals', 'flex-grow:180'], ['span', 'ts-post-bar__part ts-post-ink--activity', 'flex-grow:300'], ['span', 'ts-post-bar__part ts-post-ink--meals', 'flex-grow:180'], ['span', 'ts-post-bar__part ts-post-ink--activity', 'flex-grow:180']]); // DAYBAR-01 (2026-12-07): Dinner a meal as Brunch is, Night Out an outing as Outing is — each its category's ink; focus and sleep, by place, until then
   assert.deepEqual(stop.parts.map((part) => part.minutes), [180, 300, 180, 180], 'a part is as wide as its minutes');
   const keyOf = (section: El): (string | undefined)[][] => wearing(section, 'ts-post-key__item').map((li) => [li.tag, elements(li)[0].attrs.class, elements(li)[0].attrs['aria-hidden'], textOf(li)]);
-  assert.deepEqual(keyOf(routine), [['li', 'ts-post-dot ts-post-ink--meals', 'true', 'Brunch · 10am–1pm'], ['li', 'ts-post-dot ts-post-ink--activity', 'true', 'Outing · 1–6pm'], ['li', 'ts-post-dot ts-post-ink--focus', 'true', 'Dinner · 6–9pm'], ['li', 'ts-post-dot ts-post-ink--sleep', 'true', 'Night Out · 9pm–midnight']]);
-  // one ink a part: its bar, its key, its split row, its rows' dots in a day
+  assert.deepEqual(keyOf(routine), [['li', 'ts-post-dot ts-post-ink--meals', 'true', 'Trip Meals · 6h'], ['li', 'ts-post-dot ts-post-ink--activity', 'true', 'Trip Outings · 8h']]); // DAYBAR-01 (2026-12-07): one line per category, its parts' minutes summed; a line per part — Brunch · 10am–1pm, Outing · 1–6pm, Dinner · 6–9pm, Night Out · 9pm–midnight, each in its own ink — until then
+  // one ink a part — its category's (DAYBAR-01 (2026-12-07); its own place's until then): its bar, its category's key line, its split row, its rows' dots in a day
   const inkOf = (el: El): string => { const inks = classesOf(el).filter((cls) => cls.startsWith('ts-post-ink--')); assert.equal(inks.length, 1, 'one ink'); return inks[0]; };
   const splitDots = wearing(only(wearing(page, 'ts-post-split'), 'split'), 'ts-post-dot').map(inkOf);
   const dayDots = cardsOf(dayOf(page, '2027-03-05')).map((card) => card.dot);
+  const categories = livePartCategories(stop);
+  const held = [...new Set(categories)];
   stop.parts.forEach((part, i) => {
-    const ink = `ts-post-ink--${LIVE_STOP_PART_INKS[i]}`;
-    assert.deepEqual([inkOf(elements(bar)[i]), keyOf(routine)[i][1], splitDots[stop.costs.length + i], dayDots[i]], [ink, `ts-post-dot ${ink}`, ink, `ts-post-dot ${ink}`], `${part.label}: one ink`);
+    const place = held.indexOf(categories[i]);
+    const ink = `ts-post-ink--${LIVE_STOP_PART_INKS[place]}`; // DAYBAR-01 (2026-12-07): its category's place among the categories; LIVE_STOP_PART_INKS[i], its own place, until then
+    assert.deepEqual([inkOf(elements(bar)[i]), keyOf(routine)[place][1], splitDots[stop.costs.length + i], dayDots[i]], [ink, `ts-post-dot ${ink}`, ink, `ts-post-dot ${ink}`], `${part.label}: one ink, its category's`); // DAYBAR-01 (2026-12-07): keyOf(routine)[i], a line per part, until then
   });
   assert.deepEqual(splitDots.slice(0, stop.costs.length), ['ts-post-ink--flight', 'ts-post-ink--stay', 'ts-post-ink--moto', 'ts-post-ink--moto'], 'a cost row wears its role’s ink: the flight, the stay, and the third for any other');
   assert.deepEqual(stop.costs.map((cost) => cost.role), ['flight', 'stay', 'other', 'ground']); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the shuttle's row is on the ground account; ['flight', 'stay', 'other', 'other'] until then
-  // seven parts: the seventh wears the first again
+  // seven parts of two categories: each wears its category's ink — the outings, held first, the first ink — and the key holds the two — DAYBAR-01 (2026-12-07); until then the seven inks in order, the seventh part wearing the first again, and a line per part (Walk · 7–8am, Breakfast · 8–9am, Swim · 10–11am, Lunch · 12–1pm, Gallery · 2–3pm, Supper · 6–7pm, Show · 9–10pm). A seventh category wearing the first again is daybar01.test.ts's: a stop's day rows hold two categories at most (LIVE_STOP_DAY_ACCOUNTS)
   const seven = pageOf(await liveOf(SEVEN));
   const sevenBar = only(wearing(sectionOf(seven, 'live-routine'), 'ts-post-bar'), 'bar');
-  assert.deepEqual(elements(sevenBar).map((e) => [e.attrs.class, e.attrs.style]), ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto', 'meals'].map((ink) => [`ts-post-bar__part ts-post-ink--${ink}`, 'flex-grow:60']));
-  assert.deepEqual(keyOf(sectionOf(seven, 'live-routine')).map((item) => item[3]), ['Walk · 7–8am', 'Breakfast · 8–9am', 'Swim · 10–11am', 'Lunch · 12–1pm', 'Gallery · 2–3pm', 'Supper · 6–7pm', 'Show · 9–10pm']);
+  assert.deepEqual(elements(sevenBar).map((e) => [e.attrs.class, e.attrs.style]), ['meals', 'activity', 'meals', 'activity', 'meals', 'activity', 'meals'].map((ink) => [`ts-post-bar__part ts-post-ink--${ink}`, 'flex-grow:60']));
+  assert.deepEqual(keyOf(sectionOf(seven, 'live-routine')).map((item) => [item[1], item[3]]), [['ts-post-dot ts-post-ink--meals', 'Trip Outings · 4h'], ['ts-post-dot ts-post-ink--activity', 'Trip Meals · 3h']]);
   // a part with no hours beside one with hours: in the key, not on the bar
   const mixed = pageOf(await liveOf([STAY, { id: 'market', kind: 'Market', account: '9500', day: '2027-03-05', start: null, minutes: null, dollars: 8 }, { id: 'brunch', kind: 'Brunch', account: '9500', day: '2027-03-05', start: '10:00', minutes: 180, dollars: 10 }]));
   const mixedRoutine = sectionOf(mixed, 'live-routine');
   const mixedBar = elements(only(wearing(mixedRoutine, 'ts-post-bar'), 'bar')).map((e) => [e.attrs.class, e.attrs.style]);
   const mixedKey = keyOf(mixedRoutine).map((item) => [item[1], item[3]]);
   assert.equal(mixedBar.length, 1, 'the bar holds the one part with hours');
-  assert.equal(mixedKey.length, 2, 'the key lists both');
-  assert.ok(mixedKey.some(([dot, words]) => words === 'Brunch · 10am–1pm' && `ts-post-bar__part ${String(dot).replace('ts-post-dot ', '')}` === mixedBar[0][0]), 'the part with hours wears one ink on its bar and its key');
+  assert.deepEqual(mixedKey, [['ts-post-dot ts-post-ink--meals', 'Trip Meals · 3h']], 'the key holds their one category, its hours the part with hours’ alone'); // DAYBAR-01 (2026-12-07): a line per part — 2, 'the key lists both' — until then
+  assert.equal(`ts-post-bar__part ${String(mixedKey[0][0]).replace('ts-post-dot ', '')}`, mixedBar[0][0], 'the part with hours wears its category’s ink on the bar and the key'); // DAYBAR-01 (2026-12-07): matched by its own key line, 'Brunch · 10am–1pm', until then
   assert.deepEqual(mixedBar[0][1], 'flex-grow:180');
   // the picks
   const picks = sectionOf(page, 'live-picks');
@@ -1086,12 +1093,12 @@ test('P2-V4 the view — what it costs: the left card — the bookings under the
   assert.deepEqual([split.attrs.role, split.attrs['aria-label']], ['img', 'Flight in · $46.67, Stay · $40.00, Reef Pass · $6.67, Ground transport · $1.67, Brunch · $3.33, Outing · $8.33, Dinner · $5.00, Night Out · $6.67']); // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — the ground row's name in the bar's words; 'Harbor Shuttle · $1.67' until then
   assert.deepEqual(elements(split).map((e) => [e.attrs.class, e.attrs.style]), [
     ['ts-post-bar__part ts-post-ink--flight', 'flex-grow:42000'], ['ts-post-bar__part ts-post-ink--stay', 'flex-grow:36000'], ['ts-post-bar__part ts-post-ink--moto', 'flex-grow:6000'], ['ts-post-bar__part ts-post-ink--moto', 'flex-grow:1500'],
-    ['ts-post-bar__part ts-post-ink--meals', 'flex-grow:3000'], ['ts-post-bar__part ts-post-ink--activity', 'flex-grow:7500'], ['ts-post-bar__part ts-post-ink--focus', 'flex-grow:4500'], ['ts-post-bar__part ts-post-ink--sleep', 'flex-grow:6000'],
+    ['ts-post-bar__part ts-post-ink--meals', 'flex-grow:3000'], ['ts-post-bar__part ts-post-ink--activity', 'flex-grow:7500'], ['ts-post-bar__part ts-post-ink--meals', 'flex-grow:4500'], ['ts-post-bar__part ts-post-ink--activity', 'flex-grow:6000'], // DAYBAR-01 (2026-12-07): a part's split row wears its category's ink — Dinner's and Night Out's focus and sleep, by place, until then
   ], 'a part a row, as wide as its budget');
   const rows = (card: El): (string | undefined)[][] => wearing(card, 'ts-post-split__row').map((row) => [elements(row)[0].attrs.class, texts(row, 'ts-post-split__name')[0], texts(row, 'ts-post-split__sum')[0], texts(row, 'ts-post-split__rate')[0]]);
   assert.deepEqual(rows(right), [
     ['ts-post-dot ts-post-ink--flight', 'Flight in', '$420.00 ÷ 9 days', '$46.67'], ['ts-post-dot ts-post-ink--stay', 'Stay', '$360.00 ÷ 9 days', '$40.00'], ['ts-post-dot ts-post-ink--moto', 'Reef Pass', '$60.00 ÷ 9 days', '$6.67'], ['ts-post-dot ts-post-ink--moto', 'Ground transport', '$15.00 ÷ 9 days', '$1.67'], // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — and in "Budget by category"; 'Harbor Shuttle' until then
-    ['ts-post-dot ts-post-ink--meals', 'Brunch', '$30.00 ÷ 9 days', '$3.33'], ['ts-post-dot ts-post-ink--activity', 'Outing', '$75.00 ÷ 9 days', '$8.33'], ['ts-post-dot ts-post-ink--focus', 'Dinner', '$45.00 ÷ 9 days', '$5.00'], ['ts-post-dot ts-post-ink--sleep', 'Night Out', '$60.00 ÷ 9 days', '$6.67'],
+    ['ts-post-dot ts-post-ink--meals', 'Brunch', '$30.00 ÷ 9 days', '$3.33'], ['ts-post-dot ts-post-ink--activity', 'Outing', '$75.00 ÷ 9 days', '$8.33'], ['ts-post-dot ts-post-ink--meals', 'Dinner', '$45.00 ÷ 9 days', '$5.00'], ['ts-post-dot ts-post-ink--activity', 'Night Out', '$60.00 ÷ 9 days', '$6.67'], // DAYBAR-01 (2026-12-07): its category's ink — focus and sleep, by place, until then
   ]);
   assert.deepEqual(wearing(right, 'ts-post-split__row').map((row) => elements(row).map((e) => [e.tag, classesOf(e)[0]])), Array.from({ length: 8 }, () => [['span', 'ts-post-dot'], ['p', 'ts-post-split__what'], ['p', 'ts-post-split__rate']]));
   assert.deepEqual(drawn(only(wearing(right, 'ts-post-rest'), 'the rest')), [['ts-post-rest__label', REST_LABEL], ['ts-post-rest__text', LIVE_REST_TEXT]], 'the foot, while the stop is coming up');
@@ -1156,8 +1163,8 @@ test('P2-V5 the view — the days: every day in the markup with one shown — th
   const planned = [
     { n: '1', dot: 'ts-post-dot ts-post-ink--meals', when: 'Noodle bowl · 10am–1pm', state: [['ts-live-stop__state', PLANNED_WORD]], name: ['Blue Gull Noodles'], why: ['closest bowl to the ferry'], foot: [['span', 'ts-live-stop__budget', 'Budget $10.00'], ['a', 'ts-live-stop__link', '@made.up_bluegull'], ['a', 'ts-live-stop__link', 'Map']] },
     { n: '2', dot: 'ts-post-dot ts-post-ink--activity', when: 'Outing · 1–6pm', state: [['ts-live-stop__state', PLANNED_WORD]], name: [LIVE_NOTHING_PICKED], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $25.00']] },
-    { n: '3', dot: 'ts-post-dot ts-post-ink--focus', when: 'Dinner · 6–9pm', state: [['ts-live-stop__state', PLANNED_WORD]], name: ['Tin Roof Bar'], why: ['the only kitchen open late'], foot: [['span', 'ts-live-stop__budget', 'Budget $15.00'], ['a', 'ts-live-stop__link', 'Map']] },
-    { n: '4', dot: 'ts-post-dot ts-post-ink--sleep', when: 'Night Out · 9pm–midnight', state: [['ts-live-stop__state', PLANNED_WORD]], name: [LIVE_NOTHING_PICKED], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $20.00']] },
+    { n: '3', dot: 'ts-post-dot ts-post-ink--meals', when: 'Dinner · 6–9pm', state: [['ts-live-stop__state', PLANNED_WORD]], name: ['Tin Roof Bar'], why: ['the only kitchen open late'], foot: [['span', 'ts-live-stop__budget', 'Budget $15.00'], ['a', 'ts-live-stop__link', 'Map']] }, // DAYBAR-01 (2026-12-07): Dinner's dot wears its category's ink; 'focus', by its part's place, until then
+    { n: '4', dot: 'ts-post-dot ts-post-ink--activity', when: 'Night Out · 9pm–midnight', state: [['ts-live-stop__state', PLANNED_WORD]], name: [LIVE_NOTHING_PICKED], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $20.00']] }, // DAYBAR-01 (2026-12-07): Night Out's dot wears its category's ink; 'sleep', by its part's place, until then
   ];
   assert.deepEqual(cardsOf(first), planned, 'the day’s rows as cards, in clock order: the when-line and its state, the name, the WHY, the foot');
   assert.deepEqual(cardsOf(dayOf(pageOf(await liveOf([...TRIP].reverse())), '2027-03-04')), planned, 'the clock’s order, not the order the plans were handed over in');
@@ -1184,8 +1191,8 @@ test('P2-V5 the view — the days: every day in the markup with one shown — th
   assert.deepEqual(cardsOf(dayOf(pageHere, '2027-03-04')), [
     { n: '1', dot: 'ts-post-dot ts-post-ink--meals', when: 'Noodle bowl · 10am–1pm', state: [['ts-live-stop__state ts-live-stop__state--went', `${WENT_WORD} ★★★★`]], name: ['Blue Gull Noodles'], why: ['closest bowl to the ferry'], foot: [['span', 'ts-live-stop__budget', 'Budget $10.00'], ['span', 'ts-live-stop__spent', 'Spent $12.50'], ['span', undefined, '$2.50 over'], ['a', 'ts-live-stop__link', '@made.up_bluegull'], ['a', 'ts-live-stop__link', 'Map']] },
     { n: '2', dot: 'ts-post-dot ts-post-ink--activity', when: 'Outing · 1–6pm', state: [['ts-live-stop__state', SKIPPED_WORD]], name: [], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $25.00']] }, // BLOG-LIVE-01b (2026-12-06): skipped, with no vendor: no name line — [LIVE_NOTHING_PICKED] until then
-    { n: '3', dot: 'ts-post-dot ts-post-ink--focus', when: 'Dinner · 6–9pm', state: [['ts-live-stop__state ts-live-stop__state--went', WENT_WORD]], name: ['Lantern Deck'], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $15.00'], ['span', undefined, LIVE_NO_AMOUNT], ['span', undefined, '@lantern/deck'], ['a', 'ts-live-stop__link', 'Map']] },
-    { n: '4', dot: 'ts-post-dot ts-post-ink--sleep', when: 'Night Out · 9pm–midnight', state: [['ts-live-stop__state ts-live-stop__state--went', `${WENT_WORD} ★★★★★`]], name: ['Pier & Co / Late Room'], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $20.00'], ['span', 'ts-live-stop__spent', 'Spent $15.27'], ['span', undefined, '$4.73 under'], ['a', 'ts-live-stop__link', 'Map']] },
+    { n: '3', dot: 'ts-post-dot ts-post-ink--meals', when: 'Dinner · 6–9pm', state: [['ts-live-stop__state ts-live-stop__state--went', WENT_WORD]], name: ['Lantern Deck'], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $15.00'], ['span', undefined, LIVE_NO_AMOUNT], ['span', undefined, '@lantern/deck'], ['a', 'ts-live-stop__link', 'Map']] }, // DAYBAR-01 (2026-12-07): Dinner's dot wears its category's ink; 'focus', by its part's place, until then
+    { n: '4', dot: 'ts-post-dot ts-post-ink--activity', when: 'Night Out · 9pm–midnight', state: [['ts-live-stop__state ts-live-stop__state--went', `${WENT_WORD} ★★★★★`]], name: ['Pier & Co / Late Room'], why: [], foot: [['span', 'ts-live-stop__budget', 'Budget $20.00'], ['span', 'ts-live-stop__spent', 'Spent $15.27'], ['span', undefined, '$4.73 under'], ['a', 'ts-live-stop__link', 'Map']] }, // DAYBAR-01 (2026-12-07): Night Out's dot wears its category's ink; 'sleep', by its part's place, until then
   ], 'a row that went: its state dressed as gone, Spent and how far over or under; one skipped, its state plain; one that went with no amount says so; a tag with a slash is words, no link');
   assert.deepEqual(wearing(dayOf(pageHere, '2027-03-04'), 'ts-live-stop__link').map((a) => [a.attrs.href, a.attrs.target, a.attrs.rel]), [
     ['https://www.instagram.com/made.up_bluegull/', '_blank', 'noopener noreferrer'],

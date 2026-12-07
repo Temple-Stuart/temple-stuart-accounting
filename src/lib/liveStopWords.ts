@@ -19,7 +19,7 @@
  *   liveRowAmount(row)               a cost row's amount — ONE rule, read by the words and by the reader's four figures (BLOG-FORMAT-01)
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
- *   livePartKeyWords · liveRoutineBarWords   a part's key line, and the bar's words
+ *   liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords   the day's title — its hours and the typed post's tail ("12 hours 30 minutes. Intentionally spent."); its key, one line per category with its parts' minutes summed ("Trip Outings · 1h 30m"); the bar's words, the key's lines (DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, until then)
  *   liveRowLabel · liveRowWhenWords · liveRowNameWords · liveRowStateWords · liveRowFootWords · liveChipWords   a day row's card
  *   liveTagHref · liveMapHref        a tag's link and a place's map link — fixed hosts, the text only inside the path or the query
  *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
@@ -40,6 +40,7 @@ import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
 import { WENT_WORD, ledgerStarsWords, underOverWords } from './operations/ledger'; import { SKIPPED_WORD } from './operations/stopRecord'; // BLOG-LIVE-01b (2026-12-06): the sheet's skipped word, for the name line — on this line, so no line below moves
 import { instagramTagWords } from './operations/planVendor';
+import { minutesText } from './activities/products'; // DAYBAR-01 (2026-12-07): a key line's hours — "9h" · "1h 30m" · "45m" — the activity cards' own, which the browser already loads
 
 export class LiveStopWordsError extends Error {
   constructor(message: string) {
@@ -185,14 +186,38 @@ export interface LiveSectionWords {
 }
 
 /**
- * One section's words — asked for a section that is drawn. The day's heading counts the parts in words ("Four things a day."), so a
- * stop with no part has no such heading: asked all the same, it is refused by name (liveCountWords).
+ * The tail of the day's heading — the typed post's own (src/lib/tripPostPageWords.ts SECTION_WORDS.routine.title, '24 hours.
+ * Intentionally spent.', which does not change); a live stop's heading puts its own hours before it (DAYBAR-01, 2026-12-07).
+ */
+export const LIVE_ROUTINE_TITLE_TAIL = 'Intentionally spent.';
+
+/**
+ * Hours and minutes in words (DAYBAR-01, 2026-12-07): "9 hours" · "1 hour" · "12 hours 30 minutes" · "1 hour 1 minute" · "30 minutes". Anything that
+ * is not a whole number of minutes above 0 is refused by name.
+ */
+export function liveHoursWords(minutes: number): string {
+  if (!Number.isSafeInteger(minutes) || minutes <= 0) throw new LiveStopWordsError(`liveHoursWords: ${String(minutes)} is not a whole number of minutes above 0`);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const words: string[] = [];
+  if (hours > 0) words.push(`${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+  if (rest > 0) words.push(`${rest} ${rest === 1 ? 'minute' : 'minutes'}`);
+  return words.join(' ');
+}
+
+/**
+ * One section's words — asked for a section that is drawn. The day's heading has two states (DAYBAR-01, 2026-12-07): when the parts hold minutes, their
+ * sum and the typed post's tail ("12 hours 30 minutes. Intentionally spent."); when they hold none, the count of the parts in words
+ * ("Four things a day."), as it was until then — and a stop with no part has no such heading: asked all the same, it is refused by
+ * name (liveCountWords). Neither state stands in for the other.
  */
 export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'parts' | 'state'>): LiveSectionWords {
   switch (key) {
     case 'routine': {
+      const minutes = stop.parts.reduce((sum, part) => sum + part.minutes, 0);
       const things = stop.parts.length;
-      return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title: `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`, intro: ROUTINE_INTRO };
+      const title = minutes > 0 ? `${liveHoursWords(minutes)}. ${LIVE_ROUTINE_TITLE_TAIL}` : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
+      return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title, intro: ROUTINE_INTRO };
     }
     case 'picks': return { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' };
     case 'costs': return {
@@ -260,14 +285,34 @@ const withSpan = (label: string, start: string | null, end: string | null): stri
   return span === null ? label : `${label}${JOIN}${span}`;
 };
 
-/** A part's key line: its label, JOIN, its hours. */
-export function livePartKeyWords(part: Pick<LiveStopPart, 'label' | 'start' | 'end'>): string {
-  return withSpan(part.label, part.start, part.end);
+/** A line of the day's key (DAYBAR-01, 2026-12-07): a category, and the minutes of the parts that hold it, summed. */
+export interface LiveRoutineKeyLine {
+  category: string;
+  minutes: number;
 }
 
-/** The day's bar, for a screen reader: the parts' key lines. */
-export function liveRoutineBarWords(parts: readonly Pick<LiveStopPart, 'label' | 'start' | 'end'>[]): string {
-  return parts.map(livePartKeyWords).join(PLACE_JOIN);
+/**
+ * The day's key (DAYBAR-01, 2026-12-07): each category once, in the order the parts first hold it, with the minutes of its parts summed — `categories`
+ * is the stop's, one per part, in the parts' order (src/lib/liveStops.ts livePartCategories). A part with no minutes adds nothing,
+ * and a category whose parts hold no minutes is not keyed. Pure; a list of categories that is not one per part is refused by name.
+ * One line per part — livePartKeyWords, its label and its hours — until then.
+ */
+export function liveRoutineKey(parts: readonly Pick<LiveStopPart, 'minutes'>[], categories: readonly string[]): LiveRoutineKeyLine[] {
+  if (categories.length !== parts.length) throw new LiveStopWordsError(`liveRoutineKey: ${categories.length} categories for ${parts.length} parts, where one per part is asked`);
+  const order = [...new Set(categories)];
+  return order
+    .map((category) => ({ category, minutes: parts.reduce((sum, part, at) => (categories[at] === category ? sum + part.minutes : sum), 0) }))
+    .filter((line) => line.minutes > 0);
+}
+
+/** A key line's words (DAYBAR-01, 2026-12-07): its category, JOIN, its hours as the activity cards write them — "Trip Outings · 1h 30m". */
+export function liveRoutineKeyWords(line: LiveRoutineKeyLine): string {
+  return `${line.category}${JOIN}${minutesText(line.minutes)}`;
+}
+
+/** The day's bar, for a screen reader: the key's lines (DAYBAR-01, 2026-12-07: the parts' key lines until then). */
+export function liveRoutineBarWords(key: readonly LiveRoutineKeyLine[]): string {
+  return key.map(liveRoutineKeyWords).join(PLACE_JOIN);
 }
 
 // ── A DAY ROW'S CARD ────────────────────────────────────────────────────────────────────────────────────────────
