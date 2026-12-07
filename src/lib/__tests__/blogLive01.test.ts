@@ -1153,6 +1153,7 @@ test('P2-V5 the view — the days: every day in the markup with one shown — th
   const chipsOf = (day: El): unknown[][] => wearing(day, 'ts-post-chip').map((chip) => elements(chip).map((e) => [e.tag, e.attrs.class, textOf(e)]));
   assert.deepEqual(chipsOf(dayOf(pageHere, '2027-03-04')), [
     [['span', 'ts-post-chip__kind', 'Brunch'], ['span', undefined, 'Blue Gull Noodles']],
+    [['span', 'ts-post-chip__kind', 'Stay'], ['span', undefined, 'Harbor Hostel']], // DAYCOST-01 (2026-12-07): the stay that went, under the page's cost word, on the day it starts, by its 3pm; the three day rows' chips alone until then
     [['span', 'ts-post-chip__kind', 'Dinner'], ['span', undefined, 'Lantern Deck']],
     [['span', 'ts-post-chip__kind', 'Night Out'], ['span', undefined, 'Pier & Co / Late Room']],
   ], 'a chip a place marked went: its part of the day, then the vendor');

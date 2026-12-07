@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { AuditActionType } from '@prisma/client';
 import { code, comments, rejoin } from '../sourceText';
 import { FLIGHT, PASS, SHUTTLE, STAY, liveOf, onlyStop, type Plan } from './liveStopFixture';
-import { liveRowFilled, type LiveStop } from '../liveStops';
+import { liveDayItemsOf, liveRowFilled, type LiveStop } from '../liveStops';
 import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
 import { dayLabel } from '../tripPostWords';
@@ -130,10 +130,18 @@ const theStop = (): Promise<LiveStop> => {
   return memo;
 };
 
+// DAYCOST-01 (2026-12-07): the stay's entry joins the 4th, the day it starts, and the 5th holds the ferry's and the pass's — cost rows that
+// went, each on its one day, in clock order with the day's rows; the flight lands on the 3rd, no day of the stop, and joins none. The day
+// rows' entries alone — the 4th's two, the 6th's and the 11th's — until then.
 const ENTRIES: readonly DayEntries[] = [
   { date: D1, entries: [
     { day: D1, when: 'Thu Mar 4 · Swim · 7–8am · Cove Club', went: 'skipped', why: 'cold water, early', notes: 'The tide came in too high', what: null },
     { day: D1, when: 'Thu Mar 4 · Two noodle bowls · 10–11:30am · Blue Gull Noodles', went: 'went', why: 'closest bowl to the ferry', notes: 'Slow morning', what: 'Planned the week' },
+    { day: D1, when: 'Thu Mar 4 · Stay · Harbor Hostel · 3pm · Harbor Hostel', went: 'went', why: 'a bunk by the harbor wall', notes: COST_SAID[2], what: COST_SAID[3] },
+  ] },
+  { date: D2, entries: [
+    { day: D2, when: 'Fri Mar 5 · Ground transport · Ferry · 8am · Gull Ferries', went: 'went', why: 'to the north cove', notes: COST_SAID[4], what: null },
+    { day: D2, when: 'Fri Mar 5 · Reef Pass · Reef Pass · 8am · Reef Desk', went: 'went', why: 'three mornings on the reef', notes: COST_SAID[5], what: null },
   ] },
   { date: D3, entries: [
     { day: D3, when: 'Sat Mar 6 · Reading · 9–10am', went: 'went', why: null, notes: null, what: null },
@@ -157,35 +165,48 @@ const reply = (days: readonly unknown[], weeks: readonly unknown[]): Record<stri
 
 // ── E · THE ENTRIES ──────────────────────────────────────────────────────────
 
-test('E1 an entry is a day row that holds a record, marked went or skipped — each day that holds one, in day order, its rows as the page draws them; when as summaryEntriesOf builds its lines; went, why, notes and what as the row holds them', async () => {
+test('E1 an entry is a row that holds a record, marked went or skipped — a day row, or a cost row on its one day (DAYCOST-01, 2026-12-07; a day row alone until then) — each day that holds one, in day order, its entries in its items’ order; a day row’s when as summaryEntriesOf builds its lines; went, why, notes and what as the row holds them', async () => {
   const stop = await theStop();
   assert.deepEqual(daysEntriesOf(stop), ENTRIES);
   assert.deepEqual(stop.days.map((day) => [day.date, day.rows.map((row) => row.kind)]).filter(([, kinds]) => kinds.length > 0), [
     [D1, ['Swim', 'Brunch']], [D2, ['Market', 'Tip Jar']], [D3, ['Reading', 'Coffee']], [D4, ['Supper']], [D5, ['Dinner']],
   ], 'typed out of order, drawn by the day and the clock');
   for (const day of daysEntriesOf(stop)) {
-    const rows = stop.days.find((d) => d.date === day.date)?.rows.filter(liveRowFilled) ?? [];
-    assert.equal(rows.length, day.entries.length, `${day.date}: one entry for each row that holds a record`);
+    // DAYCOST-01 (2026-12-07): the day's items that hold a record — its rows and the cost rows that happen on it (liveDayItemsOf), a cost row's when
+    // held word for word by dayCost01.test.ts; the day's rows alone, each by its own day, until then.
+    const theDay = stop.days.find((d) => d.date === day.date);
+    assert.ok(theDay !== undefined, day.date);
+    const items = liveDayItemsOf(stop, theDay).filter((item) => liveRowFilled(item.row));
+    assert.equal(items.length, day.entries.length, `${day.date}: one entry for each row that holds a record`);
     day.entries.forEach((entry, i) => {
-      const row = rows[i];
-      assert.deepEqual([entry.day, entry.went, entry.why, entry.notes, entry.what], [row.day, row.went, row.why, row.notes, row.what], `${row.kind}: the row’s own words, in the page’s order`);
-      assert.equal(entry.when, [dayLabel(row.day), liveRowWhenWords(row), ...(row.vendor === null ? [] : [row.vendor])].join(JOIN), `${row.kind}: dayLabel, the when-line, the vendor when it has one`);
+      const { row, cost } = items[i];
+      assert.deepEqual([entry.day, entry.went, entry.why, entry.notes, entry.what], [day.date, row.went, row.why, row.notes, row.what], `${row.kind}: the row’s own words, in the page’s order`);
+      if (cost === null) assert.equal(entry.when, [dayLabel(row.day), liveRowWhenWords(row), ...(row.vendor === null ? [] : [row.vendor])].join(JOIN), `${row.kind}: dayLabel, the when-line, the vendor when it has one`);
     });
   }
-  assert.equal(ENTRIES[1].entries[0].when, 'Sat Mar 6 · Reading · 9–10am', 'a row with no vendor names none');
-  assert.deepEqual(daysEntriesOf(stop).map((day) => day.date), [D1, D3, D4], 'a day with no entry is left out — the 5th, the 7th to the 10th, the 12th');
+  assert.equal(ENTRIES[2].entries[0].when, 'Sat Mar 6 · Reading · 9–10am', 'a row with no vendor names none'); // DAYCOST-01 (2026-12-07): the 6th is ENTRIES[2] — the 5th holds entries now; ENTRIES[1] until then
+  assert.deepEqual(daysEntriesOf(stop).map((day) => day.date), [D1, D2, D3, D4], 'a day with no entry is left out — the 7th to the 10th, the 12th'); // DAYCOST-01 (2026-12-07): and the 5th, whose ferry and pass went; [D1, D3, D4], the 5th left out too, until then
 });
 
-test('E2 never a cost row, and never a row not recorded, planned or taking no record — their words reach no entry', async () => {
+// DAYCOST-01 (2026-12-07): a cost row that holds a record joins its own day alone — the stay the 4th, the day it starts; the ferry and the pass the
+// 5th — and the flight, which lands on the 3rd, no day of the stop, joins none. "Never a cost row" until then: no cost row's words or vendor
+// reached an entry, and the 5th held none.
+test('E2 a cost row joins its own day alone (DAYCOST-01, 2026-12-07; never a cost row until then), and never a row not recorded, planned or taking no record — their words reach no entry', async () => {
   const stop = await theStop();
   assert.deepEqual(stop.costs.map((cost) => [cost.role, cost.row.kind, cost.row.went]), [['flight', 'Flight', 'went'], ['stay', 'Harbor Hostel', 'went'], ['ground', 'Ferry', 'went'], ['other', 'Reef Pass', 'went'], ['ground', 'Harbor Shuttle', null]], 'the stop’s cost rows, four went');
-  const said = JSON.stringify(daysEntriesOf(stop));
-  for (const words of COST_SAID) assert.ok(!said.includes(words), `no cost row’s words — ${words}`);
-  for (const vendor of ['Lowland Air', 'Harbor Hostel', 'Gull Ferries', 'Reef Desk']) assert.ok(!said.includes(vendor), `no cost row — ${vendor}`);
+  const entries = daysEntriesOf(stop);
+  const said = JSON.stringify(entries);
+  const onlyOn = (words: string, date: string): void => {
+    for (const day of entries) assert.equal(JSON.stringify(day).includes(words), day.date === date, `${words}: on ${date} alone — ${day.date}`);
+  };
+  for (const words of [COST_SAID[2], COST_SAID[3], 'Harbor Hostel']) onlyOn(words, D1);
+  for (const words of [COST_SAID[4], COST_SAID[5], 'Gull Ferries', 'Reef Desk']) onlyOn(words, D2);
+  for (const words of [COST_SAID[0], COST_SAID[1], 'Lowland Air']) assert.ok(!said.includes(words), `the flight lands on the 3rd, no day of the stop — ${words}`);
   const dayRows = stop.days.flatMap((day) => day.rows);
   assert.deepEqual(dayRows.filter((row) => !liveRowFilled(row)).map((row) => [row.kind, row.went]), [['Market', NOT_RECORDED_WORDS], ['Tip Jar', null], ['Dinner', PLANNED_WORD]], 'not recorded, no record taken, planned');
   for (const words of NOT_ENTRY_SAID) assert.ok(!said.includes(words), words);
-  assert.ok(![D2, D5].some((date) => said.includes(date)), 'their days hold no entry');
+  assert.ok(!said.includes(D5), 'the 12th holds no entry'); // DAYCOST-01 (2026-12-07): the 5th holds its cost rows' entries now; ![D2, D5] until then
+  assert.deepEqual(entries.find((day) => day.date === D2)?.entries.map((entry) => entry.when), ['Fri Mar 5 · Ground transport · Ferry · 8am · Gull Ferries', 'Fri Mar 5 · Reef Pass · Reef Pass · 8am · Reef Desk'], 'the 5th: its two cost rows that went — never its market not recorded or its all-day tip jar');
 });
 
 test('E3 liveRowFilled is the reader’s own test, exported and shared: a row marked went or skipped holds a record; the stop’s filled count and the entries read the same one', async () => {
@@ -199,14 +220,14 @@ test('E3 liveRowFilled is the reader’s own test, exported and shared: a row ma
   assert.equal(count(reader, 'const filled = all.filter(liveRowFilled).length;'), 1, ':459');
   assert.doesNotMatch(reader, /\bisFilled\b/, 'the old name is gone');
   assert.match(comments(READER), /DAYS-01 \(2026-12-07\): exported — a row that holds a record, the days' entries' test too \(src\/lib\/stopDays\.ts\); isFilled, the reader's own, until then/);
-  assert.match(code(WORDS), /import \{ liveRowFilled, type LiveStop, type LiveStopRow \} from '\.\/liveStops';/);
+  assert.match(code(WORDS), /import \{ liveDayItemsOf, liveRowFilled, type LiveStop, type LiveStopCost, type LiveStopRow \} from '\.\/liveStops';/); // DAYCOST-01 (2026-12-07): with the day's items and the cost's type; liveRowFilled, LiveStop and LiveStopRow alone until then
   assert.equal(stop.filled, rows.filter(liveRowFilled).length + stop.costs.filter((cost) => liveRowFilled(cost.row)).length, 'the stop’s filled count reads the same test');
   assert.equal(stop.filled, 9, 'five day rows and four cost rows');
 });
 
-test('E4 a stop with no day row that holds a record gives no entry and asks for nothing — the POST’s 409', async () => {
+test('E4 a stop with no row that holds a record — no day row, and no cost row (DAYCOST-01, 2026-12-07) — gives no entry and asks for nothing — the POST’s 409', async () => {
   const bare = onlyStop(await liveOf([
-    { ...STAY, record: { outcome: 'done', cents: 36000, notes: 'a stay is a cost row' } },
+    STAY, // DAYCOST-01 (2026-12-07): the stay holds no record — a cost row's record is an entry on its day now (dayCost01.test.ts); { ...STAY, record: { outcome: 'done', cents: 36000, notes: 'a stay is a cost row' } } until then
     { id: 'market-bare', kind: 'Market', account: '9500', day: D2, start: '12:00', minutes: 60, dollars: 8 },
     { id: 'tips-bare', kind: 'Tip Jar', account: '9960', day: D3, start: null, minutes: null, dollars: 2 },
     { id: 'dinner-bare', kind: 'Dinner', account: '9500', day: D5, start: '18:00', minutes: 120, dollars: 15 },
@@ -232,26 +253,32 @@ test('E5 stopDays.ts is pure — no client, no database, no clock, no env, no ne
 test('A1 nothing published: every day with an entry is asked for, and every week holding one — weeks of seven days from the first', async () => {
   const stop = await theStop();
   assert.deepEqual(stop.weeks, [{ n: 1, first: '2027-03-04', last: '2027-03-10' }, { n: 2, first: '2027-03-11', last: '2027-03-12' }]);
-  assert.deepEqual(daysAskOf(stop, [], []), FULL_ASK);
+  assert.deepEqual(daysAskOf(stop, [], []), { dates: [D1, D2, D3, D4], weeks: [1, 2] }); // DAYCOST-01 (2026-12-07): and the 5th, whose ferry and pass went; FULL_ASK until then
 });
 
+/** DAYCOST-01 (2026-12-07): a made-up paragraph for the 5th, which holds entries now — its ferry's and its pass's. */
+const D2_STORY: DayStory = { date: D2, story: 'Two boats and a reef pass, all before eight.' };
+
+// DAYCOST-01 (2026-12-07): the 5th holds entries now — asked while untold, and told with D2_STORY where every day is told; the 12th, which holds
+// none, is the told day that asks nothing of its own (the 5th until then).
 test('A2 a published day is never asked again, and a week with its title is not asked; nothing left to ask is the POST’s 409', async () => {
   const stop = await theStop();
-  assert.deepEqual(daysAskOf(stop, [STORIES[0]], []), { dates: [D3, D4], weeks: [1, 2] }, 'the 4th told: the rest, and both weeks');
-  assert.deepEqual(daysAskOf(stop, STORIES, []), { dates: [], weeks: [1, 2] }, 'every day told: only the weeks, which hold told days');
-  assert.deepEqual(daysAskOf(stop, [STORIES[0], STORIES[1]], [TITLES[0]]), { dates: [D4], weeks: [2] });
-  assert.deepEqual(daysAskOf(stop, [STORIES[2]], [TITLES[1]]), { dates: [D1, D3], weeks: [1] });
-  assert.deepEqual(daysAskOf(stop, STORIES, TITLES), { dates: [], weeks: [] }, 'nothing to ask');
-  assert.deepEqual(daysAskOf(stop, [{ date: D2, story: 'A paragraph for a day that holds no entry now.' }], []), FULL_ASK, 'a told day that holds no entry asks nothing of its own, and its week is asked already');
+  assert.deepEqual(daysAskOf(stop, [STORIES[0]], []), { dates: [D2, D3, D4], weeks: [1, 2] }, 'the 4th told: the rest, and both weeks');
+  assert.deepEqual(daysAskOf(stop, [...STORIES, D2_STORY], []), { dates: [], weeks: [1, 2] }, 'every day told: only the weeks, which hold told days');
+  assert.deepEqual(daysAskOf(stop, [STORIES[0], STORIES[1]], [TITLES[0]]), { dates: [D2, D4], weeks: [2] });
+  assert.deepEqual(daysAskOf(stop, [STORIES[2]], [TITLES[1]]), { dates: [D1, D2, D3], weeks: [1] });
+  assert.deepEqual(daysAskOf(stop, [...STORIES, D2_STORY], TITLES), { dates: [], weeks: [] }, 'nothing to ask');
+  assert.deepEqual(daysAskOf(stop, [{ date: D5, story: 'A paragraph for a day that holds no entry now.' }], []), { dates: [D1, D2, D3, D4], weeks: [1, 2] }, 'a told day that holds no entry asks nothing of its own, and its week is asked already');
 });
 
 test('A3 a week is asked only with no published title and a day in it that is told or asked for', async () => {
   const quiet = onlyStop(await liveOf(PLANS.filter((plan) => plan !== SUPPER), TODAY));
   assert.deepEqual(quiet.weeks, [{ n: 1, first: '2027-03-04', last: '2027-03-10' }, { n: 2, first: '2027-03-11', last: '2027-03-12' }]);
-  assert.deepEqual(daysAskOf(quiet, [], []), { dates: [D1, D3], weeks: [1] }, 'week 2 holds no entry and nothing told: no title asked');
-  assert.deepEqual(daysAskOf(quiet, [{ date: D5, story: 'A paragraph the owner wrote for the 12th.' }], []), { dates: [D1, D3], weeks: [1, 2] }, 'a told day in week 2: its title is asked');
-  assert.deepEqual(daysAskOf(quiet, [{ date: D5, story: 'A paragraph the owner wrote for the 12th.' }], [TITLES[1]]), { dates: [D1, D3], weeks: [1] }, 'titled: not asked');
-  assert.deepEqual(daysAskOf(quiet, [STORIES[0], STORIES[1]], [TITLES[0]]), { dates: [], weeks: [] });
+  // DAYCOST-01 (2026-12-07): the 5th, whose ferry and pass went, is asked too, and told with D2_STORY where nothing is left; [D1, D3] until then
+  assert.deepEqual(daysAskOf(quiet, [], []), { dates: [D1, D2, D3], weeks: [1] }, 'week 2 holds no entry and nothing told: no title asked');
+  assert.deepEqual(daysAskOf(quiet, [{ date: D5, story: 'A paragraph the owner wrote for the 12th.' }], []), { dates: [D1, D2, D3], weeks: [1, 2] }, 'a told day in week 2: its title is asked');
+  assert.deepEqual(daysAskOf(quiet, [{ date: D5, story: 'A paragraph the owner wrote for the 12th.' }], [TITLES[1]]), { dates: [D1, D2, D3], weeks: [1] }, 'titled: not asked');
+  assert.deepEqual(daysAskOf(quiet, [STORIES[0], D2_STORY, STORIES[1]], [TITLES[0]]), { dates: [], weeks: [] });
 });
 
 // ── P · THE PROMPT ───────────────────────────────────────────────────────────
@@ -314,6 +341,27 @@ test('P3 the user message: the place, the dates, both ask lines ("none" when emp
     'WHY: closest bowl to the ferry',
     'NOTES: Slow morning',
     'WHAT: Planned the week',
+    '',
+    '3. Thu Mar 4 · Stay · Harbor Hostel · 3pm · Harbor Hostel',
+    'WENT: went',
+    'WHY: a bunk by the harbor wall',
+    `NOTES: ${COST_SAID[2]}`,
+    `WHAT: ${COST_SAID[3]}`,
+  ].join('\n');
+  // DAYCOST-01 (2026-12-07): the 4th's third entry, its stay, and the 5th's block — its ferry and its pass; the 4th's two, and no block for the 5th, until then
+  const D2_BLOCK = [
+    '2027-03-05 · Fri Mar 5 · Week 1',
+    '1. Fri Mar 5 · Ground transport · Ferry · 8am · Gull Ferries',
+    'WENT: went',
+    'WHY: to the north cove',
+    `NOTES: ${COST_SAID[4]}`,
+    'WHAT: (none)',
+    '',
+    '2. Fri Mar 5 · Reef Pass · Reef Pass · 8am · Reef Desk',
+    'WENT: went',
+    'WHY: three mornings on the reef',
+    `NOTES: ${COST_SAID[5]}`,
+    'WHAT: (none)',
   ].join('\n');
   const D3_BLOCK = [
     '2027-03-06 · Sat Mar 6 · Week 1',
@@ -339,13 +387,13 @@ test('P3 the user message: the place, the dates, both ask lines ("none" when emp
   ].join('\n');
   const head = (dates: string, weeks: string): string => ['Place: Port Lark, Gull Coast', 'Dates: Mar 4–13, 2027', `Paragraphs for: ${dates}`, `Titles for weeks: ${weeks}`, ''].join('\n');
   const entries = daysEntriesOf(stop);
-  assert.equal(daysUserMessage(stop, FULL_ASK, entries), `${head('2027-03-04, 2027-03-06, 2027-03-11', '1, 2')}\n${[D1_BLOCK, D3_BLOCK, D4_BLOCK].join('\n\n')}`);
+  assert.equal(daysUserMessage(stop, FULL_ASK, entries), `${head('2027-03-04, 2027-03-06, 2027-03-11', '1, 2')}\n${[D1_BLOCK, D2_BLOCK, D3_BLOCK, D4_BLOCK].join('\n\n')}`);
   const weekOne = daysUserMessage(stop, { dates: [D4], weeks: [1] }, entries);
-  assert.equal(weekOne, `${head('2027-03-11', '1')}\n${[D1_BLOCK, D3_BLOCK, D4_BLOCK].join('\n\n')}`, 'an asked week brings its days’ entries, told or not');
-  assert.equal(daysUserMessage(stop, { dates: [D1, D3], weeks: [1] }, entries), `${head('2027-03-04, 2027-03-06', '1')}\n${[D1_BLOCK, D3_BLOCK].join('\n\n')}`, 'a day both asked and in an asked week, once');
+  assert.equal(weekOne, `${head('2027-03-11', '1')}\n${[D1_BLOCK, D2_BLOCK, D3_BLOCK, D4_BLOCK].join('\n\n')}`, 'an asked week brings its days’ entries, told or not');
+  assert.equal(daysUserMessage(stop, { dates: [D1, D3], weeks: [1] }, entries), `${head('2027-03-04, 2027-03-06', '1')}\n${[D1_BLOCK, D2_BLOCK, D3_BLOCK].join('\n\n')}`, 'a day both asked and in an asked week, once');
   assert.equal(daysUserMessage(stop, { dates: [], weeks: [2] }, entries), `${head('none', '2')}\n${D4_BLOCK}`, 'no day asked: "none"');
   assert.equal(daysUserMessage(stop, { dates: [D3], weeks: [] }, entries), `${head('2027-03-06', 'none')}\n${D3_BLOCK}`, 'no week asked: "none"');
-  assert.equal(count(weekOne, 'Week 1\n'), 2, 'each day once');
+  assert.equal(count(weekOne, 'Week 1\n'), 3, 'each day once'); // DAYCOST-01 (2026-12-07): the 4th, the 5th and the 6th; 2 until then
   assert.deepEqual([titlePlace(stop.place), liveDatesWords(stop), dayLabel(D4)], ['Port Lark, Gull Coast', 'Mar 4–13, 2027', 'Thu Mar 11']);
   assert.throws(() => daysUserMessage(stop, { dates: ['2027-04-01'], weeks: [] }, [{ date: '2027-04-01', entries: [ENTRIES[0].entries[0]] }]), /stopDays: 2027-04-01 is in no week of the stop/, 'a day in no week is refused by name');
 });
