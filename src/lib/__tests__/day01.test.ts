@@ -243,7 +243,7 @@ test('a day opens whole from the grid, and no total renders without its coverage
   assert.match(grid, /onClick=\{onDayClick \? \(\) => onDayClick\(dateToKey\(date\)\) : undefined\}/);
 
   const hub = code(HUB);
-  assert.match(hub, /onDayClick=\{\(dateKey\) => setOpenDay\(dateKey\)\}/);
+  assert.match(hub, /onDayClick=\{\(dateKey\) => \{ setOpenDay\(dateKey\); onPickDay\?\.\(dateKey\); \}\}/); // DAYS-02 (2026-12-07): the day opens whole, and its key goes to onPickDay too — `onDayClick=\{\(dateKey\) => setOpenDay\(dateKey\)\}` until then
   assert.match(hub, /<DayView/);
   // The panel reads the SAME merged list the grid draws — it cannot show a
   // different day from the grid it opened from.

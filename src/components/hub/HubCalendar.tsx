@@ -141,9 +141,9 @@ interface HubCalendarProps {
   /** Opens the home register/login modal — used by the demo's sign-up button. */
   onRequireAuth?: () => void;
   /** CAL-FILL (2026-12-04): from sm, fill the parent's height — the root is a column as tall as its parent, and the grid (CalendarGrid's `fillRoom`) takes what the failure line above it leaves. Only /calendar passes it, its room the window's height; the cockpit's mount passes nothing and draws as it did. */
-  fillRoom?: boolean;
+  fillRoom?: boolean; onPickDay?: (date: string) => void; // DAYS-02 (2026-12-07): onPickDay, beside it — told the day the calendar picks (an event's start date, read as the day view reads one, or a day's key) for /calendar's day card (src/components/hub/CalendarDayStory.tsx); only /calendar passes it, the cockpit's mount passes nothing and draws as it did. On this line, so no line the registry cites moves.
 }
-export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false }: HubCalendarProps = {}) {
+export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = false, onPickDay }: HubCalendarProps = {}) {
   const isDemo = !!demoEvents;
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -275,7 +275,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
   //    (2026-12-03): a live project block opened its HubEventCard here; the blocks
   //    left the calendar with it, so every tile opens the panel. ──
   const handleEventClick = (event: GridEvent) => {
-    setDetailEvent(drillOf(event));
+    setDetailEvent(drillOf(event)); onPickDay?.((event.startDate || '').slice(0, 10)); // DAYS-02 (2026-12-07): the event's day is the day card's
   };
 
   /** One merged-grid row → the panel's input. Pure; it reads no route. CAL-TWO (2026-12-03): handed no task costs and no routine lines — a Time tile is one row of the sheet. */
@@ -318,7 +318,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
         onRangeChange={(from, to) => setRange({ from, to })}
         /* DAY-01: a day opens whole. The month cell already wore cursor-pointer
            with nothing behind it; this is the click it advertised. */
-        onDayClick={(dateKey) => setOpenDay(dateKey)}
+        onDayClick={(dateKey) => { setOpenDay(dateKey); onPickDay?.(dateKey); }} /* DAYS-02 (2026-12-07): the day opened is the day card's — `(dateKey) => setOpenDay(dateKey)` until then */
         flush={true}
         fillRoom={fillRoom}
         monthStops={true}

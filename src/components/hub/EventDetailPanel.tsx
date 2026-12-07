@@ -94,7 +94,7 @@ const KIND_DOT: Record<string, string> = {
 };
 
 const NONE = '—';
-const labelClass = 'text-text-faint uppercase tracking-wide text-xs font-mono';
+export const labelClass = 'text-text-faint uppercase tracking-wide text-xs font-mono';
 
 /** The state's colour. NOT LINKED is not an error — it is an honest unknown. */
 const STATE_CLASS: Record<string, string> = {

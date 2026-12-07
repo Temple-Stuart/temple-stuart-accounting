@@ -15,7 +15,7 @@ import { code } from '../sourceText';
 
 test('/calendar mounts the SAME grid — bare but for one display prop, fillRoom (CAL-FILL, 2026-12-04: bare until then) — nothing only ModuleLauncher could supply', () => {
   const page = code('src/app/calendar/page.tsx');
-  assert.match(page, /<HubCalendar fillRoom \/>/, 'the same component, with one display prop and no data'); // CAL-FILL (2026-12-04): <HubCalendar /> until then
+  assert.match(page, /<HubCalendar fillRoom onPickDay=\{setPicked\} \/>/, 'the same component, with one display prop, one callback and no data'); // DAYS-02 (2026-12-07): the page hands the grid onPickDay — a callback, not data: the grid tells the page the day it picks, for the day card — `<HubCalendar fillRoom \/>` until then // CAL-FILL (2026-12-04): <HubCalendar /> until then
   assert.match(page, /<AppLayout page wide>/, 'it wears the one shell, as wide as the window'); // CAL-FILL (2026-12-04): TIMEWIDE-01's `wide`, /calendar the second page to pass it — <AppLayout page> until then
   // CAL-OPEN-01: no opener — the page names no tool and explains nothing; the
   // registry names it on the rail and the sheet.

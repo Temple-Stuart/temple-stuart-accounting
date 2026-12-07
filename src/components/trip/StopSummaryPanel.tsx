@@ -37,8 +37,8 @@ export const PANEL_KINDS = ['why', 'focus', 'life'] as const satisfies readonly 
 const LABELS: Readonly<Record<SummaryKind, string>> = { why: LIVE_SUMMARY_WHY_LABEL, focus: LIVE_FOCUS_LABEL, life: LIVE_LIFE_LABEL };
 
 /** Every request the panel makes: no redirect followed — a visitor's redirect stays a redirect — and the page's own cookies. */
-const SAME = { redirect: 'manual', credentials: 'same-origin' } as const;
-const JSON_BODY = { 'Content-Type': 'application/json' } as const;
+export const SAME = { redirect: 'manual', credentials: 'same-origin' } as const;
+export const JSON_BODY = { 'Content-Type': 'application/json' } as const;
 
 export const summaryReadUrl = (stopId: string): string => `${SUMMARY_ROUTE}?stop=${encodeURIComponent(stopId)}`;
 export const summaryReadInit: RequestInit = { ...SAME };
@@ -116,7 +116,7 @@ export interface PanelRow {
 export type PanelRows = Readonly<Record<SummaryKind, PanelRow>>;
 
 /** An instant as the route answers it — a string Date.parse reads (SUMMARY-03, 2026-12-07); one that cannot be read refuses the answer. */
-const readableAt = (at: unknown): at is string => typeof at === 'string' && Number.isFinite(Date.parse(at));
+export const readableAt = (at: unknown): at is string => typeof at === 'string' && Number.isFinite(Date.parse(at));
 /** A draft as the route answers it — or undefined when the answer does not hold one, or its instant cannot be read. */
 function draftOf(value: unknown): NonNullable<PanelRow['draft']> | undefined {
   if (!isRecord(value)) return undefined;
@@ -180,7 +180,7 @@ const NOTHING_SAID: Said = { why: null, focus: null, life: null };
 const boxOf = (draft: PanelRow['draft']): Box | null => (draft === null ? null : { title: draft.title, text: draft.text });
 
 /** An instant newestBox weighs: Date.parse's. One that cannot be read is refused by name, never weighed. */
-const instantOf = (at: string): number => {
+export const instantOf = (at: string): number => {
   const ms = Date.parse(at);
   if (!Number.isFinite(ms)) throw new Error(`newestBox: the instant ${JSON.stringify(at)} cannot be read`);
   return ms;

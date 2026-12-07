@@ -534,7 +534,7 @@ test('G1 the gate, copied from the stop-summary route byte for byte, opens every
     'return { ok: true, user, userEmail };',
   ], 'ownerOf');
   const opening = (name: 'GET' | 'POST' | 'PATCH'): string[] => name === 'GET'
-    ? ['const owner = await ownerOf();', 'if (!owner.ok) return owner.response;', "const stop = await liveStopOf(request.nextUrl.searchParams.get('stop'));", 'if (stop === null) return notFound();']
+    ? ['const owner = await ownerOf();', 'if (!owner.ok) return owner.response;', 'const stop = await askedStopOf(request.nextUrl.searchParams);', 'if (stop === null) return notFound();'] // DAYS-02 (2026-12-07): GET's stop is asked by exactly one of ?stop and ?day (askedStopOf) — `liveStopOf(request.nextUrl.searchParams.get('stop'))` until then
     : ['const owner = await ownerOf();', 'if (!owner.ok) return owner.response;', 'const body = await bodyOf(request);', 'if (body === null) return notFound();', 'const stop = await liveStopOf(body.stop);', 'if (stop === null) return notFound();'];
   for (const name of ['GET', 'POST', 'PATCH'] as const) {
     const handler = handlerOf(route, name);
@@ -602,7 +602,7 @@ test('G3 every query of trip_stop_days names user_id = user.id — six, each rea
   for (const call of calls.filter((c) => c.op !== 'findFirst')) assert.ok(call.text.includes('where: { user_id_stop_id: { user_id: user.id, stop_id: stop.id } }'), `${call.op}: the unique key, the caller’s`);
   for (const call of calls.filter((c) => c.op === 'upsert')) assert.match(call.text, /create: \{ user_id: user\.id, stop_id: stop\.id/, 'made for the caller');
   assert.equal(count(route, 'prisma.'), 7, 'the users read and the six above');
-  assert.equal(count(route, 'readLiveStops(prisma, adminUserId(), new Date())'), 1, 'the stops are the owner’s alone');
+  assert.equal(count(route, 'readLiveStops(prisma, adminUserId(), new Date())'), 2, 'the stops are the owner’s alone — liveStopOf’s read and GET by day’s'); // DAYS-02 (2026-12-07): GET by day reads the stops as liveStopOf reads them (liveStopOnDay) — 1 until then
 });
 
 test('G4 PATCH: every date and every week held to the stop read now, nothing else taken from the body, no draft needed — then the row found or made, both lists empty clearing it — then its one audit row', () => {
@@ -874,6 +874,9 @@ test('X3 operations_stop_places_published stands only in PLACES-01’s migration
   assert.equal(comments(MIGRATION).includes(OLD_VALUE), false, 'its notes name it nowhere');
 });
 
+// DAYS-02 (2026-12-07): the calendar's day card (src/components/hub/CalendarDayStory.tsx) reads, writes and publishes the days through
+// the route — GET ?day= — and names neither the table nor the days' words, so X4 holds as it stands. The page that reads the published
+// words is DAYS-03 now (the stop page's calendar).
 test('X4 no page reads the new table yet (DAYS-02): outside the tests, the route alone queries trip_stop_days and imports the days’ words', () => {
   const files = filesUnder('src').filter((file) => /\.(ts|tsx)$/.test(file) && !isTest(file));
   assert.deepEqual(files.filter((file) => code(file).includes('trip_stop_days')), [ROUTE]);
