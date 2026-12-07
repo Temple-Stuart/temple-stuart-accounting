@@ -33,7 +33,7 @@ import { liveStopCardsOf, type LiveStopCard } from '../liveStopCards';
 import { NOT_IN_LOG, liveStopCostRows } from '../tripPostWords'; // HOME-LIVE-02 (2026-12-06): STOP_COST_LABELS left: no live line reads the typed labels now
 import { JOIN as PAGE_JOIN, TILE_LABELS, spreadWords } from '../tripPostPageWords';
 import { JOIN, LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL } from '../wasHereWords'; // HOME-LIVE-02 (2026-12-06): the whole stop's label, for the live lines
-import { LIVE_NOTHING_PICKED, liveCostWords, liveRowNameWords, liveRowWhenWords, liveShareWords, liveStopsAround, liveTotalWords } from '../liveStopWords'; // HOME-LIVE-02 (2026-12-06): the page's cost rows and total, for C7; liveTileWords left with the four figures
+import { liveCostWords, liveShareWords, liveStopsAround, liveTotalWords } from '../liveStopWords'; // DAYS-03 (2026-12-07): LIVE_NOTHING_PICKED, liveRowNameWords and liveRowWhenWords — N1's card, its name line and its when-line — left with the row cards // HOME-LIVE-02 (2026-12-06): the page's cost rows and total, for C7; liveTileWords left with the four figures
 import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
 import LiveStopView from '@/components/trip/LiveStopView';
@@ -96,7 +96,7 @@ const NAMED = liveOf([
 
 const cardOf = (answer: LiveStopsAnswer): LiveStopCard => only(liveStopCardsOf(answer.stops, {}), 'card');
 /** A live stop's page as the route draws its body. */
-const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 
 /** The ten, in the order a card holds them (HOME-LIVE-02, 2026-12-06 — the sixteen until then). */
 const TEN = ['id', 'number', 'place', 'from', 'to', 'state', 'budgetCents', 'spentCents', 'costs', 'image'];
@@ -170,7 +170,7 @@ test('C6 the three words are typed once — in the trip log’s words leaf, keye
   assert.deepEqual(srcFiles().filter((file) => code(file).includes("'Part paid'")), [LOG_WORDS], '"Part paid": once in src');
   const live = code(LIVE_WORDS);
   assert.doesNotMatch(live, /\bBUDGET_WORD\b/, 'BUDGET_WORD is gone');
-  assert.match(live, /^import \{ LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace \} from '\.\/wasHereWords';$/m, 'the live words read them from the leaf');
+  assert.match(live, /^import \{ LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace \} from '\.\/wasHereWords';\s*$/m, 'the live words read them from the leaf'); // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left the import with the row cards' foot, its one reader there — /^import \{ LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, … \} from '\.\/wasHereWords';$/m until then
   assert.match(live, /^const SAID_WORDS: SameKeys<keyof typeof LIVE_FIGURE_SAID_WORDS, LiveStopFigureSaid> extends true \? Readonly<Record<LiveStopFigureSaid, string>> : never = LIVE_FIGURE_SAID_WORDS;$/m, 'where they are read, the type pass holds their keys equal to the reader’s, both ways');
   const post = code(POST_WORDS);
   assert.match(post, /^import \{ LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, stayWords, stopWords, tripOrder \} from '\.\/wasHereWords';$/m, 'the card’s lines read the whole stop’s label and the mark from the leaf');
@@ -259,32 +259,23 @@ test('S2 the total after the stop’s own parts: the costs card draws the total 
 
 // ── N · A DAY CARD'S NAME ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('N1 a day row’s name: its vendor; with none, "Nothing picked yet" only while the row holds no record — planned or not recorded; none once it went or was skipped, and its card draws no h3 — its when-line and its foot as they were', async () => {
+test('N1 a day row’s name line is gone with the cards (DAYS-03, 2026-12-07): no card, no h3, no "Nothing picked yet" on the page, and the words that made it are gone; the rows are as the sheet holds them, and the one marked went with a vendor is a chip. Until then: its vendor; with none, "Nothing picked yet" only while the row held no record — planned or not recorded; none once it went or was skipped, and its card drew no h3', async () => {
   const answer = await NAMED;
   const rows = onlyStop(answer).days.flatMap((day) => day.rows);
   const row = (kind: string): LiveStopRow => only(rows.filter((r) => r.kind === kind), kind);
   const KINDS = ['Sea Swim', 'Cliff Walk', 'Lunch', 'Kayak', 'Night Market'];
-  assert.deepEqual(KINDS.map((kind) => [kind, row(kind).went, row(kind).vendor, liveRowNameWords(row(kind))]), [
-    ['Sea Swim', WENT_WORD, null, null],
-    ['Cliff Walk', SKIPPED_WORD, null, null],
-    ['Lunch', WENT_WORD, 'Blue Gull Noodles', 'Blue Gull Noodles'],
-    ['Kayak', NOT_RECORDED_WORDS, null, LIVE_NOTHING_PICKED],
-    ['Night Market', PLANNED_WORD, null, LIVE_NOTHING_PICKED],
-  ]);
+  assert.deepEqual(KINDS.map((kind) => [kind, row(kind).went, row(kind).vendor]), [
+    ['Sea Swim', WENT_WORD, null],
+    ['Cliff Walk', SKIPPED_WORD, null],
+    ['Lunch', WENT_WORD, 'Blue Gull Noodles'],
+    ['Kayak', NOT_RECORDED_WORDS, null],
+    ['Night Market', PLANNED_WORD, null],
+  ]); // DAYS-03 (2026-12-07): and each row's name line — null, null, 'Blue Gull Noodles', LIVE_NOTHING_PICKED, LIVE_NOTHING_PICKED — until then
   const markup = markupOf(answer);
-  const articles = [...markup.matchAll(/<article class="ts-live-stop" data-live-row="\d+">([\s\S]*?)<\/article>/g)].map((m) => m[1]);
-  const card = (kind: string): string => only(articles.filter((a) => a.includes(`<span>${esc(liveRowWhenWords(row(kind)))}</span>`)), `card of ${kind}`);
-  const partsOf = (html: string): string[] => [...html.matchAll(/<(p|h3) class="([^"]+)"/g)].map((m) => m[2]);
-  const namesOf = (html: string): string[] => [...html.matchAll(/<h3 class="ts-live-stop__name">([^<]*)<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(KINDS.map((kind) => [kind, partsOf(card(kind)), namesOf(card(kind))]), [
-    ['Sea Swim', ['ts-live-stop__when', 'ts-live-stop__foot'], []],
-    ['Cliff Walk', ['ts-live-stop__when', 'ts-live-stop__foot'], []],
-    ['Lunch', ['ts-live-stop__when', 'ts-live-stop__name', 'ts-live-stop__foot'], ['Blue Gull Noodles']],
-    ['Kayak', ['ts-live-stop__when', 'ts-live-stop__name', 'ts-live-stop__foot'], [LIVE_NOTHING_PICKED]],
-    ['Night Market', ['ts-live-stop__when', 'ts-live-stop__name', 'ts-live-stop__foot'], [LIVE_NOTHING_PICKED]],
-  ]);
-  assert.match(card('Sea Swim'), /<span class="ts-live-stop__state ts-live-stop__state--went">/, 'a went row keeps its state chip');
-  assert.equal(count(code(VIEW), '{nameLine !== null && <h3 className="ts-live-stop__name">{nameLine}</h3>}'), 1, 'the view draws the h3 only when there is a name');
+  assert.deepEqual([count(markup, '<article'), count(markup, '<h3'), count(markup, 'ts-live-stop'), count(markup, 'Nothing picked yet')], [0, 0, 0, 0], 'no card, no name line, no "Nothing picked yet"'); // DAYS-03 (2026-12-07): each card's parts and its h3 — the when-line, the name only when it had one, the foot — until then
+  assert.deepEqual([...markup.matchAll(/<span class="ts-post-chip__kind">([^<]*)<\/span><span>([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]), [['Lunch', 'Blue Gull Noodles']], 'the one row marked went with a vendor is a chip, under its part of the day');
+  assert.doesNotMatch(code(LIVE_WORDS), /\bliveRowNameWords\b|\bLIVE_NOTHING_PICKED\b/, 'the name line’s words are gone');
+  assert.doesNotMatch(code(VIEW), /nameLine|ts-live-stop__name|<h3/, 'and the view draws no name line'); // DAYS-03 (2026-12-07): count(code(VIEW), '{nameLine !== null && <h3 className="ts-live-stop__name">{nameLine}</h3>}') === 1 until then
 });
 
 // ── K · THE LIVE BLOCK'S RULES ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -301,20 +292,19 @@ const PORT_RULES = [
   '.ts-post-split__sum { font-family: var(--font-mono); font-size: 12px; color: var(--ts-fs-ink-muted); white-space: nowrap; }',
 ];
 
-test('K1 the live block: the when-line wraps and the state chip keeps to one line — each in place, byte for byte — and two rules after the said label’s: the total’s margin behind the page’s root class, the spent line a block; the block’s header names both; the port’s rules stand', () => {
+test('K1 the live block: the when-line’s, the state chip’s and the said label’s rules are gone with the cards (DAYS-03, 2026-12-07) — and the two rules that followed the said label’s, the total’s margin behind the page’s root class and the spent line a block, now open the block, right after its header; then the owner’s panel’s thirteen, then the pick’s (the foot’s until then); the block’s header names both; the port’s rules stand', () => {
   const lines = whole(GLOBALS).split('\n');
-  const when = lines.indexOf(WHEN_RULE);
-  assert.ok(when > 0, 'the when-line’s rule');
-  assert.deepEqual(lines.slice(when - 1, when + 2), ['.ts-live-stop:last-child { padding-bottom: 4px; }', WHEN_RULE, STATE_RULE], 'the when-line’s rule and the chip’s, where they stood');
-  assert.ok(lines[when + 2].startsWith('.ts-live-stop__state--went { '), 'then the went chip’s, as it stood');
-  const label = lines.indexOf(SAID_LABEL_RULE);
-  assert.ok(label > when, 'the said label’s rule');
-  assert.deepEqual(lines.slice(label + 1, label + 3), [TOTAL_RULE, SPENT_RULE], 'the two new rules, right after the said label’s');
-  assert.deepEqual(lines.slice(label + 3, label + 16).map((line) => line.split(' {')[0]), ['.ts-live .ts-live-summary', '.ts-live .ts-live-summary__note', '.ts-live .ts-live-summary__row', '.ts-live .ts-live-summary__label', '.ts-live .ts-live-summary__sums', '.ts-live .ts-live-summary__state', '.ts-live .ts-live-summary__box', '.ts-live .ts-live-summary__box--text', '.ts-live .ts-live-summary__buttons', '.ts-live .ts-live-summary__button', '.ts-live .ts-live-summary__button--primary', '.ts-live .ts-live-summary__button:disabled', '.ts-live .ts-live-summary__said'], 'then the owner’s panel’s thirteen'); // FOCUS-01 (2026-12-06): the stop's two cards' rules stand after the spent line's // SUMMARY-02 (2026-12-06): the owner's panel's thirteen stand where FOCUS-01's five stood — '.ts-live .ts-live-said-entry', '…__when', '…__text', '.ts-live .ts-live-said-more', '… > summary', 'then FOCUS-01’s five', until then
-  assert.ok(lines[label + 16].startsWith('.ts-live-stop__foot { '), 'then the foot’s, as it stood'); // FOCUS-01 (2026-12-06): label + 8; label + 3 until then // SUMMARY-02 (2026-12-06): label + 16; label + 8 until then
+  for (const gone of [WHEN_RULE, STATE_RULE, SAID_LABEL_RULE]) assert.equal(lines.indexOf(gone), -1, `gone: ${gone.split(' {')[0]}`); // DAYS-03 (2026-12-07): the when-line's and the chip's rules stood after the card's last-child rule, and the went chip's after them, until then
+  const total = lines.indexOf(TOTAL_RULE);
+  assert.ok(total > 0, 'the total’s margin');
+  assert.ok(lines[total - 1].includes('DAYS-03 (2026-12-07): the row cards left the days') && lines[total - 1].endsWith('*/'), 'right after the block’s header, which closes on DAYS-03’s sentence'); // DAYS-03 (2026-12-07): right after the said label's rule until then
+  assert.deepEqual(lines.slice(total, total + 2), [TOTAL_RULE, SPENT_RULE], 'the two rules, together');
+  assert.deepEqual(lines.slice(total + 2, total + 15).map((line) => line.split(' {')[0]), ['.ts-live .ts-live-summary', '.ts-live .ts-live-summary__note', '.ts-live .ts-live-summary__row', '.ts-live .ts-live-summary__label', '.ts-live .ts-live-summary__sums', '.ts-live .ts-live-summary__state', '.ts-live .ts-live-summary__box', '.ts-live .ts-live-summary__box--text', '.ts-live .ts-live-summary__buttons', '.ts-live .ts-live-summary__button', '.ts-live .ts-live-summary__button--primary', '.ts-live .ts-live-summary__button:disabled', '.ts-live .ts-live-summary__said'], 'then the owner’s panel’s thirteen'); // SUMMARY-02 (2026-12-06): the owner's panel's thirteen stand where FOCUS-01's five stood
+  assert.ok(lines[total + 15].startsWith('.ts-live-pick { '), 'then the pick’s'); // DAYS-03 (2026-12-07): the foot's — '.ts-live-stop__foot { ' — until then, gone with the cards
   const css = code(GLOBALS);
-  for (const rule of [WHEN_RULE, STATE_RULE, TOTAL_RULE, SPENT_RULE, ...PORT_RULES]) assert.equal(count(css, rule), 1, rule);
-  for (const selector of ['.ts-live-stop__when {', '.ts-live-stop__state {', '.ts-live-split__spent', '+ .ts-post-total']) assert.equal(count(css, selector), 1, `${selector}: one rule`);
+  for (const rule of [TOTAL_RULE, SPENT_RULE, ...PORT_RULES]) assert.equal(count(css, rule), 1, rule);
+  for (const selector of ['.ts-live-split__spent', '+ .ts-post-total']) assert.equal(count(css, selector), 1, `${selector}: one rule`);
+  for (const selector of ['.ts-live-stop__when {', '.ts-live-stop__state {', '.ts-live-stop__said-label {']) assert.equal(count(css, selector), 0, `${selector}: no rule`); // DAYS-03 (2026-12-07): one rule each until then
   const header = comments(GLOBALS);
   assert.ok(header.includes('BLOG-LIVE-01b (Alex, 2026-12-06): and two for the costs:'), 'the block’s header');
   assert.ok(header.includes('(.ts-live .ts-post-cost--own + .ts-post-total —') && header.includes('(.ts-live .ts-live-split__spent)'), 'it names the two');

@@ -128,11 +128,11 @@ test('R1 each cost row carries what it paid, by the one function: its amount onc
   assert.deepEqual(srcFiles().filter((file) => /\bpaidOf\b/.test(code(file))), [], 'paidOf: no code names it');
 });
 
-test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — less the stay’s own WHY under the title (SUMMARY-02), and with what DAYBAR-01 draws set aside: every ink, and the day section’s title, its bar’s words and its key — and the recorded stop’s cost rows and total say what they said', async () => {
+test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — less the stay’s own WHY under the title (SUMMARY-02), and with what DAYBAR-01 draws set aside: every ink, and the day section’s title, its bar’s words and its key — and what DAYS-03 draws (2026-12-07): the days section and the word on its tab; and the recorded stop’s cost rows and total say what they said', async () => {
   let putBack = 0;
   for (const [name, answer] of FIVE) {
     const a = await answer;
-    const page = renderToStaticMarkup(React.createElement(LiveStopView, { stop: a.stops[0], readAt: a.readAt, around: liveStopsAround(TYPED, a.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+    const page = renderToStaticMarkup(React.createElement(LiveStopView, { stop: a.stops[0], readAt: a.readAt, around: liveStopsAround(TYPED, a.stops, 0), image: null, summary: { why: null, focus: null, life: null }, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
     // SUMMARY-02 (2026-12-06): the line under the title is the stop's published why, and none is published here — main drew the stay's own WHY (stop.line) there. Put back where main drew it, the page is main's, byte for byte; `[sha(page), page.length]`, 'the page as main drew it', until then
     assert.equal(page.includes('ts-post__dek'), false, `${name}: no line under the title`);
     assert.equal(count(page, '</h1>'), 1, `${name}: one title`);
@@ -141,9 +141,10 @@ test('R2 the stop’s page reads none of it: over five made-up stops it draws, b
     if (line !== null) putBack += 1;
     const asMain = line === null ? page : `${head}</h1>${renderToStaticMarkup(React.createElement('p', { className: 'ts-post__dek' }, line))}${tail}`;
     // DAYBAR-01 (2026-12-07): the day section's title, its bar's words, its key and every ink follow the category now — set aside, each page is main's, byte for byte; whole, it is the page as DAYBAR-01 draws it. `[sha(asMain), asMain.length]`, PAGES_ON_MAIN[name], 'the page as main drew it, the stay's WHY put back', until then
-    const aside = daybarAside(asMain);
-    assert.deepEqual([sha(aside), aside.length], MAIN_ASIDE[name], `${name}: main's page, what DAYBAR-01 draws set aside`);
-    assert.deepEqual([sha(asMain), asMain.length], PAGES_DAYBAR[name], `${name}: the page as DAYBAR-01 draws it, the stay's WHY put back`);
+    // DAYS-03 (2026-12-07): the days section and the word on its tab are DAYS-03's — set aside too (daysAside), each page is main's, byte for byte; whole, it is the page as DAYS-03 draws it. `daybarAside(asMain)` against MAIN_ASIDE and the page against PAGES_DAYBAR, as DAYBAR-01 drew it, until then
+    const aside = daysAside(daybarAside(asMain));
+    assert.deepEqual([sha(aside), aside.length], MAIN_ASIDE[name], `${name}: main's page, what DAYBAR-01 and DAYS-03 draw set aside`);
+    assert.deepEqual([sha(asMain), asMain.length], PAGES_DAYS03[name], `${name}: the page as DAYS-03 draws it, the stay's WHY put back`);
   }
   assert.equal(putBack, 5, 'each of the five held a WHY of its stay, which the page no longer draws'); // SUMMARY-02 (2026-12-06)
   const stop = onlyStop(await RECORDED);
@@ -151,9 +152,9 @@ test('R2 the stop’s page reads none of it: over five made-up stops it draws, b
   assert.deepEqual(liveTotalWords(stop), { label: 'Budget for the whole stop', note: '12 places + 5 bookings · spent so far $805.77', amount: '$1,052.00' });
 });
 
-test('R3 the kept answer’s key is live-stops-5 (SUMMARY-02, 2026-12-06; live-stops-4 until then) — an answer kept under live-stops-3 holds no paidCents — and no code names live-stops-3', () => {
+test('R3 the kept answer’s key is live-stops-6 (DAYS-03, 2026-12-07; live-stops-5 until then, live-stops-4 before SUMMARY-02) — an answer kept under live-stops-3 holds no paidCents — and no code names live-stops-3', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-5';"), 1); // SUMMARY-02 (2026-12-06): 'live-stops-5' — the answer carries the published summaries; 'live-stops-4' until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-6';"), 1); // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): 'live-stops-5' — the answer carries the published summaries; 'live-stops-4' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("HOME-LIVE-02 (2026-12-06): 'live-stops-3' until a cost row gained what it paid; an answer kept under that key holds none."), 'the doc says why, dated');
   assert.deepEqual(srcFiles().filter((file) => code(file).includes('live-stops-3')), [], 'no code names live-stops-3');
@@ -364,16 +365,30 @@ const daybarAside = (page: string): string => {
   return inked(page.slice(0, at) + routine + page.slice(end));
 };
 /**
+ * DAYS-03 (2026-12-07): a page with what DAYS-03 draws set aside — the days section whole (its words, the typed post's own now; its days: the row
+ * cards gone, a chip a place marked went) and the word on the days' tab — so the rest of it can be held against main's.
+ */
+const daysAside = (page: string): string => {
+  const at = page.indexOf('<section id="live-journal"');
+  assert.ok(at > -1, 'the days section');
+  const end = page.indexOf('</section>', at) + '</section>'.length;
+  const tab = /(<a href="#live-journal"[^>]*>)[^<]*(<\/a>)/;
+  assert.match(page, tab, 'the days’ tab');
+  return (page.slice(0, at) + '<section id="live-journal"></section>' + page.slice(end)).replace(tab, '$1$2');
+};
+/**
  * DAYBAR-01 (2026-12-07): the five made-up stops' pages as main drew them, the stay's WHY put back, with what DAYBAR-01 draws set aside (daybarAside) —
  * sha-256 and length, worked out from main's own pages (cd53fc6a: each, with the WHY put back, the page main (60bc57b4) drew). Until
  * then the pages were held whole, as main (60bc57b4) drew them: coming ['5f939157dc3a3cbb184f887840dbf9b4743eea664dad79af75c02c23bffddab0',
  * 24358], recorded ['9aa045e9d1964b53273670b990c0e3cb98033292a60ffbcb447971133292c946', 26095], unpaid
  * ['4ed35f4e989788e8fa208fcc3a2ed1ae8fdb6c6680da88443442ea6d468d9a9d', 23045], noAmount
  * ['df6c78a4d5a75a9827806e7978a00955cc1095b144c0730fe84844ab2cc76c72', 22384], zero ['f6fab0f47dc2816cf41626e96304553ed40cc9bc41858d1ee4fb79f4f8084763', 23058].
+ * DAYS-03 (2026-12-07): with what DAYS-03 draws set aside too (daysAside) — worked out from main's own pages (da9d97a1), the WHY put back, and drawn
+ * the same on this branch. With DAYBAR-01's alone set aside, until then: { coming: ['d4612bd4acf000ebae008f7bfd1157c23f67409af134b9ba1d52f52dd9954431', 23595], recorded: ['7a9e2f3a0a2e993cddf601f245e2ce7f5f173a12a620d4dbe364594d9b28e566', 25324], unpaid: ['5e9763d48c75ee815463b1bd13fb3b8713441e70d988be410e6ffbc564d40291', 22297], noAmount: ['40229526c20cf9b431216b2e39c2e12450e243b4464d65d1522d2e0870433f6b', 21657], zero: ['0dbe19303d124c17b15cb6c20c97722abb887149a39f539d943170a0dbccbc53', 22315] };.
  */
-const MAIN_ASIDE: Readonly<Record<string, readonly [string, number]>> = { coming: ['d4612bd4acf000ebae008f7bfd1157c23f67409af134b9ba1d52f52dd9954431', 23595], recorded: ['7a9e2f3a0a2e993cddf601f245e2ce7f5f173a12a620d4dbe364594d9b28e566', 25324], unpaid: ['5e9763d48c75ee815463b1bd13fb3b8713441e70d988be410e6ffbc564d40291', 22297], noAmount: ['40229526c20cf9b431216b2e39c2e12450e243b4464d65d1522d2e0870433f6b', 21657], zero: ['0dbe19303d124c17b15cb6c20c97722abb887149a39f539d943170a0dbccbc53', 22315] };
-/** DAYBAR-01 (2026-12-07): the five pages as DAYBAR-01 draws them, the stay's WHY put back — sha-256 and length. */
-const PAGES_DAYBAR: Readonly<Record<string, readonly [string, number]>> = { coming: ['9eae1b5a96bbb1de029e1df18930e89f41b0b43557cf0d13c890b61cfc8fad6c', 24098], recorded: ['87b33fbfbf6efc35e98d42689060c3e85cd9e32ade7a95210ab049f7730fe300', 25835], unpaid: ['07f07648c2b9fcf445fe22d3d16530ad1b22532f8fc93e69f5298d838db739ba', 22782], noAmount: ['2a60cb6895b32e2f4749c0a77884b641ffe46dcfe6e2866e8cff340c9399c18e', 22124], zero: ['49b776c07a1305313efeecbe579c50a83516a0ac61dd0b4f5bd731839738792e', 22798] };
+const MAIN_ASIDE: Readonly<Record<string, readonly [string, number]>> = { coming: ['4c9932dbe56b26e9ab51e2f1257070c008e97cd9f2f9c9e3504cda91c247b14a', 11015], recorded: ['7f69e46a2178a375f9cdd4088a927f4cff4ab7cee96af5c7a4add4863069bb09', 12219], unpaid: ['5f150a45ed28bc4cf17540830f452514207584c3cdde6b4c06f1c976e88b0988', 11617], noAmount: ['ac43cb2ccc8bd4f5ede4c18df2651bae3f03254b8e1c79a92db353c3f376e271', 9077], zero: ['33ecad868c32e90f7029c405c85647d817c747236019c6c9f0298467c475fa00', 9735] };
+/** DAYS-03 (2026-12-07): the five pages as DAYS-03 draws them, the stay's WHY put back — sha-256 and length. PAGES_DAYBAR, the pages as DAYBAR-01 drew them, until then: { coming: ['9eae1b5a96bbb1de029e1df18930e89f41b0b43557cf0d13c890b61cfc8fad6c', 24098], recorded: ['87b33fbfbf6efc35e98d42689060c3e85cd9e32ade7a95210ab049f7730fe300', 25835], unpaid: ['07f07648c2b9fcf445fe22d3d16530ad1b22532f8fc93e69f5298d838db739ba', 22782], noAmount: ['2a60cb6895b32e2f4749c0a77884b641ffe46dcfe6e2866e8cff340c9399c18e', 22124], zero: ['49b776c07a1305313efeecbe579c50a83516a0ac61dd0b4f5bd731839738792e', 22798] };. */
+const PAGES_DAYS03: Readonly<Record<string, readonly [string, number]>> = { coming: ['a7fe6d0fb1e46d315a67c4e04f323f3b2c04b7b3decc0ad4363fe254b3aa4431', 16154], recorded: ['00f105060b6558b6a5a125cd80a11b9218d7940f92c99fc07d70e50b97999728', 17725], unpaid: ['f1b1ed9d789dfac07e543bde96084213acac8e4ad2a5a3932976394086102f8a', 17123], noAmount: ['26807cac5058b18f3e913fcc69d545dd9383a149a7ae549b0bd64c1da5919698', 14180], zero: ['0c79450c5e4bfc8663602bc67ac0eb3e3be9ccb72b30163d76fc6b3f9912759a', 14854] };
 
 /** The made-up typed card (Old Quay: the stay paid to a made-up vendor, ground transport not in the log, no flight in) as main (60bc57b4) drew it. */
 const TYPED_ON_MAIN = '<article class="ts-story-card" data-was-here="old-quay-2027-02" data-was-here-image="none" data-stop-status="now"><div class="ts-story-card__body"><div class="ts-story-card__meta"><p class="ts-story-card__stop" data-was-here-stop="1"><span>Stop 1</span><span class="ts-story-chip" data-status="now" data-was-here-label="true"><span class="ts-story-chip__dot" aria-hidden="true"></span>I&#x27;M HERE</span></p></div><h3 class="ts-story-card__city">Old Quay</h3><p class="ts-story-card__country">Lowland</p><p class="ts-story-card__dates" data-was-here-stay="true">Feb 20 – Mar 4, 2027</p><div class="ts-story-card__foot"><dl class="ts-story-costs" data-was-here-costs="old-quay-2027-02"><div class="ts-story-cost" data-was-here-cost="Stay"><dt class="ts-story-cost__what">Stay</dt><dd class="ts-story-cost__name" title="Quay Rooms">Quay Rooms</dd><dd class="ts-story-cost__amount" data-kind="paid">$280.00</dd></div><div class="ts-story-cost" data-was-here-cost="Ground transport"><dt class="ts-story-cost__what">Ground transport</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="unknown">not in my log yet</dd></div><div class="ts-story-cost" data-was-here-cost="Flight in"><dt class="ts-story-cost__what">Flight in</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="none">n/a</dd></div></dl><a href="/my-trip/old-quay-2027-02" class="ts-story-card__post" data-was-here-post-link="true">Read the post →</a></div></div></article>';

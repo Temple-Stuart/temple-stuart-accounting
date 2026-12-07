@@ -64,7 +64,7 @@ const thrown = (run: () => unknown): unknown => {
   return assert.fail('it was not refused');
 };
 
-const pageOf = (answer: LiveStopsAnswer, stop: LiveStop = answer.stops[0]): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } }));
+const pageOf = (answer: LiveStopsAnswer, stop: LiveStop = answer.stops[0]): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
 const sectionOf = (page: string, id: string): string => {
   const at = page.indexOf(`<section id="${id}"`);
   assert.ok(at > -1, `the section ${id}`);
@@ -261,7 +261,7 @@ test('V3 the key: one item per category — its dot its category’s ink, its wo
   assert.equal(titleOf(routine), '1 hour. Intentionally spent.');
 });
 
-test('V4 two parts of one category wear one ink — on the bar, the key, the cost split’s rows and the day cards’ dots', async () => {
+test('V4 two parts of one category wear one ink — on the bar, the key and the cost split’s rows; the days draw no dot (DAYS-03, 2026-12-07: and on the day cards’ dots until then — the cards are gone)', async () => {
   const answer = await STANDARD;
   const stop = onlyStop(answer);
   const page = pageOf(answer);
@@ -275,7 +275,7 @@ test('V4 two parts of one category wear one ink — on the bar, the key, the cos
   const categories = livePartCategories(stop);
   const expected = stop.days.flatMap((day) => day.rows.map((row) => (categories[livePartOf(stop.parts, row)] === 'Trip Meals' ? MEALS : OUTINGS)));
   assert.equal(expected.length, 12, 'twelve day rows');
-  assert.deepEqual(dayDotsOf(page), expected, 'each day card’s dot: its part’s category’s ink');
+  assert.deepEqual(dayDotsOf(page), [], 'no day card, and no dot on one'); // DAYS-03 (2026-12-07): each day card's dot, its part's category's ink — `expected` — until then
 });
 
 test('V5 a seventh category wears the first ink again — on the bar and the key', async () => {
@@ -295,7 +295,7 @@ test('V6 the view: a part’s ink by its category’s place, the key by liveRout
   assert.ok(view.includes('  const categories = livePartCategories(stop);\n  const routineKey = liveRoutineKey(stop.parts, categories);'));
   assert.ok(view.includes('const partInk = (categories: readonly string[], at: number): string => inkClass(LIVE_STOP_PART_INKS[[...new Set(categories)].indexOf(categories[at]) % LIVE_STOP_PART_INKS.length]);'), 'the one rule');
   assert.doesNotMatch(view, /LIVE_STOP_PART_INKS\[at %/, 'by a part’s place no more');
-  assert.equal(count(view, 'partInk(categories, '), 4, 'the bar, the key, the split’s part rows, the day cards’ dots');
+  assert.equal(count(view, 'partInk(categories, '), 3, 'the bar, the key, the split’s part rows'); // DAYS-03 (2026-12-07): 4 — and the day cards' dots — until then
   assert.ok(view.includes('aria-label={liveRoutineBarWords(routineKey)}'));
   assert.ok(view.includes('{routineKey.map((line) => <li key={line.category} className="ts-post-key__item"><span className={`ts-post-dot ${partInk(categories, categories.indexOf(line.category))}`} aria-hidden="true" />{liveRoutineKeyWords(line)}</li>)}'));
   assert.doesNotMatch(view, /Intentionally|livePartKeyWords|liveHoursWords|minutesText/, 'the view words nothing itself');
