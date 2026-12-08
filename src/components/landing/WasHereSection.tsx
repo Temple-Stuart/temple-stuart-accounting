@@ -136,14 +136,14 @@ const TRIP = {
   costName: 'ts-story-cost__name',
   costAmount: 'ts-story-cost__amount',
   // HOME-LIVE-02 (Alex, 2026-12-06): a live stop's list — each line two columns, budget beside actual; its head row, hidden from screen
-  // readers, and its two words; each amount's ink; a dash when there is none; the type under the category, ending in "…" when long.
+  // readers, and its two words; each amount's ink; a dash when there is none (HOME-LIVE-03, 2026-12-09: the type under the category went).
   costTwo: 'ts-story-cost--two',
   costHead: 'ts-story-cost--head',
   costCol: 'ts-story-cost__col',
   costBudget: 'ts-story-cost__budget',
   costActual: 'ts-story-cost__actual',
   costNone: 'ts-story-cost__none',
-  costSub: 'ts-story-cost__sub',
+  // HOME-LIVE-03 (2026-12-09): costSub, 'ts-story-cost__sub' — a booking's TYPE under its category, ending in "…" — stood here; no card draws a type now
   // TRIPCARDS-03 (the approved board): Read the post → is the quiet pill — HOME-FINISH-01's PRIMARY_CTA (src/lib/ds.ts) reversed.
   link: 'ts-story-card__post',
 } as const;
@@ -191,10 +191,10 @@ function theRow(ref: { readonly current: HTMLDivElement | null }): HTMLDivElemen
 // log yet, carrying its line's kind — TRIPCARDS-03; stopCostRows, HOME-LIVE-02, 2026-12-06); it went with the typed stops' cards. A stop's list is LiveCosts, below.
 
 /**
- * HOME-LIVE-02 (Alex, 2026-12-06): a live stop's list, in the sheet's own words — each booking by its category, its type under it,
- * then its budget beside its actual; the last line the whole stop's. The head row names the two columns and is hidden from screen
- * readers, so each amount names its column itself (aria-label). An amount that is none wears __none, by the line's own `none` —
- * never by its words. A line is keyed by its place in the list: two bookings can share a category.
+ * HOME-LIVE-03 (Alex, 2026-12-09): a live stop's list — three lines, Stay, Ground transport and Flight in, each its budget beside its
+ * actual; no line per booking and no whole stop's (HOME-LIVE-02, 2026-12-06: each booking by its category, its type under it, the last
+ * line the whole stop's, until then). The head row names the two columns and is hidden from screen readers, so each amount names its
+ * column itself (aria-label). An amount that is none wears __none, by the line's own `none` — never by its words. A line is keyed by its place.
  */
 function LiveCosts({ id, rows }: { id: string; rows: readonly LiveCostRowWords[] }) {
   const amount = (head: string, ink: string, value: LiveCostRowWords['budget']) => (
@@ -209,7 +209,7 @@ function LiveCosts({ id, rows }: { id: string; rows: readonly LiveCostRowWords[]
       </div>
       {rows.map((row, i) => (
         <div key={i} className={`${TRIP.cost} ${TRIP.costTwo}`} data-was-here-cost={row.what}>
-          <dt className={TRIP.costLabel}>{row.what}{row.name !== '' && <span className={TRIP.costSub}>{row.name}</span>}</dt>
+          <dt className={TRIP.costLabel}>{row.what}</dt>
           {amount(LIVE_COST_HEADS.budget, TRIP.costBudget, row.budget)}
           {amount(LIVE_COST_HEADS.actual, TRIP.costActual, row.actual)}
         </div>
@@ -292,10 +292,10 @@ function TripCard({ id, live, image, stop, status, label, place, country, dates,
 // PASTLIVE-01 (2026-12-08): Entry, a typed stop's card — its row and its costs as TripCard's parts — stood here; every card is LiveEntry's now, a stop of the one read.
 
 /**
- * HOME-LIVE-01 (Alex, 2026-12-05): a live stop's card, from its facts (ten since HOME-LIVE-02, 2026-12-06) — its number; its chip by
- * the typed cards' own status rule, handed its from and its to (no second rule); its place by the title's place, its country under it;
- * its dates; its list (HOME-LIVE-02: each booking's budget beside its actual, LiveCosts); and its link to its page — See the plan →
- * while it is still to come, Read the post → in any other state.
+ * HOME-LIVE-01 (Alex, 2026-12-05): a live stop's card, from its facts (eight since HOME-LIVE-03, 2026-12-09; ten since HOME-LIVE-02) — its
+ * number; its chip by the typed cards' own status rule, handed its from and its to (no second rule); its place by the title's place, its
+ * country under it; its dates; its list (HOME-LIVE-03: its three lines, each its budget beside its actual, LiveCosts — each booking's until
+ * then); and its link to its page — See the plan → while it is still to come, Read the post → in any other state.
  */
 function LiveEntry({ card, today }: { card: LiveStopCard; today: string }) {
   const stay = { start: card.from, end: card.to };

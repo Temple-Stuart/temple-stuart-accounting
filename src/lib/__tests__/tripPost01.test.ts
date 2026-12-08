@@ -30,7 +30,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code } from '../sourceText';
 import { LIVE_STOP_IMAGES, WAS_HERE, type WasHereRow } from '../wasHere'; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
-import { LIVE_WHOLE_STOP_LABEL, SEE_THE_PLAN, stayWords, stopStatus, tripOrder } from '../wasHereWords'; // PASTLIVE-01 (2026-12-08): and, for T6's and T7's read's cards, the whole stop's label, See the plan →, the typed stops' status rule and trip order // TRIPPOST-02 (m2): an event's line and place, each drawn. Until then: import { onPill, stayWords } from '../wasHereWords'; BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" is cut, and onPill, stopEventLine and stopEventPlace left src/lib/wasHereWords.ts with the section, their one reader — until then: import { onPill, stayWords, stopEventLine, stopEventPlace } from '../wasHereWords';
+import { SEE_THE_PLAN, stayWords, stopStatus, tripOrder } from '../wasHereWords'; // HOME-LIVE-03 (2026-12-09): LIVE_WHOLE_STOP_LABEL left — a card's list is its three lines, STOP_COST_LABELS' // PASTLIVE-01 (2026-12-08): and, for T6's and T7's read's cards, the whole stop's label, See the plan →, the typed stops' status rule and trip order // TRIPPOST-02 (m2): an event's line and place, each drawn. Until then: import { onPill, stayWords } from '../wasHereWords'; BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" is cut, and onPill, stopEventLine and stopEventPlace left src/lib/wasHereWords.ts with the section, their one reader — until then: import { onPill, stayWords, stopEventLine, stopEventPlace } from '../wasHereWords';
 import { existsSync } from 'node:fs';
 import { experienceWindowLine, shortDayWords, weekdayWords } from '../experienceWords';
 import { EXPERIENCES, type Experience } from '../experiences';
@@ -88,12 +88,12 @@ const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 const pos = (hay: string, needle: string) => { const i = hay.indexOf(needle); assert.ok(i > -1, `${needle} is rendered`); return i; };
 /**
  * PASTLIVE-01 (2026-12-08): the front door draws the read's cards alone (src/lib/liveStopsFrontDoor.ts). A card for each stop of the trip log as the read hands one over — its id, its number in
- * trip order, its place, its dates and its photo from the log's own public rows, its state by the day (the typed stops' own rule), and no money: no budget, nothing spent, no cost line. T6 and
- * T7 handed WasHereView the log's rows and their costs (TRIP_COSTS), drawn as the typed cards, until then.
+ * trip order, its place, its dates and its photo from the log's own public rows, its state by the day (the typed stops' own rule), and no money: its three lines, none holding an amount
+ * (HOME-LIVE-03, 2026-12-09; no budget, nothing spent, no cost line until then). T6 and T7 handed WasHereView the log's rows and their costs (TRIP_COSTS), drawn as the typed cards, until then.
  */
 const readCards = (today: string): LiveStopCard[] => tripOrder(WAS_HERE).map((r, i) => {
   if (r.end === null) return assert.fail(`${r.id}: a stop of the log holds its end`);
-  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), budgetCents: null, spentCents: null, costs: [], image: r.image };
+  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), costs: { stay: { budgetCents: null, actualCents: null }, ground: { budgetCents: null, actualCents: null }, flightIn: { budgetCents: null, actualCents: null } }, image: r.image }; // HOME-LIVE-03 (2026-12-09): its three lines, none holding an amount — budgetCents: null, spentCents: null, costs: [] until then
 });
 const frontDoor = (today: string): string => renderToStaticMarkup(React.createElement(WasHereView, { today, live: { read: true, cards: readCards(today) } }));
 
@@ -414,7 +414,7 @@ test('T6 the cards: a grid; every card the stop and what it cost — place, date
     const card = cardHtml(id);
     const link = readCards(TODAY).find((c) => c.id === id)?.state === 'next' ? SEE_THE_PLAN : READ_THE_POST; // PASTLIVE-01 (2026-12-08): See the plan → while it is still to come
     assert.match(card, new RegExp(`<a href="/my-trip/${id}" class="[^"]*" data-was-here-post-link="true">${link}</a>`), `${id}: its page`); // PASTLIVE-01 (2026-12-08): by its state; Read the post → on every card until then
-    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), [LIVE_WHOLE_STOP_LABEL], `${id}: its list — the read's, here its whole stop's line alone`); // PASTLIVE-01 (2026-12-08): ['Stay', 'Ground transport', 'Flight in'], `${id}: its three costs`, until then
+    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), [STOP_COST_LABELS.stay, STOP_COST_LABELS.moto, STOP_COST_LABELS.flightIn], `${id}: its list — the read's three lines`); // HOME-LIVE-03 (2026-12-09): [LIVE_WHOLE_STOP_LABEL], `${id}: its list — the read's, here its whole stop's line alone`, until then // PASTLIVE-01 (2026-12-08): ['Stay', 'Ground transport', 'Flight in'], `${id}: its three costs`, until then
     assert.doesNotMatch(card, /data-was-here-pill|WHAT WAS ON|I WAS HERE|data-was-here-post=|data-was-here-event|data-was-here-line|href="#demo"/, `${id}: no pills, no post block, no event, no line, no strip link`);
   }
   const canggu = cardHtml(ID);

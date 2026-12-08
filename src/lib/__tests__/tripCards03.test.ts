@@ -53,7 +53,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
 import { LIVE_STOP_IMAGES, WAS_HERE, type WasHereRow } from '../wasHere'; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
-import { LIVE_COST_HEADS, LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, stopWords, titlePlace, tripOrder } from '../wasHereWords'; // PASTLIVE-01 (2026-12-08): and the read's card's words — its list's heads, its whole stop's label, the mark, See the plan →, its place
+import { LIVE_COST_HEADS, NO_AMOUNT_MARK, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, stopWords, titlePlace, tripOrder } from '../wasHereWords'; // PASTLIVE-01 (2026-12-08): and the read's card's words — its list's heads, its whole stop's label, the mark, See the plan →, its place // HOME-LIVE-03 (2026-12-09): LIVE_WHOLE_STOP_LABEL left — no card draws the whole stop's line; its three lines are STOP_COST_LABELS'
 import type { TripCosts } from '../tripCosts'; import type { LiveStopCard } from '../liveStopCards'; // PASTLIVE-01 (2026-12-08): TRIP_COSTS left — no card draws the costs table now // HOME-LIVE-02 (2026-12-06): the census draws a made-up live card
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, stopCostRows } from '../tripPostWords';
 import { OUR_STORY_HEADING } from '../homeActWords';
@@ -93,12 +93,13 @@ const decode = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/
 /**
  * PASTLIVE-01 (2026-12-08): the front door draws the read's cards alone, one per stop of the one read (src/lib/liveStopsFrontDoor.ts). The section is drawn here with a card for each of the
  * trip log's own stops as the read hands one over (src/lib/liveStopCards.ts LiveStopCard): its id, its number in trip order, its place, its dates and its photo from the log's own public rows,
- * its state by the day (the typed stops' own rule, stopStatus), and no money — no budget, nothing spent, no cost line (homeLive01's and homeLive02's made-up cards hold money). Until then
- * `render` handed the view the log's rows and their costs (TRIP_COSTS), and the section drew them as the typed cards.
+ * its state by the day (the typed stops' own rule, stopStatus), and no money — its three lines, none holding an amount (HOME-LIVE-03, 2026-12-09; no budget, nothing spent, no cost line
+ * until then; homeLive01's, homeLive02's and homeLive03's made-up cards hold money). Until then `render` handed the view the log's rows and their costs (TRIP_COSTS), and the section drew
+ * them as the typed cards.
  */
 const logCards = (today: string, rows: readonly WasHereRow[] = WAS_HERE): LiveStopCard[] => tripOrder(rows).map((r, i) => {
   if (r.end === null) return assert.fail(`${r.id}: a stop of the log holds its end`);
-  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), budgetCents: null, spentCents: null, costs: [], image: r.image };
+  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), costs: { stay: { budgetCents: null, actualCents: null }, ground: { budgetCents: null, actualCents: null }, flightIn: { budgetCents: null, actualCents: null } }, image: r.image }; // HOME-LIVE-03 (2026-12-09): its three lines, none holding an amount — budgetCents: null, spentCents: null, costs: [] until then
 });
 const render = (today: string, rows: readonly WasHereRow[] = WAS_HERE): string => renderToStaticMarkup(React.createElement(WasHereView, { today, live: { read: true, cards: logCards(today, rows) } })); // PASTLIVE-01 (2026-12-08): the read's cards for the log's stops — (today, rows = WAS_HERE, costs = TRIP_COSTS), the typed rows and their costs with a read of no live stop, until then // HOME-LIVE-01 (2026-12-05): the view takes the live stops, a required prop
 const cardOf = (html: string, id: string): string => { const at = html.indexOf(`data-was-here="${id}"`); const next = html.indexOf('data-was-here="', at + 1); return html.slice(at, next < 0 ? undefined : next); };
@@ -244,8 +245,9 @@ const ROW_PAD_WIDE = 'max(32px, calc((100% - 1280px) / 2 + 32px))';
  *      dots' rules under the row's — rings that wrap, never squeeze, the one in view a disc by its border alone — hidden from 768px
  *      with the arrows shown; the dots skip their transition under reduced motion;
  *   6. an amount wraps rather than widen its card: white-space normal, where the reference has nowrap.
- *   7. a live stop's card sets its budget beside its actual (HOME-LIVE-02, Alex, 2026-12-06): eight rules, directly after the paid amount's —
- *      the line in two columns, its head row and its heads, the two inks, a dash for no amount yet, the type under the category, cut.
+ *   7. a live stop's card sets its budget beside its actual (HOME-LIVE-02, Alex, 2026-12-06): seven rules, directly after the paid amount's —
+ *      the line in two columns, its head row and its heads, the two inks, a dash for no amount yet. HOME-LIVE-03 (2026-12-09): eight until
+ *      then — the eighth the type under the category, cut (.ts-story-cost__sub); no card draws a type now, and its rule went.
  * Two edits add after the arrows' 768px rule, each directly after it: the card's (4) and then the dots' (5), which lands between them.
  */
 const NOTE_EDITS: readonly NoteEdit[] = [
@@ -261,15 +263,13 @@ const NOTE_EDITS: readonly NoteEdit[] = [
   ] },
   { note: 4, replace: ' | .ts-story-card | flex: 0 0 min(352px, calc(100% - 32px))', by: ' | .ts-story-card | flex: 0 0 100%' },
   { note: 6, replace: ' | .ts-story-cost__amount | white-space: nowrap', by: ' | .ts-story-cost__amount | white-space: normal' },
-  { note: 7, after: ' | .ts-story-cost__amount[data-kind="paid"] | color: var(--ts-fs-gold-text)', add: [ // HOME-LIVE-02 (2026-12-06): the seventh: a live stop's card sets its budget beside its actual, eight rules directly after the paid amount's
+  { note: 7, after: ' | .ts-story-cost__amount[data-kind="paid"] | color: var(--ts-fs-gold-text)', add: [ // HOME-LIVE-02 (2026-12-06): the seventh: a live stop's card sets its budget beside its actual, eight rules directly after the paid amount's — seven since HOME-LIVE-03 (2026-12-09)
     ' | .ts-story-cost--two | grid-template-columns: minmax(0, 1fr) auto auto', ' | .ts-story-cost--two | column-gap: 14px', ' | .ts-story-cost--head | padding: 6px 0 4px', ' | .ts-story-cost__col | margin: 0',
     ' | .ts-story-cost__col | min-width: 64px', ' | .ts-story-cost__col | font-family: var(--font-mono)', ' | .ts-story-cost__col | font-size: 10px', ' | .ts-story-cost__col | line-height: 1.4',
     ' | .ts-story-cost__col | font-weight: 600', ' | .ts-story-cost__col | letter-spacing: 0.1em', ' | .ts-story-cost__col | text-transform: uppercase', ' | .ts-story-cost__col | color: var(--ts-fs-ink-muted)',
     ' | .ts-story-cost__col | text-align: right', ' | .ts-story-cost--two .ts-story-cost__amount | min-width: 64px', ' | .ts-story-cost--two .ts-story-cost__amount | font-size: 13px', ' | .ts-story-cost--two .ts-story-cost__amount | font-weight: 600',
     ' | .ts-story-cost__budget | color: var(--ts-fs-gold-text)', ' | .ts-story-cost__actual | color: var(--ts-hero-violet-2)', ' | .ts-story-cost--two .ts-story-cost__none | font-weight: 500', ' | .ts-story-cost--two .ts-story-cost__none | color: var(--ts-fs-ink-muted)',
-    ' | .ts-story-cost__sub | display: block', ' | .ts-story-cost__sub | margin-top: 2px', ' | .ts-story-cost__sub | overflow: hidden', ' | .ts-story-cost__sub | text-overflow: ellipsis',
-    ' | .ts-story-cost__sub | white-space: nowrap', ' | .ts-story-cost__sub | font-family: var(--font-sans)', ' | .ts-story-cost__sub | font-size: 12.5px', ' | .ts-story-cost__sub | line-height: 1.4',
-    ' | .ts-story-cost__sub | font-weight: 400', ' | .ts-story-cost__sub | letter-spacing: 0', ' | .ts-story-cost__sub | text-transform: none', ' | .ts-story-cost__sub | color: var(--ts-fs-ink)',
+    // HOME-LIVE-03 (2026-12-09): the eighth rule's twelve, .ts-story-cost__sub (display: block … color: var(--ts-fs-ink)), stood here — the type under the category, cut; no card draws a type now
   ] },
   { note: 4, after: '@media (min-width: 768px) | .ts-story__arrows | display: flex', add: ['@media (min-width: 768px) | .ts-story-card | flex-basis: calc((100% - 20px) / 2)'] },
   { note: 5, after: '@media (min-width: 768px) | .ts-story__arrows | display: flex', add: ['@media (min-width: 768px) | .ts-story-dots | display: none'] },
@@ -484,7 +484,7 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
   assert.deepEqual(selectorsOutside.filter(typeFirst), [], 'no rule outside the port reaches the section by an element');
   // what the section wears is what the port rules — on every day the cards can show, for a stop with no photo, and on a made-up live stop's card (HOME-LIVE-02) — and no class is ruled for nothing
   const ruled = new Set(selectors.flatMap((sel) => sel.match(/\.ts-[A-Za-z][\w-]*/g) ?? []).map((c) => c.slice(1)));
-  const LIVE_CARD: LiveStopCard = { id: 'port-lark-2027-03', number: WAS_HERE.length + 1, place: { city: 'Port Lark', region: null, country: 'Lowland' }, from: '2027-03-04', to: '2027-03-13', state: 'now', budgetCents: 42000, spentCents: 12500, costs: [{ category: 'Trip Lodging', type: 'Bunk Room', budgetCents: 36000, actualCents: 12500 }, { category: 'Trip Rides', type: 'Harbor Shuttle', budgetCents: 6000, actualCents: null }], image: null }; // HOME-LIVE-02 (2026-12-06): a made-up live card: its list wears the seventh's classes
+  const LIVE_CARD: LiveStopCard = { id: 'port-lark-2027-03', number: WAS_HERE.length + 1, place: { city: 'Port Lark', region: null, country: 'Lowland' }, from: '2027-03-04', to: '2027-03-13', state: 'now', costs: { stay: { budgetCents: 36000, actualCents: 12500 }, ground: { budgetCents: 6000, actualCents: null }, flightIn: { budgetCents: null, actualCents: null } }, image: null }; // HOME-LIVE-02 (2026-12-06): a made-up live card: its list wears the seventh's classes // HOME-LIVE-03 (2026-12-09): its three lines — the stop's budget and spent, and a cost row each with its category and its type, until then
   const worn = new Set([...['2026-06-01', '2026-07-01', DAY, '2026-11-13', '2026-12-11'].flatMap((d) => classesOf(render(d))), ...classesOf(renderToStaticMarkup(React.createElement(WasHereView, { today: DAY, live: { read: true, cards: [LIVE_CARD] } })))]); // PASTLIVE-01 (2026-12-08): the read's cards for the log's stops on five days, and the made-up live card — the typed cards (rows: WAS_HERE, costs: TRIP_COSTS) beside it until then // HOME-LIVE-02 (2026-12-06): and a made-up live card's; the typed days' alone until then
   assert.deepEqual([...worn].filter((c) => !ruled.has(c)).sort(), [], 'no class worn that the port does not rule');
   assert.deepEqual([...ruled].filter((c) => !worn.has(c)).sort(), ['ts-story-cost__name'], 'ruled, and worn by no card since the typed cards went — the typed card’s name cell, kept for a later prompt'); // PASTLIVE-01 (2026-12-08): the classes worn and the classes ruled were one list until then
@@ -557,7 +557,7 @@ test('T5 the card: the stop line from the server\'s day — no chip once he has 
   // Until then: on 2026-11-12, each stop's three by its own line's kind, 27 in all — twenty-one paid, four none, two not in the log; and the section painted by the kind it was handed
   const html = render(DAY);
   assert.equal(count(html, 'data-kind='), 0, 'no amount painted by a typed line\'s kind');
-  assert.equal(count(html, 'class="ts-story-cost__amount ts-story-cost__none"'), WAS_HERE.length * 2, 'each card\'s whole stop line: no budget, nothing spent — the mark, by the live list\'s class');
+  assert.equal(count(html, 'class="ts-story-cost__amount ts-story-cost__none"'), WAS_HERE.length * 6, 'each card\'s three lines: no budget, nothing paid — the mark, by the live list\'s class'); // HOME-LIVE-03 (2026-12-09): three lines, six marks a card — the whole stop's line, two (WAS_HERE.length * 2), until then
   const misleading: TripCosts = { stopId: 'cebu-2026-11', stay: { kind: 'paid', name: NOT_IN_LOG, amountCents: 100 }, moto: { kind: 'none' }, flightIn: { kind: 'unknown' } };
   assert.deepEqual(stopCostRows(misleading).map((r) => r.kind), ['paid', 'none', 'unknown'], 'a paid line named like the words for none is still paid');
   const section = code(SECTION);
@@ -643,20 +643,21 @@ test('T6 the row at work: where it stands and when a card is cut, as pure functi
 
 // ── T7 · THE WORDS ───────────────────────────────────────────────────────────
 
-test('T7 every word drawn is its home\'s, in order; the JSX types none — "My trip", the act\'s aria-label, typed where it stands; the arrows\' two words are new, beside Read the post → (PASTLIVE-01 (2026-12-08): a read\'s card\'s words — its place by the title\'s place, its list\'s heads and its whole stop\'s line, See the plan → while it is still to come; no typed cost line)', () => {
+test('T7 every word drawn is its home\'s, in order; the JSX types none — "My trip", the act\'s aria-label, typed where it stands; the arrows\' two words are new, beside Read the post → (PASTLIVE-01 (2026-12-08): a read\'s card\'s words — its place by the title\'s place, its list\'s heads and its three lines (HOME-LIVE-03, 2026-12-09 — its whole stop\'s line until then), See the plan → while it is still to come; no typed cost line)', () => {
   const html = render(DAY);
+  const lines = [STOP_COST_LABELS.stay, STOP_COST_LABELS.moto, STOP_COST_LABELS.flightIn]; // HOME-LIVE-03 (2026-12-09): a card's three lines, in STOP_COST_LABELS' order
   const want = [MY_TRIP_EYEBROW, MY_TRIP_HEADLINE, MY_TRIP_LINE, ...logCards(DAY).flatMap((card) => {
     const stay = { start: card.from, end: card.to };
     const label = stopLabel(stay, DAY);
     return [
       stopWords(card.number), ...(label === null ? [] : [label]), ...(card.image === null ? [] : [card.image.credit]),
       titlePlace(card.place), ...(card.place.country === null ? [] : [card.place.country]), stayWords(stay),
-      LIVE_COST_HEADS.budget, LIVE_COST_HEADS.actual, LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, NO_AMOUNT_MARK,
+      LIVE_COST_HEADS.budget, LIVE_COST_HEADS.actual, ...lines.flatMap((line) => [line, NO_AMOUNT_MARK, NO_AMOUNT_MARK]), // HOME-LIVE-03 (2026-12-09): its three lines, each the mark twice — LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, NO_AMOUNT_MARK until then
       card.state === 'next' ? SEE_THE_PLAN : READ_THE_POST,
     ];
   })]; // PASTLIVE-01 (2026-12-08): a read's card's words — no cost of its own here, so its list is its heads and its whole stop's line, each amount the mark; the typed card's (the row's city and country, its dates, its three cost lines from TRIP_COSTS, Read the post →) until then
   assert.deepEqual(textsOf(html), want, 'every word, in order — from the section\'s constants, the heading\'s leaf, the trip log and the read\'s words'); // PASTLIVE-01 (2026-12-08): '… the trip log and its costs' until then
-  assert.deepEqual([...html.matchAll(/ aria-label="([^"]*)"/g)].map((m) => decode(m[1])), ['My trip', EARLIER_STOPS, LATER_STOPS, ...logCards(DAY).flatMap(() => [`${LIVE_COST_HEADS.budget} ${NO_AMOUNT_MARK}`, `${LIVE_COST_HEADS.actual} ${NO_AMOUNT_MARK}`])], 'the act\'s label and the two arrows\' — then each card\'s two amounts, each said with its head'); // PASTLIVE-01 (2026-12-08): a read's card's list says each amount with its head; the act's label and the two arrows' alone, the typed cards', until then
+  assert.deepEqual([...html.matchAll(/ aria-label="([^"]*)"/g)].map((m) => decode(m[1])), ['My trip', EARLIER_STOPS, LATER_STOPS, ...logCards(DAY).flatMap(() => lines.flatMap(() => [`${LIVE_COST_HEADS.budget} ${NO_AMOUNT_MARK}`, `${LIVE_COST_HEADS.actual} ${NO_AMOUNT_MARK}`]))], 'the act\'s label and the two arrows\' — then each card\'s six amounts, each said with its head'); // HOME-LIVE-03 (2026-12-09): three lines, six amounts a card — the whole stop's two until then // PASTLIVE-01 (2026-12-08): a read's card's list says each amount with its head; the act's label and the two arrows' alone, the typed cards', until then
   assert.deepEqual([...html.matchAll(/ alt="([^"]*)"/g)].map((m) => decode(m[1])), tripOrder(WAS_HERE).flatMap((r) => (r.image === null ? [] : [r.image.alt])), 'each photo\'s alt, the leaf\'s');
   assert.deepEqual([...html.matchAll(/ title="([^"]*)"/g)].map((m) => decode(m[1])), [], 'no name cell, so no title'); // PASTLIVE-01 (2026-12-08): a read's card names a cost's type under its label, no cell of its own; each typed name's whole words in its title, 'each name's whole words in its title', until then
   // the words, as the README's "Words" table has them
