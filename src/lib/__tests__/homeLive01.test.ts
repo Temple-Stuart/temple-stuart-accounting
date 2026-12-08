@@ -227,7 +227,7 @@ test('P1-H4 the live page’s head: with a photo the hero holds the head and, be
   assert.equal(withPhoto.replace(figure, ''), without, 'the photo is the one difference: with none, no figure and no frame — nothing stands in');
   assert.doesNotMatch(without, /<figure|<img|ts-post-photo/);
   assert.ok(without.includes('</header></div><div class="ts-post-tiles">'), 'the hero holds the head alone');
-  assert.deepEqual([...new Set([...withPhoto.matchAll(/ (data-[a-z-]+)=/g)].map((m) => m[1]))].sort(), ['data-live-day', 'data-live-pick', 'data-live-stop', 'data-live-stop-state', 'data-trip-post-section'], 'its hooks are what they were'); // DAYS-03 (2026-12-07): data-live-row, a day row card's, left with the cards
+  assert.deepEqual([...new Set([...withPhoto.matchAll(/ (data-[a-z-]+)=/g)].map((m) => m[1]))].sort(), ['data-live-day', 'data-live-pick', 'data-live-stop', 'data-live-stop-state', 'data-live-word', 'data-live-word-line', 'data-trip-post-section'], 'its hooks are what they were'); // SHOWALL-01 (2026-12-09): a day's items, every one of them now — a row not yet recorded drawn, marked planned — bring the journal's two hooks, data-live-word and data-live-word-line, to this made-up stop's page, which drew no item until then (only those whose row held a record) // DAYS-03 (2026-12-07): data-live-row, a day row card's, left with the cards
   assert.equal(count(withPhoto, 'data-trip-post-section="photo"'), 0, 'the typed page’s photo hook is not drawn');
   // the prop: required
   const view = code(VIEW);

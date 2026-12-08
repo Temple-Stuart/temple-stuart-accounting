@@ -2,7 +2,7 @@
  * ACCTYPE-01 (2026-12-08) — A LIVE STOP'S HOURS, ITS PLACES AND ITS COSTS BY ACCOUNT AND TYPE; A MEAL OR AN ACTIVITY BOOKED FOR ITS OWN DAY ALONE
  * IS A PLACE ON THAT DAY.
  *
- *   THE ORDER       LIVE_STOP_ACCOUNT_ORDER — the five of LIVE_STOP_ACCOUNTS, each once, in the order the hours, the places and the ledger draw
+ *   THE ORDER       LIVE_STOP_ACCOUNT_ORDER — the five (LIVE_STOP_ACCOUNTS' until SHOWALL-01, 2026-12-09; any other account after them), each once, in the order the hours, the places and the ledger draw
  *                   them; an account's place in it is its slot.
  *   THE HOURS       from the day rows: a TYPE's minutes a day are its rows' minutes ÷ the days that hold hours, half up, once.
  *   THE TITLE       an average day's hours to the nearest whole hour, half up; under 30 minutes, the minutes; the parts' count with none — MYTIME-01 (2026-12-08): "How I spend my time." whenever a day holds hours; the count with none.
@@ -23,7 +23,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments } from '../sourceText';
 import { FLIGHT, FROM, STAY, TYPED, liveOf, onlyStop, type Plan } from './liveStopFixture';
-import { LIVE_STOP_ACCOUNTS, LIVE_STOP_ACCOUNT_ORDER, liveDayItemsOf, type LiveStopsAnswer } from '../liveStops';
+import { LIVE_STOP_ACCOUNT_ORDER, liveDayItemsOf, type LiveStopsAnswer } from '../liveStops'; // SHOWALL-01 (2026-12-09): LIVE_STOP_ACCOUNTS left — the list went from the reader
 import {
   LIVE_NO_AMOUNT_MARK, liveHoursBarWords, liveHoursKeyWords, liveHoursWords, liveLedgerWords, liveSectionWords, // MYTIME-01 (2026-12-08): LIVE_ROUTINE_TITLE_TAIL and liveDayMinutes went
   liveShareWords, liveSpentOfWords, liveStopsAround,
@@ -140,9 +140,9 @@ const ONE_DAY = liveOf(ONE_DAY_PLANS);
 
 // ── THE ORDER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('ORDER LIVE_STOP_ACCOUNT_ORDER holds the five of LIVE_STOP_ACCOUNTS, each once, and nothing else — the flight, the stay, ground transport, meals, activities; an account’s ink in "Budget by category" one a slot', () => {
+test('ORDER LIVE_STOP_ACCOUNT_ORDER holds the five, each once, and nothing else — the flight, the stay, ground transport, meals, activities; an account’s ink in "Budget by category" one a slot (SHOWALL-01, 2026-12-09: the five as typed — LIVE_STOP_ACCOUNTS’ five until then; any other account a stop holds stands after them, showAll01.test.ts A3)', () => {
   assert.deepEqual([...LIVE_STOP_ACCOUNT_ORDER], ['9100', '9200', '9600', '9500', '9960']);
-  assert.deepEqual([...LIVE_STOP_ACCOUNT_ORDER].sort(), [...LIVE_STOP_ACCOUNTS].sort(), 'the five, and nothing else');
+  assert.deepEqual([...LIVE_STOP_ACCOUNT_ORDER].sort(), ['9100', '9200', '9500', '9600', '9960'], 'the five, and nothing else'); // SHOWALL-01 (2026-12-09): the five as typed — [...LIVE_STOP_ACCOUNTS].sort() until then
   assert.equal(new Set(LIVE_STOP_ACCOUNT_ORDER).size, LIVE_STOP_ACCOUNT_ORDER.length, 'each once');
   assert.equal(LIVE_STOP_ACCOUNT_INKS.length, LIVE_STOP_ACCOUNT_ORDER.length, 'an ink a slot');
   assert.deepEqual([...LIVE_STOP_ACCOUNT_INKS], ['flight', 'stay', 'entertainment', 'meals', 'sleep']);
@@ -229,7 +229,7 @@ test('LEDGER from every row, day and cost: each account in its slot with its bud
   // no account code leaves the reader: no field of the three figures is named account, and no text in them is one of the five codes
   const keysAndTexts = (value: unknown): string[] => (Array.isArray(value) ? value.flatMap(keysAndTexts) : value !== null && typeof value === 'object' ? Object.entries(value).flatMap(([key, inner]) => [`key:${key}`, ...keysAndTexts(inner)]) : typeof value === 'string' ? [value] : []);
   const said = keysAndTexts([stop.hours, stop.picks, stop.ledger]);
-  assert.ok(said.length > 20 && !said.includes('key:account') && !said.some((text) => (LIVE_STOP_ACCOUNTS as readonly string[]).includes(text)), 'no account code leaves the reader');
+  assert.ok(said.length > 20 && !said.includes('key:account') && !said.some((text) => (LIVE_STOP_ACCOUNT_ORDER as readonly string[]).includes(text)), 'no account code leaves the reader'); // SHOWALL-01 (2026-12-09): the five codes as the order holds them — LIVE_STOP_ACCOUNTS until then
 });
 
 // ── THE ONE-DAY RULE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -164,7 +164,7 @@ test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand now
 
 // ── I · AN ITEM ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('I1 liveWordItemOf: its TYPE for a day row and a cost row alike — the stay, the ground rental, the flight in — never a part’s label or a cost word; its vendor, else its label; a flight in’s clock its landing, any other row’s its start; none with no clock; skipped on a skipped row, nothing on a went one', async () => {
+test('I1 liveWordItemOf: its TYPE for a day row and a cost row alike — the stay, the ground rental, the flight in — never a part’s label or a cost word; its vendor, else its label; a flight in’s clock its landing, any other row’s its start; none with no clock; skipped on a skipped row, nothing on a went one; planned on any other — a row planned, not recorded or with none (SHOWALL-01, 2026-12-09; nothing on those too until then)', async () => {
   const stop = onlyStop(await LIVED);
   const head = (item: ReturnType<typeof liveWordItemOf>) => [item.kind, item.name, item.when, item.state];
   const flight = costOf(stop, 'flight');
@@ -183,7 +183,7 @@ test('I1 liveWordItemOf: its TYPE for a day row and a cost row alike — the sta
   assert.deepEqual([market.went, market.vendor, market.items, head(liveWordItemOf({ row: market, cost: null, clock: market.start }))], [WENT_WORD, null, 'Fish tacos', ['Night Market', 'Fish tacos', '6pm', null]], 'no vendor: its label — its ITEMS — and its TYPE still its kind');
   assert.deepEqual(head(liveWordItemOf({ row: { ...dinner, start: null }, cost: null, clock: null })), ['Dinner', 'Kelp Kitchen', null, null], 'no clock: no when');
   assert.deepEqual(head(liveWordItemOf({ row: { ...flight.row, end: null }, cost: flight, clock: null })), ['Flight', 'Lowland Air', null, null], 'a flight with no landing: no when — never its start');
-  for (const went of [PLANNED_WORD, NOT_RECORDED_WORDS, null]) assert.equal(liveWordItemOf({ row: { ...dinner, went }, cost: null, clock: dinner.start }).state, null, `${String(went)}: no state`);
+  for (const went of [PLANNED_WORD, NOT_RECORDED_WORDS, null]) assert.equal(liveWordItemOf({ row: { ...dinner, went }, cost: null, clock: dinner.start }).state, PLANNED_WORD, `${String(went)}: planned`); // SHOWALL-01 (2026-12-09): a row not yet recorded — planned, not recorded, or none — is marked planned, since every row of a day is drawn now; null, `${String(went)}: no state`, until then
   assert.deepEqual(liveWordItemOf({ row: stay.row, cost: stay, clock: stay.row.start }).lines, [{ key: 'why', label: LIVE_WHY_LABEL, text: STAY_WHY }, { key: 'notes', label: LIVE_NOTES_LABEL, text: STAY_NOTES }], 'its lines: liveWordLines of the row');
   const rule = code(WORDS).split('\n').filter((line) => line.startsWith('export const liveWordItemOf = '));
   assert.equal(rule.length, 1, 'its one line');
@@ -205,15 +205,21 @@ test('V1 the page: a day with a stay, a rental and a dinner that went and an out
   for (const date of [D1, D3]) assert.equal(count(entryIn(page, date), '<ol class="ts-live-words">'), 1, `${date}: one list`);
 });
 
-test('V2 a planned row and a row not recorded draw nothing; the flight in, landing on no day of the stop, draws nowhere; a stop coming up draws no item', async () => {
+test('V2 a planned row and a row not recorded are drawn on their days, each marked planned (SHOWALL-01, 2026-12-09; neither drawn until then); the flight in, landing on no day of the stop, draws nowhere; a stop coming up draws every item of its days, each marked planned (SHOWALL-01, 2026-12-09; no item until then)', async () => {
   const stop = onlyStop(await LIVED);
   assert.deepEqual([dayRowOf(stop, 'Harbor Swim').went, dayRowOf(stop, 'Reef Dive').went], [NOT_RECORDED_WORDS, PLANNED_WORD]);
   const page = pageOf(await LIVED);
-  for (const date of [D2, D6]) assert.equal(entryIn(page, date).includes('ts-live-words'), false, `${date}: no item`);
-  for (const name of ['Harbor Swim', 'Reef Dive']) assert.equal(page.includes(`<span class="ts-live-words__name">${name}</span>`), false, `${name}: no item`);
+  assert.deepEqual([itemsOf(entryIn(page, D2)), itemsOf(entryIn(page, D6))], [[
+    { head: [['ts-post-chip__kind', 'Harbor Swim'], ['ts-live-words__name', 'Harbor Swim'], ['ts-live-words__when', '8am'], ['ts-live-words__state', PLANNED_WORD]], lines: [] },
+    { head: [['ts-post-chip__kind', 'Dinner'], ['ts-live-words__name', 'Dinner'], ['ts-live-words__when', '12pm'], ['ts-live-words__state', PLANNED_WORD]], lines: [] },
+  ], [
+    { head: [['ts-post-chip__kind', 'Reef Dive'], ['ts-live-words__name', 'Reef Dive'], ['ts-live-words__when', '9am'], ['ts-live-words__state', PLANNED_WORD]], lines: [] },
+  ]], 'the 5th: the swim and the noon dinner, not recorded; the 9th: the dive, planned — each drawn, marked planned'); // SHOWALL-01 (2026-12-09): for (const date of [D2, D6]) entryIn(page, date).includes('ts-live-words') false, `${date}: no item`, until then
+  for (const name of ['Harbor Swim', 'Reef Dive']) assert.equal(count(page, `<span class="ts-live-words__name">${name}</span>`), 1, `${name}: one item`); // SHOWALL-01 (2026-12-09): page.includes(…) false, `${name}: no item`, until then
   assert.equal(page.includes(FLIGHT_NOTES), false, 'the flight in’s notes: nowhere — its item is on no day of the stop');
   assert.deepEqual(stop.days.map((day) => liveDayItemsOf(stop, day).filter((item) => liveRowFilled(item.row)).length), [4, 0, 1, 0, 0, 0, 0, 0, 0], 'the items, day by day');
-  assert.equal(pageOf(await liveOf(PLANS.map((plan) => ({ ...plan, record: undefined })))).includes('ts-live-words'), false, 'a stop coming up: none');
+  const coming = pageOf(await liveOf(PLANS.map((plan) => ({ ...plan, record: undefined }))));
+  assert.deepEqual([count(coming, '<li class="ts-live-words__item" data-live-word="true">'), count(coming, `<span class="ts-live-words__state">${PLANNED_WORD}</span>`), count(coming, 'ts-live-words__state')], [8, 8, 8], 'a stop coming up: every item of its days, each marked planned'); // SHOWALL-01 (2026-12-09): its page .includes('ts-live-words') false, 'a stop coming up: none', until then
 });
 
 test('V3 a cost row’s notes and what ARE drawn on its day — the stay’s, the rental’s — and the flight in’s landing is its clock on the page', async () => {
@@ -223,7 +229,7 @@ test('V3 a cost row’s notes and what ARE drawn on its day — the stay’s, th
   assert.equal(count(day1, `<p class="ts-live-words__label">${LIVE_WHAT_LABEL}</p><p class="ts-live-words__text">${RENTAL_WHAT}</p>`), 1, 'the rental’s what, under its label');
   for (const said of [STAY_NOTES, RENTAL_WHAT, DINNER_WHAT, OUTING_NOTES, STAY_WHY]) assert.equal(count(page, said), 1, `${said}: once, on its day`);
   const landing = pageOf(await LANDING);
-  assert.deepEqual(itemsOf(entryIn(landing, D1)), [{ head: [['ts-post-chip__kind', 'Night Flight'], ['ts-live-words__name', 'Lowland Air'], ['ts-live-words__when', '2am']], lines: [['what', LIVE_WHAT_LABEL, 'Read the ferry guide']] }], 'a night flight in on the day it lands, by its landing');
+  assert.deepEqual(itemsOf(entryIn(landing, D1)), [{ head: [['ts-post-chip__kind', 'Night Flight'], ['ts-live-words__name', 'Lowland Air'], ['ts-live-words__when', '2am']], lines: [['what', LIVE_WHAT_LABEL, 'Read the ferry guide']] }, { head: [['ts-post-chip__kind', 'Harbor Hostel'], ['ts-live-words__name', 'Harbor Hostel'], ['ts-live-words__when', '3pm'], ['ts-live-words__state', PLANNED_WORD]], lines: [['why', LIVE_WHY_LABEL, 'a bunk by the harbor wall']] }], 'a night flight in on the day it lands, by its landing — then the stay, not recorded, marked planned'); // SHOWALL-01 (2026-12-09): the night flight's item alone until then — the stay, with no record, drew nothing
 });
 
 test('V4 text that looks like markup is drawn as text — escaped, never parsed; an inner line break kept for the text’s pre-line; nothing set as HTML', async () => {
@@ -258,11 +264,11 @@ test('V6 the days’ markup: under the day line and the week line, only with ite
   assert.match(days, /^import type \{ CalendarSeat \} from '@\/lib\/tripFigures';$/m);
 });
 
-test('V7 the view: each day’s items are its items whose row holds a record, each in its own words; no week title, no paragraph, no chip, no `journal`; the opening day handed the days that hold an item', () => {
+test('V7 the view: each day’s items are every item of the day (SHOWALL-01, 2026-12-09; its items whose row holds a record until then), each in its own words; no week title, no paragraph, no chip, no `journal`; the opening day handed the days that hold a recorded item (SHOWALL-01, 2026-12-09: read from the stop’s days; the days that hold a drawn item until then)', () => {
   const view = code(VIEW);
-  assert.equal(count(view, '      items: liveDayItemsOf(stop, day).filter((item) => liveRowFilled(item.row)).map(liveWordItemOf),\n'), 1);
+  assert.equal(count(view, '      items: liveDayItemsOf(stop, day).map(liveWordItemOf),\n'), 1); // SHOWALL-01 (2026-12-09): every item of the day, each with its state — '      items: liveDayItemsOf(stop, day).filter((item) => liveRowFilled(item.row)).map(liveWordItemOf),\n' until then
   assert.equal(count(view, 'const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first }));'), 1);
-  assert.equal(count(view, 'const opens = liveJournalOpenDay(stop, journalDays.filter((day) => day.items.length > 0).map((day) => day.date), liveReadDay(readAt));'), 1);
+  assert.equal(count(view, 'const opens = liveJournalOpenDay(stop, stop.days.filter((day) => liveDayItemsOf(stop, day).some((item) => liveRowFilled(item.row))).map((day) => day.date), liveReadDay(readAt));'), 1); // SHOWALL-01 (2026-12-09): the days that hold a recorded item, read from the stop's days, since every item is drawn now — 'const opens = liveJournalOpenDay(stop, journalDays.filter((day) => day.items.length > 0).map((day) => day.date), liveReadDay(readAt));' until then
   assert.ok(view.includes('export default function LiveStopView({ stop, readAt, around, image, summary, own }: {'), 'no `journal`'); // PASTLIVE-01 (2026-12-08): and `own`, a typed stop's own parts — '…, image, summary }: {' until then
   for (const gone of ['liveChipWords', 'liveCostName', 'PublishedDays', 'stopDaysRead', 'storyOf', 'titleOf', 'weekTitle', 'story', 'chips']) assert.equal(new RegExp(`\\b${gone}\\b`).test(view), false, `the view names no ${gone}`);
   assert.match(view, /^import \{ liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop \} from '@\/lib\/liveStops';$/m); // ACCTYPE-01 (2026-12-08): livePartCategories and livePartOf left the line — the day by account and TYPE is the reader's now

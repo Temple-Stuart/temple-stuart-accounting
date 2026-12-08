@@ -26,7 +26,7 @@ import { arrowEnds, weekOfDay } from './TripPostJournal';
 /** MYWORDS-01 (2026-12-08): a line of an item's own words — which of the three it is, its label and its text, as typed. */
 export interface LiveJournalLine { key: 'why' | 'notes' | 'what'; label: string; text: string }
 
-/** MYWORDS-01 (2026-12-08): a recorded item of a day — its TYPE, its name, its clock in words and its state (null when it has none), and its lines. A chip — its part of the day's label, then the place (DAYS-03, 2026-12-07) — until then. */
+/** MYWORDS-01 (2026-12-08): an item of a day — SHOWALL-01 (2026-12-09): any, recorded or not (a recorded one until then) — its TYPE, its name, its clock in words and its state (null when it went, else the skipped word or the planned word; null but on a skipped row until then), and its lines. A chip — its part of the day's label, then the place (DAYS-03, 2026-12-07) — until then. */
 export interface LiveJournalItem { kind: string; name: string; when: string | null; state: string | null; lines: LiveJournalLine[] }
 
 /** A day of the stay, in the words it is drawn in. */
@@ -40,7 +40,7 @@ export interface LiveJournalDay {
   place: string;
   /** Its week's line. */
   week: string;
-  /** MYWORDS-01 (2026-12-08): its items in clock order, each a row of the day that holds a record — an empty list draws none. Its week's published title, its published paragraph and its chips (DAYS-03, 2026-12-07) until then. */
+  /** MYWORDS-01 (2026-12-08): its items in clock order — SHOWALL-01 (2026-12-09): every row of the day, each with its state (each a row of the day that holds a record until then) — an empty list draws none. Its week's published title, its published paragraph and its chips (DAYS-03, 2026-12-07) until then. */
   items: LiveJournalItem[];
 }
 
