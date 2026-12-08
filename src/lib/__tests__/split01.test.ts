@@ -96,8 +96,8 @@ test('A1 a link’s amount: whole → the debit’s cents; a share → the share
   assert.equal(linkAmountCentsOf({ share_cents: null, journal_entry: POSTING_35 }), amountCentsOf(POSTING_35), 'whole is the amount rule’s, not a second copy');
   const leaf = code(AMOUNT);
   assert.match(leaf, /export function linkAmountCentsOf\(link: \{ readonly share_cents: bigint \| null; readonly journal_entry: PostingLines \}\): number \| null \{\n\s*return link\.share_cents === null \? amountCentsOf\(link\.journal_entry\) : Number\(link\.share_cents\);\n\}/);
-  assert.match(comments(AMOUNT), /and a link's amount: its share, else its posting's \(SPLIT-01, 2026-12-08 — linkAmountCentsOf\)\. Both at the end\./, ':7 names it');
-  assert.equal(lineCount(AMOUNT), 125, 'appended at the end — nothing above :114 moved');
+  assert.match(comments(AMOUNT), /and a link's amount: its share, else its posting's \(SPLIT-01, 2026-12-08 — linkAmountCentsOf\), and the whole a share is of \(SPLIT-03 — linkShareOfCents\)\. All three at the end\./, ':7 names it'); // SPLIT-03 (2026-12-08): the sentence names linkShareOfCents too, in place — `linkAmountCentsOf\)\. Both at the end\.` until then
+  assert.equal(lineCount(AMOUNT), 138, 'appended at the end — nothing above :114 moved'); // SPLIT-03 (2026-12-08): linkShareOfCents appended after :125 (split03.test.ts) — 125 until then
   assert.equal(linesOf(AMOUNT)[113], "export const candidateDayWords = (near: string): string => `${dayWords(near)} · this row’s day`;", ':114 where it stood');
 });
 
@@ -211,15 +211,15 @@ test('M1 the sheet: three made-up shares of one made-up posting read their own s
   assert.deepEqual(inputs.map((l) => l.amountCents), [1200, 800, 1500], 'each row its own share');
   assert.deepEqual(inputs.map((l) => l.journalEntryId), ['je-shared', 'je-shared', 'je-shared'], 'one posting');
   const matches = inputs.map((l) => matchOf([l]));
-  assert.deepEqual(matches, [
-    { cents: 1200, postings: 1, unreadable: 0, reversed: 0 },
-    { cents: 800, postings: 1, unreadable: 0, reversed: 0 },
-    { cents: 1500, postings: 1, unreadable: 0, reversed: 0 },
+  assert.deepEqual(matches, [ // SPLIT-03 (2026-12-08): each a split of the $35.00 posting (splitOf [3500]); the field absent until then
+    { cents: 1200, postings: 1, unreadable: 0, reversed: 0, splitOf: [3500] },
+    { cents: 800, postings: 1, unreadable: 0, reversed: 0, splitOf: [3500] },
+    { cents: 1500, postings: 1, unreadable: 0, reversed: 0, splitOf: [3500] },
   ]);
   assert.equal(matches.reduce((sum, m) => sum + (m === null || m.cents === null ? Number.NaN : m.cents), 0), amountCentsOf(PAYING), 'the three rows together: the posting once, never three times');
   const wholeLink = linkInputOf(row('line-1', AT_1, null));
   assert.equal(wholeLink.amountCents, 3500, 'a whole link reads the whole');
-  assert.deepEqual(matchOf([wholeLink]), { cents: 3500, postings: 1, unreadable: 0, reversed: 0 });
+  assert.deepEqual(matchOf([wholeLink]), { cents: 3500, postings: 1, unreadable: 0, reversed: 0, splitOf: [] }); // SPLIT-03 (2026-12-08): a whole link, a split of nothing — the field absent until then
   assert.equal(linkInputOf({ ...row('line-2', AT_2, 800), journal_entry: { ...PAYING, status: 'reversed', reversed_by_entry_id: 'je-r' } }).reversed, true, 'a share of a reversed posting pays nothing, as any link');
 });
 
@@ -379,9 +379,9 @@ test('P2 the DELETE: one row’s share at a time — the item by kind, id and in
 
 test('P3 the GET: each link’s amount by the one rule and the whole a share is of; the candidates as they were — a posting with any link is not offered', () => {
   const get = bodyOf(code(ROUTE), 'GET');
-  assert.equal(linesOf(ROUTE)[194].slice(0, linesOf(ROUTE)[194].indexOf(' // SPLIT-01')), '      return { ...posting, amountCents: e ? linkAmountCentsOf({ share_cents: l.share_cents, journal_entry: e }) : null, shareOfCents: e && l.share_cents !== null ? amountCentsOf(e) : null, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by };', ':195, in place');
+  assert.equal(linesOf(ROUTE)[194].slice(0, linesOf(ROUTE)[194].indexOf(' // SPLIT-01')), '      return { ...posting, amountCents: e ? linkAmountCentsOf({ share_cents: l.share_cents, journal_entry: e }) : null, shareOfCents: e ? linkShareOfCents({ share_cents: l.share_cents, journal_entry: e }) : null, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by };', ':195, in place'); // SPLIT-03 (2026-12-08): the whole a share is of by the one rule, linkShareOfCents — `e && l.share_cents !== null ? amountCentsOf(e) : null` until then
   assert.match(get, /planned_item_links: \{ none: \{\} \},\n\s*\.\.\.PAYING_POSTING_WHERE,/, 'still not offered while it holds any link');
-  assert.match(code(ROUTE), /^import \{ LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, nearestPostings, reversedRefusalWords \} from '@\/lib\/calendar\/postingAmount';$/m, ':63');
+  assert.match(code(ROUTE), /^import \{ LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, linkShareOfCents, nearestPostings, reversedRefusalWords \} from '@\/lib\/calendar\/postingAmount';$/m, ':63'); // SPLIT-03 (2026-12-08): and linkShareOfCents, joining :63 — without it until then
   assert.equal(linesOf(ROUTE)[187], '  return NextResponse.json({', ':188 the answer, unmoved');
 });
 
@@ -395,14 +395,14 @@ test('T1 the three reads that feed a Time row’s MATCH select share_cents, on t
 
 test('T2 ledger.ts and billPay.ts take a link’s amount by linkAmountCentsOf — no other read of a posting’s amount there', () => {
   const ledger = code(LEDGER);
-  assert.match(ledger, /^import \{ isReversedPosting, linkAmountCentsOf, type LinkedPostingRow \} from '@\/lib\/calendar\/postingAmount';$/m, ':340');
+  assert.match(ledger, /^import \{ isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPostingRow \} from '@\/lib\/calendar\/postingAmount';$/m, ':340'); // SPLIT-03 (2026-12-08): and linkShareOfCents, joining :340 — without it until then
   assert.match(ledger, /export function linkInputOf\(row: \{ target_kind: string; target_id: string; target_instant: Date \| null; journal_entry_id: string; share_cents: bigint \| null; journal_entry: LinkedPostingRow \}\): LedgerLinkInput \{/);
-  assert.equal(linesOf(LEDGER)[408], '  return { kind: row.target_kind, targetId: row.target_id, instant: row.target_instant.toISOString(), journalEntryId: row.journal_entry_id, amountCents: linkAmountCentsOf(row), reversed: isReversedPosting(row.journal_entry) };', ':409');
+  assert.equal(linesOf(LEDGER)[408], '  return { kind: row.target_kind, targetId: row.target_id, instant: row.target_instant.toISOString(), journalEntryId: row.journal_entry_id, amountCents: linkAmountCentsOf(row), shareOfCents: linkShareOfCents(row), reversed: isReversedPosting(row.journal_entry) };', ':409'); // SPLIT-03 (2026-12-08): and the whole a share is of, in place — without shareOfCents until then
   assert.doesNotMatch(ledger, /\bamountCentsOf\(/, 'ledger.ts reads no posting’s amount but through the one rule');
   const bill = code(BILL_PAY);
-  assert.match(bill, /^import \{ isReversedPosting, linkAmountCentsOf, reversedLinkedWords, type PostingState \} from '@\/lib\/calendar\/postingAmount';$/m, ':37');
+  assert.match(bill, /^import \{ isReversedPosting, linkAmountCentsOf, linkShareOfCents, reversedLinkedWords, type PostingState \} from '@\/lib\/calendar\/postingAmount';$/m, ':37'); // SPLIT-03 (2026-12-08): and linkShareOfCents, joining :37 — without it until then
   assert.equal(linesOf(BILL_PAY)[64].slice(0, linesOf(BILL_PAY)[64].indexOf(' //')), '  readonly journal_entry_id: string; readonly share_cents: bigint | null;', ':65 joined');
-  assert.match(bill, /const match: LedgerMatch \| null = matchOf\(links\.map\(\(l\) => \(\{ amountCents: linkAmountCentsOf\(l\), reversed: isReversedPosting\(l\.journal_entry\) \}\)\)\);/, ':258');
+  assert.match(bill, /const match: LedgerMatch \| null = matchOf\(links\.map\(\(l\) => \(\{ amountCents: linkAmountCentsOf\(l\), shareOfCents: linkShareOfCents\(l\), reversed: isReversedPosting\(l\.journal_entry\) \}\)\)\);/, ':258'); // SPLIT-03 (2026-12-08): each link also says the whole its share is of, in place — without shareOfCents until then
   assert.doesNotMatch(bill, /\bamountCentsOf\(/, 'billPay.ts reads no posting’s amount but through the one rule');
 });
 
@@ -447,7 +447,7 @@ test('L1 the link law re-said in place: rule 6 holds whole or shares by SPLIT-01
     "if (!codeOf('src/lib/operations/ledger.ts').includes('amountCents: linkAmountCentsOf(row),')) linkFail(",
     "if (!linkRoute.includes('amountCents: e ? linkAmountCentsOf({ share_cents: l.share_cents, journal_entry: e }) : null')) linkFail(",
   ]) assert.ok(law.includes(piece), piece);
-  assert.match(lines[2907], /^ {2}if \(!\/matchOf\\\(links\\\.map\\\(\\\(l\\\) => \\\(\\\{ amountCents: linkAmountCentsOf\\\(l\\\), reversed: isReversedPosting\\\(l\\\.journal_entry\\\) \\\}\\\)\\\)\\\)\/\.test\(codeOf\('src\/lib\/operations\/billPay\.ts'\)\)\) linkFail\(/, ':2908 bill pay’s MATCH by the one rule');
+  assert.match(lines[2907], /^ {2}if \(!\/matchOf\\\(links\\\.map\\\(\\\(l\\\) => \\\(\\\{ amountCents: linkAmountCentsOf\\\(l\\\), shareOfCents: linkShareOfCents\\\(l\\\), reversed: isReversedPosting\\\(l\\\.journal_entry\\\) \\\}\\\)\\\)\\\)\/\.test\(codeOf\('src\/lib\/operations\/billPay\.ts'\)\)\) linkFail\(/, ':2908 bill pay’s MATCH by the one rule'); // SPLIT-03 (2026-12-08): the law quotes Bill Pay's new expression, in place — without shareOfCents until then
   assert.match(lines[2944], /^if \(linkViolations === 0\) console\.log\(`✔ The link law passed — \$\{LINKABLE_KINDS\.length\} linkable kinds, the occurrence keyed on its instant, whole or shares enforced in SQL \(SPLIT-01\); no matcher/, ':2945 the pass line');
   assert.doesNotMatch(law, /does not enforce one item per posting/, 'LINK-01’s one-item clause gave way');
   // The law's own probes of the migration hold today.

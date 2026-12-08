@@ -63,7 +63,7 @@ const BOTH = plan({ id: 'both', name: 'Both', budgetAmount: '1', coaCode: '6150'
 const record = (o: Partial<StopRecordRow> & { id: string; kind: 'routine' | 'routine_line'; target_id: string; occurrence_at: string }): StopRecordRow => ({
   outcome: 'done', done_at: o.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...o, // RECWHAT-01 (2026-12-05): and its what — none here
 });
-const link = (o: Partial<LedgerLinkInput> & { journalEntryId: string; instant: string; amountCents: number | null }): LedgerLinkInput => ({ kind: 'routine_line', targetId: 's1', reversed: false, ...o });
+const link = (o: Partial<LedgerLinkInput> & { journalEntryId: string; instant: string; amountCents: number | null }): LedgerLinkInput => ({ kind: 'routine_line', targetId: 's1', shareOfCents: null, reversed: false, ...o }); // SPLIT-03 (2026-12-08): a whole link — shareOfCents null; without the field until then
 const vendor = (o: Partial<PlanVendorRow> & { id: string }): PlanVendorRow => ({
   routine_id: null, step_id: null, task_id: null, occurrence_at: null, vendor: { id: 'v1', vendor_name: 'Luka Café', entity_id: 'p' }, routine: null, step: null, task: null, ...o,
 });

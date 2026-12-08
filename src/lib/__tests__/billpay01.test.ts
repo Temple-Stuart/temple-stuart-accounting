@@ -231,7 +231,7 @@ test('B every rule is imported, none restated', () => {
     "import { routinePlanned } from '@/lib/operations/routineLines';",
     "import { linkKeyOf, matchOf, readableMatchCents, type LedgerMatch } from '@/lib/operations/ledger';",
     "import { occurrenceCheck } from '@/lib/operations/linkOccurrence';",
-    "import { isReversedPosting, linkAmountCentsOf, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';", // SPLIT-01 (2026-12-08): a link's amount by linkAmountCentsOf — its share, else its posting's; amountCentsOf in its place until then
+    "import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';", // SPLIT-01 (2026-12-08): a link's amount by linkAmountCentsOf — its share, else its posting's; amountCentsOf in its place until then · SPLIT-03 (2026-12-08): and linkShareOfCents, the whole a share is of — without it until then
     "import { stopName } from '@/components/workbench/operations/day/dayCard';",
   ]) assert.ok(rule.includes(piece), piece);
   assert.doesNotMatch(rule, /expandBetween|expandForward|function matchOf|function isReversedPosting|@prisma\/client|\bfetch\(|new Date\(\)|Date\.now/, 'no second copy; pure — no clock but the caller’s');

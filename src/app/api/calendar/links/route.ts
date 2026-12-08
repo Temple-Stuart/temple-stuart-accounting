@@ -60,7 +60,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
-import { LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, nearestPostings, reversedRefusalWords } from '@/lib/calendar/postingAmount';
+import { LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, linkShareOfCents, nearestPostings, reversedRefusalWords } from '@/lib/calendar/postingAmount';
 import { OCCURRENCE_ROUTINE_SELECT, occurrenceCheck } from '@/lib/operations/linkOccurrence';
 import { LINKABLE_KINDS, isLinkableKind, requiresInstant, targetOwnerQuery, type LinkableKind, type TargetOwnerQuery } from '@/lib/calendar/linkKeys';
 import { cashExpenseLinkWords, isPaidInCash, voidedExpenseLinkWords } from '@/lib/travel/travelExpense';
@@ -192,7 +192,7 @@ export async function GET(request: NextRequest) {
       // amount — the leaf excludes it from the sum and names it. It is never
       // counted as zero (the EDGE-01 bug, done the other way round).
       const posting = e ? asPosting(e) : { journalEntryId: l.journal_entry_id, date: null, description: null, amountCents: null, reversed: null };
-      return { ...posting, amountCents: e ? linkAmountCentsOf({ share_cents: l.share_cents, journal_entry: e }) : null, shareOfCents: e && l.share_cents !== null ? amountCentsOf(e) : null, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by }; // SPLIT-01 (2026-12-08): a link's amount by the one rule — its share, else its posting's — and the whole a share is of
+      return { ...posting, amountCents: e ? linkAmountCentsOf({ share_cents: l.share_cents, journal_entry: e }) : null, shareOfCents: e ? linkShareOfCents({ share_cents: l.share_cents, journal_entry: e }) : null, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by }; // SPLIT-01 (2026-12-08): a link's amount by the one rule — its share, else its posting's — and the whole a share is of · SPLIT-03 (2026-12-08): that whole by the one rule too (postingAmount.ts linkShareOfCents) — worked out here, `e && l.share_cents !== null ? amountCentsOf(e) : null`, until then
     }),
     candidates,
     candidatesReversed, candidatesInWindow,

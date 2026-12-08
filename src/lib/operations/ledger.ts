@@ -337,7 +337,7 @@ import { asksAmount, dayShortWords, dayTotals, deltaWords, planDollars, stopName
 // TIMESHEET-02 (2026-11-24): the day card's own vendor slot — the shape a row's record form is handed (a type; nothing of the card runs here).
 import type { VendorSlot } from '@/components/workbench/operations/day/dayCard';
 import { instantToZoned, zonedToInstant } from '@/lib/time';
-import { isReversedPosting, linkAmountCentsOf, type LinkedPostingRow } from '@/lib/calendar/postingAmount';
+import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPostingRow } from '@/lib/calendar/postingAmount';
 import { DEFAULT_ROUTINE_FORM, WEEKDAY_ORDER, type RoutineForm, type WeekDay } from '@/components/workbench/operations/routines/types'; // SHEET-02 (2026-11-29) (PART 3): the Expenses form's own defaults and days — FREQUENCY builds its RoutineForm from them
 import type { StopBody } from '@/components/workbench/operations/stops/stopWrites';
 
@@ -388,7 +388,7 @@ export interface LedgerLinkInput {
   /** The occurrence instant, ISO — the record's occurrence_at, byte for byte. */
   readonly instant: string;
   readonly journalEntryId: string;
-  readonly amountCents: number | null;
+  readonly amountCents: number | null; /** SPLIT-03 (2026-12-08): the whole of the posting this link is a share of; null for a whole link (postingAmount.ts linkShareOfCents). */ readonly shareOfCents: number | null;
   /** LINK-LAW-01 (ruling C): the posting is a reversal or was reversed (postingAmount.ts isReversedPosting) — it pays nothing. */
   readonly reversed: boolean;
 }
@@ -406,7 +406,7 @@ export interface LedgerLinkInput {
 export function linkInputOf(row: { target_kind: string; target_id: string; target_instant: Date | null; journal_entry_id: string; share_cents: bigint | null; journal_entry: LinkedPostingRow }): LedgerLinkInput {
   if (row.target_kind !== 'routine' && row.target_kind !== 'routine_line') throw new Error(`ledger GET: link ${row.journal_entry_id} is of kind ${JSON.stringify(row.target_kind)} — the query asked for routine or routine_line`);
   if (row.target_instant === null) throw new Error(`ledger GET: link ${row.journal_entry_id} of kind ${row.target_kind} has no instant — the migration's CHECK holds one`);
-  return { kind: row.target_kind, targetId: row.target_id, instant: row.target_instant.toISOString(), journalEntryId: row.journal_entry_id, amountCents: linkAmountCentsOf(row), reversed: isReversedPosting(row.journal_entry) };
+  return { kind: row.target_kind, targetId: row.target_id, instant: row.target_instant.toISOString(), journalEntryId: row.journal_entry_id, amountCents: linkAmountCentsOf(row), shareOfCents: linkShareOfCents(row), reversed: isReversedPosting(row.journal_entry) };
 }
 
 /** TIMESHEET-01: a plan's key — its kind and its id, the two a record and a link address it by (the instant apart). */
@@ -610,7 +610,7 @@ export interface LedgerMatch {
   readonly postings: number;
   readonly unreadable: number;
   /** LINK-LAW-01 (ruling C): linked postings left out because they are a reversal or were reversed — counted, never summed. */
-  readonly reversed: number;
+  readonly reversed: number; /** SPLIT-03 (2026-12-08): the wholes of the paying postings this record holds a share of, in the links' order; [] when it holds none (a reversed share pays nothing and is left out, as its amount is). */ readonly splitOf: readonly number[];
 }
 
 /**
@@ -1025,13 +1025,13 @@ const plannedAtOf = (day: string, timeOfDay: string | null, zone: string, instan
  * LEDGER-03: a record's match from its links — null with none; the readable amounts summed, the unreadable counted, never summed as zero.
  * LINK-LAW-01 (Alex, 2026-10-28, ruling C): A REVERSED POSTING PAYS NOTHING — a link to a reversal, or to a reversed posting, is left out of
  * the sum and counted (reversed); with every link reversed the sum is null, never 0. The one rule the three MATCH reads share: the ledger,
- * ROUTINE EXPENSES (routineMonth.ts) and THE WORK (taskMatch.ts).
+ * ROUTINE EXPENSES (routineMonth.ts) and THE WORK (taskMatch.ts). SPLIT-03 (2026-12-08): and the wholes of the paying postings the record holds a share of (splitOf), in the links' order — a reversed share is left out, as its amount is.
  */
-export function matchOf(links: readonly Pick<LedgerLinkInput, 'amountCents' | 'reversed'>[]): LedgerMatch | null {
+export function matchOf(links: readonly Pick<LedgerLinkInput, 'amountCents' | 'reversed' | 'shareOfCents'>[]): LedgerMatch | null {
   if (links.length === 0) return null;
   const paying = links.filter((l) => !l.reversed);
   const readable = paying.map((l) => l.amountCents).filter((c): c is number => c !== null);
-  return { cents: readable.length === 0 ? null : readable.reduce((sum, c) => sum + c, 0), postings: paying.length, unreadable: paying.length - readable.length, reversed: links.length - paying.length };
+  return { cents: readable.length === 0 ? null : readable.reduce((sum, c) => sum + c, 0), postings: paying.length, unreadable: paying.length - readable.length, reversed: links.length - paying.length, splitOf: paying.flatMap((l) => (l.shareOfCents === null ? [] : [l.shareOfCents])) };
 }
 
 export function ledgerOf(input: LedgerInput): Ledger {
@@ -3901,3 +3901,9 @@ export const SAVING_SPLIT_WORDS = 'saving the shares…';
 export const splitSavedWords = (saved: number, of: number, refusal: string): string => `Saved ${saved} of ${of} shares; the next was refused — ${refusal}`;
 /** Beside a linked share’s amount in a row’s link list: the charge it is a share of. */
 export const splitOfWords = (wholeCents: number): string => `· split of ${formatCents(wholeCents)}`;
+/**
+ * SPLIT-03 (Alex, 2026-12-08): A ROW WHOSE MATCH IS A SHARE SAYS SO. After the MATCH cell’s sum, the whole of each charge the row
+ * holds a share of, in the links’ order, in the sheet’s own dollars (planDollars — the MATCH cell’s rule), joined by ", ":
+ * "· split of $35", "· split of $35, $20", "· split of $35.50". null with no match, or with no share: a whole link says nothing more.
+ */
+export const matchSplitWords = (match: LedgerMatch | null): string | null => (match === null || match.splitOf.length === 0 ? null : `· split of ${match.splitOf.map((cents) => planDollars(cents)).join(', ')}`);

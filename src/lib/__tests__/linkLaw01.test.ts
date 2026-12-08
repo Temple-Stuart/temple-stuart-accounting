@@ -182,14 +182,14 @@ test('C the POST refuses a reversal or a reversed posting by name, 409, before t
 });
 
 test('C the match: matchOf leaves a reversed posting out and counts it; all reversed → blank, never 0', () => {
-  assert.deepEqual(matchOf([{ amountCents: 2500, reversed: false }, { amountCents: 500, reversed: true }]), { cents: 2500, postings: 1, unreadable: 0, reversed: 1 });
-  const allReversed = matchOf([{ amountCents: 500, reversed: true }]);
-  assert.deepEqual(allReversed, { cents: null, postings: 0, unreadable: 0, reversed: 1 });
+  assert.deepEqual(matchOf([{ amountCents: 2500, shareOfCents: null, reversed: false }, { amountCents: 500, shareOfCents: null, reversed: true }]), { cents: 2500, postings: 1, unreadable: 0, reversed: 1, splitOf: [] }); // SPLIT-03 (2026-12-08): every link whole (shareOfCents null), the match a split of nothing (splitOf []); the fields absent until then
+  const allReversed = matchOf([{ amountCents: 500, shareOfCents: null, reversed: true }]); // SPLIT-03 (2026-12-08): as above
+  assert.deepEqual(allReversed, { cents: null, postings: 0, unreadable: 0, reversed: 1, splitOf: [] }); // SPLIT-03 (2026-12-08): as above
   assert.equal(readableMatchCents(allReversed), null);
   assert.equal(matchCellWords(allReversed), '—', 'MATCH blank');
-  assert.deepEqual(matchOf([{ amountCents: null, reversed: true }]), { cents: null, postings: 0, unreadable: 0, reversed: 1 }, 'a reversed posting is reversed, not unreadable');
+  assert.deepEqual(matchOf([{ amountCents: null, shareOfCents: null, reversed: true }]), { cents: null, postings: 0, unreadable: 0, reversed: 1, splitOf: [] }, 'a reversed posting is reversed, not unreadable'); // SPLIT-03 (2026-12-08): as above
   const row = { target_kind: 'routine', target_id: 'r', target_instant: new Date('2026-10-13T05:30:00.000Z'), journal_entry_id: 'je', share_cents: null, journal_entry: { ...reversedOriginal, ledger_entries: [{ entry_type: 'D', amount: BigInt(500) }] } }; // SPLIT-01 (2026-12-08): the row carries its share — NULL, the whole posting; no share_cents until then
-  assert.deepEqual(linkInputOf(row), { kind: 'routine', targetId: 'r', instant: '2026-10-13T05:30:00.000Z', journalEntryId: 'je', amountCents: 500, reversed: true });
+  assert.deepEqual(linkInputOf(row), { kind: 'routine', targetId: 'r', instant: '2026-10-13T05:30:00.000Z', journalEntryId: 'je', amountCents: 500, shareOfCents: null, reversed: true }); // SPLIT-03 (2026-12-08): a whole link says it is a share of nothing (shareOfCents null) — the field absent until then
   assert.equal(linkInputOf({ ...row, journal_entry: { ...posted, ledger_entries: row.journal_entry.ledger_entries } }).reversed, false);
 });
 
@@ -199,7 +199,7 @@ const plan = (o: Partial<RoutineMonthRoutine> & { id: string; name: string }): R
   budgetAmount: null, coaCode: null, startTime: null, endTime: null, steps: [], isActive: true, role: 'none', ...o, // SUPERSEDE-01c (2026-11-08): the role, stated
 });
 const DAILY = plan({ id: 'daily', name: 'Daily', steps: [{ id: 's1', stepOrder: 1, budgetAmount: '10', coaCode: '6150', durationMinutes: null, timeOfDay: null }] });
-const monthLink = (o: Partial<LedgerLinkInput> & { journalEntryId: string; instant: string }): LedgerLinkInput => ({ kind: 'routine_line', targetId: 's1', amountCents: 1000, reversed: false, ...o });
+const monthLink = (o: Partial<LedgerLinkInput> & { journalEntryId: string; instant: string }): LedgerLinkInput => ({ kind: 'routine_line', targetId: 's1', amountCents: 1000, shareOfCents: null, reversed: false, ...o }); // SPLIT-03 (2026-12-08): a whole link — shareOfCents null; without the field until then
 
 test('C Expenses: the month leaves the reversed posting out of MATCH and says so ("1 linked posting was reversed"); only reversed → MATCH blank with the said line', () => {
   const mixed = routineMonthOf({ asOf: '2026-10-10', routines: [DAILY], records: [], vendors: [], links: [
@@ -231,11 +231,11 @@ const ledgerInput = (links: readonly LedgerLinkInput[]): LedgerInput => ({
   lineItems: new Map() /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: new Map([['client', { name: 'Client lunch', timezone: BKK, steps: new Map() }]]), roles: new Map([['client', 'place']]), minutes: planMinutesOf([CLIENT]), vendors: [], places: new Map([['client', null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, // TIMESHEET-01 (2026-11-24): the input grows additively — each plan's planned minutes, stated (planMinutesOf over this fixture's routines; none states any)
   accounts: [{ entityId: 'B', code: '6100', name: 'Client meals' }], books: [{ id: 'B', entityType: 'sole_prop' }], once: new Map([CLIENT].map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf([CLIENT]), schedules: routineSchedulesOf([CLIENT]), locations: new Map([['client', null]]), subAccounts: [], // COALEVELS-01 (2026-11-27): the input grows additively — every routine's Location (none says one in this fixture) and the caller's sub-accounts (none); EDIT-01 (2026-11-28): and each routine's one-off-ness — isOnceRRule over its own rule, as the answer builds it
 });
-const clientLink = (journalEntryId: string, amountCents: number, reversed: boolean): LedgerLinkInput => ({ kind: 'routine', targetId: 'client', instant: CLIENT_13, journalEntryId, amountCents, reversed });
+const clientLink = (journalEntryId: string, amountCents: number, reversed: boolean): LedgerLinkInput => ({ kind: 'routine', targetId: 'client', instant: CLIENT_13, journalEntryId, amountCents, shareOfCents: null, reversed }); // SPLIT-03 (2026-12-08): a whole link — shareOfCents null; without the field until then
 
 test('C the ledger: a row’s MATCH leaves the reversed posting out; said.reversed counts it and the notes count it; only reversed → MATCH blank', () => {
   const mixed = ledgerOf(ledgerInput([clientLink('je-a', 2500, false), clientLink('je-b', 500, true)]));
-  assert.deepEqual(mixed.rows[0].match, { cents: 2500, postings: 1, unreadable: 0, reversed: 1 });
+  assert.deepEqual(mixed.rows[0].match, { cents: 2500, postings: 1, unreadable: 0, reversed: 1, splitOf: [] }); // SPLIT-03 (2026-12-08): a split of nothing (splitOf []) — the field absent until then
   assert.equal(mixed.said.reversed, 1);
   assert.equal(notesCount(mixed.said, 1), notesCount({ ...mixed.said, reversed: 0 }, 1) + 1, 'the reversed line is one more note');
   const only = ledgerOf(ledgerInput([clientLink('je-b', 500, true)]));
@@ -352,6 +352,6 @@ test('E the law holds each refusal; no route was added (the five touched routes 
   const law = code(LAW);
   for (const piece of ['(LINK-LAW-01 ruling A)', '(LINK-LAW-01 ruling B)', '(LINK-LAW-01 ruling C)', '(LINK-LAW-01 ruling D)']) assert.ok(law.includes(piece), piece);
   assert.match(law, /if \(!occurrenceCheck\(probe, new Date\('2026-10-15T06:30:00\.000Z'\)\)\.ok\)/, 'the law probes the midnight-crossing zone at build time');
-  assert.match(law, /const m = matchOf\(\[\{ amountCents: 1000, reversed: true \}, \{ amountCents: 250, reversed: false \}\]\);/, 'and the match');
+  assert.match(law, /const m = matchOf\(\[\{ amountCents: 1000, shareOfCents: null, reversed: true \}, \{ amountCents: 250, shareOfCents: null, reversed: false \}\]\);/, 'and the match'); // SPLIT-03 (2026-12-08): the law's probe says each link whole, in place (:2916) — without shareOfCents until then
   assert.match(law, /'src\/lib\/operations\/linkOccurrence\.ts',\n\];/, 'the occurrence test is an anchored caller (ONEOFF-01)');
 });

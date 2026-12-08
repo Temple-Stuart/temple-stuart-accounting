@@ -4,7 +4,7 @@
  * The one rule two routes read a posting's amount by: the LINK-01 route (src/app/api/calendar/links/route.ts — the links'
  * and the candidates' amounts) and the ledger route (src/app/api/operations/ledger/route.ts — the MATCH column, LEDGER-03).
  * It lived inside the links route until LEDGER-03 needed it too; it moved here so there is ONE copy, not two. The candidate
- * list's nearest rule and its words live here too (LINKNEAR-01, 2026-12-08 — nearestPostings and its two words), and a link's amount: its share, else its posting's (SPLIT-01, 2026-12-08 — linkAmountCentsOf). Both at the end.
+ * list's nearest rule and its words live here too (LINKNEAR-01, 2026-12-08 — nearestPostings and its two words), and a link's amount: its share, else its posting's (SPLIT-01, 2026-12-08 — linkAmountCentsOf), and the whole a share is of (SPLIT-03 — linkShareOfCents). All three at the end.
  *
  * The amount is the DEBIT line's, as the books hold it: integer cents in
  * ledger_entries.amount (a bigint). A posting with no readable debit line is
@@ -122,4 +122,17 @@ export const candidateDayWords = (near: string): string => `${dayWords(near)} ·
  */
 export function linkAmountCentsOf(link: { readonly share_cents: bigint | null; readonly journal_entry: PostingLines }): number | null {
   return link.share_cents === null ? amountCentsOf(link.journal_entry) : Number(link.share_cents);
+}
+
+/**
+ * SPLIT-03 (2026-12-08) — THE WHOLE A SHARE IS OF. A whole link (share_cents NULL) answers null; a share answers the whole of the
+ * posting it is a share of, by the amount rule above (amountCentsOf) — the charge a Time row's MATCH says it is a split of. A share
+ * whose posting's whole cannot be read is thrown by name: SPLIT-01's migration shares a posting with one debit line alone (its
+ * trigger), and a posting's lines never change, so it cannot be. The one rule the links GET and every MATCH read take it by. Pure.
+ */
+export function linkShareOfCents(link: { readonly share_cents: bigint | null; readonly journal_entry: PostingLines }): number | null {
+  if (link.share_cents === null) return null;
+  const whole = amountCentsOf(link.journal_entry);
+  if (whole === null) throw new Error(`linkShareOfCents: a share of ${link.share_cents} cents is of a posting whose whole cannot be read — SPLIT-01's migration shares a posting with one debit line alone`);
+  return whole;
 }

@@ -73,7 +73,7 @@ const plan = (o: Partial<RoutineMonthRoutine> & { id: string; name: string }): R
 const record = (o: Partial<StopRecordRow> & { id: string; kind: 'routine' | 'routine_line'; target_id: string; occurrence_at: string }): StopRecordRow => ({
   outcome: 'done', done_at: o.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...o, // RECWHAT-01 (2026-12-05): and its what — none here
 });
-const link = (o: Partial<LedgerLinkInput> & { targetId: string; journalEntryId: string; instant: string; amountCents: number | null }): LedgerLinkInput => ({ kind: 'routine_line', reversed: false, ...o });
+const link = (o: Partial<LedgerLinkInput> & { targetId: string; journalEntryId: string; instant: string; amountCents: number | null }): LedgerLinkInput => ({ kind: 'routine_line', shareOfCents: null, reversed: false, ...o }); // SPLIT-03 (2026-12-08): a whole link — shareOfCents null; without the field until then (:116's links come through here)
 const step = (o: Partial<RoutineStep> & { id: string; activity: string; step_order: number }): RoutineStep => ({
   routine_id: 'r', user_id: 'u', entity_id: 'p', time_of_day: null, sub_activity: null, location: null, duration_minutes: null, notes: null,
   created_at: '', updated_at: '', created_by: null, ...o,

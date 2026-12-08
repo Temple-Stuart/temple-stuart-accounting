@@ -109,24 +109,24 @@ const RECORDS: LedgerRecordInput[] = [
 ];
 
 /** The links as the route reads them — both kinds; the ones that must NOT join are named. */
-const LINKS: LedgerLinkInput[] = [
+const LINKS: LedgerLinkInput[] = [ // SPLIT-03 (2026-12-08): every link below is whole — shareOfCents null (postingAmount.ts linkShareOfCents); without the field until then
   // The coffee line on Oct 13: one posting, equal to the actual to the cent.
-  { kind: 'routine_line', targetId: 'coffee', instant: MORNING_13, journalEntryId: 'je-coffee-13', amountCents: 898, reversed: false },
+  { kind: 'routine_line', targetId: 'coffee', instant: MORNING_13, journalEntryId: 'je-coffee-13', amountCents: 898, shareOfCents: null, reversed: false },
   // The stepless client lunch on Oct 13: two postings that sum to the actual.
-  { kind: 'routine', targetId: 'client', instant: CLIENT_13, journalEntryId: 'je-client-a', amountCents: 2500, reversed: false },
-  { kind: 'routine', targetId: 'client', instant: CLIENT_13, journalEntryId: 'je-client-b', amountCents: 500, reversed: false },
+  { kind: 'routine', targetId: 'client', instant: CLIENT_13, journalEntryId: 'je-client-a', amountCents: 2500, shareOfCents: null, reversed: false },
+  { kind: 'routine', targetId: 'client', instant: CLIENT_13, journalEntryId: 'je-client-b', amountCents: 500, shareOfCents: null, reversed: false },
   // The coffee line on Oct 12: a posting that differs from the actual.
-  { kind: 'routine_line', targetId: 'coffee', instant: MORNING_12, journalEntryId: 'je-coffee-12', amountCents: 1000, reversed: false },
+  { kind: 'routine_line', targetId: 'coffee', instant: MORNING_12, journalEntryId: 'je-coffee-12', amountCents: 1000, shareOfCents: null, reversed: false },
   // The yoga (no plan line): one posting the books cannot read — reported, never summed as zero.
-  { kind: 'routine', targetId: 'yoga', instant: YOGA_12, journalEntryId: 'je-yoga', amountCents: null, reversed: false },
+  { kind: 'routine', targetId: 'yoga', instant: YOGA_12, journalEntryId: 'je-yoga', amountCents: null, shareOfCents: null, reversed: false },
   // The lunch line on Oct 13: a posting, but the record carries no actual — a sum with no cue.
-  { kind: 'routine_line', targetId: 'lunch', instant: MORNING_13, journalEntryId: 'je-lunch', amountCents: 1500, reversed: false },
+  { kind: 'routine_line', targetId: 'lunch', instant: MORNING_13, journalEntryId: 'je-lunch', amountCents: 1500, shareOfCents: null, reversed: false },
   // MUST NOT JOIN: the same step and day as r-coffee-11 but one millisecond off — byte for byte, or nothing.
-  { kind: 'routine_line', targetId: 'coffee', instant: '2026-10-11T00:00:00.001Z', journalEntryId: 'je-off-by-one', amountCents: 1000, reversed: false },
+  { kind: 'routine_line', targetId: 'coffee', instant: '2026-10-11T00:00:00.001Z', journalEntryId: 'je-off-by-one', amountCents: 1000, shareOfCents: null, reversed: false },
   // MUST NOT JOIN: the step's id under the ROUTINE kind.
-  { kind: 'routine', targetId: 'coffee', instant: MORNING_11, journalEntryId: 'je-wrong-kind', amountCents: 1000, reversed: false },
+  { kind: 'routine', targetId: 'coffee', instant: MORNING_11, journalEntryId: 'je-wrong-kind', amountCents: 1000, shareOfCents: null, reversed: false },
   // MUST NOT JOIN: a day with no record of this routine.
-  { kind: 'routine', targetId: 'client', instant: '2026-10-12T05:30:00.000Z', journalEntryId: 'je-no-record', amountCents: 2500, reversed: false },
+  { kind: 'routine', targetId: 'client', instant: '2026-10-12T05:30:00.000Z', journalEntryId: 'je-no-record', amountCents: 2500, shareOfCents: null, reversed: false },
 ];
 
 const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
@@ -157,25 +157,25 @@ test('R2 the join: a record meets its links by (kind, target_id, occurrence_at) 
   assert.equal(linkKeyOf('routine_line', 'coffee', MORNING_13), `routine_line:coffee:${MORNING_13}`);
   const coffee = rowOf('r-coffee-13');
   assert.deepEqual(coffee.address, { kind: 'routine_line', id: 'coffee', instant: MORNING_13 }, 'the record’s own three fields — the picker’s props');
-  // LINK-LAW-01 (Alex, 2026-10-28, ruling C): a match counts the reversed postings it left out — none in these fixtures (linkLaw01.test.ts drives it).
-  assert.deepEqual(coffee.match, { cents: 898, postings: 1, unreadable: 0, reversed: 0 }, 'a line: one posting');
+  // LINK-LAW-01 (Alex, 2026-10-28, ruling C): a match counts the reversed postings it left out — none in these fixtures (linkLaw01.test.ts drives it). · SPLIT-03 (2026-12-08): and the wholes of the shares each holds — none here, every link whole (splitOf []); the field absent until then
+  assert.deepEqual(coffee.match, { cents: 898, postings: 1, unreadable: 0, reversed: 0, splitOf: [] }, 'a line: one posting');
   const client = rowOf('r-client-13');
   assert.deepEqual(client.address, { kind: 'routine', id: 'client', instant: CLIENT_13 });
-  assert.deepEqual(client.match, { cents: 3000, postings: 2, unreadable: 0, reversed: 0 }, 'a stepless routine: two postings summed');
-  assert.deepEqual(rowOf('r-coffee-12').match, { cents: 1000, postings: 1, unreadable: 0, reversed: 0 });
-  assert.deepEqual(rowOf('r-yoga-12').match, { cents: null, postings: 1, unreadable: 1, reversed: 0 }, 'a posting with no readable amount: counted, never summed as zero');
-  assert.deepEqual(rowOf('r-lunch-13').match, { cents: 1500, postings: 1, unreadable: 0, reversed: 0 });
+  assert.deepEqual(client.match, { cents: 3000, postings: 2, unreadable: 0, reversed: 0, splitOf: [] }, 'a stepless routine: two postings summed');
+  assert.deepEqual(rowOf('r-coffee-12').match, { cents: 1000, postings: 1, unreadable: 0, reversed: 0, splitOf: [] });
+  assert.deepEqual(rowOf('r-yoga-12').match, { cents: null, postings: 1, unreadable: 1, reversed: 0, splitOf: [] }, 'a posting with no readable amount: counted, never summed as zero');
+  assert.deepEqual(rowOf('r-lunch-13').match, { cents: 1500, postings: 1, unreadable: 0, reversed: 0, splitOf: [] });
   assert.equal(rowOf('r-coffee-11').match, null, 'the off-by-one-millisecond link and the wrong-kind link join nothing — null, not a guess');
   assert.equal(rowOf('r-stretch-13').match, null, 'no link: null');
   assert.equal(ledger.rows.filter((r) => r.match !== null).length, 5);
   // The rule alone.
   assert.equal(matchOf([]), null);
-  // LINK-LAW-01 (2026-10-28, ruling C): a link says whether its posting was reversed, and the match counts the reversed it left out (0 here).
-  assert.deepEqual(matchOf([{ amountCents: 100, reversed: false }, { amountCents: null, reversed: false }, { amountCents: 250, reversed: false }]), { cents: 350, postings: 3, unreadable: 1, reversed: 0 });
-  assert.deepEqual(matchOf([{ amountCents: null, reversed: false }]), { cents: null, postings: 1, unreadable: 1, reversed: 0 });
+  // LINK-LAW-01 (2026-10-28, ruling C): a link says whether its posting was reversed, and the match counts the reversed it left out (0 here). · SPLIT-03 (2026-12-08): and whether it is a share (shareOfCents — null, whole), the match the wholes of its shares (splitOf [])
+  assert.deepEqual(matchOf([{ amountCents: 100, shareOfCents: null, reversed: false }, { amountCents: null, shareOfCents: null, reversed: false }, { amountCents: 250, shareOfCents: null, reversed: false }]), { cents: 350, postings: 3, unreadable: 1, reversed: 0, splitOf: [] });
+  assert.deepEqual(matchOf([{ amountCents: null, shareOfCents: null, reversed: false }]), { cents: null, postings: 1, unreadable: 1, reversed: 0, splitOf: [] });
   assert.equal(readableMatchCents(null), null);
-  assert.equal(readableMatchCents({ cents: 350, postings: 3, unreadable: 1, reversed: 0 }), null, 'any unreadable posting: no readable sum');
-  assert.equal(readableMatchCents({ cents: 350, postings: 2, unreadable: 0, reversed: 0 }), 350);
+  assert.equal(readableMatchCents({ cents: 350, postings: 3, unreadable: 1, reversed: 0, splitOf: [] }), null, 'any unreadable posting: no readable sum'); // SPLIT-03 (2026-12-08): a match spelled out says its splitOf — none, every link whole; the field absent until then
+  assert.equal(readableMatchCents({ cents: 350, postings: 2, unreadable: 0, reversed: 0, splitOf: [] }), 350); // SPLIT-03 (2026-12-08): as above
   // In the source: the links indexed once by the record's own key; no per-record query anywhere.
   const rules = code(RULES);
   assert.match(rules, /export const linkKeyOf = \(kind: string, id: string, instant: string\): string => `\$\{kind\}:\$\{id\}:\$\{instant\}`;/);
@@ -199,7 +199,7 @@ test('R2 the join: a record meets its links by (kind, target_id, occurrence_at) 
   // LINK-LAW-01 (Alex, 2026-10-28, ruling C): the mapper reads the posting's reversal state too (LinkedPostingRow) and says whether it was reversed.
   assert.match(rules, /export function linkInputOf\(row: \{ target_kind: string; target_id: string; target_instant: Date \| null; journal_entry_id: string; share_cents: bigint \| null; journal_entry: LinkedPostingRow \}\): LedgerLinkInput \{/); // SPLIT-01 (2026-12-08): the row carries its share — without share_cents until then
   // LINK-LAW-01 (Alex, 2026-10-28, ruling C): the link also says whether its posting was reversed (isReversedPosting).
-  assert.match(rules, /return \{ kind: row\.target_kind, targetId: row\.target_id, instant: row\.target_instant\.toISOString\(\), journalEntryId: row\.journal_entry_id, amountCents: linkAmountCentsOf\(row\), reversed: isReversedPosting\(row\.journal_entry\) \};/, 'the instant as the record’s occurrence_at is answered — toISOString'); // SPLIT-01 (2026-12-08): the amount by linkAmountCentsOf — a share's cents, else its posting's — `amountCentsOf\(row\.journal_entry\)` until then
+  assert.match(rules, /return \{ kind: row\.target_kind, targetId: row\.target_id, instant: row\.target_instant\.toISOString\(\), journalEntryId: row\.journal_entry_id, amountCents: linkAmountCentsOf\(row\), shareOfCents: linkShareOfCents\(row\), reversed: isReversedPosting\(row\.journal_entry\) \};/, 'the instant as the record’s occurrence_at is answered — toISOString'); // SPLIT-01 (2026-12-08): the amount by linkAmountCentsOf — a share's cents, else its posting's — `amountCentsOf\(row\.journal_entry\)` until then · SPLIT-03 (2026-12-08): and the whole a share is of by linkShareOfCents (split03.test.ts) — without it until then
   assert.match(rules, /has no instant — the migration's CHECK holds one/, 'a routine kind with no instant is the database’s error');
   assert.match(code('src/app/api/operations/routines/month/route.ts'), /links: linkRows\.map\(linkInputOf\)/, 'the month route reads a link through the same mapper');
   assert.doesNotMatch(route, /planned_item_links\.findFirst|planned_item_links\.findUnique|planned_item_links\.count/, 'no per-record read');
@@ -217,13 +217,13 @@ test('R2 the one amount rule: amountCentsOf lives in a pure leaf both routes imp
   const links = code(LINKS_ROUTE);
   // LINK-LAW-01 (Alex, 2026-10-28, ruling C): the select is LINKED_POSTING_SELECT — the same lines plus the reversal state (postingAmount.ts) —
   // in the links route, the ledger route and the rules' mapper; the amount rule is unchanged and still the leaf's one copy.
-  assert.match(links, /import \{ LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, nearestPostings, reversedRefusalWords \} from '@\/lib\/calendar\/postingAmount';/); // SPLIT-01 (2026-12-08): and linkAmountCentsOf — the GET's amount, a share's cents else its posting's — the import without it until then. LINKNEAR-01 (2026-12-08): the candidates' nearest rule comes from the same leaf (nearestPostings) — the import without it until then
+  assert.match(links, /import \{ LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, linkShareOfCents, nearestPostings, reversedRefusalWords \} from '@\/lib\/calendar\/postingAmount';/); // SPLIT-01 (2026-12-08): and linkAmountCentsOf — the GET's amount, a share's cents else its posting's — the import without it until then. LINKNEAR-01 (2026-12-08): the candidates' nearest rule comes from the same leaf (nearestPostings) — the import without it until then · SPLIT-03 (2026-12-08): and linkShareOfCents — the GET's shareOfCents by the one rule, worked out inline until then
   assert.doesNotMatch(links, /function amountCentsOf/, 'no second copy');
   assert.match(links, /const ENTRY_SELECT = \{\n\s*id: true, date: true, description: true,\n\s*\.\.\.LINKED_POSTING_SELECT,\n\} as const;/, 'the same select');
   assert.match(code(LEAF), /export const LINKED_POSTING_SELECT = \{ \.\.\.POSTING_LINES_SELECT, \.\.\.POSTING_STATE_SELECT \} as const;/, 'the lines select, unchanged, inside it');
   // ROUTINES-03 (2026-10-25): the route keeps the select; the amount rule is read by ledger.ts linkInputOf, which both routes call.
   assert.match(code(LEDGER_ANSWER), /import \{ LINKED_POSTING_SELECT \} from '@\/lib\/calendar\/postingAmount';/); // READS-01b (2026-11-07): the select rides with the read, in the answer file
-  assert.match(code(RULES), /import \{ isReversedPosting, linkAmountCentsOf, type LinkedPostingRow \} from '@\/lib\/calendar\/postingAmount';/); // SPLIT-01 (2026-12-08): the mapper's amount is linkAmountCentsOf — `{ amountCentsOf, isReversedPosting, type LinkedPostingRow }` until then
+  assert.match(code(RULES), /import \{ isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPostingRow \} from '@\/lib\/calendar\/postingAmount';/); // SPLIT-01 (2026-12-08): the mapper's amount is linkAmountCentsOf — `{ amountCentsOf, isReversedPosting, type LinkedPostingRow }` until then · SPLIT-03 (2026-12-08): and linkShareOfCents, the whole a share is of — `{ isReversedPosting, linkAmountCentsOf, type LinkedPostingRow }` until then
   assert.match(comments(LEAF), /LEDGER-03, Alex, 2026-10-19/);
 });
 

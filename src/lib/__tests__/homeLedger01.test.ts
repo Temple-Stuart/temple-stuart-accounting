@@ -119,7 +119,7 @@ const input = (zone: string, over: Partial<HomeLedgerInput> = {}): HomeLedgerInp
   reversedEntryIds: ['je-r'],
   taskRows: [
     // Matched to the coffee line (its MATCH is that posting's $12.50); typed $13.00 — ACTUAL stays $12.50, once, on the books row.
-    record({ id: 'rec-coffee', description: 'Coffee', book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Food & drink' }, cents: 300, budgetState: 'matched', actualCents: 1300, varianceCents: 1000, match: { cents: 1250, postings: 1, unreadable: 0, reversed: 0 } }),
+    record({ id: 'rec-coffee', description: 'Coffee', book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Food & drink' }, cents: 300, budgetState: 'matched', actualCents: 1300, varianceCents: 1000, match: { cents: 1250, postings: 1, unreadable: 0, reversed: 0, splitOf: [] } }), // SPLIT-03 (2026-12-08): the match says the wholes of the shares it holds — none here, its links whole (splitOf []); the field absent until then
     // Matched to nothing — 'no account', counted (decision 12).
     record({ id: 'rec-gym', description: 'Gym', actualCents: 500 }),
   ],
