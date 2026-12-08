@@ -1,19 +1,19 @@
 /**
  * postingAmount — THE AMOUNT OF A POSTING, IN CENTS, OR NULL (LEDGER-03, Alex, 2026-10-19).
  *
- * The one rule two routes read a posting's amount by: the LINK-01 route
- * (src/app/api/calendar/links/route.ts — the links' and the candidates'
- * amounts) and the ledger route (src/app/api/operations/ledger/route.ts — the
- * MATCH column, LEDGER-03). It lived inside the links route until LEDGER-03
- * needed it too; it moved here so there is ONE copy, not two.
+ * The one rule two routes read a posting's amount by: the LINK-01 route (src/app/api/calendar/links/route.ts — the links'
+ * and the candidates' amounts) and the ledger route (src/app/api/operations/ledger/route.ts — the MATCH column, LEDGER-03).
+ * It lived inside the links route until LEDGER-03 needed it too; it moved here so there is ONE copy, not two. The candidate
+ * list's nearest rule and its words live here too (LINKNEAR-01, 2026-12-08 — nearestPostings and its two words, at the end).
  *
  * The amount is the DEBIT line's, as the books hold it: integer cents in
  * ledger_entries.amount (a bigint). A posting with no readable debit line is
  * NULL — reported by every reader, never summed as zero. EDGE-01 found the
  * opposite at src/app/api/trade-card-links/route.ts:80 and :255
  * (`sum + (p.realized_pl ?? 0)`), which counts an unknown as nothing; this
- * leaf is the answer to it. Pure: no Prisma, no fetch, no React.
+ * leaf is the answer to it. Pure: no Prisma, no fetch, no React — its one import is the one date module, pure too.
  */
+import { dayWords } from '@/lib/experienceWords';
 
 /** What the rule reads of a posting: its lines' type and amount — the select both routes make. */
 export const POSTING_LINES_SELECT = { ledger_entries: { select: { entry_type: true, amount: true } } } as const;
@@ -91,3 +91,24 @@ export const BILL_POSTING_SELECT = {
   ledger_entries: { select: { entry_type: true, amount: true, account: { select: { code: true, name: true, entity_id: true } } } },
   ...POSTING_STATE_SELECT,
 } as const;
+
+/**
+ * LINKNEAR-01 (2026-12-08) — THE CANDIDATE LIST'S NEAREST RULE. The links GET reads every offered posting in its window (its
+ * id and date) and keeps the `limit` nearest `anchor` by whole days apart, before it and after it — the newest `limit`, which
+ * it kept until now, could all sit weeks after the day. A tie in days apart keeps the earlier day first, then the id. The
+ * kept come back in date order: the day, then the id. Nearness is the day alone — never an amount, never a score, nothing
+ * chosen for the person. Pure.
+ */
+export function nearestPostings<T extends { id: string; date: Date }>(rows: readonly T[], anchor: Date, limit: number): T[] {
+  const dayOf = (d: Date): number => Math.floor(d.getTime() / 86_400_000);
+  const apart = (r: T): number => Math.abs(dayOf(r.date) - dayOf(anchor));
+  const byDayThenId = (a: T, b: T): number => dayOf(a.date) - dayOf(b.date) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return [...rows].sort((a, b) => apart(a) - apart(b) || byDayThenId(a, b)).slice(0, limit).sort(byDayThenId);
+}
+
+/** What the candidate list says when its window held more than it shows (LINKNEAR-01) — the day by the one date module. */
+export const nearestCandidatesWords = (shown: number, inWindow: number, near: string, days: number): string =>
+  `The ${shown} nearest ${dayWords(near)}, of ${inWindow} within ${days} days.`;
+
+/** The line the candidate list draws at the item's day, among its postings (LINKNEAR-01). */
+export const candidateDayWords = (near: string): string => `${dayWords(near)} · this row’s day`;

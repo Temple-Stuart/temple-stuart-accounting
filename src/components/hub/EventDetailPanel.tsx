@@ -64,8 +64,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from 'next/link';
 import { ACTUAL_SOURCE_LABEL, buildChain, type DrillRow } from '@/lib/calendar/chain';
 import { FREE_TEXT_RULE, linkedSourceLine, sumLinks, typedVsLinked, variance, type LinkedPosting } from '@/lib/calendar/links';
-import { CANDIDATES_REVERSED_MISSING_WORDS, REVERSED_TAG_WORDS, useLineLinks } from '@/components/hub/useLineLinks';
-import { reversedCandidatesWords, reversedLinkedWords } from '@/lib/calendar/postingAmount';
+import { CANDIDATES_REVERSED_MISSING_WORDS, CANDIDATES_WINDOW_MISSING_WORDS, REVERSED_TAG_WORDS, useLineLinks } from '@/components/hub/useLineLinks';
+import { nearestCandidatesWords, reversedCandidatesWords, reversedLinkedWords } from '@/lib/calendar/postingAmount';
 import { parseRoutineTileId, type LinkableKind } from '@/lib/calendar/linkKeys';
 import { isManualEvent } from '@/lib/calendar/sources';
 import { navToolByName } from '@/lib/nav';
@@ -192,8 +192,8 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
 
   const [links, setLinks] = useState<LinkRow[] | null>(null);
   const [candidates, setCandidates] = useState<LinkedPosting[] | null>(null);
-  // LINK-LAW-01 (ruling C): how many reversed postings the window held — not offered, and said.
-  const [candidatesReversed, setCandidatesReversed] = useState<number | null>(null);
+  // LINK-LAW-01 (ruling C): how many reversed postings the window held — not offered, and said. LINKNEAR-01 (2026-12-08): how many it offered, and its days.
+  const [candidatesReversed, setCandidatesReversed] = useState<number | null>(null); const [candidatesWindow, setCandidatesWindow] = useState<{ inWindow: number; days: number } | null>(null);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -224,9 +224,9 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
       const res = await fetch(`/api/calendar/links?${q.toString()}`);
       const data = await res.json().catch(() => null);
       if (!res.ok) { setRefusal(data?.error ?? `Links could not be read (HTTP ${res.status}).`); return; }
-      if (withCandidates && typeof data.candidatesReversed !== 'number') { setRefusal(CANDIDATES_REVERSED_MISSING_WORDS); return; }
+      if (withCandidates && typeof data.candidatesReversed !== 'number') { setRefusal(CANDIDATES_REVERSED_MISSING_WORDS); return; } if (withCandidates && (typeof data.candidatesInWindow !== 'number' || typeof data.candidateWindowDays !== 'number')) { setRefusal(CANDIDATES_WINDOW_MISSING_WORDS); return; }
       setLinks(data.links ?? []);
-      if (withCandidates) { setCandidates(data.candidates ?? []); setCandidatesReversed(data.candidatesReversed); }
+      if (withCandidates) { setCandidates(data.candidates ?? []); setCandidatesReversed(data.candidatesReversed); setCandidatesWindow({ inWindow: data.candidatesInWindow, days: data.candidateWindowDays }); }
     } catch { setRefusal('Links could not be read.'); }
   }, [linkable, row.startDate, target]);
 
@@ -409,7 +409,7 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
                         <div className="mt-2 rounded border border-border p-2" data-drill-line-candidates={l.stepId}>
                           <p className="text-[11px] text-text-faint" data-drill-no-suggestion>
                             In date order. Nothing is selected for you and no match is suggested — pick the one that settled this line.
-                          </p>
+                          </p>{lineLinks.candidates !== null && lineLinks.candidatesWindow !== null && lineLinks.candidatesWindow.inWindow > lineLinks.candidates.length && <p className="text-[11px] text-text-muted" data-drill-line-nearest>{nearestCandidatesWords(lineLinks.candidates.length, lineLinks.candidatesWindow.inWindow, row.startDate.slice(0, 10), lineLinks.candidatesWindow.days)}</p>}
                           <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto">
                             {(lineLinks.candidates ?? []).map((c) => (
                               <li key={c.journalEntryId} className="flex items-center justify-between gap-2 text-[11px]" data-drill-line-candidate={c.journalEntryId}>
@@ -550,7 +550,7 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
                   <p className={labelClass}>Your postings near this date</p>
                   <p className="mt-1 text-[11px] text-text-faint" data-drill-no-suggestion>
                     In date order. Nothing is selected for you and no match is suggested — pick the one that settled this.
-                  </p>
+                  </p>{candidates !== null && candidatesWindow !== null && candidatesWindow.inWindow > candidates.length && <p className="mt-1 text-[11px] text-text-muted" data-drill-nearest>{nearestCandidatesWords(candidates.length, candidatesWindow.inWindow, row.startDate.slice(0, 10), candidatesWindow.days)}</p>}
                   <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto">
                     {(candidates ?? []).map((c) => (
                       <li key={c.journalEntryId} className="flex items-center justify-between gap-2 text-xs" data-drill-candidate={c.journalEntryId}>
