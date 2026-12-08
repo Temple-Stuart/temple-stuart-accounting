@@ -48,7 +48,7 @@ test('A taskLedgerAnswerOf(db, userId, span, now) holds the route\'s body verbat
     'db.operations_stop_records.findMany({', 'where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) },', 'include: RECORD_PLAN,', "orderBy: { occurrence_at: 'asc' },",
     "db.operations_stop_records.findFirst({ where: { user_id: userId }, include: RECORD_PLAN, orderBy: { occurrence_at: 'asc' } }),",
     'db.planned_item_links.findMany({', "where: { user_id: userId, target_kind: { in: ['routine', 'routine_line'] }, target_instant: recordsWindowOf(from, to), journal_entry: { userId: userId } },",
-    'select: { target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, journal_entry: { select: LINKED_POSTING_SELECT } },', "orderBy: { linked_at: 'asc' },",
+    'select: { target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, share_cents: true, journal_entry: { select: LINKED_POSTING_SELECT } },', "orderBy: { linked_at: 'asc' },", // SPLIT-01 (2026-12-08): and each link's share (share_cents) — the select without it until then
     'const bookOf = (entityId: string, what: string) => {',
     'const built = buildRoutineBudgetLines(routineInputs, from, to);',
     'const routineWords = new Map<string, RoutineWords>(',

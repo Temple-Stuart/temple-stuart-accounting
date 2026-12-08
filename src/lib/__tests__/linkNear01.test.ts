@@ -180,12 +180,12 @@ test('R2 the link law holds unchanged: no matcher word, date order, nothing orde
   assert.match(route, /orderBy:\s*\{ date: 'desc' \}/);
   assert.doesNotMatch(route, /orderBy[\s\S]{0,80}amount/);
   const lines = whole(ROUTE).split('\n');
-  assert.equal(lineCount(ROUTE), 314, '314 lines');
+  assert.equal(lineCount(ROUTE), 323, '323 lines'); // SPLIT-01 (2026-12-08): 323 — the POST's race refusal (two lines) and the DELETE's one row of a shared posting (seven), all below :269; 314, '314 lines', until then
   assert.equal(lines[187], '  return NextResponse.json({', ':188 the answer');
   assert.equal(lines[197], '    candidatesReversed, candidatesInWindow,', ':198 the count joins the reversed count’s line');
   assert.equal(lines[202], 'export async function POST(request: NextRequest) {', ':203 the POST');
   assert.equal(lines[268], '  const link = await prisma.planned_item_links.create({', ':269 the one create, as PipelineDeck.tsx cites it');
-  assert.equal(lines[288], 'export async function DELETE(request: NextRequest) {', ':289 the DELETE');
+  assert.equal(lines[290], 'export async function DELETE(request: NextRequest) {', ':291 the DELETE'); // SPLIT-01 (2026-12-08): the POST's race refusal, two lines below :269, moved it by two — lines[288], ':289 the DELETE', until then
 });
 
 // ── THE HOOK ─────────────────────────────────────────────────────────────────

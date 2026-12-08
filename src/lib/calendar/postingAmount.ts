@@ -4,7 +4,7 @@
  * The one rule two routes read a posting's amount by: the LINK-01 route (src/app/api/calendar/links/route.ts — the links'
  * and the candidates' amounts) and the ledger route (src/app/api/operations/ledger/route.ts — the MATCH column, LEDGER-03).
  * It lived inside the links route until LEDGER-03 needed it too; it moved here so there is ONE copy, not two. The candidate
- * list's nearest rule and its words live here too (LINKNEAR-01, 2026-12-08 — nearestPostings and its two words, at the end).
+ * list's nearest rule and its words live here too (LINKNEAR-01, 2026-12-08 — nearestPostings and its two words), and a link's amount: its share, else its posting's (SPLIT-01, 2026-12-08 — linkAmountCentsOf). Both at the end.
  *
  * The amount is the DEBIT line's, as the books hold it: integer cents in
  * ledger_entries.amount (a bigint). A posting with no readable debit line is
@@ -112,3 +112,14 @@ export const nearestCandidatesWords = (shown: number, inWindow: number, near: st
 
 /** The line the candidate list draws at the item's day, among its postings (LINKNEAR-01). */
 export const candidateDayWords = (near: string): string => `${dayWords(near)} · this row’s day`;
+
+/**
+ * SPLIT-01 (2026-12-08) — A LINK'S AMOUNT. A link is the whole posting (share_cents NULL), as every link before SPLIT-01
+ * was, or a share of it in cents on a Time row — the migration 20261208150000_split_01_link_shares holds whole or shares,
+ * never both, and the shares never past the posting's one debit line. The share is the link's amount when it is set; else
+ * the posting's, by the amount rule above — NULL when that cannot be read, reported by every reader, never summed as zero.
+ * The one rule every MATCH read takes a link's amount by. Pure.
+ */
+export function linkAmountCentsOf(link: { readonly share_cents: bigint | null; readonly journal_entry: PostingLines }): number | null {
+  return link.share_cents === null ? amountCentsOf(link.journal_entry) : Number(link.share_cents);
+}

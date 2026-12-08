@@ -337,7 +337,7 @@ import { asksAmount, dayShortWords, dayTotals, deltaWords, planDollars, stopName
 // TIMESHEET-02 (2026-11-24): the day card's own vendor slot — the shape a row's record form is handed (a type; nothing of the card runs here).
 import type { VendorSlot } from '@/components/workbench/operations/day/dayCard';
 import { instantToZoned, zonedToInstant } from '@/lib/time';
-import { amountCentsOf, isReversedPosting, type LinkedPostingRow } from '@/lib/calendar/postingAmount';
+import { isReversedPosting, linkAmountCentsOf, type LinkedPostingRow } from '@/lib/calendar/postingAmount';
 import { DEFAULT_ROUTINE_FORM, WEEKDAY_ORDER, type RoutineForm, type WeekDay } from '@/components/workbench/operations/routines/types'; // SHEET-02 (2026-11-29) (PART 3): the Expenses form's own defaults and days — FREQUENCY builds its RoutineForm from them
 import type { StopBody } from '@/components/workbench/operations/stops/stopWrites';
 
@@ -381,7 +381,7 @@ export function bookWordOf(entityType: string): BookWord {
   return word;
 }
 
-/** LEDGER-03: a link as the route read it — a record's own three fields, its posting, and the posting's amount by the one rule (postingAmount.ts amountCentsOf); null when unreadable. */
+/** LEDGER-03: a link as the route read it — a record's own three fields, its posting, and the link's amount by the one rule (postingAmount.ts linkAmountCentsOf — its share, SPLIT-01, else its posting's amount); null when unreadable. */
 export interface LedgerLinkInput {
   readonly kind: 'routine' | 'routine_line';
   readonly targetId: string;
@@ -395,7 +395,7 @@ export interface LedgerLinkInput {
 
 /**
  * A planned_item_links row as the ledger GET reads it → the rule's input, the
- * amount by LEDGER-03's one rule (postingAmount.ts amountCentsOf). ROUTINES-03
+ * amount by the one rule (postingAmount.ts linkAmountCentsOf — SPLIT-01, 2026-12-08: a share's cents, else LEDGER-03's amountCentsOf of the posting). ROUTINES-03
  * (Alex, 2026-10-25): moved here from the ledger route, unchanged, so the
  * routines' month route reads a link the same way — one mapper, two routes.
  * A kind the query did not ask for, or a routine kind with no instant, is the
@@ -403,10 +403,10 @@ export interface LedgerLinkInput {
  * routes select the posting's reversal state too (LINKED_POSTING_SELECT), and the
  * link says whether it was reversed — matchOf leaves a reversed one out.
  */
-export function linkInputOf(row: { target_kind: string; target_id: string; target_instant: Date | null; journal_entry_id: string; journal_entry: LinkedPostingRow }): LedgerLinkInput {
+export function linkInputOf(row: { target_kind: string; target_id: string; target_instant: Date | null; journal_entry_id: string; share_cents: bigint | null; journal_entry: LinkedPostingRow }): LedgerLinkInput {
   if (row.target_kind !== 'routine' && row.target_kind !== 'routine_line') throw new Error(`ledger GET: link ${row.journal_entry_id} is of kind ${JSON.stringify(row.target_kind)} — the query asked for routine or routine_line`);
   if (row.target_instant === null) throw new Error(`ledger GET: link ${row.journal_entry_id} of kind ${row.target_kind} has no instant — the migration's CHECK holds one`);
-  return { kind: row.target_kind, targetId: row.target_id, instant: row.target_instant.toISOString(), journalEntryId: row.journal_entry_id, amountCents: amountCentsOf(row.journal_entry), reversed: isReversedPosting(row.journal_entry) };
+  return { kind: row.target_kind, targetId: row.target_id, instant: row.target_instant.toISOString(), journalEntryId: row.journal_entry_id, amountCents: linkAmountCentsOf(row), reversed: isReversedPosting(row.journal_entry) };
 }
 
 /** TIMESHEET-01: a plan's key — its kind and its id, the two a record and a link address it by (the instant apart). */

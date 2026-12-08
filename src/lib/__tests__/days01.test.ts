@@ -789,7 +789,7 @@ test('M1 the migration: rule 1’s statements and nothing else, in rule 1’s or
   assert.equal(sql.endsWith(RULE_1[5]), true, 'the rename last');
   assert.deepEqual([count(sql, 'RAISE EXCEPTION'), count(sql, 'IF EXISTS')], [2, 2], 'the guard’s two refusals');
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((name) => /^\d{14}_/.test(name)).sort();
-  assert.deepEqual(dirs.slice(-2), [PLACES_DIR, MIGRATION_DIR], 'the newest, after PLACES-01’s');
+  assert.deepEqual(dirs.slice(-3, -1), [PLACES_DIR, MIGRATION_DIR], 'the migration before the newest, after PLACES-01’s (SPLIT-01 followed)'); // SPLIT-01 (2026-12-08): its migration, 20261208150000_split_01_link_shares, is the newest now — `dirs.slice(-2)`, 'the newest, after PLACES-01’s', until then
   assert.deepEqual(readdirSync(resolve(process.cwd(), `prisma/migrations/${PLACES_DIR}`)), ['migration.sql'], 'PLACES-01’s folder: its one file');
   assert.equal(sha256(whole(PLACES_MIGRATION)), '69c71ad210d84ef6cb05d2c19c8f43b5e85685875f2bae9aea83cd3d7a69dfa4', 'PLACES-01’s migration, byte for byte as main (e3c4e91b) holds it — an applied migration is never edited');
   const notes = comments(MIGRATION);

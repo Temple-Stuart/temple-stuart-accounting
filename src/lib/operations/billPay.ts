@@ -25,7 +25,7 @@
  *     the rule" — never counted as paid or unpaid.
  *
  * Every rule is imported, none restated: routinePlanned, buildRoutineBudgetLines, occurrenceKey, readOccurrenceKey,
- * planHoldsOf, matchOf, readableMatchCents, linkKeyOf, amountCentsOf, isReversedPosting, occurrenceCheck, stopName,
+ * planHoldsOf, matchOf, readableMatchCents, linkKeyOf, linkAmountCentsOf (SPLIT-01: a share's cents, else the posting's), isReversedPosting, occurrenceCheck, stopName,
  * accountCellsOf, bookNameOf, dayWords, deriveAccountString. Pure: no Prisma, no request, no clock — `now` is the caller's.
  * Nothing here pays, schedules or writes anything (ruling D).
  */
@@ -34,7 +34,7 @@ import { planHoldsOf, type PlanVendorRow } from '@/lib/budget/planLines';
 import { routinePlanned } from '@/lib/operations/routineLines';
 import { linkKeyOf, matchOf, readableMatchCents, type LedgerMatch } from '@/lib/operations/ledger';
 import { occurrenceCheck } from '@/lib/operations/linkOccurrence';
-import { amountCentsOf, isReversedPosting, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';
+import { isReversedPosting, linkAmountCentsOf, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';
 import { stopName } from '@/components/workbench/operations/day/dayCard';
 import { accountCellsOf, bookNameOf, dayWords, moneyColumn, textColumn, valueColumn, type WorkBook, type WorkCharts } from '@/lib/operations/work';
 import { deriveAccountString } from '@/lib/accountString';
@@ -62,7 +62,7 @@ export interface BillLinkRow {
   readonly target_kind: string;
   readonly target_id: string;
   readonly target_instant: Date | null;
-  readonly journal_entry_id: string;
+  readonly journal_entry_id: string; readonly share_cents: bigint | null; // SPLIT-01 (2026-12-08): NULL is the whole posting; set, the link's share of it in cents — PAID reads it by postingAmount.ts linkAmountCentsOf
   readonly journal_entry: BillPosting;
 }
 
@@ -255,7 +255,7 @@ export function billPayOf(input: BillPayInput): BillPayResult {
     const key = linkKeyOf(kind, read.address.id, instant);
     const links = linksByKey.get(key) ?? [];
     if (links.length > 0) joined.add(key);
-    const match: LedgerMatch | null = matchOf(links.map((l) => ({ amountCents: amountCentsOf(l.journal_entry), reversed: isReversedPosting(l.journal_entry) })));
+    const match: LedgerMatch | null = matchOf(links.map((l) => ({ amountCents: linkAmountCentsOf(l), reversed: isReversedPosting(l.journal_entry) })));
     reversed += match === null ? 0 : match.reversed;
     unreadableAmounts += match === null ? 0 : match.unreadable;
     const paying = links.filter((l) => !isReversedPosting(l.journal_entry)).map((l) => l.journal_entry);

@@ -176,7 +176,7 @@ test('C the POST refuses a reversal or a reversed posting by name, 409, before t
     'select: { id: true, date: true, description: true, ...LINKED_POSTING_SELECT },',
     "if (!entry) return NextResponse.json({ error: 'No such posting' }, { status: 404 });",
     'if (isReversedPosting(entry)) return NextResponse.json({ error: reversedRefusalWords(entry) }, { status: 409 });',
-    'const taken = await prisma.planned_item_links.findUnique(',
+    'const held = await prisma.planned_item_links.findMany({ where: { journal_entry_id: entry.id, user_id: user.id },', 'const refused = linkRefusalOf({ held, shareCents: share.cents, target: t, posting: entry });', // SPLIT-01 (2026-12-08): the cardinality check is every link the posting holds, user-scoped, and the one rule over them (whole or shares) — 'const taken = await prisma.planned_item_links.findUnique(' until then
     'const link = await prisma.planned_item_links.create({',
   ], 'the POST');
 });
@@ -188,7 +188,7 @@ test('C the match: matchOf leaves a reversed posting out and counts it; all reve
   assert.equal(readableMatchCents(allReversed), null);
   assert.equal(matchCellWords(allReversed), '—', 'MATCH blank');
   assert.deepEqual(matchOf([{ amountCents: null, reversed: true }]), { cents: null, postings: 0, unreadable: 0, reversed: 1 }, 'a reversed posting is reversed, not unreadable');
-  const row = { target_kind: 'routine', target_id: 'r', target_instant: new Date('2026-10-13T05:30:00.000Z'), journal_entry_id: 'je', journal_entry: { ...reversedOriginal, ledger_entries: [{ entry_type: 'D', amount: BigInt(500) }] } };
+  const row = { target_kind: 'routine', target_id: 'r', target_instant: new Date('2026-10-13T05:30:00.000Z'), journal_entry_id: 'je', share_cents: null, journal_entry: { ...reversedOriginal, ledger_entries: [{ entry_type: 'D', amount: BigInt(500) }] } }; // SPLIT-01 (2026-12-08): the row carries its share — NULL, the whole posting; no share_cents until then
   assert.deepEqual(linkInputOf(row), { kind: 'routine', targetId: 'r', instant: '2026-10-13T05:30:00.000Z', journalEntryId: 'je', amountCents: 500, reversed: true });
   assert.equal(linkInputOf({ ...row, journal_entry: { ...posted, ledger_entries: row.journal_entry.ledger_entries } }).reversed, false);
 });
