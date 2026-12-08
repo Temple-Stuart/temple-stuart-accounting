@@ -74,7 +74,7 @@ test('W1 no card line carries a word: over four made-up stops — coming up, bei
 
 test('W2 the front door draws no word on a live card: its list holds no name cell, no JOIN, no "Paid" and no "Part paid"; its subs are the types, in the stop’s order; "Budget" stands only as the head’s column word — the hidden head row and each budget cell’s label (HOME-LIVE-02, 2026-12-06 — each name cell, and its title, the word, then JOIN and the name, until then)', async () => {
   for (const answer of FOUR) {
-    const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: [], costs: [], today: DURING, live: { read: true, cards: liveStopCardsOf((await answer).stops, {}) } }));
+    const home = renderToStaticMarkup(React.createElement(WasHereView, { today: DURING, live: { read: true, cards: liveStopCardsOf((await answer).stops, {}) } })); // PASTLIVE-01 (2026-12-08): the view takes { today, live } alone — `rows: [], costs: []`, no typed stop, handed beside them until then
     const at = home.indexOf('data-was-here="port-lark-2027-03" data-was-here-live="true"');
     assert.ok(at > 0, 'the live card');
     const article = home.slice(at, home.indexOf('</article>', at));

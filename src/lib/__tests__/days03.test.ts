@@ -148,9 +148,9 @@ test('R4 built as stopSummaryRead.ts is — its doc says so; one table through a
 
 // ── L · THE LOADER AND THE PAGE ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the loader: the key is live-stops-8 (MYTIME-01, 2026-12-08; live-stops-7, ACCTYPE-01’s, until then; live-stops-6, DAYS-03’s, before that), its note dated; the published days are read in the one Promise.all beside the live stops and the summaries, for the one owner; the answer gains `days`', () => {
+test('L1 the loader: the key is live-stops-9 (PASTLIVE-01, 2026-12-08; live-stops-8, MYTIME-01’s, until then; live-stops-7, ACCTYPE-01’s, and live-stops-6, DAYS-03’s, before that), its note dated; the published days are read in the one Promise.all beside the live stops and the summaries, for the one owner; the answer gains `days`', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-8';"), 1); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-9';"), 1); // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("DAYS-03 (2026-12-07): 'live-stops-5' until the answer carried the owner's published days; an answer kept under that key holds none."), 'its note, dated');
   assert.ok(load.includes('  const [live, summaries, days] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId), readPublishedDays(prisma, ownerId)]);\n  return { ...live, summaries, days };'), 'the three reads, one owner id, one Promise.all');
@@ -161,9 +161,9 @@ test('L1 the loader: the key is live-stops-8 (MYTIME-01, 2026-12-08; live-stops-
 test('L2 MYWORDS-01 (2026-12-08): the page hands no published days, and the view takes no `journal` — the loader still reads them (L1) and nothing draws them. Until then the page handed the found stop’s published days — the entry the read held under the stop’s own id, or two empty lists — and the view took `journal`, a required prop', () => {
   const page = code(PAGE);
   assert.doesNotMatch(page, /\bjournal\b|read\.days|PublishedDays|stopDaysRead/, 'the page hands none, and reads none of the answer’s `days`'); // MYWORDS-01 (2026-12-08): `journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };`, its type `; summary: PublishedSummary; journal: PublishedDays }> {`, ` summary={live.summary} journal={live.journal} />}` and the type's import, once each, until then
-  assert.equal(count(page, ' summary={live.summary} />}'), 1, 'the view handed its summaries, and no days');
+  assert.equal(count(page, ' summary={live.summary} own={live.own} />'), 1, 'the view handed its summaries, and no days'); // PASTLIVE-01 (2026-12-08): and a typed stop's own parts, in the one mount; ' summary={live.summary} />}', the live branch's, until then
   const view = code(VIEW);
-  assert.ok(view.includes('export default function LiveStopView({ stop, readAt, around, image, summary }: {'), 'no `journal` in its props'); // MYWORDS-01 (2026-12-08): '… image, summary, journal }: {' until then
+  assert.ok(view.includes('export default function LiveStopView({ stop, readAt, around, image, summary, own }: {'), 'no `journal` in its props'); // PASTLIVE-01 (2026-12-08): and `own`, a typed stop's own parts — '… image, summary }: {' until then // MYWORDS-01 (2026-12-08): '… image, summary, journal }: {' until then
   assert.doesNotMatch(view, /PublishedDays|stopDaysRead|journal\.days|journal\.weeks|storyOf|titleOf/, 'no published days, and nothing that read them'); // MYWORDS-01 (2026-12-08): /\n {2}journal: PublishedDays;\n\}\) \{/, 'required', and never optional, never defaulted, until then
 });
 
@@ -264,7 +264,7 @@ test('C2 MYWORDS-01 (2026-12-08): a week’s button says its when alone — a we
 // ── V · THE VIEW ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // MYWORDS-01 (2026-12-08): the view takes no published days — NOTHING (two empty lists), PUBLISHED (LARK's two paragraphs and its week title, with a day and a week the stop does not hold: OUTSIDE_BEFORE, OUTSIDE_AFTER and OUTSIDE_WEEK), and the page handed them as `journal`, stood here until then
-const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } }));
+const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here
 const shownOf = (page: string): string[] => [...page.matchAll(/<div class="ts-post-entry" data-live-day="(\d{4}-\d{2}-\d{2})"(?! hidden)/g)].map((m) => m[1]);
 
 test('V1 MYWORDS-01 (2026-12-08): no published word is drawn — no paragraph on any day, no title on any week’s days or button; a day says its week’s line alone. Until then (DAYS-03, 2026-12-07) the published words were drawn by the stop’s own dates and weeks — a paragraph on its day, a title on its week’s days and its button — and one for a date or a week the stop did not hold, nowhere', async () => {

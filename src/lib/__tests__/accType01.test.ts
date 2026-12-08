@@ -42,7 +42,7 @@ const sourceFiles = (dir: string): string[] => readdirSync(join(process.cwd(), d
   const path = `${dir}/${name}`;
   return statSync(join(process.cwd(), path)).isDirectory() ? (name === '__tests__' || name === 'node_modules' ? [] : sourceFiles(path)) : /\.tsx?$/.test(name) ? [path] : [];
 });
-const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } }));
+const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here
 const sectionOf = (page: string, id: string): string => {
   const at = page.indexOf(`<section id="${id}"`);
   assert.ok(at > -1, `the section ${id}`);
@@ -326,9 +326,9 @@ test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account nam
 
 // ── THE KEY ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated (MYTIME-01, 2026-12-08: live-stops-8 now; this note stays)', () => {
+test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated (MYTIME-01, 2026-12-08: live-stops-8 then; PASTLIVE-01 (2026-12-08): live-stops-9 now; this note stays)', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-8';"), 1, 'MYTIME-01 (2026-12-08): live-stops-8');
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-9';"), 1, 'PASTLIVE-01 (2026-12-08): live-stops-9 — MYTIME-01’s live-stops-8 until then');
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(comments(LOAD).includes("'live-stops-6' until a stop carried its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08); an answer kept under that key holds none."));
 });

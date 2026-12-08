@@ -39,12 +39,12 @@ import { WAS_HERE } from '../wasHere';
 import { BOOK_WORDS, PLANNED_WORD, WENT_WORD, allSpanOf } from '../operations/ledger'; // DAYS-03 (2026-12-07): EVEN_WORDS, OVER_WORDS and UNDER_WORDS — a card's foot, over or under — left with the row cards
 import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
 import { LOCATION_CLASSES } from '../operations/locationClass';
-import { NOT_IN_LOG, STOP_COST_LABELS, bookLine, dayLabel, postEyebrow, stopHeading, stopNumber, tripPostHref } from '../tripPostWords';
+import { NOT_IN_LOG, STOP_COST_LABELS, bookLine, dayLabel, postEyebrow, tripPostHref } from '../tripPostWords'; // PASTLIVE-01 (2026-12-08): stopHeading and stopNumber, P2-R2's typed render's, left with it
 import { EARLIER_DAY, JOIN, JOURNAL_INTRO, LATER_DAY, PAGER_LABEL, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TABS_LABEL, TILE_LABELS, pagerAfterWords, pagerBeforeWords, stopsAround } from '../tripPostPageWords'; // DAYS-03 (2026-12-07): and JOURNAL_INTRO — the days section's line is the typed post's own
 import { LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, stopWords } from '../wasHereWords'; // ACCTYPE-01 (2026-12-08): and the front door card's two heads and its whole stop's label, the ledger's · BLOG-LIVE-01b (2026-12-06): the said words, read from their one home now — the live words' import until then
-import { costsOf, motoDaysOf } from '../tripCosts';
-import { postOf } from '../tripPosts';
-import { EXPERIENCES } from '../experiences';
+// PASTLIVE-01 (2026-12-08): costsOf and motoDaysOf (../tripCosts), postOf (../tripPosts) and EXPERIENCES (../experiences) were imported on these
+// three lines for P2-R2's typed render of each typed stop's page; no page draws one now, and they left with it
+//
 import {
   LIVE_STOP_ACCOUNTS, LIVE_STOP_DAY_ACCOUNTS, LIVE_STOP_FACTS, LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_SAID, LIVE_STOP_STAY_ACCOUNT, LiveStopsError, liveIdTakenWords, liveNoSlugWords,
   liveDayItemsOf, liveOpenDay, livePartOf, livePasses, liveRowFilled, liveSlug, liveStopsOf, type LiveStop, type LiveStopRow, type LiveStopsAnswer, // ACCTYPE-01 (2026-12-08): livePartCategories went — the reader works the day out by account and TYPE · MYWORDS-01 (2026-12-08): and liveDayItemsOf and liveRowFilled — a day's recorded items, in P1-L12
@@ -58,7 +58,7 @@ import {
 } from '../liveStopWords';
 import { readLiveStops } from '../liveStopsRead';
 import * as PostPage from '@/app/my-trip/[id]/page';
-import TripPostView, * as TypedView from '@/components/trip/TripPostView';
+import * as TypedView from '@/components/trip/TripPostView'; // PASTLIVE-01 (2026-12-08): TripPostView's default, P2-R2's typed render, left the line
 import LiveStopView, { LIVE_SECTION_IDS, LIVE_STOP_ACCOUNT_INKS, LIVE_STOP_PART_INKS } from '@/components/trip/LiveStopView'; // ACCTYPE-01 (2026-12-08): an account's ink by its slot, for LIVE_STOP_COST_INKS (a cost row's by its role), which went
 import { SummaryPanelView } from '@/components/trip/StopSummaryPanel'; import type { PublishedSummary } from '../stopSummaryRead'; // SUMMARY-02 (2026-12-06): the owner's panel's rows, drawn for P2-V7's census, and a page's published summaries
 import LiveStopJournal from '@/components/trip/LiveStopJournal';
@@ -120,35 +120,35 @@ test('P1-L1 privacy: a row on any other account, on another book, at homebase, w
   assert.deepEqual([...LOCATION_CLASSES], ['travel', 'homebase']);
 });
 
-test('P1-L2 the seam is the end of the typed log’s last stop: a stay that starts before it is no live stop, one on it is; a last typed stop with no end is thrown by name', async () => {
+test('P1-L2 the seam is the end of the typed log’s last stop: a stay that starts before it is no live stop, one on it is; a last typed stop with no end is thrown by name (PASTLIVE-01 (2026-12-08): there is no seam — a stay before it is a stop, and takes the id of the typed stop whose window holds its COVERS FROM; every typed stop with no end is thrown by name; an empty typed log is no error)', async () => {
   const early: Plan = { ...STAY, id: 'early', day: '2027-03-03', covers: ['2027-03-03', '2027-03-09'] };
-  assert.deepEqual((await liveOf([early])).stops, [], 'COVERS FROM the day before the seam: no live stop');
-  assert.equal((await liveOf([early])).unplaced, 0, 'and it stands before the seam, so it is not counted as unplaced');
+  assert.deepEqual((await liveOf([early])).stops.map((s) => [s.id, s.number, s.from]), [['old-quay-2027-02', 1, '2027-03-03']], 'COVERS FROM the day before the old seam: a stop — inside the typed Old Quay stop’s window [2027-02-20, 2027-03-04), so its id'); // PASTLIVE-01 (2026-12-08): [], 'COVERS FROM the day before the seam: no live stop', until then
+  assert.equal((await liveOf([early])).unplaced, 0, 'its rows are its own: none unplaced'); // PASTLIVE-01 (2026-12-08): 'and it stands before the seam, so it is not counted as unplaced' until then
   const onSeam = onlyStop(await liveOf([STAY]));
-  assert.deepEqual([onSeam.from, SEAM], [FROM, FROM], 'COVERS FROM on the seam: a live stop');
-  // the seam follows the typed stops handed in — trip order, not the order given
+  assert.deepEqual([onSeam.from, SEAM, onSeam.id], [FROM, FROM, 'port-lark-2027-03'], 'COVERS FROM on the old seam: a stop, in no typed window — its own id'); // PASTLIVE-01 (2026-12-08): 'COVERS FROM on the seam: a live stop' until then
+  // PASTLIVE-01 (2026-12-08): a typed stop whose window holds this stay gives it its id — the seam followed the typed stops handed in, and a typed log that ended later moved it past this stay ([]), until then
   const later = [typedStop('gull-rock-2027-03', '2027-03-04', '2027-03-20'), ...TYPED];
-  assert.deepEqual((await liveOf([STAY], BEFORE, later)).stops, [], 'a typed log that ends later moves the seam past this stay');
+  assert.deepEqual((await liveOf([STAY], BEFORE, later)).stops.map((s) => [s.id, s.number]), [['gull-rock-2027-03', 1]], 'its COVERS FROM inside Gull Rock’s window: Gull Rock’s id, the old link kept');
   const open = thrown(() => liveStopsOf([], [typedStop('still-here-2027-03', '2027-03-01', null), ...TYPED], { today: BEFORE, readAt: readAtOf(BEFORE) }));
   assert.ok(open instanceof LiveStopsError);
-  assert.equal(open.message, 'liveStopsOf: the typed log\'s last stop, "still-here-2027-03", has no end — there is no seam');
-  assert.equal(thrown(() => liveStopsOf([], [], { today: BEFORE, readAt: readAtOf(BEFORE) })).message, 'liveStopsOf: the typed log holds no stop — there is no seam');
+  assert.equal(open.message, 'liveStopsOf: the typed log\'s stop "still-here-2027-03" has no end — it has no window'); // PASTLIVE-01 (2026-12-08): 'liveStopsOf: the typed log\'s last stop, "still-here-2027-03", has no end — there is no seam' until then
+  assert.deepEqual(liveStopsOf([], [], { today: BEFORE, readAt: readAtOf(BEFORE) }), { stops: [], refused: [], unplaced: 0, readAt: readAtOf(BEFORE) }, 'an empty typed log holds no window: no error'); // PASTLIVE-01 (2026-12-08): thrown, 'liveStopsOf: the typed log holds no stop — there is no seam', until then
   // what is handed in is read, never repaired
   assert.equal(thrown(() => liveStopsOf([], TYPED, { today: '03/01/2027', readAt: readAtOf(BEFORE) })).message, 'liveStopsOf: today "03/01/2027" is not YYYY-MM-DD');
   assert.equal(thrown(() => liveStopsOf([], TYPED, { today: BEFORE, readAt: '2027-03-01 08:00' })).message, 'liveStopsOf: readAt "2027-03-01 08:00" is not an instant in UTC (YYYY-MM-DDTHH:MM:SS.sssZ)');
 });
 
-test('P1-L3 a live stop: its place as typed, its days, its nights, its number after the typed stops; its id — the city’s slug, its year and its month; an accented city; a second stay in one city and month takes its day; an id a typed stop holds takes its day; an empty slug, and an id still taken, are refused by name', async () => {
+test('P1-L3 a live stop: its place as typed, its days, its nights, its number after the typed stops (PASTLIVE-01 (2026-12-08): its place among the stops, 1 to N); its id — the city’s slug, its year and its month; an accented city; a second stay in one city and month takes its day; an id a typed stop holds takes its day; an empty slug, and an id still taken, are refused by name', async () => {
   const stop = onlyStop(await liveOf(TRIP));
-  assert.deepEqual([stop.id, stop.number, stop.place, stop.from, stop.to, stop.nights], ['port-lark-2027-03', 3, { city: 'Port Lark', region: 'Gull Coast', country: 'Lowland' }, FROM, TO, 9]);
-  assert.equal(stop.number, TYPED.length + 1, 'the first is one more than the typed count');
+  assert.deepEqual([stop.id, stop.number, stop.place, stop.from, stop.to, stop.nights], ['port-lark-2027-03', 1, { city: 'Port Lark', region: 'Gull Coast', country: 'Lowland' }, FROM, TO, 9]); // PASTLIVE-01 (2026-12-08): 1 — 3, after the two typed stops, until then
+  assert.equal(stop.number, 1, 'the first is 1, its place among the stops'); // PASTLIVE-01 (2026-12-08): TYPED.length + 1, 'the first is one more than the typed count', until then
   // the slug
   assert.deepEqual(['Port Lark', 'São Tomé', 'Æbleø Nord', '  Tin-Roof  Bay!! ', 'Ünïcödé 9', '東京', '— —'].map(liveSlug), ['port-lark', 'sao-tome', 'ble-nord', 'tin-roof-bay', 'unicode-9', '', ''], 'a mark is dropped from its letter; a letter NFKD does not split is outside a–z, one run with what is beside it');
   const stayAt = (id: string, place: string, from: string, to: string): Plan => ({ id, kind: 'Harbor Hostel', account: '9200', day: from, start: '15:00', minutes: null, dollars: 100, covers: [from, to], place });
   assert.equal(onlyStop(await liveOf([stayAt('s', 'São Tomé, Lowland', '2027-04-02', '2027-04-05')])).id, 'sao-tome-2027-04', 'an accented city');
   // two stays in one city and month, in COVERS FROM order: the second takes its day
   const two = await liveOf([stayAt('b', PORT_LARK, '2027-03-20', '2027-03-25'), stayAt('a', PORT_LARK, FROM, '2027-03-09')]);
-  assert.deepEqual(two.stops.map((s) => [s.id, s.number, s.from]), [['port-lark-2027-03', 3, FROM], ['port-lark-2027-03-20', 4, '2027-03-20']]);
+  assert.deepEqual(two.stops.map((s) => [s.id, s.number, s.from]), [['port-lark-2027-03', 1, FROM], ['port-lark-2027-03-20', 2, '2027-03-20']]); // PASTLIVE-01 (2026-12-08): 1 and 2 — 3 and 4 until then
   assert.deepEqual(two.refused, []);
   // an id a typed stop holds takes its day too
   const held = [typedStop('port-lark-2027-03', '2027-02-20', '2027-03-04'), TYPED[1]];
@@ -164,7 +164,7 @@ test('P1-L3 a live stop: its place as typed, its days, its nights, its number af
   const noSlug = await liveOf([stayAt('x', '東京, Lowland', FROM, '2027-03-09'), stayAt('a', PORT_LARK, '2027-03-09', '2027-03-12')]);
   assert.deepEqual(noSlug.refused, [{ place: { city: '東京', region: null, country: 'Lowland' }, from: FROM, why: liveNoSlugWords('東京') }]);
   assert.equal(liveNoSlugWords('東京'), 'its city "東京" gives no letter or digit to make an id of');
-  assert.deepEqual(noSlug.stops.map((s) => [s.id, s.number]), [['port-lark-2027-03', 3]]);
+  assert.deepEqual(noSlug.stops.map((s) => [s.id, s.number]), [['port-lark-2027-03', 1]]); // PASTLIVE-01 (2026-12-08): 1 — 3 until then
 });
 
 test('P1-L4 a stop’s rows: a row on a day of the stay; a booking that lands the day before; another place’s row inside the dates is not its; a row two stops could claim is the later stop’s; their order — the day, then the clock, a row with no clock after the day’s clocked rows, then the sheet’s own order; a row that is no stop’s is counted in unplaced and drawn nowhere', async () => {
@@ -487,9 +487,9 @@ test('P1-L12 the words — the costs, the read line and the browser title: the l
   assert.equal(liveReadDay('2027-03-02T23:59:59.999Z'), '2027-03-02');
   assert.equal(liveReadWords('2027-03-02T08:00:00.000Z'), 'Read from my trip sheet Mar 2, 2027. It updates by itself as I fill the sheet in.');
   for (const bad of ['2027-03-02', '2027-03-02T08:00:00Z', '2027-03-02T08:00:00.000+08:00', 'now']) assert.ok(thrown(() => liveReadWords(bad)) instanceof LiveStopWordsError, `${bad} is no instant in UTC`);
-  assert.deepEqual(liveMetadataWords(stop), { title: 'Nine days in Port Lark, Gull Coast. — my trip — Temple Stuart', description: 'Stop 3 of my trip: the plan day by day, and what it costs.' });
+  assert.deepEqual(liveMetadataWords(stop), { title: 'Nine days in Port Lark, Gull Coast. — my trip — Temple Stuart', description: 'Stop 1 of my trip: the plan day by day, and what it costs.' }); // PASTLIVE-01 (2026-12-08): Stop 1 — Stop 3 until then
   assert.equal(LIVE_BROWSER_TITLE_TAIL, ' — my trip — Temple Stuart');
-  assert.ok(code(PAGE).includes('} — my trip — Temple Stuart`'), 'the typed stops’ own form, as the page writes it');
+  assert.equal(count(code(PAGE), 'Temple Stuart'), 0, 'the page types no title of its own: every id’s is liveMetadataWords'); // PASTLIVE-01 (2026-12-08): the typed stops’ own form, as the page wrote it — code(PAGE).includes('} — my trip — Temple Stuart`') — until then
   // no long dash in any word of the leaf but the browser title's
   const leaf = code(WORDS);
   const dashed = leaf.split('\n').filter((line) => line.includes('—'));
@@ -510,7 +510,7 @@ test('P1-L13 the one read: readLiveStops over the stand-in client calls the shee
   const now = new Date('2027-03-01T23:30:00.000Z');
   const answer = await readLiveStops(standIn(tablesOf(TRIP), calls), OWNER, now);
   const stop = onlyStop(answer);
-  assert.deepEqual([answer.readAt, stop.id, stop.number, stop.state, stop.places, stop.budgetCents], ['2027-03-01T23:30:00.000Z', 'port-lark-2027-03', WAS_HERE.length + 1, 'next', 12, 106500], 'the trip log’s own stops are the typed stops: the first live stop is one more than its count');
+  assert.deepEqual([answer.readAt, stop.id, stop.number, stop.state, stop.places, stop.budgetCents], ['2027-03-01T23:30:00.000Z', 'port-lark-2027-03', 1, 'next', 12, 106500], 'the trip log’s own stops are the typed stops — no window of theirs holds this stay: its own id, and its place among the stops, 1'); // PASTLIVE-01 (2026-12-08): WAS_HERE.length + 1, 'the first live stop is one more than its count', until then
   assert.deepEqual(answer, liveStopsOf(await sheetOf(TRIP, '2027-03-01'), WAS_HERE, { today: '2027-03-01', readAt: '2027-03-01T23:30:00.000Z' }), 'the reader’s answer over the sheet’s own rows');
   // every query names the owner's id — the aggregate, ALL's one read and the answer's
   assert.deepEqual(calls.slice(0, 2).map((call) => `${call.table}.${call.method}`), ['operations_routines.aggregate', 'operations_routines.findMany'], 'ALL’s span first: one aggregate, one read');
@@ -568,7 +568,7 @@ test('P1-L14 the loader and the law: loadLiveStops takes nothing, asks for admin
   // the loader
   const load = code(LOAD);
   assert.match(load, /export const LIVE_STOPS_SECONDS = 60;/);
-  assert.match(load, /const LIVE_STOPS_KEY = 'live-stops-8';/); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the owner's published days; 'live-stops-5' until then // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — THE KEPT ANSWER'S KEY CHANGES WITH ITS SHAPE (a stop holds its four figures now); /const LIVE_STOPS_KEY = 'live-stops';/ until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what; 'live-stops-2' until then // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then // SUMMARY-02 (2026-12-06): 'live-stops-5' — the answer carries the owner's published summaries; 'live-stops-4' until then
+  assert.match(load, /const LIVE_STOPS_KEY = 'live-stops-9';/); // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the owner's published days; 'live-stops-5' until then // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — THE KEPT ANSWER'S KEY CHANGES WITH ITS SHAPE (a stop holds its four figures now); /const LIVE_STOPS_KEY = 'live-stops';/ until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what; 'live-stops-2' until then // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then // SUMMARY-02 (2026-12-06): 'live-stops-5' — the answer carries the owner's published summaries; 'live-stops-4' until then
   assert.ok(load.includes('const kept = unstable_cache(async (): Promise<LiveStopsLoaded> => {\n  const ownerId = adminUserId();\n  const [live, summaries, days] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId), readPublishedDays(prisma, ownerId)]);\n  return { ...live, summaries, days };\n}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 'the whole read inside the cache: one fixed key, kept the sixty seconds'); // DAYS-03 (2026-12-07): and the published days, the third read in the one Promise.all — `const [live, summaries] = …readPublishedSummaries(prisma, ownerId)]);` and `return { ...live, summaries };` until then // SUMMARY-02 (2026-12-06): the whole read inside the cache, the published summaries beside the sheet's, for the one account; `async (): Promise<LiveStopsAnswer> => readLiveStops(prisma, adminUserId(), new Date())` until then
   assert.match(load, /export function loadLiveStops\(\): Promise<LiveStopsLoaded> \{\s*return kept\(\);\s*\}/, 'no parameter'); // SUMMARY-02 (2026-12-06): Promise<LiveStopsLoaded> — the live answer and `summaries`; Promise<LiveStopsAnswer> until then
   assert.deepEqual([count(load, 'new Date('), count(load, 'adminUserId('), count(load, 'unstable_cache(')], [1, 1, 1], 'the clock read once; the one account; one cache');
@@ -719,11 +719,11 @@ const cardsOf = (day: El) => wearing(day, 'ts-live-stop').map((card) => {
 // ── the made-up pages ────────────────────────────────────────────────────────
 
 /** A live stop's page as the route draws its body: the stop at its place among the answer's, read when the answer was. */
-const markupOf = (answer: LiveStopsAnswer, at: number = 0): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[at], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, at), image: null, summary: { why: null, focus: null, life: null } })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // HOME-LIVE-01 (2026-12-05): the view's required `image` — null here: these made-up stops hold no photo, and the page draws none (homeLive01.test.ts holds the figure). Until then: { stop, readAt, around } alone // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+const markupOf = (answer: LiveStopsAnswer, at: number = 0): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[at], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, at), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // HOME-LIVE-01 (2026-12-05): the view's required `image` — null here: these made-up stops hold no photo, and the page draws none (homeLive01.test.ts holds the figure). Until then: { stop, readAt, around } alone // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 const pageOf = (answer: LiveStopsAnswer, at: number = 0): El => readPage(markupOf(answer, at));
 /** SUMMARY-02 (2026-12-06): a page with its summaries published — the line under the title, The focus and The life — made up. */
 const PUBLISHED: PublishedSummary = { why: 'I came for the harbor and the reef.', focus: { title: 'Harbor Days', text: 'I mapped the north cove and wrote the ferry page.' }, life: { title: 'Slow Mornings', text: 'Cold water and warm sun, and long talks by the window.' } };
-const publishedMarkupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: PUBLISHED })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
+const publishedMarkupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: PUBLISHED, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
 
 /** A stop coming up — the made-up trip, read three days before it. */
 const COMING = liveOf(TRIP);
@@ -747,7 +747,7 @@ const TWO_STOPS: readonly Plan[] = [STAY, DUNE_STAY];
 
 // ── P2 · THE ROUTE ───────────────────────────────────────────────────────────
 
-test('P2-R1 the route: dynamicParams true; revalidate 60, a literal, and equal to LIVE_STOPS_SECONDS; generateStaticParams, entryOf and the typed render as they were; the loader reached by the ONE dynamic import, inside liveEntryOf, after the id’s shape is held, and only where the id is no typed stop; the id only compared; no prisma named; the one frame; the header says what is true now', () => {
+test('P2-R1 the route: dynamicParams true; revalidate 60, a literal, and equal to LIVE_STOPS_SECONDS; generateStaticParams, entryOf and the typed render as they were; the loader reached by the ONE dynamic import, inside liveEntryOf, after the id’s shape is held, and only where the id is no typed stop; the id only compared; no prisma named; the one frame; the header says what is true now (PASTLIVE-01 (2026-12-08): generateStaticParams, entryOf and the typed render went — one kind of trip page; the loader reached for every id)', () => {
   assert.equal(PostPage.dynamicParams, true);
   assert.equal(PostPage.revalidate, 60);
   const seconds = /export const LIVE_STOPS_SECONDS = (\d+);/.exec(code(LOAD));
@@ -755,9 +755,10 @@ test('P2-R1 the route: dynamicParams true; revalidate 60, a literal, and equal t
   assert.equal(PostPage.revalidate, Number(seconds[1]), 'the page is kept as long as the read is');
   const page = code(PAGE);
   assert.ok(page.includes('export const dynamicParams = true;') && page.includes('export const revalidate = 60;'), 'each a literal, as a segment config must be');
-  // the typed stops: prerendered as before, drawn as before
-  assert.deepEqual(PostPage.generateStaticParams(), WAS_HERE.map((row) => ({ id: row.id })), 'the stops prerendered are the trip log’s, every one');
-  assert.ok(page.includes('export function generateStaticParams(): Array<{ id: string }> {\n  return WAS_HERE.map((row) => ({ id: row.id }));\n}'), 'generateStaticParams, letter for letter');
+  // PASTLIVE-01 (2026-12-08): no stop is prerendered from the leaves — every trip page is read on demand, one kind of page. Until then the typed stops were prerendered as before
+  // (generateStaticParams: the trip log's every id, letter for letter) and drawn as before — each of these lines once, entryOf's and the typed render's
+  assert.equal(Object.keys(PostPage).includes('generateStaticParams'), false, 'no page is prerendered: generateStaticParams went');
+  assert.equal(count(page, 'generateStaticParams'), 0, 'and the page names it nowhere');
   for (const line of [
     'function entryOf(id: string): { row: WasHereRow; costs: TripCosts; post: TripPost | null; event: Experience | null } | null {',
     '  const row = WAS_HERE.find((r) => r.id === id);\n  if (row === undefined) return null;\n  const costs = costsOf(id);',
@@ -765,7 +766,7 @@ test('P2-R1 the route: dynamicParams true; revalidate 60, a literal, and equal t
     '        <TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)} />', // TIMESTOP-01 (2026-12-05): the mount hands the view no count — the corner says its number alone; ' stops={WAS_HERE.length}' stood in it until then
     '  const title = entry.post === null ? `${stopHeading(entry.row)} — my trip — Temple Stuart` : `${entry.post.title} — Temple Stuart`;',
     '  const description = entry.post === null ? `Stop ${stopNumber(WAS_HERE, id)} of my trip: where I stayed and what it cost.` : entry.post.dek;',
-  ]) assert.equal(count(page, line), 1, `as it was: ${line.trim().slice(0, 60)}`);
+  ]) assert.equal(count(page, line), 0, `gone: ${line.trim().slice(0, 60)}`); // PASTLIVE-01 (2026-12-08): 1, `as it was`, until then
   // the loader: ONE dynamic import in the file, inside liveEntryOf; no import declaration names it
   const tree = ts.createSourceFile(PAGE, page, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const dynamic: { spec: string; inside: string }[] = [];
@@ -785,49 +786,33 @@ test('P2-R1 the route: dynamicParams true; revalidate 60, a literal, and equal t
   const from = page.indexOf('async function liveEntryOf(id: string)');
   const body = page.slice(from, page.indexOf('export async function generateMetadata('));
   assert.ok(from > -1 && body.length > 200, 'liveEntryOf was read');
-  const steps = ['if (id.length > LIVE_ID_MAX || !LIVE_ID.test(id)) notFound();', 'const { loadLiveStops } = await import(\'@/lib/liveStopsLoad\');', 'const read = await loadLiveStops();', 'const at = read.stops.findIndex((stop) => stop.id === id);', 'if (at === -1) notFound();', 'const stop = read.stops[at]; return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(LIVE_STOP_IMAGES).includes(stop.id) ? LIVE_STOP_IMAGES[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };']; // MYWORDS-01 (2026-12-08): no `journal` — the found stop's published days, or two empty lists, the last step's tail until then (`… life: null }, journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };`) // DAYS-03 (2026-12-07): and its published days, under the FOUND stop's own id, or two empty lists — `… life: null } };` until then // SUMMARY-02 (2026-12-06): and its published summaries, under the FOUND stop's own id, or all three null — the last step's tail // HOME-LIVE-01 (2026-12-05): where the stop is found its photo is resolved too — the last step. Until then: 'return { stop: read.stops[at], readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at) };'
+  const steps = ['if (id.length > LIVE_ID_MAX || !LIVE_ID.test(id)) notFound();', 'const { loadLiveStops } = await import(\'@/lib/liveStopsLoad\');', 'const read = await loadLiveStops();', 'const at = read.stops.findIndex((stop) => stop.id === id);', 'if (at === -1) notFound();', 'const stop = read.stops[at]; const images = stopImagesOf(WAS_HERE, LIVE_STOP_IMAGES); return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(images).includes(stop.id) ? images[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, own: ownOf(stop.id) };']; // PASTLIVE-01 (2026-12-08): its photo from the one map of the typed rows' and the live ones (stopImagesOf), and its own parts (ownOf) — `image: Object.keys(LIVE_STOP_IMAGES).includes(stop.id) ? LIVE_STOP_IMAGES[stop.id] : null, summary: … }` until then // MYWORDS-01 (2026-12-08): no `journal` — the found stop's published days, or two empty lists, the last step's tail until then (`… life: null }, journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };`) // DAYS-03 (2026-12-07): and its published days, under the FOUND stop's own id, or two empty lists — `… life: null } };` until then // SUMMARY-02 (2026-12-06): and its published summaries, under the FOUND stop's own id, or all three null — the last step's tail // HOME-LIVE-01 (2026-12-05): where the stop is found its photo is resolved too — the last step. Until then: 'return { stop: read.stops[at], readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at) };'
   assert.deepEqual(steps.map((step) => count(body, step)), [1, 1, 1, 1, 1, 1]);
   assert.deepEqual([...steps].sort((a, b) => body.indexOf(a) - body.indexOf(b)), steps, 'in this order: a 404 for an id of no live stop’s shape BEFORE the loader is imported');
-  assert.deepEqual([body.match(/(?<![.\w])id\b/g), body.match(/\bstop\.id\b/g)], [['id', 'id', 'id', 'id'], ['stop.id', 'stop.id', 'stop.id', 'stop.id', 'stop.id']], 'the path’s id: its parameter, its length, its shape, and stop.id === id — compared, and nothing more; a stop’s own id: compared once, then read twice for its photo and twice for its summaries'); // MYWORDS-01 (2026-12-08): five — the two reads for its published days left with them; seven until then // DAYS-03 (2026-12-07): twice more, for its published days; five until then // SUMMARY-02 (2026-12-06): twice more, for its summaries; three until then // HOME-LIVE-01 (2026-12-05): the photo is looked up under the FOUND stop’s id (an id the reader worked out), so the path’s id is still only measured, shaped and compared. Until then: assert.deepEqual(body.match(/\bid\b/g), ['id', 'id', 'id', 'id', 'id'], …)
+  assert.deepEqual([body.match(/(?<![.\w])id\b/g), body.match(/\bstop\.id\b/g)], [['id', 'id', 'id', 'id'], ['stop.id', 'stop.id', 'stop.id', 'stop.id', 'stop.id', 'stop.id']], 'the path’s id: its parameter, its length, its shape, and stop.id === id — compared, and nothing more; a stop’s own id: compared once, then read twice for its photo, twice for its summaries and once for its own parts'); // PASTLIVE-01 (2026-12-08): six — once more, for its own parts; five until then // MYWORDS-01 (2026-12-08): five — the two reads for its published days left with them; seven until then // DAYS-03 (2026-12-07): twice more, for its published days; five until then // SUMMARY-02 (2026-12-06): twice more, for its summaries; three until then // HOME-LIVE-01 (2026-12-05): the photo is looked up under the FOUND stop’s id (an id the reader worked out), so the path’s id is still only measured, shaped and compared. Until then: assert.deepEqual(body.match(/\bid\b/g), ['id', 'id', 'id', 'id', 'id'], …)
   assert.ok(page.includes('const LIVE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;\nconst LIVE_ID_MAX = 80;'), 'a–z, 0–9 and single \'-\' between them; 80 at most');
-  // reached only where the id is no typed stop
+  // PASTLIVE-01 (2026-12-08): reached for every id — only where the id was no typed stop until then
   assert.equal(count(page, 'liveEntryOf('), 3, 'its declaration and its two calls');
-  assert.ok(page.includes('  if (entry === null) {\n    const live = liveMetadataWords((await liveEntryOf(id)).stop);'), 'generateMetadata: the same way');
-  assert.ok(page.includes('  const entry = entryOf(id);\n  const live = entry === null ? await liveEntryOf(id) : null;'), 'the page: a typed stop first');
+  assert.ok(page.includes('  const live = liveMetadataWords((await liveEntryOf(id)).stop);'), 'generateMetadata: every id the same way'); // PASTLIVE-01 (2026-12-08): '  if (entry === null) {\n    const live = …' until then
+  assert.ok(page.includes('  const live = await liveEntryOf(id);'), 'the page: every id a stop of the one read'); // PASTLIVE-01 (2026-12-08): '  const entry = entryOf(id);\n  const live = entry === null ? await liveEntryOf(id) : null;', a typed stop first, until then
   // the one frame
-  const frame = ['<LandingHeader />', '<main data-trip-post-page>', '{entry !== null && (', '<TripPostView row={entry.row}', '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}', '</main>', '<LandingFooter />']; // MYWORDS-01 (2026-12-08): the view's mount hands no published days — ` journal={live.journal} />}` until then // DAYS-03 (2026-12-07): and its published days — `summary={live.summary} />}` until then // HOME-LIVE-01 (2026-12-05): the live view is handed its photo too. Until then: '… around={live.around} />}'
-  assert.deepEqual(frame.map((piece) => count(page, piece)), [1, 1, 1, 1, 1, 1, 1]); // SUMMARY-02 (2026-12-06): the view's mount hands it the stop's summaries too — `image={live.image} />}` until then
-  assert.deepEqual([...frame].sort((a, b) => page.indexOf(a) - page.indexOf(b)), frame, 'a live stop stands in the frame a typed one does: the top bar above, the same <main>, the footer below');
+  const frame = ['<LandingHeader />', '<main data-trip-post-page>', '<LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} />', '</main>', '<LandingFooter />']; // PASTLIVE-01 (2026-12-08): the one view, handed its own parts too — '{entry !== null && (', '<TripPostView row={entry.row}' and '{live !== null && <LiveStopView … summary={live.summary} />}' until then // MYWORDS-01 (2026-12-08): the view's mount hands no published days — ` journal={live.journal} />}` until then // DAYS-03 (2026-12-07): and its published days — `summary={live.summary} />}` until then // HOME-LIVE-01 (2026-12-05): the live view is handed its photo too. Until then: '… around={live.around} />}'
+  assert.deepEqual(frame.map((piece) => count(page, piece)), [1, 1, 1, 1, 1]); // PASTLIVE-01 (2026-12-08): five pieces — seven until then // SUMMARY-02 (2026-12-06): the view's mount hands it the stop's summaries too — `image={live.image} />}` until then
+  assert.deepEqual([...frame].sort((a, b) => page.indexOf(a) - page.indexOf(b)), frame, 'every stop stands in the one frame: the top bar above, the same <main>, the footer below'); // PASTLIVE-01 (2026-12-08): 'a live stop stands in the frame a typed one does' until then
   assert.doesNotMatch(page, /'use client'/, 'the page stays a server component');
   const said = comments(PAGE);
   assert.match(said, /BLOG-LIVE-01 \(Alex, 2026-12-04\) — THE STATIC RULING CHANGED\./);
-  assert.match(said, /THE ONE READ is src\/lib\/liveStopsLoad\.ts, reached by ONE dynamic import inside liveEntryOf, so a\s+\* typed stop never loads it/);
+  assert.match(said, /THE ONE READ is src\/lib\/liveStopsLoad\.ts, reached by ONE dynamic import inside liveEntryOf — PASTLIVE-01 \(2026-12-08\): for every id/); // PASTLIVE-01 (2026-12-08): '…, so a typed stop never loads it' until then
+  assert.match(said, /PASTLIVE-01 \(Alex, 2026-12-08\) — ONE KIND OF TRIP PAGE/, 'the header says it, dated'); // PASTLIVE-01 (2026-12-08)
 });
 
-test('P2-R2 the route at work: every typed stop’s page holds the typed view, whole, and nothing of a live stop — and loads no loader; its browser title as it was; an id that could be no live stop’s is a 404 with no read; an id that could be one reaches the loader, whose throw is not caught', async () => {
+test('P2-R2 the route at work: every typed stop’s page holds the typed view, whole, and nothing of a live stop — and loads no loader; its browser title as it was; an id that could be no live stop’s is a 404 with no read; an id that could be one reaches the loader, whose throw is not caught (PASTLIVE-01 (2026-12-08): a typed stop’s id is one too — its page and its browser title reach the loader, and no typed view is drawn)', async () => {
   const loaded = (file: string): boolean => Object.keys(require.cache).some((name) => name.split('\\').join('/').endsWith(file));
   assert.ok(loaded('/src/app/my-trip/[id]/page.tsx') && loaded('/src/lib/liveStops.ts') && loaded('/src/components/trip/LiveStopView.tsx'), 'the list read here is the list the modules this file runs are on');
   assert.equal(loaded('/src/lib/liveStopsLoad.ts'), false, 'the page module does not load the loader');
   const paramsOf = (id: string): { params: Promise<{ id: string }> } => ({ params: Promise.resolve({ id }) });
   assert.equal(WAS_HERE.length, 9, 'the nine typed stops'); // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; 10, 'the ten typed stops' until then
-  for (const row of WAS_HERE) {
-    const html = renderToStaticMarkup(await PostPage.default(paramsOf(row.id)));
-    const main = /<main data-trip-post-page="true">([\s\S]*)<\/main>/.exec(html);
-    if (main === null) return assert.fail(`${row.id}: the page holds its <main>`);
-    const costs = costsOf(row.id);
-    if (costs === null) return assert.fail(`${row.id} has its costs`);
-    const event = row.experienceId === null ? null : EXPERIENCES.find((e) => e.id === row.experienceId);
-    if (event === undefined) return assert.fail(`${row.id}: its event is one of the events`);
-    const typed = renderToStaticMarkup(React.createElement(TripPostView, { row, costs, post: postOf(row.id), event, stop: stopNumber(WAS_HERE, row.id), motoDays: motoDaysOf(row.id), around: stopsAround(WAS_HERE, row.id) })); // TIMESTOP-01 (2026-12-05): the view takes no count; 'stops: WAS_HERE.length' until then
-    assert.equal(main[1], typed, `${row.id}: its <main> holds the typed view, whole, and nothing else`);
-    assert.ok(typed.includes(`data-trip-post="${row.id}"`) && typed.includes('class="ts-post__title"') && typed.length > 1500, `${row.id}: the typed view was drawn`);
-    assert.doesNotMatch(html, /data-live-|ts-live/, `${row.id}: nothing of a live stop`);
-    const meta = await PostPage.generateMetadata(paramsOf(row.id));
-    const post = postOf(row.id);
-    assert.equal(meta.title, post === null ? `${stopHeading(row)} — my trip — Temple Stuart` : `${post.title} — Temple Stuart`, `${row.id}: its browser title, as it was`);
-  }
-  assert.equal(loaded('/src/lib/liveStopsLoad.ts'), false, 'nine typed stops drawn and titled: the loader was never loaded'); // TIMESTOP-01 (2026-12-05): nine typed stops; 'ten' until Pererenan's row retired
-  // an id that could be no live stop's: a 404, and no read
+  // an id that could be no live stop's: a 404, and no read — PASTLIVE-01 (2026-12-08): asked first now, before any id that reaches the loader
   const reference = thrown(() => notFound());
   const is404 = (error: unknown): boolean => error instanceof Error && 'digest' in error && 'digest' in reference && error.digest === reference.digest && typeof error.digest === 'string' && error.digest.length > 0;
   const noShape = ['', 'Port-Lark-2027-03', 'port--lark', '-port-lark', 'port-lark-', 'port lark', 'port_lark', 'port.lark', 'port/lark', '../port-lark', 'pørt-lark', 'port-lark-2027-03\n', '%70ort-lark', 'a'.repeat(81)];
@@ -836,11 +821,20 @@ test('P2-R2 the route at work: every typed stop’s page holds the typed view, w
     await assert.rejects(PostPage.generateMetadata(paramsOf(id)), is404, `${JSON.stringify(id)}: its metadata too`);
   }
   assert.equal(loaded('/src/lib/liveStopsLoad.ts'), false, `${noShape.length} ids of no live stop’s shape: none loaded the loader — a 404 with no read`);
+  // PASTLIVE-01 (2026-12-08): every typed stop's id is a stop of the one read — its page and its browser title reach the loader, whose throw (no Next runs here to keep
+  // the read) is not caught, and no typed view is drawn. Until then each typed stop's <main> held the typed view, whole (TripPostView, from its row, its costs,
+  // its post, its event, its number, its rental's days and the stops around it), and nothing of a live stop; its browser title its post's, or its heading's;
+  // and the nine, drawn and titled, never loaded the loader
+  for (const row of WAS_HERE) {
+    await assert.rejects(PostPage.default(paramsOf(row.id)), (error: unknown) => error instanceof Error && !is404(error), `${row.id}: no 404 and no typed page — the read’s own throw`);
+    await assert.rejects(PostPage.generateMetadata(paramsOf(row.id)), (error: unknown) => error instanceof Error && !is404(error), `${row.id}: its browser title too — the read’s own throw`);
+  }
+  assert.equal(loaded('/src/lib/liveStopsLoad.ts'), true, 'the nine typed ids reached the loader: on demand, by the dynamic import'); // PASTLIVE-01 (2026-12-08): false, 'nine typed stops drawn and titled: the loader was never loaded', until then
   // an id that could be a live stop's: the loader is reached. No Next runs here to keep the read, so the read throws — and the page lets it be thrown
   for (const id of ['port-lark-2027-03', 'a', '7', 'a'.repeat(80)]) {
     await assert.rejects(PostPage.default(paramsOf(id)), (error: unknown) => error instanceof Error && !is404(error), `${id.slice(0, 20)}: no 404 and no page — the read’s own throw`);
   }
-  assert.equal(loaded('/src/lib/liveStopsLoad.ts'), true, 'and the loader is loaded now: on demand, by the dynamic import');
+  assert.equal(loaded('/src/lib/liveStopsLoad.ts'), true, 'and the loader is loaded: on demand, by the dynamic import');
 });
 
 test('P2-R3 the middleware’s note and the door: the entry and isPublic’s rule as they were; the note above \'/my-trip\' says, dated, what makes the prefix safe now; middleware.ts keeps its 312 lines; the route keeps its door, whose why gained one dated sentence, and no route is added', () => {
@@ -880,13 +874,13 @@ test('P2-V1 the view — the head: its two hooks; the way back and the stop’s 
   const page = pageOf(coming);
   const root = only(elements(page), 'root');
   assert.deepEqual([root.tag, root.attrs.class, root.attrs['data-live-stop'], root.attrs['data-live-stop-state']], ['div', 'ts-post ts-live', 'port-lark-2027-03', 'next']);
-  assert.deepEqual(elements(only(wearing(page, 'ts-post__crumb'), 'crumb')).map((e) => [e.tag, e.attrs.class, e.attrs.href, textOf(e)]), [['a', 'ts-post__back', POST_BACK_HREF, POST_BACK], ['p', 'ts-post__count', undefined, 'Stop 3']]);
-  assert.equal(stopWords(stop.number), 'Stop 3', 'the trip’s own words for a stop’s number — no "of": the typed pages cannot count a live stop yet');
+  assert.deepEqual(elements(only(wearing(page, 'ts-post__crumb'), 'crumb')).map((e) => [e.tag, e.attrs.class, e.attrs.href, textOf(e)]), [['a', 'ts-post__back', POST_BACK_HREF, POST_BACK], ['p', 'ts-post__count', undefined, 'Stop 1']]); // PASTLIVE-01 (2026-12-08): Stop 1 — Stop 3 until then
+  assert.equal(stopWords(stop.number), 'Stop 1', 'the trip’s own words for a stop’s number — no "of": the typed pages cannot count a live stop yet');
   const hero = only(wearing(page, 'ts-post__hero'), 'hero');
   assert.deepEqual(elements(hero).map((e) => [e.tag, e.attrs.class]), [['header', 'ts-post__head']], 'the head, and nothing beside it: no photo, no frame');
   assert.deepEqual(under(page, (e) => ['img', 'picture', 'figure', 'video'].includes(e.tag)), []);
   assert.deepEqual(drawn(elements(hero)[0]), [
-    ['ts-post__eyebrow', 'My trip · Stop 3'],
+    ['ts-post__eyebrow', 'My trip · Stop 1'], // PASTLIVE-01 (2026-12-08): Stop 1 — Stop 3 until then
     ['ts-post__title', 'Nine days in Port Lark, Gull Coast.'],
     ['ts-post__meta', 'Port Lark, Gull Coast, LowlandMar 4–13, 2027'],
     ['ts-post__unwritten', 'Coming up. This fills in as I go. 0 of 15 filled in.'],
@@ -1177,18 +1171,18 @@ test('P2-V5 the view — the days: every day in the markup with one shown — th
   assert.equal(thrown(() => days({ weeks: [{ n: 1, when: 'Week 1', first: '2027-03-09' }] })).message, 'LiveStopJournal: a week whose first day is no day of the stay'); // MYWORDS-01 (2026-12-08): a week holds no title — title: null until then // DAYS-03 (2026-12-07): a week's title — none published; { n, when, first } until then
 });
 
-test('P2-V6 the view — the foot of the page: the stop before and the stop after — before the first live stop the trip log’s last, as the footer lists it; between live stops, the live stop beside it; none after the last; the band, its line naming the city; the line that says when the sheet was read; the page’s order', async () => {
+test('P2-V6 the view — the foot of the page: the stop before and the stop after — before the first live stop the trip log’s last, as the footer lists it (PASTLIVE-01 (2026-12-08): Stop 0, the footer’s first); between live stops, the live stop beside it; none after the last; the band, its line naming the city; the line that says when the sheet was read; the page’s order', async () => {
   const two = await liveOf(TWO_STOPS);
-  assert.deepEqual(two.stops.map((stop) => [stop.id, stop.number]), [['port-lark-2027-03', 3], ['salt-flats-2027-03', 4]]);
+  assert.deepEqual(two.stops.map((stop) => [stop.id, stop.number]), [['port-lark-2027-03', 1], ['salt-flats-2027-03', 2]]); // PASTLIVE-01 (2026-12-08): 1 and 2 — 3 and 4 until then
   const pagerOf = (page: El): unknown[][] => wearing(page, 'ts-post-pager').map((nav) => [nav.tag, nav.attrs['aria-label'], elements(nav).map((a) => [a.tag, a.attrs.href, a.attrs.class, drawn(a)])]);
   assert.deepEqual(pagerOf(pageOf(two, 0)), [['nav', PAGER_LABEL, [
-    ['a', '/my-trip/old-quay-2027-02', 'ts-post-pager__card', [['ts-post-pager__stop', '← Stop 2'], ['ts-post-pager__place', 'Old Quay']]],
-    ['a', '/my-trip/salt-flats-2027-03', 'ts-post-pager__card ts-post-pager__card--next', [['ts-post-pager__stop', 'Stop 4 →'], ['ts-post-pager__place', 'Salt Flats, Lowland']]],
-  ]]], 'before the first live stop stands the trip log’s last; after it, the next live stop — its stop’s words, its place line, its page');
-  assert.deepEqual(pagerOf(pageOf(two, 1)), [['nav', PAGER_LABEL, [['a', '/my-trip/port-lark-2027-03', 'ts-post-pager__card', [['ts-post-pager__stop', '← Stop 3'], ['ts-post-pager__place', 'Port Lark, Gull Coast, Lowland']]]]]], 'between live stops the live stop before; none after the last');
-  assert.deepEqual(liveStopsAround(TYPED, two.stops, 0), { before: { stop: 'Stop 2', place: 'Old Quay', href: '/my-trip/old-quay-2027-02' }, after: { stop: stopWords(4), place: 'Salt Flats, Lowland', href: tripPostHref('salt-flats-2027-03') } });
-  assert.deepEqual(liveStopsAround(TYPED, two.stops, 0).before, stopsAround(TYPED, 'first-cove-2027-02').after, 'the trip log’s last, as the typed pages’ own reader reads it from the footer’s list');
-  assert.deepEqual([pagerBeforeWords(stopWords(2)), pagerAfterWords(stopWords(4)), tripPostHref('salt-flats-2027-03')], ['← Stop 2', 'Stop 4 →', '/my-trip/salt-flats-2027-03']);
+    ['a', '/about', 'ts-post-pager__card', [['ts-post-pager__stop', '← Stop 0'], ['ts-post-pager__place', 'Los Angeles']]],
+    ['a', '/my-trip/salt-flats-2027-03', 'ts-post-pager__card ts-post-pager__card--next', [['ts-post-pager__stop', 'Stop 2 →'], ['ts-post-pager__place', 'Salt Flats, Lowland']]],
+  ]]], 'before the first stop stands Stop 0, the footer’s first; after it, the next stop — its stop’s words, its place line, its page'); // PASTLIVE-01 (2026-12-08): the trip log’s last — ← Stop 2, Old Quay, /my-trip/old-quay-2027-02 — and Stop 4 → until then
+  assert.deepEqual(pagerOf(pageOf(two, 1)), [['nav', PAGER_LABEL, [['a', '/my-trip/port-lark-2027-03', 'ts-post-pager__card', [['ts-post-pager__stop', '← Stop 1'], ['ts-post-pager__place', 'Port Lark, Gull Coast, Lowland']]]]]], 'between live stops the live stop before; none after the last'); // PASTLIVE-01 (2026-12-08): ← Stop 1 — ← Stop 3 until then
+  assert.deepEqual(liveStopsAround(TYPED, two.stops, 0), { before: { stop: 'Stop 0', place: 'Los Angeles', href: '/about' }, after: { stop: stopWords(2), place: 'Salt Flats, Lowland', href: tripPostHref('salt-flats-2027-03') } }); // PASTLIVE-01 (2026-12-08): Stop 0 before the first — { stop: 'Stop 2', place: 'Old Quay', href: '/my-trip/old-quay-2027-02' }, the typed log's last, and stopWords(4) after, until then
+  assert.deepEqual(liveStopsAround(TYPED, two.stops, 0).before, stopsAround(TYPED, 'first-cove-2027-02').before, 'Stop 0, as the typed pages’ own reader gave the typed log’s first stop from the footer’s list'); // PASTLIVE-01 (2026-12-08): the trip log’s last, stopsAround(TYPED, 'first-cove-2027-02').after, until then
+  assert.deepEqual([pagerBeforeWords('Stop 0'), pagerAfterWords(stopWords(2)), tripPostHref('salt-flats-2027-03')], ['← Stop 0', 'Stop 2 →', '/my-trip/salt-flats-2027-03']); // PASTLIVE-01 (2026-12-08): ['← Stop 2', 'Stop 4 →', …] until then
   const refused = thrown(() => liveStopsAround(TYPED, two.stops, 2));
   assert.ok(refused instanceof LiveStopWordsError && refused.message === 'liveStopsAround: 2 is no place among 2 live stop(s)', 'a place that is no live stop’s is refused by name');
   // the band
@@ -1289,12 +1283,12 @@ test('P2-V8 the view and the days, by source: the view a server component — no
   assert.doesNotMatch(view, /'use client'|useState|useEffect|useRef|useMemo/, 'the view is a server component, with no state of its own');
   assert.doesNotMatch(view, /toLocale|new Date\(|Date\.now|Intl\.|Math\.random/, 'no clock, no locale');
   assert.doesNotMatch(view, /prisma|['"]next\/|process\.env|\bfetch\s*\(|liveStopsLoad|liveStopsRead/, 'no read: props in, markup out');
-  assert.deepEqual(specsOf(view, VIEW).sort(), ['./LiveStopJournal', './StopSummaryPanel', './TripPostTabs', './TripPostView', '@/lib/experienceWords', '@/lib/liveStopWords', '@/lib/liveStops', '@/lib/stopSummaryRead', '@/lib/tripFigures', '@/lib/tripPostPageWords', '@/lib/tripPostWords', '@/lib/wasHere', '@/lib/wasHereWords']); // MYWORDS-01 (2026-12-08): '@/lib/stopDaysRead' leaves — the view takes no published days // DAYS-03 (2026-12-07): '@/lib/stopDaysRead' joins — the published days' type — and 'react' leaves: its ReactNode was the row cards' alone // HOME-LIVE-01 (2026-12-05): '@/lib/wasHere' joins — the photo's type, and nothing of the leaf as a value. Until then the list held eleven // SUMMARY-02 (2026-12-06): and './StopSummaryPanel', the owner's panel, and '@/lib/stopSummaryRead', its summaries' type
-  assert.match(view, /^import type \{ WasHereImage \} from '@\/lib\/wasHere';$/m, 'the trip log leaf: a type alone');
+  assert.deepEqual(specsOf(view, VIEW).sort(), ['./LiveStopJournal', './StopSummaryPanel', './TripPostTabs', './TripPostView', '@/lib/experienceWords', '@/lib/experiences', '@/lib/liveStopWords', '@/lib/liveStops', '@/lib/stopSummaryRead', '@/lib/tripFigures', '@/lib/tripPostPageWords', '@/lib/tripPostWords', '@/lib/wasHere', '@/lib/wasHereWords']); // PASTLIVE-01 (2026-12-08): '@/lib/experiences' joins — the event's type, for a typed stop's own parts // MYWORDS-01 (2026-12-08): '@/lib/stopDaysRead' leaves — the view takes no published days // DAYS-03 (2026-12-07): '@/lib/stopDaysRead' joins — the published days' type — and 'react' leaves: its ReactNode was the row cards' alone // HOME-LIVE-01 (2026-12-05): '@/lib/wasHere' joins — the photo's type, and nothing of the leaf as a value. Until then the list held eleven // SUMMARY-02 (2026-12-06): and './StopSummaryPanel', the owner's panel, and '@/lib/stopSummaryRead', its summaries' type
+  assert.match(view, /^import type \{ WasHereImage \} from '@\/lib\/wasHere'; import type \{ Experience \} from '@\/lib\/experiences';/m, 'the trip log leaf: a type alone — and the events leaf, a type alone'); // PASTLIVE-01 (2026-12-08): the event's type on the same line; /…wasHere';$/m until then
   assert.doesNotMatch(view, /stopDaysRead|PublishedDays/, 'no published days, not even a type'); assert.doesNotMatch(view, /from 'react'/, 'nothing of react'); // MYWORDS-01 (2026-12-08): /^import type \{ PublishedDays \} from '@\/lib\/stopDaysRead';/m, 'the published days: a type alone', until then // DAYS-03 (2026-12-07): /^import type \{ ReactNode \} from 'react';$/m — the row cards' type — until then
   assert.match(view, /^import TripPostTabs from '\.\/TripPostTabs';$/m, 'the tabs, as they are');
-  assert.match(view, /^import \{ BOOK_BUTTON, BOOK_HREF, POST_BACK, POST_BACK_HREF, PostSection \} from '\.\/TripPostView';$/m, 'the one section component, and the trip post’s own four words');
-  assert.deepEqual([count(view, '<PostSection {...head('), count(view, '<section'), count(view, '<TripPostTabs label={TABS_LABEL} ')], [4, 1, 1], 'each of the four sections by the one component; the one <section> typed here is the band');
+  assert.match(view, /^import \{ BOOK_BUTTON, BOOK_HREF, DID, LEARNED, POST_BACK, POST_BACK_HREF, PostSection \} from '\.\/TripPostView';$/m, 'the one section component, and the trip post’s own six words'); // PASTLIVE-01 (2026-12-08): and DID and LEARNED, the own parts' two labels — four words until then
+  assert.deepEqual([count(view, '<PostSection {...head('), count(view, '<section'), count(view, '<TripPostTabs label={TABS_LABEL} ')], [4, 3, 1], 'each of the four sections by the one component; the <section>s typed here are the band and a typed stop’s two lists, DID and LEARNED, as TripPostView types them'); // PASTLIVE-01 (2026-12-08): [4, 1, 1], the band alone, until then
   assert.doesNotMatch(view, /data-trip-post/, 'this file types no data-trip-post attribute');
   // nothing the server works a stop out with stands behind a client boundary — what no build here can show: the reader, its words, the read and the
   // loader reach no client module, to the end of their imports; the view mounts three, and takes of each its component (and types) alone — SUMMARY-02 (2026-12-06): four, the owner's panel the fourth

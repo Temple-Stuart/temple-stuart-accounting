@@ -103,7 +103,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'Four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'A swim before the ferry, tea after it, every day.' };
 const ALL: PublishedSummary = { why: WHY, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
 const cardHtml = (key: 'focus' | 'life', label: string, words: PublishedWords): string => `<div class="ts-post-card" data-live-summary="${key}"><p class="ts-post-card__label">${label}</p><p class="ts-post-card__title">${esc(words.title)}</p><p class="ts-post-card__text">${esc(words.text)}</p></div>`;
 const routineOf = (page: string): string | null => {
   const at = page.indexOf(`<section id="${LIVE_SECTION_IDS.routine}"`);
@@ -194,9 +194,9 @@ test('R3 a published row the table should never hold is refused by name — a ki
 
 // ── L · THE LOADER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the kept answer’s key is live-stops-8 — a stop’s types carry their share of its hours, its fixed bookings their daily amount (MYTIME-01 (2026-12-08); live-stops-7, a stop carrying its hours, its places picked and its ledger by account and TYPE, ACCTYPE-01, 2026-12-08, until then; live-stops-6, for the published days, DAYS-03, 2026-12-07, until then; live-stops-5, for the published summaries, before that) — and its comment says why, dated', () => {
+test('L1 the kept answer’s key is live-stops-9 — the answer means every trip, no seam (PASTLIVE-01 (2026-12-08); live-stops-8, a stop’s types carrying their share of its hours and its fixed bookings their daily amount, MYTIME-01’s, until then; MYTIME-01 (2026-12-08): live-stops-7, a stop carrying its hours, its places picked and its ledger by account and TYPE, ACCTYPE-01, 2026-12-08, until then; live-stops-6, for the published days, DAYS-03, 2026-12-07, until then; live-stops-5, for the published summaries, before that) — and its comment says why, dated', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-8';"), 1); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-5' until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-9';"), 1); // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-5' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none."));
   assert.ok(whole(LOAD).includes("DAYS-03 (2026-12-07): 'live-stops-5' until the answer carried the owner's published days; an answer kept under that key holds none."), 'and DAYS-03’s, dated'); // DAYS-03 (2026-12-07)
@@ -215,19 +215,19 @@ test('L2 the one kept read reads both for the one owner — the live stops and t
 
 // ── P · THE PAGE ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P1 liveEntryOf hands the found stop’s summaries over — the entry under its own id, or all three null — and the mount passes them as `summary`', () => {
+test('P1 liveEntryOf hands the found stop’s summaries over — the entry under its own id, or all three null — and the mount passes them as `summary` (PASTLIVE-01 (2026-12-08): a typed stop\'s own parts after them, in the one mount)', () => {
   const page = code(PAGE);
-  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };'), 1, 'its own key, never a name every object answers to — or all three null'); // MYWORDS-01 (2026-12-08): no published days after it — `…, journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };` until then // DAYS-03 (2026-12-07): the published days follow, the same way — `… life: null } };` until then
-  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary }> {'), 1, 'its type'); // MYWORDS-01 (2026-12-08): no `journal: PublishedDays` — `… summary: PublishedSummary; journal: PublishedDays }> {` until then // DAYS-03 (2026-12-07): and `journal: PublishedDays` — `summary: PublishedSummary }> {` until then
-  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1, 'handed to the view'); // MYWORDS-01 (2026-12-08): no published days — ` journal={live.journal} />}` until then // DAYS-03 (2026-12-07): and the published days — `summary={live.summary} />}` until then
+  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, own: ownOf(stop.id) };'), 1, 'its own key, never a name every object answers to — or all three null'); // PASTLIVE-01 (2026-12-08): a typed stop's own parts after it — `… life: null } };` until then // MYWORDS-01 (2026-12-08): no published days after it — `…, journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };` until then // DAYS-03 (2026-12-07): the published days follow, the same way — `… life: null } };` until then
+  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary; own: LiveStopOwn | null }> {'), 1, 'its type'); // PASTLIVE-01 (2026-12-08): and `own: LiveStopOwn | null` — `… summary: PublishedSummary }> {` until then // MYWORDS-01 (2026-12-08): no `journal: PublishedDays` — `… summary: PublishedSummary; journal: PublishedDays }> {` until then // DAYS-03 (2026-12-07): and `journal: PublishedDays` — `summary: PublishedSummary }> {` until then
+  assert.equal(count(page, '        <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} />\n'), 1, 'handed to the view'); // PASTLIVE-01 (2026-12-08): the one mount, every id's, and its own parts — `{live !== null && <LiveStopView … summary={live.summary} />}` until then // MYWORDS-01 (2026-12-08): no published days — ` journal={live.journal} />}` until then // DAYS-03 (2026-12-07): and the published days — `summary={live.summary} />}` until then
   assert.equal(count(page, "import type { PublishedSummary } from '@/lib/stopSummaryRead';"), 1);
 });
 
-test('P2 no other line of the page moves: 112 lines; only :12, :66, :68, :74 and :107 changed, every other line as main (f2b353f0) holds it — its metadata among them', () => {
+test('P2 no other line of the page moves: 112 lines; only :12, :66, :68, :74 and :107 changed, every other line as main (f2b353f0) holds it — its metadata among them (PASTLIVE-01 (2026-12-08): one kind of trip page — 101 lines; the summaries\' lines :12, :67, :73 and :96, every other line as PASTLIVE-01 leaves it)', () => {
   const lines = whole(PAGE).split('\n');
-  assert.equal(lines.length, 113, '112 lines and the last newline');
-  const others = lines.filter((_, i) => ![11, 65, 67, 73, 106].includes(i)).join('\n');
-  assert.deepEqual([others.length, sha256(others)], [6895, '0e6f015dad6d306772c4f7c72771076f6e2ed8c53c8a91c478e9ad0dc140f1d4']);
+  assert.equal(lines.length, 102, '101 lines and the last newline'); // PASTLIVE-01 (2026-12-08): 101 — entryOf, generateStaticParams and the typed render gone, ownOf in; 113, '112 lines and the last newline', until then
+  const others = lines.filter((_, i) => ![11, 66, 72, 95].includes(i)).join('\n'); // PASTLIVE-01 (2026-12-08): the import, liveEntryOf's type, its return and the mount; [11, 65, 67, 73, 106] until then
+  assert.deepEqual([others.length, sha256(others)], [8547, 'bdf0f6ad3443ced587af19ca95a5c761bcbcba64601c697b24defe40fa2b2701']); // PASTLIVE-01 (2026-12-08): the page as PASTLIVE-01 leaves it; [6895, '0e6f015dad6d306772c4f7c72771076f6e2ed8c53c8a91c478e9ad0dc140f1d4'], as main (f2b353f0) held it, until then
   assert.ok(lines[11].endsWith('// SUMMARY-02 (2026-12-06): a live stop\'s published summaries — on this line, so no line below moves'));
 });
 

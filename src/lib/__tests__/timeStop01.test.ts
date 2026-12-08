@@ -122,22 +122,23 @@ test('T2 the photo: LIVE_STOP_IMAGES\' new entry is the row\'s own image, byte f
 /** A second made-up stay, after Port Lark's: Salt Flats, from the day Port Lark's ends. */
 const CAMP: Plan = { id: 'camp', kind: 'Dune Camp', account: '9200', day: TO, start: '15:00', minutes: null, dollars: 240, covers: [TO, '2027-03-17'], place: SALT_FLATS };
 
-test('T3 the reader, over a made-up sheet: a stay that begins where the made-up log\'s last row ends is a live stop — numbered after the log, with the id its rules make (the city\'s slug, the year and month of its COVERS FROM); with the made-up log one row longer, ending where that stay ends, it is none, and the stop after it keeps its number; the reader as it was', async () => {
+test('T3 the reader, over a made-up sheet: a stay that begins where the made-up log\'s last row ends is a live stop — numbered after the log, with the id its rules make (the city\'s slug, the year and month of its COVERS FROM); with the made-up log one row longer, ending where that stay ends, it is none, and the stop after it keeps its number; the reader as it was (PASTLIVE-01 (2026-12-08): no seam — that stay is in no typed window, a stop numbered by its date among the stops, with the id its rules make; with the made-up log one row longer it is in that row\'s window and takes its id, and the stop after it keeps its number; the reader holds no seam)', async () => {
   const typed = tripOrder(TYPED);
   assert.equal(typed[typed.length - 1].end, FROM, 'the made-up log ends the day the stay begins');
   const short = await liveOf([...TRIP, CAMP]);
-  assert.deepEqual(short.stops.map((s) => [s.id, s.number, s.from, s.to]), [['port-lark-2027-03', TYPED.length + 1, FROM, TO], ['salt-flats-2027-03', TYPED.length + 2, TO, '2027-03-17']], 'the stay is a live stop, numbered after the log — and the one after it next');
+  assert.deepEqual(short.stops.map((s) => [s.id, s.number, s.from, s.to]), [['port-lark-2027-03', 1, FROM, TO], ['salt-flats-2027-03', 2, TO, '2027-03-17']], 'the stay is a stop, numbered by its date among the stops — and the one after it next'); // PASTLIVE-01 (2026-12-08): 1 and 2 — no typed stop has a stay here; TYPED.length + 1 and + 2, after the log, until then
   assert.deepEqual(short.refused, []);
   // the log one row longer: a typed row over the same stay, under the id the reader would give it — as the log held Pererenan
   const longer = [...TYPED, typedStop('port-lark-2027-03', FROM, TO)];
   const long = await liveOf([...TRIP, CAMP], BEFORE, longer);
-  assert.deepEqual(long.stops.map((s) => [s.id, s.number]), [['salt-flats-2027-03', longer.length + 1]], 'the stay the log holds is no live stop');
-  assert.equal(long.stops[0].number, short.stops[1].number, 'the stop after it keeps its number, either way');
-  assert.deepEqual(long.refused, [], 'and nothing is refused — the stay is before the seam, so no id is asked of it');
-  // the reader is untouched: its seam is the typed log's last end, and a live stop's number counts the log
+  assert.deepEqual(long.stops.map((s) => [s.id, s.number]), [['port-lark-2027-03', 1], ['salt-flats-2027-03', 2]], 'the stay the log holds is a stop still — its typed row\'s window holds it, so it takes that id'); // PASTLIVE-01 (2026-12-08): no seam; [['salt-flats-2027-03', longer.length + 1]], 'the stay the log holds is no live stop', until then
+  assert.equal(long.stops[1].number, short.stops[1].number, 'the stop after it keeps its number, either way'); // PASTLIVE-01 (2026-12-08): long.stops[1] — the stay the log holds is a stop too; long.stops[0] until then
+  assert.deepEqual(long.refused, [], 'and nothing is refused — the stay takes its typed row\'s id, so no id is made for it'); // PASTLIVE-01 (2026-12-08): 'the stay is before the seam, so no id is asked of it' until then
+  // the reader is untouched: its seam is the typed log's last end, and a live stop's number counts the log — PASTLIVE-01 (2026-12-08): no seam: the typed log's windows, each typed id given once, every typed id taken from the start, and a stop's number its place among the stops
   const reader = code(READER);
-  for (const line of ['  const typed = tripOrder(typedStops);', '  const lastTyped = typed[typed.length - 1];', '  const seam = lastTyped.end;', 'number: typedStops.length + i + 1,']) assert.equal(count(reader, line), 1, `the reader holds ${line.trim()}`);
-  assert.equal(reader.replace(/\n$/, '').split('\n').length, 768, 'its 768 lines, as MYTIME-01 leaves them'); // MYTIME-01 (2026-12-08): a type's percent in hoursOf and its type; 761, 'its 761 lines, as ACCTYPE-01 leaves them', until then // ACCTYPE-01 (2026-12-08): the accounts' order, the three figures' shapes, the grouping and the three figures below LiveStop, livePartCategories gone; 621, 'its 621 lines, as DAYCOST-01 leaves them', until then // DAYCOST-01 (2026-12-07): a day's items, LiveDayItem and liveDayItemsOf, appended at its end; 588, 'its 588 lines, as DAYS-03 leaves them', until then // DAYS-03 (2026-12-07): the calendar's open day once paragraphs are published, liveJournalOpenDay, joined after liveOpenDay; 577, 'its 577 lines, as DAYBAR-01 leaves them', until then // DAYBAR-01 (2026-12-07): a part's category, livePartCategories, joined after livePartOf; 555, 'its 555 lines, as HOME-LIVE-02 leaves them', until then // HOME-LIVE-02 (2026-12-06): a cost row's paidCents and its doc joined; 553 until then
+  for (const line of ['  const windows = tripOrder(typedStops).map((stop) => {', '  const taken = new Set(typedStops.map((stop) => stop.id));', '  const given = new Set<string>();', 'number: i + 1,']) assert.equal(count(reader, line), 1, `the reader holds ${line.trim()}`); // PASTLIVE-01 (2026-12-08): the windows, taken, given and the number; '  const typed = tripOrder(typedStops);', '  const lastTyped = typed[typed.length - 1];', '  const seam = lastTyped.end;' and 'number: typedStops.length + i + 1,' until then
+  assert.doesNotMatch(reader, /\bseam\b|typedStops\.length \+ i \+ 1/, 'and no seam'); // PASTLIVE-01 (2026-12-08)
+  assert.equal(reader.replace(/\n$/, '').split('\n').length, 771, 'its 771 lines, as PASTLIVE-01 leaves them'); // PASTLIVE-01 (2026-12-08): the seam gone, the typed log's windows and the typed ids given; 768, 'its 768 lines, as MYTIME-01 leaves them', until then // MYTIME-01 (2026-12-08): a type's percent in hoursOf and its type; 761, 'its 761 lines, as ACCTYPE-01 leaves them', until then // ACCTYPE-01 (2026-12-08): the accounts' order, the three figures' shapes, the grouping and the three figures below LiveStop, livePartCategories gone; 621, 'its 621 lines, as DAYCOST-01 leaves them', until then // DAYCOST-01 (2026-12-07): a day's items, LiveDayItem and liveDayItemsOf, appended at its end; 588, 'its 588 lines, as DAYS-03 leaves them', until then // DAYS-03 (2026-12-07): the calendar's open day once paragraphs are published, liveJournalOpenDay, joined after liveOpenDay; 577, 'its 577 lines, as DAYBAR-01 leaves them', until then // DAYBAR-01 (2026-12-07): a part's category, livePartCategories, joined after livePartOf; 555, 'its 555 lines, as HOME-LIVE-02 leaves them', until then // HOME-LIVE-02 (2026-12-06): a cost row's paidCents and its doc joined; 553 until then
 });
 
 // ── T4 · THE CORNER ──────────────────────────────────────────────────────────
@@ -163,18 +164,20 @@ test('T4 the corner: a typed page says its number alone — "Stop 1" on Canggu, 
   assert.equal(count(code(VIEW), "import { listWords, stayWords, stopWords } from '@/lib/wasHereWords';"), 1, 'stopWords rides the view\'s wasHereWords import');
   // the live page's corner, as it was
   const live = onlyStop(await liveOf(TRIP));
-  const html = renderToStaticMarkup(React.createElement(LiveStopView, { stop: live, readAt: readAtOf(BEFORE), around: liveStopsAround(TYPED, [live], 0), image: null, summary: { why: null, focus: null, life: null } })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+  const html = renderToStaticMarkup(React.createElement(LiveStopView, { stop: live, readAt: readAtOf(BEFORE), around: liveStopsAround(TYPED, [live], 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
   assert.equal(cornerOf(html), stopWords(live.number), 'its number alone, as it was');
-  assert.equal(live.number, TYPED.length + 1);
+  assert.equal(live.number, 1); // PASTLIVE-01 (2026-12-08): 1 — its place among the stops, no typed stop having a stay here; TYPED.length + 1, after the typed log, until then
   assert.equal(count(code(LIVE_VIEW), '<p className="ts-post__count">{stopWords(stop.number)}</p>'), 1, 'its line, as it was');
 });
 
 // ── T5 · THE PAGE'S ENTRY ────────────────────────────────────────────────────
 
-test('T5 the page\'s entry: pererenan-2026-12 is no typed entry — entryOf, as the page holds it, gives null — and its id is of a live stop\'s shape, so the page asks the live read; it is prerendered no more; the mount hands the view no count; the metadata\'s "Stop N of my trip" names no total and stays', () => {
+test('T5 the page\'s entry: pererenan-2026-12 is no typed entry — entryOf, as the page holds it, gives null — and its id is of a live stop\'s shape, so the page asks the live read; it is prerendered no more; the mount hands the view no count; the metadata\'s "Stop N of my trip" names no total and stays (PASTLIVE-01 (2026-12-08): entryOf went — every id asks the live read, pererenan-2026-12 and the log\'s own alike, and a typed id\'s own parts are ownOf\'s; nothing is prerendered; the mount hands the view no count; the metadata is the live words for every id, the typed line gone)', () => {
   const page = code(PAGE);
-  const signature = 'function entryOf(id: string): { row: WasHereRow; costs: TripCosts; post: TripPost | null; event: Experience | null } | null {';
-  assert.equal(count(page, signature), 1, 'entryOf, as it was');
+  // PASTLIVE-01 (2026-12-08): entryOf went — one kind of trip page; its typed entry (the row, its costs, its post, its event, or null) is no page's now; ownOf, a typed id's own parts, stands in its place
+  assert.doesNotMatch(page, /\bentryOf\b/, 'no entryOf'); // PASTLIVE-01 (2026-12-08): entryOf's signature counted once, 'entryOf, as it was', until then
+  const signature = 'function ownOf(id: string): LiveStopOwn | null {';
+  assert.equal(count(page, signature), 1, 'ownOf, where entryOf stood');
   const open = page.indexOf(signature) + signature.length;
   let depth = 1;
   let end = open;
@@ -184,21 +187,21 @@ test('T5 the page\'s entry: pererenan-2026-12 is no typed entry — entryOf, as 
   }
   const body = page.slice(open, end - 1);
   assert.ok(body.includes('const row = WAS_HERE.find((r) => r.id === id);\n  if (row === undefined) return null;'), 'its body was read');
-  const entryOf = new Function('WAS_HERE', 'costsOf', 'EXPERIENCES', 'postOf', 'id', body) as (...args: unknown[]) => unknown;
-  const entryOfId = (id: string): unknown => entryOf(WAS_HERE, costsOf, EXPERIENCES, postOf, id);
-  assert.equal(entryOfId(PERERENAN), null, 'no typed entry');
-  assert.notEqual(entryOfId('uluwatu-2026-11'), null, 'the log\'s last is a typed entry still');
-  // so the page asks the live read — and the id is of a live stop's shape, so the read is asked, not a 404 before it
-  assert.equal(count(page, '  const entry = entryOf(id);\n  const live = entry === null ? await liveEntryOf(id) : null;'), 1);
+  const ownOf = new Function('WAS_HERE', 'EXPERIENCES', 'id', body) as (...args: unknown[]) => unknown;
+  const ownOfId = (id: string): unknown => ownOf(WAS_HERE, EXPERIENCES, id);
+  assert.equal(ownOfId(PERERENAN), null, 'no typed row, so no own parts'); // PASTLIVE-01 (2026-12-08): ownOf's; entryOf's, 'no typed entry', until then
+  assert.notEqual(ownOfId('uluwatu-2026-11'), null, 'the log\'s last has its own parts still'); // PASTLIVE-01 (2026-12-08): ownOf's; entryOf's, 'the log\'s last is a typed entry still', until then
+  // so the page asks the live read — and the id is of a live stop's shape, so the read is asked, not a 404 before it — PASTLIVE-01 (2026-12-08): for every id
+  assert.equal(count(page, '  const live = await liveEntryOf(id);'), 1); // PASTLIVE-01 (2026-12-08): every id's; '  const entry = entryOf(id);\n  const live = entry === null ? await liveEntryOf(id) : null;' until then
   const held = /const LIVE_ID = (\/\^.+\$\/);\nconst LIVE_ID_MAX = (\d+);/.exec(page) ?? assert.fail('the page holds the shape of a live stop\'s id');
   assert.ok(new RegExp(held[1].slice(1, -1)).test(PERERENAN) && PERERENAN.length <= Number(held[2]), 'a live stop\'s shape');
-  // prerendered no more: the static params are the log's nine; dynamicParams draws the rest
-  assert.deepEqual(PostPage.generateStaticParams(), WAS_HERE.map((row) => ({ id: row.id })));
-  assert.equal(PostPage.generateStaticParams().some((p) => p.id === PERERENAN), false);
+  // prerendered no more: the static params are the log's nine; dynamicParams draws the rest — PASTLIVE-01 (2026-12-08): no static params at all; every id is drawn on demand
+  assert.equal('generateStaticParams' in PostPage, false, 'no generateStaticParams'); // PASTLIVE-01 (2026-12-08): the log's nine, and not pererenan-2026-12, until then
   assert.equal(PostPage.dynamicParams, true);
-  // the mount hands the view no count; the metadata's line names no total, and stays
-  assert.equal(count(page, '<TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)} />'), 1);
+  // the mount hands the view no count; the metadata's line names no total, and stays — PASTLIVE-01 (2026-12-08): the one mount, LiveStopView's; the metadata the live words for every id, the typed line gone with the typed page
+  assert.equal(count(page, '<LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} />'), 1); // PASTLIVE-01 (2026-12-08): the one mount; TripPostView's, '<TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)} />', until then
   assert.doesNotMatch(page, /stops=\{/, 'no count handed');
-  assert.equal(count(page, 'const description = entry.post === null ? `Stop ${stopNumber(WAS_HERE, id)} of my trip: where I stayed and what it cost.` : entry.post.dek;'), 1);
-  assert.match(comments(PAGE), /how many stops the log holds \(TIMESTOP-01, 2026-12-05: no longer — a typed page's corner says its number alone\)/, 'the mount\'s doc says so');
+  assert.equal(count(page, '`Stop ${stopNumber(WAS_HERE, id)} of my trip: where I stayed and what it cost.`'), 0, 'the typed line went'); // PASTLIVE-01 (2026-12-08): 0; 1, the typed description, until then
+  assert.equal(count(page, '  const live = liveMetadataWords((await liveEntryOf(id)).stop);'), 1, 'the live words, for every id');
+  assert.match(comments(PAGE), /Until then a typed stop came first, drawn by TripPostView with its costs, its post, its\n \* event, its number,/, 'the page\'s doc says so'); // PASTLIVE-01 (2026-12-08): the page's doc names the typed page that stood; /how many stops the log holds \(TIMESTOP-01, 2026-12-05: no longer — a typed page's corner says its number alone\)/, 'the mount\'s doc says so', until then
 });

@@ -30,7 +30,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code } from '../sourceText';
 import { LIVE_STOP_IMAGES, WAS_HERE, type WasHereRow } from '../wasHere'; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
-import { stayWords } from '../wasHereWords'; // TRIPPOST-02 (m2): an event's line and place, each drawn. Until then: import { onPill, stayWords } from '../wasHereWords'; BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" is cut, and onPill, stopEventLine and stopEventPlace left src/lib/wasHereWords.ts with the section, their one reader — until then: import { onPill, stayWords, stopEventLine, stopEventPlace } from '../wasHereWords';
+import { LIVE_WHOLE_STOP_LABEL, SEE_THE_PLAN, stayWords, stopStatus, tripOrder } from '../wasHereWords'; // PASTLIVE-01 (2026-12-08): and, for T6's and T7's read's cards, the whole stop's label, See the plan →, the typed stops' status rule and trip order // TRIPPOST-02 (m2): an event's line and place, each drawn. Until then: import { onPill, stayWords } from '../wasHereWords'; BLOG-FORMAT-01 (Alex, 2026-12-05): "What was on" is cut, and onPill, stopEventLine and stopEventPlace left src/lib/wasHereWords.ts with the section, their one reader — until then: import { onPill, stayWords, stopEventLine, stopEventPlace } from '../wasHereWords';
 import { existsSync } from 'node:fs';
 import { experienceWindowLine, shortDayWords, weekdayWords } from '../experienceWords';
 import { EXPERIENCES, type Experience } from '../experiences';
@@ -41,7 +41,7 @@ import {
   tripPostHref, unwrittenLine, weekCount, weekEyebrow, writtenLine,
 } from '../tripPostWords';
 import TripPostView, { BOOK_HREF, DID, LEARNED, POST_BACK, POST_BACK_HREF } from '@/components/trip/TripPostView';
-import { WasHereView, MY_TRIP_LINE, READ_THE_POST } from '@/components/landing/WasHereSection';
+import { WasHereView, MY_TRIP_LINE, READ_THE_POST } from '@/components/landing/WasHereSection'; import type { LiveStopCard } from '../liveStopCards'; // PASTLIVE-01 (2026-12-08): a read's card's type, for T6 and T7
 import * as PostPage from '@/app/my-trip/[id]/page';
 
 Object.assign(globalThis, { React });
@@ -86,6 +86,16 @@ const days = (post: TripPost) => post.weeks.flatMap((w) => w.days);
 const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 const pos = (hay: string, needle: string) => { const i = hay.indexOf(needle); assert.ok(i > -1, `${needle} is rendered`); return i; };
+/**
+ * PASTLIVE-01 (2026-12-08): the front door draws the read's cards alone (src/lib/liveStopsFrontDoor.ts). A card for each stop of the trip log as the read hands one over — its id, its number in
+ * trip order, its place, its dates and its photo from the log's own public rows, its state by the day (the typed stops' own rule), and no money: no budget, nothing spent, no cost line. T6 and
+ * T7 handed WasHereView the log's rows and their costs (TRIP_COSTS), drawn as the typed cards, until then.
+ */
+const readCards = (today: string): LiveStopCard[] => tripOrder(WAS_HERE).map((r, i) => {
+  if (r.end === null) return assert.fail(`${r.id}: a stop of the log holds its end`);
+  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), budgetCents: null, spentCents: null, costs: [], image: r.image };
+});
+const frontDoor = (today: string): string => renderToStaticMarkup(React.createElement(WasHereView, { today, live: { read: true, cards: readCards(today) } }));
 
 /** A small valid post the refusals mutate — two weeks of one day each. */
 const FIX: TripPost = {
@@ -361,11 +371,11 @@ test('T4 a stop not written up yet: the place as the h1, the dates, the line tha
 
 // ── T5 · THE ROUTE AND THE DOOR ──────────────────────────────────────────────
 
-test('T5 the route: static params for every stop, dynamicParams = true; \'/my-trip\' is public and covers nothing else; the page route is listed; the law sits after the trip log\'s', () => { // BLOG-LIVE-01 (2026-12-04): the static ruling changed — a typed stop is prerendered as before, any other id is rendered on demand (a live stop, or a 404); 'dynamicParams = false' until then
+test('T5 the route: static params for every stop, dynamicParams = true; \'/my-trip\' is public and covers nothing else; the page route is listed; the law sits after the trip log\'s (PASTLIVE-01 (2026-12-08): no static params — every stop\'s page is drawn on demand from the one read, and an id no stop of it holds 404s)', () => { // BLOG-LIVE-01 (2026-12-04): the static ruling changed — a typed stop is prerendered as before, any other id is rendered on demand (a live stop, or a 404); 'dynamicParams = false' until then
   assert.equal(PostPage.dynamicParams, true); // BLOG-LIVE-01 (2026-12-04): true — `assert.equal(PostPage.dynamicParams, false);` until then; the stops prerendered are the trip log's, as the next line holds
-  assert.deepEqual(PostPage.generateStaticParams(), STOPS.map((id) => ({ id })), 'TRIPCARDS-01: every stop has its page');
+  assert.equal('generateStaticParams' in PostPage, false, 'no static params: every stop\'s page is drawn on demand, from the one read'); // PASTLIVE-01 (2026-12-08): PostPage.generateStaticParams() deep-equal to every stop's id, 'TRIPCARDS-01: every stop has its page', until then
   assert.match(code(PAGE), /notFound\(\)/);
-  assert.match(code(PAGE), /if \(row === undefined\) return null;[\s\S]*if \(costs === null\) throw new Error\(/, 'an id that is not a stop 404s; a stop with no costs row fails loud — never a 404 that hides it');
+  assert.match(code(PAGE), /if \(at === -1\) notFound\(\);/, 'an id no stop of the read holds 404s'); // PASTLIVE-01 (2026-12-08): the page reads no costs table; /if \(row === undefined\) return null;[\s\S]*if \(costs === null\) throw new Error\(/, 'an id that is not a stop 404s; a stop with no costs row fails loud — never a 404 that hides it', until then
   assert.match(code(PAGE), /if \(event === undefined\) throw new Error\(/, 'a stale event id fails loud — never a page without its block');
   assert.doesNotMatch(code(PAGE), /tripPostCards|cardOf/, 'TRIPCARDS-01: the title is the post\'s');
   const mw = code(MIDDLEWARE);
@@ -392,8 +402,8 @@ test('T5 the route: static params for every stop, dynamicParams = true; \'/my-tr
 
 // ── T6 · THE CARDS ───────────────────────────────────────────────────────────
 
-test('T6 the cards: a grid; every card the stop and what it cost — place, dates, stop, the three costs, "Read the post →" to its page — and nothing of the post, the event or the line; the section imports no post, no card leaf and no event', () => {
-  const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today: TODAY , live: { read: true, cards: [] } }));
+test('T6 the cards: a grid; every card the stop and what it cost — place, dates, stop, the three costs, "Read the post →" to its page — and nothing of the post, the event or the line; the section imports no post, no card leaf and no event (PASTLIVE-01 (2026-12-08): every card the read\'s — its list the read\'s, its link by its state; no typed stop\'s three lines; the section reads no costs table)', () => {
+  const home = frontDoor(TODAY); // PASTLIVE-01 (2026-12-08): the read's cards for the log's stops — WasHereView handed WAS_HERE and TRIP_COSTS, the typed cards, until then
   // TRIPCARDS-03 (2026-11-12): the row is the port's .ts-story-row (overflow-x: auto there). Until then: /<div class="[^"]*\boverflow-x-auto\b[^"]*" data-was-here-rail="true">/.
   assert.match(home, /<div class="ts-story-row" id="story-row" data-was-here-rail="true">/, 'TRIPCARDS-01 (2026-11-06): one row that scrolls sideways');
   assert.equal(MY_TRIP_LINE, "Stop by stop, dated, with the whole story where I've written it up.");
@@ -402,37 +412,32 @@ test('T6 the cards: a grid; every card the stop and what it cost — place, date
   assert.deepEqual([...home.matchAll(/data-was-here="([^"]+)"/g)].map((m) => m[1]), STOPS);
   for (const id of STOPS) {
     const card = cardHtml(id);
-    assert.match(card, new RegExp(`<a href="/my-trip/${id}" class="[^"]*" data-was-here-post-link="true">Read the post →</a>`), `${id}: its page`);
-    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), ['Stay', 'Ground transport', 'Flight in'], `${id}: its three costs`);
+    const link = readCards(TODAY).find((c) => c.id === id)?.state === 'next' ? SEE_THE_PLAN : READ_THE_POST; // PASTLIVE-01 (2026-12-08): See the plan → while it is still to come
+    assert.match(card, new RegExp(`<a href="/my-trip/${id}" class="[^"]*" data-was-here-post-link="true">${link}</a>`), `${id}: its page`); // PASTLIVE-01 (2026-12-08): by its state; Read the post → on every card until then
+    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), [LIVE_WHOLE_STOP_LABEL], `${id}: its list — the read's, here its whole stop's line alone`); // PASTLIVE-01 (2026-12-08): ['Stay', 'Ground transport', 'Flight in'], `${id}: its three costs`, until then
     assert.doesNotMatch(card, /data-was-here-pill|WHAT WAS ON|I WAS HERE|data-was-here-post=|data-was-here-event|data-was-here-line|href="#demo"/, `${id}: no pills, no post block, no event, no line, no strip link`);
   }
   const canggu = cardHtml(ID);
   // TRIPCARDS-01 (Alex, 2026-11-05): "this should have been removed" — the post's title and line are not on the card.
   assert.doesNotMatch(home, new RegExp(`${POST.title.replace('.', '\\.')}|Every day of it`), 'the post title and its line left the card');
-  // TRIPCARDS-03 (2026-11-12): the card is white — the name and the amount each their own <dd>, the amount carrying its line's kind (the
-  // port paints paid gold, none and unknown muted). Until then (TRIPCARDS-02, 2026-11-08: the dark card): the amount
-  // <span class="shrink-0 whitespace-nowrap font-mono text-xs text-white/80">, the name <span class="truncate" title="…">, a · between,
-  // in <dd class="flex min-w-0 items-baseline gap-1 text-xs text-white">.
-  const amount = (kind: string, a: string) => `<dd class="ts-story-cost__amount" data-kind="${kind}">${a}</dd>`;
-  const named = (name: string, a: string) => `<dd class="ts-story-cost__name" title="${name}">${name}</dd>${amount('paid', a)}`;
-  assert.ok(canggu.includes(named('The Daun', '$708.14')));
-  assert.ok(canggu.includes(named('Nyoman Motorbike (Nmax)', '$131.79')), 'Alex: no "Rental" — one line');
-  assert.ok(canggu.includes(named('China Air', '$837.20')));
+  // TRIPCARDS-03 (2026-11-12): the card is white — the name and the amount each their own <dd>, the amount carrying its line's kind. PASTLIVE-01 (2026-12-08): no card draws a typed stop's
+  // three lines now — no name cell, no kind; a card's list is the read's (homeLive01.test.ts and homeLive02.test.ts draw it). Canggu's three named lines, Da Nang's n/a and Uluwatu's line
+  // not in the log were drawn from TRIP_COSTS until then
+  assert.doesNotMatch(home, /ts-story-cost__name|data-kind=/, 'no typed stop\'s three lines on any card');
   assert.doesNotMatch(canggu, />DID<|>LEARNED<|data-was-here-label/, 'a stop he has left: no label');
-  assert.ok(cardHtml('danang-2026-08').includes(`<dd class="ts-story-cost__name"></dd>${amount('none', 'n/a')}`), 'no motorbike: n/a');
-  assert.ok(cardHtml('uluwatu-2026-11').includes(amount('unknown', 'not in my log yet'))); // TIMESTOP-01 (2026-12-05): a line not in the log, on Uluwatu's card — Pererenan's card left with its row; cardHtml('pererenan-2026-12') until then
   assert.doesNotMatch(home, /Ice cream was a struggle/, 'no post body on the home page');
-  assert.throws(() => renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS.filter((c) => c.stopId !== 'cebu-2026-11'), today: TODAY , live: { read: true, cards: [] } })), /"cebu-2026-11" has no costs row/, 'a stop with no costs row fails loud — never a card without them');
+  // PASTLIVE-01 (2026-12-08): the section is handed no costs table, so no row of it is missing — a stop with no stay row among its cost rows is the read's error, thrown by name (liveStopCardsOf;
+  // homeLive01.test.ts P2-H1). Until then a stop with no costs row failed loud: /"cebu-2026-11" has no costs row/, 'a stop with no costs row fails loud — never a card without them'
   const section = code(SECTION);
   assert.doesNotMatch(section, /tripPostCards|@\/lib\/tripPosts'|@\/lib\/experiences'|experienceWords/, 'the section imports no post, no card leaf and no event');
-  assert.match(section, /import \{ TRIP_COSTS, type TripCosts \} from '@\/lib\/tripCosts';/);
+  assert.doesNotMatch(section, /@\/lib\/tripCosts|\bTRIP_COSTS\b|\bcostsFor\b/, 'nor the costs table: a card\'s list is the read\'s'); // PASTLIVE-01 (2026-12-08): /import \{ TRIP_COSTS, type TripCosts \} from '@\/lib\/tripCosts';/ until then
 });
 
 // ── T7 · THE LABELS, FROM THE SERVER'S DAY ───────────────────────────────────
 
-test('T7 the label from the server\'s day: none once he has left, I\'M HERE while he is there, COMING UP before — and the travel day is the next stop\'s (TRIPCARDS-01)', () => {
+test('T7 the label from the server\'s day: none once he has left, I\'M HERE while he is there, COMING UP before — and the travel day is the next stop\'s (TRIPCARDS-01) (PASTLIVE-01 (2026-12-08): on the read\'s cards for the log\'s stops, by the same rule)', () => {
   const labels = (today: string) => {
-    const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today , live: { read: true, cards: [] } }));
+    const home = frontDoor(today); // PASTLIVE-01 (2026-12-08): the read's cards — WasHereView handed WAS_HERE and TRIP_COSTS, the typed cards, until then
     return Object.fromEntries(STOPS.map((id) => {
       const at = home.indexOf(`data-was-here="${id}"`); const next = home.indexOf('data-was-here="', at + 1);
       const card = home.slice(at, next < 0 ? undefined : next);

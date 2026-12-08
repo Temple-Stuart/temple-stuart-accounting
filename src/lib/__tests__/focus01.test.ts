@@ -87,7 +87,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'a swim before the ferry, tea after it, every day' };
 const BOTH: PublishedSummary = { why: null, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then
 /** The element that opens at `at`, whole: its tag counted open and shut to its own close. */
 const elementAt = (html: string, at: number, tag: string): string => {
   let depth = 0;
@@ -294,7 +294,7 @@ test('C4 liveSaidCards is gone — no file under src names it; the cards are rea
   const stop: LiveStop = onlyStop(answer);
   const summary: PublishedSummary = { why: 'a made-up why', focus: { ...FOCUS }, life: { ...LIFE } };
   const before = JSON.stringify([stop, summary]);
-  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
+  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
   assert.equal(JSON.stringify([stop, summary]), before, 'nothing of the stop or the summary is changed');
   const view = code(VIEW);
   const at = view.indexOf('const summaryCards = ');

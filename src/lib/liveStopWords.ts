@@ -499,17 +499,16 @@ export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCen
 // ── THE STOPS AROUND IT ─────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The stop before and the stop after a live stop — `at` its place among the live stops, from 0. Before the first live stop stands
- * the typed log's last: the footer's own last entry (footerWords.ts footerStoryLinks, split by storyLinkParts, as the typed pages'
- * stopsAround reads it). Between live stops, the live stop before or after: its stop's words, its place line, its page. None after
- * the last. A place that is no live stop's is refused by name.
+ * The stop before and the stop after a stop — `at` its place among the stops, from 0. Before the first stands Stop 0 — PASTLIVE-01 (2026-12-08): the
+ * footer's own FIRST entry, Stop 0 | Los Angeles (footerWords.ts footerStoryLinks, split by storyLinkParts, as the typed pages' stopsAround
+ * read it), the page the typed log's first stop had before it; the typed log's last, the footer's last entry, until then. Between stops,
+ * the stop before or after: its stop's words, its place line, its page. None after the last. A place that is no stop's is refused by name.
  */
 export function liveStopsAround(typed: readonly WasHereRow[], stops: readonly Pick<LiveStop, 'id' | 'number' | 'place'>[], at: number): { before: StopAround | null; after: StopAround | null } {
   if (!Number.isInteger(at) || at < 0 || at >= stops.length) throw new LiveStopWordsError(`liveStopsAround: ${String(at)} is no place among ${stops.length} live stop(s)`);
   const beside = (stop: Pick<LiveStop, 'id' | 'number' | 'place'>): StopAround => ({ stop: stopWords(stop.number), place: livePlaceLine(stop.place), href: tripPostHref(stop.id) });
-  const story = footerStoryLinks(typed);
-  const last = story[story.length - 1];
-  return { before: at > 0 ? beside(stops[at - 1]) : { ...storyLinkParts(last.label), href: last.href }, after: at < stops.length - 1 ? beside(stops[at + 1]) : null };
+  const first = footerStoryLinks(typed)[0]; // PASTLIVE-01 (2026-12-08): Stop 0 — the story list's last link until then
+  return { before: at > 0 ? beside(stops[at - 1]) : { ...storyLinkParts(first.label), href: first.href }, after: at < stops.length - 1 ? beside(stops[at + 1]) : null };
 }
 
 // ── THE READ LINE, THE BROWSER TITLE ────────────────────────────────────────────────────────────────────────────────────

@@ -258,9 +258,9 @@ export function wasHereLaw(opts: { throwOnFail?: boolean; rows?: readonly WasHer
 wasHereLaw();
 
 /**
- * HOME-LIVE-01 (Alex, 2026-12-05) — A LIVE STOP'S PHOTO, typed here until the Time tab holds one (a later prompt). A live stop is a
- * stop after the log's last, worked out from the Time sheet's rows (src/lib/liveStops.ts): it is no row of this log, so its photo is
- * held beside the log — its id → an image of the rows' own shape. A live stop whose id holds no entry has no photo and draws no
+ * HOME-LIVE-01 (Alex, 2026-12-05) — A LIVE STOP'S PHOTO, typed here until the Time tab holds one (a later prompt). PASTLIVE-01 (2026-12-08): every stop is worked out from the Time sheet's rows now (src/lib/liveStops.ts) — a live stop was a stop after the log's last until then —
+ * and one whose id is no row of this log holds its photo here, beside the log — its id → an image of the rows' own shape; a typed stop's photo stays on its row and reaches its page and
+ * its card through stopImagesOf (below), the one map of both. A stop whose id holds no entry in that map has no photo and draws no
  * frame; nothing stands in. Frozen, and so is each entry. The build's trip log law (scripts/assert-tool-registry.ts) holds every entry
  * as it holds a row's photo — the src by WAS_HERE_IMAGE_SRC, the file on disk at no more than 400 KB and within 1% of 3 : 2 — and
  * its key: shaped as a live stop's id is (src/app/my-trip/[id]/page.tsx), and no id of a row above.
@@ -271,3 +271,18 @@ export const LIVE_STOP_IMAGES: Readonly<Record<string, WasHereImage>> = Object.f
   // TRIPPHOTO-09 (Alex, 2026-11-06): his photo from a day there during the Canggu stay, until he has one from the stop — cropped to 3:2, the one face turned to the camera blurred, metadata stripped.
   'pererenan-2026-12': Object.freeze({ src: '/was-here/pererenan-2026-12.jpg', alt: 'Sunset over Pererenan Beach, people walking along the sand and the rocks, a beach bar under the palms', credit: 'Photo: Alex Stuart' }),
 });
+
+/**
+ * PASTLIVE-01 (2026-12-08) — ONE PHOTO MAP: every stop's photo by its id, for the trip page and the front door's cards — each typed row's own (a row
+ * with none holds no entry) and each entry of `live` (LIVE_STOP_IMAGES, above), as one frozen map. An id held by both is refused by name: a
+ * typed stop's photo is its row's (the build's trip log law holds that no live photo's key is a row's id).
+ */
+export function stopImagesOf(rows: readonly WasHereRow[], live: Readonly<Record<string, WasHereImage>>): Readonly<Record<string, WasHereImage>> {
+  const images: Record<string, WasHereImage> = {};
+  for (const row of rows) if (row.image !== null) images[row.id] = row.image;
+  for (const [id, image] of Object.entries(live)) {
+    if (Object.keys(images).includes(id)) throw new WasHereLawError(`stopImagesOf: "${id}" holds a typed stop's photo and a live one — a typed stop's photo is its row's`);
+    images[id] = image;
+  }
+  return Object.freeze(images);
+}

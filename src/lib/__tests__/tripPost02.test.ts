@@ -866,7 +866,7 @@ test('T9 the tabs\' and the journal\'s pure functions: which tab is lit, by the 
   assert.deepEqual(arrowEnds(0, 1), { earlier: true, later: true }, 'a post of one day: both');
 });
 
-test('T9 the two client files: use client; their state React state alone — nothing stored, nothing written to the address, no clock; no leaf imported as a value. The view a server component that mounts them; the page hands it its three new props; the old grammar and its eight words gone', () => {
+test('T9 the two client files: use client; their state React state alone — nothing stored, nothing written to the address, no clock; no leaf imported as a value. The view a server component that mounts them; the page hands it its three new props; the old grammar and its eight words gone (PASTLIVE-01 (2026-12-08): the page mounts the typed view no more — the view is kept, drawn by no page)', () => {
   for (const file of [TABS, JOURNAL]) {
     const text = code(file);
     assert.match(text, /^\s*'use client';/, `${file}: a client module`);
@@ -896,7 +896,7 @@ test('T9 the two client files: use client; their state React state alone — not
   assert.deepEqual([View.POST_BACK, View.POST_BACK_HREF, View.DID, View.LEARNED, View.BOOK_BUTTON, View.BOOK_HREF], ['← Back to my trip', '/#my-trip', 'DID', 'LEARNED', 'Book the stay and the flight', '/#demo']);
   assert.ok(view.includes('export const POST_BACK_HREF = `/#${MY_TRIP_ANCHOR}`;') && view.includes('export const BOOK_HREF = `/#${DEMO_ANCHOR}`;'), 'the two href lines, letter for letter');
   const page = code(PAGE);
-  assert.ok(page.includes('motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)}'), 'the two props, each resolved by the page'); // TIMESTOP-01 (2026-12-05): the count left — the corner says its number alone; three props until then
+  assert.ok(!page.includes('<TripPostView') && !page.includes('motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)}'), 'the page mounts no typed view, and resolves none of its props — every id is the read\'s, drawn by LiveStopView'); // PASTLIVE-01 (2026-12-08): one kind of trip page; page.includes('motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)}'), 'the two props, each resolved by the page', until then // TIMESTOP-01 (2026-12-05): the count left — the corner says its number alone; three props until then
   assert.doesNotMatch(page, /'use client'/, 'the page stays a server component');
   assert.equal(count(page, '<LandingHeader />'), 1, 'its top bar, as it was');
   assert.equal(count(page, '<LandingFooter />'), 1, 'its footer, as it was');

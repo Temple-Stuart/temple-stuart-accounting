@@ -77,7 +77,7 @@ import { SKIPPED_WORD } from '../operations/stopRecord';
 import { WasHereView } from '@/components/landing/WasHereSection';
 import TripPostView from '@/components/trip/TripPostView';
 import LiveStopView, { LIVE_STOP_ACCOUNT_INKS } from '@/components/trip/LiveStopView'; // ACCTYPE-01 (2026-12-08): an account's ink by its slot — LIVE_STOP_COST_INKS (a cost row's by its role) went, and LIVE_STOP_PART_INKS is read here no more · DAYBAR-01 (2026-12-07): and the part inks, to put a part row's ink back as main drew it
-import * as PostPage from '@/app/my-trip/[id]/page';
+// PASTLIVE-01 (2026-12-08): the route's module (PostPage), for P1-T1's generateMetadata, left this line — every id's metadata reaches the one read now, and P1-T1 reads the route by source
 
 // The components are compiled for the classic JSX runtime here: React in scope (homeLive01.test.ts's and tripPost02.test.ts's line).
 Object.assign(globalThis, { React });
@@ -123,16 +123,16 @@ const WRITTEN: TripPost = {
 
 const pageOf = (row: WasHereRow, costs: TripCosts, post: TripPost | null, motoDays: TripMotoDays | null = null, event: Experience | null = null): string =>
   renderToStaticMarkup(React.createElement(TripPostView, { row, costs, post, event, stop: 1, motoDays, around: { before: null, after: null } })); // TIMESTOP-01 (2026-12-05): the view takes no count — the corner says its number alone; 'stops: 1' until then
-const cardOf = (row: WasHereRow, costs: TripCosts): string => renderToStaticMarkup(React.createElement(WasHereView, { rows: [row], costs: [costs], today: '2027-04-01', live: { read: true, cards: [] } }));
-/** A card's line, as the section draws one: its hook, its label, its name (or none), its amount by its kind. */
-const cardLine = (label: string, name: string, amount: string, kind: TripCostLine['kind']): string =>
-  `<div class="ts-story-cost" data-was-here-cost="${label}"><dt class="ts-story-cost__what">${label}</dt><dd class="ts-story-cost__name"${name === '' ? '' : ` title="${name}"`}>${name}</dd><dd class="ts-story-cost__amount" data-kind="${kind}">${amount}</dd></div>`;
+/** PASTLIVE-01 (2026-12-08): the front door's row, handed no card of the read — it draws the read's cards alone, no typed stop's card. cardOf(row, costs), a typed stop's card drawn from its row and its costs, until then. */
+const frontDoorOf = (): string => renderToStaticMarkup(React.createElement(WasHereView, { today: '2027-04-01', live: { read: true, cards: [] } }));
+/** PASTLIVE-01 (2026-12-08): a typed card's middle line as the leaf words it — no card draws it now. cardLine(label, name, amount, kind), the line as the section drew it (its hook, its label, its name or none, its amount by its kind), until then. */
+const middleLine = (costs: TripCosts) => stopCostRows(costs)[1];
 
 // ══ PART 1 — THE WORDS ═══════════════════════════════════════════════════════
 
 const TITLE = 'Thirty days in Canggu.';
 
-test('P1-T1 the title: the one written post is titled "Thirty days in Canggu." and the line under it is what it was; the page\'s h1 and the browser title read that one field, and no other file types it', async () => {
+test('P1-T1 the title: the one written post is titled "Thirty days in Canggu." and the line under it is what it was; the page\'s h1 and the browser title read that one field, and no other file types it (PASTLIVE-01 (2026-12-08): the post is kept in code and drawn by no page — every trip page is the read\'s, its browser title the live words; the typed view\'s h1 still reads the field)', async () => {
   const titled = TRIP_POSTS.filter((p) => p.title === TITLE);
   assert.equal(titled.length, 1, 'one post holds the title');
   const post = titled[0];
@@ -144,12 +144,14 @@ test('P1-T1 the title: the one written post is titled "Thirty days in Canggu." a
   assert.ok(page.includes(`<h1 class="ts-post__title">${TITLE}</h1><p class="ts-post__dek">${escaped(post.dek)}</p>`), 'the h1, then the line under it');
   assert.deepEqual([count(page, '<h1'), count(page, `>${TITLE}<`)], [1, 1], 'one h1, and the title once');
   // the browser title
-  const meta = await PostPage.generateMetadata({ params: Promise.resolve({ id: post.stopId }) });
-  assert.deepEqual([meta.title, meta.description, meta.openGraph?.title], [`${TITLE} — Temple Stuart`, post.dek, `${TITLE} — Temple Stuart`], 'the tab says the title; its description is the line under it');
+  // PASTLIVE-01 (2026-12-08): every id's browser title is its stop's, from the one read — no post's title is a tab's now. Until then: const meta = await PostPage.generateMetadata({ params: Promise.resolve({ id: post.stopId }) }); and
+  // [meta.title, meta.description, meta.openGraph?.title] deep-equal to [`${TITLE} — Temple Stuart`, post.dek, `${TITLE} — Temple Stuart`], 'the tab says the title; its description is the line under it'
+  assert.equal(count(code(ROUTE), '  const live = liveMetadataWords((await liveEntryOf(id)).stop);'), 1, 'the tab says the stop\'s live words, for every id');
   // ONE field: typed once in the leaf, read by the view and by the route, typed by no other
   assert.equal(count(code(POSTS), `    title: '${TITLE}',`), 1, 'typed once, in the post');
   assert.equal(count(code(VIEW), '<h1 className="ts-post__title">{post.title}</h1>'), 1, 'the h1 reads the field');
-  assert.equal(count(code(ROUTE), '`${entry.post.title} — Temple Stuart`'), 1, 'the browser title reads the field');
+  assert.equal(count(code(ROUTE), '`${entry.post.title} — Temple Stuart`'), 0, 'the browser title reads no post now'); // PASTLIVE-01 (2026-12-08): 0 — the route reads no post; 1, 'the browser title reads the field', until then
+  assert.doesNotMatch(code(ROUTE), /\bpostOf\b|\bentry\.post\b/, 'nor any post'); // PASTLIVE-01 (2026-12-08)
   for (const file of [VIEW, ROUTE, POST_WORDS, PAGE_WORDS, LOG_WORDS, SECTION]) assert.ok(!code(file).includes('Thirty days'), `${file} types no title`);
 });
 
@@ -177,8 +179,10 @@ test('P1-T2 ONE NAME: the middle cost line reads "Ground transport" — the card
   assert.deepEqual(said.map(([where, given]) => `${where}: ${given}`), said.map(([where, , , built]) => `${where}: ${built}`), 'each place, built from the label — none types the word itself');
   assert.deepEqual(STOP_COST_LABELS, { stay: 'Stay', moto: 'Ground transport', flightIn: 'Flight in' }, 'the label; its neighbours as they were');
   // drawn: the card and the page say what the leaves give
-  const card = cardOf(PORT_LARK, WITH_SCOOTER);
-  assert.ok(card.includes(cardLine('Ground transport', 'Quay Scooters', '$54.00', 'paid')), 'the card\'s middle line: the label, the vendor\'s own name beside it, the amount');
+  // PASTLIVE-01 (2026-12-08): the card's middle line is the leaf's words alone (above) — the front door draws the read's cards, no typed stop's. Until then: cardOf(PORT_LARK, WITH_SCOOTER) included
+  // cardLine('Ground transport', 'Quay Scooters', '$54.00', 'paid'), 'the card's middle line: the label, the vendor's own name beside it, the amount'
+  assert.deepEqual(middleLine(WITH_SCOOTER), { what: 'Ground transport', detail: 'Quay Scooters', amount: '$54.00', kind: 'paid' }, 'the card\'s middle line, as the leaf words it: the label, the vendor\'s own name, the amount');
+  assert.equal(count(frontDoorOf(), 'data-was-here-cost='), 0, 'and no typed card on the front door to draw it');
   const page = pageOf(PORT_LARK, WITH_SCOOTER, null, SCOOTER_DAYS);
   assert.ok(page.includes('<p class="ts-post-cost__what">Ground transport</p><p class="ts-post-cost__name">Quay Scooters</p>'), 'the breakdown: the label, then the vendor\'s own name');
   assert.ok(page.includes('<span class="ts-post-split__name">Ground transport</span>') && page.includes('aria-label="A day from the fixed bookings: stay $42.00, ground transport $9.00, flight in $35.00"'), 'the day\'s share and its bar');
@@ -201,12 +205,12 @@ test('P1-T2 ONE NAME: the middle cost line reads "Ground transport" — the card
   assert.equal(count(code(VIEW), "const LINE_INK = { stay: 'ts-post-ink--stay', moto: 'ts-post-ink--moto', flightIn: 'ts-post-ink--flight' } as const;"), 1, 'the ink');
 });
 
-test('P1-T3 a line that is \'none\' stays \'none\': n/a under the new name on its card and on its page, and its day\'s share still drawn — on a made-up stop, and on every row of the costs table that holds one', () => {
-  const NONE_ON_CARD = cardLine('Ground transport', '', NOT_APPLICABLE, 'none');
+test('P1-T3 a line that is \'none\' stays \'none\': n/a under the new name on its card and on its page, and its day\'s share still drawn — on a made-up stop, and on every row of the costs table that holds one (PASTLIVE-01 (2026-12-08): the card\'s line as the leaf words it — no card draws a typed stop\'s costs now)', () => {
+  const NONE_ON_CARD = { what: 'Ground transport', detail: '', amount: NOT_APPLICABLE, kind: 'none' }; // PASTLIVE-01 (2026-12-08): the leaf's words for the line; cardLine('Ground transport', '', NOT_APPLICABLE, 'none'), the line as the section drew it, until then
   const NONE_ON_PAGE = `<div class="ts-post-cost" data-trip-post-cost="true"><div><p class="ts-post-cost__what">Ground transport</p></div><p class="ts-post-cost__amount">${NOT_APPLICABLE}</p></div>`;
   assert.equal(NOT_APPLICABLE, 'n/a');
   // the made-up stop
-  assert.ok(cardOf(PORT_LARK, NO_SCOOTER).includes(NONE_ON_CARD), 'the card: the label, no name, n/a');
+  assert.deepEqual(middleLine(NO_SCOOTER), NONE_ON_CARD, 'the card: the label, no name, n/a'); // PASTLIVE-01 (2026-12-08): the leaf's words; cardOf(PORT_LARK, NO_SCOOTER) drew them until then
   const figures = stopFigures(PORT_LARK, NO_SCOOTER, null);
   for (const post of [null, WRITTEN]) {
     const page = pageOf(PORT_LARK, NO_SCOOTER, post);
@@ -224,7 +228,7 @@ test('P1-T3 a line that is \'none\' stays \'none\': n/a under the new name on it
   for (const costs of none) {
     const row = WAS_HERE.find((r) => r.id === costs.stopId) ?? assert.fail(`${costs.stopId} is a stop`);
     const post = TRIP_POSTS.find((p) => p.stopId === costs.stopId) ?? null;
-    assert.ok(cardOf(row, costs).includes(NONE_ON_CARD), `${costs.stopId}: its card`);
+    assert.deepEqual(middleLine(costs), NONE_ON_CARD, `${costs.stopId}: its card`); // PASTLIVE-01 (2026-12-08): the leaf's words; cardOf(row, costs) drew them until then
     const page = pageOf(row, costs, post);
     assert.ok(page.includes(NONE_ON_PAGE), `${costs.stopId}: its page`);
     assert.ok(stopFigures(row, costs, null).dayShareCents !== null && page.includes(`<p class="ts-post-card__label">${SHARE_LABEL}</p>`), `${costs.stopId}: its day's share still draws`);
@@ -275,7 +279,7 @@ const WENT: readonly Plan[] = [{ ...FLIGHT_IN, record: { outcome: 'done', cents:
 const LIVED_DAYS: readonly Plan[] = [...recordedDay('2027-03-04'), ...dayPlans('2027-03-05'), ...dayPlans('2027-03-06')];
 
 const whole = (file: string): string => rejoin(code(file), comments(file));
-const livePageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: onlyStop(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+const livePageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: onlyStop(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 /** A page's four figures, as drawn: each label, its value and its note (null where none is drawn). */
 const tilesOf = (html: string): (string | null)[][] => [...html.matchAll(/<div class="ts-post-tile"><p class="ts-post-tile__label">([^<]*)<\/p><p class="ts-post-tile__value(?: ts-post-tile__value--words)?">([^<]*)<\/p>(?:<p class="ts-post-tile__note">([^<]*)<\/p>)?<\/div>/g)].map((m) => [m[1], m[2], m[3] === undefined ? null : m[3]]);
 /** The live page's costs section, whole: from its opening to its own close (a section holds no section). */
@@ -339,7 +343,7 @@ test('P2-T2 a live stop\'s title counts the days its journal shows: a stay whose
   assert.deepEqual([plain.nights, plain.days.length, liveTitleWords(plain)], [9, 9, 'Nine days in Port Lark, Gull Coast.'], 'no row on the day he leaves: its days are its nights');
   const lastMorning = onlyStop(await liveOf([HOSTEL, ...dayPlans(FROM), lastBrunch(TO)]));
   assert.deepEqual([lastMorning.nights, lastMorning.days.length, lastMorning.days[9].date, liveTitleWords(lastMorning)], [9, 10, TO, 'Ten days in Port Lark, Gull Coast.'], 'a row on its last morning: one more day than nights');
-  assert.deepEqual(liveMetadataWords(lastMorning), { title: 'Ten days in Port Lark, Gull Coast. — my trip — Temple Stuart', description: 'Stop 3 of my trip: the plan day by day, and what it costs.' });
+  assert.deepEqual(liveMetadataWords(lastMorning), { title: 'Ten days in Port Lark, Gull Coast. — my trip — Temple Stuart', description: 'Stop 1 of my trip: the plan day by day, and what it costs.' }); // PASTLIVE-01 (2026-12-08): Stop 1 — its place among the stops, no typed stop having a stay here; Stop 3, after the typed log, until then
   const oneNight = onlyStop(await liveOf([{ ...HOSTEL, covers: [FROM, '2027-03-05'] }, lastBrunch('2027-03-05')]));
   assert.deepEqual([oneNight.nights, oneNight.days.length, liveTitleWords(oneNight)], [1, 2, 'Two days in Port Lark, Gull Coast.']);
   assert.equal(liveTitleWords({ days: plain.days.slice(0, 1), place: plain.place }), 'One day in Port Lark, Gull Coast.', 'at one day');
@@ -522,10 +526,10 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
   assert.equal(count(code(LIVE_VIEW), 'const tiles = liveTileWords(stop);'), 1, 'the view draws what the words give');
 });
 
-test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-8 (MYTIME-01, 2026-12-08 — live-stops-7 until then; ACCTYPE-01, 2026-12-08 — live-stops-6 before it; DAYS-03, 2026-12-07 — live-stops-5 before that; live-stops-4 before SUMMARY-02, live-stops-3 before HOME-LIVE-02, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what DAYS-03 left (what SUMMARY-02 left until then; what it was on main before that)', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
+test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-9 (PASTLIVE-01, 2026-12-08 — live-stops-8 until then; MYTIME-01, 2026-12-08 — live-stops-7 before it; ACCTYPE-01, 2026-12-08 — live-stops-6 before that; DAYS-03, 2026-12-07 — live-stops-5 before that; live-stops-4 before SUMMARY-02, live-stops-3 before HOME-LIVE-02, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what DAYS-03 left (what SUMMARY-02 left until then; what it was on main before that)', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
   const lines = whole(LOAD).split('\n');
   assert.equal(lines.length, 41, 'forty lines'); // SUMMARY-02 (2026-12-06): the published summaries read beside the sheet's, in the one kept read — 31, 'thirty lines, as it had', until then
-  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-8';", 'the key'); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
+  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-9';", 'the key'); // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
   assert.ok(lines[24].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[24].endsWith('*/'), 'and its comment says when to change it'); // SUMMARY-02 (2026-12-06): lines[24]; lines[21] until then
   const others = [...lines.slice(0, 24), ...lines.slice(26)].join('\n');
   assert.deepEqual([others.length, sha256(others)], [2650, '67e208a6d40ec7f08d9feb0970e8c5c468270f24d959be63c1ee147839ab9e2f'], 'every other line: its length and its sha256, as DAYS-03 left them'); // DAYS-03 (2026-12-07): the loader changed past its key — the published days' read on the summaries' import line, the header's and the type's dated lines, the type, the kept read's three reads; [2175, '544beaa06925ebadc3c40f291dbdc0f748fc44ded90497ad30db809362c9acf1'], as SUMMARY-02 left them, until then // SUMMARY-02 (2026-12-06): the loader changed past its key — the summaries' read, its type, the kept read's two reads; [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], as main (b165bc90) held them, until then

@@ -53,8 +53,8 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
 import { LIVE_STOP_IMAGES, WAS_HERE, type WasHereRow } from '../wasHere'; // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
-import { stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
-import { TRIP_COSTS, type TripCosts } from '../tripCosts'; import type { LiveStopCard } from '../liveStopCards'; // HOME-LIVE-02 (2026-12-06): the census draws a made-up live card
+import { LIVE_COST_HEADS, LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, SEE_THE_PLAN, stayWords, stopLabel, stopStatus, stopWords, titlePlace, tripOrder } from '../wasHereWords'; // PASTLIVE-01 (2026-12-08): and the read's card's words — its list's heads, its whole stop's label, the mark, See the plan →, its place
+import type { TripCosts } from '../tripCosts'; import type { LiveStopCard } from '../liveStopCards'; // PASTLIVE-01 (2026-12-08): TRIP_COSTS left — no card draws the costs table now // HOME-LIVE-02 (2026-12-06): the census draws a made-up live card
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, stopCostRows } from '../tripPostWords';
 import { OUR_STORY_HEADING } from '../homeActWords';
 import { MY_TRIP_ANCHOR } from '../homeAnchors';
@@ -90,10 +90,20 @@ const whole = (file: string): string => rejoin(code(file), comments(file));
 const size = (file: string): number => statSync(resolve(ROOT, file)).size;
 /** HTML's entities, read as the characters they are (React writes ' as &#x27;, the reference types it). */
 const decode = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const render = (today: string, rows: readonly WasHereRow[] = WAS_HERE, costs: readonly TripCosts[] = TRIP_COSTS): string => renderToStaticMarkup(React.createElement(WasHereView, { rows, costs, today, live: { read: true, cards: [] } })); // HOME-LIVE-01 (2026-12-05): the view takes the live stops, a required prop — this test holds the typed row, so it states a read with no live stop
+/**
+ * PASTLIVE-01 (2026-12-08): the front door draws the read's cards alone, one per stop of the one read (src/lib/liveStopsFrontDoor.ts). The section is drawn here with a card for each of the
+ * trip log's own stops as the read hands one over (src/lib/liveStopCards.ts LiveStopCard): its id, its number in trip order, its place, its dates and its photo from the log's own public rows,
+ * its state by the day (the typed stops' own rule, stopStatus), and no money — no budget, nothing spent, no cost line (homeLive01's and homeLive02's made-up cards hold money). Until then
+ * `render` handed the view the log's rows and their costs (TRIP_COSTS), and the section drew them as the typed cards.
+ */
+const logCards = (today: string, rows: readonly WasHereRow[] = WAS_HERE): LiveStopCard[] => tripOrder(rows).map((r, i) => {
+  if (r.end === null) return assert.fail(`${r.id}: a stop of the log holds its end`);
+  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), budgetCents: null, spentCents: null, costs: [], image: r.image };
+});
+const render = (today: string, rows: readonly WasHereRow[] = WAS_HERE): string => renderToStaticMarkup(React.createElement(WasHereView, { today, live: { read: true, cards: logCards(today, rows) } })); // PASTLIVE-01 (2026-12-08): the read's cards for the log's stops — (today, rows = WAS_HERE, costs = TRIP_COSTS), the typed rows and their costs with a read of no live stop, until then // HOME-LIVE-01 (2026-12-05): the view takes the live stops, a required prop
 const cardOf = (html: string, id: string): string => { const at = html.indexOf(`data-was-here="${id}"`); const next = html.indexOf('data-was-here="', at + 1); return html.slice(at, next < 0 ? undefined : next); };
 const row = (id: string): WasHereRow => { const found = WAS_HERE.find((r) => r.id === id); assert.ok(found, `${id} is a stop`); return found; };
-const costsOf = (id: string): TripCosts => { const found = TRIP_COSTS.find((c) => c.stopId === id); assert.ok(found, `${id} has its costs`); return found; };
+// PASTLIVE-01 (2026-12-08): costsOf(id), a typed stop's row of TRIP_COSTS, stood here — T5's kinds and T7's cost words read it; no card draws a typed stop's costs now
 const TRIP = tripOrder(WAS_HERE).map((r) => r.id);
 /** HOME-LIVE-01 (2026-12-05): the rows as the reference holds them — the page as it opened on 2026-11-12, when Cebu had no photo yet (its photo came on 2026-12-05). The reference is the handoff, byte for byte; it is compared with these rows, and the live rows differ by Cebu's card alone (T4). */
 const AS_REFERENCED: readonly WasHereRow[] = WAS_HERE.map((r) => (r.id === 'cebu-2026-11' ? { ...r, image: null } : r));
@@ -426,7 +436,7 @@ test('T2 the tokens, named and valued as the README\'s two tables: five already 
 
 // ── T3 · THE STYLESHEET ──────────────────────────────────────────────────────
 
-test('T3 the section\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, but for the seven named differences (the fourth and fifth Alex\'s notes on the cards as built, the sixth what the fifth asks of a narrow window, the seventh a live stop\'s card setting its budget beside its actual); no hex, no rgb value, no gradient; every class behind the prefix; every variable it reads declared; it stands directly above CHIP-FADE, under the marquee\'s keyframes; nothing else reaches the section; what it wears is what the port rules', () => { // HOME-LIVE-02 (2026-12-06): seven; six until then
+test('T3 the section\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, but for the seven named differences (the fourth and fifth Alex\'s notes on the cards as built, the sixth what the fifth asks of a narrow window, the seventh a live stop\'s card setting its budget beside its actual); no hex, no rgb value, no gradient; every class behind the prefix; every variable it reads declared; it stands directly above CHIP-FADE, under the marquee\'s keyframes; nothing else reaches the section; what it wears is what the port rules (PASTLIVE-01 (2026-12-08): the hooks and classes the read\'s cards wear — the typed card is drawn no more; what only it wore is ruled still and worn by no card, named)', () => { // HOME-LIVE-02 (2026-12-06): seven; six until then
   const port = declarations(portCss());
   assert.deepEqual(port, withNotes(referencePorted()), 'the port is the reference\'s stylesheet, as the seven differences leave it'); // HOME-LIVE-02 (2026-12-06): seven; six until then
   assert.ok(port.length > 100, `the port was read (${port.length} declarations)`);
@@ -458,7 +468,7 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
   const html = render(DAY);
   const hooks = new Set<string>(['aria-disabled', 'aria-controls']);
   for (const m of html.matchAll(/ (data-[\w-]+)="/g)) hooks.add(m[1]);
-  assert.deepEqual([...hooks].sort(), ['aria-controls', 'aria-disabled', 'data-current', 'data-kind', 'data-my-trip', 'data-status', 'data-stop-status', 'data-was-here', 'data-was-here-cost', 'data-was-here-costs', 'data-was-here-image', 'data-was-here-label', 'data-was-here-post-link', 'data-was-here-rail', 'data-was-here-stay', 'data-was-here-stop'], 'the hooks the section carries');
+  assert.deepEqual([...hooks].sort(), ['aria-controls', 'aria-disabled', 'data-current', 'data-my-trip', 'data-status', 'data-stop-status', 'data-was-here', 'data-was-here-cost', 'data-was-here-costs', 'data-was-here-image', 'data-was-here-label', 'data-was-here-live', 'data-was-here-post-link', 'data-was-here-rail', 'data-was-here-stay', 'data-was-here-stop'], 'the hooks the section carries'); // PASTLIVE-01 (2026-12-08): a read's card's — data-was-here-live, and no data-kind (a typed amount's kind); data-kind and no data-was-here-live, the typed cards', until then
   const selectorsOutside = [...outside.matchAll(/([^{};]+)\{/g)].map((m) => flat(m[1]));
   assert.ok(selectorsOutside.length > 50, `the rules outside the port were read (${selectorsOutside.length})`);
   for (const sel of selectorsOutside) {
@@ -475,8 +485,9 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
   // what the section wears is what the port rules — on every day the cards can show, for a stop with no photo, and on a made-up live stop's card (HOME-LIVE-02) — and no class is ruled for nothing
   const ruled = new Set(selectors.flatMap((sel) => sel.match(/\.ts-[A-Za-z][\w-]*/g) ?? []).map((c) => c.slice(1)));
   const LIVE_CARD: LiveStopCard = { id: 'port-lark-2027-03', number: WAS_HERE.length + 1, place: { city: 'Port Lark', region: null, country: 'Lowland' }, from: '2027-03-04', to: '2027-03-13', state: 'now', budgetCents: 42000, spentCents: 12500, costs: [{ category: 'Trip Lodging', type: 'Bunk Room', budgetCents: 36000, actualCents: 12500 }, { category: 'Trip Rides', type: 'Harbor Shuttle', budgetCents: 6000, actualCents: null }], image: null }; // HOME-LIVE-02 (2026-12-06): a made-up live card: its list wears the seventh's classes
-  const worn = new Set([...['2026-06-01', '2026-07-01', DAY, '2026-11-13', '2026-12-11'].flatMap((d) => classesOf(render(d))), ...classesOf(renderToStaticMarkup(React.createElement(WasHereView, { rows: WAS_HERE, costs: TRIP_COSTS, today: DAY, live: { read: true, cards: [LIVE_CARD] } })))]); // HOME-LIVE-02 (2026-12-06): and a made-up live card's; the typed days' alone until then
-  assert.deepEqual([...worn].sort(), [...ruled].sort(), 'the classes worn and the classes ruled are one list');
+  const worn = new Set([...['2026-06-01', '2026-07-01', DAY, '2026-11-13', '2026-12-11'].flatMap((d) => classesOf(render(d))), ...classesOf(renderToStaticMarkup(React.createElement(WasHereView, { today: DAY, live: { read: true, cards: [LIVE_CARD] } })))]); // PASTLIVE-01 (2026-12-08): the read's cards for the log's stops on five days, and the made-up live card — the typed cards (rows: WAS_HERE, costs: TRIP_COSTS) beside it until then // HOME-LIVE-02 (2026-12-06): and a made-up live card's; the typed days' alone until then
+  assert.deepEqual([...worn].filter((c) => !ruled.has(c)).sort(), [], 'no class worn that the port does not rule');
+  assert.deepEqual([...ruled].filter((c) => !worn.has(c)).sort(), ['ts-story-cost__name'], 'ruled, and worn by no card since the typed cards went — the typed card’s name cell, kept for a later prompt'); // PASTLIVE-01 (2026-12-08): the classes worn and the classes ruled were one list until then
   const map = /const TRIP = \{([\s\S]*?)\} as const;/.exec(code(SECTION));
   assert.ok(map, 'the class grammar');
   assert.deepEqual([...map[1].matchAll(/: '([^']*)'/g)].map((m) => m[1]).sort(), [...ruled].sort(), 'and the class grammar holds each of them, once');
@@ -484,25 +495,37 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
 
 // ── T4 · THE PAGE AT REST ────────────────────────────────────────────────────
 
-test('T4 the page at rest — the section\'s render on 2026-11-12 is the reference\'s markup, token for token, but for a photo\'s path in the app, Alex\'s two notes on the cards as built and the reference\'s tenth card and dot (TIMESTOP-01, 2026-12-05: Pererenan\'s, the Time sheet\'s now) (the row in the page container, the dots under it); the default export draws the view with the live leaves', () => {
+test('T4 the page at rest — the section\'s render on 2026-11-12 is the reference\'s markup, token for token, but for a photo\'s path in the app, Alex\'s two notes on the cards as built and the reference\'s tenth card and dot (TIMESTOP-01, 2026-12-05: Pererenan\'s, the Time sheet\'s now) (the row in the page container, the dots under it); the default export draws the view with the live leaves (PASTLIVE-01 (2026-12-08): the cards are the read\'s now, so the reference\'s typed cards are drawn nowhere — its frame, the head, the arrows, the row in the page container and the dots under it, IS the section\'s token for token, the cards and their dots taken out; the default export draws the view)', () => {
+  const view = (cards: LiveStopCard[]): string => renderToStaticMarkup(React.createElement(WasHereView, { today: DAY, live: { read: true, cards } }));
   const html = renderToStaticMarkup(React.createElement(WasHereSection, { today: DAY, live: { read: true, cards: [] } })); // HOME-LIVE-01 (2026-12-05): the section takes the live stops too — a read with no live stop here
-  assert.equal(html, render(DAY), 'the default export: the live rows and their costs');
-  // HOME-LIVE-01 (2026-12-05): the reference is the page as it opened on 2026-11-12 — Cebu had no photo. It is compared with the rows as it holds them; the live section is that one, but for Cebu's card. Until then: const got = tokensOf(html, false);
-  const asThen = render(DAY, AS_REFERENCED);
-  assert.notEqual(html, asThen, 'the live section is no longer the reference\'s, card for card');
-  assert.equal(html.replace(cardOf(html, 'cebu-2026-11'), cardOf(asThen, 'cebu-2026-11')), asThen, 'it differs by one card alone: Cebu\'s, which has its photo now');
-  const HANDOFF_LABEL = 'Motorbike'; const handoff = tokensOf(asBuilt(referenceSection()), true); const had = { hook: 0, word: 0 }; // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: a card's middle line reads Ground transport ("motorbike reclassified as ground transportation for consistency"). The reference is the handoff, byte for byte, and types the old label twice a card — in the line's hook and in its <dt>; it is compared with those two read as the label's own word, on each of its ten cards, and with nothing else changed. Until then: const want = tokensOf(asBuilt(referenceSection()), true);
-  const want = handoff.map((t, i) => { if (t === `<div class="ts-story-cost" data-was-here-cost="${HANDOFF_LABEL}">`) { had.hook += 1; return `<div class="ts-story-cost" data-was-here-cost="${STOP_COST_LABELS.moto}">`; } if (t === `#text ${JSON.stringify(HANDOFF_LABEL)}` && handoff[i - 1] === '<dt class="ts-story-cost__what">') { had.word += 1; return `#text ${JSON.stringify(STOP_COST_LABELS.moto)}`; } return t; });
-  assert.deepEqual(had, { hook: 10, word: 10 }, 'the handoff names the old label twice a card, on ten cards — each read as the label'); assert.equal(STOP_COST_LABELS.moto, 'Ground transport'); assert.equal(handoff.filter((t, i) => t !== want[i]).length, 20, 'and the comparison differs from the handoff by those twenty tokens alone');
-  const got = tokensOf(asThen, false);
-  assert.ok(want.length > 600, `a whole section was compared (${want.length} tokens)`);
-  const tenth = want.indexOf('<article class="ts-story-card" data-stop-status="next" data-was-here="pererenan-2026-12" data-was-here-image="photo">'); const tenthEnd = want.indexOf('</article>', tenth); const lastDot = want.lastIndexOf('<span class="ts-story-dot" data-current="false">'); assert.ok(tenth > 0 && tenthEnd > tenth && lastDot > tenthEnd && want[lastDot + 1] === '</span>', 'the reference draws Pererenan\'s card, the tenth, and a tenth dot'); assert.deepEqual(got, [...want.slice(0, tenth), ...want.slice(tenthEnd + 1, lastDot), ...want.slice(lastDot + 2)], 'the section at rest IS the reference\'s markup: every tag with every attribute, every word, in order — but for its tenth card and its tenth dot'); // TIMESTOP-01 (2026-12-05): the reference's tenth card, Pererenan's, and its tenth dot are set aside, whole — the typed row holds nine; `assert.deepEqual(got, want, …)` until then
+  assert.equal(html, view([]), 'the default export: the view, handed what it is handed'); // PASTLIVE-01 (2026-12-08): render(DAY), 'the default export: the live rows and their costs', until then
+  // PASTLIVE-01 (2026-12-08): the reference is the handoff, byte for byte (T1): the page as it opened on 2026-11-12, ten typed cards and ten dots. No typed card is drawn now, so its frame is
+  // held: its cards and their dots taken out, it IS the section with no card handed in, token for token — and the read's cards stand in the row where the reference's stood. Until then the
+  // section at rest was the reference's, card for card — less the tenth card and dot (Pererenan's, the Time sheet's since TIMESTOP-01), Cebu's photo apart (HOME-LIVE-01), the handoff's old
+  // middle label read as Ground transport on its ten cards (BLOG-FORMAT-01)
+  const handoff = tokensOf(asBuilt(referenceSection()), true);
+  assert.ok(handoff.length > 600, `a whole section was read (${handoff.length} tokens)`);
+  const frameOf = (tokens: readonly string[]): string[] => {
+    const out: string[] = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      if (tokens[i].startsWith('<article ')) { i = tokens.indexOf('</article>', i); assert.ok(i > 0, 'each card closes'); continue; }
+      if (tokens[i].startsWith('<span class="ts-story-dot" ')) { assert.equal(tokens[i + 1], '</span>', 'a dot is empty'); i += 1; continue; }
+      out.push(tokens[i]);
+    }
+    return out;
+  };
+  assert.deepEqual([handoff.filter((t) => t.startsWith('<article ')).length, handoff.filter((t) => t.startsWith('<span class="ts-story-dot" ')).length], [10, 10], 'the reference draws ten cards and ten dots');
+  const frame = tokensOf(html, false);
+  assert.deepEqual(frame, frameOf(handoff), 'the section, no card handed in, IS the reference with its cards and dots taken out — the frame, token for token');
+  const drawn = render(DAY);
+  assert.deepEqual(frameOf(tokensOf(drawn, false)), frame, 'and with the read\'s cards in its row, the frame is the same');
+  assert.deepEqual([count(drawn, '<article '), count(drawn, 'data-was-here-live="true"'), count(drawn, '<span class="ts-story-dot"')], [WAS_HERE.length, WAS_HERE.length, WAS_HERE.length], 'a card and a dot for each stop the read hands over — each card the read\'s');
   // the photo's path, where it is meant to be and nowhere else
   assert.equal(count(referenceSection(), 'src="../../public/was-here/'), 9, 'the reference reads its nine photos from public/');
-  assert.equal(count(asThen, 'src="/was-here/'), 8, 'the app serves them from /was-here/ — eight: Pererenan\'s card left the typed row'); assert.equal(count(html, 'src="/was-here/'), 9, 'and a ninth, Cebu\'s, since HOME-LIVE-01 (2026-12-05)'); // HOME-LIVE-01: until then: assert.equal(count(html, 'src="/was-here/'), 9, …) // TIMESTOP-01 (2026-12-05): Pererenan's row retired — the Time sheet draws that stop; 9 and 10 until then
+  assert.equal(count(drawn, 'src="/was-here/'), 9, 'the app serves the log\'s from /was-here/ — nine, each on its stop\'s card'); // PASTLIVE-01 (2026-12-08): the read's cards, each its row's photo by its id; asThen's 8 and the live section's 9 until then // HOME-LIVE-01 (2026-12-05): Cebu's, the ninth // TIMESTOP-01 (2026-12-05): Pererenan's card left the typed row
   // Alex's notes, where they are meant to be: the row inside the page container, after the head; the dots after the row, one per stop
-  assert.ok(html.includes('</button></div></div><div class="ts-story-row" id="story-row" data-was-here-rail="true">'), 'the arrows and the head close, and the row opens inside the page container');
-  assert.ok(html.includes('</article></div><div class="ts-story-dots" aria-hidden="true">') && html.endsWith('</span></div></div></section>'), 'the dots follow the row, the page container closes after them');
+  assert.ok(drawn.includes('</button></div></div><div class="ts-story-row" id="story-row" data-was-here-rail="true">'), 'the arrows and the head close, and the row opens inside the page container');
+  assert.ok(drawn.includes('</article></div><div class="ts-story-dots" aria-hidden="true">') && drawn.endsWith('</span></div></div></section>'), 'the dots follow the row, the page container closes after them');
   // the page as it opens: the row at its start, the first dot lit
   assert.deepEqual(ROW_AS_IT_OPENS, { start: true, end: false, current: 0 });
   assert.ok(html.includes(`aria-label="${EARLIER_STOPS}" aria-controls="${STORY_ROW_ID}" aria-disabled="true"`) && html.includes(`aria-label="${LATER_STOPS}" aria-controls="${STORY_ROW_ID}" aria-disabled="false"`), 'back at its end, forward not');
@@ -510,7 +533,7 @@ test('T4 the page at rest — the section\'s render on 2026-11-12 is the referen
 
 // ── T5 · THE CARD ────────────────────────────────────────────────────────────
 
-test('T5 the card: the stop line from the server\'s day — no chip once he has left, COMING UP outlined, I\'M HERE filled with its dot — and the ring on the stop he is at, on any day; each amount\'s kind is its line\'s, painted by the port; the photo whole, out of the tab order; a stop with no photo has no frame and no credit', () => {
+test('T5 the card: the stop line from the server\'s day — no chip once he has left, COMING UP outlined, I\'M HERE filled with its dot — and the ring on the stop he is at, on any day; each amount\'s kind is its line\'s, painted by the port; the photo whole, out of the tab order; a stop with no photo has no frame and no credit (PASTLIVE-01 (2026-12-08): the read\'s cards for the log\'s stops; no amount is painted by a typed line\'s kind now — the live list\'s classes paint each)', () => {
   for (const day of ['2026-06-30', '2026-07-01', DAY, '2026-11-13', '2026-12-10', '2026-12-11']) {
     const html = render(day);
     for (const id of TRIP) {
@@ -529,20 +552,16 @@ test('T5 the card: the stop line from the server\'s day — no chip once he has 
   }
   assert.deepEqual(TRIP.filter((id) => cardOf(render(DAY), id).includes('data-stop-status="now"')), ['siargao-2026'], 'on the day the board was drawn: Siargao');
   assert.deepEqual(TRIP.filter((id) => cardOf(render('2026-11-13'), id).includes('data-stop-status="now"')), ['cebu-2026-11'], 'the next day: Cebu');
-  // each amount's kind is its line's — from TRIP_COSTS, never read out of the words
+  // each amount's kind is its line's — from TRIP_COSTS, never read out of the words — PASTLIVE-01 (2026-12-08): no card draws a typed stop's three lines now, so no amount is painted by a
+  // typed line's kind: a read's card draws its list, each amount by the live list's classes (homeLive02.test.ts holds them). The typed lines keep their kinds in the leaf, drawn by no card.
+  // Until then: on 2026-11-12, each stop's three by its own line's kind, 27 in all — twenty-one paid, four none, two not in the log; and the section painted by the kind it was handed
   const html = render(DAY);
-  let kinds = 0;
-  for (const id of TRIP) {
-    const c = costsOf(id);
-    assert.deepEqual([...cardOf(html, id).matchAll(/<dd class="ts-story-cost__amount" data-kind="([^"]+)">/g)].map((m) => m[1]), [c.stay.kind, c.moto.kind, c.flightIn.kind], `${id}: stay, ground transport and flight in, each by its own line's kind`);
-    kinds += 3;
-  }
-  assert.equal(kinds, 27); // TIMESTOP-01 (2026-12-05): nine stops, three lines each; 30 until then
-  assert.deepEqual(['paid', 'none', 'unknown'].map((k) => count(html, `data-kind="${k}"`)), [21, 4, 2], 'twenty-one paid, four none, two not in the log'); // TIMESTOP-01 (2026-12-05): Pererenan's card — a paid stay and two lines not in the log — left with its row; [22, 4, 4] until then
+  assert.equal(count(html, 'data-kind='), 0, 'no amount painted by a typed line\'s kind');
+  assert.equal(count(html, 'class="ts-story-cost__amount ts-story-cost__none"'), WAS_HERE.length * 2, 'each card\'s whole stop line: no budget, nothing spent — the mark, by the live list\'s class');
   const misleading: TripCosts = { stopId: 'cebu-2026-11', stay: { kind: 'paid', name: NOT_IN_LOG, amountCents: 100 }, moto: { kind: 'none' }, flightIn: { kind: 'unknown' } };
   assert.deepEqual(stopCostRows(misleading).map((r) => r.kind), ['paid', 'none', 'unknown'], 'a paid line named like the words for none is still paid');
   const section = code(SECTION);
-  assert.ok(section.includes('<dd className={TRIP.costAmount} data-kind={c.kind}>{c.amount}</dd>'), 'the card paints by the kind it is handed');
+  assert.ok(!section.includes('<dd className={TRIP.costAmount} data-kind={c.kind}>{c.amount}</dd>'), 'no card paints by a typed line\'s kind'); // PASTLIVE-01 (2026-12-08): the typed cards' Costs went; 'the card paints by the kind it is handed' until then
   assert.doesNotMatch(section, /NOT_IN_LOG|NOT_APPLICABLE|c\.amount\s*[!=]==|\.kind\s*===\s*['"](?:paid|none|unknown)['"]/, 'and reads no kind out of the words, nor decides one itself');
   assert.match(code(COST_WORDS), /case 'paid': return \{ what, detail: line\.name, amount: functionalMoneyWords\(line\.amountCents\), kind: line\.kind \};/, 'stopCostRows carries the line\'s own kind beside the words');
   const port = declarations(portCss());
@@ -557,7 +576,7 @@ test('T5 the card: the stop line from the server\'s day — no chip once he has 
     const card = cardOf(html, id);
     if (image === null) {
       assert.doesNotMatch(card, /<img|ts-story-card__photo|ts-story-card__credit/, `${id}: no image, no box, no credit`);
-      assert.ok(card.startsWith(`data-was-here="${id}" data-was-here-image="none"`), `${id}: data-was-here-image="none"`);
+      assert.ok(card.startsWith(`data-was-here="${id}" data-was-here-live="true" data-was-here-image="none"`), `${id}: data-was-here-image="none"`); // PASTLIVE-01 (2026-12-08): a read's card, its live hook beside its id
       continue;
     }
     assert.ok(card.includes(`<a href="/my-trip/${id}" tabindex="-1" aria-hidden="true" class="ts-story-card__photo"><img src="${image.src}"`), `${id}: the photo opens the post, out of the tab order`);
@@ -566,7 +585,7 @@ test('T5 the card: the stop line from the server\'s day — no chip once he has 
   assert.deepEqual(TRIP.filter((id) => row(id).image === null), [], 'every stop has its photo'); // HOME-LIVE-01 (2026-12-05): Cebu has its photo. Until then: ['cebu-2026-11'], 'Cebu has no photo yet'
   const bare = cardOf(render(DAY, AS_REFERENCED), 'cebu-2026-11'); // HOME-LIVE-01: a stop with no photo is still drawn with no frame — held on Cebu's row as the reference holds it
   assert.doesNotMatch(bare, /<img|ts-story-card__photo|ts-story-card__credit/, 'a stop with no photo: no image, no box, no credit');
-  assert.ok(bare.startsWith('data-was-here="cebu-2026-11" data-was-here-image="none"'), 'and its card says so: data-was-here-image="none"');
+  assert.ok(bare.startsWith('data-was-here="cebu-2026-11" data-was-here-live="true" data-was-here-image="none"'), 'and its card says so: data-was-here-image="none"'); // PASTLIVE-01 (2026-12-08): a read's card, its live hook beside its id
   assert.ok(port.includes(' | .ts-story-card[data-was-here-image="none"] .ts-story-card__city | font-size: 30px'), 'its place at 30px');
   for (const decl of ['aspect-ratio: 3 / 2', 'object-fit: cover', 'width: 100%', 'height: auto']) assert.ok(port.includes(` | .ts-story-card__photo img | ${decl}`), `the frame: ${decl}`);
   assert.equal(port.filter((d) => /position\s*:/.test(d)).length, 0, 'nothing is laid over anything');
@@ -624,21 +643,22 @@ test('T6 the row at work: where it stands and when a card is cut, as pure functi
 
 // ── T7 · THE WORDS ───────────────────────────────────────────────────────────
 
-test('T7 every word drawn is its home\'s, in order; the JSX types none — "My trip", the act\'s aria-label, typed where it stands; the arrows\' two words are new, beside Read the post →', () => {
+test('T7 every word drawn is its home\'s, in order; the JSX types none — "My trip", the act\'s aria-label, typed where it stands; the arrows\' two words are new, beside Read the post → (PASTLIVE-01 (2026-12-08): a read\'s card\'s words — its place by the title\'s place, its list\'s heads and its whole stop\'s line, See the plan → while it is still to come; no typed cost line)', () => {
   const html = render(DAY);
-  const want = [MY_TRIP_EYEBROW, MY_TRIP_HEADLINE, MY_TRIP_LINE, ...tripOrder(WAS_HERE).flatMap((r, i) => {
-    const label = stopLabel(r, DAY);
+  const want = [MY_TRIP_EYEBROW, MY_TRIP_HEADLINE, MY_TRIP_LINE, ...logCards(DAY).flatMap((card) => {
+    const stay = { start: card.from, end: card.to };
+    const label = stopLabel(stay, DAY);
     return [
-      stopWords(i + 1), ...(label === null ? [] : [label]), ...(r.image === null ? [] : [r.image.credit]),
-      r.city, r.country, stayWords(r),
-      ...stopCostRows(costsOf(r.id)).flatMap((c) => [c.what, ...(c.detail === '' ? [] : [c.detail]), c.amount]),
-      READ_THE_POST,
+      stopWords(card.number), ...(label === null ? [] : [label]), ...(card.image === null ? [] : [card.image.credit]),
+      titlePlace(card.place), ...(card.place.country === null ? [] : [card.place.country]), stayWords(stay),
+      LIVE_COST_HEADS.budget, LIVE_COST_HEADS.actual, LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, NO_AMOUNT_MARK,
+      card.state === 'next' ? SEE_THE_PLAN : READ_THE_POST,
     ];
-  })];
-  assert.deepEqual(textsOf(html), want, 'every word, in order — from the section\'s constants, the heading\'s leaf, the trip log and its costs');
-  assert.deepEqual([...html.matchAll(/ aria-label="([^"]*)"/g)].map((m) => decode(m[1])), ['My trip', EARLIER_STOPS, LATER_STOPS], 'the act\'s label and the two arrows\'');
+  })]; // PASTLIVE-01 (2026-12-08): a read's card's words — no cost of its own here, so its list is its heads and its whole stop's line, each amount the mark; the typed card's (the row's city and country, its dates, its three cost lines from TRIP_COSTS, Read the post →) until then
+  assert.deepEqual(textsOf(html), want, 'every word, in order — from the section\'s constants, the heading\'s leaf, the trip log and the read\'s words'); // PASTLIVE-01 (2026-12-08): '… the trip log and its costs' until then
+  assert.deepEqual([...html.matchAll(/ aria-label="([^"]*)"/g)].map((m) => decode(m[1])), ['My trip', EARLIER_STOPS, LATER_STOPS, ...logCards(DAY).flatMap(() => [`${LIVE_COST_HEADS.budget} ${NO_AMOUNT_MARK}`, `${LIVE_COST_HEADS.actual} ${NO_AMOUNT_MARK}`])], 'the act\'s label and the two arrows\' — then each card\'s two amounts, each said with its head'); // PASTLIVE-01 (2026-12-08): a read's card's list says each amount with its head; the act's label and the two arrows' alone, the typed cards', until then
   assert.deepEqual([...html.matchAll(/ alt="([^"]*)"/g)].map((m) => decode(m[1])), tripOrder(WAS_HERE).flatMap((r) => (r.image === null ? [] : [r.image.alt])), 'each photo\'s alt, the leaf\'s');
-  assert.deepEqual([...html.matchAll(/ title="([^"]*)"/g)].map((m) => decode(m[1])), tripOrder(WAS_HERE).flatMap((r) => stopCostRows(costsOf(r.id)).filter((c) => c.detail !== '').map((c) => c.detail)), 'each name\'s whole words in its title');
+  assert.deepEqual([...html.matchAll(/ title="([^"]*)"/g)].map((m) => decode(m[1])), [], 'no name cell, so no title'); // PASTLIVE-01 (2026-12-08): a read's card names a cost's type under its label, no cell of its own; each typed name's whole words in its title, 'each name's whole words in its title', until then
   // the words, as the README's "Words" table has them
   assert.deepEqual([MY_TRIP_EYEBROW, MY_TRIP_HEADLINE, MY_TRIP_LINE, READ_THE_POST, EARLIER_STOPS, LATER_STOPS], ['MY TRIP', 'Our Story', "Stop by stop, dated, with the whole story where I've written it up.", 'Read the post →', 'Earlier stops', 'Later stops']);
   assert.equal(MY_TRIP_HEADLINE, OUR_STORY_HEADING, 'the heading is the leaf\'s');
@@ -646,9 +666,10 @@ test('T7 every word drawn is its home\'s, in order; the JSX types none — "My t
   // the JSX types none: each word stands in the section's code at most once — as its home's declaration — and "My trip" as the label
   const section = code(SECTION);
   const homes = new Map([[MY_TRIP_EYEBROW, "export const MY_TRIP_EYEBROW = 'MY TRIP';"], [MY_TRIP_LINE, 'export const MY_TRIP_LINE = "Stop by stop, dated, with the whole story where I\'ve written it up.";'], [READ_THE_POST, "export const READ_THE_POST = 'Read the post →';"], [EARLIER_STOPS, "export const EARLIER_STOPS = 'Earlier stops';"], [LATER_STOPS, "export const LATER_STOPS = 'Later stops';"], ['My trip', 'aria-label="My trip"']]);
+  const unkeyed = section.replace(/\bcost(?:Budget|Actual)\b/g, ''); // PASTLIVE-01 (2026-12-08): two class keys, TRIP.costBudget and TRIP.costActual, hold the list's two heads as a part of their names — a key, not a word drawn
   for (const w of new Set([...textsOf(html), 'My trip', EARLIER_STOPS, LATER_STOPS, ...textsOf(render('2026-11-13')), ...textsOf(render('2026-07-01'))])) {
     const home = homes.get(w);
-    if (home === undefined) assert.equal(count(section, w), 0, `WasHereSection.tsx does not type "${w}"`);
+    if (home === undefined) assert.equal(count(unkeyed, w), 0, `WasHereSection.tsx does not type "${w}"`); // PASTLIVE-01 (2026-12-08): unkeyed — count(section, w) until then
     else assert.ok(count(section, w) === 1 && section.includes(home), `"${w}" is typed once, in its home: ${home}`);
   }
   assert.doesNotMatch(section, />[^<>{}]*[A-Za-z][^<>{}]*<\//, 'no word between two tags in the JSX');
@@ -827,7 +848,7 @@ test('T10 Alex\'s notes on the cards as built (2026-11-12): the row stands in th
   assert.equal(count(html, 'class="ts-story-dots"'), 1, 'one line of them');
   const section = code(SECTION);
   assert.ok(section.includes('<div className={TRIP.pager} aria-hidden="true">'), 'the dots are hidden from assistive technology');
-  assert.ok(section.includes('{tripOrder(rows).map((row, i) => <span key={row.id} className={TRIP.pagerDot} data-current={i === place.current} />)}'), 'one per stop, in trip order, lit by the card in view');
+  assert.ok(section.includes('{live.read && live.cards.map((card, i) => <span key={card.id} className={TRIP.pagerDot} data-current={i === place.current} />)}'), 'one per stop, in the order the read hands them over, lit by the card in view'); // PASTLIVE-01 (2026-12-08): a dot per card of the read; '{tripOrder(rows).map((row, i) => <span key={row.id} className={TRIP.pagerDot} data-current={i === place.current} />)}', a dot per typed stop, in trip order, until then
   assert.doesNotMatch(section.slice(section.indexOf('<div className={TRIP.pager}'), section.indexOf('</div>', section.indexOf('<div className={TRIP.pager}'))), /onClick|onKeyDown|tabIndex|<button|role=/, 'nothing to tap or reach');
   assert.ok(section.includes('const rowStart = row.getBoundingClientRect().left + parseFloat(getComputedStyle(row).scrollPaddingLeft);'), 'measured from the row\'s start, where a card comes to rest');
   assert.ok(section.includes('current: cardAtStart([...row.children].map((card) => card.getBoundingClientRect().left), rowStart)'), 'the card in view, on every scroll and every resize');
