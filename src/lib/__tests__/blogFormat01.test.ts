@@ -68,7 +68,7 @@ import * as WasHereWords from '../wasHereWords';
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, UNWRITTEN_COST_NOTE, costRows, stopCostRows } from '../tripPostWords';
 import * as PageWords from '../tripPostPageWords';
 import { JOIN, SECTION_WORDS, SHARE_LABEL, TILE_LABELS, TripPostPageWordsError, eventKindWords, fixedNoteWords, shareNoteWords, splitBarWords, splitRows, tileWords } from '../tripPostPageWords';
-import { LIVE_STOP_ACCOUNTS, LIVE_STOP_ACCOUNT_ORDER, LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, type LiveStop, type LiveStopsAnswer } from '../liveStops'; // ACCTYPE-01 (2026-12-08): and the accounts' order, an account's slot
+import { LIVE_STOP_ACCOUNT_ORDER, LIVE_STOP_COST_ACCOUNTS, LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, type LiveStop, type LiveStopsAnswer } from '../liveStops'; // SHOWALL-01 (2026-12-09): LIVE_STOP_COST_ACCOUNTS in LIVE_STOP_ACCOUNTS' place — the list went // ACCTYPE-01 (2026-12-08): and the accounts' order, an account's slot
 import * as LiveWords from '../liveStopWords';
 import { liveCostName, liveMetadataWords, liveRowAmount, liveShareWords, liveStopsAround, liveTileWords, liveTitleWords } from '../liveStopWords'; // ACCTYPE-01 (2026-12-08): liveCostWords went with the old costs card · BLOG-LIVE-01b (2026-12-06): LIVE_FIGURE_SAID_WORDS moved to src/lib/wasHereWords.ts — read below through WasHereWords
 import { liveStopCardsOf } from '../liveStopCards';
@@ -391,11 +391,11 @@ test('P2-T3 a cost row\'s amount — one rule: what it paid once it went with an
   assert.deepEqual([...liveWords.matchAll(/^import .* from '\.\/liveStops';$/gm)].map((m) => m[0].slice(0, 13)), ['import type {'], 'the words import the reader\'s types alone: no value cycle');
 });
 
-test('P2-T4 ground transport is a role: a cost row on the ground account — with a clock or with none — is ground; the flight, the stop\'s own stay row and a row of another account keep theirs; the privacy list is untouched', async () => {
-  assert.deepEqual([...LIVE_STOP_ACCOUNTS], ['9100', '9200', '9500', '9600', '9960'], 'the list, as it was');
-  assert.equal(count(code(READER), "export const LIVE_STOP_ACCOUNTS = ['9100', '9200', '9500', '9600', '9960'] as const;"), 1, 'its line is not touched');
+test('P2-T4 ground transport is a role: a cost row on the ground account — with a clock or with none — is ground; the flight, the stop\'s own stay row and a row of another account keep theirs; the privacy list is untouched (SHOWALL-01, 2026-12-09: the list names no account now — the five’s line went; the ground account is one of the three cost accounts, one of the five until then)', async () => {
+  assert.deepEqual([...LIVE_STOP_COST_ACCOUNTS], ['9100', '9200', '9600'], 'the three cost accounts — the flight’s, the stay’s and ground transport’s'); // SHOWALL-01 (2026-12-09): [...LIVE_STOP_ACCOUNTS], ['9100', '9200', '9500', '9600', '9960'], 'the list, as it was', until then
+  assert.equal(count(code(READER), "export const LIVE_STOP_ACCOUNTS = ['9100', '9200', '9500', '9600', '9960'] as const;"), 0, 'the privacy list holds no account list — its line is a dated note'); // SHOWALL-01 (2026-12-09): 1, 'its line is not touched', until then
   assert.deepEqual([LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT], ['9100', '9200', '9600']);
-  assert.ok((LIVE_STOP_ACCOUNTS as readonly string[]).includes(LIVE_STOP_GROUND_ACCOUNT), 'the ground account is one of the five');
+  assert.ok((LIVE_STOP_COST_ACCOUNTS as readonly string[]).includes(LIVE_STOP_GROUND_ACCOUNT), 'the ground account is one of the three cost accounts'); // SHOWALL-01 (2026-12-09): one of LIVE_STOP_ACCOUNTS, 'one of the five', until then
   const stop = onlyStop(await liveOf([FLIGHT_IN, HOSTEL, SHUTTLE, PASS, cab('cab', '2027-03-04', '16:00', 18), ...DAYS]));
   assert.deepEqual(stop.costs.map((cost) => [cost.role, cost.row.kind, cost.row.category, cost.row.inDay]), [
     ['flight', 'Flight', 'Trip Flights', false],

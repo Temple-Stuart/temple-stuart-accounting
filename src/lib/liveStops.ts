@@ -4,7 +4,7 @@
  * arguments (src/lib/liveStopsRead.ts hands them in). Every fact of a row is read by the sheet's own rule (operations/ledger.ts).
  *
  *   THE PRIVACY LIST   A sheet row may reach a page only when ALL hold: its book is Personal; its Location is travel; its
- *                      account — the row's own category level — is one of LIVE_STOP_ACCOUNTS; and it has a place. A row with no
+ *                      account — the row's own category level — is held, any one (SHOWALL-01, Alex 2026-12-09; one of LIVE_STOP_ACCOUNTS, five, until then); and it has a place. A row with no
  *                      book, no Location, no account read or no place fails — closed, never guessed. A row that fails never
  *                      leaves this file: not handed over, not counted, not summed, not named.
  *   THE SEAM           PASTLIVE-01 (2026-12-08): there is none — every stay is a stop. Until then the typed log told the trip up to its last stop's end, and a stop began on or after that end (a last typed stop with no end had no seam: thrown).
@@ -41,12 +41,12 @@ export class LiveStopsError extends Error {
   }
 }
 
-/** privacy — 2026-12-04 */
-export const LIVE_STOP_ACCOUNTS = ['9100', '9200', '9500', '9600', '9960'] as const;
+// privacy — 2026-12-04
+// SHOWALL-01 (Alex, 2026-12-09): LIVE_STOP_ACCOUNTS, the five accounts a row stood on to pass the list, stood here; a row on any account passes now (livePasses).
 /** privacy — 2026-12-04 */
 export const LIVE_STOP_STAY_ACCOUNT = '9200';
-/** The two of the five a day draws; every other row of a stop is a cost row. */
-export const LIVE_STOP_DAY_ACCOUNTS = ['9500', '9960'] as const;
+/** The flight's, the stay's and ground transport's accounts (LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT): every row of the three is a cost row; a row of any other account is a day row, unless it holds booking days that are not its own day alone (inDay). SHOWALL-01 (Alex, 2026-12-09): LIVE_STOP_DAY_ACCOUNTS, the two of the five a day drew (9500, 9960), stood here until then. */
+export const LIVE_STOP_COST_ACCOUNTS = ['9100', '9200', '9600'] as const;
 /** The one of the five whose cost row is the flight in. */
 export const LIVE_STOP_FLIGHT_ACCOUNT = '9100';
 /** The one of the five whose cost rows are ground transport (BLOG-FORMAT-01, 2026-12-05). */
@@ -106,7 +106,7 @@ export interface LiveStopRow {
   booking: boolean;
   /** It is its stop's stay row. */
   stay: boolean;
-  /** It is a DAY ROW: on one of LIVE_STOP_DAY_ACCOUNTS with no booking days, or with booking days that are its own day alone (ACCTYPE-01, 2026-12-08; with no booking days alone until then). Every other row is a COST ROW. */
+  /** It is a DAY ROW: on an account outside LIVE_STOP_COST_ACCOUNTS (SHOWALL-01, 2026-12-09; on one of LIVE_STOP_DAY_ACCOUNTS until then) with no booking days, or with booking days that are its own day alone (ACCTYPE-01, 2026-12-08; with no booking days alone until then). Every other row is a COST ROW. */
   inDay: boolean;
 }
 
@@ -219,7 +219,7 @@ export interface LiveStop {
 
 /**
  * ACCTYPE-01 (2026-12-08): the five in the order a stop's hours, places and ledger draw them — the flight, the stay, ground transport,
- * meals, activities. An account's place in it, from 0, is its SLOT: the answer names an account by its category and places it by its
+ * meals, activities — then every other account a stop's rows hold, by its code as text (SHOWALL-01, 2026-12-09; the five alone until then). An account's place in that order, from 0, is its SLOT: the answer names an account by its category and places it by its
  * slot, and never hands its code over.
  */
 export const LIVE_STOP_ACCOUNT_ORDER = ['9100', '9200', '9600', '9500', '9960'] as const;
@@ -298,7 +298,7 @@ const accountOf = (row: LedgerSheetRow): string | null => (row.segments === null
 /** May this row reach a page? Every condition, or it fails. */
 export function livePasses(row: LedgerSheetRow): boolean {
   const account = accountOf(row);
-  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && inList(LIVE_STOP_ACCOUNTS, account) && row.place !== null;
+  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && row.place !== null;
 }
 
 // ── DAYS, CLOCKS, IDS ───────────────────────────────────────────────────────────────────────────────────────────
@@ -354,7 +354,7 @@ function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
     what: row.what,
     booking: row.covers !== null,
     stay,
-    inDay: inList(LIVE_STOP_DAY_ACCOUNTS, account) && (row.covers === null || (row.covers.from === row.day && covers !== null && covers.days === 1)), // ACCTYPE-01 (2026-12-08): booking days that are its own day alone make a day row too; no booking days alone until then
+    inDay: !inList(LIVE_STOP_COST_ACCOUNTS, account) && (row.covers === null || (row.covers.from === row.day && covers !== null && covers.days === 1)), // ACCTYPE-01 (2026-12-08): booking days that are its own day alone make a day row too; no booking days alone until then
   };
 }
 
@@ -514,15 +514,15 @@ interface LiveAccountRows {
 
 /**
  * ACCTYPE-01 (2026-12-08): THE GROUPING the hours, the picks and the ledger read — a stop's rows (each with its account) by account, in
- * LIVE_STOP_ACCOUNT_ORDER, an account with no row left out; each named by the one category its rows hold (LiveStopRow.category) and
+ * LIVE_STOP_ACCOUNT_ORDER, then every other account its rows hold, by its code as text (SHOWALL-01, 2026-12-09), an account with no row left out; each named by the one category its rows hold (LiveStopRow.category) and
  * placed by its slot; in each, its rows by TYPE (LiveStopRow.kind) in the order its rows first hold it. The rows stand in the stop's order
  * (day, clock, sheet), so first seen is first day. An account whose rows hold no category, or more than one, is refused by name, with the
- * categories they hold — never its code; so is a row on an account that holds no slot.
+ * categories they hold — never its code. SHOWALL-01 (2026-12-09): a row on an account that held no slot in LIVE_STOP_ACCOUNT_ORDER was refused by name too until then; every account holds one now.
  */
 function byAccount(rows: readonly { readonly row: LiveStopRow; readonly account: string }[]): LiveAccountRows[] {
-  const slotless = rows.find((entry) => !inList(LIVE_STOP_ACCOUNT_ORDER, entry.account));
-  if (slotless !== undefined) throw new LiveStopsError(`liveStopsOf: a row of the category ${JSON.stringify(slotless.row.category)} is on an account that holds no slot in LIVE_STOP_ACCOUNT_ORDER`);
-  return LIVE_STOP_ACCOUNT_ORDER.flatMap((code, slot) => {
+  const others = [...new Set(rows.map((entry) => entry.account).filter((code) => !inList(LIVE_STOP_ACCOUNT_ORDER, code)))].sort(); // SHOWALL-01 (2026-12-09): the rows' accounts that are not in LIVE_STOP_ACCOUNT_ORDER, each once, by its code as text — a row on one was refused here, by name, until then
+  const order = [...LIVE_STOP_ACCOUNT_ORDER, ...others]; // SHOWALL-01 (2026-12-09): the five, then the others — an account's place in it, from 0, is its slot
+  return order.flatMap((code, slot) => {
     const own = rows.filter((entry) => entry.account === code).map((entry) => entry.row);
     if (own.length === 0) return [];
     const held = [...new Set(own.map((row) => row.category))];

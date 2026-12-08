@@ -51,7 +51,7 @@ import { BOOK_BUTTON, BOOK_HREF, DID, LEARNED, POST_BACK, POST_BACK_HREF, PostSe
 
 /** The inks of the day's TYPES (ACCTYPE-01, 2026-12-08): a type's ink is this list at its place among the day's types — every account's in turn, in the order the reader's hours hold them — the seventh wearing the first again; the port's own classes, as colours only. A part's, by its category's place among the stop's categories (DAYBAR-01, 2026-12-07), until then; by a part's own place among the parts before that. */
 export const LIVE_STOP_PART_INKS = ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto'] as const;
-/** ACCTYPE-01 (2026-12-08): an account's ink in "Budget by category", by its slot (src/lib/liveStops.ts LIVE_STOP_ACCOUNT_ORDER) — the flight, the stay, ground transport, meals, activities; the port's own classes, as colours only. LIVE_STOP_COST_INKS, a cost row's ink by its role, stood above until then, and a part wore its category's. */
+/** ACCTYPE-01 (2026-12-08): an account's ink in "Budget by category", by its slot (src/lib/liveStops.ts LIVE_STOP_ACCOUNT_ORDER) — the flight, the stay, ground transport, meals, activities: five, one of each colour the port's inks hold; the port's own classes, as colours only. SHOWALL-01 (Alex, 2026-12-09): an account's ink is this list at its slot modulo the list's length — the sixth wearing the first again, as the day's types' inks do (LIVE_STOP_PART_INKS); at its slot alone until then. LIVE_STOP_COST_INKS, a cost row's ink by its role, stood above until then, and a part wore its category's. */
 export const LIVE_STOP_ACCOUNT_INKS = ['flight', 'stay', 'entertainment', 'meals', 'sleep'] as const;
 
 const inkClass = (ink: string): string => `ts-post-ink--${ink}`;
@@ -105,7 +105,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
   };
   // ACCTYPE-01 (2026-12-08): an account's ink, by its slot — shareInk, a cost row's by its role and a part's by its category, until then
   const slotInk = (slot: number): string => {
-    const ink = LIVE_STOP_ACCOUNT_INKS[slot];
+    const ink = LIVE_STOP_ACCOUNT_INKS[slot % LIVE_STOP_ACCOUNT_INKS.length];
     if (ink === undefined) throw new Error(`LiveStopView: the slot ${slot} holds no ink`);
     return inkClass(ink);
   };
@@ -130,13 +130,13 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
       seat: calendarDayWords(day.date),
       place: dayOfWords(day.n, stop.days.length),
       week: liveWeekWords(week),
-      // MYWORDS-01 (Alex, 2026-12-08): the day's items, each in its own words (liveWordItemOf) — every item of the day (liveDayItemsOf: its rows and the cost rows that happen on it, in clock order) whose row holds a record (liveRowFilled), went or skipped: its TYPE, never a part's label or a cost word, its name, its clock, its state, and its WHY, NOTES and WHAT as typed. The chips until then (DAYCOST-01 and DAYS-03, 2026-12-07): a place marked went under its part's label, a cost row that went under the page's own cost word, its notes and what never drawn
-      items: liveDayItemsOf(stop, day).filter((item) => liveRowFilled(item.row)).map(liveWordItemOf),
+      // MYWORDS-01 (Alex, 2026-12-08): the day's items, each in its own words (liveWordItemOf) — SHOWALL-01 (Alex, 2026-12-09): every item of the day (liveDayItemsOf: its rows and the cost rows that happen on it, in clock order), each with its state — none when it went, skipped, else planned; only those whose row holds a record (liveRowFilled), went or skipped, until then: its TYPE, never a part's label or a cost word, its name, its clock, its state, and its WHY, NOTES and WHAT as typed. The chips until then (DAYCOST-01 and DAYS-03, 2026-12-07): a place marked went under its part's label, a cost row that went under the page's own cost word, its notes and what never drawn
+      items: liveDayItemsOf(stop, day).map(liveWordItemOf),
     };
   });
   const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first })); // MYWORDS-01 (2026-12-08): its when alone — its published title (DAYS-03) until then
-  // MYWORDS-01 (2026-12-08): the calendar opens on the newest day that holds a recorded item — while none does, on liveOpenDay's day, as it did; on the newest day whose paragraph was published (DAYS-03, 2026-12-07) until then. The row cards (each row's when-line and state, name, WHY, notes, what and foot) were drawn here until DAYS-03, one list a day.
-  const opens = liveJournalOpenDay(stop, journalDays.filter((day) => day.items.length > 0).map((day) => day.date), liveReadDay(readAt));
+  // MYWORDS-01 (2026-12-08): the calendar opens on the newest day that holds a recorded item — SHOWALL-01 (2026-12-09): read from the stop's days, since every item is drawn now and the items drawn no longer tell (the days whose drawn items were any, until then) — while none does, on liveOpenDay's day, as it did; on the newest day whose paragraph was published (DAYS-03, 2026-12-07) until then. The row cards (each row's when-line and state, name, WHY, notes, what and foot) were drawn here until DAYS-03, one list a day.
+  const opens = liveJournalOpenDay(stop, stop.days.filter((day) => liveDayItemsOf(stop, day).some((item) => liveRowFilled(item.row))).map((day) => day.date), liveReadDay(readAt));
 
   return (
     <div className="ts-post ts-live" data-live-stop={stop.id} data-live-stop-state={stop.state}>
