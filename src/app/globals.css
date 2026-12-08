@@ -229,8 +229,7 @@
    the one rule that names two of the port's classes, behind the page's own root class, for elements that wear none of its own) and a share row's
    spent line under its sum (.ts-live .ts-live-split__spent); and a day card's when-line may wrap, its state chip kept on one line.
    SUMMARY-02 (Alex, 2026-12-06): and the owner's panel under the head (.ts-live-summary and its parts, StopSummaryPanel.tsx) — a dashed violet box, small mono labels, the draft's two boxes, pill buttons with the next step filled, and a refusal's words — drawn in the browser alone; FOCUS-01's two cards of every typed what and notes, and their fold (.ts-live-said-…), are gone.
-   DAYS-03 (2026-12-07): the row cards left the days, and with them the rules only they wore — the chips' row (.ts-live .ts-live-chips: a day's chips wear the port's row alone now, as the typed post's do), the cards' list and each card (.ts-live-stops, .ts-live-stop), its when-line, state, name, WHY, said lines and their label, its foot, budget, spent and link, and the link's hover. MYWORDS-01 (Alex, 2026-12-08): and a day's items in their own words (.ts-live-words and its parts, LiveStopJournal.tsx) — a list with no marks, each item under a rule, the first with none; its head one wrapping line, its TYPE in the port's chip kind, its name bold, its clock and its state small mono; each line's label small mono capitals, its text as typed, its line breaks kept (pre-line) and a long word broken. */
-.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }
+   DAYS-03 (2026-12-07): the row cards left the days, and with them the rules only they wore — the chips' row (.ts-live .ts-live-chips: a day's chips wear the port's row alone now, as the typed post's do), the cards' list and each card (.ts-live-stops, .ts-live-stop), its when-line, state, name, WHY, said lines and their label, its foot, budget, spent and link, and the link's hover. MYWORDS-01 (Alex, 2026-12-08): and a day's items in their own words (.ts-live-words and its parts, LiveStopJournal.tsx) — a list with no marks, each item under a rule, the first with none; its head one wrapping line, its TYPE in the port's chip kind, its name bold, its clock and its state small mono; each line's label small mono capitals, its text as typed, its line breaks kept (pre-line) and a long word broken. ACCTYPE-01 (2026-12-08): and the day by account and TYPE — an account's name over its types in the day's key (.ts-live .ts-live-key__account) and over its places (.ts-live .ts-live-picks__account); the ledger (.ts-live-ledger and its parts): its rows on one grid, a TYPE then two amount columns, the head row's two heads in the amounts' columns with no empty cell, an account's label, the budget gold and the actual violet, an amount it does not hold muted, the whole stop's row under a heavier rule; and a share row by account, its dot set to its first line, its sum and its spent line each on a line of its own (.ts-live-split__row, __dot, __sum). The 12px margin over the total where it followed a stop's own parts (.ts-live .ts-post-cost--own + .ts-post-total) went: nothing wears it now, and no rule of this block names two of the port's classes. */
 .ts-live .ts-live-split__spent { display: block; margin-top: 2px; }
 .ts-live .ts-live-summary { margin-top: clamp(20px, 2.4vw, 32px); padding: 18px 20px 20px; border: 1.5px dashed var(--ts-hero-violet-2); border-radius: 14px; background-color: var(--ts-ps-wash); }
 .ts-live .ts-live-summary__note { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-hero-violet-2); }
@@ -258,6 +257,24 @@
 .ts-live .ts-live-words__when, .ts-live .ts-live-words__state { font-family: var(--font-mono); font-size: 12px; color: var(--ts-fs-ink-muted); }
 .ts-live .ts-live-words__label { margin: 10px 0 2px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
 .ts-live .ts-live-words__text { margin: 0; max-width: 660px; font-size: 15.5px; line-height: 1.65; color: var(--ts-fs-ink); white-space: pre-line; overflow-wrap: anywhere; }
+.ts-live .ts-live-key__account { margin: 16px 0 0; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }
+.ts-live .ts-live-picks__account { margin: 18px 0 0; padding-top: 14px; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink); }
+.ts-live .ts-live-ledger__row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px; align-items: baseline; column-gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--ts-fs-rule); }
+.ts-live .ts-live-ledger__row--head { padding: 0 0 4px; border-bottom: 0; }
+.ts-live .ts-live-ledger__col { margin: 0; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); text-align: right; }
+.ts-live .ts-live-ledger__col--budget { grid-column: 2; }
+.ts-live .ts-live-ledger__label { margin-top: 20px; }
+.ts-live .ts-live-ledger__label--first { margin-top: 6px; }
+.ts-live .ts-live-ledger__type { margin: 0; min-width: 0; font-size: 15px; line-height: 1.4; font-weight: 600; color: var(--ts-hero-violet-4); overflow-wrap: anywhere; }
+.ts-live .ts-live-ledger__amount { margin: 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.4; font-weight: 600; text-align: right; white-space: nowrap; }
+.ts-live .ts-live-ledger__amount--budget { color: var(--ts-fs-gold-text); }
+.ts-live .ts-live-ledger__amount--actual { color: var(--ts-hero-violet-2); }
+.ts-live .ts-live-ledger__amount--none { font-weight: 500; color: var(--ts-fs-ink-muted); }
+.ts-live .ts-live-ledger__row--whole { margin-top: 12px; padding-top: 14px; border-top: 2px solid var(--ts-fs-rule); border-bottom: 0; }
+.ts-live .ts-live-ledger__row--whole .ts-live-ledger__type { font-size: 16px; }
+.ts-live .ts-live-split__row { align-items: start; }
+.ts-live .ts-live-split__dot { margin-top: 6px; }
+.ts-live .ts-live-split__sum { display: block; margin-top: 2px; }
 @media (hover: hover) {
   .ts-live .ts-live-pick__link:hover { border-color: var(--ts-hero-violet-2); }
 }

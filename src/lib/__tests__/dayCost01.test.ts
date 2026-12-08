@@ -73,9 +73,10 @@ const BUS: Plan = { id: 'bus-2', kind: 'Bus pass', account: '9600', day: D2, sta
 const TIP_JAR: Plan = { id: 'tips-2', kind: 'Tip Jar', account: '9960', day: D2, start: null, minutes: null, dollars: 2 };
 const SWIM: Plan = { id: 'swim-3', kind: 'Swim', account: '9960', day: D3, start: '07:00', minutes: 60, dollars: 5, vendor: { name: 'Cove Club' }, record: { outcome: 'done' } };
 const READING: Plan = { id: 'reading-3', kind: 'Reading', account: '9960', day: D3, start: '09:00', minutes: 60, dollars: null, record: { outcome: 'done' } };
-const BOAT: Plan = { id: 'boat-tour', kind: 'Boat tour', account: '9960', day: D4, start: '09:00', minutes: 120, dollars: 55, covers: [D4, '2027-03-08'], vendor: { name: 'Seal Boats', why: 'the only boat out to the seals' }, record: { outcome: 'done', note: 'Two hours out to the seal rocks', notes: 'Seals on every rock', what: 'Counted forty seals' } };
+// ACCTYPE-01 (2026-12-08): BOAT's and KAYAK's COVERS TO widened by a day each — [D4, '2027-03-09'] and [D5, CHECK_OUT]; [D4, '2027-03-08'] and [D5, LAST] until then. An activity booked for its own day alone is a day row now, a place on its day (src/lib/liveStops.ts handOver's inDay), and this file tests a booked activity: booked for two days, each stays one — a cost row, its role 'other'
+const BOAT: Plan = { id: 'boat-tour', kind: 'Boat tour', account: '9960', day: D4, start: '09:00', minutes: 120, dollars: 55, covers: [D4, '2027-03-09'], vendor: { name: 'Seal Boats', why: 'the only boat out to the seals' }, record: { outcome: 'done', note: 'Two hours out to the seal rocks', notes: 'Seals on every rock', what: 'Counted forty seals' } };
 const MARKET: Plan = { id: 'market-4', kind: 'Market', account: '9500', day: D4, start: '12:00', minutes: 60, dollars: 8 };
-const KAYAK: Plan = { id: 'kayak-tour', kind: 'Kayak tour', account: '9960', day: D5, start: '09:00', minutes: 180, dollars: 70, covers: [D5, LAST], vendor: { name: 'Paddle Hut', why: 'calm water in the bay' } };
+const KAYAK: Plan = { id: 'kayak-tour', kind: 'Kayak tour', account: '9960', day: D5, start: '09:00', minutes: 180, dollars: 70, covers: [D5, CHECK_OUT], vendor: { name: 'Paddle Hut', why: 'calm water in the bay' } };
 const SUPPER: Plan = { id: 'supper-5', kind: 'Supper', account: '9500', day: D5, start: '19:00', minutes: 90, dollars: 18, vendor: { name: 'Tin Roof Bar' } };
 const RAIL: Plan = { id: 'coast-rail', kind: 'Coast train', account: '9600', day: '2027-03-03', start: '08:00', minutes: 240, dollars: 40, covers: ['2027-03-03', D2], vendor: { name: 'Coast Rail' }, record: { outcome: 'done', notes: 'Window seat the whole way' } };
 const TAXI: Plan = { id: 'airport-taxi', kind: 'Airport taxi', account: '9600', day: CHECK_OUT, start: '10:00', minutes: 40, dollars: 25, vendor: { name: 'Kerb Cabs' } };
@@ -158,11 +159,14 @@ test('I4 the clock order, as text: no clock first; on an equal clock a cost row 
   for (const item of items) if (item.cost !== null) assert.equal(item.cost.row, item.row, `${item.row.kind}: a cost row's item holds its own row`);
 });
 
-test('I5 liveDayItemsOf is appended at the end of liveStops.ts — its first 588 lines are main’s, byte for byte but for MYWORDS-01’s words in place (2026-12-08) — and only the items and the entries ask it (MYWORDS-01: the items; the chips until then): the reader and the loader never do, so a stop’s answer does not change', () => {
+test('I5 liveDayItemsOf is appended at the end of liveStops.ts — ACCTYPE-01 (2026-12-08): the file above LiveStop is main’s, byte for byte but for the three lines it re-said in place, and the items block at its end is main’s; its first 588 lines were main’s, but for MYWORDS-01’s words in place (2026-12-08), until then — and only the items and the entries ask it (MYWORDS-01: the items; the chips until then): the reader and the loader never do, so a stop’s answer does not change', () => {
   const lines = whole(READER).split('\n');
-  const first = `${lines.slice(0, 588).join('\n')}\n`;
-  assert.deepEqual([first.length, sha256(first)], [33099, 'ef384ed079f8da7b2d4a0825d7ba5168b2fcbe931983a10d6ca341e65fbfaf85'], 'main’s 588 lines (4307d00b), with MYWORDS-01’s words'); // MYWORDS-01 (2026-12-08): the header (:18), the notes doc (:102), liveJournalOpenDay's doc (:420–:422) and its parameter, `recorded` (:424, :426), re-said in place, no line moved — [32722, '0564659af8fe7e86bb85193393c1e0a333b73672ddd2bbe46d1bbb18874195fd'] until then
-  assert.match(lines.slice(588).join('\n'), /export interface LiveDayItem \{\n {2}row: LiveStopRow;\n {2}cost: LiveStopCost \| null;\n {2}clock: string \| null;\n\}/);
+  // ACCTYPE-01 (2026-12-08): the reader gained its order, its three shapes, its grouping and its three figures below LiveStop (:179), and lost livePartCategories — so main's first 588 lines ([33099, 'ef384ed079f8da7b2d4a0825d7ba5168b2fcbe931983a10d6ca341e65fbfaf85'], with MYWORDS-01's words, 5cd8201c) are not its first 588 now. What stands: the 178 lines above LiveStop, but for :22, :109 and :175, re-said in place; and the items block, from its section line to the end
+  const head = `${lines.slice(0, 178).filter((_, i) => ![21, 108, 174].includes(i)).join('\n')}\n`;
+  assert.deepEqual([head.length, sha256(head)], [9594, 'b0508bd61f2225d52149c9cc58d1ea01cd63ed60accd5d97f41fe72a2cd2515e'], 'main’s 178 lines above LiveStop (5cd8201c), but for the three re-said in place');
+  const items = whole(READER).slice(whole(READER).indexOf("// ── A DAY'S ITEMS"));
+  assert.deepEqual([items.length, sha256(items)], [2228, 'b33ec30a7be4872428a65b52ce42d2ec8e49499ac061d517f41543b5af7c6aee'], 'and the items block, at its end, as main held it'); // MYWORDS-01 (2026-12-08): the header (:18), the notes doc (:102), liveJournalOpenDay's doc (:420–:422) and its parameter, `recorded` (:424, :426), re-said in place, no line moved — [32722, '0564659af8fe7e86bb85193393c1e0a333b73672ddd2bbe46d1bbb18874195fd'] until then
+  assert.match(lines.slice(lines.indexOf("// ── A DAY'S ITEMS ───────────────────────────────────────────────────────────────────────────────────────────────")).join('\n'), /export interface LiveDayItem \{\n {2}row: LiveStopRow;\n {2}cost: LiveStopCost \| null;\n {2}clock: string \| null;\n\}/);
   assert.match(code(READER), /export function liveDayItemsOf\(stop: Pick<LiveStop, 'costs'>, day: LiveStopDay\): LiveDayItem\[\] \{/);
   assert.equal(count(code(READER), 'liveDayItemsOf('), 1, 'the reader defines it and never calls it');
   const callers = filesUnder('src').filter((file) => /\.(ts|tsx)$/.test(file) && !file.startsWith('src/lib/__tests__/') && file !== READER && code(file).includes('liveDayItemsOf('));
@@ -318,7 +322,7 @@ test('R1 the stop-days route reads daysEntriesOf as it did — its GET’s recor
 
 // ── B · WHAT STAYS ───────────────────────────────────────────────────────────
 
-test('B1 the stop-summary route, the day card and the typed journal are main’s (4307d00b), byte for byte; the live journal and the styles as MYWORDS-01 (2026-12-08) leaves them', () => {
+test('B1 the stop-summary route, the day card and the typed journal are main’s (4307d00b), byte for byte; the live journal as MYWORDS-01 (2026-12-08) leaves it, and the styles too, with ACCTYPE-01’s three changes (2026-12-08) undone', () => {
   const MAIN: Readonly<Record<string, readonly [number, string]>> = {
     'src/app/api/operations/stop-summary/route.ts': [13186, '1c61168e4c3361e0e3a5d91bc00a328c338c8ac0bb3b037c15ffe8e5d82ea4da'],
     'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'],
@@ -326,5 +330,17 @@ test('B1 the stop-summary route, the day card and the typed journal are main’s
     'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
     'src/app/globals.css': [203867, '4a4cd005ef11c931be07151eec378d55f283d1bc949bd3d41dd0d621136c0c7a'], // MYWORDS-01 (2026-12-08): a day's items' eight rules, and the live block's header — [202469, '6d65bd911d13f5810a03382a32f3bede1d692b0942f08c63ff7215bab677d96a'] until then
   };
-  for (const [file, pin] of Object.entries(MAIN)) assert.deepEqual([whole(file).length, sha256(whole(file))], [...pin], file);
+  // ACCTYPE-01 (2026-12-08): the styles changed in three places alone — the live block's header gained a sentence, the total's margin rule went, and eighteen rules came after a day's items' — so the styles with those three undone are MYWORDS-01's
+  const undone = (file: string): string => {
+    const text = whole(file);
+    if (file !== 'src/app/globals.css') return text;
+    const said = text.indexOf(' ACCTYPE-01 (2026-12-08): and the day by account and TYPE');
+    const close = text.indexOf(' */', said);
+    const first = text.indexOf('.ts-live .ts-live-key__account {');
+    const after = text.indexOf('@media (hover: hover) {\n  .ts-live .ts-live-pick__link:hover');
+    assert.ok(said > -1 && close > said && first > close && after > first && count(text, '.ts-live .ts-live-key__account {') === 1, 'the three changes, found');
+    const spent = '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }';
+    return `${text.slice(0, said)}${text.slice(close, first)}${text.slice(after)}`.replace(spent, `.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }\n${spent}`);
+  };
+  for (const [file, pin] of Object.entries(MAIN)) assert.deepEqual([undone(file).length, sha256(undone(file))], [...pin], file);
 });

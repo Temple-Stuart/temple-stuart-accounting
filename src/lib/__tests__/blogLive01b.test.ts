@@ -30,10 +30,10 @@ import { code, comments, rejoin } from '../sourceText';
 import { closureOf, specsOf } from './importReader';
 import type { LiveStopRow, LiveStopsAnswer } from '../liveStops'; // HOME-LIVE-02 (2026-12-06): LiveStop left: no test reads its four figures now
 import { liveStopCardsOf, type LiveStopCard } from '../liveStopCards';
-import { NOT_IN_LOG, liveStopCostRows } from '../tripPostWords'; // HOME-LIVE-02 (2026-12-06): STOP_COST_LABELS left: no live line reads the typed labels now
+import { liveStopCostRows } from '../tripPostWords'; // ACCTYPE-01 (2026-12-08): NOT_IN_LOG left — C7 compared the page's cost row amounts, words where none, until then · HOME-LIVE-02 (2026-12-06): STOP_COST_LABELS left: no live line reads the typed labels now
 import { JOIN as PAGE_JOIN, TILE_LABELS, spreadWords } from '../tripPostPageWords';
 import { JOIN, LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL } from '../wasHereWords'; // HOME-LIVE-02 (2026-12-06): the whole stop's label, for the live lines
-import { liveCostWords, liveShareWords, liveStopsAround, liveTotalWords } from '../liveStopWords'; // DAYS-03 (2026-12-07): LIVE_NOTHING_PICKED, liveRowNameWords and liveRowWhenWords — N1's card, its name line and its when-line — left with the row cards // HOME-LIVE-02 (2026-12-06): the page's cost rows and total, for C7; liveTileWords left with the four figures
+import { liveLedgerWords, liveShareWords, liveStopsAround } from '../liveStopWords'; // ACCTYPE-01 (2026-12-08): the ledger's words, for C7 — liveCostWords and liveTotalWords, the page's cost rows and total, went with the old costs card // DAYS-03 (2026-12-07): LIVE_NOTHING_PICKED, liveRowNameWords and liveRowWhenWords — N1's card, its name line and its when-line — left with the row cards // HOME-LIVE-02 (2026-12-06): the page's cost rows and total, for C7; liveTileWords left with the four figures
 import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
 import LiveStopView from '@/components/trip/LiveStopView';
@@ -170,27 +170,26 @@ test('C6 the three words are typed once — in the trip log’s words leaf, keye
   assert.deepEqual(srcFiles().filter((file) => code(file).includes("'Part paid'")), [LOG_WORDS], '"Part paid": once in src');
   const live = code(LIVE_WORDS);
   assert.doesNotMatch(live, /\bBUDGET_WORD\b/, 'BUDGET_WORD is gone');
-  assert.match(live, /^import \{ LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace \} from '\.\/wasHereWords';\s*$/m, 'the live words read them from the leaf'); // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left the import with the row cards' foot, its one reader there — /^import \{ LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, … \} from '\.\/wasHereWords';$/m until then
+  assert.match(live, /^import \{ LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, PLACE_JOIN, stopWords, titlePlace \} from '\.\/wasHereWords';\s*$/m, 'the live words read them from the leaf'); // ACCTYPE-01 (2026-12-08): beside the front door card's two heads and its whole stop's label, the ledger's — /^import \{ LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace \} from '\.\/wasHereWords';\s*$/m until then // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left the import with the row cards' foot, its one reader there — /^import \{ LIVE_BUDGET_LABEL, LIVE_FIGURE_SAID_WORDS, … \} from '\.\/wasHereWords';$/m until then
   assert.match(live, /^const SAID_WORDS: SameKeys<keyof typeof LIVE_FIGURE_SAID_WORDS, LiveStopFigureSaid> extends true \? Readonly<Record<LiveStopFigureSaid, string>> : never = LIVE_FIGURE_SAID_WORDS;$/m, 'where they are read, the type pass holds their keys equal to the reader’s, both ways');
   const post = code(POST_WORDS);
   assert.match(post, /^import \{ LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK, stayWords, stopWords, tripOrder \} from '\.\/wasHereWords';$/m, 'the card’s lines read the whole stop’s label and the mark from the leaf');
   assert.doesNotMatch(post, /LIVE_FIGURE_SAID_WORDS|\bJOIN\b/, 'and name neither the three words nor JOIN');
 });
 
-test('C7 the card against the page, line by line: each line’s actual is the amount the page draws for its row once the row paid, its budget the amount the page draws until then; the whole stop’s line is the page’s total and what the page says is spent — for a stop coming up, one being recorded and one with no amounts (HOME-LIVE-02, 2026-12-06 — the page’s four figures until then)', async () => {
+test('C7 the card against the page: the whole stop’s line is the page’s — its budget and its actual, each its words, or none on both — for a stop coming up, one being recorded and one with no amounts (ACCTYPE-01, 2026-12-08: and line by line, each cost row’s amount on the page against the card’s, until then — HOME-LIVE-02, 2026-12-06 — the page’s four figures before that)', async () => {
+  // ACCTYPE-01 (2026-12-08): the page draws no cost row's amount now — its ledger sums each TYPE's rows, day rows and cost rows (liveLedgerWords), and liveCostWords, the page's line for one cost row by the one amount rule, went with the old costs card — so each line's comparison went with it. The whole stop's line stands on both, and they are one: the stop's budget and what it spent
   for (const answer of [await COMING, await RECORDED, await NO_AMOUNT]) {
     const stop = onlyStop(answer);
     const lines = liveStopCostRows(cardOf(answer));
-    stop.costs.forEach((cost, i) => {
-      const line = lines[i];
-      assert.equal(liveCostWords(cost).amount, !line.actual.none ? line.actual.text : !line.budget.none ? line.budget.text : NOT_IN_LOG, `${line.what} ${line.name}: the page’s amount is the card’s actual once paid, its budget until then`);
-    });
-    const total = liveTotalWords(stop);
     const whole = lines[lines.length - 1];
-    assert.equal(total.amount, whole.budget.none ? NOT_IN_LOG : whole.budget.text, 'the whole stop’s budget is the page’s total');
-    if (!whole.actual.none) assert.ok(total.note !== null && total.note.includes(`spent so far ${whole.actual.text}`), 'and its actual what the page says is spent');
+    const page = liveLedgerWords(stop).whole;
+    assert.deepEqual([whole.what, whole.name, whole.budget.none, whole.actual.none], [page.name, '', page.budget.none, page.actual.none], 'the same label — the card\'s line names it in its what, its name empty — and none on the same amounts');
+    if (!whole.budget.none) assert.equal(whole.budget.text, page.budget.text, 'the whole stop’s budget is the page’s'); // ACCTYPE-01 (2026-12-08): the page's total (liveTotalWords) until then
+    if (!whole.actual.none) assert.equal(whole.actual.text, page.actual.text, 'and its actual what the page says is spent'); // ACCTYPE-01 (2026-12-08): in the total's note, "spent so far …", until then
   }
-  assert.ok(markupOf(await RECORDED).includes('spent so far $805.77'), 'the page draws the recorded stop’s spent');
+  const recorded = markupOf(await RECORDED);
+  assert.ok(recorded.slice(recorded.indexOf('ts-live-ledger__row--whole')).startsWith('ts-live-ledger__row--whole"><p class="ts-live-ledger__type">Whole stop</p>') && recorded.includes('aria-label="Actual $805.77">$805.77</p></div></div>'), 'the page draws the recorded stop’s spent, in the whole stop’s row'); // ACCTYPE-01 (2026-12-08): 'spent so far $805.77', the total's note, until then
 });
 
 test('C8 the front door draws the recorded stop’s card from those lines — the hidden head row, then each booking by its category and its type with its budget beside its actual, the whole stop’s last (HOME-LIVE-02, 2026-12-06 — the stay and the flight in with their words and names until then)', async () => {
@@ -214,7 +213,7 @@ test('C8 the front door draws the recorded stop’s card from those lines — th
 // ── S · THE COSTS SECTION ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A "Budget by category" row as drawn: its dot's ink, what it holds, its rate. */
-const SPLIT_ROW = /<div class="ts-post-split__row"><span class="ts-post-dot ([^"]+)" aria-hidden="true"><\/span><p class="ts-post-split__what">(.*?)<\/p><p class="ts-post-split__rate">([^<]*)<\/p><\/div>/g;
+const SPLIT_ROW = /<div class="ts-post-split__row ts-live-split__row"><span class="ts-post-dot ts-live-split__dot ([^"]+)" aria-hidden="true"><\/span><p class="ts-post-split__what">(.*?)<\/p><p class="ts-post-split__rate">([^<]*)<\/p><\/div>/g;
 
 test('S1 "Budget by category": a row’s sum is its spread alone; what is spent of it so far is a span of its own after the sum, wearing the sum’s class and its own, only when there is one — the words and the drawn rows, held whole', async () => {
   const answer = await RECORDED;
@@ -222,20 +221,16 @@ test('S1 "Budget by category": a row’s sum is its spread alone; what is spent 
   const share = liveShareWords(stop);
   assert.ok(share !== null);
   assert.deepEqual(share.rows.map((row) => [row.name, row.sum, row.spent]), [
-    ['Flight in', '$420.00 ÷ 9 days', 'spent $431.50 so far'],
-    ['Stay', '$360.00 ÷ 9 days', 'spent $332.75 so far'],
-    ['Ground transport', '$12.00 ÷ 9 days', 'spent $13.75 so far'],
-    ['Reef Pass', '$60.00 ÷ 9 days', null],
-    ['Ground transport', '$15.00 ÷ 9 days', null],
-    ['Brunch', '$30.00 ÷ 9 days', 'spent $12.50 so far'],
-    ['Outing', '$75.00 ÷ 9 days', null],
-    ['Dinner', '$45.00 ÷ 9 days', null],
-    ['Night Out', '$60.00 ÷ 9 days', 'spent $15.27 so far'],
-  ]);
+    ['Trip Flights', '$420.00 ÷ 9 days', 'spent $431.50 of $420.00 so far'],
+    ['Trip Lodging', '$360.00 ÷ 9 days', 'spent $332.75 of $360.00 so far'],
+    ['Trip Rides', '$27.00 ÷ 9 days', 'spent $13.75 of $27.00 so far'],
+    ['Trip Meals', '$75.00 ÷ 9 days', 'spent $12.50 of $75.00 so far'],
+    ['Trip Outings', '$195.00 ÷ 9 days', 'spent $15.27 of $195.00 so far'],
+  ]); // ACCTYPE-01 (2026-12-08): a row an account, "spent $A of $B so far" — a row for each cost row and each part, "spent $A so far" (the ferry's and the shuttle's two ground rows, the pass, the four parts), until then
   for (const row of share.rows) assert.equal(row.sum, spreadWords(row.budgetCents, stop.nights, 'days'), `${row.name}: the sum is the spread alone`);
   const drawn = [...markupOf(answer).matchAll(SPLIT_ROW)].map((m) => [m[2], m[3]]);
   assert.deepEqual(drawn, share.rows.map((row) => [
-    `<span class="ts-post-split__name">${esc(row.name)}</span> <span class="ts-post-split__sum">${esc(row.sum)}</span>${row.spent === null ? '' : `<span class="ts-post-split__sum ts-live-split__spent">${esc(row.spent)}</span>`}`,
+    `<span class="ts-post-split__name">${esc(row.name)}</span> <span class="ts-post-split__sum ts-live-split__sum">${esc(row.sum)}</span>${row.spent === null ? '' : `<span class="ts-post-split__sum ts-live-split__spent">${esc(row.spent)}</span>`}`, // ACCTYPE-01 (2026-12-08): the sum wears ts-live-split__sum too, a line of its own
     esc(row.rate),
   ]), 'each row drawn whole: the spent span right after the sum, only where there is one');
   assert.equal(count(markupOf(await COMING), 'ts-live-split__spent'), 0, 'a stop coming up draws no spent line');
@@ -243,18 +238,15 @@ test('S1 "Budget by category": a row’s sum is its spread alone; what is spent 
   // How wide these rows draw at 320 px is a browser's to measure, not this file's: the PR says how it was checked.
 });
 
-/** A part's cost row, the last of the "Every day" rows, with the total drawn right after it. */
-const OWN_THEN_TOTAL = /<div class="ts-post-cost ts-post-cost--own"><div><p class="ts-post-cost__name">[^<]*<\/p>(?:<p class="ts-post-cost__detail">[^<]*<\/p>)?<\/div><p class="ts-post-cost__amount[^"]*">[^<]*<\/p><\/div><div class="ts-post-total">/;
+/** ACCTYPE-01 (2026-12-08): the last account's last row, then the whole stop's row — the ledger's close. OWN_THEN_TOTAL, a part's cost row with the total right after it, until then. */
+const LAST_THEN_WHOLE = /<div class="ts-live-ledger__row"><p class="ts-live-ledger__type">[^<]*<\/p>(?:<p class="ts-live-ledger__amount[^"]*" aria-label="[^"]*">[^<]*<\/p>){2}<\/div><\/div><div class="ts-live-ledger__row ts-live-ledger__row--whole">/;
 
-test('S2 the total after the stop’s own parts: the costs card draws the total right after its last "Every day" row — what the margin rule reaches; a stop with no parts draws it after a cost row, which the rule does not reach', async () => {
-  const lastRowBeforeTotal = (markup: string): string => { const total = markup.indexOf('<div class="ts-post-total">'); const row = markup.lastIndexOf('<div class="ts-post-cost', total); return markup.slice(row, markup.indexOf('>', row) + 1); };
+test('S2 the whole stop’s row closes the ledger: right after the last account’s rows, its own class, with no total and no cost line drawn — with the parts of a day, and with a stay alone (ACCTYPE-01, 2026-12-08: the total right after the last "Every day" row, which the margin rule reached, until then — the rule went with the total)', async () => {
   const recorded = markupOf(await RECORDED);
-  assert.match(recorded, OWN_THEN_TOTAL);
-  assert.equal(lastRowBeforeTotal(recorded), '<div class="ts-post-cost ts-post-cost--own">');
+  assert.match(recorded, LAST_THEN_WHOLE);
   const alone = markupOf(await liveOf([STAY]));
-  assert.equal(count(alone, 'ts-post-cost--own'), 0, 'no parts');
-  assert.doesNotMatch(alone, OWN_THEN_TOTAL);
-  assert.equal(lastRowBeforeTotal(alone), '<div class="ts-post-cost ts-post-cost--first">', 'the total after the stay’s row');
+  assert.match(alone, LAST_THEN_WHOLE, 'a stay alone: its one row, then the whole stop’s');
+  for (const markup of [recorded, alone]) assert.deepEqual([count(markup, 'ts-post-total'), count(markup, 'ts-post-cost--own'), count(markup, 'ts-live-ledger__row--whole')], [0, 0, 1], 'no total and no part’s cost line: the one whole stop row');
 });
 
 // ── N · A DAY CARD'S NAME ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -292,18 +284,18 @@ const PORT_RULES = [
   '.ts-post-split__sum { font-family: var(--font-mono); font-size: 12px; color: var(--ts-fs-ink-muted); white-space: nowrap; }',
 ];
 
-test('K1 the live block: the when-line’s, the state chip’s and the said label’s rules are gone with the cards (DAYS-03, 2026-12-07) — and the two rules that followed the said label’s, the total’s margin behind the page’s root class and the spent line a block, now open the block, right after its header; then the owner’s panel’s thirteen, then the pick’s (the foot’s until then); the block’s header names both; the port’s rules stand', () => {
+test('K1 the live block: the when-line’s, the state chip’s and the said label’s rules are gone with the cards (DAYS-03, 2026-12-07) — and of the two rules that followed the said label’s, the spent line a block now opens the block, right after its header — ACCTYPE-01 (2026-12-08): the total’s margin behind the page’s root class, which opened it with the spent line, went; then the owner’s panel’s thirteen, then the pick’s (the foot’s until then); the block’s header names both; the port’s rules stand', () => {
   const lines = whole(GLOBALS).split('\n');
-  for (const gone of [WHEN_RULE, STATE_RULE, SAID_LABEL_RULE]) assert.equal(lines.indexOf(gone), -1, `gone: ${gone.split(' {')[0]}`); // DAYS-03 (2026-12-07): the when-line's and the chip's rules stood after the card's last-child rule, and the went chip's after them, until then
-  const total = lines.indexOf(TOTAL_RULE);
-  assert.ok(total > 0, 'the total’s margin');
-  assert.ok(lines[total - 1].includes('DAYS-03 (2026-12-07): the row cards left the days') && lines[total - 1].endsWith('*/'), 'right after the block’s header, which closes on DAYS-03’s sentence'); // DAYS-03 (2026-12-07): right after the said label's rule until then
-  assert.deepEqual(lines.slice(total, total + 2), [TOTAL_RULE, SPENT_RULE], 'the two rules, together');
-  assert.deepEqual(lines.slice(total + 2, total + 15).map((line) => line.split(' {')[0]), ['.ts-live .ts-live-summary', '.ts-live .ts-live-summary__note', '.ts-live .ts-live-summary__row', '.ts-live .ts-live-summary__label', '.ts-live .ts-live-summary__sums', '.ts-live .ts-live-summary__state', '.ts-live .ts-live-summary__box', '.ts-live .ts-live-summary__box--text', '.ts-live .ts-live-summary__buttons', '.ts-live .ts-live-summary__button', '.ts-live .ts-live-summary__button--primary', '.ts-live .ts-live-summary__button:disabled', '.ts-live .ts-live-summary__said'], 'then the owner’s panel’s thirteen'); // SUMMARY-02 (2026-12-06): the owner's panel's thirteen stand where FOCUS-01's five stood
-  assert.ok(lines[total + 15].startsWith('.ts-live-pick { '), 'then the pick’s'); // DAYS-03 (2026-12-07): the foot's — '.ts-live-stop__foot { ' — until then, gone with the cards
+  for (const gone of [WHEN_RULE, STATE_RULE, SAID_LABEL_RULE, TOTAL_RULE]) assert.equal(lines.indexOf(gone), -1, `gone: ${gone.split(' {')[0]}`); // ACCTYPE-01 (2026-12-08): and the total's margin — nothing wears it now // DAYS-03 (2026-12-07): the when-line's and the chip's rules stood after the card's last-child rule, and the went chip's after them, until then
+  const total = lines.indexOf(SPENT_RULE); // ACCTYPE-01 (2026-12-08): the block opens on the spent line — lines.indexOf(TOTAL_RULE), the total's margin, the line before it, until then
+  assert.ok(total > 0, 'the spent line');
+  assert.ok(lines[total - 1].includes('DAYS-03 (2026-12-07): the row cards left the days') && lines[total - 1].includes('ACCTYPE-01 (2026-12-08): and the day by account and TYPE') && lines[total - 1].endsWith('*/'), 'right after the block’s header, which closes on ACCTYPE-01’s sentence, after DAYS-03’s and MYWORDS-01’s'); // ACCTYPE-01 (2026-12-08): on DAYS-03's sentence until MYWORDS-01's and ACCTYPE-01's joined that line // DAYS-03 (2026-12-07): right after the said label's rule until then
+  assert.deepEqual(lines.slice(total, total + 1), [SPENT_RULE], 'the one rule'); // ACCTYPE-01 (2026-12-08): [TOTAL_RULE, SPENT_RULE], 'the two rules, together', until then
+  assert.deepEqual(lines.slice(total + 1, total + 14).map((line) => line.split(' {')[0]), ['.ts-live .ts-live-summary', '.ts-live .ts-live-summary__note', '.ts-live .ts-live-summary__row', '.ts-live .ts-live-summary__label', '.ts-live .ts-live-summary__sums', '.ts-live .ts-live-summary__state', '.ts-live .ts-live-summary__box', '.ts-live .ts-live-summary__box--text', '.ts-live .ts-live-summary__buttons', '.ts-live .ts-live-summary__button', '.ts-live .ts-live-summary__button--primary', '.ts-live .ts-live-summary__button:disabled', '.ts-live .ts-live-summary__said'], 'then the owner’s panel’s thirteen'); // SUMMARY-02 (2026-12-06): the owner's panel's thirteen stand where FOCUS-01's five stood
+  assert.ok(lines[total + 14].startsWith('.ts-live-pick { '), 'then the pick’s'); // ACCTYPE-01 (2026-12-08): one line nearer — the total's margin went // DAYS-03 (2026-12-07): the foot's — '.ts-live-stop__foot { ' — until then, gone with the cards
   const css = code(GLOBALS);
-  for (const rule of [TOTAL_RULE, SPENT_RULE, ...PORT_RULES]) assert.equal(count(css, rule), 1, rule);
-  for (const selector of ['.ts-live-split__spent', '+ .ts-post-total']) assert.equal(count(css, selector), 1, `${selector}: one rule`);
+  for (const rule of [SPENT_RULE, ...PORT_RULES]) assert.equal(count(css, rule), 1, rule); // ACCTYPE-01 (2026-12-08): TOTAL_RULE went — the port's rules it sat on stand
+  assert.deepEqual([count(css, '.ts-live-split__spent'), count(css, '+ .ts-post-total')], [1, 0], 'the spent line, one rule; the total\'s margin, none'); // ACCTYPE-01 (2026-12-08): one rule each until then
   for (const selector of ['.ts-live-stop__when {', '.ts-live-stop__state {', '.ts-live-stop__said-label {']) assert.equal(count(css, selector), 0, `${selector}: no rule`); // DAYS-03 (2026-12-07): one rule each until then
   const header = comments(GLOBALS);
   assert.ok(header.includes('BLOG-LIVE-01b (Alex, 2026-12-06): and two for the costs:'), 'the block’s header');

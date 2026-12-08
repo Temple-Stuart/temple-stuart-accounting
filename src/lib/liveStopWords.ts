@@ -19,22 +19,22 @@
  *   liveRowAmount(row)               a cost row's amount — ONE rule, read by the words and by the reader's four figures (BLOG-FORMAT-01)
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
- *   liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords   the day's title — its hours and the typed post's tail ("12 hours 30 minutes. Intentionally spent."); its key, one line per category with its parts' minutes summed ("Trip Outings · 1h 30m"); the bar's words, the key's lines (DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, until then)
+ *   liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveDayMinutes · liveHoursKeyWords · liveHoursBarWords   the day's title — an average day's hours to the nearest hour and the typed post's tail ("8 hours. Intentionally spent."); its minutes, every type's summed; a key line, a TYPE and its minutes a day ("Tide walk · 1h 30m"); the bar's words, the key's lines (ACCTYPE-01, 2026-12-08: by account and TYPE, from the reader's hours; liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords, one line per category, until then — DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, before that)
  *   liveRowLabel · liveRowWhenWords · liveWordLines · liveWordItemOf   a day row's label and its when-line; a row's own words as typed, its WHY, NOTES and WHAT, and a recorded item of a day in them: its TYPE, its name, its clock, its state (MYWORDS-01, 2026-12-08; a day's chip, liveChipWords — a place marked went, under its part of the day — DAYS-03, 2026-12-07, until then)
  *                                    DAYS-03 (2026-12-07): a day row's card until then — its name, its state and its foot (liveRowNameWords · liveRowStateWords · liveRowFootWords), with a tag's link and a place's map link (liveTagHref · liveMapHref); they went with the cards
  *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
- *   liveCostWords · livePartCostWords · liveTotalWords · liveShareWords   the two costs cards
+ *   liveLedgerWords · LIVE_NO_AMOUNT_MARK · liveSpentOfWords · liveShareWords   the two costs cards — the ledger, each account and each TYPE with its budget and its actual, a dash where none, then the whole stop's; the budget by category, by account (ACCTYPE-01, 2026-12-08; liveCostWords · livePartCostWords · liveTotalWords, the cost rows, the day's parts and the total, until then)
  *   liveStopsAround(typed, stops, at)   the stop before and the stop after: the typed log's last before the first live stop
  *   liveReadWords(readAt)            "Read from my trip sheet Mar 2, 2027. It updates by itself as I fill the sheet in."
  *   liveMetadataWords(stop)          the browser title and the description
  */
 
-import type { LiveDayItem, LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
+import type { LiveDayItem, LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopHours, LiveStopHoursType, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
-import { LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here
+import { LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here · ACCTYPE-01 (2026-12-08): the front door card's two heads and its whole stop's label, the ledger's
 import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
-import { JOIN, JOURNAL_INTRO, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
+import { JOIN, JOURNAL_INTRO, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
@@ -114,26 +114,8 @@ export function liveStateWords(stop: Pick<LiveStop, 'state' | 'filled' | 'takes'
 // both pages. The live page's own list stood on this line until then (LIVE_TILE_LABELS: Duration · Places · Budget · Budget / day), and with it the
 // Places figure's note (placesNoteWords — nothing else read it).
 
-const placesUnit = (n: number): string => (n === 1 ? 'place' : 'places');
-const bookingsUnit = (n: number): string => (n === 1 ? 'booking' : 'bookings');
-
-/** "8 places" · "1 place". */
-const placesWords = (n: number): string => `${n} ${placesUnit(n)}`;
-
-/** "spent $15.27 so far" — a part's and a cost's. */
-const spentSoFarWords = (cents: number): string => `spent ${functionalMoneyWords(cents)} so far`;
-
-/** The total's note in the costs card (the Budget figure's too, until BLOG-FORMAT-01): "8 places + 2 bookings" (a side of none left out), what is spent so far, and how many rows hold no budget. Null when there is nothing to say. */
-function budgetNoteWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCents' | 'budgetCents' | 'noBudget'>): string | null {
-  const sides: string[] = [];
-  if (stop.places > 0) sides.push(placesWords(stop.places));
-  if (stop.costRows > 0) sides.push(`${stop.costRows} ${bookingsUnit(stop.costRows)}`);
-  const parts: string[] = [];
-  if (sides.length > 0) parts.push(sides.join(' + '));
-  if (stop.spentCents !== null) parts.push(`spent so far ${functionalMoneyWords(stop.spentCents)}`);
-  if (stop.budgetCents !== null && stop.noBudget > 0) parts.push(`${stop.noBudget} with no budget`);
-  return parts.length === 0 ? null : parts.join(JOIN);
-}
+// ACCTYPE-01 (2026-12-08): placesUnit, bookingsUnit, placesWords, spentSoFarWords and budgetNoteWords stood here — the old costs card's words (a part's line, its total's
+// note, a share row's spent line); nothing else read them, and they went with it.
 
 /** What a figure's cents are, in words (BLOG-FORMAT-01, 2026-12-05) — a figure's note opens with its word. BLOG-LIVE-01b (Alex, 2026-12-06): the words moved to src/lib/wasHereWords.ts LIVE_FIGURE_SAID_WORDS, typed once there and keyed by the three words, so a live stop's card on the front door reads them too; its 'Budget' is LIVE_BUDGET_LABEL, the word a day row's foot said its budget with (BUDGET_WORD, here, until then; DAYS-03, 2026-12-07: the foot is gone). They are read here through SAID_WORDS, whose type the build's type pass holds: the words' keys equal to the reader's LiveStopFigureSaid, both ways. */
 type SameKeys<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -204,18 +186,22 @@ export function liveHoursWords(minutes: number): string {
   return words.join(' ');
 }
 
+/** ACCTYPE-01 (2026-12-08): an average day's minutes as the day's title says them — to the nearest whole hour, half up (rateCents, the one half-up division); under 30 minutes, the minutes themselves. */
+const titleMinutes = (minutes: number): number => (minutes < 30 ? minutes : rateCents(minutes, 60) * 60);
+
 /**
- * One section's words — asked for a section that is drawn. The day's heading has two states (DAYBAR-01, 2026-12-07): when the parts hold minutes, their
- * sum and the typed post's tail ("12 hours 30 minutes. Intentionally spent."); when they hold none, the count of the parts in words
- * ("Four things a day."), as it was until then — and a stop with no part has no such heading: asked all the same, it is refused by
- * name (liveCountWords). Neither state stands in for the other.
+ * One section's words — asked for a section that is drawn. The day's heading has two states (DAYBAR-01, 2026-12-07): when the day's hours hold minutes —
+ * ACCTYPE-01 (2026-12-08): an average day's, every type's minutes a day summed (liveDayMinutes of stop.hours) — those minutes to the nearest whole hour,
+ * half up, or under 30 minutes the minutes themselves, and the typed post's tail ("8 hours. Intentionally spent."; the parts' minutes summed, unrounded,
+ * until then); when they hold none, the count of the parts in words ("Four things a day."), as it was — and a stop with no part has no such heading:
+ * asked all the same, it is refused by name (liveCountWords). Neither state stands in for the other.
  */
-export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'parts' | 'state'>): LiveSectionWords {
+export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'parts' | 'hours' | 'state'>): LiveSectionWords {
   switch (key) {
     case 'routine': {
-      const minutes = stop.parts.reduce((sum, part) => sum + part.minutes, 0);
+      const minutes = liveDayMinutes(stop.hours);
       const things = stop.parts.length;
-      const title = minutes > 0 ? `${liveHoursWords(minutes)}. ${LIVE_ROUTINE_TITLE_TAIL}` : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
+      const title = minutes > 0 ? `${liveHoursWords(titleMinutes(minutes))}. ${LIVE_ROUTINE_TITLE_TAIL}` : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
       return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title, intro: ROUTINE_INTRO };
     }
     case 'picks': return { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' };
@@ -284,34 +270,22 @@ const withSpan = (label: string, start: string | null, end: string | null): stri
   return span === null ? label : `${label}${JOIN}${span}`;
 };
 
-/** A line of the day's key (DAYBAR-01, 2026-12-07): a category, and the minutes of the parts that hold it, summed. */
-export interface LiveRoutineKeyLine {
-  category: string;
-  minutes: number;
+// DAYBAR-01 (Alex, 2026-12-07) — ACCTYPE-01 (2026-12-08): LiveRoutineKeyLine, liveRoutineKey, liveRoutineKeyWords and liveRoutineBarWords stood here — the day's key, one
+// line per category with its parts' minutes summed, and the bar's words; they went when the reader worked the day out by account and TYPE (src/lib/liveStops.ts hours).
+
+/** ACCTYPE-01 (2026-12-08): an average day's minutes — every type's minutes a day, of every account, summed (src/lib/liveStops.ts hours). */
+export function liveDayMinutes(hours: readonly Pick<LiveStopHours, 'types'>[]): number {
+  return hours.reduce((sum, account) => sum + account.types.reduce((within, type) => within + type.minutes, 0), 0);
 }
 
-/**
- * The day's key (DAYBAR-01, 2026-12-07): each category once, in the order the parts first hold it, with the minutes of its parts summed — `categories`
- * is the stop's, one per part, in the parts' order (src/lib/liveStops.ts livePartCategories). A part with no minutes adds nothing,
- * and a category whose parts hold no minutes is not keyed. Pure; a list of categories that is not one per part is refused by name.
- * One line per part — livePartKeyWords, its label and its hours — until then.
- */
-export function liveRoutineKey(parts: readonly Pick<LiveStopPart, 'minutes'>[], categories: readonly string[]): LiveRoutineKeyLine[] {
-  if (categories.length !== parts.length) throw new LiveStopWordsError(`liveRoutineKey: ${categories.length} categories for ${parts.length} parts, where one per part is asked`);
-  const order = [...new Set(categories)];
-  return order
-    .map((category) => ({ category, minutes: parts.reduce((sum, part, at) => (categories[at] === category ? sum + part.minutes : sum), 0) }))
-    .filter((line) => line.minutes > 0);
+/** ACCTYPE-01 (2026-12-08): a line of the day's key — a TYPE, JOIN, its minutes a day as the activity cards write them: "Tide walk · 1h 30m". */
+export function liveHoursKeyWords(type: Pick<LiveStopHoursType, 'kind' | 'minutes'>): string {
+  return `${type.kind}${JOIN}${minutesText(type.minutes)}`;
 }
 
-/** A key line's words (DAYBAR-01, 2026-12-07): its category, JOIN, its hours as the activity cards write them — "Trip Outings · 1h 30m". */
-export function liveRoutineKeyWords(line: LiveRoutineKeyLine): string {
-  return `${line.category}${JOIN}${minutesText(line.minutes)}`;
-}
-
-/** The day's bar, for a screen reader: the key's lines (DAYBAR-01, 2026-12-07: the parts' key lines until then). */
-export function liveRoutineBarWords(key: readonly LiveRoutineKeyLine[]): string {
-  return key.map(liveRoutineKeyWords).join(PLACE_JOIN);
+/** ACCTYPE-01 (2026-12-08): the day's bar, for a screen reader — every key line, in the bar's order (every account's types in turn), joined by PLACE_JOIN. */
+export function liveHoursBarWords(hours: readonly Pick<LiveStopHours, 'types'>[]): string {
+  return hours.flatMap((account) => account.types.map(liveHoursKeyWords)).join(PLACE_JOIN);
 }
 
 // ── A DAY ROW ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -390,28 +364,51 @@ export function liveWeekWords(week: LiveStopWeek): string {
 
 // ── THE COSTS ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export const LIVE_BOOKED_LABEL = 'Booked for the whole stay';
-export const LIVE_EVERY_DAY_LABEL = 'Every day';
-export const LIVE_TOTAL_LABEL = 'Budget for the whole stop';
+// ACCTYPE-01 (2026-12-08): LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL and LIVE_TOTAL_LABEL stood here, with BOOKED_VIA, BOOKED_VIA_AFTER and TIMES and the shape LiveCostWords — the
+// old costs card's labels, a cost row's detail words and a line's shape; they went when the ledger, by account and TYPE, took that card.
 export const LIVE_SHARE_LABEL = 'Budget by category';
 export const LIVE_SHARE_UNIT = 'a day, on average';
 export const LIVE_REST_TEXT = 'Every number is a budget, not a bill. What I really spend shows up here after I’ve been.';
-const BOOKED_VIA = 'Booked via';
-const BOOKED_VIA_AFTER = 'booked via';
-const TIMES = ' × ';
 
-/** One line of a costs card: its name, its detail (null where there is none) and its amount — `figure` false where the amount is words. */
-export interface LiveCostWords {
+/**
+ * ACCTYPE-01 (2026-12-08): an amount a ledger line does not hold — never $0. An en dash: the page draws no long dash (this file's header), so the
+ * front door card's mark (src/lib/wasHereWords.ts NO_AMOUNT_MARK) is not drawn here.
+ */
+export const LIVE_NO_AMOUNT_MARK = '–';
+
+/** ACCTYPE-01 (2026-12-08): a line of the ledger — its name (a TYPE, or the whole stop's label), its budget and its actual: each its money words, or LIVE_NO_AMOUNT_MARK when its cents are null; `none` comes from the cents, never from the words. */
+export interface LiveLedgerLine {
   name: string;
-  detail: string | null;
-  amount: string;
-  figure: boolean;
+  budget: { text: string; none: boolean };
+  actual: { text: string; none: boolean };
+}
+
+/** An amount of a ledger line: its money words (functionalMoneyWords), or LIVE_NO_AMOUNT_MARK when its cents are null — `none` from the cents. */
+const ledgerAmountOf = (cents: number | null): { text: string; none: boolean } => (cents === null ? { text: LIVE_NO_AMOUNT_MARK, none: true } : { text: functionalMoneyWords(cents), none: false });
+
+/**
+ * ACCTYPE-01 (2026-12-08): THE LEDGER'S WORDS — its two heads (LIVE_COST_HEADS, the front door card's own, src/lib/wasHereWords.ts); each account
+ * of the ledger by its category, in the ledger's order, its lines its types' in theirs, each its kind, its budget and its actual; and the whole
+ * stop's line — LIVE_WHOLE_STOP_LABEL, the stop's budgetCents and spentCents. Every number is the reader's (src/lib/liveStops.ts ledger): nothing is
+ * added up here.
+ */
+export function liveLedgerWords(stop: Pick<LiveStop, 'ledger' | 'budgetCents' | 'spentCents'>): { heads: typeof LIVE_COST_HEADS; accounts: { category: string; lines: LiveLedgerLine[] }[]; whole: LiveLedgerLine } {
+  return {
+    heads: LIVE_COST_HEADS,
+    accounts: stop.ledger.map((account) => ({ category: account.category, lines: account.types.map((type) => ({ name: type.kind, budget: ledgerAmountOf(type.budgetCents), actual: ledgerAmountOf(type.actualCents) })) })),
+    whole: { name: LIVE_WHOLE_STOP_LABEL, budget: ledgerAmountOf(stop.budgetCents), actual: ledgerAmountOf(stop.spentCents) },
+  };
+}
+
+/** ACCTYPE-01 (2026-12-08): what an account spent of its budget — "spent $15.27 of $40.00 so far". */
+export function liveSpentOfWords(spentCents: number, budgetCents: number): string {
+  return `spent ${functionalMoneyWords(spentCents)} of ${functionalMoneyWords(budgetCents)} so far`;
 }
 
 /**
  * A COST ROW'S AMOUNT — ONE RULE (BLOG-FORMAT-01, Alex, 2026-12-05): what the row paid once it went with an amount; its budget until then; null when
- * it holds neither. `paid` says which the cents are. Typed ONCE, here, and read by the words of this file (liveCostWords, liveShareWords,
- * liveTileWords) and by the reader's four figures (src/lib/liveStops.ts fourOf). It stands HERE because the reader already imports a value from this
+ * it holds neither. `paid` says which the cents are. Typed ONCE, here, and read by the words of this file (liveTileWords, and liveRowPaidCents
+ * — ACCTYPE-01, 2026-12-08: liveCostWords and liveShareWords too until then) and by the reader's four figures (src/lib/liveStops.ts fourOf). It stands HERE because the reader already imports a value from this
  * file and this file imports only types back: typed in the reader, the words would have had to import a value from it — a cycle. Until then the rule
  * was this file's alone, in two places: paidOf (`row.went === WENT_WORD ? row.actualCents : null`) and, in liveCostWords, `paid !== null ? paid :
  * row.budgetCents`. Every amount those gave is what this gives.
@@ -432,69 +429,35 @@ export function liveCostName(cost: LiveStopCost): string {
   return cost.role === 'flight' ? STOP_COST_LABELS.flightIn : cost.role === 'stay' ? STOP_COST_LABELS.stay : cost.role === 'ground' ? STOP_COST_LABELS.moto : cost.row.kind;
 }
 
-/**
- * A cost row in "Booked for the whole stay": who was paid, its ITEMS, and on the stay alone its nights at their cost a night; its
- * amount the budget. Once it went with an amount: the amount paid, and the budget joined to its detail.
- */
-export function liveCostWords(cost: LiveStopCost): LiveCostWords {
-  const row = cost.row;
-  const parts: string[] = [];
-  if (row.vendor !== null && row.via !== null) parts.push(`${row.vendor}${JOIN}${BOOKED_VIA_AFTER} ${row.via}`);
-  else if (row.via !== null) parts.push(`${BOOKED_VIA} ${row.via}`);
-  else if (row.vendor !== null) parts.push(`${BOOKED_VIA} ${row.vendor}`);
-  if (row.items !== null) parts.push(row.items);
-  if (cost.role === 'stay' && row.covers !== null && row.dailyCostCents !== null) parts.push(`${nightsWords(row.covers.days)}${TIMES}${functionalMoneyWords(row.dailyCostCents)}`);
-  const amount = liveRowAmount(row);
-  if (amount !== null && amount.paid && row.budgetCents !== null) parts.push(`of ${functionalMoneyWords(row.budgetCents)} budget`);
-  return { name: liveCostName(cost), detail: parts.length === 0 ? null : parts.join(JOIN), amount: amount === null ? NOT_IN_LOG : functionalMoneyWords(amount.cents), figure: amount !== null };
-}
+// ACCTYPE-01 (2026-12-08): liveCostWords (a cost row's line), livePartCostWords (a part's) and liveTotalWords (the card's total) stood here — the old costs card's lines;
+// they went when the ledger, by account and TYPE, took that card (liveLedgerWords, above).
 
-/** A part in "Every day": how many at how much each ("9 × $10.00") or how many places, what is spent so far; its amount the part's budget. */
-export function livePartCostWords(part: Pick<LiveStopPart, 'label' | 'places' | 'eachCents' | 'spentCents' | 'budgetCents'>): LiveCostWords {
-  const parts: string[] = [part.eachCents === null ? placesWords(part.places) : `${part.places}${TIMES}${functionalMoneyWords(part.eachCents)}`];
-  if (part.spentCents !== null) parts.push(spentSoFarWords(part.spentCents));
-  return { name: part.label, detail: parts.join(JOIN), amount: part.budgetCents === null ? NOT_IN_LOG : functionalMoneyWords(part.budgetCents), figure: part.budgetCents !== null };
-}
-
-/** The card's total: its label, its note (budgetNoteWords) and the stop's budget. */
-export function liveTotalWords(stop: Pick<LiveStop, 'places' | 'costRows' | 'spentCents' | 'budgetCents' | 'noBudget'>): { label: string; note: string | null; amount: string } {
-  return { label: LIVE_TOTAL_LABEL, note: budgetNoteWords(stop), amount: stop.budgetCents === null ? NOT_IN_LOG : functionalMoneyWords(stop.budgetCents) };
-}
-
-/** One line of "Budget by category": where it stands among the cost rows or the parts, its name, its sum, its share a day, and the budget its bar grows by. */
+/** One line of "Budget by category" — ACCTYPE-01 (2026-12-08): an account of the ledger that holds a budget: its slot (src/lib/liveStops.ts LIVE_STOP_ACCOUNT_ORDER, its ink's place), its name (its category), its sum, what it spent of it, its share a day, and the budget its bar grows by. A cost row's or a part's, by where it stood among them (`from`, `at`), until then. */
 export interface LiveShareRow {
-  from: 'cost' | 'part';
-  at: number;
+  slot: number;
   name: string;
   sum: string;
-  /** BLOG-LIVE-01b (2026-12-06): what is spent of it so far, on a separate line, below the sum — null when nothing is; it stood in the sum, after JOIN, until then. */
+  /** BLOG-LIVE-01b (2026-12-06): what is spent of it so far, on a separate line, below the sum — null when nothing is; it stood in the sum, after JOIN, until then. ACCTYPE-01 (2026-12-08): "spent $15.27 of $40.00 so far" (liveSpentOfWords) — "spent $15.27 so far" until then. */
   spent: string | null;
   rate: string;
   budgetCents: number;
 }
 
 /**
- * "Budget by category": the budget a day, how it was spread, and a line for each cost row and each part that holds a budget — its
- * budget over the stay's days, and what is spent of it so far. Null where the stop has no budget a day. The foot — the rest —
- * stands only while the stop is coming up.
+ * "Budget by category": the budget a day, how it was spread, and — ACCTYPE-01 (2026-12-08) — a line for each account of the ledger that holds a budget:
+ * its budget over the stay's days, and what it spent of it, when it spent anything (a line for each cost row and each part that held a budget until then).
+ * Null where the stop has no budget a day. The foot — the rest — stands only while the stop is coming up.
  */
-export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCents' | 'nights' | 'costs' | 'parts' | 'state'>): {
+export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCents' | 'nights' | 'ledger' | 'state'>): {
   label: string; rate: string; unit: string; note: string; bar: string; rows: LiveShareRow[]; rest: { label: string; text: string } | null;
 } | null {
   if (stop.dayShareCents === null || stop.budgetCents === null) return null;
   const nights = stop.nights;
-  // BLOG-LIVE-01b (2026-12-06): the sum is the spread alone, and what is spent so far a separate line — joined after the sum by JOIN until then
-  const spentLineOf = (spentCents: number | null): string | null => (spentCents === null ? null : spentSoFarWords(spentCents));
-  const rows: LiveShareRow[] = [];
-  stop.costs.forEach((cost, at) => {
-    const budgetCents = cost.row.budgetCents;
-    if (budgetCents === null) return;
-    rows.push({ from: 'cost', at, name: liveCostName(cost), sum: spreadWords(budgetCents, nights, 'days'), spent: spentLineOf(liveRowPaidCents(cost.row)), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
-  });
-  stop.parts.forEach((part, at) => {
-    const budgetCents = part.budgetCents;
-    if (budgetCents === null) return;
-    rows.push({ from: 'part', at, name: part.label, sum: spreadWords(budgetCents, nights, 'days'), spent: spentLineOf(part.spentCents), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents });
+  // BLOG-LIVE-01b (2026-12-06): the sum is the spread alone, and what is spent a separate line — joined after the sum by JOIN until then
+  const rows: LiveShareRow[] = stop.ledger.flatMap((account) => {
+    const budgetCents = account.budgetCents;
+    if (budgetCents === null) return [];
+    return [{ slot: account.slot, name: account.category, sum: spreadWords(budgetCents, nights, 'days'), spent: account.spentCents === null ? null : liveSpentOfWords(account.spentCents, budgetCents), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents }];
   });
   return {
     label: LIVE_SHARE_LABEL,

@@ -148,9 +148,9 @@ test('R4 built as stopSummaryRead.ts is — its doc says so; one table through a
 
 // ── L · THE LOADER AND THE PAGE ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the loader: the key is live-stops-6, its note dated; the published days are read in the one Promise.all beside the live stops and the summaries, for the one owner; the answer gains `days`', () => {
+test('L1 the loader: the key is live-stops-7 (ACCTYPE-01, 2026-12-08; live-stops-6, DAYS-03’s, until then), its note dated; the published days are read in the one Promise.all beside the live stops and the summaries, for the one owner; the answer gains `days`', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-6';"), 1);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-7';"), 1); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("DAYS-03 (2026-12-07): 'live-stops-5' until the answer carried the owner's published days; an answer kept under that key holds none."), 'its note, dated');
   assert.ok(load.includes('  const [live, summaries, days] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId), readPublishedDays(prisma, ownerId)]);\n  return { ...live, summaries, days };'), 'the three reads, one owner id, one Promise.all');
@@ -320,20 +320,22 @@ test('V4 no card on the page — no row’s when-line or foot, and no tag (MYWOR
 
 /** The sixteen rules only the row cards wore, by how each began. */
 const GONE_RULES = ['.ts-live .ts-live-chips {', '.ts-live-stops {', '.ts-live-stop {', '.ts-live-stop:last-child {', '.ts-live-stop__when {', '.ts-live-stop__state {', '.ts-live-stop__state--went {', '.ts-live-stop__name {', '.ts-live-stop__why {', '.ts-live-stop__said {', '.ts-live-stop__said-label {', '.ts-live-stop__foot {', '.ts-live-stop__budget {', '.ts-live-stop__spent {', '.ts-live-stop__link {', '.ts-live-stop__link:hover {'];
-const TOTAL_RULE = '.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }';
+const TOTAL_RULE = '.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }'; // ACCTYPE-01 (2026-12-08): gone from the block — nothing wears it — and put back where it stood to hold the block against main's
+const SPENT_RULE = '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }'; // ACCTYPE-01 (2026-12-08): the block's first rule now
 
-test('S1 the rules only the cards wore are gone; every other line of the live block is main’s, byte for byte; its header is main’s, and closes on a dated DAYS-03 sentence that names them', () => {
+test('S1 the rules only the cards wore are gone; every other line of the live block is main’s, byte for byte (ACCTYPE-01, 2026-12-08: but the total’s margin, gone, and its eighteen rules after a day’s items’); its header is main’s, and closes on a dated DAYS-03 sentence that names them — ACCTYPE-01’s sentence after it, before its close', () => {
   const css = code(GLOBALS);
   assert.equal(GONE_RULES.length, 16);
   for (const rule of GONE_RULES) assert.equal(count(css, rule), 0, `gone: ${rule}`);
   assert.doesNotMatch(css, /\.ts-live-stops?\b|\.ts-live-stop__|\.ts-live-chips\b/, 'no rule names a card or the chips’ row');
   const lines = whole(GLOBALS).split('\n');
-  const first = lines.indexOf(TOTAL_RULE);
-  assert.ok(first > 0, 'the block’s first rule');
-  const kept = [...lines.slice(first, first + 20), ...lines.slice(first + 28, first + 34)]; // MYWORDS-01 (2026-12-08): around a day's items' eight, after the count — lines.slice(first, first + 26) until then
+  const first = lines.indexOf(SPENT_RULE); // ACCTYPE-01 (2026-12-08): lines.indexOf(TOTAL_RULE), the line above it, until then
+  assert.ok(first > 0 && lines.indexOf(TOTAL_RULE) === -1, 'the block’s first rule, the total’s margin gone');
+  const kept = [TOTAL_RULE, ...lines.slice(first, first + 19), ...lines.slice(first + 45, first + 51)]; // ACCTYPE-01 (2026-12-08): the total's margin put back where it stood, and around a day's items' eight and the eighteen after them — [...lines.slice(first, first + 20), ...lines.slice(first + 28, first + 34)] until then // MYWORDS-01 (2026-12-08): around a day's items' eight, after the count — lines.slice(first, first + 26) until then
   assert.deepEqual([kept.join('\n').length, sha256(kept.join('\n'))], [2791, 'f9632e58666c8b4e8f27006c639f85aa39a6db38d9d9582010ce29422d862c26'], 'main’s lines :243–:257, :262–:266, :267 and :269–:273, byte for byte');
-  assert.deepEqual(lines.slice(first + 20, first + 28).map((line) => line.slice(0, line.indexOf(' {'))), ['.ts-live .ts-live-words', '.ts-live .ts-live-words__item', '.ts-live .ts-live-words__item:first-child', '.ts-live .ts-live-words__head', '.ts-live .ts-live-words__name', '.ts-live .ts-live-words__when, .ts-live .ts-live-words__state', '.ts-live .ts-live-words__label', '.ts-live .ts-live-words__text'], 'MYWORDS-01’s eight, after the count');
-  assert.deepEqual([kept[25], lines[first + 34]], ['}', ''], 'to the block’s end'); // MYWORDS-01 (2026-12-08): lines[first + 26] until then
+  assert.deepEqual(lines.slice(first + 19, first + 27).map((line) => line.slice(0, line.indexOf(' {'))), ['.ts-live .ts-live-words', '.ts-live .ts-live-words__item', '.ts-live .ts-live-words__item:first-child', '.ts-live .ts-live-words__head', '.ts-live .ts-live-words__name', '.ts-live .ts-live-words__when, .ts-live .ts-live-words__state', '.ts-live .ts-live-words__label', '.ts-live .ts-live-words__text'], 'MYWORDS-01’s eight, after the count');
+  assert.deepEqual(lines.slice(first + 27, first + 45).map((line) => line.slice(0, line.indexOf(' {'))), ['.ts-live .ts-live-key__account', '.ts-live .ts-live-picks__account', '.ts-live .ts-live-ledger__row', '.ts-live .ts-live-ledger__row--head', '.ts-live .ts-live-ledger__col', '.ts-live .ts-live-ledger__col--budget', '.ts-live .ts-live-ledger__label', '.ts-live .ts-live-ledger__label--first', '.ts-live .ts-live-ledger__type', '.ts-live .ts-live-ledger__amount', '.ts-live .ts-live-ledger__amount--budget', '.ts-live .ts-live-ledger__amount--actual', '.ts-live .ts-live-ledger__amount--none', '.ts-live .ts-live-ledger__row--whole', '.ts-live .ts-live-ledger__row--whole .ts-live-ledger__type', '.ts-live .ts-live-split__row', '.ts-live .ts-live-split__dot', '.ts-live .ts-live-split__sum'], 'ACCTYPE-01’s eighteen, after them'); // ACCTYPE-01 (2026-12-08)
+  assert.deepEqual([kept[25], lines[first + 51]], ['}', ''], 'to the block’s end'); // ACCTYPE-01 (2026-12-08): lines[first + 34] until then // MYWORDS-01 (2026-12-08): lines[first + 26] until then
   const header = lines.slice(first - 15, first - 1);
   assert.deepEqual([header.join('\n').length, sha256(header.join('\n'))], [2211, '592ab76ba24b2502610821ec9c1133f86743886b20ae02669bbbc472e72e9542'], 'main’s header :218–:231, its close left for the next line');
   const note = lines[first - 1];
@@ -350,7 +352,7 @@ test('S2 the census holds over the pages, a day’s items among them (MYWORDS-01
   const css = code(GLOBALS);
   const port = css.slice(css.indexOf('.ts-post {'), css.indexOf('.ts-about {'));
   const portRuled = new Set([...port.matchAll(/\.(ts-post[\w-]*)/g)].map((m) => m[1]));
-  const block = css.slice(css.indexOf(TOTAL_RULE), css.indexOf('\nbody {', css.indexOf(TOTAL_RULE)));
+  const block = css.slice(css.indexOf(SPENT_RULE), css.indexOf('\nbody {', css.indexOf(SPENT_RULE))); // ACCTYPE-01 (2026-12-08): the block opens on the spent line — on TOTAL_RULE, gone, until then
   const liveRuled = new Set([...block.matchAll(/\.(ts-live[\w-]*)/g)].map((m) => m[1]));
   assert.ok(portRuled.size > 100 && liveRuled.size > 15, `the two lists were read (${portRuled.size}, ${liveRuled.size})`);
   assert.deepEqual([...worn].filter((cls) => !portRuled.has(cls) && !liveRuled.has(cls)).sort(), [], 'every class worn is ruled');

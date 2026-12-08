@@ -260,12 +260,12 @@ test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stan
   }
 });
 
-test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; SUMMARY-02’s dated sentence says FOCUS-01’s cards and their fold are gone, and DAYS-03’s, on the line after it, closes the header — MYWORDS-01’s sentence after it, on that line (2026-12-08) (DAYS-03, 2026-12-07 — SUMMARY-02’s closed it until then)', () => {
+test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; SUMMARY-02’s dated sentence says FOCUS-01’s cards and their fold are gone, and DAYS-03’s, on the line after it, closes the header — MYWORDS-01’s sentence after it, on that line (2026-12-08), and ACCTYPE-01’s after that, closing it (2026-12-08) (DAYS-03, 2026-12-07 — SUMMARY-02’s closed it until then)', () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then the header named FOCUS-01 and the two cards in one dated sentence, its last line
   const said = comments(GLOBALS);
   assert.equal(count(said, 'FOCUS-01 (Alex, 2026-12-06): and the stop\'s two cards under its day, The focus and The life'), 0, 'FOCUS-01’s sentence is gone');
   const gone = '(.ts-live-said-…), are gone.';
-  const close = 'a long word broken. */'; // MYWORDS-01 (2026-12-08): its sentence, on DAYS-03's line, closes the header — "and the link's hover. */", DAYS-03's, until then // DAYS-03 (2026-12-07): its sentence closes the header — '(.ts-live-said-…), are gone. */', SUMMARY-02's, until then
+  const close = 'names two of the port\'s classes. */'; // ACCTYPE-01 (2026-12-08): its sentence, on that line after MYWORDS-01's, closes the header — 'a long word broken. */', MYWORDS-01's, until then // MYWORDS-01 (2026-12-08): its sentence, on DAYS-03's line, closes the header — "and the link's hover. */", DAYS-03's, until then // DAYS-03 (2026-12-07): its sentence closes the header — '(.ts-live-said-…), are gone. */', SUMMARY-02's, until then
   const header = said.slice(said.indexOf("BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE"), said.indexOf(close) + close.length);
   assert.ok(header.includes('DAYNOTES-01') && header.includes('BLOG-LIVE-01b') && header.endsWith(close), 'the block’s header, to its close');
   const tail = header.slice(header.indexOf('SUMMARY-02 (Alex, 2026-12-06)')).split('\n');
