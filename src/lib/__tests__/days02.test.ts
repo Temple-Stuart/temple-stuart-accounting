@@ -458,17 +458,16 @@ test('C1 HubCalendar gains onPickDay, optional, beside fillRoom on its line — 
   assert.ok(launcher.includes('<HubCalendar />') && !launcher.includes('onPickDay'), 'the cockpit passes nothing');
 });
 
-test('C2 the page holds the picked day in React state — the viewer’s local date today, read on mount — passes onPickDay, and mounts the card right after the room, inside AppLayout; its doc says so', () => {
+test('C2 MYWORDS-01 (2026-12-08): the day card left the page — no picked day, no import of the card or of localToday, the grid alone in its room; its doc says so, and says what DAYS-02 did. Until then the page held the picked day in React state — the viewer’s local date today, read on mount — passed onPickDay, and mounted the card right after the room, inside AppLayout', () => {
   const page = code(PAGE);
   assert.ok(page.startsWith("'use client';"));
-  assert.match(page, /import CalendarDayStory from '@\/components\/hub\/CalendarDayStory';/);
-  assert.match(page, /import \{ localToday \} from '@\/lib\/localToday';/);
-  inOrder(page, ['const [picked, setPicked] = useState<string | null>(null);', 'useEffect(() => {', 'setPicked(localToday());', '}, []);'], 'today, on mount');
-  assert.match(page, /<AppLayout page wide>\s*<div data-calendar-room className="sm:h-\[calc\(100vh-4rem-1px\)\]">\s*<HubCalendar fillRoom onPickDay=\{setPicked\} onTimeSaved=\{bumpReads\} \/>\s*<\/div>\s*\{picked !== null && <CalendarDayStory day=\{picked\} reads=\{reads\} \/>\}\s*<\/AppLayout>/, 'right after the room, inside AppLayout'); // CAL-EDIT (2026-12-07): the grid hands the page onTimeSaved and the card takes the count — `onPickDay=\{setPicked\} \/>` and `day=\{picked\} \/>` until then
-  assert.equal(count(page, '<CalendarDayStory'), 1);
+  assert.doesNotMatch(page, /CalendarDayStory|localToday|useState|useEffect|onPickDay|setPicked/, 'no card, no picked day, no today read'); // MYWORDS-01 (2026-12-08): the two imports — /import CalendarDayStory from '@\/components\/hub\/CalendarDayStory';/ and /import \{ localToday \} from '@\/lib\/localToday';/ — and today on mount, inOrder(page, ['const [picked, setPicked] = useState<string | null>(null);', 'useEffect(() => {', 'setPicked(localToday());', '}, []);']), until then
+  assert.match(page, /<AppLayout page wide>\s*<div data-calendar-room className="sm:h-\[calc\(100vh-4rem-1px\)\]">\s*<HubCalendar fillRoom \/>\s*<\/div>\s*<\/AppLayout>/, 'the grid alone in its room'); // MYWORDS-01 (2026-12-08): `<HubCalendar fillRoom onPickDay=\{setPicked\} onTimeSaved=\{bumpReads\} \/>\s*<\/div>\s*\{picked !== null && <CalendarDayStory day=\{picked\} reads=\{reads\} \/>\}\s*<\/AppLayout>`, 'right after the room, inside AppLayout', until then // CAL-EDIT (2026-12-07): the grid hands the page onTimeSaved and the card takes the count — `onPickDay=\{setPicked\} \/>` and `day=\{picked\} \/>` until then
+  assert.equal(count(page, '<CalendarDayStory'), 0); // MYWORDS-01 (2026-12-08): 1 until then
   const notes = comments(PAGE);
-  assert.match(notes, /DAYS-02 \(Alex, 2026-12-07\) — THE DAY'S PARAGRAPH UNDER THE GRID\. PLAN-01 and\s*\n \* ONEOFF-01 ruled "the calendar authors nothing"; by the owner's ruling of\s*\n \* 2026-12-07 the day's paragraph is now written and published from under the\s*\n \* grid/);
-  assert.match(notes, /No calendar row is added, and the one-off law's checks\s*\n \* \(scripts\/assert-tool-registry\.ts, its section 1 from :3730\) stand unchanged\s*\n \* and pass\./);
+  assert.match(notes, /MYWORDS-01 \(Alex, 2026-12-08\) — THE DAY CARD LEFT\. The day's words are his\s*\n \* own, drawn on the stop page/); // MYWORDS-01 (2026-12-08): /DAYS-02 \(Alex, 2026-12-07\) — THE DAY'S PARAGRAPH UNDER THE GRID\. PLAN-01 and … grid/ until then
+  assert.match(notes, /Until then, DAYS-02 \(2026-12-07\): the day's paragraph was written and\s*\n \* published from under the grid/);
+  assert.match(notes, /No calendar row is added, and the one-off law's checks\s*\n \* \(scripts\/assert-tool-registry\.ts, its section 1 from :3730\) stand and pass\./); // MYWORDS-01 (2026-12-08): '… stand unchanged\s*\n \* and pass\.' until then
 });
 
 test('C3 the card reads no clock, speaks to /api/operations/stop-days alone, imports none of the days’ server words, and nothing on the calendar stores a thing in the browser', () => {

@@ -87,7 +87,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'a swim before the ferry, tea after it, every day' };
 const BOTH: PublishedSummary = { why: null, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary`, handed by each test — the stop alone until then
 /** The element that opens at `at`, whole: its tag counted open and shut to its own close. */
 const elementAt = (html: string, at: number, tag: string): string => {
   let depth = 0;
@@ -127,12 +127,13 @@ test('F1 The focus and The life are the stop’s published summaries, focus firs
   assert.deepEqual(['liveSaidCards', 'LIVE_SAID_SHOWN', 'liveSaidMoreWords'].filter((name) => name in LIVE_WORDS), [], 'liveSaidCards, LIVE_SAID_SHOWN and liveSaidMoreWords are gone from the live words');
 });
 
-test('F2 no cost row’s notes: a cost row whose record holds notes and a what reaches no card and no line of the page — and on a stop where only the cost rows hold them and nothing is published, no card at all', async () => {
+test('F2 no cost row’s notes on a card: a cost row whose record holds notes and a what reaches neither card — MYWORDS-01 (2026-12-08): its lines are drawn on its day, the stay’s; no line of the page until then — and on a stop where only the cost rows hold them and nothing is published, no card at all', async () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then it held that liveSaidCards gathered day rows alone, so no entry came of a cost row
   const stop = onlyStop(await SAID);
   assert.deepEqual(stop.costs.filter((cost) => cost.row.notes !== null || cost.row.what !== null).map((cost) => [cost.role, cost.row.notes, cost.row.what]).sort(), [['flight', COST_SAID[0], COST_SAID[1]], ['stay', COST_SAID[2], COST_SAID[3]]], 'the cost rows hold them');
   const page = pageOf(await SAID, BOTH);
-  for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `${said.split(' ')[0]}: nowhere on the page, the cards drawn`);
+  for (const key of ['focus', 'life'] as const) for (const said of COST_SAID) assert.ok(!cardOf(page, key).includes(said), `${key}: holds no cost row’s “${said}”`);
+  assert.deepEqual(COST_SAID.map((said) => count(page, said)), [0, 0, 1, 1], 'on the page, the stay’s two once each, on its day; the flight in lands on no day of the stop, and its two are nowhere'); // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `…: nowhere on the page, the cards drawn`) until then
   const costOnly = onlyStop(await COST_ONLY);
   assert.ok(costOnly.costs.some((cost) => cost.row.notes !== null), 'a cost row there holds notes');
   assert.equal(count(pageOf(await COST_ONLY, NOTHING), 'data-live-summary='), 0, 'nothing published: no card drawn');
@@ -219,11 +220,11 @@ test('P4 text that looks like markup is drawn as text — the published title an
   assert.ok(view.includes('<p className="ts-post-card__title">{card.words.title}</p><p className="ts-post-card__text">{card.words.text}</p>'), 'its title and its text, text children');
 });
 
-test('P5 a cost row’s notes and what appear nowhere in the page; nor do a day row’s — DAYS-03 (2026-12-07): their day cards are gone (on its day card alone, once each, until then)', async () => {
+test('P5 MYWORDS-01 (2026-12-08): a row’s notes and what are drawn once each, on its day — a day row’s and the stay’s; the flight’s, landing on no day of the stop, nowhere. DAYS-03 (2026-12-07) until then: a cost row’s nowhere in the page, nor a day row’s, their day cards gone (on its day card alone, once each, until DAYS-03)', async () => {
   // SUMMARY-02 (2026-12-06): re-pointed — a day row's what was drawn twice, on its day card and in The focus, until then
   const page = pageOf(await SAID, BOTH);
-  for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `${said.split(' ')[0]}: nowhere in the page`);
-  for (const said of ['sketched the  pier', 'mapped the cove', 'cold but clear', 'try again on Friday']) assert.equal(count(page, said), 0, `${said}: drawn nowhere`); // DAYS-03 (2026-12-07): 1 — `drawn once, on its day card` — until then
+  assert.deepEqual(COST_SAID.map((said) => count(page, said)), [0, 0, 1, 1], 'the stay’s, once each; the flight’s, nowhere'); // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `…: nowhere in the page`) until then
+  for (const said of ['sketched the  pier', 'mapped the cove', 'cold but clear', 'try again on Friday']) assert.equal(count(page, said), 1, `${said}: drawn once, on its day`); // MYWORDS-01 (2026-12-08): 0 — `drawn nowhere` — until then // DAYS-03 (2026-12-07): 1 — `drawn once, on its day card` — until then
 });
 
 // ── C · THE LOOK AND THE WORDS ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -259,12 +260,12 @@ test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stan
   }
 });
 
-test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; SUMMARY-02’s dated sentence says FOCUS-01’s cards and their fold are gone, and DAYS-03’s, on the line after it, closes the header (DAYS-03, 2026-12-07 — SUMMARY-02’s closed it until then)', () => {
+test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; SUMMARY-02’s dated sentence says FOCUS-01’s cards and their fold are gone, and DAYS-03’s, on the line after it, closes the header — MYWORDS-01’s sentence after it, on that line (2026-12-08) (DAYS-03, 2026-12-07 — SUMMARY-02’s closed it until then)', () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then the header named FOCUS-01 and the two cards in one dated sentence, its last line
   const said = comments(GLOBALS);
   assert.equal(count(said, 'FOCUS-01 (Alex, 2026-12-06): and the stop\'s two cards under its day, The focus and The life'), 0, 'FOCUS-01’s sentence is gone');
   const gone = '(.ts-live-said-…), are gone.';
-  const close = "and the link's hover. */"; // DAYS-03 (2026-12-07): its sentence closes the header — '(.ts-live-said-…), are gone. */', SUMMARY-02's, until then
+  const close = 'a long word broken. */'; // MYWORDS-01 (2026-12-08): its sentence, on DAYS-03's line, closes the header — "and the link's hover. */", DAYS-03's, until then // DAYS-03 (2026-12-07): its sentence closes the header — '(.ts-live-said-…), are gone. */', SUMMARY-02's, until then
   const header = said.slice(said.indexOf("BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE"), said.indexOf(close) + close.length);
   assert.ok(header.includes('DAYNOTES-01') && header.includes('BLOG-LIVE-01b') && header.endsWith(close), 'the block’s header, to its close');
   const tail = header.slice(header.indexOf('SUMMARY-02 (Alex, 2026-12-06)')).split('\n');
@@ -293,7 +294,7 @@ test('C4 liveSaidCards is gone — no file under src names it; the cards are rea
   const stop: LiveStop = onlyStop(answer);
   const summary: PublishedSummary = { why: 'a made-up why', focus: { ...FOCUS }, life: { ...LIFE } };
   const before = JSON.stringify([stop, summary]);
-  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
+  renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
   assert.equal(JSON.stringify([stop, summary]), before, 'nothing of the stop or the summary is changed');
   const view = code(VIEW);
   const at = view.indexOf('const summaryCards = ');

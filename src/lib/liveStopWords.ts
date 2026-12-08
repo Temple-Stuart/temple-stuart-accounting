@@ -20,7 +20,7 @@
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
  *   liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords   the day's title — its hours and the typed post's tail ("12 hours 30 minutes. Intentionally spent."); its key, one line per category with its parts' minutes summed ("Trip Outings · 1h 30m"); the bar's words, the key's lines (DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, until then)
- *   liveRowLabel · liveRowWhenWords · liveChipWords   a day row's label and its when-line; a day's chip — a place marked went, under its part of the day (DAYS-03, 2026-12-07)
+ *   liveRowLabel · liveRowWhenWords · liveWordLines · liveWordItemOf   a day row's label and its when-line; a row's own words as typed, its WHY, NOTES and WHAT, and a recorded item of a day in them: its TYPE, its name, its clock, its state (MYWORDS-01, 2026-12-08; a day's chip, liveChipWords — a place marked went, under its part of the day — DAYS-03, 2026-12-07, until then)
  *                                    DAYS-03 (2026-12-07): a day row's card until then — its name, its state and its foot (liveRowNameWords · liveRowStateWords · liveRowFootWords), with a tag's link and a place's map link (liveTagHref · liveMapHref); they went with the cards
  *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
  *   liveCostWords · livePartCostWords · liveTotalWords · liveShareWords   the two costs cards
@@ -29,7 +29,7 @@
  *   liveMetadataWords(stop)          the browser title and the description
  */
 
-import type { LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
+import type { LiveDayItem, LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopPart, LiveStopPlace, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
 import { LIVE_FIGURE_SAID_WORDS, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here
@@ -38,7 +38,7 @@ import { JOIN, JOURNAL_INTRO, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LAB
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
-import { WENT_WORD } from './operations/ledger'; // DAYS-03 (2026-12-07): the went word alone — ledgerStarsWords and underOverWords (a card's state and foot), stopRecord's SKIPPED_WORD (its name line) and planVendor's instagramTagWords (its tag) were the row cards' and left with them
+import { WENT_WORD } from './operations/ledger'; import { SKIPPED_WORD } from './operations/stopRecord'; import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from './hub/timeBox'; // MYWORDS-01 (2026-12-08): stopRecord's SKIPPED_WORD again, a recorded item's state, and the calendar Time box's two labels, a row's NOTES and WHAT — DAYS-03 (2026-12-07): the went word alone — ledgerStarsWords and underOverWords (a card's state and foot), stopRecord's SKIPPED_WORD (its name line) and planVendor's instagramTagWords (its tag) were the row cards' and left with them
 import { minutesText } from './activities/products'; // DAYBAR-01 (2026-12-07): a key line's hours — "9h" · "1h 30m" · "45m" — the activity cards' own, which the browser already loads
 
 export class LiveStopWordsError extends Error {
@@ -369,19 +369,19 @@ export const LIVE_DAYS_NOTHING_RECORDED = 'Nothing recorded yet';
 /** The week title box's name for a screen reader: its week's words, then "title" — "Week 1 · Mar 4–10, 2027: title". */
 export const liveWeekTitleBoxWords = (words: string): string => `${words}: title`;
 
-/** He went: the row's WENT is the sheet's own word for it. */
-export const liveRowWent = (row: Pick<LiveStopRow, 'went'>): boolean => row.went === WENT_WORD;
-
-/**
- * A day's chip (DAYS-03, 2026-12-07): a place marked went — a day row that holds a vendor and whose WENT is the sheet's went word
- * (liveRowWent) — under its part of the day's label (LiveStopPart.label, the word the places section heads its places with), then
- * its vendor. Every other row — planned, skipped, not recorded, or with no vendor — gives none. `part` is the row's own part, which
- * the view finds (src/lib/liveStops.ts livePartOf over the stop's parts). The row's label and its vendor, for every row that held a
- * vendor, until then.
- */
-export function liveChipWords(row: Pick<LiveStopRow, 'went' | 'vendor'>, part: Pick<LiveStopPart, 'label'>): { kind: string; value: string } | null {
-  return row.vendor !== null && liveRowWent(row) ? { kind: part.label, value: row.vendor } : null;
-}
+/** MYWORDS-01 (Alex, 2026-12-08): the labels a recorded row's own words are drawn under on its day — WHY's typed here, once; NOTES' and WHAT's the calendar Time box's own (src/lib/hub/timeBox.ts), never typed again. */
+export const LIVE_WHY_LABEL = 'Why I picked it';
+export const LIVE_NOTES_LABEL = TIME_NOTES_LABEL;
+export const LIVE_WHAT_LABEL = TIME_WHAT_LABEL;
+/** A line of a row's own words (MYWORDS-01): which of the three it is, its label, and its text exactly as the row holds it. */
+export interface LiveWordLine { key: 'why' | 'notes' | 'what'; label: string; text: string }
+const typedLine = (key: LiveWordLine['key'], label: string, text: string | null): LiveWordLine[] => (text !== null && /\S/.test(text) ? [{ key, label, text }] : []);
+/** A row's own words, as typed (MYWORDS-01): its WHY, then its NOTES, then its WHAT — each only when its text holds a character that is not white space, and that text exactly as held: nothing trimmed, cut or joined. */
+export const liveWordLines = (row: Pick<LiveStopRow, 'why' | 'notes' | 'what'>): LiveWordLine[] => [...typedLine('why', LIVE_WHY_LABEL, row.why), ...typedLine('notes', LIVE_NOTES_LABEL, row.notes), ...typedLine('what', LIVE_WHAT_LABEL, row.what)];
+/** An item of a day in its own words (MYWORDS-01): its TYPE, its name, its clock in words, its state and its lines. */
+export interface LiveWordItem { kind: string; name: string; when: string | null; state: string | null; lines: LiveWordLine[] }
+/** A recorded item of a day (src/lib/liveStops.ts liveDayItemsOf) in its own words (MYWORDS-01): its TYPE, a day row's and a cost row's alike; its vendor, else its label; its clock — a flight's landing, any other row's start (liveSpanWords); the skipped word on a skipped row; its lines. A day's chip until then (DAYS-03: liveChipWords, a place marked went — liveRowWent — under its part's label). */
+export const liveWordItemOf = (item: LiveDayItem): LiveWordItem => ({ kind: item.row.kind, name: item.row.vendor === null ? liveRowLabel(item.row) : item.row.vendor, when: item.cost?.role === 'flight' ? liveSpanWords(null, item.row.end) : liveSpanWords(item.row.start, null), state: item.row.went === SKIPPED_WORD ? SKIPPED_WORD : null, lines: liveWordLines(item.row) });
 
 /** A week's line: "Week 1", JOIN, its span of days. */
 export function liveWeekWords(week: LiveStopWeek): string {

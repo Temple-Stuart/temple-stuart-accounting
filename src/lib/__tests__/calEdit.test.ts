@@ -527,11 +527,12 @@ const answerFor = (day: string): DayAnswer => ({ stop: 'live-made-up-1', place: 
 const D1 = '2027-03-04';
 const D2 = '2027-03-05';
 
-test('R8-1 the page keeps a count, `reads`, bumped by onTimeSaved and handed to the day card; its header says so', () => {
+test('R8-1 MYWORDS-01 (2026-12-08): the page keeps no count — the day card left, and `reads` and onTimeSaved with it; its header says what it kept until then. Until then the page kept a count, `reads`, bumped by onTimeSaved and handed to the day card', () => {
   const page = code(PAGE);
-  inOrder(page, ['const [reads, setReads] = useState(0);', 'const bumpReads = (): void => setReads((n) => n + 1);', '<HubCalendar fillRoom onPickDay={setPicked} onTimeSaved={bumpReads} />', '{picked !== null && <CalendarDayStory day={picked} reads={reads} />}'], 'the page');
-  assert.match(comments(PAGE), /CAL-EDIT \(2026-12-07\): the page keeps a count, `reads`, in React state —\n \* bumped whenever a Time row is written from its calendar panel/);
-  assert.doesNotMatch(page, /localStorage|sessionStorage|document\.cookie/, 'React state alone');
+  assert.equal(count(page, '<HubCalendar fillRoom />'), 1, 'the grid, its one display prop'); // MYWORDS-01 (2026-12-08): inOrder(page, ['const [reads, setReads] = useState(0);', 'const bumpReads = (): void => setReads((n) => n + 1);', '<HubCalendar fillRoom onPickDay={setPicked} onTimeSaved={bumpReads} />', '{picked !== null && <CalendarDayStory day={picked} reads={reads} />}'], 'the page') until then
+  assert.doesNotMatch(page, /\breads\b|bumpReads|onTimeSaved|CalendarDayStory|useState/, 'no count, no callback, no day card');
+  assert.match(comments(PAGE), /CAL-EDIT \(2026-12-07\): a count, `reads`, bumped whenever a\n \* Time row was written from its calendar panel \(HubCalendar's onTimeSaved\),/); // MYWORDS-01 (2026-12-08): said as what it was — /CAL-EDIT \(2026-12-07\): the page keeps a count, `reads`, in React state —\n \* bumped whenever a Time row is written from its calendar panel/ until then
+  assert.doesNotMatch(page, /localStorage|sessionStorage|document\.cookie/, 'nothing stored');
 });
 
 test('R8-2 againOf: a read of the day the card draws, while it draws it, replaces only what the read draws — the boxes, the request out and the said line kept; another day, or a card not drawing the day, takes the read', () => {

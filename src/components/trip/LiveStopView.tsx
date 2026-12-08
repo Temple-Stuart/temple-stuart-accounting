@@ -14,8 +14,8 @@
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
  *     row holds a vendor;
  *   · what it costs — the bookings and the day's parts, the total; and the budget by category, not drawn when there is no budget a day;
- *   · the days (LiveStopJournal.tsx) — DAYS-03 (2026-12-07): in the typed post's own words and entry markup, opening on the newest day whose paragraph is published (on liveOpenDay's day while none is): a day's name and its place among the days, its week's line and its published title, its published paragraph, and its chips — the places marked went, each under its part of the day, and (DAYCOST-01, 2026-12-07) the cost rows that went, each on the one day it happens, under the page's own cost word, all in clock order (src/lib/liveStops.ts liveDayItemsOf);
- *     a published word for a date or a week the stop does not hold is not drawn. Until then each day's rows as cards in clock order: the kind and its hours, the place, the WHY, how it went and what got done (DAYNOTES-01), its budget, its tag, a map link;
+ *   · the days (LiveStopJournal.tsx) — MYWORDS-01 (Alex, 2026-12-08): in the typed post's own words and entry markup, opening on the newest day that holds a recorded item (on liveOpenDay's day while none does): a day's name and its place among the days, its week's line, and its items — each row of the day that holds a record, went or skipped, a day row or (DAYCOST-01, 2026-12-07) a cost row on the one day it happens, in clock order (src/lib/liveStops.ts liveDayItemsOf): its TYPE, its name, its clock, the skipped word on a skipped one, and its own words as typed, its WHY, NOTES and WHAT under their labels (src/lib/liveStopWords.ts liveWordItemOf);
+ *     DAYS-03 (2026-12-07) until then: opening on the newest day whose paragraph was published, the week's published title, the day's published paragraph, and its chips, the places and the cost rows marked went. Until DAYS-03 each day's rows as cards in clock order: the kind and its hours, the place, the WHY, how it went and what got done (DAYNOTES-01), its budget, its tag, a map link;
  *   · the stop before and the stop after, the band, and the line that says when the sheet was read.
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
  * drawn; a tab whose section is not drawn is not drawn. Nothing is drawn empty.
@@ -24,19 +24,19 @@
  * components keep the one hook they carry, data-trip-post-section, on a section and on the tabs (Alex's answer in the session,
  * 2026-12-05: both stay exactly as they are); this file types no data-trip-post attribute of its own.
  *
- * PURE and server-safe: props in, markup out — the published summaries are a prop (the page's, from the one loader), and so are the published days (DAYS-03, 2026-12-07); the panel
- * asks for its own, after mount. No clock — the day the days open on is the newest published one's, or read from the instant the sheet was read. Every
+ * PURE and server-safe: props in, markup out — the published summaries are a prop (the page's, from the one loader); the published days were one too (DAYS-03, 2026-12-07) until MYWORDS-01 (2026-12-08), and nothing draws them now; the panel
+ * asks for its own, after mount. No clock — the day the days open on is the newest one that holds a recorded item (the newest published one's until MYWORDS-01), or read from the instant the sheet was read. Every
  * word is read from src/lib/liveStopWords.ts or the trip post's own leaves: none is typed here. The page adds nothing up: every
  * figure is the reader's.
  */
 
-import type { PublishedDays } from '@/lib/stopDaysRead'; // DAYS-03 (2026-12-07): the stop's published days; react's ReactNode, the row cards' alone, on this line until then
+// MYWORDS-01 (2026-12-08): PublishedDays (src/lib/stopDaysRead.ts), the stop's published days, was imported on this line until then; DAYS-03 (2026-12-07): react's ReactNode, the row cards' alone, until then
 import type { WasHereImage } from '@/lib/wasHere';
-import { liveDayItemsOf, liveJournalOpenDay, livePartCategories, livePartOf, type LiveStop } from '@/lib/liveStops';
+import { liveDayItemsOf, liveJournalOpenDay, livePartCategories, livePartOf, liveRowFilled, type LiveStop } from '@/lib/liveStops';
 import {
-  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveChipWords, liveCostName, liveCostWords, liveDatesWords, livePartCostWords, livePlaceLine, liveReadDay,
+  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveCostWords, liveDatesWords, livePartCostWords, livePlaceLine, liveReadDay,
   liveReadWords, liveRoutineBarWords, liveRoutineKey, liveRoutineKeyWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
-  liveTitleWords, liveTotalWords, liveWeekWords, type LiveSectionKey, type LiveShareRow,
+  liveTitleWords, liveTotalWords, liveWeekWords, liveWordItemOf, type LiveSectionKey, type LiveShareRow,
 } from '@/lib/liveStopWords';
 import type { PublishedSummary } from '@/lib/stopSummaryRead';
 import { dateWords, weekdayWords } from '@/lib/experienceWords';
@@ -65,7 +65,7 @@ const SECTION_HOOKS: Readonly<Record<LiveSectionKey, string>> = { routine: 'rout
 
 // DAYS-03 (2026-12-07): OUT, a link out of the page (a new tab, nothing of this page handed to it), stood here until then — the row cards' tag and map links, its only wearers, left with them.
 
-export default function LiveStopView({ stop, readAt, around, image, summary, journal }: {
+export default function LiveStopView({ stop, readAt, around, image, summary }: {
   stop: LiveStop;
   /** The instant the sheet was read, ISO text in UTC. */
   readAt: string;
@@ -75,8 +75,6 @@ export default function LiveStopView({ stop, readAt, around, image, summary, jou
   image: WasHereImage | null;
   /** SUMMARY-02 (2026-12-06): the stop's published summaries — the line under its title and its two cards, each null until published (src/lib/stopSummaryRead.ts, read by the one loader). Required: the page states it. */
   summary: PublishedSummary;
-  /** DAYS-03 (2026-12-07): the stop's published days — its paragraphs by date and its week titles by number, each list empty until published (src/lib/stopDaysRead.ts, read by the one loader). Required: the page states it. */
-  journal: PublishedDays;
 }) {
   const placeLine = livePlaceLine(stop.place);
   const state = liveStateWords(stop);
@@ -108,9 +106,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, jou
     if (week === undefined) throw new Error(`LiveStopView: ${date} is in no week of the stop`);
     return week;
   };
-  // DAYS-03 (2026-12-07): the published words, each found by a date or a week the stop holds — a published word for a date or a week it does not hold is not drawn
-  const storyOf = (date: string): string | null => { const found = journal.days.find((day) => day.date === date); return found === undefined ? null : found.story; };
-  const titleOf = (n: number): string | null => { const found = journal.weeks.find((week) => week.n === n); return found === undefined ? null : found.title; };
+  // MYWORDS-01 (2026-12-08): the published words (DAYS-03, 2026-12-07: the `journal` prop, its paragraphs by date and its week titles by number, each found by a date or a week the stop holds — storyOf and titleOf) were drawn from here until then; the loader still reads them, and nothing draws them
   const journalDays: LiveJournalDay[] = stop.days.map((day) => {
     const week = weekOf(day.date);
     return {
@@ -119,15 +115,13 @@ export default function LiveStopView({ stop, readAt, around, image, summary, jou
       seat: calendarDayWords(day.date),
       place: dayOfWords(day.n, stop.days.length),
       week: liveWeekWords(week),
-      weekTitle: titleOf(week.n),
-      story: storyOf(day.date),
-      // DAYCOST-01 (2026-12-07): the day's items (liveDayItemsOf) — its rows and the cost rows that happen on it, in clock order; a cost row's chip under the page's own cost word (liveCostName), only when it went with a vendor, its notes and what never drawn — the day's rows alone until then // DAYS-03 (2026-12-07): the places marked went, each under its part of the day — the row's part found by livePartOf over the stop's parts; every row that held a vendor, under its own label, until then
-      chips: liveDayItemsOf(stop, day).flatMap((item) => { const chip = item.cost === null ? liveChipWords(item.row, stop.parts[livePartOf(stop.parts, item.row)]) : liveChipWords(item.row, { label: liveCostName(item.cost) }); return chip === null ? [] : [chip]; }),
+      // MYWORDS-01 (Alex, 2026-12-08): the day's items, each in its own words (liveWordItemOf) — every item of the day (liveDayItemsOf: its rows and the cost rows that happen on it, in clock order) whose row holds a record (liveRowFilled), went or skipped: its TYPE, never a part's label or a cost word, its name, its clock, its state, and its WHY, NOTES and WHAT as typed. The chips until then (DAYCOST-01 and DAYS-03, 2026-12-07): a place marked went under its part's label, a cost row that went under the page's own cost word, its notes and what never drawn
+      items: liveDayItemsOf(stop, day).filter((item) => liveRowFilled(item.row)).map(liveWordItemOf),
     };
   });
-  const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), title: titleOf(week.n), first: week.first }));
-  // DAYS-03 (2026-12-07): the calendar opens on the newest day whose paragraph is published — while none is, on liveOpenDay's day, as it did. The row cards (each row's when-line and state, name, WHY, notes, what and foot) were drawn here until then, one list a day.
-  const opens = liveJournalOpenDay(stop, journal.days.map((day) => day.date), liveReadDay(readAt));
+  const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first })); // MYWORDS-01 (2026-12-08): its when alone — its published title (DAYS-03) until then
+  // MYWORDS-01 (2026-12-08): the calendar opens on the newest day that holds a recorded item — while none does, on liveOpenDay's day, as it did; on the newest day whose paragraph was published (DAYS-03, 2026-12-07) until then. The row cards (each row's when-line and state, name, WHY, notes, what and foot) were drawn here until DAYS-03, one list a day.
+  const opens = liveJournalOpenDay(stop, journalDays.filter((day) => day.items.length > 0).map((day) => day.date), liveReadDay(readAt));
 
   return (
     <div className="ts-post ts-live" data-live-stop={stop.id} data-live-stop-state={stop.state}>
