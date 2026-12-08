@@ -66,7 +66,7 @@ import { ACTUAL_SOURCE_LABEL, buildChain, type DrillRow } from '@/lib/calendar/c
 import { FREE_TEXT_RULE, linkedSourceLine, sumLinks, typedVsLinked, variance, type LinkedPosting } from '@/lib/calendar/links';
 import { CANDIDATES_REVERSED_MISSING_WORDS, CANDIDATES_WINDOW_MISSING_WORDS, REVERSED_TAG_WORDS, useLineLinks } from '@/components/hub/useLineLinks';
 import { nearestCandidatesWords, reversedCandidatesWords, reversedLinkedWords } from '@/lib/calendar/postingAmount';
-import { parseRoutineTileId, type LinkableKind } from '@/lib/calendar/linkKeys';
+import { parseRoutineTileId, type LinkableKind } from '@/lib/calendar/linkKeys'; import { unlinkQuery } from '@/lib/calendar/linkShares';
 import { isManualEvent } from '@/lib/calendar/sources';
 import { navToolByName } from '@/lib/nav';
 import { TOOL_GATE } from '@/lib/offer';
@@ -250,9 +250,9 @@ export default function EventDetailPanel({ row, onClose, linkable = true, onCorr
   };
 
   const unlink = async (journalEntryId: string) => {
-    setBusy(true); setRefusal(null);
+    if (!target) return; setBusy(true); setRefusal(null);
     try {
-      const res = await fetch(`/api/calendar/links?journalEntryId=${encodeURIComponent(journalEntryId)}`, { method: 'DELETE' });
+      const res = await fetch(`/api/calendar/links?${unlinkQuery(journalEntryId, target)}`, { method: 'DELETE' });
       const data = await res.json().catch(() => null);
       if (!res.ok) { setRefusal(data?.error ?? `The link was not removed (HTTP ${res.status}).`); return; }
       await load(false);

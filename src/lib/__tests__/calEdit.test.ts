@@ -582,7 +582,7 @@ test('R9 the registry: Calendar stays PARTIAL with its two beats; its why, custo
   assert.ok(note.includes('(src/components/hub/HubCalendar.tsx:201, :217 — CAL-TWO, 2026-12-03: three until then, the third the routines window)'));
   assert.ok(note.includes('src/components/hub/EventDetailPanel.tsx:211 (DELETE /api/calendar/events) · EventDetailPanel.tsx:239, :255 and src/components/hub/useLineLinks.tsx:56, :66'));
   const panelLines = code(PANEL).split('\n');
-  assert.ok(panelLines[210].includes("fetch(`/api/calendar/events?id=${encodeURIComponent(row.id)}`, { method: 'DELETE' })") && panelLines[238].includes("fetch('/api/calendar/links', {") && panelLines[254].includes("fetch(`/api/calendar/links?journalEntryId=${encodeURIComponent(journalEntryId)}`, { method: 'DELETE' })"), ':211, :239 and :255 hold what the note says');
+  assert.ok(panelLines[210].includes("fetch(`/api/calendar/events?id=${encodeURIComponent(row.id)}`, { method: 'DELETE' })") && panelLines[238].includes("fetch('/api/calendar/links', {") && panelLines[254].includes("fetch(`/api/calendar/links?${unlinkQuery(journalEntryId, target)}`, { method: 'DELETE' })"), ':211, :239 and :255 hold what the note says'); // SPLIT-02 (2026-12-08): :255's DELETE names its row (linkShares.ts unlinkQuery), changed in place — `?journalEntryId=${encodeURIComponent(journalEntryId)}` until then
   const time = KIND_FACTS.find((f) => f.kind === 'routine');
   if (time === undefined) return assert.fail('the Time kind');
   assert.ok(time.note.includes('so the panel offers it no link (EventDetailPanel targetOf) — CAL-EDIT (2026-12-07): its went or skipped, why, how it went and what got done are written from its panel (TimeRowBox), and matching it to a posting from the calendar is still the next step.'));

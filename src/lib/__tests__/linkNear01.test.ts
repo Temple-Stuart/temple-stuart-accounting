@@ -200,10 +200,10 @@ test('H1 the hook: an answer with near and no candidatesInWindow, or no candidat
   assert.equal(count(hook, 'setCandidatesReversed(read.value.candidatesReversed); setCandidatesWindow(read.value.candidatesWindow); }'), 2, 'set where the reversed count is set, in both');
   assert.match(hook, /return \{ byStep, summed, picking, candidates, candidatesReversed, candidatesWindow, refusal, openPicker, closePicker, link, unlink \};/, 'the lines hook hands it');
   assert.match(hook, /return \{ links, summed, candidates, candidatesReversed, candidatesWindow, refusal, busy, openPicker, closePicker, link, unlink, reload \};/, 'the item hook hands it');
-  assert.match(hook, /export const CANDIDATES_WINDOW_MISSING_WORDS = 'The candidates came back without the count of postings in their window — the list is not shown\.';\n$/, 'its words at the file’s end');
+  assert.equal(whole(HOOK).split('\n')[182], "export const CANDIDATES_WINDOW_MISSING_WORDS = 'The candidates came back without the count of postings in their window — the list is not shown.';", 'its words at :183, where they stood'); // SPLIT-02 (2026-12-08): postShares is appended below them (split02.test.ts), so no line above moved — `assert.match(hook, /…;\n$/, 'its words at the file’s end')` until then
   const lines = whole(HOOK).split('\n');
   assert.equal(lines[55], "  const res = await fetch('/api/calendar/links', {", ':56 the POST');
-  assert.equal(lines[65], "  const res = await fetch(`/api/calendar/links?journalEntryId=${encodeURIComponent(journalEntryId)}`, { method: 'DELETE' });", ':66 the DELETE');
+  assert.equal(lines[65], "  const res = await fetch(`/api/calendar/links?${unlinkQuery(journalEntryId, item)}`, { method: 'DELETE' });", ':66 the DELETE'); // SPLIT-02 (2026-12-08): the DELETE names its row (linkShares.ts unlinkQuery), changed in place — `?journalEntryId=${encodeURIComponent(journalEntryId)}` until then
   assert.equal(count(hook, 'fetch('), 3, 'no new request');
 });
 
@@ -256,5 +256,5 @@ test('E1 the panel: its load refuses an answer without the window’s count or d
   assert.equal(lineCount(PANEL), 599, '599 lines');
   assert.equal(lines[210], "      const res = await fetch(`/api/calendar/events?id=${encodeURIComponent(row.id)}`, { method: 'DELETE' });", ':211');
   assert.equal(lines[238], "      const res = await fetch('/api/calendar/links', {", ':239');
-  assert.equal(lines[254], "      const res = await fetch(`/api/calendar/links?journalEntryId=${encodeURIComponent(journalEntryId)}`, { method: 'DELETE' });", ':255');
+  assert.equal(lines[254], "      const res = await fetch(`/api/calendar/links?${unlinkQuery(journalEntryId, target)}`, { method: 'DELETE' });", ':255'); // SPLIT-02 (2026-12-08): the panel's unlink names its row (linkShares.ts unlinkQuery, its target), changed in place — `?journalEntryId=${encodeURIComponent(journalEntryId)}` until then
 });

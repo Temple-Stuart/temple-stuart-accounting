@@ -135,10 +135,10 @@ test('T4 LEDGER_TABLE_CLASS is the whole literal, typed once and whole — the l
   const rules = code(RULES);
   assert.equal(rules.split(CLASS_LINE).length - 1, 1, 'typed once, whole, on one line');
   assert.equal(countOf(rules, /\bLEDGER_TABLE_CLASS\b/g), 1, 'and named nowhere else in the rule file');
-  // The last export, and the file's last line — nothing a citation names stands below it, and nothing above it moved.
-  assert.equal(rules.split('\n').filter((line) => /^export /.test(line)).at(-1), CLASS_LINE);
-  assert.equal(rules.replace(/\s+$/, '').split('\n').at(-1), CLASS_LINE);
-  assert.ok(whole(RULES).endsWith(`${CLASS_LINE}\n`), 'the file ends with it');
+  // The last export, and the file's last line — nothing a citation names stands below it, and nothing above it moved. SPLIT-02 (2026-12-08): the last above SPLIT-02's block, which is appended below it and cited by nothing.
+  assert.equal(rules.split('\n').slice(0, 3837).filter((line) => /^export /.test(line)).at(-1), CLASS_LINE); // SPLIT-02 (2026-12-08): the last export above SPLIT-02's block (split02.test.ts) — the file's last export until then
+  assert.equal(rules.split('\n')[3836], CLASS_LINE); // SPLIT-02 (2026-12-08): still :3837 — `rules.replace(/\s+$/, '').split('\n').at(-1)`, the file's last line, until then
+  assert.ok(whole(RULES).includes(`${CLASS_LINE}\n\n// ── SPLIT-02 (Alex, 2026-12-08): THE SPLIT BOX`), 'SPLIT-02’s block follows it'); // SPLIT-02 (2026-12-08): appended below the class — `endsWith(`${CLASS_LINE}\n`)`, 'the file ends with it', until then
   // Its dated note is the comment right above it.
   const file = whole(RULES);
   const note = file.slice(file.lastIndexOf('// ── TIMEWIDE-01'), file.lastIndexOf(CLASS_LINE));
@@ -257,7 +257,7 @@ test('T8 the registry’s Time row cites the same thirteen lines as on main, and
   const ruleLines = cited.filter((c) => c.startsWith(`${RULES}:`)).map((c) => Number(c.slice(c.lastIndexOf(':') + 1)));
   assert.deepEqual(ruleLines, []); // SHEET-02 (2026-11-29): the row cites no line of the rule file — its one cite (LEDGER_HEAD_WORDS) left with the minutes; [1645] until then · PASTE-03 (2026-11-28): [1518, 1535] until then. COALEVELS-01 (2026-11-27): [1426, 1443] until then. TIMESHEET-04b (2026-11-27): [1342, 1359] until then; SHEET-01 (2026-11-28): the summary's words left the citation — [1561, 1578] until then; EDIT-01 (2026-11-28): [1561] until then; EDIT-02 (2026-11-28) (PART 1): the rule file grew above it — the editing entry's trip and its plan's own clock, the input's clocks — :1645; :1620 until then
   assert.ok(linesOf(RULES).length > Math.max(...ruleLines));
-  assert.equal(linesOf(RULES).findIndex((line) => line.startsWith('export const LEDGER_TABLE_CLASS')) + 1, linesOf(RULES).length, 'the constant is the last line — below every cited one');
+  assert.equal(linesOf(RULES).findIndex((line) => line.startsWith('export const LEDGER_TABLE_CLASS')) + 1, 3837, 'the constant at :3837 — below every cited one'); // SPLIT-02 (2026-12-08): SPLIT-02's block is appended below it, cited by nothing (split02.test.ts) — `linesOf(RULES).length`, 'the constant is the last line', until then
 });
 
 // ── T9 · THE SHEET'S WORDS ───────────────────────────────────────────────────

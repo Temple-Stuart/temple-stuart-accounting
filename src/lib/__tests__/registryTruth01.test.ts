@@ -313,7 +313,7 @@ test('T8 Calendar: the grid file sends two GETs (CAL-TWO, 2026-12-03 — three u
   const panel = code('src/components/hub/EventDetailPanel.tsx');
   assert.match(panel, /fetch\(`\/api\/calendar\/events\?id=\$\{encodeURIComponent\(row\.id\)\}`, \{ method: 'DELETE' \}\)/);
   assert.match(panel, /fetch\('\/api\/calendar\/links', \{\s*method: 'POST',/);
-  assert.match(panel, /\bfetch\(`\/api\/calendar\/links\?journalEntryId=\$\{encodeURIComponent\(journalEntryId\)\}`, \{ method: 'DELETE' \}\)/);
+  assert.match(panel, /\bfetch\(`\/api\/calendar\/links\?\$\{unlinkQuery\(journalEntryId, target\)\}`, \{ method: 'DELETE' \}\)/); // SPLIT-02 (2026-12-08): the panel's unlink names its row (linkShares.ts unlinkQuery) — `?journalEntryId=${encodeURIComponent(journalEntryId)}` until then
   const links = code('src/components/hub/useLineLinks.tsx');
   assert.match(links, /fetch\('\/api\/calendar\/links', \{\s*method: 'POST',/);
   assert.match(links, /\{ method: 'DELETE' \}/);

@@ -209,7 +209,7 @@ import {
   NOT_TYPED_WORDS, accountPillClassOf, bookPillClassOf, type AccountPlaces, // TIMESHEET-03 (2026-11-24): the legend's words, the two pills' classes, and the accounts' places they are toned by
   RECORD_WORDS, type LedgerRecording, PLANNED_ITEMS_TITLE_WORDS, descriptionOf, plannedDescription, tagCellWords, // TIMESHEET-02 (2026-11-24): the chip's word, and a row's entry in the answer's `recording` · TIMESHEET-04b (2026-11-27): the planned cell's title, what DESCRIPTION says of a row and whether it is planned, and the tag's cell
   type ColumnFilters, type LedgerColumn, type LedgerSheetRow, type LedgerSort, type MatchState, type Period, type LedgerBookingShare, // SHEET-04 (2026-11-30): and PeriodKind, until the period's kind went
-  CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, dayCellAsk, type DayCellAsk, type PlanCellWrite, // EDIT-01 (2026-11-28): the frame's rule and its words · ROW-02 (2026-11-30) (PART 2): a day of a repeating plan's question and its answers' writes
+  CELL_KEYS_WORDS, CLEAR_CELL_QUESTION, CLEAR_RECORD_WORDS, DELETE_ROW_WORDS, DELETE_WORDS, KEEP_WORDS, REMOVE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS, NEVER_OPENS_WORDS, NO_BOOK_WORDS, boxTextOf, cellOpens, cellReachWords, headWordOf, isTypedColumn, nextOpeningColumn, rowDeleteOf, type LedgerEditing, type RowDelete, type TypedColumn, dayCellAsk, type DayCellAsk, type PlanCellWrite, splitDayRows, // EDIT-01 (2026-11-28): the frame's rule and its words · ROW-02 (2026-11-30) (PART 2): a day of a repeating plan's question and its answers' writes · SPLIT-02 (2026-12-08): the rows of a record's day, for the link list's split box
 } from '@/lib/operations/ledger';
 
 // IDIOM-01 (2026-10-24): the chip, head, cell and money classes are the shared table's (DataTable.tsx), imported under the names this file always used.
@@ -422,7 +422,7 @@ export default function LedgerSection() {
               {picking === row.key && (
                 <tr className="border-t border-border" data-ledger-picker={row.key}>
                   <td colSpan={LEDGER_COLUMNS.length} className={cell}>
-                    <LinkPicker kind={row.address.kind} id={row.address.id} instant={row.address.instant} near={row.day} onChanged={() => setWrites((n) => n + 1)} onClose={() => setPicking(null)} />
+                    <LinkPicker kind={row.address.kind} id={row.address.id} instant={row.address.instant} near={row.day} onChanged={() => setWrites((n) => n + 1)} onClose={() => setPicking(null)} splitRows={splitDayRows(rows, row.day)} />
                   </td>
                 </tr>
               )}

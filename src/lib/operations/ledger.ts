@@ -3835,3 +3835,69 @@ export function totalBudgetOf(shown: readonly LedgerSheetRow[], bookings: readon
 // 16rem with an ellipsis, said whole in its title as the four are; every body cell is still ONE line. Forty-six classes; forty-four until then.
 //   RECWHAT-01 (Alex, 2026-12-05): SIX cells are cut now — WHAT, the sixth and the last, cut as NOTES is (14rem, an ellipsis) and said whole in its title. Forty-eight classes; forty-six until then.
 export const LEDGER_TABLE_CLASS = 'min-w-[96rem] [&_th]:whitespace-normal [&_th]:px-1.5 [&_th]:py-1 [&_th]:align-bottom [&_td]:px-1.5 [&_td[data-ledger-cell]]:py-0.5 [&_td[data-ledger-cell]]:align-middle [&_td[data-ledger-cell]]:whitespace-nowrap [&_th]:border-l [&_th]:border-border [&_td]:border-l [&_td]:border-border [&_th:first-child]:border-l-0 [&_td:first-child]:border-l-0 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-bg-row [&_thead_th]:shadow-[inset_0_-1px_0_rgb(var(--ts-border))] [&_tfoot_th]:sticky [&_tfoot_th]:bottom-0 [&_tfoot_th]:bg-bg-row [&_tfoot_th]:py-0.5 [&_tfoot_th]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tfoot_td]:sticky [&_tfoot_td]:bottom-0 [&_tfoot_td]:bg-bg-row [&_tfoot_td]:py-0.5 [&_tfoot_td]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tr[data-ledger-row]:hover]:bg-bg-row [&_[data-ledger-pill]]:px-1.5 [&_[data-ledger-pill]]:py-0 [&_td[data-ledger-cell]_button]:px-1 [&_td[data-ledger-cell]_button]:py-0 [&_td[data-ledger-cell]_button]:leading-[14px] [&_td[data-ledger-cell=sub-account-name]]:max-w-[12rem] [&_td[data-ledger-cell=sub-account-name]]:truncate [&_td[data-ledger-cell=description]]:max-w-[16rem] [&_td[data-ledger-cell=description]]:truncate [&_td[data-ledger-cell=vendor]]:max-w-[11rem] [&_td[data-ledger-cell=vendor]]:truncate [&_td[data-ledger-cell=why]]:max-w-[16rem] [&_td[data-ledger-cell=why]]:truncate [&_td[data-ledger-cell=notes]]:max-w-[14rem] [&_td[data-ledger-cell=notes]]:truncate [&_td[data-ledger-cell=what]]:max-w-[14rem] [&_td[data-ledger-cell=what]]:truncate';
+
+// ── SPLIT-02 (Alex, 2026-12-08): THE SPLIT BOX — ONE CHARGE SHARED ACROSS THE DAY’S ROWS ──────────────────────
+//
+// On the Time sheet’s link list a charge with an amount carries “split” beside “link” (ledger/LinkPicker.tsx, handed the rows by the
+// sheet’s mount alone); it opens a box (ledger/SplitBox.tsx) that lists every row of the record’s day, in the sheet’s order, each with a
+// tick and a share, ticked by the person alone. A tick puts the row’s ACTUAL in its share — nothing when the row has none — and the
+// person types the rest; each share is saved as its own link (useLineLinks.tsx postShares), and the route checks every one (SPLIT-01).
+// This block is pure: the rows the box lists, its words, and the rules a share and the totals are read by. A share is read by the
+// sheet’s own amount rule (centsOf, called, never restated). It stands at the END of this file so that no line the registry or a
+// test cites moves.
+
+/** A row the split box lists: the sheet row’s key and address, its START and its TYPE · VENDOR as the sheet prints them, and its ACTUAL (in cents, and as a share box holds it). */
+export interface SplitRow {
+  readonly key: string;
+  readonly address: LedgerAddress;
+  readonly start: string;
+  readonly words: string;
+  readonly actualCents: number | null;
+  readonly actualText: string;
+}
+/** Every row whose day is `day`, in the order given — the sheet’s own rows, not the rows a filter or a sort leaves shown. */
+export function splitDayRows(rows: readonly LedgerSheetRow[], day: string): readonly SplitRow[] {
+  return rows.filter((row) => row.day === day).map((row) => ({
+    key: row.key, address: row.address, start: startCellWords(row),
+    words: `${cellWordsOf(row, 'subAccountName')} · ${cellWordsOf(row, 'vendor')}`,
+    actualCents: row.actualCents, actualText: csvMoney(row.actualCents),
+  }));
+}
+/** The chip beside “link” that opens the box. */
+export const SPLIT_WORDS = 'split';
+/** The box’s title: the charge’s whole amount. */
+export const splitTitleWords = (wholeCents: number): string => `Split ${formatCents(wholeCents)} across this day’s rows`;
+/** The charge, under the title: its date, then its bank words. */
+export const splitChargeWords = (date: string, description: string): string => `${date} · ${description}`;
+/** A row’s ACTUAL, beside its share. */
+export const splitActualWords = (cents: number | null): string => (cents === null ? 'no actual' : `actual ${formatCents(cents)}`);
+/** A ticked row with its share left blank. */
+export const SPLIT_SHARE_BLANK_WORDS = 'type its share';
+/** A ticked row with a share of $0.00. */
+export const SPLIT_SHARE_ZERO_WORDS = 'a share is more than $0.00';
+/** A ticked row’s share as typed, read: blank (or spaces) → its words; then the sheet’s own amount rule, its words when it refuses; $0.00 → its words; else the cents. */
+export function splitShareOf(typed: string): { readonly ok: true; readonly cents: number } | { readonly ok: false; readonly words: string } {
+  if (typed.trim() === '') return { ok: false, words: SPLIT_SHARE_BLANK_WORDS };
+  const read = centsOf(typed.trim());
+  if (!read.ok) return { ok: false, words: read.message };
+  if (read.cents === 0) return { ok: false, words: SPLIT_SHARE_ZERO_WORDS };
+  return { ok: true, cents: read.cents };
+}
+/** A ticked row whose share does not read: the row named — its START and its words — then why. */
+export const splitRowRefusalWords = (row: SplitRow, why: string): string => `${row.start} ${row.words}: ${why}`;
+/** The shares against the charge: their sum, what is left (below zero when over), the state, and the line the box always shows. */
+export function splitTotalsOf(wholeCents: number, shares: readonly number[]): { readonly sharedCents: number; readonly leftCents: number; readonly state: 'short' | 'exact' | 'over'; readonly words: string } {
+  const sharedCents = shares.reduce((sum, cents) => sum + cents, 0);
+  const leftCents = wholeCents - sharedCents;
+  const state = leftCents === 0 ? 'exact' : leftCents > 0 ? 'short' : 'over';
+  const rest = state === 'exact' ? 'nothing left to split' : state === 'short' ? `${formatCents(leftCents)} left to split` : `${formatCents(-leftCents)} over the charge`;
+  return { sharedCents, leftCents, state, words: `Shares ${formatCents(sharedCents)} of ${formatCents(wholeCents)} · ${rest}` };
+}
+/** The box with nothing ticked. */
+export const SPLIT_NONE_TICKED_WORDS = 'Tick the rows this charge paid for.';
+export const SAVE_SPLIT_WORDS = 'Save split';
+export const SAVING_SPLIT_WORDS = 'saving the shares…';
+/** A save the route refused part-way: the shares before the refusal stay saved, counted, and the route’s own words. */
+export const splitSavedWords = (saved: number, of: number, refusal: string): string => `Saved ${saved} of ${of} shares; the next was refused — ${refusal}`;
+/** Beside a linked share’s amount in a row’s link list: the charge it is a share of. */
+export const splitOfWords = (wholeCents: number): string => `· split of ${formatCents(wholeCents)}`;

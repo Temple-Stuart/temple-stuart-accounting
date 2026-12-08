@@ -27,18 +27,27 @@
  *
  * TRAVEL-02b (Alex, 2026-11-03, ruling B): the door for a typed travel expense on the TRAVEL LEDGER — the same picker,
  * kind 'travel_expense', its id, NO instant (the kind carries none; the hook sends none) and `near` its paid-on day.
+ *
+ * SPLIT-02 (Alex, 2026-12-08): ONE CHARGE SHARED ACROSS THE DAY'S ROWS. Handed the rows of the record's day (`splitRows`, in the
+ * sheet's order — the time sheet's mount alone hands them; Bill Pay's and the travel ledger's do not), a candidate with an amount
+ * carries "split" beside "link". It opens SplitBox.tsx under the list, one charge at a time: the person ticks the rows the charge
+ * paid for and types each share — nothing is ticked for them. A save the box finished closes it, reads this item's links again and
+ * tells the ledger; a save refused after some shares were saved says so here, under the refusal line. A linked share says, beside
+ * its amount, the charge it is a share of; its "unlink" takes this row's share alone (the hook's DELETE names the row).
  */
 
 'use client';
 
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { REVERSED_TAG_WORDS, useItemLinks } from '@/components/hub/useLineLinks';
 import { candidateDayWords, nearestCandidatesWords, reversedCandidatesWords } from '@/lib/calendar/postingAmount';
 import type { LinkableKind } from '@/lib/calendar/linkKeys';
 import {
   CANDIDATES_WORDS, LINKED_POSTINGS_WORDS, LINKS_LOADING_WORDS, LINK_WORDS, NO_CANDIDATES_WORDS, NO_LINKED_POSTINGS_WORDS, NO_SUGGESTION_WORDS, PICKER_CANCEL_WORDS, UNLINK_WORDS,
   postingAmountWords, postingDateWords,
+  SPLIT_WORDS, splitChargeWords, splitOfWords, type SplitRow, // SPLIT-02 (2026-12-08): the split chip, its box's charge line, a linked share's words, the rows the box lists
 } from '@/lib/operations/ledger';
+import SplitBox from './SplitBox';
 
 interface Props {
   readonly kind: LinkableKind;
@@ -50,12 +59,15 @@ interface Props {
   /** The route accepted a link or an unlink: the ledger reads its span again. */
   readonly onChanged: () => void;
   readonly onClose: () => void;
+  /** SPLIT-02 (2026-12-08): the rows of the record's day, in the sheet's order — the time sheet's mount alone hands them; with them a candidate with an amount carries "split". */
+  readonly splitRows?: readonly SplitRow[];
 }
 
 const chip = 'px-2 py-0.5 border border-border rounded hover:bg-bg-row text-xs disabled:opacity-50';
+const splitOpen = 'px-2 py-0.5 border border-brand-purple rounded bg-brand-purple text-xs text-white disabled:opacity-50';
 const head = 'text-text-faint uppercase tracking-wide';
 
-export default function LinkPicker({ kind, id, instant, near, onChanged, onClose }: Props) {
+export default function LinkPicker({ kind, id, instant, near, onChanged, onClose, splitRows }: Props) {
   const item = useItemLinks(kind, id, instant);
   const { openPicker } = item;
   useEffect(() => { void openPicker(near); }, [openPicker, near]);
@@ -65,11 +77,16 @@ export default function LinkPicker({ kind, id, instant, near, onChanged, onClose
   useEffect(() => { const line = dayLine.current; if (line !== null && line.parentElement !== null) line.parentElement.scrollTop = line.offsetTop; }, [item.candidates]);
   const dayAt = item.candidates?.findIndex((c) => c.date >= near);
   const day = <li ref={dayLine} className="border-t border-brand-purple pt-0.5 font-mono text-brand-purple" data-link-picker-day>{candidateDayWords(near)}</li>;
+  // SPLIT-02 (2026-12-08): the charge whose split box is open — one at a time — and the words a save refused part-way left.
+  const [splitting, setSplitting] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const splitCharge = item.candidates === null ? undefined : item.candidates.find((c) => c.journalEntryId === splitting);
 
   return (
     <div className="sticky left-0 max-w-3xl space-y-2 rounded border border-border bg-white p-2 text-xs" data-link-picker={`${kind}:${id}:${instant === null ? '' : instant}`}>
       <p className="text-text-faint" data-link-picker-no-suggestion>{NO_SUGGESTION_WORDS}</p>
       {item.refusal !== null && <p className="text-brand-red" data-link-picker-refusal>{item.refusal}</p>}
+      {said !== null && <p className="text-brand-red" data-link-picker-split-said>{said}</p>}
       <p className={head}>{LINKED_POSTINGS_WORDS}</p>
       {item.links === null && <p className="text-text-muted" data-link-picker-loading>{LINKS_LOADING_WORDS}</p>}
       {item.links !== null && item.links.length === 0 && <p className="text-text-muted" data-link-picker-none-linked>{NO_LINKED_POSTINGS_WORDS}</p>}
@@ -80,6 +97,7 @@ export default function LinkPicker({ kind, id, instant, near, onChanged, onClose
               <span className="font-mono text-text-muted">{postingDateWords(l.date)}</span>
               <span className="min-w-0 flex-1 truncate">{l.description}</span>
               <span className="font-mono tabular-nums">{postingAmountWords(l.amountCents)}</span>
+              {l.shareOfCents !== null && <span className="text-brand-purple" data-link-picker-linked-split>{splitOfWords(l.shareOfCents)}</span>}
               {l.reversed === true && <span className="text-amber-800" data-link-picker-linked-reversed>{REVERSED_TAG_WORDS}</span>}
               <button type="button" className={chip} disabled={item.busy} onClick={async () => { if (await item.unlink(l.journalEntryId, near)) onChanged(); }} data-link-picker-unlink={l.journalEntryId}>{UNLINK_WORDS}</button>
             </li>
@@ -101,11 +119,18 @@ export default function LinkPicker({ kind, id, instant, near, onChanged, onClose
                 <span className="min-w-0 flex-1 truncate">{c.description}</span>
                 <span className="font-mono tabular-nums">{postingAmountWords(c.amountCents)}</span>
                 <button type="button" className={chip} disabled={item.busy} onClick={async () => { if (await item.link(c.journalEntryId, near)) onChanged(); }} data-link-picker-link={c.journalEntryId}>{LINK_WORDS}</button>
+                {splitRows !== undefined && c.amountCents !== null && <button type="button" className={splitting === c.journalEntryId ? splitOpen : chip} aria-pressed={splitting === c.journalEntryId} disabled={item.busy} onClick={() => { setSaid(null); setSplitting(splitting === c.journalEntryId ? null : c.journalEntryId); }} data-link-picker-split={c.journalEntryId}>{SPLIT_WORDS}</button>}
               </li>
             </Fragment>
           ))}
           {dayAt === -1 && day}
         </ul>
+      )}
+      {/* SPLIT-02 (2026-12-08): the open charge's box, under the list, while that charge is still among the candidates. */}
+      {splitRows !== undefined && splitCharge !== undefined && splitCharge.amountCents !== null && (
+        <SplitBox key={splitCharge.journalEntryId} journalEntryId={splitCharge.journalEntryId} amountCents={splitCharge.amountCents} charge={splitChargeWords(postingDateWords(splitCharge.date), splitCharge.description)} rows={splitRows}
+          onCancel={() => setSplitting(null)}
+          onSaved={async (words) => { setSplitting(null); setSaid(words); await item.reload(near); onChanged(); }} />
       )}
       {/* LINK-LAW-01 (ruling C): the reversed postings in the window are not offered — how many, said. */}
       {item.candidatesReversed !== null && item.candidatesReversed > 0 && <p className="text-amber-800" data-link-picker-candidates-reversed>{reversedCandidatesWords(item.candidatesReversed)}</p>}
