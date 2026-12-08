@@ -194,9 +194,9 @@ test('R3 a published row the table should never hold is refused by name — a ki
 
 // ── L · THE LOADER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the kept answer’s key is live-stops-7 — a stop carries its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08; live-stops-6, for the published days, DAYS-03, 2026-12-07, until then; live-stops-5, for the published summaries, before that) — and its comment says why, dated', () => {
+test('L1 the kept answer’s key is live-stops-8 — a stop’s types carry their share of its hours, its fixed bookings their daily amount (MYTIME-01 (2026-12-08); live-stops-7, a stop carrying its hours, its places picked and its ledger by account and TYPE, ACCTYPE-01, 2026-12-08, until then; live-stops-6, for the published days, DAYS-03, 2026-12-07, until then; live-stops-5, for the published summaries, before that) — and its comment says why, dated', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-7';"), 1); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-5' until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-8';"), 1); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-5' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none."));
   assert.ok(whole(LOAD).includes("DAYS-03 (2026-12-07): 'live-stops-5' until the answer carried the owner's published days; an answer kept under that key holds none."), 'and DAYS-03’s, dated'); // DAYS-03 (2026-12-07)

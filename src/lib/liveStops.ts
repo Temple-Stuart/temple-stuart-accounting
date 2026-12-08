@@ -17,7 +17,7 @@
  *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS — twenty-one: DAYNOTES-01 (Alex, 2026-12-05) added the record's notes and its what,
  *                      drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word; on a day row's card and — FOCUS-01 (2026-12-06) — gathered from day rows into the stop's two cards, never for a cost row, until then; nineteen until DAYNOTES-01 — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
- *                      flight in, the stay a night, ground transport a day, the fixed bookings — are worked out here too (`four`), each its
+ *                      flight in, the stay, ground transport and the fixed bookings — MYTIME-01 (2026-12-08): each a total, with its daily amount under it; the stay a night and ground transport a day until then — are worked out here too (`four`), each its
  *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
  *                      (src/lib/liveStopWords.ts liveRowAmount), which the words read too. ACCTYPE-01 (2026-12-08): the day's hours, the places picked and the ledger, by account and TYPE, are worked out here too (`hours`, `picks`, `ledger`) — each account named by its category and placed by its slot (LIVE_STOP_ACCOUNT_ORDER), never by its code.
  *
@@ -164,16 +164,16 @@ export interface LiveStopFigure {
   said: LiveStopFigureSaid;
 }
 
-/** THE FOUR FIGURES the page's head draws (BLOG-FORMAT-01, 2026-12-05) — worked out here, once; the words add nothing up. */
+/** THE FOUR FIGURES the page's head draws (BLOG-FORMAT-01, 2026-12-05) — worked out here, once; the words add nothing up. MYTIME-01 (2026-12-08): the head draws each one's total, and under it its daily amount — the stay's, ground transport's and the fixed bookings' rate, each by aNight; the flight's none. */
 export interface LiveStopFour {
   /** The flight in — the first cost row whose role is 'flight': its amount, and its vendor (null when the row holds none, or the stop has no flight). */
   flight: LiveStopFigure & { vendor: string | null };
-  /** The stay row's amount, and that amount ÷ the stop's nights, half up, once — null when there is no amount or no night. */
+  /** The stay row's amount, and that amount ÷ the stop's nights, half up, once — null when there is no amount or no night. MYTIME-01 (2026-12-08): the head draws the amount, the rate a night under it; the rate itself until then. */
   stay: LiveStopFigure & { rateCents: number | null };
-  /** The 'ground' rows' amounts, summed (a row with no amount adds nothing), and that sum ÷ the stop's nights — null when there is no amount or no night. */
+  /** The 'ground' rows' amounts, summed (a row with no amount adds nothing), and that sum ÷ the stop's nights — null when there is no amount or no night. MYTIME-01 (2026-12-08): the head draws the sum, the rate under it as a day's average — rides are not daily; the rate itself until then. */
   ground: LiveStopFigure & { rateCents: number | null };
-  /** Every cost row's amount, summed — the fixed bookings (ACCTYPE-01, 2026-12-08: the rows "Booked for the whole stay" listed until the ledger took that card). `noAmount`: how many cost rows hold none — the words say how many; a row with none is never counted as 0. */
-  fixed: LiveStopFigure & { noAmount: number };
+  /** Every cost row's amount, summed — the fixed bookings (ACCTYPE-01, 2026-12-08: the rows "Booked for the whole stay" listed until the ledger took that card). `noAmount`: how many cost rows hold none — the words say how many; a row with none is never counted as 0. MYTIME-01 (2026-12-08): `rateCents`, the sum ÷ the stop's nights by aNight, as the stay's and ground transport's — null when there is no amount or no night — the daily amount the head draws under the sum. */
+  fixed: LiveStopFigure & { noAmount: number; rateCents: number | null };
 }
 
 export interface LiveStop {
@@ -198,7 +198,7 @@ export interface LiveStop {
   noAmount: number;
   /** budgetCents ÷ nights, half up, once — null when there is no budget or no night. */
   dayShareCents: number | null;
-  /** The four figures the page's head draws: the flight in, the stay a night, ground transport a day, the fixed bookings. */
+  /** The four figures the page's head draws: the flight in, the stay, ground transport and the fixed bookings — MYTIME-01 (2026-12-08): each a total, its daily amount under it; the stay a night and ground transport a day until then. */
   four: LiveStopFour;
   state: LiveStopState;
   /** The stay row's why, or null. */
@@ -224,10 +224,12 @@ export interface LiveStop {
  */
 export const LIVE_STOP_ACCOUNT_ORDER = ['9100', '9200', '9600', '9500', '9960'] as const;
 
-/** ACCTYPE-01 (2026-12-08): a TYPE (LiveStopRow.kind) and the minutes a day its rows hold — over the days that hold hours, half up, once. */
+/** ACCTYPE-01 (2026-12-08): a TYPE (LiveStopRow.kind) and the minutes a day its rows hold — over the days that hold hours, half up, once. MYTIME-01 (2026-12-08): and its share of the stop's hours, a whole percent. */
 export interface LiveStopHoursType {
   kind: string;
   minutes: number;
+  /** MYTIME-01 (2026-12-08): its minutes a day ÷ every type's minutes a day of every account of the stop, × 100, a whole percent, half up, once — the bar's own minutes, so the key and the bar agree; each type's minutes a day are its total ÷ the same days, so its share of them is its share of the whole stay. */
+  percent: number;
 }
 
 /** ACCTYPE-01 (2026-12-08): an account's hours — named by its category — and its types, the most minutes a day first. */
@@ -493,11 +495,12 @@ function fourOf(costs: readonly LiveStopCost[], nights: number): LiveStopFour {
   const rowsOf = (role: LiveStopRole): LiveStopRow[] => costs.filter((cost) => cost.role === role).map((cost) => cost.row);
   const stay = figureOf(rowsOf('stay'));
   const ground = figureOf(rowsOf('ground'));
+  const fixed = figureOf(costs.map((cost) => cost.row)); // MYTIME-01 (2026-12-08): named, so its rate is the same sum's
   return {
     flight: { ...figureOf(flightIn === undefined ? [] : [flightIn.row]), vendor: flightIn === undefined ? null : flightIn.row.vendor },
     stay: { ...stay, rateCents: aNight(stay.cents, nights) },
     ground: { ...ground, rateCents: aNight(ground.cents, nights) },
-    fixed: { ...figureOf(costs.map((cost) => cost.row)), noAmount: costs.filter((cost) => liveRowAmount(cost.row) === null).length },
+    fixed: { ...fixed, noAmount: costs.filter((cost) => liveRowAmount(cost.row) === null).length, rateCents: aNight(fixed.cents, nights) },
   };
 }
 
@@ -540,12 +543,13 @@ function byAccount(rows: readonly { readonly row: LiveStopRow; readonly account:
  * a row without both clocks adds 0. A DAY THAT HOLDS HOURS is a date with a day row that has both clocks. A type's minutes a day: its rows'
  * minutes summed ÷ the days that hold hours, half up, once (rateCents) — a day that holds none is left out of the division, never counted
  * as 0. A type at 0 is left out, an account with no type left is left out, and a stop with no day that holds hours has none. Types by
- * minutes a day, most first; a tie in first-seen order.
+ * minutes a day, most first; a tie in first-seen order. MYTIME-01 (2026-12-08): and, once every type's minutes are known, each type's share of
+ * the stop's hours — its minutes ÷ every type's of every account, × 100, a whole percent, half up, once (rateCents): the minutes the bar draws.
  */
 function hoursOf(accounts: readonly LiveAccountRows[], dayRows: readonly LiveStopRow[]): LiveStopHours[] {
   const holding = new Set(dayRows.filter((row) => isClock(row.start) && isClock(row.end)).map((row) => row.day)).size;
   if (holding === 0) return [];
-  return accounts.flatMap((account) => {
+  const timed = accounts.flatMap((account) => {
     const types = account.types
       .map((type, seen) => ({ kind: type.kind, minutes: rateCents(type.rows.filter((row) => row.inDay).reduce((sum, row) => sum + partMinutes(row.start, row.end), 0), holding), seen }))
       .filter((type) => type.minutes > 0)
@@ -553,6 +557,9 @@ function hoursOf(accounts: readonly LiveAccountRows[], dayRows: readonly LiveSto
       .map(({ kind, minutes }) => ({ kind, minutes }));
     return types.length === 0 ? [] : [{ category: account.category, types }];
   });
+  // MYTIME-01 (2026-12-08): every type's minutes of every account, summed — each type's share of them, a whole percent, half up, once
+  const all = timed.reduce((sum, account) => sum + account.types.reduce((within, type) => within + type.minutes, 0), 0);
+  return timed.map((account) => ({ category: account.category, types: account.types.map((type) => ({ ...type, percent: rateCents(type.minutes * 100, all) })) }));
 }
 
 /**

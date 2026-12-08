@@ -5,7 +5,7 @@
  *   THE ORDER       LIVE_STOP_ACCOUNT_ORDER — the five of LIVE_STOP_ACCOUNTS, each once, in the order the hours, the places and the ledger draw
  *                   them; an account's place in it is its slot.
  *   THE HOURS       from the day rows: a TYPE's minutes a day are its rows' minutes ÷ the days that hold hours, half up, once.
- *   THE TITLE       an average day's hours to the nearest whole hour, half up; under 30 minutes, the minutes; the parts' count with none.
+ *   THE TITLE       an average day's hours to the nearest whole hour, half up; under 30 minutes, the minutes; the parts' count with none — MYTIME-01 (2026-12-08): "How I spend my time." whenever a day holds hours; the count with none.
  *   THE PICKS       from the day rows that hold a vendor: each vendor once, on its first day.
  *   THE LEDGER      from every row: each account by its slot, each TYPE with its budget and its actual.
  *   THE ONE-DAY RULE  a meal or an activity booked for its own day alone is a day row; any other booking stays a cost row.
@@ -25,7 +25,7 @@ import { code, comments } from '../sourceText';
 import { FLIGHT, FROM, STAY, TYPED, liveOf, onlyStop, type Plan } from './liveStopFixture';
 import { LIVE_STOP_ACCOUNTS, LIVE_STOP_ACCOUNT_ORDER, liveDayItemsOf, type LiveStopsAnswer } from '../liveStops';
 import {
-  LIVE_NO_AMOUNT_MARK, LIVE_ROUTINE_TITLE_TAIL, liveDayMinutes, liveHoursBarWords, liveHoursKeyWords, liveHoursWords, liveLedgerWords, liveSectionWords,
+  LIVE_NO_AMOUNT_MARK, liveHoursBarWords, liveHoursKeyWords, liveHoursWords, liveLedgerWords, liveSectionWords, // MYTIME-01 (2026-12-08): LIVE_ROUTINE_TITLE_TAIL and liveDayMinutes went
   liveShareWords, liveSpentOfWords, liveStopsAround,
 } from '../liveStopWords';
 import { LIVE_COST_HEADS, LIVE_WHOLE_STOP_LABEL } from '../wasHereWords';
@@ -81,10 +81,10 @@ const HOURS_PLANS: readonly Plan[] = [
   at('kayak-8', 'Kayak', OUTINGS, '2027-03-08', '16:00', null),
 ];
 const HOURS = liveOf(HOURS_PLANS);
-/** What the hours are, by hand: the days that hold hours, four; each type's minutes over them, half up. */
+/** What the hours are, by hand: the days that hold hours, four; each type's minutes over them, half up. MYTIME-01 (2026-12-08): and each its percent of the 202, half up — 4500 ÷ 202 is 22.3, 22; 2300 ÷ 202, 11; 1000 ÷ 202 is 4.95, 5; 6000 ÷ 202 is 29.7, 30; 3100 ÷ 202, 15. */
 const HOURS_WANT = [
-  { category: 'Trip Meals', types: [{ kind: 'Breakfast', minutes: 45 }, { kind: 'Lunch', minutes: 23 }, { kind: 'Supper', minutes: 23 }, { kind: 'Picnic', minutes: 10 }] },
-  { category: 'Trip Outings', types: [{ kind: 'Kayak', minutes: 60 }, { kind: 'Stargazing', minutes: 31 }, { kind: 'Picnic', minutes: 10 }] },
+  { category: 'Trip Meals', types: [{ kind: 'Breakfast', minutes: 45, percent: 22 }, { kind: 'Lunch', minutes: 23, percent: 11 }, { kind: 'Supper', minutes: 23, percent: 11 }, { kind: 'Picnic', minutes: 10, percent: 5 }] },
+  { category: 'Trip Outings', types: [{ kind: 'Kayak', minutes: 60, percent: 30 }, { kind: 'Stargazing', minutes: 31, percent: 15 }, { kind: 'Picnic', minutes: 10, percent: 5 }] },
 ];
 
 /** NEVER MORE THAN A DAY HOLDS: one TYPE, three hours a day, at a different clock each of nine days. */
@@ -163,24 +163,24 @@ test('HOURS each TYPE’s minutes a day are its rows’ minutes ÷ the days that
   assert.deepEqual(onlyStop(await liveOf([STAY, at('market-5', 'Market', MEALS, '2027-03-05', null, null), at('walk-6', 'Walk', OUTINGS, '2027-03-06', '09:00', null)])).hours, [], 'no day that holds hours: none');
 });
 
-test('HOURS-ONE-DAY NEVER MORE THAN A DAY HOLDS: nine days of one TYPE at a different clock each day — the old title, its parts’ minutes summed, says 27 hours; the new one the average day’s, 3 hours', async () => {
+test('HOURS-ONE-DAY NEVER MORE THAN A DAY HOLDS: nine days of one TYPE at a different clock each day — the old title, its parts’ minutes summed, says 27 hours; the new one the average day’s, 3 hours (MYTIME-01, 2026-12-08: the hours a day are still the average day’s, 3 hours, the whole of the stay’s time; the title says no hours)', async () => {
   const stop = onlyStop(await liveOf(SWIMS));
   assert.equal(stop.parts.length, 9, 'nine parts: one kind, nine clocks');
   const partsSummed = stop.parts.reduce((sum, part) => sum + part.minutes, 0);
   assert.equal(partsSummed, 1620);
-  assert.equal(`${liveHoursWords(partsSummed)}. ${LIVE_ROUTINE_TITLE_TAIL}`, '27 hours. Intentionally spent.', 'the old title: more hours than any of its days holds');
-  assert.deepEqual(stop.hours, [{ category: 'Trip Outings', types: [{ kind: 'Harbor Swim', minutes: 180 }] }]);
-  assert.equal(liveSectionWords('routine', stop).title, '3 hours. Intentionally spent.', 'the new title: the average day’s');
+  assert.equal(liveHoursWords(partsSummed), '27 hours', 'the old title’s hours: more than any of its days holds — MYTIME-01 (2026-12-08): its tail went with the hours title');
+  assert.deepEqual(stop.hours, [{ category: 'Trip Outings', types: [{ kind: 'Harbor Swim', minutes: 180, percent: 100 }] }]);
+  assert.equal(liveSectionWords('routine', stop).title, 'How I spend my time.', 'MYTIME-01 (2026-12-08): the title says no hours — the average day’s 3 hours are the whole of the stay’s, 100%');
   assert.ok(stop.days.every((day) => day.rows.reduce((sum, row) => sum + (row.start !== null && row.end !== null ? 180 : 0), 0) <= 180), 'no day holds more than three hours');
 });
 
 // ── THE TITLE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('TITLE an average day’s hours to the nearest whole hour, half up — 7h 30m is "8 hours", 30 minutes "1 hour"; under 30 minutes the minutes, "29 minutes"; the parts’ count when no day holds hours', async () => {
+test('TITLE an average day’s hours to the nearest whole hour, half up — 7h 30m is "8 hours", 30 minutes "1 hour"; under 30 minutes the minutes, "29 minutes"; the parts’ count when no day holds hours (MYTIME-01, 2026-12-08: whatever the minutes, "How I spend my time."; the count when no day holds hours)', async () => {
   const stop = onlyStop(await HOURS);
-  const titled = (minutes: number): string => liveSectionWords('routine', { parts: stop.parts, hours: [{ category: 'Trip Meals', types: [{ kind: 'Swim', minutes }] }], state: 'next' }).title;
-  assert.deepEqual([450, 30, 29, 89, 90, 1].map(titled), ['8 hours. Intentionally spent.', '1 hour. Intentionally spent.', '29 minutes. Intentionally spent.', '1 hour. Intentionally spent.', '2 hours. Intentionally spent.', '1 minute. Intentionally spent.']);
-  assert.equal(liveSectionWords('routine', stop).title, '3 hours. Intentionally spent.', 'the made-up stop: 202 minutes a day');
+  const titled = (minutes: number): string => liveSectionWords('routine', { parts: stop.parts, hours: [{ category: 'Trip Meals', types: [{ kind: 'Swim', minutes, percent: 100 }] }], state: 'next' }).title;
+  assert.deepEqual([450, 30, 29, 89, 90, 1].map(titled), Array.from({ length: 6 }, () => 'How I spend my time.'), 'MYTIME-01 (2026-12-08): no hour count in the title, whatever the minutes');
+  assert.equal(liveSectionWords('routine', stop).title, 'How I spend my time.', 'the made-up stop: 202 minutes a day — MYTIME-01 (2026-12-08): the title says none of them');
   const none = onlyStop(await liveOf([STAY, at('market-5', 'Market', MEALS, '2027-03-05', null, null), at('walk-6', 'Walk', OUTINGS, '2027-03-06', null, null)]));
   assert.deepEqual([none.hours, none.parts.length], [[], 2]);
   assert.equal(liveSectionWords('routine', none).title, 'Two things a day.', 'no day holds hours: the count of the parts, as it was');
@@ -244,9 +244,9 @@ test('ONE-DAY a meal and an activity booked for their own day alone are day rows
     assert.ok(!stop.costs.some((cost) => cost.row.kind === kind), `${kind}: not a cost`);
   }
   assert.deepEqual(stop.hours, [
-    { category: 'Trip Meals', types: [{ kind: 'Chef Table', minutes: 30 }, { kind: 'Tea', minutes: 23 }] },
-    { category: 'Trip Outings', types: [{ kind: 'Glass Boat', minutes: 15 }] },
-  ], 'in the hours: four days hold hours — the tea’s three and the boat’s');
+    { category: 'Trip Meals', types: [{ kind: 'Chef Table', minutes: 30, percent: 44 }, { kind: 'Tea', minutes: 23, percent: 34 }] },
+    { category: 'Trip Outings', types: [{ kind: 'Glass Boat', minutes: 15, percent: 22 }] },
+  ], 'in the hours: four days hold hours — the tea’s three and the boat’s; MYTIME-01 (2026-12-08): each its percent of the 68, half up');
   assert.deepEqual(stop.picks, [{ category: 'Trip Meals', types: [{ kind: 'Chef Table', picks: [{ vendor: 'Galley Nine', day: '2027-03-06' }] }] }, { category: 'Trip Outings', types: [{ kind: 'Glass Boat', picks: [{ vendor: 'Clearwater', day: '2027-03-07' }] }] }], 'among the picks — the cliff tour’s vendor, a cost row’s, is not');
   assert.deepEqual(stop.costs.map((cost) => [cost.role, cost.row.kind, cost.row.inDay]), [['stay', 'Harbor Hostel', false], ['other', 'Cliff Tour', false], ['ground', 'Harbor Taxi', false], ['other', 'Cook Class', false]], 'two days, a day not its own, a ride for its own day: cost rows, each its role');
   assert.equal(stop.four.fixed.cents, 36000 + 9000 + 1500 + 4000, 'the fixed bookings hold neither one-day booking');
@@ -256,11 +256,11 @@ test('ONE-DAY a meal and an activity booked for their own day alone are day rows
 
 // ── THE WORDS ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('WORDS the day’s minutes, a key line, the bar’s words; the ledger’s words — each account’s lines in the ledger’s order, each amount its money words or the mark, none from the cents ($0.00 is words), the whole stop’s line last; spent of; the share by account — the sum alone, the spent line only when spent', async () => {
+test('WORDS the day’s minutes, a key line, the bar’s words (MYTIME-01, 2026-12-08: each TYPE its percent); the ledger’s words — each account’s lines in the ledger’s order, each amount its money words or the mark, none from the cents ($0.00 is words), the whole stop’s line last; spent of; the share by account — the sum alone, the spent line only when spent', async () => {
   const hours = onlyStop(await HOURS).hours;
-  assert.equal(liveDayMinutes(hours), 202);
-  assert.deepEqual([liveHoursKeyWords({ kind: 'Kayak', minutes: 60 }), liveHoursKeyWords({ kind: 'Lunch', minutes: 23 }), liveHoursKeyWords({ kind: 'Supper', minutes: 90 })], ['Kayak · 1h', 'Lunch · 23m', 'Supper · 1h 30m']);
-  assert.equal(liveHoursBarWords(hours), 'Breakfast · 45m, Lunch · 23m, Supper · 23m, Picnic · 10m, Kayak · 1h, Stargazing · 31m, Picnic · 10m');
+  assert.equal(hours.flatMap((account) => account.types).reduce((sum, type) => sum + type.minutes, 0), 202, 'MYTIME-01 (2026-12-08): liveDayMinutes went with the hours title; the day’s 202 minutes are what each percent is of');
+  assert.deepEqual([liveHoursKeyWords({ kind: 'Kayak', minutes: 60, percent: 30 }), liveHoursKeyWords({ kind: 'Lunch', minutes: 23, percent: 11 }), liveHoursKeyWords({ kind: 'Tea', minutes: 1, percent: 0 })], ['Kayak · 30%', 'Lunch · 11%', 'Tea · under 1%'], 'MYTIME-01 (2026-12-08): a key line is its TYPE and its percent');
+  assert.equal(liveHoursBarWords(hours), 'Breakfast · 22%, Lunch · 11%, Supper · 11%, Picnic · 5%, Kayak · 30%, Stargazing · 15%, Picnic · 5%', 'MYTIME-01 (2026-12-08): the bar’s words, its key lines');
   const stop = onlyStop(await LEDGER);
   const line = (name: string, budget: string | null, actual: string | null) => ({ name, budget: budget === null ? { text: LIVE_NO_AMOUNT_MARK, none: true } : { text: budget, none: false }, actual: actual === null ? { text: LIVE_NO_AMOUNT_MARK, none: true } : { text: actual, none: false } });
   assert.deepEqual(liveLedgerWords(stop), {
@@ -326,9 +326,9 @@ test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account nam
 
 // ── THE KEY ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated', () => {
+test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated (MYTIME-01, 2026-12-08: live-stops-8 now; this note stays)', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-7';"), 1);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-8';"), 1, 'MYTIME-01 (2026-12-08): live-stops-8');
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(comments(LOAD).includes("'live-stops-6' until a stop carried its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08); an answer kept under that key holds none."));
 });

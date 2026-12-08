@@ -149,7 +149,7 @@ test('W2 the labels: Why I picked it typed once under src, in the words; How it 
   for (const file of [VIEW, JOURNAL]) for (const name of ['LIVE_WHY_LABEL', 'LIVE_NOTES_LABEL', 'LIVE_WHAT_LABEL', 'TIME_NOTES_LABEL', 'TIME_WHAT_LABEL']) assert.equal(code(file).includes(name), false, `${file}: names no ${name} — the words hand the label`);
 });
 
-test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand nowhere under src; the words take LiveDayItem as a type alone, and import nothing of react, next or prisma; liveStopWords.ts holds 511 lines (ACCTYPE-01, 2026-12-08; it kept its 548 until then)', () => {
+test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand nowhere under src; the words take LiveDayItem as a type alone, and import nothing of react, next or prisma; liveStopWords.ts holds 537 lines (MYTIME-01 (2026-12-08); 511, ACCTYPE-01’s, 2026-12-08, until then; it kept its 548 before that)', () => {
   for (const name of ['liveChipWords', 'liveRowWent']) {
     assert.equal(Object.keys(LiveWords).includes(name), false, `${name}: not exported`);
     assert.deepEqual(srcFiles().filter((file) => new RegExp(`\\b${name}\\b`).test(code(file))), [], `${name}: no code under src names it`);
@@ -159,7 +159,7 @@ test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand now
   assert.equal([...words.matchAll(/^import (?!type )[^;]*from '\.\/liveStops';/gm)].length, 0, 'no value of the reader');
   assert.equal(count(words, "import { SKIPPED_WORD } from './operations/stopRecord';"), 1, 'the sheet’s own skipped word');
   for (const m of words.matchAll(/from '([^']+)'/g)) assert.doesNotMatch(m[1], /prisma|^next(\/|$)|^react(-dom)?(\/|$)/, `${m[1]}: no prisma, next or react`);
-  assert.equal(whole(WORDS).split('\n').length - 1, 511, 'its lines'); // ACCTYPE-01 (2026-12-08): 511 — the day's words by account and TYPE where the key by category stood, the ledger's words where the old costs card's stood, and its own words gone; 548, 'its lines: the new words where the old stood', until then
+  assert.equal(whole(WORDS).split('\n').length - 1, 537, 'its lines'); // MYTIME-01 (2026-12-08): 537 — the live page's four labels, a tile's parts, the time's title and line, a type's percent words; 511 until then // ACCTYPE-01 (2026-12-08): 511 — the day's words by account and TYPE where the key by category stood, the ledger's words where the old costs card's stood, and its own words gone; 548, 'its lines: the new words where the old stood', until then
 });
 
 // ── I · AN ITEM ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -287,12 +287,12 @@ test('O1 the days open on the newest day that holds a recorded item — the 6th,
 
 // ── P · THE PAGE AND THE CALENDAR ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P1 the stop page hands the view no published days — liveEntryOf returns none and the mount passes none; the loader still reads them, key live-stops-7 (ACCTYPE-01, 2026-12-08; live-stops-6 until then)', () => {
+test('P1 the stop page hands the view no published days — liveEntryOf returns none and the mount passes none; the loader still reads them, key live-stops-8 (MYTIME-01 (2026-12-08); live-stops-7, ACCTYPE-01’s, until then; live-stops-6 before that)', () => {
   const page = code(PAGE);
   assert.doesNotMatch(page, /\bjournal\b|read\.days|PublishedDays|stopDaysRead/);
   assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1);
   const load = code('src/lib/liveStopsLoad.ts');
-  assert.ok(load.includes("const LIVE_STOPS_KEY = 'live-stops-7';") && load.includes('return { ...live, summaries, days };'), 'the loader reads the days, and keeps its key'); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
+  assert.ok(load.includes("const LIVE_STOPS_KEY = 'live-stops-8';") && load.includes('return { ...live, summaries, days };'), 'the loader reads the days, and keeps its key'); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
   assert.equal(whole(PAGE).split('\n').length - 1, 112, 'the page keeps its lines');
 });
 
@@ -349,9 +349,9 @@ test('S1 the eight rules, byte for byte, right after .ts-live-count — tokens a
 
 // ── R · THE READER'S WORDS AND THE LAW'S ─────────────────────────────────────────────────────────────────────────────────────────
 
-test('R1 the reader’s docs say it in place — its header and the notes doc: drawn on their day for every row that holds a record, cost rows too — no line of it moved (621; ACCTYPE-01, 2026-12-08: 761, its lines below LiveStop grown, none above it moved); the law re-says its comment on its line, its checks and its length (11,254) as they were; the twenty-one facts and the held-back names stand', () => {
+test('R1 the reader’s docs say it in place — its header and the notes doc: drawn on their day for every row that holds a record, cost rows too — no line of it moved (621; ACCTYPE-01, 2026-12-08: 761, its lines below LiveStop grown, none above it moved; MYTIME-01 (2026-12-08): 768, the same); the law re-says its comment on its line, its checks and its length (11,254) as they were; the twenty-one facts and the held-back names stand', () => {
   const reader = whole(READER);
-  assert.equal(reader.split('\n').length - 1, 761); // ACCTYPE-01 (2026-12-08): 761 — the accounts' order, the three figures' shapes, the grouping and the three figures below LiveStop, livePartCategories gone; :18 and :102 unmoved; 621 until then
+  assert.equal(reader.split('\n').length - 1, 768); // MYTIME-01 (2026-12-08): 768 — a type's percent in hoursOf and its type below LiveStop; above it, :20, :167, :171, :173, :175 and :176 re-said in place, none moved; 761 until then // ACCTYPE-01 (2026-12-08): 761 — the accounts' order, the three figures' shapes, the grouping and the three figures below LiveStop, livePartCategories gone; :18 and :102 unmoved; 621 until then
   assert.ok(reader.split('\n')[17].includes('drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word;'), 'the header, :18');
   assert.ok(reader.split('\n')[101].includes('MYWORDS-01 (2026-12-08), his word: drawn on their day, as typed, for every row that holds a record, cost rows too'), 'the notes doc, :102');
   const law = whole(LAW).split('\n');
@@ -373,10 +373,10 @@ const DORMANT: Readonly<Record<string, readonly [number, string]>> = {
   'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
 };
 
-test('D1 dormant, byte for byte as main (9c7a07fe) holds them: the stop-days route, stopDays.ts, stopDaysRead.ts, the loader (ACCTYPE-01, 2026-12-08: but for its key and its note), the day card, the grid and the typed days', () => {
+test('D1 dormant, byte for byte as main (9c7a07fe) holds them: the stop-days route, stopDays.ts, stopDaysRead.ts, the loader (ACCTYPE-01, 2026-12-08: but for its key and its note; MYTIME-01 (2026-12-08): and its second note), the day card, the grid and the typed days', () => {
   // ACCTYPE-01 (2026-12-08): the loader's key moved on — 'live-stops-7', and its note says why, dated, in place; every other byte as main held it: with those two undone, it is main's
-  const KEY_NOW = "const LIVE_STOPS_KEY = 'live-stops-7';";
-  const NOTE_NOW = " 'live-stops-6' until a stop carried its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08); an answer kept under that key holds none.";
+  const KEY_NOW = "const LIVE_STOPS_KEY = 'live-stops-8';"; // MYTIME-01 (2026-12-08): 'live-stops-8' — 'live-stops-7' until then
+  const NOTE_NOW = " 'live-stops-6' until a stop carried its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08); an answer kept under that key holds none. 'live-stops-7' until a stop's types carried their share of its hours and its fixed bookings their daily amount (MYTIME-01, 2026-12-08); an answer kept under that key holds neither."; // MYTIME-01 (2026-12-08): and its own note after ACCTYPE-01's — the one note alone until then
   const undone = (file: string): string => { const text = whole(file); if (file !== 'src/lib/liveStopsLoad.ts') return text; assert.deepEqual([count(text, KEY_NOW), count(text, NOTE_NOW)], [1, 1], 'the key and its note, once each'); return text.replace(KEY_NOW, "const LIVE_STOPS_KEY = 'live-stops-6';").replace(NOTE_NOW, ''); };
   for (const [file, pin] of Object.entries(DORMANT)) assert.deepEqual([undone(file).length, sha256(undone(file))], [...pin], file);
 });

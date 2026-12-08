@@ -22,7 +22,7 @@ import { liveStopCardsOf, type LiveStopCard } from '../liveStopCards';
 import { liveStopCostRows } from '../tripPostWords';
 import { TILE_LABELS } from '../tripPostPageWords';
 import { JOIN, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL } from '../wasHereWords';
-import { liveTileWords } from '../liveStopWords';
+import { LIVE_TILE_LABELS, liveTileWords } from '../liveStopWords'; // MYTIME-01 (2026-12-08): and the live page's own four labels
 import { WasHereView } from '@/components/landing/WasHereSection';
 import { DURING, FLIGHT, FROM, PASS, SHUTTLE, STAY, THREE_DAYS, TO, TRIP, dayPlans, liveOf, onlyStop, recordedDay, type Plan } from './liveStopFixture';
 
@@ -99,7 +99,7 @@ test('W3 the stop’s page keeps its words, and the card carries none: each figu
     const vendor = stop.four.flight.vendor;
     assert.ok(vendor !== null, 'the made-up flight in names its vendor');
     assert.equal(note(TILE_LABELS.flight), `${LIVE_FIGURE_SAID_WORDS[stop.four.flight.said]}${JOIN}${vendor}`, 'the page’s flight in: the word, JOIN and its vendor, as it was');
-    for (const label of [TILE_LABELS.stay, TILE_LABELS.moto]) assert.ok(SAID.includes(note(label).split(JOIN)[0]), `the page’s ${label}: its note opens with its word, as it was`);
+    for (const label of [LIVE_TILE_LABELS.stay, LIVE_TILE_LABELS.ground]) assert.ok(SAID.includes(note(label).split(JOIN)[0]), `the page’s ${label}: its note opens with its word, as it was`); // MYTIME-01 (2026-12-08): the live page's own Stay and Ground transport — the typed pages' TILE_LABELS.stay and TILE_LABELS.moto until then
     for (const line of liveStopCostRows(cardOf(answer))) for (const part of [line.what, line.name, line.budget.text, line.actual.text]) {
       for (const word of SAID) assert.ok(!part.includes(word), `the card’s "${part}" holds no "${word}"`);
       assert.ok(!part.includes(vendor), `the card’s "${part}" holds no vendor`);

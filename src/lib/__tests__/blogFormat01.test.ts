@@ -13,7 +13,7 @@
  *
  * PART 2 — THE FOUR FIGURES, ON BOTH PAGES.
  *   4 THE LABELS, typed once (TILE_LABELS, src/lib/tripPostPageWords.ts) and read by both pages: Flight · Stay / night · Ground transport / day ·
- *     Fixed bookings. The live page's own list is gone.
+ *     Fixed bookings. The live page's own list is gone — MYTIME-01 (2026-12-08): back, LIVE_TILE_LABELS — Flight · Stay · Ground transport · Fixed bookings, read, never typed.
  *   5 THE TYPED PAGE'S FOUR (tileWords): the flight in — its amount and, under it, the name its cost line holds, handed in — then the stay a
  *     night, ground transport a day and the fixed bookings as they were. No Duration figure; the dates stand where they stood.
  *   6 A LIVE STOP'S TITLE counts the days its journal shows (stop.days), not its nights.
@@ -282,9 +282,9 @@ const tilesOf = (html: string): (string | null)[][] => [...html.matchAll(/<div c
 const costsSectionOf = (html: string): string => { const at = html.indexOf('<section id="live-costs"'); assert.ok(at > -1, 'the page draws its costs'); return html.slice(at, html.indexOf('</section>', at) + '</section>'.length); };
 /** The words of a stop's four figures: each value and its note. */
 const fourOf = (stop: LiveStop): (string | null)[][] => liveTileWords(stop).map((tile) => [tile.label, tile.value.text, tile.note]);
-const LABELS = ['Flight', 'Stay / night', 'Ground transport / day', 'Fixed bookings'];
+const LABELS = ['Flight', 'Stay / night', 'Ground transport / day', 'Fixed bookings']; const LIVE_LABELS = ['Flight', 'Stay', 'Ground transport', 'Fixed bookings']; // MYTIME-01 (2026-12-08): the live page's own four — LABELS until then
 
-test('P2-T1 the labels are four, typed once and read by both pages; the typed page\'s four in order — the flight in with its cost line\'s name, then the stay a night, ground transport a day and the fixed bookings; Flight in each kind; a line that is not the figures\' own refused by name; no Duration', () => {
+test('P2-T1 the labels are four, typed once and read by both pages (MYTIME-01 (2026-12-08): the live page its own four, read — Stay and Ground transport the typed post’s cost labels); the typed page\'s four in order — the flight in with its cost line\'s name, then the stay a night, ground transport a day and the fixed bookings; Flight in each kind; a line that is not the figures\' own refused by name; no Duration', () => {
   assert.deepEqual(TILE_LABELS, { flight: 'Flight', stay: 'Stay / night', moto: 'Ground transport / day', fixed: 'Fixed bookings' });
   assert.deepEqual(Object.keys(TILE_LABELS), ['flight', 'stay', 'moto', 'fixed'], 'exactly the four keys: no duration');
   const pageWords = code(PAGE_WORDS);
@@ -293,7 +293,8 @@ test('P2-T1 the labels are four, typed once and read by both pages; the typed pa
     assert.equal(count(pageWords, `'${label}'`), 1, `"${label}" is typed once, in the page's words`);
     assert.ok(!liveWords.includes(`'${label}'`), `and the live page's words do not type "${label}": they read it`);
   }
-  assert.ok(!('LIVE_TILE_LABELS' in LiveWords) && !liveWords.includes('LIVE_TILE_LABELS'), 'the live page keeps no list of its own');
+  assert.deepEqual([LiveWords.LIVE_TILE_LABELS, Object.values(LiveWords.LIVE_TILE_LABELS)], [{ flight: TILE_LABELS.flight, stay: STOP_COST_LABELS.stay, ground: STOP_COST_LABELS.moto, fixed: TILE_LABELS.fixed }, LIVE_LABELS], 'the live page keeps its own four, read from the typed words'); // MYTIME-01 (2026-12-08): no list of its own until then — !('LIVE_TILE_LABELS' in LiveWords) && !liveWords.includes('LIVE_TILE_LABELS')
+  assert.ok(LIVE_LABELS.every((label) => !liveWords.includes(`'${label}'`)), 'and types none of them'); // MYTIME-01 (2026-12-08)
   assert.doesNotMatch(`${pageWords}\n${liveWords}`, /'Duration'|'Places'|'Budget \/ day'|'Motorbike \/ day'|duration:/, 'no old label is typed in either leaf');
   assert.doesNotMatch(pageWords, /motorbike/i, 'the page\'s words type the old word nowhere');
   // the typed page's four, in order
@@ -413,7 +414,7 @@ test('P2-T4 ground transport is a role: a cost row on the ground account — wit
   assert.equal(LIVE_STOP_ACCOUNT_INKS[(LIVE_STOP_ACCOUNT_ORDER as readonly string[]).indexOf(LIVE_STOP_GROUND_ACCOUNT)], 'entertainment', 'ground transport\'s account wears its slot\'s ink');
 });
 
-test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: budgets only, all paid, part paid, nothing typed; two ground rows summed; a ground row with no amount adding nothing; the fixed bookings\' note with and without "N with no amount"; the flight\'s vendor, or the word alone; the first flight row; no night', async () => {
+test('P2-T5 a live stop\'s four, worked out in the reader and worded from it (MYTIME-01 (2026-12-08): each its total, its daily amount in its note): budgets only, all paid, part paid, nothing typed; two ground rows summed; a ground row with no amount adding nothing; the fixed bookings\' note with and without "N with no amount"; the flight\'s vendor, or the word alone; the first flight row; no night', async () => {
   assert.deepEqual(WasHereWords.LIVE_FIGURE_SAID_WORDS, { budget: 'Budget', paid: 'Paid', part: 'Part paid' }); // BLOG-LIVE-01b (2026-12-06): the said words' one home is the trip log's words leaf
   const liveWords = code(LIVE_WORDS);
   for (const word of ['Budget', 'Paid', 'Part paid']) assert.deepEqual([count(code('src/lib/wasHereWords.ts'), `'${word}'`), count(liveWords, `'${word}'`)], [1, 0], `"${word}" is typed once, in the trip log's words leaf`); // BLOG-LIVE-01b (2026-12-06): typed in src/lib/wasHereWords.ts now; in the live words until then
@@ -425,35 +426,35 @@ test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: bu
     flight: { cents: 38500, said: 'budget', vendor: 'Lowland Air' },
     stay: { cents: 36900, said: 'budget', rateCents: 4100 },
     ground: { cents: 1500, said: 'budget', rateCents: 167 },
-    fixed: { cents: 82900, said: 'budget', noAmount: 0 },
+    fixed: { cents: 82900, said: 'budget', noAmount: 0, rateCents: 9211 }, // MYTIME-01 (2026-12-08): its daily amount, 82900 ÷ 9, half up
   });
-  assert.deepEqual(fourOf(budgets), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay / night', '$41.00', 'Budget · $369.00 ÷ 9 nights'], ['Ground transport / day', '$1.67', 'Budget · $15.00 ÷ 9 days'], ['Fixed bookings', '$829.00', 'Budget · flight in + stay + reef pass + ground transport']]);
+  assert.deepEqual(fourOf(budgets), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay', '$369.00', 'Budget · $41.00 a night · 9 nights'], ['Ground transport', '$15.00', 'Budget · $1.67 a day, averaged over 9 days'], ['Fixed bookings', '$829.00', 'Budget · $92.11 a day · flight in + stay + reef pass + ground transport']]); // MYTIME-01 (2026-12-08): each its total; the stay a night and ground transport a day, each with its sum ÷ its nights or days under it, until then
   assert.equal(budgets.four.fixed.cents, budgets.costs.reduce((sum, cost) => sum + (cost.row.budgetCents ?? 0), 0), 'the fixed bookings are the rows "Booked for the whole stay" lists — every cost row, and no day row');
   assert.ok(budgets.budgetCents !== null && budgets.four.fixed.cents !== null && budgets.budgetCents > budgets.four.fixed.cents, 'the stop\'s whole budget holds its days too; the figure does not');
   assert.deepEqual(JSON.parse(JSON.stringify(budgets.four)), budgets.four, 'wire-shaped: kept as JSON and read back whole');
   // ALL PAID — every row that holds an amount went with one
   const allPaid = onlyStop(await liveOf([...WENT, cab('cab', '2027-03-04', '16:00', 18, { outcome: 'done', cents: 2150 })], DURING));
-  assert.deepEqual(allPaid.four, { flight: { cents: 41250, said: 'paid', vendor: 'Lowland Air' }, stay: { cents: 36900, said: 'paid', rateCents: 4100 }, ground: { cents: 2150, said: 'paid', rateCents: 239 }, fixed: { cents: 80300, said: 'paid', noAmount: 0 } });
-  assert.deepEqual(fourOf(allPaid), [['Flight', '$412.50', 'Paid · Lowland Air'], ['Stay / night', '$41.00', 'Paid · $369.00 ÷ 9 nights'], ['Ground transport / day', '$2.39', 'Paid · $21.50 ÷ 9 days'], ['Fixed bookings', '$803.00', 'Paid · flight in + stay + ground transport']]);
+  assert.deepEqual(allPaid.four, { flight: { cents: 41250, said: 'paid', vendor: 'Lowland Air' }, stay: { cents: 36900, said: 'paid', rateCents: 4100 }, ground: { cents: 2150, said: 'paid', rateCents: 239 }, fixed: { cents: 80300, said: 'paid', noAmount: 0, rateCents: 8922 } }); // MYTIME-01 (2026-12-08): and its daily amount
+  assert.deepEqual(fourOf(allPaid), [['Flight', '$412.50', 'Paid · Lowland Air'], ['Stay', '$369.00', 'Paid · $41.00 a night · 9 nights'], ['Ground transport', '$21.50', 'Paid · $2.39 a day, averaged over 9 days'], ['Fixed bookings', '$803.00', 'Paid · $89.22 a day · flight in + stay + ground transport']]); // MYTIME-01 (2026-12-08)
   // PART PAID — some went with an amount and some did not; a ground row with no amount adds nothing, and is counted
   const part = onlyStop(await liveOf([{ ...FLIGHT_IN, record: { outcome: 'done', cents: 41250 } }, HOSTEL, cab('cab-1', '2027-03-04', '16:00', 18, { outcome: 'done', cents: 2150 }), cab('cab-2', '2027-03-05', '11:00', 14, { outcome: 'done' }), SHUTTLE, cab('cab-3', '2027-03-06', '09:00', 9, { outcome: 'skipped' }), tram('tram', '2027-03-06', null)], DURING));
-  assert.deepEqual(part.four, { flight: { cents: 41250, said: 'paid', vendor: 'Lowland Air' }, stay: { cents: 36900, said: 'budget', rateCents: 4100 }, ground: { cents: 5950, said: 'part', rateCents: 661 }, fixed: { cents: 84100, said: 'part', noAmount: 1 } });
-  assert.deepEqual(fourOf(part), [['Flight', '$412.50', 'Paid · Lowland Air'], ['Stay / night', '$41.00', 'Budget · $369.00 ÷ 9 nights'], ['Ground transport / day', '$6.61', 'Part paid · $59.50 ÷ 9 days'], ['Fixed bookings', '$841.00', 'Part paid · flight in + stay + ground transport · 1 with no amount']]);
+  assert.deepEqual(part.four, { flight: { cents: 41250, said: 'paid', vendor: 'Lowland Air' }, stay: { cents: 36900, said: 'budget', rateCents: 4100 }, ground: { cents: 5950, said: 'part', rateCents: 661 }, fixed: { cents: 84100, said: 'part', noAmount: 1, rateCents: 9344 } }); // MYTIME-01 (2026-12-08): and its daily amount
+  assert.deepEqual(fourOf(part), [['Flight', '$412.50', 'Paid · Lowland Air'], ['Stay', '$369.00', 'Budget · $41.00 a night · 9 nights'], ['Ground transport', '$59.50', 'Part paid · $6.61 a day, averaged over 9 days'], ['Fixed bookings', '$841.00', 'Part paid · $93.44 a day · flight in + stay + ground transport · 1 with no amount']]); // MYTIME-01 (2026-12-08)
   assert.equal(2150 + 1400 + 1500 + 900, 5950, '(the ground rows: one paid, one gone with no amount, one planned, one skipped — and the row with no amount adds nothing)');
   // NOTHING TYPED — no row holds an amount: each of the four says so in words, with no note; never $0
   const nothing = onlyStop(await liveOf([{ ...HOSTEL, dollars: null }]));
-  assert.deepEqual(nothing.four, { flight: { cents: null, said: 'budget', vendor: null }, stay: { cents: null, said: 'budget', rateCents: null }, ground: { cents: null, said: 'budget', rateCents: null }, fixed: { cents: null, said: 'budget', noAmount: 1 } });
-  assert.deepEqual(fourOf(nothing), LABELS.map((label) => [label, NOT_IN_LOG, null]));
+  assert.deepEqual(nothing.four, { flight: { cents: null, said: 'budget', vendor: null }, stay: { cents: null, said: 'budget', rateCents: null }, ground: { cents: null, said: 'budget', rateCents: null }, fixed: { cents: null, said: 'budget', noAmount: 1, rateCents: null } }); // MYTIME-01 (2026-12-08): no amount, no daily amount
+  assert.deepEqual(fourOf(nothing), LIVE_LABELS.map((label) => [label, NOT_IN_LOG, null])); // MYTIME-01 (2026-12-08): the live page's own labels — LABELS until then
   assert.deepEqual(liveTileWords(nothing).map((tile) => tile.value.kind), ['words', 'words', 'words', 'words']);
   assert.doesNotMatch(livePageOf(await liveOf([{ ...HOSTEL, dollars: null }])), /\$0(?:\.00)?\b/, 'no $0 anywhere on its page');
   // TWO GROUND ROWS, summed — and named once
   const twoGround = onlyStop(await liveOf([HOSTEL, SHUTTLE, tram('tram', '2027-03-06', 21)]));
-  assert.deepEqual([twoGround.four.ground, twoGround.four.fixed], [{ cents: 3600, said: 'budget', rateCents: 400 }, { cents: 40500, said: 'budget', noAmount: 0 }]);
-  assert.deepEqual(fourOf(twoGround).slice(2), [['Ground transport / day', '$4.00', 'Budget · $36.00 ÷ 9 days'], ['Fixed bookings', '$405.00', 'Budget · stay + ground transport']]);
+  assert.deepEqual([twoGround.four.ground, twoGround.four.fixed], [{ cents: 3600, said: 'budget', rateCents: 400 }, { cents: 40500, said: 'budget', noAmount: 0, rateCents: 4500 }]); // MYTIME-01 (2026-12-08): and its daily amount
+  assert.deepEqual(fourOf(twoGround).slice(2), [['Ground transport', '$36.00', 'Budget · $4.00 a day, averaged over 9 days'], ['Fixed bookings', '$405.00', 'Budget · $45.00 a day · stay + ground transport']]); // MYTIME-01 (2026-12-08)
   // A GROUND ROW WITH NO AMOUNT adds nothing; the fixed bookings say how many hold none — only then
   const groundBare = onlyStop(await liveOf([HOSTEL, SHUTTLE, tram('tram-1', '2027-03-06', null), tram('tram-2', '2027-03-07', null)]));
-  assert.deepEqual([groundBare.four.ground, groundBare.four.fixed], [{ cents: 1500, said: 'budget', rateCents: 167 }, { cents: 38400, said: 'budget', noAmount: 2 }]);
-  assert.deepEqual(fourOf(groundBare).slice(2), [['Ground transport / day', '$1.67', 'Budget · $15.00 ÷ 9 days'], ['Fixed bookings', '$384.00', 'Budget · stay + ground transport · 2 with no amount']]);
+  assert.deepEqual([groundBare.four.ground, groundBare.four.fixed], [{ cents: 1500, said: 'budget', rateCents: 167 }, { cents: 38400, said: 'budget', noAmount: 2, rateCents: 4267 }]); // MYTIME-01 (2026-12-08): and its daily amount, 38400 ÷ 9 is 4266.7, half up
+  assert.deepEqual(fourOf(groundBare).slice(2), [['Ground transport', '$15.00', 'Budget · $1.67 a day, averaged over 9 days'], ['Fixed bookings', '$384.00', 'Budget · $42.67 a day · stay + ground transport · 2 with no amount']]); // MYTIME-01 (2026-12-08)
   assert.ok(fourOf(budgets).every(([, , note]) => note !== null && !note.includes('with no amount')), 'no row with no amount: it is not said');
   // THE FLIGHT'S VENDOR — or the word alone when the row holds none; no flight row at all: in words
   const noVendor = onlyStop(await liveOf([{ ...FLIGHT_IN, vendor: undefined }, HOSTEL]));
@@ -464,11 +465,11 @@ test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: bu
   assert.deepEqual(twoFlights.costs.map((cost) => [cost.role, cost.row.vendor]), [['flight', 'Lowland Air'], ['stay', 'Harbor Hostel'], ['flight', 'Gull Hopper']]);
   const card = liveStopCardsOf([twoFlights], {})[0];
   assert.deepEqual([twoFlights.four.flight, card.costs.map((cost) => [cost.category, cost.type, cost.budgetCents])], [{ cents: 38500, said: 'budget', vendor: 'Lowland Air' }, [['Trip Flights', 'Flight', 38500], ['Trip Lodging', 'Harbor Hostel', 36900], ['Trip Flights', 'Flight', 9500]]], 'the first on the page; every cost row on the card, in the stop’s order — both flights'); // HOME-LIVE-02 (2026-12-06): the card's flight figure and name until then
-  assert.deepEqual([twoFlights.four.fixed.cents, fourOf(twoFlights)[3][2]], [38500 + 36900 + 9500, 'Budget · flight in + stay'], 'both flights are fixed bookings; the name is said once');
+  assert.deepEqual([twoFlights.four.fixed.cents, fourOf(twoFlights)[3][2]], [38500 + 36900 + 9500, 'Budget · $94.33 a day · flight in + stay'], 'both flights are fixed bookings; the name is said once'); // MYTIME-01 (2026-12-08): its daily amount first, 84900 ÷ 9
   assert.deepEqual([count(code(READER), ".find((cost) => cost.role === 'flight')"), count(code(CARDS), ".find((cost) => cost.role === 'flight')")], [1, 0], 'one rule, typed where the page reads it; the card finds no flight'); // HOME-LIVE-02 (2026-12-06): the card read it too until then: [1, 1]
   assert.ok(comments(READER).includes('until HOME-LIVE-02 (2026-12-06) listed each of a stop\'s cost rows on it instead (src/lib/liveStopCards.ts liveStopCardsOf)') && !comments(CARDS).includes('src/lib/liveStops.ts fourOf'), 'the reader says the card held it until then; the card names it no more'); // HOME-LIVE-02 (2026-12-06): named in both until then
-  // NO NIGHT — the sheet refuses a booking of no night, so the reader hands none over; the words say so in words all the same
-  assert.deepEqual(liveTileWords({ nights: 0, costs: [], four: { flight: { cents: null, said: 'budget', vendor: null }, stay: { cents: 36900, said: 'budget', rateCents: null }, ground: { cents: 1500, said: 'budget', rateCents: null }, fixed: { cents: null, said: 'budget', noAmount: 0 } } }).map((tile) => [tile.value.text, tile.note]), [[NOT_IN_LOG, null], [NOT_IN_LOG, null], [NOT_IN_LOG, null], [NOT_IN_LOG, null]]);
+  // NO NIGHT — the sheet refuses a booking of no night, so the reader hands none over; the words say so in words all the same (MYTIME-01 (2026-12-08): a total is drawn all the same; no daily amount, so no part for one — [NOT_IN_LOG, null] for each of the four until then)
+  assert.deepEqual(liveTileWords({ nights: 0, costs: [], four: { flight: { cents: null, said: 'budget', vendor: null }, stay: { cents: 36900, said: 'budget', rateCents: null }, ground: { cents: 1500, said: 'budget', rateCents: null }, fixed: { cents: null, said: 'budget', noAmount: 0, rateCents: null } } }).map((tile) => [tile.value.text, tile.note]), [[NOT_IN_LOG, null], ['$369.00', 'Budget · 0 nights'], ['$15.00', 'Budget'], [NOT_IN_LOG, null]]);
   // the words add nothing up: every number they print is the reader's
   const tilesBody = functionBody(liveWords, 'liveTileWords') ?? assert.fail('liveTileWords is in the leaf');
   assert.ok(tilesBody.includes('stop.four') && tilesBody.includes('TILE_LABELS.flight') && tilesBody.includes('TILE_LABELS.fixed'), '(the function was read)');
@@ -493,12 +494,12 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
   const pages = { comingNoGround: livePageOf(answers.comingNoGround), livedNoGround: livePageOf(answers.livedNoGround), comingWithGround: livePageOf(answers.comingWithGround), livedWithGround: livePageOf(answers.livedWithGround) };
   // ACCTYPE-01 (2026-12-08): inksAsMain stood here — each part row's split ink put back by its place among the parts, so the section read as main's; the split is by account now, each row in its slot's ink, and there is no part row to put back
   // the four figures, in order, each with its note
-  assert.deepEqual(tilesOf(pages.comingWithGround), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay / night', '$41.00', 'Budget · $369.00 ÷ 9 nights'], ['Ground transport / day', '$1.67', 'Budget · $15.00 ÷ 9 days'], ['Fixed bookings', '$829.00', 'Budget · flight in + stay + reef pass + ground transport']]);
-  assert.deepEqual(tilesOf(pages.livedWithGround), [['Flight', '$412.50', 'Paid · Lowland Air'], ['Stay / night', '$41.00', 'Paid · $369.00 ÷ 9 nights'], ['Ground transport / day', '$1.67', 'Budget · $15.00 ÷ 9 days'], ['Fixed bookings', '$856.50', 'Part paid · flight in + stay + reef pass + ground transport']]);
-  assert.deepEqual(tilesOf(pages.comingNoGround), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay / night', '$41.00', 'Budget · $369.00 ÷ 9 nights'], ['Ground transport / day', NOT_IN_LOG, null], ['Fixed bookings', '$814.00', 'Budget · flight in + stay + reef pass']], 'no ground row: that figure in words, with no note');
-  assert.ok(pages.comingNoGround.includes('<div class="ts-post-tile"><p class="ts-post-tile__label">Ground transport / day</p><p class="ts-post-tile__value ts-post-tile__value--words">not in my log yet</p></div>'), 'drawn as words: its own class, and nothing under it');
+  assert.deepEqual(tilesOf(pages.comingWithGround), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay', '$369.00', 'Budget · $41.00 a night · 9 nights'], ['Ground transport', '$15.00', 'Budget · $1.67 a day, averaged over 9 days'], ['Fixed bookings', '$829.00', 'Budget · $92.11 a day · flight in + stay + reef pass + ground transport']]); // MYTIME-01 (2026-12-08): each its total, its daily amount under it
+  assert.deepEqual(tilesOf(pages.livedWithGround), [['Flight', '$412.50', 'Paid · Lowland Air'], ['Stay', '$369.00', 'Paid · $41.00 a night · 9 nights'], ['Ground transport', '$15.00', 'Budget · $1.67 a day, averaged over 9 days'], ['Fixed bookings', '$856.50', 'Part paid · $95.17 a day · flight in + stay + reef pass + ground transport']]); // MYTIME-01 (2026-12-08)
+  assert.deepEqual(tilesOf(pages.comingNoGround), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay', '$369.00', 'Budget · $41.00 a night · 9 nights'], ['Ground transport', NOT_IN_LOG, null], ['Fixed bookings', '$814.00', 'Budget · $90.44 a day · flight in + stay + reef pass']], 'no ground row: that figure in words, with no note'); // MYTIME-01 (2026-12-08)
+  assert.ok(pages.comingNoGround.includes('<div class="ts-post-tile"><p class="ts-post-tile__label">Ground transport</p><p class="ts-post-tile__value ts-post-tile__value--words">not in my log yet</p></div>'), 'drawn as words: its own class, and nothing under it');
   for (const [name, page] of Object.entries(pages)) {
-    assert.deepEqual(tilesOf(page).map(([label]) => label), LABELS, `${name}: the four labels, in the typed pages' order`);
+    assert.deepEqual(tilesOf(page).map(([label]) => label), LIVE_LABELS, `${name}: the four labels, in the typed pages' order`); // MYTIME-01 (2026-12-08): the live page's own four — LABELS until then
     assert.equal(count(page, '<div class="ts-post-tile">'), 4, `${name}: four figures`);
     assert.deepEqual([...page.matchAll(/<p class="ts-post-tile__label">([^<]*)<\/p>/g)].map((m) => m[1]).filter((label) => ['Duration', 'Places', 'Budget', 'Budget / day'].includes(label)), [], `${name}: none of the four old labels is a figure`);
     assert.ok(!page.includes('ts-post-tile__unit'), `${name}: no figure carries a unit`);
@@ -521,10 +522,10 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
   assert.equal(count(code(LIVE_VIEW), 'const tiles = liveTileWords(stop);'), 1, 'the view draws what the words give');
 });
 
-test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-7 (ACCTYPE-01, 2026-12-08 — live-stops-6 until then; DAYS-03, 2026-12-07 — live-stops-5 before it; live-stops-4 before SUMMARY-02, live-stops-3 before HOME-LIVE-02, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what DAYS-03 left (what SUMMARY-02 left until then; what it was on main before that)', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
+test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-8 (MYTIME-01, 2026-12-08 — live-stops-7 until then; ACCTYPE-01, 2026-12-08 — live-stops-6 before it; DAYS-03, 2026-12-07 — live-stops-5 before that; live-stops-4 before SUMMARY-02, live-stops-3 before HOME-LIVE-02, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what DAYS-03 left (what SUMMARY-02 left until then; what it was on main before that)', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
   const lines = whole(LOAD).split('\n');
   assert.equal(lines.length, 41, 'forty lines'); // SUMMARY-02 (2026-12-06): the published summaries read beside the sheet's, in the one kept read — 31, 'thirty lines, as it had', until then
-  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-7';", 'the key'); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
+  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-8';", 'the key'); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
   assert.ok(lines[24].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[24].endsWith('*/'), 'and its comment says when to change it'); // SUMMARY-02 (2026-12-06): lines[24]; lines[21] until then
   const others = [...lines.slice(0, 24), ...lines.slice(26)].join('\n');
   assert.deepEqual([others.length, sha256(others)], [2650, '67e208a6d40ec7f08d9feb0970e8c5c468270f24d959be63c1ee147839ab9e2f'], 'every other line: its length and its sha256, as DAYS-03 left them'); // DAYS-03 (2026-12-07): the loader changed past its key — the published days' read on the summaries' import line, the header's and the type's dated lines, the type, the kept read's three reads; [2175, '544beaa06925ebadc3c40f291dbdc0f748fc44ded90497ad30db809362c9acf1'], as SUMMARY-02 left them, until then // SUMMARY-02 (2026-12-06): the loader changed past its key — the summaries' read, its type, the kept read's two reads; [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], as main (b165bc90) held them, until then
