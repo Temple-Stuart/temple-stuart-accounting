@@ -148,9 +148,9 @@ test('R4 built as stopSummaryRead.ts is — its doc says so; one table through a
 
 // ── L · THE LOADER AND THE PAGE ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the loader: the key is live-stops-7 (ACCTYPE-01, 2026-12-08; live-stops-6, DAYS-03’s, until then), its note dated; the published days are read in the one Promise.all beside the live stops and the summaries, for the one owner; the answer gains `days`', () => {
+test('L1 the loader: the key is live-stops-8 (MYTIME-01, 2026-12-08; live-stops-7, ACCTYPE-01’s, until then; live-stops-6, DAYS-03’s, before that), its note dated; the published days are read in the one Promise.all beside the live stops and the summaries, for the one owner; the answer gains `days`', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-7';"), 1); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-8';"), 1); // MYTIME-01 (2026-12-08): 'live-stops-8' — a stop's types carry their share of its hours, its fixed bookings their daily amount; 'live-stops-7' until then // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("DAYS-03 (2026-12-07): 'live-stops-5' until the answer carried the owner's published days; an answer kept under that key holds none."), 'its note, dated');
   assert.ok(load.includes('  const [live, summaries, days] = await Promise.all([readLiveStops(prisma, ownerId, new Date()), readPublishedSummaries(prisma, ownerId), readPublishedDays(prisma, ownerId)]);\n  return { ...live, summaries, days };'), 'the three reads, one owner id, one Promise.all');

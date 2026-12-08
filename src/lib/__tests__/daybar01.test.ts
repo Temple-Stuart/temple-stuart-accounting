@@ -19,6 +19,8 @@
  * ACCTYPE-01 (2026-12-08): the day is the reader's now, by account and TYPE (src/lib/liveStops.ts hours) — livePartCategories, the key by
  * category (liveRoutineKey, liveRoutineKeyWords, liveRoutineBarWords) and a part's ink by its category's place (partInk) went. Each test
  * that held them is re-pointed in place to what took its place, dated; the made-up seven categories went with relabelled, their one use.
+ * MYTIME-01 (2026-12-08): the day's title names no hours, and a key line is its TYPE and its percent of the stay's hours — the tail and minutesText's read went; each
+ * test that held them is re-pointed in place, dated.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +33,7 @@ import { code, comments, rejoin } from '../sourceText';
 import { closureOf } from './importReader';
 import { LiveStopsError, liveStopsOf, type LiveStop, type LiveStopPart, type LiveStopsAnswer } from '../liveStops'; // ACCTYPE-01 (2026-12-08): liveStopsOf, for C2's hand-made sheet — livePartCategories went, and livePartOf with relabelled, its one use here
 import {
-  LIVE_ROUTINE_TITLE_TAIL, LiveStopWordsError, liveHoursBarWords, liveHoursKeyWords, liveHoursWords, liveRowWhenWords, liveSectionWords, liveStopsAround, // ACCTYPE-01 (2026-12-08): the day's words by account and TYPE, for liveRoutineBarWords, liveRoutineKey and liveRoutineKeyWords, which went
+  LiveStopWordsError, liveHoursBarWords, liveHoursKeyWords, liveHoursWords, liveRowWhenWords, liveSectionWords, liveStopsAround, // MYTIME-01 (2026-12-08): LIVE_ROUTINE_TITLE_TAIL went · ACCTYPE-01 (2026-12-08): the day's words by account and TYPE, for liveRoutineBarWords, liveRoutineKey and liveRoutineKeyWords, which went
 } from '../liveStopWords';
 import { minutesText } from '../activities/products';
 import { PLACE_JOIN } from '../wasHereWords';
@@ -159,20 +161,20 @@ test('C2 ACCTYPE-01 (2026-12-08): an account whose rows hold two categories, non
 
 // ── W · THE WORDS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('W1 the day’s title: ACCTYPE-01 (2026-12-08): an average day’s hours, to the nearest whole hour, half up — under 30 minutes, the minutes themselves — then the typed post’s tail; 780 minutes, 60, 750, 30, 29 (its parts’ minutes summed, unrounded, until then); the tail typed once, and the typed post’s own title as it was', async () => {
-  const title = async (minutes: readonly number[]): Promise<string> => liveSectionWords('routine', { parts: await partsOf(minutes), hours: [{ category: 'Trip Meals', types: minutes.map((m, i) => ({ kind: `Kind ${i + 1}`, minutes: m })) }], state: 'next' }).title; // ACCTYPE-01 (2026-12-08): the title reads the hours, by account and TYPE; the parts alone until then
-  assert.equal(await title([480, 300]), '13 hours. Intentionally spent.');
-  assert.equal(await title([60]), '1 hour. Intentionally spent.');
-  assert.equal(await title([450, 300]), '13 hours. Intentionally spent.', '12 hours 30 minutes, half up'); // ACCTYPE-01 (2026-12-08): '12 hours 30 minutes. Intentionally spent.' until then
-  assert.equal(await title([30]), '1 hour. Intentionally spent.', 'half an hour, half up'); // ACCTYPE-01 (2026-12-08): '30 minutes. Intentionally spent.' until then
-  assert.equal(await title([29]), '29 minutes. Intentionally spent.', 'under 30 minutes: the minutes themselves'); // ACCTYPE-01 (2026-12-08)
-  assert.equal(liveSectionWords('routine', onlyStop(await STANDARD)).title, '14 hours. Intentionally spent.', 'the standard day: 840 minutes');
-  assert.equal(LIVE_ROUTINE_TITLE_TAIL, 'Intentionally spent.');
-  assert.equal(count(code(WORDS), "'Intentionally spent.'"), 1, 'typed once, in the live words');
+test('W1 the day’s title: ACCTYPE-01 (2026-12-08): an average day’s hours, to the nearest whole hour, half up — under 30 minutes, the minutes themselves — then the typed post’s tail; 780 minutes, 60, 750, 30, 29 (its parts’ minutes summed, unrounded, until then); the tail typed once, and the typed post’s own title as it was (MYTIME-01 (2026-12-08): "How I spend my time." whatever the hours — no hour count, no tail)', async () => {
+  const title = async (minutes: readonly number[]): Promise<string> => liveSectionWords('routine', { parts: await partsOf(minutes), hours: [{ category: 'Trip Meals', types: minutes.map((m, i) => ({ kind: `Kind ${i + 1}`, minutes: m, percent: Math.round((m * 100) / minutes.reduce((sum, n) => sum + n, 0)) })) }], state: 'next' }).title; // MYTIME-01 (2026-12-08): each type its percent of the stay's hours · ACCTYPE-01 (2026-12-08): the title reads the hours, by account and TYPE; the parts alone until then
+  assert.equal(await title([480, 300]), 'How I spend my time.'); // MYTIME-01 (2026-12-08): '13 hours. Intentionally spent.' until then
+  assert.equal(await title([60]), 'How I spend my time.'); // MYTIME-01 (2026-12-08): '1 hour. Intentionally spent.' until then
+  assert.equal(await title([450, 300]), 'How I spend my time.', '12 hours 30 minutes: no hour count'); // MYTIME-01 (2026-12-08): '13 hours. Intentionally spent.', half up, until then // ACCTYPE-01 (2026-12-08): '12 hours 30 minutes. Intentionally spent.' until then
+  assert.equal(await title([30]), 'How I spend my time.', 'half an hour: no hour count'); // MYTIME-01 (2026-12-08): '1 hour. Intentionally spent.', half up, until then // ACCTYPE-01 (2026-12-08): '30 minutes. Intentionally spent.' until then
+  assert.equal(await title([29]), 'How I spend my time.', 'under 30 minutes: no minute count'); // MYTIME-01 (2026-12-08): '29 minutes. Intentionally spent.' until then // ACCTYPE-01 (2026-12-08)
+  assert.equal(liveSectionWords('routine', onlyStop(await STANDARD)).title, 'How I spend my time.', 'the standard day: 840 minutes'); // MYTIME-01 (2026-12-08): '14 hours. Intentionally spent.' until then
+  assert.equal(count(code(WORDS), 'LIVE_ROUTINE_TITLE_TAIL'), 0, 'the tail is gone from the live words'); // MYTIME-01 (2026-12-08): LIVE_ROUTINE_TITLE_TAIL, 'Intentionally spent.', until then
+  assert.deepEqual([count(code(WORDS), "'Intentionally spent.'"), count(code(WORDS), "'How I spend my time.'")], [0, 1], 'the tail typed nowhere in the live words; the title once'); // MYTIME-01 (2026-12-08): the tail typed once there until then
   assert.equal(count(code(VIEW), 'Intentionally'), 0, 'not in the view');
   assert.equal(SECTION_WORDS.routine.title, '24 hours. Intentionally spent.', 'the typed post’s own title, as it was');
-  assert.ok(SECTION_WORDS.routine.title.endsWith(` ${LIVE_ROUTINE_TITLE_TAIL}`), 'the tail is the typed post’s');
-  assert.ok(comments(WORDS).includes("(src/lib/tripPostPageWords.ts SECTION_WORDS.routine.title, '24 hours.\n * Intentionally spent.', which does not change)"), 'its comment names the typed post’s own title');
+  assert.ok(SECTION_WORDS.routine.title.endsWith(' Intentionally spent.'), 'the tail is the typed post’s, as it was'); // MYTIME-01 (2026-12-08): read through LIVE_ROUTINE_TITLE_TAIL until then
+  assert.ok(comments(WORDS).includes("MYTIME-01 (2026-12-08): LIVE_ROUTINE_TITLE_TAIL ('Intentionally spent.', the typed post's own tail of its routine title) stood"), 'its dated note names the typed post’s own tail'); // MYTIME-01 (2026-12-08): the tail's doc, "(src/lib/tripPostPageWords.ts SECTION_WORDS.routine.title, '24 hours. Intentionally spent.', which does not change)", until then
 });
 
 test('W2 no day that holds hours keeps the count title (ACCTYPE-01, 2026-12-08: parts that hold no minutes, until then); a stop with no part has no such heading, refused by name — two states, neither standing in for the other', async () => {
@@ -180,7 +182,7 @@ test('W2 no day that holds hours keeps the count title (ACCTYPE-01, 2026-12-08: 
   assert.equal(liveSectionWords('routine', { parts: await partsOf([0]), hours: [], state: 'next' }).title, 'One thing a day.');
   assert.ok(thrown(() => liveSectionWords('routine', { parts: [], hours: [], state: 'next' })) instanceof LiveStopWordsError, 'no part: refused by name');
   const body = code(WORDS).slice(code(WORDS).indexOf("case 'routine': {"), code(WORDS).indexOf("case 'picks':"));
-  assert.ok(body.includes('const minutes = liveDayMinutes(stop.hours);') && body.includes('const title = minutes > 0 ? `${liveHoursWords(titleMinutes(minutes))}. ${LIVE_ROUTINE_TITLE_TAIL}` : `${capitalised(liveCountWords(things))} ${things === 1 ? \'thing\' : \'things\'} a day.`;'), 'the two states, by an average day’s minutes alone'); // ACCTYPE-01 (2026-12-08): the hours' minutes, rounded to the hour; the parts' minutes summed — liveHoursWords(minutes) — until then
+  assert.ok(body.includes('const timed = stop.hours.some((account) => account.types.some((type) => type.minutes > 0));') && body.includes('const title = timed ? LIVE_TIME_TITLE : `${capitalised(liveCountWords(things))} ${things === 1 ? \'thing\' : \'things\'} a day.`;'), 'the two states, by whether any type holds minutes'); // MYTIME-01 (2026-12-08): liveDayMinutes(stop.hours) and the hours title when it was above 0 until then // ACCTYPE-01 (2026-12-08): the hours' minutes, rounded to the hour; the parts' minutes summed — liveHoursWords(minutes) — until then
   assert.doesNotMatch(body, /\bcatch\b|\?\?/, 'nothing caught, nothing stands in');
 });
 
@@ -192,33 +194,33 @@ test('W3 liveHoursWords: hours and minutes in words — "13 hours" · "1 hour" �
   }
 });
 
-test('W4 ACCTYPE-01 (2026-12-08): the key is the reader’s hours — each account once, in its slot, its types each with its minutes a day; the standard day’s accounts hold 360 and 480 minutes, as the key by category summed them (liveRoutineKey — each category once in the order the parts first held it, its parts’ minutes summed — until then; it went)', async () => {
+test('W4 ACCTYPE-01 (2026-12-08): the key is the reader’s hours — each account once, in its slot, its types each with its minutes a day (MYTIME-01 (2026-12-08): and its percent); the standard day’s accounts hold 360 and 480 minutes, as the key by category summed them (liveRoutineKey — each category once in the order the parts first held it, its parts’ minutes summed — until then; it went)', async () => {
   const standard = onlyStop(await STANDARD);
-  assert.deepEqual(standard.hours, [{ category: 'Trip Meals', types: [{ kind: 'Brunch', minutes: 180 }, { kind: 'Dinner', minutes: 180 }] }, { category: 'Trip Outings', types: [{ kind: 'Outing', minutes: 300 }, { kind: 'Night Out', minutes: 180 }] }], 'the standard day: Brunch and Dinner, Outing and Night Out');
+  assert.deepEqual(standard.hours, [{ category: 'Trip Meals', types: [{ kind: 'Brunch', minutes: 180, percent: 21 }, { kind: 'Dinner', minutes: 180, percent: 21 }] }, { category: 'Trip Outings', types: [{ kind: 'Outing', minutes: 300, percent: 36 }, { kind: 'Night Out', minutes: 180, percent: 21 }] }], 'the standard day: Brunch and Dinner, Outing and Night Out'); // MYTIME-01 (2026-12-08): each its percent, half up
   assert.deepEqual(standard.hours.map((account) => [account.category, account.types.reduce((sum, type) => sum + type.minutes, 0)]), [['Trip Meals', 360], ['Trip Outings', 480]], 'each account’s types, summed, as the key by category held them');
   assert.deepEqual(srcFiles().filter((file) => /\bliveRoutineKey\b/.test(code(file))), [], 'gone: no code under src names it');
 });
 
-test('W5 a key line’s words: ACCTYPE-01 (2026-12-08): its TYPE, JOIN, its minutes a day as the activity cards write them (its category, until then) — minutesText reused, not rebuilt; the bar’s words the key’s lines joined, every account’s in turn; a part’s key line gone, a day row’s when-line as it was', () => {
-  assert.deepEqual([liveHoursKeyWords({ kind: 'Outing', minutes: 420 }), liveHoursKeyWords({ kind: 'Brunch', minutes: 90 }), liveHoursKeyWords({ kind: 'Nap', minutes: 45 })], [`Outing${JOIN}7h`, `Brunch${JOIN}1h 30m`, `Nap${JOIN}45m`]); // ACCTYPE-01 (2026-12-08): liveRoutineKeyWords of a category's line until then
+test('W5 a key line’s words: ACCTYPE-01 (2026-12-08): its TYPE, JOIN, its minutes a day as the activity cards write them (its category, until then) — minutesText reused, not rebuilt; the bar’s words the key’s lines joined, every account’s in turn; a part’s key line gone, a day row’s when-line as it was (MYTIME-01 (2026-12-08): its TYPE, JOIN, its percent of the stay’s hours — minutesText read no more)', () => {
+  assert.deepEqual([liveHoursKeyWords({ kind: 'Outing', minutes: 420, percent: 76 }), liveHoursKeyWords({ kind: 'Brunch', minutes: 90, percent: 16 }), liveHoursKeyWords({ kind: 'Nap', minutes: 45, percent: 8 })], [`Outing${JOIN}76%`, `Brunch${JOIN}16%`, `Nap${JOIN}8%`]); // MYTIME-01 (2026-12-08): 420, 90 and 45 of their 555 minutes, half up — `Outing · 7h`, `Brunch · 1h 30m`, `Nap · 45m` until then // ACCTYPE-01 (2026-12-08): liveRoutineKeyWords of a category's line until then
   assert.deepEqual([minutesText(420), minutesText(90), minutesText(45)], ['7h', '1h 30m', '45m'], 'the activity cards’ own words');
   const words = code(WORDS);
-  assert.equal(count(words, "import { minutesText } from './activities/products';"), 1, 'read from its one home');
+  assert.equal(count(words, "import { minutesText } from './activities/products';"), 0, 'read no more: a key line says a percent'); // MYTIME-01 (2026-12-08): 1, 'read from its one home', until then
   assert.doesNotMatch(words, /(function|const)\s+minutesText\b/, 'no copy of it');
-  assert.ok(words.includes('  return `${type.kind}${JOIN}${minutesText(type.minutes)}`;'), 'a line’s words'); // ACCTYPE-01 (2026-12-08): '  return `${line.category}${JOIN}${minutesText(line.minutes)}`;' until then
-  const hours = [{ category: 'Trip Outings', types: [{ kind: 'Outing', minutes: 105 }] }, { category: 'Trip Meals', types: [{ kind: 'Brunch', minutes: 60 }, { kind: 'Dinner', minutes: 60 }] }];
-  assert.equal(liveHoursBarWords(hours), `Outing${JOIN}1h 45m${PLACE_JOIN}Brunch${JOIN}1h${PLACE_JOIN}Dinner${JOIN}1h`); // ACCTYPE-01 (2026-12-08): liveRoutineBarWords of the key by category until then
+  assert.ok(words.includes('  return `${type.kind}${JOIN}${livePercentWords(type.percent, type.minutes)}`;'), 'a line’s words'); // MYTIME-01 (2026-12-08): '  return `${type.kind}${JOIN}${minutesText(type.minutes)}`;' until then // ACCTYPE-01 (2026-12-08): '  return `${line.category}${JOIN}${minutesText(line.minutes)}`;' until then
+  const hours = [{ category: 'Trip Outings', types: [{ kind: 'Outing', minutes: 105, percent: 47 }] }, { category: 'Trip Meals', types: [{ kind: 'Brunch', minutes: 60, percent: 27 }, { kind: 'Dinner', minutes: 60, percent: 27 }] }]; // MYTIME-01 (2026-12-08): each its percent of the 225 minutes, half up
+  assert.equal(liveHoursBarWords(hours), `Outing${JOIN}47%${PLACE_JOIN}Brunch${JOIN}27%${PLACE_JOIN}Dinner${JOIN}27%`); // MYTIME-01 (2026-12-08): `Outing · 1h 45m, Brunch · 1h, Dinner · 1h` until then // ACCTYPE-01 (2026-12-08): liveRoutineBarWords of the key by category until then
   assert.ok(words.includes('  return hours.flatMap((account) => account.types.map(liveHoursKeyWords)).join(PLACE_JOIN);'), 'joined as the parts’ lines were'); // ACCTYPE-01 (2026-12-08): '  return key.map(liveRoutineKeyWords).join(PLACE_JOIN);' until then
   assert.deepEqual(srcFiles().filter((file) => /\b(?:livePartKeyWords|liveRoutineKeyWords|liveRoutineBarWords)\b/.test(code(file))), [], 'a part’s key line is gone, and the key by category’s two: no file under src names them');
   assert.equal(liveRowWhenWords({ items: null, kind: 'Dawn Walk', start: '07:00', end: '08:00' }), `Dawn Walk${JOIN}7–8am`, 'withSpan stays: a day row’s when-line reads it');
-  assert.match(comments(WORDS), /\*\s+liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveDayMinutes · liveHoursKeyWords · liveHoursBarWords\s+the day's title/, 'the header list says what each new name does'); // ACCTYPE-01 (2026-12-08): '… · liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords' until then
+  assert.match(comments(WORDS), /\*\s+LIVE_TIME_TITLE · LIVE_TIME_INTRO · livePercentWords · liveHoursKeyWords · liveHoursBarWords · liveHoursWords\s+the day's title/, 'the header list says what each new name does'); // MYTIME-01 (2026-12-08): '… liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveDayMinutes · liveHoursKeyWords · liveHoursBarWords' until then // ACCTYPE-01 (2026-12-08): '… · liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords' until then
 });
 
 // ── V · THE DRAWN PAGE ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('V1 the routine section’s title: its hours and the typed post’s tail', async () => {
+test('V1 the routine section’s title: its hours and the typed post’s tail (MYTIME-01 (2026-12-08): "How I spend my time.", no hours)', async () => {
   const routine = routineOf(pageOf(await STANDARD));
-  assert.equal(titleOf(routine), '14 hours. Intentionally spent.');
+  assert.equal(titleOf(routine), 'How I spend my time.'); // MYTIME-01 (2026-12-08): '14 hours. Intentionally spent.' until then
   assert.match(routine, /<p class="ts-post-section__eyebrow">01 \/ How I structure my day<\/p>/, 'its small heading as it was');
 });
 
@@ -227,20 +229,20 @@ test('V2 the bar: ACCTYPE-01 (2026-12-08): a block for each TYPE with minutes a 
   const routine = routineOf(pageOf(await STANDARD));
   assert.deepEqual(barOf(routine), [[ink('meals'), '180'], [ink('activity'), '180'], [ink('focus'), '300'], [ink('sleep'), '180']]); // ACCTYPE-01 (2026-12-08): [meals 180, activity 300, meals 180, activity 180], the parts by category, until then
   assert.deepEqual(stop.hours.flatMap((account) => account.types.map((type) => String(type.minutes))), barOf(routine).map(([, width]) => width), 'as wide as its minutes a day');
-  assert.equal(barWordsOf(routine), `Brunch${JOIN}3h${PLACE_JOIN}Dinner${JOIN}3h${PLACE_JOIN}Outing${JOIN}5h${PLACE_JOIN}Night Out${JOIN}3h`); // ACCTYPE-01 (2026-12-08): Trip Meals · 6h, Trip Outings · 8h until then
+  assert.equal(barWordsOf(routine), `Brunch${JOIN}21%${PLACE_JOIN}Dinner${JOIN}21%${PLACE_JOIN}Outing${JOIN}36%${PLACE_JOIN}Night Out${JOIN}21%`); // MYTIME-01 (2026-12-08): each TYPE's percent — 3h, 3h, 5h, 3h until then // ACCTYPE-01 (2026-12-08): Trip Meals · 6h, Trip Outings · 8h until then
   assert.equal(barWordsOf(routine), liveHoursBarWords(stop.hours));
 });
 
 test('V3 the key: ACCTYPE-01 (2026-12-08): under each account’s name, one item per TYPE — its dot its ink, its words its TYPE and its minutes a day (one item per category, its category’s ink, until then)', async () => {
   const standard = routineOf(pageOf(await STANDARD));
-  assert.deepEqual(keyOf(standard), [[ink('meals'), `Brunch${JOIN}3h`], [ink('activity'), `Dinner${JOIN}3h`], [ink('focus'), `Outing${JOIN}5h`], [ink('sleep'), `Night Out${JOIN}3h`]]);
+  assert.deepEqual(keyOf(standard), [[ink('meals'), `Brunch${JOIN}21%`], [ink('activity'), `Dinner${JOIN}21%`], [ink('focus'), `Outing${JOIN}36%`], [ink('sleep'), `Night Out${JOIN}21%`]]); // MYTIME-01 (2026-12-08): its percent — 3h, 3h, 5h, 3h until then
   assert.deepEqual([...standard.matchAll(/<p class="ts-live-key__account">([^<]*)<\/p>/g)].map((m) => m[1]), ['Trip Meals', 'Trip Outings'], 'each account’s name over its types');
   // a type whose rows hold no minutes is not keyed, and is not on the bar
   const noon: Plan[] = [STAY, { id: 'nap', kind: 'Nap', account: '9960', day: '2027-03-05', start: '13:00', minutes: null, dollars: 5 }, { id: 'lunch', kind: 'Lunch', account: '9500', day: '2027-03-05', start: '12:00', minutes: 60, dollars: 5 }];
   const routine = routineOf(pageOf(await liveOf(noon, READ_ON)));
-  assert.deepEqual(keyOf(routine), [[ink('meals'), `Lunch${JOIN}1h`]], 'the nap holds no minutes, and its account none with it'); // ACCTYPE-01 (2026-12-08): `Trip Meals · 1h`, the nap's category holding none, until then
+  assert.deepEqual(keyOf(routine), [[ink('meals'), `Lunch${JOIN}100%`]], 'the nap holds no minutes, and its account none with it'); // MYTIME-01 (2026-12-08): the whole of the hours — `Lunch · 1h` until then // ACCTYPE-01 (2026-12-08): `Trip Meals · 1h`, the nap's category holding none, until then
   assert.deepEqual(barOf(routine), [[ink('meals'), '60']]);
-  assert.equal(titleOf(routine), '1 hour. Intentionally spent.');
+  assert.equal(titleOf(routine), 'How I spend my time.'); // MYTIME-01 (2026-12-08): '1 hour. Intentionally spent.' until then
 });
 
 test('V4 ACCTYPE-01 (2026-12-08): each TYPE wears its own ink — on the bar and the key, the same on both; the cost split’s rows by account, each in its slot’s ink (two parts of one category wore one ink on the bar, the key and the split’s part rows until then); the days draw no dot (DAYS-03, 2026-12-07: and on the day cards’ dots until then — the cards are gone)', async () => {
@@ -259,8 +261,8 @@ test('V5 ACCTYPE-01 (2026-12-08): a seventh TYPE wears the first ink again — o
   const inks = ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto', 'meals'].map(ink);
   assert.deepEqual([...LIVE_STOP_PART_INKS], ['meals', 'activity', 'focus', 'sleep', 'entertainment', 'moto'], 'the six inks, in their order');
   assert.deepEqual(barOf(routine), inks.map((dot) => [dot, '60']));
-  assert.deepEqual(keyOf(routine), ['Breakfast', 'Lunch', 'Supper', 'Dawn Walk', 'Swim', 'Gallery', 'Show'].map((kind, i) => [inks[i], `${kind}${JOIN}1h`]), 'the meals’ three, then the outings’ four, each in its own ink');
-  assert.equal(titleOf(routine), '7 hours. Intentionally spent.');
+  assert.deepEqual(keyOf(routine), ['Breakfast', 'Lunch', 'Supper', 'Dawn Walk', 'Swim', 'Gallery', 'Show'].map((kind, i) => [inks[i], `${kind}${JOIN}14%`]), 'the meals’ three, then the outings’ four, each in its own ink'); // MYTIME-01 (2026-12-08): each 60 of the 420 minutes, 14% — '1h' each until then
+  assert.equal(titleOf(routine), 'How I spend my time.'); // MYTIME-01 (2026-12-08): '7 hours. Intentionally spent.' until then
 });
 
 test('V6 the view: ACCTYPE-01 (2026-12-08): a TYPE’s ink by its place among the day’s types, the key and the bar from the reader’s hours, the bar’s words liveHoursBarWords (a part’s ink by its category’s place, the key by liveRoutineKey, until then); no word typed; LIVE_STOP_PART_INKS says the seventh wears the first again', () => {

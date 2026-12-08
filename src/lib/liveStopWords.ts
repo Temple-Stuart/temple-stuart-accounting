@@ -15,11 +15,11 @@
  *   livePlaceLine(place)             "Port Lark, Gull Coast, Lowland"
  *   liveDatesWords(stop)             "Mar 4–13, 2027"
  *   liveStateWords(stop)             the state's line, and its count: "0 of 12 filled in."
- *   liveTileWords(stop)              the four figures: Flight · Stay / night · Ground transport / day · Fixed bookings — the typed pages' labels, the reader's figures (BLOG-FORMAT-01; Duration · Places · Budget · Budget / day until then)
+ *   liveTileWords(stop)              the four figures: Flight · Stay · Ground transport · Fixed bookings — each its total, its daily amount in the grey line under it: the stay a night, ground transport a day averaged, the fixed bookings a day (MYTIME-01, 2026-12-08: LIVE_TILE_LABELS, the live page's own; the typed pages' Stay / night and Ground transport / day, each its rate, until then), the reader's figures (BLOG-FORMAT-01; Duration · Places · Budget · Budget / day until then)
  *   liveRowAmount(row)               a cost row's amount — ONE rule, read by the words and by the reader's four figures (BLOG-FORMAT-01)
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
- *   liveHoursWords · LIVE_ROUTINE_TITLE_TAIL · liveDayMinutes · liveHoursKeyWords · liveHoursBarWords   the day's title — an average day's hours to the nearest hour and the typed post's tail ("8 hours. Intentionally spent."); its minutes, every type's summed; a key line, a TYPE and its minutes a day ("Tide walk · 1h 30m"); the bar's words, the key's lines (ACCTYPE-01, 2026-12-08: by account and TYPE, from the reader's hours; liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords, one line per category, until then — DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, before that)
+ *   LIVE_TIME_TITLE · LIVE_TIME_INTRO · livePercentWords · liveHoursKeyWords · liveHoursBarWords · liveHoursWords   the day's title and its line, no hour count ("How I spend my time."); a type's share of the stay's hours ("12%", "under 1%" for a sliver); a key line, a TYPE and its share ("Tide walk · 12%"); the bar's words, the key's lines; hours and minutes in words (MYTIME-01, 2026-12-08: an average day's hours in the title with LIVE_ROUTINE_TITLE_TAIL, liveDayMinutes and a type's minutes a day, until then — ACCTYPE-01, 2026-12-08: by account and TYPE, from the reader's hours; liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords, one line per category, before that — DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, before that)
  *   liveRowLabel · liveRowWhenWords · liveWordLines · liveWordItemOf   a day row's label and its when-line; a row's own words as typed, its WHY, NOTES and WHAT, and a recorded item of a day in them: its TYPE, its name, its clock, its state (MYWORDS-01, 2026-12-08; a day's chip, liveChipWords — a place marked went, under its part of the day — DAYS-03, 2026-12-07, until then)
  *                                    DAYS-03 (2026-12-07): a day row's card until then — its name, its state and its foot (liveRowNameWords · liveRowStateWords · liveRowFootWords), with a tag's link and a place's map link (liveTagHref · liveMapHref); they went with the cards
  *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
@@ -34,12 +34,12 @@ import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
 import { LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here · ACCTYPE-01 (2026-12-08): the front door card's two heads and its whole stop's label, the ledger's
 import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
-import { JOIN, JOURNAL_INTRO, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
+import { JOIN, JOURNAL_INTRO, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
 import { WENT_WORD } from './operations/ledger'; import { SKIPPED_WORD } from './operations/stopRecord'; import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from './hub/timeBox'; // MYWORDS-01 (2026-12-08): stopRecord's SKIPPED_WORD again, a recorded item's state, and the calendar Time box's two labels, a row's NOTES and WHAT — DAYS-03 (2026-12-07): the went word alone — ledgerStarsWords and underOverWords (a card's state and foot), stopRecord's SKIPPED_WORD (its name line) and planVendor's instagramTagWords (its tag) were the row cards' and left with them
-import { minutesText } from './activities/products'; // DAYBAR-01 (2026-12-07): a key line's hours — "9h" · "1h 30m" · "45m" — the activity cards' own, which the browser already loads
+// MYTIME-01 (2026-12-08): minutesText (src/lib/activities/products.ts), a key line's hours — "9h" · "1h 30m" · "45m" — was imported on this line from DAYBAR-01 (2026-12-07) until then; a key line says its type's share of the stay's hours now
 
 export class LiveStopWordsError extends Error {
   constructor(message: string) {
@@ -114,6 +114,13 @@ export function liveStateWords(stop: Pick<LiveStop, 'state' | 'filled' | 'takes'
 // both pages. The live page's own list stood on this line until then (LIVE_TILE_LABELS: Duration · Places · Budget · Budget / day), and with it the
 // Places figure's note (placesNoteWords — nothing else read it).
 
+/**
+ * MYTIME-01 (2026-12-08): the live page's own four labels — the head draws each figure's total now, so the stay's and ground transport's are their own
+ * words, not a rate's: 'Stay' and 'Ground transport', the typed pages' own cost words (src/lib/tripPostWords.ts STOP_COST_LABELS), read, never typed
+ * again; the flight's and the fixed bookings' the typed pages' tiles' (TILE_LABELS). TILE_LABELS stays as it is for the typed pages.
+ */
+export const LIVE_TILE_LABELS = { flight: TILE_LABELS.flight, stay: STOP_COST_LABELS.stay, ground: STOP_COST_LABELS.moto, fixed: TILE_LABELS.fixed } as const;
+
 // ACCTYPE-01 (2026-12-08): placesUnit, bookingsUnit, placesWords, spentSoFarWords and budgetNoteWords stood here — the old costs card's words (a part's line, its total's
 // note, a share row's spent line); nothing else read them, and they went with it.
 
@@ -134,21 +141,31 @@ const saidNote = (said: LiveStopFigureSaid, from: string | null): string => (fro
 const notInLogTile = (label: string): TileWords => ({ label, value: { kind: 'words', text: NOT_IN_LOG }, note: null });
 const amountTile = (label: string, cents: number, note: string): TileWords => ({ label, value: { kind: 'figure', text: functionalMoneyWords(cents), unit: null }, note });
 
+/** MYTIME-01 (2026-12-08): a figure's note from its parts — its said word, then each part that is there, joined by JOIN; the word alone with none. Never an empty part. */
+const partsNote = (said: LiveStopFigureSaid, parts: readonly (string | null)[]): string => {
+  const held = parts.filter((part): part is string => part !== null);
+  return saidNote(said, held.length === 0 ? null : held.join(JOIN));
+};
+
 /**
- * The four figures (BLOG-FORMAT-01, Alex, 2026-12-05) — the flight in, the stay a night, ground transport a day, the fixed bookings — in the typed
- * pages' order and under their labels. Every number is the reader's (stop.four, src/lib/liveStops.ts): nothing is added up here. A figure's note
- * opens with what its cents are — Budget · Paid · Part paid — then: the flight's vendor (the word alone when the row holds none); the stay's amount
- * over the nights; the ground rows' sum over the stop's days; the names of the cost rows that hold an amount, in small letters, each once, in the
- * rows' order — and, only when a cost row holds none, how many do. A figure with no cents is NOT_IN_LOG, in words, with no note.
+ * The four figures (BLOG-FORMAT-01, Alex, 2026-12-05) — the flight in, the stay, ground transport and the fixed bookings — in the typed pages' order,
+ * under the live page's own labels (LIVE_TILE_LABELS). Every number is the reader's (stop.four, src/lib/liveStops.ts): nothing is added up here.
+ * MYTIME-01 (2026-12-08): each figure is its TOTAL, and its note — the grey line under it — gives its daily amount: it opens with what its cents are
+ * — Budget · Paid · Part paid — then: the flight's vendor (the word alone when the row holds none; a flight is not daily); the stay's rate a night,
+ * then its nights; ground transport's rate a day, "averaged over" its days — rides are not daily; the fixed bookings' rate a day, then the names of
+ * the cost rows that hold an amount, in small letters, each once, in the rows' order — and, only when a cost row holds none, how many do. A rate
+ * that is null (a stop with no night) leaves its part out; nothing stands in. A figure with no cents is NOT_IN_LOG, in words, with no note. Until
+ * then the stay and ground transport drew their rates, their sums in the note ("$360.00 ÷ 9 nights").
  */
 export function liveTileWords(stop: Pick<LiveStop, 'four' | 'nights' | 'costs'>): TileWords[] {
   const { flight, stay, ground, fixed } = stop.four;
   const names = [...new Set(stop.costs.filter((cost) => liveRowAmount(cost.row) !== null).map((cost) => liveCostName(cost).toLowerCase()))].join(NAMES_JOIN);
+  const rateWords = (rateCents: number | null, per: string): string | null => (rateCents === null ? null : `${functionalMoneyWords(rateCents)} ${per}`);
   return [
-    flight.cents === null ? notInLogTile(TILE_LABELS.flight) : amountTile(TILE_LABELS.flight, flight.cents, saidNote(flight.said, flight.vendor)),
-    stay.cents === null || stay.rateCents === null ? notInLogTile(TILE_LABELS.stay) : amountTile(TILE_LABELS.stay, stay.rateCents, saidNote(stay.said, spreadWords(stay.cents, stop.nights, 'nights'))),
-    ground.cents === null || ground.rateCents === null ? notInLogTile(TILE_LABELS.moto) : amountTile(TILE_LABELS.moto, ground.rateCents, saidNote(ground.said, spreadWords(ground.cents, stop.nights, 'days'))),
-    fixed.cents === null ? notInLogTile(TILE_LABELS.fixed) : amountTile(TILE_LABELS.fixed, fixed.cents, saidNote(fixed.said, fixed.noAmount > 0 ? `${names}${JOIN}${noAmountWords(fixed.noAmount)}` : names)),
+    flight.cents === null ? notInLogTile(LIVE_TILE_LABELS.flight) : amountTile(LIVE_TILE_LABELS.flight, flight.cents, saidNote(flight.said, flight.vendor)),
+    stay.cents === null ? notInLogTile(LIVE_TILE_LABELS.stay) : amountTile(LIVE_TILE_LABELS.stay, stay.cents, partsNote(stay.said, [rateWords(stay.rateCents, 'a night'), nightsWords(stop.nights)])),
+    ground.cents === null ? notInLogTile(LIVE_TILE_LABELS.ground) : amountTile(LIVE_TILE_LABELS.ground, ground.cents, partsNote(ground.said, [ground.rateCents === null ? null : `${rateWords(ground.rateCents, 'a day')}, averaged over ${daysWords(stop.nights)}`])),
+    fixed.cents === null ? notInLogTile(LIVE_TILE_LABELS.fixed) : amountTile(LIVE_TILE_LABELS.fixed, fixed.cents, partsNote(fixed.said, [rateWords(fixed.rateCents, 'a day'), names, fixed.noAmount > 0 ? noAmountWords(fixed.noAmount) : null])),
   ];
 }
 
@@ -166,11 +183,12 @@ export interface LiveSectionWords {
   intro: string;
 }
 
-/**
- * The tail of the day's heading — the typed post's own (src/lib/tripPostPageWords.ts SECTION_WORDS.routine.title, '24 hours.
- * Intentionally spent.', which does not change); a live stop's heading puts its own hours before it (DAYBAR-01, 2026-12-07).
- */
-export const LIVE_ROUTINE_TITLE_TAIL = 'Intentionally spent.';
+// DAYBAR-01 (2026-12-07) — MYTIME-01 (2026-12-08): LIVE_ROUTINE_TITLE_TAIL ('Intentionally spent.', the typed post's own tail of its routine title) stood
+// here — a live stop's heading put its own hours before it; the heading names no hours now, and nothing else read it.
+
+/** MYTIME-01 (2026-12-08): the day's heading and its line when the stop's hours hold minutes — how the time goes across the whole stay, no hour count. */
+export const LIVE_TIME_TITLE = 'How I spend my time.';
+export const LIVE_TIME_INTRO = 'Where my hours go across the whole stay, by type.';
 
 /**
  * Hours and minutes in words (DAYBAR-01, 2026-12-07): "9 hours" · "1 hour" · "12 hours 30 minutes" · "1 hour 1 minute" · "30 minutes". Anything that
@@ -186,23 +204,23 @@ export function liveHoursWords(minutes: number): string {
   return words.join(' ');
 }
 
-/** ACCTYPE-01 (2026-12-08): an average day's minutes as the day's title says them — to the nearest whole hour, half up (rateCents, the one half-up division); under 30 minutes, the minutes themselves. */
-const titleMinutes = (minutes: number): number => (minutes < 30 ? minutes : rateCents(minutes, 60) * 60);
+// ACCTYPE-01 (2026-12-08) — MYTIME-01 (2026-12-08): titleMinutes, an average day's minutes as the heading said them (to the nearest whole hour), stood here; the
+// heading names no hours now, and nothing else read it.
 
 /**
- * One section's words — asked for a section that is drawn. The day's heading has two states (DAYBAR-01, 2026-12-07): when the day's hours hold minutes —
- * ACCTYPE-01 (2026-12-08): an average day's, every type's minutes a day summed (liveDayMinutes of stop.hours) — those minutes to the nearest whole hour,
- * half up, or under 30 minutes the minutes themselves, and the typed post's tail ("8 hours. Intentionally spent."; the parts' minutes summed, unrounded,
- * until then); when they hold none, the count of the parts in words ("Four things a day."), as it was — and a stop with no part has no such heading:
- * asked all the same, it is refused by name (liveCountWords). Neither state stands in for the other.
+ * One section's words — asked for a section that is drawn. The day's heading has two states (DAYBAR-01, 2026-12-07): when the stop's hours hold minutes,
+ * MYTIME-01 (2026-12-08): LIVE_TIME_TITLE and its line, LIVE_TIME_INTRO — no hour count (an average day's hours to the nearest whole hour and the typed
+ * post's tail, "8 hours. Intentionally spent.", with ROUTINE_INTRO, ACCTYPE-01's, until then); when they hold none, the count of the parts in words
+ * ("Four things a day.") and ROUTINE_INTRO, as it was — and a stop with no part has no such heading: asked all the same, it is refused by name
+ * (liveCountWords). Neither state stands in for the other.
  */
 export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'parts' | 'hours' | 'state'>): LiveSectionWords {
   switch (key) {
     case 'routine': {
-      const minutes = liveDayMinutes(stop.hours);
+      const timed = stop.hours.some((account) => account.types.some((type) => type.minutes > 0));
       const things = stop.parts.length;
-      const title = minutes > 0 ? `${liveHoursWords(titleMinutes(minutes))}. ${LIVE_ROUTINE_TITLE_TAIL}` : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
-      return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title, intro: ROUTINE_INTRO };
+      const title = timed ? LIVE_TIME_TITLE : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
+      return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title, intro: timed ? LIVE_TIME_INTRO : ROUTINE_INTRO };
     }
     case 'picks': return { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' };
     case 'costs': return {
@@ -273,14 +291,22 @@ const withSpan = (label: string, start: string | null, end: string | null): stri
 // DAYBAR-01 (Alex, 2026-12-07) — ACCTYPE-01 (2026-12-08): LiveRoutineKeyLine, liveRoutineKey, liveRoutineKeyWords and liveRoutineBarWords stood here — the day's key, one
 // line per category with its parts' minutes summed, and the bar's words; they went when the reader worked the day out by account and TYPE (src/lib/liveStops.ts hours).
 
-/** ACCTYPE-01 (2026-12-08): an average day's minutes — every type's minutes a day, of every account, summed (src/lib/liveStops.ts hours). */
-export function liveDayMinutes(hours: readonly Pick<LiveStopHours, 'types'>[]): number {
-  return hours.reduce((sum, account) => sum + account.types.reduce((within, type) => within + type.minutes, 0), 0);
+// ACCTYPE-01 (2026-12-08) — MYTIME-01 (2026-12-08): liveDayMinutes, an average day's minutes (every type's minutes a day, summed) for the heading's hours, stood
+// here; the heading names no hours now, and nothing else read it.
+
+/**
+ * MYTIME-01 (2026-12-08): a type's share of the stay's hours in words — "43%" — the reader's whole percent (src/lib/liveStops.ts LiveStopHoursType);
+ * a type that holds minutes and whose share rounds to 0 says "under 1%", never "0%". A share that is no whole percent from 0 to 100, or minutes that
+ * are no whole number at or above 0, are refused by name.
+ */
+export function livePercentWords(percent: number, minutes: number): string {
+  if (!Number.isSafeInteger(percent) || percent < 0 || percent > 100 || !Number.isSafeInteger(minutes) || minutes < 0) throw new LiveStopWordsError(`livePercentWords: ${String(percent)} of ${String(minutes)} minutes is not a whole percent from 0 to 100 of whole minutes`);
+  return percent === 0 && minutes > 0 ? 'under 1%' : `${percent}%`;
 }
 
-/** ACCTYPE-01 (2026-12-08): a line of the day's key — a TYPE, JOIN, its minutes a day as the activity cards write them: "Tide walk · 1h 30m". */
-export function liveHoursKeyWords(type: Pick<LiveStopHoursType, 'kind' | 'minutes'>): string {
-  return `${type.kind}${JOIN}${minutesText(type.minutes)}`;
+/** ACCTYPE-01 (2026-12-08): a line of the day's key — a TYPE, JOIN, MYTIME-01 (2026-12-08): its share of the stay's hours, "Tide walk · 12%" (its minutes a day as the activity cards write them, "Tide walk · 1h 30m", until then). */
+export function liveHoursKeyWords(type: Pick<LiveStopHoursType, 'kind' | 'minutes' | 'percent'>): string {
+  return `${type.kind}${JOIN}${livePercentWords(type.percent, type.minutes)}`;
 }
 
 /** ACCTYPE-01 (2026-12-08): the day's bar, for a screen reader — every key line, in the bar's order (every account's types in turn), joined by PLACE_JOIN. */
