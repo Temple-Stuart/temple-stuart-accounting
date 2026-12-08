@@ -94,5 +94,5 @@ export const LIVE_COST_HEADS: Readonly<{ budget: string; actual: string }> = { b
 export const LIVE_FIGURE_SAID_WORDS: Readonly<Record<'budget' | 'paid' | 'part', string>> = { budget: LIVE_BUDGET_LABEL, paid: 'Paid', part: 'Part paid' };
 /** BLOG-LIVE-01b (Alex, 2026-12-06): between two parts of one line — typed once, here, beside the words it joins on a card's line. src/lib/tripPostPageWords.ts typed it until then; it reads it from here and re-exports it, so its readers do not move. listWords joins with it. */
 export const JOIN = ' · ';
-/** Under the row when the sheet could not be read: the typed stops are drawn, and this line says the rest could not be. */
-export const LIVE_STOPS_UNREAD = 'The newest stops could not be read just now.';
+/** Where the row stands when the sheet could not be read — PASTLIVE-01 (2026-12-08): the line alone, no card, every trip being read now ('The newest stops could not be read just now.', under the typed stops, until then). */
+export const LIVE_STOPS_UNREAD = 'My trip could not be read just now.';

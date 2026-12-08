@@ -58,7 +58,7 @@ const thrown = (run: () => unknown): unknown => {
   }
   return assert.fail('it was not refused');
 };
-const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: onlyStop(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } }));
+const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: onlyStop(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here
 const sectionOf = (page: string, id: string): string => {
   const at = page.indexOf(`<section id="${id}"`);
   assert.ok(at > -1, `the section ${id}`);
@@ -215,19 +215,19 @@ test('F3 THE FIXED RATE the fixed bookings’ daily amount is their sum ÷ the s
 
 // ── THE KEY AND THE LINES THAT DO NOT MOVE ───────────────────────────────────────────────────────────────────────────────────────
 
-test('K1 THE KEY the kept answer’s key is live-stops-8, on the loader’s :26 — a stop’s types carry their share of its hours, its fixed bookings their daily amount — one key, and its note says why, dated', () => {
+test('K1 THE KEY the kept answer’s key is live-stops-8, on the loader’s :26 — a stop’s types carry their share of its hours, its fixed bookings their daily amount — one key, and its note says why, dated (PASTLIVE-01 (2026-12-08): live-stops-9 now — the answer means every trip; this note stays)', () => {
   const lines = whole(LOAD).split('\n');
-  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-8';", ':26');
+  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-9';", ':26'); // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then
   assert.equal(count(code(LOAD), "'live-stops-"), 1, 'one key');
-  assert.ok(lines[24].endsWith(" 'live-stops-7' until a stop's types carried their share of its hours and its fixed bookings their daily amount (MYTIME-01, 2026-12-08); an answer kept under that key holds neither. */"), 'its note, dated, last on :25');
+  assert.ok(lines[24].includes(" 'live-stops-7' until a stop's types carried their share of its hours and its fixed bookings their daily amount (MYTIME-01, 2026-12-08); an answer kept under that key holds neither."), 'its note, dated, on :25'); // PASTLIVE-01 (2026-12-08): PASTLIVE-01's note follows it now — the last on :25 until then
 });
 
 test('L1 THE LINES THAT DO NOT MOVE the reader’s :31, the words’ :37 (the names on it may change in place), the view’s :46 and the loader’s :26', () => {
   assert.equal(whole(READER).split('\n')[30], "import { JOIN } from './tripPostPageWords';", 'the reader’s :31');
   const words = whole(WORDS).split('\n')[36];
   assert.ok(words.startsWith('import { JOIN, ') && words.endsWith(" } from './tripPostPageWords';"), 'the words’ :37');
-  assert.equal(whole(VIEW).split('\n')[45], "import { EARLIER_DAY, JOIN, LATER_DAY, PAGER_LABEL, TABS_LABEL, calendarDayWords, dayOfWords, daysWords, numberedEyebrow, pagerAfterWords, pagerBeforeWords, type StopAround } from '@/lib/tripPostPageWords';", 'the view’s :46');
-  assert.equal(whole(LOAD).split('\n')[25], "const LIVE_STOPS_KEY = 'live-stops-8';", 'the loader’s :26');
+  assert.equal(whole(VIEW).split('\n')[45], "import { EARLIER_DAY, JOIN, LATER_DAY, PAGER_LABEL, TABS_LABEL, calendarDayWords, dayOfWords, daysWords, eventKindWords, numberedEyebrow, pagerAfterWords, pagerBeforeWords, type StopAround } from '@/lib/tripPostPageWords';", 'the view’s :46'); // PASTLIVE-01 (2026-12-08): eventKindWords joined it in place, for a typed stop's own parts
+  assert.equal(whole(LOAD).split('\n')[25], "const LIVE_STOPS_KEY = 'live-stops-9';", 'the loader’s :26'); // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then
 });
 
 // ── THE WORDS ADD NOTHING UP ─────────────────────────────────────────────────────────────────────────────────────────────────────

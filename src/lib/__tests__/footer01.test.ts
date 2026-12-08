@@ -179,8 +179,10 @@ test('T2 footerStoryLinks(WAS_HERE): Stop 0, then one link per stop of the trip 
   for (const post of TRIP_POSTS) assert.ok(!links.some((l) => l.label === post.title), `no post title: "${post.title}"`);
   for (const gone of ['Book travel', 'Events', 'My trip']) assert.ok(!links.some((l) => l.label === gone), `${gone} left this column`);
   assert.ok(!links.some((l) => l.href === '/#events' || l.href === '/#my-trip' || l.href === '/#demo'));
-  // every stop has a page: the route builds one per row of the log
-  assert.match(code(STOP_PAGE), /return WAS_HERE\.map\(\(row\) => \(\{ id: row\.id \}\)\);/, 'src/app/my-trip/[id]/page.tsx builds a page per stop');
+  // every stop has a page: the route builds one per row of the log — PASTLIVE-01 (2026-12-08): the route draws every stop of the one read on demand, a typed stop's under its own id; a typed stop with
+  // no stay row in the Time sheet has no page until the row exists, and its link here stays (the footer is not this prompt's)
+  assert.match(code(STOP_PAGE), /\n {2}const live = await liveEntryOf\(id\);\n/, 'src/app/my-trip/[id]/page.tsx draws a page for every stop of the one read'); // PASTLIVE-01 (2026-12-08): /return WAS_HERE\.map\(\(row\) => \(\{ id: row\.id \}\)\);/, 'src/app/my-trip/[id]/page.tsx builds a page per stop', until then
+  assert.doesNotMatch(code(STOP_PAGE), /generateStaticParams/, 'and prerenders none'); // PASTLIVE-01 (2026-12-08)
   // fixtures: a stop added to the log adds its own link, in trip order — nothing in the words changes
   const late: WasHereRow = { ...stops[0], id: 'somewhere-2027-01', city: 'Somewhere', start: '2027-01-05', end: '2027-01-20' };
   const withLate = footerStoryLinks([late, ...WAS_HERE]);

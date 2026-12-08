@@ -96,7 +96,7 @@ const NAMED = liveOf([
 
 const cardOf = (answer: LiveStopsAnswer): LiveStopCard => only(liveStopCardsOf(answer.stops, {}), 'card');
 /** A live stop's page as the route draws its body. */
-const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 
 /** The ten, in the order a card holds them (HOME-LIVE-02, 2026-12-06 — the sixteen until then). */
 const TEN = ['id', 'number', 'place', 'from', 'to', 'state', 'budgetCents', 'spentCents', 'costs', 'image'];
@@ -193,7 +193,7 @@ test('C7 the card against the page: the whole stop’s line is the page’s — 
 });
 
 test('C8 the front door draws the recorded stop’s card from those lines — the hidden head row, then each booking by its category and its type with its budget beside its actual, the whole stop’s last (HOME-LIVE-02, 2026-12-06 — the stay and the flight in with their words and names until then)', async () => {
-  const home = renderToStaticMarkup(React.createElement(WasHereView, { rows: [], costs: [], today: DURING, live: { read: true, cards: liveStopCardsOf((await RECORDED).stops, {}) } }));
+  const home = renderToStaticMarkup(React.createElement(WasHereView, { today: DURING, live: { read: true, cards: liveStopCardsOf((await RECORDED).stops, {}) } })); // PASTLIVE-01 (2026-12-08): the view takes { today, live } alone — `rows: [], costs: []`, no typed stop, handed beside them until then
   const at = home.indexOf('data-was-here="port-lark-2027-03" data-was-here-live="true"');
   assert.ok(at > 0, 'the live card');
   const article = home.slice(at, home.indexOf('</article>', at));

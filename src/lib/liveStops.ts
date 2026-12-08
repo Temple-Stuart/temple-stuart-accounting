@@ -1,5 +1,5 @@
 /**
- * BLOG-LIVE-01 (Alex, 2026-12-04) — THE LIVE STOPS: the stops of the trip after the trip log's last, worked out from the Time
+ * BLOG-LIVE-01 (Alex, 2026-12-04) — THE LIVE STOPS: the stops of the trip — PASTLIVE-01 (2026-12-08): every one, the typed log's too (after the trip log's last until then) — worked out from the Time
  * sheet's own rows. PURE: no prisma, no next, no react, no clock, no env — the sheet's rows, the typed stops and the day are
  * arguments (src/lib/liveStopsRead.ts hands them in). Every fact of a row is read by the sheet's own rule (operations/ledger.ts).
  *
@@ -7,13 +7,13 @@
  *                      account — the row's own category level — is one of LIVE_STOP_ACCOUNTS; and it has a place. A row with no
  *                      book, no Location, no account read or no place fails — closed, never guessed. A row that fails never
  *                      leaves this file: not handed over, not counted, not summed, not named.
- *   THE SEAM           The typed log tells the trip up to its last stop's end. A last typed stop with no end has no seam: thrown.
- *   A LIVE STOP        A row that passes, stands on the stay's account, holds booking days and whose COVERS FROM is on or after
- *                      the seam. The stops stand in COVERS FROM order. Its id is its city's slug, its year and its month — and its
- *                      day too where that id is taken; still taken, or an empty slug, and the stay is REFUSED by name.
+ *   THE SEAM           PASTLIVE-01 (2026-12-08): there is none — every stay is a stop. Until then the typed log told the trip up to its last stop's end, and a stop began on or after that end (a last typed stop with no end had no seam: thrown).
+ *   A LIVE STOP        A row that passes, stands on the stay's account and holds booking days — PASTLIVE-01 (2026-12-08): whatever its COVERS FROM (on or after
+ *                      the seam until then). The stops stand in COVERS FROM order, numbered 1 to N by their place among them (after the typed log's count until then). Its id: a typed stop's, when its COVERS FROM falls inside that stop's window [start, end) and that id is not yet given — the old link keeps its trip; a typed stop with no end has no window: thrown. Otherwise its city's slug, its year and its month — and its
+ *                      day too where that id is taken (every typed id is taken from the start, so a made id never wears an old one); still taken, or an empty slug, and the stay is REFUSED by name.
  *   A STOP'S ROWS      The rows that pass, stand at the stop's place and fall on a day of the stay or hold booking days that
- *                      overlap its nights. A row two stops could claim is the later stop's. A row that passes, stands on or
- *                      after the seam and is no stop's is on no page: counted in `unplaced`, drawn nowhere.
+ *                      overlap its nights. A row two stops could claim is the later stop's. A row that passes
+ *                      and is no stop's, whatever its day, is on no page: counted in `unplaced`, drawn nowhere (PASTLIVE-01 (2026-12-08): one on or after the seam alone until then).
  *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS — twenty-one: DAYNOTES-01 (Alex, 2026-12-05) added the record's notes and its what,
  *                      drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word; on a day row's card and — FOCUS-01 (2026-12-06) — gathered from day rows into the stop's two cards, never for a cost row, until then; nineteen until DAYNOTES-01 — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
@@ -282,7 +282,7 @@ export interface LiveStopRefused {
 export interface LiveStopsAnswer {
   stops: LiveStop[];
   refused: LiveStopRefused[];
-  /** Rows that pass the list, stand on or after the seam and are no stop's: counted, drawn nowhere. */
+  /** Rows that pass the list and are no stop's, whatever their day: counted, drawn nowhere. PASTLIVE-01 (2026-12-08): those on or after the seam alone until then. */
   unplaced: number;
   /** The instant the sheet was read, ISO text. */
   readAt: string;
@@ -659,20 +659,19 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
 // ── THE ANSWER ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The live stops of a sheet: the stops after the typed log's last, each with its rows and its figures; the stays that could be
- * given no id; how many rows are on no page; and when the sheet was read. `today` is 'YYYY-MM-DD' and `readAt` an instant in UTC,
- * both handed in — no clock is read here.
+ * The stops of a sheet — PASTLIVE-01 (2026-12-08): every stay's, each typed stop's id kept for the stay its window holds (the stops after the typed
+ * log's last until then) — each with its rows and its figures; the stays that could be given no id; how many rows are on no page; and
+ * when the sheet was read. `today` is 'YYYY-MM-DD' and `readAt` an instant in UTC, both handed in — no clock is read here.
  */
 export function liveStopsOf(sheet: readonly LedgerSheetRow[], typedStops: readonly WasHereRow[], at: { today: string; readAt: string }): LiveStopsAnswer {
   if (!ISO_DAY.test(at.today)) throw new LiveStopsError(`liveStopsOf: today ${JSON.stringify(at.today)} is not YYYY-MM-DD`);
   if (!READ_AT.test(at.readAt)) throw new LiveStopsError(`liveStopsOf: readAt ${JSON.stringify(at.readAt)} is not an instant in UTC (YYYY-MM-DDTHH:MM:SS.sssZ)`);
 
-  // THE SEAM: the end of the typed log's last stop
-  const typed = tripOrder(typedStops);
-  if (typed.length === 0) throw new LiveStopsError('liveStopsOf: the typed log holds no stop — there is no seam');
-  const lastTyped = typed[typed.length - 1];
-  if (lastTyped.end === null) throw new LiveStopsError(`liveStopsOf: the typed log's last stop, ${JSON.stringify(lastTyped.id)}, has no end — there is no seam`);
-  const seam = lastTyped.end;
+  // THE TYPED LOG'S WINDOWS — PASTLIVE-01 (2026-12-08): no seam. Each typed stop's [start, end) keeps its id for the stay whose COVERS FROM it holds, so its old link keeps its trip; a typed stop with no end has no window: thrown. THE SEAM, the end of the typed log's last stop, until then — a typed log with no stop, or a last stop with no end, thrown
+  const windows = tripOrder(typedStops).map((stop) => {
+    if (stop.end === null) throw new LiveStopsError(`liveStopsOf: the typed log's stop ${JSON.stringify(stop.id)} has no end — it has no window`);
+    return { id: stop.id, start: stop.start, end: stop.end };
+  });
 
   // THE PRIVACY LIST: a row that fails goes no further than this line
   const passing = sheet.map((row, order) => ({ row, order })).filter(({ row }) => livePasses(row));
@@ -681,17 +680,21 @@ export function liveStopsOf(sheet: readonly LedgerSheetRow[], typedStops: readon
     return { city: row.place.city, region: row.place.region, country: row.place.country };
   };
 
-  // THE LIVE STOPS: the stays on or after the seam, in COVERS FROM order — each given its id, or refused by name
+  // THE STOPS: every stay, in COVERS FROM order — each given its typed stop's id, or its own, or refused by name (PASTLIVE-01 (2026-12-08): the stays on or after the seam alone until then)
   const stays = passing
-    .flatMap(({ row, order }) => (accountOf(row) === LIVE_STOP_STAY_ACCOUNT && row.covers !== null && row.covers.from >= seam ? [{ row, order, covers: row.covers }] : []))
+    .flatMap(({ row, order }) => (accountOf(row) === LIVE_STOP_STAY_ACCOUNT && row.covers !== null ? [{ row, order, covers: row.covers }] : []))
     .sort((a, b) => a.covers.from.localeCompare(b.covers.from) || a.order - b.order);
-  const taken = new Set(typedStops.map((stop) => stop.id));
+  const taken = new Set(typedStops.map((stop) => stop.id)); // every typed id, from the start: a made id never wears an old one
+  const given = new Set<string>(); // PASTLIVE-01 (2026-12-08): the typed ids a stay has been given
   const refused: LiveStopRefused[] = [];
   const accepted: { readonly id: string; readonly order: number; readonly place: LiveStopPlace; readonly from: string; readonly to: string; readonly nights: number }[] = [];
   for (const { row, order, covers } of stays) {
     const nights = coversDaysOf(row);
     if (nights === null) throw new LiveStopsError('liveStopsOf: a stay with no booking days');
     const place = placeOf(row);
+    // PASTLIVE-01 (2026-12-08): its COVERS FROM inside a typed stop's window, and that id not yet given — the typed stop's id, so the old link keeps its trip
+    const typedStop = windows.find((window) => window.start <= covers.from && covers.from < window.end && !given.has(window.id));
+    if (typedStop !== undefined) { given.add(typedStop.id); accepted.push({ id: typedStop.id, order, place, from: covers.from, to: covers.to, nights }); continue; }
     const slug = liveSlug(place.city);
     if (slug === '') { refused.push({ place, from: covers.from, why: liveNoSlugWords(place.city) }); continue; }
     const byMonth = `${slug}-${covers.from.slice(0, 4)}-${covers.from.slice(5, 7)}`;
@@ -717,7 +720,7 @@ export function liveStopsOf(sheet: readonly LedgerSheetRow[], typedStops: readon
   for (const { row, order } of passing) {
     const owner = ownerOf(row, order);
     if (owner > -1) owned[owner].push({ row, order });
-    else if (row.day >= seam) unplaced += 1;
+    else unplaced += 1; // PASTLIVE-01 (2026-12-08): whatever its day — one on or after the seam alone until then
   }
 
   const stops: LiveStop[] = accepted.map((stop, i) => {
@@ -728,7 +731,7 @@ export function liveStopsOf(sheet: readonly LedgerSheetRow[], typedStops: readon
       if (account === null) throw new LiveStopsError('liveStopsOf: a row that passed the list holds no account');
       return { row: handOver(row, order === stop.order), account };
     });
-    return { id: stop.id, number: typedStops.length + i + 1, place: stop.place, from: stop.from, to: stop.to, nights: stop.nights, ...figuresOf(rows, stop.from, stop.to, stop.nights, at.today) };
+    return { id: stop.id, number: i + 1, place: stop.place, from: stop.from, to: stop.to, nights: stop.nights, ...figuresOf(rows, stop.from, stop.to, stop.nights, at.today) }; // PASTLIVE-01 (2026-12-08): number, its place among the stops, 1 to N — typedStops.length + i + 1, after the typed log, until then
   });
 
   return { stops, refused, unplaced, readAt: at.readAt };

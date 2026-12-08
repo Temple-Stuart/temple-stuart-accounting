@@ -70,7 +70,7 @@ const thrown = (run: () => unknown): unknown => {
   return assert.fail('it was not refused');
 };
 
-const pageOf = (answer: LiveStopsAnswer, stop: LiveStop = answer.stops[0]): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
+const pageOf = (answer: LiveStopsAnswer, stop: LiveStop = answer.stops[0]): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
 const sectionOf = (page: string, id: string): string => {
   const at = page.indexOf(`<section id="${id}"`);
   assert.ok(at > -1, `the section ${id}`);
@@ -274,7 +274,7 @@ test('V6 the view: ACCTYPE-01 (2026-12-08): a TYPE’s ink by its place among th
   assert.doesNotMatch(view, /Intentionally|livePartKeyWords|liveHoursWords|minutesText/, 'the view words nothing itself');
   const said = comments(VIEW);
   assert.ok(said.includes('the seventh wearing the first again; the port\'s own classes, as colours only.'), 'LIVE_STOP_PART_INKS says it'); // ACCTYPE-01 (2026-12-08): '… the seventh category wears the first again. By a part's own place among the parts until then.' until then; partInk, gone, said it too
-  assert.match(said, /the day he aims for — ACCTYPE-01 \(2026-12-08\): its title, an average day's hours/, 'the header’s day line, dated'); // ACCTYPE-01 (2026-12-08): /… DAYBAR-01 \(2026-12-07\): its title, its hours/ until then
+  assert.match(said, /the day he aims for — MYTIME-01 \(2026-12-08\): its title, "How I spend my time\.", and its own line, no hour count \(ACCTYPE-01, 2026-12-08: an average day's hours/, 'the header’s day line, dated'); // PASTLIVE-01 (2026-12-08): the header's :13 re-said in place, the title MYTIME-01 gave it; /the day he aims for — ACCTYPE-01 \(2026-12-08\): its title, an average day's hours/ until then // ACCTYPE-01 (2026-12-08): /… DAYBAR-01 \(2026-12-07\): its title, its hours/ until then
 });
 
 // ── T · THE TYPED POST ────────────────────────────────────────────────────────────────────────────────────────────────────────────
