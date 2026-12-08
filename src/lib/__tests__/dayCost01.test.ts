@@ -322,7 +322,7 @@ test('R1 the stop-days route reads daysEntriesOf as it did — its GET’s recor
 
 // ── B · WHAT STAYS ───────────────────────────────────────────────────────────
 
-test('B1 the stop-summary route, the day card and the typed journal are main’s (4307d00b), byte for byte; the live journal as MYWORDS-01 (2026-12-08) leaves it, and the styles too, with ACCTYPE-01’s three changes (2026-12-08) undone', () => {
+test('B1 the stop-summary route, the day card and the typed journal are main’s (4307d00b), byte for byte; the live journal as MYWORDS-01 (2026-12-08) leaves it, and the styles too, with ACCTYPE-01’s three changes (2026-12-08) undone and HOME-LIVE-03’s three lines (2026-12-09) put back', () => {
   const MAIN: Readonly<Record<string, readonly [number, string]>> = {
     'src/app/api/operations/stop-summary/route.ts': [13186, '1c61168e4c3361e0e3a5d91bc00a328c338c8ac0bb3b037c15ffe8e5d82ea4da'],
     'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'],
@@ -330,6 +330,14 @@ test('B1 the stop-summary route, the day card and the typed journal are main’s
     'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
     'src/app/globals.css': [203867, '4a4cd005ef11c931be07151eec378d55f283d1bc949bd3d41dd0d621136c0c7a'], // MYWORDS-01 (2026-12-08): a day's items' eight rules, and the live block's header — [202469, '6d65bd911d13f5810a03382a32f3bede1d692b0942f08c63ff7215bab677d96a'] until then
   };
+  // HOME-LIVE-03 (2026-12-09): and the styles changed in three lines alone, each in place — the seventh difference's note (:445–:446) re-said for the card's three lines, and the type's rule
+  // (:535) a dated note in its line — so with those three put back as they stood, and ACCTYPE-01's three undone, the styles are MYWORDS-01's still
+  const HOME_LIVE_03: readonly (readonly [string, string])[] = [
+    ['        reference\'s three lines. HOME-LIVE-03 (2026-12-09): a live stop\'s card lists its three lines, Stay, Ground transport and\n        Flight in — each booking by its category and its type under it until then — then two columns, Budget and Actual (.ts-story-cost--two; its head row .ts-story-cost--head and the',
+     '        reference\'s three lines. A live stop\'s card lists each booking by its category, its type under it, cut with "…" when long\n        (.ts-story-cost__sub), then two columns, Budget and Actual (.ts-story-cost--two; its head row .ts-story-cost--head and the'],
+    ['/* HOME-LIVE-03 (2026-12-09): the .ts-story-cost__sub rule stood here — a live card\'s booking TYPE under its category, cut with "…" when long; no card draws a type now. */',
+     '.ts-story-cost__sub { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-size: 12.5px; line-height: 1.4; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ts-fs-ink); }'],
+  ];
   // ACCTYPE-01 (2026-12-08): the styles changed in three places alone — the live block's header gained a sentence, the total's margin rule went, and eighteen rules came after a day's items' — so the styles with those three undone are MYWORDS-01's
   const undone = (file: string): string => {
     const text = whole(file);
@@ -340,7 +348,7 @@ test('B1 the stop-summary route, the day card and the typed journal are main’s
     const after = text.indexOf('@media (hover: hover) {\n  .ts-live .ts-live-pick__link:hover');
     assert.ok(said > -1 && close > said && first > close && after > first && count(text, '.ts-live .ts-live-key__account {') === 1, 'the three changes, found');
     const spent = '.ts-live .ts-live-split__spent { display: block; margin-top: 2px; }';
-    return `${text.slice(0, said)}${text.slice(close, first)}${text.slice(after)}`.replace(spent, `.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }\n${spent}`);
+    return HOME_LIVE_03.reduce((css, [now, was]) => { assert.equal(count(css, now), 1, `HOME-LIVE-03's line, once: ${now.slice(0, 60)}`); return css.replace(now, () => was); }, `${text.slice(0, said)}${text.slice(close, first)}${text.slice(after)}`.replace(spent, `.ts-live .ts-post-cost--own + .ts-post-total { margin-top: 12px; }\n${spent}`)); // HOME-LIVE-03 (2026-12-09): and its three lines put back — the ACCTYPE-01 undo alone until then
   };
   for (const [file, pin] of Object.entries(MAIN)) assert.deepEqual([undone(file).length, sha256(undone(file))], [...pin], file);
 });

@@ -442,8 +442,8 @@ body {
         page's column, and at 284px and below the row cut it. A figure holds no space and is never broken; at any width where the
         line fits, it is the reference's.
      7. A LIVE STOP'S CARD SETS ITS BUDGET BESIDE ITS ACTUAL (HOME-LIVE-02, Alex, 2026-12-06). A typed stop's card keeps the
-        reference's three lines. A live stop's card lists each booking by its category, its type under it, cut with "…" when long
-        (.ts-story-cost__sub), then two columns, Budget and Actual (.ts-story-cost--two; its head row .ts-story-cost--head and the
+        reference's three lines. HOME-LIVE-03 (2026-12-09): a live stop's card lists its three lines, Stay, Ground transport and
+        Flight in — each booking by its category and its type under it until then — then two columns, Budget and Actual (.ts-story-cost--two; its head row .ts-story-cost--head and the
         heads .ts-story-cost__col). The head row is hidden from screen readers and each amount names its column. Budget is gold and
         actual violet (.ts-story-cost__budget, .ts-story-cost__actual), the inks of the live page's day card foot (.ts-live-stop__budget,
         .ts-live-stop__spent); a dash is no amount yet (.ts-story-cost__none). Every colour is a token, as this header asks.
@@ -532,7 +532,7 @@ body {
 .ts-story-cost__budget { color: var(--ts-fs-gold-text); }
 .ts-story-cost__actual { color: var(--ts-hero-violet-2); }
 .ts-story-cost--two .ts-story-cost__none { font-weight: 500; color: var(--ts-fs-ink-muted); }
-.ts-story-cost__sub { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-size: 12.5px; line-height: 1.4; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ts-fs-ink); }
+/* HOME-LIVE-03 (2026-12-09): the .ts-story-cost__sub rule stood here — a live card's booking TYPE under its category, cut with "…" when long; no card draws a type now. */
 
 /* the post: the quiet pill, the card's width */
 .ts-story-card__post {

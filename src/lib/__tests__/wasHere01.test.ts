@@ -77,7 +77,7 @@ import { code, comments } from '../sourceText';
 import {
   LIVE_STOP_IMAGES, STOP_EVENT_FIELDS, WAS_HERE, WAS_HERE_FIELDS, WAS_HERE_IMAGE_SRC, WasHereLawError, wasHereLaw, type StopEvent, type WasHereRow, // TIMESTOP-01 (2026-12-05): Pererenan's photo is LIVE_STOP_IMAGES' now
 } from '../wasHere';
-import { LIVE_WHOLE_STOP_LABEL, SEE_THE_PLAN, listWords, stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords'; import type { LiveStopCard } from '../liveStopCards'; // PASTLIVE-01 (2026-12-08): and, for the read's cards T4 draws, the whole stop's label, See the plan → and a card's type // BLOG-FORMAT-01 (Alex, 2026-12-05): onPill and stopEventLine left the leaf with "What was on", their one reader — until then: import { listWords, onPill, stayWords, stopEventLine, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
+import { SEE_THE_PLAN, listWords, stayWords, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords'; import type { LiveStopCard } from '../liveStopCards'; import { STOP_COST_LABELS } from '../tripPostWords'; // HOME-LIVE-03 (2026-12-09): a card's list is its three lines, STOP_COST_LABELS' — LIVE_WHOLE_STOP_LABEL, the whole stop's line's, until then // PASTLIVE-01 (2026-12-08): and, for the read's cards T4 draws, the whole stop's label, See the plan → and a card's type // BLOG-FORMAT-01 (Alex, 2026-12-05): onPill and stopEventLine left the leaf with "What was on", their one reader — until then: import { listWords, onPill, stayWords, stopEventLine, stopLabel, stopStatus, stopWords, tripOrder } from '../wasHereWords';
 // PASTLIVE-01 (2026-12-08): TRIP_COSTS and TripCosts (src/lib/tripCosts.ts), the typed cards' costs, were imported on this line until then — no card draws the costs table now
 import { EXPERIENCES, EXPERIENCE_FIELDS } from '../experiences';
 import {
@@ -135,13 +135,14 @@ const refuses = (rows: WasHereRow[], words: string) => {
 const withEvent = (base: WasHereRow, ev: Partial<StopEvent>): WasHereRow => ({ ...base, events: [{ ...TRAM, ...ev }] });
 /**
  * PASTLIVE-01 (2026-12-08): the front door draws the read's cards alone (src/lib/liveStopsFrontDoor.ts). The section is drawn here with a card for each row handed in, as the read hands one over —
- * its id, its number in trip order, its place, its dates and its photo from the row, its state by the day (the typed stops' own rule), and no money: no budget, nothing spent, no cost line. A
+ * its id, its number in trip order, its place, its dates and its photo from the row, its state by the day (the typed stops' own rule), and no money: its three lines, none holding an amount
+ * (HOME-LIVE-03, 2026-12-09; no budget, nothing spent, no cost line until then). A
  * row with no end is no stop of the read (the reader throws a typed stop with no end by name), so it is refused here by name. Until then the rows and their costs (TRIP_COSTS and the fixtures'
  * own) were handed to the view and drawn as the typed cards, with a read of no live stop.
  */
 const readCards = (rows: readonly WasHereRow[], today: string): LiveStopCard[] => tripOrder(rows).map((r, i) => {
   if (r.end === null) return assert.fail(`${r.id}: a row with no end is no stop of the read`);
-  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), budgetCents: null, spentCents: null, costs: [], image: r.image };
+  return { id: r.id, number: i + 1, place: { city: r.city, region: null, country: r.country }, from: r.start, to: r.end, state: stopStatus(r, today), costs: { stay: { budgetCents: null, actualCents: null }, ground: { budgetCents: null, actualCents: null }, flightIn: { budgetCents: null, actualCents: null } }, image: r.image }; // HOME-LIVE-03 (2026-12-09): its three lines, none holding an amount — budgetCents: null, spentCents: null, costs: [] until then
 });
 const render = (rows: readonly WasHereRow[] = WAS_HERE, today = TODAY) => renderToStaticMarkup(React.createElement(WasHereView, { today, live: { read: true, cards: readCards(rows, today) } })); // PASTLIVE-01 (2026-12-08): the read's cards — (rows, today, costs = [...TRIP_COSTS, ...FIXTURE_COSTS]) and a read of no live stop until then
 /** PASTLIVE-01 (2026-12-08): a card's link's words, by the state the read hands over — See the plan → while it is still to come, Read the post → in any other. */
@@ -419,7 +420,7 @@ test('T4 rendered with the live rows: the h2 "Our Story" (HOME-ORDER-01, 2026-11
   // TRIPCARDS-01 (Alex, 2026-11-05): every card in the Canggu card's shape — its three costs, then "Read the post →" to its page.
   for (const id of TRIP) {
     const card = cardOf(html, id);
-    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"><dt class="[^"]*">([^<]*)<\/dt>/g)].map((m) => [m[1], m[2]]), [[LIVE_WHOLE_STOP_LABEL, LIVE_WHOLE_STOP_LABEL]], `${id}: its list — the read's, here its whole stop's line alone`); // PASTLIVE-01 (2026-12-08): [['Stay', 'Stay'], ['Ground transport', 'Ground transport'], ['Flight in', 'Flight in']], `${id}: its three costs`, until then // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: the middle line's label reads Ground transport on the card; ['Motorbike', 'Motorbike'] until then
+    assert.deepEqual([...card.matchAll(/data-was-here-cost="([^"]+)"><dt class="[^"]*">([^<]*)<\/dt>/g)].map((m) => [m[1], m[2]]), [STOP_COST_LABELS.stay, STOP_COST_LABELS.moto, STOP_COST_LABELS.flightIn].map((label) => [label, label]), `${id}: its list — the read's three lines, each its label alone`); // HOME-LIVE-03 (2026-12-09): [[LIVE_WHOLE_STOP_LABEL, LIVE_WHOLE_STOP_LABEL]], `${id}: its list — the read's, here its whole stop's line alone`, until then // PASTLIVE-01 (2026-12-08): [['Stay', 'Stay'], ['Ground transport', 'Ground transport'], ['Flight in', 'Flight in']], `${id}: its three costs`, until then // BLOG-FORMAT-01 (Alex, 2026-12-05): re-pointed — ONE NAME: the middle line's label reads Ground transport on the card; ['Motorbike', 'Motorbike'] until then
     assert.match(card, new RegExp(`<a href="/my-trip/${id}" class="[^"]*" data-was-here-post-link="true">${esc(linkOf(WAS_HERE, TODAY, id))}</a>`), `${id}: its page`); // PASTLIVE-01 (2026-12-08): by its state — See the plan → while it is still to come; READ_THE_POST on every card until then
     assert.ok(pos(card, 'data-was-here-stop=') < pos(card, 'data-was-here-costs=') && pos(card, 'data-was-here-costs=') < pos(card, 'data-was-here-post-link'), `${id}: stop → costs → the link`);
   }
@@ -494,7 +495,7 @@ test('T4 rendered fixtures: a stop that holds a photo, a line, two lists and an 
   assert.match(lisbon, /data-was-here-stay="true">Sep 1–20, 2026</);
   assert.match(lisbon, /data-was-here-stop="2"><span>Stop 2<\/span>/);
   assert.deepEqual(costsOfCard(html, 'lisbon-2026'), [], 'no typed stop\'s three lines'); // PASTLIVE-01 (2026-12-08): ['A flat in Alfama · $900.00', 'n/a', 'not in my log yet'], its three from FIXTURE_COSTS, until then
-  assert.deepEqual([...lisbon.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), [LIVE_WHOLE_STOP_LABEL], 'its list: the read\'s — here its whole stop\'s line alone');
+  assert.deepEqual([...lisbon.matchAll(/data-was-here-cost="([^"]+)"/g)].map((m) => m[1]), [STOP_COST_LABELS.stay, STOP_COST_LABELS.moto, STOP_COST_LABELS.flightIn], 'its list: the read\'s three lines'); // HOME-LIVE-03 (2026-12-09): [LIVE_WHOLE_STOP_LABEL], 'its list: the read's — here its whole stop's line alone', until then
   assert.match(lisbon, /<a href="\/my-trip\/lisbon-2026" class="[^"]*" data-was-here-post-link="true">Read the post →<\/a>/);
   // TRIPCARDS-01: the line, DID, LEARNED and the stop's event are the stop page's (tripPost01.test.ts renders them there).
   assert.doesNotMatch(lisbon, /Three weeks of pastel de nata|the 28 tram ·|Book the tram early|Tram 28 centenary parade|>DID<|>LEARNED<|WHAT WAS ON|data-was-here-section|data-was-here-line|data-was-here-pill|data-was-here-event|href="#demo"/);
@@ -517,9 +518,11 @@ test('T4 rendered fixtures: a stop that holds a photo, a line, two lists and an 
   // A name too long for the card's width stays on one line — it ends in "…" there. PASTLIVE-01 (2026-12-08): a read's card names a cost's type under its label (the port's .ts-story-cost__sub
   // ends it in "…" — homeLive02.test.ts holds the rule), whole in the markup. Until then a typed stay's name had its own <dd>, its whole words in its title:
   // `<dd class="ts-story-cost__name" title="${long}">${long}</dd><dd class="ts-story-cost__amount" data-kind="paid">$900.00</dd>`, 'the name truncates, the amount never shrinks'
-  const long = 'A very long name for a guesthouse that would never fit on one line of a card';
-  const longHtml = renderToStaticMarkup(React.createElement(WasHereView, { today: TODAY, live: { read: true, cards: [{ ...readCards([LISBON], TODAY)[0], costs: [{ category: 'Trip Lodging', type: long, budgetCents: 90000, actualCents: null }] }] } }));
-  assert.ok(longHtml.includes(`<dt class="ts-story-cost__what">Trip Lodging<span class="ts-story-cost__sub">${long}</span></dt>`), 'the name stands under its label, whole, and the amounts beside it');
+  // HOME-LIVE-03 (2026-12-09): no card names a type — a line is its label and its two amounts, so no name reaches a card to be cut. Until then a cost of { category: 'Trip Lodging', type: long,
+  // budgetCents: 90000, actualCents: null } stood under its label — `<dt class="ts-story-cost__what">Trip Lodging<span class="ts-story-cost__sub">${long}</span></dt>`, 'the name stands under its label,
+  // whole, and the amounts beside it' — long 'A very long name for a guesthouse that would never fit on one line of a card'
+  const stayHtml = renderToStaticMarkup(React.createElement(WasHereView, { today: TODAY, live: { read: true, cards: [{ ...readCards([LISBON], TODAY)[0], costs: { stay: { budgetCents: 90000, actualCents: null }, ground: { budgetCents: null, actualCents: null }, flightIn: { budgetCents: null, actualCents: null } } }] } }));
+  assert.ok(stayHtml.includes(`<dt class="ts-story-cost__what">${STOP_COST_LABELS.stay}</dt>`) && stayHtml.includes('$900.00') && !stayHtml.includes('ts-story-cost__sub'), 'the stay\'s line: its label alone, no name under it, and its amount beside it');
 });
 
 test('T4 TRIPCARDS-03 (Alex\'s brief, 2026-11-12; the board approved on the design canvas at 21:21): the look as drawn — every card the port\'s white card; a photo card opens with its photo whole in its frame, nothing drawn on it, then the body; the stop he is at ringed by its status, the others past or next; Cebu, with no photo, opens with its body — no frame, no credit, its stop line, then its place (PASTLIVE-01 (2026-12-08): every card the read\'s, its live hook beside its id)', () => {

@@ -82,7 +82,7 @@ export function titlePlace(place: { readonly city: string; readonly region: stri
 export const SEE_THE_PLAN = 'See the plan →';
 /** The word for a budget: a live stop's card's budget column (LIVE_COST_HEADS, below), a live figure's said word and a day row's foot. HOME-LIVE-02 (Alex, 2026-12-06): the last of a live stop's cost lines — the stop's whole budget, with no name — until then. */
 export const LIVE_BUDGET_LABEL = 'Budget';
-/** HOME-LIVE-02 (Alex, 2026-12-06): the last of a live stop's card lines — the whole stop's budget and what it spent, with no name. */
+/** HOME-LIVE-02 (Alex, 2026-12-06): the whole stop's line's name — its budget and what it spent, with no name. HOME-LIVE-03 (2026-12-09): no card draws it now (the last of a live stop's card lines until then); the stop page's ledger names its whole stop's row with it (src/lib/liveStopWords.ts liveLedgerWords). */
 export const LIVE_WHOLE_STOP_LABEL = 'Whole stop';
 /** HOME-LIVE-02: the head of a live stop's card's second amount column — what each booking paid. */
 export const LIVE_ACTUAL_LABEL = 'Actual';
