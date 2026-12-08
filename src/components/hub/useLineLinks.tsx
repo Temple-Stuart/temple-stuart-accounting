@@ -27,7 +27,7 @@
  * (candidatesReversed). The count is read, never assumed: an answer without it is refused by name.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { LinkableKind } from '@/lib/calendar/linkKeys'; import { unlinkQuery } from '@/lib/calendar/linkShares';
+import type { LinkableKind } from '@/lib/calendar/linkKeys'; import { unlinkQuery, type HeldShare } from '@/lib/calendar/linkShares';
 import { sumLinks, type LinkedActual, type LinkedPosting } from '@/lib/calendar/links';
 
 export interface LineLink extends LinkedPosting { linkedAt: string; linkedBy: string | null; shareOfCents: number | null }
@@ -41,14 +41,14 @@ export const CANDIDATES_REVERSED_MISSING_WORDS = 'The candidates came back witho
 export const REVERSED_TAG_WORDS = 'reversed';
 
 /** GET the item's links and, with `near`, its candidates — the route's words on refusal. */
-async function readLinks(kind: LinkableKind, id: string, instant: string | null, near?: string): Promise<Outcome<{ links: LineLink[]; candidates: LinkedPosting[] | null; candidatesReversed: number | null; candidatesWindow: { inWindow: number; days: number } | null }>> {
+async function readLinks(kind: LinkableKind, id: string, instant: string | null, near: string | undefined, shares: boolean): Promise<Outcome<{ links: LineLink[]; candidates: CandidatePosting[] | null; candidatesReversed: number | null; candidatesWindow: { inWindow: number; days: number } | null }>> {
   const q = new URLSearchParams({ kind, id });
   if (instant) q.set('instant', instant);
-  if (near) q.set('near', near);
+  if (near) q.set('near', near); if (near && shares) q.set('shares', '1');
   const res = await fetch(`/api/calendar/links?${q.toString()}`);
   const data = await res.json().catch(() => null);
   if (!res.ok) return { ok: false, words: data?.error ?? `Links could not be read (HTTP ${res.status}).` };
-  if (near && typeof data.candidatesReversed !== 'number') return { ok: false, words: CANDIDATES_REVERSED_MISSING_WORDS }; if (near && (typeof data.candidatesInWindow !== 'number' || typeof data.candidateWindowDays !== 'number')) return { ok: false, words: CANDIDATES_WINDOW_MISSING_WORDS };
+  if (near && typeof data.candidatesReversed !== 'number') return { ok: false, words: CANDIDATES_REVERSED_MISSING_WORDS }; if (near && (typeof data.candidatesInWindow !== 'number' || typeof data.candidateWindowDays !== 'number')) return { ok: false, words: CANDIDATES_WINDOW_MISSING_WORDS }; if (near && Array.isArray(data.candidates) && data.candidates.some((c: { shares?: unknown }) => !Array.isArray(c.shares))) return { ok: false, words: CANDIDATE_SHARES_MISSING_WORDS };
   return { ok: true, value: { links: data.links ?? [], candidates: near ? (data.candidates ?? []) : null, candidatesReversed: near ? data.candidatesReversed : null, candidatesWindow: near ? { inWindow: data.candidatesInWindow, days: data.candidateWindowDays } : null } };
 }
 /** POST one link. */
@@ -79,7 +79,7 @@ export function useLineLinks(stepIds: readonly string[], instant: string | null)
 
   const loadOne = useCallback(async (stepId: string, near?: string): Promise<LineLink[] | null> => {
     if (!instant) return null;
-    const read = await readLinks('routine_line', stepId, instant, near);
+    const read = await readLinks('routine_line', stepId, instant, near, false);
     if (!read.ok) { setRefusal(read.words); return null; }
     if (near) { setCandidates(read.value.candidates ?? []); setCandidatesReversed(read.value.candidatesReversed); setCandidatesWindow(read.value.candidatesWindow); }
     return read.value.links;
@@ -135,19 +135,19 @@ export function useLineLinks(stepIds: readonly string[], instant: string | null)
  * candidates when `near` is given, so a linked posting leaves the list), and
  * answer true when the route accepted — the caller re-reads what it owns.
  */
-export function useItemLinks(kind: LinkableKind, id: string, instant: string | null) {
+export function useItemLinks(kind: LinkableKind, id: string, instant: string | null, shares: boolean) {
   const [links, setLinks] = useState<LineLink[] | null>(null);
-  const [candidates, setCandidates] = useState<LinkedPosting[] | null>(null);
+  const [candidates, setCandidates] = useState<CandidatePosting[] | null>(null);
   const [candidatesReversed, setCandidatesReversed] = useState<number | null>(null); const [candidatesWindow, setCandidatesWindow] = useState<{ inWindow: number; days: number } | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async (near?: string) => {
-    const read = await readLinks(kind, id, instant, near);
+    const read = await readLinks(kind, id, instant, near, shares);
     if (!read.ok) { setRefusal(read.words); return; }
     setLinks(read.value.links);
     if (near) { setCandidates(read.value.candidates ?? []); setCandidatesReversed(read.value.candidatesReversed); setCandidatesWindow(read.value.candidatesWindow); }
-  }, [kind, id, instant]);
+  }, [kind, id, instant, shares]);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -199,3 +199,13 @@ export async function postShares(journalEntryId: string, shares: readonly { read
   }
   return { saved, refusal: null };
 }
+
+/**
+ * SPLIT-04 (Alex, 2026-12-09): A CHARGE SPLIT PART-WAY COMES BACK FOR WHAT IS LEFT. A candidate carries the shares its posting already holds
+ * (linkShares.ts HeldShare — [] for a posting no link holds). The Time sheet's list asks for them (useItemLinks' `shares`, the GET's shares=1)
+ * and is then offered, beside the postings no link holds, a posting held by shares on other rows while something is left of it; the lines
+ * hook asks for none. readLinks refuses an answer whose candidate comes without its shares, by name — never read as none. readLinks,
+ * the lines hook and useItemLinks change in place, so the lines the registry cites stay where they are (toolRegistry.ts :175).
+ */
+export type CandidatePosting = LinkedPosting & { readonly shares: readonly HeldShare[] };
+export const CANDIDATE_SHARES_MISSING_WORDS = 'The candidates came back without the shares they hold — the list is not shown.';

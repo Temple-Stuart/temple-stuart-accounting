@@ -137,8 +137,8 @@ test('W1 matchSplitWords: null with no match or no share; otherwise "· split of
   assert.equal(`${matchCellWords(cell)} ${matchSplitWords(cell)}`, '$12 · split of $35', 'the cell reads its share, then the whole it is a share of');
   // By source: appended in SPLIT-02's block, by planDollars (the MATCH cell's own rule), the last export.
   const rules = code(RULES);
-  assert.match(rules, /export const matchSplitWords = \(match: LedgerMatch \| null\): string \| null => \(match === null \|\| match\.splitOf\.length === 0 \? null : `· split of \$\{match\.splitOf\.map\(\(cents\) => planDollars\(cents\)\)\.join\(', '\)\}`\);/);
-  assert.equal(rules.split('\n').filter((l) => /^export /.test(l)).at(-1)?.startsWith('export const matchSplitWords = '), true, 'the last export');
+  assert.match(rules, /export const matchSplitWords = \(match: LedgerMatch \| null\): string \| null => \(match === null \|\| match\.splitOf\.length === 0 \|\| readableMatchCents\(match\) === null \? null : `· split of \$\{match\.splitOf\.map\(\(cents\) => planDollars\(cents\)\)\.join\(', '\)\}`\);/); // SPLIT-04 (2026-12-09): null too when the cell has no figure (readableMatchCents — split04.test.ts); `match.splitOf.length === 0 ? null` until then
+  assert.equal(rules.split('\n')[3908].startsWith('export const matchSplitWords = '), true, ':3909, where it was appended — the last export until SPLIT-04’s words followed it'); // SPLIT-04 (2026-12-09): SPLIT-04's words are appended after it (split04.test.ts); `.filter((l) => /^export /.test(l)).at(-1)` and 'the last export' until then
 });
 
 // ── THE SHEET AND ITS CSV ───────────────────────────────────────────────────────
@@ -232,7 +232,7 @@ test('S1 by source: the sheet’s MATCH cell, the links GET, Bill Pay, THE WORK 
   // ledger.ts: the new text joins its lines; nothing above :3,903 moved — SPLIT-02's last line still :3,903, the new words after it.
   const rules = linesOf(RULES);
   const rulesCode = codeLinesOf(RULES);
-  assert.equal(lineCount(RULES), 3909, '3,903 lines and the six appended');
+  assert.equal(lineCount(RULES), 3925, '3,903 lines and the six appended — then SPLIT-04’s sixteen'); // SPLIT-04 (2026-12-09): sixteen lines appended after :3909 (split04.test.ts); 3909 until then
   assert.equal(rulesCode[339], "import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPostingRow } from '@/lib/calendar/postingAmount';", ':340');
   assert.ok(rules[390].startsWith('  readonly amountCents: number | null; /** SPLIT-03 (2026-12-08): the whole of the posting this link is a share of; null for a whole link'), ':391');
   assert.ok(rules[390].endsWith(' */ readonly shareOfCents: number | null;'), ':391 the field');

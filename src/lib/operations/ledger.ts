@@ -3906,4 +3906,20 @@ export const splitOfWords = (wholeCents: number): string => `· split of ${forma
  * holds a share of, in the links’ order, in the sheet’s own dollars (planDollars — the MATCH cell’s rule), joined by ", ":
  * "· split of $35", "· split of $35, $20", "· split of $35.50". null with no match, or with no share: a whole link says nothing more.
  */
-export const matchSplitWords = (match: LedgerMatch | null): string | null => (match === null || match.splitOf.length === 0 ? null : `· split of ${match.splitOf.map((cents) => planDollars(cents)).join(', ')}`);
+export const matchSplitWords = (match: LedgerMatch | null): string | null => (match === null || match.splitOf.length === 0 || readableMatchCents(match) === null ? null : `· split of ${match.splitOf.map((cents) => planDollars(cents)).join(', ')}`); // SPLIT-04 (2026-12-09): null too when the cell has no figure (readableMatchCents) — its words followed a "—" until then
+/**
+ * SPLIT-04 (Alex, 2026-12-09): A CHARGE SPLIT PART-WAY COMES BACK FOR WHAT IS LEFT. The Time sheet’s link list asks the links GET for
+ * the postings held by shares with something left too (shares=1): such a candidate is drawn with what is left of it and "split" alone —
+ * a posting is linked whole or shared, never both (SPLIT-01) — and its box is handed the shares it holds: their rows ticked and shut,
+ * each holding its share, one line under the rows for the shares on rows of other days, the totals over every share (SplitBox.tsx).
+ */
+/** What is left of a charge: its whole less the shares it holds. */
+export const splitLeftCents = (wholeCents: number, held: readonly { readonly cents: number }[]): number => wholeCents - held.reduce((sum, h) => sum + h.cents, 0);
+/** Beside a shared candidate’s amount: what is left of it to split. */
+export const leftToSplitWords = (leftCents: number): string => `· ${formatCents(leftCents)} left to split`;
+/** After a held share in its row of the box. */
+export const SPLIT_HELD_WORDS = 'saved';
+/** A held share in its row’s share box — the box’s text, as it holds an ACTUAL (csvMoney). */
+export const splitHeldText = (cents: number): string => csvMoney(cents);
+/** Under the box’s rows: the shares the charge holds on rows of other days — their cents summed, and how many. */
+export const splitHeldElsewhereWords = (cents: number, rows: number): string => `${formatCents(cents)} already split on ${rows} row${rows === 1 ? '' : 's'} of other days`;

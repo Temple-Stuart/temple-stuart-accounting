@@ -17,6 +17,8 @@
  *   · the words the DELETE says when the posting alone is named and it holds several shares (sharedUnlinkWords).
  *   · unlinkQuery (SPLIT-02, 2026-12-08) — the DELETE's query: the posting, then the row it is unlinked from, so every
  *     unlink names its row and a shared posting loses that row's share alone.
+ *   · heldSharesOf, openToShare and SHARES_ASK_WORDS (SPLIT-04, 2026-12-09) — the shares a posting already holds, as a
+ *     candidate carries them; whether a posting is still open to share; the words a shares ask is refused by.
  *
  * A link's amount is postingAmount.ts linkAmountCentsOf and the posting's whole its amountCentsOf — read here, never
  * restated. Pure: no Prisma, no fetch, no React.
@@ -147,3 +149,32 @@ export const unlinkQuery = (journalEntryId: string, item: { readonly kind: strin
   if (item.instant !== null) q.set('instant', item.instant);
   return q.toString();
 };
+
+/**
+ * SPLIT-04 (Alex, 2026-12-09): A CHARGE SPLIT PART-WAY COMES BACK FOR WHAT IS LEFT. A Time row's link list asks the links GET for
+ * its candidates with shares=1 (a routine's occurrence or its line's — SHARE_KINDS); the GET then offers, beside the postings no link
+ * holds, a posting held by shares on other rows while they come to less than its whole — never one linked whole, never one this row
+ * already holds a share of — each candidate carrying the shares its posting holds. Pure, as this leaf is.
+ */
+/** A share a posting holds, as a candidate carries it: the row it sits on — kind, id and instant, as the GET and the POST name a row — and its cents. */
+export interface HeldShare { readonly kind: string; readonly id: string; readonly instant: string | null; readonly cents: number }
+
+/** Each link as a HeldShare, in the order given — its instant as ISO text, or null. A whole link among them is thrown by name: the GET's where offers no posting linked whole, so it cannot be. */
+export function heldSharesOf(links: readonly HeldLink[]): HeldShare[] {
+  return links.map((l) => {
+    if (l.share_cents === null) throw new Error(`heldSharesOf: the link of ${l.target_kind} ${l.target_id} is whole — the links GET offers no posting linked whole, so a candidate never holds one`);
+    return { kind: l.target_kind, id: l.target_id, instant: l.target_instant === null ? null : l.target_instant.toISOString(), cents: Number(l.share_cents) };
+  });
+}
+
+/** Is the posting still open to share? True when it holds no link; else while the shares it holds (heldSharesOf) come to less than its whole (amountCentsOf). A posting holding shares whose whole cannot be read is thrown by name — SPLIT-01's trigger shares a posting with one debit line alone. */
+export function openToShare(posting: PostingLines, links: readonly HeldLink[]): boolean {
+  if (links.length === 0) return true;
+  const shared = heldSharesOf(links).reduce((sum, s) => sum + s.cents, 0);
+  const whole = amountCentsOf(posting);
+  if (whole === null) throw new Error(`openToShare: a posting holding ${links.length} share${links.length === 1 ? '' : 's'} has no whole that reads — SPLIT-01's trigger shares a posting with one debit line alone`);
+  return shared < whole;
+}
+
+/** The links GET's refusal of a shares ask it cannot answer: `shares` other than 1, or without near, or on a kind that takes no share. */
+export const SHARES_ASK_WORDS = 'shares=1 asks for a Time row’s candidates near its day — a routine’s occurrence or its line’s.';
