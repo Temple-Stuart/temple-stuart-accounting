@@ -194,9 +194,9 @@ test('R3 a published row the table should never hold is refused by name — a ki
 
 // ── L · THE LOADER ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('L1 the kept answer’s key is live-stops-6 — the answer carries the published days too (DAYS-03, 2026-12-07; live-stops-5, for the published summaries, until then) — and its comment says why, dated', () => {
+test('L1 the kept answer’s key is live-stops-7 — a stop carries its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08; live-stops-6, for the published days, DAYS-03, 2026-12-07, until then; live-stops-5, for the published summaries, before that) — and its comment says why, dated', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-6';"), 1); // DAYS-03 (2026-12-07): 'live-stops-5' until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-7';"), 1); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-5' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("SUMMARY-02 (2026-12-06): 'live-stops-4' until the answer carried the owner's published summaries; an answer kept under that key holds none."));
   assert.ok(whole(LOAD).includes("DAYS-03 (2026-12-07): 'live-stops-5' until the answer carried the owner's published days; an answer kept under that key holds none."), 'and DAYS-03’s, dated'); // DAYS-03 (2026-12-07)
@@ -272,7 +272,7 @@ test('V3 the published focus and life: one pair, focus first, each the typed pag
 });
 const drawnOf = (page: string): string[] => [...page.matchAll(/data-live-summary="(\w+)"/g)].map((m) => m[1]);
 
-test('V4 the routine section stands when a part has hours OR a card is published; the bar’s card only when a part has hours', async () => {
+test('V4 the routine section stands when a type has hours OR a card is published; the bar’s card only when a type has hours (ACCTYPE-01, 2026-12-08: a part, until then)', async () => {
   // hours, nothing published: the bar's card alone
   const hours = routineOf(pageOf(await SAID, NOTHING));
   assert.ok(hours !== null && hours.includes('<div class="ts-post-bar"') && !hours.includes('ts-post-pair'), 'hours: the bar’s card, no pair');
@@ -296,7 +296,7 @@ test('V4 the routine section stands when a part has hours OR a card is published
   }
   const view = code(VIEW);
   assert.ok(view.includes("(key !== 'routine' || hasHours || summaryCards.length > 0)"), 'the rule, by source');
-  assert.ok(view.includes('const hasHours = stop.parts.some((part) => part.minutes > 0);'));
+  assert.ok(view.includes('const hasHours = stop.hours.some((account) => account.types.length > 0);')); // ACCTYPE-01 (2026-12-08): a type has hours — the reader's hours, by account and TYPE; 'const hasHours = stop.parts.some((part) => part.minutes > 0);', a part, until then
 });
 
 test('V5 no raw entry and no fold: the rows’ words are drawn on their day, once, in their own words — the stay’s too; the flight’s, landing on no day of the stop, nowhere (MYWORDS-01, 2026-12-08; drawn nowhere from DAYS-03, 2026-12-07 — on their day cards until then — a cost row’s nowhere)', async () => {

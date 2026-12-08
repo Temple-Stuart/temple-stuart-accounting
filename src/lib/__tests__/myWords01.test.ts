@@ -149,7 +149,7 @@ test('W2 the labels: Why I picked it typed once under src, in the words; How it 
   for (const file of [VIEW, JOURNAL]) for (const name of ['LIVE_WHY_LABEL', 'LIVE_NOTES_LABEL', 'LIVE_WHAT_LABEL', 'TIME_NOTES_LABEL', 'TIME_WHAT_LABEL']) assert.equal(code(file).includes(name), false, `${file}: names no ${name} — the words hand the label`);
 });
 
-test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand nowhere under src; the words take LiveDayItem as a type alone, and import nothing of react, next or prisma; liveStopWords.ts keeps its 548 lines', () => {
+test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand nowhere under src; the words take LiveDayItem as a type alone, and import nothing of react, next or prisma; liveStopWords.ts holds 511 lines (ACCTYPE-01, 2026-12-08; it kept its 548 until then)', () => {
   for (const name of ['liveChipWords', 'liveRowWent']) {
     assert.equal(Object.keys(LiveWords).includes(name), false, `${name}: not exported`);
     assert.deepEqual(srcFiles().filter((file) => new RegExp(`\\b${name}\\b`).test(code(file))), [], `${name}: no code under src names it`);
@@ -159,7 +159,7 @@ test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand now
   assert.equal([...words.matchAll(/^import (?!type )[^;]*from '\.\/liveStops';/gm)].length, 0, 'no value of the reader');
   assert.equal(count(words, "import { SKIPPED_WORD } from './operations/stopRecord';"), 1, 'the sheet’s own skipped word');
   for (const m of words.matchAll(/from '([^']+)'/g)) assert.doesNotMatch(m[1], /prisma|^next(\/|$)|^react(-dom)?(\/|$)/, `${m[1]}: no prisma, next or react`);
-  assert.equal(whole(WORDS).split('\n').length - 1, 548, 'its lines: the new words where the old stood');
+  assert.equal(whole(WORDS).split('\n').length - 1, 511, 'its lines'); // ACCTYPE-01 (2026-12-08): 511 — the day's words by account and TYPE where the key by category stood, the ledger's words where the old costs card's stood, and its own words gone; 548, 'its lines: the new words where the old stood', until then
 });
 
 // ── I · AN ITEM ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -265,8 +265,8 @@ test('V7 the view: each day’s items are its items whose row holds a record, ea
   assert.equal(count(view, 'const opens = liveJournalOpenDay(stop, journalDays.filter((day) => day.items.length > 0).map((day) => day.date), liveReadDay(readAt));'), 1);
   assert.ok(view.includes('export default function LiveStopView({ stop, readAt, around, image, summary }: {'), 'no `journal`');
   for (const gone of ['liveChipWords', 'liveCostName', 'PublishedDays', 'stopDaysRead', 'storyOf', 'titleOf', 'weekTitle', 'story', 'chips']) assert.equal(new RegExp(`\\b${gone}\\b`).test(view), false, `the view names no ${gone}`);
-  assert.match(view, /^import \{ liveDayItemsOf, liveJournalOpenDay, livePartCategories, livePartOf, liveRowFilled, type LiveStop \} from '@\/lib\/liveStops';$/m);
-  assert.match(view, /liveTitleWords, liveTotalWords, liveWeekWords, liveWordItemOf, type LiveSectionKey, type LiveShareRow,/);
+  assert.match(view, /^import \{ liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop \} from '@\/lib\/liveStops';$/m); // ACCTYPE-01 (2026-12-08): livePartCategories and livePartOf left the line — the day by account and TYPE is the reader's now
+  assert.match(view, /liveTitleWords, liveWeekWords, liveWordItemOf, type LiveSectionKey,/); // ACCTYPE-01 (2026-12-08): liveTotalWords and LiveShareRow left the line — /liveTitleWords, liveTotalWords, liveWeekWords, liveWordItemOf, type LiveSectionKey, type LiveShareRow,/ until then
   assert.doesNotMatch(view, /\brow\.(?:notes|what|why)\b/, 'the view reads no row’s words itself — the words do');
 });
 
@@ -287,12 +287,12 @@ test('O1 the days open on the newest day that holds a recorded item — the 6th,
 
 // ── P · THE PAGE AND THE CALENDAR ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P1 the stop page hands the view no published days — liveEntryOf returns none and the mount passes none; the loader still reads them, key live-stops-6', () => {
+test('P1 the stop page hands the view no published days — liveEntryOf returns none and the mount passes none; the loader still reads them, key live-stops-7 (ACCTYPE-01, 2026-12-08; live-stops-6 until then)', () => {
   const page = code(PAGE);
   assert.doesNotMatch(page, /\bjournal\b|read\.days|PublishedDays|stopDaysRead/);
   assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1);
   const load = code('src/lib/liveStopsLoad.ts');
-  assert.ok(load.includes("const LIVE_STOPS_KEY = 'live-stops-6';") && load.includes('return { ...live, summaries, days };'), 'the loader reads the days, and keeps its key');
+  assert.ok(load.includes("const LIVE_STOPS_KEY = 'live-stops-7';") && load.includes('return { ...live, summaries, days };'), 'the loader reads the days, and keeps its key'); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then
   assert.equal(whole(PAGE).split('\n').length - 1, 112, 'the page keeps its lines');
 });
 
@@ -333,25 +333,25 @@ const RULES = [
   '.ts-live .ts-live-words__text { margin: 0; max-width: 660px; font-size: 15.5px; line-height: 1.65; color: var(--ts-fs-ink); white-space: pre-line; overflow-wrap: anywhere; }',
 ];
 
-test('S1 the eight rules, byte for byte, right after .ts-live-count — tokens alone; the block’s header says them, in place; every class they rule is worn on a lived page', async () => {
+test('S1 the eight rules, byte for byte, right after .ts-live-count — tokens alone; the block’s header says them, in place; every class they rule is worn on a lived page (ACCTYPE-01, 2026-12-08: its eighteen rules follow them now, before the hover)', async () => {
   const lines = whole(GLOBALS).split('\n');
   const at = lines.indexOf('.ts-live-count { font-weight: 600; color: var(--ts-hero-violet-3); }');
   assert.ok(at > 0, 'the count’s rule');
   assert.deepEqual(lines.slice(at + 1, at + 9), RULES, 'the eight, in order');
-  assert.equal(lines[at + 9], '@media (hover: hover) {', 'and the block’s hover after them, as it was');
+  assert.deepEqual(lines.slice(at + 9, at + 27).map((line) => line.slice(0, line.indexOf(' {'))), ['.ts-live .ts-live-key__account', '.ts-live .ts-live-picks__account', '.ts-live .ts-live-ledger__row', '.ts-live .ts-live-ledger__row--head', '.ts-live .ts-live-ledger__col', '.ts-live .ts-live-ledger__col--budget', '.ts-live .ts-live-ledger__label', '.ts-live .ts-live-ledger__label--first', '.ts-live .ts-live-ledger__type', '.ts-live .ts-live-ledger__amount', '.ts-live .ts-live-ledger__amount--budget', '.ts-live .ts-live-ledger__amount--actual', '.ts-live .ts-live-ledger__amount--none', '.ts-live .ts-live-ledger__row--whole', '.ts-live .ts-live-ledger__row--whole .ts-live-ledger__type', '.ts-live .ts-live-split__row', '.ts-live .ts-live-split__dot', '.ts-live .ts-live-split__sum'], 'then ACCTYPE-01’s eighteen'); assert.equal(lines[at + 27], '@media (hover: hover) {', 'and the block’s hover after them, as it was'); // ACCTYPE-01 (2026-12-08): the day by account and TYPE, the ledger and a share row by account, between the eight and the hover; lines[at + 9], the hover, until then
   for (const rule of RULES) assert.doesNotMatch(rule, /#[0-9a-fA-F]{3,8}\b|rgba?\(/, `${rule.slice(0, 40)}: no colour typed`);
-  assert.equal(lines.length - 1, 2179, 'the file: eight lines more');
+  assert.equal(lines.length - 1, 2196, 'the file: eighteen lines more, and one less'); // ACCTYPE-01 (2026-12-08): 2196 — its eighteen rules in, the total's margin out; 2179, 'the file: eight lines more', until then
   const header = lines.slice(lines.findIndex((line) => line.startsWith("/* BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE")), at).join('\n');
-  assert.ok(header.includes("MYWORDS-01 (Alex, 2026-12-08): and a day's items in their own words (.ts-live-words and its parts, LiveStopJournal.tsx)") && header.includes('its line breaks kept (pre-line) and a long word broken. */'), 'said in the header, on its last line');
+  assert.ok(header.includes("MYWORDS-01 (Alex, 2026-12-08): and a day's items in their own words (.ts-live-words and its parts, LiveStopJournal.tsx)") && header.split('\n').some((line) => line.includes('its line breaks kept (pre-line) and a long word broken. ACCTYPE-01 (2026-12-08): and the day by account and TYPE') && line.endsWith(' */')), 'said in the header, on its last line'); // ACCTYPE-01 (2026-12-08): ACCTYPE-01's sentence follows on that line, before its close — '… a long word broken. */' until then
   const worn = new Set([...pageOf(await LIVED).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')));
   for (const rule of RULES) for (const m of rule.matchAll(/\.(ts-live-words[\w-]*)/g)) assert.ok(worn.has(m[1]), `${m[1]}: worn`);
 });
 
 // ── R · THE READER'S WORDS AND THE LAW'S ─────────────────────────────────────────────────────────────────────────────────────────
 
-test('R1 the reader’s docs say it in place — its header and the notes doc: drawn on their day for every row that holds a record, cost rows too — no line of it moved (621); the law re-says its comment on its line, its checks and its length (11,254) as they were; the twenty-one facts and the held-back names stand', () => {
+test('R1 the reader’s docs say it in place — its header and the notes doc: drawn on their day for every row that holds a record, cost rows too — no line of it moved (621; ACCTYPE-01, 2026-12-08: 761, its lines below LiveStop grown, none above it moved); the law re-says its comment on its line, its checks and its length (11,254) as they were; the twenty-one facts and the held-back names stand', () => {
   const reader = whole(READER);
-  assert.equal(reader.split('\n').length - 1, 621);
+  assert.equal(reader.split('\n').length - 1, 761); // ACCTYPE-01 (2026-12-08): 761 — the accounts' order, the three figures' shapes, the grouping and the three figures below LiveStop, livePartCategories gone; :18 and :102 unmoved; 621 until then
   assert.ok(reader.split('\n')[17].includes('drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word;'), 'the header, :18');
   assert.ok(reader.split('\n')[101].includes('MYWORDS-01 (2026-12-08), his word: drawn on their day, as typed, for every row that holds a record, cost rows too'), 'the notes doc, :102');
   const law = whole(LAW).split('\n');
@@ -373,6 +373,10 @@ const DORMANT: Readonly<Record<string, readonly [number, string]>> = {
   'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
 };
 
-test('D1 dormant, byte for byte as main (9c7a07fe) holds them: the stop-days route, stopDays.ts, stopDaysRead.ts, the loader, the day card, the grid and the typed days', () => {
-  for (const [file, pin] of Object.entries(DORMANT)) assert.deepEqual([whole(file).length, sha256(whole(file))], [...pin], file);
+test('D1 dormant, byte for byte as main (9c7a07fe) holds them: the stop-days route, stopDays.ts, stopDaysRead.ts, the loader (ACCTYPE-01, 2026-12-08: but for its key and its note), the day card, the grid and the typed days', () => {
+  // ACCTYPE-01 (2026-12-08): the loader's key moved on — 'live-stops-7', and its note says why, dated, in place; every other byte as main held it: with those two undone, it is main's
+  const KEY_NOW = "const LIVE_STOPS_KEY = 'live-stops-7';";
+  const NOTE_NOW = " 'live-stops-6' until a stop carried its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08); an answer kept under that key holds none.";
+  const undone = (file: string): string => { const text = whole(file); if (file !== 'src/lib/liveStopsLoad.ts') return text; assert.deepEqual([count(text, KEY_NOW), count(text, NOTE_NOW)], [1, 1], 'the key and its note, once each'); return text.replace(KEY_NOW, "const LIVE_STOPS_KEY = 'live-stops-6';").replace(NOTE_NOW, ''); };
+  for (const [file, pin] of Object.entries(DORMANT)) assert.deepEqual([undone(file).length, sha256(undone(file))], [...pin], file);
 });

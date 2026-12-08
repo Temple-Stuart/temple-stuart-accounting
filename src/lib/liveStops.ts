@@ -19,7 +19,7 @@
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
  *                      flight in, the stay a night, ground transport a day, the fixed bookings — are worked out here too (`four`), each its
  *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
- *                      (src/lib/liveStopWords.ts liveRowAmount), which the words read too.
+ *                      (src/lib/liveStopWords.ts liveRowAmount), which the words read too. ACCTYPE-01 (2026-12-08): the day's hours, the places picked and the ledger, by account and TYPE, are worked out here too (`hours`, `picks`, `ledger`) — each account named by its category and placed by its slot (LIVE_STOP_ACCOUNT_ORDER), never by its code.
  *
  * The answer is WIRE-SHAPED — strings, numbers, booleans, nulls, lists and plain objects — because it is kept as JSON.
  */
@@ -106,7 +106,7 @@ export interface LiveStopRow {
   booking: boolean;
   /** It is its stop's stay row. */
   stay: boolean;
-  /** It is a DAY ROW: on one of LIVE_STOP_DAY_ACCOUNTS, and no booking. Every other row is a COST ROW. */
+  /** It is a DAY ROW: on one of LIVE_STOP_DAY_ACCOUNTS with no booking days, or with booking days that are its own day alone (ACCTYPE-01, 2026-12-08; with no booking days alone until then). Every other row is a COST ROW. */
   inDay: boolean;
 }
 
@@ -172,7 +172,7 @@ export interface LiveStopFour {
   stay: LiveStopFigure & { rateCents: number | null };
   /** The 'ground' rows' amounts, summed (a row with no amount adds nothing), and that sum ÷ the stop's nights — null when there is no amount or no night. */
   ground: LiveStopFigure & { rateCents: number | null };
-  /** Every cost row's amount, summed — the rows "Booked for the whole stay" lists. `noAmount`: how many cost rows hold none — the words say how many; a row with none is never counted as 0. */
+  /** Every cost row's amount, summed — the fixed bookings (ACCTYPE-01, 2026-12-08: the rows "Booked for the whole stay" listed until the ledger took that card). `noAmount`: how many cost rows hold none — the words say how many; a row with none is never counted as 0. */
   fixed: LiveStopFigure & { noAmount: number };
 }
 
@@ -209,6 +209,65 @@ export interface LiveStop {
   costs: LiveStopCost[];
   /** Day rows with no start or no end: each a part of its own kind with no hours. */
   noHours: number;
+  /** ACCTYPE-01 (2026-12-08): the day's hours, by account and TYPE — none when no day holds hours. */
+  hours: LiveStopHours[];
+  /** ACCTYPE-01 (2026-12-08): the places picked, by account and TYPE — from the day rows that hold a vendor. */
+  picks: LiveStopPicks[];
+  /** ACCTYPE-01 (2026-12-08): the ledger, by account and TYPE — from every row of the stop, day rows and cost rows. */
+  ledger: LiveStopLedger[];
+}
+
+/**
+ * ACCTYPE-01 (2026-12-08): the five in the order a stop's hours, places and ledger draw them — the flight, the stay, ground transport,
+ * meals, activities. An account's place in it, from 0, is its SLOT: the answer names an account by its category and places it by its
+ * slot, and never hands its code over.
+ */
+export const LIVE_STOP_ACCOUNT_ORDER = ['9100', '9200', '9600', '9500', '9960'] as const;
+
+/** ACCTYPE-01 (2026-12-08): a TYPE (LiveStopRow.kind) and the minutes a day its rows hold — over the days that hold hours, half up, once. */
+export interface LiveStopHoursType {
+  kind: string;
+  minutes: number;
+}
+
+/** ACCTYPE-01 (2026-12-08): an account's hours — named by its category — and its types, the most minutes a day first. */
+export interface LiveStopHours {
+  category: string;
+  types: LiveStopHoursType[];
+}
+
+/** ACCTYPE-01 (2026-12-08): a place picked (a day row's vendor) and the first day it is on. */
+export interface LiveStopPick {
+  vendor: string;
+  day: string;
+}
+
+/** ACCTYPE-01 (2026-12-08): a TYPE and its places picked, each once, in the order their first rows stand. */
+export interface LiveStopPickType {
+  kind: string;
+  picks: LiveStopPick[];
+}
+
+/** ACCTYPE-01 (2026-12-08): an account's places picked — named by its category — and its types, the most rows that hold a vendor first. */
+export interface LiveStopPicks {
+  category: string;
+  types: LiveStopPickType[];
+}
+
+/** ACCTYPE-01 (2026-12-08): a TYPE's line of the ledger — its budget (its rows' budgets summed) and its actual (what its rows that went paid), each null with none. */
+export interface LiveStopLedgerType {
+  kind: string;
+  budgetCents: number | null;
+  actualCents: number | null;
+}
+
+/** ACCTYPE-01 (2026-12-08): an account's part of the ledger — named by its category, placed by its slot (LIVE_STOP_ACCOUNT_ORDER) — its budget, what it spent, and its types, the largest budget first. */
+export interface LiveStopLedger {
+  category: string;
+  slot: number;
+  budgetCents: number | null;
+  spentCents: number | null;
+  types: LiveStopLedgerType[];
 }
 
 /** A stay that could be given no id: its place, its first day, and why. */
@@ -293,7 +352,7 @@ function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
     what: row.what,
     booking: row.covers !== null,
     stay,
-    inDay: inList(LIVE_STOP_DAY_ACCOUNTS, account) && row.covers === null,
+    inDay: inList(LIVE_STOP_DAY_ACCOUNTS, account) && (row.covers === null || (row.covers.from === row.day && covers !== null && covers.days === 1)), // ACCTYPE-01 (2026-12-08): booking days that are its own day alone make a day row too; no booking days alone until then
   };
 }
 
@@ -382,27 +441,7 @@ export function livePartOf(parts: readonly Pick<LiveStopPart, 'kind' | 'start' |
   return at;
 }
 
-/**
- * DAYBAR-01 (Alex, 2026-12-07): each part's category, in the parts' order — the one category (LiveStopRow.category) every day row of
- * the part holds, each row's part found by livePartOf. A part whose rows hold no category, or more than one, is refused by name,
- * with what its rows hold. It reads nothing but its argument. Asked at render by the view, like livePartOf: the reader and the
- * loader never call it, so a stop's answer does not change.
- */
-export function livePartCategories(stop: Pick<LiveStop, 'parts' | 'days'>): string[] {
-  const held: (string | null)[][] = stop.parts.map(() => []);
-  for (const day of stop.days) {
-    for (const row of day.rows) {
-      const at = livePartOf(stop.parts, row);
-      if (!held[at].includes(row.category)) held[at].push(row.category);
-    }
-  }
-  return stop.parts.map((part, at) => {
-    const categories = held[at];
-    if (categories.length === 1 && categories[0] !== null) return categories[0];
-    if (categories.every((category) => category === null)) throw new LiveStopsError(`livePartCategories: the part ${JSON.stringify(part.label)} holds no category — its rows hold ${JSON.stringify(categories)}`);
-    throw new LiveStopsError(`livePartCategories: the part ${JSON.stringify(part.label)} holds more than one category — its rows hold ${JSON.stringify(categories)}`);
-  });
-}
+// DAYBAR-01 (Alex, 2026-12-07) — ACCTYPE-01 (2026-12-08): livePartCategories, each part's category asked at render, stood here; it went when the view, its one reader, drew the day by account and TYPE from the answer itself (hours, picks and ledger — byAccount, below).
 
 /**
  * The day the days open on — its place among the stop's days, from 0: the first; or, while the stop is the one he is in, the first
@@ -462,6 +501,103 @@ function fourOf(costs: readonly LiveStopCost[], nights: number): LiveStopFour {
   };
 }
 
+/** ACCTYPE-01 (2026-12-08): an account's rows — named by the one category they hold, placed by its slot — and the same rows by TYPE, in the order its rows first hold each. */
+interface LiveAccountRows {
+  category: string;
+  slot: number;
+  rows: LiveStopRow[];
+  types: { kind: string; rows: LiveStopRow[] }[];
+}
+
+/**
+ * ACCTYPE-01 (2026-12-08): THE GROUPING the hours, the picks and the ledger read — a stop's rows (each with its account) by account, in
+ * LIVE_STOP_ACCOUNT_ORDER, an account with no row left out; each named by the one category its rows hold (LiveStopRow.category) and
+ * placed by its slot; in each, its rows by TYPE (LiveStopRow.kind) in the order its rows first hold it. The rows stand in the stop's order
+ * (day, clock, sheet), so first seen is first day. An account whose rows hold no category, or more than one, is refused by name, with the
+ * categories they hold — never its code; so is a row on an account that holds no slot.
+ */
+function byAccount(rows: readonly { readonly row: LiveStopRow; readonly account: string }[]): LiveAccountRows[] {
+  const slotless = rows.find((entry) => !inList(LIVE_STOP_ACCOUNT_ORDER, entry.account));
+  if (slotless !== undefined) throw new LiveStopsError(`liveStopsOf: a row of the category ${JSON.stringify(slotless.row.category)} is on an account that holds no slot in LIVE_STOP_ACCOUNT_ORDER`);
+  return LIVE_STOP_ACCOUNT_ORDER.flatMap((code, slot) => {
+    const own = rows.filter((entry) => entry.account === code).map((entry) => entry.row);
+    if (own.length === 0) return [];
+    const held = [...new Set(own.map((row) => row.category))];
+    const category = held[0];
+    if (held.length !== 1 || category === null) throw new LiveStopsError(`liveStopsOf: an account's rows hold ${held.every((one) => one === null) ? 'no category' : 'more than one category'} — they hold ${JSON.stringify(held)}`);
+    const types: { kind: string; rows: LiveStopRow[] }[] = [];
+    for (const row of own) {
+      const type = types.find((one) => one.kind === row.kind);
+      if (type === undefined) types.push({ kind: row.kind, rows: [row] });
+      else type.rows.push(row);
+    }
+    return [{ category, slot, rows: own, types }];
+  });
+}
+
+/**
+ * ACCTYPE-01 (2026-12-08): THE HOURS — from the day rows. A row's minutes are partMinutes(start, end): an end of 23:59 counts to midnight;
+ * a row without both clocks adds 0. A DAY THAT HOLDS HOURS is a date with a day row that has both clocks. A type's minutes a day: its rows'
+ * minutes summed ÷ the days that hold hours, half up, once (rateCents) — a day that holds none is left out of the division, never counted
+ * as 0. A type at 0 is left out, an account with no type left is left out, and a stop with no day that holds hours has none. Types by
+ * minutes a day, most first; a tie in first-seen order.
+ */
+function hoursOf(accounts: readonly LiveAccountRows[], dayRows: readonly LiveStopRow[]): LiveStopHours[] {
+  const holding = new Set(dayRows.filter((row) => isClock(row.start) && isClock(row.end)).map((row) => row.day)).size;
+  if (holding === 0) return [];
+  return accounts.flatMap((account) => {
+    const types = account.types
+      .map((type, seen) => ({ kind: type.kind, minutes: rateCents(type.rows.filter((row) => row.inDay).reduce((sum, row) => sum + partMinutes(row.start, row.end), 0), holding), seen }))
+      .filter((type) => type.minutes > 0)
+      .sort((a, b) => b.minutes - a.minutes || a.seen - b.seen)
+      .map(({ kind, minutes }) => ({ kind, minutes }));
+    return types.length === 0 ? [] : [{ category: account.category, types }];
+  });
+}
+
+/**
+ * ACCTYPE-01 (2026-12-08): THE PLACES PICKED — from the day rows that hold a vendor: each account, each TYPE, its vendors each once with
+ * the day of its first row. A type with no vendor is left out, and an account with none left. Types by how many of their rows hold a
+ * vendor, most first; a tie in first-seen order. A cost row is never a pick.
+ */
+function picksOf(accounts: readonly LiveAccountRows[]): LiveStopPicks[] {
+  return accounts.flatMap((account) => {
+    const types = account.types
+      .map((type, seen) => {
+        const held = type.rows.filter((row) => row.inDay && row.vendor !== null);
+        const picks: LiveStopPick[] = [];
+        for (const row of held) if (row.vendor !== null && !picks.some((pick) => pick.vendor === row.vendor)) picks.push({ vendor: row.vendor, day: row.day });
+        return { kind: type.kind, picks, held: held.length, seen };
+      })
+      .filter((type) => type.picks.length > 0)
+      .sort((a, b) => b.held - a.held || a.seen - b.seen)
+      .map(({ kind, picks }) => ({ kind, picks }));
+    return types.length === 0 ? [] : [{ category: account.category, types }];
+  });
+}
+
+/** A type's place by budget: the largest first, and a type with no budget after every type that holds one. */
+const byBudget = (a: number | null, b: number | null): number => (a === null ? (b === null ? 0 : 1) : b === null ? -1 : b - a);
+
+/**
+ * ACCTYPE-01 (2026-12-08): THE LEDGER — from EVERY row of the stop, day rows and cost rows: each account with its slot, its budget
+ * (budgetOf) and what it spent (spentOf), over its rows; each TYPE with its budget (budgetOf) and its actual (spentOf), over its rows.
+ * Types by budget, largest first, a type with no budget after every type that holds one; a tie in first-seen order. The accounts' budgets
+ * summed are the stop's budgetCents, their spent its spentCents: the same rows, the same two rules.
+ */
+function ledgerOf(accounts: readonly LiveAccountRows[]): LiveStopLedger[] {
+  return accounts.map((account) => ({
+    category: account.category,
+    slot: account.slot,
+    budgetCents: budgetOf(account.rows),
+    spentCents: spentOf(account.rows),
+    types: account.types
+      .map((type, seen) => ({ kind: type.kind, budgetCents: budgetOf(type.rows), actualCents: spentOf(type.rows), seen }))
+      .sort((a, b) => byBudget(a.budgetCents, b.budgetCents) || a.seen - b.seen)
+      .map(({ kind, budgetCents, actualCents }) => ({ kind, budgetCents, actualCents })),
+  }));
+}
+
 /** The stop's figures, from its handed-over rows in the stop's order. */
 function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account: string }[], from: string, to: string, nights: number, today: string): Omit<LiveStop, 'id' | 'number' | 'place' | 'from' | 'to' | 'nights'> {
   const all = rows.map((entry) => entry.row);
@@ -487,6 +623,7 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
   const weeks: LiveStopWeek[] = [];
   for (let i = 0; i < days.length; i += 7) weeks.push({ n: weeks.length + 1, first: days[i].date, last: days[Math.min(i + 6, days.length - 1)].date });
   const costs: LiveStopCost[] = rows.filter((entry) => !entry.row.inDay).map((entry) => ({ role: roleOf(entry), row: entry.row, paidCents: liveRowPaidCents(entry.row) }));
+  const accounts = byAccount(rows); // ACCTYPE-01 (2026-12-08): the one grouping the hours, the picks and the ledger read
 
   return {
     places: dayRows.length,
@@ -506,6 +643,9 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
     parts: partsOf(dayRows),
     costs,
     noHours: dayRows.filter((row) => !isClock(row.start) || !isClock(row.end)).length,
+    hours: hoursOf(accounts, dayRows),
+    picks: picksOf(accounts),
+    ledger: ledgerOf(accounts),
   };
 }
 

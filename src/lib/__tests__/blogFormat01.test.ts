@@ -68,15 +68,15 @@ import * as WasHereWords from '../wasHereWords';
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, UNWRITTEN_COST_NOTE, costRows, stopCostRows } from '../tripPostWords';
 import * as PageWords from '../tripPostPageWords';
 import { JOIN, SECTION_WORDS, SHARE_LABEL, TILE_LABELS, TripPostPageWordsError, eventKindWords, fixedNoteWords, shareNoteWords, splitBarWords, splitRows, tileWords } from '../tripPostPageWords';
-import { LIVE_STOP_ACCOUNTS, LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, type LiveStop, type LiveStopsAnswer } from '../liveStops';
+import { LIVE_STOP_ACCOUNTS, LIVE_STOP_ACCOUNT_ORDER, LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, type LiveStop, type LiveStopsAnswer } from '../liveStops'; // ACCTYPE-01 (2026-12-08): and the accounts' order, an account's slot
 import * as LiveWords from '../liveStopWords';
-import { liveCostName, liveCostWords, liveMetadataWords, liveRowAmount, liveShareWords, liveStopsAround, liveTileWords, liveTitleWords } from '../liveStopWords'; // BLOG-LIVE-01b (2026-12-06): LIVE_FIGURE_SAID_WORDS moved to src/lib/wasHereWords.ts — read below through WasHereWords
+import { liveCostName, liveMetadataWords, liveRowAmount, liveShareWords, liveStopsAround, liveTileWords, liveTitleWords } from '../liveStopWords'; // ACCTYPE-01 (2026-12-08): liveCostWords went with the old costs card · BLOG-LIVE-01b (2026-12-06): LIVE_FIGURE_SAID_WORDS moved to src/lib/wasHereWords.ts — read below through WasHereWords
 import { liveStopCardsOf } from '../liveStopCards';
 import { WENT_WORD } from '../operations/ledger';
 import { SKIPPED_WORD } from '../operations/stopRecord';
 import { WasHereView } from '@/components/landing/WasHereSection';
 import TripPostView from '@/components/trip/TripPostView';
-import LiveStopView, { LIVE_STOP_COST_INKS, LIVE_STOP_PART_INKS } from '@/components/trip/LiveStopView'; // DAYBAR-01 (2026-12-07): and the part inks, to put a part row's ink back as main drew it
+import LiveStopView, { LIVE_STOP_ACCOUNT_INKS } from '@/components/trip/LiveStopView'; // ACCTYPE-01 (2026-12-08): an account's ink by its slot — LIVE_STOP_COST_INKS (a cost row's by its role) went, and LIVE_STOP_PART_INKS is read here no more · DAYBAR-01 (2026-12-07): and the part inks, to put a part row's ink back as main drew it
 import * as PostPage from '@/app/my-trip/[id]/page';
 
 // The components are compiled for the classic JSX runtime here: React in scope (homeLive01.test.ts's and tripPost02.test.ts's line).
@@ -373,16 +373,15 @@ test('P2-T3 a cost row\'s amount — one rule: what it paid once it went with an
     ['Harbor Cab', 'skipped', { cents: 900, paid: false }],
     ['Quay Tram', null, null],
   ]);
-  // what the costs cards give is what the rule gives: the amount, and "of … budget" only on a row that paid
-  assert.deepEqual(stop.costs.map((cost) => { const words = liveCostWords(cost); return [words.amount, words.figure, words.detail !== null && words.detail.includes('budget')]; }), [['$412.50', true, true], ['$369.00', true, false], ['$21.50', true, true], ['$14.00', true, false], ['$15.00', true, false], ['$9.00', true, false], [NOT_IN_LOG, false, false]]);
+  // ACCTYPE-01 (2026-12-08): what the costs cards gave (liveCostWords — the amount by this rule, and "of … budget" only on a row that paid) was asserted here; the card went, and the ledger that took its place draws each TYPE's budget beside its actual and reads no amount by this rule — so the assertion went with it
   const share = liveShareWords(stop) ?? assert.fail('the stop has a budget a day');
-  assert.deepEqual(share.rows.filter((row) => row.from === 'cost').map((row) => row.spent !== null && row.spent.includes('spent') && !row.sum.includes('spent')), [true, false, true, false, false, false], '"spent so far" on the two rows that paid, by the same rule — a separate line, out of the sum'); // BLOG-LIVE-01b (2026-12-06): the spent is a field of its own; read inside the sum until then
+  assert.deepEqual(share.rows.map((row) => [row.name, row.spent !== null && row.spent.includes('spent') && !row.sum.includes('spent')]), [['Trip Flights', true], ['Trip Lodging', false], ['Trip Rides', true]], '"spent … so far" on the two accounts whose rows paid — a separate line, out of the sum'); // ACCTYPE-01 (2026-12-08): by account — a row for each cost row and part (`from`, `at`) that held a budget until then // BLOG-LIVE-01b (2026-12-06): the spent is a field of its own; read inside the sum until then
   // TYPED ONCE, in the words' leaf: the reader reads it, and the words read only types back
   const liveWords = code(LIVE_WORDS);
   const reader = code(READER);
   assert.equal(count(liveWords, 'export function liveRowAmount(row: Pick<LiveStopRow, \'went\' | \'actualCents\' | \'budgetCents\'>): { cents: number; paid: boolean } | null {\n  if (row.went === WENT_WORD && row.actualCents !== null) return { cents: row.actualCents, paid: true };\n  return row.budgetCents === null ? null : { cents: row.budgetCents, paid: false };\n}'), 1, 'the rule, whole');
   assert.doesNotMatch(liveWords, /\? row\.actualCents : null|paid !== null \? paid : row\.budgetCents/, 'and not a second time: the two places that held it read it');
-  assert.deepEqual([count(liveWords, 'liveRowAmount('), count(reader, 'liveRowAmount(')], [4, 2], 'named where it stands and where it is read: the words\' three readers, the reader\'s two');
+  assert.deepEqual([count(liveWords, 'liveRowAmount('), count(reader, 'liveRowAmount(')], [3, 2], 'named where it stands and where it is read: the words\' two readers, the reader\'s two'); // ACCTYPE-01 (2026-12-08): [3, 2] — the words' readers are liveTileWords and liveRowPaidCents; liveCostWords, the third, went with the old costs card ([4, 2] until then)
   assert.equal(count(reader, "import { liveRowAmount, liveRowPaidCents, liveSpanWords } from './liveStopWords';"), 1, 'the reader imports it, a value, beside the one it already read'); // HOME-LIVE-02 (2026-12-06): the reader reads liveRowPaidCents too, for each cost's paidCents; liveRowAmount and liveSpanWords alone until then
   assert.deepEqual([...liveWords.matchAll(/^import .* from '\.\/liveStops';$/gm)].map((m) => m[0].slice(0, 13)), ['import type {'], 'the words import the reader\'s types alone: no value cycle');
 });
@@ -409,8 +408,9 @@ test('P2-T4 ground transport is a role: a cost row on the ground account — wit
   assert.equal(liveCostName(stop.costs[2]), STOP_COST_LABELS.moto, 'read from the label');
   assert.equal(count(code(LIVE_WORDS), "cost.role === 'ground' ? STOP_COST_LABELS.moto : cost.row.kind"), 1);
   assert.ok(!code(LIVE_WORDS).toLowerCase().includes('ground transport'), 'the live page\'s words type the name nowhere');
-  assert.deepEqual(LIVE_STOP_COST_INKS, { flight: 'flight', stay: 'stay', ground: 'moto', other: 'moto' });
-  assert.equal(LIVE_STOP_COST_INKS.ground, LIVE_STOP_COST_INKS.other, 'ground wears the ink other wears');
+  // ACCTYPE-01 (2026-12-08): a cost row's ink by its role (LIVE_STOP_COST_INKS — ground wore the ink 'other' wore, 'moto') went; an account's ink by its slot took its place, and ground transport's account wears its own
+  assert.deepEqual(LIVE_STOP_ACCOUNT_INKS, ['flight', 'stay', 'entertainment', 'meals', 'sleep']);
+  assert.equal(LIVE_STOP_ACCOUNT_INKS[(LIVE_STOP_ACCOUNT_ORDER as readonly string[]).indexOf(LIVE_STOP_GROUND_ACCOUNT)], 'entertainment', 'ground transport\'s account wears its slot\'s ink');
 });
 
 test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: budgets only, all paid, part paid, nothing typed; two ground rows summed; a ground row with no amount adding nothing; the fixed bookings\' note with and without "N with no amount"; the flight\'s vendor, or the word alone; the first flight row; no night', async () => {
@@ -476,13 +476,13 @@ test('P2-T5 a live stop\'s four, worked out in the reader and worded from it: bu
   assert.equal(count(code(READER), 'four: fourOf(costs, nights),'), 1, 'worked out once, in the reader');
 });
 
-test('P2-T6 the live page rendered: the four labels in order, each with its note; none of the four old labels as a figure; the costs section byte for byte what it was on main for a stop with no ground row, its part rows’ inks put back by place (DAYBAR-01); a ground row named by the label in both of its cards — and nothing else of the section changed', async () => {
-  // On main (b165bc90) the costs section of each of these four made-up stops was taken whole: its length and its sha256.
-  const ON_MAIN = {
-    comingNoGround: [5608, '91d8ea43afa602a38db3a262e2daedc741914563a9fa43ada4e7562f98851e60'],
-    livedNoGround: [5579, 'c3cd60f277093247d1b48259a85bc3e74dfc57fb256b5ad0fabc48b955c5188e'],
-    comingWithGround: [6166, '75a4956eca953d5c7d2289fdebc77a1362444ad583181a6b648c9a474e75dd0b'],
-    livedWithGround: [6137, 'eab3f9eafc1671423af4de6d40cf3ade6bb93906765e82c3d29111a8479a9dab'],
+test('P2-T6 the live page rendered: the four labels in order, each with its note; none of the four old labels as a figure; the costs section byte for byte as ACCTYPE-01 draws it — the ledger and the budget by category, by account (main\'s, its part rows\' inks put back by place, until then); a ground row named by its TYPE under its account in the ledger and by its account in the share', async () => {
+  // ACCTYPE-01 (2026-12-08): the costs section of each of these four made-up stops, taken whole on claude/acctype-01 — the ledger by account and TYPE, then the budget by category by account: its length and its sha256. Main's (b165bc90), as BLOG-FORMAT-01 took them, until then: comingNoGround [5608, '91d8ea43…'], livedNoGround [5579, 'c3cd60f2…'], comingWithGround [6166, '75a4956e…'], livedWithGround [6137, 'eab3f9ea…'], read through the spent line put back and each part row's ink put back by its place
+  const AS_DRAWN = {
+    comingNoGround: [5846, '6ca08186097ae64ea96765e4bccfa00961b78f05d6b1da5211679d914e76ffed'],
+    livedNoGround: [5896, '4cc9c507fe77cbddf4c888f07d7af71f0e6c0d7e5aa98414afb862398053b740'],
+    comingWithGround: [6701, '4e4c71cceeb439cf707d62fecb00ebb268433c751f7d5f8c1ee8272887287f3c'],
+    livedWithGround: [6751, '2780a1e44789a01df6adbc4614e8425cfea78ca3eb8db9210be4614f70f52d1e'],
   } as const;
   const answers = {
     comingNoGround: await liveOf([FLIGHT_IN, HOSTEL, PASS, ...DAYS]),
@@ -491,15 +491,7 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
     livedWithGround: await liveOf([...WENT, SHUTTLE, PASS, ...LIVED_DAYS], DURING),
   }; // DAYBAR-01 (2026-12-07): the answers kept beside their pages, to read each split's rows
   const pages = { comingNoGround: livePageOf(answers.comingNoGround), livedNoGround: livePageOf(answers.livedNoGround), comingWithGround: livePageOf(answers.comingWithGround), livedWithGround: livePageOf(answers.livedWithGround) };
-  // DAYBAR-01 (2026-12-07): a part's split row wears its category's ink now — put back as main drew it, by the part's own place among the parts, the section is main's. A cost row's ink is its role's, then and now. The section's inks are the split's alone: its bar's, then its rows', each in the rows' order
-  const inksAsMain = (section: string, answer: LiveStopsAnswer): string => {
-    const share = liveShareWords(onlyStop(answer)) ?? assert.fail('the stop has a budget a day');
-    const was = share.rows.map((row) => (row.from === 'cost' ? null : LIVE_STOP_PART_INKS[row.at % LIVE_STOP_PART_INKS.length]));
-    let k = 0;
-    const out = section.replace(/ts-post-ink--[a-z]+/g, (ink: string) => { const old = was[k % was.length]; k += 1; return old === null ? ink : `ts-post-ink--${old}`; });
-    assert.equal(k, 2 * was.length, 'the section’s inks: the split’s bar, then its rows');
-    return out;
-  };
+  // ACCTYPE-01 (2026-12-08): inksAsMain stood here — each part row's split ink put back by its place among the parts, so the section read as main's; the split is by account now, each row in its slot's ink, and there is no part row to put back
   // the four figures, in order, each with its note
   assert.deepEqual(tilesOf(pages.comingWithGround), [['Flight', '$385.00', 'Budget · Lowland Air'], ['Stay / night', '$41.00', 'Budget · $369.00 ÷ 9 nights'], ['Ground transport / day', '$1.67', 'Budget · $15.00 ÷ 9 days'], ['Fixed bookings', '$829.00', 'Budget · flight in + stay + reef pass + ground transport']]);
   assert.deepEqual(tilesOf(pages.livedWithGround), [['Flight', '$412.50', 'Paid · Lowland Air'], ['Stay / night', '$41.00', 'Paid · $369.00 ÷ 9 nights'], ['Ground transport / day', '$1.67', 'Budget · $15.00 ÷ 9 days'], ['Fixed bookings', '$856.50', 'Part paid · flight in + stay + reef pass + ground transport']]);
@@ -511,30 +503,28 @@ test('P2-T6 the live page rendered: the four labels in order, each with its note
     assert.deepEqual([...page.matchAll(/<p class="ts-post-tile__label">([^<]*)<\/p>/g)].map((m) => m[1]).filter((label) => ['Duration', 'Places', 'Budget', 'Budget / day'].includes(label)), [], `${name}: none of the four old labels is a figure`);
     assert.ok(!page.includes('ts-post-tile__unit'), `${name}: no figure carries a unit`);
   }
-  // the costs section, with no ground row: byte for byte what it was — coming up, and once he has paid
-  const spentAsMain = (s: string): string => s.split('</span><span class="ts-post-split__sum ts-live-split__spent">').join(JOIN); for (const name of ['comingNoGround', 'livedNoGround'] as const) { // BLOG-LIVE-01b (2026-12-06): a share row's spent line read back into its sum, as main drew it
+  // the costs section, with no ground row and with one: byte for byte as ACCTYPE-01 draws it — coming up, and once he has paid
+  for (const name of ['comingNoGround', 'livedNoGround', 'comingWithGround', 'livedWithGround'] as const) {
     const section = costsSectionOf(pages[name]);
-    const asMain = inksAsMain(spentAsMain(section), answers[name]); assert.deepEqual([asMain.length, sha256(asMain)], ON_MAIN[name], `${name}: the costs section is main's, byte for byte — but for what is spent so far, on a separate line, and a part row's ink, its category's`); // DAYBAR-01 (2026-12-07): and each part row's ink put back by its place; spentAsMain(section) alone until then // BLOG-LIVE-01b (2026-12-06): main's, but for the spent's separate line; the section itself until then
-    assert.ok(!section.includes('Ground transport'), `${name}: and names no ground transport`);
+    assert.deepEqual([section.length, sha256(section)], AS_DRAWN[name], `${name}: the costs section as drawn`); // ACCTYPE-01 (2026-12-08): the section itself, as drawn; main's, read through spentAsMain and inksAsMain, until then (the no-ground pair; the ground pair with the label read back to its kind too)
+    assert.ok(!section.includes('Ground transport'), `${name}: and names no ground transport — the four figures alone say it`); // ACCTYPE-01 (2026-12-08): the label named a ground row in both cards until then
   }
-  // with a ground row: it is named by the label in both of its cards (and in the bar's words) — and nothing else of the section changed
+  // with a ground row: the ledger names it by its TYPE under its account's category, and the share by its account, in its slot's ink
   for (const name of ['comingWithGround', 'livedWithGround'] as const) {
     const section = costsSectionOf(pages[name]);
-    assert.deepEqual([count(section, 'Ground transport'), count(section, 'Harbor Shuttle')], [3, 0], `${name}: the label three times — the booking's line, the bar's words, the category's row — and its kind nowhere`);
-    assert.ok(section.includes('<div class="ts-post-cost"><div><p class="ts-post-cost__name">Ground transport</p></div><p class="ts-post-cost__amount ts-post-cost__amount--paid">$15.00</p></div>'), `${name}: in "Booked for the whole stay"`);
-    assert.ok(section.includes('<span class="ts-post-dot ts-post-ink--moto" aria-hidden="true"></span><p class="ts-post-split__what"><span class="ts-post-split__name">Ground transport</span> <span class="ts-post-split__sum">$15.00 ÷ 9 days</span></p><p class="ts-post-split__rate">$1.67</p>'), `${name}: in "Budget by category", in the ink 'other' wears`);
-    const asItWas = inksAsMain(spentAsMain(section), answers[name]).split('Ground transport').join('Harbor Shuttle'); // BLOG-LIVE-01b (2026-12-06): and the spent read back into its sum // DAYBAR-01 (2026-12-07): and each part row's ink put back by its place
-    assert.deepEqual([asItWas.length, sha256(asItWas)], ON_MAIN[name], `${name}: with the row named by its kind again, the section is main's, byte for byte`);
+    assert.deepEqual([count(section, 'Harbor Shuttle'), count(section, 'Trip Rides')], [1, 3], `${name}: its TYPE once, in the ledger; its account three times — the ledger's label, the bar's words, the share's row`); // ACCTYPE-01 (2026-12-08): [count 'Ground transport', count 'Harbor Shuttle'] was [3, 0] until then
+    assert.ok(section.includes('<p class="ts-post-card__label ts-live-ledger__label">Trip Rides</p><div class="ts-live-ledger__row"><p class="ts-live-ledger__type">Harbor Shuttle</p><p class="ts-live-ledger__amount ts-live-ledger__amount--budget" aria-label="Budget $15.00">$15.00</p><p class="ts-live-ledger__amount ts-live-ledger__amount--actual ts-live-ledger__amount--none" aria-label="Actual –">–</p></div>'), `${name}: in the ledger`); // ACCTYPE-01 (2026-12-08): in "Booked for the whole stay", as Ground transport, until then
+    assert.ok(section.includes('<span class="ts-post-dot ts-live-split__dot ts-post-ink--entertainment" aria-hidden="true"></span><p class="ts-post-split__what"><span class="ts-post-split__name">Trip Rides</span> <span class="ts-post-split__sum ts-live-split__sum">$15.00 ÷ 9 days</span></p><p class="ts-post-split__rate">$1.67</p>'), `${name}: in "Budget by category", in its slot's ink`); // ACCTYPE-01 (2026-12-08): as Ground transport, in the ink 'other' wore, until then
   }
-  // the total and its note stand: the costs section is not touched
-  assert.ok(costsSectionOf(pages.comingWithGround).includes('<p class="ts-post-total__label">Budget for the whole stop</p><p class="ts-post-total__note">12 places + 4 bookings</p></div><p class="ts-post-total__amount">$1,039.00</p>'));
+  // the whole stop's line: the ledger's last — its budget, and what it spent (ACCTYPE-01, 2026-12-08: the total, "Budget for the whole stop", with its note "12 places + 4 bookings", until then)
+  assert.ok(costsSectionOf(pages.comingWithGround).includes('<div class="ts-live-ledger__row ts-live-ledger__row--whole"><p class="ts-live-ledger__type">Whole stop</p><p class="ts-live-ledger__amount ts-live-ledger__amount--budget" aria-label="Budget $1,039.00">$1,039.00</p><p class="ts-live-ledger__amount ts-live-ledger__amount--actual ts-live-ledger__amount--none" aria-label="Actual –">–</p></div>'));
   assert.equal(count(code(LIVE_VIEW), 'const tiles = liveTileWords(stop);'), 1, 'the view draws what the words give');
 });
 
-test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-6 (DAYS-03, 2026-12-07 — live-stops-5 until then; live-stops-4 before SUMMARY-02, live-stops-3 before HOME-LIVE-02, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what DAYS-03 left (what SUMMARY-02 left until then; what it was on main before that)', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
+test('P2-T7 the kept answer\'s key changes with its shape: the loader\'s key is live-stops-7 (ACCTYPE-01, 2026-12-08 — live-stops-6 until then; DAYS-03, 2026-12-07 — live-stops-5 before it; live-stops-4 before SUMMARY-02, live-stops-3 before HOME-LIVE-02, live-stops-2 before DAYNOTES-01), its comment says when to change it, and every other line of the loader is what DAYS-03 left (what SUMMARY-02 left until then; what it was on main before that)', () => { // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid
   const lines = whole(LOAD).split('\n');
   assert.equal(lines.length, 41, 'forty lines'); // SUMMARY-02 (2026-12-06): the published summaries read beside the sheet's, in the one kept read — 31, 'thirty lines, as it had', until then
-  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-6';", 'the key'); // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
+  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-7';", 'the key'); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): at [25], 'live-stops-5'; at [22], 'live-stops-4', until then // DAYNOTES-01 (2026-12-05): the key changes with the answer's shape again — a row hands its notes and its what // HOME-LIVE-02 (2026-12-06): a cost row gained what it paid; 'live-stops-3' until then
   assert.ok(lines[24].startsWith('/** The one key the read is kept under — change it whenever the answer\'s shape changes.') && lines[24].endsWith('*/'), 'and its comment says when to change it'); // SUMMARY-02 (2026-12-06): lines[24]; lines[21] until then
   const others = [...lines.slice(0, 24), ...lines.slice(26)].join('\n');
   assert.deepEqual([others.length, sha256(others)], [2650, '67e208a6d40ec7f08d9feb0970e8c5c468270f24d959be63c1ee147839ab9e2f'], 'every other line: its length and its sha256, as DAYS-03 left them'); // DAYS-03 (2026-12-07): the loader changed past its key — the published days' read on the summaries' import line, the header's and the type's dated lines, the type, the kept read's three reads; [2175, '544beaa06925ebadc3c40f291dbdc0f748fc44ded90497ad30db809362c9acf1'], as SUMMARY-02 left them, until then // SUMMARY-02 (2026-12-06): the loader changed past its key — the summaries' read, its type, the kept read's two reads; [1467, '9c4889354b2669505d927ca1f24c0e3a6d1ae227be4ce86be5ec917e006f7188'], as main (b165bc90) held them, until then

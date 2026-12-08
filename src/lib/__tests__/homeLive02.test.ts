@@ -30,7 +30,7 @@ import type { LiveStopsAnswer } from '../liveStops';
 import { liveStopCardsOf, type LiveStopCard } from '../liveStopCards';
 import { liveStopCostRows } from '../tripPostWords';
 import { LIVE_ACTUAL_LABEL, LIVE_BUDGET_LABEL, LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, NO_AMOUNT_MARK } from '../wasHereWords';
-import { liveCostWords, liveRowAmount, liveRowPaidCents, liveStopsAround, liveTotalWords } from '../liveStopWords';
+import { liveLedgerWords, liveRowAmount, liveRowPaidCents, liveStopsAround } from '../liveStopWords'; // ACCTYPE-01 (2026-12-08): the ledger's words, for R2 — liveCostWords and liveTotalWords went with the old costs card
 import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
 import { functionalMoneyWords } from '../books/functionalCurrency';
@@ -128,7 +128,7 @@ test('R1 each cost row carries what it paid, by the one function: its amount onc
   assert.deepEqual(srcFiles().filter((file) => /\bpaidOf\b/.test(code(file))), [], 'paidOf: no code names it');
 });
 
-test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (60bc57b4) drew — less the stay’s own WHY under the title (SUMMARY-02), and with what DAYBAR-01 draws set aside: every ink, and the day section’s title, its bar’s words and its key — and what DAYS-03 draws (2026-12-07): the days section and the word on its tab; and the recorded stop’s cost rows and total say what they said', async () => {
+test('R2 the stop’s page reads none of it: over five made-up stops it draws, byte for byte, what main (5cd8201c) draws, with what ACCTYPE-01 draws set aside (2026-12-08): the day’s section, the picks and the costs (main (60bc57b4)’s, less the stay’s own WHY, with what DAYBAR-01 and DAYS-03 draw set aside, until then); and the recorded stop’s whole stop line says what its total said', async () => {
   let putBack = 0;
   for (const [name, answer] of FIVE) {
     const a = await answer;
@@ -142,19 +142,20 @@ test('R2 the stop’s page reads none of it: over five made-up stops it draws, b
     const asMain = line === null ? page : `${head}</h1>${renderToStaticMarkup(React.createElement('p', { className: 'ts-post__dek' }, line))}${tail}`;
     // DAYBAR-01 (2026-12-07): the day section's title, its bar's words, its key and every ink follow the category now — set aside, each page is main's, byte for byte; whole, it is the page as DAYBAR-01 draws it. `[sha(asMain), asMain.length]`, PAGES_ON_MAIN[name], 'the page as main drew it, the stay's WHY put back', until then
     // DAYS-03 (2026-12-07): the days section and the word on its tab are DAYS-03's — set aside too (daysAside), each page is main's, byte for byte; whole, it is the page as DAYS-03 draws it. `daybarAside(asMain)` against MAIN_ASIDE and the page against PAGES_DAYBAR, as DAYBAR-01 drew it, until then
-    const aside = daysAside(daybarAside(asMain));
-    assert.deepEqual([sha(aside), aside.length], MAIN_ASIDE[name], `${name}: main's page, what DAYBAR-01 and DAYS-03 draw set aside`);
-    assert.deepEqual([sha(asMain), asMain.length], PAGES_DAYS03[name], `${name}: the page as MYWORDS-01 draws it — a day's items in their own words, the days opening on the newest one recorded — the stay's WHY put back`); // MYWORDS-01 (2026-12-08): 'the page as DAYS-03 draws it, with DAYCOST-01's cost chips, …' until then
+    // ACCTYPE-01 (2026-12-08): the day's section, the picks and the costs are ACCTYPE-01's — set aside (acctypeAside), each page is main's (5cd8201c), byte for byte; whole, it is the page as ACCTYPE-01 draws it. daysAside(daybarAside(asMain)) against MAIN_ASIDE, and the page against PAGES_DAYS03, as MYWORDS-01 drew it, until then
+    const aside = acctypeAside(page);
+    assert.deepEqual([sha(aside), aside.length], MAIN_ACCTYPE_ASIDE[name], `${name}: main's page, what ACCTYPE-01 draws set aside`);
+    assert.deepEqual([sha(asMain), asMain.length], PAGES_ACCTYPE[name], `${name}: the page as ACCTYPE-01 draws it — the day, the picks and the costs by account and TYPE — the stay's WHY put back`); // MYWORDS-01 (2026-12-08): 'the page as DAYS-03 draws it, with DAYCOST-01's cost chips, …' until then
   }
   assert.equal(putBack, 5, 'each of the five held a WHY of its stay, which the page no longer draws'); // SUMMARY-02 (2026-12-06)
   const stop = onlyStop(await RECORDED);
-  assert.deepEqual(stop.costs.map((cost) => liveCostWords(cost).amount), ['$431.50', '$332.75', '$13.75', '$60.00', '$15.00']);
-  assert.deepEqual(liveTotalWords(stop), { label: 'Budget for the whole stop', note: '12 places + 5 bookings · spent so far $805.77', amount: '$1,052.00' });
+  // ACCTYPE-01 (2026-12-08): the page draws no cost row's amount now — liveCostWords, a booking's line ('$431.50', '$332.75', '$13.75', '$60.00', '$15.00'), went with the old costs card — and the total ('Budget for the whole stop', '12 places + 5 bookings · spent so far $805.77', '$1,052.00') is the ledger's whole stop line: it says what it said
+  assert.deepEqual(liveLedgerWords(stop).whole, { name: 'Whole stop', budget: { text: '$1,052.00', none: false }, actual: { text: '$805.77', none: false } });
 });
 
-test('R3 the kept answer’s key is live-stops-6 (DAYS-03, 2026-12-07; live-stops-5 until then, live-stops-4 before SUMMARY-02) — an answer kept under live-stops-3 holds no paidCents — and no code names live-stops-3', () => {
+test('R3 the kept answer’s key is live-stops-7 (ACCTYPE-01, 2026-12-08; live-stops-6 until then, DAYS-03, 2026-12-07; live-stops-5 until then, live-stops-4 before SUMMARY-02) — an answer kept under live-stops-3 holds no paidCents — and no code names live-stops-3', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-6';"), 1); // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): 'live-stops-5' — the answer carries the published summaries; 'live-stops-4' until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-7';"), 1); // ACCTYPE-01 (2026-12-08): 'live-stops-7' — a stop carries its hours, its places picked and its ledger by account and TYPE; 'live-stops-6' until then // DAYS-03 (2026-12-07): 'live-stops-6' — the answer carries the published days; 'live-stops-5' until then // SUMMARY-02 (2026-12-06): 'live-stops-5' — the answer carries the published summaries; 'live-stops-4' until then
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(whole(LOAD).includes("HOME-LIVE-02 (2026-12-06): 'live-stops-3' until a cost row gained what it paid; an answer kept under that key holds none."), 'the doc says why, dated');
   assert.deepEqual(srcFiles().filter((file) => code(file).includes('live-stops-3')), [], 'no code names live-stops-3');
@@ -350,46 +351,23 @@ test('S2 the header’s seventh difference, dated and naming HOME-LIVE-02, after
 });
 
 /**
- * DAYBAR-01 (2026-12-07): a page with what DAYBAR-01 draws set aside — every ink, and the day section's title, its bar's words and its key — so the
- * rest of it can be held against main's.
+ * ACCTYPE-01 (2026-12-08): a page with what ACCTYPE-01 draws set aside — the day's section, the picks and the costs, each emptied whole — so the rest
+ * of it can be held against main's (5cd8201c), worked out the same way from main's own pages. Until then: daybarAside (DAYBAR-01, 2026-12-07 — every
+ * ink, and the day section's title, its bar's words and its key) and daysAside (DAYS-03, 2026-12-07 — the days section and the word on its tab), held
+ * against MAIN_ASIDE (main's pages, the stay's WHY put back, as DAYBAR-01 and DAYS-03 worked them out from main's own pages, cd53fc6a and da9d97a1); and
+ * the pages whole against PAGES_DAYS03, as MYWORDS-01 drew them. ACCTYPE-01 redraws those three sections whole, so they are set aside whole; the days
+ * section, which it leaves as it was for these five, is held with the rest.
  */
-const daybarAside = (page: string): string => {
-  const inked = (html: string): string => html.replace(/ts-post-ink--[a-z]+/g, 'ts-post-ink--');
-  const at = page.indexOf('<section id="live-routine"');
-  if (at === -1) return inked(page);
-  const end = page.indexOf('</section>', at) + '</section>'.length;
-  const routine = page.slice(at, end)
-    .replace(/(<h2 class="ts-post-section__title">)[^<]*(<\/h2>)/, '$1$2')
-    .replace(/(<div class="ts-post-bar" role="img" aria-label=")[^"]*(")/, '$1$2')
-    .replace(/<ul class="ts-post-key">[\s\S]*?<\/ul>/, '<ul class="ts-post-key"></ul>');
-  return inked(page.slice(0, at) + routine + page.slice(end));
-};
-/**
- * DAYS-03 (2026-12-07): a page with what DAYS-03 draws set aside — the days section whole (its words, the typed post's own now; its days: the row
- * cards gone, a chip a place marked went) and the word on the days' tab — so the rest of it can be held against main's.
- */
-const daysAside = (page: string): string => {
-  const at = page.indexOf('<section id="live-journal"');
-  assert.ok(at > -1, 'the days section');
-  const end = page.indexOf('</section>', at) + '</section>'.length;
-  const tab = /(<a href="#live-journal"[^>]*>)[^<]*(<\/a>)/;
-  assert.match(page, tab, 'the days’ tab');
-  return (page.slice(0, at) + '<section id="live-journal"></section>' + page.slice(end)).replace(tab, '$1$2');
-};
-/**
- * DAYBAR-01 (2026-12-07): the five made-up stops' pages as main drew them, the stay's WHY put back, with what DAYBAR-01 draws set aside (daybarAside) —
- * sha-256 and length, worked out from main's own pages (cd53fc6a: each, with the WHY put back, the page main (60bc57b4) drew). Until
- * then the pages were held whole, as main (60bc57b4) drew them: coming ['5f939157dc3a3cbb184f887840dbf9b4743eea664dad79af75c02c23bffddab0',
- * 24358], recorded ['9aa045e9d1964b53273670b990c0e3cb98033292a60ffbcb447971133292c946', 26095], unpaid
- * ['4ed35f4e989788e8fa208fcc3a2ed1ae8fdb6c6680da88443442ea6d468d9a9d', 23045], noAmount
- * ['df6c78a4d5a75a9827806e7978a00955cc1095b144c0730fe84844ab2cc76c72', 22384], zero ['f6fab0f47dc2816cf41626e96304553ed40cc9bc41858d1ee4fb79f4f8084763', 23058].
- * DAYS-03 (2026-12-07): with what DAYS-03 draws set aside too (daysAside) — worked out from main's own pages (da9d97a1), the WHY put back, and drawn
- * the same on this branch. With DAYBAR-01's alone set aside, until then: { coming: ['d4612bd4acf000ebae008f7bfd1157c23f67409af134b9ba1d52f52dd9954431', 23595], recorded: ['7a9e2f3a0a2e993cddf601f245e2ce7f5f173a12a620d4dbe364594d9b28e566', 25324], unpaid: ['5e9763d48c75ee815463b1bd13fb3b8713441e70d988be410e6ffbc564d40291', 22297], noAmount: ['40229526c20cf9b431216b2e39c2e12450e243b4464d65d1522d2e0870433f6b', 21657], zero: ['0dbe19303d124c17b15cb6c20c97722abb887149a39f539d943170a0dbccbc53', 22315] };.
- */
-const MAIN_ASIDE: Readonly<Record<string, readonly [string, number]>> = { coming: ['4c9932dbe56b26e9ab51e2f1257070c008e97cd9f2f9c9e3504cda91c247b14a', 11015], recorded: ['7f69e46a2178a375f9cdd4088a927f4cff4ab7cee96af5c7a4add4863069bb09', 12219], unpaid: ['5f150a45ed28bc4cf17540830f452514207584c3cdde6b4c06f1c976e88b0988', 11617], noAmount: ['ac43cb2ccc8bd4f5ede4c18df2651bae3f03254b8e1c79a92db353c3f376e271', 9077], zero: ['33ecad868c32e90f7029c405c85647d817c747236019c6c9f0298467c475fa00', 9735] };
-/** DAYCOST-01 (2026-12-07): recorded's and unpaid's pages gain their cost rows' chips, in the days section alone (MAIN_ASIDE, which sets it aside, holds): each its stay's, on the 4th, the day it starts; recorded's ferry's too, on the 5th — recorded ['00f105060b6558b6a5a125cd80a11b9218d7940f92c99fc07d70e50b97999728', 17725] and unpaid ['f1b1ed9d789dfac07e543bde96084213acac8e4ad2a5a3932976394086102f8a', 17123] until then. DAYS-03 (2026-12-07): the five pages as DAYS-03 draws them, the stay's WHY put back — sha-256 and length. PAGES_DAYBAR, the pages as DAYBAR-01 drew them, until then: { coming: ['9eae1b5a96bbb1de029e1df18930e89f41b0b43557cf0d13c890b61cfc8fad6c', 24098], recorded: ['87b33fbfbf6efc35e98d42689060c3e85cd9e32ade7a95210ab049f7730fe300', 25835], unpaid: ['07f07648c2b9fcf445fe22d3d16530ad1b22532f8fc93e69f5298d838db739ba', 22782], noAmount: ['2a60cb6895b32e2f4749c0a77884b641ffe46dcfe6e2866e8cff340c9399c18e', 22124], zero: ['49b776c07a1305313efeecbe579c50a83516a0ac61dd0b4f5bd731839738792e', 22798] };. */
-/** MYWORDS-01 (2026-12-08): recorded's and unpaid's pages draw a day's items for its chips, and open on the newest day that holds one — in the days section alone (MAIN_ASIDE, which sets it aside, holds); coming's, noAmount's and zero's record nothing and are as they were. Set aside the items, the chips and the open day, and each is main's (9c7a07fe), byte for byte. Until then: recorded ['46c522e93f71ac8ec6f6f0e1f8af99e82e14c105be3e97c1c11d5836c180fbb7', 17984], unpaid ['83f6c7ef2ea374ab9079ace77c613c9c89c12174308f9f2d8dc573852a75fae7', 17227]. */
-const PAGES_DAYS03: Readonly<Record<string, readonly [string, number]>> = { coming: ['a7fe6d0fb1e46d315a67c4e04f323f3b2c04b7b3decc0ad4363fe254b3aa4431', 16154], recorded: ['b10d8c8809419daf957b118c0901b9f7a23505bd6b7e6b74b7a9634e7b44716a', 19204], unpaid: ['591819e217ba908a992ac010adf7fc2a22bdc4352fe80c110fa528c4dd23650b', 18345], noAmount: ['26807cac5058b18f3e913fcc69d545dd9383a149a7ae549b0bd64c1da5919698', 14180], zero: ['0c79450c5e4bfc8663602bc67ac0eb3e3be9ccb72b30163d76fc6b3f9912759a', 14854] };
+const acctypeAside = (page: string): string => ['live-routine', 'live-picks', 'live-costs'].reduce((html, id) => {
+  const at = html.indexOf(`<section id="${id}"`);
+  if (at === -1) return html;
+  const end = html.indexOf('</section>', at) + '</section>'.length;
+  return `${html.slice(0, at)}<section id="${id}"></section>${html.slice(end)}`;
+}, page);
+/** ACCTYPE-01 (2026-12-08): the five pages as main (5cd8201c) draws them, with what ACCTYPE-01 draws set aside (acctypeAside) — sha-256 and length, worked out from main's own pages, and drawn the same on this branch. */
+const MAIN_ACCTYPE_ASIDE: Readonly<Record<string, readonly [string, number]>> = { coming: ['1aaa4c4760a6b5b35197103a19bb4ee6552b129d4db2810e0ad461429515f7d7', 7337], recorded: ['182f7173e761cb19abfdc35d3759e8f3bb9f8538173a46c8c218d3ef0e402505', 9179], unpaid: ['20f4f4b99f2487434e443422e44d26a134d551dece301d15e8ea16b918d89622', 8920], noAmount: ['557f04e9c86367cff25de5131f0a18db93495e74bed4723e33b4f80764b00e4e', 7225], zero: ['5582c34b257d5ae7a38871266b2dbc5b3396854b73ec33ccd11e742332333b69', 7295] };
+/** ACCTYPE-01 (2026-12-08): the five pages whole, the stay's WHY put back, as ACCTYPE-01 draws them — taken on claude/acctype-01; PAGES_DAYS03, as MYWORDS-01 drew them, until then. */
+const PAGES_ACCTYPE: Readonly<Record<string, readonly [string, number]>> = { coming: ['2b2050f20f96b25b7ebb9ba99da2c377b15c3f08db4e02aa7b5578905ad5bd15', 16453], recorded: ['629dbcc914cff7be1076371b3158e88a7d31b1014c6997b1250b022837352298', 19203], unpaid: ['adfd74a6f50dcd598f9d9820c37af81d65b8c706c08f76d669fa82d016c8a40a', 18715], noAmount: ['fce8339c9f565509e574ee228a6b936225ff601b1ee692b72373958843a1febd', 14701], zero: ['a63407f53e00c186040c159d0bdb52aa279570b6271a69f6a606a24a0c53c5e2', 15246] };
 
 /** The made-up typed card (Old Quay: the stay paid to a made-up vendor, ground transport not in the log, no flight in) as main (60bc57b4) drew it. */
 const TYPED_ON_MAIN = '<article class="ts-story-card" data-was-here="old-quay-2027-02" data-was-here-image="none" data-stop-status="now"><div class="ts-story-card__body"><div class="ts-story-card__meta"><p class="ts-story-card__stop" data-was-here-stop="1"><span>Stop 1</span><span class="ts-story-chip" data-status="now" data-was-here-label="true"><span class="ts-story-chip__dot" aria-hidden="true"></span>I&#x27;M HERE</span></p></div><h3 class="ts-story-card__city">Old Quay</h3><p class="ts-story-card__country">Lowland</p><p class="ts-story-card__dates" data-was-here-stay="true">Feb 20 – Mar 4, 2027</p><div class="ts-story-card__foot"><dl class="ts-story-costs" data-was-here-costs="old-quay-2027-02"><div class="ts-story-cost" data-was-here-cost="Stay"><dt class="ts-story-cost__what">Stay</dt><dd class="ts-story-cost__name" title="Quay Rooms">Quay Rooms</dd><dd class="ts-story-cost__amount" data-kind="paid">$280.00</dd></div><div class="ts-story-cost" data-was-here-cost="Ground transport"><dt class="ts-story-cost__what">Ground transport</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="unknown">not in my log yet</dd></div><div class="ts-story-cost" data-was-here-cost="Flight in"><dt class="ts-story-cost__what">Flight in</dt><dd class="ts-story-cost__name"></dd><dd class="ts-story-cost__amount" data-kind="none">n/a</dd></div></dl><a href="/my-trip/old-quay-2027-02" class="ts-story-card__post" data-was-here-post-link="true">Read the post →</a></div></div></article>';
