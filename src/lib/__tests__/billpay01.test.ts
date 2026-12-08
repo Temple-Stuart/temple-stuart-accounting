@@ -57,7 +57,7 @@ const posting = (cents: number, credit: { code: string; name: string } | null, s
   ],
   ...state,
 });
-const link = (journal_entry_id: string, target_kind: 'routine' | 'routine_line', target_id: string, instant: string, journal_entry: BillPosting): BillLinkRow => ({ target_kind, target_id, target_instant: new Date(instant), journal_entry_id, journal_entry });
+const link = (journal_entry_id: string, target_kind: 'routine' | 'routine_line', target_id: string, instant: string, journal_entry: BillPosting): BillLinkRow => ({ target_kind, target_id, target_instant: new Date(instant), journal_entry_id, share_cents: null, journal_entry }); // SPLIT-01 (2026-12-08): a link row carries its share — NULL, the whole posting, in every fixture here; no share_cents until then
 
 /** 01:00Z on Oct 8 — Oct 7, 18:00 in Los Angeles (west of the viewer) and Oct 8, 08:00 in Bangkok (east). */
 const NOW = new Date('2026-10-08T01:00:00.000Z');
@@ -231,7 +231,7 @@ test('B every rule is imported, none restated', () => {
     "import { routinePlanned } from '@/lib/operations/routineLines';",
     "import { linkKeyOf, matchOf, readableMatchCents, type LedgerMatch } from '@/lib/operations/ledger';",
     "import { occurrenceCheck } from '@/lib/operations/linkOccurrence';",
-    "import { amountCentsOf, isReversedPosting, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';",
+    "import { isReversedPosting, linkAmountCentsOf, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';", // SPLIT-01 (2026-12-08): a link's amount by linkAmountCentsOf — its share, else its posting's; amountCentsOf in its place until then
     "import { stopName } from '@/components/workbench/operations/day/dayCard';",
   ]) assert.ok(rule.includes(piece), piece);
   assert.doesNotMatch(rule, /expandBetween|expandForward|function matchOf|function isReversedPosting|@prisma\/client|\bfetch\(|new Date\(\)|Date\.now/, 'no second copy; pure — no clock but the caller’s');
@@ -253,7 +253,7 @@ test('C the route: the caller first (401 / 404), the window by spanInput (400 by
   ].map(at);
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'auth, then the window, then the reads');
   assert.equal((r.match(/planned_item_links\.findMany\(/g) ?? []).length, 1, 'one links read');
-  assert.match(r, /where: \{ user_id: user\.id, target_kind: \{ in: \['routine', 'routine_line'\] \}, target_instant: window, journal_entry: \{ userId: user\.id \} \},\n\s*select: \{ target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, journal_entry: \{ select: BILL_POSTING_SELECT \} \},/, 'scoped to the caller twice; the posting with its state and accounts');
+  assert.match(r, /where: \{ user_id: user\.id, target_kind: \{ in: \['routine', 'routine_line'\] \}, target_instant: window, journal_entry: \{ userId: user\.id \} \},\n\s*select: \{ target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, share_cents: true, journal_entry: \{ select: BILL_POSTING_SELECT \} \},/, 'scoped to the caller twice; the posting with its state and accounts'); // SPLIT-01 (2026-12-08): and each link's share (share_cents) — the select without it until then
   assert.match(r, /where: \{ entity_id: \{ in: entityIds \}, entity: \{ userId: user\.id \} \},/, 'the charts of the caller’s books');
   assert.match(r, /loadRoutineBudgetInputs\(prisma, user\.id, e\.id\)/);
   assert.match(r, /readPlanVendors\(prisma, user\.id, /);

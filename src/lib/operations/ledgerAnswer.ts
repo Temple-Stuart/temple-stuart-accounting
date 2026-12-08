@@ -101,7 +101,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     // LEDGER-03: the caller's links of a routine occurrence or a line, in the records' window, with each posting's lines — one query.
     db.planned_item_links.findMany({
       where: { user_id: userId, target_kind: { in: ['routine', 'routine_line'] }, target_instant: recordsWindowOf(from, to), journal_entry: { userId: userId } },
-      select: { target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, journal_entry: { select: LINKED_POSTING_SELECT } },
+      select: { target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, share_cents: true, journal_entry: { select: LINKED_POSTING_SELECT } },
       orderBy: { linked_at: 'asc' },
     }),
   ]);

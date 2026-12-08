@@ -3,8 +3,8 @@
  *
  * GET    ?kind=&id=&instant=          → this item's links, and the candidate
  *                                       postings the founder may choose from.
- * POST   { kind, id, instant, journalEntryId } → link one posting.
- * DELETE ?journalEntryId=             → unlink it.
+ * POST   { kind, id, instant, journalEntryId, shareCents? } → link one posting: whole, or a share of it on a Time row (SPLIT-01).
+ * DELETE ?journalEntryId=&kind=&id=&instant= → unlink it from that item; the posting alone names its one link (SPLIT-01).
  *
  * NOTHING HERE MATCHES ANYTHING. The candidate list is the CANDIDATE_LIMIT postings of this user nearest the item's
  * date inside the window, in date order, and the answer says how many the window held (LINKNEAR-01, 2026-12-08) —
@@ -46,7 +46,7 @@
  * (travel_expenses), matched to its bank posting by hand, here: the row must exist and be the caller's (the ownership
  * read, linkKeys.ts targetOwnerQuery — else the defensive 404) and must NOT be voided — a voided one is refused by
  * name (travelExpense.ts voidedExpenseLinkWords), nothing written. A reversed posting pays nothing (as above); one
- * posting is linked to at most one item (the unique index). A voided expense's links stay readable — the void route
+ * posting, one item: a posting linked to an expense is linked whole, to it alone — a share sits on a Time row only (SPLIT-01). A voided expense's links stay readable — the void route
  * never unlinks — and the DELETE below unlinks one as it unlinks any other.
  * CASH-02a (Alex, 2026-11-08): a cash-paid travel expense is refused by name after the voided one (409, cashExpenseLinkWords).
  *
@@ -54,17 +54,17 @@
  * (operations_stays; no instant — the link is to the stay, not its dates). The stay must exist and be the caller's (the
  * ownership read, linkKeys.ts targetOwnerQuery — else the defensive 404); it is read again, user-scoped, for the words
  * the audit names it by — '<place> <starts_on> → <ends_on>' (stayCosts.ts stayWords). A reversed posting pays nothing
- * and one posting is linked to at most one item, as above. The stays DELETE refuses a stay that holds a link.
+ * and a posting linked to a stay is linked whole, to it alone — a share sits on a Time row only (SPLIT-01). The stays DELETE refuses a stay that holds a link.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
-import { LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, nearestPostings, reversedRefusalWords } from '@/lib/calendar/postingAmount';
+import { LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, nearestPostings, reversedRefusalWords } from '@/lib/calendar/postingAmount';
 import { OCCURRENCE_ROUTINE_SELECT, occurrenceCheck } from '@/lib/operations/linkOccurrence';
 import { LINKABLE_KINDS, isLinkableKind, requiresInstant, targetOwnerQuery, type LinkableKind, type TargetOwnerQuery } from '@/lib/calendar/linkKeys';
 import { cashExpenseLinkWords, isPaidInCash, voidedExpenseLinkWords } from '@/lib/travel/travelExpense';
-import { stayRowOf } from '@/lib/operations/stay';
+import { stayRowOf } from '@/lib/operations/stay'; import { LINK_CHANGED_WORDS, isLinkRace, linkRefusalOf, readShareCents, sharedUnlinkWords } from '@/lib/calendar/linkShares';
 import { stayWords } from '@/lib/operations/stayCosts';
 
 /** How far either side of the item's date a candidate may sit (not a match — a window), and how many of it are offered: the CANDIDATE_LIMIT nearest the date, by the day alone, in date order (LINKNEAR-01, 2026-12-08). */
@@ -169,7 +169,7 @@ export async function GET(request: NextRequest) {
           userId: user.id,
           date: { gte: from, lte: to },
           // A posting already linked to any item is not a candidate — the
-          // cardinality rule (one posting, at most one item) shown in the UI
+          // cardinality rule (whole to one item, or shares on Time rows, never both — SPLIT-01; SPLIT-02 offers what is left to share) shown in the UI
           // rather than left for the database to refuse.
           planned_item_links: { none: {} },
           ...PAYING_POSTING_WHERE,
@@ -192,7 +192,7 @@ export async function GET(request: NextRequest) {
       // amount — the leaf excludes it from the sum and names it. It is never
       // counted as zero (the EDGE-01 bug, done the other way round).
       const posting = e ? asPosting(e) : { journalEntryId: l.journal_entry_id, date: null, description: null, amountCents: null, reversed: null };
-      return { ...posting, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by };
+      return { ...posting, amountCents: e ? linkAmountCentsOf({ share_cents: l.share_cents, journal_entry: e }) : null, shareOfCents: e && l.share_cents !== null ? amountCentsOf(e) : null, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by }; // SPLIT-01 (2026-12-08): a link's amount by the one rule — its share, else its posting's — and the whole a share is of
     }),
     candidates,
     candidatesReversed, candidatesInWindow,
@@ -204,12 +204,12 @@ export async function POST(request: NextRequest) {
   const user = await caller();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  let body: { kind?: string; id?: string; instant?: string | null; journalEntryId?: string };
+  let body: { kind?: string; id?: string; instant?: string | null; journalEntryId?: string; shareCents?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'A JSON body is required.' }, { status: 400 }); }
 
   const t = readTarget(body.kind ?? null, body.id ?? null, body.instant ?? null);
   if (!t.ok) return NextResponse.json({ error: t.reason }, { status: 400 });
-  if (!body.journalEntryId) return NextResponse.json({ error: 'journalEntryId is required' }, { status: 400 });
+  if (!body.journalEntryId) return NextResponse.json({ error: 'journalEntryId is required' }, { status: 400 }); const share = readShareCents(body.shareCents, t.kind); if (!share.ok) return NextResponse.json({ error: share.words }, { status: 400 });
 
   // SEC-TASKS-01: the item must be THIS user's too — one user-scoped read on the
   // kind's own table (linkKeys.ts targetOwnerQuery). Someone else's, or none, is
@@ -257,15 +257,15 @@ export async function POST(request: NextRequest) {
   // LINK-LAW-01 (ruling C): a reversal, or a reversed posting, pays nothing — refused by name, nothing written.
   if (isReversedPosting(entry)) return NextResponse.json({ error: reversedRefusalWords(entry) }, { status: 409 });
 
-  // The cardinality rule, stated before the database has to refuse it.
-  const taken = await prisma.planned_item_links.findUnique({ where: { journal_entry_id: entry.id } });
-  if (taken) {
+  // The cardinality rule, stated before the database has to refuse it — whole to one item, or shares on Time rows, never both (SPLIT-01, 2026-12-08).
+  const held = await prisma.planned_item_links.findMany({ where: { journal_entry_id: entry.id, user_id: user.id }, select: { target_kind: true, target_id: true, target_instant: true, share_cents: true } });
+  const refused = linkRefusalOf({ held, shareCents: share.cents, target: t, posting: entry });
+  if (refused !== null) {
     return NextResponse.json({
-      error: 'That posting is already linked to another item. One posting belongs to at most one item — a posting that truly belongs to several is an allocation, not a link (ALLOC-01).',
-      linkedTo: { kind: taken.target_kind, id: taken.target_id, instant: taken.target_instant?.toISOString() ?? null },
+      error: refused.words,
+      linkedTo: refused.linkedTo,
     }, { status: 409 });
   }
-
   const link = await prisma.planned_item_links.create({
     data: {
       user_id: user.id,
@@ -273,42 +273,51 @@ export async function POST(request: NextRequest) {
       target_id: t.id,
       target_instant: t.instant,
       journal_entry_id: entry.id,
-      linked_by: user.email,
+      linked_by: user.email, share_cents: share.cents === null ? null : BigInt(share.cents),
     },
-  });
+  }).catch((error: unknown) => { if (isLinkRace(error)) return null; throw error; });
+  // SPLIT-01 (2026-12-08): the database refused this write because another beat it to the posting (its trigger, or a unique index) — said, nothing written, no audit row.
+  if (link === null) return NextResponse.json({ error: LINK_CHANGED_WORDS }, { status: 409 });
   // LEDGER-03: audited, with the posting's amount as the books hold it (NULL when unreadable — said, never zero).
   await writeAuditLog({
     actor: { user_id: user.id, email: user.email, type: 'human_user' },
     action: { type: 'planned_item_linked', description: `Linked posting ${entry.id} to ${t.kind} ${t.id}${t.instant === null ? '' : ` at ${t.instant.toISOString()}`}${stayNamed === null ? '' : ` — ${stayNamed}`}` },
     target: { table: 'planned_item_links', id: link.id },
-    payload: { after: { kind: t.kind, id: t.id, instant: t.instant === null ? null : t.instant.toISOString(), journal_entry_id: entry.id, amountCents: amountCentsOf(entry) } },
+    payload: { after: { kind: t.kind, id: t.id, instant: t.instant === null ? null : t.instant.toISOString(), journal_entry_id: entry.id, amountCents: amountCentsOf(entry), shareCents: share.cents } },
   });
-  return NextResponse.json({ link: { journalEntryId: link.journal_entry_id, linkedAt: link.linked_at.toISOString() } }, { status: 201 });
+  return NextResponse.json({ link: { journalEntryId: link.journal_entry_id, linkedAt: link.linked_at.toISOString(), shareCents: share.cents } }, { status: 201 });
 }
 
 export async function DELETE(request: NextRequest) {
   const user = await caller();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const journalEntryId = request.nextUrl.searchParams.get('journalEntryId');
+  const q = request.nextUrl.searchParams;
+  const journalEntryId = q.get('journalEntryId');
   if (!journalEntryId) return NextResponse.json({ error: 'journalEntryId is required' }, { status: 400 });
+  // SPLIT-01 (2026-12-08): a shared posting is unlinked from one row at a time — the item named by kind, id and instant, as the
+  // GET and the POST name it; a posting held by one link may be named alone, as before; and never more than one link goes.
+  const item = q.get('kind') === null ? null : readTarget(q.get('kind'), q.get('id'), q.get('instant'));
+  if (item !== null && !item.ok) return NextResponse.json({ error: item.reason }, { status: 400 });
 
   // Scoped by user_id: another user's link is invisible, so this is a 404. LEDGER-03: the row is read first (user-scoped, with its
   // posting's lines), so the audit names what was unlinked and the amount it carried.
-  const link = await prisma.planned_item_links.findFirst({
-    where: { journal_entry_id: journalEntryId, user_id: user.id },
+  const links = await prisma.planned_item_links.findMany({
+    where: { journal_entry_id: journalEntryId, user_id: user.id, ...(item === null ? {} : { target_kind: item.kind, target_id: item.id, target_instant: item.instant }) },
     include: { journal_entry: { select: LINKED_POSTING_SELECT } },
   });
-  if (!link) return NextResponse.json({ error: 'No such link' }, { status: 404 });
+  if (links.length === 0) return NextResponse.json({ error: 'No such link' }, { status: 404 });
+  if (links.length > 1) return NextResponse.json({ error: sharedUnlinkWords(links.length) }, { status: 400 });
+  const link = links[0];
   const removed = await prisma.planned_item_links.deleteMany({
-    where: { journal_entry_id: journalEntryId, user_id: user.id },
+    where: { id: link.id, user_id: user.id },
   });
   if (removed.count === 0) return NextResponse.json({ error: 'No such link' }, { status: 404 });
   await writeAuditLog({
     actor: { user_id: user.id, email: user.email, type: 'human_user' },
     action: { type: 'planned_item_unlinked', description: `Unlinked posting ${link.journal_entry_id} from ${link.target_kind} ${link.target_id}${link.target_instant === null ? '' : ` at ${link.target_instant.toISOString()}`}` },
     target: { table: 'planned_item_links', id: link.id },
-    payload: { before: { kind: link.target_kind, id: link.target_id, instant: link.target_instant === null ? null : link.target_instant.toISOString(), journal_entry_id: link.journal_entry_id, amountCents: amountCentsOf(link.journal_entry) } },
+    payload: { before: { kind: link.target_kind, id: link.target_id, instant: link.target_instant === null ? null : link.target_instant.toISOString(), journal_entry_id: link.journal_entry_id, amountCents: amountCentsOf(link.journal_entry), shareCents: link.share_cents === null ? null : Number(link.share_cents) } },
   });
   return NextResponse.json({ unlinked: journalEntryId });
 }

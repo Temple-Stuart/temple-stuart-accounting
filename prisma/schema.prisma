@@ -363,13 +363,13 @@ model planned_item_links {
   target_id        String
   /// The occurrence INSTANT. Set for a routine, NULL for everything else — a CHECK, not a convention.
   target_instant   DateTime? @db.Timestamptz(6)
-  journal_entry_id String    @unique
+  journal_entry_id String
   linked_at        DateTime  @default(now()) @db.Timestamptz(6)
   linked_by        String?   @db.VarChar(255)
-
+  share_cents      BigInt?   // SPLIT-01 (2026-12-08): NULL is the whole posting; set, a share of it in cents — whole or shares, never both, the shares never past its one debit line (the migration's CHECKs, partial unique indexes and trigger, which Prisma cannot model).
   user          users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
   journal_entry journal_entries @relation(fields: [journal_entry_id], references: [id], onDelete: Restrict)
-
+  @@index([journal_entry_id])
   @@index([user_id, target_kind, target_id])
   @@index([user_id, target_instant])
   @@map("planned_item_links")

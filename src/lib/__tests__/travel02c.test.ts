@@ -392,7 +392,7 @@ test('A the links POST: the stay read user-scoped after the ownership read, befo
   const stay = post.indexOf("if (t.kind === 'stay') {");
   const entry = post.indexOf('const entry = await prisma.journal_entries.findFirst({');
   const reversed = post.indexOf('if (isReversedPosting(entry)) return NextResponse.json({ error: reversedRefusalWords(entry) }, { status: 409 });');
-  const taken = post.indexOf('const taken = await prisma.planned_item_links.findUnique({ where: { journal_entry_id: entry.id } });');
+  const taken = post.indexOf('const held = await prisma.planned_item_links.findMany({ where: { journal_entry_id: entry.id, user_id: user.id },'); // SPLIT-01 (2026-12-08): the one-item read is every link the posting holds, user-scoped (whole or shares) — 'const taken = await prisma.planned_item_links.findUnique({ where: { journal_entry_id: entry.id } });' until then
   const write = post.indexOf('const link = await prisma.planned_item_links.create({');
   assert.ok(owner > -1 && owner < stay && stay < entry && entry < reversed && reversed < taken && taken < write, 'ownership → the stay → the posting → reversed → one item → the write');
   assert.match(post, /const stay = await prisma\.operations_stays\.findFirst\(\{ where: \{ id: t\.id, user_id: user\.id \}, select: \{ id: true, place: true, starts_on: true, ends_on: true \} \}\);/);

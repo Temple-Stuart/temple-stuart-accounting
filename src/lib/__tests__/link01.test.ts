@@ -119,7 +119,7 @@ test('a second user can neither see, create nor delete a link', () => {
   assert.match(route, /prisma\.journal_entries\.findFirst\(\{\s*where: \{ id: body\.journalEntryId, userId: user\.id \}/);
   assert.match(route, /'No such posting'[\s\S]{0,40}status: 404/);
   // The delete is scoped in its WHERE, so another user's link is simply not found.
-  assert.match(route, /deleteMany\(\{\s*where: \{ journal_entry_id: journalEntryId, user_id: user\.id \}/);
+  assert.match(route, /planned_item_links\.findMany\(\{\s*where: \{ journal_entry_id: journalEntryId, user_id: user\.id, /); assert.match(route, /deleteMany\(\{\s*where: \{ id: link\.id, user_id: user\.id \}/); // SPLIT-01 (2026-12-08): the read that finds the one link is scoped, and the delete of it by its id is scoped too — /deleteMany\(\{\s*where: \{ journal_entry_id: journalEntryId, user_id: user\.id \}/ until then
 });
 
 test('nothing suggests a match — the candidate list is date-ordered and nothing is pre-selected', () => {
@@ -142,7 +142,7 @@ test('the cardinality is the database\'s: one item may have many postings, a pos
   assert.doesNotMatch(m, /UNIQUE INDEX[^\n]*\("target_kind", "target_id"\)\s*;/);
   // The route states the rule before the database has to refuse it.
   assert.match(code(ROUTE), /status: 409/);
-  assert.match(code(ROUTE), /ALLOC-01/, 'and names the ruling that a genuinely shared posting needs');
+  assert.match(code(ROUTE), /const refused = linkRefusalOf\(\{ held, shareCents: share\.cents, target: t, posting: entry \}\);/, 'and states the rule a shared posting needed — whole or shares, never both'); // SPLIT-01 (2026-12-08): a posting may be shared across Time rows now — LINK-01's index above stands in its applied migration and SPLIT-01's drops it for whole or shares (split01.test.ts D1); the route states the rule through linkRefusalOf — /ALLOC-01/, 'and names the ruling that a genuinely shared posting needs', until then
 });
 
 test('the migration is authored with its constraints, and nothing is backfilled', () => {
@@ -161,7 +161,7 @@ test('the migration is authored with its constraints, and nothing is backfilled'
   assert.doesNotMatch(m, /(^|\n)\s*UPDATE\s+"/);
   // The schema and the migration moved together.
   assert.match(code('prisma/schema.prisma'), /model planned_item_links/);
-  assert.match(code('prisma/schema.prisma'), /journal_entry_id String\s+@unique/);
+  assert.match(code('prisma/schema.prisma'), /model planned_item_links \{[^}]*\n {2}journal_entry_id String\n {2}linked_at /); // SPLIT-01 (2026-12-08): the field without @unique, in place — a posting may hold several shares; /journal_entry_id String\s+@unique/ until then
 });
 
 test('the free-text conflict is shown, named and never overwritten', () => {

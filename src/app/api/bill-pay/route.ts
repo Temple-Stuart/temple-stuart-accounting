@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
       // BILLPAY-01 (ruling C): the ONE links read — the caller's links of a routine kind over the window's instants, scoped to the caller twice.
       prisma.planned_item_links.findMany({
         where: { user_id: user.id, target_kind: { in: ['routine', 'routine_line'] }, target_instant: window, journal_entry: { userId: user.id } },
-        select: { target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, journal_entry: { select: BILL_POSTING_SELECT } },
+        select: { target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, share_cents: true, journal_entry: { select: BILL_POSTING_SELECT } },
         orderBy: { linked_at: 'asc' },
       }),
     ]);
