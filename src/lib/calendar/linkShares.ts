@@ -15,6 +15,8 @@
  *   · isLinkRace — the database refusing a write because another beat it to the posting (the trigger's tag, or a unique
  *     index's P2002): the route says LINK_CHANGED_WORDS and writes nothing.
  *   · the words the DELETE says when the posting alone is named and it holds several shares (sharedUnlinkWords).
+ *   · unlinkQuery (SPLIT-02, 2026-12-08) — the DELETE's query: the posting, then the row it is unlinked from, so every
+ *     unlink names its row and a shared posting loses that row's share alone.
  *
  * A link's amount is postingAmount.ts linkAmountCentsOf and the posting's whole its amountCentsOf — read here, never
  * restated. Pure: no Prisma, no fetch, no React.
@@ -134,3 +136,14 @@ export function isLinkRace(error: unknown): boolean {
   if (error.message.includes(LINK_SHARES_TAG) || (meta !== undefined && JSON.stringify(meta).includes(LINK_SHARES_TAG))) return true;
   return (error as { code?: unknown }).code === 'P2002';
 }
+
+/**
+ * SPLIT-02 (Alex, 2026-12-08): the DELETE's query. A shared posting is unlinked one row at a time, so every unlink names its row:
+ * the posting, then the item's kind, id and instant — the instant left out for a kind that carries none — in that order. The route's
+ * DELETE reads the item by them (src/app/api/calendar/links/route.ts :298–:301) and takes that row's link alone.
+ */
+export const unlinkQuery = (journalEntryId: string, item: { readonly kind: string; readonly id: string; readonly instant: string | null }): string => {
+  const q = new URLSearchParams({ journalEntryId, kind: item.kind, id: item.id });
+  if (item.instant !== null) q.set('instant', item.instant);
+  return q.toString();
+};

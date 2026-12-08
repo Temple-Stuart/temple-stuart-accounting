@@ -820,8 +820,8 @@ test('G9 the grid’s class is typed WHOLE, exactly as ruled — the rule file�
   const line = `export const LEDGER_TABLE_CLASS = '${RULED_TABLE_CLASS}';`;
   const rules = code(SHEET_RULES);
   assert.equal(rules.split(line).length - 1, 1, 'typed once, whole, on one line');
-  assert.equal(rules.replace(/\s+$/, '').split('\n').at(-1), line, 'the file’s last line');
-  assert.equal(rules.split('\n').filter((l) => /^export /.test(l)).at(-1), line, 'its last export');
+  assert.equal(rules.split('\n')[3836], line, 'the file’s line 3,837, the last above SPLIT-02’s block'); // SPLIT-02 (2026-12-08): its block is appended below this line (split02.test.ts), so no line a citation names moved — `rules.replace(/\s+$/, '').split('\n').at(-1)`, 'the file’s last line', until then
+  assert.equal(rules.split('\n').slice(0, 3837).filter((l) => /^export /.test(l)).at(-1), line, 'its last export above SPLIT-02’s block'); // SPLIT-02 (2026-12-08): the block's exports follow it — the whole file's, 'its last export', until then
   assert.doesNotMatch(line, /\$\{|`| \+ |\.join\(/, 'a plain string literal — nothing joined');
   const classes = RULED_TABLE_CLASS.split(' ');
   assert.deepEqual([classes.length, new Set(classes).size, classes[0]], [48, 48, 'min-w-[96rem]'], 'the floor the table had, and forty-seven variants — each once'); // PLANWHY-01 (2026-12-04): forty-six — WHY's max-width and its truncate; forty-four until then // RECWHAT-01 (2026-12-05): forty-eight — WHAT's max-width and its truncate; forty-six until then

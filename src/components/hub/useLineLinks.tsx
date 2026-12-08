@@ -27,10 +27,10 @@
  * (candidatesReversed). The count is read, never assumed: an answer without it is refused by name.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { LinkableKind } from '@/lib/calendar/linkKeys';
+import type { LinkableKind } from '@/lib/calendar/linkKeys'; import { unlinkQuery } from '@/lib/calendar/linkShares';
 import { sumLinks, type LinkedActual, type LinkedPosting } from '@/lib/calendar/links';
 
-export interface LineLink extends LinkedPosting { linkedAt: string; linkedBy: string | null }
+export interface LineLink extends LinkedPosting { linkedAt: string; linkedBy: string | null; shareOfCents: number | null }
 interface LineState { links: LineLink[]; summed: LinkedActual }
 
 type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly words: string };
@@ -52,18 +52,18 @@ async function readLinks(kind: LinkableKind, id: string, instant: string | null,
   return { ok: true, value: { links: data.links ?? [], candidates: near ? (data.candidates ?? []) : null, candidatesReversed: near ? data.candidatesReversed : null, candidatesWindow: near ? { inWindow: data.candidatesInWindow, days: data.candidateWindowDays } : null } };
 }
 /** POST one link. */
-async function postLink(kind: LinkableKind, id: string, instant: string | null, journalEntryId: string): Promise<Outcome<null>> {
+async function postLink(kind: LinkableKind, id: string, instant: string | null, journalEntryId: string, shareCents: number | null): Promise<Outcome<null>> {
   const res = await fetch('/api/calendar/links', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind, id, instant, journalEntryId }),
+    body: JSON.stringify({ kind, id, instant, journalEntryId, shareCents }),
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) return { ok: false, words: data?.error ?? `The link was not made (HTTP ${res.status}).` };
   return { ok: true, value: null };
 }
 /** DELETE one link, by its posting. */
-async function deleteLink(journalEntryId: string): Promise<Outcome<null>> {
-  const res = await fetch(`/api/calendar/links?journalEntryId=${encodeURIComponent(journalEntryId)}`, { method: 'DELETE' });
+async function deleteLink(journalEntryId: string, item: { readonly kind: LinkableKind; readonly id: string; readonly instant: string | null }): Promise<Outcome<null>> {
+  const res = await fetch(`/api/calendar/links?${unlinkQuery(journalEntryId, item)}`, { method: 'DELETE' });
   const data = await res.json().catch(() => null);
   if (!res.ok) return { ok: false, words: data?.error ?? `The link was not removed (HTTP ${res.status}).` };
   return { ok: true, value: null };
@@ -107,18 +107,18 @@ export function useLineLinks(stepIds: readonly string[], instant: string | null)
   const link = useCallback(async (stepId: string, journalEntryId: string) => {
     if (!instant) return;
     setRefusal(null);
-    const done = await postLink('routine_line', stepId, instant, journalEntryId);
+    const done = await postLink('routine_line', stepId, instant, journalEntryId, null);
     if (!done.ok) { setRefusal(done.words); return; }
     setPicking(null); setCandidates(null);
     await reload();
   }, [instant, reload]);
 
-  const unlink = useCallback(async (_stepId: string, journalEntryId: string) => {
+  const unlink = useCallback(async (stepId: string, journalEntryId: string) => {
     setRefusal(null);
-    const done = await deleteLink(journalEntryId);
+    const done = await deleteLink(journalEntryId, { kind: 'routine_line', id: stepId, instant });
     if (!done.ok) { setRefusal(done.words); return; }
     await reload();
-  }, [reload]);
+  }, [instant, reload]);
 
   // THE OCCURRENCE'S ACTUAL: the lines' links, pooled, summed ONCE by the leaf —
   // so an unreadable amount on any line is named in the occurrence's own line.
@@ -157,7 +157,7 @@ export function useItemLinks(kind: LinkableKind, id: string, instant: string | n
   const link = useCallback(async (journalEntryId: string, near?: string): Promise<boolean> => {
     setBusy(true); setRefusal(null);
     try {
-      const done = await postLink(kind, id, instant, journalEntryId);
+      const done = await postLink(kind, id, instant, journalEntryId, null);
       if (!done.ok) { setRefusal(done.words); return false; }
       await reload(near);
       return true;
@@ -167,12 +167,12 @@ export function useItemLinks(kind: LinkableKind, id: string, instant: string | n
   const unlink = useCallback(async (journalEntryId: string, near?: string): Promise<boolean> => {
     setBusy(true); setRefusal(null);
     try {
-      const done = await deleteLink(journalEntryId);
+      const done = await deleteLink(journalEntryId, { kind, id, instant });
       if (!done.ok) { setRefusal(done.words); return false; }
       await reload(near);
       return true;
     } finally { setBusy(false); }
-  }, [reload]);
+  }, [kind, id, instant, reload]);
 
   const summed = useMemo(() => sumLinks(links ?? []), [links]);
 
@@ -181,3 +181,21 @@ export function useItemLinks(kind: LinkableKind, id: string, instant: string | n
 
 /** LINKNEAR-01 (2026-12-08): the words a candidate answer without the count of postings its window held, or the window's days, is refused with — never read as none. */
 export const CANDIDATES_WINDOW_MISSING_WORDS = 'The candidates came back without the count of postings in their window — the list is not shown.';
+
+/**
+ * SPLIT-02 (Alex, 2026-12-08): ONE charge shared across a day's Time rows — each share POSTed as its own link through postLink, one
+ * request at a time, in the order given; the route checks every one (the row is the caller's, the occurrence is real, a posting is linked
+ * whole or shared and never both, the shares never past the charge — SPLIT-01). The first refusal stops the rest: the shares before it
+ * stay saved and are counted, and the refusal is the route's own words. Since SPLIT-02 postLink carries shareCents (null: the whole
+ * posting, as every link before it) and deleteLink names the row it unlinks (unlinkQuery) — both changed in place, so the lines the
+ * registry cites stay where they are (toolRegistry.ts :175).
+ */
+export async function postShares(journalEntryId: string, shares: readonly { readonly kind: LinkableKind; readonly id: string; readonly instant: string | null; readonly shareCents: number }[]): Promise<{ readonly saved: number; readonly refusal: string | null }> {
+  let saved = 0;
+  for (const share of shares) {
+    const done = await postLink(share.kind, share.id, share.instant, journalEntryId, share.shareCents);
+    if (!done.ok) return { saved, refusal: done.words };
+    saved += 1;
+  }
+  return { saved, refusal: null };
+}

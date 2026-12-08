@@ -343,7 +343,7 @@ test('the section: no dropdown; every header a sort button and a ▾; one popove
   // R5 nothing else: the picker, the route, the schema and the day card (beyond the one aria-label) are untouched. SHEET-04 (2026-11-30): the period controls, untouched here, are gone since — re-pointed to their absence below.
   assert.doesNotMatch(s, /PERIOD_KINDS\.map/); // SHEET-04 (2026-11-30): the period's chips stood until then
   assert.doesNotMatch(s, /disabled=\{kind === 'all'/); // SHEET-04 (2026-11-30): ‹ › (disabled on ALL) stood until then
-  assert.match(s, /<LinkPicker kind=\{row\.address\.kind\} id=\{row\.address\.id\} instant=\{row\.address\.instant\} near=\{row\.day\} onChanged=\{\(\) => setWrites\(\(n\) => n \+ 1\)\} onClose=\{\(\) => setPicking\(null\)\} \/>/);
+  assert.match(s, /<LinkPicker kind=\{row\.address\.kind\} id=\{row\.address\.id\} instant=\{row\.address\.instant\} near=\{row\.day\} onChanged=\{\(\) => setWrites\(\(n\) => n \+ 1\)\} onClose=\{\(\) => setPicking\(null\)\} splitRows=\{splitDayRows\(rows, row\.day\)\} \/>/); // SPLIT-02 (2026-12-08): and the rows of the record's day for the split box — the rows loaded, never the rows shown (split02.test.ts); without splitRows until then
   for (const f of ['src/app/api/operations/ledger/route.ts', 'src/lib/operations/ledgerAnswer.ts', 'src/components/workbench/operations/ledger/LinkPicker.tsx', 'src/components/workbench/operations/day/DayCard.tsx', 'src/components/workbench/operations/day/dayCard.ts']) { // READS-01b (2026-11-07): the route's answer function too
     assert.doesNotMatch(code(f), /ColumnFilter|applyColumnFilters|sortRows|notesCount|SUB ACCOUNT/, `${f} knows nothing of LEDGER-04`);
   }

@@ -188,8 +188,8 @@ test('T9 the new block stands between the picker’s words and the table’s cla
     assert.equal(name in rule, false, `${name} is no export`);
     assert.doesNotMatch(code(RULES), new RegExp(`\\b${name}\\b`), `${name} is typed nowhere in the rule file’s code`);
   }
-  assert.match(all.at(-1) ?? '', /^export const LEDGER_TABLE_CLASS = '/);
-  assert.match(linesOf(RULES).filter((line) => /^export /.test(line)).at(-1) ?? '', /^export const LEDGER_TABLE_CLASS = '/);
+  assert.match(all[3836], /^export const LEDGER_TABLE_CLASS = '/); // SPLIT-02 (2026-12-08): still :3837, SPLIT-02's block appended below it (split02.test.ts) — `all.at(-1) ?? ''`, the file's last line, until then
+  assert.match(linesOf(RULES).slice(0, 3837).filter((line) => /^export /.test(line)).at(-1) ?? '', /^export const LEDGER_TABLE_CLASS = '/); // SPLIT-02 (2026-12-08): the last export above SPLIT-02's block, whose exports follow — the file's last export until then
 });
 
 // ── T10 · THE SECTION (ruling B) — SHEET-01: reads no fold ───────────────────
