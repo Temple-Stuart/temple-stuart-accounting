@@ -54,45 +54,33 @@
  * and the month's weeks share the height. Below sm the room has no height, so a
  * phone keeps the layout it had.
  *
- * DAYS-02 (Alex, 2026-12-07) — THE DAY'S PARAGRAPH UNDER THE GRID. PLAN-01 and
- * ONEOFF-01 ruled "the calendar authors nothing"; by the owner's ruling of
- * 2026-12-07 the day's paragraph is now written and published from under the
- * grid: CalendarDayStory, right after the room, in the page's own gutter, for
- * the day the page holds — the viewer's local date today, read on mount
- * (localToday), then the day of any event or day opened (HubCalendar's
- * onPickDay, its one more optional prop, passed only here). It speaks to the
- * stop-days route alone. No calendar row is added, and the one-off law's checks
- * (scripts/assert-tool-registry.ts, its section 1 from :3730) stand unchanged
- * and pass.
- *   CAL-EDIT (2026-12-07): the page keeps a count, `reads`, in React state —
- * bumped whenever a Time row is written from its calendar panel (HubCalendar's
- * onTimeSaved, passed only here) — and hands it to the day card, which reads its
- * day again, so a day just recorded draws its boxes and Write.
+ * MYWORDS-01 (Alex, 2026-12-08) — THE DAY CARD LEFT. The day's words are his
+ * own, drawn on the stop page (src/components/trip/LiveStopView.tsx: each row
+ * that holds a record, with its WHY, how it went and what got done, as typed);
+ * the Time box on a tile stays (HubCalendar's own panel, CAL-EDIT). The page
+ * mounts the grid alone again, <HubCalendar fillRoom />: no picked day and no
+ * count. No calendar row is added, and the one-off law's checks
+ * (scripts/assert-tool-registry.ts, its section 1 from :3730) stand and pass.
+ *   Until then, DAYS-02 (2026-12-07): the day's paragraph was written and
+ * published from under the grid, CalendarDayStory, for the viewer's local
+ * date today, then the day of any event or day opened (HubCalendar's
+ * onPickDay); and CAL-EDIT (2026-12-07): a count, `reads`, bumped whenever a
+ * Time row was written from its calendar panel (HubCalendar's onTimeSaved),
+ * sent the day card to read its day again. HubCalendar keeps both props,
+ * passed by no page now; CalendarDayStory is unmounted and unchanged.
  */
-import { useEffect, useState } from 'react';
 import AppLayout from '@/components/ui/AppLayout';
 import HubCalendar from '@/components/hub/HubCalendar';
-import CalendarDayStory from '@/components/hub/CalendarDayStory';
-import { localToday } from '@/lib/localToday';
 
 export default function CalendarPage() {
-  // DAYS-02 (2026-12-07): the picked day, in React state — the viewer's local date today, read on mount, never in the server render.
-  const [picked, setPicked] = useState<string | null>(null);
-  useEffect(() => {
-    setPicked(localToday());
-  }, []);
-  // CAL-EDIT (2026-12-07): how many times a Time row was written from the calendar — the day card reads its day again on each.
-  const [reads, setReads] = useState(0);
-  const bumpReads = (): void => setReads((n) => n + 1);
   // CAL-FILL (2026-12-04): from sm the room is the window's height less what stands above and below it — the bar's row,
   // 3rem (ShellBar.tsx h-12), and its 1px border (the header's border-b), and the wide main's padding, 0.5rem above
   // and 0.5rem below (AppLayout.tsx py-2). Below sm the room has no height, as before.
   return (
     <AppLayout page wide>
       <div data-calendar-room className="sm:h-[calc(100vh-4rem-1px)]">
-        <HubCalendar fillRoom onPickDay={setPicked} onTimeSaved={bumpReads} />
+        <HubCalendar fillRoom />
       </div>
-      {picked !== null && <CalendarDayStory day={picked} reads={reads} />}
     </AppLayout>
   );
 }

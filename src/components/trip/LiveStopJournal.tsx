@@ -6,11 +6,11 @@
  * Every day is in the markup — one shown, the rest carrying hidden. A day's seat, a week (it opens its first day) and the arrows open
  * a day; the week holding the open day is lit; at an end an arrow says so (aria-disabled), fades and does nothing when pressed.
  *
- * DAYS-03 (2026-12-07): an open day is drawn in the typed post's entry markup (TripPostJournal.tsx): its name and its place among the
- * days; its week's line and, when the week is titled, the join and its published title; its published paragraph, only when there is
- * one; its chips — the places marked went, each under its part of the day — only when it has some. A week's button says its title
- * after its when, only when titled. Until then an open day said its week's line and its chips, then its rows as cards — or the line
- * that said it had none — drawn on the server, in LiveStopView.tsx, and handed in, one per day.
+ * MYWORDS-01 (Alex, 2026-12-08): an open day is drawn in the typed post's entry markup (TripPostJournal.tsx): its name and its place
+ * among the days; its week's line alone; then, only when it has some, its items in a list — each its TYPE, its name, its clock and its
+ * state when it has them, then its own words, each line its label and its text as typed; every word a text child, nothing set as HTML.
+ * A week's button says its when alone. DAYS-03 (2026-12-07) until then: the week's published title, the day's published paragraph and
+ * its chips; until DAYS-03 its week's line and its chips, then its rows as cards, drawn on the server in LiveStopView.tsx, one per day.
  * A link that carries data-live-pick, anywhere on the page, opens that day and brings the days into view — the way TripPostJournal
  * listens for data-trip-post-pick, on its own attribute. The press is this component's to answer, so nothing is written to the address.
  *
@@ -23,11 +23,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { CalendarSeat } from '@/lib/tripFigures';
 import { arrowEnds, weekOfDay } from './TripPostJournal';
 
-/** A chip of a day: its part of the day's label, then the place (DAYS-03, 2026-12-07 — the row's label, then its vendor, until then). */
-export interface LiveJournalChip {
-  kind: string;
-  value: string;
-}
+/** MYWORDS-01 (2026-12-08): a line of an item's own words — which of the three it is, its label and its text, as typed. */
+export interface LiveJournalLine { key: 'why' | 'notes' | 'what'; label: string; text: string }
+
+/** MYWORDS-01 (2026-12-08): a recorded item of a day — its TYPE, its name, its clock in words and its state (null when it has none), and its lines. A chip — its part of the day's label, then the place (DAYS-03, 2026-12-07) — until then. */
+export interface LiveJournalItem { kind: string; name: string; when: string | null; state: string | null; lines: LiveJournalLine[] }
 
 /** A day of the stay, in the words it is drawn in. */
 export interface LiveJournalDay {
@@ -40,18 +40,14 @@ export interface LiveJournalDay {
   place: string;
   /** Its week's line. */
   week: string;
-  /** DAYS-03 (2026-12-07): its week's published title — null while the week has none: then no join and no title are drawn. */
-  weekTitle: string | null;
-  /** DAYS-03 (2026-12-07): its published paragraph — null while it has none: then none is drawn. */
-  story: string | null;
-  chips: LiveJournalChip[];
+  /** MYWORDS-01 (2026-12-08): its items in clock order, each a row of the day that holds a record — an empty list draws none. Its week's published title, its published paragraph and its chips (DAYS-03, 2026-12-07) until then. */
+  items: LiveJournalItem[];
 }
 
-/** A week: its number, its line, its published title (DAYS-03, 2026-12-07: null while it has none — then none is drawn) and its first day. */
+/** A week: its number, its line and its first day — MYWORDS-01 (2026-12-08); and its published title (DAYS-03, 2026-12-07: null while it had none) until then. */
 export interface LiveJournalWeek {
   n: number;
   when: string;
-  title: string | null;
   first: string;
 }
 
@@ -124,12 +120,16 @@ export default function LiveStopJournal({ span, count, weekdays, seats, days, we
         {days.map((day, i) => (
           <div key={day.date} className="ts-post-entry" data-live-day={day.date} hidden={i !== open}>
             <p className="ts-post-entry__day"><span>{day.label}</span>{join}{day.place}</p>
-            <p className="ts-post-entry__week">{day.week}{day.weekTitle !== null && <>{join}<span>{day.weekTitle}</span></>}</p>
-            {day.story !== null && <p className="ts-post-entry__story">{day.story}</p>}
-            {day.chips.length > 0 && (
-              <div className="ts-post-entry__chips">
-                {day.chips.map((chip, c) => <span key={c} className="ts-post-chip"><span className="ts-post-chip__kind">{chip.kind}</span><span>{chip.value}</span></span>)}
-              </div>
+            <p className="ts-post-entry__week">{day.week}</p>
+            {day.items.length > 0 && (
+              <ol className="ts-live-words">
+                {day.items.map((item, at) => (
+                  <li key={at} className="ts-live-words__item" data-live-word>
+                    <p className="ts-live-words__head"><span className="ts-post-chip__kind">{item.kind}</span><span className="ts-live-words__name">{item.name}</span>{item.when !== null && <span className="ts-live-words__when">{item.when}</span>}{item.state !== null && <span className="ts-live-words__state">{item.state}</span>}</p>
+                    {item.lines.map((line) => <div key={line.key} data-live-word-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
         ))}
@@ -137,7 +137,7 @@ export default function LiveStopJournal({ span, count, weekdays, seats, days, we
       <div className="ts-post-weeks">
         {weeks.map((week, w) => (
           <button key={week.n} type="button" className={w === openWeek ? 'ts-post-week ts-post-week--on' : 'ts-post-week'} aria-pressed={w === openWeek} data-live-pick={week.first} onClick={() => setOpen(weekStarts[w])}>
-            <span className="ts-post-week__when">{week.when}</span>{week.title !== null && <span className="ts-post-week__title">{week.title}</span>}
+            <span className="ts-post-week__when">{week.when}</span>
           </button>
         ))}
       </div>

@@ -15,7 +15,7 @@
  *                      overlap its nights. A row two stops could claim is the later stop's. A row that passes, stands on or
  *                      after the seam and is no stop's is on no page: counted in `unplaced`, drawn nowhere.
  *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS — twenty-one: DAYNOTES-01 (Alex, 2026-12-05) added the record's notes and its what,
- *                      drawn on a day row's card and — FOCUS-01 (2026-12-06) — gathered from day rows into the stop's two cards, never for a cost row; nineteen until then — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
+ *                      drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word; on a day row's card and — FOCUS-01 (2026-12-06) — gathered from day rows into the stop's two cards, never for a cost row, until then; nineteen until DAYNOTES-01 — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
  *                      flight in, the stay a night, ground transport a day, the fixed bookings — are worked out here too (`four`), each its
  *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
@@ -99,7 +99,7 @@ export interface LiveStopRow {
   varianceCents: number | null;
   covers: LiveStopCovers | null;
   dailyCostCents: number | null;
-  /** DAYNOTES-01 (Alex, 2026-12-05): the record's notes (how it went) and its what (what got done) as the sheet holds them — null with none. Drawn on a day row's card, and gathered from day rows into the stop's two cards (FOCUS-01, 2026-12-06: The focus, The life); never drawn for a cost row. */
+  /** DAYNOTES-01 (Alex, 2026-12-05): the record's notes (how it went) and its what (what got done) as the sheet holds them — null with none. MYWORDS-01 (2026-12-08), his word: drawn on their day, as typed, for every row that holds a record, cost rows too (src/lib/liveStopWords.ts liveWordLines). Until then drawn on a day row's card, and gathered from day rows into the stop's two cards (FOCUS-01, 2026-12-06: The focus, The life); never drawn for a cost row. */
   notes: string | null;
   what: string | null;
   /** It holds booking days. */
@@ -417,13 +417,13 @@ export function liveOpenDay(stop: Pick<LiveStop, 'state' | 'days'>, today: strin
 }
 
 /**
- * DAYS-03 (2026-12-07): the day a stop's calendar opens on — its place among the stop's days, from 0: the newest of its days whose
- * paragraph is published (`published`, the dates of the stop's published paragraphs; a date that is no day of the stop opens none);
- * while none is, liveOpenDay's day. A `today` that is not YYYY-MM-DD is this file's error, thrown by name, in both. Pure.
+ * DAYS-03 (2026-12-07): the day a stop's calendar opens on — its place among the stop's days, from 0: the newest of its days among those
+ * it is handed (`recorded` — MYWORDS-01, 2026-12-08: the dates of the days that hold a recorded item; the dates of the stop's published
+ * paragraphs, `published`, until then; a date that is no day of the stop opens none); while none is, liveOpenDay's day. A `today` that is not YYYY-MM-DD is this file's error, thrown by name, in both. Pure.
  */
-export function liveJournalOpenDay(stop: Pick<LiveStop, 'state' | 'days'>, published: readonly string[], today: string): number {
+export function liveJournalOpenDay(stop: Pick<LiveStop, 'state' | 'days'>, recorded: readonly string[], today: string): number {
   if (!ISO_DAY.test(today)) throw new LiveStopsError(`liveJournalOpenDay: today ${JSON.stringify(today)} is not YYYY-MM-DD`);
-  const newest = stop.days.reduce((at, day, i) => (published.includes(day.date) && (at === -1 || day.date > stop.days[at].date) ? i : at), -1);
+  const newest = stop.days.reduce((at, day, i) => (recorded.includes(day.date) && (at === -1 || day.date > stop.days[at].date) ? i : at), -1);
   return newest === -1 ? liveOpenDay(stop, today) : newest;
 }
 

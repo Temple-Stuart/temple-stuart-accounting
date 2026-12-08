@@ -1,0 +1,378 @@
+/**
+ * MYWORDS-01 (2026-12-08) — A LIVE STOP'S DAY SHOWS THE OWNER'S OWN WORDS, AS TYPED: each row of a day that holds a record — a day row or
+ * a cost row, went or skipped — in clock order, its TYPE, its name, its clock and its state, then its WHY, how it went and what got done,
+ * each under its label, as the row holds them. No published paragraph, no week title, no chip, no day card under the calendar.
+ *
+ *   THE WORDS     src/lib/liveStopWords.ts — LIVE_WHY_LABEL typed once; LIVE_NOTES_LABEL and LIVE_WHAT_LABEL the calendar box's own
+ *                 (src/lib/hub/timeBox.ts); liveWordLines and liveWordItemOf where liveRowWent and liveChipWords stood.
+ *   THE VIEW      src/components/trip/LiveStopView.tsx — each day's items, the ones whose row holds a record; no `journal`; the days
+ *                 open on the newest day that holds one (src/lib/liveStops.ts liveJournalOpenDay), else on liveOpenDay's day.
+ *   THE DAYS      src/components/trip/LiveStopJournal.tsx — the items' list under the week line, every word a text child.
+ *   THE LOOK      src/app/globals.css — eight rules after .ts-live-count, said in the block's header.
+ *   THE PAGE      src/app/my-trip/[id]/page.tsx — no published days handed; the loader still reads them.
+ *   THE CALENDAR  src/app/calendar/page.tsx — the day card gone; the grid alone, <HubCalendar fillRoom />.
+ *   DORMANT       the stop-days route, stopDays.ts, stopDaysRead.ts, the loader, CalendarDayStory.tsx, HubCalendar.tsx and
+ *                 TripPostJournal.tsx — main's (9c7a07fe), byte for byte.
+ *
+ * Made-up everything, through ./liveStopFixture.ts: Port Lark's made-up rows, vendors and words. Sources read through code(),
+ * comments() and rejoin alone. No database (the sheet is a stand-in), no request, no clock.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { code, comments, rejoin } from '../sourceText';
+import { closureOf } from './importReader';
+import { liveDayItemsOf, liveJournalOpenDay, liveOpenDay, livePartOf, liveRowFilled, type LiveStop, type LiveStopCost, type LiveStopsAnswer } from '../liveStops';
+import * as LiveWords from '../liveStopWords';
+import { LIVE_NOTES_LABEL, LIVE_WHAT_LABEL, LIVE_WHY_LABEL, liveStopsAround, liveWordItemOf, liveWordLines } from '../liveStopWords';
+import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from '../hub/timeBox';
+import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
+import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
+import LiveStopView from '@/components/trip/LiveStopView';
+import { FLIGHT, FROM, STAY, TO, TYPED, liveOf, onlyStop, type Plan } from './liveStopFixture';
+
+/** The views' JSX compiles to React.createElement: React in scope, as days03.test.ts puts it. */
+Object.assign(globalThis, { React });
+
+const WORDS = 'src/lib/liveStopWords.ts';
+const READER = 'src/lib/liveStops.ts';
+const VIEW = 'src/components/trip/LiveStopView.tsx';
+const JOURNAL = 'src/components/trip/LiveStopJournal.tsx';
+const GLOBALS = 'src/app/globals.css';
+const PAGE = 'src/app/my-trip/[id]/page.tsx';
+const CAL_PAGE = 'src/app/calendar/page.tsx';
+const TIME_BOX = 'src/lib/hub/timeBox.ts';
+const LAW = 'scripts/assert-tool-registry.ts';
+
+const count = (hay: string, needle: string): number => hay.split(needle).length - 1;
+const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
+const whole = (file: string): string => rejoin(code(file), comments(file));
+/** Every .ts and .tsx file under src, tests aside. */
+const srcFiles = (dir = 'src'): string[] => readdirSync(dir).flatMap((name) => {
+  const path = join(dir, name);
+  return statSync(path).isDirectory() ? (name === '__tests__' ? [] : srcFiles(path)) : /\.tsx?$/.test(name) ? [path] : [];
+});
+
+// ── THE MADE-UP STOP: Port Lark, 2027-03-04 → 2027-03-13, read on 2027-03-08 ──────────────────────────────────────────────────────
+// The 4th: a kite walk at 10am skipped, the stay from 3pm, a bike rental at 4:30pm and a dinner at 7pm — all three went. The 5th: a
+// harbor swim and a noon dinner, neither recorded. The 6th: a night market that went, its record's note its items, and no words. The 9th: a reef dive still
+// planned. The flight in lands on the 3rd, on no day of the stop.
+
+const D1 = FROM;
+const D2 = '2027-03-05';
+const D3 = '2027-03-06';
+const D6 = '2027-03-09';
+const READ_ON = '2027-03-08';
+const OUTING_NOTES = 'Too windy on the cliff';
+const STAY_WHY = 'bunks by the quay';
+const STAY_NOTES = 'Thin walls,\nwarm showers'; // an inner line break: as typed
+const RENTAL_NOTES = '<b>bold</b> brakes & R&amp;D'; // it looks like markup: drawn as text
+const RENTAL_WHAT = 'Rode the cliff loop';
+const DINNER_WHAT = 'Wrote the day down';
+const FLIGHT_NOTES = 'Slept over the sea';
+
+const AIR: Plan = { ...FLIGHT, record: { outcome: 'done', cents: 41000, notes: FLIGHT_NOTES } };
+const BUNK: Plan = { ...STAY, kind: 'Bunk Room', vendor: { name: 'Gull Bunkhouse', why: STAY_WHY }, record: { outcome: 'done', cents: 36000, notes: STAY_NOTES } };
+const BIKE: Plan = { id: 'bike', kind: 'Bike Rental', account: '9600', day: D1, start: '16:30', minutes: 30, dollars: 45, covers: [D1, D3], vendor: { name: 'Spoke Shack' }, record: { outcome: 'done', cents: 4500, notes: RENTAL_NOTES, what: RENTAL_WHAT } };
+const DINNER: Plan = { id: 'dinner', kind: 'Dinner', account: '9500', day: D1, start: '19:00', minutes: 90, dollars: 20, vendor: { name: 'Kelp Kitchen' }, record: { outcome: 'done', cents: 2200, what: DINNER_WHAT } };
+const KITES: Plan = { id: 'kites', kind: 'Kite Walk', account: '9960', day: D1, start: '10:00', minutes: 120, dollars: 5, record: { outcome: 'skipped', notes: OUTING_NOTES } };
+const SWIM: Plan = { id: 'swim', kind: 'Harbor Swim', account: '9960', day: D2, start: '08:00', minutes: 60, dollars: 5 };
+const MARKET: Plan = { id: 'market', kind: 'Night Market', account: '9500', day: D3, start: '18:00', minutes: 60, dollars: 8, record: { outcome: 'done', note: 'Fish tacos' } };
+const DIVE: Plan = { id: 'dive', kind: 'Reef Dive', account: '9960', day: D6, start: '09:00', minutes: 120, dollars: 30 };
+/** A second dinner, at noon, with no record: two parts of one kind, so the 7pm dinner's part is labelled by its hours, not its kind. */
+const NOON: Plan = { id: 'noon-dinner', kind: 'Dinner', account: '9500', day: D2, start: '12:00', minutes: 90, dollars: 12 };
+const PLANS: readonly Plan[] = [AIR, BUNK, BIKE, DINNER, KITES, SWIM, MARKET, DIVE, NOON];
+const LIVED = liveOf(PLANS, READ_ON);
+/** The same stop with nothing recorded. */
+const UNRECORDED = liveOf(PLANS.map((plan) => ({ ...plan, record: undefined })), READ_ON);
+/** A night flight that lands on the stop's first day at 2am, with a what. */
+const NIGHT: Plan = { id: 'night-flight', kind: 'Night Flight', account: '9100', day: '2027-03-03', start: '22:00', minutes: 240, dollars: 300, covers: [FROM, TO], vendor: { name: 'Lowland Air' }, record: { outcome: 'done', cents: 29000, what: 'Read the ferry guide' } };
+const LANDING = liveOf([NIGHT, STAY], READ_ON);
+
+// ── THE PAGE AS THE TESTS READ IT ────────────────────────────────────────────────────────────────────────────────────────────────
+
+const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } }));
+/** An element of the markup, whole: from its opening tag to the close that answers it. */
+const elementAt = (html: string, open: string): string => {
+  const at = html.indexOf(open);
+  assert.ok(at > -1, `found: ${open}`);
+  const tag = /^<([a-z]+)/.exec(open)?.[1] ?? assert.fail('a tag');
+  const re = new RegExp(`<${tag}[\\s>]|</${tag}>`, 'g');
+  re.lastIndex = at;
+  let depth = 0;
+  for (let m = re.exec(html); m !== null; m = re.exec(html)) {
+    depth += m[0].startsWith('</') ? -1 : 1;
+    if (depth === 0) return html.slice(at, m.index + m[0].length);
+  }
+  return assert.fail(`no close for ${open}`);
+};
+const entryIn = (html: string, date: string): string => elementAt(html, `<div class="ts-post-entry" data-live-day="${date}"`);
+/** A run of the markup's text, as it reads. */
+const plain = (s: string): string => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, '\'').replace(/&amp;/g, '&');
+/** A day's items as drawn: each its head — every span, its class and its text — and its lines — each its key, its label and its text. */
+const itemsOf = (entry: string): { head: string[][]; lines: string[][] }[] => [...entry.matchAll(/<li class="ts-live-words__item" data-live-word="true">([\s\S]*?)<\/li>/g)].map((m) => ({
+  head: [...elementAt(m[1], '<p class="ts-live-words__head"').matchAll(/<span class="([^"]+)">([^<]*)<\/span>/g)].map((s) => [s[1], plain(s[2])]),
+  lines: [...m[1].matchAll(/<div data-live-word-line="([a-z]+)"><p class="ts-live-words__label">([^<]*)<\/p><p class="ts-live-words__text">([^<]*)<\/p><\/div>/g)].map((l) => [l[1], plain(l[2]), plain(l[3])]),
+}));
+const shownOf = (html: string): string[] => [...html.matchAll(/<div class="ts-post-entry" data-live-day="(\d{4}-\d{2}-\d{2})"(?! hidden)/g)].map((m) => m[1]);
+const costOf = (stop: LiveStop, role: LiveStopCost['role']): LiveStopCost => { const found = stop.costs.filter((cost) => cost.role === role); assert.equal(found.length, 1, `one ${role}`); return found[0]; };
+const dayRowOf = (stop: LiveStop, kind: string) => { const found = stop.days.flatMap((day) => day.rows).filter((row) => row.kind === kind); assert.equal(found.length, 1, `one ${kind}`); return found[0]; };
+
+// ── W · THE WORDS ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('W1 liveWordLines: the WHY, then the NOTES, then the WHAT, each under its label — a null, empty or white-space-only text gives no line; the text exactly as held, its inner line breaks and its spaces kept, nothing cut', () => {
+  assert.deepEqual(liveWordLines({ what: 'did the thing', notes: 'went fine', why: 'picked it for the view' }), [
+    { key: 'why', label: LIVE_WHY_LABEL, text: 'picked it for the view' },
+    { key: 'notes', label: LIVE_NOTES_LABEL, text: 'went fine' },
+    { key: 'what', label: LIVE_WHAT_LABEL, text: 'did the thing' },
+  ], 'in that order, whatever order the row holds them in');
+  for (const blank of [null, '', ' ', '\t', '\n', ' \r\n\t ']) assert.deepEqual(liveWordLines({ why: blank, notes: blank, what: blank }), [], `${JSON.stringify(blank)}: no line, no label`);
+  assert.deepEqual(liveWordLines({ why: '   ', notes: '  two  spaces\nand a break\n', what: '' }), [{ key: 'notes', label: LIVE_NOTES_LABEL, text: '  two  spaces\nand a break\n' }], 'one line, its text as held — nothing trimmed or joined');
+  const long = 'mapped the north cove, '.repeat(120);
+  assert.deepEqual(liveWordLines({ why: null, notes: null, what: long }).map((line) => [line.key, line.text.length]), [['what', long.length]], 'nothing cut');
+});
+
+test('W2 the labels: Why I picked it typed once under src, in the words; How it went and What I got done typed once each, the calendar box’s (timeBox.ts), read by the words under the live names; no component types any of the three', () => {
+  assert.deepEqual([LIVE_WHY_LABEL, LIVE_NOTES_LABEL, LIVE_WHAT_LABEL], ['Why I picked it', 'How it went', 'What I got done']);
+  assert.deepEqual([LIVE_NOTES_LABEL === TIME_NOTES_LABEL, LIVE_WHAT_LABEL === TIME_WHAT_LABEL], [true, true], 'the box’s own two');
+  const files = srcFiles();
+  assert.ok(files.length > 1000, `the walk found the source (${files.length} files)`);
+  const typedIn = (said: string): string[][] => files.flatMap((file) => { const n = count(code(file), said); return n === 0 ? [] : [[file, String(n)]]; });
+  assert.deepEqual([typedIn('Why I picked it'), typedIn('How it went'), typedIn('What I got done')], [[[WORDS, '1']], [[TIME_BOX, '1']], [[TIME_BOX, '1']]], 'each typed once under src');
+  const words = code(WORDS);
+  assert.ok(words.includes("export const LIVE_WHY_LABEL = 'Why I picked it';\nexport const LIVE_NOTES_LABEL = TIME_NOTES_LABEL;\nexport const LIVE_WHAT_LABEL = TIME_WHAT_LABEL;"), 'the three, the last two read');
+  assert.equal(count(words, "import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from './hub/timeBox';"), 1, 'from the box’s own leaf');
+  for (const file of [VIEW, JOURNAL]) for (const name of ['LIVE_WHY_LABEL', 'LIVE_NOTES_LABEL', 'LIVE_WHAT_LABEL', 'TIME_NOTES_LABEL', 'TIME_WHAT_LABEL']) assert.equal(code(file).includes(name), false, `${file}: names no ${name} — the words hand the label`);
+});
+
+test('W3 the chip’s words are gone — liveChipWords and liveRowWent stand nowhere under src; the words take LiveDayItem as a type alone, and import nothing of react, next or prisma; liveStopWords.ts keeps its 548 lines', () => {
+  for (const name of ['liveChipWords', 'liveRowWent']) {
+    assert.equal(Object.keys(LiveWords).includes(name), false, `${name}: not exported`);
+    assert.deepEqual(srcFiles().filter((file) => new RegExp(`\\b${name}\\b`).test(code(file))), [], `${name}: no code under src names it`);
+  }
+  const words = code(WORDS);
+  assert.match(words, /^import type \{ LiveDayItem, LiveStop, [^}]*\} from '\.\/liveStops';$/m, 'LiveDayItem a type alone — the reader imports this file');
+  assert.equal([...words.matchAll(/^import (?!type )[^;]*from '\.\/liveStops';/gm)].length, 0, 'no value of the reader');
+  assert.equal(count(words, "import { SKIPPED_WORD } from './operations/stopRecord';"), 1, 'the sheet’s own skipped word');
+  for (const m of words.matchAll(/from '([^']+)'/g)) assert.doesNotMatch(m[1], /prisma|^next(\/|$)|^react(-dom)?(\/|$)/, `${m[1]}: no prisma, next or react`);
+  assert.equal(whole(WORDS).split('\n').length - 1, 548, 'its lines: the new words where the old stood');
+});
+
+// ── I · AN ITEM ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('I1 liveWordItemOf: its TYPE for a day row and a cost row alike — the stay, the ground rental, the flight in — never a part’s label or a cost word; its vendor, else its label; a flight in’s clock its landing, any other row’s its start; none with no clock; skipped on a skipped row, nothing on a went one', async () => {
+  const stop = onlyStop(await LIVED);
+  const head = (item: ReturnType<typeof liveWordItemOf>) => [item.kind, item.name, item.when, item.state];
+  const flight = costOf(stop, 'flight');
+  assert.deepEqual([flight.row.start, flight.row.end], ['09:00', '13:00'], 'the flight in leaves at 9am and lands at 1pm');
+  assert.deepEqual(head(liveWordItemOf({ row: flight.row, cost: flight, clock: flight.row.end })), ['Flight', 'Lowland Air', '1pm', null], 'the flight in: its TYPE, its vendor, its landing');
+  const stay = costOf(stop, 'stay');
+  assert.deepEqual(head(liveWordItemOf({ row: stay.row, cost: stay, clock: stay.row.start })), ['Bunk Room', 'Gull Bunkhouse', '3pm', null], 'the stay: its TYPE, never "Stay"');
+  const rental = costOf(stop, 'ground');
+  assert.deepEqual(head(liveWordItemOf({ row: rental.row, cost: rental, clock: rental.row.start })), ['Bike Rental', 'Spoke Shack', '4:30pm', null], 'the ground rental: its TYPE, never "Ground transport"');
+  const dinner = stop.days[0].rows.find((row) => row.kind === 'Dinner') ?? assert.fail('the 7pm dinner');
+  assert.equal(stop.parts[livePartOf(stop.parts, dinner)].label, 'Dinner · 7–8:30pm', 'its part’s label is not its TYPE: two parts hold dinners');
+  assert.deepEqual(head(liveWordItemOf({ row: dinner, cost: null, clock: dinner.start })), ['Dinner', 'Kelp Kitchen', '7pm', null], 'a day row that went: nothing in its state');
+  const kites = dayRowOf(stop, 'Kite Walk');
+  assert.deepEqual([kites.went, head(liveWordItemOf({ row: kites, cost: null, clock: kites.start }))], [SKIPPED_WORD, ['Kite Walk', 'Kite Walk', '10am', SKIPPED_WORD]], 'skipped, with no vendor and no items: its label, its kind');
+  const market = dayRowOf(stop, 'Night Market');
+  assert.deepEqual([market.went, market.vendor, market.items, head(liveWordItemOf({ row: market, cost: null, clock: market.start }))], [WENT_WORD, null, 'Fish tacos', ['Night Market', 'Fish tacos', '6pm', null]], 'no vendor: its label — its ITEMS — and its TYPE still its kind');
+  assert.deepEqual(head(liveWordItemOf({ row: { ...dinner, start: null }, cost: null, clock: null })), ['Dinner', 'Kelp Kitchen', null, null], 'no clock: no when');
+  assert.deepEqual(head(liveWordItemOf({ row: { ...flight.row, end: null }, cost: flight, clock: null })), ['Flight', 'Lowland Air', null, null], 'a flight with no landing: no when — never its start');
+  for (const went of [PLANNED_WORD, NOT_RECORDED_WORDS, null]) assert.equal(liveWordItemOf({ row: { ...dinner, went }, cost: null, clock: dinner.start }).state, null, `${String(went)}: no state`);
+  assert.deepEqual(liveWordItemOf({ row: stay.row, cost: stay, clock: stay.row.start }).lines, [{ key: 'why', label: LIVE_WHY_LABEL, text: STAY_WHY }, { key: 'notes', label: LIVE_NOTES_LABEL, text: STAY_NOTES }], 'its lines: liveWordLines of the row');
+  const rule = code(WORDS).split('\n').filter((line) => line.startsWith('export const liveWordItemOf = '));
+  assert.equal(rule.length, 1, 'its one line');
+  assert.doesNotMatch(rule[0], /liveCostName|livePartOf|\.parts\b|STOP_COST_LABELS/, 'it asks neither the cost words nor the parts');
+});
+
+// ── V · THE PAGE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('V1 the page: a day with a stay, a rental and a dinner that went and an outing skipped draws four items in clock order — each its TYPE, its name, its clock, its state, then its own words; a cost row’s notes and what among them, on its day; a line not typed draws no label', async () => {
+  const page = pageOf(await LIVED);
+  assert.deepEqual(itemsOf(entryIn(page, D1)), [
+    { head: [['ts-post-chip__kind', 'Kite Walk'], ['ts-live-words__name', 'Kite Walk'], ['ts-live-words__when', '10am'], ['ts-live-words__state', SKIPPED_WORD]], lines: [['notes', LIVE_NOTES_LABEL, OUTING_NOTES]] },
+    { head: [['ts-post-chip__kind', 'Bunk Room'], ['ts-live-words__name', 'Gull Bunkhouse'], ['ts-live-words__when', '3pm']], lines: [['why', LIVE_WHY_LABEL, STAY_WHY], ['notes', LIVE_NOTES_LABEL, STAY_NOTES]] },
+    { head: [['ts-post-chip__kind', 'Bike Rental'], ['ts-live-words__name', 'Spoke Shack'], ['ts-live-words__when', '4:30pm']], lines: [['notes', LIVE_NOTES_LABEL, RENTAL_NOTES], ['what', LIVE_WHAT_LABEL, RENTAL_WHAT]] },
+    { head: [['ts-post-chip__kind', 'Dinner'], ['ts-live-words__name', 'Kelp Kitchen'], ['ts-live-words__when', '7pm']], lines: [['what', LIVE_WHAT_LABEL, DINNER_WHAT]] },
+  ], 'the 4th: the skipped walk, the stay, the rental, the dinner — in clock order');
+  assert.deepEqual(itemsOf(entryIn(page, D3)), [{ head: [['ts-post-chip__kind', 'Night Market'], ['ts-live-words__name', 'Fish tacos'], ['ts-live-words__when', '6pm']], lines: [] }], 'the 6th: a place with no words is its name and its clock alone — no label');
+  assert.equal(count(entryIn(page, D3), 'ts-live-words__label'), 0, 'no label for a line not typed');
+  for (const date of [D1, D3]) assert.equal(count(entryIn(page, date), '<ol class="ts-live-words">'), 1, `${date}: one list`);
+});
+
+test('V2 a planned row and a row not recorded draw nothing; the flight in, landing on no day of the stop, draws nowhere; a stop coming up draws no item', async () => {
+  const stop = onlyStop(await LIVED);
+  assert.deepEqual([dayRowOf(stop, 'Harbor Swim').went, dayRowOf(stop, 'Reef Dive').went], [NOT_RECORDED_WORDS, PLANNED_WORD]);
+  const page = pageOf(await LIVED);
+  for (const date of [D2, D6]) assert.equal(entryIn(page, date).includes('ts-live-words'), false, `${date}: no item`);
+  for (const name of ['Harbor Swim', 'Reef Dive']) assert.equal(page.includes(`<span class="ts-live-words__name">${name}</span>`), false, `${name}: no item`);
+  assert.equal(page.includes(FLIGHT_NOTES), false, 'the flight in’s notes: nowhere — its item is on no day of the stop');
+  assert.deepEqual(stop.days.map((day) => liveDayItemsOf(stop, day).filter((item) => liveRowFilled(item.row)).length), [4, 0, 1, 0, 0, 0, 0, 0, 0], 'the items, day by day');
+  assert.equal(pageOf(await liveOf(PLANS.map((plan) => ({ ...plan, record: undefined })))).includes('ts-live-words'), false, 'a stop coming up: none');
+});
+
+test('V3 a cost row’s notes and what ARE drawn on its day — the stay’s, the rental’s — and the flight in’s landing is its clock on the page', async () => {
+  const page = pageOf(await LIVED);
+  const day1 = entryIn(page, D1);
+  assert.equal(count(day1, `<p class="ts-live-words__label">${LIVE_NOTES_LABEL}</p><p class="ts-live-words__text">${STAY_NOTES}</p>`), 1, 'the stay’s notes, under its label');
+  assert.equal(count(day1, `<p class="ts-live-words__label">${LIVE_WHAT_LABEL}</p><p class="ts-live-words__text">${RENTAL_WHAT}</p>`), 1, 'the rental’s what, under its label');
+  for (const said of [STAY_NOTES, RENTAL_WHAT, DINNER_WHAT, OUTING_NOTES, STAY_WHY]) assert.equal(count(page, said), 1, `${said}: once, on its day`);
+  const landing = pageOf(await LANDING);
+  assert.deepEqual(itemsOf(entryIn(landing, D1)), [{ head: [['ts-post-chip__kind', 'Night Flight'], ['ts-live-words__name', 'Lowland Air'], ['ts-live-words__when', '2am']], lines: [['what', LIVE_WHAT_LABEL, 'Read the ferry guide']] }], 'a night flight in on the day it lands, by its landing');
+});
+
+test('V4 text that looks like markup is drawn as text — escaped, never parsed; an inner line break kept for the text’s pre-line; nothing set as HTML', async () => {
+  const page = pageOf(await LIVED);
+  assert.equal(count(page, '&lt;b&gt;bold&lt;/b&gt; brakes &amp; R&amp;amp;D'), 1, 'escaped, once');
+  assert.equal(page.includes('<b>bold</b>'), false, 'no element made of it');
+  assert.equal(count(page, `<p class="ts-live-words__text">${STAY_NOTES}</p>`), 1, 'the line break as typed');
+  for (const file of [VIEW, JOURNAL]) assert.doesNotMatch(code(file), /dangerouslySetInnerHTML|innerHTML/, `${file}: sets no HTML`);
+});
+
+test('V5 the live days hold no published paragraph, no week title and no chip — on any day or week; the typed post’s days are main’s, byte for byte', async () => {
+  for (const answer of [await LIVED, await UNRECORDED, await LANDING]) {
+    const page = pageOf(answer);
+    for (const gone of ['ts-post-entry__story', 'ts-post-week__title', 'class="ts-post-chip"', 'ts-post-entry__chips']) assert.equal(page.includes(gone), false, `${gone}: none`);
+  }
+  const days = code(JOURNAL);
+  for (const gone of ['weekTitle', 'story', 'chips', 'LiveJournalChip', 'title']) assert.equal(new RegExp(`\\b${gone}\\b`).test(days), false, `the days name no ${gone}`);
+  assert.deepEqual([whole('src/components/trip/TripPostJournal.tsx').length, sha256(whole('src/components/trip/TripPostJournal.tsx'))], DORMANT['src/components/trip/TripPostJournal.tsx'], 'TripPostJournal.tsx: main’s');
+});
+
+test('V6 the days’ markup: under the day line and the week line, only with items, <ol class="ts-live-words">; an item a <li … data-live-word> holding its head — the TYPE in the chip kind’s class, its name, its when and its state only when it has them — then each line a <div data-live-word-line> of its label and its text; every word a text child; the client piece imports no leaf as a value', () => {
+  const days = code(JOURNAL);
+  assert.ok(/^\s*'use client';/.test(days), 'still a client piece');
+  assert.ok(days.includes('            <p className="ts-post-entry__week">{day.week}</p>\n            {day.items.length > 0 && (\n              <ol className="ts-live-words">\n                {day.items.map((item, at) => (\n                  <li key={at} className="ts-live-words__item" data-live-word>'), 'the week alone, then the list, only with items');
+  assert.ok(days.includes('<p className="ts-live-words__head"><span className="ts-post-chip__kind">{item.kind}</span><span className="ts-live-words__name">{item.name}</span>{item.when !== null && <span className="ts-live-words__when">{item.when}</span>}{item.state !== null && <span className="ts-live-words__state">{item.state}</span>}</p>'), 'the head');
+  assert.ok(days.includes('{item.lines.map((line) => <div key={line.key} data-live-word-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}'), 'each line');
+  assert.ok(days.includes('<span className="ts-post-week__when">{week.when}</span>\n          </button>'), 'a week’s button: its when alone');
+  assert.match(days, /export interface LiveJournalLine \{ key: 'why' \| 'notes' \| 'what'; label: string; text: string \}/);
+  assert.match(days, /export interface LiveJournalItem \{ kind: string; name: string; when: string \| null; state: string \| null; lines: LiveJournalLine\[\] \}/);
+  assert.match(days, /\n {2}items: LiveJournalItem\[\];\n\}/, 'a day holds its items');
+  assert.deepEqual([...days.matchAll(/from '([^']+)'/g)].map((m) => m[1]), ['react', '@/lib/tripFigures', './TripPostJournal'], 'react, a type, and the typed days’ two pure functions — no leaf');
+  assert.match(days, /^import type \{ CalendarSeat \} from '@\/lib\/tripFigures';$/m);
+});
+
+test('V7 the view: each day’s items are its items whose row holds a record, each in its own words; no week title, no paragraph, no chip, no `journal`; the opening day handed the days that hold an item', () => {
+  const view = code(VIEW);
+  assert.equal(count(view, '      items: liveDayItemsOf(stop, day).filter((item) => liveRowFilled(item.row)).map(liveWordItemOf),\n'), 1);
+  assert.equal(count(view, 'const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first }));'), 1);
+  assert.equal(count(view, 'const opens = liveJournalOpenDay(stop, journalDays.filter((day) => day.items.length > 0).map((day) => day.date), liveReadDay(readAt));'), 1);
+  assert.ok(view.includes('export default function LiveStopView({ stop, readAt, around, image, summary }: {'), 'no `journal`');
+  for (const gone of ['liveChipWords', 'liveCostName', 'PublishedDays', 'stopDaysRead', 'storyOf', 'titleOf', 'weekTitle', 'story', 'chips']) assert.equal(new RegExp(`\\b${gone}\\b`).test(view), false, `the view names no ${gone}`);
+  assert.match(view, /^import \{ liveDayItemsOf, liveJournalOpenDay, livePartCategories, livePartOf, liveRowFilled, type LiveStop \} from '@\/lib\/liveStops';$/m);
+  assert.match(view, /liveTitleWords, liveTotalWords, liveWeekWords, liveWordItemOf, type LiveSectionKey, type LiveShareRow,/);
+  assert.doesNotMatch(view, /\brow\.(?:notes|what|why)\b/, 'the view reads no row’s words itself — the words do');
+});
+
+// ── O · THE OPEN DAY ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('O1 the days open on the newest day that holds a recorded item — the 6th, read on the 8th; with none recorded, on liveOpenDay’s day — the rule unchanged, handed other dates', async () => {
+  const lived = onlyStop(await LIVED);
+  assert.deepEqual(shownOf(pageOf(await LIVED)), [D3], 'the newest recorded day — before today’s');
+  const unrecorded = onlyStop(await UNRECORDED);
+  const today = liveOpenDay(unrecorded, READ_ON);
+  assert.deepEqual([today, unrecorded.days[today].date], [4, READ_ON], 'liveOpenDay’s day: today, he is there');
+  assert.deepEqual(shownOf(pageOf(await UNRECORDED)), [READ_ON], 'nothing recorded: liveOpenDay’s day');
+  assert.deepEqual([liveJournalOpenDay(lived, [D1, D3], READ_ON), liveJournalOpenDay(lived, [D3, D1], READ_ON), liveJournalOpenDay(lived, [], READ_ON), liveJournalOpenDay(lived, ['2027-03-01'], READ_ON)], [2, 2, 4, 4], 'the newest of its days among those handed; none, or none of its own: liveOpenDay’s');
+  const reader = code(READER);
+  assert.ok(reader.includes('export function liveJournalOpenDay(stop: Pick<LiveStop, \'state\' | \'days\'>, recorded: readonly string[], today: string): number {') && reader.includes('const newest = stop.days.reduce((at, day, i) => (recorded.includes(day.date) && (at === -1 || day.date > stop.days[at].date) ? i : at), -1);'), 'its parameter named for what it is handed, its body as it was');
+  assert.match(comments(READER), /it is handed \(`recorded` — MYWORDS-01, 2026-12-08: the dates of the days that hold a recorded item; the dates of the stop's published\s*\n \* paragraphs, `published`, until then/);
+});
+
+// ── P · THE PAGE AND THE CALENDAR ────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('P1 the stop page hands the view no published days — liveEntryOf returns none and the mount passes none; the loader still reads them, key live-stops-6', () => {
+  const page = code(PAGE);
+  assert.doesNotMatch(page, /\bjournal\b|read\.days|PublishedDays|stopDaysRead/);
+  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1);
+  const load = code('src/lib/liveStopsLoad.ts');
+  assert.ok(load.includes("const LIVE_STOPS_KEY = 'live-stops-6';") && load.includes('return { ...live, summaries, days };'), 'the loader reads the days, and keeps its key');
+  assert.equal(whole(PAGE).split('\n').length - 1, 112, 'the page keeps its lines');
+});
+
+test('P2 the calendar: the day card left — no CalendarDayStory, no picked day, no onPickDay, no onTimeSaved, no useState; the grid alone, <HubCalendar fillRoom />; no page passes the grid either callback; the one-off law’s first section passes over the calendar’s import tree', () => {
+  const page = code(CAL_PAGE);
+  for (const gone of ['CalendarDayStory', 'onPickDay', 'onTimeSaved', 'useState', 'useEffect', 'localToday', 'picked', 'reads', 'bumpReads']) assert.equal(new RegExp(`\\b${gone}\\b`).test(page), false, `${gone}: gone`);
+  assert.ok(page.includes('<AppLayout page wide>\n      <div data-calendar-room className="sm:h-[calc(100vh-4rem-1px)]">\n        <HubCalendar fillRoom />\n      </div>\n    </AppLayout>'), 'the grid alone in its room');
+  assert.ok(/^\s*'use client';/.test(page), 'its first line kept');
+  const mounts = srcFiles().flatMap((file) => [...code(file).matchAll(/<HubCalendar\b[^>]*\/>/g)].map((m) => `${file} ${m[0]}`)).sort();
+  assert.deepEqual(mounts, [`${CAL_PAGE} <HubCalendar fillRoom />`, 'src/components/home/ModuleLauncher.tsx <HubCalendar />']);
+  assert.deepEqual(srcFiles().filter((file) => /\bonPickDay=|\bonTimeSaved=/.test(code(file))), [], 'no page passes either callback');
+  const tree = closureOf([CAL_PAGE]).files;
+  assert.ok(tree.includes('src/components/hub/HubCalendar.tsx'), 'the grid in its tree');
+  const failed = tree.flatMap((file) => {
+    const body = code(file);
+    return [
+      ...(/AddEventForm/.test(body) ? [`${file}: AddEventForm`] : []),
+      ...(/data-add-event/.test(body) ? [`${file}: data-add-event`] : []),
+      ...(/<FindThisPlace/.test(body) ? [`${file}: FindThisPlace`] : []),
+      ...[...body.matchAll(/fetch\(\s*['"`]\/api\/calendar\/events['"`][\s\S]{0,200}?method:\s*'(\w+)'/g)].filter((m) => m[1] === 'POST').map(() => `${file}: a POST to the events route`),
+      ...(/fetch\(\s*['"`]\/api\/chart-of-accounts['"`]/.test(body) ? [`${file}: the merged chart`] : []),
+    ];
+  });
+  assert.deepEqual(failed, [], 'the calendar authors no event');
+  assert.match(comments(CAL_PAGE), /MYWORDS-01 \(Alex, 2026-12-08\) — THE DAY CARD LEFT\./);
+});
+
+// ── S · THE LOOK ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const RULES = [
+  '.ts-live .ts-live-words { margin: 18px 0 0; padding: 0; list-style: none; }',
+  '.ts-live .ts-live-words__item { padding: 16px 0 18px; border-top: 1px solid var(--ts-fs-rule); }',
+  '.ts-live .ts-live-words__item:first-child { padding-top: 4px; border-top: 0; }',
+  '.ts-live .ts-live-words__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0; }',
+  '.ts-live .ts-live-words__name { font-size: 16px; font-weight: 600; color: var(--ts-fs-ink); }',
+  '.ts-live .ts-live-words__when, .ts-live .ts-live-words__state { font-family: var(--font-mono); font-size: 12px; color: var(--ts-fs-ink-muted); }',
+  '.ts-live .ts-live-words__label { margin: 10px 0 2px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ts-fs-ink-muted); }',
+  '.ts-live .ts-live-words__text { margin: 0; max-width: 660px; font-size: 15.5px; line-height: 1.65; color: var(--ts-fs-ink); white-space: pre-line; overflow-wrap: anywhere; }',
+];
+
+test('S1 the eight rules, byte for byte, right after .ts-live-count — tokens alone; the block’s header says them, in place; every class they rule is worn on a lived page', async () => {
+  const lines = whole(GLOBALS).split('\n');
+  const at = lines.indexOf('.ts-live-count { font-weight: 600; color: var(--ts-hero-violet-3); }');
+  assert.ok(at > 0, 'the count’s rule');
+  assert.deepEqual(lines.slice(at + 1, at + 9), RULES, 'the eight, in order');
+  assert.equal(lines[at + 9], '@media (hover: hover) {', 'and the block’s hover after them, as it was');
+  for (const rule of RULES) assert.doesNotMatch(rule, /#[0-9a-fA-F]{3,8}\b|rgba?\(/, `${rule.slice(0, 40)}: no colour typed`);
+  assert.equal(lines.length - 1, 2179, 'the file: eight lines more');
+  const header = lines.slice(lines.findIndex((line) => line.startsWith("/* BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE")), at).join('\n');
+  assert.ok(header.includes("MYWORDS-01 (Alex, 2026-12-08): and a day's items in their own words (.ts-live-words and its parts, LiveStopJournal.tsx)") && header.includes('its line breaks kept (pre-line) and a long word broken. */'), 'said in the header, on its last line');
+  const worn = new Set([...pageOf(await LIVED).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')));
+  for (const rule of RULES) for (const m of rule.matchAll(/\.(ts-live-words[\w-]*)/g)) assert.ok(worn.has(m[1]), `${m[1]}: worn`);
+});
+
+// ── R · THE READER'S WORDS AND THE LAW'S ─────────────────────────────────────────────────────────────────────────────────────────
+
+test('R1 the reader’s docs say it in place — its header and the notes doc: drawn on their day for every row that holds a record, cost rows too — no line of it moved (621); the law re-says its comment on its line, its checks and its length (11,254) as they were; the twenty-one facts and the held-back names stand', () => {
+  const reader = whole(READER);
+  assert.equal(reader.split('\n').length - 1, 621);
+  assert.ok(reader.split('\n')[17].includes('drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word;'), 'the header, :18');
+  assert.ok(reader.split('\n')[101].includes('MYWORDS-01 (2026-12-08), his word: drawn on their day, as typed, for every row that holds a record, cost rows too'), 'the notes doc, :102');
+  const law = whole(LAW).split('\n');
+  assert.equal(law.length - 1, 11254);
+  assert.ok(law[732].includes('never for a cost row until MYWORDS-01; since MYWORDS-01 (Alex, 2026-12-08), every row that holds a record draws them on its day; the other names stay held back, for privacy)'), 'its comment, :733');
+  assert.ok(code(LAW).split('\n')[732].includes("for (const held of ['id', 'key', 'address', 'match', 'account', 'segments', 'book', 'location'])"), 'the eight held back, as they were');
+});
+
+// ── D · DORMANT ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Main's (9c7a07fe) dormant files: each its length and its sha-256. */
+const DORMANT: Readonly<Record<string, readonly [number, string]>> = {
+  'src/app/api/operations/stop-days/route.ts': [17064, '5cb8c0415952d8cc092618d684c42dbe81a596fdfbd59b7c8d0ed969bc563bc9'],
+  'src/lib/stopDays.ts': [22420, '4f83042c58cfd4a1dbf6f9801623fa1cfee99b96c25b32a7c36d9acc9c41990d'],
+  'src/lib/stopDaysRead.ts': [2727, 'ba02a88407a2a0650f132782869f350d2833a04b1b255981973aeeea5176eb3c'],
+  'src/lib/liveStopsLoad.ts': [3428, 'e3d49b8cd0a6ae9d12612eecf3508ad63dac9eacabafd1468a2c4d5e22536e0b'],
+  'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'],
+  'src/components/hub/HubCalendar.tsx': [24977, '588d9ad38b87109c38a9b36e955ba2640a71d1269adf91222f60456cb82470c4'],
+  'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
+};
+
+test('D1 dormant, byte for byte as main (9c7a07fe) holds them: the stop-days route, stopDays.ts, stopDaysRead.ts, the loader, the day card, the grid and the typed days', () => {
+  for (const [file, pin] of Object.entries(DORMANT)) assert.deepEqual([whole(file).length, sha256(whole(file))], [...pin], file);
+});

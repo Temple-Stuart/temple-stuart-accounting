@@ -33,7 +33,7 @@ import { readPublishedSummaries, StopSummaryReadError, type PublishedSummary, ty
 import * as LIVE_WORDS from '../liveStopWords';
 import {
   LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SUMMARY_NOTE, LIVE_SUMMARY_NOT_PUBLISHED, LIVE_SUMMARY_PUBLISH, LIVE_SUMMARY_REWRITE, LIVE_SUMMARY_SIGNED_OUT,
-  LIVE_SUMMARY_SUMS_UP, LIVE_SUMMARY_TEXT_BOX, LIVE_SUMMARY_TITLE_BOX, LIVE_SUMMARY_UNREACHED, LIVE_SUMMARY_WHY_LABEL, LIVE_SUMMARY_WRITE,
+  LIVE_SUMMARY_SUMS_UP, LIVE_SUMMARY_TEXT_BOX, LIVE_SUMMARY_TITLE_BOX, LIVE_SUMMARY_UNREACHED, LIVE_SUMMARY_WHY_LABEL, LIVE_SUMMARY_WRITE, LIVE_WHY_LABEL, // MYWORDS-01 (2026-12-08): and LIVE_WHY_LABEL, a day's why line's
   liveReadDay, liveStopsAround, liveSummaryCountWords, liveSummaryDraftWords, liveSummaryNoWords, liveSummaryPublishedWords,
 } from '../liveStopWords';
 import { dayWords } from '../experienceWords';
@@ -103,7 +103,7 @@ const FOCUS: PublishedWords = { title: 'Ship the ferry app', text: 'Four morning
 const LIFE: PublishedWords = { title: 'Cold water, slow tea', text: 'A swim before the ferry, tea after it, every day.' };
 const ALL: PublishedSummary = { why: WHY, focus: FOCUS, life: LIFE };
 
-const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
+const pageOf = (answer: LiveStopsAnswer, summary: PublishedSummary): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones)
 const cardHtml = (key: 'focus' | 'life', label: string, words: PublishedWords): string => `<div class="ts-post-card" data-live-summary="${key}"><p class="ts-post-card__label">${label}</p><p class="ts-post-card__title">${esc(words.title)}</p><p class="ts-post-card__text">${esc(words.text)}</p></div>`;
 const routineOf = (page: string): string | null => {
   const at = page.indexOf(`<section id="${LIVE_SECTION_IDS.routine}"`);
@@ -217,9 +217,9 @@ test('L2 the one kept read reads both for the one owner — the live stops and t
 
 test('P1 liveEntryOf hands the found stop’s summaries over — the entry under its own id, or all three null — and the mount passes them as `summary`', () => {
   const page = code(PAGE);
-  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };'), 1, 'its own key, never a name every object answers to — or all three null'); // DAYS-03 (2026-12-07): the published days follow, the same way — `… life: null } };` until then
-  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary; journal: PublishedDays }> {'), 1, 'its type'); // DAYS-03 (2026-12-07): and `journal: PublishedDays` — `summary: PublishedSummary }> {` until then
-  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} journal={live.journal} />}'), 1, 'handed to the view'); // DAYS-03 (2026-12-07): and the published days — `summary={live.summary} />}` until then
+  assert.equal(count(page, 'summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null } };'), 1, 'its own key, never a name every object answers to — or all three null'); // MYWORDS-01 (2026-12-08): no published days after it — `…, journal: Object.keys(read.days).includes(stop.id) ? read.days[stop.id] : { days: [], weeks: [] } };` until then // DAYS-03 (2026-12-07): the published days follow, the same way — `… life: null } };` until then
+  assert.equal(count(page, '; image: WasHereImage | null; summary: PublishedSummary }> {'), 1, 'its type'); // MYWORDS-01 (2026-12-08): no `journal: PublishedDays` — `… summary: PublishedSummary; journal: PublishedDays }> {` until then // DAYS-03 (2026-12-07): and `journal: PublishedDays` — `summary: PublishedSummary }> {` until then
+  assert.equal(count(page, '{live !== null && <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} />}'), 1, 'handed to the view'); // MYWORDS-01 (2026-12-08): no published days — ` journal={live.journal} />}` until then // DAYS-03 (2026-12-07): and the published days — `summary={live.summary} />}` until then
   assert.equal(count(page, "import type { PublishedSummary } from '@/lib/stopSummaryRead';"), 1);
 });
 
@@ -233,13 +233,14 @@ test('P2 no other line of the page moves: 112 lines; only :12, :66, :68, :74 and
 
 // ── V · THE VIEW ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('V1 the line under the title is the published why — never the stay’s own WHY, which is drawn nowhere on the page', async () => {
+test('V1 the line under the title is the published why — never the stay’s own WHY, which is drawn on its day alone, in the stay’s own words (MYWORDS-01, 2026-12-08; drawn nowhere on the page until then)', async () => {
   const answer = await SAID;
   assert.equal(onlyStop(answer).line, STAY_WHY, 'the reader still hands the stay’s WHY (liveStops.ts sets `line: stay.why`) — left as it is');
   const page = pageOf(answer, ALL);
   assert.ok(page.includes(`</h1><p class="ts-post__dek">${esc(WHY)}</p><p class="ts-post__meta">`), 'the published why, under the title');
   assert.equal(count(page, 'ts-post__dek'), 1);
-  for (const summary of [ALL, NOTHING]) assert.equal(pageOf(answer, summary).includes(STAY_WHY), false, 'the stay’s WHY: nowhere');
+  for (const summary of [ALL, NOTHING]) assert.equal(count(pageOf(answer, summary), STAY_WHY), 1, 'the stay’s WHY: once, on its day'); // MYWORDS-01 (2026-12-08): includes(STAY_WHY) === false, 'the stay’s WHY: nowhere', until then
+  assert.equal(count(page, `<p class="ts-live-words__label">${LIVE_WHY_LABEL}</p><p class="ts-live-words__text">${STAY_WHY}</p>`), 1, 'under its label, on the day the stay starts — and never under the title');
   const view = code(VIEW);
   assert.doesNotMatch(view, /\bstop\.line\b/, 'the view reads no stop.line');
   assert.ok(view.includes('{summary.why !== null && <p className="ts-post__dek">{summary.why}</p>}'));
@@ -298,12 +299,12 @@ test('V4 the routine section stands when a part has hours OR a card is published
   assert.ok(view.includes('const hasHours = stop.parts.some((part) => part.minutes > 0);'));
 });
 
-test('V5 no raw entry, no fold, no cost row’s notes: the rows’ words are drawn nowhere now (DAYS-03, 2026-12-07 — on their day cards until then); a cost row’s are drawn nowhere', async () => {
+test('V5 no raw entry and no fold: the rows’ words are drawn on their day, once, in their own words — the stay’s too; the flight’s, landing on no day of the stop, nowhere (MYWORDS-01, 2026-12-08; drawn nowhere from DAYS-03, 2026-12-07 — on their day cards until then — a cost row’s nowhere)', async () => {
   const answer = await SAID;
   const page = pageOf(answer, ALL);
   for (const gone of ['ts-live-said-', 'data-live-said-card', '<details', 'Show all']) assert.equal(count(page, gone), 0, `${gone}: none`);
-  for (const said of COST_SAID) assert.equal(page.includes(said.split(' ')[0]), false, `${said.split(' ')[0]}: nowhere`);
-  for (const said of ['mapped the cove', 'cold but clear']) assert.equal(count(page, said), 0, `${said}: nowhere — its day card is gone`); // DAYS-03 (2026-12-07): 1, `once — on its day card`, until then
+  assert.deepEqual(COST_SAID.map((said) => count(page, said)), [0, 0, 1, 1], 'the stay’s, once each, on its day; the flight’s, nowhere'); // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) — `…: nowhere` — until then
+  for (const said of ['mapped the cove', 'cold but clear']) assert.equal(count(page, said), 1, `${said}: once, on its day`); // MYWORDS-01 (2026-12-08): 0, `nowhere — its day card is gone`, until then // DAYS-03 (2026-12-07): 1, `once — on its day card`, until then
   const stop = onlyStop(answer);
   assert.ok(stop.costs.some((cost) => cost.row.notes === COST_SAID[0]) && stop.costs.some((cost) => cost.row.what === COST_SAID[3]), 'the cost rows hold them');
 });

@@ -21,7 +21,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
 import { LIVE_STOP_FACTS, LIVE_STOP_SAID, liveStopsOf, type LiveStop, type LiveStopRow, type LiveStopsAnswer } from '../liveStops';
-import { liveMetadataWords, liveStopsAround } from '../liveStopWords'; // DAYS-03 (2026-12-07): LIVE_NOTES_LABEL and LIVE_WHAT_LABEL left with the row cards
+import { LIVE_NOTES_LABEL, LIVE_WHAT_LABEL, LIVE_WHY_LABEL, liveMetadataWords, liveStopsAround } from '../liveStopWords'; // MYWORDS-01 (2026-12-08): the three labels a day's items draw their lines under — DAYS-03 (2026-12-07): LIVE_NOTES_LABEL and LIVE_WHAT_LABEL left with the row cards
 import { liveStopCardsOf } from '../liveStopCards';
 import { SKIPPED_WORD } from '../operations/stopRecord';
 import LiveStopView from '@/components/trip/LiveStopView';
@@ -79,10 +79,13 @@ const dayRowOf = (stop: LiveStop, vendor: string): LiveStopRow => {
   assert.equal(found.length, 1, `one day row of ${vendor}`);
   return found[0];
 };
-const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, journal: { days: [], weeks: [] } })); // DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
+const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null } })); // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
 // DAYS-03 (2026-12-07): cardOf, partsOf and saidLine — a day row's card, its parts and a said line, as the view drew them — stood here until then; the cards are gone.
 /** What a row's two said lines would be drawn as, were they drawn: the text, escaped as React escapes a text child. */
 const escaped = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** MYWORDS-01 (2026-12-08): the item of a day that wears a name, whole, from its <li> to its close — and its lines, each its key, its label and its text as drawn. */
+const itemNamed = (markup: string, name: string): string => { const at = markup.indexOf(`<span class="ts-live-words__name">${name}</span>`); assert.ok(at > -1, `an item named ${name}`); return markup.slice(markup.lastIndexOf('<li class="ts-live-words__item"', at), markup.indexOf('</li>', at) + '</li>'.length); };
+const linesIn = (item: string): string[][] => [...item.matchAll(/<div data-live-word-line="(why|notes|what)"><p class="ts-live-words__label">([^<]*)<\/p><p class="ts-live-words__text">([^<]*)<\/p><\/div>/g)].map((m) => [m[1], m[2], m[3]]);
 
 // ── D1 · THE FACTS ───────────────────────────────────────────────────────────
 
@@ -121,18 +124,25 @@ test('D2 a recorded day row hands its notes and its what exactly as the sheet ho
 
 // ── D3 · THE CARD ────────────────────────────────────────────────────────────
 
-test('D3 the notes and the what are drawn nowhere on the page (DAYS-03, 2026-12-07): no said line, no label, no hook, on any day — the cards that drew them are gone; the rows hand them still. Until then the card drew the notes, then the what — after the WHY and before the foot, each under its label and with its hook; only the notes; only the what; neither — no element and no label; a row not recorded drew neither', async () => {
+test('D3 MYWORDS-01 (2026-12-08): the notes and the what are drawn on their day, as typed, each under its label — after the WHY, the notes, then the what; only the notes; only the what; neither — no line and no label; a row not recorded draws nothing; the rows hand them still. DAYS-03 (2026-12-07) until then: drawn nowhere on the page — no said line, no label, no hook, on any day. Until DAYS-03 the card drew the notes, then the what — after the WHY and before the foot, each under its label and with its hook; only the notes; only the what; neither — no element and no label; a row not recorded drew neither', async () => {
   const markup = markupOf(await ANSWER);
   const stop = onlyStop(await ANSWER);
   assert.deepEqual([dayRowOf(stop, 'Tin Kettle Cafe').notes, dayRowOf(stop, 'Tin Kettle Cafe').what], [KETTLE_NOTES, WHAT_LINE], 'the row hands them');
-  for (const said of [KETTLE_NOTES, WHAT_LINE, 'slow but kind service', LONG_WHAT, 'try again on Friday']) assert.equal(markup.includes(escaped(said)), false, `${said.slice(0, 30)}: on no line of the page`);
-  assert.deepEqual([count(markup, 'data-live-said'), count(markup, 'ts-live-stop__said'), count(markup, 'How it went'), count(markup, 'What I got done'), count(markup, '<article')], [0, 0, 0, 0, 0], 'no said line, no label, no hook, no card'); // DAYS-03 (2026-12-07): four notes lines and three what lines, each under its label, until then
-  assert.doesNotMatch(code(WORDS), /\bLIVE_NOTES_LABEL\b|\bLIVE_WHAT_LABEL\b/, 'their two labels are gone'); // DAYS-03 (2026-12-07): ['How it went', 'What I got done'] until then
+  // MYWORDS-01 (2026-12-08): each row's lines on its day — for (const said of [KETTLE_NOTES, WHAT_LINE, 'slow but kind service', LONG_WHAT, 'try again on Friday']) assert.equal(markup.includes(escaped(said)), false, `… on no line of the page`) until then
+  assert.deepEqual(linesIn(itemNamed(markup, 'Tin Kettle Cafe')), [['why', LIVE_WHY_LABEL, 'closest to the ferry'], ['notes', LIVE_NOTES_LABEL, escaped(KETTLE_NOTES)], ['what', LIVE_WHAT_LABEL, WHAT_LINE]], 'both lines, after the WHY, each under its label — its two spaces kept');
+  assert.deepEqual(linesIn(itemNamed(markup, 'Blue Gull Noodles')), [['notes', LIVE_NOTES_LABEL, 'slow but kind service']], 'only the notes');
+  assert.deepEqual(linesIn(itemNamed(markup, 'Pier Lookout')), [['what', LIVE_WHAT_LABEL, LONG_WHAT]], 'only the what — whole, nothing cut');
+  assert.deepEqual(linesIn(itemNamed(markup, 'Lantern Deck')), [], 'neither: no line and no label');
+  assert.deepEqual(linesIn(itemNamed(markup, 'Salt Market')), [['notes', LIVE_NOTES_LABEL, 'try again on Friday']], 'a skipped row’s notes');
+  assert.equal(markup.includes('<span class="ts-live-words__name">Reef Steps</span>'), false, 'a row not recorded: no item — its vendor stands among the places picked alone');
+  assert.deepEqual([count(markup, 'data-live-said'), count(markup, 'ts-live-stop__said'), count(markup, `>${LIVE_NOTES_LABEL}<`), count(markup, `>${LIVE_WHAT_LABEL}<`), count(markup, '<article')], [0, 0, 5, 4, 0], 'no said line of the cards’ and no card; five notes and four whats, each under its label — the stay’s too'); // MYWORDS-01 (2026-12-08): [0, 0, 0, 0, 0] for 'How it went' and 'What I got done' until then — DAYS-03 (2026-12-07): four notes lines and three what lines, each under its label, until then
+  assert.match(code(WORDS), /export const LIVE_NOTES_LABEL = TIME_NOTES_LABEL;\nexport const LIVE_WHAT_LABEL = TIME_WHAT_LABEL;/, 'their two labels, the calendar box’s own'); // MYWORDS-01 (2026-12-08): doesNotMatch(code(WORDS), /\bLIVE_NOTES_LABEL\b|\bLIVE_WHAT_LABEL\b/), 'their two labels are gone', until then // DAYS-03 (2026-12-07): ['How it went', 'What I got done'] until then
 });
 
-test('D4 text that looks like markup is drawn nowhere — DAYS-03 (2026-12-07): its card is gone (until then drawn as text — escaped, never parsed); the view sets no HTML', async () => {
+test('D4 text that looks like markup is drawn as text — escaped, never parsed (MYWORDS-01, 2026-12-08; drawn nowhere from DAYS-03, 2026-12-07, its card gone; drawn as text on its card before it); the view and the days set no HTML', async () => {
   const markup = markupOf(await ANSWER);
-  assert.deepEqual(['&lt;b&gt;bold&lt;/b&gt; mint', 'sorted R&amp;amp;D', '<b>bold</b>'].filter((said) => markup.includes(said)), [], 'neither line, escaped or not, and no element made of it'); // DAYS-03 (2026-12-07): both drawn, escaped, on Harbor Tea's card until then
+  assert.deepEqual(['&lt;b&gt;bold&lt;/b&gt; mint', 'sorted R&amp;amp;D', '<b>bold</b>'].map((said) => count(markup, said)), [1, 1, 0], 'each line once, escaped, and no element made of it'); // MYWORDS-01 (2026-12-08): drawn on Harbor Tea's day — none of the three, [], until then // DAYS-03 (2026-12-07): both drawn, escaped, on Harbor Tea's card until then
+  assert.doesNotMatch(code('src/components/trip/LiveStopJournal.tsx'), /dangerouslySetInnerHTML|innerHTML/, 'the days set no HTML'); // MYWORDS-01 (2026-12-08)
   const view = code(VIEW);
   assert.doesNotMatch(view, /dangerouslySetInnerHTML|innerHTML/, 'the view sets no HTML');
   assert.doesNotMatch(view, /row\.notes|row\.what|row\.why|data-live-said/, 'and draws no row’s notes, what or WHY'); // DAYS-03 (2026-12-07): the two said lines, right after the WHY, until then
@@ -140,17 +150,15 @@ test('D4 text that looks like markup is drawn nowhere — DAYS-03 (2026-12-07): 
 
 // ── D5 · A COST ROW ──────────────────────────────────────────────────────────
 
-test('D5 a cost row — the flight in, the stay — whose record holds notes and a what: handed over, and neither string anywhere in the rendered page, its metadata or the home cards', async () => {
+test('D5 a cost row — the flight in, the stay — whose record holds notes and a what: handed over; the stay’s drawn on its day, the flight’s — it lands on no day of the stop — nowhere (MYWORDS-01, 2026-12-08; neither string anywhere in the rendered page until then); in neither the metadata nor the home cards', async () => {
   const answer = await ANSWER;
   const stop = onlyStop(answer);
   const costs = costRows(stop);
   assert.deepEqual(costs.filter((row) => row.notes !== null || row.what !== null).map((row) => [row.kind, row.notes, row.what]), [['Flight', COST_SAID[0], COST_SAID[1]], ['Harbor Hostel', COST_SAID[2], COST_SAID[3]]].sort((a, b) => (a[0] ?? '').localeCompare(b[0] ?? '')), 'handed over');
   for (const said of COST_SAID) assert.ok(!dayRows(stop).some((row) => row.notes === said || row.what === said), `${said}: no day row`);
   const markup = markupOf(answer);
-  for (const said of COST_SAID) {
-    const fragment = said.split(' ')[0];
-    assert.equal(markup.includes(fragment), false, `${fragment}: nowhere in the page`);
-  }
+  assert.deepEqual(COST_SAID.map((said) => count(markup, said)), [0, 0, 1, 1], 'the stay’s two, once each, on its day; the flight in lands on no day of the stop, and its two are nowhere'); // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) — `${said.split(' ')[0]}: nowhere in the page` — until then
+  assert.deepEqual(linesIn(itemNamed(markup, 'Harbor Hostel')), [['why', LIVE_WHY_LABEL, 'a bunk by the harbor wall'], ['notes', LIVE_NOTES_LABEL, COST_SAID[2]], ['what', LIVE_WHAT_LABEL, COST_SAID[3]]], 'the stay: its WHY, its notes and its what, under their labels');
   const metadata = JSON.stringify(liveMetadataWords(stop));
   const cards = JSON.stringify(liveStopCardsOf(answer.stops, {}));
   for (const said of [...COST_SAID, KETTLE_NOTES, WHAT_LINE, 'slow but kind service']) {
@@ -185,14 +193,14 @@ test('D7 the kept answer’s key is live-stops-6 (DAYS-03, 2026-12-07; live-stop
 
 // ── D8 · WHAT DOES NOT READ THEM ─────────────────────────────────────────────
 
-test('D8 the typed page (TripPostView) and the home cards (liveStopCards.ts) never read notes or what; the two labels are typed once each, as the calendar box’s (CAL-EDIT, 2026-12-07 — nowhere from DAYS-03, 2026-12-07, and each once in the words before it)', () => {
+test('D8 the typed page (TripPostView) and the home cards (liveStopCards.ts) never read notes or what; the two labels are typed once each, as the calendar box’s (CAL-EDIT, 2026-12-07 — nowhere from DAYS-03, 2026-12-07, and each once in the words before it), and the words read them under their own names (MYWORDS-01, 2026-12-08)', () => {
   const typed = code(TYPED_PAGE);
   assert.doesNotMatch(typed, /liveStops|liveStopWords|LiveStopRow/, 'the typed page reads nothing of a live stop');
   assert.doesNotMatch(typed, /\bnotes\b/);
   assert.deepEqual([...typed.matchAll(/(\w+)\.what\b/g)].map((m) => m[1]).sort(), ['cost', 'cost', 'line', 'line'], 'its one `what` is its own cost lines’');
   assert.doesNotMatch(code(CARDS), /\bnotes\b|\bwhat\b/, 'the home cards read neither');
   const words = code(WORDS);
-  assert.ok(!words.includes('LIVE_NOTES_LABEL') && !words.includes('LIVE_WHAT_LABEL')); // DAYS-03 (2026-12-07): the two labels left with the row cards — export const LIVE_NOTES_LABEL = 'How it went' and LIVE_WHAT_LABEL = 'What I got done' until then
+  assert.ok(words.includes('export const LIVE_NOTES_LABEL = TIME_NOTES_LABEL;') && words.includes('export const LIVE_WHAT_LABEL = TIME_WHAT_LABEL;') && words.includes("import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from './hub/timeBox';"), 'the words read the box’s two, never typing them'); // MYWORDS-01 (2026-12-08): !words.includes('LIVE_NOTES_LABEL') && !words.includes('LIVE_WHAT_LABEL') until then // DAYS-03 (2026-12-07): the two labels left with the row cards — export const LIVE_NOTES_LABEL = 'How it went' and LIVE_WHAT_LABEL = 'What I got done' until then
   const typedOnce = (text: string): number => {
     let n = 0;
     const walk = (dir: string): void => {
@@ -224,5 +232,5 @@ test('D9 the build law, re-said in place: exactly the twenty-one, in order; the 
   assert.ok(clause.includes('exactly the twenty-one, in order: ${TWENTY_ONE.join'), 'its message says twenty-one');
   assert.ok(clause.includes('a row hands over ${TWENTY_ONE.length} facts and none of id, key, address, match, account, segments, book or location;'));
   assert.doesNotMatch(clause, /NINETEEN|nineteen|'notes', 'id'/, 'no nineteen left, and notes no longer held');
-  assert.match(whole(LAW).split('\n')[732], /twenty-one facts a row \(DAYNOTES-01, Alex, 2026-12-05: nineteen until the record's notes and its what joined, drawn on a day row's card and, since FOCUS-01 \(2026-12-06\), gathered from day rows into the stop's two cards, never for a cost row; the other names stay held back, for privacy\)/); // FOCUS-01 (2026-12-06): the law's words say where the two are drawn now; "drawn on a day row's card alone" until then
+  assert.match(whole(LAW).split('\n')[732], /twenty-one facts a row \(DAYNOTES-01, Alex, 2026-12-05: nineteen until the record's notes and its what joined, drawn on a day row's card and, since FOCUS-01 \(2026-12-06\), gathered from day rows into the stop's two cards, never for a cost row until MYWORDS-01; since MYWORDS-01 \(Alex, 2026-12-08\), every row that holds a record draws them on its day; the other names stay held back, for privacy\)/); // MYWORDS-01 (2026-12-08): every row that holds a record draws them on its day — '… two cards, never for a cost row; the other names …' until then // FOCUS-01 (2026-12-06): the law's words say where the two are drawn now; "drawn on a day row's card alone" until then
 });
