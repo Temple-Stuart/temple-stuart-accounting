@@ -58,7 +58,7 @@ const MIGRATION = `${MIGRATIONS}/${MIGRATION_DIR}/migration.sql`;
 // CAL-02 (Alex, 2026-10-27): the panel's Category (COA) row became ACCOUNT for a routine occurrence and each line prints its own account words (cal02b.test.ts) — the byte-for-byte pin moved from 9680cf7b's 4e448408… to this change's file.
 // LINK-LAW-01 (Alex, 2026-10-28, ruling C): a reversed linked posting wears a tag and the actual's note says how many were left out; each candidate list says how
 // many reversed postings it did not offer — the byte-for-byte pin moved from CAL-02's 333c96a6… to this change's file (linkLaw01.test.ts drives the words).
-const PANEL_SHA256 = '9abda0f9d38a23af8e86a437e450adc82c7678673b845c1ec7c6a9a2482588b2'; // CAL-EDIT (2026-12-07): the panel takes moreFacts and box, and draws its census line only with no box — 423fa7e0de793233eb1da0cf68ed51cebffd7e07500ca1f954f73bf31995c4e7 until then // DAYS-02 (2026-12-07): labelClass exported for the calendar's day card, the file's one change — LINK-LAW-01's f8eb9e968096e40178e61db8488444ac02f13793f61b6428906b67ec4b578e6c until then
+const PANEL_SHA256 = '8d6af740f7e2453227a839db45ee3168cf4f450e333c19dd0282cf5acfdad2a1'; // LINKNEAR-01 (2026-12-08): the panel's load refuses an answer without the window's count and keeps it beside the reversed count, and both its lists say what they left out (linkNear01.test.ts) — 9abda0f9d38a23af8e86a437e450adc82c7678673b845c1ec7c6a9a2482588b2 until then // CAL-EDIT (2026-12-07): the panel takes moreFacts and box, and draws its census line only with no box — 423fa7e0de793233eb1da0cf68ed51cebffd7e07500ca1f954f73bf31995c4e7 until then // DAYS-02 (2026-12-07): labelClass exported for the calendar's day card, the file's one change — LINK-LAW-01's f8eb9e968096e40178e61db8488444ac02f13793f61b6428906b67ec4b578e6c until then
 
 // ── FIXTURES (the Budget's own shapes, as ledger02.test.ts builds them) ─────
 
@@ -217,7 +217,7 @@ test('R2 the one amount rule: amountCentsOf lives in a pure leaf both routes imp
   const links = code(LINKS_ROUTE);
   // LINK-LAW-01 (Alex, 2026-10-28, ruling C): the select is LINKED_POSTING_SELECT — the same lines plus the reversal state (postingAmount.ts) —
   // in the links route, the ledger route and the rules' mapper; the amount rule is unchanged and still the leaf's one copy.
-  assert.match(links, /import \{ LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, reversedRefusalWords \} from '@\/lib\/calendar\/postingAmount';/);
+  assert.match(links, /import \{ LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, nearestPostings, reversedRefusalWords \} from '@\/lib\/calendar\/postingAmount';/); // LINKNEAR-01 (2026-12-08): the candidates' nearest rule comes from the same leaf (nearestPostings) — the import without it until then
   assert.doesNotMatch(links, /function amountCentsOf/, 'no second copy');
   assert.match(links, /const ENTRY_SELECT = \{\n\s*id: true, date: true, description: true,\n\s*\.\.\.LINKED_POSTING_SELECT,\n\} as const;/, 'the same select');
   assert.match(code(LEAF), /export const LINKED_POSTING_SELECT = \{ \.\.\.POSTING_LINES_SELECT, \.\.\.POSTING_STATE_SELECT \} as const;/, 'the lines select, unchanged, inside it');
@@ -300,11 +300,11 @@ test('R4 the picker: one leaf the ledger mounts under the row with the record’
   assert.match(p, /const item = useItemLinks\(kind, id, instant\);/);
   assert.match(p, /useEffect\(\(\) => \{ void openPicker\(near\); \}, \[openPicker, near\]\);/, 'the candidates near the record’s day, on open');
   inOrder(p, ['data-link-picker-no-suggestion>{NO_SUGGESTION_WORDS}', '{LINKED_POSTINGS_WORDS}', 'data-link-picker-linked={l.journalEntryId}', '{postingDateWords(l.date)}', '{l.description}', '{postingAmountWords(l.amountCents)}', 'data-link-picker-unlink={l.journalEntryId}>{UNLINK_WORDS}', '{CANDIDATES_WORDS}', 'data-link-picker-candidate={c.journalEntryId}', '{postingDateWords(c.date)}', '{c.description}', '{postingAmountWords(c.amountCents)}', 'data-link-picker-link={c.journalEntryId}>{LINK_WORDS}', 'data-link-picker-cancel>{PICKER_CANCEL_WORDS}'], 'linked above, each with unlink; then the candidates, each date · description · amount · link');
-  assert.match(p, /item\.candidates\.map\(\(c\) => \(/, 'the candidates as the route answers them — mapped, not sorted');
+  assert.match(p, /item\.candidates\.map\(\(c, i\) => \(/, 'the candidates as the route answers them — mapped, not sorted'); // LINKNEAR-01 (2026-12-08): the map takes the index too — the day's line sits among the postings, before the first on or after the day, and they keep the route's order (linkNear01.test.ts) — `item.candidates.map((c) => (` until then
   assert.match(p, /if \(await item\.link\(c\.journalEntryId, near\)\) onChanged\(\);/, 'a link the route accepted tells the ledger');
   assert.match(p, /if \(await item\.unlink\(l\.journalEntryId, near\)\) onChanged\(\);/);
   // THE ABSENCE: no sort, no best, no closeness, no vendor match, no pre-check, no auto anything, nothing stored.
-  assert.doesNotMatch(p, /\.sort\(|\.toSorted\(|Math\.abs|closest|nearest|\bbest\b|\brank|\bscore|suggest(?!ion>)|confidence|vendor|defaultChecked|checked=|selected=|autoLink|auto-link|localStorage|sessionStorage|document\.cookie|\bfetch\s*\(/, 'nothing chosen for the person');
+  assert.doesNotMatch(p, /\.sort\(|\.toSorted\(|Math\.abs|closest|nearest(?!CandidatesWords\b|>)|\bbest\b|\brank|\bscore|suggest(?!ion>)|confidence|vendor|defaultChecked|checked=|selected=|autoLink|auto-link|localStorage|sessionStorage|document\.cookie|\bfetch\s*\(/, 'nothing chosen for the person'); // LINKNEAR-01 (2026-12-08): "nearest" stays banned but for the count's words (postingAmount.ts nearestCandidatesWords) and the line's hook (data-link-picker-nearest>) — the route keeps the nearest, the picker chooses nothing; `nearest` whole until then
   for (const w of [LINKS_LOADING_WORDS, LINKED_POSTINGS_WORDS, NO_LINKED_POSTINGS_WORDS, CANDIDATES_WORDS, NO_SUGGESTION_WORDS, NO_CANDIDATES_WORDS, NO_READABLE_AMOUNT_WORDS]) {
     assert.doesNotMatch(p, new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `${JSON.stringify(w)} is printed from the rules file, not typed here`);
   }
@@ -344,12 +344,12 @@ test('R4 the hook: useItemLinks(kind, id, instant) is the general form; the thre
   assert.match(h, /const done = await postLink\('routine_line', stepId, instant, journalEntryId\);/);
   assert.match(h, /if \(!done\.ok\) \{ setRefusal\(done\.words\); return; \}\n\s*setPicking\(null\); setCandidates\(null\);\n\s*await reload\(\);/, 'the lines hook’s behaviour after a link, as before');
   // LINK-LAW-01 (Alex, 2026-10-28, ruling C): both hooks also answer how many reversed postings the candidate window left out.
-  assert.match(h, /return \{ byStep, summed, picking, candidates, candidatesReversed, refusal, openPicker, closePicker, link, unlink \};/, 'the lines hook’s answer, plus the reversed count');
-  assert.match(h, /return \{ links, summed, candidates, candidatesReversed, refusal, busy, openPicker, closePicker, link, unlink, reload \};/);
+  assert.match(h, /return \{ byStep, summed, picking, candidates, candidatesReversed, candidatesWindow, refusal, openPicker, closePicker, link, unlink \};/, 'the lines hook’s answer, plus the reversed count'); // LINKNEAR-01 (2026-12-08): and the window's count and days (candidatesWindow) — the answer without it until then
+  assert.match(h, /return \{ links, summed, candidates, candidatesReversed, candidatesWindow, refusal, busy, openPicker, closePicker, link, unlink, reload \};/); // LINKNEAR-01 (2026-12-08): candidatesWindow too — without it until then
   assert.doesNotMatch(h, /\.sort\(|localStorage|sessionStorage/, 'nothing ranked, nothing stored');
   // The drill panel: untouched — the whole file, byte for byte (rejoin is exact: TRAVEL-01).
   assert.equal(sha256(rejoin(code(PANEL), comments(PANEL))), PANEL_SHA256, 'EventDetailPanel.tsx is the file LINK-LAW-01 left');
-  assert.match(code(PANEL), /import \{ CANDIDATES_REVERSED_MISSING_WORDS, REVERSED_TAG_WORDS, useLineLinks \} from '@\/components\/hub\/useLineLinks';/);
+  assert.match(code(PANEL), /import \{ CANDIDATES_REVERSED_MISSING_WORDS, CANDIDATES_WINDOW_MISSING_WORDS, REVERSED_TAG_WORDS, useLineLinks \} from '@\/components\/hub\/useLineLinks';/); // LINKNEAR-01 (2026-12-08): the panel refuses a candidate answer without the window's count by the hook's words too — the import without them until then
 });
 
 // ── R5 · THE AUDIT TRAIL ────────────────────────────────────────────────────
@@ -422,7 +422,7 @@ test('R6 security: no new route; the ledger’s read is scoped by user_id (and t
   const r = code(LINKS_ROUTE);
   inOrder(r, ['async function caller()', 'const email = await getVerifiedEmail();', 'if (!email) return null;', 'return prisma.users.findFirst({'], 'the cookie, then the user');
   const get = r.slice(r.indexOf('export async function GET('), r.indexOf('export async function POST('));
-  inOrder(get, ['const user = await caller();', "{ status: 401 }", 'where: { user_id: user.id, target_kind: t.kind, target_id: t.id, target_instant: t.instant },', 'where: { id: { in: entryIds }, userId: user.id }', 'userId: user.id,', 'date: { gte: from, lte: to },', 'planned_item_links: { none: {} },', "orderBy: { date: 'desc' },", 'take: CANDIDATE_LIMIT,'], 'GET: the links by user_id, the candidates by userId — another user’s posting is never offered');
+  inOrder(get, ['const user = await caller();', "{ status: 401 }", 'where: { user_id: user.id, target_kind: t.kind, target_id: t.id, target_instant: t.instant },', 'where: { id: { in: entryIds }, userId: user.id }', 'userId: user.id,', 'date: { gte: from, lte: to },', 'planned_item_links: { none: {} },', "orderBy: { date: 'desc' },", 'const kept = nearestPostings(offered, anchor, CANDIDATE_LIMIT);', 'where: { userId: user.id, id: { in: kept.map((k) => k.id) } }, select: ENTRY_SELECT'], 'GET: the links by user_id, the candidates by userId — another user’s posting is never offered'); // LINKNEAR-01 (2026-12-08): the window's offered postings by id and date, the CANDIDATE_LIMIT nearest kept, then the kept read again in full — by userId too; `take: CANDIDATE_LIMIT,` until then
   assert.doesNotMatch(r, /status: 403/, 'a cross-user read is the defensive 404');
   // READS-01b (Alex, 2026-11-07): the gate on the route hands user.id to the answer function, whose links read is scoped twice to that parameter.
   const g = code(LEDGER_ROUTE);
@@ -436,12 +436,12 @@ test('R6 security: no new route; the ledger’s read is scoped by user_id (and t
 
 // ── R7 · NOTHING ELSE ───────────────────────────────────────────────────────
 
-test('R7 nothing else: the candidate rule is as LINK-01 left it; no column on operations_stop_records, no link table; the day card and the stop form know nothing of the picker', () => {
+test('R7 nothing else: the candidate rule is as LINK-01 left it — and, LINKNEAR-01 (Alex, 2026-12-08), the CANDIDATE_LIMIT nearest the day, in date order, the window’s count said; no column on operations_stop_records, no link table; the day card and the stop form know nothing of the picker', () => {
   const r = code(LINKS_ROUTE);
   assert.match(r, /const CANDIDATE_DAYS = 45;\nconst CANDIDATE_LIMIT = 100;/);
   assert.match(r, /from\.setUTCDate\(from\.getUTCDate\(\) - CANDIDATE_DAYS\);/);
   assert.match(r, /planned_item_links: \{ none: \{\} \},/);
-  assert.match(r, /orderBy: \{ date: 'desc' \},\n\s*take: CANDIDATE_LIMIT,/);
+  assert.match(r, /select: \{ id: true, date: true \}, orderBy: \{ date: 'desc' \},\n\s*\}\);\n\s*candidatesInWindow = offered\.length; const kept = nearestPostings\(offered, anchor, CANDIDATE_LIMIT\);/); // LINKNEAR-01 (Alex, 2026-12-08): the rule changes here — every offered posting of the window, by id and date, then the CANDIDATE_LIMIT nearest the day, in date order (linkNear01.test.ts); `orderBy: { date: 'desc' },\n take: CANDIDATE_LIMIT,` — the newest — until then
   assert.doesNotMatch(r, /orderBy[\s\S]{0,80}amount/, 'never by amount');
   assert.doesNotMatch(code(MIGRATION), /ALTER TABLE|CREATE TABLE|operations_stop_records|planned_item_links/, 'the migration touches no table');
   for (const f of ['src/components/workbench/operations/day/DayCard.tsx', 'src/components/workbench/operations/stops/StopForm.tsx', 'src/components/workbench/operations/day/dayCard.ts']) {

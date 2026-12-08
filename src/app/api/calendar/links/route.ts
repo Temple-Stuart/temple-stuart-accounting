@@ -6,10 +6,10 @@
  * POST   { kind, id, instant, journalEntryId } → link one posting.
  * DELETE ?journalEntryId=             → unlink it.
  *
- * NOTHING HERE MATCHES ANYTHING. The candidate list is every posting of this
- * user near the item's date, in date order, with no score, no ranking by
- * closeness of amount, and nothing pre-selected. DAY-01 ruled the automatic
- * join unsound; this route does not sneak one back in as a "suggestion".
+ * NOTHING HERE MATCHES ANYTHING. The candidate list is the CANDIDATE_LIMIT postings of this user nearest the item's
+ * date inside the window, in date order, and the answer says how many the window held (LINKNEAR-01, 2026-12-08) —
+ * nearness by the day alone: still no score, no ranking by closeness of amount, and nothing pre-selected. DAY-01 ruled
+ * the automatic join unsound; this route does not sneak one back in as a "suggestion".
  * `transaction_reservation_links` (schema :1473) is the repo's OTHER link
  * table and it DOES carry `confidence` and `matchRationale` — that shape is
  * deliberately not copied here.
@@ -30,8 +30,8 @@
  * instant, journal_entry_id, amountCents }); the migration
  * 20261019230000_ledger_03_planned_item_link_audit adds the two values. The
  * amount rule (amountCentsOf) moved to src/lib/calendar/postingAmount.ts so the
- * ledger route reads a posting's amount by the same rule — one copy. The
- * candidate rule is unchanged: the window, the date order, nothing pre-selected.
+ * ledger route reads a posting's amount by the same rule — one copy. The candidate rule: the window, its CANDIDATE_LIMIT
+ * postings nearest the date in date order, how many it held said (LINKNEAR-01), no score, no amount, nothing pre-selected.
  *
  * LINK-LAW-01 (Alex, 2026-10-28). THIS ROUTE IS THE ONE WRITER of planned_item_links (ruling A — the tool-registry law
  * fails the build on any other create or delete; the routine rekey alone moves an instant). A LINK IS TO A REAL
@@ -60,14 +60,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
-import { LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, reversedRefusalWords } from '@/lib/calendar/postingAmount';
+import { LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, nearestPostings, reversedRefusalWords } from '@/lib/calendar/postingAmount';
 import { OCCURRENCE_ROUTINE_SELECT, occurrenceCheck } from '@/lib/operations/linkOccurrence';
 import { LINKABLE_KINDS, isLinkableKind, requiresInstant, targetOwnerQuery, type LinkableKind, type TargetOwnerQuery } from '@/lib/calendar/linkKeys';
 import { cashExpenseLinkWords, isPaidInCash, voidedExpenseLinkWords } from '@/lib/travel/travelExpense';
 import { stayRowOf } from '@/lib/operations/stay';
 import { stayWords } from '@/lib/operations/stayCosts';
 
-/** How far either side of the item's date a candidate may sit. Not a match — a window. */
+/** How far either side of the item's date a candidate may sit (not a match — a window), and how many of it are offered: the CANDIDATE_LIMIT nearest the date, by the day alone, in date order (LINKNEAR-01, 2026-12-08). */
 const CANDIDATE_DAYS = 45;
 const CANDIDATE_LIMIT = 100;
 
@@ -154,9 +154,9 @@ export async function GET(request: NextRequest) {
     ? await prisma.journal_entries.findMany({ where: { id: { in: entryIds }, userId: user.id }, select: ENTRY_SELECT })
     : [];
 
-  // THE CANDIDATES. Every posting of THIS user inside a window around the item's
-  // date, minus any already linked to something. Date order — not closeness.
-  let candidates: ReturnType<typeof asPosting>[] = [];
+  // THE CANDIDATES. The CANDIDATE_LIMIT postings of THIS user nearest the item's date inside a window around it, minus any
+  // already linked to something — in date order, with how many the window held (LINKNEAR-01). Nearness by day, never amount.
+  let candidates: ReturnType<typeof asPosting>[] = []; let candidatesInWindow = 0;
   // LINK-LAW-01 (ruling C): a reversed posting is never offered; how many the window held is said, never hidden.
   let candidatesReversed = 0;
   if (near) {
@@ -164,7 +164,7 @@ export async function GET(request: NextRequest) {
     if (!Number.isNaN(anchor.getTime())) {
       const from = new Date(anchor); from.setUTCDate(from.getUTCDate() - CANDIDATE_DAYS);
       const to = new Date(anchor); to.setUTCDate(to.getUTCDate() + CANDIDATE_DAYS);
-      const rows = await prisma.journal_entries.findMany({
+      const offered = await prisma.journal_entries.findMany({
         where: {
           userId: user.id,
           date: { gte: from, lte: to },
@@ -174,11 +174,11 @@ export async function GET(request: NextRequest) {
           planned_item_links: { none: {} },
           ...PAYING_POSTING_WHERE,
         },
-        select: ENTRY_SELECT,
-        orderBy: { date: 'desc' },
-        take: CANDIDATE_LIMIT,
+        select: { id: true, date: true }, orderBy: { date: 'desc' },
       });
-      candidates = rows.map(asPosting);
+      candidatesInWindow = offered.length; const kept = nearestPostings(offered, anchor, CANDIDATE_LIMIT);
+      const rows = await prisma.journal_entries.findMany({ where: { userId: user.id, id: { in: kept.map((k) => k.id) } }, select: ENTRY_SELECT });
+      candidates = kept.map((k) => { const e = rows.find((r) => r.id === k.id); if (!e) throw new Error(`links GET: the candidate ${k.id} was in its window and could not be read again`); return asPosting(e); });
       candidatesReversed = await prisma.journal_entries.count({
         where: { userId: user.id, date: { gte: from, lte: to }, planned_item_links: { none: {} }, ...REVERSED_POSTING_WHERE },
       });
@@ -195,7 +195,7 @@ export async function GET(request: NextRequest) {
       return { ...posting, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by };
     }),
     candidates,
-    candidatesReversed,
+    candidatesReversed, candidatesInWindow,
     candidateWindowDays: CANDIDATE_DAYS,
   });
 }

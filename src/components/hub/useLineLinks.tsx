@@ -41,15 +41,15 @@ export const CANDIDATES_REVERSED_MISSING_WORDS = 'The candidates came back witho
 export const REVERSED_TAG_WORDS = 'reversed';
 
 /** GET the item's links and, with `near`, its candidates — the route's words on refusal. */
-async function readLinks(kind: LinkableKind, id: string, instant: string | null, near?: string): Promise<Outcome<{ links: LineLink[]; candidates: LinkedPosting[] | null; candidatesReversed: number | null }>> {
+async function readLinks(kind: LinkableKind, id: string, instant: string | null, near?: string): Promise<Outcome<{ links: LineLink[]; candidates: LinkedPosting[] | null; candidatesReversed: number | null; candidatesWindow: { inWindow: number; days: number } | null }>> {
   const q = new URLSearchParams({ kind, id });
   if (instant) q.set('instant', instant);
   if (near) q.set('near', near);
   const res = await fetch(`/api/calendar/links?${q.toString()}`);
   const data = await res.json().catch(() => null);
   if (!res.ok) return { ok: false, words: data?.error ?? `Links could not be read (HTTP ${res.status}).` };
-  if (near && typeof data.candidatesReversed !== 'number') return { ok: false, words: CANDIDATES_REVERSED_MISSING_WORDS };
-  return { ok: true, value: { links: data.links ?? [], candidates: near ? (data.candidates ?? []) : null, candidatesReversed: near ? data.candidatesReversed : null } };
+  if (near && typeof data.candidatesReversed !== 'number') return { ok: false, words: CANDIDATES_REVERSED_MISSING_WORDS }; if (near && (typeof data.candidatesInWindow !== 'number' || typeof data.candidateWindowDays !== 'number')) return { ok: false, words: CANDIDATES_WINDOW_MISSING_WORDS };
+  return { ok: true, value: { links: data.links ?? [], candidates: near ? (data.candidates ?? []) : null, candidatesReversed: near ? data.candidatesReversed : null, candidatesWindow: near ? { inWindow: data.candidatesInWindow, days: data.candidateWindowDays } : null } };
 }
 /** POST one link. */
 async function postLink(kind: LinkableKind, id: string, instant: string | null, journalEntryId: string): Promise<Outcome<null>> {
@@ -73,7 +73,7 @@ export function useLineLinks(stepIds: readonly string[], instant: string | null)
   const [byStep, setByStep] = useState<Map<string, LineState>>(new Map());
   const [picking, setPicking] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<LinkedPosting[] | null>(null);
-  const [candidatesReversed, setCandidatesReversed] = useState<number | null>(null);
+  const [candidatesReversed, setCandidatesReversed] = useState<number | null>(null); const [candidatesWindow, setCandidatesWindow] = useState<{ inWindow: number; days: number } | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const key = stepIds.join('|');
 
@@ -81,7 +81,7 @@ export function useLineLinks(stepIds: readonly string[], instant: string | null)
     if (!instant) return null;
     const read = await readLinks('routine_line', stepId, instant, near);
     if (!read.ok) { setRefusal(read.words); return null; }
-    if (near) { setCandidates(read.value.candidates ?? []); setCandidatesReversed(read.value.candidatesReversed); }
+    if (near) { setCandidates(read.value.candidates ?? []); setCandidatesReversed(read.value.candidatesReversed); setCandidatesWindow(read.value.candidatesWindow); }
     return read.value.links;
   }, [instant]);
 
@@ -124,7 +124,7 @@ export function useLineLinks(stepIds: readonly string[], instant: string | null)
   // so an unreadable amount on any line is named in the occurrence's own line.
   const summed = useMemo(() => sumLinks([...byStep.values()].flatMap((l) => l.links)), [byStep]);
 
-  return { byStep, summed, picking, candidates, candidatesReversed, refusal, openPicker, closePicker, link, unlink };
+  return { byStep, summed, picking, candidates, candidatesReversed, candidatesWindow, refusal, openPicker, closePicker, link, unlink };
 }
 
 /**
@@ -138,7 +138,7 @@ export function useLineLinks(stepIds: readonly string[], instant: string | null)
 export function useItemLinks(kind: LinkableKind, id: string, instant: string | null) {
   const [links, setLinks] = useState<LineLink[] | null>(null);
   const [candidates, setCandidates] = useState<LinkedPosting[] | null>(null);
-  const [candidatesReversed, setCandidatesReversed] = useState<number | null>(null);
+  const [candidatesReversed, setCandidatesReversed] = useState<number | null>(null); const [candidatesWindow, setCandidatesWindow] = useState<{ inWindow: number; days: number } | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -146,7 +146,7 @@ export function useItemLinks(kind: LinkableKind, id: string, instant: string | n
     const read = await readLinks(kind, id, instant, near);
     if (!read.ok) { setRefusal(read.words); return; }
     setLinks(read.value.links);
-    if (near) { setCandidates(read.value.candidates ?? []); setCandidatesReversed(read.value.candidatesReversed); }
+    if (near) { setCandidates(read.value.candidates ?? []); setCandidatesReversed(read.value.candidatesReversed); setCandidatesWindow(read.value.candidatesWindow); }
   }, [kind, id, instant]);
 
   useEffect(() => { void reload(); }, [reload]);
@@ -176,5 +176,8 @@ export function useItemLinks(kind: LinkableKind, id: string, instant: string | n
 
   const summed = useMemo(() => sumLinks(links ?? []), [links]);
 
-  return { links, summed, candidates, candidatesReversed, refusal, busy, openPicker, closePicker, link, unlink, reload };
+  return { links, summed, candidates, candidatesReversed, candidatesWindow, refusal, busy, openPicker, closePicker, link, unlink, reload };
 }
+
+/** LINKNEAR-01 (2026-12-08): the words a candidate answer without the count of postings its window held, or the window's days, is refused with — never read as none. */
+export const CANDIDATES_WINDOW_MISSING_WORDS = 'The candidates came back without the count of postings in their window — the list is not shown.';

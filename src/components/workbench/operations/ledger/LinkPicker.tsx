@@ -6,11 +6,18 @@
  * occurrence_at) as the links route keys a routine occurrence or a line, and
  * `near` the record's day. It prints the postings already linked, each with
  * "unlink", and the CANDIDATES AS THE ROUTE ANSWERS THEM — this user's postings
- * within the route's window, in date order, not already linked to any item —
- * each a row of date · description · amount with one "link". Nothing is
- * pre-selected, nothing ranked, no amount closeness, no vendor match: the
- * drill panel's own sentence says so above the list. Every word is
- * src/lib/operations/ledger.ts's.
+ * nearest the record's day within the route's window, at most the route's limit,
+ * in date order, not already linked to any item (LINKNEAR-01, 2026-12-08) — each
+ * a row of date · description · amount with one "link". A line marks the day:
+ * before the first posting on or after it, after the last when none is, and the
+ * list opens with that line at its top; when the window held more than the list
+ * shows, the line under the heading says how many. Nothing is pre-selected,
+ * nothing ranked, no amount closeness, no vendor match — the postings keep the
+ * route's order, never sorted here — and the drill panel's own sentence says so
+ * above the list. Every word is src/lib/operations/ledger.ts's, or the posting
+ * leaf's (src/lib/calendar/postingAmount.ts). LINKNEAR-01 too: the leaf sits at a
+ * readable width, held at the sheet's left edge while the sheet scrolls sideways
+ * — the ledger mounts it in one cell across every column.
  *
  * The requests are useItemLinks' (hub/useLineLinks.tsx — the three LINK-01
  * requests, shared with the drill panel's lines); after a link or an unlink the
@@ -24,9 +31,9 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { REVERSED_TAG_WORDS, useItemLinks } from '@/components/hub/useLineLinks';
-import { reversedCandidatesWords } from '@/lib/calendar/postingAmount';
+import { candidateDayWords, nearestCandidatesWords, reversedCandidatesWords } from '@/lib/calendar/postingAmount';
 import type { LinkableKind } from '@/lib/calendar/linkKeys';
 import {
   CANDIDATES_WORDS, LINKED_POSTINGS_WORDS, LINKS_LOADING_WORDS, LINK_WORDS, NO_CANDIDATES_WORDS, NO_LINKED_POSTINGS_WORDS, NO_SUGGESTION_WORDS, PICKER_CANCEL_WORDS, UNLINK_WORDS,
@@ -52,9 +59,15 @@ export default function LinkPicker({ kind, id, instant, near, onChanged, onClose
   const item = useItemLinks(kind, id, instant);
   const { openPicker } = item;
   useEffect(() => { void openPicker(near); }, [openPicker, near]);
+  // LINKNEAR-01 (2026-12-08): the day's line sits before the first posting on or after the day — after the last when none
+  // is — and when the candidates arrive the list opens with it at its top (the list is `relative`: the line's offsetTop is the list's).
+  const dayLine = useRef<HTMLLIElement>(null);
+  useEffect(() => { const line = dayLine.current; if (line !== null && line.parentElement !== null) line.parentElement.scrollTop = line.offsetTop; }, [item.candidates]);
+  const dayAt = item.candidates?.findIndex((c) => c.date >= near);
+  const day = <li ref={dayLine} className="border-t border-brand-purple pt-0.5 font-mono text-brand-purple" data-link-picker-day>{candidateDayWords(near)}</li>;
 
   return (
-    <div className="space-y-2 rounded border border-border bg-white p-2 text-xs" data-link-picker={`${kind}:${id}:${instant === null ? '' : instant}`}>
+    <div className="sticky left-0 max-w-3xl space-y-2 rounded border border-border bg-white p-2 text-xs" data-link-picker={`${kind}:${id}:${instant === null ? '' : instant}`}>
       <p className="text-text-faint" data-link-picker-no-suggestion>{NO_SUGGESTION_WORDS}</p>
       {item.refusal !== null && <p className="text-brand-red" data-link-picker-refusal>{item.refusal}</p>}
       <p className={head}>{LINKED_POSTINGS_WORDS}</p>
@@ -74,18 +87,24 @@ export default function LinkPicker({ kind, id, instant, near, onChanged, onClose
         </ul>
       )}
       <p className={head}>{CANDIDATES_WORDS}</p>
+      {/* LINKNEAR-01 (2026-12-08): the list holds the postings nearest the day — when the window held more, how many, said. */}
+      {item.candidates !== null && item.candidatesWindow !== null && item.candidatesWindow.inWindow > item.candidates.length && <p className="text-text-muted" data-link-picker-nearest>{nearestCandidatesWords(item.candidates.length, item.candidatesWindow.inWindow, near, item.candidatesWindow.days)}</p>}
       {item.candidates === null && item.refusal === null && <p className="text-text-muted" data-link-picker-loading-candidates>{LINKS_LOADING_WORDS}</p>}
       {item.candidates !== null && item.candidates.length === 0 && <p className="text-text-muted" data-link-picker-no-candidates>{NO_CANDIDATES_WORDS}</p>}
       {item.candidates !== null && item.candidates.length > 0 && (
-        <ul className="max-h-56 space-y-0.5 overflow-y-auto">
-          {item.candidates.map((c) => (
-            <li key={c.journalEntryId} className="flex items-center gap-2" data-link-picker-candidate={c.journalEntryId}>
-              <span className="font-mono text-text-muted">{postingDateWords(c.date)}</span>
-              <span className="min-w-0 flex-1 truncate">{c.description}</span>
-              <span className="font-mono tabular-nums">{postingAmountWords(c.amountCents)}</span>
-              <button type="button" className={chip} disabled={item.busy} onClick={async () => { if (await item.link(c.journalEntryId, near)) onChanged(); }} data-link-picker-link={c.journalEntryId}>{LINK_WORDS}</button>
-            </li>
+        <ul className="relative max-h-56 space-y-0.5 overflow-y-auto">
+          {item.candidates.map((c, i) => (
+            <Fragment key={c.journalEntryId}>
+              {i === dayAt && day}
+              <li className="flex items-center gap-2" data-link-picker-candidate={c.journalEntryId}>
+                <span className="font-mono text-text-muted">{postingDateWords(c.date)}</span>
+                <span className="min-w-0 flex-1 truncate">{c.description}</span>
+                <span className="font-mono tabular-nums">{postingAmountWords(c.amountCents)}</span>
+                <button type="button" className={chip} disabled={item.busy} onClick={async () => { if (await item.link(c.journalEntryId, near)) onChanged(); }} data-link-picker-link={c.journalEntryId}>{LINK_WORDS}</button>
+              </li>
+            </Fragment>
           ))}
+          {dayAt === -1 && day}
         </ul>
       )}
       {/* LINK-LAW-01 (ruling C): the reversed postings in the window are not offered — how many, said. */}

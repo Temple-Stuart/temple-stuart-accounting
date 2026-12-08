@@ -272,7 +272,8 @@ test('C the three MATCH routes read the reversal state; the links GET marks each
     'planned_item_links: { none: {} },',
     '...PAYING_POSTING_WHERE,',
     "orderBy: { date: 'desc' },",
-    'candidates = rows.map(asPosting);',
+    'candidates = kept.map((k) => { const e = rows.find((r) => r.id === k.id);', // LINKNEAR-01 (2026-12-08): the candidates are the kept ones, in nearestPostings' order, each read again in full — `candidates = rows.map(asPosting);` until then
+    'return asPosting(e); });',
     'candidatesReversed = await prisma.journal_entries.count({',
     'where: { userId: user.id, date: { gte: from, lte: to }, planned_item_links: { none: {} }, ...REVERSED_POSTING_WHERE },',
     'candidatesReversed,',
