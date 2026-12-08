@@ -137,23 +137,23 @@ test('W1 the words, word for word — the day by the one date module', () => {
 test('R1 the GET: the window’s offered postings by id and date (the same where, date order, no take), how many, the nearest CANDIDATE_LIMIT kept, then the kept read again in full — both reads scoped by the caller’s userId', () => {
   const route = code(ROUTE);
   const get = bodyOf(route, 'GET');
-  const offered = get.slice(get.indexOf('const offered = await prisma.journal_entries.findMany({'), get.indexOf('candidatesInWindow = offered.length;'));
+  const offered = get.slice(get.indexOf('const offered = await prisma.journal_entries.findMany({'), get.indexOf('const open = offered.filter(')); // SPLIT-04 (2026-12-09): the open postings are kept before the count (split04.test.ts); `get.indexOf('candidatesInWindow = offered.length;')` until then
   assert.ok(offered.startsWith('const offered = await prisma.journal_entries.findMany({'), 'the offered read is there, before the count');
-  assert.match(offered, /where: \{\s*userId: user\.id,\s*date: \{ gte: from, lte: to \},\s*planned_item_links: \{ none: \{\} \},\s*\.\.\.PAYING_POSTING_WHERE,\s*\},/, 'its where, as before: the caller, the window, not linked, paying');
-  assert.match(offered, /select: \{ id: true, date: true \}, orderBy: \{ date: 'desc' \},\s*\}\);/, 'id and date, in date order');
-  assert.doesNotMatch(offered, /\btake\b|\bskip\b|ENTRY_SELECT|ledger_entries/, 'no take — every offered posting of the window — and nothing but id and date');
-  assert.match(get, /let candidates: ReturnType<typeof asPosting>\[\] = \[\]; let candidatesInWindow = 0;/, 'no window, no count: 0');
+  assert.match(offered, /where: \{\s*userId: user\.id,\s*date: \{ gte: from, lte: to \},\s*planned_item_links: shares === null \? \{ none: \{\} \} : \{ none: \{ OR: \[\{ share_cents: null \}, \{ target_kind: t\.kind, target_id: t\.id, target_instant: t\.instant \}\] \} \},\s*\.\.\.PAYING_POSTING_WHERE,\s*\},/, 'its where: the caller, the window, not linked — or, asked by a Time row’s list, held by shares on other rows alone — paying'); // SPLIT-04 (2026-12-09): both arms of :174 (split04.test.ts); `planned_item_links: { none: {} },` and 'its where, as before: the caller, the window, not linked, paying' until then
+  assert.match(offered, /select: \{ id: true, date: true, \.\.\.LINKED_POSTING_SELECT, planned_item_links: \{ where: \{ user_id: user\.id \}, select: \{ target_kind: true, target_id: true, target_instant: true, share_cents: true \} \} \}, orderBy: \{ date: 'desc' \},\s*\}\);/, 'id and date, its lines and the links it holds — the caller’s — in date order'); // SPLIT-04 (2026-12-09): the posting's lines and its links, for what is left of it (split04.test.ts); `select: { id: true, date: true }, orderBy` and 'id and date, in date order' until then
+  assert.doesNotMatch(offered, /\btake\b|\bskip\b|ENTRY_SELECT/, 'no take — every offered posting of the window — and never the full entry'); // SPLIT-04 (2026-12-09): the offered read holds the posting's lines now (LINKED_POSTING_SELECT, split04.test.ts); `|ledger_entries` and 'and nothing but id and date' until then
+  assert.match(get, /let candidates: \(ReturnType<typeof asPosting> & \{ shares: HeldShare\[\] \}\)\[\] = \[\]; let candidatesInWindow = 0;/, 'no window, no count: 0'); // SPLIT-04 (2026-12-09): each candidate with its shares (split04.test.ts); `ReturnType<typeof asPosting>[]` until then
   inOrder(get, [
     'const user = await caller();',
     '{ status: 401 }',
     'const offered = await prisma.journal_entries.findMany({',
     'userId: user.id,',
     "orderBy: { date: 'desc' },",
-    'candidatesInWindow = offered.length;',
-    'const kept = nearestPostings(offered, anchor, CANDIDATE_LIMIT);',
+    'const open = offered.filter((o) => openToShare(o, o.planned_item_links)); candidatesInWindow = open.length;', // SPLIT-04 (2026-12-09): the open ones counted — a posting with nothing left is not (split04.test.ts); 'candidatesInWindow = offered.length;' until then
+    'const kept = nearestPostings(open, anchor, CANDIDATE_LIMIT);', // SPLIT-04 (2026-12-09): the nearest kept from the open ones (split04.test.ts); 'nearestPostings(offered,' until then
     'const rows = await prisma.journal_entries.findMany({ where: { userId: user.id, id: { in: kept.map((k) => k.id) } }, select: ENTRY_SELECT });',
     'candidates = kept.map((k) => { const e = rows.find((r) => r.id === k.id);',
-    'return asPosting(e); });',
+    'return { ...asPosting(e), shares: heldSharesOf(k.planned_item_links) }; });', // SPLIT-04 (2026-12-09): each candidate with the shares its posting holds (split04.test.ts); 'return asPosting(e); });' until then
     'candidatesReversed = await prisma.journal_entries.count({',
     'where: { userId: user.id, date: { gte: from, lte: to }, planned_item_links: { none: {} }, ...REVERSED_POSTING_WHERE },',
     'candidates,',

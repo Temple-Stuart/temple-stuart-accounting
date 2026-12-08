@@ -347,7 +347,7 @@ test('P1 the POST: the share read with the body, then ownership, the posting, re
   assert.doesNotMatch(code(ROUTE), /findUnique\(\{ where: \{ journal_entry_id/, 'no read of a link as if a posting held one');
   assert.doesNotMatch(code(ROUTE), /ALLOC-01|at most one item/, 'LINK-01’s words gave way to the leaf’s');
   assert.equal(count(post, 'planned_item_links.create('), 1, 'one create');
-  assert.match(code(ROUTE), /^import \{ stayRowOf \} from '@\/lib\/operations\/stay'; import \{ LINK_CHANGED_WORDS, isLinkRace, linkRefusalOf, readShareCents, sharedUnlinkWords \} from '@\/lib\/calendar\/linkShares';$/m, ':67 joined');
+  assert.match(code(ROUTE), /^import \{ stayRowOf \} from '@\/lib\/operations\/stay'; import \{ LINK_CHANGED_WORDS, SHARES_ASK_WORDS, SHARE_KINDS, heldSharesOf, isLinkRace, linkRefusalOf, openToShare, readShareCents, sharedUnlinkWords, type HeldShare \} from '@\/lib\/calendar\/linkShares';$/m, ':67 joined'); // SPLIT-04 (2026-12-09): and the GET's shares names — SHARES_ASK_WORDS, SHARE_KINDS, heldSharesOf, openToShare, HeldShare (split04.test.ts); without them until then
 });
 
 test('P2 the DELETE: one row’s share at a time — the item by kind, id and instant; the posting alone while it holds one link; never more than one link goes', () => {
@@ -380,7 +380,7 @@ test('P2 the DELETE: one row’s share at a time — the item by kind, id and in
 test('P3 the GET: each link’s amount by the one rule and the whole a share is of; the candidates as they were — a posting with any link is not offered', () => {
   const get = bodyOf(code(ROUTE), 'GET');
   assert.equal(linesOf(ROUTE)[194].slice(0, linesOf(ROUTE)[194].indexOf(' // SPLIT-01')), '      return { ...posting, amountCents: e ? linkAmountCentsOf({ share_cents: l.share_cents, journal_entry: e }) : null, shareOfCents: e ? linkShareOfCents({ share_cents: l.share_cents, journal_entry: e }) : null, linkedAt: l.linked_at.toISOString(), linkedBy: l.linked_by };', ':195, in place'); // SPLIT-03 (2026-12-08): the whole a share is of by the one rule, linkShareOfCents — `e && l.share_cents !== null ? amountCentsOf(e) : null` until then
-  assert.match(get, /planned_item_links: \{ none: \{\} \},\n\s*\.\.\.PAYING_POSTING_WHERE,/, 'still not offered while it holds any link');
+  assert.match(get, /planned_item_links: shares === null \? \{ none: \{\} \} : \{ none: \{ OR: \[\{ share_cents: null \}, \{ target_kind: t\.kind, target_id: t\.id, target_instant: t\.instant \}\] \} \},\n\s*\.\.\.PAYING_POSTING_WHERE,/, 'not asked: still not offered while it holds any link; asked by a Time row’s list: held by shares on other rows alone'); // SPLIT-04 (2026-12-09): both arms of :174 (split04.test.ts); `planned_item_links: { none: {} },` and 'still not offered while it holds any link' until then
   assert.match(code(ROUTE), /^import \{ LINKED_POSTING_SELECT, PAYING_POSTING_WHERE, REVERSED_POSTING_WHERE, amountCentsOf, isReversedPosting, linkAmountCentsOf, linkShareOfCents, nearestPostings, reversedRefusalWords \} from '@\/lib\/calendar\/postingAmount';$/m, ':63'); // SPLIT-03 (2026-12-08): and linkShareOfCents, joining :63 — without it until then
   assert.equal(linesOf(ROUTE)[187], '  return NextResponse.json({', ':188 the answer, unmoved');
 });

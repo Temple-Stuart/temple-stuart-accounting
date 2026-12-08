@@ -269,11 +269,11 @@ test('C the three MATCH routes read the reversal state; the links GET marks each
   }
   const get = bodyOf(code(LINK_ROUTE), 'GET');
   inOrder(get, [
-    'planned_item_links: { none: {} },',
+    'planned_item_links: shares === null ? { none: {} } : { none: { OR: [{ share_cents: null }, { target_kind: t.kind, target_id: t.id, target_instant: t.instant }] } },', // SPLIT-04 (2026-12-09): both arms — a Time row's list that asks (shares=1) is offered a posting held by shares with something left too, never one linked whole (split04.test.ts); 'planned_item_links: { none: {} },' until then
     '...PAYING_POSTING_WHERE,',
     "orderBy: { date: 'desc' },",
     'candidates = kept.map((k) => { const e = rows.find((r) => r.id === k.id);', // LINKNEAR-01 (2026-12-08): the candidates are the kept ones, in nearestPostings' order, each read again in full — `candidates = rows.map(asPosting);` until then
-    'return asPosting(e); });',
+    'return { ...asPosting(e), shares: heldSharesOf(k.planned_item_links) }; });', // SPLIT-04 (2026-12-09): each candidate with the shares its posting holds (split04.test.ts); 'return asPosting(e); });' until then
     'candidatesReversed = await prisma.journal_entries.count({',
     'where: { userId: user.id, date: { gte: from, lte: to }, planned_item_links: { none: {} }, ...REVERSED_POSTING_WHERE },',
     'candidatesReversed,',

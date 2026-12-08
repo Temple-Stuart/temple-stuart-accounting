@@ -34,18 +34,22 @@
  * paid for and types each share — nothing is ticked for them. A save the box finished closes it, reads this item's links again and
  * tells the ledger; a save refused after some shares were saved says so here, under the refusal line. A linked share says, beside
  * its amount, the charge it is a share of; its "unlink" takes this row's share alone (the hook's DELETE names the row).
+ *
+ * SPLIT-04 (Alex, 2026-12-09): the time sheet's list alone asks for shares (useItemLinks' fourth argument), and then a charge held by shares
+ * on other rows with something left comes back: its amount, then what is left of it (ledger.ts leftToSplitWords), and "split" without
+ * "link" — a posting is linked whole or shared, never both — its box handed the shares the charge holds.
  */
 
 'use client';
 
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { REVERSED_TAG_WORDS, useItemLinks } from '@/components/hub/useLineLinks';
+import { REVERSED_TAG_WORDS, useItemLinks, type CandidatePosting } from '@/components/hub/useLineLinks';
 import { candidateDayWords, nearestCandidatesWords, reversedCandidatesWords } from '@/lib/calendar/postingAmount';
 import type { LinkableKind } from '@/lib/calendar/linkKeys';
 import {
   CANDIDATES_WORDS, LINKED_POSTINGS_WORDS, LINKS_LOADING_WORDS, LINK_WORDS, NO_CANDIDATES_WORDS, NO_LINKED_POSTINGS_WORDS, NO_SUGGESTION_WORDS, PICKER_CANCEL_WORDS, UNLINK_WORDS,
   postingAmountWords, postingDateWords,
-  SPLIT_WORDS, splitChargeWords, splitOfWords, type SplitRow, // SPLIT-02 (2026-12-08): the split chip, its box's charge line, a linked share's words, the rows the box lists
+  SPLIT_WORDS, leftToSplitWords, splitChargeWords, splitLeftCents, splitOfWords, type SplitRow, // SPLIT-02 (2026-12-08): the split chip, its box's charge line, a linked share's words, the rows the box lists · SPLIT-04 (2026-12-09): what is left of a shared candidate
 } from '@/lib/operations/ledger';
 import SplitBox from './SplitBox';
 
@@ -66,9 +70,11 @@ interface Props {
 const chip = 'px-2 py-0.5 border border-border rounded hover:bg-bg-row text-xs disabled:opacity-50';
 const splitOpen = 'px-2 py-0.5 border border-brand-purple rounded bg-brand-purple text-xs text-white disabled:opacity-50';
 const head = 'text-text-faint uppercase tracking-wide';
+/** SPLIT-04 (2026-12-09): a shared candidate's whole — always read, as SPLIT-01's trigger shares a posting with one debit line alone; else thrown by name. */
+const sharedWholeOf = (c: CandidatePosting): number => { if (c.amountCents === null) throw new Error(`LinkPicker: the shared candidate ${c.journalEntryId} has no amount that reads — SPLIT-01's trigger shares a posting with one debit line alone`); return c.amountCents; };
 
 export default function LinkPicker({ kind, id, instant, near, onChanged, onClose, splitRows }: Props) {
-  const item = useItemLinks(kind, id, instant);
+  const item = useItemLinks(kind, id, instant, splitRows !== undefined);
   const { openPicker } = item;
   useEffect(() => { void openPicker(near); }, [openPicker, near]);
   // LINKNEAR-01 (2026-12-08): the day's line sits before the first posting on or after the day — after the last when none
@@ -118,7 +124,8 @@ export default function LinkPicker({ kind, id, instant, near, onChanged, onClose
                 <span className="font-mono text-text-muted">{postingDateWords(c.date)}</span>
                 <span className="min-w-0 flex-1 truncate">{c.description}</span>
                 <span className="font-mono tabular-nums">{postingAmountWords(c.amountCents)}</span>
-                <button type="button" className={chip} disabled={item.busy} onClick={async () => { if (await item.link(c.journalEntryId, near)) onChanged(); }} data-link-picker-link={c.journalEntryId}>{LINK_WORDS}</button>
+                {c.shares.length > 0 && <span className="text-brand-purple" data-link-picker-left={c.journalEntryId}>{leftToSplitWords(splitLeftCents(sharedWholeOf(c), c.shares))}</span>}
+                {c.shares.length === 0 && <button type="button" className={chip} disabled={item.busy} onClick={async () => { if (await item.link(c.journalEntryId, near)) onChanged(); }} data-link-picker-link={c.journalEntryId}>{LINK_WORDS}</button>}
                 {splitRows !== undefined && c.amountCents !== null && <button type="button" className={splitting === c.journalEntryId ? splitOpen : chip} aria-pressed={splitting === c.journalEntryId} disabled={item.busy} onClick={() => { setSaid(null); setSplitting(splitting === c.journalEntryId ? null : c.journalEntryId); }} data-link-picker-split={c.journalEntryId}>{SPLIT_WORDS}</button>}
               </li>
             </Fragment>
@@ -128,7 +135,7 @@ export default function LinkPicker({ kind, id, instant, near, onChanged, onClose
       )}
       {/* SPLIT-02 (2026-12-08): the open charge's box, under the list, while that charge is still among the candidates. */}
       {splitRows !== undefined && splitCharge !== undefined && splitCharge.amountCents !== null && (
-        <SplitBox key={splitCharge.journalEntryId} journalEntryId={splitCharge.journalEntryId} amountCents={splitCharge.amountCents} charge={splitChargeWords(postingDateWords(splitCharge.date), splitCharge.description)} rows={splitRows}
+        <SplitBox key={splitCharge.journalEntryId} journalEntryId={splitCharge.journalEntryId} amountCents={splitCharge.amountCents} charge={splitChargeWords(postingDateWords(splitCharge.date), splitCharge.description)} rows={splitRows} held={splitCharge.shares}
           onCancel={() => setSplitting(null)}
           onSaved={async (words) => { setSplitting(null); setSaid(words); await item.reload(near); onChanged(); }} />
       )}
