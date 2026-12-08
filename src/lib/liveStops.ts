@@ -586,3 +586,36 @@ export function liveStopsOf(sheet: readonly LedgerSheetRow[], typedStops: readon
 
   return { stops, refused, unplaced, readAt: at.readAt };
 }
+
+// ── A DAY'S ITEMS ───────────────────────────────────────────────────────────────────────────────────────────────
+
+/** DAYCOST-01 (2026-12-07): a thing that happens on a day of a stop — a day row (its cost null) or a cost row with its cost — and its clock. */
+export interface LiveDayItem {
+  row: LiveStopRow;
+  cost: LiveStopCost | null;
+  clock: string | null;
+}
+
+/** Two clocks as text ('HH:MM'): no clock first — a start that is a word (an all-day line's) after every clock, as its text sorts. */
+const clockText = (a: string | null, b: string | null): number => (a === b ? 0 : a === null ? -1 : b === null ? 1 : a < b ? -1 : 1);
+
+/**
+ * DAYCOST-01 (2026-12-07): A DAY'S ITEMS — what happens on a day of the stop. The day's own rows (day.rows), each its cost null and its
+ * clock its start; then the stop's cost rows (stop.costs) that happen on that day, each on ONE day alone: a flight on the day it lands
+ * (its endDay), its clock its end; a stay, ground transport and any other on the day it starts (its day), its clock its start. A cost
+ * row whose day is no day of the stop is on none. In clock order, as text — no clock first; on equal clocks a cost row before a day
+ * row; else each in its own order (stop.costs', day.rows'). Pure, and asked at render like livePartOf: the reader and the loader never
+ * call it, so a stop's answer does not change. The page's chips (src/components/trip/LiveStopView.tsx) and the days' entries
+ * (src/lib/stopDays.ts daysEntriesOf) read it.
+ */
+export function liveDayItemsOf(stop: Pick<LiveStop, 'costs'>, day: LiveStopDay): LiveDayItem[] {
+  const own: LiveDayItem[] = day.rows.map((row) => ({ row, cost: null, clock: row.start }));
+  const costs: LiveDayItem[] = stop.costs
+    .filter((cost) => (cost.role === 'flight' ? cost.row.endDay : cost.row.day) === day.date)
+    .map((cost) => ({ row: cost.row, cost, clock: cost.role === 'flight' ? cost.row.end : cost.row.start }));
+  const costFirst = (item: LiveDayItem): number => (item.cost === null ? 1 : 0);
+  return [...own, ...costs]
+    .map((item, at) => ({ item, at }))
+    .sort((a, b) => clockText(a.item.clock, b.item.clock) || costFirst(a.item) - costFirst(b.item) || a.at - b.at)
+    .map(({ item }) => item);
+}

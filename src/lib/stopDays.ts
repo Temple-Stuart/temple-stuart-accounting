@@ -1,15 +1,19 @@
 /**
  * DAYS-01 (Alex, 2026-12-07) — A LIVE STOP'S DAYS IN ITS OWNER'S VOICE: THE ENTRIES, THE ASK, THE PROMPT AND THE READERS.
  *
- * One paragraph a day and a title a week. A day is written for when it holds an ENTRY: a day row of the stop (its days'
- * rows, never a cost row) that holds a record, marked went or skipped (src/lib/liveStops.ts liveRowFilled). Claude writes
- * the paragraphs and the titles from those entries when the owner asks (src/app/api/operations/stop-days/route.ts); what
- * comes back is kept as a draft, and only what he publishes is published.
+ * One paragraph a day and a title a week. A day is written for when it holds an ENTRY: a row of the stop that holds a record,
+ * marked went or skipped (src/lib/liveStops.ts liveRowFilled) — a day row on its day, or (DAYCOST-01, 2026-12-07) a cost row on
+ * the one day it happens (liveDayItemsOf: a flight on the day it lands, any other on the day it starts); its days' rows alone,
+ * never a cost row, until then. Claude writes the paragraphs and the titles from those entries when the owner asks
+ * (src/app/api/operations/stop-days/route.ts); what comes back is kept as a draft, and only what he publishes is published.
  *
- *   daysEntriesOf(stop)                  every day that holds an entry, in day order, each with its entries in the order
- *                                        the page draws its rows. An entry is its day, its when (dayLabel, the row's
- *                                        when-line, its vendor when it has one — built as summaryEntriesOf builds its
- *                                        lines, src/lib/stopSummary.ts) and the row's WENT, WHY, NOTES and WHAT.
+ *   daysEntriesOf(stop)                  every day that holds an entry, in day order, each with its entries in the order of
+ *                                        the day's items (liveDayItemsOf) — the order the page draws its chips. A day row's
+ *                                        entry is its day, its when (dayLabel, the row's when-line, its vendor when it has one —
+ *                                        built as summaryEntriesOf builds its lines, src/lib/stopSummary.ts) and the row's WENT,
+ *                                        WHY, NOTES and WHAT. A cost row's (DAYCOST-01, 2026-12-07): its when is dayLabel, the
+ *                                        page's cost word (liveCostName), the row's label, its clock in words — a flight's, its
+ *                                        end — and its vendor, each one present; its WENT, WHY, NOTES and WHAT the same.
  *   DayStory, WeekTitle                  the kept words: { date, story } and { n, title }.
  *   DAY_STORY_MAX, WEEK_TITLE_MAX         a paragraph's and a title's most characters: SUMMARY_TEXT_MAX and SUMMARY_TITLE_MAX,
  *                                        imported.
@@ -32,15 +36,15 @@
  *
  * PURE: no client, no database, no clock, no env — the stop is an argument. Nothing is ever repaired or cut.
  */
-import { liveRowFilled, type LiveStop, type LiveStopRow } from './liveStops';
+import { liveDayItemsOf, liveRowFilled, type LiveStop, type LiveStopCost, type LiveStopRow } from './liveStops';
 import { dayLabel } from './tripPostWords';
 import { JOIN } from './tripPostPageWords';
-import { liveDatesWords, liveRowWhenWords } from './liveStopWords';
+import { liveCostName, liveDatesWords, liveRowLabel, liveRowWhenWords, liveSpanWords } from './liveStopWords';
 import { titlePlace } from './wasHereWords';
 import { SUMMARY_MAX_INPUT, SUMMARY_TEXT_MAX, SUMMARY_TITLE_MAX, VOICE_GUARD, VOICE_NEVER_ADD, VOICE_PLAIN_WORDS, VOICE_SPEAKER, VOICE_TOPICS } from './stopSummary';
 import type { AnswerForm } from './ai/answerForm';
 
-/** One entry: a day row that holds a record — its day, its line, and its WENT, WHY, NOTES and WHAT as the row holds them. */
+/** One entry: a row that holds a record — a day row, or a cost row on the day it happens (DAYCOST-01, 2026-12-07; a day row alone until then) — its day, its line, and its WENT, WHY, NOTES and WHAT as the row holds them. */
 export type DayEntry = {
   day: string;
   when: string;
@@ -63,10 +67,27 @@ function entryOfRow(day: string, row: LiveStopRow): DayEntry[] {
   }];
 }
 
-/** Every day of the stop that holds an entry, in day order — its days alone, never a cost row. A day with none is left out. */
-export function daysEntriesOf(stop: Pick<LiveStop, 'days'>): DayEntries[] {
+/**
+ * DAYCOST-01 (2026-12-07): a cost row's entry on the day it happens (src/lib/liveStops.ts liveDayItemsOf) — none unless it holds a
+ * record. Its when: the day's label, the page's own cost word (liveCostName), the row's label (liveRowLabel), its clock in words — its
+ * start, a flight's end (liveSpanWords) — and its vendor, each one present, joined by JOIN. Its WENT, WHY, NOTES and WHAT as the row
+ * holds them.
+ */
+function entryOfCost(day: string, cost: LiveStopCost): DayEntry[] {
+  const row = cost.row;
+  if (!liveRowFilled(row)) return [];
+  const clock = cost.role === 'flight' ? liveSpanWords(null, row.end) : liveSpanWords(row.start, null);
+  return [{
+    day,
+    when: [dayLabel(day), liveCostName(cost), liveRowLabel(row), ...(clock === null ? [] : [clock]), ...(row.vendor === null ? [] : [row.vendor])].join(JOIN),
+    went: row.went, why: row.why, notes: row.notes, what: row.what,
+  }];
+}
+
+/** Every day of the stop that holds an entry, in day order, each its entries in the order of its items (liveDayItemsOf) — DAYCOST-01 (2026-12-07): its own rows' and the cost rows' that happen on it, each cost row on its one day; "its days alone, never a cost row" until then. A day with none is left out. */
+export function daysEntriesOf(stop: Pick<LiveStop, 'days' | 'costs'>): DayEntries[] {
   return stop.days.flatMap((day) => {
-    const entries = day.rows.flatMap((row) => entryOfRow(day.date, row));
+    const entries = liveDayItemsOf(stop, day).flatMap((item) => (item.cost === null ? entryOfRow(day.date, item.row) : entryOfCost(day.date, item.cost)));
     return entries.length === 0 ? [] : [{ date: day.date, entries }];
   });
 }
@@ -84,8 +105,8 @@ export const DAYS_MAX_ASK = 31;
 /** What one write asks for: the dates to tell and the weeks to title, each in order. */
 export type DaysAsk = { dates: string[]; weeks: number[] };
 
-/** Every day with an entry and no published paragraph; every week with no published title that holds a day with a published paragraph or one asked for. */
-export function daysAskOf(stop: Pick<LiveStop, 'days' | 'weeks'>, publishedDays: readonly DayStory[], publishedTitles: readonly WeekTitle[]): DaysAsk {
+/** Every day with an entry and no published paragraph; every week with no published title that holds a day with a published paragraph or one asked for. DAYCOST-01 (2026-12-07): it reads the stop's costs too, so a day whose only entry is a cost row's is asked while unpublished; 'days' and 'weeks' alone until then. */
+export function daysAskOf(stop: Pick<LiveStop, 'days' | 'weeks' | 'costs'>, publishedDays: readonly DayStory[], publishedTitles: readonly WeekTitle[]): DaysAsk {
   const told = new Set(publishedDays.map((day) => day.date));
   const titled = new Set(publishedTitles.map((week) => week.n));
   const dates = daysEntriesOf(stop).map((day) => day.date).filter((date) => !told.has(date));

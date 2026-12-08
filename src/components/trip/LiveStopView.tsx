@@ -14,7 +14,7 @@
  *   · the places he picked — every row with a vendor under its part of the day, each a link that opens its day; not drawn when no
  *     row holds a vendor;
  *   · what it costs — the bookings and the day's parts, the total; and the budget by category, not drawn when there is no budget a day;
- *   · the days (LiveStopJournal.tsx) — DAYS-03 (2026-12-07): in the typed post's own words and entry markup, opening on the newest day whose paragraph is published (on liveOpenDay's day while none is): a day's name and its place among the days, its week's line and its published title, its published paragraph, and its chips — the places marked went, each under its part of the day;
+ *   · the days (LiveStopJournal.tsx) — DAYS-03 (2026-12-07): in the typed post's own words and entry markup, opening on the newest day whose paragraph is published (on liveOpenDay's day while none is): a day's name and its place among the days, its week's line and its published title, its published paragraph, and its chips — the places marked went, each under its part of the day, and (DAYCOST-01, 2026-12-07) the cost rows that went, each on the one day it happens, under the page's own cost word, all in clock order (src/lib/liveStops.ts liveDayItemsOf);
  *     a published word for a date or a week the stop does not hold is not drawn. Until then each day's rows as cards in clock order: the kind and its hours, the place, the WHY, how it went and what got done (DAYNOTES-01), its budget, its tag, a map link;
  *   · the stop before and the stop after, the band, and the line that says when the sheet was read.
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
@@ -32,9 +32,9 @@
 
 import type { PublishedDays } from '@/lib/stopDaysRead'; // DAYS-03 (2026-12-07): the stop's published days; react's ReactNode, the row cards' alone, on this line until then
 import type { WasHereImage } from '@/lib/wasHere';
-import { liveJournalOpenDay, livePartCategories, livePartOf, type LiveStop } from '@/lib/liveStops';
+import { liveDayItemsOf, liveJournalOpenDay, livePartCategories, livePartOf, type LiveStop } from '@/lib/liveStops';
 import {
-  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveChipWords, liveCostWords, liveDatesWords, livePartCostWords, livePlaceLine, liveReadDay,
+  LIVE_BOOKED_LABEL, LIVE_EVERY_DAY_LABEL, LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveChipWords, liveCostName, liveCostWords, liveDatesWords, livePartCostWords, livePlaceLine, liveReadDay,
   liveReadWords, liveRoutineBarWords, liveRoutineKey, liveRoutineKeyWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
   liveTitleWords, liveTotalWords, liveWeekWords, type LiveSectionKey, type LiveShareRow,
 } from '@/lib/liveStopWords';
@@ -121,8 +121,8 @@ export default function LiveStopView({ stop, readAt, around, image, summary, jou
       week: liveWeekWords(week),
       weekTitle: titleOf(week.n),
       story: storyOf(day.date),
-      // DAYS-03 (2026-12-07): the places marked went, each under its part of the day — the row's part found by livePartOf over the stop's parts; every row that held a vendor, under its own label, until then
-      chips: day.rows.flatMap((row) => { const chip = liveChipWords(row, stop.parts[livePartOf(stop.parts, row)]); return chip === null ? [] : [chip]; }),
+      // DAYCOST-01 (2026-12-07): the day's items (liveDayItemsOf) — its rows and the cost rows that happen on it, in clock order; a cost row's chip under the page's own cost word (liveCostName), only when it went with a vendor, its notes and what never drawn — the day's rows alone until then // DAYS-03 (2026-12-07): the places marked went, each under its part of the day — the row's part found by livePartOf over the stop's parts; every row that held a vendor, under its own label, until then
+      chips: liveDayItemsOf(stop, day).flatMap((item) => { const chip = item.cost === null ? liveChipWords(item.row, stop.parts[livePartOf(stop.parts, item.row)]) : liveChipWords(item.row, { label: liveCostName(item.cost) }); return chip === null ? [] : [chip]; }),
     };
   });
   const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), title: titleOf(week.n), first: week.first }));

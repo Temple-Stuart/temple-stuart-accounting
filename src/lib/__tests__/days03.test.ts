@@ -28,9 +28,9 @@ import ts from 'typescript';
 import { code, comments, rejoin } from '../sourceText';
 import { readPublishedDays, StopDaysReadError, type PublishedDays } from '../stopDaysRead';
 import { storedDaysOf, storedWeeksOf, type DayStories, type WeekTitles } from '../stopDays';
-import { LiveStopsError, liveJournalOpenDay, liveOpenDay, livePartOf, type LiveStop, type LiveStopsAnswer } from '../liveStops';
+import { LiveStopsError, liveDayItemsOf, liveJournalOpenDay, liveOpenDay, livePartOf, type LiveStop, type LiveStopsAnswer } from '../liveStops';
 import * as LiveWords from '../liveStopWords';
-import { liveChipWords, liveSectionWords, liveStopsAround } from '../liveStopWords';
+import { liveChipWords, liveCostName, liveSectionWords, liveStopsAround } from '../liveStopWords';
 import { EARLIER_DAY, JOIN, JOURNAL_INTRO, LATER_DAY, SECTION_WORDS } from '../tripPostPageWords';
 import { calendarSeats } from '../tripFigures';
 import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
@@ -184,15 +184,16 @@ test('W1 the days section takes the typed post’s own words — its tab, its ti
   for (const typed of ['Daily journal', 'The daily journal.', JOURNAL_INTRO, 'Daily plan', 'The daily plan.', 'Pick a day to see where']) assert.equal(words.includes(typed), false, `${typed}: not typed in the live words`);
 });
 
-test('W2 the chip rule: a day row marked went that holds a vendor is { its part’s label, its vendor }; planned, skipped, not recorded, a row that takes no record and a row with no vendor give none — and the part is the row’s own, never its items', async () => {
+test('W2 the chip rule: a day row marked went that holds a vendor is { its part’s label, its vendor }; planned, skipped, not recorded, a row that takes no record and a row with no vendor give none — and the part is the row’s own, never its items; DAYCOST-01 (2026-12-07): a cost row marked went that holds a vendor is { the page’s cost word, its vendor }, on its one day', async () => {
   const brunch = { label: 'Brunch' };
   assert.deepEqual(liveChipWords({ went: WENT_WORD, vendor: 'Blue Gull Noodles' }, brunch), { kind: 'Brunch', value: 'Blue Gull Noodles' });
   for (const went of [PLANNED_WORD, SKIPPED_WORD, NOT_RECORDED_WORDS, null]) assert.equal(liveChipWords({ went, vendor: 'Blue Gull Noodles' }, brunch), null, `${String(went)}: no chip`);
   assert.equal(liveChipWords({ went: WENT_WORD, vendor: null }, brunch), null, 'went with no vendor: no chip');
   const stop: LiveStop = onlyStop(await HERE);
   assert.deepEqual(stop.parts.map((part) => part.label), ['Brunch', 'Outing', 'Dinner', 'Night Out']);
-  const chipsOn = (date: string) => stop.days.filter((day) => day.date === date).flatMap((day) => day.rows.flatMap((r) => { const chip = liveChipWords(r, stop.parts[livePartOf(stop.parts, r)]); return chip === null ? [] : [chip]; }));
-  assert.deepEqual(chipsOn('2027-03-04'), [{ kind: 'Brunch', value: 'Blue Gull Noodles' }, { kind: 'Dinner', value: 'Lantern Deck' }, { kind: 'Night Out', value: 'Pier & Co / Late Room' }], 'the three marked went; the skipped outing, with no vendor, none');
+  // DAYCOST-01 (2026-12-07): the chips as the view builds them — the day's items (liveDayItemsOf): a day row's under its part, a cost row's under the page's own cost word (liveCostName); built from day.rows, its rows alone, until then
+  const chipsOn = (date: string) => stop.days.filter((day) => day.date === date).flatMap((day) => liveDayItemsOf(stop, day).flatMap((item) => { const chip = item.cost === null ? liveChipWords(item.row, stop.parts[livePartOf(stop.parts, item.row)]) : liveChipWords(item.row, { label: liveCostName(item.cost) }); return chip === null ? [] : [chip]; }));
+  assert.deepEqual(chipsOn('2027-03-04'), [{ kind: 'Brunch', value: 'Blue Gull Noodles' }, { kind: 'Stay', value: 'Harbor Hostel' }, { kind: 'Dinner', value: 'Lantern Deck' }, { kind: 'Night Out', value: 'Pier & Co / Late Room' }], 'the three marked went, and the stay that went, at its 3pm, on the day it starts; the skipped outing, with no vendor, none'); // DAYCOST-01 (2026-12-07): and the stay's chip; the three alone until then
   assert.equal(stop.days[0].rows[0].items, 'Noodle bowl', 'the brunch row’s items — not its chip’s kind');
   assert.deepEqual(chipsOn('2027-03-05'), [], 'not recorded: none');
   assert.deepEqual(onlyStop(await COMING).days.flatMap((day) => day.rows).map((r) => r.went === PLANNED_WORD), Array.from({ length: 12 }, () => true), 'a stop coming up: every day row planned');
@@ -302,10 +303,10 @@ test('V2 the calendar opens on the newest day whose paragraph is published; with
   assert.ok(code(VIEW).includes('const opens = liveJournalOpenDay(stop, journal.days.map((day) => day.date), liveReadDay(readAt));') && code(VIEW).includes('opens={opens}'));
 });
 
-test('V3 a day’s chips on the page: the places marked went, each under its part of the day — the typed post’s chips’ row alone', async () => {
+test('V3 a day’s chips on the page: the places marked went, each under its part of the day — and (DAYCOST-01, 2026-12-07) a cost row that went, under the page’s cost word, in clock order — the typed post’s chips’ row alone', async () => {
   const page = pageOf(await HERE, NOTHING);
   const chips = elementAt(entryIn(page, '2027-03-04'), '<div class="ts-post-entry__chips"');
-  assert.deepEqual([...chips.matchAll(/<span class="ts-post-chip__kind">([^<]*)<\/span><span>([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]), [['Brunch', 'Blue Gull Noodles'], ['Dinner', 'Lantern Deck'], ['Night Out', 'Pier &amp; Co / Late Room']]);
+  assert.deepEqual([...chips.matchAll(/<span class="ts-post-chip__kind">([^<]*)<\/span><span>([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]), [['Brunch', 'Blue Gull Noodles'], ['Stay', 'Harbor Hostel'], ['Dinner', 'Lantern Deck'], ['Night Out', 'Pier &amp; Co / Late Room']]); // DAYCOST-01 (2026-12-07): the stay's chip, on the day it starts, between the brunch and the dinner by its 3pm; the three alone until then
   assert.equal(entryIn(page, '2027-03-05').includes('ts-post-entry__chips'), false, 'not recorded: no chip');
   assert.equal(pageOf(await COMING, NOTHING).includes('ts-post-chip'), false, 'a stop coming up: no chip');
 });
@@ -368,12 +369,12 @@ test('S2 the census holds over pages with published days: every class the page w
 
 // ── B · WHAT DOES NOT CHANGE ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('B1 the typed posts, the card under the calendar, the days’ words and the stop-days route are main’s, byte for byte — but for the form AIFORM-01 asks for in the days’ words and the route (2026-12-07)', () => {
+test('B1 the typed posts, the card under the calendar, the days’ words and the stop-days route are main’s, byte for byte — but for the form AIFORM-01 asks for in the days’ words and the route (2026-12-07), and the cost rows DAYCOST-01 adds to the days’ words (2026-12-07)', () => {
   const MAIN: Readonly<Record<string, readonly [number, string]>> = {
     'src/components/trip/TripPostView.tsx': [22455, '394dd007e28692df47c4c6569825e4f48d4cd0568ed9ca998d5ef61600bedc1c'],
     'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
     'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'], // CAL-EDIT (2026-12-07): the card reads its day again on the page's `reads` (againOf), exports BOX, STATE, PUBLISH_BUTTON and SAID, and Write wears Publish's disabled look — [20885, 'c771cda483afad3b99fc228a3a1e67a8291c8c9191c994c20d03ad8c4770521f'] until then
-    'src/lib/stopDays.ts': [20283, '458eb08acc0c0567f8a4ad31338878a72dd162a39bed3825e905feaade085167'], // AIFORM-01 (2026-12-07): DAYS_FORM, the answer line asking for it by its name, and parseDays handed the form's value — [18728, 'dcd629e545c4c250c73a6beb7034a62570a5d35d585bc87461a8fac2016eec9c'] until then
+    'src/lib/stopDays.ts': [22420, '4f83042c58cfd4a1dbf6f9801623fa1cfee99b96c25b32a7c36d9acc9c41990d'], // DAYCOST-01 (2026-12-07): a cost row's entry on its one day (entryOfCost), daysEntriesOf reading the day's items, daysAskOf reading the costs, and the header and docs saying so — [20283, '458eb08acc0c0567f8a4ad31338878a72dd162a39bed3825e905feaade085167'] until then // AIFORM-01 (2026-12-07): DAYS_FORM, the answer line asking for it by its name, and parseDays handed the form's value — [18728, 'dcd629e545c4c250c73a6beb7034a62570a5d35d585bc87461a8fac2016eec9c'] until then
     'src/app/api/operations/stop-days/route.ts': [17064, '5cb8c0415952d8cc092618d684c42dbe81a596fdfbd59b7c8d0ed969bc563bc9'], // AIFORM-01 (2026-12-07): POST asks for its form, forced, and reads it before parseDays; its header says so — [16380, '76acba21b729f567b268d65a89af86df2576541b0df1c2e6b912825e25663a62'] until then
   };
   for (const [file, [length, sha]] of Object.entries(MAIN)) assert.deepEqual([whole(file).length, sha256(whole(file))], [length, sha], `${file}: as main (da9d97a1) holds it`);
