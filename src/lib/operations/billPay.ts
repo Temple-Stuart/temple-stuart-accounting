@@ -34,7 +34,7 @@ import { planHoldsOf, type PlanVendorRow } from '@/lib/budget/planLines';
 import { routinePlanned } from '@/lib/operations/routineLines';
 import { linkKeyOf, matchOf, readableMatchCents, type LedgerMatch } from '@/lib/operations/ledger';
 import { occurrenceCheck } from '@/lib/operations/linkOccurrence';
-import { isReversedPosting, linkAmountCentsOf, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';
+import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, reversedLinkedWords, type PostingState } from '@/lib/calendar/postingAmount';
 import { stopName } from '@/components/workbench/operations/day/dayCard';
 import { accountCellsOf, bookNameOf, dayWords, moneyColumn, textColumn, valueColumn, type WorkBook, type WorkCharts } from '@/lib/operations/work';
 import { deriveAccountString } from '@/lib/accountString';
@@ -255,7 +255,7 @@ export function billPayOf(input: BillPayInput): BillPayResult {
     const key = linkKeyOf(kind, read.address.id, instant);
     const links = linksByKey.get(key) ?? [];
     if (links.length > 0) joined.add(key);
-    const match: LedgerMatch | null = matchOf(links.map((l) => ({ amountCents: linkAmountCentsOf(l), reversed: isReversedPosting(l.journal_entry) })));
+    const match: LedgerMatch | null = matchOf(links.map((l) => ({ amountCents: linkAmountCentsOf(l), shareOfCents: linkShareOfCents(l), reversed: isReversedPosting(l.journal_entry) }))); // SPLIT-03 (2026-12-08): each link says the whole its share is of, by the one rule (postingAmount.ts linkShareOfCents) — Bill Pay's words do not read it
     reversed += match === null ? 0 : match.reversed;
     unreadableAmounts += match === null ? 0 : match.unreadable;
     const paying = links.filter((l) => !isReversedPosting(l.journal_entry)).map((l) => l.journal_entry);

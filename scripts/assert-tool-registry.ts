@@ -2905,7 +2905,7 @@ for (const f of MATCH_READ_ROUTES) {
   const BILL_ROUTE = 'src/app/api/bill-pay/route.ts';
   if (!/journal_entry: \{ select: BILL_POSTING_SELECT \}/.test(codeOf(BILL_ROUTE))) linkFail(`${BILL_ROUTE} reads a linked posting without BILL_POSTING_SELECT — its reversal state would be missing (LINK-LAW-01 ruling C, BILLPAY-01)`);
   for (const k of Object.keys(POSTING_STATE_SELECT)) if (!(k in BILL_POSTING_SELECT)) linkFail(`BILL_POSTING_SELECT does not carry ${k} — a reversed payment would read as paid (LINK-LAW-01 ruling C, BILLPAY-01)`);
-  if (!/matchOf\(links\.map\(\(l\) => \(\{ amountCents: linkAmountCentsOf\(l\), reversed: isReversedPosting\(l\.journal_entry\) \}\)\)\)/.test(codeOf('src/lib/operations/billPay.ts'))) linkFail('src/lib/operations/billPay.ts does not read PAID through matchOf with each link’s amount by linkAmountCentsOf and each posting’s reversal (LINK-LAW-01 ruling C, BILLPAY-01, SPLIT-01)');
+  if (!/matchOf\(links\.map\(\(l\) => \(\{ amountCents: linkAmountCentsOf\(l\), shareOfCents: linkShareOfCents\(l\), reversed: isReversedPosting\(l\.journal_entry\) \}\)\)\)/.test(codeOf('src/lib/operations/billPay.ts'))) linkFail('src/lib/operations/billPay.ts does not read PAID through matchOf with each link’s amount by linkAmountCentsOf, the whole its share is of by linkShareOfCents, and each posting’s reversal (LINK-LAW-01 ruling C, BILLPAY-01, SPLIT-01, SPLIT-03)');
 }
 for (const { file, src } of srcFiles) {
   if (file !== POSTING_LEAF && /select: POSTING_LINES_SELECT\b|\.\.\.POSTING_LINES_SELECT\b/.test(src)) linkFail(`${file} selects a posting’s lines without its reversal state — LINKED_POSTING_SELECT is the select (LINK-LAW-01 ruling C)`);
@@ -2913,9 +2913,9 @@ for (const { file, src } of srcFiles) {
 {
   const rev = { status: 'reversed', is_reversal: false, reversed_by_entry_id: 'je-rev' };
   if (!isReversedPosting(rev) || !isReversedPosting({ status: 'posted', is_reversal: true, reversed_by_entry_id: null }) || isReversedPosting({ status: 'posted', is_reversal: false, reversed_by_entry_id: null })) linkFail('isReversedPosting does not read a reversal and a reversed posting as reversed, and a posted one as paying (LINK-LAW-01 ruling C)');
-  const m = matchOf([{ amountCents: 1000, reversed: true }, { amountCents: 250, reversed: false }]);
+  const m = matchOf([{ amountCents: 1000, shareOfCents: null, reversed: true }, { amountCents: 250, shareOfCents: null, reversed: false }]);
   if (m === null || m.cents !== 250 || m.reversed !== 1 || m.postings !== 1) linkFail(`the match summed a reversed posting, or did not count it — ${JSON.stringify(m)} (LINK-LAW-01 ruling C)`);
-  const allRev = matchOf([{ amountCents: 1000, reversed: true }]);
+  const allRev = matchOf([{ amountCents: 1000, shareOfCents: null, reversed: true }]);
   if (allRev === null || readableMatchCents(allRev) !== null) linkFail('a match of reversed postings alone reads as a figure — it is blank (LINK-LAW-01 ruling C)');
   const leaf = sumLinks([{ journalEntryId: 'r', date: '2026-01-01', description: 'x', amountCents: 30000, reversed: true }]);
   if (leaf.actual !== null || !leaf.reversed.includes('r')) linkFail('the link leaf summed a reversed posting, or did not name it (LINK-LAW-01 ruling C)');

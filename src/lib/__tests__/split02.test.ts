@@ -296,7 +296,7 @@ test('P2 the mounts: the time sheet alone hands the day’s rows — the rows lo
   assert.equal(lines[283], '  const rows: readonly LedgerSheetRow[] = answer !== null && answer.read.ok ? answer.read.value.sheet : [];', ':284 the rows loaded');
   assert.equal(lines[293], '  const shown = sortRows(applyColumnFilters(rows, filters), sort);', ':294 the rows shown');
   assert.equal(lines[424], '                    <LinkPicker kind={row.address.kind} id={row.address.id} instant={row.address.instant} near={row.day} onChanged={() => setWrites((n) => n + 1)} onClose={() => setPicking(null)} splitRows={splitDayRows(rows, row.day)} />', ':425 in place');
-  assert.match(lines[211], /, type PlanCellWrite, splitDayRows, \/\/ EDIT-01 \(2026-11-28\): [^\n]* · SPLIT-02 \(2026-12-08\): the rows of a record's day, for the link list's split box$/, 'the name joins the ledger.ts import’s names');
+  assert.match(lines[211], /, type PlanCellWrite, splitDayRows, matchSplitWords, \/\/ EDIT-01 \(2026-11-28\): [^\n]* · SPLIT-02 \(2026-12-08\): the rows of a record's day, for the link list's split box · SPLIT-03 \(2026-12-08\): a MATCH that is a share says what it is a share of$/, 'the name joins the ledger.ts import’s names'); // SPLIT-03 (2026-12-08): matchSplitWords joins the same line, its clause dated after SPLIT-02's — ending at "split box" until then
   const s = code(SECTION);
   assert.equal(count(s, 'splitDayRows('), 1);
   assert.doesNotMatch(s, /splitDayRows\(shown/, 'never the rows a filter or a sort leaves');

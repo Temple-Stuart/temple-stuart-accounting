@@ -10,7 +10,7 @@
  * as a figure by readableMatchCents (src/lib/operations/ledger.ts) — ROUTINES-03's
  * convention: a posting the rule cannot read is COUNTED and SAID
  * (match_unreadable) and the sum is blank, never a number that silently misses
- * it; no link is null, never 0.
+ * it; no link is null, never 0. SPLIT-03 (2026-12-08): a task's link is whole — a share sits on a Time row alone (SPLIT-01's migration, its planned_item_links_share_on_time_rows CHECK), which is why each posting here is read whole (amountCentsOf), never by linkAmountCentsOf; so each link says it is a share of nothing (shareOfCents null).
  *
  * The project tasks GET (src/app/api/operations/projects/[id]/tasks/route.ts)
  * reads the project's tasks' links in ONE query, user-scoped through the
@@ -50,11 +50,11 @@ export const NO_TASK_MATCH: TaskMatch = { match_cents: null, match_links: 0, mat
 
 /** The matches by task id, from the caller's project_task links — the ledger's matchOf per task, the figure by readableMatchCents. */
 export function taskMatchesOf(rows: readonly TaskLinkRow[]): ReadonlyMap<string, TaskMatch> {
-  const byTask = new Map<string, { amountCents: number | null; reversed: boolean }[]>();
+  const byTask = new Map<string, { amountCents: number | null; shareOfCents: null; reversed: boolean }[]>();
   for (const row of rows) {
     if (row.target_kind !== 'project_task') throw new Error(`tasks GET: link ${row.journal_entry_id} is of kind ${JSON.stringify(row.target_kind)} — the query asked for project_task`);
     if (row.target_instant !== null) throw new Error(`tasks GET: link ${row.journal_entry_id} of a task carries an instant — a task happens once (the migration's CHECK holds none)`);
-    byTask.set(row.target_id, [...(byTask.get(row.target_id) ?? []), { amountCents: amountCentsOf(row.journal_entry), reversed: isReversedPosting(row.journal_entry) }]);
+    byTask.set(row.target_id, [...(byTask.get(row.target_id) ?? []), { amountCents: amountCentsOf(row.journal_entry), shareOfCents: null, reversed: isReversedPosting(row.journal_entry) }]);
   }
   const matches = new Map<string, TaskMatch>();
   for (const [taskId, links] of byTask) {
