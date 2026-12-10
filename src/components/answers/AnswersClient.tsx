@@ -46,6 +46,8 @@ import DayCard from '@/components/workbench/operations/day/DayCard';
 import HomeLedger from '@/components/home/HomeLedger';
 // HOME-LEDGER-02a (Alex, 2026-11-07): the home's MONTH table — Budget's own report on the card's year, the trip budget lines under it — between the DAY table and the sheet.
 import HomeMonth from '@/components/home/HomeMonth';
+// MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH at the top of /home — Personal and Business, budget against the books, the Budget report's own figures — before THE ANSWERS.
+import HomeMonthCards from '@/components/home/HomeMonthCards';
 import CheckoutResultBanner from '@/components/CheckoutResultBanner';
 import { deriveRunwayReceipts } from '@/components/hub/RunwayBudgetPanel';
 import { ANSWER_ROWS, ANSWER_READS, NET_WORTH_READ, type AnswerRead, type ComputedRead } from '@/lib/answers';
@@ -380,6 +382,16 @@ export default function AnswersClient({ viewer, offerAvailability }: { viewer: s
         {profileError && (
           <p role="alert" className="mb-4 font-mono text-[10px] text-rose-700">Profile read failed — {profileError}. Utilities hidden.</p>
         )}
+        {/* MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH, first on the page — one card per book, Personal then Business, budget
+            against the books for the month of the day card's day: the Budget report's own figures through Budget's one read
+            (home/HomeMonthCards.tsx, the leaf src/lib/home/monthCards.ts). It reads ?date= as the card does, so the boundary
+            stays for useSearchParams. The shell's own component: no registry row. The home month law pins this mount —
+            once, in its boundary, before the four answers. */}
+        <div className="mb-6 sm:mb-8" data-home-month-cards-mount>
+          <Suspense>
+            <HomeMonthCards />
+          </Suspense>
+        </div>
         <header className="mb-5 sm:mb-6">
           <p className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.2em] text-text-faint">The answers</p>
           <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">Every answer is math on the lines.</h1>
