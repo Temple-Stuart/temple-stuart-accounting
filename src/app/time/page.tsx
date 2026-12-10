@@ -53,10 +53,10 @@
  * to exactly the three (TIME_MOUNTS) and the card's mount on the panel.
  *
  * HOME-03 (Alex, 2026-10-27) — THE CARD IS ON THE HOME PAGE, /home
- * (answers/AnswersClient.tsx, dayCard.ts DAY_CARD_PATH): THE MONTH (MONTHCARDS-01, 2026-12-10: the month cards, first — THE ANSWERS first until then), THE ANSWERS, then the
+ * (answers/AnswersClient.tsx, dayCard.ts DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off: /home holds THE MONTH alone now — until then THE MONTH (MONTHCARDS-01, 2026-12-10: the month cards, first — THE ANSWERS first until then), THE ANSWERS, then the
  * card, then THE SHEET. This page is unchanged — the three tables; a dated
  * /time?date= or ?step= is sent to /home now (307); the law holds the card's
- * mount on /home.
+ * mount on /home — its absence there, since HOME-CLEAR-01.
  *
  * TIMEWIDE-01 (Alex, 2026-11-24) — THE PAGE TAKES THE WINDOW'S WIDTH.
  * "i sent what I want the table to look like and its not the same we agreed?"

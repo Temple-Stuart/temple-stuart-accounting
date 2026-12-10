@@ -226,7 +226,7 @@ test('F the travel plan screen: the year is a prop, one GET of the route, the on
   assert.equal(MONTH_RULE_WORDS, 'MONTH as the line stores it — a trip budget line carries no day');
 });
 
-test('F the host: the heading constant, the card\'s own day, its year to Budget\'s report with no step, the travel plan under it; mounted on /home once between the day table and the sheet', () => {
+test('F the host: the heading constant, the card\'s own day, its year to Budget\'s report with no step, the travel plan under it; mounted nowhere on /home — HOME-CLEAR-01 (Alex, 2026-12-10): its file kept, unmounted (once between the day table and the sheet until then)', () => {
   const host = code(HOST);
   assert.equal(HOME_LEDGER_MONTH_HEADING, 'HOME LEDGER · MONTH');
   assert.match(code('src/lib/home/homeLedger.ts'), /export const HOME_LEDGER_MONTH_HEADING = 'HOME LEDGER · MONTH';/);
@@ -242,12 +242,12 @@ test('F the host: the heading constant, the card\'s own day, its year to Budget\
   assert.doesNotMatch(host, /search\.get\('year'\)|\?year=|yearHref|stepYear|router\./, 'no year of its own, no step');
   assert.equal((host.match(/\bsearch\.get\(/g) ?? []).length, 1, 'the URL is read once: ?date=');
   const answers = code(ANSWERS);
-  assert.match(answers, /import HomeMonth from '@\/components\/home\/HomeMonth';/);
-  assert.equal((answers.match(/<HomeMonth \/>/g) ?? []).length, 1, 'mounted once');
-  assert.match(answers, /<div className="mt-5 sm:mt-6" data-home-month-table>\n\s*<Suspense>\n\s*<HomeMonth \/>\n\s*<\/Suspense>\n\s*<\/div>/, 'the boundary');
+  assert.doesNotMatch(answers, /import HomeMonth from/, 'HOME-CLEAR-01 (Alex, 2026-12-10): not imported (from home/HomeMonth until then)');
+  assert.equal((answers.match(/<HomeMonth \/>/g) ?? []).length, 0, 'HOME-CLEAR-01 (Alex, 2026-12-10): mounted nowhere (once until then)');
+  assert.doesNotMatch(answers, /data-home-month-table/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the wrapper and its boundary left with the table');
   const at = (s: string) => answers.indexOf(s);
-  assert.ok(at('data-answers') > -1 && at('data-net-worth') > at('data-answers') && at('<DayCard />') > at('data-net-worth') && at('<HomeLedger />') > at('<DayCard />') && at('<HomeMonth />') > at('<HomeLedger />') && at('<TheSheet />') > at('<HomeMonth />'), 'the four answers → Net worth → the day card → the home ledger → the month host → the sheet');
-  assert.match(comments(ANSWERS), /HOME-LEDGER-02a \(Alex, 2026-11-07, ruling A\): HOME LEDGER · MONTH/);
+  assert.ok(['data-answers', 'data-net-worth', '<DayCard />', '<HomeLedger />', '<HomeMonth />', '<TheSheet />'].every((mark) => at(mark) === -1), 'HOME-CLEAR-01 (Alex, 2026-12-10): none of the four answers, Net worth, the day card, the home ledger, the month host, the sheet (in that order until then)');
+  assert.match(comments(ANSWERS), /Until then \(NAV-01c → SELL-04 → HOME-03 → HOME-LEDGER-01\/02a → MONTHCARDS-01\)/); // HOME-CLEAR-01 (Alex, 2026-12-10): the host's doc names the history in one line — /HOME-LEDGER-02a \(Alex, 2026-11-07, ruling A\): HOME LEDGER · MONTH/ until then
 });
 
 // ── G · BUDGET'S OWN REPORT: THE YEAR PROP, THE BANK ROW, THE GAP ────────────
@@ -343,7 +343,7 @@ test('I the home month law stands at the end of the laws script, after the home 
     "const TP_ROUTE = 'src/app/api/home-travel-plan/route.ts';",
     "const TP_LEAF = 'src/lib/home/travelPlan.ts';",
     "const TP_SCREEN = 'src/components/home/TravelPlan.tsx';",
-    'monthAt > ledgerAt && sheetAt > monthAt',
+    '[answersAt, netWorthAt, cardAt, ledgerAt, monthAt, sheetAt].every((at) => at === -1)', // HOME-CLEAR-01 (Alex, 2026-12-10): all six absent — 'monthAt > ledgerAt && sheetAt > monthAt' until then
     "if (!/where: \\{ userId: user\\.id, source: 'trip', year: Number\\(year\\) \\}/.test(tpRoute))",
     "if (/\\|\\|/.test(body)) hmFail(`${f} holds a \\`||\\` — nothing is defaulted in silence`);",
     "if (/9950/.test(body)) hmFail(",

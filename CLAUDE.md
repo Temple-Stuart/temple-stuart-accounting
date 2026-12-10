@@ -66,7 +66,7 @@ prose. **Reuse over rebuild** — search for what exists before writing anything
   and reasoned. **The allowlist may only shrink** — the build throws if it grows.
 
 ## The steps law (the shell)
-- **The app lands on `/answers` (HOME)** — the month (Personal and Business, budget against the books), the four answers, then THE SHEET: every job with its
+- **The app lands on `/answers` (HOME)** — `/home` holds THE MONTH (Personal and Business, budget against the books); the four answers and THE SHEET are no longer on it. THE SHEET is every job with its
   true status and the door to its step. **A collapsible rail** (`src/components/shell/Rail.tsx`)
   walks the sheet in **FLOW ORDER** — what you own, the proof, what you owe, money in, money out,
   the work — `src/lib/steps.ts`.
@@ -78,9 +78,9 @@ prose. **Reuse over rebuild** — search for what exists before writing anything
 - **The rail and the sheet render FROM `steps.ts` and the registry — never a retyped list**, and
   the rail keeps open/collapsed in **React state only: no localStorage, no sessionStorage, no
   cookie.** `stepsLaw()` runs at module scope and again at build.
-- **No page may lose its door.** The reachability law's vocabulary is the rail, the sheet, the
-  utilities menu, a listed guest route, or a redirect to one — a page with no door **fails the
-  build**, and is reported, never redirected to hide it.
+- **No page may lose its door.** The reachability law's vocabulary is the rail (its tools, and each
+  family's reads under it), the utilities menu, a listed guest route, or a redirect to one — the sheet is no
+  longer a kind of door (HOME-CLEAR-01) — a page with no door **fails the build**, and is reported, never redirected to hide it.
 
 ## Fail-loud / no fallback
 - **No silent fallbacks. No silent catches. No fake/placeholder data — ever.**

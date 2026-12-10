@@ -25,10 +25,10 @@
  * here (ANSWER_READS keys === ANSWER_ROWS questions 4/4 in order; a computed
  * read declares its source line — a card with a number and no source fails the
  * build), plus what only the filesystem can answer: /answers has a page file,
- * and its client derives the four cards from ANSWER_ROWS (imports the leaf,
- * maps ANSWER_ROWS, retypes no question). /answers is a door in the family
- * navigation (its first entry); each card's home and the net-worth read are
- * doors on /answers.
+ * and — HOME-CLEAR-01 (Alex, 2026-12-10) — its client mounts no answer: no ANSWER_ROWS.map(, no data-answers, no data-net-worth, no import from the leaf (it derived the four cards from ANSWER_ROWS until then: imported the leaf,
+ * mapped ANSWER_ROWS, retyped no question — it still retypes none). /answers is a door on the rail (Home, its
+ * first entry); each card's home and the net-worth read keep a door of their own — a tool's row on the rail, or a family read under its family there (they were
+ * doors on /answers, through the cards, until the cards left it).
  *
  * THE RULE BOOK LAW (RULEBOOK-01): src/lib/providers.ts RULE_BOOK is the rule
  * book the system applies — its module-scope law re-run (every ROUTING_RULES
@@ -214,7 +214,7 @@ const GUEST_ROUTES: ReadonlyArray<{ route: string; why: string }> = [
   // can I last?" answer. A guest still gets the landing, so `/` is still a page and still the front door; QUERY_REDIRECTS
   // below lists next.config.ts query rules only, and this is not one.
   // HOME-03 (Alex, 2026-10-27): the same visitor is sent on to /home — the rail's HOME (ANSWERS_HOME), the day card's page
-  // now (dayCard.ts DAY_CARD_PATH). Nothing else here changes: `/` is still the guest landing and the front door.
+  // now (dayCard.ts DAY_CARD_PATH). Nothing else here changes: `/` is still the guest landing and the front door. HOME-CLEAR-01 (Alex, 2026-12-10): the card left /home — the page holds the month cards alone — and DAY_CARD_PATH still names /home (no change ruled); the visitor is sent on to /home as before.
   { route: '/', why: 'the front door — src/middleware.ts PUBLIC_PATHS; a signed-in visitor goes on to /home (HOME-03, 2026-10-27; /runway from HOME-02, 2026-10-25)' },
   { route: '/[tab]', why: 'the cockpit paths (/runway /travel /trade /books /tax) — every cockpit home in the registry; src/app/[tab]/page.tsx TAB_PATHS. ROOM-02 took /routines /projects /content out: they are redirect pages into /operations now' },
   { route: '/login', why: 'the sign-in page (the one LoginBox, SELL-03) — src/app/accounts/page.tsx:37 sends an unauthenticated viewer here' },
@@ -505,9 +505,9 @@ const doors: Door[] = [];
 // SHELL-01: the rail's doors are what it RENDERS — Home first, then every step
 // (its room, or /step/<slug> when it has none) and, inside the open step, each
 // room it holds (stepLinks — the registry's own doorOf / doorOfLink, so every
-// page the retired family navigation opened is opened here). The sheet on HOME
-// carries the same steps plus each family's reads (pages that read across a
-// family and belong to no single job).
+// page the retired family navigation opened is opened here). HOME-CLEAR-01 (Alex, 2026-12-10): the sheet left HOME and is no door; the rail renders each
+// family's reads under its tools (FAMILY_READS — pages that read across a family and belong to no single job), so they are rail doors. The sheet on
+// HOME carried the same steps plus those reads until then.
 doors.push({ route: ANSWERS_HOME, kind: 'rail', via: 'Home · the rail\'s first entry' });
 // NAV-25: the rail's doors are its twenty-five TOOL rows, and under the open
 // one, the pages that tool owns. A NOT_BUILT tool has no link, so it opens
@@ -518,15 +518,15 @@ for (const tool of navRows(TOOL_GATE)) {
 }
 for (const family of navFamilies(TOOL_GATE)) {
   for (const tool of family.tools) {
-    if (tool.href) doors.push({ route: tool.href, kind: 'sheet', via: `${family.name} · ${tool.name}` });
+    if (tool.href && !doors.some((d) => d.kind === 'rail' && d.route === tool.href)) violations.push(`${family.name} · ${tool.name} (${tool.href}) has no row on the rail — HOME-CLEAR-01 (Alex, 2026-12-10): the sheet left HOME, so the row on the rail is the door of the tool (the link on the sheet was a door too until then)`);
   }
-  for (const r of FAMILY_READS[family.name] ?? []) doors.push({ route: r.href as string, kind: 'sheet', via: `${family.name} · read "${r.label}"` });
-}
+  for (const r of FAMILY_READS[family.name] ?? []) doors.push({ route: r.href as string, kind: 'rail', via: `${family.name} · read "${r.label}"` }); // HOME-CLEAR-01 (Alex, 2026-12-10): the rail renders each family's reads under that family (Rail.tsx FamilyReads, from FAMILY_READS) — a rail door ('sheet' until then, the sheet on HOME carrying them)
+} { const railReads = codeOf('src/components/shell/Rail.tsx'); if (!/import \{[^}]*\bFAMILY_READS\b[^}]*\} from '@\/lib\/toolRegistry';/.test(railReads) || !railReads.includes('const reads = FAMILY_READS[family];') || !railReads.includes('data-rail-read={href}') || !railReads.includes('<FamilyReads family={family.name} ')) violations.push(`src/components/shell/Rail.tsx does not render the reads of each family from FAMILY_READS under that family — the reachability law counts them as rail doors (HOME-CLEAR-01, Alex, 2026-12-10)`); }
 for (const u of OWNER_UTILITIES) doors.push({ route: u.href, kind: 'utilities menu', via: u.label });
 for (const g of GUEST_ROUTES) doors.push({ route: g.route, kind: 'listed route', via: g.why });
-// NAV-01c: each answer card opens its lens's home.
-for (const [q, r] of Object.entries(ANSWER_READS)) if (r.computed) doors.push({ route: r.home, kind: 'answers', via: `"${q}" · Open · ${r.home}` });
-doors.push({ route: NET_WORTH_READ.home, kind: 'answers', via: `Net worth · Open · ${NET_WORTH_READ.home}` });
+// NAV-01c: each answer card opened its lens's home. HOME-CLEAR-01 (Alex, 2026-12-10): the cards left HOME, so they are no door — each home must keep a door of its own above (the rail's tool rows and family reads, the utilities menu, a listed route), or it has lost its door ('answers' doors until then).
+for (const [q, r] of Object.entries(ANSWER_READS)) if (r.computed && !doors.some((d) => doorCovers(d.route, r.home))) violations.push(`"${q}" · its home ${r.home} has no door — the Open link on the answer card was its door until HOME-CLEAR-01 (Alex, 2026-12-10), and no page may lose its door`);
+if (!doors.some((d) => doorCovers(d.route, NET_WORTH_READ.home))) violations.push(`Net worth · its home ${NET_WORTH_READ.home} has no door — the Open link on the Net worth card was its door until HOME-CLEAR-01 (Alex, 2026-12-10), and no page may lose its door`);
 
 // Prefer the most specific door: an exact route match first, listed routes before
 // prefix matches, so `/` reads as the front door and `/[tab]` as the cockpit paths.
@@ -567,7 +567,7 @@ while (changed) {
 // /time?date= or ?step= bookmark the same way; both are verified against the config and the constant as before. Two entries.
 // HOME-03 (Alex, 2026-10-27): the card moved to the home page — /home, the rail's HOME (ANSWERS_HOME, the rail door below).
 // Both entries re-target, and a third dated entry sends a /runway?date= or ?step= bookmark (HOME-01's days) the same way; a
-// bare /runway stays the cockpit's calendar tab. All three verified against the config and the constant as before. Three.
+// bare /runway stays the cockpit's calendar tab. All three verified against the config and the constant as before. Three. HOME-CLEAR-01 (Alex, 2026-12-10): the card left /home (its file kept, unmounted); the three rules and DAY_CARD_PATH ('/home') stand unchanged — no change to them was ruled.
 const QUERY_REDIRECTS: ReadonlyArray<{ source: string; keys: readonly string[]; destination: string; constant: { file: string; name: string }; since: string }> = [
   { source: '/tasks', keys: ['date', 'step'], destination: '/home', constant: { file: 'src/components/workbench/operations/day/dayCard.ts', name: 'DAY_CARD_PATH' }, since: 'TIME-01 (2026-10-19): the day card moved from /tasks to /time; HOME-01 (2026-10-24): to the dashboard, /runway; HOME-03 (2026-10-27): to the home page, /home' },
   { source: '/time', keys: ['date', 'step'], destination: '/home', constant: { file: 'src/components/workbench/operations/day/dayCard.ts', name: 'DAY_CARD_PATH' }, since: 'HOME-01 (2026-10-24): the day card moved from /time to the dashboard, /runway; HOME-03 (2026-10-27): to the home page, /home' },
@@ -587,7 +587,7 @@ console.log('REACHABILITY — every page under src/app and its door');
 for (const p of pages) {
   const d = reach.get(p.route);
   console.log(`${p.route.padEnd(48)} ${d ? `${d.kind.padEnd(15)} ${d.via}` : 'NO DOOR'}`);
-  if (!d) violations.push(`${p.route} (${p.file}) has no door — not on the rail, on the sheet, in the utilities menu, GUEST_ROUTES, or a redirect`);
+  if (!d) violations.push(`${p.route} (${p.file}) has no door — not on the rail, in the utilities menu, GUEST_ROUTES, or a redirect (the sheet on HOME and the answer cards were doors too until HOME-CLEAR-01, Alex, 2026-12-10)`);
 }
 for (const q of QUERY_REDIRECTS) {
   const targetDoor = findDoor(q.destination);
@@ -658,13 +658,13 @@ for (const token of ['navFamilies(', "from '@/lib/nav'"]) {
 }
 // Real access, not the word: the file's own comment says it stores nothing.
 if (railSrc && /(?:local|session)Storage\s*[.[]/.test(railSrc)) violations.push(`${RAIL} must keep open/collapsed in React state only — no browser storage`);
-if (!sheetSrc) violations.push(`${SHEET} is missing — HOME carries the whole sheet`);
+if (!sheetSrc) violations.push(`${SHEET} is missing — the file of the sheet stands, unmounted, while HOME-CLEAR-01 (Alex, 2026-12-10) keeps it (HOME carried the whole sheet until then)`);
 for (const token of ['navFamilies(', "from '@/lib/nav'"]) {
   if (sheetSrc && !sheetSrc.includes(token)) violations.push(`${SHEET} must render from nav.ts (${token}) — never a retyped list`);
 }
 const HOME_CLIENT = 'src/components/answers/AnswersClient.tsx';
 const homeSrc = codeOf(HOME_CLIENT);
-if (!homeSrc.includes('<TheSheet />')) violations.push(`${HOME_CLIENT} must render the sheet below the answers (SHELL-01)`);
+if (homeSrc.includes('<TheSheet') || /from '@\/components\/shell\/TheSheet'/.test(homeSrc)) violations.push(`${HOME_CLIENT} renders or imports the sheet — HOME-CLEAR-01 (Alex, 2026-12-10): the sheet left /home (it rendered below the answers until then, SHELL-01)`);
 if (!homeSrc.includes('<Rail ')) violations.push(`${HOME_CLIENT} must render the rail`);
 
 // ── THE ANSWERS LAW (NAV-01c) ───────────────────────────────────────────────
@@ -674,8 +674,8 @@ const ANSWERS_CLIENT = 'src/components/answers/AnswersClient.tsx';
 if (!existsSync(resolve(ROOT, ANSWERS_PAGE))) violations.push(`${ANSWERS_HOME} has no page file (${ANSWERS_PAGE})`);
 const clientSrc = existsSync(resolve(ROOT, ANSWERS_CLIENT)) ? codeOf(ANSWERS_CLIENT) : '';
 if (!clientSrc) violations.push(`${ANSWERS_CLIENT} is missing — /answers renders nothing`);
-if (clientSrc && !/from '@\/lib\/answers'/.test(clientSrc)) violations.push(`${ANSWERS_CLIENT} must import the answers from src/lib/answers.ts`);
-if (clientSrc && !clientSrc.includes('ANSWER_ROWS.map(')) violations.push(`${ANSWERS_CLIENT} must derive its cards from ANSWER_ROWS — never a retyped list`);
+if (clientSrc && /from '@\/lib\/answers(State)?'/.test(clientSrc)) violations.push(`${ANSWERS_CLIENT} imports the answers — HOME-CLEAR-01 (Alex, 2026-12-10): the four answers and Net worth left /home (it imported them from src/lib/answers.ts until then)`);
+if (clientSrc && ['ANSWER_ROWS.map(', 'data-answers', 'data-net-worth'].some((mark) => clientSrc.includes(mark))) violations.push(`${ANSWERS_CLIENT} renders the answers — HOME-CLEAR-01 (Alex, 2026-12-10): no ANSWER_ROWS.map(, no data-answers, no data-net-worth on /home (it derived its four cards from ANSWER_ROWS until then — never a retyped list)`);
 for (const [q] of ANSWER_ROWS) {
   if (clientSrc.includes(`'${q}'`) || clientSrc.includes(`"${q}"`)) violations.push(`${ANSWERS_CLIENT} retypes the question "${q}" — the four questions come from ANSWER_ROWS only`);
 }
@@ -937,9 +937,9 @@ if (violations.length) {
 // where the second gate starts reading, and says so rather than assuming it.
 raised = violations.length;
 console.log('✔ Tool registry law passed — 25/25 cells, homes resolve to page files, counts match the census.');
-console.log(`✔ Reachability law passed — ${pages.length} pages, every one has a door (the rail, the sheet, the utilities menu, a listed route, or a redirect to one).`);
+console.log(`✔ Reachability law passed — ${pages.length} pages, every one has a door (the rail — its tools and, under their families, the family reads ${doors.filter((d) => d.kind === 'rail' && d.via.includes(' · read "')).map((d) => d.route).join(' and ')} — the utilities menu, a listed route, or a redirect to one; the sheet on HOME and the answer cards were doors too until HOME-CLEAR-01, 2026-12-10); the home of every answer keeps a door: ${[...Object.values(ANSWER_READS).flatMap((r) => (r.computed ? [r.home] : [])), NET_WORTH_READ.home].map((home) => `${home} ← ${doors.filter((d) => doorCovers(d.route, home)).map((d) => d.via).join(' | ')}`).join(', ')}.`);
 console.log(`✔ The nav law passed — ${navFamilies(TOOL_GATE).length} families and ${navRows(TOOL_GATE).length} tools, both in TOOL_REGISTRY's order; ${PHASE_TOTAL} phases from pipePhases.ts each owned by exactly one of them or by ${HOME_OWNER}; every built tool's screen is a page file that wears the shell; the rail and the sheet render from nav.ts.`);
-console.log(`✔ The answers law passed — ${ANSWER_ROWS.length}/4 questions on ${ANSWERS_HOME}, every number sourced.`);
+console.log(`✔ The answers law passed — ${ANSWER_ROWS.length}/4 questions, every number sourced; none on ${ANSWERS_HOME}, whose client mounts no answer (HOME-CLEAR-01, 2026-12-10 — the four were on it until then).`);
 });
 lawGuard('The arrivals law', () => {
 // ── THE KIND-VIEWS LAW (TABLES-01) ──────────────────────────────────────────
@@ -2635,10 +2635,10 @@ const SHELL_PAGES: ReadonlyArray<{ route: string; door: string }> = [
   { route: '/home', door: 'rail — Home, the rail\'s first entry' },
   { route: '/owner', door: 'utilities menu — Owner · accounts (src/lib/shellMenu.ts OWNER_UTILITIES)' },
   { route: '/data-observatory', door: 'utilities menu — Data observatory' },
-  { route: '/income', door: 'sheet — MONEY IN · read "Income · a read" (nav.ts FAMILY_READS)' },
-  { route: '/net-worth', door: 'sheet — WHAT YOU OWN · read "Net worth · a read"' },
+  { route: '/income', door: 'rail — MONEY IN · read "Income · a read" (toolRegistry.ts FAMILY_READS, under its family on the rail — the sheet on HOME until HOME-CLEAR-01, Alex, 2026-12-10)' },
+  { route: '/net-worth', door: 'rail — WHAT YOU OWN · read "Net worth · a read" (FAMILY_READS, under its family on the rail — the sheet on HOME until HOME-CLEAR-01, 2026-12-10)' },
 ];
-const SHELL_DOOR_KINDS = ['rail', 'sheet', 'utilities menu', 'answers'];
+const SHELL_DOOR_KINDS = ['rail', 'utilities menu']; // HOME-CLEAR-01 (Alex, 2026-12-10): the sheet and the answer cards left HOME, so neither is a kind of door the shell gives ('sheet' and 'answers' were, until then)
 
 // A SHELL_PAGES entry must name a page that exists and that the shell REALLY
 // doors — a listing cannot invent a door the app map does not provide.
@@ -3868,7 +3868,7 @@ lawGuard('The two-lists law', () => {
 // HOME-03 (Alex, 2026-10-27): THE DAY CARD MOVED TO THE HOME PAGE — /home
 // (answers/AnswersClient.tsx, DAY_CARD_PATH), between THE ANSWERS and THE SHEET,
 // still Time's component and still no Home registry row (/home is the shell's page,
-// SHELL_PAGES). /time is unchanged; the card's Suspense check follows the card again.
+// SHELL_PAGES). /time is unchanged; the card's Suspense check follows the card again. HOME-CLEAR-01 (Alex, 2026-12-10): THE DAY CARD LEFT /HOME — the page holds the month cards alone; the card's file stands, unmounted, DAY_CARD_PATH still '/home', and the mount checks below hold the card's absence.
 const TWO_LISTS_PAGE = 'src/app/tasks/page.tsx';
 const TIME_PAGE = 'src/app/time/page.tsx';
 // EXPENSES-01 (Alex, 2026-10-25): Expenses' page — ROUTINE EXPENSES alone, held by this block the way /tasks and /time are.
@@ -3980,16 +3980,16 @@ const twoListsFail = (m: string) => { twoListsViolations += 1; violations.push(`
   // <Suspense><DayCard /></Suspense> once, after Net worth (THE ANSWERS) and before THE SHEET. /home is the shell's page, no
   // tool's (SHELL_PAGES), so the tool law's rule 5 skips it; the page is protected by the middleware (no signed-in branch to
   // check). The mount's note says the card is Time's component, moved here by Alex's ruling of 2026-10-27. The cockpit
-  // (COCKPIT_COMPONENT) names the card no more.
+  // (COCKPIT_COMPONENT) names the card no more. HOME-CLEAR-01 (Alex, 2026-12-10): the card left /home — the host neither imports nor mounts it, its wrapper and boundary went with it, and Net worth and THE SHEET left beside it; the checks below hold that absence (once, in its boundary, between Net worth and THE SHEET until then).
   const CARD_HOST = 'src/components/answers/AnswersClient.tsx'; // the home page's client (HOME-03)
   const host = codeOf(CARD_HOST);
   const cardMounts = (host.match(/<DayCard \/>/g) ?? []).length;
-  if (cardMounts !== 1) twoListsFail(`${CARD_HOST} mounts the day card ${cardMounts} times — once, between THE ANSWERS and THE SHEET (HOME-03)`);
-  if (!/<Suspense>\s*<DayCard \/>\s*<\/Suspense>/.test(host)) twoListsFail(`${CARD_HOST} mounts the day card outside its Suspense boundary — the card reads the URL (useSearchParams) (TASKS-ONE-01; TIME-01; HOME-01; HOME-03)`);
+  if (cardMounts !== 0 || /import DayCard from/.test(host)) twoListsFail(`${CARD_HOST} imports or mounts the day card (${cardMounts} mounts) — HOME-CLEAR-01 (Alex, 2026-12-10): never; /home holds the month cards alone (once, between THE ANSWERS and THE SHEET until then — HOME-03)`);
+  if (/data-home-day-card|<Suspense>\s*<DayCard \/>\s*<\/Suspense>/.test(host)) twoListsFail(`${CARD_HOST} keeps the wrapper or boundary of the day card — HOME-CLEAR-01 (Alex, 2026-12-10): they left with the card (the card sat in its Suspense boundary until then: it reads the URL, useSearchParams — TASKS-ONE-01; TIME-01; HOME-01; HOME-03)`);
   const netWorthAt = host.indexOf('data-net-worth');
   const cardAt = host.indexOf('<DayCard />');
   const sheetAt = host.indexOf('<TheSheet />');
-  if (netWorthAt < 0 || sheetAt < 0 || cardAt < netWorthAt || cardAt > sheetAt) twoListsFail(`${CARD_HOST} does not mount the day card between Net worth (THE ANSWERS) and THE SHEET (HOME-03)`);
+  if (netWorthAt > -1 || cardAt > -1 || sheetAt > -1) twoListsFail(`${CARD_HOST} still holds Net worth, the day card or THE SHEET — HOME-CLEAR-01 (Alex, 2026-12-10): all three left /home (the card sat between Net worth (THE ANSWERS) and THE SHEET until then — HOME-03)`);
   const CARD_HOST_UNTIL_HOME_03 = 'src/components/home/ModuleLauncher.tsx'; // the cockpit (the tool law's COCKPIT_COMPONENT, named again in this block's scope)
   if (/DayCard/.test(codeOf(CARD_HOST_UNTIL_HOME_03))) twoListsFail(`${CARD_HOST_UNTIL_HOME_03} names the day card — it moved to /home (HOME-03)`);
   // Every control the strips held is still a control: the list headers' create
@@ -10885,8 +10885,8 @@ lawGuard('The home ledger law', () => {
 //      builder or budget_line_items.
 //   6. NO `||`, NO `?? <default>` in the three files; the leaf never sums MATCH.
 //   7. THE SCREEN: the heading constant; the card's own day expression and the
-//      browser's zone; mounted on /home once, in its Suspense boundary, after the
-//      day card and before the sheet (home03's cardAt < sheetAt stays true).
+//      browser's zone; HOME-CLEAR-01 (Alex, 2026-12-10): mounted on /home NOWHERE — the page holds the month cards alone; the host neither imports nor mounts the screen, its wrapper went with it (mounted on /home once, in its Suspense boundary, after the
+//      day card and before the sheet until then — home03's cardAt < sheetAt held true).
 //   8. THE LANE: the books currency law's lane names src/lib/home and the screen.
 //   9. NO REGISTRY ROW: the home ledger is the shell's, as the day card is.
 const HL_ROUTE = 'src/app/api/home-ledger/route.ts';
@@ -10956,16 +10956,16 @@ if (!/export const HOME_LEDGER_DAY_HEADING = 'HOME LEDGER · DAY';/.test(hlLeaf)
 if (!hlScreen.includes('{HOME_LEDGER_DAY_HEADING}')) hlFail(`${HL_SCREEN} does not print the heading constant`);
 if (!hlScreen.includes('const day = today === null ? null : dateParam !== null && isIsoDay(dateParam) ? dateParam : today;')) hlFail(`${HL_SCREEN} does not take the day by the day card's own expression (DayCard.tsx)`);
 if (!hlScreen.includes('setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);')) hlFail(`${HL_SCREEN} does not read the browser's zone`);
-if (!/import HomeLedger from '@\/components\/home\/HomeLedger';/.test(hlHost)) hlFail(`${HL_HOST} does not import the home ledger`);
-if ((hlHost.match(/<HomeLedger \/>/g) ?? []).length !== 1) hlFail(`${HL_HOST} mounts the home ledger ${(hlHost.match(/<HomeLedger \/>/g) ?? []).length} times — once`);
-if (!/<Suspense>\s*<HomeLedger \/>\s*<\/Suspense>/.test(hlHost)) hlFail(`${HL_HOST} mounts the home ledger outside its Suspense boundary — it reads the URL (useSearchParams)`);
+if (/import HomeLedger from '@\/components\/home\/HomeLedger';/.test(hlHost)) hlFail(`${HL_HOST} imports the home ledger — HOME-CLEAR-01 (Alex, 2026-12-10): unmounted, the page holds the month cards alone (it imported it until then)`);
+if ((hlHost.match(/<HomeLedger \/>/g) ?? []).length !== 0) hlFail(`${HL_HOST} mounts the home ledger ${(hlHost.match(/<HomeLedger \/>/g) ?? []).length} times — never (HOME-CLEAR-01, Alex, 2026-12-10; once until then)`);
+if (/data-home-ledger-day-table|<Suspense>\s*<HomeLedger \/>\s*<\/Suspense>/.test(hlHost)) hlFail(`${HL_HOST} keeps the wrapper or boundary of the home ledger — HOME-CLEAR-01 (Alex, 2026-12-10): they left with the table (it sat in its Suspense boundary until then: it reads the URL, useSearchParams)`);
 {
   const answersAt = hlHost.indexOf('data-answers');
   const netWorthAt = hlHost.indexOf('data-net-worth');
   const cardAt = hlHost.indexOf('<DayCard />');
   const ledgerAt = hlHost.indexOf('<HomeLedger />');
   const sheetAt = hlHost.indexOf('<TheSheet />');
-  if (!(answersAt > -1 && netWorthAt > answersAt && cardAt > netWorthAt && ledgerAt > cardAt && sheetAt > ledgerAt)) hlFail(`${HL_HOST} does not mount the four answers → Net worth → the day card → the home ledger → the sheet, in that order`);
+  if ([answersAt, netWorthAt, cardAt, ledgerAt, sheetAt].some((at) => at > -1)) hlFail(`${HL_HOST} still mounts the four answers, Net worth, the day card, the home ledger or the sheet — HOME-CLEAR-01 (Alex, 2026-12-10): all five left /home (the four answers → Net worth → the day card → the home ledger → the sheet, in that order, until then)`);
 }
 // 8. The lane.
 {
@@ -10976,7 +10976,7 @@ if (!/<Suspense>\s*<HomeLedger \/>\s*<\/Suspense>/.test(hlHost)) hlFail(`${HL_HO
 }
 // 9. No registry row.
 if (TOOL_REGISTRY.some((t) => t.slug === 'home-ledger' || t.home === '/home')) hlFail('the registry carries a Home row — the home ledger is the shell\'s component, no tool\'s');
-if (hlViolations === 0) console.log(`✔ The home ledger law passed — GET only behind the cart-plan gate, the books through readActuals for the one day with REVERSED_POSTING_WHERE asked of the day's entries, the task ledger, the reservations and the typed expenses as the answer functions their routes return (READS-01a, READS-01b — no route calls a route, no NextRequest built), nothing calculated or planned, no \`||\` or \`?? <default>\`, MATCH never summed, the screen on the card's own day and the browser's zone, mounted once between the day card and the sheet, in the currency lane, no registry row.`);
+if (hlViolations === 0) console.log(`✔ The home ledger law passed — GET only behind the cart-plan gate, the books through readActuals for the one day with REVERSED_POSTING_WHERE asked of the day's entries, the task ledger, the reservations and the typed expenses as the answer functions their routes return (READS-01a, READS-01b — no route calls a route, no NextRequest built), nothing calculated or planned, no \`||\` or \`?? <default>\`, MATCH never summed, the screen on the card's own day and the browser's zone, mounted nowhere on /home — the page holds the month cards alone (HOME-CLEAR-01, 2026-12-10; once between the day card and the sheet until then), in the currency lane, no registry row.`);
 else console.log(`✖ The home ledger law FAILED — ${hlViolations} violation(s).`);
 });
 
@@ -10987,9 +10987,9 @@ lawGuard('The home month law', () => {
 // trip budget lines under it (never summed) and the bank figure per currency
 // through ONE read for both pages. This law holds the rulings a reviewer cannot
 // see from the page:
-//   1. THE MOUNT ORDER on /home: the month cards → the four answers → Net worth → <DayCard /> →
-//      <HomeLedger /> → <HomeMonth /> → <TheSheet /> (home03's cardAt < sheetAt
-//      stays true); the host once, in its Suspense boundary. MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH CARDS — <HomeMonthCards /> once, in its Suspense boundary, before `data-answers` (the four answers came first until then); their leaf (src/lib/home/monthCards.ts) names no prisma, no fetch(, no `new Date`, no `Date.now`, no process.env; their host (src/components/home/HomeMonthCards.tsx) imports readBudget and ReadWords from BudgetReport.tsx and reportQuery from reportView.ts and calls no fetch( of its own; neither file holds `|| 0` or `?? 0`.
+//   1. THE MOUNT on /home: /home mounts the month cards alone — HOME-CLEAR-01 (Alex, 2026-12-10): <HomeMonthCards /> once, in its Suspense boundary, the only component in the page's <main>; the host (<HomeMonth />) is neither imported nor mounted, its wrapper gone, and the four answers, Net worth, <DayCard />, <HomeLedger /> and <TheSheet /> left beside it, their files kept, unmounted (until then THE MOUNT ORDER: the month cards → the four answers → Net worth → <DayCard /> →
+//      <HomeLedger /> → <HomeMonth /> → <TheSheet />, home03's cardAt < sheetAt
+//      true; the host once, in its Suspense boundary). MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH CARDS — <HomeMonthCards /> once, in its Suspense boundary, first (before `data-answers` until HOME-CLEAR-01; the four answers came first until MONTHCARDS-01); their leaf (src/lib/home/monthCards.ts) names no prisma, no fetch(, no `new Date`, no `Date.now`, no process.env; their host (src/components/home/HomeMonthCards.tsx) imports readBudget and ReadWords from BudgetReport.tsx and reportQuery from reportView.ts and calls no fetch( of its own; neither file holds `|| 0` or `?? 0`.
 //   2. INSIDE THE HOST: the heading (HOME_LEDGER_MONTH_HEADING, a constant) →
 //      BudgetReport with { from: 'host', year } → the travel plan; the host takes
 //      the day by the day card's own expression and reads no ?year= of its own.
@@ -11035,9 +11035,9 @@ const hmReport = codeOf(HM_REPORT);
 const hmView = codeOf(HM_VIEW);
 const hmAnswers = codeOf(HM_ANSWERS); const mcLeaf = hmText(MC_LEAF); const mcHost = hmText(MC_HOST);
 // 1. The mount order.
-if (!/import HomeMonth from '@\/components\/home\/HomeMonth';/.test(hmAnswers)) hmFail(`${HM_ANSWERS} does not import the month host`); if (!/import HomeMonthCards from '@\/components\/home\/HomeMonthCards';/.test(hmAnswers)) hmFail(`${HM_ANSWERS} does not import the month cards (MONTHCARDS-01)`);
-if ((hmAnswers.match(/<HomeMonth \/>/g) ?? []).length !== 1) hmFail(`${HM_ANSWERS} mounts the month host ${(hmAnswers.match(/<HomeMonth \/>/g) ?? []).length} times — once`); if ((hmAnswers.match(/<HomeMonthCards \/>/g) ?? []).length !== 1) hmFail(`${HM_ANSWERS} mounts the month cards ${(hmAnswers.match(/<HomeMonthCards \/>/g) ?? []).length} times — once (MONTHCARDS-01)`);
-if (!/<Suspense>\s*<HomeMonth \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_ANSWERS} mounts the month host outside its Suspense boundary — it reads the URL (useSearchParams)`); if (!/<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_ANSWERS} mounts the month cards outside their Suspense boundary — they read the URL (useSearchParams) (MONTHCARDS-01)`);
+if (/import HomeMonth from '@\/components\/home\/HomeMonth';/.test(hmAnswers)) hmFail(`${HM_ANSWERS} imports the month host — HOME-CLEAR-01 (Alex, 2026-12-10): unmounted, the page holds the month cards alone (it imported it until then)`); if (!/import HomeMonthCards from '@\/components\/home\/HomeMonthCards';/.test(hmAnswers)) hmFail(`${HM_ANSWERS} does not import the month cards (MONTHCARDS-01)`);
+if ((hmAnswers.match(/<HomeMonth \/>/g) ?? []).length !== 0) hmFail(`${HM_ANSWERS} mounts the month host ${(hmAnswers.match(/<HomeMonth \/>/g) ?? []).length} times — never (HOME-CLEAR-01, Alex, 2026-12-10; once until then)`); if ((hmAnswers.match(/<HomeMonthCards \/>/g) ?? []).length !== 1) hmFail(`${HM_ANSWERS} mounts the month cards ${(hmAnswers.match(/<HomeMonthCards \/>/g) ?? []).length} times — once (MONTHCARDS-01)`);
+if (/data-home-month-table|<Suspense>\s*<HomeMonth \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_ANSWERS} keeps the wrapper or boundary of the month host — HOME-CLEAR-01 (Alex, 2026-12-10): they left with the table (it sat in its Suspense boundary until then: it reads the URL, useSearchParams)`); if (!/<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_ANSWERS} mounts the month cards outside their Suspense boundary — they read the URL (useSearchParams) (MONTHCARDS-01)`);
 {
   const answersAt = hmAnswers.indexOf('data-answers'); const monthCardsAt = hmAnswers.indexOf('<HomeMonthCards />');
   const netWorthAt = hmAnswers.indexOf('data-net-worth');
@@ -11045,7 +11045,7 @@ if (!/<Suspense>\s*<HomeMonth \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_
   const ledgerAt = hmAnswers.indexOf('<HomeLedger />');
   const monthAt = hmAnswers.indexOf('<HomeMonth />');
   const sheetAt = hmAnswers.indexOf('<TheSheet />');
-  if (!(monthCardsAt > -1 && answersAt > monthCardsAt && netWorthAt > answersAt && cardAt > netWorthAt && ledgerAt > cardAt && monthAt > ledgerAt && sheetAt > monthAt)) hmFail(`${HM_ANSWERS} does not mount the month cards → the four answers → Net worth → the day card → the home ledger → the month host → the sheet, in that order`);
+  const mainTags = [...hmAnswers.slice(hmAnswers.indexOf('<main'), hmAnswers.indexOf('</main>')).matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]).filter((tag) => tag !== 'Suspense'); if (!(monthCardsAt > -1 && [answersAt, netWorthAt, cardAt, ledgerAt, monthAt, sheetAt].every((at) => at === -1) && mainTags.join(' ') === 'HomeMonthCards')) hmFail(`${HM_ANSWERS} mounts [${mainTags.join(' ')}] in its main — HOME-CLEAR-01 (Alex, 2026-12-10): /home mounts the month cards alone, once, nothing beside them (the month cards → the four answers → Net worth → the day card → the home ledger → the month host → the sheet, in that order, until then)`);
 } for (const [re, what] of [[/prisma/, 'prisma'], [/\bfetch\(/, 'fetch('], [/new Date\b/, '`new Date`'], [/Date\.now/, '`Date.now`'], [/process\.env/, 'process.env']] as const) if (re.test(mcLeaf)) hmFail(`${MC_LEAF} names ${what} — the month cards' leaf is pure (MONTHCARDS-01)`); if (!/import \{[^}]*\breadBudget\b[^}]*\} from '@\/components\/budget\/BudgetReport';/.test(mcHost) || !/import \{[^}]*\bReadWords\b[^}]*\} from '@\/components\/budget\/BudgetReport';/.test(mcHost)) hmFail(`${MC_HOST} does not import readBudget and ReadWords from BudgetReport.tsx — the month cards read through Budget's own reader (MONTHCARDS-01)`); if (!/import \{[^}]*\breportQuery\b[^}]*\} from '@\/lib\/budget\/reportView';/.test(mcHost)) hmFail(`${MC_HOST} does not import reportQuery from reportView.ts — the year report's own query (MONTHCARDS-01)`); if (/\bfetch\(/.test(mcHost)) hmFail(`${MC_HOST} calls fetch( of its own — one read, through readBudget (MONTHCARDS-01)`); for (const [f, body] of [[MC_LEAF, mcLeaf], [MC_HOST, mcHost]]) if (/\|\|\s*0(?![.\d])|\?\?\s*0(?![.\d])/.test(body)) hmFail(`${f} holds \`|| 0\` or \`?? 0\` — blank is not zero (MONTHCARDS-01)`);
 // 2. Inside the host.
 if (!/export const HOME_LEDGER_MONTH_HEADING = 'HOME LEDGER · MONTH';/.test(codeOf('src/lib/home/homeLedger.ts'))) hmFail("src/lib/home/homeLedger.ts does not declare HOME_LEDGER_MONTH_HEADING = 'HOME LEDGER · MONTH'");
@@ -11134,7 +11134,7 @@ if (!/export const BANK_ROW_LABEL = 'BANK — not yet in the books';/.test(hmVie
   if (!/const FX_LANE_FILES = \['src\/components\/home\/HomeLedger\.tsx', 'src\/components\/home\/HomeMonth\.tsx', 'src\/components\/home\/TravelPlan\.tsx'\];/.test(self)) hmFail("the books currency law's lane does not name the month host and the travel plan's screen");
 }
 if (TOOL_REGISTRY.some((t) => t.slug === 'home-month' || t.slug === 'travel-plan' || t.slug === 'month-cards' || t.home === '/home')) hmFail('the registry carries a Home row — the month table is Budget\'s, the travel plan and the month cards the shell\'s (MONTHCARDS-01)');
-if (hmViolations === 0) console.log(`✔ The home month law passed — /home mounts the month cards → the four answers → Net worth → the day card → the home ledger → the month host → the sheet; the month cards once, in their boundary, their leaf pure, their host reading through Budget's own reader (readBudget, ReadWords, reportQuery) with no fetch of its own, neither holding || 0 or ?? 0; the host prints the heading, Budget's own report on the card's year (no step) and the travel plan; the travel plan's route is GET only behind the cart-plan gate, reads the caller's trip lines alone, and its leaf and screen sum nothing; the bank rows not yet in the books are ONE read (reportReads.ts readBankNotInBooks) for both pages, figured per currency; BudgetReport takes the one required year prop, prints the BANK row through the books' formatter, then the SUPERSEDED BY TRAVEL row; the lane names both screens; no registry row for the month table, the travel plan or the month cards.`);
+if (hmViolations === 0) console.log(`✔ The home month law passed — /home mounts the month cards alone: once, in their boundary, nothing beside them in its main (HOME-CLEAR-01, 2026-12-10 — the four answers, Net worth, the day card, the two tables and the sheet left it; the month cards → the four answers → Net worth → the day card → the home ledger → the month host → the sheet until then); their leaf pure, their host reading through Budget's own reader (readBudget, ReadWords, reportQuery) with no fetch of its own, neither holding || 0 or ?? 0; the host prints the heading, Budget's own report on the card's year (no step) and the travel plan; the travel plan's route is GET only behind the cart-plan gate, reads the caller's trip lines alone, and its leaf and screen sum nothing; the bank rows not yet in the books are ONE read (reportReads.ts readBankNotInBooks) for both pages, figured per currency; BudgetReport takes the one required year prop, prints the BANK row through the books' formatter, then the SUPERSEDED BY TRAVEL row; the lane names both screens; no registry row for the month table, the travel plan or the month cards.`);
 else console.log(`✖ The home month law FAILED — ${hmViolations} violation(s).`);
 });
 

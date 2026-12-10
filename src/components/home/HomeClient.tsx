@@ -41,7 +41,7 @@ export default function HomeClient({ offerAvailability }: {
   // tabs and reports the active one via onTabChange; this mirror drives the hero copy.
   // Default 'calendar' matches ModuleLauncher's initial tab (no flash, no mismatch).
   const [activeTab, setActiveTab] = useState('calendar');
-  // PR-Auth-Home → NAV-01c: login from the home page lands on THE ANSWERS (/answers),
+  // PR-Auth-Home → NAV-01c: login from the home page lands on /answers → /home (THE MONTH alone since HOME-CLEAR-01, Alex, 2026-12-10; THE ANSWERS until then),
   // the post-login front door — the same door the /login page and /hub use.
   const [loginMode, setLoginMode] = useState<'login' | 'register'>('login');
 

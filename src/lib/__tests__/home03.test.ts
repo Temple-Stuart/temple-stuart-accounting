@@ -71,7 +71,7 @@ test('A a signed-in / lands on /home — the rail\'s HOME, the day card\'s page:
   assert.match(rail, /const onHome = pathname === ANSWERS_HOME;/);
   // /home is served, and protected: not a public path, so the middleware's gate sends a guest to '/'.
   assert.match(code(HOME_PAGE), /export const dynamic = 'force-dynamic';/);
-  assert.match(code(HOME_PAGE), /<AnswersClient viewer=\{viewer \?\? ''\} offerAvailability=\{offerAvailabilityFromEnv\(process\.env\)\} \/>/);
+  assert.match(code(HOME_PAGE), /<AnswersClient viewer=\{viewer \?\? ''\} \/>/); assert.doesNotMatch(code(HOME_PAGE), /offerAvailability/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the page hands the client no offer map — it fed the answer cards, which left (offerAvailability={offerAvailabilityFromEnv(process.env)} until then)');
   const mw = code(MIDDLEWARE);
   const publicPaths = mw.slice(mw.indexOf('const PUBLIC_PATHS = ['), mw.indexOf('function isPublic('));
   assert.doesNotMatch(publicPaths, /'\/home'/, '/home is not public');
@@ -81,25 +81,25 @@ test('A a signed-in / lands on /home — the rail\'s HOME, the day card\'s page:
 
 // ── B · THE PAGE: THE ANSWERS, THE DAY CARD, THE SHEET ────────────────────────
 
-test('B /home mounts the four cards, Net worth, then the day card in its Suspense boundary, then the sheet — the card once, unchanged inside', () => {
+test('B /home mounted the four cards, Net worth, then the day card in its Suspense boundary, then the sheet — HOME-CLEAR-01 (Alex, 2026-12-10): none of them now, the month cards alone; the card unchanged inside, its file kept', () => {
   const host = code(HOST);
   assert.match(host, /^'use client';/);
   assert.match(host, /import \{ Suspense, useEffect, useState \} from 'react';/);
-  assert.match(host, /import DayCard from '@\/components\/workbench\/operations\/day\/DayCard';/);
-  assert.equal((host.match(/<DayCard \/>/g) ?? []).length, 1, 'mounted once');
-  assert.match(host, /<div className="mt-5 sm:mt-6" data-home-day-card>\n\s*<Suspense>\n\s*<DayCard \/>\n\s*<\/Suspense>\n\s*<\/div>/, 'the boundary, in the main\'s page gutter');
+  assert.doesNotMatch(host, /import DayCard from/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the card is imported no more (from day/DayCard until then)');
+  assert.equal((host.match(/<DayCard \/>/g) ?? []).length, 0, 'HOME-CLEAR-01 (Alex, 2026-12-10): mounted nowhere (once until then)');
+  assert.doesNotMatch(host, /data-home-day-card/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the wrapper left with the card (its boundary sat in the main\'s page gutter until then)');
   const answersAt = host.indexOf('<section aria-label="The four answers"');
   const netWorthAt = host.indexOf('<section aria-label="Net worth" className="mt-5 sm:mt-6" data-net-worth>');
   const cardAt = host.indexOf('<DayCard />');
   const sheetAt = host.indexOf('<TheSheet />');
-  assert.ok(answersAt > -1 && netWorthAt > answersAt && cardAt > netWorthAt && sheetAt > cardAt, 'the four, Net worth, the card, the sheet');
+  assert.ok([answersAt, netWorthAt, cardAt, sheetAt].every((at) => at === -1), 'HOME-CLEAR-01 (Alex, 2026-12-10): none of the four, Net worth, the card, the sheet (in that order until then)');
   // The frame: the main's gutter is the page gutter the card had on /time and on the panel (WIDTH-01's 32 px for the deck's bleed).
   assert.match(host, /<main className="max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">/);
   assert.match(code('src/components/ui/AppLayout.tsx'), /page \? 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8'/);
   assert.match(code(`${OPS}/stops/DayDeck.tsx`), /export const DECK_BLEED_QUERY = '\(min-width: 1024px\)';/);
   // No entity provider is added — the card reads none.
   assert.doesNotMatch(host, /OperationsEntityProvider|useOperationsEntity/);
-  assert.match(comments(HOST), /HOME-03 \(Alex, 2026-10-27\): THE DAY CARD ON THE HOME PAGE/);
+  assert.match(comments(HOST), /HOME-03 \(Alex, 2026-10-27\): a signed-in `\/` lands here \(src\/app\/page\.tsx\), and\s*\n\s*\* dayCard\.ts DAY_CARD_PATH is '\/home' — left as it is/); // HOME-CLEAR-01 (Alex, 2026-12-10): the host's HOME-03 note says the path stands — /HOME-03 \(Alex, 2026-10-27\): THE DAY CARD ON THE HOME PAGE/ until then
   // Unchanged inside: the card still carries the deck, the work block, the journal cards and the reel kit, and reads only date and step.
   const c = code(CARD);
   for (const name of ['DOWNLOAD_IMAGE_WORDS', 'DOWNLOAD_TAG_WORDS', 'COPY_CAPTION_WORDS', 'COPY_SCRIPT_WORDS']) assert.ok(c.includes(`{${name}}`), `the card still draws ${name}`);
@@ -224,11 +224,11 @@ test('D the Time row: the note says /home (HOME-03), the customer line\'s "home 
   assert.match(comments('src/app/time/page.tsx'), /HOME-01 \(Alex, 2026-10-24\) — THE CARD MOVED TO THE DASHBOARD; \/time IS THE\s*\n\s*\* TABLES/);
 });
 
-test('D the two-lists law reads the card\'s host on /home — once, in its boundary, between Net worth and the sheet; the cockpit may not name the card; /time and /tasks are held as before', () => {
+test('D the two-lists law reads the card\'s host on /home — HOME-CLEAR-01 (Alex, 2026-12-10): never, no wrapper, no boundary, no Net worth and no sheet (once, in its boundary, between Net worth and the sheet until then); the cockpit may not name the card; /time and /tasks are held as before', () => {
   const law = code(LAW);
-  assert.match(law, /const CARD_HOST = 'src\/components\/answers\/AnswersClient\.tsx';[^\n]*\n\s*const host = codeOf\(CARD_HOST\);\n\s*const cardMounts = \(host\.match\(\/<DayCard \\\/>\/g\) \?\? \[\]\)\.length;\n\s*if \(cardMounts !== 1\) twoListsFail\(/);
-  assert.match(law, /if \(!\/<Suspense>\\s\*<DayCard \\\/>\\s\*<\\\/Suspense>\/\.test\(host\)\) twoListsFail\(/);
-  assert.match(law, /const netWorthAt = host\.indexOf\('data-net-worth'\);\n\s*const cardAt = host\.indexOf\('<DayCard \/>'\);\n\s*const sheetAt = host\.indexOf\('<TheSheet \/>'\);\n\s*if \(netWorthAt < 0 \|\| sheetAt < 0 \|\| cardAt < netWorthAt \|\| cardAt > sheetAt\) twoListsFail\(/);
+  assert.match(law, /const CARD_HOST = 'src\/components\/answers\/AnswersClient\.tsx';[^\n]*\n\s*const host = codeOf\(CARD_HOST\);\n\s*const cardMounts = \(host\.match\(\/<DayCard \\\/>\/g\) \?\? \[\]\)\.length;\n\s*if \(cardMounts !== 0 \|\| \/import DayCard from\/\.test\(host\)\) twoListsFail\(/); // HOME-CLEAR-01 (Alex, 2026-12-10): never — `if (cardMounts !== 1)` until then
+  assert.match(law, /if \(\/data-home-day-card\|<Suspense>\\s\*<DayCard \\\/>\\s\*<\\\/Suspense>\/\.test\(host\)\) twoListsFail\(/); // HOME-CLEAR-01 (Alex, 2026-12-10): no wrapper, no boundary — the boundary was required until then
+  assert.match(law, /const netWorthAt = host\.indexOf\('data-net-worth'\);\n\s*const cardAt = host\.indexOf\('<DayCard \/>'\);\n\s*const sheetAt = host\.indexOf\('<TheSheet \/>'\);\n\s*if \(netWorthAt > -1 \|\| cardAt > -1 \|\| sheetAt > -1\) twoListsFail\(/); // HOME-CLEAR-01 (Alex, 2026-12-10): all three absent — between Net worth and the sheet until then
   assert.match(law, /if \(\/DayCard\/\.test\(codeOf\(CARD_HOST_UNTIL_HOME_03\)\)\) twoListsFail\(/);
   assert.match(law, /const TIME_MOUNTS = \['<LedgerSection \/>'\];/); // SHEET-01 (2026-11-28): the page is the table — the ledger alone; the two journal tables after it until then
   assert.match(law, /if \(\/DayCard\|<Suspense\/\.test\(timePage\)\) twoListsFail\(/);
