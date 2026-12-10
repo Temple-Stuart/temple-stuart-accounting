@@ -252,16 +252,16 @@ test('T5 Retirement: the accounts screen files a retirement account in a group o
 });
 
 // ── T6 · FP&A ───────────────────────────────────────────────────────────────────────────────────────────────────────
-test('T6 FP&A: the runway sums every account not tagged trading, whatever its kind; the home card prints it; Books prints one Profit Margin; nothing returns a projection', () => {
+test('T6 FP&A: the runway sums every account not tagged trading, whatever its kind; the home card printed it until HOME-CLEAR-01 (Alex, 2026-12-10) took it off /home; Books prints one Profit Margin; nothing returns a projection', () => {
   const route = code('src/app/api/runway/route.ts');
   // The whole cash query: the caller's accounts, minus the ones tagged trading — no condition on what kind of account.
   assert.match(route, /SELECT COUNT\(\*\)::int AS n, COALESCE\(SUM\("currentBalance"\)::numeric, 0\)::text AS total\s+FROM accounts\s+WHERE "userId" = \$\{userId\}\s+AND "entityType" IS DISTINCT FROM 'trading'\s+`;/);
-  // The home card reads that route and prints the sum as cash.
+  // The home card reads that route and prints the sum as cash. HOME-CLEAR-01 (Alex, 2026-12-10): until then — the card left /home; the leaf still names the read, and the host prints no basis and reads no window.
   assert.match(code('src/lib/answers.ts'), /'How long can I last\?': \{\s*computed: true,\s*endpoint: '\/api\/runway',/);
-  assert.match(code('src/components/answers/AnswersClient.tsx'), /const basis = `cash \$\{r\.cash \?\? 'no bank linked'\} \(\$\{r\.accountsLinked\} linked account/);
+  assert.doesNotMatch(code('src/components/answers/AnswersClient.tsx'), /const basis = |\/api\/runway/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the host prints no runway card — its basis line printed the cash and the linked accounts until then');
   // The card reads the first window, and the first window is three full months.
   assert.match(route, /const windows = \[await buildWindow\(3\), await buildWindow\(6\)\];/);
-  assert.match(code('src/components/answers/AnswersClient.tsx'), /const w = d\.windows\[0\];/);
+  assert.doesNotMatch(code('src/components/answers/AnswersClient.tsx'), /d\.windows\[0\]/, 'HOME-CLEAR-01 (Alex, 2026-12-10): and reads no window — the card read the first until then');
   // One margin, in the books' statements — the word appears once on that tab.
   const statements = code('src/components/dashboard/FinancialStatementsTab.tsx');
   assert.match(statements, />Profit Margin</);
@@ -374,7 +374,7 @@ test('T8 Calendar: the grid file sends two GETs (CAL-TWO, 2026-12-03 — three u
 });
 
 // ── T9 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-test('T9 the counts are 5 · 9 · 11 and no tool\'s status, beats, home, table or link count changed', () => {
+test('T9 the counts are 5 · 9 · 11 and no tool\'s status, beats, home, table or link count changed — HOME-CLEAR-01 (Alex, 2026-12-10): but two link counts, Budget\'s and Brokerage\'s, one each', () => {
   // Typed here, in sheet order, as each row stood on main 819862462 — the list this PR was held to: status, beats, home,
   // ownTable (undefined where the row sets none) and how many links it carries.
   const SHAPE: ReadonlyArray<readonly [string, ToolStatus, string, string | null, string | null | undefined, number]> = [
@@ -390,11 +390,11 @@ test('T9 the counts are 5 · 9 · 11 and no tool\'s status, beats, home, table o
     ['Expenses', 'LIVE', 'discover · decide · commit · record', '/expenses', undefined, 0],
     ['Travel', 'LIVE', 'discover · decide · commit · record', '/travel', undefined, 0],
     ['Mileage', 'NOT_BUILT', '', null, null, 0],
-    ['Budget', 'PARTIAL', 'discover', '/budget', null, 0],
+    ['Budget', 'PARTIAL', 'discover', '/budget', null, 1], // HOME-CLEAR-01 (Alex, 2026-12-10): one link, Runway — 0 until then
     ['Banking', 'PARTIAL', 'discover', '/accounts', undefined, 0],
     ['Fixed Assets', 'NOT_BUILT', '', null, null, 0],
     ['Retirement', 'NOT_BUILT', '', null, undefined, 0],
-    ['Brokerage', 'PARTIAL', 'discover · decide', '/brokerage', undefined, 0],
+    ['Brokerage', 'PARTIAL', 'discover · decide', '/brokerage', undefined, 1], // HOME-CLEAR-01 (Alex, 2026-12-10): one link, Trade — 0 until then
     ['Trade Log', 'PARTIAL', 'discover · commit · record', '/trade-log', undefined, 0],
     ['Debt', 'NOT_BUILT', '', null, undefined, 0],
     ['Sales Tax', 'NOT_BUILT', '', null, null, 0],

@@ -54,18 +54,18 @@ const PLACEHOLDER = 'src/components/workbench/operations/PlaceholderCard.tsx';
 
 // TASKS-ONE-02 (2026-10-14): the title said "above the week, the lists and the daily plan" — the week and the daily
 // plan are deleted (Alex's ruling: the day card replaces the week grid, the Daily plan and the Today strip). Moved.
-test('T1 the card\'s page mounts DayCard in its Suspense boundary (HOME-03: /home, between the answers and the sheet; HOME-01: the dashboard\'s Runway panel; /time is the three tables)', () => {
+test('T1 the card\'s page mounted DayCard in its Suspense boundary (HOME-03: /home, between the answers and the sheet; HOME-01: the dashboard\'s Runway panel; /time is the three tables) — HOME-CLEAR-01 (Alex, 2026-12-10): no page mounts it now, its file kept', () => {
   // TIME-01 (Alex, 2026-10-19): the page is /time; the boundary and the order are the same rule.
   // HOME-01 (Alex, 2026-10-24): the card's page is the cockpit's Runway panel — the boundary and "first" hold there; /time keeps the tables.
-  // HOME-03 (Alex, 2026-10-27): the card's page is /home — the boundary holds there, between Net worth and the sheet; the cockpit names the card no more.
+  // HOME-03 (Alex, 2026-10-27): the card's page is /home — the boundary holds there, between Net worth and the sheet; the cockpit names the card no more. HOME-CLEAR-01 (Alex, 2026-12-10): until then — the card left /home, and no page mounts it.
   const page = code(TIME_PAGE);
   assert.match(page, /^'use client';/, 'a client page still — the tables are client sections');
   assert.doesNotMatch(page, /Suspense|DayCard/, 'the card and its boundary left with it (HOME-01)');
   const host = code(HOST);
-  assert.match(host, /import DayCard from '@\/components\/workbench\/operations\/day\/DayCard';/);
-  assert.equal((host.match(/<DayCard \/>/g) ?? []).length, 1, 'mounted once');
-  assert.match(host, /<Suspense>\n\s*<DayCard \/>\n\s*<\/Suspense>/, 'in its boundary');
-  assert.ok(host.indexOf('data-net-worth') < host.indexOf('<DayCard />') && host.indexOf('<DayCard />') < host.indexOf('<TheSheet />'), 'between Net worth and the sheet');
+  assert.doesNotMatch(host, /import DayCard from/, 'HOME-CLEAR-01 (Alex, 2026-12-10): not imported (from day/DayCard until then)');
+  assert.equal((host.match(/<DayCard \/>/g) ?? []).length, 0, 'HOME-CLEAR-01 (Alex, 2026-12-10): mounted nowhere (once until then)');
+  assert.doesNotMatch(host, /<Suspense>\n\s*<DayCard \/>/, 'HOME-CLEAR-01 (Alex, 2026-12-10): no boundary of its own (in its boundary until then)');
+  assert.ok([host.indexOf('data-net-worth'), host.indexOf('<DayCard />'), host.indexOf('<TheSheet />')].every((at) => at === -1), 'HOME-CLEAR-01 (Alex, 2026-12-10): Net worth, the card and the sheet all left (the card between the other two until then)');
   assert.doesNotMatch(code(LAUNCHER), /DayCard/, 'the cockpit names the card no more (HOME-03)');
   // TASKS-ONE-02 (2026-10-14): <WeekSection /> and <SectionC_DailyPlan /> came off — the container holds exactly three.
   // LEDGER-01 (Alex, 2026-10-16): <LedgerSection /> joins, LAST — the container holds exactly four; the card is still first.

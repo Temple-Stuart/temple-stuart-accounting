@@ -152,6 +152,7 @@ test('every legacy page hangs under the tool that OWNS it — never another tool
     // The Travel tab is the one Trips tab; the legacy pages are redirects to it.
     // BUDGET-02 (Alex, ruling H, 2026-10-20): Budget is ONE page — no sub-rows, so it leaves this map; the agenda,
     // Shopping and the itinerary builder are dated redirects to /budget, and /runway is a cockpit path under /[tab].
+    Budget: ['/runway'], Brokerage: ['/trade'], // HOME-CLEAR-01 (Alex, 2026-12-10): each links its cockpit panel — the answer cards were their doors; neither in this map until then
     Bookkeeping: ['/chart-of-accounts'],
     Tax: ['/dashboard/tax-filing'],
     // TASKS-02 (2026-10-20): the audit trail is Compliance's second sub-row — it is the log of what was done.

@@ -93,8 +93,8 @@ test('Budget opens /budget, and no category page is a door anywhere', () => {
     for (const sub of tool.subRows) assert.ok(!legacy.has(sub.door.href), `${tool.name} still links ${sub.label}`);
   }
   // BUDGET-02 (Alex, ruling H, 2026-10-20): Budget is ONE page — no sub-rows (was the agenda, Shopping, the
-  // itinerary builder and Runway). Their pages are dated redirects to /budget.
-  assert.deepEqual(budget.subRows.map((r) => r.door.href), []);
+  // itinerary builder and Runway). Their pages are dated redirects to /budget. HOME-CLEAR-01 (Alex, 2026-12-10): Runway is back, alone — the cockpit's own path, no category page (no sub-row until then).
+  assert.deepEqual(budget.subRows.map((r) => r.door.href), ['/runway']);
 });
 
 test('only the PROVABLY identical routes were collapsed — business and home kept their own', () => {

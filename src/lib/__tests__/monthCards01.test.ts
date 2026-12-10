@@ -360,7 +360,7 @@ test('S1 BY SOURCE: AnswersClient mounts the cards once, in Suspense, first; the
   assert.equal(answers.split('<HomeMonthCards />').length - 1, 1, 'mounted once');
   assert.match(answers, /<div className="mb-6 sm:mb-8" data-home-month-cards-mount>\s*<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>\s*<\/div>/, 'in its Suspense boundary');
   const cardsAt = answers.indexOf('<HomeMonthCards />');
-  assert.ok(answers.indexOf('Profile read failed') < cardsAt && cardsAt < answers.indexOf('<header className="mb-5 sm:mb-6">') && cardsAt < answers.indexOf('data-answers'), 'after the profile alert, before THE ANSWERS’ header and the four answers');
+  assert.ok(answers.indexOf('Profile read failed') > -1 && answers.indexOf('Profile read failed') < cardsAt && answers.indexOf('<header className="mb-5 sm:mb-6">') === -1 && answers.indexOf('data-answers') === -1, 'after the profile alert — HOME-CLEAR-01 (Alex, 2026-12-10): alone, THE ANSWERS’ header and the four answers gone (before them until then)');
   const host = code(HOST);
   assert.match(host, /^import \{ ReadWords, readBudget, type Read \} from '@\/components\/budget\/BudgetReport';$/m);
   assert.match(host, /^import \{ reportQuery \} from '@\/lib\/budget\/reportView';$/m);

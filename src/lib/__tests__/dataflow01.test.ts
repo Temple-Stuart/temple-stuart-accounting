@@ -407,7 +407,7 @@ test('T10 Budget runs one beat, discover — cited to the report route, which re
   assert.equal(budget.status, 'PARTIAL');
   assert.equal(budget.why, 'plan vs actual for routines and tasks on /budget; travel and income budgets not connected yet');
   assert.equal(budget.home, '/budget');
-  assert.deepEqual(budget.links, []);
+  assert.deepEqual(budget.links, [{ label: 'Runway', href: '/runway' }]); // HOME-CLEAR-01 (Alex, 2026-12-10): links moved — the Runway link ([] until then); status, why and home stand
   // CRM-01a census (Alex, 2026-11-07): 5 · 8 · 12 → 5 · 9 · 11 — CRM NOT_BUILT → PARTIAL; Budget's row did not move.
   assert.deepEqual(EXPECTED_STATUS_COUNTS, { LIVE: 5, PARTIAL: 9, NOT_BUILT: 11 });
   assert.deepEqual(statusCounts(), EXPECTED_STATUS_COUNTS);

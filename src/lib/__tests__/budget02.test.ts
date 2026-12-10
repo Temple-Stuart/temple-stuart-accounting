@@ -481,12 +481,12 @@ test('T5 an unknown book or account is said in words, never a silent no-op; a ke
 
 // ── T6 · NO SUB-ROWS ─────────────────────────────────────────────────────────
 
-test('T6 Budget\'s registry row links nothing — no sub-row on the rail — with a dated note', () => {
+test('T6 Budget\'s registry row linked nothing — no sub-row on the rail — with a dated note; HOME-CLEAR-01 (Alex, 2026-12-10): one link now, Runway — the cockpit\'s Runway panel, one sub-row on the rail', () => {
   const budget = TOOL_REGISTRY.find((t) => t.name === 'Budget');
   assert.ok(budget);
-  assert.deepEqual(budget.links, []);
-  assert.deepEqual(navToolByName('Budget', TOOL_GATE).subRows, []);
-  assert.match(comments('src/lib/toolRegistry.ts'), /BUDGET-02 \(Alex, ruling H, 2026-10-20\): Budget is ONE page — no sub-rows\./);
+  assert.deepEqual(budget.links, [{ label: 'Runway', href: '/runway' }]); // HOME-CLEAR-01 (Alex, 2026-12-10): the Runway link — [] until then
+  assert.deepEqual(navToolByName('Budget', TOOL_GATE).subRows, [{ label: 'Runway', door: { kind: 'route', href: '/runway' } }]); // HOME-CLEAR-01 (Alex, 2026-12-10): one sub-row — none until then
+  assert.match(comments('src/lib/toolRegistry.ts'), /BUDGET-02 \(Alex, ruling H, 2026-10-20\): Budget is ONE page — no sub-rows\./); assert.match(comments('src/lib/toolRegistry.ts'), /HOME-CLEAR-01 \(Alex, 2026-12-10\): the Runway sub-row is back/);
   assert.equal(budget.home, '/budget');
   assert.equal(budget.status, 'PARTIAL', 'the census does not move');
 });

@@ -44,7 +44,7 @@ const DECK = `${OPS}/stops/DayDeck.tsx`;
 
 // ── A · THE CARD ON THE COCKPIT ───────────────────────────────────────────────
 
-test('A the Runway panel mounted the day card first (HOME-01) — HOME-03 (Alex, 2026-10-27): it mounts it no more; the card is /home\'s (home03.test.ts) and the panel keeps the runway pipe\'s surfaces, the guest branch unchanged', () => {
+test('A the Runway panel mounted the day card first (HOME-01) — HOME-03 (Alex, 2026-10-27): it mounts it no more; the card was /home\'s (home03.test.ts) until HOME-CLEAR-01 (Alex, 2026-12-10) left it unmounted, and the panel keeps the runway pipe\'s surfaces, the guest branch unchanged', () => {
   const l = code(LAUNCHER);
   // HOME-03 (Alex, 2026-10-27): the import, the boundary and the mount left for answers/AnswersClient.tsx — a dated note stands where the mount was.
   assert.match(l, /import \{ useState, useEffect, useRef, useCallback \} from 'react';/, 'Suspense left with the card');
@@ -63,8 +63,8 @@ test('A the Runway panel mounted the day card first (HOME-01) — HOME-03 (Alex,
   assert.match(code(APP_LAYOUT), /page \? 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8'/);
   assert.match(code(DECK), /export const DECK_BLEED_QUERY = '\(min-width: 1024px\)';/);
   assert.match(code(DECK), /marginLeft: bleed \? -DECK_PEEK : 0, marginRight: bleed \? -DECK_PEEK : 0/);
-  // The ruling-D note moved with the card (HOME-03): Time's component, now on /home — answers/AnswersClient.tsx says so; no Home registry row still.
-  assert.match(comments('src/components/answers/AnswersClient.tsx'), /The card is TIME'S component \(toolRegistry\.ts, the Time row; TIME-01, 2026-10-19\), moved here\s*\n\s*from the cockpit's Runway panel \(HOME-01, 2026-10-24\)/);
+  // The ruling-D note moved with the card (HOME-03): Time's component, now on /home — answers/AnswersClient.tsx says so; no Home registry row still. HOME-CLEAR-01 (Alex, 2026-12-10): until then — the card left /home, so the host's doc says it left and holds no "moved here" (the ruling-D note until then).
+  assert.match(comments('src/components/answers/AnswersClient.tsx'), /HOME-CLEAR-01 \(Alex, 2026-12-10\) — \/home is the shell's page holding THE MONTH;\s*\n\s*\* THE ANSWERS, Net worth, the Day card, the two tables and THE SHEET left it\./); assert.doesNotMatch(comments('src/components/answers/AnswersClient.tsx'), /moved here/);
   // The boundary is belt and braces: both routes that render the cockpit are force-dynamic, and the launcher already reads the URL.
   assert.match(code(FRONT_DOOR), /export const dynamic = 'force-dynamic';/);
   assert.match(code(TAB_PAGE), /export const dynamic = 'force-dynamic';/);
@@ -159,9 +159,9 @@ test('C /time mounts exactly the three tables, in order, in the one provider —
   assert.match(law, /const TIME_MOUNTS = \['<LedgerSection \/>'\];/); // SHEET-01 (2026-11-28): the page is the table — the ledger alone; the two journal tables after it until then
   assert.match(law, /timeMounts\.join\(' '\) !== 'LedgerSection'/); // SHEET-01 (2026-11-28): exactly the ledger
   assert.match(law, /if \(\/DayCard\|<Suspense\/\.test\(timePage\)\) twoListsFail\(/);
-  // HOME-03 (Alex, 2026-10-27): the boundary check follows the card to /home — the host is answers/AnswersClient.tsx; the cockpit may not name the card.
-  assert.match(law, /const CARD_HOST = 'src\/components\/answers\/AnswersClient\.tsx';[^\n]*\n\s*const host = codeOf\(CARD_HOST\);\n\s*const cardMounts = \(host\.match\(\/<DayCard \\\/>\/g\) \?\? \[\]\)\.length;\n\s*if \(cardMounts !== 1\) twoListsFail\(/);
-  assert.match(law, /if \(!\/<Suspense>\\s\*<DayCard \\\/>\\s\*<\\\/Suspense>\/\.test\(host\)\) twoListsFail\(/);
+  // HOME-03 (Alex, 2026-10-27): the boundary check follows the card to /home — the host is answers/AnswersClient.tsx; the cockpit may not name the card. HOME-CLEAR-01 (Alex, 2026-12-10): the card left /home — the host may neither import nor mount it, nor keep its wrapper or boundary (once, in its boundary, until then).
+  assert.match(law, /const CARD_HOST = 'src\/components\/answers\/AnswersClient\.tsx';[^\n]*\n\s*const host = codeOf\(CARD_HOST\);\n\s*const cardMounts = \(host\.match\(\/<DayCard \\\/>\/g\) \?\? \[\]\)\.length;\n\s*if \(cardMounts !== 0 \|\| \/import DayCard from\/\.test\(host\)\) twoListsFail\(/);
+  assert.match(law, /if \(\/data-home-day-card\|<Suspense>\\s\*<DayCard \\\/>\\s\*<\\\/Suspense>\/\.test\(host\)\) twoListsFail\(/);
   assert.match(law, /const netWorthAt = host\.indexOf\('data-net-worth'\);\n\s*const cardAt = host\.indexOf\('<DayCard \/>'\);\n\s*const sheetAt = host\.indexOf\('<TheSheet \/>'\);/);
   assert.match(law, /if \(\/DayCard\/\.test\(codeOf\(CARD_HOST_UNTIL_HOME_03\)\)\) twoListsFail\(/);
   assert.match(comments(LAW), /HOME-01 \(Alex, 2026-10-24\): THE DAY CARD MOVED TO THE DASHBOARD/, 'the history stays');

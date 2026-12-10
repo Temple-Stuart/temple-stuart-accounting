@@ -395,7 +395,7 @@ test('F the route: GET only, the cart-plan gate first, the query refused by name
 
 // ── E. THE SCREEN AND THE MOUNT ─────────────────────────────────────────────
 
-test('E the screen: the card\'s own day, the browser\'s zone, the one route, the heading constant, the idiom; mounted on /home once between the day card and the sheet', () => {
+test('E the screen: the card\'s own day, the browser\'s zone, the one route, the heading constant, the idiom; mounted nowhere on /home — HOME-CLEAR-01 (Alex, 2026-12-10): its file kept, unmounted (once between the day card and the sheet until then)', () => {
   const screen = code(SCREEN);
   assert.match(screen, /^'use client';/);
   assert.ok(screen.includes("const dateParam = search.get('date');"));
@@ -414,16 +414,16 @@ test('E the screen: the card\'s own day, the browser\'s zone, the one route, the
   assert.doesNotMatch(screen, /localStorage|sessionStorage|document\.cookie/);
 
   const host = code(HOST);
-  assert.match(host, /import HomeLedger from '@\/components\/home\/HomeLedger';/);
-  assert.equal((host.match(/<HomeLedger \/>/g) ?? []).length, 1, 'mounted once');
-  assert.match(host, /<div className="mt-5 sm:mt-6" data-home-ledger-day-table>\n\s*<Suspense>\n\s*<HomeLedger \/>\n\s*<\/Suspense>\n\s*<\/div>/, 'the boundary');
+  assert.doesNotMatch(host, /import HomeLedger from/, 'HOME-CLEAR-01 (Alex, 2026-12-10): not imported (from home/HomeLedger until then)');
+  assert.equal((host.match(/<HomeLedger \/>/g) ?? []).length, 0, 'HOME-CLEAR-01 (Alex, 2026-12-10): mounted nowhere (once until then)');
+  assert.doesNotMatch(host, /data-home-ledger-day-table/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the wrapper and its boundary left with the table');
   const answersAt = host.indexOf('<section aria-label="The four answers"');
   const netWorthAt = host.indexOf('data-net-worth');
   const cardAt = host.indexOf('<DayCard />');
   const ledgerAt = host.indexOf('<HomeLedger />');
   const sheetAt = host.indexOf('<TheSheet />');
-  assert.ok(answersAt > -1 && netWorthAt > answersAt && cardAt > netWorthAt && ledgerAt > cardAt && sheetAt > ledgerAt, 'the four, Net worth, the card, the home ledger, the sheet');
-  assert.equal((host.match(/<DayCard \/>/g) ?? []).length, 1, 'the card is still mounted once');
+  assert.ok([answersAt, netWorthAt, cardAt, ledgerAt, sheetAt].every((at) => at === -1), 'HOME-CLEAR-01 (Alex, 2026-12-10): none of the four, Net worth, the card, the home ledger, the sheet (in that order until then)');
+  assert.equal((host.match(/<DayCard \/>/g) ?? []).length, 0, 'HOME-CLEAR-01 (Alex, 2026-12-10): the card is mounted nowhere (once until then)');
 });
 
 // ── G. THE LAWS ─────────────────────────────────────────────────────────────
@@ -446,7 +446,7 @@ test('G the laws: the home ledger law at the end of the script, above the second
     "if (/\\|\\|/.test(body)) hlFail(",
     "if (/\\?\\? /.test(body)) hlFail(",
     "if (/readableMatchCents|matchTotalWords/.test(hlLeaf)) hlFail(",
-    "if (!(answersAt > -1 && netWorthAt > answersAt && cardAt > netWorthAt && ledgerAt > cardAt && sheetAt > ledgerAt)) hlFail(",
+    "if ([answersAt, netWorthAt, cardAt, ledgerAt, sheetAt].some((at) => at > -1)) hlFail(", // HOME-CLEAR-01 (Alex, 2026-12-10): all five absent — in that order until then
     "if (TOOL_REGISTRY.some((t) => t.slug === 'home-ledger' || t.home === '/home')) hlFail(",
   ]) assert.ok(laws.includes(piece), `the law holds: ${piece.slice(0, 80)}`);
   assert.match(laws, /const FX_LANE_DIRS = \[[^\]]*'src\/lib\/home'\];/);
@@ -455,8 +455,8 @@ test('G the laws: the home ledger law at the end of the script, above the second
   assert.match(laws, /\.\.\.FX_LANE_COMPONENTS, \.\.\.FX_LANE_FILES,/);
   assert.match(laws, /for \(const f of \[\.\.\.FX_LANE_COMPONENTS, \.\.\.FX_LANE_FILES\]\) if \(!existsSync\(resolve\(ROOT, f\)\)\) fxFail\(/);
   assert.match(comments(LAWS), /HOME-LEDGER-01 \(Alex, 2026-11-06, ruling G\): the lane covers the home ledger/);
-  // The two-lists law's own order (Net worth → the card → the sheet) stays true with the ledger between the card and the sheet.
-  assert.match(laws, /if \(netWorthAt < 0 \|\| sheetAt < 0 \|\| cardAt < netWorthAt \|\| cardAt > sheetAt\) twoListsFail\(/);
+  // The two-lists law's own order (Net worth → the card → the sheet) stays true with the ledger between the card and the sheet. HOME-CLEAR-01 (Alex, 2026-12-10): until then — the law holds all three absent now.
+  assert.match(laws, /if \(netWorthAt > -1 \|\| cardAt > -1 \|\| sheetAt > -1\) twoListsFail\(/);
 });
 
 // ── THE DOES-NOTS ───────────────────────────────────────────────────────────

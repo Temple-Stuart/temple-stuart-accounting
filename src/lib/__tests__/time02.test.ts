@@ -107,7 +107,7 @@ test('T3 the laws: /time draws nothing; the content pipe stays defined, declared
   assert.match(law, /const TIME_MOUNTS = \['<LedgerSection \/>'\];/); // SHEET-01 (2026-11-28): the page is the table — the ledger alone; the two journal tables after it until then
   assert.match(law, /timeMounts\.join\(' '\) !== 'LedgerSection'/); // SHEET-01 (2026-11-28): exactly the ledger
   assert.match(law, /if \(\/ContentPipeline\|operations\\\/content\\\/\/\.test\(timePage\)\) twoListsFail\(/, 'the pipeline may not come back unnoticed');
-  assert.match(law, /if \(!\/<Suspense>\\s\*<DayCard \\\/>\\s\*<\\\/Suspense>\/\.test\(host\)\) twoListsFail\(/, 'the card in its boundary — on /home (HOME-03, 2026-10-27; the Runway panel until then)');
+  assert.match(law, /if \(\/data-home-day-card\|<Suspense>\\s\*<DayCard \\\/>\\s\*<\\\/Suspense>\/\.test\(host\)\) twoListsFail\(/, 'HOME-CLEAR-01 (Alex, 2026-12-10): no card and no boundary on /home — the card in its boundary on /home until then (HOME-03, 2026-10-27; the Runway panel before that)');
   assert.match(comments(LAW), /TIME-02 \(2026-10-19\): the third mount, the content pipeline, is retired/);
   assert.match(comments(LAW), /HISTORY: DayCalendarView/);
   assert.doesNotMatch(comments(LAW), /EXPLICIT NON-VIOLATION: DayCalendarView/);

@@ -55,9 +55,9 @@ test('A the front door: a server component; the ?tab= map first, then the verifi
   assert.match(page, /async function isVerifiedAuthed\(\): Promise<boolean> \{\n\s*if \(await getVerifiedEmail\(\)\) return true;/);
   assert.match(page, /decode\(\{ token: rawToken, secret: process\.env\.JWT_SECRET \}\)/);
   assert.match(comments(FRONT_DOOR), /HOME-02 \(Alex, 2026-10-25\) — A SIGNED-IN `\/` LANDS ON \/runway/);
-  // The destination is served: /home is the answers page, and the card is on it between Net worth and the sheet (HOME-03).
+  // The destination is served: /home is the answers page, and the card is on it between Net worth and the sheet (HOME-03). HOME-CLEAR-01 (Alex, 2026-12-10): until then — /home holds the month cards alone; the card left it, unmounted.
   assert.match(code('src/app/home/page.tsx'), /export default async function HomePage\(\) \{/);
-  assert.match(code('src/components/answers/AnswersClient.tsx'), /<div className="mt-5 sm:mt-6" data-home-day-card>\n\s*<Suspense>\n\s*<DayCard \/>/);
+  assert.match(code('src/components/answers/AnswersClient.tsx'), /<Suspense>\n\s*<HomeMonthCards \/>\n\s*<\/Suspense>/); assert.doesNotMatch(code('src/components/answers/AnswersClient.tsx'), /data-home-day-card|<DayCard\b/, 'HOME-CLEAR-01 (Alex, 2026-12-10): no day card on /home (in its wrapper and boundary until then)');
   // /runway is still a cockpit path (the calendar tab), without the card.
   assert.match(code(TAB_PAGE), /const TAB_PATHS = new Set\(\[\n\s*'runway',/);
   assert.doesNotMatch(code('src/components/home/ModuleLauncher.tsx'), /DayCard/);

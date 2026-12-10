@@ -86,7 +86,7 @@ test('Calendar opens /calendar and owns no agenda page; the three agenda pages r
   ]);
 
   const budget = navToolByName('Budget', TOOL_GATE);
-  assert.deepEqual(budget.subRows, [], 'no sub-rows under Budget');
+  assert.deepEqual(budget.subRows, [{ label: 'Runway', door: { kind: 'route', href: '/runway' } }], 'HOME-CLEAR-01 (Alex, 2026-12-10): one sub-row under Budget, Runway — none until then');
   for (const page of ['src/app/agenda/page.tsx', 'src/app/agenda/new/page.tsx', 'src/app/agenda/[id]/page.tsx']) {
     assert.match(code(page), /^import \{ redirect \} from 'next\/navigation';\s*export default function \w+\(\) \{\s*redirect\('\/budget'\);\s*\}\s*$/, `${page} is a dated redirect to /budget, nothing else`);
   }

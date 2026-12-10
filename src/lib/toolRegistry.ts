@@ -281,7 +281,7 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
     // window's length — the one rule, supersession.ts plannedMinutesOf (SUPERSEDE-01a, 2026-11-07: moved from dayCard.ts); the ledger
     // route reads the routine's start_time and end_time with the record.
     // HOME-03 (Alex, 2026-10-27): THE DAY CARD IS ON THE HOME PAGE — /home
-    // (answers/AnswersClient.tsx, DAY_CARD_PATH), between THE ANSWERS and THE
+    // (answers/AnswersClient.tsx, DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off the page, which holds the month cards alone (the card's file kept, unmounted); until then between THE ANSWERS and THE
     // SHEET; the cockpit's Runway panel no longer shows it. Still Time's
     // component, still no Home registry row (/home is the shell's page); the
     // note says where the card is, and the customer line's "home dashboard"
@@ -436,7 +436,7 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
     // /agenda/[id], /shopping, /hub/itinerary) are dated redirects to /budget, and the
     // Runway sub-row is gone: /runway stays reachable as a cockpit path under the
     // listed /[tab] route. Their components, routes and tables stay, listed for CLEAN.
-    links: [],
+    links: [{ label: 'Runway', href: '/runway' }], // HOME-CLEAR-01 (Alex, 2026-12-10): the Runway sub-row is back — the cockpit's Runway panel (COCKPIT_PRIMARY_TOOL calendar → Budget), in the cockpit's own label (ModuleLauncher.tsx TABS), the Bookkeeping idiom; the "How long can I last?" card on /home was the panel's door until the answers left the page, and every answer's home keeps a door (no sub-rows under BUDGET-02's ruling H until then)
     // TAB13-03 (2026-09-29): re-cited on what is on main — the screen's lines moved, a
     // book's own totals and the view helper joined, and the /api/home routes no screen
     // mounts are no longer cited (the row claims only what a customer reaches).
@@ -480,9 +480,9 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
   // nothing, so it was never this tool's home; the old "Standalone cockpit" link is
   // deleted because the standalone cockpit IS the home. SHELL-02 removed Trade
   // Log's "Grade · on the Trade tab" link too: /trade keeps its door as a listed
-  // guest route (the cockpit paths, scripts/assert-tool-registry.ts GUEST_ROUTES).
+  // guest route (the cockpit paths, scripts/assert-tool-registry.ts GUEST_ROUTES). HOME-CLEAR-01 (Alex, 2026-12-10): and Brokerage links it — "Trade", the sub-row the rail draws when Brokerage is open — since the answer cards, its other door, left /home.
   Brokerage: {
-    slug: 'brokerage', status: 'PARTIAL', beats: some({ discover: true, decide: true }), home: '/brokerage',
+    slug: 'brokerage', status: 'PARTIAL', beats: some({ discover: true, decide: true }), home: '/brokerage', links: [{ label: 'Trade', href: '/trade' }], // HOME-CLEAR-01 (Alex, 2026-12-10): the cockpit's trade panel (COCKPIT_PRIMARY_TOOL trade → Brokerage), in the cockpit's own label (ModuleLauncher.tsx TABS), the Bookkeeping idiom — the "How is my trading doing?" card on /home was its door until the answers left the page; on this line so no line cited below moves (pending02.test.ts reads :527)
     why: "runs on the founder's broker until per-user connections ship (TT-02)",
     citation: 'src/app/api/tastytrade/chains/route.ts:59 · scanner/route.ts:206 · src/app/api/trade-cards/route.ts:84 (status queued :104); no order is ever sent (ConvergenceIntelligence.tsx:786)', // REGISTRY-TRUTH-01 (2026-11-10): re-cited, what each names unchanged — chains :58 → :59, scanner :205 → :206, the card's create :72 → :84 and its status :92 → :104, the no-order note :840 → :786
     customer: 'You can set the filters for a market scan; the scan itself is not open to customers yet, no positions or balances are shown here, and you cannot connect your own broker here yet.',
@@ -562,7 +562,7 @@ export const FAMILIES: readonly FamilyName[] = PROBLEM_SHEET.map((f) => f.header
  * NAV-01b: family-level READS — pages that read across a family's tools and
  * belong to no single tool. Income is a read under MONEY IN; net worth is a
  * read under WHAT YOU OWN and, since NAV-01c, the read below the four answers
- * on /answers (src/lib/answers.ts NET_WORTH_READ names the same page).
+ * on /answers until HOME-CLEAR-01 (Alex, 2026-12-10) took both off the page — the rail draws each family's reads under it now (src/lib/answers.ts NET_WORTH_READ names the same page).
  */
 export const FAMILY_READS: Readonly<Partial<Record<FamilyName, readonly ToolLink[]>>> = {
   'MONEY IN': [{ label: 'Income · a read', href: '/income' }],

@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       mode: 'subscription',
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
-      // SELL-02: a purchase lands on THE ANSWERS with the tab unlocked (the
+      // SELL-02: a purchase lands on /home with the tab unlocked — THE MONTH alone since HOME-CLEAR-01 (Alex, 2026-12-10), THE ANSWERS until then (the
       // banner reads ?unlocked= there); a cancel lands on the deck's offer act.
       success_url: `${baseUrl}/home?unlocked=${encodeURIComponent(key)}`,
       cancel_url: `${baseUrl}/?checkout=cancelled#modules`,
