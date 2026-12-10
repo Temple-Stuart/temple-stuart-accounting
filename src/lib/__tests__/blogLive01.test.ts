@@ -117,7 +117,7 @@ test('P1-L1 privacy: a row on another book, at homebase, with no line or with no
   const passOn = async (accountCode: string): Promise<boolean> => (await sheetOf([{ id: 'one', kind: 'One Row', account: accountCode, day: '2027-03-05' }], BEFORE)).every(livePasses);
   for (const five of LIVE_STOP_ACCOUNT_ORDER) assert.equal(await passOn(five), true, `${five} passes`); // SHOWALL-01 (2026-12-09): the order's five — LIVE_STOP_ACCOUNTS' until then
   for (const sixth of ['9400', '6150']) assert.equal(await passOn(sixth), true, `${sixth} passes too`); // SHOWALL-01 (2026-12-09): false, `${sixth} is not one of the five`, until then
-  assert.deepEqual([...LOCATION_CLASSES], ['travel', 'homebase']);
+  assert.deepEqual([...LOCATION_CLASSES], ['travel', 'homebase', 'fixed']); // FIXED-01 (2026-12-10): ['travel', 'homebase'] until then — the live reader still takes travel alone (liveStops.ts LIVE_STOP_LOCATION)
 });
 
 test('P1-L2 the seam is the end of the typed log’s last stop: a stay that starts before it is no live stop, one on it is; a last typed stop with no end is thrown by name (PASTLIVE-01 (2026-12-08): there is no seam — a stay before it is a stop, and takes the id of the typed stop whose window holds its COVERS FROM; every typed stop with no end is thrown by name; an empty typed log is no error)', async () => {
