@@ -432,7 +432,7 @@ async function standIn<T>(queue: readonly (readonly [number, unknown])[], run: (
 }
 
 test('P3-T1 FREQUENCY’s six choices: each pick a rule with no clock, read back to itself; the rule from the Expenses form’s own compiler at the row’s clock — the four through their own modes (read back through formOfRule), every N months and yearly through its custom path; the sheet’s words for each; refusals by name', () => {
-  assert.deepEqual([...FREQUENCY_KINDS], ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly']);
+  assert.deepEqual([...FREQUENCY_KINDS], ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly', 'every_days']); // EVERYDAYS-01 (2026-12-10): seven, every N days last (everyDays01.test.ts) — six until then
   const picks: readonly [FrequencyPick, string, string, string][] = [
     [pickOf({ kind: 'daily' }), 'FREQ=DAILY', 'FREQ=DAILY;BYHOUR=12;BYMINUTE=30;BYSECOND=0', dailyWords('FREQ=DAILY;BYHOUR=12;BYMINUTE=30;BYSECOND=0', '2027-04-06')],
     [pickOf({ kind: 'weekly', days: ['TU', 'TH'] }), 'FREQ=WEEKLY;BYDAY=TU,TH', 'FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=12;BYMINUTE=30;BYSECOND=0', 'weekly · Tue, Thu'],

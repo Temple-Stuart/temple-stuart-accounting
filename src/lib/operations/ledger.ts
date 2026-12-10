@@ -3089,16 +3089,16 @@ export const KEEP_WORDS = 'keep';
 // is thrown by name (planCellWrite): no cell reaches the plan's other days, past or ahead. A one-off's cells are as they were.
 // ── SHEET-02 (Alex, 2026-11-29) PART 3 — RECURRING + FREQUENCY: A ONE-OFF BECOMES A PLAN (HARD GATE 2) ─────────────────
 //
-// RECURRING is one-time or recurring; on a one-off, "recurring" writes nothing — it opens FREQUENCY. FREQUENCY's box (ledger/FrequencyBox.tsx)
-// offers six: daily · weekly (its days) · monthly on the Nth · monthly on the nth weekday · every N months on the Nth · yearly on a date. It holds
-// the pick as a rule with no clock — one shape per choice (frequencyPickRule, read back by frequencyPickOf); the rule itself comes from the Expenses
-// form's own compiler (rruleHelpers.ts compileFormToRRule) at the row's clock and day: the four through their own modes, every N months and yearly
-// through its custom path, which validates the rule and sets its clock (frequencyRuleOf). The two custom shapes carry BYSECOND=0, as every rule that
-// compiler builds does, so the Expenses form's reading (formOfRule) and the sheet's FREQUENCY read their days. A one-off made a plan is the routines
-// PATCH's own path — every rule of that route as it stands; the "+ expense" row's recurring row is the create route's.
-export const FREQUENCY_KINDS = ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly'] as const;
+// RECURRING is one-time or recurring; on a one-off, "recurring" writes nothing — it opens FREQUENCY. FREQUENCY's box (ledger/FrequencyBox.tsx) offers seven: daily · weekly (its days) ·
+// monthly on the Nth · monthly on the nth weekday · every N months on the Nth · yearly on a date · every N days (EVERYDAYS-01, 2026-12-10 — six until then). It holds the pick as a rule with
+// no clock — one shape per choice (frequencyPickRule, read back by frequencyPickOf); the rule itself comes from the Expenses form's own compiler (rruleHelpers.ts compileFormToRRule) at the
+// row's clock and day: the four through their own modes, every N months, yearly and every N days through its custom path, which validates the rule and sets its clock (frequencyRuleOf).
+// Every N months and yearly carry BYSECOND=0, as every rule that compiler builds does, so the Expenses form's reading (formOfRule) and the sheet's FREQUENCY read their days. Every N days is
+// the one custom shape with none: with it, the sheet's words (frequencyWords) would read its days as daily's — "every 30 days · Mon–Sun"; without, "every 30 days · —", as the Expenses tab's
+// custom rule reads today. A one-off made a plan is the routines PATCH's own path — every rule of that route as it stands; the "+ expense" row's recurring row is the create route's.
+export const FREQUENCY_KINDS = ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly', 'every_days'] as const;
 export type FrequencyKind = (typeof FREQUENCY_KINDS)[number];
-export const FREQUENCY_KIND_WORDS: Readonly<Record<FrequencyKind, string>> = { daily: 'daily', weekly: 'weekly — pick days', monthly_day: 'monthly on the Nth', monthly_nth: 'monthly on the nth weekday', every_months: 'every N months on the Nth', yearly: 'yearly on a date' };
+export const FREQUENCY_KIND_WORDS: Readonly<Record<FrequencyKind, string>> = { daily: 'daily', weekly: 'weekly — pick days', monthly_day: 'monthly on the Nth', monthly_nth: 'monthly on the nth weekday', every_months: 'every N months on the Nth', yearly: 'yearly on a date', every_days: 'every N days' };
 /** A FREQUENCY pick — its choice, and each of its fields as typed. */
 export interface FrequencyPick {
   readonly kind: FrequencyKind;
@@ -3118,7 +3118,7 @@ export function frequencyPickRule(pick: FrequencyPick): string {
     case 'weekly': return pick.days.length === 0 ? 'FREQ=WEEKLY' : `FREQ=WEEKLY;BYDAY=${WEEKDAY_ORDER.filter((d) => pick.days.includes(d)).join(',')}`;
     case 'monthly_day': return `FREQ=MONTHLY;BYMONTHDAY=${pick.monthDay}`;
     case 'monthly_nth': return `FREQ=MONTHLY;BYDAY=${pick.nth}${pick.weekday}`;
-    case 'every_months': return `FREQ=MONTHLY;INTERVAL=${pick.every};BYMONTHDAY=${pick.monthDay};BYSECOND=0`;
+    case 'every_months': return `FREQ=MONTHLY;INTERVAL=${pick.every};BYMONTHDAY=${pick.monthDay};BYSECOND=0`; case 'every_days': return `FREQ=DAILY;INTERVAL=${pick.every}`;
     case 'yearly': return `FREQ=YEARLY;BYMONTH=${pick.month};BYMONTHDAY=${pick.monthDay};BYSECOND=0`;
     default: { const none: never = pick.kind; throw new Error(`ledger: no FREQUENCY choice ${String(none)}`); }
   }
@@ -3136,7 +3136,7 @@ export function frequencyPickOf(text: string): FrequencyPick | null {
   const keys = [...parts.keys()].sort().join(',');
   const freq = parts.get('FREQ');
   const pick = (over: Partial<FrequencyPick> & { readonly kind: FrequencyKind }): FrequencyPick => ({ ...FREQUENCY_PICK_FIELDS, ...over });
-  if (freq === 'DAILY' && keys === 'FREQ') return pick({ kind: 'daily' });
+  if (freq === 'DAILY' && keys === 'FREQ') return pick({ kind: 'daily' }); if (freq === 'DAILY' && keys === 'FREQ,INTERVAL') return pick({ kind: 'every_days', every: of('INTERVAL') });
   if (freq === 'WEEKLY' && keys === 'FREQ') return pick({ kind: 'weekly' });
   if (freq === 'WEEKLY' && keys === 'BYDAY,FREQ') {
     // Its days read by their two letters, each once, in the week's order — this file splits no text at a comma (a place is read by stay.ts alone).
@@ -3156,9 +3156,9 @@ export function frequencyPickOf(text: string): FrequencyPick | null {
 /**
  * TIDY-01 (Alex, 2026-11-29): A REPEATING PLAN'S OWN RULE AS FREQUENCY'S PICK — what the box opens holding on a day of the plan. Read through the
  * Expenses form's own reader (rruleHelpers.ts formOfRule): daily, weekly, monthly on the Nth and monthly on the nth weekday are its fields as the
- * pick's (frequencyFormOf's inverse); every N months and yearly — the Custom rule path — are read by the box's own reader (frequencyPickOf) once
- * the rule's clock (BYHOUR, BYMINUTE) is taken off. The pick stands only when it compiles back, at the rule's clock and on `day`, to the plan's
- * rule (frequencyRuleOf — the same parts); else null: none of the box's six choices is the plan's rule, and it opens with nothing picked.
+ * pick's (frequencyFormOf's inverse); every N months, yearly and every N days — the Custom rule path — are read by the box's own reader (frequencyPickOf)
+ * once the rule's clock (BYHOUR, BYMINUTE) is taken off. The pick stands only when it compiles back, at the rule's clock and on `day`, to the plan's
+ * rule (frequencyRuleOf — the same parts); else null: none of the box's seven choices is the plan's rule, and it opens with nothing picked.
  */
 export function frequencyPickOfRule(rule: string, day: string): FrequencyPick | null {
   const clock = clockOfRule(rule);
@@ -3176,12 +3176,12 @@ export function frequencyPickOfRule(rule: string, day: string): FrequencyPick | 
   return back.ok && samePartSet(back.rule, rule) ? read : null;
 }
 export const frequencyUnreadWords = (typed: string): string => `${JSON.stringify(typed)} is no ${headWordOf('frequency')} the box writes`;
-export const EVERY_MONTHS_WORDS = 'every N months takes N, a whole number from 2 to 99';
+export const EVERY_MONTHS_WORDS = 'every N months takes N, a whole number from 2 to 99'; export const EVERY_DAYS_WORDS = 'every N days takes N, a whole number from 2 to 365';
 export const MONTH_DAY_WORDS = 'the day of the month is a whole number from 1 to 31';
 export const YEAR_MONTH_WORDS = 'the month is a whole number from 1 to 12';
 /** FREQUENCY's fields, each its box's word. */
-export const FREQUENCY_FIELD_WORDS = { kind: 'how often', monthDay: 'day of the month', every: 'every how many months', nth: 'which of the month', weekday: 'weekday', month: 'month' } as const;
-/** The pick as the Expenses form's own fields: the four through their own modes, every N months and yearly through its custom path. */
+export const FREQUENCY_FIELD_WORDS = { kind: 'how often', monthDay: 'day of the month', every: 'every how many months', nth: 'which of the month', weekday: 'weekday', month: 'month', everyDays: 'every how many days' } as const;
+/** The pick as the Expenses form's own fields: the four through their own modes, every N months, yearly and every N days through its custom path. */
 const frequencyFormOf = (pick: FrequencyPick): Pick<RoutineForm, 'cadence_mode' | 'weekly_byday' | 'monthly_day_of_month' | 'monthly_nth' | 'monthly_weekday' | 'custom_rrule'> => {
   const none = { weekly_byday: [], monthly_day_of_month: '', monthly_nth: '', monthly_weekday: 'MO' as WeekDay, custom_rrule: '' };
   switch (pick.kind) {
@@ -3189,7 +3189,7 @@ const frequencyFormOf = (pick: FrequencyPick): Pick<RoutineForm, 'cadence_mode' 
     case 'weekly': return { ...none, cadence_mode: 'weekly', weekly_byday: [...pick.days] };
     case 'monthly_day': return { ...none, cadence_mode: 'monthly_day_of_month', monthly_day_of_month: pick.monthDay };
     case 'monthly_nth': return { ...none, cadence_mode: 'monthly_nth_weekday', monthly_nth: pick.nth, monthly_weekday: pick.weekday };
-    case 'every_months': case 'yearly': return { ...none, cadence_mode: 'custom', custom_rrule: frequencyPickRule(pick) };
+    case 'every_months': case 'yearly': case 'every_days': return { ...none, cadence_mode: 'custom', custom_rrule: frequencyPickRule(pick) };
     default: { const never: never = pick.kind; throw new Error(`ledger: no FREQUENCY choice ${String(never)}`); }
   }
 };
@@ -3203,7 +3203,7 @@ export function frequencyRuleOf(text: string, clock: string, day: string): { rea
   if (typed === '') return { ok: false, words: requiredWords('frequency') };
   const pick = frequencyPickOf(typed);
   if (pick === null) return { ok: false, words: frequencyUnreadWords(typed) };
-  if (pick.kind === 'every_months' && !/^(?:[2-9]|[1-9]\d)$/.test(pick.every)) return { ok: false, words: EVERY_MONTHS_WORDS };
+  if (pick.kind === 'every_months' && !/^(?:[2-9]|[1-9]\d)$/.test(pick.every)) return { ok: false, words: EVERY_MONTHS_WORDS }; if (pick.kind === 'every_days' && !/^(?:[2-9]|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(pick.every)) return { ok: false, words: EVERY_DAYS_WORDS };
   if ((pick.kind === 'every_months' || pick.kind === 'yearly') && !/^(?:[1-9]|[12]\d|3[01])$/.test(pick.monthDay)) return { ok: false, words: MONTH_DAY_WORDS };
   if (pick.kind === 'yearly' && !/^(?:[1-9]|1[0-2])$/.test(pick.month)) return { ok: false, words: YEAR_MONTH_WORDS };
   try {
