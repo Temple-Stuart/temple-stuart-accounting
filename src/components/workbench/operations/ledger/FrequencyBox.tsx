@@ -1,7 +1,7 @@
 /**
  * FrequencyBox — FREQUENCY'S BOX on the time sheet (SHEET-02, Alex, 2026-11-29 — PART 3: "a one-time row becomes a plan").
  *
- * Six choices: daily · weekly (its days) · monthly on the Nth · monthly on the nth weekday · every N months on the Nth · yearly on a date. The box
+ * Seven choices: daily · weekly (its days) · monthly on the Nth · monthly on the nth weekday · every N months on the Nth · yearly on a date · every N days (EVERYDAYS-01, 2026-12-10 — six until then). The box
  * holds the pick as FREQUENCY's text — a rule with no clock (ledger.ts frequencyPickRule), read back by frequencyPickOf every time it draws; the
  * rule itself is compiled by the Expenses form's own compiler at the row's clock and day when the row is saved (ledger.ts frequencyRuleOf). Its
  * words are the rule file's. It reads nothing, writes nothing and stores nothing: ColumnBox draws it under FREQUENCY, in the blank row and in an
@@ -68,6 +68,7 @@ export default function FrequencyBox({ value, onChange, onKeyDown, onBlur, autoF
           {dayOfMonth(pick)}
         </>
       )}
+      {pick !== null && pick.kind === 'every_days' && <input type="text" inputMode="numeric" value={pick.every} onChange={(e) => set({ ...pick, every: e.target.value })} maxLength={3} aria-label={FREQUENCY_FIELD_WORDS.everyDays} className={numberField} data-ledger-frequency-every-days />}
       {pick !== null && pick.kind === 'yearly' && (
         <>
           <select value={pick.month} onChange={(e) => set({ ...pick, month: e.target.value })} aria-label={FREQUENCY_FIELD_WORDS.month} className={field} data-ledger-frequency-month>
