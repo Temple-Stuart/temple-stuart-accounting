@@ -441,12 +441,12 @@ const FUNCTIONS_AT_MAIN: Readonly<Record<string, string>> = {
   CompareLink: 'bec7e998ab73e0836614952d7ff25cf28b2420ca592932329f77230902f7ca13',
 };
 /** At main (284e976): the code of the two pages the section's parts stand on whole, whitespace collapsed, sha256 — their notes may be re-said (ruling h); their code stands. */
-const PAGES_AT_MAIN: ReadonlyArray<readonly [file: string, sha: string]> = [
-  [FS_PAGE, '38dca7377dbc64c0f5bebfaaf0c0fc4312d20c6e5ab391c4dac9fce4c1308a28'],
-  ['src/app/pricing/page.tsx', '7bcb9d2cac70f9aa34d18da9d9b77c0777b3e754b2ffc2132429b29217e80626'],
+const PAGES_AT_MAIN: ReadonlyArray<readonly [file: string, sha: string, footer03: ReadonlyArray<readonly [now: string, then: string]>]> = [ // FOOTER-03 (2026-12-09): each page with what that change wrote into its code, and what stood there until then — put back, the page is main's code again. The file and its sha alone until then
+  [FS_PAGE, '38dca7377dbc64c0f5bebfaaf0c0fc4312d20c6e5ab391c4dac9fce4c1308a28', [["import { loadFrontDoorLive } from '@/lib/liveStopsFrontDoor'; ", ''], ["export const dynamic = 'force-dynamic'; ", ''], ['export default async function FinancialSoftwarePage() { const live = await loadFrontDoorLive(); return (', 'export default function FinancialSoftwarePage() { return ('], ['<LandingFooter live={live} />', '<LandingFooter />']]],
+  ['src/app/pricing/page.tsx', '7bcb9d2cac70f9aa34d18da9d9b77c0777b3e754b2ffc2132429b29217e80626', [["import { loadFrontDoorLive } from '@/lib/liveStopsFrontDoor'; ", ''], ['export default async function PricingPage() { const live = await loadFrontDoorLive(); return (', 'export default function PricingPage() { return ('], ['<LandingFooter live={live} />', '<LandingFooter />'], [" export const dynamic = 'force-dynamic';", '']]],
 ];
 
-test('T4 the whole view\'s render is main\'s, byte for byte, in the four states with either door, through the same components the short view opens; the functions main drew it through are main\'s still; /financial-software and /pricing are main\'s code', () => {
+test('T4 the whole view\'s render is main\'s, byte for byte, in the four states with either door, through the same components the short view opens; the functions main drew it through are main\'s still; /financial-software and /pricing are main\'s code (FOOTER-03, 2026-12-09: once its lines are put back)', () => {
   for (const [name, run] of PLAN_STATES) {
     assert.equal(sha256(wholeRender(run)), WHOLE_AT_MAIN[`${name} function`], `${name}, a function door: main's render, byte for byte`);
     assert.equal(sha256(wholeRender(run, LINK_DOOR)), WHOLE_AT_MAIN[`${name} link`], `${name}, a link door: main's render, byte for byte`);
@@ -465,7 +465,7 @@ test('T4 the whole view\'s render is main\'s, byte for byte, in the four states 
   // ruling j: the choices, the plan's parts and its button, the band and the foot link are main's functions, character for character
   for (const [name, sha] of Object.entries(FUNCTIONS_AT_MAIN)) assert.equal(sha256(fnText(section, name)), sha, `${name}: main's, as code() reads it`);
   assert.match(section, /^export type JoinDoor = \(\(\) => void\) \| \{ readonly kind: 'link'; readonly href: string \};$/m, 'the door\'s two arms as they were');
-  for (const [file, sha] of PAGES_AT_MAIN) assert.equal(sha256(flat(code(file))), sha, `${file}: main's code`);
+  for (const [file, sha, footer03] of PAGES_AT_MAIN) assert.equal(sha256(footer03.reduce((text, [now, then]) => { assert.equal(count(text, now), 1, `${file}: FOOTER-03 wrote ${now} once`); return text.replace(now, then); }, flat(code(file)))), sha, `${file}: main's code, FOOTER-03's lines put back`); // FOOTER-03 (2026-12-09): sha256(flat(code(file))), main's code as it stood, until then
   assert.equal(count(code(LANDING), '<HowToSection view="short" onRequireAuth={onRequireAuth} />'), 1, 'Landing.tsx mounts the short view as it did');
 });
 
@@ -647,7 +647,7 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
   };
   for (const [name, sha] of CENSUS_AT_MAIN) assert.equal(sha256(censusOf(tests(name))), sha, `${name}'s census stands as main has it, character for character`);
   // ruling h: the files whose lines a test or a law cites keep every line where it is — each its length, each cited line on its line
-  const HELD: ReadonlyArray<readonly [file: string, lines: number]> = [[LANDING, 815], [LAW, 11254], [FS_PAGE, 48], ['src/middleware.ts', 312], [LEAF, 935]];
+  const HELD: ReadonlyArray<readonly [file: string, lines: number]> = [[LANDING, 815], [LAW, 11254], [FS_PAGE, 55], ['src/middleware.ts', 312], [LEAF, 935]]; // FOOTER-03 (2026-12-09): /financial-software gains seven lines below :31, the last a file cites (FooterFold.tsx) — the read's three doc lines, a note, its import, force-dynamic and the read in the page function; 48 until then
   for (const [file, lines] of HELD) assert.equal(whole(file).split('\n').length, lines + 1, `${file} is the ${lines} lines it was (and its closing line break)`);
   const at = (file: string, n: number): string => code(file).split('\n')[n - 1];
   assert.equal(at(LANDING, 595), '      <HowToSection view="short" onRequireAuth={onRequireAuth} />', 'Landing.tsx:595, the mount, where it stood');

@@ -43,7 +43,7 @@ const PAGE_BODY = [
   '        <StopZeroSection />',
   `        ${THE_MOUNT}`,
   '      </main>',
-  '      <LandingFooter />',
+  '      <LandingFooter live={live} />', // FOOTER-03 (2026-12-09): the footer is handed the page's read — '      <LandingFooter />' until then
   '    </div>',
   '  );',
   '}',

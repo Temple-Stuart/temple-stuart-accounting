@@ -294,6 +294,6 @@ test('T1 the typed post’s day section is drawn byte for byte as main (cd53fc6a
   assert.equal(titleOf(section), '24 hours. Intentionally spent.');
   assert.deepEqual([sha256(section), section.length], ['0f15436569721d348bc8b7a10bbae39012569c63e6e256dc307ddad3b3ba203a', 1784], 'the section, as main draws it');
   assert.deepEqual([whole(TYPED_VIEW).length, sha256(whole(TYPED_VIEW))], [22455, '394dd007e28692df47c4c6569825e4f48d4cd0568ed9ca998d5ef61600bedc1c'], 'TripPostView.tsx as main holds it');
-  assert.deepEqual([whole(PAGE_WORDS).length, sha256(whole(PAGE_WORDS))], [19427, 'c0b787d83c8207f098822708be37bbe0bd7948f4488caf1bb0df5d80385cb0f1'], 'its words as main holds them');
+  const wordsRest = whole(PAGE_WORDS).split('\n').filter((_, i) => ![20, 31, 318, 319, 323].includes(i)).join('\n'); assert.deepEqual([wordsRest.length, sha256(wordsRest)], [18864, 'b6546ab676f45c843d2c41f3d7d4ec10f5b1730e225579b552d9d38002fa4d41'], 'its words as main holds them, but the five lines FOOTER-03 re-said in place'); // FOOTER-03 (2026-12-09): :21, :32, :319, :320 and :324 — the stops around a typed page, built here once the footer's list takes the read's cards — set aside; main (ead891af) reads the same without them. The file whole, [19427, 'c0b787d83c8207f098822708be37bbe0bd7948f4488caf1bb0df5d80385cb0f1'], until then
   assert.deepEqual(closureOf([TYPED_VIEW]).files.filter((file) => [READER, WORDS, VIEW].includes(file)), [], 'nothing DAYBAR-01 touches is in its reach');
 });

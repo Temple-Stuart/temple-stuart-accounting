@@ -46,6 +46,7 @@ import { TAB_DESCRIPTORS } from '@/lib/tabDescriptors';
 import type { PillarDef } from '@/lib/modulePillars';
 import LandingHeader from '@/components/landing/LandingHeader';
 import LandingFooter from '@/components/landing/LandingFooter';
+import type { FrontDoorLive } from '@/lib/liveStopCards'; // FOOTER-03 (2026-12-09): the read's type alone, from a pure leaf
 
 function deckLoading(label: string) {
   const DeckLoading = () => (
@@ -82,9 +83,11 @@ const WRAPPED_DECKS: Record<string, WrappedDeck> = {
   compliance: ComplianceShowcase,
 };
 
-export default function ModulePageClient({ pillar, availability }: {
+export default function ModulePageClient({ pillar, availability, live }: {
   pillar: PillarDef;
   availability: Record<string, boolean>;
+  /** FOOTER-03 (2026-12-09): the front door's one read, made by the server page (./page.tsx), for the footer's Our Story — required: the page hands it. */
+  live: FrontDoorLive;
 }) {
   const requireAuth = () => { window.location.href = '/'; };
   const Plain = PLAIN_DECKS[pillar.id];
@@ -173,7 +176,7 @@ export default function ModulePageClient({ pillar, availability }: {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter live={live} />
     </div>
   );
 }

@@ -49,7 +49,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { code, comments, rejoin } from '../sourceText';
-import { WAS_HERE } from '../wasHere';
+import { WAS_HERE, type WasHereRow } from '../wasHere'; import { tripOrder } from '../wasHereWords'; import type { FrontDoorLive, LiveStopCard } from '../liveStopCards'; // FOOTER-03 (2026-12-09): the read's cards, which the footer is handed now — the typed log's rows made into them, below
 import { BAR_MARK_SRC } from '../brandLockup';
 import { ABOUT_PATH, FINANCIAL_SOFTWARE_PATH, PROFESSIONAL_SERVICES_PATH } from '../homePages';
 import {
@@ -301,8 +301,13 @@ function rendered(open: readonly string[]): string {
     const kids = el.props.children;
     return kids === undefined ? el : React.cloneElement(el, undefined, ...(Array.isArray(kids) ? kids.map(swap) : [swap(kids)]));
   };
-  return renderToStaticMarkup(swap(LandingFooter()) as React.ReactElement);
+  return renderToStaticMarkup(swap(LandingFooter({ live: TYPED_LIVE })) as React.ReactElement); // FOOTER-03 (2026-12-09): handed the read, as every mount hands it — LandingFooter(), no props, until then
 }
+/** FOOTER-03 (2026-12-09): the typed log's stops as the read's cards — its ids, numbered in trip order, its cities (no region) — the very links the footer drew from WAS_HERE until then; the footer is handed the read's cards now. */
+const NO_LINE = { budgetCents: null, actualCents: null };
+const cardOf = (row: WasHereRow, number: number): LiveStopCard => ({ id: row.id, number, place: { city: row.city, region: null, country: row.country }, from: row.start, to: row.end ?? row.start, state: 'past', costs: { stay: NO_LINE, ground: NO_LINE, flightIn: NO_LINE }, image: null });
+const TYPED_CARDS: LiveStopCard[] = tripOrder(WAS_HERE).map((row, i) => cardOf(row, i + 1));
+const TYPED_LIVE: FrontDoorLive = { read: true, cards: TYPED_CARDS };
 /** Every element in a tree, depth first. Components are not called. */
 const elementsOf = (node: React.ReactNode, out: React.ReactElement[] = []): React.ReactElement[] => {
   if (Array.isArray(node)) node.forEach((n) => elementsOf(n, out));
@@ -477,7 +482,7 @@ test('T3 the footer\'s render is the reference\'s footer as its own script paint
   }
   assert.ok(tokensOf(rendered([]), false).length > 280, 'the render was read');
   // the footer as a page renders it — the stateful fold at rest — is the folded footer, byte for byte
-  assert.equal(renderToStaticMarkup(React.createElement(LandingFooter)), rendered([]), 'the footer, rendered: folded');
+  assert.equal(renderToStaticMarkup(React.createElement(LandingFooter, { live: TYPED_LIVE })), rendered([]), 'the footer, rendered: folded'); // FOOTER-03 (2026-12-09): handed the read — React.createElement(LandingFooter) until then
   assert.ok(!rendered(['ts-ft-story']).includes('data-folded="false"'), 'an open list carries no data-folded at all — "false" would still match [data-folded]');
 });
 
@@ -517,7 +522,9 @@ test('T4 every word from its home, and no new word: a fold\'s row reads its colu
   const ADDED = ['ts-ft-story', 'ts-ft-services', 'ts-ft-record', './FooterFold'];
   for (const added of ADDED) assert.equal(literals.filter((l) => l === added).length, 1, `"${added}": typed once`);
   const rest = literals.filter((l) => !ADDED.includes(l)).sort();
-  assert.deepEqual([rest.length, sha256(JSON.stringify(rest))], MAIN_FOOTER_LITERALS, 'every other literal is main\'s, as many and the same');
+  // FOOTER-03 (2026-12-09): the read's type and the front door's own line came in — '@/lib/liveStopCards', '@/lib/wasHereWords' and the unread line's class, ts-ft-disclaimer, a second time — and the log, '@/lib/wasHere', left; those put back, every other literal is main's. `rest` itself held main's until then
+  const asMain = (list: readonly string[]): string[] => { const out = [...list]; for (const added of ['@/lib/liveStopCards', '@/lib/wasHereWords', 'ts-ft-disclaimer']) { const at = out.indexOf(added); assert.ok(at > -1, `FOOTER-03's "${added}"`); out.splice(at, 1); } assert.equal(out.includes('@/lib/wasHere'), false, 'the log is read here no more'); return [...out, '@/lib/wasHere'].sort(); };
+  assert.deepEqual([asMain(rest).length, sha256(JSON.stringify(asMain(rest)))], MAIN_FOOTER_LITERALS, 'every other literal is main\'s, as many and the same');
   for (const [, id] of LABELS) assert.deepEqual(srcFiles().filter((f) => code(f).includes(id)), [FOOTER], `${id}: typed in LandingFooter.tsx alone`);
   // FooterFold.tsx types no word: its literals are its directive, its import, its classes, the caret's attributes and the two props it holds
   assert.deepEqual(literalsOf(FOLD).sort(), ['use client', 'react', 'ts-ft-fold', 'button', 'ts-ft-label', 'ts-ft-fold__caret', '14', '14', '0 0 16 16', 'none', 'currentColor', '1.8', 'round', 'round', 'true', 'M4 6l4 4 4-4', 'open', 'onToggle'].sort(), 'FooterFold.tsx: no word, no JSX text — what it draws is handed in');
@@ -574,8 +581,8 @@ test('T6 LandingFooter.tsx still with no directive, importing plain modules and 
   // ruling c, its first sentences: "THE FOOTER STAYS A SERVER COMPONENT, WITH ONE CLIENT ISLAND. A fold's state lives in FooterFold.tsx, a client component that draws the row and the list it opens."
   const footer = code(FOOTER);
   assert.doesNotMatch(footer, /^\s*['"]use (client|server)['"]/m, 'LandingFooter.tsx: no directive — a server component where a server page renders it');
-  assert.deepEqual(importsOf(FOOTER), ['react', 'next/link', '@/lib/wasHere', '@/lib/brandLockup', '@/lib/footerWords', './FooterFold'], 'its imports: React (a type), next/link, the log, the lockup\'s leaf, the words leaf — and the fold');
-  for (const leaf of ['src/lib/wasHere.ts', 'src/lib/brandLockup.ts', WORDS]) assert.doesNotMatch(code(leaf), /^\s*['"]use (client|server)['"]/m, `${leaf}: a plain module, no directive`);
+  assert.deepEqual([...footer.matchAll(/(?:^|; )import [\s\S]*? from '([^']+)'/gm)].map((m) => m[1]), ['react', 'next/link', '@/lib/liveStopCards', '@/lib/wasHereWords', '@/lib/brandLockup', '@/lib/footerWords', './FooterFold'], 'its imports: React (a type), next/link, the read\'s type and the front door\'s own line, the lockup\'s leaf, the words leaf — and the fold'); // FOOTER-03 (2026-12-09): read per statement — two stand on one line — and the log\'s, \'@/lib/wasHere\', gone: importsOf(FOOTER), [\'react\', \'next/link\', \'@/lib/wasHere\', …], until then
+  for (const leaf of ['src/lib/liveStopCards.ts', 'src/lib/wasHereWords.ts', 'src/lib/brandLockup.ts', WORDS]) assert.doesNotMatch(code(leaf), /^\s*['"]use (client|server)['"]/m, `${leaf}: a plain module, no directive`); // FOOTER-03 (2026-12-09): the two leaves the footer reads now — 'src/lib/wasHere.ts' in the list until then
   assert.match(footer, /^import FooterFold from '\.\/FooterFold';$/m, 'the fold, its default export');
   // the island: 'use client' first, React alone
   const fold = code(FOLD);
@@ -585,7 +592,7 @@ test('T6 LandingFooter.tsx still with no directive, importing plain modules and 
   assert.deepEqual([...fold.matchAll(/^export (?:default )?(?:function|type|interface|const) (\w+)/gm)].map((m) => m[1]), ['FooterFoldViewProps', 'FooterFoldView', 'FooterFoldProps', 'FooterFold'], 'it exports the view, the fold, and their props\' types');
   // what LandingFooter.tsx hands each fold: the column's name, the list's id and class, and the links — strings and elements, nothing a server
   // component cannot hand a client one
-  const folds = elementsOf(LandingFooter()).filter((el) => el.type === FooterFold) as Array<React.ReactElement<FooterFoldProps>>;
+  const folds = elementsOf(LandingFooter({ live: TYPED_LIVE })).filter((el) => el.type === FooterFold) as Array<React.ReactElement<FooterFoldProps>>; // FOOTER-03 (2026-12-09): handed the read — LandingFooter() until then
   assert.equal(folds.length, 3, 'three folds');
   assert.deepEqual(folds.map((el) => [el.props.label, el.props.id, el.props.listClassName]), [
     [FOOTER_STORY_LABEL, 'ts-ft-story', 'ts-ft-list ts-ft-list--stops'],
@@ -597,8 +604,8 @@ test('T6 LandingFooter.tsx still with no directive, importing plain modules and 
     for (const value of Object.values(el.props)) assert.notEqual(typeof value, 'function', `${el.props.id}: no function crosses to the client`);
   }
   // the links, still LandingFooter.tsx's: each fold's children are its column's rows, one per link
-  assert.deepEqual(folds.map((el) => React.Children.count(el.props.children)), [footerStoryLinks(WAS_HERE).length, FOOTER_SERVICES_LINKS.length, FOOTER_RECORD_LINKS.length], 'one row per link, as the footer draws them');
-  assert.equal(count(footer, '{footerStoryLinks(WAS_HERE).map((link) => {'), 1, 'Our Story\'s rows, drawn here');
+  assert.deepEqual(folds.map((el) => React.Children.toArray(el.props.children).length), [footerStoryLinks(TYPED_CARDS).length, /* FOOTER-03 (2026-12-09): the rows drawn — toArray drops the unread line's slot, false on a read live, which React.Children.count, read here until then, counts as a node */ FOOTER_SERVICES_LINKS.length, FOOTER_RECORD_LINKS.length], 'one row per link, as the footer draws them'); // FOOTER-03 (2026-12-09): the cards it is handed — footerStoryLinks(WAS_HERE) until then
+  assert.equal(count(footer, '{footerStoryLinks(live.read ? live.cards : []).map((link) => {'), 1, 'Our Story\'s rows, drawn here'); // FOOTER-03 (2026-12-09): the read's cards — '{footerStoryLinks(WAS_HERE).map((link) => {' until then
   // the socials are no fold: their column draws its own list, as it did (ruling b: "Their markup does not change.")
   assert.equal(count(footer, '<ul className="ts-ft-list">'), 1, 'one <ul> typed in LandingFooter.tsx: the socials\'');
   // Alex's answer to the audit (2026-11-16): the seven notes that describe the public pages' import closure — HOME-PAGES-01's, in the auth file

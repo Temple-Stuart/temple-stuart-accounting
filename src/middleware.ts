@@ -56,7 +56,7 @@ const PUBLIC_PATHS = [
   '/_next',
   '/favicon.ico',
   // SELL-02: /pricing renders THE OFFER (src/lib/offer.ts) as a public server
-  // page — no redirect, no authed call, no paid call; guests reach it directly.
+  // page — no redirect, no authed call, no paid call; guests reach it directly. FOOTER-03 (2026-12-09): drawn per request now, its footer's Our Story the front door's one read (src/lib/liveStopsFrontDoor.ts loadFrontDoorLive — the owner's rows through the one loader, kept 60 seconds, the cards' facts alone, read on the server): no session read, no paid call.
   '/pricing',
   // FD-0: the cost-transparency page the landing header links (page.tsx:109) —
   // a static server component: zero authed calls, zero paid external calls
@@ -69,7 +69,7 @@ const PUBLIC_PATHS = [
   // (src/app/how-it-works/page.tsx) over a client view with no data path (PipelineDeck.tsx) — no route handler under
   // it, no fetch, no paid API, no database read, no env read, no session read; its imports are LandingHeader,
   // LandingFooter, the deck and the pure leaves the deck reads. isPublic's rule is p or p + '/', and nothing lives
-  // under /how-it-works but the page itself. Next to /how-pricing-works, so '/my-trip' stays the list's last entry.
+  // under /how-it-works but the page itself. Next to /how-pricing-works, so '/my-trip' stays the list's last entry. FOOTER-03 (2026-12-09): no longer static — drawn per request, its footer's Our Story the front door's one read (src/lib/liveStopsFrontDoor.ts loadFrontDoorLive — the owner's rows through the one loader, kept 60 seconds, the cards' facts alone, read on the server); still no route handler under it, no fetch, no paid API, no env read, no session read.
   '/how-it-works',
   // HOME-PAGES-01 (Alex's brief, 2026-11-14 — ruling f: "PUBLIC. The three paths join PUBLIC_PATHS, each with a dated note and
   // its proof, as /how-it-works's entry gives one: no route handler under it, no fetch, no paid call, no database read, no
@@ -81,7 +81,7 @@ const PUBLIC_PATHS = [
   // page of the app, and not these pages' own: the session check on load (src/components/Providers.tsx — GET
   // /api/auth/session, public by '/api/auth' above).
   // Alex's answer to the audit, 2026-11-14: "signed out, each of the three pages makes exactly one request under /api, the
-  // root layout's GET /api/auth/session, and none to another origin."
+  // root layout's GET /api/auth/session, and none to another origin." FOOTER-03 (2026-12-09): the three pages' footers read the front door's one read (src/lib/liveStopsFrontDoor.ts loadFrontDoorLive — the owner's rows through the one loader, kept 60 seconds, the cards' facts alone, read on the server) — each page drawn per request, the read made before the page is sent, so the browser's requests are as they were; the closure above has that read in it now.
   //
   // /financial-software (HOME-PAGES-01, 2026-11-14) — the Financial Software section
   // (src/components/landing/HowToSection.tsx; the home page keeps its own mount). SAFE BY CONSTRUCTION: a static server
@@ -91,7 +91,7 @@ const PUBLIC_PATHS = [
   // and the tool registry: data and laws — the registry's /api/… paths and schema names are citations inside strings,
   // never calls). Each plan's button is a link to the front door, as /pricing's is. isPublic's rule is p or p + '/', and
   // nothing lives under /financial-software but the page itself; '/f', below, is /f and /f/… only and never covered this
-  // path.
+  // path. FOOTER-03 (2026-12-09): drawn per request now, its footer's Our Story the front door's one read (src/lib/liveStopsFrontDoor.ts loadFrontDoorLive — the owner's rows through the one loader, kept 60 seconds, the cards' facts alone, read on the server): no session read, no paid call.
   '/financial-software',
   // /professional-services (HOME-PAGES-01, 2026-11-14) — the Professional Services section
   // (src/components/landing/ServicesSection.tsx; the home page keeps its own mount). SAFE BY CONSTRUCTION: a static server
@@ -100,7 +100,7 @@ const PUBLIC_PATHS = [
   // are LandingHeader, the section, LandingFooter and the pure leaves they read — and, since HOME-SERVICES-02 (2026-11-16), the proposal form's hook (src/hooks/useProposalForm.ts), whose one fetch, the form's POST to /api/proposals (public by its own entry above), this page never makes: the whole view draws no form (Alex's answer to that brief's audit, A). Its six pictures are files under
   // public/brand/services; its one link is the proposal form's page with the door picked (/work-with-me?need=<key>),
   // public by its own entry below. isPublic's rule is p or p + '/', and nothing lives under /professional-services but the
-  // page itself.
+  // page itself. FOOTER-03 (2026-12-09): drawn per request now, its footer's Our Story the front door's one read (src/lib/liveStopsFrontDoor.ts loadFrontDoorLive — the owner's rows through the one loader, kept 60 seconds, the cards' facts alone, read on the server): no session read, no paid call.
   '/professional-services',
   // /about (HOME-PAGES-01, 2026-11-14) — About Us and, under it, Our Story (src/components/landing/StopZeroSection.tsx,
   // WasHereSection.tsx; the home page keeps its own mount of Our Story, and of About Us one band in the letter's seat — HOME-TRIM-01, 2026-11-15: "the home page keeps its own mount of each" until then). SAFE BY CONSTRUCTION: a server page
@@ -109,7 +109,7 @@ const PUBLIC_PATHS = [
   // no data path of their own: no route handler under it, no fetch, no paid API, no session read (it
   // calls neither cookies() nor headers()); its imports are LandingHeader, the two sections, LandingFooter and the pure
   // leaves they read — and, since HOME-LIVE-01 (Alex, 2026-12-05), the front door's read (src/lib/liveStopsFrontDoor.ts), which is no pure leaf. THE RULING CHANGED THAT DAY: until then the list above also said "no database read, no env read", and the page read nothing but the clock. Now /about READS THE DATABASE, in one place: beside the day it awaits loadFrontDoorLive for the live stops Our Story lists after the typed ones — the owner's own Time sheet rows, through BLOG-LIVE-01's one loader and nothing else (src/lib/liveStopsLoad.ts: the one account by adminUserId(), an env read of the loader's own, as it stood; the sheet's own two functions; kept 60 seconds under one fixed key; nothing of a request in it — no path, cookie, header or query a visitor sends reaches the read). No query, no route, no env variable and no paid call is added, and nothing is written; twelve facts a stop leave the server (src/lib/liveStopCards.ts). When the read throws, the page still draws the typed stops and says the newest stops could not be read (HARD GATE 2: the one catch, in that file). The prefix still covers the page alone. The trip photos are files under public/was-here, and each card's link is its stop's page, public by
-  // '/my-trip' below. isPublic's rule is p or p + '/', and nothing lives under /about but the page itself.
+  // '/my-trip' below. isPublic's rule is p or p + '/', and nothing lives under /about but the page itself. FOOTER-03 (2026-12-09): its footer reads nothing more than the read it already makes — the one loadFrontDoorLive above, handed to the footer as `live`.
   '/about',
   // FD-1d: the nine /modules/<pillar> info pages — static marketing surfaces
   // (Bloomberg header → the pillar's showcase deck → access block → footer).
@@ -120,7 +120,7 @@ const PUBLIC_PATHS = [
   // fetch-free by the same rulings; the one fetch in the system is
   // LockedTabCard's CLICK-initiated checkout POST, whose route 401s guests).
   // Prefix-matching makes every /modules/* segment public — acceptable ONLY
-  // because the [pillar] route 404s unknown ids and renders static marketing.
+  // because the [pillar] route 404s unknown ids and renders static marketing. FOOTER-03 (2026-12-09): each now reads the front door's one read (src/lib/liveStopsFrontDoor.ts loadFrontDoorLive — the owner's rows through the one loader, kept 60 seconds, the cards' facts alone, read on the server), once, for its footer's Our Story — a known pillar's page alone: no session read, no paid call.
   '/modules',
   // ROUTE-1: the eight real tab URLs — the SAME public surface bare '/' (and
   // the old /?tab=<x> deep links, which '/' served publicly) always exposed:
@@ -237,7 +237,7 @@ const PUBLIC_PATHS = [
   // with the ids the reader worked out), through the Time sheet's own two functions; only rows on the privacy list leave the server,
   // nineteen facts each; the read is kept 60 seconds under one fixed key, so no path makes the database work harder than once a minute.
   // It writes nothing and calls no paid service, and an id that is no stop's is a 404. isPublic's rule is p or p + '/', so this entry
-  // covers nothing else: the signed-in /trips stays private.
+  // covers nothing else: the signed-in /trips stays private. FOOTER-03 (2026-12-09): its footer's Our Story is drawn from the same read — the front door's cards over it (frontDoorLiveOf, src/lib/liveStopsFrontDoor.ts) — never a second read.
   '/my-trip',
 ];
 

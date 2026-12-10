@@ -9,7 +9,7 @@
  * that markup, tag for tag" said the whole of it until then) — each class the reference's behind the house prefix (.ft → .ts-ft,
  * .ft-link__stop → .ts-ft-link__stop, …); the rules are the reference's own, ported to src/app/globals.css's FOOTER-02 block, and at the
  * block's foot, since HOME-PHONE-01 (2026-11-16), design-refs/home-phone-01's second stylesheet ("the rules are the reference's own" said the whole of them
- * until then). The design adds no word: every word and link is one this footer had.
+ * until then). The design adds no word: every word and link is one this footer had. FOOTER-03 (Alex, 2026-12-09): Our Story's stops are the front door's read the page hands in (`live`), and the one line a failed read adds is the front door's own (LIVE_STOPS_UNREAD, src/lib/wasHereWords.ts) — the trip log's rows (WAS_HERE), and no such line, until then.
  *   · THE LOCKUP opens it — the top bar's gold crest and wordmark, a link to /. Both are read from src/lib/brandLockup.ts, never from
  *     LandingHeader.tsx: that file is 'use client', and this one is a server component on three pages (below; six since HOME-PAGES-01, 2026-11-14).
  *   · THE FOUR COLUMNS stand as they did — each a <div> with its hook (data-footer-story, -services, -socials, -record), its label a
@@ -86,8 +86,8 @@
  * HOME-FINISH-02 (Alex's brief "HOME-FINISH | Temple Stuart Homepage Copy, Layout & Footer", 2026-11-10 20:56, with his footer
  * note of 20:53 — "Less text. Higher impact. A clean, professional presentation."): THE FOOTER IN FOUR COLUMNS, above the
  * disclaimer — two by two on a phone, four across from lg:
- *   · OUR STORY  — Stop 0, then one link per stop in the trip log, in trip order (the list passed in is WAS_HERE,
- *                  src/lib/wasHere.ts — every stop has a page, written up or not; a stop added to the log adds itself);
+ *   · OUR STORY  — Stop 0, then one link per stop — FOOTER-03 (2026-12-09): per card of the read the page hands in (`live`, src/lib/liveStopsFrontDoor.ts), in the cards' order; in the trip log, in trip order, until then (the list passed in was WAS_HERE,
+ *                  src/lib/wasHere.ts — every stop has a page, written up or not; a stop added to the log adds itself); when the read could not be made, Stop 0, then the front door's own line, LIVE_STOPS_UNREAD, as the list's last row;
  *   · SERVICES   — the three pillars under "What We Do", each landing on its section of the home page;
  *   · SOCIALS    — the five accounts, each icon beside its name: the same five hrefs, the same SVGs and the same
  *                  target/rel as the icon-only row the bar held until now (that row and its "·" left the bar);
@@ -109,7 +109,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { WAS_HERE } from '@/lib/wasHere';
+import type { FrontDoorLive } from '@/lib/liveStopCards'; import { LIVE_STOPS_UNREAD } from '@/lib/wasHereWords';
 import { BAR_MARK_SRC, BAR_WORDMARK } from '@/lib/brandLockup';
 import {
   FOOTER_RECORD_LABEL, FOOTER_RECORD_LINKS, FOOTER_SERVICES_LABEL, FOOTER_SERVICES_LINKS, FOOTER_SOCIALS, FOOTER_SOCIALS_LABEL, FOOTER_STORY_LABEL,
@@ -145,7 +145,7 @@ const row = (link: FooterLink, drawn: ReactNode) => (
   </li>
 );
 
-export default function LandingFooter() {
+export default function LandingFooter({ live }: { live: FrontDoorLive }) {
   return (
     <footer className="ts-ft">
       <div className="ts-ft__inner">
@@ -157,10 +157,10 @@ export default function LandingFooter() {
           <div className="ts-ft-column ts-ft-column--story" data-footer-story>
             <p className="ts-ft-label">{FOOTER_STORY_LABEL}</p>
             <FooterFold label={FOOTER_STORY_LABEL} id="ts-ft-story" listClassName="ts-ft-list ts-ft-list--stops">
-              {footerStoryLinks(WAS_HERE).map((link) => {
+              {footerStoryLinks(live.read ? live.cards : []).map((link) => {
                 const { stop, place } = storyLinkParts(link.label);
                 return row(link, <><span className="ts-ft-link__stop">{stop}</span>{' '}<span className="ts-ft-link__place">{place}</span></>);
-              })}
+              })}{!live.read && <li data-footer-story-unread><p className="ts-ft-disclaimer">{LIVE_STOPS_UNREAD}</p></li>}
             </FooterFold>
           </div>
           <div className="ts-ft-column ts-ft-column--services" data-footer-services>

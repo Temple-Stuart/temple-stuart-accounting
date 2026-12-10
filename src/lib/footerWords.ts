@@ -19,8 +19,8 @@
  * a server component on six pages now — the three, and the three new ones.)
  *
  * HOME-FINISH-02 (Alex's brief, 2026-11-10 20:56, with his footer note of 20:53): FOUR COLUMNS, and THE BLOG is gone.
- *   · OUR STORY  — "Stop 0 | Los Angeles" (→ the home page's Stop 0, by its anchor — until HOME-PAGES-01, below), then one link per stop in the trip
- *                  log, in trip order: "Stop <n> | <the row's city>" → that stop's page. DERIVED from the list the
+ *   · OUR STORY  — "Stop 0 | Los Angeles" (→ the home page's Stop 0, by its anchor — until HOME-PAGES-01, below), then one link per stop — FOOTER-03 (2026-12-09): per card of the front door's read the footer is handed (src/lib/liveStopsFrontDoor.ts), in the cards' own order — the read's: COVERS FROM order, numbered 1 to N —
+ *                  "Stop <n> | <its place>" → that stop's page, its number the card's and its place in the words Our Story's cards title theirs with (titlePlace, src/lib/wasHereWords.ts); the typed log's rows (WAS_HERE) until then, one link per stop in the trip log, in trip order: "Stop <n> | <the row's city>" → that stop's page. DERIVED from the list the
  *                  footer passes in (WAS_HERE, src/lib/wasHere.ts — never TRIP_POSTS: every stop has a page, written
  *                  up or not; src/app/my-trip/[id]/page.tsx builds one per row): the order from tripOrder and the
  *                  number's words from stopWords (src/lib/wasHereWords.ts), the page from tripPostHref. The city is the
@@ -69,8 +69,8 @@
 import { DEMO_ANCHOR } from './homeAnchors';
 import { ABOUT_PATH, FINANCIAL_SOFTWARE_PATH, PROFESSIONAL_SERVICES_PATH } from './homePages';
 import { tripPostHref } from './tripPostWords';
-import type { WasHereRow } from './wasHere';
-import { stopWords, tripOrder } from './wasHereWords';
+import type { LiveStopCard } from './liveStopCards';
+import { stopWords, titlePlace } from './wasHereWords';
 import { PIPELINE_PATH } from '@/components/landing/pipelineWords';
 
 /** One footer link. `external` marks one that leaves the site — it opens in a new tab. */
@@ -87,11 +87,11 @@ export const FOOTER_RECORD_LABEL = 'THE RECORD';
 /** OUR STORY's first link: Stop 0 — About Us's own page, /about, at its top (HOME-PAGES-01, 2026-11-14; "the home page's About Us act (StopZeroSection.tsx), by its anchor" until then). */
 export const FOOTER_STOP_ZERO_LABEL = 'Stop 0 | Los Angeles';
 
-/** OUR STORY: Stop 0, then one link per stop in the log given (WAS_HERE's), in trip order — its number, its city, its page. */
-export function footerStoryLinks(rows: readonly WasHereRow[]): FooterLink[] {
+/** OUR STORY: Stop 0, then one link per card of the read given, in the cards' own order — its number, its place as Our Story's cards title it (titlePlace), its page (FOOTER-03, 2026-12-09; one per stop in the log given, WAS_HERE's, in trip order — its number, its city, its page — until then). */
+export function footerStoryLinks(cards: readonly LiveStopCard[]): FooterLink[] {
   return [
     { label: FOOTER_STOP_ZERO_LABEL, href: ABOUT_PATH },
-    ...tripOrder(rows).map((row, i) => ({ label: `${stopWords(i + 1)} | ${row.city}`, href: tripPostHref(row.id) })),
+    ...cards.map((card) => ({ label: `${stopWords(card.number)} | ${titlePlace(card.place)}`, href: tripPostHref(card.id) })),
   ];
 }
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import LandingHeader from '@/components/landing/LandingHeader';
-import LandingFooter from '@/components/landing/LandingFooter';
+import LandingFooter from '@/components/landing/LandingFooter'; import { frontDoorLiveOf } from '@/lib/liveStopsFrontDoor'; import type { FrontDoorLive } from '@/lib/liveStopCards'; // FOOTER-03 (2026-12-09): the footer's Our Story, the front door's cards over this page's own read — on this line, so no line below moves
 // PASTLIVE-01 (2026-12-08): TripPostView's default, a typed stop's render, was imported on this line until then — one kind of trip page now
 import LiveStopView, { type LiveStopOwn } from '@/components/trip/LiveStopView';
 import { WAS_HERE } from '@/lib/wasHere'; import { LIVE_STOP_IMAGES, stopImagesOf, type WasHereImage } from '@/lib/wasHere'; // HOME-LIVE-01 (2026-12-05): a live stop's photo, typed beside the trip log — on this line, so no line below moves · PASTLIVE-01 (2026-12-08): and stopImagesOf, every stop's photo by its id — WasHereRow, entryOf's type, left the line
@@ -32,7 +32,7 @@ import { liveMetadataWords, liveStopsAround } from '@/lib/liveStopWords';
  * typed stop never loaded it, until then): the one account, the sheet's own two functions, kept 60 seconds under
  * one fixed key. The path's id is only COMPARED with the ids the reader worked out — it never reaches
  * a query, a where, a cache key or a file path — and an id that could be no stop's is a 404 with
- * no read. This file names no database client. It writes nothing and calls no paid service. A read that throws is not caught: the page fails loud.
+ * no read. This file names no database client. It writes nothing and calls no paid service. A read that throws is not caught: the page fails loud. FOOTER-03 (Alex, 2026-12-09): the footer's Our Story is drawn from the same read — frontDoorLiveOf (src/lib/liveStopsFrontDoor.ts) over it — never a second read.
  */
 
 export const dynamicParams = true;
@@ -64,13 +64,13 @@ const LIVE_ID_MAX = 80;
  * that could be no live stop's → 404 with no read. Otherwise the one read (src/lib/liveStopsLoad.ts — imported HERE, on demand) and the stop whose id it is; none → 404. The id is compared, and nothing more. PASTLIVE-01 (2026-12-08): for every id — a typed stop's too, whose id the reader keeps (so a
  * typed stop never loaded it, until then). HOME-LIVE-01 (2026-12-05): where the stop is found, its photo is resolved too — PASTLIVE-01 (2026-12-08): the entry stopImagesOf (src/lib/wasHere.ts) holds under the FOUND stop's own id, a typed row's photo or a LIVE_STOP_IMAGES entry (the LIVE_STOP_IMAGES entry alone until then) (an id the reader worked out, never the path's), or null: then the page draws no figure. SUMMARY-02 (2026-12-06): and its published summaries — the entry the one read's `summaries` holds under the FOUND stop's own id, or all three null: then nothing of them is drawn. MYWORDS-01 (2026-12-08): the one read's `days` — the published days DAYS-03 (2026-12-07) handed the view, the entry under the FOUND stop's own id or two empty lists — are read and handed nowhere: the days draw the rows' own words. PASTLIVE-01 (2026-12-08): and its own parts — ownOf, by the FOUND stop's own id: a typed stop's, or null.
  */
-async function liveEntryOf(id: string): Promise<{ stop: LiveStop; readAt: string; around: { before: StopAround | null; after: StopAround | null }; image: WasHereImage | null; summary: PublishedSummary; own: LiveStopOwn | null }> {
+async function liveEntryOf(id: string): Promise<{ stop: LiveStop; readAt: string; around: { before: StopAround | null; after: StopAround | null }; image: WasHereImage | null; summary: PublishedSummary; own: LiveStopOwn | null; footer: FrontDoorLive }> {
   if (id.length > LIVE_ID_MAX || !LIVE_ID.test(id)) notFound();
   const { loadLiveStops } = await import('@/lib/liveStopsLoad');
   const read = await loadLiveStops();
   const at = read.stops.findIndex((stop) => stop.id === id);
   if (at === -1) notFound();
-  const stop = read.stops[at]; const images = stopImagesOf(WAS_HERE, LIVE_STOP_IMAGES); return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(images).includes(stop.id) ? images[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, own: ownOf(stop.id) };
+  const stop = read.stops[at]; const images = stopImagesOf(WAS_HERE, LIVE_STOP_IMAGES); return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(images).includes(stop.id) ? images[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, own: ownOf(stop.id), footer: await frontDoorLiveOf(async () => read) };
 }
 
 /** PASTLIVE-01 (2026-12-08): every id's browser title and description are its stop's (liveMetadataWords) — a typed stop's were its post's, or its heading and its number, until then. */
@@ -95,7 +95,7 @@ export default async function TripPostPage({ params }: { params: Promise<{ id: s
       <main data-trip-post-page>
         <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} />
       </main>
-      <LandingFooter />
+      <LandingFooter live={live.footer} />
     </div>
   );
 }

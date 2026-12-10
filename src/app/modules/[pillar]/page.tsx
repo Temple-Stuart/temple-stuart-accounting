@@ -10,6 +10,8 @@
  * availability truth beats static generation — the FD-1d determination).
  *
  * An unknown pillar id → notFound() (404) — never a guessed page.
+ *
+ * FOOTER-03 (Alex, 2026-12-09): and the front door's one read, once (loadFrontDoorLive — the owner's rows through the one loader, kept 60 seconds, the cards' facts alone), handed down as `live` for the footer's Our Story.
  */
 
 import { notFound } from 'next/navigation';
@@ -20,6 +22,7 @@ import ModulePageClient from './ModulePageClient';
 import { PILLARS } from '@/lib/modulePillars';
 // SELL-02: the offer's price-id presence map, the same read the front door makes.
 import { offerAvailabilityFromEnv } from '@/lib/offer';
+import { loadFrontDoorLive } from '@/lib/liveStopsFrontDoor'; // FOOTER-03 (2026-12-09): the front door's one read, for the footer's Our Story
 
 export const dynamic = 'force-dynamic';
 
@@ -29,5 +32,6 @@ export default async function ModulePage({ params }: { params: Promise<{ pillar:
   if (!def) notFound();
 
   const availability = offerAvailabilityFromEnv(process.env);
-  return <ModulePageClient pillar={def} availability={availability} />;
+  const live = await loadFrontDoorLive(); // FOOTER-03 (2026-12-09): the front door's one read, once — a known pillar's alone (an unknown one 404s above with no read) — handed to the client page for its footer's Our Story
+  return <ModulePageClient pillar={def} availability={availability} live={live} />;
 }

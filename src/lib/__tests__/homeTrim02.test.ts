@@ -536,7 +536,7 @@ test('T8 each ruling is quoted, exact, where it is built, under the brief\'s sta
   // and the two approvals stand in the leaf and in this file, outside both lists.
   assert.ok(prose(LANDING).includes(`ruling l, which re-said this note in place`) && quoted(LANDING, NO_LINE_MOVES), 'Landing.tsx cites ruling l by its letter and its last sentence');
   // ruling l: "No line moves in a file whose lines a test or a law cites." — each such file keeps its length, and each re-said note carries the date
-  const HELD: ReadonlyArray<readonly [file: string, lines: number]> = [[LANDING, 815], [LAW, 11254], [FS_PAGE, 48]];
+  const HELD: ReadonlyArray<readonly [file: string, lines: number]> = [[LANDING, 815], [LAW, 11254], [FS_PAGE, 55]]; // FOOTER-03 (2026-12-09): /financial-software gains seven lines below :31, the last a file cites (FooterFold.tsx); 48 until then
   for (const [file, lines] of HELD) assert.equal(comments(file).split('\n').length, lines + 1, `${file} is the ${lines} lines it was (and its closing line break)`);
   const notes = comments(LANDING).split('\n');
   assert.match(notes[510], /HOME-TRIM-02, 2026-11-15/, `${LANDING}:511 — re-said on its own line, dated`);

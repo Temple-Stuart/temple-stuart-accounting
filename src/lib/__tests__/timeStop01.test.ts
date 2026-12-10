@@ -157,7 +157,7 @@ test('T4 the corner: a typed page says its number alone — "Stop 1" on Canggu, 
   });
   // by source: the words leaf gives no count, and its index names none; the view's corner reads stopWords, and it takes no count
   assert.equal('stopCountWords' in PageWords, false, 'no stopCountWords');
-  assert.doesNotMatch(code(PAGE_WORDS), /stopCountWords|\bstopWords\b| of \$\{stops\}/, 'nor its words, nor the import only it read');
+  assert.doesNotMatch(code(PAGE_WORDS), /stopCountWords| of \$\{stops\}/, 'nor its words'); assert.equal((code(PAGE_WORDS).match(/\bstopWords\b/g) ?? []).length, 2, 'stopWords imported and read once, by stopsAround — the stops around a typed page, labelled here — and by nothing that counts'); // FOOTER-03 (2026-12-09): the footer's list takes the read's cards, so stopsAround labels the typed rows itself, by the ruling on its callers; /stopCountWords|\bstopWords\b| of \$\{stops\}/, 'nor its words, nor the import only it read', until then
   assert.doesNotMatch(comments(PAGE_WORDS), /stopCountWords|Stop 1 of 10|THE CRUMB/, 'its index line and its section went with it');
   assert.equal(count(code(VIEW), '<p className="ts-post__count">{stopWords(stop)}</p>'), 1, 'the corner: stopWords(stop), as a live page reads stopWords(stop.number)');
   assert.doesNotMatch(code(VIEW), /\bstops\b|stopCountWords/, 'the view takes no count');
