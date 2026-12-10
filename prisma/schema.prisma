@@ -3915,9 +3915,9 @@ model operations_routines {
   // card asks; 'all_day' is in the day's plan but not a stop. A line takes its
   // routine's role. NOT NULL, default 'none' — no row rewritten.
   role                          String    @default("none") @db.VarChar(10)
-  // COALEVELS-01 (Alex, 2026-11-27): the stop's LOCATION — 'travel' | 'homebase' | NULL (not said): the migration's CHECK;
-  // the one rule src/lib/operations/locationClass.ts. The stop's own, and every line of the routine shares it. It is NOT
-  // `location` above, which is the venue's text. Nullable, no default — no row rewritten.
+  // COALEVELS-01 (Alex, 2026-11-27): the stop's LOCATION — 'travel' | 'homebase' | 'fixed' | NULL (not said): the CHECK, FIXED-01's (Alex, 2026-12-10:
+  // 20261210140000_fixed_01_location_fixed added 'fixed', a cost that runs wherever its owner is — COALEVELS-01's two until then); the one rule
+  // src/lib/operations/locationClass.ts. The stop's own, and every line of the routine shares it. It is NOT `location` above, which is the venue's text. Nullable, no default — no row rewritten.
   location_class                String?   @db.VarChar(10)
   place                         String?   @db.VarChar(80) // ROWPLACE-01 (Alex, 2026-11-30): the row's CITY · REGION · COUNTRY — one string, as a stay's place is written ("City, Region, Country"), split by src/lib/operations/stay.ts placeParts; read by the one place rule (stay.ts readPlace). NOT `location` above (ONEOFF-01's venue text) nor location_class (the Location). Never blank (the migration's CHECK); NULL — no place. Backfilled once, labelled, from the trip covering start_date. On the line the blank before the relations held, so no line of the file below moves (its lines are cited).
   created_at                    DateTime  @default(now()) @db.Timestamptz(6)

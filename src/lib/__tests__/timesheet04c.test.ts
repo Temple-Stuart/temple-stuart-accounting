@@ -611,7 +611,7 @@ test('T11 the Location is read by its one rule: each word in either case, and ea
   assert.deepEqual([none.cells.location, none.typed.location], [null, '']);
   // A word that is neither: refused on Location, in the rule's words — and never read as one it is not. A class's code is not its word.
   assert.deepEqual(refusedRowOf({ ...BOWLING, Location: 'Abroad' }), ['Location', locationUnknownWords('Abroad')]);
-  assert.equal(locationUnknownWords('Abroad'), 'Location "Abroad" is not one this app knows — Travel or Homebase');
+  assert.equal(locationUnknownWords('Abroad'), 'Location "Abroad" is not one this app knows — Travel or Homebase or Fixed'); // FIXED-01 (2026-12-10): '… — Travel or Homebase' until then
   assert.deepEqual(refusedRowOf({ ...BOWLING, Location: 'TRV' }), ['Location', locationUnknownWords('TRV')]);
   // Read in the heads' order: after the End Time, before the Category.
   assert.equal(refusedRowOf({ ...BOWLING, 'End Time': 'late', Location: 'Abroad' })[0], 'End Time');
