@@ -53,7 +53,7 @@
  * to exactly the three (TIME_MOUNTS) and the card's mount on the panel.
  *
  * HOME-03 (Alex, 2026-10-27) — THE CARD IS ON THE HOME PAGE, /home
- * (answers/AnswersClient.tsx, dayCard.ts DAY_CARD_PATH): THE ANSWERS, then the
+ * (answers/AnswersClient.tsx, dayCard.ts DAY_CARD_PATH): THE MONTH (MONTHCARDS-01, 2026-12-10: the month cards, first — THE ANSWERS first until then), THE ANSWERS, then the
  * card, then THE SHEET. This page is unchanged — the three tables; a dated
  * /time?date= or ?step= is sent to /home now (307); the law holds the card's
  * mount on /home.

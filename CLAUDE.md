@@ -66,7 +66,7 @@ prose. **Reuse over rebuild** — search for what exists before writing anything
   and reasoned. **The allowlist may only shrink** — the build throws if it grows.
 
 ## The steps law (the shell)
-- **The app lands on `/answers` (HOME)** — the four answers, then THE SHEET: every job with its
+- **The app lands on `/answers` (HOME)** — the month (Personal and Business, budget against the books), the four answers, then THE SHEET: every job with its
   true status and the door to its step. **A collapsible rail** (`src/components/shell/Rail.tsx`)
   walks the sheet in **FLOW ORDER** — what you own, the proof, what you owe, money in, money out,
   the work — `src/lib/steps.ts`.

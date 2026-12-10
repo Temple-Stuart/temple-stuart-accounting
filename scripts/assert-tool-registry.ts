@@ -10987,9 +10987,9 @@ lawGuard('The home month law', () => {
 // trip budget lines under it (never summed) and the bank figure per currency
 // through ONE read for both pages. This law holds the rulings a reviewer cannot
 // see from the page:
-//   1. THE MOUNT ORDER on /home: the four answers → Net worth → <DayCard /> →
+//   1. THE MOUNT ORDER on /home: the month cards → the four answers → Net worth → <DayCard /> →
 //      <HomeLedger /> → <HomeMonth /> → <TheSheet /> (home03's cardAt < sheetAt
-//      stays true); the host once, in its Suspense boundary.
+//      stays true); the host once, in its Suspense boundary. MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH CARDS — <HomeMonthCards /> once, in its Suspense boundary, before `data-answers` (the four answers came first until then); their leaf (src/lib/home/monthCards.ts) names no prisma, no fetch(, no `new Date`, no `Date.now`, no process.env; their host (src/components/home/HomeMonthCards.tsx) imports readBudget and ReadWords from BudgetReport.tsx and reportQuery from reportView.ts and calls no fetch( of its own; neither file holds `|| 0` or `?? 0`.
 //   2. INSIDE THE HOST: the heading (HOME_LEDGER_MONTH_HEADING, a constant) →
 //      BudgetReport with { from: 'host', year } → the travel plan; the host takes
 //      the day by the day card's own expression and reads no ?year= of its own.
@@ -11009,7 +11009,7 @@ lawGuard('The home month law', () => {
 //      then — SUPERSEDE-01b (Alex, 2026-11-08, ruling H), the gap line retired —
 //      the SUPERSEDED BY TRAVEL row through supersededCellWords, after the book
 //      tables, in that order — on both pages.
-//   7. THE LANE names the host and the travel plan's screen; no registry row.
+//   7. THE LANE names the host and the travel plan's screen; no registry row. MONTHCARDS-01 (Alex, 2026-12-10): the month cards are the shell's own — no registry row; their leaf is in the books currency lane by its directory (src/lib/home).
 const HM_HOST = 'src/components/home/HomeMonth.tsx';
 const TP_ROUTE = 'src/app/api/home-travel-plan/route.ts';
 const TP_LEAF = 'src/lib/home/travelPlan.ts';
@@ -11021,11 +11021,11 @@ const HM_READS = 'src/lib/budget/reportReads.ts';
 const HM_PAGE = 'src/app/budget/page.tsx';
 const HM_ANSWERS = 'src/components/answers/AnswersClient.tsx';
 const HM_BR_ROUTE = 'src/app/api/budget/report/route.ts';
-const HM_HL_ROUTE = 'src/app/api/home-ledger/route.ts';
+const HM_HL_ROUTE = 'src/app/api/home-ledger/route.ts'; const MC_LEAF = 'src/lib/home/monthCards.ts'; const MC_HOST = 'src/components/home/HomeMonthCards.tsx'; // MONTHCARDS-01 (Alex, 2026-12-10): the month cards' leaf and host
 const HM_FILES = [HM_HOST, TP_ROUTE, TP_LEAF, TP_SCREEN];
 let hmViolations = 0;
 const hmFail = (m: string) => { hmViolations += 1; violations.push(`home month law: ${m} (HOME-LEDGER-02a)`); };
-for (const f of HM_FILES) if (!existsSync(resolve(ROOT, f))) hmFail(`${f} is missing`);
+for (const f of [...HM_FILES, MC_LEAF, MC_HOST]) if (!existsSync(resolve(ROOT, f))) hmFail(`${f} is missing`);
 const hmText = (f: string): string => (existsSync(resolve(ROOT, f)) ? codeOf(f) : '');
 const hmHost = hmText(HM_HOST);
 const tpRoute = hmText(TP_ROUTE);
@@ -11033,20 +11033,20 @@ const tpLeaf = hmText(TP_LEAF);
 const tpScreen = hmText(TP_SCREEN);
 const hmReport = codeOf(HM_REPORT);
 const hmView = codeOf(HM_VIEW);
-const hmAnswers = codeOf(HM_ANSWERS);
+const hmAnswers = codeOf(HM_ANSWERS); const mcLeaf = hmText(MC_LEAF); const mcHost = hmText(MC_HOST);
 // 1. The mount order.
-if (!/import HomeMonth from '@\/components\/home\/HomeMonth';/.test(hmAnswers)) hmFail(`${HM_ANSWERS} does not import the month host`);
-if ((hmAnswers.match(/<HomeMonth \/>/g) ?? []).length !== 1) hmFail(`${HM_ANSWERS} mounts the month host ${(hmAnswers.match(/<HomeMonth \/>/g) ?? []).length} times — once`);
-if (!/<Suspense>\s*<HomeMonth \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_ANSWERS} mounts the month host outside its Suspense boundary — it reads the URL (useSearchParams)`);
+if (!/import HomeMonth from '@\/components\/home\/HomeMonth';/.test(hmAnswers)) hmFail(`${HM_ANSWERS} does not import the month host`); if (!/import HomeMonthCards from '@\/components\/home\/HomeMonthCards';/.test(hmAnswers)) hmFail(`${HM_ANSWERS} does not import the month cards (MONTHCARDS-01)`);
+if ((hmAnswers.match(/<HomeMonth \/>/g) ?? []).length !== 1) hmFail(`${HM_ANSWERS} mounts the month host ${(hmAnswers.match(/<HomeMonth \/>/g) ?? []).length} times — once`); if ((hmAnswers.match(/<HomeMonthCards \/>/g) ?? []).length !== 1) hmFail(`${HM_ANSWERS} mounts the month cards ${(hmAnswers.match(/<HomeMonthCards \/>/g) ?? []).length} times — once (MONTHCARDS-01)`);
+if (!/<Suspense>\s*<HomeMonth \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_ANSWERS} mounts the month host outside its Suspense boundary — it reads the URL (useSearchParams)`); if (!/<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>/.test(hmAnswers)) hmFail(`${HM_ANSWERS} mounts the month cards outside their Suspense boundary — they read the URL (useSearchParams) (MONTHCARDS-01)`);
 {
-  const answersAt = hmAnswers.indexOf('data-answers');
+  const answersAt = hmAnswers.indexOf('data-answers'); const monthCardsAt = hmAnswers.indexOf('<HomeMonthCards />');
   const netWorthAt = hmAnswers.indexOf('data-net-worth');
   const cardAt = hmAnswers.indexOf('<DayCard />');
   const ledgerAt = hmAnswers.indexOf('<HomeLedger />');
   const monthAt = hmAnswers.indexOf('<HomeMonth />');
   const sheetAt = hmAnswers.indexOf('<TheSheet />');
-  if (!(answersAt > -1 && netWorthAt > answersAt && cardAt > netWorthAt && ledgerAt > cardAt && monthAt > ledgerAt && sheetAt > monthAt)) hmFail(`${HM_ANSWERS} does not mount the four answers → Net worth → the day card → the home ledger → the month host → the sheet, in that order`);
-}
+  if (!(monthCardsAt > -1 && answersAt > monthCardsAt && netWorthAt > answersAt && cardAt > netWorthAt && ledgerAt > cardAt && monthAt > ledgerAt && sheetAt > monthAt)) hmFail(`${HM_ANSWERS} does not mount the month cards → the four answers → Net worth → the day card → the home ledger → the month host → the sheet, in that order`);
+} for (const [re, what] of [[/prisma/, 'prisma'], [/\bfetch\(/, 'fetch('], [/new Date\b/, '`new Date`'], [/Date\.now/, '`Date.now`'], [/process\.env/, 'process.env']] as const) if (re.test(mcLeaf)) hmFail(`${MC_LEAF} names ${what} — the month cards' leaf is pure (MONTHCARDS-01)`); if (!/import \{[^}]*\breadBudget\b[^}]*\} from '@\/components\/budget\/BudgetReport';/.test(mcHost) || !/import \{[^}]*\bReadWords\b[^}]*\} from '@\/components\/budget\/BudgetReport';/.test(mcHost)) hmFail(`${MC_HOST} does not import readBudget and ReadWords from BudgetReport.tsx — the month cards read through Budget's own reader (MONTHCARDS-01)`); if (!/import \{[^}]*\breportQuery\b[^}]*\} from '@\/lib\/budget\/reportView';/.test(mcHost)) hmFail(`${MC_HOST} does not import reportQuery from reportView.ts — the year report's own query (MONTHCARDS-01)`); if (/\bfetch\(/.test(mcHost)) hmFail(`${MC_HOST} calls fetch( of its own — one read, through readBudget (MONTHCARDS-01)`); for (const [f, body] of [[MC_LEAF, mcLeaf], [MC_HOST, mcHost]]) if (/\|\|\s*0(?![.\d])|\?\?\s*0(?![.\d])/.test(body)) hmFail(`${f} holds \`|| 0\` or \`?? 0\` — blank is not zero (MONTHCARDS-01)`);
 // 2. Inside the host.
 if (!/export const HOME_LEDGER_MONTH_HEADING = 'HOME LEDGER · MONTH';/.test(codeOf('src/lib/home/homeLedger.ts'))) hmFail("src/lib/home/homeLedger.ts does not declare HOME_LEDGER_MONTH_HEADING = 'HOME LEDGER · MONTH'");
 {
@@ -11133,8 +11133,8 @@ if (!/export const BANK_ROW_LABEL = 'BANK — not yet in the books';/.test(hmVie
   const self = codeOf('scripts/assert-tool-registry.ts');
   if (!/const FX_LANE_FILES = \['src\/components\/home\/HomeLedger\.tsx', 'src\/components\/home\/HomeMonth\.tsx', 'src\/components\/home\/TravelPlan\.tsx'\];/.test(self)) hmFail("the books currency law's lane does not name the month host and the travel plan's screen");
 }
-if (TOOL_REGISTRY.some((t) => t.slug === 'home-month' || t.slug === 'travel-plan' || t.home === '/home')) hmFail('the registry carries a Home row — the month table is Budget\'s, the travel plan the shell\'s');
-if (hmViolations === 0) console.log(`✔ The home month law passed — /home mounts the four answers → Net worth → the day card → the home ledger → the month host → the sheet; the host prints the heading, Budget's own report on the card's year (no step) and the travel plan; the travel plan's route is GET only behind the cart-plan gate, reads the caller's trip lines alone, and its leaf and screen sum nothing; the bank rows not yet in the books are ONE read (reportReads.ts readBankNotInBooks) for both pages, figured per currency; BudgetReport takes the one required year prop, prints the BANK row through the books' formatter, then the SUPERSEDED BY TRAVEL row; the lane names both screens; no registry row.`);
+if (TOOL_REGISTRY.some((t) => t.slug === 'home-month' || t.slug === 'travel-plan' || t.slug === 'month-cards' || t.home === '/home')) hmFail('the registry carries a Home row — the month table is Budget\'s, the travel plan and the month cards the shell\'s (MONTHCARDS-01)');
+if (hmViolations === 0) console.log(`✔ The home month law passed — /home mounts the month cards → the four answers → Net worth → the day card → the home ledger → the month host → the sheet; the month cards once, in their boundary, their leaf pure, their host reading through Budget's own reader (readBudget, ReadWords, reportQuery) with no fetch of its own, neither holding || 0 or ?? 0; the host prints the heading, Budget's own report on the card's year (no step) and the travel plan; the travel plan's route is GET only behind the cart-plan gate, reads the caller's trip lines alone, and its leaf and screen sum nothing; the bank rows not yet in the books are ONE read (reportReads.ts readBankNotInBooks) for both pages, figured per currency; BudgetReport takes the one required year prop, prints the BANK row through the books' formatter, then the SUPERSEDED BY TRAVEL row; the lane names both screens; no registry row for the month table, the travel plan or the month cards.`);
 else console.log(`✖ The home month law FAILED — ${hmViolations} violation(s).`);
 });
 

@@ -63,7 +63,7 @@ import { supersededWords } from '@/lib/operations/supersession';
 // WEEK-01: the browser's date — the one module that reads it.
 import { localToday } from '@/lib/localToday';
 
-type Read<T> =
+export type Read<T> = // MONTHCARDS-01 (2026-12-10): exported — /home's month cards (home/HomeMonthCards.tsx) read through it too; file-private until then.
   | { state: 'loading' }
   | { state: 'ok'; data: T }
   | { state: 'signedOut' }
@@ -90,9 +90,9 @@ const figureButton = 'font-mono underline decoration-dotted underline-offset-2 h
 /**
  * A GET of a budget route, read the report's way: a redirect (the middleware's
  * answer to no session, src/middleware.ts) is signed out; a body that is not JSON
- * fails by name; 400 · 404 · 422 are refusals in the route's own words.
+ * fails by name; 400 · 404 · 422 are refusals in the route's own words. MONTHCARDS-01 (2026-12-10): exported — /home's month cards (home/HomeMonthCards.tsx) read the year report through it too; file-private until then.
  */
-async function readBudget<T>(url: string): Promise<Read<T>> {
+export async function readBudget<T>(url: string): Promise<Read<T>> {
   let res: Response;
   try {
     res = await fetch(url, { cache: 'no-store', redirect: 'manual' });
@@ -114,7 +114,7 @@ async function readBudget<T>(url: string): Promise<Read<T>> {
   return { state: 'failed', status: res.status, code: String(body.error), message: typeof body.message === 'string' && body.message !== body.error ? body.message : null };
 }
 
-function ReadWords<T>({ read, what }: { read: Read<T>; what: string }) {
+export function ReadWords<T>({ read, what }: { read: Read<T>; what: string }) { // MONTHCARDS-01 (2026-12-10): exported — /home's month cards word every state but ok through it too; file-private until then.
   if (read.state === 'loading') return <p className="text-sm text-text-faint">Loading {what}…</p>;
   if (read.state === 'signedOut') return <p className="text-sm text-text-muted">Sign in to see {what}.</p>;
   if (read.state === 'refused') return <p className="text-sm text-brand-red" data-budget-refused={read.status}>{read.message}</p>;

@@ -49,7 +49,7 @@ import GuestLanding from '@/components/landing/GuestLanding'; import { loadFront
  * dayCard.ts DAY_CARD_PATH's page (home02.test.ts holds the two equal).
  *
  * HOME-03 (Alex, 2026-10-27) — /home IS THE HOME. The same verified arrival is
- * sent to /home — the rail's HOME (answers.ts ANSWERS_HOME): THE ANSWERS, then
+ * sent to /home — the rail's HOME (answers.ts ANSWERS_HOME): THE MONTH (MONTHCARDS-01, 2026-12-10: the month cards, first — THE ANSWERS first until then), THE ANSWERS, then
  * the day card (moved there from the cockpit's Runway panel, unchanged inside;
  * dayCard.ts DAY_CARD_PATH is '/home'), then THE SHEET — with the query string
  * it came with, as before. The guest landing below is unchanged; /?tab=compliance
