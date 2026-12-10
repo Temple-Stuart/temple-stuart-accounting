@@ -147,13 +147,13 @@ test('R4 the reader by source: the typed log\'s windows, each thrown when it has
 
 test('A the stops around a page: before the first stands Stop 0 — the footer\'s story list\'s first link, split as the typed pages split it; between stops the stop beside; after the last, none', async () => {
   const { stops } = await liveOf([EARLY, COVE, STAY]);
-  const first = footerStoryLinks(TYPED)[0];
+  const first = footerStoryLinks([])[0]; // FOOTER-03 (2026-12-09): the footer's list takes the read's cards; its first link is Stop 0, whatever it is handed — footerStoryLinks(TYPED)[0] until then
   assert.deepEqual(first, { label: 'Stop 0 | Los Angeles', href: '/about' }, 'the story list\'s first link');
   assert.deepEqual(liveStopsAround(TYPED, stops, 0), { before: { stop: 'Stop 0', place: 'Los Angeles', href: '/about' }, after: { stop: 'Stop 2', place: 'Port Lark, Gull Coast, Lowland', href: '/my-trip/first-cove-2027-02' } });
   assert.deepEqual(liveStopsAround(TYPED, stops, 1).before?.href, '/my-trip/gull-bay-2027-01', 'between stops: the stop before');
   assert.equal(liveStopsAround(TYPED, stops, 2).after, null, 'after the last: none');
   assert.equal(liveStopsAround(TYPED, [stops[0]], 0).after, null, 'a lone stop: Stop 0 before it, none after');
-  assert.equal(count(code(WORDS), 'const first = footerStoryLinks(typed)[0];'), 1, 'the first link, by source');
+  assert.equal(count(code(WORDS), 'const first = footerStoryLinks([])[0];'), 1, 'the first link, by source'); // FOOTER-03 (2026-12-09): handed no card — 'const first = footerStoryLinks(typed)[0];' until then
 });
 
 // ── I · ONE PHOTO MAP ────────────────────────────────────────────────────────
@@ -202,7 +202,7 @@ test('P the trip page by source: no typed page and no static params; the one rea
   assert.equal(count(page, "await import('@/lib/liveStopsLoad')"), 1, 'the one loader, reached on demand');
   assert.equal(count(page, '  const stop = read.stops[at]; const images = stopImagesOf(WAS_HERE, LIVE_STOP_IMAGES); return { stop,'), 1, 'the photo map, made where the stop is found');
   assert.equal(count(page, 'image: Object.keys(images).includes(stop.id) ? images[stop.id] : null,'), 1, 'the photo under the found stop\'s own id, or none');
-  assert.equal(count(page, 'own: ownOf(stop.id) };'), 1, 'its own parts, by the found stop\'s id');
+  assert.equal(count(page, 'own: ownOf(stop.id), footer: await frontDoorLiveOf(async () => read) };'), 1, 'its own parts, by the found stop\'s id — then the footer\'s read, over the read already made'); // FOOTER-03 (2026-12-09): 'own: ownOf(stop.id) };' closed the entry until then
   assert.equal(count(page, '<LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} />'), 1, 'one mount, handed its own parts');
   // ownOf, run over made-up rows and events
   assert.deepEqual(ownOfRun([OWN_ROW], [REGATTA], OWN_ROW.id), { line: OWN_ROW.line, event: REGATTA, did: OWN_ROW.did, learned: OWN_ROW.learned }, 'a typed id: its row\'s line, its event, what it did and what it learned');

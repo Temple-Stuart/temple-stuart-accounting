@@ -606,7 +606,7 @@ test('T8 each ruling is quoted, exact, where it is built, under the brief\'s sta
   for (const [file, line, text] of LINES) assert.equal(code(file).split('\n')[line - 1], text, `${file}:${line}, the line the brief cites, where it stood`);
   assert.equal(code(tests('homeServices01')).split('\n')[418], "  assert.doesNotMatch(outside, /\\.ts-ps\\b|\\.ts-ps[-_]/, 'no rule outside the port names one of its classes');", 'homeServices01:419, the line ruling e cites, where it stood');
   assert.equal(code(LAW).split('\n')[709].slice(0, 60), "{ const before = violations.length; violations.push(...servi", 'the law\'s line 710, which homeServices01 T9 reads, where it stood');
-  const HELD: ReadonlyArray<readonly [file: string, lines: number]> = [[LANDING, 815], [LAW, 11254], [PS_PAGE, 42]];
+  const HELD: ReadonlyArray<readonly [file: string, lines: number]> = [[LANDING, 815], [LAW, 11254], [PS_PAGE, 49]]; // FOOTER-03 (2026-12-09): /professional-services gains seven lines below :25, the last a file cites (FooterFold.tsx); 42 until then
   for (const [file, lines] of HELD) assert.equal(whole(file).split('\n').length - 1, lines, `${file}: ${lines} lines, as it was`);
   // EVERY SOURCE FILE OF THE CHANGE
   const CHANGED = [

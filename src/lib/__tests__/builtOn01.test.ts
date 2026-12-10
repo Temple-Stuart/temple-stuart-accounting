@@ -144,21 +144,21 @@ test('T4 /how-it-works computes logoAvailability once — one fs.existsSync, ove
   const deck = page.indexOf('<PipelineDeck />');
   const strip = page.indexOf(MOUNT);
   const mainClose = page.indexOf('</main>');
-  const footer = page.indexOf('<LandingFooter />');
+  const footer = page.indexOf('<LandingFooter live={live} />'); // FOOTER-03 (2026-12-09): the footer handed the front door's one read — '<LandingFooter />' until then
   assert.ok(deck > -1 && strip > deck && mainClose > strip && footer > mainClose, 'the deck → Built on → </main> → the footer');
   assert.match(page.slice(deck + '<PipelineDeck />'.length, strip), ONLY_COMMENTS, 'nothing but comments between the deck and the strip');
   assert.match(page.slice(strip + MOUNT.length, mainClose), ONLY_COMMENTS, 'the strip closes <main>');
-  assert.doesNotMatch(page, /'use client'|generateMetadata|dynamic =|revalidate|fetch\(|process\.env|prisma/, 'still static: no directive, no per-request config, no fetch, no env, no database');
-  // the element tree the page returns — the strip once, after the deck, with the map of the files on disk
-  type El = React.ReactElement<{ children?: React.ReactNode; logoAvailability?: Record<string, boolean> }>;
-  const walk = (n: React.ReactNode, out: El[] = []): El[] => {
-    if (Array.isArray(n)) n.forEach((c) => walk(c, out));
-    else if (React.isValidElement(n)) { out.push(n as El); walk((n as El).props.children, out); }
-    return out;
-  };
-  const els = walk(HowItWorksPage());
-  assert.deepEqual(els.map((e) => e.type), ['div', LandingHeader, 'main', PipelineDeck, BuiltOnStrip, LandingFooter], 'header → <main>: the deck, the strip → footer');
-  const handed = els.find((e) => e.type === BuiltOnStrip)?.props.logoAvailability;
+  assert.equal(count(page, "export const dynamic = 'force-dynamic';"), 1, 'drawn per request, for its footer\'s read alone'); assert.doesNotMatch(page, /'use client'|generateMetadata|revalidate|fetch\(|process\.env|prisma/, 'no directive, no other per-request config, no fetch, no env, no database client'); // FOOTER-03 (2026-12-09): until then still static — /'use client'|generateMetadata|dynamic =|revalidate|fetch\(|process\.env|prisma/ matched nothing
+  // the element tree the page returns — the strip once, after the deck, with the map of the files on disk. FOOTER-03 (2026-12-09): read from the page's code, and the map by
+  // running the page's own statement: the page awaits the front door's one read now, and this test makes no live call. Until then it walked the tree HowItWorksPage() returned
+  assert.equal(HowItWorksPage.constructor.name, 'AsyncFunction', 'the page is async — it awaits the read, so it is not called here');
+  const drawn = [...page.matchAll(/<([A-Za-z]\w*)/g)].map((m) => m[1]);
+  assert.deepEqual([LandingHeader.name, PipelineDeck.name, BuiltOnStrip.name, LandingFooter.name], ['LandingHeader', 'PipelineDeck', 'BuiltOnStrip', 'LandingFooter'], '(a check that the components\' own names were read)');
+  assert.deepEqual(drawn, ['div', LandingHeader.name, 'main', PipelineDeck.name, BuiltOnStrip.name, LandingFooter.name], 'header → <main>: the deck, the strip → footer');
+  const opens = page.indexOf('const logoAvailability = Object.fromEntries(');
+  const statement = page.slice(opens, page.indexOf('\n  );\n', opens) + '\n  );'.length);
+  assert.ok(opens > -1 && statement.endsWith('\n  );') && count(statement, 'fs.existsSync(') === 1, 'the page\'s own statement, whole');
+  const handed = (new Function('fs', 'path', 'BUILT_ON', `${statement}\nreturn logoAvailability;`) as (...args: unknown[]) => Record<string, boolean>)({ existsSync }, { join }, BUILT_ON);
   const onDisk = Object.fromEntries(BUILT_ON.flatMap((e) => (e.logo ? [[e.logo.slug, existsSync(resolve(process.cwd(), 'public', 'logos', `${e.logo.slug}.svg`))]] : [])));
   assert.deepEqual(handed, onDisk, 'every slot, true exactly where public/logos holds its file');
   assert.ok(Object.values(onDisk).some(Boolean) && Object.values(onDisk).some((v) => !v), 'some lit, some letter tiles — the check is not vacuous');

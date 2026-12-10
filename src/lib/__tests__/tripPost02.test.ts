@@ -899,7 +899,7 @@ test('T9 the two client files: use client; their state React state alone — not
   assert.ok(!page.includes('<TripPostView') && !page.includes('motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)}'), 'the page mounts no typed view, and resolves none of its props — every id is the read\'s, drawn by LiveStopView'); // PASTLIVE-01 (2026-12-08): one kind of trip page; page.includes('motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)}'), 'the two props, each resolved by the page', until then // TIMESTOP-01 (2026-12-05): the count left — the corner says its number alone; three props until then
   assert.doesNotMatch(page, /'use client'/, 'the page stays a server component');
   assert.equal(count(page, '<LandingHeader />'), 1, 'its top bar, as it was');
-  assert.equal(count(page, '<LandingFooter />'), 1, 'its footer, as it was');
+  assert.equal(count(page, '<LandingFooter live={live.footer} />'), 1, 'its footer, handed the cards of the read the page already made'); // FOOTER-03 (2026-12-09): '<LandingFooter />', 'its footer, as it was', until then
 });
 
 // ── T10 · HIS WORDS ──────────────────────────────────────────────────────────

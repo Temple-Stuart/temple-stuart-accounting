@@ -69,6 +69,7 @@ import { code } from '../sourceText';
 import { TRIP_POSTS } from '../tripPosts';
 import { tripPostHref } from '../tripPostWords';
 import { WAS_HERE, type WasHereRow } from '../wasHere';
+import type { FrontDoorLive, LiveStopCard } from '../liveStopCards';
 import { tripOrder } from '../wasHereWords';
 import { BUILD_PILLAR, EXPLORE_PILLAR, PLAN_PILLAR } from '../homeActWords';
 import {
@@ -143,7 +144,12 @@ const anchorsIn = (html: string) => [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/
   rel: /\brel="([^"]*)"/.exec(attrs)?.[1] ?? null,
   text: unescapeHtml(inner.replace(/<[^>]*>/g, '')),
 }));
-const render = () => renderToStaticMarkup(React.createElement(LandingFooter));
+/** FOOTER-03 (2026-12-09): the typed log's stops as the read's cards (their type and the read's, imported from ../liveStopCards) — its ids, numbered in trip order, its cities (no region) — the very links the footer drew from WAS_HERE until then; the footer is handed the read's cards now. */
+const NO_LINE = { budgetCents: null, actualCents: null };
+const cardOf = (row: WasHereRow, number: number): LiveStopCard => ({ id: row.id, number, place: { city: row.city, region: null, country: row.country }, from: row.start, to: row.end ?? row.start, state: 'past', costs: { stay: NO_LINE, ground: NO_LINE, flightIn: NO_LINE }, image: null });
+const TYPED_CARDS: LiveStopCard[] = tripOrder(WAS_HERE).map((row, i) => cardOf(row, i + 1));
+const TYPED_LIVE: FrontDoorLive = { read: true, cards: TYPED_CARDS };
+const render = () => renderToStaticMarkup(React.createElement(LandingFooter, { live: TYPED_LIVE })); // FOOTER-03 (2026-12-09): handed the read, as every mount hands it — React.createElement(LandingFooter), no props, until then
 
 // ── T1 · THE LABELS ──────────────────────────────────────────────────────────
 
@@ -155,12 +161,12 @@ test('T1 the labels: OUR STORY, SERVICES, SOCIALS and THE RECORD, from the words
 
 // ── T2 · OUR STORY'S LINKS ───────────────────────────────────────────────────
 
-test('T2 footerStoryLinks(WAS_HERE): Stop 0, then one link per stop of the trip log, in trip order — its number, the log\'s own city, its page; a stop added to the log adds itself, in its place', () => {
+test('T2 footerStoryLinks(cards) — FOOTER-03 (2026-12-09): Stop 0, then one link per card of the read, in the cards\' own order — its number, its place, its page (here the typed log\'s stops as cards: the links the footer drew from WAS_HERE until then); a card the read adds adds itself, where the read puts it (footerStoryLinks(WAS_HERE), in trip order, a stop added to the log in its place, until then)', () => {
   // HOME-FINISH-02 (Alex, 2026-11-10 20:53 · 20:56). Until then this test read 'T2 footerBlogLinks(TRIP_POSTS): the four sections, then one link per
   // written post — Canggu's today; a second post adds itself, after the first': { label: 'Book travel', href: '/#demo' }, { label: 'Events', href:
   // '/#events' }, { label: 'Stop 0', href: '/#stop-0' }, { label: 'My trip', href: '/#my-trip' }, then { label: post.title, href:
   // tripPostHref(post.stopId) } per post ({ label: 'Thirty days in Canggu with no plan.', href: '/my-trip/canggu-2026-07' } today). BLOG-FORMAT-01 (2026-12-05): that title is the post's title as it read then — Alex ruled it 'Thirty days in Canggu.' on 2026-12-05; this line quotes the test as it stood, and no footer link reads a post's title.
-  const links = footerStoryLinks(WAS_HERE);
+  const links = footerStoryLinks(TYPED_CARDS); // FOOTER-03 (2026-12-09): the read's cards — footerStoryLinks(WAS_HERE) until then
   assert.equal(FOOTER_STOP_ZERO_LABEL, 'Stop 0 | Los Angeles');
   // HOME-PAGES-01 (Alex's answer to the audit, 2026-11-14: "The footer's Stop 0 | Los Angeles goes to /about, with no fragment. This replaces
   // "/about#stop-0" in step 4. The letter is the first thing on that page, so the fragment only scrolled the bar away."): Stop 0 opens About
@@ -183,16 +189,19 @@ test('T2 footerStoryLinks(WAS_HERE): Stop 0, then one link per stop of the trip 
   // no stay row in the Time sheet has no page until the row exists, and its link here stays (the footer is not this prompt's)
   assert.match(code(STOP_PAGE), /\n {2}const live = await liveEntryOf\(id\);\n/, 'src/app/my-trip/[id]/page.tsx draws a page for every stop of the one read'); // PASTLIVE-01 (2026-12-08): /return WAS_HERE\.map\(\(row\) => \(\{ id: row\.id \}\)\);/, 'src/app/my-trip/[id]/page.tsx builds a page per stop', until then
   assert.doesNotMatch(code(STOP_PAGE), /generateStaticParams/, 'and prerenders none'); // PASTLIVE-01 (2026-12-08)
-  // fixtures: a stop added to the log adds its own link, in trip order — nothing in the words changes
-  const late: WasHereRow = { ...stops[0], id: 'somewhere-2027-01', city: 'Somewhere', start: '2027-01-05', end: '2027-01-20' };
-  const withLate = footerStoryLinks([late, ...WAS_HERE]);
+  // fixtures: a card the read adds adds its own link, where the read puts it — nothing in the words changes. FOOTER-03 (2026-12-09): the cards come in the
+  // read's own order, numbered by it, and are drawn so — never sorted here (the log's rows, put in trip order here, until then: a row given first and starting
+  // last was drawn last, and one starting first was Stop 1 wherever it was given)
+  const late = cardOf({ ...stops[0], id: 'somewhere-2027-01', city: 'Somewhere', start: '2027-01-05', end: '2027-01-20' }, stops.length + 1);
+  const withLate = footerStoryLinks([...TYPED_CARDS, late]);
   assert.equal(withLate.length, links.length + 1);
-  assert.deepEqual(withLate.slice(0, links.length), links, 'given first, drawn last: trip order — the links before it unchanged');
+  assert.deepEqual(withLate.slice(0, links.length), links, 'the read\'s last card drawn last — the links before it unchanged');
   assert.deepEqual(withLate[withLate.length - 1], { label: `Stop ${stops.length + 1} | Somewhere`, href: '/my-trip/somewhere-2027-01' });
-  const early: WasHereRow = { ...stops[0], id: 'early-2026-06', city: 'Early', start: '2026-06-01', end: '2026-06-30' };
-  const withEarly = footerStoryLinks([...WAS_HERE, early]);
-  assert.deepEqual(withEarly[1], { label: 'Stop 1 | Early', href: '/my-trip/early-2026-06' }, 'a stop that starts first is Stop 1');
-  assert.equal(withEarly[2].label, `Stop 2 | ${stops[0].city}`, 'and every other moves down one');
+  const early = cardOf({ ...stops[0], id: 'early-2026-06', city: 'Early', start: '2026-06-01', end: '2026-06-30' }, 1);
+  const withEarly = footerStoryLinks([early, ...TYPED_CARDS.map((card) => ({ ...card, number: card.number + 1 }))]);
+  assert.deepEqual(withEarly[1], { label: 'Stop 1 | Early', href: '/my-trip/early-2026-06' }, 'the read\'s first card is Stop 1');
+  assert.equal(withEarly[2].label, `Stop 2 | ${stops[0].city}`, 'and every other moves down one, as the read numbers it');
+  assert.deepEqual(footerStoryLinks([late, ...TYPED_CARDS]).slice(1, 3).map((link) => link.href), ['/my-trip/somewhere-2027-01', `/my-trip/${TYPED_CARDS[0].id}`], 'handed first, drawn first: the cards\' order, never sorted here');
   for (const l of links) assert.ok(l.href.startsWith('/'), `${l.label}: starts with '/', so it lands from every page the footer is on`);
 });
 
@@ -280,7 +289,7 @@ test('T4 the footer renders the four columns once, above the disclaimer, then th
   const columns = html.slice(grid, rule);
   const inner = columns.slice(GRID_OPEN.length, -'</div>'.length); // the four columns, the grid's own tags off
   const sides: ReadonlyArray<readonly [string, string, string, readonly FooterLink[]]> = [
-    ['story', 'data-footer-story', FOOTER_STORY_LABEL, footerStoryLinks(WAS_HERE)],
+    ['story', 'data-footer-story', FOOTER_STORY_LABEL, footerStoryLinks(TYPED_CARDS)], // FOOTER-03 (2026-12-09): the cards the footer is handed — footerStoryLinks(WAS_HERE) until then
     ['services', 'data-footer-services', FOOTER_SERVICES_LABEL, FOOTER_SERVICES_LINKS],
     ['socials', 'data-footer-socials', FOOTER_SOCIALS_LABEL, FOOTER_SOCIALS.map((s): FooterLink => ({ label: s.name, href: s.href, external: true }))],
     ['record', 'data-footer-record', FOOTER_RECORD_LABEL, FOOTER_RECORD_LINKS],
@@ -321,8 +330,8 @@ test('T4 the footer renders the four columns once, above the disclaimer, then th
   // FOOTER-02 (2026-11-12): each label in the reference's class, and the story list split by the words leaf's storyLinkParts. Until then:
   // `<p className={COLUMN.label}>{${label}}</p>`, and /\{footerStoryLinks\(WAS_HERE\)\.map\(columnLink\)\}/.
   for (const label of ['FOOTER_STORY_LABEL', 'FOOTER_SERVICES_LABEL', 'FOOTER_SOCIALS_LABEL', 'FOOTER_RECORD_LABEL']) assert.equal(count(footer, `<p className="ts-ft-label">{${label}}</p>`), 1, `${label}, rendered from the leaf`);
-  assert.match(footer, /^import \{ WAS_HERE \} from '@\/lib\/wasHere';$/m);
-  assert.match(footer, /\{footerStoryLinks\(WAS_HERE\)\.map\(\(link\) => \{/, 'the log passed in, so a stop added to it adds its own link');
+  assert.match(footer, /^import type \{ FrontDoorLive \} from '@\/lib\/liveStopCards'; import \{ LIVE_STOPS_UNREAD \} from '@\/lib\/wasHereWords';$/m); // FOOTER-03 (2026-12-09): the read's type and the front door's own line — /^import \{ WAS_HERE \} from '@\/lib\/wasHere';$/m until then
+  assert.match(footer, /\{footerStoryLinks\(live\.read \? live\.cards : \[\]\)\.map\(\(link\) => \{/, 'the read handed in, so a trip the read adds adds its own link'); // FOOTER-03 (2026-12-09): /\{footerStoryLinks\(WAS_HERE\)\.map\(\(link\) => \{/, 'the log passed in, so a stop added to it adds its own link', until then
   assert.ok(!footer.includes('tripPosts') && !footer.includes('TRIP_POSTS'), 'the posts are read here no more');
   assert.doesNotMatch(footer, /^['"]use client['"]/m, 'still a server component where a server page renders it — no directive on any line');
 });

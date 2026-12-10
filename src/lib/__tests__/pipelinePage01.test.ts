@@ -52,7 +52,7 @@ const MY_TRIP_MOUNT = '<WasHereSection today={today} live={live} />'; // HOME-OR
 // HOME-FINISH-02 (2026-11-10): the door left the home page, and its two pins left this file with it — DOOR_OPEN ('<section aria-label="How it all
 // connects" className="max-w-7xl mx-auto px-4 lg:px-8 py-9 border-b border-border">') and DOOR_LINK ('<Link href={PIPELINE_PATH}
 // className={PRIMARY_CTA}>{PIPELINE_DOOR}</Link>').
-const FOOTER_MOUNT = '<LandingFooter />';
+const FOOTER_MOUNT = '<LandingFooter live={live} />'; // FOOTER-03 (2026-12-09): the footer handed the read the home page already holds — '<LandingFooter />' until then
 const BUILT_ON_OPEN = '<section className="w-full border-y border-border bg-bg-terminal">';
 /** code() blanks a JSX comment's words and keeps its braces — the guest law's own allowance. */
 const ONLY_COMMENTS = /^\s*(\{\s*\}\s*)*$/;
@@ -123,11 +123,11 @@ test('T2 PipelineDeck.tsx: the 14 ids in DECK_STEP_IDS order, the state and the 
 test('T3 /how-it-works mounts LandingHeader, PipelineDeck and LandingFooter once each, in order; its title and description from the leaf; nothing under the route but the page', () => {
   const page = code(PAGE);
   const at = (s: string): number => { assert.equal(count(page, s), 1, `${s} once`); return page.indexOf(s); };
-  const order = ['<LandingHeader />', '<PipelineDeck />', '<LandingFooter />'].map(at);
+  const order = ['<LandingHeader />', '<PipelineDeck />', '<LandingFooter live={live} />'].map(at); // FOOTER-03 (2026-12-09): the footer handed the front door's one read — '<LandingFooter />' until then
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'header → the deck → footer');
   assert.match(page, /export const metadata: Metadata = \{\n {2}title: PIPELINE_PAGE_TITLE,\n {2}description: PIPELINE_HEADER_SUB,\n\};/);
   assert.equal(PIPELINE_PAGE_TITLE, 'How it all connects — the 14 steps | Temple Stuart');
-  assert.doesNotMatch(page, /'use client'|generateMetadata|dynamic =|revalidate/, 'a static server page');
+  assert.equal(count(page, "export const dynamic = 'force-dynamic';"), 1, 'drawn per request, for its footer\'s read alone'); assert.doesNotMatch(page, /'use client'|generateMetadata|revalidate/, 'a server page, and no other per-request config'); // FOOTER-03 (2026-12-09): until then a static server page — /'use client'|generateMetadata|dynamic =|revalidate/ matched nothing
   assert.deepEqual(readdirSync(resolve(process.cwd(), 'src/app/how-it-works')), ['page.tsx'], 'no route handler, no layout — the page alone');
 });
 
@@ -235,7 +235,7 @@ test('T8 Built on renders on /how-it-works once — after the deck, before the f
   assert.equal(count(page, 'const logoAvailability = '), 1, 'the page computes it once');
   const deck = page.indexOf('<PipelineDeck />');
   const builtOn = page.indexOf(mount);
-  const footer = page.indexOf('<LandingFooter />');
+  const footer = page.indexOf('<LandingFooter live={live} />'); // FOOTER-03 (2026-12-09): '<LandingFooter />' until then
   assert.ok(deck > 0 && builtOn > deck && footer > builtOn, 'the deck → Built on → the footer');
   assert.match(page.slice(deck + '<PipelineDeck />'.length, builtOn), ONLY_COMMENTS, 'the deck → Built on: comments between, nothing else');
   const landing = code(LANDING);

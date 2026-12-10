@@ -809,7 +809,7 @@ export default function Landing({ onRequireAuth, onRequireLogin, today, live }: 
         </div>
       )}
 
-      <LandingFooter />
+      <LandingFooter live={live} />
     </div>
   );
 }

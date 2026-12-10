@@ -18,7 +18,7 @@
  *   numberedEyebrow(n, words)      "01 / The experience"
  *   dayOfWords(n, days)            "Day 1 of 30"
  *   pagerBeforeWords · pagerAfterWords  "← Stop 0" · "Stop 2 →"
- *   stopsAround(rows, stopId)      the stop before and the stop after, from the footer's own list (ruling d)
+ *   stopsAround(rows, stopId)      the stop before and the stop after, from the typed log's list as the footer drew it until FOOTER-03 (ruling d; the footer's own list until then)
  *   eventKindWords(event)          the event block's first line: its category, and its series where it has one
  */
 
@@ -29,7 +29,7 @@ import type { LineFigure, StopFigures } from './tripFigures';
 import { experienceCategoryLabel, type Experience } from './experiences';
 import { dateWords } from './experienceWords';
 import { NOT_APPLICABLE, NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
-import { footerStoryLinks, storyLinkParts } from './footerWords';
+import { footerStoryLinks, storyLinkParts } from './footerWords'; import { stopWords, tripOrder } from './wasHereWords'; // FOOTER-03 (2026-12-09): the typed log's order and its stops' words, for stopsAround's list — the footer drew it until then; on this line, so no line below moves
 import { functionalMoneyWords } from './books/functionalCurrency';
 
 export class TripPostPageWordsError extends Error {
@@ -316,12 +316,12 @@ export interface StopAround {
 }
 
 /**
- * The stop before and the stop after (ruling d), from the footer's own list, so the two never disagree: footerStoryLinks — Stop 0
- * first, then every stop in trip order — each split by storyLinkParts. This stop is the entry whose href is its page; before it is
+ * The stop before and the stop after (ruling d), from the list the footer drew until FOOTER-03 (Alex, 2026-12-09: the footer's list is the read's cards now) — Stop 0, footerStoryLinks' own first link,
+ * then every stop of the typed log in trip order, built here (from the footer's own list, footerStoryLinks(rows), until then) — each split by storyLinkParts. This stop is the entry whose href is its page; before it is
  * the entry before, after it the entry after; the last stop has none after it. A stop the list does not hold is refused by name.
  */
 export function stopsAround(rows: readonly WasHereRow[], stopId: string): { before: StopAround | null; after: StopAround | null } {
-  const entries: StopAround[] = footerStoryLinks(rows).map((link) => ({ ...storyLinkParts(link.label), href: link.href }));
+  const entries: StopAround[] = [footerStoryLinks([])[0], ...tripOrder(rows).map((row, i) => ({ label: `${stopWords(i + 1)} | ${row.city}`, href: tripPostHref(row.id) }))].map((link) => ({ ...storyLinkParts(link.label), href: link.href }));
   const at = entries.findIndex((e) => e.href === tripPostHref(stopId));
   if (at === -1) throw new TripPostPageWordsError(`stopsAround: "${stopId}" is not in the footer's story list`);
   return { before: at > 0 ? entries[at - 1] : null, after: at < entries.length - 1 ? entries[at + 1] : null };

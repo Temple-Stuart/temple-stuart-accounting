@@ -13,7 +13,7 @@
  *      description is a leaf's own words, imported; the leaf is pure; a page types no word;
  *   T3 the day — /about is force-dynamic and computes the day once, inside its page function, with the front door's own
  *      expression, and hands it to the log; the other two are static; no component the pages mount reads the clock; the build's
- *      trip log law holds the same on its mount line, and its ten seeds are on file;
+ *      trip log law holds the same on its mount line, and its ten seeds are on file (FOOTER-03, 2026-12-09: the other two are drawn per request now, for the footer's read alone — static until then);
  *   T4 ruling a's value — one rule, inside the Financial Software port, of one declaration, padding-top: the first value the two
  *      pillars' inner boxes carry; the home page's 12px stands; the hook is worn by the one page's <main> and by nothing else;
  *   T5 the door — a function is drawn as the button it was, a link as a link in the button's class; the two renders are equal
@@ -57,7 +57,7 @@ import {
 import { FOOTER_SERVICES_LINKS, FOOTER_STOP_ZERO_LABEL, footerStoryLinks } from '../footerWords';
 import { EARLY_ACCESS_CTA, PLANS, PLANS_SUBHEAD } from '../offer/plans';
 import { STOP_ZERO_STORY } from '../stopZeroWords';
-import { WAS_HERE } from '../wasHere';
+import { WAS_HERE } from '../wasHere'; import type { FrontDoorLive, LiveStopCard } from '../liveStopCards';
 import HowToSection, { HowToView, type HowToViewProps, type JoinDoor } from '@/components/landing/HowToSection';
 import LandingFooter from '@/components/landing/LandingFooter';
 import { BAR_MENU } from '@/components/landing/LandingHeader'; // HOME-MENU-01 (2026-11-16), ruling d: BAR_PRODUCT_LINKS was imported here until then
@@ -131,14 +131,14 @@ const FS: OwnPage = {
   path: FINANCIAL_SOFTWARE_PATH, file: 'src/app/financial-software/page.tsx', fn: 'FinancialSoftwarePage', main: '<main className="ts-fs-page">',
   // HOME-TRIM-02 (Alex's brief, 2026-11-14 19:11 Manila; built 2026-11-15), ruling a: the page mounts the section with view="whole". Until then: `<HowToSection onRequireAuth={${LINK_DOOR_TEXT}} />`.
   mounts: [`<HowToSection view="whole" onRequireAuth={${LINK_DOOR_TEXT}} />`],
-  imports: ['next', '@/components/landing/LandingHeader', '@/components/landing/LandingFooter', '@/components/landing/HowToSection', '@/lib/homePages', '@/lib/offer/plans'],
-  title: 'FINANCIAL_SOFTWARE_TITLE', description: 'PLANS_SUBHEAD', exports: ['metadata', 'FinancialSoftwarePage'], literals: ['link', '/'],
+  imports: ['next', '@/components/landing/LandingHeader', '@/components/landing/LandingFooter', '@/components/landing/HowToSection', '@/lib/homePages', '@/lib/offer/plans', '@/lib/liveStopsFrontDoor'], // FOOTER-03 (2026-12-09): the seventh, the front door's one read, for the footer — six until then
+  title: 'FINANCIAL_SOFTWARE_TITLE', description: 'PLANS_SUBHEAD', exports: ['dynamic', 'metadata', 'FinancialSoftwarePage'], literals: ['force-dynamic', 'link', '/'], // FOOTER-03 (2026-12-09): drawn per request — exports ['metadata', 'FinancialSoftwarePage'] and literals ['link', '/'] until then
 };
 const PS: OwnPage = {
   path: PROFESSIONAL_SERVICES_PATH, file: 'src/app/professional-services/page.tsx', fn: 'ProfessionalServicesPage', main: '<main>',
   mounts: ['<ServicesSection view="whole" />'], // HOME-TRIM-03 (2026-11-15), ruling a: the page mounts the section with view="whole" — '<ServicesSection />' until then
-  imports: ['next', '@/components/landing/LandingHeader', '@/components/landing/LandingFooter', '@/components/landing/ServicesSection', '@/lib/homeActWords', '@/lib/homePages'],
-  title: 'PROFESSIONAL_SERVICES_TITLE', description: 'BUILD_PILLAR.paragraphs[0]', exports: ['metadata', 'ProfessionalServicesPage'], literals: [],
+  imports: ['next', '@/components/landing/LandingHeader', '@/components/landing/LandingFooter', '@/components/landing/ServicesSection', '@/lib/homeActWords', '@/lib/homePages', '@/lib/liveStopsFrontDoor'], // FOOTER-03 (2026-12-09): the seventh, the front door's one read, for the footer — six until then
+  title: 'PROFESSIONAL_SERVICES_TITLE', description: 'BUILD_PILLAR.paragraphs[0]', exports: ['dynamic', 'metadata', 'ProfessionalServicesPage'], literals: ['force-dynamic'], // FOOTER-03 (2026-12-09): drawn per request — exports ['metadata', 'ProfessionalServicesPage'] and no literal until then
 };
 const ABOUT: OwnPage = {
   path: ABOUT_PATH, file: 'src/app/about/page.tsx', fn: 'AboutPage', main: '<main>',
@@ -248,23 +248,23 @@ const APPROVAL = 'ALL LOOKS GOOD … OTHERWISE, LETS DO IT';
 // ── T1 · THE PAGES ───────────────────────────────────────────────────────────
 
 test('T1 each page is /how-it-works\'s shell around the section\'s own component and nothing else: the wrapper, the filled bar, <main>, the section or sections, the footer, once each and in order; a closed list of imports; a server page that exports what a page may; nothing under its route but the page', () => {
-  // the shell is /how-it-works's own (ruling b): its wrapper, the bar with nothing passed, <main>, the footer with nothing passed
+  // the shell is /how-it-works's own (ruling b): its wrapper, the bar with nothing passed, <main>, the footer with nothing passed — FOOTER-03 (2026-12-09): the footer handed the front door's one read, as every mount hands it now
   const model = code(HOW_IT_WORKS);
-  for (const part of [WRAPPER, '<LandingHeader />', '<LandingFooter />']) assert.equal(count(model, part), 1, `/how-it-works has ${part} once`);
+  for (const part of [WRAPPER, '<LandingHeader />', '<LandingFooter live={live} />']) assert.equal(count(model, part), 1, `/how-it-works has ${part} once`); // FOOTER-03 (2026-12-09): '<LandingFooter />' until then
   assert.equal(count(model, '<main '), 1, '/how-it-works has one <main>');
   for (const page of PAGES) {
     const src = code(page.file);
     // the page function, whole: the shell, the page's own mounts in <main>, and nothing else — no state, no effect, no word
     const drawn = [
-      `export default ${page === ABOUT ? 'async ' : ''}function ${page.fn}() {`, // HOME-LIVE-01 (2026-12-05): /about’s page function is async — it awaits the one read, beside the day; the other two are as they were
-      ...(page === ABOUT ? [`  ${THE_DAY} ${THE_READ}`] : []),
+      `export default async function ${page.fn}() {`, // HOME-LIVE-01 (2026-12-05): /about’s page function is async — it awaits the one read, beside the day; the other two are as they were. FOOTER-03 (2026-12-09): the other two are async too — each awaits the same one read, for its footer; `export default ${page === ABOUT ? 'async ' : ''}function …` until then
+      ...(page === ABOUT ? [`  ${THE_DAY} ${THE_READ}`] : [`  ${THE_READ}`]), // FOOTER-03 (2026-12-09): the other two read it on a line of their own — nothing until then
       '  return (',
       `    ${WRAPPER}`,
       '      <LandingHeader />',
       `      ${page.main}`,
       ...page.mounts.map((m) => `        ${m}`),
       '      </main>',
-      '      <LandingFooter />',
+      '      <LandingFooter live={live} />', // FOOTER-03 (2026-12-09): handed the read — '      <LandingFooter />' until then
       '    </div>',
       '  );',
       '}',
@@ -281,7 +281,7 @@ test('T1 each page is /how-it-works\'s shell around the section\'s own component
     assert.match(src, /^import LandingFooter from '@\/components\/landing\/LandingFooter';$/m);
     // a server page: no directive, no hook, no handler — and it exports only what a page file may (the build's type pass refuses any other)
     assert.doesNotMatch(src, /['"]use (client|server)['"]/, `${page.file}: no directive`);
-    assert.doesNotMatch(src, /\buse[A-Z]\w*\(|=>/, `${page.file}: no hook, no arrow function`); assert.deepEqual([(src.match(/\basync\b/g) ?? []).length, (src.match(/\bawait\b/g) ?? []).length], page === ABOUT ? [1, 1] : [0, 0], `${page.file}: ${page === ABOUT ? 'async once and one thing awaited — the one read (HOME-LIVE-01)' : 'nothing awaited'}`); // HOME-LIVE-01 (Alex, 2026-12-05): /about awaits ONE thing, the front door’s read. Until then one check held all three pages: assert.doesNotMatch(src, /\buse[A-Z]\w*\(|=>|\basync\b|\bawait\b/, '… no hook, no arrow function, nothing awaited')
+    assert.doesNotMatch(src, /\buse[A-Z]\w*\(|=>/, `${page.file}: no hook, no arrow function`); assert.deepEqual([(src.match(/\basync\b/g) ?? []).length, (src.match(/\bawait\b/g) ?? []).length], [1, 1], `${page.file}: async once and one thing awaited — the one read (HOME-LIVE-01 for /about; FOOTER-03 for the other two)`); // HOME-LIVE-01 (Alex, 2026-12-05): /about awaits ONE thing, the front door’s read. Until then one check held all three pages: assert.doesNotMatch(src, /\buse[A-Z]\w*\(|=>|\basync\b|\bawait\b/, '… no hook, no arrow function, nothing awaited'). FOOTER-03 (2026-12-09): the other two await the same one read — page === ABOUT ? [1, 1] : [0, 0], the other two nothing awaited, until then
     assert.equal(count(src, 'function '), 1, `${page.file}: one function — the page`);
     assert.deepEqual([...src.matchAll(/^export (?:const|default (?:async )?function|function|type|interface|class|enum|let|var) (\w+)/gm)].map((m) => m[1]), page.exports, `${page.file}: its exports`); // HOME-LIVE-01 (2026-12-05): the default export may be an async function — /about’s is
     assert.equal(count(src, 'export '), page.exports.length, `${page.file}: and no other export`);
@@ -340,7 +340,7 @@ test('T2 each title is its section\'s heading and the ending PIPELINE_PAGE_TITLE
 
 // ── T3 · THE DAY ─────────────────────────────────────────────────────────────
 
-test('T3 /about is force-dynamic and computes the day once, inside its page function, with the front door\'s own expression, and hands it to the log; the other two pages are static; nothing the pages mount reads the clock; the trip log law holds the same on its mount line, and its ten seeds are on file', () => {
+test('T3 /about is force-dynamic and computes the day once, inside its page function, with the front door\'s own expression, and hands it to the log; the other two pages are force-dynamic for their footer\'s read alone (FOOTER-03, 2026-12-09 — static until then); nothing the pages mount reads the clock; the trip log law holds the same on its mount line, and its ten seeds are on file', () => {
   // ruling e: the front door's own two lines
   const door = code(FRONT_DOOR);
   assert.equal(count(door, FORCE_DYNAMIC), 1, 'the front door is rendered per request');
@@ -361,8 +361,8 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
   assert.equal(count(about, '<WasHereSection today={today} live={live} />'), 1, 'the log is handed the day the page computed, and the live stops it read'); assert.equal(count(about.slice(at, end), `  ${THE_DAY} ${THE_READ}\n`), 1, 'the read stands beside the day, on its line, inside the page function'); // HOME-LIVE-01 (Alex, 2026-12-05): the mount gains live={live} — '<WasHereSection today={today} />' until then
   assert.equal(count(about, '<WasHereSection'), 1, 'and it is mounted once in all: no second mount, whatever it is handed');
   assert.doesNotMatch(about, /\bcookies\(|\bheaders\(|searchParams|generateMetadata|revalidate/, 'force-dynamic is its one reason to render per request: no cookie, no header, no query read');
-  // the other two are static server pages, as /how-it-works is
-  for (const page of [FS, PS]) assert.doesNotMatch(code(page.file), /generateMetadata|dynamic\s*=|revalidate|new Date\(|Date\.now\(|\bcookies\(|\bheaders\(/, `${page.file}: a static server page`);
+  // the other two are static server pages, as /how-it-works is — FOOTER-03 (2026-12-09): the three are drawn per request now, for the footer's read alone, and still read no clock, no cookie and no header
+  for (const page of [FS, PS]) { assert.equal(count(code(page.file), FORCE_DYNAMIC), 1, `${page.file}: drawn per request, for its footer's read`); assert.doesNotMatch(code(page.file), /generateMetadata|revalidate|new Date\(|Date\.now\(|\bcookies\(|\bheaders\(/, `${page.file}: and nothing else of a request: no clock, no cookie, no header`); } // FOOTER-03 (2026-12-09): until then a static server page — /generateMetadata|dynamic\s*=|revalidate|new Date\(|Date\.now\(|\bcookies\(|\bheaders\(/ matched nothing
   // "No component reads the clock."
   for (const f of SIX_COMPONENTS) assert.doesNotMatch(code(f), /new Date\(|Date\.now\(/, `${f} reads no clock`);
   // the build's law holds it too — on the line that holds the landing's own mount to one (`if (logMounts !== 1)`), so no line of the law file moved
@@ -560,7 +560,7 @@ test('T6 the footer\'s doors, from the pages\' leaf: Stop 0 | Los Angeles to /ab
     { label: 'Travel Marketplace', href: `/#${DEMO_ANCHOR}` },
   ]);
   assert.equal(FOOTER_SERVICES_LINKS[2].href, '/#demo', 'Travel Marketplace stays on its section (ruling g: no travel page)');
-  const story = footerStoryLinks(WAS_HERE);
+  const NO_LINE = { budgetCents: null, actualCents: null }; const cards: LiveStopCard[] = WAS_HERE.map((row, i) => ({ id: row.id, number: i + 1, place: { city: row.city, region: null, country: row.country }, from: row.start, to: row.end ?? row.start, state: 'past', costs: { stay: NO_LINE, ground: NO_LINE, flightIn: NO_LINE }, image: null })); const live: FrontDoorLive = { read: true, cards }; const story = footerStoryLinks(cards); // FOOTER-03 (2026-12-09): the read's cards (their type and the read's, imported beside WAS_HERE), here the typed log's stops as cards — footerStoryLinks(WAS_HERE) until then; and the footer below is drawn handed that read, as every mount hands it (React.createElement(LandingFooter), no props, until then)
   assert.deepEqual(story[0], { label: FOOTER_STOP_ZERO_LABEL, href: ABOUT_PATH }, 'Stop 0 opens About Us\'s own page');
   assert.equal(story[0].href, '/about');
   assert.ok(!story[0].href.includes('#'), 'with no fragment (Alex\'s answer to the audit): the letter is the first thing on that page');
@@ -573,7 +573,7 @@ test('T6 the footer\'s doors, from the pages\' leaf: Stop 0 | Los Angeles to /ab
   for (const typed of ["'/about", "'/financial-software", "'/professional-services", '#stop-0']) assert.ok(!words.includes(typed), `${typed} is not typed in the footer's words`);
   assert.equal(count(words, '{ label: FOOTER_STOP_ZERO_LABEL, href: ABOUT_PATH },'), 1, 'the href is the leaf\'s /about path, and nothing is built from an anchor for it');
   // drawn so: the footer's render holds each door once
-  const html = renderToStaticMarkup(React.createElement(LandingFooter));
+  const html = renderToStaticMarkup(React.createElement(LandingFooter, { live }));
   for (const page of PAGES) assert.equal(count(html, `href="${page.path}"`), 1, `the footer draws one link to ${page.path}`);
   for (const gone of ['href="/#stop-0"', 'href="/#modules"', 'href="/#services"', 'href="/about#']) assert.equal(count(html, gone), 0, `and none to ${gone.slice(6)}`);
   assert.equal(count(html, 'href="/#demo"'), 1, 'Travel Marketplace, on its section');
@@ -645,7 +645,7 @@ test('T7 public: the three paths in PUBLIC_PATHS directly after \'/how-it-works\
   assert.match(law, /^const PLAN_SURFACES = \[[^\]]*'src\/app\/pricing\/page\.tsx', 'src\/app\/financial-software\/page\.tsx'\];/m, 'PLAN_SURFACES holds the page');
   assert.match(law, /^const SELLING_SURFACES = \[[^\]]*'src\/app\/pricing\/page\.tsx', 'src\/app\/financial-software\/page\.tsx'\];/m, 'and SELLING_SURFACES');
   // NO DATA PATH — the three pages and everything they import, to the end
-  const { files: closure, packages } = closureOf(PAGES.map((p) => p.file), [FRONT_DOOR_READ]); /* HOME-LIVE-01 (Alex, 2026-12-05) — HARD GATE 1: /about has ONE data path now, and it is a wall here — src/lib/liveStopsFrontDoor.ts is listed, held on this line, and not read on from: what stands behind it (the one loader) is the build’s front door law’s and homeLive01.test.ts’s to hold. Everything else the three pages import is read to the end, as before. Until then: closureOf(PAGES.map((p) => p.file)) */ assert.deepEqual(closure.filter((f) => specsOf(code(f), f).some((spec) => /(?:^|\/)liveStopsFrontDoor$/.test(spec))), [ABOUT.file], 'the wall is imported by /about\'s page alone, of everything the three pages import'); assert.deepEqual(specsOf(code(FRONT_DOOR_READ), FRONT_DOOR_READ), ['./wasHere', './liveStopCards', './liveStops', './liveStopsLoad'], 'and what it imports itself: the trip log\'s leaf, the cards\' facts, a type of the reader\'s and — on demand — the one loader');
+  const { files: closure, packages } = closureOf(PAGES.map((p) => p.file), [FRONT_DOOR_READ]); /* HOME-LIVE-01 (Alex, 2026-12-05) — HARD GATE 1: /about has ONE data path now, and it is a wall here — src/lib/liveStopsFrontDoor.ts is listed, held on this line, and not read on from: what stands behind it (the one loader) is the build’s front door law’s and homeLive01.test.ts’s to hold. Everything else the three pages import is read to the end, as before. Until then: closureOf(PAGES.map((p) => p.file)) */ assert.deepEqual(closure.filter((f) => specsOf(code(f), f).some((spec) => /(?:^|\/)liveStopsFrontDoor$/.test(spec))), PAGES.map((p) => p.file).sort(), 'the wall is imported by the three pages alone, of everything the three pages import'); /* FOOTER-03 (2026-12-09): each page reads it for its footer — [ABOUT.file], /about's page alone, until then */ assert.deepEqual(specsOf(code(FRONT_DOOR_READ), FRONT_DOOR_READ), ['./wasHere', './liveStopCards', './liveStops', './liveStopsLoad'], 'and what it imports itself: the trip log\'s leaf, the cards\' facts, a type of the reader\'s and — on demand — the one loader');
   for (const f of [...PAGES.map((p) => p.file), ...SIX_COMPONENTS, LEAF, FOOTER_WORDS]) assert.ok(closure.includes(f), `${f} is in what the pages import`);
   assert.ok(closure.length >= 31, `the whole closure was read (${closure.length} files — 31 when this was written: the three pages and the 28 of the six components' closure, the six and the 22 they import)`);
   assert.ok(notes.includes('28 files: the 27 the audit read, and this change\'s own leaf, src/lib/homePages.ts'), 'the count the proofs were read over, said at the entries');
@@ -702,7 +702,7 @@ test('T7 public: the three paths in PUBLIC_PATHS directly after \'/how-it-works\
 
 test('T8 the home page, as HOME-TRIM-02 left it (2026-11-15; "as HOME-TRIM-01 left it" until then), and HOME-TRIM-03 after it (2026-11-15): Landing.tsx mounts the bar, the two pillars\' sections (each its short view: the Financial Software section\'s since HOME-TRIM-02, the Professional Services section\'s since HOME-TRIM-03), the About Us band, Our Story and the footer once each, as typed, and the letter nowhere; it reads nothing of the pages\' leaf — the footer\'s words, the three pages, the band, (HOME-TRIM-03, 2026-11-15) the Professional Services section and (HOME-MENU-01, 2026-11-16) the top bar read it, as the Financial Software section did from HOME-TRIM-02 (2026-11-15) until HOME-PLANS-05 (2026-11-16), whose toggles open no page; no travel page. (HOME-PAGES-01\'s ruling h held the page unchanged until then, and this test was named: T8 the home page does not change: Landing.tsx mounts the bar, the four sections and the footer once each, as typed, and reads nothing of the pages\' leaf — the footer\'s words and the three pages alone read it; no travel page)', () => {
   const landing = code(LANDING);
-  for (const mount of ['<LandingHeader glass onRequireLogin={onRequireLogin} />', '<HowToSection view="short" onRequireAuth={onRequireAuth} />', '<ServicesSection view="short" />', '<AboutBand />', '<WasHereSection today={today} live={live} />', '<LandingFooter />']) { // HOME-LIVE-01 (2026-12-05): the fifth was '<WasHereSection today={today} />' until then — the mount hands Our Story the live stops too. HOME-TRIM-01 (2026-11-15): the fourth was '<StopZeroSection />' until then — the letter's one mount is /about's page's now (T1), and the About Us band holds its seat here; HOME-TRIM-02 (2026-11-15, ruling a): the second was '<HowToSection onRequireAuth={onRequireAuth} />' until then — the how-to mounts its short view here; HOME-TRIM-03 (2026-11-15, ruling a): the third was '<ServicesSection />' until then — the services section mounts its short view here
+  for (const mount of ['<LandingHeader glass onRequireLogin={onRequireLogin} />', '<HowToSection view="short" onRequireAuth={onRequireAuth} />', '<ServicesSection view="short" />', '<AboutBand />', '<WasHereSection today={today} live={live} />', '<LandingFooter live={live} />']) { // FOOTER-03 (2026-12-09): the sixth was '<LandingFooter />' until then — the footer is handed the read the page already holds. HOME-LIVE-01 (2026-12-05): the fifth was '<WasHereSection today={today} />' until then — the mount hands Our Story the live stops too. HOME-TRIM-01 (2026-11-15): the fourth was '<StopZeroSection />' until then — the letter's one mount is /about's page's now (T1), and the About Us band holds its seat here; HOME-TRIM-02 (2026-11-15, ruling a): the second was '<HowToSection onRequireAuth={onRequireAuth} />' until then — the how-to mounts its short view here; HOME-TRIM-03 (2026-11-15, ruling a): the third was '<ServicesSection />' until then — the services section mounts its short view here
     assert.equal(count(landing, mount), 1, `Landing.tsx: ${mount}, once, as typed`);
   }
   const order = ['<HowToSection ', '<ServicesSection ', '<AboutBand ', '<WasHereSection ', '<LandingFooter '].map((m) => landing.indexOf(m)); assert.equal(count(landing, 'StopZeroSection'), 0, 'the letter is mounted nowhere on the home page, and named nowhere in its code'); // '<StopZeroSection ' third in this order until HOME-TRIM-01

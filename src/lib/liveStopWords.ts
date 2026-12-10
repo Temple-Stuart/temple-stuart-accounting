@@ -507,7 +507,7 @@ export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCen
 export function liveStopsAround(typed: readonly WasHereRow[], stops: readonly Pick<LiveStop, 'id' | 'number' | 'place'>[], at: number): { before: StopAround | null; after: StopAround | null } {
   if (!Number.isInteger(at) || at < 0 || at >= stops.length) throw new LiveStopWordsError(`liveStopsAround: ${String(at)} is no place among ${stops.length} live stop(s)`);
   const beside = (stop: Pick<LiveStop, 'id' | 'number' | 'place'>): StopAround => ({ stop: stopWords(stop.number), place: livePlaceLine(stop.place), href: tripPostHref(stop.id) });
-  const first = footerStoryLinks(typed)[0]; // PASTLIVE-01 (2026-12-08): Stop 0 — the story list's last link until then
+  const first = footerStoryLinks([])[0]; // FOOTER-03 (2026-12-09): Stop 0, the footer's own first link over no card — the same link; footerStoryLinks(typed)[0] until then, and `typed` is read no more (kept, so no caller changes) // PASTLIVE-01 (2026-12-08): Stop 0 — the story list's last link until then
   return { before: at > 0 ? beside(stops[at - 1]) : { ...storyLinkParts(first.label), href: first.href }, after: at < stops.length - 1 ? beside(stops[at + 1]) : null };
 }
 

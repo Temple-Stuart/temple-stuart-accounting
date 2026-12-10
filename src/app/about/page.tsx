@@ -49,7 +49,7 @@ export default async function AboutPage() {
         <StopZeroSection />
         <WasHereSection today={today} live={live} />
       </main>
-      <LandingFooter />
+      <LandingFooter live={live} />
     </div>
   );
 }

@@ -65,7 +65,7 @@ import { join, resolve } from 'node:path';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
-import { WAS_HERE } from '../wasHere';
+import { WAS_HERE, type WasHereRow } from '../wasHere'; import { tripOrder } from '../wasHereWords'; import type { FrontDoorLive, LiveStopCard } from '../liveStopCards'; // FOOTER-03 (2026-12-09): the read's cards, which the footer is handed now — the typed log's rows made into them, below
 import { BAR_MARK_SRC, BAR_WORDMARK } from '../brandLockup';
 import { ABOUT_PATH, FINANCIAL_SOFTWARE_PATH, PROFESSIONAL_SERVICES_PATH } from '../homePages';
 import {
@@ -134,7 +134,12 @@ const anchorsIn = (html: string) => [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/
   inner,
   text: textOf(inner),
 }));
-const render = (): string => renderToStaticMarkup(React.createElement(LandingFooter));
+/** FOOTER-03 (2026-12-09): the typed log's stops as the read's cards — its ids, numbered in trip order, its cities (no region) — the very links the footer drew from WAS_HERE until then; the footer is handed the read's cards now. */
+const NO_LINE = { budgetCents: null, actualCents: null };
+const cardOf = (row: WasHereRow, number: number): LiveStopCard => ({ id: row.id, number, place: { city: row.city, region: null, country: row.country }, from: row.start, to: row.end ?? row.start, state: 'past', costs: { stay: NO_LINE, ground: NO_LINE, flightIn: NO_LINE }, image: null });
+const TYPED_CARDS: LiveStopCard[] = tripOrder(WAS_HERE).map((row, i) => cardOf(row, i + 1));
+const TYPED_LIVE: FrontDoorLive = { read: true, cards: TYPED_CARDS };
+const render = (): string => renderToStaticMarkup(React.createElement(LandingFooter, { live: TYPED_LIVE })); // FOOTER-03 (2026-12-09): handed the read, as every mount hands it — React.createElement(LandingFooter), no props, until then
 /** Where a word can be typed in code: every string literal and every run of JSX text — so an identifier (FOOTER_SERVICES_LABEL) is not a word. */
 const typedRuns = (src: string): string[] => [...src.matchAll(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|>[^<>{}]*</g)].map((m) => m[0]);
 const types = (src: string, word: string): boolean => typedRuns(src).some((run) => run.includes(word));
@@ -519,7 +524,7 @@ test('T5 the structure, by name: the lockup; the four hooks in order, three with
   const RULE = '<div class="ts-ft-rule"></div>';
   const column = (i: number): string => html.slice(opens[i], i + 1 < opens.length ? opens[i + 1] : html.indexOf(RULE));
   // OUR STORY: one row per label, in its order — the stop, a space, the place: the link reads "Stop 1 Canggu, Bali"
-  const links = footerStoryLinks(WAS_HERE);
+  const links = footerStoryLinks(TYPED_CARDS); // FOOTER-03 (2026-12-09): the cards the footer is handed — footerStoryLinks(WAS_HERE) until then
   const rows = [...column(0).matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => unescaped(m[1]));
   assert.equal(rows.length, links.length, 'one row per story link');
   assert.equal(rows.length, WAS_HERE.length + 1, 'Stop 0 and every stop of the log');
@@ -617,9 +622,9 @@ test('T6 every word from its home, none typed twice: the columns\' from footerWo
     assert.equal(count(words, `'${word}'`), 1, `"${word}" is typed once, in footerWords.ts`);
     assert.ok(!types(footer, word), `and LandingFooter.tsx types no "${word}"`);
   }
-  for (const link of footerStoryLinks(WAS_HERE)) {
+  for (const link of footerStoryLinks(TYPED_CARDS)) {
     const [stop, place] = link.label.split(' | ');
-    for (const part of [stop, place]) assert.ok(!types(footer, part), `LandingFooter.tsx types no "${part}" — it is the log's`);
+    for (const part of [stop, place]) assert.ok(!types(footer, part), `LandingFooter.tsx types no "${part}" — it is the read's (FOOTER-03, 2026-12-09: the cards the footer is handed; footerStoryLinks(WAS_HERE), the log's, until then)`);
   }
   assert.ok(types(footer, 'PRICING') && !types(footer, 'FOOTER_SERVICES_LABEL'), 'the reading finds a typed word, and passes an identifier by');
   // a social's name is typed in the words leaf as its account's name, and in the footer only as its icon's key (the SocialName type holds the two)
@@ -640,7 +645,7 @@ test('T6 every word from its home, none typed twice: the columns\' from footerWo
 // ── T7 · THE SPLIT ───────────────────────────────────────────────────────────
 
 test('T7 storyLinkParts splits every footerStoryLinks label into its stop and its place, and refuses by name (FooterStoryLabelError), naming the label, one with no " | " or with two', () => {
-  const links = footerStoryLinks(WAS_HERE);
+  const links = footerStoryLinks(TYPED_CARDS); // FOOTER-03 (2026-12-09): the cards the footer is handed — footerStoryLinks(WAS_HERE) until then
   assert.ok(links.length > 9, `the labels were read (${links.length})`); // TIMESTOP-01 (2026-12-05): Stop 0 and nine stops, ten labels; > 10 until then
   for (const link of links) {
     const { stop, place } = storyLinkParts(link.label);
@@ -672,7 +677,7 @@ test('T8 eight mounts — the five as they were and the three sections\' own pag
   // 'the five mount it, and no sixth', and 'three server pages: /how-it-works, /pricing, /my-trip/[id]'.
   const MOUNTS = [LANDING, MODULE_PAGE, HOW_IT_WORKS, PRICING_PAGE, STOP_PAGE, ...OWN_PAGES];
   assert.deepEqual(srcFiles().filter((f) => code(f).includes('<LandingFooter')).sort(), [...MOUNTS].sort(), 'the eight mount it, and no ninth');
-  for (const f of MOUNTS) assert.equal(count(code(f), '<LandingFooter />'), 1, `${f}: once, with nothing passed`);
+  for (const f of MOUNTS) assert.deepEqual([count(code(f), '<LandingFooter live={'), count(code(f), '<LandingFooter />')], [1, 0], `${f}: once, handed the read`); // FOOTER-03 (2026-12-09): each mount hands the footer the read — `<LandingFooter />` once, 'with nothing passed', until then
   const isClient = (f: string): boolean => /^\s*['"]use client['"]/.test(code(f));
   assert.deepEqual(MOUNTS.filter(isClient), [LANDING, MODULE_PAGE], 'two client modules: the landing and the /modules pages');
   assert.deepEqual(MOUNTS.filter((f) => !isClient(f)), [HOW_IT_WORKS, PRICING_PAGE, STOP_PAGE, ...OWN_PAGES], 'six server pages: /how-it-works, /pricing, /my-trip/[id], /financial-software, /professional-services, /about');
@@ -682,7 +687,7 @@ test('T8 eight mounts — the five as they were and the three sections\' own pag
   // and the list it opens." The footer imports the fold — its one client module, which homePhone01.test.ts holds to 'use client' and React alone —
   // after the plain modules it imported. Until then the list ended at '@/lib/footerWords': 'its imports: a type from React, next/link, the log, the
   // lockup's leaf, the words leaf'.
-  assert.deepEqual([...footer.matchAll(/^import [\s\S]*? from '([^']+)';$/gm)].map((m) => m[1]), ['react', 'next/link', '@/lib/wasHere', '@/lib/brandLockup', '@/lib/footerWords', './FooterFold'], 'its imports: a type from React, next/link, the log, the lockup\'s leaf, the words leaf — and the fold');
+  assert.deepEqual([...footer.matchAll(/(?:^|; )import [\s\S]*? from '([^']+)'/gm)].map((m) => m[1]), ['react', 'next/link', '@/lib/liveStopCards', '@/lib/wasHereWords', '@/lib/brandLockup', '@/lib/footerWords', './FooterFold'], 'its imports: a type from React, next/link, the read\'s type and the front door\'s own line (FOOTER-03, 2026-12-09; the log, \'@/lib/wasHere\', until then), the lockup\'s leaf, the words leaf — and the fold'); // FOOTER-03 (2026-12-09): read per statement — two stand on :112 — /^import [\s\S]*? from '([^']+)';$/gm until then
   assert.match(footer, /^import type \{ ReactNode \} from 'react';$/m, 'from React, a type alone');
   for (const leaf of ['src/lib/wasHere.ts', LOCKUP, WORDS]) assert.doesNotMatch(code(leaf), /^\s*['"]use client['"]/m, `${leaf}: no 'use client'`);
 });
