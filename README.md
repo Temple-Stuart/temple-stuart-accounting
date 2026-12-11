@@ -281,7 +281,7 @@ BLUEPRINT is the step's headline; TODAY is the deck's honest-state line, verbati
 
 ## Navigation
 
-The app lands on `/answers` — HOME: `/home` holds the month (Personal and Business, budget against the books); the four answers and the whole sheet (25 jobs, each with its true status and the door to its step) are no longer on it. A collapsible rail walks the sheet in FLOW ORDER: 6 families, 12 steps, every job in exactly one step. A step's status is derived from its jobs (LIVE when every one is, NOT_BUILT when every one is, else PARTIAL); a step with no screen opens an honest page that names its jobs and says it is not built. The list below is generated from `src/lib/steps.ts`, whose law runs at build (`scripts/assert-tool-registry.ts`).
+The app lands on `/answers` — HOME: `/home` holds Personal (Homebase next to Travel, each over its own dates, from the Time sheet), then the month (Business, budget against the books); the four answers and the whole sheet (25 jobs, each with its true status and the door to its step) are no longer on it. A collapsible rail walks the sheet in FLOW ORDER: 6 families, 12 steps, every job in exactly one step. A step's status is derived from its jobs (LIVE when every one is, NOT_BUILT when every one is, else PARTIAL); a step with no screen opens an honest page that names its jobs and says it is not built. The list below is generated from `src/lib/steps.ts`, whose law runs at build (`scripts/assert-tool-registry.ts`).
 
 | # | Step | Family | Status | Opens | Jobs |
 |---|---|---|---|---|---|

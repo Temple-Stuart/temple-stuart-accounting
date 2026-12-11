@@ -3,12 +3,12 @@ import AnswersClient from '@/components/answers/AnswersClient';
 
 /**
  * NAV-01c → SHELL-02 — /home: the app's front page and the post-login front door
- * (LoginBox, /login and /hub all land here). HOME-CLEAR-01 (Alex, 2026-12-10): it
- * holds THE MONTH — the month cards (Personal and Business, budget against the
- * books) — alone; THE ANSWERS (four cards in ANSWER_ROWS order, then Net worth as a
- * read, src/lib/answers.ts), the day card, the two tables and THE SHEET left it, so
- * the page hands the client no offer map (SELL-04's price-id presence map fed the
- * answer cards' offer until then).
+ * (LoginBox, /login and /hub all land here). COMPARE-01 (Alex, 2026-12-11): it holds
+ * PERSONAL — Homebase next to Travel, each over its own dates, from the Time sheet —
+ * then THE MONTH, the Business card (budget against the books). HOME-CLEAR-01 (Alex,
+ * 2026-12-10): THE ANSWERS (four cards in ANSWER_ROWS order, then Net worth as a read,
+ * src/lib/answers.ts), the day card, the two tables and THE SHEET left it, so the page
+ * hands the client no offer map (SELL-04's price-id presence map fed the answer cards' offer until then).
  *
  * Auth: a protected path — middleware (src/middleware.ts) bounces an
  * unverified visitor to '/' before this renders; every read the page makes is

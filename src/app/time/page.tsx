@@ -53,7 +53,7 @@
  * to exactly the three (TIME_MOUNTS) and the card's mount on the panel.
  *
  * HOME-03 (Alex, 2026-10-27) — THE CARD IS ON THE HOME PAGE, /home
- * (answers/AnswersClient.tsx, dayCard.ts DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off: /home holds THE MONTH alone now — until then THE MONTH (MONTHCARDS-01, 2026-12-10: the month cards, first — THE ANSWERS first until then), THE ANSWERS, then the
+ * (answers/AnswersClient.tsx, dayCard.ts DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off: /home held THE MONTH alone then, and holds PERSONAL (Homebase next to Travel) above it since COMPARE-01 (Alex, 2026-12-11) — until HOME-CLEAR-01 THE MONTH (MONTHCARDS-01, 2026-12-10: the month cards, first — THE ANSWERS first until then), THE ANSWERS, then the
  * card, then THE SHEET. This page is unchanged — the three tables; a dated
  * /time?date= or ?step= is sent to /home now (307); the law holds the card's
  * mount on /home — its absence there, since HOME-CLEAR-01.
