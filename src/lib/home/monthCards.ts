@@ -7,7 +7,7 @@
  *
  * THE COLUMN: the report's column whose key is the day's 'YYYY-MM' (report.ts ReportColumn). None → MonthCardsError by
  * name: the report is another year or view.
- * THE CARDS: the books lettered 'P', then 'B', each in the report's order. 'T' is not drawn (trade metrics come later). A
+ * THE CARDS: the books of the letters the caller names ('P', 'B' — COMPARE-01, Alex, 2026-12-11: /home names 'B' alone, the Personal card now the compare cards'), each in the report's order. 'T' is not drawn (trade metrics come later). A
  * letter with no book draws no card. A card's name is its book's label (report.ts ReportBook.label).
  * THE GROUPS, by the row's four-digit code, in this order —
  *   P: Income 4000–4999 · Fixed 8000–8999 · Living 6000–6999 · Travel 7000–7999 and 9000–9999 · Trading & investment
@@ -104,7 +104,7 @@ export const MONTH_CARD_GROUPS: Readonly<Record<MonthCardLetter, readonly MonthC
   ],
 };
 
-/** The cards' letters, in their order. */
+/** The letters a card can be asked for, 'P' first. COMPARE-01 (Alex, 2026-12-11): monthCardsOf draws the letters its caller names — it drew these two, in this order, until then. */
 export const MONTH_CARD_LETTERS: readonly MonthCardLetter[] = ['P', 'B'];
 
 const FOUR_DIGITS = /^\d{4}$/;
@@ -299,10 +299,10 @@ function cardOf(letter: MonthCardLetter, book: ReportBook, at: number, span: str
 }
 
 /**
- * THE MONTH of `day` in the report's YEAR answer: the column whose key is the day's 'YYYY-MM', and one card per book
- * lettered 'P', then 'B'. No such column → MonthCardsError ('no-month') by name.
+ * THE MONTH of `day` in the report's YEAR answer: the column whose key is the day's 'YYYY-MM', and one card per book of
+ * each of `letters`, in the order given — required, no default (COMPARE-01, Alex, 2026-12-11: /home asks for ['B']; 'P', then 'B', always, until then). No such column → MonthCardsError ('no-month') by name.
  */
-export function monthCardsOf(response: BudgetReportResponse, day: IsoDay): MonthCards {
+export function monthCardsOf(response: BudgetReportResponse, day: IsoDay, letters: readonly MonthCardLetter[]): MonthCards {
   const { report } = response;
   const key = day.slice(0, 7);
   const at = report.columns.findIndex((c) => c.key === key);
@@ -310,7 +310,7 @@ export function monthCardsOf(response: BudgetReportResponse, day: IsoDay): Month
   const column = report.columns[at];
   const span = columnSpan(column, report.asOf);
   const cards: MonthCard[] = [];
-  for (const letter of MONTH_CARD_LETTERS) {
+  for (const letter of letters) {
     for (const book of report.books) if (book.letter === letter) cards.push(cardOf(letter, book, at, span));
   }
   return {

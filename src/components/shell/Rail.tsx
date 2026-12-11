@@ -18,14 +18,14 @@
  * top-level row, and never pointing at another tool's screen (navLaw rule 7).
  * (TRIPS-01, 2026-09-29: Travel has no sub-row — its legacy pages are redirects.)
  *
- * HOME-CLEAR-01 (Alex, 2026-12-10) — THE FAMILY READS: under each family's tools,
- * the pages that read across that family and belong to no single tool, straight
- * from src/lib/toolRegistry.ts FAMILY_READS (never retyped), each a plain link in
- * the Home row's idiom. The sheet on /home carried them until it left the page;
- * the rail is their door now (the reachability law counts them as rail doors). A
- * family the registry gives no reads draws nothing; collapsed, they hide with the
- * family headings. The Home row's title names what /home holds — the month (the
- * answers and the whole sheet until then).
+ * COMPARE-01 (Alex, 2026-12-11) — NO FAMILY READS HERE: the pages that read across
+ * a family and belong to no single tool (the registry's family reads) are drawn in
+ * the menu behind the top bar now (ui/UtilitiesMenu.tsx, for every signed-in
+ * viewer), and the reachability law counts them as utilities menu doors. The rail
+ * drew them under each family's tools from HOME-CLEAR-01 (Alex, 2026-12-10) until
+ * then; the sheet on /home carried them before that. The Home row's title names
+ * what /home holds — the month (the answers and the whole sheet until
+ * HOME-CLEAR-01).
  *
  * Open / collapsed is REACT STATE ONLY — no localStorage, no sessionStorage, no
  * cookie. ACCOUNTS-01: that state is held by the provider the ROOT LAYOUT mounts
@@ -51,8 +51,8 @@ import { usePathname } from 'next/navigation';
 import { ANSWERS_HOME } from '@/lib/answers';
 import { isTabLocked } from '@/lib/categoryLock';
 import { TOOL_GATE } from '@/lib/offer';
-import { navFamilies, type NavFamily, type NavTool, type OpenDoor } from '@/lib/nav';
-import { COCKPIT_PRIMARY_TOOL, FAMILY_READS } from '@/lib/toolRegistry';
+import { navFamilies, type NavTool, type OpenDoor } from '@/lib/nav';
+import { COCKPIT_PRIMARY_TOOL } from '@/lib/toolRegistry';
 import { StatusChip } from '@/components/home/ToolChrome';
 import { useRailState } from '@/components/shell/RailState';
 
@@ -217,7 +217,6 @@ export default function Rail({ activeModule, onSelectModule, entitledKeys, isAdm
               );
             })}
           </ul>
-          {!collapsed && <FamilyReads family={family.name} pathname={pathname} onNavigate={onNavigate} />}
         </div>
       ))}
     </div>
@@ -285,39 +284,6 @@ export default function Rail({ activeModule, onSelectModule, entitledKeys, isAdm
         )}
       </div>
     </>
-  );
-}
-
-/**
- * HOME-CLEAR-01 (Alex, 2026-12-10): a family's READS, under its tools — FAMILY_READS[family], never retyped, each a link
- * in the Home row's idiom (the mono caps of a row that is no tool), marked as the page when the viewer is on it. A family
- * the registry gives no reads has nothing to draw.
- */
-function FamilyReads({ family, pathname, onNavigate }: { family: NavFamily['name']; pathname: string | null; onNavigate?: () => void }) {
-  const reads = FAMILY_READS[family];
-  if (!reads) return null;
-  return (
-    <ul className="mt-1" data-rail-reads={family}>
-      {reads.map((read) => {
-        // A family read is an href by the registry's own law (registryLaw: FAMILY_READS entries are routes).
-        const href = read.href as string;
-        const here = pathname === href;
-        return (
-          <li key={read.label}>
-            <Link
-              href={href}
-              aria-current={here ? 'page' : undefined}
-              data-rail-read={href}
-              onClick={onNavigate}
-              className={`${ROW} font-mono text-[10px] uppercase tracking-wider ${here ? 'text-brand-purple' : 'text-text-muted'}`}
-            >
-              <span className={NUM} aria-hidden="true" />
-              <span className="truncate">{read.label}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * NAV-01b → SHELL-02: the ONE menu behind the shell bar. Two sections:
+ * NAV-01b → SHELL-02: the ONE menu behind the shell bar. Three parts (COMPARE-01,
+ * Alex, 2026-12-11 — two until then):
  *
  *   ACCOUNT — Pricing, Contact, Export my data, Manage subscription. These moved
  *   here when HomeClient's marketing header was deleted (SHELL-02). They render
@@ -9,6 +10,14 @@
  *   authed user and billing must reach every subscriber (the two rationales the
  *   old header carried verbatim at HomeClient.tsx:57-63 and :171-179). Putting
  *   them behind the admin gate would have hidden billing from every customer.
+ *
+ *   THE READS — the registry's family reads (src/lib/toolRegistry.ts FAMILY_READS:
+ *   every family's, in the registry's order, never retyped): the pages that read
+ *   across a family and belong to no single tool. They render for EVERY signed-in
+ *   viewer, after Manage subscription and never inside the owner part: this menu
+ *   is their door (the reachability law counts each as a utilities menu door). The
+ *   rail drew them under each family until COMPARE-01; they stay here until they
+ *   move onto /home.
  *
  *   OWNER UTILITIES — src/lib/shellMenu.ts, admin only, as before.
  *
@@ -18,6 +27,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { OWNER_UTILITIES } from '@/lib/shellMenu';
+import { FAMILIES, FAMILY_READS } from '@/lib/toolRegistry';
 import { useExportDownload } from '@/lib/useExportDownload';
 
 const ITEM = 'block w-full rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-bg-row disabled:opacity-60';
@@ -77,6 +87,16 @@ export default function UtilitiesMenu({ isAdmin = false }: { isAdmin?: boolean }
             <p role="alert" className="px-3 pb-1 text-[10px] text-rose-600">{manageError}</p>
           )}
         </li>
+        {/* COMPARE-01 (Alex, 2026-12-11): THE READS — every family's, from the registry, for every signed-in viewer; never inside the owner part below. */}
+        {FAMILIES.flatMap((family) => FAMILY_READS[family] ?? []).map((read) => {
+          // A family read is an href by the registry's own law (registryLaw: FAMILY_READS entries are routes).
+          const href = read.href as string;
+          return (
+            <li key={href}>
+              <Link href={href} className={ITEM} data-menu-read={href}>{read.label}</Link>
+            </li>
+          );
+        })}
         {isAdmin && (
           <>
             <li className="mt-1 border-t border-border px-3 pb-1 pt-2 font-mono text-[9px] uppercase tracking-wider text-text-faint">Owner</li>

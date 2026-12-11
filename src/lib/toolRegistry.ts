@@ -281,7 +281,7 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
     // window's length — the one rule, supersession.ts plannedMinutesOf (SUPERSEDE-01a, 2026-11-07: moved from dayCard.ts); the ledger
     // route reads the routine's start_time and end_time with the record.
     // HOME-03 (Alex, 2026-10-27): THE DAY CARD IS ON THE HOME PAGE — /home
-    // (answers/AnswersClient.tsx, DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off the page, which holds the month cards alone (the card's file kept, unmounted); until then between THE ANSWERS and THE
+    // (answers/AnswersClient.tsx, DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off the page, which held the month cards alone until COMPARE-01 (Alex, 2026-12-11) put the compare cards above them (the card's file kept, unmounted); until then between THE ANSWERS and THE
     // SHEET; the cockpit's Runway panel no longer shows it. Still Time's
     // component, still no Home registry row (/home is the shell's page); the
     // note says where the card is, and the customer line's "home dashboard"
@@ -562,11 +562,11 @@ export const FAMILIES: readonly FamilyName[] = PROBLEM_SHEET.map((f) => f.header
  * NAV-01b: family-level READS — pages that read across a family's tools and
  * belong to no single tool. Income is a read under MONEY IN; net worth is a
  * read under WHAT YOU OWN and, since NAV-01c, the read below the four answers
- * on /answers until HOME-CLEAR-01 (Alex, 2026-12-10) took both off the page — the rail draws each family's reads under it now (src/lib/answers.ts NET_WORTH_READ names the same page).
+ * on /answers until HOME-CLEAR-01 (Alex, 2026-12-10) took both off the page (src/lib/answers.ts NET_WORTH_READ names the same page). COMPARE-01 (Alex, 2026-12-11): drawn in the menu behind the top bar (ui/UtilitiesMenu.tsx, for every signed-in viewer) until they move onto /home — the rail drew each family's reads under it from HOME-CLEAR-01 until then; a label is the page's plain name ('· a read' followed it until then).
  */
 export const FAMILY_READS: Readonly<Partial<Record<FamilyName, readonly ToolLink[]>>> = {
-  'MONEY IN': [{ label: 'Income · a read', href: '/income' }],
-  'WHAT YOU OWN': [{ label: 'Net worth · a read', href: '/net-worth' }],
+  'MONEY IN': [{ label: 'Income', href: '/income' }],
+  'WHAT YOU OWN': [{ label: 'Net worth', href: '/net-worth' }],
 };
 
 /** The 25 tools in sheet order, each joined to its census facts. */

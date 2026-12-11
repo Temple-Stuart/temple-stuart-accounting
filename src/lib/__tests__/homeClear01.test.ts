@@ -4,7 +4,7 @@
  * rail) and the month cards. The doors those sections were move to the rail: each family's reads (FAMILY_READS) under its
  * tools, and Budget's and Brokerage's own links to their cockpit panels — Runway and Trade, in the cockpit's own labels.
  *   H1 THE PAGE · H2 THE FACTS · H3 KEPT · H4 THE LAWS (the reachability law's own lines run) · H5 THE RAIL.
- * Nothing here reads a figure: no account, no amount, no day of anyone's.
+ * Nothing here reads a figure: no account, no amount, no day of anyone's. COMPARE-01 (Alex, 2026-12-11): the compare cards mount above the month cards and the family reads moved on from the rail to the utilities menu — H1, H4 and H5's reads re-pointed in place, each with its note.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,14 +64,14 @@ const subRowsOn = (html: string): Array<{ tool: string; rows: Array<{ label: str
 
 // ── H1 · THE PAGE ───────────────────────────────────────────────────────────
 
-test('H1 THE PAGE: the client mounts <HomeMonthCards /> once, in its Suspense boundary, and the rail once — nothing else in its main; it neither mounts nor imports the day card, the two tables or the sheet; no ANSWER_ROWS, no data-answers, no data-net-worth, no import from the answers; nothing /home imports reaches what left', () => {
+test('H1 THE PAGE: the client mounts <HomeCompareCards /> then <HomeMonthCards />, each once, each in its Suspense boundary (COMPARE-01, 2026-12-11 — the month cards alone until then), and the rail once — nothing else in its main; it neither mounts nor imports the day card, the two tables or the sheet; no ANSWER_ROWS, no data-answers, no data-net-worth, no import from the answers; nothing /home imports reaches what left', () => {
   const host = code(HOST);
   assert.equal(count(host, '<HomeMonthCards />'), 1, 'the month cards, once');
-  assert.match(host, /<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>/, 'in their Suspense boundary');
+  assert.match(host, /<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>/, 'in their Suspense boundary'); assert.equal(count(host, '<HomeCompareCards />'), 1, 'COMPARE-01 (Alex, 2026-12-11): the compare cards, once'); assert.match(host, /<Suspense>\s*<HomeCompareCards \/>\s*<\/Suspense>/, 'in their own Suspense boundary');
   assert.equal(count(host, '<Rail '), 1, 'the rail, once');
   const main = host.slice(host.indexOf('<main'), host.indexOf('</main>'));
   assert.ok(host.indexOf('<main') > -1 && host.indexOf('</main>') > host.indexOf('<main'), 'one main');
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeMonthCards'], 'the main holds the month cards alone');
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeCompareCards', 'Suspense', 'HomeMonthCards'], 'COMPARE-01 (Alex, 2026-12-11): the main holds the compare cards, then the month cards, each in its boundary — nothing else (the month cards alone until then)');
   for (const name of Object.keys(LEFT)) {
     assert.doesNotMatch(host, new RegExp(`<${name}\\b`), `${name} is not mounted`);
     assert.doesNotMatch(host, new RegExp(`import ${name}\\b|from '[^']*/${name}'`), `${name} is not imported`);
@@ -85,7 +85,7 @@ test('H1 THE PAGE: the client mounts <HomeMonthCards /> once, in its Suspense bo
   // Nothing /home imports, however deep, reaches what left the page: the shared import reader's closure of the page.
   const { files } = closureOf([HOME_PAGE]);
   for (const f of [...Object.values(LEFT), 'src/lib/answersState.ts', 'src/components/home/TravelPlan.tsx']) assert.ok(!files.includes(f), `/home reaches ${f}`);
-  assert.ok(files.includes('src/components/home/HomeMonthCards.tsx') && files.includes(RAIL), 'and it reaches the month cards and the rail');
+  assert.ok(files.includes('src/components/home/HomeMonthCards.tsx') && files.includes('src/components/home/HomeCompareCards.tsx') && files.includes(RAIL), 'and it reaches the month cards, the compare cards (COMPARE-01, 2026-12-11) and the rail');
 });
 
 // ── H2 · THE FACTS ──────────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ test('H3 KEPT: the day card, the home ledger, the month host, the sheet and the 
 
 // ── H4 · THE LAWS ───────────────────────────────────────────────────────────
 
-test('H4 THE LAWS: the script keeps its 11,254 lines; its clauses forbid the sheet, the answers and the card on /home; the home month law’s item 1 names the month cards alone; its quoted spans still pair', () => {
+test('H4 THE LAWS: the script keeps its 11,254 lines; its clauses forbid the sheet, the answers and the card on /home; the home month law’s item 1 names the compare cards, then the month cards (COMPARE-01, 2026-12-11 — the month cards alone until then); its quoted spans still pair', () => {
   const lines = code(LAW).split('\n');
   assert.equal(lines.length - 1, 11254, 'the script keeps its 11,254 lines');
   const lineOf = (start: string): string => {
@@ -132,15 +132,15 @@ test('H4 THE LAWS: the script keeps its 11,254 lines; its clauses forbid the she
   assert.ok(lineOf("if (clientSrc && ['ANSWER_ROWS.map(', 'data-answers', 'data-net-worth'].some((mark) => clientSrc.includes(mark))) violations.push(").includes('no ANSWER_ROWS.map('));
   assert.ok(lineOf('if (cardMounts !== 0 || /import DayCard from/.test(host)) twoListsFail(').includes('never; /home holds the month cards alone'), 'the two-lists law: the card never on /home');
   assert.ok(lineOf('if ([answersAt, netWorthAt, cardAt, ledgerAt, sheetAt].some((at) => at > -1)) hlFail(').length > 0, 'the home ledger law: all five absent');
-  assert.ok(lineOf("const mainTags = [...hmAnswers.slice(hmAnswers.indexOf('<main'), hmAnswers.indexOf('</main>')).matchAll(").includes("mainTags.join(' ') === 'HomeMonthCards'"), 'the home month law: the month cards alone in the main');
-  assert.match(comments(LAW), /1\. THE MOUNT on \/home: \/home mounts the month cards alone — HOME-CLEAR-01 \(Alex, 2026-12-10\): <HomeMonthCards \/> once, in its Suspense boundary, the only component in the page's <main>/);
+  assert.ok(lineOf("const mainTags = [...hmAnswers.slice(hmAnswers.indexOf('<main'), hmAnswers.indexOf('</main>')).matchAll(").includes("mainTags.join(' ') === 'HomeCompareCards HomeMonthCards'"), 'COMPARE-01 (Alex, 2026-12-11): the home month law — the compare cards, then the month cards, alone in the main (the month cards alone until then)');
+  assert.match(comments(LAW), /1\. THE MOUNT on \/home: \/home mounts the compare cards, then the month cards — COMPARE-01 \(Alex, 2026-12-11\): <HomeCompareCards \/> then <HomeMonthCards \/>, each once, each in its Suspense boundary, the only components in the page's <main>, in that order \(HOME-CLEAR-01, Alex, 2026-12-10: <HomeMonthCards \/> alone until then\)/); // COMPARE-01 (Alex, 2026-12-11): item 1 re-said — 'the month cards alone — HOME-CLEAR-01 …: <HomeMonthCards /> once, … the only component' until then
   // The activity law blanks single-quoted spans over the script's own code and then looks for the seal's calls: an apostrophe in a
   // re-said message would unpair every span after it and bare the quoted names — so the blanked script shows none.
   assert.ok(lines.filter((l) => l.includes('HOME-CLEAR-01')).length >= 20, 'the clauses re-said in code');
   assert.doesNotMatch(code(LAW).replace(/'[^']*'/g, "''"), /\bsealOf\(|\bsealHolds\(/, 'the quoted spans still pair');
 });
 
-test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes, the page walk, the doors and the pass line — say nothing over the tree as it stands, and the pass line counts the family reads /income and /net-worth and each answer’s home through the rail', () => {
+test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes, the page walk, the doors and the pass line — say nothing over the tree as it stands, and the pass line counts the family reads /income and /net-worth through the utilities menu (COMPARE-01, 2026-12-11 — through the rail until then) and each answer’s home through a door of its own', () => {
   const lines = code(LAW).split('\n');
   const from = (start: string): number => {
     const at = lines.findIndex((l) => l.startsWith(start));
@@ -173,7 +173,7 @@ test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes,
   // The family reads, in the rail's family order, straight from FAMILY_READS — the two this prompt names.
   const reads = navFamilies(TOOL_GATE).flatMap((f) => (FAMILY_READS[f.name] ?? []).map((r) => r.href as string));
   assert.deepEqual([...reads].sort(), ['/income', '/net-worth']);
-  assert.ok(line.includes(`the family reads ${reads.join(' and ')} — the utilities menu`), line);
+  assert.ok(line.includes(`the utilities menu — holding, for every signed-in viewer, the family reads ${reads.join(' and ')} since COMPARE-01, 2026-12-11`), line); // COMPARE-01 (Alex, 2026-12-11): the reads are utilities menu doors — 'the rail — its tools and, under their families, the family reads … — the utilities menu' until then
   // Each answer's home keeps a door — /runway and /trade through the sub-rows their tools now link.
   const via = (toolName: string): string => {
     const row = navToolByName(toolName, TOOL_GATE);
@@ -183,7 +183,7 @@ test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes,
   };
   assert.ok(line.includes(via('Budget')), `the pass line counts /runway through Budget: ${line}`);
   assert.ok(line.includes(via('Brokerage')), `the pass line counts /trade through Brokerage: ${line}`);
-  const netWorthRead = Object.entries(FAMILY_READS).flatMap(([family, rs]) => (rs ?? []).filter((r) => r.href === NET_WORTH_READ.home).map((r) => `${NET_WORTH_READ.home} ← ${family} · read "${r.label}"`));
+  const netWorthRead = Object.entries(FAMILY_READS).flatMap(([family, rs]) => (rs ?? []).filter((r) => r.href === NET_WORTH_READ.home).map((r) => `${NET_WORTH_READ.home} ← the menu behind the top bar · ${family} · read "${r.label}"`)); // COMPARE-01 (Alex, 2026-12-11): the door's via names the menu (the family alone, a rail door, until then)
   assert.equal(netWorthRead.length, 1);
   assert.ok(line.endsWith(`${netWorthRead[0]}.`), line);
   const homes = Object.values(ANSWER_READS).flatMap((r) => (r.computed ? [r.home] : []));
@@ -193,31 +193,31 @@ test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes,
 
 // ── H5 · THE RAIL ───────────────────────────────────────────────────────────
 
-test('H5 THE RAIL — the reads: under each family its FAMILY_READS, never retyped — Income under MONEY IN, Net worth under WHAT YOU OWN — on every page, marked as the page on its own', () => {
+test('H5 THE RAIL — the reads: COMPARE-01 (2026-12-11) — the rail draws NO family read on any page and names none of FAMILY_READS, FamilyReads or data-rail-read; the registry still holds the two, under MONEY IN and WHAT YOU OWN (the rail drew them under each family until then)', () => {
   const expected = navFamilies(TOOL_GATE).flatMap((f) => (FAMILY_READS[f.name] ?? []).length ? [{ family: f.name, links: (FAMILY_READS[f.name] ?? []).map((r) => ({ href: r.href as string, label: r.label })) }] : []);
   assert.deepEqual(expected.map((e) => [e.family, e.links.map((l) => l.href)]).sort(), [['MONEY IN', ['/income']], ['WHAT YOU OWN', ['/net-worth']]]);
   for (const path of [ANSWERS_HOME, '/budget', '/income', '/net-worth']) {
-    const drawn = readsOn(railAt(path));
-    assert.deepEqual(drawn.map((d) => ({ family: d.family, links: d.links.map((l) => ({ href: l.href, label: l.label })) })), expected, `the reads on ${path}`);
-    for (const d of drawn) for (const l of d.links) {
-      assert.equal(l.marked, l.href, 'marked by its own href');
-      assert.equal(l.here, path === l.href, `${l.href} is the page on ${path} only`);
-    }
+    const html = railAt(path);
+    // COMPARE-01 (Alex, 2026-12-11): none drawn — until then `readsOn(railAt(path))` equalled the registry's reads, each marked
+    // by its own href and as the page on its own.
+    assert.deepEqual(readsOn(html), [], `no reads on the rail on ${path}`);
+    assert.doesNotMatch(html, /data-rail-reads|data-rail-read/, `no read marker on ${path}`);
+    for (const e of expected) for (const l of e.links) assert.doesNotMatch(html, new RegExp(`href="${l.href}"`), `the rail links no ${l.href} on ${path}`);
   }
-  // Each family's reads sit under that family — after its name, before the next family's.
+  // The families still stand on the rail, each with its tools — only the reads under them went.
   const html = railAt(ANSWERS_HOME);
   for (const e of expected) {
     const familyAt = html.indexOf(`data-rail-family="${e.family}"`);
     const readsAt = html.indexOf(`data-rail-reads="${e.family}"`);
-    const nextFamilies = navFamilies(TOOL_GATE).map((f) => html.indexOf(`data-rail-family="${f.name}"`)).filter((at) => at > familyAt);
-    assert.ok(familyAt > -1 && readsAt > familyAt && (nextFamilies.length === 0 || readsAt < Math.min(...nextFamilies)), `${e.family}'s reads under ${e.family}`);
+    assert.ok(familyAt > -1 && readsAt === -1, `${e.family} stands on the rail with no reads under it (COMPARE-01, 2026-12-11: its reads under it until then)`);
   }
-  // The rail reads them from the registry by import, and draws a family's reads under that family's tools.
+  // COMPARE-01 (Alex, 2026-12-11): the rail no longer imports the registry's reads, reads none and mounts no FamilyReads
+  // (one import, one read, one mount per family until then).
   const rail = code(RAIL);
-  assert.match(rail, /import \{ COCKPIT_PRIMARY_TOOL, FAMILY_READS \} from '@\/lib\/toolRegistry';/);
-  assert.equal(count(rail, 'FAMILY_READS['), 1, 'one read of the registry’s reads');
-  assert.equal(count(rail, '<FamilyReads family={family.name} '), 1, 'drawn once per family');
-  assert.doesNotMatch(rail, /'\/income'|'\/net-worth'|Income · a read|Net worth · a read/, 'no read retyped');
+  assert.match(rail, /import \{ COCKPIT_PRIMARY_TOOL \} from '@\/lib\/toolRegistry';/);
+  assert.equal(count(rail, 'FAMILY_READS'), 0, 'no read of the registry’s reads');
+  assert.equal(count(rail, 'FamilyReads'), 0, 'no FamilyReads');
+  assert.doesNotMatch(rail, /'\/income'|'\/net-worth'|Income · a read|Net worth · a read|data-rail-read/, 'no read retyped, no read marker');
 });
 
 test('H5 THE RAIL — the panels: Runway under Budget and Trade under Brokerage, drawn when that tool is open, from the registry’s links — the cockpit’s own paths in the cockpit’s own labels', () => {

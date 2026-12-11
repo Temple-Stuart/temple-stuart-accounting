@@ -1,8 +1,10 @@
 'use client';
 
 /**
- * HomeMonthCards — THE MONTH at the top of /home (MONTHCARDS-01, Alex, 2026-12-10): one card per book, Personal then
- * Business, budget against the books for the month of the day card's day, in the trip page's costs-card markup.
+ * HomeMonthCards — THE MONTH on /home (MONTHCARDS-01, Alex, 2026-12-10): budget against the books for the month of the day
+ * card's day, in the trip page's costs-card markup. COMPARE-01 (Alex, 2026-12-11): the Business card alone — the Personal
+ * card moved to the compare cards above it (HomeCompareCards.tsx: Personal · Homebase next to Personal · Travel, from the
+ * Time sheet); one card per book, Personal then Business, until then. The host names the letter it draws: ['B'].
  *
  * THE DAY is the day card's, by HomeMonth.tsx's own expression: the browser's today, read on mount (localToday); ?date=
  * when it is a day (isIsoDay), else today — the very day HomeMonth.tsx reads, so the two never disagree on the month. The
@@ -15,14 +17,15 @@
  *
  * THE CARDS are monthCardsOf's answer (src/lib/home/monthCards.ts — every figure the report's, every word the leaf's),
  * drawn by MonthCardsView, which is pure. The shell's own component, as the day card's tables are: no registry row.
+ * A CARD'S INSIDE is MonthCardBody — exported (COMPARE-01), so the compare cards draw the same card.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ReadWords, readBudget, type Read } from '@/components/budget/BudgetReport';
 import { isIsoDay } from '@/lib/budget/days';
 import type { BudgetReportResponse } from '@/lib/budget/reportInputs';
 import { reportQuery } from '@/lib/budget/reportView';
-import { monthCardsOf, type MonthCardAmount, type MonthCards } from '@/lib/home/monthCards';
+import { monthCardsOf, type MonthCardAmount, type MonthCardPart, type MonthCardRow, type MonthCardTotal, type MonthCards } from '@/lib/home/monthCards';
 import { localToday } from '@/lib/localToday';
 
 /** A ledger figure, named by its column for a screen reader (the head row is hidden from one) — the trip page's own (LiveStopView.tsx ledgerAmount). */
@@ -32,11 +35,76 @@ function LedgerAmount({ head, column, amount }: { head: string; column: 'budget'
   );
 }
 
+/** What MonthCardBody draws of a card: a month card is one (monthCards.ts MonthCard), and so is a compare card (src/lib/home/compareCards.ts CompareCard). */
+export interface MonthCardBodyCard {
+  readonly label: string;
+  readonly big: string;
+  readonly unit: string | null;
+  readonly note: string;
+  readonly parts: readonly MonthCardPart[];
+  readonly groups: readonly { readonly key: string; readonly name: string; readonly rows: readonly MonthCardRow[] }[];
+  readonly totals: readonly MonthCardTotal[];
+  readonly nothing: string | null;
+}
+
+/**
+ * COMPARE-01 (Alex, 2026-12-11) — A CARD'S INSIDE, from its label to its totals rows: lifted out of MonthCardsView, every
+ * element as it was, so the compare cards (HomeCompareCards.tsx) draw the same card. Its name, the headline and its unit,
+ * the line under it, the bar of its budgeted rows (drawn when it has a part), then the ledger: the heads, each group and
+ * its rows (a dot in its part's ink), the totals rows — or, with no drawn row, the card's words in place of the ledger.
+ * Two slots: `underLabel` (the compare cards' dates) and `underTotals` (their stay and unlocated lines). MonthCardsView
+ * fills neither, so its HTML is what it was. Pure: no state, no read.
+ */
+export function MonthCardBody({ card, heads, underLabel, underTotals }: { card: MonthCardBodyCard; heads: Readonly<{ budget: string; actual: string }>; underLabel?: ReactNode; underTotals?: ReactNode }) {
+  return (
+    <>
+      <p className="ts-post-card__label">{card.label}</p>
+      {underLabel}
+      <p className="ts-post-rate">{card.big}{card.unit !== null && <> <span className="ts-post-rate__unit">{card.unit}</span></>}</p>
+      <p className="ts-post-rate__note">{card.note}</p>
+      {card.parts.length > 0 && (
+        <div className="ts-post-bar ts-post-bar--split" aria-hidden="true">
+          {card.parts.map((part) => <span key={part.code} className={`ts-post-bar__part ts-post-ink--${part.ink}`} style={{ flexGrow: part.cents }} />)}
+        </div>
+      )}
+      {card.nothing !== null ? (
+        <p className="ts-post-card__text">{card.nothing}</p>
+      ) : (
+        <>
+          <div className="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true">
+            <p className="ts-live-ledger__col ts-live-ledger__col--budget">{heads.budget}</p>
+            <p className="ts-live-ledger__col">{heads.actual}</p>
+          </div>
+          {card.groups.map((group, g) => (
+            <div key={group.key}>
+              <p className={g === 0 ? 'ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first' : 'ts-post-card__label ts-live-ledger__label'}>{group.name}</p>
+              {group.rows.map((row) => (
+                <div key={row.code} className="ts-live-ledger__row">
+                  <p className="ts-live-ledger__type">{row.ink !== null && <span aria-hidden="true" className={`ts-post-dot ts-post-ink--${row.ink} mr-2 inline-block`} />}{row.name}</p>
+                  <LedgerAmount head={heads.budget} column="budget" amount={row.budget} />
+                  <LedgerAmount head={heads.actual} column="actual" amount={row.actual} />
+                </div>
+              ))}
+            </div>
+          ))}
+          {card.totals.map((total) => (
+            <div key={total.name} className="ts-live-ledger__row ts-live-ledger__row--whole">
+              <p className="ts-live-ledger__type">{total.name}</p>
+              <LedgerAmount head={heads.budget} column="budget" amount={total.budget} />
+              <LedgerAmount head={heads.actual} column="actual" amount={total.actual} />
+            </div>
+          ))}
+        </>
+      )}
+      {underTotals}
+    </>
+  );
+}
+
 /**
  * monthCardsOf's answer, drawn: the section's eyebrow, title and intro, then one stacked card per book in the trip page's
- * cost-card markup (LiveStopView.tsx's costs card) — its name, the headline and its unit, the line under it, the bar of its
- * budgeted expense rows (drawn when it has a part), then the ledger: the heads, each group and its rows (a dot in its
- * part's ink), the totals rows. A card with no drawn row says so in place of the ledger. Pure: no state, no read.
+ * cost-card markup (LiveStopView.tsx's costs card), each card's inside MonthCardBody with neither slot filled. Pure: no
+ * state, no read.
  */
 export function MonthCardsView({ cards }: { cards: MonthCards }) {
   return (
@@ -48,43 +116,7 @@ export function MonthCardsView({ cards }: { cards: MonthCards }) {
         <div className="ts-post-costs">
           {cards.cards.map((card) => (
             <div key={card.entityId} className="ts-post-card ts-post-card--stack" data-month-card={card.letter}>
-              <p className="ts-post-card__label">{card.label}</p>
-              <p className="ts-post-rate">{card.big}{card.unit !== null && <> <span className="ts-post-rate__unit">{card.unit}</span></>}</p>
-              <p className="ts-post-rate__note">{card.note}</p>
-              {card.parts.length > 0 && (
-                <div className="ts-post-bar ts-post-bar--split" aria-hidden="true">
-                  {card.parts.map((part) => <span key={part.code} className={`ts-post-bar__part ts-post-ink--${part.ink}`} style={{ flexGrow: part.cents }} />)}
-                </div>
-              )}
-              {card.nothing !== null ? (
-                <p className="ts-post-card__text">{card.nothing}</p>
-              ) : (
-                <>
-                  <div className="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true">
-                    <p className="ts-live-ledger__col ts-live-ledger__col--budget">{cards.heads.budget}</p>
-                    <p className="ts-live-ledger__col">{cards.heads.actual}</p>
-                  </div>
-                  {card.groups.map((group, g) => (
-                    <div key={group.key}>
-                      <p className={g === 0 ? 'ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first' : 'ts-post-card__label ts-live-ledger__label'}>{group.name}</p>
-                      {group.rows.map((row) => (
-                        <div key={row.code} className="ts-live-ledger__row">
-                          <p className="ts-live-ledger__type">{row.ink !== null && <span aria-hidden="true" className={`ts-post-dot ts-post-ink--${row.ink} mr-2 inline-block`} />}{row.name}</p>
-                          <LedgerAmount head={cards.heads.budget} column="budget" amount={row.budget} />
-                          <LedgerAmount head={cards.heads.actual} column="actual" amount={row.actual} />
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                  {card.totals.map((total) => (
-                    <div key={total.name} className="ts-live-ledger__row ts-live-ledger__row--whole">
-                      <p className="ts-live-ledger__type">{total.name}</p>
-                      <LedgerAmount head={cards.heads.budget} column="budget" amount={total.budget} />
-                      <LedgerAmount head={cards.heads.actual} column="actual" amount={total.actual} />
-                    </div>
-                  ))}
-                </>
-              )}
+              <MonthCardBody card={card} heads={cards.heads} />
             </div>
           ))}
         </div>
@@ -107,7 +139,8 @@ function MonthCardsRead({ query, day }: { query: string; day: string }) {
   }, [query]);
 
   if (read.state !== 'ok') return <ReadWords read={read} what="the month" />;
-  return <MonthCardsView cards={monthCardsOf(read.data, day)} />;
+  // COMPARE-01 (Alex, 2026-12-11): the Business card alone — the leaf draws the letters its caller names.
+  return <MonthCardsView cards={monthCardsOf(read.data, day, ['B'])} />;
 }
 
 export default function HomeMonthCards() {
