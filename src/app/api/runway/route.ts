@@ -23,7 +23,7 @@ import { attributeBurn, resolveOperatingEntities } from '@/lib/runway/entities';
  *   • expenses   = ledger_entries debits on expense COAs (account_type='expense',
  *                  entry_type='D') — same identification as /api/metrics:30-41 — EXCL. Trading.
  *   • income     = ledger_entries credits on revenue COAs (account_type='revenue',
- *                  entry_type='C') — same identification as /api/income:40-59 — EXCL. Trading.
+ *                  entry_type='C') — the identification /api/income held at its :40-59 until INCOME-01 (2026-12-18); that route answers the statements' revenue now, credits − debits (src/lib/books/statementsRead.ts readPeriodRows → statements.ts incomeStatementOf) — EXCL. Trading.
  * Both burn legs are bounded to the trailing window via je.date (the @db.Date posting date),
  * filtered to committed, non-reversed journal entries (is_reversal=false, reversed_by_entry_id
  * IS NULL) — the same committed basis the budget actuals use.

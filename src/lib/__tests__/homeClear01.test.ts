@@ -4,7 +4,7 @@
  * rail) and the month cards. The doors those sections were move to the rail: each family's reads (FAMILY_READS) under its
  * tools, and Budget's and Brokerage's own links to their cockpit panels — Runway and Trade, in the cockpit's own labels.
  *   H1 THE PAGE · H2 THE FACTS · H3 KEPT · H4 THE LAWS (the reachability law's own lines run) · H5 THE RAIL.
- * Nothing here reads a figure: no account, no amount, no day of anyone's. COMPARE-01 (Alex, 2026-12-11): the compare cards mount above the month cards and the family reads moved on from the rail to the utilities menu — H1, H4 and H5's reads re-pointed in place, each with its note.
+ * Nothing here reads a figure: no account, no amount, no day of anyone's. COMPARE-01 (Alex, 2026-12-11): the compare cards mount above the month cards and the family reads moved on from the rail to the utilities menu — H1, H4 and H5's reads re-pointed in place, each with its note. INCOME-01 (Alex, 2026-12-18): the Income read left the registry when its page became a redirect to /home, so the family reads are ONE — H4's and H5's reads re-pointed in place, each with its note.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -140,7 +140,7 @@ test('H4 THE LAWS: the script keeps its 11,254 lines; its clauses forbid the she
   assert.doesNotMatch(code(LAW).replace(/'[^']*'/g, "''"), /\bsealOf\(|\bsealHolds\(/, 'the quoted spans still pair');
 });
 
-test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes, the page walk, the doors and the pass line — say nothing over the tree as it stands, and the pass line counts the family reads /income and /net-worth through the utilities menu (COMPARE-01, 2026-12-11 — through the rail until then) and each answer’s home through a door of its own', () => {
+test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes, the page walk, the doors and the pass line — say nothing over the tree as it stands, and the pass line counts the ONE family read, /net-worth, through the utilities menu (INCOME-01, 2026-12-18 — /income counted with it until then; COMPARE-01, 2026-12-11 — through the rail until then) and each answer’s home through a door of its own', () => {
   const lines = code(LAW).split('\n');
   const from = (start: string): number => {
     const at = lines.findIndex((l) => l.startsWith(start));
@@ -170,10 +170,10 @@ test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes,
   assert.equal(said.length, 1);
   const line = said[0];
   assert.ok(line.startsWith('✔ Reachability law passed — '), line);
-  // The family reads, in the rail's family order, straight from FAMILY_READS — the two this prompt names.
+  // The family reads, in the rail's family order, straight from FAMILY_READS — ONE since INCOME-01 (the two HOME-CLEAR-01 named, until then).
   const reads = navFamilies(TOOL_GATE).flatMap((f) => (FAMILY_READS[f.name] ?? []).map((r) => r.href as string));
-  assert.deepEqual([...reads].sort(), ['/income', '/net-worth']);
-  assert.ok(line.includes(`the utilities menu — holding, for every signed-in viewer, the family reads ${reads.join(' and ')} since COMPARE-01, 2026-12-11`), line); // COMPARE-01 (Alex, 2026-12-11): the reads are utilities menu doors — 'the rail — its tools and, under their families, the family reads … — the utilities menu' until then
+  assert.deepEqual([...reads].sort(), ['/net-worth']); // INCOME-01 (Alex, 2026-12-18): ['/income', '/net-worth'] until then — the Income read left the registry when its page became a redirect to /home
+  assert.ok(line.includes(`the utilities menu — holding, for every signed-in viewer, every family read: ${reads.join(' and ')} (INCOME-01, 2026-12-18: the Income read left it when /income became a redirect to /home; the family reads /income and /net-worth were both in it from COMPARE-01, 2026-12-11)`), line); // INCOME-01 (Alex, 2026-12-18): the pass line re-said for one read — 'the family reads ${reads.join(' and ')} since COMPARE-01, 2026-12-11' until then. COMPARE-01 (Alex, 2026-12-11): the reads are utilities menu doors — 'the rail — its tools and, under their families, the family reads … — the utilities menu' until then
   // Each answer's home keeps a door — /runway and /trade through the sub-rows their tools now link.
   const via = (toolName: string): string => {
     const row = navToolByName(toolName, TOOL_GATE);
@@ -193,10 +193,10 @@ test('H4 THE LAWS, RUN: the reachability law’s own lines — the guest routes,
 
 // ── H5 · THE RAIL ───────────────────────────────────────────────────────────
 
-test('H5 THE RAIL — the reads: COMPARE-01 (2026-12-11) — the rail draws NO family read on any page and names none of FAMILY_READS, FamilyReads or data-rail-read; the registry still holds the two, under MONEY IN and WHAT YOU OWN (the rail drew them under each family until then)', () => {
+test('H5 THE RAIL — the reads: COMPARE-01 (2026-12-11) — the rail draws NO family read on any page and names none of FAMILY_READS, FamilyReads or data-rail-read; the registry holds ONE read, Net worth under WHAT YOU OWN (INCOME-01, 2026-12-18 — two until then, Income under MONEY IN with it; the rail drew them under each family until COMPARE-01)', () => {
   const expected = navFamilies(TOOL_GATE).flatMap((f) => (FAMILY_READS[f.name] ?? []).length ? [{ family: f.name, links: (FAMILY_READS[f.name] ?? []).map((r) => ({ href: r.href as string, label: r.label })) }] : []);
-  assert.deepEqual(expected.map((e) => [e.family, e.links.map((l) => l.href)]).sort(), [['MONEY IN', ['/income']], ['WHAT YOU OWN', ['/net-worth']]]);
-  for (const path of [ANSWERS_HOME, '/budget', '/income', '/net-worth']) {
+  assert.deepEqual(expected.map((e) => [e.family, e.links.map((l) => l.href)]).sort(), [['WHAT YOU OWN', ['/net-worth']]]); // INCOME-01 (Alex, 2026-12-18): [['MONEY IN', ['/income']], ['WHAT YOU OWN', ['/net-worth']]] until then
+  for (const path of [ANSWERS_HOME, '/budget', '/net-worth']) { // INCOME-01 (Alex, 2026-12-18): '/income' stood in this list until then — a redirect to /home now, it draws no rail of its own
     const html = railAt(path);
     // COMPARE-01 (Alex, 2026-12-11): none drawn — until then `readsOn(railAt(path))` equalled the registry's reads, each marked
     // by its own href and as the page on its own.

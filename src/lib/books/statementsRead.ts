@@ -1,8 +1,8 @@
 /**
- * BOOKS-01 (Alex, 2026-11-11 12:08: "get bookkeeping full proof") — THE ONE READ under the statements
- * (src/lib/books/statements.ts). /api/statements and /api/cpa-export both call readStatements; no route sums a
+ * BOOKS-01 (Alex, 2026-11-11 12:08: "get bookkeeping full proof") — THE ONE QUERY under the statements
+ * (src/lib/books/statements.ts), and its TWO READS (INCOME-01, Alex, 2026-12-18 — one read until then): a YEAR's —
+ * readStatements (/api/statements, /api/cpa-export) — and a SPAN's — readPeriodRows (/api/income). No route sums a
  * statement's rows any other way.
- *
  * Rows of summed debits and credits from ledger_entries × journal_entries × chart_of_accounts, grouped by ACCOUNT
  * only — never by month, never by entry-book — under the standing filters:
  *     je."userId" = the user · je.is_reversal = false · je.reversed_by_entry_id IS NULL ·
@@ -13,10 +13,10 @@
  *                of the year it closes (src/app/api/year-end-close/route.ts) and would zero that year's income
  *                statement; the budget report leaves it out the same way (src/lib/budget/reportReads.ts readActuals).
  *                It STAYS in toDate — that is how a closed year's earnings reach equity.
+ * One row set for a span: from <= je.date <= to in the books asked for (je.entity_id IN …), the closing entry out.
  * A day is a 'YYYY-MM-DD' string cast to date (journal_entries.date is @db.Date; no server-zone arithmetic).
- *
  * Not pure: it reads through Prisma. Every read is the caller's own — je."userId", and the book by id AND userId.
- * The routes keep their gates and their own book-belongs-to-the-user checks; this read asks for the book's name
+ * The routes keep their gates and their own book-belongs-to-the-user checks; the year's read asks for the book's name
  * again by the same two columns, and a book it cannot find is a fault, by name — never an empty statement.
  */
 import { Prisma, type PrismaClient } from '@prisma/client';
@@ -115,4 +115,37 @@ export async function readStatements(db: Db, input: { readonly userId: string; r
     toDate: toDate.map(statementRowOf),
     inPeriod: inPeriod.map(statementRowOf),
   };
+}
+
+/** The words a span's read that was asked with no book throws with. */
+export const NO_BOOK_ASKED_WORDS = 'statements: the rows of a span were asked for with no book';
+
+/**
+ * THE SPAN'S READ (INCOME-01, Alex, 2026-12-18). The summed rows of the caller's live entries dated `from` through
+ * `to` in the books asked for — the ENTRY's book one of `entityIds` — with the closing entry out, as the year's
+ * inPeriod leaves it out: the rows an income statement of that span is built from (statements.ts
+ * incomeStatementOf). The same ONE query text (summedRows) — no second query, no join of its own.
+ * `from` and `to` are days the route has checked. `entityIds` are books of the caller's the route read under its
+ * gate: one at least, each a string — else thrown by name, never read as "every book" or as none. It writes nothing.
+ */
+export async function readPeriodRows(db: Db, input: { readonly userId: string; readonly entityIds: readonly string[]; readonly from: string; readonly to: string }): Promise<StatementRow[]> {
+  const { userId, entityIds, from, to } = input;
+  if (entityIds.length === 0) throw new Error(NO_BOOK_ASKED_WORDS);
+  for (const id of entityIds) {
+    if (typeof id !== 'string') throw new Error(`statements: the rows of a span were asked for with a book id that is not a string — ${JSON.stringify(id)}`);
+  }
+
+  const rows = await summedRows(db, Prisma.join([
+    // The standing filters, said for this read — the caller's entries, live ones only (not a reversal, not reversed).
+    Prisma.sql`je."userId" = ${userId}`,
+    Prisma.sql`je.is_reversal = false`,
+    Prisma.sql`je.reversed_by_entry_id IS NULL`,
+    // The books asked for, by the ENTRY's book.
+    Prisma.sql`je.entity_id IN (${Prisma.join(entityIds)})`,
+    // The span, both ends in — and a closing entry left out, by name.
+    Prisma.sql`je.date >= ${from}::date`,
+    Prisma.sql`je.date <= ${to}::date`,
+    Prisma.sql`je.source_type <> 'year_end_close'`,
+  ], ' AND '));
+  return rows.map(statementRowOf);
 }

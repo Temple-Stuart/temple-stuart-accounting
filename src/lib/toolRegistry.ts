@@ -560,12 +560,12 @@ export const FAMILIES: readonly FamilyName[] = PROBLEM_SHEET.map((f) => f.header
 
 /**
  * NAV-01b: family-level READS — pages that read across a family's tools and
- * belong to no single tool. Income is a read under MONEY IN; net worth is a
- * read under WHAT YOU OWN and, since NAV-01c, the read below the four answers
+ * belong to no single tool. ONE now — Net worth, under WHAT YOU OWN. INCOME-01 (Alex, 2026-12-18): Income, a read under MONEY IN until then, left this map with its page — /income is a redirect to /home, whose cards hold its figures from the books (src/lib/home/compareCards.ts). Net worth is a
+ * read under WHAT YOU OWN and was, since NAV-01c, the read below the four answers
  * on /answers until HOME-CLEAR-01 (Alex, 2026-12-10) took both off the page (src/lib/answers.ts NET_WORTH_READ names the same page). COMPARE-01 (Alex, 2026-12-11): drawn in the menu behind the top bar (ui/UtilitiesMenu.tsx, for every signed-in viewer) until they move onto /home — the rail drew each family's reads under it from HOME-CLEAR-01 until then; a label is the page's plain name ('· a read' followed it until then).
  */
 export const FAMILY_READS: Readonly<Partial<Record<FamilyName, readonly ToolLink[]>>> = {
-  'MONEY IN': [{ label: 'Income', href: '/income' }],
+  // INCOME-01 (Alex, 2026-12-18): 'MONEY IN': [{ label: 'Income', href: '/income' }] stood on this line until then — the Income read left with its page, so MONEY IN holds no read and the utilities menu (ui/UtilitiesMenu.tsx) draws Net worth alone.
   'WHAT YOU OWN': [{ label: 'Net worth', href: '/net-worth' }],
 };
 
