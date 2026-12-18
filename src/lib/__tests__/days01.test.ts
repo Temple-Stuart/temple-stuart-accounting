@@ -789,7 +789,7 @@ test('M1 the migration: rule 1’s statements and nothing else, in rule 1’s or
   assert.equal(sql.endsWith(RULE_1[5]), true, 'the rename last');
   assert.deepEqual([count(sql, 'RAISE EXCEPTION'), count(sql, 'IF EXISTS')], [2, 2], 'the guard’s two refusals');
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((name) => /^\d{14}_/.test(name)).sort();
-  assert.deepEqual(dirs.slice(-4, -2), [PLACES_DIR, MIGRATION_DIR], 'two before the newest, after PLACES-01’s (SPLIT-01, then FIXED-01, followed)'); // FIXED-01 (2026-12-10): its migration, 20261210140000_fixed_01_location_fixed, is the newest now — `dirs.slice(-3, -1)`, 'the migration before the newest, after PLACES-01’s (SPLIT-01 followed)', until then. SPLIT-01 (2026-12-08): its migration, 20261208150000_split_01_link_shares, is the newest now — `dirs.slice(-2)`, 'the newest, after PLACES-01’s', until then
+  assert.deepEqual(dirs.slice(-5, -3), [PLACES_DIR, MIGRATION_DIR], 'three before the newest, after PLACES-01’s (SPLIT-01, FIXED-01, then HOST-01, followed)'); // HOST-01 (2026-12-18): its migration, 20261218120000_host_01_hosted_events, is the newest now — `dirs.slice(-4, -2)`, 'two before the newest, after PLACES-01’s (SPLIT-01, then FIXED-01, followed)', until then. FIXED-01 (2026-12-10): its migration, 20261210140000_fixed_01_location_fixed, is the newest now — `dirs.slice(-3, -1)`, 'the migration before the newest, after PLACES-01’s (SPLIT-01 followed)', until then. SPLIT-01 (2026-12-08): its migration, 20261208150000_split_01_link_shares, is the newest now — `dirs.slice(-2)`, 'the newest, after PLACES-01’s', until then
   assert.deepEqual(readdirSync(resolve(process.cwd(), `prisma/migrations/${PLACES_DIR}`)), ['migration.sql'], 'PLACES-01’s folder: its one file');
   assert.equal(sha256(whole(PLACES_MIGRATION)), '69c71ad210d84ef6cb05d2c19c8f43b5e85685875f2bae9aea83cd3d7a69dfa4', 'PLACES-01’s migration, byte for byte as main (e3c4e91b) holds it — an applied migration is never edited');
   const notes = comments(MIGRATION);
@@ -840,7 +840,7 @@ test('M2 the model matches the SQL column for column; the unique map is the cons
 
 test('M3 no cited line of the schema moved: the three lines PLACES-01 added are renamed in place (:901, :3158, :4256), and the model stands where PLACES-01’s stood, the schema’s last (:4885–:4918)', () => {
   const raw = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(raw.length, 4918);
+  assert.equal(raw.length, 4984); // HOST-01 (2026-12-18): operations_hosted_events and operations_event_guests stand after it (:4919–:4984) — 4918 until then
   assert.match(raw[899], /^ {2}trip_stop_summaries {5}trip_stop_summaries\[\] \/\/ SUMMARY-01 /, ':900 — SUMMARY-01’s, where it was');
   assert.match(raw[900], /^ {2}trip_stop_days {10}trip_stop_days\[\] \/\/ DAYS-01 \(2026-12-07\): /, ':901 — users’ back-relation, in PLACES-01’s place');
   assert.equal(raw[901], '}', ':902 — users closes');
@@ -856,7 +856,7 @@ test('M3 no cited line of the schema moved: the three lines PLACES-01 added are 
   assert.equal(raw[4883], '}', ':4884 — trip_stop_summaries closes, where it was');
   assert.equal(raw[4884], '', ':4885 — the blank before the model');
   assert.equal(raw[4891], 'model trip_stop_days {', ':4892');
-  assert.equal(raw[4917], '}', ':4918 — the schema’s last line');
+  assert.equal(raw[4917], '}', ':4918 — its close'); // HOST-01 (2026-12-18): ':4918 — the schema’s last line' until operations_hosted_events and operations_event_guests stood after it
   const doc = comments(SCHEMA).split('\n').slice(4885, 4891).join('\n');
   assert.match(doc, /^\/\/\/ DAYS-01 \(Alex, 2026-12-07\): a live stop's days in its owner's voice — one paragraph for each day that holds a record,/, ':4886 — its doc says what it holds');
   assert.match(doc, /The CHECKs \(each list a\n\/\/\/ JSON array of at most 400 days or 60 weeks; [\s\S]*\) live in the migration\./, 'and that the CHECKs live in the migration');
