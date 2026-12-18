@@ -44,7 +44,7 @@ const record = (over: Partial<LedgerRow> & Pick<LedgerRow, 'id' | 'description'>
   book: null,
   location: null, segments: null, coa: null, // COALEVELS-01 (2026-11-27): a recorded row's two new fields — no Location and no account levels on a row with no line; a row that names its `coa` says its segments too (the coffee, below)
   vendor: null,
-  instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, // VIA-01 (2026-11-30): booked direct — no booked via · PLANWHY-01 (2026-12-04): the row's why — none here
+  instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, // VIA-01 (2026-11-30): booked direct — no booked via · PLANWHY-01 (2026-12-04): the row's why — none here // HOST-03 (2026-12-18): and its hosted event — none here
   rating: null,
   note: null,
   notes: null, what: null, // TIMESHEET-04b (2026-11-27): the row's two new fields — no tag, no notes // RECWHAT-01 (2026-12-05): and its what — none here

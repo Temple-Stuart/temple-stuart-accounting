@@ -10,8 +10,8 @@
  *   apply   a guest asks and the host answers each one — spots and an instant to answer by are the host's to set, or not.
  * A guest stands in one of five places on an event: in · applied · accepted · declined · out.
  *
- * Here: the words (the modes', the states', the four column heads — the Time sheet draws them, in the step after this
- * one — and every refusal); an address alone (hostAddressOf); what a route accepts for an event (hostInput — the one
+ * Here: the words (the modes', the states', the four column heads — the Time sheet draws them, since HOST-03 — and
+ * every refusal); an address alone (hostAddressOf); what a route accepts for an event (hostInput — the one
  * rule, reading its address through hostAddressOf); what a change to a held event may be (hostChangeOf); a row as the
  * database holds it, read (hostedEventRowOf, hostedEventOf, hostedGuestOf — an impossible row is thrown by name); the
  * refusal a route throws inside its transaction (HostRefused) and the words a route refuses in; the state an event is
@@ -26,8 +26,10 @@
  * HOST-02 (Alex, 2026-12-18): a route reads these rules now. The hosted-events route
  * (src/app/api/operations/hosted-events/route.ts) sets an event and clears one by them, and the routines PATCH and the
  * dated move (src/app/api/operations/routines/[id]/route.ts, routines/move/route.ts) keep an event with its row, each
- * refusal in the words below. No page draws them yet. Until HOST-02 no route read them: HOST-01 was the storage and the
- * rules alone.
+ * refusal in the words below. Until HOST-02 no route read them: HOST-01 was the storage and the rules alone.
+ * HOST-03 (Alex, 2026-12-18): the Time sheet draws the four heads and sets and clears an event from its row (ledger.ts
+ * and ledgerWrites.ts); no page drew them until then. This file stays PURE and still imports nothing but stopRecord.ts's
+ * three names — ledger.ts imports this file, never the other way.
  */
 import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';
 
@@ -41,7 +43,7 @@ export const HOST_MODES = ['idea', 'open', 'rsvp', 'apply'] as const;
 export type HostMode = (typeof HOST_MODES)[number];
 /** A mode as it is said. */
 export const HOST_WORDS: Readonly<Record<HostMode, string>> = { idea: 'Idea', open: 'Open', rsvp: 'RSVP', apply: 'Apply' };
-/** The four column heads — the Time sheet draws them, in the step after this one (HOST-02 draws none) — typed once, here. */
+/** The four column heads — the Time sheet draws them (HOST-03, 2026-12-18: ledger.ts spreads them into its heads, after WHY; HOST-02 drew none) — typed once, here. */
 export const HOST_HEADS = ['HOST', 'SPOTS', 'RSVP BY', 'INVITE'] as const;
 
 /** Where a guest stands on an event — the status column's CHECK (operations_event_guests_status_known). */

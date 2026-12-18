@@ -514,8 +514,8 @@ test('P1-L13 the one read: readLiveStops over the stand-in client calls the shee
   assert.deepEqual(answer, liveStopsOf(await sheetOf(TRIP, '2027-03-01'), WAS_HERE, { today: '2027-03-01', readAt: '2027-03-01T23:30:00.000Z' }), 'the reader’s answer over the sheet’s own rows');
   // every query names the owner's id — the aggregate, ALL's one read and the answer's
   assert.deepEqual(calls.slice(0, 2).map((call) => `${call.table}.${call.method}`), ['operations_routines.aggregate', 'operations_routines.findMany'], 'ALL’s span first: one aggregate, one read');
-  assert.deepEqual([...new Set(calls.map((call) => call.table))].sort(), ['chart_of_accounts', 'chart_of_sub_accounts', 'entities', 'operations_routines', 'operations_stop_records', 'planned_item_links', 'planned_item_vendors']);
-  assert.equal(calls.length, 12, 'two for the span; then the entities, the chart, the loader once a book, the roles, the sub-accounts, the vendors, the records, the first record, the links');
+  assert.deepEqual([...new Set(calls.map((call) => call.table))].sort(), ['chart_of_accounts', 'chart_of_sub_accounts', 'entities', 'operations_hosted_events', 'operations_routines', 'operations_stop_records', 'planned_item_links', 'planned_item_vendors']); // HOST-03 (2026-12-18): the hosted events' table among them — the answer's ninth read, by the owner's id as every one (the loop below reads each where); seven tables until then
+  assert.equal(calls.length, 13, 'two for the span; then the entities, the chart, the loader once a book, the roles, the sub-accounts, the vendors, the records, the first record, the links, the hosted events'); // HOST-03 (2026-12-18): 13 — the hosted events' read after the links'; 12 until then
   for (const call of calls) assert.ok(JSON.stringify(call.where).includes(`"${OWNER}"`), `${call.table}.${call.method} names the owner’s id`);
   for (const call of calls) assert.equal(JSON.stringify(call.where).includes('port-lark'), false, 'no id of a page reaches a where');
   // today is the clock's UTC day

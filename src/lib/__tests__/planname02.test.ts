@@ -52,7 +52,7 @@ const PASS = oneOff('pass', 'Harbor Pass', '2027-03-03', null, 900, { endDate: '
 const ROUTINES = [DINER, FEE, INN, PASS];
 const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const ledger = ledgerOf({
-  from: FROM, to: TO, now: NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced,
+  from: FROM, to: TO, now: NOW, records: [], links: [], hosts: [], lines: built.lines, open: [], notPlaced: built.notPlaced, // HOST-03 (2026-12-18): the input says its hosted events — none here
   routines: new Map(ROUTINES.map((r): [string, RoutineWords] => [r.id, { name: r.name, timezone: ZONE, steps: new Map([[`${r.id}-line`, { activity: r.name.split(' · ')[0], timeOfDay: null }]]) }])),
   roles: new Map(ROUTINES.map((r): [string, string] => [r.id, r.role])), locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])),
   once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES),

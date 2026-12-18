@@ -150,18 +150,18 @@ test('W1 the words: what is left of a shared candidate; a held share in its box,
   assert.equal(matchSplitWords(null), null);
 
   const lines = whole(RULES).split('\n');
-  assert.equal(lineCount(RULES), 3925, '3,909 lines, then the SPLIT-04 words');
-  assert.ok(lines[3908].startsWith("export const matchSplitWords = (match: LedgerMatch | null): string | null => (match === null || match.splitOf.length === 0 || readableMatchCents(match) === null ? null : `· split of ${match.splitOf.map((cents) => planDollars(cents)).join(', ')}`);"), ':3909 in place');
-  assert.match(comments(RULES).split('\n')[3908], /SPLIT-04 \(2026-12-09\): null too when the cell has no figure \(readableMatchCents\) — its words followed a "—" until then$/, 'dated');
-  assert.match(comments(RULES).split('\n').slice(3909).join('\n'), /^\/\*\*\n \* SPLIT-04 \(Alex, 2026-12-09\): A CHARGE SPLIT PART-WAY COMES BACK FOR WHAT IS LEFT\./, 'dated, after :3909');
-  inOrder(code(RULES).split('\n').slice(3909).join('\n'), [
+  assert.equal(lineCount(RULES), 4111, '3,982 lines, then the SPLIT-04 words, then HOST-03’s block'); // HOST-03 (2026-12-18): 4,111 — 73 lines above :3982 that were not there, and HOST-03's block after SPLIT-04's words; 3925, '3,909 lines, then the SPLIT-04 words', until then
+  assert.ok(lines[3981].startsWith("export const matchSplitWords = (match: LedgerMatch | null): string | null => (match === null || match.splitOf.length === 0 || readableMatchCents(match) === null ? null : `· split of ${match.splitOf.map((cents) => planDollars(cents)).join(', ')}`);"), ':3982 in place'); // HOST-03 (2026-12-18): :3982 — [3908], ':3909', until then
+  assert.match(comments(RULES).split('\n')[3981], /SPLIT-04 \(2026-12-09\): null too when the cell has no figure \(readableMatchCents\) — its words followed a "—" until then$/, 'dated'); // HOST-03 (2026-12-18): [3981] — [3908] until then
+  assert.match(comments(RULES).split('\n').slice(3982).join('\n'), /^\/\*\*\n \* SPLIT-04 \(Alex, 2026-12-09\): A CHARGE SPLIT PART-WAY COMES BACK FOR WHAT IS LEFT\./, 'dated, after :3982'); // HOST-03 (2026-12-18): slice(3982) — slice(3909) until then
+  inOrder(code(RULES).split('\n').slice(3982).join('\n'), [ // HOST-03 (2026-12-18): slice(3982) — slice(3909) until then
     'export const splitLeftCents = (wholeCents: number, held: readonly { readonly cents: number }[]): number => wholeCents - held.reduce((sum, h) => sum + h.cents, 0);',
     'export const leftToSplitWords = (leftCents: number): string => `· ${formatCents(leftCents)} left to split`;',
     "export const SPLIT_HELD_WORDS = 'saved';",
     'export const splitHeldText = (cents: number): string => csvMoney(cents);',
     "export const splitHeldElsewhereWords = (cents: number, rows: number): string => `${formatCents(cents)} already split on ${rows} row${rows === 1 ? '' : 's'} of other days`;",
-  ], 'after :3909, in order');
-  assert.equal(lines.filter((l) => /^export /.test(l)).at(-1)?.startsWith('export const splitHeldElsewhereWords = '), true, 'the last export');
+  ], 'after :3982, in order');
+  assert.equal(lines.slice(0, 3999).filter((l) => /^export /.test(l)).at(-1)?.startsWith('export const splitHeldElsewhereWords = '), true, 'the last export of SPLIT-02’s block'); // HOST-03 (2026-12-18): the last export above :4000 — HOST-03's block (the pick and the write's rule) follows the split's at the file's end; `lines.filter(…)`, 'the last export', until then
 });
 
 // ── G · THE GET ──────────────────────────────────────────────────────────────

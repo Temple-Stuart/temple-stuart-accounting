@@ -9,7 +9,7 @@
  * CATEGORY is the book's chart (routines/CoaSelect.tsx) inside a group that carries the box's word — CoaSelect takes no label of its own, nor
  * an open cell's keys or its leaving, so the group carries those too. ENTITY is the books, each by its sheet word — EDIT-04 (2026-11-29): on a
  * row whose CATEGORY holds a code, each other book's accounts under it (EntityAccountSelect.tsx), the CATEGORY picked there. VENDOR is ONE typed box over
- * the book's vendors (a datalist, its id the caller's) — VIA-01 (2026-11-30): and so is BOOKED VIA, its tag a box as INSTAGRAM TAG's. WENT is a choice: went · skipped · none.
+ * the book's vendors (a datalist, its id the caller's) — VIA-01 (2026-11-30): and so is BOOKED VIA, its tag a box as INSTAGRAM TAG's. WENT is a choice: went · skipped · none. HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE are ONE box — 'hosting', HostBox.tsx — an open cell's alone: the blank row hosts nothing.
  *
  * The value is the caller's text, handed back whole on every change; the box reads nothing, writes nothing and stores nothing — SHEET-03 (2026-11-29): no
  * request is its own; CATEGORY hands CoaSelect the sheet's writer for its "+ add an account" (ledgerWrites.ts addExpenseAccount). An open cell
@@ -19,13 +19,14 @@
 'use client';
 
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { BOOK_WORDS, CELL_WENT_NONE_WORDS, COVERS_BOX_WORDS, EXPENSE_FIELD_WORDS, coversPickOf, coversPickText, LOCATION_CLASSES, LOCATION_WORDS, NO_LOCATION_WORDS, ONE_TIME_WORDS, RECURRING_WORDS, ROW_TRIP_FIELD_WORDS, WENT_WORD, headWordOf } from '@/lib/operations/ledger';
+import { BOOK_WORDS, CELL_WENT_NONE_WORDS, COVERS_BOX_WORDS, EXPENSE_FIELD_WORDS, coversPickOf, coversPickText, LOCATION_CLASSES, LOCATION_WORDS, NO_LOCATION_WORDS, ONE_TIME_WORDS, RECURRING_WORDS, ROW_TRIP_FIELD_WORDS, WENT_WORD, headWordOf, type HostColumn } from '@/lib/operations/ledger';
 import { SKIPPED_WORD } from '@/lib/operations/stopRecord';
 import type { PasteVendor } from '@/lib/operations/pasteRows';
 import type { Entity } from '../EntitySelector';
 import CoaSelect from '../routines/CoaSelect';
 import EntityAccountSelect from './EntityAccountSelect';
 import FrequencyBox from './FrequencyBox';
+import HostBox from './HostBox';
 import { addExpenseAccount } from './ledgerWrites';
 
 /** A box in a cell: it takes the cell's width. */
@@ -33,7 +34,7 @@ const box = 'w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text
 const clockBox = `${box} font-mono tabular-nums`;
 
 /** The columns that have a box — every column he types, and the blank row's DATE, ENTITY and the trip's three. */
-export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'bookedVia' | 'bookedViaTag' | 'why' | 'went' | 'stars' | 'budget' | 'coversFrom' | 'coversTo' | 'covers' | 'actual' | 'notes' | 'what'; // RECWHAT-01 (2026-12-05): WHAT's box after NOTES', the same box · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
+export type BoxColumn = 'date' | 'start' | 'endDate' | 'end' | 'city' | 'region' | 'country' | 'location' | 'recurring' | 'frequency' | 'accountName' | 'book' | 'subAccountName' | 'description' | 'vendor' | 'instagramTag' | 'bookedVia' | 'bookedViaTag' | 'why' | 'went' | 'stars' | 'budget' | 'coversFrom' | 'coversTo' | 'covers' | 'actual' | 'notes' | 'what' | 'hosting'; // HOST-03 (2026-12-18): 'hosting' — the ONE box of a hosted event's four columns, as 'covers' is the box of two · RECWHAT-01 (2026-12-05): WHAT's box after NOTES', the same box · SHEET-02 (2026-11-29): LOGGED MIN's box left with its column; PART 2: END DATE's box after START TIME's; PART 3: RECURRING's and FREQUENCY's after LOCATION's
 
 export interface ColumnBoxProps {
   readonly column: BoxColumn;
@@ -49,6 +50,8 @@ export interface ColumnBoxProps {
   /** VENDOR: the book's vendors, listed under the box, and the list's id. */
   readonly vendors?: readonly PasteVendor[];
   readonly listId?: string;
+  /** HOST-03 (2026-12-18): 'hosting' — the column that was clicked, one of the event's four: its field takes the focus. */
+  readonly part?: HostColumn;
   /** An open cell's keys and its leaving, and its focus when it opens — the sheet's cell hands them; the blank row hands none. */
   readonly onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
   readonly onBlur?: () => void;
@@ -62,7 +65,7 @@ const bookWordsOf = (books: readonly Entity[]) => (e: Entity): string => {
   return books.filter((other) => other.entity_type === e.entity_type).length > 1 ? `${word} — ${e.name}` : word;
 };
 
-export default function ColumnBox({ column, value, onChange, entityId, books, code, vendors, listId, onKeyDown, onBlur, autoFocus }: ColumnBoxProps) {
+export default function ColumnBox({ column, value, onChange, entityId, books, code, vendors, listId, part, onKeyDown, onBlur, autoFocus }: ColumnBoxProps) {
   // CATEGORY's select is CoaSelect's own: an open cell focuses it through its group.
   const group = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -146,6 +149,12 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
           <input type="date" value={pick.to} onChange={(e) => put(pick.from, e.target.value)} aria-label={EXPENSE_FIELD_WORDS.coversTo} className={box} data-ledger-covers-to />
         </span>
       );
+    }
+    // HOST-03 (Alex, 2026-12-18): a row's hosted event — ONE box for its four columns (HostBox: the pick as one text, read and written by ledger.ts hostPickOf / hostPickText,
+    // its leaving the whole group's); `part` is the column clicked. A value that is no pick is the caller's error, thrown by name there — as COVERS throws above.
+    case 'hosting': {
+      if (part === undefined) throw new Error('ColumnBox: a hosted event’s box opens from one of its four columns — none was handed in');
+      return <HostBox value={value} onChange={onChange} onKeyDown={onKeyDown} onBlur={onBlur} autoFocus={autoFocus} at={part} />;
     }
     case 'actual': return <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.actual} className={clockBox} data-ledger-expense-box="actual" {...keys} />;
     case 'notes': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.notes} className={box} data-ledger-expense-box="notes" {...keys} />;

@@ -319,11 +319,11 @@ test('H4 the rules — hostChangeOf: new, the same again, a mode changed with no
   assert.equal(HOST_RACE_WORDS(AT.toISOString()), 'an event at 2031-05-06T18:00:00.000Z was written moments ago — read the sheet again');
   assert.equal(NO_EVENT_WORDS, 'no hosted event at this address');
 
-  // The header re-said: a route reads these rules now, no page draws them yet — and the heads are the Time sheet's to draw, in the step after this one.
+  // The header re-said: a route reads these rules now, no page draws them yet — and the heads are the Time sheet's to draw, in the step after this one. // HOST-03 (2026-12-18): re-said again — the Time sheet draws the four heads and sets and clears an event from its row; the header's HOST-03 sentence and HOST_HEADS' note say so, and the two pins below read them
   const notes = flat(comments(RULES).replace(/^\s*\/?\*+\/?/gm, ''));
   assert.match(notes, /HOST-02 \(Alex, 2026-12-18\): a route reads these rules now\. The hosted-events route \(src\/app\/api\/operations\/hosted-events\/route\.ts\) sets an event and clears one by them/);
-  assert.match(notes, /keep an event with its row, each refusal in the words below\. No page draws them yet\./);
-  assert.equal(count(notes, 'the Time sheet draws them, in the step after this one'), 2, 'the header and HOST_HEADS’ note');
+  assert.match(notes, /keep an event with its row, each refusal in the words below\. Until HOST-02 no route read them: HOST-01 was the storage and the rules alone\. HOST-03 \(Alex, 2026-12-18\): the Time sheet draws the four heads and sets and clears an event from its row \(ledger\.ts and ledgerWrites\.ts\); no page drew them until then\./); // HOST-03 (2026-12-18): the header says what is drawn now — `…in the words below\. No page draws them yet\.` until then
+  assert.deepEqual([count(notes, 'the Time sheet draws them, since HOST-03'), count(notes, 'the Time sheet draws them (HOST-03, 2026-12-18: ledger.ts spreads them into its heads, after WHY; HOST-02 drew none)'), count(notes, 'in the step after this one')], [1, 1, 0], 'the header and HOST_HEADS’ note, each re-said'); // HOST-03 (2026-12-18): the step after HOST-02 is this one — the header says 'since HOST-03' and HOST_HEADS' note names where they are drawn; count(notes, 'the Time sheet draws them, in the step after this one') === 2 until then
   assert.doesNotMatch(notes, /HOST-02 draws them|No route reads them/, 'the two sentences HOST-01 wrote, re-said');
   assert.match(notes, /hostAddressOf/);
 });
@@ -992,7 +992,7 @@ test('H9 the writers, a census of src: operations_hosted_events is created, upda
 
 // ── H10 · NOTHING DRAWN ───────────────────────────────────────────────────────
 
-test('H10 nothing drawn: no file under src/components and no page under src/app names the route or either table; under src/app/api the events’ table is named by the new route, the routines PATCH and the dated move alone; ledger.ts, ledgerAnswer.ts and liveStops.ts name neither; no list of paths names the route', () => {
+test('H10 nothing drawn (re-said by HOST-03, 2026-12-18, for what is drawn now — ledgerWrites.ts names the route, ledgerAnswer.ts the events’ table, liveStops.ts still neither): no file under src/components and no page under src/app names the route or either table; under src/app/api the events’ table is named by the new route, the routines PATCH and the dated move alone; ledger.ts, ledgerAnswer.ts and liveStops.ts name neither; no list of paths names the route', () => {
   const names = (file: string, what: string): boolean => whole(file).includes(what);
   const components = filesUnder('src/components');
   const app = filesUnder('src/app');
@@ -1000,21 +1000,21 @@ test('H10 nothing drawn: no file under src/components and no page under src/app 
   const api = app.filter((f) => f.startsWith('src/app/api/'));
   assert.ok(components.length > 100 && pages.length > 50 && api.length > 100, 'the census reads the components, the pages and the routes');
   for (const what of [ROUTE_PATH, EVENTS, GUESTS]) {
-    assert.deepEqual(components.filter((f) => names(f, what)), [], `no component names ${what}`);
+    assert.deepEqual(components.filter((f) => names(f, what)), what === ROUTE_PATH ? ['src/components/workbench/operations/ledger/ledgerWrites.ts'] : [], `no component names ${what} — but the one writers’ file, the route`); // HOST-03 (2026-12-18): the Time sheet's one writers' file names the route (setHostedEvent, clearHostedEvent); no component names either table — [] for all three until then
     assert.deepEqual(pages.filter((f) => names(f, what)), [], `no page names ${what}`);
   }
   // Under src/app/api: the events' table by three files, the guests' by none.
   assert.deepEqual(api.filter((f) => names(f, EVENTS)), [ROUTE, PATCH, MOVE], 'the new route, the routines PATCH and the dated move alone');
   assert.deepEqual(api.filter((f) => names(f, GUESTS)), [], 'no route names the guests’ table');
-  // The sheet, its answers and the live stops name neither table and no route of theirs.
-  for (const file of ['src/lib/operations/ledger.ts', 'src/lib/operations/ledgerAnswer.ts', 'src/lib/liveStops.ts']) {
-    for (const what of [ROUTE_PATH, EVENTS, GUESTS, 'hostedEvents']) assert.ok(!names(file, what), `${file} does not name ${what}`);
+  // The sheet, its answers and the live stops name neither table and no route of theirs. // HOST-03 (2026-12-18): re-said — the sheet's rules (ledger.ts) import the hosting rules and name no route and no table; its answer (ledgerAnswer.ts) reads the events' table by the caller's user_id and names no route and no guests; the live stops name none of the four
+  for (const [file, named] of [['src/lib/operations/ledger.ts', ['hostedEvents']], ['src/lib/operations/ledgerAnswer.ts', [EVENTS, 'hostedEvents']], ['src/lib/liveStops.ts', []]] as const) { // HOST-03 (2026-12-18): each file with what it names now — none named any of the four until then
+    assert.deepEqual([ROUTE_PATH, EVENTS, GUESTS, 'hostedEvents'].filter((what) => names(file, what)), [...named], `${file} names ${named.length === 0 ? 'none of the four' : named.join(' and ')} — and nothing else of hosting`); // HOST-03 (2026-12-18): `assert.ok(!names(file, what))` for each of the four until then
   }
   // The route is its folder's one file, and its path is said by itself, the audit-log route's note and the rules' header alone — no list of
-  // paths names it.
+  // paths names it. // HOST-03 (2026-12-18): and, since HOST-03, by the Time sheet's one writers' file (ledgerWrites.ts), which calls it — four files, below
   assert.deepEqual(readdirSync(resolve(process.cwd(), 'src/app/api/operations/hosted-events')), ['route.ts']);
   const src = filesUnder('src').filter((f) => !/\.test\.tsx?$/.test(f));
-  assert.deepEqual(src.filter((f) => names(f, ROUTE_PATH)), [AUDIT_LOG, ROUTE, RULES], 'three files say the route’s path');
+  assert.deepEqual(src.filter((f) => names(f, ROUTE_PATH)), [AUDIT_LOG, ROUTE, 'src/components/workbench/operations/ledger/ledgerWrites.ts', RULES], 'four files say the route’s path'); // HOST-03 (2026-12-18): four — the Time sheet's writers call the route; [AUDIT_LOG, ROUTE, RULES], 'three files', until then
   assert.ok(src.includes('src/middleware.ts') && !names('src/middleware.ts', ROUTE_PATH), 'the middleware names no path of it');
   assert.equal(count(code(AUDIT_LOG), ROUTE_PATH), 0, 'the audit-log route says it in a note, not in code');
   assert.equal(count(code(RULES), ROUTE_PATH), 0, 'the rules say it in their header, not in code');

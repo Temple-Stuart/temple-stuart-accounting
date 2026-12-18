@@ -339,7 +339,7 @@ test('R4-5 the leaf: saveTimeBox reads both rules, then writes the record, then 
   ], 'saveTimeBox');
   assert.ok(saves.includes('const read = recordInput(draft, row.address, recording, now);') && saves.includes("return planCellWrite(row, editing, 'why', typed);"), 'the record form’s rule and the plan’s');
   const lines = whole(SAVES).split('\n');
-  assert.equal(sha256(lines.slice(39, 203).join('\n')), '8cf30276f325366812c944050ec025ba88aac6f9ec8f0d2886527e1badd52f65', 'lines 40–203 — saveRecordCell, saveCell and every other export — are main’s, byte for byte');
+  assert.equal(sha256([...lines.slice(39, 188), ...lines.slice(189, 204)].join('\n')), '8cf30276f325366812c944050ec025ba88aac6f9ec8f0d2886527e1badd52f65', 'lines 40–204 but :189 — saveRecordCell, saveCell and every other export — are main’s, byte for byte'); assert.equal(lines[188], '  if (isHostColumn(column)) return saveHostCell(row, editing, text, now); // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE — one box, the row\'s hosted event saved whole'); // HOST-03 (2026-12-18): saveCell gained ONE line, :189 — the four cells go to saveHostCell — and every other line of 40–204 is main's 40–203 (the same hash): `lines.slice(39, 203)`, 'lines 40–203 … byte for byte', until then
   assert.equal(lines[33], '  type LedgerEditing, type LedgerEditingPlan, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type PlanCellRead, type PlanCellWrite, type RecordDraft, type RowDelete, type TypedColumn,');
   assert.equal(lines[37], "import { clearStopRecord, setStopRecord, type StopBody } from '../stops/stopWrites';", 'two types more, on the lines they joined');
 });

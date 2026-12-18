@@ -340,6 +340,8 @@ import { instantToZoned, zonedToInstant } from '@/lib/time';
 import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPostingRow } from '@/lib/calendar/postingAmount';
 import { DEFAULT_ROUTINE_FORM, WEEKDAY_ORDER, type RoutineForm, type WeekDay } from '@/components/workbench/operations/routines/types'; // SHEET-02 (2026-11-29) (PART 3): the Expenses form's own defaults and days — FREQUENCY builds its RoutineForm from them
 import type { StopBody } from '@/components/workbench/operations/stops/stopWrites';
+// HOST-03 (2026-12-18): a hosted event's words, its one rule and a row of it as HOST-02's route answers one. That file is PURE and imports stopRecord.ts alone — it never imports this one, so the import makes no circle.
+import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventRow } from '@/lib/operations/hostedEvents';
 
 // ── INPUT ───────────────────────────────────────────────────────────────────
 
@@ -552,6 +554,8 @@ export interface LedgerInput {
   readonly records: readonly LedgerRecordInput[];
   /** LEDGER-03: the caller's planned_item_links of a routine kind in the records' window. */
   readonly links: readonly LedgerLinkInput[];
+  /** HOST-03 (Alex, 2026-12-18): the caller's hosted events whose occurrence lies in the records' window, each as HOST-02's route answers one (hostedEvents.ts HostedEventRow). Required — an empty list says there are none. */
+  readonly hosts: readonly HostedEventRow[];
   /** buildRoutineBudgetLines over [from, to] — the routines' lines as they stand today. */
   readonly lines: readonly BudgetLine[];
   /** PASTE-03 (Alex, 2026-11-28): buildRoutineOpenLines over [from, to] — the occurrences of the lines that name their account and NO amount (openLines.ts). They hold no cents: a row on one prints BUDGET blank. Required — an empty list says there are none. */
@@ -634,6 +638,21 @@ export const ONE_TIME_WORDS = 'one-time';
 export const RECURRING_WORDS = 'recurring';
 export type RecurringWord = typeof ONE_TIME_WORDS | typeof RECURRING_WORDS;
 
+/**
+ * HOST-03 (Alex, 2026-12-18): A ROW'S HOSTED EVENT — the event at the row's own address (hostedEvents.ts): its mode, how many may come, the instant
+ * to answer by, and the host's invite; null where the event says none. The instant is carried twice: as ISO text, and on the row's own clock — its
+ * routine's zone (lib/time.ts instantToZoned) — the day and the clock RSVP BY prints and its box opens with. Wire-shaped: strings, numbers and nulls.
+ */
+export interface LedgerHost {
+  readonly mode: HostMode;
+  readonly spots: number | null;
+  /** The instant to answer by, ISO text; null: none. */
+  readonly rsvpBy: string | null;
+  /** That same instant on the row's own clock — 'YYYY-MM-DD' and 'HH:MM' in its routine's zone; null with no rsvpBy. */
+  readonly rsvpByAt: { readonly date: string; readonly time: string } | null;
+  readonly invite: string | null;
+}
+
 export interface LedgerRow {
   /** The record's id. */
   readonly id: string;
@@ -665,6 +684,8 @@ export interface LedgerRow {
   readonly bookedViaTag: string | null;
   /** PLANWHY-01 (Alex, 2026-12-04): WHY — why the place was picked: the matched line's vendor row's why, at that row's own grain, as its vendor is read — the record's plan's; null with no line, no vendor, or none said. */
   readonly why: string | null;
+  /** HOST-03 (Alex, 2026-12-18): the hosted event at this row's own address (kind, id, instant) — what HOST · SPOTS · RSVP BY · INVITE print; null: the row hosts none. */
+  readonly host: LedgerHost | null;
   /** The card's bold name (stopName). LEDGER-04 (Alex, 2026-10-20): printed under SUB ACCOUNT NAME — the stop's name IS the sub-account's (numbered later, SUBACCT-01). The field keeps its name; the route's payload is unchanged. */
   readonly description: string;
   readonly rating: number | null;
@@ -763,6 +784,8 @@ export interface LedgerPlanRow {
   readonly bookedViaTag: string | null;
   /** PLANWHY-01 (Alex, 2026-12-04): WHY — why the place was picked: that vendor row's why, at the plan's one grain as its vendor is; null with no vendor, or none said. */
   readonly why: string | null;
+  /** HOST-03 (Alex, 2026-12-18): the hosted event at this row's own address (kind, id, instant) — what HOST · SPOTS · RSVP BY · INVITE print; null: the row hosts none. */
+  readonly host: LedgerHost | null;
   /** The card's bold name (stopName) — printed under SUB ACCOUNT NAME, as a recorded row's. */
   readonly description: string;
   readonly rating: null;
@@ -1057,6 +1080,22 @@ export function ledgerOf(input: LedgerInput): Ledger {
     const k = linkKeyOf(l.kind, l.targetId, l.instant);
     linksByKey.set(k, [...(linksByKey.get(k) ?? []), l]);
   }
+  // HOST-03 (Alex, 2026-12-18): THE HOSTED EVENTS BY THE LINKS' OWN KEY — linkKeyOf(kind, target_id, occurrence_at): an event's address is its row's, the same
+  // three strings. Two events at one key are the database's error — its two unique indexes hold one — thrown by name, never read as the first. Each row's
+  // `host` is the event at its own address (hostOf, below). An event the read returns whose address no row of the sheet holds is NOT drawn and NOT counted
+  // in this step, and nothing is thrown for it — the step after this one rules it.
+  const hostsByKey = new Map<string, HostedEventRow>();
+  for (const h of input.hosts) {
+    const k = linkKeyOf(h.kind, h.target_id, h.occurrence_at);
+    if (hostsByKey.has(k)) throw new Error(`ledger: two hosted events stand at ${k} — the table's unique indexes hold one`);
+    hostsByKey.set(k, h);
+  }
+  /** A row's hosted event — the one at its own address, its RSVP BY worked out on the row's own clock (`zone`, its routine's); null: it hosts none. */
+  const hostOf = (kind: string, id: string, instant: string, zone: string): LedgerHost | null => {
+    const h = hostsByKey.get(linkKeyOf(kind, id, instant));
+    if (h === undefined) return null;
+    return { mode: h.mode, spots: h.spots, rsvpBy: h.rsvp_by, rsvpByAt: h.rsvp_by === null ? null : instantToZoned(new Date(h.rsvp_by), zone), invite: h.invite };
+  };
   const names = new Map(input.accounts.map((a) => [`${a.entityId}:${a.code}`, a.name]));
   // TIMESHEET-04b (Alex, 2026-11-27): the two things a row prints beside its vendor, both read off the plan-vendor rows handed in — no
   // query added. A vendor's TAG by the vendor's id. A row's PLANNED ITEMS by its plan and its grain — '' for every occurrence, else the
@@ -1310,6 +1349,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       ...bookedViaOf(line === null ? null : viaOf(line.vendor, planKeyOf(addressKindOf(line, key), line.address.id), line.address.instant, key)),
       // PLANWHY-01 (2026-12-04): and its plan's why — the matched line's vendor row's, at that row's grain, as its vendor is read; null with no line, no vendor, or none said.
       why: line === null ? null : whyOf(line.vendor, planKeyOf(addressKindOf(line, key), line.address.id), line.address.instant, key),
+      host: hostOf(address.kind, address.id, address.instant, r.zone), // HOST-03 (2026-12-18): the hosted event at the record's own address, its RSVP BY on its routine's clock; null: it hosts none
       description: line !== null ? stopName({ line: line.line, label: line.label }) : stopName({ line: r.activity, label: r.routineName }),
       rating: r.record.rating,
       note: r.record.note,
@@ -1417,6 +1457,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
         instagramTag: tagOf(l, key),
         ...bookedViaOf(viaOf(l.vendor, planKeyOf(kind, id), instant, key)), // VIA-01 (2026-11-30): and its booked via, at that grain — its name and its own tag
         why: whyOf(l.vendor, planKeyOf(kind, id), instant, key), // PLANWHY-01 (2026-12-04): and its why, at that grain
+        host: hostOf(kind, id, instant, routine.timezone), // HOST-03 (2026-12-18): the hosted event at this occurrence's own address — on a repeating plan, this day's alone; its RSVP BY on the routine's clock
         description: stopName({ line: l.line, label: l.label }),
         rating: null,
         note: null,
@@ -1628,12 +1669,12 @@ export const CELL_WORDS: Readonly<Record<CellWordsKey, (row: LedgerSheetRow) => 
 // ── LEDGER-04 (Alex, 2026-10-20): THE COLUMNS — FILTERS THE SHEET'S WAY, AND SORT ──
 
 /** The twenty-three columns by key, in the head's order — LEDGER_HEAD_WORDS[i] is LEDGER_COLUMNS[i]'s word (headWordOf). TIME-03 (2026-10-26): plannedMinutes and loggedMinutes after stars, nothing reordered; sixteen until then. TIMESHEET-01 (2026-11-24): start and end after date, went after vendor — each beside the fact it extends, nothing else moved; eighteen until then. TIMESHEET-04b (2026-11-27): instagramTag after vendor, notes after description — each beside the fact it extends, nothing else moved; twenty-one until then. COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own order — region after city, location after country, then accountName · book · subAccountName · description (the account's levels, and the items), account before budget, notes last. NO KEY IS RENAMED: each prints under the sheet's word for it (LEDGER_HEAD_WORDS). Twenty-three, in the app's order, until then. */
-export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'account', 'budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual', 'variance', 'match', 'underOver', 'notes', 'what'] as const; // RECWHAT-01 (Alex, 2026-12-05): THIRTY-FOUR — WHAT after NOTES, the last: what got done at the stop, in his own words, the record's as NOTES is. PLANWHY-01 (Alex, 2026-12-04): THIRTY-THREE — WHY after BOOKED VIA INSTAGRAM TAG: why the place was picked, one line, the plan's vendor row's. VIA-01 (Alex, 2026-11-30): THIRTY-TWO — BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG: who was paid when it is not the vendor, and its own tag. SHEET-03 (Alex, 2026-11-29): THIRTY — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET. SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
+export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'host', 'spots', 'rsvpBy', 'invite', 'went', 'stars', 'account', 'budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual', 'variance', 'match', 'underOver', 'notes', 'what'] as const; // HOST-03 (Alex, 2026-12-18): THIRTY-EIGHT — HOST · SPOTS · RSVP BY · INVITE after WHY: the row's hosted event, set and cleared from its row. RECWHAT-01 (Alex, 2026-12-05): THIRTY-FOUR — WHAT after NOTES, the last: what got done at the stop, in his own words, the record's as NOTES is. PLANWHY-01 (Alex, 2026-12-04): THIRTY-THREE — WHY after BOOKED VIA INSTAGRAM TAG: why the place was picked, one line, the plan's vendor row's. VIA-01 (Alex, 2026-11-30): THIRTY-TWO — BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG: who was paid when it is not the vendor, and its own tag. SHEET-03 (Alex, 2026-11-29): THIRTY — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET. SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
 export type LedgerColumn = (typeof LEDGER_COLUMNS)[number];
 /** A VALUE column filters by a checklist of its cell words; a MONEY column by a min and a max; a TEXT column by a contains-text. TIME-03: the two minutes columns are VALUE columns — whole minutes as words, sorted as numbers. TIMESHEET-01: START, END and WENT are VALUE columns — START and END sorted by the clock. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG is a VALUE column (a checklist of the tags present); NOTES a TEXT column beside DESCRIPTION (one TEXT column until then). COALEVELS-01 (2026-11-27): REGION and LOCATION are VALUE columns — region after city, location after country. */
-export const VALUE_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'went', 'stars', 'coversFrom', 'coversTo', 'days', 'underOver'] as const; // VIA-01 (2026-11-30): BOOKED VIA and its tag are VALUE columns, as VENDOR and INSTAGRAM TAG are — a checklist of the names and tags present · SHEET-03 (2026-11-29): COVERS FROM and COVERS TO (days) and DAYS (sorted as numbers) are VALUE columns, in the head's order · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY are VALUE columns — a checklist of their cell words; the two minutes columns are gone
+export const VALUE_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'host', 'spots', 'rsvpBy', 'went', 'stars', 'coversFrom', 'coversTo', 'days', 'underOver'] as const; // HOST-03 (2026-12-18): HOST, SPOTS and RSVP BY are VALUE columns — a checklist of the modes, the numbers and the days and clocks present; twenty-eight · VIA-01 (2026-11-30): BOOKED VIA and its tag are VALUE columns, as VENDOR and INSTAGRAM TAG are — a checklist of the names and tags present · SHEET-03 (2026-11-29): COVERS FROM and COVERS TO (days) and DAYS (sorted as numbers) are VALUE columns, in the head's order · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY are VALUE columns — a checklist of their cell words; the two minutes columns are gone
 export const MONEY_COLUMNS = ['budget', 'dailyCost', 'actual', 'variance', 'match'] as const; // SHEET-03 (2026-11-29): DAILY COST — a min and a max, after BUDGET as its head
-export const TEXT_COLUMNS = ['description', 'why', 'notes', 'what'] as const; // RECWHAT-01 (2026-12-05): WHAT is a TEXT column — NOTES' contains-text — after it · PLANWHY-01 (2026-12-04): WHY is a TEXT column — NOTES' contains-text — in the head's order
+export const TEXT_COLUMNS = ['description', 'why', 'invite', 'notes', 'what'] as const; // HOST-03 (2026-12-18): INVITE is a TEXT column — WHY's contains-text — after it; five · RECWHAT-01 (2026-12-05): WHAT is a TEXT column — NOTES' contains-text — after it · PLANWHY-01 (2026-12-04): WHY is a TEXT column — NOTES' contains-text — in the head's order
 export type ValueColumn = (typeof VALUE_COLUMNS)[number];
 export type MoneyColumn = (typeof MONEY_COLUMNS)[number];
 export type TextColumn = (typeof TEXT_COLUMNS)[number];
@@ -1642,6 +1683,8 @@ export const columnKind = (column: LedgerColumn): ColumnKind =>
   ((MONEY_COLUMNS as readonly string[]).includes(column) ? 'money' : (TEXT_COLUMNS as readonly string[]).includes(column) ? 'text' : 'value');
 export const headWordOf = (column: LedgerColumn): string => LEDGER_HEAD_WORDS[LEDGER_COLUMNS.indexOf(column)];
 
+/** HOST-03 (2026-12-18): RSVP BY as it is said — the day and the clock to answer by, on the row's own clock ('YYYY-MM-DD HH:MM'); null with no event, or one that says none. Its cell and its CSV field both read it. */
+export const rsvpByWords = (host: LedgerHost | null): string | null => (host === null || host.rsvpByAt === null ? null : `${host.rsvpByAt.date} ${host.rsvpByAt.time}`);
 /** A column's cell as the table prints it — the one key a VALUE filter matches and a checklist lists, so a filter matches what is seen; "—" (BLANK) for a blank cell. */
 export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
   switch (column) {
@@ -1665,6 +1708,11 @@ export function cellWordsOf(row: LedgerSheetRow, column: LedgerColumn): string {
     case 'bookedVia': return vendorCellWords(row.bookedVia); // VIA-01 (2026-11-30): as VENDOR's — "—" booked direct
     case 'bookedViaTag': return tagCellWords(row.bookedViaTag); // VIA-01: as INSTAGRAM TAG's — the tag with its @, "—" for none
     case 'why': return noteCellWords(row.why); // PLANWHY-01 (2026-12-04): as NOTES' — the line, "—" for none
+    // HOST-03 (2026-12-18): the row's hosted event — HOST the mode's word, SPOTS the number, RSVP BY the day and the clock on the row's own clock, INVITE the line as NOTES'; "—" for none in each.
+    case 'host': return row.host === null ? BLANK : HOST_WORDS[row.host.mode];
+    case 'spots': return row.host === null || row.host.spots === null ? BLANK : String(row.host.spots);
+    case 'rsvpBy': return rsvpByWords(row.host) ?? BLANK;
+    case 'invite': return noteCellWords(row.host === null ? null : row.host.invite);
     case 'went': return wentCellWords(row);
     case 'stars': return starsCellWords(row.rating);
     case 'budget': return budgetCellWords(row.cents);
@@ -1689,6 +1737,7 @@ export function cellTextOf(row: LedgerSheetRow, column: TextColumn): string | nu
   switch (column) {
     case 'description': return descriptionOf(row);
     case 'why': return row.why; // PLANWHY-01 (2026-12-04): the row's why — what its contains-text reads; null is a blank cell
+    case 'invite': return row.host === null ? null : row.host.invite; // HOST-03 (2026-12-18): the event's invite — what its contains-text reads; null is a blank cell
     case 'notes': return row.notes;
     case 'what': return row.what; // RECWHAT-01 (2026-12-05): the record's what — what its contains-text reads; null is a blank cell
   }
@@ -1715,6 +1764,7 @@ export const NO_COLUMN_FILTERS: ColumnFilters = Object.freeze({
   subAccountName: NO_VALUE_FILTER, vendor: NO_VALUE_FILTER, instagramTag: NO_VALUE_FILTER, bookedVia: NO_VALUE_FILTER, bookedViaTag: NO_VALUE_FILTER, went: NO_VALUE_FILTER, stars: NO_VALUE_FILTER, underOver: NO_VALUE_FILTER,
   budget: NO_MONEY_FILTER, actual: NO_MONEY_FILTER, variance: NO_MONEY_FILTER, match: NO_MONEY_FILTER, dailyCost: NO_MONEY_FILTER,
   coversFrom: NO_VALUE_FILTER, coversTo: NO_VALUE_FILTER, days: NO_VALUE_FILTER, // SHEET-03 (2026-11-29)
+  host: NO_VALUE_FILTER, spots: NO_VALUE_FILTER, rsvpBy: NO_VALUE_FILTER, invite: NO_TEXT_FILTER, // HOST-03 (2026-12-18): the four, by kind — HOST, SPOTS and RSVP BY a checklist, INVITE a contains-text
   description: NO_TEXT_FILTER, why: NO_TEXT_FILTER, notes: NO_TEXT_FILTER, what: NO_TEXT_FILTER, // RECWHAT-01 (2026-12-05): WHAT's contains-text, NOTES' own · PLANWHY-01 (2026-12-04): WHY's contains-text
 });
 /** Whether a column's filter narrows anything — the mark on its header. */
@@ -1758,6 +1808,11 @@ export function sortKeyOf(row: LedgerSheetRow, column: LedgerColumn): SortKey {
     case 'bookedVia': return text(row.bookedVia); // VIA-01 (2026-11-30): as VENDOR's and INSTAGRAM TAG's
     case 'bookedViaTag': return text(row.bookedViaTag);
     case 'why': return text(row.why); // PLANWHY-01 (2026-12-04): as NOTES' — by its text
+    // HOST-03 (2026-12-18): HOST by its place in HOST_MODES — the order a host is offered them; SPOTS by the number; RSVP BY by its ISO instant; INVITE by its text. A blank is last, as every column's.
+    case 'host': return num(row.host === null ? null : HOST_MODES.indexOf(row.host.mode));
+    case 'spots': return num(row.host === null ? null : row.host.spots);
+    case 'rsvpBy': return text(row.host === null ? null : row.host.rsvpBy);
+    case 'invite': return text(row.host === null ? null : row.host.invite);
     case 'went': return text(wentOf(row));
     case 'stars': return num(row.rating);
     case 'budget': case 'actual': case 'variance': case 'match': case 'dailyCost': return num(cellCentsOf(row, column));
@@ -1912,7 +1967,7 @@ export const LEDGER_TITLE_WORDS = 'Time sheet';
  * COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own words and order — REGION after CITY, LOCATION after COUNTRY; CATEGORY, ENTITY, TYPE and ITEMS where ACCOUNT NAME, BOOK, SUB ACCOUNT NAME and DESCRIPTION stood; COA (was ACCOUNT) before BUDGET; NOTES last.
  * SHEET-02 (Alex, 2026-11-29 — "it should be start date, start time, end date, end time"; "not sure that mins logged, mins planned is honestly needed"): TWENTY-SIX — DATE, START and END are START DATE, START TIME and END TIME, END DATE between them; RECURRING · FREQUENCY after LOCATION; PLANNED MIN · LOGGED MIN gone.
  */
-export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY', 'WENT', 'STARS', 'COA', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES', 'WHAT'] as const; // RECWHAT-01 (2026-12-05): WHAT after NOTES, the last · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG · VIA-01 (2026-11-30): BOOKED VIA · BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET
+export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY', ...HOST_HEADS, 'WENT', 'STARS', 'COA', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES', 'WHAT'] as const; // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE after WHY — hostedEvents.ts HOST_HEADS, spread here and never retyped · RECWHAT-01 (2026-12-05): WHAT after NOTES, the last · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG · VIA-01 (2026-11-30): BOOKED VIA · BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET
 /** The money columns — right-aligned in the table. */
 export const MONEY_HEAD_WORDS = ['BUDGET', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH'] as const; // SHEET-03 (2026-11-29): DAILY COST, a money column
 export const PERIOD_WORDS: Readonly<Record<PeriodKind, string>> = { month: 'Month', week: 'Week', day: 'Day', all: 'All' };
@@ -2097,6 +2152,11 @@ export const LEDGER_CSV: Readonly<Record<LedgerColumn, (row: LedgerSheetRow) => 
   bookedViaTag: (row) => row.bookedViaTag === null ? '' : instagramTagWords(row.bookedViaTag),
   // PLANWHY-01 (2026-12-04): WHY, as NOTES — the line bare; a null is an EMPTY field.
   why: (row) => row.why ?? '',
+  // HOST-03 (2026-12-18): the row's hosted event — HOST the mode's word, SPOTS the number, RSVP BY the cell's own words (the day and the clock, on the row's own clock), INVITE the line bare; a null is an EMPTY field.
+  host: (row) => row.host === null ? '' : HOST_WORDS[row.host.mode],
+  spots: (row) => row.host === null || row.host.spots === null ? '' : String(row.host.spots),
+  rsvpBy: (row) => rsvpByWords(row.host) ?? '',
+  invite: (row) => row.host === null || row.host.invite === null ? '' : row.host.invite,
   went: (row) => wentOf(row) ?? '',
   stars: (row) => row.rating === null ? '' : String(row.rating),
   budget: (row) => csvMoney(row.cents),
@@ -2908,9 +2968,13 @@ export const postingDateWords = (date: string | null): string => (date === null 
 // (DAY, PLANNED MIN, COA, VARIANCE, UNDER / OVER, and MATCH — its "link") opens as its box on EVERY row. A cell whose save would be refused
 // whatever is typed says why on its line as it opens, and Enter is refused in those words — a box never opens to fail silently.
 /** The columns he types, in the sheet's order — every column but the six worked out; a cell of one opens as its box on every row. EDIT-02 (2026-11-28): DATE, CITY, REGION, COUNTRY and ENTITY joined (fourteen until then). SHEET-02 (2026-11-29): LOGGED MIN left with its column — eighteen; END DATE, RECURRING and FREQUENCY are worked out until they open. */
-export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes', 'what'] as const satisfies readonly LedgerColumn[]; // RECWHAT-01 (Alex, 2026-12-05): WHAT, typed as NOTES is, after it — twenty-seven, so Tab walks from NOTES into it · PLANWHY-01 (2026-12-04): WHY, typed as ITEMS is, after BOOKED VIA INSTAGRAM TAG — twenty-six · VIA-01 (2026-11-30): BOOKED VIA and its tag, typed as VENDOR and INSTAGRAM TAG are, after them · // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — typed on a one-off, one box holding both
+export const TYPED_COLUMNS = ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'host', 'spots', 'rsvpBy', 'invite', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes', 'what'] as const satisfies readonly LedgerColumn[]; // HOST-03 (Alex, 2026-12-18): HOST · SPOTS · RSVP BY · INVITE, typed after WHY — thirty-one; the four open ONE box (HOST_COLUMNS, below) · RECWHAT-01 (Alex, 2026-12-05): WHAT, typed as NOTES is, after it — twenty-seven, so Tab walks from NOTES into it · PLANWHY-01 (2026-12-04): WHY, typed as ITEMS is, after BOOKED VIA INSTAGRAM TAG — twenty-six · VIA-01 (2026-11-30): BOOKED VIA and its tag, typed as VENDOR and INSTAGRAM TAG are, after them · // SHEET-03 (2026-11-29): COVERS FROM and COVERS TO — typed on a one-off, one box holding both
 export type TypedColumn = (typeof TYPED_COLUMNS)[number];
 export const isTypedColumn = (column: LedgerColumn): column is TypedColumn => (TYPED_COLUMNS as readonly LedgerColumn[]).includes(column);
+/** HOST-03 (Alex, 2026-12-18): the four columns of a row's hosted event — ONE box holds the four (ledger/HostBox.tsx), opened from any of them and left as one. */
+export const HOST_COLUMNS = ['host', 'spots', 'rsvpBy', 'invite'] as const satisfies readonly TypedColumn[];
+export type HostColumn = (typeof HOST_COLUMNS)[number];
+export const isHostColumn = (column: LedgerColumn): column is HostColumn => (HOST_COLUMNS as readonly LedgerColumn[]).includes(column);
 /** Why each column that never opens never does — said on hover, in its cell's title. EDIT-02 (2026-11-28): the six worked out alone (eleven until then). SHEET-02 (2026-11-29): PLANNED MIN gone; END DATE, RECURRING and FREQUENCY worked out — eight; PART 2: END DATE typed on a one-off — seven; PART 3: RECURRING and FREQUENCY typed on a one-off — five. */
 export const NEVER_OPENS_WORDS: Readonly<Record<Exclude<LedgerColumn, TypedColumn>, string>> = {
   day: `worked out from ${headWordOf('date')}`,
@@ -2949,6 +3013,10 @@ export const itemsOnLine = (row: LedgerSheetRow, editing: LedgerEditingPlan): bo
 export function cellOpens(column: TypedColumn, row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): CellOpen {
   if (isRecordCell(column, recording)) return { refusal: recording.takes ? null : row.id === null && row.allDay ? CHARGE_TAKES_NO_RECORD_WORDS : recording.words };
   if (!editing.plan) return { refusal: editing.words };
+  // HOST-03 (Alex, 2026-12-18): HOST · SPOTS · RSVP BY · INVITE — a charge (a planned row that is all day) hosts no event, and only a Personal row is hosted: each refused by
+  // name. Else the cell opens, on a one-off and on a day of a repeating plan alike — an event is ONE occurrence's, this row's. No clock is read here: a stop that has
+  // started is refused when it is saved, by the rule (hostCellWrite — hostedEvents.ts hostInput).
+  if (isHostColumn(column)) return { refusal: row.id === null && row.allDay ? HOST_CHARGE_WORDS : row.book !== BOOK_WORDS.personal ? hostPersonalWords(BOOK_WORDS.personal) : null };
   if (column === 'date') return { refusal: editing.once ? null : REPEATING_DATE_WORDS(editing.routineName) };
   if (column === 'instagramTag') return { refusal: editing.vendor === null ? TAG_NEEDS_VENDOR_WORDS : null };
   // VIA-01 (Alex, 2026-11-30): BOOKED VIA sits beside the row's vendor — none there, refused; on a day of a repeating plan whose vendor is its every-day row,
@@ -2964,7 +3032,8 @@ export function cellOpens(column: TypedColumn, row: LedgerSheetRow, recording: L
 }
 /** The next cell to the right on the row — where Tab goes after its save (every typed cell opens); null after the last. */
 export const nextOpeningColumn = (column: TypedColumn): TypedColumn | null => {
-  const at = TYPED_COLUMNS.indexOf(column);
+  // HOST-03 (2026-12-18): the four of a hosted event are ONE box, left as one — from any of them, the typed column after INVITE, the last of the four.
+  const at = TYPED_COLUMNS.indexOf(isHostColumn(column) ? 'invite' : column);
   return at === TYPED_COLUMNS.length - 1 ? null : TYPED_COLUMNS[at + 1];
 };
 /** The text a typed cell's box opens with — the cell's value as typed: BUDGET and ACTUAL in dollars, START and END as HH:MM, STARS 1 to 5 (SHEET-02, 2026-11-29: LOGGED MIN, whole minutes, until it left the sheet), the tag with its @; '' for a blank (a charge's START is none). EDIT-02 (2026-11-28): DATE the row's day; CITY · REGION · COUNTRY the row's part of its trip's place; ENTITY the row's book — its plan's (the box's value is the book's id), none on a row with no plan. */
@@ -2989,6 +3058,7 @@ export function boxTextOf(row: LedgerSheetRow, column: TypedColumn, editing: Led
     case 'bookedVia': return row.bookedVia ?? ''; // VIA-01 (2026-11-30): as VENDOR's — the name, '' for none
     case 'bookedViaTag': return row.bookedViaTag === null ? '' : instagramTagWords(row.bookedViaTag);
     case 'why': return row.why ?? ''; // PLANWHY-01 (2026-12-04): the row's why, '' for none
+    case 'host': case 'spots': case 'rsvpBy': case 'invite': return hostPickText(hostPickOfRow(row)); // HOST-03 (2026-12-18): the row's event as the box's ONE text — the same text from any of the four
     case 'went': return row.id === null ? '' : row.outcome === 'skipped' ? SKIPPED_WORD : WENT_WORD;
     case 'stars': return row.rating === null ? '' : String(row.rating);
     case 'budget': return csvMoney(row.cents);
@@ -3042,6 +3112,8 @@ export function cellReachWords(column: TypedColumn, editing: LedgerEditing, day:
 }
 /** EDIT-02 (2026-11-28): a charge's record cells, refused — a charge on its date takes no record; it needs a clock first. */
 export const CHARGE_TAKES_NO_RECORD_WORDS = `a charge takes no record — give it a ${headWordOf('start')} first`; // SHEET-02 (2026-11-29): the column read by its own head word — START TIME; 'give it a START first', typed, until then
+/** HOST-03 (Alex, 2026-12-18): HOST · SPOTS · RSVP BY · INVITE on a charge, refused — a charge on its date hosts no event; it needs a clock first (CHARGE_TAKES_NO_RECORD_WORDS' form). */
+export const HOST_CHARGE_WORDS = `a charge hosts no event — give it a ${headWordOf('start')} first`;
 /** EDIT-02 (2026-11-28): DATE on a day of a repeating plan, refused — the plan's days are its cadence, changed on Expenses. */
 export const REPEATING_DATE_WORDS = (name: string): string => `a day of the plan "${name}" — its days are how it repeats; that is changed on Expenses`;
 /** ROW-01 (Alex, 2026-11-29): a day of a repeating plan's own cells, its ENTITY, and ITEMS on its every-day vendor — refused before a save (its ✕ too, until PART 3 asked to remove the day). EDIT-02's REPEATING_REACH_WORDS stood here — "every row of the plan … every day it repeats, past days too", what those cells reached until then. */
@@ -3834,7 +3906,8 @@ export function totalBudgetOf(shown: readonly LedgerSheetRow[], bookings: readon
 //   PLANWHY-01 (Alex, 2026-12-04 — his answer in the session: one line, cut at 16rem): FIVE cells are cut now — WHY, the fifth, after the vendor's, at
 // 16rem with an ellipsis, said whole in its title as the four are; every body cell is still ONE line. Forty-six classes; forty-four until then.
 //   RECWHAT-01 (Alex, 2026-12-05): SIX cells are cut now — WHAT, the sixth and the last, cut as NOTES is (14rem, an ellipsis) and said whole in its title. Forty-eight classes; forty-six until then.
-export const LEDGER_TABLE_CLASS = 'min-w-[96rem] [&_th]:whitespace-normal [&_th]:px-1.5 [&_th]:py-1 [&_th]:align-bottom [&_td]:px-1.5 [&_td[data-ledger-cell]]:py-0.5 [&_td[data-ledger-cell]]:align-middle [&_td[data-ledger-cell]]:whitespace-nowrap [&_th]:border-l [&_th]:border-border [&_td]:border-l [&_td]:border-border [&_th:first-child]:border-l-0 [&_td:first-child]:border-l-0 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-bg-row [&_thead_th]:shadow-[inset_0_-1px_0_rgb(var(--ts-border))] [&_tfoot_th]:sticky [&_tfoot_th]:bottom-0 [&_tfoot_th]:bg-bg-row [&_tfoot_th]:py-0.5 [&_tfoot_th]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tfoot_td]:sticky [&_tfoot_td]:bottom-0 [&_tfoot_td]:bg-bg-row [&_tfoot_td]:py-0.5 [&_tfoot_td]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tr[data-ledger-row]:hover]:bg-bg-row [&_[data-ledger-pill]]:px-1.5 [&_[data-ledger-pill]]:py-0 [&_td[data-ledger-cell]_button]:px-1 [&_td[data-ledger-cell]_button]:py-0 [&_td[data-ledger-cell]_button]:leading-[14px] [&_td[data-ledger-cell=sub-account-name]]:max-w-[12rem] [&_td[data-ledger-cell=sub-account-name]]:truncate [&_td[data-ledger-cell=description]]:max-w-[16rem] [&_td[data-ledger-cell=description]]:truncate [&_td[data-ledger-cell=vendor]]:max-w-[11rem] [&_td[data-ledger-cell=vendor]]:truncate [&_td[data-ledger-cell=why]]:max-w-[16rem] [&_td[data-ledger-cell=why]]:truncate [&_td[data-ledger-cell=notes]]:max-w-[14rem] [&_td[data-ledger-cell=notes]]:truncate [&_td[data-ledger-cell=what]]:max-w-[14rem] [&_td[data-ledger-cell=what]]:truncate';
+//   HOST-03 (Alex, 2026-12-18): SEVEN cells are cut now — INVITE, the seventh, after WHY's and cut as WHY is (16rem, an ellipsis), said whole in its title. Fifty classes; forty-eight until then.
+export const LEDGER_TABLE_CLASS = 'min-w-[96rem] [&_th]:whitespace-normal [&_th]:px-1.5 [&_th]:py-1 [&_th]:align-bottom [&_td]:px-1.5 [&_td[data-ledger-cell]]:py-0.5 [&_td[data-ledger-cell]]:align-middle [&_td[data-ledger-cell]]:whitespace-nowrap [&_th]:border-l [&_th]:border-border [&_td]:border-l [&_td]:border-border [&_th:first-child]:border-l-0 [&_td:first-child]:border-l-0 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-bg-row [&_thead_th]:shadow-[inset_0_-1px_0_rgb(var(--ts-border))] [&_tfoot_th]:sticky [&_tfoot_th]:bottom-0 [&_tfoot_th]:bg-bg-row [&_tfoot_th]:py-0.5 [&_tfoot_th]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tfoot_td]:sticky [&_tfoot_td]:bottom-0 [&_tfoot_td]:bg-bg-row [&_tfoot_td]:py-0.5 [&_tfoot_td]:shadow-[inset_0_1px_0_rgb(var(--ts-border))] [&_tr[data-ledger-row]:hover]:bg-bg-row [&_[data-ledger-pill]]:px-1.5 [&_[data-ledger-pill]]:py-0 [&_td[data-ledger-cell]_button]:px-1 [&_td[data-ledger-cell]_button]:py-0 [&_td[data-ledger-cell]_button]:leading-[14px] [&_td[data-ledger-cell=sub-account-name]]:max-w-[12rem] [&_td[data-ledger-cell=sub-account-name]]:truncate [&_td[data-ledger-cell=description]]:max-w-[16rem] [&_td[data-ledger-cell=description]]:truncate [&_td[data-ledger-cell=vendor]]:max-w-[11rem] [&_td[data-ledger-cell=vendor]]:truncate [&_td[data-ledger-cell=why]]:max-w-[16rem] [&_td[data-ledger-cell=why]]:truncate [&_td[data-ledger-cell=invite]]:max-w-[16rem] [&_td[data-ledger-cell=invite]]:truncate [&_td[data-ledger-cell=notes]]:max-w-[14rem] [&_td[data-ledger-cell=notes]]:truncate [&_td[data-ledger-cell=what]]:max-w-[14rem] [&_td[data-ledger-cell=what]]:truncate';
 
 // ── SPLIT-02 (Alex, 2026-12-08): THE SPLIT BOX — ONE CHARGE SHARED ACROSS THE DAY’S ROWS ──────────────────────
 //
@@ -3923,3 +3996,116 @@ export const SPLIT_HELD_WORDS = 'saved';
 export const splitHeldText = (cents: number): string => csvMoney(cents);
 /** Under the box’s rows: the shares the charge holds on rows of other days — their cents summed, and how many. */
 export const splitHeldElsewhereWords = (cents: number, rows: number): string => `${formatCents(cents)} already split on ${rows} row${rows === 1 ? '' : 's'} of other days`;
+
+// ── HOST-03 (Alex, 2026-12-18): A ROW'S HOSTED EVENT — THE PICK, AND THE WRITE'S RULE ────────────────────────
+//
+// HOST · SPOTS · RSVP BY · INVITE open ONE box (ledger/HostBox.tsx) that holds the row's event whole. Its value is ONE text — the pick: the
+// mode, SPOTS as typed, the day and the clock to answer by on the row's own clock, and the invite — as COVERS' box holds its two days in one
+// text (coversPickText, coversPickOf). A save sends the whole event at once: the pick becomes the body HOST-02's route reads, and THE ONE RULE
+// (hostedEvents.ts hostInput) reads that body before anything is sent. A pick of no mode on a row that holds an event is a clear, asked
+// first by the frame (LedgerSection.tsx). This block is pure — no React, no request, no clock: every instant is an argument. It stands at
+// the END of this file, as SPLIT-02's does.
+
+/** The box's pick: the mode ('' — nothing hosted), SPOTS as typed, RSVP BY as 'YYYY-MM-DDTHH:MM' on the row's own clock ('' for none), and the invite as typed. */
+export interface HostPick {
+  readonly mode: '' | HostMode;
+  readonly spots: string;
+  readonly rsvpBy: string;
+  readonly invite: string;
+}
+/** Nothing hosted: all four ''. */
+export const NO_HOST_PICK: HostPick = { mode: '', spots: '', rsvpBy: '', invite: '' };
+/** The pick as the box's ONE text — JSON of the four in this fixed order, so the same pick is always the same text. */
+export const hostPickText = (pick: HostPick): string => JSON.stringify({ mode: pick.mode, spots: pick.spots, rsvpBy: pick.rsvpBy, invite: pick.invite });
+const isPickMode = (mode: unknown): mode is '' | HostMode => mode === '' || (HOST_MODES as readonly unknown[]).includes(mode);
+/**
+ * The box's text read back to its pick; null for a text the box does not write — a text that is not JSON, and any text but one hostPickText
+ * gives, byte for byte: the four keys in their order, each a string, the mode '' or one of the four. A null is never read as a pick: the box
+ * (HostBox.tsx) and the write's rule (hostCellWrite) each throw it by name, with the text.
+ */
+export function hostPickOf(text: string): HostPick | null {
+  let read: unknown;
+  try {
+    read = JSON.parse(text);
+  } catch {
+    return null; // not JSON — no text the box writes; the null is this function's answer for it, and each caller throws it by name
+  }
+  if (typeof read !== 'object' || read === null || Array.isArray(read)) return null;
+  const { mode, spots, rsvpBy, invite } = read as Record<string, unknown>;
+  if (!isPickMode(mode) || typeof spots !== 'string' || typeof rsvpBy !== 'string' || typeof invite !== 'string') return null;
+  const pick: HostPick = { mode, spots, rsvpBy, invite };
+  return hostPickText(pick) === text ? pick : null;
+}
+/** The mode picked in the box: '' — nothing hosted — gives NO_HOST_PICK; under Idea and under Open the one rule takes neither spots nor an rsvp_by (hostedEvents.ts noSpotsWords, noCutoffWords), so both are emptied and the invite is kept; RSVP and Apply keep all three. */
+export const hostPickSet = (pick: HostPick, mode: '' | HostMode): HostPick =>
+  (mode === '' ? NO_HOST_PICK : mode === 'idea' || mode === 'open' ? { mode, spots: '', rsvpBy: '', invite: pick.invite } : { mode, spots: pick.spots, rsvpBy: pick.rsvpBy, invite: pick.invite });
+/** The row's event as a pick — RSVP BY from the row's own clock (rsvpByAt) as 'YYYY-MM-DDTHH:MM'; NO_HOST_PICK on a row that hosts none. */
+export const hostPickOfRow = (row: Pick<LedgerSheetRow, 'host'>): HostPick =>
+  (row.host === null ? NO_HOST_PICK : { mode: row.host.mode, spots: row.host.spots === null ? '' : String(row.host.spots), rsvpBy: row.host.rsvpByAt === null ? '' : `${row.host.rsvpByAt.date}T${row.host.rsvpByAt.time}`, invite: row.host.invite ?? '' });
+/** A clear — asked first by the frame and never a save: the pick's mode is '' and the row holds an event. */
+export const hostClears = (row: Pick<LedgerSheetRow, 'host'>, text: string): boolean => {
+  const pick = hostPickOf(text);
+  return pick !== null && pick.mode === '' && row.host !== null;
+};
+
+/** What HOST-02's route is sent to set an event: the row's own address, the mode, and what the host set — a key left out says none. */
+export interface HostCellBody {
+  readonly kind: LedgerAddress['kind'];
+  readonly id: string;
+  readonly instant: string;
+  readonly mode: HostMode;
+  readonly spots?: number;
+  readonly rsvp_by?: string;
+  readonly invite?: string;
+}
+/** The box's text, read: the body to send — or refused in the rule's words, before anything is sent. */
+export type HostCellRead = { readonly ok: true; readonly body: HostCellBody } | { readonly ok: false; readonly words: string };
+/** RSVP BY typed in no form its box writes. */
+export const RSVP_BY_FORM_WORDS = `${headWordOf('rsvpBy')} is a day and a time`;
+/** RSVP BY as its box holds it: a day, a T, a clock. */
+const RSVP_BY_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/;
+/**
+ * THE WRITE'S RULE — the box's text → the body HOST-02's route reads, or the rule's refusal, before anything is sent. In this order:
+ *   a text that is no pick, and a pick whose mode is '' (a clear — asked first, the frame's), are the caller's error, thrown by name.
+ *   SPOTS: '' is none; digits alone are the number; anything else is refused in the rule's own words (hostedEvents.ts spotsWords).
+ *   RSVP BY: '' is none. The SAME text the row's event opened with (hostPickOfRow) sends the held instant AS IT STANDS — a value that was not
+ *   retyped is never worked out again, so its seconds and the hour a clock change repeats are kept. Any other text of the form
+ *   YYYY-MM-DDTHH:MM is that day and clock in the row's own zone (lib/time.ts zonedToInstant, the plan's zone), as ISO text; any other text
+ *   is refused (RSVP_BY_FORM_WORDS).
+ *   INVITE: as typed; left out when blank.
+ * The body is the row's own address, the mode, and each of the three that is said. Then THE ONE RULE reads it (hostedEvents.ts hostInput,
+ * with the clock handed in and the row's event's own cutoff beside it — a held cutoff that has passed is kept): refused, its message is the
+ * words. A stop that has started is refused here, by that rule — cellOpens reads no clock.
+ */
+export function hostCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, text: string, now: Date): HostCellRead {
+  const pick = hostPickOf(text);
+  if (pick === null) throw new Error(`ledger: the hosted event's box on ${row.key} holds ${JSON.stringify(text)} — no text it writes`);
+  if (pick.mode === '') throw new Error(`ledger: ${headWordOf('host')} is none on ${row.key} — a clear, asked first by the frame; no such cell saves`);
+  let spots: number | null = null;
+  if (pick.spots !== '') {
+    if (!/^\d+$/.test(pick.spots)) return { ok: false, words: spotsWords(pick.spots) };
+    spots = Number(pick.spots);
+  }
+  const held = row.host === null ? null : row.host.rsvpBy;
+  let rsvpBy: string | null = null;
+  if (pick.rsvpBy !== '') {
+    if (held !== null && pick.rsvpBy === hostPickOfRow(row).rsvpBy) rsvpBy = held;
+    else {
+      const m = RSVP_BY_RE.exec(pick.rsvpBy);
+      if (m === null || !isIsoDay(m[1]) || !TIME_RE.test(m[2])) return { ok: false, words: RSVP_BY_FORM_WORDS };
+      rsvpBy = zonedToInstant(m[1], m[2], editing.zone).toISOString();
+    }
+  }
+  const body: HostCellBody = {
+    kind: row.address.kind, id: row.address.id, instant: row.address.instant, mode: pick.mode,
+    ...(spots === null ? {} : { spots }),
+    ...(rsvpBy === null ? {} : { rsvp_by: rsvpBy }),
+    ...(pick.invite.trim() === '' ? {} : { invite: pick.invite }),
+  };
+  const read = hostInput(body, now, row.host === null ? null : { rsvpBy: held === null ? null : new Date(held) });
+  return read.ok ? { ok: true, body } : { ok: false, words: read.message };
+}
+/** The question a clear of a row's event is asked by, on the cell's line, before anything is cleared — answered by the two chips the record's own clear has (CLEAR_RECORD_WORDS, KEEP_WORDS). */
+export const CLEAR_HOST_QUESTION = "clear this row's hosted event?";
+/** The box's group — the four heads (hostedEvents.ts HOST_HEADS, joined and never retyped). */
+export const HOST_BOX_WORDS = HOST_HEADS.join(' · ');

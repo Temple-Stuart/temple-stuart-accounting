@@ -112,7 +112,7 @@ const chargeRow = (day: string): LedgerPlanRow => {
   const instant = at(day, '00:00');
   return {
     id: null, key: `line:lantern-line:${instant}`, address: { kind: 'routine_line', id: 'lantern-line', instant }, match: null, day, time: null, place: null, book: 'Personal', location: null,
-    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Lantern walk', // VIA-01 (2026-11-30): booked direct — no booked via · PLANWHY-01 (2026-12-04): the row's why — none here
+    segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' }, vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: 'Lantern walk', // VIA-01 (2026-11-30): booked direct — no booked via · PLANWHY-01 (2026-12-04): the row's why — none here // HOST-03 (2026-12-18): and its hosted event — none here
     rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null, allDay: true, went: null, // ITEMS-01 (2026-12-01): and where its ITEMS are kept — nowhere here // RECWHAT-01 (2026-12-05): and its what — none here
     endDay: day, recurring: 'one-time', frequency: null, covers: null, // SHEET-02 (2026-11-29): END DATE its day; a charge the paste writes is a one-off
   };
@@ -288,7 +288,7 @@ test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is delete
   const s = code(SECTION);
   assert.match(s, /<section className="space-y-1\.5 \[&_div:has\(>\[data-ledger-table\]\)\]:max-h-\[calc\(100vh-8rem\)\] \[&_div:has\(>\[data-ledger-table\]\)\]:overflow-y-auto" data-ledger>/, 'its own class — a plain literal, handed no period');
   assert.doesNotMatch(s, /:hidden|data-ledger-day-place/, 'no class takes a column off the screen; no place line above the table');
-  assert.equal(LEDGER_COLUMNS.length, 34); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · SHEET-03 (2026-11-29): COVERS FROM, COVERS TO, DAYS and DAILY COST in, after BUDGET — 26 until then · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then
+  assert.equal(LEDGER_COLUMNS.length, 38); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · SHEET-03 (2026-11-29): COVERS FROM, COVERS TO, DAYS and DAILY COST in, after BUDGET — 26 until then · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
 });
 
 // ── T12 · NOTHING UNDER THE TABLE (ruling 2.2) ───────────────────────────────
@@ -325,7 +325,7 @@ const planRow = (key: string, city: string, planned: number | null): LedgerPlanR
 const recordedRow = (id: string, city: string, planned: number | null, logged: number | null): LedgerRow => ({
   id, key: `routine:${id}:${MON}T06:00:00.000Z`, address: { kind: 'routine', id, instant: `${MON}T06:00:00.000Z` }, match: null, day: MON, time: '09:00',
   place: { city, region: null, country: 'Norland' }, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6200', type: null, code: 'P-6200' }, coa: { account: 'P-6200', name: 'Recreation' },
-  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Kayak', rating: null, note: null, notes: null, what: null, cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: planned, loggedMinutes: logged, // VIA-01 (2026-11-30): booked direct — no booked via // RECWHAT-01 (2026-12-05): and its what — none here
+  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: 'Kayak', rating: null, note: null, notes: null, what: null, cents: 650, budgetState: 'matched', outcome: 'done', actualCents: 690, varianceCents: 40, plannedMinutes: planned, loggedMinutes: logged, // VIA-01 (2026-11-30): booked direct — no booked via // RECWHAT-01 (2026-12-05): and its what — none here // HOST-03 (2026-12-18): and its hosted event — none here
   endDay: MON, recurring: 'one-time', frequency: null, covers: null, // SHEET-02 (2026-11-29): END DATE its day; its plan a one-off
 });
 
@@ -334,7 +334,7 @@ test('T13 the TOTAL row — SHEET-02 (2026-11-29): re-pointed to the minutes’ 
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
   assert.ok(tfoot.includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>"), 'the span worked out, never typed'); // SHEET-02 (2026-11-29): before COA — before PLANNED MIN until then
   assert.doesNotMatch(tfoot, /colSpan=\{\d/, 'no number typed for the span');
-  assert.equal(LEDGER_COLUMNS.indexOf('account'), 22); // VIA-01 (2026-11-30): BOOKED VIA and its tag before it — 19 until then · SHEET-02 (2026-11-29): indexOf('plannedMinutes') was 16 until then · PLANWHY-01 (2026-12-04): WHY before it — 21 until then
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 26); // VIA-01 (2026-11-30): BOOKED VIA and its tag before it — 19 until then · SHEET-02 (2026-11-29): indexOf('plannedMinutes') was 16 until then · PLANWHY-01 (2026-12-04): WHY before it — 21 until then // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE before it — 22 until then
   assert.deepEqual([...tfoot.matchAll(/data-ledger-total-([a-z-]+)/g)].map((m) => m[1]), ['account', 'budget', 'covers-from', 'covers-to', 'days', 'daily-cost', 'actual', 'variance', 'match', 'under-over', 'notes', 'what']); // SHEET-03 (2026-11-29): the booking's four, each an empty cell under its column, after BUDGET · SHEET-02 (2026-11-29): 'planned-minutes' and 'logged-minutes' first until then // RECWHAT-01 (2026-12-05): and a blank cell under WHAT, the row's last
   assert.doesNotMatch(tfoot, /data-ledger-total-(?:planned|logged)-minutes|minutesCellWords/, 'no minutes sum drawn'); // SHEET-02 (2026-11-29): the two sums, each minutesCellWords of its total, until then
   assert.match(tfoot, /<td className=\{cell\} data-ledger-total-account \/>/, 'COA’s cell, empty');
@@ -582,7 +582,7 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   for (const key of ['went', 'account', 'days', 'dailyCost', 'variance', 'match', 'underOver'] as const) { // SHEET-03 (2026-11-29) (PART 1): DAYS and DAILY COST joined them — worked out once saved · SHEET-02 (2026-11-29) (PART 2): END DATE has its box — the eight until then; SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY theirs — the five again
     assert.match(cellIn(row, key), new RegExp(`><span title="${rx(ROW_LATER_WORDS)}" data-ledger-expense-later="true">${rx(ROW_LATER_MARK)}</span>$`), key);
   }
-  assert.equal(countOf(row, /data-ledger-expense-later/g), 7); // SHEET-03 (2026-11-29) (PART 1): seven — DAYS and DAILY COST; five until then · SHEET-02 (2026-11-29) (PART 3): five — RECURRING's and FREQUENCY's boxes · SHEET-02 (2026-11-29) (PART 2): seven — END DATE's box · SHEET-02 (2026-11-29): eight — five until then
+  assert.equal(countOf(row, /data-ledger-expense-later/g), 11); // SHEET-03 (2026-11-29) (PART 1): seven — DAYS and DAILY COST; five until then · SHEET-02 (2026-11-29) (PART 3): five — RECURRING's and FREQUENCY's boxes · SHEET-02 (2026-11-29) (PART 2): seven — END DATE's box · SHEET-02 (2026-11-29): eight — five until then // HOST-03 (2026-12-18): eleven — HOST · SPOTS · RSVP BY · INVITE: a new row hosts nothing until it is saved; seven until then
   // LOCATION: none, then the rule file's classes in its words. ENTITY: each book by its sheet word.
   const options = (cell: string): string[][] => [...cell.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(options(cellIn(row, 'location')), [['', NO_LOCATION_WORDS], ...LOCATION_CLASSES.map((c) => [c, LOCATION_WORDS[c]])]);

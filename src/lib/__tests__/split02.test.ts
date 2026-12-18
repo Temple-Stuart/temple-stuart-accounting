@@ -55,8 +55,8 @@ function inOrder(body: string, steps: readonly string[], what: string): void {
     at = i + step.length;
   }
 }
-/** ledger.ts past its line 3,837 — SPLIT-02's block, appended there. */
-const splitBlock = (text: string): string => text.split('\n').slice(3837).join('\n');
+/** ledger.ts past its line 3,910, to its line 3,999 — SPLIT-02's block, appended there. HOST-03 (2026-12-18): the block stood past line 3,837 and to the file's end until the four columns, the row's event and what opens grew the file above it and HOST-03's own block followed it. */
+const splitBlock = (text: string): string => text.split('\n').slice(3910, 3999).join('\n'); // HOST-03 (2026-12-18): slice(3910, 3999) — slice(3837), to the file's end, until then
 
 // ── THE FIXTURE — made up ────────────────────────────────────────────────────
 
@@ -68,7 +68,7 @@ const recordedRow = (over: Partial<LedgerRow> = {}): LedgerRow => ({
   id: 'record-bakery', key: 'record:bakery:2031-06-10T08:30:00.000Z', address: { kind: 'routine_line', id: 'bakery-line', instant: '2031-06-10T08:30:00.000Z' }, match: null,
   day: DAY, time: '08:30', place: { city: 'Lowtown', region: null, country: null }, book: 'Personal', location: null,
   segments: { entity: 'P', location: null, category: '5100', type: null, code: 'P-5100' }, coa: { account: 'P-5100', name: 'Dining' },
-  vendor: 'Made Up Bakery', instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Breakfast', rating: null, note: null, notes: null, what: null,
+  vendor: 'Made Up Bakery', instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: 'Breakfast', rating: null, note: null, notes: null, what: null, // HOST-03 (2026-12-18): and its hosted event — none here
   cents: 1500, budgetState: 'matched', outcome: 'done', actualCents: 1200, varianceCents: -300, plannedMinutes: 30, loggedMinutes: null,
   endDay: DAY, recurring: ONE_TIME_WORDS, frequency: null, covers: null, ...over,
 });
@@ -77,7 +77,7 @@ const planRow = (over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: 'routine_line:lunch-line:2031-06-10T12:30:00.000Z', address: { kind: 'routine_line', id: 'lunch-line', instant: '2031-06-10T12:30:00.000Z' }, match: null,
   day: DAY, time: '12:30', place: { city: 'Lowtown', region: null, country: null }, book: 'Personal', location: null,
   segments: { entity: 'P', location: null, category: '5100', type: null, code: 'P-5100' }, coa: { account: 'P-5100', name: 'Dining' },
-  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Lunch', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null,
+  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: 'Lunch', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // HOST-03 (2026-12-18): and its hosted event — none here
   cents: 400, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 45, loggedMinutes: null,
   endDay: DAY, recurring: RECURRING_WORDS, frequency: 'daily', covers: null, allDay: false, went: PLANNED_WORD, ...over,
 });
@@ -292,11 +292,11 @@ test('P1 the picker: "split" beside "link" on a charge with an amount, only when
 
 test('P2 the mounts: the time sheet alone hands the day’s rows — the rows loaded, never the rows shown — in place, keeping its 664 lines; Bill Pay, the travel ledger and a stay’s costs hand none', () => {
   const lines = whole(SECTION).split('\n');
-  assert.equal(lineCount(SECTION), 664, '664 lines');
+  assert.equal(lineCount(SECTION), 671, '671 lines'); // HOST-03 (2026-12-18): 671 — seven lines below :379 (a hosted event's clear asked first in commit, clearCell's branch, boxIn's note); every line to :379 where it stood; 664 until then
   assert.equal(lines[283], '  const rows: readonly LedgerSheetRow[] = answer !== null && answer.read.ok ? answer.read.value.sheet : [];', ':284 the rows loaded');
   assert.equal(lines[293], '  const shown = sortRows(applyColumnFilters(rows, filters), sort);', ':294 the rows shown');
   assert.equal(lines[424], '                    <LinkPicker kind={row.address.kind} id={row.address.id} instant={row.address.instant} near={row.day} onChanged={() => setWrites((n) => n + 1)} onClose={() => setPicking(null)} splitRows={splitDayRows(rows, row.day)} />', ':425 in place');
-  assert.match(lines[211], /, type PlanCellWrite, splitDayRows, matchSplitWords, \/\/ EDIT-01 \(2026-11-28\): [^\n]* · SPLIT-02 \(2026-12-08\): the rows of a record's day, for the link list's split box · SPLIT-03 \(2026-12-08\): a MATCH that is a share says what it is a share of$/, 'the name joins the ledger.ts import’s names'); // SPLIT-03 (2026-12-08): matchSplitWords joins the same line, its clause dated after SPLIT-02's — ending at "split box" until then
+  assert.match(lines[211], /, type PlanCellWrite, splitDayRows, matchSplitWords, CLEAR_HOST_QUESTION, hostClears, isHostColumn, \/\/ EDIT-01 \(2026-11-28\): [^\n]* · SPLIT-02 \(2026-12-08\): the rows of a record's day, for the link list's split box · SPLIT-03 \(2026-12-08\): a MATCH that is a share says what it is a share of · HOST-03 \(2026-12-18\): a hosted event's four cells — which they are, when their box's text is a clear, and its question$/, 'the name joins the ledger.ts import’s names'); // SPLIT-03 (2026-12-08): matchSplitWords joins the same line, its clause dated after SPLIT-02's — ending at "split box" until then // HOST-03 (2026-12-18): three names join the same line after matchSplitWords, their clause dated after SPLIT-03's — ending at "a share of" until then
   const s = code(SECTION);
   assert.equal(count(s, 'splitDayRows('), 1);
   assert.doesNotMatch(s, /splitDayRows\(shown/, 'never the rows a filter or a sort leaves');

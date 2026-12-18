@@ -30,13 +30,13 @@
  * FIRST record — the note typed — through the record form's rule and writer, as ACTUAL writes one (ledger.ts itemsWritesRecord decides it).
  */
 import {
-  VENDORS_LOADING_WORDS, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, vendorAddedNotSetWords, vendorCellRefusal, viaCellAt, viaCellRefusal,
+  VENDORS_LOADING_WORDS, hostCellWrite, isHostColumn, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, vendorAddedNotSetWords, vendorCellRefusal, viaCellAt, viaCellRefusal,
   type LedgerEditing, type LedgerEditingPlan, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type PlanCellRead, type PlanCellWrite, type RecordDraft, type RowDelete, type TypedColumn,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, type PasteVendor } from '@/lib/operations/pasteRows';
 import type { StopRecordRow } from '@/lib/operations/stopRecord';
 import { clearStopRecord, setStopRecord, type StopBody } from '../stops/stopWrites';
-import { addVendor, clearVendor, deleteRoutine, makePlan, patchLine, patchRoutine, readVendors, removeDay, setLineMinutes, setVendor, setVendorTag, splitDay, type WriteAnswer } from './ledgerWrites';
+import { addVendor, clearHostedEvent, clearVendor, deleteRoutine, makePlan, patchLine, patchRoutine, readVendors, removeDay, setHostedEvent, setLineMinutes, setVendor, setVendorTag, splitDay, type WriteAnswer } from './ledgerWrites';
 
 /** A cell's save: accepted, or refused in words. */
 export type CellSave = { readonly ok: true } | { readonly ok: false; readonly words: string };
@@ -186,6 +186,7 @@ export function saveCell(row: LedgerSheetRow, recording: LedgerRecording, editin
     return saveRecordCell(row, recording, column, text, now);
   }
   if (!editing.plan) throw new Error(`cellSaves: ${column} of ${row.key} is the plan's, and the row has none to change`);
+  if (isHostColumn(column)) return saveHostCell(row, editing, text, now); // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE — one box, the row's hosted event saved whole
   return column === 'vendor' ? saveVendorCell(row, editing, text, vendors) : column === 'bookedVia' ? saveViaCell(row, editing, text, vendors) : savePlanCell(row, editing, column, text); // VIA-01 (2026-11-30): BOOKED VIA by its box, as VENDOR
 }
 
@@ -264,4 +265,32 @@ export async function saveTimeBox(row: LedgerSheetRow, recording: LedgerRecordin
     }
   }
   return { ok: true };
+}
+
+// ── HOST-03 (Alex, 2026-12-18): A ROW'S HOSTED EVENT, SET AND CLEARED FROM ITS ROW ──────────────────────────
+//
+// HOST · SPOTS · RSVP BY · INVITE open ONE box that holds the row's event whole (HostBox.tsx). Its text is read by the sheet's rule (ledger.ts
+// hostCellWrite — the body, or the rule's refusal before anything is sent: an event's one rule reads it there, with the clock handed in), and
+// the body goes through its writer (ledgerWrites.ts setHostedEvent). A pick of no mode on a row that holds an event is a clear, asked
+// first by the frame: the event at the row's own address, through clearHostedEvent. A refusal, what a rule throws by name, and a request that
+// never reached the route all come back as words for the line beneath. Nothing is retried, nothing rolled back, nothing stored.
+
+/** The four cells of a row's hosted event: the box's text read by the rule, then the event set whole through its writer. */
+export async function saveHostCell(row: LedgerSheetRow, editing: LedgerEditingPlan, text: string, now: Date): Promise<CellSave> {
+  try {
+    const read = hostCellWrite(row, editing, text, now);
+    if (!read.ok) return { ok: false, words: read.words };
+    return savedOf(await setHostedEvent(read.body));
+  } catch (error) {
+    return { ok: false, words: wordsOf(error) };
+  }
+}
+
+/** A clear — the event at the row's own address cleared through its writer, once the frame has asked. */
+export async function clearHostCell(row: LedgerSheetRow): Promise<CellSave> {
+  try {
+    return savedOf(await clearHostedEvent(row.address));
+  } catch (error) {
+    return { ok: false, words: wordsOf(error) };
+  }
 }

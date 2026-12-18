@@ -16,6 +16,8 @@
  *   · PATCH /api/operations/routines/[id]        removeDay      — ROW-01 (2026-11-29): a day of a repeating plan removed, or it and every day after (its remove)
  *   · POST /api/chart-of-accounts                addExpenseAccount — SHEET-03 (2026-11-29): an expense account added to a book's chart (CATEGORY's "+ add an account" — the Chart of accounts page's POST)
  *   · PATCH /api/operations/routines/[id]        splitDay       — ROW-02 (2026-11-30): a day of a repeating plan split off — this day only, or this day and every day after (its split)
+ *   · POST /api/operations/hosted-events         setHostedEvent   — HOST-03 (2026-12-18): a row's hosted event set whole (HOST-02's route)
+ *   · DELETE /api/operations/hosted-events       clearHostedEvent — HOST-03 (2026-12-18): the hosted event at one address cleared (HOST-02's route)
  *   · the record: stops/stopWrites.ts setStopRecord — the one writer of a stop's record
  *
  * PASTE-02 (Alex, 2026-11-27): the pasted rows are saved through these (src/lib/operations/pasteSave.ts runs them; ledger/PasteRows.tsx
@@ -41,7 +43,7 @@
  */
 import type { RoutineForm } from '../routines/types';
 import { readJson } from '../week/weekReads';
-import { ROUTINE_NO_ID_WORDS, VENDOR_NO_ID_WORDS, lineCountWords, type DaySplitChange, type PlanLineBody, type PlanRoutineBody, type PlanVendorAddress } from '@/lib/operations/ledger';
+import { ROUTINE_NO_ID_WORDS, VENDOR_NO_ID_WORDS, lineCountWords, type DaySplitChange, type HostCellBody, type LedgerAddress, type PlanLineBody, type PlanRoutineBody, type PlanVendorAddress } from '@/lib/operations/ledger';
 import { vendorsOf, vendorsUnreadWords, type PasteVendor } from '@/lib/operations/pasteRows';
 
 export type WriteAnswer<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly words: string };
@@ -197,6 +199,21 @@ export async function addExpenseAccount(entityId: string, section: string, name:
 /** ROW-02 (2026-11-30) (PART 2) (Alex, 2026-11-29): a day of a repeating plan split off — this day only, or this day and every day after — the routines PATCH's split, the body { split: { day, reach, change } } alone. The route makes the new routine and carries the day's rows to it, or refuses by name: the route's words; nothing of its answer is read back here. */
 export async function splitDay(routineId: string, split: { readonly day: string; readonly reach: 'day' | 'after'; readonly change: DaySplitChange | null }): Promise<WriteAnswer<null>> {
   const answer = await send('PATCH', `/api/operations/routines/${routineId}`, { split });
+  if (!answer.ok) return answer;
+  return { ok: true, value: null };
+}
+
+/** HOST-03 (Alex, 2026-12-18): a row's hosted event set whole — HOST-02's route's POST, the body as the sheet's rule built it (ledger.ts hostCellWrite: the row's own address, the mode, and each of spots, rsvp_by and invite that is said). The route reads it again by the one rule, or refuses by name: the route's words; nothing of its answer is read back here. */
+export async function setHostedEvent(body: HostCellBody): Promise<WriteAnswer<null>> {
+  const answer = await send('POST', '/api/operations/hosted-events', body);
+  if (!answer.ok) return answer;
+  return { ok: true, value: null };
+}
+
+/** HOST-03 (Alex, 2026-12-18): the hosted event at exactly one address cleared — HOST-02's route's DELETE, the address in the query, all three: kind, id and instant (an event is one occurrence's — no clear reaches every occurrence). Nothing there is the route's refusal, in its words. */
+export async function clearHostedEvent(address: LedgerAddress): Promise<WriteAnswer<null>> {
+  const query = new URLSearchParams({ kind: address.kind, id: address.id, instant: address.instant });
+  const answer = await send('DELETE', `/api/operations/hosted-events?${query.toString()}`, undefined);
   if (!answer.ok) return answer;
   return { ok: true, value: null };
 }

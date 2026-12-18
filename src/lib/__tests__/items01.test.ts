@@ -338,7 +338,7 @@ const sheetOf = (plan: RoutinePlanInput, lineItems: string | null, vendors: read
   const opened = buildRoutineOpenLines([plan], MON, THU);
   const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
   return ledgerOf({
-    from: MON, to: THU, now, records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    from: MON, to: THU, now, records: [], links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], // HOST-03 (2026-12-18): the input says its hosted events — none here
     routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, isOnceRRule(plan.scheduleRrule)]]),
     clocks: routineClocksOf([plan]), schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors, places: new Map([[plan.id, null]]),
     lineItems: new Map(plan.steps.map((s): [string, string | null] => [s.id, lineItems])),
@@ -364,8 +364,8 @@ test('P2-I1 the read: the answer’s roles read selects each active line’s id 
   const a = code(ANSWER);
   assert.equal(count(a, 'db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }),'), 1, 'the roles read: its active lines’ id and own ITEMS beside its place');
   assert.equal(count(a, 'lineItems: new Map(roles.flatMap((r) => r.steps.map((s): [string, string | null] => [s.id, s.items]))),'), 1, 'handed to the rule by line id');
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'eight reads, as before, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then
-  assert.equal(linesOf(ANSWER).length, 197, 'the file’s length — the registry cites :42 and :43'); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 10, 'nine reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then // HOST-03 (2026-12-18): ten — the caller's hosted events in the records' window joined the answer's reads (nine of its own, and ALL's one); 9 until then
+  assert.equal(linesOf(ANSWER).length, 203, 'the file’s length — the registry cites :42 and :43'); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then // HOST-03 (2026-12-18): 203 — the hosted events' read in the Promise.all and its rows handed to ledgerOf, below :43; the two lines the registry cites, :42 and :43, unmoved; 197 until then
   assert.match(linesOf(ANSWER)[41], /start_time: true, end_time: true/, ':42');
   assert.match(linesOf(ANSWER)[42], /duration_minutes: true/, ':43');
   assert.match(code(LEDGER_RULES), /readonly places: ReadonlyMap<string, string \| null>;\n\s*readonly lineItems: ReadonlyMap<string, string \| null>;\n\s*readonly accounts: readonly LedgerAccount\[\];/);
@@ -379,7 +379,7 @@ test('P2-I1 the read: the answer’s roles read selects each active line’s id 
   const answerWith = (routine: ReturnType<typeof routineRow>) => {
     const tables: Readonly<Record<string, readonly unknown[]>> = {
       entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], chart_of_accounts: [{ id: 'acct-6150', entity_id: 'P', code: '6150', name: 'Meals', account_type: 'expense', balance_type: 'D' }], chart_of_sub_accounts: [],
-      operations_routines: [routine], planned_item_vendors: [], operations_stop_records: [], planned_item_links: [],
+      operations_routines: [routine], planned_item_vendors: [], operations_stop_records: [], planned_item_links: [], operations_hosted_events: [], // HOST-03 (2026-12-18): and the caller's hosted events — the answer's ninth read; none here
     };
     const db = Object.fromEntries(Object.keys(tables).map((t) => [t, { findMany: async () => [...tables[t]], findFirst: async () => (tables[t].length === 0 ? null : tables[t][0]) }])) as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
     return taskLedgerAnswerOf(db, 'someone', { from: MON, to: WED }, AHEAD);

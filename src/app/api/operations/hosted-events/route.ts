@@ -3,7 +3,7 @@
  *
  * A row of the Time sheet happens at an occurrence, and its owner may open ONE occurrence of it to guests: a hosted
  * event (the storage: prisma/migrations/20261218120000_host_01_hosted_events). This route sets an event and clears one.
- * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; no page calls it yet.
+ * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; the Time sheet's four cells call it (ledgerWrites.ts) — HOST-03, 2026-12-18; no page called it until then.
  *
  * POST { kind, id, instant, mode, spots?, rsvp_by?, invite? } — each check, in this order:
  *   (a) THE CALLER FIRST: no verified email → 401 { error: 'Unauthorized' }; no user → 404 { error: 'User not found' }

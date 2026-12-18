@@ -183,7 +183,7 @@ test('P1-F1 the sheet: no period buttons, no ‹ ›, no date box, no no-first l
   assert.match(s, /\{today !== null && \(answer === null \|\| reading\) && <div className="text-xs text-text-muted" data-ledger-loading>\{LEDGER_LOADING_WORDS\}<\/div>\}/);
   const span = { from: '2027-01-04', to: '2027-06-02' };
   assert.equal(noRowsWords(span), `nothing planned or recorded ${periodWords(span)}`, 'the empty sheet’s own words, over the span');
-  assert.equal(linesOf(SECTION).length, 664, 'every line above NOTES’ cell keeps its number — the registry cites :368, :371, :379 and more'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then
+  assert.equal(linesOf(SECTION).length, 671, 'every line above NOTES’ cell keeps its number — the registry cites :368, :371, :379 and more'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then // HOST-03 (2026-12-18): 671 — seven lines below :379 (a hosted event's clear asked first in commit, clearCell's branch, boxIn's note); every line to :379 where it stood; 664 until then
 });
 
 // ── PART 2 · ITEMS ON A STOP THAT TAKES NO RECORD ARE ITS PLANNED ITEMS ─────

@@ -138,7 +138,7 @@ test('W1 matchSplitWords: null with no match or no share; otherwise "· split of
   // By source: appended in SPLIT-02's block, by planDollars (the MATCH cell's own rule), the last export.
   const rules = code(RULES);
   assert.match(rules, /export const matchSplitWords = \(match: LedgerMatch \| null\): string \| null => \(match === null \|\| match\.splitOf\.length === 0 \|\| readableMatchCents\(match\) === null \? null : `· split of \$\{match\.splitOf\.map\(\(cents\) => planDollars\(cents\)\)\.join\(', '\)\}`\);/); // SPLIT-04 (2026-12-09): null too when the cell has no figure (readableMatchCents — split04.test.ts); `match.splitOf.length === 0 ? null` until then
-  assert.equal(rules.split('\n')[3908].startsWith('export const matchSplitWords = '), true, ':3909, where it was appended — the last export until SPLIT-04’s words followed it'); // SPLIT-04 (2026-12-09): SPLIT-04's words are appended after it (split04.test.ts); `.filter((l) => /^export /.test(l)).at(-1)` and 'the last export' until then
+  assert.equal(rules.split('\n')[3981].startsWith('export const matchSplitWords = '), true, ':3982 (:3909 when it was appended) — the last export until SPLIT-04’s words followed it'); // SPLIT-04 (2026-12-09): SPLIT-04's words are appended after it (split04.test.ts); `.filter((l) => /^export /.test(l)).at(-1)` and 'the last export' until then // HOST-03 (2026-12-18): :3982 — 73 lines stand above it that did not; [3908], ':3909', until then
 });
 
 // ── THE SHEET AND ITS CSV ───────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ const LINKS: LedgerLinkInput[] = [
 ].map(linkInputOf);
 const built = buildRoutineBudgetLines(ROUTINES, DAY, DAY);
 const INPUT: LedgerInput = {
-  from: DAY, to: DAY, now: new Date('2031-06-11T00:00:00.000Z'), records: RECORDS, links: LINKS, lines: built.lines, open: [], notPlaced: built.notPlaced,
+  from: DAY, to: DAY, now: new Date('2031-06-11T00:00:00.000Z'), records: RECORDS, links: LINKS, hosts: [], lines: built.lines, open: [], notPlaced: built.notPlaced, // HOST-03 (2026-12-18): the input says its hosted events — none here
   lineItems: new Map(), routines: new Map(ROUTINES.map((r): [string, RoutineWords] => [r.id, { name: r.name, timezone: BKK, steps: new Map() }])),
   roles: new Map(ROUTINES.map((r): [string, string] => [r.id, 'place'])), minutes: planMinutesOf(ROUTINES), vendors: [], places: new Map(ROUTINES.map((r): [string, null] => [r.id, null])),
   accounts: [{ entityId: 'P', code: '6150', name: 'Made Up Meals' }], books: [{ id: 'P', entityType: 'personal' }], once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
@@ -198,7 +198,7 @@ test('L1 ledgerOf over a made-up day holding a split: each share’s row keeps t
 test('S1 by source: the sheet’s MATCH cell, the links GET, Bill Pay, THE WORK and the law, each in place; ledger.ts’s lines :1–:3,903 keep their numbers', () => {
   // The sheet: the split words after the match's span — muted weight, purple — and nothing else of the cell changed.
   const section = linesOf(SECTION);
-  assert.equal(lineCount(SECTION), 664, 'LedgerSection.tsx keeps its 664 lines');
+  assert.equal(lineCount(SECTION), 671, 'LedgerSection.tsx’s 671 lines'); // HOST-03 (2026-12-18): 671 — seven lines below :379 (a hosted event's clear asked first in commit, clearCell's branch, boxIn's note); every line to :379 where it stood; 664 until then
   assert.equal(section[391], '                  <span data-ledger-match>{matchCellWords(row.match)}</span>{matchSplitWords(row.match) !== null && <span className="ml-1 font-normal text-brand-purple" data-ledger-match-split>{matchSplitWords(row.match)}</span>}', ':392');
   assert.match(section[390], /data-ledger-cell="match" title=\{titleOf\(row, 'match', matchCellTitle\(row\.match\) \?\? undefined\)\}>$/, ':391 the cell, its tone and title as they were');
   assert.match(section[392], /data-ledger-link=\{row\.key\}/, ':393 the "link" chip as it was');
@@ -232,17 +232,17 @@ test('S1 by source: the sheet’s MATCH cell, the links GET, Bill Pay, THE WORK 
   // ledger.ts: the new text joins its lines; nothing above :3,903 moved — SPLIT-02's last line still :3,903, the new words after it.
   const rules = linesOf(RULES);
   const rulesCode = codeLinesOf(RULES);
-  assert.equal(lineCount(RULES), 3925, '3,903 lines and the six appended — then SPLIT-04’s sixteen'); // SPLIT-04 (2026-12-09): sixteen lines appended after :3909 (split04.test.ts); 3909 until then
+  assert.equal(lineCount(RULES), 4111, '3,903 lines and the six appended — then SPLIT-04’s sixteen'); // SPLIT-04 (2026-12-09): sixteen lines appended after :3909 (split04.test.ts); 3909 until then // HOST-03 (2026-12-18): 4,111 — the four columns in every list, the row's event, what opens, and the pick and the write's rule at the file's end; 3,925 until then
   assert.equal(rulesCode[339], "import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPostingRow } from '@/lib/calendar/postingAmount';", ':340');
-  assert.ok(rules[390].startsWith('  readonly amountCents: number | null; /** SPLIT-03 (2026-12-08): the whole of the posting this link is a share of; null for a whole link'), ':391');
-  assert.ok(rules[390].endsWith(' */ readonly shareOfCents: number | null;'), ':391 the field');
-  assert.ok(rulesCode[408].includes('amountCents: linkAmountCentsOf(row), shareOfCents: linkShareOfCents(row), reversed: isReversedPosting(row.journal_entry) };'), ':409');
-  assert.ok(rules[612].startsWith('  readonly reversed: number; /** SPLIT-03 (2026-12-08): the wholes of the paying postings this record holds a share of, in the links'), ':613');
-  assert.ok(rules[612].endsWith(' */ readonly splitOf: readonly number[];'), ':613 the field');
-  assert.equal(rulesCode[1029], "export function matchOf(links: readonly Pick<LedgerLinkInput, 'amountCents' | 'reversed' | 'shareOfCents'>[]): LedgerMatch | null {", ':1030');
-  assert.ok(rulesCode[1033].endsWith('reversed: links.length - paying.length, splitOf: paying.flatMap((l) => (l.shareOfCents === null ? [] : [l.shareOfCents])) };'), ':1034');
-  assert.equal(rules[1962], 'export const matchCellWords = (match: LedgerMatch | null): string => planDollars(readableMatchCents(match));', ':1963 the MATCH cell’s sum, as it was');
-  assert.equal(rules[3902], 'export const splitOfWords = (wholeCents: number): string => `· split of ${formatCents(wholeCents)}`;', ':3,903 SPLIT-02’s last line, where it stood');
-  assert.match(rules[3903], /^\/\*\*$/, 'SPLIT-03’s words begin after it');
-  assert.match(rules[3904], /^ \* SPLIT-03 \(Alex, 2026-12-08\): A ROW WHOSE MATCH IS A SHARE SAYS SO\./);
+  assert.ok(rules[392].startsWith('  readonly amountCents: number | null; /** SPLIT-03 (2026-12-08): the whole of the posting this link is a share of; null for a whole link'), ':393'); // HOST-03 (2026-12-18): :393 — the import of the hosting rules and its note stand above it, two lines; rules[390], ':391', until then
+  assert.ok(rules[392].endsWith(' */ readonly shareOfCents: number | null;'), ':393 the field'); // HOST-03 (2026-12-18): :393 — rules[390], ':391', until then
+  assert.ok(rulesCode[410].includes('amountCents: linkAmountCentsOf(row), shareOfCents: linkShareOfCents(row), reversed: isReversedPosting(row.journal_entry) };'), ':411'); // HOST-03 (2026-12-18): :411 — rulesCode[408], ':409', until then
+  assert.ok(rules[616].startsWith('  readonly reversed: number; /** SPLIT-03 (2026-12-08): the wholes of the paying postings this record holds a share of, in the links'), ':617'); // HOST-03 (2026-12-18): :617 — four lines stand above it that did not (the hosting rules' import and its note, the input's `hosts` and its note); rules[612], ':613', until then
+  assert.ok(rules[616].endsWith(' */ readonly splitOf: readonly number[];'), ':617 the field'); // HOST-03 (2026-12-18): :617 — rules[612], ':613', until then
+  assert.equal(rulesCode[1052], "export function matchOf(links: readonly Pick<LedgerLinkInput, 'amountCents' | 'reversed' | 'shareOfCents'>[]): LedgerMatch | null {", ':1053'); // HOST-03 (2026-12-18): :1053 — 23 lines stand above it that did not (the row's event on both row types); rulesCode[1029], ':1030', until then
+  assert.ok(rulesCode[1056].endsWith('reversed: links.length - paying.length, splitOf: paying.flatMap((l) => (l.shareOfCents === null ? [] : [l.shareOfCents])) };'), ':1057'); // HOST-03 (2026-12-18): :1057 — rulesCode[1033], ':1034', until then
+  assert.equal(rules[2017], 'export const matchCellWords = (match: LedgerMatch | null): string => planDollars(readableMatchCents(match));', ':2018 the MATCH cell’s sum, as it was'); // HOST-03 (2026-12-18): :2018 — rules[1962], ':1963', until then
+  assert.equal(rules[3975], 'export const splitOfWords = (wholeCents: number): string => `· split of ${formatCents(wholeCents)}`;', ':3,976 SPLIT-02’s last line (:3,903 when SPLIT-03 was appended)'); // HOST-03 (2026-12-18): :3976 — 73 lines stand above it that did not; rules[3902], ':3,903', until then
+  assert.match(rules[3976], /^\/\*\*$/, 'SPLIT-03’s words begin after it'); // HOST-03 (2026-12-18): [3976] — [3903] until then
+  assert.match(rules[3977], /^ \* SPLIT-03 \(Alex, 2026-12-08\): A ROW WHOSE MATCH IS A SHARE SAYS SO\./); // HOST-03 (2026-12-18): [3977] — [3904] until then
 });

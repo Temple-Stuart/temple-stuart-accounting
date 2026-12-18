@@ -88,7 +88,7 @@ const WORDS = new Map<string, RoutineWords>(ROUTINES.map((r): [string, RoutineWo
 }]));
 const built = buildRoutineBudgetLines(ROUTINES, FROM, TO);
 const INPUT: LedgerInput = {
-  from: FROM, to: TO, now: NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: new Map(ROUTINES.map((r): [string, string] => [r.id, r.role])),
+  from: FROM, to: TO, now: NOW, records: [], links: [], hosts: [], lines: built.lines, open: [], notPlaced: built.notPlaced, lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: new Map(ROUTINES.map((r): [string, string] => [r.id, r.role])), // HOST-03 (2026-12-18): the input says its hosted events — none here
   locations: new Map(ROUTINES.map((r): [string, null] => [r.id, null])), once: new Map(ROUTINES.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
   clocks: routineClocksOf(ROUTINES), schedules: routineSchedulesOf(ROUTINES), subAccounts: [], minutes: planMinutesOf(ROUTINES), vendors: [], places: new Map(ROUTINES.map((r): [string, string | null] => [r.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
   accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }], books: [{ id: 'P', entityType: 'personal' }],
@@ -117,10 +117,10 @@ const read = (over: Partial<typeof DRAFT>) => expenseInput({ ...DRAFT, ...over }
 // ── PART 1 · T1 THE THIRTY COLUMNS ───────────────────────────────────────────
 
 test('P1-T1 thirty columns: COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET — three VALUE columns and a MONEY one, each with its filter; COVERS FROM and COVERS TO typed plan cells, DAYS and DAILY COST worked out in their own words', () => {
-  assert.equal(LEDGER_COLUMNS.length, 34); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then
+  assert.equal(LEDGER_COLUMNS.length, 38); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   assert.deepEqual(LEDGER_COLUMNS.slice(LEDGER_COLUMNS.indexOf('budget'), LEDGER_COLUMNS.indexOf('budget') + 6), ['budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual']);
   assert.deepEqual(FOUR.map(headWordOf), ['COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(23, 29), ['BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL']); // VIA-01 (2026-11-30): BOOKED VIA and its tag before them — slice(20, 26) until then · PLANWHY-01 (2026-12-04): WHY before them — slice(22, 28) until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(27, 33), ['BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL']); // VIA-01 (2026-11-30): BOOKED VIA and its tag before them — slice(20, 26) until then · PLANWHY-01 (2026-12-04): WHY before them — slice(22, 28) until then // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE before them — slice(23, 29) until then
   assert.deepEqual(LEDGER_TABLE.map((c) => c.label), [...LEDGER_HEAD_WORDS]);
   assert.deepEqual(FOUR.map(columnKind), ['value', 'value', 'value', 'money'], 'the days and their count a checklist; the daily cost a min and a max');
   assert.deepEqual(FOUR.map((c) => NO_COLUMN_FILTERS[c]), [NO_VALUE_FILTER, NO_VALUE_FILTER, NO_VALUE_FILTER, NO_MONEY_FILTER]);
@@ -173,7 +173,7 @@ test('P1-T3 the section draws the four after BUDGET — COVERS FROM and COVERS T
     assert.ok(cell !== undefined && cell.rest.includes(`onClick={(e) => clickCell(e, row, '${column}')}>{boxIn(row, '${column}') ?? cellWordsOf(row, '${column}')}`), `${name}: its click, its box, its words`);
   }
   for (const name of ['days', 'daily-cost']) assert.ok(!cells.find((c) => c.name === name)?.rest.includes('onClick'), `${name}: worked out, never opened`);
-  assert.match(s, /column=\{column === 'coversFrom' \|\| column === 'coversTo' \? 'covers' : column\}/, 'either day opens the one box holding both');
+  assert.match(s, /column=\{isHostColumn\(column\) \? 'hosting' : column === 'coversFrom' \|\| column === 'coversTo' \? 'covers' : column\}/, 'either day opens the one box holding both'); // HOST-03 (2026-12-18): a hosted event's four come first on the line, to their one box ('hosting'); COVERS' two as they were — `column={column === 'coversFrom' || …}` until then
   const tfoot = s.slice(s.indexOf('<tfoot>'), s.indexOf('</tfoot>'));
   assert.ok(tfoot.includes('data-ledger-total-budget>') && tfoot.indexOf('data-ledger-total-budget>') < tfoot.indexOf('data-ledger-total-covers-from'));
   assert.ok(tfoot.includes('<td className={cell} data-ledger-total-covers-from /><td className={cell} data-ledger-total-covers-to /><td className={cell} data-ledger-total-days /><td className={cell} data-ledger-total-daily-cost />'), 'an empty cell under each — no total of days or of a daily cost');
@@ -635,7 +635,7 @@ test('P4-T2 (re-pointed by ADD-01, 2026-11-30: the book, the SECTION and NAME, P
   const w = code(WRITERS);
   assert.match(w, /export async function addExpenseAccount\(entityId: string, section: string, name: string\): Promise<WriteAnswer<\{ readonly code: string \}>> \{\n\s*const answer = await send\('POST', '\/api\/chart-of-accounts', \{ entityId, section, name \}\);/); // ADD-01 (2026-11-30): (entityId, section, name) → { entityId, section, name } — (entityId, code, name) → { entityId, code, name, family: 'expense' } until then
   assert.equal((w.match(/\bfetch\s*\(/g) ?? []).length, 1, 'still one request in the file');
-  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'splitDay'); // ROW-02 (2026-11-30) (PART 2): ROW-02's splitDay after it, at the file's end — 'addExpenseAccount' until then
+  assert.equal([...w.matchAll(/^export async function (\w+)/gm)].map((m) => m[1]).pop(), 'clearHostedEvent'); // ROW-02 (2026-11-30) (PART 2): ROW-02's splitDay after it, at the file's end — 'addExpenseAccount' until then // HOST-03 (2026-12-18): the hosted event's two writers after it, at the file's end — 'splitDay' until then
   // The list read again: the book's chart, scoped to it.
   const reread = await chartRoute([[200, { accounts: [{ code: '6400', name: 'Travel' }, { code: '6450', name: 'Ferries' }] }]], () => readChart('P'));
   assert.deepEqual([reread.result, reread.sent[0].url, reread.sent[0].method], [[{ code: '6400', name: 'Travel' }, { code: '6450', name: 'Ferries' }], '/api/chart-of-accounts?entity_id=P', 'GET']);

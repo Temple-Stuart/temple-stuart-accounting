@@ -114,7 +114,7 @@ const sheetOf = (plan: RoutinePlanInput) => {
   const opened = buildRoutineOpenLines([plan], MON, to);
   const routines = new Map<string, RoutineWords>([[plan.id, { name: plan.name, timezone: ZONE, steps: new Map([['diner-line', { activity: 'Harbor Diner', timeOfDay: null }]]) }]]);
   return ledgerOf({
-    from: MON, to, now: NOW, records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines,
+    from: MON, to, now: NOW, records: [], links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines, // HOST-03 (2026-12-18): the input says its hosted events — none here
     roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, isOnceRRule(plan.scheduleRrule)]]), clocks: routineClocksOf([plan]),
     schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors: [], places: new Map([[plan.id, null]]), lineItems: new Map([['diner-line', null]]),
     accounts: [{ entityId: 'P', code: '6150', name: 'Meals' }], books: [{ id: 'P', entityType: 'personal' }],

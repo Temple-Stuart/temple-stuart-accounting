@@ -225,7 +225,7 @@ const RECORDS: LedgerRecordInput[] = [
 const built = buildRoutineBudgetLines(PLANS, THU, FRI);
 const opened = buildRoutineOpenLines(PLANS, THU, FRI);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({
-  from: THU, to: FRI, now: NOW, records: RECORDS, links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: ROLES,
+  from: THU, to: FRI, now: NOW, records: RECORDS, links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], lineItems: new Map([...WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: WORDS, roles: ROLES, // HOST-03 (2026-12-18): the input says its hosted events — none here
   locations: new Map(PLANS.map((r): [string, null] => [r.id, null])), once: new Map(PLANS.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS),
   subAccounts: [], minutes: planMinutesOf(PLANS), vendors: [], places: PLACES,
   accounts: [{ entityId: 'P', code: '6150', name: 'Dining Out' }, { entityId: 'P', code: '6200', name: 'Sport' }], books: [{ id: 'P', entityType: 'personal' }], ...over,
@@ -305,9 +305,9 @@ test('P2-A4 the answer reads each routine’s place with its role and its Locati
   assert.ok(a.includes('db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }),'), 'the roles read selects place'); // ITEMS-01 (2026-12-01): and each active line's id and its own ITEMS, in the same read — `place: true } }` until then
   assert.ok(a.includes('places: new Map(roles.map((r): [string, string | null] => [r.id, r.place])),'), 'every routine’s place, handed to the rule');
   assert.doesNotMatch(a, /operations_stays|stayRowOf|stayRows|stays:/, 'no stays read, none handed in');
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'eight reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then
-  assert.match(a, /type Db = Pick<PrismaClient, 'entities' \| 'chart_of_accounts' \| 'chart_of_sub_accounts' \| 'operations_routines' \| 'planned_item_vendors' \| 'operations_stop_records' \| 'planned_item_links'>;/);
-  assert.equal(linesOf(ANSWER).length, 197, 'the file’s length — no line the registry cites moved'); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 10, 'nine reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then // HOST-03 (2026-12-18): ten — the caller's hosted events in the records' window joined the answer's reads (nine of its own, and ALL's one); 9 until then
+  assert.match(a, /type Db = Pick<PrismaClient, 'entities' \| 'chart_of_accounts' \| 'chart_of_sub_accounts' \| 'operations_routines' \| 'planned_item_vendors' \| 'operations_stop_records' \| 'planned_item_links' \| 'operations_hosted_events'>;/); // HOST-03 (2026-12-18): and the caller's hosted events — the client's eighth table
+  assert.equal(linesOf(ANSWER).length, 203, 'the file’s length — no line the registry cites moved'); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then // HOST-03 (2026-12-18): 203 — the hosted events' read in the Promise.all and its rows handed to ledgerOf, below :43; the two lines the registry cites, :42 and :43, unmoved; 197 until then
   assert.match(linesOf(ANSWER)[41], /start_time: true, end_time: true/, ':42');
   assert.match(linesOf(ANSWER)[42], /duration_minutes: true/, ':43');
   const RECORD_ROW = {
@@ -315,7 +315,7 @@ test('P2-A4 the answer reads each routine’s place with its role and its Locati
     routine: { name: 'Shore Walk', timezone: NBO, role: 'place', start_time: new Date(timeJson('07:00')), end_time: new Date(timeJson('08:00')) }, step: null,
   };
   const answerWith = (routine: Record<string, unknown>) => {
-    const tables: Readonly<Record<string, readonly unknown[]>> = { entities: [], chart_of_accounts: [], chart_of_sub_accounts: [], operations_routines: [{ ...routine, steps: [] }], planned_item_vendors: [], operations_stop_records: [RECORD_ROW], planned_item_links: [] }; // ITEMS-01 (2026-12-01): and its active lines (none) — the roles read selects each one's id and own ITEMS; `[routine]` until then
+    const tables: Readonly<Record<string, readonly unknown[]>> = { entities: [], chart_of_accounts: [], chart_of_sub_accounts: [], operations_routines: [{ ...routine, steps: [] }], planned_item_vendors: [], operations_stop_records: [RECORD_ROW], planned_item_links: [], operations_hosted_events: [] }; // ITEMS-01 (2026-12-01): and its active lines (none) — the roles read selects each one's id and own ITEMS; `[routine]` until then // HOST-03 (2026-12-18): and the caller's hosted events — the answer's ninth read; none here
     const db = Object.fromEntries(Object.keys(tables).map((t) => [t, { findMany: async () => [...tables[t]], findFirst: async () => (tables[t].length === 0 ? null : tables[t][0]) }])) as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
     return taskLedgerAnswerOf(db, 'someone', { from: THU, to: THU }, NOW);
   };

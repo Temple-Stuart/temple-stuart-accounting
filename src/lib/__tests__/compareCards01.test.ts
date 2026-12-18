@@ -77,7 +77,7 @@ const AT = '2031-03-05T09:00:00.000Z';
 const plan = (name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow => ({
   id: null, key: `routine_line:${name}:${AT}`, address: { kind: 'routine_line', id: name, instant: AT }, match: null,
   day: '2031-03-05', time: '09:00', place: null, book: BOOK_WORDS.personal, location: 'homebase', segments: null, coa: KITE,
-  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: name, rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null,
+  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: name, rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // HOST-03 (2026-12-18): and its hosted event — none here
   cents: null, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null,
   endDay: '2031-03-05', recurring: ONE_TIME_WORDS, frequency: null, covers: null, allDay: false, went: PLANNED_WORD, ...over,
 });
@@ -85,7 +85,7 @@ const plan = (name: string, over: Partial<LedgerPlanRow> = {}): LedgerPlanRow =>
 const record = (name: string, over: Partial<LedgerRow> = {}): LedgerRow => ({
   id: `record-${name}`, key: `routine_line:${name}:${AT}`, address: { kind: 'routine_line', id: name, instant: AT }, match: null,
   day: '2031-03-05', time: '09:00', place: null, book: BOOK_WORDS.personal, location: 'homebase', segments: null, coa: KITE,
-  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: name, rating: null, note: null, notes: null, what: null,
+  vendor: null, instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: name, rating: null, note: null, notes: null, what: null, // HOST-03 (2026-12-18): and its hosted event — none here
   cents: null, budgetState: 'matched', outcome: 'done', actualCents: null, varianceCents: null, plannedMinutes: null, loggedMinutes: null,
   endDay: '2031-03-05', recurring: ONE_TIME_WORDS, frequency: null, covers: null, ...over,
 });
