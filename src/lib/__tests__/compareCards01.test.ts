@@ -6,6 +6,9 @@
  * card through the Time tab's own reader; AnswersClient mounts it above the month cards, which draw the Business card alone.
  *   C1 THE ROWS · C2 GROUPS AND LINES · C3 STAYS · C4 FIGURES · C5 DATES · C6 DRAWN · C7 THE HOME, THE RAIL, THE MENU.
  * Made-up everything: the rows, their accounts, names, amounts and days (2031 and 2032) — no row, figure or day of anyone's.
+ * INCOME-01 (2026-12-18): each card takes the books' income too and its totals are Total cost, then Net so far; the Income read left the registry and
+ * the menu, its page a redirect to /home. Every pin that moved is re-pointed in place below, each with its dated note; the income side itself is held
+ * by income01.test.ts.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,10 +32,10 @@ import { LIVE_COST_HEADS } from '../wasHereWords';
 import { MONTH_CARD_INKS, type MonthCards } from '../home/monthCards';
 import {
   COMPARE_BOTH, COMPARE_CARD_UNIT, COMPARE_DATES_BETWEEN_WORD, COMPARE_EYEBROW, COMPARE_INTRO, COMPARE_PARAMS, COMPARE_PLACES, COMPARE_SIDES, COMPARE_TITLE,
-  CompareCardsError, FROM_AFTER_TO_WORDS, NO_BUDGET_DATES_WORDS, NOTHING_IN_DATES_WORDS, NOTHING_SPENT_WORDS, STAY_ON_ITS_ROW_WORDS, WHOLE_PERIOD_WORDS,
+  CompareCardsError, FROM_AFTER_TO_WORDS, NET_SO_FAR_WORDS, NO_BUDGET_DATES_WORDS, NO_INCOME_WORDS, NOTHING_IN_DATES_WORDS, NOTHING_SPENT_WORDS, STAY_ON_ITS_ROW_WORDS, TOTAL_COST_WORDS, // INCOME-01 (2026-12-18): WHOLE_PERIOD_WORDS left the leaf — the totals are TOTAL_COST_WORDS then NET_SO_FAR_WORDS, and NO_INCOME_WORDS stands under them
   compareBoxNameOf, compareCardNameOf, compareCardOf, compareDatesByPlace, compareDatesOf, compareDaysWords, compareGroupsOf, compareLineNameOf,
   compareParamsOf, compareParamsWith, compareRowsOf, compareSearchOf, dayCentsOf, monthCentsOf, monthSpanOf, notADayWords, unlocatedRowsOf, unlocatedWords,
-  type CompareCard, type CompareParams, type ComparePlace, type CompareRead,
+  type CompareCard, type CompareIncome, type CompareParams, type ComparePlace, type CompareRead,
 } from '../home/compareCards';
 import { ANSWERS_HOME, ANSWER_READS, NET_WORTH_READ } from '../answers';
 import { navFamilies, navRows } from '../nav';
@@ -90,6 +93,13 @@ const record = (name: string, over: Partial<LedgerRow> = {}): LedgerRow => ({
 /** March 2031 — 31 days. */
 const MARCH = { from: '2031-03-01', to: '2031-03-31' } as const;
 const readOf = (sheet: readonly LedgerSheetRow[], span: { readonly from: string; readonly to: string } = MARCH): CompareRead => ({ from: span.from, to: span.to, sheet });
+// INCOME-01 (2026-12-18): compareCardOf and compareStateOf take the income read too — required, no default. These tests hold the COST side, so each hands in an
+// income answer over the read's own span that holds NO line: `cardOf(read, place)` stands at every call that was compareCardOf(read, place) until then (25 of
+// them), and every compareStateOf (12 of them) takes a third argument — an income read of `noIncomeOf(span)` in 8, null (no answer yet) in 4. With no income line a card says NO_INCOME_WORDS under its totals
+// and its Net so far is — on both sides (NET_BLANK). The income side itself — the lines, the net, the failed reads — is held by income01.test.ts.
+const noIncomeOf = (span: { readonly from: string; readonly to: string } = MARCH): CompareIncome => ({ from: span.from, to: span.to, lines: [], total_cents: 0, unclassified: [] });
+const cardOf = (read: CompareRead, place: ComparePlace): CompareCard => compareCardOf(read, place, noIncomeOf(read));
+const NET_BLANK = { name: 'Net so far', budget: { cents: null, text: BLANK }, actual: { cents: null, text: BLANK } };
 const namesOf = (rows: readonly LedgerSheetRow[]): string[] => rows.map((row) => row.description);
 type Line = readonly [group: string, name: string, budgetCents: number | null, actualCents: number | null];
 const linesOf = (card: CompareCard): Line[] => card.groups.flatMap((g) => g.rows.map((r): Line => [g.name, r.name, r.budget.cents, r.actual.cents]));
@@ -134,8 +144,8 @@ test('C1 THE ROWS: Personal only; a card takes its place’s rows and the Fixed 
   ];
   assert.deepEqual(namesOf(compareRowsOf(sheet, 'homebase')), ['home-kite', 'both-wax'], 'Homebase: its own row and the Fixed row');
   assert.deepEqual(namesOf(compareRowsOf(sheet, 'travel')), ['road-tokens', 'both-wax'], 'Travel: its own row and the same Fixed row');
-  const home = compareCardOf(readOf(sheet), 'homebase');
-  const road = compareCardOf(readOf(sheet), 'travel');
+  const home = cardOf(readOf(sheet), 'homebase');
+  const road = cardOf(readOf(sheet), 'travel');
   assert.deepEqual(linesOf(home), [['Fixed', 'Whistle wax', 12000, null], ['Homebase', 'Kite string', 4000, null]]);
   assert.deepEqual(linesOf(road), [['Fixed', 'Whistle wax', 12000, null], ['Travel', 'Ferry tokens', 9000, null]]);
   assert.deepEqual([home.budgetCents, road.budgetCents], [16000, 21000], 'the Fixed 12000 counts on both; the Business 70000 and 30000 and the Trading 5000 on neither');
@@ -152,7 +162,7 @@ test('C1 THE ROWS: Personal only; a card takes its place’s rows and the Fixed 
   const one: LedgerSheetRow[] = [...sheet, plan('nowhere', { location: null, coa: KITE, cents: 800 })];
   assert.deepEqual(namesOf(unlocatedRowsOf(one)), ['nowhere']);
   for (const place of COMPARE_PLACES) {
-    const card = compareCardOf(readOf(one), place);
+    const card = cardOf(readOf(one), place);
     assert.ok(!namesOf(compareRowsOf(one, place)).includes('nowhere'), `the unlocated row is not a row of ${place}`);
     assert.equal(card.budgetCents, place === 'homebase' ? 16000 : 21000, 'its 800 is in neither total');
     assert.deepEqual([card.unlocatedRows, card.unlocated], [1, '1 row in these dates has no LOCATION — it is on neither card']);
@@ -161,7 +171,7 @@ test('C1 THE ROWS: Personal only; a card takes its place’s rows and the Fixed 
   const many: LedgerSheetRow[] = [...one, plan('nowhere-2', { location: null, coa: TOKENS, cents: 100 }), record('nowhere-3', { location: null, coa: WAX, actualCents: 250 }), plan('stall-nowhere', { book: BOOK_WORDS.sole_prop, location: null, coa: STALL, cents: 60 })];
   assert.deepEqual(namesOf(unlocatedRowsOf(many)), ['nowhere', 'nowhere-2', 'nowhere-3']);
   for (const place of COMPARE_PLACES) {
-    const card = compareCardOf(readOf(many), place);
+    const card = cardOf(readOf(many), place);
     assert.deepEqual([card.unlocatedRows, card.unlocated], [3, '3 rows in these dates have no LOCATION — they are on neither card']);
     assert.deepEqual([card.budgetCents, card.actualCents], [place === 'homebase' ? 16000 : 21000, null], 'their 900 and their 250 are on neither card');
   }
@@ -172,7 +182,7 @@ test('C1 THE ROWS: Personal only; a card takes its place’s rows and the Fixed 
 
 test('C2 GROUPS AND LINES: Fixed first, then the place; a group’s lines are ledgerSummary(…, coa)’s, in its order — the chart’s; a line prints its account’s name, an account with no name its code (two of them, two codes), the rows with no account one line under —; never the summary’s own "code · name"; a line with neither figure is not drawn; an empty group is not drawn; with no line the card says so', () => {
   assert.equal(BLANK, '—');
-  const home = compareCardOf(readOf(LINES), 'homebase');
+  const home = cardOf(readOf(LINES), 'homebase');
   assert.deepEqual(home.groups.map((g) => [g.key, g.name]), [['fixed', 'Fixed'], ['homebase', 'Homebase']], 'Fixed, then the place');
   // The lines, hand-placed: by the summary's key — the account's code first — so Whistle wax (9410) stands before Anchor paint (9420),
   // not after it as the names alone would have it; the account with no figure (Empty jar) is not drawn.
@@ -188,7 +198,7 @@ test('C2 GROUPS AND LINES: Fixed first, then the place; a group’s lines are le
   assert.ok(namesOf(compareRowsOf(LINES, 'homebase')).includes('f-empty') && !linesOf(home).some(([, name]) => name === 'Empty jar'), 'a line with neither figure is a row of the card and is not drawn');
   // And they are the sheet's own COA grouping of each group's rows, line for line: the key, the order and both figures.
   for (const place of COMPARE_PLACES) {
-    const card = compareCardOf(readOf(LINES), place);
+    const card = cardOf(readOf(LINES), place);
     for (const key of compareGroupsOf(place)) {
       const members = compareRowsOf(LINES, place).filter((row) => row.location === key);
       const summary = ledgerSummary(members, 'coa').filter((line) => line.totals.budgetCents !== null || line.totals.actualCents !== null);
@@ -215,21 +225,21 @@ test('C2 GROUPS AND LINES: Fixed first, then the place; a group’s lines are le
     { code: 'homebase:P-9411 · Whistle wax', cents: 600, ink: 'meals' },
   ]);
   assert.deepEqual(home.groups.flatMap((g) => g.rows.map((r) => r.ink)), ['flight', 'stay', null, 'entertainment', null, 'meals', null], 'no dot on a line with no budget, or a budget of 0');
-  const six = compareCardOf(readOf(['P-9811', 'P-9812', 'P-9813', 'P-9814', 'P-9815', 'P-9816'].map((account, i) => plan(`part-${i}`, { location: 'fixed', coa: { account, name: null }, cents: 100 * (i + 1) }))), 'travel');
+  const six = cardOf(readOf(['P-9811', 'P-9812', 'P-9813', 'P-9814', 'P-9815', 'P-9816'].map((account, i) => plan(`part-${i}`, { location: 'fixed', coa: { account, name: null }, cents: 100 * (i + 1) }))), 'travel');
   assert.deepEqual(six.parts.map((p) => p.ink), [...MONTH_CARD_INKS, MONTH_CARD_INKS[0]], 'the sixth part takes the first ink again — the month cards’ five, by slot modulo five');
   assert.deepEqual(six.parts.map((p) => p.cents), [100, 200, 300, 400, 500, 600], 'a part’s size is its budget');
 
   // AN EMPTY GROUP IS NOT DRAWN: the Travel card of this sheet holds Fixed rows alone; a sheet of Homebase rows alone draws no Fixed group.
-  const road = compareCardOf(readOf(LINES), 'travel');
+  const road = cardOf(readOf(LINES), 'travel');
   assert.deepEqual(road.groups.map((g) => g.name), ['Fixed']);
   assert.deepEqual([road.budgetCents, road.actualCents], [5000, 1150]);
-  assert.deepEqual(compareCardOf(readOf([plan('alone', { cents: 100 })]), 'homebase').groups.map((g) => g.name), ['Homebase']);
+  assert.deepEqual(cardOf(readOf([plan('alone', { cents: 100 })]), 'homebase').groups.map((g) => g.name), ['Homebase']);
   // A group whose rows hold no figure is not drawn either.
-  assert.deepEqual(compareCardOf(readOf([plan('no-figure'), plan('fixed-one', { location: 'fixed', coa: WAX, cents: 100 })]), 'homebase').groups.map((g) => g.name), ['Fixed']);
+  assert.deepEqual(cardOf(readOf([plan('no-figure'), plan('fixed-one', { location: 'fixed', coa: WAX, cents: 100 })]), 'homebase').groups.map((g) => g.name), ['Fixed']);
   // NO LINE AT ALL: no row, or rows with no figure — the card says so in place of the ledger.
   assert.equal(NOTHING_IN_DATES_WORDS, 'Nothing in these dates');
   for (const sheet of [[], [plan('no-figure'), plan('other-card', { location: 'travel', cents: 900 })]]) {
-    const card = compareCardOf(readOf(sheet), 'homebase');
+    const card = cardOf(readOf(sheet), 'homebase');
     assert.deepEqual([card.nothing, card.groups, card.parts], [NOTHING_IN_DATES_WORDS, [], []]);
   }
   assert.equal(home.nothing, null, 'a card with a line says nothing in its place');
@@ -240,15 +250,15 @@ test('C2 GROUPS AND LINES: Fixed first, then the place; a group’s lines are le
 test('C3 STAYS: a stay counts its whole BUDGET and its whole ACTUAL on its own row — never a share by its nights in the dates — equal to ledgerTotals over the card’s rows, and to the Time tab’s TOTAL with a filter on; a card whose rows hold a stay says so in STAY_ON_ITS_ROW_WORDS, and a card with none says nothing', () => {
   const hut = record('shore-hut', { location: 'travel', coa: HUT, cents: 30000, actualCents: 28000, varianceCents: -2000, day: '2031-03-02', endDay: '2031-03-05', covers: { from: '2031-03-02', to: '2031-03-05' } });
   const sheet: LedgerSheetRow[] = [CABIN_STAY, hut, plan('road-tokens', { location: 'travel', coa: TOKENS, cents: 9000 }), plan('home-kite', { coa: KITE, cents: 4000 })];
-  const road = compareCardOf(readOf(sheet), 'travel');
-  const home = compareCardOf(readOf(sheet), 'homebase');
+  const road = cardOf(readOf(sheet), 'travel');
+  const home = cardOf(readOf(sheet), 'homebase');
   // The cabin's seven nights hold four of March: a share by nights would count 40000 of its 70000, and the card 79000.
   assert.deepEqual([road.budgetCents, road.actualCents], [109000, 28000], 'the whole 70000 and the whole 30000, with the 9000; the hut’s whole 28000');
   assert.deepEqual(linesOf(road), [['Travel', 'Ferry tokens', 9000, null], ['Travel', 'Hill cabin', 70000, null], ['Travel', 'Shore hut', 30000, 28000]], 'each stay’s whole price on its own line');
   const totals = ledgerTotals(compareRowsOf(sheet, 'travel'));
   assert.deepEqual([road.budgetCents, road.actualCents], [totals.budgetCents, totals.actualCents], 'ledgerTotals over the card’s rows');
   assert.deepEqual(totalBudgetOf(compareRowsOf(sheet, 'travel'), [], true, MARCH), { cents: road.budgetCents, line: BOOKINGS_FILTERED_WORDS }, 'the Time tab’s TOTAL BUDGET over the same rows with a filter on: the same figure');
-  assert.deepEqual(road.totals, [{ name: 'Whole period', budget: { cents: 109000, text: '$1,090.00' }, actual: { cents: 28000, text: '$280.00' } }]);
+  assert.deepEqual(road.totals, [{ name: 'Total cost', budget: { cents: 109000, text: '$1,090.00' }, actual: { cents: 28000, text: '$280.00' } }, NET_BLANK]); // INCOME-01 (2026-12-18): two rows — 'Total cost' (the one row read 'Whole period' until then), then Net so far, blank with no income line
   // The line is said with a stay, and not without.
   assert.equal(STAY_ON_ITS_ROW_WORDS, "A stay counts its whole price on its row's date — as your Time tab counts it with a filter on");
   // The tab's name on screen (ruled, Alex, 2026-12-11): "your Time tab", as the intro says it — in every sentence the leaf and the host print.
@@ -258,50 +268,50 @@ test('C3 STAYS: a stay counts its whole BUDGET and its whole ACTUAL on its own r
   assert.equal(home.stay, null, 'the Homebase card holds no stay — the Travel card’s is not its');
   // A Fixed stay is on both cards, so both say it; a Business stay, or a Personal one with no LOCATION, is on neither.
   const fixedStay = plan('both-hut', { location: 'fixed', coa: HUT, cents: 500, covers: { from: '2031-03-10', to: '2031-03-12' } });
-  assert.deepEqual(COMPARE_PLACES.map((place) => compareCardOf(readOf([fixedStay]), place).stay), [STAY_ON_ITS_ROW_WORDS, STAY_ON_ITS_ROW_WORDS]);
+  assert.deepEqual(COMPARE_PLACES.map((place) => cardOf(readOf([fixedStay]), place).stay), [STAY_ON_ITS_ROW_WORDS, STAY_ON_ITS_ROW_WORDS]);
   const elsewhere: LedgerSheetRow[] = [plan('stall-stay', { book: BOOK_WORDS.sole_prop, location: 'travel', coa: STALL, cents: 500, covers: { from: '2031-03-10', to: '2031-03-12' } }), plan('nowhere-stay', { location: null, coa: HUT, cents: 500, covers: { from: '2031-03-10', to: '2031-03-12' } })];
-  assert.deepEqual(COMPARE_PLACES.map((place) => compareCardOf(readOf(elsewhere), place).stay), [null, null]);
+  assert.deepEqual(COMPARE_PLACES.map((place) => cardOf(readOf(elsewhere), place).stay), [null, null]);
 });
 
 // ── C4 · FIGURES ─────────────────────────────────────────────────────────────
 
-test('C4 FIGURES: the headline is the period’s budget as a month — budget × 365 ÷ (12 × days), half up — with its unit; the line under it — a day, over the period, spent so far; with no actual, nothing spent yet; with no budget, the words and the spent part alone; Whole period; the days are the read’s own from → to, both ends counted; a blank is never 0 and a 0 is never blank', () => {
+test('C4 FIGURES: the headline is the period’s budget as a month — budget × 365 ÷ (12 × days), half up — with its unit; the line under it — a day, over the period, spent so far; with no actual, nothing spent yet; with no budget, the words and the spent part alone; Total cost, then Net so far (INCOME-01, 2026-12-18 — one row, Whole period, until then); the days are the read’s own from → to, both ends counted; a blank is never 0 and a 0 is never blank', () => {
   // The rule, by hand: 310000 over 31 days is 113150000 ÷ 372 = 304166.67 → 304167; a 365-day period's budget is twelve months of it.
   assert.deepEqual([monthCentsOf(310000, 31), monthCentsOf(1200000, 365), monthCentsOf(300000, 30)], [304167, 100000, 304167], 'a month is 365 ÷ 12 days — thirty days of 300000 are not a month of 300000');
   assert.deepEqual([monthCentsOf(5, 365), monthCentsOf(6, 365), monthCentsOf(7, 365), monthCentsOf(18, 365)], [0, 1, 1, 2], 'half up: 0.4167 → 0, 0.5 → 1, 0.5833 → 1, 1.5 → 2');
   assert.deepEqual([dayCentsOf(310000, 31), dayCentsOf(100, 3), dayCentsOf(200, 3), dayCentsOf(1, 2), dayCentsOf(3, 2)], [10000, 33, 67, 1, 2], 'the budget a day, half up');
-  assert.deepEqual([COMPARE_CARD_UNIT, NO_BUDGET_DATES_WORDS, NOTHING_SPENT_WORDS, WHOLE_PERIOD_WORDS], ['a month', 'No budget in these dates', 'nothing spent yet', 'Whole period']);
+  assert.deepEqual([COMPARE_CARD_UNIT, NO_BUDGET_DATES_WORDS, NOTHING_SPENT_WORDS, TOTAL_COST_WORDS, NET_SO_FAR_WORDS, NO_INCOME_WORDS], ['a month', 'No budget in these dates', 'nothing spent yet', 'Total cost', 'Net so far', 'No income in your books for these dates']); // INCOME-01 (2026-12-18): WHOLE_PERIOD_WORDS and its 'Whole period' left — the totals' two names, and the line for a card with no income
 
   const both: LedgerSheetRow[] = [plan('planned', { coa: KITE, cents: 310000 }), record('spent', { coa: TOKENS, actualCents: 123456 })];
-  const card = compareCardOf(readOf(both), 'homebase');
+  const card = cardOf(readOf(both), 'homebase');
   assert.deepEqual([card.from, card.to, card.days], ['2031-03-01', '2031-03-31', 31]);
   assert.deepEqual([card.budgetCents, card.actualCents, card.monthCents, card.dayCents], [310000, 123456, 304167, 10000]);
   assert.deepEqual([card.big, card.unit, card.note], ['$3,041.67', 'a month', '$100.00 a day · $3,100.00 over the period · spent $1,234.56 so far']);
-  assert.deepEqual(card.totals, [{ name: 'Whole period', budget: { cents: 310000, text: '$3,100.00' }, actual: { cents: 123456, text: '$1,234.56' } }]);
+  assert.deepEqual(card.totals, [{ name: 'Total cost', budget: { cents: 310000, text: '$3,100.00' }, actual: { cents: 123456, text: '$1,234.56' } }, NET_BLANK]); // INCOME-01 (2026-12-18): two rows — 'Total cost' (the one row read 'Whole period' until then), then Net so far, blank with no income line
   // THE DAYS are the read's own span: the same rows over 365 days, and over one day.
-  const year = compareCardOf(readOf(both, { from: '2031-02-10', to: '2032-02-09' }), 'homebase');
+  const year = cardOf(readOf(both, { from: '2031-02-10', to: '2032-02-09' }), 'homebase');
   assert.deepEqual([year.days, year.big, year.note], [365, '$258.33', '$8.49 a day · $3,100.00 over the period · spent $1,234.56 so far']);
-  const day = compareCardOf(readOf(both, { from: '2031-03-05', to: '2031-03-05' }), 'homebase');
+  const day = cardOf(readOf(both, { from: '2031-03-05', to: '2031-03-05' }), 'homebase');
   assert.deepEqual([day.days, day.big, day.note], [1, '$94,291.67', '$3,100.00 a day · $3,100.00 over the period · spent $1,234.56 so far']);
-  const leap = compareCardOf(readOf(both, { from: '2032-02-01', to: '2032-02-29' }), 'homebase');
+  const leap = cardOf(readOf(both, { from: '2032-02-01', to: '2032-02-29' }), 'homebase');
   assert.deepEqual([leap.days, leap.monthCents], [29, monthCentsOf(310000, 29)]);
   assert.equal(monthCentsOf(310000, 29), 325144, '113150000 ÷ 348 = 325143.68 → 325144');
 
   // NO ACTUAL: the spent part gives way to its words.
-  const planned = compareCardOf(readOf([both[0]]), 'homebase');
+  const planned = cardOf(readOf([both[0]]), 'homebase');
   assert.deepEqual([planned.actualCents, planned.note], [null, '$100.00 a day · $3,100.00 over the period · nothing spent yet']);
-  assert.deepEqual(planned.totals, [{ name: 'Whole period', budget: { cents: 310000, text: '$3,100.00' }, actual: { cents: null, text: BLANK } }], 'no actual is —, never $0.00');
+  assert.deepEqual(planned.totals, [{ name: 'Total cost', budget: { cents: 310000, text: '$3,100.00' }, actual: { cents: null, text: BLANK } }, NET_BLANK], 'no actual is —, never $0.00'); // INCOME-01 (2026-12-18): two rows — 'Total cost' (the one row read 'Whole period' until then), then Net so far, blank with no income line
   // NO BUDGET: the words for a headline, no unit, and the spent part alone.
-  const spent = compareCardOf(readOf([record('spent', { coa: TOKENS, actualCents: 1200 })]), 'homebase');
+  const spent = cardOf(readOf([record('spent', { coa: TOKENS, actualCents: 1200 })]), 'homebase');
   assert.deepEqual([spent.budgetCents, spent.monthCents, spent.dayCents], [null, null, null], 'no budget is null — never 0');
   assert.deepEqual([spent.big, spent.unit, spent.note], ['No budget in these dates', null, 'spent $12.00 so far']);
-  assert.deepEqual(spent.totals, [{ name: 'Whole period', budget: { cents: null, text: BLANK }, actual: { cents: 1200, text: '$12.00' } }]);
+  assert.deepEqual(spent.totals, [{ name: 'Total cost', budget: { cents: null, text: BLANK }, actual: { cents: 1200, text: '$12.00' } }, NET_BLANK]); // INCOME-01 (2026-12-18): two rows — 'Total cost' (the one row read 'Whole period' until then), then Net so far, blank with no income line
   // NEITHER.
-  const none = compareCardOf(readOf([]), 'homebase');
+  const none = cardOf(readOf([]), 'homebase');
   assert.deepEqual([none.budgetCents, none.actualCents, none.big, none.unit, none.note], [null, null, 'No budget in these dates', null, 'nothing spent yet']);
-  assert.deepEqual(none.totals, [{ name: 'Whole period', budget: { cents: null, text: BLANK }, actual: { cents: null, text: BLANK } }]);
+  assert.deepEqual(none.totals, [{ name: 'Total cost', budget: { cents: null, text: BLANK }, actual: { cents: null, text: BLANK } }, NET_BLANK]); // INCOME-01 (2026-12-18): two rows — 'Total cost' (the one row read 'Whole period' until then), then Net so far, blank with no income line
   // A REAL 0 IS A FIGURE: a budget of 0 is drawn as $0.00, with its unit — and a 0 actual is spent $0.00, not nothing.
-  const zero = compareCardOf(readOf([record('free', { coa: KITE, cents: 0, actualCents: 0, varianceCents: 0 })]), 'homebase');
+  const zero = cardOf(readOf([record('free', { coa: KITE, cents: 0, actualCents: 0, varianceCents: 0 })]), 'homebase');
   assert.deepEqual([zero.budgetCents, zero.actualCents, zero.big, zero.unit, zero.note], [0, 0, '$0.00', 'a month', '$0.00 a day · $0.00 over the period · spent $0.00 so far']);
   assert.deepEqual(linesOf(zero), [['Homebase', 'Kite string', 0, 0]]);
   // By source: the leaf turns no blank into a 0, and words every figure through the books lane's one formatter.
@@ -311,8 +321,8 @@ test('C4 FIGURES: the headline is the period’s budget as a month — budget ×
   assert.match(leaf, /import \{ BLANK \} from '@\/lib\/table\/words';/);
   assert.doesNotMatch(leaf, /toFixed\(|toLocaleString\(|Intl\.NumberFormat/, 'no formatter of its own');
   // A read that answers no span of days is refused by name — never a card over a guessed span.
-  refuses(() => compareCardOf(readOf([], { from: '2031-03-31', to: '2031-03-01' }), 'homebase'), 'bad-span', 'to before from');
-  refuses(() => compareCardOf(readOf([], { from: 'March', to: '2031-03-01' }), 'homebase'), 'bad-span', 'a from that is no day');
+  refuses(() => cardOf(readOf([], { from: '2031-03-31', to: '2031-03-01' }), 'homebase'), 'bad-span', 'to before from');
+  refuses(() => cardOf(readOf([], { from: 'March', to: '2031-03-01' }), 'homebase'), 'bad-span', 'a from that is no day');
 });
 
 // ── C5 · DATES ───────────────────────────────────────────────────────────────
@@ -392,23 +402,27 @@ test('C5 DATES: no params → the current month on both cards; the four params r
   assert.deepEqual(compareDatesByPlace(moved, TODAY).homebase.read, { from: '2031-02-01', to: '2031-04-19' });
   // What a card's read came to: refused dates read nothing, whatever is handed in; no answer yet is reading; then the read's own words, or its card.
   const answer = { ok: true as const, value: readOf([plan('home-kite', { coa: KITE, cents: 4000 }), plan('road-tokens', { location: 'travel', coa: TOKENS, cents: 9000 })], { from: '2031-01-10', to: '2031-04-19' }) };
+  // INCOME-01 (2026-12-18): compareStateOf takes the income read too — here one over the same span that holds no line; and a failed card holds a LIST of
+  // words, one for each read that failed (one read's one sentence until then).
+  const income = { ok: true as const, value: noIncomeOf({ from: '2031-01-10', to: '2031-04-19' }) };
   const refusedDates = compareDatesOf({ from: '2031-03-10', to: '2031-03-09' }, 'homebase', TODAY);
-  assert.deepEqual([compareStateOf(refusedDates, null), compareStateOf(refusedDates, answer)], [{ kind: 'refused' }, { kind: 'refused' }]);
-  assert.deepEqual(compareStateOf(dates.homebase, null), { kind: 'reading' });
-  assert.deepEqual(compareStateOf(dates.homebase, { ok: false, words: 'The ledger could not be read — made-up words' }), { kind: 'failed', words: 'The ledger could not be read — made-up words' });
-  const ok = compareStateOf(dates.homebase, answer);
+  assert.deepEqual([compareStateOf(refusedDates, null, null), compareStateOf(refusedDates, answer, income)], [{ kind: 'refused' }, { kind: 'refused' }]);
+  assert.deepEqual(compareStateOf(dates.homebase, null, null), { kind: 'reading' });
+  assert.deepEqual(compareStateOf(dates.homebase, { ok: false, words: 'The ledger could not be read — made-up words' }, income), { kind: 'failed', words: ['The ledger could not be read — made-up words'] });
+  const ok = compareStateOf(dates.homebase, answer, income);
   assert.ok(ok.kind === 'ok' && ok.card.place === 'homebase' && ok.card.budgetCents === 4000 && ok.card.days === 100, 'the card of its own place, over the span the read answered');
-  const okRoad = compareStateOf({ ...dates.travel, read: dates.homebase.read }, answer);
+  const okRoad = compareStateOf({ ...dates.travel, read: dates.homebase.read }, answer, income);
   assert.ok(okRoad.kind === 'ok' && okRoad.card.place === 'travel' && okRoad.card.budgetCents === 9000);
 
-  // BY SOURCE — the host: one reader call, in the one hook, hung on its own from and to; a card's hook is handed that card's span alone;
+  // BY SOURCE — the host: one call of the Time tab's reader, in its own hook, hung on its own from and to; a card's hook is handed that card's span alone
+  // (INCOME-01, 2026-12-18: the income read's hook stands beside it — income01.test.ts I4 holds the two reads a card);
   // the dates start from the URL and the browser's today on mount; a changed box replaces the URL; nothing is kept in the browser.
   const host = code(HOST);
   assert.equal(count(host, 'readLedger('), 1, 'one call of the Time tab’s reader');
   const hook = host.slice(host.indexOf('function useCompareRead('), host.indexOf('export default function HomeCompareCards'));
   assert.ok(hook.includes('const read = await readLedger(from, to);') && hook.includes('}, [from, to]);'), 'the read hangs on its own from and to alone');
   assert.ok(hook.includes('return held !== null && held.from === from && held.to === to ? held.read : null;'), 'an answer is handed back only under the span it answered');
-  assert.ok(host.includes('const homebase = useCompareRead(dates === null ? null : dates.homebase.read);') && host.includes('const travel = useCompareRead(dates === null ? null : dates.travel.read);'), 'one read a card, each on its own dates');
+  assert.ok(host.includes('const homebase = useCompareRead(dates === null ? null : dates.homebase.read);') && host.includes('const travel = useCompareRead(dates === null ? null : dates.travel.read);'), 'the Time sheet’s read of each card, on its own dates'); // INCOME-01 (2026-12-18): 'one read a card' until then — the income read stands beside it now
   assert.ok(host.includes('const [params, setParams] = useState<CompareParams>(() => compareParamsOf(search));') && host.includes('const search = useSearchParams();'), 'the four params start from the URL');
   assert.match(host, /useEffect\(\(\) => \{\s*setToday\(localToday\(\)\);\s*\}, \[\]\);/, 'the browser’s today, read on mount');
   assert.ok(host.includes('if (today === null || dates === null) return null;'), 'nothing drawn before the day is known');
@@ -449,7 +463,11 @@ const lineRow = (name: string, ink: string | null, budget: string, actual: strin
   `<div class="ts-live-ledger__row"><p class="ts-live-ledger__type">${ink === null ? '' : `<span aria-hidden="true" class="ts-post-dot ts-post-ink--${ink} mr-2 inline-block"></span>`}${name}</p>${amountCell('budget', budget)}${amountCell('actual', actual)}</div>`;
 const groupBlock = (name: string, first: boolean, rows: readonly string[]): string => `<div><p class="ts-post-card__label ts-live-ledger__label${first ? ' ts-live-ledger__label--first' : ''}">${name}</p>${rows.join('')}</div>`;
 const HEAD_ROW = `<div class="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--budget">${LIVE_COST_HEADS.budget}</p><p class="ts-live-ledger__col">${LIVE_COST_HEADS.actual}</p></div>`;
-const wholeRow = (budget: string, actual: string): string => `<div class="ts-live-ledger__row ts-live-ledger__row--whole"><p class="ts-live-ledger__type">Whole period</p>${amountCell('budget', budget)}${amountCell('actual', actual)}</div>`;
+// INCOME-01 (2026-12-18): the totals are two rows — 'Total cost' (the one row read 'Whole period' until then), then 'Net so far'. `wholeRow` draws the pair: the
+// cost's two figures, then a net that is — on both sides, as it is for an answer with no income line; and such a card says so under its totals (NO_INCOME_LINE).
+const totalsRow = (name: string, budget: string, actual: string): string => `<div class="ts-live-ledger__row ts-live-ledger__row--whole"><p class="ts-live-ledger__type">${name}</p>${amountCell('budget', budget)}${amountCell('actual', actual)}</div>`;
+const wholeRow = (budget: string, actual: string): string => `${totalsRow('Total cost', budget, actual)}${totalsRow('Net so far', BLANK, BLANK)}`;
+const NO_INCOME_LINE = '<p class="mt-4 text-xs leading-relaxed text-text-muted" data-compare-no-income="true">No income in your books for these dates</p>';
 const noDate = (): void => {};
 
 /** Made-up month cards: one with a bar, two groups, a blank figure and two totals; one with nothing — what MonthCardsView drew of them on main, before its card's inside was lifted out, is pinned below. */
@@ -476,16 +494,18 @@ const GOLDEN_CARDS: MonthCards = {
   ],
 };
 
-test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s words, the two cards in their order, each its name, its two date boxes named for a screen reader with "to" between and the days after, the bar, the groups and their lines (a dot on a budgeted line), Whole period, then the stay line and the unlocated line; a card that is reading, failed or refused draws its name, its boxes and that state’s words', () => {
+test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s words, the two cards in their order, each its name, its two date boxes named for a screen reader with "to" between and the days after, the bar, the groups and their lines (a dot on a budgeted line), Total cost and Net so far (INCOME-01, 2026-12-18 — Whole period until then), then the no-income line, the stay line and the unlocated line; a card that is reading, failed or refused draws its name, its boxes and that state’s words', () => {
   const sheet: LedgerSheetRow[] = [...LINES, CABIN_STAY, plan('nowhere', { location: null, coa: KITE, cents: 800 }), record('nowhere-2', { location: null, coa: WAX, actualCents: 5 })];
   const dates = compareDatesByPlace(paramsOf('travelFrom=2031-03-01&travelTo=2031-03-31'), '2031-03-09');
   const answer = { ok: true as const, value: readOf(sheet) };
-  const cards: CompareCardView[] = COMPARE_PLACES.map((place) => ({ dates: dates[place], state: compareStateOf(dates[place], answer) }));
+  const noIncome = { ok: true as const, value: noIncomeOf() }; // INCOME-01 (2026-12-18): the income read over the same span, with no line — the third argument of each compareStateOf below that is handed an answer (null where nothing has answered yet)
+  const cards: CompareCardView[] = COMPARE_PLACES.map((place) => ({ dates: dates[place], state: compareStateOf(dates[place], answer, noIncome) }));
   const html = renderToStaticMarkup(createElement(CompareCardsView, { cards, onDate: noDate }));
 
-  // THE SECTION: its words in the month cards' heading classes, then the month cards' own grid.
-  assert.deepEqual([COMPARE_EYEBROW, COMPARE_TITLE, COMPARE_INTRO], ['Personal', 'Homebase vs Travel.', 'Pick the dates for each card. Fixed bills count on both. Budget and Actual come from your Time tab.']);
-  assert.ok(html.startsWith('<section aria-label="Homebase vs Travel." data-home-compare-cards="true"><p class="ts-post-section__eyebrow">Personal</p><h2 class="ts-post-section__title">Homebase vs Travel.</h2><p class="ts-post-section__intro">Pick the dates for each card. Fixed bills count on both. Budget and Actual come from your Time tab.</p><div class="ts-live"><div class="ts-post-costs"><div class="ts-post-card ts-post-card--stack" data-compare-card="homebase" data-compare-state="ok">'), html.slice(0, 600));
+  // THE SECTION: its words in the month cards' heading classes, then the month cards' own grid. INCOME-01 (2026-12-18): the intro names both reads — the books,
+  // then the tab (its last sentence read 'Budget and Actual come from your Time tab.' until then).
+  assert.deepEqual([COMPARE_EYEBROW, COMPARE_TITLE, COMPARE_INTRO], ['Personal', 'Homebase vs Travel.', 'Pick the dates for each card. Fixed bills count on both. Income comes from your books. Costs come from your Time tab.']);
+  assert.ok(html.startsWith('<section aria-label="Homebase vs Travel." data-home-compare-cards="true"><p class="ts-post-section__eyebrow">Personal</p><h2 class="ts-post-section__title">Homebase vs Travel.</h2><p class="ts-post-section__intro">Pick the dates for each card. Fixed bills count on both. Income comes from your books. Costs come from your Time tab.</p><div class="ts-live"><div class="ts-post-costs"><div class="ts-post-card ts-post-card--stack" data-compare-card="homebase" data-compare-state="ok">'), html.slice(0, 600));
   assert.ok(html.endsWith('</div></div></div></section>'));
   assert.deepEqual([...html.matchAll(/<div class="ts-post-card ts-post-card--stack" data-compare-card="([a-z]+)" data-compare-state="([a-z]+)">/g)].map((m) => [m[1], m[2]]), [['homebase', 'ok'], ['travel', 'ok']], 'two cards: Homebase, then Travel');
   assert.equal(count(html, 'ts-post-card--stack'), 2);
@@ -507,31 +527,31 @@ test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s wor
     wholeRow('$56.00', '$13.50'),
   ].join('');
   const unlocated = '<p class="mt-4 text-xs leading-relaxed text-text-muted" data-compare-unlocated="true">2 rows in these dates have no LOCATION — they are on neither card</p>';
-  assert.ok(home.includes(`${bar}${ledger}${unlocated}</div>`), 'the bar, the heads, Fixed then Homebase with their lines and dots, Whole period, then the unlocated line — and no stay line, for it holds no stay');
+  assert.ok(home.includes(`${bar}${ledger}${NO_INCOME_LINE}${unlocated}</div>`), 'the bar, the heads, Fixed then Homebase with their lines and dots, Total cost and Net so far, then the no-income line and the unlocated line — and no stay line, for it holds no stay'); // INCOME-01 (2026-12-18): the second totals row and the no-income line are new
   assert.ok(!home.includes('data-compare-stay'));
-  inOrder(home, ['ts-post-card__label">Personal · Homebase<', 'data-compare-dates="homebase"', 'class="ts-post-rate"', 'class="ts-post-rate__note"', 'ts-post-bar--split', 'ts-live-ledger__row--head', '>Fixed<', '>Homebase<', 'ts-live-ledger__row--whole', 'data-compare-unlocated'], 'the Homebase card');
+  inOrder(home, ['ts-post-card__label">Personal · Homebase<', 'data-compare-dates="homebase"', 'class="ts-post-rate"', 'class="ts-post-rate__note"', 'ts-post-bar--split', 'ts-live-ledger__row--head', '>Fixed<', '>Homebase<', 'ts-live-ledger__row--whole', 'data-compare-no-income', 'data-compare-unlocated'], 'the Homebase card'); // INCOME-01 (2026-12-18): the no-income line stands between the totals and the unlocated line
 
   // THE TRAVEL CARD: its own boxes, the Fixed rows again, its stay — and both lines under the totals, the stay line first.
   const road = cardHtml(html, 'travel');
   assert.ok(road.includes('<p class="ts-post-card__label">Personal · Travel</p>'));
   assert.deepEqual(boxesOn(road), [{ type: 'date', label: 'Travel from', side: 'from', value: '2031-03-01' }, { type: 'date', label: 'Travel to', side: 'to', value: '2031-03-31' }]);
   assert.ok(road.includes(groupBlock('Fixed', true, [lineRow('Whistle wax', 'flight', '$22.00', '$7.00'), lineRow('Anchor paint', 'stay', '$25.00', BLANK), lineRow('P-9710', null, BLANK, '$4.50'), lineRow('P-9720', 'entertainment', '$3.00', BLANK)])), 'the Fixed lines, as on the Homebase card');
-  assert.ok(road.includes(`${groupBlock('Travel', false, [lineRow('Hill cabin', 'meals', '$700.00', BLANK)])}${wholeRow('$750.00', '$11.50')}`), 'the stay’s whole price on its line and in Whole period');
-  assert.ok(road.includes(`<p class="mt-4 text-xs leading-relaxed text-text-muted" data-compare-stay="true">${esc(STAY_ON_ITS_ROW_WORDS)}</p>${unlocated}</div>`), 'the stay line, then the unlocated line');
+  assert.ok(road.includes(`${groupBlock('Travel', false, [lineRow('Hill cabin', 'meals', '$700.00', BLANK)])}${wholeRow('$750.00', '$11.50')}`), 'the stay’s whole price on its line and in Total cost'); // INCOME-01 (2026-12-18): 'Whole period' until then
+  assert.ok(road.includes(`${NO_INCOME_LINE}<p class="mt-4 text-xs leading-relaxed text-text-muted" data-compare-stay="true">${esc(STAY_ON_ITS_ROW_WORDS)}</p>${unlocated}</div>`), 'the no-income line, the stay line, then the unlocated line'); // INCOME-01 (2026-12-18): the no-income line comes first under the totals
   assert.equal(count(html, 'data-compare-stay'), 1);
   assert.equal(count(html, 'data-compare-unlocated'), 2);
 
   // A CARD WITH NO LINE draws its words in place of the ledger — and no bar.
-  const bare = renderToStaticMarkup(createElement(CompareCardsView, { cards: COMPARE_PLACES.map((place) => ({ dates: dates[place], state: compareStateOf(dates[place], { ok: true, value: readOf([]) }) })), onDate: noDate }));
+  const bare = renderToStaticMarkup(createElement(CompareCardsView, { cards: COMPARE_PLACES.map((place) => ({ dates: dates[place], state: compareStateOf(dates[place], { ok: true, value: readOf([]) }, noIncome) })), onDate: noDate }));
   for (const place of COMPARE_PLACES) {
     const card = cardHtml(bare, place);
-    assert.ok(card.includes('<p class="ts-post-rate">No budget in these dates</p><p class="ts-post-rate__note">nothing spent yet</p><p class="ts-post-card__text">Nothing in these dates</p></div>'), card);
+    assert.ok(card.includes(`<p class="ts-post-rate">No budget in these dates</p><p class="ts-post-rate__note">nothing spent yet</p><p class="ts-post-card__text">Nothing in these dates</p>${NO_INCOME_LINE}</div>`), card); // INCOME-01 (2026-12-18): a card with no line at all still says it holds no income, under the place of its ledger
     assert.ok(!card.includes('ts-post-bar') && !card.includes('ts-live-ledger') && !card.includes('ts-post-rate__unit'));
   }
 
   // THE OTHER STATES, drawn as the Time tab draws them: the card's name, its boxes, that state's words — and no figure.
   const fromAfterTo = compareDatesOf({ from: '2031-03-10', to: '2031-03-09' }, 'travel', '2031-03-09');
-  const waiting = renderToStaticMarkup(createElement(CompareCardsView, { cards: [{ dates: dates.homebase, state: compareStateOf(dates.homebase, null) }, { dates: fromAfterTo, state: compareStateOf(fromAfterTo, answer) }], onDate: noDate }));
+  const waiting = renderToStaticMarkup(createElement(CompareCardsView, { cards: [{ dates: dates.homebase, state: compareStateOf(dates.homebase, null, null) }, { dates: fromAfterTo, state: compareStateOf(fromAfterTo, answer, noIncome) }], onDate: noDate }));
   const reading = cardHtml(waiting, 'homebase');
   assert.equal(LEDGER_LOADING_WORDS, 'reading the ledger…');
   assert.ok(reading.startsWith('data-compare-card="homebase" data-compare-state="reading"><p class="ts-post-card__label">Personal · Homebase</p><div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted" data-compare-dates="homebase">'), reading);
@@ -544,7 +564,7 @@ test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s wor
   assert.ok(!refused.includes('data-compare-days'), 'no days after boxes that hold no span');
   for (const card of [reading, refused]) assert.ok(!card.includes('ts-post-rate') && !card.includes('ts-live-ledger') && !card.includes('ts-post-bar'), 'no figure under a card that did not read');
   const notDays = compareDatesOf({ from: 'soon', to: null }, 'homebase', '2031-03-09');
-  const failedHtml = renderToStaticMarkup(createElement(CompareCardsView, { cards: [{ dates: notDays, state: compareStateOf(notDays, null) }, { dates: dates.travel, state: compareStateOf(dates.travel, { ok: false, words: 'The ledger could not be read — made-up words' }) }], onDate: noDate }));
+  const failedHtml = renderToStaticMarkup(createElement(CompareCardsView, { cards: [{ dates: notDays, state: compareStateOf(notDays, null, null) }, { dates: dates.travel, state: compareStateOf(dates.travel, { ok: false, words: 'The ledger could not be read — made-up words' }, noIncome) }], onDate: noDate }));
   const named = cardHtml(failedHtml, 'homebase');
   assert.deepEqual(boxesOn(named).map((box) => box.value), ['', ''], 'a box whose param is not a day is empty');
   assert.deepEqual([...named.matchAll(/data-compare-refused="true">([^<]*)</g)].map((m) => m[1]), ['?homeFrom= is not a day (YYYY-MM-DD)', '?homeTo= is not a day (YYYY-MM-DD)']);
@@ -558,7 +578,7 @@ test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s wor
   assert.ok(host.includes("onChange={(e) => onDate(dates.place, 'from', e.target.value)}") && host.includes("onChange={(e) => onDate(dates.place, 'to', e.target.value)}"), 'a changed box is handed to the caller with its card and its side');
   assert.equal(count(view, '<MonthCardBody'), 1, 'the month cards’ own card');
   assert.match(host, /import \{ MonthCardBody \} from '@\/components\/home\/HomeMonthCards';/);
-  assert.doesNotMatch(host, /Whole period|a month|Nothing in these dates|No budget|nothing spent|From is after To|is not a day|no LOCATION|A stay counts|Pick the dates|Homebase|Travel|Personal/, 'every word is the leaf’s');
+  assert.doesNotMatch(host, /Total cost|Net so far|No income in|Income comes|Whole period|a month|Nothing in these dates|No budget|nothing spent|From is after To|is not a day|no LOCATION|A stay counts|Pick the dates|Homebase|Travel|Personal/, 'every word is the leaf’s');
   assert.doesNotMatch(code('src/app/globals.css'), /data-compare|compare-card|home-compare/, 'globals.css holds no rule of the compare cards’ — Tailwind utilities alone');
 });
 
@@ -620,7 +640,7 @@ function reachability(): { violations: string[]; said: string[]; doors: Door[] }
   return { violations, said, doors };
 }
 
-test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare cards, then the month cards, each once and in its boundary, after the profile alert; the month cards’ host asks for [B]; the leaf is pure and the host reads through the Time tab’s reader alone; the rail draws no family read; the menu, drawn for a viewer who is no admin, holds Income and Net worth with their hrefs; and the reachability law’s own lines pass with both on utilities menu doors', () => {
+test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare cards, then the month cards, each once and in its boundary, after the profile alert; the month cards’ host asks for [B]; the leaf is pure and the host reads through the Time tab’s reader alone; the rail draws no family read; the menu, drawn for a viewer who is no admin, holds Net worth with its href and — INCOME-01 (2026-12-18) — no Income (both until then); and the reachability law’s own lines pass with Net worth on a utilities menu door and no door pushed for /income, a redirect now', () => {
   // THE HOME.
   const answers = code(ANSWERS);
   const main = answers.slice(answers.indexOf('<main'), answers.indexOf('</main>'));
@@ -644,7 +664,7 @@ test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare card
   for (const [re, what] of [[/prisma/i, 'prisma'], [/\bfetch\(/, 'fetch('], [/new Date\b/, 'new Date'], [/Date\.now/, 'Date.now'], [/process\.env/, 'process.env'], [/\|\|\s*0(?![.\d])/, '|| 0'], [/\?\?\s*0(?![.\d])/, '?? 0'], [/from 'react'|useState|useEffect|window\.|document\./, 'React or the browser']] as const) {
     assert.doesNotMatch(leaf, re, `the leaf names no ${what}`);
   }
-  assert.deepEqual([...leaf.matchAll(/from '([^']+)';/g)].map((m) => m[1]), ['@/lib/books/functionalCurrency', '@/lib/books/period', '@/lib/budget/days', '@/lib/budget/report', '@/lib/operations/ledger', '@/lib/operations/locationClass', '@/lib/table/words', '@/lib/home/monthCards'], 'the leaf imports rules and words alone');
+  assert.deepEqual([...leaf.matchAll(/from '([^']+)';/g)].map((m) => m[1]), ['@/lib/books/functionalCurrency', '@/lib/books/period', '@/lib/books/statements' /* INCOME-01 (2026-12-18): the statements' own sentence for the types they do not read (unclassifiedWords) — a pure file */, '@/lib/budget/days', '@/lib/budget/report', '@/lib/operations/ledger', '@/lib/operations/locationClass', '@/lib/table/words', '@/lib/home/monthCards'], 'the leaf imports rules and words alone');
   assert.ok(leaf.includes('const { budgetCents, actualCents } = ledgerTotals(rows);') && leaf.includes("for (const line of ledgerSummary(members, 'coa')) {"), 'the figures are ledgerTotals’, the lines ledgerSummary’s');
   const host = code(HOST);
   assert.ok(host.startsWith("'use client';"));
@@ -655,7 +675,7 @@ test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare card
 
   // THE RAIL draws no family read, on any page, and names none.
   const reads = FAMILIES.flatMap((family) => (FAMILY_READS[family] ?? []).map((r) => ({ family, href: r.href as string, label: r.label })));
-  assert.deepEqual(reads, [{ family: 'MONEY IN', href: '/income', label: 'Income' }, { family: 'WHAT YOU OWN', href: '/net-worth', label: 'Net worth' }], 'the registry’s one list of the two pages, in their plain names');
+  assert.deepEqual(reads, [{ family: 'WHAT YOU OWN', href: '/net-worth', label: 'Net worth' }], 'the registry’s one list holds one page, in its plain name'); // INCOME-01 (2026-12-18): { family: 'MONEY IN', href: '/income', label: 'Income' } stood first until then — the Income read left with its page
   for (const path of [ANSWERS_HOME, '/income', '/net-worth', '/budget']) {
     const drawn = railAt(path);
     assert.ok(drawn.includes('data-rail-family="MONEY IN"') && drawn.includes('data-rail-family="WHAT YOU OWN"'), `the families stand on the rail on ${path}`);
@@ -667,31 +687,34 @@ test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare card
   // THE MENU, for a viewer who is no admin: both reads, each a link to its own page in the menu's own item class, after Manage subscription — and no owner part.
   const customer = renderToStaticMarkup(createElement(UtilitiesMenu, { isAdmin: false }));
   const links = menuLinksOn(customer);
-  assert.deepEqual(links.filter((l) => l.read !== null).map((l) => ({ href: l.href, read: l.read, label: l.label })), [{ href: '/income', read: '/income', label: 'Income' }, { href: '/net-worth', read: '/net-worth', label: 'Net worth' }]);
+  assert.deepEqual(links.filter((l) => l.read !== null).map((l) => ({ href: l.href, read: l.read, label: l.label })), [{ href: '/net-worth', read: '/net-worth', label: 'Net worth' }]); // INCOME-01 (2026-12-18): Net worth alone — { href: '/income', read: '/income', label: 'Income' } stood before it until then
+  assert.ok(!customer.includes('/income') && !customer.includes('>Income<'), 'the menu holds no Income, by href or by word');
   const pricing = links.find((l) => l.href === '/how-pricing-works') ?? assert.fail('the menu keeps Pricing');
   for (const l of links.filter((x) => x.read !== null)) assert.equal(l.cls, pricing.cls, `${l.label} wears the menu’s item class`);
-  inOrder(customer, ['Manage subscription', 'data-menu-read="/income"', 'data-menu-read="/net-worth"'], 'the menu');
+  inOrder(customer, ['Manage subscription', 'data-menu-read="/net-worth"'], 'the menu'); // INCOME-01 (2026-12-18): 'data-menu-read="/income"' stood between the two until then
   assert.ok(!customer.includes('>Owner<'), 'no owner part for a viewer who is no admin');
   for (const u of OWNER_UTILITIES) assert.ok(!customer.includes(`href="${u.href}"`), `no ${u.href} for a viewer who is no admin`);
   assert.equal(renderToStaticMarkup(createElement(UtilitiesMenu, {})), customer, 'isAdmin left out is no admin');
-  // For an admin: the same two, and before the Owner part — never inside it.
+  // For an admin: the same read (INCOME-01, 2026-12-18: one — two until then), and before the Owner part — never inside it.
   const owner = renderToStaticMarkup(createElement(UtilitiesMenu, { isAdmin: true }));
-  assert.deepEqual(menuLinksOn(owner).filter((l) => l.read !== null).map((l) => l.href), ['/income', '/net-worth']);
-  inOrder(owner, ['Manage subscription', 'data-menu-read="/income"', 'data-menu-read="/net-worth"', '>Owner<', ...OWNER_UTILITIES.map((u) => `href="${u.href}"`)], 'the admin’s menu');
+  assert.deepEqual(menuLinksOn(owner).filter((l) => l.read !== null).map((l) => l.href), ['/net-worth']);
+  inOrder(owner, ['Manage subscription', 'data-menu-read="/net-worth"', '>Owner<', ...OWNER_UTILITIES.map((u) => `href="${u.href}"`)], 'the admin’s menu');
   const menu = code(MENU);
   assert.match(menu, /import \{ FAMILIES, FAMILY_READS \} from '@\/lib\/toolRegistry';/);
   assert.ok(menu.includes('<Link href={href} className={ITEM} data-menu-read={href}>{read.label}</Link>') && menu.indexOf('data-menu-read={href}') < menu.indexOf('{isAdmin && ('), 'drawn from the registry, before the owner part');
   assert.doesNotMatch(menu, /'\/income'|'\/net-worth'|>Income<|>Net worth</, 'no read retyped');
 
-  // THE REACHABILITY LAW's own lines, run: nothing said of the tree, and both reads on utilities menu doors whose via names the menu.
+  // THE REACHABILITY LAW's own lines, run: nothing said of the tree, and the one family read on a utilities menu door whose via names the menu. INCOME-01
+  // (2026-12-18): Net worth alone — no door is pushed for /income, whose page is a redirect to /home (a door of its own by the law's fixpoint; I6 of
+  // income01.test.ts holds it); both reads were utilities menu doors until then.
   const { violations, said, doors } = reachability();
   assert.deepEqual(violations, [], 'of the tree as it stands the doors say nothing');
   assert.equal(said.length, 1);
-  assert.ok(said[0].startsWith('✔ Reachability law passed — ') && said[0].includes('the utilities menu — holding, for every signed-in viewer, the family reads /income and /net-worth since COMPARE-01, 2026-12-11'), said[0]);
-  assert.deepEqual(doors.filter((d) => d.route === '/income'), [{ route: '/income', kind: 'utilities menu', via: 'the menu behind the top bar · MONEY IN · read "Income"' }]);
+  assert.ok(said[0].startsWith('✔ Reachability law passed — ') && said[0].includes('the utilities menu — holding, for every signed-in viewer, every family read: /net-worth (INCOME-01, 2026-12-18: the Income read left it when /income became a redirect to /home; the family reads /income and /net-worth were both in it from COMPARE-01, 2026-12-11)'), said[0]);
+  assert.deepEqual(doors.filter((d) => d.route === '/income'), [], 'no door is pushed for /income'); // INCOME-01 (2026-12-18): [{ route: '/income', kind: 'utilities menu', via: '… · MONEY IN · read "Income"' }] until then
   assert.deepEqual(doors.filter((d) => d.route === '/net-worth'), [{ route: '/net-worth', kind: 'utilities menu', via: 'the menu behind the top bar · WHAT YOU OWN · read "Net worth"' }]);
   assert.deepEqual(doors.filter((d) => d.kind === 'rail' && d.via.includes('read "')), [], 'no read is a rail door');
   const law = code(LAW);
-  assert.match(law, /\{ route: '\/income', door: 'utilities menu — MONEY IN · read "Income" \(/, 'the shell’s own page list names the menu as the door of /income');
-  assert.match(law, /\{ route: '\/net-worth', door: 'utilities menu — WHAT YOU OWN · read "Net worth" \(/, 'and of /net-worth');
+  assert.doesNotMatch(law, /\{ route: '\/income'/, 'the shell’s own page list holds no /income — a redirect is no page the shell doors'); // INCOME-01 (2026-12-18): it named the menu as the door of /income until then
+  assert.match(law, /\{ route: '\/net-worth', door: 'utilities menu — WHAT YOU OWN · read "Net worth" \(/, 'the shell’s own page list names the menu as the door of /net-worth');
 });

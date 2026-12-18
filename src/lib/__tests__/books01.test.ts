@@ -245,10 +245,10 @@ test('P1-9 the read, by content: the standing filters, grouped by ACCOUNT only, 
   assert.equal(count(src, /db\.\$queryRaw</g), 1, 'one query text');
   assert.match(src, /FROM ledger_entries le\n\s*JOIN journal_entries je ON le\.journal_entry_id = je\.id\n\s*JOIN chart_of_accounts coa ON le\.account_id = coa\.id\n\s*WHERE \$\{where\}\n\s*GROUP BY coa\.id, coa\.code, coa\.name, coa\.account_type\n\s*ORDER BY coa\.code ASC, coa\.name ASC/);
   assert.doesNotMatch(src, /EXTRACT\(|GROUP BY[^\n]*je\.entity_id|JOIN entities/);
-  // toDate: through the last day. inPeriod: the year, and no closing entry — said once, in the period alone.
+  // toDate: through the last day. inPeriod: the year, and no closing entry — said in the period, and never in to-date.
   assert.match(src, /summedRows\(db, Prisma\.join\(\[\.\.\.standing, Prisma\.sql`je\.date <= \$\{lastDay\}::date`\], ' AND '\)\),/);
   assert.match(src, /summedRows\(db, Prisma\.join\(\[\n\s*\.\.\.standing,\n\s*Prisma\.sql`je\.date >= \$\{firstDay\}::date`,\n\s*Prisma\.sql`je\.date <= \$\{lastDay\}::date`,\n\s*Prisma\.sql`je\.source_type <> 'year_end_close'`,\n\s*\], ' AND '\)\),/);
-  assert.equal(count(src, /year_end_close/g), 1, 'the closing entry is named once — in the period');
+  assert.equal(count(src, /year_end_close/g), 2, 'the closing entry is named twice — once in each read: the year’s period and the span’s'); // INCOME-01 (Alex, 2026-12-18): 1 until then ('named once — in the period') — the span's read, readPeriodRows, leaves the closing entry out by name too
   assert.match(src, /const firstDay = `\$\{year\}-01-01`;\n\s*const lastDay = `\$\{year\}-12-31`;/);
   assert.match(src, /scope: \{ year, through: lastDay, entityId, entityName \},/);
   // The book's name is read by id AND the caller; a book that is not the caller's is a fault by name, never an empty statement.
