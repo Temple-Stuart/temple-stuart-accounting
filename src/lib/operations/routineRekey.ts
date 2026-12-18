@@ -1,10 +1,12 @@
 /**
  * routineRekey — HISTORY FOLLOWS THE TIME (ROUTINE-02b, Alex, 2026-10-18).
  *
- * Four tables are keyed to a routine's occurrence instants: its completions
+ * Five tables are keyed to a routine's occurrence instants: its completions
  * (expected_at), its stop records (occurrence_at), its single-occurrence plan
- * vendors (occurrence_at) and the postings linked to an occurrence
- * (planned_item_links.target_instant). When the routine's clock (the start
+ * vendors (occurrence_at), the postings linked to an occurrence
+ * (planned_item_links.target_instant) and — HOST-02 (Alex, 2026-12-18), the
+ * fifth; four until then — its hosted events
+ * (operations_hosted_events.occurrence_at). When the routine's clock (the start
  * time → BYHOUR/BYMINUTE) or its zone changes, every one of those instants
  * would match no stop any more — the day cards, the ledger and the reel would
  * show the old clock's history stranded (STAYS-00 Q2). So the PATCH moves them,
@@ -44,22 +46,24 @@ export type RekeyPlan =
   | { readonly ok: true; readonly moves: readonly RekeyMove[]; readonly notOnOldClock: readonly Date[] }
   | { readonly ok: false; readonly status: 400; readonly message: string };
 
-/** The four tables, as the answer and the audit row count them. */
+/** The five tables, as the answer and the audit row count them (HOST-02, 2026-12-18: hosted_events, the fifth — four until then). */
 export interface RekeyCounts {
   readonly days: number;
   readonly completions: number;
   readonly stop_records: number;
   readonly plan_vendors: number;
   readonly plan_links: number;
+  readonly hosted_events: number;
   /** Rows at instants not on the old clock — left where they are. */
   readonly not_on_old_clock: number;
 }
 
-export const REKEY_TABLE_WORDS: Readonly<Record<'completions' | 'stop_records' | 'plan_vendors' | 'plan_links', string>> = {
+export const REKEY_TABLE_WORDS: Readonly<Record<'completions' | 'stop_records' | 'plan_vendors' | 'plan_links' | 'hosted_events', string>> = {
   completions: 'completion',
   stop_records: 'stop record',
   plan_vendors: 'plan vendor',
   plan_links: 'plan link',
+  hosted_events: 'hosted event',
 };
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -159,4 +163,4 @@ export class RekeyRefused extends Error {
 
 /** The audit row's and the answer's words. */
 export const rekeyedWords = (name: string, fromClock: string, toClock: string, fromZone: string, toZone: string, counts: RekeyCounts): string =>
-  `Moved the history of routine "${name}" with its time: ${fromClock} ${fromZone} → ${toClock} ${toZone} — ${counts.stop_records} stop records, ${counts.completions} completions, ${counts.plan_vendors} plan vendors, ${counts.plan_links} plan links on ${counts.days} days${counts.not_on_old_clock > 0 ? `; ${counts.not_on_old_clock} not on the old clock, left` : ''}`;
+  `Moved the history of routine "${name}" with its time: ${fromClock} ${fromZone} → ${toClock} ${toZone} — ${counts.stop_records} stop records, ${counts.completions} completions, ${counts.plan_vendors} plan vendors, ${counts.plan_links} plan links, ${counts.hosted_events} hosted events on ${counts.days} days${counts.not_on_old_clock > 0 ? `; ${counts.not_on_old_clock} not on the old clock, left` : ''}`;

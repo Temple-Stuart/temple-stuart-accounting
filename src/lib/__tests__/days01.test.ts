@@ -789,7 +789,7 @@ test('M1 the migration: rule 1’s statements and nothing else, in rule 1’s or
   assert.equal(sql.endsWith(RULE_1[5]), true, 'the rename last');
   assert.deepEqual([count(sql, 'RAISE EXCEPTION'), count(sql, 'IF EXISTS')], [2, 2], 'the guard’s two refusals');
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((name) => /^\d{14}_/.test(name)).sort();
-  assert.deepEqual(dirs.slice(-5, -3), [PLACES_DIR, MIGRATION_DIR], 'three before the newest, after PLACES-01’s (SPLIT-01, FIXED-01, then HOST-01, followed)'); // HOST-01 (2026-12-18): its migration, 20261218120000_host_01_hosted_events, is the newest now — `dirs.slice(-4, -2)`, 'two before the newest, after PLACES-01’s (SPLIT-01, then FIXED-01, followed)', until then. FIXED-01 (2026-12-10): its migration, 20261210140000_fixed_01_location_fixed, is the newest now — `dirs.slice(-3, -1)`, 'the migration before the newest, after PLACES-01’s (SPLIT-01 followed)', until then. SPLIT-01 (2026-12-08): its migration, 20261208150000_split_01_link_shares, is the newest now — `dirs.slice(-2)`, 'the newest, after PLACES-01’s', until then
+  assert.deepEqual(dirs.slice(-6, -4), [PLACES_DIR, MIGRATION_DIR], 'four before the newest, after PLACES-01’s (SPLIT-01, FIXED-01, HOST-01, then HOST-02, followed)'); // HOST-02 (2026-12-18): its migration, 20261218130000_host_02_hosting_audit_types, is the newest now — `dirs.slice(-5, -3)`, 'three before the newest, after PLACES-01’s (… then HOST-01, followed)', until then. HOST-01 (2026-12-18): its migration, 20261218120000_host_01_hosted_events, is the newest now — `dirs.slice(-4, -2)`, 'two before the newest, after PLACES-01’s (SPLIT-01, then FIXED-01, followed)', until then. FIXED-01 (2026-12-10): its migration, 20261210140000_fixed_01_location_fixed, is the newest now — `dirs.slice(-3, -1)`, 'the migration before the newest, after PLACES-01’s (SPLIT-01 followed)', until then. SPLIT-01 (2026-12-08): its migration, 20261208150000_split_01_link_shares, is the newest now — `dirs.slice(-2)`, 'the newest, after PLACES-01’s', until then
   assert.deepEqual(readdirSync(resolve(process.cwd(), `prisma/migrations/${PLACES_DIR}`)), ['migration.sql'], 'PLACES-01’s folder: its one file');
   assert.equal(sha256(whole(PLACES_MIGRATION)), '69c71ad210d84ef6cb05d2c19c8f43b5e85685875f2bae9aea83cd3d7a69dfa4', 'PLACES-01’s migration, byte for byte as main (e3c4e91b) holds it — an applied migration is never edited');
   const notes = comments(MIGRATION);
@@ -830,7 +830,7 @@ test('M2 the model matches the SQL column for column; the unique map is the cons
   const summaryAt = usage.indexOf('stop_summary_drafts trip_stop_summaries[]');
   assert.deepEqual(usage.slice(summaryAt, summaryAt + 2), ['stop_summary_drafts trip_stop_summaries[]', 'stop_days_drafts trip_stop_days[]'], 'its usage rows name it back, after SUMMARY-01’s');
   const values = /enum AuditActionType \{([\s\S]*?)\n\}/.exec(schema)?.[1].split(/\s+/).filter(Boolean) ?? [];
-  assert.deepEqual(values.slice(-2), ['operations_stop_summary_published', 'operations_stop_days_published'], 'renamed in place: the last, after SUMMARY-01’s');
+  assert.deepEqual(values.slice(-6, -4), ['operations_stop_summary_published', 'operations_stop_days_published'], 'renamed in place, after SUMMARY-01’s — hosting’s four follow it (HOST-02)'); // HOST-02 (2026-12-18): hosting's four values were appended after operations_stop_days_published (migration 20261218130000_host_02_hosting_audit_types) — every position read from the enum's end moved by four; `values.slice(-2)`, 'renamed in place: the last, after SUMMARY-01’s', until then.
   assert.equal(values.filter((v) => v === 'operations_stop_days_published').length, 1);
   assert.ok(!values.includes('operations_stop_places_published'), 'PLACES-01’s value is gone from the enum');
   assert.equal(AuditActionType.operations_stop_days_published, 'operations_stop_days_published', 'prisma generate ran');
@@ -844,8 +844,8 @@ test('M3 no cited line of the schema moved: the three lines PLACES-01 added are 
   assert.match(raw[899], /^ {2}trip_stop_summaries {5}trip_stop_summaries\[\] \/\/ SUMMARY-01 /, ':900 — SUMMARY-01’s, where it was');
   assert.match(raw[900], /^ {2}trip_stop_days {10}trip_stop_days\[\] \/\/ DAYS-01 \(2026-12-07\): /, ':901 — users’ back-relation, in PLACES-01’s place');
   assert.equal(raw[901], '}', ':902 — users closes');
-  assert.match(raw[3156], /^ {2}operations_stop_summary_published \/\/ SUMMARY-01 /, ':3157');
-  assert.match(raw[3157], /^ {2}operations_stop_days_published \/\/ DAYS-01 \(Alex, 2026-12-07\): .*renamed in place by migration 20261207130000_days_01_trip_stop_days/, ':3158 — the enum’s value, renamed in place, its note naming the migration');
+  assert.match(raw[3152], /^ {2}operations_stop_summary_published \/\/ SUMMARY-01 /, ':3153'); // HOST-02 (2026-12-18): LEDGER-03's four comment lines (:3151–:3154) joined its two values' lines, so this value stands four lines up and the enum still closes on :3159; `raw[3156]`, ':3157', until then.
+  assert.match(raw[3153], /^ {2}operations_stop_days_published \/\/ DAYS-01 \(Alex, 2026-12-07\): .*renamed in place by migration 20261207130000_days_01_trip_stop_days/, ':3154 — the enum’s value, renamed in place, its note naming the migration'); // HOST-02 (2026-12-18): LEDGER-03's four comment lines (:3151–:3154) joined its two values' lines, so this value stands four lines up and the enum still closes on :3159; this test's name gives :3158, where it stood; `raw[3157]`, ':3158 — …', until then.
   assert.equal(raw[3158], '}', ':3159');
   assert.equal(raw[3159], 'model audit_log {', ':3160');
   assert.match(raw[3175], /^ {2}action_type\s+AuditActionType\b/, ':3176 — the column the guard reads');

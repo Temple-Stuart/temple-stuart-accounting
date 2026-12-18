@@ -87,7 +87,7 @@ test('F1 the rule: three classes — travel, homebase and fixed — their words,
 
 test('F2 the migration: one folder, the newest, holding exactly two statements — the CHECK dropped, then added again under its own name holding NULL and the rule’s three keys; no row written, no other table, no column changed; COALEVELS-01’s migration, which has run, byte for byte as it was', () => {
   const dirs = readdirSync(resolve(process.cwd(), MIGRATIONS)).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 2], FIXED_DIR, 'the migration before the newest (HOST-01 followed)'); // HOST-01 (2026-12-18): its migration, 20261218120000_host_01_hosted_events, is the newest now — `dirs[dirs.length - 1]`, 'the newest migration', until then
+  assert.equal(dirs[dirs.length - 3], FIXED_DIR, 'the migration two before the newest (HOST-01, then HOST-02, followed)'); // HOST-02 (2026-12-18): its migration, 20261218130000_host_02_hosting_audit_types, is the newest now — `dirs[dirs.length - 2]`, 'the migration before the newest (HOST-01 followed)', until then. HOST-01 (2026-12-18): its migration, 20261218120000_host_01_hosted_events, is the newest now — `dirs[dirs.length - 1]`, 'the newest migration', until then
   assert.deepEqual(dirs.filter((d) => /fixed_01/.test(d)), [FIXED_DIR], 'one folder of its own');
   assert.deepEqual(readdirSync(resolve(process.cwd(), MIGRATIONS, FIXED_DIR)), ['migration.sql'], 'the folder holds the one file');
   const statements = code(MIGRATION).split(';').map(flat).filter(Boolean);

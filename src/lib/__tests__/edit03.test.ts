@@ -440,7 +440,7 @@ test('Y6 the routines PATCH moves the routine to another book: after the gate, t
   const tx = patch.slice(patch.indexOf('const move = () => prisma.$transaction(async (tx) => {'), patch.indexOf('}, { timeout: 60000 });', patch.indexOf('const move = () => prisma.$transaction(')));
   const firstWrite = tx.search(/\.(create|update|updateMany|upsert|delete|deleteMany)\(/);
   assert.ok(firstWrite > tx.indexOf('if (!plan.ok) throw new MoveRefused(plan.status, plan.field, plan.words);'), 'nothing written before the plan’s every check');
-  assert.equal(tx.slice(0, firstWrite).match(/await tx\.\w+\.(findMany|count)\(/g)?.length, 7, 'seven reads, all before the first write'); // EDIT-04 (2026-11-29): the chart's read became loadPlanBook — eight until then
+  assert.equal(tx.slice(0, firstWrite).match(/await tx\.\w+\.(findMany|count)\(/g)?.length, 8, 'eight reads, all before the first write'); // HOST-02 (2026-12-18): the plan's hosted events are counted before the move is planned (host02.test.ts H8) — 7, 'seven reads, all before the first write', until then. EDIT-04 (2026-11-29): the chart's read became loadPlanBook — eight until then
   assert.ok(tx.indexOf('const targetBook = await loadPlanBook(tx, user.id, target.id);') < firstWrite, 'and the target book, read before it');
   // The move writes these four, and nothing else: no vendor row created or deleted, no directory row updated or deleted, no link written.
   assert.deepEqual(tx.match(/tx\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/g), ['tx.operations_vendor_directory.create(', 'tx.planned_item_vendors.update(', 'tx.operations_routine_steps.updateMany(', 'tx.operations_routine_steps.updateMany(', 'tx.operations_routines.update(']);

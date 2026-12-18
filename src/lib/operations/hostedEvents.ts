@@ -1,5 +1,6 @@
 /**
- * hostedEvents — A HOSTED EVENT AND ITS GUESTS: THE RULES, PURE (HOST-01, Alex, 2026-12-18).
+ * hostedEvents — A HOSTED EVENT AND ITS GUESTS: THE RULES, PURE (HOST-01, Alex, 2026-12-18; HOST-02, the same day: what
+ * a route asks of them).
  *
  * A row of the Time sheet happens at an occurrence. Its owner — the host — may open ONE occurrence of it to guests, in
  * one of four modes:
@@ -9,16 +10,24 @@
  *   apply   a guest asks and the host answers each one — spots and an instant to answer by are the host's to set, or not.
  * A guest stands in one of five places on an event: in · applied · accepted · declined · out.
  *
- * Here: the words (the modes', the states', the four column heads HOST-02 draws, every refusal); what a route accepts
- * for an event (hostInput — the one rule); the state an event is in at an instant (hostedStateOf); what a guest may do
- * (guestMoveOf); what the host may answer (hostDecisionOf); and what anyone may be shown (hostedPublicOf — counts, and
- * nothing of a guest). The storage is the migration's (prisma/migrations/20261218120000_host_01_hosted_events): every
- * list and every number here is one of its CHECKs or its columns, and host01.test.ts holds the two together.
+ * Here: the words (the modes', the states', the four column heads — the Time sheet draws them, in the step after this
+ * one — and every refusal); an address alone (hostAddressOf); what a route accepts for an event (hostInput — the one
+ * rule, reading its address through hostAddressOf); what a change to a held event may be (hostChangeOf); a row as the
+ * database holds it, read (hostedEventRowOf, hostedEventOf, hostedGuestOf — an impossible row is thrown by name); the
+ * refusal a route throws inside its transaction (HostRefused) and the words a route refuses in; the state an event is
+ * in at an instant (hostedStateOf); what a guest may do (guestMoveOf); what the host may answer (hostDecisionOf); and
+ * what anyone may be shown (hostedPublicOf — counts, and nothing of a guest). The storage is the migration's
+ * (prisma/migrations/20261218120000_host_01_hosted_events): every list and every number here is one of its CHECKs or
+ * its columns, and host01.test.ts holds the two together.
  *
  * PURE: no Prisma, no fetch, no clock, no environment — every instant is an argument. The address (kind, id, instant)
  * is the stop record's own: STOP_KINDS, instantOf and holdsControl are stopRecord.ts's, read here and never retyped. A
  * route turns the address into its two plan columns with stopRecord.ts planOf, as the stops route does — not this file.
- * No route reads these rules yet and no page draws them: HOST-01 is the storage and the rules alone.
+ * HOST-02 (Alex, 2026-12-18): a route reads these rules now. The hosted-events route
+ * (src/app/api/operations/hosted-events/route.ts) sets an event and clears one by them, and the routines PATCH and the
+ * dated move (src/app/api/operations/routines/[id]/route.ts, routines/move/route.ts) keep an event with its row, each
+ * refusal in the words below. No page draws them yet. Until HOST-02 no route read them: HOST-01 was the storage and the
+ * rules alone.
  */
 import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';
 
@@ -32,7 +41,7 @@ export const HOST_MODES = ['idea', 'open', 'rsvp', 'apply'] as const;
 export type HostMode = (typeof HOST_MODES)[number];
 /** A mode as it is said. */
 export const HOST_WORDS: Readonly<Record<HostMode, string>> = { idea: 'Idea', open: 'Open', rsvp: 'RSVP', apply: 'Apply' };
-/** The four columns HOST-02 draws — typed once, here. */
+/** The four column heads — the Time sheet draws them, in the step after this one (HOST-02 draws none) — typed once, here. */
 export const HOST_HEADS = ['HOST', 'SPOTS', 'RSVP BY', 'INVITE'] as const;
 
 /** Where a guest stands on an event — the status column's CHECK (operations_event_guests_status_known). */
@@ -124,9 +133,17 @@ export interface HostedEventValues extends HostedEvent {
 
 export type HostField = 'kind' | 'id' | 'instant' | 'mode' | 'spots' | 'rsvp_by' | 'invite';
 
-export type HostInputResult =
-  | { readonly ok: true; readonly value: HostedEventValues }
-  | { readonly ok: false; readonly field: HostField; readonly message: string };
+/** A refusal: the first bad field, named, and its words. */
+export interface HostRefusal {
+  readonly ok: false;
+  readonly field: HostField;
+  readonly message: string;
+}
+
+export type HostInputResult = { readonly ok: true; readonly value: HostedEventValues } | HostRefusal;
+
+/** An address read: the plan's kind and id, and the occurrence's instant. */
+export type HostAddressResult = { readonly ok: true; readonly kind: HostKind; readonly id: string; readonly instant: Date } | HostRefusal;
 
 /** hostInput's refusals, by name. */
 export const HOST_BODY_WORDS = 'the body must be an object with kind, id, instant and mode';
@@ -149,27 +166,45 @@ const INVITE_LINE: LineWords = { notText: INVITE_NOT_TEXT_WORDS, control: INVITE
 
 const isKind = (v: unknown): v is HostKind => (STOP_KINDS as readonly unknown[]).includes(v);
 const isMode = (v: unknown): v is HostMode => (HOST_MODES as readonly unknown[]).includes(v);
-const refuse = (field: HostField, message: string): HostInputResult => ({ ok: false, field, message });
+const refuse = (field: HostField, message: string): HostRefusal => ({ ok: false, field, message });
 
 /**
- * The one rule for what an event is given. kind one of the stop record's two; id a string, not empty (the route answers
- * 404 for one that is no UUID or not the caller's); instant an ISO instant (instantOf) and AFTER now — an event that has
- * started is not opened; mode one of the four; spots a whole number 1 to SPOTS_MAX, or absent; rsvp_by an ISO instant
- * after now and not after the event's instant (at it is kept), or absent; invite one line (lineOf) of at most INVITE_MAX
- * characters, or absent. THEN BY MODE: an idea and an open event take no spots and no rsvp_by — one given is refused,
- * its field named; an rsvp event needs spots, an rsvp_by, or both — neither is refused, naming spots; an apply event
- * takes either, both or neither. The first bad field is named; nothing is filled in. Every rule by mode is one of the
- * migration's CHECKs (open_has_no_limit, rsvp_has_a_limit, rsvp_by_not_after_start), refused here first, in words.
+ * HOST-02 (Alex, 2026-12-18): THE ADDRESS ALONE — the one reading of it, hostInput's own first four checks in their
+ * order and their words: the body an object; kind one of the stop record's two; id a string that is not empty (a route
+ * answers 404 for one that is no UUID or not the caller's); instant an ISO instant (instantOf). It does NOT ask whether
+ * the instant is after now — a clear reads an address that may have passed; hostInput asks that, of an event being set.
  */
-export function hostInput(body: unknown, now: Date): HostInputResult {
+export function hostAddressOf(body: unknown): HostAddressResult {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return refuse('kind', HOST_BODY_WORDS);
   const b = body as Record<string, unknown>;
   if (!isKind(b.kind)) return refuse('kind', HOST_KIND_WORDS);
-  const kind = b.kind;
   if (typeof b.id !== 'string' || b.id === '') return refuse('id', HOST_ID_WORDS);
-  const id = b.id;
   const instant = instantOf(b.instant);
   if (instant === null) return refuse('instant', notInstantWords('instant', b.instant));
+  return { ok: true, kind: b.kind, id: b.id, instant };
+}
+
+/**
+ * The one rule for what an event is given. The address first, through hostAddressOf — one reading: kind one of the stop
+ * record's two; id a string, not empty (the route answers 404 for one that is no UUID or not the caller's); instant an
+ * ISO instant (instantOf) — and then AFTER now: an event that has started is not opened; mode one of the four; spots a
+ * whole number 1 to SPOTS_MAX, or absent; rsvp_by an ISO instant after now and not after the event's instant (at it is
+ * kept), or absent; invite one line (lineOf) of at most INVITE_MAX characters, or absent. THEN BY MODE: an idea and an
+ * open event take no spots and no rsvp_by — one given is refused, its field named; an rsvp event needs spots, an
+ * rsvp_by, or both — neither is refused, naming spots; an apply event takes either, both or neither. The first bad
+ * field is named; nothing is filled in. Every rule by mode is one of the migration's CHECKs (open_has_no_limit,
+ * rsvp_has_a_limit, rsvp_by_not_after_start), refused here first, in words.
+ *
+ * HOST-02 (Alex, 2026-12-18): `held` is the event already held at that address — its rsvpBy is all that is read — and
+ * null with none. ONE rule reads it: an rsvp_by that IS the held event's own (the same instant) is kept as it stands,
+ * even when it has passed — it is not being set; any other rsvp_by must be after now, as before. A call that passes two
+ * arguments reads exactly as it did.
+ */
+export function hostInput(body: unknown, now: Date, held: Pick<HostedEvent, 'rsvpBy'> | null = null): HostInputResult {
+  const address = hostAddressOf(body);
+  if (!address.ok) return address;
+  const { kind, id, instant } = address;
+  const b = body as Record<string, unknown>;
   if (instant.getTime() <= now.getTime()) return refuse('instant', startedWords(instant));
   if (!isMode(b.mode)) return refuse('mode', HOST_MODE_WORDS);
   const mode = b.mode;
@@ -185,7 +220,8 @@ export function hostInput(body: unknown, now: Date): HostInputResult {
   if (given(b.rsvp_by)) {
     rsvpBy = instantOf(b.rsvp_by);
     if (rsvpBy === null) return refuse('rsvp_by', notInstantWords('rsvp_by', b.rsvp_by));
-    if (rsvpBy.getTime() <= now.getTime()) return refuse('rsvp_by', cutoffPassedWords(rsvpBy));
+    const kept = held !== null && held.rsvpBy !== null && held.rsvpBy.getTime() === rsvpBy.getTime();
+    if (!kept && rsvpBy.getTime() <= now.getTime()) return refuse('rsvp_by', cutoffPassedWords(rsvpBy));
     if (rsvpBy.getTime() > instant.getTime()) return refuse('rsvp_by', cutoffAfterStartWords(rsvpBy, instant));
   }
 
@@ -200,6 +236,137 @@ export function hostInput(body: unknown, now: Date): HostInputResult {
 
   return { ok: true, value: { kind, id, instant, mode, spots, rsvpBy, invite: invite.line } };
 }
+
+// ── A CHANGE TO A HELD EVENT (HOST-02, Alex, 2026-12-18) ─────────────────────
+
+export type HostChangeResult =
+  | { readonly ok: true; readonly changed: boolean }
+  | { readonly ok: false; readonly field: 'mode' | 'spots'; readonly words: string };
+
+/** The guests who stand on an event: in, applied or accepted — one the host declined and one who left do not. */
+const standingOf = (guests: readonly HostedGuest[]): number => countOf(guests, ['in', 'applied', 'accepted']);
+
+/** hostChangeOf's refusals, by name. */
+export const modeHeldWords = (mode: HostMode, standing: number): string => `${standing} ${standing === 1 ? 'guest stands' : 'guests stand'} on this event — it stays ${HOST_WORDS[mode]} while they do`;
+export const spotsBelowGoingWords = (going: number): string => `spots cannot go below the ${going} going`;
+
+/** The same instant, or both none. */
+const sameInstant = (a: Date | null, b: Date | null): boolean => (a === null || b === null ? a === b : a.getTime() === b.getTime());
+
+/**
+ * What setting `next` makes of the event `held` at the same address — its guests' rows beside it. held null: a new
+ * event — changed. The same mode, spots, rsvpBy (the same instant, or both none) and invite: NOT changed — a route
+ * writes nothing and audits nothing. Otherwise, in this order: the mode differs while a guest stands in, applied or
+ * accepted — refused, naming mode: the guests came under the mode they were shown; spots are said and below those going
+ * (goingOf) — refused, naming spots; else changed.
+ */
+export function hostChangeOf(held: HostedEvent | null, guests: readonly HostedGuest[], next: HostedEvent): HostChangeResult {
+  if (held === null) return { ok: true, changed: true };
+  if (held.mode === next.mode && held.spots === next.spots && sameInstant(held.rsvpBy, next.rsvpBy) && held.invite === next.invite) return { ok: true, changed: false };
+  if (held.mode !== next.mode) {
+    const standing = standingOf(guests);
+    if (standing > 0) return { ok: false, field: 'mode', words: modeHeldWords(held.mode, standing) };
+  }
+  if (next.spots !== null) {
+    const going = goingOf(guests);
+    if (next.spots < going) return { ok: false, field: 'spots', words: spotsBelowGoingWords(going) };
+  }
+  return { ok: true, changed: true };
+}
+
+// ── A ROW, READ (HOST-02, Alex, 2026-12-18) ──────────────────────────────────
+
+/** An event's row as the model holds it (operations_hosted_events) — the columns the rules and a route's answer read. */
+export interface HostedEventDbRow {
+  readonly id: string;
+  readonly routine_id: string | null;
+  readonly step_id: string | null;
+  readonly occurrence_at: Date;
+  readonly mode: string;
+  readonly spots: number | null;
+  readonly rsvp_by: Date | null;
+  readonly invite: string | null;
+}
+
+/** An event as a route answers it: its address as kind and target_id, every instant as ISO text. */
+export interface HostedEventRow {
+  readonly id: string;
+  readonly kind: HostKind;
+  /** The line's id for a routine_line, the routine's for a routine. */
+  readonly target_id: string;
+  readonly occurrence_at: string;
+  readonly mode: HostMode;
+  readonly spots: number | null;
+  readonly rsvp_by: string | null;
+  readonly invite: string | null;
+}
+
+/** A guest's row as the model holds it (operations_event_guests) — the columns the rules read. */
+export interface HostedGuestDbRow {
+  readonly id: string;
+  readonly user_id: string;
+  readonly status: string;
+  readonly note: string | null;
+}
+
+/** The stop record's two kinds, by their place in its list: a line's, then a routine's (host02.test.ts holds the order against a row of each). */
+const [LINE_KIND, ROUTINE_KIND] = STOP_KINDS;
+
+const isStatus = (v: unknown): v is GuestStatus => (GUEST_STATUSES as readonly unknown[]).includes(v);
+
+/**
+ * What a row names, proven: exactly one of its two plan columns, and one of the four modes. A row that names no plan or
+ * two, or a mode outside the four, breaks the migration's CHECKs (operations_hosted_events_one_plan, _mode_known): the
+ * database's error, thrown by name and never read as something else — as stopRecord.ts stopRecordRowOf throws.
+ */
+function provenRow(row: HostedEventDbRow): { readonly kind: HostKind; readonly targetId: string; readonly mode: HostMode } {
+  if ((row.routine_id === null) === (row.step_id === null)) throw new Error(`hostedEvents: row ${row.id} names ${row.routine_id === null ? 'no plan' : 'two plans'} — the migration's CHECK holds exactly one`);
+  if (!isMode(row.mode)) throw new Error(`hostedEvents: row ${row.id} has mode ${JSON.stringify(row.mode)} — not one of ${HOST_MODES.join(', ')}`);
+  return row.step_id !== null ? { kind: LINE_KIND, targetId: row.step_id, mode: row.mode } : { kind: ROUTINE_KIND, targetId: row.routine_id as string, mode: row.mode };
+}
+
+/** A row as a route answers it. */
+export function hostedEventRowOf(row: HostedEventDbRow): HostedEventRow {
+  const { kind, targetId, mode } = provenRow(row);
+  return { id: row.id, kind, target_id: targetId, occurrence_at: row.occurrence_at.toISOString(), mode, spots: row.spots, rsvp_by: row.rsvp_by === null ? null : row.rsvp_by.toISOString(), invite: row.invite };
+}
+
+/** A row as the rules read it — the HostedEvent hostInput's `held`, hostChangeOf and hostedStateOf are handed. */
+export function hostedEventOf(row: HostedEventDbRow): HostedEvent {
+  const { mode } = provenRow(row);
+  return { mode, instant: row.occurrence_at, spots: row.spots, rsvpBy: row.rsvp_by, invite: row.invite };
+}
+
+/** A guest's row as the rules read it. A status outside the five breaks the migration's CHECK (operations_event_guests_status_known): the database's error, thrown by name. */
+export function hostedGuestOf(row: HostedGuestDbRow): HostedGuest {
+  if (!isStatus(row.status)) throw new Error(`hostedEvents: guest row ${row.id} has status ${JSON.stringify(row.status)} — not one of ${GUEST_STATUSES.join(', ')}`);
+  return { userId: row.user_id, status: row.status, note: row.note };
+}
+
+// ── WHAT A ROUTE REFUSES IN (HOST-02, Alex, 2026-12-18) ──────────────────────
+
+/** A refusal a route throws inside its transaction, so nothing is written: the answer's status, the field it names and its words. */
+export class HostRefused extends Error {
+  constructor(readonly status: 400 | 409, readonly field: HostField, readonly words: string) {
+    super(words);
+    this.name = 'HostRefused';
+  }
+}
+
+/** The hosted-events route's refusals, by name. */
+export const HOST_LINES_WORDS = 'the routine has lines — host a line, not the routine';
+export const HOST_ALL_DAY_WORDS = 'the routine is all day — a charge on a date, not a stop: it hosts no event';
+/** `book`: the word of the one book whose rows are hosted (ledger.ts BOOK_WORDS — a route's to hand in; this file imports no sheet). */
+export const hostPersonalWords = (book: string): string => `only a ${book} row is hosted`;
+/** `instant`: the address's instant, as ISO text. */
+export const HOST_RACE_WORDS = (instant: string): string => `an event at ${instant} was written moments ago — read the sheet again`;
+export const NO_EVENT_WORDS = 'no hosted event at this address';
+
+/** A hosted event keeps its row — the routines PATCH's refusals, by name. `days`: the distinct days that host one. */
+export const hostedDayWords = (days: number): string => `${days === 1 ? 'this day hosts' : `${days} of these days host`} an event — clear ${HOST_HEADS[0]} there first`;
+export const hostedBookWords = (book: string): string => `this plan hosts an event — only a ${book} row is hosted; clear ${HOST_HEADS[0]} on its row first`;
+/** Each instant is said as ISO text. */
+export const movedBeforeCutoffWords = (rsvpBy: Date, to: Date): string => `a hosted event's ${HOST_HEADS[2]} (${rsvpBy.toISOString()}) would fall after its new start (${to.toISOString()}) — change it first`;
 
 // ── THE STATE OF AN EVENT ───────────────────────────────────────────────────
 

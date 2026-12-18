@@ -5,7 +5,7 @@
  * (prisma/migrations/20261218120000_host_01_hosted_events) creates the two tables with their CHECKs, foreign keys and indexes; the
  * schema's two models stand after its last and declare the one relation between them; one pure rules file
  * (src/lib/operations/hostedEvents.ts) says what a route accepts, what state an event is in, what a guest may do, what the host may
- * answer and what anyone may be shown. No route reads them and no page draws them yet.
+ * answer and what anyone may be shown. No page draws them yet. HOST-02 (2026-12-18): a route reads them now — src/app/api/operations/hosted-events/route.ts, held by host02.test.ts; "No route reads them and no page draws them yet." until then.
  *   E1 THE MIGRATION · E2 THE SCHEMA · E3 hostInput · E4 hostedStateOf · E5 guestMoveOf · E6 hostDecisionOf · E7 hostedPublicOf · E8 PURE.
  * Every id, instant, invite, note, host and guest here is made up.
  */
@@ -112,7 +112,7 @@ const kindOf = (statement: string): string => {
 
 test('E1 the migration: one new folder, the newest, holding exactly twelve statements in order — two CREATE TABLE, five foreign keys (ON DELETE CASCADE, each), two partial unique indexes, the guests’ unique index, two plain indexes; every CHECK by name; no existing table altered, no row written, nothing dropped, no type altered; the stop record’s migration byte for byte as it was', () => {
   const dirs = readdirSync(resolve(process.cwd(), MIGRATIONS)).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 1], HOST_DIR, 'the newest migration');
+  assert.equal(dirs[dirs.length - 2], HOST_DIR, 'the migration before the newest (HOST-02 followed)'); // HOST-02 (2026-12-18): its migration, 20261218130000_host_02_hosting_audit_types, is the newest now — `dirs[dirs.length - 1]`, 'the newest migration', until then.
   assert.deepEqual(dirs.filter((d) => /host_01/.test(d)), [HOST_DIR], 'one folder of its own');
   assert.deepEqual(readdirSync(resolve(process.cwd(), MIGRATIONS, HOST_DIR)), ['migration.sql'], 'the folder holds the one file');
   const sql = code(MIGRATION);
@@ -222,9 +222,9 @@ const scalarsOf = (model: readonly string[]): string[] => model.filter((l) => !l
 test('E2 the schema: the two models stand after :4918 and nothing above them changed; each column’s type is the migration’s, column for column; the guests’ relation to their event is the one relation, and no other block gains a line; the generated client knows both; the rules’ lists are the CHECKs’ lists and the three maxima are the columns’', () => {
   const lines = whole(SCHEMA).replace(/\n$/, '').split('\n');
   assert.equal(lines.length, 4984, 'the schema’s length — 4,918 until the two models stood after it');
-  // Nothing from :1 to :4918 changed: those lines are main's whole file (e50f543b), byte for byte, and they name neither table.
+  // Nothing from :1 to :4918 changed: those lines are main's whole file (e50f543b), byte for byte, and they name neither table. HOST-02 (2026-12-18): but for the audit enum's tail — :3151–:3158, changed in place by HOST-02 (the hash below is theirs as it leaves them); they still name neither table.
   const above = `${lines.slice(0, 4918).join('\n')}\n`;
-  assert.equal(sha256(above), 'bbd411381b59e8cbb773f56291746614cd5a5367715acb72d60f74ffa6273dad', ':1–:4918 are main’s');
+  assert.equal(sha256(above), 'ace4813495e68bf8bde64652963f7bc5bcf9923c637f8132b2fbd7dbe8727361', ':1–:4918 are main’s'); // HOST-02 (2026-12-18): :1–:4918 as HOST-02 leaves them — of those lines the audit enum's tail alone changed (:3151–:3158: hosting's four values, LEDGER-03's note beside its two); 'bbd411381b59e8cbb773f56291746614cd5a5367715acb72d60f74ffa6273dad' until then
   assert.doesNotMatch(above, /operations_hosted_events|operations_event_guests|HOST-01/, 'no other block names them — users, operations_routines and operations_routine_steps gain no line');
   // Where they stand: after trip_stop_days (its close, :4918), each under its own `///` comment.
   assert.equal(lines[4917], '}', ':4918 — trip_stop_days’ close, the last line until HOST-01');

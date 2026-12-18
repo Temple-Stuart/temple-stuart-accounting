@@ -3148,14 +3148,14 @@ enum AuditActionType {
   // ALTER TYPE order — migration 20261019090000_move_01_moved_audit_type. In the
   // audit-log route's operations_ list.
   operations_routines_moved
-  // LEDGER-03 (2026-10-19): a posting linked to / unlinked from a planned item by its
-  // owner (calendar/links route POST / DELETE), appended in the order ALTER TYPE ...
-  // ADD VALUE gives them — migration 20261019230000_ledger_03_planned_item_link_audit.
-  // Both are in the audit-log route's planned_item_ list.
-  planned_item_linked
-  planned_item_unlinked
+  planned_item_linked // LEDGER-03 (2026-10-19): a posting linked to / unlinked from a planned item by its owner (calendar/links route POST / DELETE), appended in the order ALTER TYPE ...
+  planned_item_unlinked // ADD VALUE gives them — migration 20261019230000_ledger_03_planned_item_link_audit. Both are in the audit-log route's planned_item_ list.
   operations_stop_summary_published // SUMMARY-01 (Alex, 2026-12-06): a live stop's summary published by its owner (the stop-summary PATCH), appended in ALTER TYPE order by the owner's ruling — migration 20261206120000_summary_01_trip_stop_summaries; in the audit-log route's operations_ list
   operations_stop_days_published // DAYS-01 (Alex, 2026-12-07): a live stop's days published by its owner (the stop-days PATCH) — PLACES-01's value, renamed in place by migration 20261207130000_days_01_trip_stop_days; in the audit-log route's operations_ list
+  operations_hosted_event_set // HOST-02 (Alex, 2026-12-18): a hosted event set (created or changed) by its host (the hosted-events POST), appended in ALTER TYPE order — migration 20261218130000_host_02_hosting_audit_types; in the audit-log route's operations_ list
+  operations_hosted_event_cleared // HOST-02 (Alex, 2026-12-18): a hosted event cleared by its host (the hosted-events DELETE) — the same migration, in its order; in the audit-log route's operations_ list
+  operations_event_guest_set // HOST-02 (Alex, 2026-12-18): a guest's own move on an event (in, applied, out) — the same migration, in its order; no writer until the guests' routes; in the audit-log route's operations_ list
+  operations_event_guest_decided // HOST-02 (Alex, 2026-12-18): the host's answer to an application — the same migration, in its order; no writer until then; in the audit-log route's operations_ list
 }
 model audit_log {
   id String @id @default(uuid()) @db.Uuid
