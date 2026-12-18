@@ -510,7 +510,7 @@ test('R12 the routines PATCH’s remove, read as text — the gates first, in th
   assert.deepEqual(calls, [
     ['operations_routines.findFirst', true], ['operations_routine_steps.findMany', true],
     ['operations_stop_records.findMany', true], ['planned_item_vendors.findMany', true], ['operations_routine_completions.findMany', true], ['planned_item_links.findMany', true],
-    ['planned_item_links.findMany', true], ['operations_stop_records.findMany', true], ['planned_item_vendors.findMany', true],
+    ['planned_item_links.findMany', true], ['operations_hosted_events.findMany', true], ['operations_stop_records.findMany', true], ['planned_item_vendors.findMany', true], // HOST-02 (2026-12-18): the plan's hosted events at the removed instants are read after the linked postings — the caller's — and refuse the removal (host02.test.ts H8); three reads on this row until then
     ['operations_stop_records.deleteMany', true], ['planned_item_vendors.deleteMany', true], ['operations_routines.update', false],
   ]);
   // The routine's rows and its lines' — every line it has had, archived too — as the rekey reads them.

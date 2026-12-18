@@ -21,7 +21,7 @@
  *     after the date — the copy skips each day the old one skipped; every
  *     next_due_at here skips the routine's own (nextDueAfter);
  *   · a routine that starts on/after the date, a one-off included, is
- *     re-zoned — proven to hold no instant-keyed row first (a record,
+ *     re-zoned — proven to hold no instant-keyed row first (a hosted event — HOST-02, 2026-12-18 — a record,
  *     completion, plan vendor or link), else refused by name: ROUTINE-02b's
  *     rekey would move that history and lives in the routine's own PATCH;
  *   · when a place is given, the stay covering date−1 is shortened to it
@@ -76,7 +76,7 @@ function readEntries(raw: unknown): { ok: true; entries: MoveEntry[] } | { ok: f
   return { ok: true, entries };
 }
 
-/** A re-zoned routine must hold no instant-keyed row — proven here, inside the transaction, never assumed (Alex 4 yes). */
+/** A re-zoned routine must hold no instant-keyed row — proven here, inside the transaction, never assumed (Alex 4 yes). HOST-02 (2026-12-18): its hosted events are counted with the other four tables' rows — a routine that hosts one is refused in the same words. */
 async function proveNoHistory(tx: Tx, userId: string, routine: RoutineRow): Promise<void> {
   const lineIds = (await tx.operations_routine_steps.findMany({ where: { routine_id: routine.id, user_id: userId }, select: { id: true } })).map((s) => s.id);
   const planOr = [{ routine_id: routine.id }, ...(lineIds.length > 0 ? [{ step_id: { in: lineIds } }] : [])];
@@ -85,7 +85,7 @@ async function proveNoHistory(tx: Tx, userId: string, routine: RoutineRow): Prom
     (await tx.operations_routine_completions.count({ where: { routine_id: routine.id, user_id: userId } })) +
     (await tx.operations_stop_records.count({ where: { user_id: userId, OR: planOr } })) +
     (await tx.planned_item_vendors.count({ where: { user_id: userId, occurrence_at: { not: null }, OR: planOr } })) +
-    (await tx.planned_item_links.count({ where: { user_id: userId, target_instant: { not: null }, OR: linkOr } }));
+    (await tx.planned_item_links.count({ where: { user_id: userId, target_instant: { not: null }, OR: linkOr } })) + (await tx.operations_hosted_events.count({ where: { user_id: userId, OR: planOr } })); // HOST-02 (2026-12-18): and the plan's hosted events, the caller's — the fifth table keyed to its occurrences — on this line so the file keeps its lines
   if (held > 0) throw new MoveRefused(409, 'routines', hasHistoryWords(routine.name));
 }
 

@@ -80,7 +80,7 @@ const SUBSYSTEM_ACTION_TYPES: Record<string, AuditActionType[]> = {
     // ROUTINE-02b (2026-10-18): a routine's history moved with its time (routines/[id] PATCH).
     'operations_routine_rekeyed',
     // MOVE-01 (2026-10-19): the dated move — every current routine ended and copied into the new zone (routines/move POST).
-    'operations_routines_moved',
+    'operations_routines_moved', 'operations_hosted_event_set', 'operations_hosted_event_cleared', 'operations_event_guest_set', 'operations_event_guest_decided', // HOST-02 (2026-12-18): hosting's four, in the migration's order, on this line so no line below it moves — a hosted event set and cleared by its host (the hosted-events POST and DELETE), then the two the guests' routes will write: a guest's own move, and the host's answer to an application
   ],
   // AUDIT-01 (2026-09-26): the booking audit trail's families. AUDIT-01b (2026-09-27):
   // 'commission_' is gone — commission_locked is never returned by this route (below),
