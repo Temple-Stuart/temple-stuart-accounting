@@ -104,7 +104,7 @@ import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook } from '@/l
 import { loadPlanBook } from '@/lib/operations/loadPlanBook';
 import type { RoutineForm } from '@/components/workbench/operations/routines/types';
 import { parseTimeOrNull } from '@/lib/operations/parseTime';
-import { ROUTINE_CODED_ON_BOOKS_WORDS, routineHoldsLinksWords, routineLinksWhere } from '@/lib/operations/linkHold';
+import { ROUTINE_CODED_ON_BOOKS_WORDS, routineHoldsLinksWords, routineLinksWhere } from '@/lib/operations/linkHold'; import { StopKeepRefused, hostedRowsHeld, keepHostedRows, planHostedEvents } from '@/lib/operations/hostKeep'; import { hostedEventRowOf, upcomingHostedWords, type HostedEventRow } from '@/lib/operations/hostedEvents'; // HOST-03b (2026-12-18): an upcoming hosted event keeps its row — the read before a write and the keep after it (hostKeep.ts), the delete's words and its audit's row — imported on this line so no line the registry cites moves
 
 /**
  * Parse an optional YYYY-MM-DD date-bound value. Empty/null/undefined → null
@@ -814,7 +814,7 @@ export async function PATCH(
       const after: RekeySchedule = { timezone: nextTz, schedule_rrule: nextRrule, start_date: effectiveStart, end_date: effectiveEnd, removed_days: existing.removed_days }; // ROW-01 (2026-11-29): the plan's removed days, on both sides — an edit here never changes them
       try {
         const outcome = await prisma.$transaction(async (tx) => {
-          await lockRoutine(tx, id, user.id);
+          await lockRoutine(tx, id, user.id); const hostHeld = await hostedRowsHeld(tx, user.id, id, now); // HOST-03b (2026-12-18): the plan's upcoming hosted events that are on a row today — read after the lock and before any write, on this line so no line the registry cites moves
           // The routine's plans: itself and every line it has had — archived lines' rows are history too.
           const lineIds = (await tx.operations_routine_steps.findMany({ where: { routine_id: id, user_id: user.id }, select: { id: true } })).map((s) => s.id);
           const planOr = [{ routine_id: id }, ...(lineIds.length > 0 ? [{ step_id: { in: lineIds } }] : [])];
@@ -851,7 +851,7 @@ export async function PATCH(
           for (const r of records) { const to = toOf.get(r.occurrence_at.getTime()); if (to) { const afterRow = await tx.operations_stop_records.update({ where: { id: r.id }, data: { occurrence_at: to } }); moved.push({ before: stopRecordRowOf(r), after: stopRecordRowOf(afterRow) }); counts.stop_records += 1; } }
           for (const v of vendors) { const to = toOf.get((v.occurrence_at as Date).getTime()); if (to) { await tx.planned_item_vendors.update({ where: { id: v.id }, data: { occurrence_at: to } }); counts.plan_vendors += 1; } }
           for (const l of links) { const to = toOf.get((l.target_instant as Date).getTime()); if (to) { await tx.planned_item_links.update({ where: { id: l.id }, data: { target_instant: to } }); counts.plan_links += 1; } } for (const h of hosted) { const to = toOf.get(h.occurrence_at.getTime()); if (to) { await tx.operations_hosted_events.update({ where: { id: h.id, user_id: user.id }, data: { occurrence_at: to } }); counts.hosted_events += 1; } } // HOST-02 (2026-12-18): each hosted event on the old clock moves to its new instant, by its id and the caller, and is counted; one not on the old clock stays where it is
-          const row = await tx.operations_routines.update({ where: { id }, data });
+          const row = await tx.operations_routines.update({ where: { id }, data }); await keepHostedRows(tx, user.id, id, hostHeld); // HOST-03b (2026-12-18): each of them still on a row — read where the rekey left it, on the plan as it now is — or the whole edit rolls back
           return { routine: row, counts: { days: plan.moves.length, ...counts, not_on_old_clock: plan.notOnOldClock.length } satisfies RekeyCounts, moved };
         }, { timeout: 60000 });
         routine = outcome.routine;
@@ -860,17 +860,17 @@ export async function PATCH(
       } catch (error) {
         if (error instanceof RekeyRefused) {
           return NextResponse.json({ error: error.status === 409 ? 'Conflict' : 'Validation', field: dateMoved ? 'start_date' : 'start_time', message: error.message }, { status: error.status });
-        }
+        } if (error instanceof StopKeepRefused) return NextResponse.json({ error: 'Conflict', field: error.field, message: error.words }, { status: 409 }); // HOST-03b (2026-12-18): an upcoming hosted event would lose its row — refused by name, in the rule's own field; nothing is written
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
           return NextResponse.json({ error: 'Conflict', field: dateMoved ? 'start_date' : 'start_time', message: "cannot move the routine's history: a row already sits at a target instant (written while this edit ran) — try again" }, { status: 409 });
         }
         throw error;
       }
     } else {
-      routine = await prisma.operations_routines.update({
+      try { routine = await prisma.$transaction(async (tx) => { await lockRoutine(tx, id, user.id); const hostHeld = await hostedRowsHeld(tx, user.id, id, now); const row = await tx.operations_routines.update({ // HOST-03b (2026-12-18): the edit's own update, in ONE transaction — the routine's row held first, then the upcoming hosted events that are on a row read, then the same update on the transaction's client (said in full on :873)
         where: { id },
         data,
-      });
+      }); await keepHostedRows(tx, user.id, id, hostHeld); return row; }, { timeout: 60000 }); } catch (error) { if (error instanceof StopKeepRefused) return NextResponse.json({ error: 'Conflict', field: error.field, message: error.words }, { status: 409 }); throw error; } // HOST-03b (2026-12-18): every edit that reaches here runs in ONE transaction — the routine's row held, the upcoming hosted events on a row read, the same update on the transaction's client, each of them still on a row or the edit rolls back and is refused by name — joined to the lines that stood so no line the registry cites moves
     }
 
     let actionType: 'operations_routine_deactivated' | 'operations_routine_updated';
@@ -965,18 +965,18 @@ export async function DELETE(
     // 20260722000000_dim_links_vendor), so a delete under one failed in the generic words: counted in the same transaction, after the links
     // and before the delete; any coded refuses 409 by name, and nothing is written. The table carries no user column — the routine is the
     // caller's (loadAuthorizedRoutine above, by id AND user_id), and the count is of that routine's rows alone.
-    let coded = 0;
-    const linked = await prisma.$transaction(async (tx) => {
+    let coded = 0; const now = new Date(); let hostedUpcoming = 0; let hostedTaken: (HostedEventRow & { readonly guest_rows: number })[] = []; // HOST-03b (2026-12-18): the clock, read once before the transaction; the upcoming hosted events on a row, and the events the delete takes — carried out of it as `coded` is
+    const linked = await prisma.$transaction(async (tx) => { await lockRoutine(tx, id, user.id); // HOST-03b (2026-12-18): the routine's row held first, for the rest of the transaction
       const lineIds = (await tx.operations_routine_steps.findMany({ where: { routine_id: id, user_id: user.id }, select: { id: true } })).map((s) => s.id);
       const held = await tx.planned_item_links.count({ where: routineLinksWhere(user.id, id, lineIds) });
       if (held > 0) return held;
       coded = await tx.ledger_line_links.count({ where: { routine_id: id } });
-      if (coded > 0) return 0;
+      if (coded > 0) return 0; hostedUpcoming = (await hostedRowsHeld(tx, user.id, id, now)).length; if (hostedUpcoming > 0) return 0; hostedTaken = (await planHostedEvents(tx, user.id, id)).map((e) => ({ ...hostedEventRowOf(e), guest_rows: e._count.guests })); // HOST-03b (2026-12-18): a plan with an upcoming hosted event on a row is not deleted; else its events — every one, read before the delete that cascades them — for the audit
       await tx.operations_routines.delete({ where: { id } });
       return 0;
     });
     if (linked > 0) return NextResponse.json({ error: routineHoldsLinksWords(linked) }, { status: 409 });
-    if (coded > 0) return NextResponse.json({ error: ROUTINE_CODED_ON_BOOKS_WORDS(coded) }, { status: 409 });
+    if (coded > 0) return NextResponse.json({ error: ROUTINE_CODED_ON_BOOKS_WORDS(coded) }, { status: 409 }); if (hostedUpcoming > 0) return NextResponse.json({ error: upcomingHostedWords(hostedUpcoming) }, { status: 409 }); // HOST-03b (2026-12-18): refused by name, in this handler's own shape; nothing is deleted
 
     await writeAuditLog({
       actor: {
@@ -995,7 +995,7 @@ export async function DELETE(
       payload: {
         before: existing,
         metadata: {
-          cascade_note: 'operations_routine_completions cascade-deleted via FK',
+          cascade_note: 'operations_routine_completions cascade-deleted via FK; the hosted events of the plan, and the rows of their guests, cascade-deleted via FK too — each event listed in hosted_events', hosted_events: hostedTaken, // HOST-03b (2026-12-18): each hosted event the delete took, as a route answers one, with the count of its guests' rows that went with it — an empty list when there were none
         },
       },
     });

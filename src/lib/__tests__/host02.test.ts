@@ -874,7 +874,7 @@ test('H7 it follows its row: rekeyedWords and RekeyCounts with the fifth table (
   assert.equal(lines[846], 'const counts = { completions: 0, stop_records: 0, plan_vendors: 0, plan_links: 0, hosted_events: 0 };', ':847');
   // Moved beside the links (:853): each on the old clock, by its id and the caller, counted — one not on the old clock has no `to` and stays.
   assert.equal(lines[852], `for (const l of links) { const to = toOf.get((l.target_instant as Date).getTime()); if (to) { await tx.planned_item_links.update({ where: { id: l.id }, data: { target_instant: to } }); counts.plan_links += 1; } } ${HOSTED_MOVE}`, ':853');
-  assert.equal(lines[853], 'const row = await tx.operations_routines.update({ where: { id }, data });', ':854');
+  assert.equal(lines[853], 'const row = await tx.operations_routines.update({ where: { id }, data }); await keepHostedRows(tx, user.id, id, hostHeld);', ':854'); // HOST-03b (2026-12-18): the keep joined the routine's update on :854 — each upcoming hosted event that was on a row is still on one before the transaction returns; the update alone until then
   assert.equal(lines[854], 'return { routine: row, counts: { days: plan.moves.length, ...counts, not_on_old_clock: plan.notOnOldClock.length } satisfies RekeyCounts, moved };', ':855 — the counts, the fifth among them');
   // The order, in the transaction: read → the plan → both proofs → the first write.
   const block = flat(code(PATCH)).slice(flat(code(PATCH)).indexOf('const outcome = await prisma.$transaction(async (tx) => {'));
@@ -910,7 +910,7 @@ test('H8 a hosted day stays: the remove’s and the split’s `held` and refusal
   assert.equal(hostedBookWords(BOOK_WORDS.personal), 'this plan hosts an event — only a Personal row is hosted; clear HOST on its row first');
   assert.equal(movedBeforeCutoffWords(CUTOFF, new Date('2031-05-05T06:00:00.000Z')), "a hosted event's RSVP BY (2031-05-05T12:00:00.000Z) would fall after its new start (2031-05-05T06:00:00.000Z) — change it first");
   const rules = code(RULES);
-  assert.equal(count(rules, '${HOST_HEADS[0]}'), 2, 'HOST, read from the heads — typed once');
+  assert.equal(count(rules, '${HOST_HEADS[0]}'), 6, 'HOST, read from the heads — typed once'); // HOST-03b (2026-12-18): six — the three sentences of a kept row read the head four times more (hostedRowLostWords, twice); 2 until then
   assert.equal(count(rules, '${HOST_HEADS[2]}'), 1, 'RSVP BY, read from the heads');
   assert.equal(HOST_WORDS.rsvp, 'RSVP');
 

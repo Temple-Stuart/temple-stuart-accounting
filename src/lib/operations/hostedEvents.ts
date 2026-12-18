@@ -370,6 +370,52 @@ export const hostedBookWords = (book: string): string => `this plan hosts an eve
 /** Each instant is said as ISO text. */
 export const movedBeforeCutoffWords = (rsvpBy: Date, to: Date): string => `a hosted event's ${HOST_HEADS[2]} (${rsvpBy.toISOString()}) would fall after its new start (${to.toISOString()}) — change it first`;
 
+// ── AN UPCOMING EVENT KEEPS ITS ROW (HOST-03b, Alex, 2026-12-18) ─────────────
+
+/** An upcoming hosted event that is on a row before a write: the event's id, and its local day on the plan before the write, 'YYYY-MM-DD'. */
+export interface HeldHost {
+  readonly id: string;
+  readonly day: string;
+}
+
+/** A plan's rows as the Time sheet draws them: `on` — the sheet's loader reads the plan (it is there and on); `stop` — it is a stop, not a charge; `ids` — the events on a row. */
+export interface HostRows {
+  readonly on: boolean;
+  readonly stop: boolean;
+  readonly ids: ReadonlySet<string>;
+}
+
+/** What a kept-row refusal names: the plan turned off, the plan made a charge, or a row that would go. */
+export type HostKeepField = 'is_active' | 'role' | 'hosted';
+
+const upcomingCountWords = (n: number): string => (n === 1 ? 'an upcoming event' : `${n} upcoming events`);
+const rowsOfWords = (n: number): string => (n === 1 ? 'its row' : 'their rows');
+
+/** The refusals of a write that would leave an upcoming hosted event with no row, by name. `n`: the events that would lose their rows. */
+export const upcomingHostedWords = (n: number): string => `this plan hosts ${upcomingCountWords(n)} — clear ${HOST_HEADS[0]} on ${rowsOfWords(n)} first`;
+export const hostedChargeWords = (n: number): string => `this plan hosts ${upcomingCountWords(n)} — a charge hosts none; clear ${HOST_HEADS[0]} on ${rowsOfWords(n)} first`;
+/** `day`: the earliest lost event's local day on the plan, 'YYYY-MM-DD'. */
+export const hostedRowLostWords = (n: number, day: string): string => (n === 1
+  ? `the hosted event on ${day} would lose its row — clear ${HOST_HEADS[0]} there first`
+  : `${n} upcoming hosted events would lose their rows, the first on ${day} — clear ${HOST_HEADS[0]} there first`);
+/** The dated move's refusal: the plan's name first and bare — as the move's own refusals say one (routineMove.ts hasHistoryWords) — a colon, then the rule's own sentence, unchanged. `name`: the plan's as it stood before the move. */
+export const hostedPlanWords = (name: string, words: string): string => `${name}: ${words}`;
+
+/**
+ * THE ONE RULE, decided: a write leaves every upcoming event that was on a row, on a row. `held` — the events on a row before the
+ * write; `after` — the plan's rows once it is written. Lost is every held event when the plan is not on or is no stop, else the held
+ * events whose id is on no row. None lost → kept. Else the first that holds, in this order: the plan is not on → 'is_active'; it is no
+ * stop → 'role'; else → 'hosted', naming the earliest lost day. The count said is the count lost.
+ */
+export function hostKeptOf(held: readonly HeldHost[], after: HostRows): { readonly ok: true } | { readonly ok: false; readonly field: HostKeepField; readonly words: string } {
+  const lost = !after.on || !after.stop ? held : held.filter((h) => !after.ids.has(h.id));
+  if (lost.length === 0) return { ok: true };
+  if (!after.on) return { ok: false, field: 'is_active', words: upcomingHostedWords(lost.length) };
+  if (!after.stop) return { ok: false, field: 'role', words: hostedChargeWords(lost.length) };
+  const first = lost.reduce((earliest, h) => (h.day < earliest.day ? h : earliest));
+  return { ok: false, field: 'hosted', words: hostedRowLostWords(lost.length, first.day) };
+}
+
 // ── THE STATE OF AN EVENT ───────────────────────────────────────────────────
 
 /** The four states, in the order the rule tries them — the first that holds is the event's. */

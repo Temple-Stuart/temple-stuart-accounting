@@ -241,21 +241,21 @@ const WRITER_PINS: { file: string; verb: string; entity: string; calls: string[]
     file: W2, verb: 'PATCH', entity: 'existing.entity_id',
     calls: ["planMoney(sent, book, 'routine', { amount: 'budget_amount', account: 'coa_code' })"],
     refusals: ['money'],
-    firstWrite: 'await prisma.operations_routines.update(',
+    firstWrite: 'routine = await prisma.$transaction(', // HOST-03b (2026-12-18): the edit's own write runs in ONE transaction that holds the routine's row — found where that transaction opens; 'await prisma.operations_routines.update(' until then
     writes: ['data.budget_amount = money.value.amount;', 'data.coa_code = money.value.coaCode;'],
   },
   {
     file: W3, verb: 'POST', entity: 'routine.entity_id',
     calls: ["planMoney(sent, book, 'line', { amount: 'budget_amount', account: 'coa_code' })"], // PASTE-03 (2026-11-28): a line's writer names the LINE's column — 'routine' until then
     refusals: ['money'],
-    firstWrite: 'await prisma.operations_routine_steps.create(',
+    firstWrite: 'await tx.operations_routine_steps.create(', // HOST-03b (2026-12-18): the same create, on its transaction's client — 'await prisma.operations_routine_steps.create(' until then
     writes: ['budget_amount: money.value.amount,', 'coa_code: money.value.coaCode,'],
   },
   {
     file: W4, verb: 'PATCH', entity: 'existing.entity_id',
     calls: ["planMoney(sent, book, 'line', { amount: 'budget_amount', account: 'coa_code' })"], // PASTE-03 (2026-11-28): a line's writer names the LINE's column — 'routine' until then
     refusals: ['money'],
-    firstWrite: 'await prisma.operations_routine_steps.update(',
+    firstWrite: 'await tx.operations_routine_steps.update(', // HOST-03b (2026-12-18): the PATCH's own write, on its transaction's client — 'await prisma.operations_routine_steps.update(' is the archive's text alone now; it was this handler's until then
     writes: ['data.budget_amount = money.value.amount;', 'data.coa_code = money.value.coaCode;'],
   },
   {

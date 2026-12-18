@@ -13,6 +13,12 @@
  *          LINK-LAW-01 (Alex, 2026-10-28, ruling D): refused 409 by name while
  *          the line holds links in Books (linkHold.ts lineHoldsLinksWords).
  *
+ * HOST-03b (Alex, 2026-12-18): AN UPCOMING HOSTED EVENT KEEPS ITS ROW. The PATCH's update runs in ONE
+ * transaction — the routine's row held first (lockRoutine), the plan's upcoming hosted events that are on a
+ * row read (hostKeep.ts hostedRowsHeld), the same update on the transaction's client, then each of them still
+ * on a row (keepHostedRows) or the edit rolls back, refused 409 by name. The archive asks the same question
+ * BEFORE its write, in one transaction that writes nothing: the plan read WITHOUT this line.
+ *
  * Both scope by user_id (denormalized on the step row) with defensive 404.
  */
 
@@ -32,6 +38,8 @@ import { carriesPlanMoney, editedPlanMoney, planMoney, type PlanBook } from '@/l
 import { loadPlanBook } from '@/lib/operations/loadPlanBook';
 import { loadAuthorizedRoutineStep } from '@/lib/operations/loadAuthorizedRoutineStep';
 import { lineHoldsLinksWords } from '@/lib/operations/linkHold';
+import { lockRoutine } from '@/lib/operations/routineCompletion';
+import { StopKeepRefused, hostedRowsHeld, keepHostedRows } from '@/lib/operations/hostKeep'; // HOST-03b (2026-12-18): an upcoming hosted event keeps its row — the read before the write, the keep after it
 import { ITEMS_HELD_BY_DAYS_WORDS, lineItemsHeldOf, readPlannedItems } from '@/lib/operations/planVendor'; // ITEMS-01 (2026-12-01): a line's own ITEMS — their rule, its refusal's words, the trigger's count
 
 
@@ -152,9 +160,19 @@ export async function PATCH(
       data.coa_code = money.value.coaCode;
     }
 
-    const step = await prisma.operations_routine_steps.update({
-      where: { id: stepId },
-      data,
+    // HOST-03b (Alex, 2026-12-18): ONE transaction — the routine's row held first, the plan's upcoming hosted events that are on a row
+    // read, the SAME update on the transaction's client, then each of them still on a row; one that would lose its row is thrown as
+    // StopKeepRefused, the update rolls back, and the catch below answers it by name. The clock is read once, before the transaction.
+    const now = new Date();
+    const step = await prisma.$transaction(async (tx) => {
+      await lockRoutine(tx, existing.routine_id, user.id);
+      const hostHeld = await hostedRowsHeld(tx, user.id, existing.routine_id, now);
+      const row = await tx.operations_routine_steps.update({
+        where: { id: stepId },
+        data,
+      });
+      await keepHostedRows(tx, user.id, existing.routine_id, hostHeld);
+      return row;
     });
 
     await writeAuditLog({
@@ -176,6 +194,8 @@ export async function PATCH(
     // ITEMS-01 (2026-12-01): the line trigger's refusal — a vendor row of this line took ITEMS at the same moment — answered 409 in the same words.
     const held = lineItemsHeldOf(error);
     if (held !== null) return NextResponse.json({ error: 'Conflict', field: 'items', message: ITEMS_HELD_BY_DAYS_WORDS(held) }, { status: 409 });
+    // HOST-03b (2026-12-18): an upcoming hosted event would lose its row — refused by name, in the rule's own field; the transaction rolled back and nothing is written.
+    if (error instanceof StopKeepRefused) return NextResponse.json({ error: 'Conflict', field: error.field, message: error.words }, { status: 409 });
     return failClosedResponse('Routine Step PATCH', 'Failed to update routine step', error);
   }
 }
@@ -209,6 +229,17 @@ export async function DELETE(
     const linked = await prisma.planned_item_links.count({ where: { user_id: user.id, target_kind: 'routine_line', target_id: stepId } });
     if (linked > 0) return NextResponse.json({ error: lineHoldsLinksWords(linked) }, { status: 409 });
 
+    // HOST-03b (Alex, 2026-12-18): AN UPCOMING HOSTED EVENT KEEPS ITS ROW — asked before the archive's write, in ONE transaction that
+    // writes nothing: the routine's row held, the plan's upcoming hosted events that are on a row read, then the plan read WITHOUT this
+    // line. One that would lose its row is thrown as StopKeepRefused and answered by name in the catch below, in this handler's own
+    // shape; nothing is written. The clock is read once, before the transaction.
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      await lockRoutine(tx, existing.routine_id, user.id);
+      const hostHeld = await hostedRowsHeld(tx, user.id, existing.routine_id, now);
+      await keepHostedRows(tx, user.id, existing.routine_id, hostHeld, stepId);
+    });
+
     // OPS-CE-1: ARCHIVE, do NOT hard-delete. A hard delete would CASCADE through
     // operations_content_scenes (routine_step_id, onDelete: Cascade) into
     // operations_content_takes (scene_id, onDelete: Cascade) — wiping every
@@ -236,6 +267,8 @@ export async function DELETE(
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    // HOST-03b (2026-12-18): an upcoming hosted event would lose its row — refused by name before the archive's write; nothing is written.
+    if (error instanceof StopKeepRefused) return NextResponse.json({ error: error.words }, { status: 409 });
     return failClosedResponse('Routine Step DELETE', 'Failed to delete routine step', error);
   }
 }

@@ -9,7 +9,7 @@
  * $transaction with every old routine held (lockRoutine):
  *   · every listed routine that starts before the date ends at date−1,
  *     renamed "<name> (to <date−1>)" (one name per user); its next_due_at
- *     is recomputed bounded by the new end (nextDueAfter, ROUTINE-02a);
+ *     is recomputed bounded by the new end (nextDueAfter, ROUTINE-02a); HOST-03b (Alex, 2026-12-18): an upcoming hosted event that is on a row of such a routine keeps its row — read before that routine's update, asked again after it (hostKeep.ts), else the whole move is refused, the routine named;
  *   · each carried routine gets its copy — the same rule with the row's
  *     clock, the row's window (it may cross midnight), start_date = the
  *     date, the old end when on/after the date, the new zone, the active
@@ -51,7 +51,7 @@ import { BODY_WORDS, ENTRIES_WORDS, MoveRefused, hasHistoryWords, nameTakenWords
 import { lockRoutine, nextDueAfter } from '@/lib/operations/routineCompletion';
 import { OVERLAP_TAG, RACE_WORDS, asDate, stayRowOf, type StayRow } from '@/lib/operations/stay';
 import { carriesPlanMoney, planMoney, type PlanBook, type PlanMoney } from '@/lib/operations/planMoney';
-import { loadPlanBook } from '@/lib/operations/loadPlanBook';
+import { loadPlanBook } from '@/lib/operations/loadPlanBook'; import { hostedRowsHeld, hostedRowsKept } from '@/lib/operations/hostKeep'; import { hostedPlanWords } from '@/lib/operations/hostedEvents'; // HOST-03b (2026-12-18): an upcoming hosted event keeps its row — the read before an ended routine's update, the one rule's answer after it, and the refusal's words — imported on this line so the file keeps its lines
 
 type Tx = Prisma.TransactionClient;
 type RoutineRow = Prisma.operations_routinesGetPayload<{ include: { steps: true } }>;
@@ -171,12 +171,12 @@ export async function POST(request: NextRequest) {
         const ended: { before: RoutineRow; after: RoutineRow }[] = [];
         for (const e of plan.ends) {
           const before = rowById.get(e.id) as RoutineRow;
-          const endDate = asDate(e.end_date);
+          const endDate = asDate(e.end_date); const hostHeld = await hostedRowsHeld(tx, user.id, e.id, now); // HOST-03b (2026-12-18): this routine's upcoming hosted events that are on a row today, read before its update — by the handler's own clock; on this line so the file keeps its lines
           const row = await tx.operations_routines.update({
             where: { id: e.id, user_id: user.id },
             data: { name: e.renamed, end_date: endDate, next_due_at: nextDueAfter({ schedule_rrule: before.schedule_rrule, timezone: before.timezone, start_date: before.start_date, end_date: endDate, removed_days: before.removed_days }, now) },
             include: { steps: true },
-          });
+          }); const kept = await hostedRowsKept(tx, user.id, e.id, hostHeld); if (!kept.ok) throw new MoveRefused(409, 'routines', hostedPlanWords(before.name, kept.words)); // HOST-03b (2026-12-18): the one rule asked again after this routine's update and before it is pushed — an event that lost its row refuses the whole move 409, the routine named as it stood before the move (the move rolls back, so that is the name it keeps)
           ended.push({ before, after: row });
         }
         const copies: { from: RoutineRow; row: RoutineRow; lines: number }[] = [];
