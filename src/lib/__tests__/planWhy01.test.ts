@@ -365,7 +365,7 @@ const sheetOf = (plan: RoutinePlanInput, vendors: readonly LedgerVendorRow[] = [
   const opened = buildRoutineOpenLines([plan], MON, WED);
   const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
   return ledgerOf({
-    from: MON, to: WED, now, records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    from: MON, to: WED, now, records: [], links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], // HOST-03 (2026-12-18): the input says its hosted events — none here
     routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, isOnceRRule(plan.scheduleRrule)]]),
     clocks: routineClocksOf([plan]), schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors, places: new Map([[plan.id, null]]),
     lineItems: new Map(plan.steps.map((s): [string, string | null] => [s.id, null])),
@@ -400,9 +400,9 @@ const recordedOf = (s: Sheet): { readonly row: LedgerSheetRow; readonly plan: Le
 test('P2-W1 the read and the row: the answer’s vendor rows carry why — the same read, no query added (ledgerAnswer.ts keeps its 197 lines, the registry’s :42 and :43); a row’s WHY is its vendor row’s at the row’s own grain — every night’s, or one night’s alone; null with no vendor row and with none said; a recorded night reads its plan’s why as it reads its plan’s vendor; a vendor row handed without its why is thrown by name', () => {
   const a = code(ANSWER);
   assert.equal(count(a, 'booked_via_id: true, booked_via: { select: { id: true, vendor_name: true, instagram_tag: true } }, why: true,'), 1, 'beside the booked via, in the one read');
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'nine reads, as before — no query added');
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 10, 'ten reads — PLANWHY-01 added none; HOST-03 one'); // HOST-03 (2026-12-18): ten — the caller's hosted events joined the answer's reads; 9, 'nine reads, as before — no query added', until then
   const lines = linesOf(ANSWER);
-  assert.equal(lines.length, 197);
+  assert.equal(lines.length, 203); // HOST-03 (2026-12-18): 203 — the hosted events' read in the Promise.all and its rows handed to ledgerOf, below :43; the two lines the registry cites, :42 and :43, unmoved; 197 until then
   assert.match(lines[41], /start_time: true, end_time: true/, ':42');
   assert.match(lines[42], /duration_minutes: true/, ':43');
   assert.match(lines[87], /instagram_tag: true \} \}, why: true,/, ':88');
@@ -438,19 +438,19 @@ test('P2-W1 the read and the row: the answer’s vendor rows carry why — the s
 // ── PART 2 · W2 THE THIRTY-THREE COLUMNS ─────────────────────────────────────
 
 test('P2-W2 the thirty-three columns: WHY after BOOKED VIA INSTAGRAM TAG and before WENT, in the sheet’s word; a TEXT column — NOTES’ contains-text filter; its cell words, text, sort and CSV field as NOTES stand, in the column’s own place; the TOTAL’s label spans it by itself', () => {
-  assert.equal(LEDGER_COLUMNS.length, 34); // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then
+  assert.equal(LEDGER_COLUMNS.length, 38); // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   const at = LEDGER_COLUMNS.indexOf('why');
-  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 2), ['bookedViaTag', 'why', 'went']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 2), ['BOOKED VIA INSTAGRAM TAG', 'WHY', 'WENT']);
+  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 2), ['bookedViaTag', 'why', 'host']); // HOST-03 (2026-12-18): HOST follows WHY — 'went' until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 2), ['BOOKED VIA INSTAGRAM TAG', 'WHY', 'HOST']); // HOST-03 (2026-12-18): HOST follows WHY — 'WENT' until then
   assert.equal(headWordOf('why'), 'WHY');
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
-  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 34, 'no head word twice'); // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then
+  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — 34 until then
   // A TEXT column, between ITEMS' and NOTES' — never a VALUE or a MONEY one.
-  assert.deepEqual([...TEXT_COLUMNS], ['description', 'why', 'notes', 'what']); // RECWHAT-01 (2026-12-05): WHAT is a TEXT column after NOTES — three until then
+  assert.deepEqual([...TEXT_COLUMNS], ['description', 'why', 'invite', 'notes', 'what']); // RECWHAT-01 (2026-12-05): WHAT is a TEXT column after NOTES — three until then // HOST-03 (2026-12-18): INVITE is a TEXT column after WHY — four until then
   assert.equal(columnKind('why'), 'text');
   assert.equal((VALUE_COLUMNS as readonly string[]).includes('why'), false);
   assert.equal((MONEY_COLUMNS as readonly string[]).includes('why'), false);
-  assert.deepEqual([NO_COLUMN_FILTERS.why, Object.keys(NO_COLUMN_FILTERS).length], [NO_COLUMN_FILTERS.notes, 34], 'its filter is NOTES’ — a contains-text, off at first'); // RECWHAT-01 (2026-12-05): thirty-four filters — WHAT's, a contains-text too; 33 until then
+  assert.deepEqual([NO_COLUMN_FILTERS.why, Object.keys(NO_COLUMN_FILTERS).length], [NO_COLUMN_FILTERS.notes, 38], 'its filter is NOTES’ — a contains-text, off at first'); // RECWHAT-01 (2026-12-05): thirty-four filters — WHAT's, a contains-text too; 33 until then // HOST-03 (2026-12-18): thirty-eight filters — a hosted event's four; 34 until then
   const col = ledgerColumnOf('why');
   if (col.kind !== 'text') return assert.fail(`WHY is a ${col.kind} column`);
   const g = nightOf(sheetOf(supperPlan(), [noodles(null, LINE)]), TUE).row;
@@ -467,13 +467,13 @@ test('P2-W2 the thirty-three columns: WHY after BOOKED VIA INSTAGRAM TAG and bef
   assert.deepEqual(sortRows([d, g, later], { column: 'why', direction: 'desc' }).map((r) => r.why), ['the only kitchen open late', LINE, null]);
   // The CSV: the head word after BOOKED VIA INSTAGRAM TAG's, the field after its field — bare; empty for none; quoted when it holds a comma.
   const [head, line] = ledgerCsv([g]).split('\r\n');
-  assert.deepEqual(head.split(',').slice(at - 1, at + 2), ['BOOKED VIA INSTAGRAM TAG', 'WHY', 'WENT']);
-  assert.equal(head.split(',').length, 34); // RECWHAT-01 (2026-12-05): thirty-four head words — WHAT after NOTES; 33 until then
-  assert.deepEqual(line.split(',').slice(at - 1, at + 2), ['', LINE, 'planned']);
-  assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 2), ['', '', 'planned']);
-  assert.ok(ledgerCsv([{ ...g, why: 'by the ferry, open late' }]).includes(',"by the ferry, open late",planned,'), 'a comma is quoted, as every field is');
+  assert.deepEqual(head.split(',').slice(at - 1, at + 2), ['BOOKED VIA INSTAGRAM TAG', 'WHY', 'HOST']); // HOST-03 (2026-12-18): HOST's head follows WHY's — 'WENT' until then
+  assert.equal(head.split(',').length, 38); // RECWHAT-01 (2026-12-05): thirty-four head words — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight head words — 34 until then
+  assert.deepEqual(line.split(',').slice(at - 1, at + 2), ['', LINE, '']); // HOST-03 (2026-12-18): HOST's field follows WHY's, empty — the row hosts no event; WENT's 'planned' followed it until then
+  assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 2), ['', '', '']); // HOST-03 (2026-12-18): HOST's field follows WHY's, empty — 'planned' until then
+  assert.ok(ledgerCsv([{ ...g, why: 'by the ferry, open late' }]).includes(',"by the ferry, open late",,,,,planned,'), 'a comma is quoted, as every field is'); // HOST-03 (2026-12-18): four empty fields between WHY's and WENT's — a hosted event's four, none here
   // The TOTAL's label spans every column before COA — one more, by itself.
-  assert.equal(LEDGER_COLUMNS.indexOf('account'), 22);
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 26); // HOST-03 (2026-12-18): four more, by itself — a hosted event's four before COA; 22 until then
   assert.equal(count(code(SECTION), '<th scope="row" colSpan={LEDGER_COLUMNS.indexOf(\'account\')}'), 1);
 });
 
@@ -501,10 +501,10 @@ async function standIn<T>(queue: readonly (readonly [number, unknown])[], run: (
 }
 
 test('P2-W3 the cell: typed, the twenty-sixth — Tab walks into it; refused with no vendor on the row, by name, and on a night of a repeating plan whose vendor is every night’s, as BOOKED VIA is there; open otherwise, on a recorded row too; its box opens with the row’s why; its write is the vendor row’s, at that row’s grain — the vendor unchanged, the why as read, null for a blank — through the plan-vendors POST', async () => {
-  assert.equal(TYPED_COLUMNS.length, 27); // RECWHAT-01 (2026-12-05): twenty-seven typed — WHAT after NOTES; 26 until then
+  assert.equal(TYPED_COLUMNS.length, 31); // RECWHAT-01 (2026-12-05): twenty-seven typed — WHAT after NOTES; 26 until then // HOST-03 (2026-12-18): thirty-one typed — HOST · SPOTS · RSVP BY · INVITE after WHY; 27 until then
   const t = TYPED_COLUMNS.indexOf('why');
-  assert.deepEqual(TYPED_COLUMNS.slice(t - 1, t + 2), ['bookedViaTag', 'why', 'went']);
-  assert.deepEqual([isTypedColumn('why'), nextOpeningColumn('bookedViaTag'), nextOpeningColumn('why')], [true, 'why', 'went']);
+  assert.deepEqual(TYPED_COLUMNS.slice(t - 1, t + 2), ['bookedViaTag', 'why', 'host']); // HOST-03 (2026-12-18): HOST follows WHY among the typed — 'went' until then
+  assert.deepEqual([isTypedColumn('why'), nextOpeningColumn('bookedViaTag'), nextOpeningColumn('why')], [true, 'why', 'host']); // HOST-03 (2026-12-18): Tab from WHY walks into HOST, the next typed column — 'went' until then
   assert.equal(WHY_NEEDS_VENDOR_WORDS, 'WHY is about the place — give the row a VENDOR first');
   const opens = (s: Sheet, n: { readonly row: LedgerSheetRow; readonly plan: LedgerEditingPlan }): string | null => cellOpens('why', n.row, s.recording[n.row.key], n.plan).refusal;
   // No vendor on the row: refused by name.
@@ -572,11 +572,11 @@ test('P2-W3 the cell: typed, the twenty-sixth — Tab walks into it; refused wit
 test('P2-W4 the cell, drawn (Alex’s answer in the session: one line, cut at 16rem): on the vendor’s line after booked-via-tag’s and before went’s, drawn as NOTES’ cell is; no width typed in the section, which keeps its 661 lines; the table’s own class cuts it at 16rem and says it whole in its title — forty-six classes, forty-six rules; every body cell is still ONE line — only the head wraps; its box is a one-line input the rule reads', async () => {
   const s = code(SECTION);
   const lines = linesOf(SECTION);
-  assert.equal(lines.length, 664, 'the section’s length — no line above NOTES’ cell moved'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then
+  assert.equal(lines.length, 671, 'the section’s length — no line above NOTES’ cell moved'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then // HOST-03 (2026-12-18): 671 — seven lines below :379 (a hosted event's clear asked first in commit, clearCell's branch, boxIn's note); every line to :379 where it stood; 664 until then
   const vendorLine = lines.find((l) => l.includes('data-ledger-cell="vendor"')) ?? assert.fail('no vendor cell');
-  assert.deepEqual([...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]), ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why']);
+  assert.deepEqual([...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]), ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why', 'host', 'spots', 'rsvp-by', 'invite']); // HOST-03 (2026-12-18): and a hosted event's four cells on the same line, after WHY's — the line held five cells until then
   const cells = [...s.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(cells.slice(cells.indexOf('booked-via-tag'), cells.indexOf('booked-via-tag') + 3), ['booked-via-tag', 'why', 'went'], 'after booked-via-tag’s, before went’s');
+  assert.deepEqual(cells.slice(cells.indexOf('booked-via-tag'), cells.indexOf('booked-via-tag') + 3), ['booked-via-tag', 'why', 'host'], 'after booked-via-tag’s, before host’s'); // HOST-03 (2026-12-18): HOST's cell follows WHY's — WENT's until then
   // Drawn as NOTES' cell is — the same classes, title, click, box and words, its own field.
   const WHY_CELL = "<td className={`${cell} ${row.why === null ? BLANK_CLASS : 'text-text-muted'}`} data-ledger-cell=\"why\" title={titleOf(row, 'why', row.why ?? undefined)} onClick={(e) => clickCell(e, row, 'why')}>{boxIn(row, 'why') ?? noteCellWords(row.why)}</td>";
   assert.equal(count(s, WHY_CELL), 1);
@@ -587,10 +587,10 @@ test('P2-W4 the cell, drawn (Alex’s answer in the session: one line, cut at 16
   assert.doesNotMatch(s, /min-w-\[|max-w-\[|\btruncate\b/);
   // The table's class: WHY's two — a max-width of 16rem and the cut — between the vendor's and NOTES'; five cells cut; forty-six classes, each once.
   const classes = LEDGER_TABLE_CLASS.split(' ');
-  assert.deepEqual([classes.length, new Set(classes).size], [48, 48]); // RECWHAT-01 (2026-12-05): forty-eight — WHAT's two after NOTES'; forty-six until then
+  assert.deepEqual([classes.length, new Set(classes).size], [50, 50]); // RECWHAT-01 (2026-12-05): forty-eight — WHAT's two after NOTES'; forty-six until then // HOST-03 (2026-12-18): fifty — INVITE's two after WHY's; forty-eight until then
   const v = classes.indexOf('[&_td[data-ledger-cell=vendor]]:truncate');
-  assert.deepEqual(classes.slice(v, v + 5), ['[&_td[data-ledger-cell=vendor]]:truncate', '[&_td[data-ledger-cell=why]]:max-w-[16rem]', '[&_td[data-ledger-cell=why]]:truncate', '[&_td[data-ledger-cell=notes]]:max-w-[14rem]', '[&_td[data-ledger-cell=notes]]:truncate']);
-  assert.deepEqual(classes.filter((c) => c.endsWith(':truncate')), ['sub-account-name', 'description', 'vendor', 'why', 'notes', 'what'].map((cell) => `[&_td[data-ledger-cell=${cell}]]:truncate`)); // RECWHAT-01 (2026-12-05): six cells cut — WHAT as NOTES is
+  assert.deepEqual(classes.slice(v, v + 7), ['[&_td[data-ledger-cell=vendor]]:truncate', '[&_td[data-ledger-cell=why]]:max-w-[16rem]', '[&_td[data-ledger-cell=why]]:truncate', '[&_td[data-ledger-cell=invite]]:max-w-[16rem]', '[&_td[data-ledger-cell=invite]]:truncate', '[&_td[data-ledger-cell=notes]]:max-w-[14rem]', '[&_td[data-ledger-cell=notes]]:truncate']); // HOST-03 (2026-12-18): INVITE's two stand between WHY's and NOTES' — slice(v, v + 5), WHY's two then NOTES', until then
+  assert.deepEqual(classes.filter((c) => c.endsWith(':truncate')), ['sub-account-name', 'description', 'vendor', 'why', 'invite', 'notes', 'what'].map((cell) => `[&_td[data-ledger-cell=${cell}]]:truncate`)); // RECWHAT-01 (2026-12-05): six cells cut — WHAT as NOTES is // HOST-03 (2026-12-18): seven cells cut — INVITE as WHY is
   assert.deepEqual(classes.filter((c) => c.includes('why')), ['[&_td[data-ledger-cell=why]]:max-w-[16rem]', '[&_td[data-ledger-cell=why]]:truncate'], 'nothing else of WHY’s — no minimum width, no wrap, no rule on its head');
   // Compiled with the repo's own Tailwind config: each is a rule; WHY is one line, cut with an ellipsis at 16rem.
   const built = await postcss([tailwindcss({ ...tailwindConfig, content: [{ raw: LEDGER_TABLE_CLASS, extension: 'html' }] })]).process('@tailwind utilities;', { from: undefined });
@@ -600,7 +600,7 @@ test('P2-W4 the cell, drawn (Alex’s answer in the session: one line, cut at 16
     assert.equal(found.length, 1, `one rule for ${selector}`);
     return found[0].body;
   };
-  assert.equal(compiled.length, 48, 'every class compiled to a rule — none is a silent no-op'); // RECWHAT-01 (2026-12-05): forty-eight classes, forty-eight rules — WHAT's two; forty-six until then
+  assert.equal(compiled.length, 50, 'every class compiled to a rule — none is a silent no-op'); // RECWHAT-01 (2026-12-05): forty-eight classes, forty-eight rules — WHAT's two; forty-six until then // HOST-03 (2026-12-18): fifty classes, fifty rules — INVITE's two; forty-eight until then
   assert.equal(bodyOf('.\\[\\&_td\\[data-ledger-cell\\=why\\]\\]\\:max-w-\\[16rem\\] td[data-ledger-cell=why]'), 'max-width: 16rem');
   assert.equal(bodyOf('.\\[\\&_td\\[data-ledger-cell\\=why\\]\\]\\:truncate td[data-ledger-cell=why]'), 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap');
   assert.equal(bodyOf('.\\[\\&_td\\[data-ledger-cell\\=notes\\]\\]\\:max-w-\\[14rem\\] td[data-ledger-cell=notes]'), 'max-width: 14rem', 'NOTES’ cut, as it was');
@@ -683,7 +683,7 @@ const GULL_V: PasteVendor = { id: 'v-gull', vendor_name: 'Blue Gull Noodles', en
 /** Sunday's supper — a plan row whose vendor for the day stands: Blue Gull Noodles, no why said. */
 const SUPPER_SUN: LedgerPlanRow = {
   id: null, key: `routine_line:line-supper:${atP(SUN, '19:00')}`, address: { kind: 'routine_line', id: 'line-supper', instant: atP(SUN, '19:00') }, match: null, day: SUN, time: '19:00',
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Meals' }, vendor: 'Blue Gull Noodles', instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Supper', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // RECWHAT-01 (2026-12-05): and its what — none here
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Meals' }, vendor: 'Blue Gull Noodles', instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: 'Supper', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // RECWHAT-01 (2026-12-05): and its what — none here // HOST-03 (2026-12-18): and its hosted event — none here
   cents: 1200, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 60, loggedMinutes: null, endDay: SUN, recurring: 'recurring', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS,
 };
 type Grain = 'occurrence' | 'every';
@@ -871,7 +871,7 @@ test('P2-W7 the paste on a stop that stands (Alex’s answer in the session: "fi
   const heldRecord: StopRecordRow = { id: 'rec-supper', kind: 'routine_line', target_id: 'line-supper', occurrence_at: atP(SUN, '19:00'), outcome: 'done', done_at: atP(SUN, '19:00'), actual_cents: 1100, rating: null, note: null, notes: null, what: null, actual_minutes: null }; // RECWHAT-01 (2026-12-05): and its what — none here
   const recorded: LedgerRow = {
     id: 'rec-supper', key: SUPPER_SUN.key, address: SUPPER_SUN.address, match: null, day: SUN, time: '19:00', place: null, book: 'Personal', location: null, segments: SUPPER_SUN.segments, coa: SUPPER_SUN.coa,
-    vendor: 'Blue Gull Noodles', instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, description: 'Supper', rating: null, note: null, notes: null, what: null, // RECWHAT-01 (2026-12-05): and its what — none here
+    vendor: 'Blue Gull Noodles', instagramTag: null, bookedVia: null, bookedViaTag: null, why: null, host: null, description: 'Supper', rating: null, note: null, notes: null, what: null, // RECWHAT-01 (2026-12-05): and its what — none here // HOST-03 (2026-12-18): and its hosted event — none here
     cents: 1200, budgetState: 'matched', outcome: 'done', actualCents: 1100, varianceCents: -100, plannedMinutes: 60, loggedMinutes: null, endDay: SUN, recurring: 'recurring', frequency: null, covers: null,
   };
   const onRecorded = landOn(recorded, { ...entryOf(recorded, 'occurrence'), held: heldRecord });

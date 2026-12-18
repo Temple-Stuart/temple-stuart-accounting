@@ -256,27 +256,27 @@ test('P1-W6 the row’s what: a recorded row carries its record’s what — bes
 // ── PART 1 · W7 THE COLUMNS ──────────────────────────────────────────────────
 
 test('P1-W7 the thirty-four columns: WHAT the last, after NOTES — its own head word; a TEXT column; typed, the twenty-seventh — Tab walks into it from NOTES; the record’s fifth cell', () => {
-  assert.equal(LEDGER_COLUMNS.length, 34);
+  assert.equal(LEDGER_COLUMNS.length, 38); // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   assert.deepEqual(LEDGER_COLUMNS.slice(-2), ['notes', 'what']);
   assert.deepEqual(LEDGER_HEAD_WORDS.slice(-2), ['NOTES', 'WHAT']);
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
-  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 34, 'no head word twice');
+  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // HOST-03 (2026-12-18): thirty-eight — 34 until then
   assert.equal(columnKind('what'), 'text');
-  assert.deepEqual([...TEXT_COLUMNS], ['description', 'why', 'notes', 'what']);
-  assert.equal(TYPED_COLUMNS.length, 27);
+  assert.deepEqual([...TEXT_COLUMNS], ['description', 'why', 'invite', 'notes', 'what']); // HOST-03 (2026-12-18): INVITE is a TEXT column after WHY — four until then
+  assert.equal(TYPED_COLUMNS.length, 31); // HOST-03 (2026-12-18): thirty-one typed — HOST · SPOTS · RSVP BY · INVITE after WHY; 27 until then
   assert.deepEqual(TYPED_COLUMNS.slice(-2), ['notes', 'what']);
   assert.ok(isTypedColumn('what'));
   assert.deepEqual([nextOpeningColumn('notes'), nextOpeningColumn('what')], ['what', null]);
   assert.deepEqual([...RECORD_CELLS], ['went', 'stars', 'actual', 'notes', 'what']);
   // The cell cut as NOTES' is: one line at 14rem, said whole in its title — the class's last two, forty-eight classes.
   const classes = LEDGER_TABLE_CLASS.split(' ');
-  assert.equal(new Set(classes).size, 48);
+  assert.equal(new Set(classes).size, 50); // HOST-03 (2026-12-18): fifty classes — INVITE's two after WHY's; WHAT's two are still the class's last two; 48 until then
   assert.deepEqual(classes.slice(-4), ['[&_td[data-ledger-cell=notes]]:max-w-[14rem]', '[&_td[data-ledger-cell=notes]]:truncate', '[&_td[data-ledger-cell=what]]:max-w-[14rem]', '[&_td[data-ledger-cell=what]]:truncate']);
 });
 
 test('P1-W7b the section draws WHAT’s cell after NOTES’ — NOTES’ own cell, word for word, with its name — and the TOTAL row a blank cell under it, the row’s last; 664 lines', () => {
   const lines = linesOf(SECTION);
-  assert.equal(lines.length, 664);
+  assert.equal(lines.length, 671); // HOST-03 (2026-12-18): 671 — seven lines below :379 (a hosted event's clear asked first in commit, clearCell's branch, boxIn's note); every line to :379 where it stood; 664 until then
   const notesAt = lines.findIndex((l) => l.includes('data-ledger-cell="notes"'));
   const whatAt = lines.findIndex((l) => l.includes('data-ledger-cell="what"'));
   assert.ok(notesAt > 0);

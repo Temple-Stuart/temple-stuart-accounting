@@ -369,7 +369,7 @@ const sheetOf = (plan: RoutinePlanInput, vendors: readonly LedgerVendorRow[] = [
   const opened = buildRoutineOpenLines([plan], MON, WED);
   const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
   return ledgerOf({
-    from: MON, to: WED, now, records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    from: MON, to: WED, now, records: [], links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], // HOST-03 (2026-12-18): the input says its hosted events — none here
     routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, isOnceRRule(plan.scheduleRrule)]]),
     clocks: routineClocksOf([plan]), schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors, places: new Map([[plan.id, null]]),
     lineItems: new Map(plan.steps.map((s): [string, string | null] => [s.id, null])),
@@ -392,9 +392,9 @@ const thrown = (run: () => unknown): string => { try { run(); } catch (error) { 
 test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id and the booked via’s id, name and own tag — the same read, no query added (ledgerAnswer.ts keeps its 185 lines, the registry’s :42 and :43); a row’s BOOKED VIA and its tag are its vendor row’s at the row’s own grain — every night’s, or one night’s alone — its editing entry names it, a recorded night reads it too; booked direct, none ("—"); a vendor row read without its booked via, or naming one the read did not carry, is thrown by name', () => {
   const a = code(ANSWER);
   assert.equal(count(a, 'vendor: { select: { id: true, vendor_name: true, entity_id: true, instagram_tag: true } }, booked_via_id: true, booked_via: { select: { id: true, vendor_name: true, instagram_tag: true } },'), 1, 'beside the vendor, in the one read');
-  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 9, 'eight reads, as before, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then
+  assert.equal((a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length, 10, 'nine reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then // HOST-03 (2026-12-18): ten — the caller's hosted events in the records' window joined the answer's reads (nine of its own, and ALL's one); 9 until then
   const lines = linesOf(ANSWER);
-  assert.equal(lines.length, 197); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then
+  assert.equal(lines.length, 203); // SHEET-04b (2026-12-02): 197 — ALL’s one read of the open-ended plans after its TO, at the foot (allSpanAsked); the two lines the registry cites, :42 and :43, unmoved; 185 until then // HOST-03 (2026-12-18): 203 — the hosted events' read in the Promise.all and its rows handed to ledgerOf, below :43; the two lines the registry cites, :42 and :43, unmoved; 197 until then
   assert.match(lines[41], /start_time: true, end_time: true/, ':42');
   assert.match(lines[42], /duration_minutes: true/, ':43');
   assert.match(lines[87], /booked_via_id: true, booked_via: \{ select: \{ id: true, vendor_name: true, instagram_tag: true \} \},/, ':88');
@@ -435,12 +435,12 @@ test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id
 // ── PART 2 · V2 THE THIRTY-TWO COLUMNS ───────────────────────────────────────
 
 test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: WHY after them): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
-  assert.equal(LEDGER_COLUMNS.length, 34); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then
+  assert.equal(LEDGER_COLUMNS.length, 38); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   const at = LEDGER_COLUMNS.indexOf('instagramTag');
   assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why']); // PLANWHY-01 (2026-12-04): WHY follows them — 'went' until then
   assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
-  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 34, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then // RECWHAT-01 (2026-12-05): 34 — 33 until then
+  assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then // RECWHAT-01 (2026-12-05): 34 — 33 until then // HOST-03 (2026-12-18): 38 — 34 until then
   for (const c of ['bookedVia', 'bookedViaTag'] as const) {
     assert.ok((VALUE_COLUMNS as readonly string[]).includes(c), `${c}: a VALUE column`);
     assert.ok((TYPED_COLUMNS as readonly string[]).includes(c), `${c}: typed`);
@@ -461,14 +461,14 @@ test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: W
   assert.deepEqual(line.split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', 'Blue Gull Booking', '@blue.gull']);
   assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', '', '']);
   // The TOTAL's label spans every column before COA — two more, by itself.
-  assert.equal(LEDGER_COLUMNS.indexOf('account'), 22); // PLANWHY-01 (2026-12-04): three more, by itself — WHY too; 21 until then
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 26); // PLANWHY-01 (2026-12-04): three more, by itself — WHY too; 21 until then // HOST-03 (2026-12-18): four more, by itself — a hosted event's four before COA; 22 until then
   const s = code(SECTION);
   assert.equal(count(s, '<th scope="row" colSpan={LEDGER_COLUMNS.indexOf(\'account\')}'), 1);
   // The section: the two cells on the vendor's line, after the tag's, and nothing else of it moved.
-  assert.equal(linesOf(SECTION).length, 664); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then
+  assert.equal(linesOf(SECTION).length, 671); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then // HOST-03 (2026-12-18): 671 — seven lines below :379 (a hosted event's clear asked first in commit, clearCell's branch, boxIn's note); every line to :379 where it stood; 664 until then
   const vendorLine = linesOf(SECTION).find((l) => l.includes('data-ledger-cell="vendor"')) ?? assert.fail('no vendor cell');
   const cells = [...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why']); // PLANWHY-01 (2026-12-04): and WHY's cell on the same line, after them
+  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why', 'host', 'spots', 'rsvp-by', 'invite']); // PLANWHY-01 (2026-12-04): and WHY's cell on the same line, after them // HOST-03 (2026-12-18): and a hosted event's four cells on the same line, after WHY's
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedVia')}>{boxIn(row, 'bookedVia') ?? vendorCellWords(row.bookedVia)}</td>"));
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedViaTag')}>{boxIn(row, 'bookedViaTag') ?? tagCellWords(row.bookedViaTag)}</td>"));
   // The one box renderer: BOOKED VIA over the book's vendors, its tag as the vendor's tag's box.
@@ -645,7 +645,7 @@ const P_NOW = new Date('2027-06-14T06:00:00.000Z');
 /** Sunday's night at the hostel — a plan row whose vendor for the day stands: Harbor Hostel, booked via Blue Gull Booking. */
 const NIGHT_SUN: LedgerPlanRow = {
   id: null, key: `routine_line:line-night:${atP(SUN, '20:00')}`, address: { kind: 'routine_line', id: 'line-night', instant: atP(SUN, '20:00') }, match: null, day: SUN, time: '20:00',
-  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', why: null, description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // PLANWHY-01 (2026-12-04): the row's why — none here // RECWHAT-01 (2026-12-05): and its what — none here
+  place: null, book: 'Personal', location: null, segments: { entity: 'P', location: null, category: '6150', type: null, code: 'P-6150' }, coa: { account: 'P-6150', name: 'Lodging' }, vendor: 'Harbor Hostel', instagramTag: 'harbor.hostel', bookedVia: 'Blue Gull Booking', bookedViaTag: 'blue.gull', why: null, host: null, description: 'Night', rating: null, note: null, plannedItems: null, itemsAt: null, notes: null, what: null, // PLANWHY-01 (2026-12-04): the row's why — none here // RECWHAT-01 (2026-12-05): and its what — none here // HOST-03 (2026-12-18): and its hosted event — none here
   cents: 3000, outcome: null, actualCents: null, varianceCents: null, plannedMinutes: 60, loggedMinutes: null, endDay: SUN, recurring: 'recurring', frequency: null, covers: null, allDay: false, went: NOT_RECORDED_WORDS,
 };
 const NIGHT_ENTRY: LedgerRecording = {

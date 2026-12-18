@@ -41,7 +41,7 @@ test('T1 the tfoot holds one row — TOTAL (data-ledger-total) — and no compon
   assert.match(tfoot, /data-ledger-total-notes \/>\n\s*<td className=\{cell\} data-ledger-total-what \/>[^\n]*\n\s*<\/tr>\n\s*<\/tfoot>/, 'TOTAL’s row closes the tfoot'); // RECWHAT-01 (2026-12-05): the TOTAL row's last cell stands under WHAT, after NOTES' — NOTES' closed the row until then
   const drawing = filesUnder('src/components').filter((f) => code(f).includes('data-ledger-bookings-line'));
   assert.deepEqual(drawing, [], 'no component draws the line');
-  assert.equal(linesOf(SECTION).length, 664, 'the section’s length'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then
+  assert.equal(linesOf(SECTION).length, 671, 'the section’s length'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then // HOST-03 (2026-12-18): 671 — seven lines below :379: the clear's question asked first in commit, clearCell's branch, boxIn's note; 664 until then
 });
 
 // ── T2 · TOTAL BUDGET'S TITLE ────────────────────────────────────────────────
@@ -75,7 +75,7 @@ const sheetOf = (plans: readonly RoutinePlanInput[]) => {
   const opened = buildRoutineOpenLines(plans, FROM, TO);
   const routines = new Map(plans.map((p): [string, RoutineWords] => [p.id, { name: p.name, timezone: ZONE, steps: new Map([[`${p.id}-line`, { activity: p.name.split(' · ')[0], timeOfDay: null }]]) }]));
   const ledger = ledgerOf({
-    from: FROM, to: TO, now: new Date('2027-02-22T09:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines,
+    from: FROM, to: TO, now: new Date('2027-02-22T09:00:00.000Z'), records: [], links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], routines, // HOST-03 (2026-12-18): the input says its hosted events — none here
     roles: new Map(plans.map((p): [string, string] => [p.id, p.role])), locations: new Map(plans.map((p): [string, null] => [p.id, null])),
     once: new Map(plans.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])), clocks: routineClocksOf(plans), schedules: routineSchedulesOf(plans), subAccounts: [],
     minutes: planMinutesOf(plans), vendors: [], places: new Map(plans.map((p): [string, null] => [p.id, null])), lineItems: new Map(plans.map((p): [string, null] => [`${p.id}-line`, null])),

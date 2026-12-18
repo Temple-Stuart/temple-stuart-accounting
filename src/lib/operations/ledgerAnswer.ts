@@ -5,7 +5,7 @@ import type { RoutineWords } from '@/lib/budget/planLines';
 import { loadRoutineBudgetInputs } from '@/lib/operations/routineBudgetInputs';
 import { LINKED_POSTING_SELECT } from '@/lib/calendar/postingAmount';
 import { accountPlacesOf, allSpanOf, bookingSharesOf, firstPlanDayOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type AllSpanResult, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
-import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord';
+import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord'; import { hostedEventRowOf } from '@/lib/operations/hostedEvents'; // HOST-03 (2026-12-18): a hosted event's row as a route answers it — imported on this line so the two lines the registry cites below do not move
 import { plannedMinutesOf } from '@/lib/operations/supersession';
 import { locationClassOf } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): a routine's stored Location, read by its one rule — imported on this line so the two lines the registry cites below do not move · ROWPLACE-01 (2026-11-30): stayRowOf stood first on it — the stays read is gone
 import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/operations/rruleHelpers'; // EDIT-01 (2026-11-28): whether a routine is a one-off — imported on this line so the two lines the registry cites below do not move
@@ -14,9 +14,9 @@ import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/
  * READS-01b (Alex, 2026-11-07, ruling A) — THE TASK LEDGER'S ANSWER, AS A FUNCTION.
  *
  * GET /api/operations/ledger's body after its gate and its span (LEDGER-01, LEDGER-03, TIME-03, WORK-03b — the route's
- * header keeps the story), moved here VERBATIM: the two windows, the caller's entities, the eight reads (ROWPLACE-01 (2026-11-30): the stays read went, a row's place its routine's own — nine until then; COALEVELS-01 (2026-11-27): the caller's active sub-accounts joined them — eight until then; the chart read selects its id and the roles read the routine's location_class too) beside each
+ * header keeps the story), moved here VERBATIM: the two windows, the caller's entities, the nine reads (HOST-03 (2026-12-18): the caller's hosted events in the records' window joined them — eight until then; ROWPLACE-01 (2026-11-30): the stays read went, a row's place its routine's own — nine until then; COALEVELS-01 (2026-11-27): the caller's active sub-accounts joined them — eight until then; the chart read selects its id and the roles read the routine's location_class too) beside each
  * other (the chart, the ONE loader per entity, the routine roles and places, the plan's vendors, the records in the
- * span's window with their plan's words, the first record, the occurrence links with each posting's lines), the words,
+ * span's window with their plan's words, the first record, the occurrence links with each posting's lines, the hosted events in that window), the words,
  * the accounts, the first record's day, ledgerOf, and the exact answer object the route serializes —
  * `{ from, to, as_of, first_record, rows, sheet, tones, recording, editing, said, bookings }` (sheet: TIMESHEET-01, 2026-11-24; tones: TIMESHEET-03, 2026-11-24; recording: TIMESHEET-02, 2026-11-24; editing: EDIT-01, 2026-11-28; bookings: ROW-02, 2026-11-30). RECORD_PLAN and its helpers (RecordRow, recordInputOf, HOUR_MS,
  * DAY_MS, messageOf) moved with it (SUPERSEDE-00 decision 9); the registry's Time row cites RECORD_PLAN's two lines here.
@@ -32,7 +32,7 @@ import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/
  * thrown here (BudgetDaysError, BudgetInputError, a row naming no plan) lands in the caller's catch, as it did in the
  * route's. SHEET-04 (Alex, 2026-11-30): allSpanAsked, at the foot — ALL's span from ONE aggregate of the caller's routines, for the GET's all=1.
  */
-type Db = Pick<PrismaClient, 'entities' | 'chart_of_accounts' | 'chart_of_sub_accounts' | 'operations_routines' | 'planned_item_vendors' | 'operations_stop_records' | 'planned_item_links'>;
+type Db = Pick<PrismaClient, 'entities' | 'chart_of_accounts' | 'chart_of_sub_accounts' | 'operations_routines' | 'planned_item_vendors' | 'operations_stop_records' | 'planned_item_links' | 'operations_hosted_events'>;
 
 const DAY_MS = 86_400_000;
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -72,7 +72,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
   const entityIds = entities.map((e) => e.id);
   const books = entities.map(toReportEntity);
 
-  const [chart, routineGroups, roles, subAccountRows, planVendors, recordRows, firstRow, linkRows] = await Promise.all([
+  const [chart, routineGroups, roles, subAccountRows, planVendors, recordRows, firstRow, linkRows, hostRows] = await Promise.all([
     db.chart_of_accounts.findMany({
       where: { entity_id: { in: entityIds }, entity: { userId: userId } },
       select: { id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true }, // COALEVELS-01 (2026-11-27): its id too — a sub-account names its account by it
@@ -103,6 +103,11 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
       where: { user_id: userId, target_kind: { in: ['routine', 'routine_line'] }, target_instant: recordsWindowOf(from, to), journal_entry: { userId: userId } },
       select: { target_kind: true, target_id: true, target_instant: true, journal_entry_id: true, share_cents: true, journal_entry: { select: LINKED_POSTING_SELECT } },
       orderBy: { linked_at: 'asc' },
+    }),
+    // HOST-03 (Alex, 2026-12-18): THE ONE READ ADDED — the caller's hosted events whose occurrence lies in the records' window, by the eight columns a row of them is read by (hostedEvents.ts HostedEventDbRow). By the caller's user_id, as every read here; each event rides its own row of the sheet (ledger.ts ledgerOf).
+    db.operations_hosted_events.findMany({
+      where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) },
+      select: { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true },
     }),
   ]);
 
@@ -146,6 +151,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     now,
     records: recordRows.map(recordInputOf),
     links: linkRows.map(linkInputOf),
+    hosts: hostRows.map(hostedEventRowOf), // HOST-03 (2026-12-18): each hosted event as a route answers it — an impossible row is thrown by name there
     lines: built.lines,
     open: opened.open,
     notPlaced: [...built.notPlaced, ...opened.notPlaced],

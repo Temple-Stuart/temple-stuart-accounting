@@ -409,7 +409,7 @@ const sheetOf = (plan: RoutinePlanInput): Sheet => {
   const opened = buildRoutineOpenLines([plan], MON, FRI);
   const words: RoutineWords = { name: plan.name, timezone: ZONE, steps: new Map(plan.steps.map((s): [string, { activity: string; timeOfDay: null }] => [s.id, { activity: plan.name, timeOfDay: null }])) };
   return ledgerOf({
-    from: MON, to: FRI, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    from: MON, to: FRI, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], // HOST-03 (2026-12-18): the input says its hosted events — none here
     lineItems: new Map([...words.steps.keys()].map((id): [string, null] => [id, null])) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: new Map([[plan.id, words]]), roles: new Map([[plan.id, plan.role]]), locations: new Map([[plan.id, null]]), once: new Map([[plan.id, false]]), clocks: routineClocksOf([plan]),
     schedules: routineSchedulesOf([plan]), subAccounts: [], minutes: planMinutesOf([plan]), vendors: [], places: new Map([[plan.id, null]]) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */,
     accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }, { entityId: 'P', code: '6450', name: 'Ferries' }], books: [{ id: 'P', entityType: 'personal' }],
@@ -699,7 +699,7 @@ const periodOf = (from: string, to: string): { readonly rows: readonly LedgerShe
   const built = buildRoutineBudgetLines([...PLANS], from, to);
   const opened = buildRoutineOpenLines([...PLANS], from, to);
   const ledger = ledgerOf({
-    from, to, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced],
+    from, to, now: at('2027-02-26T12:00:00.000Z'), records: [], links: [], hosts: [], lines: built.lines, open: opened.open, notPlaced: [...built.notPlaced, ...opened.notPlaced], // HOST-03 (2026-12-18): the input says its hosted events — none here
     lineItems: new Map([...PLAN_WORDS.values()].flatMap((w) => [...w.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: PLAN_WORDS, roles: new Map(PLANS.map((p): [string, string] => [p.id, p.role])), locations: new Map(PLANS.map((p): [string, null] => [p.id, null])),
     once: new Map(PLANS.map((p): [string, boolean] => [p.id, isOnceRRule(p.scheduleRrule)])), clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), subAccounts: [], minutes: planMinutesOf(PLANS),
     vendors: [], places: new Map(PLANS.map((p): [string, null] => [p.id, null])) /* ROWPLACE-01 (2026-11-30): each routine's own place — none here; `stays: []` until then */, accounts: [{ entityId: 'P', code: '6400', name: 'Travel' }], books: [{ id: 'P', entityType: 'personal' }],
@@ -772,7 +772,7 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   const a = code(ANSWER);
   assert.ok(a.includes('const opened = buildRoutineOpenLines(routineInputs, from, to); const covered = routineInputs.filter((r) => r.covers !== null); const booked = buildBookingBudgetLines(covered, from, to);'));
   assert.ok(a.includes('const bookings = bookingSharesOf(booked.lines, routineWords, covered); return { from, to, as_of: now.toISOString(), first_record: firstRecord, rows: ledger.rows, sheet: ledger.sheet, tones: accountPlacesOf(routineInputs), recording: ledger.recording, editing: ledger.editing, said: ledger.said, bookings };'));
-  assert.deepEqual([(a.match(/buildBookingBudgetLines\(/g) ?? []).length, (a.match(/bookingSharesOf\(/g) ?? []).length, (a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length], [1, 1, 9], 'once each; the answer’s eight reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; [1, 1, 8] until then · ROWPLACE-01 (2026-11-30): eight — the stays read gone; [1, 1, 9], 'the nine reads as they were', until then
+  assert.deepEqual([(a.match(/buildBookingBudgetLines\(/g) ?? []).length, (a.match(/bookingSharesOf\(/g) ?? []).length, (a.match(/db\.[a-z_]+\.(findMany|findFirst)\(/g) ?? []).length], [1, 1, 10], 'once each; the answer’s nine reads, and ALL’s one (allSpanAsked)'); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; [1, 1, 8] until then · ROWPLACE-01 (2026-11-30): eight — the stays read gone; [1, 1, 9], 'the nine reads as they were', until then // HOST-03 (2026-12-18): ten — the caller's hosted events joined the answer's reads; [1, 1, 9], 'the answer’s eight reads', until then
   // Through the answer function, over a client's rows: the shares beside the sheet, the hostel's row at its price.
   const time = (clock: string): Date => new Date(`1970-01-01T${clock}:00.000Z`); // ROWPLACE-01 (2026-11-30): each routine row says its own place (none) — the roles read selects it
   const db0 = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
@@ -784,7 +784,7 @@ test('P3-T3 the answer carries each booking’s share — the one split, once, o
   ];
   const tables: Readonly<Record<string, readonly unknown[]>> = {
     entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }], chart_of_accounts: [{ id: 'acct-6400', entity_id: 'P', code: '6400', name: 'Travel', account_type: 'expense', balance_type: 'D' }], chart_of_sub_accounts: [],
-    operations_routines: ROWS, planned_item_vendors: [], operations_stop_records: [], planned_item_links: [], // ROWPLACE-01 (2026-11-30): no stays served — the answer reads none (`operations_stays: [],` until then)
+    operations_routines: ROWS, planned_item_vendors: [], operations_stop_records: [], planned_item_links: [], operations_hosted_events: [], // ROWPLACE-01 (2026-11-30): no stays served — the answer reads none (`operations_stays: [],` until then) // HOST-03 (2026-12-18): and the caller's hosted events — the answer's ninth read; none here
   };
   const db = Object.fromEntries(Object.keys(tables).map((t) => [t, { findMany: async () => [...tables[t]], findFirst: async () => (tables[t].length === 0 ? null : tables[t][0]) }])) as unknown as Parameters<typeof taskLedgerAnswerOf>[0];
   const answer = await taskLedgerAnswerOf(db, 'someone', { from: MON, to: FRI }, at('2027-02-26T12:00:00.000Z'));

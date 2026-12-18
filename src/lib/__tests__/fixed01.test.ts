@@ -137,7 +137,7 @@ const SUBS: LedgerSubAccount[] = [{ entityId: 'P', code: '6900', sub: '10', name
 const PLACE = 'Brindle Bay, Kestrel Coast, Freedonia';
 const built = buildRoutineBudgetLines(PLANS, D1, D2);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({
-  from: D1, to: D2, now: SHEET_NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced, lineItems: new Map(),
+  from: D1, to: D2, now: SHEET_NOW, records: [], links: [], hosts: [], lines: built.lines, open: [], notPlaced: built.notPlaced, lineItems: new Map(), // HOST-03 (2026-12-18): the input says its hosted events — none here
   routines: new Map(PLANS.map((r): [string, RoutineWords] => [r.id, { name: r.name, timezone: ZONE, steps: new Map() }])),
   roles: new Map(PLANS.map((r): [string, string] => [r.id, r.role])), once: new Map(PLANS.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
   clocks: routineClocksOf(PLANS), schedules: routineSchedulesOf(PLANS), locations: LOCATIONS, subAccounts: SUBS, minutes: planMinutesOf(PLANS), vendors: [],

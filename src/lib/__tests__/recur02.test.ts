@@ -138,7 +138,7 @@ test('C10 the saved plans on the sheet: each routine as the create body makes it
   const built = buildRoutineBudgetLines(plans, FROM, TO);
   assert.deepEqual(built.notPlaced, []);
   const ledger = ledgerOf({
-    from: FROM, to: TO, now: NOW, records: [], links: [], lines: built.lines, open: [], notPlaced: built.notPlaced,
+    from: FROM, to: TO, now: NOW, records: [], links: [], hosts: [], lines: built.lines, open: [], notPlaced: built.notPlaced, // HOST-03 (2026-12-18): the input says its hosted events — none here
     lineItems: new Map(saved.flatMap((s) => [...s.words.steps.keys()].map((id): [string, null] => [id, null]))) /* ITEMS-01 (2026-12-01): each active line's own ITEMS — none here */, routines: new Map(saved.map((s): [string, RoutineWords] => [s.plan.id, s.words])), roles: new Map(plans.map((r): [string, string] => [r.id, r.role])),
     locations: new Map(plans.map((r): [string, null] => [r.id, null])), once: new Map(plans.map((r): [string, boolean] => [r.id, isOnceRRule(r.scheduleRrule)])),
     clocks: routineClocksOf(plans), schedules: routineSchedulesOf(plans), subAccounts: [], minutes: planMinutesOf(plans), vendors: [], places: new Map(plans.map((r): [string, string | null] => [r.id, null])),

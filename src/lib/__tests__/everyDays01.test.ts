@@ -90,24 +90,24 @@ const MAIN_3909 = "export const matchSplitWords = (match: LedgerMatch | null): s
   + ' // SPLIT-04 (2026-12-09): null too when the cell has no figure (readableMatchCents) — its words followed a "—" until then';
 
 test('S1 BY SOURCE: ledger.ts keeps its 3,925 lines and :3909 as main holds it; each change on the line it names, its note re-said in place; the box gains its one line', () => {
-  assert.equal(lineCount(RULES), 3925);
-  assert.equal(whole(RULES).split('\n')[3908], MAIN_3909);
+  assert.equal(lineCount(RULES), 4111); // HOST-03 (2026-12-18): 4,111 — the four columns in every list, the row's event, what opens, and the pick and the write's rule at the file's end; 3,925 until then
+  assert.equal(whole(RULES).split('\n')[3981], MAIN_3909); // HOST-03 (2026-12-18): :3982 now, the same bytes — 73 lines stand above it that did not; [3908] (:3909) until then
   const at = code(RULES).split('\n');
   const changed: readonly (readonly [number, string])[] = [
-    [3099, "export const FREQUENCY_KINDS = ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly', 'every_days'] as const;"],
-    [3101, "export const FREQUENCY_KIND_WORDS: Readonly<Record<FrequencyKind, string>> = { daily: 'daily', weekly: 'weekly — pick days', monthly_day: 'monthly on the Nth', monthly_nth: 'monthly on the nth weekday', every_months: 'every N months on the Nth', yearly: 'yearly on a date', every_days: 'every N days' };"],
-    [3121, "    case 'every_months': return `FREQ=MONTHLY;INTERVAL=${pick.every};BYMONTHDAY=${pick.monthDay};BYSECOND=0`; case 'every_days': return `FREQ=DAILY;INTERVAL=${pick.every}`;"],
-    [3139, "  if (freq === 'DAILY' && keys === 'FREQ') return pick({ kind: 'daily' }); if (freq === 'DAILY' && keys === 'FREQ,INTERVAL') return pick({ kind: 'every_days', every: of('INTERVAL') });"],
-    [3179, "export const EVERY_MONTHS_WORDS = 'every N months takes N, a whole number from 2 to 99'; export const EVERY_DAYS_WORDS = 'every N days takes N, a whole number from 2 to 365';"],
-    [3183, "export const FREQUENCY_FIELD_WORDS = { kind: 'how often', monthDay: 'day of the month', every: 'every how many months', nth: 'which of the month', weekday: 'weekday', month: 'month', everyDays: 'every how many days' } as const;"],
-    [3192, "    case 'every_months': case 'yearly': case 'every_days': return { ...none, cadence_mode: 'custom', custom_rrule: frequencyPickRule(pick) };"],
-    [3206, String.raw`  if (pick.kind === 'every_months' && !/^(?:[2-9]|[1-9]\d)$/.test(pick.every)) return { ok: false, words: EVERY_MONTHS_WORDS }; if (pick.kind === 'every_days' && !/^(?:[2-9]|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(pick.every)) return { ok: false, words: EVERY_DAYS_WORDS };`],
+    [3171, "export const FREQUENCY_KINDS = ['daily', 'weekly', 'monthly_day', 'monthly_nth', 'every_months', 'yearly', 'every_days'] as const;"], // HOST-03 (2026-12-18): :3171 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3099 until then
+    [3173, "export const FREQUENCY_KIND_WORDS: Readonly<Record<FrequencyKind, string>> = { daily: 'daily', weekly: 'weekly — pick days', monthly_day: 'monthly on the Nth', monthly_nth: 'monthly on the nth weekday', every_months: 'every N months on the Nth', yearly: 'yearly on a date', every_days: 'every N days' };"], // HOST-03 (2026-12-18): :3173 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3101 until then
+    [3193, "    case 'every_months': return `FREQ=MONTHLY;INTERVAL=${pick.every};BYMONTHDAY=${pick.monthDay};BYSECOND=0`; case 'every_days': return `FREQ=DAILY;INTERVAL=${pick.every}`;"], // HOST-03 (2026-12-18): :3193 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3121 until then
+    [3211, "  if (freq === 'DAILY' && keys === 'FREQ') return pick({ kind: 'daily' }); if (freq === 'DAILY' && keys === 'FREQ,INTERVAL') return pick({ kind: 'every_days', every: of('INTERVAL') });"], // HOST-03 (2026-12-18): :3211 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3139 until then
+    [3251, "export const EVERY_MONTHS_WORDS = 'every N months takes N, a whole number from 2 to 99'; export const EVERY_DAYS_WORDS = 'every N days takes N, a whole number from 2 to 365';"], // HOST-03 (2026-12-18): :3251 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3179 until then
+    [3255, "export const FREQUENCY_FIELD_WORDS = { kind: 'how often', monthDay: 'day of the month', every: 'every how many months', nth: 'which of the month', weekday: 'weekday', month: 'month', everyDays: 'every how many days' } as const;"], // HOST-03 (2026-12-18): :3255 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3183 until then
+    [3264, "    case 'every_months': case 'yearly': case 'every_days': return { ...none, cadence_mode: 'custom', custom_rrule: frequencyPickRule(pick) };"], // HOST-03 (2026-12-18): :3264 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3192 until then
+    [3278, String.raw`  if (pick.kind === 'every_months' && !/^(?:[2-9]|[1-9]\d)$/.test(pick.every)) return { ok: false, words: EVERY_MONTHS_WORDS }; if (pick.kind === 'every_days' && !/^(?:[2-9]|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(pick.every)) return { ok: false, words: EVERY_DAYS_WORDS };`], // HOST-03 (2026-12-18): :3278 — 72 lines stand above it that did not (the hosted event's columns, row and cells); :3206 until then
   ];
   for (const [n, line] of changed) assert.equal(at[n - 1], line, `:${n}`);
-  // The block's note, :3090–:3098 — seven choices; every N days through the custom path too; the one custom shape with no BYSECOND, and why.
+  // The block's note, :3090–:3098 — seven choices; every N days through the custom path too; the one custom shape with no BYSECOND, and why. // HOST-03 (2026-12-18): :3162–:3170 now — the block moved down 72 lines, its bytes the same
   const notes = comments(RULES).split('\n');
-  assert.ok(notes[3089].startsWith('// ── SHEET-02 ') && notes[3090] === '//', 'the note’s head and its blank line, where they stood');
-  const note = notes.slice(3091, 3098).map((line) => line.replace(/^\/\/ /, '')).join(' ');
+  assert.ok(notes[3161].startsWith('// ── SHEET-02 ') && notes[3162] === '//', 'the note’s head and its blank line, where they stood'); // HOST-03 (2026-12-18): [3161] and [3162] — [3089] and [3090] until then
+  const note = notes.slice(3163, 3170).map((line) => line.replace(/^\/\/ /, '')).join(' '); // HOST-03 (2026-12-18): slice(3163, 3170) — (3091, 3098) until then
   for (const said of [
     'offers seven: daily · weekly (its days) · monthly on the Nth · monthly on the nth weekday · every N months on the Nth · yearly on a date · every N days (EVERYDAYS-01, 2026-12-10 — six until then).',
     'the four through their own modes, every N months, yearly and every N days through its custom path, which validates the rule and sets its clock (frequencyRuleOf).',
@@ -116,9 +116,9 @@ test('S1 BY SOURCE: ledger.ts keeps its 3,925 lines and :3909 as main holds it; 
     'A one-off made a plan is the routines PATCH\'s own path — every rule of that route as it stands; the "+ expense" row\'s recurring row is the create route\'s.',
   ]) assert.ok(note.includes(said), said);
   // The two docs that count or name the custom path's choices, re-said in place.
-  assert.equal(notes[3158], " * pick's (frequencyFormOf's inverse); every N months, yearly and every N days — the Custom rule path — are read by the box's own reader (frequencyPickOf)");
-  assert.equal(notes[3160], " * rule (frequencyRuleOf — the same parts); else null: none of the box's seven choices is the plan's rule, and it opens with nothing picked.");
-  assert.equal(notes[3183], "/** The pick as the Expenses form's own fields: the four through their own modes, every N months, yearly and every N days through its custom path. */");
+  assert.equal(notes[3230], " * pick's (frequencyFormOf's inverse); every N months, yearly and every N days — the Custom rule path — are read by the box's own reader (frequencyPickOf)"); // HOST-03 (2026-12-18): [3230] — [3158] until then
+  assert.equal(notes[3232], " * rule (frequencyRuleOf — the same parts); else null: none of the box's seven choices is the plan's rule, and it opens with nothing picked."); // HOST-03 (2026-12-18): [3232] — [3160] until then
+  assert.equal(notes[3255], "/** The pick as the Expenses form's own fields: the four through their own modes, every N months, yearly and every N days through its custom path. */"); // HOST-03 (2026-12-18): [3255] — [3183] until then
   // The box: one line more, before the yearly branch — its header re-said in place.
   assert.equal(lineCount(BOX), 82);
   const box = code(BOX).split('\n');

@@ -106,7 +106,7 @@ export type Call = { readonly table: string; readonly method: string; readonly w
 type Tables = Readonly<Record<string, readonly unknown[]>>;
 export const tablesOf = (plans: readonly Plan[]): Tables => ({
   entities: ENTITIES, chart_of_accounts: CHART, chart_of_sub_accounts: [], operations_routines: plans.map(routineRowOf), planned_item_vendors: plans.flatMap(vendorRowsOf),
-  operations_stop_records: plans.flatMap(recordRowsOf).sort((a, b) => (a as { occurrence_at: Date }).occurrence_at.getTime() - (b as { occurrence_at: Date }).occurrence_at.getTime()), planned_item_links: [],
+  operations_stop_records: plans.flatMap(recordRowsOf).sort((a, b) => (a as { occurrence_at: Date }).occurrence_at.getTime() - (b as { occurrence_at: Date }).occurrence_at.getTime()), planned_item_links: [], operations_hosted_events: [], // HOST-03 (2026-12-18): the caller's hosted events — the answer's ninth read (ledgerAnswer.ts); none here. No such table was handed until then
 });
 
 /** The stand-in client: each table hands its rows — the routines a book's alone when the loader asks by book — and every call's where is kept. */
