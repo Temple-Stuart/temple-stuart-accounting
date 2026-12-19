@@ -4,6 +4,7 @@ import GitHubProvider from 'next-auth/providers/github';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import type { PrismaClient } from '@prisma/client';
 import { signCookie } from '@/lib/cookie-auth';
+import { VOUCH_REFUSED, githubVouchOf, googleVouchOf, type VouchedEmail } from '@/lib/auth/providerEmail';
 
 /**
  * ENV-01 — THE configured NextAuth options, as one function the route and the
@@ -18,19 +19,42 @@ import { signCookie } from '@/lib/cookie-auth';
  *
  * Providers read their client ids at CALL time (process.env literals — the env
  * law's grep sees them). The session secret is JWT_SECRET (SECRET-01).
+ *
+ * AUTH-01 — a provider's address is accepted only when the provider says it
+ * verified it. signIn asks FIRST, for the address the cookie will be signed for
+ * (src/lib/auth/providerEmail.ts): Google — its claims hold that address with
+ * email_verified true; GitHub — the account's own address list (GitHub's
+ * /user/emails, read with the sign-in's own token) holds it, verified. Anything
+ * else is refused: a warn line names why (never the address), signIn returns
+ * false, and no row is made or changed and no cookie is set.
  */
 export interface AuthOptionDeps {
   prisma: PrismaClient;
   /** Sets the HMAC-signed userEmail cookie the API routes read — the route hands in next/headers' cookies(). */
   setSessionCookie: (value: string) => Promise<void>;
   newId?: () => string;
+  /** AUTH-01: the GitHub account's own address list, read with the sign-in's token — readGithubEmails unless handed in. */
+  githubEmails?: (accessToken: string) => Promise<unknown>;
 }
 
 function generateId() {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
 }
 
-export function buildAuthOptions({ prisma, setSessionCookie, newId = generateId }: AuthOptionDeps): NextAuthOptions {
+/** AUTH-01: GET GitHub's /user/emails with the sign-in's own token. A non-OK answer hands null, which githubVouchOf refuses. */
+async function readGithubEmails(accessToken: string): Promise<unknown> {
+  const res = await fetch('https://api.github.com/user/emails', {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'TempleStuart/1.0',
+    },
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export function buildAuthOptions({ prisma, setSessionCookie, newId = generateId, githubEmails = readGithubEmails }: AuthOptionDeps): NextAuthOptions {
   return {
     adapter: PrismaAdapter(prisma),
     providers: [
@@ -45,35 +69,45 @@ export function buildAuthOptions({ prisma, setSessionCookie, newId = generateId 
       }),
     ],
     callbacks: {
-      async signIn({ user }) {
-        if (user.email) {
-          const normalizedEmail = user.email.toLowerCase().trim();
-          // Check if user exists in our users table (case-insensitive)
-          const existingUser = await prisma.users.findFirst({
-            where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
-          });
-          if (!existingUser) {
-            // Create user in our users table — SELL-03b: the provider verified
-            // the address, so the account is verified at creation.
-            await prisma.users.create({
-              data: {
-                id: newId(),
-                email: normalizedEmail,
-                name: user.name || normalizedEmail.split('@')[0],
-                password: '',
-                updatedAt: new Date(),
-                email_verified_at: new Date(),
-              },
-            });
-          } else if (!existingUser.email_verified_at) {
-            // SELL-03b: an email-signup that never used its link, now signing in
-            // through a provider that verified the same address — verified.
-            await prisma.users.update({ where: { id: existingUser.id }, data: { email_verified_at: new Date() } });
-          }
-
-          // Set the userEmail cookie for API routes
-          await setSessionCookie(signCookie(normalizedEmail));
+      async signIn({ user, account, profile }) {
+        // AUTH-01: the provider vouches FIRST for the address the cookie will be signed for.
+        const provider = account?.provider;
+        const token = account?.access_token;
+        const vouch: VouchedEmail =
+          provider === 'google' ? googleVouchOf(user.email, profile)
+          : provider !== 'github' ? { ok: false, why: VOUCH_REFUSED.provider }
+          : typeof token !== 'string' || token === '' ? { ok: false, why: VOUCH_REFUSED.githubToken }
+          : githubVouchOf(user.email, await githubEmails(token));
+        if (!vouch.ok) {
+          console.warn(`[SignIn] refused: ${vouch.why}`);
+          return false;
         }
+        const normalizedEmail = vouch.email;
+        // Check if user exists in our users table (case-insensitive)
+        const existingUser = await prisma.users.findFirst({
+          where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+        });
+        if (!existingUser) {
+          // Create user in our users table — SELL-03b: the provider verified
+          // the address, so the account is verified at creation.
+          await prisma.users.create({
+            data: {
+              id: newId(),
+              email: normalizedEmail,
+              name: user.name || normalizedEmail.split('@')[0],
+              password: '',
+              updatedAt: new Date(),
+              email_verified_at: new Date(),
+            },
+          });
+        } else if (!existingUser.email_verified_at) {
+          // SELL-03b: an email-signup that never used its link, now signing in
+          // through a provider that verified the same address — verified.
+          await prisma.users.update({ where: { id: existingUser.id }, data: { email_verified_at: new Date() } });
+        }
+
+        // Set the userEmail cookie for API routes
+        await setSessionCookie(signCookie(normalizedEmail));
         return true;
       },
     },
