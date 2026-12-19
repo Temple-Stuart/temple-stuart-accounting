@@ -960,7 +960,7 @@ test('H8 a hosted day stays: the remove’s and the split’s `held` and refusal
 
 // ── H9 · THE WRITERS ──────────────────────────────────────────────────────────
 
-test('H9 the writers, a census of src: operations_hosted_events is created, updated and deleted by the new route, and updated by the routines PATCH’s rekey — by no other file; operations_event_guests is written by none', () => {
+test('H9 the writers, a census of src: operations_hosted_events is created, updated and deleted by the new route, and updated by the routines PATCH’s rekey — by no other file; operations_event_guests is written by the guests’ route alone, a guest’s own row by its one-per-guest key (HOST-05b, 2026-12-19; by none until then)', () => {
   const files = filesUnder('src').filter((f) => !/\.test\.tsx?$/.test(f));
   assert.ok(files.length > 1000 && files.includes(ROUTE) && files.includes(PATCH) && files.includes(RULES), 'the census reads src');
   const WRITE = /\b(operations_hosted_events|operations_event_guests)\s*\.\s*(create\w*|update\w*|upsert|delete\w*)\s*\(/g;
@@ -975,10 +975,10 @@ test('H9 the writers, a census of src: operations_hosted_events is created, upda
     if (/\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?)\s+"?(?:operations_hosted_events|operations_event_guests)\b/i.test(src)) raw.push(file);
     if (src.includes(EVENTS) && /\bguests:\s*\{\s*(?:create\w*|update\w*|upsert|delete\w*|connect\w*|disconnect|set)\b/.test(src)) nested.push(file);
   }
-  assert.deepEqual(writers, [
+  assert.deepEqual(writers, [['src/app/api/operations/hosted-events/guests/route.ts', [`${GUESTS}.upsert`]], // HOST-05b (2026-12-19): the guests’ route upserts a guest’s own row — the first writer of the guests’ table, first in src’s order; `[` alone until then
     [ROUTE, [`${EVENTS}.update`, `${EVENTS}.create`, `${EVENTS}.delete`]],
     [PATCH, [`${EVENTS}.update`]],
-  ], 'the new route creates, updates and deletes an event; the routines PATCH updates one — and no other file writes either table');
+  ], 'the guests’ route upserts a guest’s own row; the new route creates, updates and deletes an event; the routines PATCH updates one — and no other file writes either table'); // HOST-05b (2026-12-19): the guests’ route first — the words opened at `the new route` until then
   assert.deepEqual([raw, nested], [[], []], 'no raw SQL and no nested write');
   // The routines PATCH's one write is the rekey's move (:853).
   assert.deepEqual(codeLinesOf(PATCH).flatMap((l, i) => (l.includes(`${EVENTS}.update(`) ? [i + 1] : [])), [853]);
@@ -992,7 +992,7 @@ test('H9 the writers, a census of src: operations_hosted_events is created, upda
 
 // ── H10 · NOTHING DRAWN ───────────────────────────────────────────────────────
 
-test('H10 nothing drawn (re-said by HOST-03, 2026-12-18, for what is drawn now — ledgerWrites.ts names the route, ledgerAnswer.ts the events’ table, liveStops.ts still neither; HOST-04, 2026-12-18: a trip page draws a row’s event — liveStops.ts imports the hosting rules, and still names no route and no table): no file under src/components and no page under src/app names the route or either table; under src/app/api the events’ table is named by the new route, the routines PATCH and the dated move alone; ledger.ts, ledgerAnswer.ts and liveStops.ts name neither; no list of paths names the route', () => {
+test('H10 nothing drawn (re-said by HOST-03, 2026-12-18, for what is drawn now — ledgerWrites.ts names the route, ledgerAnswer.ts the events’ table, liveStops.ts still neither; HOST-04, 2026-12-18: a trip page draws a row’s event — liveStops.ts imports the hosting rules, and still names no route and no table): no file under src/components and no page under src/app names the route or either table; under src/app/api the events’ table is named by the new route, the routines PATCH and the dated move alone (HOST-05b, 2026-12-19: and the guests’ route, the one route that names the guests’ table; neither until then); ledger.ts, ledgerAnswer.ts and liveStops.ts name neither; no list of paths names the route', () => {
   const names = (file: string, what: string): boolean => whole(file).includes(what);
   const components = filesUnder('src/components');
   const app = filesUnder('src/app');
@@ -1003,18 +1003,18 @@ test('H10 nothing drawn (re-said by HOST-03, 2026-12-18, for what is drawn now �
     assert.deepEqual(components.filter((f) => names(f, what)), what === ROUTE_PATH ? ['src/components/workbench/operations/ledger/ledgerWrites.ts'] : [], `no component names ${what} — but the one writers’ file, the route`); // HOST-03 (2026-12-18): the Time sheet's one writers' file names the route (setHostedEvent, clearHostedEvent); no component names either table — [] for all three until then
     assert.deepEqual(pages.filter((f) => names(f, what)), [], `no page names ${what}`);
   }
-  // Under src/app/api: the events' table by three files, the guests' by none.
-  assert.deepEqual(api.filter((f) => names(f, EVENTS)), [ROUTE, PATCH, MOVE], 'the new route, the routines PATCH and the dated move alone');
-  assert.deepEqual(api.filter((f) => names(f, GUESTS)), [], 'no route names the guests’ table');
+  // Under src/app/api: the events' table by four files, the guests' by one — the guests' route (HOST-05b, 2026-12-19: three and none until then).
+  assert.deepEqual(api.filter((f) => names(f, EVENTS)), ['src/app/api/operations/hosted-events/guests/route.ts', ROUTE, PATCH, MOVE], 'the guests’ route, the new route, the routines PATCH and the dated move alone'); // HOST-05b (2026-12-19): the guests’ route reads an event and writes a guest’s own row — `[ROUTE, PATCH, MOVE]` until then
+  assert.deepEqual(api.filter((f) => names(f, GUESTS)), ['src/app/api/operations/hosted-events/guests/route.ts'], 'the guests’ route alone names the guests’ table'); // HOST-05b (2026-12-19): `[]` — no route named it — until then
   // The sheet, its answers and the live stops name neither table and no route of theirs. // HOST-03 (2026-12-18): re-said — the sheet's rules (ledger.ts) import the hosting rules and name no route and no table; its answer (ledgerAnswer.ts) reads the events' table by the caller's user_id and names no route and no guests; the live stops name none of the four
   for (const [file, named] of [['src/lib/operations/ledger.ts', ['hostedEvents']], ['src/lib/operations/ledgerAnswer.ts', [EVENTS, 'hostedEvents']], ['src/lib/liveStops.ts', ['hostedEvents']]] as const) { // HOST-04 (2026-12-18): the live stops name the hosting rules, their import (the clock part of an event's state) — and still no route and no table; ['src/lib/liveStops.ts', []] until then // HOST-03 (2026-12-18): each file with what it names now — none named any of the four until then
     assert.deepEqual([ROUTE_PATH, EVENTS, GUESTS, 'hostedEvents'].filter((what) => names(file, what)), [...named], `${file} names ${named.join(' and ')} — and nothing else of hosting`); // HOST-04 (2026-12-18): each of the three names something now, so the words say what — `${named.length === 0 ? 'none of the four' : named.join(' and ')}` until then // HOST-03 (2026-12-18): `assert.ok(!names(file, what))` for each of the four until then
   }
   // The route is its folder's one file, and its path is said by itself, the audit-log route's note and the rules' header alone — no list of
-  // paths names it. // HOST-03 (2026-12-18): and, since HOST-03, by the Time sheet's one writers' file (ledgerWrites.ts), which calls it — four files, below
-  assert.deepEqual(readdirSync(resolve(process.cwd(), 'src/app/api/operations/hosted-events')), ['route.ts']);
+  // paths names it. // HOST-05b (2026-12-19): its folder holds the guests' route's folder beside it, and the guests' route says its own path, which holds the route's — five files, below; // HOST-03 (2026-12-18): and, since HOST-03, by the Time sheet's one writers' file (ledgerWrites.ts), which calls it — four files, below
+  assert.deepEqual(readdirSync(resolve(process.cwd(), 'src/app/api/operations/hosted-events')), ['guests', 'route.ts']); // HOST-05b (2026-12-19): the guests' route's folder beside the route — `['route.ts']` until then
   const src = filesUnder('src').filter((f) => !/\.test\.tsx?$/.test(f));
-  assert.deepEqual(src.filter((f) => names(f, ROUTE_PATH)), [AUDIT_LOG, ROUTE, 'src/components/workbench/operations/ledger/ledgerWrites.ts', RULES], 'four files say the route’s path'); // HOST-03 (2026-12-18): four — the Time sheet's writers call the route; [AUDIT_LOG, ROUTE, RULES], 'three files', until then
+  assert.deepEqual(src.filter((f) => names(f, ROUTE_PATH)), [AUDIT_LOG, 'src/app/api/operations/hosted-events/guests/route.ts', ROUTE, 'src/components/workbench/operations/ledger/ledgerWrites.ts', RULES], 'five files say the route’s path'); // HOST-05b (2026-12-19): five — the guests' route says its own path, which holds the route's; four, `'four files'`, until then // HOST-03 (2026-12-18): four — the Time sheet's writers call the route; [AUDIT_LOG, ROUTE, RULES], 'three files', until then
   assert.ok(src.includes('src/middleware.ts') && !names('src/middleware.ts', ROUTE_PATH), 'the middleware names no path of it');
   assert.equal(count(code(AUDIT_LOG), ROUTE_PATH), 0, 'the audit-log route says it in a note, not in code');
   assert.equal(count(code(RULES), ROUTE_PATH), 0, 'the rules say it in their header, not in code');

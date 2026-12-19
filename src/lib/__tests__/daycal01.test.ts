@@ -540,7 +540,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [EXTENT]: '00a90321f98c8c0ac7d61c76217da4940e6d85de6dac1d31ee605fb9addce45c',
   [CLOCKS]: '703b0a45454dcb41fc42b98f6b5863b1fa15cd782a8538d49c1666d58f64fc79',
   'src/components/shared/CalendarGrid.tsx': '60c26d991e59a22f8f53026aa588f8d9701a4fe91804e1d6c04fcd58a51dbc3e',
-  'scripts/assert-tool-registry.ts': '8f9bdf1982b6ddea3c96f5c5104dce81f7e19e3efec4511aa77e257247ab3a9a',
+  'scripts/assert-tool-registry.ts': 'b5862411083a3f62f5140d84140f0aa05eca0706c442c5b49925a19caf80d014', // HOST-05b (2026-12-19): the front door law re-said by ruling — the guests' route a namer of loadLiveStops (:11243, in place) — '8f9bdf1982b6ddea3c96f5c5104dce81f7e19e3efec4511aa77e257247ab3a9a', main's, until then
   'src/lib/toolRegistry.ts': 'a99887fa285ffa09cac369410878138afd707aae905370b6554afd47beb2cc80',
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
   'src/components/trip/TripPostJournal.tsx': 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7',
@@ -558,7 +558,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 /** Three folders this step does not touch, each as its files' count and one hash of them all (folderHash). */
 const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
   prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/app/api': [294, '8382a18a4e4745afaeac38394cf2646a3f56dc630ee75418090ea8ab1422a676'],
+  'src/app/api': [295, 'fd03a5cde0804e3f4bc379e618227d0feb95d8be53e09c625447b746b6f88047'], // HOST-05b (2026-12-19): the guests' route — [294, '8382a18a4e4745afaeac38394cf2646a3f56dc630ee75418090ea8ab1422a676'], main's, until then
   'src/components/workbench': [98, '913846e6fb5414d542a18beb52056c8faac3370077fd5259cadfca5bfa9e9f9f'],
 };
 /** The migrations' folder as main lists it, and its latest dated one. */
@@ -728,7 +728,7 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
 
 // ── T7 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words, the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s; no migration', () => {
+test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words, the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api); no migration', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 22);

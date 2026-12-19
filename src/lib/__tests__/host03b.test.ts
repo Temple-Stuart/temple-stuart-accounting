@@ -924,16 +924,16 @@ test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInp
     if (found.length > 0) writers.push([file, found]);
     if (/\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE(?:\s+TABLE)?)\s+"?(?:operations_hosted_events|operations_event_guests)\b/i.test(src)) raw.push(file);
   }
-  assert.deepEqual(writers, [
+  assert.deepEqual(writers, [['src/app/api/operations/hosted-events/guests/route.ts', [`${GUESTS}.upsert`]], // HOST-05b (2026-12-19): the guests’ route upserts a guest’s own row — its own step’s writer, as host02.test.ts H9 holds it; `[` alone until then
     [ROUTE, [`${EVENTS}.update`, `${EVENTS}.create`, `${EVENTS}.delete`]],
     [PATCH, [`${EVENTS}.update`]],
-  ], 'this step adds no writer of either table');
+  ], 'this step adds no writer of either table — the guests’ route is HOST-05b’s'); // HOST-05b (2026-12-19): the words named no later step until then
   assert.deepEqual(raw, [], 'and no raw SQL names either');
   assert.deepEqual(codeLinesOf(PATCH).flatMap((l, i) => (l.includes(`${EVENTS}.update(`) ? [i + 1] : [])), [853], 'the routines PATCH’s one write of an event is the rekey’s move, on :853 still');
-  // The routes that name the events' table stand at three; the guests' table is named by none.
+  // The routes that name the events' table stand at four, the guests' route the fourth; the guests' table is named by it alone (HOST-05b, 2026-12-19: three, and none, until then).
   const api = filesUnder('src/app/api');
-  assert.deepEqual(api.filter((f) => whole(f).includes(EVENTS)), [ROUTE, PATCH, MOVE]);
-  assert.deepEqual(api.filter((f) => whole(f).includes(GUESTS)), []);
+  assert.deepEqual(api.filter((f) => whole(f).includes(EVENTS)), ['src/app/api/operations/hosted-events/guests/route.ts', ROUTE, PATCH, MOVE]); // HOST-05b (2026-12-19): `[ROUTE, PATCH, MOVE]` until then
+  assert.deepEqual(api.filter((f) => whole(f).includes(GUESTS)), ['src/app/api/operations/hosted-events/guests/route.ts']); // HOST-05b (2026-12-19): `[]` until then
 });
 
 // ── T9 · THE DATED MOVE ────────────────────────────────────────────────────────────────────────────────────────────
