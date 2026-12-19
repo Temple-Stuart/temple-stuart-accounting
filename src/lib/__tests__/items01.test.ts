@@ -180,7 +180,7 @@ test('P1-I4 the line PATCH reads items by the planned-items rule — a text sets
     'const held = await prisma.planned_item_vendors.count({ where: { user_id: user.id, step_id: stepId, items: { not: null } } });',
     "if (held > 0) return NextResponse.json({ error: 'Conflict', field: 'items', message: ITEMS_HELD_BY_DAYS_WORDS(held) }, { status: 409 });",
     'data.items = items.items;',
-    'const step = await prisma.operations_routine_steps.update({',
+    'const row = await tx.operations_routine_steps.update({', // HOST-03b (2026-12-18): the same update, on its transaction's client — 'const step = await prisma.operations_routine_steps.update({' until then
     'before: existing,',
     'after: step,',
     'const held = lineItemsHeldOf(error);',
@@ -190,7 +190,7 @@ test('P1-I4 the line PATCH reads items by the planned-items rule — a text sets
   assert.equal(count(patch, 'planned_item_vendors.'), 1, 'one read of the line’s vendor rows — and no write of them');
   // The audit's two rows are whole rows — the step's loader and the update select nothing — so items stand in both.
   assert.ok(code('src/lib/operations/loadAuthorizedRoutineStep.ts').includes('return prisma.operations_routine_steps.findFirst({\n    where: { id: stepId, user_id: userId },\n  });'));
-  assert.ok(patch.includes('const step = await prisma.operations_routine_steps.update({\n      where: { id: stepId },\n      data,\n    });'));
+  assert.ok(patch.includes('const row = await tx.operations_routine_steps.update({\n        where: { id: stepId },\n        data,\n      });')); // HOST-03b (2026-12-18): the same update — whole rows still, nothing selected — on its transaction's client, two spaces deeper; 'const step = await prisma.operations_routine_steps.update({ … });' until then
   // The rule it reads: a text sets, null or '' clears.
   assert.deepEqual([readPlannedItems('Supper'), readPlannedItems(null), readPlannedItems('')], [{ ok: true, items: 'Supper' }, { ok: true, items: null }, { ok: true, items: null }]);
   // The words, typed whole; the trigger's count read where the tag is — its message or its meta; the vendor-row trigger says none.

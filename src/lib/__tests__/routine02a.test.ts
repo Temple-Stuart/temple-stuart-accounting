@@ -255,7 +255,7 @@ test('T7 the zone list: Intl\'s own names, matched without case, stored as spell
   assert.match(post, /schedule_rrule,\n\s*timezone,\n\s*ideal_time_label: idealTimeLabel,/, 'stored as the list spells it');
   assert.doesNotMatch(post, /timezone: body\.timezone/, 'the typed spelling is never stored');
   assert.match(patch, /const timezone = canonicalZone\(body\.timezone\);\n\s*if \(timezone === null\) \{\n\s*return NextResponse\.json\(\n\s*\{ error: 'Validation', field: 'timezone', message: zoneNotListedWords\(body\.timezone\) \},\n\s*\{ status: 400 \}\n\s*\);\n\s*\}\n\s*data\.timezone = timezone;\n\s*scheduleChanged = true;/);
-  assert.equal((patch.match(/prisma\.operations_routines\.update\(/g) ?? []).length, 1, 'the one write');
+  assert.deepEqual([(patch.match(/prisma\.operations_routines\.update\(/g) ?? []).length, patch.split('routine = await prisma.$transaction(async (tx) => { await lockRoutine(tx, id, user.id); const hostHeld = await hostedRowsHeld(tx, user.id, id, now); const row = await tx.operations_routines.update({').length - 1], [0, 1], 'the one write'); // HOST-03b (2026-12-18): the one write runs in ONE transaction that holds the routine's row, on that transaction's client — none is left on prisma; one `prisma.operations_routines.update(` until then
   // ROUTINE-02b (2026-10-18): the PATCH moves a routine's history only when its clock or its zone changes, and a name that
   // differs only by case is the same zone — a canonicalising save enters no move, so no record or completion is touched.
   const patchHandler = patch.slice(patch.indexOf('export async function PATCH('), patch.indexOf('export async function DELETE('));

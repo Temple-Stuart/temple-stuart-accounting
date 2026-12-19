@@ -275,7 +275,7 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
   for (const head of HOST_HEADS) assert.equal(count(rules, `'${head}'`), 0, `${head} is typed nowhere in the sheet's rules`);
   assert.equal(count(rules, "import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventRow } from '@/lib/operations/hostedEvents';"), 1);
   // The hosting rules: no code changed (three sentences re-said), and still one import — no circle with the sheet's rules.
-  assert.equal(sha256(bareCode(HOSTED)), MAIN_HOSTED_CODE, 'hostedEvents.ts holds main’s code, to the byte');
+  { const hostedCode = bareCode(HOSTED).split('\n'); const keepFrom = hostedCode.indexOf('export interface HeldHost {'); const keepTo = hostedCode.indexOf("export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;"); assert.deepEqual([keepFrom > 0, keepTo - keepFrom], [true, 26], 'the one block HOST-03b added — twenty-six lines of code, straight before the states'); assert.equal(sha256([...hostedCode.slice(0, keepFrom), ...hostedCode.slice(keepTo)].join('\n')), MAIN_HOSTED_CODE, 'hostedEvents.ts holds main’s code, to the byte — but for that one block'); } // HOST-03b (2026-12-18): the code is still the code this step found, to the byte, but for the ONE block HOST-03b added (AN UPCOMING EVENT KEEPS ITS ROW — HeldHost to the end of hostKeptOf); `sha256(bareCode(HOSTED))`, the whole file's code, until then
   assert.deepEqual(code(HOSTED).split('\n').filter((l) => /^import\b/.test(l)), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';"]);
   const said = flat(comments(HOSTED)).replace(/ \* /g, ' ');
   assert.ok(said.includes('the four column heads — the Time sheet draws them, since HOST-03 — and every refusal'));
@@ -1066,7 +1066,7 @@ test('T10 NOTHING PUBLIC: handOver hands the twenty-four fields main has, field 
     if (writes.length > 0) writers.push([file, writes]);
   }
   // ONE read is added by this step — the answer's; the three routes read as they did.
-  assert.deepEqual(readers, [[ROUTE, 2], [PATCH, 7], [MOVE, 1], [ANSWER, 1]]);
+  assert.deepEqual(readers, [[ROUTE, 2], [PATCH, 7], [MOVE, 1], ['src/lib/operations/hostKeep.ts', 2], [ANSWER, 1]]); // HOST-03b (2026-12-18): hostKeep.ts joined the readers with two reads — a plan's events before a write, and the held ones again after it, each by the caller's user_id; four files until then
   // The writers are host02.test.ts H9's, to the file and the verb: this step writes through HOST-02's route, and adds no writer.
   assert.deepEqual(writers, [
     [ROUTE, [`${EVENTS}.update`, `${EVENTS}.create`, `${EVENTS}.delete`]],
