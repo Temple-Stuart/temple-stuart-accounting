@@ -385,12 +385,12 @@ test('T5 ONE LOCK: the guests’ route and the hosting route lock through lockRo
 
 // ── T6 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Main's, each folder by its count and one hash of its files — the new files and the law apart. */
-const MAIN_SRC: readonly [number, string] = [1198, '685e0f551fa306b406a0fbc512f5f563a89fe07c9f5cad404d65bc11fcf8ff7f'];
+/** Main's, each folder by its count and one hash of its files — the new files and the law apart (AUTH-01, 2026-12-19: and nextAuthOptions.ts, which AUTH-01 changes). */
+const MAIN_SRC: readonly [number, string] = [1197, 'd598373c245c5109c4c330476c71788864c966ac7a3c38be98fcd28498d837a6']; // AUTH-01 (2026-12-19): main's files but nextAuthOptions.ts, which AUTH-01 changes, typed from main — [1198, '685e0f551fa306b406a0fbc512f5f563a89fe07c9f5cad404d65bc11fcf8ff7f'] until then
 const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
   'src/app': [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'],
   'src/components': [332, 'e71576c98ab29dc9f61bfc7562a0751230a59673dd37d917af5dac96ae294912'],
-  'src/lib': [452, '27311ff479af137abd16578e9d0c5e5963533a5e2d9956a379e1807f1da99d1b'],
+  'src/lib': [451, '6682d682cc95d76339250ea5febdd78015c6b981ec3ce0f5bc85081548863975'], // AUTH-01 (2026-12-19): main's files but nextAuthOptions.ts, which AUTH-01 changes, typed from main — [452, '27311ff479af137abd16578e9d0c5e5963533a5e2d9956a379e1807f1da99d1b'] until then
   prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
   scripts: [63, '10677ec10872a01d23a3daaf082753cd2aefa1157bc69cf39c5871769311cc64'],
 };
@@ -399,7 +399,7 @@ const MAIN_LAW_BUT_ONE = '3278588e819a0a193de91a97c7dbca52784a0e7f5a107da5f6e6b1
 const MAIN_LAW_LINE = 'f10027ed073794fa0c9523c5c37bcbb9b075b5058353548683b5eef637f2e11c';
 const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
 /** The new files, and what each folder holds besides main's. */
-const ADDED: Readonly<Record<string, readonly string[]>> = { 'src/app': [ROUTE], 'src/components': [], 'src/lib': [MOVES], prisma: [], scripts: [LAW] };
+const ADDED: Readonly<Record<string, readonly string[]>> = { 'src/app': [ROUTE], 'src/components': [], 'src/lib': ['src/lib/auth/nextAuthOptions.ts', 'src/lib/auth/providerEmail.ts', MOVES], prisma: [], scripts: [LAW] }; // AUTH-01 (2026-12-19): src/lib also holds providerEmail.ts, added, and nextAuthOptions.ts, changed — 'src/lib': [MOVES] until then
 
 const FD = 'src/lib/liveStopsFrontDoor.ts';
 const FL = 'src/lib/liveStopsLoad.ts';
@@ -415,11 +415,11 @@ function lawFiles(dir = 'src'): { file: string; src: string }[] {
   });
 }
 
-test('T6 NOTHING ELSE MOVED: every file under src but the tests, the route and the pure file — src/app, src/components, src/lib, the middleware with them — prisma, and every line of the law but its one clause, byte for byte main’s; the route and the pure file the only files added; no migration; the front door law, run over the tree, passes with the guests’ route its fourth namer, and a fifth fails', () => {
-  // src, the tests apart: main's files, and the two new ones
+test('T6 NOTHING ELSE MOVED: every file under src but the tests, the route and the pure file (AUTH-01, 2026-12-19: and AUTH-01’s two — providerEmail.ts, added, and nextAuthOptions.ts, changed) — src/app, src/components, src/lib, the middleware with them — prisma, and every line of the law but its one clause, byte for byte main’s; the route and the pure file the only files added (AUTH-01, 2026-12-19: and providerEmail.ts); no migration; the front door law, run over the tree, passes with the guests’ route its fourth namer, and a fifth fails', () => {
+  // src, the tests apart: main's files, and the two new ones — AUTH-01 (2026-12-19): and AUTH-01's two, providerEmail.ts added and nextAuthOptions.ts changed
   const src = everyFileUnder('src').filter((file) => !file.startsWith('src/lib/__tests__/'));
-  assert.deepEqual(src.filter((file) => file === ROUTE || file === MOVES), [ROUTE, MOVES]);
-  const rest = src.filter((file) => file !== ROUTE && file !== MOVES);
+  assert.deepEqual(src.filter((file) => file === ROUTE || ADDED['src/lib'].includes(file)), [ROUTE, ...ADDED['src/lib']]); // AUTH-01 (2026-12-19): and AUTH-01's two, in path order — [ROUTE, MOVES] until then
+  const rest = src.filter((file) => file !== ROUTE && !ADDED['src/lib'].includes(file)); // AUTH-01 (2026-12-19): AUTH-01's two apart too — ROUTE and MOVES alone until then
   assert.deepEqual([rest.length, folderHash(rest)], [...MAIN_SRC], 'every other file under src, main’s — none added, none gone, none changed');
   for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {
     const found = everyFileUnder(dir).filter((file) => !file.startsWith('src/lib/__tests__/'));
