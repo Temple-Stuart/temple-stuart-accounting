@@ -66,8 +66,8 @@ const elementAt = (html: string, open: string): string => {
 const entryIn = (html: string, date: string): string => elementAt(html, `<div class="ts-post-entry" data-live-day="${date}"`);
 /** A run of the markup's text, as it reads. */
 const plain = (s: string): string => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, '\'').replace(/&amp;/g, '&');
-/** A day's items as drawn: each its head — every span, its class and its text. */
-const headsOf = (entry: string): string[][][] => [...entry.matchAll(/<li class="ts-live-words__item" data-live-word="true">([\s\S]*?)<\/li>/g)]
+/** A day's items as drawn: each its head — every span, its class and its text. DAYCAL-01 (2026-12-19): an item is a bar on the day's hours now — its tag wears the bar's classes and its place, read past here; /<li class="ts-live-words__item" data-live-word="true">…/ until then. */
+const headsOf = (entry: string): string[][][] => [...entry.matchAll(/<li class="ts-live-words__item ts-live-bars__bar[^"]*" data-live-word="true" style="[^"]*">([\s\S]*?)<\/li>/g)]
   .map((m) => [...elementAt(m[1], '<p class="ts-live-words__head"').matchAll(/<span class="([^"]+)">([^<]*)<\/span>/g)].map((s) => [s[1], plain(s[2])]));
 /** The days drawn open — not hidden. */
 const shownOf = (html: string): string[] => [...html.matchAll(/<div class="ts-post-entry" data-live-day="(\d{4}-\d{2}-\d{2})"(?! hidden)/g)].map((m) => m[1]);
@@ -212,29 +212,29 @@ test('J2 the day it opens on: a stop whose last day holding a row holds only row
   assert.deepEqual(shownOf(pageOf(none)), [noneStop.days[liveOpenDay(noneStop, J2_TODAY)].date], 'no recorded row: liveOpenDay’s day, as it did');
 });
 
-test('J3 a day with no row draws no list, as it did — each day holding a row its one list', async () => {
+test('J3 a day with no row draws no list, as it did — each day holding a row its one list (DAYCAL-01, 2026-12-19: a list is the day’s bars now, read by its two classes)', async () => {
   const answer = await liveOf(j2Plans(true), J2_TODAY);
   const stop = onlyStop(answer);
   const page = pageOf(answer);
-  const drawn = stop.days.map((day): [date: string, items: number, lists: number] => [day.date, liveDayItemsOf(stop, day).length, count(entryIn(page, day.date), '<ol class="ts-live-words">')]);
+  const drawn = stop.days.map((day): [date: string, items: number, lists: number] => [day.date, liveDayItemsOf(stop, day).length, count(entryIn(page, day.date), '<ol class="ts-live-words ts-live-bars" style="')]); assert.equal(count(page, '<ol class="ts-live-words">'), 0, 'and no list drawn as it was'); // DAYCAL-01 (2026-12-19): the list wears ts-live-bars too, and its columns — counted by '<ol class="ts-live-words">' until then
   assert.deepEqual(drawn.filter(([, items]) => items === 0).map(([date, , lists]) => [date, lists]), [['2027-03-07', 0], ['2027-03-08', 0], ['2027-03-10', 0], ['2027-03-11', 0], ['2027-03-12', 0]], 'the five days with no row: no list');
   assert.deepEqual(drawn.filter(([, items]) => items > 0).map(([date, , lists]) => [date, lists]), [['2027-03-04', 1], ['2027-03-05', 1], ['2027-03-06', 1], ['2027-03-09', 1]], 'each day holding a row: one list');
 });
 
 // ── V · THE PAGE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('V1 the page drawn: J1’s day open — every item in its list, planned in its state span (ts-live-words__state) on each row not yet recorded, skipped on the skipped one, no state on the one that went', async () => {
+test('V1 the page drawn: J1’s day open — every item in its list, planned in its state span (ts-live-words__state) on each row not yet recorded, skipped on the skipped one, no state on the one that went (DAYCAL-01, 2026-12-19: each day row says both its clocks, its bar running from one to the other; the stay, a mark where it starts, its start alone)', async () => {
   const page = pageOf(await J1);
   assert.deepEqual(shownOf(page), [FROM], 'J1’s day open');
   const day = entryIn(page, FROM);
   assert.deepEqual(headsOf(day), [
-    [['ts-post-chip__kind', 'Sunrise Walk'], ['ts-live-words__name', 'Sunrise Walk'], ['ts-live-words__when', '5am']],
-    [['ts-post-chip__kind', 'Dawn Swim'], ['ts-live-words__name', 'Dawn Swim'], ['ts-live-words__when', '6am'], ['ts-live-words__state', SKIPPED_WORD]],
-    [['ts-post-chip__kind', 'Pier Coffee'], ['ts-live-words__name', 'Bollard Beans'], ['ts-live-words__when', '7am'], ['ts-live-words__state', PLANNED_WORD]],
-    [['ts-post-chip__kind', 'Noodle Lunch'], ['ts-live-words__name', 'Gull Wok'], ['ts-live-words__when', '12pm'], ['ts-live-words__state', PLANNED_WORD]],
+    [['ts-post-chip__kind', 'Sunrise Walk'], ['ts-live-words__name', 'Sunrise Walk'], ['ts-live-words__when', '5–5:45am']], // DAYCAL-01 (2026-12-19): the walk's two clocks — '5am' until then
+    [['ts-post-chip__kind', 'Dawn Swim'], ['ts-live-words__name', 'Dawn Swim'], ['ts-live-words__when', '6–6:30am'], ['ts-live-words__state', SKIPPED_WORD]], // DAYCAL-01 (2026-12-19): the swim's two clocks — '6am' until then
+    [['ts-post-chip__kind', 'Pier Coffee'], ['ts-live-words__name', 'Bollard Beans'], ['ts-live-words__when', '7–7:30am'], ['ts-live-words__state', PLANNED_WORD]], // DAYCAL-01 (2026-12-19): the coffee's two clocks — '7am' until then
+    [['ts-post-chip__kind', 'Noodle Lunch'], ['ts-live-words__name', 'Gull Wok'], ['ts-live-words__when', '12–1pm'], ['ts-live-words__state', PLANNED_WORD]], // DAYCAL-01 (2026-12-19): the lunch's two clocks — '12pm' until then
     [['ts-post-chip__kind', 'Harbor Hostel'], ['ts-live-words__name', 'Harbor Hostel'], ['ts-live-words__when', '3pm'], ['ts-live-words__state', PLANNED_WORD]],
   ], 'every item in its list, each its state');
-  assert.deepEqual([count(day, '<ol class="ts-live-words">'), count(day, `<span class="ts-live-words__state">${PLANNED_WORD}</span>`), count(day, `<span class="ts-live-words__state">${SKIPPED_WORD}</span>`), count(day, 'ts-live-words__state')], [1, 3, 1, 4], 'one list; planned three times, skipped once, and no state on the one that went');
+  assert.deepEqual([count(day, '<ol class="ts-live-words ts-live-bars" style="'), count(day, `<span class="ts-live-words__state">${PLANNED_WORD}</span>`), count(day, `<span class="ts-live-words__state">${SKIPPED_WORD}</span>`), count(day, 'ts-live-words__state')], [1, 3, 1, 4], 'one list; planned three times, skipped once, and no state on the one that went'); // DAYCAL-01 (2026-12-19): the list counted by its two classes — '<ol class="ts-live-words">' until then
 });
 
 // ── S · BY SOURCE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -257,7 +257,7 @@ const boundIn = (file: string): Set<string> => {
   return names;
 };
 
-test('S1 by source: the four keep their lengths (771, 536, 322, 146); livePasses’ return; neither LIVE_STOP_ACCOUNTS nor LIVE_STOP_DAY_ACCOUNTS declared anywhere under src; the view’s :134 and :139, the words’ :384 and byAccount’s :523–:525 as written; no “holds no slot” left in the reader', () => {
+test('S1 by source: the four keep their lengths (771, 536, 322, 146); livePasses’ return; neither LIVE_STOP_ACCOUNTS nor LIVE_STOP_DAY_ACCOUNTS declared anywhere under src; the view’s :134 and :139, the words’ :384 and byAccount’s :523–:525 as written (DAYCAL-01, 2026-12-19: the view’s :134 hands every item of the day to the bars’ leaf, on its line still); no “holds no slot” left in the reader', () => {
   assert.deepEqual([READER, WORDS, VIEW, JOURNAL].map((file) => [file, linesOf(file)]), [[READER, 771], [WORDS, 536], [VIEW, 322], [JOURNAL, 146]], 'no line moved');
   const reader = code(READER).split('\n').map((line) => line.trimEnd());
   assert.equal(reader[300], '  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && row.place !== null;', 'livePasses’ return, :301 — the four conditions, no account list');
@@ -269,7 +269,7 @@ test('S1 by source: the four keep their lengths (771, 536, 322, 146); livePasses
   assert.equal(count(whole(READER), 'holds no slot'), 0, 'no refusal of an account that holds no slot');
   const view = code(VIEW).split('\n').map((line) => line.trimEnd());
   assert.deepEqual([view[133], view[138]], [
-    '      items: liveDayItemsOf(stop, day).map(liveWordItemOf),',
+    '      ...liveDayBarsOf(liveDayItemsOf(stop, day), typeInkOf, { tab: liveSectionWords(\'join\', stop).tab, href: `#${LIVE_SECTION_IDS.join}` }),', // DAYCAL-01 (2026-12-19): every item of the day still, handed to the bars' leaf with the hours bar's inks and the join section's door — '      items: liveDayItemsOf(stop, day).map(liveWordItemOf),' until then
     '  const opens = liveJournalOpenDay(stop, stop.days.filter((day) => liveDayItemsOf(stop, day).some((item) => liveRowFilled(item.row))).map((day) => day.date), liveReadDay(readAt));',
   ], 'the view :134, every item; :139, the newest day holding a recorded item, read from the stop’s days');
   const words = code(WORDS).split('\n');
