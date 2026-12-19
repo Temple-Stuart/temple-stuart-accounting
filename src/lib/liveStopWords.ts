@@ -172,7 +172,7 @@ export function liveTileWords(stop: Pick<LiveStop, 'four' | 'nights' | 'costs'>)
 // ── THE SECTIONS ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The four sections a live stop can draw, in the page's order. */
-export const LIVE_SECTION_KEYS = ['routine', 'picks', 'costs', 'journal'] as const;
+export const LIVE_SECTION_KEYS = ['join', 'routine', 'picks', 'costs', 'journal'] as const; // HOST-04 (2026-12-18): five — 'join' first, the stop's rows that hold a hosted event still ahead, drawn only where there is one; the four after it, in their order, until then
 export type LiveSectionKey = (typeof LIVE_SECTION_KEYS)[number];
 
 /** A section's words: its tab (also its name for a screen reader), its small heading, its heading and its line. */
@@ -222,7 +222,7 @@ export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'part
       const title = timed ? LIVE_TIME_TITLE : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
       return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title, intro: timed ? LIVE_TIME_INTRO : ROUTINE_INTRO };
     }
-    case 'picks': return { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' };
+    case 'picks': return { tab: 'My picks', eyebrow: 'The places', title: 'Places I picked.', intro: 'Every place on the plan. Tap a place to see its day.' }; case 'join': return { tab: 'Join me', eyebrow: 'Come along', title: 'Join me.', intro: 'Things on my plan here that you can come to.' }; // HOST-04 (2026-12-18): the first section's four words — its case rides this line, so no line below moves
     case 'costs': return {
       tab: 'Costs',
       eyebrow: SECTION_WORDS.costs.eyebrow,

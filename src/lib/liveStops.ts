@@ -15,7 +15,7 @@
  *                      overlap its nights. A row two stops could claim is the later stop's. A row that passes
  *                      and is no stop's, whatever its day, is on no page: counted in `unplaced`, drawn nowhere (PASTLIVE-01 (2026-12-08): one on or after the seam alone until then).
  *   WHAT A ROW HANDS   Exactly LIVE_STOP_FACTS — twenty-one: DAYNOTES-01 (Alex, 2026-12-05) added the record's notes and its what,
- *                      drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word; on a day row's card and — FOCUS-01 (2026-12-06) — gathered from day rows into the stop's two cards, never for a cost row, until then; nineteen until DAYNOTES-01 — and three things this file says of its own (booking · stay · inDay). Nothing else of the row.
+ *                      drawn on their day for every row that holds a record, cost rows too — MYWORDS-01 (2026-12-08), his word; on a day row's card and — FOCUS-01 (2026-12-06) — gathered from day rows into the stop's two cards, never for a cost row, until then; nineteen until DAYNOTES-01 — and four things this file says of its own (booking · stay · inDay · host — HOST-04 (2026-12-18): the row's hosted event while it is still ahead, its own five and no more; three until then). Nothing else of the row.
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
  *                      flight in, the stay, ground transport and the fixed bookings — MYTIME-01 (2026-12-08): each a total, with its daily amount under it; the stay a night and ground transport a day until then — are worked out here too (`four`), each its
  *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
@@ -30,7 +30,7 @@ import { dayNumber } from './experienceWords';
 import { civilFromDays, rateCents } from './tripFigures';
 import { JOIN } from './tripPostPageWords';
 import { liveRowAmount, liveRowPaidCents, liveSpanWords } from './liveStopWords';
-import { SKIPPED_WORD } from './operations/stopRecord';
+import { SKIPPED_WORD, instantOf } from './operations/stopRecord'; import { hostedTimeOf, type HostMode } from './operations/hostedEvents'; // HOST-04 (2026-12-18): the one reader of an instant's text, and the clock part of an event's state with its mode's type — on this line, so no line below moves
 import type { LocationClass } from './operations/locationClass';
 import { BOOK_WORDS, WENT_WORD, coversDaysOf, dailyCostCentsOf, descriptionOf, endOf, minutesFromTo, rowCoversOf, startOf, wentOf, type LedgerSheetRow } from './operations/ledger';
 
@@ -59,8 +59,8 @@ export const LIVE_STOP_FACTS = [
   'day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars',
   'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what',
 ] as const;
-/** The three things this file says of a row beside its facts. */
-export const LIVE_STOP_SAID = ['booking', 'stay', 'inDay'] as const;
+/** The four things this file says of a row beside its facts. HOST-04 (2026-12-18): three until `host` joined them — a thing said, never a fact: the twenty-one stand as they stood. */
+export const LIVE_STOP_SAID = ['booking', 'stay', 'inDay', 'host'] as const;
 
 // ── THE ANSWER'S SHAPES ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -77,8 +77,8 @@ export interface LiveStopCovers {
   to: string;
   days: number;
 }
-
-/** A row of a stop: the twenty-one facts and the three things said of it. DAYNOTES-01 (2026-12-05): the nineteen until the record's notes and its what joined. */
+/** HOST-04 (2026-12-18): A ROW'S HOSTED EVENT, as its page may say it — its five and no more: its mode; its spots, or none; its time to answer by as a date and a clock of the row's own zone, or none; whether that time has gone by; and its invite as held. Nothing of a guest, no count, no id, no address and no instant. Set on the blank line that stood here. */ export interface LiveStopHost { mode: HostMode; spots: number | null; rsvpBy: { date: string; time: string } | null; closed: boolean; invite: string | null }
+/** A row of a stop: the twenty-one facts and the four things said of it (HOST-04, 2026-12-18: three until `host` joined them). DAYNOTES-01 (2026-12-05): the nineteen until the record's notes and its what joined. */
 export interface LiveStopRow {
   day: string;
   endDay: string;
@@ -107,7 +107,7 @@ export interface LiveStopRow {
   /** It is its stop's stay row. */
   stay: boolean;
   /** It is a DAY ROW: on an account outside LIVE_STOP_COST_ACCOUNTS (SHOWALL-01, 2026-12-09; on one of LIVE_STOP_DAY_ACCOUNTS until then) with no booking days, or with booking days that are its own day alone (ACCTYPE-01, 2026-12-08; with no booking days alone until then). Every other row is a COST ROW. */
-  inDay: boolean;
+  inDay: boolean; host: LiveStopHost | null; // HOST-04 (2026-12-18): `host` — its hosted event while the row holds no record and the event is not past at the read's instant; null with no event, on a row that went or was skipped, and from the event's own instant on
 }
 
 export type LiveStopState = 'next' | 'now' | 'final' | 'past';
@@ -325,8 +325,8 @@ export const liveIdTakenWords = (id: string): string => `the id ${JSON.stringify
 
 // ── WHAT A ROW HANDS OVER ───────────────────────────────────────────────────────────────────────────────────────
 
-/** The twenty-one facts and the three things said — and nothing else of the row. DAYNOTES-01 (2026-12-05): the nineteen until the record's notes and its what joined, each as the sheet holds it. */
-function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
+/** The twenty-one facts and the four things said — and nothing else of the row. DAYNOTES-01 (2026-12-05): the nineteen until the record's notes and its what joined, each as the sheet holds it. HOST-04 (2026-12-18): four — three until its hosted event joined them; `readAt`, the read's own instant, is handed in for it, and no clock is read. */
+function handOver(row: LedgerSheetRow, stay: boolean, readAt: string): LiveStopRow {
   const account = accountOf(row);
   if (row.coa === null || account === null) throw new LiveStopsError(`liveStopsOf: a row that passed the list holds no account — a row on a page names its category`);
   const covers = rowCoversOf(row);
@@ -354,10 +354,10 @@ function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {
     what: row.what,
     booking: row.covers !== null,
     stay,
-    inDay: !inList(LIVE_STOP_COST_ACCOUNTS, account) && (row.covers === null || (row.covers.from === row.day && covers !== null && covers.days === 1)), // ACCTYPE-01 (2026-12-08): booking days that are its own day alone make a day row too; no booking days alone until then
+    inDay: !inList(LIVE_STOP_COST_ACCOUNTS, account) && (row.covers === null || (row.covers.from === row.day && covers !== null && covers.days === 1)), host: handOverHost(row, readAt), // ACCTYPE-01 (2026-12-08): booking days that are its own day alone make a day row too; no booking days alone until then // HOST-04 (2026-12-18): and `host`, the fourth thing said — handed by handOverHost, below, and no other way
   };
 }
-
+/** HOST-04 (2026-12-18): THE EVENT A ROW HANDS — null unless ALL hold: the row is on a page already (this is asked by handOver alone, whose one caller hands it a row that passed the privacy list and is a stop's row); it holds an event (the sheet row's `host`); it holds no record — neither went nor skipped; and the event is not past at the read's instant. Past and closed are asked of ONE rule, the clock part of an event's state (operations/hostedEvents.ts hostedTimeOf), handed the row's own address instant, the event's own time to answer by and the read's instant — each made a Date from its ISO text by the one reader of an instant (operations/stopRecord.ts instantOf); a text that is no instant is thrown by name, never read as open. What is handed is the five and no other, each by name: nothing is spread from the row or from its event. Set on the blank line that stood here. */ const instantNamed = (text: string, what: string): Date => { const at = instantOf(text); if (at === null) throw new LiveStopsError(`liveStopsOf: ${what} ${JSON.stringify(text)} is no instant — an event is not read against it`); return at; }; function handOverHost(row: LedgerSheetRow, readAt: string): LiveStopHost | null { const went = wentOf(row); if (row.host === null || went === WENT_WORD || went === SKIPPED_WORD) return null; const time = hostedTimeOf({ instant: instantNamed(row.address.instant, `a hosted row's own instant`), rsvpBy: row.host.rsvpBy === null ? null : instantNamed(row.host.rsvpBy, `a hosted row's time to answer by`) }, instantNamed(readAt, `readAt`)); if (time === 'past') return null; return { mode: row.host.mode, spots: row.host.spots, rsvpBy: row.host.rsvpByAt === null ? null : { date: row.host.rsvpByAt.date, time: row.host.rsvpByAt.time }, closed: time === 'closed', invite: row.host.invite }; }
 // ── THE FIGURES ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const liveRowFilled = (row: LiveStopRow): boolean => row.went === WENT_WORD || row.went === SKIPPED_WORD; // DAYS-01 (2026-12-07): exported — a row that holds a record, the days' entries' test too (src/lib/stopDays.ts); isFilled, the reader's own, until then
@@ -729,7 +729,7 @@ export function liveStopsOf(sheet: readonly LedgerSheetRow[], typedStops: readon
     const rows = inOrder.map(({ row, order }) => {
       const account = accountOf(row);
       if (account === null) throw new LiveStopsError('liveStopsOf: a row that passed the list holds no account');
-      return { row: handOver(row, order === stop.order), account };
+      return { row: handOver(row, order === stop.order, at.readAt), account }; // HOST-04 (2026-12-18): and the read's own instant, for the row's hosted event — handOver(row, order === stop.order) until then
     });
     return { id: stop.id, number: i + 1, place: stop.place, from: stop.from, to: stop.to, nights: stop.nights, ...figuresOf(rows, stop.from, stop.to, stop.nights, at.today) }; // PASTLIVE-01 (2026-12-08): number, its place among the stops, 1 to N — typedStops.length + i + 1, after the typed log, until then
   });
@@ -748,7 +748,7 @@ export interface LiveDayItem {
 
 /** Two clocks as text ('HH:MM'): no clock first — a start that is a word (an all-day line's) after every clock, as its text sorts. */
 const clockText = (a: string | null, b: string | null): number => (a === b ? 0 : a === null ? -1 : b === null ? 1 : a < b ? -1 : 1);
-
+/** HOST-04 (2026-12-18): THE JOINS of a stop — each day of the stop in order, and of each day's items (liveDayItemsOf, below) those whose row hands an event, in the day's own order: a cost row on its one day, as below. Pure, and asked at render as liveDayItemsOf is — liveStopsOf and the loader never call it, so a stop's answer does not change. The stop page's first section reads it (src/components/trip/LiveStopView.tsx). Set on the blank line that stood here. */ export interface LiveJoin { day: LiveStopDay; item: LiveDayItem } export function liveJoinsOf(stop: Pick<LiveStop, 'days' | 'costs'>): LiveJoin[] { return stop.days.flatMap((day) => liveDayItemsOf(stop, day).filter((item) => item.row.host !== null).map((item) => ({ day, item }))); }
 /**
  * DAYCOST-01 (2026-12-07): A DAY'S ITEMS — what happens on a day of the stop. The day's own rows (day.rows), each its cost null and its
  * clock its start; then the stop's cost rows (stop.costs) that happen on that day, each on ONE day alone: a flight on the day it lands

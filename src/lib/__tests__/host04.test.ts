@@ -1,0 +1,850 @@
+/**
+ * HOST-04 (2026-12-18): A HOSTED ROW'S INVITATION IS PUBLIC ON ITS TRIP PAGE. The one read hands, for a row its stop's page holds
+ * already and which holds a hosted event still ahead, that event's own five — its mode, its spots, its time to answer by as a date and a clock
+ * of the row's own zone, whether that time has gone by, and its invite as held — and nothing else of it; the stop page draws them in a
+ * first section, only where the stop holds one.
+ *   T1 THE CLOCK · T2 WHAT IS HANDED · T3 THE JOINS · T4 THE WORDS · T5 THE PAGE · T6 BY CONTENT · T7 NOTHING ELSE MOVED.
+ * T1 RUNS the hosting rules' clock (hostedEvents.ts hostedTimeOf) and the state over a made-up grid. T2 and T3 RUN the pure reader
+ * (liveStops.ts liveStopsOf, liveJoinsOf) over sheets the Time sheet's own answer builds (ledgerAnswer.ts taskLedgerAnswerOf, driven over
+ * the live tests' stand-in client — liveStopFixture.ts), so every row read is a row the sheet really builds, its hosted event joined to it
+ * by the sheet's own rule. T4 RUNS the section's words (liveJoinWords.ts liveJoinItemOf). T5 RENDERS the view (renderToStaticMarkup, as
+ * blogLive01.test.ts does) and reads the markup whole, tag by tag — and, where the stop holds no join, holds the page to main's own, by
+ * hashes typed from main. T6 and T7 are held by content.
+ * No database, no browser, no network, no clock. Every place, vendor, plan, invite, id, day, zone, clock and amount here is made up.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readdirSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+import { code, comments, rejoin } from '../sourceText';
+import { specsOf } from './importReader';
+import { FLIGHT, OWNER, PASS, STAY, TRIP, TYPED, standIn, tablesOf, type Plan } from './liveStopFixture';
+import { allSpanAsked, taskLedgerAnswerOf } from '../operations/ledgerAnswer';
+import { utcDay } from '../budget/reportInputs';
+import { PLANNED_WORD, WENT_WORD, type LedgerSheetRow } from '../operations/ledger';
+import { NOT_RECORDED_WORDS, SKIPPED_WORD, instantOf } from '../operations/stopRecord';
+import { HOSTED_STATES, HOSTED_TIMES, HOST_MODES, HOST_WORDS, STATE_WORDS, hostedStateOf, hostedTimeOf, type HostMode, type HostedEvent, type HostedGuest, type HostedState, type HostedTime } from '../operations/hostedEvents';
+import { LIVE_STOP_FACTS, LIVE_STOP_SAID, LiveStopsError, liveDayItemsOf, liveJoinsOf, livePasses, liveStopsOf, type LiveDayItem, type LiveStop, type LiveStopHost, type LiveStopRow, type LiveStopsAnswer } from '../liveStops';
+import { LIVE_SECTION_KEYS, LiveStopWordsError, liveSectionWords, liveStopsAround, liveWordItemOf } from '../liveStopWords';
+import { LIVE_JOIN_LABELS, LIVE_JOIN_LINE_KEYS, LIVE_JOIN_MODE_WORDS, LiveJoinWordsError, liveJoinCostWords, liveJoinItemOf, type LiveJoinItem } from '../liveJoinWords';
+import LiveStopView, { LIVE_SECTION_IDS } from '@/components/trip/LiveStopView';
+
+Object.assign(globalThis, { React });
+
+const HOSTED = 'src/lib/operations/hostedEvents.ts';
+const READER = 'src/lib/liveStops.ts';
+const WORDS = 'src/lib/liveStopWords.ts';
+const LEAF = 'src/lib/liveJoinWords.ts';
+const VIEW = 'src/components/trip/LiveStopView.tsx';
+const LOAD = 'src/lib/liveStopsLoad.ts';
+const READ = 'src/lib/liveStopsRead.ts';
+const GLOBALS = 'src/app/globals.css';
+const MIGRATIONS = 'prisma/migrations';
+
+const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
+/** A file whole — its code and its comments, rejoined: its bytes. Read once. */
+const wholes = new Map<string, string>();
+const whole = (file: string): string => {
+  const read = wholes.get(file) ?? rejoin(code(file), comments(file));
+  wholes.set(file, read);
+  return read;
+};
+/** A file's lines as they stand, comments and all. */
+const linesOf = (file: string): string[] => whole(file).replace(/\n$/, '').split('\n');
+const count = (src: string, part: string): number => src.split(part).length - 1;
+/** Every file under a folder of the repo, by path — whatever its kind. */
+function everyFileUnder(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(resolve(process.cwd(), dir)).sort()) {
+    const rel = `${dir}/${name}`;
+    if (statSync(resolve(process.cwd(), rel)).isDirectory()) out.push(...everyFileUnder(rel));
+    else out.push(rel);
+  }
+  return out;
+}
+/** A folder as one hash: each of its files by path and by its bytes' hash, in path order. */
+const folderHash = (files: readonly string[]): string => sha256(files.map((file) => `${file} ${sha256(whole(file))}`).join('\n'));
+
+// ── THE MADE-UP STOP ─────────────────────────────────────────────────────────────────────────────────────────────
+//
+// The live tests' own made-up trip (liveStopFixture.ts): the stay at Port Lark, 2027-03-04 → 2027-03-13, its flight in the day before and
+// its pass — and ten made-up plans of this file's. Every clock is UTC but the swim's: its plan runs on FAR, UTC+5:45 the year round, so
+// 06:30 there is 00:45Z, and its time to answer by — Thursday 19:00Z — is Friday 00:45 on its own clock: another date and another clock
+// than UTC's. Each instant below is worked out by hand.
+
+const FAR = 'Asia/Kathmandu';
+/** A day row on FAR's clock — hosted: RSVP, six spots, a time to answer by, an invite with spaces at both ends and a line break. */
+const SWIM: Plan = { id: 'swim', kind: 'Sunrise Swim', account: '9960', day: '2027-03-06', start: '06:30', minutes: 60, dollars: 18 };
+/** A day row with a vendor and no budget — hosted: Apply, four spots, a time to answer by, no invite. */
+const SUPPER: Plan = { id: 'supper', kind: 'Supper Club', account: '9500', day: '2027-03-06', start: '19:00', minutes: 120, dollars: null, vendor: { name: 'Tin Roof Bar', why: 'the only kitchen open late' } };
+/** A COST row — ground transport — at 08:15: hosted, Open. */
+const FERRY: Plan = { id: 'ferry', kind: 'Harbor Ferry', account: '9600', day: '2027-03-05', start: '08:15', minutes: 45, dollars: 12 };
+/** A day row at the ferry's own clock, its budget 0 — hosted: an idea, its invite white space alone. */
+const WALK: Plan = { id: 'walk', kind: 'Tide Walk', account: '9960', day: '2027-03-05', start: '08:15', minutes: 60, dollars: 0 };
+/** A day row that WENT, and one that was SKIPPED — each holds an event still. */
+const BRUNCH: Plan = { id: 'brunch', kind: 'Brunch', account: '9500', day: '2027-03-04', start: '10:00', minutes: 90, dollars: 10, record: { outcome: 'done', cents: 1250 } };
+const OUTING: Plan = { id: 'outing', kind: 'Outing', account: '9960', day: '2027-03-04', start: '13:00', minutes: 120, dollars: 25, record: { outcome: 'skipped' } };
+/** A day row that hosts nothing. */
+const MARKET: Plan = { id: 'market', kind: 'Night Market', account: '9500', day: '2027-03-07', start: '20:00', minutes: 90, dollars: 9 };
+/** Three rows that are on no page, each holding an event: a Homebase row, a row of the shop's book, and a row with no place. */
+const YOGA: Plan = { id: 'yoga', kind: 'Roof Yoga', account: '6150', day: '2027-03-07', start: '07:00', minutes: 60, dollars: 5, location: 'homebase' };
+const TALK: Plan = { id: 'talk', kind: 'Shop Talk', account: '9500', day: '2027-03-07', start: '11:00', minutes: 60, dollars: 30, entity: 'B' };
+const DIVE: Plan = { id: 'dive', kind: 'Drift Dive', account: '9960', day: '2027-03-07', start: '14:00', minutes: 60, dollars: 40, place: null };
+const PLANS: readonly Plan[] = [FLIGHT, STAY, PASS, SWIM, SUPPER, FERRY, WALK, BRUNCH, OUTING, MARKET, YOGA, TALK, DIVE];
+
+/** A hosted event as its table holds it: on its plan's one line, at that line's own instant. */
+interface DbEvent { readonly id: string; readonly routine_id: null; readonly step_id: string; readonly occurrence_at: Date; readonly mode: HostMode; readonly spots: number | null; readonly rsvp_by: Date | null; readonly invite: string | null }
+const eventOf = (plan: Plan, at: string, mode: HostMode, spots: number | null, rsvpBy: string | null, invite: string | null): DbEvent => ({ id: `ev-${plan.id}`, routine_id: null, step_id: `${plan.id}-line`, occurrence_at: new Date(at), mode, spots, rsvp_by: rsvpBy === null ? null : new Date(rsvpBy), invite });
+
+/** 06:30 on the swim's own clock (UTC+5:45), and its time to answer by: Thursday 19:00Z, which is Friday 00:45 there. */
+const SWIM_AT = '2027-03-06T00:45:00.000Z';
+const SWIM_BY = '2027-03-04T19:00:00.000Z';
+const SUPPER_AT = '2027-03-06T19:00:00.000Z';
+const SUPPER_BY = '2027-03-06T12:00:00.000Z';
+/** As typed: two spaces before, a line break inside, two spaces after — none of it the page's to trim. */
+const SWIM_INVITE = '  Bring a towel.\n  We meet at the old slip.  ';
+/** Characters a page must escape, never read as markup. */
+const FERRY_INVITE = 'Ride over with me <made up> & "quoted"';
+const BLANK_INVITE = '   ';
+const STAY_INVITE = 'Share the bunk room (made up)';
+const PASS_INVITE = 'Three days on the reef (made up)';
+const FLIGHT_INVITE = 'Fly in with me (made up)';
+const EVENTS: readonly DbEvent[] = [
+  eventOf(FLIGHT, '2027-03-03T09:00:00.000Z', 'open', null, null, FLIGHT_INVITE),
+  eventOf(STAY, '2027-03-04T15:00:00.000Z', 'open', null, null, STAY_INVITE),
+  eventOf(PASS, '2027-03-05T08:00:00.000Z', 'idea', null, null, PASS_INVITE),
+  eventOf(SWIM, SWIM_AT, 'rsvp', 6, SWIM_BY, SWIM_INVITE),
+  eventOf(SUPPER, SUPPER_AT, 'apply', 4, SUPPER_BY, null),
+  eventOf(FERRY, '2027-03-05T08:15:00.000Z', 'open', null, null, FERRY_INVITE),
+  eventOf(WALK, '2027-03-05T08:15:00.000Z', 'idea', null, null, BLANK_INVITE),
+  eventOf(BRUNCH, '2027-03-04T10:00:00.000Z', 'open', null, null, 'Noodles first (made up)'),
+  eventOf(OUTING, '2027-03-04T13:00:00.000Z', 'rsvp', 3, '2027-03-04T09:00:00.000Z', 'An outing (made up)'),
+  eventOf(YOGA, '2027-03-07T07:00:00.000Z', 'open', null, null, 'Yoga on the roof (made up)'),
+  eventOf(TALK, '2027-03-07T11:00:00.000Z', 'open', null, null, 'Talk shop (made up)'),
+  eventOf(DIVE, '2027-03-07T14:00:00.000Z', 'open', null, null, 'A dive with no place (made up)'),
+];
+
+/** Three days before the stay: every event is ahead. */
+const BEFORE_ALL = '2027-03-01T08:00:00.000Z';
+/** The swim's last open instant is its time to answer by; one millisecond on, its RSVPs are closed. */
+const SWIM_CLOSED = '2027-03-04T19:00:00.001Z';
+/** The supper's own instant — the last hosted instant of the stop: nothing is ahead from here on. */
+const NONE_AHEAD = SUPPER_AT;
+const plusMs = (instant: string, ms: number): string => new Date(new Date(instant).getTime() + ms).toISOString();
+
+/** The tables the stand-in client answers from: the fixture's own for these plans, the swim's plan on FAR, and the hosted events handed in. */
+const tablesWith = (plans: readonly Plan[], events: readonly DbEvent[]) => {
+  const base = tablesOf(plans);
+  return { ...base, operations_routines: (base.operations_routines as readonly { readonly id: string }[]).map((routine) => (routine.id === SWIM.id ? { ...routine, timezone: FAR } : routine)), operations_hosted_events: events };
+};
+/** THE ONE READ, as liveStopsRead.ts makes it — the sheet's span, the sheet's answer, the pure reader — at one instant: the sheet's now, today (its UTC day) and readAt are one clock. The typed log is the fixture's made-up one. */
+async function readAt(now: string, events: readonly DbEvent[] = EVENTS, plans: readonly Plan[] = PLANS): Promise<{ sheet: readonly LedgerSheetRow[]; live: LiveStopsAnswer }> {
+  const db = standIn(tablesWith(plans, events));
+  const today = utcDay(new Date(now));
+  const span = await allSpanAsked(db, OWNER, today);
+  if (!span.ok) return assert.fail(`the made-up sheet's span was refused: ${span.message}`);
+  const answer = await taskLedgerAnswerOf(db, OWNER, { from: span.from, to: span.to }, new Date(now));
+  return { sheet: answer.sheet, live: liveStopsOf(answer.sheet, TYPED, { today, readAt: now }) };
+}
+/** A stop's page as the route draws its body (blogLive01.test.ts markupOf): the answer's one stop, read when the answer was. */
+const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null }));
+
+// ── WHAT A STOP HANDS, READ ──────────────────────────────────────────────────────────────────────────────────────
+
+const stopOf = (answer: LiveStopsAnswer): LiveStop => { assert.equal(answer.stops.length, 1, 'one stop'); return answer.stops[0]; };
+/** Every row a stop hands: its days' rows, then its cost rows. */
+const rowsOf = (stop: LiveStop): LiveStopRow[] => [...stop.days.flatMap((day) => day.rows), ...stop.costs.map((cost) => cost.row)];
+const rowOf = (stop: LiveStop, kind: string): LiveStopRow => {
+  const found = rowsOf(stop).filter((row) => row.kind === kind);
+  assert.equal(found.length, 1, `one ${kind} on the stop`);
+  return found[0];
+};
+/** Each row's event by its TYPE, in the order the stop hands its rows. */
+const hostsOf = (stop: LiveStop): [string, LiveStopHost | null][] => rowsOf(stop).map((row) => [row.kind, row.host]);
+/** Every handed row of an answer, found by walking ALL of it as JSON: any object that says `inDay` is one, wherever it sits. */
+function handedIn(node: unknown): Record<string, unknown>[] {
+  if (Array.isArray(node)) return node.flatMap(handedIn);
+  if (node === null || typeof node !== 'object') return [];
+  const here = Object.keys(node).includes('inDay') ? [node as Record<string, unknown>] : [];
+  return [...here, ...Object.values(node).flatMap(handedIn)];
+}
+/** Every key an answer holds, at any depth. */
+function keysIn(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(keysIn);
+  if (node === null || typeof node !== 'object') return [];
+  return Object.entries(node).flatMap(([key, value]) => [key, ...keysIn(value)]);
+}
+const FIVE = ['mode', 'spots', 'rsvpBy', 'closed', 'invite'];
+const TWENTY_ONE = ['day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars', 'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what'];
+const FOUR_SAID = ['booking', 'stay', 'inDay', 'host'];
+const open = (invite: string | null): LiveStopHost => ({ mode: 'open', spots: null, rsvpBy: null, closed: false, invite });
+const idea = (invite: string | null): LiveStopHost => ({ mode: 'idea', spots: null, rsvpBy: null, closed: false, invite });
+/** The swim's five while it is open, and the supper's. */
+const SWIM_HOST: LiveStopHost = { mode: 'rsvp', spots: 6, rsvpBy: { date: '2027-03-05', time: '00:45' }, closed: false, invite: SWIM_INVITE };
+const SUPPER_HOST: LiveStopHost = { mode: 'apply', spots: 4, rsvpBy: { date: '2027-03-06', time: '12:00' }, closed: false, invite: null };
+
+// ── A RENDERED PAGE, READ ────────────────────────────────────────────────────────────────────────────────────────
+
+/** An element of a rendered page: its tag, its attributes, and what it holds — elements and runs of text, in order. */
+interface El { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly kids: (El | string)[] }
+/** A run of the markup's text, or an attribute's value, as it reads. */
+const plain = (s: string): string => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, '\'').replace(/&amp;/g, '&');
+/** A rendered page, read whole: every tag closed by its own, and every character of the markup accounted for. */
+function readPage(html: string): El {
+  const page: El = { tag: '#page', attrs: {}, kids: [] };
+  const opened: El[] = [page];
+  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)>|([^<]+)/gy;
+  let at = 0;
+  for (let m = token.exec(html); m !== null; m = token.exec(html)) {
+    at = token.lastIndex;
+    const top = opened[opened.length - 1];
+    if (m[1] !== undefined) { assert.equal(top.tag, m[1], `</${m[1]}> closes <${top.tag}>`); opened.pop(); continue; }
+    if (m[2] !== undefined) {
+      const el: El = { tag: m[2], attrs: Object.fromEntries([...m[3].matchAll(/\s([A-Za-z-]+)="([^"]*)"/g)].map((a) => [a[1], plain(a[2])])), kids: [] };
+      top.kids.push(el);
+      opened.push(el);
+      continue;
+    }
+    top.kids.push(plain(m[4]));
+  }
+  assert.equal(at, html.length, `the markup was read to its end — it stopped at ${at}: ${JSON.stringify(html.slice(at, at + 80))}`);
+  assert.equal(opened.length, 1, 'every tag is closed');
+  return page;
+}
+const textOf = (node: El | string): string => (typeof node === 'string' ? node : node.kids.map(textOf).join(''));
+const elements = (el: El): El[] => el.kids.filter((kid): kid is El => typeof kid !== 'string');
+/** Every element under one that passes, in the page's order. */
+function under(el: El, pass: (e: El) => boolean): El[] {
+  return elements(el).flatMap((kid) => [...(pass(kid) ? [kid] : []), ...under(kid, pass)]);
+}
+const only = (els: El[], what: string): El => { assert.equal(els.length, 1, `one ${what}`); return els[0]; };
+const sectionsOf = (page: El): El[] => under(page, (e) => e.tag === 'section' && e.attrs.class !== undefined && e.attrs.class.split(' ').includes('ts-post-section'));
+const tabsOf = (page: El): [string, string][] => under(page, (e) => e.tag === 'a' && e.attrs.class !== undefined && e.attrs.class.split(' ').includes('ts-post-tab')).map((a) => [a.attrs.href, textOf(a)]);
+/** An element as its tag, its attributes and what it holds — nothing set aside, so a stray node or attribute fails. */
+type Drawn = [string, Readonly<Record<string, string>>, (Drawn | string)[]];
+const drawnOf = (el: El): Drawn => [el.tag, el.attrs, el.kids.map((kid) => (typeof kid === 'string' ? kid : drawnOf(kid)))];
+/** A join's entry as the section must draw it: the journal's own item markup, the name a link that opens the journal on the entry's day. */
+const entryOf = (join: LiveJoinItem): Drawn => ['li', { class: 'ts-live-words__item', 'data-live-join': join.date }, [
+  ['p', { class: 'ts-live-words__head' }, [
+    ['span', { class: 'ts-post-chip__kind' }, [join.kind]],
+    ['a', { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': join.date }, [join.name]],
+    ['span', { class: 'ts-live-words__when' }, [join.when]],
+    ['span', { class: 'ts-live-words__state' }, [join.mode]],
+  ]],
+  ...join.lines.map((line): Drawn => ['div', { 'data-live-join-line': line.key }, [['p', { class: 'ts-live-words__label' }, [line.label]], ['p', { class: 'ts-live-words__text' }, [line.text]]]]),
+]];
+
+// ── WHAT MAIN HOLDS (34a21f6e) ───────────────────────────────────────────────────────────────────────────────────
+
+/** The stop's page as MAIN draws it, as [sha256, length] — worked out on main's own tree over the same made-up sheet: with no hosted event at all, read three days before the stay; and with every event above, read at the last hosted instant, when none is ahead. Main hands nothing of an event, so its page with the events is its page with none. */
+const MAIN_PAGE_NO_EVENT: readonly [string, number] = ['bf29dc67e40c1c984dc19f9ea8a8bda2a7230c2ab378c6d4832da6cbf34585ba', 20258];
+const MAIN_PAGE_NONE_AHEAD: readonly [string, number] = ['c78dee966a0aa3b1f355db6797fdc0eacd9f2e86805552d3a78e297cadf50887', 20034];
+/** The files this step does not change at all, each whole. */
+const MAIN_WHOLE: Readonly<Record<string, string>> = {
+  'scripts/assert-tool-registry.ts': '8f9bdf1982b6ddea3c96f5c5104dce81f7e19e3efec4511aa77e257247ab3a9a',
+  'src/lib/toolRegistry.ts': 'a99887fa285ffa09cac369410878138afd707aae905370b6554afd47beb2cc80',
+  [GLOBALS]: '3413f271942ce3e2fac3b2d39f8e555c8f99df99b75a90cd817e1115a12fc770',
+  'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
+  'src/components/trip/LiveStopJournal.tsx': 'e869e094864713f88df88834e091fa4a49f1a8c997d2d576bcb5c6bf135c2722',
+  'src/lib/liveStopCards.ts': '88b6bf9ede8be87994130526151586fd683ba6a7223acbb5812ea99efbdc9037',
+  'src/lib/liveStopsFrontDoor.ts': '8989c03e40ae6b18cac7529657e649a6e311528e2efbdf3fdd19fc0e279da68d',
+  [READ]: 'c54c2c4ec0cc147a1359d015e5f82c6cdad3900f028f4d3c2946ce043e7a744e',
+  'src/lib/stopDays.ts': '4f83042c58cfd4a1dbf6f9801623fa1cfee99b96c25b32a7c36d9acc9c41990d',
+  'src/lib/stopSummary.ts': '733b2b0695fa40283f15dd0c6874962fc6dcc63802a840186cd8fc7d541d7e64',
+  'src/app/my-trip/[id]/page.tsx': 'bb84e4564cd36c575f3a59a524db19a3a090ca73d05b0feecf73f3ff5ba62af0',
+  'src/lib/operations/ledger.ts': '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b',
+  'src/lib/operations/ledgerAnswer.ts': '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9',
+  'src/lib/operations/hostKeep.ts': '25a99f69260580db08d6650ab80b92cf96c07ca27c1ef702f9b44ae74a36be67',
+  'src/app/api/operations/hosted-events/route.ts': '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
+};
+/** Two folders this step does not touch, each as its files' count and one hash of them all (folderHash). */
+const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
+  prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
+  'src/components/workbench': [98, '913846e6fb5414d542a18beb52056c8faac3370077fd5259cadfca5bfa9e9f9f'],
+};
+/** The migrations' folder as main lists it, and its latest dated one. */
+const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
+const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
+/** The reader's facts (:58–:61) and its privacy rule (:299–:302), each as main holds its lines. */
+const MAIN_FACTS_LINES = '7164f6e4767ac7e8bd861fe8ed490be475693a40be9819e77b2ae2b4693d441e';
+const MAIN_PASSES_LINES = '5ada4872cb1228c11d10d7db52adacb55a2194fb9b723849d8be183ec41130a6';
+
+// ── T1 · THE CLOCK ───────────────────────────────────────────────────────────────────────────────────────────────
+
+test('T1 THE CLOCK (RUN hostedTimeOf): before the instant → open; at it and after it → past; a time to answer by — at it → open, after it → closed; past before closed; and hostedStateOf, over a made-up grid of events, guests and instants, answers what main’s answered, each typed — past, closed, full, open — asking the clock first, in its four lines', () => {
+  assert.deepEqual([...HOSTED_TIMES], ['past', 'closed', 'open'], 'the three, in the order the rule tries them');
+  assert.deepEqual([...HOSTED_STATES], ['past', 'closed', 'full', 'open'], 'the four states stand');
+  const AT = new Date(SWIM_AT);
+  const BY = new Date(SWIM_BY);
+  const ms = (from: Date, plus: number): Date => new Date(from.getTime() + plus);
+  const bare = { instant: AT, rsvpBy: null };
+  const dated = { instant: AT, rsvpBy: BY };
+  // Before the instant → open; at it and after it → past.
+  assert.deepEqual([ms(AT, -1), AT, ms(AT, 1), ms(AT, 86_400_000)].map((now) => hostedTimeOf(bare, now)), ['open', 'past', 'past', 'past']);
+  // A time to answer by: before it and AT it → open; after it → closed, until the instant.
+  assert.deepEqual([ms(BY, -1), BY, ms(BY, 1), ms(AT, -1)].map((now) => hostedTimeOf(dated, now)), ['open', 'open', 'closed', 'closed']);
+  // Past before closed: from the instant on, an event whose time to answer by has gone by is past — never closed.
+  assert.deepEqual([AT, ms(AT, 1)].map((now) => hostedTimeOf(dated, now)), ['past', 'past']);
+  // A time to answer by that falls after the instant never closes it: open, then past.
+  const late = { instant: AT, rsvpBy: ms(AT, 3_600_000) };
+  assert.deepEqual([ms(AT, -1), AT, ms(AT, 3_600_001)].map((now) => hostedTimeOf(late, now)), ['open', 'past', 'past']);
+  // It reads the instant and the time to answer by ALONE: a whole event of any mode, spots and invite answers as its two do.
+  for (const mode of HOST_MODES) for (const spots of [null, 1, 40]) {
+    const whole: HostedEvent = { mode, instant: AT, spots, rsvpBy: BY, invite: 'made up' };
+    assert.deepEqual([BY, ms(BY, 1), AT].map((now) => hostedTimeOf(whole, now)), ['open', 'closed', 'past'], `${mode}, ${spots} spots`);
+  }
+
+  // THE STATE, over a grid — four events, five sets of guests, six instants: each answer typed, and each what main's four lines answer.
+  const event = (spots: number | null, rsvpBy: Date | null): HostedEvent => ({ mode: 'rsvp', instant: AT, spots, rsvpBy, invite: null });
+  const guest = (userId: string, status: HostedGuest['status']): HostedGuest => ({ userId, status, note: null });
+  const EVENTS_GRID: readonly [string, HostedEvent][] = [['no spots, no time to answer by', event(null, null)], ['a time to answer by', event(null, BY)], ['two spots', event(2, null)], ['two spots and a time to answer by', event(2, BY)]];
+  const GUESTS_GRID: readonly [string, HostedGuest[]][] = [
+    ['no guest', []],
+    ['one going', [guest('g1', 'in')]],
+    ['two going — one in, one accepted', [guest('g1', 'in'), guest('g2', 'accepted')]],
+    ['one going among four', [guest('g1', 'applied'), guest('g2', 'declined'), guest('g3', 'out'), guest('g4', 'in')]],
+    ['three going', [guest('g1', 'in'), guest('g2', 'in'), guest('g3', 'accepted')]],
+  ];
+  const NOWS = [ms(BY, -1), BY, ms(BY, 1), ms(AT, -1), AT, ms(AT, 1)];
+  const OPEN: HostedState[] = ['open', 'open', 'open', 'open', 'past', 'past'];
+  const CLOSES: HostedState[] = ['open', 'open', 'closed', 'closed', 'past', 'past'];
+  const FULL: HostedState[] = ['full', 'full', 'full', 'full', 'past', 'past'];
+  const FULL_THEN_CLOSED: HostedState[] = ['full', 'full', 'closed', 'closed', 'past', 'past'];
+  const TYPED_GRID: readonly (readonly HostedState[][])[] = [
+    [OPEN, OPEN, OPEN, OPEN, OPEN],
+    [CLOSES, CLOSES, CLOSES, CLOSES, CLOSES],
+    [OPEN, OPEN, FULL, OPEN, FULL],
+    [CLOSES, CLOSES, FULL_THEN_CLOSED, CLOSES, FULL_THEN_CLOSED],
+  ];
+  /** Main's rule (34a21f6e, hostedEvents.ts :433–:436), typed here as main held it. */
+  const stateOnMain = (e: HostedEvent, going: number, now: Date): HostedState => {
+    if (now.getTime() >= e.instant.getTime()) return 'past';
+    if (e.rsvpBy !== null && now.getTime() > e.rsvpBy.getTime()) return 'closed';
+    if (e.spots !== null && going >= e.spots) return 'full';
+    return 'open';
+  };
+  const GOING = [0, 1, 2, 1, 3];
+  const seen = new Set<HostedState>();
+  EVENTS_GRID.forEach(([what, e], i) => GUESTS_GRID.forEach(([who, guests], j) => {
+    const answers = NOWS.map((now) => hostedStateOf(e, guests, now));
+    assert.deepEqual(answers, TYPED_GRID[i][j], `${what}, ${who}`);
+    assert.deepEqual(answers, NOWS.map((now) => stateOnMain(e, GOING[j], now)), `${what}, ${who}: what main’s rule answers`);
+    // The clock first: wherever the clock is not open the state is the clock's; where it is open the state is full or open.
+    NOWS.forEach((now, k) => { const time: HostedTime = hostedTimeOf(e, now); assert.ok(time === 'open' ? answers[k] === 'full' || answers[k] === 'open' : answers[k] === time, `${what}, ${who}, instant ${k}`); });
+    for (const answer of answers) seen.add(answer);
+  }));
+  assert.deepEqual([...seen].sort(), ['closed', 'full', 'open', 'past'], 'the grid reaches each of the four');
+  assert.equal(EVENTS_GRID.length * GUESTS_GRID.length * NOWS.length, 120);
+
+  // BY CONTENT: the state asks the clock first and answers it unless it is open — its body's four lines, :432–:437; the clock is typed once, beside it, and reads its two alone.
+  const lines = linesOf(HOSTED);
+  assert.deepEqual(lines.slice(431, 437), [
+    'export function hostedStateOf(event: HostedEvent, guests: readonly HostedGuest[], now: Date): HostedState {',
+    '  const time = hostedTimeOf(event, now);',
+    "  if (time !== 'open') return time;",
+    "  if (event.spots !== null && goingOf(guests) >= event.spots) return 'full';",
+    "  return 'open';",
+    '}',
+  ]);
+  const hosted = code(HOSTED);
+  assert.equal(count(hosted, "export function hostedTimeOf(event: Pick<HostedEvent, 'instant' | 'rsvpBy'>, now: Date): HostedTime { if (now.getTime() >= event.instant.getTime()) return 'past'; if (event.rsvpBy !== null && now.getTime() > event.rsvpBy.getTime()) return 'closed'; return 'open'; }"), 1, 'the state’s first two tests, moved word for word');
+  assert.equal(count(hosted, 'now.getTime() >= event.instant.getTime()'), 1, 'the past test is typed once — the clock’s');
+  assert.equal(count(hosted, 'now.getTime() > event.rsvpBy.getTime()'), 1, 'and the closed test');
+  assert.equal(count(hosted, "export const HOSTED_TIMES = ['past', 'closed', 'open'] as const; export type HostedTime = (typeof HOSTED_TIMES)[number];"), 1);
+  assert.ok(lines[422].startsWith('export type HostedState = (typeof HOSTED_STATES)[number]; export const HOSTED_TIMES = '), ':423 — joined on the states’ own line');
+  assert.ok(lines[425].includes('export function hostedTimeOf('), ':426 — beside the state');
+  // It stays pure: stopRecord.ts alone, and no clock of its own.
+  assert.deepEqual(specsOf(hosted, HOSTED), ['./stopRecord']);
+  assert.doesNotMatch(hosted, /Date\.now|new Date\(\s*\)/);
+  assert.equal(lines.length, 602);
+});
+
+// ── T2 · WHAT IS HANDED ──────────────────────────────────────────────────────────────────────────────────────────
+
+test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead hands its five, each as set — the time to answer by a date and a clock of the row’s own zone, which is not UTC; after its time to answer by → closed; at and after its instant → null; a row that went → null; a skipped row → null; a row with no event → null; every handed row’s keys exactly the twenty-one and the four, in order; a handed event’s keys exactly the five; a Homebase row, a Business row and a row with no place that hold an event are on no page; the whole answer, as JSON, holds no address, no id, no instant of an event and nothing of a guest; a text that is no instant is thrown by name', async () => {
+  const { sheet, live } = await readAt(BEFORE_ALL);
+  const stop = stopOf(live);
+  // THE SHEET holds each event on its row — at the row's own instant, its time to answer by a date and a clock of the row's own zone: the made-up events are the sheet's, joined by its own rule.
+  assert.deepEqual(sheet.map((row) => [row.description, row.address.instant, row.host === null ? null : row.host.mode]), [
+    ['Flight', '2027-03-03T09:00:00.000Z', 'open'], ['Brunch', '2027-03-04T10:00:00.000Z', 'open'], ['Outing', '2027-03-04T13:00:00.000Z', 'rsvp'], ['Harbor Hostel', '2027-03-04T15:00:00.000Z', 'open'],
+    ['Reef Pass', '2027-03-05T08:00:00.000Z', 'idea'], ['Harbor Ferry', '2027-03-05T08:15:00.000Z', 'open'], ['Tide Walk', '2027-03-05T08:15:00.000Z', 'idea'], ['Sunrise Swim', SWIM_AT, 'rsvp'], ['Supper Club', SUPPER_AT, 'apply'],
+    ['Roof Yoga', '2027-03-07T07:00:00.000Z', 'open'], ['Shop Talk', '2027-03-07T11:00:00.000Z', 'open'], ['Drift Dive', '2027-03-07T14:00:00.000Z', 'open'], ['Night Market', '2027-03-07T20:00:00.000Z', null],
+  ]);
+  for (const event of EVENTS) assert.equal(sheet.filter((row) => row.host !== null && row.address.instant === event.occurrence_at.toISOString() && row.address.id === event.step_id).length, 1, `${event.id} rides one row, at its own instant`);
+  const swimRow = sheet.find((row) => row.description === 'Sunrise Swim') ?? assert.fail('the swim is on the sheet');
+  assert.deepEqual([swimRow.day, swimRow.time], ['2027-03-06', '06:30'], 'the swim’s own clock: 06:30 on FAR, which is 00:45Z');
+  assert.deepEqual(swimRow.host, { mode: 'rsvp', spots: 6, rsvpBy: SWIM_BY, rsvpByAt: { date: '2027-03-05', time: '00:45' }, invite: SWIM_INVITE }, 'the sheet says its time to answer by twice: the instant, and the date and clock of the row’s own zone');
+
+  // THE FIVE, each as set — every row the stop hands, by its TYPE, in the stop's order: its days' rows, then its cost rows.
+  assert.deepEqual(hostsOf(stop), [
+    ['Brunch', null], ['Outing', null], ['Tide Walk', idea(BLANK_INVITE)], ['Sunrise Swim', SWIM_HOST], ['Supper Club', SUPPER_HOST], ['Night Market', null],
+    ['Flight', open(FLIGHT_INVITE)], ['Harbor Hostel', open(STAY_INVITE)], ['Reef Pass', idea(PASS_INVITE)], ['Harbor Ferry', open(FERRY_INVITE)],
+  ]);
+  // The time to answer by is the ROW'S OWN CLOCK — Friday 00:45 on FAR — never UTC's Thursday 19:00, and never an instant.
+  assert.deepEqual(rowOf(stop, 'Sunrise Swim').host?.rsvpBy, { date: '2027-03-05', time: '00:45' });
+  assert.notDeepEqual(rowOf(stop, 'Sunrise Swim').host?.rsvpBy, { date: SWIM_BY.slice(0, 10), time: SWIM_BY.slice(11, 16) }, 'not UTC’s date and clock');
+  assert.equal(rowOf(stop, 'Sunrise Swim').host?.invite, SWIM_INVITE, 'the invite as held — its spaces and its line break');
+  // A row that WENT and a row that was SKIPPED hand none — though each holds an event, and the clock alone would still hand it: both instants are ahead.
+  for (const [kind, went] of [['Brunch', WENT_WORD], ['Outing', SKIPPED_WORD]] as const) {
+    const onSheet = sheet.find((row) => row.description === kind) ?? assert.fail(`${kind} is on the sheet`);
+    assert.ok(onSheet.host !== null, `${kind} holds an event on the sheet`);
+    const at = instantOf(onSheet.address.instant) ?? assert.fail('an instant');
+    assert.equal(hostedTimeOf({ instant: at, rsvpBy: null }, new Date(BEFORE_ALL)), 'open', `${kind}’s instant is ahead`);
+    assert.deepEqual([rowOf(stop, kind).went, rowOf(stop, kind).host], [went, null], `${kind} holds a record: its event is not handed`);
+  }
+  // A row with no event hands none; a planned one hands its own.
+  assert.deepEqual([rowOf(stop, 'Night Market').went, rowOf(stop, 'Night Market').host], [PLANNED_WORD, null]);
+  assert.equal(rowOf(stop, 'Sunrise Swim').went, PLANNED_WORD);
+
+  // AFTER ITS TIME TO ANSWER BY → closed: at that instant it is open still; one millisecond on, closed — and nothing else of it changes.
+  const atBy = stopOf((await readAt(SWIM_BY)).live);
+  assert.deepEqual(rowOf(atBy, 'Sunrise Swim').host, SWIM_HOST, 'at its time to answer by: not closed yet');
+  const closed = stopOf((await readAt(SWIM_CLOSED)).live);
+  assert.deepEqual(rowOf(closed, 'Sunrise Swim').host, { ...SWIM_HOST, closed: true }, 'after it: closed — its date and its clock still said');
+  assert.deepEqual(rowOf(closed, 'Supper Club').host, SUPPER_HOST, 'another row’s time to answer by is its own: open still');
+  // …and the stay, whose instant has gone by, hands none; the rows of the next day hand theirs.
+  assert.deepEqual(hostsOf(closed), [
+    ['Brunch', null], ['Outing', null], ['Tide Walk', idea(BLANK_INVITE)], ['Sunrise Swim', { ...SWIM_HOST, closed: true }], ['Supper Club', SUPPER_HOST], ['Night Market', null],
+    ['Flight', null], ['Harbor Hostel', null], ['Reef Pass', idea(PASS_INVITE)], ['Harbor Ferry', open(FERRY_INVITE)],
+  ]);
+
+  // AT AND AFTER ITS INSTANT → null: one millisecond before it the event is handed; at it, and after it, it is not — the row stays on its page.
+  const justBefore = stopOf((await readAt(plusMs(SWIM_AT, -1))).live);
+  assert.deepEqual(rowOf(justBefore, 'Sunrise Swim').host, { ...SWIM_HOST, closed: true });
+  const atIt = stopOf((await readAt(SWIM_AT)).live);
+  assert.deepEqual([rowOf(atIt, 'Sunrise Swim').went, rowOf(atIt, 'Sunrise Swim').host], [PLANNED_WORD, null], 'at its instant: past, by the clock — the sheet still calls the row planned');
+  const afterIt = stopOf((await readAt(plusMs(SWIM_AT, 1))).live);
+  assert.deepEqual([rowOf(afterIt, 'Sunrise Swim').went, rowOf(afterIt, 'Sunrise Swim').host], [NOT_RECORDED_WORDS, null], 'after it: null — a row with no record whose instant has gone by');
+  assert.deepEqual(rowOf(afterIt, 'Supper Club').host, SUPPER_HOST, 'the supper is still ahead');
+  // The supper's own boundaries, on UTC: closed after noon, gone at 19:00 — and from there nothing of the stop is ahead.
+  assert.deepEqual(rowOf(stopOf((await readAt(SUPPER_BY)).live), 'Supper Club').host, SUPPER_HOST);
+  assert.deepEqual(rowOf(stopOf((await readAt(plusMs(SUPPER_BY, 1))).live), 'Supper Club').host, { ...SUPPER_HOST, closed: true });
+  const none = await readAt(NONE_AHEAD);
+  assert.deepEqual(hostsOf(stopOf(none.live)).filter(([, host]) => host !== null), [], 'at the last hosted instant no row hands an event');
+  assert.equal(none.sheet.filter((row) => row.host !== null).length, 12, 'though the sheet still holds all twelve');
+
+  // EVERY HANDED ROW'S KEYS: exactly the twenty-one and the four, in order — found by walking the whole answer as JSON, wherever a row sits.
+  for (const answer of [live, (await readAt(SWIM_CLOSED)).live, none.live]) {
+    const wire: unknown = JSON.parse(JSON.stringify(answer));
+    assert.deepEqual(wire, answer, 'the answer is wire-shaped: it comes back from JSON as it went');
+    const handed = handedIn(wire);
+    assert.equal(handed.length, 10, 'ten rows — six on their days, four cost rows — and each handed once');
+    for (const row of handed) {
+      assert.deepEqual(Object.keys(row), [...TWENTY_ONE, ...FOUR_SAID], `${String(row.kind)}: the twenty-one and the four, in order`);
+      const host = row.host;
+      if (host !== null) {
+        assert.ok(typeof host === 'object', 'an event is a plain object');
+        assert.deepEqual(Object.keys(host as object), FIVE, `${String(row.kind)}: an event’s keys are exactly the five`);
+        const by = (host as { rsvpBy: unknown }).rsvpBy;
+        if (by !== null) assert.deepEqual(Object.keys(by as object), ['date', 'time'], 'a time to answer by is a date and a clock');
+      }
+    }
+  }
+  assert.deepEqual([...LIVE_STOP_FACTS], TWENTY_ONE);
+  assert.deepEqual([...LIVE_STOP_SAID], FOUR_SAID);
+
+  // ON NO PAGE: a Homebase row, a row of the shop's book and a row with no place each hold an event on the sheet — and nothing of them leaves the reader.
+  const json = JSON.stringify(live);
+  for (const [kind, invite] of [['Roof Yoga', 'Yoga on the roof (made up)'], ['Shop Talk', 'Talk shop (made up)'], ['Drift Dive', 'A dive with no place (made up)']] as const) {
+    const onSheet = sheet.find((row) => row.description === kind) ?? assert.fail(`${kind} is on the sheet`);
+    assert.equal(onSheet.host?.invite, invite, `${kind} holds its event on the sheet`);
+    assert.equal(livePasses(onSheet), false, `${kind} fails the list`);
+    assert.equal(rowsOf(stop).filter((row) => row.kind === kind).length, 0, `${kind} is no row of the stop`);
+    assert.ok(!json.includes(kind) && !json.includes(invite), `${kind}: neither its name nor its invite is in the answer`);
+  }
+  assert.deepEqual([live.stops.length, live.unplaced, live.refused.length], [1, 0, 0], 'one stop; a row that fails is not counted either');
+
+  // THE WHOLE ANSWER, AS JSON: no address, no id, no instant of an event, nothing of a guest.
+  for (const answer of [live, (await readAt(SWIM_CLOSED)).live]) {
+    const text = JSON.stringify(answer);
+    assert.ok(text.includes(JSON.stringify(SWIM_INVITE).slice(1, -1)), 'the answer holds the swim’s event');
+    for (const event of EVENTS) {
+      assert.ok(!text.includes(event.id), `no id: ${event.id}`);
+      assert.ok(!text.includes(event.step_id), `no address: ${event.step_id}`);
+      assert.ok(!text.includes(event.occurrence_at.toISOString()), `no instant: ${event.id}’s own`);
+      if (event.rsvp_by !== null) assert.ok(!text.includes(event.rsvp_by.toISOString()), `no instant: ${event.id}’s time to answer by`);
+    }
+    assert.deepEqual(text.match(/\d{4}-\d{2}-\d{2}T[0-9:.]+Z/g), [answer.readAt], 'the one instant the answer holds is the read’s own');
+    const everyKey = keysIn(JSON.parse(text));
+    assert.deepEqual([everyKey.filter((key) => key === 'host').length, everyKey.filter((key) => key === 'invite').length, everyKey.filter((key) => key === 'closed').length], answer === live ? [10, 7, 7] : [10, 5, 5], 'an event is said once, on its own row, and nowhere else in the answer');
+    const keys = new Set(everyKey);
+    for (const key of ['address', 'instant', 'occurrence_at', 'rsvpByAt', 'rsvp_by', 'guests', 'guest', 'going', 'applied', 'count', 'userId', 'status', 'note']) assert.ok(!keys.has(key), `no key ${key}`);
+    assert.doesNotMatch(text, /guest|routine_line|"id":"(?!port-lark-2027-03")/i, 'nothing of a guest; the one id is the stop’s');
+  }
+
+  // A TEXT THAT IS NO INSTANT IS THROWN BY NAME — never read as open. Hand-made sheets: the swim's row with its event's time to answer by, then its own instant, broken.
+  const broken = (change: (row: LedgerSheetRow) => LedgerSheetRow): LedgerSheetRow[] => sheet.map((row) => (row.description === 'Sunrise Swim' ? change(row) : row));
+  const at = { today: utcDay(new Date(BEFORE_ALL)), readAt: BEFORE_ALL };
+  assert.throws(() => liveStopsOf(broken((row) => (row.host === null ? row : { ...row, host: { ...row.host, rsvpBy: 'soon' } })), TYPED, at), (thrown: unknown) => thrown instanceof LiveStopsError && thrown.message === 'liveStopsOf: a hosted row\'s time to answer by "soon" is no instant — an event is not read against it');
+  assert.throws(() => liveStopsOf(broken((row) => ({ ...row, address: { ...row.address, instant: '2027-03-06' } })), TYPED, at), (thrown: unknown) => thrown instanceof LiveStopsError && thrown.message === 'liveStopsOf: a hosted row\'s own instant "2027-03-06" is no instant — an event is not read against it');
+  // …and a row that hosts nothing is never read against the clock: the same broken instant on the market's row throws nothing.
+  assert.equal(liveStopsOf(sheet.map((row) => (row.description === 'Night Market' ? { ...row, address: { ...row.address, instant: '2027-03-07' } } : row)), TYPED, at).stops.length, 1);
+});
+
+// ── T3 · THE JOINS ───────────────────────────────────────────────────────────────────────────────────────────────
+
+test('T3 THE JOINS (RUN liveJoinsOf): each day of the stop in order, then the journal’s own order within a day — by the clock, a cost row before a day row on one clock; a cost row on its one day — the stay on the day it starts, the pass on the day it starts, the flight in, which lands before the first day, on none; none → an empty list; pure, and asked by the page alone', async () => {
+  const stop = stopOf((await readAt(BEFORE_ALL)).live);
+  const joins = liveJoinsOf(stop);
+  assert.deepEqual(joins.map(({ day, item }) => [day.date, item.clock, item.row.kind, item.cost === null ? null : item.cost.role]), [
+    ['2027-03-04', '15:00', 'Harbor Hostel', 'stay'],
+    ['2027-03-05', '08:00', 'Reef Pass', 'other'],
+    ['2027-03-05', '08:15', 'Harbor Ferry', 'ground'],
+    ['2027-03-05', '08:15', 'Tide Walk', null],
+    ['2027-03-06', '06:30', 'Sunrise Swim', null],
+    ['2027-03-06', '19:00', 'Supper Club', null],
+  ]);
+  // THE JOURNAL'S OWN ORDER: every item of every day as liveDayItemsOf gives it, those whose row hands an event kept — and nothing worked out again.
+  const journal = stop.days.flatMap((day) => liveDayItemsOf(stop, day).map((item) => ({ day, item })));
+  assert.deepEqual(journal.map(({ day, item }) => [day.date, item.row.kind]), [
+    ['2027-03-04', 'Brunch'], ['2027-03-04', 'Outing'], ['2027-03-04', 'Harbor Hostel'], ['2027-03-05', 'Reef Pass'], ['2027-03-05', 'Harbor Ferry'], ['2027-03-05', 'Tide Walk'],
+    ['2027-03-06', 'Sunrise Swim'], ['2027-03-06', 'Supper Club'], ['2027-03-07', 'Night Market'],
+  ], 'the days’ items, as the journal draws them');
+  assert.deepEqual(joins, journal.filter(({ item }) => item.row.host !== null));
+  for (const join of joins) {
+    assert.ok(stop.days.includes(join.day), 'a join’s day is the stop’s own day');
+    assert.ok(join.item.row.host !== null);
+    assert.deepEqual(Object.keys(join), ['day', 'item']);
+  }
+  // A COST ROW ON ITS ONE DAY: the stay holds nine nights and the pass three days — each is one entry, on the day it starts. The flight in lands the day before the first night: it is an item of no day, so it is no join, though the reader hands its event.
+  assert.deepEqual([stop.nights, stop.days.length, stop.days[0].date], [9, 9, '2027-03-04']);
+  assert.deepEqual(stop.costs.map((cost) => [cost.role, cost.row.kind, cost.row.day, cost.row.endDay, cost.row.covers === null ? null : cost.row.covers.days, cost.row.host !== null]), [
+    ['flight', 'Flight', '2027-03-03', '2027-03-03', 9, true], ['stay', 'Harbor Hostel', '2027-03-04', '2027-03-04', 9, true], ['other', 'Reef Pass', '2027-03-05', '2027-03-05', 3, true], ['ground', 'Harbor Ferry', '2027-03-05', '2027-03-05', null, true],
+  ]);
+  for (const kind of ['Harbor Hostel', 'Reef Pass', 'Harbor Ferry']) assert.equal(joins.filter((join) => join.item.row.kind === kind).length, 1, `${kind}: one entry`);
+  assert.equal(joins.filter((join) => join.item.row.kind === 'Flight').length, 0, 'the flight in is on no day of the stop');
+
+  // NONE → an empty list: a stop with no hosted event at all; the fixture's own trip; and this stop once nothing is ahead.
+  assert.deepEqual(liveJoinsOf(stopOf((await readAt(BEFORE_ALL, [])).live)), []);
+  assert.deepEqual(liveJoinsOf(stopOf((await readAt(BEFORE_ALL, [], TRIP)).live)), []);
+  assert.deepEqual(liveJoinsOf(stopOf((await readAt(NONE_AHEAD)).live)), []);
+  // …and as the clock goes by, the joins go with it — never the rows: at the swim's closing instant, the stay's entry is gone.
+  assert.deepEqual(liveJoinsOf(stopOf((await readAt(SWIM_CLOSED)).live)).map(({ day, item }) => [day.date, item.row.kind, item.row.host?.closed]), [
+    ['2027-03-05', 'Reef Pass', false], ['2027-03-05', 'Harbor Ferry', false], ['2027-03-05', 'Tide Walk', false], ['2027-03-06', 'Sunrise Swim', true], ['2027-03-06', 'Supper Club', false],
+  ]);
+  assert.deepEqual(liveJoinsOf(stopOf((await readAt(SWIM_AT)).live)).map(({ item }) => item.row.kind), ['Supper Club']);
+
+  // PURE: asked twice it answers the same, and the stop is as it was; it reads the stop's days and its costs alone.
+  const before = JSON.stringify(stop);
+  assert.deepEqual(liveJoinsOf(stop), joins);
+  assert.equal(JSON.stringify(stop), before);
+  assert.deepEqual(liveJoinsOf({ days: stop.days, costs: stop.costs }), joins);
+  assert.deepEqual(liveJoinsOf({ days: [], costs: stop.costs }), [], 'no day, no join');
+});
+
+// ── T4 · THE WORDS ───────────────────────────────────────────────────────────────────────────────────────────────
+
+test('T4 THE WORDS (RUN liveJoinItemOf): each mode’s chip and line; the invite as typed, its spaces kept, and no line for an empty or a white-space one; spots; answer by in words; closed; cost only above 0; the name a vendor’s, else the label; when with a clock and with none; kind, name and clock the journal’s own words; an item with no event thrown; the leaf imports no prisma, nothing of next and no react', async () => {
+  const stop = stopOf((await readAt(BEFORE_ALL)).live);
+  const joins = liveJoinsOf(stop);
+  // THE SIX ENTRIES of the made-up stop, each typed whole.
+  assert.deepEqual(joins.map(({ day, item }) => liveJoinItemOf(day, item)), [
+    { date: '2027-03-04', kind: 'Harbor Hostel', name: 'Harbor Hostel', when: 'Thu Mar 4 · 3pm', mode: 'Open', lines: [{ key: 'invite', label: 'The invite', text: STAY_INVITE }, { key: 'mode', label: 'Who can come', text: 'Anyone can come' }, { key: 'cost', label: 'Cost', text: 'About $360.00 each' }] },
+    { date: '2027-03-05', kind: 'Reef Pass', name: 'three days of the reef', when: 'Fri Mar 5 · 8am', mode: 'Idea', lines: [{ key: 'invite', label: 'The invite', text: PASS_INVITE }, { key: 'mode', label: 'Who can come', text: 'Just an idea so far. Would you come?' }, { key: 'cost', label: 'Cost', text: 'About $60.00 each' }] },
+    { date: '2027-03-05', kind: 'Harbor Ferry', name: 'Harbor Ferry', when: 'Fri Mar 5 · 8:15am', mode: 'Open', lines: [{ key: 'invite', label: 'The invite', text: FERRY_INVITE }, { key: 'mode', label: 'Who can come', text: 'Anyone can come' }, { key: 'cost', label: 'Cost', text: 'About $12.00 each' }] },
+    { date: '2027-03-05', kind: 'Tide Walk', name: 'Tide Walk', when: 'Fri Mar 5 · 8:15am', mode: 'Idea', lines: [{ key: 'mode', label: 'Who can come', text: 'Just an idea so far. Would you come?' }] },
+    { date: '2027-03-06', kind: 'Sunrise Swim', name: 'Sunrise Swim', when: 'Sat Mar 6 · 6:30am', mode: 'RSVP', lines: [{ key: 'invite', label: 'The invite', text: SWIM_INVITE }, { key: 'mode', label: 'Who can come', text: 'Anyone, but I need a count' }, { key: 'spots', label: 'Spots', text: '6' }, { key: 'rsvpBy', label: 'Answer by', text: 'Fri Mar 5 · 12:45am' }, { key: 'cost', label: 'Cost', text: 'About $18.00 each' }] },
+    { date: '2027-03-06', kind: 'Supper Club', name: 'Tin Roof Bar', when: 'Sat Mar 6 · 7pm', mode: 'Apply', lines: [{ key: 'mode', label: 'Who can come', text: 'Ask to come. I answer each one.' }, { key: 'spots', label: 'Spots', text: '4' }, { key: 'rsvpBy', label: 'Answer by', text: 'Sat Mar 6 · 12pm' }] },
+  ]);
+
+  // A hand-made item: the swim's own, with its event and its row changed one thing at a time.
+  const swim = joins.find((join) => join.item.row.kind === 'Sunrise Swim') ?? assert.fail('the swim is a join');
+  const day = swim.day;
+  const made = (host: Partial<LiveStopHost>, row: Partial<LiveStopRow> = {}, over: Partial<LiveDayItem> = {}): LiveDayItem => ({ ...swim.item, ...over, row: { ...swim.item.row, ...row, host: { ...SWIM_HOST, ...host } } });
+  const said = (host: Partial<LiveStopHost>, row: Partial<LiveStopRow> = {}, over: Partial<LiveDayItem> = {}): LiveJoinItem => liveJoinItemOf(day, made(host, row, over));
+  const lineOf = (entry: LiveJoinItem, key: string): string | null => { const found = entry.lines.filter((line) => line.key === key); assert.ok(found.length <= 1, `at most one ${key} line`); return found.length === 0 ? null : found[0].text; };
+
+  // EACH MODE'S CHIP AND LINE.
+  assert.deepEqual(HOST_MODES.map((mode) => { const entry = said({ mode }); return [mode, entry.mode, lineOf(entry, 'mode')]; }), [
+    ['idea', 'Idea', 'Just an idea so far. Would you come?'],
+    ['open', 'Open', 'Anyone can come'],
+    ['rsvp', 'RSVP', 'Anyone, but I need a count'],
+    ['apply', 'Apply', 'Ask to come. I answer each one.'],
+  ]);
+  for (const mode of HOST_MODES) assert.deepEqual([said({ mode }).mode, lineOf(said({ mode }), 'mode')], [HOST_WORDS[mode], LIVE_JOIN_MODE_WORDS[mode]], 'the chip is the hosting rules’ own word; the line is the leaf’s');
+  // THE INVITE as typed — nothing trimmed, cut or joined; no line for none, an empty one, or white space alone.
+  assert.equal(lineOf(said({ invite: SWIM_INVITE }), 'invite'), '  Bring a towel.\n  We meet at the old slip.  ');
+  assert.equal(lineOf(said({ invite: ' x ' }), 'invite'), ' x ', 'one letter between two spaces: all three kept');
+  for (const invite of [null, '', ' ', BLANK_INVITE, '\n\t \n']) assert.equal(lineOf(said({ invite }), 'invite'), null, `no line for ${JSON.stringify(invite)}`);
+  // SPOTS: the number; no line with none.
+  assert.deepEqual([lineOf(said({ spots: 6 }), 'spots'), lineOf(said({ spots: 1 }), 'spots'), lineOf(said({ spots: 120 }), 'spots'), lineOf(said({ spots: null }), 'spots')], ['6', '1', '120', null]);
+  // ANSWER BY, in words: its date's label, the page's JOIN, its clock; no line with none. A clock that is no clock is refused by name — never drawn as it is.
+  assert.deepEqual([{ date: '2027-03-05', time: '00:45' }, { date: '2027-03-06', time: '12:00' }, { date: '2027-03-10', time: '18:30' }, { date: '2027-03-12', time: '00:00' }].map((rsvpBy) => lineOf(said({ rsvpBy }), 'rsvpBy')), ['Fri Mar 5 · 12:45am', 'Sat Mar 6 · 12pm', 'Wed Mar 10 · 6:30pm', 'Fri Mar 12 · 12am']);
+  assert.equal(lineOf(said({ rsvpBy: null }), 'rsvpBy'), null);
+  assert.throws(() => said({ rsvpBy: { date: '2027-03-05', time: '6pm' } }), (thrown: unknown) => thrown instanceof LiveStopWordsError && thrown.message === 'liveClockWords: "6pm" is not a clock (HH:MM)');
+  // CLOSED: the state's own words, in the answer-by line's place — its date no longer said.
+  assert.equal(lineOf(said({ closed: true }), 'rsvpBy'), 'RSVPs are closed');
+  assert.equal(lineOf(said({ closed: true }), 'rsvpBy'), STATE_WORDS.closed);
+  assert.deepEqual(said({ closed: true }).lines.map((line) => [line.key, line.label]), [['invite', 'The invite'], ['mode', 'Who can come'], ['spots', 'Spots'], ['rsvpBy', 'Answer by'], ['cost', 'Cost']], 'closed keeps its label and its place');
+  // COST only above 0: the row's budget through the one money formatter; no line when it is null, 0 or below.
+  assert.deepEqual([1800, 123456, 1, 0, -500, null].map((budgetCents) => lineOf(said({}, { budgetCents }), 'cost')), ['About $18.00 each', 'About $1,234.56 each', 'About $0.01 each', null, null, null]);
+  assert.equal(liveJoinCostWords(2500), 'About $25.00 each');
+  // THE NAME: a vendor's, else the row's label — its ITEMS, else its TYPE.
+  assert.deepEqual([said({}, { vendor: 'Tin Roof Bar', items: 'a long table' }).name, said({}, { vendor: null, items: 'a long table' }).name, said({}, { vendor: null, items: null }).name], ['Tin Roof Bar', 'a long table', 'Sunrise Swim']);
+  assert.equal(said({}, { vendor: 'Tin Roof Bar' }).kind, 'Sunrise Swim', 'the TYPE is the row’s, whatever its name');
+  // WHEN: the day's label, JOIN and the item's clock; the label alone when the item has no clock.
+  assert.deepEqual([said({}).when, said({}, { start: '19:00' }).when, said({}, { start: null }).when, liveJoinItemOf({ date: '2027-03-12' }, made({})).when], ['Sat Mar 6 · 6:30am', 'Sat Mar 6 · 7pm', 'Sat Mar 6', 'Fri Mar 12 · 6:30am']);
+  assert.equal(said({}).date, '2027-03-06');
+  // …THE JOURNAL'S OWN WORDS for the same item, never worked out again: a flight's cost item says its landing clock there, so it says it here; a start that is a word prints as it is.
+  const flight = stop.costs.find((cost) => cost.role === 'flight') ?? assert.fail('the flight in');
+  const items: LiveDayItem[] = [...joins.map((join) => join.item), { row: flight.row, cost: flight, clock: flight.row.end }, made({}, { start: 'all day' }), made({}, { start: null })];
+  for (const item of items) {
+    const words = liveWordItemOf(item);
+    const entry = liveJoinItemOf(day, item);
+    assert.deepEqual([entry.kind, entry.name, entry.when], [words.kind, words.name, words.when === null ? 'Sat Mar 6' : `Sat Mar 6 · ${words.when}`], `${item.row.kind}: the journal’s own words`);
+  }
+  assert.deepEqual([liveJoinItemOf(day, items[6]).when, liveJoinItemOf(day, items[7]).when], ['Sat Mar 6 · 1pm', 'Sat Mar 6 · all day']);
+  // THE LINES, in the leaf's one order, each under its own label — whatever an entry holds.
+  assert.deepEqual([...LIVE_JOIN_LINE_KEYS], ['invite', 'mode', 'spots', 'rsvpBy', 'cost']);
+  assert.deepEqual(LIVE_JOIN_LABELS, { invite: 'The invite', mode: 'Who can come', spots: 'Spots', rsvpBy: 'Answer by', cost: 'Cost' });
+  for (const entry of [said({}), said({ invite: null, spots: null, rsvpBy: null }, { budgetCents: null }), said({ closed: true }, { budgetCents: 0 })]) {
+    const keys = entry.lines.map((line) => line.key);
+    assert.deepEqual(keys, LIVE_JOIN_LINE_KEYS.filter((key) => keys.includes(key)), 'in order');
+    for (const line of entry.lines) assert.equal(line.label, LIVE_JOIN_LABELS[line.key]);
+    assert.deepEqual(Object.keys(entry), ['date', 'kind', 'name', 'when', 'mode', 'lines']);
+  }
+  assert.deepEqual(said({ invite: null, spots: null, rsvpBy: null }, { budgetCents: null }).lines, [{ key: 'mode', label: 'Who can come', text: 'Anyone, but I need a count' }], 'who can come is always said');
+
+  // AN ITEM WITH NO EVENT is no entry: thrown by name.
+  const market = stop.days.flatMap((d) => liveDayItemsOf(stop, d).map((item) => ({ d, item }))).find(({ item }) => item.row.kind === 'Night Market') ?? assert.fail('the market is an item');
+  assert.equal(market.item.row.host, null);
+  assert.throws(() => liveJoinItemOf(market.d, market.item), (thrown: unknown) => thrown instanceof LiveJoinWordsError && thrown.name === 'LiveJoinWordsError' && thrown.message === 'liveJoinItemOf: the Night Market on 2027-03-07 hands no hosted event — only an item whose row hands one is an entry');
+
+  // THE LEAF: its six imports — no prisma, nothing of next, no react — and no clock; its words typed once, and none of them holds a long dash.
+  const leaf = code(LEAF);
+  assert.deepEqual(specsOf(leaf, LEAF), ['./liveStops', './liveStopWords', './tripPostWords', './tripPostPageWords', './books/functionalCurrency', './operations/hostedEvents']);
+  for (const spec of specsOf(leaf, LEAF)) assert.doesNotMatch(spec, /prisma|^next\b|^react\b|^@prisma/, spec);
+  assert.ok(leaf.includes("import type { LiveDayItem, LiveStopDay } from './liveStops';"), 'of the reader it takes two types and no code');
+  assert.doesNotMatch(leaf, /new Date|Date\.now|process\.env|\bfetch\s*\(|\bcatch\b/);
+  for (const words of ["'The invite'", "'Who can come'", "'Spots'", "'Answer by'", "'Cost'", "'Just an idea so far. Would you come?'", "'Anyone can come'", "'Anyone, but I need a count'", "'Ask to come. I answer each one.'", '`About ${functionalMoneyWords(cents)} each`']) assert.equal(count(leaf, words), 1, `${words} is typed once`);
+  for (const words of [...Object.values(LIVE_JOIN_LABELS), ...Object.values(LIVE_JOIN_MODE_WORDS), liveJoinCostWords(1800), ...Object.values(liveSectionWords('join', stop))]) assert.ok(!words.includes('—'), `${words}: no long dash`);
+});
+
+// ── T5 · THE PAGE ────────────────────────────────────────────────────────────────────────────────────────────────
+
+test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as blogLive01.test.ts runs it): with hosted rows ahead — five tabs, `Join me` first; the section first, numbered 01; one entry per hosted item, in order; each name a link that carries data-live-pick and its date; each line under its label; the journal’s own markup and classes. With none — the markup is main’s for the same stop, by a hash typed from main', async () => {
+  const live = (await readAt(BEFORE_ALL)).live;
+  const stop = stopOf(live);
+  const html = markupOf(live);
+  const page = readPage(html);
+  // FIVE TABS, `Join me` first — each opens its own section, in the page's order.
+  assert.deepEqual(tabsOf(page), [['#live-join', 'Join me'], ['#live-routine', 'Daily routine'], ['#live-picks', 'My picks'], ['#live-costs', 'Costs'], ['#live-journal', 'Daily journal']]);
+  const sections = sectionsOf(page);
+  assert.deepEqual(sections.map((s) => s.attrs.id), ['live-join', 'live-routine', 'live-picks', 'live-costs', 'live-journal'], 'a section a tab, in the tabs’ order');
+  assert.deepEqual(sections.map((s) => textOf(only(under(s, (e) => e.attrs.class === 'ts-post-section__eyebrow'), 'eyebrow')).slice(0, 2)), ['01', '02', '03', '04', '05'], 'numbered by its place');
+  assert.deepEqual([...LIVE_SECTION_KEYS], ['join', 'routine', 'picks', 'costs', 'journal']);
+  assert.deepEqual(LIVE_SECTION_IDS, { join: 'live-join', routine: 'live-routine', picks: 'live-picks', costs: 'live-costs', journal: 'live-journal' });
+  // THE SECTION, FIRST, numbered 01: its head by the one section component, its four words the words leaf's.
+  const join = sections[0];
+  assert.deepEqual(join.attrs, { id: 'live-join', 'aria-label': 'Join me', class: 'ts-post-section ts-post-section--first', 'data-trip-post-section': 'join' });
+  assert.deepEqual(sections.slice(1).map((s) => s.attrs.class), ['ts-post-section', 'ts-post-section', 'ts-post-section', 'ts-post-section'], 'the first section alone is the first');
+  assert.deepEqual(liveSectionWords('join', stop), { tab: 'Join me', eyebrow: 'Come along', title: 'Join me.', intro: 'Things on my plan here that you can come to.' });
+  // ONE ENTRY PER HOSTED ITEM, in order — the whole section, tag by tag: nothing in it but its head and its list.
+  const entries = liveJoinsOf(stop).map(({ day, item }) => liveJoinItemOf(day, item));
+  assert.equal(entries.length, 6);
+  assert.deepEqual(drawnOf(join), ['section', join.attrs, [
+    ['p', { class: 'ts-post-section__eyebrow' }, ['01 / Come along']],
+    ['h2', { class: 'ts-post-section__title' }, ['Join me.']],
+    ['p', { class: 'ts-post-section__intro' }, ['Things on my plan here that you can come to.']],
+    ['ol', { class: 'ts-live-words', 'data-live-joins': 'true' }, entries.map(entryOf)],
+  ]]);
+  // …and typed, as the page reads: each entry's day, its TYPE, its name's link, when it is, its mode, and each line under its label.
+  const list = only(under(join, (e) => e.attrs['data-live-joins'] !== undefined), 'list of joins');
+  assert.deepEqual(elements(list).map((li) => {
+    const head = only(under(li, (e) => e.attrs.class === 'ts-live-words__head'), 'head');
+    const name = only(under(head, (e) => e.tag === 'a'), 'name link');
+    return [li.attrs['data-live-join'], elements(head).map((e) => `${e.tag}.${e.attrs.class}`).join(' '), elements(head).map(textOf), name.attrs, under(li, (e) => e.attrs['data-live-join-line'] !== undefined).map((line) => [line.attrs['data-live-join-line'], ...elements(line).map((p) => `${p.attrs.class}=${textOf(p)}`)])];
+  }), [
+    ['2027-03-04', 'span.ts-post-chip__kind a.ts-live-words__name span.ts-live-words__when span.ts-live-words__state', ['Harbor Hostel', 'Harbor Hostel', 'Thu Mar 4 · 3pm', 'Open'], { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': '2027-03-04' }, [['invite', 'ts-live-words__label=The invite', `ts-live-words__text=${STAY_INVITE}`], ['mode', 'ts-live-words__label=Who can come', 'ts-live-words__text=Anyone can come'], ['cost', 'ts-live-words__label=Cost', 'ts-live-words__text=About $360.00 each']]],
+    ['2027-03-05', 'span.ts-post-chip__kind a.ts-live-words__name span.ts-live-words__when span.ts-live-words__state', ['Reef Pass', 'three days of the reef', 'Fri Mar 5 · 8am', 'Idea'], { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': '2027-03-05' }, [['invite', 'ts-live-words__label=The invite', `ts-live-words__text=${PASS_INVITE}`], ['mode', 'ts-live-words__label=Who can come', 'ts-live-words__text=Just an idea so far. Would you come?'], ['cost', 'ts-live-words__label=Cost', 'ts-live-words__text=About $60.00 each']]],
+    ['2027-03-05', 'span.ts-post-chip__kind a.ts-live-words__name span.ts-live-words__when span.ts-live-words__state', ['Harbor Ferry', 'Harbor Ferry', 'Fri Mar 5 · 8:15am', 'Open'], { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': '2027-03-05' }, [['invite', 'ts-live-words__label=The invite', `ts-live-words__text=${FERRY_INVITE}`], ['mode', 'ts-live-words__label=Who can come', 'ts-live-words__text=Anyone can come'], ['cost', 'ts-live-words__label=Cost', 'ts-live-words__text=About $12.00 each']]],
+    ['2027-03-05', 'span.ts-post-chip__kind a.ts-live-words__name span.ts-live-words__when span.ts-live-words__state', ['Tide Walk', 'Tide Walk', 'Fri Mar 5 · 8:15am', 'Idea'], { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': '2027-03-05' }, [['mode', 'ts-live-words__label=Who can come', 'ts-live-words__text=Just an idea so far. Would you come?']]],
+    ['2027-03-06', 'span.ts-post-chip__kind a.ts-live-words__name span.ts-live-words__when span.ts-live-words__state', ['Sunrise Swim', 'Sunrise Swim', 'Sat Mar 6 · 6:30am', 'RSVP'], { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': '2027-03-06' }, [['invite', 'ts-live-words__label=The invite', `ts-live-words__text=${SWIM_INVITE}`], ['mode', 'ts-live-words__label=Who can come', 'ts-live-words__text=Anyone, but I need a count'], ['spots', 'ts-live-words__label=Spots', 'ts-live-words__text=6'], ['rsvpBy', 'ts-live-words__label=Answer by', 'ts-live-words__text=Fri Mar 5 · 12:45am'], ['cost', 'ts-live-words__label=Cost', 'ts-live-words__text=About $18.00 each']]],
+    ['2027-03-06', 'span.ts-post-chip__kind a.ts-live-words__name span.ts-live-words__when span.ts-live-words__state', ['Supper Club', 'Tin Roof Bar', 'Sat Mar 6 · 7pm', 'Apply'], { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': '2027-03-06' }, [['mode', 'ts-live-words__label=Who can come', 'ts-live-words__text=Ask to come. I answer each one.'], ['spots', 'ts-live-words__label=Spots', 'ts-live-words__text=4'], ['rsvpBy', 'ts-live-words__label=Answer by', 'ts-live-words__text=Sat Mar 6 · 12pm']]],
+  ]);
+  // The invite is TEXT, as typed: its spaces and its line break are in the markup, and what a page must escape is escaped — never markup.
+  assert.equal(count(html, '<p class="ts-live-words__text">  Bring a towel.\n  We meet at the old slip.  </p>'), 1);
+  assert.equal(count(html, '<p class="ts-live-words__text">Ride over with me &lt;made up&gt; &amp; &quot;quoted&quot;</p>'), 1);
+  // Each name's link opens the journal's section and carries its day — a day the journal holds — as a pick's link does.
+  const journalDays = under(sections[4], (e) => e.attrs['data-live-day'] !== undefined).map((e) => e.attrs['data-live-day']);
+  for (const link of under(join, (e) => e.tag === 'a')) {
+    assert.equal(link.attrs.href, `#${sections[4].attrs.id}`);
+    assert.ok(journalDays.includes(link.attrs['data-live-pick']), `${link.attrs['data-live-pick']} is a day of the journal`);
+  }
+  assert.equal(under(join, (e) => e.tag === 'a').length, 6);
+  assert.deepEqual(under(page, (e) => e.attrs['data-live-joins'] !== undefined || e.attrs['data-live-join'] !== undefined || e.attrs['data-live-join-line'] !== undefined).filter((e) => !under(join, () => true).includes(e)), [], 'no join is drawn outside its section');
+  // Nothing of a guest, no id, no address and no instant of an event is on the page.
+  for (const event of EVENTS) for (const hidden of [event.id, event.step_id, event.occurrence_at.toISOString(), ...(event.rsvp_by === null ? [] : [event.rsvp_by.toISOString()])]) assert.ok(!html.includes(hidden), `${hidden} is not on the page`);
+  assert.doesNotMatch(html, /guest/i);
+  for (const kind of ['Roof Yoga', 'Shop Talk', 'Drift Dive']) assert.ok(!html.includes(kind), `${kind} is on no page`);
+
+  // AS THE CLOCK GOES BY: once the swim's time to answer by has gone, its entry says the state's own words; the stay's entry, whose instant has gone, is not drawn.
+  const later = (await readAt(SWIM_CLOSED)).live;
+  const laterPage = readPage(markupOf(later));
+  const laterJoin = sectionsOf(laterPage)[0];
+  assert.equal(laterJoin.attrs.id, 'live-join');
+  assert.deepEqual(elements(only(under(laterJoin, (e) => e.attrs['data-live-joins'] !== undefined), 'list')).map((li) => [li.attrs['data-live-join'], textOf(only(under(li, (e) => e.tag === 'a'), 'name')), under(li, (e) => e.attrs['data-live-join-line'] === 'rsvpBy').map(textOf)]), [
+    ['2027-03-05', 'three days of the reef', []], ['2027-03-05', 'Harbor Ferry', []], ['2027-03-05', 'Tide Walk', []], ['2027-03-06', 'Sunrise Swim', ['Answer byRSVPs are closed']], ['2027-03-06', 'Tin Roof Bar', ['Answer bySat Mar 6 · 12pm']],
+  ]);
+
+  // WITH NONE — no tab, no section, and the page is MAIN'S, byte for byte: the same stop with no hosted event; and with every event, once none is ahead.
+  for (const [what, answer, [sha, length]] of [['no hosted event', (await readAt(BEFORE_ALL, [])).live, MAIN_PAGE_NO_EVENT], ['none ahead', (await readAt(NONE_AHEAD)).live, MAIN_PAGE_NONE_AHEAD]] as const) {
+    const markup = markupOf(answer);
+    const bare = readPage(markup);
+    assert.deepEqual(tabsOf(bare), [['#live-routine', 'Daily routine'], ['#live-picks', 'My picks'], ['#live-costs', 'Costs'], ['#live-journal', 'Daily journal']], `${what}: four tabs`);
+    assert.deepEqual(sectionsOf(bare).map((s) => [s.attrs.id, s.attrs.class]), [['live-routine', 'ts-post-section ts-post-section--first'], ['live-picks', 'ts-post-section'], ['live-costs', 'ts-post-section'], ['live-journal', 'ts-post-section']], `${what}: four sections, the routine’s first`);
+    assert.ok(!markup.includes('live-join') && !markup.includes('Join me') && !markup.includes('data-live-join'), `${what}: nothing of the section`);
+    assert.deepEqual([sha256(markup), markup.length], [sha, length], `${what}: the page is main’s, byte for byte`);
+  }
+  // …and THE PAGE WITH JOINS IS THE PAGE WITH NONE AND THREE THINGS MORE: the tab, the section, and each later section numbered one on (the routine's no longer the first). Taken away, it is the page with none — main's — byte for byte.
+  const from = html.indexOf('<section id="live-join"');
+  const to = html.indexOf('</section>', from) + '</section>'.length;
+  assert.ok(from > 0 && count(html.slice(from, to), '<section') === 1, 'the join section, whole');
+  const swaps: readonly (readonly [string, string])[] = [
+    ['<a href="#live-join" class="ts-post-tab ts-post-tab--on" aria-current="true">Join me</a><a href="#live-routine" class="ts-post-tab">', '<a href="#live-routine" class="ts-post-tab ts-post-tab--on" aria-current="true">'],
+    ['<section id="live-routine" aria-label="Daily routine" class="ts-post-section" ', '<section id="live-routine" aria-label="Daily routine" class="ts-post-section ts-post-section--first" '],
+    ...[2, 3, 4, 5].map((n): readonly [string, string] => [`<p class="ts-post-section__eyebrow">0${n} / `, `<p class="ts-post-section__eyebrow">0${n - 1} / `]),
+  ];
+  let without = `${html.slice(0, from)}${html.slice(to)}`;
+  for (const [drawn, bare] of swaps) { assert.equal(count(without, drawn), 1, `${drawn} is drawn once`); without = without.replace(drawn, bare); }
+  assert.deepEqual([sha256(without), without.length], [...MAIN_PAGE_NO_EVENT], 'less its tab, its section and its numbering, the page with joins is main’s page');
+});
+
+// ── T6 · BY CONTENT ──────────────────────────────────────────────────────────────────────────────────────────────
+
+test('T6 BY CONTENT: handOver’s third argument and its one caller; the event handed by its own function, by name, nothing spread; no `Date.now` and no `new Date()` with no argument in liveStops.ts or liveJoinWords.ts; LIVE_STOP_FACTS the twenty-one and livePasses’ four as main has them; the joins asked by the page alone — never by the reader, the read or the loader; the loader’s key; the view types no word of the section, and joins its first two sections with no space', () => {
+  const reader = code(READER);
+  // handOver takes the read's instant, third — and its one caller hands it `at.readAt`.
+  assert.equal(count(reader, 'function handOver(row: LedgerSheetRow, stay: boolean, readAt: string): LiveStopRow {'), 1);
+  assert.deepEqual(reader.match(/\bhandOver\([^)]*\)/g), ['handOver(row: LedgerSheetRow, stay: boolean, readAt: string)', 'handOver(row, order === stop.order, at.readAt)'], 'typed once, called once');
+  assert.deepEqual(reader.match(/\bhandOverHost\(/g), ['handOverHost(', 'handOverHost('], 'the event’s hand-over: typed once, asked once — by handOver');
+  assert.equal(count(reader, ', host: handOverHost(row, readAt),'), 1);
+  // THE EVENT'S HAND-OVER, whole — the rule's four, in order; the five by name; nothing spread; a text that is no instant thrown by name.
+  const handFrom = reader.indexOf('function handOverHost(');
+  const hand = reader.slice(handFrom, reader.indexOf('\n', handFrom));
+  assert.equal(hand.trim(), 'function handOverHost(row: LedgerSheetRow, readAt: string): LiveStopHost | null { const went = wentOf(row); if (row.host === null || went === WENT_WORD || went === SKIPPED_WORD) return null; const time = hostedTimeOf({ instant: instantNamed(row.address.instant, `a hosted row\'s own instant`), rsvpBy: row.host.rsvpBy === null ? null : instantNamed(row.host.rsvpBy, `a hosted row\'s time to answer by`) }, instantNamed(readAt, `readAt`)); if (time === \'past\') return null; return { mode: row.host.mode, spots: row.host.spots, rsvpBy: row.host.rsvpByAt === null ? null : { date: row.host.rsvpByAt.date, time: row.host.rsvpByAt.time }, closed: time === \'closed\', invite: row.host.invite }; }');
+  assert.equal(count(hand, '...'), 0, 'nothing is spread from the row or its event');
+  assert.equal(count(reader, 'const instantNamed = (text: string, what: string): Date => { const at = instantOf(text); if (at === null) throw new LiveStopsError(`liveStopsOf: ${what} ${JSON.stringify(text)} is no instant — an event is not read against it`); return at; };'), 1, 'the one reader of an instant, and a throw by name');
+  assert.equal(count(reader, 'hostedTimeOf('), 1, 'past and closed are asked of the one rule, once');
+  assert.equal(count(reader, 'export interface LiveStopHost { mode: HostMode; spots: number | null; rsvpBy: { date: string; time: string } | null; closed: boolean; invite: string | null }'), 1);
+  assert.equal(count(reader, 'inDay: boolean; host: LiveStopHost | null;'), 1, 'after inDay, on its line');
+  assert.equal(count(reader, "export const LIVE_STOP_SAID = ['booking', 'stay', 'inDay', 'host'] as const;"), 1);
+  // NO CLOCK: neither pure file reads one — and the reader names no Date of its own at all.
+  for (const file of [READER, LEAF, WORDS, HOSTED]) assert.doesNotMatch(code(file), /Date\.now|new Date\(\s*\)|performance\.now|process\.hrtime/, `${file} reads no clock`);
+  for (const file of [READER, LEAF, WORDS]) assert.doesNotMatch(code(file), /new Date|process\.env|\bfetch\s*\(/, `${file} makes no Date`);
+  assert.deepEqual(specsOf(reader, READER), ['./wasHere', './wasHereWords', './experienceWords', './tripFigures', './tripPostPageWords', './liveStopWords', './operations/stopRecord', './operations/hostedEvents', './operations/locationClass', './operations/ledger'], 'the reader’s imports: no prisma, nothing of next, no react');
+  for (const file of [READER, WORDS, LEAF]) for (const spec of specsOf(code(file), file)) assert.doesNotMatch(spec, /prisma|^next\b|^react\b/, `${file}: ${spec}`);
+  // THE FACTS AND THE PRIVACY RULE, as main has them — typed, and by their lines' hash.
+  const lines = linesOf(READER);
+  assert.deepEqual(lines.slice(57, 61), [
+    'export const LIVE_STOP_FACTS = [',
+    "  'day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars',",
+    "  'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what',",
+    '] as const;',
+  ]);
+  assert.equal(sha256(lines.slice(57, 61).join('\n')), MAIN_FACTS_LINES);
+  assert.deepEqual(lines.slice(298, 302), [
+    'export function livePasses(row: LedgerSheetRow): boolean {',
+    '  const account = accountOf(row);',
+    '  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && row.place !== null;',
+    '}',
+  ]);
+  assert.equal(sha256(lines.slice(298, 302).join('\n')), MAIN_PASSES_LINES);
+  assert.equal(LIVE_STOP_FACTS.length, 21);
+  assert.equal(count(reader, 'const passing = sheet.map((row, order) => ({ row, order })).filter(({ row }) => livePasses(row));'), 1, 'a row that fails goes no further than this line');
+  // THE JOINS are asked at render, by the page alone: the reader types them once and never calls them; the read and the loader never do.
+  assert.equal(count(reader, "export interface LiveJoin { day: LiveStopDay; item: LiveDayItem } export function liveJoinsOf(stop: Pick<LiveStop, 'days' | 'costs'>): LiveJoin[] { return stop.days.flatMap((day) => liveDayItemsOf(stop, day).filter((item) => item.row.host !== null).map((item) => ({ day, item }))); }"), 1);
+  assert.equal(count(reader, 'liveJoinsOf('), 1, 'typed once in the reader, called nowhere in it');
+  for (const file of [READ, LOAD]) for (const name of ['liveJoinsOf', 'liveJoinItemOf', 'liveJoinWords']) assert.equal(count(code(file), name), 0, `${file} names no ${name}`);
+  const view = code(VIEW);
+  assert.equal(count(view, 'const joins = liveJoinsOf(stop).map(({ day, item }) => liveJoinItemOf(day, item)); const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== \'join\' || joins.length > 0) && (key !== \'routine\' || hasHours || summaryCards.length > 0) && (key !== \'picks\' || stop.picks.length > 0));'), 1, 'worked out once, beside `drawn` — which keeps the section only where there is a join');
+  assert.deepEqual([count(view, 'liveJoinsOf('), count(view, 'liveJoinItemOf(')], [1, 1]);
+  assert.ok(view.includes("import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords';"), 'the two new names are imported on a line that stood');
+  assert.ok(view.includes("import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from '@/lib/liveStops';"), 'the reader’s import above stands as it stood');
+  // THE KEPT READ: the key is 10 — an answer kept under 9 hands no event.
+  const load = code(LOAD);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-10';"), 1);
+  assert.equal(count(load, '}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 1);
+  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-10'], 'no code of the loader names another key');
+  assert.ok(comments(LOAD).includes("'live-stops-9' until a row handed its hosted event while it is still ahead (HOST-04, 2026-12-18); an answer kept under that key hands no event."), 'the key’s dated note, in that line’s own way');
+
+  // THE VIEW TYPES NO WORD OF THE SECTION — read as TypeScript's own parser reads it: under the section's element, no text is typed, and every string is a class, the section's key, or a link's '#'.
+  const tree = ts.createSourceFile(VIEW, view, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const sectionsFound: ts.JsxElement[] = [];
+  const find = (node: ts.Node): void => {
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(tree) === 'PostSection' && node.openingElement.attributes.getText(tree) === "{...head('join')}") sectionsFound.push(node);
+    ts.forEachChild(node, find);
+  };
+  find(tree);
+  assert.equal(sectionsFound.length, 1, 'the one section, drawn by the one section component with head(’join’)');
+  const typed: string[] = [];
+  const strings: string[] = [];
+  const attributes: string[] = [];
+  const tags: string[] = [];
+  const read = (node: ts.Node): void => {
+    if (ts.isJsxText(node)) typed.push(node.getText(tree));
+    else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) strings.push(node.text);
+    else if (ts.isTemplateExpression(node)) strings.push(node.head.text, ...node.templateSpans.map((span) => span.literal.text));
+    if (ts.isJsxAttribute(node)) attributes.push(node.name.getText(tree));
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) tags.push(node.tagName.getText(tree));
+    ts.forEachChild(node, read);
+  };
+  read(sectionsFound[0]);
+  assert.deepEqual(typed, [], 'no text node under the section: not a word, not a space');
+  assert.deepEqual(strings, ['join', 'ts-live-words', 'ts-live-words__item', 'ts-live-words__head', 'ts-post-chip__kind', '#', '', 'ts-live-words__name', 'ts-live-words__when', 'ts-live-words__state', 'ts-live-words__label', 'ts-live-words__text'], 'every string: the key, the journal’s own classes, and the link’s #');
+  assert.deepEqual(tags, ['PostSection', 'ol', 'li', 'p', 'span', 'a', 'span', 'span', 'div', 'p', 'p']);
+  assert.deepEqual(attributes, ['className', 'data-live-joins', 'key', 'className', 'data-live-join', 'className', 'className', 'href', 'className', 'data-live-pick', 'className', 'className', 'key', 'data-live-join-line', 'className', 'className']);
+  for (const words of ['Join me', 'Come along', 'Things on my plan', 'The invite', 'Who can come', 'Answer by', 'About ', 'Just an idea', 'Anyone can come', 'Anyone, but', 'Ask to come', 'RSVPs are closed']) assert.equal(count(view, words), 0, `the view types no "${words}"`);
+  assert.equal(count(code(WORDS), "case 'join': return { tab: 'Join me', eyebrow: 'Come along', title: 'Join me.', intro: 'Things on my plan here that you can come to.' };"), 1, 'the section’s four words, typed once in the words leaf');
+  assert.equal(count(code(WORDS), "export const LIVE_SECTION_KEYS = ['join', 'routine', 'picks', 'costs', 'journal'] as const;"), 1, '’join’ first');
+  // The section is the FIRST in the body, and is joined to the routine's with NO SPACE: a space between two expressions on one line is drawn.
+  const expression = sectionsFound[0].parent.parent.parent; // the section, in its parentheses, after `&&`, in its braces
+  assert.ok(ts.isJsxExpression(expression) && expression.getText(tree).startsWith("{drawn.includes('join') && (<PostSection {...head('join')}>"), 'the section stands in one expression: drawn only where `drawn` keeps it');
+  const holder = expression.parent;
+  if (!ts.isJsxElement(holder)) return assert.fail('the expression stands in an element');
+  assert.equal(holder.openingElement.getText(tree), '<div className="ts-post__inner ts-post__body">', 'the body’s own element');
+  // A text node of white space that holds a line break is no node at all (JSX drops it); any other is DRAWN — the body types none.
+  assert.deepEqual(holder.children.filter((kid) => ts.isJsxText(kid) && !kid.containsOnlyTriviaWhiteSpaces).map((kid) => kid.getText(tree)), [], 'the body types no text node that is drawn — not a word, not a space');
+  const kids = holder.children.filter((kid) => !ts.isJsxText(kid));
+  assert.equal(kids[0], expression, 'the join section is the first thing in the body');
+  assert.ok(ts.isJsxExpression(kids[1]) && kids[1].getText(tree).startsWith("{drawn.includes('routine') && ("), 'the routine’s is the second');
+  assert.equal(kids[0].getEnd(), kids[1].getStart(tree), 'nothing stands between the two — no space is drawn');
+  assert.equal(holder.children.indexOf(kids[1]) - holder.children.indexOf(kids[0]), 1, 'no node between them at all');
+  assert.equal(count(view, "</PostSection>)}{drawn.includes('routine') && ("), 1);
+  assert.equal(count(view, "LIVE_SECTION_IDS: Readonly<Record<LiveSectionKey, string>> = { join: 'live-join', routine: 'live-routine', picks: 'live-picks', costs: 'live-costs', journal: 'live-journal' };"), 1);
+  assert.equal(count(view, "const SECTION_HOOKS: Readonly<Record<LiveSectionKey, string>> = { join: 'join', routine: 'routine', picks: 'picks', costs: 'cost', journal: 'days' };"), 1);
+  // The page file and the journal need no change: a link that carries data-live-pick opens the journal on its day, whichever section holds it.
+  assert.ok(code('src/components/trip/LiveStopJournal.tsx').includes("closest('a[data-live-pick]')"), 'the journal listens for any such link');
+});
+
+// ── T7 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
+
+test('T7 NOTHING ELSE MOVED: the law, the registry, everything under prisma, the styles, the middleware, the journal, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, hostKeep.ts, the hosting route and every file under the workbench byte for byte main’s; the five lengths; no migration; no new rule in globals.css — every class the section wears has its rule there already', () => {
+  // The files this step does not change, each whole.
+  for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
+  assert.equal(Object.keys(MAIN_WHOLE).length, 15);
+  // Two folders, every file of each — none added, none taken, none touched.
+  for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {
+    const found = everyFileUnder(dir);
+    assert.equal(found.length, files, `${dir} holds main’s ${files} files`);
+    assert.equal(folderHash(found), sha, `every file under ${dir} is main’s, byte for byte`);
+  }
+  // THE FIVE LENGTHS: every addition joined a line that stood.
+  assert.deepEqual([READER, WORDS, VIEW, LOAD, HOSTED].map((file) => linesOf(file).length), [771, 536, 322, 40, 602]);
+  // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
+  const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
+  assert.equal(sha256(migrations.join('\n')), MAIN_MIGRATIONS, 'the migrations’ folder is main’s');
+  const dated = migrations.filter((name) => /^\d{14}_/.test(name));
+  assert.deepEqual([migrations.length, dated.length, dated[dated.length - 1]], [158, 152, LATEST_MIGRATION]);
+  assert.deepEqual(migrations.filter((name) => /host_?04/i.test(name)), []);
+  // NO NEW RULE in globals.css: the file is main's (above), it names nothing of the section's own, and every class the section wears has its rule there already — scoped to the live page, which the section stands in.
+  const css = whole(GLOBALS);
+  assert.equal(count(css, 'live-join'), 0, 'no rule names the section');
+  for (const rule of ['.ts-live .ts-live-words {', '.ts-live .ts-live-words__item {', '.ts-live .ts-live-words__item:first-child {', '.ts-live .ts-live-words__head {', '.ts-live .ts-live-words__name {', '.ts-live .ts-live-words__when, .ts-live .ts-live-words__state {', '.ts-live .ts-live-words__label {', '.ts-live .ts-live-words__text {', '.ts-post-chip__kind {']) assert.equal(count(css, rule), 1, `${rule} … stands`);
+  assert.ok(/\.ts-live \.ts-live-words__text \{[^}]*white-space: pre-line;/.test(css), 'a line’s text keeps its line breaks, as the journal’s does');
+  assert.equal(count(code(VIEW), '<div className="ts-post ts-live" data-live-stop={stop.id} data-live-stop-state={stop.state}>'), 1, 'the page is the live page’s own element: the section stands inside it');
+});

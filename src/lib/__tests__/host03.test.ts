@@ -134,7 +134,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [LEDGER_ROUTE]: '88ee5b5279d06e73938291dff17aad0b076e0dd25daa229bffedce24257386a6',
   [HOME_LEDGER]: '5dbce7ad852b78bf674ce1f901c636b5b376a587b516fdc4420afc0880f0ae54',
   [LIVE_READ]: 'c54c2c4ec0cc147a1359d015e5f82c6cdad3900f028f4d3c2946ce043e7a744e',
-  [LIVE]: '1c95a775c3a5216f5cece5fbc5b56568fe2f97119adea2ce5b5ea8787161c67a',
+  [LIVE]: 'a3bc1296e4cbfb5f7ecfd8e8dac89587d54b699609ff3e4af7e35c3fee620024', // HOST-04 (2026-12-18): the public reader hands a row's hosted event while it is still ahead, so the file is as HOST-04 left it — '1c95a775c3a5216f5cece5fbc5b56568fe2f97119adea2ce5b5ea8787161c67a', main's whole file, until then
 };
 /** The sheet's lines the registry cites (:368, :371, :379), the two spans that follow the columns by themselves (:404, :448), and :372 as it stood. */
 const MAIN_SECTION_LINE: Readonly<Record<number, string>> = {
@@ -154,7 +154,7 @@ const MAIN_FORM_263 = "      case 'went': return <span title={ROW_LATER_WORDS} d
 const MAIN_ROUTE = '780798127353f3c8f66c448b1ac77bb020d929a91ecf0ad2109b8db23f77ab6e';
 const MAIN_ROUTE_6 = ' * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; no page calls it yet.';
 /** The hosting rules' code with nothing of its notes — this step re-says three of its sentences and changes no code. */
-const MAIN_HOSTED_CODE = '10e4172210645f4c11fb18e87c59e9853959872a40bcceb578a7ee610cb0c84e';
+const MAIN_HOSTED_CODE = '7ac7a5fed7e9d4dbe8a5a389d0f4d111b989bc15db4c93114943d164db0e96a2'; // HOST-04 (2026-12-18): the clock of an event is a function of its own — HOSTED_TIMES, HostedTime and hostedTimeOf joined in place, and hostedStateOf asks it — so the code is as HOST-04 left it; '10e4172210645f4c11fb18e87c59e9853959872a40bcceb578a7ee610cb0c84e', main's, until then
 /** Lines 1..upTo of a file, without the ones named — joined. */
 const headWithout = (file: string, upTo: number, without: readonly number[]): string => linesOf(file).slice(0, upTo).filter((_, i) => !without.includes(i + 1)).join('\n');
 
@@ -260,7 +260,7 @@ const write = (key: string, pick: HostPick, now: Date = NOW) => { const s = shee
 
 // ── T1 · THE COLUMNS ─────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straight after WHY in the keys and in the heads, the heads the hosting rules’ own and never retyped; the kinds; twenty-eight, five and thirty-one; EXPENSE_FIELDS still twenty-six; the CSV’s head line; NO_COLUMN_FILTERS; fifty classes, INVITE’s two after WHY’s; the hosting rules’ code as main holds it', () => {
+test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straight after WHY in the keys and in the heads, the heads the hosting rules’ own and never retyped; the kinds; twenty-eight, five and thirty-one; EXPENSE_FIELDS still twenty-six; the CSV’s head line; NO_COLUMN_FILTERS; fifty classes, INVITE’s two after WHY’s; the hosting rules’ code as HOST-04 left it (2026-12-18: the clock of an event is a function of its own; as main holds it until then)', () => {
   assert.deepEqual([LEDGER_COLUMNS.length, LEDGER_HEAD_WORDS.length], [38, 38]);
   const why = LEDGER_COLUMNS.indexOf('why');
   assert.deepEqual(LEDGER_COLUMNS.slice(why, why + 6), ['why', 'host', 'spots', 'rsvpBy', 'invite', 'went'], 'the four straight after WHY, before WENT');
@@ -275,7 +275,7 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
   for (const head of HOST_HEADS) assert.equal(count(rules, `'${head}'`), 0, `${head} is typed nowhere in the sheet's rules`);
   assert.equal(count(rules, "import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventRow } from '@/lib/operations/hostedEvents';"), 1);
   // The hosting rules: no code changed (three sentences re-said), and still one import — no circle with the sheet's rules.
-  { const hostedCode = bareCode(HOSTED).split('\n'); const keepFrom = hostedCode.indexOf('export interface HeldHost {'); const keepTo = hostedCode.indexOf("export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;"); assert.deepEqual([keepFrom > 0, keepTo - keepFrom], [true, 26], 'the one block HOST-03b added — twenty-six lines of code, straight before the states'); assert.equal(sha256([...hostedCode.slice(0, keepFrom), ...hostedCode.slice(keepTo)].join('\n')), MAIN_HOSTED_CODE, 'hostedEvents.ts holds main’s code, to the byte — but for that one block'); } // HOST-03b (2026-12-18): the code is still the code this step found, to the byte, but for the ONE block HOST-03b added (AN UPCOMING EVENT KEEPS ITS ROW — HeldHost to the end of hostKeptOf); `sha256(bareCode(HOSTED))`, the whole file's code, until then
+  { const hostedCode = bareCode(HOSTED).split('\n'); const keepFrom = hostedCode.indexOf('export interface HeldHost {'); const keepTo = hostedCode.indexOf("export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;"); assert.deepEqual([keepFrom > 0, keepTo - keepFrom], [true, 26], 'the one block HOST-03b added — twenty-six lines of code, straight before the states'); assert.equal(sha256([...hostedCode.slice(0, keepFrom), ...hostedCode.slice(keepTo)].join('\n')), MAIN_HOSTED_CODE, 'hostedEvents.ts holds the code HOST-04 left, to the byte — but for that one block'); } // HOST-04 (2026-12-18): the clock of an event (hostedTimeOf, which hostedStateOf asks) is in the code this hash holds — 'hostedEvents.ts holds main’s code, to the byte — but for that one block' until then // HOST-03b (2026-12-18): the code is still the code this step found, to the byte, but for the ONE block HOST-03b added (AN UPCOMING EVENT KEEPS ITS ROW — HeldHost to the end of hostKeptOf); `sha256(bareCode(HOSTED))`, the whole file's code, until then
   assert.deepEqual(code(HOSTED).split('\n').filter((l) => /^import\b/.test(l)), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';"]);
   const said = flat(comments(HOSTED)).replace(/ \* /g, ' ');
   assert.ok(said.includes('the four column heads — the Time sheet draws them, since HOST-03 — and every refusal'));
@@ -1024,19 +1024,19 @@ test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch:
 
 // ── T10 · NOTHING PUBLIC ─────────────────────────────────────────────────────────────────────────────────────────
 
-test('T10 NOTHING PUBLIC: handOver hands the twenty-four fields main has, field by field, and none is the event; liveStops.ts is main’s bytes and names nothing of hosting; no page under src/app names the route or a table of hosting, and under src/app/api only the files that did; the events’ table is read by the three routes that read it and, now, the sheet’s answer — and written as host02.test.ts H9 counts', () => {
+test('T10 NOTHING PUBLIC BUT A ROW’S EVENT (HOST-04, 2026-12-18; nothing public at all until then): handOver hands the twenty-four fields main had, field by field, and a twenty-fifth, `host`, by its own function alone — nothing spread; liveStops.ts is as HOST-04 left it, its code naming no guest and the file no table and no route of hosting; no page under src/app names the route or a table of hosting, and under src/app/api only the files that did; the events’ table is read by the three routes that read it and, now, the sheet’s answer — and written as host02.test.ts H9 counts', () => {
   // The public reader hands a row over field by field — a literal of twenty-four keys, none spread from the row.
   const live = code(LIVE);
-  const from = live.indexOf('function handOver(row: LedgerSheetRow, stay: boolean): LiveStopRow {');
+  const from = live.indexOf('function handOver(row: LedgerSheetRow, stay: boolean, readAt: string): LiveStopRow {'); // HOST-04 (2026-12-18): and the read's own instant, its third argument — '…stay: boolean): LiveStopRow {' until then
   const hand = live.slice(from, live.indexOf('\n}\n', from));
   assert.ok(from > 0 && hand.includes('return {'));
   const fields = [...hand.slice(hand.indexOf('return {')).matchAll(/^ {4}(\w+)[:,]/gm)].map((m) => m[1]);
   assert.deepEqual(fields, ['day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars', 'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what', 'booking', 'stay', 'inDay']);
   assert.equal(fields.length, 24);
-  assert.equal(count(hand, '...'), 0, 'nothing is spread from the row');
-  assert.doesNotMatch(hand, /\bhost\b|\.host\b|rsvp|invite|spots/i, 'none of its fields is the event');
-  assert.equal(sha256(whole(LIVE)), MAIN_WHOLE[LIVE], 'liveStops.ts is byte for byte main’s');
-  assert.doesNotMatch(whole(LIVE), /host|rsvp|invite|spots/i, 'the file names nothing of hosting — in its code or its notes');
+  assert.equal(count(hand, '...'), 0, 'nothing is spread from the row'); assert.equal(count(hand, ', host: handOverHost(row, readAt),'), 1, 'and the twenty-fifth, the row’s hosted event, by its own function — joined on inDay’s line'); // HOST-04 (2026-12-18): the twenty-four above stand, each on its own line; `host` rides the last of them
+  assert.deepEqual([...hand.matchAll(/\bhost\b|rsvp|invite|spots/gi)].map((m) => m[0]), ['host'], 'the event is named once, by its key — every part of it is handOverHost’s to hand'); // HOST-04 (2026-12-18): assert.doesNotMatch(hand, /\bhost\b|\.host\b|rsvp|invite|spots/i, 'none of its fields is the event') until then
+  assert.equal(sha256(whole(LIVE)), MAIN_WHOLE[LIVE], 'liveStops.ts is byte for byte as HOST-04 left it'); // HOST-04 (2026-12-18): the file hands a row's hosted event — 'liveStops.ts is byte for byte main’s' until then
+  assert.doesNotMatch(code(LIVE), /guest/i, 'its code names nothing of a guest'); for (const what of [ROUTE_PATH, EVENTS, GUESTS]) assert.ok(!whole(LIVE).includes(what), `the file names no ${what} — in its code or its notes`); // HOST-04 (2026-12-18): the reader names a row's hosted event now — never a guest, a table or the route; assert.doesNotMatch(whole(LIVE), /host|rsvp|invite|spots/i, 'the file names nothing of hosting — in its code or its notes') until then
   assert.doesNotMatch(whole(LIVE_READ), /host|rsvp|invite|spots/i);
 
   // A census of src/app: no page names the route or either table; under src/app/api, the files that named them before this step, alone.
