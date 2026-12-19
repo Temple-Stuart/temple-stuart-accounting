@@ -7,8 +7,8 @@
  * a day; the week holding the open day is lit; at an end an arrow says so (aria-disabled), fades and does nothing when pressed.
  *
  * MYWORDS-01 (Alex, 2026-12-08): an open day is drawn in the typed post's entry markup (TripPostJournal.tsx): its name and its place
- * among the days; its week's line alone; then, only when it has some, its items in a list — each its TYPE, its name, its clock and its
- * state when it has them, then its own words, each line its label and its text as typed; every word a text child, nothing set as HTML.
+ * among the days; its week's line alone; then, only when it has some, its items — DAYCAL-01 (2026-12-19): as bars on the day's hours, in the same list: first a line an hour (aria-hidden: a line says nothing an item does not), then each item at the rows and the columns handed in, wearing its shape's class and its ink's, or the plain one where its TYPE has none; one under another, in a list, until then — each its TYPE, its name, its clock and its
+ * state when it has them, then (DAYCAL-01, 2026-12-19) its mark where its row hands a hosted event — a link in the page's own chip that opens the join section — then its own words, each line its label and its text as typed; every word a text child, nothing set as HTML.
  * A week's button says its when alone. DAYS-03 (2026-12-07) until then: the week's published title, the day's published paragraph and
  * its chips; until DAYS-03 its week's line and its chips, then its rows as cards, drawn on the server in LiveStopView.tsx, one per day.
  * A link that carries data-live-pick, anywhere on the page, opens that day and brings the days into view — the way TripPostJournal
@@ -27,7 +27,7 @@ import { arrowEnds, weekOfDay } from './TripPostJournal';
 export interface LiveJournalLine { key: 'why' | 'notes' | 'what'; label: string; text: string }
 
 /** MYWORDS-01 (2026-12-08): an item of a day — SHOWALL-01 (2026-12-09): any, recorded or not (a recorded one until then) — its TYPE, its name, its clock in words and its state (null when it went, else the skipped word or the planned word; null but on a skipped row until then), and its lines. A chip — its part of the day's label, then the place (DAYS-03, 2026-12-07) — until then. */
-export interface LiveJournalItem { kind: string; name: string; when: string | null; state: string | null; lines: LiveJournalLine[] }
+export interface LiveJournalItem { kind: string; name: string; when: string | null; state: string | null; lines: LiveJournalLine[]; at: { rowFrom: number; rowTo: number; colFrom: number; colSpan: number }; shape: 'top' | 'bar' | 'mark'; ink: string | null; host: { label: string; href: string } | null } // DAYCAL-01 (2026-12-19): and its place on the day's grid (its rows and its columns, each a grid line counted from 1), its shape — on top: no extent · a bar: an exact extent · a mark: the calendar's marker — its ink's class (null: its TYPE has none) and its mark's words with the section they open (null: its row hands no hosted event); `when` holds both clocks where its extent is exact. Each is worked out on the server (src/lib/liveDayBars.ts) and handed in
 
 /** A day of the stay, in the words it is drawn in. */
 export interface LiveJournalDay {
@@ -41,7 +41,7 @@ export interface LiveJournalDay {
   /** Its week's line. */
   week: string;
   /** MYWORDS-01 (2026-12-08): its items in clock order — SHOWALL-01 (2026-12-09): every row of the day, each with its state (each a row of the day that holds a record until then) — an empty list draws none. Its week's published title, its published paragraph and its chips (DAYS-03, 2026-12-07) until then. */
-  items: LiveJournalItem[];
+  items: LiveJournalItem[]; hours: { label: string; rowFrom: number; rowTo: number }[]; columns: number; // DAYCAL-01 (2026-12-19): and its hour lines, each its label and its rows — none when no item has an extent — and how many equal columns stand after the hours'
 }
 
 /** A week: its number, its line and its first day — MYWORDS-01 (2026-12-08); and its published title (DAYS-03, 2026-12-07: null while it had none) until then. */
@@ -122,10 +122,10 @@ export default function LiveStopJournal({ span, count, weekdays, seats, days, we
             <p className="ts-post-entry__day"><span>{day.label}</span>{join}{day.place}</p>
             <p className="ts-post-entry__week">{day.week}</p>
             {day.items.length > 0 && (
-              <ol className="ts-live-words">
-                {day.items.map((item, at) => (
-                  <li key={at} className="ts-live-words__item" data-live-word>
-                    <p className="ts-live-words__head"><span className="ts-post-chip__kind">{item.kind}</span><span className="ts-live-words__name">{item.name}</span>{item.when !== null && <span className="ts-live-words__when">{item.when}</span>}{item.state !== null && <span className="ts-live-words__state">{item.state}</span>}</p>
+              <ol className="ts-live-words ts-live-bars" style={{ gridTemplateColumns: `var(--ts-live-hours) repeat(${day.columns}, minmax(0, 1fr))` }}>
+                {day.hours.map((hour, at) => <li key={at} className="ts-live-bars__hour" aria-hidden="true" style={{ gridRow: `${hour.rowFrom} / ${hour.rowTo}` }}><span>{hour.label}</span></li>)}{day.items.map((item, at) => (
+                  <li key={at} className={`ts-live-words__item ts-live-bars__bar${item.shape === 'bar' ? '' : ` ts-live-bars__bar--${item.shape}`} ${item.ink === null ? 'ts-live-bars__ink--plain' : item.ink}`} data-live-word style={{ gridRow: `${item.at.rowFrom} / ${item.at.rowTo}`, gridColumn: `${item.at.colFrom} / span ${item.at.colSpan}` }}>
+                    <p className="ts-live-words__head"><span className="ts-post-chip__kind">{item.kind}</span><span className="ts-live-words__name">{item.name}</span>{item.when !== null && <span className="ts-live-words__when">{item.when}</span>}{item.state !== null && <span className="ts-live-words__state">{item.state}</span>}{item.host !== null && <a href={item.host.href} className="ts-post-chip">{item.host.label}</a>}</p>
                     {item.lines.map((line) => <div key={line.key} data-live-word-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}
                   </li>
                 ))}

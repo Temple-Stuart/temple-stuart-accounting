@@ -14,7 +14,7 @@
  *   · the places he picked — ACCTYPE-01 (2026-12-08): each account, then each TYPE with its places, each place once, a link that opens its first day (every row with a vendor under its part of the day until then); not drawn when no
  *     day row holds a vendor;
  *   · what it costs — ACCTYPE-01 (2026-12-08): the ledger, each account and each TYPE with its budget and its actual, a dash where none, then the whole stop's (the bookings, the day's parts and the total until then); and the budget by category, by account, not drawn when there is no budget a day;
- *   · the days (LiveStopJournal.tsx) — MYWORDS-01 (Alex, 2026-12-08): in the typed post's own words and entry markup, opening on the newest day that holds a recorded item (on liveOpenDay's day while none does): a day's name and its place among the days, its week's line, and its items — each row of the day that holds a record, went or skipped, a day row or (DAYCOST-01, 2026-12-07) a cost row on the one day it happens, in clock order (src/lib/liveStops.ts liveDayItemsOf): its TYPE, its name, its clock, the skipped word on a skipped one, and its own words as typed, its WHY, NOTES and WHAT under their labels (src/lib/liveStopWords.ts liveWordItemOf);
+ *   · the days (LiveStopJournal.tsx) — MYWORDS-01 (Alex, 2026-12-08): in the typed post's own words and entry markup, opening on the newest day that holds a recorded item (on liveOpenDay's day while none does): a day's name and its place among the days, its week's line, and its items — each row of the day that holds a record, went or skipped, a day row or (DAYCOST-01, 2026-12-07) a cost row on the one day it happens, in clock order (src/lib/liveStops.ts liveDayItemsOf): its TYPE, its name, its clock, the skipped word on a skipped one, and its own words as typed, its WHY, NOTES and WHAT under their labels (src/lib/liveStopWords.ts liveWordItemOf); DAYCAL-01 (2026-12-19): the open day's items stand as bars on the day's hours — each placed by the calendar's own extent rules and lanes, in its TYPE's ink of the hours bar or plain where its TYPE has none, both its clocks said where its extent is exact, and a hosted one wearing a mark that opens the join section (src/lib/liveDayBars.ts liveDayBarsOf, asked on :134) — one under another, in a list, until then;
  *     DAYS-03 (2026-12-07) until then: opening on the newest day whose paragraph was published, the week's published title, the day's published paragraph, and its chips, the places and the cost rows marked went. Until DAYS-03 each day's rows as cards in clock order: the kind and its hours, the place, the WHY, how it went and what got done (DAYNOTES-01), its budget, its tag, a map link;
  *   · the stop before and the stop after, the band, and the line that says when the sheet was read.
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
@@ -36,7 +36,7 @@ import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from
 import {
   LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveDatesWords, liveHoursBarWords, liveHoursKeyWords, liveLedgerWords, livePlaceLine, liveReadDay,
   liveReadWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
-  liveTitleWords, liveWeekWords, liveWordItemOf, type LiveSectionKey,
+  liveTitleWords, liveWeekWords, type LiveSectionKey, // DAYCAL-01 (2026-12-19): liveWordItemOf left this list — the day's bars ask it now (src/lib/liveDayBars.ts), and nothing else here read it
 } from '@/lib/liveStopWords';
 import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords'; // HOST-04 (2026-12-18): the stop's joins and an entry's words — on this line, so the reader's import above stands as it stood and no line below moves
 import { dateWords, experienceWindowLine, weekdayWords } from '@/lib/experienceWords';
@@ -45,7 +45,7 @@ import { bookLine, dayLabel, postEyebrow } from '@/lib/tripPostWords';
 import { calendarSeats, weekdayDates } from '@/lib/tripFigures';
 import { EARLIER_DAY, JOIN, LATER_DAY, PAGER_LABEL, TABS_LABEL, calendarDayWords, dayOfWords, daysWords, eventKindWords, numberedEyebrow, pagerAfterWords, pagerBeforeWords, type StopAround } from '@/lib/tripPostPageWords';
 import TripPostTabs from './TripPostTabs';
-import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './LiveStopJournal';
+import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './LiveStopJournal'; import { liveDayBarsOf } from '@/lib/liveDayBars'; // DAYCAL-01 (2026-12-19): a day's items as bars on its hours — on this line, so no line below moves
 import StopSummaryPanel from './StopSummaryPanel';
 import { BOOK_BUTTON, BOOK_HREF, DID, LEARNED, POST_BACK, POST_BACK_HREF, PostSection } from './TripPostView';
 
@@ -86,7 +86,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
   // PASTLIVE-01 (2026-12-08): a typed stop's own parts, drawn as TripPostView draws them — only when one of the four holds something
   const ownParts = own !== null && (own.line !== null || own.event !== null || own.did.length > 0 || own.learned.length > 0) ? own : null;
   // ACCTYPE-01 (2026-12-08): the day by account and TYPE is the reader's (stop.hours, stop.picks) — its types in the bar's order, every account's in turn, each its ink by its place among them; dayRows, each part's category asked at render (livePartCategories), the day's key by category (liveRoutineKey) and the parts' picks and the costs card's total (liveTotalWords) stood here until then
-  const dayTypes = stop.hours.flatMap((account) => account.types).map((type, at) => ({ type, ink: inkClass(LIVE_STOP_PART_INKS[at % LIVE_STOP_PART_INKS.length]) }));
+  const dayTypes = stop.hours.flatMap((account) => account.types).map((type, at) => ({ type, ink: inkClass(LIVE_STOP_PART_INKS[at % LIVE_STOP_PART_INKS.length]) })); const typeInks = stop.hours.flatMap((account) => account.types.map((type) => ({ category: account.category, kind: type.kind }))).map((held, at) => ({ category: held.category, kind: held.kind, ink: dayTypes[at].ink })); const typeInkOf = (row: { category: string | null; kind: string }): string | null => { const held = typeInks.find((one) => one.category === row.category && one.kind === row.kind); return held === undefined ? null : held.ink; }; // DAYCAL-01 (2026-12-19): A TYPE'S INK BY ITS CATEGORY AND KIND — worked out once, here, from the stop's hours in the bar's own order, each the ink dayTypes gives the same place; a row whose TYPE holds no hours has NO ink, said as null — a state of its own, never another TYPE's ink
   const hoursKey = stop.hours.map((account, a) => {
     const first = stop.hours.slice(0, a).reduce((n, before) => n + before.types.length, 0);
     return { category: account.category, types: dayTypes.slice(first, first + account.types.length) };
@@ -131,7 +131,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
       place: dayOfWords(day.n, stop.days.length),
       week: liveWeekWords(week),
       // MYWORDS-01 (Alex, 2026-12-08): the day's items, each in its own words (liveWordItemOf) — SHOWALL-01 (Alex, 2026-12-09): every item of the day (liveDayItemsOf: its rows and the cost rows that happen on it, in clock order), each with its state — none when it went, skipped, else planned; only those whose row holds a record (liveRowFilled), went or skipped, until then: its TYPE, never a part's label or a cost word, its name, its clock, its state, and its WHY, NOTES and WHAT as typed. The chips until then (DAYCOST-01 and DAYS-03, 2026-12-07): a place marked went under its part's label, a cost row that went under the page's own cost word, its notes and what never drawn
-      items: liveDayItemsOf(stop, day).map(liveWordItemOf),
+      ...liveDayBarsOf(liveDayItemsOf(stop, day), typeInkOf, { tab: liveSectionWords('join', stop).tab, href: `#${LIVE_SECTION_IDS.join}` }), // DAYCAL-01 (2026-12-19): the day's items, its hour lines and its columns are liveDayBarsOf's — asked with the day's items, a row's ink, and the join section's tab words and href, which only an item whose row hands a hosted event reads; `items: liveDayItemsOf(stop, day).map(liveWordItemOf)`, a list of the items' words alone, until then
     };
   });
   const journalWeeks: LiveJournalWeek[] = stop.weeks.map((week) => ({ n: week.n, when: liveWeekWords(week), first: week.first })); // MYWORDS-01 (2026-12-08): its when alone — its published title (DAYS-03) until then
