@@ -326,9 +326,9 @@ test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account nam
 
 // ── THE KEY ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated (MYTIME-01, 2026-12-08: live-stops-8 then; PASTLIVE-01 (2026-12-08): live-stops-9 then; HOST-04 (2026-12-18): live-stops-10 now; this note stays)', () => {
+test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated (MYTIME-01, 2026-12-08: live-stops-8 then; PASTLIVE-01 (2026-12-08): live-stops-9 then; HOST-04 (2026-12-18): live-stops-10 then; HOST-05a (2026-12-19): live-stops-11 now; this note stays)', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-10';"), 1, 'HOST-04 (2026-12-18): live-stops-10 — PASTLIVE-01’s live-stops-9 until then'); // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then — and its message read 'PASTLIVE-01 (2026-12-08): live-stops-9 — MYTIME-01’s live-stops-8 until then'
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-11';"), 1, 'HOST-05a (2026-12-19): live-stops-11 — HOST-04’s live-stops-10 until then'); // HOST-05a (2026-12-19): 'live-stops-11' — a row's hosted event carries its id and its guests counted; 'live-stops-10' until then — and its message read 'HOST-04 (2026-12-18): live-stops-10 — PASTLIVE-01’s live-stops-9 until then' // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then — and its message read 'PASTLIVE-01 (2026-12-08): live-stops-9 — MYTIME-01’s live-stops-8 until then'
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(comments(LOAD).includes("'live-stops-6' until a stop carried its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08); an answer kept under that key holds none."));
 });

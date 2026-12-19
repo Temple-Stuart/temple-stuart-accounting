@@ -97,8 +97,8 @@ const DIVE: Plan = { id: 'dive', kind: 'Drift Dive', account: '9960', day: '2027
 const PLANS: readonly Plan[] = [FLIGHT, STAY, PASS, SWIM, SUPPER, FERRY, WALK, BRUNCH, OUTING, MARKET, YOGA, TALK, DIVE];
 
 /** A hosted event as its table holds it: on its plan's one line, at that line's own instant. */
-interface DbEvent { readonly id: string; readonly routine_id: null; readonly step_id: string; readonly occurrence_at: Date; readonly mode: HostMode; readonly spots: number | null; readonly rsvp_by: Date | null; readonly invite: string | null }
-const eventOf = (plan: Plan, at: string, mode: HostMode, spots: number | null, rsvpBy: string | null, invite: string | null): DbEvent => ({ id: `ev-${plan.id}`, routine_id: null, step_id: `${plan.id}-line`, occurrence_at: new Date(at), mode, spots, rsvp_by: rsvpBy === null ? null : new Date(rsvpBy), invite });
+interface DbEvent { readonly id: string; readonly routine_id: null; readonly step_id: string; readonly occurrence_at: Date; readonly mode: HostMode; readonly spots: number | null; readonly rsvp_by: Date | null; readonly invite: string | null; readonly guests: readonly { readonly status: string }[] } // HOST-05a (2026-12-19): and its guests, each its status alone, as the one read selects them and Prisma hands the relation — the eight columns alone until then
+const eventOf = (plan: Plan, at: string, mode: HostMode, spots: number | null, rsvpBy: string | null, invite: string | null): DbEvent => ({ id: `ev-${plan.id}`, routine_id: null, step_id: `${plan.id}-line`, occurrence_at: new Date(at), mode, spots, rsvp_by: rsvpBy === null ? null : new Date(rsvpBy), invite, guests: [] }); // HOST-05a (2026-12-19): no guest — these tests are not about guests (host05a.test.ts is); `invite })` until then
 
 /** 06:30 on the swim's own clock (UTC+5:45), and its time to answer by: Thursday 19:00Z, which is Friday 00:45 there. */
 const SWIM_AT = '2027-03-06T00:45:00.000Z';
@@ -178,14 +178,14 @@ function keysIn(node: unknown): string[] {
   if (node === null || typeof node !== 'object') return [];
   return Object.entries(node).flatMap(([key, value]) => [key, ...keysIn(value)]);
 }
-const FIVE = ['mode', 'spots', 'rsvpBy', 'closed', 'invite'];
+const TEN = ['id', 'mode', 'spots', 'going', 'applied', 'spotsLeft', 'full', 'rsvpBy', 'closed', 'invite']; // HOST-05a (2026-12-19): a handed event's ten, in order — its id, going, applied, spots left and full joined the five; `const FIVE = ['mode', 'spots', 'rsvpBy', 'closed', 'invite'];` until then
 const TWENTY_ONE = ['day', 'endDay', 'start', 'end', 'category', 'kind', 'items', 'vendor', 'tag', 'via', 'viaTag', 'why', 'went', 'stars', 'budgetCents', 'actualCents', 'varianceCents', 'covers', 'dailyCostCents', 'notes', 'what'];
 const FOUR_SAID = ['booking', 'stay', 'inDay', 'host'];
-const open = (invite: string | null): LiveStopHost => ({ mode: 'open', spots: null, rsvpBy: null, closed: false, invite });
-const idea = (invite: string | null): LiveStopHost => ({ mode: 'idea', spots: null, rsvpBy: null, closed: false, invite });
-/** The swim's five while it is open, and the supper's. */
-const SWIM_HOST: LiveStopHost = { mode: 'rsvp', spots: 6, rsvpBy: { date: '2027-03-05', time: '00:45' }, closed: false, invite: SWIM_INVITE };
-const SUPPER_HOST: LiveStopHost = { mode: 'apply', spots: 4, rsvpBy: { date: '2027-03-06', time: '12:00' }, closed: false, invite: null };
+const open = (id: string, invite: string | null): LiveStopHost => ({ id, mode: 'open', spots: null, going: 0, applied: 0, spotsLeft: null, full: false, rsvpBy: null, closed: false, invite }); // HOST-05a (2026-12-19): and the event's id (first), its guests counted (none here), spots left (none: no spots) and full (never, with no spots) — `(invite) => ({ mode: 'open', spots: null, rsvpBy: null, closed: false, invite })` until then
+const idea = (id: string, invite: string | null): LiveStopHost => ({ id, mode: 'idea', spots: null, going: 0, applied: 0, spotsLeft: null, full: false, rsvpBy: null, closed: false, invite }); // HOST-05a (2026-12-19): as `open` — the five and `(invite) =>` until then
+/** The swim's ten while it is open, and the supper's (HOST-05a, 2026-12-19: their five until then) — no guest of either, so every spot is left. */
+const SWIM_HOST: LiveStopHost = { id: 'ev-swim', mode: 'rsvp', spots: 6, going: 0, applied: 0, spotsLeft: 6, full: false, rsvpBy: { date: '2027-03-05', time: '00:45' }, closed: false, invite: SWIM_INVITE };
+const SUPPER_HOST: LiveStopHost = { id: 'ev-supper', mode: 'apply', spots: 4, going: 0, applied: 0, spotsLeft: 4, full: false, rsvpBy: { date: '2027-03-06', time: '12:00' }, closed: false, invite: null }; // HOST-05a (2026-12-19): each with its event's id, its guests counted, spots left and full — the five until then
 
 // ── A RENDERED PAGE, READ ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -256,8 +256,8 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/stopDays.ts': '4f83042c58cfd4a1dbf6f9801623fa1cfee99b96c25b32a7c36d9acc9c41990d',
   'src/lib/stopSummary.ts': '733b2b0695fa40283f15dd0c6874962fc6dcc63802a840186cd8fc7d541d7e64',
   'src/app/my-trip/[id]/page.tsx': 'bb84e4564cd36c575f3a59a524db19a3a090ca73d05b0feecf73f3ff5ba62af0',
-  'src/lib/operations/ledger.ts': '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b',
-  'src/lib/operations/ledgerAnswer.ts': '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9',
+  'src/lib/operations/ledger.ts': '92e07ce066baae52971c7e5468b2f642b7e7d6ab551e315be2a9483b6f8efd7f', // HOST-05a (2026-12-19): a sheet row's event carries its id and its guests counted (:344, :558, :647, :1087, :1097, each joined in place) — '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b', main's, until then
+  'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
   'src/lib/operations/hostKeep.ts': '25a99f69260580db08d6650ab80b92cf96c07ca27c1ef702f9b44ae74a36be67',
   'src/app/api/operations/hosted-events/route.ts': '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
 };
@@ -275,7 +275,7 @@ const MAIN_PASSES_LINES = '5ada4872cb1228c11d10d7db52adacb55a2194fb9b723849d8be1
 
 // ── T1 · THE CLOCK ───────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T1 THE CLOCK (RUN hostedTimeOf): before the instant → open; at it and after it → past; a time to answer by — at it → open, after it → closed; past before closed; and hostedStateOf, over a made-up grid of events, guests and instants, answers what main’s answered, each typed — past, closed, full, open — asking the clock first, in its four lines', () => {
+test('T1 THE CLOCK (RUN hostedTimeOf): before the instant → open; at it and after it → past; a time to answer by — at it → open, after it → closed; past before closed; and hostedStateOf, over a made-up grid of events, guests and instants, answers what main’s answered, each typed — past, closed, full, open — asking the clock first, in its four lines — full asked of its one rule, fullOf (HOST-05a, 2026-12-19; written out on :435 until then)', () => {
   assert.deepEqual([...HOSTED_TIMES], ['past', 'closed', 'open'], 'the three, in the order the rule tries them');
   assert.deepEqual([...HOSTED_STATES], ['past', 'closed', 'full', 'open'], 'the four states stand');
   const AT = new Date(SWIM_AT);
@@ -346,7 +346,7 @@ test('T1 THE CLOCK (RUN hostedTimeOf): before the instant → open; at it and af
     'export function hostedStateOf(event: HostedEvent, guests: readonly HostedGuest[], now: Date): HostedState {',
     '  const time = hostedTimeOf(event, now);',
     "  if (time !== 'open') return time;",
-    "  if (event.spots !== null && goingOf(guests) >= event.spots) return 'full';",
+    "  if (fullOf(event.spots, goingOf(guests))) return 'full'; // HOST-05a (2026-12-19): full by its one rule (fullOf), asked here as a row's event on its trip page asks it — the spots and those going compared here, written out, until then; every answer is what it was", // HOST-05a (2026-12-19): full by its one rule — "  if (event.spots !== null && goingOf(guests) >= event.spots) return 'full';" until then
     "  return 'open';",
     '}',
   ]);
@@ -365,7 +365,7 @@ test('T1 THE CLOCK (RUN hostedTimeOf): before the instant → open; at it and af
 
 // ── T2 · WHAT IS HANDED ──────────────────────────────────────────────────────────────────────────────────────────
 
-test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead hands its five, each as set — the time to answer by a date and a clock of the row’s own zone, which is not UTC; after its time to answer by → closed; at and after its instant → null; a row that went → null; a skipped row → null; a row with no event → null; every handed row’s keys exactly the twenty-one and the four, in order; a handed event’s keys exactly the five; a Homebase row, a Business row and a row with no place that hold an event are on no page; the whole answer, as JSON, holds no address, no id, no instant of an event and nothing of a guest; a text that is no instant is thrown by name', async () => {
+test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead hands its ten, each as set (HOST-05a, 2026-12-19: the event’s id, going, applied, spots left and full joined its five) — the time to answer by a date and a clock of the row’s own zone, which is not UTC; after its time to answer by → closed; at and after its instant → null; a row that went → null; a skipped row → null; a row with no event → null; every handed row’s keys exactly the twenty-one and the four, in order; a handed event’s keys exactly the ten; a Homebase row, a Business row and a row with no place that hold an event are on no page; the whole answer, as JSON, holds each handed event’s id and counts, and no address, no instant of an event and nothing of a guest’s own (HOST-05a: and no id, until then); a text that is no instant is thrown by name', async () => {
   const { sheet, live } = await readAt(BEFORE_ALL);
   const stop = stopOf(live);
   // THE SHEET holds each event on its row — at the row's own instant, its time to answer by a date and a clock of the row's own zone: the made-up events are the sheet's, joined by its own rule.
@@ -377,12 +377,12 @@ test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead han
   for (const event of EVENTS) assert.equal(sheet.filter((row) => row.host !== null && row.address.instant === event.occurrence_at.toISOString() && row.address.id === event.step_id).length, 1, `${event.id} rides one row, at its own instant`);
   const swimRow = sheet.find((row) => row.description === 'Sunrise Swim') ?? assert.fail('the swim is on the sheet');
   assert.deepEqual([swimRow.day, swimRow.time], ['2027-03-06', '06:30'], 'the swim’s own clock: 06:30 on FAR, which is 00:45Z');
-  assert.deepEqual(swimRow.host, { mode: 'rsvp', spots: 6, rsvpBy: SWIM_BY, rsvpByAt: { date: '2027-03-05', time: '00:45' }, invite: SWIM_INVITE }, 'the sheet says its time to answer by twice: the instant, and the date and clock of the row’s own zone');
+  assert.deepEqual(swimRow.host, { id: 'ev-swim', mode: 'rsvp', spots: 6, going: 0, applied: 0, rsvpBy: SWIM_BY, rsvpByAt: { date: '2027-03-05', time: '00:45' }, invite: SWIM_INVITE }, 'the sheet says its time to answer by twice: the instant, and the date and clock of the row’s own zone'); // HOST-05a (2026-12-19): and the event's id, and its guests counted — none — the five alone until then
 
-  // THE FIVE, each as set — every row the stop hands, by its TYPE, in the stop's order: its days' rows, then its cost rows.
+  // THE TEN (HOST-05a, 2026-12-19; THE FIVE until then), each as set — every row the stop hands, by its TYPE, in the stop's order: its days' rows, then its cost rows.
   assert.deepEqual(hostsOf(stop), [
-    ['Brunch', null], ['Outing', null], ['Tide Walk', idea(BLANK_INVITE)], ['Sunrise Swim', SWIM_HOST], ['Supper Club', SUPPER_HOST], ['Night Market', null],
-    ['Flight', open(FLIGHT_INVITE)], ['Harbor Hostel', open(STAY_INVITE)], ['Reef Pass', idea(PASS_INVITE)], ['Harbor Ferry', open(FERRY_INVITE)],
+    ['Brunch', null], ['Outing', null], ['Tide Walk', idea('ev-walk', BLANK_INVITE)], ['Sunrise Swim', SWIM_HOST], ['Supper Club', SUPPER_HOST], ['Night Market', null], // HOST-05a (2026-12-19): each builder takes its event's id first
+    ['Flight', open('ev-flight', FLIGHT_INVITE)], ['Harbor Hostel', open('ev-stay', STAY_INVITE)], ['Reef Pass', idea('ev-pass', PASS_INVITE)], ['Harbor Ferry', open('ev-ferry', FERRY_INVITE)], // HOST-05a (2026-12-19): each builder takes its event's id first
   ]);
   // The time to answer by is the ROW'S OWN CLOCK — Friday 00:45 on FAR — never UTC's Thursday 19:00, and never an instant.
   assert.deepEqual(rowOf(stop, 'Sunrise Swim').host?.rsvpBy, { date: '2027-03-05', time: '00:45' });
@@ -408,8 +408,8 @@ test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead han
   assert.deepEqual(rowOf(closed, 'Supper Club').host, SUPPER_HOST, 'another row’s time to answer by is its own: open still');
   // …and the stay, whose instant has gone by, hands none; the rows of the next day hand theirs.
   assert.deepEqual(hostsOf(closed), [
-    ['Brunch', null], ['Outing', null], ['Tide Walk', idea(BLANK_INVITE)], ['Sunrise Swim', { ...SWIM_HOST, closed: true }], ['Supper Club', SUPPER_HOST], ['Night Market', null],
-    ['Flight', null], ['Harbor Hostel', null], ['Reef Pass', idea(PASS_INVITE)], ['Harbor Ferry', open(FERRY_INVITE)],
+    ['Brunch', null], ['Outing', null], ['Tide Walk', idea('ev-walk', BLANK_INVITE)], ['Sunrise Swim', { ...SWIM_HOST, closed: true }], ['Supper Club', SUPPER_HOST], ['Night Market', null], // HOST-05a (2026-12-19): each builder takes its event's id first
+    ['Flight', null], ['Harbor Hostel', null], ['Reef Pass', idea('ev-pass', PASS_INVITE)], ['Harbor Ferry', open('ev-ferry', FERRY_INVITE)], // HOST-05a (2026-12-19): each builder takes its event's id first
   ]);
 
   // AT AND AFTER ITS INSTANT → null: one millisecond before it the event is handed; at it, and after it, it is not — the row stays on its page.
@@ -438,7 +438,7 @@ test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead han
       const host = row.host;
       if (host !== null) {
         assert.ok(typeof host === 'object', 'an event is a plain object');
-        assert.deepEqual(Object.keys(host as object), FIVE, `${String(row.kind)}: an event’s keys are exactly the five`);
+        assert.deepEqual(Object.keys(host as object), TEN, `${String(row.kind)}: an event’s keys are exactly the ten`); // HOST-05a (2026-12-19): the ten — FIVE, 'exactly the five', until then
         const by = (host as { rsvpBy: unknown }).rsvpBy;
         if (by !== null) assert.deepEqual(Object.keys(by as object), ['date', 'time'], 'a time to answer by is a date and a clock');
       }
@@ -458,12 +458,12 @@ test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead han
   }
   assert.deepEqual([live.stops.length, live.unplaced, live.refused.length], [1, 0, 0], 'one stop; a row that fails is not counted either');
 
-  // THE WHOLE ANSWER, AS JSON: no address, no id, no instant of an event, nothing of a guest.
-  for (const answer of [live, (await readAt(SWIM_CLOSED)).live]) {
+  // THE WHOLE ANSWER, AS JSON: each handed event's id and counts (HOST-05a, 2026-12-19: no id until then); no address, no instant of an event, nothing of a guest's own.
+  for (const [answer, handedIds] of [[live, ['ev-walk', 'ev-swim', 'ev-supper', 'ev-flight', 'ev-stay', 'ev-pass', 'ev-ferry']], [(await readAt(SWIM_CLOSED)).live, ['ev-walk', 'ev-swim', 'ev-supper', 'ev-pass', 'ev-ferry']]] as readonly (readonly [LiveStopsAnswer, readonly string[]])[]) { // HOST-05a (2026-12-19): each answer with the events it hands, by id — seven ahead of all, five once the swim has closed; `for (const answer of [live, (await readAt(SWIM_CLOSED)).live]) {` until then
     const text = JSON.stringify(answer);
     assert.ok(text.includes(JSON.stringify(SWIM_INVITE).slice(1, -1)), 'the answer holds the swim’s event');
     for (const event of EVENTS) {
-      assert.ok(!text.includes(event.id), `no id: ${event.id}`);
+      assert.equal(text.includes(event.id), handedIds.includes(event.id), `${event.id}: in the answer exactly where its event is handed`); // HOST-05a (2026-12-19): a handed event carries its id — `assert.ok(!text.includes(event.id), …)` until then
       assert.ok(!text.includes(event.step_id), `no address: ${event.step_id}`);
       assert.ok(!text.includes(event.occurrence_at.toISOString()), `no instant: ${event.id}’s own`);
       if (event.rsvp_by !== null) assert.ok(!text.includes(event.rsvp_by.toISOString()), `no instant: ${event.id}’s time to answer by`);
@@ -472,8 +472,8 @@ test('T2 WHAT IS HANDED (RUN liveStopsOf): a planned row with an event ahead han
     const everyKey = keysIn(JSON.parse(text));
     assert.deepEqual([everyKey.filter((key) => key === 'host').length, everyKey.filter((key) => key === 'invite').length, everyKey.filter((key) => key === 'closed').length], answer === live ? [10, 7, 7] : [10, 5, 5], 'an event is said once, on its own row, and nowhere else in the answer');
     const keys = new Set(everyKey);
-    for (const key of ['address', 'instant', 'occurrence_at', 'rsvpByAt', 'rsvp_by', 'guests', 'guest', 'going', 'applied', 'count', 'userId', 'status', 'note']) assert.ok(!keys.has(key), `no key ${key}`);
-    assert.doesNotMatch(text, /guest|routine_line|"id":"(?!port-lark-2027-03")/i, 'nothing of a guest; the one id is the stop’s');
+    for (const key of ['address', 'instant', 'occurrence_at', 'rsvpByAt', 'rsvp_by', 'guests', 'guest', 'count', 'userId', 'user_id', 'status', 'note', 'decided_at', 'decidedAt']) assert.ok(!keys.has(key), `no key ${key}`); // HOST-05a (2026-12-19): going and applied are a handed event's keys now (the ten, above); still no key of a guest's own — 'going' and 'applied' in this list, and no 'user_id', 'decided_at' or 'decidedAt', until then
+    assert.doesNotMatch(text, /guest|routine_line/i, 'nothing of a guest'); assert.deepEqual([...new Set([...text.matchAll(/"id":"([^"]*)"/g)].map((m) => m[1]))].sort(), ['port-lark-2027-03', ...handedIds].sort(), 'the ids it holds: the stop’s, and each handed event’s own'); // HOST-05a (2026-12-19): a handed event carries its id — `/guest|routine_line|"id":"(?!port-lark-2027-03")/i`, 'the one id is the stop’s', until then
   }
 
   // A TEXT THAT IS NO INSTANT IS THROWN BY NAME — never read as open. Hand-made sheets: the swim's row with its event's time to answer by, then its own instant, broken.
@@ -716,21 +716,21 @@ test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as blogLive01.tes
 
 // ── T6 · BY CONTENT ──────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T6 BY CONTENT: handOver’s third argument and its one caller; the event handed by its own function, by name, nothing spread; no `Date.now` and no `new Date()` with no argument in liveStops.ts or liveJoinWords.ts; LIVE_STOP_FACTS the twenty-one and livePasses’ four as main has them; the joins asked by the page alone — never by the reader, the read or the loader; the loader’s key; the view types no word of the section, and joins its first two sections with no space', () => {
+test('T6 BY CONTENT: handOver’s third argument and its one caller; the event handed by its own function, by name, nothing spread (HOST-05a, 2026-12-19: its ten — its five until then); no `Date.now` and no `new Date()` with no argument in liveStops.ts or liveJoinWords.ts; LIVE_STOP_FACTS the twenty-one and livePasses’ four as main has them; the joins asked by the page alone — never by the reader, the read or the loader; the loader’s key; the view types no word of the section, and joins its first two sections with no space', () => {
   const reader = code(READER);
   // handOver takes the read's instant, third — and its one caller hands it `at.readAt`.
   assert.equal(count(reader, 'function handOver(row: LedgerSheetRow, stay: boolean, readAt: string): LiveStopRow {'), 1);
   assert.deepEqual(reader.match(/\bhandOver\([^)]*\)/g), ['handOver(row: LedgerSheetRow, stay: boolean, readAt: string)', 'handOver(row, order === stop.order, at.readAt)'], 'typed once, called once');
   assert.deepEqual(reader.match(/\bhandOverHost\(/g), ['handOverHost(', 'handOverHost('], 'the event’s hand-over: typed once, asked once — by handOver');
   assert.equal(count(reader, ', host: handOverHost(row, readAt),'), 1);
-  // THE EVENT'S HAND-OVER, whole — the rule's four, in order; the five by name; nothing spread; a text that is no instant thrown by name.
+  // THE EVENT'S HAND-OVER, whole — the rule's four, in order; the ten by name (HOST-05a, 2026-12-19; the five until then); nothing spread; a text that is no instant thrown by name.
   const handFrom = reader.indexOf('function handOverHost(');
   const hand = reader.slice(handFrom, reader.indexOf('\n', handFrom));
-  assert.equal(hand.trim(), 'function handOverHost(row: LedgerSheetRow, readAt: string): LiveStopHost | null { const went = wentOf(row); if (row.host === null || went === WENT_WORD || went === SKIPPED_WORD) return null; const time = hostedTimeOf({ instant: instantNamed(row.address.instant, `a hosted row\'s own instant`), rsvpBy: row.host.rsvpBy === null ? null : instantNamed(row.host.rsvpBy, `a hosted row\'s time to answer by`) }, instantNamed(readAt, `readAt`)); if (time === \'past\') return null; return { mode: row.host.mode, spots: row.host.spots, rsvpBy: row.host.rsvpByAt === null ? null : { date: row.host.rsvpByAt.date, time: row.host.rsvpByAt.time }, closed: time === \'closed\', invite: row.host.invite }; }');
+  assert.equal(hand.trim(), 'function handOverHost(row: LedgerSheetRow, readAt: string): LiveStopHost | null { const went = wentOf(row); if (row.host === null || went === WENT_WORD || went === SKIPPED_WORD) return null; const time = hostedTimeOf({ instant: instantNamed(row.address.instant, `a hosted row\'s own instant`), rsvpBy: row.host.rsvpBy === null ? null : instantNamed(row.host.rsvpBy, `a hosted row\'s time to answer by`) }, instantNamed(readAt, `readAt`)); if (time === \'past\') return null; return { id: row.host.id, mode: row.host.mode, spots: row.host.spots, going: row.host.going, applied: row.host.applied, spotsLeft: spotsLeftOf(row.host.spots, row.host.going), full: fullOf(row.host.spots, row.host.going), rsvpBy: row.host.rsvpByAt === null ? null : { date: row.host.rsvpByAt.date, time: row.host.rsvpByAt.time }, closed: time === \'closed\', invite: row.host.invite }; }'); // HOST-05a (2026-12-19): the ten by name — the id, going and applied as the row holds them, spots left and full by the one rule each — `return { mode: row.host.mode, spots: row.host.spots, rsvpBy: …, closed: …, invite: row.host.invite }` until then
   assert.equal(count(hand, '...'), 0, 'nothing is spread from the row or its event');
   assert.equal(count(reader, 'const instantNamed = (text: string, what: string): Date => { const at = instantOf(text); if (at === null) throw new LiveStopsError(`liveStopsOf: ${what} ${JSON.stringify(text)} is no instant — an event is not read against it`); return at; };'), 1, 'the one reader of an instant, and a throw by name');
   assert.equal(count(reader, 'hostedTimeOf('), 1, 'past and closed are asked of the one rule, once');
-  assert.equal(count(reader, 'export interface LiveStopHost { mode: HostMode; spots: number | null; rsvpBy: { date: string; time: string } | null; closed: boolean; invite: string | null }'), 1);
+  assert.equal(count(reader, 'export interface LiveStopHost { id: string; mode: HostMode; spots: number | null; going: number; applied: number; spotsLeft: number | null; full: boolean; rsvpBy: { date: string; time: string } | null; closed: boolean; invite: string | null }'), 1); // HOST-05a (2026-12-19): the ten, in order — `{ mode: HostMode; spots: number | null; rsvpBy: …; closed: boolean; invite: string | null }` until then
   assert.equal(count(reader, 'inDay: boolean; host: LiveStopHost | null;'), 1, 'after inDay, on its line');
   assert.equal(count(reader, "export const LIVE_STOP_SAID = ['booking', 'stay', 'inDay', 'host'] as const;"), 1);
   // NO CLOCK: neither pure file reads one — and the reader names no Date of its own at all.
@@ -765,11 +765,11 @@ test('T6 BY CONTENT: handOver’s third argument and its one caller; the event h
   assert.deepEqual([count(view, 'liveJoinsOf('), count(view, 'liveJoinItemOf(')], [1, 1]);
   assert.ok(view.includes("import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords';"), 'the two new names are imported on a line that stood');
   assert.ok(view.includes("import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from '@/lib/liveStops';"), 'the reader’s import above stands as it stood');
-  // THE KEPT READ: the key is 10 — an answer kept under 9 hands no event.
+  // THE KEPT READ: the key is 11 (HOST-05a, 2026-12-19: an answer kept under 10 holds no event's id and no count; 10 until then) — an answer kept under 9 hands no event.
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-10';"), 1);
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-11';"), 1); // HOST-05a (2026-12-19): 'live-stops-11' — 'live-stops-10' until then
   assert.equal(count(load, '}, [LIVE_STOPS_KEY], { revalidate: LIVE_STOPS_SECONDS });'), 1);
-  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-10'], 'no code of the loader names another key');
+  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-11'], 'no code of the loader names another key'); // HOST-05a (2026-12-19): ['live-stops-10'] until then
   assert.ok(comments(LOAD).includes("'live-stops-9' until a row handed its hosted event while it is still ahead (HOST-04, 2026-12-18); an answer kept under that key hands no event."), 'the key’s dated note, in that line’s own way');
 
   // THE VIEW TYPES NO WORD OF THE SECTION — read as TypeScript's own parser reads it: under the section's element, no text is typed, and every string is a class, the section's key, or a link's '#'.
@@ -823,7 +823,7 @@ test('T6 BY CONTENT: handOver’s third argument and its one caller; the event h
 
 // ── T7 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-test('T7 NOTHING ELSE MOVED: the law, the registry, everything under prisma, the styles, the middleware, the journal, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, hostKeep.ts, the hosting route and every file under the workbench byte for byte main’s; the five lengths; no migration; no new rule in globals.css — every class the section wears has its rule there already (DAYCAL-01, 2026-12-19: the styles and the journal are held as DAYCAL-01 leaves them — the nine rules of the open day as bars, and the list that wears them; main’s until then)', () => {
+test('T7 NOTHING ELSE MOVED: the law, the registry, everything under prisma, the styles, the middleware, the journal, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer (HOST-05a, 2026-12-19: as HOST-05a leaves them — an event’s id and its guests counted; main’s until then), hostKeep.ts, the hosting route and every file under the workbench byte for byte main’s; the five lengths; no migration; no new rule in globals.css — every class the section wears has its rule there already (DAYCAL-01, 2026-12-19: the styles and the journal are held as DAYCAL-01 leaves them — the nine rules of the open day as bars, and the list that wears them; main’s until then)', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 15);

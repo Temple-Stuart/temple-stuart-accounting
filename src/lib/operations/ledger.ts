@@ -341,7 +341,7 @@ import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPost
 import { DEFAULT_ROUTINE_FORM, WEEKDAY_ORDER, type RoutineForm, type WeekDay } from '@/components/workbench/operations/routines/types'; // SHEET-02 (2026-11-29) (PART 3): the Expenses form's own defaults and days — FREQUENCY builds its RoutineForm from them
 import type { StopBody } from '@/components/workbench/operations/stops/stopWrites';
 // HOST-03 (2026-12-18): a hosted event's words, its one rule and a row of it as HOST-02's route answers one. That file is PURE and imports stopRecord.ts alone — it never imports this one, so the import makes no circle.
-import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventRow } from '@/lib/operations/hostedEvents';
+import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventCounted } from '@/lib/operations/hostedEvents'; // HOST-05a (2026-12-19): an event as a route answers it WITH its guests counted (HostedEventCounted) — the event alone (type HostedEventRow) until then
 
 // ── INPUT ───────────────────────────────────────────────────────────────────
 
@@ -555,7 +555,7 @@ export interface LedgerInput {
   /** LEDGER-03: the caller's planned_item_links of a routine kind in the records' window. */
   readonly links: readonly LedgerLinkInput[];
   /** HOST-03 (Alex, 2026-12-18): the caller's hosted events whose occurrence lies in the records' window, each as HOST-02's route answers one (hostedEvents.ts HostedEventRow). Required — an empty list says there are none. */
-  readonly hosts: readonly HostedEventRow[];
+  readonly hosts: readonly HostedEventCounted[]; // HOST-05a (2026-12-19): each with its guests counted, going and applied (hostedEvents.ts HostedEventCounted) — as a route answers one alone, the line above says, until then
   /** buildRoutineBudgetLines over [from, to] — the routines' lines as they stand today. */
   readonly lines: readonly BudgetLine[];
   /** PASTE-03 (Alex, 2026-11-28): buildRoutineOpenLines over [from, to] — the occurrences of the lines that name their account and NO amount (openLines.ts). They hold no cents: a row on one prints BUDGET blank. Required — an empty list says there are none. */
@@ -644,7 +644,7 @@ export type RecurringWord = typeof ONE_TIME_WORDS | typeof RECURRING_WORDS;
  * routine's zone (lib/time.ts instantToZoned) — the day and the clock RSVP BY prints and its box opens with. Wire-shaped: strings, numbers and nulls.
  */
 export interface LedgerHost {
-  readonly mode: HostMode;
+  readonly mode: HostMode; readonly id: string; readonly going: number; readonly applied: number; // HOST-05a (2026-12-19): and the event's id, and its guests counted by their status — going (in and accepted) and applied (hostedEvents.ts hostedCountsOf); nothing else of a guest. The mode alone stood on this line until then
   readonly spots: number | null;
   /** The instant to answer by, ISO text; null: none. */
   readonly rsvpBy: string | null;
@@ -1084,7 +1084,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
   // three strings. Two events at one key are the database's error — its two unique indexes hold one — thrown by name, never read as the first. Each row's
   // `host` is the event at its own address (hostOf, below). An event the read returns whose address no row of the sheet holds is NOT drawn and NOT counted
   // in this step, and nothing is thrown for it — the step after this one rules it.
-  const hostsByKey = new Map<string, HostedEventRow>();
+  const hostsByKey = new Map<string, HostedEventCounted>(); // HOST-05a (2026-12-19): each event with its guests counted — HostedEventRow until then
   for (const h of input.hosts) {
     const k = linkKeyOf(h.kind, h.target_id, h.occurrence_at);
     if (hostsByKey.has(k)) throw new Error(`ledger: two hosted events stand at ${k} — the table's unique indexes hold one`);
@@ -1094,7 +1094,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
   const hostOf = (kind: string, id: string, instant: string, zone: string): LedgerHost | null => {
     const h = hostsByKey.get(linkKeyOf(kind, id, instant));
     if (h === undefined) return null;
-    return { mode: h.mode, spots: h.spots, rsvpBy: h.rsvp_by, rsvpByAt: h.rsvp_by === null ? null : instantToZoned(new Date(h.rsvp_by), zone), invite: h.invite };
+    return { id: h.id, mode: h.mode, spots: h.spots, going: h.going, applied: h.applied, rsvpBy: h.rsvp_by, rsvpByAt: h.rsvp_by === null ? null : instantToZoned(new Date(h.rsvp_by), zone), invite: h.invite }; // HOST-05a (2026-12-19): and the event's id, going and applied, each by name — the mode, spots, RSVP BY and invite alone until then
   };
   const names = new Map(input.accounts.map((a) => [`${a.entityId}:${a.code}`, a.name]));
   // TIMESHEET-04b (Alex, 2026-11-27): the two things a row prints beside its vendor, both read off the plan-vendor rows handed in — no

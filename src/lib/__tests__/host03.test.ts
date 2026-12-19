@@ -27,7 +27,7 @@ import { buildRoutineOpenLines } from '../budget/openLines';
 import type { RoutineWords } from '../budget/planLines';
 import {
   HOST_HEADS, HOST_MODES, HOST_WORDS, NO_EVENT_WORDS, RSVP_NEEDS_WORDS, cutoffAfterStartWords, cutoffPassedWords, hostPersonalWords, inviteLongWords, noCutoffWords, noSpotsWords, spotsWords, startedWords,
-  type HostedEventDbRow, type HostedEventRow,
+  type HostedEventDbRow, type HostedEventCounted, // HOST-05a (2026-12-19): an event as the sheet's answer hands it, its guests counted — type HostedEventRow until then
 } from '../operations/hostedEvents';
 import {
   BOOK_WORDS, CELL_REACH_WORDS, CLEAR_CELL_QUESTION, CLEAR_HOST_QUESTION, EXPENSE_FIELDS, HOST_BOX_WORDS, HOST_CHARGE_WORDS, HOST_COLUMNS, LEDGER_COLUMNS, LEDGER_CSV, LEDGER_HEAD_WORDS, LEDGER_TABLE_CLASS, MONEY_COLUMNS,
@@ -134,7 +134,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [LEDGER_ROUTE]: '88ee5b5279d06e73938291dff17aad0b076e0dd25daa229bffedce24257386a6',
   [HOME_LEDGER]: '5dbce7ad852b78bf674ce1f901c636b5b376a587b516fdc4420afc0880f0ae54',
   [LIVE_READ]: 'c54c2c4ec0cc147a1359d015e5f82c6cdad3900f028f4d3c2946ce043e7a744e',
-  [LIVE]: 'a3bc1296e4cbfb5f7ecfd8e8dac89587d54b699609ff3e4af7e35c3fee620024', // HOST-04 (2026-12-18): the public reader hands a row's hosted event while it is still ahead, so the file is as HOST-04 left it — '1c95a775c3a5216f5cece5fbc5b56568fe2f97119adea2ce5b5ea8787161c67a', main's whole file, until then
+  [LIVE]: '1a8d6b477e3ef40d2459ab593d15a2954c0be91a275e5635745454ce06d0a447', // HOST-05a (2026-12-19): a handed event carries its id, its guests counted, its spots left and whether it is full, so the file is as HOST-05a leaves it — 'a3bc1296e4cbfb5f7ecfd8e8dac89587d54b699609ff3e4af7e35c3fee620024', as HOST-04 left it, until then // HOST-04 (2026-12-18): the public reader hands a row's hosted event while it is still ahead, so the file is as HOST-04 left it — '1c95a775c3a5216f5cece5fbc5b56568fe2f97119adea2ce5b5ea8787161c67a', main's whole file, until then
 };
 /** The sheet's lines the registry cites (:368, :371, :379), the two spans that follow the columns by themselves (:404, :448), and :372 as it stood. */
 const MAIN_SECTION_LINE: Readonly<Record<number, string>> = {
@@ -154,7 +154,7 @@ const MAIN_FORM_263 = "      case 'went': return <span title={ROW_LATER_WORDS} d
 const MAIN_ROUTE = '780798127353f3c8f66c448b1ac77bb020d929a91ecf0ad2109b8db23f77ab6e';
 const MAIN_ROUTE_6 = ' * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; no page calls it yet.';
 /** The hosting rules' code with nothing of its notes — this step re-says three of its sentences and changes no code. */
-const MAIN_HOSTED_CODE = '7ac7a5fed7e9d4dbe8a5a389d0f4d111b989bc15db4c93114943d164db0e96a2'; // HOST-04 (2026-12-18): the clock of an event is a function of its own — HOSTED_TIMES, HostedTime and hostedTimeOf joined in place, and hostedStateOf asks it — so the code is as HOST-04 left it; '10e4172210645f4c11fb18e87c59e9853959872a40bcceb578a7ee610cb0c84e', main's, until then
+const MAIN_HOSTED_CODE = '68b89d9d8fdd6a83bf6a4f5f0b367b6d646b507f5369c3d35609bd5b6994c117'; // HOST-05a (2026-12-19): an event's guests counted — countOf, goingOf and appliedOf take any rows that hold a status, and HostedCounts, HostedEventCounted, hostedCountsOf, spotsLeftOf and fullOf joined on :88 — and the state (:435) and the public event (:596) asking the one rule each, so the code is as HOST-05a leaves it; '7ac7a5fed7e9d4dbe8a5a389d0f4d111b989bc15db4c93114943d164db0e96a2', as HOST-04 left it, until then // HOST-04 (2026-12-18): the clock of an event is a function of its own — HOSTED_TIMES, HostedTime and hostedTimeOf joined in place, and hostedStateOf asks it — so the code is as HOST-04 left it; '10e4172210645f4c11fb18e87c59e9853959872a40bcceb578a7ee610cb0c84e', main's, until then
 /** Lines 1..upTo of a file, without the ones named — joined. */
 const headWithout = (file: string, upTo: number, without: readonly number[]): string => linesOf(file).slice(0, upTo).filter((_, i) => !without.includes(i + 1)).join('\n');
 
@@ -218,18 +218,18 @@ const LANTERN = 'Bring a lantern, and a "made-up" song';
 const MAYBE = 'A maybe (made up)';
 const KITES = 'Kites provided (made up)';
 /** Friday's recorded walk — open: no spots, no cutoff. */
-const E_FRI: HostedEventRow = { id: 'e-fri', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[FRI], mode: 'open', spots: null, rsvp_by: null, invite: LANTERN };
+const E_FRI: HostedEventCounted = { id: 'e-fri', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[FRI], mode: 'open', spots: null, rsvp_by: null, invite: LANTERN, going: 2, applied: 0 };
 /** Saturday's walk — apply, answered by Friday 19:30 (23:00Z, at UTC−3:30): a cutoff that has passed at NOW, its stop still ahead. */
-const E_SAT: HostedEventRow = { id: 'e-sat', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[SAT], mode: 'apply', spots: 4, rsvp_by: '2027-03-12T23:00:00.000Z', invite: null };
+const E_SAT: HostedEventCounted = { id: 'e-sat', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[SAT], mode: 'apply', spots: 4, rsvp_by: '2027-03-12T23:00:00.000Z', invite: null, going: 1, applied: 3 };
 /** Sunday's walk — RSVP, answered by Saturday 18:00:17 (21:30:17Z): BEFORE the clock change, and with seconds that are not zero. */
-const E_SUN: HostedEventRow = { id: 'e-sun', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[SUN], mode: 'rsvp', spots: 12, rsvp_by: '2027-03-13T21:30:17.000Z', invite: null };
+const E_SUN: HostedEventCounted = { id: 'e-sun', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[SUN], mode: 'rsvp', spots: 12, rsvp_by: '2027-03-13T21:30:17.000Z', invite: null, going: 5, applied: 0 };
 /** Monday's walk — an idea. */
-const E_MON: HostedEventRow = { id: 'e-mon', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[MON], mode: 'idea', spots: null, rsvp_by: null, invite: MAYBE };
+const E_MON: HostedEventCounted = { id: 'e-mon', kind: 'routine_line', target_id: 'walk-line', occurrence_at: WALK_AT[MON], mode: 'idea', spots: null, rsvp_by: null, invite: MAYBE, going: 0, applied: 0 };
 /** The picnic — apply, answered by Sunday 18:00 (20:30Z, at UTC−2:30): AFTER the clock change. */
-const E_PICNIC: HostedEventRow = { id: 'e-picnic', kind: 'routine_line', target_id: 'picnic-line', occurrence_at: PICNIC_AT, mode: 'apply', spots: null, rsvp_by: '2027-03-14T20:30:00.000Z', invite: KITES };
+const E_PICNIC: HostedEventCounted = { id: 'e-picnic', kind: 'routine_line', target_id: 'picnic-line', occurrence_at: PICNIC_AT, mode: 'apply', spots: null, rsvp_by: '2027-03-14T20:30:00.000Z', invite: KITES, going: 0, applied: 2 };
 /** The record with no plan — apply, answered by Saturday 01:45 on ITS clock (Friday 20:00Z, at UTC+5:45). */
-const E_GONE: HostedEventRow = { id: 'e-gone', kind: 'routine', target_id: 'gone', occurrence_at: GONE_AT, mode: 'apply', spots: 3, rsvp_by: '2027-03-12T20:00:00.000Z', invite: null };
-const HOSTS: readonly HostedEventRow[] = [E_FRI, E_SAT, E_SUN, E_MON, E_PICNIC, E_GONE];
+const E_GONE: HostedEventCounted = { id: 'e-gone', kind: 'routine', target_id: 'gone', occurrence_at: GONE_AT, mode: 'apply', spots: 3, rsvp_by: '2027-03-12T20:00:00.000Z', invite: null, going: 3, applied: 1 };
+const HOSTS: readonly HostedEventCounted[] = [E_FRI, E_SAT, E_SUN, E_MON, E_PICNIC, E_GONE]; // HOST-05a (2026-12-19): each made-up event above (:221–:231) carries its guests counted — going and applied, made up — as the sheet's answer hands ledgerOf an event (HostedEventCounted); each a HostedEventRow, the event alone, until then
 
 const budgeted = buildRoutineBudgetLines(ROUTINES, FRI, TUE);
 const opened = buildRoutineOpenLines(ROUTINES, FRI, TUE);
@@ -260,7 +260,7 @@ const write = (key: string, pick: HostPick, now: Date = NOW) => { const s = shee
 
 // ── T1 · THE COLUMNS ─────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straight after WHY in the keys and in the heads, the heads the hosting rules’ own and never retyped; the kinds; twenty-eight, five and thirty-one; EXPENSE_FIELDS still twenty-six; the CSV’s head line; NO_COLUMN_FILTERS; fifty classes, INVITE’s two after WHY’s; the hosting rules’ code as HOST-04 left it (2026-12-18: the clock of an event is a function of its own; as main holds it until then)', () => {
+test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straight after WHY in the keys and in the heads, the heads the hosting rules’ own and never retyped; the kinds; twenty-eight, five and thirty-one; EXPENSE_FIELDS still twenty-six; the CSV’s head line; NO_COLUMN_FILTERS; fifty classes, INVITE’s two after WHY’s; the hosting rules’ code as HOST-05a leaves it (2026-12-19: an event’s guests counted, and spots left and full one rule each; as HOST-04 left it until then — 2026-12-18: the clock of an event is a function of its own; as main held it before that)', () => {
   assert.deepEqual([LEDGER_COLUMNS.length, LEDGER_HEAD_WORDS.length], [38, 38]);
   const why = LEDGER_COLUMNS.indexOf('why');
   assert.deepEqual(LEDGER_COLUMNS.slice(why, why + 6), ['why', 'host', 'spots', 'rsvpBy', 'invite', 'went'], 'the four straight after WHY, before WENT');
@@ -273,9 +273,9 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
   const rules = code(RULES);
   assert.equal(count(rules, "'WHY', ...HOST_HEADS, 'WENT'"), 1);
   for (const head of HOST_HEADS) assert.equal(count(rules, `'${head}'`), 0, `${head} is typed nowhere in the sheet's rules`);
-  assert.equal(count(rules, "import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventRow } from '@/lib/operations/hostedEvents';"), 1);
+  assert.equal(count(rules, "import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventCounted } from '@/lib/operations/hostedEvents';"), 1); // HOST-05a (2026-12-19): the sheet's rules take an event with its guests counted — `type HostedEventRow }` until then
   // The hosting rules: no code changed (three sentences re-said), and still one import — no circle with the sheet's rules.
-  { const hostedCode = bareCode(HOSTED).split('\n'); const keepFrom = hostedCode.indexOf('export interface HeldHost {'); const keepTo = hostedCode.indexOf("export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;"); assert.deepEqual([keepFrom > 0, keepTo - keepFrom], [true, 26], 'the one block HOST-03b added — twenty-six lines of code, straight before the states'); assert.equal(sha256([...hostedCode.slice(0, keepFrom), ...hostedCode.slice(keepTo)].join('\n')), MAIN_HOSTED_CODE, 'hostedEvents.ts holds the code HOST-04 left, to the byte — but for that one block'); } // HOST-04 (2026-12-18): the clock of an event (hostedTimeOf, which hostedStateOf asks) is in the code this hash holds — 'hostedEvents.ts holds main’s code, to the byte — but for that one block' until then // HOST-03b (2026-12-18): the code is still the code this step found, to the byte, but for the ONE block HOST-03b added (AN UPCOMING EVENT KEEPS ITS ROW — HeldHost to the end of hostKeptOf); `sha256(bareCode(HOSTED))`, the whole file's code, until then
+  { const hostedCode = bareCode(HOSTED).split('\n'); const keepFrom = hostedCode.indexOf('export interface HeldHost {'); const keepTo = hostedCode.indexOf("export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;"); assert.deepEqual([keepFrom > 0, keepTo - keepFrom], [true, 26], 'the one block HOST-03b added — twenty-six lines of code, straight before the states'); assert.equal(sha256([...hostedCode.slice(0, keepFrom), ...hostedCode.slice(keepTo)].join('\n')), MAIN_HOSTED_CODE, 'hostedEvents.ts holds the code HOST-05a leaves, to the byte — but for that one block'); } // HOST-05a (2026-12-19): an event's guests counted (HostedCounts, hostedCountsOf) and spots left and full one rule each (spotsLeftOf, fullOf) are in the code this hash holds — 'hostedEvents.ts holds the code HOST-04 left, to the byte — but for that one block' until then // HOST-04 (2026-12-18): the clock of an event (hostedTimeOf, which hostedStateOf asks) is in the code this hash holds — 'hostedEvents.ts holds main’s code, to the byte — but for that one block' until then // HOST-03b (2026-12-18): the code is still the code this step found, to the byte, but for the ONE block HOST-03b added (AN UPCOMING EVENT KEEPS ITS ROW — HeldHost to the end of hostKeptOf); `sha256(bareCode(HOSTED))`, the whole file's code, until then
   assert.deepEqual(code(HOSTED).split('\n').filter((l) => /^import\b/.test(l)), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';"]);
   const said = flat(comments(HOSTED)).replace(/ \* /g, ' ');
   assert.ok(said.includes('the four column heads — the Time sheet draws them, since HOST-03 — and every refusal'));
@@ -318,15 +318,15 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
 
 // ── T2 · THE ROW ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T2 THE ROW (ledgerOf RUN over hand-made input): an event on a recorded row and on a planned row, at its address; none is null; a row of the same plan at another instant holds none; RSVP BY on the row’s own clock, in a zone that is not UTC, on both sides of its clock change — a recorded row’s in its record’s zone; two events at one address thrown by name; an event at an address no row holds is not drawn and nothing is thrown', () => {
+test('T2 THE ROW (ledgerOf RUN over hand-made input): an event on a recorded row and on a planned row, at its address — its id and its guests counted with it (HOST-05a, 2026-12-19; the five alone until then); none is null; a row of the same plan at another instant holds none; RSVP BY on the row’s own clock, in a zone that is not UTC, on both sides of its clock change — a recorded row’s in its record’s zone; two events at one address thrown by name; an event at an address no row holds is not drawn and nothing is thrown', () => {
   const s = sheet();
   // Each row's own address, and the event at it — or null.
   const fri = rowOf(s, KEY.fri);
   assert.deepEqual([fri.id, fri.address], ['r-walk', { kind: 'routine_line', id: 'walk-line', instant: WALK_AT[FRI] }], 'Friday’s walk is a recorded row');
-  assert.deepEqual(fri.host, { mode: 'open', spots: null, rsvpBy: null, rsvpByAt: null, invite: LANTERN });
+  assert.deepEqual(fri.host, { id: 'e-fri', mode: 'open', spots: null, going: 2, applied: 0, rsvpBy: null, rsvpByAt: null, invite: LANTERN }); // HOST-05a (2026-12-19): and the event's id, going and applied, as the event holds them — the five alone until then
   const sun = rowOf(s, KEY.sun);
   assert.deepEqual([sun.id, sun.address], [null, { kind: 'routine_line', id: 'walk-line', instant: WALK_AT[SUN] }], 'Sunday’s walk is a planned row');
-  assert.deepEqual(sun.host, { mode: 'rsvp', spots: 12, rsvpBy: '2027-03-13T21:30:17.000Z', rsvpByAt: { date: SAT, time: '18:00' }, invite: null });
+  assert.deepEqual(sun.host, { id: 'e-sun', mode: 'rsvp', spots: 12, going: 5, applied: 0, rsvpBy: '2027-03-13T21:30:17.000Z', rsvpByAt: { date: SAT, time: '18:00' }, invite: null }); // HOST-05a (2026-12-19): and the event's id, going and applied — the five alone until then
   assert.deepEqual(Object.fromEntries(s.sheet.map((r) => [r.key, r.host === null ? null : r.host.mode])), {
     [KEY.fri]: 'open', [KEY.sat]: 'apply', [KEY.sun]: 'rsvp', [KEY.mon]: 'idea', [KEY.tue]: null,
     [KEY.picnic]: 'apply', [KEY.print]: null, [KEY.desk]: null, [KEY.shed]: null, [KEY.gone]: 'apply',
@@ -334,11 +334,11 @@ test('T2 THE ROW (ledgerOf RUN over hand-made input): an event on a recorded row
   // The rows' own instants show the clock change: 18:00 is 21:30Z on Saturday and 20:30Z on Sunday.
   assert.deepEqual([rowOf(s, KEY.sat).time, rowOf(s, KEY.sat).address.instant, sun.time, sun.address.instant], ['18:00', '2027-03-13T21:30:00.000Z', '18:00', '2027-03-14T20:30:00.000Z']);
   // RSVP BY on the row's own clock, both sides of the change: 23:00Z on Friday is 19:30 (UTC−3:30); 20:30Z on Sunday is 18:00 (UTC−2:30).
-  assert.deepEqual(rowOf(s, KEY.sat).host, { mode: 'apply', spots: 4, rsvpBy: '2027-03-12T23:00:00.000Z', rsvpByAt: { date: FRI, time: '19:30' }, invite: null });
-  assert.deepEqual(rowOf(s, KEY.picnic).host, { mode: 'apply', spots: null, rsvpBy: '2027-03-14T20:30:00.000Z', rsvpByAt: { date: SUN, time: '18:00' }, invite: KITES });
-  assert.deepEqual(rowOf(s, KEY.mon).host, { mode: 'idea', spots: null, rsvpBy: null, rsvpByAt: null, invite: MAYBE });
+  assert.deepEqual(rowOf(s, KEY.sat).host, { id: 'e-sat', mode: 'apply', spots: 4, going: 1, applied: 3, rsvpBy: '2027-03-12T23:00:00.000Z', rsvpByAt: { date: FRI, time: '19:30' }, invite: null }); // HOST-05a (2026-12-19): and the event's id, going and applied — the five alone until then
+  assert.deepEqual(rowOf(s, KEY.picnic).host, { id: 'e-picnic', mode: 'apply', spots: null, going: 0, applied: 2, rsvpBy: '2027-03-14T20:30:00.000Z', rsvpByAt: { date: SUN, time: '18:00' }, invite: KITES }); // HOST-05a (2026-12-19): and the event's id, going and applied — the five alone until then
+  assert.deepEqual(rowOf(s, KEY.mon).host, { id: 'e-mon', mode: 'idea', spots: null, going: 0, applied: 0, rsvpBy: null, rsvpByAt: null, invite: MAYBE }); // HOST-05a (2026-12-19): and the event's id, going and applied — the five alone until then
   // A recorded row reads its record's zone: 20:00Z on Friday is Saturday 01:45 at UTC+5:45 (on the walk's clock it would be Friday 16:30).
-  assert.deepEqual(rowOf(s, KEY.gone).host, { mode: 'apply', spots: 3, rsvpBy: '2027-03-12T20:00:00.000Z', rsvpByAt: { date: SAT, time: '01:45' }, invite: null });
+  assert.deepEqual(rowOf(s, KEY.gone).host, { id: 'e-gone', mode: 'apply', spots: 3, going: 3, applied: 1, rsvpBy: '2027-03-12T20:00:00.000Z', rsvpByAt: { date: SAT, time: '01:45' }, invite: null }); // HOST-05a (2026-12-19): and the event's id, going and applied — the five alone until then
 
   // With no events every host is null, and nothing else of the sheet is another thing.
   const none = ledgerOf(input({ hosts: [] }));
@@ -350,10 +350,10 @@ test('T2 THE ROW (ledgerOf RUN over hand-made input): an event on a recorded row
   assert.equal(thrown(() => ledgerOf(input({ hosts: [...HOSTS, { ...E_SUN, id: 'e-twin', mode: 'idea', spots: null, rsvp_by: null }] }))), `ledger: two hosted events stand at routine_line:walk-line:${WALK_AT[SUN]} — the table's unique indexes hold one`);
   // An event at an address no row of the sheet holds: not drawn, not counted, nothing thrown — a minute off any occurrence of the walk's
   // line; a plan the sheet does not hold, at a row's instant; and a row's id and instant under the other kind.
-  const strays: HostedEventRow[] = [
-    { id: 'e-off', kind: 'routine_line', target_id: 'walk-line', occurrence_at: '2027-03-14T20:31:00.000Z', mode: 'open', spots: null, rsvp_by: null, invite: 'nobody sees this (made up)' },
-    { id: 'e-nowhere', kind: 'routine', target_id: 'nowhere', occurrence_at: WALK_AT[TUE], mode: 'rsvp', spots: 2, rsvp_by: null, invite: null },
-    { id: 'e-other-kind', kind: 'routine', target_id: 'walk-line', occurrence_at: WALK_AT[TUE], mode: 'apply', spots: null, rsvp_by: null, invite: null },
+  const strays: HostedEventCounted[] = [ // HOST-05a (2026-12-19): events as the answer hands ledgerOf one, each with its guests counted (none) — HostedEventRow[] until then
+    { id: 'e-off', kind: 'routine_line', target_id: 'walk-line', occurrence_at: '2027-03-14T20:31:00.000Z', mode: 'open', spots: null, rsvp_by: null, invite: 'nobody sees this (made up)', going: 0, applied: 0 },
+    { id: 'e-nowhere', kind: 'routine', target_id: 'nowhere', occurrence_at: WALK_AT[TUE], mode: 'rsvp', spots: 2, rsvp_by: null, invite: null, going: 0, applied: 0 },
+    { id: 'e-other-kind', kind: 'routine', target_id: 'walk-line', occurrence_at: WALK_AT[TUE], mode: 'apply', spots: null, rsvp_by: null, invite: null, going: 0, applied: 0 },
   ];
   assert.deepEqual(ledgerOf(input({ hosts: [...HOSTS, ...strays] })), s, 'the same sheet, to the last field');
 });
@@ -626,15 +626,15 @@ const DB_RECORD = {
   routine: { name: 'Kite Morning (made up)', timezone: ZONE, role: 'place', start_time: new Date('1970-01-01T18:00:00.000Z'), end_time: new Date('1970-01-01T19:00:00.000Z') },
   step: null,
 } as const;
-const DB_EVENT: HostedEventDbRow = { id: 'ev-kite', routine_id: 'r-kite', step_id: null, occurrence_at: DB_AT, mode: 'rsvp', spots: 6, rsvp_by: new Date('2027-03-13T21:30:17.000Z'), invite: KITES };
+const DB_EVENT: HostedEventDbRow & { readonly guests: readonly { readonly status: string }[] } = { id: 'ev-kite', routine_id: 'r-kite', step_id: null, occurrence_at: DB_AT, mode: 'rsvp', spots: 6, rsvp_by: new Date('2027-03-13T21:30:17.000Z'), invite: KITES, guests: [{ status: 'in' }, { status: 'accepted' }, { status: 'in' }, { status: 'applied' }, { status: 'declined' }, { status: 'out' }] }; // HOST-05a (2026-12-19): and its guests, each its status alone, as the one read selects them — made up: three going (two in, one accepted), one applied, one declined, one out; the event alone until then
 const tables = (events: readonly HostedEventDbRow[]): Readonly<Record<string, readonly unknown[]>> => ({
   entities: [], chart_of_accounts: [], chart_of_sub_accounts: [], operations_routines: [{ id: 'r-kite', role: 'place', location_class: null, place: null, steps: [] }], planned_item_vendors: [],
   operations_stop_records: [DB_RECORD], planned_item_links: [], [EVENTS]: events,
 });
 
-test('T7 THE READ: by content — one read of the caller’s hosted events, by user_id and the records’ window, its eight columns HostedEventDbRow’s, the last inside the Promise.all; each row through hostedEventRowOf; :42–:43 as main holds them and :1–:43 keeping their numbers; RUN over a hand-made database — the ninth read, with the caller’s id and the records’ own window, its event riding its row; an impossible row thrown by name; the ledger route, the home-ledger route and liveStopsRead.ts byte for byte main’s', async () => {
+test('T7 THE READ: by content — one read of the caller’s hosted events, by user_id and the records’ window, its eight columns HostedEventDbRow’s and each guest’s status alone (HOST-05a, 2026-12-19; the eight alone until then), the last inside the Promise.all; each row through hostedEventRowOf, its guests counted by hostedCountsOf; :42–:43 as main holds them and :1–:43 keeping their numbers; RUN over a hand-made database — the ninth read, with the caller’s id and the records’ own window, its event riding its row; an impossible row thrown by name; the ledger route, the home-ledger route and liveStopsRead.ts byte for byte main’s', async () => {
   const a = flat(code(ANSWER));
-  const READ = 'db.operations_hosted_events.findMany({ where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) }, select: { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true }, }),';
+  const READ = 'db.operations_hosted_events.findMany({ where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) }, select: { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true, guests: { select: { status: true } } }, }),'; // HOST-05a (2026-12-19): and each guest's status alone, in the same read — `invite: true }, }),` its end until then
   assert.equal(count(a, READ), 1, 'the one read, by user_id and the records’ window');
   assert.equal(count(a, EVENTS), 2, 'the model is named twice in the code: the Db type, and the one read');
   assert.equal(count(a, 'db.operations_hosted_events.'), 1);
@@ -649,12 +649,12 @@ test('T7 THE READ: by content — one read of the caller’s hosted events, by u
   const iface = /export interface HostedEventDbRow \{([^}]*)\}/.exec(code(HOSTED)) ?? assert.fail('no HostedEventDbRow');
   const columns = [...iface[1].matchAll(/readonly (\w+):/g)].map((m) => m[1]);
   assert.deepEqual(columns, ['id', 'routine_id', 'step_id', 'occurrence_at', 'mode', 'spots', 'rsvp_by', 'invite']);
-  const select = /db\.operations_hosted_events\.findMany\(\{ where: \{[^}]*\}, select: \{ ([^}]*) \}, \}\)/.exec(a) ?? assert.fail('no select');
+  const select = /db\.operations_hosted_events\.findMany\(\{ where: \{[^}]*\}, select: \{ ([^}]*), guests: \{ select: \{ status: true \} \} \}, \}\)/.exec(a) ?? assert.fail('no select'); // HOST-05a (2026-12-19): the eight columns, then each guest's status alone — `select: \{ ([^}]*) \}, \}\)` until then
   assert.deepEqual(select[1].split(', ').map((pair) => pair.split(': ')), columns.map((c) => [c, 'true']));
   // The rows go to the rule through hostedEventRowOf, as `hosts`, after the links.
-  inOrder(a, ['const ledger = ledgerOf({', 'links: linkRows.map(linkInputOf),', 'hosts: hostRows.map(hostedEventRowOf),', 'lines: built.lines,'], 'ledgerOf’s input');
+  inOrder(a, ['const ledger = ledgerOf({', 'links: linkRows.map(linkInputOf),', 'hosts: hostRows.map((row) => ({ ...hostedEventRowOf(row), ...hostedCountsOf(row.id, row.guests) })),', 'lines: built.lines,'], 'ledgerOf’s input'); // HOST-05a (2026-12-19): each with its guests counted — 'hosts: hostRows.map(hostedEventRowOf),' until then
   assert.equal(count(a, 'hostRows'), 2, 'read, and handed on — nothing else is done with the rows');
-  assert.ok(a.includes("import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord'; import { hostedEventRowOf } from '@/lib/operations/hostedEvents';"), 'the import joins a line that stands');
+  assert.ok(a.includes("import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord'; import { hostedCountsOf, hostedEventRowOf } from '@/lib/operations/hostedEvents';"), 'the import joins a line that stands'); // HOST-05a (2026-12-19): and hostedCountsOf — `import { hostedEventRowOf }` until then
   // The answer's keys stand: the event rides each row.
   assert.ok(a.includes('return { from, to, as_of: now.toISOString(), first_record: firstRecord, rows: ledger.rows, sheet: ledger.sheet, tones: accountPlacesOf(routineInputs), recording: ledger.recording, editing: ledger.editing, said: ledger.said, bookings };'));
   // The lines the registry cites, as main holds them; :1–:43 keep their numbers — four of them re-said in place.
@@ -677,9 +677,9 @@ test('T7 THE READ: by content — one read of the caller’s hosted events, by u
   const records = calls[5].where as { readonly occurrence_at: { readonly gte: Date; readonly lt: Date } };
   assert.deepEqual(hosted.where, { user_id: HOST_ID, occurrence_at: records.occurrence_at }, 'by the caller, in the records’ window — and by nothing else');
   assert.deepEqual([records.occurrence_at.gte.toISOString(), records.occurrence_at.lt.toISOString()], ['2027-03-13T10:00:00.000Z', '2027-03-15T12:00:00.000Z'], 'the any-zone window over the span');
-  assert.deepEqual(hosted.select, { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true });
+  assert.deepEqual(hosted.select, { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true, guests: { select: { status: true } } }); // HOST-05a (2026-12-19): and each guest's status alone — the eight alone until then
   // The event rides its row — through hostedEventRowOf (Dates in, ISO text out) and the rule, its RSVP BY on its routine's clock.
-  assert.deepEqual(answer.sheet.map((r) => [r.id, r.address, r.host]), [['rec-kite', { kind: 'routine', id: 'r-kite', instant: '2027-03-14T20:30:00.000Z' }, { mode: 'rsvp', spots: 6, rsvpBy: '2027-03-13T21:30:17.000Z', rsvpByAt: { date: SAT, time: '18:00' }, invite: KITES }]]);
+  assert.deepEqual(answer.sheet.map((r) => [r.id, r.address, r.host]), [['rec-kite', { kind: 'routine', id: 'r-kite', instant: '2027-03-14T20:30:00.000Z' }, { id: 'ev-kite', mode: 'rsvp', spots: 6, going: 3, applied: 1, rsvpBy: '2027-03-13T21:30:17.000Z', rsvpByAt: { date: SAT, time: '18:00' }, invite: KITES }]]); // HOST-05a (2026-12-19): and the event's id, and its guests counted — three going, one applied; the five alone until then
   assert.deepEqual(JSON.parse(JSON.stringify(answer)), answer, 'wire-shaped as built');
   assert.deepEqual(Object.keys(answer), ['from', 'to', 'as_of', 'first_record', 'rows', 'sheet', 'tones', 'recording', 'editing', 'said', 'bookings'], 'the answer’s keys stand');
   // With no event the row hosts nothing; an impossible row is thrown by name where it is read.
@@ -1024,7 +1024,7 @@ test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch:
 
 // ── T10 · NOTHING PUBLIC ─────────────────────────────────────────────────────────────────────────────────────────
 
-test('T10 NOTHING PUBLIC BUT A ROW’S EVENT (HOST-04, 2026-12-18; nothing public at all until then): handOver hands the twenty-four fields main had, field by field, and a twenty-fifth, `host`, by its own function alone — nothing spread; liveStops.ts is as HOST-04 left it, its code naming no guest and the file no table and no route of hosting; no page under src/app names the route or a table of hosting, and under src/app/api only the files that did; the events’ table is read by the three routes that read it and, now, the sheet’s answer — and written as host02.test.ts H9 counts', () => {
+test('T10 NOTHING PUBLIC BUT A ROW’S EVENT (HOST-04, 2026-12-18; nothing public at all until then): handOver hands the twenty-four fields main had, field by field, and a twenty-fifth, `host`, by its own function alone — nothing spread; liveStops.ts is as HOST-05a leaves it (2026-12-19: a handed event carries its id, its guests counted, its spots left and whether it is full; as HOST-04 left it until then), its code naming no guest and the file no table and no route of hosting; no page under src/app names the route or a table of hosting, and under src/app/api only the files that did; the events’ table is read by the three routes that read it and, now, the sheet’s answer — and written as host02.test.ts H9 counts', () => {
   // The public reader hands a row over field by field — a literal of twenty-four keys, none spread from the row.
   const live = code(LIVE);
   const from = live.indexOf('function handOver(row: LedgerSheetRow, stay: boolean, readAt: string): LiveStopRow {'); // HOST-04 (2026-12-18): and the read's own instant, its third argument — '…stay: boolean): LiveStopRow {' until then
@@ -1035,7 +1035,7 @@ test('T10 NOTHING PUBLIC BUT A ROW’S EVENT (HOST-04, 2026-12-18; nothing publi
   assert.equal(fields.length, 24);
   assert.equal(count(hand, '...'), 0, 'nothing is spread from the row'); assert.equal(count(hand, ', host: handOverHost(row, readAt),'), 1, 'and the twenty-fifth, the row’s hosted event, by its own function — joined on inDay’s line'); // HOST-04 (2026-12-18): the twenty-four above stand, each on its own line; `host` rides the last of them
   assert.deepEqual([...hand.matchAll(/\bhost\b|rsvp|invite|spots/gi)].map((m) => m[0]), ['host'], 'the event is named once, by its key — every part of it is handOverHost’s to hand'); // HOST-04 (2026-12-18): assert.doesNotMatch(hand, /\bhost\b|\.host\b|rsvp|invite|spots/i, 'none of its fields is the event') until then
-  assert.equal(sha256(whole(LIVE)), MAIN_WHOLE[LIVE], 'liveStops.ts is byte for byte as HOST-04 left it'); // HOST-04 (2026-12-18): the file hands a row's hosted event — 'liveStops.ts is byte for byte main’s' until then
+  assert.equal(sha256(whole(LIVE)), MAIN_WHOLE[LIVE], 'liveStops.ts is byte for byte as HOST-05a leaves it'); // HOST-05a (2026-12-19): a handed event carries its id, its guests counted, its spots left and whether it is full — 'liveStops.ts is byte for byte as HOST-04 left it' until then // HOST-04 (2026-12-18): the file hands a row's hosted event — 'liveStops.ts is byte for byte main’s' until then
   assert.doesNotMatch(code(LIVE), /guest/i, 'its code names nothing of a guest'); for (const what of [ROUTE_PATH, EVENTS, GUESTS]) assert.ok(!whole(LIVE).includes(what), `the file names no ${what} — in its code or its notes`); // HOST-04 (2026-12-18): the reader names a row's hosted event now — never a guest, a table or the route; assert.doesNotMatch(whole(LIVE), /host|rsvp|invite|spots/i, 'the file names nothing of hosting — in its code or its notes') until then
   assert.doesNotMatch(whole(LIVE_READ), /host|rsvp|invite|spots/i);
 

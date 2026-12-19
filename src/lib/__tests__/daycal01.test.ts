@@ -241,8 +241,8 @@ const SWIM: Plan = { id: 'swim', kind: 'Morning Swim', account: '9960', day: '20
 const PLANS: readonly Plan[] = [FLIGHT, BUNK, SHUTTLE, PASS, WALK, BRUNCH, OUTING, SUPPER, OTHER_BRUNCH, NIGHT, LATE, SWIM];
 
 /** A hosted event as its table holds it: on its plan's one line, at that line's own instant. */
-interface DbEvent { readonly id: string; readonly routine_id: null; readonly step_id: string; readonly occurrence_at: Date; readonly mode: HostMode; readonly spots: number | null; readonly rsvp_by: null; readonly invite: string | null }
-const eventOf = (plan: Plan, at: string, mode: HostMode, spots: number | null, invite: string | null): DbEvent => ({ id: `ev-${plan.id}`, routine_id: null, step_id: `${plan.id}-line`, occurrence_at: new Date(at), mode, spots, rsvp_by: null, invite });
+interface DbEvent { readonly id: string; readonly routine_id: null; readonly step_id: string; readonly occurrence_at: Date; readonly mode: HostMode; readonly spots: number | null; readonly rsvp_by: null; readonly invite: string | null; readonly guests: readonly { readonly status: string }[] } // HOST-05a (2026-12-19): and its guests, each its status alone, as the one read selects them and Prisma hands the relation — the eight columns alone until then
+const eventOf = (plan: Plan, at: string, mode: HostMode, spots: number | null, invite: string | null): DbEvent => ({ id: `ev-${plan.id}`, routine_id: null, step_id: `${plan.id}-line`, occurrence_at: new Date(at), mode, spots, rsvp_by: null, invite, guests: [] }); // HOST-05a (2026-12-19): no guest — these tests are not about guests (host05a.test.ts is); `invite })` until then
 const EVENTS: readonly DbEvent[] = [
   eventOf(BUNK, '2027-03-04T15:00:00.000Z', 'open', null, 'Share the bunk room (made up)'),
   eventOf(PASS, '2027-03-05T08:00:00.000Z', 'open', null, 'Three days on the reef (made up)'),
@@ -401,7 +401,7 @@ test('T4 THE WORDS, THE INK, THE MARK: an exact extent says both clocks, as live
   for (const [type, classes] of worn) { const held = inks.get(type); assert.deepEqual(classes, [held === undefined ? PLAIN_INK : held], `${type}: its own TYPE’s ink, or the plain one — never another’s`); }
 
   // THE MARK — an item whose row hands a hosted event: the mode as it is said, the page's JOIN, then the join section's tab words — and the href it was handed. Each of the four modes; closed or not.
-  const hostOf = (mode: HostMode, closed = false): LiveStopHost => ({ mode, spots: null, rsvpBy: null, closed, invite: null });
+  const hostOf = (mode: HostMode, closed = false): LiveStopHost => ({ id: `ev-${mode}`, mode, spots: null, going: 0, applied: 0, spotsLeft: null, full: false, rsvpBy: null, closed, invite: null }); // HOST-05a (2026-12-19): and an event's id (made up), its guests counted (none), spots left (none) and full (not) — the bars read none of them; `({ mode, spots: null, rsvpBy: null, closed, invite: null })` until then
   assert.deepEqual([...HOST_MODES], ['idea', 'open', 'rsvp', 'apply']);
   assert.deepEqual(HOST_MODES.map((mode) => barsOf([dayItem({ start: '10:00', end: '11:00', host: hostOf(mode) })]).items[0].host), [
     { label: 'Idea · Made-up tab', href: '#made-up-door' }, { label: 'Open · Made-up tab', href: '#made-up-door' }, { label: 'RSVP · Made-up tab', href: '#made-up-door' }, { label: 'Apply · Made-up tab', href: '#made-up-door' },
@@ -532,11 +532,11 @@ test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts
 
 /** The files this step does not change at all, each whole: the five the read stands on, the calendar's three, and the fourteen named. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
-  [READER]: 'a3bc1296e4cbfb5f7ecfd8e8dac89587d54b699609ff3e4af7e35c3fee620024',
+  [READER]: '1a8d6b477e3ef40d2459ab593d15a2954c0be91a275e5635745454ce06d0a447', // HOST-05a (2026-12-19): a handed event carries its id, its guests counted, its spots left and whether it is full (:33, :80, :360, each joined in place) — 'a3bc1296e4cbfb5f7ecfd8e8dac89587d54b699609ff3e4af7e35c3fee620024', main's, until then
   [WORDS]: 'ac49489bbcffe85b8f3e607f502b36bda37e3f2228cfb8548cd69a86277de6b0',
   [JOINS]: 'cc377751becf02d07efa4094fb910bdc2511477dbde885741be5679cd27bb15c',
-  [LOAD]: 'c5704e27d9fe25e7d0e387c22ed8ebb84d07997eb2a80b45bc1406f0dd5f7d94',
-  [HOSTED]: 'e31d6fde51ec7b79714312478a819a32d3ae498323d501b8d971a38e586aded3',
+  [LOAD]: '8c5883cd202c57e24f862195bb6e74849017ebb2f2443bf7cbd4a9df742b184d', // HOST-05a (2026-12-19): the key 'live-stops-11', its note joined on :25 — 'c5704e27d9fe25e7d0e387c22ed8ebb84d07997eb2a80b45bc1406f0dd5f7d94', main's, until then
+  [HOSTED]: '37a0693b7495e26a91641d803935267633f72860c04c4e942f0a9cd3fa1645f5', // HOST-05a (2026-12-19): an event's guests counted, and spots left and full one rule each (:83, :86, :88, :435, :596, each joined in place) — 'e31d6fde51ec7b79714312478a819a32d3ae498323d501b8d971a38e586aded3', main's, until then
   [EXTENT]: '00a90321f98c8c0ac7d61c76217da4940e6d85de6dac1d31ee605fb9addce45c',
   [CLOCKS]: '703b0a45454dcb41fc42b98f6b5863b1fa15cd782a8538d49c1666d58f64fc79',
   'src/components/shared/CalendarGrid.tsx': '60c26d991e59a22f8f53026aa588f8d9701a4fe91804e1d6c04fcd58a51dbc3e',
@@ -552,8 +552,8 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/stopDays.ts': '4f83042c58cfd4a1dbf6f9801623fa1cfee99b96c25b32a7c36d9acc9c41990d',
   'src/lib/stopSummary.ts': '733b2b0695fa40283f15dd0c6874962fc6dcc63802a840186cd8fc7d541d7e64',
   'src/app/my-trip/[id]/page.tsx': 'bb84e4564cd36c575f3a59a524db19a3a090ca73d05b0feecf73f3ff5ba62af0',
-  'src/lib/operations/ledger.ts': '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b',
-  'src/lib/operations/ledgerAnswer.ts': '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9',
+  'src/lib/operations/ledger.ts': '92e07ce066baae52971c7e5468b2f642b7e7d6ab551e315be2a9483b6f8efd7f', // HOST-05a (2026-12-19): a sheet row's event carries its id and its guests counted (:344, :558, :647, :1087, :1097, each joined in place) — '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b', main's, until then
+  'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
 };
 /** Three folders this step does not touch, each as its files' count and one hash of them all (folderHash). */
 const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
@@ -583,7 +583,7 @@ const NINE_RULES = [
 
 // ── T6 · BY CONTENT ──────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196); liveStops.ts, liveStopWords.ts and the loader’s key are main’s', () => {
+test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196); liveStops.ts, liveStopWords.ts and the loader’s key are main’s (HOST-05a, 2026-12-19: liveStops.ts as HOST-05a leaves it and the key live-stops-11 — a handed event’s id and counts; main’s, and live-stops-10, until then)', () => {
   const leaf = code(LEAF);
   // THE LEAF'S IMPORTS: the calendar's two pure files, the reader's TYPES, the words' leaf, HOST_WORDS and JOIN — no prisma, nothing of next, no react, no component.
   assert.deepEqual(specsOf(leaf, LEAF), ['./calendar/extent', './calendar/day', './liveStops', './liveStopWords', './operations/hostedEvents', './tripPostPageWords']);
@@ -718,17 +718,17 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
   }
   assert.equal(count(whole(GLOBALS), '--ts-live-hours:'), 1, 'the hours’ column’s width is set once');
 
-  // MAIN'S: the reader and the words' leaf, byte for byte — and THE KEPT ANSWER'S KEY, which stands: the answer's shape did not change.
+  // MAIN'S: the reader and the words' leaf, byte for byte — and THE KEPT ANSWER'S KEY, which stands: the answer's shape did not change. HOST-05a (2026-12-19): the reader as HOST-05a leaves it, and the key 11 — the answer's shape changed there: a handed event's id and counts.
   assert.deepEqual([sha256(whole(READER)), sha256(whole(WORDS))], [MAIN_WHOLE[READER], MAIN_WHOLE[WORDS]]);
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-10';"), 1);
-  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-10'], 'no code of the loader names another key');
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-11';"), 1); // HOST-05a (2026-12-19): 'live-stops-11' — 'live-stops-10' until then
+  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-11'], 'no code of the loader names another key'); // HOST-05a (2026-12-19): ['live-stops-11'] — ['live-stops-10'] until then
   for (const name of ['liveDayBarsOf', 'liveDayBars']) for (const file of [LOAD, READER, WORDS, 'src/lib/liveStopsRead.ts']) assert.equal(count(code(file), name), 0, `${file} names no ${name}: the bars are worked out at render`);
 });
 
 // ── T7 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words, the loader, the hosting rules — and the calendar’s three, byte for byte main’s; the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s; no migration', () => {
+test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words, the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s; no migration', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 22);
