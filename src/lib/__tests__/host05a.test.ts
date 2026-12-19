@@ -526,8 +526,8 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
   assert.equal(count(flat, 'db.operations_hosted_events.findMany({ where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) }, select: { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true, guests: { select: { status: true } } }, })'), 1);
   assert.equal(count(answer, 'operations_hosted_events'), 2, 'its table: in the client’s type and in its one read');
   assert.equal(count(answer, 'guests'), 2, 'its guests: selected, then counted');
-  // Where src reads an event's guests: the hosting route's two and the plan's count (hostKeep.ts), as main has them — and the sheet's one events read, their status alone. No code asks the guests' table on its own.
-  assert.deepEqual(census(/\.operations_event_guests\b|\bguests\s*:\s*(?:\{|true)/g), ['src/app/api/operations/hosted-events/route.ts:149 guests: true', 'src/app/api/operations/hosted-events/route.ts:220 guests: true', 'src/lib/operations/hostKeep.ts:70 guests: true', 'src/lib/operations/ledgerAnswer.ts:110 guests: {']);
+  // Where src reads an event's guests: the hosting route's two and the plan's count (hostKeep.ts), as main has them — and the sheet's one events read, their status alone. No code asks the guests' table on its own. HOST-05b (2026-12-19): but the guests' route — its GET asks it for the caller's own row, by the one-per-guest key; its POST reads an event's guests under the lock and upserts the caller's own row by the same key; none of its three until then.
+  assert.deepEqual(census(/\.operations_event_guests\b|\bguests\s*:\s*(?:\{|true)/g), ['src/app/api/operations/hosted-events/guests/route.ts:91 .operations_event_guests', 'src/app/api/operations/hosted-events/guests/route.ts:150 guests: true', 'src/app/api/operations/hosted-events/guests/route.ts:158 .operations_event_guests', 'src/app/api/operations/hosted-events/route.ts:149 guests: true', 'src/app/api/operations/hosted-events/route.ts:220 guests: true', 'src/lib/operations/hostKeep.ts:70 guests: true', 'src/lib/operations/ledgerAnswer.ts:110 guests: {']); // HOST-05b (2026-12-19): the guests’ route’s three first, in src’s order — the four alone until then
   assert.deepEqual([count(flat, '.findMany('), count(flat, '.findFirst('), count(flat, '.aggregate(')], [9, 1, 1], 'main’s nine, one and one — no query added');
   // HOSTEDCOUNTSOF: typed once, in the hosting rules; called once, in the sheet's answer, over each event's own guests.
   assert.deepEqual(census(/\bhostedCountsOf\(/g), ['src/lib/operations/hostedEvents.ts:88 hostedCountsOf(', 'src/lib/operations/ledgerAnswer.ts:154 hostedCountsOf(']);
@@ -609,16 +609,16 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 };
 /** Four folders, every file of each: how many, and one hash of them all — main's. */
 const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
-  scripts: [64, '8f7ab6875168cafaa9209a07ec2e65018db51bab1ef4243d785458161c01d407'],
+  scripts: [64, 'bc95938b089bf66092d5324043b1d91de305e60b96c3bacd92014f4ab3c13fc9'], // HOST-05b (2026-12-19): the front door law re-said by ruling (:11243, in place) — '8f7ab6875168cafaa9209a07ec2e65018db51bab1ef4243d785458161c01d407', main's, until then
   prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/app': [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'],
+  'src/app': [394, 'a79f4f8b6ccd8c889088f7024cf48490f481e0f78a9f90c5b3df5141852a4740'], // HOST-05b (2026-12-19): and the guests' route — [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'], main's, until then
   'src/components': [332, 'e71576c98ab29dc9f61bfc7562a0751230a59673dd37d917af5dac96ae294912'],
 };
-const MAIN_ROUTES: readonly [number, string] = [294, '1d145fa5d9a4d26211c246591764cda3cd0446b6ccafc16b81775f87b8051c18'];
+const MAIN_ROUTES: readonly [number, string] = [295, 'b772cf83380a86cebc14c0b1bb4b63646aaf83b9b9f2db1b8b94b4e1f4ca6b4b']; // HOST-05b (2026-12-19): the guests' route, the one route added — [294, '1d145fa5d9a4d26211c246591764cda3cd0446b6ccafc16b81775f87b8051c18'], main's, until then
 const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
 const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 
-test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components, the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route', () => {
+test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route), the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 12);
   for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {
