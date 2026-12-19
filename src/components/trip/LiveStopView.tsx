@@ -38,7 +38,7 @@ import {
   liveReadWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
   liveTitleWords, liveWeekWords, liveWordItemOf, type LiveSectionKey,
 } from '@/lib/liveStopWords';
-import type { PublishedSummary } from '@/lib/stopSummaryRead';
+import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords'; // HOST-04 (2026-12-18): the stop's joins and an entry's words — on this line, so the reader's import above stands as it stood and no line below moves
 import { dateWords, experienceWindowLine, weekdayWords } from '@/lib/experienceWords';
 import { listWords, stopWords } from '@/lib/wasHereWords';
 import { bookLine, dayLabel, postEyebrow } from '@/lib/tripPostWords';
@@ -58,9 +58,9 @@ const inkClass = (ink: string): string => `ts-post-ink--${ink}`;
 // ACCTYPE-01 (2026-12-08): partInk, a part's ink by its category's place among the stop's categories (livePartCategories), stood here; it went with the parts' bar, key and split rows.
 
 /** Each section's id — what its tab opens. */
-export const LIVE_SECTION_IDS: Readonly<Record<LiveSectionKey, string>> = { routine: 'live-routine', picks: 'live-picks', costs: 'live-costs', journal: 'live-journal' };
+export const LIVE_SECTION_IDS: Readonly<Record<LiveSectionKey, string>> = { join: 'live-join', routine: 'live-routine', picks: 'live-picks', costs: 'live-costs', journal: 'live-journal' }; // HOST-04 (2026-12-18): and the first section's, 'live-join'
 /** Each section's hook on the shared section component — the typed page's own word for the section that holds the same thing. */
-const SECTION_HOOKS: Readonly<Record<LiveSectionKey, string>> = { routine: 'routine', picks: 'picks', costs: 'cost', journal: 'days' };
+const SECTION_HOOKS: Readonly<Record<LiveSectionKey, string>> = { join: 'join', routine: 'routine', picks: 'picks', costs: 'cost', journal: 'days' }; // HOST-04 (2026-12-18): and the first section's — its own word, the typed page holding no such section
 
 // DAYS-03 (2026-12-07): OUT, a link out of the page (a new tab, nothing of this page handed to it), stood here until then — the row cards' tag and map links, its only wearers, left with them.
 
@@ -97,8 +97,8 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
   const hasHours = stop.hours.some((account) => account.types.length > 0);
   const summaryCards = ([['focus', LIVE_FOCUS_LABEL, summary.focus], ['life', LIVE_LIFE_LABEL, summary.life]] as const).flatMap(([kind, label, words]) => (words === null ? [] : [{ kind, label, words }]));
 
-  // the sections drawn, in the page's order — each numbered by its place among them, each with the id its tab opens; SUMMARY-02 (2026-12-06): the routine section when a part has hours or a card is published
-  const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'routine' || hasHours || summaryCards.length > 0) && (key !== 'picks' || stop.picks.length > 0));
+  // the sections drawn, in the page's order — each numbered by its place among them, each with the id its tab opens; SUMMARY-02 (2026-12-06): the routine section when a part has hours or a card is published; HOST-04 (2026-12-18): the first section only when the stop holds a join — its joins worked out once, here, each in the leaf's words
+  const joins = liveJoinsOf(stop).map(({ day, item }) => liveJoinItemOf(day, item)); const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'join' || joins.length > 0) && (key !== 'routine' || hasHours || summaryCards.length > 0) && (key !== 'picks' || stop.picks.length > 0));
   const head = (key: LiveSectionKey) => {
     const words = liveSectionWords(key, stop);
     return { id: LIVE_SECTION_IDS[key], label: words.tab, first: drawn[0] === key, hook: SECTION_HOOKS[key], eyebrow: numberedEyebrow(drawn.indexOf(key) + 1, words.eyebrow), title: words.title, intro: words.intro };
@@ -200,7 +200,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
       <TripPostTabs label={TABS_LABEL} tabs={drawn.map((key) => ({ href: `#${LIVE_SECTION_IDS[key]}`, label: liveSectionWords(key, stop).tab }))} />
 
       <div className="ts-post__inner ts-post__body">
-        {drawn.includes('routine') && (
+        {drawn.includes('join') && (<PostSection {...head('join')}><ol className="ts-live-words" data-live-joins>{joins.map((join, at) => (<li key={at} className="ts-live-words__item" data-live-join={join.date}><p className="ts-live-words__head"><span className="ts-post-chip__kind">{join.kind}</span><a href={`#${LIVE_SECTION_IDS.journal}`} className="ts-live-words__name" data-live-pick={join.date}>{join.name}</a><span className="ts-live-words__when">{join.when}</span><span className="ts-live-words__state">{join.mode}</span></p>{join.lines.map((line) => <div key={line.key} data-live-join-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}</li>))}</ol></PostSection>)}{drawn.includes('routine') && (
           <PostSection {...head('routine')}>
             <div className="ts-post-stack">
               {hasHours && (

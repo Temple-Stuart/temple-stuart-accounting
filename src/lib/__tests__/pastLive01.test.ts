@@ -294,9 +294,9 @@ test('S Our Story: the read\'s cards alone, in the order handed in; a failed rea
 
 // ── K · THE KEY, AND THE LINES THAT DO NOT MOVE ──────────────────────────────
 
-test('K the loader\'s key is \'live-stops-9\', on :26 — an answer kept under \'live-stops-8\' holds only the stops after the seam; the four lines that do not move stand where they stood', () => {
+test('K the loader\'s key is \'live-stops-10\', on :26 (HOST-04, 2026-12-18: a row hands its hosted event; \'live-stops-9\', this step\'s own, until then) — an answer kept under \'live-stops-8\' holds only the stops after the seam; the four lines that do not move stand where they stood', () => {
   const at = (file: string, n: number): string => code(file).split('\n')[n - 1].trimEnd();
-  assert.equal(at(LOAD, 26), "const LIVE_STOPS_KEY = 'live-stops-9';", ':26, the key');
+  assert.equal(at(LOAD, 26), "const LIVE_STOPS_KEY = 'live-stops-10';", ':26, the key'); // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then
   assert.doesNotMatch(code(LOAD), /live-stops-8/, 'the old key is named in no code');
   assert.match(comments(LOAD), /'live-stops-8' until the answer meant every trip — no seam, the typed log's ids kept \(PASTLIVE-01, 2026-12-08\)/, 'its note, dated');
   assert.equal(at(READER, 31), "import { JOIN } from './tripPostPageWords';", 'src/lib/liveStops.ts :31');

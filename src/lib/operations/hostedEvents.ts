@@ -420,18 +420,18 @@ export function hostKeptOf(held: readonly HeldHost[], after: HostRows): { readon
 
 /** The four states, in the order the rule tries them — the first that holds is the event's. */
 export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;
-export type HostedState = (typeof HOSTED_STATES)[number];
+export type HostedState = (typeof HOSTED_STATES)[number]; export const HOSTED_TIMES = ['past', 'closed', 'open'] as const; export type HostedTime = (typeof HOSTED_TIMES)[number]; // HOST-04 (2026-12-18): the clock part of a state — what an event is by the clock alone, in the order the rule tries them, with no guest read
 /** A state as it is said — and what a guest is told when the event is not open. */
 export const STATE_WORDS: Readonly<Record<HostedState, string>> = { open: 'Open', full: 'Full', closed: 'RSVPs are closed', past: 'It already happened' };
-
+/** HOST-04 (2026-12-18): THE CLOCK OF AN EVENT at `now`, read from its instant and its time to answer by alone — the first that holds: 'past' (now is at or after the event's instant) · 'closed' (it has a time to answer by, and now is after it — at it, it is not closed yet) · 'open'. The state's first two tests, moved here word for word and set on the blank line that stood here, so the state below and a row's event on its trip page (src/lib/liveStops.ts) are asked of ONE rule. */ export function hostedTimeOf(event: Pick<HostedEvent, 'instant' | 'rsvpBy'>, now: Date): HostedTime { if (now.getTime() >= event.instant.getTime()) return 'past'; if (event.rsvpBy !== null && now.getTime() > event.rsvpBy.getTime()) return 'closed'; return 'open'; }
 /**
  * The state of an event at `now` — the first that holds: 'past' (now is at or after the event's instant) · 'closed' (it
  * has a time to answer by, and now is after it — at it, it is not closed yet) · 'full' (it has spots, and those going
- * are at least them) · 'open'.
+ * are at least them) · 'open'. HOST-04 (2026-12-18): the first two are the clock's, asked of hostedTimeOf — every answer is what it was.
  */
 export function hostedStateOf(event: HostedEvent, guests: readonly HostedGuest[], now: Date): HostedState {
-  if (now.getTime() >= event.instant.getTime()) return 'past';
-  if (event.rsvpBy !== null && now.getTime() > event.rsvpBy.getTime()) return 'closed';
+  const time = hostedTimeOf(event, now);
+  if (time !== 'open') return time;
   if (event.spots !== null && goingOf(guests) >= event.spots) return 'full';
   return 'open';
 }
