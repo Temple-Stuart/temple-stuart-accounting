@@ -99,8 +99,8 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/operations/routineBudgetInputs.ts': '0c2ba843c5f0aa078f8761dc8f88f2a28ab9ccc73f50698eeefb69733ccbc1a7',
   'src/lib/operations/routineRekey.ts': 'df404f045c155f51387b8c4aac2bac4c758710f5896697a515972f2bd0a7a533',
   'src/lib/operations/routineDay.ts': '8ea4665d5eb9d6153ff6622ef3d322e7aaa0e6652d5f1be437c8419c3e736a33',
-  'src/lib/operations/ledger.ts': '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b',
-  'src/lib/operations/ledgerAnswer.ts': '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9',
+  'src/lib/operations/ledger.ts': '92e07ce066baae52971c7e5468b2f642b7e7d6ab551e315be2a9483b6f8efd7f', // HOST-05a (2026-12-19): a sheet row's event carries its id and its guests counted (:344, :558, :647, :1087, :1097, each joined in place) — '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b', main's, until then
+  'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
 };
 /** Every file of the Time sheet's folder, each whole — none added, none taken, none touched. */
 const MAIN_LEDGER_FILES: Readonly<Record<string, string>> = {
@@ -147,7 +147,7 @@ const MAIN_MOVE_LINE: Readonly<Record<number, string>> = {
 const MAIN_MOVE_PROOF = 'f6744c00a783ce50565e7447e35ea78cfdc85e484e6399864b5d66cd43f1b0be';
 const MAIN_MOVE_CATCH = 'b3498134f099d649e50f0e62d1dea39278c01c41a177d7196208ca0c53a85c72';
 /** The hosting rules: main's 556 lines, whole — the file is those and the forty-six this step set at :373–:418. */
-const MAIN_HOSTED_LINES = '7ea49a036c203e4aee39fabd9c6641e1ef1501c0a2a5b979ee19bf202872e127'; // HOST-04 (2026-12-18): main's lines less the five HOST-04 re-said or joined in place (:423, :426, :430, :433, :434 — the clock of an event), set aside where the lines are read; the value is what main's own file answers with the same five set aside — '1d613a0270d5c07ee8e54b9725673e1137cf817eaee4304618124bd628b58e6d', every line outside :373–:418, until then
+const MAIN_HOSTED_LINES = 'aac481edac43d9a2bfdb0d96e38bbc229d643942105d2bce268bb8381b41534c'; // HOST-05a (2026-12-19): and HOST-05a's five set aside too (:83, :86, :88, :435, :596 — an event's guests counted, and spots left and full one rule each), ten in all; the value is what main's own file answers with the ten set aside — '7ea49a036c203e4aee39fabd9c6641e1ef1501c0a2a5b979ee19bf202872e127', with HOST-04's five, until then // HOST-04 (2026-12-18): main's lines less the five HOST-04 re-said or joined in place (:423, :426, :430, :433, :434 — the clock of an event), set aside where the lines are read; the value is what main's own file answers with the same five set aside — '1d613a0270d5c07ee8e54b9725673e1137cf817eaee4304618124bd628b58e6d', every line outside :373–:418, until then
 /** Each handler's gate — from its `export async function` down to the caller's user — as main holds it. */
 const USER_GATE = "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });";
 const MAIN_GATES: readonly (readonly [file: string, verb: string, sha: string])[] = [
@@ -877,7 +877,7 @@ test('T7 THE LINE AND THE LINE ADDED, by content: the PATCH’s and the POST’s
 
 // ── T8 · NOTHING ELSE MOVED ────────────────────────────────────────────────────────────────────────────────────────
 
-test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInputs.ts, routineBudgetInputs.ts, routineRekey.ts, routineDay.ts, ledger.ts, ledgerAnswer.ts and every file of the Time sheet’s folder byte for byte main’s; the six handlers’ gates, the move’s among them — their first lines down to the caller’s user — byte for byte main’s; the hosting rules main’s 556 lines and the forty-six set at :373 (HOST-04, 2026-12-18: but for the five lines of the clock it re-said or joined in place); no migration; the writers of hosting’s two tables as host02.test.ts H9 holds them', () => {
+test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInputs.ts, routineBudgetInputs.ts, routineRekey.ts, routineDay.ts, ledger.ts and ledgerAnswer.ts as HOST-05a leaves them (2026-12-19: an event’s id and its guests counted; main’s until then), and every file of the Time sheet’s folder byte for byte main’s; the six handlers’ gates, the move’s among them — their first lines down to the caller’s user — byte for byte main’s; the hosting rules main’s 556 lines and the forty-six set at :373 (HOST-04, 2026-12-18: but for the five lines of the clock it re-said or joined in place; HOST-05a, 2026-12-19: and the five of an event’s guests counted); no migration; the writers of hosting’s two tables as host02.test.ts H9 holds them', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 9);
@@ -902,7 +902,7 @@ test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInp
   // The hosting rules: 602 lines — main's 556, and forty-six set at :373–:418, between the hosting words and the states.
   const hosted = linesOf(HOSTED);
   assert.equal(hosted.length, 602);
-  assert.equal(sha256(hosted.filter((_, i) => (i + 1 < 373 || i + 1 > 418) && ![423, 426, 430, 433, 434].includes(i + 1)).join('\n')), MAIN_HOSTED_LINES, 'every other line is main’s, in main’s order'); // HOST-04 (2026-12-18): and HOST-04's five (:423, :426, :430, :433, :434 — the clock of an event, re-said or joined in place, no line added) are set aside — `(_, i) => i + 1 < 373 || i + 1 > 418` until then
+  assert.equal(sha256(hosted.filter((_, i) => (i + 1 < 373 || i + 1 > 418) && ![83, 86, 88, 423, 426, 430, 433, 434, 435, 596].includes(i + 1)).join('\n')), MAIN_HOSTED_LINES, 'every other line is main’s, in main’s order'); // HOST-05a (2026-12-19): and HOST-05a's five (:83, :86, :88, :435, :596 — re-said or joined in place, no line added) set aside — `![423, 426, 430, 433, 434]` until then // HOST-04 (2026-12-18): and HOST-04's five (:423, :426, :430, :433, :434 — the clock of an event, re-said or joined in place, no line added) are set aside — `(_, i) => i + 1 < 373 || i + 1 > 418` until then
   assert.equal(hosted[372], '// ── AN UPCOMING EVENT KEEPS ITS ROW (HOST-03b, Alex, 2026-12-18) ─────────────', ':373');
   assert.match(hosted[370], /^export const movedBeforeCutoffWords = /, ':371 — the last of the hosting words');
   assert.equal(hosted[418], '// ── THE STATE OF AN EVENT ───────────────────────────────────────────────────', ':419');

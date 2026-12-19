@@ -5,7 +5,7 @@ import type { RoutineWords } from '@/lib/budget/planLines';
 import { loadRoutineBudgetInputs } from '@/lib/operations/routineBudgetInputs';
 import { LINKED_POSTING_SELECT } from '@/lib/calendar/postingAmount';
 import { accountPlacesOf, allSpanOf, bookingSharesOf, firstPlanDayOf, ledgerOf, linkInputOf, planMinutesOf, routineClocksOf, routineSchedulesOf, type AllSpanResult, type LedgerRecordInput } from '@/lib/operations/ledger'; // SHEET-02 (2026-11-29): and each routine's schedule · ROW-02 (2026-11-30) (PART 3): and each booking's share, by routine
-import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord'; import { hostedEventRowOf } from '@/lib/operations/hostedEvents'; // HOST-03 (2026-12-18): a hosted event's row as a route answers it — imported on this line so the two lines the registry cites below do not move
+import { recordsWindowOf, refusedWords, stopRecordRowOf } from '@/lib/operations/stopRecord'; import { hostedCountsOf, hostedEventRowOf } from '@/lib/operations/hostedEvents'; // HOST-03 (2026-12-18): a hosted event's row as a route answers it — imported on this line so the two lines the registry cites below do not move · HOST-05a (2026-12-19): and its guests counted by their status (hostedCountsOf)
 import { plannedMinutesOf } from '@/lib/operations/supersession';
 import { locationClassOf } from '@/lib/operations/locationClass'; // COALEVELS-01 (2026-11-27): a routine's stored Location, read by its one rule — imported on this line so the two lines the registry cites below do not move · ROWPLACE-01 (2026-11-30): stayRowOf stood first on it — the stays read is gone
 import { instantToZoned } from '@/lib/time'; import { isOnceRRule } from '@/lib/operations/rruleHelpers'; // EDIT-01 (2026-11-28): whether a routine is a one-off — imported on this line so the two lines the registry cites below do not move
@@ -107,7 +107,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     // HOST-03 (Alex, 2026-12-18): THE ONE READ ADDED — the caller's hosted events whose occurrence lies in the records' window, by the eight columns a row of them is read by (hostedEvents.ts HostedEventDbRow). By the caller's user_id, as every read here; each event rides its own row of the sheet (ledger.ts ledgerOf).
     db.operations_hosted_events.findMany({
       where: { user_id: userId, occurrence_at: recordsWindowOf(from, to) },
-      select: { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true },
+      select: { id: true, routine_id: true, step_id: true, occurrence_at: true, mode: true, spots: true, rsvp_by: true, invite: true, guests: { select: { status: true } } }, // HOST-05a (2026-12-19): and each guest's status ALONE — no guest's id, user, note or decided-at — counted below (hostedEvents.ts hostedCountsOf); the same read, by the same where, no query added: the eight columns alone until then
     }),
   ]);
 
@@ -151,7 +151,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     now,
     records: recordRows.map(recordInputOf),
     links: linkRows.map(linkInputOf),
-    hosts: hostRows.map(hostedEventRowOf), // HOST-03 (2026-12-18): each hosted event as a route answers it — an impossible row is thrown by name there
+    hosts: hostRows.map((row) => ({ ...hostedEventRowOf(row), ...hostedCountsOf(row.id, row.guests) })), // HOST-05a (2026-12-19): each hosted event as a route answers it, with its guests counted by their status — going and applied (hostedEvents.ts hostedCountsOf); an impossible row, or a guest's status outside the five, is thrown by name there. Each as a route answers it alone until then (HOST-03, 2026-12-18)
     lines: built.lines,
     open: opened.open,
     notPlaced: [...built.notPlaced, ...opened.notPlaced],

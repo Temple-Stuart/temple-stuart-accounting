@@ -80,12 +80,12 @@ export interface HostedGuest {
   readonly note: string | null;
 }
 
-const countOf = (guests: readonly HostedGuest[], statuses: readonly GuestStatus[]): number => guests.filter((g) => statuses.includes(g.status)).length;
+const countOf = (guests: readonly Pick<HostedGuest, 'status'>[], statuses: readonly GuestStatus[]): number => guests.filter((g) => statuses.includes(g.status)).length; // HOST-05a (2026-12-19): any rows that hold a status — a guest's row as the rules read it, or its status alone as the sheet's one events read selects it (hostedCountsOf, below); a guest's row until then. Every answer is what it was
 
 /** Who is coming: the guests who are in, and the applicants the host accepted. */
-export const goingOf = (guests: readonly HostedGuest[]): number => countOf(guests, ['in', 'accepted']);
+export const goingOf = (guests: readonly Pick<HostedGuest, 'status'>[]): number => countOf(guests, ['in', 'accepted']); // HOST-05a (2026-12-19): any rows that hold a status, as countOf takes them — its answer is what it was
 /** Who waits on the host's answer. */
-export const appliedOf = (guests: readonly HostedGuest[]): number => countOf(guests, ['applied']);
+export const appliedOf = (guests: readonly Pick<HostedGuest, 'status'>[]): number => countOf(guests, ['applied']); /** HOST-05a (2026-12-19): AN EVENT'S GUESTS COUNTED, and the two rules a count is read by — joined on this line, so no line below moves. appliedOf took a guest's row until then, as goingOf and countOf did. An event's guests are counted by their status ALONE: going (in and accepted — goingOf) and applied (appliedOf); a guest who declined or left counts in neither, and nothing else of a guest is read. hostedCountsOf proves each status by isStatus — one outside the five is the database's error, thrown naming the event and the status, never read as out — then counts them; the sheet's one events read asks it, once a row (src/lib/operations/ledgerAnswer.ts). HostedEventCounted is an event as a route answers it, with its two counts. Then ONE rule each, asked by hostedStateOf, hostedPublicOf and a row's event on its trip page (src/lib/liveStops.ts) alike: spotsLeftOf — none with no spots, else the spots less those going, never below 0; fullOf — spots set, and those going at least them. */ export interface HostedCounts { readonly going: number; readonly applied: number } export type HostedEventCounted = HostedEventRow & HostedCounts; export function hostedCountsOf(eventId: string, rows: readonly { readonly status: string }[]): HostedCounts { const proven = rows.map((row): Pick<HostedGuest, 'status'> => { if (!isStatus(row.status)) throw new Error(`hostedEvents: event ${eventId} holds a guest row with status ${JSON.stringify(row.status)} — not one of ${GUEST_STATUSES.join(', ')}`); return { status: row.status }; }); return { going: goingOf(proven), applied: appliedOf(proven) }; } export const spotsLeftOf = (spots: number | null, going: number): number | null => (spots === null ? null : Math.max(0, spots - going)); export const fullOf = (spots: number | null, going: number): boolean => spots !== null && going >= spots;
 
 /**
  * A guest's own row among an event's, or null with none. Two rows for one guest on one event is the database's error —
@@ -432,7 +432,7 @@ export const STATE_WORDS: Readonly<Record<HostedState, string>> = { open: 'Open'
 export function hostedStateOf(event: HostedEvent, guests: readonly HostedGuest[], now: Date): HostedState {
   const time = hostedTimeOf(event, now);
   if (time !== 'open') return time;
-  if (event.spots !== null && goingOf(guests) >= event.spots) return 'full';
+  if (fullOf(event.spots, goingOf(guests))) return 'full'; // HOST-05a (2026-12-19): full by its one rule (fullOf), asked here as a row's event on its trip page asks it — the spots and those going compared here, written out, until then; every answer is what it was
   return 'open';
 }
 
@@ -593,7 +593,7 @@ export function hostedPublicOf(event: HostedEvent, guests: readonly HostedGuest[
     mode: event.mode,
     state: hostedStateOf(event, guests, now),
     spots: event.spots,
-    spotsLeft: event.spots === null ? null : Math.max(0, event.spots - going),
+    spotsLeft: spotsLeftOf(event.spots, going), // HOST-05a (2026-12-19): by its one rule (spotsLeftOf), asked here as a row's event on its trip page asks it — the spots less those going, worked out here, until then; every answer is what it was
     rsvpBy: event.rsvpBy === null ? null : event.rsvpBy.toISOString(),
     going,
     applied: appliedOf(guests),
