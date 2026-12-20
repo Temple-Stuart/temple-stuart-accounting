@@ -8,6 +8,9 @@
  *   googleVouchOf — Google's claims hold the same address, with email_verified exactly true;
  *   githubVouchOf — the account's own address list (GitHub's /user/emails) holds the same address, with
  *                   verified exactly true. Another entry's verified address vouches for nothing.
+ * AUTH-01c — a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before:
+ *   githubLinkedVouchOf — the GitHub account's link (next-auth's Account row) is to the user signing in: the address
+ *                   handed, lower-cased and trimmed; a link to another user is refused.
  * Every refusal names its why (VOUCH_REFUSED); no why holds an address. PURE: no imports, no I/O.
  */
 
@@ -24,6 +27,7 @@ export const VOUCH_REFUSED = Object.freeze({
   githubList: 'the GitHub address list could not be read',
   githubAddress: 'the GitHub address list does not hold the address',
   githubUnverified: 'GitHub does not say it verified the address',
+  githubOtherUser: 'a GitHub account linked to another user',
 });
 
 const refused = (why: string): VouchedEmail => ({ ok: false, why });
@@ -57,5 +61,17 @@ export function githubVouchOf(chosen: unknown, emails: unknown): VouchedEmail {
   const entry = emails.find((item: unknown) => isRecord(item) && addressOf(item.email) === address);
   if (!isRecord(entry)) return refused(VOUCH_REFUSED.githubAddress);
   if (entry.verified !== true) return refused(VOUCH_REFUSED.githubUnverified);
+  return { ok: true, email: address };
+}
+
+/**
+ * AUTH-01c — a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
+ * (githubVouchOf). `linkedTo` is the user id on the GitHub account's link: the user signing in → the chosen address, lower-cased
+ * and trimmed; anything else → refused.
+ */
+export function githubLinkedVouchOf(chosen: unknown, linkedTo: unknown, userId: unknown): VouchedEmail {
+  if (typeof linkedTo !== 'string' || linkedTo === '' || linkedTo !== userId) return refused(VOUCH_REFUSED.githubOtherUser);
+  const address = addressOf(chosen);
+  if (address === null) return refused(VOUCH_REFUSED.noAddress);
   return { ok: true, email: address };
 }
