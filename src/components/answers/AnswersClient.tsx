@@ -4,12 +4,14 @@
  * COMPARE-01 (Alex, 2026-12-11) — /home is the shell's page holding PERSONAL —
  * Homebase next to Travel (home/HomeCompareCards.tsx, the Time sheet's own figures):
  * both cards read the one Dates bar at the top of Home (DATES-01, Alex, 2026-12-20 —
- * home/HomeDatesBar.tsx; each over its own dates until then) — and, under it, THE
- * MONTH: the Business card (home/HomeMonthCards.tsx), on its own ?date= still. What
- * the page holds: the one shell (ShellBar, its menu holding the family reads, + THE
- * RAIL — Home its first entry, then each family's tools), the checkout banner, the
- * profile alert, then the dates bar (first in the main since DATES-01), the compare
- * cards and the month cards — each once, each in its Suspense boundary, nothing else
+ * home/HomeDatesBar.tsx; each over its own dates until then) — and, under it, the
+ * Business book's PROFIT AND LOSS over the same dates (STATEMENTS-01, Alex, 2026-12-20 —
+ * home/HomeStatementCard.tsx; THE MONTH, the Business month card on its own ?date=,
+ * home/HomeMonthCards.tsx, until then). What the page holds: the one shell (ShellBar,
+ * its menu holding the family reads, + THE RAIL — Home its first entry, then each
+ * family's tools), the checkout banner, the profile alert, then the dates bar (first in
+ * the main since DATES-01), the compare cards and the statement card (the month cards
+ * until STATEMENTS-01) — each once, each in its Suspense boundary, nothing else
  * in the main. HOME-CLEAR-01 (Alex, 2026-12-10) left the month cards alone here (THE
  * ANSWERS, Net worth, the Day card, the two tables and THE SHEET left then; the
  * rail drew the family reads until COMPARE-01). The sections that left keep their
@@ -41,8 +43,8 @@ import { signOutFlow } from '@/lib/auth/signOutFlow';
 import HomeDatesBar from '@/components/home/HomeDatesBar';
 // COMPARE-01 (Alex, 2026-12-11): PERSONAL at the top of /home — Homebase next to Travel, the Time sheet's own figures. DATES-01 (Alex, 2026-12-20): both cards read the one Dates bar at the top of Home (each over its own dates until then).
 import HomeCompareCards from '@/components/home/HomeCompareCards';
-// MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH at the top of /home — Personal and Business, budget against the books, the Budget report's own figures. HOME-CLEAR-01 (Alex, 2026-12-10): alone on the page (before THE ANSWERS until then). COMPARE-01 (Alex, 2026-12-11): under the compare cards, the Business card alone.
-import HomeMonthCards from '@/components/home/HomeMonthCards';
+// STATEMENTS-01 (Alex, 2026-12-20): BUSINESS under the compare cards — the Business book's profit and loss over the one Dates bar's dates, in the month cards' place (MONTHCARDS-01, Alex, 2026-12-10: THE MONTH, the Budget report's own figures; HOME-CLEAR-01: alone on the page; COMPARE-01, Alex, 2026-12-11: under the compare cards, the Business card alone — until then).
+import HomeStatementCard from '@/components/home/HomeStatementCard';
 import CheckoutResultBanner from '@/components/CheckoutResultBanner';
 
 type Read<T> = { status: 'reading' } | { status: 'failed'; message: string } | { status: 'ok'; data: T };
@@ -125,8 +127,9 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
           <p role="alert" className="mb-4 font-mono text-[10px] text-rose-700">Profile read failed — {profileError}. Utilities hidden.</p>
         )}
         {/* DATES-01 (Alex, 2026-12-20): ONE DATES BAR — a From box, the word between, a To box, the days words and the four picks
-            (home/HomeDatesBar.tsx, the leaf src/lib/home/homeDates.ts). Both Personal cards read its one pair; the
-            Business month card keeps its own ?date=. It reads ?from= and ?to= from the URL, so it sits in a boundary
+            (home/HomeDatesBar.tsx, the leaf src/lib/home/homeDates.ts). Both Personal cards and the Business statement
+            card read its one pair (STATEMENTS-01, Alex, 2026-12-20; the Business month card kept its own ?date= until
+            then). It reads ?from= and ?to= from the URL, so it sits in a boundary
             for useSearchParams. The shell's own component: no registry row. First on the page. */}
         <div className="mb-4 sm:mb-6" data-home-dates-mount>
           <Suspense>
@@ -143,17 +146,19 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
             <HomeCompareCards />
           </Suspense>
         </div>
-        {/* MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH — budget against the books: the Budget report's own figures
-            through Budget's one read (home/HomeMonthCards.tsx, the leaf src/lib/home/monthCards.ts). It reads ?date=
-            by the day card's own expression, so the boundary stays for useSearchParams. The shell's own component: no
-            registry row. COMPARE-01 (Alex, 2026-12-11): the Business card alone, under the compare cards — the home
-            month law pins the mounts: each once, each in its boundary, the only components in this main, in this
-            order (HOME-CLEAR-01, 2026-12-10: the month cards alone, Personal then Business, until then; DATES-01, Alex,
-            2026-12-20: the dates bar, then the compare cards, then the month cards — two mounts until then). Its own
-            ?date= stays: the Business card's month is not the bar's dates. */}
-        <div className="mb-6 sm:mb-8" data-home-month-cards-mount>
+        {/* STATEMENTS-01 (Alex, 2026-12-20): BUSINESS — the Business book's profit and loss over the one Dates bar's
+            dates: Budget from the Time tab's own read, Actual from the books' income statement (home/HomeStatementCard.tsx,
+            the leaf src/lib/home/statementCard.ts). It reads the bar's pair from the URL, so it sits in a boundary for
+            useSearchParams. The shell's own component: no registry row. It takes the month cards' place, third, under
+            the compare cards — the home month law pins the mounts: each once, each in its boundary, the only components
+            in this main, in this order. Until then THE MONTH stood here (MONTHCARDS-01, Alex, 2026-12-10 — the Budget
+            report's own figures through Budget's one read, home/HomeMonthCards.tsx, on its own ?date=; HOME-CLEAR-01,
+            2026-12-10: the month cards alone, Personal then Business; COMPARE-01, Alex, 2026-12-11: the Business card
+            alone, under the compare cards; DATES-01, Alex, 2026-12-20: the dates bar, then the compare cards, then the
+            month cards). */}
+        <div className="mb-6 sm:mb-8" data-home-statement-card-mount>
           <Suspense>
-            <HomeMonthCards />
+            <HomeStatementCard />
           </Suspense>
         </div>
       </main>

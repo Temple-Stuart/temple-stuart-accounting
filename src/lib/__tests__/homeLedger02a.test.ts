@@ -343,7 +343,7 @@ test('I the home month law stands at the end of the laws script, after the home 
     "const TP_ROUTE = 'src/app/api/home-travel-plan/route.ts';",
     "const TP_LEAF = 'src/lib/home/travelPlan.ts';",
     "const TP_SCREEN = 'src/components/home/TravelPlan.tsx';",
-    '[answersAt, netWorthAt, cardAt, ledgerAt, monthAt, sheetAt].every((at) => at === -1)', // HOME-CLEAR-01 (Alex, 2026-12-10): all six absent — 'monthAt > ledgerAt && sheetAt > monthAt' until then
+    '[answersAt, monthCardsAt, netWorthAt, cardAt, ledgerAt, monthAt, sheetAt].every((at) => at === -1)', // STATEMENTS-01 (2026-12-20): re-pointed — all seven absent, the month cards with them; '[answersAt, netWorthAt, cardAt, ledgerAt, monthAt, sheetAt].every((at) => at === -1)' until then. HOME-CLEAR-01 (Alex, 2026-12-10): all six absent — 'monthAt > ledgerAt && sheetAt > monthAt' until then
     "if (!/where: \\{ userId: user\\.id, source: 'trip', year: Number\\(year\\) \\}/.test(tpRoute))",
     "if (/\\|\\|/.test(body)) hmFail(`${f} holds a \\`||\\` — nothing is defaulted in silence`);",
     "if (/9950/.test(body)) hmFail(",

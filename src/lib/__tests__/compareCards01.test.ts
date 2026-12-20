@@ -582,7 +582,7 @@ test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s wor
   assert.doesNotMatch(code('src/app/globals.css'), /data-compare|compare-card|home-compare/, 'globals.css holds no rule of the compare cards’ — Tailwind utilities alone');
 });
 
-test('C6 DRAWN — the month cards: MonthCardsView’s HTML over made-up cards is, byte for byte, what main drew before the card’s inside was lifted out; it draws MonthCardBody with neither slot filled; and a filled slot lands under the label, or under the totals, and moves nothing else', () => {
+test('C6 DRAWN — the month cards: MonthCardsView’s HTML over made-up cards is, byte for byte, what main drew before the card’s inside was lifted out; it draws MonthCardBody with neither slot filled; and a filled slot lands under the label, or under the totals, and moves nothing else (STATEMENTS-01, 2026-12-20: its one slot, under the totals — the slot under the label went, filled by no caller; two until then)', () => {
   // The very HTML main drew before MonthCardBody was lifted out: 3297 characters, hashed there (at 1fc5f82d) over these same made-up cards.
   const golden = renderToStaticMarkup(createElement(MonthCardsView, { cards: GOLDEN_CARDS }));
   assert.equal(golden.length, 3297);
@@ -592,11 +592,11 @@ test('C6 DRAWN — the month cards: MonthCardsView’s HTML over made-up cards i
   const card = GOLDEN_CARDS.cards[0];
   const body = renderToStaticMarkup(createElement(MonthCardBody, { card, heads: GOLDEN_CARDS.heads }));
   assert.ok(golden.includes(`<div class="ts-post-card ts-post-card--stack" data-month-card="B">${body}</div><div class="ts-post-card ts-post-card--stack" data-month-card="P">`), 'the Business card’s inside is MonthCardBody’s, and nothing else');
-  // THE TWO SLOTS: one straight under the label, one after the totals — and the rest of the card as it is without them.
-  const slotted = renderToStaticMarkup(createElement(MonthCardBody, { card, heads: GOLDEN_CARDS.heads, underLabel: createElement('i', null, 'under the label'), underTotals: createElement('b', null, 'under the totals') }));
-  assert.ok(slotted.startsWith('<p class="ts-post-card__label">Made-up Book</p><i>under the label</i><p class="ts-post-rate">$1,150.00 '), slotted.slice(0, 200));
+  // THE TWO SLOTS: one straight under the label, one after the totals — and the rest of the card as it is without them. STATEMENTS-01 (2026-12-20): THE ONE SLOT, after the totals — the one under the label went, filled by no caller.
+  const slotted = renderToStaticMarkup(createElement(MonthCardBody, { card, heads: GOLDEN_CARDS.heads, underTotals: createElement('b', null, 'under the totals') })); // STATEMENTS-01 (2026-12-20): re-pointed — underLabel: createElement('i', null, 'under the label') filled too, until then
+  assert.ok(slotted.startsWith('<p class="ts-post-card__label">Made-up Book</p><p class="ts-post-rate">$1,150.00 '), slotted.slice(0, 200)); // STATEMENTS-01 (2026-12-20): re-pointed — '<i>under the label</i>' after the label until then
   assert.ok(slotted.endsWith(`${amountCell('actual', '-$670.00')}</div><b>under the totals</b>`), slotted.slice(-200));
-  assert.equal(slotted.replace('<i>under the label</i>', '').replace('<b>under the totals</b>', ''), body);
+  assert.equal(slotted.replace('<b>under the totals</b>', ''), body); // STATEMENTS-01 (2026-12-20): re-pointed — the slot under the label taken out too, until then
 });
 
 // ── C7 · THE HOME, THE RAIL, THE MENU ────────────────────────────────────────
@@ -640,24 +640,24 @@ function reachability(): { violations: string[]; said: string[]; doors: Door[] }
   return { violations, said, doors };
 }
 
-test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare cards, then the month cards, each once and in its boundary, after the profile alert (DATES-01, 2026-12-20: under the dates bar, which mounts first); the month cards’ host asks for [B]; the leaf is pure and the host reads through the Time tab’s reader alone; the rail draws no family read; the menu, drawn for a viewer who is no admin, holds Net worth with its href and — INCOME-01 (2026-12-18) — no Income (both until then); and the reachability law’s own lines pass with Net worth on a utilities menu door and no door pushed for /income, a redirect now', () => {
+test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare cards, then the month cards, each once and in its boundary, after the profile alert (DATES-01, 2026-12-20: under the dates bar, which mounts first) (STATEMENTS-01, 2026-12-20: the statement card in the month cards’ place); the month cards’ host asks for [B] (STATEMENTS-01, 2026-12-20: for nothing — its default component and its read went); the leaf is pure and the host reads through the Time tab’s reader alone; the rail draws no family read; the menu, drawn for a viewer who is no admin, holds Net worth with its href and — INCOME-01 (2026-12-18) — no Income (both until then); and the reachability law’s own lines pass with Net worth on a utilities menu door and no door pushed for /income, a redirect now', () => {
   // THE HOME.
   const answers = code(ANSWERS);
   const main = answers.slice(answers.indexOf('<main'), answers.indexOf('</main>'));
   assert.ok(answers.indexOf('<main') > -1 && answers.indexOf('</main>') > answers.indexOf('<main'), 'one main');
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeMonthCards'], 'DATES-01 (2026-12-20): the dates bar, then the compare cards, then the month cards, each in its boundary — nothing else (the bar mounted nowhere until then)');
-  assert.deepEqual([count(answers, '<HomeDatesBar />'), count(answers, '<HomeCompareCards />'), count(answers, '<HomeMonthCards />')], [1, 1, 1]); // DATES-01 (2026-12-20): and the bar, once
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard'], 'STATEMENTS-01 (2026-12-20): the dates bar, then the compare cards, then the statement card, each in its boundary — nothing else (DATES-01, 2026-12-20: the month cards third until then; the bar mounted nowhere before that)'); // STATEMENTS-01 (2026-12-20): re-pointed — 'HomeMonthCards' third until then
+  assert.deepEqual([count(answers, '<HomeDatesBar />'), count(answers, '<HomeCompareCards />'), count(answers, '<HomeStatementCard />'), count(answers, '<HomeMonthCards />')], [1, 1, 1, 0]); // STATEMENTS-01 (2026-12-20): re-pointed — the statement card once, the month cards nowhere (once until then). DATES-01 (2026-12-20): and the bar, once
   assert.match(main, /<Suspense>\s*<HomeDatesBar \/>\s*<\/Suspense>/); // DATES-01 (2026-12-20): the bar in its own boundary
   assert.match(main, /<Suspense>\s*<HomeCompareCards \/>\s*<\/Suspense>/);
-  assert.match(main, /<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>/);
-  inOrder(main, ['{profileError && (', '<HomeDatesBar />', '<HomeCompareCards />', '<HomeMonthCards />'], 'the main'); // DATES-01 (2026-12-20): the bar between the profile alert and the compare cards
+  assert.match(main, /<Suspense>\s*<HomeStatementCard \/>\s*<\/Suspense>/); // STATEMENTS-01 (2026-12-20): re-pointed — the month cards’ boundary until then
+  inOrder(main, ['{profileError && (', '<HomeDatesBar />', '<HomeCompareCards />', '<HomeStatementCard />'], 'the main'); // STATEMENTS-01 (2026-12-20): re-pointed — '<HomeMonthCards />' last until then. DATES-01 (2026-12-20): the bar between the profile alert and the compare cards
   assert.match(answers, /import HomeCompareCards from '@\/components\/home\/HomeCompareCards';/);
-  // THE MONTH CARDS draw the Business card alone: their host names the letter, and the leaf takes no default.
+  // THE MONTH CARDS draw the Business card alone: their host names the letter, and the leaf takes no default. STATEMENTS-01 (2026-12-20): the host names none — its default component and its read went; the leaf, as it stood.
   const monthHost = code(MONTH_HOST);
-  assert.ok(monthHost.includes("return <MonthCardsView cards={monthCardsOf(read.data, day, ['B'])} />;"), 'the host asks for [B]');
-  assert.equal(count(monthHost, 'monthCardsOf('), 1);
+  assert.ok(!monthHost.includes('<MonthCardsView cards={monthCardsOf('), 'STATEMENTS-01 (2026-12-20): the host asks for nothing'); // STATEMENTS-01 (2026-12-20): re-pointed — "return <MonthCardsView cards={monthCardsOf(read.data, day, ['B'])} />;" until then
+  assert.equal(count(monthHost, 'monthCardsOf('), 0); // STATEMENTS-01 (2026-12-20): re-pointed — 1 until then
   assert.match(code('src/lib/home/monthCards.ts'), /export function monthCardsOf\(response: BudgetReportResponse, day: IsoDay, letters: readonly MonthCardLetter\[\]\): MonthCards \{/, 'the letters are a required argument — no default');
-  assert.match(monthHost, /export function MonthCardBody\(\{ card, heads, underLabel, underTotals \}/, 'the card’s inside is exported, with its two slots');
+  assert.match(monthHost, /export function MonthCardBody\(\{ card, heads, underTotals \}/, 'STATEMENTS-01 (2026-12-20): the card’s inside is exported, with its one slot'); // STATEMENTS-01 (2026-12-20): re-pointed — { card, heads, underLabel, underTotals }, two slots, until then
   assert.equal(count(functionBody(monthHost, 'MonthCardsView') ?? '', '<MonthCardBody card={card} heads={cards.heads} />'), 1, 'MonthCardsView fills neither slot');
 
   // THE LEAF IS PURE, and the host reads through the Time tab's own reader — no reader, no network call, no storage of its own.

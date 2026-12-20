@@ -281,7 +281,7 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
     // window's length — the one rule, supersession.ts plannedMinutesOf (SUPERSEDE-01a, 2026-11-07: moved from dayCard.ts); the ledger
     // route reads the routine's start_time and end_time with the record.
     // HOME-03 (Alex, 2026-10-27): THE DAY CARD IS ON THE HOME PAGE — /home
-    // (answers/AnswersClient.tsx, DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off the page, which held the month cards alone until COMPARE-01 (Alex, 2026-12-11) put the compare cards above them (the card's file kept, unmounted); until then between THE ANSWERS and THE
+    // (answers/AnswersClient.tsx, DAY_CARD_PATH) until HOME-CLEAR-01 (Alex, 2026-12-10) took it off the page (the card's file kept, unmounted), which held the month cards alone then, the compare cards above them from COMPARE-01 (Alex, 2026-12-11) and the Business book's profit and loss in their place from STATEMENTS-01 (Alex, 2026-12-20); before HOME-CLEAR-01 between THE ANSWERS and THE
     // SHEET; the cockpit's Runway panel no longer shows it. Still Time's
     // component, still no Home registry row (/home is the shell's page); the
     // note says where the card is, and the customer line's "home dashboard"

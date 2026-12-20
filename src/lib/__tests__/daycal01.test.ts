@@ -528,8 +528,8 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [EXTENT]: '00a90321f98c8c0ac7d61c76217da4940e6d85de6dac1d31ee605fb9addce45c',
   [CLOCKS]: '703b0a45454dcb41fc42b98f6b5863b1fa15cd782a8538d49c1666d58f64fc79',
   'src/components/shared/CalendarGrid.tsx': '60c26d991e59a22f8f53026aa588f8d9701a4fe91804e1d6c04fcd58a51dbc3e',
-  'scripts/assert-tool-registry.ts': 'c6d717128f38adf6be9314af21937a3430bd1a978de41f26fddc25cefc43f37a', // DATES-01 (2026-12-20): the home month law re-said in place — /home mounts the dates bar, then the compare cards, then the month cards (:10990, :10992, :11038–:11040, :11042, :11048, :11049, :11137) — 'b5862411083a3f62f5140d84140f0aa05eca0706c442c5b49925a19caf80d014', main's, until then. HOST-05b (2026-12-19): the front door law re-said by ruling — the guests' route a namer of loadLiveStops (:11243, in place) — '8f9bdf1982b6ddea3c96f5c5104dce81f7e19e3efec4511aa77e257247ab3a9a', main's, until then
-  'src/lib/toolRegistry.ts': 'a99887fa285ffa09cac369410878138afd707aae905370b6554afd47beb2cc80',
+  // STATEMENTS-01 (2026-12-20): 'scripts/assert-tool-registry.ts', whole — a file DAYCAL-01 never changed; removed
+  // STATEMENTS-01 (2026-12-20): 'src/lib/toolRegistry.ts', whole — a file DAYCAL-01 never changed; removed
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
   'src/components/trip/TripPostJournal.tsx': 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7',
   'src/components/trip/TripPostTabs.tsx': 'ff3f283ffc5cc1a44fad4cf2590dee5bb2cced70bd95f8245ad319538e1b9266',
@@ -706,7 +706,7 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
 test('T7 NOTHING ELSE MOVED: the five the read stands on — the join’s words (BLOG-01, 2026-12-20: the reader and the words’ leaf before it, and the loader after it, until then — files this step never changed) (HOST-05c, 2026-12-20: as HOST-05c leaves them — every entry’s Going line), the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api) (AUTH-02, 2026-12-20: and the nextauth route under src/app/api, as AUTH-02 changes it); no migration', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 19); // BLOG-01 (2026-12-20): 19 — the reader, the words' leaf and the loader gone from it; 22 until then
+  assert.equal(Object.keys(MAIN_WHOLE).length, 17); // STATEMENTS-01 (2026-12-20): 17 — the law's entry and the registry's removed; 19 until then. BLOG-01 (2026-12-20): 19 — the reader, the words' leaf and the loader gone from it; 22 until then
   // The five lengths, and the calendar's leaf's.
   assert.deepEqual([JOINS, LOAD, HOSTED, EXTENT].map((file) => linesOf(file).length), [79, 40, 602, 96]); // BLOG-01 (2026-12-20): the reader's and the words' leaf's lengths (771, 536) went — files DAYCAL-01 never changed (PINS-01)
   // PINS-01 (2026-12-20): three folders (prisma, src/app/api and src/components/workbench), each by its files' count and one hash — a snapshot of main; removed

@@ -592,7 +592,7 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
 
 /** The files this step does not change, each whole — main's bytes, by hash. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
-  'src/lib/toolRegistry.ts': 'a99887fa285ffa09cac369410878138afd707aae905370b6554afd47beb2cc80',
+  // STATEMENTS-01 (2026-12-20): 'src/lib/toolRegistry.ts', whole — a file HOST-05a never changed; removed
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
   // BLOG-01 (2026-12-20): src/app/globals.css by its hash — a file HOST-05a never changed, so removed, not re-pointed (PINS-01)
   // BLOG-01 (2026-12-20): src/lib/liveStopWords.ts by its hash — a file HOST-05a never changed, so removed, not re-pointed (PINS-01)
@@ -608,7 +608,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 
 test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) (HOST-05c, 2026-12-20: and the join button, added, and the view that mounts it — the styles and the join’s words below as HOST-05c leaves them: the bar fixes, and every entry’s Going line), the registry, the middleware, the join’s words (BLOG-01, 2026-12-20: “the styles, the words’ leaf,” before them until then — files this step never changed), the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 10); // BLOG-01 (2026-12-20): 10 — the styles and the words' leaf gone from it; 12 until then
+  assert.equal(Object.keys(MAIN_WHOLE).length, 9); // STATEMENTS-01 (2026-12-20): 9 — the registry's entry removed; 10 until then. BLOG-01 (2026-12-20): 10 — the styles and the words' leaf gone from it; 12 until then
   // PINS-01 (2026-12-20): four folders (scripts, prisma, src/app and src/components), each by its files' count and one hash — a snapshot of main; removed
   // THE FIVE LENGTHS: every addition joined a line that stood.
   assert.deepEqual([HOSTED, LEDGER, ANSWER, READER, LOAD].map((file) => linesOf(file).length), [602, 4111, 203, 827, 40]); // BLOG-01 (2026-12-20): the reader's 827 — the places he has been; 771 until then

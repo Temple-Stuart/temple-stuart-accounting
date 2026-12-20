@@ -57,7 +57,8 @@ test('A the front door: a server component; the ?tab= map first, then the verifi
   assert.match(comments(FRONT_DOOR), /HOME-02 \(Alex, 2026-10-25\) — A SIGNED-IN `\/` LANDS ON \/runway/);
   // The destination is served: /home is the answers page, and the card is on it between Net worth and the sheet (HOME-03). HOME-CLEAR-01 (Alex, 2026-12-10): until then — /home holds the month cards alone; the card left it, unmounted.
   assert.match(code('src/app/home/page.tsx'), /export default async function HomePage\(\) \{/);
-  assert.match(code('src/components/answers/AnswersClient.tsx'), /<Suspense>\n\s*<HomeMonthCards \/>\n\s*<\/Suspense>/); assert.doesNotMatch(code('src/components/answers/AnswersClient.tsx'), /data-home-day-card|<DayCard\b/, 'HOME-CLEAR-01 (Alex, 2026-12-10): no day card on /home (in its wrapper and boundary until then)');
+  // STATEMENTS-01 (2026-12-20): AnswersClient's <HomeMonthCards /> in its Suspense boundary — a file HOME-02 never changed; removed
+  assert.doesNotMatch(code('src/components/answers/AnswersClient.tsx'), /data-home-day-card|<DayCard\b/, 'HOME-CLEAR-01 (Alex, 2026-12-10): no day card on /home (in its wrapper and boundary until then)');
   // /runway is still a cockpit path (the calendar tab), without the card.
   assert.match(code(TAB_PAGE), /const TAB_PATHS = new Set\(\[\n\s*'runway',/);
   assert.doesNotMatch(code('src/components/home/ModuleLauncher.tsx'), /DayCard/);

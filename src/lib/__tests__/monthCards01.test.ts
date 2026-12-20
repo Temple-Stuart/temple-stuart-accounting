@@ -353,23 +353,23 @@ test('M8 DRAWN: MonthCardsView over monthCardsOf’s answer — the classes of i
 
 // ── S1 ────────────────────────────────────────────────────────────────────────
 
-test('S1 BY SOURCE: AnswersClient mounts the cards once, in Suspense — COMPARE-01 (2026-12-11): under the compare cards, the host asking for [B] (first, both letters, until then); the host reads through Budget’s reader; the leaf is pure; BudgetReport keeps its 503 lines; globals.css as main holds it', () => {
+test('S1 BY SOURCE: AnswersClient mounts the cards once, in Suspense — COMPARE-01 (2026-12-11): under the compare cards, the host asking for [B] (first, both letters, until then); the host reads through Budget’s reader (STATEMENTS-01, 2026-12-20: neither — the statement card stands in the cards’ place, and the host reads nothing; as said until then); the leaf is pure; BudgetReport keeps its 503 lines; globals.css as main holds it', () => {
   const answers = code(ANSWERS);
-  assert.match(answers, /^import HomeMonthCards from '@\/components\/home\/HomeMonthCards';$/m);
-  assert.match(whole(ANSWERS), /\/\/ MONTHCARDS-01 \(Alex, 2026-12-10\): [^\n]*\nimport HomeMonthCards from '@\/components\/home\/HomeMonthCards';/, 'the import’s comment names MONTHCARDS-01');
-  assert.equal(answers.split('<HomeMonthCards />').length - 1, 1, 'mounted once');
-  assert.match(answers, /<div className="mb-6 sm:mb-8" data-home-month-cards-mount>\s*<Suspense>\s*<HomeMonthCards \/>\s*<\/Suspense>\s*<\/div>/, 'in its Suspense boundary');
-  const cardsAt = answers.indexOf('<HomeMonthCards />');
+  assert.doesNotMatch(answers, /^import HomeMonthCards from '@\/components\/home\/HomeMonthCards';$/m, 'STATEMENTS-01 (2026-12-20): the cards are not imported'); // STATEMENTS-01 (2026-12-20): re-pointed — imported until then
+  assert.match(whole(ANSWERS), /\/\/ STATEMENTS-01 \(Alex, 2026-12-20\): [^\n]*MONTHCARDS-01[^\n]*\nimport HomeStatementCard from '@\/components\/home\/HomeStatementCard';/, 'STATEMENTS-01 (2026-12-20): the statement card’s import, where the cards’ stood — its comment names STATEMENTS-01, and MONTHCARDS-01 until then'); // STATEMENTS-01 (2026-12-20): re-pointed — the cards’ import, its comment naming MONTHCARDS-01, until then
+  assert.equal(answers.split('<HomeMonthCards />').length - 1, 0, 'STATEMENTS-01 (2026-12-20): not mounted'); // STATEMENTS-01 (2026-12-20): re-pointed — mounted once until then
+  assert.match(answers, /<div className="mb-6 sm:mb-8" data-home-statement-card-mount>\s*<Suspense>\s*<HomeStatementCard \/>\s*<\/Suspense>\s*<\/div>/, 'STATEMENTS-01 (2026-12-20): the statement card, in its own Suspense boundary, in the cards’ wrapper'); // STATEMENTS-01 (2026-12-20): re-pointed — the month cards in data-home-month-cards-mount until then
+  const cardsAt = answers.indexOf('<HomeStatementCard />'); // STATEMENTS-01 (2026-12-20): re-pointed — '<HomeMonthCards />' until then
   assert.ok(answers.indexOf('Profile read failed') > -1 && answers.indexOf('Profile read failed') < cardsAt && answers.indexOf('<header className="mb-5 sm:mb-6">') === -1 && answers.indexOf('data-answers') === -1, 'after the profile alert — HOME-CLEAR-01 (Alex, 2026-12-10): alone, THE ANSWERS’ header and the four answers gone (before them until then)');
-  const host = code(HOST); assert.ok(answers.indexOf('<HomeCompareCards />') > answers.indexOf('Profile read failed') && answers.indexOf('<HomeCompareCards />') < cardsAt && host.includes("monthCardsOf(read.data, day, ['B'])"), 'COMPARE-01 (Alex, 2026-12-11): the compare cards sit between the profile alert and the month cards, and the host asks the leaf for the Business card alone');
-  assert.match(host, /^import \{ ReadWords, readBudget, type Read \} from '@\/components\/budget\/BudgetReport';$/m);
-  assert.match(host, /^import \{ reportQuery \} from '@\/lib\/budget\/reportView';$/m);
+  const host = code(HOST); assert.ok(answers.indexOf('<HomeCompareCards />') > answers.indexOf('Profile read failed') && answers.indexOf('<HomeCompareCards />') < cardsAt && !host.includes('monthCardsOf('), 'COMPARE-01 (Alex, 2026-12-11): the compare cards sit between the profile alert and the month cards, and the host asks the leaf for the Business card alone (STATEMENTS-01, 2026-12-20: the statement card under the compare cards, and the host asks the leaf for nothing)'); // STATEMENTS-01 (2026-12-20): re-pointed — host.includes("monthCardsOf(read.data, day, ['B'])") until then
+  assert.doesNotMatch(host, /from '@\/components\/budget\/BudgetReport'/, 'STATEMENTS-01 (2026-12-20): nothing of Budget’s reader'); // STATEMENTS-01 (2026-12-20): re-pointed — ReadWords, readBudget and Read imported until then
+  assert.doesNotMatch(host, /reportQuery|from '@\/lib\/budget\/reportView'/, 'STATEMENTS-01 (2026-12-20): no report query'); // STATEMENTS-01 (2026-12-20): re-pointed — reportQuery imported until then
   assert.doesNotMatch(host, /\bfetch\(/, 'no fetch of its own');
-  assert.equal(host.split('readBudget<BudgetReportResponse>(`/api/budget/report?${query}`)').length - 1, 1, 'one read');
-  assert.match(host, /<ReadWords read=\{read\} what="the month" \/>/);
+  assert.equal(host.split('readBudget<BudgetReportResponse>(`/api/budget/report?${query}`)').length - 1, 0, 'STATEMENTS-01 (2026-12-20): no read'); // STATEMENTS-01 (2026-12-20): re-pointed — one read until then
+  assert.doesNotMatch(host, /<ReadWords\b/, 'STATEMENTS-01 (2026-12-20): no read’s words'); // STATEMENTS-01 (2026-12-20): re-pointed — <ReadWords read={read} what="the month" /> until then
   const dayLine = 'const day = today === null ? null : dateParam !== null && isIsoDay(dateParam) ? dateParam : today;';
-  assert.ok(host.includes(dayLine) && code(MONTH_HOST).includes(dayLine), 'the day by HomeMonth’s own expression');
-  assert.ok(host.includes('const year = day === null ? null : day.slice(0, 4);') && host.includes('const query = reportQuery(year, today);'));
+  assert.ok(!host.includes(dayLine) && code(MONTH_HOST).includes(dayLine), 'STATEMENTS-01 (2026-12-20): the host works out no day — HomeMonth keeps its own'); // STATEMENTS-01 (2026-12-20): re-pointed — the host’s day by HomeMonth’s own expression until then
+  assert.ok(!host.includes('const year =') && !host.includes('const query ='), 'STATEMENTS-01 (2026-12-20): no year and no query'); // STATEMENTS-01 (2026-12-20): re-pointed — the year and the query by reportQuery until then
   const leaf = code(LEAF);
   for (const word of [/prisma/, /\bfetch\(/, /new Date/, /Date\.now/, /process\.env/, /\bReact\b/]) assert.doesNotMatch(leaf, word, `the leaf names ${word}`);
   for (const [file, body] of [[LEAF, leaf], [HOST, host]]) assert.doesNotMatch(body, /\|\|\s*0(?![.\d])|\?\?\s*0(?![.\d])/, `${file}: blank is not zero`);

@@ -4,8 +4,8 @@
  * HomeDatesBar — ONE DATES BAR, FIRST ON /home (DATES-01, Alex, 2026-12-20): a From box, the word between, a To box — each
  * named for a screen reader — the days they hold, then the four picks of homeDates.ts (HOME_DATE_PICKS), the one the
  * dates read lit, or CUSTOM_WORDS lit when they read no pick's span. Both Personal cards read its one pair
- * (HomeCompareCards.tsx), which hold no date box of their own; the Business month card keeps its own ?date= as it is
- * (HomeMonthCards.tsx).
+ * (HomeCompareCards.tsx), which hold no date box of their own, and so does the Business card under them since STATEMENTS-01
+ * (Alex, 2026-12-20 — HomeStatementCard.tsx); the Business month card kept its own ?date= until then (HomeMonthCards.tsx).
  *
  * THE DATES are held in the URL alone (?from=&to= — homeDates.ts HOME_DATE_PARAMS); no React state, no browser storage
  * and no cookie holds them. The bar reads them through useSearchParams, and a changed box or a
@@ -87,7 +87,7 @@ export default function HomeDatesBar() {
   const search = useSearchParams();
   const [today, setToday] = useState<string | null>(null);
 
-  // The browser's today, read on mount — never during the server render (the month cards' own rule, HomeMonthCards.tsx).
+  // The browser's today, read on mount — never during the server render (the month cards' own rule — HomeMonthCards.tsx held it until STATEMENTS-01, 2026-12-20, took them off /home).
   useEffect(() => {
     setToday(localToday());
   }, []);
