@@ -286,17 +286,17 @@ test('P3 THE WORDS: the section’s tab “Events” and its one title, “Past 
 
 // ── P4 · THE PAGE ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P4 THE PAGE: one events section (id live-picks, its tab Events) and no join section; no Join me and no My picks tab; the sections in the order routine, the events, the days, the costs, each numbered so, and the tabs in that order; the bubbles; Join me open first when there is a join, else the first TYPE, every other row hidden; each Join me card its TYPE’s band, what a join entry draws and its own join button; the day bars’ JOIN mark says Join me and links #live-picks, and carries data-live-join-mark (BLOG-02, 2026-12-20); every place on the plan a TYPE’s bubble and row — Supper’s among them, and before the stop the stay’s and the supper’s beside Join me (BLOG-02, 2026-12-20)', async () => {
+test('P4 THE PAGE: one events section (id live-picks, its tab Events) and no join section; no Join me and no My picks tab; the sections in the order routine, the events, the days, the costs, each numbered so, and the tabs in that order; the bubbles; Join me open first when there is a join, else the first TYPE, every other row hidden; each Join me card its TYPE’s band, what a join entry draws and its own join button; the day bars’ JOIN mark says Join me and links #live-picks, and carries data-live-join-mark (BLOG-02, 2026-12-20); every place on the plan a TYPE’s bubble and row — Supper’s among them, and before the stop the stay’s and the supper’s beside Join me (BLOG-02, 2026-12-20); the days’ tab and small heading the itinerary’s own (ITIN-01, 2026-12-20: the typed post’s until then)', async () => {
   assert.deepEqual(LIVE_SECTION_KEYS, ['routine', 'picks', 'journal', 'costs'], 'the days before the costs; no join');
   assert.deepEqual(LIVE_SECTION_IDS, { routine: 'live-routine', picks: 'live-picks', costs: 'live-costs', journal: 'live-journal' });
   const page = pageOf(await BOTH);
   assert.deepEqual(sectionsOf(page).map((s) => [s.attrs.id, s.attrs['aria-label'], s.attrs['data-trip-post-section'], wearing(s, 'ts-post-section__eyebrow').map(textOf)[0]]), [
     ['live-routine', 'Daily routine', 'routine', '01 / How I structure my day'],
     ['live-picks', 'Events', 'picks', '02 / The events'],
-    ['live-journal', 'Daily journal', 'days', '03 / Day by day'],
+    ['live-journal', 'Trip itinerary', 'days', '03 / The itinerary'], // ITIN-01 (2026-12-20): the itinerary's own tab and small heading — 'Daily journal' and '03 / Day by day', the typed post's, until then
     ['live-costs', 'Costs', 'cost', '04 / Transparent spending'],
   ], 'routine, the events, the days, the costs');
-  assert.deepEqual(wearing(page, 'ts-post-tab').map((a) => [a.attrs.href, textOf(a)]), [['#live-routine', 'Daily routine'], ['#live-picks', 'Events'], ['#live-journal', 'Daily journal'], ['#live-costs', 'Costs']], 'the tabs in that order');
+  assert.deepEqual(wearing(page, 'ts-post-tab').map((a) => [a.attrs.href, textOf(a)]), [['#live-routine', 'Daily routine'], ['#live-picks', 'Events'], ['#live-journal', 'Trip itinerary'], ['#live-costs', 'Costs']], 'the tabs in that order'); // ITIN-01 (2026-12-20): the days' tab the itinerary's own, 'Trip itinerary' — 'Daily journal', the typed post's, until then
   assert.deepEqual(under(page, (e) => e.attrs.id === 'live-join' || e.attrs['data-trip-post-section'] === 'join' || e.attrs.href === '#live-join'), [], 'no join section, and nothing that opens one');
   assert.deepEqual(wearing(page, 'ts-post-tab').map(textOf).filter((tab) => tab === 'Join me' || tab === 'My picks'), [], 'no Join me tab and no My picks tab');
   // the bubbles, and the row open first

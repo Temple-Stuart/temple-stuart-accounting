@@ -581,10 +581,10 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
   assert.equal(sha256(lines.slice(313, 317).join('\n')), MAIN_PASSES_LINES); // BLOG-01 (2026-12-20): :314–:317, the places he has been above them — lines.slice(298, 302), :299–:302, until then
   assert.equal(LIVE_STOP_FACTS.length, 21);
   for (const name of ['id', 'going', 'applied', 'spotsLeft', 'full']) assert.ok(!(LIVE_STOP_FACTS as readonly string[]).includes(name), `${name} is no fact`);
-  // THE LOADER'S KEY: 13 — an answer kept under 10 holds no event's id and no count (BLOG-01, 2026-12-20: 12 — and one kept under 11 no place he has been; 11 until then) (BLOG-02, 2026-12-20: 13 — and one kept under 12 the places been alone; 12 until then).
+  // THE LOADER'S KEY: 14 — an answer kept under 10 holds no event's id and no count (BLOG-01, 2026-12-20: 12 — and one kept under 11 no place he has been; 11 until then) (BLOG-02, 2026-12-20: 13 — and one kept under 12 the places been alone; 12 until then) (ITIN-01, 2026-12-20: 14 — and one kept under 13 a place all of whose rows were skipped, and a skipped row's budget in a plan; 13 until then).
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-13';"), 1); // BLOG-02 (2026-12-20): 'live-stops-13' — a stop's places are every place on its plan, been or still ahead; 'live-stops-12' until then // BLOG-01 (2026-12-20): 'live-stops-12' — 'live-stops-11' until then
-  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-13'], 'no code of the loader names another key'); // BLOG-02 (2026-12-20): ['live-stops-13'] — ['live-stops-12'] until then // BLOG-01 (2026-12-20): ['live-stops-12'] — ['live-stops-11'] until then
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-14';"), 1); // ITIN-01 (2026-12-20): 'live-stops-14' — a stop's places leave out every row marked Skipped, and a place's plan its budget; 'live-stops-13' until then // BLOG-02 (2026-12-20): 'live-stops-13' — a stop's places are every place on its plan, been or still ahead; 'live-stops-12' until then // BLOG-01 (2026-12-20): 'live-stops-12' — 'live-stops-11' until then
+  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-14'], 'no code of the loader names another key'); // ITIN-01 (2026-12-20): ['live-stops-14'] — ['live-stops-13'] until then // BLOG-02 (2026-12-20): ['live-stops-13'] — ['live-stops-12'] until then // BLOG-01 (2026-12-20): ['live-stops-12'] — ['live-stops-11'] until then
   assert.ok(comments(LOAD).includes("'live-stops-10' until a row's hosted event carried its id and its guests counted (HOST-05a, 2026-12-19); an answer kept under that key holds neither."), 'the key’s dated note, in that line’s own way');
 });
 

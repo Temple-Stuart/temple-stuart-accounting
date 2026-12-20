@@ -1,7 +1,7 @@
 /**
  * BLOG-01 (Alex, 2026-12-20) — PAST & UPCOMING EVENTS: the leaf of a stop page's events section (drawn by src/components/trip/LiveStopView.tsx,
  * its body src/components/trip/LivePlaces.tsx). It reads the stop's places (src/lib/liveStops.ts LiveStop.places, the reader's — BLOG-02, Alex
- * 2026-12-20: every place the stop's plan holds, been or still ahead; the places I'd been until then) and its
+ * 2026-12-20: every place the stop's plan holds, been or still ahead, ITIN-01 (2026-12-20) none from a row marked Skipped; the places I'd been until then) and its
  * joins (liveJoinsOf, each in the Join me section's own words — liveJoinItemOf — with its button's facts, joinFactsOf). PURE: no prisma, nothing
  * of next, no react, no clock, no fetch — the page's day is read from the instant the sheet was read, handed in (BLOG-02). Every word is src/lib/liveStopWords.ts's or a formatter the page already reads: a day's span is the one
  * date module's (dateWords), a stay's nights the trip post's (nightsWords), stars the sheet's own (operations/ledger.ts ledgerStarsWords). Nothing
@@ -24,7 +24,7 @@
  *                                    encoded — no key and no request
  */
 
-import { liveJoinsOf, livePlaceMoneyOf, type LiveStop, type LiveStopPlaceBeen } from './liveStops';
+import { liveJoinsOf, livePlaceMoneyOf, type LiveStop, type LiveStopVendor } from './liveStops'; // ITIN-01 (2026-12-20): LiveStopVendor — LiveStopPlaceBeen until then
 import { LIVE_EVENTS_COMING_UP, LIVE_EVENTS_JOIN, liveReadDay, liveSectionWords, livePlaceMoneyWords, livePlacePlanWords, livePlacesCountWords, livePlanWords, liveVisitsWords, type LiveEventsHolds, type LiveSectionWords } from './liveStopWords'; // BLOG-02 (2026-12-20): and the tag's word, the page's day and a place's plan alone
 import { liveJoinItemOf, type LiveJoinItem } from './liveJoinWords';
 import { joinFactsOf, type JoinFacts } from './liveJoinAct';
@@ -82,7 +82,7 @@ export interface LivePlacesWords {
 export const livePlaceMapHref = (vendor: string, city: string): string => `${LIVE_PLACES_MAP_SEARCH}${encodeURIComponent(`${vendor}${PLACE_JOIN}${city}`)}`;
 
 /** BLOG-02 (Alex, 2026-12-20): a place's money in the page's words — against the plan, its line and its chip; else its plan alone, its line and no chip; else none. */
-const moneyOf = (place: LiveStopPlaceBeen): LivePlaceCard['money'] => {
+const moneyOf = (place: LiveStopVendor): LivePlaceCard['money'] => {
   if (place.money !== null) {
     const words = livePlaceMoneyWords(place.money);
     return { line: words.line, chip: { text: words.chip, sign: words.sign } };
@@ -91,7 +91,7 @@ const moneyOf = (place: LiveStopPlaceBeen): LivePlaceCard['money'] => {
 };
 
 /** A place's card, in the page's words — `today`, the page's day (BLOG-02, 2026-12-20). */
-const cardOf = (place: LiveStopPlaceBeen, city: string, today: string): LivePlaceCard => ({
+const cardOf = (place: LiveStopVendor, city: string, today: string): LivePlaceCard => ({
   vendor: place.vendor,
   stars: place.stars === null ? null : ledgerStarsWords(place.stars),
   dates: dateWords(place.first, place.last),

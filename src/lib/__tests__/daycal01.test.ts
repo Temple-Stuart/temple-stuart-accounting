@@ -28,7 +28,7 @@ import { SKIPPED_WORD } from '../operations/stopRecord';
 import { HOST_MODES, type HostMode } from '../operations/hostedEvents';
 import { MARKER_MINUTES } from '../calendar/extent';
 import { liveDayItemsOf, liveJoinsOf, liveStopsOf, type LiveDayItem, type LiveStop, type LiveStopHost, type LiveStopRole, type LiveStopRow, type LiveStopsAnswer } from '../liveStops';
-import { LIVE_NOTES_LABEL, LIVE_WHAT_LABEL, LIVE_WHY_LABEL, liveSpanWords, liveStopsAround, liveWordItemOf } from '../liveStopWords';
+import { LIVE_WHY_LABEL, liveSpanWords, liveStopsAround, liveWordItemOf } from '../liveStopWords'; // ITIN-01 (2026-12-20): LIVE_NOTES_LABEL and LIVE_WHAT_LABEL went — a day's item carries its WHY alone
 import { LIVE_BAR_SHAPES, LiveDayBarsError, liveDayBarsOf, type LiveDayBars } from '../liveDayBars';
 import LiveStopView, { LIVE_SECTION_IDS } from '@/components/trip/LiveStopView';
 
@@ -345,7 +345,7 @@ test('T4 THE WORDS, THE INK, THE MARK: an exact extent says both clocks, as live
   ];
   const wordedBars = barsOf(worded).items;
   assert.deepEqual(wordedBars.map((item) => [item.kind, item.name, item.state, item.lines.map((line) => [line.key, line.label, line.text])]), [
-    ['Brunch', 'Blue Gull Noodles', null, [['why', LIVE_WHY_LABEL, 'closest bowl to the ferry'], ['notes', LIVE_NOTES_LABEL, 'Low water,\nno wind'], ['what', LIVE_WHAT_LABEL, '  two spaces kept  ']]],
+    ['Brunch', 'Blue Gull Noodles', null, [['why', LIVE_WHY_LABEL, 'closest bowl to the ferry']]], // ITIN-01 (2026-12-20): its WHY alone — and ['notes', LIVE_NOTES_LABEL, 'Low water,\nno wind'], ['what', LIVE_WHAT_LABEL, '  two spaces kept  '] after it until then
     ['Reef Pass', 'three days of the reef', SKIPPED_WORD, []],
     ['Harbor Shuttle', 'Harbor Shuttle', PLANNED_WORD, []],
   ]);
@@ -427,8 +427,8 @@ const OPEN_DAY = (chips: boolean): Drawn => barList(2, [
   hourLine('8pm', '722 / 782'), hourLine('9pm', '782 / 842'), hourLine('10pm', '842 / 902'), hourLine('11pm', '902 / 962'), hourLine('12am', '962 / 963'),
   // the pass, a booking with both clocks: a bar 08:00–09:00 in the first column, plain. Its event is past: no chip.
   barItem(' ts-live-bars__ink--plain', '2 / 62', '2 / span 1', ['Reef Pass', 'three days of the reef', '8–9am', PLANNED_WORD, null]),
-  // the walk, 08:30–09:30, beside it: it went — no state — and its two lines.
-  barItem(' ts-post-ink--sleep', '32 / 92', '3 / span 1', ['Tide Walk', 'Tide Walk', '8:30–9:30am', null, null], [['notes', LIVE_NOTES_LABEL, 'Low water, no wind'], ['what', LIVE_WHAT_LABEL, 'Counted the tide pools']]),
+  // the walk, 08:30–09:30, beside it: it went — no state — and no line: it holds no WHY, and its notes and its what are drawn nowhere (ITIN-01, 2026-12-20; its two lines until then).
+  barItem(' ts-post-ink--sleep', '32 / 92', '3 / span 1', ['Tide Walk', 'Tide Walk', '8:30–9:30am', null, null]), // ITIN-01 (2026-12-20): no line — [['notes', LIVE_NOTES_LABEL, 'Low water, no wind'], ['what', LIVE_WHAT_LABEL, 'Counted the tide pools']] until then
   barItem(' ts-post-ink--meals', '122 / 302', '2 / span 2', ['Brunch', 'Blue Gull Noodles', '10am–1pm', PLANNED_WORD, chips ? 'Open · Join me' : null], [['why', LIVE_WHY_LABEL, 'closest bowl to the ferry']]),
   barItem(' ts-post-ink--activity', '302 / 602', '2 / span 2', ['Outing', 'Outing', '1–6pm', PLANNED_WORD, chips ? 'RSVP · Join me' : null]),
   // two rows with no end: each a mark, thirty rows from its start, plain.
