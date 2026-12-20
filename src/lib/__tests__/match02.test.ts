@@ -204,7 +204,7 @@ test('commitPlaidTransaction with a charge document on an inflow → refused by 
   }) as unknown as PrismaClient;
   await assert.rejects(
     commitPlaidTransaction(untouchable, {
-      userId: 'u', entityId: 'e', transactionId: 'plaid_in', accountCode: 'P-9200', bankAccountCode: 'P-1000',
+      userId: 'u', entityId: 'e', bankEntityId: 'e', transactionId: 'plaid_in', accountCode: 'P-9200', bankAccountCode: 'P-1000', // BANKBOOK-01 (2026-12-20): bankEntityId is required now
       date: new Date('2026-09-15'), amount: -250, description: 'REFUND', document: { reservationId: 'res_1', moneyEventId: null },
     }),
     (err: unknown) => err instanceof ValidationError && /^MATCH-02 a charge document needs an outflow: transaction plaid_in has Plaid amount -250 \(money came in\), so it cannot document the charge of booking res_1/.test(err.message),

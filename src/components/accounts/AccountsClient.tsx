@@ -32,8 +32,9 @@ import {
   type AccountRow, type ApiItem,
 } from '@/lib/accountsView';
 
-/** The entity words /api/accounts/update-entity accepts (its own validTypes list). */
-const ENTITY_OPTIONS: readonly string[] = ['personal', 'business', 'trading', 'retirement'];
+// BANKBOOK-01 (2026-12-20): ENTITY_OPTIONS (personal · business · trading · retirement) left — the picker draws
+// BOOK_WORDS (src/lib/operations/ledger.ts), the books' own list, which update-entity accepts exactly.
+import { BOOK_KEYS, BOOK_WORDS, bookPickOf } from '@/lib/books/bookKeys';
 
 const CARD = 'rounded-lg border border-border bg-white';
 const TH = 'px-3 py-2 text-left font-medium';
@@ -246,14 +247,14 @@ export default function AccountsClient() {
                           </td>
                           <td className="px-3 py-2">
                             <select
-                              value={row.entityType ?? ''}
+                              value={bookPickOf(row.entityType)}
                               disabled={entityBusy === row.id}
                               onChange={(e) => setEntity(row, e.target.value)}
                               data-entity={row.entityType ?? ''}
                               className="rounded border border-border px-2 py-0.5 text-[10px] uppercase disabled:opacity-50"
                             >
-                              {!row.entityType && <option value="" disabled>unassigned</option>}
-                              {ENTITY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                              {bookPickOf(row.entityType) === '' && <option value="" disabled>unassigned</option>}
+                              {BOOK_KEYS.map((key) => <option key={key} value={key}>{BOOK_WORDS[key]}</option>)}
                             </select>
                           </td>
                           <td className="px-3 py-2 text-right font-mono font-semibold text-text-primary" data-balance>{money(row.balance)}</td>

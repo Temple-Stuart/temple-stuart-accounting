@@ -200,7 +200,7 @@ function seeded(): FakeDb {
 
 function params(over: Partial<Parameters<typeof commitPlaidTransaction>[1]> & { transactionId: string; amount: number }) {
   return {
-    userId: USER, entityId: ENTITY, accountCode: STAY, bankAccountCode: BANK,
+    userId: USER, entityId: ENTITY, bankEntityId: ENTITY, accountCode: STAY, bankAccountCode: BANK, // BANKBOOK-01 (2026-12-20): bankEntityId is required now — the bank's book is handed in (here the same book), never taken from entityId
     date: new Date('2026-09-20'), description: 'HOTEL TEMPLE', createdBy: 'alex@x.test',
     ...over,
   };

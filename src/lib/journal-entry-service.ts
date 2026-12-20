@@ -38,7 +38,7 @@ export interface CommitLink {
 interface CommitPlaidTransactionParams {
   userId: string;
   entityId: string;
-  bankEntityId?: string;
+  bankEntityId: string; // BANKBOOK-01 (2026-12-20): required — the bank's chart row is read in this book alone; an empty one is refused by name before anything is read
   transactionId: string;
   accountCode: string;
   bankAccountCode: string;
@@ -131,6 +131,7 @@ export async function commitPlaidTransaction(
     );
   }
 
+  if (typeof bankEntityId !== 'string' || bankEntityId.trim() === '') throw new ValidationError(`BANKBOOK-01 no bank book: transaction ${transactionId} names no book for its bank account (bankEntityId), so the bank's side of ${bankAccountCode} has no book to post on — choose the account's book on the Banking tab first`); // BANKBOOK-01 (2026-12-20): no bank book, no posting — refused by name before anything is read or written; the category's book never stands in
   let posted: { result: CommitResult };
   try {
     posted = await postJournal(prisma, async (tx, post): Promise<CommitResult> => {
@@ -218,18 +219,17 @@ export async function commitPlaidTransaction(
         );
       }
 
-      // Look up bank COA account — use bankEntityId (the bank account's entity)
-      // which may differ from entityId (the expense COA's entity) in cross-entity
-      // categorization scenarios (e.g., personal bank pays business expense).
-      const resolvedBankEntityId = bankEntityId || entityId;
+      // Look up bank COA account in bankEntityId (the bank account's book) alone, which may differ from
+      // entityId (the expense COA's book) in cross-entity categorization (e.g., personal bank pays business
+      // expense). BANKBOOK-01 (2026-12-20): no `|| entityId` — the category's book never stands in.
       const bankAccount = await tx.chart_of_accounts.findUnique({
         where: {
-          userId_entity_id_code: { userId, entity_id: resolvedBankEntityId, code: bankAccountCode },
+          userId_entity_id_code: { userId, entity_id: bankEntityId, code: bankAccountCode },
         },
       });
       if (!bankAccount) {
         throw new ValidationError(
-          `Bank COA account not found: code=${bankAccountCode}, entityId=${resolvedBankEntityId}, userId=${userId}`
+          `Bank COA account not found: code=${bankAccountCode}, entityId=${bankEntityId}, userId=${userId}`
         );
       }
 

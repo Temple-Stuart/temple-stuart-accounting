@@ -95,7 +95,8 @@ test('B the bank-side resolver: mapped and typed → the code and the entity; no
   assert.match(commit, /const bankAccountCode = linkedAccount\.accountCode;/);
   assert.ok(commit.includes(`error: \`Linked account "\${linkedAccount.name}" has no accountCode mapped. Set accountCode on the accounts table first.\`,`), 'the commit route’s words');
   assert.equal(noAccountCodeWords('Acme'), 'Linked account "Acme" has no accountCode mapped. Set accountCode on the accounts table first.');
-  assert.match(commit, /where: \{ userId: user\.id, entity_type: linkedAccount\.entityType \},/);
+  // BANKBOOK-01 (2026-12-20): re-pointed — the commit route no longer resolves the entity by its own findFirst; it calls this resolver, so the two cannot drift.
+  assert.match(commit, /const bankSide = bankSideOf\(linkedAccount, bankBooks\);/);
   // The resolver reads nothing else: not entity_id, not a default entity, never a balance.
   const resolver = code('src/lib/books/bankSide.ts');
   assert.doesNotMatch(resolver, /entity_id|is_default|currentBalance|balance/);

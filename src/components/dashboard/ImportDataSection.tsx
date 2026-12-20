@@ -7,6 +7,8 @@ import Script from 'next/script';
 // succeeded. The per-item loop over the retired per-item sync route is gone with it.
 import { syncThroughOneWriter } from '@/lib/plaid/oneWriter';
 import type { SyncOutcome } from '@/lib/plaid/failLoud';
+// BANKBOOK-01 (2026-12-20): the book picker draws BOOK_WORDS — its keys the value saved, its words the label.
+import { BOOK_KEYS, BOOK_WORDS, bookPickOf } from '@/lib/books/bookKeys';
 
 const TONE_CLASS: Record<SyncOutcome['tone'], string> = { ok: 'text-emerald-700', partial: 'text-amber-700', error: 'text-rose-700' };
 
@@ -22,6 +24,8 @@ export function ImportDataSection({ entityId }: { entityId: string }) {
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncOutcome, setSyncOutcome] = useState<SyncOutcome | null>(null);
+  // BANKBOOK-01 (2026-12-20): a refused book save, said beside its picker.
+  const [bookRefusal, setBookRefusal] = useState<{ accountId: string; words: string } | null>(null);
 
   useEffect(() => {
     loadAccounts();
@@ -50,18 +54,32 @@ export function ImportDataSection({ entityId }: { entityId: string }) {
     }
   };
 
+  // BANKBOOK-01 (2026-12-20): the save reads its answer — a refused save is said beside the picker and
+  // not applied to the screen; only an accepted one changes it.
   const updateEntityType = async (accountId: string, entityType: string) => {
+    setBookRefusal(null);
     try {
-      await fetch('/api/accounts/update-entity', {
+      const res = await fetch('/api/accounts/update-entity', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accountId, entityType })
       });
-      setAccounts(accounts.map(acc =>
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const body = (await res.json()) as { error?: unknown };
+          detail = typeof body.error === 'string' ? body.error : '';
+        } catch {
+          detail = 'no error body';
+        }
+        setBookRefusal({ accountId, words: `The book did not save (HTTP ${res.status}${detail ? ` · ${detail}` : ''}) — it is as it was.` });
+        return;
+      }
+      setAccounts((prev) => prev.map(acc =>
         acc.id === accountId ? {...acc, entityType} : acc
       ));
     } catch (error) {
-      console.error('Error updating entity type:', error);
+      setBookRefusal({ accountId, words: `The book did not save (${error instanceof Error ? error.message : String(error)}) — it is as it was.` });
     }
   };
 
@@ -197,14 +215,16 @@ export function ImportDataSection({ entityId }: { entityId: string }) {
                   <td className="px-3 py-2 text-text-secondary">{account.type}</td>
                   <td className="px-3 py-2">
                     <select
-                      value={account.entityType || 'personal'}
+                      value={bookPickOf(account.entityType)}
                       onChange={(e) => updateEntityType(account.id, e.target.value)}
                       className="text-xs border rounded px-2 py-1"
                     >
-                      <option value="personal">Personal</option>
-                      <option value="business">Business</option>
-                      <option value="trading">Trading</option>
+                      {bookPickOf(account.entityType) === '' && <option value="" disabled>⚠ Unassigned</option>}
+                      {BOOK_KEYS.map((key) => <option key={key} value={key}>{BOOK_WORDS[key]}</option>)}
                     </select>
+                    {bookRefusal !== null && bookRefusal.accountId === account.id && (
+                      <p role="alert" data-book-refusal className="mt-1 text-xs text-rose-700">{bookRefusal.words}</p>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-right font-mono">
                     ${(account.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}

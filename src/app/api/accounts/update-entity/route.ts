@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
+// BANKBOOK-01 (2026-12-20): a bank account's book is one of BOOK_WORDS' keys — the books' own list (personal · sole_prop · trading).
+import { isBookKey } from '@/lib/books/bookKeys';
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,8 +23,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing accountId or entityType' }, { status: 400 });
     }
 
-    const validTypes = ['personal', 'business', 'trading', 'retirement'];
-    if (!validTypes.includes(entityType)) {
+    if (!isBookKey(entityType)) {
       return NextResponse.json({ error: 'Invalid entity type' }, { status: 400 });
     }
 
