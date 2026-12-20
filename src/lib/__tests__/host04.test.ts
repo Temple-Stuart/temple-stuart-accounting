@@ -15,7 +15,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -56,18 +56,6 @@ const whole = (file: string): string => {
 /** A file's lines as they stand, comments and all. */
 const linesOf = (file: string): string[] => whole(file).replace(/\n$/, '').split('\n');
 const count = (src: string, part: string): number => src.split(part).length - 1;
-/** Every file under a folder of the repo, by path — whatever its kind. */
-function everyFileUnder(dir: string): string[] {
-  const out: string[] = [];
-  for (const name of readdirSync(resolve(process.cwd(), dir)).sort()) {
-    const rel = `${dir}/${name}`;
-    if (statSync(resolve(process.cwd(), rel)).isDirectory()) out.push(...everyFileUnder(rel));
-    else out.push(rel);
-  }
-  return out;
-}
-/** A folder as one hash: each of its files by path and by its bytes' hash, in path order. */
-const folderHash = (files: readonly string[]): string => sha256(files.map((file) => `${file} ${sha256(whole(file))}`).join('\n'));
 
 // ── THE MADE-UP STOP ─────────────────────────────────────────────────────────────────────────────────────────────
 //
@@ -261,14 +249,6 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/operations/hostKeep.ts': '25a99f69260580db08d6650ab80b92cf96c07ca27c1ef702f9b44ae74a36be67',
   'src/app/api/operations/hosted-events/route.ts': '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
 };
-/** Two folders this step does not touch, each as its files' count and one hash of them all (folderHash). */
-const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
-  prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/components/workbench': [98, '913846e6fb5414d542a18beb52056c8faac3370077fd5259cadfca5bfa9e9f9f'],
-};
-/** The migrations' folder as main lists it, and its latest dated one. */
-const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
-const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 /** The reader's facts (:58–:61) and its privacy rule (:299–:302), each as main holds its lines. */
 const MAIN_FACTS_LINES = '7164f6e4767ac7e8bd861fe8ed490be475693a40be9819e77b2ae2b4693d441e';
 const MAIN_PASSES_LINES = '5ada4872cb1228c11d10d7db52adacb55a2194fb9b723849d8be183ec41130a6';
@@ -827,19 +807,12 @@ test('T7 NOTHING ELSE MOVED: the law, the registry, everything under prisma, the
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 15);
-  // Two folders, every file of each — none added, none taken, none touched.
-  for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {
-    const found = everyFileUnder(dir);
-    assert.equal(found.length, files, `${dir} holds main’s ${files} files`);
-    assert.equal(folderHash(found), sha, `every file under ${dir} is main’s, byte for byte`);
-  }
+  // PINS-01 (2026-12-20): two folders (prisma and src/components/workbench), each by its files' count and one hash — a snapshot of main; removed
   // THE FIVE LENGTHS: every addition joined a line that stood.
   assert.deepEqual([READER, WORDS, VIEW, LOAD, HOSTED].map((file) => linesOf(file).length), [771, 536, 322, 40, 602]);
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
-  assert.equal(sha256(migrations.join('\n')), MAIN_MIGRATIONS, 'the migrations’ folder is main’s');
-  const dated = migrations.filter((name) => /^\d{14}_/.test(name));
-  assert.deepEqual([migrations.length, dated.length, dated[dated.length - 1]], [158, 152, LATEST_MIGRATION]);
+  // PINS-01 (2026-12-20): the migrations list's hash, its count, its dated count and its newest — a snapshot of main; removed
   assert.deepEqual(migrations.filter((name) => /host_?04/i.test(name)), []);
   // NO NEW RULE in globals.css: the file is main's (above), it names nothing of the section's own, and every class the section wears has its rule there already — scoped to the live page, which the section stands in.
   const css = whole(GLOBALS);

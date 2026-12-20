@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -58,18 +58,6 @@ const whole = (file: string): string => {
 /** A file's lines as they stand, comments and all. */
 const linesOf = (file: string): string[] => whole(file).replace(/\n$/, '').split('\n');
 const count = (src: string, part: string): number => src.split(part).length - 1;
-/** Every file under a folder of the repo, by path — whatever its kind. */
-function everyFileUnder(dir: string): string[] {
-  const out: string[] = [];
-  for (const name of readdirSync(resolve(process.cwd(), dir)).sort()) {
-    const rel = `${dir}/${name}`;
-    if (statSync(resolve(process.cwd(), rel)).isDirectory()) out.push(...everyFileUnder(rel));
-    else out.push(rel);
-  }
-  return out;
-}
-/** A folder as one hash: each of its files by path and by its bytes' hash, in path order. */
-const folderHash = (files: readonly string[]): string => sha256(files.map((file) => `${file} ${sha256(whole(file))}`).join('\n'));
 
 // ── ITEMS MADE BY HAND ───────────────────────────────────────────────────────────────────────────────────────────
 //
@@ -555,15 +543,6 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/operations/ledger.ts': '92e07ce066baae52971c7e5468b2f642b7e7d6ab551e315be2a9483b6f8efd7f', // HOST-05a (2026-12-19): a sheet row's event carries its id and its guests counted (:344, :558, :647, :1087, :1097, each joined in place) — '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b', main's, until then
   'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
 };
-/** Three folders this step does not touch, each as its files' count and one hash of them all (folderHash). */
-const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
-  prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/app/api': [295, '9564244982b2041b2e2c617c810f6a5ddd72f33f2b6cf90fe540a926c7666e3e'], // HOST-05b (2026-12-19): the guests' route — [294, '8382a18a4e4745afaeac38394cf2646a3f56dc630ee75418090ea8ab1422a676'], main's, until then · AUTH-02 (2026-12-20): and the nextauth route as AUTH-02 changes it, every other file main's — [295, 'fd03a5cde0804e3f4bc379e618227d0feb95d8be53e09c625447b746b6f88047'] until then
-  'src/components/workbench': [98, '913846e6fb5414d542a18beb52056c8faac3370077fd5259cadfca5bfa9e9f9f'],
-};
-/** The migrations' folder as main lists it, and its latest dated one. */
-const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
-const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 
 /** The stylesheet whole, as main holds it (fe613611). */
 const MAIN_GLOBALS = '3413f271942ce3e2fac3b2d39f8e555c8f99df99b75a90cd817e1115a12fc770';
@@ -734,16 +713,9 @@ test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the wor
   assert.equal(Object.keys(MAIN_WHOLE).length, 22);
   // The five lengths, and the calendar's leaf's.
   assert.deepEqual([READER, WORDS, JOINS, LOAD, HOSTED, EXTENT].map((file) => linesOf(file).length), [771, 536, 79, 40, 602, 96]);
-  // Three folders, every file of each — none added, none taken, none touched.
-  for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {
-    const found = everyFileUnder(dir);
-    assert.equal(found.length, files, `${dir} holds main’s ${files} files`);
-    assert.equal(folderHash(found), sha, `every file under ${dir} is main’s, byte for byte`);
-  }
+  // PINS-01 (2026-12-20): three folders (prisma, src/app/api and src/components/workbench), each by its files' count and one hash — a snapshot of main; removed
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
-  assert.equal(sha256(migrations.join('\n')), MAIN_MIGRATIONS, 'the migrations’ folder is main’s');
-  const dated = migrations.filter((name) => /^\d{14}_/.test(name));
-  assert.deepEqual([migrations.length, dated.length, dated[dated.length - 1]], [158, 152, LATEST_MIGRATION]);
+  // PINS-01 (2026-12-20): the migrations list's hash, its count, its dated count and its newest — a snapshot of main; removed
   assert.deepEqual(migrations.filter((name) => /day_?cal/i.test(name)), []);
 });

@@ -112,7 +112,8 @@ const kindOf = (statement: string): string => {
 
 test('E1 the migration: one new folder, the newest, holding exactly twelve statements in order — two CREATE TABLE, five foreign keys (ON DELETE CASCADE, each), two partial unique indexes, the guests’ unique index, two plain indexes; every CHECK by name; no existing table altered, no row written, nothing dropped, no type altered; the stop record’s migration byte for byte as it was', () => {
   const dirs = readdirSync(resolve(process.cwd(), MIGRATIONS)).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 2], HOST_DIR, 'the migration before the newest (HOST-02 followed)'); // HOST-02 (2026-12-18): its migration, 20261218130000_host_02_hosting_audit_types, is the newest now — `dirs[dirs.length - 1]`, 'the newest migration', until then.
+  // PINS-01 (2026-12-20): its migration, by its place counted back from the newest — a snapshot of main; read by name
+  assert.ok(dirs.includes(HOST_DIR), 'the migration exists');
   assert.deepEqual(dirs.filter((d) => /host_01/.test(d)), [HOST_DIR], 'one folder of its own');
   assert.deepEqual(readdirSync(resolve(process.cwd(), MIGRATIONS, HOST_DIR)), ['migration.sql'], 'the folder holds the one file');
   const sql = code(MIGRATION);
