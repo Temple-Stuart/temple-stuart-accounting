@@ -4,7 +4,8 @@
  * a from → to; the route (src/app/api/income/route.ts) answers the ONE statements function over it for the caller's Personal
  * books, in integer cents; the reader (src/components/home/incomeReads.ts) takes an answer whole or not at all; the leaf
  * (src/lib/home/compareCards.ts) puts the income group first and the net last; the host
- * (src/components/home/HomeCompareCards.tsx) reads twice for a card, on that card's dates.
+ * (src/components/home/HomeCompareCards.tsx) reads twice for a card, on the one Dates bar's dates (DATES-01, 2026-12-20 —
+ * on that card's own dates until then).
  *   I1 THE READ · I2 THE ROUTE · I3 THE LEAF · I4 THE HOST · I5 DRAWN · I6 THE PAGE, THE MENU, THE LAWS.
  * Made-up everything: the two users, their books, the accounts with their codes and names, every amount and every day (2033 to 2035)
  * — no account, figure or day of anyone's. The database is a stand-in: a made-up ledger kept by the read's own WHERE, clause
@@ -27,14 +28,18 @@ import { BOOK_WORDS, LEDGER_LOADING_WORDS, LEDGER_SPAN_MAX_DAYS, ONE_TIME_WORDS,
 import { BLANK } from '../table/words';
 import * as wasHere from '../wasHereWords';
 import { LIVE_COST_HEADS } from '../wasHereWords';
-import * as monthLeaf from '../home/monthCards';
 import { MONTH_CARD_INKS } from '../home/monthCards';
 import * as compareLeaf from '../home/compareCards';
 import {
   COMPARE_INCOME_KEY, COMPARE_INCOME_WORDS, COMPARE_INTRO, CompareCardsError, NET_SO_FAR_WORDS, NO_INCOME_WORDS, NOTHING_IN_DATES_WORDS, STAY_ON_ITS_ROW_WORDS, TOTAL_COST_WORDS,
-  compareCardOf, compareDatesByPlace, compareParamsOf, compareParamsWith, incomeFailedWords, unlocatedWords,
-  type CompareIncome, type CompareIncomeLine, type ComparePlace, type CompareRead, type CompareSide,
+  compareCardOf, incomeFailedWords, unlocatedWords,
+  type CompareIncome, type CompareIncomeLine, type ComparePlace, type CompareRead,
 } from '../home/compareCards';
+// DATES-01 (2026-12-20): both cards read the one Dates bar, so the page's date rule is homeDates.ts's — the cards' own
+// (compareParamsOf, compareDatesByPlace, compareParamsWith, CompareSide) stood in compareCards.ts until then, and the host
+// took the month cards' leaf (monthLeaf, which the harness below handed it) for the word between its date boxes.
+import * as datesLeaf from '../home/homeDates';
+import { homeDatePairOf, homeDatesOf, homePairWith } from '../home/homeDates';
 import { ANSWERS_HOME, ANSWER_READS, NET_WORTH_READ } from '../answers';
 import { navFamilies, navRows } from '../nav';
 import { TOOL_GATE } from '../offer';
@@ -503,35 +508,37 @@ test('I3 THE LEAF — no income, the unread types, the span: an answer with no i
 // ── I4 · THE HOST ────────────────────────────────────────────────────────────
 
 const TODAY = '2033-04-09';
-const QUERY = 'homeFrom=2033-04-05&homeTo=2033-04-20&travelFrom=2033-06-01&travelTo=2033-06-30';
-const JUNE = { from: '2033-06-01', to: '2033-06-30' } as const;
+// DATES-01 (2026-12-20): the one pair of the Dates bar, which both cards read. Each card's own pair stood here until then
+// (homeFrom=2033-04-05&homeTo=2033-04-20&travelFrom=2033-06-01&travelTo=2033-06-30), with Travel's own span (JUNE).
+const QUERY = 'from=2033-04-05&to=2033-04-20';
 const SHEET_FAILED = ledgerFailedWords('made-up words of the sheet');
 const INCOME_FAILED = incomeFailedWords('made-up words of the books');
 
 test('I4 THE HOST — what two reads come to: refused dates read nothing; a card is reading until BOTH reads have answered, whichever is first and whatever it says; both ok — the leaf’s card of the two; one failed — that read’s words alone; both failed — both, the sheet’s first; and a failed card holds nothing of either read', () => {
-  const dates = compareDatesByPlace(compareParamsOf(new URLSearchParams(QUERY)), TODAY);
+  // DATES-01 (2026-12-20): the page's one dates and the card's place, handed beside them — a card's own dates until then.
+  const dates = homeDatesOf(homeDatePairOf(new URLSearchParams(QUERY)), TODAY);
   const sheetOk: Read<CompareRead> = { ok: true, value: readOf(SHEET) };
   const incomeOk: Read<CompareIncome> = { ok: true, value: INCOME };
   const sheetFailed: Read<CompareRead> = { ok: false, words: SHEET_FAILED };
   const incomeFailed: Read<CompareIncome> = { ok: false, words: INCOME_FAILED };
   // READING until both — an answer that came first, ok or failed, draws nothing yet.
   for (const [read, income] of [[null, null], [sheetOk, null], [null, incomeOk], [sheetFailed, null], [null, incomeFailed]] as const) {
-    assert.deepEqual(compareStateOf(dates.homebase, read, income), { kind: 'reading' });
+    assert.deepEqual(compareStateOf('homebase', dates, read, income), { kind: 'reading' });
   }
   // BOTH OK: the leaf's card, of this card's place.
-  assert.deepEqual(compareStateOf(dates.homebase, sheetOk, incomeOk), { kind: 'ok', card: compareCardOf(readOf(SHEET), 'homebase', INCOME) });
+  assert.deepEqual(compareStateOf('homebase', dates, sheetOk, incomeOk), { kind: 'ok', card: compareCardOf(readOf(SHEET), 'homebase', INCOME) });
   // FAILED: the words of each read that failed — the sheet's first — and nothing else.
-  assert.deepEqual(compareStateOf(dates.homebase, sheetFailed, incomeOk), { kind: 'failed', words: [SHEET_FAILED] });
-  assert.deepEqual(compareStateOf(dates.homebase, sheetOk, incomeFailed), { kind: 'failed', words: [INCOME_FAILED] });
-  assert.deepEqual(compareStateOf(dates.homebase, sheetFailed, incomeFailed), { kind: 'failed', words: [SHEET_FAILED, INCOME_FAILED] });
+  assert.deepEqual(compareStateOf('homebase', dates, sheetFailed, incomeOk), { kind: 'failed', words: [SHEET_FAILED] });
+  assert.deepEqual(compareStateOf('homebase', dates, sheetOk, incomeFailed), { kind: 'failed', words: [INCOME_FAILED] });
+  assert.deepEqual(compareStateOf('homebase', dates, sheetFailed, incomeFailed), { kind: 'failed', words: [SHEET_FAILED, INCOME_FAILED] });
   assert.deepEqual([SHEET_FAILED, INCOME_FAILED], ['The ledger could not be read — made-up words of the sheet', 'Your income could not be read — made-up words of the books']);
   // REFUSED dates read nothing, whatever is handed in.
-  const refused = compareDatesByPlace(compareParamsOf(new URLSearchParams('homeFrom=2033-04-20&homeTo=2033-04-05')), TODAY).homebase;
-  assert.deepEqual([compareStateOf(refused, null, null), compareStateOf(refused, sheetOk, incomeOk), compareStateOf(refused, sheetFailed, incomeFailed)], [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'refused' }]);
+  const refused = homeDatesOf(homeDatePairOf(new URLSearchParams('from=2033-04-20&to=2033-04-05')), TODAY);
+  assert.deepEqual([compareStateOf('homebase', refused, null, null), compareStateOf('homebase', refused, sheetOk, incomeOk), compareStateOf('travel', refused, sheetFailed, incomeFailed)], [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'refused' }]);
   // BY SOURCE: the card is the leaf's of BOTH values, only when both are ok — no value is made up for a read that failed.
   const state = functionBody(code(HOST), 'compareStateOf') ?? assert.fail('compareStateOf is exported');
   assert.ok(state.includes('if (read === null || income === null) return { kind: \'reading\' };'));
-  assert.ok(state.includes('if (read.ok && income.ok) return { kind: \'ok\', card: compareCardOf(read.value, dates.place, income.value) };'));
+  assert.ok(state.includes('if (read.ok && income.ok) return { kind: \'ok\', card: compareCardOf(read.value, place, income.value) };')); // DATES-01: the place handed in — dates.place until then
   assert.equal(count(state, 'compareCardOf('), 1);
   assert.doesNotMatch(state, /lines:|total_cents|unclassified|\?\?|\? income\.value|\? read\.value/, 'no income and no sheet made up in the host');
 });
@@ -637,13 +644,19 @@ function standInReact(): { readonly useState: (init: unknown) => [unknown, (next
 }
 
 interface HostAsk { readonly reader: 'sheet' | 'income'; readonly from: string; readonly to: string; readonly answer: (read: unknown) => void }
-interface HostDrawn { readonly props: { readonly cards: readonly CompareCardView[]; readonly onDate: (place: ComparePlace, side: CompareSide, value: string) => void } }
+/** DATES-01 (2026-12-20): the cards alone — the view's date handler (onDate) stood beside them until then. */
+interface HostDrawn { readonly props: { readonly cards: readonly CompareCardView[] } }
 
-/** The host's own code, run: its imports handed in — React's state and effects, the URL, today and the two readers as stand-ins; the leaf and the words as they are. */
-function hostOver(query: string): { readonly draw: () => HostDrawn | null; readonly asked: HostAsk[]; readonly replaced: string[]; readonly required: string[] } {
+/**
+ * The host's own code, run: its imports handed in — React's state and effects, the URL, today and the two readers as stand-ins; the leaves and the words as they are.
+ * DATES-01 (2026-12-20): move(query) stands for the Dates bar's own replace — the address the host reads through useSearchParams moves, and the next draw reads it;
+ * replaced holds what the host itself wrote to the address, which is nothing now (it wrote its cards' dates until then).
+ */
+function hostOver(query: string): { readonly draw: () => HostDrawn | null; readonly move: (next: string) => void; readonly asked: HostAsk[]; readonly replaced: string[]; readonly required: string[] } {
   const react = standInReact();
   const asked: HostAsk[] = [];
   const replaced: string[] = [];
+  let address = query;
   const readerOf = (reader: 'sheet' | 'income') => (from: string, to: string): Promise<unknown> => new Promise((answer) => { asked.push({ reader, from, to, answer }); });
   const location = { search: `?${query}`, pathname: '/home', hash: '' };
   const browser = {
@@ -655,12 +668,12 @@ function hostOver(query: string): { readonly draw: () => HostDrawn | null; reado
   };
   const modules: Readonly<Record<string, unknown>> = {
     react: { useState: react.useState, useEffect: react.useEffect },
-    'next/navigation': { useSearchParams: (): URLSearchParams => new URLSearchParams(query) },
+    'next/navigation': { useSearchParams: (): URLSearchParams => new URLSearchParams(address) },
     '@/components/home/HomeMonthCards': monthCardsHost,
     '@/components/home/incomeReads': { readIncome: readerOf('income') },
     '@/components/workbench/operations/ledger/ledgerReads': { readLedger: readerOf('sheet') },
     '@/lib/home/compareCards': compareLeaf,
-    '@/lib/home/monthCards': monthLeaf,
+    '@/lib/home/homeDates': datesLeaf,
     '@/lib/localToday': { localToday: (): string => TODAY },
     '@/lib/operations/ledger': ledgerLeaf,
     '@/lib/wasHereWords': wasHere,
@@ -675,20 +688,24 @@ function hostOver(query: string): { readonly draw: () => HostDrawn | null; reado
   const exported: { default?: () => HostDrawn | null } = {};
   new Function('require', 'exports', 'React', 'window', js)(hand, exported, React, browser);
   const Host = exported.default ?? assert.fail('the host has a default export');
-  return { draw: () => react.render(Host), asked, replaced, required };
+  const move = (next: string): void => {
+    address = next;
+    location.search = `?${next}`;
+  };
+  return { draw: () => react.render(Host), move, asked, replaced, required };
 }
 /** Every promise that is ready runs to its end. */
 const settled = (): Promise<void> => new Promise((done) => { setImmediate(done); });
-const kindsOf = (drawn: HostDrawn | null): string[] => (drawn ?? assert.fail('the host drew nothing')).props.cards.map((card) => `${card.dates.place}:${card.state.kind}`);
+const kindsOf = (drawn: HostDrawn | null): string[] => (drawn ?? assert.fail('the host drew nothing')).props.cards.map((card) => `${card.place}:${card.state.kind}`);
 const stateOf = (drawn: HostDrawn | null, place: ComparePlace): CompareCardState =>
-  ((drawn ?? assert.fail('the host drew nothing')).props.cards.find((card) => card.dates.place === place) ?? assert.fail(`no ${place} card`)).state;
+  ((drawn ?? assert.fail('the host drew nothing')).props.cards.find((card) => card.place === place) ?? assert.fail(`no ${place} card`)).state;
 const asks = (asked: readonly HostAsk[]): string[] => asked.map((ask) => `${ask.reader} ${ask.from} → ${ask.to}`);
 
-test('I4 THE HOST, RUN — its own code over stand-ins for React, the URL and the two readers: it reads twice for a card, each on that card’s own dates; a card is reading until both of its reads answer; the other card’s answers do not move it; a changed date on one card reads that card’s two again and the other card’s none, and the answers of the old dates are not drawn under the new ones', async () => {
+test('I4 THE HOST, RUN — its own code over stand-ins for React, the URL and the two readers: it reads twice for a card, both cards on the one Dates bar’s dates (DATES-01, 2026-12-20 — each card on its own dates until then); a card is reading until both of its reads answer; the other card’s answers do not move it; a change of the bar’s dates reads both cards’ two again, and the cards write no address; the answers of the old dates are not drawn under the new ones', async () => {
   const host = hostOver(QUERY);
-  // The first draw: the browser's today is read, then four reads start — the sheet and the income of each card, on its own dates.
+  // The first draw: the browser's today is read, then four reads start — the sheet and the income of each card, both on the bar's one pair.
   let drawn = host.draw();
-  assert.deepEqual(asks(host.asked), ['sheet 2033-04-05 → 2033-04-20', 'sheet 2033-06-01 → 2033-06-30', 'income 2033-04-05 → 2033-04-20', 'income 2033-06-01 → 2033-06-30']);
+  assert.deepEqual(asks(host.asked), ['sheet 2033-04-05 → 2033-04-20', 'sheet 2033-04-05 → 2033-04-20', 'income 2033-04-05 → 2033-04-20', 'income 2033-04-05 → 2033-04-20']);
   assert.deepEqual(kindsOf(drawn), ['homebase:reading', 'travel:reading']);
   // Homebase's sheet answers: still reading — its income has not.
   host.asked[0].answer({ ok: true, value: readOf(SHEET) });
@@ -702,7 +719,7 @@ test('I4 THE HOST, RUN — its own code over stand-ins for React, the URL and th
   assert.deepEqual(kindsOf(drawn), ['homebase:ok', 'travel:reading']);
   assert.deepEqual(stateOf(drawn, 'homebase'), { kind: 'ok', card: compareCardOf(readOf(SHEET), 'homebase', INCOME) });
   // Travel: its income answers first and well, then its sheet fails — failed, in the sheet's words alone.
-  host.asked[3].answer({ ok: true, value: incomeOf(INCOME.lines, [], JUNE) });
+  host.asked[3].answer({ ok: true, value: INCOME });
   await settled();
   assert.deepEqual(kindsOf(host.draw()), ['homebase:ok', 'travel:reading']);
   host.asked[1].answer({ ok: false, words: SHEET_FAILED });
@@ -710,51 +727,57 @@ test('I4 THE HOST, RUN — its own code over stand-ins for React, the URL and th
   drawn = host.draw();
   assert.deepEqual(stateOf(drawn, 'travel'), { kind: 'failed', words: [SHEET_FAILED] });
   assert.equal(host.asked.length, 4, 'no read was asked again');
-  // A CHANGED DATE on Travel: Travel's two reads again, on the new dates — and none of Homebase's. The URL is replaced, not pushed.
-  (drawn ?? assert.fail('drawn')).props.onDate('travel', 'to', '2033-07-15');
+  // A CHANGE OF THE BAR'S DATES (DATES-01, 2026-12-20 — the bar's own replace, which move stands for; a change of one card's
+  // own dates until then, which read that card's two alone): both cards' two reads again, on the new pair — and no address
+  // written by the cards.
+  host.move('from=2033-04-05&to=2033-07-15');
   drawn = host.draw();
-  assert.deepEqual(asks(host.asked.slice(4)), ['sheet 2033-06-01 → 2033-07-15', 'income 2033-06-01 → 2033-07-15']);
-  assert.deepEqual(host.replaced, ['/home?homeFrom=2033-04-05&homeTo=2033-04-20&travelFrom=2033-06-01&travelTo=2033-07-15']);
-  assert.deepEqual(kindsOf(drawn), ['homebase:ok', 'travel:reading'], 'the answers of the old dates are not drawn under the new ones');
-  assert.deepEqual(stateOf(drawn, 'homebase'), { kind: 'ok', card: compareCardOf(readOf(SHEET), 'homebase', INCOME) }, 'Homebase did not move');
+  assert.deepEqual(asks(host.asked.slice(4)), ['sheet 2033-04-05 → 2033-07-15', 'sheet 2033-04-05 → 2033-07-15', 'income 2033-04-05 → 2033-07-15', 'income 2033-04-05 → 2033-07-15']);
+  assert.deepEqual(host.replaced, [], 'the cards write no address — the bar does');
+  assert.deepEqual(kindsOf(drawn), ['homebase:reading', 'travel:reading'], 'the answers of the old dates are not drawn under the new ones');
   // Both of Travel's reads fail — the income's answer first: both are said, the sheet's first.
-  host.asked[5].answer({ ok: false, words: INCOME_FAILED });
-  await settled();
-  assert.deepEqual(kindsOf(host.draw()), ['homebase:ok', 'travel:reading']);
-  host.asked[4].answer({ ok: false, words: SHEET_FAILED });
-  await settled();
-  assert.deepEqual(stateOf(host.draw(), 'travel'), { kind: 'failed', words: [SHEET_FAILED, INCOME_FAILED] });
-  // A CHANGED DATE on Homebase: Homebase's two again, Travel's none. Its sheet answers well and its income fails — failed, in the income's words alone.
-  (drawn ?? assert.fail('drawn')).props.onDate('homebase', 'from', '2033-04-01');
-  drawn = host.draw();
-  assert.deepEqual(asks(host.asked.slice(6)), ['sheet 2033-04-01 → 2033-04-20', 'income 2033-04-01 → 2033-04-20']);
-  assert.deepEqual(kindsOf(drawn), ['homebase:reading', 'travel:failed']);
-  host.asked[6].answer({ ok: true, value: readOf(SHEET, { from: '2033-04-01', to: '2033-04-20' }) });
   host.asked[7].answer({ ok: false, words: INCOME_FAILED });
   await settled();
+  assert.deepEqual(kindsOf(host.draw()), ['homebase:reading', 'travel:reading']);
+  host.asked[5].answer({ ok: false, words: SHEET_FAILED });
+  await settled();
+  assert.deepEqual(stateOf(host.draw(), 'travel'), { kind: 'failed', words: [SHEET_FAILED, INCOME_FAILED] });
+  // Homebase's sheet answers well and its income fails — failed, in the income's words alone.
+  host.asked[4].answer({ ok: true, value: readOf(SHEET, { from: '2033-04-05', to: '2033-07-15' }) });
+  host.asked[6].answer({ ok: false, words: INCOME_FAILED });
+  await settled();
   drawn = host.draw();
+  assert.deepEqual(kindsOf(drawn), ['homebase:failed', 'travel:failed']);
   assert.deepEqual(stateOf(drawn, 'homebase'), { kind: 'failed', words: [INCOME_FAILED] });
-  // AN ANSWER THAT COMES LATE — after its card's dates moved on — is dropped: the card waits for the reads of the dates it shows.
-  (drawn ?? assert.fail('drawn')).props.onDate('homebase', 'from', '2033-04-02');
+  // AN ANSWER THAT COMES LATE — after the bar's dates moved on — is dropped: the cards wait for the reads of the dates the bar holds.
+  host.move('from=2033-04-02&to=2033-04-20');
+  host.draw();
+  host.move('from=2033-04-03&to=2033-04-20');
   drawn = host.draw();
-  (drawn ?? assert.fail('drawn')).props.onDate('homebase', 'from', '2033-04-03');
-  drawn = host.draw();
-  assert.deepEqual(asks(host.asked.slice(8)), ['sheet 2033-04-02 → 2033-04-20', 'income 2033-04-02 → 2033-04-20', 'sheet 2033-04-03 → 2033-04-20', 'income 2033-04-03 → 2033-04-20']);
-  host.asked[8].answer({ ok: true, value: readOf(SHEET, { from: '2033-04-02', to: '2033-04-20' }) });
-  host.asked[9].answer({ ok: true, value: incomeOf(INCOME.lines, [], { from: '2033-04-02', to: '2033-04-20' }) });
+  assert.deepEqual(asks(host.asked.slice(8)), [
+    'sheet 2033-04-02 → 2033-04-20', 'sheet 2033-04-02 → 2033-04-20', 'income 2033-04-02 → 2033-04-20', 'income 2033-04-02 → 2033-04-20',
+    'sheet 2033-04-03 → 2033-04-20', 'sheet 2033-04-03 → 2033-04-20', 'income 2033-04-03 → 2033-04-20', 'income 2033-04-03 → 2033-04-20',
+  ]);
+  const early = { from: '2033-04-02', to: '2033-04-20' } as const;
+  const late = { from: '2033-04-03', to: '2033-04-20' } as const;
+  for (const at of [8, 9]) host.asked[at].answer({ ok: true, value: readOf(SHEET, early) });
+  for (const at of [10, 11]) host.asked[at].answer({ ok: true, value: incomeOf(INCOME.lines, [], early) });
   await settled();
-  assert.deepEqual(kindsOf(host.draw()), ['homebase:reading', 'travel:failed']);
-  host.asked[10].answer({ ok: true, value: readOf(SHEET, { from: '2033-04-03', to: '2033-04-20' }) });
-  host.asked[11].answer({ ok: true, value: incomeOf(INCOME.lines, [], { from: '2033-04-03', to: '2033-04-20' }) });
+  assert.deepEqual(kindsOf(host.draw()), ['homebase:reading', 'travel:reading']);
+  for (const at of [12, 13]) host.asked[at].answer({ ok: true, value: readOf(SHEET, late) });
+  for (const at of [14, 15]) host.asked[at].answer({ ok: true, value: incomeOf(INCOME.lines, [], late) });
   await settled();
   drawn = host.draw();
-  assert.deepEqual(stateOf(drawn, 'homebase'), { kind: 'ok', card: compareCardOf(readOf(SHEET, { from: '2033-04-03', to: '2033-04-20' }), 'homebase', incomeOf(INCOME.lines, [], { from: '2033-04-03', to: '2033-04-20' })) });
-  assert.equal(host.asked.length, 12, 'two reads for each change of a card’s dates, and no other');
-  // What the host imports: the two readers, the leaf, the words — and nothing that reaches the network.
-  assert.deepEqual([...new Set(host.required)].sort(), ['@/components/home/HomeMonthCards', '@/components/home/incomeReads', '@/components/workbench/operations/ledger/ledgerReads', '@/lib/home/compareCards', '@/lib/home/monthCards', '@/lib/localToday', '@/lib/operations/ledger', '@/lib/wasHereWords', 'next/navigation', 'react']);
+  assert.deepEqual(stateOf(drawn, 'homebase'), { kind: 'ok', card: compareCardOf(readOf(SHEET, late), 'homebase', incomeOf(INCOME.lines, [], late)) });
+  assert.deepEqual(stateOf(drawn, 'travel'), { kind: 'ok', card: compareCardOf(readOf(SHEET, late), 'travel', incomeOf(INCOME.lines, [], late)) });
+  assert.equal(host.asked.length, 16, 'four reads for each change of the bar’s dates — two a card — and no other');
+  assert.deepEqual(host.replaced, [], 'and still no address written by the cards');
+  // What the host imports: the two readers, the leaves, the words — and nothing that reaches the network. DATES-01: the
+  // dates leaf in place of the month cards' leaf, whose join word stood between a card's two boxes until then.
+  assert.deepEqual([...new Set(host.required)].sort(), ['@/components/home/HomeMonthCards', '@/components/home/incomeReads', '@/components/workbench/operations/ledger/ledgerReads', '@/lib/home/compareCards', '@/lib/home/homeDates', '@/lib/localToday', '@/lib/operations/ledger', '@/lib/wasHereWords', 'next/navigation', 'react']);
 });
 
-test('I4 THE HOST, by source: one call of each reader, each in its own hook hung on its own from and to; a card’s two hooks are handed that card’s dates alone; the card’s state is worked out of its own two reads; and the host makes no request of its own', () => {
+test('I4 THE HOST, by source: one call of each reader, each in its own hook hung on its own from and to; a card’s two hooks are handed the one Dates bar’s span (DATES-01, 2026-12-20 — that card’s own dates until then); the card’s state is worked out of its own two reads; and the host makes no request of its own', () => {
   const host = code(HOST);
   assert.deepEqual([count(host, 'readLedger('), count(host, 'readIncome(')], [1, 1], 'one call of each reader');
   assert.match(host, /import \{ readIncome, type IncomeAnswer \} from '@\/components\/home\/incomeReads';/);
@@ -769,23 +792,25 @@ test('I4 THE HOST, by source: one call of each reader, each in its own hook hung
     assert.ok(hook.includes('return held !== null && held.from === from && held.to === to ? held.read : null;'), 'an answer is handed back only under the span it answered');
     assert.doesNotMatch(hook, /dates|params|today|place/, 'it reads nothing of the other card');
   }
+  // DATES-01 (2026-12-20): every hook is handed the one span — the Dates bar's pair, as the rule reads it; each card's own until then.
+  onceIn(host, 'const span = dates === null ? null : dates.read;');
   for (const call of [
-    'const homebase = useCompareRead(dates === null ? null : dates.homebase.read);',
-    'const travel = useCompareRead(dates === null ? null : dates.travel.read);',
-    'const homebaseIncome = useIncomeRead(dates === null ? null : dates.homebase.read);',
-    'const travelIncome = useIncomeRead(dates === null ? null : dates.travel.read);',
+    'const homebase = useCompareRead(span);',
+    'const travel = useCompareRead(span);',
+    'const homebaseIncome = useIncomeRead(span);',
+    'const travelIncome = useIncomeRead(span);',
   ]) onceIn(host, call);
   assert.deepEqual([count(host, 'useCompareRead('), count(host, 'useIncomeRead(')], [3, 3], 'each hook is called once a card');
   assert.ok(host.includes('const reads = { homebase, travel };') && host.includes('const incomes = { homebase: homebaseIncome, travel: travelIncome };'));
-  assert.ok(host.includes('state: compareStateOf(dates[place], reads[place], incomes[place])'), 'a card’s state is worked out of its own two reads');
+  assert.ok(host.includes('state: compareStateOf(place, dates, reads[place], incomes[place])'), 'a card’s state is worked out of its own two reads'); // DATES-01: dates[place] until then
   assert.doesNotMatch(host, /\bfetch\(|readJson|XMLHttpRequest|axios/, 'no request of its own');
   assert.doesNotMatch(host, /localStorage|sessionStorage|document\.cookie|indexedDB/, 'nothing kept in the browser');
-  // The dates of one card do not move the other's: the unchanged card's from and to are the same two texts, so its hooks' dependencies are unchanged.
-  const params = compareParamsOf(new URLSearchParams(QUERY));
-  const before = compareDatesByPlace(params, TODAY);
-  const after = compareDatesByPlace(compareParamsWith(params, 'travel', 'to', '2033-07-15', TODAY), TODAY);
-  assert.deepEqual(after.homebase, before.homebase);
-  assert.deepEqual([before.travel.read, after.travel.read], [{ from: '2033-06-01', to: '2033-06-30' }, { from: '2033-06-01', to: '2033-07-15' }]);
+  // ONE PAIR (DATES-01, 2026-12-20): a change of the bar's To moves the one span every hook hangs on. Until then the dates of
+  // one card did not move the other's: the unchanged card's from and to stayed the same two texts.
+  const pair = homeDatePairOf(new URLSearchParams(QUERY));
+  const before = homeDatesOf(pair, TODAY).read;
+  const after = homeDatesOf(homePairWith(pair, 'to', '2033-07-15', TODAY), TODAY).read;
+  assert.deepEqual([before, after], [{ from: '2033-04-05', to: '2033-04-20' }, { from: '2033-04-05', to: '2033-07-15' }]);
 });
 
 // ── I5 · DRAWN ───────────────────────────────────────────────────────────────
@@ -809,7 +834,7 @@ const barOf = (parts: ReadonlyArray<readonly [ink: string, cents: number]>): str
   `<div class="ts-post-bar ts-post-bar--split" aria-hidden="true">${parts.map(([ink, cents]) => `<span class="ts-post-bar__part ts-post-ink--${ink}" style="flex-grow:${cents}"></span>`).join('')}</div>`;
 const footLine = (marker: string, words: string): string => `<p class="mt-4 text-xs leading-relaxed text-text-muted" data-compare-${marker}="true">${esc(words)}</p>`;
 const failedBox = (words: string): string => `<div class="mt-3 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800" data-compare-failed="true">${esc(words)}</div>`;
-const noDate = (): void => {};
+// DATES-01 (2026-12-20): noDate, the no-op handed to the view for its date boxes, stood here — the view takes the cards alone now.
 const [INK_A, INK_B, INK_C] = MONTH_CARD_INKS;
 
 test('I5 DRAWN: CompareCardsView draws the income group above Fixed with no dot on an income row and no income in the bar; the two totals rows, the cost then the net; under them, in this order, the no-income words, the statements’ sentence for the unread types, the stay words and the unlocated words; and a failed card draws one box for each read that failed and no figure of either', () => {
@@ -819,16 +844,18 @@ test('I5 DRAWN: CompareCardsView draws the income group above Fixed with no dot 
     plan('reed-hut', { location: 'travel', coa: HUT, cents: 44_000, day: '2033-04-18', endDay: '2033-04-23', covers: { from: '2033-04-18', to: '2033-04-23' } }),
     plan('nowhere', { location: null, coa: DRUM, cents: 700 }),
   ];
-  const dates = compareDatesByPlace(compareParamsOf(new URLSearchParams('homeFrom=2033-04-05&homeTo=2033-04-20&travelFrom=2033-04-05&travelTo=2033-04-20')), TODAY);
+  // DATES-01 (2026-12-20): the bar's one pair — each card's own (homeFrom= … travelTo=) until then.
+  const dates = homeDatesOf(homeDatePairOf(new URLSearchParams('from=2033-04-05&to=2033-04-20')), TODAY);
   const sheetOk: Read<CompareRead> = { ok: true, value: readOf(sheet) };
   const cards: CompareCardView[] = [
     // Homebase: two income lines, and one account of a type the statements do not read.
-    { dates: dates.homebase, state: compareStateOf(dates.homebase, sheetOk, { ok: true, value: incomeOf(INCOME.lines, ['Q-7911']) }) },
+    { place: 'homebase', state: compareStateOf('homebase', dates, sheetOk, { ok: true, value: incomeOf(INCOME.lines, ['Q-7911']) }) },
     // Travel: no income line, two accounts of such a type, the stay.
-    { dates: dates.travel, state: compareStateOf(dates.travel, sheetOk, { ok: true, value: incomeOf([], ['Q-7911', 'Q-7921']) }) },
+    { place: 'travel', state: compareStateOf('travel', dates, sheetOk, { ok: true, value: incomeOf([], ['Q-7911', 'Q-7921']) }) },
   ];
-  const html = renderToStaticMarkup(createElement(CompareCardsView, { cards, onDate: noDate }));
-  assert.equal(COMPARE_INTRO, 'Pick the dates for each card. Fixed bills count on both. Income comes from your books. Costs come from your Time tab.');
+  const html = renderToStaticMarkup(createElement(CompareCardsView, { cards }));
+  // DATES-01 (2026-12-20): the intro says both cards read the dates above — 'Pick the dates for each card. …' until then.
+  assert.equal(COMPARE_INTRO, 'Both cards read the dates above. Fixed bills count on both. Income comes from your books. Costs come from your Time tab.');
   assert.ok(html.includes(`<p class="ts-post-section__intro">${COMPARE_INTRO}</p>`), 'the intro names both reads');
   const unlocated = footLine('unlocated', unlocatedWords(1));
 
@@ -874,25 +901,26 @@ test('I5 DRAWN: CompareCardsView draws the income group above Fixed with no dot 
 
   // A FAILED CARD: its name, its boxes, one box for each read that failed — the sheet's first — and no figure, though one of its reads may have answered well.
   const failedCards: CompareCardView[] = [
-    { dates: dates.homebase, state: compareStateOf(dates.homebase, { ok: false, words: SHEET_FAILED }, { ok: false, words: INCOME_FAILED }) },
-    { dates: dates.travel, state: compareStateOf(dates.travel, sheetOk, { ok: false, words: INCOME_FAILED }) },
+    { place: 'homebase', state: compareStateOf('homebase', dates, { ok: false, words: SHEET_FAILED }, { ok: false, words: INCOME_FAILED }) },
+    { place: 'travel', state: compareStateOf('travel', dates, sheetOk, { ok: false, words: INCOME_FAILED }) },
   ];
-  const failedHtml = renderToStaticMarkup(createElement(CompareCardsView, { cards: failedCards, onDate: noDate }));
+  const failedHtml = renderToStaticMarkup(createElement(CompareCardsView, { cards: failedCards }));
   const both = cardHtml(failedHtml, 'homebase');
   assert.ok(both.startsWith('data-compare-card="homebase" data-compare-state="failed"><p class="ts-post-card__label">Personal · Homebase</p>'), both);
-  const afterDates = '<span data-compare-days="true">16 days</span></div>';
-  assert.ok(both.includes(`${afterDates}${failedBox(SHEET_FAILED)}${failedBox(INCOME_FAILED)}</div>`), both);
+  // DATES-01 (2026-12-20): the boxes follow the card's name — the card's dates row, ending in its days words, stood between them until then.
+  const labelOf = (name: string): string => `<p class="ts-post-card__label">${name}</p>`;
+  assert.ok(both.includes(`${labelOf('Personal · Homebase')}${failedBox(SHEET_FAILED)}${failedBox(INCOME_FAILED)}</div>`), both);
   assert.equal(count(both, 'data-compare-failed'), 2, 'two boxes — the sheet’s, then the income’s');
   const one = cardHtml(failedHtml, 'travel');
-  assert.ok(one.includes(`${afterDates}${failedBox(INCOME_FAILED)}</div>`) && count(one, 'data-compare-failed') === 1, one);
+  assert.ok(one.includes(`${labelOf('Personal · Travel')}${failedBox(INCOME_FAILED)}</div>`) && count(one, 'data-compare-failed') === 1, one);
   assert.equal(count(failedHtml, 'data-compare-failed'), 3, 'one box a failed read');
   for (const card of [both, one]) {
     assert.ok(!card.includes('ts-post-rate') && !card.includes('ts-live-ledger') && !card.includes('ts-post-bar') && !card.includes('$'), 'no figure of either read under a failed card');
     assert.ok(!card.includes('Fog horn') && !card.includes('Kite lessons'), 'and no line of either');
-    assert.equal(count(card, '<input '), 2, 'its two date boxes stay');
+    assert.equal(count(card, '<input '), 0, 'no date box — the bar holds them (DATES-01, 2026-12-20; a card kept its two until then)');
   }
   // A CARD THAT IS READING draws the same words whichever of its reads it waits for.
-  const waiting = renderToStaticMarkup(createElement(CompareCardsView, { cards: [{ dates: dates.homebase, state: compareStateOf(dates.homebase, sheetOk, null) }], onDate: noDate }));
+  const waiting = renderToStaticMarkup(createElement(CompareCardsView, { cards: [{ place: 'homebase', state: compareStateOf('homebase', dates, sheetOk, null) }] }));
   assert.ok(waiting.includes(`<div class="mt-3 text-xs text-text-muted" data-compare-reading="true">${LEDGER_LOADING_WORDS}</div>`) && !waiting.includes('ts-live-ledger') && !waiting.includes('$'), waiting);
 
   // BY SOURCE: the view is pure and retypes none of the leaf's words.

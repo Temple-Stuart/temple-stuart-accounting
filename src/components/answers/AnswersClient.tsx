@@ -2,13 +2,15 @@
 
 /**
  * COMPARE-01 (Alex, 2026-12-11) — /home is the shell's page holding PERSONAL —
- * Homebase next to Travel, each over its own dates (home/HomeCompareCards.tsx, the
- * Time sheet's own figures) — and, under it, THE MONTH: the Business card
- * (home/HomeMonthCards.tsx). What the page holds: the one shell (ShellBar, its
- * menu holding the family reads, + THE RAIL — Home its first entry, then each
- * family's tools), the checkout banner, the profile alert, then the compare cards
- * and the month cards — each once, each in its Suspense boundary, nothing else in
- * the main. HOME-CLEAR-01 (Alex, 2026-12-10) left the month cards alone here (THE
+ * Homebase next to Travel (home/HomeCompareCards.tsx, the Time sheet's own figures):
+ * both cards read the one Dates bar at the top of Home (DATES-01, Alex, 2026-12-20 —
+ * home/HomeDatesBar.tsx; each over its own dates until then) — and, under it, THE
+ * MONTH: the Business card (home/HomeMonthCards.tsx), on its own ?date= still. What
+ * the page holds: the one shell (ShellBar, its menu holding the family reads, + THE
+ * RAIL — Home its first entry, then each family's tools), the checkout banner, the
+ * profile alert, then the dates bar (first in the main since DATES-01), the compare
+ * cards and the month cards — each once, each in its Suspense boundary, nothing else
+ * in the main. HOME-CLEAR-01 (Alex, 2026-12-10) left the month cards alone here (THE
  * ANSWERS, Net worth, the Day card, the two tables and THE SHEET left then; the
  * rail drew the family reads until COMPARE-01). The sections that left keep their
  * own files, unmounted: the answers' leaf and routes (src/lib/answers.ts), the day
@@ -35,7 +37,9 @@ import { useSession, signOut } from 'next-auth/react';
 import ShellBar from '@/components/ui/ShellBar';
 import Rail from '@/components/shell/Rail';
 import { signOutFlow } from '@/lib/auth/signOutFlow';
-// COMPARE-01 (Alex, 2026-12-11): PERSONAL at the top of /home — Homebase next to Travel, each over its own dates, the Time sheet's own figures.
+// DATES-01 (Alex, 2026-12-20): ONE DATES BAR, first on /home — a From box, the word between, a To box, the days words and the four picks; both Personal cards read its one pair.
+import HomeDatesBar from '@/components/home/HomeDatesBar';
+// COMPARE-01 (Alex, 2026-12-11): PERSONAL at the top of /home — Homebase next to Travel, the Time sheet's own figures. DATES-01 (Alex, 2026-12-20): both cards read the one Dates bar at the top of Home (each over its own dates until then).
 import HomeCompareCards from '@/components/home/HomeCompareCards';
 // MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH at the top of /home — Personal and Business, budget against the books, the Budget report's own figures. HOME-CLEAR-01 (Alex, 2026-12-10): alone on the page (before THE ANSWERS until then). COMPARE-01 (Alex, 2026-12-11): under the compare cards, the Business card alone.
 import HomeMonthCards from '@/components/home/HomeMonthCards';
@@ -120,10 +124,20 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
         {profileError && (
           <p role="alert" className="mb-4 font-mono text-[10px] text-rose-700">Profile read failed — {profileError}. Utilities hidden.</p>
         )}
-        {/* COMPARE-01 (Alex, 2026-12-11): PERSONAL — Homebase next to Travel, each card over its own dates, the Fixed
-            rows on both: the Time sheet's own figures through the Time tab's one read (home/HomeCompareCards.tsx, the
-            leaf src/lib/home/compareCards.ts). It reads its four date params from the URL, so it sits in a boundary
+        {/* DATES-01 (Alex, 2026-12-20): ONE DATES BAR — a From box, the word between, a To box, the days words and the four picks
+            (home/HomeDatesBar.tsx, the leaf src/lib/home/homeDates.ts). Both Personal cards read its one pair; the
+            Business month card keeps its own ?date=. It reads ?from= and ?to= from the URL, so it sits in a boundary
             for useSearchParams. The shell's own component: no registry row. First on the page. */}
+        <div className="mb-4 sm:mb-6" data-home-dates-mount>
+          <Suspense>
+            <HomeDatesBar />
+          </Suspense>
+        </div>
+        {/* COMPARE-01 (Alex, 2026-12-11): PERSONAL — Homebase next to Travel, the Fixed rows on both: the Time sheet's
+            own figures through the Time tab's one read (home/HomeCompareCards.tsx, the leaf src/lib/home/compareCards.ts).
+            DATES-01 (Alex, 2026-12-20): both cards read the one Dates bar at the top of Home — the pair it reads from the
+            URL, so it sits in a boundary for useSearchParams; each card over its own dates, from four params of its own,
+            and first on the page until then. The shell's own component: no registry row. */}
         <div className="mb-6 sm:mb-8" data-home-compare-cards-mount>
           <Suspense>
             <HomeCompareCards />
@@ -133,8 +147,10 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
             through Budget's one read (home/HomeMonthCards.tsx, the leaf src/lib/home/monthCards.ts). It reads ?date=
             by the day card's own expression, so the boundary stays for useSearchParams. The shell's own component: no
             registry row. COMPARE-01 (Alex, 2026-12-11): the Business card alone, under the compare cards — the home
-            month law pins the two mounts: each once, each in its boundary, the only components in this main, in this
-            order (HOME-CLEAR-01, 2026-12-10: the month cards alone, Personal then Business, until then). */}
+            month law pins the mounts: each once, each in its boundary, the only components in this main, in this
+            order (HOME-CLEAR-01, 2026-12-10: the month cards alone, Personal then Business, until then; DATES-01, Alex,
+            2026-12-20: the dates bar, then the compare cards, then the month cards — two mounts until then). Its own
+            ?date= stays: the Business card's month is not the bar's dates. */}
         <div className="mb-6 sm:mb-8" data-home-month-cards-mount>
           <Suspense>
             <HomeMonthCards />

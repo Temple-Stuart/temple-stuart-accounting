@@ -374,7 +374,7 @@ test('T5 ONE LOCK: the guests’ route and the hosting route lock through lockRo
 // ── T6 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
 const MAIN_MIDDLEWARE = 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43';
-const MAIN_LAW_BUT_ONE = '3278588e819a0a193de91a97c7dbca52784a0e7f5a107da5f6e6b1c579f24e13';
+const MAIN_LAW_BUT_ONE = '3ae84d5ec0bc1f925cbb1b9abae8b807824ddaab7d88368e14426a07d96d3c2d'; // DATES-01 (2026-12-20): the home month law re-said in place — /home mounts the dates bar, then the compare cards, then the month cards (:10990, :10992, :11038–:11040, :11042, :11048, :11049, :11137) — '3278588e819a0a193de91a97c7dbca52784a0e7f5a107da5f6e6b1c579f24e13', main's, until then
 const MAIN_LAW_LINE = 'f10027ed073794fa0c9523c5c37bcbb9b075b5058353548683b5eef637f2e11c';
 
 const FD = 'src/lib/liveStopsFrontDoor.ts';

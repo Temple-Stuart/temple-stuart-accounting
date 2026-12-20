@@ -2,7 +2,8 @@
  * compareCards — PERSONAL · HOMEBASE NEXT TO PERSONAL · TRAVEL, AT THE TOP OF /home, PURE (COMPARE-01, Alex, 2026-12-11;
  * INCOME-01, Alex, 2026-12-18: the ledger of each card begins with the books' INCOME and ends on NET SO FAR).
  *
- * Two cards, each from TWO reads over its own dates (one read until INCOME-01): its COSTS from the Time sheet (GET
+ * Two cards, each from TWO reads (one read until INCOME-01) over the same dates — both cards read the one Dates bar at the
+ * top of Home (DATES-01, Alex, 2026-12-20; each card read its own dates until then): its COSTS from the Time sheet (GET
  * /api/operations/ledger?from=&to= — ledgerReads.ts readLedger, the Time tab's own read) and its INCOME from the books
  * (GET /api/income?from=&to= — incomeReads.ts readIncome: the one statements function over the one statements read, in
  * integer cents). Every cost figure is the sheet's, summed by the Time tab's own TOTAL rule (ledger.ts ledgerTotals);
@@ -47,10 +48,11 @@
  * UNLOCATED: the Personal rows whose LOCATION is null are on neither card; each card says how many there are.
  * THE BAR AND THE DOTS are the month cards' (monthCards.ts): MONTH_CARD_INKS at the part's slot modulo five over the COST
  *   lines with a budget above 0, in drawn order; a part's size is its budget.
- * THE DATES are held in the URL, one pair a card — COMPARE_PARAMS. A card with neither of its params starts on today's month,
- *   its first day to its last (period.ts periodOfDay). Otherwise each of its two params must be a day: one that is missing, or
- *   there and not a day, is named by its own name and the card reads nothing — never filled in from this month. From after To
- *   is said (FROM_AFTER_TO_WORDS) and the card reads nothing. A span past the route's own limit is the route's to refuse, in
+ * THE DATES (DATES-01, Alex, 2026-12-20): both cards read the one Dates bar at the top of Home — the page's pair in the URL,
+ *   ?from= and ?to=, by the one rule for the page's dates (src/lib/home/homeDates.ts homeDatesOf: neither param is today's
+ *   month; a side missing or not a day is named by its param, nothing read; From after To said, nothing read). That rule stood here
+ *   for each card until then, over a pair of its own (COMPARE_PARAMS — ?homeFrom=&homeTo=&travelFrom=&travelTo=); it moved
+ *   with its words, and the four params read nothing now. A span past the route's own limit is the route's to refuse, in
  *   its own words — both routes hold the one span rule (ledger.ts spanInput).
  * THE MONEY: every figure through functionalMoneyWords, a null figure as BLANK — monthCards.ts's way; this directory is in
  *   the books currency lane (scripts/assert-tool-registry.ts, the books currency law).
@@ -60,7 +62,6 @@
  * types they do not read (statements.ts unclassifiedWords).
  */
 import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
-import { periodOfDay } from '@/lib/books/period';
 import { unclassifiedWords } from '@/lib/books/statements';
 import { isIsoDay } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
@@ -69,9 +70,9 @@ import { LOCATION_WORDS, type LocationClass } from '@/lib/operations/locationCla
 import { BLANK } from '@/lib/table/words';
 import { MONTH_CARD_INKS, NOTE_JOIN, type MonthCardAmount, type MonthCardInk, type MonthCardPart, type MonthCardRow, type MonthCardTotal } from '@/lib/home/monthCards';
 
-export type CompareCardsErrorCode = 'bad-span' | 'bad-today' | 'no-row' | 'no-ink';
+export type CompareCardsErrorCode = 'bad-span' | 'no-row' | 'no-ink';
 
-/** A read whose from → to is no span of days — or, INCOME-01, an income answered over another span — a today that is no day, a line with no row, or a slot with no ink: refused by name. */
+/** A read whose from → to is no span of days — or, INCOME-01, an income answered over another span — a line with no row, or a slot with no ink: refused by name. DATES-01 (Alex, 2026-12-20): a today that is no day ('bad-today') is homeDates.ts's to refuse now, with the rule it guarded. */
 export class CompareCardsError extends Error {
   readonly code: CompareCardsErrorCode;
   constructor(code: CompareCardsErrorCode, message: string) {
@@ -97,8 +98,11 @@ export const compareGroupsOf = (place: ComparePlace): readonly LocationClass[] =
 export const COMPARE_EYEBROW = BOOK_WORDS.personal;
 /** The section's title: the two places, in the cards' order. */
 export const COMPARE_TITLE = `${LOCATION_WORDS.homebase} vs ${LOCATION_WORDS.travel}.`;
-/** INCOME-01 (Alex, 2026-12-18): it names both reads now — the books, then the tab (it read 'Budget and Actual come from your Time tab.' in its last sentence until then). */
-export const COMPARE_INTRO = 'Pick the dates for each card. Fixed bills count on both. Income comes from your books. Costs come from your Time tab.';
+/**
+ * INCOME-01 (Alex, 2026-12-18): it names both reads now — the books, then the tab (it read 'Budget and Actual come from your Time tab.' in its last sentence until then).
+ * DATES-01 (Alex, 2026-12-20): its first sentence says both cards read the one Dates bar at the top of Home (it read 'Pick the dates for each card.' until then).
+ */
+export const COMPARE_INTRO = 'Both cards read the dates above. Fixed bills count on both. Income comes from your books. Costs come from your Time tab.';
 /** Beside the headline: the period's budget, as a month. */
 export const COMPARE_CARD_UNIT = 'a month';
 /** The headline when the card's rows hold no budget — and no unit beside it. */
@@ -116,25 +120,17 @@ export const NO_INCOME_WORDS = 'No income in your books for these dates';
 export const STAY_ON_ITS_ROW_WORDS = "A stay counts its whole price on its row's date — as your Time tab counts it with a filter on";
 /** In place of the spent part, when the card's rows hold no actual. */
 export const NOTHING_SPENT_WORDS = 'nothing spent yet';
-export const FROM_AFTER_TO_WORDS = 'From is after To';
-/** The two date boxes of a card, in their order — and the word between them is the second's. */
-export const COMPARE_SIDES = ['from', 'to'] as const;
-export type CompareSide = (typeof COMPARE_SIDES)[number];
-export const COMPARE_DATES_BETWEEN_WORD: CompareSide = 'to';
+// DATES-01 (Alex, 2026-12-20): FROM_AFTER_TO_WORDS, the two sides and the word between them, the days words and the words for a
+// param that is not a day moved to src/lib/home/homeDates.ts with the one rule for the page's dates; a card draws no date box,
+// so the box names (compareBoxNameOf) went with them.
 
 /** A card's name: the book, then its place — "Personal · Homebase". */
 export const compareCardNameOf = (place: ComparePlace): string => `${BOOK_WORDS.personal}${NOTE_JOIN}${LOCATION_WORDS[place]}`;
-/** A date box's name for a screen reader: its card's place, then its side — "Homebase from". */
-export const compareBoxNameOf = (place: ComparePlace, side: CompareSide): string => `${LOCATION_WORDS[place]} ${side}`;
-/** "1 day" · "31 days". */
-export const compareDaysWords = (days: number): string => (days === 1 ? '1 day' : `${days} days`);
 /** The Personal rows with no LOCATION, said: they are on neither card. */
 export const unlocatedWords = (rows: number): string =>
   rows === 1 ? '1 row in these dates has no LOCATION — it is on neither card' : `${rows} rows in these dates have no LOCATION — they are on neither card`;
 /** INCOME-01: the income read's failure, in words — every way that read fails is said through this (incomeReads.ts), as the Time sheet's is through ledgerFailedWords. */
 export const incomeFailedWords = (words: string): string => `Your income could not be read — ${words}`;
-/** A URL param that is not a day, named by its own name: "?homeFrom= is not a day (YYYY-MM-DD)". */
-export const notADayWords = (param: string): string => `?${param}= is not a day (YYYY-MM-DD)`;
 const aDayWords = (cents: number): string => `${functionalMoneyWords(cents)} a day`;
 const overThePeriodWords = (cents: number): string => `${functionalMoneyWords(cents)} over the period`;
 const spentSoFarWords = (cents: number): string => `spent ${functionalMoneyWords(cents)} so far`;
@@ -335,90 +331,4 @@ export function compareCardOf(answer: CompareRead, place: ComparePlace, income: 
     unlocatedRows,
     unlocated: unlocatedRows === 0 ? null : unlocatedWords(unlocatedRows),
   };
-}
-
-// ── THE DATES ───────────────────────────────────────────────────────────────
-
-/** The URL's four params, by card and side. */
-export const COMPARE_PARAMS: Readonly<Record<ComparePlace, Readonly<Record<CompareSide, string>>>> = {
-  homebase: { from: 'homeFrom', to: 'homeTo' },
-  travel: { from: 'travelFrom', to: 'travelTo' },
-};
-
-/** One card's two params as the URL holds them: each its text, or null when it is not there. */
-export type ComparePair = Readonly<Record<CompareSide, string | null>>;
-export type CompareParams = Readonly<Record<ComparePlace, ComparePair>>;
-
-/** The four params, read from a query — `get` is URLSearchParams' own: a param's text, or null when it is not there. */
-export function compareParamsOf(query: { get(name: string): string | null }): CompareParams {
-  const pairOf = (place: ComparePlace): ComparePair => ({ from: query.get(COMPARE_PARAMS[place].from), to: query.get(COMPARE_PARAMS[place].to) });
-  return { homebase: pairOf('homebase'), travel: pairOf('travel') };
-}
-
-/** Today's month, its first day to its last — calendar arithmetic on the string (period.ts periodOfDay); a today that is no day refused by name. */
-export function monthSpanOf(today: IsoDay): { readonly from: IsoDay; readonly to: IsoDay } {
-  if (!isIsoDay(today)) throw new CompareCardsError('bad-today', `today ${JSON.stringify(today)} is not a day`);
-  const month = periodOfDay(today);
-  return { from: month.period_month, to: month.period_end };
-}
-
-export interface CompareDates {
-  readonly place: ComparePlace;
-  /** What each date box holds: a day — or nothing ('') when its param is not one, which the card says by name. */
-  readonly from: string;
-  readonly to: string;
-  /** The span the card reads; null when it reads nothing. */
-  readonly read: { readonly from: IsoDay; readonly to: IsoDay } | null;
-  /** "31 days", after the boxes; null when the card reads nothing. */
-  readonly daysWords: string | null;
-  /** Why the card reads nothing, each in its own words; empty when it reads. */
-  readonly refusals: readonly string[];
-}
-
-/**
- * ONE CARD'S DATES from its two params. Neither there: today's month. Otherwise both must be days — one that is missing, or
- * there and not a day, is named by its own name and nothing is read; no date is filled in. From after To: said, and nothing read.
- */
-export function compareDatesOf(pair: ComparePair, place: ComparePlace, today: IsoDay): CompareDates {
-  if (pair.from === null && pair.to === null) {
-    const month = monthSpanOf(today);
-    return { place, from: month.from, to: month.to, read: month, daysWords: compareDaysWords(spanDays(month.from, month.to)), refusals: [] };
-  }
-  const from = pair.from !== null && isIsoDay(pair.from) ? pair.from : null;
-  const to = pair.to !== null && isIsoDay(pair.to) ? pair.to : null;
-  if (from === null || to === null) {
-    const refusals = COMPARE_SIDES.filter((side) => (side === 'from' ? from : to) === null).map((side) => notADayWords(COMPARE_PARAMS[place][side]));
-    return { place, from: from === null ? '' : from, to: to === null ? '' : to, read: null, daysWords: null, refusals };
-  }
-  if (from > to) return { place, from, to, read: null, daysWords: null, refusals: [FROM_AFTER_TO_WORDS] };
-  return { place, from, to, read: { from, to }, daysWords: compareDaysWords(spanDays(from, to)), refusals: [] };
-}
-
-/** Both cards' dates — each from its own pair alone, so one card's dates never move the other's read. */
-export function compareDatesByPlace(params: CompareParams, today: IsoDay): Readonly<Record<ComparePlace, CompareDates>> {
-  return { homebase: compareDatesOf(params.homebase, 'homebase', today), travel: compareDatesOf(params.travel, 'travel', today) };
-}
-
-/**
- * ONE BOX CHANGED: its card's pair with that side replaced by what the box holds. A card on neither param holds today's
- * month — the dates its boxes show — so both are written; a card with a param keeps its other side as it is, missing or
- * not a day included.
- */
-export function compareParamsWith(params: CompareParams, place: ComparePlace, side: CompareSide, value: string, today: IsoDay): CompareParams {
-  const pair = params[place];
-  const held: ComparePair = pair.from === null && pair.to === null ? monthSpanOf(today) : pair;
-  return { ...params, [place]: { ...held, [side]: value } };
-}
-
-/** A query with the four params written into it: every other param kept as it is; a side that holds null is not in it. */
-export function compareSearchOf(search: string, params: CompareParams): string {
-  const query = new URLSearchParams(search);
-  for (const place of COMPARE_PLACES) {
-    for (const side of COMPARE_SIDES) {
-      const value = params[place][side];
-      if (value === null) query.delete(COMPARE_PARAMS[place][side]);
-      else query.set(COMPARE_PARAMS[place][side], value);
-    }
-  }
-  return query.toString();
 }
