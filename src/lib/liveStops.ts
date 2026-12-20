@@ -19,7 +19,7 @@
  *   THE FIGURES        Worked out once, here; the page adds nothing up. BLOG-FORMAT-01 (Alex, 2026-12-05): the four the page's head draws — the
  *                      flight in, the stay, ground transport and the fixed bookings — MYTIME-01 (2026-12-08): each a total, with its daily amount under it; the stay a night and ground transport a day until then — are worked out here too (`four`), each its
  *                      cents or null and ONE word for what the cents are; a cost row's amount is read by the one rule
- *                      (src/lib/liveStopWords.ts liveRowAmount), which the words read too. ACCTYPE-01 (2026-12-08): the day's hours, the places picked and the ledger, by account and TYPE, are worked out here too (`hours`, `picks`, `ledger`) — each account named by its category and placed by its slot (LIVE_STOP_ACCOUNT_ORDER), never by its code. BLOG-01 (2026-12-20): the places I've been, by TYPE (`places`), in the picks' place.
+ *                      (src/lib/liveStopWords.ts liveRowAmount), which the words read too. ACCTYPE-01 (2026-12-08): the day's hours, the places picked and the ledger, by account and TYPE, are worked out here too (`hours`, `picks`, `ledger`) — each account named by its category and placed by its slot (LIVE_STOP_ACCOUNT_ORDER), never by its code. BLOG-01 (2026-12-20): the places I've been, by TYPE (`places`), in the picks' place — BLOG-02 (Alex, 2026-12-20): every place the stop's plan holds, been or still ahead.
  *
  * The answer is WIRE-SHAPED — strings, numbers, booleans, nulls, lists and plain objects — because it is kept as JSON.
  */
@@ -211,7 +211,7 @@ export interface LiveStop {
   noHours: number;
   /** ACCTYPE-01 (2026-12-08): the day's hours, by account and TYPE — none when no day holds hours. */
   hours: LiveStopHours[];
-  /** BLOG-01 (2026-12-20): the places I've been, by TYPE — from the rows that went and hold a vendor, the day rows and the stay (placesOf). ACCTYPE-01 (2026-12-08): `picks`, the places picked by account and TYPE from the day rows that hold a vendor, until then. */
+  /** BLOG-02 (Alex, 2026-12-20): every place the stop's plan holds, by TYPE — from the rows that hold a vendor, went or not, the day rows and the stay (placesOf); BLOG-01 (2026-12-20): the places I'd been, from the rows that went, until then. ACCTYPE-01 (2026-12-08): `picks`, the places picked by account and TYPE from the day rows that hold a vendor, before that. */
   places: LiveStopPlaceType[];
   /** ACCTYPE-01 (2026-12-08): the ledger, by account and TYPE — from every row of the stop, day rows and cost rows. */
   ledger: LiveStopLedger[];
@@ -248,10 +248,10 @@ export interface LiveStopPlaceMoney {
 }
 
 /**
- * BLOG-01 (2026-12-20): A PLACE I'VE BEEN — one vendor of one TYPE, from its rows that went: how many (visits); a stay's nights, its booking
- * days (null on any other place — Alex's ruling, 2026-12-20: a stay row's END DATE is its own day, so its nights are its COVERS, as the stop's
- * are); the first and the last of its rows' days; the rating on its newest row that holds one; and its money over its rows that hold both a
- * budget and an actual — null when none does.
+ * BLOG-01 (2026-12-20): A PLACE — BLOG-02 (Alex, 2026-12-20): ANY PLACE ON THE STOP'S PLAN, been or still ahead (a place I'd been, from its rows that went, until then; the type keeps its name) —
+ * one vendor of one TYPE, from its rows, went or not: how many of them went (visits — 0 when none did); a stay's nights, its booking days (null on any other place — Alex's ruling, 2026-12-20:
+ * a stay row's END DATE is its own day, so its nights are its COVERS, as the stop's are); the first and the last of its rows' days; the rating on its newest row that went and holds one; its
+ * money over its rows that went and hold both a budget and an actual — null when none does; and (BLOG-02) its plan, where its money is null.
  */
 export interface LiveStopPlaceBeen {
   vendor: string;
@@ -260,10 +260,10 @@ export interface LiveStopPlaceBeen {
   first: string;
   last: string;
   stars: number | null;
-  money: LiveStopPlaceMoney | null;
+  money: LiveStopPlaceMoney | null; planCents: number | null; // BLOG-02 (Alex, 2026-12-20): and ITS PLAN, where it holds no money — its rows' budgets summed, every row that holds one, went or not; null when its money holds (the actual against the plan is said then), or when no row of it holds a budget
 }
 
-/** BLOG-01 (2026-12-20): A TYPE that holds a place I've been — its account's category, its name, its places, and its money summed over its places that hold money (null when none does). */
+/** BLOG-01 (2026-12-20): A TYPE that holds a place (BLOG-02, 2026-12-20: on the stop's plan — I'd been, until then) — its account's category, its name, its places, and its money summed over its places that hold money (null when none does). */
 export interface LiveStopPlaceType {
   category: string;
   kind: string;
@@ -587,38 +587,38 @@ export function livePlaceMoneyOf(held: readonly { readonly actualCents: number; 
   return { actualCents, budgetCents, differenceCents: actualCents - budgetCents };
 }
 
-/** BLOG-01 (2026-12-20): a place I've been, from its rows that went, in the stop's order (day, clock, sheet) — so the last of them that holds a rating is the newest. The stay's nights are its booking days; a stay row that holds none is this file's error, thrown by name. */
+/** BLOG-01 (2026-12-20): a place, from its rows in the stop's order (day, clock, sheet) — BLOG-02 (Alex, 2026-12-20): every one of its rows, went or not (its rows that went alone until then). Its visits and its stars are its rows that went — the last of them that holds a rating is the newest; its money, its rows that went and hold both a budget and an actual; its plan, where it holds no money, every row of it that holds a budget (budgetOf); its first and last days, all of its rows. The stay's nights are its booking days; a stay row that holds none is this file's error, thrown by name. */
 function placeBeenOf(vendor: string, rows: readonly LiveStopRow[]): LiveStopPlaceBeen {
   const stay = rows.find((row) => row.stay);
   const nightsOf = (row: LiveStopRow): number => {
     if (row.covers === null) throw new LiveStopsError(`liveStopsOf: the stay at ${JSON.stringify(vendor)} holds no booking days — a stay's nights are its booking days`);
     return row.covers.days;
   };
+  const went = rows.filter((row) => row.went === WENT_WORD); // BLOG-02 (2026-12-20): a place's rows are every one of its rows now — those that went are asked here
   const days = rows.map((row) => row.day);
-  const rated = rows.filter((row) => row.stars !== null);
+  const rated = went.filter((row) => row.stars !== null);
+  const money = livePlaceMoneyOf(went.flatMap((row) => (row.budgetCents !== null && row.actualCents !== null ? [{ actualCents: row.actualCents, budgetCents: row.budgetCents }] : [])));
   return {
     vendor,
-    visits: rows.length,
+    visits: went.length,
     nights: stay === undefined ? null : nightsOf(stay),
     first: days.reduce((a, b) => (b < a ? b : a)),
     last: days.reduce((a, b) => (b > a ? b : a)),
     stars: rated.length === 0 ? null : rated[rated.length - 1].stars,
-    money: livePlaceMoneyOf(rows.flatMap((row) => (row.budgetCents !== null && row.actualCents !== null ? [{ actualCents: row.actualCents, budgetCents: row.budgetCents }] : []))),
+    money,
+    planCents: money === null ? budgetOf(rows) : null,
   };
 }
 
-/** BLOG-01 (2026-12-20): two places' order — one that holds money before one that holds none; then the most under plan first (the lowest difference), so over plan after; then more stars, none after any; then the first day; a tie keeps first-seen order (the sort is stable). */
-function byPlan(a: LiveStopPlaceBeen, b: LiveStopPlaceBeen): number {
-  if ((a.money === null) !== (b.money === null)) return a.money === null ? 1 : -1;
-  const plan = a.money === null || b.money === null ? 0 : a.money.differenceCents - b.money.differenceCents;
-  const stars = (b.stars === null ? 0 : b.stars) - (a.stars === null ? 0 : a.stars);
-  return plan || stars || (a.first < b.first ? -1 : a.first > b.first ? 1 : 0);
-}
+// BLOG-02 (Alex, 2026-12-20): byPlan — two places' order: one that holds money first, then the most under plan, then more stars, then the first day — stood here; a TYPE's places stand in date order now (byFirstDay, below).
+/** BLOG-02 (Alex, 2026-12-20): two places' order — the first day, earliest first; a tie keeps first-seen order (the sort is stable). */
+const byFirstDay = (a: LiveStopPlaceBeen, b: LiveStopPlaceBeen): number => (a.first < b.first ? -1 : a.first > b.first ? 1 : 0);
 
 /**
- * BLOG-01 (2026-12-20): THE PLACES I'VE BEEN — on the one grouping (byAccount), from the rows that went (WENT_WORD) and hold a vendor: the day
- * rows (inDay) and the stop's own stay row (stay) — never a flight or another cost row. In each account, each TYPE: its vendors, each one
- * place (placeBeenOf), in byPlan's order; its money summed over its places that hold some. A TYPE with no place is left out. TYPES in the
+ * BLOG-01 (2026-12-20): THE PLACES — on the one grouping (byAccount) — BLOG-02 (Alex, 2026-12-20): EVERY PLACE THE STOP'S PLAN HOLDS, from the rows
+ * that hold a vendor, went or not (the rows that went, WENT_WORD, alone until then): the day rows (inDay) and the stop's own stay row (stay) —
+ * never a flight or another cost row. In each account, each TYPE: its vendors, each one place (placeBeenOf), in date order (byFirstDay — byPlan's,
+ * the most under plan first, until then); its money summed over its places that hold some. A TYPE with no place is left out. TYPES in the
  * grouping's account order; within an account, the TYPE with the most places first, a tie in first-seen order.
  */
 function placesOf(accounts: readonly LiveAccountRows[]): LiveStopPlaceType[] {
@@ -626,12 +626,12 @@ function placesOf(accounts: readonly LiveAccountRows[]): LiveStopPlaceType[] {
     .map((type, seen) => {
       const vendors: { vendor: string; rows: LiveStopRow[] }[] = [];
       for (const row of type.rows) {
-        if (row.went !== WENT_WORD || row.vendor === null || !(row.inDay || row.stay)) continue;
+        if (row.vendor === null || !(row.inDay || row.stay)) continue; // BLOG-02 (2026-12-20): went or not — `row.went !== WENT_WORD || ` stood first until then
         const held = vendors.find((one) => one.vendor === row.vendor);
         if (held === undefined) vendors.push({ vendor: row.vendor, rows: [row] });
         else held.rows.push(row);
       }
-      const places = vendors.map((one) => placeBeenOf(one.vendor, one.rows)).sort(byPlan);
+      const places = vendors.map((one) => placeBeenOf(one.vendor, one.rows)).sort(byFirstDay); // BLOG-02 (2026-12-20): .sort(byPlan) until then
       return { category: account.category, kind: type.kind, places, money: livePlaceMoneyOf(places.flatMap((place) => (place.money === null ? [] : [place.money]))), seen };
     })
     .filter((type) => type.places.length > 0)
@@ -707,7 +707,7 @@ function figuresOf(rows: readonly { readonly row: LiveStopRow; readonly account:
     costs,
     noHours: dayRows.filter((row) => !isClock(row.start) || !isClock(row.end)).length,
     hours: hoursOf(accounts, dayRows),
-    places: placesOf(accounts), // BLOG-01 (2026-12-20): the places I've been — `picks: picksOf(accounts),` until then
+    places: placesOf(accounts), // BLOG-02 (2026-12-20): every place the stop's plan holds — BLOG-01 (2026-12-20): the places I'd been; `picks: picksOf(accounts),` until then
     ledger: ledgerOf(accounts),
   };
 }

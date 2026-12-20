@@ -5,13 +5,15 @@
  *
  *   P1 THE PLACES     the rows that went and hold a vendor — the day rows and the stay, never a flight or another cost row — one place a
  *                     vendor within its TYPE: its visits (a stay: its nights), its dates, its stars, its money over the rows holding both
+ *                     (BLOG-02, 2026-12-20: every row that holds a vendor, went or not — a place none of whose rows went holds its plan)
  *   P2 THE ORDER      a TYPE's places, the most under plan first, then stars, then the first day — over plan after, no money last; the TYPES
- *                     in the grouping's order; Join me first, its cards soonest first
+ *                     in the grouping's order; Join me first, its cards soonest first (BLOG-02, 2026-12-20: a TYPE's places in date order)
  *   P3 THE WORDS      the three titles and the tab; the intro with and without a join; under, over and on plan; visits and nights
+ *                     (BLOG-02, 2026-12-20: one title, the total beside it; Join me's line alone with joins alone; a plan alone, no chip)
  *   P4 THE PAGE       one events section and no join section; the sections and the tabs in their order; the bubbles and the row open first;
  *                     each Join me card and its own join button; the day bars' JOIN mark
  *   P5 THE MAP LINK   the Google Maps search link of the vendor and the city, encoded, with no key; nothing of the events fetches
- *   P6 THE STATE      the open bubble is React state alone — no storage, no cookie, no URL
+ *   P6 THE STATE      the open bubble is React state alone — no storage, no cookie, no URL (BLOG-02, 2026-12-20: set by a JOIN mark's press too)
  *
  * Made-up everything: the live tests' own made-up trip (liveStopFixture.ts — Port Lark, its stay and its flight in) and this file's own
  * made-up plans, vendors, TYPES, amounts, ratings and hosted events, read through the fixture's stand-in client as host04.test.ts reads
@@ -29,7 +31,7 @@ import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import { SKIPPED_WORD } from '../operations/stopRecord';
 import type { HostMode } from '../operations/hostedEvents';
 import { liveStopsOf, type LiveStop, type LiveStopPlaceMoney, type LiveStopRow, type LiveStopsAnswer } from '../liveStops';
-import { LIVE_SECTION_KEYS, LiveStopWordsError, liveEventsTitleWords, livePlaceMoneyWords, livePlanWords, liveSectionWords, liveStopsAround, liveVisitsWords } from '../liveStopWords';
+import { LIVE_SECTION_KEYS, LiveStopWordsError, liveEventsIntroWords, livePlaceMoneyWords, livePlanWords, liveSectionWords, liveStopsAround, liveVisitsWords } from '../liveStopWords'; // BLOG-02 (2026-12-20): the intro's words, which refuse a section of neither — liveEventsTitleWords, which went, until then
 import { nightsWords } from '../tripPostPageWords';
 import { LIVE_PLACES_JOIN_KEY, livePlaceMapHref, livePlacesOf, type LivePlacesWords } from '../livePlaces';
 import LiveStopView, { LIVE_SECTION_IDS } from '@/components/trip/LiveStopView';
@@ -84,7 +86,7 @@ const TAXI = row('taxi', 'Water Taxi', '9600', '2027-03-05', '07:00', 12, { minu
 const WALK = row('walk', 'Beach Walk', '9960', '2027-03-05', '16:00', 0, { minutes: 60, record: went(0) });
 /** An account of none of the five — after them, by its code. */
 const SHOW = row('show', 'Puppet Show', '9400', '2027-03-08', '16:30', 20, { vendor: { name: 'Lark Theatre' }, record: went(1800) });
-/** Three rows ahead, each hosting — listed out of their order: the swim the latest, the sail the soonest; the supper's vendor is no place, not having gone. */
+/** Three rows ahead, each hosting — listed out of their order: the swim the latest, the sail the soonest; the supper's vendor is a place still ahead (BLOG-02, 2026-12-20: no place, not having gone, until then). */
 const SWIM = row('swim', 'Sunrise Swim', '9960', '2027-03-11', '06:30', 0, { minutes: 60 });
 const SUPPER = row('supper', 'Supper', '9500', '2027-03-10', '19:00', 25, { vendor: { name: 'Tin Lantern' } });
 const SAIL = row('sail', 'Sunset Sail', '9960', '2027-03-10', '17:00', 30);
@@ -110,13 +112,13 @@ const NOW = '2027-03-09T08:00:00.000Z';
 const BOTH = readWith(PLANS, EVENTS, NOW);
 /** The same stop, nothing hosted: places alone. */
 const PLACES_ALONE = readWith(PLANS, [], NOW);
-/** Before the stop: nothing recorded, the three rows hosting — joins alone. */
+/** Before the stop: nothing recorded, the three rows hosting — joins, and the two places on the plan, the stay's and the supper's, still ahead (BLOG-02, 2026-12-20: joins alone until then). */
 const JOINS_ALONE = readWith([STAY, FLIGHT, SWIM, SUPPER, SAIL], EVENTS, '2027-03-01T08:00:00.000Z');
 /** A stay of one night that went — and nothing else. */
 const ONE_NIGHT = readWith([{ ...STAY, covers: [FROM, '2027-03-05'], dollars: 45, record: went(4000) }], [], '2027-03-06T08:00:00.000Z');
 
 const stopOf = (answer: LiveStopsAnswer): LiveStop => { assert.equal(answer.stops.length, 1, 'one live stop'); return answer.stops[0]; };
-const eventsOf = (answer: LiveStopsAnswer): LivePlacesWords => { const events = livePlacesOf(stopOf(answer)); if (events === null) return assert.fail('the stop draws its events'); return events; };
+const eventsOf = (answer: LiveStopsAnswer): LivePlacesWords => { const events = livePlacesOf(stopOf(answer), answer.readAt); /* BLOG-02 (2026-12-20): read when the answer was — livePlacesOf(stopOf(answer)) until then */ if (events === null) return assert.fail('the stop draws its events'); return events; };
 /** Every row a stop hands: its days' rows, then its cost rows. */
 const rowsOf = (stop: LiveStop): LiveStopRow[] => [...stop.days.flatMap((day) => day.rows), ...stop.costs.map((cost) => cost.row)];
 const money = (actualCents: number, budgetCents: number): LiveStopPlaceMoney => ({ actualCents, budgetCents, differenceCents: actualCents - budgetCents });
@@ -172,7 +174,7 @@ const cardOf = (section: El, vendor: string, kind: string): El => {
 
 // ── P1 · THE PLACES ──────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P1 THE PLACES: only rows that went and hold a vendor — the day rows and the stay, never the flight, a booking of two days or ground transport, however rated — one place a vendor within its TYPE (the same vendor under two TYPES is two places); its visits, a stay its nights (its booking days), its first and last days; its stars from its newest went row that holds a rating; its money over its rows that hold both a budget and an actual, none when none does', async () => {
+test('P1 THE PLACES: every row that holds a vendor, went or not (BLOG-02, 2026-12-20: only rows that went and hold a vendor until then) — the day rows and the stay, never the flight, a booking of two days or ground transport, however rated — one place a vendor within its TYPE (the same vendor under two TYPES is two places); its visits — its rows that went —, a stay its nights (its booking days), its first and last days; its stars from its newest went row that holds a rating; its money over its rows that went and hold both a budget and an actual, none when none does — and then its plan, summed over its rows that hold one (BLOG-02, 2026-12-20)', async () => {
   const stop = stopOf(await BOTH);
   const been = Object.fromEntries(stop.places.flatMap((type) => type.places.map((place) => [`${type.kind} · ${place.vendor}`, [place.visits, place.nights, place.first, place.last, place.stars, place.money]])));
   assert.deepEqual(been, {
@@ -189,7 +191,9 @@ test('P1 THE PLACES: only rows that went and hold a vendor — the day rows and 
     'Dinner · Mussel Shack': [1, null, '2027-03-08', '2027-03-08', 1, null],
     'Island Ferry · Gannet Ferries': [1, null, '2027-03-06', '2027-03-06', null, money(1500, 1500)],
     'Puppet Show · Lark Theatre': [1, null, '2027-03-08', '2027-03-08', null, money(1800, 2000)],
-  }, 'each place I have been, and nothing else');
+    'Supper · Tin Lantern': [0, null, '2027-03-10', '2027-03-10', null, null], // BLOG-02 (2026-12-20): a place still ahead — no visit, no money; its plan below
+  }, 'each place on the plan, been or still ahead, and nothing else'); // BLOG-02 (2026-12-20): 'each place I have been, and nothing else' until then
+  assert.deepEqual(stop.places.flatMap((type) => type.places.filter((place) => place.planCents !== null).map((place) => [type.kind, place.vendor, place.planCents])), [['Dinner', 'Quay Noodles', 2000], ['Dinner', 'Mussel Shack', 2000], ['Supper', 'Tin Lantern', 2500]], 'BLOG-02 (2026-12-20): a place with no money against its plan holds its plan, summed over its rows that hold one; every other place none');
   // what was left out, and why: each row below holds a vendor — or went — and is no place
   const rows = rowsOf(stop);
   const rowOf = (kind: string, day: string): LiveStopRow => { const found = rows.filter((r) => r.kind === kind && r.day === day); assert.equal(found.length, 1, `one ${kind} on ${day}`); return found[0]; };
@@ -201,9 +205,9 @@ test('P1 THE PLACES: only rows that went and hold a vendor — the day rows and 
   const ferry = rowOf('Island Ferry', '2027-03-06');
   assert.deepEqual([ferry.covers === null ? null : ferry.covers.days, ferry.inDay], [1, true], 'a booking of its own day alone is a day row, so a place');
   assert.deepEqual([rowOf('Breakfast', '2027-03-07').went, rowOf('Breakfast', '2027-03-07').stars], [SKIPPED_WORD, 1], 'the skipped breakfast, rated: no visit, and its rating no star of the place');
-  assert.deepEqual([rowOf('Supper', '2027-03-10').went, rowOf('Supper', '2027-03-10').vendor], [PLANNED_WORD, 'Tin Lantern'], 'the supper ahead, at a vendor: no place, not having gone');
+  assert.deepEqual([rowOf('Supper', '2027-03-10').went, rowOf('Supper', '2027-03-10').vendor], [PLANNED_WORD, 'Tin Lantern'], 'the supper ahead, at a vendor: a place, still ahead'); // BLOG-02 (2026-12-20): 'the supper ahead, at a vendor: no place, not having gone' until then
   assert.deepEqual([rowOf('Beach Walk', '2027-03-05').went, rowOf('Beach Walk', '2027-03-05').vendor], [WENT_WORD, null], 'the walk went with no vendor: no place');
-  assert.deepEqual(stop.places.map((type) => type.kind).filter((kind) => ['Flight', 'Kayak Hire', 'Water Taxi', 'Beach Walk', 'Supper', 'Sunrise Swim', 'Sunset Sail'].includes(kind)), [], 'a TYPE that holds no place is left out');
+  assert.deepEqual(stop.places.map((type) => type.kind).filter((kind) => ['Flight', 'Kayak Hire', 'Water Taxi', 'Beach Walk', 'Sunrise Swim', 'Sunset Sail'].includes(kind)), [], 'a TYPE that holds no place is left out'); // BLOG-02 (2026-12-20): the supper's TYPE holds a place — 'Supper' among them until then
   // a stay's nights are its booking days: the stay of one night
   const oneNight = stopOf(await ONE_NIGHT);
   assert.deepEqual(oneNight.places.map((type) => [type.kind, type.places.map((place) => [place.vendor, place.visits, place.nights, place.money])]), [['Harbor Hostel', [['Harbor Hostel', 1, 1, money(4000, 4500)]]]]);
@@ -214,46 +218,46 @@ test('P1 THE PLACES: only rows that went and hold a vendor — the day rows and 
 
 // ── P2 · THE ORDER ───────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P2 THE ORDER: a TYPE’s places the most under plan first, then more stars, then the first day — on plan and over plan after, a place with no money last (more stars first among them); the TYPES in the grouping’s account order, within an account the TYPE with the most places first, a tie in first-seen order, an account of none of the five after them; the bubbles Join me first, then each TYPE; Join me’s cards soonest first, however the rows were listed', async () => {
+test('P2 THE ORDER: a TYPE’s places in date order, the earliest first day first, a tie as first seen (BLOG-02, 2026-12-20: the most under plan first, then more stars, then the first day — on plan and over plan after, a place with no money last, more stars first among them — until then); the TYPES in the grouping’s account order, within an account the TYPE with the most places first, a tie in first-seen order, an account of none of the five after them; the bubbles Join me first, then each TYPE; Join me’s cards soonest first, however the rows were listed', async () => {
   const stop = stopOf(await BOTH);
-  assert.deepEqual(stop.places.find((type) => type.kind === 'Dinner')?.places.map((place) => place.vendor), ['Anchor Rooms', 'Driftwood Grill', 'Cove Kitchen', 'Pebble Bistro', 'Gull & Fig', 'Brine Bar', 'Quay Noodles', 'Mussel Shack'], '$5.00 under, 4 stars, the 5th; $5.00 under, 4 stars, the 7th; $5.00 under, 2 stars; $1.00 under; on plan; over; no money, 5 stars; no money, 1 star');
+  assert.deepEqual(stop.places.find((type) => type.kind === 'Dinner')?.places.map((place) => place.vendor), ['Anchor Rooms', 'Gull & Fig', 'Cove Kitchen', 'Brine Bar', 'Driftwood Grill', 'Quay Noodles', 'Pebble Bistro', 'Mussel Shack'], 'the 5th at 7pm and 9pm, the 6th, the 7th, the 8th, each day’s as first seen'); // BLOG-02 (2026-12-20): date order — ['Anchor Rooms', 'Driftwood Grill', 'Cove Kitchen', 'Pebble Bistro', 'Gull & Fig', 'Brine Bar', 'Quay Noodles', 'Mussel Shack'], the most under plan first, until then
   assert.deepEqual(stop.places.map((type) => [type.category, type.kind, type.places.length]), [
     ['Trip Lodging', 'Harbor Hostel', 1],
-    ['Trip Meals', 'Dinner', 8], ['Trip Meals', 'Breakfast', 1], ['Trip Meals', 'Lunch', 1],
+    ['Trip Meals', 'Dinner', 8], ['Trip Meals', 'Breakfast', 1], ['Trip Meals', 'Lunch', 1], ['Trip Meals', 'Supper', 1], // BLOG-02 (2026-12-20): and the supper's, a place still ahead, after Lunch, as first seen
     ['Trip Outings', 'Island Ferry', 1],
     ['Trip Shows', 'Puppet Show', 1],
   ], 'the stay’s account, then the meals’ — Dinner first, its eight places, though Breakfast was seen before it; Breakfast before Lunch, one place each, as first seen — then the outings’, then Trip Shows, of none of the five');
   const events = eventsOf(await BOTH);
-  assert.deepEqual(events.bubbles.map((bubble) => [bubble.key, bubble.label, bubble.count]), [[LIVE_PLACES_JOIN_KEY, 'Join me', 3], ['type-0', 'Harbor Hostel', 1], ['type-1', 'Dinner', 8], ['type-2', 'Breakfast', 1], ['type-3', 'Lunch', 1], ['type-4', 'Island Ferry', 1], ['type-5', 'Puppet Show', 1]], 'Join me first, then each TYPE, each with its count');
+  assert.deepEqual(events.bubbles.map((bubble) => [bubble.key, bubble.label, bubble.count]), [[LIVE_PLACES_JOIN_KEY, 'Join me', 3], ['type-0', 'Harbor Hostel', 1], ['type-1', 'Dinner', 8], ['type-2', 'Breakfast', 1], ['type-3', 'Lunch', 1], ['type-4', 'Supper', 1], ['type-5', 'Island Ferry', 1], ['type-6', 'Puppet Show', 1]], 'Join me first, then each TYPE, each with its count'); // BLOG-02 (2026-12-20): and Supper's — six TYPES until then
   assert.deepEqual(events.joins.map((join) => [join.item.date, join.kind, join.facts.eventId]), [['2027-03-10', 'Sunset Sail', 'ev-sail'], ['2027-03-10', 'Supper', 'ev-supper'], ['2027-03-11', 'Sunrise Swim', 'ev-swim']], 'soonest first: the sail at 5pm, the supper at 7pm, the swim the next morning');
   // the page draws them so
   const section = eventsSection(pageOf(await BOTH));
-  assert.deepEqual(bubblesDrawn(section).map(([label, n]) => [label, n]), [['Join me', '3'], ['Harbor Hostel', '1'], ['Dinner', '8'], ['Breakfast', '1'], ['Lunch', '1'], ['Island Ferry', '1'], ['Puppet Show', '1']]);
-  assert.deepEqual(rowsDrawn(section).map((r) => r.names), [events.joins.map((join) => join.item.name), ['Harbor Hostel'], ['Anchor Rooms', 'Driftwood Grill', 'Cove Kitchen', 'Pebble Bistro', 'Gull & Fig', 'Brine Bar', 'Quay Noodles', 'Mussel Shack'], ['Saltbox Cafe'], ['Saltbox Cafe'], ['Gannet Ferries'], ['Lark Theatre']]);
+  assert.deepEqual(bubblesDrawn(section).map(([label, n]) => [label, n]), [['Join me', '3'], ['Harbor Hostel', '1'], ['Dinner', '8'], ['Breakfast', '1'], ['Lunch', '1'], ['Supper', '1'], ['Island Ferry', '1'], ['Puppet Show', '1']]); // BLOG-02 (2026-12-20): and Supper's
+  assert.deepEqual(rowsDrawn(section).map((r) => r.names), [events.joins.map((join) => join.item.name), ['Harbor Hostel'], ['Anchor Rooms', 'Gull & Fig', 'Cove Kitchen', 'Brine Bar', 'Driftwood Grill', 'Quay Noodles', 'Pebble Bistro', 'Mussel Shack'], ['Saltbox Cafe'], ['Saltbox Cafe'], ['Tin Lantern'], ['Gannet Ferries'], ['Lark Theatre']]); // BLOG-02 (2026-12-20): the dinners in date order, and Supper's row — the most under plan first, and no Supper, until then
   assert.deepEqual(under(section, (e) => e.attrs['data-live-join'] !== undefined).map((card) => card.attrs['data-live-join']), ['2027-03-10', '2027-03-10', '2027-03-11'], 'Join me’s cards, soonest first');
 });
 
 // ── P3 · THE WORDS ───────────────────────────────────────────────────────────────────────────────────────────────
 
-const INTRO = 'Every place I’ve been on this stop, one kind at a time, with what it cost against my plan. Tap one to see its day.';
-const JOIN_LINE = ' Join me holds what’s coming up that you can join.';
+const INTRO = 'Every place on this stop, one kind at a time, with what it cost against my plan.'; // BLOG-02 (2026-12-20): every place on the plan, without “Tap one to see its day.” — 'Every place I’ve been on this stop, one kind at a time, with what it cost against my plan. Tap one to see its day.' until then
+const JOIN_LINE = 'Join me holds what’s coming up that you can join.'; // BLOG-02 (2026-12-20): a line of its own, joined after the place line by a space — ' Join me holds …', its space first, until then
 
-test('P3 THE WORDS: the section’s tab “Events” and its three titles by what it holds — “Past & Upcoming Events.”, “Past Events.”, “Upcoming Events.” — the total on the title’s line; its intro, and Join me’s line after it with a join; a card’s money, “$X under”, “$X over” or “on plan”, a TYPE’s and the section’s “$X under plan”, “$X over plan” or “on plan”; “1 visit” and “N visits”, “1 night” and “N nights”', async () => {
+test('P3 THE WORDS: the section’s tab “Events” and its one title, “Past & Upcoming Events.”, whatever it holds (BLOG-02, 2026-12-20: its three titles by what it holds — “Past & Upcoming Events.”, “Past Events.”, “Upcoming Events.” — until then); the total beside the title, never in it (BLOG-02, 2026-12-20: on the title’s line until then); its intro, and Join me’s line after it with a join — with joins alone, Join me’s alone (BLOG-02, 2026-12-20); a card’s money, “$X under”, “$X over” or “on plan” — and with no money against its plan, “plan $X” alone, no chip (BLOG-02, 2026-12-20) —, a TYPE’s and the section’s “$X under plan”, “$X over plan” or “on plan”; “1 visit” and “N visits”, “1 night” and “N nights”', async () => {
   const stop = stopOf(await BOTH);
-  assert.deepEqual(liveSectionWords('picks', stop, { places: true, joins: true }), { tab: 'Events', eyebrow: 'The events', title: 'Past & Upcoming Events.', intro: `${INTRO}${JOIN_LINE}` });
-  assert.deepEqual(liveSectionWords('picks', stop, { places: true, joins: false }), { tab: 'Events', eyebrow: 'The events', title: 'Past Events.', intro: INTRO });
-  assert.deepEqual(liveSectionWords('picks', stop, { places: false, joins: true }), { tab: 'Events', eyebrow: 'The events', title: 'Upcoming Events.', intro: `${INTRO}${JOIN_LINE}` });
-  assert.throws(() => liveEventsTitleWords({ places: false, joins: false }), (e: unknown) => e instanceof LiveStopWordsError && e.message === 'liveEventsTitleWords: the events section holds no place and no join, and is not drawn', 'a section that holds neither is not drawn: asked all the same, it is refused by name');
-  // as each page draws them: its tab, its title with the total on its line, its intro
-  for (const [answer, title, intro] of [
-    [BOTH, 'Past & Upcoming Events. 13 places · $36.00 under plan', `${INTRO}${JOIN_LINE}`],
-    [PLACES_ALONE, 'Past Events. 13 places · $36.00 under plan', INTRO],
-    [JOINS_ALONE, 'Upcoming Events.', `${INTRO}${JOIN_LINE}`],
+  assert.deepEqual(liveSectionWords('picks', stop, { places: true, joins: true }), { tab: 'Events', eyebrow: 'The events', title: 'Past & Upcoming Events.', intro: `${INTRO} ${JOIN_LINE}` }); // BLOG-02 (2026-12-20): the two lines joined by a space — `${INTRO}${JOIN_LINE}` until then
+  assert.deepEqual(liveSectionWords('picks', stop, { places: true, joins: false }), { tab: 'Events', eyebrow: 'The events', title: 'Past & Upcoming Events.', intro: INTRO }); // BLOG-02 (2026-12-20): the one title — 'Past Events.' until then
+  assert.deepEqual(liveSectionWords('picks', stop, { places: false, joins: true }), { tab: 'Events', eyebrow: 'The events', title: 'Past & Upcoming Events.', intro: JOIN_LINE }); // BLOG-02 (2026-12-20): the one title, and Join me's line alone — 'Upcoming Events.' and `${INTRO}${JOIN_LINE}` until then
+  assert.throws(() => liveEventsIntroWords({ places: false, joins: false }), (e: unknown) => e instanceof LiveStopWordsError && e.message === 'liveEventsIntroWords: the events section holds no place and no join, and is not drawn', 'a section that holds neither is not drawn: asked all the same, it is refused by name'); // BLOG-02 (2026-12-20): by the intro's words — the title is one — liveEventsTitleWords, 'liveEventsTitleWords: …', until then
+  // as each page draws them: its tab, its title and the total beside it, its intro — BLOG-02 (2026-12-20): the title alone in the h2, the total a line of its own after it (its title with the total on its line until then); every place on the plan counted — the supper ahead among them, and before the stop the stay and the supper (13 and none until then)
+  for (const [answer, total, intro] of [
+    [BOTH, '14 places · $36.00 under plan', `${INTRO} ${JOIN_LINE}`],
+    [PLACES_ALONE, '14 places · $36.00 under plan', INTRO],
+    [JOINS_ALONE, '2 places', `${INTRO} ${JOIN_LINE}`],
   ] as const) {
     const page = pageOf(await answer);
     const section = eventsSection(page);
-    assert.deepEqual([section.attrs['aria-label'], wearing(section, 'ts-post-section__title').map(textOf), wearing(section, 'ts-post-section__intro').map(textOf)], ['Events', [title], [intro]], title);
-    assert.deepEqual(wearing(page, 'ts-post-tab').filter((a) => a.attrs.href === '#live-picks').map(textOf), ['Events'], `${title}: its tab`);
+    assert.deepEqual([section.attrs['aria-label'], wearing(section, 'ts-post-section__title').map(textOf), wearing(section, 'ts-live-events__total').map(textOf), wearing(section, 'ts-post-section__intro').map(textOf)], ['Events', ['Past & Upcoming Events.'], [total], [intro]], total);
+    assert.deepEqual(wearing(page, 'ts-post-tab').filter((a) => a.attrs.href === '#live-picks').map(textOf), ['Events'], `${total}: its tab`);
   }
   // money: a card's line and chip — the chip's class its sign — and a TYPE's head
   assert.deepEqual(livePlaceMoneyWords(money(2300, 2200)), { line: '$23.00 · plan $22.00', chip: '$1.00 over', sign: 'over' });
@@ -265,9 +269,9 @@ test('P3 THE WORDS: the section’s tab “Events” and its three titles by wha
   assert.deepEqual(moneyOf(cardOf(section, 'Saltbox Cafe', 'Breakfast')), [[[undefined, '$23.00 · plan $22.00'], ['ts-live-events__chip ts-live-events__chip--over', '$1.00 over']]]);
   assert.deepEqual(moneyOf(cardOf(section, 'Harbor Hostel', 'Harbor Hostel')), [[[undefined, '$340.00 · plan $360.00'], ['ts-live-events__chip ts-live-events__chip--under', '$20.00 under']]]);
   assert.deepEqual(moneyOf(cardOf(section, 'Gull & Fig', 'Dinner')), [[[undefined, '$30.00 · plan $30.00'], ['ts-live-events__chip ts-live-events__chip--even', 'on plan']]]);
-  assert.deepEqual(moneyOf(cardOf(section, 'Quay Noodles', 'Dinner')), [], 'a place with no money draws no money line');
+  assert.deepEqual(moneyOf(cardOf(section, 'Quay Noodles', 'Dinner')), [[[undefined, 'plan $20.00']]], 'a place with no money against its plan draws its plan alone, no chip'); // BLOG-02 (2026-12-20): [], 'a place with no money draws no money line', until then
   const heads = rowsDrawn(section).map((r) => r.head);
-  assert.deepEqual(heads, [[], ['Trip Lodging', 'Harbor Hostel', '1 place', '$20.00 under plan'], ['Trip Meals', 'Dinner', '8 places', '$13.00 under plan'], ['Trip Meals', 'Breakfast', '1 place', '$1.00 over plan'], ['Trip Meals', 'Lunch', '1 place', '$2.00 under plan'], ['Trip Outings', 'Island Ferry', '1 place', 'on plan'], ['Trip Shows', 'Puppet Show', '1 place', '$2.00 under plan']], 'Join me’s row has no head; a TYPE’s says its account, its TYPE, its places counted and its money against the plan');
+  assert.deepEqual(heads, [[], ['Trip Lodging', 'Harbor Hostel', '1 place', '$20.00 under plan'], ['Trip Meals', 'Dinner', '8 places', '$13.00 under plan'], ['Trip Meals', 'Breakfast', '1 place', '$1.00 over plan'], ['Trip Meals', 'Lunch', '1 place', '$2.00 under plan'], ['Trip Meals', 'Supper', '1 place'], ['Trip Outings', 'Island Ferry', '1 place', 'on plan'], ['Trip Shows', 'Puppet Show', '1 place', '$2.00 under plan']], 'Join me’s row has no head; a TYPE’s says its account, its TYPE, its places counted and its money against the plan'); // BLOG-02 (2026-12-20): and Supper's, its place still ahead, no money against the plan
   // visits and nights, and the dates beside them
   assert.deepEqual([liveVisitsWords(1), liveVisitsWords(3), nightsWords(1), nightsWords(9)], ['1 visit', '3 visits', '1 night', '9 nights']);
   const lineOf = (card: El): string[][] => wearing(card, 'ts-live-events__line').map((line) => elements(line).map(textOf));
@@ -282,7 +286,7 @@ test('P3 THE WORDS: the section’s tab “Events” and its three titles by wha
 
 // ── P4 · THE PAGE ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P4 THE PAGE: one events section (id live-picks, its tab Events) and no join section; no Join me and no My picks tab; the sections in the order routine, the events, the days, the costs, each numbered so, and the tabs in that order; the bubbles; Join me open first when there is a join, else the first TYPE, every other row hidden; each Join me card its TYPE’s band, what a join entry draws and its own join button; the day bars’ JOIN mark says Join me and links #live-picks', async () => {
+test('P4 THE PAGE: one events section (id live-picks, its tab Events) and no join section; no Join me and no My picks tab; the sections in the order routine, the events, the days, the costs, each numbered so, and the tabs in that order; the bubbles; Join me open first when there is a join, else the first TYPE, every other row hidden; each Join me card its TYPE’s band, what a join entry draws and its own join button; the day bars’ JOIN mark says Join me and links #live-picks, and carries data-live-join-mark (BLOG-02, 2026-12-20); every place on the plan a TYPE’s bubble and row — Supper’s among them, and before the stop the stay’s and the supper’s beside Join me (BLOG-02, 2026-12-20)', async () => {
   assert.deepEqual(LIVE_SECTION_KEYS, ['routine', 'picks', 'journal', 'costs'], 'the days before the costs; no join');
   assert.deepEqual(LIVE_SECTION_IDS, { routine: 'live-routine', picks: 'live-picks', costs: 'live-costs', journal: 'live-journal' });
   const page = pageOf(await BOTH);
@@ -297,15 +301,15 @@ test('P4 THE PAGE: one events section (id live-picks, its tab Events) and no joi
   assert.deepEqual(wearing(page, 'ts-post-tab').map(textOf).filter((tab) => tab === 'Join me' || tab === 'My picks'), [], 'no Join me tab and no My picks tab');
   // the bubbles, and the row open first
   const section = eventsSection(page);
-  assert.deepEqual(bubblesDrawn(section), [['Join me', '3', 'true'], ['Harbor Hostel', '1', 'false'], ['Dinner', '8', 'false'], ['Breakfast', '1', 'false'], ['Lunch', '1', 'false'], ['Island Ferry', '1', 'false'], ['Puppet Show', '1', 'false']], 'Join me open first when there is a join');
-  assert.deepEqual(wearing(section, 'ts-live-events__bubble').map((b) => [b.tag, b.attrs.type, b.attrs.class]), [['button', 'button', 'ts-live-events__bubble ts-live-events__bubble--on'], ...Array.from({ length: 6 }, () => ['button', 'button', 'ts-live-events__bubble'])]);
-  assert.deepEqual(rowsDrawn(section).map((r) => r.hidden), [false, true, true, true, true, true, true], 'its row shown, every other row hidden');
+  assert.deepEqual(bubblesDrawn(section), [['Join me', '3', 'true'], ['Harbor Hostel', '1', 'false'], ['Dinner', '8', 'false'], ['Breakfast', '1', 'false'], ['Lunch', '1', 'false'], ['Supper', '1', 'false'], ['Island Ferry', '1', 'false'], ['Puppet Show', '1', 'false']], 'Join me open first when there is a join'); // BLOG-02 (2026-12-20): and Supper's
+  assert.deepEqual(wearing(section, 'ts-live-events__bubble').map((b) => [b.tag, b.attrs.type, b.attrs.class]), [['button', 'button', 'ts-live-events__bubble ts-live-events__bubble--on'], ...Array.from({ length: 7 }, () => ['button', 'button', 'ts-live-events__bubble'])]); // BLOG-02 (2026-12-20): seven TYPES — six until then
+  assert.deepEqual(rowsDrawn(section).map((r) => r.hidden), [false, true, true, true, true, true, true, true], 'its row shown, every other row hidden'); // BLOG-02 (2026-12-20): and Supper's, hidden
   const alone = eventsSection(pageOf(await PLACES_ALONE));
-  assert.deepEqual(bubblesDrawn(alone).map(([label, , pressed]) => [label, pressed]), [['Harbor Hostel', 'true'], ['Dinner', 'false'], ['Breakfast', 'false'], ['Lunch', 'false'], ['Island Ferry', 'false'], ['Puppet Show', 'false']], 'nothing to join: no Join me, and the first TYPE open');
-  assert.deepEqual(rowsDrawn(alone).map((r) => r.hidden), [false, true, true, true, true, true]);
+  assert.deepEqual(bubblesDrawn(alone).map(([label, , pressed]) => [label, pressed]), [['Harbor Hostel', 'true'], ['Dinner', 'false'], ['Breakfast', 'false'], ['Lunch', 'false'], ['Supper', 'false'], ['Island Ferry', 'false'], ['Puppet Show', 'false']], 'nothing to join: no Join me, and the first TYPE open'); // BLOG-02 (2026-12-20): and Supper's
+  assert.deepEqual(rowsDrawn(alone).map((r) => r.hidden), [false, true, true, true, true, true, true]); // BLOG-02 (2026-12-20): and Supper's, hidden
   assert.deepEqual(under(alone, (e) => e.attrs['data-live-joins'] !== undefined || e.attrs['data-live-join'] !== undefined), [], 'and no Join me card');
   const ahead = eventsSection(pageOf(await JOINS_ALONE));
-  assert.deepEqual([bubblesDrawn(ahead), rowsDrawn(ahead).map((r) => r.hidden)], [[['Join me', '3', 'true']], [false]], 'joins alone: Join me, open');
+  assert.deepEqual([bubblesDrawn(ahead), rowsDrawn(ahead).map((r) => r.hidden)], [[['Join me', '3', 'true'], ['Harbor Hostel', '1', 'false'], ['Supper', '1', 'false']], [false, true, true]], 'before the stop: Join me, open, and the two places still ahead, hidden'); // BLOG-02 (2026-12-20): the stay and the supper are places on the plan — [[['Join me', '3', 'true']], [false]], 'joins alone: Join me, open', until then
   // each Join me card: its TYPE's band, what a join entry draws, and its own join button
   const events = eventsOf(await BOTH);
   const list = only(under(section, (e) => e.attrs['data-live-joins'] !== undefined), 'Join me’s list');
@@ -326,7 +330,7 @@ test('P4 THE PAGE: one events section (id live-picks, its tab Events) and no joi
   // the day bars' JOIN mark: Join me, opening the events
   const marks = under(only(sectionsOf(page).filter((s) => s.attrs.id === 'live-journal'), 'days'), (e) => e.tag === 'a' && classesOf(e).includes('ts-post-chip'));
   assert.equal(marks.length, 3, 'a mark a hosting row');
-  for (const mark of marks) assert.deepEqual([mark.attrs.href, textOf(mark).endsWith(' · Join me')], ['#live-picks', true], `${textOf(mark)}: says Join me and opens the events`);
+  for (const mark of marks) assert.deepEqual([mark.attrs.href, mark.attrs['data-live-join-mark'], textOf(mark).endsWith(' · Join me')], ['#live-picks', 'true', true], `${textOf(mark)}: says Join me and opens the events — on Join me`); // BLOG-02 (2026-12-20): and data-live-join-mark, by which the events open on Join me — its href and its words until then
 });
 
 // ── P5 · THE MAP LINK ────────────────────────────────────────────────────────────────────────────────────────────
@@ -337,7 +341,7 @@ test('P5 THE MAP LINK: Google Maps’ search URL with the vendor and the stop’
   assert.equal(stop.place.city, 'Port Lark');
   const maps = wearing(eventsSection(pageOf(await BOTH)), 'ts-live-events__map');
   const vendors = stop.places.flatMap((type) => type.places.map((place) => place.vendor));
-  assert.equal(maps.length, 13, 'a map link a place, none on a Join me card');
+  assert.equal(maps.length, 14, 'a map link a place, none on a Join me card'); // BLOG-02 (2026-12-20): and the supper's, a place still ahead — 13 until then
   assert.deepEqual(maps.map((a) => a.attrs.href), vendors.map((vendor) => livePlaceMapHref(vendor, 'Port Lark')));
   maps.forEach((a, at) => {
     const url = new URL(a.attrs.href);
@@ -351,9 +355,9 @@ test('P5 THE MAP LINK: Google Maps’ search URL with the vendor and the stop’
 
 // ── P6 · THE STATE ───────────────────────────────────────────────────────────────────────────────────────────────
 
-test('P6 THE STATE: the open bubble is React state alone — one state, opening on the bubble handed in, set by a bubble’s press and nowhere else; nothing stored, no cookie, nothing written to the address, in the body, its leaf or the view', () => {
+test('P6 THE STATE: the open bubble is React state alone — one state, opening on the bubble handed in, set by a bubble’s press and by a JOIN mark’s, which opens Join me, and nowhere else (BLOG-02, 2026-12-20: by a bubble’s press alone until then); nothing stored, no cookie, nothing written to the address, in the body, its leaf or the view', () => {
   const body = code(BODY);
   assert.match(body, /^\s*'use client';/, 'the body is a client piece');
-  assert.deepEqual([count(body, 'useState('), count(body, 'const [open, setOpen] = useState(opens);'), count(body, 'setOpen('), count(body, 'onClick={() => setOpen(bubble.key)}')], [1, 1, 1, 1], 'one state, the open bubble, set by a bubble’s press alone');
+  assert.deepEqual([count(body, 'useState('), count(body, 'const [open, setOpen] = useState(opens);'), count(body, 'setOpen('), count(body, 'onClick={() => setOpen(bubble.key)}'), count(body, 'setOpen(joinKey);')], [1, 1, 2, 1, 1], 'one state, the open bubble, set by a bubble’s press and by a JOIN mark’s'); // BLOG-02 (2026-12-20): and the JOIN mark's press, setOpen(joinKey) — [1, 1, 1, 1], 'set by a bubble’s press alone', until then
   for (const file of [BODY, LEAF, VIEW]) assert.doesNotMatch(code(file), /localStorage|sessionStorage|indexedDB|document\.cookie|cookies\(|history\.(?:push|replace)State|location\.(?:hash|href|search|pathname)\s*=|location\.(?:assign|replace)\(|useRouter|useSearchParams|usePathname|next\/navigation|URLSearchParams/, `${file}: nothing stored, no cookie, nothing written to the address`);
 });

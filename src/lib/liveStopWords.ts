@@ -17,7 +17,7 @@
  *   liveStateWords(stop)             the state's line, and its count: "0 of 12 filled in."
  *   liveTileWords(stop)              the four figures: Flight · Stay · Ground transport · Fixed bookings — each its total, its daily amount in the grey line under it: the stay a night, ground transport a day averaged, the fixed bookings a day (MYTIME-01, 2026-12-08: LIVE_TILE_LABELS, the live page's own; the typed pages' Stay / night and Ground transport / day, each its rate, until then), the reader's figures (BLOG-FORMAT-01; Duration · Places · Budget · Budget / day until then)
  *   liveRowAmount(row)               a cost row's amount — ONE rule, read by the words and by the reader's four figures (BLOG-FORMAT-01)
- *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro — BLOG-01 (Alex, 2026-12-20): the events' asked with what the section holds (liveSectionWords(key, stop, holds)); and LIVE_EVENTS_* · liveEventsTitleWords · liveEventsIntroWords · livePlaceMoneyWords · livePlanWords · liveVisitsWords · livePlacesCountWords, the events section's words — its tab, small heading, three titles and intro; Join me; a place's money, "$14.00 · plan $12.00" with "$2.00 over"; "$3.00 under plan"; "1 visit"; "2 places"; "Map ↗" — a place's money its type alone from the reader (LiveStopPlaceMoney, on the reader's import line)
+ *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro — BLOG-01 (Alex, 2026-12-20): the events' asked with what the section holds (liveSectionWords(key, stop, holds)); and LIVE_EVENTS_* · liveEventsIntroWords · livePlaceMoneyWords · livePlacePlanWords · livePlanWords · liveVisitsWords · livePlacesCountWords, the events section's words — its tab, small heading, one title (BLOG-02, 2026-12-20: three by what it holds, with liveEventsTitleWords, until then) and its intro by what it holds; Join me; a place's money, "$14.00 · plan $12.00" with "$2.00 over", or its plan alone, "plan $12.00" (BLOG-02); "$3.00 under plan"; "1 visit"; "2 places"; "Coming up" (BLOG-02); "Map ↗" — a place's money its type alone from the reader (LiveStopPlaceMoney, on the reader's import line)
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
  *   LIVE_TIME_TITLE · LIVE_TIME_INTRO · livePercentWords · liveHoursKeyWords · liveHoursBarWords · liveHoursWords   the day's title and its line, no hour count ("How I spend my time."); a type's share of the stay's hours ("12%", "under 1%" for a sliver); a key line, a TYPE and its share ("Tide walk · 12%"); the bar's words, the key's lines; hours and minutes in words (MYTIME-01, 2026-12-08: an average day's hours in the title with LIVE_ROUTINE_TITLE_TAIL, liveDayMinutes and a type's minutes a day, until then — ACCTYPE-01, 2026-12-08: by account and TYPE, from the reader's hours; liveRoutineKey · liveRoutineKeyWords · liveRoutineBarWords, one line per category, before that — DAYBAR-01, 2026-12-07: livePartKeyWords, a part's key line, before that)
  *   liveRowLabel · liveRowWhenWords · liveWordLines · liveWordItemOf   a day row's label and its when-line; a row's own words as typed, its WHY, NOTES and WHAT, and a recorded item of a day in them: its TYPE, its name, its clock, its state (MYWORDS-01, 2026-12-08; a day's chip, liveChipWords — a place marked went, under its part of the day — DAYS-03, 2026-12-07, until then)
@@ -210,38 +210,35 @@ export function liveHoursWords(minutes: number): string {
 // ── THE EVENTS ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * BLOG-01 (Alex, 2026-12-20): THE EVENTS SECTION — the places I've been and the joins, one section, the 'picks' key's. Its tab and small heading;
- * its title by what it holds; its intro, and its line for the joins; the first bubble, Join me — the day bars' JOIN mark says it too; the map
+ * BLOG-01 (Alex, 2026-12-20): THE EVENTS SECTION — the places on the stop's plan and the joins, one section, the 'picks' key's. Its tab and small heading;
+ * its one title (BLOG-02, Alex 2026-12-20: whatever it holds — by what it held until then); its intro by what it holds; the first bubble, Join me — the day bars' JOIN mark says it too; the map
  * link's words; a place's money and the plan words a TYPE's and the section's money is said in, under and over the sheet's own words
  * (operations/ledger.ts UNDER_WORDS, OVER_WORDS, by its one sign rule, varianceSignWords) and "on plan" at the plan exactly (Alex's ruling,
- * 2026-12-20); a place's visits and the places counted; and the row's two arrows, named for a screen reader. Money in the one money
+ * 2026-12-20); a place's plan alone, where it holds no actual against it (BLOG-02); a place's visits, the places counted and the tag of a place still ahead (BLOG-02); and the row's two arrows, named for a screen reader. Money in the one money
  * formatter's words, a stay's nights in the trip post's (nightsWords). No word holds a long dash (the header of this file).
  */
 export const LIVE_EVENTS_TAB = 'Events';
 export const LIVE_EVENTS_EYEBROW = 'The events';
-/** What the events section holds: a place I've been, a join — each, or both. */
+/** What the events section holds: a place on the stop's plan (BLOG-02, 2026-12-20: a place I'd been until then), a join — each, or both. */
 export interface LiveEventsHolds { places: boolean; joins: boolean }
-export const LIVE_EVENTS_TITLES = { both: 'Past & Upcoming Events.', places: 'Past Events.', joins: 'Upcoming Events.' } as const;
-/** Alex's words (2026-12-20): a comma where the brief's long dash stood. */
-export const LIVE_EVENTS_INTRO = 'Every place I’ve been on this stop, one kind at a time, with what it cost against my plan. Tap one to see its day.';
-export const LIVE_EVENTS_JOIN_INTRO = ' Join me holds what’s coming up that you can join.';
+export const LIVE_EVENTS_TITLE = 'Past & Upcoming Events.'; // BLOG-02 (Alex, 2026-12-20): THE SECTION'S ONE TITLE, whatever it holds — LIVE_EVENTS_TITLES, 'Past & Upcoming Events.' with both, 'Past Events.' with places alone and 'Upcoming Events.' with joins alone, chosen by what it held (liveEventsTitleWords), until then
+/** The places' line — BLOG-02 (Alex, 2026-12-20): every place on the stop, without "Tap one to see its day."; 'Every place I’ve been on this stop, one kind at a time, with what it cost against my plan. Tap one to see its day.' until then (BLOG-01, Alex's words: a comma where the brief's long dash stood). */
+export const LIVE_EVENTS_INTRO = 'Every place on this stop, one kind at a time, with what it cost against my plan.';
+export const LIVE_EVENTS_JOIN_INTRO = 'Join me holds what’s coming up that you can join.'; // Join me's line — BLOG-02 (2026-12-20): with no space of its own, so a section that holds joins alone opens with it; the intro sets a space between its lines (liveEventsIntroWords). ' Join me holds …', its space typed first, until then
 export const LIVE_EVENTS_JOIN = 'Join me';
 export const LIVE_EVENTS_MAP = 'Map ↗';
 export const LIVE_EVENTS_PLAN = 'plan';
 export const LIVE_EVENTS_ON_PLAN = 'on plan';
 export const LIVE_EVENTS_EARLIER = 'Previous';
 export const LIVE_EVENTS_LATER = 'Next';
+/** BLOG-02 (Alex, 2026-12-20): the tag on a place whose first day is after the page's day (src/lib/livePlaces.ts). */
+export const LIVE_EVENTS_COMING_UP = 'Coming up';
 
-/** The section's title by what it holds — both, the places alone, the joins alone. A section that holds neither is not drawn: asked all the same, it is refused by name. */
-export function liveEventsTitleWords(holds: LiveEventsHolds): string {
-  if (holds.places && holds.joins) return LIVE_EVENTS_TITLES.both;
-  if (holds.places) return LIVE_EVENTS_TITLES.places;
-  if (holds.joins) return LIVE_EVENTS_TITLES.joins;
-  throw new LiveStopWordsError('liveEventsTitleWords: the events section holds no place and no join, and is not drawn');
+/** The section's intro, by what it holds — BLOG-02 (Alex, 2026-12-20): liveEventsTitleWords — the section's title by what it held: both, the places alone, the joins alone; refused by name with neither — stood above it until then; the section has one title now (LIVE_EVENTS_TITLE). The places' line when it holds a place, Join me's line after it, a space between, when it holds a join; a section that holds joins alone opens with Join me's line alone. A section that holds neither is not drawn: asked all the same, it is refused by name. Until then the places' line always, Join me's after it with a join. */
+export function liveEventsIntroWords(holds: LiveEventsHolds): string {
+  if (!holds.places && !holds.joins) throw new LiveStopWordsError('liveEventsIntroWords: the events section holds no place and no join, and is not drawn');
+  return [...(holds.places ? [LIVE_EVENTS_INTRO] : []), ...(holds.joins ? [LIVE_EVENTS_JOIN_INTRO] : [])].join(' ');
 }
-
-/** The section's intro: its line, and, with a join, Join me's line after it. */
-export const liveEventsIntroWords = (holds: LiveEventsHolds): string => (holds.joins ? `${LIVE_EVENTS_INTRO}${LIVE_EVENTS_JOIN_INTRO}` : LIVE_EVENTS_INTRO);
 
 /** A difference in words: its amount, unsigned, then the sheet's word for its sign — "$2.50 under" · "$2.50 over"; at the plan exactly, "on plan". */
 const differenceWords = (money: LiveStopPlaceMoney): string => {
@@ -253,6 +250,9 @@ const differenceWords = (money: LiveStopPlaceMoney): string => {
 export function livePlaceMoneyWords(money: LiveStopPlaceMoney): { line: string; chip: string; sign: string } {
   return { line: `${functionalMoneyWords(money.actualCents)}${JOIN}${LIVE_EVENTS_PLAN} ${functionalMoneyWords(money.budgetCents)}`, chip: differenceWords(money), sign: varianceSignWords(money.differenceCents) };
 }
+
+/** BLOG-02 (Alex, 2026-12-20): a place that holds no actual against its plan — none of its rows went with both — said by its plan alone: "plan $12.00", and no chip. */
+export const livePlacePlanWords = (planCents: number): string => `${LIVE_EVENTS_PLAN} ${functionalMoneyWords(planCents)}`;
 
 /** A TYPE's or the section's money against the plan: "$3.00 under plan" · "$2.00 over plan" · "on plan". */
 export const livePlanWords = (money: LiveStopPlaceMoney): string => (varianceSignWords(money.differenceCents) === UNDER_WORDS || varianceSignWords(money.differenceCents) === OVER_WORDS ? `${differenceWords(money)} ${LIVE_EVENTS_PLAN}` : LIVE_EVENTS_ON_PLAN);
@@ -280,9 +280,9 @@ export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'part
       const title = timed ? LIVE_TIME_TITLE : `${capitalised(liveCountWords(things))} ${things === 1 ? 'thing' : 'things'} a day.`;
       return { tab: SECTION_WORDS.routine.tab, eyebrow: SECTION_WORDS.routine.eyebrow, title, intro: timed ? LIVE_TIME_INTRO : ROUTINE_INTRO };
     }
-    case 'picks': { // BLOG-01 (Alex, 2026-12-20): the events — its title and intro by what it holds; asked without it, refused by name. 'My picks', 'The places', 'Places I picked.' and 'Every place on the plan. Tap a place to see its day.' until then, and the join section's case — 'Join me', 'Come along', 'Join me.', 'Things on my plan here that you can come to.' — beside it (HOST-04, 2026-12-18)
+    case 'picks': { // BLOG-01 (Alex, 2026-12-20): the events — its intro by what it holds (BLOG-02, 2026-12-20: its one title whatever it holds — its title by what it held too until then); asked without it, refused by name. 'My picks', 'The places', 'Places I picked.' and 'Every place on the plan. Tap a place to see its day.' until then, and the join section's case — 'Join me', 'Come along', 'Join me.', 'Things on my plan here that you can come to.' — beside it (HOST-04, 2026-12-18)
       if (holds === undefined) throw new LiveStopWordsError('liveSectionWords: the events section’s words are asked with what it holds, and none was handed');
-      return { tab: LIVE_EVENTS_TAB, eyebrow: LIVE_EVENTS_EYEBROW, title: liveEventsTitleWords(holds), intro: liveEventsIntroWords(holds) };
+      return { tab: LIVE_EVENTS_TAB, eyebrow: LIVE_EVENTS_EYEBROW, title: LIVE_EVENTS_TITLE, intro: liveEventsIntroWords(holds) }; // BLOG-02 (2026-12-20): `title: liveEventsTitleWords(holds)` until then
     }
     case 'costs': return {
       tab: 'Costs',
