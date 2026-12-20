@@ -302,7 +302,7 @@ const MAIN_SRC_PATHS: readonly [number, string] = [1568, '9a4ce5f8f3c8d6246f239b
 /** The migrations' folder as main lists it. */
 const MAIN_MIGRATIONS: readonly [number, string] = [158, '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb'];
 
-test('T4 NOTHING ELSE MOVED: the login, verify and logout routes, src/middleware.ts, cookie-auth.ts, providerEmail.ts, AnswersClient.tsx and AppLayout.tsx byte for byte main’s, the schema as it stood; nextAuthOptions.ts AUTH-01’s but AUTH-02’s four additions, signIn’s body byte for byte AUTH-01’s; no file added under src but this test; no migration', () => {
+test('T4 NOTHING ELSE MOVED: the login, verify and logout routes, src/middleware.ts, cookie-auth.ts, providerEmail.ts, AnswersClient.tsx and AppLayout.tsx byte for byte main’s, the schema as it stood; nextAuthOptions.ts AUTH-01’s but AUTH-02’s four additions, signIn’s body byte for byte AUTH-01’s; no file added under src but this test (HOST-05c, 2026-12-20: and HOST-05c’s three — liveJoinAct.ts, LiveJoinButton.tsx and host05c.test.ts); no migration', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 9);
   // the options: signIn AUTH-01's; the file AUTH-01's but the four additions
@@ -314,11 +314,11 @@ test('T4 NOTHING ELSE MOVED: the login, verify and logout routes, src/middleware
     before = before.replace(added, stood);
   }
   assert.equal(sha256(before), MAIN_OPTIONS, 'nextAuthOptions.ts but AUTH-02’s four additions: AUTH-01’s, byte for byte');
-  // no file added under src but this test
+  // no file added under src but this test — HOST-05c (2026-12-20): and HOST-05c's three, set apart below
   const src = everyFileUnder('src');
   assert.ok(src.includes(THIS), 'this file is on file');
-  const rest = src.filter((file) => file !== THIS);
-  assert.deepEqual([rest.length, sha256(rest.join('\n'))], [...MAIN_SRC_PATHS], 'every other path under src: main’s — none added, none gone');
+  const HOST_05C = ['src/lib/liveJoinAct.ts', 'src/components/trip/LiveJoinButton.tsx', 'src/lib/__tests__/host05c.test.ts']; for (const added of HOST_05C) assert.ok(src.includes(added), `${added}: HOST-05c’s, on file`); const rest = src.filter((file) => file !== THIS && !HOST_05C.includes(file)); // HOST-05c (2026-12-20): liveJoinAct.ts, LiveJoinButton.tsx and host05c.test.ts, added by HOST-05c, set apart beside this file — this file alone until then; liveJoinWords.ts, LiveStopView.tsx and globals.css, which HOST-05c changes, keep their paths
+  assert.deepEqual([rest.length, sha256(rest.join('\n'))], [...MAIN_SRC_PATHS], 'every other path under src: main’s — none added, none gone (HOST-05c, 2026-12-20: but HOST-05c’s three)');
   // no migration
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
   assert.deepEqual([migrations.length, sha256(migrations.join('\n'))], [...MAIN_MIGRATIONS], 'the migrations’ folder: main’s');
