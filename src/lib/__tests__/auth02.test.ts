@@ -254,8 +254,8 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
   'src/lib/cookie-auth.ts': 'b8e6198f974656a3b85e6ebbf72e0d3de73dc245c4bd7c1bf4ff6591fbefae5c',
   'src/lib/auth/providerEmail.ts': 'add7f30dd1eded93642ba2aa334fb7da0e449a2fd186575b584c97b4afc4f554',
-  'src/components/answers/AnswersClient.tsx': '6184d54bfe4e035e5af850165716ba8f0296037defcdbc9fe0dada6c93e29a2a',
-  'src/components/ui/AppLayout.tsx': 'cb58186fdbb9ea1a50bcd769b9d9f2116bc9712c5bf11c252549536c47737fbf',
+  'src/components/answers/AnswersClient.tsx': '3400545a8db43d6fc1fac8a77f8e9a4ca1c9e37e8dbe2b63ecf5875c8df44ee6', // AUTH-03 (2026-12-20): its sign-out runs signOutFlow and holds the failure words — re-pointed; 6184d54bfe4e035e5af850165716ba8f0296037defcdbc9fe0dada6c93e29a2a until then
+  'src/components/ui/AppLayout.tsx': '7618b2e2d7f78b8b57b7dac3ca96376fe0ee0f0c65d42cd1a5d7347eadcc4091', // AUTH-03 (2026-12-20): its sign-out runs signOutFlow and holds the failure words — re-pointed; cb58186fdbb9ea1a50bcd769b9d9f2116bc9712c5bf11c252549536c47737fbf until then
   'prisma/schema.prisma': '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835',
 };
 /** nextAuthOptions.ts as AUTH-01 left it (main), and its signIn, whole. */
