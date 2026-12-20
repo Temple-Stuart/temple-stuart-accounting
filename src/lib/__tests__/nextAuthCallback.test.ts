@@ -52,7 +52,7 @@ mock.method(Issuer, 'discover', async (uri: string) => {
 
 const options = buildAuthOptions({
   prisma: {} as PrismaClient, // never touched by the authorize step
-  setSessionCookie: async () => { throw new Error('the authorize step must not set a session cookie'); },
+  setSessionCookie: async () => { throw new Error('the authorize step must not set a session cookie'); }, clearSessionCookie: async () => { throw new Error('the authorize step must not clear the session cookie'); }, // AUTH-02 (2026-12-20): the clear, now required — nothing here signs out, so it throws if called; none until then
 });
 
 // The request as the route wrapper hands it to the core: the app's host, https.

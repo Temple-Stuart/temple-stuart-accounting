@@ -22,6 +22,11 @@ const handler = NextAuth(
         maxAge: 60 * 60 * 24 * 30, // 30 days
       });
     },
+    // AUTH-02: next-auth's sign-out event deletes the signed cookie from the same jar.
+    clearSessionCookie: async () => {
+      const cookieStore = await cookies();
+      cookieStore.delete('userEmail');
+    },
   }),
 );
 
