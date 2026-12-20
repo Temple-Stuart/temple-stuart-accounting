@@ -79,8 +79,8 @@ const KIND_INK: Readonly<Record<TripPostRoutineKind, string>> = {
 };
 const LINE_INK = { stay: 'ts-post-ink--stay', moto: 'ts-post-ink--moto', flightIn: 'ts-post-ink--flight' } as const;
 
-/** A section: its small heading, its heading, its line where it has one, then what it holds. BLOG-LIVE-01 (2026-12-04): exported — a live stop's page (LiveStopView.tsx) draws its sections by this one component too. */
-export function PostSection({ id, label, first, hook, eyebrow, title, intro, children }: {
+/** A section: its small heading, its heading, its line where it has one, then what it holds. BLOG-LIVE-01 (2026-12-04): exported — a live stop's page (LiveStopView.tsx) draws its sections by this one component too. BLOG-02 (Alex, 2026-12-20): and, where it is handed one, what stands beside its heading, on its right (`beside`). */
+export function PostSection({ id, label, first, hook, eyebrow, title, intro, beside, children }: {
   id: string | null;
   label: string;
   first: boolean;
@@ -88,12 +88,15 @@ export function PostSection({ id, label, first, hook, eyebrow, title, intro, chi
   eyebrow: string;
   title: string;
   intro: string | null;
+  /** BLOG-02 (Alex, 2026-12-20): WHAT STANDS BESIDE THE HEADING, on its right — never inside the h2: the heading and it share one line, a block of the class handed in, which the handing page's own stylesheet rules (a live stop's events, its total: LiveStopView.tsx). A section handed none draws its heading alone, as every section did until then — the typed pages hand none. */
+  beside?: { className: string; node: ReactNode };
   children: ReactNode;
 }) {
+  const heading = <h2 className="ts-post-section__title">{title}</h2>;
   return (
     <section id={id === null ? undefined : id} aria-label={label} className={first ? 'ts-post-section ts-post-section--first' : 'ts-post-section'} data-trip-post-section={hook}>
       <p className="ts-post-section__eyebrow">{eyebrow}</p>
-      <h2 className="ts-post-section__title">{title}</h2>
+      {beside === undefined ? heading : <div className={beside.className}>{heading}{beside.node}</div>}
       {intro !== null && <p className="ts-post-section__intro">{intro}</p>}
       {children}
     </section>
