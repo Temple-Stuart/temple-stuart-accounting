@@ -8,6 +8,8 @@ import BookkeepingSection from '@/components/bookkeeping/BookkeepingSection';
 import COAManagementTable from '@/components/bookkeeping/COAManagementTable';
 // SELL-04: the first-run entity step (no entity yet) and the add-a-business step (no sole-prop).
 import EntitySetup from '@/components/books/EntitySetup';
+// BOOKNAME-01 (2026-12-20): each book's Rename box — its one write is PATCH /api/entities (books/bookWrites.ts).
+import RenameBook from '@/components/books/RenameBook';
 import { FAMILIES, FAMILY_RULES, letterFor } from '@/lib/coa/scheme';
 
 /**
@@ -20,6 +22,10 @@ import { FAMILIES, FAMILY_RULES, letterFor } from '@/lib/coa/scheme';
  * SELL-04: with no entity yet the page IS the first-run step (EntitySetup);
  * with entities but no sole-prop it offers the business one — the Answers'
  * "set up your business entity" door lands here.
+ * BOOKNAME-01 (2026-12-20): each book's section opens with its Rename box
+ * (books/RenameBook.tsx) — the name, Save and Cancel; a refusal is said beside
+ * it and nothing on the page changes; a save hands back this page's own
+ * reload, so every title reads the saved name.
  */
 
 interface Entity {
@@ -96,6 +102,8 @@ export default function ChartOfAccountsPage() {
               status="complete"
             >
               <div className="p-3">
+                {/* BOOKNAME-01 (2026-12-20): the book's Rename box — keyed by the name, so a saved name starts it afresh. */}
+                <RenameBook key={entity.name} book={entity} onSaved={reload} />
                 <COAManagementTable entityId={entity.id} entityName={entity.name} entityType={entity.entity_type} />
               </div>
             </BookkeepingSection>
