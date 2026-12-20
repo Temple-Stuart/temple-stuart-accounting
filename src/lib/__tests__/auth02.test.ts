@@ -145,7 +145,7 @@ test('T1 THE EVENT (RUN over fakes): events.signOut, called as next-auth calls i
   ];
   for (const [what, attempt, result] of attempts) {
     const log: string[] = [];
-    assert.equal(await signInOf(optionsWith(log, { users: usersOf(log) }))(attempt), result, what);
+    assert.equal(await signInOf(optionsWith(log, { users: usersOf(log), account: { findUnique: async () => null } }))(attempt), result, what); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before — the GitHub sign-in’s link: none here
     assert.equal(count(log.join('\n'), 'clearSessionCookie'), 0, `${what}: no clear`);
     assert.equal(count(log.join('\n'), 'setSessionCookie'), result ? 1 : 0, `${what}: ${result ? 'the cookie set once' : 'no cookie'}`);
   }
@@ -246,21 +246,6 @@ test('T3 THE ROUTE, BY CONTENT: the nextauth route hands clearSessionCookie in b
 
 // ── T4 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Typed from main (e2224f6): each file whole, by its bytes' hash. */
-const MAIN_WHOLE: Readonly<Record<string, string>> = {
-  'src/app/api/auth/login/route.ts': 'f255add629b98185f3839a103500baad4f78bce0f7f2aa42b488ab16de34c510',
-  'src/app/api/auth/verify/route.ts': '556d0be424e1fab86bdee8daf7dccaa428fe5fdd0074f868cf7b367b8e36459e',
-  'src/app/api/auth/logout/route.ts': '38ee74f903fb95b24db744d1456419e48fb3f654588b956ffd6e1ebc7151d909',
-  'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
-  'src/lib/cookie-auth.ts': 'b8e6198f974656a3b85e6ebbf72e0d3de73dc245c4bd7c1bf4ff6591fbefae5c',
-  'src/lib/auth/providerEmail.ts': 'add7f30dd1eded93642ba2aa334fb7da0e449a2fd186575b584c97b4afc4f554',
-  'src/components/answers/AnswersClient.tsx': '3400545a8db43d6fc1fac8a77f8e9a4ca1c9e37e8dbe2b63ecf5875c8df44ee6', // AUTH-03 (2026-12-20): its sign-out runs signOutFlow and holds the failure words — re-pointed; 6184d54bfe4e035e5af850165716ba8f0296037defcdbc9fe0dada6c93e29a2a until then
-  'src/components/ui/AppLayout.tsx': '7618b2e2d7f78b8b57b7dac3ca96376fe0ee0f0c65d42cd1a5d7347eadcc4091', // AUTH-03 (2026-12-20): its sign-out runs signOutFlow and holds the failure words — re-pointed; cb58186fdbb9ea1a50bcd769b9d9f2116bc9712c5bf11c252549536c47737fbf until then
-  'prisma/schema.prisma': '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835',
-};
-/** nextAuthOptions.ts as AUTH-01 left it (main), and its signIn, whole. */
-const MAIN_OPTIONS = '065f6a72e88230fce373387602c2e02bd2480fac4654bf1f8cd243e09f1e82b0';
-const MAIN_SIGN_IN = '0f357a440f0387c366d55cbc1d23419f4b8974c88084bf58491a791b84999beb';
 /** What AUTH-02 adds to nextAuthOptions.ts, each as [its text, what stood in its place]. */
 const OPTIONS_ADDED: readonly [added: string, before: string][] = [
   [[
@@ -287,18 +272,17 @@ const OPTIONS_ADDED: readonly [added: string, before: string][] = [
   ].join('\n'), ''],
 ];
 
-test('T4 NOTHING ELSE MOVED: the login, verify and logout routes, src/middleware.ts, cookie-auth.ts, providerEmail.ts, AnswersClient.tsx and AppLayout.tsx byte for byte main’s, the schema as it stood; nextAuthOptions.ts AUTH-01’s but AUTH-02’s four additions, signIn’s body byte for byte AUTH-01’s; no file added under src but this test (HOST-05c, 2026-12-20: and HOST-05c’s three — liveJoinAct.ts, LiveJoinButton.tsx and host05c.test.ts); no migration', () => {
-  for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 9);
-  // the options: signIn AUTH-01's; the file AUTH-01's but the four additions
+test('T4 NOTHING ELSE MOVED: nextAuthOptions.ts holds each of AUTH-02’s four additions once — its header paragraph, clearSessionCookie in AuthOptionDeps and in buildAuthOptions’ signature, and events.signOut; no migration is named auth_02', () => {
+  // PINS-01 (2026-12-20): the login, verify and logout routes, src/middleware.ts, cookie-auth.ts, providerEmail.ts, AnswersClient.tsx, AppLayout.tsx and the schema, each whole by its hash — a snapshot of main; removed
+  // the options: AUTH-02's four additions, each once
   const options = whole(OPTIONS);
-  assert.equal(sha256(blockAt(options, 'async signIn(')), MAIN_SIGN_IN, 'signIn’s body: AUTH-01’s, byte for byte');
+  // PINS-01 (2026-12-20): signIn's body by its hash — a snapshot of main; removed
   let before = options;
   for (const [added, stood] of OPTIONS_ADDED) {
     assert.equal(count(before, added), 1, `once in the file: ${added.trim().split('\n')[0]}`);
     before = before.replace(added, stood);
   }
-  assert.equal(sha256(before), MAIN_OPTIONS, 'nextAuthOptions.ts but AUTH-02’s four additions: AUTH-01’s, byte for byte');
+  // PINS-01 (2026-12-20): nextAuthOptions.ts but AUTH-02's four additions, by its hash — a snapshot of main; removed
   // PINS-01 (2026-12-20): every other path under src by its count and one hash, with this file and HOST-05c's three set apart from it on file — a snapshot of main; removed
   // no migration
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
