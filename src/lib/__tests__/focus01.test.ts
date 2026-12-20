@@ -127,13 +127,13 @@ test('F1 The focus and The life are the stop’s published summaries, focus firs
   assert.deepEqual(['liveSaidCards', 'LIVE_SAID_SHOWN', 'liveSaidMoreWords'].filter((name) => name in LIVE_WORDS), [], 'liveSaidCards, LIVE_SAID_SHOWN and liveSaidMoreWords are gone from the live words');
 });
 
-test('F2 no cost row’s notes on a card: a cost row whose record holds notes and a what reaches neither card — MYWORDS-01 (2026-12-08): its lines are drawn on its day, the stay’s; no line of the page until then — and on a stop where only the cost rows hold them and nothing is published, no card at all', async () => {
+test('F2 no cost row’s notes on a card: a cost row whose record holds notes and a what reaches neither card — ITIN-01 (2026-12-20): nor any line of the page, a day’s item carrying its WHY alone (MYWORDS-01, 2026-12-08: its lines drawn on its day, the stay’s, until then; no line of the page before it) — and on a stop where only the cost rows hold them and nothing is published, no card at all', async () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then it held that liveSaidCards gathered day rows alone, so no entry came of a cost row
   const stop = onlyStop(await SAID);
   assert.deepEqual(stop.costs.filter((cost) => cost.row.notes !== null || cost.row.what !== null).map((cost) => [cost.role, cost.row.notes, cost.row.what]).sort(), [['flight', COST_SAID[0], COST_SAID[1]], ['stay', COST_SAID[2], COST_SAID[3]]], 'the cost rows hold them');
   const page = pageOf(await SAID, BOTH);
   for (const key of ['focus', 'life'] as const) for (const said of COST_SAID) assert.ok(!cardOf(page, key).includes(said), `${key}: holds no cost row’s “${said}”`);
-  assert.deepEqual(COST_SAID.map((said) => count(page, said)), [0, 0, 1, 1], 'on the page, the stay’s two once each, on its day; the flight in lands on no day of the stop, and its two are nowhere'); // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `…: nowhere on the page, the cards drawn`) until then
+  assert.deepEqual(COST_SAID.map((said) => count(page, said)), [0, 0, 0, 0], 'nowhere on the page'); // ITIN-01 (2026-12-20): [0, 0, 1, 1], 'on the page, the stay’s two once each, on its day; the flight in lands on no day of the stop, and its two are nowhere', until then // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `…: nowhere on the page, the cards drawn`) until then
   const costOnly = onlyStop(await COST_ONLY);
   assert.ok(costOnly.costs.some((cost) => cost.row.notes !== null), 'a cost row there holds notes');
   assert.equal(count(pageOf(await COST_ONLY, NOTHING), 'data-live-summary='), 0, 'nothing published: no card drawn');
@@ -220,11 +220,11 @@ test('P4 text that looks like markup is drawn as text — the published title an
   assert.ok(view.includes('<p className="ts-post-card__title">{card.words.title}</p><p className="ts-post-card__text">{card.words.text}</p>'), 'its title and its text, text children');
 });
 
-test('P5 MYWORDS-01 (2026-12-08): a row’s notes and what are drawn once each, on its day — a day row’s and the stay’s; the flight’s, landing on no day of the stop, nowhere. DAYS-03 (2026-12-07) until then: a cost row’s nowhere in the page, nor a day row’s, their day cards gone (on its day card alone, once each, until DAYS-03)', async () => {
+test('P5 ITIN-01 (2026-12-20): a row’s notes and what are drawn nowhere in the page — a day’s item carries its WHY alone. MYWORDS-01 (2026-12-08) until then: a row’s notes and what are drawn once each, on its day — a day row’s and the stay’s; the flight’s, landing on no day of the stop, nowhere. DAYS-03 (2026-12-07) until then: a cost row’s nowhere in the page, nor a day row’s, their day cards gone (on its day card alone, once each, until DAYS-03)', async () => {
   // SUMMARY-02 (2026-12-06): re-pointed — a day row's what was drawn twice, on its day card and in The focus, until then
   const page = pageOf(await SAID, BOTH);
-  assert.deepEqual(COST_SAID.map((said) => count(page, said)), [0, 0, 1, 1], 'the stay’s, once each; the flight’s, nowhere'); // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `…: nowhere in the page`) until then
-  for (const said of ['sketched the  pier', 'mapped the cove', 'cold but clear', 'try again on Friday']) assert.equal(count(page, said), 1, `${said}: drawn once, on its day`); // MYWORDS-01 (2026-12-08): 0 — `drawn nowhere` — until then // DAYS-03 (2026-12-07): 1 — `drawn once, on its day card` — until then
+  assert.deepEqual(COST_SAID.map((said) => count(page, said)), [0, 0, 0, 0], 'the stay’s and the flight’s, nowhere'); // ITIN-01 (2026-12-20): [0, 0, 1, 1], 'the stay’s, once each; the flight’s, nowhere', until then // MYWORDS-01 (2026-12-08): for (const said of COST_SAID) assert.ok(!page.includes(said.split(' ')[0]), `…: nowhere in the page`) until then
+  for (const said of ['sketched the  pier', 'mapped the cove', 'cold but clear', 'try again on Friday']) assert.equal(count(page, said), 0, `${said}: drawn nowhere`); // ITIN-01 (2026-12-20): 1 — `drawn once, on its day` — until then // MYWORDS-01 (2026-12-08): 0 — `drawn nowhere` — until then // DAYS-03 (2026-12-07): 1 — `drawn once, on its day card` — until then
 });
 
 // ── C · THE LOOK AND THE WORDS ────────────────────────────────────────────────────────────────────────────────────────────────────
