@@ -417,7 +417,7 @@ test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (20
     stars: 'stars', amount: 'budget', coversFrom: 'coversFrom', coversTo: 'coversTo', /* SHEET-03 (2026-11-29) */ actual: 'actual', notes: 'notes', what: 'what', /* RECWHAT-01 (2026-12-05) */ // SHEET-02 (2026-11-29): logged → loggedMinutes stood here
   } as const satisfies Record<ExpenseField, LedgerColumn>;
   for (const field of EXPENSE_FIELDS) assert.equal(EXPENSE_FIELD_WORDS[field], headWordOf(COLUMN_OF[field]), field);
-  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES', 'WHAT']); /* RECWHAT-01 (2026-12-05): WHAT after NOTES — its own column's head word · VIA-01 (2026-11-30): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME */ // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — thirty-three
+  assert.deepEqual(EXPENSE_FIELDS.map((f) => EXPENSE_FIELD_WORDS[f]), /* SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY after LOCATION */ ['Start Date', 'Start Time', 'End Date', 'End Time', 'City', 'State / Province', 'Country', 'Location Context', 'Recurrence', 'Frequency', 'Category', 'Entity', 'Subcategory', 'Item / Service', 'Vendor', 'Vendor Instagram', 'Booking Platform', 'Platform Instagram', 'Purpose', 'Rating', 'Budgeted Cost', 'Coverage Start', 'Coverage End', 'Actual Cost', 'Reflection', 'Description']); /* RECWHAT-01 (2026-12-05): WHAT after NOTES — its own column's head word · VIA-01 (2026-11-30): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY after END TIME */ // SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): each its column's head word as it reads now — DATE, START, END and LOGGED MIN until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — thirty-three · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const at = EXPENSE_FIELDS.map((f) => LEDGER_COLUMNS.indexOf(COLUMN_OF[f]));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the boxes run left to right as the sheet’s columns do');
   const words = code(SHEET_RULES).match(/^export const EXPENSE_FIELD_WORDS: Readonly<Record<ExpenseField, string>> = \{[^\n]*\};/m)?.[0] ?? assert.fail('EXPENSE_FIELD_WORDS on its one line');
@@ -429,8 +429,8 @@ test('T16 EXPENSE_FIELDS are fourteen boxes in the sheet’s order (SHEET-02 (20
 // ── T17 · END (ruling 3.2) ───────────────────────────────────────────────────
 
 test('T17 END, read after ITEMS: blank is none; typed with no START, refused — a charge has no clock; not HH:MM, timeTypedWords; at START, refused; else the minutes START to END, across midnight, by minutesFromTo — the one arithmetic', () => {
-  assert.equal(END_NEEDS_START_WORDS, 'END TIME needs a START TIME — with no START TIME this is a charge on its date, and a charge has no clock'); // SHEET-02 (2026-11-29): the boxes read by their head words — 'END needs a START — with no START …' until then
-  assert.equal(END_AT_START_WORDS, 'END TIME is START TIME — give the stop a length, or leave END TIME blank'); // SHEET-02 (2026-11-29): the boxes read by their head words — 'END is START — … leave END blank' until then
+  assert.equal(END_NEEDS_START_WORDS, 'End Time needs a Start Time — with no Start Time this is a charge on its date, and a charge has no clock'); // SHEET-02 (2026-11-29): the boxes read by their head words — 'END needs a START — with no START …' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(END_AT_START_WORDS, 'End Time is Start Time — give the stop a length, or leave End Time blank'); // SHEET-02 (2026-11-29): the boxes read by their head words — 'END is START — … leave END blank' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(valueOf({}).minutes, null);
   assert.equal(valueOf({ end: '   ' }).minutes, null, 'spaces are blank');
   assert.deepEqual(refusedOn({ time: '', end: '10:00' }), ['end', END_NEEDS_START_WORDS]);
@@ -448,7 +448,7 @@ test('T17 END, read after ITEMS: blank is none; typed with no START, refused —
 // ── T18 · INSTAGRAM TAG (ruling 3.2) ─────────────────────────────────────────
 
 test('T18 INSTAGRAM TAG, read after END: blank is none; typed with no VENDOR, refused — the tag is the vendor’s; else planVendor.ts readInstagramTag, its words — for a vendor of the book and for a new name alike', () => {
-  assert.equal(TAG_NEEDS_VENDOR_WORDS, "an INSTAGRAM TAG is the vendor's — pick a VENDOR or name a new one");
+  assert.equal(TAG_NEEDS_VENDOR_WORDS, "a Vendor Instagram is the vendor's — pick a Vendor or name a new one"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then; 'a', as the new name is said, where 'an' stood
   assert.equal(valueOf({ vendorName: 'Cove Kayaks' }).tag, null);
   assert.deepEqual(refusedOn({ tag: '@cove.kayaks' }), ['tag', TAG_NEEDS_VENDOR_WORDS]);
   for (const vendor of [{ vendorId: 'vendor-cove' }, { vendorName: 'Cove Kayaks' }]) {
@@ -470,9 +470,9 @@ test('T19 NOTES, read after INSTAGRAM TAG: trimmed, its spaces one; for a charge
   assert.equal(valueOf({}).notes, null);
   assert.equal(valueOf({ notes: '  calm   water\tall day ' }).notes, 'calm water all day');
   assert.deepEqual(refusedOn({ time: '', notes: 'calm water' }), ['notes', chargeFieldWords('notes')]);
-  assert.equal(chargeFieldWords('notes'), "NOTES is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then
+  assert.equal(chargeFieldWords('notes'), "Reflection is the record's, and with no Start Time this is a charge on its date — it takes no record; give it a Start Time, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(refusedOn({ day: WED, notes: 'calm water' }), ['notes', aheadFieldWords('notes')]);
-  assert.equal(aheadFieldWords('notes'), "NOTES is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come");
+  assert.equal(aheadFieldWords('notes'), "Reflection is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(refusedOn({ notes: 'calm\u0007water' }), ['notes', NOTES_CONTROL_WORDS]);
   assert.deepEqual(refusedOn({ notes: 'w'.repeat(NOTES_MAX + 1) }), ['notes', NOTES_LONG_WORDS]);
   assert.deepEqual(refusedOn({ notes: `\u0007${'w'.repeat(NOTES_MAX + 1)}` }), ['notes', NOTES_CONTROL_WORDS], 'controls before length');
@@ -519,7 +519,7 @@ test('T21 the new boxes are read after ITEMS in the ruled order — END, INSTAGR
 
 test('T22 (re-pointed by ROWPLACE-01 (2026-11-30) — seven: the trip’s step, first, is gone) the writes are eight steps — the trip first, END’s minutes after the line, the tag after the vendor; a tag that stands is said in its own words — the same handle, or the one the vendor carries; every step after a failure, not tried', () => {
   assert.deepEqual(EXPENSE_STEPS, ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record']); // VIA-01 (2026-11-30): nine — the booked via added after the vendor, its tag after the vendor’s · ROWPLACE-01 (2026-11-30): 'trip' first until then
-  assert.deepEqual([STEP_WORDS.minutes, STEP_WORDS.tag], ["the stop's END TIME", "the vendor's Instagram tag"]); assert.equal('trip' in STEP_WORDS, false); // ROWPLACE-01 (2026-11-30): STEP_WORDS.trip, 'the trip — the place of every row on its days', first until then // SHEET-02 (2026-11-29): END read by its head word — "the stop's END" until then
+  assert.deepEqual([STEP_WORDS.minutes, STEP_WORDS.tag], ["the stop's End Time", "the vendor's Instagram tag"]); assert.equal('trip' in STEP_WORDS, false); // ROWPLACE-01 (2026-11-30): STEP_WORDS.trip, 'the trip — the place of every row on its days', first until then // SHEET-02 (2026-11-29): END read by its head word — "the stop's END" until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(TAG_STANDS_WORDS('cove.paddles'), 'not written — the vendor already carries @cove.paddles');
   assert.equal(TAG_SAME_WORDS('cove.kayaks'), "@cove.kayaks — already the vendor's");
   assert.equal(outcomeWords({ step: 'tag', state: 'stands', words: TAG_SAME_WORDS('cove.kayaks') }), "the vendor's Instagram tag — @cove.kayaks — already the vendor's");
@@ -570,7 +570,7 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   assert.equal(countOf(row, /<td\b/g), LEDGER_COLUMNS.length);
   // A box under every column he types — the rule's own, CITY · REGION · COUNTRY among them (ROWPLACE-01, 2026-11-30: the trip's three until then) — each labelled by its word.
   assert.deepEqual([...row.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]),
-    /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', ledgerRule.FREQUENCY_FIELD_WORDS.kind, 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY', 'STARS', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'ACTUAL', 'NOTES', 'WHAT']); // VIA-01 (2026-11-30): BOOKED VIA's and its tag's boxes after INSTAGRAM TAG's · SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — thirty-three // RECWHAT-01 (2026-12-05): WHAT after NOTES
+    /* SHEET-02 (2026-11-29) (PART 3): RECURRING's and FREQUENCY's boxes after LOCATION's */ ['Start Date', 'Start Time', 'End Date', 'End Time', 'City', 'State / Province', 'Country', 'Location Context', 'Recurrence', 'Frequency', ledgerRule.FREQUENCY_FIELD_WORDS.kind, 'Category', 'Entity', 'Subcategory', 'Item / Service', 'Vendor', 'Vendor Instagram', 'Booking Platform', 'Platform Instagram', 'Purpose', 'Rating', 'Budgeted Cost', 'Coverage Start', 'Coverage End', 'Actual Cost', 'Reflection', 'Description']); // VIA-01 (2026-11-30): BOOKED VIA's and its tag's boxes after INSTAGRAM TAG's · SHEET-03 (2026-11-29) (PART 1): COVERS FROM's and COVERS TO's boxes after BUDGET's · SHEET-02 (2026-11-29) (PART 2): END DATE's box after START TIME's · SHEET-02 (2026-11-29): the head words as they read now; LOGGED MIN's box gone — DATE, START and END until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — thirty-three // RECWHAT-01 (2026-12-05): WHAT after NOTES · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const words = new Set<string>([...Object.values(EXPENSE_FIELD_WORDS), ...Object.values(ROW_TRIP_FIELD_WORDS), ...Object.values(ledgerRule.FREQUENCY_FIELD_WORDS)]); // SHEET-02 (2026-11-29) (PART 3): and FREQUENCY's own fields — its box a group (FREQUENCY) of them, "how often" first
   for (const m of row.matchAll(/aria-label="([^"]+)"/g)) assert.ok(words.has(m[1]), `${m[1]} is a box’s word`);
   assert.deepEqual([...row.matchAll(/data-ledger-expense-box="(\w+)"/g)].map((m) => m[1]).sort(), [...EXPENSE_FIELDS].sort()); // ROWPLACE-01 (2026-11-30): the three are EXPENSE_FIELDS' own — `[...EXPENSE_FIELDS, 'city', 'region', 'country']` until then
@@ -589,11 +589,11 @@ test('T25 the blank row, drawn: one cell under every column, in LEDGER_COLUMNS�
   assert.deepEqual(options(cellIn(row, 'book')), [['P', 'Personal'], ['B1', 'Business — Cove Studio'], ['B2', 'Business — Ridge Works'], ['L', 'Pine Holdings']]);
   assert.match(cellIn(drawRow([]), 'book'), new RegExp(`data-ledger-expense-no-book="true">${rx(NO_BOOK_WORDS)}</span>$`));
   // CATEGORY: the book's chart, in a group that carries the box's word. VENDOR: ONE typed box over the book's vendors.
-  assert.match(cellIn(row, 'accountName'), /<div role="group" aria-label="CATEGORY" data-ledger-expense-box="coa"><select /);
+  assert.match(cellIn(row, 'accountName'), /<div role="group" aria-label="Category" data-ledger-expense-box="coa"><select /); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const vendor = cellIn(row, 'vendor');
   assert.equal(countOf(vendor, /<input\b/g), 1);
   assert.doesNotMatch(vendor, /<select\b/);
-  assert.match(vendor, /<input type="text" list="ledger-expense-vendors" aria-label="VENDOR"[^>]*\/><datalist id="ledger-expense-vendors" data-ledger-expense-vendors="true"><\/datalist>$/);
+  assert.match(vendor, /<input type="text" list="ledger-expense-vendors" aria-label="Vendor"[^>]*\/><datalist id="ledger-expense-vendors" data-ledger-expense-vendors="true"><\/datalist>$/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The row beneath: one cell across the twenty-six (SHEET-02 (2026-11-29)) — save (waiting for the zone, read on mount) and cancel; nothing read yet, nothing said.
   assert.equal(countOf(beneath, /<td\b/g), 1);
   assert.match(beneath, new RegExp(`<td colSpan="${LEDGER_COLUMNS.length}" `));

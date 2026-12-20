@@ -102,7 +102,7 @@ test('P1-I1 the migration: the column (VARCHAR(280), nullable) and its never-bla
     'PERFORM 1 FROM "operations_routine_steps" WHERE "id" = NEW."step_id" FOR NO KEY UPDATE;',
     'SELECT "items" INTO line_items FROM "operations_routine_steps" WHERE "id" = NEW."step_id";',
     'IF line_items IS NOT NULL THEN',
-    `RAISE EXCEPTION '${LINE_ITEMS_TAG}: ${ITEMS_ON_LINE_WORDS}' USING ERRCODE = 'check_violation';`,
+    `RAISE EXCEPTION '${LINE_ITEMS_TAG}: this plan keeps its ITEMS on its line, for every day — they are changed there' USING ERRCODE = 'check_violation';`, // SHEETWORDS-01 (2026-12-21): re-pointed — the applied migration's text as written (it is never edited); ITEMS_ON_LINE_WORDS says the column's new name now, and the app reads the trigger by its tag alone
     'RETURN NEW;',
   ], 'the vendor-row trigger');
   assert.ok(code('prisma/migrations/20260929190000_vendor_01_planned_item_vendors/migration.sql').includes('PERFORM 1 FROM "operations_routine_steps" WHERE "id" = NEW."step_id" FOR NO KEY UPDATE;'), 'the grain trigger’s own lock, the pattern');
@@ -112,7 +112,7 @@ test('P1-I1 the migration: the column (VARCHAR(280), nullable) and its never-bla
     'IF NEW."items" IS NOT NULL THEN',
     'SELECT count(*) INTO held FROM "planned_item_vendors" v WHERE v."step_id" = NEW."id" AND v."items" IS NOT NULL;',
     'IF held > 0 THEN',
-    `RAISE EXCEPTION '${LINE_ITEMS_TAG}: ${ITEMS_HELD_BY_DAYS_WORDS(7).replace(/^7 /, '% ')}', held USING ERRCODE = 'check_violation';`,
+    `RAISE EXCEPTION '${LINE_ITEMS_TAG}: % day(s) of this plan keep their own ITEMS with their vendor — clear them there first', held USING ERRCODE = 'check_violation';`, // SHEETWORDS-01 (2026-12-21): re-pointed — the applied migration's text as written (it is never edited); ITEMS_HELD_BY_DAYS_WORDS says the column's new name now, and the app reads the trigger by its tag and count alone
     'RETURN NEW;',
   ], 'the line trigger');
   assert.doesNotMatch(two, /FOR (NO KEY )?UPDATE/, 'no lock of its own — its UPDATE holds the line’s row');
@@ -195,7 +195,7 @@ test('P1-I4 the line PATCH reads items by the planned-items rule — a text sets
   // The rule it reads: a text sets, null or '' clears.
   assert.deepEqual([readPlannedItems('Supper'), readPlannedItems(null), readPlannedItems('')], [{ ok: true, items: 'Supper' }, { ok: true, items: null }, { ok: true, items: null }]);
   // The words, typed whole; the trigger's count read where the tag is — its message or its meta; the vendor-row trigger says none.
-  assert.equal(ITEMS_HELD_BY_DAYS_WORDS(3), '3 day(s) of this plan keep their own ITEMS with their vendor — clear them there first');
+  assert.equal(ITEMS_HELD_BY_DAYS_WORDS(3), '3 day(s) of this plan keep their own Item / Service with their vendor — clear them there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(lineItemsHeldOf(dbError(`${LINE_ITEMS_TAG}: ${ITEMS_HELD_BY_DAYS_WORDS(3)}`, 'message')), 3);
   assert.equal(lineItemsHeldOf(dbError(`${LINE_ITEMS_TAG}: ${ITEMS_HELD_BY_DAYS_WORDS(12)}`, 'meta')), 12);
   assert.equal(lineItemsHeldOf(dbError(`${LINE_ITEMS_TAG}: ${ITEMS_ON_LINE_WORDS}`, 'message')), null, 'the vendor-row trigger’s refusal says no count');
@@ -213,7 +213,7 @@ test('P1-I5 the plan-vendors POST: items (a text) for a line that keeps its own 
   assert.deepEqual(lineItemsAllow('A late supper', 'Supper'), { ok: false, status: 409, error: 'line-items', message: ITEMS_ON_LINE_WORDS });
   for (const said of [undefined, null]) assert.deepEqual(lineItemsAllow(said, 'Supper'), { ok: true }, `${String(said)}: nothing said of items, or cleared — the vendor written as today`);
   for (const said of ['Supper', undefined, null]) assert.deepEqual(lineItemsAllow(said, null), { ok: true }, 'a line with no ITEMS of its own: as today');
-  assert.equal(ITEMS_ON_LINE_WORDS, 'this plan keeps its ITEMS on its line, for every day — they are changed there');
+  assert.equal(ITEMS_ON_LINE_WORDS, 'this plan keeps its Item / Service on its line, for every day — they are changed there'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The route: the line's read selects its items; the refusal before the books are read and before any write.
   const src = code(PV_ROUTE);
   const post = handlerOf(src, 'POST');
@@ -389,7 +389,7 @@ test('P2-I1 the read: the answer’s roles read selects each active line’s id 
   assert.deepEqual(answer.sheet.map((r) => (r.id === null ? [r.day, r.plannedItems, r.itemsAt] : null)), [[MON, 'Supper', 'line'], [TUE, 'Supper', 'line'], [WED, 'Supper', 'line']], 'the line’s, every day');
   assert.deepEqual(JSON.parse(JSON.stringify(answer.sheet)), answer.sheet, 'wire-shaped');
   // A line handed without its ITEMS: thrown by name.
-  await assert.rejects(answerWith(routineRow([{ ...line, items: undefined }])), /^Error: ledger: line line:supper-line:\S+ is of line supper-line, whose own ITEMS were not read$/);
+  await assert.rejects(answerWith(routineRow([{ ...line, items: undefined }])), /^Error: ledger: line line:supper-line:\S+ is of line supper-line, whose own Item \/ Service were not read$/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── PART 2 · I2 THE ROW ──────────────────────────────────────────────────────
@@ -409,10 +409,10 @@ test('P2-I2 the row: a line’s own ITEMS print on every day of its plan, kept o
   assert.deepEqual(itemsIn(sheetOf(supperPlan(), null)).map((r) => [r[1], r[2]]), four([null, null]));
   // Both: the database holds them never both — thrown by name, neither chosen; on the every-day row or a day's own.
   for (const v of [gull(null, 'Grilled fish'), gull(supperAt(TUE), 'Grilled fish')]) {
-    assert.match(thrown(() => sheetOf(supperPlan(), 'Supper', [v])), /^ledger: line line:supper-line:\S+ keeps its own ITEMS and its vendor row holds ITEMS too — the database holds them never both \(20261201120000_items_01_line_items\); neither is chosen$/);
+    assert.match(thrown(() => sheetOf(supperPlan(), 'Supper', [v])), /^ledger: line line:supper-line:\S+ keeps its own Item \/ Service and its vendor row holds Item \/ Service too — the database holds them never both \(20261201120000_items_01_line_items\); neither is chosen$/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   }
   // A line the read does not hold: thrown by name.
-  assert.match(thrown(() => sheetOf(supperPlan(), 'Supper', [], AHEAD, { lineItems: new Map() })), /^ledger: line line:supper-line:\S+ is of line supper-line, whose own ITEMS were not read$/);
+  assert.match(thrown(() => sheetOf(supperPlan(), 'Supper', [], AHEAD, { lineItems: new Map() })), /^ledger: line line:supper-line:\S+ is of line supper-line, whose own Item \/ Service were not read$/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // A plan with no line of its own keeps no line ITEMS: its vendor row's, as before.
   const bare = supperPlan({ steps: [], budgetAmount: 12, coaCode: '6150' });
   assert.deepEqual(itemsIn(sheetOf(bare, null, [gull(null, 'Grilled fish', null)])).map((r) => [r[1], r[2]]), four(['Grilled fish', 'vendor']));
@@ -450,7 +450,7 @@ test('P2-I3 the cell on a day of a repeating plan: ITEMS kept nowhere, on a plan
   assert.deepEqual(dayCellAsk(tue.row, tue.plan, 'description', tooLong), { ok: false, words: refusalOf(readPlannedItems(tooLong)).message });
   assert.deepEqual(dayCellAsk(tue.row, tue.plan, 'description', 'Supper\u0007'), { ok: false, words: 'control characters are not planned items' });
   // Handed to the plan cell's write unasked — the frame's error, thrown by name; nothing is written.
-  assert.equal(thrown(() => planCellWrite(tue.row, tue.plan, 'description', 'Supper')), 'ledger: ITEMS on a day of the plan "Harbor Diner" are the plan\'s line\'s — they ask which days first (dayCellAsk); no such cell saves');
+  assert.equal(thrown(() => planCellWrite(tue.row, tue.plan, 'description', 'Supper')), 'ledger: Item / Service on a day of the plan "Harbor Diner" are the plan\'s line\'s — they ask which days first (dayCellAsk); no such cell saves'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // A line that keeps them: printed every day, the cell the same — and with a vendor row holding none beside it.
   for (const s of [sheetOf(supperPlan(), 'Supper'), sheetOf(supperPlan(), 'Supper', [gull(null, null)]), sheetOf(supperPlan(), null, [gull(null, null)])]) {
     const r = rowOn(s, WED);
@@ -464,7 +464,7 @@ test('P2-I3 the cell on a day of a repeating plan: ITEMS kept nowhere, on a plan
   const everyDay = sheetOf(supperPlan(), null, [gull(null, 'Grilled fish')]);
   const e = rowOn(everyDay, TUE);
   assert.deepEqual([itemsOnLine(e.row, e.plan), opens(everyDay, e), dayCellAsk(e.row, e.plan, 'description', 'Supper')], [false, REPEATING_ROW_WORDS('Harbor Diner'), null]);
-  assert.equal(thrown(() => planCellWrite(e.row, e.plan, 'description', 'Supper')), 'ledger: ITEMS on a day of the plan "Harbor Diner" would write its every-day vendor row — no such cell saves');
+  assert.equal(thrown(() => planCellWrite(e.row, e.plan, 'description', 'Supper')), 'ledger: Item / Service on a day of the plan "Harbor Diner" would write its every-day vendor row — no such cell saves'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // ITEMS that sit with a day's own vendor row: as before — that day's vendor row, at its instant.
   const ownDay = sheetOf(supperPlan(), null, [gull(supperAt(TUE), 'Grilled fish')]);
   const o = rowOn(ownDay, TUE);

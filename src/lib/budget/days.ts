@@ -90,7 +90,7 @@ import { ValidationError } from '@/lib/errors/ValidationError';
 import { recordKey } from '@/lib/operations/stopRecord';
 import { plannedMinutesOf, supersessionOf, type OccurrenceWindow, type Supersession, type TravelBlock } from '@/lib/operations/supersession';
 // SUPERSEDE-01c (ruling A): what is a stop — the card's one rule (pure — no imports).
-import { isStop, type StopRole } from '@/lib/operations/stopRole';
+import { isStop, type StopRole } from '@/lib/operations/stopRole'; import { headWordOf } from '@/lib/operations/ledgerColumns'; // SHEETWORDS-01 (2026-12-21): a column's name, from the leaf that imports nothing — on this line, so the file keeps its length
 
 // ── NOT PLACED ──────────────────────────────────────────────────────────────
 
@@ -519,7 +519,7 @@ export function buildBookingBudgetLines(routines: readonly RoutinePlanInput[], r
       const day = instantToZoned(instant, routine.timezone).date;
       return day === startDate && (routine.endDate === null || day <= routine.endDate);
     });
-    if (kept.length > 1) throw new BudgetDaysError('bad-booking', `routine ${routine.id}, a one-off, happens ${kept.length} times on its START DATE ${startDate}`);
+    if (kept.length > 1) throw new BudgetDaysError('bad-booking', `routine ${routine.id}, a one-off, happens ${kept.length} times on its ${headWordOf('date')} ${startDate}`);
     if (kept.length === 0) continue;
     const instant = kept[0];
 

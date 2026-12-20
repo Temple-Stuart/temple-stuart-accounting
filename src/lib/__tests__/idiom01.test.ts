@@ -120,7 +120,7 @@ test('T2 LEDGER_TABLE: the twenty-five columns (COALEVELS-01; twenty-three since
   }
   assert.deepEqual(LEDGER_TABLE.filter((c) => c.kind === 'money').map((c) => c.key), ['budget', 'dailyCost', 'actual', 'variance', 'match']); // SHEET-03 (2026-11-29): DAILY COST, a money column after BUDGET
   assert.deepEqual(LEDGER_TABLE.filter((c) => c.kind === 'text').map((c) => c.key), ['description', 'why', 'invite', 'notes', 'what']); // TIMESHEET-04b (2026-11-27): NOTES is a TEXT column beside DESCRIPTION — ['description'] until then · PLANWHY-01 (2026-12-04): WHY is a TEXT column between them — ['description', 'notes'] until then // RECWHAT-01 (2026-12-05): WHAT is a TEXT column after NOTES — three until then // HOST-03 (2026-12-18): INVITE is a TEXT column after WHY — four until then
-  assert.equal(ledgerColumnOf('city').label, 'CITY');
+  assert.equal(ledgerColumnOf('city').label, 'City'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.throws(() => columnOf(SPEC, 'stars' as 'city'), /no column "stars" among \[city cents note\]/);
   // The spec is built after the words and the CSV fields it reads, and it is the one list every ledger rule calls the idiom with.
   const rules = code(RULES);

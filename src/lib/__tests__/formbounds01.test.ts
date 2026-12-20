@@ -215,15 +215,15 @@ test('T4 a stop ahead with nothing typed is taken — planned: ahead true, actua
   assert.deepEqual(expense({ amount: '0', note: 'thick' }, DAY_BEFORE), { ok: false, field: 'amount', message: 'an expense has an amount above 0' }); assert.deepEqual(expense({ amount: '', note: 'thick' }, DAY_BEFORE), { ok: false, field: 'note', message: ITEMS_PLANNED_NO_VENDOR_WORDS }); /* SHEET-04 (2026-11-30): planned items with no VENDOR — aheadFieldWords('note') until then */ // PASTE-03 (2026-11-28): a blank AMOUNT is no refusal — a stop with no budget — so the box of the record is the first bad one; a typed 0 is still the AMOUNT's own refusal, read before the record's boxes. A blank AMOUNT was refused here as required until then
   assert.deepEqual(expense({ vendorId: 'v1', vendorName: 'Oat House', stars: '4' }, DAY_BEFORE), { ok: false, field: 'vendor', message: VENDOR_BOTH_WORDS });
   // The words, as they read.
-  assert.equal(aheadFieldWords('actual'), "ACTUAL is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come");
-  assert.equal(aheadFieldWords('stars'), "STARS is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come");
-  assert.equal(aheadFieldWords('note'), "ITEMS is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come"); // COALEVELS-01 (2026-11-27): the form says the sheet's word for the note's box — "DESCRIPTION is the record's…" until then
+  assert.equal(aheadFieldWords('actual'), "Actual Cost is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(aheadFieldWords('stars'), "Rating is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(aheadFieldWords('note'), "Item / Service is the record's, and this stop is still ahead — leave it blank, and record it on its row once its time has come"); // COALEVELS-01 (2026-11-27): the form says the sheet's word for the note's box — "DESCRIPTION is the record's…" until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── T5 · THE TWO BOUNDS, IN BOTH FORMS (rulings B.3 and B.5) ─────────────────
 
 test('T5 both forms: ACTUAL 21474836.47 is taken — the column’s whole range — and 21474836.48 is refused by ACTUAL_RANGE_WORDS; an amount that is none, and a negative one, keep their own words', () => {
-  assert.equal(ACTUAL_RANGE_WORDS, 'ACTUAL is at most $21,474,836.47');
+  assert.equal(ACTUAL_RANGE_WORDS, 'Actual Cost is at most $21,474,836.47'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(CENTS_MAX, 2_147_483_647);
   // "+ expense", a stop whose time has come.
   assert.equal(expenseValue({ actual: '21474836.47' }, AFTER).actualCents, CENTS_MAX);
@@ -247,8 +247,8 @@ test('T5 both forms: ACTUAL 21474836.47 is taken — the column’s whole range 
 });
 
 test('T5 both forms: a control in ITEMS (COALEVELS-01, 2026-11-27 — DESCRIPTION until then) is refused by NOTE_CONTROL_WORDS, before its length; a tab and a line break are read as a space and taken; "+ expense" refuses 281 characters by NOTE_LONG_WORDS', () => {
-  assert.equal(NOTE_CONTROL_WORDS, 'ITEMS holds a control character — type it again without it'); // COALEVELS-01 (2026-11-27): the sheet's word — 'DESCRIPTION holds a control character…' until then
-  assert.equal(NOTE_LONG_WORDS, 'ITEMS is at most 280 characters'); // COALEVELS-01 (2026-11-27): 'DESCRIPTION is at most 280 characters' until then
+  assert.equal(NOTE_CONTROL_WORDS, 'Item / Service holds a control character — type it again without it'); // COALEVELS-01 (2026-11-27): the sheet's word — 'DESCRIPTION holds a control character…' until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(NOTE_LONG_WORDS, 'Item / Service is at most 280 characters'); // COALEVELS-01 (2026-11-27): 'DESCRIPTION is at most 280 characters' until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   for (const [c, name] of CONTROLS) {
     assert.deepEqual(expense({ note: `so${c}up` }, AFTER), { ok: false, field: 'note', message: NOTE_CONTROL_WORDS }, `+ expense: ${name}`);
     assert.deepEqual(record({ note: `so${c}up` }, AFTER), { ok: false, field: 'note', message: NOTE_CONTROL_WORDS }, `the record form: ${name}`);

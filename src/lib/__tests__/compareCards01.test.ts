@@ -173,17 +173,17 @@ test('C1 THE ROWS: Personal only; a card takes its place’s rows and the Fixed 
     const card = cardOf(readOf(one), place);
     assert.ok(!namesOf(compareRowsOf(one, place)).includes('nowhere'), `the unlocated row is not a row of ${place}`);
     assert.equal(card.budgetCents, place === 'homebase' ? 16000 : 21000, 'its 800 is in neither total');
-    assert.deepEqual([card.unlocatedRows, card.unlocated], [1, '1 row in these dates has no LOCATION — it is on neither card']);
+    assert.deepEqual([card.unlocatedRows, card.unlocated], [1, '1 row in these dates has no Location Context — it is on neither card']); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   }
   // MANY: three, a recorded one among them — and a Business row with no LOCATION is not counted.
   const many: LedgerSheetRow[] = [...one, plan('nowhere-2', { location: null, coa: TOKENS, cents: 100 }), record('nowhere-3', { location: null, coa: WAX, actualCents: 250 }), plan('stall-nowhere', { book: BOOK_WORDS.sole_prop, location: null, coa: STALL, cents: 60 })];
   assert.deepEqual(namesOf(unlocatedRowsOf(many)), ['nowhere', 'nowhere-2', 'nowhere-3']);
   for (const place of COMPARE_PLACES) {
     const card = cardOf(readOf(many), place);
-    assert.deepEqual([card.unlocatedRows, card.unlocated], [3, '3 rows in these dates have no LOCATION — they are on neither card']);
+    assert.deepEqual([card.unlocatedRows, card.unlocated], [3, '3 rows in these dates have no Location Context — they are on neither card']); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
     assert.deepEqual([card.budgetCents, card.actualCents], [place === 'homebase' ? 16000 : 21000, null], 'their 900 and their 250 are on neither card');
   }
-  assert.deepEqual([unlocatedWords(1), unlocatedWords(2), unlocatedWords(40)], ['1 row in these dates has no LOCATION — it is on neither card', '2 rows in these dates have no LOCATION — they are on neither card', '40 rows in these dates have no LOCATION — they are on neither card']);
+  assert.deepEqual([unlocatedWords(1), unlocatedWords(2), unlocatedWords(40)], ['1 row in these dates has no Location Context — it is on neither card', '2 rows in these dates have no Location Context — they are on neither card', '40 rows in these dates have no Location Context — they are on neither card']); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
 });
 
 // ── C2 · GROUPS AND LINES ────────────────────────────────────────────────────
@@ -528,7 +528,7 @@ test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s wor
     groupBlock('Homebase', false, [lineRow(BLANK, null, BLANK, '$2.00'), lineRow('Whistle wax', 'meals', '$6.00', BLANK), lineRow('Kite string', null, '$0.00', BLANK)]),
     wholeRow('$56.00', '$13.50'),
   ].join('');
-  const unlocated = '<p class="mt-4 text-xs leading-relaxed text-text-muted" data-compare-unlocated="true">2 rows in these dates have no LOCATION — they are on neither card</p>';
+  const unlocated = '<p class="mt-4 text-xs leading-relaxed text-text-muted" data-compare-unlocated="true">2 rows in these dates have no Location Context — they are on neither card</p>'; // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   assert.ok(home.includes(`${bar}${ledger}${NO_INCOME_LINE}${unlocated}</div>`), 'the bar, the heads, Fixed then Homebase with their lines and dots, Total cost and Net so far, then the no-income line and the unlocated line — and no stay line, for it holds no stay'); // INCOME-01 (2026-12-18): the second totals row and the no-income line are new
   assert.ok(!home.includes('data-compare-stay'));
   inOrder(home, ['ts-post-card__label">Personal · Homebase<', 'class="ts-post-rate"', 'class="ts-post-rate__note"', 'ts-post-bar--split', 'ts-live-ledger__row--head', '>Fixed<', '>Homebase<', 'ts-live-ledger__row--whole', 'data-compare-no-income', 'data-compare-unlocated'], 'the Homebase card'); // INCOME-01 (2026-12-18): the no-income line stands between the totals and the unlocated line
@@ -578,7 +578,7 @@ test('C6 DRAWN — the compare cards: CompareCardsView draws the section’s wor
   assert.doesNotMatch(host, /<input|onChange|onDate|OnDate/, 'DATES-01 (2026-12-20): no date box and no handler — the bar holds them (a changed box was handed to the caller with its card and its side until then)');
   assert.equal(count(view, '<MonthCardBody'), 1, 'the month cards’ own card');
   assert.match(host, /import \{ MonthCardBody \} from '@\/components\/home\/HomeMonthCards';/);
-  assert.doesNotMatch(host, /Total cost|Net so far|No income in|Income comes|Whole period|a month|Nothing in these dates|No budget|nothing spent|From is after To|is not a day|no LOCATION|A stay counts|Pick the dates|Both cards read|Homebase|Travel|Personal/, 'every word is the leaf’s'); // DATES-01 (2026-12-20): and the new first sentence of the intro
+  assert.doesNotMatch(host, /Total cost|Net so far|No income in|Income comes|Whole period|a month|Nothing in these dates|No budget|nothing spent|From is after To|is not a day|no Location Context|A stay counts|Pick the dates|Both cards read|Homebase|Travel|Personal/, 'every word is the leaf’s'); // DATES-01 (2026-12-20): and the new first sentence of the intro // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   assert.doesNotMatch(code('src/app/globals.css'), /data-compare|compare-card|home-compare/, 'globals.css holds no rule of the compare cards’ — Tailwind utilities alone');
 });
 

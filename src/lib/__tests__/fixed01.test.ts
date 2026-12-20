@@ -195,7 +195,7 @@ const optionsOf = (html: string): [string, string, boolean][] =>
 test('F4 "+ expense" and a saved row’s LOCATION cell draw one box: none, Travel, Homebase and Fixed — the rule’s own list; Fixed typed or picked passes "+ expense" and its one-off says fixed; a saved Fixed row’s cell opens on Fixed; on a one-off’s row the cell writes fixed', () => {
   assert.deepEqual(optionsOf(drawLocation('')), [['', NO_LOCATION_WORDS, true], ['travel', 'Travel', false], ['homebase', 'Homebase', false], ['fixed', 'Fixed', false]]);
   assert.equal(NO_LOCATION_WORDS, BLANK);
-  assert.match(drawLocation(''), /^<select aria-label="LOCATION"[^>]*data-ledger-expense-box="location">/);
+  assert.match(drawLocation(''), /^<select aria-label="Location Context"[^>]*data-ledger-expense-box="location">/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // "+ expense": Fixed by its word, typed, or by its key, as the box hands it.
   const draft: ExpenseDraft = { ...EMPTY_EXPENSE, day: D1, time: '13:15', name: 'Lantern Club Dues', amount: '3.00', coa: '6900', book: 'P' };
   for (const typed of ['Fixed', 'fixed', ' FIXED ']) {

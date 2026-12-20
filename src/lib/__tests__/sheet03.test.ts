@@ -119,22 +119,22 @@ const read = (over: Partial<typeof DRAFT>) => expenseInput({ ...DRAFT, ...over }
 test('P1-T1 thirty columns: COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET — three VALUE columns and a MONEY one, each with its filter; COVERS FROM and COVERS TO typed plan cells, DAYS and DAILY COST worked out in their own words', () => {
   assert.equal(LEDGER_COLUMNS.length, 38); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   assert.deepEqual(LEDGER_COLUMNS.slice(LEDGER_COLUMNS.indexOf('budget'), LEDGER_COLUMNS.indexOf('budget') + 6), ['budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual']);
-  assert.deepEqual(FOUR.map(headWordOf), ['COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(27, 33), ['BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL']); // VIA-01 (2026-11-30): BOOKED VIA and its tag before them — slice(20, 26) until then · PLANWHY-01 (2026-12-04): WHY before them — slice(22, 28) until then // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE before them — slice(23, 29) until then
+  assert.deepEqual(FOUR.map(headWordOf), ['Coverage Start', 'Coverage End', 'Coverage Days', 'Cost per Day']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(27, 33), ['Budgeted Cost', 'Coverage Start', 'Coverage End', 'Coverage Days', 'Cost per Day', 'Actual Cost']); // VIA-01 (2026-11-30): BOOKED VIA and its tag before them — slice(20, 26) until then · PLANWHY-01 (2026-12-04): WHY before them — slice(22, 28) until then // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE before them — slice(23, 29) until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(LEDGER_TABLE.map((c) => c.label), [...LEDGER_HEAD_WORDS]);
   assert.deepEqual(FOUR.map(columnKind), ['value', 'value', 'value', 'money'], 'the days and their count a checklist; the daily cost a min and a max');
   assert.deepEqual(FOUR.map((c) => NO_COLUMN_FILTERS[c]), [NO_VALUE_FILTER, NO_VALUE_FILTER, NO_VALUE_FILTER, NO_MONEY_FILTER]);
-  assert.deepEqual(MONEY_HEAD_WORDS, ['BUDGET', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH'], 'DAILY COST right-aligned, as money');
+  assert.deepEqual(MONEY_HEAD_WORDS, ['Budgeted Cost', 'Cost per Day', 'Actual Cost', 'Variance', 'Transaction Match'], 'DAILY COST right-aligned, as money'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // Typed: the two days, after BUDGET, a one-off's own plan cells; DAYS and DAILY COST never open, each saying how it is worked out.
   assert.deepEqual(TYPED_COLUMNS.slice(TYPED_COLUMNS.indexOf('budget'), TYPED_COLUMNS.indexOf('budget') + 3), ['budget', 'coversFrom', 'coversTo']);
   assert.ok(!(TYPED_COLUMNS as readonly string[]).includes('days') && !(TYPED_COLUMNS as readonly string[]).includes('dailyCost'));
   assert.deepEqual(PLAN_CELLS.slice(-2), ['coversFrom', 'coversTo']);
-  assert.equal(NEVER_OPENS_WORDS.days, 'worked out — COVERS TO less COVERS FROM; on a recurring row 1, its own day'); // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day
-  assert.equal(NEVER_OPENS_WORDS.dailyCost, 'worked out — BUDGET ÷ DAYS; on a recurring row its BUDGET'); // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day
+  assert.equal(NEVER_OPENS_WORDS.days, 'worked out — Coverage End less Coverage Start; on a recurring row 1, its own day'); // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(NEVER_OPENS_WORDS.dailyCost, 'worked out — Budgeted Cost ÷ Coverage Days; on a recurring row its Budgeted Cost'); // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(Object.keys(NEVER_OPENS_WORDS), ['day', 'account', 'days', 'dailyCost', 'variance', 'match', 'underOver'], 'in the sheet’s order');
   // The blank row: two boxes after BUDGET, labelled by their head words.
   assert.deepEqual(EXPENSE_FIELDS.slice(EXPENSE_FIELDS.indexOf('amount'), EXPENSE_FIELDS.indexOf('amount') + 3), ['amount', 'coversFrom', 'coversTo']);
-  assert.deepEqual([EXPENSE_FIELD_WORDS.coversFrom, EXPENSE_FIELD_WORDS.coversTo], ['COVERS FROM', 'COVERS TO']);
+  assert.deepEqual([EXPENSE_FIELD_WORDS.coversFrom, EXPENSE_FIELD_WORDS.coversTo], ['Coverage Start', 'Coverage End']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.match(code(RULES), /coversFrom: headWordOf\('coversFrom'\), coversTo: headWordOf\('coversTo'\)/, 'none typed');
 });
 
@@ -182,7 +182,7 @@ test('P1-T3 the section draws the four after BUDGET — COVERS FROM and COVERS T
   assert.deepEqual(FOUR.map((c) => LEDGER_CSV[c](MOPED)), ['2027-07-20', '2027-08-19', '30', '16.67']);
   assert.deepEqual(FOUR.map((c) => LEDGER_CSV[c](AIR)), ['', '', '', '']);
   const [head, line] = ledgerCsv([HOSTEL]).split('\r\n');
-  assert.ok(head.includes(',BUDGET,COVERS FROM,COVERS TO,DAYS,DAILY COST,ACTUAL,'));
+  assert.ok(head.includes(',Budgeted Cost,Coverage Start,Coverage End,Coverage Days,Cost per Day,Actual Cost,')); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const fields = line.split(',');
   assert.deepEqual(FOUR.map((c) => fields[LEDGER_COLUMNS.indexOf(c)]), ['2027-06-28', '2027-07-01', '3', '33.33']);
   assert.equal(fields[LEDGER_COLUMNS.indexOf('budget')], '100.00');
@@ -198,9 +198,9 @@ test('P1-T4 the COVERS box: either day opens ONE box holding both (its value "FR
   assert.deepEqual([coversPickText({ from: '2027-06-28', to: '2027-07-01' }), coversPickText({ from: '', to: '' }), coversPickText({ from: '', to: '2027-07-01' })], ['2027-06-28/2027-07-01', '', '/2027-07-01']);
   // Drawn: a group worded by both heads, two date boxes, the first focused when the cell opens.
   const box = renderToStaticMarkup(createElement(ColumnBox, { column: 'covers', value: '2027-06-28/2027-07-01', onChange: () => undefined, autoFocus: true }));
-  assert.equal(COVERS_BOX_WORDS, 'COVERS FROM and COVERS TO');
-  assert.match(box, /^<span role="group" aria-label="COVERS FROM and COVERS TO" data-ledger-expense-box="covers"><input type="date" aria-label="COVERS FROM" [^>]*data-ledger-covers-from="true" autofocus="" value="2027-06-28"\/><input type="date" aria-label="COVERS TO" [^>]*data-ledger-covers-to="true" value="2027-07-01"\/><\/span>$/);
-  assert.match(renderToStaticMarkup(createElement(ColumnBox, { column: 'covers', value: '', onChange: () => undefined })), /aria-label="COVERS FROM"[^>]*value=""\/><input type="date" aria-label="COVERS TO"[^>]*value=""\/>/);
+  assert.equal(COVERS_BOX_WORDS, 'Coverage Start and Coverage End'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.match(box, /^<span role="group" aria-label="Coverage Start and Coverage End" data-ledger-expense-box="covers"><input type="date" aria-label="Coverage Start" [^>]*data-ledger-covers-from="true" autofocus="" value="2027-06-28"\/><input type="date" aria-label="Coverage End" [^>]*data-ledger-covers-to="true" value="2027-07-01"\/><\/span>$/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.match(renderToStaticMarkup(createElement(ColumnBox, { column: 'covers', value: '', onChange: () => undefined })), /aria-label="Coverage Start"[^>]*value=""\/><input type="date" aria-label="Coverage End"[^>]*value=""\/>/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.throws(() => renderToStaticMarkup(createElement(ColumnBox, { column: 'covers', value: 'a/b/c', onChange: () => undefined })), /COVERS holds "a\/b\/c" — no text its box writes/);
   // The write: both days → the PATCH; either cell writes the same.
   const plan = planOf(HOSTEL);
@@ -210,7 +210,7 @@ test('P1-T4 the COVERS box: either day opens ONE box holding both (its value "FR
   assert.deepEqual(planCellWrite(HOSTEL, plan, 'coversFrom', ''), { ok: true, write: { to: 'routine', routineId: 'hostel', body: { covers_from: null, covers_to: null } } }, 'both blank: the days come off');
   assert.deepEqual(planCellWrite(AIR, planOf(AIR), 'coversTo', '2027-06-28/2027-06-30'), { ok: true, write: { to: 'routine', routineId: 'air', body: { covers_from: '2027-06-28', covers_to: '2027-06-30' } } }, 'a one-off that covered nothing takes its days');
   // Refused before anything is sent.
-  assert.equal(COVERS_ONE_BLANK_WORDS, 'type both days — COVERS FROM and COVERS TO — or neither');
+  assert.equal(COVERS_ONE_BLANK_WORDS, 'type both days — Coverage Start and Coverage End — or neither'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(planCellWrite(HOSTEL, plan, 'coversFrom', '2027-06-29/'), { ok: false, words: COVERS_ONE_BLANK_WORDS });
   assert.deepEqual(planCellWrite(HOSTEL, plan, 'coversTo', '/2027-07-02'), { ok: false, words: COVERS_ONE_BLANK_WORDS });
   assert.deepEqual(planCellWrite(HOSTEL, plan, 'coversFrom', '2027-07-02/2027-06-29'), { ok: false, words: COVERS_ORDER_WORDS }, 'TO before FROM — in the route’s words');
@@ -618,7 +618,7 @@ test('P4-T1 "+ add an account" is the last choice behind `adds` — the time she
   assert.match(box, /onBlur=\{\(e\) => \{ if \(onBlur !== undefined && !e\.currentTarget\.contains\(e\.relatedTarget as Node \| null\)\) onBlur\(\); \}\}><CoaSelect /, 'its leaving is the group’s — moving into the add form is no leaving');
   assert.ok(code(SECTION).includes("if (column === 'accountName') return { entityId: can.plan ? can.entityId : '', books: entities };"));
   assert.ok(code(FORM).includes('<ColumnBox column="accountName" value={draft.coa} onChange={set(\'coa\')} entityId={draft.book} books={entities} />'));
-  assert.throws(() => renderToStaticMarkup(createElement(ColumnBox, { column: 'accountName', value: '', onChange: () => undefined, entityId: 'X', books: [] })), /CATEGORY adds to the book X's chart — it is not among the books handed in/);
+  assert.throws(() => renderToStaticMarkup(createElement(ColumnBox, { column: 'accountName', value: '', onChange: () => undefined, entityId: 'X', books: [] })), /Category adds to the book X's chart — it is not among the books handed in/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The add form's own line: this book's expenses, by the chart's own scheme.
   const picker = code(PICKER);
   assert.match(picker, /\{sectionLine\(book\.entity_type, s\)\}/); // ADD-01 (2026-11-30): the line is the picked section's (sections.ts sectionLine), by its book's type (PART 2) — `{schemeHint(adds.entityType, 'expense')}` until then

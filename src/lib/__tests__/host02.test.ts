@@ -904,12 +904,12 @@ test('H7 it follows its row: rekeyedWords and RekeyCounts with the fifth table (
 
 test('H8 a hosted day stays: the remove’s and the split’s `held` and refusals, before any write; the book move’s, before the move is planned; the dated move’s count; the words, RUN', () => {
   // RUN — the words, each built on the column heads.
-  assert.deepEqual([...HOST_HEADS], ['HOST', 'SPOTS', 'RSVP BY', 'INVITE']);
-  assert.equal(hostedDayWords(1), 'this day hosts an event — clear HOST there first');
-  assert.equal(hostedDayWords(2), '2 of these days host an event — clear HOST there first');
-  assert.equal(hostedDayWords(11), '11 of these days host an event — clear HOST there first');
-  assert.equal(hostedBookWords(BOOK_WORDS.personal), 'this plan hosts an event — only a Personal row is hosted; clear HOST on its row first');
-  assert.equal(movedBeforeCutoffWords(CUTOFF, new Date('2031-05-05T06:00:00.000Z')), "a hosted event's RSVP BY (2031-05-05T12:00:00.000Z) would fall after its new start (2031-05-05T06:00:00.000Z) — change it first");
+  assert.deepEqual([...HOST_HEADS], ['Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedDayWords(1), 'this day hosts an event — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedDayWords(2), '2 of these days host an event — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedDayWords(11), '11 of these days host an event — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedBookWords(BOOK_WORDS.personal), 'this plan hosts an event — only a Personal row is hosted; clear Access Type on its row first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(movedBeforeCutoffWords(CUTOFF, new Date('2031-05-05T06:00:00.000Z')), "a hosted event's RSVP Deadline (2031-05-05T12:00:00.000Z) would fall after its new start (2031-05-05T06:00:00.000Z) — change it first"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const rules = code(RULES);
   assert.equal(count(rules, '${HOST_HEADS[0]}'), 6, 'HOST, read from the heads — typed once'); // HOST-03b (2026-12-18): six — the three sentences of a kept row read the head four times more (hostedRowLostWords, twice); 2 until then
   assert.equal(count(rules, '${HOST_HEADS[2]}'), 1, 'RSVP BY, read from the heads');

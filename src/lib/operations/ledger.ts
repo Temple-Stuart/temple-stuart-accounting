@@ -339,7 +339,7 @@ import type { VendorSlot } from '@/components/workbench/operations/day/dayCard';
 import { instantToZoned, zonedToInstant } from '@/lib/time';
 import { isReversedPosting, linkAmountCentsOf, linkShareOfCents, type LinkedPostingRow } from '@/lib/calendar/postingAmount';
 import { DEFAULT_ROUTINE_FORM, WEEKDAY_ORDER, type RoutineForm, type WeekDay } from '@/components/workbench/operations/routines/types'; // SHEET-02 (2026-11-29) (PART 3): the Expenses form's own defaults and days — FREQUENCY builds its RoutineForm from them
-import type { StopBody } from '@/components/workbench/operations/stops/stopWrites';
+import type { StopBody } from '@/components/workbench/operations/stops/stopWrites'; import { LEDGER_COLUMNS, LEDGER_HEAD_WORDS, headWordOf, type LedgerColumn } from '@/lib/operations/ledgerColumns'; // SHEETWORDS-01 (2026-12-21): the columns, their names and headWordOf live in the leaf that imports nothing — read here and re-exported below, on their own lines, so the file keeps its length
 // HOST-03 (2026-12-18): a hosted event's words, its one rule and a row of it as HOST-02's route answers one. That file is PURE and imports stopRecord.ts alone — it never imports this one, so the import makes no circle.
 import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventCounted } from '@/lib/operations/hostedEvents'; // HOST-05a (2026-12-19): an event as a route answers it WITH its guests counted (HostedEventCounted) — the event alone (type HostedEventRow) until then
 
@@ -932,14 +932,14 @@ export function endClockOf(time: string | null, minutes: number | null): string 
  * callers first (endDateBeforeWords); handed here, it is this file's error, thrown by name.
  */
 export function lengthMinutesOf(startDay: string, start: string, endDay: string, end: string): number {
-  if (endDay < startDay) throw new Error(`ledger: END DATE ${endDay} is before START DATE ${startDay} — a stop's length runs forward`);
+  if (endDay < startDay) throw new Error(`ledger: ${headWordOf('endDate')} ${endDay} is before ${headWordOf('date')} ${startDay} — a stop's length runs forward`);
   if (endDay === startDay) return minutesFromTo(start, end);
   return (spanDays(startDay, endDay) - 1) * DAY_MINUTES + clockMinutesOf(end) - clockMinutesOf(start);
 }
 /** SHEET-02c (2026-11-29): its reverse, for a row with a START and minutes — END TIME as endClockOf gives it, and END DATE the day START's clock plus its minutes reaches: ⌊(START + minutes) / 1,440⌋ days after its day. */
 export function lengthEndOf(day: string, start: string, minutes: number): { readonly endDay: string; readonly end: string } {
   const end = endClockOf(start, minutes);
-  if (end === null) throw new Error(`ledger: START ${start} and ${minutes} minutes read no END TIME`);
+  if (end === null) throw new Error(`ledger: ${headWordOf('start')} ${start} and ${minutes} minutes read no ${headWordOf('end')}`);
   return { endDay: shiftDay(day, Math.floor((clockMinutesOf(start) + minutes) / DAY_MINUTES)), end };
 }
 /**
@@ -1163,9 +1163,9 @@ export function ledgerOf(input: LedgerInput): Ledger {
     const atVendor = plannedItemsOf(vendor, planKeyOf(kind, id), instant, key);
     if (kind === 'routine_line') {
       const own = input.lineItems.get(id);
-      if (own === undefined) throw new Error(`ledger: line ${key} is of line ${id}, whose own ITEMS were not read`);
+      if (own === undefined) throw new Error(`ledger: line ${key} is of line ${id}, whose own ${headWordOf('description')} were not read`);
       if (own !== null) {
-        if (atVendor !== null) throw new Error(`ledger: line ${key} keeps its own ITEMS and its vendor row holds ITEMS too — the database holds them never both (20261201120000_items_01_line_items); neither is chosen`);
+        if (atVendor !== null) throw new Error(`ledger: line ${key} keeps its own ${headWordOf('description')} and its vendor row holds ${headWordOf('description')} too — the database holds them never both (20261201120000_items_01_line_items); neither is chosen`);
         return { plannedItems: own, itemsAt: 'line' };
       }
     }
@@ -1669,8 +1669,8 @@ export const CELL_WORDS: Readonly<Record<CellWordsKey, (row: LedgerSheetRow) => 
 // ── LEDGER-04 (Alex, 2026-10-20): THE COLUMNS — FILTERS THE SHEET'S WAY, AND SORT ──
 
 /** The twenty-three columns by key, in the head's order — LEDGER_HEAD_WORDS[i] is LEDGER_COLUMNS[i]'s word (headWordOf). TIME-03 (2026-10-26): plannedMinutes and loggedMinutes after stars, nothing reordered; sixteen until then. TIMESHEET-01 (2026-11-24): start and end after date, went after vendor — each beside the fact it extends, nothing else moved; eighteen until then. TIMESHEET-04b (2026-11-27): instagramTag after vendor, notes after description — each beside the fact it extends, nothing else moved; twenty-one until then. COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own order — region after city, location after country, then accountName · book · subAccountName · description (the account's levels, and the items), account before budget, notes last. NO KEY IS RENAMED: each prints under the sheet's word for it (LEDGER_HEAD_WORDS). Twenty-three, in the app's order, until then. */
-export const LEDGER_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'host', 'spots', 'rsvpBy', 'invite', 'went', 'stars', 'account', 'budget', 'coversFrom', 'coversTo', 'days', 'dailyCost', 'actual', 'variance', 'match', 'underOver', 'notes', 'what'] as const; // HOST-03 (Alex, 2026-12-18): THIRTY-EIGHT — HOST · SPOTS · RSVP BY · INVITE after WHY: the row's hosted event, set and cleared from its row. RECWHAT-01 (Alex, 2026-12-05): THIRTY-FOUR — WHAT after NOTES, the last: what got done at the stop, in his own words, the record's as NOTES is. PLANWHY-01 (Alex, 2026-12-04): THIRTY-THREE — WHY after BOOKED VIA INSTAGRAM TAG: why the place was picked, one line, the plan's vendor row's. VIA-01 (Alex, 2026-11-30): THIRTY-TWO — BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG: who was paid when it is not the vendor, and its own tag. SHEET-03 (Alex, 2026-11-29): THIRTY — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET. SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
-export type LedgerColumn = (typeof LEDGER_COLUMNS)[number];
+export { LEDGER_COLUMNS }; // SHEETWORDS-01 (2026-12-21): moved, unchanged, to ledgerColumns.ts (the leaf that imports nothing) and re-exported here · // HOST-03 (Alex, 2026-12-18): THIRTY-EIGHT — HOST · SPOTS · RSVP BY · INVITE after WHY: the row's hosted event, set and cleared from its row. RECWHAT-01 (Alex, 2026-12-05): THIRTY-FOUR — WHAT after NOTES, the last: what got done at the stop, in his own words, the record's as NOTES is. PLANWHY-01 (Alex, 2026-12-04): THIRTY-THREE — WHY after BOOKED VIA INSTAGRAM TAG: why the place was picked, one line, the plan's vendor row's. VIA-01 (Alex, 2026-11-30): THIRTY-TWO — BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG: who was paid when it is not the vendor, and its own tag. SHEET-03 (Alex, 2026-11-29): THIRTY — COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET. SHEET-02 (Alex, 2026-11-29): TWENTY-SIX — endDate between start and end, recurring and frequency after location; plannedMinutes and loggedMinutes gone (the row keeps both fields). Twenty-five until then.
+export type { LedgerColumn }; // SHEETWORDS-01 (2026-12-21): ledgerColumns.ts's, re-exported
 /** A VALUE column filters by a checklist of its cell words; a MONEY column by a min and a max; a TEXT column by a contains-text. TIME-03: the two minutes columns are VALUE columns — whole minutes as words, sorted as numbers. TIMESHEET-01: START, END and WENT are VALUE columns — START and END sorted by the clock. TIMESHEET-04b (2026-11-27): INSTAGRAM TAG is a VALUE column (a checklist of the tags present); NOTES a TEXT column beside DESCRIPTION (one TEXT column until then). COALEVELS-01 (2026-11-27): REGION and LOCATION are VALUE columns — region after city, location after country. */
 export const VALUE_COLUMNS = ['day', 'date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'book', 'account', 'accountName', 'subAccountName', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'host', 'spots', 'rsvpBy', 'went', 'stars', 'coversFrom', 'coversTo', 'days', 'underOver'] as const; // HOST-03 (2026-12-18): HOST, SPOTS and RSVP BY are VALUE columns — a checklist of the modes, the numbers and the days and clocks present; twenty-eight · VIA-01 (2026-11-30): BOOKED VIA and its tag are VALUE columns, as VENDOR and INSTAGRAM TAG are — a checklist of the names and tags present · SHEET-03 (2026-11-29): COVERS FROM and COVERS TO (days) and DAYS (sorted as numbers) are VALUE columns, in the head's order · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY are VALUE columns — a checklist of their cell words; the two minutes columns are gone
 export const MONEY_COLUMNS = ['budget', 'dailyCost', 'actual', 'variance', 'match'] as const; // SHEET-03 (2026-11-29): DAILY COST — a min and a max, after BUDGET as its head
@@ -1681,7 +1681,7 @@ export type TextColumn = (typeof TEXT_COLUMNS)[number];
 export type { ColumnKind } from '@/lib/table/columns'; // IDIOM-01 (2026-10-24): the idiom's three kinds — value | money | text; `date` is none (columns.ts says why)
 export const columnKind = (column: LedgerColumn): ColumnKind =>
   ((MONEY_COLUMNS as readonly string[]).includes(column) ? 'money' : (TEXT_COLUMNS as readonly string[]).includes(column) ? 'text' : 'value');
-export const headWordOf = (column: LedgerColumn): string => LEDGER_HEAD_WORDS[LEDGER_COLUMNS.indexOf(column)];
+export { headWordOf }; // SHEETWORDS-01 (2026-12-21): a column's name — ledgerColumns.ts's, re-exported; the one way the app says one
 
 /** HOST-03 (2026-12-18): RSVP BY as it is said — the day and the clock to answer by, on the row's own clock ('YYYY-MM-DD HH:MM'); null with no event, or one that says none. Its cell and its CSV field both read it. */
 export const rsvpByWords = (host: LedgerHost | null): string | null => (host === null || host.rsvpByAt === null ? null : `${host.rsvpByAt.date} ${host.rsvpByAt.time}`);
@@ -1967,9 +1967,9 @@ export const LEDGER_TITLE_WORDS = 'Time sheet';
  * COALEVELS-01 (Alex, 2026-11-27): TWENTY-FIVE, in the sheet's own words and order — REGION after CITY, LOCATION after COUNTRY; CATEGORY, ENTITY, TYPE and ITEMS where ACCOUNT NAME, BOOK, SUB ACCOUNT NAME and DESCRIPTION stood; COA (was ACCOUNT) before BUDGET; NOTES last.
  * SHEET-02 (Alex, 2026-11-29 — "it should be start date, start time, end date, end time"; "not sure that mins logged, mins planned is honestly needed"): TWENTY-SIX — DATE, START and END are START DATE, START TIME and END TIME, END DATE between them; RECURRING · FREQUENCY after LOCATION; PLANNED MIN · LOGGED MIN gone.
  */
-export const LEDGER_HEAD_WORDS = ['DAY', 'START DATE', 'START TIME', 'END DATE', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'RECURRING', 'FREQUENCY', 'CATEGORY', 'ENTITY', 'TYPE', 'ITEMS', 'VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY', ...HOST_HEADS, 'WENT', 'STARS', 'COA', 'BUDGET', 'COVERS FROM', 'COVERS TO', 'DAYS', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH', 'UNDER / OVER', 'NOTES', 'WHAT'] as const; // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE after WHY — hostedEvents.ts HOST_HEADS, spread here and never retyped · RECWHAT-01 (2026-12-05): WHAT after NOTES, the last · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG · VIA-01 (2026-11-30): BOOKED VIA · BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET
+export { LEDGER_HEAD_WORDS }; // SHEETWORDS-01 (2026-12-21): THE NAMES, in LEDGER_COLUMNS' order — moved to ledgerColumns.ts with them and re-exported here; the capitals stood here until then · // HOST-03 (2026-12-18): HOST · SPOTS · RSVP BY · INVITE after WHY — hostedEvents.ts HOST_HEADS, spread here and never retyped · RECWHAT-01 (2026-12-05): WHAT after NOTES, the last · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG · VIA-01 (2026-11-30): BOOKED VIA · BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG · SHEET-03 (2026-11-29): COVERS FROM · COVERS TO · DAYS · DAILY COST after BUDGET
 /** The money columns — right-aligned in the table. */
-export const MONEY_HEAD_WORDS = ['BUDGET', 'DAILY COST', 'ACTUAL', 'VARIANCE', 'MATCH'] as const; // SHEET-03 (2026-11-29): DAILY COST, a money column
+export const MONEY_HEAD_WORDS: readonly string[] = MONEY_COLUMNS.map(headWordOf); // SHEETWORDS-01 (2026-12-21): each money column's name by headWordOf, in MONEY_COLUMNS' order — the five typed until then · // SHEET-03 (2026-11-29): DAILY COST, a money column
 export const PERIOD_WORDS: Readonly<Record<PeriodKind, string>> = { month: 'Month', week: 'Week', day: 'Day', all: 'All' };
 // LEDGER-04 (Alex, 2026-10-20): the column filters' and the sort's words — the dropdowns' FILTER_WORDS went with them; ALL_WORDS is the checklist's "all" link now.
 // IDIOM-01 (Alex, 2026-10-24): the words are src/lib/table/words.ts's — the same constants, re-exported, so the screen and the tests read them here still.
@@ -2045,9 +2045,9 @@ const coverageWordsOf = (head: string, qualifiers: { readonly rows: string; read
   return `${head} totals the ${n} of ${m} rows ${qualifiers.rows}`;
 };
 /** LEDGER-02 (amended): the VARIANCE total's coverage — n the rows that carry both a budget and an actual (totals.withVariance). */
-export const varianceCoverageWords = (n: number, m: number): string => coverageWordsOf('VARIANCE', { rows: 'that carry both a budget and an actual', none: 'no row carries both a budget and an actual' }, n, m);
+export const varianceCoverageWords = (n: number, m: number): string => coverageWordsOf(headWordOf('variance'), { rows: 'that carry both a budget and an actual', none: 'no row carries both a budget and an actual' }, n, m);
 /** LEDGER-03: the MATCH total's coverage — n the rows with a readable sum (totals.withMatch); the line that replaced the LEDGER-02 note. */
-export const matchCoverageWords = (n: number, m: number): string => coverageWordsOf('MATCH', { rows: 'linked to the books', none: 'no row is linked to the books' }, n, m);
+export const matchCoverageWords = (n: number, m: number): string => coverageWordsOf(headWordOf('match'), { rows: 'linked to the books', none: 'no row is linked to the books' }, n, m);
 /** TIME-03: the hours' coverage — n the rows that carry the minutes (totals.withPlanned / totals.withLogged), m the rows shown; the one words rule. */
 export const plannedCoverageWords = (n: number, m: number): string => coverageWordsOf('PLANNED HOURS', { rows: 'that carry planned minutes', none: 'no row carries planned minutes' }, n, m);
 export const loggedCoverageWords = (n: number, m: number): string => coverageWordsOf('LOGGED HOURS', { rows: 'that carry logged minutes', none: 'no row carries logged minutes' }, n, m);
@@ -2105,7 +2105,7 @@ export const leftOutWords = (left: Readonly<Record<NoMoneyRole, number>>): strin
   return `${n} record${n === 1 ? '' : 's'} left out — not expenses (no money at a journal, plan or execute stop)${parts.length === 0 ? '' : `: ${parts.join(' · ')}`}`;
 };
 export const TODAY_RULE_WORDS = "budgets and COAs are the routines' as they stand today — editing a routine changes past rows until budget history exists";
-export const EVERY_BOOK_WORDS = 'every book — the COA says which; the entity selector does not filter the ledger';
+export const EVERY_BOOK_WORDS = `every book — the ${headWordOf('account')} says which; the entity selector does not filter the ledger`;
 
 // ── LEDGER-02 (Alex, 2026-10-19): THE CSV — the rows shown, for a spreadsheet ──
 
@@ -2586,7 +2586,7 @@ export function expenseInput(draft: ExpenseDraft, zone: string, now: Date): Expe
     if (vendor.kind === 'none') return refuseExpense('why', WHY_NEEDS_VENDOR_WORDS);
     const read = readPlanWhy(draft.why);
     if (!read.ok) return refuseExpense('why', read.message);
-    if (typeof read.said !== 'string') throw new Error('ledger: a WHY that is not blank read as none — readPlanWhy keeps a text that says something');
+    if (typeof read.said !== 'string') throw new Error(`ledger: a ${headWordOf('why')} that is not blank read as none — readPlanWhy keeps a text that says something`);
     why = read.said;
   }
   // NOTES: trimmed, spaces one — the record's: refused for a charge and for a stop ahead; then the record form's own reading, controls, then length.
@@ -2634,7 +2634,7 @@ export const oneOffBody = (v: ExpenseValues): RoutineForm => ({
 /** SHEET-02 (2026-11-29) (PART 3): a recurring row's END TIME, for the create route's window — START plus its minutes; expenseInput refuses a recurring row with a START TIME and no END TIME, so one handed here is this file's error, thrown by name. */
 const planEndTime = (v: ExpenseValues): string => {
   const end = endClockOf(v.time, v.minutes);
-  if (end === null) throw new Error(`ledger: a recurring row at ${v.time} holds no END TIME — expenseInput refuses one`);
+  if (end === null) throw new Error(`ledger: a recurring row at ${v.time} holds no ${headWordOf('end')} — expenseInput refuses one`);
   return end;
 };
 
@@ -2732,7 +2732,7 @@ export function rowPlaceInput(boxes: RowPlaceBoxes): RowPlaceRead {
   if (region !== '' && country === '') return { kind: 'refused', field: 'country', message: REGION_NEEDS_COUNTRY_WORDS };
   const read = readPlace(rowPlaceOf(boxes));
   if (!read.ok) return { kind: 'refused', field: 'city', message: read.message };
-  if (read.place === null) throw new Error(`ledger: the place ${JSON.stringify(rowPlaceOf(boxes))} holds its CITY, and the place rule read none`);
+  if (read.place === null) throw new Error(`ledger: the place ${JSON.stringify(rowPlaceOf(boxes))} holds its ${headWordOf('city')}, and the place rule read none`);
   return { kind: 'place', place: read.place };
 }
 // ROWPLACE-01 (2026-11-30): rowTripInput stood here — the row's trip read from its boxes and TRIP ENDS (stay.ts stayInput); a row's place is rowPlaceInput's now.
@@ -2745,13 +2745,13 @@ export const ROW_LATER_WORDS = 'filled when the row is saved — the rule works 
 /** The four new boxes' refusals and what a tag that stands says — typed whole. */
 export const END_NEEDS_START_WORDS = `${headWordOf('end')} needs a ${headWordOf('start')} — with no ${headWordOf('start')} this is a charge on its date, and a charge has no clock`; // SHEET-02 (2026-11-29): the two boxes read by their head words — END TIME and START TIME; 'END needs a START — with no START …', typed, until then
 export const END_AT_START_WORDS = `${headWordOf('end')} is ${headWordOf('start')} — give the stop a length, or leave ${headWordOf('end')} blank`; // SHEET-02 (2026-11-29): the two boxes read by their head words; 'END is START — … leave END blank', typed, until then
-export const TAG_NEEDS_VENDOR_WORDS = "an INSTAGRAM TAG is the vendor's — pick a VENDOR or name a new one";
+export const TAG_NEEDS_VENDOR_WORDS = `a ${headWordOf('instagramTag')} is the vendor's — pick a ${headWordOf('vendor')} or name a new one`;
 /** VIA-01 (Alex, 2026-11-30): BOOKED VIA with no VENDOR — who was paid sits beside the business, which comes first (Alex's words). */
-export const VIA_NEEDS_VENDOR_WORDS = 'BOOKED VIA needs a VENDOR on the row — the business first';
+export const VIA_NEEDS_VENDOR_WORDS = `${headWordOf('bookedVia')} needs a ${headWordOf('vendor')} on the row — the business first`;
 /** PLANWHY-01 (Alex, 2026-12-04): WHY with no VENDOR — a why is about the row's place, and the place comes first. The blank row, the cell and the paste refuse it in these words. */
-export const WHY_NEEDS_VENDOR_WORDS = 'WHY is about the place — give the row a VENDOR first';
+export const WHY_NEEDS_VENDOR_WORDS = `${headWordOf('why')} is about the place — give the row a ${headWordOf('vendor')} first`;
 /** VIA-01: a BOOKED VIA INSTAGRAM TAG with no BOOKED VIA — as TAG_NEEDS_VENDOR_WORDS: the tag is the booked via's own. */
-export const VIA_TAG_NEEDS_VIA_WORDS = "a BOOKED VIA INSTAGRAM TAG is the booked via's — pick a BOOKED VIA or name a new one";
+export const VIA_TAG_NEEDS_VIA_WORDS = `a ${headWordOf('bookedViaTag')} is the booked via's — pick a ${headWordOf('bookedVia')} or name a new one`;
 export const TAG_STANDS_WORDS = (tag: string): string => `not written — the vendor already carries ${instagramTagWords(tag)}`;
 export const TAG_SAME_WORDS = (tag: string): string => `${instagramTagWords(tag)} — already the vendor's`;
 
@@ -3078,7 +3078,7 @@ export function recordCellDraft(row: LedgerSheetRow, held: StopRecordRow | null,
   const draft = rowDraftOf(row, held);
   switch (column) {
     case 'went':
-      if (text !== WENT_WORD && text !== SKIPPED_WORD) throw new Error(`ledger: WENT is ${WENT_WORD} or ${SKIPPED_WORD} in a record's draft — ${JSON.stringify(text)} is a clear, asked first`);
+      if (text !== WENT_WORD && text !== SKIPPED_WORD) throw new Error(`ledger: ${headWordOf('went')} is ${WENT_WORD} or ${SKIPPED_WORD} in a record's draft — ${JSON.stringify(text)} is a clear, asked first`);
       return { ...draft, went: text };
     case 'stars': return { ...draft, stars: text };
     case 'actual': return { ...draft, actual: text };
@@ -3123,7 +3123,7 @@ export const DAY_COVERS_WORDS = `a recurring row covers its own day — ${headWo
 /** EDIT-03 (2026-11-29): ENTITY on a row with a vendor — said after its reach, before the save: the vendor moves with the plan, as the book's own. */
 export const ENTITY_VENDOR_REACH_WORDS = ' — its vendor goes with it: that book\'s vendor of the same name, added there when it has none';
 /** EDIT-04 (2026-11-29): ENTITY on a row with a CATEGORY — said after its reach (and its vendor's): no account number carries over by itself. */
-export const ENTITY_ACCOUNT_REACH_WORDS = ' — its CATEGORY is picked in that book';
+export const ENTITY_ACCOUNT_REACH_WORDS = ` — its ${headWordOf('accountName')} is picked in that book`;
 /** EDIT-04 (2026-11-29): ENTITY's box on a row with a CATEGORY (EntityAccountSelect.tsx) — another book's chart, while it is read; read and holding no open account; not read. A group is never empty. */
 export const ENTITY_CHART_READING_WORDS = (book: string): string => `reading ${book}'s chart…`;
 export const ENTITY_CHART_EMPTY_WORDS = (book: string): string => `${book}'s chart holds no open account — add one in Books to move this row there`;
@@ -3192,7 +3192,7 @@ export function frequencyPickRule(pick: FrequencyPick): string {
     case 'monthly_nth': return `FREQ=MONTHLY;BYDAY=${pick.nth}${pick.weekday}`;
     case 'every_months': return `FREQ=MONTHLY;INTERVAL=${pick.every};BYMONTHDAY=${pick.monthDay};BYSECOND=0`; case 'every_days': return `FREQ=DAILY;INTERVAL=${pick.every}`;
     case 'yearly': return `FREQ=YEARLY;BYMONTH=${pick.month};BYMONTHDAY=${pick.monthDay};BYSECOND=0`;
-    default: { const none: never = pick.kind; throw new Error(`ledger: no FREQUENCY choice ${String(none)}`); }
+    default: { const none: never = pick.kind; throw new Error(`ledger: no ${headWordOf('frequency')} choice ${String(none)}`); }
   }
 }
 /** FREQUENCY's text read back to its pick — null for '' (nothing picked) and for a text of no shape the box writes. */
@@ -3204,7 +3204,7 @@ export function frequencyPickOf(text: string): FrequencyPick | null {
     if (at < 1 || parts.has(part.slice(0, at))) return null;
     parts.set(part.slice(0, at), part.slice(at + 1));
   }
-  const of = (key: string): string => { const value = parts.get(key); if (value === undefined) throw new Error(`ledger: FREQUENCY's ${key} was read and is not there`); return value; };
+  const of = (key: string): string => { const value = parts.get(key); if (value === undefined) throw new Error(`ledger: ${headWordOf('frequency')}'s ${key} was read and is not there`); return value; };
   const keys = [...parts.keys()].sort().join(',');
   const freq = parts.get('FREQ');
   const pick = (over: Partial<FrequencyPick> & { readonly kind: FrequencyKind }): FrequencyPick => ({ ...FREQUENCY_PICK_FIELDS, ...over });
@@ -3262,7 +3262,7 @@ const frequencyFormOf = (pick: FrequencyPick): Pick<RoutineForm, 'cadence_mode' 
     case 'monthly_day': return { ...none, cadence_mode: 'monthly_day_of_month', monthly_day_of_month: pick.monthDay };
     case 'monthly_nth': return { ...none, cadence_mode: 'monthly_nth_weekday', monthly_nth: pick.nth, monthly_weekday: pick.weekday };
     case 'every_months': case 'yearly': case 'every_days': return { ...none, cadence_mode: 'custom', custom_rrule: frequencyPickRule(pick) };
-    default: { const never: never = pick.kind; throw new Error(`ledger: no FREQUENCY choice ${String(never)}`); }
+    default: { const never: never = pick.kind; throw new Error(`ledger: no ${headWordOf('frequency')} choice ${String(never)}`); }
   }
 };
 /**
@@ -3289,10 +3289,10 @@ export function frequencyRuleOf(text: string, clock: string, day: string): { rea
 export const recurringNextColumn = (typed: string): 'frequency' | null => {
   if (typed === RECURRING_WORDS) return 'frequency';
   if (typed === ONE_TIME_WORDS) return null;
-  throw new Error(`ledger: RECURRING is one-time or recurring — not ${JSON.stringify(typed)}`);
+  throw new Error(`ledger: ${headWordOf('recurring')} is one-time or recurring — not ${JSON.stringify(typed)}`);
 };
 /** A FREQUENCY whose name another routine holds — the routines PATCH's 409 on the name, said by the name sent (Alex's words). PLANNAME-02 (2026-12-02): the name FREQUENCY sends — the one-off's TYPE, day and time; the row's TYPE until then. */
-export const planNameTakenWords = (type: string): string => `a plan named "${type}" exists — rename this row's TYPE first`;
+export const planNameTakenWords = (type: string): string => `a plan named "${type}" exists — rename this row's ${headWordOf('subAccountName')} first`;
 /** What FREQUENCY reaches on a one-off: the routine itself, from its day on. */
 export const FREQUENCY_REACH_WORDS = 'this one-off becomes a plan that repeats from its day, with no end — "this day and every day after" ends it; its record and vendor stay on its day';
 export const recurringTypedWords = (typed: string): string => `${JSON.stringify(typed)} is not one-time or recurring`;
@@ -3324,7 +3324,7 @@ export function firstRuleDay(rule: string, day: string, zone: string): string | 
  * for an open-ended plan that starts after every other row (ledgerAnswer.ts allSpanAsked). A plan with no START DATE has none to read from — thrown by name.
  */
 export function firstPlanDayOf(plan: RoutineDayInput): string | null {
-  if (plan.start_date === null) throw new Error('ledger: a plan with no START DATE has no first day to read — its first day is read from its START DATE');
+  if (plan.start_date === null) throw new Error(`ledger: a plan with no ${headWordOf('date')} has no first day to read — its first day is read from its ${headWordOf('date')}`);
   const start = plan.start_date.toISOString().slice(0, 10);
   const first = routineOccurrencesOn(plan, start, shiftDay(start, RULE_DAY_HORIZON))[0];
   return first === undefined ? null : instantToZoned(first, plan.timezone).date;
@@ -3339,7 +3339,7 @@ export const RECURRING_START_WORDS = (freq: string, day: string, next: string | 
  */
 export const dayLongOneOff = (row: LedgerSheetRow): boolean => (endOf(row) === null ? row.endDay > row.day : row.plannedMinutes !== null && row.plannedMinutes >= DAY_MINUTES);
 /** FREQUENCY on such a one-off (Alex's words) — the day it ends, and its END TIME when it has one. */
-export const FREQUENCY_DAY_LONG_WORDS = (endDay: string, end: string | null): string => `this row ends ${endDay}${end === null ? '' : ` ${end}`}, a day or more after it starts — a plan's window is shorter than a day; bring END DATE and END TIME inside it first`;
+export const FREQUENCY_DAY_LONG_WORDS = (endDay: string, end: string | null): string => `this row ends ${endDay}${end === null ? '' : ` ${end}`}, a day or more after it starts — a plan's window is shorter than a day; bring ${headWordOf('endDate')} and ${headWordOf('end')} inside it first`;
 
 // ── SHEET-03 (Alex, 2026-11-29) — A BOOKING'S DAYS: COVERS FROM · COVERS TO · DAYS · DAILY COST ─────────────────────────────
 //
@@ -3430,7 +3430,7 @@ export const PLAN_CELLS = ['start', 'endDate', 'end', 'city', 'region', 'country
 /** Of those, the cells whose value sits on the plan's line — END (its minutes), CATEGORY, TYPE, BUDGET. */
 export const LINE_CELLS = ['end', 'accountName', 'subAccountName', 'budget'] as const satisfies readonly TypedColumn[];
 export const CHARGE_HAS_RECORD_WORDS = `a charge takes no record — clear this row's record first, then its ${headWordOf('start')}`; // SHEET-02 (2026-11-29): the box read by its head word — START TIME; '… then its START', typed, until then
-export const ITEMS_CELL_NO_VENDOR_WORDS = "planned items sit with the stop's vendor — give it a VENDOR first";
+export const ITEMS_CELL_NO_VENDOR_WORDS = `planned items sit with the stop's vendor — give it a ${headWordOf('vendor')} first`;
 /** TYPE is two writes — the routine's name, then the line's TYPE; refused there, the name is put back, and a name not put back is said with the refusal. */
 export const nameNotPutBackWords = (name: string, words: string): string => `the routine's name was not put back to "${name}" — ${words}`;
 /** VENDOR new to the book: added, then set on the row — refused there, the add that stands is said with the refusal. */
@@ -3442,7 +3442,7 @@ export const vendorAddedNotSetWords = (name: string, words: string): string => `
  */
 export function viaCellAt(row: LedgerSheetRow, editing: LedgerEditingPlan): { readonly ok: true; readonly address: PlanVendorAddress; readonly vendorId: string } | { readonly ok: false; readonly words: string } {
   if (editing.vendor === null) return { ok: false, words: VIA_NEEDS_VENDOR_WORDS };
-  if (!editing.once && editing.vendor.every) throw new Error(`ledger: BOOKED VIA on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
+  if (!editing.once && editing.vendor.every) throw new Error(`ledger: ${headWordOf('bookedVia')} on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
   return { ok: true, address: { kind: row.address.kind, id: row.address.id, instant: editing.vendor.every ? null : row.address.instant }, vendorId: editing.vendor.id };
 }
 /** VIA-01: BOOKED VIA picked as the row's own vendor — refused by name, before any write (the plan-vendors POST's own refusal, said first). */
@@ -3617,16 +3617,16 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
     }
     case 'budget': return editing.lineId === null ? routine({ budget_amount: typed }) : line(editing.lineId, { budget_amount: typed });
     case 'instagramTag': return { ok: true, write: { to: 'tag', vendorId: vendor().id, tag: typed } };
-    case 'bookedViaTag': { const via = vendor().via; if (via === null) throw new Error(`ledger: BOOKED VIA INSTAGRAM TAG is the booked via's — the row ${row.key} has none, and no such cell saves`); return { ok: true, write: { to: 'tag', vendorId: via.id, tag: typed } }; } // VIA-01 (2026-11-30): the booked via's own tag, through the directory's one tag write
+    case 'bookedViaTag': { const via = vendor().via; if (via === null) throw new Error(`ledger: ${headWordOf('bookedViaTag')} is the booked via's — the row ${row.key} has none, and no such cell saves`); return { ok: true, write: { to: 'tag', vendorId: via.id, tag: typed } }; } // VIA-01 (2026-11-30): the booked via's own tag, through the directory's one tag write
     case 'description': {
       // ITEMS-01 (Alex, 2026-12-01): ITEMS that are the line's — its line PATCH, read by the planned-items rule, refused before anything is sent. On a
       // day of a repeating plan they ask which days first (dayCellAsk), so one handed here is the frame's error, thrown by name.
       if (itemsOnLine(row, editing)) {
-        if (!editing.once) throw new Error(`ledger: ITEMS on a day of the plan "${editing.routineName}" are the plan's line's — they ask which days first (dayCellAsk); no such cell saves`);
+        if (!editing.once) throw new Error(`ledger: ${headWordOf('description')} on a day of the plan "${editing.routineName}" are the plan's line's — they ask which days first (dayCellAsk); no such cell saves`);
         return lineItemsWrite(editing, typed);
       }
       const v = vendor();
-      if (!editing.once && v.every) throw new Error(`ledger: ITEMS on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
+      if (!editing.once && v.every) throw new Error(`ledger: ${headWordOf('description')} on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
       return { ok: true, write: { to: 'items', address: { kind: row.address.kind, id: row.address.id, instant: v.every ? null : row.address.instant }, vendorId: v.id, items: typed } };
     }
     case 'why': {
@@ -3634,13 +3634,13 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       // by the plan-vendors route's own rule (readPlanWhy — refused before anything is sent); a blank box is null: it clears the why. On a day of a repeating plan whose vendor is
       // its every-day row the cell is refused before any typing (cellOpens) — handed here, the frame's error, thrown by name.
       const v = vendor();
-      if (!editing.once && v.every) throw new Error(`ledger: WHY on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
+      if (!editing.once && v.every) throw new Error(`ledger: ${headWordOf('why')} on a day of the plan "${editing.routineName}" would write its every-day vendor row — no such cell saves`);
       const read = readPlanWhy(typed);
       if (!read.ok) return { ok: false, words: read.message };
-      if (read.said === undefined) throw new Error('ledger: a typed WHY read as not said — readPlanWhy keeps what a text says, or clears a blank');
+      if (read.said === undefined) throw new Error(`ledger: a typed ${headWordOf('why')} read as not said — readPlanWhy keeps what a text says, or clears a blank`);
       return { ok: true, write: { to: 'why', address: { kind: row.address.kind, id: row.address.id, instant: v.every ? null : row.address.instant }, vendorId: v.id, why: read.said } };
     }
-    case 'recurring': throw new Error('ledger: RECURRING writes nothing — "recurring" opens FREQUENCY and "one-time" changes nothing (recurringNextColumn)');
+    case 'recurring': throw new Error(`ledger: ${headWordOf('recurring')} writes nothing — "recurring" opens ${headWordOf('frequency')} and "one-time" changes nothing (recurringNextColumn)`);
     case 'frequency': {
       // SHEET-03 (Alex, 2026-11-29): a booking does not repeat — a covered one-off is refused before anything is sent.
       if (row.covers !== null) return { ok: false, words: COVERS_REPEAT_WORDS };
@@ -3650,7 +3650,7 @@ export function planCellWrite(row: LedgerSheetRow, editing: LedgerEditingPlan, c
       // routines PATCH's own compile reads it (cadence_mode custom), with the row's START and its END TIME when it has them (a charge, neither: the
       // route's all-day rule), no end — it repeats until "this day and every day after" ends it — and its name: PLANNAME-02 (2026-12-02), PLANNAME-01's for a plan from its day at its clock (oneOffNameOf — TYPE · day · time, its day alone on a charge), a one-off's own since PASTE-02b; the row's TYPE until then.
       const at = charge ? clockWords(ALL_DAY_CLOCK) : clock;
-      if (at === null) throw new Error(`ledger: the one-off ${row.key} is timed and holds no START — its FREQUENCY has no clock to repeat at`);
+      if (at === null) throw new Error(`ledger: the one-off ${row.key} is timed and holds no ${headWordOf('start')} — its ${headWordOf('frequency')} has no clock to repeat at`);
       const compiled = frequencyRuleOf(typed, at, row.day);
       if (!compiled.ok) return { ok: false, words: compiled.words };
       // SHEET-02b (Alex, 2026-11-29): its record and vendor sit on its day — a rule that does not fall on that day, read in its routine's zone, is refused before anything is sent.
@@ -3741,7 +3741,7 @@ export type DayCellAsk = { readonly ok: true; readonly question: string; readonl
 
 /** ITEMS-01 (Alex, 2026-12-01): ITEMS typed for a row whose ITEMS are its line's → the line PATCH's body, read by the planned-items rule (planVendor.ts readPlannedItems); its refusal before anything is sent. A plan with no line of its own keeps no line ITEMS — handed here, this file's error, thrown by name. */
 function lineItemsWrite(editing: LedgerEditingPlan, typed: string): PlanCellRead {
-  if (editing.lineId === null) throw new Error(`ledger: ITEMS of the plan "${editing.routineName}" are no line's — it has no line of its own (itemsOnLine reads one)`);
+  if (editing.lineId === null) throw new Error(`ledger: ${headWordOf('description')} of the plan "${editing.routineName}" are no line's — it has no line of its own (itemsOnLine reads one)`);
   const read = readPlannedItems(typed);
   if (!read.ok) return { ok: false, words: read.message };
   return { ok: true, write: { to: 'line', lineId: editing.lineId, body: { items: read.items } } };
@@ -3754,7 +3754,7 @@ function changeOf(write: PlanCellWrite): DaySplitChange {
     case 'minutes': return { to: 'minutes', lineId: write.lineId, minutes: write.minutes };
     case 'type': return { to: 'line', lineId: write.lineId, body: { activity: write.activity } };
     case 'plan': {
-      if (write.body.custom_rrule === undefined) throw new Error('ledger: FREQUENCY wrote no rule — a plan is made from its rule');
+      if (write.body.custom_rrule === undefined) throw new Error(`ledger: ${headWordOf('frequency')} wrote no rule — a plan is made from its rule`);
       return { to: 'routine', body: { cadence_mode: 'custom', custom_rrule: write.body.custom_rrule } };
     }
     default: throw new Error(`ledger: a day of a plan is changed by its own cells — not ${write.to}`);
@@ -3782,12 +3782,12 @@ export function dayCellAsk(row: LedgerSheetRow, editing: LedgerEditing, column: 
   // longer ahead — its WENT is NOT_RECORDED_WORDS). ITEMS kept on a vendor row, or on a plan with no line of its own, ask nothing, as before.
   const lineItems = column === 'description' && row.id === null && row.went !== NOT_RECORDED_WORDS && itemsOnLine(row, editing);
   if (!lineItems && column !== 'recurring' && column !== 'frequency' && !(DAY_CELLS as readonly TypedColumn[]).includes(column)) return null;
-  if (column === 'subAccountName' && editing.lineId === null) throw new Error(`ledger: TYPE on a day of the plan "${editing.routineName}" is its routine's name — the whole plan's (REPEATING_WHOLE_WORDS, refused before any typing); no such cell asks`);
+  if (column === 'subAccountName' && editing.lineId === null) throw new Error(`ledger: ${headWordOf('subAccountName')} on a day of the plan "${editing.routineName}" is its routine's name — the whole plan's (REPEATING_WHOLE_WORDS, refused before any typing); no such cell asks`);
   const question = CHANGE_DAY_QUESTION(row.description, row.day, editing.routineName);
   const first = isPlanFirstDayOf(editing, row.day);
   const split = (reach: 'day' | 'after', change: DaySplitChange | null): PlanCellWrite => ({ to: 'split', routineId: editing.routineId, day: row.day, reach, change });
   if (column === 'recurring') {
-    if (typed !== ONE_TIME_WORDS) throw new Error(`ledger: RECURRING on a day of the plan "${editing.routineName}" — it is recurring; ${JSON.stringify(typed)} changes nothing`);
+    if (typed !== ONE_TIME_WORDS) throw new Error(`ledger: ${headWordOf('recurring')} on a day of the plan "${editing.routineName}" — it is recurring; ${JSON.stringify(typed)} changes nothing`);
     return { ok: true, question, answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split('day', null) }] };
   }
   const read = lineItems ? lineItemsWrite(editing, typed) : planCellWrite(row, { ...editing, once: true }, column, typed);

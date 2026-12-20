@@ -65,7 +65,7 @@ import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import { unclassifiedWords } from '@/lib/books/statements';
 import { isIsoDay } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
-import { BOOK_WORDS, accountNameCellWords, coaWords, ledgerSummary, ledgerTotals, spanDays, type LedgerSheetRow } from '@/lib/operations/ledger';
+import { BOOK_WORDS, accountNameCellWords, headWordOf, coaWords, ledgerSummary, ledgerTotals, spanDays, type LedgerSheetRow } from '@/lib/operations/ledger';
 import { LOCATION_WORDS, type LocationClass } from '@/lib/operations/locationClass';
 import { BLANK } from '@/lib/table/words';
 import { MONTH_CARD_INKS, NOTE_JOIN, type MonthCardAmount, type MonthCardInk, type MonthCardPart, type MonthCardRow, type MonthCardTotal } from '@/lib/home/monthCards';
@@ -128,7 +128,7 @@ export const NOTHING_SPENT_WORDS = 'nothing spent yet';
 export const compareCardNameOf = (place: ComparePlace): string => `${BOOK_WORDS.personal}${NOTE_JOIN}${LOCATION_WORDS[place]}`;
 /** The Personal rows with no LOCATION, said: they are on neither card. */
 export const unlocatedWords = (rows: number): string =>
-  rows === 1 ? '1 row in these dates has no LOCATION — it is on neither card' : `${rows} rows in these dates have no LOCATION — they are on neither card`;
+  rows === 1 ? `1 row in these dates has no ${headWordOf('location')} — it is on neither card` : `${rows} rows in these dates have no ${headWordOf('location')} — they are on neither card`;
 /** INCOME-01: the income read's failure, in words — every way that read fails is said through this (incomeReads.ts), as the Time sheet's is through ledgerFailedWords. */
 export const incomeFailedWords = (words: string): string => `Your income could not be read — ${words}`;
 const aDayWords = (cents: number): string => `${functionalMoneyWords(cents)} a day`;

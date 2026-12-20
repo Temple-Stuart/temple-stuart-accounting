@@ -70,7 +70,7 @@ export function timeTileOf(row: LedgerSheetRow): CalendarEvent {
  */
 function budgetByDayOf(key: string, days: readonly { readonly day: string; readonly cents: number | null }[]): Record<string, number> {
   return Object.fromEntries(days.map(({ day, cents }) => {
-    if (cents === null) throw new Error(`mapTimeRows: row ${key} names a BUDGET and its booked day ${day} carries no share — bookingDaysOf gives every day of such a row one`);
+    if (cents === null) throw new Error(`mapTimeRows: row ${key} names a ${headWordOf('budget')} and its booked day ${day} carries no share — bookingDaysOf gives every day of such a row one`);
     return [day, cents / 100];
   }));
 }

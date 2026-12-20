@@ -260,7 +260,7 @@ test('P1-W6 the row’s what: a recorded row carries its record’s what — bes
 test('P1-W7 the thirty-four columns: WHAT the last, after NOTES — its own head word; a TEXT column; typed, the twenty-seventh — Tab walks into it from NOTES; the record’s fifth cell', () => {
   assert.equal(LEDGER_COLUMNS.length, 38); // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   assert.deepEqual(LEDGER_COLUMNS.slice(-2), ['notes', 'what']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(-2), ['NOTES', 'WHAT']);
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(-2), ['Reflection', 'Description']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
   assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // HOST-03 (2026-12-18): thirty-eight — 34 until then
   assert.equal(columnKind('what'), 'text');
@@ -297,7 +297,7 @@ test('P1-W8 the CSV: WHAT the last head word and the last field — the record�
   const a = await ANSWER;
   const csv = ledgerCsv(a.sheet);
   const lines = csv.split('\r\n');
-  assert.ok(lines[0].endsWith(',NOTES,WHAT'));
+  assert.ok(lines[0].endsWith(',Reflection,Description')); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const kettle = recordedOf(a, 'Breakfast');
   assert.equal(LEDGER_CSV.what(kettle), WHAT_LINE);
   assert.equal(LEDGER_CSV.what(rowOf(a, 'Lunch', true)), '');
@@ -446,7 +446,7 @@ test('P1-W11f the one writer’s body: StopBody says its what on the line that s
 test('P1-W12 "+ expense": twenty-six boxes — WHAT the last, after NOTES, its own head word, blank to start; refused for a charge and for a stop ahead in NOTES’ words with its own name, then a control character, then its length', () => {
   assert.equal(EXPENSE_FIELDS.length, 26);
   assert.deepEqual(EXPENSE_FIELDS.slice(-2), ['notes', 'what']);
-  assert.equal(EXPENSE_FIELD_WORDS.what, 'WHAT');
+  assert.equal(EXPENSE_FIELD_WORDS.what, 'Description'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(EXPENSE_FIELD_WORDS.what, headWordOf('what'));
   assert.equal(EMPTY_EXPENSE.what, '');
   const refusedOf = (over: Partial<ExpenseDraft>): unknown => expenseInput({ ...DRAFT, ...over }, 'UTC', NOW);
@@ -455,9 +455,9 @@ test('P1-W12 "+ expense": twenty-six boxes — WHAT the last, after NOTES, its o
   assert.deepEqual(refusedOf({ what: 'fixed\u0007 it' }), { ok: false, field: 'what', message: WHAT_CONTROL_WORDS });
   assert.deepEqual(refusedOf({ what: 'w'.repeat(WHAT_MAX + 1) }), { ok: false, field: 'what', message: WHAT_LONG_WORDS });
   assert.ok(expenseInput({ ...DRAFT, what: 'w'.repeat(WHAT_MAX) }, 'UTC', NOW).ok, '2,000 is allowed');
-  assert.deepEqual([chargeFieldWords('what'), aheadFieldWords('what')], [chargeFieldWords('notes').replace(/^NOTES/, 'WHAT'), aheadFieldWords('notes').replace(/^NOTES/, 'WHAT')], 'NOTES’ words, its own name');
-  assert.equal(WHAT_LONG_WORDS, 'WHAT is at most 2000 characters');
-  assert.equal(WHAT_CONTROL_WORDS, 'WHAT holds a control character — type it again without it');
+  assert.deepEqual([chargeFieldWords('what'), aheadFieldWords('what')], [chargeFieldWords('notes').replace(/^Reflection/, 'Description'), aheadFieldWords('notes').replace(/^Reflection/, 'Description')], 'NOTES’ words, its own name'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(WHAT_LONG_WORDS, 'Description is at most 2000 characters'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(WHAT_CONTROL_WORDS, 'Description holds a control character — type it again without it'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The box: the column's one box, labelled by its head word.
   assert.ok(code(COLUMN_BOX).includes("case 'what': return <input type=\"text\" value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.what} className={box} data-ledger-expense-box=\"what\" {...keys} />;"));
   assert.equal(linesOf(EXPENSE_FORM).length, 308);
@@ -465,7 +465,7 @@ test('P1-W12 "+ expense": twenty-six boxes — WHAT the last, after NOTES, its o
 
 test('P1-W12b the record form’s rule: seven fields — WHAT the last, its own head word; refused for a control character and for its length, by name; never required', async () => {
   assert.deepEqual([...RECORD_FIELDS], ['went', 'actual', 'stars', 'minutes', 'note', 'notes', 'what']);
-  assert.equal(RECORD_FIELD_WORDS.what, 'WHAT');
+  assert.equal(RECORD_FIELD_WORDS.what, 'Description'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const a = await ANSWER;
   const lunch = rowOf(a, 'Lunch', true);
   const entry = takenOf(a, lunch);

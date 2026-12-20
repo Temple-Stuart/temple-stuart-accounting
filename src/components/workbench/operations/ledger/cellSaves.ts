@@ -30,7 +30,7 @@
  * FIRST record — the note typed — through the record form's rule and writer, as ACTUAL writes one (ledger.ts itemsWritesRecord decides it).
  */
 import {
-  VENDORS_LOADING_WORDS, hostCellWrite, isHostColumn, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, vendorAddedNotSetWords, vendorCellRefusal, viaCellAt, viaCellRefusal,
+  VENDORS_LOADING_WORDS, headWordOf, hostCellWrite, isHostColumn, isRecordCell, itemsWritesRecord, planCellWrite, planNameTakenWords, recordCellDraft, recordInput, nameNotPutBackWords, vendorAddedNotSetWords, vendorCellRefusal, viaCellAt, viaCellRefusal,
   type LedgerEditing, type LedgerEditingPlan, type LedgerRecording, type LedgerRecordingTaken, type LedgerSheetRow, type PlanCellRead, type PlanCellWrite, type RecordDraft, type RowDelete, type TypedColumn,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, type PasteVendor } from '@/lib/operations/pasteRows';
@@ -234,7 +234,7 @@ function timeRecordRead(row: LedgerSheetRow, recording: LedgerRecording, draft: 
 
 /** WHY by the plan's rule, before anything is sent: its write, or its refusal — the rule's, or what it throws by name — in words. */
 function timeWhyRead(row: LedgerSheetRow, editing: LedgerEditing, typed: string): PlanCellRead {
-  if (!editing.plan) throw new Error(`cellSaves: WHY is handed for ${row.key}, and the row has no plan to change`);
+  if (!editing.plan) throw new Error(`cellSaves: ${headWordOf('why')} is handed for ${row.key}, and the row has no plan to change`);
   try {
     return planCellWrite(row, editing, 'why', typed);
   } catch (error) {

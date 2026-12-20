@@ -477,7 +477,7 @@ test('C7 the panel’s words are typed once, in the live words leaf — the pane
   const typesIt = (src: string, word: string): boolean => (word.includes(' ') ? src.includes(word) : [`'${word}'`, `"${word}"`, `\`${word}\``, `>${word}<`].some((form) => src.includes(form)));
   const typed = [LIVE_SUMMARY_NOTE, LIVE_SUMMARY_WHY_LABEL, ...Object.values(LIVE_SUMMARY_SUMS_UP), LIVE_SUMMARY_NOT_PUBLISHED, LIVE_SUMMARY_WRITE, LIVE_SUMMARY_REWRITE, LIVE_SUMMARY_PUBLISH, LIVE_SUMMARY_TITLE_BOX, LIVE_SUMMARY_TEXT_BOX, LIVE_SUMMARY_SIGNED_OUT, LIVE_SUMMARY_UNREACHED];
   for (const word of typed) {
-    assert.equal(count(words, `'${word}'`), 1, `${word}: typed once in the leaf`);
+    assert.equal(count(words, Object.values(LIVE_SUMMARY_SUMS_UP).includes(word) ? `\`Sums up every \${headWordOf('${(['why', 'what', 'notes'] as const)[Object.values(LIVE_SUMMARY_SUMS_UP).indexOf(word)]}')}\`` : `'${word}'`), 1, `${word}: typed once in the leaf`); // SHEETWORDS-01 (2026-12-21): re-pointed — the three "Sums up every …" lines name their column through headWordOf, typed once as a template
     assert.deepEqual(livePage.filter((file) => typesIt(code(file), word)), [], `${word}: in no other file of the live page`);
   }
   for (const literal of ['Nothing typed yet', ' typed`', 'Published ', 'Draft written ', 'with no words']) assert.equal(count(panel, literal), 0, `the panel types no “${literal}”`);

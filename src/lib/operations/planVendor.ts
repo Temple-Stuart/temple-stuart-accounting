@@ -38,7 +38,7 @@
  * A vendor never changes a figure (D5): nothing here reads or writes an amount
  * except to ask whether there is one.
  */
-import { isValidUuid } from '@/lib/operations/parseUuid';
+import { isValidUuid } from '@/lib/operations/parseUuid'; import { headWordOf } from '@/lib/operations/ledgerColumns'; // SHEETWORDS-01 (2026-12-21): a column's name, from the leaf that imports nothing — ledger.ts imports this file, so it never reads ledger.ts; on this line, so the file keeps its length
 import { routinePlanned } from '@/lib/operations/routineLines';
 import { holdsControl } from '@/lib/operations/stopRecord';
 import type { LinkableKind } from '@/lib/calendar/linkKeys';
@@ -399,9 +399,9 @@ export function isGrainRefusal(error: unknown): boolean {
 // A recurring plan's ITEMS are the plan's, the same on every day (operations_routine_steps.items), while its VENDOR is each day's. A line's own ITEMS
 // and ITEMS on a vendor row of it never stand together — the migration's two triggers hold it, each raising LINE_ITEMS_TAG and then these words.
 /** Items said for a vendor row of a line that keeps its own (Alex's words) — the plan-vendors POST's refusal, and the vendor-row trigger's. */
-export const ITEMS_ON_LINE_WORDS = 'this plan keeps its ITEMS on its line, for every day — they are changed there';
+export const ITEMS_ON_LINE_WORDS = `this plan keeps its ${headWordOf('description')} on its line, for every day — they are changed there`; // SHEETWORDS-01 (2026-12-21): the column's name by headWordOf — ITEMS typed until then; the migration's trigger keeps its own words (20261201120000_items_01_line_items), read by its tag
 /** A line given ITEMS while `n` vendor rows of it keep their own (Alex's words) — the line PATCH's refusal, and the line trigger's. */
-export const ITEMS_HELD_BY_DAYS_WORDS = (n: number): string => `${n} day(s) of this plan keep their own ITEMS with their vendor — clear them there first`;
+export const ITEMS_HELD_BY_DAYS_WORDS = (n: number): string => `${n} day(s) of this plan keep their own ${headWordOf('description')} with their vendor — clear them there first`;
 /** Items said (a text) for a vendor row of a line that keeps its own ITEMS — refused by name, 409, before any write; a body that says none, or clears them, passes. */
 export function lineItemsAllow(said: string | null | undefined, lineItems: string | null): { readonly ok: true } | Refusal {
   return typeof said === 'string' && lineItems !== null ? refuse(409, 'line-items', ITEMS_ON_LINE_WORDS) : { ok: true };
@@ -429,7 +429,7 @@ export function lineItemsHeldOf(error: unknown): number | null {
 // migration's CHECK, 20261201130000_via_01_booked_via). The plan-vendors POST reads it beside items, the same way: a vendor id sets it, null
 // clears it, absent keeps what the row holds (itemsAfter — the one reading of "unchanged"); the id is checked as the vendor's is (vendorFits).
 /** BOOKED VIA naming the row's own vendor, either way round (Alex's words) — the plan-vendors POST's refusal, and the sheet's. */
-export const VIA_IS_VENDOR_WORDS = 'BOOKED VIA is who was paid when it is not the VENDOR — leave it blank';
+export const VIA_IS_VENDOR_WORDS = `${headWordOf('bookedVia')} is who was paid when it is not the ${headWordOf('vendor')} — leave it blank`; // SHEETWORDS-01 (2026-12-21): the columns' names by headWordOf — BOOKED VIA and VENDOR typed until then
 /** bookedViaId as the body says it: absent (undefined) keeps what the row holds, null clears it, a string names a vendor — checked by vendorFits once read; anything else refused, 400. */
 export function readBookedVia(raw: unknown): { readonly ok: true; readonly said: string | null | undefined } | Refusal {
   if (raw === undefined || raw === null || typeof raw === 'string') return { ok: true, said: raw };

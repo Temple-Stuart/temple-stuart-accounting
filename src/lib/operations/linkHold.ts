@@ -27,7 +27,7 @@
  * plan whose lines carry two or more is refused.
  */
 
-const postings = (n: number): string => `${n} posting${n === 1 ? '' : 's'}`;
+import { headWordOf } from './ledgerColumns'; const postings = (n: number): string => `${n} posting${n === 1 ? '' : 's'}`; // SHEETWORDS-01 (2026-12-21): a column's name, from the leaf that imports nothing — on this line, so the file keeps its length
 
 /** The routine DELETE's refusal (the ruling's words). */
 export const routineHoldsLinksWords = (n: number): string =>
@@ -41,9 +41,9 @@ export const ROUTINE_CODED_ON_BOOKS_WORDS = (n: number): string =>
 export const BOOKS_LINK_MOVE_WORDS = 'a posting in Books is linked to this plan — unlink it there before moving the plan to another book';
 export const BOOKS_CODED_MOVE_WORDS = (n: number): string =>
   `this plan is coded on ${n} line${n === 1 ? '' : 's'} in Books — re-code ${n === 1 ? 'it' : 'them'} there before moving the plan to another book`;
-export const MOVE_NO_ACCOUNT_WORDS = 'this plan has no CATEGORY — pick the book alone';
-export const MOVE_PICK_ACCOUNT_WORDS = (book: string): string => `pick its CATEGORY in ${book} — the list under ENTITY holds that book's accounts`;
-export const MOVE_ACCOUNTS_MANY_WORDS = (codes: readonly string[]): string => `this plan's lines carry ${codes.join(' and ')} — give them one CATEGORY, then move it`;
+export const MOVE_NO_ACCOUNT_WORDS = `this plan has no ${headWordOf('accountName')} — pick the book alone`; // SHEETWORDS-01 (2026-12-21): the columns' names by headWordOf (ledgerColumns.ts, imported above) — CATEGORY and ENTITY typed on these three lines until then
+export const MOVE_PICK_ACCOUNT_WORDS = (book: string): string => `pick its ${headWordOf('accountName')} in ${book} — the list under ${headWordOf('book')} holds that book's accounts`;
+export const MOVE_ACCOUNTS_MANY_WORDS = (codes: readonly string[]): string => `this plan's lines carry ${codes.join(' and ')} — give them one ${headWordOf('accountName')}, then move it`;
 export const MOVE_OTHER_BOOK_ROWS_WORDS = (n: number): string =>
   `${n} other record${n === 1 ? '' : 's'} of this plan — on the hub's schedule or in Content — ${n === 1 ? 'keeps its' : 'keep their'} book; nothing was moved`;
 

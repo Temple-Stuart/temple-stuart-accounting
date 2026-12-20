@@ -561,7 +561,7 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
   assert.deepEqual(specs, ['./wasHere', './wasHereWords', './experienceWords', './tripFigures', './tripPostPageWords', './liveStopWords', './operations/stopRecord', './operations/hostedEvents', './operations/locationClass', './operations/ledger']);
   for (const spec of specs) assert.doesNotMatch(spec, /prisma|^next\b|^react\b/, spec);
   // …and the hosting rules stay pure: stopRecord.ts alone, and no clock.
-  assert.deepEqual(specsOf(code(HOSTED), HOSTED), ['./stopRecord']);
+  assert.deepEqual(specsOf(code(HOSTED), HOSTED), ['./stopRecord', './ledgerColumns']); // SHEETWORDS-01 (2026-12-21): re-pointed — and ledgerColumns.ts, the leaf that imports nothing (HOST_HEADS); stopRecord.ts alone until then
   assert.doesNotMatch(code(HOSTED), /Date\.now|new Date\(\s*\)/);
   // LIVE_STOP_FACTS AND LIVEPASSES, as main has them — typed, and by their lines' hash: the event is no fact.
   const lines = linesOf(READER);

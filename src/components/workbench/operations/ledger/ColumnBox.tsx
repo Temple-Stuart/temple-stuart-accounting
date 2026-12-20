@@ -74,7 +74,7 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
   const keys = { onKeyDown, onBlur, autoFocus };
   /** SHEET-03 (2026-11-29): CATEGORY's own Enter, once its new account is picked — the cell's Enter path saves it; the blank row's box holds no key. */
   const pressEnter = (): void => {
-    if (group.current === null) throw new Error('ColumnBox: CATEGORY’s group is not drawn — no Enter to press');
+    if (group.current === null) throw new Error(`ColumnBox: ${headWordOf('accountName')}’s group is not drawn — no Enter to press`);
     group.current.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   };
   switch (column) {
@@ -90,17 +90,17 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'recurring': return <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.recurring} className={box} data-ledger-expense-box="recurring" {...keys}><option value={ONE_TIME_WORDS}>{ONE_TIME_WORDS}</option><option value={RECURRING_WORDS}>{RECURRING_WORDS}</option></select>;
     case 'frequency': return <FrequencyBox value={value} onChange={onChange} onKeyDown={onKeyDown} onBlur={onBlur} autoFocus={autoFocus} />;
     case 'accountName': {
-      if (entityId === undefined) throw new Error('ColumnBox: CATEGORY lists a book’s chart — no book was handed in');
+      if (entityId === undefined) throw new Error(`ColumnBox: ${headWordOf('accountName')} lists a book’s chart — no book was handed in`);
       // SHEET-03 (Alex, 2026-11-29): and ADDS an account to it — "+ add an account" (CoaSelect's adds; the add is the sheet's writer, ledgerWrites.ts addExpenseAccount),
       // its form's sections and line by the book's type (coa/sections.ts — ADD-01, 2026-11-30; scheme.ts schemeHint until then), so the book is found among the books handed in; once added and picked, the box's own Enter: an
       // open cell saves by it (LedgerSection keyOf), the blank row's box has none — its draft holds the new CATEGORY. Its leaving is the group's: moving into the add
       // form is no leaving (FrequencyBox's idiom).
       const book = entityId === '' ? null : books === undefined ? undefined : books.find((b) => b.id === entityId);
-      if (book === undefined) throw new Error(`ColumnBox: CATEGORY adds to the book ${entityId}'s chart — it is not among the books handed in`);
+      if (book === undefined) throw new Error(`ColumnBox: ${headWordOf('accountName')} adds to the book ${entityId}'s chart — it is not among the books handed in`);
       return <div ref={group} role="group" aria-label={EXPENSE_FIELD_WORDS.coa} data-ledger-expense-box="coa" onKeyDown={onKeyDown} onBlur={(e) => { if (onBlur !== undefined && !e.currentTarget.contains(e.relatedTarget as Node | null)) onBlur(); }}><CoaSelect entityId={entityId} value={value} onChange={onChange} className={box} books={books} adds={book === null ? undefined : { add: addExpenseAccount, onAdded: pressEnter }} /></div>;
     }
     case 'book': {
-      if (books === undefined || books.length === 0) throw new Error('ColumnBox: ENTITY lists the books — none were handed in');
+      if (books === undefined || books.length === 0) throw new Error(`ColumnBox: ${headWordOf('book')} lists the books — none were handed in`);
       const bookWords = bookWordsOf(books);
       // EDIT-04 (2026-11-29): a row whose CATEGORY holds a code picks the CATEGORY in the new book; with no code, the books.
       if (code !== undefined && code !== '') return <EntityAccountSelect books={books} value={value} onChange={onChange} wordOf={bookWords} className={box} {...keys} />;
@@ -109,7 +109,7 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'subAccountName': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={200} aria-label={EXPENSE_FIELD_WORDS.name} className={box} data-ledger-expense-box="name" {...keys} />;
     case 'description': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={280} aria-label={EXPENSE_FIELD_WORDS.note} className={box} data-ledger-expense-box="note" {...keys} />;
     case 'vendor': {
-      if (vendors === undefined || listId === undefined) throw new Error('ColumnBox: VENDOR lists the book’s vendors — none were handed in');
+      if (vendors === undefined || listId === undefined) throw new Error(`ColumnBox: ${headWordOf('vendor')} lists the book’s vendors — none were handed in`);
       return (
         <>
           <input type="text" list={listId} value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.vendor} className={box} data-ledger-expense-box="vendor" {...keys} />
@@ -120,7 +120,7 @@ export default function ColumnBox({ column, value, onChange, entityId, books, co
     case 'instagramTag': return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={31} aria-label={EXPENSE_FIELD_WORDS.tag} className={box} data-ledger-expense-box="tag" {...keys} />;
     // VIA-01 (Alex, 2026-11-30): BOOKED VIA is ONE typed box over the book's vendors, as VENDOR is; its tag a box as INSTAGRAM TAG is.
     case 'bookedVia': {
-      if (vendors === undefined || listId === undefined) throw new Error('ColumnBox: BOOKED VIA lists the book’s vendors — none were handed in');
+      if (vendors === undefined || listId === undefined) throw new Error(`ColumnBox: ${headWordOf('bookedVia')} lists the book’s vendors — none were handed in`);
       return (
         <>
           <input type="text" list={listId} value={value} onChange={(e) => onChange(e.target.value)} aria-label={EXPENSE_FIELD_WORDS.via} className={box} data-ledger-expense-box="via" {...keys} />

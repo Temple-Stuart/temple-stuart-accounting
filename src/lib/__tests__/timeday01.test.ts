@@ -83,7 +83,7 @@ test('T1 DAY_FOLD_COLUMNS are LEDGER_COLUMNS’ own keys, in its order, all befo
   const places = FIVE.map((key) => LEDGER_COLUMNS.indexOf(key));
   assert.ok(places.every((at) => at >= 0), 'each is a column of the sheet — of every view');
   assert.deepEqual([...places].sort((a, b) => a - b), places, 'in the sheet’s own order');
-  assert.deepEqual(FIVE.map((key) => LEDGER_HEAD_WORDS[LEDGER_COLUMNS.indexOf(key)]), ['DAY', 'START DATE', 'CITY', 'REGION', 'COUNTRY'], 'the heads they stand under'); // SHEET-02 (2026-11-29): DATE reads START DATE — 'DATE' until then
+  assert.deepEqual(FIVE.map((key) => LEDGER_HEAD_WORDS[LEDGER_COLUMNS.indexOf(key)]), ['Day of Week', 'Start Date', 'City', 'State / Province', 'Country'], 'the heads they stand under'); // SHEET-02 (2026-11-29): DATE reads START DATE — 'DATE' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   for (const key of FIVE) assert.deepEqual(dataAttr('ledger', 'sort', key), { 'data-ledger-sort': key }, `${key}: the head's sort button carries the key, as every head's does`);
 });
 

@@ -88,7 +88,7 @@ const ruleWords = (picked: string, amount: string | null, column: 'routine' | 'l
 // ── Z1 · A PLAN WITH NO ACCOUNT (ruling 1.2, none) ──
 
 test('Z1 a plan with no CATEGORY: a CATEGORY sent is refused by name (400, on coa_code), nothing moved; none sent — or a blank one — moves as EDIT-03 built it, the book alone', () => {
-  assert.equal(MOVE_NO_ACCOUNT_WORDS, 'this plan has no CATEGORY — pick the book alone');
+  assert.equal(MOVE_NO_ACCOUNT_WORDS, 'this plan has no Category — pick the book alone'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const none = lunchWith({ lines: [{ id: 'lunch-line', coa_code: null, budget_amount: null }, { id: 'lunch-old-line', coa_code: ' ', budget_amount: null }] });
   assert.deepEqual(refusal(bookMove({ ...none, picked: 'B-6150' })), { status: 400, field: 'coa_code', words: MOVE_NO_ACCOUNT_WORDS });
   for (const picked of [null, '', '   ']) {
@@ -103,7 +103,7 @@ test('Z1 a plan with no CATEGORY: a CATEGORY sent is refused by name (400, on co
 // ── Z2 · A PLAN WITH ONE ACCOUNT — THE ONE PICKED (ruling 1.2, one) ──
 
 test('Z2 a plan with one CATEGORY: none picked is refused by name (400); the CATEGORY picked is read by the money rule for the new book and its answer — the code as that chart saves it — is written on the routine and each line that carried the account, a line with none taking the book alone; "6150" and "P-6150" are one account; a number never carries over by itself', () => {
-  assert.equal(MOVE_PICK_ACCOUNT_WORDS('Business'), "pick its CATEGORY in Business — the list under ENTITY holds that book's accounts");
+  assert.equal(MOVE_PICK_ACCOUNT_WORDS('Business'), "pick its Category in Business — the list under Entity holds that book's accounts"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // None picked — refused, whatever the number.
   assert.deepEqual(refusal(bookMove(LUNCH)), { status: 400, field: 'coa_code', words: MOVE_PICK_ACCOUNT_WORDS('Business') });
   assert.deepEqual(refusal(bookMove(lunchWith({ picked: '  ' }))), { status: 400, field: 'coa_code', words: MOVE_PICK_ACCOUNT_WORDS('Business') }, 'a blank pick is none');
@@ -150,11 +150,11 @@ test('Z3 a CATEGORY picked that the money rule refuses for the new book is refus
 // ── Z4 · A PLAN WITH TWO OR MORE ACCOUNTS (ruling 1.2, two or more) ──
 
 test('Z4 a plan whose routine and lines carry two or more CATEGORYs is refused by name — 409, the codes as stored, the routine’s first, each account once — whatever is picked; nothing moved', () => {
-  assert.equal(MOVE_ACCOUNTS_MANY_WORDS(['6150', '7400']), "this plan's lines carry 6150 and 7400 — give them one CATEGORY, then move it");
+  assert.equal(MOVE_ACCOUNTS_MANY_WORDS(['6150', '7400']), "this plan's lines carry 6150 and 7400 — give them one Category, then move it"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const two = lunchWith({ lines: [{ id: 'a', coa_code: '6150', budget_amount: '4.00' }, { id: 'b', coa_code: '7400', budget_amount: '9.00' }, { id: 'c', coa_code: 'P-6150', budget_amount: null }] });
   for (const picked of [null, '6150']) assert.deepEqual(refusal(bookMove({ ...two, picked })), { status: 409, field: 'coa_code', words: MOVE_ACCOUNTS_MANY_WORDS(['6150', '7400']) }, `picked ${picked}`);
   const three = lunchWith({ routine: { coa_code: '6300', budget_amount: '1.00' }, lines: [{ id: 'a', coa_code: '6150', budget_amount: null }, { id: 'b', coa_code: '7400', budget_amount: null }] });
-  assert.equal(refusal(bookMove(three)).words, "this plan's lines carry 6300 and 6150 and 7400 — give them one CATEGORY, then move it");
+  assert.equal(refusal(bookMove(three)).words, "this plan's lines carry 6300 and 6150 and 7400 — give them one Category, then move it"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── Z5 · THE MOVE'S ORDER, AND THE ROUTE READ AS TEXT (rulings 1.1, 1.2, 1.3) ──
@@ -257,14 +257,14 @@ test('Z6 an ENTITY pick names the book and the CATEGORY, read back by ONE functi
 // ── Z7 · THE REACH (ruling 2.4) ──
 
 test('Z7 ENTITY’s line says its reach, then — on a row with a vendor — that the vendor goes with it, then — on a row with a CATEGORY — that its CATEGORY is picked in that book; the entry’s CATEGORY is the one CATEGORY’s box opens with', () => {
-  assert.equal(ENTITY_ACCOUNT_REACH_WORDS, ' — its CATEGORY is picked in that book');
+  assert.equal(ENTITY_ACCOUNT_REACH_WORDS, ' — its Category is picked in that book'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(lunchEntry.category, '6150');
   assert.equal(lunchEntry.category, boxTextOf(lunchRow, 'accountName', lunchEntry), 'in lockstep with the box ENTITY is handed');
   const vendorless: LedgerEditingPlan = { ...lunchEntry, vendor: null };
   const uncoded: LedgerEditingPlan = { ...lunchEntry, category: '' };
-  assert.equal(cellReachWords('book', lunchEntry, THU), `this row${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}`, 'a vendor and a CATEGORY');
-  assert.equal(cellReachWords('book', vendorless, THU), `this row${ENTITY_ACCOUNT_REACH_WORDS}`, 'a CATEGORY, no vendor');
-  assert.equal(cellReachWords('book', uncoded, THU), `this row${ENTITY_VENDOR_REACH_WORDS}`, 'a vendor, no CATEGORY');
+  assert.equal(cellReachWords('book', lunchEntry, THU), `this row${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}`, 'a vendor and a Category'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(cellReachWords('book', vendorless, THU), `this row${ENTITY_ACCOUNT_REACH_WORDS}`, 'a Category, no vendor'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(cellReachWords('book', uncoded, THU), `this row${ENTITY_VENDOR_REACH_WORDS}`, 'a vendor, no Category'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(cellReachWords('book', { ...uncoded, vendor: null }, THU), 'this row', 'neither');
   assert.equal(cellReachWords('book', { ...lunchEntry, once: false, routineName: 'Morning Gym' }, THU), 'this row', 'a repeating plan: refused before a save, it reaches no other day'); // ROW-01 (2026-11-29): `${REPEATING_REACH_WORDS('Morning Gym')}${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}` until then — every row of it
   assert.equal(cellReachWords('book', { plan: false, words: 'no plan' }, THU), 'this row', 'a row with no plan, as EDIT-02 ruled'); // ROWPLACE-01 (2026-11-30): the entry carries no trip — `trip: null` beside its words until then
@@ -287,7 +287,7 @@ test('Z8 EntityAccountSelect is ONE select: the row’s own book first by its sh
   inOrder(box, ['<option value={entityPickValue(own, null)}>{wordOf(ownBook)}</option>', '<optgroup key={book.id} label={word} data-ledger-entity-book={book.id}>', 'ENTITY_CHART_READING_WORDS(word)', 'ENTITY_CHART_UNREAD_WORDS(word)', 'ENTITY_CHART_EMPTY_WORDS(word)', '<option key={a.code} value={entityPickValue(book.id, a.code)}>{`${a.code} — ${a.name}`}</option>'], 'the select');
   // Drawn by ColumnBox with the row's code: the first paint — the own book, then each other book's group, being read.
   const drawn = drawBox({ column: 'book', value: 'P', onChange: noop, books: BOOKS, code: '6150' });
-  assert.match(drawn, /^<select aria-label="ENTITY" class="[^"]+" data-ledger-expense-box="book" data-ledger-entity-accounts="true">/);
+  assert.match(drawn, /^<select aria-label="Entity" class="[^"]+" data-ledger-expense-box="book" data-ledger-entity-accounts="true">/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.ok(drawn.includes('<option value="P" selected="">Personal</option>'), 'the row’s own book first, by its sheet word, the value');
   assert.ok(drawn.indexOf('<optgroup label="Business" data-ledger-entity-book="B"><option value="" disabled="">reading Business&#x27;s chart…</option></optgroup>') > drawn.indexOf('Personal</option>'), 'Business’s group, its chart being read — never empty');
   assert.ok(drawn.includes('<optgroup label="Trading" data-ledger-entity-book="T"><option value="" disabled="">reading Trading&#x27;s chart…</option></optgroup>'));
@@ -299,7 +299,7 @@ test('Z8 EntityAccountSelect is ONE select: the row’s own book first by its sh
 
 test('Z9 ColumnBox draws the accounts box only when handed the row’s code — with none (the blank row, a row with no CATEGORY) the books, as before; the section hands ENTITY’s box the row’s CATEGORY beside the books', () => {
   const books = drawBox({ column: 'book', value: 'P', onChange: noop, books: BOOKS });
-  assert.equal(books, '<select aria-label="ENTITY" class="w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text-xs bg-white" data-ledger-expense-box="book"><option value="P" selected="">Personal</option><option value="B">Business</option><option value="T">Trading</option></select>', 'the books, as the blank row draws them');
+  assert.equal(books, '<select aria-label="Entity" class="w-full min-w-[3.5rem] px-1 py-0.5 border border-border rounded text-xs bg-white" data-ledger-expense-box="book"><option value="P" selected="">Personal</option><option value="B">Business</option><option value="T">Trading</option></select>', 'the books, as the blank row draws them'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(drawBox({ column: 'book', value: 'P', onChange: noop, books: BOOKS, code: '' }), books, 'a row with no CATEGORY: the books');
   assert.ok(code(BOX).includes("if (code !== undefined && code !== '') return <EntityAccountSelect books={books} value={value} onChange={onChange} wordOf={bookWords} className={box} {...keys} />;"));
   assert.ok(code(SECTION).includes("if (column === 'book') return { books: entities, code: boxTextOf(row, 'accountName', editing[row.key]) };"), 'the row’s CATEGORY, as CATEGORY’s box opens with it');
@@ -308,7 +308,7 @@ test('Z9 ColumnBox draws the accounts box only when handed the row’s code — 
 // ── Z10 · EXPENSES' EDIT FORM SAYS WHERE A BOOK IS MOVED (ruling 2.5) ──
 
 test('Z10 Expenses’ edit form says the book is moved on the time sheet’s ENTITY cell — its book select still disabled, sending its book unchanged', () => {
-  assert.equal(BOOK_FIXED_WORDS, 'the book is moved on the time sheet — its ENTITY cell');
+  assert.equal(BOOK_FIXED_WORDS, 'the book is moved on the time sheet — its Entity cell'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const form = code(EDIT_FORM);
   assert.match(form, /disabled\n\s*title=\{BOOK_FIXED_WORDS\}\n\s*data-routine-book-select\n\s*>/, 'still disabled, titled by the words');
   assert.equal((form.match(/\{BOOK_FIXED_WORDS\}/g) ?? []).length, 2, 'drawn as its title and under the select');

@@ -77,12 +77,12 @@ test('C3 a total that does not share to the cent: refused by name on BUDGET, wit
 });
 
 test('C4 COVERS FROM that is not its START DATE: refused by name on COVERS FROM — after it or before it', () => {
-  assert.equal(COVERS_FROM_START_WORDS, 'on a recurring row COVERS FROM is its START DATE — its first day');
+  assert.equal(COVERS_FROM_START_WORDS, 'on a recurring row Coverage Start is its Start Date — its first day'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   for (const coversFrom of ['2027-03-02', '2027-02-26']) assert.deepEqual(read({ coversFrom }), { ok: false, field: 'coversFrom', message: COVERS_FROM_START_WORDS }, coversFrom);
 });
 
 test('C5 an END DATE other than COVERS TO: refused by name on END DATE — within the COVERS or past them; END DATE equal to COVERS TO saves', () => {
-  assert.equal(COVERS_END_WORDS, 'on a recurring row COVERS TO is its last day — make END DATE that day, or leave it blank');
+  assert.equal(COVERS_END_WORDS, 'on a recurring row Coverage End is its last day — make End Date that day, or leave it blank'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   for (const endDate of ['2027-03-05', '2027-03-09']) assert.deepEqual(read({ endDate }), { ok: false, field: 'endDate', message: COVERS_END_WORDS }, endDate);
   const same = valueOf({ endDate: LAST });
   assert.deepEqual([same.until, same.share], [LAST, { total: 9600, days: 8, each: 1200 }]);
@@ -96,7 +96,7 @@ test('C6 END DATE blank: its last day is COVERS TO — `until`, and the create b
 });
 
 test('C7 no BUDGET: refused by name on BUDGET — COVERS share one', () => {
-  assert.equal(COVERS_BUDGET_WORDS, 'on a recurring row COVERS share a BUDGET — type their total');
+  assert.equal(COVERS_BUDGET_WORDS, 'on a recurring row COVERS share a Budgeted Cost — type their total'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   for (const amount of ['', '   ']) assert.deepEqual(read({ amount }), { ok: false, field: 'amount', message: COVERS_BUDGET_WORDS }, JSON.stringify(amount));
 });
 

@@ -471,7 +471,7 @@ const thrown = (run: () => unknown): string => { try { run(); } catch (error) { 
 
 test('P2-T1 on a day of a repeating plan START, END, LOCATION, CATEGORY, TYPE and BUDGET each ask — the typed value read first, as on a one-off (planCellWrite’s own reading; a refusal said, nothing asked), then this day only or this day and every day after, each the routines PATCH’s split with the cell’s own write as its change, its name dropped — exactly the body the route reads', () => {
   assert.equal(QUESTION(FRI), 'Morning Swim on 2027-03-05 is a day of the plan "Morning Swim" — change this day only, or this day and every day after?');
-  assert.deepEqual([...DAY_CELLS].map((c) => headWordOf(c)), ['START TIME', 'END TIME', 'CITY', 'REGION', 'COUNTRY', 'LOCATION', 'CATEGORY', 'TYPE', 'BUDGET']); // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY ask too — the row's own place; the six until then
+  assert.deepEqual([...DAY_CELLS].map((c) => headWordOf(c)), ['Start Time', 'End Time', 'City', 'State / Province', 'Country', 'Location Context', 'Category', 'Subcategory', 'Budgeted Cost']); // ROWPLACE-01 (2026-11-30): CITY · REGION · COUNTRY ask too — the row's own place; the six until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // With its line: START and LOCATION the routine's; END the line's minutes (its length from START — 07:00 to 08:30); CATEGORY, TYPE and BUDGET the line's.
   const fri = swimOn(SWIM_SHEET, FRI);
   for (const [column, typed, change] of LINED) assert.deepEqual(dayCellAsk(fri.row, fri.plan, column, typed), bothSplits(FRI, change), column);
@@ -511,7 +511,7 @@ test('P2-T2 the answers: each of the six two buttons — this day only, then thi
   assert.deepEqual([CHANGE_DAY_WORDS, REMOVE_DAYS_AFTER_WORDS], ['this day only', 'this day and every day after']);
   // RECURRING: one-time is this day only — the day split off as its own one-off, nothing else changed.
   assert.deepEqual(dayCellAsk(fri.row, fri.plan, 'recurring', ONE_TIME_WORDS), { ok: true, question: QUESTION(FRI), answers: [{ reach: 'day', words: CHANGE_DAY_WORDS, write: split(FRI, 'day', null) }] });
-  assert.equal(thrown(() => dayCellAsk(fri.row, fri.plan, 'recurring', RECURRING_WORDS)), 'ledger: RECURRING on a day of the plan "Morning Swim" — it is recurring; "recurring" changes nothing');
+  assert.equal(thrown(() => dayCellAsk(fri.row, fri.plan, 'recurring', RECURRING_WORDS)), 'ledger: Recurrence on a day of the plan "Morning Swim" — it is recurring; "recurring" changes nothing'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // FREQUENCY: the plan from this day on — its rule compiled at the row's clock and day, the routines PATCH's custom cadence.
   const fridays = 'FREQ=WEEKLY;BYDAY=FR;BYHOUR=7;BYMINUTE=0;BYSECOND=0';
   assert.deepEqual(frequencyRuleOf('FREQ=WEEKLY;BYDAY=FR', '07:00', FRI), { ok: true, rule: fridays });
@@ -560,21 +560,21 @@ test('P2-T3 (re-pointed by TIDY-01, 2026-11-30: the first day it still has from 
 // ── PART 2 · T4 END DATE, ENTITY AND A NO-LINE TYPE — THE WHOLE PLAN'S ──────
 
 test('P2-T4 END DATE, ENTITY and the TYPE of a plan with no line of its own are the whole plan’s — refused before any typing in REPEATING_WHOLE_WORDS, by their head words; COVERS FROM and COVERS TO as they were (REPEATING_ROW_WORDS), DATE in its own words; none of them asks — TYPE with no line is the frame’s error, thrown by name', () => {
-  assert.equal(REPEATING_WHOLE_WORDS('Morning Swim', 'END DATE'), 'a day of the plan "Morning Swim" — its END DATE is the whole plan\'s; it is changed on Expenses');
+  assert.equal(REPEATING_WHOLE_WORDS('Morning Swim', 'End Date'), 'a day of the plan "Morning Swim" — its End Date is the whole plan\'s; it is changed on Expenses'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const refusedOn = (sheetIn: Sheet, day: string): Record<string, string> => {
     const { row, plan } = swimOn(sheetIn, day);
     return Object.fromEntries(TYPED_COLUMNS.flatMap((c) => { const refusal = cellOpens(c, row, sheetIn.recording[row.key], plan).refusal; return refusal === null ? [] : [[c, refusal]]; }));
   };
   const rest = { date: REPEATING_DATE_WORDS('Morning Swim'), coversFrom: DAY_COVERS_WORDS, coversTo: DAY_COVERS_WORDS, description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS, bookedVia: VIA_NEEDS_VENDOR_WORDS, bookedViaTag: VIA_TAG_NEEDS_VIA_WORDS, why: WHY_NEEDS_VENDOR_WORDS }; // RECUR-03 (2026-12-02): COVERS on a day of a repeating plan: it covers its own day (DAY_COVERS_WORDS) — REPEATING_ROW_WORDS until then · VIA-01 (2026-11-30): BOOKED VIA needs the vendor first; its tag a booked via · PLANWHY-01 (2026-12-04): WHY needs the vendor first
-  const whole = { endDate: REPEATING_WHOLE_WORDS('Morning Swim', 'END DATE'), book: REPEATING_WHOLE_WORDS('Morning Swim', 'ENTITY') };
+  const whole = { endDate: REPEATING_WHOLE_WORDS('Morning Swim', 'End Date'), book: REPEATING_WHOLE_WORDS('Morning Swim', 'Entity') }; // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const { description: itemsRefused, ...lined } = rest; assert.equal(itemsRefused, ITEMS_CELL_NO_VENDOR_WORDS); assert.deepEqual(refusedOn(SWIM_SHEET, FRI), { ...lined, ...whole }, 'with its line: the six, RECURRING, FREQUENCY and ITEMS open with no refusal'); // ITEMS-01 (2026-12-01): ITEMS kept nowhere, on a plan with a line, are the line's — they open and ask which days; refused in ITEMS_CELL_NO_VENDOR_WORDS (`{ ...rest, ...whole }`) until then
-  assert.deepEqual(refusedOn(BARE_SHEET, FRI), { ...rest, ...whole, subAccountName: REPEATING_WHOLE_WORDS('Morning Swim', 'TYPE') }, 'with none: its TYPE is its name');
+  assert.deepEqual(refusedOn(BARE_SHEET, FRI), { ...rest, ...whole, subAccountName: REPEATING_WHOLE_WORDS('Morning Swim', 'Subcategory') }, 'with none: its TYPE is its name'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual([refusedOn(SWIM_SHEET, MON), refusedOn(BARE_SHEET, MON)], [refusedOn(SWIM_SHEET, FRI), refusedOn(BARE_SHEET, FRI)], 'the first day the same');
   // None asks; TYPE with no line never reaches the question (the frame asks the refusal first — P2-T7) and throws by name if it did.
   const fri = swimOn(SWIM_SHEET, FRI);
   for (const column of ['endDate', 'book', 'coversFrom', 'coversTo', 'date'] as const) assert.equal(dayCellAsk(fri.row, fri.plan, column, MON), null, column);
   const bare = swimOn(BARE_SHEET, FRI);
-  assert.equal(thrown(() => dayCellAsk(bare.row, bare.plan, 'subAccountName', 'Lap Swim')), 'ledger: TYPE on a day of the plan "Morning Swim" is its routine\'s name — the whole plan\'s (REPEATING_WHOLE_WORDS, refused before any typing); no such cell asks');
+  assert.equal(thrown(() => dayCellAsk(bare.row, bare.plan, 'subAccountName', 'Lap Swim')), 'ledger: Subcategory on a day of the plan "Morning Swim" is its routine\'s name — the whole plan\'s (REPEATING_WHOLE_WORDS, refused before any typing); no such cell asks'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // In the source: the rule's one line — ROW-01's REPEATING_ROW_WORDS for COVERS alone now. RECUR-03 (2026-12-02): DAY_COVERS_WORDS for COVERS now.
   const rules = code(SHEET_RULES);
   assert.ok(rules.includes("if (!editing.once && (column === 'book' || column === 'endDate' || (column === 'subAccountName' && editing.lineId === null))) return { refusal: REPEATING_WHOLE_WORDS(editing.routineName, headWordOf(column)) }; if (!editing.once && (column === 'coversFrom' || column === 'coversTo')) return { refusal: DAY_COVERS_WORDS };")); // RECUR-03 (2026-12-02): COVERS on a day of a repeating plan says it covers its own day — REPEATING_ROW_WORDS(editing.routineName) until then

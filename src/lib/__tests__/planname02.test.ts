@@ -138,7 +138,7 @@ test('T3 the name FREQUENCY sends is PLANNAME-01’s: what oneOffBody gives a pl
 test('T4 a 409 on name is said with the name sent — planNameTakenWords of it, through the sheet’s own save over a stand-in PATCH; a 409 on another field is the route’s own words, as before', async () => {
   const editing = planOf(DINER_ROW);
   const run = await overFetch(() => TAKEN, () => savePlanCell(DINER_ROW, editing, 'frequency', 'FREQ=WEEKLY;BYDAY=MO'));
-  assert.deepEqual(run.result, { ok: false, words: 'a plan named "Harbor Diner · 2027-03-01 18:00" exists — rename this row\'s TYPE first' });
+  assert.deepEqual(run.result, { ok: false, words: 'a plan named "Harbor Diner · 2027-03-01 18:00" exists — rename this row\'s Subcategory first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(run.result, { ok: false, words: planNameTakenWords('Harbor Diner · 2027-03-01 18:00') });
   assert.equal(run.sent.length, 1, 'one PATCH');
   assert.deepEqual([run.sent[0].url, run.sent[0].method, (run.sent[0].body as { name: string }).name], ['/api/operations/routines/diner', 'PATCH', 'Harbor Diner · 2027-03-01 18:00']);

@@ -196,13 +196,13 @@ test('X2 the columns he types are every column of the sheet but the six worked o
   assert.deepEqual([...TYPED_COLUMNS], /* SHEET-02 (2026-11-29) (PART 2): END DATE after START TIME; PART 3: RECURRING and FREQUENCY after LOCATION */ ['date', 'start', 'endDate', 'end', 'city', 'region', 'country', 'location', 'recurring', 'frequency', 'accountName', 'book', 'subAccountName', 'description', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'host', 'spots', 'rsvpBy', 'invite', 'went', 'stars', 'budget', 'coversFrom', 'coversTo', 'actual', 'notes', 'what']); // VIA-01 (2026-11-30): bookedVia and bookedViaTag after instagramTag · SHEET-03 (2026-11-29) (PART 1): COVERS FROM and COVERS TO after BUDGET · SHEET-02 (2026-11-29): LOGGED MIN left with its column · PLANWHY-01 (2026-12-04): 'why' after 'bookedViaTag' // RECWHAT-01 (2026-12-05): 'what' after 'notes' // HOST-03 (2026-12-18): host, spots, rsvpBy and invite after why — thirty-one
   assert.deepEqual(Object.keys(NEVER_OPENS_WORDS), SIX, 'the six alone, in the sheet’s order');
   assert.deepEqual(NEVER_OPENS_WORDS, {
-    day: 'worked out from START DATE', // SHEET-02 (2026-11-29): DATE is START DATE
+    day: 'worked out from Start Date', // SHEET-02 (2026-11-29): DATE is START DATE // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     // SHEET-02: RECURRING and FREQUENCY worked out until they open; PLANNED MIN — 'worked out from START and END' — gone; SHEET-02 (2026-11-29) (PART 2): END DATE opens — 'worked out from START DATE, START TIME and END TIME' until then
     // SHEET-02 (2026-11-29) (PART 3): RECURRING and FREQUENCY open on a one-off — their 'worked out from the plan\'s rule — … changed on Expenses' until then
-    account: 'worked out from the codes of LOCATION, CATEGORY, ENTITY and TYPE', days: 'worked out — COVERS TO less COVERS FROM; on a recurring row 1, its own day', dailyCost: 'worked out — BUDGET ÷ DAYS; on a recurring row its BUDGET', // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day · SHEET-03 (2026-11-29) (PART 1): DAYS and DAILY COST, in the sheet's order
-    variance: 'worked out — ACTUAL less BUDGET',
+    account: 'worked out from the codes of Location Context, Category, Entity and Subcategory', days: 'worked out — Coverage End less Coverage Start; on a recurring row 1, its own day', dailyCost: 'worked out — Budgeted Cost ÷ Coverage Days; on a recurring row its Budgeted Cost', // RECUR-03 (2026-12-02): DAYS and DAILY COST say a recurring row's case too — its own day · SHEET-03 (2026-11-29) (PART 1): DAYS and DAILY COST, in the sheet's order // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+    variance: 'worked out — Actual Cost less Budgeted Cost', // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     match: 'the postings linked in Books — changed by its "link"',
-    underOver: 'worked out from the sign of VARIANCE',
+    underOver: 'worked out from the sign of Variance', // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   });
   // Tab walks every typed column in turn.
   assert.equal(nextOpeningColumn('date'), 'start');
@@ -259,18 +259,18 @@ test('X4 every typed cell opens on every kind of row, and every cell that cannot
   assert.deepEqual(refusedOf(rowOf('Laundry · 2027-03-04 15:00', THU, false)), { instagramTag: TAG_NEEDS_VENDOR_WORDS, bookedVia: VIA_NEEDS_VENDOR_WORDS, bookedViaTag: VIA_TAG_NEEDS_VIA_WORDS, why: WHY_NEEDS_VENDOR_WORDS }); // VIA-01 (2026-11-30): BOOKED VIA needs the vendor first; its tag a booked via · PLANWHY-01 (2026-12-04): and WHY needs the vendor first
   // A repeating plan — its row ahead and its recorded row: DATE (its days are how it repeats), and — ROW-01 (2026-11-29): one row is one row — its own
   // cells and ENTITY, and, ahead, ITEMS on its every-day vendor (every cell saved but DATE until then).
-  const repeating = { endDate: REPEATING_WHOLE_WORDS('Morning Gym', 'END DATE'), subAccountName: REPEATING_WHOLE_WORDS('Morning Gym', 'TYPE'), book: REPEATING_WHOLE_WORDS('Morning Gym', 'ENTITY'), coversFrom: DAY_COVERS_WORDS, coversTo: DAY_COVERS_WORDS, bookedVia: REPEATING_ROW_WORDS('Morning Gym'), bookedViaTag: VIA_TAG_NEEDS_VIA_WORDS, why: REPEATING_ROW_WORDS('Morning Gym') }; // RECUR-03 (2026-12-02): COVERS on a day of a repeating plan: it covers its own day (DAY_COVERS_WORDS) — REPEATING_ROW_WORDS until then · VIA-01 (2026-11-30): BOOKED VIA would write the plan's every-day vendor row — refused as ITEMS there is; its tag needs a booked via · ROW-02 (2026-11-30) (PART 2): START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY ask which days (row02.test.ts); END DATE and ENTITY the whole plan's; COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then · PLANWHY-01 (2026-12-04): WHY would write the plan's every-day vendor row — refused as BOOKED VIA there is
+  const repeating = { endDate: REPEATING_WHOLE_WORDS('Morning Gym', 'End Date'), subAccountName: REPEATING_WHOLE_WORDS('Morning Gym', 'Subcategory'), book: REPEATING_WHOLE_WORDS('Morning Gym', 'Entity'), coversFrom: DAY_COVERS_WORDS, coversTo: DAY_COVERS_WORDS, bookedVia: REPEATING_ROW_WORDS('Morning Gym'), bookedViaTag: VIA_TAG_NEEDS_VIA_WORDS, why: REPEATING_ROW_WORDS('Morning Gym') }; // RECUR-03 (2026-12-02): COVERS on a day of a repeating plan: it covers its own day (DAY_COVERS_WORDS) — REPEATING_ROW_WORDS until then · VIA-01 (2026-11-30): BOOKED VIA would write the plan's every-day vendor row — refused as ITEMS there is; its tag needs a booked via · ROW-02 (2026-11-30) (PART 2): START, END, LOCATION, CATEGORY, TYPE, BUDGET, RECURRING and FREQUENCY ask which days (row02.test.ts); END DATE and ENTITY the whole plan's; COVERS as it was — every plan cell and ENTITY in REPEATING_ROW_WORDS until then · PLANWHY-01 (2026-12-04): WHY would write the plan's every-day vendor row — refused as BOOKED VIA there is // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(refusedOf(rowOf('Morning Gym', FRI, false)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating, description: REPEATING_ROW_WORDS('Morning Gym') });
   assert.deepEqual(refusedOf(rowOf('Morning Gym', THU, true)), { date: REPEATING_DATE_WORDS('Morning Gym'), ...repeating }, 'its recorded row: ITEMS is its record’s note');
   // A charge: its record's cells say it needs a START; its items and its tag ask for a vendor.
   const record = ['went', 'stars', 'actual', 'notes', 'what']; // SHEET-02 (2026-11-29): LOGGED MIN left with its column // RECWHAT-01 (2026-12-05): WHAT is the record's fifth cell — a charge refuses it in the same words
-  assert.deepEqual(refusedOf(rowOf('Rent', FRI, false)), { ...Object.fromEntries(record.map((c) => [c, CHARGE_TAKES_NO_RECORD_WORDS])), description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS, bookedVia: VIA_NEEDS_VENDOR_WORDS, bookedViaTag: VIA_TAG_NEEDS_VIA_WORDS, why: WHY_NEEDS_VENDOR_WORDS, host: HOST_CHARGE_WORDS, spots: HOST_CHARGE_WORDS, rsvpBy: HOST_CHARGE_WORDS, invite: HOST_CHARGE_WORDS }); // VIA-01 (2026-11-30): BOOKED VIA needs the vendor first; its tag a booked via · PLANWHY-01 (2026-12-04): and WHY needs the vendor first // HOST-03 (2026-12-18): and a charge hosts no event — HOST · SPOTS · RSVP BY · INVITE each say so (HOST_CHARGE_WORDS)
+  assert.deepEqual(refusedOf(rowOf('Rent', FRI, false)), { ...Object.fromEntries(record.map((c) => [c, CHARGE_TAKES_NO_RECORD_WORDS])), description: ITEMS_CELL_NO_VENDOR_WORDS, instagramTag: TAG_NEEDS_VENDOR_WORDS, bookedVia: VIA_NEEDS_VENDOR_WORDS, bookedViaTag: VIA_TAG_NEEDS_VIA_WORDS, why: WHY_NEEDS_VENDOR_WORDS, host: HOST_CHARGE_WORDS, spots: HOST_CHARGE_WORDS, rsvpBy: HOST_CHARGE_WORDS, invite: HOST_CHARGE_WORDS }); // VIA-01 (2026-11-30): Booking Platform needs the vendor first; its tag a booked via · PLANWHY-01 (2026-12-04): and Purpose needs the vendor first // HOST-03 (2026-12-18): and a charge hosts no event — HOST · SPOTS · RSVP BY · INVITE each say so (HOST_CHARGE_WORDS) // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // A recorded row with no plan: its plan's cells — CITY · REGION · COUNTRY among them (ROWPLACE-01, 2026-11-30) — VENDOR, TAG, ENTITY and DATE in its entry's own words; its record's save (its trip's too until then).
   assert.deepEqual(refusedOf(rowOf('Kiosk', THU, true)), Object.fromEntries(['date', ...PLAN_CELLS, 'book', 'vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why', 'host', 'spots', 'rsvpBy', 'invite'].map((c) => [c, NO_PLAN_LINE_WORDS]))); // VIA-01 (2026-11-30): and BOOKED VIA and its tag · PLANWHY-01 (2026-12-04): and WHY // HOST-03 (2026-12-18): and HOST · SPOTS · RSVP BY · INVITE — no plan, no row to host
   // CITY · REGION · COUNTRY are the row's own plan cells: unrefused on every row with its plan; a row with no plan says its entry's words. ROWPLACE-01 (2026-11-30): the trip's cells saved on every row — plan or no plan, trip or none — until then.
   for (const row of ledger.sheet) for (const c of ['city', 'region', 'country'] as const) { const e = ledger.editing[row.key]; assert.equal(cellOpens(c, row, ledger.recording[row.key], e).refusal, e.plan ? null : e.words, `${row.key} ${c}`); }
   // The words, typed whole.
-  assert.equal(CHARGE_TAKES_NO_RECORD_WORDS, 'a charge takes no record — give it a START TIME first'); // SHEET-02 (2026-11-29): the column by its head word as it reads now — 'START', typed, until then
+  assert.equal(CHARGE_TAKES_NO_RECORD_WORDS, 'a charge takes no record — give it a Start Time first'); // SHEET-02 (2026-11-29): the column by its head word as it reads now — 'START', typed, until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(REPEATING_DATE_WORDS('Morning Gym'), 'a day of the plan "Morning Gym" — its days are how it repeats; that is changed on Expenses');
   // In the source: every typed cell opens with the refusal the rule knows; a changed text on a refused cell is refused in its words, nothing sent.
   const s = code(SECTION);
@@ -294,7 +294,7 @@ test('X4 every typed cell opens on every kind of row, and every cell that cannot
   assert.equal(boxTextOf(rowOf('Kiosk', THU, true), 'book', ledger.editing[rowOf('Kiosk', THU, true).key]), '', 'a row with no plan has no book');
   // ROW-01 (2026-11-29): a repeating plan's own cell is thrown by name again — it would change every day of the plan (X6). EDIT-02 (PART 2) wrote it — START with
   // the routine's END — until then; PART 1 refused it by name before that.
-  assert.throws(() => planCellWrite(rowOf('Morning Gym', FRI, false), planOf(rowOf('Morning Gym', FRI, false)), 'start', '06:30'), /^Error: ledger: START TIME on a day of the plan "Morning Gym" would change every day of it — no such cell saves$/); // SHEET-02 (2026-11-29): the head word as it reads now — START until then
+  assert.throws(() => planCellWrite(rowOf('Morning Gym', FRI, false), planOf(rowOf('Morning Gym', FRI, false)), 'start', '06:30'), /^Error: ledger: Start Time on a day of the plan "Morning Gym" would change every day of it — no such cell saves$/); // SHEET-02 (2026-11-29): the head word as it reads now — START until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── X5 · WHAT A CHANGE REACHES (ruling 1.3) ──────────────────────────────────
@@ -327,17 +327,17 @@ test('X6 (re-pointed by ROW-01 (2026-11-29) — one row is one row; until then S
   // SHEET-02 (2026-11-29): START and END are START TIME and END TIME — the words name the columns by their head words as they read now.
   const thrownWords = (head: string, plan: string): string => `ledger: ${head} on a day of the plan "${plan}" would change every day of it — no such cell saves`;
   // Each of the plan's own cells, and ENTITY: every one would change every day of the plan — thrown by name, a good text or a bad one.
-  for (const [c, head, text] of [['start', 'START TIME', '05:30'], ['start', 'START TIME', ''], ['end', 'END TIME', '07:00'], ['location', 'LOCATION', 'travel'], ['accountName', 'CATEGORY', '6150'], ['subAccountName', 'TYPE', 'Lap Swim'], ['budget', 'BUDGET', '9.50'], ['book', 'ENTITY', 'B']] as const) {
+  for (const [c, head, text] of [['start', 'Start Time', '05:30'], ['start', 'Start Time', ''], ['end', 'End Time', '07:00'], ['location', 'Location Context', 'travel'], ['accountName', 'Category', '6150'], ['subAccountName', 'Subcategory', 'Lap Swim'], ['budget', 'Budgeted Cost', '9.50'], ['book', 'Entity', 'B']] as const) { // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     assert.equal(thrown(() => planCellWrite(swim, S, c, text)), thrownWords(head, 'Pool Swim'), `${c} ${JSON.stringify(text)}`);
   }
   // Through the writers: the throw said as the cell's words, nothing sent — the frame never sends one, the rule refuses it as the cell opens (X4).
-  for (const [c, head] of [['start', 'START TIME'], ['subAccountName', 'TYPE'], ['end', 'END TIME'], ['book', 'ENTITY']] as const) {
+  for (const [c, head] of [['start', 'Start Time'], ['subAccountName', 'Subcategory'], ['end', 'End Time'], ['book', 'Entity']] as const) { // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     const run = await standIn([], () => savePlanCell(swim, S, c, '07:00'));
     assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: thrownWords(head, 'Pool Swim') }, 0], c);
   }
   // The recorded day of a repeating plan: the same — it reaches no other day.
   const gymThu = rowOf('Morning Gym', THU, true);
-  assert.equal(thrown(() => planCellWrite(gymThu, planOf(gymThu), 'start', '06:15')), thrownWords('START TIME', 'Morning Gym'));
+  assert.equal(thrown(() => planCellWrite(gymThu, planOf(gymThu), 'start', '06:15')), thrownWords('Start Time', 'Morning Gym')); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── X7 · A ROUTINE WITH NO LINE OF ITS OWN (ruling 2.2) ──────────────────────
@@ -358,7 +358,7 @@ test('X7 a routine with no line of its own takes its line’s four on itself: EN
   assert.deepEqual(write('subAccountName', ''), { ok: false, words: requiredWords('name') });
   // A repeating plan with no line: ROW-01 (2026-11-29) — none of the four is written, each would change every day of the plan (the same four on the routine until then).
   const gym = rowOf('Morning Gym', FRI, false);
-  for (const [c, head, text] of [['budget', 'BUDGET', '22'], ['subAccountName', 'TYPE', 'Evening Gym'], ['end', 'END TIME', '08:30'], ['accountName', 'CATEGORY', '6150']] as const) {
+  for (const [c, head, text] of [['budget', 'Budgeted Cost', '22'], ['subAccountName', 'Subcategory', 'Evening Gym'], ['end', 'End Time', '08:30'], ['accountName', 'Category', '6150']] as const) { // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     assert.equal(thrown(() => planCellWrite(gym, planOf(gym), c, text)), `ledger: ${head} on a day of the plan "Morning Gym" would change every day of it — no such cell saves`, c);
   }
   // Through the routines PATCH; the route's refusal said.
@@ -391,11 +391,11 @@ test('X8 ITEMS with no record held: on a past row that takes one, its first reco
   // the plan, so ITEMS there is refused before any typing and thrown by name if handed in, nothing sent (written at the instant none until then).
   assert.equal(cellOpens('description', gymFri, ledger.recording[gymFri.key], ledger.editing[gymFri.key]).refusal, REPEATING_ROW_WORDS('Morning Gym'));
   run = await standIn([], () => save(gymFri, 'a towel'));
-  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: 'ledger: ITEMS on a day of the plan "Morning Gym" would write its every-day vendor row — no such cell saves' }, 0]);
+  assert.deepEqual([run.result, run.sent.length], [{ ok: false, words: 'ledger: Item / Service on a day of the plan "Morning Gym" would write its every-day vendor row — no such cell saves' }, 0]); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // Ahead with no vendor, or a charge with none: refused before any typing (X4), in the rule's words — and never written.
   assert.equal(cellOpens('description', rowOf('Dinner', FRI, false), ledger.recording[rowOf('Dinner', FRI, false).key], ledger.editing[rowOf('Dinner', FRI, false).key]).refusal, ITEMS_CELL_NO_VENDOR_WORDS);
   assert.equal(cellOpens('description', rowOf('Rent', FRI, false), ledger.recording[rowOf('Rent', FRI, false).key], ledger.editing[rowOf('Rent', FRI, false).key]).refusal, ITEMS_CELL_NO_VENDOR_WORDS);
-  assert.equal(ITEMS_CELL_NO_VENDOR_WORDS, "planned items sit with the stop's vendor — give it a VENDOR first");
+  assert.equal(ITEMS_CELL_NO_VENDOR_WORDS, "planned items sit with the stop's vendor — give it a Vendor first"); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // In the source: the leaf sorts a first record to the record's writer by the rule's own test.
   assert.match(code(SAVES), /if \(isRecordCell\(column, recording\) \|\| \(column === 'description' && itemsWritesRecord\(row, recording\)\)\) \{/);
 });

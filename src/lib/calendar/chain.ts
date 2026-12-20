@@ -24,7 +24,7 @@
  * fourth one — and it is why a blank never becomes $0.
  */
 import { ACTUALS_JOIN_SOUND, ACTUALS_NOT_JOINABLE_LINE } from './actuals';
-import type { AccountState, TileAccount, TileAccountState } from '@/lib/hub/tileAccount';
+import type { AccountState, TileAccount, TileAccountState } from '@/lib/hub/tileAccount'; import { headWordOf } from '@/lib/operations/ledgerColumns'; // SHEETWORDS-01 (2026-12-21): a column's name, from the leaf that imports nothing — on this line, so the file keeps its length
 
 export const CHAIN_STATES = ['PLANNED', 'PLANNED_AND_SETTLED', 'NOT_LINKED'] as const;
 export type ChainState = (typeof CHAIN_STATES)[number];
@@ -115,7 +115,7 @@ export const KIND_FACTS: readonly KindFacts[] = [
     // CAL-TWO (Alex, 2026-12-03): every routine-source tile the calendar draws is a row of the time sheet — planned is its BUDGET,
     // its account the row's, its door the Time tab. Until then: routinePlanned() over the routine's lines or its own budget, the
     // lines' codes, and Tasks.
-    plannedColumn: 'the time sheet\u2019s BUDGET for the row (GET /api/operations/ledger, its sheet — ledger.ts LedgerSheetRow.cents, the row\u2019s line\u2019s amount)',
+    plannedColumn: `the time sheet\u2019s ${headWordOf('budget')} for the row (GET /api/operations/ledger, its sheet — ledger.ts LedgerSheetRow.cents, the row\u2019s line\u2019s amount)`,
     actualColumn: null,
     actualSource: null,
     coaColumn: 'the row\u2019s account (LedgerSheetRow.coa — its line\u2019s code in its book, with the chart\u2019s name)',
