@@ -34,6 +34,7 @@ import { useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import ShellBar from '@/components/ui/ShellBar';
 import Rail from '@/components/shell/Rail';
+import { signOutFlow } from '@/lib/auth/signOutFlow';
 // COMPARE-01 (Alex, 2026-12-11): PERSONAL at the top of /home — Homebase next to Travel, each over its own dates, the Time sheet's own figures.
 import HomeCompareCards from '@/components/home/HomeCompareCards';
 // MONTHCARDS-01 (Alex, 2026-12-10): THE MONTH at the top of /home — Personal and Business, budget against the books, the Budget report's own figures. HOME-CLEAR-01 (Alex, 2026-12-10): alone on the page (before THE ANSWERS until then). COMPARE-01 (Alex, 2026-12-11): under the compare cards, the Business card alone.
@@ -71,6 +72,8 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
   const { data: session } = useSession();
   const [isAdmin, setIsAdmin] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  // AUTH-03 (2026-12-20): the words beside the sign-out button when the server could not sign out.
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   // The viewer's facts — entitlement keys (the same /api/auth/me payload the cockpit's isTabLocked reads), handed to the
   // rail's lock chips. HOME-CLEAR-01 (Alex, 2026-12-10): nothing more — the linked accounts and entities were read for
   // the answer cards' states (SELL-04) until the cards left the page.
@@ -91,19 +94,24 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
     return () => { live = false; };
   }, []);
 
+  // AUTH-03 (2026-12-20): sign-out clears the cookie on the server first (src/lib/auth/signOutFlow.ts) — the logout POST,
+  // then next-auth's signOut or home. A failed POST stops there: said in the console and beside the button, which stays pressable.
   const handleSignOut = async () => {
-    document.cookie = 'userEmail=; path=/; max-age=0';
-    if (session) {
-      await signOut({ callbackUrl: '/' });
-    } else {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      router.push('/');
+    const outcome = await signOutFlow({
+      logout: () => fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }),
+      signOut,
+      goHome: () => router.push('/'),
+      hasSession: Boolean(session),
+    });
+    if ('failed' in outcome) {
+      console.error('Sign-out failed —', outcome.failed);
+      setSignOutError("Couldn't sign out. Try again.");
     }
   };
 
   return (
     <div className="min-h-screen bg-bg-terminal flex flex-col">
-      <ShellBar userLabel={viewer.split('@')[0]} isAdmin={isAdmin} onSignOut={handleSignOut} />
+      <ShellBar userLabel={viewer.split('@')[0]} isAdmin={isAdmin} onSignOut={handleSignOut} signOutError={signOutError} />
       {/* SELL-02: a purchase lands here (checkout-entitlement success_url) — the unlock banner reads ?unlocked=. */}
       <CheckoutResultBanner />
       <div className="flex flex-1 flex-col sm:flex-row">

@@ -14,9 +14,11 @@ interface Props {
   userLabel: string;
   isAdmin: boolean;
   onSignOut: () => void;
+  /** AUTH-03 (2026-12-20): the words when the server could not sign out, shown beside the button; null when there are none. */
+  signOutError: string | null;
 }
 
-export default function ShellBar({ userLabel, isAdmin, onSignOut }: Props) {
+export default function ShellBar({ userLabel, isAdmin, onSignOut, signOutError }: Props) {
   return (
     <header className="border-b border-border bg-white">
       <div className="max-w-[1800px] mx-auto flex h-12 items-center justify-between px-4 lg:px-6">
@@ -31,6 +33,7 @@ export default function ShellBar({ userLabel, isAdmin, onSignOut }: Props) {
               section inside stays admin-only. */}
           <UtilitiesMenu isAdmin={isAdmin} />
           {userLabel && <span className="hidden sm:block text-xs text-text-muted truncate max-w-[12rem]">{userLabel}</span>}
+          {signOutError && <span role="alert" className="text-xs text-rose-700">{signOutError}</span>}
           <button type="button" onClick={onSignOut} className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary" title="Sign out">
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign out

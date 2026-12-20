@@ -8,6 +8,7 @@ import ShellBar from '@/components/ui/ShellBar';
 // mount their shell, so mounting it here gives them all the same navigation — its
 // open/collapsed state lives above the pages (RailState), so walking does not reset it.
 import Rail from '@/components/shell/Rail';
+import { signOutFlow } from '@/lib/auth/signOutFlow';
 
 export interface LedgerMetrics {
   balance: number;
@@ -119,6 +120,8 @@ export default function AppLayout({ children, ledgerMetrics, engineMetrics, onOp
   // behaviour — a viewer whose profile could not be read is told, and the
   // utilities menu is hidden rather than guessed at.
   const [profileError, setProfileError] = useState<string | null>(null);
+  // AUTH-03 (2026-12-20): the words beside the sign-out button when the server could not sign out.
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   // ─── Auth ──────────────────────────────────────────────────────────────────
 
@@ -171,13 +174,18 @@ export default function AppLayout({ children, ledgerMetrics, engineMetrics, onOp
     return null;
   }
 
+  // AUTH-03 (2026-12-20): sign-out clears the cookie on the server first (src/lib/auth/signOutFlow.ts) — the logout POST,
+  // then next-auth's signOut or home. A failed POST stops there: said in the console and beside the button, which stays pressable.
   const handleSignOut = async () => {
-    document.cookie = 'userEmail=; path=/; max-age=0';
-    if (session) {
-      await signOut({ callbackUrl: '/' });
-    } else {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      router.push('/');
+    const outcome = await signOutFlow({
+      logout: () => fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }),
+      signOut,
+      goHome: () => router.push('/'),
+      hasSession: Boolean(session),
+    });
+    if ('failed' in outcome) {
+      console.error('Sign-out failed —', outcome.failed);
+      setSignOutError("Couldn't sign out. Try again.");
     }
   };
 
@@ -196,6 +204,7 @@ export default function AppLayout({ children, ledgerMetrics, engineMetrics, onOp
         userLabel={userLabel}
         isAdmin={Boolean((currentUser as { isAdmin?: boolean } | null | undefined)?.isAdmin)}
         onSignOut={handleSignOut}
+        signOutError={signOutError}
       />
 
       <div className="flex flex-1 min-w-0 flex-col sm:flex-row">
