@@ -132,7 +132,7 @@ test('A1 the list: a Personal travel row with a place passes on 9400 and on 6150
   assert.deepEqual([rowsOn(SHOW.day), rowsOn(PANTRY.day)], [[['Lantern Show', 'Trip Shows', 'Lantern Stage', true]], [['Pantry Run', 'Pantry', 'Quayside Grocer', true]]], 'each on its day, a day row, named by its made-up category');
   // counted
   const base = onlyStop(await liveOf(BASE));
-  assert.deepEqual([stop.places, stop.budgetCents, stop.ledger.map((account) => account.category)], [base.places + 2, (base.budgetCents ?? assert.fail('a budget')) + 3000 + 1800, [...base.ledger.map((account) => account.category), 'Pantry', 'Trip Shows']], 'counted: two more places, their budgets in the stop’s, their accounts in its ledger');
+  assert.deepEqual([stop.dayRows, stop.budgetCents, stop.ledger.map((account) => account.category)], [base.dayRows + 2, (base.budgetCents ?? assert.fail('a budget')) + 3000 + 1800, [...base.ledger.map((account) => account.category), 'Pantry', 'Trip Shows']], 'counted: two more day rows, their budgets in the stop’s, their accounts in its ledger'); // BLOG-01 (2026-12-20): the day rows' count is dayRows — stop.places and base.places, 'two more places', until then
   // the four that fail: nowhere
   assert.deepEqual(answer, await liveOf([...BASE, SHOW, PANTRY]), 'not handed over, not counted, not summed: the answer is the passing rows’ own, to the last figure');
   assert.equal(answer.unplaced, 0, 'a row that fails is no unplaced row either');
@@ -158,11 +158,11 @@ test('A2 day row or cost row: a 9400 row with no booking days is a day row; one 
   assert.deepEqual([...LIVE_STOP_COST_ACCOUNTS], [LIVE_STOP_FLIGHT_ACCOUNT, LIVE_STOP_STAY_ACCOUNT, LIVE_STOP_GROUND_ACCOUNT], 'the flight’s, the stay’s and ground transport’s accounts, as declared');
 });
 
-test('A3 the grouping: a stop holding rows of the five, 9400 and 6150 — the ledger’s accounts the five in LIVE_STOP_ACCOUNT_ORDER, then 6150, then 9400, slots 0 to 6, each named by its made-up category; the hours and the picks in the same order; nothing thrown. 9400 beside the five alone: its slot 5', async () => {
+test('A3 the grouping: a stop holding rows of the five, 9400 and 6150 — the ledger’s accounts the five in LIVE_STOP_ACCOUNT_ORDER, then 6150, then 9400, slots 0 to 6, each named by its made-up category; the hours and the picks in the same order; nothing thrown. 9400 beside the five alone: its slot 5 (BLOG-01, 2026-12-20: the picks went — none of these rows went, so no place; blog01.test.ts P2 holds the places in the grouping’s order)', async () => {
   await assert.doesNotReject(liveOf(SEVEN), 'nothing thrown');
   const stop = onlyStop(await liveOf(SEVEN));
   assert.deepEqual(stop.ledger.map((account) => [account.category, account.slot]), [['Trip Flights', 0], ['Trip Lodging', 1], ['Trip Rides', 2], ['Trip Meals', 3], ['Trip Outings', 4], ['Pantry', 5], ['Trip Shows', 6]], 'the five in their order, then the others by code as text — 6150, then 9400');
-  assert.deepEqual([stop.hours.map((account) => account.category), stop.picks.map((account) => account.category)], [['Trip Meals', 'Trip Outings', 'Pantry', 'Trip Shows'], ['Trip Meals', 'Trip Outings', 'Pantry', 'Trip Shows']], 'the hours and the picks — the day rows’ accounts — in the same order');
+  assert.deepEqual([stop.hours.map((account) => account.category), stop.places], [['Trip Meals', 'Trip Outings', 'Pantry', 'Trip Shows'], []], 'the hours — the day rows’ accounts — in the grouping’s order; BLOG-01 (2026-12-20): no row went, so no place — the picks’ accounts in the same order, stop.picks.map((account) => account.category), until then');
   const beside = onlyStop(await liveOf(SEVEN.filter((plan) => plan !== PANTRY)));
   assert.deepEqual(beside.ledger.map((account) => [account.category, account.slot]).slice(5), [['Trip Shows', 5]], '9400 beside the five: its slot 5');
 });
@@ -257,23 +257,23 @@ const boundIn = (file: string): Set<string> => {
   return names;
 };
 
-test('S1 by source: the four keep their lengths (771, 536, 322, 146); livePasses’ return; neither LIVE_STOP_ACCOUNTS nor LIVE_STOP_DAY_ACCOUNTS declared anywhere under src; the view’s :134 and :139, the words’ :384 and byAccount’s :523–:525 as written (DAYCAL-01, 2026-12-19: the view’s :134 hands every item of the day to the bars’ leaf, on its line still); no “holds no slot” left in the reader', () => {
-  assert.deepEqual([READER, WORDS, VIEW, JOURNAL].map((file) => [file, linesOf(file)]), [[READER, 771], [WORDS, 536], [VIEW, 322], [JOURNAL, 146]], 'no line moved');
+test('S1 by source: the four keep their lengths (827, 597, 322, 146 — BLOG-01, 2026-12-20: the reader’s places he has been and the words’ events; 771, 536 until then); livePasses’ return; neither LIVE_STOP_ACCOUNTS nor LIVE_STOP_DAY_ACCOUNTS declared anywhere under src; the view’s :135 and :140, the words’ :445 and byAccount’s :538–:540 as written (BLOG-01, 2026-12-20: each where the step’s lines above it put it — the view’s :134 and :139, the words’ :384, byAccount’s :523–:525 and livePasses’ :301 until then; DAYCAL-01, 2026-12-19: the view’s :134 hands every item of the day to the bars’ leaf, on its line still); no “holds no slot” left in the reader', () => {
+  assert.deepEqual([READER, WORDS, VIEW, JOURNAL].map((file) => [file, linesOf(file)]), [[READER, 827], [WORDS, 597], [VIEW, 322], [JOURNAL, 146]], 'no line moved'); // BLOG-01 (2026-12-20): [READER, 771], [WORDS, 536] until then
   const reader = code(READER).split('\n').map((line) => line.trimEnd());
-  assert.equal(reader[300], '  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && row.place !== null;', 'livePasses’ return, :301 — the four conditions, no account list');
-  assert.deepEqual(reader.slice(522, 525), [
+  assert.equal(reader[315], '  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && row.place !== null;', 'livePasses’ return, :316 — the four conditions, no account list'); // BLOG-01 (2026-12-20): reader[300], :301 until then
+  assert.deepEqual(reader.slice(537, 540), [ // BLOG-01 (2026-12-20): reader.slice(522, 525) until then
     '  const others = [...new Set(rows.map((entry) => entry.account).filter((code) => !inList(LIVE_STOP_ACCOUNT_ORDER, code)))].sort();',
     '  const order = [...LIVE_STOP_ACCOUNT_ORDER, ...others];',
     '  return order.flatMap((code, slot) => {',
-  ], 'byAccount :523–:525: the others, the order, the slot');
+  ], 'byAccount :538–:540: the others, the order, the slot');
   assert.equal(count(whole(READER), 'holds no slot'), 0, 'no refusal of an account that holds no slot');
   const view = code(VIEW).split('\n').map((line) => line.trimEnd());
-  assert.deepEqual([view[133], view[138]], [
-    '      ...liveDayBarsOf(liveDayItemsOf(stop, day), typeInkOf, { tab: liveSectionWords(\'join\', stop).tab, href: `#${LIVE_SECTION_IDS.join}` }),', // DAYCAL-01 (2026-12-19): every item of the day still, handed to the bars' leaf with the hours bar's inks and the join section's door — '      items: liveDayItemsOf(stop, day).map(liveWordItemOf),' until then
+  assert.deepEqual([view[134], view[139]], [ // BLOG-01 (2026-12-20): [view[133], view[138]] until then
+    '      ...liveDayBarsOf(liveDayItemsOf(stop, day), typeInkOf, { tab: LIVE_EVENTS_JOIN, href: `#${LIVE_SECTION_IDS.picks}` }),', // BLOG-01 (2026-12-20): every item of the day still, the JOIN mark saying Join me and opening the events — '{ tab: liveSectionWords(\'join\', stop).tab, href: `#${LIVE_SECTION_IDS.join}` }' until then; DAYCAL-01 (2026-12-19): handed to the bars' leaf with the hours bar's inks and the join section's door — '      items: liveDayItemsOf(stop, day).map(liveWordItemOf),' until then
     '  const opens = liveJournalOpenDay(stop, stop.days.filter((day) => liveDayItemsOf(stop, day).some((item) => liveRowFilled(item.row))).map((day) => day.date), liveReadDay(readAt));',
-  ], 'the view :134, every item; :139, the newest day holding a recorded item, read from the stop’s days');
+  ], 'the view :135, every item; :140, the newest day holding a recorded item, read from the stop’s days');
   const words = code(WORDS).split('\n');
-  assert.ok(words[383].startsWith('export const liveWordItemOf = (item: LiveDayItem): LiveWordItem => ({') && count(words[383], ' state: item.row.went === WENT_WORD ? null : item.row.went === SKIPPED_WORD ? SKIPPED_WORD : PLANNED_WORD, ') === 1, 'the words :384: none when it went, skipped, else planned');
+  assert.ok(words[444].startsWith('export const liveWordItemOf = (item: LiveDayItem): LiveWordItem => ({') && count(words[444], ' state: item.row.went === WENT_WORD ? null : item.row.went === SKIPPED_WORD ? SKIPPED_WORD : PLANNED_WORD, ') === 1, 'the words :445: none when it went, skipped, else planned'); // BLOG-01 (2026-12-20): words[383], :384 until then
   const files = everySrcFile();
   assert.ok(files.length > 1000, `the walk found the source (${files.length} files)`);
   for (const gone of ['LIVE_STOP_ACCOUNTS', 'LIVE_STOP_DAY_ACCOUNTS']) assert.deepEqual(files.filter((file) => boundIn(file).has(gone)), [], `${gone}: declared nowhere under src`);

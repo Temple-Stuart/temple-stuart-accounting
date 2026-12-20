@@ -130,7 +130,7 @@ test('V1 the drawn card: WasHereView over two made-up cards — each card’s li
 
 // ── S · BY SOURCE ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('S1 by source, in place: globals.css :535 a dated note where the type’s rule stood and :445–:446 the card’s note re-said, no rule naming .ts-story-cost__sub; WasHereSection.tsx :146 a dated note where costSub stood and :212 the label alone; both files’ lengths unchanged; tripPostWords.ts :38 imports no LIVE_WHOLE_STOP_LABEL, which liveStopWords.ts :425 still reads; the card’s leaf reads no costOf, no cost of four and no spent', () => {
+test('S1 by source, in place: globals.css :535 a dated note where the type’s rule stood and :445–:446 the card’s note re-said, no rule naming .ts-story-cost__sub; WasHereSection.tsx :146 a dated note where costSub stood and :212 the label alone; both files’ lengths unchanged; tripPostWords.ts :38 imports no LIVE_WHOLE_STOP_LABEL, which liveStopWords.ts still imports (BLOG-01, 2026-12-20: “which liveStopWords.ts :425 still reads” until then — a file this step never changed, its line no longer pinned); the card’s leaf reads no costOf, no cost of four and no spent', () => {
   const css = linesOf(GLOBALS);
   assert.equal(css.length - 1, 2196, 'globals.css: 2196 lines, as main — no line moved');
   assert.ok(css[534].startsWith('/* HOME-LIVE-03 (2026-12-09): the .ts-story-cost__sub rule stood here') && css[534].endsWith(' */'), ':535: a dated note in the rule’s line');
@@ -146,7 +146,7 @@ test('S1 by source, in place: globals.css :535 a dated note where the type’s r
   assert.match(code(POST_WORDS).split('\n')[37], /^import \{ NO_AMOUNT_MARK, stayWords, stopWords, tripOrder \} from '\.\/wasHereWords'; *$/, 'tripPostWords.ts :38: the mark and three words — no whole stop’s label');
   assert.equal(count(code(POST_WORDS), 'LIVE_WHOLE_STOP_LABEL'), 0, 'tripPostWords.ts names it nowhere');
   const live = code(LIVE_WORDS).split('\n');
-  assert.ok(live[424].includes('whole: { name: LIVE_WHOLE_STOP_LABEL, '), 'liveStopWords.ts :425 still reads it — the stop page’s ledger names its whole stop’s row with it');
+  // BLOG-01 (2026-12-20): liveStopWords.ts :425 by its line, reading the whole stop's label — a file HOME-LIVE-03 never changed, so removed, not re-pointed (PINS-01)
   assert.ok(live[34].startsWith('import { LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, '), 'its import, :35, as it was');
   assert.equal(count(code(LOG_WORDS), "export const LIVE_WHOLE_STOP_LABEL = 'Whole stop';"), 1, 'the word stays in the trip log’s words leaf');
   assert.doesNotMatch(code(CARDS), /\bcostOf\b|LiveStopCardCost|spentCents|\bcategory\b|\bkind\b/, 'the card’s leaf: no costOf, no cost of four, no spent, no category and no type read');

@@ -239,7 +239,7 @@ const FIVE = [
   '.ts-live .ts-live-said-more > summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ts-hero-violet-2); }',
 ];
 
-test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stand where they stood — directly after the share row’s spent line’s and before the pick’s (DAYS-03, 2026-12-07: the foot’s, gone with the cards, until then) — each beginning at the page’s root class and naming no class of the port; no hex; every colour a token :root holds', () => {
+test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stand where they stood — directly after the share row’s spent line’s and before the events’ (BLOG-01, 2026-12-20: on the line of the pick’s, which went — the pick’s until then; DAYS-03, 2026-12-07: the foot’s, gone with the cards, before it) — each beginning at the page’s root class and naming no class of the port; no hex; every colour a token :root holds', () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then the five rules, byte for byte, each once, stood there
   const css = code(GLOBALS);
   for (const rule of FIVE) assert.equal(count(css, rule), 0, `gone: ${rule.split(' {')[0]}`);
@@ -248,7 +248,7 @@ test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stan
   const spent = lines.indexOf(SPENT_RULE);
   assert.ok(spent > 0, 'the spent line’s rule');
   const panel = lines.slice(spent + 1, spent + 14);
-  assert.ok(lines[spent + 14].startsWith('.ts-live-pick { '), 'then the pick’s'); // DAYS-03 (2026-12-07): '.ts-live-stop__foot { ', 'then the foot’s', until then
+  assert.ok(lines[spent + 14].startsWith('.ts-live .ts-live-events { '), 'then the events’'); // BLOG-01 (2026-12-20): the events' bubbles and rows, on the line of the pick's rule, which went — '.ts-live-pick { ', 'then the pick’s', until then // DAYS-03 (2026-12-07): '.ts-live-stop__foot { ', 'then the foot’s', until then
   const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
   for (const rule of panel) {
     assert.ok(rule.startsWith('.ts-live .ts-live-summary'), `${rule.split(' {')[0]}: begins at the root class`);
@@ -260,12 +260,12 @@ test('C1 FOCUS-01’s five rules are gone; the owner’s panel’s thirteen stan
   }
 });
 
-test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; SUMMARY-02’s dated sentence says FOCUS-01’s cards and their fold are gone, and DAYS-03’s, on the line after it, closes the header — MYWORDS-01’s sentence after it, on that line (2026-12-08), and ACCTYPE-01’s after that, closing it (2026-12-08) (DAYS-03, 2026-12-07 — SUMMARY-02’s closed it until then)', () => {
+test('C2 the live block’s header no longer holds FOCUS-01’s sentence — it went with its rules; SUMMARY-02’s dated sentence says FOCUS-01’s cards and their fold are gone, and DAYS-03’s, on the line after it, closes the header — MYWORDS-01’s sentence after it, on that line (2026-12-08), and ACCTYPE-01’s after that (2026-12-08), and BLOG-01’s after that, closing it (2026-12-20 — ACCTYPE-01’s closed it until then) (DAYS-03, 2026-12-07 — SUMMARY-02’s closed it until then)', () => {
   // SUMMARY-02 (2026-12-06): re-pointed — until then the header named FOCUS-01 and the two cards in one dated sentence, its last line
   const said = comments(GLOBALS);
   assert.equal(count(said, 'FOCUS-01 (Alex, 2026-12-06): and the stop\'s two cards under its day, The focus and The life'), 0, 'FOCUS-01’s sentence is gone');
   const gone = '(.ts-live-said-…), are gone.';
-  const close = 'names two of the port\'s classes. */'; // ACCTYPE-01 (2026-12-08): its sentence, on that line after MYWORDS-01's, closes the header — 'a long word broken. */', MYWORDS-01's, until then // MYWORDS-01 (2026-12-08): its sentence, on DAYS-03's line, closes the header — "and the link's hover. */", DAYS-03's, until then // DAYS-03 (2026-12-07): its sentence closes the header — '(.ts-live-said-…), are gone. */', SUMMARY-02's, until then
+  const close = 'and Map ↗ above the name\'s link. */'; // BLOG-01 (2026-12-20): its sentence, on that line after ACCTYPE-01's, closes the header — 'names two of the port\'s classes. */', ACCTYPE-01's, until then // ACCTYPE-01 (2026-12-08): its sentence, on that line after MYWORDS-01's, closes the header — 'a long word broken. */', MYWORDS-01's, until then // MYWORDS-01 (2026-12-08): its sentence, on DAYS-03's line, closes the header — "and the link's hover. */", DAYS-03's, until then // DAYS-03 (2026-12-07): its sentence closes the header — '(.ts-live-said-…), are gone. */', SUMMARY-02's, until then
   const header = said.slice(said.indexOf("BLOG-LIVE-01 (Alex, 2026-12-04): A LIVE STOP'S PAGE"), said.indexOf(close) + close.length);
   assert.ok(header.includes('DAYNOTES-01') && header.includes('BLOG-LIVE-01b') && header.endsWith(close), 'the block’s header, to its close');
   const tail = header.slice(header.indexOf('SUMMARY-02 (Alex, 2026-12-06)')).split('\n');

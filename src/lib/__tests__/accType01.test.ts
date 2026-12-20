@@ -6,7 +6,8 @@
  *                   them; an account's place in it is its slot.
  *   THE HOURS       from the day rows: a TYPE's minutes a day are its rows' minutes ÷ the days that hold hours, half up, once.
  *   THE TITLE       an average day's hours to the nearest whole hour, half up; under 30 minutes, the minutes; the parts' count with none — MYTIME-01 (2026-12-08): "How I spend my time." whenever a day holds hours; the count with none.
- *   THE PICKS       from the day rows that hold a vendor: each vendor once, on its first day.
+ *   THE PICKS       from the day rows that hold a vendor: each vendor once, on its first day. BLOG-01 (2026-12-20): the places I've been took the picks' place —
+ *                   from the rows that went, which none of these did (blog01.test.ts holds the places).
  *   THE LEDGER      from every row: each account by its slot, each TYPE with its budget and its actual.
  *   THE ONE-DAY RULE  a meal or an activity booked for its own day alone is a day row; any other booking stays a cost row.
  *   THE WORDS, THE PAGE, THE KEY and GONE.
@@ -188,18 +189,10 @@ test('TITLE an average day’s hours to the nearest whole hour, half up — 7h 3
 
 // ── THE PICKS ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('PICKS each account, each TYPE, each vendor once with the day of its first row; types by how many of their rows hold a vendor, most first, a tie first seen; a type or an account with none left out; a cost row’s vendor never a pick', async () => {
+test('PICKS each account, each TYPE, each vendor once with the day of its first row; types by how many of their rows hold a vendor, most first, a tie first seen; a type or an account with none left out; a cost row’s vendor never a pick (BLOG-01, 2026-12-20: the picks went — the places I’ve been are the rows that went, and none of these did: no place; blog01.test.ts holds the places)', async () => {
   const stop = onlyStop(await PICKS);
-  assert.deepEqual(stop.picks, [{
-    category: 'Trip Meals',
-    types: [
-      { kind: 'Noodles', picks: [{ vendor: 'Kelp Kitchen', day: '2027-03-04' }] },
-      { kind: 'Coffee', picks: [{ vendor: 'Bean Barge', day: '2027-03-04' }, { vendor: 'Dune Cafe', day: '2027-03-05' }] },
-      { kind: 'Snack', picks: [{ vendor: 'Shell Shack', day: '2027-03-04' }] },
-    ],
-  }], 'Noodles’ three rows before Coffee’s two places; Coffee and Snack two rows each — Coffee seen first');
-  const vendors = stop.picks.flatMap((account) => account.types.flatMap((type) => type.picks.map((pick) => pick.vendor)));
-  assert.ok(!vendors.includes('Reef Office') && !vendors.includes('Harbor Hostel'), 'the pass and the stay are cost rows: never a pick');
+  assert.deepEqual(stop.places, [], 'BLOG-01 (2026-12-20): a place I’ve been is a row that went, and none of these did — until then the picks: Trip Meals, Noodles (Kelp Kitchen, the 4th), Coffee (Bean Barge, the 4th; Dune Cafe, the 5th), Snack (Shell Shack, the 4th)');
+  // BLOG-01 (2026-12-20): 'the pass and the stay are cost rows: never a pick', over the picks' vendors, stood here — blog01.test.ts P1 holds that no cost row but the stay is a place
   assert.ok(stop.costs.some((cost) => cost.row.vendor === 'Reef Office'), 'the pass is a cost row, with its vendor');
 });
 
@@ -228,13 +221,13 @@ test('LEDGER from every row, day and cost: each account in its slot with its bud
   assert.ok(stop.costs.length > 0 && stop.ledger.some((account) => account.types.some((type) => type.kind === 'Reef Pass')), 'a cost row is in the ledger');
   // no account code leaves the reader: no field of the three figures is named account, and no text in them is one of the five codes
   const keysAndTexts = (value: unknown): string[] => (Array.isArray(value) ? value.flatMap(keysAndTexts) : value !== null && typeof value === 'object' ? Object.entries(value).flatMap(([key, inner]) => [`key:${key}`, ...keysAndTexts(inner)]) : typeof value === 'string' ? [value] : []);
-  const said = keysAndTexts([stop.hours, stop.picks, stop.ledger]);
+  const said = keysAndTexts([stop.hours, stop.places, stop.ledger]); // BLOG-01 (2026-12-20): the places I've been — stop.picks until then
   assert.ok(said.length > 20 && !said.includes('key:account') && !said.some((text) => (LIVE_STOP_ACCOUNT_ORDER as readonly string[]).includes(text)), 'no account code leaves the reader'); // SHOWALL-01 (2026-12-09): the five codes as the order holds them — LIVE_STOP_ACCOUNTS until then
 });
 
 // ── THE ONE-DAY RULE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('ONE-DAY a meal and an activity booked for their own day alone are day rows — in their day’s rows, the hours, the picks and the day’s items, booking still true, never among the costs or in the fixed bookings; booked for two days, for a day not its own, or a ride for its own day: a cost row with the role it had; a repeating plan’s day as it was', async () => {
+test('ONE-DAY a meal and an activity booked for their own day alone are day rows — in their day’s rows, the hours, the picks and the day’s items, booking still true, never among the costs or in the fixed bookings; booked for two days, for a day not its own, or a ride for its own day: a cost row with the role it had; a repeating plan’s day as it was (BLOG-01, 2026-12-20: the picks went; none of these rows went, so no place — blog01.test.ts P1 holds a one-day booking that went among the places)', async () => {
   const stop = onlyStop(await ONE_DAY);
   const dayOf = (date: string) => stop.days.find((day) => day.date === date) ?? assert.fail(`no day ${date}`);
   for (const [kind, date] of [['Chef Table', '2027-03-06'], ['Glass Boat', '2027-03-07']] as const) {
@@ -247,7 +240,7 @@ test('ONE-DAY a meal and an activity booked for their own day alone are day rows
     { category: 'Trip Meals', types: [{ kind: 'Chef Table', minutes: 30, percent: 44 }, { kind: 'Tea', minutes: 23, percent: 34 }] },
     { category: 'Trip Outings', types: [{ kind: 'Glass Boat', minutes: 15, percent: 22 }] },
   ], 'in the hours: four days hold hours — the tea’s three and the boat’s; MYTIME-01 (2026-12-08): each its percent of the 68, half up');
-  assert.deepEqual(stop.picks, [{ category: 'Trip Meals', types: [{ kind: 'Chef Table', picks: [{ vendor: 'Galley Nine', day: '2027-03-06' }] }] }, { category: 'Trip Outings', types: [{ kind: 'Glass Boat', picks: [{ vendor: 'Clearwater', day: '2027-03-07' }] }] }], 'among the picks — the cliff tour’s vendor, a cost row’s, is not');
+  assert.deepEqual(stop.places, [], 'BLOG-01 (2026-12-20): none of these rows went — no place; until then among the picks, Galley Nine and Clearwater, the cliff tour’s vendor, a cost row’s, not');
   assert.deepEqual(stop.costs.map((cost) => [cost.role, cost.row.kind, cost.row.inDay]), [['stay', 'Harbor Hostel', false], ['other', 'Cliff Tour', false], ['ground', 'Harbor Taxi', false], ['other', 'Cook Class', false]], 'two days, a day not its own, a ride for its own day: cost rows, each its role');
   assert.equal(stop.four.fixed.cents, 36000 + 9000 + 1500 + 4000, 'the fixed bookings hold neither one-day booking');
   const teas = stop.days.flatMap((day) => day.rows).filter((row) => row.kind === 'Tea');
@@ -289,7 +282,7 @@ test('WORDS the day’s minutes, a key line, the bar’s words (MYTIME-01, 2026-
 
 // ── THE PAGE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account names and lines; the picks’ account names, type rows and links, each place once, on its first day; the ledger’s head row hidden and holding no empty cell, each amount named by its column, the mark where none, the whole stop’s row; the share by account in its slot’s ink, the sum line and the spent line; none of the old card’s words', async () => {
+test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account names and lines; the picks’ section not drawn, nothing having gone, and no picks’ list anywhere (BLOG-01, 2026-12-20: the picks went into the events, drawn for a place been or a join — the picks’ account names, type rows and links, each place once, on its first day, until then); the ledger’s head row hidden and holding no empty cell, each amount named by its column, the mark where none, the whole stop’s row; the share by account in its slot’s ink, the sum line and the spent line; none of the old card’s words', async () => {
   const routine = sectionOf(pageOf(await HOURS), 'live-routine');
   const bar = /<div class="ts-post-bar" role="img" aria-label="([^"]*)">(.*?)<\/div>/.exec(routine) ?? assert.fail('the bar');
   assert.equal(bar[1], liveHoursBarWords(onlyStop(await HOURS).hours));
@@ -299,11 +292,11 @@ test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account nam
   assert.deepEqual([...routine.matchAll(/<p class="ts-live-key__account">([^<]*)<\/p>/g)].map((m) => m[1]), ['Trip Meals', 'Trip Outings']);
   assert.deepEqual([...routine.matchAll(/<li class="ts-post-key__item"><span class="ts-post-dot (ts-post-ink--[a-z]+)" aria-hidden="true"><\/span>([^<]*)<\/li>/g)].map((m) => [m[1], m[2]]), HOURS_WANT.flatMap((account) => account.types).map((type, i) => [ink(inks[i]), liveHoursKeyWords(type)]));
   assert.equal(count(routine, '<div><p class="ts-live-key__account">'), 2, 'each account in a wrapper that wears no class');
-  // the picks
-  const picks = sectionOf(pageOf(await PICKS), 'live-picks');
-  assert.deepEqual([...picks.matchAll(/<p class="ts-live-picks__account">([^<]*)<\/p>/g)].map((m) => m[1]), ['Trip Meals']);
-  assert.deepEqual([...picks.matchAll(/<p class="ts-post-pick__heading">([^<]*)<\/p>/g)].map((m) => m[1]), ['Noodles', 'Coffee', 'Snack']);
-  assert.deepEqual([...picks.matchAll(/<li class="ts-live-pick"><a href="#live-journal" class="ts-post-pick__item ts-live-pick__link" data-live-pick="([^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]), [['Kelp Kitchen', '2027-03-04'], ['Bean Barge', '2027-03-04'], ['Dune Cafe', '2027-03-05'], ['Shell Shack', '2027-03-04']], 'each place once, a link to its first day');
+  // the picks — BLOG-01 (2026-12-20): gone into the events, which a stop draws for a place he has been or a join; this one's rows hold vendors, and none went
+  const picks = pageOf(await PICKS); // BLOG-01 (2026-12-20): sectionOf(pageOf(await PICKS), 'live-picks') until then
+  assert.deepEqual([picks.includes('id="live-picks"'), picks.includes('#live-picks')], [false, false], 'no events section, and no tab or mark that opens one'); // BLOG-01 (2026-12-20): the account names, ['Trip Meals'], under ts-live-picks__account, until then
+  assert.doesNotMatch(picks, /ts-live-picks?\b|ts-live-pick__|ts-post-pick/, 'no picks’ list, account, type row or link'); // BLOG-01 (2026-12-20): the type rows, ['Noodles', 'Coffee', 'Snack'], under ts-post-pick__heading, until then
+  // BLOG-01 (2026-12-20): each place once, a link to its first day — [['Kelp Kitchen', '2027-03-04'], ['Bean Barge', '2027-03-04'], ['Dune Cafe', '2027-03-05'], ['Shell Shack', '2027-03-04']] — stood here until then; the events' cards are blog01.test.ts's
   // the ledger and the share
   const page = pageOf(await LEDGER);
   const costs = sectionOf(page, 'live-costs');
@@ -326,9 +319,9 @@ test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account nam
 
 // ── THE KEY ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated (MYTIME-01, 2026-12-08: live-stops-8 then; PASTLIVE-01 (2026-12-08): live-stops-9 then; HOST-04 (2026-12-18): live-stops-10 then; HOST-05a (2026-12-19): live-stops-11 now; this note stays)', () => {
+test('KEY the kept answer’s key is live-stops-7 — the answer’s shape changed — and its note says why, dated (MYTIME-01, 2026-12-08: live-stops-8 then; PASTLIVE-01 (2026-12-08): live-stops-9 then; HOST-04 (2026-12-18): live-stops-10 then; HOST-05a (2026-12-19): live-stops-11 then; BLOG-01 (2026-12-20): live-stops-12 now; this note stays)', () => {
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-11';"), 1, 'HOST-05a (2026-12-19): live-stops-11 — HOST-04’s live-stops-10 until then'); // HOST-05a (2026-12-19): 'live-stops-11' — a row's hosted event carries its id and its guests counted; 'live-stops-10' until then — and its message read 'HOST-04 (2026-12-18): live-stops-10 — PASTLIVE-01’s live-stops-9 until then' // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then — and its message read 'PASTLIVE-01 (2026-12-08): live-stops-9 — MYTIME-01’s live-stops-8 until then'
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-12';"), 1, 'BLOG-01 (2026-12-20): live-stops-12 — HOST-05a’s live-stops-11 until then'); // BLOG-01 (2026-12-20): 'live-stops-12' — a stop carries the places he has been, in the places picked's stead, and its day rows' count as dayRows; 'live-stops-11' until then — and its message read 'HOST-05a (2026-12-19): live-stops-11 — HOST-04’s live-stops-10 until then' // HOST-05a (2026-12-19): 'live-stops-11' — a row's hosted event carries its id and its guests counted; 'live-stops-10' until then — and its message read 'HOST-04 (2026-12-18): live-stops-10 — PASTLIVE-01’s live-stops-9 until then' // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then — and its message read 'PASTLIVE-01 (2026-12-08): live-stops-9 — MYTIME-01’s live-stops-8 until then'
   assert.equal(count(load, "'live-stops-"), 1, 'one key');
   assert.ok(comments(LOAD).includes("'live-stops-6' until a stop carried its hours, its places picked and its ledger by account and TYPE (ACCTYPE-01, 2026-12-08); an answer kept under that key holds none."));
 });
