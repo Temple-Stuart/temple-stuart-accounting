@@ -528,7 +528,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [EXTENT]: '00a90321f98c8c0ac7d61c76217da4940e6d85de6dac1d31ee605fb9addce45c',
   [CLOCKS]: '703b0a45454dcb41fc42b98f6b5863b1fa15cd782a8538d49c1666d58f64fc79',
   'src/components/shared/CalendarGrid.tsx': '60c26d991e59a22f8f53026aa588f8d9701a4fe91804e1d6c04fcd58a51dbc3e',
-  'scripts/assert-tool-registry.ts': 'b5862411083a3f62f5140d84140f0aa05eca0706c442c5b49925a19caf80d014', // HOST-05b (2026-12-19): the front door law re-said by ruling — the guests' route a namer of loadLiveStops (:11243, in place) — '8f9bdf1982b6ddea3c96f5c5104dce81f7e19e3efec4511aa77e257247ab3a9a', main's, until then
+  'scripts/assert-tool-registry.ts': 'c6d717128f38adf6be9314af21937a3430bd1a978de41f26fddc25cefc43f37a', // DATES-01 (2026-12-20): the home month law re-said in place — /home mounts the dates bar, then the compare cards, then the month cards (:10990, :10992, :11038–:11040, :11042, :11048, :11049, :11137) — 'b5862411083a3f62f5140d84140f0aa05eca0706c442c5b49925a19caf80d014', main's, until then. HOST-05b (2026-12-19): the front door law re-said by ruling — the guests' route a namer of loadLiveStops (:11243, in place) — '8f9bdf1982b6ddea3c96f5c5104dce81f7e19e3efec4511aa77e257247ab3a9a', main's, until then
   'src/lib/toolRegistry.ts': 'a99887fa285ffa09cac369410878138afd707aae905370b6554afd47beb2cc80',
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
   'src/components/trip/TripPostJournal.tsx': 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7',

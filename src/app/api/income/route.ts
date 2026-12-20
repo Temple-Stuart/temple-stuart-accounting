@@ -9,7 +9,8 @@ import { BOOK_WORDS, spanInput } from '@/lib/operations/ledger';
 /**
  * GET /api/income?from=YYYY-MM-DD&to=YYYY-MM-DD — INCOME-01 (Alex, 2026-12-18): the caller's Personal income over a
  * span of days, FROM THE BOOKS, in integer cents. Its one reader is /home's compare cards
- * (src/components/home/incomeReads.ts readIncome): each card asks it over its own dates.
+ * (src/components/home/incomeReads.ts readIncome): each card asks it over the same dates — both cards read the one Dates bar at the
+ * top of Home (DATES-01, Alex, 2026-12-20; each card asked over its own dates until then).
  *
  * THE GATE FIRST, exactly as it stood (RUNWAY-1): no verified email → 401 { error: 'Unauthorized' }; no user → 404
  *   { error: 'User not found' } — before any read. The route holds NO tab gate today and gains none: said, not changed.
