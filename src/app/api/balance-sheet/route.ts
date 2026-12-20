@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { failClosedResponse } from '@/lib/http/failClosedResponse';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
-import { bankSideOf, type BankSideAccount, type BankSideEntity } from '@/lib/books/bankSide';
-import { noCoaRowWords } from '@/lib/books/reconciliation';
+import { tieOf } from '@/lib/books/bankTie';
 import { balanceSheetOf, type StatementLine } from '@/lib/books/statements';
 import { readOwnAccountRows } from '@/lib/books/statementsRead';
 import { isIsoDay } from '@/lib/budget/days';
@@ -28,7 +27,8 @@ import { isIsoDay } from '@/lib/budget/days';
  * THE BANK: the caller's bank accounts — the Banking tab's own list (src/app/api/accounts/route.ts: the caller's links
  *   not retired, each with its accounts), the links by when they were made, each one's accounts by name — each with its
  *   name, mask, type, the currency it states (isoCurrencyCode as saved, null when none), its saved balance in whole
- *   cents (currentBalance × 100, rounded once to the cent; null stays null, never 0) and its tie: bankSideOf's book and
+ *   cents (currentBalance × 100, rounded once to the cent; null stays null, never 0) and its tie (src/lib/books/bankTie.ts
+ *   tieOf — STATEMENTS-02, Alex, 2026-12-20: moved there, word for word, from this file): bankSideOf's book and
  *   code (bankSide.ts), then that book's chart row of that code, read as the reconciliation reads it (readBookSide.ts) —
  *   { book_id, code, name, type } (the row's code, name and account type as saved) — or the refusal's own words,
  *   { refused }: no code, no book of its type, or a code the book's chart does not hold (reconciliation.ts noCoaRowWords).
@@ -126,26 +126,11 @@ export async function GET(request: NextRequest) {
       type: account.type,
       currency: account.isoCurrencyCode,
       saved_cents: savedCentsOf(account.name, account.currentBalance),
-      tie: await tieOf(user.id, account, books),
+      tie: await tieOf(prisma, user.id, account, books), // STATEMENTS-02 (2026-12-20): the one tie, moved to src/lib/books/bankTie.ts — both routes call it
     })));
 
     return NextResponse.json({ days, bank });
   } catch (error) {
     return failClosedResponse('Balance sheet GET', 'Failed to load the balance sheets', error);
   }
-}
-
-/** A bank account's tie to the books: its book and that book's chart row of its code — or the refusal's own words. */
-async function tieOf(userId: string, account: BankSideAccount, books: readonly BankSideEntity[]) {
-  const side = bankSideOf(account, books);
-  if (!side.ok) return { refused: side.error };
-  // readBookSide.ts :48, word for word — bankSideOf has refused an account with no book type before this line.
-  const entityType = (account.entityType ?? '').trim();
-  // The row, as the reconciliation reads it (readBookSide.ts): the caller's, in that book, of that code.
-  const coa = await prisma.chart_of_accounts.findFirst({
-    where: { userId, entity_id: side.entityId, code: side.accountCode },
-    select: { code: true, name: true, account_type: true },
-  });
-  if (coa === null) return { refused: noCoaRowWords(side.accountCode, entityType) };
-  return { book_id: side.entityId, code: coa.code, name: coa.name, type: coa.account_type };
 }

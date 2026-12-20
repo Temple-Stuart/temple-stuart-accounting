@@ -1,11 +1,18 @@
 /**
- * BOOKS-01 (Alex, 2026-11-11 12:08: "get bookkeeping full proof") — THE ONE QUERY under the statements
- * (src/lib/books/statements.ts), and its THREE READS (WORTH-01, Alex, 2026-12-20 — two until then; INCOME-01, Alex,
- * 2026-12-18 — one until then): a YEAR's — readStatements (/api/statements, /api/cpa-export) — a SPAN's — readPeriodRows
- * (/api/income) — and a BOOK's OWN ACCOUNTS through a day — readOwnAccountRows (/api/balance-sheet). No route sums a
- * statement's rows any other way.
- * Rows of summed debits and credits from ledger_entries × journal_entries × chart_of_accounts, grouped by ACCOUNT
- * only — never by month, never by entry-book — under the standing filters:
+ * BOOKS-01 (Alex, 2026-11-11 12:08: "get bookkeeping full proof") — THE QUERIES under the statements
+ * (src/lib/books/statements.ts), and their FIVE READS (STATEMENTS-02, Alex, 2026-12-20 — three until then, under ONE query
+ * text; WORTH-01, Alex, 2026-12-20 — two until then; INCOME-01, Alex, 2026-12-18 — one until then):
+ *     readStatements          a YEAR's                                   (/api/statements, /api/cpa-export)
+ *     readPeriodRows          a SPAN's, by the ENTRY's book              (/api/income)
+ *     readOwnAccountRows      a BOOK's OWN ACCOUNTS through a day        (/api/balance-sheet)
+ *     readOwnAccountSpanRows  a BOOK's OWN ACCOUNTS over a span          (/api/statement — its profit and loss and its equity)
+ *     readCashFlowLines       the LINES OF THE ENTRIES THAT TOUCHED CASH, by month and chart row (/api/statement — its cash flow)
+ * TWO query texts: summedRows, under the first four — no route sums a statement's rows any other way — and the cash flow's
+ * own, under the fifth (its rows are a month's and a chart row's, with the row's book and normal balance: a cash flow is
+ * read by what each entry that touched cash moved it for, which no account's sum says).
+ * summedRows: rows of summed debits and credits from ledger_entries × journal_entries × chart_of_accounts, grouped by
+ * ACCOUNT only — never by month, never by entry-book — under the standing filters (the cash flow's text holds them too,
+ * word for word):
  *     je."userId" = the user · je.is_reversal = false · je.reversed_by_entry_id IS NULL ·
  *     je.entity_id = the book, when one is asked for (the ENTRY's book — see statements.ts, WHY IT BALANCES).
  * Two row sets for a year:
@@ -17,6 +24,12 @@
  * One row set for a span: from <= je.date <= to in the books asked for (je.entity_id IN …), the closing entry out.
  * One row set for a book's own accounts (WORTH-01): je.date <= the day, on the chart rows of the books asked for — the
  * ACCOUNT's book (coa.entity_id IN …), not the entry's — closing entries in.
+ * One row set for a book's own accounts over a span (STATEMENTS-02): from <= je.date <= through, on the chart rows of the
+ * books asked for (coa.entity_id IN …), the closing entry out — the rows a book's profit and loss and its equity lines are
+ * built from, on the same lines as its balance sheet.
+ * The cash flow's lines (STATEMENTS-02): every line of the live entries dated from through `through` that hold a line on
+ * one of the cash rows asked for, summed by month ('YYYY-MM' of je.date) and by chart row — the cash rows' own lines
+ * among them.
  * A day is a 'YYYY-MM-DD' string cast to date (journal_entries.date is @db.Date; no server-zone arithmetic).
  * Not pure: it reads through Prisma. Every read is the caller's own — je."userId", and the book by id AND userId.
  * The routes keep their gates and their own book-belongs-to-the-user checks; the year's read asks for the book's name
@@ -185,4 +198,122 @@ export async function readOwnAccountRows(db: Db, input: { readonly userId: strin
     Prisma.sql`je.date <= ${through}::date`,
   ], ' AND '));
   return rows.map(statementRowOf);
+}
+
+/** The words a read of a book's own accounts over a span that was asked with no book throws with (STATEMENTS-02). */
+export const NO_SPAN_BOOK_ASKED_WORDS = 'statements: the accounts of a book over a span were asked for with no book';
+
+/**
+ * A BOOK'S OWN ACCOUNTS, OVER A SPAN (STATEMENTS-02, Alex, 2026-12-20). The summed rows of every chart row whose book — the
+ * ACCOUNT's own book, coa.entity_id — is one of `entityIds`, over every live line on it dated `from` through `through`,
+ * whatever book the line's entry is in, with the closing entry left out, as the span's read leaves it out: the rows a book's
+ * profit and loss (statements.ts incomeStatementOf) and its equity lines are built from — the same lines its balance sheet
+ * stands on (readOwnAccountRows). The standing filters word for word; the same ONE query text (summedRows) — no second
+ * query, no join of its own. `from` and `through` are days the route has checked. `entityIds` are books of the caller's the
+ * route read under its gate: one at least, each a string — else thrown by name, never read as "every book" or as none. It
+ * writes nothing.
+ */
+export async function readOwnAccountSpanRows(db: Db, input: { readonly userId: string; readonly entityIds: readonly string[]; readonly from: string; readonly through: string }): Promise<StatementRow[]> {
+  const { userId, entityIds, from, through } = input;
+  if (entityIds.length === 0) throw new Error(NO_SPAN_BOOK_ASKED_WORDS);
+  for (const id of entityIds) {
+    if (typeof id !== 'string') throw new Error(`statements: the accounts of a book over a span were asked for with a book id that is not a string — ${JSON.stringify(id)}`);
+  }
+
+  const rows = await summedRows(db, Prisma.join([
+    // The standing filters, word for word — the caller's entries, live ones only (not a reversal, not reversed).
+    Prisma.sql`je."userId" = ${userId}`,
+    Prisma.sql`je.is_reversal = false`,
+    Prisma.sql`je.reversed_by_entry_id IS NULL`,
+    // The books asked for, by the ACCOUNT's own book — never the entry's.
+    Prisma.sql`coa.entity_id IN (${Prisma.join(entityIds)})`,
+    // The span, both ends in — and a closing entry left out, by name.
+    Prisma.sql`je.date >= ${from}::date`,
+    Prisma.sql`je.date <= ${through}::date`,
+    Prisma.sql`je.source_type <> 'year_end_close'`,
+  ], ' AND '));
+  return rows.map(statementRowOf);
+}
+
+/** One row of the cash flow's read: a month's lines on one chart row, of the entries that touched cash — with the row's book and normal balance. */
+export interface CashFlowLineRow {
+  /** 'YYYY-MM' of the entries' day. */
+  readonly month: string;
+  /** chart_of_accounts.id — a cash row's own lines are told apart by it. */
+  readonly rowId: string;
+  /** The row's book — chart_of_accounts.entity_id. */
+  readonly bookId: string;
+  readonly code: string;
+  readonly name: string;
+  /** chart_of_accounts.account_type, as stored. */
+  readonly type: string;
+  /** chart_of_accounts.balance_type, as stored — the row's normal balance. */
+  readonly normal: string;
+  /** Integer cents. */
+  readonly debits: number;
+  /** Integer cents. */
+  readonly credits: number;
+}
+
+interface CashFlowSummedRow {
+  month: string;
+  row_id: string;
+  book_id: string;
+  code: string;
+  name: string;
+  type: string;
+  normal: string;
+  debits: string;
+  credits: string;
+}
+
+/** The words a cash flow's read that was asked with no cash row throws with (STATEMENTS-02). */
+export const NO_CASH_ROW_ASKED_WORDS = 'statements: the lines of a cash flow were asked for with no cash row';
+
+/**
+ * THE CASH FLOW'S LINES (STATEMENTS-02, Alex, 2026-12-20). Every line of the caller's live entries dated `from` through
+ * `through` that hold a line on one of `cashRowIds` (chart_of_accounts.id), summed by month — 'YYYY-MM' of the entry's day,
+ * to_char on the date itself — and by chart row: each row with its book, code, name, account type and normal balance, its
+ * debits and its credits. The cash rows' own lines are among them (told apart by rowId); every other line is what the entry
+ * moved the cash for. ONE query, the cash flow's own text — the standing filters word for word, the span both ends in, each
+ * day cast to date (no server-zone arithmetic). `from` and `through` are days the route has checked; `cashRowIds` are the
+ * caller's chart rows the route read under its gate: one at least, each a string — else thrown by name. It writes nothing.
+ */
+export async function readCashFlowLines(db: Db, input: { readonly userId: string; readonly cashRowIds: readonly string[]; readonly from: string; readonly through: string }): Promise<CashFlowLineRow[]> {
+  const { userId, cashRowIds, from, through } = input;
+  if (cashRowIds.length === 0) throw new Error(NO_CASH_ROW_ASKED_WORDS);
+  for (const id of cashRowIds) {
+    if (typeof id !== 'string') throw new Error(`statements: the lines of a cash flow were asked for with a cash row id that is not a string — ${JSON.stringify(id)}`);
+  }
+
+  const where = Prisma.join([
+    // The standing filters, word for word — the caller's entries, live ones only (not a reversal, not reversed).
+    Prisma.sql`je."userId" = ${userId}`,
+    Prisma.sql`je.is_reversal = false`,
+    Prisma.sql`je.reversed_by_entry_id IS NULL`,
+    // The span, both ends in.
+    Prisma.sql`je.date >= ${from}::date`,
+    Prisma.sql`je.date <= ${through}::date`,
+    // The entries that touched cash: a line of theirs on one of the cash rows asked for.
+    Prisma.sql`EXISTS (SELECT 1 FROM ledger_entries cash WHERE cash.journal_entry_id = je.id AND cash.account_id IN (${Prisma.join(cashRowIds.map((id) => Prisma.sql`${id}::uuid`))}))`,
+  ], ' AND ');
+  const rows = await db.$queryRaw<CashFlowSummedRow[]>`
+    SELECT
+      to_char(je.date, 'YYYY-MM') AS month,
+      coa.id::text AS row_id,
+      coa.entity_id AS book_id,
+      coa.code,
+      coa.name,
+      coa.account_type AS type,
+      coa.balance_type AS normal,
+      COALESCE(SUM(CASE WHEN le.entry_type = 'D' THEN le.amount ELSE 0 END), 0)::text AS debits,
+      COALESCE(SUM(CASE WHEN le.entry_type = 'C' THEN le.amount ELSE 0 END), 0)::text AS credits
+    FROM ledger_entries le
+    JOIN journal_entries je ON le.journal_entry_id = je.id
+    JOIN chart_of_accounts coa ON le.account_id = coa.id
+    WHERE ${where}
+    GROUP BY to_char(je.date, 'YYYY-MM'), coa.id, coa.entity_id, coa.code, coa.name, coa.account_type, coa.balance_type
+    ORDER BY month ASC, coa.code ASC, coa.name ASC
+  `;
+  return rows.map((r) => ({ month: r.month, rowId: r.row_id, bookId: r.book_id, code: r.code, name: r.name, type: r.type, normal: r.normal, debits: Number(r.debits), credits: Number(r.credits) }));
 }

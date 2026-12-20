@@ -13,7 +13,7 @@
  *
  * Everything is derived: the families and their tools from nav.ts, the statuses,
  * `why` notes and citations from the registry. Nothing is typed here. The family READS
- * (FAMILY_READS — Income, Net worth: pages that read across a family and belong
+ * (FAMILY_READS — none now, STATEMENTS-02 (2026-12-20): Income left with INCOME-01 and Net worth with WORTH-01, its figure your balance sheet on /home — pages that read across a family and belong
  * to no single job) keep their door at the foot of their column, which is where
  * the retired family pages carried them.
  */

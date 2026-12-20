@@ -1,20 +1,21 @@
 'use client';
 
 /**
- * COMPARE-01 (Alex, 2026-12-11) — /home is the shell's page holding PERSONAL —
- * Homebase next to Travel (home/HomeCompareCards.tsx, the Time sheet's own figures):
- * both cards read the one Dates bar at the top of Home (DATES-01, Alex, 2026-12-20 —
- * home/HomeDatesBar.tsx; each over its own dates until then) — and, under it, the
- * Business book's PROFIT AND LOSS over the same dates (STATEMENTS-01, Alex, 2026-12-20 —
- * home/HomeStatementCard.tsx; THE MONTH, the Business month card on its own ?date=,
- * home/HomeMonthCards.tsx, until then) — and, under it, the BALANCE SHEETS from the books
- * and ONE TRUTH, the page's checks of itself (WORTH-01, Alex, 2026-12-20 —
- * home/HomeBalanceSheets.tsx, home/HomeChecks.tsx). What the page holds: the one shell
- * (ShellBar, its menu holding the family reads, + THE RAIL — Home its first entry, then
- * each family's tools), the checkout banner, the profile alert, then the dates bar (first
- * in the main since DATES-01), the compare cards, the statement card (the month cards
- * until STATEMENTS-01), the balance sheets and the checks (since WORTH-01) — each once,
- * each in its Suspense boundary, nothing else
+ * STATEMENTS-02 (Alex, 2026-12-20) — /home is the shell's page holding EACH BOOK'S THREE
+ * STATEMENTS under the one Dates bar (DATES-01, Alex, 2026-12-20 — home/HomeDatesBar.tsx):
+ * for each Business book its P&L, its cash flow and its balance sheet; then yours; then
+ * ONE TRUTH, the page's checks of itself — all in one component, home/HomeStatements.tsx,
+ * which holds the page's reads. Until then: PERSONAL — Homebase next to Travel
+ * (home/HomeCompareCards.tsx, COMPARE-01, Alex, 2026-12-11 — its files kept, unmounted;
+ * your P&L's two Life sections hold it now), the Business book's PROFIT AND LOSS
+ * (home/HomeStatementCard.tsx, STATEMENTS-01, Alex, 2026-12-20; THE MONTH, the Business
+ * month card, home/HomeMonthCards.tsx, until then), the BALANCE SHEETS and ONE TRUTH
+ * (home/HomeBalanceSheets.tsx, home/HomeChecks.tsx, WORTH-01, Alex, 2026-12-20), each
+ * mounted here with its own reads. What the page holds: the one shell (ShellBar, its
+ * menu holding the family reads, + THE RAIL — Home its first entry, then each family's
+ * tools), the checkout banner, the profile alert, then the dates bar (first in the main
+ * since DATES-01) and the statements (since STATEMENTS-02) — each once, each in its
+ * Suspense boundary, nothing else
  * in the main. HOME-CLEAR-01 (Alex, 2026-12-10) left the month cards alone here (THE
  * ANSWERS, Net worth, the Day card, the two tables and THE SHEET left then; the
  * rail drew the family reads until COMPARE-01). The sections that left keep their
@@ -42,15 +43,11 @@ import { useSession, signOut } from 'next-auth/react';
 import ShellBar from '@/components/ui/ShellBar';
 import Rail from '@/components/shell/Rail';
 import { signOutFlow } from '@/lib/auth/signOutFlow';
-// DATES-01 (Alex, 2026-12-20): ONE DATES BAR, first on /home — a From box, the word between, a To box, the days words and the four picks; both Personal cards read its one pair.
+// DATES-01 (Alex, 2026-12-20): ONE DATES BAR, first on /home — a From box, the word between, a To box, the days words and the four picks; the statements read its one pair (STATEMENTS-02, Alex, 2026-12-20; both Personal cards until then).
 import HomeDatesBar from '@/components/home/HomeDatesBar';
-// COMPARE-01 (Alex, 2026-12-11): PERSONAL at the top of /home — Homebase next to Travel, the Time sheet's own figures. DATES-01 (Alex, 2026-12-20): both cards read the one Dates bar at the top of Home (each over its own dates until then).
-import HomeCompareCards from '@/components/home/HomeCompareCards';
-// STATEMENTS-01 (Alex, 2026-12-20): BUSINESS under the compare cards — the Business book's profit and loss over the one Dates bar's dates, in the month cards' place (MONTHCARDS-01, Alex, 2026-12-10: THE MONTH, the Budget report's own figures; HOME-CLEAR-01: alone on the page; COMPARE-01, Alex, 2026-12-11: under the compare cards, the Business card alone — until then).
-import HomeStatementCard from '@/components/home/HomeStatementCard';
-// WORTH-01 (Alex, 2026-12-20): THE BALANCE SHEETS under the statement card — the LLC's and the owner's, from the books, through two days of the one Dates bar — then ONE TRUTH, the page's checks of itself.
-import HomeBalanceSheets from '@/components/home/HomeBalanceSheets';
-import HomeChecks from '@/components/home/HomeChecks';
+// STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK'S THREE STATEMENTS under the Dates bar — every Business book's P&L, cash flow and balance sheet, then yours, then One truth: one component holding the page's reads. The compare cards (COMPARE-01, Alex, 2026-12-11: PERSONAL — Homebase next to Travel) were imported on this line until then; their files stay, unmounted.
+import HomeStatements from '@/components/home/HomeStatements';
+// STATEMENTS-02 (Alex, 2026-12-20): the statement card (STATEMENTS-01; the month cards, MONTHCARDS-01, before it), the balance sheets and the checks (WORTH-01) were imported on these lines, each mounted in its own boundary with its own reads — pure views now, drawn by HomeStatements.
 import CheckoutResultBanner from '@/components/CheckoutResultBanner';
 
 type Read<T> = { status: 'reading' } | { status: 'failed'; message: string } | { status: 'ok'; data: T };
@@ -133,60 +130,29 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
           <p role="alert" className="mb-4 font-mono text-[10px] text-rose-700">Profile read failed — {profileError}. Utilities hidden.</p>
         )}
         {/* DATES-01 (Alex, 2026-12-20): ONE DATES BAR — a From box, the word between, a To box, the days words and the four picks
-            (home/HomeDatesBar.tsx, the leaf src/lib/home/homeDates.ts). Both Personal cards and the Business statement
-            card read its one pair (STATEMENTS-01, Alex, 2026-12-20; the Business month card kept its own ?date= until
-            then). It reads ?from= and ?to= from the URL, so it sits in a boundary
+            (home/HomeDatesBar.tsx, the leaf src/lib/home/homeDates.ts). The statements read its one pair (STATEMENTS-02,
+            Alex, 2026-12-20; both Personal cards and the Business statement card until then — STATEMENTS-01; the Business
+            month card kept its own ?date= until that). It reads ?from= and ?to= from the URL, so it sits in a boundary
             for useSearchParams. The shell's own component: no registry row. First on the page. */}
         <div className="mb-4 sm:mb-6" data-home-dates-mount>
           <Suspense>
             <HomeDatesBar />
           </Suspense>
         </div>
-        {/* COMPARE-01 (Alex, 2026-12-11): PERSONAL — Homebase next to Travel, the Fixed rows on both: the Time sheet's
-            own figures through the Time tab's one read (home/HomeCompareCards.tsx, the leaf src/lib/home/compareCards.ts).
-            DATES-01 (Alex, 2026-12-20): both cards read the one Dates bar at the top of Home — the pair it reads from the
-            URL, so it sits in a boundary for useSearchParams; each card over its own dates, from four params of its own,
-            and first on the page until then. The shell's own component: no registry row. */}
-        <div className="mb-6 sm:mb-8" data-home-compare-cards-mount>
+        {/* STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK'S THREE STATEMENTS, AND ONE TRUTH — for each Business book its chip, its
+            P&L and its cash flow beside its balance sheet; then the Personal section — your P&L beside your cash flow and
+            your balance sheet; then One truth (home/HomeStatements.tsx, the leaves src/lib/home/homeStatements.ts and
+            src/lib/home/balanceSheetCard.ts). It holds the page's three reads — the Time tab's, the books over the span,
+            the balance sheets — and reads the bar's pair from the URL, so it sits in a boundary for useSearchParams. The
+            shell's own component: no registry row. Second and last — the home month law pins the mounts: each once, each
+            in its boundary, the only components in this main, in this order. Until then four stood here, each in its own
+            boundary with its own reads: the compare cards (COMPARE-01, Alex, 2026-12-11 — PERSONAL, Homebase next to
+            Travel; their files kept, unmounted), the statement card (STATEMENTS-01, Alex, 2026-12-20 — the Business book's
+            profit and loss, in the month cards' place: MONTHCARDS-01, Alex, 2026-12-10), the balance sheets and the
+            checks (WORTH-01, Alex, 2026-12-20) — pure views now, drawn by the one component. */}
+        <div className="mb-6 sm:mb-8" data-home-statements-mount>
           <Suspense>
-            <HomeCompareCards />
-          </Suspense>
-        </div>
-        {/* STATEMENTS-01 (Alex, 2026-12-20): BUSINESS — the Business book's profit and loss over the one Dates bar's
-            dates: Budget from the Time tab's own read, Actual from the books' income statement (home/HomeStatementCard.tsx,
-            the leaf src/lib/home/statementCard.ts). It reads the bar's pair from the URL, so it sits in a boundary for
-            useSearchParams. The shell's own component: no registry row. It takes the month cards' place, third, under
-            the compare cards — the home month law pins the mounts: each once, each in its boundary, the only components
-            in this main, in this order. Until then THE MONTH stood here (MONTHCARDS-01, Alex, 2026-12-10 — the Budget
-            report's own figures through Budget's one read, home/HomeMonthCards.tsx, on its own ?date=; HOME-CLEAR-01,
-            2026-12-10: the month cards alone, Personal then Business; COMPARE-01, Alex, 2026-12-11: the Business card
-            alone, under the compare cards; DATES-01, Alex, 2026-12-20: the dates bar, then the compare cards, then the
-            month cards). */}
-        <div className="mb-6 sm:mb-8" data-home-statement-card-mount>
-          <Suspense>
-            <HomeStatementCard />
-          </Suspense>
-        </div>
-        {/* WORTH-01 (Alex, 2026-12-20): THE BALANCE SHEETS — the LLC's (one card per Business book) and the owner's (the
-            LLC and Trading each one line), from the books, through two days of the one Dates bar — the day before its
-            first day, and its last day or today, whichever is earlier (home/HomeBalanceSheets.tsx, the leaf
-            src/lib/home/balanceSheetCard.ts). It reads the bar's pair from the URL, so it sits in a boundary for
-            useSearchParams. The shell's own component: no registry row. Fourth, under the statement card — the home
-            month law pins the mounts: each once, each in its boundary, the only components in this main, in this
-            order. */}
-        <div className="mb-6 sm:mb-8" data-home-balance-sheets-mount>
-          <Suspense>
-            <HomeBalanceSheets />
-          </Suspense>
-        </div>
-        {/* WORTH-01 (Alex, 2026-12-20): ONE TRUTH, the page's checks of itself — each tied chart row's books met with its
-            bank accounts' saved balances, the bank accounts no book is tied to, the asset and liability accounts under
-            zero, and whether each book's sheet balances (home/HomeChecks.tsx, the leaf src/lib/home/balanceSheetCard.ts).
-            It reads the bar's pair from the URL, so it sits in a boundary for useSearchParams. The shell's own component:
-            no registry row. Fifth and last. */}
-        <div className="mb-6 sm:mb-8" data-home-checks-mount>
-          <Suspense>
-            <HomeChecks />
+            <HomeStatements />
           </Suspense>
         </div>
       </main>

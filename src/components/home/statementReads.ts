@@ -1,75 +1,133 @@
 /**
- * statementReads — the statement card's read of the books (STATEMENTS-01, Alex, 2026-12-20).
+ * statementReads — the statements' read of the books over a span (STATEMENTS-02, Alex, 2026-12-20; STATEMENTS-01, Alex,
+ * 2026-12-20: readStatement — one kind of book's income statement over a span, ?book=&from=&to= — until then).
  *
- *   · GET /api/statement?book=&from=&to=     readStatement — the caller's income statement of one kind of book over a span of days
+ *   · GET /api/statement?from=&through=     readStatements — every book of the caller's over the span, from the book's own
+ *                                            accounts: its P&L lines, its equity lines, and the cash flows
  *
  * Through the week's reader (workbench/operations/week/weekReads.ts readJson — the one way an answer is read: ok, or the
- * route's own words; signed out by name; nothing filled in), in the income reader's form (incomeReads.ts). This file makes
- * no network call of its own, and the card's host (HomeStatementCard.tsx) makes none either.
+ * route's own words; signed out by name; nothing filled in), in the balance sheets' reader's form (balanceSheetReads.ts).
+ * This file makes no network call of its own, and neither does the page's statements (HomeStatements.tsx).
  *
- * AN ANSWER IS OK only when it is the answer to what was asked and every figure in it is whole cents: its book, from and to
- * are the ones asked — an answer over another span is refused by name, never drawn beside the Time tab's figures for other
- * days; revenue and expenses are each a list of { code: text, name: text, cents: a safe integer }; total_revenue_cents and
- * total_expense_cents are safe integers; unclassified is a list of text. Anything else is not ok, in words — never a card
- * over a guessed figure. Every failure, the reader's own included, is said through the leaf's statementFailedWords.
+ * AN ANSWER IS OK only when it is the answer to what was asked, whole: its from and through are the ones asked — an answer
+ * over another span is refused by name; every book an id, a name and a type that is one of the ledger's three (ledger.ts
+ * BOOK_WORDS), each once, with its revenue and expense lines ({ code: text, name: text, cents: a safe integer }), its
+ * equity lines (the same, with its normal balance: text) and the codes whose type the statements do not read (text); every
+ * cash flow a key — a Business book of the answer's, or PERSONAL_FLOW_KEY — each once, one for each Business book and one
+ * for the Personal books; its cash rows (a book of the answer's, a code, a name); and its months, each a 'YYYY-MM' of the
+ * span, once, in order, with the cash rows' own debits and credits in whole cents and its lines (a book of the answer's, a
+ * code, a name, a type, a normal balance, debits and credits in whole cents). Anything else is not ok, in words — never a
+ * card over a guessed figure. Every failure, the reader's own included, is said through the statement card's
+ * statementFailedWords: "Your books could not be read — …".
  */
 import { readJson, type Read } from '@/components/workbench/operations/week/weekReads';
-import { statementFailedWords, type StatementBook, type StatementLine } from '@/lib/home/statementCard';
+import {
+  PERSONAL_FLOW_KEY,
+  type CashFlowRead, type CashLineRead, type CashMonthRead, type CashRowRead, type EquityLine, type SpanBook, type SpanStatementsRead,
+} from '@/lib/home/homeStatements';
+import { statementFailedWords, type StatementLine } from '@/lib/home/statementCard';
+import { BOOK_WORDS } from '@/lib/operations/ledger';
 
-/** The route's answer (src/app/api/statement/route.ts) — the statement card's read of the books (statementCard.ts StatementRead) is one. */
-export interface StatementAnswer {
-  readonly from: string;
-  readonly to: string;
-  readonly book: StatementBook;
-  readonly revenue: readonly StatementLine[];
-  readonly expenses: readonly StatementLine[];
-  readonly total_revenue_cents: number;
-  readonly total_expense_cents: number;
-  readonly unclassified: readonly string[];
-}
+const failed = (words: string): Read<SpanStatementsRead> => ({ ok: false, words: statementFailedWords(words) });
 
-const failed = (words: string): Read<StatementAnswer> => ({ ok: false, words: statementFailedWords(words) });
-const isLine = (line: unknown): line is StatementLine => {
-  if (typeof line !== 'object' || line === null) return false;
-  const { code, name, cents } = line as { readonly code?: unknown; readonly name?: unknown; readonly cents?: unknown };
-  return typeof code === 'string' && typeof name === 'string' && Number.isSafeInteger(cents);
-};
-/** A list of lines, or the words that say which is not one — null when the list is whole. */
-const badLinesWords = (lines: unknown, what: string): string | null => {
-  if (!Array.isArray(lines)) return `the statement came back without its ${what} lines`;
-  const bad = lines.findIndex((line) => !isLine(line));
-  return bad === -1 ? null : `the statement came back with a ${what} line that is not a code, a name and whole cents — line ${bad + 1} of ${lines.length}`;
-};
-const linesOf = (lines: unknown): readonly StatementLine[] => (lines as readonly StatementLine[]).map((line) => ({ code: line.code, name: line.name, cents: line.cents }));
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isCents = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value);
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isBookType = (type: unknown): boolean => Object.keys(BOOK_WORDS).some((key) => key === type);
+const isLine = (line: unknown): line is StatementLine => isRecord(line) && isText(line.code) && isText(line.name) && isCents(line.cents);
+const isEquityLine = (line: unknown): line is EquityLine => isLine(line) && isText((line as unknown as Record<string, unknown>).normal);
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-/** The one check of a statement answer, for the book and the span that were asked: the route's failure in its own words, or the answer — whole, or not ok by name. */
-export function statementAnswerOf(read: Read<Record<string, unknown>>, book: StatementBook, from: string, to: string): Read<StatementAnswer> {
-  if (!read.ok) return failed(read.words);
-  const { from: answeredFrom, to: answeredTo, book: answeredBook, revenue, expenses, total_revenue_cents: totalRevenue, total_expense_cents: totalExpense, unclassified } = read.value;
-  if (answeredFrom !== from || answeredTo !== to) return failed(`the statement came back for ${JSON.stringify(answeredFrom)} → ${JSON.stringify(answeredTo)}, not the ${from} → ${to} that was asked`);
-  if (answeredBook !== book) return failed(`the statement came back for the book ${JSON.stringify(answeredBook)}, not the ${book} that was asked`);
-  const badRevenue = badLinesWords(revenue, 'revenue');
-  if (badRevenue !== null) return failed(badRevenue);
-  const badExpenses = badLinesWords(expenses, 'expense');
-  if (badExpenses !== null) return failed(badExpenses);
-  if (!Number.isSafeInteger(totalRevenue) || !Number.isSafeInteger(totalExpense)) return failed('the statement came back without its two totals in whole cents');
-  if (!Array.isArray(unclassified) || !unclassified.every((code) => typeof code === 'string')) return failed('the statement came back without the list of the accounts whose type the statements do not read');
+/** One book, checked whole — or the words that say what is not. */
+function bookOf(value: unknown, n: number): SpanBook | string {
+  const where = `book ${n}`;
+  if (!isRecord(value)) return `the statements came back with ${where} that is not a book`;
+  const { id, name, type, revenue, expenses, equity, unclassified } = value;
+  if (!isText(id) || !isText(name)) return `the statements came back with ${where} without its id and its name`;
+  if (!isBookType(type)) return `the statements came back with the book ${JSON.stringify(name)} of the type ${JSON.stringify(type)} — not one of ${Object.keys(BOOK_WORDS).join(', ')}`;
+  for (const [lines, what, an] of [[revenue, 'revenue', 'a'], [expenses, 'expense', 'an']] as const) {
+    if (!Array.isArray(lines)) return `the statements came back without the ${what} lines of ${JSON.stringify(name)}`;
+    const bad = lines.findIndex((line) => !isLine(line));
+    if (bad !== -1) return `the statements came back with ${an} ${what} line of ${JSON.stringify(name)} that is not a code, a name and whole cents — line ${bad + 1} of ${lines.length}`;
+  }
+  if (!Array.isArray(equity)) return `the statements came back without the equity lines of ${JSON.stringify(name)}`;
+  const badEquity = equity.findIndex((line) => !isEquityLine(line));
+  if (badEquity !== -1) return `the statements came back with an equity line of ${JSON.stringify(name)} that is not a code, a name, a normal balance and whole cents — line ${badEquity + 1} of ${equity.length}`;
+  if (!Array.isArray(unclassified) || !unclassified.every(isText)) return `the statements came back without the codes of ${JSON.stringify(name)} whose type the statements do not read`;
   return {
-    ok: true,
-    value: {
-      from,
-      to,
-      book,
-      revenue: linesOf(revenue),
-      expenses: linesOf(expenses),
-      total_revenue_cents: totalRevenue as number,
-      total_expense_cents: totalExpense as number,
-      unclassified: unclassified as readonly string[],
-    },
+    id,
+    name,
+    type: type as string,
+    revenue: (revenue as StatementLine[]).map((line) => ({ code: line.code, name: line.name, cents: line.cents })),
+    expenses: (expenses as StatementLine[]).map((line) => ({ code: line.code, name: line.name, cents: line.cents })),
+    equity: (equity as EquityLine[]).map((line) => ({ code: line.code, name: line.name, normal: line.normal, cents: line.cents })),
+    unclassified: [...(unclassified as string[])],
   };
 }
 
-/** The caller's income statement of one kind of book over a span of days — asked of the route, read by the one check above. */
-export async function readStatement(book: StatementBook, from: string, to: string): Promise<Read<StatementAnswer>> {
-  return statementAnswerOf(await readJson(`/api/statement?${new URLSearchParams({ book, from, to }).toString()}`), book, from, to);
+/** One cash flow, checked whole — its key one of `keys`, every book one of `bookIds`, its months in the span, each once, in order — or the words that say what is not. */
+function flowOf(value: unknown, n: number, keys: readonly string[], bookIds: readonly string[], from: string, through: string): CashFlowRead | string {
+  const where = `cash flow ${n}`;
+  if (!isRecord(value)) return `the statements came back with ${where} that is not a cash flow`;
+  const { key, rows, months } = value;
+  if (!isText(key) || !keys.includes(key)) return `the statements came back with ${where} for ${JSON.stringify(key)} — not a Business book of the answer's, nor ${PERSONAL_FLOW_KEY}`;
+  if (!Array.isArray(rows)) return `the statements came back without the cash rows of the cash flow ${JSON.stringify(key)}`;
+  const cashRows: CashRowRead[] = [];
+  for (const [i, row] of rows.entries()) {
+    if (!isRecord(row) || !isText(row.book_id) || !isText(row.code) || !isText(row.name)) return `the statements came back with cash row ${i + 1} of the cash flow ${JSON.stringify(key)} that is not a book, a code and a name`;
+    if (!bookIds.includes(row.book_id)) return `the statements came back with a cash row of the cash flow ${JSON.stringify(key)} in a book the answer does not hold`;
+    cashRows.push({ book_id: row.book_id, code: row.code, name: row.name });
+  }
+  if (!Array.isArray(months)) return `the statements came back without the months of the cash flow ${JSON.stringify(key)}`;
+  const checked: CashMonthRead[] = [];
+  for (const [i, month] of months.entries()) {
+    if (!isRecord(month) || !isText(month.month) || !MONTH.test(month.month)) return `the statements came back with month ${i + 1} of the cash flow ${JSON.stringify(key)} that is not a 'YYYY-MM'`;
+    if (month.month < from.slice(0, 7) || month.month > through.slice(0, 7)) return `the statements came back with the month ${month.month} in the cash flow ${JSON.stringify(key)}, outside ${from} to ${through}`;
+    if (checked.length > 0 && month.month <= checked[checked.length - 1].month) return `the statements came back with the months of the cash flow ${JSON.stringify(key)} out of order, or one twice`;
+    if (!isCents(month.cash_debits_cents) || !isCents(month.cash_credits_cents)) return `the statements came back with the cash of ${month.month} in the cash flow ${JSON.stringify(key)} not in whole cents`;
+    if (!Array.isArray(month.lines)) return `the statements came back without the lines of ${month.month} in the cash flow ${JSON.stringify(key)}`;
+    const lines: CashLineRead[] = [];
+    for (const [j, line] of month.lines.entries()) {
+      if (!isRecord(line) || !isText(line.book_id) || !isText(line.code) || !isText(line.name) || !isText(line.type) || !isText(line.normal) || !isCents(line.debits_cents) || !isCents(line.credits_cents)) {
+        return `the statements came back with line ${j + 1} of ${month.month} in the cash flow ${JSON.stringify(key)} that is not a book, a code, a name, a type, a normal balance, and debits and credits in whole cents`;
+      }
+      if (!bookIds.includes(line.book_id)) return `the statements came back with a line of ${month.month} in the cash flow ${JSON.stringify(key)} in a book the answer does not hold`;
+      lines.push({ book_id: line.book_id, code: line.code, name: line.name, type: line.type, normal: line.normal, debits_cents: line.debits_cents, credits_cents: line.credits_cents });
+    }
+    checked.push({ month: month.month, cash_debits_cents: month.cash_debits_cents, cash_credits_cents: month.cash_credits_cents, lines });
+  }
+  return { key, rows: cashRows, months: checked };
+}
+
+/** The one check of a statements answer, for the span that was asked: the route's failure in its own words, or the answer — whole, or not ok by name. */
+export function statementsAnswerOf(read: Read<Record<string, unknown>>, from: string, through: string): Read<SpanStatementsRead> {
+  if (!read.ok) return failed(read.words);
+  const { from: answeredFrom, through: answeredThrough, books, cash_flows: cashFlows } = read.value;
+  if (answeredFrom !== from || answeredThrough !== through) return failed(`the statements came back for ${JSON.stringify(answeredFrom)} → ${JSON.stringify(answeredThrough)}, not the ${from} → ${through} that was asked`);
+  if (!Array.isArray(books)) return failed('the statements came back without their books');
+  const checked: SpanBook[] = [];
+  for (const [n, value] of books.entries()) {
+    const book = bookOf(value, n + 1);
+    if (typeof book === 'string') return failed(book);
+    if (checked.some((b) => b.id === book.id)) return failed(`the statements came back with the book ${JSON.stringify(book.name)} twice`);
+    checked.push(book);
+  }
+  if (!Array.isArray(cashFlows)) return failed('the statements came back without their cash flows');
+  const keys = [...checked.filter((b) => b.type === 'sole_prop').map((b) => b.id), PERSONAL_FLOW_KEY];
+  const bookIds = checked.map((b) => b.id);
+  const flows: CashFlowRead[] = [];
+  for (const [n, value] of cashFlows.entries()) {
+    const flow = flowOf(value, n + 1, keys, bookIds, from, through);
+    if (typeof flow === 'string') return failed(flow);
+    if (flows.some((f) => f.key === flow.key)) return failed(`the statements came back with the cash flow ${JSON.stringify(flow.key)} twice`);
+    flows.push(flow);
+  }
+  const missing = keys.find((key) => !flows.some((f) => f.key === key));
+  if (missing !== undefined) return failed(`the statements came back without the cash flow ${JSON.stringify(missing)}`);
+  return { ok: true, value: { from, through, books: checked, cash_flows: flows } };
+}
+
+/** The caller's books over a span of days — asked of the route, read by the one check above. */
+export async function readStatements(from: string, through: string): Promise<Read<SpanStatementsRead>> {
+  return statementsAnswerOf(await readJson(`/api/statement?${new URLSearchParams({ from, through }).toString()}`), from, through);
 }
