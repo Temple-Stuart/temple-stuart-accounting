@@ -107,21 +107,15 @@ export const ANSWER_READS: Readonly<Record<string, AnswerRead>> = {
   },
 };
 
-/** Net worth — a READ below the four (NAV-01c), its /net-worth source stated the same way. */
-export const NET_WORTH_READ: ComputedRead = {
-  computed: true,
-  endpoint: '/api/net-worth',
-  source: 'assets minus debt, each the sum of your Plaid-synced transactions by chart-of-accounts code (personal entity) — not account balances, not ledger entries',
-  citation: 'src/app/api/net-worth/route.ts:33-40 (chart_of_accounts modules assets / debt / equity) · :45-56 (transactions summed by accountCode) · :73-85 (totals)',
-  home: '/net-worth',
-};
+// WORTH-01 (Alex, 2026-12-20): NET_WORTH_READ left — Net worth, a READ below the four (NAV-01c), /api/net-worth's sums of
+// Plaid-synced transactions by chart code on /net-worth; its page and its route are gone, and net worth is on the balance
+// sheets of /home, from the books (src/lib/home/balanceSheetCard.ts). The law checks no fifth read.
 
 /** THE LAW. Throws on the first violation; returns the violations list when asked not to throw. Rows / reads are injectable for tests. */
 export function answersLaw(opts: {
   throwOnFail?: boolean;
   rows?: typeof ANSWER_ROWS;
   reads?: Readonly<Record<string, AnswerRead>>;
-  netWorth?: AnswerRead;
 } = {}): string[] {
   const rows = opts.rows ?? ANSWER_ROWS;
   const reads = opts.reads ?? ANSWER_READS;
@@ -146,8 +140,7 @@ export function answersLaw(opts: {
       if ('endpoint' in r || 'source' in r) violations.push(`${label}: an un-computed card reads nothing and prints no source`);
     }
   };
-  for (const q of questions) if (q in reads) check(`"${q}"`, reads[q]);
-  check('Net worth', opts.netWorth ?? NET_WORTH_READ);
+  for (const q of questions) if (q in reads) check(`"${q}"`, reads[q]); // WORTH-01 (Alex, 2026-12-20): Net worth was checked here too, until its read left
   if (violations.length && opts.throwOnFail !== false) {
     throw new Error(`THE ANSWERS LAW failed:\n  ${violations.join('\n  ')}`);
   }

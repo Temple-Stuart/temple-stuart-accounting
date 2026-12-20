@@ -1,7 +1,8 @@
 /**
  * BOOKS-01 (Alex, 2026-11-11 12:08: "get bookkeeping full proof") — THE ONE QUERY under the statements
- * (src/lib/books/statements.ts), and its TWO READS (INCOME-01, Alex, 2026-12-18 — one read until then): a YEAR's —
- * readStatements (/api/statements, /api/cpa-export) — and a SPAN's — readPeriodRows (/api/income). No route sums a
+ * (src/lib/books/statements.ts), and its THREE READS (WORTH-01, Alex, 2026-12-20 — two until then; INCOME-01, Alex,
+ * 2026-12-18 — one until then): a YEAR's — readStatements (/api/statements, /api/cpa-export) — a SPAN's — readPeriodRows
+ * (/api/income) — and a BOOK's OWN ACCOUNTS through a day — readOwnAccountRows (/api/balance-sheet). No route sums a
  * statement's rows any other way.
  * Rows of summed debits and credits from ledger_entries × journal_entries × chart_of_accounts, grouped by ACCOUNT
  * only — never by month, never by entry-book — under the standing filters:
@@ -14,6 +15,8 @@
  *                statement; the budget report leaves it out the same way (src/lib/budget/reportReads.ts readActuals).
  *                It STAYS in toDate — that is how a closed year's earnings reach equity.
  * One row set for a span: from <= je.date <= to in the books asked for (je.entity_id IN …), the closing entry out.
+ * One row set for a book's own accounts (WORTH-01): je.date <= the day, on the chart rows of the books asked for — the
+ * ACCOUNT's book (coa.entity_id IN …), not the entry's — closing entries in.
  * A day is a 'YYYY-MM-DD' string cast to date (journal_entries.date is @db.Date; no server-zone arithmetic).
  * Not pure: it reads through Prisma. Every read is the caller's own — je."userId", and the book by id AND userId.
  * The routes keep their gates and their own book-belongs-to-the-user checks; the year's read asks for the book's name
@@ -146,6 +149,40 @@ export async function readPeriodRows(db: Db, input: { readonly userId: string; r
     Prisma.sql`je.date >= ${from}::date`,
     Prisma.sql`je.date <= ${to}::date`,
     Prisma.sql`je.source_type <> 'year_end_close'`,
+  ], ' AND '));
+  return rows.map(statementRowOf);
+}
+
+/** The words a read of a book's own accounts that was asked with no book throws with (WORTH-01). */
+export const NO_OWN_BOOK_ASKED_WORDS = 'statements: the accounts of a book were asked for with no book';
+
+/**
+ * A BOOK'S OWN ACCOUNTS, THROUGH A DAY (WORTH-01, Alex, 2026-12-20). The summed rows of every chart row whose book — the
+ * ACCOUNT's own book, coa.entity_id — is one of `entityIds`, over every live line on it dated through `through`, whatever
+ * book the line's entry is in, closing entries in (as the year's toDate keeps them): each account's whole balance in the
+ * ledger — the figure the reconciliation reads (readBookSide.ts, one chart row summed by its own lines) — so a book's
+ * balance sheet (statements.ts balanceSheetOf) meets the bank. The standing filters word for word; the same ONE query text
+ * (summedRows) — no second query, no join of its own. Over whole entries a book's own accounts need not balance: a line of
+ * one book's entry on another book's account is on the account's book here (statements.ts, WHY IT BALANCES), and the
+ * difference says so. `through` is a day the route has checked. `entityIds` are books of the caller's the route read under
+ * its gate: one at least, each a string — else thrown by name, never read as "every book" or as none. It writes nothing.
+ */
+export async function readOwnAccountRows(db: Db, input: { readonly userId: string; readonly entityIds: readonly string[]; readonly through: string }): Promise<StatementRow[]> {
+  const { userId, entityIds, through } = input;
+  if (entityIds.length === 0) throw new Error(NO_OWN_BOOK_ASKED_WORDS);
+  for (const id of entityIds) {
+    if (typeof id !== 'string') throw new Error(`statements: the accounts of a book were asked for with a book id that is not a string — ${JSON.stringify(id)}`);
+  }
+
+  const rows = await summedRows(db, Prisma.join([
+    // The standing filters, word for word — the caller's entries, live ones only (not a reversal, not reversed).
+    Prisma.sql`je."userId" = ${userId}`,
+    Prisma.sql`je.is_reversal = false`,
+    Prisma.sql`je.reversed_by_entry_id IS NULL`,
+    // The books asked for, by the ACCOUNT's own book — never the entry's.
+    Prisma.sql`coa.entity_id IN (${Prisma.join(entityIds)})`,
+    // Through the day — closing entries stay in.
+    Prisma.sql`je.date <= ${through}::date`,
   ], ' AND '));
   return rows.map(statementRowOf);
 }
