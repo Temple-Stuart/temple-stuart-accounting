@@ -13,11 +13,11 @@
  *     lines   in this order, each a key, a label and a text, each only when it has something to say:
  *               invite   "The invite"     the invite exactly as held, nothing trimmed; none when it holds no character that is not white space
  *               mode     "Who can come"   a sentence a mode
- *               spots    "Spots"          the number; none with no spots
+ *               spots    "Spots"          the number; none with no spots — HOST-05c (2026-12-20): then going, "Going", on every entry: liveJoinGoingWords, those going and the spots left, or Full; never those who applied
  *               rsvpBy   "Answer by"      closed: the state's own words; else its date's label, JOIN and its clock in words; none with no time to answer by
  *               cost     "Cost"           "About $18.00 each", the row's budgetCents in the money formatter's words; none when it is null or not above 0
  *
- * An entry says of an event what the reader handed and no more — nothing of a guest, no count, no id, no address, no instant.
+ * An entry says of an event what the reader handed and no more — nothing of a guest, no id, no address, no instant; one count, those going, never those who applied (HOST-05c, 2026-12-20: "no count" until then).
  */
 
 import type { LiveDayItem, LiveStopDay } from './liveStops';
@@ -35,11 +35,11 @@ export class LiveJoinWordsError extends Error {
 }
 
 /** The lines an entry may draw under its head, in the order it draws them. */
-export const LIVE_JOIN_LINE_KEYS = ['invite', 'mode', 'spots', 'rsvpBy', 'cost'] as const;
+export const LIVE_JOIN_LINE_KEYS = ['invite', 'mode', 'spots', 'going', 'rsvpBy', 'cost'] as const; // HOST-05c (2026-12-20): 'going', after 'spots' — the five without it until then
 export type LiveJoinLineKey = (typeof LIVE_JOIN_LINE_KEYS)[number];
 
 /** Each line's label — typed here, once. */
-export const LIVE_JOIN_LABELS: Readonly<Record<LiveJoinLineKey, string>> = { invite: 'The invite', mode: 'Who can come', spots: 'Spots', rsvpBy: 'Answer by', cost: 'Cost' };
+export const LIVE_JOIN_LABELS: Readonly<Record<LiveJoinLineKey, string>> = { invite: 'The invite', mode: 'Who can come', spots: 'Spots', going: 'Going', rsvpBy: 'Answer by', cost: 'Cost' }; // HOST-05c (2026-12-20): going: 'Going'
 
 /** Who can come, a sentence a mode — typed here, once. */
 export const LIVE_JOIN_MODE_WORDS: Readonly<Record<HostMode, string>> = {
@@ -51,8 +51,8 @@ export const LIVE_JOIN_MODE_WORDS: Readonly<Record<HostMode, string>> = {
 
 /** What it costs each, the row's budgetCents in the one money formatter's words: 1800 → "About $18.00 each". */
 export const liveJoinCostWords = (cents: number): string => `About ${functionalMoneyWords(cents)} each`;
-
-/** A line under an entry's head: which of the five it is, its label and its text. */
+/** HOST-05c (2026-12-20): THE GOING LINE — those going (in and accepted) and the spots left, or Full, each as the reader counted it (src/lib/liveStops.ts LiveStopHost: going, spotsLeft, full — nothing worked out here): full → "Full · {going} of {spots}"; no one going → "No one yet", then " · {left} left" when there are spots; else "{going}", or "{going} of {spots} · {left} left" when there are spots — " · " the page's JOIN. Never those who applied. Set on the blank line that stood here. */ export function liveJoinGoingWords(host: Pick<NonNullable<LiveDayItem['row']['host']>, 'spots' | 'going' | 'spotsLeft' | 'full'>): string { if (host.full) return `${STATE_WORDS.full}${JOIN}${host.going} of ${host.spots}`; const going = host.going === 0 ? 'No one yet' : host.spotsLeft === null ? String(host.going) : `${host.going} of ${host.spots}`; return host.spotsLeft === null ? going : `${going}${JOIN}${host.spotsLeft} left`; }
+/** A line under an entry's head: which of the six it is, its label and its text (HOST-05c, 2026-12-20: of the five until then). */
 export interface LiveJoinLine { key: LiveJoinLineKey; label: string; text: string }
 
 /** An entry of the section: its day's date, its TYPE, its name, when it is, its mode as it is said, and its lines. */
@@ -71,7 +71,7 @@ export function liveJoinItemOf(day: Pick<LiveStopDay, 'date'>, item: LiveDayItem
   const lines: LiveJoinLine[] = [];
   if (host.invite !== null && /\S/.test(host.invite)) lines.push(line('invite', host.invite));
   lines.push(line('mode', LIVE_JOIN_MODE_WORDS[host.mode]));
-  if (host.spots !== null) lines.push(line('spots', String(host.spots)));
+  if (host.spots !== null) lines.push(line('spots', String(host.spots))); lines.push(line('going', liveJoinGoingWords(host))); // HOST-05c (2026-12-20): every entry's going line, after its spots — on this line, so no line below moves
   if (host.closed) lines.push(line('rsvpBy', STATE_WORDS.closed));
   else if (host.rsvpBy !== null) lines.push(line('rsvpBy', `${dayLabel(host.rsvpBy.date)}${JOIN}${liveClockWords(host.rsvpBy.time)}`));
   if (item.row.budgetCents !== null && item.row.budgetCents > 0) lines.push(line('cost', liveJoinCostWords(item.row.budgetCents)));

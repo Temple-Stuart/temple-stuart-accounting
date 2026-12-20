@@ -946,7 +946,7 @@ test('T9 THE SHEET, by content: the four cells on :372 after WHY’s, whole and 
   assert.equal(codeLinesOf(FORM)[262].trimEnd().endsWith(MAIN_FORM_263.trim()), true, 'WENT’s own case closes the line, as main holds it');
 });
 
-test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch: setHostedEvent POSTs the body; clearHostedEvent DELETEs with the address in the query, all three; both through the file’s one request — no second fetch; a refusal is the route’s own message; saveCell sends each of the four to saveHostCell, after the record’s branch and the no-plan throw; a body the rule refuses is never sent; the route named by ledgerWrites.ts alone under src/components; HOST-02’s route main’s but :6', async () => {
+test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch: setHostedEvent POSTs the body; clearHostedEvent DELETEs with the address in the query, all three; both through the file’s one request — no second fetch; a refusal is the route’s own message; saveCell sends each of the four to saveHostCell, after the record’s branch and the no-plan throw; a body the rule refuses is never sent; the route named by ledgerWrites.ts alone under src/components (HOST-05c, 2026-12-20: and by the join button, which asks the guests’ route); HOST-02’s route main’s but :6', async () => {
   const writes = code(WRITES);
   const set = flat(functionBody(writes, 'setHostedEvent') ?? assert.fail('no setHostedEvent'));
   const clear = flat(functionBody(writes, 'clearHostedEvent') ?? assert.fail('no clearHostedEvent'));
@@ -1010,10 +1010,10 @@ test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch:
   const nothing = await standIn([[404, { error: 'Not found', message: NO_EVENT_WORDS }]], () => clearHostCell(rowOf(s, KEY.tue)));
   assert.deepEqual(nothing.result, { ok: false, words: 'no hosted event at this address' });
 
-  // Under src/components the route is named by the one writers' file — the box, the sheet and the saves name no route.
+  // Under src/components the route is named by the one writers' file — the box, the sheet and the saves name no route. · HOST-05c (2026-12-20): and the join button, which asks the guests' route from a trip page
   const components = filesUnder('src/components');
   assert.ok(components.length > 100 && components.includes(HOST_BOX) && components.includes(SECTION) && components.includes(SAVES));
-  assert.deepEqual(components.filter((f) => whole(f).includes(ROUTE_PATH)), [WRITES]);
+  assert.deepEqual(components.filter((f) => whole(f).includes(ROUTE_PATH)), ['src/components/trip/LiveJoinButton.tsx', WRITES]); // HOST-05c (2026-12-20): the join button names the guests' route, whose path holds the route's — [WRITES] until then
   assert.deepEqual(components.filter((f) => whole(f).includes(EVENTS) || whole(f).includes(GUESTS)), [], 'no component names a table of hosting');
   // HOST-02's route: 241 lines, main's but the one sentence of its header on :6 — every byte of its code.
   const route = linesOf(ROUTE);
@@ -1024,7 +1024,7 @@ test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch:
 
 // ── T10 · NOTHING PUBLIC ─────────────────────────────────────────────────────────────────────────────────────────
 
-test('T10 NOTHING PUBLIC BUT A ROW’S EVENT (HOST-04, 2026-12-18; nothing public at all until then): handOver hands the twenty-four fields main had, field by field, and a twenty-fifth, `host`, by its own function alone — nothing spread; liveStops.ts is as HOST-05a leaves it (2026-12-19: a handed event carries its id, its guests counted, its spots left and whether it is full; as HOST-04 left it until then), its code naming no guest and the file no table and no route of hosting; no page under src/app names the route or a table of hosting, and under src/app/api only the files that did (HOST-05b, 2026-12-19: and the guests’ route, whose path holds the route’s and which names both tables); the events’ table is read by the three routes that read it and, now, the sheet’s answer (HOST-05b, 2026-12-19: and by the guests’ route, which reads the caller’s own guest row too) — and written as host02.test.ts H9 counts', () => {
+test('T10 NOTHING PUBLIC BUT A ROW’S EVENT (HOST-04, 2026-12-18; nothing public at all until then): handOver hands the twenty-four fields main had, field by field, and a twenty-fifth, `host`, by its own function alone — nothing spread; liveStops.ts is as HOST-05a leaves it (2026-12-19: a handed event carries its id, its guests counted, its spots left and whether it is full; as HOST-04 left it until then), its code naming no guest and the file no table and no route of hosting; no page under src/app names the route or a table of hosting, and under src/app/api only the files that did (HOST-05b, 2026-12-19: and the guests’ route, whose path holds the route’s and which names both tables); the events’ table is read by the three routes that read it and, now, the sheet’s answer (HOST-05b, 2026-12-19: and by the guests’ route, which reads the caller’s own guest row too) — and written as host02.test.ts H9 counts (HOST-05c, 2026-12-20: the route’s path is said by the join button too, and by liveJoinAct.ts’s header; neither reads or writes a table)', () => {
   // The public reader hands a row over field by field — a literal of twenty-four keys, none spread from the row.
   const live = code(LIVE);
   const from = live.indexOf('function handOver(row: LedgerSheetRow, stay: boolean, readAt: string): LiveStopRow {'); // HOST-04 (2026-12-18): and the read's own instant, its third argument — '…stay: boolean): LiveStopRow {' until then
@@ -1072,6 +1072,6 @@ test('T10 NOTHING PUBLIC BUT A ROW’S EVENT (HOST-04, 2026-12-18; nothing publi
     [ROUTE, [`${EVENTS}.update`, `${EVENTS}.create`, `${EVENTS}.delete`]],
     [PATCH, [`${EVENTS}.update`]],
   ]);
-  // And the route's path, across src: the route, the audit-log route's note, the rules' header — and the Time sheet's one writers' file. HOST-05b (2026-12-19): and the guests' route, which says its own path.
-  assert.deepEqual(files.filter((f) => names(f, ROUTE_PATH)), [AUDIT_LOG, 'src/app/api/operations/hosted-events/guests/route.ts', ROUTE, WRITES, HOSTED]); // HOST-05b (2026-12-19): the guests' route says its own path, which holds the route's — `[AUDIT_LOG, ROUTE, WRITES, HOSTED]` until then
+  // And the route's path, across src: the route, the audit-log route's note, the rules' header — and the Time sheet's one writers' file. HOST-05b (2026-12-19): and the guests' route, which says its own path. HOST-05c (2026-12-20): and the join button, which asks the guests' route, and liveJoinAct.ts's header.
+  assert.deepEqual(files.filter((f) => names(f, ROUTE_PATH)), [AUDIT_LOG, 'src/app/api/operations/hosted-events/guests/route.ts', ROUTE, 'src/components/trip/LiveJoinButton.tsx', WRITES, 'src/lib/liveJoinAct.ts', HOSTED]); // HOST-05b (2026-12-19): the guests' route says its own path, which holds the route's — `[AUDIT_LOG, ROUTE, WRITES, HOSTED]` until then · HOST-05c (2026-12-20): the join button and liveJoinAct.ts join, in src's order — the five until then
 });

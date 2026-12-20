@@ -534,7 +534,7 @@ test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [READER]: '1a8d6b477e3ef40d2459ab593d15a2954c0be91a275e5635745454ce06d0a447', // HOST-05a (2026-12-19): a handed event carries its id, its guests counted, its spots left and whether it is full (:33, :80, :360, each joined in place) — 'a3bc1296e4cbfb5f7ecfd8e8dac89587d54b699609ff3e4af7e35c3fee620024', main's, until then
   [WORDS]: 'ac49489bbcffe85b8f3e607f502b36bda37e3f2228cfb8548cd69a86277de6b0',
-  [JOINS]: 'cc377751becf02d07efa4094fb910bdc2511477dbde885741be5679cd27bb15c',
+  [JOINS]: '8e5847ab4c674308f3d8fe44de7bcdaa900990560488ea65aec2e039b47d3f0c', // HOST-05c (2026-12-20): every entry's Going line — liveJoinGoingWords, its key and its label, each joined in place (:38, :42, :54, :74) — 'cc377751becf02d07efa4094fb910bdc2511477dbde885741be5679cd27bb15c', main's, until then
   [LOAD]: '8c5883cd202c57e24f862195bb6e74849017ebb2f2443bf7cbd4a9df742b184d', // HOST-05a (2026-12-19): the key 'live-stops-11', its note joined on :25 — 'c5704e27d9fe25e7d0e387c22ed8ebb84d07997eb2a80b45bc1406f0dd5f7d94', main's, until then
   [HOSTED]: '37a0693b7495e26a91641d803935267633f72860c04c4e942f0a9cd3fa1645f5', // HOST-05a (2026-12-19): an event's guests counted, and spots left and full one rule each (:83, :86, :88, :435, :596, each joined in place) — 'e31d6fde51ec7b79714312478a819a32d3ae498323d501b8d971a38e586aded3', main's, until then
   [EXTENT]: '00a90321f98c8c0ac7d61c76217da4940e6d85de6dac1d31ee605fb9addce45c',
@@ -573,8 +573,8 @@ const NINE_RULES = [
   '.ts-live .ts-live-bars { --ts-live-hours: clamp(44px, 12vw, 52px); display: grid; grid-auto-rows: minmax(calc(44px / 60), auto); column-gap: 6px; padding-top: 8px; }',
   '.ts-live .ts-live-bars__hour { position: relative; grid-column: 1 / -1; pointer-events: none; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--ts-fs-ink-muted); }',
   ".ts-live .ts-live-bars__hour::after { content: ''; position: absolute; top: 0; right: 0; left: var(--ts-live-hours); border-top: 1px solid var(--ts-fs-rule); }",
-  '.ts-live .ts-live-bars__hour span { display: block; width: var(--ts-live-hours); text-align: right; transform: translateY(-50%); }',
-  '.ts-live .ts-live-bars .ts-live-bars__bar { position: relative; z-index: 1; margin: 2px 0 3px; padding: 9px 14px 11px 19px; border-top: 0; border-radius: 12px; background-image: linear-gradient(rgb(var(--ts-fs-white) / 0.85), rgb(var(--ts-fs-white) / 0.85)); background-position: 5px 0; background-repeat: no-repeat; }',
+  ".ts-live .ts-live-bars__hour span { display: block; width: var(--ts-live-hours); text-align: right; transform: translateY(-50%); padding-right: 6px; box-sizing: border-box; /* HOST-05c (2026-12-20): the hour's label keeps off its line */ }", // HOST-05c (2026-12-20): the hour's label gains padding-right: 6px and box-sizing: border-box, and its dated note — without them until then,
+  '.ts-live .ts-live-bars .ts-live-bars__bar { position: relative; z-index: 1; margin: 2px 0 3px; padding: 9px 14px 11px 19px; border-top: 0; border-radius: 12px; background-image: linear-gradient(rgb(var(--ts-fs-white) / 0.85), rgb(var(--ts-fs-white) / 0.85)); background-position: 5px 0; background-repeat: no-repeat; min-width: 0; overflow-wrap: anywhere; /* HOST-05c (2026-12-20): a long word wraps inside its bar */ }', // HOST-05c (2026-12-20): the bar gains min-width: 0 and overflow-wrap: anywhere, and its dated note — without them until then
   '.ts-live .ts-live-bars .ts-live-bars__bar--top { margin-bottom: 8px; }',
   '.ts-live .ts-live-bars .ts-live-bars__bar--mark { background-image: linear-gradient(rgb(var(--ts-fs-white) / 0.93), rgb(var(--ts-fs-white) / 0.93)); }',
   '.ts-live-bars__ink--plain { background-color: var(--ts-fs-ink-muted); }',
@@ -583,7 +583,7 @@ const NINE_RULES = [
 
 // ── T6 · BY CONTENT ──────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196); liveStops.ts, liveStopWords.ts and the loader’s key are main’s (HOST-05a, 2026-12-19: liveStops.ts as HOST-05a leaves it and the key live-stops-11 — a handed event’s id and counts; main’s, and live-stops-10, until then)', () => {
+test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196); liveStops.ts, liveStopWords.ts and the loader’s key are main’s (HOST-05a, 2026-12-19: liveStops.ts as HOST-05a leaves it and the key live-stops-11 — a handed event’s id and counts; main’s, and live-stops-10, until then) (HOST-05c, 2026-12-20: the view mounts the join button, a trip page’s own; and two of the nine rules gain the bar fixes)', () => {
   const leaf = code(LEAF);
   // THE LEAF'S IMPORTS: the calendar's two pure files, the reader's TYPES, the words' leaf, HOST_WORDS and JOIN — no prisma, nothing of next, no react, no component.
   assert.deepEqual(specsOf(leaf, LEAF), ['./calendar/extent', './calendar/day', './liveStops', './liveStopWords', './operations/hostedEvents', './tripPostPageWords']);
@@ -701,12 +701,12 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
   assert.ok(view.includes("import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './LiveStopJournal'; import { liveDayBarsOf } from '@/lib/liveDayBars';"), 'the leaf’s import joins the journal’s line');
   assert.ok(view.includes("import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from '@/lib/liveStops';\n") && view.includes("import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords';"), ':35 and :41 stand as they stood');
   // NO CALENDAR COMPONENT is mounted on the trip page: of the components the three files import, each is the trip page's own.
-  assert.deepEqual(specsOf(view, VIEW).filter((spec) => spec.startsWith('.') || spec.includes('components/')), ['./TripPostTabs', './LiveStopJournal', './StopSummaryPanel', './TripPostView']);
+  assert.deepEqual(specsOf(view, VIEW).filter((spec) => spec.startsWith('.') || spec.includes('components/')), ['./LiveJoinButton', './TripPostTabs', './LiveStopJournal', './StopSummaryPanel', './TripPostView']); // HOST-05c (2026-12-20): the join button joins first, a trip page's own — imported on :41, above the others — the four until then
   for (const [file, src] of [[VIEW, view], [JOURNAL, journal], [LEAF, leaf]] as const) for (const spec of specsOf(src, file)) assert.doesNotMatch(spec, /CalendarGrid|HubCalendar|DayCalendarView|components\/(?:shared|hub|calendar)|prisma|^next\b/, `${file}: ${spec}`);
 
   // THE THREE LENGTHS: every addition joined a line that stood.
   assert.deepEqual([JOURNAL, VIEW, GLOBALS].map((file) => linesOf(file).length), [146, 322, 2196]);
-  // THE STYLES: the nine rules on the line of the words' last rule (:259), after it, byte for byte — tokens alone: no colour typed, the page's white the one colour laid, at the two veils.
+  // THE STYLES: the nine rules on the line of the words' last rule (:259), after it, byte for byte — tokens alone: no colour typed, the page's white the one colour laid, at the two veils. HOST-05c (2026-12-20): two of them as HOST-05c leaves them, the bar fixes joined in each.
   assert.equal(linesOf(GLOBALS)[258], [WORDS_LAST_RULE, ...NINE_RULES].join(' '), 'globals.css :259');
   // …AND NO OTHER LINE OF THE SHEET CHANGED: with the words' last rule alone put back on :259, the sheet is main's, byte for byte.
   assert.equal(sha256(whole(GLOBALS).split('\n').map((line, at) => (at === 258 ? WORDS_LAST_RULE : line)).join('\n')), MAIN_GLOBALS, 'globals.css is main’s but for :259');
@@ -728,7 +728,7 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
 
 // ── T7 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words, the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api) (AUTH-02, 2026-12-20: and the nextauth route under src/app/api, as AUTH-02 changes it); no migration', () => {
+test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words (HOST-05c, 2026-12-20: as HOST-05c leaves them — every entry’s Going line), the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api) (AUTH-02, 2026-12-20: and the nextauth route under src/app/api, as AUTH-02 changes it); no migration', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 22);

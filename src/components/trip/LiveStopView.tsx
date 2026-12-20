@@ -38,7 +38,7 @@ import {
   liveReadWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
   liveTitleWords, liveWeekWords, type LiveSectionKey, // DAYCAL-01 (2026-12-19): liveWordItemOf left this list — the day's bars ask it now (src/lib/liveDayBars.ts), and nothing else here read it
 } from '@/lib/liveStopWords';
-import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords'; // HOST-04 (2026-12-18): the stop's joins and an entry's words — on this line, so the reader's import above stands as it stood and no line below moves
+import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords'; import { joinFactsOf } from '@/lib/liveJoinAct'; import LiveJoinButton from './LiveJoinButton'; // HOST-04 (2026-12-18): the stop's joins and an entry's words — on this line, so the reader's import above stands as it stood and no line below moves · HOST-05c (2026-12-20): and an entry's join button and the facts it is handed, on this line too
 import { dateWords, experienceWindowLine, weekdayWords } from '@/lib/experienceWords';
 import { listWords, stopWords } from '@/lib/wasHereWords';
 import { bookLine, dayLabel, postEyebrow } from '@/lib/tripPostWords';
@@ -98,7 +98,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
   const summaryCards = ([['focus', LIVE_FOCUS_LABEL, summary.focus], ['life', LIVE_LIFE_LABEL, summary.life]] as const).flatMap(([kind, label, words]) => (words === null ? [] : [{ kind, label, words }]));
 
   // the sections drawn, in the page's order — each numbered by its place among them, each with the id its tab opens; SUMMARY-02 (2026-12-06): the routine section when a part has hours or a card is published; HOST-04 (2026-12-18): the first section only when the stop holds a join — its joins worked out once, here, each in the leaf's words
-  const joins = liveJoinsOf(stop).map(({ day, item }) => liveJoinItemOf(day, item)); const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'join' || joins.length > 0) && (key !== 'routine' || hasHours || summaryCards.length > 0) && (key !== 'picks' || stop.picks.length > 0));
+  const joins = liveJoinsOf(stop).map(({ day, item }) => ({ ...liveJoinItemOf(day, item), facts: joinFactsOf(item) })); const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'join' || joins.length > 0) && (key !== 'routine' || hasHours || summaryCards.length > 0) && (key !== 'picks' || stop.picks.length > 0)); // HOST-05c (2026-12-20): each join also carries its button's facts (src/lib/liveJoinAct.ts joinFactsOf)
   const head = (key: LiveSectionKey) => {
     const words = liveSectionWords(key, stop);
     return { id: LIVE_SECTION_IDS[key], label: words.tab, first: drawn[0] === key, hook: SECTION_HOOKS[key], eyebrow: numberedEyebrow(drawn.indexOf(key) + 1, words.eyebrow), title: words.title, intro: words.intro };
@@ -200,7 +200,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
       <TripPostTabs label={TABS_LABEL} tabs={drawn.map((key) => ({ href: `#${LIVE_SECTION_IDS[key]}`, label: liveSectionWords(key, stop).tab }))} />
 
       <div className="ts-post__inner ts-post__body">
-        {drawn.includes('join') && (<PostSection {...head('join')}><ol className="ts-live-words" data-live-joins>{joins.map((join, at) => (<li key={at} className="ts-live-words__item" data-live-join={join.date}><p className="ts-live-words__head"><span className="ts-post-chip__kind">{join.kind}</span><a href={`#${LIVE_SECTION_IDS.journal}`} className="ts-live-words__name" data-live-pick={join.date}>{join.name}</a><span className="ts-live-words__when">{join.when}</span><span className="ts-live-words__state">{join.mode}</span></p>{join.lines.map((line) => <div key={line.key} data-live-join-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}</li>))}</ol></PostSection>)}{drawn.includes('routine') && (
+        {drawn.includes('join') && (<PostSection {...head('join')}><ol className="ts-live-words" data-live-joins>{joins.map((join, at) => (<li key={at} className="ts-live-words__item" data-live-join={join.date}><p className="ts-live-words__head"><span className="ts-post-chip__kind">{join.kind}</span><a href={`#${LIVE_SECTION_IDS.journal}`} className="ts-live-words__name" data-live-pick={join.date}>{join.name}</a><span className="ts-live-words__when">{join.when}</span><span className="ts-live-words__state">{join.mode}</span></p>{join.lines.map((line) => <div key={line.key} data-live-join-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}<LiveJoinButton {...join.facts} /></li>))}</ol></PostSection>)}{drawn.includes('routine') && ( // HOST-05c (2026-12-20): each entry ends with its join button, after its lines
           <PostSection {...head('routine')}>
             <div className="ts-post-stack">
               {hasHours && (

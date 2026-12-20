@@ -479,7 +479,7 @@ test('T3 WHAT THE TRIP PAGE IS HANDED (RUN liveStopsOf, read as host04.test.ts r
 
 // ── T4 · NOTHING NEW IS DRAWN ────────────────────────────────────────────────────────────────────────────────────
 
-test('T4 NOTHING NEW IS DRAWN (RUN the view as the live tests run it, blogLive01.test.ts markupOf): a stop’s page over made-up events with made-up guests is byte for byte the page over the same events with none — and main’s for the same rows, by a hash taken from main; neither holds an event’s id. The front door’s cards (liveStopCardsOf) over the two answers are the same — main’s, by a hash taken from main — and hold no id of an event', async () => {
+test('T4 NOTHING NEW IS DRAWN (RUN the view as the live tests run it, blogLive01.test.ts markupOf): a stop’s page over made-up events with made-up guests is byte for byte the page over the same events with none — and main’s for the same rows, by a hash taken from main; neither holds an event’s id (HOST-05c, 2026-12-20: but each entry’s Going line, which draws how many are in — the page with guests is no longer the page with none — and, after it, the entry’s button row: every other byte the same). The front door’s cards (liveStopCardsOf) over the two answers are the same — main’s, by a hash taken from main — and hold no id of an event', async () => {
   for (const at of [READ_AT, KAYAK_CLOSED]) {
     const withGuests = (await readAt(at)).live;
     const withNone = (await readAt(at, BARE)).live;
@@ -487,9 +487,9 @@ test('T4 NOTHING NEW IS DRAWN (RUN the view as the live tests run it, blogLive01
     // THE PAGE: byte for byte, with guests or with none — and it draws the events, so the two are pages that hold them.
     const page = markupOf(withGuests);
     const bare = markupOf(withNone);
-    assert.equal(page, bare, `${at}: the page with guests is the page with none, byte for byte`);
+    const GOING_AT: Readonly<Record<string, readonly [string[], string[]]>> = { [READ_AT]: [['2', 'No one yet', 'Full · 4 of 4', 'Full · 3 of 2', '2', '1 of 2 · 1 left', 'No one yet'], ['No one yet', 'No one yet', 'No one yet · 4 left', 'No one yet · 2 left', 'No one yet', 'No one yet · 2 left', 'No one yet']], [KAYAK_CLOSED]: [['No one yet', 'Full · 4 of 4', 'Full · 3 of 2', '2', '1 of 2 · 1 left', 'No one yet'], ['No one yet', 'No one yet · 4 left', 'No one yet · 2 left', 'No one yet', 'No one yet · 2 left', 'No one yet']] }; const GOING = /(<div data-live-join-line="going"><p class="ts-live-words__label">Going<\/p><p class="ts-live-words__text">)([^<]*)(<\/p><\/div>)/g; assert.notEqual(page, bare, `${at}: the page with guests draws how many are in`); assert.equal(page.replace(GOING, '$1$3'), bare.replace(GOING, '$1$3'), `${at}: but each entry’s Going line, the page with guests is the page with none, byte for byte`); assert.deepEqual([[...page.matchAll(GOING)].map((m) => m[2]), [...bare.matchAll(GOING)].map((m) => m[2])], GOING_AT[at], `${at}: the Going lines, with guests and with none`); // HOST-05c (2026-12-20): the Going line draws how many are in, and the spots left or Full — the page with guests and the page with none differ there alone; `assert.equal(page, bare, …)` until then
     const [mainPage, entries] = MAIN_PAGES[at];
-    assert.equal(sha256(page), mainPage, `${at}: main’s page for the same rows, byte for byte`);
+    const HOST_05C = /<div data-live-join-line="going"><p class="ts-live-words__label">Going<\/p><p class="ts-live-words__text">[^<]*<\/p><\/div>|<div class="ts-live-summary__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled="">[^<]*<\/button><\/div>/g; assert.equal([...page.matchAll(HOST_05C)].length, 2 * entries, `${at}: a Going line and a button row an entry`); assert.equal(sha256(page.replace(HOST_05C, '')), mainPage, `${at}: less each entry’s Going line and its button row, main’s page for the same rows, byte for byte`); // HOST-05c (2026-12-20): the Going line and the button row are HOST-05c's; taken away, the page is main's — `sha256(page)` until then
     assert.equal(count(page, 'data-live-join='), entries, `${at}: the section draws an entry for each event handed`);
     for (const [name, html] of [['with guests', page], ['with none', bare]] as const) for (const event of EVENTS) assert.ok(!html.includes(event.id), `${name}: the page holds no ${event.id}`);
     // THE FRONT DOOR'S CARDS: the same over the two answers, and no id of an event.
@@ -596,9 +596,9 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/toolRegistry.ts': 'a99887fa285ffa09cac369410878138afd707aae905370b6554afd47beb2cc80',
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
-  'src/app/globals.css': '9f70a49a13870bc6043b6410495998444285b420e04544a80dafbd2cfe113ba4',
+  'src/app/globals.css': 'f5a18bc486fa80ef2dcceb607d2aca9e1dca5941a0986918b0369e1d7abf4447', // HOST-05c (2026-12-20): the styles as HOST-05c leaves them — two rules of :259 gain the bar fixes, no rule added — '9f70a49a13870bc6043b6410495998444285b420e04544a80dafbd2cfe113ba4', main's, until then
   'src/lib/liveStopWords.ts': 'ac49489bbcffe85b8f3e607f502b36bda37e3f2228cfb8548cd69a86277de6b0',
-  'src/lib/liveJoinWords.ts': 'cc377751becf02d07efa4094fb910bdc2511477dbde885741be5679cd27bb15c',
+  'src/lib/liveJoinWords.ts': '8e5847ab4c674308f3d8fe44de7bcdaa900990560488ea65aec2e039b47d3f0c', // HOST-05c (2026-12-20): the join's words as HOST-05c leaves them — every entry's Going line, joined in place — 'cc377751becf02d07efa4094fb910bdc2511477dbde885741be5679cd27bb15c', main's, until then
   'src/lib/liveDayBars.ts': '71e3d7e9e6c02609531f7244fb5478aebcd8e355836c6b54af75d3f116642538',
   'src/lib/liveStopCards.ts': '88b6bf9ede8be87994130526151586fd683ba6a7223acbb5812ea99efbdc9037',
   'src/lib/liveStopsFrontDoor.ts': '8989c03e40ae6b18cac7529657e649a6e311528e2efbdf3fdd19fc0e279da68d',
@@ -611,14 +611,14 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
   scripts: [64, 'bc95938b089bf66092d5324043b1d91de305e60b96c3bacd92014f4ab3c13fc9'], // HOST-05b (2026-12-19): the front door law re-said by ruling (:11243, in place) — '8f7ab6875168cafaa9209a07ec2e65018db51bab1ef4243d785458161c01d407', main's, until then
   prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/app': [394, 'b696e24e80a2d8e5104c0864ff3fc7cfebed80fb34d18800daaacb803fd5b598'], // HOST-05b (2026-12-19): and the guests' route — [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'], main's, until then · AUTH-02 (2026-12-20): and the nextauth route as AUTH-02 changes it, every other file main's — [394, 'a79f4f8b6ccd8c889088f7024cf48490f481e0f78a9f90c5b3df5141852a4740'] until then
-  'src/components': [332, 'e71576c98ab29dc9f61bfc7562a0751230a59673dd37d917af5dac96ae294912'],
+  'src/app': [394, '71a39d08166a723135191955b75e598b526c50113e3b6057f05f2d0e7ffa92f6'], // HOST-05b (2026-12-19): and the guests' route — [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'], main's, until then · AUTH-02 (2026-12-20): and the nextauth route as AUTH-02 changes it, every other file main's — [394, 'a79f4f8b6ccd8c889088f7024cf48490f481e0f78a9f90c5b3df5141852a4740'] until then · HOST-05c (2026-12-20): and globals.css as HOST-05c leaves it — two rules of :259 gain the bar fixes — every other file as it stood — [394, 'b696e24e80a2d8e5104c0864ff3fc7cfebed80fb34d18800daaacb803fd5b598'] until then
+  'src/components': [333, 'eaf18a0be0aec6dd3d73df8928aad181c4eee2933b8fbb403898671bb2fcc1e3'], // HOST-05c (2026-12-20): LiveJoinButton.tsx, added, and LiveStopView.tsx as HOST-05c leaves it — the join button under each entry — every other file main's — [332, 'e71576c98ab29dc9f61bfc7562a0751230a59673dd37d917af5dac96ae294912'] until then
 };
 const MAIN_ROUTES: readonly [number, string] = [295, 'b772cf83380a86cebc14c0b1bb4b63646aaf83b9b9f2db1b8b94b4e1f4ca6b4b']; // HOST-05b (2026-12-19): the guests' route, the one route added — [294, '1d145fa5d9a4d26211c246591764cda3cd0446b6ccafc16b81775f87b8051c18'], main's, until then
 const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
 const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 
-test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it), the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
+test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) (HOST-05c, 2026-12-20: and the join button, added, and the view that mounts it — the styles and the join’s words below as HOST-05c leaves them: the bar fixes, and every entry’s Going line), the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 12);
   for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {
