@@ -8,6 +8,7 @@ import { commitPlaidTransaction, type CommitLink } from '@/lib/journal-entry-ser
 import { documentsForBatch } from '@/lib/posting/documentGate';
 import { postingCurrencyRule } from '@/lib/books/functionalCurrency';
 import { isPendingAtBank, pendingCommitRefusal } from '@/lib/books/bankPending';
+import { bankSideOf } from '@/lib/books/bankSide';
 import { humanActor, recordBookingEvent } from '@/lib/reservations/auditTrail';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { requireEntitySetup } from '@/lib/ensure-bookkeeping';
@@ -278,18 +279,21 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        // Resolve the bank account's entity from the linked account's entityType.
-        // This may differ from resolvedEntityId when cross-entity categorization
-        // is used (e.g., personal bank account paying a business expense).
-        let bankEntityId = resolvedEntityId;
-        if (linkedAccount.entityType) {
-          const bankEntity = await prisma.entities.findFirst({
-            where: { userId: user.id, entity_type: linkedAccount.entityType },
-          });
-          if (bankEntity) {
-            bankEntityId = bankEntity.id;
-          }
+        // BANKBOOK-01 (2026-12-20): THE BANK'S BOOK IS THE BOOK bankSideOf RESOLVES (src/lib/books/bankSide.ts —
+        // the one resolver the reconciliation and the balance sheets read). It may differ from resolvedEntityId,
+        // the category's book (a personal bank account paying a business expense). When it resolves none, this
+        // row is refused in the resolver's own words and nothing posts for it — never the category's book in its
+        // place; the batch's other rows go on.
+        const bankBooks = await prisma.entities.findMany({
+          where: { userId: user.id },
+          select: { id: true, entity_type: true },
+        });
+        const bankSide = bankSideOf(linkedAccount, bankBooks);
+        if (!bankSide.ok) {
+          errors.push({ txnId, error: bankSide.error });
+          continue;
         }
+        const bankEntityId = bankSide.entityId;
 
         // Per-transaction request_id: batch prefix + transaction ID
         // Enables individual idempotency checks while preserving batch traceability

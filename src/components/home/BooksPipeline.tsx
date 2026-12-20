@@ -7,7 +7,7 @@ import type { ReconciliationSave, SaveAnswer } from '@/components/dashboard/Bank
 import { utcDayOf } from '@/lib/books/period';
 import { FUNCTIONAL_CURRENCY, FUNCTIONAL_CURRENCY_WORDS, bankMoneyWords, centsOfTypedDollars, functionalMoneyWords, isWholeCents } from '@/lib/books/functionalCurrency';
 // SELL-04: the first-run entity step — a viewer with no entity sets one up before the pipeline reads.
-import EntitySetup from '@/components/books/EntitySetup';
+import EntitySetup from '@/components/books/EntitySetup'; import { BOOK_KEYS, BOOK_WORDS, bookPickOf, type BookKey } from '@/lib/books/bookKeys'; // BANKBOOK-01 (2026-12-20): the book picker draws BOOK_WORDS
 import SpendingTab from '@/components/dashboard/SpendingTab';
 import InvestmentsTab from '@/components/dashboard/InvestmentsTab';
 import JournalEntryEngine from '@/components/dashboard/JournalEntryEngine';
@@ -432,11 +432,11 @@ export default function BooksPipeline() {
               </thead>
               <tbody className={'divide-y divide-border'}>
                 {accounts.map((acc) => {
-                  const et = acc.entityType;
-                  const pillColor = et === 'personal' ? 'bg-blue-100 text-blue-700'
-                    : et === 'business' ? 'bg-purple-100 text-purple-700'
-                    : et === 'trading' ? 'bg-green-100 text-green-700'
-                    : 'bg-orange-100 text-orange-700';
+                  // BANKBOOK-01 (2026-12-20): the pill's colour follows BOOK_WORDS' keys (BOOK_PILL, typed by BookKey);
+                  // a saved value outside them (an account saved as 'business' before this step) is Unassigned, in its colour.
+                  const picked = bookPickOf(acc.entityType);
+                  const pillColor = picked === '' ? 'bg-orange-100 text-orange-700'
+                    : BOOK_PILL[picked];
                   return (
                     <tr key={acc.id} className={'hover:bg-brand-purple-wash/40'} data-item-error={acc.lastErrorCode ?? undefined}>
                       <td className={'px-3 py-2 font-medium text-text-primary'}>
@@ -471,14 +471,14 @@ export default function BooksPipeline() {
                       <td className="px-3 py-2"><span className={'px-2 py-0.5 bg-bg-row text-text-secondary text-[10px] uppercase'}>{acc.type}</span></td>
                       <td className="px-3 py-2">
                         <select
-                          value={acc.entityType || ''}
+                          value={picked}
                           onChange={(e) => updateAccountEntity(acc.id, e.target.value)}
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase border-0 cursor-pointer ${pillColor}`}
                         >
-                          {!acc.entityType && <option value="" disabled>{'⚠'} Unassigned</option>}
-                          <option value="personal">Personal</option>
-                          <option value="business">Business</option>
-                          <option value="trading">Trading</option>
+                          {picked === '' && <option value="" disabled>{'⚠'} Unassigned</option>}
+                          {/* BANKBOOK-01 (2026-12-20): the options are BOOK_WORDS' — its keys the value saved, */}
+                          {/* its words the label; no list is typed here. */}
+                          {BOOK_KEYS.map((key) => <option key={key} value={key}>{BOOK_WORDS[key]}</option>)}
                         </select>
                       </td>
                       <td className="px-3 py-2 text-right font-mono font-semibold" data-account-balance>{bankMoneyWords(acc.balance, acc.currency)}</td>
@@ -799,3 +799,10 @@ function ExportMyData() {
     </div>
   );
 }
+
+// BANKBOOK-01 (2026-12-20): the Banking tab's Entity pill colour, keyed by BOOK_WORDS' keys — the colours follow the books' own list.
+const BOOK_PILL: Readonly<Record<BookKey, string>> = {
+  personal: 'bg-blue-100 text-blue-700',
+  sole_prop: 'bg-purple-100 text-purple-700',
+  trading: 'bg-green-100 text-green-700',
+};

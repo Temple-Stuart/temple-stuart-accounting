@@ -31,6 +31,7 @@ async function main() {
     const journalEntry = await commitPlaidTransaction(prisma, {
       userId: USER_ID,
       entityId: ENTITY_ID,
+      bankEntityId: ENTITY_ID, // BANKBOOK-01 (2026-12-20): the bank's book is handed in — here the same book
       transactionId: TXN_ID,
       accountCode: EXPENSE_CODE,
       bankAccountCode: BANK_CODE,
@@ -182,6 +183,7 @@ async function main() {
     const recommit = await commitPlaidTransaction(prisma, {
       userId: USER_ID,
       entityId: ENTITY_ID,
+      bankEntityId: ENTITY_ID, // BANKBOOK-01 (2026-12-20): the bank's book is handed in — here the same book
       transactionId: TXN_ID,
       accountCode: EXPENSE_CODE,
       bankAccountCode: BANK_CODE,
