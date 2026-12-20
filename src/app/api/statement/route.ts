@@ -2,39 +2,79 @@ import { NextRequest, NextResponse } from 'next/server';
 import { failClosedResponse } from '@/lib/http/failClosedResponse';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
-import { incomeStatementOf } from '@/lib/books/statements';
-import { readPeriodRows } from '@/lib/books/statementsRead';
-import { BOOK_WORDS, spanInput } from '@/lib/operations/ledger';
+import { tieOf } from '@/lib/books/bankTie';
+import { balanceSheetOf, incomeStatementOf, type StatementLine } from '@/lib/books/statements';
+import { readCashFlowLines, readOwnAccountSpanRows, type CashFlowLineRow } from '@/lib/books/statementsRead';
+import { PERSONAL_FLOW_KEY } from '@/lib/home/homeStatements';
+import { spanInput } from '@/lib/operations/ledger';
 
 /**
- * GET /api/statement?book=&from=YYYY-MM-DD&to=YYYY-MM-DD — STATEMENTS-01 (Alex, 2026-12-20): the caller's income statement
- * of ONE kind of book over a span of days, FROM THE BOOKS, in integer cents. Its one reader is /home's statement card
- * (src/components/home/statementReads.ts readStatement), which asks it for the Business book over the one Dates bar's dates.
+ * GET /api/statement?from=YYYY-MM-DD&through=YYYY-MM-DD — STATEMENTS-02 (Alex, 2026-12-20): EVERY book of the caller's over
+ * a span of days, FROM THE BOOKS, in integer cents — each book's profit and loss and its equity lines, from the book's OWN
+ * accounts (the lines its balance sheet stands on), and the cash flows: one per Business book, one for every Personal book.
+ * Its one reader is /home's statements (src/components/home/statementReads.ts readStatements), which asks it from the one
+ * Dates bar's first day through the balance sheets' second day. Until STATEMENTS-02 it answered ONE kind of book's income
+ * statement (?book=&from=&to=), by the ENTRY's book (readPeriodRows) — STATEMENTS-01, Alex, 2026-12-20.
  *
  * THE GATE FIRST, exactly as /api/income holds it (src/app/api/income/route.ts): no verified email → 401
- *   { error: 'Unauthorized' }; no user → 404 { error: 'User not found' } — before any read. No tab gate, no paid call, and
- *   the path is not public (src/middleware.ts PUBLIC_PATHS does not name it).
+ *   { error: 'Unauthorized' }; no user → 404 { error: 'User not found' } — before any read. No tab gate, no paid call — no
+ *   Plaid call: a bank account's tie is read from the books — and the path is not public (src/middleware.ts PUBLIC_PATHS
+ *   does not name it). No write, no schema, no migration.
  * THE SPAN is the Time tab's own rule (src/lib/operations/ledger.ts spanInput — real days, in order, at most
- *   LEDGER_SPAN_MAX_DAYS), so the card's two reads take and refuse the same spans in the same words; a refused span
- *   answers 400 { error: 'Validation', field, message }, as the ledger route and /api/income answer it.
- * THE BOOK is one of ledger.ts BOOK_WORDS' keys (personal, sole_prop, trading) — the entity type a book is stored with;
- *   anything else, or none, answers 400 { error: 'Validation', field: 'book', message }.
- * THE BOOKS are the caller's books of that type: entities where userId = the caller and entity_type = book. Ids only.
- *   No book of that type: no entry is read, and the answer is the statement of no entries — every list empty, every
- *   total 0. Not an error.
- * THE FIGURES are the ONE statements function over the ONE statements read: readPeriodRows (statementsRead.ts — the
- *   caller's live entries in those books over the span, by the ENTRY's book, the closing entry out), then
- *   incomeStatementOf (statements.ts — revenue is credits − debits, an expense debits − credits, signed; nothing made
- *   absolute, nothing rounded). Asset, liability and equity accounts are on no income statement: a draw is never a line.
- * THE ANSWER: { from, to, book, revenue: [{ code, name, cents }], expenses: [{ code, name, cents }], total_revenue_cents,
- *   total_expense_cents, unclassified: [code] } — the statement's lines in its own order, its two totals, and the codes of
- *   the accounts whose type the statements do not read. A code is the chart's as saved. No dollars, no float, no rounding.
+ *   LEDGER_SPAN_MAX_DAYS) over from and through; a refused span answers 400 { error: 'Validation', field, message } — the
+ *   field the param's own name (from, through), the message spanInput's words.
+ * THE BOOKS are the caller's books — entities where userId = the caller: id, name, entity_type — by name, then id.
+ * EACH BOOK'S FIGURES are the ONE statements functions over ONE statements read: readOwnAccountSpanRows (statementsRead.ts —
+ *   every live line on the book's OWN chart rows dated from through `through`, whatever book its entry is in, the closing
+ *   entry out), then incomeStatementOf (its revenue and expense lines, signed; nothing made absolute, nothing rounded) and
+ *   balanceSheetOf's equity lines over the same rows (credits − debits, signed), each with its normal balance: the
+ *   balance_type of the book's chart row of that code, as stored — the leaf reads D and C and refuses anything else by name.
+ * THE CASH ROWS: the chart rows a depository bank account (accounts.type 'depository') is tied to, by the one tie
+ *   (src/lib/books/bankTie.ts tieOf — the balance sheets' own), over the Banking tab's own list (the caller's links not
+ *   retired, each with its accounts, as /api/balance-sheet reads it). A tie the books refuse is no cash row, and neither is
+ *   a tie to a row that is not an asset — the balance sheets' One truth names both.
+ * THE CASH FLOWS: one per Business book (its cash rows) and one for every Personal book (theirs, together); none for a
+ *   Trading book. Each: its cash rows (book, code, name), and for each month that holds a line ('YYYY-MM'), the cash rows'
+ *   own debits and credits and every other line of the entries that touched them, summed by chart row (book, code, name,
+ *   account type, normal balance, debits, credits) — readCashFlowLines (statementsRead.ts), one query a cash flow. With no
+ *   cash row, no line is read and the cash flow holds no month.
+ * THE ANSWER: { from, through, books: [{ id, name, type, revenue: [{ code, name, cents }], expenses: [{ code, name, cents }],
+ *   equity: [{ code, name, normal, cents }], unclassified: [code] }], cash_flows: [{ key, rows: [{ book_id, code, name }],
+ *   months: [{ month, cash_debits_cents, cash_credits_cents, lines: [{ book_id, code, name, type, normal, debits_cents,
+ *   credits_cents }] }] }] } — key a Business book's id, or PERSONAL_FLOW_KEY (homeStatements.ts — its reader's leaf). A code
+ *   is the chart's as saved. No dollars, no float, no rounding.
  * A FAULT answers failClosedResponse — the raw error stays on the server.
  */
 
-/** The book keys a caller may ask for — BOOK_WORDS' own, so the two cannot drift apart. */
-const BOOK_KEYS = Object.keys(BOOK_WORDS) as readonly (keyof typeof BOOK_WORDS)[];
-const isBookKey = (book: string | null): book is keyof typeof BOOK_WORDS => BOOK_KEYS.some((key) => key === book);
+/** A statement's lines as the answer carries them: code, name, cents. */
+const linesOf = (lines: readonly StatementLine[]) => lines.map((line) => ({ code: line.code, name: line.name, cents: line.amount }));
+
+/** A cash row: the chart row's id (its lines are read by it), its book, its code and its name. */
+interface CashRow {
+  readonly id: string;
+  readonly book_id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+/** A cash flow's months, from its read: each month's cash-row debits and credits, and every other line, in the read's order. */
+function monthsOf(lines: readonly CashFlowLineRow[], rows: readonly CashRow[]) {
+  const months: { month: string; cash_debits_cents: number; cash_credits_cents: number; lines: { book_id: string; code: string; name: string; type: string; normal: string; debits_cents: number; credits_cents: number }[] }[] = [];
+  for (const line of lines) {
+    let month = months.find((m) => m.month === line.month);
+    if (month === undefined) {
+      month = { month: line.month, cash_debits_cents: 0, cash_credits_cents: 0, lines: [] };
+      months.push(month);
+    }
+    if (rows.some((row) => row.id === line.rowId)) {
+      month.cash_debits_cents += line.debits;
+      month.cash_credits_cents += line.credits;
+    } else {
+      month.lines.push({ book_id: line.bookId, code: line.code, name: line.name, type: line.type, normal: line.normal, debits_cents: line.debits, credits_cents: line.credits });
+    }
+  }
+  return months;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -48,26 +88,73 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const span = spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));
-    if (!span.ok) return NextResponse.json({ error: 'Validation', field: span.field, message: span.message }, { status: 400 });
-    const { from, to } = span;
-    const book = request.nextUrl.searchParams.get('book');
-    if (!isBookKey(book)) return NextResponse.json({ error: 'Validation', field: 'book', message: `book must be one of ${BOOK_KEYS.join(', ')}` }, { status: 400 });
+    // The span, by the Time tab's rule — its second day is this route's through.
+    const span = spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('through'));
+    if (!span.ok) return NextResponse.json({ error: 'Validation', field: span.field === 'from' ? 'from' : 'through', message: span.message }, { status: 400 });
+    const { from, to: through } = span;
 
-    // The caller's books of that type — ids only. With none, no entry is read: the statement of no entries.
-    const books = await prisma.entities.findMany({ where: { userId: user.id, entity_type: book }, select: { id: true } });
-    const rows = books.length === 0 ? [] : await readPeriodRows(prisma, { userId: user.id, entityIds: books.map((entity) => entity.id), from, to });
-    const statement = incomeStatementOf(rows);
-    return NextResponse.json({
-      from,
-      to,
-      book,
-      revenue: statement.revenue.map((line) => ({ code: line.code, name: line.name, cents: line.amount })),
-      expenses: statement.expenses.map((line) => ({ code: line.code, name: line.name, cents: line.amount })),
-      total_revenue_cents: statement.totalRevenue,
-      total_expense_cents: statement.totalExpenses,
-      unclassified: statement.unclassified.map((account) => account.code),
+    // The caller's books — by name, then id.
+    const books = await prisma.entities.findMany({
+      where: { userId: user.id },
+      select: { id: true, name: true, entity_type: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
+
+    // The caller's chart rows in those books: each row's id (a cash row's lines are read by it) and its normal balance.
+    const chart = books.length === 0 ? [] : await prisma.chart_of_accounts.findMany({
+      where: { userId: user.id, entity_id: { in: books.map((book) => book.id) } },
+      select: { id: true, entity_id: true, code: true, balance_type: true },
+    });
+    const rowOf = (bookId: string, code: string) => {
+      const row = chart.find((r) => r.entity_id === bookId && r.code === code);
+      if (row === undefined) throw new Error(`statement: book ${bookId} holds no chart row of the code ${JSON.stringify(code)} its own lines are on`);
+      return row;
+    };
+
+    // Each book: its own accounts over the span — its profit and loss, and its equity lines with their normal balance.
+    const answered = await Promise.all(books.map(async (book) => {
+      const rows = await readOwnAccountSpanRows(prisma, { userId: user.id, entityIds: [book.id], from, through });
+      const statement = incomeStatementOf(rows);
+      return {
+        id: book.id,
+        name: book.name,
+        type: book.entity_type,
+        revenue: linesOf(statement.revenue),
+        expenses: linesOf(statement.expenses),
+        equity: balanceSheetOf(rows).equity.map((line) => ({ code: line.code, name: line.name, normal: rowOf(book.id, line.code).balance_type, cents: line.amount })),
+        unclassified: statement.unclassified.map((account) => account.code),
+      };
+    }));
+
+    // The caller's bank accounts — the Banking tab's own list — and each depository account's tie: the cash rows.
+    const items = await prisma.plaid_items.findMany({
+      where: { userId: user.id, retired_at: null },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { accounts: { orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { name: true, type: true, accountCode: true, entityType: true } } },
+    });
+    const cashRows: CashRow[] = [];
+    for (const account of items.flatMap((item) => item.accounts)) {
+      if (account.type !== 'depository') continue;
+      const tie = await tieOf(prisma, user.id, account, books);
+      // A tie the books refuse, or one to a row that is not an asset, is no cash row — One truth names it.
+      if ('refused' in tie || tie.type.trim().toLowerCase() !== 'asset') continue;
+      const row = rowOf(tie.book_id, tie.code);
+      if (!cashRows.some((cash) => cash.id === row.id)) cashRows.push({ id: row.id, book_id: tie.book_id, code: tie.code, name: tie.name });
+    }
+
+    // The cash flows: each Business book's, then every Personal book's together — one read each, none with no cash row.
+    const flowOf = async (key: string, rows: readonly CashRow[]) => ({
+      key,
+      rows: rows.map((row) => ({ book_id: row.book_id, code: row.code, name: row.name })),
+      months: rows.length === 0 ? [] : monthsOf(await readCashFlowLines(prisma, { userId: user.id, cashRowIds: rows.map((row) => row.id), from, through }), rows),
+    });
+    const personalIds = books.filter((book) => book.entity_type === 'personal').map((book) => book.id);
+    const cashFlows = await Promise.all([
+      ...books.filter((book) => book.entity_type === 'sole_prop').map((book) => flowOf(book.id, cashRows.filter((row) => row.book_id === book.id))),
+      flowOf(PERSONAL_FLOW_KEY, cashRows.filter((row) => personalIds.includes(row.book_id))),
+    ]);
+
+    return NextResponse.json({ from, through, books: answered, cash_flows: cashFlows });
   } catch (error) {
     return failClosedResponse('Statement GET', 'Failed to load the statement', error);
   }

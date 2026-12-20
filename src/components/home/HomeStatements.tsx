@@ -1,0 +1,286 @@
+'use client';
+
+/**
+ * HomeStatements — EACH BOOK'S THREE STATEMENTS ON /home, AND ONE TRUTH (STATEMENTS-02, Alex, 2026-12-20): the one component
+ * under the Dates bar (HomeDatesBar.tsx). It holds the page's reads and draws the agreed page: for each Business book a
+ * section — its chip (the book's own name), then its P&L and its cash flow on the left, its balance sheet on the right; then
+ * the Personal section — its chip (balanceSheetCard.ts PERSONAL_EYEBROW), your P&L on the left, your cash flow then your
+ * balance sheet on the right; then One truth. Two columns from 1024px wide, the left wider (1.42fr 1fr); one column below.
+ * The cards are pure views: the P&L and the cash flow (HomeStatementCard.tsx), the balance sheet (HomeBalanceSheets.tsx)
+ * and One truth (HomeChecks.tsx) — every figure and word the leaves' (src/lib/home/homeStatements.ts,
+ * src/lib/home/balanceSheetCard.ts).
+ *
+ * THE DATES: the one Dates bar's pair — ?from=&to= (homeDates.ts HOME_DATE_PARAMS), read through useSearchParams by the one
+ * rule for the page's dates (homeDatePairOf, homeDatesOf); with neither param, today's month. Today is the browser's, read
+ * on mount (localToday) — never during the server render; nothing is drawn before it is known. Dates the rule refuses are
+ * said once, by the bar: nothing is read here, and nothing drawn.
+ *
+ * THE READS are THREE, one each, each held with the span or the days it answered and handed back only under them: the Time
+ * tab's (ledgerReads.ts readLedger(from, to)) — the budget; the span statements (statementReads.ts readStatements) from the
+ * bar's first day through the balance sheets' second day (homeStatements.ts statementsSpanOf) — not asked when the dates
+ * hold no books day; the balance sheets (balanceSheetReads.ts readBalanceSheets) over the two days, and today when it is not
+ * one of them (balanceSheetCard.ts checkDaysOf) — ONE read for the cards and One truth. No reader and no network call of its
+ * own. Until the balance sheets have answered: LEDGER_LOADING_WORDS, once — the books they name are the sections; their
+ * failure: its own words, once. Then each card draws when the reads it needs have answered — a P&L the Time tab's and the
+ * span read; a cash flow the span read and the balance sheets; a balance sheet the balance sheets; One truth all three —
+ * and is reading until then; a failed read is said in its own words in each card it feeds, the Time tab's first: never a
+ * zero, never a budget without its actual. A leaf's refusal (HomeStatementsError, BalanceSheetCardError) is said in words in
+ * the card it stops — never a thrown render.
+ *
+ * THE CHIPS, as on the agreed page: white mono capitals on a rounded chip — the LLC's dark green, Personal's the titles'
+ * violet — and a thin rule under each chip's row. No intro, no sub-labels, no notes, no explanation. The shell's own
+ * component: no registry row.
+ */
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
+import { ChecksView } from '@/components/home/HomeChecks';
+import { CashFlowCard, ProfitAndLossCard, READING, REFUSED, type CardState } from '@/components/home/HomeStatementCard';
+import { readBalanceSheets } from '@/components/home/balanceSheetReads';
+import { readStatements } from '@/components/home/statementReads';
+import { readLedger, type LedgerAnswer } from '@/components/workbench/operations/ledger/ledgerReads';
+import type { Read } from '@/components/workbench/operations/week/weekReads';
+import {
+  BalanceSheetCardError, PERSONAL_CARD_KEY, PERSONAL_EYEBROW, balanceSheetCardsOf, balanceSheetDaysOf, checkDaysOf, oneTruthOf,
+  type BalanceSheetRead, type TruthLine,
+} from '@/lib/home/balanceSheetCard';
+import type { CompareRead } from '@/lib/home/compareCards';
+import { homeDatePairOf, homeDatesOf, type HomeDates, type HomeSpan } from '@/lib/home/homeDates';
+import {
+  HomeStatementsError, PERSONAL_FLOW_KEY, booksOf, cashFlowOf, fourTiesOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
+  type CashFlow, type ProfitAndLoss, type SpanStatementsRead,
+} from '@/lib/home/homeStatements';
+import { statementFailedWords } from '@/lib/home/statementCard';
+import { localToday } from '@/lib/localToday';
+import { LEDGER_LOADING_WORDS } from '@/lib/operations/ledger';
+
+/** A book's section: its chip, and its three cards' states. */
+export interface StatementsSection {
+  /** A Business book's id, or PERSONAL_FLOW_KEY. */
+  readonly key: string;
+  readonly kind: 'llc' | 'personal';
+  /** The book's own name, or PERSONAL_EYEBROW. */
+  readonly chip: string;
+  readonly pnl: CardState<ProfitAndLoss>;
+  readonly cashFlow: CardState<CashFlow>;
+  readonly balanceSheet: CardState<BalanceSheetView>;
+}
+
+/** What the page's reads came to: its dates refused (nothing read, nothing drawn — the bar says it), the balance sheets still reading, their failure in words, or the sections and One truth. */
+export type HomeStatementsState =
+  | { readonly kind: 'refused' }
+  | { readonly kind: 'reading' }
+  | { readonly kind: 'failed'; readonly words: readonly string[] }
+  | { readonly kind: 'ok'; readonly sections: readonly StatementsSection[]; readonly truth: CardState<readonly TruthLine[]> };
+
+/** The work of a card, or a leaf's refusal of it said in words — any other error is the code's, and is thrown. */
+function refusedOf<T>(work: () => T): Read<T> {
+  try {
+    return { ok: true, value: work() };
+  } catch (error) {
+    if (error instanceof HomeStatementsError || error instanceof BalanceSheetCardError) return { ok: false, words: statementFailedWords(error.message) };
+    throw error;
+  }
+}
+
+const cardOf = <T,>(read: Read<T>): CardState<T> => (read.ok ? { kind: 'ok', value: read.value } : { kind: 'failed', words: [read.words] });
+
+/**
+ * What the page's three reads came to, for its dates and today. `span` is the span statements' read — not asked, and not
+ * looked at, when the dates hold no books day (the leaves then take the books as holding nothing over no day).
+ */
+export function homeStatementsStateOf(input: {
+  readonly dates: HomeDates;
+  readonly today: string;
+  readonly time: Read<CompareRead> | null;
+  readonly span: Read<SpanStatementsRead> | null;
+  readonly sheets: Read<BalanceSheetRead> | null;
+}): HomeStatementsState {
+  const { dates, today, time, sheets } = input;
+  const bar = dates.read;
+  if (bar === null) return { kind: 'refused' };
+  if (sheets === null) return { kind: 'reading' };
+  if (!sheets.ok) return { kind: 'failed', words: [sheets.words] };
+  const books = refusedOf(() => ({ days: balanceSheetDaysOf(bar, today), books: booksOf(sheets.value) }));
+  if (!books.ok) return { kind: 'failed', words: [books.words] };
+  const { days } = books.value;
+  const all = books.value.books;
+  // The span read: asked only when the dates hold a books day — with none, it is read as no read (null) by the leaves.
+  const span: Read<SpanStatementsRead | null> | null = statementsSpanOf(bar, days) === null ? { ok: true, value: null } : input.span;
+  const cards = refusedOf(() => balanceSheetCardsOf(sheets.value, days));
+
+  /** A P&L: the Time tab's read and the span read — reading until both have answered; each failed read's words, the Time tab's first. */
+  const pnlOf = (work: (time: CompareRead, read: SpanStatementsRead | null) => ProfitAndLoss): CardState<ProfitAndLoss> => {
+    if (time === null || span === null) return { kind: 'reading' };
+    if (!time.ok || !span.ok) return { kind: 'failed', words: [...(time.ok ? [] : [time.words]), ...(span.ok ? [] : [span.words])] };
+    const sheet = time.value;
+    const read = span.value;
+    return cardOf(refusedOf(() => work(sheet, read)));
+  };
+  /** A cash flow: the span read (the balance sheets have answered). */
+  const cashFlowStateOf = (key: string): CardState<CashFlow> => {
+    if (span === null) return { kind: 'reading' };
+    if (!span.ok) return { kind: 'failed', words: [span.words] };
+    const read = span.value;
+    return cardOf(refusedOf(() => cashFlowOf({ key, books: all, read, sheets: sheets.value, days })));
+  };
+  /** A balance sheet: its card of the balance sheets' cards. */
+  const balanceSheetOf = (key: string): CardState<BalanceSheetView> => {
+    if (!cards.ok) return { kind: 'failed', words: [cards.words] };
+    const card = cards.value.cards.find((c) => c.key === key);
+    if (card === undefined) return { kind: 'failed', words: [statementFailedWords(`the balance sheets hold no card for ${JSON.stringify(key)}`)] };
+    return { kind: 'ok', value: { heads: cards.value.heads, card } };
+  };
+
+  const sections: StatementsSection[] = [
+    ...all.filter((book) => book.type === 'sole_prop').map((book): StatementsSection => ({
+      key: book.id,
+      kind: 'llc',
+      chip: book.name,
+      pnl: pnlOf((sheet, read) => llcProfitAndLossOf({ book, books: all, time: sheet, span: bar, read })),
+      cashFlow: cashFlowStateOf(book.id),
+      balanceSheet: balanceSheetOf(book.id),
+    })),
+    {
+      key: PERSONAL_FLOW_KEY,
+      kind: 'personal',
+      chip: PERSONAL_EYEBROW,
+      pnl: pnlOf((sheet, read) => yourProfitAndLossOf({ books: all, time: sheet, span: bar, read })),
+      cashFlow: cashFlowStateOf(PERSONAL_FLOW_KEY),
+      balanceSheet: balanceSheetOf(PERSONAL_CARD_KEY),
+    },
+  ];
+
+  // ONE TRUTH — all three reads: the four ties (only over a books day), then WORTH-01's lines.
+  let truth: CardState<readonly TruthLine[]>;
+  if (time === null || span === null) truth = { kind: 'reading' };
+  else if (!time.ok || !span.ok) truth = { kind: 'failed', words: [...(time.ok ? [] : [time.words]), ...(span.ok ? [] : [span.words])] };
+  else {
+    const read = span.value;
+    truth = cardOf(refusedOf((): readonly TruthLine[] => [...(read === null ? [] : fourTiesOf({ books: all, read, sheets: sheets.value, days })), ...oneTruthOf(sheets.value, days, today)]));
+  }
+  return { kind: 'ok', sections, truth };
+}
+
+/** The LLC's chip: #134e4a, the dark green of the agreed page of /home (STATEMENTS-02, Alex, 2026-12-20) — no token of the house holds it. Personal's: the titles' violet. */
+const CHIP = 'm-0 rounded-full px-3 py-1 font-mono text-[11px] font-semibold uppercase leading-[1.3] tracking-[0.12em] text-white';
+const CHIP_LLC = 'bg-[#134e4a]';
+const CHIP_PERSONAL = 'bg-[var(--ts-hero-violet-4)]';
+
+/** A book's section: its chip over a thin rule, then the grid — the left wider, one column below 1024px. */
+function StatementsSectionView({ section }: { section: StatementsSection }) {
+  const llc = section.kind === 'llc';
+  return (
+    <section aria-label={section.chip} className="mb-8 sm:mb-10" data-statements-section={section.kind}>
+      <div className="flex items-center border-b border-[color:var(--ts-fs-line)] pb-3">
+        <p className={`${CHIP} ${llc ? CHIP_LLC : CHIP_PERSONAL}`} data-statements-chip={section.kind}>{section.chip}</p>
+      </div>
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.42fr_1fr]" data-statements-grid>
+        <div className="flex min-w-0 flex-col gap-5" data-statements-side="left">
+          <ProfitAndLossCard state={section.pnl} />
+          {llc && <CashFlowCard state={section.cashFlow} />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-5" data-statements-side="right">
+          {!llc && <CashFlowCard state={section.cashFlow} />}
+          <BalanceSheetCardView state={section.balanceSheet} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The page's statements, drawn: nothing on refused dates (the bar says it); reading or failed, one line; then each section and One truth. Pure: no read. */
+export function HomeStatementsView({ state }: { state: HomeStatementsState }) {
+  if (state.kind === 'refused') return null;
+  return (
+    <div className="ts-live" data-home-statements={state.kind}>
+      {state.kind === 'reading' && <div className={READING} data-home-statements-reading>{LEDGER_LOADING_WORDS}</div>}
+      {state.kind === 'failed' && state.words.map((words) => <div key={words} className={REFUSED} data-home-statements-failed>{words}</div>)}
+      {state.kind === 'ok' && (
+        <>
+          {state.sections.map((section) => <StatementsSectionView key={section.key} section={section} />)}
+          <ChecksView state={state.truth} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** THE READ OF THE TIME SHEET over the bar's span. It hangs on the span alone; an answer is held with the span it answered, and handed back only under it. */
+function useLedgerRead(span: HomeSpan | null): Read<LedgerAnswer> | null {
+  const from = span === null ? null : span.from;
+  const to = span === null ? null : span.to;
+  const [held, setHeld] = useState<{ readonly from: string; readonly to: string; readonly read: Read<LedgerAnswer> } | null>(null);
+
+  useEffect(() => {
+    if (from === null || to === null) return;
+    let live = true;
+    (async () => {
+      const read = await readLedger(from, to);
+      if (live) setHeld({ from, to, read });
+    })();
+    return () => { live = false; };
+  }, [from, to]);
+
+  return held !== null && held.from === from && held.to === to ? held.read : null;
+}
+
+/** THE READ OF THE SPAN STATEMENTS — not asked when the dates hold no books day (null). Held as the Time sheet's is: with the span it answered, handed back only under it. */
+function useStatementsRead(asked: { readonly from: string; readonly through: string } | null): Read<SpanStatementsRead> | null {
+  const from = asked === null ? null : asked.from;
+  const through = asked === null ? null : asked.through;
+  const [held, setHeld] = useState<{ readonly from: string; readonly through: string; readonly read: Read<SpanStatementsRead> } | null>(null);
+
+  useEffect(() => {
+    if (from === null || through === null) return;
+    let live = true;
+    (async () => {
+      const read = await readStatements(from, through);
+      if (live) setHeld({ from, through, read });
+    })();
+    return () => { live = false; };
+  }, [from, through]);
+
+  return held !== null && held.from === from && held.through === through ? held.read : null;
+}
+
+/** THE READ OF THE BALANCE SHEETS over a list of days — one for the cards and One truth. Held with the days it answered, handed back only under them. */
+function useBalanceSheetsRead(days: readonly string[] | null): Read<BalanceSheetRead> | null {
+  const key = days === null ? null : days.join(' ');
+  const [held, setHeld] = useState<{ readonly key: string; readonly read: Read<BalanceSheetRead> } | null>(null);
+
+  useEffect(() => {
+    if (key === null) return;
+    let live = true;
+    (async () => {
+      const read = await readBalanceSheets(key.split(' '));
+      if (live) setHeld({ key, read });
+    })();
+    return () => { live = false; };
+  }, [key]);
+
+  return held !== null && held.key === key ? held.read : null;
+}
+
+export default function HomeStatements() {
+  const search = useSearchParams();
+  const [today, setToday] = useState<string | null>(null);
+
+  // The browser's today, read on mount — never during the server render (the Dates bar's own rule, HomeDatesBar.tsx).
+  useEffect(() => {
+    setToday(localToday());
+  }, []);
+
+  // The page's one pair, as the address holds it — the Dates bar writes it (HomeDatesBar.tsx); this keeps no copy and writes nothing.
+  const dates = today === null ? null : homeDatesOf(homeDatePairOf(search), today);
+  const span = dates === null ? null : dates.read;
+  const days = today === null || span === null ? null : balanceSheetDaysOf(span, today);
+  // Three reads, one each: the Time sheet over the bar's span; the books over the books' dates (none with no books day); the balance sheets over the two days and today.
+  const time = useLedgerRead(span);
+  const statements = useStatementsRead(span === null || days === null ? null : statementsSpanOf(span, days));
+  const sheets = useBalanceSheetsRead(today === null || days === null ? null : checkDaysOf(days, today));
+
+  // Nothing is drawn before the day is known: the server render does not guess the browser's today.
+  if (today === null || dates === null) return null;
+  return <HomeStatementsView state={homeStatementsStateOf({ dates, today, time, span: statements, sheets })} />;
+}

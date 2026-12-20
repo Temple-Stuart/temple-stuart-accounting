@@ -9,6 +9,10 @@
  * by src/components/home/balanceSheetReads.ts, worked by the pure leaf src/lib/home/balanceSheetCard.ts, drawn by
  * src/components/home/HomeBalanceSheets.tsx and src/components/home/HomeChecks.tsx, mounted fourth and fifth by
  * src/components/answers/AnswersClient.tsx; the old Net worth page, its route, its read and its menu link are gone.
+ * STATEMENTS-02 (2026-12-20): re-pointed in place — the tie is src/lib/books/bankTie.ts's, which the route is handed (the
+ * route's own function until then); every Business book has a card (one with a balance until then), with no eyebrow; the
+ * views are pure, drawn by src/components/home/HomeStatements.tsx, which holds the one read for the cards and One truth
+ * (each view read for itself, in its own boundary, until then).
  *
  *   W1 THE ROUTE · W2 THE FIGURES · W3 THE DAYS · W4 ONE TRUTH · W5 THE PAGE
  *
@@ -31,9 +35,8 @@ import * as statements from '../books/statements';
 import { balanceSheetOf } from '../books/statements';
 import * as statementsRead from '../books/statementsRead';
 import { NO_OWN_BOOK_ASKED_WORDS, readOwnAccountRows } from '../books/statementsRead';
-import * as bankSide from '../books/bankSide';
+import * as bankTie from '../books/bankTie'; // STATEMENTS-02 (2026-12-20): re-pointed — the route is handed the one tie (the bank side and the reconciliation, whole, until then)
 import { noAccountCodeWords, noEntityWords } from '../books/bankSide';
-import * as reconciliation from '../books/reconciliation';
 import { noCoaRowWords } from '../books/reconciliation';
 import * as budgetDays from '../budget/days';
 import { functionalMoneyWords } from '../books/functionalCurrency';
@@ -44,8 +47,9 @@ import { statementFailedWords } from '../home/statementCard';
 import {
   BalanceSheetCardError, FAILS_MARK, HOLDS_MARK, balanceSheetCardsOf, balanceSheetDaysOf, checkDaysOf, oneTruthOf,
   type BalanceSheetBook, type BalanceSheetCard, type BalanceSheetCardRow, type BalanceSheetDays, type BalanceSheetRead,
-  type BankAccountRead, type BankTie,
+  type BankAccountRead, type BankTie, type TruthLine,
 } from '../home/balanceSheetCard';
+import type { CompareRead } from '../home/compareCards';
 import * as answers from '../answers';
 import { ANSWERS_HOME, ANSWER_READS } from '../answers';
 import { navFamilies, navRows } from '../nav';
@@ -53,8 +57,11 @@ import { TOOL_GATE } from '../offer';
 import { OWNER_UTILITIES } from '../shellMenu';
 import { FAMILY_READS } from '../toolRegistry';
 import { balanceSheetAnswerOf, readBalanceSheets } from '@/components/home/balanceSheetReads';
-import { BalanceSheetsView, balanceSheetsStateOf, type BalanceSheetsState } from '@/components/home/HomeBalanceSheets';
-import { ChecksView, checksStateOf, type ChecksState } from '@/components/home/HomeChecks';
+// STATEMENTS-02 (2026-12-20): re-pointed — pure views, drawn by the one statements component, which holds the read (each view read for itself until then).
+import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
+import { ChecksView } from '@/components/home/HomeChecks';
+import type { CardState } from '@/components/home/HomeStatementCard';
+import { HomeStatementsView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
 import { SIGNED_OUT_WORDS, type Read } from '@/components/workbench/operations/week/weekReads';
 import UtilitiesMenu from '@/components/ui/UtilitiesMenu';
 
@@ -64,6 +71,8 @@ const READER = 'src/components/home/balanceSheetReads.ts';
 const LEAF = 'src/lib/home/balanceSheetCard.ts';
 const SHEETS_HOST = 'src/components/home/HomeBalanceSheets.tsx';
 const CHECKS_HOST = 'src/components/home/HomeChecks.tsx';
+const STATEMENTS_HOST = 'src/components/home/HomeStatements.tsx'; // STATEMENTS-02 (2026-12-20): the one component holding the page's reads
+const TIE = 'src/lib/books/bankTie.ts'; // STATEMENTS-02 (2026-12-20): the one tie — the route's own function until then
 const ANSWERS_CLIENT = 'src/components/answers/AnswersClient.tsx';
 const ANSWERS_LEAF = 'src/lib/answers.ts';
 const MIDDLEWARE = 'src/middleware.ts';
@@ -389,7 +398,7 @@ function prismaOf(world: World) {
 
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
 
-/** The route's own code, compiled and run over stand-ins: its nine imports handed in — the books' read, the statements, the bank side, the reconciliation's words and the days' rule the real ones; no Plaid client among them. */
+/** The route's own code, compiled and run over stand-ins: its eight imports handed in — the books' read, the statements, the one tie (STATEMENTS-02, 2026-12-20: re-pointed — the bank side and the reconciliation's words, nine imports, until then) and the days' rule the real ones; no Plaid client among them. */
 function routeOf(world: World): { readonly GET: (request: unknown) => Promise<Answer> } {
   const prisma = prismaOf(world);
   const hand = (name: string): unknown => {
@@ -406,12 +415,11 @@ function routeOf(world: World): { readonly GET: (request: unknown) => Promise<An
           return email === null ? null : email.toLowerCase();
         },
       };
-      case '@/lib/books/bankSide': return bankSide;
-      case '@/lib/books/reconciliation': return reconciliation;
+      case '@/lib/books/bankTie': return bankTie; // STATEMENTS-02 (2026-12-20): the one tie, over the stand-in client the route hands it
       case '@/lib/books/statements': return statements;
       case '@/lib/books/statementsRead': return statementsRead;
       case '@/lib/budget/days': return budgetDays;
-      default: throw new Error(`worth01: the route imports ${name} — not one of the nine it is handed`);
+      default: throw new Error(`worth01: the route imports ${name} — not one of the eight it is handed`);
     }
   };
   const js = ts.transpileModule(code(ROUTE), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -471,18 +479,18 @@ const BALANCED = '✓ Balance sheets: own − owe = equity';
 const unescape = (html: string): string => html.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** A card's rows as words: a group's label, then its rows — a total or the last row marked = — each its name and its two figures. */
 const cardLinesOf = (card: BalanceSheetCard): string[] => {
-  const words = (row: BalanceSheetCardRow, whole: boolean): string => `${whole ? '= ' : ''}${row.name} · ${row.first.text} · ${row.second.text}`;
+  // STATEMENTS-02 (2026-12-20): a row's first figure is none on a card of one column — every card here has two.
+  const words = (row: BalanceSheetCardRow, whole: boolean): string => `${whole ? '= ' : ''}${row.name} · ${(row.first ?? assert.fail('two columns')).text} · ${row.second.text}`;
   return [
     ...card.groups.flatMap((group) => [group.name, ...group.rows.map((row) => words(row, false)), ...(group.total === null ? [] : [words(group.total, true)])]),
     words(card.bottom, true),
   ];
 };
-/** The cards as the view draws them: each card's key, eyebrow, title, heads, and its rows as words (cardLinesOf's form). */
-function drawnCardsOf(html: string): { key: string; eyebrow: string; title: string; heads: string[]; lines: string[] }[] {
-  return html.split('<div data-balance-sheet-card="').slice(1).map((chunk) => {
+/** The cards as the view draws them: each card's key, title, heads, and its rows as words (cardLinesOf's form). STATEMENTS-02 (2026-12-20): re-pointed — each card its own pure view, its title in the card, no eyebrow: its section's chip names the book (an eyebrow and a section title each, until then). */
+function drawnCardsOf(html: string): { key: string; title: string; heads: string[]; lines: string[] }[] {
+  return html.split(' data-balance-sheet-card="').slice(1).map((chunk) => {
     const key = chunk.slice(0, chunk.indexOf('"'));
-    const eyebrow = /<p class="ts-post-section__eyebrow">([^<]*)<\/p>/.exec(chunk)?.[1] ?? assert.fail('an eyebrow');
-    const title = /<h2 class="ts-post-section__title">([^<]*)<\/h2>/.exec(chunk)?.[1] ?? assert.fail('a title');
+    const title = /<h3 class="ts-post-card__title">([^<]*)<\/h3>/.exec(chunk)?.[1] ?? assert.fail('a title');
     const head = /<div class="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--budget">([^<]*)<\/p><p class="ts-live-ledger__col">([^<]*)<\/p><\/div>/.exec(chunk) ?? assert.fail('the heads');
     const lines = [...chunk.matchAll(/<p class="ts-post-card__label[^"]*">([^<]*)<\/p>|<div class="ts-live-ledger__row( ts-live-ledger__row--whole)?" data-balance-sheet-row="([^"]*)"><p class="ts-live-ledger__type">([^<]*)<\/p><p class="ts-live-ledger__amount" aria-label="([^"]*)">([^<]*)<\/p><p class="ts-live-ledger__amount" aria-label="([^"]*)">([^<]*)<\/p><\/div>/g)].map((m) => {
       if (m[1] !== undefined) return m[1];
@@ -491,22 +499,24 @@ function drawnCardsOf(html: string): { key: string; eyebrow: string; title: stri
       assert.equal(m[7], `${head[2]} ${m[8]}`, 'the second figure, named by its column');
       return `${m[2] === undefined ? '' : '= '}${m[4]} · ${m[6]} · ${m[8]}`;
     });
-    return { key, eyebrow, title, heads: [head[1], head[2]], lines };
+    return { key, title, heads: [head[1], head[2]], lines };
   });
 }
-const drawnSheets = (state: BalanceSheetsState): string => unescape(renderToStaticMarkup(createElement(BalanceSheetsView, { state })));
-const drawnChecks = (state: ChecksState): string => unescape(renderToStaticMarkup(createElement(ChecksView, { state })));
+// STATEMENTS-02 (2026-12-20): re-pointed — a card and One truth drawn by their pure views, the page by the one statements component's view (the balance sheets and the checks drew their own states until then).
+const drawnCard = (view: BalanceSheetView): string => unescape(renderToStaticMarkup(createElement(BalanceSheetCardView, { state: { kind: 'ok', value: view } })));
+const drawnChecks = (state: CardState<readonly TruthLine[]>): string => unescape(renderToStaticMarkup(createElement(ChecksView, { state })));
+const drawnStatements = (state: HomeStatementsState): string => unescape(renderToStaticMarkup(createElement(HomeStatementsView, { state })));
 /** The checks as drawn: each line's mark, its ink and its words. */
 const checkLinesOf = (html: string): string[] =>
   [...html.matchAll(/<p class="ts-post-card__text" data-check="(holds|fails)"><span class="(text-brand-green|text-brand-red)">([^<]*)<\/span> ([^<]*)<\/p>/g)].map((m) => `${m[1]} ${m[2]} ${m[3]} ${m[4]}`);
 
 // ── W1 · THE ROUTE ───────────────────────────────────────────────────────────
 
-test('W1 THE ROUTE, by content: GET alone; its nine imports — the gate’s own helper and no Plaid client; the gate opens the handler as /api/statement holds it, then the days, the caller’s books, each book’s sheet through each day from the one read and the one statements function, then the caller’s links not retired and each account’s tie; every query names the caller; one rounding, of the saved balance to the cent; a fault through failClosedResponse; not public', () => {
+test('W1 THE ROUTE, by content: GET alone; its eight imports (STATEMENTS-02, 2026-12-20: re-pointed — nine until then, the tie’s two among them) — the gate’s own helper and no Plaid client; the gate opens the handler as /api/statement holds it, then the days, the caller’s books, each book’s sheet through each day from the one read and the one statements function, then the caller’s links not retired and each account’s tie, through the one tieOf (src/lib/books/bankTie.ts — the route’s own function until then); every query names the caller; one rounding, of the saved balance to the cent; a fault through failClosedResponse; not public', () => {
   const route = code(ROUTE);
   const get = functionBody(route, 'GET') ?? assert.fail('GET is exported');
   assert.deepEqual([...route.matchAll(/export (?:async )?function (\w+)/g)].map((m) => m[1]), ['GET'], 'the route answers GET alone');
-  assert.deepEqual([...route.matchAll(/from '([^']+)';/g)].map((m) => m[1]), ['next/server', '@/lib/http/failClosedResponse', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/books/bankSide', '@/lib/books/reconciliation', '@/lib/books/statements', '@/lib/books/statementsRead', '@/lib/budget/days'], 'its imports — the gate’s own helper; no Plaid client');
+  assert.deepEqual([...route.matchAll(/from '([^']+)';/g)].map((m) => m[1]), ['next/server', '@/lib/http/failClosedResponse', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/books/bankTie', '@/lib/books/statements', '@/lib/books/statementsRead', '@/lib/budget/days'], 'its imports — the gate’s own helper; no Plaid client');
   // THE GATE OPENS THE HANDLER, in /api/statement's own words: nothing before the verified cookie, nothing between it and the users row.
   assert.match(get, /^export async function GET\(request: NextRequest\) \{\s*try \{\s*const userEmail = await getVerifiedEmail\(\);\s*if \(!userEmail\) \{\s*return NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401 \}\);\s*\}\s*const user = await prisma\.users\.findFirst\(\{ where: \{ email: \{ equals: userEmail, mode: 'insensitive' \} \} \}\);\s*if \(!user\) \{\s*return NextResponse\.json\(\{ error: 'User not found' \}, \{ status: 404 \}\);\s*\}/, 'the gate first');
   const order = [
@@ -516,20 +526,24 @@ test('W1 THE ROUTE, by content: GET alone; its nine imports — the gate’s own
     'const books = await prisma.entities.findMany({',
     'const sheet = balanceSheetOf(await readOwnAccountRows(prisma, { userId: user.id, entityIds: [book.id], through: day }));',
     'const items = await prisma.plaid_items.findMany({',
-    'tie: await tieOf(user.id, account, books),',
+    'tie: await tieOf(prisma, user.id, account, books),', // STATEMENTS-02 (2026-12-20): the one tie, handed the route's client
     'return NextResponse.json({ days, bank });',
   ];
   for (const piece of order) assert.equal(count(get, piece), 1, `once: ${piece}`);
   const at = (piece: string): number => get.indexOf(piece);
   assert.deepEqual(order.map(at), [...order.map(at)].sort((a, b) => a - b), 'in this order');
   assert.match(get, /if \(!asked\.ok\) return NextResponse\.json\(\{ error: 'Validation', field: 'day', message: asked\.message \}, \{ status: 400 \}\);/, '400 by field');
-  // EVERY QUERY NAMES THE CALLER: three of the handler's own, and the tie's one.
-  assert.deepEqual([...route.matchAll(/prisma\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`), ['users.findFirst', 'entities.findMany', 'plaid_items.findMany', 'chart_of_accounts.findFirst']);
+  // EVERY QUERY NAMES THE CALLER: three of the handler's own, and the tie's one — STATEMENTS-02 (2026-12-20): re-pointed, the tie is src/lib/books/bankTie.ts's, over the client the route hands it (the route's own function until then).
+  assert.deepEqual([...route.matchAll(/prisma\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`), ['users.findFirst', 'entities.findMany', 'plaid_items.findMany']);
+  const tie = code(TIE);
+  assert.deepEqual([...tie.matchAll(/db\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`), ['chart_of_accounts.findFirst'], 'the tie’s one query');
   assert.match(get, /prisma\.entities\.findMany\(\{\s*where: \{ userId: user\.id \},\s*select: \{ id: true, name: true, entity_type: true \},\s*orderBy: \[\{ name: 'asc' \}, \{ id: 'asc' \}\],\s*\}\)/);
   assert.match(get, /prisma\.plaid_items\.findMany\(\{\s*where: \{ userId: user\.id, retired_at: null \},/);
-  assert.match(route, /prisma\.chart_of_accounts\.findFirst\(\{\s*where: \{ userId, entity_id: side\.entityId, code: side\.accountCode \},/);
-  assert.match(route, /async function tieOf\(userId: string, account: BankSideAccount, books: readonly BankSideEntity\[\]\) \{\s*const side = bankSideOf\(account, books\);\s*if \(!side\.ok\) return \{ refused: side\.error \};/, 'the tie: bankSideOf first, its refusal in its own words');
-  assert.match(route, /if \(coa === null\) return \{ refused: noCoaRowWords\(side\.accountCode, entityType\) \};/, 'a code the chart does not hold: the reconciliation’s own words');
+  assert.match(tie, /db\.chart_of_accounts\.findFirst\(\{\s*where: \{ userId, entity_id: side\.entityId, code: side\.accountCode \},/);
+  assert.match(tie, /export async function tieOf\(db: Db, userId: string, account: BankSideAccount, books: readonly BankSideEntity\[\]\): Promise<BookTie> \{\s*const side = bankSideOf\(account, books\);\s*if \(!side\.ok\) return \{ refused: side\.error \};/, 'the tie: bankSideOf first, its refusal in its own words');
+  assert.match(tie, /if \(coa === null\) return \{ refused: noCoaRowWords\(side\.accountCode, entityType\) \};/, 'a code the chart does not hold: the reconciliation’s own words');
+  assert.doesNotMatch(route, /function tieOf|bankSideOf|noCoaRowWords|chart_of_accounts/, 'no second copy of the tie in the route');
+  assert.doesNotMatch(tie, /plaidClient|@\/lib\/plaid|from 'plaid'|\bfetch\(|requireTier|console\./, 'the tie: no Plaid call, no call out, no paid gate, no log');
   // THE MONEY: one rounding — the saved balance to the cent — and null stays null.
   assert.equal(count(route, 'Math.round('), 1);
   assert.match(route, /if \(balance === null\) return null;\s*const cents = Math\.round\(balance \* 100\);/, 'null stays null; × 100, rounded once');
@@ -677,12 +691,13 @@ test('W2 THE READ — readOwnAccountRows asks the standing filters word for word
   await assert.rejects(readOwnAccountRows(prismaOf(worldOf(null)) as unknown as Db, { userId: WREN.id, entityIds: [7 as unknown as string], through: TODAY }), { message: 'statements: the accounts of a book were asked for with a book id that is not a string — 7' });
 });
 
-test('W2 THE CARDS — one card per Business book with a balance, then the owner’s; an LLC card is its asset accounts under WHAT IT OWNS, its liability accounts under WHAT IT OWES, then Your equity = owns − owes; the owner’s is the Personal book’s accounts, then each Business book and each Trading book as one line of its owns − owes, then Total; WHAT YOU OWE, Total; Net worth = owned − owed; an account 0 on both days not drawn, a book with no balance no card and no line, a group of one row no Total — every figure the books’ formatter’s words, drawn so', async () => {
+test('W2 THE CARDS — one card per Business book (STATEMENTS-02, 2026-12-20: re-pointed — every one, its section’s balance sheet; one with a balance until then), then the owner’s; an LLC card is its asset accounts under WHAT IT OWNS, its liability accounts under WHAT IT OWES, then Your equity = owns − owes; the owner’s is the Personal book’s accounts, then each Business book and each Trading book as one line of its owns − owes, then Total; WHAT YOU OWE, Total; Net worth = owned − owed; an account 0 on both days not drawn, a book with no balance no line on the owner’s card (and no card of its own until STATEMENTS-02), a group of one row no Total — every figure the books’ formatter’s words, drawn so', async () => {
   const read = balanceSheetAnswerOf({ ok: true, value: WREN_ANSWER }, MAY_DAYS.asked);
   assert.ok(read.ok, 'the route’s answer, checked whole');
   const cards = balanceSheetCardsOf(read.value, MAY_DAYS);
   assert.deepEqual(cards.heads, { first: dayWords(MAY.from), second: 'Today' });
-  assert.deepEqual(cards.cards.map((card) => [card.key, card.eyebrow, card.title]), [[MOSS.id, 'Moss workshop', 'Balance sheet'], ['personal', 'Personal — you', 'Balance sheet']], 'the LLC card of the one Business book with a balance — none for Wisp studio — then the owner’s');
+  // STATEMENTS-02 (2026-12-20): re-pointed — an LLC card for every Business book, Wisp studio’s with no balance included, then the owner’s; no eyebrow, the section’s chip names the book (the one Business book with a balance, each card with its book’s name as its eyebrow, until then).
+  assert.deepEqual(cards.cards.map((card) => [card.key, card.title]), [[MOSS.id, 'Balance sheet'], [WISP.id, 'Balance sheet'], ['personal', 'Balance sheet']], 'every Business book’s card, then the owner’s');
   const mossOwns = MOSS_TODAY.total_assets_cents - MOSS_TODAY.total_liabilities_cents;
   const sedgeOwns = SEDGE_ANY.total_assets_cents - SEDGE_ANY.total_liabilities_cents;
   assert.deepEqual([mossOwns, sedgeOwns], [595_000, 200_000], 'each book’s line: its owns − owes');
@@ -695,7 +710,8 @@ test('W2 THE CARDS — one card per Business book with a balance, then the owner
     `Moss card · ${money(0)} · ${money(25_000)}`, // a group of one row: no Total
     `= Your equity · ${money(620_000)} · ${money(mossOwns)}`,
   ]);
-  assert.deepEqual(cardLinesOf(cards.cards[1]), [
+  assert.deepEqual(cardLinesOf(cards.cards[1]), [`= Your equity · ${money(0)} · ${money(0)}`], 'STATEMENTS-02: a Business book with nothing on it — Your equity $0.00, drawn');
+  assert.deepEqual(cardLinesOf(cards.cards[2]), [
     'WHAT YOU OWN',
     `Reed checking · ${money(300_000)} · ${money(280_000)}`,
     `Reed savings · ${money(1_000_000)} · ${money(1_000_000)}`,
@@ -709,12 +725,13 @@ test('W2 THE CARDS — one card per Business book with a balance, then the owner
     `= Total · ${money(1_000_000)} · ${money(1_008_000)}`,
     `= Net worth · ${money(2_120_000 - 1_000_000)} · ${money(2_073_500 - 1_008_000)}`,
   ]);
-  assert.deepEqual([cards.cards[1].bottom.first.cents, cards.cards[1].bottom.second.cents], [1_120_000, 1_065_500], 'Net worth in integer cents');
-  // DRAWN: the same cards, rows and words — each figure named by its column for a screen reader.
-  const html = drawnSheets({ kind: 'ok', cards });
-  assert.ok(html.startsWith('<section aria-label="Balance sheet" data-home-balance-sheets="true" data-balance-sheets-state="ok"><div class="ts-live"><div class="ts-post-costs">'));
-  assert.deepEqual(drawnCardsOf(html), cards.cards.map((card) => ({ key: card.key, eyebrow: card.eyebrow, title: card.title, heads: [cards.heads.first, cards.heads.second], lines: cardLinesOf(card) })));
-  assert.ok(!html.includes('Wisp studio') && !html.includes('Moss till') && !html.includes('Moss reserve'), 'nothing drawn of a book with no balance or an account 0 on both days');
+  assert.deepEqual([(cards.cards[2].bottom.first ?? assert.fail('two columns')).cents, cards.cards[2].bottom.second.cents], [1_120_000, 1_065_500], 'Net worth in integer cents');
+  // DRAWN: the same cards, rows and words — each figure named by its column for a screen reader. STATEMENTS-02 (2026-12-20): re-pointed — each card drawn alone, by the view its book’s section draws (the cards side by side in one section of their own until then).
+  const drawn = cards.cards.map((card) => drawnCard({ heads: cards.heads, card }));
+  for (const html of drawn) assert.ok(html.startsWith('<div class="ts-post-card ts-post-card--stack" data-statement-card="balance-sheet" data-card-state="ok" data-balance-sheet-card="'), html.slice(0, 160));
+  assert.deepEqual(drawn.flatMap(drawnCardsOf), cards.cards.map((card) => ({ key: card.key, title: card.title, heads: [cards.heads.first, cards.heads.second], lines: cardLinesOf(card) })));
+  const html = drawn.join('');
+  assert.ok(!html.includes('Wisp studio') && !html.includes('Moss till') && !html.includes('Moss reserve'), 'nothing drawn of an account 0 on both days; no line for a book with no balance — its own card names no book, its section’s chip does');
   // THE LEAF IS PURE, and in the books currency lane: no clock, no read, no React, no 0 for a missing figure, no currency of its own.
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'|\|\|\s*0(?![.\d])|\?\?\s*0(?![.\d])|'USD'|Intl\.|\$\$\{/, 'the leaf is pure');
 });
@@ -737,7 +754,7 @@ test('W3 THE DAYS — the first column is the books through the day before the b
   // Today the bar's last day: through today, headed Today. A span reaching months past today: through today all the same.
   assert.deepEqual(balanceSheetDaysOf({ from: MAY.from, to: TODAY }, TODAY).second, { through: TODAY, head: 'Today', dayWords: dayWords(TODAY) });
   assert.deepEqual(balanceSheetDaysOf({ from: MAY.from, to: '2032-12-31' }, TODAY).second, { through: TODAY, head: 'Today', dayWords: dayWords(TODAY) });
-  // A bar that starts tomorrow: both columns run through today — one day, asked once.
+  // A bar that starts tomorrow: one day, asked once — STATEMENTS-02 (2026-12-20): one column, today’s (both columns ran through today until then).
   assert.deepEqual(balanceSheetDaysOf({ from: '2032-05-21', to: MAY.to }, TODAY).asked, [TODAY]);
   // The checks read the cards' days and today: added when it is not one of them, never twice.
   assert.deepEqual(checkDaysOf(MAY_DAYS, TODAY), [DAY_BEFORE, TODAY]);
@@ -752,7 +769,7 @@ test('W3 THE DAYS — the first column is the books through the day before the b
   }
 });
 
-test('W3 THE DAYS, RUN — the cards of a span before today: the first column the books through the day before its first day, the second through its last day, each headed with its day; the hosts read those days — the cards the two, the checks the two and today — each through the one reader, one request', async () => {
+test('W3 THE DAYS, RUN — the cards of a span before today: the first column the books through the day before its first day, the second through its last day, each headed with its day; the one statements component reads the two and today, once, for the cards and One truth (STATEMENTS-02, 2026-12-20: re-pointed — the cards’ host the two and the checks’ host the two and today, each its own read, until then), through the one reader, one request', async () => {
   const april = balanceSheetDaysOf({ from: '2032-04-10', to: DAY_BEFORE }, TODAY);
   assert.deepEqual(april.asked, ['2032-04-09', DAY_BEFORE]);
   const answer = await ask(worldOf(signCookie(WREN.email)), april.asked);
@@ -762,6 +779,7 @@ test('W3 THE DAYS, RUN — the cards of a span before today: the first column th
   assert.deepEqual(cards.heads, { first: dayWords('2032-04-10'), second: dayWords(DAY_BEFORE) }, 'no Today: the bar ended before it');
   assert.deepEqual(cards.cards.map(cardLinesOf), [
     ['WHAT IT OWNS', `Moss checking · ${money(500_000)} · ${money(620_000)}`, `= Your equity · ${money(500_000)} · ${money(620_000)}`], // nothing owed: no WHAT IT OWES; one row: no Total
+    [`= Your equity · ${money(0)} · ${money(0)}`], // STATEMENTS-02 (2026-12-20): Wisp studio’s card, every Business book’s drawn (none until then)
     [
       'WHAT YOU OWN',
       `Reed checking · ${money(0)} · ${money(300_000)}`,
@@ -774,17 +792,14 @@ test('W3 THE DAYS, RUN — the cards of a span before today: the first column th
       `= Net worth · ${money(500_000)} · ${money(1_120_000)}`,
     ],
   ]);
-  // THE HOSTS: each reads its days through the one hook, over the one reader — no request of its own.
-  const sheetsHost = code(SHEETS_HOST);
-  const checksHost = code(CHECKS_HOST);
-  assert.equal(count(sheetsHost, 'useBalanceSheetsRead(today === null || span === null ? null : balanceSheetDaysOf(span, today).asked)'), 1);
-  assert.equal(count(checksHost, 'useBalanceSheetsRead(today === null || span === null ? null : checkDaysOf(balanceSheetDaysOf(span, today), today))'), 1);
-  assert.equal(count(sheetsHost, 'await readBalanceSheets('), 1, 'the hook reads through the reader, once');
-  for (const host of [sheetsHost, checksHost]) {
-    assert.equal(count(host, 'homeDatesOf(homeDatePairOf(search), today)'), 1, 'the bar’s one pair, by the one rule');
-    assert.equal(count(host, 'setToday(localToday());'), 1, 'today the browser’s, read on mount');
-    assert.doesNotMatch(host, /\bfetch\(|localStorage|sessionStorage|document\.cookie|router\.|history\.|new Date\b|Date\.now/, 'no request, storage, address or clock of its own');
-  }
+  // THE HOST: the one statements component reads the days through the one hook, once, over the one reader — no request of its own. STATEMENTS-02 (2026-12-20): re-pointed — the balance sheets’ and the checks’ hosts each read through the hook until then; they are views now, reading nothing.
+  const host = code(STATEMENTS_HOST);
+  assert.equal(count(host, 'useBalanceSheetsRead(today === null || days === null ? null : checkDaysOf(days, today))'), 1);
+  assert.equal(count(host, 'await readBalanceSheets('), 1, 'the hook reads through the reader, once');
+  assert.equal(count(host, 'homeDatesOf(homeDatePairOf(search), today)'), 1, 'the bar’s one pair, by the one rule');
+  assert.equal(count(host, 'setToday(localToday());'), 1, 'today the browser’s, read on mount');
+  assert.doesNotMatch(host, /\bfetch\(|localStorage|sessionStorage|document\.cookie|router\.|history\.|new Date\b|Date\.now/, 'no request, storage, address or clock of its own');
+  for (const view of [code(SHEETS_HOST), code(CHECKS_HOST)]) assert.doesNotMatch(view, /useBalanceSheetsRead|readBalanceSheets|useEffect|useState|useSearchParams|\bfetch\(/, 'the views read nothing');
   assert.equal(count(code(READER), 'readJson('), 1);
   assert.doesNotMatch(code(READER), /\bfetch\(/);
   // THE ONE REQUEST each: the days asked, in order, each as ?day=.
@@ -823,11 +838,9 @@ test('W4 ONE TRUTH, RUN — on today’s sheets: each tied chart row, books agai
   assert.deepEqual(truthOf(read.value), lines);
   // The tie answers the chart row's own name; the bank account's name is said only where the row is not compared.
   assert.ok(!truthOf(read.value).some((l) => l.includes('Workshop checking') || l.includes('House checking') || l.includes('Savings A')));
-  // DRAWN: the title, then each line — ✓ in the house's green, ! in its red.
+  // DRAWN: the title, then each line — ✓ in the house's green, ! in its red. STATEMENTS-02 (2026-12-20): re-pointed — the lines drawn by the pure view the one statements component draws, after its four ties (the checks’ own state of their own read until then).
   assert.deepEqual([HOLDS_MARK, FAILS_MARK], ['✓', '!']);
-  const state = checksStateOf(homeDatesOf({ from: MAY.from, to: MAY.to }, TODAY), TODAY, read);
-  assert.equal(state.kind, 'ok');
-  const html = drawnChecks(state);
+  const html = drawnChecks({ kind: 'ok', value: oneTruthOf(read.value, MAY_DAYS, TODAY) });
   assert.ok(html.startsWith('<section aria-label="One truth — the page checks itself" data-home-checks="true" data-checks-state="ok"><h2 class="ts-post-section__title">One truth — the page checks itself</h2>'));
   assert.deepEqual(checkLinesOf(html), lines.map((l) => (l.startsWith('✓') ? `holds text-brand-green ${l}` : `fails text-brand-red ${l}`)));
 });
@@ -873,8 +886,8 @@ test('W4 ONE TRUTH — the rulings: a tied row no line holds is books $0.00, its
   assert.deepEqual(once([bankOf('Pound bank', 4_000, toJar, 'GBP')]), ['! Pound bank: bank balance not in USD', BALANCED]);
   for (const none of [null, '', '   ']) assert.deepEqual(once([bankOf('Blank bank', 5_000, toJar, none)]), ['! Blank bank: bank balance\'s currency not stated', BALANCED], JSON.stringify(none));
   assert.deepEqual(once([bankOf('Loose usd', 5_000, toJar, ' usd')]), [`✓ Pine jar: books = bank · ${money(5_000)}`, BALANCED]);
-  // A tie to a row no balance sheet holds is refused by name — never drawn as 0.
-  assert.throws(() => once([bankOf('Sales bank', 100, tieTo(PINE, { code: '4100', name: 'Pine sales' }, 'revenue'))]), (error: unknown) => error instanceof BalanceSheetCardError && error.code === 'not-on-sheet' && error.message === 'BALANCE SHEETS: "Sales bank" is tied to 4100 Pine sales, a "revenue" account — a balance sheet holds asset, liability and equity accounts');
+  // A tie to a row no balance sheet holds is said by name, and not compared — never drawn as 0. STATEMENTS-02 (2026-12-20): re-pointed — a line of One truth, never a thrown error (refused by name, thrown, until then — WORTH-01’s found item 10).
+  assert.deepEqual(once([bankOf('Sales bank', 100, tieTo(PINE, { code: '4100', name: 'Pine sales' }, 'revenue'))]), ['! Sales bank: tied to 4100 Pine sales, not a balance sheet account', BALANCED]);
 });
 
 test('W4 ONE TRUTH — today’s sheet, never the first column’s: the bank is met with today’s books and an account below zero today is named — an asset or a liability, each on its own side — while one below zero on the first day alone is not; each book out on a column named by its difference and that column’s day', () => {
@@ -899,7 +912,7 @@ test('W4 ONE TRUTH — today’s sheet, never the first column’s: the bank is 
   assert.deepEqual(truthOf(readOf([pine([jarNow])], [pine([jarNow], [], 1)], [])), [`! Pine household: out by ${money(1)} on ${dayWords(TODAY)}`], 'a cent is out');
 });
 
-test('W4 ONE TRUTH, IN WORDS — dates the rule refuses read nothing and are said in its words; until the read answers, each section is reading; a failed read — signed out, refused by the route, a fault, an answer that is not whole, offline — and an answer the leaf refuses are said in words, never a figure, never a zero', async () => {
+test('W4 ONE TRUTH, IN WORDS — dates the rule refuses read nothing and draw nothing, the bar says them; until the read answers, the page is reading, once; a failed read — signed out, refused by the route, a fault, an answer that is not whole, offline — is said in words, once; an answer the leaf refuses is said in words in the cards it stops — never a figure, never a zero (STATEMENTS-02, 2026-12-20: re-pointed — the one statements component’s state; the balance sheets and the checks each said these, in their own state, until then)', async () => {
   const realFetch = globalThis.fetch;
   let answer: () => Response = () => assert.fail('no answer set');
   globalThis.fetch = (async () => answer()) as unknown as typeof fetch;
@@ -923,34 +936,43 @@ test('W4 ONE TRUTH, IN WORDS — dates the rule refuses read nothing and are sai
       answer = give;
       const read = await readBalanceSheets(days);
       assert.deepEqual(read, { ok: false, words: statementFailedWords(words) }, words);
-      for (const html of [drawnSheets(balanceSheetsStateOf(dates, TODAY, read)), drawnChecks(checksStateOf(dates, TODAY, read))]) {
-        assert.ok(html.includes(`>${statementFailedWords(words)}</div>`), `${words}: said`);
-        assert.ok(!html.replace(statementFailedWords(words), '').includes('$'), `${words}: no figure`);
-        assert.ok(!html.includes('data-check=') && !html.includes('data-balance-sheet-card='), `${words}: no line, no card`);
-      }
+      // STATEMENTS-02 (2026-12-20): re-pointed — said once, by the one statements component: its sections are the books this read names (the balance sheets and the checks each said it until then).
+      const html = drawnStatements(homeStatementsStateOf({ dates, today: TODAY, time: null, span: null, sheets: read }));
+      assert.equal(count(html, statementFailedWords(words)), 1, `${words}: said once`);
+      assert.ok(html.includes(`>${statementFailedWords(words)}</div>`), `${words}: said`);
+      assert.ok(!html.replace(statementFailedWords(words), '').includes('$'), `${words}: no figure`);
+      assert.ok(!html.includes('data-check=') && !html.includes('data-balance-sheet-card='), `${words}: no line, no card`);
     }
     globalThis.fetch = (async () => { throw new Error('made-up: offline'); }) as unknown as typeof fetch;
     assert.deepEqual(await readBalanceSheets(days), { ok: false, words: statementFailedWords('the request did not reach the server: made-up: offline') });
   } finally {
     globalThis.fetch = realFetch;
   }
-  // REFUSED DATES: nothing is read, and the rule's own words are said — even with an answer in hand.
+  // REFUSED DATES: nothing is read and nothing drawn — even with an answer in hand; the rule's own words are the bar's to say, once (HomeDatesBar.tsx). STATEMENTS-02 (2026-12-20): re-pointed — the balance sheets and the checks each said them too until then.
   const good: Read<BalanceSheetRead> = { ok: true, value: readOf([], [], []) };
   for (const [pair, words] of [[{ from: MAY.to, to: MAY.from }, FROM_AFTER_TO_WORDS], [{ from: 'soon', to: MAY.to }, notADayWords('from')]] as const) {
     const refused = homeDatesOf(pair, TODAY);
-    assert.deepEqual(balanceSheetsStateOf(refused, TODAY, good), { kind: 'refused', words: [words] });
-    assert.deepEqual(checksStateOf(refused, TODAY, good), { kind: 'refused', words: [words] });
-    for (const html of [drawnSheets({ kind: 'refused', words: [words] }), drawnChecks({ kind: 'refused', words: [words] })]) assert.ok(html.includes(`>${words}</div>`) && !html.includes('$'), words);
+    assert.deepEqual(refused.refusals, [words], words);
+    assert.deepEqual(homeStatementsStateOf({ dates: refused, today: TODAY, time: null, span: null, sheets: good }), { kind: 'refused' });
+    assert.equal(drawnStatements({ kind: 'refused' }), '', words);
   }
-  // READING: until the read answers.
-  assert.deepEqual([balanceSheetsStateOf(dates, TODAY, null), checksStateOf(dates, TODAY, null)], [{ kind: 'reading' }, { kind: 'reading' }]);
-  assert.ok(drawnSheets({ kind: 'reading' }).includes(`data-balance-sheets-reading="true">${LEDGER_LOADING_WORDS}</div>`));
-  assert.ok(drawnChecks({ kind: 'reading' }).includes(`data-checks-reading="true">${LEDGER_LOADING_WORDS}</div>`));
-  // THE LEAF REFUSES: an answer without a day the sections need, or with a tie the sheets cannot hold — said in its words.
+  // READING: until the read answers — once, for the page (STATEMENTS-02, 2026-12-20: re-pointed — each section until then).
+  assert.deepEqual(homeStatementsStateOf({ dates, today: TODAY, time: null, span: null, sheets: null }), { kind: 'reading' });
+  const reading = drawnStatements({ kind: 'reading' });
+  assert.ok(reading.includes(`data-home-statements-reading="true">${LEDGER_LOADING_WORDS}</div>`));
+  assert.equal(count(reading, LEDGER_LOADING_WORDS), 1, 'once');
+  // THE LEAF REFUSES: an answer without a day the cards need — said in its words in the balance sheet card it stops and in One truth, never a thrown render. STATEMENTS-02 (2026-12-20): re-pointed — the one component’s state (the balance sheets’ and the checks’ own, until then); dates wholly ahead of today hold no books day, so One truth is these lines alone, no tie.
   const noToday: Read<BalanceSheetRead> = { ok: true, value: { days: [{ day: DAY_BEFORE, books: [] }], bank: [] } };
   const missing = statementFailedWords(`BALANCE SHEETS: the read holds no balance sheet through ${TODAY}`);
-  assert.deepEqual(balanceSheetsStateOf(dates, TODAY, noToday), { kind: 'failed', words: [missing] });
-  assert.deepEqual(checksStateOf(dates, TODAY, noToday), { kind: 'failed', words: [missing] });
+  const ahead = homeDatesOf({ from: '2032-05-21', to: MAY.to }, TODAY);
+  const time: Read<CompareRead> = { ok: true, value: { from: '2032-05-21', to: MAY.to, sheet: [] } };
+  const stopped = homeStatementsStateOf({ dates: ahead, today: TODAY, time, span: null, sheets: noToday });
+  assert.ok(stopped.kind === 'ok', 'the books are known: the sections are drawn');
+  assert.deepEqual(stopped.sections.map((section) => [section.key, section.balanceSheet]), [['personal', { kind: 'failed', words: [missing] }]]);
+  assert.deepEqual(stopped.truth, { kind: 'failed', words: [missing] });
+  const stoppedHtml = drawnStatements(stopped);
+  assert.equal(count(stoppedHtml, missing), 2, 'in the card it stops and in One truth');
+  assert.ok(!stoppedHtml.includes('data-check=') && !stoppedHtml.includes('data-balance-sheet-card='), 'no line, no card');
 });
 
 // ── W5 · THE PAGE ────────────────────────────────────────────────────────────
@@ -1010,33 +1032,34 @@ function reachabilityOver(familyReads: typeof FAMILY_READS): { violations: strin
   return { violations, said, doors: built.doors };
 }
 
-test('W5 THE PAGE — /home mounts the dates bar, the compare cards, the statement card, the balance sheets, then the checks: each once, each in its own Suspense boundary, the only components in its main, in that order, each new mount with a dated note; the home month law’s own lines pass it and refuse the checks above the sheets, the sheets missing and the checks twice', () => {
+test('W5 THE PAGE — /home mounts the dates bar, then the statements (STATEMENTS-02, 2026-12-20: re-pointed — the dates bar, the compare cards, the statement card, the balance sheets, then the checks until then): each once, each in its own Suspense boundary, the only components in its main, in that order, the mount with a dated note; the balance sheets and the checks neither imported nor mounted — views the statements draw; the home month law’s own lines pass it and refuse the statements above the bar, the statements missing and the statements twice', () => {
   const page = code(ANSWERS_CLIENT);
-  assert.equal(count(page, "import HomeBalanceSheets from '@/components/home/HomeBalanceSheets';"), 1);
-  assert.equal(count(page, "import HomeChecks from '@/components/home/HomeChecks';"), 1);
-  assert.equal(count(page, '<HomeBalanceSheets />'), 1);
-  assert.equal(count(page, '<HomeChecks />'), 1);
-  assert.match(page, /<div className="mb-6 sm:mb-8" data-home-balance-sheets-mount>\s*<Suspense>\s*<HomeBalanceSheets \/>\s*<\/Suspense>\s*<\/div>/, 'the balance sheets in their own boundary');
-  assert.match(page, /<div className="mb-6 sm:mb-8" data-home-checks-mount>\s*<Suspense>\s*<HomeChecks \/>\s*<\/Suspense>\s*<\/div>/, 'the checks in their own boundary');
+  assert.equal(count(page, "import HomeBalanceSheets from '@/components/home/HomeBalanceSheets';"), 0);
+  assert.equal(count(page, "import HomeChecks from '@/components/home/HomeChecks';"), 0);
+  assert.equal(count(page, '<HomeBalanceSheets />'), 0);
+  assert.equal(count(page, '<HomeChecks />'), 0);
+  assert.equal(count(page, "import HomeStatements from '@/components/home/HomeStatements';"), 1);
+  assert.equal(count(page, '<HomeStatements />'), 1);
+  assert.match(page, /<div className="mb-6 sm:mb-8" data-home-statements-mount>\s*<Suspense>\s*<HomeStatements \/>\s*<\/Suspense>\s*<\/div>/, 'the statements in their own boundary');
   const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard', 'Suspense', 'HomeBalanceSheets', 'Suspense', 'HomeChecks']);
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements']);
   const notes = comments(ANSWERS_CLIENT);
-  assert.ok(notes.includes('WORTH-01 (Alex, 2026-12-20): THE BALANCE SHEETS — the LLC\'s (one card per Business book)'), 'the balance sheets’ mount is dated');
-  assert.ok(notes.includes('WORTH-01 (Alex, 2026-12-20): ONE TRUTH, the page\'s checks of itself'), 'the checks’ mount is dated');
-  // THE LAW, in place: its clause names the five, dated; its own lines pass the page and refuse it changed.
-  assert.ok(comments(LAW).includes('1. THE MOUNT on /home: /home mounts the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks — WORTH-01 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard /> then <HomeBalanceSheets /> then <HomeChecks />, each once, each in its Suspense boundary, the only components in the page\'s <main>, in that order'));
+  assert.ok(notes.includes('STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK\'S THREE STATEMENTS, AND ONE TRUTH'), 'the statements’ mount is dated');
+  assert.ok(notes.includes('checks (WORTH-01, Alex, 2026-12-20) — pure views now, drawn by the one component.'), 'the balance sheets’ and the checks’ mounts, said where they stood');
+  // THE LAW, in place: its clause names the two, dated; its own lines pass the page and refuse it changed.
+  assert.ok(comments(LAW).includes('1. THE MOUNT on /home: /home mounts the dates bar, then the statements — STATEMENTS-02 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeStatements />, each once, each in its Suspense boundary, the only components in the page\'s <main>, in that order (WORTH-01, Alex, 2026-12-20: <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard /> then <HomeBalanceSheets /> then <HomeChecks /> until then'));
   assert.deepEqual(mountLawOver(page), [], 'the page as it stands');
-  const sheets = '<Suspense>\n            <HomeBalanceSheets />\n          </Suspense>';
-  const checks = '<Suspense>\n            <HomeChecks />\n          </Suspense>';
-  assert.equal(count(page, sheets), 1);
-  assert.equal(count(page, checks), 1);
-  const swapped = page.replace(sheets, '@@').replace(checks, sheets).replace('@@', checks);
-  const missing = page.replace(sheets, '');
-  const twice = page.replace('</main>', `${checks}</main>`);
-  for (const [changed, tags] of [[swapped, 'HomeDatesBar HomeCompareCards HomeStatementCard HomeChecks HomeBalanceSheets'], [missing, 'HomeDatesBar HomeCompareCards HomeStatementCard HomeChecks'], [twice, 'HomeDatesBar HomeCompareCards HomeStatementCard HomeBalanceSheets HomeChecks HomeChecks']] as const) {
+  const bar = '<Suspense>\n            <HomeDatesBar />\n          </Suspense>';
+  const statementsMount = '<Suspense>\n            <HomeStatements />\n          </Suspense>';
+  assert.equal(count(page, bar), 1);
+  assert.equal(count(page, statementsMount), 1);
+  const swapped = page.replace(bar, '@@').replace(statementsMount, bar).replace('@@', statementsMount);
+  const missing = page.replace(statementsMount, '');
+  const twice = page.replace('</main>', `${statementsMount}</main>`);
+  for (const [changed, tags] of [[swapped, 'HomeStatements HomeDatesBar'], [missing, 'HomeDatesBar'], [twice, 'HomeDatesBar HomeStatements HomeStatements']] as const) {
     const said = mountLawOver(changed);
     assert.equal(said.length, 1, tags);
-    assert.ok(said[0].startsWith(`${ANSWERS_CLIENT} mounts [${tags}] in its main — WORTH-01 (Alex, 2026-12-20): /home mounts the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks, each once, nothing beside them`), said[0]);
+    assert.ok(said[0].startsWith(`${ANSWERS_CLIENT} mounts [${tags}] in its main — STATEMENTS-02 (Alex, 2026-12-20): /home mounts the dates bar, then the statements, each once, nothing beside them`), said[0]);
   }
 });
 

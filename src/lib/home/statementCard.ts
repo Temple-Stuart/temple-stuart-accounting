@@ -1,5 +1,9 @@
 /**
  * statementCard — THE BUSINESS BOOK'S PROFIT AND LOSS ON /home, OVER THE ONE DATES BAR, PURE (STATEMENTS-01, Alex, 2026-12-20).
+ * STATEMENTS-02 (Alex, 2026-12-20): no page draws this card now — /home draws each book's three statements (homeStatements.ts:
+ * the LLC's profit and loss by revenue stream, from the book's own accounts, with Actual $0.00 where the books hold nothing).
+ * This file keeps its card (statementCardOf, unmounted) and lends the statements its words and its sums — knownSum,
+ * strictLess and strictSum, exported; its intro left with the page's prose.
  *
  * One card, under the compare cards, in the place of the Business month card (MONTHCARDS-01 — the Budget report's year
  * answer for the month of the day card's day, until then): the Business book's profit and loss over the span the one Dates
@@ -86,7 +90,7 @@ const STATEMENT_LETTER = 'B';
 /** The section's eyebrow: the book's word. */
 export const STATEMENT_EYEBROW: string = BOOK_WORDS[STATEMENT_BOOK];
 export const STATEMENT_TITLE = 'Profit and loss.';
-export const STATEMENT_INTRO = 'Budget is your Time tab. Actual is your books. Draws are not costs.';
+// STATEMENTS-02 (2026-12-20): STATEMENT_INTRO ('Budget is your Time tab. Actual is your books. Draws are not costs.') stood on this line — no intro anywhere on /home now
 /** The third column's head — + is better, on every row. */
 export const VERSUS_BUDGET_WORDS = 'vs Budget';
 /** The card's three heads, in their order: the trip page's two (wasHereWords.ts LIVE_COST_HEADS), then vs Budget. */
@@ -160,14 +164,14 @@ export interface StatementCard {
 
 /** A figure in words: functionalMoneyWords, or BLANK for null — never 0 (monthCards.ts's way). */
 const amountOf = (cents: number | null): MonthCardAmount => ({ cents, text: cents === null ? BLANK : functionalMoneyWords(cents) });
-/** The sum of the figures that are known; null when none is (BLANK IS NOT ZERO) — monthCards.ts knownSum's rule. */
-function knownSum(figures: readonly (number | null)[]): number | null {
+/** The sum of the figures that are known; null when none is (BLANK IS NOT ZERO) — monthCards.ts knownSum's rule. STATEMENTS-02 (2026-12-20): exported — the statements sum by it. */
+export function knownSum(figures: readonly (number | null)[]): number | null {
   const known = figures.filter((f): f is number => f !== null);
   return known.length === 0 ? null : known.reduce((sum, f) => sum + f);
 }
-/** a − b, and a + b, only when both are known (report.ts NET IS STRICT); null otherwise — no side imputed as 0. */
-const strictLess = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a - b);
-const strictSum = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a + b);
+/** a − b, and a + b, only when both are known (report.ts NET IS STRICT); null otherwise — no side imputed as 0. STATEMENTS-02 (2026-12-20): exported — the statements' bottom lines are strict by them. */
+export const strictLess = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a - b);
+export const strictSum = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a + b);
 const rowOf = (name: string, budget: number | null, actual: number | null, versus: number | null): StatementCardRow => ({ name, budget: amountOf(budget), actual: amountOf(actual), versus: amountOf(versus) });
 
 /** A saved code read by the rule every chart code is read by, for a Business book — the four digits, or refused by name. */

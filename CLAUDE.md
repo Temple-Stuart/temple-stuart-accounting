@@ -69,7 +69,7 @@ prose. **Reuse over rebuild** — search for what exists before writing anything
   and reasoned. **The allowlist may only shrink** — the build throws if it grows.
 
 ## The steps law (the shell)
-- **The app lands on `/answers` (HOME)** — `/home` holds PERSONAL (Homebase next to Travel — both cards read the one Dates bar at the top of Home — each with its income from the books, its costs from the Time sheet, then the net), then BUSINESS (the profit and loss of the Business book over the same dates, budget against the books); the four answers and THE SHEET are no longer on it. THE SHEET is every job with its
+- **The app lands on `/answers` (HOME)** — `/home` holds each book's three statements under the one Dates bar (STATEMENTS-02, 2026-12-20): for each Business book its P&L by revenue stream, its cash flow and its balance sheet; then yours — your P&L (the LLC's draws, Trading, the two Life sections), your cash flow and your balance sheet; then One truth, the page's checks of itself — every books figure from the book's own accounts. Homebase vs Travel and a Net worth read are no longer on it (your P&L's two Life sections and your balance sheet hold them), nor the four answers and THE SHEET. THE SHEET is every job with its
   true status and the door to its step. **A collapsible rail** (`src/components/shell/Rail.tsx`)
   walks the sheet in **FLOW ORDER** — what you own, the proof, what you owe, money in, money out,
   the work — `src/lib/steps.ts`.

@@ -16,8 +16,8 @@
  *   across a family and belong to no single tool. They render for EVERY signed-in
  *   viewer, after Manage subscription and never inside the owner part: this menu
  *   is their door (the reachability law counts each as a utilities menu door). The
- *   rail drew them under each family until COMPARE-01; they stay here until they
- *   move onto /home.
+ *   rail drew them under each family until COMPARE-01. STATEMENTS-02 (2026-12-20): none is left — Income went with INCOME-01, Net worth
+ *   with WORTH-01 (its figure your balance sheet on /home, which holds each book's three statements); the part draws what the map holds.
  *
  *   OWNER UTILITIES — src/lib/shellMenu.ts, admin only, as before.
  *
