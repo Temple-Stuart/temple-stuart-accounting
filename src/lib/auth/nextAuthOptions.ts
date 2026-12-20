@@ -27,11 +27,17 @@ import { VOUCH_REFUSED, githubVouchOf, googleVouchOf, type VouchedEmail } from '
  * /user/emails, read with the sign-in's own token) holds it, verified. Anything
  * else is refused: a warn line names why (never the address), signIn returns
  * false, and no row is made or changed and no cookie is set.
+ *
+ * AUTH-02 — next-auth clears only its own cookies on sign-out; the signed
+ * userEmail cookie goes with them. events.signOut calls clearSessionCookie,
+ * which the route hands in beside setSessionCookie; it has no default.
  */
 export interface AuthOptionDeps {
   prisma: PrismaClient;
   /** Sets the HMAC-signed userEmail cookie the API routes read — the route hands in next/headers' cookies(). */
   setSessionCookie: (value: string) => Promise<void>;
+  /** AUTH-02: deletes the signed userEmail cookie on sign-out — the route hands in a delete from next/headers' cookies(). Required: no default. */
+  clearSessionCookie: () => Promise<void>;
   newId?: () => string;
   /** AUTH-01: the GitHub account's own address list, read with the sign-in's token — readGithubEmails unless handed in. */
   githubEmails?: (accessToken: string) => Promise<unknown>;
@@ -54,7 +60,7 @@ async function readGithubEmails(accessToken: string): Promise<unknown> {
   return res.json();
 }
 
-export function buildAuthOptions({ prisma, setSessionCookie, newId = generateId, githubEmails = readGithubEmails }: AuthOptionDeps): NextAuthOptions {
+export function buildAuthOptions({ prisma, setSessionCookie, clearSessionCookie, newId = generateId, githubEmails = readGithubEmails }: AuthOptionDeps): NextAuthOptions {
   return {
     adapter: PrismaAdapter(prisma),
     providers: [
@@ -109,6 +115,12 @@ export function buildAuthOptions({ prisma, setSessionCookie, newId = generateId,
         // Set the userEmail cookie for API routes
         await setSessionCookie(signCookie(normalizedEmail));
         return true;
+      },
+    },
+    events: {
+      // AUTH-02: next-auth clears only its own cookies on sign-out; the signed userEmail cookie goes with them.
+      async signOut() {
+        await clearSessionCookie();
       },
     },
     pages: {

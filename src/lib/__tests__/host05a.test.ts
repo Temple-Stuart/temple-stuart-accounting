@@ -611,14 +611,14 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
   scripts: [64, 'bc95938b089bf66092d5324043b1d91de305e60b96c3bacd92014f4ab3c13fc9'], // HOST-05b (2026-12-19): the front door law re-said by ruling (:11243, in place) — '8f7ab6875168cafaa9209a07ec2e65018db51bab1ef4243d785458161c01d407', main's, until then
   prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/app': [394, 'a79f4f8b6ccd8c889088f7024cf48490f481e0f78a9f90c5b3df5141852a4740'], // HOST-05b (2026-12-19): and the guests' route — [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'], main's, until then
+  'src/app': [394, 'b696e24e80a2d8e5104c0864ff3fc7cfebed80fb34d18800daaacb803fd5b598'], // HOST-05b (2026-12-19): and the guests' route — [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'], main's, until then · AUTH-02 (2026-12-20): and the nextauth route as AUTH-02 changes it, every other file main's — [394, 'a79f4f8b6ccd8c889088f7024cf48490f481e0f78a9f90c5b3df5141852a4740'] until then
   'src/components': [332, 'e71576c98ab29dc9f61bfc7562a0751230a59673dd37d917af5dac96ae294912'],
 };
 const MAIN_ROUTES: readonly [number, string] = [295, 'b772cf83380a86cebc14c0b1bb4b63646aaf83b9b9f2db1b8b94b4e1f4ca6b4b']; // HOST-05b (2026-12-19): the guests' route, the one route added — [294, '1d145fa5d9a4d26211c246591764cda3cd0446b6ccafc16b81775f87b8051c18'], main's, until then
 const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
 const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 
-test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route), the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
+test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it), the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 12);
   for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {

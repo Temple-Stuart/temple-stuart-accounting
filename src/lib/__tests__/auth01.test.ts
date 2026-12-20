@@ -172,7 +172,7 @@ async function signInWith(attempt: Attempt, existing: Row | null, list: () => Pr
   });
   const deps: AuthOptionDeps = {
     prisma: prisma as unknown as PrismaClient,
-    setSessionCookie: async (value) => { record('cookie', value); seen.cookies.push(value); },
+    setSessionCookie: async (value) => { record('cookie', value); seen.cookies.push(value); }, clearSessionCookie: async () => { throw new Error('a sign-in must not clear the cookie'); }, // AUTH-02 (2026-12-20): the clear, now required — nothing here signs out, so it throws if called; none until then
     newId: () => MADE_ID,
     ...(reader === 'fake' ? { githubEmails: async (token: string) => { record('githubEmails', token); seen.asked.push(token); return list(); } } : {}),
   };
@@ -294,7 +294,7 @@ test('T4 THE CALL, BY CONTENT: the default reader asks api.github.com/user/email
   assert.ok(reader.includes("Accept: 'application/vnd.github+json',"), 'GitHub’s own media type');
   assert.match(reader, /'User-Agent': '[^']+',/, 'a User-Agent');
   assert.ok(reader.includes('if (!res.ok) return null;'), 'a non-OK answer hands null');
-  assert.ok(src.includes('export function buildAuthOptions({ prisma, setSessionCookie, newId = generateId, githubEmails = readGithubEmails }: AuthOptionDeps): NextAuthOptions {'), 'read by default, as newId is');
+  assert.ok(src.includes('export function buildAuthOptions({ prisma, setSessionCookie, clearSessionCookie, newId = generateId, githubEmails = readGithubEmails }: AuthOptionDeps): NextAuthOptions {'), 'read by default, as newId is'); // AUTH-02 (2026-12-20): the signature names clearSessionCookie too, required beside setSessionCookie — '{ prisma, setSessionCookie, newId = generateId, githubEmails = readGithubEmails }' until then
   assert.equal(count(src, 'readGithubEmails'), 2, 'named where it is made and where it is the default — never called by name');
   // the callback: the vouch first; the reader reached past the GitHub and token checks alone
   const signIn = blockAt(src, 'async signIn(');
@@ -358,7 +358,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'prisma/schema.prisma': '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835',
 };
 /** Every route under src/app/api/auth — the nextauth route, login, logout, me, signup, verify and its resend: how many, and one hash. */
-const MAIN_AUTH_ROUTES: readonly [number, string] = [7, '1162661b10f179ab326e2431502673a3fd301321f7d212fa9c721b0b6c044668'];
+const MAIN_AUTH_ROUTES: readonly [number, string] = [7, '2b4c68bf7efeef484b448ea86961d60258edc3c12f3522f45dc4545d2937bddf']; // AUTH-02 (2026-12-20): the nextauth route as AUTH-02 changes it, every other file main's — [7, '1162661b10f179ab326e2431502673a3fd301321f7d212fa9c721b0b6c044668'] until then
 /** src/lib/auth as main lists it. */
 const MAIN_LIB_AUTH = ['src/lib/auth/nextAuthOptions.ts', 'src/lib/auth/prismaVerifyDb.ts', 'src/lib/auth/registration.ts', 'src/lib/auth/verification.ts', 'src/lib/auth/welcomeEmail.ts'];
 /** nextAuthOptions.ts as main held it — the one file this step changes. */
@@ -370,11 +370,11 @@ const MAIN_TESTS: readonly [number, string] = [366, 'ebabd840fd4acffacd3a883d92b
 const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
 const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 
-test('T5 NOTHING ELSE MOVED: the nextauth route and every route beside it — login, verify and the rest — src/middleware.ts, cookie-auth.ts, verification.ts, prismaVerifyDb.ts and every other file under src/lib/auth, byte for byte main’s; nextAuthOptions.ts the one file changed; providerEmail.ts the only file added under src, the tests apart, and this file the only test added; no migration, the schema as it stood', () => {
+test('T5 NOTHING ELSE MOVED: the nextauth route (AUTH-02, 2026-12-20: as AUTH-02 changes it) and every route beside it — login, verify and the rest — src/middleware.ts, cookie-auth.ts, verification.ts, prismaVerifyDb.ts and every other file under src/lib/auth, byte for byte main’s; nextAuthOptions.ts the one file changed; providerEmail.ts the only file added under src, the tests apart, and this file the only test added (AUTH-02, 2026-12-20: with auth02.test.ts, AUTH-02’s); no migration, the schema as it stood', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
   const routes = everyFileUnder('src/app/api/auth');
   assert.ok(routes.includes('src/app/api/auth/[...nextauth]/route.ts') && routes.includes('src/app/api/auth/login/route.ts') && routes.includes('src/app/api/auth/verify/route.ts'), 'the nextauth, login and verify routes are read');
-  assert.deepEqual([routes.length, folderHash(routes)], [...MAIN_AUTH_ROUTES], 'every route under src/app/api/auth: main’s, byte for byte');
+  assert.deepEqual([routes.length, folderHash(routes)], [...MAIN_AUTH_ROUTES], 'every route under src/app/api/auth: main’s, byte for byte (AUTH-02, 2026-12-20: but the nextauth route, as AUTH-02 changes it)');
   assert.deepEqual(everyFileUnder('src/lib/auth'), [...MAIN_LIB_AUTH, PROVIDER_EMAIL].sort(), 'src/lib/auth: main’s five files and providerEmail.ts');
   assert.notEqual(sha256(whole(OPTIONS)), MAIN_OPTIONS, 'nextAuthOptions.ts is the one changed');
   const src = everyFileUnder('src').filter((file) => !file.startsWith(`${TESTS}/`));
@@ -382,9 +382,9 @@ test('T5 NOTHING ELSE MOVED: the nextauth route and every route beside it — lo
   const paths = src.filter((file) => file !== PROVIDER_EMAIL);
   assert.deepEqual([paths.length, sha256(paths.join('\n'))], [...MAIN_SRC_PATHS], 'besides providerEmail.ts, every path under src (the tests apart) is main’s — none added, none gone');
   const tests = readdirSync(resolve(process.cwd(), TESTS)).sort();
-  assert.ok(tests.includes('auth01.test.ts'));
-  const others = tests.filter((name) => name !== 'auth01.test.ts');
-  assert.deepEqual([others.length, sha256(others.join('\n'))], [...MAIN_TESTS], 'the tests’ folder: main’s names and this file');
+  assert.ok(tests.includes('auth01.test.ts') && tests.includes('auth02.test.ts'), 'this file, and auth02.test.ts — AUTH-02’s (AUTH-02, 2026-12-20; this file alone until then)');
+  const others = tests.filter((name) => name !== 'auth01.test.ts' && name !== 'auth02.test.ts'); // AUTH-02 (2026-12-20): auth02.test.ts, added by AUTH-02, set apart beside this file — this file alone until then
+  assert.deepEqual([others.length, sha256(others.join('\n'))], [...MAIN_TESTS], 'the tests’ folder: main’s names, this file and auth02.test.ts — no other test added (AUTH-02, 2026-12-20: auth02.test.ts added by AUTH-02; main’s names and this file until then)');
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
   assert.equal(sha256(migrations.join('\n')), MAIN_MIGRATIONS, 'the migrations’ folder is main’s — no migration');
   assert.equal(migrations.filter((name) => /^\d/.test(name)).at(-1), LATEST_MIGRATION);

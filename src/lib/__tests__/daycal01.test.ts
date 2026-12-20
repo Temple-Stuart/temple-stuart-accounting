@@ -558,7 +558,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 /** Three folders this step does not touch, each as its files' count and one hash of them all (folderHash). */
 const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
   prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/app/api': [295, 'fd03a5cde0804e3f4bc379e618227d0feb95d8be53e09c625447b746b6f88047'], // HOST-05b (2026-12-19): the guests' route — [294, '8382a18a4e4745afaeac38394cf2646a3f56dc630ee75418090ea8ab1422a676'], main's, until then
+  'src/app/api': [295, '9564244982b2041b2e2c617c810f6a5ddd72f33f2b6cf90fe540a926c7666e3e'], // HOST-05b (2026-12-19): the guests' route — [294, '8382a18a4e4745afaeac38394cf2646a3f56dc630ee75418090ea8ab1422a676'], main's, until then · AUTH-02 (2026-12-20): and the nextauth route as AUTH-02 changes it, every other file main's — [295, 'fd03a5cde0804e3f4bc379e618227d0feb95d8be53e09c625447b746b6f88047'] until then
   'src/components/workbench': [98, '913846e6fb5414d542a18beb52056c8faac3370077fd5259cadfca5bfa9e9f9f'],
 };
 /** The migrations' folder as main lists it, and its latest dated one. */
@@ -728,7 +728,7 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
 
 // ── T7 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words, the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api); no migration', () => {
+test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words, the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api) (AUTH-02, 2026-12-20: and the nextauth route under src/app/api, as AUTH-02 changes it); no migration', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 22);
