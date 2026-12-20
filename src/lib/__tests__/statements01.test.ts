@@ -606,7 +606,7 @@ test('S4 THE PAGE — AnswersClient mounts the statement card once, third in its
   assert.equal(count(answers, '<HomeStatementCard />'), 1, 'mounted once');
   assert.match(answers, /<div className="mb-6 sm:mb-8" data-home-statement-card-mount>\s*<Suspense>\s*<HomeStatementCard \/>\s*<\/Suspense>\s*<\/div>/, 'in its own boundary');
   const main = answers.slice(answers.indexOf('<main'), answers.indexOf('</main>'));
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard'], 'third, each in its own boundary');
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard', 'Suspense', 'HomeBalanceSheets', 'Suspense', 'HomeChecks'], 'third, each in its own boundary — the balance sheets and the checks after it'); // WORTH-01 (2026-12-20): re-pointed — the statement card last until then
   assert.doesNotMatch(answers, /HomeMonthCards/, 'the month cards: neither imported nor mounted');
   assert.ok(comments(ANSWERS).includes('STATEMENTS-01 (Alex, 2026-12-20): BUSINESS — the Business book\'s profit and loss over the one Dates bar\'s'), 'the mount is dated');
   // The month cards' file: no default component, no read — what it draws, it is handed.
@@ -624,8 +624,8 @@ test('S4 THE PAGE — AnswersClient mounts the statement card once, third in its
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'|\|\|\s*0(?![.\d])|\?\?\s*0(?![.\d])/, 'the leaf is pure, and holds no || 0 or ?? 0');
 });
 
-test('S4 THE LAW — the home month law names the dates bar, the compare cards and the statement card, in that order, dated; its own mount lines, run, pass the page and refuse the month cards mounted again, the month cards in the statement card’s place and the statement card above the compare cards', () => {
-  assert.match(comments(LAW), /1\. THE MOUNT on \/home: \/home mounts the dates bar, then the compare cards, then the statement card — STATEMENTS-01 \(Alex, 2026-12-20\): <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeStatementCard \/>, each once, each in its Suspense boundary, the only components in the page's <main>, in that order/);
+test('S4 THE LAW — the home month law names the dates bar, the compare cards and the statement card, in that order, dated (WORTH-01, 2026-12-20: then the balance sheets and the checks); its own mount lines, run, pass the page and refuse the month cards mounted again, the month cards in the statement card’s place and the statement card above the compare cards', () => {
+  assert.match(comments(LAW), /1\. THE MOUNT on \/home: \/home mounts the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks — WORTH-01 \(Alex, 2026-12-20\): <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeStatementCard \/> then <HomeBalanceSheets \/> then <HomeChecks \/>, each once, each in its Suspense boundary, the only components in the page's <main>, in that order \(STATEMENTS-01, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeStatementCard \/> until then/); // WORTH-01 (2026-12-20): re-pointed — '… then the statement card — STATEMENTS-01 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard />, …' until then
   const answers = code(ANSWERS);
   assert.deepEqual(mountLawOver(answers), [], 'the page as it stands');
   const card = '<Suspense>\n            <HomeStatementCard />\n          </Suspense>';
@@ -635,10 +635,10 @@ test('S4 THE LAW — the home month law names the dates bar, the compare cards a
   const compare = '<Suspense>\n            <HomeCompareCards />\n          </Suspense>';
   assert.equal(count(answers, compare), 1);
   const above = answers.replace(compare, '@@').replace(card, compare).replace('@@', card);
-  for (const [page, tags] of [[again, 'HomeDatesBar HomeCompareCards HomeStatementCard HomeMonthCards'], [inItsPlace, 'HomeDatesBar HomeCompareCards HomeMonthCards'], [above, 'HomeDatesBar HomeStatementCard HomeCompareCards']] as const) {
+  for (const [page, tags] of [[again, 'HomeDatesBar HomeCompareCards HomeStatementCard HomeBalanceSheets HomeChecks HomeMonthCards'], [inItsPlace, 'HomeDatesBar HomeCompareCards HomeMonthCards HomeBalanceSheets HomeChecks'], [above, 'HomeDatesBar HomeStatementCard HomeCompareCards HomeBalanceSheets HomeChecks']] as const) { // WORTH-01 (2026-12-20): re-pointed — the balance sheets and the checks in each main, after the statement card’s place
     const said = mountLawOver(page);
     assert.equal(said.length, 1, tags);
-    assert.ok(said[0].startsWith(`${ANSWERS} mounts [${tags}] in its main — STATEMENTS-01 (Alex, 2026-12-20): /home mounts the dates bar, then the compare cards, then the statement card, each once, nothing beside them`), said[0]);
+    assert.ok(said[0].startsWith(`${ANSWERS} mounts [${tags}] in its main — WORTH-01 (Alex, 2026-12-20): /home mounts the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks, each once, nothing beside them`), said[0]); // WORTH-01 (2026-12-20): re-pointed — '… — STATEMENTS-01 (Alex, 2026-12-20): /home mounts the dates bar, then the compare cards, then the statement card, each once, …' until then
   }
 });
 

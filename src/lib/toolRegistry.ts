@@ -504,7 +504,7 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
   },
   // ── WHAT YOU OWE ──
   Debt: {
-    slug: 'debt', status: 'NOT_BUILT', beats: NONE, home: null, citation: 'TOOL CENSUS row 19 — src/app/api/net-worth/route.ts:36 is a totals read; no schedule, no lender',
+    slug: 'debt', status: 'NOT_BUILT', beats: NONE, home: null, citation: 'TOOL CENSUS row 19 — src/app/api/balance-sheet/route.ts:96 is a totals read of the books (the balance of each liability account through a day); no schedule, no lender', // WORTH-01 (Alex, 2026-12-20): re-cited — src/app/api/net-worth/route.ts:36, a totals read of Plaid-synced transactions, until then; that route left with its page
     customer: 'What you owe and when it comes due is not tracked yet.',
   },
   // TRAVEL-02b-fix (2026-11-03, ruling D): re-cited — sales_tax_nexus sits at schema:2831 (COALEVELS-01 (2026-11-27): the schema grew above it — the model chart_of_sub_accounts after chart_of_accounts, a relation line in users, the routine's location_class: it was :2804, and PracticeArea :2781), a value of the corpus enum
@@ -560,13 +560,13 @@ export const FAMILIES: readonly FamilyName[] = PROBLEM_SHEET.map((f) => f.header
 
 /**
  * NAV-01b: family-level READS — pages that read across a family's tools and
- * belong to no single tool. ONE now — Net worth, under WHAT YOU OWN. INCOME-01 (Alex, 2026-12-18): Income, a read under MONEY IN until then, left this map with its page — /income is a redirect to /home, whose cards hold its figures from the books (src/lib/home/compareCards.ts). Net worth is a
+ * belong to no single tool. NONE now — WORTH-01 (Alex, 2026-12-20): Net worth, under WHAT YOU OWN, left this map with its page and its route; its figure is on the balance sheets of /home, from the books (src/lib/home/balanceSheetCard.ts). ONE until then — Net worth. INCOME-01 (Alex, 2026-12-18): Income, a read under MONEY IN until then, left this map with its page — /income is a redirect to /home, whose cards hold its figures from the books (src/lib/home/compareCards.ts). Net worth is a
  * read under WHAT YOU OWN and was, since NAV-01c, the read below the four answers
- * on /answers until HOME-CLEAR-01 (Alex, 2026-12-10) took both off the page (src/lib/answers.ts NET_WORTH_READ names the same page). COMPARE-01 (Alex, 2026-12-11): drawn in the menu behind the top bar (ui/UtilitiesMenu.tsx, for every signed-in viewer) until they move onto /home — the rail drew each family's reads under it from HOME-CLEAR-01 until then; a label is the page's plain name ('· a read' followed it until then).
+ * on /answers until HOME-CLEAR-01 (Alex, 2026-12-10) took both off the page (src/lib/answers.ts NET_WORTH_READ named the same page until WORTH-01). COMPARE-01 (Alex, 2026-12-11): drawn in the menu behind the top bar (ui/UtilitiesMenu.tsx, for every signed-in viewer) until they move onto /home — the rail drew each family's reads under it from HOME-CLEAR-01 until then; a label is the page's plain name ('· a read' followed it until then).
  */
 export const FAMILY_READS: Readonly<Partial<Record<FamilyName, readonly ToolLink[]>>> = {
   // INCOME-01 (Alex, 2026-12-18): 'MONEY IN': [{ label: 'Income', href: '/income' }] stood on this line until then — the Income read left with its page, so MONEY IN holds no read and the utilities menu (ui/UtilitiesMenu.tsx) draws Net worth alone.
-  'WHAT YOU OWN': [{ label: 'Net worth', href: '/net-worth' }],
+  // WORTH-01 (Alex, 2026-12-20): 'WHAT YOU OWN': [{ label: 'Net worth', href: '/net-worth' }] stood on this line until then — the Net worth read left with its page and its route (net worth is on the balance sheets of /home, from the books — src/lib/home/balanceSheetCard.ts), so no family holds a read and the utilities menu (ui/UtilitiesMenu.tsx) draws none.
 };
 
 /** The 25 tools in sheet order, each joined to its census facts. */

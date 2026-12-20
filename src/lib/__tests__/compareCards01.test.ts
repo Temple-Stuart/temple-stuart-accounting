@@ -44,7 +44,7 @@ import {
 // FROM_AFTER_TO_WORDS, monthSpanOf, notADayWords and the days words (compareDaysWords, homeDaysWords now) went with it; compareBoxNameOf, compareDatesByPlace,
 // compareParamsOf, compareParamsWith and compareSearchOf left with the per-card boxes and pairs.
 import { FROM_AFTER_TO_WORDS, HOME_DATE_PARAMS, HOME_DATE_SIDES, HomeDatesError, homeDatePairOf, homeDatesOf, homeDaysWords, homePairWith, homeSearchOf, monthSpanOf, notADayWords, type HomeDatePair } from '../home/homeDates';
-import { ANSWERS_HOME, ANSWER_READS, NET_WORTH_READ } from '../answers';
+import { ANSWERS_HOME, ANSWER_READS } from '../answers'; // WORTH-01 (2026-12-20): NET_WORTH_READ left the import with the read
 import { navFamilies, navRows } from '../nav';
 import { TOOL_GATE } from '../offer';
 import { OWNER_UTILITIES } from '../shellMenu';
@@ -628,24 +628,25 @@ function reachability(): { violations: string[]; said: string[]; doors: Door[] }
     ...upTo(from('function pageRoutes(): Array<{ route: string; file: string }> {'), '}'),
     ...upTo(from('function doorCovers(door: string, route: string): boolean {'), '}'),
     lines[from('const pages = pageRoutes();')],
-    ...upTo(from('const doors: Door[] = [];'), 'if (!doors.some((d) => doorCovers(d.route, NET_WORTH_READ.home)))'),
+    ...upTo(from('const doors: Door[] = [];'), 'for (const [family, reads] of Object.entries(FAMILY_READS)) for (const r of reads ?? []) if (!pages.some('), // WORTH-01 (2026-12-20): re-pointed — the doors close on the line that asks every family read to open a page; on the line that asked Net worth's home to keep a door until then
     lines[from('console.log(`✔ Reachability law passed — ')],
   ].join('\n');
   const compiled = `${ts.transpileModule(program, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}\nreturn doors;`;
   const violations: string[] = [];
   const said: string[] = [];
-  const doors = new Function('violations', 'console', 'navRows', 'navFamilies', 'TOOL_GATE', 'FAMILY_READS', 'OWNER_UTILITIES', 'ANSWER_READS', 'NET_WORTH_READ', 'ANSWERS_HOME', 'codeOf', 'ROOT', 'readdirSync', 'statSync', 'resolve', compiled)(
-    violations, { log: (words: string): void => { said.push(words); } }, navRows, navFamilies, TOOL_GATE, FAMILY_READS, OWNER_UTILITIES, ANSWER_READS, NET_WORTH_READ, ANSWERS_HOME, code, process.cwd(), readdirSync, statSync, resolve,
+  // WORTH-01 (2026-12-20): re-pointed — NET_WORTH_READ left the lines' names and their values with the read (between ANSWER_READS and ANSWERS_HOME until then).
+  const doors = new Function('violations', 'console', 'navRows', 'navFamilies', 'TOOL_GATE', 'FAMILY_READS', 'OWNER_UTILITIES', 'ANSWER_READS', 'ANSWERS_HOME', 'codeOf', 'ROOT', 'readdirSync', 'statSync', 'resolve', compiled)(
+    violations, { log: (words: string): void => { said.push(words); } }, navRows, navFamilies, TOOL_GATE, FAMILY_READS, OWNER_UTILITIES, ANSWER_READS, ANSWERS_HOME, code, process.cwd(), readdirSync, statSync, resolve,
   ) as Door[];
   return { violations, said, doors };
 }
 
-test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare cards, then the month cards, each once and in its boundary, after the profile alert (DATES-01, 2026-12-20: under the dates bar, which mounts first) (STATEMENTS-01, 2026-12-20: the statement card in the month cards’ place); the month cards’ host asks for [B] (STATEMENTS-01, 2026-12-20: for nothing — its default component and its read went); the leaf is pure and the host reads through the Time tab’s reader alone; the rail draws no family read; the menu, drawn for a viewer who is no admin, holds Net worth with its href and — INCOME-01 (2026-12-18) — no Income (both until then); and the reachability law’s own lines pass with Net worth on a utilities menu door and no door pushed for /income, a redirect now', () => {
+test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare cards, then the month cards, each once and in its boundary, after the profile alert (DATES-01, 2026-12-20: under the dates bar, which mounts first) (STATEMENTS-01, 2026-12-20: the statement card in the month cards’ place) (WORTH-01, 2026-12-20: then the balance sheets, then the checks); the month cards’ host asks for [B] (STATEMENTS-01, 2026-12-20: for nothing — its default component and its read went); the leaf is pure and the host reads through the Time tab’s reader alone; the rail draws no family read; the menu, drawn for a viewer who is no admin, holds no read — WORTH-01 (2026-12-20): Net worth with its href until then — and — INCOME-01 (2026-12-18) — no Income (both until then); and the reachability law’s own lines pass with no family read (WORTH-01, 2026-12-20: Net worth on a utilities menu door until then) and no door pushed for /income, a redirect now', () => {
   // THE HOME.
   const answers = code(ANSWERS);
   const main = answers.slice(answers.indexOf('<main'), answers.indexOf('</main>'));
   assert.ok(answers.indexOf('<main') > -1 && answers.indexOf('</main>') > answers.indexOf('<main'), 'one main');
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard'], 'STATEMENTS-01 (2026-12-20): the dates bar, then the compare cards, then the statement card, each in its boundary — nothing else (DATES-01, 2026-12-20: the month cards third until then; the bar mounted nowhere before that)'); // STATEMENTS-01 (2026-12-20): re-pointed — 'HomeMonthCards' third until then
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard', 'Suspense', 'HomeBalanceSheets', 'Suspense', 'HomeChecks'], 'WORTH-01 (2026-12-20): the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks, each in its boundary — nothing else (STATEMENTS-01, 2026-12-20: the statement card last until then; DATES-01, 2026-12-20: the month cards third before that; the bar mounted nowhere before that)'); // WORTH-01 (2026-12-20): re-pointed — the balance sheets and the checks after the statement card. STATEMENTS-01 (2026-12-20): re-pointed — 'HomeMonthCards' third until then
   assert.deepEqual([count(answers, '<HomeDatesBar />'), count(answers, '<HomeCompareCards />'), count(answers, '<HomeStatementCard />'), count(answers, '<HomeMonthCards />')], [1, 1, 1, 0]); // STATEMENTS-01 (2026-12-20): re-pointed — the statement card once, the month cards nowhere (once until then). DATES-01 (2026-12-20): and the bar, once
   assert.match(main, /<Suspense>\s*<HomeDatesBar \/>\s*<\/Suspense>/); // DATES-01 (2026-12-20): the bar in its own boundary
   assert.match(main, /<Suspense>\s*<HomeCompareCards \/>\s*<\/Suspense>/);
@@ -676,7 +677,7 @@ test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare card
 
   // THE RAIL draws no family read, on any page, and names none.
   const reads = FAMILIES.flatMap((family) => (FAMILY_READS[family] ?? []).map((r) => ({ family, href: r.href as string, label: r.label })));
-  assert.deepEqual(reads, [{ family: 'WHAT YOU OWN', href: '/net-worth', label: 'Net worth' }], 'the registry’s one list holds one page, in its plain name'); // INCOME-01 (2026-12-18): { family: 'MONEY IN', href: '/income', label: 'Income' } stood first until then — the Income read left with its page
+  assert.deepEqual(reads, [] as typeof reads, 'WORTH-01 (2026-12-20): the registry’s list holds no read — Net worth left with its page'); // WORTH-01 (2026-12-20): re-pointed — [{ family: 'WHAT YOU OWN', href: '/net-worth', label: 'Net worth' }], one page in its plain name, until then; the empty list is typed as the reads are, so the loop below keeps their type. INCOME-01 (2026-12-18): { family: 'MONEY IN', href: '/income', label: 'Income' } stood first until then — the Income read left with its page
   for (const path of [ANSWERS_HOME, '/income', '/net-worth', '/budget']) {
     const drawn = railAt(path);
     assert.ok(drawn.includes('data-rail-family="MONEY IN"') && drawn.includes('data-rail-family="WHAT YOU OWN"'), `the families stand on the rail on ${path}`);
@@ -688,34 +689,34 @@ test('C7 THE HOME, THE RAIL, THE MENU: the page’s main mounts the compare card
   // THE MENU, for a viewer who is no admin: both reads, each a link to its own page in the menu's own item class, after Manage subscription — and no owner part.
   const customer = renderToStaticMarkup(createElement(UtilitiesMenu, { isAdmin: false }));
   const links = menuLinksOn(customer);
-  assert.deepEqual(links.filter((l) => l.read !== null).map((l) => ({ href: l.href, read: l.read, label: l.label })), [{ href: '/net-worth', read: '/net-worth', label: 'Net worth' }]); // INCOME-01 (2026-12-18): Net worth alone — { href: '/income', read: '/income', label: 'Income' } stood before it until then
+  assert.deepEqual(links.filter((l) => l.read !== null).map((l) => ({ href: l.href, read: l.read, label: l.label })), [], 'WORTH-01 (2026-12-20): no read in the menu'); // WORTH-01 (2026-12-20): re-pointed — [{ href: '/net-worth', read: '/net-worth', label: 'Net worth' }] until then. INCOME-01 (2026-12-18): Net worth alone — { href: '/income', read: '/income', label: 'Income' } stood before it until then
   assert.ok(!customer.includes('/income') && !customer.includes('>Income<'), 'the menu holds no Income, by href or by word');
   const pricing = links.find((l) => l.href === '/how-pricing-works') ?? assert.fail('the menu keeps Pricing');
   for (const l of links.filter((x) => x.read !== null)) assert.equal(l.cls, pricing.cls, `${l.label} wears the menu’s item class`);
-  inOrder(customer, ['Manage subscription', 'data-menu-read="/net-worth"'], 'the menu'); // INCOME-01 (2026-12-18): 'data-menu-read="/income"' stood between the two until then
+  assert.ok(customer.includes('Manage subscription') && !customer.includes('data-menu-read=') && !customer.includes('/net-worth') && !customer.includes('>Net worth<'), 'the menu: Manage subscription, and no read — no Net worth by href or by word'); // WORTH-01 (2026-12-20): re-pointed — inOrder(customer, ['Manage subscription', 'data-menu-read="/net-worth"']) until then. INCOME-01 (2026-12-18): 'data-menu-read="/income"' stood between the two until then
   assert.ok(!customer.includes('>Owner<'), 'no owner part for a viewer who is no admin');
   for (const u of OWNER_UTILITIES) assert.ok(!customer.includes(`href="${u.href}"`), `no ${u.href} for a viewer who is no admin`);
   assert.equal(renderToStaticMarkup(createElement(UtilitiesMenu, {})), customer, 'isAdmin left out is no admin');
-  // For an admin: the same read (INCOME-01, 2026-12-18: one — two until then), and before the Owner part — never inside it.
+  // For an admin: no read either — WORTH-01 (2026-12-20): Net worth, before the Owner part and never inside it, until then (INCOME-01, 2026-12-18: one — two until then).
   const owner = renderToStaticMarkup(createElement(UtilitiesMenu, { isAdmin: true }));
-  assert.deepEqual(menuLinksOn(owner).filter((l) => l.read !== null).map((l) => l.href), ['/net-worth']);
-  inOrder(owner, ['Manage subscription', 'data-menu-read="/net-worth"', '>Owner<', ...OWNER_UTILITIES.map((u) => `href="${u.href}"`)], 'the admin’s menu');
+  assert.deepEqual(menuLinksOn(owner).filter((l) => l.read !== null).map((l) => l.href), []); // WORTH-01 (2026-12-20): re-pointed — ['/net-worth'] until then
+  inOrder(owner, ['Manage subscription', '>Owner<', ...OWNER_UTILITIES.map((u) => `href="${u.href}"`)], 'the admin’s menu'); // WORTH-01 (2026-12-20): re-pointed — 'data-menu-read="/net-worth"' stood between Manage subscription and the Owner part until then
   const menu = code(MENU);
   assert.match(menu, /import \{ FAMILIES, FAMILY_READS \} from '@\/lib\/toolRegistry';/);
   assert.ok(menu.includes('<Link href={href} className={ITEM} data-menu-read={href}>{read.label}</Link>') && menu.indexOf('data-menu-read={href}') < menu.indexOf('{isAdmin && ('), 'drawn from the registry, before the owner part');
   assert.doesNotMatch(menu, /'\/income'|'\/net-worth'|>Income<|>Net worth</, 'no read retyped');
 
-  // THE REACHABILITY LAW's own lines, run: nothing said of the tree, and the one family read on a utilities menu door whose via names the menu. INCOME-01
+  // THE REACHABILITY LAW's own lines, run: nothing said of the tree, and no family read — WORTH-01 (2026-12-20): the one family read, Net worth, stood on a utilities menu door whose via named the menu until then. INCOME-01
   // (2026-12-18): Net worth alone — no door is pushed for /income, whose page is a redirect to /home (a door of its own by the law's fixpoint; I6 of
   // income01.test.ts holds it); both reads were utilities menu doors until then.
   const { violations, said, doors } = reachability();
   assert.deepEqual(violations, [], 'of the tree as it stands the doors say nothing');
   assert.equal(said.length, 1);
-  assert.ok(said[0].startsWith('✔ Reachability law passed — ') && said[0].includes('the utilities menu — holding, for every signed-in viewer, every family read: /net-worth (INCOME-01, 2026-12-18: the Income read left it when /income became a redirect to /home; the family reads /income and /net-worth were both in it from COMPARE-01, 2026-12-11)'), said[0]);
+  assert.ok(said[0].startsWith('✔ Reachability law passed — ') && said[0].includes('the utilities menu — holding, for every signed-in viewer, every family read: none (WORTH-01, 2026-12-20: the Net worth read left it with its page, /net-worth; INCOME-01, 2026-12-18: the Income read left it when /income became a redirect to /home; the family reads /income and /net-worth were both in it from COMPARE-01, 2026-12-11)'), said[0]); // WORTH-01 (2026-12-20): re-pointed — 'every family read: /net-worth (INCOME-01, …' until then
   assert.deepEqual(doors.filter((d) => d.route === '/income'), [], 'no door is pushed for /income'); // INCOME-01 (2026-12-18): [{ route: '/income', kind: 'utilities menu', via: '… · MONEY IN · read "Income"' }] until then
-  assert.deepEqual(doors.filter((d) => d.route === '/net-worth'), [{ route: '/net-worth', kind: 'utilities menu', via: 'the menu behind the top bar · WHAT YOU OWN · read "Net worth"' }]);
+  assert.deepEqual(doors.filter((d) => d.route === '/net-worth'), [], 'WORTH-01 (2026-12-20): no door is pushed for /net-worth'); // WORTH-01 (2026-12-20): re-pointed — [{ route: '/net-worth', kind: 'utilities menu', via: 'the menu behind the top bar · WHAT YOU OWN · read "Net worth"' }] until then
   assert.deepEqual(doors.filter((d) => d.kind === 'rail' && d.via.includes('read "')), [], 'no read is a rail door');
   const law = code(LAW);
   assert.doesNotMatch(law, /\{ route: '\/income'/, 'the shell’s own page list holds no /income — a redirect is no page the shell doors'); // INCOME-01 (2026-12-18): it named the menu as the door of /income until then
-  assert.match(law, /\{ route: '\/net-worth', door: 'utilities menu — WHAT YOU OWN · read "Net worth" \(/, 'the shell’s own page list names the menu as the door of /net-worth');
+  assert.doesNotMatch(law, /\{ route: '\/net-worth'/, 'WORTH-01 (2026-12-20): the shell’s own page list holds no /net-worth — its page is gone'); // WORTH-01 (2026-12-20): re-pointed — it named the menu as the door of /net-worth until then
 });

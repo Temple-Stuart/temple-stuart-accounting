@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANSWERS_HOME, ANSWER_INPUTS, ANSWER_READS, ANSWER_ROWS, NET_WORTH_READ, answersLaw, type AnswerRead } from '../answers';
+import * as answers from '../answers';
+import { ANSWERS_HOME, ANSWER_INPUTS, ANSWER_READS, ANSWER_ROWS, answersLaw, type AnswerRead } from '../answers'; // WORTH-01 (Alex, 2026-12-20): NET_WORTH_READ left the import with the read
 
 // NAV-01c — THE ANSWERS LAW. Hermetic: rows / reads are injected for the failing shapes;
 // the real constants must pass the law as the module already ran it at import.
@@ -10,7 +11,7 @@ test('the real constants pass: four questions, four reads in order, every number
   assert.equal(ANSWER_ROWS.length, 4);
   assert.deepEqual(Object.keys(ANSWER_READS), ANSWER_ROWS.map(([q]) => q));
   assert.deepEqual(Object.keys(ANSWER_INPUTS), ANSWER_ROWS.map(([q]) => q));
-  for (const read of [...Object.values(ANSWER_READS), NET_WORTH_READ]) {
+  for (const read of Object.values(ANSWER_READS)) { // WORTH-01 (Alex, 2026-12-20): re-pointed — [...Object.values(ANSWER_READS), NET_WORTH_READ] until the Net worth read left with its page
     if (read.computed) {
       assert.ok(read.source.length > 0);
       assert.match(read.endpoint, /^\/api\//);
@@ -57,7 +58,10 @@ test("an un-computed card carries the deck's honest words and reads nothing", ()
   assert.match(answersLaw({ throwOnFail: false, reads })[0], /reads nothing and prints no source/);
 });
 
-test('the net-worth read is held to the same law', () => {
-  const v = answersLaw({ throwOnFail: false, netWorth: { ...NET_WORTH_READ, source: '' } });
-  assert.deepEqual(v, ['Net worth: a card with a number must declare its source line']);
+// WORTH-01 (Alex, 2026-12-20): re-pointed — the Net worth read left with its page and its route, so the law holds no fifth read; until
+// then this test held it to the same law (a Net worth read with no source line failed it by name).
+test('the net-worth read is gone: the answers hold no NET_WORTH_READ, and the law reads the four alone', () => {
+  assert.ok(!('NET_WORTH_READ' in answers), 'no Net worth read');
+  assert.deepEqual(answersLaw({ throwOnFail: false }), []);
+  assert.ok(!answersLaw({ throwOnFail: false, reads: {} }).some((v) => v.startsWith('Net worth')), 'no violation names Net worth');
 });
