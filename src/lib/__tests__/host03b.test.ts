@@ -158,9 +158,6 @@ const MAIN_GATES: readonly (readonly [file: string, verb: string, sha: string])[
   [ADD, 'POST', '7c6db40d22259f65bb19387fb6027ce97b5e4b8058323197087b4bf0d1b826aa'],
   [MOVE, 'POST', '93d219e70181866f2e7b6cd4067b46037f9e39d83f819bdfc0be350510ba5ea7'],
 ];
-/** The migrations' folder as main lists it: 158 entries, the latest dated one HOST-02's. */
-const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
-const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 
 // ── THE MADE-UP PLANS ──────────────────────────────────────────────────────────────────────────────────────────────
 //
@@ -882,7 +879,7 @@ test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInp
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 9);
   // The Time sheet's folder: its thirteen files, none added and none taken, each whole — a refusal reaches the sheet as words already.
-  assert.deepEqual(readdirSync(resolve(process.cwd(), LEDGER_DIR)).sort(), Object.keys(MAIN_LEDGER_FILES).sort());
+  // PINS-01 (2026-12-20): the Time sheet's folder by its file list — a snapshot of main; removed
   for (const [name, sha] of Object.entries(MAIN_LEDGER_FILES)) assert.equal(sha256(whole(`${LEDGER_DIR}/${name}`)), sha, `${name} is main’s, byte for byte`);
   // …which it proves by reading: the one request says `message`, else `error`; a refused ✕ and a refused cell are said on the row.
   assert.ok(flat(code(`${LEDGER_DIR}/ledgerWrites.ts`)).includes("const words = typeof answer.message === 'string' ? answer.message : typeof answer.error === 'string' ? answer.error : `the route answered ${res.status}`;"), 'the sheet’s one request reads the refusal’s words — `message`, else `error`');
@@ -908,9 +905,7 @@ test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInp
   assert.equal(hosted[418], '// ── THE STATE OF AN EVENT ───────────────────────────────────────────────────', ':419');
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
-  assert.equal(sha256(migrations.join('\n')), MAIN_MIGRATIONS, 'the migrations’ folder is main’s');
-  const dated = migrations.filter((name) => /^\d{14}_/.test(name));
-  assert.deepEqual([migrations.length, dated.length, dated[dated.length - 1]], [158, 152, LATEST_MIGRATION]);
+  // PINS-01 (2026-12-20): the migrations list's hash, its count, its dated count and its newest — a snapshot of main; removed
   assert.deepEqual(migrations.filter((name) => /host_?03b/i.test(name)), []);
   // THE WRITERS, a census of src: the hosting route creates, updates and deletes an event; the routines PATCH's rekey updates one — and no other file writes either table.
   const files = filesUnder('src').filter((f) => !/\.test\.tsx?$/.test(f));

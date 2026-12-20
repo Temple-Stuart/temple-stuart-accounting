@@ -64,8 +64,6 @@ function everyFileUnder(dir: string): string[] {
   }
   return out;
 }
-/** A folder as one hash: each of its files by path and by its bytes' hash, in path order. */
-const folderHash = (files: readonly string[]): string => sha256(files.map((file) => `${file} ${sha256(whole(file))}`).join('\n'));
 
 // ── THE MADE-UP STOP ─────────────────────────────────────────────────────────────────────────────────────────────
 //
@@ -607,34 +605,16 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/stopSummary.ts': '733b2b0695fa40283f15dd0c6874962fc6dcc63802a840186cd8fc7d541d7e64',
   'src/lib/operations/hostKeep.ts': '25a99f69260580db08d6650ab80b92cf96c07ca27c1ef702f9b44ae74a36be67',
 };
-/** Four folders, every file of each: how many, and one hash of them all — main's. */
-const MAIN_FOLDERS: Readonly<Record<string, readonly [number, string]>> = {
-  scripts: [64, 'bc95938b089bf66092d5324043b1d91de305e60b96c3bacd92014f4ab3c13fc9'], // HOST-05b (2026-12-19): the front door law re-said by ruling (:11243, in place) — '8f7ab6875168cafaa9209a07ec2e65018db51bab1ef4243d785458161c01d407', main's, until then
-  prisma: [184, '46d4468c897d700ca83f2c75b1534f1e402103b78af0b37cf0532e2eb7bb3469'],
-  'src/app': [394, '71a39d08166a723135191955b75e598b526c50113e3b6057f05f2d0e7ffa92f6'], // HOST-05b (2026-12-19): and the guests' route — [393, '5d2a92319921d715008900841404f6414284a09ca8b5324bd67f618c7b2330af'], main's, until then · AUTH-02 (2026-12-20): and the nextauth route as AUTH-02 changes it, every other file main's — [394, 'a79f4f8b6ccd8c889088f7024cf48490f481e0f78a9f90c5b3df5141852a4740'] until then · HOST-05c (2026-12-20): and globals.css as HOST-05c leaves it — two rules of :259 gain the bar fixes — every other file as it stood — [394, 'b696e24e80a2d8e5104c0864ff3fc7cfebed80fb34d18800daaacb803fd5b598'] until then
-  'src/components': [333, 'eaf18a0be0aec6dd3d73df8928aad181c4eee2933b8fbb403898671bb2fcc1e3'], // HOST-05c (2026-12-20): LiveJoinButton.tsx, added, and LiveStopView.tsx as HOST-05c leaves it — the join button under each entry — every other file main's — [332, 'e71576c98ab29dc9f61bfc7562a0751230a59673dd37d917af5dac96ae294912'] until then
-};
-const MAIN_ROUTES: readonly [number, string] = [295, 'b772cf83380a86cebc14c0b1bb4b63646aaf83b9b9f2db1b8b94b4e1f4ca6b4b']; // HOST-05b (2026-12-19): the guests' route, the one route added — [294, '1d145fa5d9a4d26211c246591764cda3cd0446b6ccafc16b81775f87b8051c18'], main's, until then
-const MAIN_MIGRATIONS = '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb';
-const LATEST_MIGRATION = '20261218130000_host_02_hosting_audit_types';
 
 test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) (HOST-05c, 2026-12-20: and the join button, added, and the view that mounts it — the styles and the join’s words below as HOST-05c leaves them: the bar fixes, and every entry’s Going line), the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 12);
-  for (const [dir, [files, sha]] of Object.entries(MAIN_FOLDERS)) {
-    const found = everyFileUnder(dir);
-    assert.equal(found.length, files, `${dir} holds main’s ${files} files`);
-    assert.equal(folderHash(found), sha, `every file under ${dir} is main’s, byte for byte`);
-  }
+  // PINS-01 (2026-12-20): four folders (scripts, prisma, src/app and src/components), each by its files' count and one hash — a snapshot of main; removed
   // THE FIVE LENGTHS: every addition joined a line that stood.
   assert.deepEqual([HOSTED, LEDGER, ANSWER, READER, LOAD].map((file) => linesOf(file).length), [602, 4111, 203, 771, 40]);
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
-  assert.equal(sha256(migrations.join('\n')), MAIN_MIGRATIONS, 'the migrations’ folder is main’s');
-  const dated = migrations.filter((name) => /^\d{14}_/.test(name));
-  assert.deepEqual([migrations.length, dated.length, dated[dated.length - 1]], [158, 152, LATEST_MIGRATION]);
+  // PINS-01 (2026-12-20): the migrations list's hash, its count, its dated count and its newest — a snapshot of main; removed
   assert.deepEqual(migrations.filter((name) => /host_?05/i.test(name)), []);
-  // NO NEW ROUTE: every route file under src/app, by path — main's.
-  const routes = everyFileUnder('src/app').filter((file) => /\/route\.tsx?$/.test(file));
-  assert.deepEqual([routes.length, sha256(routes.join('\n'))], [...MAIN_ROUTES]);
+  // PINS-01 (2026-12-20): every route file under src/app, by its count and one hash — a snapshot of main; removed
 });

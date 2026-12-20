@@ -112,8 +112,9 @@ const bodyOf = (over: Record<string, unknown> = {}): Record<string, unknown> => 
 
 test('H1 the migration: one new folder, the newest, after HOST-01’s; exactly the four ADD VALUE statements, in order, one to a line; no BEGIN, COMMIT, CREATE, UPDATE, DELETE or DROP; its header in the house form; HOST-01’s migration byte for byte as it was', () => {
   const dirs = readdirSync(resolve(process.cwd(), MIGRATIONS)).filter((d) => /^\d{14}_/.test(d)).sort();
-  assert.equal(dirs[dirs.length - 1], DIR, 'the newest migration');
-  assert.equal(dirs[dirs.length - 2], HOST_01_DIR, 'after HOST-01’s');
+  // PINS-01 (2026-12-20): its migration and the one before it, each by its place counted back from the newest — a snapshot of main; read by name
+  assert.ok(dirs.includes(DIR), 'the migration exists');
+  assert.equal(dirs[dirs.indexOf(DIR) - 1], HOST_01_DIR, 'after HOST-01’s');
   assert.deepEqual(dirs.filter((d) => /host_02/.test(d)), [DIR], 'one folder of its own');
   assert.deepEqual(readdirSync(resolve(process.cwd(), MIGRATIONS, DIR)), ['migration.sql'], 'the folder holds the one file');
   const sql = code(MIGRATION);

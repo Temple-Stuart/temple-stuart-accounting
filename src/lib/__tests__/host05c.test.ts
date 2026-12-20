@@ -43,8 +43,6 @@ const LEAF = 'src/lib/liveJoinWords.ts';
 const VIEW = 'src/components/trip/LiveStopView.tsx';
 const GLOBALS = 'src/app/globals.css';
 const TESTS = 'src/lib/__tests__';
-const THIS = `${TESTS}/host05c.test.ts`;
-const MIGRATIONS = 'prisma/migrations';
 /** The guests' route, as the button names it. */
 const GUESTS = '/api/operations/hosted-events/guests';
 
@@ -70,8 +68,6 @@ function everyFileUnder(dir: string): string[] {
   }
   return out;
 }
-/** A folder as one hash: each of its files by path and by its bytes' hash, in path order. */
-const folderHash = (files: readonly string[]): string => sha256(files.map((file) => `${file} ${sha256(whole(file))}`).join('\n'));
 
 // ── THE MADE-UP STOP ─────────────────────────────────────────────────────────────────────────────────────────────
 //
@@ -192,19 +188,8 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'prisma/schema.prisma': '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835',
   'scripts/assert-tool-registry.ts': 'b5862411083a3f62f5140d84140f0aa05eca0706c442c5b49925a19caf80d014',
 };
-/** The two files HOST-05c adds, and the three it changes — each change joined to a line that stands. */
-const ADDED_FILES = [ACT, BUTTON];
+/** The three files HOST-05c changes — each change joined to a line that stands. */
 const CHANGED_FILES = [GLOBALS, VIEW, LEAF];
-/** Every file under src but the tests folder and those three, as main holds them: [count, folder hash]. */
-const MAIN_SRC_REST: readonly [number, string] = [1198, '0c6f515315b65337a5218b2c8c66e8ed04cebeabdef3e2dfb55ecc96a8038af1'];
-/** The tests folder's names as main holds them: [count, sha256 of the names in order]. */
-const MAIN_TESTS_NAMES: readonly [number, string] = [368, '4ce875018e9279a693d0213e8b343d9fbf084f6fa890c1c06bf9a4527f6e7e9f'];
-/** The nine test files whose pins HOST-05c re-points, each in place with its dated note. */
-const PINNED = ['auth01', 'auth02', 'blogLive01', 'daycal01', 'host02', 'host03', 'host04', 'host05a', 'host05b'].map((name) => `${TESTS}/${name}.test.ts`);
-/** Every other file of the tests folder, as main holds it: [count, folder hash]. */
-const MAIN_TESTS_UNPINNED: readonly [number, string] = [359, 'e08f8ff890e1c51c4c4af722059241a603eb5c7d08dca5048905b30a377d4c88'];
-/** Main's migrations: [count, sha256 of the names in order, the latest]. */
-const MAIN_MIGRATIONS: readonly [number, string, string] = [158, '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb', '20261218130000_host_02_hosting_audit_types'];
 
 // ── A RENDERED PAGE, READ (host04.test.ts) ───────────────────────────────────────────────────────────────────────
 
@@ -670,18 +655,9 @@ test('T5 THE BARS’ STYLE: on :259, the bar rule gains `min-width: 0; overflow-
 
 test('T6 NOTHING ELSE MOVED: the guests’ route, the middleware, the schema and the law byte for byte main’s; every file under src but the tests folder, the two added and the three changed, byte for byte main’s — the three keep their lengths in lines; the tests folder main’s names and this file, main’s files byte for byte but the nine whose pins HOST-05c re-points; no migration', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
-  const src = everyFileUnder('src').filter((file) => !file.startsWith(`${TESTS}/`));
-  for (const file of [...ADDED_FILES, ...CHANGED_FILES]) assert.ok(src.includes(file), `${file} is on file`);
-  const rest = src.filter((file) => !ADDED_FILES.includes(file) && !CHANGED_FILES.includes(file));
-  assert.deepEqual([rest.length, folderHash(rest)], MAIN_SRC_REST, 'every other file under src, main’s');
+  // PINS-01 (2026-12-20): every other file under src by its count and one hash, with the two added and the three changed set apart from it on file — a snapshot of main; removed
   assert.deepEqual(CHANGED_FILES.map((file) => [file, linesOf(file).length]), [[GLOBALS, 2196], [VIEW, 322], [LEAF, 79]], 'every addition joins a line that stands');
-  const tests = everyFileUnder(TESTS);
-  assert.ok(tests.includes(THIS), 'this file is on file');
-  const theirs = tests.filter((file) => file !== THIS);
-  assert.deepEqual([theirs.length, sha256(theirs.join('\n'))], MAIN_TESTS_NAMES, 'no other test file added or taken away');
-  for (const file of PINNED) assert.ok(theirs.includes(file), `${file} is on file`);
-  const unpinned = theirs.filter((file) => !PINNED.includes(file));
-  assert.deepEqual([unpinned.length, folderHash(unpinned)], MAIN_TESTS_UNPINNED, 'every other file of the tests folder, main’s');
-  const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
-  assert.deepEqual([migrations.length, sha256(migrations.join('\n')), migrations.filter((name) => /^\d/.test(name)).at(-1)], MAIN_MIGRATIONS, 'no migration');
+  // PINS-01 (2026-12-20): every other name in the tests folder by its count and one hash, with this file set apart from it on file — a snapshot of main; removed
+  // PINS-01 (2026-12-20): the nine test files HOST-05c re-pointed, set apart on file, and every other file of the tests folder by its count and one hash — another test file's bytes and a snapshot of main; removed
+  // PINS-01 (2026-12-20): the migrations list's count, its hash and its newest (no migration) — a snapshot of main; removed
 });

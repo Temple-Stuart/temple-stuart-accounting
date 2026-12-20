@@ -27,6 +27,9 @@ prose. **Reuse over rebuild** — search for what exists before writing anything
 - **Never state a fact about the codebase without reading the file first.** If you haven't
   read it, say **"not verified."** No assumptions presented as facts.
 
+## Tests pin their own step (PINS-01)
+- A test pins only what its own step made or changed: its files, its lines, its own migration by name. Never a snapshot of a folder, of the migrations list, or of another test file — those made every step re-point every old test, so two runs could never go at once.
+
 ## One concept per PR
 - Each PR is **atomic and revertible** — one fix per prompt, not mega-prompts with 8+ fixes.
 - **HARD GATE pattern:** when a change relaxes validation, touches **auth**, **migrations**,

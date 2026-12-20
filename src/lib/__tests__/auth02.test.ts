@@ -12,7 +12,7 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { PrismaClient } from '@prisma/client';
 import { code, comments, rejoin } from '../sourceText';
@@ -30,7 +30,6 @@ process.env.GITHUB_CLIENT_SECRET ??= 'made-up-github-client-secret';
 
 const OPTIONS = 'src/lib/auth/nextAuthOptions.ts';
 const ROUTE = 'src/app/api/auth/[...nextauth]/route.ts';
-const THIS = 'src/lib/__tests__/auth02.test.ts';
 const MIGRATIONS = 'prisma/migrations';
 
 const ANA = 'ana@example.com';
@@ -44,16 +43,6 @@ const whole = (file: string): string => rejoin(code(file), comments(file));
 const count = (src: string, part: string): number => src.split(part).length - 1;
 /** Code as one line: every run of white space one space — the comments code() blanked go with it. */
 const flat = (src: string): string => src.replace(/\s+/g, ' ');
-/** Every file under a folder of the repo, by path, each level in name order. */
-function everyFileUnder(dir: string): string[] {
-  const out: string[] = [];
-  for (const name of readdirSync(resolve(process.cwd(), dir)).sort()) {
-    const rel = `${dir}/${name}`;
-    if (statSync(resolve(process.cwd(), rel)).isDirectory()) out.push(...everyFileUnder(rel));
-    else out.push(rel);
-  }
-  return out;
-}
 /** From a marker that ends at a parameter list's `(`, through the brace that closes the block after that list. */
 function blockAt(src: string, marker: string): string {
   const at = src.indexOf(marker);
@@ -297,10 +286,6 @@ const OPTIONS_ADDED: readonly [added: string, before: string][] = [
     '',
   ].join('\n'), ''],
 ];
-/** Every path under src, as main lists it (this file apart): how many, and one hash of the list. */
-const MAIN_SRC_PATHS: readonly [number, string] = [1568, '9a4ce5f8f3c8d6246f239ba794a0a93b011ebcf05ec7077be2aa0013def6d6cd'];
-/** The migrations' folder as main lists it. */
-const MAIN_MIGRATIONS: readonly [number, string] = [158, '24788451d5bff4c7fabb92e77a76c72e27019810fafa6b5fe9a214d396e072fb'];
 
 test('T4 NOTHING ELSE MOVED: the login, verify and logout routes, src/middleware.ts, cookie-auth.ts, providerEmail.ts, AnswersClient.tsx and AppLayout.tsx byte for byte main’s, the schema as it stood; nextAuthOptions.ts AUTH-01’s but AUTH-02’s four additions, signIn’s body byte for byte AUTH-01’s; no file added under src but this test (HOST-05c, 2026-12-20: and HOST-05c’s three — liveJoinAct.ts, LiveJoinButton.tsx and host05c.test.ts); no migration', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
@@ -314,13 +299,9 @@ test('T4 NOTHING ELSE MOVED: the login, verify and logout routes, src/middleware
     before = before.replace(added, stood);
   }
   assert.equal(sha256(before), MAIN_OPTIONS, 'nextAuthOptions.ts but AUTH-02’s four additions: AUTH-01’s, byte for byte');
-  // no file added under src but this test — HOST-05c (2026-12-20): and HOST-05c's three, set apart below
-  const src = everyFileUnder('src');
-  assert.ok(src.includes(THIS), 'this file is on file');
-  const HOST_05C = ['src/lib/liveJoinAct.ts', 'src/components/trip/LiveJoinButton.tsx', 'src/lib/__tests__/host05c.test.ts']; for (const added of HOST_05C) assert.ok(src.includes(added), `${added}: HOST-05c’s, on file`); const rest = src.filter((file) => file !== THIS && !HOST_05C.includes(file)); // HOST-05c (2026-12-20): liveJoinAct.ts, LiveJoinButton.tsx and host05c.test.ts, added by HOST-05c, set apart beside this file — this file alone until then; liveJoinWords.ts, LiveStopView.tsx and globals.css, which HOST-05c changes, keep their paths
-  assert.deepEqual([rest.length, sha256(rest.join('\n'))], [...MAIN_SRC_PATHS], 'every other path under src: main’s — none added, none gone (HOST-05c, 2026-12-20: but HOST-05c’s three)');
+  // PINS-01 (2026-12-20): every other path under src by its count and one hash, with this file and HOST-05c's three set apart from it on file — a snapshot of main; removed
   // no migration
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
-  assert.deepEqual([migrations.length, sha256(migrations.join('\n'))], [...MAIN_MIGRATIONS], 'the migrations’ folder: main’s');
+  // PINS-01 (2026-12-20): the migrations list's count and one hash — a snapshot of main; removed
   assert.deepEqual(migrations.filter((name) => /auth_?02/i.test(name)), []);
 });

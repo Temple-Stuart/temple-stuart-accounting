@@ -789,7 +789,9 @@ test('M1 the migration: rule 1’s statements and nothing else, in rule 1’s or
   assert.equal(sql.endsWith(RULE_1[5]), true, 'the rename last');
   assert.deepEqual([count(sql, 'RAISE EXCEPTION'), count(sql, 'IF EXISTS')], [2, 2], 'the guard’s two refusals');
   const dirs = readdirSync(resolve(process.cwd(), 'prisma/migrations')).filter((name) => /^\d{14}_/.test(name)).sort();
-  assert.deepEqual(dirs.slice(-6, -4), [PLACES_DIR, MIGRATION_DIR], 'four before the newest, after PLACES-01’s (SPLIT-01, FIXED-01, HOST-01, then HOST-02, followed)'); // HOST-02 (2026-12-18): its migration, 20261218130000_host_02_hosting_audit_types, is the newest now — `dirs.slice(-5, -3)`, 'three before the newest, after PLACES-01’s (… then HOST-01, followed)', until then. HOST-01 (2026-12-18): its migration, 20261218120000_host_01_hosted_events, is the newest now — `dirs.slice(-4, -2)`, 'two before the newest, after PLACES-01’s (SPLIT-01, then FIXED-01, followed)', until then. FIXED-01 (2026-12-10): its migration, 20261210140000_fixed_01_location_fixed, is the newest now — `dirs.slice(-3, -1)`, 'the migration before the newest, after PLACES-01’s (SPLIT-01 followed)', until then. SPLIT-01 (2026-12-08): its migration, 20261208150000_split_01_link_shares, is the newest now — `dirs.slice(-2)`, 'the newest, after PLACES-01’s', until then
+  // PINS-01 (2026-12-20): its migration and the one before it, each by its place counted back from the newest — a snapshot of main; read by name
+  assert.ok(dirs.includes(MIGRATION_DIR), 'the migration exists');
+  assert.equal(dirs[dirs.indexOf(MIGRATION_DIR) - 1], PLACES_DIR, 'right after PLACES-01’s');
   assert.deepEqual(readdirSync(resolve(process.cwd(), `prisma/migrations/${PLACES_DIR}`)), ['migration.sql'], 'PLACES-01’s folder: its one file');
   assert.equal(sha256(whole(PLACES_MIGRATION)), '69c71ad210d84ef6cb05d2c19c8f43b5e85685875f2bae9aea83cd3d7a69dfa4', 'PLACES-01’s migration, byte for byte as main (e3c4e91b) holds it — an applied migration is never edited');
   const notes = comments(MIGRATION);
