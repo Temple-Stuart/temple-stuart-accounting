@@ -33,14 +33,14 @@ import { liveStopsAround } from '../liveStopWords';
 import { LIVE_JOIN_LABELS, LIVE_JOIN_LINE_KEYS, liveJoinGoingWords, liveJoinItemOf } from '../liveJoinWords';
 import { JOIN_BUTTON_WORDS, JOIN_WORDS, joinActOf, joinFactsOf, joinFailedWords, joinPendingOf, type JoinAct, type JoinAnswer, type JoinFacts } from '../liveJoinAct';
 import LiveStopView from '@/components/trip/LiveStopView';
-import LiveJoinButton, { joinMoveOf, joinReadOf } from '@/components/trip/LiveJoinButton';
+import LiveJoinButton, { joinMoveOf, joinReadOf } from '@/components/trip/LiveJoinButton'; import LivePlaces from '@/components/trip/LivePlaces'; // BLOG-01 (2026-12-20): the events' body, which hands each Join me card its button
 
 Object.assign(globalThis, { React });
 
 const ACT = 'src/lib/liveJoinAct.ts';
 const BUTTON = 'src/components/trip/LiveJoinButton.tsx';
 const LEAF = 'src/lib/liveJoinWords.ts';
-const VIEW = 'src/components/trip/LiveStopView.tsx';
+const VIEW = 'src/components/trip/LiveStopView.tsx'; const PLACES_BODY = 'src/components/trip/LivePlaces.tsx'; const PLACES_LEAF = 'src/lib/livePlaces.ts'; // BLOG-01 (2026-12-20): the events' body and leaf, the button's and the join leaf's one importers now
 const GLOBALS = 'src/app/globals.css';
 const TESTS = 'src/lib/__tests__';
 /** The guests' route, as the button names it. */
@@ -169,13 +169,13 @@ const ENTRIES: readonly (readonly [string, string, string, JoinFacts])[] = [
 
 /** Pages as MAIN draws them, as [sha256, length] — worked out on main's own tree, drawn as markupOf draws them: this file's stop with no hosted
  *  event, and with the events above (main draws no count and no button, so its page with guests is its page with none); and the live tests'
- *  made-up trip three days before the stay, and lived, each holding no hosted row (liveStopFixture.ts liveOf). */
-const MAIN_PAGE_NO_EVENT: readonly [string, number] = ['a9b01967aac244cd8f3cd5cf1b9113c3b3b7557b83b60150fd6ed89c391b0342', 22559];
-const MAIN_PAGE_JOINS: readonly [string, number] = ['a7df064da36145cfb58b749574e45fcd1bc41b65da832bab1438e08c6ae618af', 29089];
-const MAIN_PAGE_TRIP: readonly [string, number] = ['f3d21bea6f364dc65d1b562e0ef662d4eb8d8aac09aa6ff7dce26809e6038cde', 28136];
-const MAIN_PAGE_LIVED: readonly [string, number] = ['e0eb609fe0ccf219a4b9020c78d1f1e16c764401fa0567ceb6581688e626de18', 28335];
+ *  made-up trip three days before the stay, and lived, each holding no hosted row (liveStopFixture.ts liveOf). BLOG-01 (2026-12-20): each as BLOG-01 draws it, worked out on this tree — its note names main's until then. */
+const MAIN_PAGE_NO_EVENT: readonly [string, number] = ['b694878f3513b11529ddb1c96381a988453383df0aa198ae36fafbb43123bf51', 22559]; // BLOG-01 (2026-12-20): as BLOG-01 draws it — the days before the costs, the same bytes in another order; ['a9b01967aac244cd8f3cd5cf1b9113c3b3b7557b83b60150fd6ed89c391b0342', 22559], main's, until then
+const MAIN_PAGE_JOINS: readonly [string, number] = ['5adc7692d691a54c610da34c06ea95d44ca46ed7263cf2b8adf07fa203ac09a8', 30853]; // BLOG-01 (2026-12-20): the page with joins as BLOG-01 draws it, less the Going lines and the rows — the joins Join me's cards in the events, the days before the costs; ['a7df064da36145cfb58b749574e45fcd1bc41b65da832bab1438e08c6ae618af', 29089], main's, until then
+const MAIN_PAGE_TRIP: readonly [string, number] = ['e835513e56eadcfbd30f0d20f312df5ff8eff7a5f7a3f97bc01e2f4861e804c7', 27160]; // BLOG-01 (2026-12-20): as BLOG-01 draws it — no place been and no join, so no events section where the picks stood, and the days before the costs; ['f3d21bea6f364dc65d1b562e0ef662d4eb8d8aac09aa6ff7dce26809e6038cde', 28136], main's, until then
+const MAIN_PAGE_LIVED: readonly [string, number] = ['ef308a2ad112d57ca836a69f88c356b04678e955d3cb16398d742cd1df46d856', 34386]; // BLOG-01 (2026-12-20): as BLOG-01 draws it — the places he has been in the events where the picks stood, and the days before the costs; ['e0eb609fe0ccf219a4b9020c78d1f1e16c764401fa0567ceb6581688e626de18', 28335], main's, until then
 /** The stylesheet as main holds it, whole: [sha256, length]. */
-const MAIN_GLOBALS: readonly [string, number] = ['9f70a49a13870bc6043b6410495998444285b420e04544a80dafbd2cfe113ba4', 208032];
+const MAIN_GLOBALS: readonly [string, number] = ['ce3c78deb40b35e2983b526bd8e5758a5ad6fa4bcc43a3239a3aad3ef73bffb9', 213123]; // BLOG-01 (2026-12-20): the stylesheet as BLOG-01 leaves it — the events' rules on the picks' lines, its sentence closing the live block's header; ['9f70a49a13870bc6043b6410495998444285b420e04544a80dafbd2cfe113ba4', 208032], main's, until then
 /** The two additions of :259, each as it stands — its declarations and its dated note, inside its rule's braces. */
 const ADDED_CSS = [
   'padding-right: 6px; box-sizing: border-box; /* HOST-05c (2026-12-20): the hour\'s label keeps off its line */ ',
@@ -441,7 +441,7 @@ test('T2 WHAT THE BUTTON SAYS (RUN joinPendingOf, joinActOf and joinFactsOf): ev
 
 // ── T3 · THE BUTTON, BY CONTENT ──────────────────────────────────────────────────────────────────────────────────
 
-test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alone (and react); one GET of the guests’ route a mount, for its own event, with redirect manual and same-origin credentials — RUN: a redirect or a 401 read as signed out, a 404 as gone, anything else not OK as failed with its line on the console, never the address; a click POSTs { event, move } alone — RUN: a 200 its status, a redirect or a 401 signed out, a 400, 409 or 429 the route’s own message, anything else failed; its markup in order, the four classes alone, no data- or style attribute, no word typed in it; the file’s one lint disable, its own line right above the sign-in link; drawn before the answer, the mode’s own button, disabled; named by the view alone', async () => {
+test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alone (and react); one GET of the guests’ route a mount, for its own event, with redirect manual and same-origin credentials — RUN: a redirect or a 401 read as signed out, a 404 as gone, anything else not OK as failed with its line on the console, never the address; a click POSTs { event, move } alone — RUN: a 200 its status, a redirect or a 401 signed out, a 400, 409 or 429 the route’s own message, anything else failed; its markup in order, the four classes alone, no data- or style attribute, no word typed in it; the file’s one lint disable, its own line right above the sign-in link; drawn before the answer, the mode’s own button, disabled; named by the events’ body alone, and its leaf by the events’ leaf (BLOG-01, 2026-12-20: both by the view alone until then)', async () => {
   const src = code(BUTTON);
   const nodes = nodesOf(sourceOf(BUTTON));
   // ITS IMPORTS: react and the leaf, and nothing else — and it is a client piece.
@@ -492,13 +492,13 @@ test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alon
     'mine', 'move', 'object', 'opaqueredirect', 'react', 'read', 'same-origin', 'signed-out', 'status', 'string', 'ts-live-summary__button', 'ts-live-summary__button ts-live-summary__button--primary',
     'ts-live-summary__buttons', 'ts-live-words__text', 'use client',
   ]);
-  // NAMED BY THE VIEW ALONE: of every file under src but the tests, the button and the leaf are named by the view and the button, and the
-  // view imports each once.
+  // NAMED BY THE EVENTS ALONE: of every file under src but the tests, the button is named by the events' body and the button, the leaf by the events' leaf and the button, and
+  // each importer imports it once. BLOG-01 (2026-12-20): the view named both and imported each once, the join section its own, until then.
   const sources = everyFileUnder('src').filter((file) => !file.startsWith(`${TESTS}/`) && /\.(?:[cm]?[jt]sx?)$/.test(file));
-  assert.deepEqual(sources.filter((file) => code(file).includes('LiveJoinButton')), [BUTTON, VIEW], 'the button: its own file and the view');
-  assert.deepEqual(sources.filter((file) => code(file).includes('liveJoinAct')), [BUTTON, VIEW], 'the leaf: the button and the view');
-  const viewSpecs = specsOf(code(VIEW), VIEW);
-  assert.deepEqual([count(viewSpecs.join('\n'), './LiveJoinButton'), count(viewSpecs.join('\n'), '@/lib/liveJoinAct')], [1, 1]);
+  assert.deepEqual(sources.filter((file) => code(file).includes('LiveJoinButton')), [BUTTON, PLACES_BODY], 'the button: its own file and the events’ body'); // BLOG-01 (2026-12-20): [BUTTON, VIEW], 'the button: its own file and the view', until then
+  assert.deepEqual(sources.filter((file) => code(file).includes('liveJoinAct')), [BUTTON, PLACES_LEAF], 'the leaf: the button and the events’ leaf'); // BLOG-01 (2026-12-20): [BUTTON, VIEW], 'the leaf: the button and the view', until then
+  const bodySpecs = specsOf(code(PLACES_BODY), PLACES_BODY); const leafSpecs = specsOf(code(PLACES_LEAF), PLACES_LEAF); // BLOG-01 (2026-12-20): `const viewSpecs = specsOf(code(VIEW), VIEW);` until then
+  assert.deepEqual([count(bodySpecs.join('\n'), './LiveJoinButton'), count(leafSpecs.join('\n'), './liveJoinAct')], [1, 1]); // BLOG-01 (2026-12-20): the view's specs, './LiveJoinButton' and '@/lib/liveJoinAct' once each, until then
 
   // DRAWN BEFORE THE ROUTE ANSWERS (RUN — renderToStaticMarkup runs no effect, so no request): the mode's own button, disabled.
   const pending = await through(UNREACHED, async () => HOST_MODES.map((mode) => renderToStaticMarkup(React.createElement(LiveJoinButton, { eventId: 'ev-made-up', mode, closed: false, full: true }))));
@@ -567,12 +567,12 @@ test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alon
 
 // ── T4 · THE PAGE ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T4 THE PAGE (the view RENDERED, as host04.test.ts T5 renders it): each Join me entry draws its Going line among its lines, then — after every line — the button row as the page draws it before the guests’ route answers: the mode’s own button, disabled; each button handed its event’s four facts and nothing else; no count of those who asked, no id and nothing of a guest on the page; the Going lines and the rows taken away, main’s page with joins, byte for byte; a page with no hosted row main’s, byte for byte; the hooks and the class census as blogLive01 P2-V7 and days03 S2 hold them', async () => {
+test('T4 THE PAGE (the view RENDERED, as host04.test.ts T5 renders it): each Join me entry — a card of the events’ Join me row, its band first (BLOG-01, 2026-12-20: an entry of the join section until then) — draws its Going line among its lines, then — after every line — the button row as the page draws it before the guests’ route answers: the mode’s own button, disabled; each button handed its event’s four facts and nothing else; no count of those who asked, no id and nothing of a guest on the page; the Going lines and the rows taken away, main’s page with joins, byte for byte; a page with no hosted row main’s, byte for byte (BLOG-01, 2026-12-20: the pages as BLOG-01 draws them — main’s until then); the hooks and the class census as blogLive01 P2-V7 and days03 S2 hold them', async () => {
   const live = await readAt(READ_AT);
   const stop = stopOf(live);
   const html = markupOf(live);
   const page = readPage(html);
-  const join = one(sectionsOf(page).filter((s) => s.attrs.id === 'live-join'), 'join section');
+  const join = one(sectionsOf(page).filter((s) => s.attrs.id === 'live-picks'), 'events section'); // BLOG-01 (2026-12-20): the events, whose Join me row holds the joins — `s.attrs.id === 'live-join'`, 'join section', until then
   const items = elements(one(under(join, (e) => e.attrs['data-live-joins'] !== undefined), 'list of joins'));
   const entries = liveJoinsOf(stop).map(({ day, item }) => liveJoinItemOf(day, item));
   assert.equal(items.length, ENTRIES.length);
@@ -580,8 +580,8 @@ test('T4 THE PAGE (the view RENDERED, as host04.test.ts T5 renders it): each Joi
   items.forEach((li, at) => {
     const [name, going, label] = ENTRIES[at];
     const kids = elements(li);
-    assert.deepEqual([kids[0].tag, kids[0].attrs.class, textOf(one(under(kids[0], (e) => e.tag === 'a'), 'name'))], ['p', 'ts-live-words__head', name], `${name}: its head`);
-    const lines = kids.slice(1, -1);
+    assert.deepEqual([kids[0].tag, kids[0].attrs.class, kids[1].tag, kids[1].attrs.class, textOf(one(under(kids[1], (e) => e.tag === 'a'), 'name'))], ['span', kids[0].attrs.class, 'p', 'ts-live-words__head', name], `${name}: its band, then its head`); assert.match(kids[0].attrs.class ?? '', /^ts-live-events__band( ts-post-ink--[\w-]+| ts-live-events__band--plain)$/, `${name}: its band`); // BLOG-01 (2026-12-20): its TYPE's band first, then its head — `[kids[0].tag, kids[0].attrs.class, textOf(one(under(kids[0], …)))]`, its head first, until then
+    const lines = kids.slice(2, -1); // BLOG-01 (2026-12-20): after the band and the head — kids.slice(1, -1) until then
     const keys = lines.map((line) => line.attrs['data-live-join-line']);
     assert.deepEqual(keys, entries[at].lines.map((line) => line.key), `${name}: its lines`);
     assert.equal(keys.indexOf('going'), keys.indexOf(keys.includes('spots') ? 'spots' : 'mode') + 1, `${name}: Going right after ${keys.includes('spots') ? 'Spots' : 'Who can come'}`);
@@ -590,7 +590,7 @@ test('T4 THE PAGE (the view RENDERED, as host04.test.ts T5 renders it): each Joi
   });
   // EACH BUTTON IS HANDED its event's four facts — its id, its mode, closed and full, as the read handed them — and nothing else of it: what
   // reaches the browser in the page's own data. None of it is in the markup.
-  const handed = handedTo(LiveStopView(propsOf(live)), LiveJoinButton);
+  const handed = (one(handedTo(LiveStopView(propsOf(live)), LivePlaces), 'the events’ body').joins as readonly { facts: JoinFacts }[]).map((join) => join.facts); assert.equal(count(code(PLACES_BODY), '<LiveJoinButton {...join.facts} />'), 1, 'the body hands each Join me card’s button its facts alone'); // BLOG-01 (2026-12-20): the view hands the events' body each join with its facts, and the body each button the join's facts — `handedTo(LiveStopView(propsOf(live)), LiveJoinButton)`, the view's own buttons, until then
   assert.deepEqual(handed, ENTRIES.map(([, , , facts]) => facts));
   for (const props of handed) assert.deepEqual(Object.keys(props), ['eventId', 'mode', 'closed', 'full']);
   // NOTHING OF A GUEST, no id, no address, no instant of an event on the page.
@@ -637,9 +637,9 @@ test('T4 THE PAGE (the view RENDERED, as host04.test.ts T5 renders it): each Joi
 
 // ── T5 · THE BARS' STYLE ─────────────────────────────────────────────────────────────────────────────────────────
 
-test('T5 THE BARS’ STYLE: on :259, the bar rule gains `min-width: 0; overflow-wrap: anywhere;` and the hour’s label `padding-right: 6px; box-sizing: border-box;`, each with its dated note inside its braces — both rules as written; the live block holds its 56 rules, none added; every other byte of the stylesheet main’s', () => {
+test('T5 THE BARS’ STYLE: on :259, the bar rule gains `min-width: 0; overflow-wrap: anywhere;` and the hour’s label `padding-right: 6px; box-sizing: border-box;`, each with its dated note inside its braces — both rules as written; the live block holds its 80 rules, none added (BLOG-01, 2026-12-20: 80 — the events’ twenty-nine for the picks’ five; 56 until then); every other byte of the stylesheet main’s (BLOG-01, 2026-12-20: as BLOG-01 leaves it)', () => {
   const rules = rulesOf(liveBlock());
-  assert.equal(rules.length, 56, 'no rule added');
+  assert.equal(rules.length, 80, 'no rule added'); // BLOG-01 (2026-12-20): 80 — the events' twenty-nine on the lines of the picks' five, which went; 56 until then
   const ruleOf = (selector: string) => one(rules.filter((rule) => rule.media === '' && rule.selector === selector), selector);
   assert.deepEqual(ruleOf('.ts-live .ts-live-bars__hour span').decls, ['display: block', 'width: var(--ts-live-hours)', 'text-align: right', 'transform: translateY(-50%)', 'padding-right: 6px', 'box-sizing: border-box']);
   assert.deepEqual(ruleOf('.ts-live .ts-live-bars .ts-live-bars__bar').decls, ['position: relative', 'z-index: 1', 'margin: 2px 0 3px', 'padding: 9px 14px 11px 19px', 'border-top: 0', 'border-radius: 12px', 'background-image: linear-gradient(rgb(var(--ts-fs-white) / 0.85), rgb(var(--ts-fs-white) / 0.85))', 'background-position: 5px 0', 'background-repeat: no-repeat', 'min-width: 0', 'overflow-wrap: anywhere']);

@@ -217,10 +217,10 @@ const HANDED: readonly LiveStopHost[] = [KAYAK_HOST, SWING_HOST, LANTERN_HOST, P
 /** The same seven with no guest: every count 0, every spot left, none full. */
 const NO_GUEST = (host: LiveStopHost): LiveStopHost => ({ ...host, going: 0, applied: 0, spotsLeft: host.spots, full: false });
 
-/** Main's page for these rows, and main's cards, at each read — hashed from main's own code (ab43cf5c) over this file's made-up stop, with its guests and with none: the same. And the entries its section draws. */
-const MAIN_PAGES: Readonly<Record<string, readonly [string, number]>> = {
-  [READ_AT]: ['123eecaaa261e3bbc2e2a84ec1529ce4a8affc8a41b150549ffc57865d75429b', 7],
-  [KAYAK_CLOSED]: ['7acd8e0bbd667e8c46a6e0acfe109ea25349057ffd0f018ebebba53ac8138b38', 6],
+/** Main's cards at each read — hashed from main's own code (ab43cf5c) over this file's made-up stop, with its guests and with none: the same. And the entries its section draws. BLOG-01 (2026-12-20): main's page for these rows, by its hash at each read, stood beside the entries until then — a page LiveStopView.tsx draws, a file HOST-05a never changed, so removed, not re-pointed (PINS-01). */
+const ENTRIES: Readonly<Record<string, number>> = { // BLOG-01 (2026-12-20): `MAIN_PAGES: Readonly<Record<string, readonly [string, number]>>`, each read's page hash and its entries, until then
+  [READ_AT]: 7,
+  [KAYAK_CLOSED]: 6,
 };
 const MAIN_CARDS = '1a8623cb84378ea2d6b87763d5243db66e231900dec17f0ae37aea7ecc8a2671';
 
@@ -477,7 +477,7 @@ test('T3 WHAT THE TRIP PAGE IS HANDED (RUN liveStopsOf, read as host04.test.ts r
 
 // ── T4 · NOTHING NEW IS DRAWN ────────────────────────────────────────────────────────────────────────────────────
 
-test('T4 NOTHING NEW IS DRAWN (RUN the view as the live tests run it, blogLive01.test.ts markupOf): a stop’s page over made-up events with made-up guests is byte for byte the page over the same events with none — and main’s for the same rows, by a hash taken from main; neither holds an event’s id (HOST-05c, 2026-12-20: but each entry’s Going line, which draws how many are in — the page with guests is no longer the page with none — and, after it, the entry’s button row: every other byte the same). The front door’s cards (liveStopCardsOf) over the two answers are the same — main’s, by a hash taken from main — and hold no id of an event', async () => {
+test('T4 NOTHING NEW IS DRAWN (RUN the view as the live tests run it, blogLive01.test.ts markupOf): a stop’s page over made-up events with made-up guests is byte for byte the page over the same events with none (BLOG-01, 2026-12-20: “— and main’s for the same rows, by a hash taken from main” until then, a page this step never drew); neither holds an event’s id (HOST-05c, 2026-12-20: but each entry’s Going line, which draws how many are in — the page with guests is no longer the page with none — and, after it, the entry’s button row: every other byte the same). The front door’s cards (liveStopCardsOf) over the two answers are the same — main’s, by a hash taken from main — and hold no id of an event', async () => {
   for (const at of [READ_AT, KAYAK_CLOSED]) {
     const withGuests = (await readAt(at)).live;
     const withNone = (await readAt(at, BARE)).live;
@@ -486,8 +486,8 @@ test('T4 NOTHING NEW IS DRAWN (RUN the view as the live tests run it, blogLive01
     const page = markupOf(withGuests);
     const bare = markupOf(withNone);
     const GOING_AT: Readonly<Record<string, readonly [string[], string[]]>> = { [READ_AT]: [['2', 'No one yet', 'Full · 4 of 4', 'Full · 3 of 2', '2', '1 of 2 · 1 left', 'No one yet'], ['No one yet', 'No one yet', 'No one yet · 4 left', 'No one yet · 2 left', 'No one yet', 'No one yet · 2 left', 'No one yet']], [KAYAK_CLOSED]: [['No one yet', 'Full · 4 of 4', 'Full · 3 of 2', '2', '1 of 2 · 1 left', 'No one yet'], ['No one yet', 'No one yet · 4 left', 'No one yet · 2 left', 'No one yet', 'No one yet · 2 left', 'No one yet']] }; const GOING = /(<div data-live-join-line="going"><p class="ts-live-words__label">Going<\/p><p class="ts-live-words__text">)([^<]*)(<\/p><\/div>)/g; assert.notEqual(page, bare, `${at}: the page with guests draws how many are in`); assert.equal(page.replace(GOING, '$1$3'), bare.replace(GOING, '$1$3'), `${at}: but each entry’s Going line, the page with guests is the page with none, byte for byte`); assert.deepEqual([[...page.matchAll(GOING)].map((m) => m[2]), [...bare.matchAll(GOING)].map((m) => m[2])], GOING_AT[at], `${at}: the Going lines, with guests and with none`); // HOST-05c (2026-12-20): the Going line draws how many are in, and the spots left or Full — the page with guests and the page with none differ there alone; `assert.equal(page, bare, …)` until then
-    const [mainPage, entries] = MAIN_PAGES[at];
-    const HOST_05C = /<div data-live-join-line="going"><p class="ts-live-words__label">Going<\/p><p class="ts-live-words__text">[^<]*<\/p><\/div>|<div class="ts-live-summary__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled="">[^<]*<\/button><\/div>/g; assert.equal([...page.matchAll(HOST_05C)].length, 2 * entries, `${at}: a Going line and a button row an entry`); assert.equal(sha256(page.replace(HOST_05C, '')), mainPage, `${at}: less each entry’s Going line and its button row, main’s page for the same rows, byte for byte`); // HOST-05c (2026-12-20): the Going line and the button row are HOST-05c's; taken away, the page is main's — `sha256(page)` until then
+    const entries = ENTRIES[at]; // BLOG-01 (2026-12-20): `const [mainPage, entries] = MAIN_PAGES[at];` until then
+    const HOST_05C = /<div data-live-join-line="going"><p class="ts-live-words__label">Going<\/p><p class="ts-live-words__text">[^<]*<\/p><\/div>|<div class="ts-live-summary__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled="">[^<]*<\/button><\/div>/g; assert.equal([...page.matchAll(HOST_05C)].length, 2 * entries, `${at}: a Going line and a button row an entry`); // BLOG-01 (2026-12-20): less each entry’s Going line and its button row, main’s page for the same rows by its hash — a page LiveStopView.tsx draws, a file HOST-05a never changed, so removed, not re-pointed (PINS-01); HOST-05c (2026-12-20): `sha256(page)` until then
     assert.equal(count(page, 'data-live-join='), entries, `${at}: the section draws an entry for each event handed`);
     for (const [name, html] of [['with guests', page], ['with none', bare]] as const) for (const event of EVENTS) assert.ok(!html.includes(event.id), `${name}: the page holds no ${event.id}`);
     // THE FRONT DOOR'S CARDS: the same over the two answers, and no id of an event.
@@ -546,15 +546,15 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
   // The two others are rules of their own, as main has them: a host may not set fewer spots than those going (hostChangeOf), and may not accept past the spots, counting those accepted (hostDecisionOf).
   assert.equal(hosted[273], "    if (next.spots < going) return { ok: false, field: 'spots', words: spotsBelowGoingWords(going) };");
   assert.equal(hosted[562], "    if (event.spots !== null && countOf(guests, ['accepted']) >= event.spots) return { ok: false, words: SPOTS_TAKEN_WORDS };");
-  // Each rule asked by the three alike: hostedStateOf (:435), hostedPublicOf (:596) and the hand-over (liveStops.ts :360).
-  assert.deepEqual(census(/\bspotsLeftOf\b/g), ['src/lib/liveStops.ts:33 spotsLeftOf', 'src/lib/liveStops.ts:360 spotsLeftOf', 'src/lib/operations/hostedEvents.ts:88 spotsLeftOf', 'src/lib/operations/hostedEvents.ts:596 spotsLeftOf']);
-  assert.deepEqual(census(/\bfullOf\b/g), ['src/lib/liveStops.ts:33 fullOf', 'src/lib/liveStops.ts:360 fullOf', 'src/lib/operations/hostedEvents.ts:88 fullOf', 'src/lib/operations/hostedEvents.ts:435 fullOf']);
+  // Each rule asked by the three alike: hostedStateOf (:435), hostedPublicOf (:596) and the hand-over (liveStops.ts :375 — BLOG-01, 2026-12-20: fifteen lines down, the places he has been above it; :360 until then).
+  assert.deepEqual(census(/\bspotsLeftOf\b/g), ['src/lib/liveStops.ts:33 spotsLeftOf', 'src/lib/liveStops.ts:375 spotsLeftOf', 'src/lib/operations/hostedEvents.ts:88 spotsLeftOf', 'src/lib/operations/hostedEvents.ts:596 spotsLeftOf']); // BLOG-01 (2026-12-20): liveStops.ts:375 — liveStops.ts:360 until then
+  assert.deepEqual(census(/\bfullOf\b/g), ['src/lib/liveStops.ts:33 fullOf', 'src/lib/liveStops.ts:375 fullOf', 'src/lib/operations/hostedEvents.ts:88 fullOf', 'src/lib/operations/hostedEvents.ts:435 fullOf']); // BLOG-01 (2026-12-20): liveStops.ts:375 — liveStops.ts:360 until then
   assert.equal(hosted[434].split(' // ')[0], "  if (fullOf(event.spots, goingOf(guests))) return 'full';");
   assert.equal(hosted[595].split(' // ')[0], '    spotsLeft: spotsLeftOf(event.spots, going),');
   const reader = code(READER);
   assert.equal(count(reader, 'spotsLeft: spotsLeftOf(row.host.spots, row.host.going), full: fullOf(row.host.spots, row.host.going),'), 1, 'the hand-over asks each rule');
   assert.equal(count(reader, 'return { id: row.host.id, mode: row.host.mode, spots: row.host.spots, going: row.host.going, applied: row.host.applied,'), 1, 'and hands the id and the counts by name, as the row holds them');
-  assert.deepEqual(census(/\bspotsLeft\b\s*:[^,;]*/g).filter((found) => !found.includes(': number | null')), ['src/lib/liveStops.ts:360 spotsLeft: spotsLeftOf(row.host.spots', 'src/lib/operations/hostedEvents.ts:596 spotsLeft: spotsLeftOf(event.spots'], 'every spots left in src is spotsLeftOf’s');
+  assert.deepEqual(census(/\bspotsLeft\b\s*:[^,;]*/g).filter((found) => !found.includes(': number | null')), ['src/lib/liveStops.ts:375 spotsLeft: spotsLeftOf(row.host.spots', 'src/lib/operations/hostedEvents.ts:596 spotsLeft: spotsLeftOf(event.spots'], 'every spots left in src is spotsLeftOf’s'); // BLOG-01 (2026-12-20): liveStops.ts:375 — liveStops.ts:360 until then
   // LIVESTOPS.TS reads no clock, makes no Date, and imports no prisma, nothing of next and no react — its imports main's.
   assert.doesNotMatch(reader, /Date\.now|new Date|performance\.now|process\.hrtime|process\.env|\bfetch\s*\(/, 'no clock, no Date, no env, no fetch');
   const specs = specsOf(reader, READER);
@@ -572,19 +572,19 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
     '] as const;',
   ]);
   assert.equal(sha256(lines.slice(57, 61).join('\n')), MAIN_FACTS_LINES);
-  assert.deepEqual(lines.slice(298, 302), [
+  assert.deepEqual(lines.slice(313, 317), [ // BLOG-01 (2026-12-20): :314–:317, the places he has been above them — lines.slice(298, 302), :299–:302, until then
     'export function livePasses(row: LedgerSheetRow): boolean {',
     '  const account = accountOf(row);',
     '  return row.book === BOOK_WORDS.personal && row.location === LIVE_STOP_LOCATION && account !== null && row.place !== null;',
     '}',
   ]);
-  assert.equal(sha256(lines.slice(298, 302).join('\n')), MAIN_PASSES_LINES);
+  assert.equal(sha256(lines.slice(313, 317).join('\n')), MAIN_PASSES_LINES); // BLOG-01 (2026-12-20): :314–:317, the places he has been above them — lines.slice(298, 302), :299–:302, until then
   assert.equal(LIVE_STOP_FACTS.length, 21);
   for (const name of ['id', 'going', 'applied', 'spotsLeft', 'full']) assert.ok(!(LIVE_STOP_FACTS as readonly string[]).includes(name), `${name} is no fact`);
-  // THE LOADER'S KEY: 11 — an answer kept under 10 holds no event's id and no count.
+  // THE LOADER'S KEY: 12 — an answer kept under 10 holds no event's id and no count (BLOG-01, 2026-12-20: 12 — and one kept under 11 no place he has been; 11 until then).
   const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-11';"), 1);
-  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-11'], 'no code of the loader names another key');
+  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-12';"), 1); // BLOG-01 (2026-12-20): 'live-stops-12' — 'live-stops-11' until then
+  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-12'], 'no code of the loader names another key'); // BLOG-01 (2026-12-20): ['live-stops-12'] — ['live-stops-11'] until then
   assert.ok(comments(LOAD).includes("'live-stops-10' until a row's hosted event carried its id and its guests counted (HOST-05a, 2026-12-19); an answer kept under that key holds neither."), 'the key’s dated note, in that line’s own way');
 });
 
@@ -594,8 +594,8 @@ test('T5 BY CONTENT: the read’s select — the eight and its guests’ status,
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/toolRegistry.ts': 'a99887fa285ffa09cac369410878138afd707aae905370b6554afd47beb2cc80',
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
-  'src/app/globals.css': 'f5a18bc486fa80ef2dcceb607d2aca9e1dca5941a0986918b0369e1d7abf4447', // HOST-05c (2026-12-20): the styles as HOST-05c leaves them — two rules of :259 gain the bar fixes, no rule added — '9f70a49a13870bc6043b6410495998444285b420e04544a80dafbd2cfe113ba4', main's, until then
-  'src/lib/liveStopWords.ts': 'ac49489bbcffe85b8f3e607f502b36bda37e3f2228cfb8548cd69a86277de6b0',
+  // BLOG-01 (2026-12-20): src/app/globals.css by its hash — a file HOST-05a never changed, so removed, not re-pointed (PINS-01)
+  // BLOG-01 (2026-12-20): src/lib/liveStopWords.ts by its hash — a file HOST-05a never changed, so removed, not re-pointed (PINS-01)
   'src/lib/liveJoinWords.ts': '8e5847ab4c674308f3d8fe44de7bcdaa900990560488ea65aec2e039b47d3f0c', // HOST-05c (2026-12-20): the join's words as HOST-05c leaves them — every entry's Going line, joined in place — 'cc377751becf02d07efa4094fb910bdc2511477dbde885741be5679cd27bb15c', main's, until then
   'src/lib/liveDayBars.ts': '71e3d7e9e6c02609531f7244fb5478aebcd8e355836c6b54af75d3f116642538',
   'src/lib/liveStopCards.ts': '88b6bf9ede8be87994130526151586fd683ba6a7223acbb5812ea99efbdc9037',
@@ -606,12 +606,12 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/operations/hostKeep.ts': '25a99f69260580db08d6650ab80b92cf96c07ca27c1ef702f9b44ae74a36be67',
 };
 
-test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) (HOST-05c, 2026-12-20: and the join button, added, and the view that mounts it — the styles and the join’s words below as HOST-05c leaves them: the bar fixes, and every entry’s Going line), the registry, the middleware, the styles, the words’ leaf, the join’s words, the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
+test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for byte main’s — everything under scripts, prisma, src/app and src/components (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) (HOST-05c, 2026-12-20: and the join button, added, and the view that mounts it — the styles and the join’s words below as HOST-05c leaves them: the bar fixes, and every entry’s Going line), the registry, the middleware, the join’s words (BLOG-01, 2026-12-20: “the styles, the words’ leaf,” before them until then — files this step never changed), the journal’s bars, the cards, the front door, the one read, the two prompts’ files and hostKeep.ts; the five lengths; no migration; no new route but the guests’ route (HOST-05b, 2026-12-19; none until then)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 12);
+  assert.equal(Object.keys(MAIN_WHOLE).length, 10); // BLOG-01 (2026-12-20): 10 — the styles and the words' leaf gone from it; 12 until then
   // PINS-01 (2026-12-20): four folders (scripts, prisma, src/app and src/components), each by its files' count and one hash — a snapshot of main; removed
   // THE FIVE LENGTHS: every addition joined a line that stood.
-  assert.deepEqual([HOSTED, LEDGER, ANSWER, READER, LOAD].map((file) => linesOf(file).length), [602, 4111, 203, 771, 40]);
+  assert.deepEqual([HOSTED, LEDGER, ANSWER, READER, LOAD].map((file) => linesOf(file).length), [602, 4111, 203, 827, 40]); // BLOG-01 (2026-12-20): the reader's 827 — the places he has been; 771 until then
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
   // PINS-01 (2026-12-20): the migrations list's hash, its count, its dated count and its newest — a snapshot of main; removed

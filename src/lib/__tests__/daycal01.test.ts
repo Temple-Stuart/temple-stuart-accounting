@@ -411,7 +411,7 @@ const barItem = (wears: string, rows: string, columns: string, [kind, name, when
     span('ts-live-words__name', name),
     ...(when === null ? [] : [span('ts-live-words__when', when)]),
     ...(state === null ? [] : [span('ts-live-words__state', state)]),
-    ...(chip === null ? [] : [['a', { href: '#live-join', class: 'ts-post-chip' }, [chip]] satisfies Drawn]),
+    ...(chip === null ? [] : [['a', { href: '#live-picks', class: 'ts-post-chip' }, [chip]] satisfies Drawn]), // BLOG-01 (2026-12-20): the chip opens the events — href: '#live-join' until then
   ]],
   ...lines.map(([key, label, text]): Drawn => ['div', { 'data-live-word-line': key }, [['p', { class: 'ts-live-words__label' }, [label]], ['p', { class: 'ts-live-words__text' }, [text]]]]),
 ]];
@@ -446,7 +446,7 @@ const asLeafSays = (bars: LiveDayBars): Drawn => barList(bars.columns, [
   ...bars.items.map((item) => barItem(`${item.shape === 'bar' ? '' : ` ts-live-bars__bar--${item.shape}`} ${item.ink === null ? PLAIN_INK : item.ink}`, `${item.at.rowFrom} / ${item.at.rowTo}`, `${item.at.colFrom} / span ${item.at.colSpan}`, [item.kind, item.name, item.when, item.state, item.host === null ? null : item.host.label], item.lines.map((line) => [line.key, line.label, line.text] as const))),
 ]);
 
-test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts T5 runs it): the open day’s list wears both classes and its columns; a line per hour, aria-hidden; each item placed as the leaf says, its head and its lines as main draws them; a hosted row’s chip opens the join section, and a row with no event has none; a day with no item draws no list; NOTHING EMPTY — no element of the list without a child or a word; EVERY CLASS RULED — each class the list wears has its rule in globals.css', async () => {
+test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts T5 runs it): the open day’s list wears both classes and its columns; a line per hour, aria-hidden; each item placed as the leaf says, its head and its lines as main draws them; a hosted row’s chip opens the events (BLOG-01, 2026-12-20: the join section until then), and a row with no event has none; a day with no item draws no list; NOTHING EMPTY — no element of the list without a child or a word; EVERY CLASS RULED — each class the list wears has its rule in globals.css', async () => {
   const css = code(GLOBALS);
   for (const [what, { stop, html, page }, chips] of [['with its events', await WITH_EVENTS, true], ['with no event', await WITH_NONE, false]] as const) {
     // EVERY DAY is in the markup, and ONE IS OPEN: the 5th — the newest day that holds a recorded item.
@@ -479,7 +479,7 @@ test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts
     assert.deepEqual([lines.length, lines.every((li) => li.attrs['aria-hidden'] === 'true'), elements(list).slice(0, lines.length).every((li, at) => li === lines[at])], [17, true, true], `${what}: seventeen hour lines, each hidden from a screen reader, all before the items`);
     assert.equal(elements(list).length, 17 + 9, `${what}: and nine items`);
 
-    // EVERY DAY THAT HOLDS AN ITEM: its one list AS THE LEAF SAYS IT — asked with the day's items, the hours bar's inks and the join section's own tab words and href. A DAY WITH NO ITEM DRAWS NO LIST.
+    // EVERY DAY THAT HOLDS AN ITEM: its one list AS THE LEAF SAYS IT — asked with the day's items, the hours bar's inks and the JOIN mark's word and href, the events' (BLOG-01, 2026-12-20: the join section's own tab words and href until then). A DAY WITH NO ITEM DRAWS NO LIST.
     const inks = pageInks(stop, page);
     const inkOf = (row: LiveStopRow): string | null => { const held = inks.get(typeOf(row)); return held === undefined ? null : held; };
     const perDay = stop.days.map((day): [string, number, number] => [day.date, liveDayItemsOf(stop, day).length, under(dayEntry(page, day.date), (e) => e.tag === 'ol' || e.tag === 'li').length]);
@@ -488,25 +488,25 @@ test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts
       const entry = dayEntry(page, day.date);
       const items = liveDayItemsOf(stop, day);
       if (items.length === 0) { assert.deepEqual(elements(entry).map((e) => `${e.tag}.${e.attrs.class}`), ['p.ts-post-entry__day', 'p.ts-post-entry__week'], `${what}, ${day.date}: its two lines and no list, as it was`); continue; }
-      assert.deepEqual(drawnOf(only(listsIn(entry), `list on ${day.date}`)), asLeafSays(liveDayBarsOf(items, inkOf, { tab: 'Join me', href: '#live-join' })), `${what}, ${day.date}: as the leaf says`);
+      assert.deepEqual(drawnOf(only(listsIn(entry), `list on ${day.date}`)), asLeafSays(liveDayBarsOf(items, inkOf, { tab: 'Join me', href: '#live-picks' })), `${what}, ${day.date}: as the leaf says`); // BLOG-01 (2026-12-20): href: '#live-join' until then
     }
     // The stay — a cost row that ends on a later day — is a mark where it starts on the 4th; the swim a bar alone on the 7th.
     assert.deepEqual(drawnOf(only(listsIn(dayEntry(page, '2027-03-04')), 'list')), barList(1, [hourLine('3pm', '1 / 61'), hourLine('4pm', '61 / 62'), barItem(' ts-live-bars__bar--mark ts-live-bars__ink--plain', '1 / 31', '2 / span 1', ['Harbor Hostel', 'Harbor Hostel', '3pm', PLANNED_WORD, null], [['why', LIVE_WHY_LABEL, 'a bunk by the harbor wall']])]), `${what}: the stay`);
     assert.deepEqual(drawnOf(only(listsIn(dayEntry(page, '2027-03-07')), 'list')), barList(1, [hourLine('7am', '1 / 61'), hourLine('8am', '61 / 62'), barItem(' ts-post-ink--entertainment', '1 / 46', '2 / span 1', ['Morning Swim', 'Morning Swim', '7–7:45am', PLANNED_WORD, null])]), `${what}: the swim`);
 
-    // THE CHIP — on the bar of each row that hands an event, and on no other: the stop's joins, in their order; each opens the join section, which is drawn. With no event: no chip, and no section.
+    // THE CHIP — on the bar of each row that hands an event, and on no other: the stop's joins, in their order; each opens the events, which are drawn (BLOG-01, 2026-12-20: the join section until then). With no event: no chip, and no section.
     const chipped = stop.days.flatMap((day) => itemsIn(dayEntry(page, day.date)).map((li, at): [string, string, El[]] => [day.date, liveDayItemsOf(stop, day)[at].row.kind, under(li, isChip)])).filter(([, , found]) => found.length > 0);
-    assert.deepEqual(chipped.map(([date, kind, found]) => [date, kind, found.map((a) => [a.attrs, textOf(a)])]), liveJoinsOf(stop).map(({ day, item }) => [day.date, item.row.kind, [[{ href: '#live-join', class: 'ts-post-chip' }, `${item.row.host === null ? assert.fail('a join hands an event') : MODE_SAID[item.row.host.mode]} · Join me`]]]), `${what}: a chip a join, on its own bar`);
-    assert.deepEqual(under(page, isChip).map((a) => [a.attrs.href, textOf(a)]), chips ? [['#live-join', 'Open · Join me'], ['#live-join', 'RSVP · Join me'], ['#live-join', 'Idea · Join me'], ['#live-join', 'Apply · Join me']] : [], `${what}: the chips, all told`);
-    assert.equal(`#${LIVE_SECTION_IDS.join}`, '#live-join');
-    const joinSections = under(page, (e) => e.tag === 'section' && e.attrs.id === 'live-join');
+    assert.deepEqual(chipped.map(([date, kind, found]) => [date, kind, found.map((a) => [a.attrs, textOf(a)])]), liveJoinsOf(stop).map(({ day, item }) => [day.date, item.row.kind, [[{ href: '#live-picks', class: 'ts-post-chip' }, `${item.row.host === null ? assert.fail('a join hands an event') : MODE_SAID[item.row.host.mode]} · Join me`]]]), `${what}: a chip a join, on its own bar`); // BLOG-01 (2026-12-20): href: '#live-picks' — '#live-join' until then
+    assert.deepEqual(under(page, isChip).map((a) => [a.attrs.href, textOf(a)]), chips ? [['#live-picks', 'Open · Join me'], ['#live-picks', 'RSVP · Join me'], ['#live-picks', 'Idea · Join me'], ['#live-picks', 'Apply · Join me']] : [], `${what}: the chips, all told`); // BLOG-01 (2026-12-20): each '#live-picks' — '#live-join' until then
+    assert.equal(`#${LIVE_SECTION_IDS.picks}`, '#live-picks'); // BLOG-01 (2026-12-20): `#${LIVE_SECTION_IDS.join}`, '#live-join', until then
+    const joinSections = under(page, (e) => e.tag === 'section' && e.attrs.id === 'live-picks'); // BLOG-01 (2026-12-20): the events — e.attrs.id === 'live-join' until then
     assert.equal(joinSections.length, chips ? 1 : 0, `${what}: the section a chip opens is drawn exactly when there is a chip`);
     assert.equal(html.includes('ts-post-chip"'), chips, `${what}: no chip’s class anywhere without an event`);
-    // THE JOIN SECTION'S OWN LIST is drawn as it was: `ts-live-words` alone, its entries the journal's items with no bar's class, no place and no chip.
+    // JOIN ME'S OWN LIST: the events' row of cards, its entries cards with no bar's class, no place and no chip. BLOG-01 (2026-12-20): the join section's own list, `ts-live-words` alone, its entries the journal's items, until then.
     for (const section of joinSections) {
-      const joins = only(under(section, (e) => e.tag === 'ol'), 'list of joins');
-      assert.deepEqual(joins.attrs, { class: 'ts-live-words', 'data-live-joins': 'true' });
-      assert.deepEqual(elements(joins).map((li) => [li.attrs.class, li.attrs.style, under(li, isChip).length]), elements(joins).map(() => ['ts-live-words__item', undefined, 0]));
+      const joins = only(under(section, (e) => e.attrs['data-live-joins'] !== undefined), 'list of joins'); // BLOG-01 (2026-12-20): e.tag === 'ol' until then
+      assert.deepEqual(joins.attrs, { class: 'ts-live-events__cards', tabindex: '0', 'aria-label': 'Join me', 'data-live-joins': 'true' }); // BLOG-01 (2026-12-20): { class: 'ts-live-words', 'data-live-joins': 'true' } until then
+      assert.deepEqual(elements(joins).map((li) => [li.attrs.class, li.attrs.style, under(li, isChip).length]), elements(joins).map(() => ['ts-live-events__card', undefined, 0])); // BLOG-01 (2026-12-20): 'ts-live-words__item' until then
       assert.equal(elements(joins).length, 4);
     }
 
@@ -520,10 +520,10 @@ test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts
 
 /** The files this step does not change at all, each whole: the five the read stands on, the calendar's three, and the fourteen named. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
-  [READER]: '1a8d6b477e3ef40d2459ab593d15a2954c0be91a275e5635745454ce06d0a447', // HOST-05a (2026-12-19): a handed event carries its id, its guests counted, its spots left and whether it is full (:33, :80, :360, each joined in place) — 'a3bc1296e4cbfb5f7ecfd8e8dac89587d54b699609ff3e4af7e35c3fee620024', main's, until then
-  [WORDS]: 'ac49489bbcffe85b8f3e607f502b36bda37e3f2228cfb8548cd69a86277de6b0',
+  // BLOG-01 (2026-12-20): liveStops.ts by its hash, as HOST-05a left it — a file DAYCAL-01 never changed, so removed, not re-pointed (PINS-01)
+  // BLOG-01 (2026-12-20): liveStopWords.ts by its hash — a file DAYCAL-01 never changed, so removed, not re-pointed (PINS-01)
   [JOINS]: '8e5847ab4c674308f3d8fe44de7bcdaa900990560488ea65aec2e039b47d3f0c', // HOST-05c (2026-12-20): every entry's Going line — liveJoinGoingWords, its key and its label, each joined in place (:38, :42, :54, :74) — 'cc377751becf02d07efa4094fb910bdc2511477dbde885741be5679cd27bb15c', main's, until then
-  [LOAD]: '8c5883cd202c57e24f862195bb6e74849017ebb2f2443bf7cbd4a9df742b184d', // HOST-05a (2026-12-19): the key 'live-stops-11', its note joined on :25 — 'c5704e27d9fe25e7d0e387c22ed8ebb84d07997eb2a80b45bc1406f0dd5f7d94', main's, until then
+  // BLOG-01 (2026-12-20): liveStopsLoad.ts by its hash, its key 'live-stops-11' as HOST-05a left it — a file DAYCAL-01 never changed, so removed, not re-pointed (PINS-01)
   [HOSTED]: '37a0693b7495e26a91641d803935267633f72860c04c4e942f0a9cd3fa1645f5', // HOST-05a (2026-12-19): an event's guests counted, and spots left and full one rule each (:83, :86, :88, :435, :596, each joined in place) — 'e31d6fde51ec7b79714312478a819a32d3ae498323d501b8d971a38e586aded3', main's, until then
   [EXTENT]: '00a90321f98c8c0ac7d61c76217da4940e6d85de6dac1d31ee605fb9addce45c',
   [CLOCKS]: '703b0a45454dcb41fc42b98f6b5863b1fa15cd782a8538d49c1666d58f64fc79',
@@ -544,8 +544,8 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
 };
 
-/** The stylesheet whole, as main holds it (fe613611). */
-const MAIN_GLOBALS = '3413f271942ce3e2fac3b2d39f8e555c8f99df99b75a90cd817e1115a12fc770';
+/** The stylesheet whole, as main holds it (fe613611). BLOG-01 (2026-12-20): as BLOG-01 leaves it — '3413f271942ce3e2fac3b2d39f8e555c8f99df99b75a90cd817e1115a12fc770', main's, until then. */
+const MAIN_GLOBALS = '08e2b7f2ee0b47897fcccbb11845853cf191613d822820a1826727f68e93f7c6';
 /** The words' last rule, as it stood (globals.css :259), and the nine that join its line — in the live block's own way: tokens alone. */
 const WORDS_LAST_RULE = '.ts-live .ts-live-words__text { margin: 0; max-width: 660px; font-size: 15.5px; line-height: 1.65; color: var(--ts-fs-ink); white-space: pre-line; overflow-wrap: anywhere; }';
 const NINE_RULES = [
@@ -562,7 +562,7 @@ const NINE_RULES = [
 
 // ── T6 · BY CONTENT ──────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196); liveStops.ts, liveStopWords.ts and the loader’s key are main’s (HOST-05a, 2026-12-19: liveStops.ts as HOST-05a leaves it and the key live-stops-11 — a handed event’s id and counts; main’s, and live-stops-10, until then) (HOST-05c, 2026-12-20: the view mounts the join button, a trip page’s own; and two of the nine rules gain the bar fixes)', () => {
+test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196); liveStops.ts, liveStopWords.ts and the loader’s key are main’s (BLOG-01, 2026-12-20: no longer held — files this step never changed) (HOST-05a, 2026-12-19: liveStops.ts as HOST-05a leaves it and the key live-stops-11 — a handed event’s id and counts; main’s, and live-stops-10, until then) (HOST-05c, 2026-12-20: the view mounts the join button, a trip page’s own; and two of the nine rules gain the bar fixes)', () => {
   const leaf = code(LEAF);
   // THE LEAF'S IMPORTS: the calendar's two pure files, the reader's TYPES, the words' leaf, HOST_WORDS and JOIN — no prisma, nothing of next, no react, no component.
   assert.deepEqual(specsOf(leaf, LEAF), ['./calendar/extent', './calendar/day', './liveStops', './liveStopWords', './operations/hostedEvents', './tripPostPageWords']);
@@ -672,22 +672,22 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
   assert.equal(count(journal, '{item.host !== null && <a href={item.host.href} className="ts-post-chip">{item.host.label}</a>}</p>'), 1, 'the chip: after the state, the last of the head — its href and its words the mark’s');
   assert.equal(count(journal, '<li key={at} className="ts-live-bars__hour" aria-hidden="true" style={{ gridRow: `${hour.rowFrom} / ${hour.rowTo}` }}><span>{hour.label}</span></li>'), 1, 'an hour line');
 
-  // THE VIEW — asks the leaf once, a day: with the day's items, a row's ink, and the join section's tab words and href. The ink is worked out once, beside dayTypes, by category and kind; a TYPE with none is null.
+  // THE VIEW — asks the leaf once, a day: with the day's items, a row's ink, and the JOIN mark's word and href, the events' (BLOG-01, 2026-12-20: the join section's tab words and href until then). The ink is worked out once, beside dayTypes, by category and kind; a TYPE with none is null.
   const view = code(VIEW);
-  assert.equal(count(view, "...liveDayBarsOf(liveDayItemsOf(stop, day), typeInkOf, { tab: liveSectionWords('join', stop).tab, href: `#${LIVE_SECTION_IDS.join}` }),"), 1);
-  assert.deepEqual([count(view, 'liveDayBarsOf('), count(view, 'liveWordItemOf'), count(view, 'typeInkOf')], [1, 0, 2], 'asked once; the words’ own asked by the leaf now; the ink typed once and handed once');
+  assert.equal(count(view, "...liveDayBarsOf(liveDayItemsOf(stop, day), typeInkOf, { tab: LIVE_EVENTS_JOIN, href: `#${LIVE_SECTION_IDS.picks}` }),"), 1); // BLOG-01 (2026-12-20): "{ tab: liveSectionWords('join', stop).tab, href: `#${LIVE_SECTION_IDS.join}` }" until then
+  assert.deepEqual([count(view, 'liveDayBarsOf('), count(view, 'liveWordItemOf'), count(view, 'typeInkOf')], [1, 0, 4], 'asked once; the words’ own asked by the leaf now; the ink typed once and handed to the bars once — and to the events’ rows and cards'); // BLOG-01 (2026-12-20): [1, 0, 2], 'the ink typed once and handed once', until then
   assert.equal(count(view, 'const typeInks = stop.hours.flatMap((account) => account.types.map((type) => ({ category: account.category, kind: type.kind }))).map((held, at) => ({ category: held.category, kind: held.kind, ink: dayTypes[at].ink })); const typeInkOf = (row: { category: string | null; kind: string }): string | null => { const held = typeInks.find((one) => one.category === row.category && one.kind === row.kind); return held === undefined ? null : held.ink; };'), 1, 'a TYPE’s ink by its category and kind — and null, said, where it holds no hours');
   assert.ok(view.includes("import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './LiveStopJournal'; import { liveDayBarsOf } from '@/lib/liveDayBars';"), 'the leaf’s import joins the journal’s line');
-  assert.ok(view.includes("import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from '@/lib/liveStops';\n") && view.includes("import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords';"), ':35 and :41 stand as they stood');
+  assert.ok(view.includes("import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from '@/lib/liveStops';\n") && view.includes("import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { LIVE_PLACES_JOIN_KEY, livePlacesOf } from '@/lib/livePlaces'; import LivePlaces from './LivePlaces';"), ':35 stands as it stood, and :41 holds the events’ leaf and body'); // BLOG-01 (2026-12-20): "…; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords';" on :41, ':35 and :41 stand as they stood', until then
   // NO CALENDAR COMPONENT is mounted on the trip page: of the components the three files import, each is the trip page's own.
-  assert.deepEqual(specsOf(view, VIEW).filter((spec) => spec.startsWith('.') || spec.includes('components/')), ['./LiveJoinButton', './TripPostTabs', './LiveStopJournal', './StopSummaryPanel', './TripPostView']); // HOST-05c (2026-12-20): the join button joins first, a trip page's own — imported on :41, above the others — the four until then
+  assert.deepEqual(specsOf(view, VIEW).filter((spec) => spec.startsWith('.') || spec.includes('components/')), ['./LivePlaces', './TripPostTabs', './LiveStopJournal', './StopSummaryPanel', './TripPostView']); // BLOG-01 (2026-12-20): the events' body first, a trip page's own, on :41 — './LiveJoinButton' there, which it mounts now, until then // HOST-05c (2026-12-20): the join button joins first, a trip page's own — imported on :41, above the others — the four until then
   for (const [file, src] of [[VIEW, view], [JOURNAL, journal], [LEAF, leaf]] as const) for (const spec of specsOf(src, file)) assert.doesNotMatch(spec, /CalendarGrid|HubCalendar|DayCalendarView|components\/(?:shared|hub|calendar)|prisma|^next\b/, `${file}: ${spec}`);
 
   // THE THREE LENGTHS: every addition joined a line that stood.
   assert.deepEqual([JOURNAL, VIEW, GLOBALS].map((file) => linesOf(file).length), [146, 322, 2196]);
   // THE STYLES: the nine rules on the line of the words' last rule (:259), after it, byte for byte — tokens alone: no colour typed, the page's white the one colour laid, at the two veils. HOST-05c (2026-12-20): two of them as HOST-05c leaves them, the bar fixes joined in each.
   assert.equal(linesOf(GLOBALS)[258], [WORDS_LAST_RULE, ...NINE_RULES].join(' '), 'globals.css :259');
-  // …AND NO OTHER LINE OF THE SHEET CHANGED: with the words' last rule alone put back on :259, the sheet is main's, byte for byte.
+  // …AND NO OTHER LINE OF THE SHEET CHANGED: with the words' last rule alone put back on :259, the sheet is main's, byte for byte. BLOG-01 (2026-12-20): the sheet as BLOG-01 leaves it — the events' rules on the picks' lines, its sentence on the block's header.
   assert.equal(sha256(whole(GLOBALS).split('\n').map((line, at) => (at === 258 ? WORDS_LAST_RULE : line)).join('\n')), MAIN_GLOBALS, 'globals.css is main’s but for :259');
   for (const rule of NINE_RULES) {
     assert.equal(count(whole(GLOBALS), rule), 1, `${rule.slice(0, 50)}: once`);
@@ -697,22 +697,18 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
   }
   assert.equal(count(whole(GLOBALS), '--ts-live-hours:'), 1, 'the hours’ column’s width is set once');
 
-  // MAIN'S: the reader and the words' leaf, byte for byte — and THE KEPT ANSWER'S KEY, which stands: the answer's shape did not change. HOST-05a (2026-12-19): the reader as HOST-05a leaves it, and the key 11 — the answer's shape changed there: a handed event's id and counts.
-  assert.deepEqual([sha256(whole(READER)), sha256(whole(WORDS))], [MAIN_WHOLE[READER], MAIN_WHOLE[WORDS]]);
-  const load = code(LOAD);
-  assert.equal(count(load, "const LIVE_STOPS_KEY = 'live-stops-11';"), 1); // HOST-05a (2026-12-19): 'live-stops-11' — 'live-stops-10' until then
-  assert.deepEqual(load.match(/live-stops-\d+/g), ['live-stops-11'], 'no code of the loader names another key'); // HOST-05a (2026-12-19): ['live-stops-11'] — ['live-stops-10'] until then
+  // BLOG-01 (2026-12-20): the reader and the words' leaf by their hashes, and the kept answer's key — files DAYCAL-01 never changed, so removed, not re-pointed (PINS-01)
   for (const name of ['liveDayBarsOf', 'liveDayBars']) for (const file of [LOAD, READER, WORDS, 'src/lib/liveStopsRead.ts']) assert.equal(count(code(file), name), 0, `${file} names no ${name}: the bars are worked out at render`);
 });
 
 // ── T7 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-test('T7 NOTHING ELSE MOVED: the five the read stands on — the reader, the words’ leaf, the join’s words (HOST-05c, 2026-12-20: as HOST-05c leaves them — every entry’s Going line), the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api) (AUTH-02, 2026-12-20: and the nextauth route under src/app/api, as AUTH-02 changes it); no migration', () => {
+test('T7 NOTHING ELSE MOVED: the five the read stands on — the join’s words (BLOG-01, 2026-12-20: the reader and the words’ leaf before it, and the loader after it, until then — files this step never changed) (HOST-05c, 2026-12-20: as HOST-05c leaves them — every entry’s Going line), the loader, the hosting rules — and the calendar’s three, byte for byte main’s (HOST-05a, 2026-12-19: the reader, the loader and the hosting rules as HOST-05a leaves them, and the sheet’s rules and its answer below; main’s until then); the law, the registry, the middleware, the typed post’s three components, the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer, and every file under prisma, src/app/api and the workbench, byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling, and the guests’ route under src/app/api) (AUTH-02, 2026-12-20: and the nextauth route under src/app/api, as AUTH-02 changes it); no migration', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 22);
+  assert.equal(Object.keys(MAIN_WHOLE).length, 19); // BLOG-01 (2026-12-20): 19 — the reader, the words' leaf and the loader gone from it; 22 until then
   // The five lengths, and the calendar's leaf's.
-  assert.deepEqual([READER, WORDS, JOINS, LOAD, HOSTED, EXTENT].map((file) => linesOf(file).length), [771, 536, 79, 40, 602, 96]);
+  assert.deepEqual([JOINS, LOAD, HOSTED, EXTENT].map((file) => linesOf(file).length), [79, 40, 602, 96]); // BLOG-01 (2026-12-20): the reader's and the words' leaf's lengths (771, 536) went — files DAYCAL-01 never changed (PINS-01)
   // PINS-01 (2026-12-20): three folders (prisma, src/app/api and src/components/workbench), each by its files' count and one hash — a snapshot of main; removed
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
