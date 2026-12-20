@@ -4,29 +4,21 @@
  * HomeMonthCards — THE MONTH on /home (MONTHCARDS-01, Alex, 2026-12-10): budget against the books for the month of the day
  * card's day, in the trip page's costs-card markup. COMPARE-01 (Alex, 2026-12-11): the Business card alone — the Personal
  * card moved to the compare cards above it (HomeCompareCards.tsx: Personal · Homebase next to Personal · Travel, from the
- * Time sheet); one card per book, Personal then Business, until then. The host names the letter it draws: ['B'].
+ * Time sheet); one card per book, Personal then Business, until then.
  *
- * THE DAY is the day card's, by HomeMonth.tsx's own expression: the browser's today, read on mount (localToday); ?date=
- * when it is a day (isIsoDay), else today — the very day HomeMonth.tsx reads, so the two never disagree on the month. The
- * year is the day's first four characters; asOf is that today.
+ * STATEMENTS-01 (Alex, 2026-12-20): the Business month card left /home — the Business book's profit and loss over the one
+ * Dates bar's dates stands in its place (HomeStatementCard.tsx). With it went this file's default component and its one
+ * read: the day by the day card's own expression (?date= when it is a day, else the browser's today, read on mount), and ONE
+ * GET of the Budget report's YEAR answer (/api/budget/report with reportQuery(year, asOf)) through BudgetReport.tsx's own
+ * reader (readBudget), every state but ok in its own words (ReadWords, 'the month'), drawn by MonthCardsView of
+ * monthCardsOf(…, ['B']). Nothing mounts the month cards now.
  *
- * THE READ is ONE GET of the Budget report's YEAR answer — /api/budget/report with reportQuery(year, asOf) — through
- * BudgetReport.tsx's own reader (readBudget), and every state but ok in its own words (ReadWords, 'the month'): no reader
- * and no network call of its own. The read is keyed by its query, so a new year's read starts at loading: one year's
- * report is never drawn under another year's day.
- *
- * THE CARDS are monthCardsOf's answer (src/lib/home/monthCards.ts — every figure the report's, every word the leaf's),
- * drawn by MonthCardsView, which is pure. The shell's own component, as the day card's tables are: no registry row.
- * A CARD'S INSIDE is MonthCardBody — exported (COMPARE-01), so the compare cards draw the same card.
+ * WHAT STAYS, every piece another file imports from here: MonthCardBody — A CARD'S INSIDE, exported (COMPARE-01), so the
+ * compare cards draw the same card — with MonthCardBodyCard, the shape it draws; and MonthCardsView, which draws
+ * monthCardsOf's answer (src/lib/home/monthCards.ts — every figure the report's, every word the leaf's) and is pure.
  */
-import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { ReadWords, readBudget, type Read } from '@/components/budget/BudgetReport';
-import { isIsoDay } from '@/lib/budget/days';
-import type { BudgetReportResponse } from '@/lib/budget/reportInputs';
-import { reportQuery } from '@/lib/budget/reportView';
-import { monthCardsOf, type MonthCardAmount, type MonthCardPart, type MonthCardRow, type MonthCardTotal, type MonthCards } from '@/lib/home/monthCards';
-import { localToday } from '@/lib/localToday';
+import type { ReactNode } from 'react';
+import type { MonthCardAmount, MonthCardPart, MonthCardRow, MonthCardTotal, MonthCards } from '@/lib/home/monthCards';
 
 /** A ledger figure, named by its column for a screen reader (the head row is hidden from one) — the trip page's own (LiveStopView.tsx ledgerAmount). */
 function LedgerAmount({ head, column, amount }: { head: string; column: 'budget' | 'actual'; amount: MonthCardAmount }) {
@@ -52,14 +44,14 @@ export interface MonthCardBodyCard {
  * element as it was, so the compare cards (HomeCompareCards.tsx) draw the same card. Its name, the headline and its unit,
  * the line under it, the bar of its budgeted rows (drawn when it has a part), then the ledger: the heads, each group and
  * its rows (a dot in its part's ink), the totals rows — or, with no drawn row, the card's words in place of the ledger.
- * Two slots: `underLabel` (the compare cards' dates) and `underTotals` (their stay and unlocated lines). MonthCardsView
- * fills neither, so its HTML is what it was. Pure: no state, no read.
+ * One slot: `underTotals` (the compare cards' lines under their totals). MonthCardsView fills it not, so its HTML is what
+ * it was. STATEMENTS-01 (Alex, 2026-12-20): the slot under the label, `underLabel`, went — the compare cards' dates stood
+ * in it until DATES-01, and no card filled it since. Pure: no state, no read.
  */
-export function MonthCardBody({ card, heads, underLabel, underTotals }: { card: MonthCardBodyCard; heads: Readonly<{ budget: string; actual: string }>; underLabel?: ReactNode; underTotals?: ReactNode }) {
+export function MonthCardBody({ card, heads, underTotals }: { card: MonthCardBodyCard; heads: Readonly<{ budget: string; actual: string }>; underTotals?: ReactNode }) {
   return (
     <>
       <p className="ts-post-card__label">{card.label}</p>
-      {underLabel}
       <p className="ts-post-rate">{card.big}{card.unit !== null && <> <span className="ts-post-rate__unit">{card.unit}</span></>}</p>
       <p className="ts-post-rate__note">{card.note}</p>
       {card.parts.length > 0 && (
@@ -103,8 +95,8 @@ export function MonthCardBody({ card, heads, underLabel, underTotals }: { card: 
 
 /**
  * monthCardsOf's answer, drawn: the section's eyebrow, title and intro, then one stacked card per book in the trip page's
- * cost-card markup (LiveStopView.tsx's costs card), each card's inside MonthCardBody with neither slot filled. Pure: no
- * state, no read.
+ * cost-card markup (LiveStopView.tsx's costs card), each card's inside MonthCardBody with its slot not filled (neither of
+ * its two slots until STATEMENTS-01, Alex, 2026-12-20). Pure: no state, no read.
  */
 export function MonthCardsView({ cards }: { cards: MonthCards }) {
   return (
@@ -123,43 +115,4 @@ export function MonthCardsView({ cards }: { cards: MonthCards }) {
       </div>
     </section>
   );
-}
-
-/** The one read, for one query — the host keys it by the query, so a new year's read starts at loading. */
-function MonthCardsRead({ query, day }: { query: string; day: string }) {
-  const [read, setRead] = useState<Read<BudgetReportResponse>>({ state: 'loading' });
-
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      const next = await readBudget<BudgetReportResponse>(`/api/budget/report?${query}`);
-      if (live) setRead(next);
-    })();
-    return () => { live = false; };
-  }, [query]);
-
-  if (read.state !== 'ok') return <ReadWords read={read} what="the month" />;
-  // COMPARE-01 (Alex, 2026-12-11): the Business card alone — the leaf draws the letters its caller names.
-  return <MonthCardsView cards={monthCardsOf(read.data, day, ['B'])} />;
-}
-
-export default function HomeMonthCards() {
-  const search = useSearchParams();
-  const [today, setToday] = useState<string | null>(null);
-
-  // The browser's today, read on mount — never during the server render (the day card's own rule, as HomeMonth.tsx reads it).
-  useEffect(() => {
-    setToday(localToday());
-  }, []);
-
-  // The card's day, by the card's own expression (HomeMonth.tsx): ?date= when it is a day, else today (a bad ?date= is named by the card).
-  const dateParam = search.get('date');
-  const day = today === null ? null : dateParam !== null && isIsoDay(dateParam) ? dateParam : today;
-  // The card's year — the first four characters of its 'YYYY-MM-DD' day.
-  const year = day === null ? null : day.slice(0, 4);
-
-  // Nothing is drawn before the day is known: the server render does not guess the browser's today.
-  if (today === null || day === null || year === null) return null;
-  const query = reportQuery(year, today);
-  return <MonthCardsRead key={query} query={query} day={day} />;
 }

@@ -2,8 +2,8 @@
  * homeDates — THE DATES OF /home, ONE PAIR FOR THE PAGE, PURE (DATES-01, Alex, 2026-12-20). One Dates bar stands first on the
  * page (src/components/home/HomeDatesBar.tsx) and both Personal cards read its one pair (src/components/home/HomeCompareCards.tsx).
  * Until DATES-01 each card held a pair of its own (?homeFrom=&homeTo=&travelFrom=&travelTo= — compareCards.ts COMPARE_PARAMS,
- * COMPARE-01, Alex, 2026-12-11); those four params read nothing now. The Business month card keeps its own ?date= as it is
- * (HomeMonthCards.tsx) — this file does not read it.
+ * COMPARE-01, Alex, 2026-12-11); those four params read nothing now. The Business card reads the one pair too since STATEMENTS-01
+ * (Alex, 2026-12-20 — HomeStatementCard.tsx); the Business month card kept its own ?date= until then (HomeMonthCards.tsx), which this file never read.
  *
  * THE RULE — the one rule for the page's dates, moved here from compareCards.ts (compareDatesOf, monthSpanOf and the words
  * they used) unchanged in substance. The dates are held in the URL, one pair — HOME_DATE_PARAMS (?from=&to=). With neither

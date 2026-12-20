@@ -186,7 +186,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/app/api/operations/hosted-events/guests/route.ts': '9a6edd3cc21f1e0e8fa9db7d95f1aff09b6fe8a30ffb9c98a47cc347405fa435',
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
   'prisma/schema.prisma': '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835',
-  'scripts/assert-tool-registry.ts': 'c6d717128f38adf6be9314af21937a3430bd1a978de41f26fddc25cefc43f37a', // DATES-01 (2026-12-20): the home month law re-said in place — /home mounts the dates bar, then the compare cards, then the month cards (:10990, :10992, :11038–:11040, :11042, :11048, :11049, :11137) — 'b5862411083a3f62f5140d84140f0aa05eca0706c442c5b49925a19caf80d014', main's, until then
+  // STATEMENTS-01 (2026-12-20): 'scripts/assert-tool-registry.ts', whole — a file HOST-05c never changed; removed
 };
 /** The three files HOST-05c changes — each change joined to a line that stands. */
 const CHANGED_FILES = [GLOBALS, VIEW, LEAF];

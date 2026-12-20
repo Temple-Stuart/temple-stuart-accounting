@@ -1,5 +1,5 @@
 /**
- * monthCards — THE MONTH AT THE TOP OF /home, PURE (MONTHCARDS-01, Alex, 2026-12-10).
+ * monthCards — THE MONTH, PURE (MONTHCARDS-01, Alex, 2026-12-10): at the top of /home until COMPARE-01 (Alex, 2026-12-11), under the compare cards until STATEMENTS-01 (Alex, 2026-12-20); no page draws the month cards now.
  *
  * One card per book — Personal, then Business — for the month of the day card's day: what was planned (Budget) against
  * what the books hold (Actual), drawn from the Budget report's own YEAR answer (GET /api/budget/report — the read the
@@ -7,7 +7,7 @@
  *
  * THE COLUMN: the report's column whose key is the day's 'YYYY-MM' (report.ts ReportColumn). None → MonthCardsError by
  * name: the report is another year or view.
- * THE CARDS: the books of the letters the caller names ('P', 'B' — COMPARE-01, Alex, 2026-12-11: /home names 'B' alone, the Personal card now the compare cards'), each in the report's order. 'T' is not drawn (trade metrics come later). A
+ * THE CARDS: the books of the letters the caller names ('P', 'B' — COMPARE-01, Alex, 2026-12-11: /home named 'B' alone, the Personal card the compare cards', until STATEMENTS-01, Alex, 2026-12-20; no page names a letter now), each in the report's order. 'T' is not drawn (trade metrics come later). A
  * letter with no book draws no card. A card's name is its book's label (report.ts ReportBook.label).
  * THE GROUPS, by the row's four-digit code, in this order —
  *   P: Income 4000–4999 · Fixed 8000–8999 · Living 6000–6999 · Travel 7000–7999 and 9000–9999 · Trading & investment
@@ -300,7 +300,7 @@ function cardOf(letter: MonthCardLetter, book: ReportBook, at: number, span: str
 
 /**
  * THE MONTH of `day` in the report's YEAR answer: the column whose key is the day's 'YYYY-MM', and one card per book of
- * each of `letters`, in the order given — required, no default (COMPARE-01, Alex, 2026-12-11: /home asks for ['B']; 'P', then 'B', always, until then). No such column → MonthCardsError ('no-month') by name.
+ * each of `letters`, in the order given — required, no default (COMPARE-01, Alex, 2026-12-11: /home asked for ['B'] until STATEMENTS-01, Alex, 2026-12-20, and no page asks now; 'P', then 'B', always, until COMPARE-01). No such column → MonthCardsError ('no-month') by name.
  */
 export function monthCardsOf(response: BudgetReportResponse, day: IsoDay, letters: readonly MonthCardLetter[]): MonthCards {
   const { report } = response;

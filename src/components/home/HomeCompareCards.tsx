@@ -175,7 +175,7 @@ export default function HomeCompareCards() {
   const search = useSearchParams();
   const [today, setToday] = useState<string | null>(null);
 
-  // The browser's today, read on mount — never during the server render (the month cards' own rule, HomeMonthCards.tsx).
+  // The browser's today, read on mount — never during the server render (the month cards' own rule — HomeMonthCards.tsx held it until STATEMENTS-01, 2026-12-20, took them off /home).
   useEffect(() => {
     setToday(localToday());
   }, []);
