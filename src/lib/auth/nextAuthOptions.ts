@@ -4,7 +4,7 @@ import GitHubProvider from 'next-auth/providers/github';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import type { PrismaClient } from '@prisma/client';
 import { signCookie } from '@/lib/cookie-auth';
-import { VOUCH_REFUSED, githubVouchOf, googleVouchOf, type VouchedEmail } from '@/lib/auth/providerEmail';
+import { VOUCH_REFUSED, githubLinkedVouchOf, githubVouchOf, googleVouchOf, type VouchedEmail } from '@/lib/auth/providerEmail';
 
 /**
  * ENV-01 — THE configured NextAuth options, as one function the route and the
@@ -27,6 +27,13 @@ import { VOUCH_REFUSED, githubVouchOf, googleVouchOf, type VouchedEmail } from '
  * /user/emails, read with the sign-in's own token) holds it, verified. Anything
  * else is refused: a warn line names why (never the address), signIn returns
  * false, and no row is made or changed and no cookie is set.
+ *
+ * AUTH-01c — a GitHub account already linked here signs in to its user; a
+ * GitHub account new here is checked as before. signIn first reads the GitHub
+ * account's link — next-auth's Account row, by its unique key (provider,
+ * providerAccountId): linked to the user signing in, the address handed is
+ * taken (githubLinkedVouchOf); linked to another user, refused; no row, the
+ * check above.
  *
  * AUTH-02 — next-auth clears only its own cookies on sign-out; the signed
  * userEmail cookie goes with them. events.signOut calls clearSessionCookie,
@@ -77,11 +84,19 @@ export function buildAuthOptions({ prisma, setSessionCookie, clearSessionCookie,
     callbacks: {
       async signIn({ user, account, profile }) {
         // AUTH-01: the provider vouches FIRST for the address the cookie will be signed for.
+        // AUTH-01c: a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before.
         const provider = account?.provider;
         const token = account?.access_token;
+        const linked = account?.provider === 'github'
+          ? await prisma.account.findUnique({
+            where: { provider_providerAccountId: { provider: 'github', providerAccountId: account.providerAccountId } },
+            select: { userId: true },
+          })
+          : null;
         const vouch: VouchedEmail =
           provider === 'google' ? googleVouchOf(user.email, profile)
           : provider !== 'github' ? { ok: false, why: VOUCH_REFUSED.provider }
+          : linked !== null ? githubLinkedVouchOf(user.email, linked.userId, user.id)
           : typeof token !== 'string' || token === '' ? { ok: false, why: VOUCH_REFUSED.githubToken }
           : githubVouchOf(user.email, await githubEmails(token));
         if (!vouch.ok) {

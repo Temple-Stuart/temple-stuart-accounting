@@ -151,9 +151,10 @@ async function signInWith(attempt: Attempt, existing: Row | null, list: () => Pr
     create: async (arg: unknown) => { record('users.create', arg); return {}; },
     update: async (arg: unknown) => { record('users.update', arg); return {}; },
   };
-  const prisma = new Proxy<Record<string | symbol, unknown>>({ users }, {
+  const account = { findUnique: async (arg: unknown) => { record('account.findUnique', arg); return null; } }; // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before — its link read, none here
+  const prisma = new Proxy<Record<string | symbol, unknown>>({ users, account }, { // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
     get(target, key) {
-      if (armed && key !== 'users') seen.log.push(`prisma.${String(key)}`);
+      if (armed && key !== 'users' && key !== 'account') seen.log.push(`prisma.${String(key)}`); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
       return Reflect.get(target, key);
     },
   });
@@ -171,7 +172,7 @@ async function signInWith(attempt: Attempt, existing: Row | null, list: () => Pr
   seen.warns = warned.slice(from);
   return seen;
 }
-const prismaOps = (seen: Seen): string[] => seen.log.filter((op) => op.startsWith('users.') || op.startsWith('prisma.'));
+const prismaOps = (seen: Seen): string[] => seen.log.filter((op) => op.startsWith('users.') || op.startsWith('account.') || op.startsWith('prisma.')); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
 
 const google = (email: unknown, verified: unknown): Omit<Attempt, 'user'> => ({
   account: { provider: 'google', type: 'oauth', providerAccountId: 'made-up-sub', access_token: 'made-up-google-token' },
@@ -184,7 +185,7 @@ const github = (token: unknown): Omit<Attempt, 'user'> => ({
 const UNVERIFIED_ROW: Row = { id: 'made-up-row', email: ANA, email_verified_at: null };
 const VERIFIED_ROW: Row = { id: 'made-up-row', email: ANA, email_verified_at: new Date('2026-01-02T03:04:05.000Z') };
 
-test('T3 THE CALLBACK (RUN buildAuthOptions’ signIn over fakes): every refusal returns false with no prisma call and no cookie — Google unverified, Google another address, GitHub unverified, GitHub absent, GitHub’s list unreadable, GitHub with no token, no account, another provider, no address; Google verified with no user → the row made verified, the cookie signCookie(address); an unverified user → marked verified, the cookie; a verified one → no write, the cookie; GitHub verified → the same three; the vouch before any of it; the reader failing writes nothing; no warn line holds an address', async (t) => {
+test('T3 THE CALLBACK (RUN buildAuthOptions’ signIn over fakes): every refusal returns false with no prisma call (AUTH-01c, 2026-12-20: but a GitHub sign-in’s read of its link — a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before, and none here is linked) and no cookie — Google unverified, Google another address, GitHub unverified, GitHub absent, GitHub’s list unreadable, GitHub with no token, no account, another provider, no address; Google verified with no user → the row made verified, the cookie signCookie(address); an unverified user → marked verified, the cookie; a verified one → no write, the cookie; GitHub verified → the same three; the vouch before any of it; the reader failing writes nothing; no warn line holds an address', async (t) => {
   catchWarns(t);
   const everyWarn: string[] = [];
   const refusals: [what: string, attempt: Attempt, list: unknown, why: string, asked: string[]][] = [
@@ -205,7 +206,8 @@ test('T3 THE CALLBACK (RUN buildAuthOptions’ signIn over fakes): every refusal
     const seen = await signInWith(attempt, null, async () => list);
     assert.equal(seen.error, undefined, `${what}: no throw`);
     assert.equal(seen.result, false, `${what}: signIn returns false — next-auth turns the sign-in back`);
-    assert.deepEqual(prismaOps(seen), [], `${what}: no prisma call — no row made or changed`);
+    const linkRead = attempt.account?.provider === 'github' ? ['account.findUnique'] : []; // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before — a GitHub sign-in reads its link first, none here
+    assert.deepEqual(prismaOps(seen), linkRead, `${what}: ${linkRead.length > 0 ? 'its link read alone' : 'no prisma call'} — no row made or changed`); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
     assert.deepEqual(seen.cookies, [], `${what}: no cookie`);
     assert.deepEqual(seen.asked, asked, `${what}: GitHub’s list ${asked.length > 0 ? 'asked once, with the sign-in’s own token' : 'never asked'}`);
     assert.deepEqual(seen.warns, [`[SignIn] refused: ${why}`], `${what}: one warn line, naming why`);
@@ -219,7 +221,7 @@ test('T3 THE CALLBACK (RUN buildAuthOptions’ signIn over fakes): every refusal
   ];
   const vouched: [provider: string, attempt: Attempt, list: unknown, first: string[]][] = [
     ['Google', { user: ANA_USER, ...google('Ana@Example.com', true) }, null, []],
-    ['GitHub', { user: ANA_USER, ...github(TOKEN) }, [listed(BO, true, true), listed('ANA@example.com', true)], ['githubEmails']],
+    ['GitHub', { user: ANA_USER, ...github(TOKEN) }, [listed(BO, true, true), listed('ANA@example.com', true)], ['account.findUnique', 'githubEmails']], // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before — its link read first, none here
   ];
   for (const [provider, attempt, list, first] of vouched) {
     for (const [what, existing, ops] of states) {
@@ -254,7 +256,7 @@ test('T3 THE CALLBACK (RUN buildAuthOptions’ signIn over fakes): every refusal
   const boom = new Error('made-up failure');
   const failed = await signInWith({ user: ANA_USER, ...github(TOKEN) }, null, async () => { throw boom; });
   assert.equal(failed.error, boom, 'the failure reaches next-auth, which turns the sign-in back');
-  assert.deepEqual([prismaOps(failed), failed.cookies], [[], []], 'nothing written, no cookie');
+  assert.deepEqual([prismaOps(failed), failed.cookies], [['account.findUnique'], []], 'its link read, nothing written, no cookie'); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
 
   assert.equal(everyWarn.length, refusals.length);
   for (const line of everyWarn) {
@@ -304,8 +306,8 @@ test('T4 THE CALL, BY CONTENT: the default reader asks api.github.com/user/email
     at('return true;'),
   ];
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'the vouch, the refusal, then the row and the cookie, in that order');
-  assert.equal(count(signIn, 'prisma.'), 3, 'the three calls of today: find, make, mark');
-  assert.equal(count(signIn, 'user.email'), 2, 'the address as handed goes to the vouch alone');
+  assert.equal(count(signIn, 'prisma.'), 4, 'the link read, and the three calls of today: find, make, mark'); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
+  assert.equal(count(signIn, 'user.email'), 3, 'the address as handed goes to the vouch alone — Google’s, the linked GitHub account’s, GitHub’s list'); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before
   assert.ok(signIn.includes('console.warn(`[SignIn] refused: ${vouch.why}`);'), 'the warn line holds the why alone');
   // the pure file
   assert.deepEqual(specsOf(code(PROVIDER_EMAIL), PROVIDER_EMAIL), [], 'providerEmail.ts imports nothing');
@@ -323,7 +325,7 @@ test('T4 THE CALL, BY CONTENT: the default reader asks api.github.com/user/email
   assert.deepEqual(fetched, [{ url: 'https://api.github.com/user/emails', init: { headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'TempleStuart/1.0' } } }], 'one GET of /user/emails on api.github.com, the sign-in’s token as a Bearer');
   answer = () => new Response(JSON.stringify([listed(ANA, true, true)]), { status: 403, headers: { 'content-type': 'application/json' } });
   const refusedRun = await signInWith({ user: ANA_USER, ...github(TOKEN) }, VERIFIED_ROW, async () => null, 'default');
-  assert.deepEqual([refusedRun.error, refusedRun.result, prismaOps(refusedRun), refusedRun.cookies], [undefined, false, [], []], 'a non-OK answer: refused, even one whose body would vouch');
+  assert.deepEqual([refusedRun.error, refusedRun.result, prismaOps(refusedRun), refusedRun.cookies], [undefined, false, ['account.findUnique'], []], 'a non-OK answer: refused, even one whose body would vouch'); // AUTH-01c (2026-12-20): a GitHub account already linked here signs in to its user; a GitHub account new here is checked as before — its link read, none here
   assert.deepEqual(refusedRun.warns, [`[SignIn] refused: ${VOUCH_REFUSED.githubList}`]);
   assert.equal(fetched.length, 2);
   for (const attempt of [{ user: ANA_USER, ...google(ANA, true) }, { user: ANA_USER, account: null }, { user: ANA_USER, account: { provider: 'facebook', type: 'oauth', providerAccountId: 'made-up', access_token: TOKEN } }, { user: ANA_USER, ...github(undefined) }]) {
