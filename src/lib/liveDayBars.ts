@@ -38,7 +38,7 @@
  *
  *   liveDayBarsOf(items, inkOf, join)   { items, hours, columns }
  *     items     the day's items in the order given (src/lib/liveStops.ts liveDayItemsOf's), each: kind, name, when, state, lines —
- *               the journal's words, `when` both clocks where its extent is exact — then at, shape, ink and host
+ *               the journal's words, `when` both clocks where its extent is exact — then at, shape, ink and host (BLOG-04, 2026-12-21: none on an item whose event already happened)
  *     hours     the hour lines, each { label, rowFrom, rowTo }
  *     columns   as above
  *
@@ -68,7 +68,7 @@ export type LiveBarShape = (typeof LIVE_BAR_SHAPES)[number];
 export interface LiveBarPlace { rowFrom: number; rowTo: number; colFrom: number; colSpan: number }
 /** A hosted item's mark: its words, and the section it opens. */
 export interface LiveBarHost { label: string; href: string }
-/** An item of the day as its bar says it: the journal's words for it, then its place, its shape, its ink (null: its TYPE has none) and its mark (null: its row hands no event). */
+/** An item of the day as its bar says it: the journal's words for it, then its place, its shape, its ink (null: its TYPE has none) and its mark (null: its row hands no event — BLOG-04, 2026-12-21: or hands one that already happened). */
 export interface LiveBarItem { kind: string; name: string; when: string | null; state: string | null; lines: LiveWordLine[]; at: LiveBarPlace; shape: LiveBarShape; ink: string | null; host: LiveBarHost | null }
 /** An hour line: its label in the page's clock words, and its rows. */
 export interface LiveBarHour { label: string; rowFrom: number; rowTo: number }
@@ -123,7 +123,7 @@ export function liveDayBarsOf(items: readonly LiveDayItem[], inkOf: (row: LiveSt
     const said = liveWordItemOf(item);
     const span = spans[at];
     const ink = inkOf(item.row);
-    const host = item.row.host === null ? null : { label: `${HOST_WORDS[item.row.host.mode]}${JOIN}${join.tab}`, href: join.href };
+    const host = item.row.host === null || item.row.host.past ? null : { label: `${HOST_WORDS[item.row.host.mode]}${JOIN}${join.tab}`, href: join.href }; // BLOG-04 (Alex, 2026-12-21): no mark on an event that already happened — its card in the events draws no button, nothing is left to join; the reader handed a past event none until then, so the day bars mark what they marked — `item.row.host === null ? null` alone until then
     if (span === null) {
       onTop += 1;
       return { kind: said.kind, name: said.name, when: said.when, state: said.state, lines: said.lines, at: { rowFrom: onTop, rowTo: onTop + 1, colFrom: 2, colSpan: columns }, shape: 'top', ink, host };

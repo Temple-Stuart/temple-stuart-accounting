@@ -13,6 +13,8 @@
  *                   planned are places
  *   I4 THE TYPE     LiveStopVendor and liveStopVendorOf at each use, LiveStopPlaceBeen and placeBeenOf in no code; LiveStopPlace still
  *                   the stop's own place
+ * BLOG-04 (Alex, 2026-12-21): the events section holds the hosted events alone — I3's checks of the places drawn in it (the total, the
+ * bubbles, the cards, a card's plan) and I4's of the cards' code in livePlaces.ts removed where they stood; the reader's places kept.
  *
  * Made-up everything: this file's own stay, rows, vendors, TYPES, words, amounts and days on the live tests' made-up stop
  * (liveStopFixture.ts — Port Lark), read through its stand-in sheet. Every figure below is worked out by hand. By source it reads
@@ -30,9 +32,9 @@ import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import { SKIPPED_WORD } from '../operations/stopRecord';
 import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from '../hub/timeBox';
 import { JOURNAL_INTRO, SECTION_WORDS } from '../tripPostPageWords';
-import { LIVE_ITINERARY_WORDS, LIVE_SECTION_KEYS, LIVE_WHY_LABEL, livePlacePlanWords, livePlacesCountWords, liveSectionWords, liveStopsAround, liveWordItemOf, liveWordLines } from '../liveStopWords';
+import { LIVE_ITINERARY_WORDS, LIVE_SECTION_KEYS, LIVE_WHY_LABEL, liveSectionWords, liveStopsAround, liveWordItemOf, liveWordLines } from '../liveStopWords'; // BLOG-04 (2026-12-21): livePlacePlanWords and livePlacesCountWords too — a card's plan and the total's count, their checks removed — until then
 import { liveDayItemsOf, type LiveStop, type LiveStopPlace, type LiveStopRow, type LiveStopVendor, type LiveStopsAnswer } from '../liveStops';
-import { livePlacesOf } from '../livePlaces';
+// BLOG-04 (2026-12-21): livePlacesOf — the events' words — went with I3's checks of the places drawn; imported here until then
 import LiveStopView, { LIVE_SECTION_IDS } from '@/components/trip/LiveStopView';
 
 Object.assign(globalThis, { React }); // the pieces' JSX reads React as a global under tsx (blogLive01.test.ts's way)
@@ -220,7 +222,7 @@ test('I2 THE WHY: a day’s item carries its why alone — liveWordLines and liv
 
 // ── I3 · SKIPPED ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('I3 SKIPPED: a row marked Skipped is no place — a vendor all of whose rows were skipped is not drawn, its TYPE neither when it held no other — no plan sums its budget, no place’s dates hold its day; a row that went and a row still planned are places', async () => {
+test('I3 SKIPPED: a row marked Skipped is no place — a vendor all of whose rows were skipped is not drawn, its TYPE neither when it held no other — no plan sums its budget, no place’s dates hold its day; a row that went and a row still planned are places (BLOG-04, 2026-12-21: no place is drawn now — the events section holds the hosted events alone; the checks of the places drawn removed, the reader’s places kept)', async () => {
   const answer = await LIVE;
   const stop = onlyStop(answer);
   // the rows as marked
@@ -251,26 +253,18 @@ test('I3 SKIPPED: a row marked Skipped is no place — a vendor all of whose row
   assert.equal(planned.reduce((sum, cents) => sum + cents, 0), 2900, 'the plans, every one: $14.00 and $15.00 — no skipped row’s budget ($6.00, $9.00, $25.00, $30.00) in any');
   // a row that went and a row still planned are places: Moss Bowl went, Kelp Shack only planned, Cobble Cafe both
   for (const vendor of ['Moss Bowl', 'Kelp Shack', 'Cobble Cafe']) assert.ok(stop.places.some((type) => type.places.some((place) => place.vendor === vendor)), `${vendor}: a place`);
-  // the page: the events section draws no place of skipped rows, and Cobble Cafe's plan without the skipped budget
-  const events = livePlacesOf(stop, answer.readAt);
-  if (events === null) return assert.fail('the stop draws its events');
-  assert.ok(events.total !== null && events.total.startsWith(livePlacesCountWords(6)), `the total counts six places: ${events.total}`);
-  assert.deepEqual(events.bubbles.map((bubble) => [bubble.label, bubble.count]), [['Loft Room', 1], ['Lunch', 2], ['Breakfast', 1], ['Dinner', 1], ['Ridge Walk', 1]], 'a bubble a TYPE that holds a place — no Concert');
-  const section = sectionAt(readPage(markupOf(answer)), 'live-picks');
-  const drawn = wearing(section, 'ts-live-events__row')
-    .filter((r) => wearing(r, 'ts-live-events__kind').length === 1)
-    .map((r): [string, string[]] => [textOf(only(wearing(r, 'ts-live-events__kind'), 'TYPE')), wearing(r, 'ts-live-events__card').map((card) => textOf(only(wearing(card, 'ts-live-events__name'), 'name')))]);
-  assert.deepEqual(drawn, [['Loft Room', ['Wren Loft']], ['Lunch', ['Moss Bowl', 'Kelp Shack']], ['Breakfast', ['Cobble Cafe']], ['Dinner', ['Tide Grill']], ['Ridge Walk', ['Fox Trail Co']]], 'each TYPE’s cards as drawn');
-  for (const gone of ['Dune Bakery', 'Lamp Theatre', 'Concert', LAMP_WHY]) assert.equal(textOf(section).includes(gone), false, `${gone}: not in the events`);
-  const cobble = only(wearing(section, 'ts-live-events__card').filter((card) => textOf(only(wearing(card, 'ts-live-events__name'), 'name')) === 'Cobble Cafe'), 'Cobble Cafe’s card');
-  const money = textOf(only(wearing(cobble, 'ts-live-events__money'), 'Cobble Cafe’s money'));
-  assert.ok(money.includes(livePlacePlanWords(1500)), `Cobble Cafe’s plan, $15.00: ${money}`);
-  assert.equal(money.includes(livePlacePlanWords(2400)), false, 'never $24.00 — the skipped $9.00 in it');
+  // the page: the events section draws no place of skipped rows, and Cobble Cafe's plan without the skipped budget — BLOG-04 (2026-12-21): the events section holds the hosted events alone, so it draws no place at all
+  // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
+  // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
+  // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
+  // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
+  // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
+  // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
 });
 
 // ── I4 · THE TYPE ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('I4 THE TYPE: LiveStopVendor and liveStopVendorOf at every use — LiveStopPlaceBeen and placeBeenOf in no code; LiveStopPlace still the stop’s own place', async () => {
+test('I4 THE TYPE: LiveStopVendor and liveStopVendorOf at every use — LiveStopPlaceBeen and placeBeenOf in no code; LiveStopPlace still the stop’s own place (BLOG-04, 2026-12-21: the cards’ uses in livePlaces.ts went with the cards — that check removed)', async () => {
   const stop = onlyStop(await LIVE);
   // as the compiler holds them: a TYPE's places are LiveStopVendor; the stop's place is LiveStopPlace, both ways
   const vendors: LiveStopVendor[] = stop.places.flatMap((type) => type.places);
@@ -287,12 +281,7 @@ test('I4 THE TYPE: LiveStopVendor and liveStopVendorOf at every use — LiveStop
     'const byFirstDay = (a: LiveStopVendor, b: LiveStopVendor): number =>',
     'const places = vendors.map((one) => liveStopVendorOf(one.vendor, one.rows)).sort(byFirstDay);',
   ]) assert.ok(reader.includes(use), `liveStops.ts: ${use}`);
-  const cards = code(PLACES);
-  for (const use of [
-    "import { liveJoinsOf, livePlaceMoneyOf, type LiveStop, type LiveStopVendor } from './liveStops';",
-    "const moneyOf = (place: LiveStopVendor): LivePlaceCard['money'] => {",
-    'const cardOf = (place: LiveStopVendor, city: string, today: string): LivePlaceCard => ({',
-  ]) assert.ok(cards.includes(use), `livePlaces.ts: ${use}`);
+  // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
   // the old names: in no code — src (tests aside) and scripts; a dated note may name them
   const files = [...codeFiles('src'), ...codeFiles('scripts')].filter((file) => file !== SELF);
   assert.ok(files.includes(READER) && files.includes(PLACES), 'the scan reads the reader and the cards');

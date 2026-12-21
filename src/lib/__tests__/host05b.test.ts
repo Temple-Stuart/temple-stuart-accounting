@@ -100,7 +100,7 @@ test('T1 THE BODY (RUN guestBodyOf): not an object — text, a number, true, nul
 /** Two day rows whose events a trip page hands at NOON, beside the stay's and the pass's: one Open, one that takes applications. */
 const KAYAK: Plan = { id: 'kayak', kind: 'Bay Kayak', account: '9960', day: '2027-03-05', start: '09:00', minutes: 90, dollars: 20 };
 const TABLE: Plan = { id: 'table', kind: 'Long Table', account: '9500', day: '2027-03-06', start: '20:00', minutes: 120, dollars: 30 };
-/** On the page, none handing its event at NOON: a row whose event is past, a row that went, a row that was skipped. */
+/** On the page, none handing its event at NOON: a row whose event is past, a row that went, a row that was skipped. BLOG-04 (2026-12-21): the skipped row's alone now — the page hands a past event and a went row's, past and upcoming alike. */
 const DAWN: Plan = { id: 'dawn', kind: 'Dawn Swim', account: '9960', day: '2027-03-04', start: '07:00', minutes: 60, dollars: 5 };
 const LUNCH: Plan = { id: 'lunch', kind: 'Harbor Lunch', account: '9500', day: '2027-03-05', start: '12:00', minutes: 60, dollars: 15, record: { outcome: 'done', cents: 1400 } };
 const CAVE: Plan = { id: 'cave', kind: 'Cave Tour', account: '9960', day: '2027-03-06', start: '10:00', minutes: 120, dollars: 25, record: { outcome: 'skipped' } };
@@ -151,26 +151,28 @@ const rowOf = (stop: LiveStop, kind: string): LiveStopRow => {
   return found[0];
 };
 
-test('T2 HANDED (RUN eventHandedOf over liveStopsOf’s answers, read as host04’s readAt): an event a row of the page hands — a day row’s, a cost row’s, Open, Idea, Apply — → true; a past event’s, a recorded row’s, a skipped row’s, a Homebase, a Business and a no-place row’s, the flight in’s (its row holds it, on no day of the joins) and an id no event holds → false; the kept answer read back from JSON says the same', async () => {
+test('T2 HANDED (RUN eventHandedOf over liveStopsOf’s answers, read as host04’s readAt): an event a row of the page hands — a day row’s, a cost row’s, Open, Idea, Apply — → true; a past event’s, a recorded row’s, a skipped row’s, a Homebase, a Business and a no-place row’s, the flight in’s (its row holds it, on no day of the joins) and an id no event holds → false; the kept answer read back from JSON says the same (BLOG-04, 2026-12-21: a past event’s and a recorded row’s — it went — → true now, the page handing them, past and upcoming; a skipped row’s still false)', async () => {
   const noon = await liveAt(NOON);
   const stop = onlyStop(noon);
   // the joins at NOON: the rows whose event the page hands, in the page's own order
   assert.deepEqual(liveJoinsOf(stop).map(({ day, item }) => [day.date, item.row.kind, item.row.host?.id]), [
+    ['2027-03-04', 'Dawn Swim', EV.dawn], // BLOG-04 (2026-12-21): its event past, handed — none until then
     ['2027-03-04', 'Harbor Hostel', EV.stay],
     ['2027-03-05', 'Reef Pass', EV.pass],
     ['2027-03-05', 'Bay Kayak', EV.kayak],
+    ['2027-03-05', 'Harbor Lunch', EV.lunch], // BLOG-04 (2026-12-21): a row that went hands its event — none until then
     ['2027-03-06', 'Long Table', EV.table],
   ]);
-  const handed = [EV.stay, EV.pass, EV.kayak, EV.table];
+  const handed = [EV.dawn, EV.stay, EV.pass, EV.kayak, EV.lunch, EV.table]; // BLOG-04 (2026-12-21): and the dawn swim's, past, and the lunch's, gone — [EV.stay, EV.pass, EV.kayak, EV.table] until then
   for (const id of handed) assert.equal(eventHandedOf(noon.stops, id), true, `${id} is handed`);
   const notHanded: readonly [string, string][] = [
-    ['a past event’s', EV.dawn], ['a recorded row’s', EV.lunch], ['a skipped row’s', EV.cave],
+    ['a skipped row’s', EV.cave], // BLOG-04 (2026-12-21): ['a past event’s', EV.dawn] and ['a recorded row’s', EV.lunch] first until then — each handed now
     ['a Homebase row’s', EV.gym], ['a Business row’s', EV.pitch], ['a no-place row’s', EV.drift],
     ['the flight in’s, past', EV.flight], ['an id no event holds', NO_EVENT],
   ];
   for (const [what, id] of notHanded) assert.equal(eventHandedOf(noon.stops, id), false, `${what}: not handed`);
-  // on the page, each with no event handed: past, went, skipped
-  for (const kind of ['Dawn Swim', 'Harbor Lunch', 'Cave Tour']) assert.equal(rowOf(stop, kind).host, null, `${kind}: on the page, its event not handed`);
+  // on the page, each with no event handed: past, went, skipped — BLOG-04 (2026-12-21): the past one's handed, `past`; the one that went handed, ahead; the skipped one's none
+  assert.deepEqual(['Dawn Swim', 'Harbor Lunch', 'Cave Tour'].map((kind) => { const host = rowOf(stop, kind).host; return host === null ? null : [host.id, host.past]; }), [[EV.dawn, true], [EV.lunch, false], null], 'on the page: the past event handed and said past; the one that went handed, ahead; the skipped one’s not handed'); // BLOG-04 (2026-12-21): each of the three's host null, `${kind}: on the page, its event not handed`, until then
   // on no page at all — privacy
   for (const kind of ['Home Gym', 'Client Pitch', 'Reef Drift']) assert.deepEqual(noon.stops.flatMap(rowsOf).filter((row) => row.kind === kind), [], `${kind}: on no page`);
   assert.equal(EVENTS.length, 11, 'every one of them holds an event');
@@ -187,7 +189,7 @@ test('T2 HANDED (RUN eventHandedOf over liveStopsOf’s answers, read as host04�
   assert.equal(eventHandedOf(early.stops, EV.dawn), true, 'the dawn swim’s event, ahead: handed');
   assert.equal(rowOf(before, 'Flight').host?.id, EV.flight, 'the flight in’s row holds its event');
   assert.equal(eventHandedOf(early.stops, EV.flight), false, 'it lands before the stop’s first day: on no day of the joins, not handed');
-  assert.deepEqual(liveJoinsOf(before).map(({ item }) => item.row.host?.id), [EV.dawn, EV.stay, EV.pass, EV.kayak, EV.table]);
+  assert.deepEqual(liveJoinsOf(before).map(({ item }) => item.row.host?.id), [EV.dawn, EV.stay, EV.pass, EV.kayak, EV.lunch, EV.table]); // BLOG-04 (2026-12-21): and the lunch's — its row went, and hands its event; [EV.dawn, EV.stay, EV.pass, EV.kayak, EV.table] until then
 });
 
 // ── T3 · THE WRITE ───────────────────────────────────────────────────────────────────────────────────────────────
