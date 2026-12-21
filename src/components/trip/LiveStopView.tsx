@@ -36,7 +36,7 @@ import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from
 import {
   LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveDatesWords, liveHoursBarWords, liveHoursKeyWords, liveLedgerWords, livePlaceLine, liveReadDay,
   liveReadWords, liveSectionWords, liveShareWords, liveStateWords, liveTileWords,
-  liveTitleWords, liveWeekWords, type LiveSectionKey, LIVE_EVENTS_EARLIER, LIVE_EVENTS_JOIN, LIVE_EVENTS_LATER, LIVE_EVENTS_MAP, type LiveSectionWords, // BLOG-01 (2026-12-20): the events section's words the view hands its body, the JOIN mark's word, and a section's words' shape — on this line, so no line below moves · DAYCAL-01 (2026-12-19): liveWordItemOf left this list — the day's bars ask it now (src/lib/liveDayBars.ts), and nothing else here read it
+  liveTitleWords, liveWeekWords, type LiveSectionKey, LIVE_EVENTS_EARLIER, LIVE_EVENTS_JOIN, LIVE_EVENTS_LATER, type LiveSectionWords, // BLOG-01 (2026-12-20): the events section's words the view hands its body, the JOIN mark's word, and a section's words' shape — on this line, so no line below moves · BLOG-04 (2026-12-21): LIVE_EVENTS_MAP, a place's map link's words, left this list with the places' cards · DAYCAL-01 (2026-12-19): liveWordItemOf left this list — the day's bars ask it now (src/lib/liveDayBars.ts), and nothing else here read it
 } from '@/lib/liveStopWords';
 import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { LIVE_PLACES_JOIN_KEY, livePlacesOf } from '@/lib/livePlaces'; import LivePlaces from './LivePlaces'; // BLOG-01 (2026-12-20): the events section — its leaf and its body, which draws Join me's cards and their join buttons; HOST-04's joins (liveJoinsOf), an entry's words (liveJoinItemOf) and, HOST-05c's, its button and its facts (LiveJoinButton, joinFactsOf) were imported on this line until then, and are the leaf's and the body's now
 import { dateWords, experienceWindowLine, weekdayWords } from '@/lib/experienceWords';
@@ -98,7 +98,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
   const summaryCards = ([['focus', LIVE_FOCUS_LABEL, summary.focus], ['life', LIVE_LIFE_LABEL, summary.life]] as const).flatMap(([kind, label, words]) => (words === null ? [] : [{ kind, label, words }]));
 
   // the sections drawn, in the page's order — each numbered by its place among them, each with the id its tab opens; SUMMARY-02 (2026-12-06): the routine section when a part has hours or a card is published; BLOG-01 (2026-12-20): the events when the stop holds a place he has been or a join — worked out once, here, by its leaf (null: neither, and the section is not drawn). HOST-04 (2026-12-18) until then: the join section only when the stop held a join, its joins worked out here, each in its leaf's words, with (HOST-05c, 2026-12-20) its button's facts; and the picks when a day row held a vendor
-  const events = livePlacesOf(stop, readAt); const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'routine' || hasHours || summaryCards.length > 0) && (key !== 'picks' || events !== null));
+  const events = livePlacesOf(stop); const drawn = LIVE_SECTION_KEYS.filter((key) => (key !== 'routine' || hasHours || summaryCards.length > 0) && (key !== 'picks' || events !== null)); // BLOG-04 (2026-12-21): the events when the stop holds a join — the hosted events alone; livePlacesOf(stop, readAt), the page's day a place's "Coming up", until then
   const sectionWords = (key: LiveSectionKey): LiveSectionWords => { if (key !== 'picks') return liveSectionWords(key, stop); if (events === null) throw new Error('LiveStopView: the events section is asked for, and the stop holds no place he has been and no join'); return events.words; }; // BLOG-01 (2026-12-20): a section's words — the events' its leaf's (BLOG-02, 2026-12-20: its title alone — its total is drawn beside it; `{ ...events.words, title: events.titleLine }`, the total on the title's line, until then); every other the words leaf's
   const head = (key: LiveSectionKey) => {
     const words = sectionWords(key);
@@ -229,16 +229,16 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
           </PostSection>
         )}
 
-        {events !== null && drawn.includes('picks') && ( // BLOG-01 (2026-12-20): the events — its body a client piece, handed the leaf's words and each row's ink (typeInkOf); the picks' list, each account's TYPES and their places as links to their first days, until then · BLOG-02 (Alex, 2026-12-20): and its total at the title's right, a line of its own on the head's row — never inside the h2 (PostSection's `beside`); none with no place
-          <PostSection {...head('picks')} beside={events.total === null ? undefined : { className: 'ts-live-events__headline', node: <p className="ts-live-events__total">{events.total}</p> }}>
+        {events !== null && drawn.includes('picks') && ( // BLOG-01 (2026-12-20): the events — its body a client piece, handed the leaf's words and each row's ink (typeInkOf); the picks' list, each account's TYPES and their places as links to their first days, until then · BLOG-02 (Alex, 2026-12-20): and its total at the title's right, a line of its own on the head's row — never inside the h2 (PostSection's `beside`); none with no place · BLOG-04 (Alex, 2026-12-21): Join me's cards alone, each with its ink — the places' total beside the title (`beside`, its line ts-live-events__total in ts-live-events__headline), each TYPE's row with its ink (`types`) and a place's map link's words (`map`, LIVE_EVENTS_MAP), until then
+          <PostSection {...head('picks')}>
             <LivePlaces
               bubbles={events.bubbles}
               joinKey={LIVE_PLACES_JOIN_KEY}
               opens={events.opens}
-              types={events.types.map((type) => ({ ...type, ink: typeInkOf(type) }))}
+              // BLOG-04 (2026-12-21): `types`, each TYPE's row with its ink (typeInkOf), handed here until then — on this line, so no line below moves
               joins={events.joins.map((join) => ({ ...join, ink: typeInkOf(join) }))}
               journal={`#${LIVE_SECTION_IDS.journal}`}
-              map={LIVE_EVENTS_MAP}
+              // BLOG-04 (2026-12-21): `map`, a place's map link's words (LIVE_EVENTS_MAP), handed here until then — on this line, so no line below moves
               earlier={LIVE_EVENTS_EARLIER}
               later={LIVE_EVENTS_LATER}
             />

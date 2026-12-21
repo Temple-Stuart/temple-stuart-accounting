@@ -9,12 +9,12 @@
  *
  *   liveJoinItemOf(day, item)   { date, kind, name, when, mode, lines } — an item whose row hands no event is refused by name
  *     when    the day's label, then JOIN and the item's clock; the label alone when the item has no clock
- *     mode    the mode as it is said
+ *     mode    the mode as it is said — BLOG-04 (Alex, 2026-12-21): for an event that already happened (the reader's `past`), its state's own words in its place, STATE_WORDS.past
  *     lines   in this order, each a key, a label and a text, each only when it has something to say:
  *               invite   "The invite"     the invite exactly as held, nothing trimmed; none when it holds no character that is not white space
  *               mode     "Who can come"   a sentence a mode
- *               spots    "Spots"          the number; none with no spots — HOST-05c (2026-12-20): then going, "Going", on every entry: liveJoinGoingWords, those going and the spots left, or Full; never those who applied
- *               rsvpBy   "Answer by"      closed: the state's own words; else its date's label, JOIN and its clock in words; none with no time to answer by
+ *               spots    "Spots"          the number; none with no spots — HOST-05c (2026-12-20): then going, "Going", on every entry: liveJoinGoingWords, those going and the spots left, or Full; never those who applied — BLOG-04 (2026-12-21): for an event that already happened, those going alone, the count: no spots left, no Full
+ *               rsvpBy   "Answer by"      closed: the state's own words; else its date's label, JOIN and its clock in words; none with no time to answer by — BLOG-04 (2026-12-21): and none for an event that already happened
  *               cost     "Cost"           "About $18.00 each", the row's budgetCents in the money formatter's words; none when it is null or not above 0
  *
  * An entry says of an event what the reader handed and no more — nothing of a guest, no id, no address, no instant; one count, those going, never those who applied (HOST-05c, 2026-12-20: "no count" until then).
@@ -71,9 +71,9 @@ export function liveJoinItemOf(day: Pick<LiveStopDay, 'date'>, item: LiveDayItem
   const lines: LiveJoinLine[] = [];
   if (host.invite !== null && /\S/.test(host.invite)) lines.push(line('invite', host.invite));
   lines.push(line('mode', LIVE_JOIN_MODE_WORDS[host.mode]));
-  if (host.spots !== null) lines.push(line('spots', String(host.spots))); lines.push(line('going', liveJoinGoingWords(host))); // HOST-05c (2026-12-20): every entry's going line, after its spots — on this line, so no line below moves
-  if (host.closed) lines.push(line('rsvpBy', STATE_WORDS.closed));
-  else if (host.rsvpBy !== null) lines.push(line('rsvpBy', `${dayLabel(host.rsvpBy.date)}${JOIN}${liveClockWords(host.rsvpBy.time)}`));
+  if (host.spots !== null) lines.push(line('spots', String(host.spots))); lines.push(line('going', host.past ? String(host.going) : liveJoinGoingWords(host))); // HOST-05c (2026-12-20): every entry's going line, after its spots — on this line, so no line below moves · BLOG-04 (2026-12-21): an event that already happened says those going alone, the count — liveJoinGoingWords(host) on every entry until then
+  if (!host.past && host.closed) lines.push(line('rsvpBy', STATE_WORDS.closed)); // BLOG-04 (2026-12-21): no rsvpBy line on an event gone by (host.past) — `!host.past && ` new here and on the next line
+  else if (!host.past && host.rsvpBy !== null) lines.push(line('rsvpBy', `${dayLabel(host.rsvpBy.date)}${JOIN}${liveClockWords(host.rsvpBy.time)}`));
   if (item.row.budgetCents !== null && item.row.budgetCents > 0) lines.push(line('cost', liveJoinCostWords(item.row.budgetCents)));
-  return { date: day.date, kind: said.kind, name: said.name, when: said.when === null ? label : `${label}${JOIN}${said.when}`, mode: HOST_WORDS[host.mode], lines };
+  return { date: day.date, kind: said.kind, name: said.name, when: said.when === null ? label : `${label}${JOIN}${said.when}`, mode: host.past ? STATE_WORDS.past : HOST_WORDS[host.mode], lines }; // BLOG-04 (2026-12-21): an event that already happened says its state where its mode stands — HOST_WORDS[host.mode] on every entry until then
 }
