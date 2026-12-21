@@ -407,5 +407,5 @@ test('D a project update in the details — save, scope, archive, unarchive, del
   assert.equal((r.match(/useWorkChanges\(\)/g) ?? []).length, 2);
   assert.match(comments(LAW), /PROJECTS-02 \(Alex, 2026-10-25\): PROJECTS is the shared DataTable too/);
   // EXPENSES-01 (Alex, 2026-10-25): ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx) — Tasks is THE WORK and PROJECTS. Two mounts, in order.
-  assert.match(code(LAW), /const TWO_LISTS_MOUNTS = \['<SectionE_Work \/>', '<SectionD_ProjectBacklog \/>'\];/, 'the two-lists mount holds THE WORK and PROJECTS');
+  assert.match(code(LAW), /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/, 'the two-lists mount holds the work log'); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
 });

@@ -31,7 +31,6 @@ const MOVES = 'src/lib/operations/guestMoves.ts';
 const HOSTING = 'src/app/api/operations/hosted-events/route.ts';
 const LOCK = 'src/lib/operations/routineCompletion.ts';
 const LAW = 'scripts/assert-tool-registry.ts';
-const MIDDLEWARE = 'src/middleware.ts';
 const MIGRATIONS = 'prisma/migrations';
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
@@ -375,8 +374,6 @@ test('T5 ONE LOCK: the guests’ route and the hosting route lock through lockRo
 
 // ── T6 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-const MAIN_MIDDLEWARE = 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43';
-const MAIN_LAW_BUT_ONE = 'a8a9bf3ce662f31f8e4e8ef7e9c636b412d793948f5a4d2a8c4cbcb955f65766'; // TRUTHOFF-01 (2026-12-21): re-pointed — the home month law re-said in place — One truth off /home: the checks' file out of the law's files and its views, the one read the cards' alone (:10990, :10992, :11024, :11028, :11036, :11038, :11049, :11137) — 'b59907b8f5e668c93ed710898ba5fabb9049b01da18fdcb4ae0ff94fa5d554a7', main's, until then. STATEMENTS-02 (2026-12-20): re-pointed — the home month law re-said in place — /home mounts the dates bar, then the statements (:10990, :10992, :11024, :11028, :11036, :11038–:11040, :11042, :11048, :11049, :11137) — '98d1cae12c0172c2a9f777eb58efe500c2c04f0e06cdd18c6c36247efbb3330a', main's, until then. WORTH-01 (2026-12-20): the home month law re-said in place — /home mounts the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks (:10990, :10992, :11024, :11028, :11036, :11038–:11040, :11042, :11048, :11049, :11137) — and the lines of the Net worth read re-said, or left as dated comments, with its page and its route (:30, :157, :523, :527, :529, :688, :940, :2639) — '1304d9aa0709aa75bbeb43d7a11ec8661f918033ce8765a0865281bbe0ecbb19', main's, until then. STATEMENTS-01 (2026-12-20): the home month law re-said in place — /home mounts the dates bar, then the compare cards, then the statement card (:10990, :10992, :11024, :11028, :11036, :11038–:11040, :11042, :11048, :11049, :11137) — and three HOME-CLEAR-01 notes re-said: the page held the month cards alone then (:217, :3871, :10888) — '3ae84d5ec0bc1f925cbb1b9abae8b807824ddaab7d88368e14426a07d96d3c2d', main's, until then. DATES-01 (2026-12-20): the home month law re-said in place — /home mounts the dates bar, then the compare cards, then the month cards (:10990, :10992, :11038–:11040, :11042, :11048, :11049, :11137) — '3278588e819a0a193de91a97c7dbca52784a0e7f5a107da5f6e6b1c579f24e13', main's, until then
 const MAIN_LAW_LINE = 'f10027ed073794fa0c9523c5c37bcbb9b075b5058353548683b5eef637f2e11c';
 
 const FD = 'src/lib/liveStopsFrontDoor.ts';
@@ -395,11 +392,11 @@ function lawFiles(dir = 'src'): { file: string; src: string }[] {
 
 test('T6 NOTHING ELSE MOVED: every file under src but the tests, the route and the pure file (AUTH-01, 2026-12-19: and AUTH-01’s two — providerEmail.ts, added, and nextAuthOptions.ts, changed) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) — src/app, src/components, src/lib, the middleware with them — prisma, and every line of the law but its one clause, byte for byte main’s; the route and the pure file the only files added (AUTH-01, 2026-12-19: and providerEmail.ts) (HOST-05c, 2026-12-20: and HOST-05c’s five apart — liveJoinAct.ts and LiveJoinButton.tsx, added; liveJoinWords.ts, LiveStopView.tsx and globals.css, changed); no migration; the front door law, run over the tree, passes with the guests’ route its fourth namer, and a fifth fails', () => {
   // PINS-01 (2026-12-20): every other file under src, and each of five folders (src/app, src/components, src/lib, prisma and scripts), by its files' count and one hash, with the files set apart from them on file — a snapshot of main; removed
-  assert.equal(sha256(whole(MIDDLEWARE)), MAIN_MIDDLEWARE, 'the middleware: main’s — PUBLIC_PATHS as it stood');
+  // WORKLOG-01b (2026-12-22): the middleware’s whole hash no longer pinned — a comment there re-said in place (:114, FD-1d’s line, PUBLIC_PATHS unchanged), a file HOST-05b never changed (PINS-01).
   // the law: every line but the front door clause, main's
   const law = whole(LAW).split('\n');
   assert.equal(law.length, 11255, 'the law keeps its 11,254 lines and the last line break');
-  assert.equal(sha256(law.filter((_, i) => i !== 11242).join('\n')), MAIN_LAW_BUT_ONE, 'every other line of the law, main’s');
+  // WORKLOG-01b (2026-12-22): every other line’s hash no longer pinned — the two-lists law’s Tasks container and law 5’s founder-note check re-said in place (lines of EXPENSES-01, WEEK-01, TASKS-01, TASKS-ONE-02 and TASKS-03, never HOST-05b’s), the line count kept (PINS-01).
   assert.notEqual(sha256(law[11242]), MAIN_LAW_LINE, 'the front door clause is re-said');
   assert.ok(law[11242].startsWith("}); { const before = violations.length; const FD = 'src/lib/liveStopsFrontDoor.ts';"), 'on line 11,243, where it stood');
   assert.ok(comments(LAW).includes('THE RULING (HOST-05b, Alex, 2026-12-19)'), 'the ruling, in the law’s own words');

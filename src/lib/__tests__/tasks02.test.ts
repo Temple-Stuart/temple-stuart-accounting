@@ -174,8 +174,8 @@ test('R3 the Tasks row links nothing; its why, citation and customer line did no
   assert.equal(tasks.status, 'LIVE');
   assert.equal(tasks.why, undefined);
   // REGISTRY-TRUTH-01 (2026-11-10): the citation's numbers re-cited to the lines that hold what each names — :43 → :57, :42 → :43, :117 → :118, :339 → :310, :370 → :341, :392-402 → :366-376; the words did not move.
-  assert.match(tasks.citation, /^src\/app\/api\/operations\/projects\/\[id\]\/tasks\/route\.ts:57 · generate-tasks\/route\.ts:43 · tasks\/bulk-create\/route\.ts:118 · tasks\/\[taskId\]\/route\.ts:82 → :310, :341; accepting a pending_review task fires the paid build at tasks\/\[taskId\]\/route\.ts:366-376/);
-  assert.match(tasks.customer ?? '', /^You can capture a project as a brief, rank it, plan its tasks/);
+  assert.match(tasks.citation, /^src\/app\/api\/worklog\/route\.ts:87 \(POST \/api\/worklog, the blank row: the task, its key the name's first word\) · discover — the ask saved, what needs doing: src\/app\/api\/worklog\/route\.ts:92 /); // WORKLOG-01b (2026-12-22): re-pointed — the four beats in the work log's own routes; the projects' routes and the paid build (…tasks/route.ts:57 · generate-tasks/route.ts:43 …) until then
+  assert.match(tasks.customer ?? '', /^You can log each task as a row — its name, the idea you gave Claude/); // WORKLOG-01b (2026-12-22): re-pointed — the work log's customer line (TASKS-03's capture line until then)
   assert.match(comments(REGISTRY), /TASKS-02 \(Alex, 2026-10-20\): the ruling TASKS-ONE-01 waited for\. Tasks\s*\n\s*\/\/ has NO sub-rows\./);
   const rail = navToolByName('Tasks', TOOL_GATE);
   assert.deepEqual(rail.subRows, []);

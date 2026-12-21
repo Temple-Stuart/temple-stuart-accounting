@@ -215,7 +215,7 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
     // gap; it is what ACTUAL means. Routines are planned under Expenses now
     // (EXPENSES-01/02); the customer line says so.
     slug: 'tasks', status: 'LIVE', beats: ALL, home: '/tasks',
-    ownTable: 'operations_project_tasks', ownTableRoute: 'src/app/api/operations/projects/[id]/tasks/route.ts:208 (operations_project_tasks.create)',
+    ownTable: 'work_log_tasks', ownTableRoute: 'src/app/api/worklog/route.ts:87 (work_log_tasks.create)', // WORKLOG-01b (Alex, 2026-12-22): the work log's own table — POST /api/worklog creates a task there; was operations_project_tasks (src/app/api/operations/projects/[id]/tasks/route.ts:208), THE WORK's and PROJECTS' table, whose screens left Tasks (the table stays, unused here)
     // TASKS-ONE-01 (Alex, 2026-10-14): one Tasks page, no sub-tabs. The Issue
     // log link went with its page (an unbuilt placeholder, deleted), and the
     // Day card link went because the card is the first section of /tasks now —
@@ -240,9 +240,9 @@ const FACTS: Readonly<Record<ToolName, ToolFacts>> = {
     // keeps that log (its `why` says so); the Compliance row below links it.
     // LINK-LAW-01 (2026-10-28): the match read selects LINKED_POSTING_SELECT now (the lines and the reversal state — a reversed posting pays nothing); the lines did not move.
     links: [],
-    citation: 'src/app/api/operations/projects/[id]/tasks/route.ts:57 · generate-tasks/route.ts:43 · tasks/bulk-create/route.ts:118 · tasks/[taskId]/route.ts:82 → :310, :341; accepting a pending_review task fires the paid build at tasks/[taskId]/route.ts:366-376 · TASKS-03 (2026-10-26) the match read: tasks/route.ts:101-108 (one planned_item_links query, project_task, LINKED_POSTING_SELECT, scoped to the caller twice) → src/lib/operations/taskMatch.ts taskMatchesOf (ledger.ts matchOf, readableMatchCents; src/lib/calendar/postingAmount.ts amountCentsOf) → THE WORK\'s ACTUAL · MATCH (work.ts taskTable: taskActualCentsOf, taskMatchCentsOf)', // REGISTRY-TRUTH-01 (2026-11-10): re-cited, what each names unchanged — tasks/route.ts :43 → :57 (GET), generate-tasks :42 → :43, bulk-create :117 → :118, [taskId]/route.ts :339 → :310, :370 → :341, the paid build :392-402 → :366-376
-    // TASKS-03 (Alex, 2026-10-26, ruling C): the customer line, verbatim.
-    customer: 'You can capture a project as a brief, rank it, plan its tasks with what each should cost and tick them off, and see what each task cost as you logged it and what Books matched; routines are planned under Expenses.',
+    citation: 'src/app/api/worklog/route.ts:87 (POST /api/worklog, the blank row: the task, its key the name\'s first word) · discover — the ask saved, what needs doing: src/app/api/worklog/route.ts:92 (a \'hand\' fact per text given; Claude Idea Input keeps an ask, src/lib/worklog/worklog.ts:89) and src/app/api/worklog/[key]/texts/route.ts:55 (one more text on a saved row) · decide — the prompt saved: the same two writes (Claude Idea Output Prompt keeps a prompt, src/lib/worklog/worklog.ts:89) · commit — the status set: src/app/api/worklog/route.ts:88 (picked on the blank row) and [key]/route.ts:71 (PATCH: a typed task\'s status; a hooked-up one refused at :66) · record — Claude Code\'s output saved: the same two writes (CC Output keeps a report, src/lib/worklog/worklog.ts:89) · read: src/app/api/worklog/route.ts:41 (GET: first lines, no whole text) and src/app/api/worklog/[key]/route.ts:38 (GET: one task\'s texts whole)', // WORKLOG-01b (Alex, 2026-12-22): the four beats, each in the work log's own routes — was the projects' routes and the paid build (REGISTRY-TRUTH-01's re-cite, src/app/api/operations/projects/[id]/tasks/route.ts:57 · generate-tasks/route.ts:43), whose screens left Tasks
+    // TASKS-03 (Alex, 2026-10-26, ruling C): the customer line, verbatim. WORKLOG-01b (Alex, 2026-12-22): TASKS IS THE WORK LOG, FILLED BY HAND — LIVE stands: any account logs a task by hand, start to finish (discover, the ask saved; decide, the prompt saved; commit, the status set; record, Claude Code's output saved — each cited above, in the work log's own routes), so the census stays 5 · 9 · 11. THE WORK's cost pair (ACTUAL as logged, MATCH from Books), on which TASKS-03 read LIVE, left Tasks with its screens; the customer line below is the work log's, verbatim.
+    customer: 'You can log each task as a row — its name, the idea you gave Claude, the prompt it wrote, what Claude Code sent back, and where it stands — typed or pasted in by hand.',
   },
   Time: {
     // TOOL-LAW-01: one tool, one page. Until TIME-01 /time rendered the content
@@ -604,7 +604,7 @@ export const ALL_BEATS_LINE = allBeatsLine();
  *
  * WORK-01 (Alex, 2026-10-24): `routines` and `projects` LEFT this map and COCKPIT_PATH —
  * the cockpit's two tabs retired with Tasks becoming one table at /tasks (the rail's door).
- * The public Projects deck's CTA reads claimForTool('Tasks') (offer.ts, ruling 1); /routines
+ * The public Projects deck's CTA read claimForTool('Tasks') (offer.ts, ruling 1) until WORKLOG-01b (2026-12-22) took the deck down; /routines
  * and /projects stay redirect pages to /tasks, and the front door's ?tab= map still lands them.
  */
 export const COCKPIT_PRIMARY_TOOL: Readonly<Record<string, ToolName>> = {

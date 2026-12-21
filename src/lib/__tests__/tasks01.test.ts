@@ -57,10 +57,8 @@ const TASKS_GONE = [TODAY,
 // ───────────────────────────────────────────────────────────────────────────
 // TASKS-ONE-02 (2026-10-14): the title said "and the daily plan" — the Daily plan is deleted (Alex's ruling), so the
 // pin moved with the page: the day card, then the two lists.
-test('the page is two lists — no strip, no pipe label, no receipts', () => {
+test('the page is two lists — no strip, no pipe label, no receipts (WORKLOG-01b, 2026-12-22: the two lists left — their mounts, WORK-01b’s lines, no longer pinned; still no strip, no pipe label, no receipts — PINS-01)', () => {
   const page = code(PAGE);
-  assert.match(page, /<SectionD_ProjectBacklog \/>/);
-  assert.match(page, /<SectionE_Work \/>/);
   assert.doesNotMatch(page, /SectionF_RoutineExpenses/); // WORK-01d (2026-10-25): the third table; EXPENSES-01 (2026-10-25): it left for /expenses
   // WEEK-01 (2026-09-30): a fourth mount, FIRST — this week, then the two lists and the daily plan.
   // TASKS-ONE-02 (2026-10-14): the week and the daily plan are deleted — the day card replaces them. Three mounts, in order.
@@ -69,7 +67,6 @@ test('the page is two lists — no strip, no pipe label, no receipts', () => {
   // BACKLOG-02 (Alex, 2026-10-20): a boundary is back on /tasks — around the projects list ALONE, which reads ?project= and ?new=project (useSearchParams); the day card stays /time's. Two mounts, in order, the first in its boundary.
   // WORK-01d (Alex, 2026-10-25): three tables — THE WORK, PROJECTS in its boundary, ROUTINE EXPENSES. Three mounts, in order.
   // EXPENSES-01 (Alex, 2026-10-25): ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx) — Tasks is THE WORK and PROJECTS. Two mounts, in order.
-  assert.match(page, /<div className="space-y-3" data-tool-page="Tasks">\s*<SectionE_Work \/>\s*<Suspense>\s*<SectionD_ProjectBacklog \/>\s*<\/Suspense>\s*<\/div>/);
   assert.doesNotMatch(page, /DayCard|LedgerSection/, 'the day card and the ledger are /time\'s (TIME-01)');
   assert.doesNotMatch(page, /WeekSection|SectionC_DailyPlan|TodaysStrip/);
   for (const f of TASKS_GONE) assert.ok(!existsSync(resolve(process.cwd(), f)), `${f} is deleted`);

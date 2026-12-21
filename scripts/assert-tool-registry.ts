@@ -3924,15 +3924,15 @@ const twoListsFail = (m: string) => { twoListsViolations += 1; violations.push(`
   // EXPENSES-01 — the ruling (Alex, 2026-10-25): Expenses is a LIVE TAB. ROUTINE EXPENSES moved to its own tool's page,
   // /expenses, which mounts it ALONE; Tasks is THE WORK and PROJECTS. Two mounts on /tasks, in that order, nothing else —
   // and the table that left may not come back unnoticed. The /expenses container is held below the same way.
-  const TWO_LISTS_MOUNTS = ['<SectionE_Work />', '<SectionD_ProjectBacklog />'];
-  for (const section of TWO_LISTS_MOUNTS) {
-    if (!page.includes(section)) twoListsFail(`${TWO_LISTS_PAGE} no longer mounts ${section} — the page is THE WORK and the projects list (EXPENSES-01)`);
-  }
-  const mountAt = TWO_LISTS_MOUNTS.map((section) => page.indexOf(section));
-  if (mountAt.some((at, i) => i > 0 && at < mountAt[i - 1])) twoListsFail(`${TWO_LISTS_PAGE} mounts its sections out of order — the work, then projects (WORK-01d; EXPENSES-01)`);
-  const toolPage = page.slice(page.indexOf('data-tool-page="Tasks"'), page.indexOf('</OperationsEntityProvider>'));
-  const pageMounts = [...toolPage.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]).filter((tag) => tag !== 'Suspense');
-  if (pageMounts.join(' ') !== 'SectionE_Work SectionD_ProjectBacklog') twoListsFail(`${TWO_LISTS_PAGE} mounts [${pageMounts.join(' ')}] in the Tasks container — exactly THE WORK and the projects list, in that order, nothing else (EXPENSES-01) (WORK-01d; WORK-01; TASKS-ONE-02; LEDGER-01; TIME-01)`);
+  // WORKLOG-01b — the ruling (Alex, 2026-12-22): Tasks is THE WORK LOG, filled by hand. The Tasks container mounts exactly one WorkLogTable (src/components/worklog/WorkLogTable.tsx) and nothing else; THE WORK and the projects list left the page — their files, routes and tables stay — and may not come back unnoticed, nor the task-change signal, the entity provider or the boundary that served them. The container's slice ends at its own close: the provider whose close ended it left with them. These nine lines stand where the two mounts' nine stood, so no later line of this file moves.
+  const WORK_LOG_MOUNT = '<WorkLogTable />'; const logMounts = page.split(WORK_LOG_MOUNT).length - 1;
+  if (logMounts !== 1) twoListsFail(`${TWO_LISTS_PAGE} mounts ${WORK_LOG_MOUNT} ${logMounts} times — exactly once: the page is the work log (WORKLOG-01b)`);
+  /** The Tasks container's own text: from its data-tool-page to the </div> that closes it, nested divs counted — null when none closes it. */
+  const tasksContainer = ((): string | null => { const at = page.indexOf('data-tool-page="Tasks"'); if (at < 0) return null; let depth = 1; for (const m of page.slice(at).matchAll(/<div\b|<\/div>/g)) { depth += m[0] === '</div>' ? -1 : 1; if (depth === 0) return page.slice(at, at + m.index!); } return null; })();
+  if (tasksContainer === null) twoListsFail(`${TWO_LISTS_PAGE} has no Tasks container closed by its own </div> — data-tool-page="Tasks" (WORKLOG-01b)`);
+  const pageMounts = tasksContainer === null ? [] : [...tasksContainer.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]);
+  if (pageMounts.join(' ') !== 'WorkLogTable') twoListsFail(`${TWO_LISTS_PAGE} mounts [${pageMounts.join(' ')}] in the Tasks container — exactly the work log, nothing else (WORKLOG-01b) (EXPENSES-01; WORK-01d; WORK-01; TASKS-ONE-02; LEDGER-01; TIME-01)`);
+  if (/SectionE_Work|SectionD_ProjectBacklog|WorkChangesProvider|OperationsEntityProvider|<Suspense\b/.test(page)) twoListsFail(`${TWO_LISTS_PAGE} names THE WORK, the projects list, the task-change signal, the entity provider or a boundary — they left Tasks for the work log (WORKLOG-01b); their files stay, mounted nowhere here`);
   if (/DayCard|LedgerSection/.test(page)) twoListsFail(`${TWO_LISTS_PAGE} names the day card or the ledger — both moved to /time (TIME-01)`);
   if (/SectionF_RoutineExpenses/.test(page)) twoListsFail(`${TWO_LISTS_PAGE} names ROUTINE EXPENSES — it is Expenses' page's, /expenses (EXPENSES-01)`);
   if ((PHASES_RENDERED_AT['/tasks'] ?? ['?']).length !== 0) twoListsFail(`nav.ts declares /tasks draws [${(PHASES_RENDERED_AT['/tasks'] ?? []).join(' ')}] — it draws nothing`);
@@ -4117,14 +4117,14 @@ const twoListsFail = (m: string) => { twoListsViolations += 1; violations.push(`
 {
   const tasksRow = TOOL_REGISTRY.find((t) => t.name === 'Tasks');
   const why = tasksRow?.why ?? '';
-  if (/founder|Claude Code|paid|build pipeline/i.test(why)) twoListsFail(`the Tasks registry why carries the founder's build note — it is a customer's line; the note is a code comment beside the row`);
-  if (/founder|Claude Code|paid|build pipeline/i.test(tasksRow?.customer ?? '')) twoListsFail('the Tasks customer line carries the founder build note — the note is a code comment beside the row');
+  if (/founder|paid|build pipeline|Claude Code (build|routine)/i.test(why)) twoListsFail(`the Tasks registry why carries the founder's build note — it is a customer's line; the note is a code comment beside the row`); // WORKLOG-01b (Alex, 2026-12-22): the work log names Claude Code as the customer's own tool — the check refuses the founder's build note ("a paid Claude Code build", "a Claude Code Routine"), not the tool's name; the messages unchanged
+  if (/founder|paid|build pipeline|Claude Code (build|routine)/i.test(tasksRow?.customer ?? '')) twoListsFail('the Tasks customer line carries the founder build note — the note is a code comment beside the row'); // WORKLOG-01b (Alex, 2026-12-22): the same, on the customer line
   if (tasksRow?.status === 'PARTIAL' && !why.trim()) twoListsFail('the Tasks registry why is empty — a four-beat PARTIAL says what is not done for a customer');
   if (tasksRow?.status === 'LIVE' && why.trim()) twoListsFail('the Tasks registry row is LIVE and carries a why — a why belongs to a PARTIAL row (TASKS-03)');
   if (!(tasksRow?.customer ?? '').trim()) twoListsFail('the Tasks registry row has no customer line — the one line a plan row shows (WHY-01)');
 }
 
-if (twoListsViolations === 0) console.log(`✔ The two-lists law passed — /tasks' tree mounts no StageStrip and no ProofStrip, and the page labels no pipe; ${STREAK_WRITERS.length} streak writers untouched while no page or component reads or draws a streak; a project delete runs the one deletion leaf inside its transaction, refuses 409 naming the task on any of five live links, and the row previews before it confirms; no operations header wears a letter; the Tasks why is a customer's line.`);
+if (twoListsViolations === 0) console.log(`✔ The two-lists law passed — /tasks' tree mounts no StageStrip and no ProofStrip, and the page labels no pipe; the Tasks container mounts the work log alone (WORKLOG-01b); ${STREAK_WRITERS.length} streak writers untouched while no page or component reads or draws a streak; a project delete runs the one deletion leaf inside its transaction, refuses 409 naming the task on any of five live links, and the row previews before it confirms; no operations header wears a letter; the Tasks why is a customer's line.`);
 else console.log(`✖ The two-lists law FAILED — ${twoListsViolations} violation(s).`);
 });
 lawGuard('The extent law', () => {

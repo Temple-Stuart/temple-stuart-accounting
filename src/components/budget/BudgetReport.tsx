@@ -180,7 +180,7 @@ function DrillPanel({ opened, column, account, clicked, asOf, close }: {
                       <tr key={`${l.day}:${l.label}:${l.line ?? ''}:${i}`} className="border-b border-border last:border-0" data-drill-superseded={l.superseded === null ? undefined : 'true'}>
                         <td className={`${td} font-mono`}>{l.day}</td>
                         <td className={td}>
-                          <Link href={l.href} className="underline" data-drill-plan-link={l.source}>{l.label}</Link>
+                          {l.href === null ? <span data-drill-plan-words={l.source}>{l.label}</span> : <Link href={l.href} className="underline" data-drill-plan-link={l.source}>{l.label}</Link>}{/* WORKLOG-01b (Alex, 2026-12-22): a line with no link — a project task's — is its words alone */}
                           <span className="text-text-faint"> · {l.source}{l.line !== null && ` — ${l.line}`}</span>
                           {/* SUPERSEDE-01b (ruling E): a struck line — listed, never dropped; its mark after its label; in no sum. */}
                           {l.superseded !== null && <span className="text-brand-amber" data-drill-superseded-words> · {supersededWords(l.superseded)}</span>}

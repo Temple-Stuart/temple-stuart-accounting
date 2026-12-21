@@ -369,12 +369,12 @@ test('T9 the own-table law refuses by name, a fixture for each — and step 6\'s
   const swap = (name: string, patch: Partial<ToolEntry>): ToolEntry[] => TOOL_REGISTRY.map((t) => (t.name === name ? { ...t, ...patch } : t));
   const refuses = (violations: string[], words: string) => assert.ok(violations.some((v) => v.includes(words)), `expected "${words}", got [${violations.join(' | ')}]`);
   refuses(ownTableLaw({ schema, codeOf }, swap('Tasks', { ownTable: 'operations_task_rows' })), 'Tasks: ownTable operations_task_rows is not a model in prisma/schema.prisma');
-  refuses(ownTableLaw({ schema, codeOf }, swap('Tasks', { ownTableRoute: 'src/app/api/operations/stops/route.ts:177 (wrong route)' })), "Tasks: src/app/api/operations/stops/route.ts does not name operations_project_tasks's client accessor");
+  refuses(ownTableLaw({ schema, codeOf }, swap('Tasks', { ownTableRoute: 'src/app/api/operations/stops/route.ts:177 (wrong route)' })), "Tasks: src/app/api/operations/stops/route.ts does not name work_log_tasks's client accessor"); // WORKLOG-01b (2026-12-22): re-pointed — Tasks keeps the work log's table (operations_project_tasks until then)
   refuses(ownTableLaw({ schema, codeOf }, swap('Tasks', { ownTableRoute: 'src/lib/posting/postJournal.ts:121 (a lib)' })), 'is not a route file:line under src/app/api');
   refuses(ownTableLaw({ schema, codeOf }, swap('Tasks', { ownTableRoute: 'src/app/api/operations/nope/route.ts:1 (gone)' })), 'Tasks: src/app/api/operations/nope/route.ts does not exist');
   // CRM-01a (Alex, 2026-11-07): CRM is PARTIAL now, so the NOT_BUILT probe is Contracts — still NOT_BUILT, ownTable null.
   refuses(registryLaw({ throwOnFail: false, registry: swap('Contracts', { ownTable: 'operations_project_tasks', ownTableRoute: tasks.ownTableRoute }) }), 'Contracts: NOT_BUILT keeps no table — ownTable "operations_project_tasks" refused');
-  refuses(registryLaw({ throwOnFail: false, registry: swap('Tasks', { ownTableRoute: undefined }) }), 'Tasks: ownTable "operations_project_tasks" cites no route that writes it');
+  refuses(registryLaw({ throwOnFail: false, registry: swap('Tasks', { ownTableRoute: undefined }) }), 'Tasks: ownTable "work_log_tasks" cites no route that writes it'); // WORKLOG-01b (2026-12-22): re-pointed — the work log's table (operations_project_tasks until then)
   // CRM-01b (2026-11-07): CRM has an ownTable now — the probe runs through Contracts, whose ownTable is null.
   refuses(registryLaw({ throwOnFail: false, registry: swap('Contracts', { ownTableRoute: tasks.ownTableRoute }) }), 'Contracts: ownTableRoute without an ownTable');
   refuses(registryLaw({ throwOnFail: false, registry: swap('Tasks', { ownTable: 'Tasks Table' }) }), 'is not a prisma model name');

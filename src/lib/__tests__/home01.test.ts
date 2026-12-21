@@ -189,6 +189,6 @@ test('C the Time row: home /time, LIVE since TIME-03 (no why); the citation and 
   // Tasks and the rest: unchanged words.
   const tasks = TOOL_REGISTRY.find((t) => t.name === 'Tasks')!;
   assert.equal(tasks.home, '/tasks');
-  assert.match(tasks.customer ?? '', /^You can capture a project as a brief, rank it, plan its tasks with what each should cost/); // TASKS-03 (Alex, 2026-10-26): Tasks is LIVE — THE WORK prints ACTUAL as logged and MATCH from Books (the ledger's pair).
+  assert.match(tasks.customer ?? '', /^You can log each task as a row — its name, the idea you gave Claude/); // TASKS-03 (Alex, 2026-10-26): Tasks is LIVE — THE WORK prints ACTUAL as logged and MATCH from Books (the ledger's pair). WORKLOG-01b (2026-12-22): re-pointed — the work log's customer line; TASKS-03's capture line until then
   assert.equal(TOOL_REGISTRY.filter((t) => t.home === '/runway').length, 0, 'no Home registry row (ruling D)');
 });

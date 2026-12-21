@@ -95,7 +95,6 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [ROUTE]: '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
   // SHEETWORDS-01 (2026-12-21): days.ts by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'src/lib/budget/openLines.ts': 'eae039655fe9a80ede1c3f6b7859ce4fcdbdf3819a43146a879c2dce3c64c7e1',
-  'src/lib/budget/reportInputs.ts': '4382af9ec7f860f55986b7b72226df7c938a49fcf65c22ad0075176195b52a25',
   'src/lib/operations/routineBudgetInputs.ts': '0c2ba843c5f0aa078f8761dc8f88f2a28ab9ccc73f50698eeefb69733ccbc1a7',
   'src/lib/operations/routineRekey.ts': 'df404f045c155f51387b8c4aac2bac4c758710f5896697a515972f2bd0a7a533',
   'src/lib/operations/routineDay.ts': '8ea4665d5eb9d6153ff6622ef3d322e7aaa0e6652d5f1be437c8419c3e736a33',
@@ -877,7 +876,7 @@ test('T7 THE LINE AND THE LINE ADDED, by content: the PATCH’s and the POST’s
 test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInputs.ts, routineBudgetInputs.ts, routineRekey.ts, routineDay.ts, ledger.ts and ledgerAnswer.ts as HOST-05a leaves them (2026-12-19: an event’s id and its guests counted; main’s until then), and every file of the Time sheet’s folder byte for byte main’s; the six handlers’ gates, the move’s among them — their first lines down to the caller’s user — byte for byte main’s; the hosting rules main’s 556 lines and the forty-six set at :373 (HOST-04, 2026-12-18: but for the five lines of the clock it re-said or joined in place; HOST-05a, 2026-12-19: and the five of an event’s guests counted); no migration; the writers of hosting’s two tables as host02.test.ts H9 holds them', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 6); // STOPPAGE-01 (2026-12-21): 6 — ledgerAnswer.ts removed; 7 until then. SHEETWORDS-01 (2026-12-21): 7 — days.ts and ledger.ts removed; 9 until then
+  assert.equal(Object.keys(MAIN_WHOLE).length, 5); // WORKLOG-01b (2026-12-22): 5 — reportInputs.ts removed (a task’s plan line loses its link: BUDGET-02’s lines, a file HOST-03b never changed — PINS-01); 6 until then. STOPPAGE-01 (2026-12-21): 6 — ledgerAnswer.ts removed; 7 until then. SHEETWORDS-01 (2026-12-21): 7 — days.ts and ledger.ts removed; 9 until then
   // The Time sheet's folder: its thirteen files, none added and none taken, each whole — a refusal reaches the sheet as words already.
   // PINS-01 (2026-12-20): the Time sheet's folder by its file list — a snapshot of main; removed
   for (const [name, sha] of Object.entries(MAIN_LEDGER_FILES)) assert.equal(sha256(whole(`${LEDGER_DIR}/${name}`)), sha, `${name} is main’s, byte for byte`);

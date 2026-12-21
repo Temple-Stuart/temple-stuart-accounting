@@ -1,5 +1,5 @@
 /**
- * /modules/[pillar] (FD-1d) — the nine shareable module info pages: the
+ * /modules/[pillar] (FD-1d) — the nine shareable module info pages (eight since WORKLOG-01b, 2026-12-22: /modules/projects answers not found): the
  * pillar's deck STANDALONE (no app chrome, no live tool stacks) + the honest
  * access block, between the shared Bloomberg header/footer.
  *
