@@ -39,7 +39,7 @@ import { cellClass as cell } from '@/components/table/DataTable';
 import { isIsoDay } from '@/lib/budget/days';
 // HANDOFF-01 (2026-11-30): BLANK stood here for a covering trip's missing part; the place cells are boxes on every day now. The line keeps the file's line count, so ExpenseRow keeps the line the registry cites.
 import {
-  CANCEL_EXPENSE_WORDS, COVERS_SHARE_WORDS, EMPTY_EXPENSE, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS,
+  CANCEL_EXPENSE_WORDS, COVERS_SHARE_WORDS, EMPTY_EXPENSE, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS, headWordOf,
   ROW_LATER_MARK, ROW_LATER_WORDS, SAVE_EXPENSE_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, VENDORS_LOADING_WORDS,
   dayLongWords, expenseInput, expenseLandedWords, oneOffBody, outcomeWords, recordBody, vendorBody, withNotTried, zoneWords,
   type ExpenseDraft, type ExpenseField, type ExpenseOutcome, type LedgerColumn,
@@ -184,20 +184,20 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
         if (!setAnswer.ok) { failed('vendor', setAnswer.words); return; }
         done.push({ step: 'vendor', state: 'written', words: '' });
       } else {
-        if (v.items !== null) throw new Error('ExpenseForm: planned ITEMS with no vendor on the stop — the rule refuses them before any write (ITEMS_PLANNED_NO_VENDOR_WORDS)'); if (viaOnStop !== null) throw new Error('ExpenseForm: a BOOKED VIA with no vendor on the stop — the rule refuses one before any write (VIA_NEEDS_VENDOR_WORDS)'); done.push({ step: 'vendor', state: 'not asked', words: '' });
+        if (v.items !== null) throw new Error(`ExpenseForm: planned ${headWordOf('description')} with no vendor on the stop — the rule refuses them before any write (ITEMS_PLANNED_NO_VENDOR_WORDS)`); if (viaOnStop !== null) throw new Error(`ExpenseForm: a ${headWordOf('bookedVia')} with no vendor on the stop — the rule refuses one before any write (VIA_NEEDS_VENDOR_WORDS)`); done.push({ step: 'vendor', state: 'not asked', words: '' });
       }
       // 4. The tag — only on a vendor that carries none; one that carries one STANDS, said in its own words; none typed, not asked.
       if (v.tag === null) {
         done.push({ step: 'tag', state: 'not asked', words: '' });
       } else if (onStop === null) {
-        throw new Error('ExpenseForm: an INSTAGRAM TAG with no vendor on the stop — the rule refuses one before any write (TAG_NEEDS_VENDOR_WORDS)');
+        throw new Error(`ExpenseForm: a ${headWordOf('instagramTag')} with no vendor on the stop — the rule refuses one before any write (TAG_NEEDS_VENDOR_WORDS)`);
       } else if (carries !== null) {
         done.push({ step: 'tag', state: 'stands', words: instagramTagKey(carries) === instagramTagKey(v.tag) ? TAG_SAME_WORDS(v.tag) : TAG_STANDS_WORDS(carries) });
       } else {
         const tagged = await setVendorTag(onStop, v.tag);
         if (!tagged.ok) { failed('tag', tagged.words); return; }
         done.push({ step: 'tag', state: 'written', words: '' });
-      } if (v.viaTag === null) { done.push({ step: 'viaTag', state: 'not asked', words: '' }); } else if (viaOnStop === null) { throw new Error('ExpenseForm: a BOOKED VIA INSTAGRAM TAG with no booked via on the stop — the rule refuses one before any write (VIA_TAG_NEEDS_VIA_WORDS)'); } else if (viaCarries !== null) { done.push({ step: 'viaTag', state: 'stands', words: instagramTagKey(viaCarries) === instagramTagKey(v.viaTag) ? TAG_SAME_WORDS(v.viaTag) : TAG_STANDS_WORDS(viaCarries) }); } else { const viaTagged = await setVendorTag(viaOnStop, v.viaTag); if (!viaTagged.ok) { failed('viaTag', viaTagged.words); return; } done.push({ step: 'viaTag', state: 'written', words: '' }); } // VIA-01 (2026-11-30): 4b. the booked via's tag — only on a booked via that carries none; one that carries one STANDS; none typed, not asked
+      } if (v.viaTag === null) { done.push({ step: 'viaTag', state: 'not asked', words: '' }); } else if (viaOnStop === null) { throw new Error(`ExpenseForm: a ${headWordOf('bookedViaTag')} with no booked via on the stop — the rule refuses one before any write (VIA_TAG_NEEDS_VIA_WORDS)`); } else if (viaCarries !== null) { done.push({ step: 'viaTag', state: 'stands', words: instagramTagKey(viaCarries) === instagramTagKey(v.viaTag) ? TAG_SAME_WORDS(v.viaTag) : TAG_STANDS_WORDS(viaCarries) }); } else { const viaTagged = await setVendorTag(viaOnStop, v.viaTag); if (!viaTagged.ok) { failed('viaTag', viaTagged.words); return; } done.push({ step: 'viaTag', state: 'written', words: '' }); } // VIA-01 (2026-11-30): 4b. the booked via's tag — only on a booked via that carries none; one that carries one STANDS; none typed, not asked
       // 5. The record, through the one writer — a charge on its date takes none, a stop ahead is planned, else the record with its NOTES and LOGGED MIN.
       if (v.allDay) {
         done.push({ step: 'record', state: 'charge', words: '' });

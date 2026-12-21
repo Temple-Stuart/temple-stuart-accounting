@@ -38,7 +38,7 @@ import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords,
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
-import { OVER_WORDS, PLANNED_WORD, UNDER_WORDS, WENT_WORD, varianceSignWords } from './operations/ledger'; import { SKIPPED_WORD } from './operations/stopRecord'; // ITIN-01 (2026-12-20): `import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from './hub/timeBox';` stood before this note until then — the calendar Time box's two labels left with LIVE_NOTES_LABEL and LIVE_WHAT_LABEL // SHOWALL-01 (2026-12-09): and PLANNED_WORD, the Time tab's own word, the state of an item not recorded // MYWORDS-01 (2026-12-08): stopRecord's SKIPPED_WORD again, a recorded item's state, and the calendar Time box's two labels, a row's NOTES and WHAT — DAYS-03 (2026-12-07): the went word alone — ledgerStarsWords and underOverWords (a card's state and foot), stopRecord's SKIPPED_WORD (its name line) and planVendor's instagramTagWords (its tag) were the row cards' and left with them
+import { OVER_WORDS, PLANNED_WORD, UNDER_WORDS, WENT_WORD, headWordOf, varianceSignWords } from './operations/ledger'; import { SKIPPED_WORD } from './operations/stopRecord'; // ITIN-01 (2026-12-20): `import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from './hub/timeBox';` stood before this note until then — the calendar Time box's two labels left with LIVE_NOTES_LABEL and LIVE_WHAT_LABEL // SHOWALL-01 (2026-12-09): and PLANNED_WORD, the Time tab's own word, the state of an item not recorded // MYWORDS-01 (2026-12-08): stopRecord's SKIPPED_WORD again, a recorded item's state, and the calendar Time box's two labels, a row's NOTES and WHAT — DAYS-03 (2026-12-07): the went word alone — ledgerStarsWords and underOverWords (a card's state and foot), stopRecord's SKIPPED_WORD (its name line) and planVendor's instagramTagWords (its tag) were the row cards' and left with them
 // MYTIME-01 (2026-12-08): minutesText (src/lib/activities/products.ts), a key line's hours — "9h" · "1h 30m" · "45m" — was imported on this line from DAYBAR-01 (2026-12-07) until then; a key line says its type's share of the stay's hours now
 
 export class LiveStopWordsError extends Error {
@@ -404,7 +404,7 @@ export const LIVE_LIFE_LABEL = 'The life';
  */
 export const LIVE_SUMMARY_NOTE = 'Only you see this';
 export const LIVE_SUMMARY_WHY_LABEL = 'The line under the title';
-export const LIVE_SUMMARY_SUMS_UP: Readonly<Record<'why' | 'focus' | 'life', string>> = { why: 'Sums up every WHY', focus: 'Sums up every WHAT', life: 'Sums up every NOTES' };
+export const LIVE_SUMMARY_SUMS_UP: Readonly<Record<'why' | 'focus' | 'life', string>> = { why: `Sums up every ${headWordOf('why')}`, focus: `Sums up every ${headWordOf('what')}`, life: `Sums up every ${headWordOf('notes')}` };
 /** How many entries the stop holds now for a row: "3 typed"; none — "Nothing typed yet". */
 export const liveSummaryCountWords = (n: number): string => (n === 0 ? 'Nothing typed yet' : `${n} typed`);
 export const LIVE_SUMMARY_NOT_PUBLISHED = 'Not published';

@@ -295,8 +295,8 @@ test('P2-A3 said.noPlace counts the rows the table lists with no place of their 
   assert.equal(sheet.said.noPlace, sheet.sheet.filter((r) => r.place === null).length);
   assert.equal(sheet.said.noPlace, 1, 'the snack’s row alone');
   assert.equal('noStay' in sheet.said, false);
-  assert.deepEqual([noPlaceWords(0), noPlaceWords(1), noPlaceWords(4)], ['0 rows with no CITY', '1 row with no CITY', '4 rows with no CITY']);
-  assert.equal(headWordOf('city'), 'CITY');
+  assert.deepEqual([noPlaceWords(0), noPlaceWords(1), noPlaceWords(4)], ['0 rows with no City', '1 row with no City', '4 rows with no City']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(headWordOf('city'), 'City'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal('noStayWords' in ledgerRule, false, 'noStayWords is gone');
   assert.match(code(SHEET_RULES), /noPlace: sheet\.filter\(\(row\) => row\.place === null\)\.length,/);
 });
@@ -341,8 +341,8 @@ test('P2-B1 rowPlaceInput: none typed is none; CITY blank with another typed, re
   assert.deepEqual(read({ city: 'Gull Island' }), { kind: 'place', place: 'Gull Island' }, 'a CITY alone');
   assert.deepEqual(read({ city: 'Gull\u0001Island' }), { kind: 'refused', field: 'city', message: 'control characters are not a place' }, 'the one place rule’s words, on CITY');
   assert.deepEqual(read({ city: 'g'.repeat(75), country: 'Norland' }), { kind: 'refused', field: 'city', message: 'at most 80 characters (84 given)' });
-  assert.equal(PLACE_NEEDS_CITY_WORDS, 'a place starts with its CITY');
-  assert.equal(REGION_NEEDS_COUNTRY_WORDS, 'REGION needs its COUNTRY — a place of two parts reads as a city and a country');
+  assert.equal(PLACE_NEEDS_CITY_WORDS, 'a place starts with its City'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(REGION_NEEDS_COUNTRY_WORDS, 'State / Province needs its Country — a place of two parts reads as a city and a country'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The joiner, renamed: the typed parts by ", "; '' with none.
   assert.deepEqual([rowPlaceOf({ city: ' Pine  Cove ', region: '', country: 'Norland' }), rowPlaceOf(NONE)], ['Pine Cove, Norland', '']);
   assert.equal('rowTripPlaceOf' in ledgerRule, false);
@@ -441,7 +441,7 @@ const GULL_ISLAND = 'Gull Island, Norland';
 test('P3-A1 the draft holds the row’s own place — CITY · REGION · COUNTRY, blank in EMPTY_EXPENSE; EXPENSE_FIELDS names them after END TIME, each by its column’s head word', () => {
   assert.deepEqual([EMPTY_EXPENSE.city, EMPTY_EXPENSE.region, EMPTY_EXPENSE.country], ['', '', '']);
   assert.deepEqual(EXPENSE_FIELDS.slice(3, 8), ['end', 'city', 'region', 'country', 'location']);
-  assert.deepEqual((['city', 'region', 'country'] as const).map((field) => EXPENSE_FIELD_WORDS[field]), ['CITY', 'REGION', 'COUNTRY']);
+  assert.deepEqual((['city', 'region', 'country'] as const).map((field) => EXPENSE_FIELD_WORDS[field]), ['City', 'State / Province', 'Country']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(EXPENSE_FIELDS.length, 26); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 22 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 24 until then // RECWHAT-01 (2026-12-05): WHAT after NOTES — 25 until then
 });
 
@@ -580,7 +580,7 @@ test('P3-C3 what went, by name — tripName.ts keeps its one-name reader alone; 
   assert.equal(typeof tripRule.readTripName, 'function');
   assert.doesNotMatch(code(TRIP_RULE), /function firstDayOf|overlapWords|overlaps|StayRow/);
   for (const gone of ['EMPTY_ROW_TRIP', 'rowTripInput', 'tripEndsBeforeWords', 'coveringTripWords', 'noTripRowWords', 'rowTripBoxesOf', 'rowTripPlan']) assert.equal(gone in ledgerRule, false, gone);
-  assert.deepEqual(ledgerRule.ROW_TRIP_FIELD_WORDS, { city: 'CITY', region: 'REGION', country: 'COUNTRY', endsOn: 'TRIP ENDS' });
+  assert.deepEqual(ledgerRule.ROW_TRIP_FIELD_WORDS, { city: 'City', region: 'State / Province', country: 'Country', endsOn: 'TRIP ENDS' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const box = code(COLUMN_BOX);
   for (const part of ['city', 'region', 'country']) assert.ok(box.includes(`aria-label={ROW_TRIP_FIELD_WORDS.${part}}`), `ColumnBox names the ${part} box by it`);
   assert.match(code(STAY_BAR), /\bcreateStay\(/, 'Home’s stay bar writes trips, as today');

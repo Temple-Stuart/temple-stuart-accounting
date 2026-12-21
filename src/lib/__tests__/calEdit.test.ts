@@ -162,16 +162,16 @@ test('R2-1 timeTileRowOf: undefined for a tile that is not a Time tile; gone for
 test('R2-2 timeFactsOf: ENTITY, TYPE, ITEMS and VENDOR, in that order — each its column’s head word and the cell’s words as the sheet prints them, a blank as "—"; no word typed', async () => {
   const a = await ANSWER;
   assert.deepEqual([...TIME_FACT_COLUMNS], ['book', 'subAccountName', 'description', 'vendor']);
-  assert.deepEqual(TIME_FACT_COLUMNS.map(headWordOf), ['ENTITY', 'TYPE', 'ITEMS', 'VENDOR']);
+  assert.deepEqual(TIME_FACT_COLUMNS.map(headWordOf), ['Entity', 'Subcategory', 'Item / Service', 'Vendor']); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   for (const row of a.sheet) {
     assert.deepEqual(timeFactsOf(row), TIME_FACT_COLUMNS.map((column) => ({ label: headWordOf(column), value: cellWordsOf(row, column), testId: column })), row.description);
   }
-  assert.deepEqual(timeFactsOf(rowOf(a, 'Breakfast')).map((f) => [f.label, f.value]), [['ENTITY', 'Personal'], ['TYPE', 'Breakfast'], ['ITEMS', 'eggs on rye'], ['VENDOR', 'Tin Kettle Cafe']]);
+  assert.deepEqual(timeFactsOf(rowOf(a, 'Breakfast')).map((f) => [f.label, f.value]), [['Entity', 'Personal'], ['Subcategory', 'Breakfast'], ['Item / Service', 'eggs on rye'], ['Vendor', 'Tin Kettle Cafe']]); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   const market = timeFactsOf(rowOf(a, 'Market'));
   assert.deepEqual(market.map((f) => f.value), ['Personal', 'Market', BLANK, BLANK], 'no items and no vendor: the sheet’s blank');
   assert.equal(BLANK, '—');
   const map = code(MAP);
-  for (const word of ['ENTITY', 'TYPE', 'ITEMS', 'VENDOR', "'—'"]) assert.equal(map.includes(word), false, `${word} is not typed here`);
+  for (const word of ['Entity', 'Subcategory', 'Item / Service', 'Vendor', "'—'"]) assert.equal(map.includes(word), false, `${word} is not typed here`); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
 });
 
 // ── R3 · THE BOX'S RULES ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -181,7 +181,7 @@ test('R3-1 the words, each once: the labels, hints, Save and Saved, the pick ref
     [TIME_NOTES_LABEL, TIME_WHAT_LABEL, TIME_WHY_HINT, TIME_WHAT_HINT, TIME_SAVE_WORDS, TIME_SAVED_WORDS, TIME_PICK_WORDS, timeRestSavedWords('WHY is about the place'), TIME_ROW_GONE_WORDS],
     ['How it went', 'What I got done', 'Why you picked it', 'What you got done there', 'Save', 'Saved', 'Pick went or skipped first', 'WHY is about the place — the rest was saved', "This row is not in the time sheet's answer any more — close this and open it again"],
   );
-  assert.deepEqual([headWordOf('went'), headWordOf('why'), WENT_WORD, SKIPPED_WORD], ['WENT', 'WHY', 'went', 'skipped']);
+  assert.deepEqual([headWordOf('went'), headWordOf('why'), WENT_WORD, SKIPPED_WORD], ['Attendance Status', 'Purpose', 'went', 'skipped']); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   const rules = code(RULES);
   assert.ok(rules.includes('export const TIME_PICK_WORDS = `Pick ${WENT_WORD} or ${SKIPPED_WORD} first`;'), 'the pick refusal says the sheet’s own two words');
   for (const words of ['How it went', 'What I got done', 'Why you picked it', 'What you got done there', "'Save'", "'Saved'", 'the rest was saved', 'close this and open it again']) assert.equal(count(rules, words), 1, `${words}: typed once`);
@@ -199,7 +199,7 @@ test('R3-2 timeBoxOpen: the box as the sheet’s own cells open — a went row, 
   assert.equal(openOf(pass).recordRefusal, cellOpens('went', pass.row, pass.recording, pass.editing).refusal, 'cellOpens’ own (ledger.ts :2950)');
   for (const column of ['notes', 'what'] as const) assert.equal(cellOpens(column, pass.row, pass.recording, pass.editing).refusal, CHARGE_TAKES_NO_RECORD_WORDS, `${column}: the record’s one refusal`);
   assert.equal(openOf(foundOf(a, 'Market')).whyRefusal, WHY_NEEDS_VENDOR_WORDS);
-  assert.equal(WHY_NEEDS_VENDOR_WORDS, 'WHY is about the place — give the row a VENDOR first');
+  assert.equal(WHY_NEEDS_VENDOR_WORDS, 'Purpose is about the place — give the row a Vendor first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   const taxiEditing = a.editing[rowOf(a, 'Taxi').key];
   if (taxiEditing.plan) return assert.fail('the fixture’s row with no plan');
   assert.equal(openOf(foundOf(a, 'Taxi')).whyRefusal, taxiEditing.words, 'a row with no plan: its entry’s own words');
@@ -316,7 +316,7 @@ test('R4-4 a record handed for a row that takes none, or WHY for a row with no p
   const taxi = foundOf(a, 'Taxi');
   assert.equal(taxi.editing.plan, false, 'the fixture’s row with no plan');
   const noPlan = await sentBy(async () => {
-    await assert.rejects(saveTimeBox(taxi.row, taxi.recording, taxi.editing, { record: null, why: 'a reason' }, NOW), /^Error: cellSaves: WHY is handed for .*, and the row has no plan to change$/);
+    await assert.rejects(saveTimeBox(taxi.row, taxi.recording, taxi.editing, { record: null, why: 'a reason' }, NOW), /^Error: cellSaves: Purpose is handed for .*, and the row has no plan to change$/); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     return { ok: true };
   });
   assert.equal(noPlan.sent.length, 0);
@@ -356,11 +356,11 @@ test('R5-1 the box drawn: the panel’s card; WENT with its two buttons, the pic
   const html = draw(foundOf(a, 'Breakfast'));
   assert.ok(html.startsWith('<div class="mt-4 rounded-lg border border-border p-3" data-time-box="true">'), 'the card, in the panel’s own look');
   inOrder(html, [
-    `<div class="${PART}"><div class="flex items-start justify-between gap-3"><span class="${labelClass}">WENT</span><span class="flex gap-2">`,
+    `<div class="${PART}"><div class="flex items-start justify-between gap-3"><span class="${labelClass}">Attendance Status</span><span class="flex gap-2">`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
     `<button type="button" data-time-pick="went" aria-pressed="true" class="${PICKED}">went</button>`,
     `<button type="button" data-time-pick="skipped" aria-pressed="false" class="${NOT_PICKED}">skipped</button>`,
-    `<div class="${PART}"><p class="${labelClass}">WHY</p>`,
-    `<textarea data-time-why="true" rows="2" aria-label="WHY" placeholder="${TIME_WHY_HINT}" class="${BOX}">${KETTLE_WHY}</textarea>`,
+    `<div class="${PART}"><p class="${labelClass}">Purpose</p>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
+    `<textarea data-time-why="true" rows="2" aria-label="Purpose" placeholder="${TIME_WHY_HINT}" class="${BOX}">${KETTLE_WHY}</textarea>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
     `<div class="${PART}"><p class="${labelClass}">${TIME_NOTES_LABEL}</p>`,
     `<textarea data-time-notes="true" rows="4" aria-label="${TIME_NOTES_LABEL}" class="${BOX}">quiet corner table</textarea>`,
     `<div class="${PART}"><p class="${labelClass}">${TIME_WHAT_LABEL}</p>`,
@@ -384,7 +384,7 @@ test('R5-2 a refused part shows what it holds, its controls disabled, its refusa
     `<button type="button" data-time-pick="went" aria-pressed="false" class="${NOT_PICKED}" disabled="">went</button>`,
     `<button type="button" data-time-pick="skipped" aria-pressed="false" class="${NOT_PICKED}" disabled="">skipped</button>`,
     `<p class="${STATE}" data-time-refusal="record">${esc(CHARGE_TAKES_NO_RECORD_WORDS)}</p>`,
-    `<textarea data-time-why="true" rows="2" aria-label="WHY" placeholder="${TIME_WHY_HINT}" class="${BOX}" disabled=""></textarea>`,
+    `<textarea data-time-why="true" rows="2" aria-label="Purpose" placeholder="${TIME_WHY_HINT}" class="${BOX}" disabled=""></textarea>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
     `<p class="${STATE}" data-time-refusal="why">${esc(WHY_NEEDS_VENDOR_WORDS)}</p>`,
     `<textarea data-time-notes="true" rows="4" aria-label="${TIME_NOTES_LABEL}" class="${BOX}" disabled=""></textarea>`,
     `<textarea data-time-what="true" rows="3" aria-label="${TIME_WHAT_LABEL}" placeholder="${TIME_WHAT_HINT}" class="${BOX}" disabled=""></textarea>`,
@@ -473,7 +473,7 @@ test('R6-1 the panel: moreFacts right after ACCOUNT inside the first card, the b
   assert.equal(bare.includes('data-drill-field="book"'), false, 'no facts more without moreFacts');
   assert.equal(bare.includes('data-time-box'), false);
   const blank = panel(rowOf(a, 'Market'), { moreFacts: timeFactsOf(rowOf(a, 'Market')) });
-  assert.ok(blank.includes(factRow('VENDOR', BLANK, 'vendor')), 'a blank fact drawn as the panel draws a blank');
+  assert.ok(blank.includes(factRow('Vendor', BLANK, 'vendor')), 'a blank fact drawn as the panel draws a blank'); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
 });
 
 test('R6-2 the panel’s two props, documented with CAL-EDIT; it reaches no new route — its four requests, as before', () => {

@@ -29,9 +29,9 @@
  * refusal in the words below. Until HOST-02 no route read them: HOST-01 was the storage and the rules alone.
  * HOST-03 (Alex, 2026-12-18): the Time sheet draws the four heads and sets and clears an event from its row (ledger.ts
  * and ledgerWrites.ts); no page drew them until then. This file stays PURE and still imports nothing but stopRecord.ts's
- * three names — ledger.ts imports this file, never the other way.
+ * three names (and, since SHEETWORDS-01, 2026-12-21, ledgerColumns.ts's HOST_HEADS — a leaf that imports nothing) — ledger.ts imports this file, never the other way.
  */
-import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';
+import { STOP_KINDS, holdsControl, instantOf } from './stopRecord'; import { HOST_HEADS } from './ledgerColumns'; // SHEETWORDS-01 (2026-12-21): and the four heads from the leaf that imports nothing — on this line, so the file keeps its length
 
 // ── THE WORDS OF AN EVENT ───────────────────────────────────────────────────
 
@@ -43,8 +43,8 @@ export const HOST_MODES = ['idea', 'open', 'rsvp', 'apply'] as const;
 export type HostMode = (typeof HOST_MODES)[number];
 /** A mode as it is said. */
 export const HOST_WORDS: Readonly<Record<HostMode, string>> = { idea: 'Idea', open: 'Open', rsvp: 'RSVP', apply: 'Apply' };
-/** The four column heads — the Time sheet draws them (HOST-03, 2026-12-18: ledger.ts spreads them into its heads, after WHY; HOST-02 drew none) — typed once, here. */
-export const HOST_HEADS = ['HOST', 'SPOTS', 'RSVP BY', 'INVITE'] as const;
+/** The four column heads — the Time sheet draws them (HOST-03, 2026-12-18: ledger.ts spreads them into its heads, after WHY; HOST-02 drew none). SHEETWORDS-01 (2026-12-21): Access Type · Capacity · RSVP Deadline · Invitation Text, typed once in ledgerColumns.ts and re-exported here; HOST · SPOTS · RSVP BY · INVITE, typed here, until then. */
+export { HOST_HEADS };
 
 /** Where a guest stands on an event — the status column's CHECK (operations_event_guests_status_known). */
 export const GUEST_STATUSES = ['in', 'applied', 'accepted', 'declined', 'out'] as const;

@@ -325,7 +325,7 @@ test('Y4 bookMove refuses by name, in order, nothing moved: (a) a posting linked
   assert.equal(MOVE_OTHER_BOOK_ROWS_WORDS(1), "1 other record of this plan — on the hub's schedule or in Content — keeps its book; nothing was moved");
   assert.equal(MOVE_OTHER_BOOK_ROWS_WORDS(2), "2 other records of this plan — on the hub's schedule or in Content — keep their book; nothing was moved");
   assert.equal(MOVE_VENDOR_NAME_TWICE_WORDS('Business', 'Harbor Cafe'), 'Business holds two vendors named "Harbor Cafe" — nothing was moved');
-  assert.equal(ENTITY_MOVES_ALONE_WORDS, 'ENTITY moves alone — save the other change first');
+  assert.equal(ENTITY_MOVES_ALONE_WORDS, 'Entity moves alone — save the other change first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(MOVE_VENDOR_RACE_WORDS('Business'), 'a vendor of that name was added to Business while this edit ran — try again');
   // (a)
   assert.equal(refusedWith({ counts: { links: 2, coded: 0, otherBook: 0 } }), BOOKS_LINK_MOVE_WORDS);
@@ -468,7 +468,7 @@ test('Y7 the ENTITY cell sends the book picked, alone, to the routines PATCH; it
   assert.equal(cellReachWords('book', ledger.editing[lunch.key], THU), `this row${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}`, 'a one-off with a vendor');
   assert.equal(cellReachWords('book', ledger.editing[rowOf('Snack', THU).key], THU), `this row${ENTITY_ACCOUNT_REACH_WORDS}`, 'a one-off with none');
   assert.equal(cellReachWords('book', ledger.editing[rowOf('Morning Gym', FRI).key], FRI), 'this row', 'a repeating plan’s ENTITY reaches no other day — it is refused before a save'); // ROW-01 (2026-11-29): `${REPEATING_REACH_WORDS('Morning Gym')}${ENTITY_VENDOR_REACH_WORDS}${ENTITY_ACCOUNT_REACH_WORDS}` until then — every row of it, and its vendor
-  assert.equal(cellOpens('book', rowOf('Morning Gym', FRI), ledger.recording[rowOf('Morning Gym', FRI).key], ledger.editing[rowOf('Morning Gym', FRI).key]).refusal, REPEATING_WHOLE_WORDS('Morning Gym', 'ENTITY'), 'ROW-01 (2026-11-29): one row is one row'); // ROW-02 (2026-11-30) (PART 2): ENTITY is the whole plan's — REPEATING_ROW_WORDS until then
+  assert.equal(cellOpens('book', rowOf('Morning Gym', FRI), ledger.recording[rowOf('Morning Gym', FRI).key], ledger.editing[rowOf('Morning Gym', FRI).key]).refusal, REPEATING_WHOLE_WORDS('Morning Gym', 'Entity'), 'ROW-01 (2026-11-29): one row is one row'); // ROW-02 (2026-11-30) (PART 2): ENTITY is the whole plan's — REPEATING_ROW_WORDS until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(cellReachWords('book', ledger.editing[rowOf('Rent', FRI).key], FRI), `this row${ENTITY_ACCOUNT_REACH_WORDS}`, 'a charge with none');
   // Through the routines PATCH — the book alone.
   let run = await standIn([[200, { routine: {}, moved: { vendors_added: ['Harbor Cafe'] } }]], () => savePlanCell(lunch, L, 'book', 'B'));

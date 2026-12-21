@@ -319,7 +319,7 @@ test('T9 “+ expense”: a blank AMOUNT is a stop with no budget — the value 
   assert.deepEqual(expenseInput({ ...DRAFT, amount: '0.00' }, NBO, NOW), { ok: false, field: 'amount', message: 'an expense has an amount above 0' });
   assert.deepEqual(expenseInput({ ...DRAFT, amount: 'ten' }, NBO, NOW), { ok: false, field: 'amount', message: '"ten" is not an amount (dollars, at most two decimals)' });
   // The account is still required — a stop with no budget still names its account.
-  assert.deepEqual(expenseInput({ ...DRAFT, coa: '' }, NBO, NOW), { ok: false, field: 'coa', message: 'CATEGORY is required' });
+  assert.deepEqual(expenseInput({ ...DRAFT, coa: '' }, NBO, NOW), { ok: false, field: 'coa', message: 'Category is required' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── T10 · THE PASTE: A ROW WITH NO BUDGET (ruling 1.6) ───────────────────────
@@ -421,8 +421,8 @@ test('T12 “+ expense”: a blank TIME is a stop ALL DAY — a charge on its da
   for (const [over, field] of boxes) {
     for (const day of [MON, WED]) assert.deepEqual(expenseInput({ ...DRAFT, ...over, day, time: '' }, NBO, NOW), { ok: false, field, message: field === 'note' ? ITEMS_PLANNED_NO_VENDOR_WORDS : chargeFieldWords(field) }, `${JSON.stringify(over)} on ${day}`); // SHEET-04 (2026-11-30): chargeFieldWords('note') until then
   }
-  assert.equal(chargeFieldWords('actual'), "ACTUAL is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): the box named by its word — START; TIME until then
-  assert.equal(chargeFieldWords('note'), "ITEMS is the record's, and with no START TIME this is a charge on its date — it takes no record; give it a START TIME, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): a charge's sentence names the box by its word — START; TIME until then
+  assert.equal(chargeFieldWords('actual'), "Actual Cost is the record's, and with no Start Time this is a charge on its date — it takes no record; give it a Start Time, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): the box named by its word — START; TIME until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(chargeFieldWords('note'), "Item / Service is the record's, and with no Start Time this is a charge on its date — it takes no record; give it a Start Time, or leave this blank"); // SHEET-02 (2026-11-29): the box's word is START TIME — START until then · SHEET-01 (2026-11-28): a charge's sentence names the box by its word — START; TIME until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The routine's name: its day alone; a timed one keeps its time.
   assert.equal(oneOffRoutineName(charge.value), `Picnic · ${MON}`);
   assert.equal(oneOffRoutineName(timed.value), `Picnic · ${MON} 12:30`);

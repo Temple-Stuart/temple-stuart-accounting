@@ -134,7 +134,7 @@ test('T6 firstPlanDayOf agrees with isPlanFirstDay — a daily, a weekly and a m
     }
   }
   // A plan with no START DATE has none to read from.
-  assert.throws(() => firstPlanDayOf({ ...DESK(), start_date: null }), /ledger: a plan with no START DATE has no first day to read/);
+  assert.throws(() => firstPlanDayOf({ ...DESK(), start_date: null }), /ledger: a plan with no Start Date has no first day to read/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── T7 · THE REGISTRY'S LINES ────────────────────────────────────────────────

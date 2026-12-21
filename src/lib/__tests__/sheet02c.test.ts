@@ -126,7 +126,7 @@ test('T1 the rule: a one-time row’s length from START DATE at START TIME to EN
   }
   assert.equal(lengthMinutesOf('2027-05-04', '23:30', '2027-05-04', '06:30'), 420, 'an END before its START ends the next day');
   assert.equal(lengthMinutesOf('2027-05-03', '18:30', '2027-05-03', '18:30'), 0, 'an END at its START on one day — 0, refused by the callers');
-  assert.throws(() => lengthMinutesOf('2027-05-03', '18:30', '2027-05-02', '20:00'), /END DATE 2027-05-02 is before START DATE 2027-05-03/);
+  assert.throws(() => lengthMinutesOf('2027-05-03', '18:30', '2027-05-02', '20:00'), /End Date 2027-05-02 is before Start Date 2027-05-03/); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // Read in the source: one rule — one day by minutesFromTo, a later day by the sum (the span's days, the clocks' difference).
   assert.match(code(RULES), /export function lengthMinutesOf\(startDay: string, start: string, endDay: string, end: string\): number \{\n\s*if \(endDay < startDay\) throw new Error\([^\n]*\);\n\s*if \(endDay === startDay\) return minutesFromTo\(start, end\);\n\s*return \(spanDays\(startDay, endDay\) - 1\) \* DAY_MINUTES \+ clockMinutesOf\(end\) - clockMinutesOf\(start\);\n\}/);
 });
@@ -240,8 +240,8 @@ test('T6 a row’s END DATE from its length — a one-off whose stored end_date 
 // ── T7 FREQUENCY ON A ONE-OFF A DAY OR MORE LONG ─────────────────────────────
 
 test('T7 FREQUENCY on a one-off a day or more long — 24 hours, a charge or a row with no END TIME ending on a later day — refused before anything is sent; on a 2-hour one-off and a 7-hour overnight one, as before', async () => {
-  assert.equal(FREQUENCY_DAY_LONG_WORDS('2027-05-04', '18:30'), 'this row ends 2027-05-04 18:30, a day or more after it starts — a plan\'s window is shorter than a day; bring END DATE and END TIME inside it first');
-  assert.equal(FREQUENCY_DAY_LONG_WORDS('2027-05-08', null), 'this row ends 2027-05-08, a day or more after it starts — a plan\'s window is shorter than a day; bring END DATE and END TIME inside it first');
+  assert.equal(FREQUENCY_DAY_LONG_WORDS('2027-05-04', '18:30'), 'this row ends 2027-05-04 18:30, a day or more after it starts — a plan\'s window is shorter than a day; bring End Date and End Time inside it first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(FREQUENCY_DAY_LONG_WORDS('2027-05-08', null), 'this row ends 2027-05-08, a day or more after it starts — a plan\'s window is shorter than a day; bring End Date and End Time inside it first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(planCellWrite(HAUL, planOf(HAUL), 'frequency', 'FREQ=WEEKLY;BYDAY=MO'), { ok: false, words: FREQUENCY_DAY_LONG_WORDS('2027-05-04', '18:30') });
   const nothing = await standIn([], () => savePlanCell(HAUL, planOf(HAUL), 'frequency', 'FREQ=WEEKLY;BYDAY=MO'));
   assert.deepEqual(nothing.sent, [], 'nothing sent');

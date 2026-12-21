@@ -13,7 +13,7 @@
  * Every word is here, once, or the sheet's (headWordOf, WENT_WORD, SKIPPED_WORD).
  */
 import { SKIPPED_WORD } from '@/lib/operations/stopRecord';
-import { WENT_WORD, boxTextOf, cellOpens, rowDraftOf, type LedgerEditing, type LedgerRecording, type LedgerSheetRow, type RecordDraft, type RecordWent } from '@/lib/operations/ledger';
+import { WENT_WORD, boxTextOf, headWordOf, cellOpens, rowDraftOf, type LedgerEditing, type LedgerRecording, type LedgerSheetRow, type RecordDraft, type RecordWent } from '@/lib/operations/ledger';
 
 /** HOW IT WENT and WHAT I GOT DONE — the record's NOTES and WHAT, as the box asks them. WENT and WHY are labelled with the sheet's head words. */
 export const TIME_NOTES_LABEL = 'How it went';
@@ -52,7 +52,7 @@ export interface TimeBoxOpened extends TimeBoxRefusals {
 function pickOf(text: string): RecordWent | null {
   if (text === '') return null;
   if (text === WENT_WORD || text === SKIPPED_WORD) return text;
-  throw new Error(`timeBox: WENT opened as ${JSON.stringify(text)} — the sheet's box holds ${WENT_WORD}, ${SKIPPED_WORD} or nothing`);
+  throw new Error(`timeBox: ${headWordOf('went')} opened as ${JSON.stringify(text)} — the sheet's box holds ${WENT_WORD}, ${SKIPPED_WORD} or nothing`);
 }
 
 /** The box as the sheet's own cells open for the row — each text its cell's box text, each refusal its cell's own. Nothing else is read. */

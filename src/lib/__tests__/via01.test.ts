@@ -144,7 +144,7 @@ test('P1-V3 the POST takes bookedViaId beside items, the same way: a vendor id s
   assert.equal((vendorFits({ ...GULL, entity_id: 'B' }, PERSONAL, [PERSONAL, BUSINESS]) as { error: string }).error, 'other-book', 'another book’s vendor');
   assert.equal((vendorFits({ ...GULL, is_active: false }, PERSONAL, [PERSONAL, BUSINESS]) as { error: string }).error, 'vendor-archived');
   // Never the row's own vendor — either way round.
-  assert.equal(VIA_IS_VENDOR_WORDS, 'BOOKED VIA is who was paid when it is not the VENDOR — leave it blank');
+  assert.equal(VIA_IS_VENDOR_WORDS, 'Booking Platform is who was paid when it is not the Vendor — leave it blank'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const refused = { ok: false, status: 409, error: 'via-is-vendor', message: VIA_IS_VENDOR_WORDS };
   assert.deepEqual(viaAllows(HARBOR.id, itemsAfter(null, HARBOR.id)), refused, 'bookedViaId naming the body’s own vendorId');
   assert.deepEqual(viaAllows(HARBOR.id, itemsAfter(HARBOR.id, undefined)), refused, 'a vendorId naming the booked via the row keeps, bookedViaId absent');
@@ -439,7 +439,7 @@ test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: W
   assert.equal(LEDGER_COLUMNS.length, 38); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   const at = LEDGER_COLUMNS.indexOf('instagramTag');
   assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why']); // PLANWHY-01 (2026-12-04): WHY follows them — 'went' until then
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG', 'WHY']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['Vendor', 'Vendor Instagram', 'Booking Platform', 'Platform Instagram', 'Purpose']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
   assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then // RECWHAT-01 (2026-12-05): 34 — 33 until then // HOST-03 (2026-12-18): 38 — 34 until then
   for (const c of ['bookedVia', 'bookedViaTag'] as const) {
@@ -458,7 +458,7 @@ test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: W
   }
   // The CSV: the two head words after INSTAGRAM TAG's, the two fields after its field.
   const [head, line] = ledgerCsv([g]).split('\r\n');
-  assert.deepEqual(head.split(',').slice(at - 1, at + 3), ['VENDOR', 'INSTAGRAM TAG', 'BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG']);
+  assert.deepEqual(head.split(',').slice(at - 1, at + 3), ['Vendor', 'Vendor Instagram', 'Booking Platform', 'Platform Instagram']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(line.split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', 'Blue Gull Booking', '@blue.gull']);
   assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', '', '']);
   // The TOTAL's label spans every column before COA — two more, by itself.
@@ -514,7 +514,7 @@ test('P2-V3 the cells open in place: BOOKED VIA as VENDOR — one of the book’
   const every = sheetOf(stayPlan(), [harbor(null, GULL_VIA)]);
   const e = nightOf(every, TUE);
   assert.deepEqual([opens(every, e, 'bookedVia'), opens(every, e, 'bookedViaTag')], [REPEATING_ROW_WORDS('Harbor Hostel'), null]);
-  assert.equal(thrown(() => viaCellAt(e.row, e.plan)), 'ledger: BOOKED VIA on a day of the plan "Harbor Hostel" would write its every-day vendor row — no such cell saves');
+  assert.equal(thrown(() => viaCellAt(e.row, e.plan)), 'ledger: Booking Platform on a day of the plan "Harbor Hostel" would write its every-day vendor row — no such cell saves'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // Tuesday's own vendor row: it saves there, at its instant, beside Harbor Hostel.
   const own = sheetOf(stayPlan(), [harbor(nightAt(TUE), GULL_VIA)]);
   const o = nightOf(own, TUE);
@@ -531,7 +531,7 @@ test('P2-V3 the cells open in place: BOOKED VIA as VENDOR — one of the book’
   assert.deepEqual(planCellWrite(o.row, o.plan, 'bookedViaTag', '@gull.stays'), { ok: true, write: { to: 'tag', vendorId: 'v-gull', tag: '@gull.stays' } });
   assert.equal(cellReachWords('bookedViaTag', o.plan, TUE), tagReachWords('Blue Gull Booking'));
   assert.deepEqual([boxTextOf(o.row, 'bookedVia', o.plan), boxTextOf(o.row, 'bookedViaTag', o.plan), boxTextOf(m.row, 'bookedVia', m.plan)], ['Blue Gull Booking', '@blue.gull', '']);
-  assert.equal(thrown(() => planCellWrite(m.row, m.plan, 'bookedViaTag', 'x')), `ledger: BOOKED VIA INSTAGRAM TAG is the booked via's — the row ${m.row.key} has none, and no such cell saves`);
+  assert.equal(thrown(() => planCellWrite(m.row, m.plan, 'bookedViaTag', 'x')), `ledger: Platform Instagram is the booked via's — the row ${m.row.key} has none, and no such cell saves`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The saves, over a stand-in fetch.
   const read: CellVendors = { kind: 'read', vendors: [
     { id: 'v-harbor', vendor_name: 'Harbor Hostel', entity_id: 'P', instagram_tag: 'harbor.hostel' },
@@ -572,7 +572,7 @@ test('P2-V4 "+ expense": BOOKED VIA and its tag are two boxes after INSTAGRAM TA
   const v0 = EXPENSE_FIELDS.indexOf('vendor');
   assert.deepEqual(EXPENSE_FIELDS.slice(v0, v0 + 4), ['vendor', 'tag', 'via', 'viaTag']);
   assert.equal(EXPENSE_FIELDS.length, 26); // PLANWHY-01 (2026-12-04): twenty-five — WHY after them; 24 until then // RECWHAT-01 (2026-12-05): twenty-six — WHAT after NOTES; 25 until then
-  assert.deepEqual([EXPENSE_FIELD_WORDS.via, EXPENSE_FIELD_WORDS.viaTag], ['BOOKED VIA', 'BOOKED VIA INSTAGRAM TAG']);
+  assert.deepEqual([EXPENSE_FIELD_WORDS.via, EXPENSE_FIELD_WORDS.viaTag], ['Booking Platform', 'Platform Instagram']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual([EMPTY_EXPENSE.viaId, EMPTY_EXPENSE.viaName, EMPTY_EXPENSE.viaTag], ['', '', '']);
   assert.deepEqual([...EXPENSE_STEPS], ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record']);
   assert.deepEqual([STEP_WORDS.viaDirectory, STEP_WORDS.viaTag], ['the booked via, added to the book', "the booked via's Instagram tag"]);

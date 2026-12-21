@@ -148,12 +148,12 @@ const MAIN_SECTION_LINE: Readonly<Record<number, string>> = {
 const MAIN_SECTION_HEAD = '5f3be106ed08596e034a1dc6162212ec5fab4dbba1b43c3bbbb0f61427e2ac7e';
 const MAIN_ANSWER_HEAD = '066aa2bd658c185fa11e48b997f7a3d60bfbd9c9a381891dfff5a2f837f41f5b';
 /** The blank row's form and HOST-02's route, each whole — and the one line of each this step re-says, as main holds it. */
-const MAIN_FORM = '2e87c231885d14116306fb84b94485ae660f2b58f3626f92cb18ea888afca233';
+const MAIN_FORM = 'd284eb82bb5fe4cb71fe13e1f98c15e2d9a91a3416df29b84709fed18d90db43'; // SHEETWORDS-01 (2026-12-21): re-pointed — ExpenseForm.tsx's thrown errors name their columns by headWordOf (:42, :187, :193, :200); '2e87c231885d14116306fb84b94485ae660f2b58f3626f92cb18ea888afca233' until then
 const MAIN_FORM_263 = "      case 'went': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;";
 const MAIN_ROUTE = '780798127353f3c8f66c448b1ac77bb020d929a91ecf0ad2109b8db23f77ab6e';
 const MAIN_ROUTE_6 = ' * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; no page calls it yet.';
 /** The hosting rules' code with nothing of its notes — this step re-says three of its sentences and changes no code. */
-const MAIN_HOSTED_CODE = '68b89d9d8fdd6a83bf6a4f5f0b367b6d646b507f5369c3d35609bd5b6994c117'; // HOST-05a (2026-12-19): an event's guests counted — countOf, goingOf and appliedOf take any rows that hold a status, and HostedCounts, HostedEventCounted, hostedCountsOf, spotsLeftOf and fullOf joined on :88 — and the state (:435) and the public event (:596) asking the one rule each, so the code is as HOST-05a leaves it; '7ac7a5fed7e9d4dbe8a5a389d0f4d111b989bc15db4c93114943d164db0e96a2', as HOST-04 left it, until then // HOST-04 (2026-12-18): the clock of an event is a function of its own — HOSTED_TIMES, HostedTime and hostedTimeOf joined in place, and hostedStateOf asks it — so the code is as HOST-04 left it; '10e4172210645f4c11fb18e87c59e9853959872a40bcceb578a7ee610cb0c84e', main's, until then
+const MAIN_HOSTED_CODE = '339d9e3961ef1d86aeb1e1c46f4c1edf1c3e60bd7f9239085738a9e9382baa97'; // SHEETWORDS-01 (2026-12-21): re-pointed — HOST_HEADS imported from ledgerColumns.ts and re-exported (:34, :47); '68b89d9d8fdd6a83bf6a4f5f0b367b6d646b507f5369c3d35609bd5b6994c117' until then // HOST-05a (2026-12-19): an event's guests counted — countOf, goingOf and appliedOf take any rows that hold a status, and HostedCounts, HostedEventCounted, hostedCountsOf, spotsLeftOf and fullOf joined on :88 — and the state (:435) and the public event (:596) asking the one rule each, so the code is as HOST-05a leaves it; '7ac7a5fed7e9d4dbe8a5a389d0f4d111b989bc15db4c93114943d164db0e96a2', as HOST-04 left it, until then // HOST-04 (2026-12-18): the clock of an event is a function of its own — HOSTED_TIMES, HostedTime and hostedTimeOf joined in place, and hostedStateOf asks it — so the code is as HOST-04 left it; '10e4172210645f4c11fb18e87c59e9853959872a40bcceb578a7ee610cb0c84e', main's, until then
 /** Lines 1..upTo of a file, without the ones named — joined. */
 const headWithout = (file: string, upTo: number, without: readonly number[]): string => linesOf(file).slice(0, upTo).filter((_, i) => !without.includes(i + 1)).join('\n');
 
@@ -263,22 +263,22 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
   assert.deepEqual([LEDGER_COLUMNS.length, LEDGER_HEAD_WORDS.length], [38, 38]);
   const why = LEDGER_COLUMNS.indexOf('why');
   assert.deepEqual(LEDGER_COLUMNS.slice(why, why + 6), ['why', 'host', 'spots', 'rsvpBy', 'invite', 'went'], 'the four straight after WHY, before WENT');
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(why, why + 6), ['WHY', 'HOST', 'SPOTS', 'RSVP BY', 'INVITE', 'WENT']);
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(why, why + 6), ['Purpose', 'Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text', 'Attendance Status']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(LEDGER_HEAD_WORDS.slice(why + 1, why + 5), [...HOST_HEADS], 'the four heads are HOST_HEADS’ own');
   assert.deepEqual([...HOST_COLUMNS], ['host', 'spots', 'rsvpBy', 'invite']);
   assert.deepEqual(HOST_COLUMNS.map(headWordOf), [...HOST_HEADS]);
   assert.deepEqual(LEDGER_COLUMNS.filter((c) => isHostColumn(c)), ['host', 'spots', 'rsvpBy', 'invite'], 'isHostColumn names the four and no other column');
   // Spread, never retyped: the sheet's rules type none of the four head words.
   const rules = code(RULES);
-  assert.equal(count(rules, "'WHY', ...HOST_HEADS, 'WENT'"), 1);
+  assert.equal(count(code('src/lib/operations/ledgerColumns.ts'), "'Purpose', ...HOST_HEADS, 'Attendance Status'"), 1); // SHEETWORDS-01 (2026-12-21): re-pointed — the heads are spread in ledgerColumns.ts, which ledger.ts re-exports, under the new names; "'WHY', ...HOST_HEADS, 'WENT'" in the sheet's rules until then
   for (const head of HOST_HEADS) assert.equal(count(rules, `'${head}'`), 0, `${head} is typed nowhere in the sheet's rules`);
   assert.equal(count(rules, "import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventCounted } from '@/lib/operations/hostedEvents';"), 1); // HOST-05a (2026-12-19): the sheet's rules take an event with its guests counted — `type HostedEventRow }` until then
   // The hosting rules: no code changed (three sentences re-said), and still one import — no circle with the sheet's rules.
-  { const hostedCode = bareCode(HOSTED).split('\n'); const keepFrom = hostedCode.indexOf('export interface HeldHost {'); const keepTo = hostedCode.indexOf("export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;"); assert.deepEqual([keepFrom > 0, keepTo - keepFrom], [true, 26], 'the one block HOST-03b added — twenty-six lines of code, straight before the states'); assert.equal(sha256([...hostedCode.slice(0, keepFrom), ...hostedCode.slice(keepTo)].join('\n')), MAIN_HOSTED_CODE, 'hostedEvents.ts holds the code HOST-05a leaves, to the byte — but for that one block'); } // HOST-05a (2026-12-19): an event's guests counted (HostedCounts, hostedCountsOf) and spots left and full one rule each (spotsLeftOf, fullOf) are in the code this hash holds — 'hostedEvents.ts holds the code HOST-04 left, to the byte — but for that one block' until then // HOST-04 (2026-12-18): the clock of an event (hostedTimeOf, which hostedStateOf asks) is in the code this hash holds — 'hostedEvents.ts holds main’s code, to the byte — but for that one block' until then // HOST-03b (2026-12-18): the code is still the code this step found, to the byte, but for the ONE block HOST-03b added (AN UPCOMING EVENT KEEPS ITS ROW — HeldHost to the end of hostKeptOf); `sha256(bareCode(HOSTED))`, the whole file's code, until then
-  assert.deepEqual(code(HOSTED).split('\n').filter((l) => /^import\b/.test(l)), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';"]);
+  { const hostedCode = bareCode(HOSTED).split('\n'); const keepFrom = hostedCode.indexOf('export interface HeldHost {'); const keepTo = hostedCode.indexOf("export const HOSTED_STATES = ['past', 'closed', 'full', 'open'] as const;"); assert.deepEqual([keepFrom > 0, keepTo - keepFrom], [true, 26], 'the one block HOST-03b added — twenty-six lines of code, straight before the states'); assert.equal(sha256([...hostedCode.slice(0, keepFrom), ...hostedCode.slice(keepTo)].join('\n')), MAIN_HOSTED_CODE, 'hostedEvents.ts holds the code HOST-05a leaves, to the byte — but for that one block'); } // HOST-05a (2026-12-19): an event's guests counted (HostedCounts, hostedCountsOf) and spots left and full one rule each (spotsLeftOf, fullOf) are in the code this hash holds — 'hostedEvents.ts holds the code HOST-04 left, to the byte — but for that one block' until then // HOST-04 (2026-12-18): the clock of an event (hostedTimeOf, which hostedStateOf asks) is in the code this hash holds — 'hostedEvents.ts holds main’s code, to the byte — but for that one block' until then // HOST-03b (2026-12-18): the code is still the code this step found, to the byte, but for the ONE block HOST-03b added (AN UPCOMING EVENT KEEPS ITS ROW — HeldHost to the end of hostKeptOf); `sha256(bareCode(HOSTED))`, the whole file's code, until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(code(HOSTED).split('\n').filter((l) => /^import\b/.test(l)).map((l) => l.trimEnd()), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord'; import { HOST_HEADS } from './ledgerColumns';"]); // SHEETWORDS-01 (2026-12-21): re-pointed — and HOST_HEADS from ledgerColumns.ts, the leaf that imports nothing, on the same line; stopRecord.ts's alone until then
   const said = flat(comments(HOSTED)).replace(/ \* /g, ' ');
   assert.ok(said.includes('the four column heads — the Time sheet draws them, since HOST-03 — and every refusal'));
-  assert.ok(said.includes('HOST-03 (Alex, 2026-12-18): the Time sheet draws the four heads and sets and clears an event from its row (ledger.ts and ledgerWrites.ts); no page drew them until then. This file stays PURE and still imports nothing but stopRecord.ts’s three names — ledger.ts imports this file, never the other way.'.replace('’', "'")));
+  assert.ok(said.includes('HOST-03 (Alex, 2026-12-18): the Time sheet draws the four heads and sets and clears an event from its row (ledger.ts and ledgerWrites.ts); no page drew them until then. This file stays PURE and still imports nothing but stopRecord.ts’s three names (and, since SHEETWORDS-01, 2026-12-21, ledgerColumns.ts’s HOST_HEADS — a leaf that imports nothing) — ledger.ts imports this file, never the other way.'.replaceAll('’', "'"))); // SHEETWORDS-01 (2026-12-21): re-pointed — the header says the leaf's one import too; // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual([count(said, 'in the step after this one'), count(said, 'No page draws them yet')], [0, 0], 'no sentence still says the step after this one, or that no page draws them');
 
   // The kinds: three VALUE columns and one TEXT column; every column has one kind.
@@ -297,7 +297,7 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
   assert.deepEqual((EXPENSE_FIELDS as readonly string[]).filter((f) => /host|spots|rsvp|invite/i.test(f)), []);
 
   // The CSV's head line — the thirty-eight heads, the four where the table has them.
-  assert.equal(ledgerCsv([]), 'DAY,START DATE,START TIME,END DATE,END TIME,CITY,REGION,COUNTRY,LOCATION,RECURRING,FREQUENCY,CATEGORY,ENTITY,TYPE,ITEMS,VENDOR,INSTAGRAM TAG,BOOKED VIA,BOOKED VIA INSTAGRAM TAG,WHY,HOST,SPOTS,RSVP BY,INVITE,WENT,STARS,COA,BUDGET,COVERS FROM,COVERS TO,DAYS,DAILY COST,ACTUAL,VARIANCE,MATCH,UNDER / OVER,NOTES,WHAT\r\n');
+  assert.equal(ledgerCsv([]), 'Day of Week,Start Date,Start Time,End Date,End Time,City,State / Province,Country,Location Context,Recurrence,Frequency,Category,Entity,Subcategory,Item / Service,Vendor,Vendor Instagram,Booking Platform,Platform Instagram,Purpose,Access Type,Capacity,RSVP Deadline,Invitation Text,Attendance Status,Rating,Account Code,Budgeted Cost,Coverage Start,Coverage End,Coverage Days,Cost per Day,Actual Cost,Variance,Transaction Match,Budget Status,Reflection,Description\r\n'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(Object.keys(LEDGER_CSV).sort(), [...LEDGER_COLUMNS].sort());
 
   // The filters: one for each of the thirty-eight, the four by kind.
@@ -498,14 +498,14 @@ test('T5 THE WRITE’S RULE (hostCellWrite RUN): each mode’s body at the row�
 
   // SPOTS: digits alone are the number; anything else is refused in the rule's own words, as typed.
   assert.equal(spotsWords('12a'), 'spots "12a" is not a whole number from 1 to 500');
-  for (const typed of ['12a', ' 7', '1.5', '-3', '１２', 'seven']) assert.deepEqual(write(KEY.tue, { mode: 'apply', spots: typed, rsvpBy: '', invite: '' }), no(spotsWords(typed)), `SPOTS ${JSON.stringify(typed)}`);
+  for (const typed of ['12a', ' 7', '1.5', '-3', '１２', 'seven']) assert.deepEqual(write(KEY.tue, { mode: 'apply', spots: typed, rsvpBy: '', invite: '' }), no(spotsWords(typed)), `Capacity ${JSON.stringify(typed)}`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(write(KEY.tue, { mode: 'apply', spots: '0', rsvpBy: '', invite: '' }), no('spots 0 is not a whole number from 1 to 500'), 'the one rule refuses a number out of its range');
   assert.deepEqual(write(KEY.tue, { mode: 'apply', spots: '501', rsvpBy: '', invite: '' }), no(spotsWords(501)));
 
   // RSVP BY: any other text than a day and a time is refused — before any instant is worked out.
-  assert.equal(RSVP_BY_FORM_WORDS, 'RSVP BY is a day and a time');
+  assert.equal(RSVP_BY_FORM_WORDS, 'RSVP Deadline is a day and a time'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   for (const typed of ['2027-03-14 09:15', '2027-03-14T9:15', '2027-02-30T09:15', '2027-03-14T24:00', '2027-03-14T09:15:00', '2027-03-14T09:15Z', 'tomorrow']) {
-    assert.deepEqual(write(KEY.tue, { mode: 'apply', spots: '', rsvpBy: typed, invite: '' }), no(RSVP_BY_FORM_WORDS), `RSVP BY ${JSON.stringify(typed)}`);
+    assert.deepEqual(write(KEY.tue, { mode: 'apply', spots: '', rsvpBy: typed, invite: '' }), no(RSVP_BY_FORM_WORDS), `RSVP Deadline ${JSON.stringify(typed)}`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   }
 
   // THE ONE RULE reads the body before anything is sent — its message is the words.
@@ -547,7 +547,7 @@ test('T5 THE WRITE’S RULE (hostCellWrite RUN): each mode’s body at the row�
   assert.deepEqual(write(KEY.sun, hostPickSet(sun, 'idea')), ok({ kind: 'routine_line', id: 'walk-line', instant: WALK_AT[SUN], mode: 'idea' }));
 
   // THE CALLER'S ERRORS, thrown by name: a clear (asked first, by the frame) and a text that is no pick.
-  assert.equal(thrown(() => write(KEY.sun, NO_HOST_PICK)), `ledger: HOST is none on ${KEY.sun} — a clear, asked first by the frame; no such cell saves`);
+  assert.equal(thrown(() => write(KEY.sun, NO_HOST_PICK)), `ledger: Access Type is none on ${KEY.sun} — a clear, asked first by the frame; no such cell saves`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const s = sheet();
   assert.equal(thrown(() => hostCellWrite(rowOf(s, KEY.sun), planOf(s, KEY.sun), 'no pick at all', NOW)), `ledger: the hosted event's box on ${KEY.sun} holds "no pick at all" — no text it writes`);
 });
@@ -561,7 +561,7 @@ test('T6 WHAT OPENS (RUN): cellOpens for the four — no plan, a charge, a Busin
   assert.equal(s.editing[KEY.gone].plan, false);
   assert.deepEqual(opens(s, KEY.gone), [NO_PLAN_LINE_WORDS, NO_PLAN_LINE_WORDS, NO_PLAN_LINE_WORDS, NO_PLAN_LINE_WORDS]);
   // A charge — a planned row that is all day.
-  assert.equal(HOST_CHARGE_WORDS, 'a charge hosts no event — give it a START TIME first');
+  assert.equal(HOST_CHARGE_WORDS, 'a charge hosts no event — give it a Start Time first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const shed = rowOf(s, KEY.shed);
   assert.deepEqual([shed.id, shed.id === null && shed.allDay, shed.book], [null, true, 'Personal'], 'the charge is Personal — its being a charge is what refuses it');
   assert.deepEqual(opens(s, KEY.shed), [HOST_CHARGE_WORDS, HOST_CHARGE_WORDS, HOST_CHARGE_WORDS, HOST_CHARGE_WORDS]);
@@ -718,7 +718,7 @@ const drawn = (pick: HostPick) => {
 const key = (name: string, field: HostColumn, shiftKey = false) => ({ key: name, shiftKey, target: { dataset: { ledgerHostField: field } } });
 
 test('T8 THE BOX: HostBox drawn to static markup for no event and for each mode — one group, four fields each labelled by its head word, SPOTS and RSVP BY shut unless the mode is RSVP or Apply, INVITE shut while nothing is hosted, the focus on the clicked column’s field when it is open and on HOST’s when it is not; the Tab rule and the leaving, by content and RUN over hand-made events; every change handed back whole; a value that is no pick thrown by name; ColumnBox’s ’hosting’', () => {
-  assert.equal(HOST_BOX_WORDS, 'HOST · SPOTS · RSVP BY · INVITE');
+  assert.equal(HOST_BOX_WORDS, 'Access Type · Capacity · RSVP Deadline · Invitation Text'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(count(code(RULES), "export const HOST_BOX_WORDS = HOST_HEADS.join(' · ');"), 1, 'the four heads joined, never retyped');
   // The focus's field, by the mode (down) and the column clicked (across: HOST, SPOTS, RSVP BY, INVITE).
   const FOCUS: readonly (readonly HostColumn[])[] = [
@@ -732,14 +732,14 @@ test('T8 THE BOX: HostBox drawn to static markup for no event and for each mode 
     const html = boxOf(pick, 'host');
     const limits = pick.mode === 'rsvp' || pick.mode === 'apply';
     // One group, named by the four heads, in FrequencyBox's idiom.
-    assert.ok(html.startsWith('<span role="group" aria-label="HOST · SPOTS · RSVP BY · INVITE" class="inline-flex flex-wrap items-center gap-1" data-ledger-expense-box="host"><select ') && html.endsWith('/></span>'), `${pick.mode}: one group`);
+    assert.ok(html.startsWith('<span role="group" aria-label="Access Type · Capacity · RSVP Deadline · Invitation Text" class="inline-flex flex-wrap items-center gap-1" data-ledger-expense-box="host"><select ') && html.endsWith('/></span>'), `${pick.mode}: one group`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     assert.equal(count(html, 'role="group"'), 1);
     const fields = fieldsOf(html);
-    assert.deepEqual(fields.map((f) => [f.tag, f.field, f.label]), [['select', 'host', 'HOST'], ['input', 'spots', 'SPOTS'], ['input', 'rsvpBy', 'RSVP BY'], ['input', 'invite', 'INVITE']], `${pick.mode}: four fields, each labelled by its own head word`);
+    assert.deepEqual(fields.map((f) => [f.tag, f.field, f.label]), [['select', 'host', 'Access Type'], ['input', 'spots', 'Capacity'], ['input', 'rsvpBy', 'RSVP Deadline'], ['input', 'invite', 'Invitation Text']], `${pick.mode}: four fields, each labelled by its own head word`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     // HOST: none, then the four modes by their words; the pick's mode selected.
     assert.deepEqual([...html.matchAll(/<option value="([a-z]*)"( selected="")?>([^<]*)<\/option>/g)].map((m) => [m[1], m[3], m[2] !== undefined]), [['', '—', pick.mode === ''], ['idea', 'Idea', pick.mode === 'idea'], ['open', 'Open', pick.mode === 'open'], ['rsvp', 'RSVP', pick.mode === 'rsvp'], ['apply', 'Apply', pick.mode === 'apply']]);
     // SPOTS a numeric text box of at most three characters; RSVP BY a datetime-local; INVITE a text box with no maxLength. SPOTS and INVITE say their head word as placeholder.
-    assert.deepEqual(fields.slice(1).map((f) => [f.type, f.inputMode, f.maxLength, f.placeholder, f.value]), [['text', 'numeric', '3', 'SPOTS', pick.spots], ['datetime-local', null, null, null, pick.rsvpBy], ['text', null, null, 'INVITE', pick.invite]]);
+    assert.deepEqual(fields.slice(1).map((f) => [f.type, f.inputMode, f.maxLength, f.placeholder, f.value]), [['text', 'numeric', '3', 'Capacity', pick.spots], ['datetime-local', null, null, null, pick.rsvpBy], ['text', null, null, 'Invitation Text', pick.invite]]); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
     // Which are shut.
     assert.deepEqual(fields.map((f) => f.disabled), [false, !limits, !limits, pick.mode === ''], `${pick.mode}: the right ones disabled`);
     // The focus: one field, the clicked column's when it is open, else HOST's.
@@ -828,7 +828,7 @@ test('T8 THE BOX: HostBox drawn to static markup for no event and for each mode 
     `change ${text({ ...PICKS[3], invite: 'x'.repeat(600) })}`,
     `change ${text({ mode: 'open', spots: '', rsvpBy: '', invite: '' })}`,
     `change ${text(NO_HOST_PICK)}`,
-  ], 'each change is the whole pick; the box cuts no invite; Open empties SPOTS and RSVP BY; none empties all');
+  ], 'each change is the whole pick; the box cuts no invite; Open empties Capacity and RSVP Deadline; none empties all'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(thrown(() => host.props.onChange({ target: { value: 'party' } })), 'HostBox: "party" is no mode the box offers');
 
   // ColumnBox: 'hosting' is the box of the four, as 'covers' is the box of two — `part` the column clicked.
@@ -886,7 +886,7 @@ test('T9 THE SHEET, by content: the four cells on :372 after WHY’s, whole and 
   assert.deepEqual([...row.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]), ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why', 'host', 'spots', 'rsvp-by', 'invite']);
   const at = lines[371].indexOf(HOST_CELL);
   assert.equal(sha256(lines[371].slice(0, at)), MAIN_SECTION_LINE[372], ':372 opens with main’s :372, to the byte');
-  assert.equal(row.slice(row.indexOf(HOST_CELL)).replace(/\{\s+\}/, ''), `${HOST_CELL}${SPOTS_CELL}${RSVP_BY_CELL}${INVITE_CELL}`, 'the four cells, whole — each prints cellWordsOf, is faint with no event (SPOTS, RSVP BY and INVITE also where the event says none), opens by clickCell and draws boxIn; one note between them, and nothing after');
+  assert.equal(row.slice(row.indexOf(HOST_CELL)).replace(/\{\s+\}/, ''), `${HOST_CELL}${SPOTS_CELL}${RSVP_BY_CELL}${INVITE_CELL}`, 'the four cells, whole — each prints cellWordsOf, is faint with no event (Capacity, RSVP Deadline and Invitation Text also where the event says none), opens by clickCell and draws boxIn; one note between them, and nothing after'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.ok(sheetCode[375].trimStart().startsWith("<td className={`${cell} whitespace-nowrap ${wentOf(row) === null ? BLANK_CLASS : ''}`} data-ledger-cell=\"went\""), 'WENT’s cell opens :376, as it did');
   // In the head's order: every cell of the row, named as its column is.
   assert.deepEqual([...code(SECTION).matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]), LEDGER_COLUMNS.map(kebab), 'thirty-eight cells, in LEDGER_COLUMNS’ order');
@@ -995,7 +995,7 @@ test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch:
   assert.deepEqual([started.result, started.sent], [{ ok: false, words: startedWords(new Date(WALK_AT[FRI])) }, []]);
   // A clear handed to the save is the frame's error: what the rule throws by name comes back as words, and no request is made of it.
   const unasked = await standIn([], () => saveCell(rowOf(s, KEY.sun), s.recording[KEY.sun], s.editing[KEY.sun], 'host', text(NO_HOST_PICK), { kind: 'reading' }, NOW));
-  assert.deepEqual([unasked.result, unasked.sent], [{ ok: false, words: `ledger: HOST is none on ${KEY.sun} — a clear, asked first by the frame; no such cell saves` }, []]);
+  assert.deepEqual([unasked.result, unasked.sent], [{ ok: false, words: `ledger: Access Type is none on ${KEY.sun} — a clear, asked first by the frame; no such cell saves` }, []]); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The route's refusal, and a request that never reached it, are words for the line.
   const below = await standIn([[409, { error: 'Conflict', field: 'spots', message: 'spots cannot go below the 9 going' }]], () => saveCell(rowOf(s, KEY.tue), s.recording[KEY.tue], s.editing[KEY.tue], 'invite', text(picked), { kind: 'reading' }, NOW));
   assert.deepEqual(below.result, { ok: false, words: 'spots cannot go below the 9 going' });

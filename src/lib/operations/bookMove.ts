@@ -28,10 +28,10 @@
  */
 import { editedPlanMoney, planMoney, readsAs, type PlanBook } from './planMoney';
 import { takenBy, vendorNameKey } from './planVendor';
-import { BOOKS_CODED_MOVE_WORDS, BOOKS_LINK_MOVE_WORDS, MOVE_ACCOUNTS_MANY_WORDS, MOVE_NO_ACCOUNT_WORDS, MOVE_OTHER_BOOK_ROWS_WORDS, MOVE_PICK_ACCOUNT_WORDS } from './linkHold';
+import { BOOKS_CODED_MOVE_WORDS, BOOKS_LINK_MOVE_WORDS, MOVE_ACCOUNTS_MANY_WORDS, MOVE_NO_ACCOUNT_WORDS, MOVE_OTHER_BOOK_ROWS_WORDS, MOVE_PICK_ACCOUNT_WORDS } from './linkHold'; import { headWordOf } from './ledgerColumns'; // SHEETWORDS-01 (2026-12-21): a column's name, from the leaf that imports nothing — on this line, so the file keeps its length
 
 /** A body that moves a routine to another book carries nothing else — the move is its own path and its own transaction (the cell sends entity_id alone). */
-export const ENTITY_MOVES_ALONE_WORDS = 'ENTITY moves alone — save the other change first';
+export const ENTITY_MOVES_ALONE_WORDS = `${headWordOf('book')} moves alone — save the other change first`; // SHEETWORDS-01 (2026-12-21): the column's name by headWordOf — ENTITY typed until then
 /** (e): two of the target book's vendors answer the name — refused, nothing moved. */
 export const MOVE_VENDOR_NAME_TWICE_WORDS = (book: string, name: string): string => `${book} holds two vendors named "${name}" — nothing was moved`;
 /** A vendor of the name was added to the target book between the move's read and its add — the directory's unique key; nothing written. */
@@ -162,12 +162,12 @@ export function moveMoneyOf(input: Pick<BookMoveInput, 'routine' | 'lines' | 'so
   let coaCode: string | null = null;
   for (const carrier of carriers) {
     const sent = editedPlanMoney(undefined, picked, { amount: carrier.stored.budget_amount, account: carrier.stored.coa_code });
-    if (sent === null) throw new Error('bookMove: the CATEGORY picked was not read as sent');
+    if (sent === null) throw new Error(`bookMove: the ${headWordOf('accountName')} picked was not read as sent`);
     const read = planMoney(sent, input.target.book, carrier.column, { amount: 'budget_amount', account: 'coa_code' });
     if ('error' in read) return refused(400, 'coa_code', read.error.message);
     coaCode = read.value.coaCode;
   }
-  if (coaCode === null) throw new Error(`bookMove: the money rule read "${picked}" to no account — a CATEGORY picked is an account`);
+  if (coaCode === null) throw new Error(`bookMove: the money rule read "${picked}" to no account — a ${headWordOf('accountName')} picked is an account`);
   return { ok: true, money: { from: account.code, coaCode, routine: account.routine, lines: account.lines } };
 }
 

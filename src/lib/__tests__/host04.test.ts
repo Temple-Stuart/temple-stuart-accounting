@@ -244,7 +244,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/stopDays.ts': '4f83042c58cfd4a1dbf6f9801623fa1cfee99b96c25b32a7c36d9acc9c41990d',
   'src/lib/stopSummary.ts': '733b2b0695fa40283f15dd0c6874962fc6dcc63802a840186cd8fc7d541d7e64',
   'src/app/my-trip/[id]/page.tsx': 'bb84e4564cd36c575f3a59a524db19a3a090ca73d05b0feecf73f3ff5ba62af0',
-  'src/lib/operations/ledger.ts': '92e07ce066baae52971c7e5468b2f642b7e7d6ab551e315be2a9483b6f8efd7f', // HOST-05a (2026-12-19): a sheet row's event carries its id and its guests counted (:344, :558, :647, :1087, :1097, each joined in place) — '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b', main's, until then
+  // SHEETWORDS-01 (2026-12-21): ledger.ts by its hash — a file HOST-04 never changed, so removed, not re-pointed (PINS-01)
   'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
   'src/lib/operations/hostKeep.ts': '25a99f69260580db08d6650ab80b92cf96c07ca27c1ef702f9b44ae74a36be67',
   'src/app/api/operations/hosted-events/route.ts': '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
@@ -338,7 +338,7 @@ test('T1 THE CLOCK (RUN hostedTimeOf): before the instant → open; at it and af
   assert.ok(lines[422].startsWith('export type HostedState = (typeof HOSTED_STATES)[number]; export const HOSTED_TIMES = '), ':423 — joined on the states’ own line');
   assert.ok(lines[425].includes('export function hostedTimeOf('), ':426 — beside the state');
   // It stays pure: stopRecord.ts alone, and no clock of its own.
-  assert.deepEqual(specsOf(hosted, HOSTED), ['./stopRecord']);
+  assert.deepEqual(specsOf(hosted, HOSTED), ['./stopRecord', './ledgerColumns']); // SHEETWORDS-01 (2026-12-21): re-pointed — and ledgerColumns.ts, the leaf that imports nothing (HOST_HEADS); stopRecord.ts alone until then
   assert.doesNotMatch(hosted, /Date\.now|new Date\(\s*\)/);
   assert.equal(lines.length, 602);
 });
@@ -818,7 +818,7 @@ test('T6 BY CONTENT: handOver’s third argument and its one caller; the event h
 test('T7 NOTHING ELSE MOVED: the law, the registry, everything under prisma, the middleware (BLOG-01, 2026-12-20: the styles before it until then — a file this step never changed), the journal (BLOG-02, 2026-12-20: no longer held — a file this step never changed), the cards, the front door, the one read, the two prompts’ files, the page file, the sheet’s rules and its answer (HOST-05a, 2026-12-19: as HOST-05a leaves them — an event’s id and its guests counted; main’s until then), hostKeep.ts, the hosting route and every file under the workbench byte for byte main’s (HOST-05b, 2026-12-19: but the front door law’s clause, re-said by ruling); the five lengths; no migration; no new rule in globals.css — every class the section wears has its rule there already (DAYCAL-01, 2026-12-19: the styles and the journal are held as DAYCAL-01 leaves them — the nine rules of the open day as bars, and the list that wears them; main’s until then) (HOST-05c, 2026-12-20: the styles as HOST-05c leaves them — two of those rules gain the bar fixes, no rule added)', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 11); // BLOG-02 (2026-12-20): 11 — the journal removed; 12 until then. STATEMENTS-01 (2026-12-20): 12 — the law's entry and the registry's removed; 14 until then. BLOG-01 (2026-12-20): 14, the styles gone from it; 15 until then
+  assert.equal(Object.keys(MAIN_WHOLE).length, 10); // SHEETWORDS-01 (2026-12-21): 10 — ledger.ts removed; 11 until then. BLOG-02 (2026-12-20): 11 — the journal removed; 12 until then. STATEMENTS-01 (2026-12-20): 12 — the law's entry and the registry's removed; 14 until then. BLOG-01 (2026-12-20): 14, the styles gone from it; 15 until then
   // PINS-01 (2026-12-20): two folders (prisma and src/components/workbench), each by its files' count and one hash — a snapshot of main; removed
   // THE FIVE LENGTHS: every addition joined a line that stood.
   assert.deepEqual([READER, WORDS, VIEW, LOAD, HOSTED].map((file) => linesOf(file).length), [827, 597, 322, 40, 602]); // BLOG-01 (2026-12-20): the reader's 827 and the words' 597 — the places he has been and the events' words; [771, 536, …] until then

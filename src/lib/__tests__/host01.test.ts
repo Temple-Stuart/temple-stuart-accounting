@@ -751,7 +751,7 @@ test('E7 hostedPublicOf: exactly eight keys — mode, state, spots, spotsLeft, r
 test('E8 pure: the rules import three names from stopRecord.ts and nothing else, retype none of them, and reach no Prisma, no fetch, no clock and no environment — every instant is an argument; every word is a constant of the file', () => {
   const rules = code(RULES);
   // One import: STOP_KINDS, holdsControl and instantOf, from stopRecord.ts — and no other module, by any door.
-  assert.deepEqual(rules.match(/^import .*$/gm), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';"]);
+  assert.deepEqual(rules.match(/^import .*$/gm)?.map((l) => l.trimEnd()), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord'; import { HOST_HEADS } from './ledgerColumns';"]); // SHEETWORDS-01 (2026-12-21): re-pointed — and HOST_HEADS from ledgerColumns.ts, the leaf that imports nothing, on the same line; stopRecord.ts's three alone until then
   assert.doesNotMatch(rules, /\brequire\s*\(|\bimport\s*\(|export \* from|export \{[^}]*\} from/, 'no other door to another module');
   // None of the three is retyped: no kind typed as a word, no pattern for a control character or an instant, no second reading of a date.
   assert.doesNotMatch(rules, /'routine_line'|'routine'/, 'STOP_KINDS is read, never retyped');
@@ -773,10 +773,10 @@ test('E8 pure: the rules import three names from stopRecord.ts and nothing else,
   // Every word is a constant of the file: the modes', the states', the four column heads — typed once, there.
   assert.deepEqual(HOST_WORDS, { idea: 'Idea', open: 'Open', rsvp: 'RSVP', apply: 'Apply' });
   assert.deepEqual(Object.keys(HOST_WORDS), [...HOST_MODES]);
-  assert.deepEqual([...HOST_HEADS], ['HOST', 'SPOTS', 'RSVP BY', 'INVITE']);
+  assert.deepEqual([...HOST_HEADS], ['Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(Object.keys(STATE_WORDS).sort(), [...HOSTED_STATES].sort());
   assert.ok(rules.includes("export const HOST_MODES = ['idea', 'open', 'rsvp', 'apply'] as const;"));
-  assert.ok(rules.includes("export const HOST_HEADS = ['HOST', 'SPOTS', 'RSVP BY', 'INVITE'] as const;"));
+  assert.ok(rules.includes('export { HOST_HEADS };') && code('src/lib/operations/ledgerColumns.ts').includes("export const HOST_HEADS = ['Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text'] as const;")); // SHEETWORDS-01 (2026-12-21): re-pointed — the four new names, typed once in ledgerColumns.ts and re-exported here; "export const HOST_HEADS = ['HOST', 'SPOTS', 'RSVP BY', 'INVITE'] as const;" in this file until then
   assert.ok(rules.includes("export const GUEST_STATUSES = ['in', 'applied', 'accepted', 'declined', 'out'] as const;"));
   assert.ok(rules.includes('export const SPOTS_MAX = 500;') && rules.includes('export const INVITE_MAX = 500;') && rules.includes('export const GUEST_NOTE_MAX = 280;'));
   // …and every refusal: no function answers words typed where it refuses — each `words:` and each refusal's message is a name.

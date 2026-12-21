@@ -175,7 +175,7 @@ test('L1 ledgerOf over a made-up day holding a split: each share’s row keeps t
     assert.ok(row !== undefined, `the sheet holds ${id}`);
     return row;
   };
-  const MATCH_AT = LEDGER_HEAD_WORDS.indexOf('MATCH');
+  const MATCH_AT = LEDGER_HEAD_WORDS.indexOf('Transaction Match'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   for (const [id, cents, cell] of [['r-bakery', 1200, '$12'], ['r-noodles', 300, '$3'], ['r-ferry', 2000, '$20']] as const) {
     const row = rowOf(id);
     assert.deepEqual(row.match, { cents, postings: 1, unreadable: 0, reversed: 0, splitOf: [3500] }, `${id}: its own share, a split of the $35.00 charge`);
@@ -183,7 +183,7 @@ test('L1 ledgerOf over a made-up day holding a split: each share’s row keeps t
     assert.equal(matchSplitWords(row.match), '· split of $35', `${id}: then the whole it is a share of`);
     const fields = ledgerCsv([row]).split('\r\n')[1].split(',');
     assert.equal(fields.length, LEDGER_HEAD_WORDS.length, `${id}: one field per head word`);
-    assert.equal(fields[MATCH_AT], csvMoney(cents), `${id}: the CSV's MATCH is the share's cents alone`);
+    assert.equal(fields[MATCH_AT], csvMoney(cents), `${id}: the CSV's Transaction Match is the share's cents alone`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   }
   const tea = rowOf('r-tea');
   assert.deepEqual(tea.match, { cents: 2000, postings: 1, unreadable: 0, reversed: 0, splitOf: [] });

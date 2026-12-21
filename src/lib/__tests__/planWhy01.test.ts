@@ -442,8 +442,8 @@ test('P2-W2 the thirty-three columns: WHY after BOOKED VIA INSTAGRAM TAG and bef
   assert.equal(LEDGER_COLUMNS.length, 38); // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   const at = LEDGER_COLUMNS.indexOf('why');
   assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 2), ['bookedViaTag', 'why', 'host']); // HOST-03 (2026-12-18): HOST follows WHY — 'went' until then
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 2), ['BOOKED VIA INSTAGRAM TAG', 'WHY', 'HOST']); // HOST-03 (2026-12-18): HOST follows WHY — 'WENT' until then
-  assert.equal(headWordOf('why'), 'WHY');
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 2), ['Platform Instagram', 'Purpose', 'Access Type']); // HOST-03 (2026-12-18): HOST follows WHY — 'WENT' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(headWordOf('why'), 'Purpose'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
   assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — 34 until then
   // A TEXT column, between ITEMS' and NOTES' — never a VALUE or a MONEY one.
@@ -453,10 +453,10 @@ test('P2-W2 the thirty-three columns: WHY after BOOKED VIA INSTAGRAM TAG and bef
   assert.equal((MONEY_COLUMNS as readonly string[]).includes('why'), false);
   assert.deepEqual([NO_COLUMN_FILTERS.why, Object.keys(NO_COLUMN_FILTERS).length], [NO_COLUMN_FILTERS.notes, 38], 'its filter is NOTES’ — a contains-text, off at first'); // RECWHAT-01 (2026-12-05): thirty-four filters — WHAT's, a contains-text too; 33 until then // HOST-03 (2026-12-18): thirty-eight filters — a hosted event's four; 34 until then
   const col = ledgerColumnOf('why');
-  if (col.kind !== 'text') return assert.fail(`WHY is a ${col.kind} column`);
+  if (col.kind !== 'text') return assert.fail(`Purpose is a ${col.kind} column`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const g = nightOf(sheetOf(supperPlan(), [noodles(null, LINE)]), TUE).row;
   const d = nightOf(sheetOf(supperPlan(), [noodles(null, null)]), TUE).row;
-  assert.deepEqual([col.label, col.words(g), col.text(g), col.csv(g), col.words(d), col.text(d), col.csv(d)], ['WHY', LINE, LINE, LINE, BLANK, null, '']);
+  assert.deepEqual([col.label, col.words(g), col.text(g), col.csv(g), col.words(d), col.text(d), col.csv(d)], ['Purpose', LINE, LINE, LINE, BLANK, null, '']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual([cellTextOf(g, 'why'), cellTextOf(d, 'why')], [LINE, null]);
   // The filter: contains-text, case and outer spaces aside — a row with no why passes none.
   const has = (contains: string): (string | null)[] => applyColumnFilters([g, d], { ...NO_COLUMN_FILTERS, why: { contains } }).map((r) => r.why);
@@ -468,7 +468,7 @@ test('P2-W2 the thirty-three columns: WHY after BOOKED VIA INSTAGRAM TAG and bef
   assert.deepEqual(sortRows([d, g, later], { column: 'why', direction: 'desc' }).map((r) => r.why), ['the only kitchen open late', LINE, null]);
   // The CSV: the head word after BOOKED VIA INSTAGRAM TAG's, the field after its field — bare; empty for none; quoted when it holds a comma.
   const [head, line] = ledgerCsv([g]).split('\r\n');
-  assert.deepEqual(head.split(',').slice(at - 1, at + 2), ['BOOKED VIA INSTAGRAM TAG', 'WHY', 'HOST']); // HOST-03 (2026-12-18): HOST's head follows WHY's — 'WENT' until then
+  assert.deepEqual(head.split(',').slice(at - 1, at + 2), ['Platform Instagram', 'Purpose', 'Access Type']); // HOST-03 (2026-12-18): HOST's head follows WHY's — 'WENT' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(head.split(',').length, 38); // RECWHAT-01 (2026-12-05): thirty-four head words — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight head words — 34 until then
   assert.deepEqual(line.split(',').slice(at - 1, at + 2), ['', LINE, '']); // HOST-03 (2026-12-18): HOST's field follows WHY's, empty — the row hosts no event; WENT's 'planned' followed it until then
   assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 2), ['', '', '']); // HOST-03 (2026-12-18): HOST's field follows WHY's, empty — 'planned' until then
@@ -506,7 +506,7 @@ test('P2-W3 the cell: typed, the twenty-sixth — Tab walks into it; refused wit
   const t = TYPED_COLUMNS.indexOf('why');
   assert.deepEqual(TYPED_COLUMNS.slice(t - 1, t + 2), ['bookedViaTag', 'why', 'host']); // HOST-03 (2026-12-18): HOST follows WHY among the typed — 'went' until then
   assert.deepEqual([isTypedColumn('why'), nextOpeningColumn('bookedViaTag'), nextOpeningColumn('why')], [true, 'why', 'host']); // HOST-03 (2026-12-18): Tab from WHY walks into HOST, the next typed column — 'went' until then
-  assert.equal(WHY_NEEDS_VENDOR_WORDS, 'WHY is about the place — give the row a VENDOR first');
+  assert.equal(WHY_NEEDS_VENDOR_WORDS, 'Purpose is about the place — give the row a Vendor first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const opens = (s: Sheet, n: { readonly row: LedgerSheetRow; readonly plan: LedgerEditingPlan }): string | null => cellOpens('why', n.row, s.recording[n.row.key], n.plan).refusal;
   // No vendor on the row: refused by name.
   const bare = sheetOf(supperPlan());
@@ -545,8 +545,8 @@ test('P2-W3 the cell: typed, the twenty-sixth — Tab walks into it; refused wit
   assert.deepEqual(planCellWrite(o.row, o.plan, 'why', 'closest\u0007bowl'), { ok: false, words: 'control characters are not a why' });
   assert.equal(planCellWrite(o.row, o.plan, 'why', 'x'.repeat(280)).ok, true);
   // Thrown by name — the frame's error: the every-night row of a repeating plan; a row with no vendor.
-  assert.equal(thrown(() => planCellWrite(e.row, e.plan, 'why', LINE)), 'ledger: WHY on a day of the plan "Supper" would write its every-day vendor row — no such cell saves');
-  assert.equal(thrown(() => planCellWrite(b.row, b.plan, 'why', LINE)), `ledger: WHY is the vendor's — the row ${b.row.key} has none, and no such cell saves`);
+  assert.equal(thrown(() => planCellWrite(e.row, e.plan, 'why', LINE)), 'ledger: Purpose on a day of the plan "Supper" would write its every-day vendor row — no such cell saves'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(thrown(() => planCellWrite(b.row, b.plan, 'why', LINE)), `ledger: Purpose is the vendor's — the row ${b.row.key} has none, and no such cell saves`); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // THE SAVE, over a stand-in fetch: one POST to the plan-vendors route — on a plan row and on a recorded one.
   const POST = '/api/operations/plan-vendors';
   const reading: CellVendors = { kind: 'reading' };
@@ -624,7 +624,7 @@ test('P2-W5 "+ expense": WHY is the twenty-fifth box, after BOOKED VIA INSTAGRAM
   assert.equal(EXPENSE_FIELDS.length, 26); // RECWHAT-01 (2026-12-05): twenty-six boxes — WHAT after NOTES; 25 until then
   const f0 = EXPENSE_FIELDS.indexOf('why');
   assert.deepEqual(EXPENSE_FIELDS.slice(f0 - 1, f0 + 2), ['viaTag', 'why', 'stars']);
-  assert.deepEqual([EXPENSE_FIELD_WORDS.why, EMPTY_EXPENSE.why], ['WHY', '']);
+  assert.deepEqual([EXPENSE_FIELD_WORDS.why, EMPTY_EXPENSE.why], ['Purpose', '']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual([...EXPENSE_STEPS], ['stop', 'line', 'minutes', 'directory', 'viaDirectory', 'vendor', 'tag', 'viaTag', 'record'], 'nine — the why rides the vendor’s write');
   // Monday's supper, one-time, ahead.
   const SUPPER: ExpenseDraft = { ...EMPTY_EXPENSE, day: MON, time: '19:00', end: '20:00', name: 'Supper', amount: '12.00', coa: '6150', book: 'P' };

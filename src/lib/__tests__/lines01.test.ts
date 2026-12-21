@@ -232,7 +232,7 @@ test('every HB-4a reader reads the leaf — none restates the rule', () => {
   // The window feed carries the lines.
   assert.match(code('src/app/api/hub/operations-routines/route.ts'), /include: \{ steps: \{ where: \{ is_active: true \}/);
   // The census cites the leaf.
-  assert.match(code('src/lib/calendar/chain.ts'), /BUDGET for the row \(GET \/api\/operations\/ledger, its sheet — ledger\.ts LedgerSheetRow\.cents/); // CAL-TWO (2026-12-03): the routine kind's planned figure is the time sheet's row — /routinePlanned\(\) over operations_routine_steps\.budget_amount/ until then
+  assert.match(code('src/lib/calendar/chain.ts'), /\$\{headWordOf\('budget'\)\} for the row \(GET \/api\/operations\/ledger, its sheet — ledger\.ts LedgerSheetRow\.cents/); // CAL-TWO (2026-12-03): the routine kind's planned figure is the time sheet's row — /routinePlanned\(\) over operations_routine_steps\.budget_amount/ until then · SHEETWORDS-01 (2026-12-21): re-pointed — the column's name by headWordOf; BUDGET typed until then
   // The step editor uses the SAME picker HB-4a uses.
   const editor = code('src/components/workbench/operations/routines/RoutineStepList.tsx');
   assert.match(editor, /<CoaSelect/);

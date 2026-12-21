@@ -93,20 +93,20 @@ const FORM = 'src/components/workbench/operations/stops/MoveControl.tsx';
 /** Files this step does not change at all, each whole. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   [ROUTE]: '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
-  'src/lib/budget/days.ts': '35da391b7833533dccac7fc80fbc42077568ffd9cd2f1564ae880b70a83902c1',
+  // SHEETWORDS-01 (2026-12-21): days.ts by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'src/lib/budget/openLines.ts': 'eae039655fe9a80ede1c3f6b7859ce4fcdbdf3819a43146a879c2dce3c64c7e1',
   'src/lib/budget/reportInputs.ts': '4382af9ec7f860f55986b7b72226df7c938a49fcf65c22ad0075176195b52a25',
   'src/lib/operations/routineBudgetInputs.ts': '0c2ba843c5f0aa078f8761dc8f88f2a28ab9ccc73f50698eeefb69733ccbc1a7',
   'src/lib/operations/routineRekey.ts': 'df404f045c155f51387b8c4aac2bac4c758710f5896697a515972f2bd0a7a533',
   'src/lib/operations/routineDay.ts': '8ea4665d5eb9d6153ff6622ef3d322e7aaa0e6652d5f1be437c8419c3e736a33',
-  'src/lib/operations/ledger.ts': '92e07ce066baae52971c7e5468b2f642b7e7d6ab551e315be2a9483b6f8efd7f', // HOST-05a (2026-12-19): a sheet row's event carries its id and its guests counted (:344, :558, :647, :1087, :1097, each joined in place) — '91af586233c2427640456887e7ddd558b40db5d50236151fb5e3965a3600750b', main's, until then
+  // SHEETWORDS-01 (2026-12-21): ledger.ts by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
 };
 /** Every file of the Time sheet's folder, each whole — none added, none taken, none touched. */
 const MAIN_LEDGER_FILES: Readonly<Record<string, string>> = {
-  'ColumnBox.tsx': '2934e19f29875fde298b45029eb51a4df1e1cf33eddddec420dc1a650b8e9acc',
+  // SHEETWORDS-01 (2026-12-21): 'ColumnBox.tsx' by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'EntityAccountSelect.tsx': '05b72ff74ab40eaf71db58b6340e523b7321aeeb5a547bc075022b210f87e33d',
-  'ExpenseForm.tsx': '04cc0f15829150d9af4d0a9ee4ba40ae40a0f88d967fdd568b8f735f62424532',
+  // SHEETWORDS-01 (2026-12-21): 'ExpenseForm.tsx' by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'FrequencyBox.tsx': '9260dcbf0d394c2c81a6234628f7805b4a927ed9453dc65b9f25b59b99af9bc4',
   'HostBox.tsx': '4ecb9d1a0bb0ec7d88da87adb28b118d8362618a00f1ce9bca073b43a0ecdd09',
   'LedgerSection.tsx': 'f70caab396064d42b596ee1a52602fd47598c00b00a164c61c9a38d0dce90c76',
@@ -114,7 +114,7 @@ const MAIN_LEDGER_FILES: Readonly<Record<string, string>> = {
   'PasteRows.tsx': 'bcc950564366e233be53f3a03b3fe22cbb7d240f7cafc05f330b4c0ef83738e1',
   'RecordForm.tsx': '3a842746739c744dc3c16f3b37c327c6e8de2b718f3844d2abba50d31060ae1c',
   'SplitBox.tsx': '1d33eb77e6ecb306ec38e5a1e628b3aaa80cfc9627d98daf3303f0c567cfa58e',
-  'cellSaves.ts': 'ccae649f8ffb5335d2ceec08358a4d33d53437e5bbc387a176b725923bf6b51d',
+  // SHEETWORDS-01 (2026-12-21): 'cellSaves.ts' by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'ledgerReads.ts': 'adb6c1a054645531f524a079f4fbea501f73bb3bf84d85721902a9defe66e95b',
   'ledgerWrites.ts': 'b916ab5c43d1c6620a11412a78e03a6f60dd9228d49e799056ce844cf8e3f547',
 };
@@ -147,7 +147,7 @@ const MAIN_MOVE_LINE: Readonly<Record<number, string>> = {
 const MAIN_MOVE_PROOF = 'f6744c00a783ce50565e7447e35ea78cfdc85e484e6399864b5d66cd43f1b0be';
 const MAIN_MOVE_CATCH = 'b3498134f099d649e50f0e62d1dea39278c01c41a177d7196208ca0c53a85c72';
 /** The hosting rules: main's 556 lines, whole — the file is those and the forty-six this step set at :373–:418. */
-const MAIN_HOSTED_LINES = 'aac481edac43d9a2bfdb0d96e38bbc229d643942105d2bce268bb8381b41534c'; // HOST-05a (2026-12-19): and HOST-05a's five set aside too (:83, :86, :88, :435, :596 — an event's guests counted, and spots left and full one rule each), ten in all; the value is what main's own file answers with the ten set aside — '7ea49a036c203e4aee39fabd9c6641e1ef1501c0a2a5b979ee19bf202872e127', with HOST-04's five, until then // HOST-04 (2026-12-18): main's lines less the five HOST-04 re-said or joined in place (:423, :426, :430, :433, :434 — the clock of an event), set aside where the lines are read; the value is what main's own file answers with the same five set aside — '1d613a0270d5c07ee8e54b9725673e1137cf817eaee4304618124bd628b58e6d', every line outside :373–:418, until then
+const MAIN_HOSTED_LINES = 'ea96b60b26f56510e3fcd0bfbda5c5c2da22389f02b2ef0c0f090c5709b235df'; // SHEETWORDS-01 (2026-12-21): re-pointed — SHEETWORDS-01's four (:32, :34, :46, :47) set aside too; 'aac481edac43d9a2bfdb0d96e38bbc229d643942105d2bce268bb8381b41534c' until then // HOST-05a (2026-12-19): and HOST-05a's five set aside too (:83, :86, :88, :435, :596 — an event's guests counted, and spots left and full one rule each), ten in all; the value is what main's own file answers with the ten set aside — '7ea49a036c203e4aee39fabd9c6641e1ef1501c0a2a5b979ee19bf202872e127', with HOST-04's five, until then // HOST-04 (2026-12-18): main's lines less the five HOST-04 re-said or joined in place (:423, :426, :430, :433, :434 — the clock of an event), set aside where the lines are read; the value is what main's own file answers with the same five set aside — '1d613a0270d5c07ee8e54b9725673e1137cf817eaee4304618124bd628b58e6d', every line outside :373–:418, until then
 /** Each handler's gate — from its `export async function` down to the caller's user — as main holds it. */
 const USER_GATE = "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });";
 const MAIN_GATES: readonly (readonly [file: string, verb: string, sha: string])[] = [
@@ -215,16 +215,16 @@ const ALL_THREE = ['h-late', 'h-early', 'h-mid'] as const;
 
 test('T1 THE DECISION (RUN hostKeptOf): nothing held → kept whatever the plan is after; every held event still on a row → kept; the plan not on → is_active and upcomingHostedWords, for one and for many; no stop → role and hostedChargeWords; one of three lost → hosted, for one, with its day; two of three lost → the count and the EARLIEST lost day; the order — not on before no stop before lost; every sentence typed whole, for one and for many, HOST’s head HOST_HEADS’ own', () => {
   // The words: each sentence whole, for one and for many.
-  assert.equal(HOST_HEADS[0], 'HOST');
-  assert.equal(upcomingHostedWords(1), 'this plan hosts an upcoming event — clear HOST on its row first');
-  assert.equal(upcomingHostedWords(3), 'this plan hosts 3 upcoming events — clear HOST on their rows first');
-  assert.equal(hostedChargeWords(1), 'this plan hosts an upcoming event — a charge hosts none; clear HOST on its row first');
-  assert.equal(hostedChargeWords(3), 'this plan hosts 3 upcoming events — a charge hosts none; clear HOST on their rows first');
-  assert.equal(hostedRowLostWords(1, '2031-07-11'), 'the hosted event on 2031-07-11 would lose its row — clear HOST there first');
-  assert.equal(hostedRowLostWords(3, '2031-07-03'), '3 upcoming hosted events would lose their rows, the first on 2031-07-03 — clear HOST there first');
-  assert.equal(upcomingHostedWords(2), 'this plan hosts 2 upcoming events — clear HOST on their rows first');
-  assert.equal(hostedChargeWords(12), 'this plan hosts 12 upcoming events — a charge hosts none; clear HOST on their rows first');
-  assert.equal(hostedRowLostWords(2, '2031-07-11'), '2 upcoming hosted events would lose their rows, the first on 2031-07-11 — clear HOST there first');
+  assert.equal(HOST_HEADS[0], 'Access Type'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(upcomingHostedWords(1), 'this plan hosts an upcoming event — clear Access Type on its row first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(upcomingHostedWords(3), 'this plan hosts 3 upcoming events — clear Access Type on their rows first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedChargeWords(1), 'this plan hosts an upcoming event — a charge hosts none; clear Access Type on its row first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedChargeWords(3), 'this plan hosts 3 upcoming events — a charge hosts none; clear Access Type on their rows first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedRowLostWords(1, '2031-07-11'), 'the hosted event on 2031-07-11 would lose its row — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedRowLostWords(3, '2031-07-03'), '3 upcoming hosted events would lose their rows, the first on 2031-07-03 — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(upcomingHostedWords(2), 'this plan hosts 2 upcoming events — clear Access Type on their rows first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedChargeWords(12), 'this plan hosts 12 upcoming events — a charge hosts none; clear Access Type on their rows first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedRowLostWords(2, '2031-07-11'), '2 upcoming hosted events would lose their rows, the first on 2031-07-11 — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // HOST's head is read from HOST_HEADS, four times, and typed in none of the three sentences.
   const rules = code(HOSTED);
   const block = rules.slice(rules.indexOf('export interface HeldHost {'), rules.indexOf('export const HOSTED_STATES ='));
@@ -245,9 +245,9 @@ test('T1 THE DECISION (RUN hostKeptOf): nothing held → kept whatever the plan 
   assert.deepEqual(hostKeptOf(THREE.slice(0, 1), rowsOf(true, false)), { ok: false, field: 'role', words: hostedChargeWords(1) });
   assert.deepEqual(hostKeptOf(THREE, rowsOf(true, false, ALL_THREE)), { ok: false, field: 'role', words: hostedChargeWords(3) });
   // One of three lost → hosted, said for one, with its day.
-  assert.deepEqual(hostKeptOf(THREE, rowsOf(true, true, ['h-late', 'h-early'])), { ok: false, field: 'hosted', words: 'the hosted event on 2031-07-11 would lose its row — clear HOST there first' });
+  assert.deepEqual(hostKeptOf(THREE, rowsOf(true, true, ['h-late', 'h-early'])), { ok: false, field: 'hosted', words: 'the hosted event on 2031-07-11 would lose its row — clear Access Type there first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // Two of three lost → the count lost, and the EARLIEST lost day — h-late is handed in first, and its day is the later one.
-  assert.deepEqual(hostKeptOf(THREE, rowsOf(true, true, ['h-early'])), { ok: false, field: 'hosted', words: '2 upcoming hosted events would lose their rows, the first on 2031-07-11 — clear HOST there first' });
+  assert.deepEqual(hostKeptOf(THREE, rowsOf(true, true, ['h-early'])), { ok: false, field: 'hosted', words: '2 upcoming hosted events would lose their rows, the first on 2031-07-11 — clear Access Type there first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(hostKeptOf(THREE, rowsOf(true, true)), { ok: false, field: 'hosted', words: hostedRowLostWords(3, '2031-07-03') });
   // The order: not on, before no stop, before a row lost.
   const fieldOf = (kept: ReturnType<typeof hostKeptOf>): string | null => (kept.ok ? null : kept.field);
@@ -337,7 +337,7 @@ test('T3 KEPT ACROSS A WRITE (RUN hostedOnRowOf before and after, then hostKeptO
   const hosted = plan(FIGURE);
   assert.deepEqual(heldOf(hosted, own), [{ id: 'e-own', day: WED }]);
   // The end date moved before the hosted day → lost, that day named. Moved later, or onto the day → kept.
-  assert.deepEqual(across(hosted, plan({ ...FIGURE, end_date: day('2031-05-13') }), own), { ok: false, field: 'hosted', words: 'the hosted event on 2031-05-14 would lose its row — clear HOST there first' });
+  assert.deepEqual(across(hosted, plan({ ...FIGURE, end_date: day('2031-05-13') }), own), { ok: false, field: 'hosted', words: 'the hosted event on 2031-05-14 would lose its row — clear Access Type there first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(across(hosted, plan({ ...FIGURE, end_date: day('2031-05-20') }), own), KEPT);
   assert.deepEqual(across(hosted, plan({ ...FIGURE, end_date: day(WED) }), own), KEPT);
   // The start date moved past it → lost.
@@ -346,8 +346,8 @@ test('T3 KEPT ACROSS A WRITE (RUN hostedOnRowOf before and after, then hostKeptO
   assert.deepEqual(across(hosted, plan({ ...FIGURE, schedule_rrule: weekly('TH', '07:30') }), own), lost(1, WED));
   assert.deepEqual(across(hosted, plan({ ...FIGURE, schedule_rrule: weekly('WE', '07:30') }), own), KEPT);
   // Turned off: the loader reads no such plan after. Made all day: a charge hosts none.
-  assert.deepEqual(across(hosted, null, own), { ok: false, field: 'is_active', words: 'this plan hosts an upcoming event — clear HOST on its row first' });
-  assert.deepEqual(across(hosted, plan({ ...FIGURE, role: 'all_day' }), own), { ok: false, field: 'role', words: 'this plan hosts an upcoming event — a charge hosts none; clear HOST on its row first' });
+  assert.deepEqual(across(hosted, null, own), { ok: false, field: 'is_active', words: 'this plan hosts an upcoming event — clear Access Type on its row first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(across(hosted, plan({ ...FIGURE, role: 'all_day' }), own), { ok: false, field: 'role', words: 'this plan hosts an upcoming event — a charge hosts none; clear Access Type on its row first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // Its own figure cleared — the amount, the account with it or not: the sheet draws no row.
   assert.deepEqual(across(hosted, plan(), own), lost(1, WED));
   assert.deepEqual(across(hosted, plan({ budget_amount: null, coa_code: '6240' }), own), lost(1, WED));
@@ -378,9 +378,9 @@ test('T3 KEPT ACROSS A WRITE (RUN hostedOnRowOf before and after, then hostKeptO
   // Three events, handed in no order of their days, and the end moved before two → two lost, the earlier of the two named.
   const three = [ev('e-18', '2031-05-18T01:45:00.000Z'), ev('e-14', AT), ev('e-16', '2031-05-16T01:45:00.000Z')];
   assert.deepEqual(heldOf(hosted, three).map((h) => h.day), ['2031-05-18', WED, '2031-05-16']);
-  assert.deepEqual(across(hosted, plan({ ...FIGURE, end_date: day('2031-05-15') }), three), { ok: false, field: 'hosted', words: '2 upcoming hosted events would lose their rows, the first on 2031-05-16 — clear HOST there first' });
-  assert.deepEqual(across(hosted, null, three), { ok: false, field: 'is_active', words: 'this plan hosts 3 upcoming events — clear HOST on their rows first' });
-  assert.deepEqual(across(hosted, plan({ ...FIGURE, role: 'all_day' }), three), { ok: false, field: 'role', words: 'this plan hosts 3 upcoming events — a charge hosts none; clear HOST on their rows first' });
+  assert.deepEqual(across(hosted, plan({ ...FIGURE, end_date: day('2031-05-15') }), three), { ok: false, field: 'hosted', words: '2 upcoming hosted events would lose their rows, the first on 2031-05-16 — clear Access Type there first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(across(hosted, null, three), { ok: false, field: 'is_active', words: 'this plan hosts 3 upcoming events — clear Access Type on their rows first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(across(hosted, plan({ ...FIGURE, role: 'all_day' }), three), { ok: false, field: 'role', words: 'this plan hosts 3 upcoming events — a charge hosts none; clear Access Type on their rows first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // An event on no row before → nothing is held, and any write goes: no change is its to lose.
   const bare = plan();
   assert.deepEqual(heldOf(bare, own), []);
@@ -564,7 +564,7 @@ test('T4 hostKeep.ts, by content: every read by user_id (the book by userId); th
   assert.deepEqual(filesUnder('src/components').filter((f) => whole(f).includes('hostKeep')), [], 'no file under src/components names it');
   assert.deepEqual(src_.filter((f) => f.startsWith('src/app/') && !f.startsWith('src/app/api/') && whole(f).includes('hostKeep')), [], 'and no page');
   // The hosting rules stay pure: one import, as before — the decision and its words are theirs, the reads are not.
-  assert.deepEqual(code(HOSTED).split('\n').filter((l) => /^import\b/.test(l)), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord';"]);
+  assert.deepEqual(code(HOSTED).split('\n').filter((l) => /^import\b/.test(l)).map((l) => l.trimEnd()), ["import { STOP_KINDS, holdsControl, instantOf } from './stopRecord'; import { HOST_HEADS } from './ledgerColumns';"]); // SHEETWORDS-01 (2026-12-21): re-pointed — and HOST_HEADS from ledgerColumns.ts, the leaf that imports nothing, on the same line; stopRecord.ts's alone until then
   assert.doesNotMatch(code(HOSTED), /hostKeep|@prisma|\btx\b/);
 });
 
@@ -635,7 +635,7 @@ test('T4 hostKeep.ts, RUN over a hand-made transaction client: hostedRowsHeld ho
   // Not kept → the rule's own answer, handed back: nothing is thrown — the caller says its own refusal.
   const heldNext: readonly HeldHost[] = [{ id: 'e-next', day: WED }];
   const one = (over: Partial<DbRoutine>): Db => dbOf({ routines: [dbRoutine(over)], events: [dbEvent('e-next', AT)] });
-  assert.deepEqual(await hostedRowsKept(standIn(one({ end_date: day('2031-05-13') }), []), USER, PLAN, heldNext), { ok: false, field: 'hosted', words: 'the hosted event on 2031-05-14 would lose its row — clear HOST there first' });
+  assert.deepEqual(await hostedRowsKept(standIn(one({ end_date: day('2031-05-13') }), []), USER, PLAN, heldNext), { ok: false, field: 'hosted', words: 'the hosted event on 2031-05-14 would lose its row — clear Access Type there first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(await hostedRowsKept(standIn(one({ is_active: false }), []), USER, PLAN, heldNext), { ok: false, field: 'is_active', words: upcomingHostedWords(1) });
   assert.deepEqual(await hostedRowsKept(standIn(one({ role: 'all_day' }), []), USER, PLAN, heldNext), { ok: false, field: 'role', words: hostedChargeWords(1) });
   assert.deepEqual(await hostedRowsKept(standIn(one({ end_date: day('2031-05-14') }), []), USER, PLAN, heldNext), { ok: true }, 'the plan’s last day is still its day');
@@ -648,9 +648,9 @@ test('T4 hostKeep.ts, RUN over a hand-made transaction client: hostedRowsHeld ho
   const hosted = (): Db => dbOf({ events: [dbEvent('e-next', AT)] });
   const end = written(hosted(), (db) => { db.routines[0].end_date = day('2031-05-13'); });
   await assert.rejects(end, (error: unknown) => error instanceof StopKeepRefused && error instanceof Error && error.name === 'StopKeepRefused' && error.message === error.words && error.field === 'hosted');
-  assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.routines[0].end_date = day('2031-05-13'); })), { field: 'hosted', words: 'the hosted event on 2031-05-14 would lose its row — clear HOST there first' });
-  assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.routines[0].is_active = false; })), { field: 'is_active', words: 'this plan hosts an upcoming event — clear HOST on its row first' });
-  assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.routines[0].role = 'all_day'; })), { field: 'role', words: 'this plan hosts an upcoming event — a charge hosts none; clear HOST on its row first' });
+  assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.routines[0].end_date = day('2031-05-13'); })), { field: 'hosted', words: 'the hosted event on 2031-05-14 would lose its row — clear Access Type there first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.routines[0].is_active = false; })), { field: 'is_active', words: 'this plan hosts an upcoming event — clear Access Type on its row first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.routines[0].role = 'all_day'; })), { field: 'role', words: 'this plan hosts an upcoming event — a charge hosts none; clear Access Type on its row first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.routines[0].budget_amount = null; })), { field: 'hosted', words: hostedRowLostWords(1, WED) });
   assert.deepEqual(await refusedOf(written(hosted(), (db) => { db.lines.push(dbLine('L9', COSTED)); })), { field: 'hosted', words: hostedRowLostWords(1, WED) });
   // An event that is gone after the write is on no row; a plan that is gone is not on.
@@ -669,7 +669,7 @@ test('T4 hostKeep.ts, RUN over a hand-made transaction client: hostedRowsHeld ho
   await written(twoLines(), () => {});
   // Three held and the end moved before two → the count, and the earlier of the two named.
   const three = (): Db => dbOf({ events: [dbEvent('e-18', '2031-05-18T01:45:00.000Z'), dbEvent('e-14', AT), dbEvent('e-16', '2031-05-16T01:45:00.000Z')] });
-  assert.deepEqual(await refusedOf(written(three(), (db) => { db.routines[0].end_date = day('2031-05-15'); })), { field: 'hosted', words: '2 upcoming hosted events would lose their rows, the first on 2031-05-16 — clear HOST there first' });
+  assert.deepEqual(await refusedOf(written(three(), (db) => { db.routines[0].end_date = day('2031-05-15'); })), { field: 'hosted', words: '2 upcoming hosted events would lose their rows, the first on 2031-05-16 — clear Access Type there first' }); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // A routine whose book is not the caller's is thrown by name — never read as a plan that is off.
   await assert.rejects(hostedRowsHeld(standIn(dbOf({ events: [dbEvent('e-next', AT)], books: [{ id: BOOK.id, userId: OTHER, name: BOOK.name, entity_type: BOOK.entity_type }] }), []), USER, PLAN, NOW), { message: "hostKeep: routine plan-kiln names a book that is not the caller's" });
   // The stand-in refuses a `where` it cannot answer, by name: nothing above passed by a filter left unread.
@@ -877,7 +877,7 @@ test('T7 THE LINE AND THE LINE ADDED, by content: the PATCH’s and the POST’s
 test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInputs.ts, routineBudgetInputs.ts, routineRekey.ts, routineDay.ts, ledger.ts and ledgerAnswer.ts as HOST-05a leaves them (2026-12-19: an event’s id and its guests counted; main’s until then), and every file of the Time sheet’s folder byte for byte main’s; the six handlers’ gates, the move’s among them — their first lines down to the caller’s user — byte for byte main’s; the hosting rules main’s 556 lines and the forty-six set at :373 (HOST-04, 2026-12-18: but for the five lines of the clock it re-said or joined in place; HOST-05a, 2026-12-19: and the five of an event’s guests counted); no migration; the writers of hosting’s two tables as host02.test.ts H9 holds them', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 9);
+  assert.equal(Object.keys(MAIN_WHOLE).length, 7); // SHEETWORDS-01 (2026-12-21): 7 — days.ts and ledger.ts removed; 9 until then
   // The Time sheet's folder: its thirteen files, none added and none taken, each whole — a refusal reaches the sheet as words already.
   // PINS-01 (2026-12-20): the Time sheet's folder by its file list — a snapshot of main; removed
   for (const [name, sha] of Object.entries(MAIN_LEDGER_FILES)) assert.equal(sha256(whole(`${LEDGER_DIR}/${name}`)), sha, `${name} is main’s, byte for byte`);
@@ -899,7 +899,7 @@ test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInp
   // The hosting rules: 602 lines — main's 556, and forty-six set at :373–:418, between the hosting words and the states.
   const hosted = linesOf(HOSTED);
   assert.equal(hosted.length, 602);
-  assert.equal(sha256(hosted.filter((_, i) => (i + 1 < 373 || i + 1 > 418) && ![83, 86, 88, 423, 426, 430, 433, 434, 435, 596].includes(i + 1)).join('\n')), MAIN_HOSTED_LINES, 'every other line is main’s, in main’s order'); // HOST-05a (2026-12-19): and HOST-05a's five (:83, :86, :88, :435, :596 — re-said or joined in place, no line added) set aside — `![423, 426, 430, 433, 434]` until then // HOST-04 (2026-12-18): and HOST-04's five (:423, :426, :430, :433, :434 — the clock of an event, re-said or joined in place, no line added) are set aside — `(_, i) => i + 1 < 373 || i + 1 > 418` until then
+  assert.equal(sha256(hosted.filter((_, i) => (i + 1 < 373 || i + 1 > 418) && ![32, 34, 46, 47, 83, 86, 88, 423, 426, 430, 433, 434, 435, 596].includes(i + 1)).join('\n')), MAIN_HOSTED_LINES, 'every other line is main’s, in main’s order'); // SHEETWORDS-01 (2026-12-21): and SHEETWORDS-01's four (:32, :34, :46, :47 — HOST_HEADS read from ledgerColumns.ts and re-exported), each in place // HOST-05a (2026-12-19): and HOST-05a's five (:83, :86, :88, :435, :596 — re-said or joined in place, no line added) set aside — `![423, 426, 430, 433, 434]` until then // HOST-04 (2026-12-18): and HOST-04's five (:423, :426, :430, :433, :434 — the clock of an event, re-said or joined in place, no line added) are set aside — `(_, i) => i + 1 < 373 || i + 1 > 418` until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.equal(hosted[372], '// ── AN UPCOMING EVENT KEEPS ITS ROW (HOST-03b, Alex, 2026-12-18) ─────────────', ':373');
   assert.match(hosted[370], /^export const movedBeforeCutoffWords = /, ':371 — the last of the hosting words');
   assert.equal(hosted[418], '// ── THE STATE OF AN EVENT ───────────────────────────────────────────────────', ':419');
@@ -936,8 +936,8 @@ test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInp
 test('T9 THE DATED MOVE (Alex’s ruling, 2026-12-18 — the sixth site): RUN hostedPlanWords, for one and for many — the plan’s name first and bare, a colon, the rule’s own sentence inside it byte for byte; RUN the leaf’s two reads as the move’s loop asks them of one plan; by content, in the loop over the plans the move ends — the held read before that plan’s update, the decision after the update and before the push, the throw a MoveRefused 409 ‘routines’ naming before.name; hostedRowsKept returns its answer and throws nothing, and keepHostedRows is hostedRowsKept then the throw; no catch, no map and no default joined; the re-zoned plans’ proof (:80–:90, :168) and the catch (:264–:275) as main has them; the form says the route’s own words; 355 lines, 351 of them main’s to the byte', async () => {
   const NAME = 'Kiln Hour (made up)';
   // THE WORDS, RUN: the plan's name first, bare, a colon, then the rule's own sentence — for one and for many.
-  assert.equal(hostedPlanWords(NAME, hostedRowLostWords(1, WED)), 'Kiln Hour (made up): the hosted event on 2031-05-14 would lose its row — clear HOST there first');
-  assert.equal(hostedPlanWords(NAME, hostedRowLostWords(3, WED)), 'Kiln Hour (made up): 3 upcoming hosted events would lose their rows, the first on 2031-05-14 — clear HOST there first');
+  assert.equal(hostedPlanWords(NAME, hostedRowLostWords(1, WED)), 'Kiln Hour (made up): the hosted event on 2031-05-14 would lose its row — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(hostedPlanWords(NAME, hostedRowLostWords(3, WED)), 'Kiln Hour (made up): 3 upcoming hosted events would lose their rows, the first on 2031-05-14 — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // The rule's sentence is inside it byte for byte — whichever of the rule's sentences it is handed: nothing trimmed, nothing set after it.
   for (const words of [hostedRowLostWords(1, WED), hostedRowLostWords(3, WED), upcomingHostedWords(1), upcomingHostedWords(4), hostedChargeWords(1), hostedChargeWords(2), '  kept as handed  ']) {
     const said = hostedPlanWords(NAME, words);
@@ -952,7 +952,7 @@ test('T9 THE DATED MOVE (Alex’s ruling, 2026-12-18 — the sixth site): RUN ho
   assert.ok(flat(code(HOSTED)).includes('export const hostedPlanWords = (name: string, words: string): string => `${name}: ${words}`;'));
   // The refusal the loop throws, made as the route makes it: the move's own class, 409, its field, the words its message.
   const refusal = new MoveRefused(409, 'routines', hostedPlanWords(NAME, hostedRowLostWords(1, WED)));
-  assert.deepEqual([refusal instanceof Error, refusal.name, refusal.status, refusal.field, refusal.message], [true, 'MoveRefused', 409, 'routines', 'Kiln Hour (made up): the hosted event on 2031-05-14 would lose its row — clear HOST there first']);
+  assert.deepEqual([refusal instanceof Error, refusal.name, refusal.status, refusal.field, refusal.message], [true, 'MoveRefused', 409, 'routines', 'Kiln Hour (made up): the hosted event on 2031-05-14 would lose its row — clear Access Type there first']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 
   // THE LOOP'S QUESTION, RUN over the stand-in, one plan at a time as the loop asks it: held, then that plan's end written by hand — its
   // last day, and the name the move gives it — then the decision, returned. What the route would throw is said back; null → the plan is pushed.
@@ -967,14 +967,14 @@ test('T9 THE DATED MOVE (Alex’s ruling, 2026-12-18 — the sixth site): RUN ho
   };
   assert.equal(renamedWords(NAME, '2031-05-13'), 'Kiln Hour (made up) (to 2031-05-13)');
   // An event after the plan's new last day → refused, the plan named as it stood before the move — not by the name the move would give it.
-  assert.equal(await ends(dbOf({ events: [dbEvent('e-next', AT)] }), '2031-05-13'), 'Kiln Hour (made up): the hosted event on 2031-05-14 would lose its row — clear HOST there first');
+  assert.equal(await ends(dbOf({ events: [dbEvent('e-next', AT)] }), '2031-05-13'), 'Kiln Hour (made up): the hosted event on 2031-05-14 would lose its row — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // An event on the new last day, or before it, keeps its row: the plan is pushed and the move goes on.
   assert.equal(await ends(dbOf({ events: [dbEvent('e-next', AT)] }), WED), null);
   assert.equal(await ends(dbOf({ events: [dbEvent('e-next', AT)] }), '2031-05-20'), null);
   // Three ahead, two of them after the new last day → the count, and the earlier of the two.
   const three = (): Db => dbOf({ events: [dbEvent('e-18', '2031-05-18T01:45:00.000Z'), dbEvent('e-14', AT), dbEvent('e-16', '2031-05-16T01:45:00.000Z')] });
-  assert.equal(await ends(three(), WED), 'Kiln Hour (made up): 2 upcoming hosted events would lose their rows, the first on 2031-05-16 — clear HOST there first');
-  assert.equal(await ends(three(), '2031-05-13'), 'Kiln Hour (made up): 3 upcoming hosted events would lose their rows, the first on 2031-05-14 — clear HOST there first');
+  assert.equal(await ends(three(), WED), 'Kiln Hour (made up): 2 upcoming hosted events would lose their rows, the first on 2031-05-16 — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(await ends(three(), '2031-05-13'), 'Kiln Hour (made up): 3 upcoming hosted events would lose their rows, the first on 2031-05-14 — clear Access Type there first'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   // A past event, and one that is on no row before the move, block nothing.
   assert.equal(await ends(dbOf({ events: [dbEvent('e-past', '2031-05-10T01:45:00.000Z')] }), '2031-05-11'), null);
   assert.equal(await ends(dbOf({ events: [dbEvent('e-off', '2031-05-15T04:00:00.000Z')] }), '2031-05-13'), null);

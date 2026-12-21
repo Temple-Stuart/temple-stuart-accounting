@@ -203,7 +203,7 @@ test('T5 TOTAL counts as before this rule — a recurring row by its BUDGET, a b
 
 test('T6 COVERS FROM and COVERS TO on a day of a repeating plan stay closed, in their own words — DAY_COVERS_WORDS, by the head words; on a booking they open; DAYS and DAILY COST never open and say the recurring row’s case too', () => {
   const { ledger: s } = sheetOf(PLANS);
-  assert.equal(DAY_COVERS_WORDS, 'a recurring row covers its own day — COVERS FROM and COVERS TO are its START DATE; DAYS 1; DAILY COST its BUDGET');
+  assert.equal(DAY_COVERS_WORDS, 'a recurring row covers its own day — Coverage Start and Coverage End are its Start Date; Coverage Days 1; Cost per Day its Budgeted Cost'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   const diner = rowOf(s, 'Harbor Diner', TUE);
   const inn = rowOf(s, 'Harbor Inn', MON);
   for (const column of ['coversFrom', 'coversTo'] as const) {
@@ -213,8 +213,8 @@ test('T6 COVERS FROM and COVERS TO on a day of a repeating plan stay closed, in 
   assert.notEqual(DAY_COVERS_WORDS, REPEATING_ROW_WORDS('Harbor Diner'));
   assert.match(code(RULES), /if \(!editing\.once && \(column === 'coversFrom' \|\| column === 'coversTo'\)\) return \{ refusal: DAY_COVERS_WORDS \};/);
   assert.match(code(RULES), /export const DAY_COVERS_WORDS = `a recurring row covers its own day — \$\{headWordOf\('coversFrom'\)\} and \$\{headWordOf\('coversTo'\)\} are its \$\{headWordOf\('date'\)\}; \$\{headWordOf\('days'\)\} 1; \$\{headWordOf\('dailyCost'\)\} its \$\{headWordOf\('budget'\)\}`;/);
-  assert.equal(NEVER_OPENS_WORDS.days, 'worked out — COVERS TO less COVERS FROM; on a recurring row 1, its own day');
-  assert.equal(NEVER_OPENS_WORDS.dailyCost, 'worked out — BUDGET ÷ DAYS; on a recurring row its BUDGET');
+  assert.equal(NEVER_OPENS_WORDS.days, 'worked out — Coverage End less Coverage Start; on a recurring row 1, its own day'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(NEVER_OPENS_WORDS.dailyCost, 'worked out — Budgeted Cost ÷ Coverage Days; on a recurring row its Budgeted Cost'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
 });
 
 // ── T7 · A RECORDED DAY ──────────────────────────────────────────────────────
