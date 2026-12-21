@@ -109,7 +109,7 @@ const MAIN_LEDGER_FILES: Readonly<Record<string, string>> = {
   // SHEETWORDS-01 (2026-12-21): 'ExpenseForm.tsx' by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'FrequencyBox.tsx': '9260dcbf0d394c2c81a6234628f7805b4a927ed9453dc65b9f25b59b99af9bc4',
   'HostBox.tsx': '4ecb9d1a0bb0ec7d88da87adb28b118d8362618a00f1ce9bca073b43a0ecdd09',
-  'LedgerSection.tsx': 'f70caab396064d42b596ee1a52602fd47598c00b00a164c61c9a38d0dce90c76',
+  // SHEETGROUPS-01 (2026-12-21): 'LedgerSection.tsx' by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'LinkPicker.tsx': '59911e3abc920f88af1c647e7bbc3b3371e0c999eb883a4da47799a264917ef4',
   'PasteRows.tsx': 'bcc950564366e233be53f3a03b3fe22cbb7d240f7cafc05f330b4c0ef83738e1',
   'RecordForm.tsx': '3a842746739c744dc3c16f3b37c327c6e8de2b718f3844d2abba50d31060ae1c',

@@ -26,6 +26,13 @@
  *      filter narrows something — then the rows the caller renders (renderRow,
  *      over `shown`: the caller's filterRows then sortRows), then the caller's
  *      `foot` whole (the ledger's TOTAL row);
+ *      SHEETGROUPS-01 (Alex, 2026-12-21): given `bands` (src/lib/table/bands.ts),
+ *      one row above the heads names each band over its columns — its words
+ *      exactly, left-aligned, in the heads' padding, no capitals — and the first
+ *      column of every band after the first carries the band's line in that row
+ *      and in the heads (bandStartsOf: spans that do not add up to the columns
+ *      throw). Only the Time sheet gives bands; without them nothing is drawn
+ *      that was not drawn before;
  *   5. ONE POPOVER at a time (ColumnFilter.tsx), fixed under its own ▾ — the
  *      buttons are kept in a ref map — built from the rows LOADED, not the rows
  *      shown; its filter handed back whole through onFilters.
@@ -41,6 +48,7 @@
 import { useCallback, useRef, type ReactNode } from 'react';
 import ColumnFilter from './ColumnFilter';
 import { dataAttr } from './dataAttr';
+import { bandStartsOf, withBandLine, type TableBand } from '@/lib/table/bands';
 import { columnOf, type TableColumn } from '@/lib/table/columns';
 import { tableCsv } from '@/lib/table/csv';
 import { anyFilterOn, columnValuesOf, filterOn, moneyFilterOf, textFilterOf, valueFilterOf, withFilter, type TableFilters } from '@/lib/table/filters';
@@ -52,6 +60,8 @@ export const chipClass = 'px-2 py-0.5 border border-border rounded hover:bg-bg-r
 export const headClass = 'px-2 py-1.5 font-normal text-left whitespace-nowrap';
 export const cellClass = 'px-2 py-1.5 align-top';
 export const moneyClass = 'px-2 py-1.5 align-top text-right tabular-nums whitespace-nowrap';
+/** SHEETGROUPS-01 (2026-12-21): a band's cell — in the heads' padding (headClass's), left-aligned, semibold, the secondary text; no capitals and no letter spacing (the heads' row carries those, never the band's). */
+export const bandClass = 'px-2 py-1.5 text-left font-semibold text-text-secondary';
 
 export interface DataTableProps<Row, Key extends string, F extends TableFilters> {
   /** The attribute namespace — `data-<name>-*` on every element here and in the popover. */
@@ -82,6 +92,8 @@ export interface DataTableProps<Row, Key extends string, F extends TableFilters>
   readonly controls: ReactNode;
   /** After the CSV words, in the same row. */
   readonly trailing?: ReactNode;
+  /** SHEETGROUPS-01 (Alex, 2026-12-21): the bands — one row above the heads, a cell per band over its columns; spans that do not add up to the columns throw. Only the Time sheet passes them; without them no band row is drawn. */
+  readonly bands?: readonly TableBand[];
   /** Between the controls row and the table: the caller's loading, failed and nothing-recorded lines. */
   readonly children?: ReactNode;
   /** SHEET-01 (Alex, 2026-11-28): rows drawn FIRST in the body, above the rows shown — the time sheet's blank row. While given, the table stands once loaded, even with no row loaded. No other caller passes it. */
@@ -89,10 +101,12 @@ export interface DataTableProps<Row, Key extends string, F extends TableFilters>
 }
 
 export default function DataTable<Row, Key extends string, F extends TableFilters>(props: DataTableProps<Row, Key, F>) {
-  const { name, columns, rows, shown, loaded, tableClassName, renderRow, foot, filters, onFilters, noFilters, sort, onSort, openFilter, onOpenFilter, csv, controls, trailing, children, first } = props;
+  const { name, columns, rows, shown, loaded, tableClassName, bands, renderRow, foot, filters, onFilters, noFilters, sort, onSort, openFilter, onOpenFilter, csv, controls, trailing, children, first } = props;
   // The ▾ buttons by column (a ref map): the open popover is anchored under its own.
   const filterButtons = useRef(new Map<Key, HTMLButtonElement>());
   const closeFilter = useCallback(() => onOpenFilter(null), [onOpenFilter]);
+  // SHEETGROUPS-01 (2026-12-21): the columns where a band after the first starts — none without bands; bands that do not add up to the columns throw here, so they are never drawn wrong.
+  const starts = bands === undefined ? new Set<number>() : bandStartsOf(bands, columns.length);
 
   // The rows SHOWN as a CSV (csv.ts tableCsv over the spec) — a Blob (UTF-8, no BOM) and an object URL, the shape dashboard/GeneralLedger.tsx
   // exports; the file is named by the caller; the URL is revoked after the click. Nothing to download until a row is shown.
@@ -131,14 +145,20 @@ export default function DataTable<Row, Key extends string, F extends TableFilter
         <div className="overflow-x-auto border border-border rounded bg-white">
           <table className={`w-full ${tableClassName} border-collapse text-xs`} {...dataAttr(name, 'table')}>
             <thead>
+              {/* SHEETGROUPS-01 (2026-12-21): the bands, above the heads — each its words over its columns, the line where one after the first starts. */}
+              {bands !== undefined && (
+                <tr {...dataAttr(name, 'bands')}>
+                  {bands.map((band, i) => <th key={i} colSpan={band.span} className={withBandLine(bandClass, starts, bands.slice(0, i).reduce((at, b) => at + b.span, 0))} {...dataAttr(name, 'band')}>{band.words}</th>)}
+                </tr>
+              )}
               <tr className="text-text-faint uppercase tracking-wide">
                 {/* Each header is its head word (a click sorts — nextSort — the mark showing the direction) and a ▾ that opens the column's popover; a mark while its filter is on. */}
-                {columns.map((c) => {
+                {columns.map((c, i) => {
                   const h = c.label;
                   const on = filterOn(filters, c.key, c.kind);
                   const sorted = sort !== null && sort.column === c.key;
                   return (
-                    <th key={c.key} className={c.kind === 'money' ? `${headClass} text-right` : headClass}>
+                    <th key={c.key} className={withBandLine(c.kind === 'money' ? `${headClass} text-right` : headClass, starts, i)}>
                       <span className="inline-flex items-center gap-1">
                         <button type="button" className="hover:text-text-primary" onClick={() => onSort(nextSort(sort, c.key))} aria-label={sortLabelWords(h)} title={c.title} {...dataAttr(name, 'sort', c.key)} {...dataAttr(name, 'sort-direction', sorted ? sort.direction : undefined)}>{h}</button>
                         {sorted && <span {...dataAttr(name, 'sort-mark')}>{SORT_MARKS[sort.direction]}</span>}

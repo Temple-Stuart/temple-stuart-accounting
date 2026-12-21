@@ -776,7 +776,7 @@ test('E8 pure: the rules import three names from stopRecord.ts and nothing else,
   assert.deepEqual([...HOST_HEADS], ['Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
   assert.deepEqual(Object.keys(STATE_WORDS).sort(), [...HOSTED_STATES].sort());
   assert.ok(rules.includes("export const HOST_MODES = ['idea', 'open', 'rsvp', 'apply'] as const;"));
-  assert.ok(rules.includes('export { HOST_HEADS };') && code('src/lib/operations/ledgerColumns.ts').includes("export const HOST_HEADS = ['Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text'] as const;")); // SHEETWORDS-01 (2026-12-21): re-pointed — the four new names, typed once in ledgerColumns.ts and re-exported here; "export const HOST_HEADS = ['HOST', 'SPOTS', 'RSVP BY', 'INVITE'] as const;" in this file until then
+  assert.ok(rules.includes('export { HOST_HEADS };')); // SHEETWORDS-01 (2026-12-21): re-pointed — the four new names, typed once in ledgerColumns.ts and re-exported here; "export const HOST_HEADS = ['HOST', 'SPOTS', 'RSVP BY', 'INVITE'] as const;" in this file until then // PINS-01 (SHEETGROUPS-01, 2026-12-21): the half that read ledgerColumns.ts's HOST_HEADS line — a file HOST-01 never changed — removed; the re-export, this step's file, stands
   assert.ok(rules.includes("export const GUEST_STATUSES = ['in', 'applied', 'accepted', 'declined', 'out'] as const;"));
   assert.ok(rules.includes('export const SPOTS_MAX = 500;') && rules.includes('export const INVITE_MAX = 500;') && rules.includes('export const GUEST_NOTE_MAX = 280;'));
   // …and every refusal: no function answers words typed where it refuses — each `words:` and each refusal's message is a name.

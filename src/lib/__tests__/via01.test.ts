@@ -438,8 +438,8 @@ test('P2-V1 the read and the row: the answer’s vendor rows carry booked_via_id
 test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: WHY after them): BOOKED VIA and BOOKED VIA INSTAGRAM TAG after INSTAGRAM TAG, in his sheet’s words — VALUE columns, typed, filtered, sorted and written to the CSV as VENDOR and INSTAGRAM TAG stand; the TOTAL’s label spans them by itself; the section draws the two cells on the vendor’s line and keeps its 661 lines', () => {
   assert.equal(LEDGER_COLUMNS.length, 38); // PLANWHY-01 (2026-12-04): thirty-three — WHY after BOOKED VIA INSTAGRAM TAG; 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
   const at = LEDGER_COLUMNS.indexOf('instagramTag');
-  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'why']); // PLANWHY-01 (2026-12-04): WHY follows them — 'went' until then
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['Vendor', 'Vendor Instagram', 'Booking Platform', 'Platform Instagram', 'Purpose']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(LEDGER_COLUMNS.slice(at - 1, at + 4), ['vendor', 'instagramTag', 'bookedVia', 'bookedViaTag', 'host']); // PLANWHY-01 (2026-12-04): WHY follows them — 'went' until then // SHEETGROUPS-01 (2026-12-21): re-pointed — Participation's ACCESS TYPE follows them (WHY stands in Experience) — 'why' until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(at - 1, at + 4), ['Vendor', 'Vendor Instagram', 'Booking Platform', 'Platform Instagram', 'Access Type']); // PLANWHY-01 (2026-12-04): WHY follows them — 'WENT' until then · SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then · SHEETGROUPS-01 (2026-12-21): re-pointed — Participation's Access Type follows them (Purpose stands in Experience) — 'Purpose' until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
   assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // PLANWHY-01 (2026-12-04): 33 — 32 until then // RECWHAT-01 (2026-12-05): 34 — 33 until then // HOST-03 (2026-12-18): 38 — 34 until then
   for (const c of ['bookedVia', 'bookedViaTag'] as const) {
@@ -462,14 +462,14 @@ test('P2-V2 the thirty-two columns (thirty-three since PLANWHY-01, 2026-12-04: W
   assert.deepEqual(line.split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', 'Blue Gull Booking', '@blue.gull']);
   assert.deepEqual(ledgerCsv([d]).split('\r\n')[1].split(',').slice(at - 1, at + 3), ['Harbor Hostel', '@harbor.hostel', '', '']);
   // The TOTAL's label spans every column before COA — two more, by itself.
-  assert.equal(LEDGER_COLUMNS.indexOf('account'), 26); // PLANWHY-01 (2026-12-04): three more, by itself — WHY too; 21 until then // HOST-03 (2026-12-18): four more, by itself — a hosted event's four before COA; 22 until then
+  assert.equal(LEDGER_COLUMNS.indexOf('account'), 24); // PLANWHY-01 (2026-12-04): three more, by itself — WHY too; 21 until then // HOST-03 (2026-12-18): four more, by itself — a hosted event's four before COA; 22 until then // SHEETGROUPS-01 (2026-12-21): re-pointed — twenty-four: WHY and STARS left them for Experience; 26 until then
   const s = code(SECTION);
   assert.equal(count(s, '<th scope="row" colSpan={LEDGER_COLUMNS.indexOf(\'account\')}'), 1);
   // The section: the two cells on the vendor's line, after the tag's, and nothing else of it moved.
   assert.equal(linesOf(SECTION).length, 671); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then // HOST-03 (2026-12-18): 671 — seven lines below :379 (a hosted event's clear asked first in commit, clearCell's branch, boxIn's note); every line to :379 where it stood; 664 until then
   const vendorLine = linesOf(SECTION).find((l) => l.includes('data-ledger-cell="vendor"')) ?? assert.fail('no vendor cell');
   const cells = [...vendorLine.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why', 'host', 'spots', 'rsvp-by', 'invite']); // PLANWHY-01 (2026-12-04): and WHY's cell on the same line, after them // HOST-03 (2026-12-18): and a hosted event's four cells on the same line, after WHY's
+  assert.deepEqual(cells, ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'host', 'spots', 'rsvp-by', 'invite']); // PLANWHY-01 (2026-12-04): and WHY's cell on the same line, after them // HOST-03 (2026-12-18): and a hosted event's four cells on the same line, after WHY's // SHEETGROUPS-01 (2026-12-21): re-pointed — WHY's cell left the line for Experience; a hosted event's four follow the tag's — after WHY's until then
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedVia')}>{boxIn(row, 'bookedVia') ?? vendorCellWords(row.bookedVia)}</td>"));
   assert.ok(vendorLine.includes("onClick={(e) => clickCell(e, row, 'bookedViaTag')}>{boxIn(row, 'bookedViaTag') ?? tagCellWords(row.bookedViaTag)}</td>"));
   // The one box renderer: BOOKED VIA over the book's vendors, its tag as the vendor's tag's box.
