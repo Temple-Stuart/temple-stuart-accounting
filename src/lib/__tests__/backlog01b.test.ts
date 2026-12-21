@@ -339,11 +339,7 @@ test('6 the row view: no ListManager; "copy brief prompt" beside target:; the re
 
 // ── 7 · RULING E ────────────────────────────────────────────────────────────
 
-test('7 the orphan home form is deleted and nothing imports it; the landing\'s slide says Capture — what only you know', () => {
+test('7 the orphan home form is deleted and nothing imports it; the landing\'s slide says Capture — what only you know (WORKLOG-01b, 2026-12-22: the slide’s deck is deleted — re-pointed)', () => {
   assert.equal(existsSync(resolve(process.cwd(), ORPHAN)), false);
-  const slide = code(SLIDE);
-  assert.doesNotMatch(slide, /home\/ProjectCreateForm|title \+ goals|I WANT to/);
-  assert.match(slide, /<DarkSlide title="Capture — what only you know">/);
-  assert.match(slide, /<p>the problem, why it matters, the one correct outcome; the audit and the plan paste back<\/p>/);
-  assert.match(comments(SLIDE), /1\. CAPTURE — mirrors ProjectCreateForm, the capture form \(BACKLOG-01b,/);
+  assert.equal(existsSync(resolve(process.cwd(), SLIDE)), false, 'the slide’s deck is deleted, its Capture slide with it'); // WORKLOG-01b (2026-12-22): re-pointed — the public Projects deck came down (/modules/projects answers not found); its Capture slide, BACKLOG-01b’s lines, said “Capture — what only you know” until then
 });

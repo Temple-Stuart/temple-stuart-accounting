@@ -37,10 +37,8 @@ test('THE SORT is the one place pipe ownership is declared, and it gives Tasks b
   assert.equal(/pipes:\s*\[/.test(code('src/lib/toolRegistry.ts')), false, 'a second ownership list would be two truths');
 });
 
-test('/tasks holds BOTH surfaces — and, since TASKS-01, draws neither as a strip', () => {
+test('/tasks holds BOTH surfaces — and, since TASKS-01, draws neither as a strip (WORKLOG-01b, 2026-12-22: the two surfaces left — their mounts, WORK-01b’s lines, no longer pinned; still no strip — PINS-01)', () => {
   const page = code(TASKS);
-  assert.match(page, /<SectionD_ProjectBacklog \/>/);
-  assert.match(page, /<SectionE_Work \/>/); // WORK-01 (2026-10-24): the routines section is THE WORK
   // TASKS-01 (2026-09-18): the two labelled strips PLAN-01 put here are gone —
   // the page is two lists, and the pipe labels went with the strips they
   // labelled. The amendment's labelling rule still stands for any page that

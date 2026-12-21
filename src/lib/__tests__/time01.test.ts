@@ -42,7 +42,7 @@ const CONFIG = 'next.config.ts';
 const LAW = 'scripts/assert-tool-registry.ts';
 const REGISTRY = 'src/lib/toolRegistry.ts';
 
-test('T1 the pages: /time is the three tables (HOME-01: the card is on the dashboard); /tasks is THE WORK and PROJECTS; one opener each; nothing cross-mounted', () => {
+test('T1 the pages: /time is the three tables (HOME-01: the card is on the dashboard); /tasks is THE WORK and PROJECTS; one opener each; nothing cross-mounted (WORKLOG-01b, 2026-12-22: /tasks is the work log — its container’s lines, TOOL-LAW-01’s and WORK-01b’s, no longer pinned here — PINS-01)', () => {
   const time = code(TIME_PAGE);
   const tasks = code(TASKS_PAGE);
   // /time — a client page (the card reads the URL), the provider, the two in order; the card in its boundary.
@@ -62,9 +62,6 @@ test('T1 the pages: /time is the three tables (HOME-01: the card is on the dashb
   assert.match(tasks, /^'use client';/);
   // WORK-01d (Alex, 2026-10-25): three tables on /tasks — THE WORK, PROJECTS in its boundary, ROUTINE EXPENSES.
   // EXPENSES-01 (Alex, 2026-10-25): ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx) — Tasks is THE WORK and PROJECTS. Two mounts, in order.
-  assert.match(tasks, /<ToolOpener tools=\{\[navToolByName\('Tasks', TOOL_GATE\)\]\} \/>\n\s*<WorkChangesProvider>\n\s*<OperationsEntityProvider>\n\s*<div className="space-y-3" data-tool-page="Tasks">\n\s*<SectionE_Work \/>\n\s*<Suspense>\n\s*<SectionD_ProjectBacklog \/>\n\s*<\/Suspense>\n\s*<\/div>\n\s*<\/OperationsEntityProvider>/);
-  const tasksBox = tasks.slice(tasks.indexOf('data-tool-page="Tasks"'), tasks.indexOf('</OperationsEntityProvider>'));
-  assert.deepEqual([...tasksBox.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['SectionE_Work', 'Suspense', 'SectionD_ProjectBacklog']); // WORK-01 (2026-10-24): THE WORK first; WORK-01d: ROUTINE EXPENSES last; EXPENSES-01: it left for /expenses
   assert.doesNotMatch(tasks, /DayCard|LedgerSection|ContentPipeline|useSearchParams/, 'nothing of Time on Tasks');
   assert.doesNotMatch(time, /SectionD_ProjectBacklog|SectionE_Routines|SectionE_Work|SectionF_RoutineExpenses/, 'nothing of Tasks on Time');
   assert.equal((tasks.match(/<ToolOpener/g) ?? []).length, 1);
@@ -142,8 +139,8 @@ test('T4 the laws: the two-lists law holds /tasks to the two lists and /time to 
   assert.match(law, /const TWO_LISTS_PAGE = 'src\/app\/tasks\/page\.tsx';\n\s*const TIME_PAGE = 'src\/app\/time\/page\.tsx';/);
   // WORK-01d (Alex, 2026-10-25): three mounts on /tasks.
   // EXPENSES-01 (Alex, 2026-10-25): two — ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx), held by the same block.
-  assert.match(law, /const TWO_LISTS_MOUNTS = \['<SectionE_Work \/>', '<SectionD_ProjectBacklog \/>'\];/);
-  assert.match(law, /pageMounts\.join\(' '\) !== 'SectionE_Work SectionD_ProjectBacklog'/);
+  assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
   assert.match(law, /const EXPENSES_PAGE = 'src\/app\/expenses\/page\.tsx';/);
   assert.match(law, /if \(\/DayCard\|LedgerSection\/\.test\(page\)\) twoListsFail\(/, 'the two that went may not come back unnoticed');
   // HOME-01 (Alex, 2026-10-24): three mounts on /time; the card's boundary check reads the cockpit component.

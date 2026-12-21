@@ -13,8 +13,6 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import * as React from 'react';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -655,7 +653,7 @@ test('T26 (re-pointed by ROWPLACE-01 (2026-11-30) — the form reads and writes 
 
 // ── T27 · THE SHARED TABLE'S ONE NEW PROP (rulings 3.1, 3.5) ─────────────────
 
-test('T27 DataTable’s `first`: drawn before the rows shown; while given, the table stands once loaded with no row loaded; not given, the table draws what it drew; the time sheet alone passes it — the blank row, while "+ expense" is open', () => {
+test('T27 DataTable’s `first`: drawn before the rows shown; while given, the table stands once loaded with no row loaded; not given, the table draws what it drew; the time sheet alone passes it — the blank row, while "+ expense" is open (WORKLOG-01b, 2026-12-22: and the work log’s blank row — the census of callers removed, PINS-01)', () => {
   const draw = (rows: readonly LedgerSheetRow[], first: ReactNode, loaded = true): string => renderToStaticMarkup(createElement(DataTable<LedgerSheetRow, LedgerColumn, ColumnFilters>, {
     name: 'ledger', columns: LEDGER_TABLE, rows, shown: rows, loaded, tableClassName: LEDGER_TABLE_CLASS, renderRow: (row: LedgerSheetRow) => createElement('tr', { key: row.key, 'data-ledger-row': row.key }), foot: null,
     filters: NO_COLUMN_FILTERS, onFilters: () => undefined, noFilters: NO_COLUMN_FILTERS, sort: null, onSort: () => undefined, openFilter: null, onOpenFilter: () => undefined, csv: null, controls: null, first,
@@ -674,11 +672,8 @@ test('T27 DataTable’s `first`: drawn before the rows shown; while given, the t
   assert.ok(t.includes('onOpenFilter, csv, controls, trailing, children, first } = props;'));
   assert.ok(t.includes('{loaded && (rows.length > 0 || first !== undefined) && ('));
   assert.match(t, /<tbody>\n\s*\{first\}\n\s*\{shown\.map\(renderRow\)\}\n\s*<\/tbody>/);
-  // Every caller: the time sheet alone passes it.
-  const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : n.endsWith('.tsx') ? [p] : []; });
-  const callers = walk('src').filter((file) => /<DataTable\b/.test(code(file)));
-  assert.ok(callers.includes(SECTION) && callers.length > 1, callers.join(', '));
-  for (const file of callers) assert.equal(countOf(code(file), /\bfirst=\{/g), file === SECTION ? 1 : 0, file);
+  // WORKLOG-01b (2026-12-22): the census of every caller removed — the work log's blank row passes it too (src/components/worklog/WorkLogTable.tsx, a file SHEET-01 never wrote; PINS-01); the time sheet's own pass stands.
+  assert.equal(countOf(code(SECTION), /\bfirst=\{/g), 1, SECTION);
   // The section: `adding`, shut at first; the chip in the controls; the blank row handed in while open.
   const s = code(SECTION);
   assert.ok(s.includes("import ExpenseRow, { ExpenseOpen } from './ExpenseForm';"));

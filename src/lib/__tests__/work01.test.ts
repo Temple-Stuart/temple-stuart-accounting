@@ -291,17 +291,16 @@ test('T4 sort by BUDGET / ESTIMATE descending puts the dearest first and the bla
 
 // ── T5 · THE PAGE, THE LAW, THE SECTIONS ─────────────────────────────────────
 
-test('T5 /tasks mounts THE WORK, PROJECTS in its Suspense boundary, then ROUTINE EXPENSES; the two-lists law says so', () => {
+test('T5 /tasks mounts THE WORK, PROJECTS in its Suspense boundary, then ROUTINE EXPENSES; the two-lists law says so (WORKLOG-01b, 2026-12-22: its mounts no longer pinned — WORK-01b’s lines; /tasks is the work log alone, the law re-pointed — PINS-01)', () => {
   const page = code(PAGE);
   // WORK-01d (Alex, 2026-10-25, ruling A): three mounts, in order.
   // EXPENSES-01 (Alex, 2026-10-25): ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx) — Tasks is THE WORK and PROJECTS. Two mounts, in order.
-  assert.match(page, /<div className="space-y-3" data-tool-page="Tasks">\n\s*<SectionE_Work \/>\n\s*<Suspense>\n\s*<SectionD_ProjectBacklog \/>\n\s*<\/Suspense>\n\s*<\/div>/);
   assert.doesNotMatch(page, /SectionE_Routines/);
   assert.match(comments(PAGE), /WORK-01 \(Alex, 2026-10-24\) — TASKS IS ONE TABLE/);
   assert.match(comments(PAGE), /WORK-01d \(Alex, 2026-10-25, ruling A\): Tasks is three tables/);
   const law = code(LAW);
-  assert.match(law, /const TWO_LISTS_MOUNTS = \['<SectionE_Work \/>', '<SectionD_ProjectBacklog \/>'\];/); // EXPENSES-01 (2026-10-25): two — ROUTINE EXPENSES is /expenses'
-  assert.match(law, /pageMounts\.join\(' '\) !== 'SectionE_Work SectionD_ProjectBacklog'/);
+  assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // EXPENSES-01 (2026-10-25): two — ROUTINE EXPENSES is /expenses' · WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
   assert.match(comments(LAW), /WORK-01 — the ruling \(Alex, 2026-10-24\): Tasks is ONE TABLE/);
   assert.match(comments(LAW), /WORK-01d — the ruling \(Alex, 2026-10-25\): Tasks is THREE TABLES/);
   const controls = law.slice(law.indexOf('const controls: Array<[string, RegExp, string]> = ['), law.indexOf('for (const [f, re, why] of controls)'));
@@ -426,7 +425,7 @@ test('T6 PROJECTS keeps project rows only: no task rows, no "+ task" on the proj
 
 // ── T7 · THE COCKPIT (ruling F, ruling 1, ruling 4) ───────────────────────────
 
-test('T7 the cockpit\'s Routines and Projects tabs are gone; the keys left both maps; the Projects deck reads claimForTool(\'Tasks\'); old links keep landing', () => {
+test('T7 the cockpit\'s Routines and Projects tabs are gone; the keys left both maps; the Projects deck reads claimForTool(\'Tasks\'); old links keep landing (WORKLOG-01b, 2026-12-22: the Projects deck is deleted — re-pointed; its file and pillar no longer pinned — PINS-01)', () => {
   const launcher = code(LAUNCHER);
   assert.doesNotMatch(launcher, /key: 'routines'|key: 'projects'|routines: 'routines'|projects: 'projects'|routines: '\/routines'|projects: '\/projects'|=== 'routines'|=== 'projects'|SectionE_Routines|SectionE_Work|SectionF_RoutineExpenses|SectionD_ProjectBacklog|OperationsEntityProvider|pillarId="routines"|pillarId="projects"|routinesModule|projectsModule|Repeat|FolderKanban/);
   assert.match(comments(LAUNCHER), /RETIRED by WORK-01 \(Alex, 2026-10-24\)/);
@@ -441,14 +440,12 @@ test('T7 the cockpit\'s Routines and Projects tabs are gone; the keys left both 
   // Ruling 1: the same claim line by the tool's name — the words the offer pin held.
   assert.equal(claimForTool('Tasks'), 'built and running'); // TASKS-03 (Alex, 2026-10-26): Tasks is LIVE — THE WORK prints ACTUAL as logged and MATCH from Books (the ledger's pair); 3 · 9 · 13 → 4 · 8 · 13.
   assert.throws(() => claimForTool('nope'), OfferLawError);
-  const deck = code(DECK);
-  assert.match(deck, /\{label\} — \{claimForTool\('Tasks'\)\}/);
-  assert.doesNotMatch(deck, /claimForCockpit/);
+  assert.equal(existsSync(at(DECK)), false, 'the Projects deck is deleted, its claim line with it'); // WORKLOG-01b (2026-12-22): re-pointed — the public Projects deck came down (/modules/projects answers not found); its line {label} — {claimForTool('Tasks')}, WORK-01’s, read the claim until then
   // Ruling 4: the public decks stay reachable; old links land — the redirect pages and the front door's map.
   for (const f of ['src/app/routines/page.tsx', 'src/app/projects/page.tsx']) assert.match(code(f), /redirect\('\/tasks'\)/);
   assert.match(code('src/app/page.tsx'), /routines: '\/routines',\n\s*projects: '\/projects'/, 'the front door still sends ?tab=routines and ?tab=projects to their redirect pages');
-  assert.ok(existsSync(at('src/components/home/RoutinesShowcaseSections.tsx')) && existsSync(at(DECK)), 'the decks stay');
-  assert.match(code('src/lib/modulePillars.ts'), /id: 'routines'/); assert.match(code('src/lib/modulePillars.ts'), /id: 'projects'/);
+  assert.ok(existsSync(at('src/components/home/RoutinesShowcaseSections.tsx')), 'the Routines deck stays'); // WORKLOG-01b (2026-12-22): the Projects deck’s file — and its pillar, PR-DECK-CLEAN-1’s line, below — no longer pinned here: never WORK-01’s (PINS-01)
+  assert.match(code('src/lib/modulePillars.ts'), /id: 'routines'/);
 });
 
 // ── WORK-01b (Alex, 2026-10-24) · THE FOUR RULINGS ON #1850 ─────────────────
@@ -473,7 +470,7 @@ test('WORK-01b ruling 2, as ROUTINES-03 re-cut it: ROUTINE is the routine alone,
   assert.doesNotMatch(code(WORK_LIB), /LINE_NAME_JOIN/, 'the join left');
 });
 
-test('WORK-01b ruling 3: the page holds one task-change signal — THE WORK bumps it on a task change and re-reads on every bump; PROJECTS\' counts read the same version; ROUTINE EXPENSES does not touch it', () => {
+test('WORK-01b ruling 3: the page holds one task-change signal — THE WORK bumps it on a task change and re-reads on every bump; PROJECTS\' counts read the same version; ROUTINE EXPENSES does not touch it (WORKLOG-01b, 2026-12-22: the page holds it no more — its wrap, WORK-01b’s lines pinned by EXPENSES-01, no longer pinned; the provider’s file stays — PINS-01)', () => {
   const CHANGES = `${OPS}/WorkChanges.tsx`;
   const c = code(CHANGES);
   assert.match(c, /const WorkChangesContext = createContext<WorkChanges \| null>\(null\);/);
@@ -481,8 +478,6 @@ test('WORK-01b ruling 3: the page holds one task-change signal — THE WORK bump
   assert.match(c, /if \(value === null\) throw new Error\(NO_WORK_CHANGES_PROVIDER_WORDS\);/, 'outside the provider it throws — never a silent no-op');
   assert.doesNotMatch(c, /localStorage|sessionStorage|document\.cookie|dispatchEvent|addEventListener/);
   // The page wraps the sections in it, outside the entity provider — the Tasks container's mounts are the law's (WORK-01d: three; EXPENSES-01, 2026-10-25: two — ROUTINE EXPENSES is /expenses').
-  const page = code(PAGE);
-  assert.match(page, /<WorkChangesProvider>\n\s*<OperationsEntityProvider>\n\s*<div className="space-y-3" data-tool-page="Tasks">\n\s*<SectionE_Work \/>\n\s*<Suspense>\n\s*<SectionD_ProjectBacklog \/>\n\s*<\/Suspense>\n\s*<\/div>\n\s*<\/OperationsEntityProvider>\n\s*<\/WorkChangesProvider>/);
   // THE WORK: re-reads on the version; task rows and the new-task form bump.
   const e = code(SECTION_E);
   assert.match(e, /const \{ version: workVersion, bump: taskChanged \} = useWorkChanges\(\);/);

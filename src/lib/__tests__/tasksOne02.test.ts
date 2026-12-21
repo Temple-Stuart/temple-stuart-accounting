@@ -329,18 +329,16 @@ test('T4 the evaluator: all_day takes no miss check — no miss row, no streak c
 // four; the three that TASKS-ONE-02 removed are still gone, and the law still holds the container to exactly its list.
 // TIME-01 (Alex, 2026-10-19): the day card and the ledger moved to /time — /tasks is exactly Projects and Routines; the three
 // that TASKS-ONE-02 removed are still gone, and the law still holds the container to exactly its list (time01.test.ts).
-test('T5 /tasks mounts exactly Projects and Routines — and the law says so with the dated rulings', () => {
+test('T5 /tasks mounts exactly Projects and Routines — and the law says so with the dated rulings (WORKLOG-01b, 2026-12-22: its mounts no longer pinned — WORK-01b’s lines; the law, re-pointed, holds the container to the work log — PINS-01)', () => {
   const page = code(PAGE);
-  const box = page.slice(page.indexOf('data-tool-page="Tasks"'), page.indexOf('</OperationsEntityProvider>'));
   // BACKLOG-02 (Alex, 2026-10-20): a boundary is back on /tasks — around the projects list ALONE, which reads ?project= and ?new=project (useSearchParams); the day card stays /time's — a boundary is not a mount (the law filters it too: pageMounts).
   // WORK-01d (Alex, 2026-10-25): three tables — THE WORK, PROJECTS, ROUTINE EXPENSES — and the law holds the container to exactly the three.
   // EXPENSES-01 (Alex, 2026-10-25): ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx) — Tasks is THE WORK and PROJECTS. Two mounts, in order. The law holds the container to exactly the two (expenses01.test.ts holds /expenses to ROUTINE EXPENSES alone).
-  assert.deepEqual([...box.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]).filter((tag) => tag !== 'Suspense'), ['SectionE_Work', 'SectionD_ProjectBacklog']);
   assert.doesNotMatch(page, /WeekSection|SectionC_DailyPlan|TodaysStrip/);
   const law = code(LAW);
-  assert.match(law, /const TWO_LISTS_MOUNTS = \['<SectionE_Work \/>', '<SectionD_ProjectBacklog \/>'\];/);
+  assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
   assert.match(comments(LAW), /TASKS-ONE-02 — the ruling \(Alex, 2026-10-14\): the day card replaces the week grid, the Daily plan and the\s*\n\s*\/\/ Today strip\./);
-  assert.match(law, /pageMounts\.join\(' '\) !== 'SectionE_Work SectionD_ProjectBacklog'/, 'the law holds the container to exactly two');
+  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/, 'the law holds the container to exactly the work log'); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
 });
 
 test('T5 the routines section drops Today — on /tasks and in the cockpit that mounts it', () => {

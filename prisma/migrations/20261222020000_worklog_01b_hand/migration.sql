@@ -1,0 +1,33 @@
+-- WORKLOG-01b (Alex, 2026-12-22) — THE WORK LOG TAKES FACTS TYPED BY HAND: one CHECK widened.
+--
+-- Tasks is the work log now (src/app/tasks/page.tsx — one table, src/components/worklog/WorkLogTable.tsx). An account logs
+-- a task by hand: "+ task" opens a blank row — the task's name, starting with its key, the idea given to Claude, the prompt
+-- it wrote, what Claude Code sent back, and the status — and a saved row's text cell takes another paste. Each text so
+-- given is a fact of work_log_events, as 01a made it, with one new source:
+--
+--   'hand'   a fact typed or pasted in by the account itself — WRITTEN by the work log's two writers of texts, POST
+--            /api/worklog (the blank row: the task and a fact per text given) and POST /api/worklog/[key]/texts (one
+--            more text on a saved row), through the one rule (src/lib/worklog/worklog.ts).
+--
+-- 'github', 'claude' and 'import' stay as 01a left them: GitHub's facts, Claude Code's, and the history import's. A task
+-- holding a fact of one of those three is HOOKED UP — its status is theirs to set; a task holding only 'hand' facts is
+-- TYPED — its status is picked by hand (src/lib/worklog/worklog.ts isHookedUp).
+--
+-- HELD HERE, NOT BY CONVENTION — the CHECK, by name:
+--   work_log_events_source_known   source is 'github', 'claude', 'import' or 'hand'.
+-- It is dropped and added again in ONE statement, so no moment stands without it. 01a's file
+-- (20261221130000_worklog_01a_work_log) is never edited: an applied migration is never edited or renamed. source is
+-- VARCHAR(8), and 'hand' is four characters: no column changes.
+--
+-- NO ROW CHANGES. The widened CHECK admits every row the old one did, so adding it back rewrites nothing and refuses no
+-- row that stands. No table, column, index, foreign key, trigger or enum value is added, changed or dropped; no other
+-- CHECK is touched. prisma/schema.prisma holds no CHECK, so no model changes: its doc line over work_log_events.source
+-- names the four sources (doc text only).
+--
+-- AUTHORED, NOT APPLIED: the production build applies it after the merge (package.json's build runs scripts/migrate-gate.ts
+-- — a production build runs prisma migrate deploy, a preview never does: src/lib/build/migrationGate.ts). Once applied it is
+-- never edited or renamed. A database it has not reached still holds 01a's CHECK: there a fact with source 'hand' is
+-- refused by the database, and the route answers its fixed fault line. Nothing is saved, nothing guessed.
+ALTER TABLE "work_log_events"
+  DROP CONSTRAINT "work_log_events_source_known",
+  ADD CONSTRAINT "work_log_events_source_known" CHECK ("source" IN ('github', 'claude', 'import', 'hand'));

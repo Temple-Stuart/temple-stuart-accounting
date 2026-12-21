@@ -5034,7 +5034,7 @@ model work_log_events {
   kind       String   @db.VarChar(12)
   /// The fact's own instant.
   at         DateTime @db.Timestamptz(6)
-  /// 'github' | 'claude' | 'import' (CHECK).
+  /// 'github' | 'claude' | 'import' | 'hand' (CHECK) — WORKLOG-01b (Alex, 2026-12-22): 'hand', a fact typed or pasted in by the account itself (20261222020000_worklog_01b_hand).
   source     String   @db.VarChar(8)
   /// The fact's one name, of four shapes (CHECK); one row per (user, ref).
   ref        String   @db.VarChar(90)

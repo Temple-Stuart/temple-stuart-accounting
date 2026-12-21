@@ -56,8 +56,8 @@ prose. **Reuse over rebuild** — search for what exists before writing anything
 ## One tool, one page (TOOL-LAW-01)
 - **A tool has ONE page** — its registry home, serving no other tool. That page renders **ONLY
   that tool's own phases, from `src/lib/pipePhases.ts`, via the shared `StageStrip`**. This does
-  **not** require a page-level strip: Tasks' projects strip is per project row and behind that
-  row's `pipelineMode` toggle, and that satisfies the rule.
+  **not** require a page-level strip: since WORKLOG-01b (2026-12-22) /tasks draws no phases — its
+  projects strip left the page with the projects list — and that satisfies the rule.
 - A tool's page opens with its **family, its name and its registry line** — no other prose.
 - **A phase list defined outside `pipePhases.ts` and rendered as a strip is a violation.** This is
   what `/operations` was: six invented cells holding four tools' components.

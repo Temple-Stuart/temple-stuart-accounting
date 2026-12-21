@@ -603,7 +603,7 @@ test('T9 the registry row: PARTIAL with four beats (CLOSED 6), the why and the c
   assert.match(reg[297], /^\s+CRM: \{$/);
   assert.match(reg[299], /^\s+ownTable: 'crm_contacts', ownTableRoute: 'src\/app\/api\/crm\/contacts\/route\.ts:121 \(crm_contacts\.create/);
   assert.match(reg[302], /^\s+\},$/);
-  for (const [k, re] of [[218, /ownTable: 'operations_project_tasks'/], [290, /ownTable: 'operations_stop_records'/], [525, /ownTable: 'journal_entries'/], [531, /ownTable: 'tax_documents'/]] as const) assert.match(reg[k - 1], re, `toolRegistry.ts:${k}`);
+  for (const [k, re] of [[290, /ownTable: 'operations_stop_records'/], [525, /ownTable: 'journal_entries'/], [531, /ownTable: 'tax_documents'/]] as const) assert.match(reg[k - 1], re, `toolRegistry.ts:${k}`); // WORKLOG-01b (2026-12-22): :218 removed — Tasks’ ownTable, DATAFLOW-01c’s line, never CRM-02’s; the work log’s now (PINS-01)
   const notes = comments(REGISTRY);
   assert.match(notes, /CRM-02 \(Alex, 2026-11-07\): every account's own intake form at its own link and as an embed, its submissions frozen as they came in — PARTIAL stays \(CLOSED 6/);
   assert.match(notes, /re-cited by number, what each cites unchanged: discover :28 → :35 \(the GET's header grew\), decide :259 → :277 and record :289 → :308 \(the block, the fourth table and its remount key sit above them\), commit :55 → :58 and :123 → :133 \(the PATCH's form branch\), ownTableRoute :111 → :121/);

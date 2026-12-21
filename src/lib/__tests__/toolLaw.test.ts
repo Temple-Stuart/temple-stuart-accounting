@@ -95,7 +95,7 @@ test('/tasks and /time each render exactly one opener, /calendar none, and only 
   // PLAN-01: the routine builder moved to Tasks. The calendar authors NOTHING
   // now — no routine surface, no strip — and Tasks holds it instead.
   assert.equal(code('src/app/calendar/page.tsx').includes('SectionE_Routines'), false);
-  assert.match(code('src/app/tasks/page.tsx'), /<SectionE_Work \/>/); // WORK-01 (2026-10-24): THE WORK
+  // WORKLOG-01b (2026-12-22): removed — THE WORK’s mount on /tasks, WORK-01b’s line (page :131 on main), never WORK-01’s; /tasks is the work log alone (PINS-01).
   // ONEOFF-01: EVENT-01's add-event form is GONE — the calendar authors
   // nothing, a one-off is a routine planned in Tasks. The grid mounts only
   // the correction of a row entered by hand before the ruling.

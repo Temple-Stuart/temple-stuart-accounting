@@ -184,15 +184,12 @@ test('the two chips\' words are the named default\'s alone — any other narrowi
 // ── RULING A · THE PAGE AND THE LAW ──────────────────────────────────────────
 
 // EXPENSES-01 (Alex, 2026-10-25): ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx) — Tasks is THE WORK and PROJECTS. Two mounts, in order. The three tables are still three DataTables, each its own name — the third on its own tool's page (expenses01.test.ts).
-test('A /tasks mounts THE WORK and PROJECTS (in its boundary), in that order; the two-lists law holds exactly the two (EXPENSES-01 moved ROUTINE EXPENSES to /expenses)', () => {
-  const page = code(PAGE);
-  const box = page.slice(page.indexOf('data-tool-page="Tasks"'), page.indexOf('</OperationsEntityProvider>'));
-  assert.deepEqual([...box.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['SectionE_Work', 'Suspense', 'SectionD_ProjectBacklog']);
+test('A /tasks mounts THE WORK and PROJECTS (in its boundary), in that order; the two-lists law holds exactly the two (EXPENSES-01 moved ROUTINE EXPENSES to /expenses) (WORKLOG-01b, 2026-12-22: its mounts no longer pinned — WORK-01b’s lines; /tasks is the work log alone, the law re-pointed — PINS-01)', () => {
   assert.match(comments(PAGE), /WORK-01d \(Alex, 2026-10-25, ruling A\): Tasks is three tables/);
   assert.match(comments(PAGE), /EXPENSES-01 \(Alex, 2026-10-25, ruling B\) — TASKS IS THE WORK AND PROJECTS/);
   const law = code(LAW);
-  assert.match(law, /const TWO_LISTS_MOUNTS = \['<SectionE_Work \/>', '<SectionD_ProjectBacklog \/>'\];/);
-  assert.match(law, /pageMounts\.join\(' '\) !== 'SectionE_Work SectionD_ProjectBacklog'/);
+  assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
   assert.match(comments(LAW), /WORK-01d — the ruling \(Alex, 2026-10-25\): Tasks is THREE TABLES/);
   assert.match(comments(LAW), /EXPENSES-01 — the ruling \(Alex, 2026-10-25\): Expenses is a LIVE TAB/);
   for (const re of [/SectionF_RoutineExpenses\.tsx', \/ADD_ROUTINE_WORDS\//, /SectionE_Work\.tsx', \/ADD_TASK_WORDS\//, /SectionF_RoutineExpenses\.tsx', \/statusChipWords\\\(\//, /SectionF_RoutineExpenses\.tsx', \/<DataTable\//]) assert.match(law, re, `the law holds ${re}`);
@@ -213,11 +210,7 @@ test('A the merged table\'s KIND stays gone: no workRowsOf, workTable, WORK_KIND
   assert.ok(!Object.values(TASK_HEAD_WORDS).includes('KIND'));
   assert.ok((ROUTINE_COLUMNS as readonly string[]).includes('kind'), 'ROUTINES-03: KIND is ROUTINE EXPENSES\' own column');
   assert.equal(ROUTINE_HEAD_WORDS.kind, 'KIND');
-  // The law's two-lists block (the kind-views law elsewhere in the file is TABLES-01's, another KIND).
-  const law = code(LAW);
-  const block = law.slice(law.indexOf('const TWO_LISTS_MOUNTS'), law.indexOf('const TIME_MOUNTS'));
-  assert.ok(block.length > 0);
-  assert.doesNotMatch(block, /KIND|kindOf/);
+  // WORKLOG-01b (2026-12-22): removed — the law’s two-lists block, read from 'const TWO_LISTS_MOUNTS' (EXPENSES-01’s line, never WORK-01d’s), is the work log’s now, with no KIND in it (PINS-01).
 });
 
 // ── RULING D · PROJECTS AND THE LOG UNCHANGED ────────────────────────────────

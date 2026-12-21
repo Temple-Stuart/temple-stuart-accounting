@@ -276,7 +276,7 @@ const LandingBookingSection = dynamic(() => import('./LandingBookingSection'), {
 //   Routines:   eyebrow/headline RoutinesShowcaseSections.tsx:366-367;
 //               lines :384, :405, :412
 //   Projects:   eyebrow/headline ProjectsShowcaseSections.tsx:270-271;
-//               lines :288, :309, :330
+//               lines :288, :309, :330 (that file is deleted since WORKLOG-01b, 2026-12-22 — the public Projects deck came down)
 //   Content:    eyebrow/headline ContentShowcaseSections.tsx:228-229;
 //               lines :246, :253, :267
 // Lines were chosen to NOT repeat the retired selection deck's PILLAR_CARDS

@@ -75,16 +75,14 @@ test('A /expenses is the same shell as /tasks and mounts exactly ROUTINE EXPENSE
 
 // ── RULING B · TASKS IS THE WORK AND PROJECTS ─────────────────────────────────
 
-test('B /tasks mounts THE WORK then PROJECTS (in its boundary), in that order, and nothing else; the law holds both containers', () => {
+test('B /tasks mounts THE WORK then PROJECTS (in its boundary), in that order, and nothing else; the law holds both containers (WORKLOG-01b, 2026-12-22: its mounts and wraps no longer pinned — WORK-01b’s lines, never EXPENSES-01’s; /tasks is the work log alone, the law re-pointed — PINS-01)', () => {
   const page = code(TASKS_PAGE);
-  assert.deepEqual(mountsIn(page, 'Tasks'), ['SectionE_Work', 'Suspense', 'SectionD_ProjectBacklog']);
-  assert.match(page, /<WorkChangesProvider>\n\s*<OperationsEntityProvider>\n\s*<div className="space-y-3" data-tool-page="Tasks">\n\s*<SectionE_Work \/>\n\s*<Suspense>\n\s*<SectionD_ProjectBacklog \/>\n\s*<\/Suspense>\n\s*<\/div>\n\s*<\/OperationsEntityProvider>\n\s*<\/WorkChangesProvider>/);
   assert.doesNotMatch(page, /SectionF_RoutineExpenses/, 'the import left with the mount');
   assert.match(comments(TASKS_PAGE), /EXPENSES-01 \(Alex, 2026-10-25, ruling B\) — TASKS IS THE WORK AND PROJECTS/);
   const law = code(LAW);
   assert.match(law, /const EXPENSES_PAGE = 'src\/app\/expenses\/page\.tsx';/);
-  assert.match(law, /const TWO_LISTS_MOUNTS = \['<SectionE_Work \/>', '<SectionD_ProjectBacklog \/>'\];/);
-  assert.match(law, /pageMounts\.join\(' '\) !== 'SectionE_Work SectionD_ProjectBacklog'/);
+  assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
   assert.match(law, /if \(\/SectionF_RoutineExpenses\/\.test\(page\)\) twoListsFail\(/, 'the table that left may not come back unnoticed');
   assert.match(law, /const EXPENSES_MOUNTS = \['<SectionF_RoutineExpenses \/>'\];/);
   assert.match(law, /expensesMounts\.join\(' '\) !== 'SectionF_RoutineExpenses'/);

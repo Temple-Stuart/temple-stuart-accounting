@@ -363,7 +363,7 @@ test('T6 the registry row: CRM PARTIAL with four beats, its why and customer sen
   assert.match(reg[297], /^\s+CRM: \{$/);
   assert.match(reg[299], /^\s+ownTable: 'crm_contacts', ownTableRoute: 'src\/app\/api\/crm\/contacts\/route\.ts:\d+ \(crm_contacts\.create/);
   assert.equal(reg.length, 762, '761 lines');
-  for (const [k, re] of [[218, /ownTable: 'operations_project_tasks'/], [290, /ownTable: 'operations_stop_records'/], [525, /ownTable: 'journal_entries'/], [531, /ownTable: 'tax_documents'/]] as const) assert.match(reg[k - 1], re, `toolRegistry.ts:${k}`);
+  for (const [k, re] of [[290, /ownTable: 'operations_stop_records'/], [525, /ownTable: 'journal_entries'/], [531, /ownTable: 'tax_documents'/]] as const) assert.match(reg[k - 1], re, `toolRegistry.ts:${k}`); // WORKLOG-01b (2026-12-22): :218 removed — Tasks’ ownTable, DATAFLOW-01c’s line, never CRM-01b’s; the work log’s now (PINS-01)
   // step 6, derived over the sixteen the deck names: five, in registry order
   const MOVERS = new Set(['Payments', 'Expenses', 'Travel', 'Banking', 'Retirement', 'Brokerage', 'Trade Log', 'Debt', 'Compliance']);
   const sixteen = PROBLEM_SHEET.flatMap(({ tools }) => tools).filter((x) => !MOVERS.has(x));

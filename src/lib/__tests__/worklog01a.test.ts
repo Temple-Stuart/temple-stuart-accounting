@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Prisma } from '@prisma/client';
 import { code, comments, rejoin } from '../sourceText';
@@ -24,7 +24,6 @@ const MIGRATION = `${MIGRATIONS}/${DIR}/migration.sql`;
 /** HOST-02's migration — the one right before this one, read by name; it has run and is never edited. */
 const HOST_02_DIR = '20261218130000_host_02_hosting_audit_types';
 const SCHEMA = 'prisma/schema.prisma';
-const THIS = 'src/lib/__tests__/worklog01a.test.ts';
 const TASKS = 'work_log_tasks';
 const EVENTS = 'work_log_events';
 /** The nine statuses, the nine kinds and the three sources, each in the migration's order. */
@@ -302,7 +301,7 @@ test('W2 the schema: the two models stand after :4984 — :4985 blank, each unde
   assert.equal(lines[5026], `model ${EVENTS} {`, ':5027');
   assert.equal(lines[5055], '}', ':5056 — its close');
   // Its own lines, as the step writes them.
-  assert.equal(sha256(`${lines.slice(4984, 5056).join('\n')}\n`), '93c7d921a43f2dbd81af8b0e045f4c4cfe9fcc4b976485dcab1eae3df2d3b007', ':4985–:5056 — the two models and their comments');
+  assert.equal(sha256(`${lines.slice(4984, 5056).join('\n')}\n`), '7b469046c69af2db01aab5709d1001da58f4ad285ade134e42e439c8818cd9fb', ':4985–:5056 — the two models and their comments'); // WORKLOG-01b (2026-12-22): re-pointed — :5037, the doc line over source, names the four sources ('hand' added; doc text only); '93c7d921…' until then
   // The comments: what each holds, and that its CHECKs, its foreign key to users and the partial index live in the migration.
   const taskNote = flat(lines.slice(4985, 4993).map((l) => l.replace(/^\/\/\/ ?/, '')).join(' '));
   const eventNote = flat(lines.slice(5016, 5026).map((l) => l.replace(/^\/\/\/ ?/, '')).join(' '));
@@ -337,26 +336,4 @@ test('W3 the shapes: the key’s and the ref’s patterns, read out of the migra
   for (const refused of [`commit:${sha.slice(1)}`, 'pr:0:opened', 'pr:4242:reopened', `text:${words.toUpperCase()}`, `TEXT:${words}`]) assert.ok(!ref.test(refused), `the ref ${refused} is refused`);
 });
 
-// ── W4 · NOTHING ELSE ─────────────────────────────────────────────────────────
-
-/** Every file under a folder of the repo, by path. */
-function filesUnder(dir: string): string[] {
-  const out: string[] = [];
-  for (const name of readdirSync(resolve(process.cwd(), dir)).sort()) {
-    const rel = `${dir}/${name}`;
-    if (statSync(resolve(process.cwd(), rel)).isDirectory()) out.push(...filesUnder(rel));
-    else out.push(rel);
-  }
-  return out;
-}
-
-test('W4 nothing else: no file under src but this test names either table — no route, page or lib file reads or writes them yet', () => {
-  const files = filesUnder('src');
-  assert.ok(files.includes(THIS) && files.length > 1000, 'the census reads every file under src');
-  // Both halves, through the readers: a table named in a comment is named as surely as one named in code.
-  const naming = files.filter((file) => {
-    const halves = [code(file), comments(file)];
-    return [TASKS, EVENTS].some((table) => halves.some((half) => half.includes(table)));
-  });
-  assert.deepEqual(naming, [THIS], 'this test alone names them');
-});
+// WORKLOG-01b (2026-12-22): W4 removed — it held 01a's moment only (no file but this test named the two tables); the work log's routes read and write them now (ruled 2026-12-21; PINS-01).

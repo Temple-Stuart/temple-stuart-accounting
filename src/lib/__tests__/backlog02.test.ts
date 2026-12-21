@@ -335,10 +335,10 @@ test('T8 the doors: /tasks?project=<id> makes that row the jump target or says "
   assert.match(s, /onClick=\{startCreate\}/, '"+ new project" and the door open the form the same way');
   assert.match(code('src/components/workbench/operations/projects/ProjectRow.tsx'), /if \(!isJumpTarget\) return;\n\s*rowRef\.current\?\.scrollIntoView\(\{ behavior: 'smooth', block: 'center' \}\);\n\s*setExpanded\(true\);/, 'the jump target scrolls to and expands the row — the dependency jump’s own path');
   const page = code(TASKS_PAGE);
-  assert.match(page, /import \{ Suspense \} from 'react';/);
+  assert.doesNotMatch(page, /import \{ Suspense \} from 'react';/, 'the boundary left with the projects list'); // WORKLOG-01b (2026-12-22): re-pointed — /tasks is the work log alone; its boundary’s import, BACKLOG-02’s line, left with the list (it stood until then)
   // WORK-01d (Alex, 2026-10-25): ROUTINE EXPENSES mounts after the boundary — the boundary still holds the projects list alone.
   // EXPENSES-01 (Alex, 2026-10-25): ROUTINE EXPENSES moved to /expenses (src/app/expenses/page.tsx) — Tasks is THE WORK and PROJECTS. Two mounts, in order.
-  assert.match(page, /<div className="space-y-3" data-tool-page="Tasks">\n\s*<SectionE_Work \/>\n\s*<Suspense>\n\s*<SectionD_ProjectBacklog \/>\n\s*<\/Suspense>\n\s*<\/div>/, 'the boundary holds the projects list alone');
+  // WORKLOG-01b (2026-12-22): removed — the Tasks container’s mounts, WORK-01b’s lines (page :130–:135 on main), never BACKLOG-02’s or EXPENSES-01’s; the container is the work log alone (PINS-01).
   assert.match(comments(TASKS_PAGE), /BACKLOG-02 \(Alex, 2026-10-20\): the projects list reads two URL params/);
 });
 

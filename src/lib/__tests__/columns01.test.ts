@@ -315,5 +315,5 @@ test('E SectionD_ProjectBacklog takes no props — the empty-object signature th
   const d = code(SECTION_D);
   assert.match(d, /export default function SectionD_ProjectBacklog\(\) \{/);
   assert.doesNotMatch(d, /\{ \}: \{ \}/);
-  assert.match(code('src/app/tasks/page.tsx'), /<SectionD_ProjectBacklog \/>/);
+  // WORKLOG-01b (2026-12-22): removed — the page’s mount of the section, WORK-01b’s line (page :133 on main), never COLUMNS-01’s; /tasks is the work log alone (PINS-01).
 });

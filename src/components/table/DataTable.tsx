@@ -96,7 +96,7 @@ export interface DataTableProps<Row, Key extends string, F extends TableFilters>
   readonly bands?: readonly TableBand[];
   /** Between the controls row and the table: the caller's loading, failed and nothing-recorded lines. */
   readonly children?: ReactNode;
-  /** SHEET-01 (Alex, 2026-11-28): rows drawn FIRST in the body, above the rows shown — the time sheet's blank row. While given, the table stands once loaded, even with no row loaded. No other caller passes it. */
+  /** SHEET-01 (Alex, 2026-11-28): rows drawn FIRST in the body, above the rows shown — the time sheet's blank row. While given, the table stands once loaded, even with no row loaded. Its callers: the time sheet's LedgerSection and, since WORKLOG-01b (Alex, 2026-12-22), the work log's blank row (src/components/worklog/WorkLogTable.tsx) — no other passes it. */
   readonly first?: ReactNode;
 }
 

@@ -527,7 +527,7 @@ test('T6 the ledger mounts first on /time (HOME-01: the day card is on the dashb
   assert.match(comments(PAGE), /LEDGER-01 \(Alex, 2026-10-16\) — THE CITY LEDGER is the fourth section, under\s*\n\s*\* Routines/);
   assert.doesNotMatch(code(PAGE), /LedgerSection/, 'the Tasks page mounts it no more');
   const law = code(LAW);
-  assert.match(law, /const TWO_LISTS_MOUNTS = \['<SectionE_Work \/>', '<SectionD_ProjectBacklog \/>'\];/); // WORK-01d (2026-10-25): three tables on /tasks; EXPENSES-01 (2026-10-25): two — ROUTINE EXPENSES is /expenses'
+  assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORK-01d (2026-10-25): three tables on /tasks; EXPENSES-01 (2026-10-25): two — ROUTINE EXPENSES is /expenses' · WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
   // HOME-01 (Alex, 2026-10-24): TIME_MOUNTS is the three — the ledger, then the morning and the evening journal tables; the card is the Runway panel's.
   assert.match(law, /const TIME_MOUNTS = \['<LedgerSection \/>'\];/); // SHEET-01 (2026-11-28): the page is the table — the ledger alone; the two journal tables after it until then
   assert.match(law, /timeMounts\.join\(' '\) !== 'LedgerSection'/, 'exactly the ledger on /time (SHEET-01; the three until then — HOME-01; TIME-02; JOURNAL-07)'); // SHEET-01 (2026-11-28): exactly the ledger

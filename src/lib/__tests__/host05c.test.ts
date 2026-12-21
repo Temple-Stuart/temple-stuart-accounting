@@ -178,7 +178,6 @@ const ADDED_CSS = [
 /** The files this step does not change at all, each whole. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/app/api/operations/hosted-events/guests/route.ts': '9a6edd3cc21f1e0e8fa9db7d95f1aff09b6fe8a30ffb9c98a47cc347405fa435',
-  'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
   // STOPPAGE-01 (2026-12-21): prisma/schema.prisma's whole hash ('b86b5ed3…', WORKLOG-01a's) goes — a whole-schema hash over lines HOST-05c never made (PINS-01).
   // STATEMENTS-01 (2026-12-20): 'scripts/assert-tool-registry.ts', whole — a file HOST-05c never changed; removed
 };
@@ -644,7 +643,7 @@ test('T5 THE BARS’ STYLE: on :259, the bar rule gains `min-width: 0; overflow-
 
 // ── T6 · NOTHING ELSE MOVED ──────────────────────────────────────────────────────────────────────────────────────
 
-test('T6 NOTHING ELSE MOVED: the guests’ route, the middleware, the schema and the law byte for byte main’s; every file under src but the tests folder, the two added and the three changed, byte for byte main’s — the three keep their lengths in lines; the tests folder main’s names and this file, main’s files byte for byte but the nine whose pins HOST-05c re-points; no migration', () => {
+test('T6 NOTHING ELSE MOVED: the guests’ route, the middleware, the schema and the law byte for byte main’s; every file under src but the tests folder, the two added and the three changed, byte for byte main’s — the three keep their lengths in lines; the tests folder main’s names and this file, main’s files byte for byte but the nine whose pins HOST-05c re-points; no migration (WORKLOG-01b, 2026-12-22: the middleware’s whole hash no longer pinned — a comment there re-said, FD-1d’s line, a file HOST-05c never changed — PINS-01)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
   // PINS-01 (2026-12-20): every other file under src by its count and one hash, with the two added and the three changed set apart from it on file — a snapshot of main; removed
   assert.deepEqual(CHANGED_FILES.filter((file) => file !== LEAF && file !== VIEW).map((file) => [file, linesOf(file).length]), [[GLOBALS, 2196]], 'every addition joins a line that stands'); // STOPPAGE-02 (2026-12-21): [VIEW, 322] removed — the view's length moved with lines HOST-05c never wrote, the stop's number, its state line and the budget card, gone (PINS-01) // CARDS-01 (2026-12-21): [LEAF, 79] removed — the leaf's length moved with lines HOST-05c never wrote, who can come in a sentence a mode (HOST-04's), gone (PINS-01)

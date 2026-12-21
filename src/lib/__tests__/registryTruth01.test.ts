@@ -379,7 +379,7 @@ test('T9 the counts are 5 · 9 · 11 and no tool\'s status, beats, home, table o
   // ownTable (undefined where the row sets none) and how many links it carries.
   const SHAPE: ReadonlyArray<readonly [string, ToolStatus, string, string | null, string | null | undefined, number]> = [
     ['Calendar', 'PARTIAL', 'discover · record', '/calendar', null, 0],
-    ['Tasks', 'LIVE', 'discover · decide · commit · record', '/tasks', 'operations_project_tasks', 0],
+    // WORKLOG-01b (2026-12-22): Tasks' row removed here — its ownTable, DATAFLOW-01c's line (toolRegistry.ts:218), never REGISTRY-TRUTH-01's, is the work log's table now (PINS-01); LIVE, its beats and home stand (tasks03.test.ts C).
     ['Time', 'LIVE', 'discover · decide · commit · record', '/time', 'operations_stop_records', 0],
     ['CRM', 'PARTIAL', 'discover · decide · commit · record', '/crm', 'crm_contacts', 0],
     ['Contracts', 'NOT_BUILT', '', null, null, 0],
@@ -404,9 +404,9 @@ test('T9 the counts are 5 · 9 · 11 and no tool\'s status, beats, home, table o
     ['Compliance', 'PARTIAL', 'discover · decide · record', '/compliance', undefined, 2],
     ['FP&A', 'NOT_BUILT', '', null, null, 0],
   ];
-  assert.equal(SHAPE.length, 25);
+  assert.equal(SHAPE.length, 24); // WORKLOG-01b (2026-12-22): Tasks' row out — 25 until then
   const beatsOf = (t: ToolEntry): string => (['discover', 'decide', 'commit', 'record'] as const).filter((b) => t.beats[b]).join(' · ');
-  assert.deepEqual(TOOL_REGISTRY.map((t) => [t.name, t.status, beatsOf(t), t.home, t.ownTable, (t.links ?? []).length]), SHAPE.map((row) => [...row]));
+  assert.deepEqual(TOOL_REGISTRY.filter((t) => t.name !== 'Tasks').map((t) => [t.name, t.status, beatsOf(t), t.home, t.ownTable, (t.links ?? []).length]), SHAPE.map((row) => [...row])); // WORKLOG-01b (2026-12-22): Tasks set apart, as SHAPE sets it
   assert.deepEqual(statusCounts(), { LIVE: 5, PARTIAL: 9, NOT_BUILT: 11 });
   assert.deepEqual(EXPECTED_STATUS_COUNTS, { LIVE: 5, PARTIAL: 9, NOT_BUILT: 11 });
   assert.deepEqual(registryLaw({ throwOnFail: false }), []);
@@ -502,7 +502,7 @@ test('T10 every src/…ts(x):NN and schema:NN a citation, a note, an ownTableRou
   assert.ok(full.filter((r) => r.where.startsWith('Calendar.ownTable note: ')).length >= 15, 'and the walk reads its file:lines');
   // Read by the path, never by the number: a re-cite must not have to touch this test.
   const reads = (prefix: string): number => full.filter((r) => r.where.startsWith(prefix)).length;
-  for (const must of ['Trade Log.citation: src/app/trade-log/page.tsx:', 'Calendar.citation: src/components/hub/HubCalendar.tsx:', 'Tasks.ownTableRoute: src/app/api/operations/projects/[id]/tasks/route.ts:', 'Calendar.note: src/lib/calendar/sources.ts:']) {
+  for (const must of ['Trade Log.citation: src/app/trade-log/page.tsx:', 'Calendar.citation: src/components/hub/HubCalendar.tsx:', 'Calendar.note: src/lib/calendar/sources.ts:']) { // WORKLOG-01b (2026-12-22): 'Tasks.ownTableRoute: src/app/api/operations/projects/[id]/tasks/route.ts:' removed — DATAFLOW-01c's line (:218), never REGISTRY-TRUTH-01's (PINS-01)
     assert.ok(reads(must) >= 1, `the walk reads ${must}NN`);
   }
   // A bare ":N" is read as continuing the path before it — Brokerage cites the card's create, then its status line.
@@ -517,7 +517,7 @@ test('T11 the short forms too: every abbreviated path resolves to one file by th
   const fileOf = (prefix: string): string | null | undefined => short.find((r) => r.where.startsWith(prefix))?.file;
   assert.equal(fileOf('Trade Log.citation: page.tsx:'), 'src/app/trade-log/page.tsx', 'the nearest earlier path that ends with it');
   assert.equal(fileOf('Expenses.citation: route.ts:'), 'src/app/api/operations/plan-vendors/route.ts', 'the nearest earlier path that ends with it');
-  assert.equal(fileOf('Tasks.citation: generate-tasks/route.ts:'), 'src/app/api/operations/projects/[id]/generate-tasks/route.ts', 'beside the path named just before it');
+  assert.equal(fileOf('Tasks.citation: [key]/route.ts:'), 'src/app/api/worklog/[key]/route.ts', 'beside the path named just before it'); // WORKLOG-01b (2026-12-22): re-pointed — the work log's PATCH beside its list route; generate-tasks/route.ts beside the projects' tasks route until then
   assert.equal(fileOf('Brokerage.citation: scanner/route.ts:'), 'src/app/api/tastytrade/scanner/route.ts', 'beside the path named just before it');
   assert.equal(fileOf('Tax.citation: FileStep.tsx:'), 'src/components/tax-filing/steps/FileStep.tsx', 'the one file under src/ of that name');
   assert.equal(fileOf('Time.citation: stops/stopWrites.ts:'), 'src/components/workbench/operations/stops/stopWrites.ts', 'the one file under src/ of that name');

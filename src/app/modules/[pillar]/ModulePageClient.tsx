@@ -22,7 +22,7 @@
  *   • travel: free, guest-usable — its search/booking routes are PUBLIC
  *     (middleware.ts:70-94) and its deck's own eyebrow says "no account
  *     required" (TravelShowcaseSections.tsx:324) → CTA = the live tools;
- *   • runway/routines/projects/content: free with a free account — their real
+ *   • runway/routines/content: free with a free account (projects too, until WORKLOG-01b, 2026-12-22, took its deck down) — their real
  *     builders are auth-gated but carry NO entitlement gate (isTabLocked
  *     wraps only the four, ML :259-262) and NO tier gate (modules are not
  *     tier features — tiers.ts TRUTH-LABELS :4-17) → CTA links '/', whose
@@ -59,7 +59,7 @@ function deckLoading(label: string) {
 const TravelShowcase = dynamic(() => import('@/components/home/TravelShowcaseSections'), { ssr: false, loading: deckLoading('Travel') });
 const RunwayShowcase = dynamic(() => import('@/components/home/RunwayShowcaseSections'), { ssr: false, loading: deckLoading('Runway') });
 const RoutinesShowcase = dynamic(() => import('@/components/home/RoutinesShowcaseSections'), { ssr: false, loading: deckLoading('Routines') });
-const ProjectsShowcase = dynamic(() => import('@/components/home/ProjectsShowcaseSections'), { ssr: false, loading: deckLoading('Projects') });
+// WORKLOG-01b (Alex, 2026-12-22): the Projects deck stood here — deleted with its pillar; /modules/projects answers not found (the [pillar] page's notFound()).
 const ContentShowcase = dynamic(() => import('@/components/home/ContentShowcaseSections'), { ssr: false, loading: deckLoading('Content') });
 const TradeShowcase = dynamic(() => import('@/components/home/TabShowcases').then((m) => m.TradeShowcase), { ssr: false, loading: deckLoading('Trade') });
 const BooksShowcase = dynamic(() => import('@/components/home/TabShowcases').then((m) => m.BooksShowcase), { ssr: false, loading: deckLoading('Books') });
@@ -73,7 +73,7 @@ const PLAIN_DECKS: Record<string, PlainDeck> = {
   travel: TravelShowcase,
   runway: RunwayShowcase,
   routines: RoutinesShowcase,
-  projects: ProjectsShowcase,
+  // WORKLOG-01b (2026-12-22): projects' deck stood here.
   content: ContentShowcase,
 };
 const WRAPPED_DECKS: Record<string, WrappedDeck> = {

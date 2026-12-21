@@ -846,8 +846,8 @@ export interface CellPlanLine {
   readonly cents: number;
   /** The vendor by the plan's one grain, or null when the plan holds none. */
   readonly vendor: string | null;
-  /** A routine → /tasks · a task → /tasks?project=<its project>. */
-  readonly href: string;
+  /** A routine → /tasks · a task → null: its words alone, no link (WORKLOG-01b, Alex, 2026-12-22 — Tasks is the work log, and no page shows a project's task). */
+  readonly href: string | null;
   /** SUPERSEDE-01b (Alex, 2026-11-08, ruling E): the travel block that supersedes this occurrence — the line is listed, struck, in no sum; null when none does. */
   readonly superseded: Supersession | null;
 }
@@ -938,14 +938,11 @@ export function budgetCellResponse(query: Extract<ParsedCellQuery, { ok: true }>
     vendors: rows.planVendors,
   });
   if (!matched.ok) throw new BudgetInputError(matched.code, matched.message);
-  const projectOf = new Map(rows.tasks.map((t) => [t.id, t.project_id]));
+  // WORKLOG-01b (Alex, 2026-12-22): a project task's plan line keeps its words and loses its link — Tasks is the work log, and no page
+  // shows a project's task. Its project is no longer looked up: the link was that lookup's one reader, and a task the route did not
+  // read is already refused by the match (planLines.ts, 'plan-line-unreadable'). A routine's line keeps its '/tasks' as it stood.
   const planLines = matched.lines.map((l): CellPlanLine => {
-    let href = '/tasks';
-    if (l.address.kind === 'project_task') {
-      const project = projectOf.get(l.address.id);
-      if (project === undefined) throw new BudgetInputError('plan-line-unreadable', `plan line of task ${l.address.id} names a task the route did not read`);
-      href = `/tasks?project=${encodeURIComponent(project)}`;
-    }
+    const href = l.address.kind === 'project_task' ? null : '/tasks';
     return { day: l.day, source: l.source, label: l.label, line: l.line, cents: l.cents, vendor: l.vendor === null ? null : l.vendor.name, href, superseded: l.superseded };
   });
   // SUPERSEDE-01b (ruling E): the struck lines — listed above, counted here (count and Σ cents from 0, as report.ts supersededOf), in no sum.

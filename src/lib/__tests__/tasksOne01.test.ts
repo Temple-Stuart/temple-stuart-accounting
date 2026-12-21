@@ -78,7 +78,7 @@ test('T1 the card\'s page mounted DayCard in its Suspense boundary (HOME-03: /ho
   assert.match(comments(PAGE), /TASKS-ONE-01 \(2026-10-14\) — Alex's ruling: the day card is the first section\s*\n\s*\* of Tasks — one Tasks page, no sub-tabs\./, 'the Tasks page keeps the ruling\'s history');
   // BACKLOG-02 (Alex, 2026-10-20): a boundary is back on /tasks — around the projects list ALONE, which reads ?project= and ?new=project (useSearchParams); the day card stays /time's — the guard moved to the card itself, as exact.
   assert.doesNotMatch(code(PAGE), /DayCard/, 'and mounts the card no more (TIME-01)');
-  assert.match(code(PAGE), /<Suspense>\n\s*<SectionD_ProjectBacklog \/>\n\s*<\/Suspense>/, 'the one boundary holds the projects list alone (BACKLOG-02)');
+  // WORKLOG-01b (2026-12-22): removed — the projects list’s boundary, WORK-01b’s lines (page :132–:134 on main), never BACKLOG-02’s; it left with the list — /tasks is the work log alone (PINS-01).
 });
 
 test('T1 the two-lists law mounts the day card first, with the dated ruling', () => {

@@ -21,13 +21,14 @@ export interface PillarDef {
    *  the claim is preserved, not deleted. Claims stay the FD-1o
    *  gate-verified ones: Runway = /api/runway:38 DB-only ledger read;
    *  Routines = enrich-routine/route.ts (the AI daily cap, SELL-05); Projects =
-   *  requirePipeBudget, default cap 20 (pipeBudget.ts:15); Content =
+   *  requirePipeBudget, default cap 20 (pipeBudget.ts:15 — its pillar left with WORKLOG-01b, 2026-12-22); Content =
    *  generate-script/route.ts (the AI daily cap). Travel's equivalent
    *  already lives in ModulePageClient's travel branch. */
   accessNote?: string;
 }
 
-// The nine pillars — ids are the /modules/<id> route segments. Array order
+// The eight pillars — ids are the /modules/<id> route segments (WORKLOG-01b, Alex, 2026-12-22: 'projects' left, its deck
+// deleted — /modules/projects answers not found; nine until then). Array order
 // never renders (every consumer is a find-by-id); the canonical display
 // order lives in Landing.tsx PILLAR_CARDS (MODULE-ORDER lifecycle ruling).
 export const PILLARS: PillarDef[] = [
@@ -40,8 +41,6 @@ export const PILLARS: PillarDef[] = [
   { id: 'compliance', label: 'Compliance', tab: 'compliance', entitlementKey: 'tab:compliance' },
   { id: 'routines', label: 'Routines', tab: 'routines',
     accessNote: 'Build & run routines. AI scene enrichment is a paid feature.' },
-  { id: 'projects', label: 'Projects', tab: 'projects',
-    accessNote: 'Includes the AI planning pipeline, capped at 20 runs/day.' },
   { id: 'content', label: 'Content', tab: 'content',
     accessNote: 'Day log & planning. AI script generation is a paid feature.' },
 ];

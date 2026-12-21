@@ -97,8 +97,8 @@ import ModulePointerCard from '@/components/home/ModulePointerCard';
 // keys, the two renderBody branches, the two flush sections and the logged-out pointer cards.
 // Tasks is one table at /tasks (SectionE_Work, then SectionD_ProjectBacklog), the rail's door.
 // Old links keep landing: /routines and /projects are redirect pages to /tasks, and the front
-// door still maps ?tab=routines / ?tab=projects to them. The public decks at /modules/routines
-// and /modules/projects are untouched (the Projects deck's CTA reads claimForTool('Tasks') — ruling 1).
+// door still maps ?tab=routines / ?tab=projects to them. The public deck at /modules/routines stands; /modules/projects
+// answers not found since WORKLOG-01b (2026-12-22) took its deck down (its CTA read claimForTool('Tasks') — ruling 1).
 // Content-mount — RETIRED by TIME-02 (Alex, 2026-10-19): the content pipeline (ContentPipeline and
 // src/components/workbench/operations/content/) is deleted; the cockpit's hidden Content tab went with
 // it. It was dead code: no tool carries cockpitKey 'content' (the rail opens cockpit sections only

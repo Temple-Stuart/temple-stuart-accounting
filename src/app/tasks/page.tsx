@@ -99,42 +99,36 @@
  * a client page Next prerenders needs a Suspense boundary, so the list sits in its own <Suspense>, the boundary
  * TASKS-ONE-01 gave the day card here before TIME-01 moved it; the page around it still prerenders. Two mounts still.
  *
+ * WORK-01d (Alex, 2026-10-25, ruling A): Tasks is three tables — THE WORK (the open projects' tasks), PROJECTS, ROUTINE
+ * EXPENSES (one row per routine line). Routines and tasks are never one table.
+ *
  * EXPENSES-01 (Alex, 2026-10-25, ruling B) — TASKS IS THE WORK AND PROJECTS. ROUTINE EXPENSES, the third table WORK-01d
  * put here, moved to its own tool's page, /expenses (src/app/expenses/page.tsx — Expenses is a live tab, ruling A). Two
  * mounts, in order — THE WORK, then PROJECTS in its boundary — and nothing else; the two-lists law holds this container
  * to exactly the two and /expenses to ROUTINE EXPENSES alone. WorkChangesProvider stays: THE WORK and PROJECTS still share
  * the one task-change signal (WORK-01b).
+ *
+ * WORKLOG-01b (Alex, 2026-12-22) — TASKS IS THE WORK LOG, FILLED BY HAND. The page draws the ToolOpener and, in the Tasks
+ * container, the work log alone (src/components/worklog/WorkLogTable.tsx): one table in the Time tab's style — each task
+ * its name (starting with its key), the idea given to Claude, the prompt it wrote, what Claude Code sent back, the
+ * commits and the status, typed or pasted in by hand. THE WORK (SectionE_Work), PROJECTS (SectionD_ProjectBacklog), the
+ * task-change signal (WorkChangesProvider), the entity provider (OperationsEntityProvider) and PROJECTS' Suspense left the
+ * page; their files, routes and tables stay, and nothing was deleted. The two-lists law holds the container to the one
+ * WorkLogTable, and the two sections may not come back unnoticed.
  */
-import { Suspense } from 'react';
 import AppLayout from '@/components/ui/AppLayout';
 import ToolOpener from '@/components/shell/ToolOpener';
 import { navToolByName } from '@/lib/nav';
 import { TOOL_GATE } from '@/lib/offer';
-import { OperationsEntityProvider } from '@/components/workbench/operations/EntitySelector';
-// WORK-01b (Alex, 2026-10-24, ruling 3): the page's one task-change signal — THE WORK bumps it on a task change and PROJECTS'
-// counts re-read on it (and the reverse), so neither section shows a stale number. It wraps the entity provider; the Tasks
-// container's mounts are unchanged (the two-lists law reads inside it).
-import { WorkChangesProvider } from '@/components/workbench/operations/WorkChanges';
-import SectionE_Work from '@/components/workbench/operations/SectionE_Work';
-import SectionD_ProjectBacklog from '@/components/workbench/operations/SectionD_ProjectBacklog';
-// WORK-01d (Alex, 2026-10-25, ruling A): Tasks is three tables — THE WORK (the open projects' tasks), PROJECTS, ROUTINE
-// EXPENSES (one row per routine line). Routines and tasks are never one table.
-// EXPENSES-01 (Alex, 2026-10-25, ruling B): ROUTINE EXPENSES left for /expenses — Tasks is THE WORK and PROJECTS, two tables.
+import WorkLogTable from '@/components/worklog/WorkLogTable';
 
 export default function TasksPage() {
   return (
     <AppLayout page>
       <ToolOpener tools={[navToolByName('Tasks', TOOL_GATE)]} />
-      <WorkChangesProvider>
-        <OperationsEntityProvider>
-          <div className="space-y-3" data-tool-page="Tasks">
-            <SectionE_Work />
-            <Suspense>
-              <SectionD_ProjectBacklog />
-            </Suspense>
-          </div>
-        </OperationsEntityProvider>
-      </WorkChangesProvider>
+      <div className="space-y-3" data-tool-page="Tasks">
+        <WorkLogTable />
+      </div>
     </AppLayout>
   );
 }

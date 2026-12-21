@@ -341,7 +341,7 @@ test('T4 the drill\'s lines: which Budget it lists, each plan line\'s door and v
   if (!later.ok) return;
   const future = budgetCellResponse(later, { book: B, chart: CHART.filter((c) => c.entity_id === 'ent-b'), routines: [], tasks: [LICENSE, LIC_JULY], ledger: [], planVendors: [] , supersession: NO_SUPERSESSION });
   assert.deepEqual([future.range.state, future.budget.shown, future.budget.sum, future.actual.through, future.actual.lines], ['future', 'full', 12050, null, []]);
-  assert.deepEqual(future.budget.lines.map((l) => [l.label, l.source, l.vendor, l.href]), [['Buy license', 'task', null, '/tasks?project=proj-license']], 'a task links to its project');
+  assert.deepEqual(future.budget.lines.map((l) => [l.label, l.source, l.vendor, l.href]), [['Buy license', 'task', null, null]], 'a task’s line is its words alone — no link'); // WORKLOG-01b (2026-12-22): re-pointed — Tasks is the work log and no page shows a project's task; '/tasks?project=proj-license' until then
   // The saved "B-6300" row is account 6300 — read by the report's one code reader.
   assert.equal(future.account.code, '6300');
 });
