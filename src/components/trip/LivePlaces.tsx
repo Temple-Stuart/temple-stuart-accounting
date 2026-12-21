@@ -12,10 +12,16 @@
  *   · THE ROW — Join me's, in the markup, shown while its bubble is open (carrying hidden otherwise): its cards in a native sideways scroller —
  *     scroll-snap, a previous and a next button (the journal's own arrows, ts-post-step, each with its own class, which a screen with no hover
  *     hides), and the left and right arrow keys.
- *   · A JOIN ME CARD — its TYPE's ink band (plain where its TYPE has no ink), then what the Join me section drew for an entry — its TYPE, its
- *     name (a link to its day), when, its mode, its lines — and its join button (LiveJoinButton.tsx), handed its four facts and nothing else.
- *     A card of an event that already happened says so where its mode stands, and draws no button row: its facts are none — nothing is left
- *     to join. Its hooks are the section's were: data-live-joins on the list, data-live-join on a card, data-live-join-line on a line.
+ *   · A JOIN ME CARD — CARDS-01 (Alex, 2026-12-21): a column, from its top: its TYPE's ink band (plain where its TYPE has no ink); its TYPE;
+ *     its name, which opens the journal on its day — and ahead of it, when its row holds a vendor, its map pin (lucide-react's MapPin): a
+ *     Google Maps search for that vendor, a plain link out opening a tab of its own, rel noopener noreferrer, named for a screen reader (the
+ *     leaf's `map`); when — each on its own line; its lines, what the Join me section drew for an entry; then its FOOT, pinned to its bottom
+ *     whatever the card above it holds: its join button (LiveJoinButton.tsx), handed its four facts and nothing else — the line said, the row,
+ *     the route's message — or, for an event gone by (its facts none: nothing is left to join), the row with its state's words in its one
+ *     cell and no button; then, when its row holds an Instagram tag, the bubble: Instagram's mark (public/logos/instagram.svg, through a mask)
+ *     and the tag's @ (instagramTagWords), linking the tag's page (instagramTagHref) in a tab of its own, rel noopener noreferrer. UNTIL THEN
+ *     one head — its TYPE, its name, when and its mode — then its lines and its button row; one gone by said so where its mode stood, with no
+ *     button row. Its hooks are the section's were: data-live-joins on the list, data-live-join on a card, data-live-join-line on a line.
  *
  * BLOG-04 (2026-12-21) — WHAT IT DREW UNTIL THEN: the places on the stop's plan too (BLOG-02, 2026-12-20: been or still ahead — the places I'd
  * been until then), one kind of spending at a time, and Join me's cards.
@@ -33,6 +39,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'; // BLOG-02 (2026-12-20): and useEffect — the JOIN mark's press, answered
 import type { LivePlacesBubble, LivePlacesJoin } from '@/lib/livePlaces'; // BLOG-04 (2026-12-21): and LivePlacesType, a TYPE's row, until then
 import LiveJoinButton from './LiveJoinButton';
+import { MapPin } from 'lucide-react'; // CARDS-01 (2026-12-21): a Join me card's map pin — the app's own pin (src/components/trips/PublicActivitySearch.tsx, PublicTransferSearch.tsx)
+import { instagramTagHref, instagramTagWords } from '@/lib/operations/planVendor'; // CARDS-01 (2026-12-21): a tag's @ and its page — the one rule for each
 
 /** A Join me card with its ink — the port's class, or null: its TYPE holds no ink, and its band is plain. BLOG-04 (2026-12-21): and a TYPE's row with its ink (LivePlacesTypeInked) until then. */
 export type LivePlacesJoinInked = LivePlacesJoin & { ink: string | null };
@@ -112,9 +120,16 @@ export default function LivePlaces({ bubbles, joinKey, opens, joins, journal, ea
           {joins.map((join, at) => (
             <li key={at} className="ts-live-events__card" data-live-join={join.item.date}>
               <span className={bandClass(join.ink)} aria-hidden="true" />
-              <p className="ts-live-words__head"><span className="ts-post-chip__kind">{join.item.kind}</span><a href={journal} className="ts-live-words__name" data-live-pick={join.item.date}>{join.item.name}</a><span className="ts-live-words__when">{join.item.when}</span><span className="ts-live-words__state">{join.item.mode}</span></p>
+              <p className="ts-post-chip__kind">{join.item.kind}</p>
+              <p className="ts-live-events__title">{join.map !== null && <a href={join.map.href} className="ts-live-events__pin" target="_blank" rel="noopener noreferrer" aria-label={join.map.label}><MapPin size={16} aria-hidden="true" /></a>}<a href={journal} className="ts-live-words__name" data-live-pick={join.item.date}>{join.item.name}</a></p>
+              <p className="ts-live-words__when">{join.item.when}</p>
+              {/* CARDS-01 (2026-12-21): its TYPE, its name and when, each its own line — one head until then, `<p className="ts-live-words__head">` holding the four: the TYPE, the name, when and the mode (ts-live-words__state) */}
               {join.item.lines.map((line) => <div key={line.key} data-live-join-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}
-              {join.facts !== null && <LiveJoinButton {...join.facts} />}{/* BLOG-04 (2026-12-21): no button row on a card of an event that already happened — its facts none, nothing is left to join; every card's button until then */}
+              <div className="ts-live-events__foot">
+                {join.facts !== null ? <LiveJoinButton {...join.facts} /> : <div className="ts-live-events__buttons"><p className="ts-live-events__gone">{join.item.mode}</p></div>}
+                {join.tag !== null && <a href={instagramTagHref(join.tag)} className="ts-live-events__instagram" target="_blank" rel="noopener noreferrer"><span className="ts-live-events__instagram-mark" aria-hidden="true" /><span className="ts-live-events__instagram-tag">{instagramTagWords(join.tag)}</span></a>}
+              </div>
+              {/* CARDS-01 (2026-12-21): the foot — the join button, or the row with the state's words; then the bubble — `{join.facts !== null && <LiveJoinButton {...join.facts} />}` alone until then (BLOG-04, 2026-12-21: no button row on a card of an event that already happened; every card's button until then) */}
             </li>
           ))}
         </Row>

@@ -121,7 +121,7 @@ const plain = (s: string): string => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>
 function readPage(html: string): El {
   const page: El = { tag: '#page', attrs: {}, kids: [] };
   const open: El[] = [page];
-  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)>|([^<]+)/gy;
+  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)\/?>|([^<]+)/gy; // CARDS-01 (2026-12-21): `\/?` — an <img/>, a Join me button's crest, closes itself; no tag did until then
   let at = 0;
   for (let m = token.exec(html); m !== null; m = token.exec(html)) {
     at = token.lastIndex;
@@ -130,7 +130,7 @@ function readPage(html: string): El {
     if (m[2] !== undefined) {
       const el: El = { tag: m[2], attrs: Object.fromEntries([...m[3].matchAll(/\s([A-Za-z-]+)="([^"]*)"/g)].map((a) => [a[1], plain(a[2])])), kids: [] };
       top.kids.push(el);
-      open.push(el);
+      if (m[0].endsWith('/>')) { assert.equal(m[2], 'img', `<${m[2]}/> closes itself: an <img> alone`); continue; } open.push(el); // CARDS-01 (2026-12-21): an <img/> closes itself, and no other tag; every tag was pushed here until then
       continue;
     }
     top.kids.push(plain(m[4]));

@@ -12,19 +12,28 @@
  *     a 200 → whether they host the event, and their own status. Until it answers, the mode's own button, disabled.
  *   · A CLICK POSTs { event, move } and nothing else — no note: a 200 → their new status; a redirect or a 401 → signed out; a 400,
  *     a 409 or a 429 → the route's own message, beside the button; anything else → failed, its line on the console.
- * The markup, in this order, inside one ts-live-summary__buttons: the sign-in link, the line said, the button, the route's message.
- * No data- attribute, no style attribute, and no class but four the page already rules and wears: ts-live-summary__buttons,
- * ts-live-summary__button and ts-live-summary__button--primary (the owner's panel's, globals.css) and ts-live-words__text (an
- * entry's lines').
+ * CARDS-01 (Alex, 2026-12-21): THE MARKUP, drawn by LiveJoinDrawn (below: pure — what the act says, handed in), side by side at a Join me
+ * card's foot, which lays them out (src/components/trip/LivePlaces.tsx), in this order: the line said; the row, one ts-live-events__buttons
+ * holding the sign-in link or the button — drawn only when it holds one — each with the site's gold crest before its words (src/lib/
+ * brandLockup.ts BAR_MARK_SRC, alt "": it adds no words); the route's message. No data- attribute, no style attribute, and no class but five:
+ * three the page already rules and wears — ts-live-summary__button and ts-live-summary__button--primary (the owner's panel's, globals.css)
+ * and ts-live-words__text (an entry's lines') — and two of the card's (globals.css): the row's, ts-live-events__buttons, and the crest's,
+ * ts-live-events__crest. UNTIL THEN: LiveJoinButton drew it, inside one ts-live-summary__buttons (the owner's panel's row) — the sign-in
+ * link, the line said, the button, the route's message — with no crest, and no class but four: that row's and the three.
  */
 
 import { useEffect, useState } from 'react';
 import { JOIN_WORDS, joinActOf, joinFailedWords, joinPendingOf, type JoinAct, type JoinAnswer, type JoinFacts } from '@/lib/liveJoinAct';
+import { BAR_MARK_SRC } from '@/lib/brandLockup'; // CARDS-01 (2026-12-21): the site's gold crest — the top bar's and the footer's mark
 
 /** The guests' route. */
 const GUESTS = '/api/operations/hosted-events/guests';
 /** Every request: no redirect followed — the middleware's redirect stays a redirect — and the page's own cookies. */
 const SAME = { redirect: 'manual', credentials: 'same-origin' } as const;
+/** CARDS-01 (Alex, 2026-12-21): the site's gold crest, left of the sign-in link's words and the button's — a plain <img>, as the top bar and the footer draw it (src/components/landing/LandingHeader.tsx, LandingFooter.tsx); alt "": it adds no words. */
+function Crest() {
+  return <img className="ts-live-events__crest" src={BAR_MARK_SRC} alt="" />; // eslint-disable-line @next/next/no-img-element
+}
 
 type Move = NonNullable<JoinAct['button']>['move'];
 type Status = Extract<JoinAnswer, { kind: 'mine' }>['status'];
@@ -76,6 +85,27 @@ export async function joinMoveOf(eventId: string, move: Move): Promise<{ answer:
   return { answer: { kind: 'failed' } };
 }
 
+/** CARDS-01 (Alex, 2026-12-21): what the button draws for an act — pure: the act, whether its button is disabled, the route's message
+ *  and the press, each handed in by LiveJoinButton; nothing asked, nothing kept. The line said; the row — the sign-in link or the button,
+ *  each the crest and then its words — only when it holds one; the route's message. Drawn inside one ts-live-summary__buttons (the owner's
+ *  panel's row), in the order the sign-in link, the line said, the button, the message, by LiveJoinButton itself until then. */
+export function LiveJoinDrawn({ act, disabled, message, onPress }: { act: JoinAct; disabled: boolean; message: string | null; onPress: (move: Move) => void }) {
+  const button = act.button;
+  return (
+    <>
+      {act.said !== null && <span className="ts-live-words__text">{act.said}</span>}
+      {(act.signIn || button !== null) && (
+        <div className="ts-live-events__buttons">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          {act.signIn && <a className="ts-live-summary__button ts-live-summary__button--primary" href="/"><Crest />{JOIN_WORDS.signIn}</a>}
+          {button !== null && <button type="button" className={button.move === 'leave' ? 'ts-live-summary__button' : 'ts-live-summary__button ts-live-summary__button--primary'} disabled={disabled} onClick={() => onPress(button.move)}><Crest />{button.label}</button>}
+        </div>
+      )}
+      {message !== null && <span className="ts-live-words__text" role="status">{message}</span>}
+    </>
+  );
+}
+
 export default function LiveJoinButton(facts: JoinFacts) {
   const { eventId } = facts;
   const [answer, setAnswer] = useState<JoinAnswer | null>(null);
@@ -93,7 +123,6 @@ export default function LiveJoinButton(facts: JoinFacts) {
   }, [eventId]);
 
   const act = answer === null ? joinPendingOf(facts) : joinActOf(facts, answer);
-  const button = act.button;
   const press = (move: Move): void => {
     setBusy(true);
     setMessage(null);
@@ -104,13 +133,5 @@ export default function LiveJoinButton(facts: JoinFacts) {
     });
   };
 
-  return (
-    <div className="ts-live-summary__buttons">
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      {act.signIn && <a className="ts-live-summary__button ts-live-summary__button--primary" href="/">{JOIN_WORDS.signIn}</a>}
-      {act.said !== null && <span className="ts-live-words__text">{act.said}</span>}
-      {button !== null && <button type="button" className={button.move === 'leave' ? 'ts-live-summary__button' : 'ts-live-summary__button ts-live-summary__button--primary'} disabled={answer === null || busy} onClick={() => press(button.move)}>{button.label}</button>}
-      {message !== null && <span className="ts-live-words__text" role="status">{message}</span>}
-    </div>
-  );
+  return <LiveJoinDrawn act={act} disabled={answer === null || busy} message={message} onPress={press} />; // CARDS-01 (2026-12-21): the markup LiveJoinDrawn's — this piece's own, inside one ts-live-summary__buttons, until then
 }

@@ -9,13 +9,13 @@
  *
  *   liveJoinItemOf(day, item)   { date, kind, name, when, mode, lines } — an item whose row hands no event is refused by name
  *     when    the day's label, then JOIN and the item's clock; the label alone when the item has no clock
- *     mode    the mode as it is said — BLOG-04 (Alex, 2026-12-21): for an event that already happened (the reader's `past`), its state's own words in its place, STATE_WORDS.past
- *     lines   in this order, each a key, a label and a text, each only when it has something to say:
- *               invite   "The invite"     the invite exactly as held, nothing trimmed; none when it holds no character that is not white space
- *               mode     "Who can come"   a sentence a mode
- *               spots    "Spots"          the number; none with no spots — HOST-05c (2026-12-20): then going, "Going", on every entry: liveJoinGoingWords, those going and the spots left, or Full; never those who applied — BLOG-04 (2026-12-21): for an event that already happened, those going alone, the count: no spots left, no Full
- *               rsvpBy   "Answer by"      closed: the state's own words; else its date's label, JOIN and its clock in words; none with no time to answer by — BLOG-04 (2026-12-21): and none for an event that already happened
- *               cost     "Cost"           "About $18.00 each", the row's budgetCents in the money formatter's words; none when it is null or not above 0
+ *     mode    the mode as it is said — BLOG-04 (Alex, 2026-12-21): for an event that already happened (the reader's `past`), its state's own words in its place, STATE_WORDS.past — CARDS-01 (2026-12-21): a card draws it at its foot, for such an event alone (src/components/trip/LivePlaces.tsx)
+ *     lines   in this order, each a key, a label and a text, each only when it has something to say — CARDS-01 (Alex, 2026-12-21): these four, in this order, under these labels:
+ *               invite   "Invitation text"   the invite exactly as held, nothing trimmed; none when it holds no character that is not white space
+ *               rsvpBy   "RSVP by"           closed: the state's own words; else its date's label, JOIN and its clock in words; none with no time to answer by — BLOG-04 (2026-12-21): and none for an event that already happened
+ *               going    "Spots / Going"     on every entry (HOST-05c, 2026-12-20): liveJoinGoingWords, those going and the spots left, or Full; never those who applied — BLOG-04 (2026-12-21): for an event that already happened, those going alone, the count: no spots left, no Full
+ *               cost     "Expected Cost"     "About $18.00 each", the row's budgetCents in the money formatter's words; none when it is null or not above 0
+ *             CARDS-01 (2026-12-21) — UNTIL THEN six: invite, mode, spots, going, rsvpBy and cost, under "The invite", "Who can come", "Spots", "Going", "Answer by" and "Cost" — the mode's line a sentence a mode, on every entry, and the spots' line the number, none with no spots
  *
  * An entry says of an event what the reader handed and no more — nothing of a guest, no id, no address, no instant; one count, those going, never those who applied (HOST-05c, 2026-12-20: "no count" until then).
  */
@@ -25,7 +25,7 @@ import { liveClockWords, liveWordItemOf } from './liveStopWords';
 import { dayLabel } from './tripPostWords';
 import { JOIN } from './tripPostPageWords';
 import { functionalMoneyWords } from './books/functionalCurrency';
-import { HOST_WORDS, STATE_WORDS, type HostMode } from './operations/hostedEvents';
+import { HOST_WORDS, STATE_WORDS } from './operations/hostedEvents'; // CARDS-01 (2026-12-21): and type HostMode — the mode's words' key — until then
 
 export class LiveJoinWordsError extends Error {
   constructor(message: string) {
@@ -35,24 +35,18 @@ export class LiveJoinWordsError extends Error {
 }
 
 /** The lines an entry may draw under its head, in the order it draws them. */
-export const LIVE_JOIN_LINE_KEYS = ['invite', 'mode', 'spots', 'going', 'rsvpBy', 'cost'] as const; // HOST-05c (2026-12-20): 'going', after 'spots' — the five without it until then
+export const LIVE_JOIN_LINE_KEYS = ['invite', 'rsvpBy', 'going', 'cost'] as const; // CARDS-01 (Alex, 2026-12-21): the four, in this order — ['invite', 'mode', 'spots', 'going', 'rsvpBy', 'cost'] until then // HOST-05c (2026-12-20): 'going', after 'spots' — the five without it until then
 export type LiveJoinLineKey = (typeof LIVE_JOIN_LINE_KEYS)[number];
 
 /** Each line's label — typed here, once. */
-export const LIVE_JOIN_LABELS: Readonly<Record<LiveJoinLineKey, string>> = { invite: 'The invite', mode: 'Who can come', spots: 'Spots', going: 'Going', rsvpBy: 'Answer by', cost: 'Cost' }; // HOST-05c (2026-12-20): going: 'Going'
+export const LIVE_JOIN_LABELS: Readonly<Record<LiveJoinLineKey, string>> = { invite: 'Invitation text', rsvpBy: 'RSVP by', going: 'Spots / Going', cost: 'Expected Cost' }; // CARDS-01 (Alex, 2026-12-21): the four labels — { invite: 'The invite', mode: 'Who can come', spots: 'Spots', going: 'Going', rsvpBy: 'Answer by', cost: 'Cost' } until then // HOST-05c (2026-12-20): going: 'Going'
 
-/** Who can come, a sentence a mode — typed here, once. */
-export const LIVE_JOIN_MODE_WORDS: Readonly<Record<HostMode, string>> = {
-  idea: 'Just an idea so far. Would you come?',
-  open: 'Anyone can come',
-  rsvp: 'Anyone, but I need a count',
-  apply: 'Ask to come. I answer each one.',
-};
+// CARDS-01 (2026-12-21): LIVE_JOIN_MODE_WORDS — who can come, a sentence a mode, the mode's line's text — went with that line: nothing else read it
 
 /** What it costs each, the row's budgetCents in the one money formatter's words: 1800 → "About $18.00 each". */
 export const liveJoinCostWords = (cents: number): string => `About ${functionalMoneyWords(cents)} each`;
 /** HOST-05c (2026-12-20): THE GOING LINE — those going (in and accepted) and the spots left, or Full, each as the reader counted it (src/lib/liveStops.ts LiveStopHost: going, spotsLeft, full — nothing worked out here): full → "Full · {going} of {spots}"; no one going → "No one yet", then " · {left} left" when there are spots; else "{going}", or "{going} of {spots} · {left} left" when there are spots — " · " the page's JOIN. Never those who applied. Set on the blank line that stood here. */ export function liveJoinGoingWords(host: Pick<NonNullable<LiveDayItem['row']['host']>, 'spots' | 'going' | 'spotsLeft' | 'full'>): string { if (host.full) return `${STATE_WORDS.full}${JOIN}${host.going} of ${host.spots}`; const going = host.going === 0 ? 'No one yet' : host.spotsLeft === null ? String(host.going) : `${host.going} of ${host.spots}`; return host.spotsLeft === null ? going : `${going}${JOIN}${host.spotsLeft} left`; }
-/** A line under an entry's head: which of the six it is, its label and its text (HOST-05c, 2026-12-20: of the five until then). */
+/** A line under an entry's head: which of the four it is, its label and its text (CARDS-01, 2026-12-21: of the six until then; HOST-05c, 2026-12-20: of the five until then). */
 export interface LiveJoinLine { key: LiveJoinLineKey; label: string; text: string }
 
 /** An entry of the section: its day's date, its TYPE, its name, when it is, its mode as it is said, and its lines. */
@@ -70,10 +64,9 @@ export function liveJoinItemOf(day: Pick<LiveStopDay, 'date'>, item: LiveDayItem
   const line = (key: LiveJoinLineKey, text: string): LiveJoinLine => ({ key, label: LIVE_JOIN_LABELS[key], text });
   const lines: LiveJoinLine[] = [];
   if (host.invite !== null && /\S/.test(host.invite)) lines.push(line('invite', host.invite));
-  lines.push(line('mode', LIVE_JOIN_MODE_WORDS[host.mode]));
-  if (host.spots !== null) lines.push(line('spots', String(host.spots))); lines.push(line('going', host.past ? String(host.going) : liveJoinGoingWords(host))); // HOST-05c (2026-12-20): every entry's going line, after its spots — on this line, so no line below moves · BLOG-04 (2026-12-21): an event that already happened says those going alone, the count — liveJoinGoingWords(host) on every entry until then
-  if (!host.past && host.closed) lines.push(line('rsvpBy', STATE_WORDS.closed)); // BLOG-04 (2026-12-21): no rsvpBy line on an event gone by (host.past) — `!host.past && ` new here and on the next line
+  if (!host.past && host.closed) lines.push(line('rsvpBy', STATE_WORDS.closed)); // BLOG-04 (2026-12-21): no rsvpBy line on an event gone by (host.past) — `!host.past && ` new here and on the next line · CARDS-01 (2026-12-21): second, after the invite — after the mode's line, the spots' and the going line until then
   else if (!host.past && host.rsvpBy !== null) lines.push(line('rsvpBy', `${dayLabel(host.rsvpBy.date)}${JOIN}${liveClockWords(host.rsvpBy.time)}`));
+  lines.push(line('going', host.past ? String(host.going) : liveJoinGoingWords(host))); // CARDS-01 (2026-12-21): third, after the rsvpBy line, the spots said in it — the mode's line (`line('mode', LIVE_JOIN_MODE_WORDS[host.mode])`) and the spots' own (`if (host.spots !== null) line('spots', String(host.spots))`) before it until then, and it before the rsvpBy line // HOST-05c (2026-12-20): every entry's going line · BLOG-04 (2026-12-21): an event that already happened says those going alone, the count — liveJoinGoingWords(host) on every entry until then
   if (item.row.budgetCents !== null && item.row.budgetCents > 0) lines.push(line('cost', liveJoinCostWords(item.row.budgetCents)));
   return { date: day.date, kind: said.kind, name: said.name, when: said.when === null ? label : `${label}${JOIN}${said.when}`, mode: host.past ? STATE_WORDS.past : HOST_WORDS[host.mode], lines }; // BLOG-04 (2026-12-21): an event that already happened says its state where its mode stands — HOST_WORDS[host.mode] on every entry until then
 }

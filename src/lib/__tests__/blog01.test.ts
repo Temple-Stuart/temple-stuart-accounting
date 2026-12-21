@@ -134,7 +134,7 @@ const plain = (s: string): string => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>
 function readPage(html: string): El {
   const page: El = { tag: '#page', attrs: {}, kids: [] };
   const open: El[] = [page];
-  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)>|([^<]+)/gy;
+  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)\/?>|([^<]+)/gy; // CARDS-01 (2026-12-21): `\/?` — an <img/>, a Join me button's crest, closes itself; no tag did until then
   let at = 0;
   for (let m = token.exec(html); m !== null; m = token.exec(html)) {
     at = token.lastIndex;
@@ -143,7 +143,7 @@ function readPage(html: string): El {
     if (m[2] !== undefined) {
       const el: El = { tag: m[2], attrs: Object.fromEntries([...m[3].matchAll(/\s([A-Za-z-]+)="([^"]*)"/g)].map((a) => [a[1], plain(a[2])])), kids: [] };
       top.kids.push(el);
-      open.push(el);
+      if (m[0].endsWith('/>')) { assert.equal(m[2], 'img', `<${m[2]}/> closes itself: an <img> alone`); continue; } open.push(el); // CARDS-01 (2026-12-21): an <img/> closes itself, and no other tag; every tag was pushed here until then
       continue;
     }
     top.kids.push(plain(m[4]));
@@ -303,13 +303,13 @@ test('P4 THE PAGE: one events section (id live-picks, its tab Events) and no joi
   assert.equal(cards.length, 3);
   cards.forEach((card, at) => {
     const join = events.joins[at];
-    const [band, head, ...rest] = elements(card);
-    const button = rest[rest.length - 1];
+    const [band, kind, title, when, ...rest] = elements(card); // CARDS-01 (2026-12-21): its TYPE, its name and when, each its own line — `[band, head, ...rest]`, one head, until then
+    const foot = rest[rest.length - 1]; // CARDS-01 (2026-12-21): its foot, last — the button's row, `button`, until then
     assert.deepEqual([card.tag, card.attrs.class, card.attrs['data-live-join']], ['li', 'ts-live-events__card', join.item.date], `${join.kind}: a card of the list`);
     assert.deepEqual([band.tag, classesOf(band)[0], band.attrs['aria-hidden'], band.kids], ['span', 'ts-live-events__band', 'true', []], `${join.kind}: its band first, its TYPE's ink`);
-    assert.deepEqual(elements(head).map((e) => [e.tag, e.attrs.class, e.attrs.href, e.attrs['data-live-pick'], textOf(e)]), [['span', 'ts-post-chip__kind', undefined, undefined, join.item.kind], ['a', 'ts-live-words__name', '#live-journal', join.item.date, join.item.name], ['span', 'ts-live-words__when', undefined, undefined, join.item.when], ['span', 'ts-live-words__state', undefined, undefined, join.item.mode]], `${join.kind}: its TYPE, its name opening its day, when, its mode`);
+    assert.deepEqual([kind, elements(title)[elements(title).length - 1], when].map((e) => [e.tag, e.attrs.class, e.attrs.href, e.attrs['data-live-pick'], textOf(e)]), [['p', 'ts-post-chip__kind', undefined, undefined, join.item.kind], ['a', 'ts-live-words__name', '#live-journal', join.item.date, join.item.name], ['p', 'ts-live-words__when', undefined, undefined, join.item.when]], `${join.kind}: its TYPE, its name opening its day, when — and its mode in none of them`); // CARDS-01 (2026-12-21): each its own line, the name last in its title line (a pin may stand before it) — one head of four, the TYPE, the name, when and its mode (ts-live-words__state), until then
     assert.deepEqual(rest.slice(0, -1).map((line) => [line.attrs['data-live-join-line'], ...elements(line).map(textOf)]), join.item.lines.map((line) => [line.key, line.label, line.text]), `${join.kind}: its lines`);
-    assert.deepEqual(button, elements(readPage(renderToStaticMarkup(React.createElement(LiveJoinButton, join.facts))))[0], `${join.kind}: its own join button, last`);
+    assert.deepEqual([foot.tag, foot.attrs.class, elements(foot)], ['div', 'ts-live-events__foot', elements(readPage(renderToStaticMarkup(React.createElement(LiveJoinButton, join.facts))))], `${join.kind}: its own join button, in its foot, last — its row no tag, so no bubble`); // CARDS-01 (2026-12-21): in its foot — the button's own row, last, until then
   });
   assert.equal(new Set(cards.map((card) => textOf(elements(card)[elements(card).length - 1]))).size, 3, 'three modes: each button says its own words');
   // the day bars' JOIN mark: Join me, opening the events
