@@ -28,11 +28,14 @@ import { spanInput } from '@/lib/operations/ledger';
  *   every live line on the book's OWN chart rows dated from through `through`, whatever book its entry is in, the closing
  *   entry out), then incomeStatementOf (its revenue and expense lines, signed; nothing made absolute, nothing rounded) and
  *   balanceSheetOf's equity lines over the same rows (credits − debits, signed), each with its normal balance: the
- *   balance_type of the book's chart row of that code, as stored — the leaf reads D and C and refuses anything else by name.
+ *   balance_type of the book's chart row of that code, as stored — the leaf read D and C and refused anything else by name
+ *   for One truth's ties until TRUTHOFF-01 (2026-12-21); since, the reader checks these equity lines whole
+ *   (src/components/home/statementReads.ts) and no statement works them.
  * THE CASH ROWS: the chart rows a depository bank account (accounts.type 'depository') is tied to, by the one tie
  *   (src/lib/books/bankTie.ts tieOf — the balance sheets' own), over the Banking tab's own list (the caller's links not
  *   retired, each with its accounts, as /api/balance-sheet reads it). A tie the books refuse is no cash row, and neither is
- *   a tie to a row that is not an asset — the balance sheets' One truth names both.
+ *   a tie to a row that is not an asset — the balance sheets' One truth named both until TRUTHOFF-01 (2026-12-21); nothing
+ *   on /home names them since.
  * THE CASH FLOWS: one per Business book (its cash rows) and one for every Personal book (theirs, together); none for a
  *   Trading book. Each: its cash rows (book, code, name), and for each month that holds a line ('YYYY-MM'), the cash rows'
  *   own debits and credits and every other line of the entries that touched them, summed by chart row (book, code, name,
@@ -136,7 +139,7 @@ export async function GET(request: NextRequest) {
     for (const account of items.flatMap((item) => item.accounts)) {
       if (account.type !== 'depository') continue;
       const tie = await tieOf(prisma, user.id, account, books);
-      // A tie the books refuse, or one to a row that is not an asset, is no cash row — One truth names it.
+      // A tie the books refuse, or one to a row that is not an asset, is no cash row — One truth named it until TRUTHOFF-01 (2026-12-21); nothing on /home names it since.
       if ('refused' in tie || tie.type.trim().toLowerCase() !== 'asset') continue;
       const row = rowOf(tie.book_id, tie.code);
       if (!cashRows.some((cash) => cash.id === row.id)) cashRows.push({ id: row.id, book_id: tie.book_id, code: tie.code, name: tie.name });

@@ -11,8 +11,13 @@
  * checks the answer whole; the pure leaf src/lib/home/homeStatements.ts works the P&Ls, the cash flows and the four ties;
  * src/components/home/HomeStatements.tsx holds the page's three reads and draws it, mounted by
  * src/components/answers/AnswersClient.tsx under the Dates bar.
+ * TRUTHOFF-01 (2026-12-21): re-pointed in place — One truth is off /home: its four ties (fourTiesOf), WORTH-01's lines
+ * (oneTruthOf), its title (CHECKS_TITLE) and its days (checkDaysOf) are gone, and the balance sheets are read over the
+ * cards' days alone; the tests of One truth left with it, each a dated line where it stood, and each test of the
+ * statements that read it is re-pointed, with its dated note.
  *
- *   S1 THE ROUTE · S2 THE LLC'S P&L · S3 YOUR P&L · S4 DRAWS · S5 CASH FLOW · S6 ONE TRUTH · S7 THE PAGE
+ *   S1 THE ROUTE · S2 THE LLC'S P&L · S3 YOUR P&L · S4 DRAWS · S5 CASH FLOW · S6 NO BOOKS DAY (ONE TRUTH until TRUTHOFF-01,
+ *   2026-12-21) · S7 THE PAGE
  *
  * Made-up everything: the users, their books and their names, the chart's codes and names, the entries, the bank
  * accounts, the Time tab's rows, the days and the cents.
@@ -40,14 +45,16 @@ import { NOTHING_IN_DATES_WORDS, type CompareRead } from '../home/compareCards';
 import { homeDatesOf, type HomeSpan } from '../home/homeDates';
 import * as statementCard from '../home/statementCard';
 import { STATEMENT_HEADS, TOTAL_WORD, statementFailedWords } from '../home/statementCard';
+// TRUTHOFF-01 (2026-12-21): CHECKS_TITLE, checkDaysOf, oneTruthOf and TruthLine were imported here and left with One truth.
 import {
-  BALANCE_SHEET_TITLE, CHECKS_TITLE, PERSONAL_EYEBROW, balanceSheetDaysOf, checkDaysOf, oneTruthOf,
-  type BalanceSheetBook, type BalanceSheetDays, type BalanceSheetRead, type TruthLine,
+  BALANCE_SHEET_TITLE, PERSONAL_EYEBROW, balanceSheetDaysOf,
+  type BalanceSheetBook, type BalanceSheetDays, type BalanceSheetRead,
 } from '../home/balanceSheetCard';
 import * as homeStatements from '../home/homeStatements';
+// TRUTHOFF-01 (2026-12-21): fourTiesOf was imported here and left with One truth.
 import {
   CASH_FLOW_TITLE, HomeStatementsError, NO_CASH_ROW_WORDS, PERSONAL_DRAWS_CODE, PERSONAL_FLOW_KEY, PNL_TITLE,
-  booksOf, cashFlowOf, fourTiesOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
+  booksOf, cashFlowOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
   type BookRef, type CashFlow, type CashFlowFigure, type CashFlowRow, type PnlRow, type ProfitAndLoss, type SpanStatementsRead,
 } from '../home/homeStatements';
 import { readStatements, statementsAnswerOf } from '@/components/home/statementReads';
@@ -66,7 +73,7 @@ const CARD_LEAF = 'src/lib/home/statementCard.ts';
 const HOST = 'src/components/home/HomeStatements.tsx';
 const CARDS = 'src/components/home/HomeStatementCard.tsx';
 const SHEET_VIEW = 'src/components/home/HomeBalanceSheets.tsx';
-const CHECKS_VIEW = 'src/components/home/HomeChecks.tsx';
+// TRUTHOFF-01 (2026-12-21): CHECKS_VIEW (src/components/home/HomeChecks.tsx) stood here; the file left with One truth.
 const ANSWERS = 'src/components/answers/AnswersClient.tsx';
 const LAW = 'scripts/assert-tool-registry.ts';
 const count = (text: string, piece: string): number => text.split(piece).length - 1;
@@ -210,9 +217,7 @@ const LEDGER: readonly Entry[] = [
 const E_CROSS = entry('e-cross', OTTER, OAK, '2033-04-17', [debit(P_TRIP, 3_000), credit(O_CHECK, 3_000)]);
 /** An entry that does not balance: the cash moves 50.00, its other line 40.00. */
 const E_ODD = entry('e-odd', OTTER, PINE, '2033-04-09', [debit(P_CHECK, 5_000), credit(P_SERV, 4_000)]);
-/** Money you put into your own book. */
-const E_OAK_IN = entry('e-oak-in', OTTER, OAK, '2033-04-12', [debit(O_CHECK, 10_000), credit(O_OPEN, 10_000)]);
-const without = (...ids: readonly string[]): Entry[] => LEDGER.filter((e) => !ids.includes(e.id));
+// TRUTHOFF-01 (2026-12-21): E_OAK_IN — money you put into your own book — and without (the ledger less the entries named) stood here, for the ties' words, and left with them.
 
 const bankAccount = (id: string, name: string, mask: string | null, type: string, currentBalance: number | null, accountCode: string | null, entityType: string | null): BankAccount =>
   ({ id, name, mask, type, currentBalance, isoCurrencyCode: 'USD', accountCode, entityType });
@@ -434,7 +439,7 @@ function prismaOf(world: World) {
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
 /** The span route's nine imports: the gate's own helper, the one tie, the statements and their read, the cash flows' key and the Time tab's span rule — no Plaid client among them. */
 const STATEMENT_IMPORTS = ['next/server', '@/lib/http/failClosedResponse', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/books/bankTie', '@/lib/books/statements', '@/lib/books/statementsRead', '@/lib/home/homeStatements', '@/lib/operations/ledger'];
-/** The balance sheets' route's eight — run here for the reads the page draws its balance sheets and One truth from. */
+/** The balance sheets' route's eight — run here for the reads the page draws its balance sheets from (and One truth, until TRUTHOFF-01, 2026-12-21). */
 const SHEETS_IMPORTS = ['next/server', '@/lib/http/failClosedResponse', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/books/bankTie', '@/lib/books/statements', '@/lib/books/statementsRead', '@/lib/budget/days'];
 const REAL: Readonly<Record<string, unknown>> = {
   '@/lib/books/bankTie': bankTie, '@/lib/books/statements': statements, '@/lib/books/statementsRead': statementsRead,
@@ -617,14 +622,13 @@ interface Reads {
   readonly span: SpanStatementsRead | null;
 }
 
-/** The page's books reads over a ledger, as the page asks them: the balance sheets over the two days and today, the span statements over the books' dates — each route run, each answer checked by its own reader. */
+/** The page's books reads over a ledger, as the page asks them: the balance sheets over the two days (TRUTHOFF-01, 2026-12-21: re-pointed — and today, for One truth, until then), the span statements over the books' dates — each route run, each answer checked by its own reader. */
 async function readsOver(ledgerOf: readonly Entry[] = LEDGER, bar: HomeSpan = BAR, today: string = TODAY): Promise<Reads> {
   const cookie = signCookie(OTTER.email);
   const days = balanceSheetDaysOf(bar, today);
-  const checks = checkDaysOf(days, today);
-  const sheetsAnswer = await askSheets(worldOf(cookie, { ledger: ledgerOf }), checks);
+  const sheetsAnswer = await askSheets(worldOf(cookie, { ledger: ledgerOf }), days.asked);
   assert.equal(sheetsAnswer.status, 200, JSON.stringify(sheetsAnswer.body));
-  const sheets = balanceSheetAnswerOf({ ok: true, value: sheetsAnswer.body }, checks);
+  const sheets = balanceSheetAnswerOf({ ok: true, value: sheetsAnswer.body }, days.asked);
   if (!sheets.ok) return assert.fail(sheets.words);
   const asked = statementsSpanOf(bar, days);
   let span: SpanStatementsRead | null = null;
@@ -744,13 +748,8 @@ function drawnFlowOf(html: string): { heads: string[]; rows: string[]; nothing: 
   return { heads, rows, nothing: null };
 }
 
-const truthWords = (lines: readonly TruthLine[]): string[] => lines.map((l) => `${l.holds ? '✓' : '!'} ${l.words}`);
+// TRUTHOFF-01 (2026-12-21): truthWords (One truth's lines as words) and drawnTruthOf (the checks as drawn) stood here and left with One truth.
 const drawnPage = (state: HomeStatementsState): string => unescape(renderToStaticMarkup(createElement(HomeStatementsView, { state })));
-/** The checks as drawn: each line's mark and its words — its ink its mark's. */
-const drawnTruthOf = (html: string): string[] => [...html.matchAll(/<p class="ts-post-card__text" data-check="(holds|fails)"><span class="(text-brand-green|text-brand-red)">([^<]*)<\/span> ([^<]*)<\/p>/g)].map((m) => {
-  assert.equal(m[1] === 'holds' ? 'text-brand-green' : 'text-brand-red', m[2]);
-  return `${m[3]} ${m[4]}`;
-});
 
 // ── What the leaves come to over the made-up world ──────────────────────────
 
@@ -797,33 +796,14 @@ const PERSONAL_CASH = {
   ],
   nothing: null,
 };
-const FOUR_TIES_HOLD = [
-  '✓ Cash flow ↔ balance sheet: cash at the end matches, both books',
-  '✓ LLC: P&L ↔ balance sheet: profit − draws + put in = change in your equity',
-  '✓ You: P&L ↔ balance sheet: net income + what the LLC kept = change in net worth',
-  '✓ LLC ↔ you: draws out of the company = draws into your accounts',
-];
-/** WORTH-01's lines over today's sheets: each tied row, books against the bank — the tie to a revenue row and the depository tied to a liability said, never thrown — the account tied to no row, the books balanced. */
-const BANK_LINES = [
-  '✓ Elm cash: books = bank · $2,210.00',
-  '✓ Oak checking: books = bank · $5,195.00',
-  '✓ Oak savings: books = bank · $500.00',
-  '✓ Oak coins: books = bank · $10.00',
-  '✓ Oak card: books = bank · $350.00',
-  '✓ Pine checking: books = bank · $5,940.00',
-  '! Odd deposit: tied to 2010 Pine card, not an asset',
-  '✓ Pine card: books = bank · $0.00',
-  '! Sales deposit: tied to 4110 Ferry commissions, not a balance sheet account',
-  '! Loose bank: not tied to your books',
-  '✓ Balance sheets: own − owe = equity',
-];
+// TRUTHOFF-01 (2026-12-21): FOUR_TIES_HOLD (the four ties, each holding) and BANK_LINES (WORTH-01's lines over today's sheets) stood here and left with One truth.
 
 const pineOf = (r: Reads, time: readonly LedgerSheetRow[] = TIME): ProfitAndLoss =>
   llcProfitAndLossOf({ book: refOf(PINE), books: r.books, time: timeFor(r.bar, time), span: r.bar, read: r.span });
 const yoursOf = (r: Reads, time: readonly LedgerSheetRow[] = TIME): ProfitAndLoss =>
   yourProfitAndLossOf({ books: r.books, time: timeFor(r.bar, time), span: r.bar, read: r.span });
 const flowOf = (r: Reads, key: string): CashFlow => cashFlowOf({ key, books: r.books, read: r.span, sheets: r.sheets, days: r.days });
-const tiesOf = (r: Reads): string[] => truthWords(fourTiesOf({ books: r.books, read: spanOf(r), sheets: r.sheets, days: r.days }));
+// TRUTHOFF-01 (2026-12-21): tiesOf (the four ties' words over a read) stood here and left with One truth.
 /** A leaf's refusal: a HomeStatementsError of the code given, in the words given. */
 const refusedBy = (run: () => unknown, codeWord: string, words: string | RegExp): void => {
   assert.throws(run, (error: unknown) => {
@@ -1173,36 +1153,23 @@ test('S3 YOUR P&L’S GROUPS — with no Business book 4700 is under Income; a g
 
 // ── S4 · DRAWS ───────────────────────────────────────────────────────────────
 
-test('S4 DRAWS AND PUT IN — on a Business book its equity accounts of debit normal are draws, every other equity account’s credits − debits put in, picked by balance_type (never by name); on your books a debit-normal equity account is put in; the closing entry in neither; a normal balance other than D or C refused by name — said in the card', async () => {
+test('S4 DRAWS AND PUT IN — the route answers each equity line with its chart row’s normal balance, the closing entry out; a normal balance other than D or C refused by name — said in the card, the page drawn on (TRUTHOFF-01, 2026-12-21: re-pointed — the ties’ draws and put in, picked by balance_type and never by name, a debit-normal equity account on your books put in, until then; they left with One truth)', async () => {
   const r = await MAIN;
   // The route: each equity line with its chart row's normal balance; the closing entry out (the capital 200.00 — what was put in — not 1,400.00).
   assert.deepEqual(spanOf(r).books.find((b) => b.id === PINE.id)?.equity, PINE_SPAN.equity);
-  // Names that say nothing — the draw account named as capital would be, the capital named as a draw: the ties go by the normal balance.
-  const misnamed = withSpanBook(r, PINE.id, (b) => ({ ...b, equity: [equityLine('3010', 'Draw fund', 'C', 20_000), equityLine('3020', 'Owner pulls', 'D', -40_000)] }));
-  assert.deepEqual(tiesOf(misnamed), FOUR_TIES_HOLD, 'draws 400.00 out = 400.00 in; put in 200.00');
-  const crossed = await readsOver([...LEDGER, E_CROSS]);
-  const crossedMisnamed = withSpanBook(crossed, PINE.id, (b) => ({ ...b, equity: [equityLine('3010', 'Draw fund', 'C', 20_000), equityLine('3020', 'Owner pulls', 'D', -40_000)] }));
-  assert.equal(tiesOf(crossedMisnamed)[1], '! LLC: profit $1,110.00 − draws $400.00 + put in $200.00 = $910.00 · change in your equity $940.00', 'the draws by their normal balance, in the figures');
-  // On your books a debit-normal equity account is put in, never a draw.
-  const yoursPulled = withSpanBook(r, OAK.id, (b) => ({ ...b, equity: [equityLine('3090', 'Oak owner pulls', 'D', -1_000)] }));
-  assert.deepEqual(tiesOf(yoursPulled).slice(2), [
-    '! You: net income $2,555.00 + what the LLC kept $940.00 + put in -$10.00 = $3,485.00 · change in net worth $3,495.00',
-    '✓ LLC ↔ you: draws out of the company = draws into your accounts',
-  ]);
+  // TRUTHOFF-01 (2026-12-21): the ties' draws and put in — by the normal balance, never by name; a debit-normal equity account on your books put in — were pinned here, and left with One truth's four ties.
   // A normal balance other than D or C: refused by name — in the card it feeds, the page drawn on.
-  // The equity line alone: the LLC's tie refuses it, said in One truth's card; the cash flow and the P&L are drawn.
+  // The equity line alone: the sections drawn whole — nothing on the page reads it since TRUTHOFF-01 (2026-12-21); the LLC's tie refused it, said in One truth's card, until then.
   const odd = withSpanBook(r, PINE.id, (b) => ({ ...b, equity: b.equity.map((l) => (l.code === '3020' ? { ...l, normal: 'X' } : l)) }));
-  const oddWords = 'STATEMENTS: Pine studio: the equity account 3020 Pine draws has the normal balance "X" — D or C';
-  refusedBy(() => tiesOf(odd), 'not-normal', oddWords);
+  // TRUTHOFF-01 (2026-12-21): the tie's refusal of it, and the state's One truth failed in its words, were pinned here; they left with One truth.
   const equityState = stateOf(odd);
-  assert.deepEqual(equityState.kind === 'ok' ? equityState.truth : null, { kind: 'failed', words: [statementFailedWords(oddWords)] });
   assert.deepEqual(sectionsOf(equityState).map((s) => [s.pnl.kind, s.cashFlow.kind, s.balanceSheet.kind]), [['ok', 'ok', 'ok'], ['ok', 'ok', 'ok']]);
-  // The cash flow's line too: the cash flow refuses it in its card — and One truth, whose first tie is the cash flow's, says the same words.
+  // The cash flow's line too: the cash flow refuses it in its card (and One truth, whose first tie was the cash flow's, said the same words until TRUTHOFF-01, 2026-12-21).
   const flowWords = "STATEMENTS: Pine studio's cash flow: the equity account 3020 Pine draws has the normal balance \"X\" — D or C";
   const oddFlow: Reads = { ...odd, span: { ...spanOf(odd), cash_flows: spanOf(odd).cash_flows.map((f) => (f.key !== PINE.id ? f : { ...f, months: f.months.map((m) => ({ ...m, lines: m.lines.map((l) => (l.code === '3020' ? { ...l, normal: 'X' } : l)) })) })) } };
   const flowState = stateOf(oddFlow);
   assert.deepEqual(sectionsOf(flowState)[0].cashFlow, { kind: 'failed', words: [statementFailedWords(flowWords)] });
-  assert.deepEqual(flowState.kind === 'ok' ? flowState.truth : null, { kind: 'failed', words: [statementFailedWords(flowWords)] });
+  // TRUTHOFF-01 (2026-12-21): the state's One truth, failed in the same words, was pinned here; the state holds none since.
   assert.deepEqual(sectionsOf(flowState).map((s) => [s.pnl.kind, s.cashFlow.kind, s.balanceSheet.kind]), [['ok', 'failed', 'ok'], ['ok', 'ok', 'ok']], 'the rest drawn');
 });
 
@@ -1222,7 +1189,7 @@ test('S5 CASH FLOW — cash is the chart rows a depository bank account is tied 
   assert.deepEqual(drawnFlowOf(drawnFlowHtml({ kind: 'ok', value: personal })), PERSONAL_CASH);
 });
 
-test('S5 THE MONTHS — one month: its column alone, no Total, a row 0 in it not drawn; a year of months: the year added to a repeated name; Oak’s entry on Pine’s account under Other in and out with Pine’s name; no cash row: its words and nothing else; no books day: Nothing in these dates; a month whose lines do not add up to the cash’s own movement is One truth’s line, the end never forced to fit', async () => {
+test('S5 THE MONTHS — one month: its column alone, no Total, a row 0 in it not drawn; a year of months: the year added to a repeated name; Oak’s entry on Pine’s account under Other in and out with Pine’s name; no cash row: its words and nothing else; no books day: Nothing in these dates; a month whose lines do not add up to the cash’s own movement: the end never forced to fit (TRUTHOFF-01, 2026-12-21: re-pointed — and One truth’s line, until then)', async () => {
   // ONE MONTH: March alone — Other in and out 0, not drawn.
   const march = await readsOver(LEDGER, { from: '2033-03-01', to: '2033-03-31' });
   assert.deepEqual(flowWordsOf(flowOf(march, PINE.id)), { heads: ['Mar'], rows: ['Cash at the start · $5,000.00', 'Revenue in · +$1,500.00 in', 'Costs out · -$800.00 out', 'Draws to you · -$400.00 out', '= Cash at the end · $5,300.00'], nothing: null });
@@ -1252,61 +1219,31 @@ test('S5 THE MONTHS — one month: its column alone, no Total, a row 0 in it not
   const untied: Reads = { ...r, span: { ...spanOf(r), cash_flows: spanOf(r).cash_flows.map((f) => (f.key === PINE.id ? { ...f, rows: [], months: [] } : f)) } };
   assert.deepEqual(flowWordsOf(flowOf(untied, PINE.id)), { heads: [], rows: [], nothing: NO_CASH_ROW_WORDS });
   assert.deepEqual(drawnFlowOf(drawnFlowHtml({ kind: 'ok', value: flowOf(untied, PINE.id) })), { heads: [], rows: [], nothing: NO_CASH_ROW_WORDS });
-  assert.equal(tiesOf(untied)[0], '✓ Cash flow ↔ balance sheet: cash at the end matches', 'one book with a cash flow: no “both books”');
+  // TRUTHOFF-01 (2026-12-21): the first tie's words with one book's cash flow (no “both books”) were pinned here, and left with One truth.
   // NO BOOKS DAY: a wholly future span.
   const future = await readsOver(LEDGER, { from: '2033-04-21', to: '2033-05-31' });
   assert.equal(future.span, null, 'the span statements not asked');
   assert.deepEqual(flowWordsOf(flowOf(future, PINE.id)), { heads: [], rows: [], nothing: NOTHING_IN_DATES_WORDS });
-  // A MONTH OUT OF BALANCE: the end is the cash's own, One truth says the month.
+  // A MONTH OUT OF BALANCE: the end is the cash's own (TRUTHOFF-01, 2026-12-21: re-pointed — One truth said the month until then).
   const odd = await readsOver([...LEDGER, E_ODD]);
   assert.deepEqual(flowWordsOf(flowOf(odd, PINE.id)).rows.slice(1, 2).concat(flowWordsOf(flowOf(odd, PINE.id)).rows.slice(-1)), ['Revenue in · +$1,500.00 in · +$640.00 in · +$2,140.00 in', '= Cash at the end · $5,300.00 · $5,990.00 · $5,990.00']);
-  assert.deepEqual(tiesOf(odd).slice(0, 2), ['✓ Cash flow ↔ balance sheet: cash at the end matches, both books', '! Pine studio: cash flow out by -$10.00 in Apr']);
+  // TRUTHOFF-01 (2026-12-21): One truth's line for the month (cash flow out by its difference) was pinned here, and left with it.
 });
 
-// ── S6 · ONE TRUTH ───────────────────────────────────────────────────────────
+// ── S6 · NO BOOKS DAY ────────────────────────────────────────────────────────
+// TRUTHOFF-01 (2026-12-21): re-pointed — S6 · ONE TRUTH until then; One truth is off /home, and its tests left with it.
 
-test('S6 ONE TRUTH — the four ties first, each holding in its words: cash flow ↔ balance sheet for both books, the LLC’s P&L ↔ its equity with put in, yours ↔ Net worth with what the LLC kept, the draws out = the draws in; then WORTH-01’s lines — a tie to a revenue row and a depository tied to a liability each said, never thrown — drawn as worked', async () => {
-  const r = await MAIN;
-  assert.deepEqual(tiesOf(r), FOUR_TIES_HOLD);
-  assert.deepEqual(truthWords(oneTruthOf(r.sheets, r.days, r.today)), BANK_LINES);
-  const state = stateOf(r);
-  assert.deepEqual(state.kind === 'ok' ? state.truth : null, { kind: 'ok', value: [...fourTiesOf({ books: r.books, read: spanOf(r), sheets: r.sheets, days: r.days }), ...oneTruthOf(r.sheets, r.days, r.today)] });
-  assert.deepEqual(drawnTruthOf(drawnPage(state)), [...FOUR_TIES_HOLD, ...BANK_LINES]);
-});
+// TRUTHOFF-01 (2026-12-21): 'S6 ONE TRUTH' (the four ties first, each holding, then WORTH-01's lines — drawn as worked) stood here and left with One truth (PINS-01).
 
-test('S6 EACH TIE BROKEN — ! with its figures: a cash flow’s end off its sheet; the LLC’s profit − draws + put in off its change in equity; your net income + what the LLC kept off the change in net worth; the draws out off the draws in', async () => {
-  const r = await MAIN;
-  const offSheet: Reads = { ...r, sheets: { ...r.sheets, days: r.sheets.days.map((d) => (d.day !== TODAY ? d : { ...d, books: d.books.map((b) => (b.id !== PINE.id ? b : { ...b, assets: b.assets.map((l) => (l.code === '1010' ? { ...l, cents: 590_000 } : l)) })) })) } };
-  assert.deepEqual(tiesOf(offSheet), ['! Pine studio: cash flow $5,940.00 · balance sheet $5,900.00', ...FOUR_TIES_HOLD.slice(1)]);
-  assert.deepEqual(tiesOf(await readsOver([...LEDGER, E_CROSS])), [FOUR_TIES_HOLD[0], '! LLC: profit $1,110.00 − draws $400.00 + put in $200.00 = $910.00 · change in your equity $940.00', ...FOUR_TIES_HOLD.slice(2)]);
-  const moreWages = withSpanBook(r, OAK.id, (b) => ({ ...b, revenue: b.revenue.map((l) => (l.code === '4010' ? { ...l, cents: 250_100 } : l)) }));
-  assert.deepEqual(tiesOf(moreWages), [...FOUR_TIES_HOLD.slice(0, 2), '! You: net income $2,556.00 + what the LLC kept $940.00 = $3,496.00 · change in net worth $3,495.00', FOUR_TIES_HOLD[3]]);
-  assert.deepEqual(tiesOf(await readsOver(without('e-draw-in'))), [...FOUR_TIES_HOLD.slice(0, 3), '! LLC ↔ you: draws out $400.00 · draws in $0.00']);
-});
+// TRUTHOFF-01 (2026-12-21): 'S6 EACH TIE BROKEN' (each of the four ties ! with its figures) stood here and left with One truth (PINS-01).
 
-test('S6 THE WORDS FOLLOW THE BOOKS — no put in: none said; put in on your books: said in yours; with no Business book, no LLC tie and no draws tie, and nothing the LLC kept; with two Business books each tie names its book; a wholly future span: no tie, and one balance sheet column, Today', async () => {
-  const moved = await readsOver([...without('e-putin'), E_OAK_IN]);
-  assert.deepEqual(tiesOf(moved), [
-    FOUR_TIES_HOLD[0],
-    '✓ LLC: P&L ↔ balance sheet: profit − draws = change in your equity',
-    '✓ You: P&L ↔ balance sheet: net income + what the LLC kept + put in = change in net worth',
-    FOUR_TIES_HOLD[3],
-  ]);
-  const r = await MAIN;
-  assert.deepEqual(tiesOf(withoutPine(r)), ['✓ Cash flow ↔ balance sheet: cash at the end matches', '✓ You: P&L ↔ balance sheet: net income = change in net worth']);
-  assert.deepEqual(tiesOf(withBirch(r)), [
-    FOUR_TIES_HOLD[0],
-    '✓ Birch lab: P&L ↔ balance sheet: profit − draws = change in your equity',
-    '✓ Pine studio: P&L ↔ balance sheet: profit − draws + put in = change in your equity',
-    FOUR_TIES_HOLD[2], FOUR_TIES_HOLD[3],
-  ]);
-  // A WHOLLY FUTURE SPAN: no books day — no tie; the balance sheet one column; the P&L's actuals $0.00; the cash flow its words.
+test('S6 A WHOLLY FUTURE SPAN — no books day: the balance sheet one column, Today; the P&L’s actuals $0.00; the cash flow its words (TRUTHOFF-01, 2026-12-21: re-pointed — S6 THE WORDS FOLLOW THE BOOKS until then: the ties’ words by the books, and here no tie, One truth WORTH-01’s lines alone; they left with One truth)', async () => {
+  // TRUTHOFF-01 (2026-12-21): the ties' words by the books — no put in, put in on your books, no Business book, two Business books — were pinned here, and left with One truth's four ties.
+  // A WHOLLY FUTURE SPAN: no books day — the balance sheet one column; the P&L's actuals $0.00; the cash flow its words (and no tie, until TRUTHOFF-01, 2026-12-21).
   const future = await readsOver(LEDGER, { from: '2033-04-21', to: '2033-05-31' });
   assert.equal(future.days.first, null);
-  assert.deepEqual(truthWords(fourTiesOf({ books: future.books, read: spanOf(r), sheets: future.sheets, days: future.days })), []);
+  // TRUTHOFF-01 (2026-12-21): no tie, and the state's One truth WORTH-01's lines alone, were pinned here; the state holds none since.
   const state = stateOf(future);
-  assert.deepEqual(state.kind === 'ok' ? state.truth : null, { kind: 'ok', value: oneTruthOf(future.sheets, future.days, TODAY) });
-  assert.deepEqual(truthWords(okCard(state.kind === 'ok' ? state.truth : assert.fail('ok'))), BANK_LINES);
   const [pine, personal] = sectionsOf(state);
   assert.deepEqual(pnlWordsOf(okCard(pine.pnl)), [
     '# Travel commissions', 'Ferry commissions · $1,000.00 · $0.00 · -$1,000.00',
@@ -1321,7 +1258,7 @@ test('S6 THE WORDS FOLLOW THE BOOKS — no put in: none said; put in on your boo
   assert.deepEqual(sheet.heads, { first: null, second: 'Today' });
   const html = drawnPage(state);
   assert.ok(html.includes(`<h3 class="ts-post-card__title">${BALANCE_SHEET_TITLE}</h3><div class="ts-live-ledger__row ts-live-ledger__row--head" style="grid-template-columns:minmax(0, 1fr) 96px" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--budget">Today</p></div>`), 'one column, headed Today');
-  assert.equal(count(html, 'data-check='), BANK_LINES.length, 'WORTH-01’s lines alone');
+  // TRUTHOFF-01 (2026-12-21): the page's lines of One truth (data-check), WORTH-01's alone, were counted here; it draws none since.
 });
 
 // ── S7 · THE PAGE ────────────────────────────────────────────────────────────
@@ -1347,7 +1284,7 @@ test('S7 THE MOUNT — /home’s main mounts the Dates bar, then HomeStatements,
   assert.match(page, /<div className="mb-6 sm:mb-8" data-home-statements-mount>\s*<Suspense>\s*<HomeStatements \/>\s*<\/Suspense>\s*<\/div>/, 'in its own boundary');
   assert.ok(page.indexOf('<HomeDatesBar />') < page.indexOf('<HomeStatements />'), 'the bar first');
   assert.equal(count(page, 'HomeCompareCards'), 0, 'the compare cards neither imported nor mounted');
-  assert.ok(comments(ANSWERS).includes("STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK'S THREE STATEMENTS, AND ONE TRUTH"), 'the mount dated');
+  assert.ok(comments(ANSWERS).includes('STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK\'S THREE STATEMENTS (TRUTHOFF-01, 2026-12-21: "AND ONE TRUTH" until'), 'the mount dated'); // TRUTHOFF-01 (2026-12-21): re-pointed — the mount's words corrected in place (", AND ONE TRUTH" until then)
   // THE LAW, in place: dated, and its own lines run.
   assert.ok(comments(LAW).includes('1. THE MOUNT on /home: /home mounts the dates bar, then the statements — STATEMENTS-02 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeStatements />, each once, each in its Suspense boundary'));
   assert.deepEqual(mountLawOver(page), [], 'the page as it stands');
@@ -1359,28 +1296,29 @@ test('S7 THE MOUNT — /home’s main mounts the Dates bar, then HomeStatements,
   assert.ok(said[0].startsWith(`${ANSWERS} mounts [HomeDatesBar HomeCompareCards HomeStatements] in its main — STATEMENTS-02 (Alex, 2026-12-20): /home mounts the dates bar, then the statements`), said[0]);
 });
 
-test('S7 THE READS — one component holds the page’s three reads, one each: the Time tab’s over the bar, the span statements over the books’ dates (none with no books day), the balance sheets over the two days and today — each held with what it answered; today the browser’s, read on mount; the views read nothing and keep no state but a line’s open', () => {
+test('S7 THE READS — one component holds the page’s three reads, one each: the Time tab’s over the bar, the span statements over the books’ dates (none with no books day), the balance sheets over the two days (TRUTHOFF-01, 2026-12-21: re-pointed — and today, for One truth, until then) — each held with what it answered; today the browser’s, read on mount; the views read nothing and keep no state but a line’s open', () => {
   const host = code(HOST);
   for (const reader of ['readLedger(', 'readStatements(', 'readBalanceSheets(']) assert.equal(count(host, reader), 1, `once: ${reader}`);
   assert.doesNotMatch(host, /\bfetch\(|readJson|localStorage|sessionStorage|document\.cookie/, 'no network call of its own, nothing stored');
   for (const line of [
     'const time = useLedgerRead(span);',
     'const statements = useStatementsRead(span === null || days === null ? null : statementsSpanOf(span, days));',
-    'const sheets = useBalanceSheetsRead(today === null || days === null ? null : checkDaysOf(days, today));',
+    'const sheets = useBalanceSheetsRead(today === null || days === null ? null : days.asked);', // TRUTHOFF-01 (2026-12-21): re-pointed — the cards' days alone (checkDaysOf(days, today) until then)
     'return held !== null && held.from === from && held.through === through ? held.read : null;',
     'return held !== null && held.key === key ? held.read : null;',
     'setToday(localToday());',
     'if (today === null || dates === null) return null;',
   ]) assert.equal(count(host, line), 1, line);
-  for (const view of [CARDS, SHEET_VIEW, CHECKS_VIEW]) {
+  // TRUTHOFF-01 (2026-12-21): re-pointed — the two views left (the checks' view, CHECKS_VIEW, read here too until it left with One truth).
+  for (const view of [CARDS, SHEET_VIEW]) {
     assert.doesNotMatch(code(view), /\buseEffect\b|\bfetch\(|readJson|readLedger|readStatements|readBalanceSheets|useSearchParams|localStorage|sessionStorage/, `${view} reads nothing`);
   }
   assert.equal(count(code(CARDS), 'useState('), 2, 'a P&L line’s open and a cash flow line’s open — nothing else');
-  assert.doesNotMatch(code(SHEET_VIEW) + code(CHECKS_VIEW), /useState/, 'no state');
+  assert.doesNotMatch(code(SHEET_VIEW), /useState/, 'no state');
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'/, 'the leaf is pure');
 });
 
-test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own name, on the dark green), a thin rule, the grid — left its P&L then its cash flow, right its balance sheet; then Personal — you: the violet chip, left your P&L, right your cash flow then your balance sheet; then One truth; two columns from 1024px, the left wider; each card’s title in it; no intro, no eyebrow, no note', async () => {
+test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own name, on the dark green), a thin rule, the grid — left its P&L then its cash flow, right its balance sheet; then Personal — you: the violet chip, left your P&L, right your cash flow then your balance sheet (then One truth, until TRUTHOFF-01, 2026-12-21); two columns from 1024px, the left wider; each card’s title in it; no intro, no eyebrow, no note', async () => {
   const r = await MAIN;
   const state = stateOf(r);
   const html = drawnPage(state);
@@ -1397,10 +1335,10 @@ test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own 
   assert.deepEqual(sections, [
     { label: 'Pine studio', sides: [['left', `pnl: ${PNL_TITLE}`, `cash-flow: ${CASH_FLOW_TITLE}`], ['right', `balance-sheet: ${BALANCE_SHEET_TITLE}`]] },
     { label: PERSONAL_EYEBROW, sides: [['left', `pnl: ${PNL_TITLE}`], ['right', `cash-flow: ${CASH_FLOW_TITLE}`, `balance-sheet: ${BALANCE_SHEET_TITLE}`]] },
-    { label: CHECKS_TITLE, sides: [] },
+    // TRUTHOFF-01 (2026-12-21): One truth's section, titled CHECKS_TITLE, stood here, last; it left the page.
   ]);
   assert.ok(html.includes('data-balance-sheet-card="book-pine"') && html.includes('data-balance-sheet-card="personal"'), 'each balance sheet in its book’s section');
-  assert.ok(html.endsWith('</section></div>'), 'One truth last');
+  assert.ok(html.endsWith('</section></div>'), 'the Personal section last'); // TRUTHOFF-01 (2026-12-21): re-pointed — One truth last until then
   assert.doesNotMatch(html, /ts-post-section__eyebrow|ts-post-section__intro|ts-post-card__eyebrow|ts-post-card__note/, 'no eyebrow, no intro, no note');
   // The cards drawn as their leaves work them.
   const [pine, personal] = sectionsOf(state);
@@ -1411,7 +1349,7 @@ test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own 
   assert.deepEqual(okCard(pine.balanceSheet).heads, { first: 'Mar 1, 2033', second: 'Today' });
 });
 
-test('S7 THE READ STATES — the balance sheets reading: the loading words once; failed: their words once, nothing else; the Time tab reading or failed: in each P&L and in One truth, the cash flows and balance sheets drawn; the span read failed: in each P&L, each cash flow and One truth — its words, never a zero, never a budget without its actual; both failed: the Time tab’s first; dates the bar refuses: nothing drawn', async () => {
+test('S7 THE READ STATES — the balance sheets reading: the loading words once; failed: their words once, nothing else; the Time tab reading or failed: in each P&L, the cash flows and balance sheets drawn; the span read failed: in each P&L and each cash flow — its words (TRUTHOFF-01, 2026-12-21: re-pointed — and in One truth, until then), never a zero, never a budget without its actual; both failed: the Time tab’s first; dates the bar refuses: nothing drawn', async () => {
   const r = await MAIN;
   const reading = drawnPage(stateOf(r, { sheets: null }));
   assert.equal(reading, `<div class="ts-live" data-home-statements="reading"><div class="mt-3 text-xs text-text-muted" data-home-statements-reading="true">${LEDGER_LOADING_WORDS}</div></div>`);
@@ -1419,16 +1357,17 @@ test('S7 THE READ STATES — the balance sheets reading: the loading words once;
   assert.equal(drawnPage(stateOf(r, { sheets: { ok: false, words: sheetsWords } })), `<div class="ts-live" data-home-statements="failed"><div class="mt-3 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800" data-home-statements-failed="true">${sheetsWords}</div></div>`);
   const timeWords = 'made-up: the Time tab was not read';
   const spanWords = statementFailedWords('made-up: the span was not read');
-  const kinds = (state: HomeStatementsState): string[] => [...sectionsOf(state).flatMap((s) => [`${s.key} pnl ${s.pnl.kind}`, `${s.key} cash ${s.cashFlow.kind}`, `${s.key} sheet ${s.balanceSheet.kind}`]), `truth ${state.kind === 'ok' ? state.truth.kind : ''}`];
+  // TRUTHOFF-01 (2026-12-21): re-pointed — each section's three cards (and One truth's, 'truth …', last, until then).
+  const kinds = (state: HomeStatementsState): string[] => sectionsOf(state).flatMap((s) => [`${s.key} pnl ${s.pnl.kind}`, `${s.key} cash ${s.cashFlow.kind}`, `${s.key} sheet ${s.balanceSheet.kind}`]);
   const timeReading = stateOf(r, { time: null });
-  assert.deepEqual(kinds(timeReading), [`${PINE.id} pnl reading`, `${PINE.id} cash ok`, `${PINE.id} sheet ok`, 'personal pnl reading', 'personal cash ok', 'personal sheet ok', 'truth reading']);
-  assert.equal(count(drawnPage(timeReading), LEDGER_LOADING_WORDS), 3, 'each card that waits says so');
+  assert.deepEqual(kinds(timeReading), [`${PINE.id} pnl reading`, `${PINE.id} cash ok`, `${PINE.id} sheet ok`, 'personal pnl reading', 'personal cash ok', 'personal sheet ok']);
+  assert.equal(count(drawnPage(timeReading), LEDGER_LOADING_WORDS), 2, 'each card that waits says so'); // TRUTHOFF-01 (2026-12-21): re-pointed — the two P&Ls (and One truth, three, until then)
   const timeFailed = stateOf(r, { time: { ok: false, words: timeWords } });
-  assert.deepEqual(kinds(timeFailed), [`${PINE.id} pnl failed`, `${PINE.id} cash ok`, `${PINE.id} sheet ok`, 'personal pnl failed', 'personal cash ok', 'personal sheet ok', 'truth failed']);
+  assert.deepEqual(kinds(timeFailed), [`${PINE.id} pnl failed`, `${PINE.id} cash ok`, `${PINE.id} sheet ok`, 'personal pnl failed', 'personal cash ok', 'personal sheet ok']);
   assert.deepEqual(sectionsOf(timeFailed)[0].pnl, { kind: 'failed', words: [timeWords] });
-  assert.deepEqual(timeFailed.kind === 'ok' ? timeFailed.truth : null, { kind: 'failed', words: [timeWords] });
+  // TRUTHOFF-01 (2026-12-21): the state's One truth, failed in the Time tab's words, was pinned here; the state holds none since.
   const spanFailed = stateOf(r, { span: { ok: false, words: spanWords } });
-  assert.deepEqual(kinds(spanFailed), [`${PINE.id} pnl failed`, `${PINE.id} cash failed`, `${PINE.id} sheet ok`, 'personal pnl failed', 'personal cash failed', 'personal sheet ok', 'truth failed']);
+  assert.deepEqual(kinds(spanFailed), [`${PINE.id} pnl failed`, `${PINE.id} cash failed`, `${PINE.id} sheet ok`, 'personal pnl failed', 'personal cash failed', 'personal sheet ok']);
   assert.deepEqual(sectionsOf(spanFailed)[1].cashFlow, { kind: 'failed', words: [spanWords] });
   const both = stateOf(r, { time: { ok: false, words: timeWords }, span: { ok: false, words: spanWords } });
   assert.deepEqual(sectionsOf(both)[0].pnl, { kind: 'failed', words: [timeWords, spanWords] }, 'the Time tab’s first');
@@ -1443,7 +1382,8 @@ test('S7 THE READ STATES — the balance sheets reading: the loading words once;
 test('S7 WHAT LEFT — the P&L’s intro is gone from its leaf and every view; the stale words of /home’s holdings re-said, each with its dated note: no Net worth read, no Homebase vs Travel', () => {
   assert.ok(!('STATEMENT_INTRO' in statementCard), 'the intro is no export');
   assert.doesNotMatch(code(CARD_LEAF), /STATEMENT_INTRO/);
-  for (const view of [HOST, CARDS, SHEET_VIEW, CHECKS_VIEW, ANSWERS]) assert.doesNotMatch(code(view), /STATEMENT_INTRO|STATEMENT_EYEBROW|STATEMENT_TITLE/, `${view}: no intro, no eyebrow, no section title`);
+  // TRUTHOFF-01 (2026-12-21): re-pointed — the checks' view (CHECKS_VIEW) read here too, until it left with One truth.
+  for (const view of [HOST, CARDS, SHEET_VIEW, ANSWERS]) assert.doesNotMatch(code(view), /STATEMENT_INTRO|STATEMENT_EYEBROW|STATEMENT_TITLE/, `${view}: no intro, no eyebrow, no section title`);
   // Each file's prose through its reader (TEST-TRUTH-01): a markdown file through code(), as pins01, previewdb01 and toolLaw read
   // these two; a source file's notes through comments(). A phrase gone is gone from both halves.
   const stale: readonly { readonly file: string; readonly text: string; readonly now: readonly string[]; readonly gone: string }[] = [

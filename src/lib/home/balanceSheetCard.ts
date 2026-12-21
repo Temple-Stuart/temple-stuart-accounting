@@ -1,17 +1,19 @@
 /**
- * balanceSheetCard — THE BALANCE SHEETS ON /home, FROM THE BOOKS, AND ONE TRUTH, PURE (WORTH-01, Alex, 2026-12-20).
+ * balanceSheetCard — THE BALANCE SHEETS ON /home, FROM THE BOOKS, PURE (WORTH-01, Alex, 2026-12-20; "AND ONE TRUTH" until
+ * TRUTHOFF-01, 2026-12-21, when One truth left /home and what existed only for it left this file).
  * STATEMENTS-02 (Alex, 2026-12-20): each card stands in its book's section of the three statements (homeStatements.ts) —
  * no eyebrow of its own (the section's chip names the book), BALANCE_SHEET_TITLE its title in the card; one card per
  * Business book, always (Your equity $0.00 when it holds nothing); one column — the second — when the first column's day
- * is not before the second's (a wholly future span: WORTH-01's found item 12); and One truth says, in place of a thrown
- * error, a tie to a row no balance sheet holds (WORTH-01's found item 10) and a depository account tied to a row that is
- * not an asset. One truth's four ties come before these lines (homeStatements.ts fourTiesOf).
+ * is not before the second's (a wholly future span: WORTH-01's found item 12). TRUTHOFF-01 (2026-12-21): One truth said,
+ * in place of a thrown error, a tie to a row no balance sheet holds (WORTH-01's found item 10) and a depository account
+ * tied to a row that is not an asset, after its four ties (homeStatements.ts fourTiesOf), from STATEMENTS-02 until then.
  *
- * Under the Business book's profit and loss (statementCard.ts): the balance sheets of the caller's books, and under them
- * the page's checks of itself. Both are worked out from ONE read — GET /api/balance-sheet?day=… (balanceSheetReads.ts
- * readBalanceSheets): each of the caller's books' balance sheet through each day asked, from the book's own accounts, in
- * integer cents, and the caller's bank accounts with the balances their syncs saved and their ties to the books. Every
- * figure is the books' or the bank's; this file only picks, sums and words them.
+ * Under the Business book's profit and loss (statementCard.ts): the balance sheets of the caller's books — and under them
+ * the page's checks of itself until TRUTHOFF-01 (2026-12-21). They are worked out from ONE read — GET /api/balance-sheet?day=…
+ * (balanceSheetReads.ts readBalanceSheets): each of the caller's books' balance sheet through each day asked, from the
+ * book's own accounts, in integer cents, and the caller's bank accounts with the balances their syncs saved and their
+ * ties to the books (which only the checks read, and nothing here since TRUTHOFF-01). Every figure is the books'; this
+ * file only picks, sums and words them.
  *
  * THE TWO DAYS, from the one Dates bar's span (homeDates.ts): the FIRST column is the books through the day before the
  *   bar's first day, headed with the first day — its start; the SECOND is the books through the bar's last day, or
@@ -31,27 +33,16 @@
  *   of no lines. An account 0 on both days is not drawn; a book with no balance on either day — none of its asset or
  *   liability accounts other than 0 — draws no card and no line; accounts by code, then name; a group of one row draws
  *   no Total; a group with no row is not drawn. Every figure through functionalMoneyWords.
- * ONE TRUTH, on TODAY's sheets (the checks read today beside the two days):
- *   (1) each chart row a bank account is tied to — the tied bank accounts' saved balances summed: books = bank to the cent
- *       ✓, else ! with both figures. A tied bank account with no saved balance is named — never read as 0 — and so is one
- *       whose balance is in another currency, and one whose balance states no currency (WORTH-01's rulings, 2026-12-20:
- *       only a balance stated in the books' currency is compared and written in dollars); its row is then not compared.
- *       A tied row no line of the sheets holds is books 0 — its ledger balance, the sum of no lines (WORTH-01's ruling) —
- *       when its type is one a balance sheet holds (asset, liability, equity); a tie to a row of another type is said —
- *       "<bank account names>: tied to <code> <name>, not a balance sheet account" ! — never drawn as 0, and not compared
- *       (STATEMENTS-02; refused by name, a thrown error, until then); a depository account tied to a row that is not an
- *       asset is said too — "<bank account names>: tied to <code> <name>, not an asset" ! (STATEMENTS-02). A tie the route
- *       refused — a code the chart does not hold included — is (2)'s.
- *   (2) the bank accounts tied to no book, in one line.
- *   (3) each asset or liability account below zero on its own side.
- *   (4) each book on the cards' two days (one, with one column): own − owe = equity ✓ when every book's difference is 0 on
- *       each; otherwise each book that is out, by its difference, on its column's day.
+ * ONE TRUTH — TRUTHOFF-01 (2026-12-21): the page's checks of itself on today's sheets (each tied chart row, books against
+ *   the bank; the bank accounts tied to no book; each account below zero; each book balancing on the cards' days) were
+ *   worked out here — oneTruthOf, its lines' words and marks, and checkDaysOf (today read beside the cards' days) — from
+ *   WORTH-01 (2026-12-20) until then, and left with One truth: the balance sheets are read over the cards' days alone.
  * THE MONEY: every figure through functionalMoneyWords; this directory is in the books currency lane
  *   (scripts/assert-tool-registry.ts, the books currency law).
  *
  * THIS FILE IS PURE: no database, no network, no clock, no environment, no React.
  */
-import { CURRENCY_NOT_STATED_WORDS, FUNCTIONAL_CURRENCY, functionalMoneyWords } from '@/lib/books/functionalCurrency';
+import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import { isIsoDay } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
 import { shiftDay } from '@/lib/budget/reportView';
@@ -63,7 +54,7 @@ import { dayWords } from '@/lib/operations/work';
 
 export type BalanceSheetCardErrorCode = 'bad-day' | 'no-day' | 'no-book' | 'not-on-sheet' | 'not-cents';
 
-/** A day that is no day, a read that holds no sheet for a day the cards need, a book one day holds and another does not, or a sum past whole cents: refused by name. STATEMENTS-02 (2026-12-20): 'not-on-sheet' is thrown by nothing now — One truth says that tie (notOnSheetWords); a tie to a row no balance sheet holds was refused by it until then. */
+/** A day that is no day, a read that holds no sheet for a day the cards need, a book one day holds and another does not, or a sum past whole cents: refused by name. STATEMENTS-02 (2026-12-20): 'not-on-sheet' is thrown by nothing now — a tie to a row no balance sheet holds was refused by it until then, and One truth said that tie (notOnSheetWords) from then until TRUTHOFF-01 (2026-12-21). */
 export class BalanceSheetCardError extends Error {
   readonly code: BalanceSheetCardErrorCode;
   constructor(code: BalanceSheetCardErrorCode, message: string) {
@@ -85,24 +76,7 @@ export const YOUR_EQUITY_WORDS = 'Your equity';
 export const NET_WORTH_WORDS = 'Net worth';
 /** The second column's head when it is today. */
 export const TODAY_WORD = 'Today';
-export const CHECKS_TITLE = 'One truth — the page checks itself';
-export const BALANCED_WORDS = 'Balance sheets: own − owe = equity';
-/** A check that holds, and one that does not. */
-export const HOLDS_MARK = '✓';
-export const FAILS_MARK = '!';
-export const booksBankWords = (name: string, books: number, bank: number): string => `${name}: books ${functionalMoneyWords(books)} · bank ${functionalMoneyWords(bank)}`;
-export const booksAreBankWords = (name: string, cents: number): string => `${name}: books = bank · ${functionalMoneyWords(cents)}`;
-export const noBankBalanceWords = (bankName: string): string => `${bankName}: no bank balance saved`;
-export const notInBooksCurrencyWords = (bankName: string): string => `${bankName}: bank balance not in ${FUNCTIONAL_CURRENCY}`;
-export const currencyNotStatedWords = (bankName: string): string => `${bankName}: bank balance's ${CURRENCY_NOT_STATED_WORDS}`;
-export const notTiedWords = (bankNames: readonly string[]): string => `${bankNames.join(', ')}: not tied to your books`;
-export const belowZeroWords = (name: string): string => `${name}: below zero`;
-export const outByWords = (bookName: string, difference: number, day: string): string => `${bookName}: out by ${functionalMoneyWords(difference)} on ${day}`;
-/** STATEMENTS-02 (Alex, 2026-12-20): a tie to a row no balance sheet holds, and a depository account tied to a row that is not an asset — said, never thrown. */
-export const notOnSheetWords = (bankNames: readonly string[], code: string, name: string): string => `${bankNames.join(', ')}: tied to ${code} ${name}, not a balance sheet account`;
-export const notAnAssetWords = (bankNames: readonly string[], code: string, name: string): string => `${bankNames.join(', ')}: tied to ${code} ${name}, not an asset`;
-/** The bank account type a checking or savings account is stated with (Plaid's; accounts.type) — the one a cash flow's cash is. */
-export const DEPOSITORY_TYPE = 'depository';
+// TRUTHOFF-01 (2026-12-21): One truth's words stood here — its title (CHECKS_TITLE), its two marks (HOLDS_MARK, FAILS_MARK), the words of its lines and DEPOSITORY_TYPE (WORTH-01; STATEMENTS-02's two ties) — and left with it.
 /** STATEMENTS-02 (2026-12-20): the Personal card's key — its section's balance sheet (the LLC cards are keyed by their book's id). */
 export const PERSONAL_CARD_KEY = 'personal';
 
@@ -148,7 +122,7 @@ export interface BankAccountRead {
   readonly tie: BankTie;
 }
 
-/** What the cards and the checks read (balanceSheetReads.ts's checked answer is one). */
+/** What the cards read (balanceSheetReads.ts's checked answer is one) — and the checks, its bank accounts theirs alone, until TRUTHOFF-01 (2026-12-21). */
 export interface BalanceSheetRead {
   readonly days: readonly BalanceSheetDay[];
   readonly bank: readonly BankAccountRead[];
@@ -189,11 +163,7 @@ export function balanceSheetDaysOf(span: HomeSpan, today: IsoDay): BalanceSheetD
   return { first, second, asked: [first.through, second.through] };
 }
 
-/** The days the checks read: the cards' two, and today when it is not one of them. */
-export function checkDaysOf(days: BalanceSheetDays, today: IsoDay): readonly IsoDay[] {
-  const now = dayOf(today, 'today');
-  return days.asked.includes(now) ? days.asked : [...days.asked, now];
-}
+// TRUTHOFF-01 (2026-12-21): checkDaysOf stood here — the cards' days, and today when it was not one of them: the days the checks read. The balance sheets are read over the cards' own days (BalanceSheetDays.asked) since.
 
 // ── THE CARDS ───────────────────────────────────────────────────────────────
 
@@ -373,86 +343,6 @@ export function balanceSheetCardsOf(read: BalanceSheetRead, days: BalanceSheetDa
 }
 
 // ── ONE TRUTH ───────────────────────────────────────────────────────────────
-
-/** One check: whether it holds, and its words. */
-export interface TruthLine {
-  readonly holds: boolean;
-  readonly words: string;
-}
-
-/** The types a balance sheet holds a line of, read as the statements read a type (trimmed, lower-cased). */
-const SHEET_TYPES = ['asset', 'liability', 'equity'] as const;
-type SheetType = (typeof SHEET_TYPES)[number];
-const sheetTypeOf = (type: string): SheetType | null => SHEET_TYPES.find((t) => t === type.trim().toLowerCase()) ?? null;
-const linesOfType = (book: BalanceSheetBook, type: SheetType): readonly StatementLine[] => (type === 'asset' ? book.assets : type === 'liability' ? book.liabilities : book.equity);
-/** The currency a bank account states, read as the Banking tab writes it (functionalCurrency.ts bankCentsWords: trimmed, upper-cased, a blank none) — null when it states none. */
-const statedCurrencyOf = (currency: string | null): string | null => (currency !== null && currency.trim() !== '' ? currency.trim().toUpperCase() : null);
-/** Why a tied bank account's balance is not compared — no balance saved, no currency stated, another currency — or null when it is compared. */
-function notComparedWords(account: BankAccountRead): string | null {
-  if (account.saved_cents === null) return noBankBalanceWords(account.name);
-  const currency = statedCurrencyOf(account.currency);
-  if (currency === null) return currencyNotStatedWords(account.name);
-  if (currency !== FUNCTIONAL_CURRENCY) return notInBooksCurrencyWords(account.name);
-  return null;
-}
-
-/** ONE TRUTH: (1) the tied rows, books against the bank — a tie to a row no balance sheet holds, and a depository account tied to a row that is not an asset, said in place of a thrown error (STATEMENTS-02); (2) the bank accounts tied to no book; (3) the accounts below zero; (4) each book balancing on the cards' two days (one, with one column). (1)–(3) on today's sheets. */
-export function oneTruthOf(read: BalanceSheetRead, days: BalanceSheetDays, today: IsoDay): readonly TruthLine[] {
-  const now = sheetOf(read, dayOf(today, 'today'));
-  const lines: TruthLine[] = [];
-
-  // (1) each chart row a bank account is tied to — its book's order, then its code.
-  const rows = new Map<string, { readonly book: BalanceSheetBook; readonly code: string; readonly name: string; readonly type: string; readonly accounts: BankAccountRead[] }>();
-  for (const account of read.bank) {
-    const tie = account.tie;
-    if ('refused' in tie) continue;
-    const key = `${tie.book_id}\u0000${tie.code}`;
-    const row = rows.get(key);
-    if (row !== undefined) { row.accounts.push(account); continue; }
-    const book = now.books.find((b) => b.id === tie.book_id);
-    if (book === undefined) throw new BalanceSheetCardError('no-book', `the bank account ${JSON.stringify(account.name)} is tied to a book no balance sheet holds`);
-    rows.set(key, { book, code: tie.code, name: tie.name, type: tie.type, accounts: [account] });
-  }
-  const bookAt = (book: BalanceSheetBook): number => now.books.indexOf(book);
-  const tied = [...rows.values()].sort((a, b) => bookAt(a.book) - bookAt(b.book) || byCode(a, b));
-  for (const row of tied) {
-    const type = sheetTypeOf(row.type);
-    // STATEMENTS-02 (Alex, 2026-12-20): a tie to a row no balance sheet holds is said, and not compared (refused by name, a thrown 'not-on-sheet', until then — WORTH-01's found item 10).
-    if (type === null) { lines.push({ holds: false, words: notOnSheetWords(row.accounts.map((a) => a.name), row.code, row.name) }); continue; }
-    // STATEMENTS-02 (Alex, 2026-12-20): a depository account tied to a row that is not an asset is said — its row is no cash.
-    const depository = row.accounts.filter((a) => a.type === DEPOSITORY_TYPE).map((a) => a.name);
-    if (type !== 'asset' && depository.length > 0) lines.push({ holds: false, words: notAnAssetWords(depository, row.code, row.name) });
-    // A balance not saved, or not stated in the books' currency, is named — and the row is not compared.
-    const notCompared = row.accounts.map(notComparedWords).filter((words): words is string => words !== null);
-    for (const words of notCompared) lines.push({ holds: false, words });
-    if (notCompared.length > 0) continue;
-    // The books: the row's lines on today's sheet, summed — none is the sum of no lines.
-    const books = sumOf(linesOfType(row.book, type).filter((line) => line.code === row.code), `${row.code} ${row.name}`);
-    const saved: number[] = [];
-    for (const account of row.accounts) if (account.saved_cents !== null) saved.push(account.saved_cents);
-    const bank = whole(saved.reduce((sum, cents) => sum + cents, 0), `the bank balances of ${row.code} ${row.name}`);
-    lines.push(books === bank ? { holds: true, words: booksAreBankWords(row.name, books) } : { holds: false, words: booksBankWords(row.name, books, bank) });
-  }
-
-  // (2) the bank accounts tied to no book, in one line.
-  const untied = read.bank.filter((account) => 'refused' in account.tie).map((account) => account.name);
-  if (untied.length > 0) lines.push({ holds: false, words: notTiedWords(untied) });
-
-  // (3) each asset or liability account below zero on its own side.
-  for (const book of now.books) {
-    for (const line of [...book.assets, ...book.liabilities]) if (line.cents < 0) lines.push({ holds: false, words: belowZeroWords(line.name) });
-  }
-
-  // (4) each book on the cards' two days — each day once (STATEMENTS-02: the second alone, with one column).
-  const columns = days.first === null ? [days.second] : [days.first, days.second];
-  const out: TruthLine[] = [];
-  const firstSheet = sheetOf(read, columns[0].through);
-  for (const book of firstSheet.books) {
-    for (const column of columns) {
-      const sheetBook = sameBook(sheetOf(read, column.through), book);
-      if (sheetBook.difference_cents !== 0) out.push({ holds: false, words: outByWords(book.name, sheetBook.difference_cents, column.dayWords) });
-    }
-  }
-  lines.push(...(out.length === 0 ? [{ holds: true, words: BALANCED_WORDS }] : out));
-  return lines;
-}
+// TRUTHOFF-01 (2026-12-21): One truth stood here — TruthLine, oneTruthOf and the helpers only it read (SHEET_TYPES,
+// sheetTypeOf, linesOfType, statedCurrencyOf, notComparedWords), WORTH-01's with STATEMENTS-02's two ties said in place of
+// a thrown error — and left /home with its card.
