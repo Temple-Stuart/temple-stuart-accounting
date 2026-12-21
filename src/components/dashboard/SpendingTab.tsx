@@ -13,6 +13,12 @@ import {
 } from '@/lib/books/bankPending';
 // ADD-01 (Alex, 2026-11-30): the new-account form picks a section of the book — the number and the family come from it.
 import { sectionsFor } from '@/lib/coa/sections';
+// UNCOMMIT-SAFE-01 (2026-12-21): Commit and Uncommit send the ticked rows in slices, one request after another — the sender and every word of a run are the leaf's.
+import {
+  COMMIT_ROUTE, COMMIT_WORDS, UNCOMMIT_ROUTE, UNCOMMIT_WORDS,
+  allDoneWords, endLineWords, everyRowDone, lastLineWords, runningWords, sendRowsInSlices,
+  type RowsOutcome, type RowsPost, type RunWords,
+} from '@/lib/books/rowsInSlices';
 
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -133,6 +139,51 @@ const EMPTY_COL_FILTERS: ColumnFilters = {};
 function formatDate(d: string) {
   const dt = new Date(d);
   return `${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getDate()).padStart(2, '0')}/${dt.getFullYear()}`;
+}
+
+// UNCOMMIT-SAFE-01 (2026-12-21): a row a run did not do, in the table's own words — its date as the Date cell prints
+// it, its merchant (else its description), its amount as the Amount cell prints it, sign included — then ' — ' and
+// the route's words for it.
+function notDoneRowWords(txn: SpendingTransaction, words: string): string {
+  return `${formatDate(txn.date)} · ${txn.merchantName || txn.name} · ${txn.amount > 0 ? '-' : '+'}${bankMoneyWords(Math.abs(txn.amount), txn.currency)} — ${words}`;
+}
+
+// UNCOMMIT-SAFE-01: the ticked rows at the press, in the order they are sent. An id this table holds no row for is a
+// fault by name, thrown before anything is sent.
+function rowsAtPress(ids: readonly string[], rows: readonly SpendingTransaction[]): SpendingTransaction[] {
+  const byId = new Map(rows.map((t) => [t.id, t]));
+  return ids.map((id) => {
+    const txn = byId.get(id);
+    if (txn === undefined) throw new Error(`SpendingTab: ticked row ${id} is not a row of this table`);
+    return txn;
+  });
+}
+
+// UNCOMMIT-SAFE-01: what a run that did not do every row leaves on its bar — the end line, one line per row not done
+// (in the order sent), and the stop line when it also stopped.
+interface RunEnd {
+  readonly end: string;
+  readonly rows: readonly string[];
+  readonly last: string | null;
+}
+
+function runEndOf(words: RunWords, outcome: RowsOutcome, rows: readonly SpendingTransaction[]): RunEnd {
+  const said = new Map(outcome.notDone.map((row) => [row.id, row.words]));
+  return {
+    end: endLineWords(words, outcome),
+    rows: rows.flatMap((txn) => { const words = said.get(txn.id); return words === undefined ? [] : [notDoneRowWords(txn, words)]; }),
+    last: lastLineWords(outcome),
+  };
+}
+
+// UNCOMMIT-SAFE-01: one slice's request — POST, the body as JSON — and its answer handed back to the leaf as it came.
+const postJson: RowsPost = (route, body) => fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+// UNCOMMIT-SAFE-01: a selection without the rows a run has done.
+function withoutIds(ids: ReadonlySet<string>, done: readonly string[]): Set<string> {
+  const out = new Set(ids);
+  for (const id of done) out.delete(id);
+  return out;
 }
 
 function matchesSearch(txn: SpendingTransaction, term: string): boolean {
@@ -1044,7 +1095,7 @@ function Toast({ message, onDone }: { message: string; onDone: () => void }) {
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
-export default function SpendingTab({ transactions, committedTransactions, coaOptions, onReload }: SpendingTabProps & { }) {
+export default function SpendingTab({ transactions: pendingAsRead, committedTransactions: committedAsRead, coaOptions, onReload }: SpendingTabProps & { }) {
   // State
   const [pendingFilters, setPendingFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
   const [committedFilters, setCommittedFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
@@ -1078,6 +1129,20 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
   const [committedColFilters, setCommittedColFilters] = useState<ColumnFilters>(EMPTY_COL_FILTERS);
   // PENDING-01: the committed table shows only its rows still pending at the bank — to tick and Uncommit — or all of them.
   const [onlyPendingAtBank, setOnlyPendingAtBank] = useState(false);
+  // UNCOMMIT-SAFE-01 (2026-12-21): Commit and Uncommit send the ticked rows in slices (src/lib/books/rowsInSlices.ts).
+  // A run's running words while it goes (null when none goes); what a run that did not do every row leaves on its bar.
+  const [commitRun, setCommitRun] = useState<string | null>(null);
+  const [uncommitRun, setUncommitRun] = useState<string | null>(null);
+  const [commitEnd, setCommitEnd] = useState<RunEnd | null>(null);
+  const [uncommitEnd, setUncommitEnd] = useState<RunEnd | null>(null);
+  // The rows a run here has done — posted or reversed — until the next reload. Each leaves its table at once, as the
+  // reload would take it out, so it can be neither ticked nor sent again; everything below reads these two lists.
+  const [doneHere, setDoneHere] = useState<ReadonlySet<string>>(new Set());
+  const transactions = useMemo(() => pendingAsRead.filter((t) => !doneHere.has(t.id)), [pendingAsRead, doneHere]);
+  const committedTransactions = useMemo(() => committedAsRead.filter((t) => !doneHere.has(t.id)), [committedAsRead, doneHere]);
+  // False once the screen is gone: a run sends nothing after that and sets nothing. Set on mount as well — strict mode mounts twice.
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   // Sync coaOptions from parent
   useEffect(() => { setLocalCoaOptions(coaOptions); }, [coaOptions]);
@@ -1331,51 +1396,61 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
 
     // Parse "code|entity_id" from dropdown value
     const [accountCode, coaEntityId] = batchCoa.split('|');
+    // UNCOMMIT-SAFE-01 (2026-12-21): what was picked at the press is what every slice is sent with — built once, here.
+    const picked = {
+      accountCode,
+      subAccount: batchSub || null,
+      entityId: coaEntityId || undefined,
+      // DIM-3: dimensions ride the commit — absent = dimensionless.
+      ...(batchVendor ? { vendorId: batchVendor } : {}),
+      ...(batchLinks.length > 0
+        ? {
+            links: batchLinks.map((l) => ({
+              targetType: l.targetType,
+              ...(l.targetType === 'module' ? { moduleKey: l.targetId } : { targetId: l.targetId }),
+              percent: parseFloat(l.percent),
+            })),
+          }
+        : {}),
+    };
+    const rows = rowsAtPress(ids, transactions);
 
+    // UNCOMMIT-SAFE-01: the rows go in slices of 25, one request after another. As each answers the count moves, and a
+    // done row unticks, leaves the queue and loses any per-row account picked for it. DIM-3's refusals, the document
+    // gate's and every row's own words come back named, in the outcome below the bar; nothing is retried.
     setCommitting(true);
     setBatchError(null);
-    try {
-      const res = await fetch('/api/transactions/commit-to-ledger', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          transactionIds: ids,
-          accountCode,
-          subAccount: batchSub || null,
-          entityId: coaEntityId || undefined,
-          // DIM-3: dimensions ride the commit — absent = dimensionless.
-          ...(batchVendor ? { vendorId: batchVendor } : {}),
-          ...(batchLinks.length > 0
-            ? {
-                links: batchLinks.map((l) => ({
-                  targetType: l.targetType,
-                  ...(l.targetType === 'module' ? { moduleKey: l.targetId } : { targetId: l.targetId }),
-                  percent: parseFloat(l.percent),
-                })),
-              }
-            : {}),
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setToast(`Committed ${data.committed} transaction${data.committed !== 1 ? 's' : ''}`);
-        setSelectedPending(new Set());
-        setBatchCoa('');
-        setBatchSub('');
-        setBatchVendor('');
-        setBatchLinks([]);
-        await onReload();
-      } else {
-        // DIM-3: server rejections (incl. the fail-loud sum/ownership 400s)
-        // surface INLINE, verbatim.
-        const errMsg = data.error || data.errors?.map((e: { error: string }) => e.error).join(', ') || 'Commit failed';
-        setBatchError(errMsg);
-      }
-    } catch (e) {
-      console.error('Batch commit error:', e);
-      setBatchError(e instanceof Error ? e.message : 'Network error');
-    }
+    setCommitEnd(null);
+    setCommitRun(runningWords(COMMIT_WORDS, 0, ids.length));
+    const outcome = await sendRowsInSlices({
+      route: COMMIT_ROUTE,
+      ids,
+      bodyOf: (slice) => ({ transactionIds: slice, ...picked }),
+      post: postJson,
+      keepGoing: () => alive.current,
+      onAnswered: (done, notDone) => {
+        if (!alive.current) return;
+        const doneNow = new Set(done);
+        setSelectedPending((prev) => withoutIds(prev, done));
+        setRowChanges((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !doneNow.has(id))));
+        setDoneHere((prev) => new Set([...prev, ...done]));
+        setCommitRun(runningWords(COMMIT_WORDS, done.length + notDone.length, ids.length));
+      },
+    });
+    if (!alive.current) return;
+    setCommitRun(null);
     setCommitting(false);
+    if (everyRowDone(outcome)) {
+      setToast(allDoneWords(COMMIT_WORDS, outcome.done.length));
+      setSelectedPending(new Set());
+      setBatchCoa('');
+      setBatchSub('');
+      setBatchVendor('');
+      setBatchLinks([]);
+      await onReload();
+      return;
+    }
+    setCommitEnd(runEndOf(COMMIT_WORDS, outcome, rows));
   };
 
   const handleRowCommit = async () => {
@@ -1414,27 +1489,36 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
   const handleUncommit = async () => {
     const ids = Array.from(selectedCommitted);
     if (ids.length === 0) return;
+    const rows = rowsAtPress(ids, committedTransactions);
 
+    // UNCOMMIT-SAFE-01 (2026-12-21): the rows go in slices of 25, one request after another. As each answers the count
+    // moves and a done row unticks and leaves the table; the end is named on the bar — no popup, and nothing is retried.
     setUncommitting(true);
-    try {
-      const res = await fetch('/api/transactions/uncommit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transactionIds: ids })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setToast(`Uncommitted ${data.uncommitted} transaction${data.uncommitted !== 1 ? 's' : ''}`);
-        setSelectedCommitted(new Set());
-        await onReload();
-      } else {
-        alert(`Uncommit failed: ${data.error || 'Unknown error'}`);
-      }
-    } catch (e) {
-      console.error('Uncommit error:', e);
-      alert(`Uncommit error: ${e instanceof Error ? e.message : 'Network error'}`);
-    }
+    setUncommitEnd(null);
+    setUncommitRun(runningWords(UNCOMMIT_WORDS, 0, ids.length));
+    const outcome = await sendRowsInSlices({
+      route: UNCOMMIT_ROUTE,
+      ids,
+      bodyOf: (slice) => ({ transactionIds: slice }),
+      post: postJson,
+      keepGoing: () => alive.current,
+      onAnswered: (done, notDone) => {
+        if (!alive.current) return;
+        setSelectedCommitted((prev) => withoutIds(prev, done));
+        setDoneHere((prev) => new Set([...prev, ...done]));
+        setUncommitRun(runningWords(UNCOMMIT_WORDS, done.length + notDone.length, ids.length));
+      },
+    });
+    if (!alive.current) return;
+    setUncommitRun(null);
     setUncommitting(false);
+    if (everyRowDone(outcome)) {
+      setToast(allDoneWords(UNCOMMIT_WORDS, outcome.done.length));
+      setSelectedCommitted(new Set());
+      await onReload();
+      return;
+    }
+    setUncommitEnd(runEndOf(UNCOMMIT_WORDS, outcome, rows));
   };
 
   const handleCoaCreated = (account: CoaOption) => {
@@ -1442,6 +1526,8 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
   };
 
   const rowsWithCoa = rowEntriesToCommit.length;
+  // UNCOMMIT-SAFE-01: while the bulk Commit runs, what it was sent with stands still — the bar's picks cannot change.
+  const batchRunning = commitRun !== null;
 
   if (!transactions && !committedTransactions) {
     return <div className="p-4 text-center text-text-faint">Loading...</div>;
@@ -1623,11 +1709,17 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
         <div className="sticky bottom-0 left-0 right-0 bg-brand-purple-deep text-white p-2 rounded shadow-sm z-20">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-terminal-base font-mono font-medium">
-              {selectedToCommit.size} txn{selectedToCommit.size !== 1 ? 's' : ''}
-              <span className="ml-1 text-white/60" data-selection-total>({functionalMoneyWords(selectedPendingTotal.cents)}{selectedPendingTotal.countedOut > 0 ? ` · ${selectedPendingTotal.countedOut} not in ${FUNCTIONAL_CURRENCY} or not whole cents, counted out` : ''})</span>
+              {/* UNCOMMIT-SAFE-01: while the run goes, its running words stand where the count is */}
+              {batchRunning ? commitRun : (
+                <>
+                  {selectedToCommit.size} txn{selectedToCommit.size !== 1 ? 's' : ''}
+                  <span className="ml-1 text-white/60" data-selection-total>({functionalMoneyWords(selectedPendingTotal.cents)}{selectedPendingTotal.countedOut > 0 ? ` · ${selectedPendingTotal.countedOut} not in ${FUNCTIONAL_CURRENCY} or not whole cents, counted out` : ''})</span>
+                </>
+              )}
             </span>
             <select
               value={batchCoa}
+              disabled={batchRunning}
               onChange={e => {
                 if (e.target.value === '__NEW__') { setShowCreateCoa(true); return; }
                 setBatchCoa(e.target.value);
@@ -1651,6 +1743,7 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
               type="text"
               placeholder="Sub-account"
               value={batchSub}
+              disabled={batchRunning}
               onChange={e => setBatchSub(e.target.value)}
               className="w-32 bg-brand-purple-hover text-white border-0 text-terminal-base font-mono px-2 py-1 rounded placeholder-white/40"
             />
@@ -1663,12 +1756,15 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
             >
               Commit
             </Button>
-            <button
-              onClick={() => setSelectedPending(new Set())}
-              className="text-white/60 hover:text-white text-terminal-sm underline"
-            >
-              Clear
-            </button>
+            {/* UNCOMMIT-SAFE-01: no Clear while the run goes; Clear also clears what the last run left below the bar */}
+            {!batchRunning && (
+              <button
+                onClick={() => { setSelectedPending(new Set()); setCommitEnd(null); }}
+                className="text-white/60 hover:text-white text-terminal-sm underline"
+              >
+                Clear
+              </button>
+            )}
           </div>
 
           {/* ── DIM-3: vendor + allocation links — captured at commit, never
@@ -1676,6 +1772,7 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
           <div className="mt-2 flex items-center gap-2 flex-wrap">
             <select
               value={batchVendor}
+              disabled={batchRunning}
               onChange={e => setBatchVendor(e.target.value)}
               className="min-w-[160px] bg-brand-purple-hover text-white border-0 text-terminal-base font-mono px-2 py-1 rounded"
             >
@@ -1685,6 +1782,7 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
             {suggestedVendor && (
               <button
                 type="button"
+                disabled={batchRunning}
                 onClick={() => setBatchVendor(suggestedVendor.id)}
                 className="rounded border border-white/40 px-2 py-1 text-[11px] font-mono text-white hover:bg-white/10"
               >
@@ -1693,6 +1791,7 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
             )}
             <button
               type="button"
+              disabled={batchRunning}
               onClick={() => { void loadLinkTargets(); setBatchLinks(prev => [...prev, { targetType: 'module', targetId: '', percent: prev.length === 0 ? '100' : '' }]); }}
               className="rounded border border-white/40 px-2 py-1 text-[11px] font-mono text-white hover:bg-white/10"
             >
@@ -1708,6 +1807,7 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
             <div key={i} className="mt-1 flex items-center gap-2 flex-wrap">
               <select
                 value={l.targetType}
+                disabled={batchRunning}
                 onChange={e => setBatchLinks(prev => prev.map((row, j) => j === i ? { ...row, targetType: e.target.value as typeof row.targetType, targetId: '' } : row))}
                 className="bg-brand-purple-hover text-white border-0 text-terminal-base font-mono px-2 py-1 rounded"
               >
@@ -1718,6 +1818,7 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
               </select>
               <select
                 value={l.targetId}
+                disabled={batchRunning}
                 onChange={e => setBatchLinks(prev => prev.map((row, j) => j === i ? { ...row, targetId: e.target.value } : row))}
                 className="flex-1 min-w-[160px] bg-brand-purple-hover text-white border-0 text-terminal-base font-mono px-2 py-1 rounded"
               >
@@ -1732,11 +1833,13 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
                 inputMode="decimal"
                 placeholder="%"
                 value={l.percent}
+                disabled={batchRunning}
                 onChange={e => setBatchLinks(prev => prev.map((row, j) => j === i ? { ...row, percent: e.target.value } : row))}
                 className="w-16 bg-brand-purple-hover text-white border-0 text-terminal-base font-mono px-2 py-1 rounded placeholder-white/40"
               />
               <button
                 type="button"
+                disabled={batchRunning}
                 onClick={() => setBatchLinks(prev => prev.filter((_, j) => j !== i))}
                 className="text-white/60 hover:text-white text-terminal-sm underline"
               >
@@ -1747,6 +1850,14 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
           {batchError && (
             <p className="mt-2 text-[11px] font-mono text-red-300">{batchError}</p>
           )}
+          {/* UNCOMMIT-SAFE-01: what a run that did not do every row leaves — the end line, a line per row not done, the stop line */}
+          {commitEnd !== null && (
+            <div data-commit-end className="mt-2 text-[11px] font-mono text-red-300">
+              <p>{commitEnd.end}</p>
+              {commitEnd.rows.map((line, i) => <p key={i}>{line}</p>)}
+              {commitEnd.last !== null && <p>{commitEnd.last}</p>}
+            </div>
+          )}
         </div>
       )}
 
@@ -1755,7 +1866,8 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
         <div className="sticky bottom-0 left-0 right-0 bg-brand-red text-white p-2 rounded shadow-sm z-20">
           <div className="flex items-center gap-2">
             <span className="text-terminal-base font-mono font-medium">
-              {selectedCommitted.size} txn{selectedCommitted.size !== 1 ? 's' : ''} to uncommit
+              {/* UNCOMMIT-SAFE-01: while the run goes, its running words stand where the count is */}
+              {uncommitRun !== null ? uncommitRun : <>{selectedCommitted.size} txn{selectedCommitted.size !== 1 ? 's' : ''} to uncommit</>}
             </span>
             <div className="flex-1" />
             <Button
@@ -1767,13 +1879,24 @@ export default function SpendingTab({ transactions, committedTransactions, coaOp
             >
               Uncommit
             </Button>
-            <button
-              onClick={() => setSelectedCommitted(new Set())}
-              className="text-white/60 hover:text-white text-terminal-sm underline"
-            >
-              Clear
-            </button>
+            {/* UNCOMMIT-SAFE-01: no Clear while the run goes; Clear also clears what the last run left on the bar */}
+            {uncommitRun === null && (
+              <button
+                onClick={() => { setSelectedCommitted(new Set()); setUncommitEnd(null); }}
+                className="text-white/60 hover:text-white text-terminal-sm underline"
+              >
+                Clear
+              </button>
+            )}
           </div>
+          {/* UNCOMMIT-SAFE-01: what a run that did not do every row leaves — the end line, a line per row not done, the stop line */}
+          {uncommitEnd !== null && (
+            <div data-uncommit-end className="mt-1 text-[11px] font-mono">
+              <p>{uncommitEnd.end}</p>
+              {uncommitEnd.rows.map((line, i) => <p key={i} className="text-white/80">{line}</p>)}
+              {uncommitEnd.last !== null && <p>{uncommitEnd.last}</p>}
+            </div>
+          )}
         </div>
       )}
 

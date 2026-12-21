@@ -30,7 +30,7 @@
  *
  *   plaid_txn        src/lib/journal-entry-service.ts:138
  *                    src/app/api/transactions/route.ts:69
- *                    src/app/api/transactions/uncommit/route.ts:53
+ *                    src/app/api/transactions/uncommit/route.ts:60 (re-cited UNCOMMIT-SAFE-01, 2026-12-21; was :53)
  *                    src/app/api/admin/fix-entity-assignment/route.ts:94 · :181
  *   manual           src/app/api/journal-entries/route.ts:110
  *                    src/app/api/journal-entries/manual/route.ts:83
@@ -97,7 +97,8 @@ export const SOURCE_RULES: readonly SourceRule[] = [
     words: 'a bank transaction',
     idIs: 'the transaction id on the bank row (transactions.transactionId)',
     opens: true,
-    writtenAt: 'src/lib/journal-entry-service.ts:138-139 · src/app/api/transactions/route.ts:69 · src/app/api/transactions/uncommit/route.ts:53',
+    // UNCOMMIT-SAFE-01 (2026-12-21): the uncommit line re-cited — :53 moved to :60 when the route took its bound.
+    writtenAt: 'src/lib/journal-entry-service.ts:138-139 · src/app/api/transactions/route.ts:69 · src/app/api/transactions/uncommit/route.ts:60',
   },
   {
     type: 'manual',
