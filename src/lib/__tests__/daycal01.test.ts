@@ -40,7 +40,7 @@ const VIEW = 'src/components/trip/LiveStopView.tsx';
 const GLOBALS = 'src/app/globals.css';
 const READER = 'src/lib/liveStops.ts';
 const WORDS = 'src/lib/liveStopWords.ts';
-const JOINS = 'src/lib/liveJoinWords.ts';
+// CARDS-01 (2026-12-21): JOINS, src/lib/liveJoinWords.ts — went with its length's pin (T7)
 const LOAD = 'src/lib/liveStopsLoad.ts';
 const HOSTED = 'src/lib/operations/hostedEvents.ts';
 const EXTENT = 'src/lib/calendar/extent.ts';
@@ -264,7 +264,7 @@ const plain = (s: string): string => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>
 function readPage(html: string): El {
   const page: El = { tag: '#page', attrs: {}, kids: [] };
   const opened: El[] = [page];
-  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)>|([^<]+)/gy;
+  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)\/?>|([^<]+)/gy; // CARDS-01 (2026-12-21): `\/?` — an <img/>, a Join me button's crest, closes itself; no tag did until then
   let at = 0;
   for (let m = token.exec(html); m !== null; m = token.exec(html)) {
     at = token.lastIndex;
@@ -273,7 +273,7 @@ function readPage(html: string): El {
     if (m[2] !== undefined) {
       const el: El = { tag: m[2], attrs: Object.fromEntries([...m[3].matchAll(/\s([A-Za-z-]+)="([^"]*)"/g)].map((a) => [a[1], plain(a[2])])), kids: [] };
       top.kids.push(el);
-      opened.push(el);
+      if (m[0].endsWith('/>')) { assert.equal(m[2], 'img', `<${m[2]}/> closes itself: an <img> alone`); continue; } opened.push(el); // CARDS-01 (2026-12-21): an <img/> closes itself, and no other tag; every tag was pushed here until then
       continue;
     }
     top.kids.push(plain(m[4]));
@@ -545,8 +545,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/operations/ledgerAnswer.ts': '53658ffbf1c3d8ddc82205e372f5d4dc5c161179ff182c9f579ba4385eb7c754', // HOST-05a (2026-12-19): the one events read also reads each guest's status, and each event is handed on with its guests counted (:8, :110, :154, each joined in place) — '60f018ffad2f8ebd0b46dc068eb075a40558aafe614daaf87775fb45f2bcabf9', main's, until then
 };
 
-/** The stylesheet whole, as main holds it (fe613611). BLOG-01 (2026-12-20): as BLOG-01 leaves it — '3413f271942ce3e2fac3b2d39f8e555c8f99df99b75a90cd817e1115a12fc770', main's, until then. BLOG-02 (2026-12-20): as BLOG-02 leaves it — its sentence on the block's header, and the rules of the events' head, its total and a card's tag, on the line of a card's money and its link out (:261) — '08e2b7f2ee0b47897fcccbb11845853cf191613d822820a1826727f68e93f7c6', BLOG-01's, until then. */
-const MAIN_GLOBALS = '240c4a3abb13fac4fee4d679e5943af76405bae486134f657d2f70db127dad39';
+// CARDS-01 (2026-12-21): MAIN_GLOBALS — the stylesheet whole, main's but for :259, by its hash — removed with its check (T6): PINS-01, CARDS-01 changed :248, a Join me card's rule's line, which DAYCAL-01 never wrote
 /** The words' last rule, as it stood (globals.css :259), and the nine that join its line — in the live block's own way: tokens alone. */
 const WORDS_LAST_RULE = '.ts-live .ts-live-words__text { margin: 0; max-width: 660px; font-size: 15.5px; line-height: 1.65; color: var(--ts-fs-ink); white-space: pre-line; overflow-wrap: anywhere; }';
 const NINE_RULES = [
@@ -689,7 +688,7 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
   // THE STYLES: the nine rules on the line of the words' last rule (:259), after it, byte for byte — tokens alone: no colour typed, the page's white the one colour laid, at the two veils. HOST-05c (2026-12-20): two of them as HOST-05c leaves them, the bar fixes joined in each.
   assert.equal(linesOf(GLOBALS)[258], [WORDS_LAST_RULE, ...NINE_RULES].join(' '), 'globals.css :259');
   // …AND NO OTHER LINE OF THE SHEET CHANGED: with the words' last rule alone put back on :259, the sheet is main's, byte for byte. BLOG-01 (2026-12-20): the sheet as BLOG-01 leaves it — the events' rules on the picks' lines, its sentence on the block's header.
-  assert.equal(sha256(whole(GLOBALS).split('\n').map((line, at) => (at === 258 ? WORDS_LAST_RULE : line)).join('\n')), MAIN_GLOBALS, 'globals.css is main’s but for :259');
+  // CARDS-01 (2026-12-21): the sheet main's but for :259, by MAIN_GLOBALS — removed (PINS-01: CARDS-01 changed :248, a line DAYCAL-01 never wrote); the nine rules on :259 are held above and below
   for (const rule of NINE_RULES) {
     assert.equal(count(whole(GLOBALS), rule), 1, `${rule.slice(0, 50)}: once`);
     assert.doesNotMatch(rule, /#[0-9a-fA-F]{3,8}\b|rgba\(|hsl|!important|url\(/, `${rule.slice(0, 50)}: no colour typed`);
@@ -709,7 +708,7 @@ test('T7 NOTHING ELSE MOVED: the five the read stands on — the join’s words 
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
   assert.equal(Object.keys(MAIN_WHOLE).length, 13); // BLOG-04 (2026-12-21): 13 — liveJoinWords.ts removed; 14 until then. SHEETWORDS-01 (2026-12-21): 14 — hostedEvents.ts and ledger.ts removed; 16 until then. BLOG-02 (2026-12-20): 16 — the typed post's view removed; 17 until then. STATEMENTS-01 (2026-12-20): 17 — the law's entry and the registry's removed; 19 until then. BLOG-01 (2026-12-20): 19 — the reader, the words' leaf and the loader gone from it; 22 until then
   // The five lengths, and the calendar's leaf's.
-  assert.deepEqual([JOINS, LOAD, HOSTED, EXTENT].map((file) => linesOf(file).length), [79, 40, 602, 96]); // BLOG-01 (2026-12-20): the reader's and the words' leaf's lengths (771, 536) went — files DAYCAL-01 never changed (PINS-01)
+  assert.deepEqual([LOAD, HOSTED, EXTENT].map((file) => linesOf(file).length), [40, 602, 96]); // CARDS-01 (2026-12-21): the join's words' length (79) removed — a file DAYCAL-01 never changed (PINS-01) // BLOG-01 (2026-12-20): the reader's and the words' leaf's lengths (771, 536) went — files DAYCAL-01 never changed (PINS-01)
   // PINS-01 (2026-12-20): three folders (prisma, src/app/api and src/components/workbench), each by its files' count and one hash — a snapshot of main; removed
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();

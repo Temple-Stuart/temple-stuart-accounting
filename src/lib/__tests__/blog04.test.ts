@@ -7,7 +7,8 @@
  * Each RUNS the one read over a made-up stop — the Time sheet's own answer (ledgerAnswer.ts taskLedgerAnswerOf) over the live tests'
  * stand-in client (liveStopFixture.ts), its hosted events and their guests handed in, then the pure reader (liveStops.ts liveStopsOf) —
  * and RENDERS the stop's page (renderToStaticMarkup, as blogLive01.test.ts does), read whole, tag by tag. The two cards of events still
- * ahead are held to the markup main's own code (3e7ec2b8) draws for the same rows, typed below.
+ * ahead are held to the markup main's own code (3e7ec2b8) draws for the same rows, typed below — CARDS-01 (2026-12-21): until then; that
+ * check removed (PINS-01: CARDS-01 redrew the card), their lines and their buttons held.
  * No database, no browser, no network, no clock. Every place, vendor, plan, event, invite, guest, id, day, clock and amount here is made up.
  */
 import { test } from 'node:test';
@@ -128,7 +129,7 @@ const plain = (s: string): string => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>
 function readPage(html: string): El {
   const page: El = { tag: '#page', attrs: {}, kids: [] };
   const opened: El[] = [page];
-  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)>|([^<]+)/gy;
+  const token = /<\/([a-z0-9]+)>|<([a-z0-9]+)((?:\s[A-Za-z-]+="[^"]*")*)\/?>|([^<]+)/gy; // CARDS-01 (2026-12-21): `\/?` — an <img/>, a Join me button's crest, closes itself; no tag did until then
   let at = 0;
   for (let m = token.exec(html); m !== null; m = token.exec(html)) {
     at = token.lastIndex;
@@ -137,7 +138,7 @@ function readPage(html: string): El {
     if (m[2] !== undefined) {
       const el: El = { tag: m[2], attrs: Object.fromEntries([...m[3].matchAll(/\s([A-Za-z-]+)="([^"]*)"/g)].map((a) => [a[1], plain(a[2])])), kids: [] };
       top.kids.push(el);
-      opened.push(el);
+      if (m[0].endsWith('/>')) { assert.equal(m[2], 'img', `<${m[2]}/> closes itself: an <img> alone`); continue; } opened.push(el); // CARDS-01 (2026-12-21): an <img/> closes itself, and no other tag; every tag was pushed here until then
       continue;
     }
     top.kids.push(plain(m[4]));
@@ -172,22 +173,20 @@ const cardsMarkupOf = (html: string): string[] => sectionMarkupOf(html).match(/<
 
 // ── THE CARDS, EACH AS DRAWN ─────────────────────────────────────────────────────────────────────────────────────
 
-/** A card of an event gone by, as the section draws it: its band, its head — its TYPE, its name's link to its day, when, and "It already happened" where the mode stands — and its lines — Going its count alone, and no rsvpBy line; no button row. Its band its TYPE's ink, as the hours bar inks it (the palette by the TYPES' order on the stop's hours). */
+/** A card of an event gone by, as the section draws it: its band; its TYPE, its name's link (it opens its day) and when, each its own line; its lines — Spots / Going its count alone, and no rsvpBy line; then its foot, its row's one cell "It already happened", and no button (CARDS-01, 2026-12-21: its head — its TYPE, its name's link to its day, when, and "It already happened" where the mode stands — and its lines, no button row, until then). Its band its TYPE's ink, as the hours bar inks it (the palette by the TYPES' order on the stop's hours). */
 const pastCardOf = (date: string, band: string, kind: string, when: string, lines: readonly (readonly [string, string, string])[]): Drawn => ['li', { class: 'ts-live-events__card', 'data-live-join': date }, [
   ['span', { class: band, 'aria-hidden': 'true' }, []],
-  ['p', { class: 'ts-live-words__head' }, [
-    ['span', { class: 'ts-post-chip__kind' }, [kind]],
-    ['a', { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': date }, [kind]],
-    ['span', { class: 'ts-live-words__when' }, [when]],
-    ['span', { class: 'ts-live-words__state' }, ['It already happened']],
-  ]],
+  // CARDS-01 (2026-12-21): its TYPE, its name's link and when, each its own line — one head until then, a <p class="ts-live-words__head"> holding them as spans
+  ['p', { class: 'ts-post-chip__kind' }, [kind]],
+  ['p', { class: 'ts-live-events__title' }, [['a', { href: '#live-journal', class: 'ts-live-words__name', 'data-live-pick': date }, [kind]]]],
+  ['p', { class: 'ts-live-words__when' }, [when]],
   ...lines.map(([key, label, text]): Drawn => ['div', { 'data-live-join-line': key }, [['p', { class: 'ts-live-words__label' }, [label]], ['p', { class: 'ts-live-words__text' }, [text]]]]),
+  // CARDS-01 (2026-12-21): "It already happened" at its foot, its row's one cell, no button — in its head until then, a <span class="ts-live-words__state"> where the mode stood
+  ['div', { class: 'ts-live-events__foot' }, [['div', { class: 'ts-live-events__buttons' }, [['p', { class: 'ts-live-events__gone' }, ['It already happened']]]]]],
 ]];
-const PADDLE_CARD = pastCardOf(DAY_1, 'ts-live-events__band ts-post-ink--moto', 'Dawn Paddle', 'Thu Mar 4 · 6am', [['invite', 'The invite', PADDLE_INVITE], ['mode', 'Who can come', 'Anyone can come'], ['going', 'Going', '2'], ['cost', 'Cost', 'About $8.00 each']]);
-const KITE_CARD = pastCardOf(DAY_1, 'ts-live-events__band ts-post-ink--meals', 'Kite Hour', 'Thu Mar 4 · 2pm', [['mode', 'Who can come', 'Anyone, but I need a count'], ['spots', 'Spots', '3'], ['going', 'Going', '1'], ['cost', 'Cost', 'About $12.00 each']]);
-/** The two cards of events still ahead, as MAIN draws them — typed from the markup main's own code (3e7ec2b8) renders for these same rows. */
-const REEF_ON_MAIN = '<li class="ts-live-events__card" data-live-join="2027-03-05"><span class="ts-live-events__band ts-post-ink--sleep" aria-hidden="true"></span><p class="ts-live-words__head"><span class="ts-post-chip__kind">Reef Kayak</span><a href="#live-journal" class="ts-live-words__name" data-live-pick="2027-03-05">Reef Kayak</a><span class="ts-live-words__when">Fri Mar 5 · 9am</span><span class="ts-live-words__state">RSVP</span></p><div data-live-join-line="invite"><p class="ts-live-words__label">The invite</p><p class="ts-live-words__text">Two to a boat (made up)</p></div><div data-live-join-line="mode"><p class="ts-live-words__label">Who can come</p><p class="ts-live-words__text">Anyone, but I need a count</p></div><div data-live-join-line="spots"><p class="ts-live-words__label">Spots</p><p class="ts-live-words__text">4</p></div><div data-live-join-line="going"><p class="ts-live-words__label">Going</p><p class="ts-live-words__text">Full · 4 of 4</p></div><div data-live-join-line="rsvpBy"><p class="ts-live-words__label">Answer by</p><p class="ts-live-words__text">Fri Mar 5 · 6am</p></div><div data-live-join-line="cost"><p class="ts-live-words__label">Cost</p><p class="ts-live-words__text">About $30.00 each</p></div><div class="ts-live-summary__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled="">I’m in</button></div></li>';
-const SUPPER_ON_MAIN = '<li class="ts-live-events__card" data-live-join="2027-03-05"><span class="ts-live-events__band ts-post-ink--meals" aria-hidden="true"></span><p class="ts-live-words__head"><span class="ts-post-chip__kind">Lamp Supper</span><a href="#live-journal" class="ts-live-words__name" data-live-pick="2027-03-05">Lamp Room Grill</a><span class="ts-live-words__when">Fri Mar 5 · 7pm</span><span class="ts-live-words__state">Apply</span></p><div data-live-join-line="invite"><p class="ts-live-words__label">The invite</p><p class="ts-live-words__text">Tell me why you would come (made up)</p></div><div data-live-join-line="mode"><p class="ts-live-words__label">Who can come</p><p class="ts-live-words__text">Ask to come. I answer each one.</p></div><div data-live-join-line="spots"><p class="ts-live-words__label">Spots</p><p class="ts-live-words__text">6</p></div><div data-live-join-line="going"><p class="ts-live-words__label">Going</p><p class="ts-live-words__text">1 of 6 · 5 left</p></div><div class="ts-live-summary__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled="">Ask to come</button></div></li>';
+const PADDLE_CARD = pastCardOf(DAY_1, 'ts-live-events__band ts-post-ink--moto', 'Dawn Paddle', 'Thu Mar 4 · 6am', [['invite', 'Invitation text', PADDLE_INVITE], ['going', 'Spots / Going', '2'], ['cost', 'Expected Cost', 'About $8.00 each']]); // CARDS-01 (2026-12-21): the lines' labels, and no mode line — ['invite', 'The invite', …], ['mode', 'Who can come', 'Anyone can come'], ['going', 'Going', '2'], ['cost', 'Cost', …] until then
+const KITE_CARD = pastCardOf(DAY_1, 'ts-live-events__band ts-post-ink--meals', 'Kite Hour', 'Thu Mar 4 · 2pm', [['going', 'Spots / Going', '1'], ['cost', 'Expected Cost', 'About $12.00 each']]); // CARDS-01 (2026-12-21): the lines' labels, and no mode line and no spots line — ['mode', 'Who can come', 'Anyone, but I need a count'], ['spots', 'Spots', '3'], ['going', 'Going', '1'], ['cost', 'Cost', …] until then
+// CARDS-01 (2026-12-21): REEF_ON_MAIN and SUPPER_ON_MAIN — the two cards ahead as main's own code (3e7ec2b8) drew them, typed — removed with the two checks that read them, E3's and E5's (PINS-01: CARDS-01 redrew a card ahead, its head, its lines' labels and its button's row, lines BLOG-04 never wrote)
 
 // ── E1 · THE JOINS ALONE ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -225,7 +224,7 @@ test('E1 THE JOINS ALONE (RUN livePlacesOf, and the view RENDERED): a stop that 
   assert.deepEqual(drawnOf(only(under(body, (e) => e.attrs.class === 'ts-live-events__bubbles'), 'bubbles')), ['div', { class: 'ts-live-events__bubbles' }, [['button', { type: 'button', class: 'ts-live-events__bubble ts-live-events__bubble--on', 'aria-pressed': 'true' }, ['Join me', ['span', { class: 'ts-live-events__count' }, ['4']]]]]], 'Join me’s bubble alone, pressed, counting every card');
   assert.deepEqual(under(body, (e) => classOf(e).includes('ts-live-events__row')).map((row) => [row.attrs, elements(row).map((kid) => kid.attrs.class)]), [[{ class: 'ts-live-events__row' }, ['ts-live-events__rail']]], 'Join me’s row alone, open — no hidden — its rail alone');
   assert.deepEqual(elements(only(under(body, (e) => e.attrs.class === 'ts-live-events__rail'), 'rail')).map((kid) => [kid.tag, kid.attrs.class, kid.attrs['aria-label']]), [['button', 'ts-post-step ts-live-events__step', 'Previous'], ['ul', 'ts-live-events__cards', 'Join me'], ['button', 'ts-post-step ts-live-events__step', 'Next']]);
-  assert.deepEqual(under(body, (e) => e.tag === 'li').map((li) => [li.attrs['data-live-join'], textOf(only(under(li, (e) => e.tag === 'a'), 'name'))]), [[DAY_1, 'Dawn Paddle'], [DAY_1, 'Kite Hour'], [DAY_2, 'Reef Kayak'], [DAY_2, 'Lamp Room Grill']], 'a card a join, and nothing else');
+  assert.deepEqual(under(body, (e) => e.tag === 'li').map((li) => [li.attrs['data-live-join'], textOf(only(under(li, (e) => classOf(e).includes('ts-live-words__name')), 'name'))]), [[DAY_1, 'Dawn Paddle'], [DAY_1, 'Kite Hour'], [DAY_2, 'Reef Kayak'], [DAY_2, 'Lamp Room Grill']], 'a card a join, and nothing else'); // CARDS-01 (2026-12-21): the name's link by its class — a card's one link until then; a pin may stand before it now
 });
 
 // ── E2 · NO JOIN, NO SECTION ─────────────────────────────────────────────────────────────────────────────────────
@@ -256,7 +255,7 @@ test('E2 NO JOIN, NO SECTION (RUN livePlacesOf, and the view RENDERED): a stop t
 /** The classes the places drew in the events, on main (LivePlaces.tsx, and the total beside the title in LiveStopView.tsx). */
 const PLACE_CLASSES = ['ts-live-events__account', 'ts-live-events__chip', 'ts-live-events__head', 'ts-live-events__kind', 'ts-live-events__line', 'ts-live-events__map', 'ts-live-events__money', 'ts-live-events__name', 'ts-live-events__said', 'ts-live-events__stars', 'ts-live-events__tag', 'ts-live-events__headline', 'ts-live-events__total'];
 
-test('E3 NOTHING OF A PLACE (the view RENDERED): the events section draws no TYPE bubble and no place card — no class a place wore, no place that hosts nothing, no Map ↗ — and none of the words “places”, “under plan”, “over plan” or “on plan”; Join me’s cards and their buttons as before', async () => {
+test('E3 NOTHING OF A PLACE (the view RENDERED): the events section draws no TYPE bubble and no place card — no class a place wore, no place that hosts nothing, no Map ↗ — and none of the words “places”, “under plan”, “over plan” or “on plan”; Join me’s cards and their buttons as before (CARDS-01, 2026-12-21: a card ahead byte for byte main’s, removed — PINS-01; its button last, in its foot; a Join me card’s pin the section’s one Google Maps link)', async () => {
   const live = await readAt(READ_AT);
   const html = markupOf(live);
   const markup = sectionMarkupOf(html);
@@ -266,22 +265,22 @@ test('E3 NOTHING OF A PLACE (the view RENDERED): the events section draws no TYP
   // NO PLACE CARD: every card a join's; no class a place wore; neither place that hosts nothing — the stay's, the market's; no map link.
   assert.deepEqual(under(section, (e) => e.tag === 'li').map((li) => [li.attrs.class, li.attrs['data-live-join'] !== undefined]), [['ts-live-events__card', true], ['ts-live-events__card', true], ['ts-live-events__card', true], ['ts-live-events__card', true]]);
   for (const name of PLACE_CLASSES) assert.ok(!markup.includes(name), `no ${name}`);
-  for (const words of ['Harbor Hostel', 'Quay Stalls', 'Crumb Shed', 'Map ↗', 'maps', 'Coming up']) assert.ok(!markup.includes(words), `no ${words}`);
+  for (const words of ['Harbor Hostel', 'Quay Stalls', 'Crumb Shed', 'Map ↗', 'Coming up']) assert.ok(!markup.includes(words), `no ${words}`); assert.deepEqual([markup.split('maps').length - 1, under(section, (e) => (e.attrs.href ?? '').includes('maps')).map((e) => [e.tag, e.attrs.class])], [1, [['a', 'ts-live-events__pin']]], 'one Google Maps link: the supper card’s pin'); // CARDS-01 (2026-12-21): a Join me card's pin is the section's one Google Maps link; still no place card's Map ↗ and no ts-live-events__map — no 'maps' at all until then
   // NONE OF THE PLACES' WORDS.
   const text = textOf(section).toLowerCase();
   for (const words of ['places', 'under plan', 'over plan', 'on plan']) assert.ok(!text.includes(words), `the section says no “${words}”`);
   // JOIN ME'S CARDS AND THEIR BUTTONS AS BEFORE: each card ahead byte for byte main's for the same row, its button last.
   const cards = cardsMarkupOf(html);
   assert.equal(cards.length, 4);
-  assert.deepEqual(cards.slice(2), [REEF_ON_MAIN, SUPPER_ON_MAIN], 'the two cards ahead, byte for byte main’s');
-  assert.deepEqual(cards.slice(2).map((card) => card.match(/<div class="ts-live-summary__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled="">([^<]*)<\/button><\/div><\/li>$/)?.[1]), ['I’m in', 'Ask to come'], 'each ends with its mode’s button');
+  // CARDS-01 (2026-12-21): the two cards ahead, byte for byte main's (3e7ec2b8) — removed (PINS-01: CARDS-01 redrew them in lines BLOG-04 never wrote)
+  assert.deepEqual(under(section, (e) => e.tag === 'li').slice(2).map((li) => { const foot = elements(li)[elements(li).length - 1]; return [foot.attrs.class, under(foot, (e) => e.tag === 'button').map(textOf)]; }), [['ts-live-events__foot', ['I’m in']], ['ts-live-events__foot', ['Ask to come']]], 'each ends with its mode’s button, in its foot'); // CARDS-01 (2026-12-21): in its foot — read off the markup, the button's row, ts-live-summary__buttons, last, until then
 });
 
 // E4 (the reader untouched) — lifted by BLOG-04's addendum: the reader changes in handOverHost alone (E6 and E7 hold it).
 
 // ── E5 · PAST AND UPCOMING ───────────────────────────────────────────────────────────────────────────────────────
 
-test('E5 PAST AND UPCOMING (the view RENDERED): a card of an event gone by says “It already happened” where its mode stands, its lines The invite, Who can come, Spots and Cost as before and Going its count alone — no “left”, no Full — no rsvpBy line, no button row; a card ahead byte for byte as before; every card in the day’s order, gone by or ahead; Join me’s count counts them all; and no day bar marks an event gone by (Alex, 2026-12-21: no JOIN mark on a past event) — the marks are the events ahead’s alone', async () => {
+test('E5 PAST AND UPCOMING (the view RENDERED): a card of an event gone by says “It already happened” where its mode stands, its lines The invite, Who can come, Spots and Cost as before and Going its count alone — no “left”, no Full — no rsvpBy line, no button row; a card ahead byte for byte as before; every card in the day’s order, gone by or ahead; Join me’s count counts them all; and no day bar marks an event gone by (Alex, 2026-12-21: no JOIN mark on a past event) — the marks are the events ahead’s alone (CARDS-01, 2026-12-21: “It already happened” at its foot, its row’s one cell, no button; its lines Invitation text, Spots / Going — its count alone — and Expected Cost; a card ahead’s lines and its button held — byte for byte main’s, removed: PINS-01)', async () => {
   const live = await readAt(READ_AT);
   const stop = stopOf(live);
   const html = markupOf(live);
@@ -290,17 +289,17 @@ test('E5 PAST AND UPCOMING (the view RENDERED): a card of an event gone by says 
   const cards = under(section, (e) => e.tag === 'li');
   // IN THE DAY'S ORDER — liveJoinsOf's: each day of the stop in turn, a day's by the journal's clock — gone by or ahead.
   assert.deepEqual(cards.map((li) => [li.attrs['data-live-join'], textOf(only(under(li, (e) => e.attrs.class === 'ts-live-words__when'), 'when'))]), liveJoinsOf(stop).map(({ day, item }) => [day.date, liveJoinItemOf(day, item).when]));
-  assert.deepEqual(cards.map((li) => textOf(only(under(li, (e) => e.attrs.class === 'ts-live-words__state'), 'state'))), [STATE_WORDS.past, STATE_WORDS.past, 'RSVP', 'Apply'], 'gone by, gone by, then each its mode');
+  assert.deepEqual(cards.map((li) => under(li, (e) => classOf(e).includes('ts-live-events__gone')).map(textOf)), [[STATE_WORDS.past], [STATE_WORDS.past], [], []], 'gone by, gone by — its state’s words at its foot — then none: a card ahead draws its mode nowhere'); // CARDS-01 (2026-12-21): [STATE_WORDS.past, STATE_WORDS.past, 'RSVP', 'Apply'], each in its head's ts-live-words__state, until then
   // GONE BY: each card whole — no rsvpBy line, Going its count alone, no button row.
   assert.deepEqual(cards.slice(0, 2).map(drawnOf), [PADDLE_CARD, KITE_CARD]);
   for (const card of cards.slice(0, 2)) {
     assert.deepEqual(under(card, (e) => e.attrs['data-live-join-line'] === 'rsvpBy'), [], 'no rsvpBy line');
-    assert.deepEqual(under(card, (e) => e.attrs.class === 'ts-live-summary__buttons'), [], 'no button row');
+    assert.deepEqual(under(card, (e) => e.tag === 'button'), [], 'no button'); // CARDS-01 (2026-12-21): no button — its row holds its state's words now; no button row (ts-live-summary__buttons) until then
     const going = textOf(only(under(card, (e) => e.attrs['data-live-join-line'] === 'going'), 'going line'));
-    assert.match(going, /^Going\d+$/, 'Going its count alone');
+    assert.match(going, /^Spots \/ Going\d+$/, 'Spots / Going its count alone'); // CARDS-01 (2026-12-21): its label Spots / Going — /^Going\d+$/ until then
   }
-  // AHEAD: byte for byte main's.
-  assert.deepEqual(cardsMarkupOf(html).slice(2), [REEF_ON_MAIN, SUPPER_ON_MAIN]);
+  // AHEAD: its lines — Going its words, left or Full, and its rsvpBy line where it has one (CARDS-01, 2026-12-21: byte for byte main's (3e7ec2b8) until then — that pin removed, PINS-01: CARDS-01 redrew them in lines BLOG-04 never wrote)
+  assert.deepEqual(cards.slice(2).map((li) => under(li, (e) => e.attrs['data-live-join-line'] !== undefined).map((line) => [line.attrs['data-live-join-line'], textOf(elements(line)[1])])), [[['invite', REEF_INVITE], ['rsvpBy', 'Fri Mar 5 · 6am'], ['going', 'Full · 4 of 4'], ['cost', 'About $30.00 each']], [['invite', SUPPER_INVITE], ['going', '1 of 6 · 5 left']]]);
   // THE COUNT COUNTS THEM ALL.
   assert.equal(textOf(only(under(section, (e) => e.attrs.class === 'ts-live-events__count'), 'count')), String(cards.length));
   assert.equal(cards.length, 4);
@@ -323,7 +322,7 @@ test('E6 SKIPPED, WENT, NO RECORD (RUN liveStopsOf, and the view RENDERED): an e
   const html = markupOf(live);
   const section = eventsOf(readPage(html)) ?? assert.fail('the events are drawn');
   const cards = under(section, (e) => e.tag === 'li');
-  assert.deepEqual(cards.map((li) => textOf(only(under(li, (e) => e.tag === 'a'), 'name'))), ['Dawn Paddle', 'Kite Hour', 'Reef Kayak', 'Lamp Room Grill']);
+  assert.deepEqual(cards.map((li) => textOf(only(under(li, (e) => classOf(e).includes('ts-live-words__name')), 'name'))), ['Dawn Paddle', 'Kite Hour', 'Reef Kayak', 'Lamp Room Grill']); // CARDS-01 (2026-12-21): the name's link by its class — a card's one link until then; a pin may stand before it now
   for (const words of ['Bakery Run', 'Sail Out', 'Warm rolls first (made up)', 'Out past the point (made up)']) assert.ok(!sectionMarkupOf(html).includes(words), `${words}: not in the events`);
   for (const words of ['Warm rolls first (made up)', 'Out past the point (made up)']) assert.ok(!html.includes(words), `${words}: an invite of a skipped event is nowhere on the page`);
 });

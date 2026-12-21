@@ -134,6 +134,8 @@ export function readVendorId(raw: unknown): string | null {
 
 /** TIMESHEET-04b (2026-11-27): a tag as it is PRINTED — with its @. The directory keeps it without (readInstagramTag); the time sheet's cell and its CSV field print it through this one word (ledger.ts tagCellWords). */
 export const instagramTagWords = (tag: string): string => `@${tag}`;
+/** CARDS-01 (Alex, 2026-12-21): a tag's PAGE — Instagram's address for it, https://www.instagram.com/<tag>/, the tag as the directory keeps it (no @) and encoded as one part of the path: letters, digits, dots and underscores, the column's CHECK, are their own encoding. A Join me card's bubble links it (src/components/trip/LivePlaces.tsx). */
+export const instagramTagHref = (tag: string): string => `https://www.instagram.com/${encodeURIComponent(tag)}/`;
 
 /** planned_item_vendors.items is VarChar(280) — counted in characters, as readVendorName counts a name. */
 export const PLANNED_ITEMS_MAX = 280;
