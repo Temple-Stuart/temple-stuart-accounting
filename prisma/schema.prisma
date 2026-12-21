@@ -4982,3 +4982,75 @@ model operations_event_guests {
   @@index([user_id])
   @@map("operations_event_guests")
 }
+
+/// WORKLOG-01a (Alex, 2026-12-21): a task of the work log — one row per (user, key). The key finds the task again: a task
+/// key as PR titles carry it, '#N' for a PR whose title names none, 'day-YYYY-MM-DD' for the commits outside every PR. It
+/// holds the task's title, its status ('asked' | 'prompt_handed' | 'building' | 'stopped' | 'reported' | 'pr_open' |
+/// 'merged' | 'live' | 'closed') and the instants of its first and last facts. Its CHECKs (the key's shape; the title not
+/// blank; the status; first_at not after last_at) and its foreign key to users (ON DELETE CASCADE) live in the migration
+/// (20261221130000_worklog_01a_work_log). NO relation to users is declared — it would add a line to that model's block,
+/// and no cited line of this file may move — so user_id is a scalar here and the database holds its foreign key. Nothing
+/// reads or writes it yet. It stands after the schema's last model.
+model work_log_tasks {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The owner. A scalar here; its foreign key to users is the migration's.
+  user_id    String
+  /// A task key as PR titles carry it, '#N', or 'day-YYYY-MM-DD' (CHECK); one row per (user, key).
+  key        String   @db.VarChar(48)
+  /// Never blank (CHECK).
+  title      String   @db.VarChar(500)
+  /// One of the nine statuses (CHECK).
+  status     String   @db.VarChar(16)
+  /// The instants of its first fact and its last; first_at not after last_at (CHECK).
+  first_at   DateTime @db.Timestamptz(6)
+  last_at    DateTime @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  /// Written by @updatedAt (no DB default).
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+
+  events work_log_events[]
+
+  @@unique([user_id, key])
+  @@index([user_id, last_at])
+}
+
+/// WORKLOG-01a (Alex, 2026-12-21): a fact about a task, with its own time — one row per (user, ref): an ask, a prompt, a
+/// report, a stop, a commit, a PR opened, merged or closed, going live. Each fact is stored once, by its ref ('commit:'
+/// and its sha; 'pr:N:' and opened, merged, closed or live; 'live:day-YYYY-MM-DD'; 'text:' and sixty-four hex). A commit
+/// pushed before its PR exists waits with no task, its branch kept, until the PR's opening finds it. Its CHECKs (the kind;
+/// the source; the ref's shape; a text not blank where the kind carries words, and at most 100,000 characters; the sha's
+/// shape; a commit's ref is its sha; a PR event carries its number, above zero; only a commit waits), its foreign key to
+/// users (ON DELETE CASCADE) and its partial index of the waiting commits live in the migration
+/// (20261221130000_worklog_01a_work_log). Its relation to its task is declared here (ON DELETE CASCADE). NO relation to
+/// users is declared — it would add a line to that model's block, and no cited line of this file may move — so user_id
+/// is a scalar here and the database holds its foreign key. Nothing reads or writes it yet.
+model work_log_events {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The owner. A scalar here; its foreign key to users is the migration's.
+  user_id    String
+  /// The task; NULL only for a commit that waits for its PR (CHECK).
+  task_id    String?  @db.Uuid
+  /// One of the nine kinds (CHECK).
+  kind       String   @db.VarChar(12)
+  /// The fact's own instant.
+  at         DateTime @db.Timestamptz(6)
+  /// 'github' | 'claude' | 'import' (CHECK).
+  source     String   @db.VarChar(8)
+  /// The fact's one name, of four shapes (CHECK); one row per (user, ref).
+  ref        String   @db.VarChar(90)
+  /// The words of an ask, a prompt, a report, a stop, a commit or a PR's opening — never blank there; at most 100,000 characters (CHECKs).
+  text       String?
+  /// A commit's sha, forty hex (CHECK).
+  sha        String?  @db.VarChar(40)
+  /// A PR event's number, above zero (CHECKs).
+  pr_number  Int?
+  /// The branch a commit was pushed to.
+  branch     String?  @db.VarChar(255)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  task work_log_tasks? @relation(fields: [task_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, ref])
+  @@index([user_id, at])
+  @@index([task_id, at])
+}

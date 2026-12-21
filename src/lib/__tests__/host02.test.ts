@@ -153,9 +153,9 @@ const NOTE_OF: Readonly<Record<(typeof FOUR)[number], string>> = {
 /** LEDGER-03's note, as it stood on four comment lines above its two values — its words, kept. */
 const LEDGER_03_NOTE = "LEDGER-03 (2026-10-19): a posting linked to / unlinked from a planned item by its owner (calendar/links route POST / DELETE), appended in the order ALTER TYPE ... ADD VALUE gives them — migration 20261019230000_ledger_03_planned_item_link_audit. Both are in the audit-log route's planned_item_ list.";
 
-test('H2 the schema and the client: the four are the enum’s last four, in the migration’s order; :3151–:3158 hold LEDGER-03’s two values with its note beside them, SUMMARY-01’s and DAYS-01’s lines as they stood, then the four; :3159 the closing brace, :3160 the audit log’s model; 4,984 lines; no line outside :3151–:3158 differs from main’s; the generated client holds each', () => {
+test('H2 the schema and the client: the four are the enum’s last four, in the migration’s order; :3151–:3158 hold LEDGER-03’s two values with its note beside them, SUMMARY-01’s and DAYS-01’s lines as they stood, then the four; :3159 the closing brace, :3160 the audit log’s model; 5,056 lines (WORKLOG-01a, 2026-12-21: 4,984 until the work log’s two models stood after the last); no line of :1–:4984 outside :3151–:3158 differs from main’s; the generated client holds each', () => {
   const lines = linesOf(SCHEMA);
-  assert.equal(lines.length, 4984, 'the schema keeps its lines');
+  assert.equal(lines.length, 5056, 'the schema keeps its lines'); // WORKLOG-01a (2026-12-21): 5,056 — the work log's two models stand after the last model (:4985–:5056), and no line above them moved; 4,984 until then
   assert.equal(lines[2975], 'enum AuditActionType {', ':2976 — the enum opens');
   assert.equal(lines[3158], '}', ':3159 — the enum closes where it did');
   assert.equal(lines[3159], 'model audit_log {', ':3160');
@@ -174,9 +174,9 @@ test('H2 the schema and the client: the four are the enum’s last four, in the 
   assert.match(lines[3153], /^ {2}operations_stop_days_published \/\/ DAYS-01 \(Alex, 2026-12-07\): /, ':3154');
   assert.equal(sha256(lines[3153]), 'd61ac67b3fcb6e7d954fa158582030ccb06ac406de06c0b887baf3df116ae000', ':3154 — the line as it stood on :3158');
   FOUR.forEach((v, i) => assert.equal(lines[3154 + i], `  ${v} // ${NOTE_OF[v]}`, `:${3155 + i}`));
-  // No line outside :3151–:3158 differs from main's (fb5783ad): the lines above them and the lines below, byte for byte.
+  // No line of :1–:4984 outside :3151–:3158 differs from main's (fb5783ad): the lines above them and the lines below them through :4984, byte for byte. WORKLOG-01a (2026-12-21): through :4984 — the work log's two models stand after it (:4985–:5056); "no line outside :3151–:3158", the lines below them to the file's end, until then.
   assert.equal(sha256(`${lines.slice(0, 3150).join('\n')}\n`), 'b83e022b5fa6b332a4161c8104cf3d130ae82ac87e93a428245cedf69f93dc60', ':1–:3150 are main’s');
-  assert.equal(sha256(`${lines.slice(3158).join('\n')}\n`), '9869690d006826cef0e833114e96f37b4211ae2fbc7bc9173c6a4c1fdc55ab87', ':3159–:4984 are main’s');
+  assert.equal(sha256(`${lines.slice(3158, 4984).join('\n')}\n`), '9869690d006826cef0e833114e96f37b4211ae2fbc7bc9173c6a4c1fdc55ab87', ':3159–:4984 are main’s'); // WORKLOG-01a (2026-12-21): bounded to :3159–:4984, main's hash kept — `lines.slice(3158)`, to the file's end, until the work log's two models stood after it (:4985–:5056)
   // prisma generate ran: the client holds each.
   for (const v of FOUR) assert.equal(AuditActionType[v], v, `the client holds ${v}`);
   assert.deepEqual(Object.keys(AuditActionType).slice(-4), [...FOUR], 'the client’s last four');
