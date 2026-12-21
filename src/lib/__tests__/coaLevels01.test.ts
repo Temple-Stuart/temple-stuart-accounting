@@ -172,9 +172,9 @@ test('S3 nextSubCode: the lowest ten above EVERY code taken — 10 with none, 30
   assert.equal(nextSubCode(['30']), '40', 'above every code taken — 10 and 20 below it are never handed out behind it');
   assert.equal(nextSubCode(['80']), '90');
   assert.equal(nextSubCode(['89']), '90');
-  for (const top of ['90', '91', '99']) assert.equal(nextSubCode(['10', top]), null, `${top}: no ten is left`);
+  for (const top of ['90', '91', '99']) assert.equal(nextSubCode(['10', top]), '01', `${top}: no ten is left — the lowest code not taken`); // ONELIST-01 (2026-12-22): past 90, the lowest two-digit code not taken, 01 to 99 (onelist01.test.ts O1) — null until then
   assert.deepEqual([SUB_CODE_STEP, SUB_CODE_LAST], [10, 90]);
-  assert.equal(SUB_CODES_USED_UP_WORDS, 'the tens are used up under this account (10 to 90) — type a free two-digit code');
+  assert.equal(SUB_CODES_USED_UP_WORDS(`${DINING.rendered} ${DINING.name}`), `every code from 01 to 99 is taken under ${DINING.rendered} ${DINING.name}`); // ONELIST-01 (2026-12-22): said of what is added under, once every code from 01 to 99 is taken — 'the tens are used up under this account (10 to 90) — type a free two-digit code' until then
   // A stored code is two digits (the table's CHECK): one that is not is this rule's error, thrown by name — never counted as some number.
   for (const stored of ['7', '100', 'ten', '']) assert.equal(thrownBy(() => nextSubCode(['10', stored])), `subAccounts: the taken code ${JSON.stringify(stored)} is not two digits — a stored code always is`);
 });
@@ -221,8 +221,8 @@ test('S5 addSubAccount refuses by name and status: a retired account; a name the
   // A code sent that is held — by an active one, by a retired one.
   assert.deepEqual(await refusedAsync(add({ name: 'Tea', code: '10' }).run), [409, 'code', 'P-6150-10 Soup holds that code']);
   assert.deepEqual(await refusedAsync(add({ name: 'Tea', code: '25' }).run), [409, 'code', 'P-6150-25 Bread holds that code (retired)']);
-  // No code sent and no ten left: said, in the rule's words — a retired one's code is taken too.
-  assert.deepEqual(await refusedAsync(add({ name: 'Tea' }, [sub({ id: 's3', code: '90', name: 'Last', is_archived: true })]).run), [409, 'code', SUB_CODES_USED_UP_WORDS]);
+  // No code sent and no code left: said, in the rule's words — a retired one's code is taken too. ONELIST-01 (2026-12-22): past 90 the lowest free code from 01, so none is left once every code from 01 to 99 is held — the tens alone, '90' held, until then.
+  assert.deepEqual(await refusedAsync(add({ name: 'Tea' }, Array.from({ length: 99 }, (_, i) => sub({ id: `s${i + 1}`, code: String(i + 1).padStart(2, '0'), name: `Last ${i + 1}`, is_archived: i === 89 }))).run), [409, 'code', SUB_CODES_USED_UP_WORDS(`${DINING.rendered} ${DINING.name}`)]);
   // …and a free two-digit code typed then lands.
   const typed = add({ name: 'Tea', code: '95' }, [sub({ id: 's3', code: '90', name: 'Last' })]);
   assert.equal((await typed.run()).code, '95');
@@ -439,9 +439,9 @@ test('R1 the sub-accounts route: /api/chart-of-accounts’ own gate order on bot
   assert.match(flat(post), /parent: \{ id: account\.id, rendered: renderCode\(account\.code, account\.entity\.entity_type\), name: account\.name, is_archived: account\.is_archived \}, name, code, createdBy: userEmail,/);
   assert.match(flat(post), /subAccount: \{ id: subAccount\.id, accountId: subAccount\.account_id, accountCode: account\.code, code: subAccount\.code, name: subAccount\.name, is_archived: subAccount\.is_archived, \},/);
   // Faults through the fixed line; the table's one writer; no paid call, no other table written.
-  assert.equal(countOf(src, /return failClosedResponse\(/g), 3, 'each handler’s catch'); // STOPPAGE-01 (2026-12-21): 3 — the PATCH's; 2 until then
+  assert.equal(countOf(src, /return failClosedResponse\(/g), 4, 'each handler’s catch'); // STOPPAGE-01 (2026-12-21): 3 — the PATCH's; 2 until then. ONELIST-01 (2026-12-22): 4 — the PATCH's retire or restore, its own path (archiveType); 3 until then
   assert.doesNotMatch(src, /\bfetch\s*\(|anthropic|openai|stripe/i, 'no paid call');
-  assert.doesNotMatch(src.slice(0, src.indexOf('export async function PATCH(')), /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw/, 'GET and POST write through the rule’s port alone'); assert.deepEqual([...src.matchAll(/\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw/g)].map((m) => m[0]), ['.update('], 'and the PATCH its one update — one column, the link'); // STOPPAGE-01 (2026-12-21): the PATCH writes a TYPE's link itself, the rule's port holding no such write — `assert.doesNotMatch(src, …, 'the route writes through the rule’s port alone')` until then
+  assert.doesNotMatch(src.slice(0, src.indexOf('export async function PATCH(')), /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw/, 'GET and POST write through the rule’s port alone'); assert.deepEqual([...src.matchAll(/\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw/g)].map((m) => m[0]), ['.update(', '.update('], 'and the PATCH its two updates — one column each, the link and is_archived'); // ONELIST-01 (2026-12-22): and the retire's or restore's update (archiveType) — ['.update('] until then. STOPPAGE-01 (2026-12-21): the PATCH writes a TYPE's link itself, the rule's port holding no such write — `assert.doesNotMatch(src, …, 'the route writes through the rule’s port alone')` until then
   // The gate is the chart route's own, line for line.
   const chart = code(CHART_ROUTE);
   for (const step of GATE.filter((g) => !g.startsWith('const user = '))) assert.equal(chart.split(step).length - 1, 2, `the chart route holds \`${step}\` on both its handlers`);

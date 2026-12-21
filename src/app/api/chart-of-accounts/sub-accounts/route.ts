@@ -11,6 +11,8 @@ import { isValidUuid } from '@/lib/operations/parseUuid';
 import { BODY_NOT_JSON_WORDS } from '@/lib/operations/stopRecord';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { whatsappAuditWords, whatsappLinkOf, whatsappMoveOf } from '@/lib/coa/whatsappLink';
+import { ARCHIVED_IS_BOOLEAN_WORDS, ARCHIVE_OR_LINK_WORDS, accountLevelWords, levelAuditWords, plansUsing, retiredAboveOf, setLevelArchived, subLevelWords } from '@/lib/coa/chartItems';
+import { readBookPlans } from '@/lib/coa/prismaChartItemDb';
 
 /**
  * /api/chart-of-accounts/sub-accounts — COALEVELS-01 (Alex, 2026-11-27).
@@ -33,6 +35,9 @@ import { whatsappAuditWords, whatsappLinkOf, whatsappMoveOf } from '@/lib/coa/wh
  *        (src/lib/coa/whatsappLink.ts whatsappLinkOf), its refusal 400 in its words. The write sets that one column, then ONE
  *        audit row (system_other: the TYPE's rendered code and set / changed / removed; the link before and after); the same
  *        link again writes nothing. Answered { subAccount } — the TYPE as GET answers it.
+ * PATCH { id, archived } — ONELIST-01 (Alex, 2026-12-22): a body holding `archived` is a TYPE's retire or restore, its own path
+ *        (archiveType, below): archived true or false, else 400; sent with whatsappGroupLink, 400 — one at a time. A body without
+ *        `archived` reads exactly as before: the link path above is not changed, and a retire never reaches it.
  *
  * Gate order on all three, /api/chart-of-accounts' own: verified email → user → tab:books → entity setup. The account is read
  * as the caller's — an account that is missing and one that is another user's answer alike (defensive 404). No paid call.
@@ -196,6 +201,8 @@ export async function PATCH(request: Request) {
     if (typeof id !== 'string' || !isValidUuid(id)) {
       return NextResponse.json({ error: 'id is required', field: 'id' }, { status: 400 });
     }
+    // ONELIST-01 (Alex, 2026-12-22): a body holding `archived` is a retire or a restore — its own path, below; it never reaches the link's.
+    if (Object.prototype.hasOwnProperty.call(sent, 'archived')) return archiveType(sent, id, user, userEmail);
 
     // The TYPE is read as the caller's — its own row AND its account's entity. Missing and another user's answer alike — defensive 404.
     const select = { id: true, account_id: true, code: true, name: true, is_archived: true, whatsapp_group_link: true, account: { select: { code: true, entity_id: true, entity: { select: { entity_type: true } } } } } as const;
@@ -233,5 +240,56 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ subAccount: typeAnswerOf(written) });
   } catch (error) {
     return failClosedResponse('COA sub-account WhatsApp link', 'Failed to save the WhatsApp group link', error);
+  }
+}
+
+/**
+ * ONELIST-01 (Alex, 2026-12-22): A TYPE'S RETIRE OR RESTORE — the PATCH's body holding `archived`, after the route's own gate and the
+ * id. Sent with whatsappGroupLink → 400, one at a time; archived not true or false → 400. The TYPE read as the caller's — its own row
+ * AND its account's entity — else the defensive 404, as the link's path reads it. Then the one rule of both lower levels
+ * (src/lib/coa/chartItems.ts setLevelArchived): a retire refused while plans and one-offs on the time sheet use the TYPE — the
+ * caller's plans in its account's book (readBookPlans, plansUsing), read only for a retire; a restore refused while its account is
+ * retired; the same again writes nothing. The write sets is_archived alone, by its id and the caller; then ONE audit row
+ * (system_other: "retired" or "restored", the TYPE's code and name; is_archived before and after). Answered { subAccount } — the
+ * TYPE as GET answers it.
+ */
+async function archiveType(sent: Record<string, unknown>, id: string, user: { id: string }, userEmail: string) {
+  try {
+    if (Object.prototype.hasOwnProperty.call(sent, 'whatsappGroupLink')) {
+      return NextResponse.json({ error: ARCHIVE_OR_LINK_WORDS }, { status: 400 });
+    }
+    const archived = sent.archived;
+    if (typeof archived !== 'boolean') {
+      return NextResponse.json({ error: ARCHIVED_IS_BOOLEAN_WORDS, field: 'archived' }, { status: 400 });
+    }
+
+    // The TYPE is read as the caller's — its own row AND its account's entity. Missing and another user's answer alike — defensive 404.
+    const select = { id: true, account_id: true, code: true, name: true, is_archived: true, whatsapp_group_link: true, account: { select: { code: true, name: true, is_archived: true, entity_id: true, entity: { select: { entity_type: true } } } } } as const;
+    const type = await prisma.chart_of_sub_accounts.findFirst({
+      where: { id, userId: user.id, account: { entity: { userId: user.id } } },
+      select,
+    });
+    if (!type) {
+      return NextResponse.json({ error: 'Sub-account not found' }, { status: 404 });
+    }
+
+    const entityType = type.account.entity.entity_type;
+    const words = subLevelWords({ code: type.code, name: type.name, account: type.account, entityType });
+    const done = await setLevelArchived(type, archived, { own: words, retiredAbove: retiredAboveOf([{ is_archived: type.account.is_archived, words: accountLevelWords(entityType, type.account) }]) }, {
+      plansUsing: async () => plansUsing(await readBookPlans(prisma, user.id, { id: type.account.entity_id, entityType }, false), { accountCode: type.account.code, subName: type.name, itemName: null }),
+      write: (to) => prisma.chart_of_sub_accounts.update({ where: { id: type.id, userId: user.id }, data: { is_archived: to }, select }),
+    });
+    if (done.written) {
+      await writeAuditLog({
+        actor: { user_id: user.id, email: userEmail, type: 'human_user' },
+        action: { type: 'system_other', description: levelAuditWords(archived, words) },
+        target: { table: 'chart_of_sub_accounts', id: type.id },
+        payload: { before: { is_archived: type.is_archived }, after: { is_archived: done.row.is_archived } },
+      });
+    }
+
+    return NextResponse.json({ subAccount: typeAnswerOf(done.row) });
+  } catch (error) {
+    return failClosedResponse('COA sub-account retire', 'Failed to retire or restore the sub-account', error);
   }
 }

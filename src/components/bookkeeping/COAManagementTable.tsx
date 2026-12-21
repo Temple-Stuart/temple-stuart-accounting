@@ -6,6 +6,7 @@ import { FUNCTIONAL_CURRENCY, bankMoneyWords, centsOfTypedDollars, decimalString
 import { FAMILIES, FAMILY_RULES } from '@/lib/coa/scheme';
 import { NO_ACCOUNTS_WORDS, addedWords, notExpenseSectionWords, sectionLine, sectionOf, sectionsFor, standInSections, unreadableCodeWords } from '@/lib/coa/sections';
 import { ADD_TYPE_WORDS, typeAddedWords } from '@/lib/coa/subAccounts';
+import { ADD_ITEM_WORDS, itemAddedWords, itemCodeOf } from '@/lib/coa/chartItems';
 import { WHATSAPP_BOX_WORDS } from '@/lib/coa/whatsappLink';
 import { readChartCode, toReportEntity } from '@/lib/budget/reportInputs';
 import { BLANK } from '@/lib/table/words';
@@ -23,6 +24,10 @@ import { seedSetsFor, type SeedPlanRow } from '@/lib/coa/seedSets';
  * swallowed. ADD-01 (Alex, 2026-11-30): the expense family stands in the
  * book's sections (sections.ts — each band naming its numbers, an empty one
  * saying so), and each account's types stand under it with "+ add a type".
+ * ONELIST-01 (Alex, 2026-12-22): the chart's four levels — under each type (a
+ * SUBCATEGORY, "+ add a subcategory" now) its ITEMS / SERVICES with their
+ * four-part codes and "+ add an item"; a subcategory and an item retire and
+ * restore as an account does.
  */
 
 interface COAManagementTableProps {
@@ -69,6 +74,32 @@ interface TypeLinkBox {
   readonly onDraftChange: (draft: string) => void;
   readonly onSave: (type: COAType) => void;
   readonly onCancel: () => void;
+}
+
+/** ONELIST-01 (Alex, 2026-12-22): an ITEM / SERVICE — the chart's fourth level, under a TYPE (a subcategory) of this book — as GET /api/chart-of-accounts/items answers it. */
+interface COAItem {
+  id: string;
+  subAccountId: string;
+  code: string;
+  name: string;
+  is_archived: boolean;
+}
+
+/** ONELIST-01 (Alex, 2026-12-22): the table's one "+ add an item" box — which subcategory's is open, its name, its save, its refusal, the words a save leaves on that subcategory — and a subcategory's or an item's Retire / Restore: the row in flight, and a refusal on its row. */
+interface LevelBox {
+  readonly itemFormId: string | null;
+  readonly itemName: string;
+  readonly itemSaving: boolean;
+  readonly itemError: string | null;
+  readonly itemDone: { readonly id: string; readonly words: string } | null;
+  readonly onOpenItem: (type: COAType) => void;
+  readonly onItemNameChange: (name: string) => void;
+  readonly onCancelItem: () => void;
+  readonly onSubmitItem: (type: COAType, typeCode: string) => void;
+  readonly busyId: string | null;
+  readonly refused: { readonly id: string; readonly words: string } | null;
+  readonly onRetireType: (type: COAType, archived: boolean) => void;
+  readonly onRetireItem: (item: COAItem, archived: boolean) => void;
 }
 
 /** ADD-01 (Alex, 2026-11-30): one band of the table — a family as before, or one of the book's expense sections, named by its line (sections.ts sectionLine). */
@@ -216,8 +247,23 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
       setError(messageOf(err));
     }
   }, [entityId]);
+  // ONELIST-01 (Alex, 2026-12-22): the book's ITEMS — every one, retired too — read once beside its types, through the items route. A read
+  // that fails is the page's own failure line, never an empty list standing in for it.
+  const [items, setItems] = useState<COAItem[]>([]);
+  const fetchItems = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/chart-of-accounts/items?entity_id=${encodeURIComponent(entityId)}&include_archived=true`);
+      if (!res.ok) throw new Error(await failureText(res, 'Failed to fetch the items'));
+      const data = await res.json();
+      if (!Array.isArray(data?.items)) throw new Error('the items came back with no list');
+      setItems(data.items);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  }, [entityId]);
 
   useEffect(() => { fetchAccounts(); fetchAllCoa(); fetchTypes(); }, [fetchAccounts, fetchAllCoa, fetchTypes]);
+  useEffect(() => { fetchItems(); }, [fetchItems]);
 
   // ADD-01: "+ add a type" — one open NAME box at a time, keyed by its account; the answer's words stay on that account.
   const [typeFormId, setTypeFormId] = useState<string | null>(null);
@@ -298,6 +344,72 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
     }
   };
   const linkBox: TypeLinkBox = { openId: linkOpenId, draft: linkDraft, saving: linkSaving, error: linkError, done: linkDone, onOpen: openLinkBox, onDraftChange: setLinkDraft, onSave: submitLink, onCancel: cancelLinkBox };
+
+  // ONELIST-01 (Alex, 2026-12-22): "+ add an item" — one open NAME box at a time, keyed by its subcategory; Enter or Add posts { subAccountId, name }
+  // to the items route — no code: the one code rule gives it — then the items are read again and the answer stays on that subcategory
+  // (itemAddedWords); a refusal is the route's own words, what was typed kept.
+  const [itemFormId, setItemFormId] = useState<string | null>(null);
+  const [itemName, setItemName] = useState('');
+  const [itemSaving, setItemSaving] = useState(false);
+  const [itemError, setItemError] = useState<string | null>(null);
+  const [itemDone, setItemDone] = useState<{ readonly id: string; readonly words: string } | null>(null);
+  const openItemForm = (type: COAType) => {
+    setItemFormId(type.id);
+    setItemName('');
+    setItemError(null);
+    setItemDone(null);
+  };
+  const submitItem = async (type: COAType, typeCode: string) => {
+    setItemSaving(true);
+    setItemError(null);
+    try {
+      const res = await fetch('/api/chart-of-accounts/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subAccountId: type.id, name: itemName }),
+      });
+      if (!res.ok) throw new Error(await failureText(res, 'Failed to add the item'));
+      const data = await res.json();
+      if (typeof data?.item?.code !== 'string' || typeof data?.item?.name !== 'string') throw new Error('the item came back without its code or name');
+      setItemDone({ id: type.id, words: itemAddedWords(data.item.name, typeCode, type.name, data.item.code) });
+      setItemFormId(null);
+      setItemName('');
+      await fetchItems();
+    } catch (err) {
+      setItemError(messageOf(err));
+    } finally {
+      setItemSaving(false);
+    }
+  };
+  // ONELIST-01 (Alex, 2026-12-22): a subcategory's or an item's Retire / Restore, as an account's — { id, archived } to its route's PATCH; a refusal
+  // is the route's own words on that row; done, the types and the items are read again.
+  const [levelBusy, setLevelBusy] = useState<string | null>(null);
+  const [levelRefused, setLevelRefused] = useState<{ readonly id: string; readonly words: string } | null>(null);
+  const setLevelRetired = async (route: 'sub-accounts' | 'items', id: string, archived: boolean) => {
+    setLevelBusy(id);
+    setLevelRefused(null);
+    try {
+      const res = await fetch(`/api/chart-of-accounts/${route}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, archived }),
+      });
+      if (!res.ok) throw new Error(await failureText(res, archived ? 'Failed to retire' : 'Failed to restore'));
+      await fetchTypes();
+      await fetchItems();
+    } catch (err) {
+      setLevelRefused({ id, words: messageOf(err) });
+    } finally {
+      setLevelBusy(null);
+    }
+  };
+  const levels: LevelBox = {
+    itemFormId, itemName, itemSaving, itemError, itemDone,
+    onOpenItem: openItemForm, onItemNameChange: setItemName, onCancelItem: () => { setItemFormId(null); setItemError(null); }, onSubmitItem: submitItem,
+    busyId: levelBusy, refused: levelRefused,
+    onRetireType: (type, archived) => setLevelRetired('sub-accounts', type.id, archived),
+    onRetireItem: (item, archived) => setLevelRetired('items', item.id, archived),
+  };
 
   const active = accounts.filter((a) => !a.is_archived);
   const retired = accounts.filter((a) => a.is_archived);
@@ -628,6 +740,9 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
                         onCancel={() => { setTypeFormId(null); setTypeError(null); }}
                         onSubmit={submitType}
                         linkBox={linkBox}
+                        items={items}
+                        itemCodeOf={(t, item) => (digits === null ? BLANK : itemCodeOf({ entityType, accountCode: digits, subCode: t.code, itemCode: item.code }))}
+                        levels={levels}
                       />
                     )}
                     isEditing={isEditing}
@@ -1278,8 +1393,14 @@ function GroupedRow({
  * { accountId, name } to the sub-accounts route as it stands — no code, so its nextSubCode gives it — and the answer stays on the account
  * (typeAddedWords); a refusal is the route's own words.
  * STOPPAGE-01 (Alex, 2026-12-21): and at the right of each type's row, its WhatsApp group link (TypeWhatsAppCell).
+ * ONELIST-01 (Alex, 2026-12-22): "+ add a type" says "+ add a subcategory" (ADD_TYPE_WORDS), its box "Subcategory name". Under each
+ * subcategory, its ITEMS — each with its four-part code (`itemCodeOf`: accountString.ts deriveAccountString with objectCode) and its
+ * name, a retired one marked as a retired subcategory is — and, under an active subcategory of an active account, "+ add an item"
+ * (the add form as the subcategory's; its answer itemAddedWords on that subcategory). At the right of each subcategory's row, after
+ * its WhatsApp cell, and of each item's: Retire, or Restore when retired, in the account row's button classes; a refusal in red on
+ * that row. Exported so it is drawn whole in a test.
  */
-function AccountTypes({
+export function AccountTypes({
   account,
   typeCodeOf,
   types,
@@ -1293,6 +1414,9 @@ function AccountTypes({
   onCancel,
   onSubmit,
   linkBox,
+  items,
+  itemCodeOf,
+  levels,
 }: {
   account: COAAccount;
   typeCodeOf: (type: COAType) => string;
@@ -1307,11 +1431,16 @@ function AccountTypes({
   onCancel: () => void;
   onSubmit: (account: COAAccount) => void;
   linkBox: TypeLinkBox;
+  items: readonly COAItem[];
+  itemCodeOf: (type: COAType, item: COAItem) => string;
+  levels: LevelBox;
 }) {
+  const refusedOn = (id: string) => (levels.refused !== null && levels.refused.id === id ? <div className="text-[11px] text-red-500" role="alert" data-level-refused>{levels.refused.words}</div> : null);
   return (
     <>
       {types.map((t) => (
-        <tr key={t.id} className={`bg-white${t.is_archived ? ' opacity-70' : ''}`} data-type={t.code} data-retired={t.is_archived ? 'true' : undefined}>
+        <Fragment key={t.id}>
+        <tr className={`bg-white${t.is_archived ? ' opacity-70' : ''}`} data-type={t.code} data-retired={t.is_archived ? 'true' : undefined}>
           <td className="px-3 py-1 pl-8 font-mono text-[11px] text-text-secondary">{typeCodeOf(t)}</td>
           <td colSpan={3} className="px-3 py-1 text-[11px] text-text-secondary">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -1319,10 +1448,65 @@ function AccountTypes({
                 {t.name}
                 {t.is_archived && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-700">retired</span>}
               </span>
-              <TypeWhatsAppCell type={t} box={linkBox} />
+              <span className="flex items-center gap-2">
+                <TypeWhatsAppCell type={t} box={linkBox} />
+                <LevelRetireButton retired={t.is_archived} busy={levels.busyId === t.id} onClick={() => levels.onRetireType(t, !t.is_archived)} />
+              </span>
             </div>
+            {refusedOn(t.id)}
           </td>
         </tr>
+        {items.filter((item) => item.subAccountId === t.id).map((item) => (
+          <tr key={item.id} className={`bg-white${item.is_archived ? ' opacity-70' : ''}`} data-item={item.code} data-retired={item.is_archived ? 'true' : undefined}>
+            <td className="px-3 py-1 pl-12 font-mono text-[11px] text-text-secondary">{itemCodeOf(t, item)}</td>
+            <td colSpan={3} className="px-3 py-1 text-[11px] text-text-secondary">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span>
+                  {item.name}
+                  {item.is_archived && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-700">retired</span>}
+                </span>
+                <LevelRetireButton retired={item.is_archived} busy={levels.busyId === item.id} onClick={() => levels.onRetireItem(item, !item.is_archived)} />
+              </div>
+              {refusedOn(item.id)}
+            </td>
+          </tr>
+        ))}
+        {!account.is_archived && !t.is_archived && (levels.itemFormId === t.id ? (
+          <tr data-item-form={t.code}>
+            <td colSpan={4} className="px-3 py-1.5 pl-12">
+              <form onSubmit={(e) => { e.preventDefault(); levels.onSubmitItem(t, typeCodeOf(t)); }} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={levels.itemName}
+                  onChange={(e) => levels.onItemNameChange(e.target.value)}
+                  aria-label="Item name"
+                  placeholder="name"
+                  className="px-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep"
+                  disabled={levels.itemSaving}
+                  autoFocus
+                  data-item-name
+                />
+                <button type="submit" disabled={levels.itemSaving} className="px-2 py-1 text-[10px] font-semibold bg-brand-gold text-white rounded hover:bg-brand-gold/90 disabled:opacity-50">
+                  {levels.itemSaving ? 'Adding…' : 'Add'}
+                </button>
+                <button type="button" onClick={levels.onCancelItem} className="px-2 py-1 text-[10px] font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row">
+                  Cancel
+                </button>
+              </form>
+              {levels.itemError && <div className="text-xs text-red-500" role="alert" data-item-error>{levels.itemError}</div>}
+            </td>
+          </tr>
+        ) : (
+          <tr data-item-add={t.code}>
+            <td colSpan={4} className="px-3 py-0.5 pl-12">
+              <button type="button" onClick={() => levels.onOpenItem(t)} className="text-[10px] text-text-muted hover:text-brand-purple-deep" data-add-item>
+                {ADD_ITEM_WORDS}
+              </button>
+              {levels.itemDone !== null && levels.itemDone.id === t.id && <span className="ml-2 text-[11px] text-emerald-700" data-item-done>{levels.itemDone.words}</span>}
+            </td>
+          </tr>
+        ))}
+        </Fragment>
       ))}
       {!account.is_archived && (isAdding ? (
         <tr data-type-form={account.code}>
@@ -1332,7 +1516,7 @@ function AccountTypes({
                 type="text"
                 value={typeName}
                 onChange={(e) => onNameChange(e.target.value)}
-                aria-label="Type name"
+                aria-label="Subcategory name"
                 placeholder="name"
                 className="px-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep"
                 disabled={typeSaving}
@@ -1360,6 +1544,21 @@ function AccountTypes({
         </tr>
       ))}
     </>
+  );
+}
+
+/** ONELIST-01 (Alex, 2026-12-22): a subcategory's or an item's Retire — or Restore when retired — in the account row's button classes; '...' while its write is in flight. */
+function LevelRetireButton({ retired, busy, onClick }: { retired: boolean; busy: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      className="px-2 py-1 text-[10px] font-medium border border-gray-200 text-text-muted rounded hover:bg-bg-row disabled:opacity-50"
+      data-level-retire={retired ? 'restore' : 'retire'}
+    >
+      {busy ? '...' : retired ? 'Restore' : 'Retire'}
+    </button>
   );
 }
 

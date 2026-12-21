@@ -704,15 +704,15 @@ test('T14 chartAddsOf: each new one-off’s Type under its pick’s account take
   const holding = (subs: readonly PasteSubAccount[]): PasteContext => ({ ...CONTEXT, subAccounts: { P: subs, B: [] } });
   const held = holding([{ accountId: 'acct-6200', code: '10', name: 'Quiz' }, { accountId: 'acct-6200', code: '20', name: '  BOWLING ' }, { accountId: 'acct-6150', code: '40', name: 'Darts' }]);
   assert.deepEqual(chartAddsOf(placements, held), [{ accountId: 'acct-6200', rendered: 'P-6200', code: '30', name: 'Darts' }, { accountId: 'acct-6400', rendered: 'B-6400', code: '10', name: 'Paper' }]);
-  // No ten left under the account: listed with no code — said, and not written. The other account still takes its ten.
-  const full = holding([10, 20, 30, 40, 50, 60, 70, 80, 90].map((ten) => ({ accountId: 'acct-6200', code: String(ten), name: `Lane ${ten}` })));
-  const usedUp = chartAddsOf(placements, full);
+  // No code left under the account: listed with no code — said, and not written. The other account still takes its ten. ONELIST-01 (2026-12-22): past 90 the lowest free code from 01 (nextSubCode) — the tens held, the next two take 01 and 02 — so none is left once every code from 01 to 99 is held; the tens alone until then.
+  const full = holding(Array.from({ length: 99 }, (_, i) => String(i + 1).padStart(2, '0')).map((held) => ({ accountId: 'acct-6200', code: held, name: `Lane ${held}` })));
+  const usedUp = chartAddsOf(placements, full); assert.deepEqual(chartAddsOf(placements, holding([10, 20, 30, 40, 50, 60, 70, 80, 90].map((ten) => ({ accountId: 'acct-6200', code: String(ten), name: `Lane ${ten}` })))).map((add) => add.code), ['01', '02', '10'], 'the tens held: the lowest free codes');
   assert.deepEqual(usedUp, [
     { accountId: 'acct-6200', rendered: 'P-6200', code: null, name: 'Bowling' },
     { accountId: 'acct-6200', rendered: 'P-6200', code: null, name: 'Darts' },
     { accountId: 'acct-6400', rendered: 'B-6400', code: '10', name: 'Paper' },
   ]);
-  assert.equal(chartAddWords(usedUp[0]), `P-6200 › Bowling — ${SUB_CODES_USED_UP_WORDS}`);
+  assert.equal(chartAddWords(usedUp[0]), `P-6200 › Bowling — ${SUB_CODES_USED_UP_WORDS('P-6200')}`); // ONELIST-01 (2026-12-22): the words name the account — a constant until then
   assert.deepEqual(pasteAddsOf(usedUp), [{ accountId: 'acct-6400', rendered: 'B-6400', code: '10', name: 'Paper' }]);
   // A row on a stop that stands adds none: its stop's name is the plan's.
   assert.deepEqual(chartAddsOf(placedWith(pasteOf(SOUP), ON_PLAN('Soup')), CONTEXT), []);

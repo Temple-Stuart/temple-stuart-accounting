@@ -222,7 +222,7 @@ const scalarsOf = (model: readonly string[]): string[] => model.filter((l) => !l
 
 test('E2 the schema: the two models stand after :4918 and nothing above them changed; each column’s type is the migration’s, column for column; the guests’ relation to their event is the one relation, and no other block gains a line; the generated client knows both; the rules’ lists are the CHECKs’ lists and the three maxima are the columns’', () => {
   const lines = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(lines.length, 5056, 'the schema’s length — 4,984 until the work log’s two models stood after these two, 4,918 until these two stood after trip_stop_days'); // WORKLOG-01a (2026-12-21): 5,056 — the work log's two models stand after these two (:4985–:5056), and no line above them moved; 4,984, and 'the schema’s length — 4,918 until the two models stood after it', until then
+  // ONELIST-01 (2026-12-22): the schema's whole length is no longer pinned here — a count of every line pins lines other steps wrote (PINS-01); this step's own lines stand checked below, each where it stood.
   // Nothing from :1 to :4918 changed: those lines are main's whole file (e50f543b), byte for byte, and they name neither table. HOST-02 (2026-12-18): but for the audit enum's tail — :3151–:3158, changed in place by HOST-02 (the hash below is theirs as it leaves them); they still name neither table.
   const above = `${lines.slice(0, 4918).join('\n')}\n`;
   // STOPPAGE-01 (2026-12-21): :1–:4918's hash ('ace48134…', HOST-02's) goes — a region over :203, a line HOST-01 never made (PINS-01).

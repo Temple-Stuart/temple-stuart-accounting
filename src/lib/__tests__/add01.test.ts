@@ -294,14 +294,14 @@ test('P2-T2 each account’s types under it — the type’s code as the time sh
   assert.equal(deriveAccountString({ entityType: 'personal', code: '8810', subType: '10' }), deriveAccountString({ entityType: 'personal', locationCode: null, code: '8810', subType: '10' }));
   assert.equal(deriveAccountString({ entityType: 'personal', code: '8810', subType: '10' }), 'P-8810-10');
   // The rows: the code, the name, a retired one dimmed and marked — as a retired account's row is.
-  assert.match(flat(page), /<tr key=\{t\.id\} className=\{`bg-white\$\{t\.is_archived \? ' opacity-70' : ''\}`\} data-type=\{t\.code\} data-retired=\{t\.is_archived \? 'true' : undefined\}>/);
+  assert.match(flat(page), /<Fragment key=\{t\.id\}> <tr className=\{`bg-white\$\{t\.is_archived \? ' opacity-70' : ''\}`\} data-type=\{t\.code\} data-retired=\{t\.is_archived \? 'true' : undefined\}>/); // ONELIST-01 (2026-12-22): the row's key on the Fragment that holds it, its items and its "+ add an item" (onelist01.test.ts O6) — on the <tr> until then
   assert.match(flat(page), /\{t\.name\} \{t\.is_archived && <span className="[^"]*">retired<\/span>\}/);
   assert.match(page, /\{retired && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1\.5 py-0\.5 text-\[9px\] font-mono uppercase tracking-wider text-amber-700">retired<\/span>\}/, 'the mark a retired account carries');
   assert.ok(page.indexOf('{types}') > page.indexOf('data-account={account.code} data-retired=') && page.indexOf('{types}') < page.indexOf('{isReclassifying && ('), 'under the account’s own row, before its forms');
 });
 
 test('P2-T3 "+ add a type" under each ACTIVE account: a NAME; Enter or the button posts { accountId, name } with no code — the route’s nextSubCode gives it; the answer on the account, a refusal in the route’s words', () => {
-  assert.equal(ADD_TYPE_WORDS, '+ add a type');
+  assert.equal(ADD_TYPE_WORDS, '+ add a subcategory'); // ONELIST-01 (2026-12-22): the chart's third level by its name — '+ add a type' until then
   assert.equal(typeAddedWords('Island Transport', 'P-8810', 'Ferry Fares', '10'), 'Island Transport added under P-8810 Ferry Fares as 10');
   assert.deepEqual([nextSubCode([]), nextSubCode(['10']), nextSubCode(['10', '25'])], ['10', '20', '30'], 'no code sent: the next ten');
   const page = code(PAGE);
