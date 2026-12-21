@@ -9,6 +9,7 @@ import { documentsForBatch } from '@/lib/posting/documentGate';
 import { postingCurrencyRule } from '@/lib/books/functionalCurrency';
 import { isPendingAtBank, pendingCommitRefusal } from '@/lib/books/bankPending';
 import { bankSideOf } from '@/lib/books/bankSide';
+import { TRANSACTION_IDS_WORDS, transactionIdsOf } from '@/lib/books/rowsInSlices';
 import { humanActor, recordBookingEvent } from '@/lib/reservations/auditTrail';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { requireEntitySetup } from '@/lib/ensure-bookkeeping';
@@ -56,6 +57,12 @@ export async function POST(request: NextRequest) {
         { error: 'transactionIds and accountCode required' },
         { status: 400 }
       );
+    }
+
+    // UNCOMMIT-SAFE-01 (2026-12-21): one request carries 1 to 25 distinct rows — the screen sends them in slices
+    // (src/lib/books/rowsInSlices.ts); anything else is refused here, before the ownership read.
+    if (transactionIdsOf(transactionIds) === null) {
+      return NextResponse.json({ error: TRANSACTION_IDS_WORDS }, { status: 400 });
     }
 
     // ─── DIM-3 validation chain — all of it BEFORE any write ─────────────────

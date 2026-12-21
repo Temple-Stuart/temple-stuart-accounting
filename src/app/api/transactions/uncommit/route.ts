@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { reversePlaidTransaction } from '@/lib/journal-entry-service';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { PeriodClosedError } from '@/lib/period-close-guard';
+import { TRANSACTION_IDS_WORDS, transactionIdsOf } from '@/lib/books/rowsInSlices';
 
 export async function POST(request: Request) {
   try {
@@ -26,6 +27,12 @@ export async function POST(request: Request) {
 
     if (!Array.isArray(transactionIds) || transactionIds.length === 0) {
       return NextResponse.json({ error: 'No transaction IDs provided' }, { status: 400 });
+    }
+
+    // UNCOMMIT-SAFE-01 (2026-12-21): one request carries 1 to 25 distinct rows — the screen sends them in slices
+    // (src/lib/books/rowsInSlices.ts); anything else is refused here, before the ownership read.
+    if (transactionIdsOf(transactionIds) === null) {
+      return NextResponse.json({ error: TRANSACTION_IDS_WORDS }, { status: 400 });
     }
 
     // SECURITY: Verify all transactions belong to this user

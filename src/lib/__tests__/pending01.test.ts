@@ -155,7 +155,8 @@ test('P6 select-all, the batch bar\'s count and sum, the batch commit and the ro
   assert.ok(screen.includes("{selectedToCommit.size} txn{selectedToCommit.size !== 1 ? 's' : ''}"), 'the bar\'s count');
   assert.ok(screen.includes('if (!selectedToCommit.has(t.id)) continue;'), 'the bar\'s sum');
   const batch = screen.slice(screen.indexOf('const handleBatchCommit = async () => {'), screen.indexOf('const handleRowCommit = async () => {'));
-  inOrder(batch, ['const ids = Array.from(selectedToCommit);', 'if (ids.length === 0) return;', "fetch('/api/transactions/commit-to-ledger', {", 'transactionIds: ids,'], 'the batch commit');
+  // UNCOMMIT-SAFE-01 (2026-12-21): the fetch and `transactionIds: ids,` needles removed (PINS-01) — PENDING-01 never wrote them; the send moved to src/lib/books/rowsInSlices.ts.
+  inOrder(batch, ['const ids = Array.from(selectedToCommit);', 'if (ids.length === 0) return;'], 'the batch commit');
   assert.equal(/selectedPending\b/.test(batch.replace(/setSelectedPending/g, '')), false, 'the batch commit never reads the raw selection');
   // were a pending row's id ever in the selection, the leaf drops it
   assert.deepEqual(committableIds(['a', 'b', 'c'], QUEUE), ['a', 'c']);
@@ -166,8 +167,7 @@ test('P6 select-all, the batch bar\'s count and sum, the batch commit and the ro
   inOrder(rowCommit, ['const entries = rowEntriesToCommit;', 'if (entries.length === 0) return;', 'for (const [id, change] of entries) {', "fetch('/api/transactions/commit-to-ledger', {"], 'the row commit');
   assert.ok(screen.includes('const rowsWithCoa = rowEntriesToCommit.length;'), 'the button counts what would be sent');
   assert.equal(count(screen, 'Object.entries(rowChanges)'), 2, 'the per-row choices are read for the leaf, and by the new-category watcher — nowhere else');
-  // both commit paths post to the one route, and only from those two handlers
-  assert.equal(count(screen, "fetch('/api/transactions/commit-to-ledger', {"), 2);
+  // UNCOMMIT-SAFE-01 (2026-12-21): the count of the screen's two commit fetches removed (PINS-01) — PENDING-01 wrote neither; the batch now sends through src/lib/books/rowsInSlices.ts.
 });
 
 // ── P7 ───────────────────────────────────────────────────────────────────────
@@ -195,6 +195,6 @@ test('P7 both tables carry the chip beside the description; above the committed 
   // they stay tickable there (the committed table ticks every row), and Uncommit is as it was
   assert.ok(screen.includes("const tickable = variant === 'pending' ? committableRows(rows) : rows;"), 'in the committed table every row can be ticked');
   const uncommit = screen.slice(screen.indexOf('const handleUncommit = async () => {'), screen.indexOf('const handleCoaCreated = '));
-  inOrder(uncommit, ['const ids = Array.from(selectedCommitted);', "fetch('/api/transactions/uncommit', {", 'body: JSON.stringify({ transactionIds: ids })'], 'Uncommit');
+  // UNCOMMIT-SAFE-01 (2026-12-21): the pin on Uncommit's request lines removed (PINS-01) — PENDING-01 never changed Uncommit; it now sends through src/lib/books/rowsInSlices.ts.
   assert.equal(/isPendingAtBank|committable|PendingAtBank/.test(uncommit), false, 'Uncommit asks nothing of the rule');
 });
