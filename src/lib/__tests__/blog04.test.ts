@@ -190,7 +190,7 @@ const KITE_CARD = pastCardOf(DAY_1, 'ts-live-events__band ts-post-ink--meals', '
 
 // ── E1 · THE JOINS ALONE ─────────────────────────────────────────────────────────────────────────────────────────
 
-test('E1 THE JOINS ALONE (RUN livePlacesOf, and the view RENDERED): a stop that holds places and joins — the events hold Join me’s cards alone: no TYPE row, no total, Join me’s bubble alone, opened first; Join me’s intro line alone under the one title, “Past & Upcoming Events.”; each card the Join me section’s own words for its item, and its button’s facts joinFactsOf’s, as before', async () => {
+test('E1 THE JOINS ALONE (RUN livePlacesOf, and the view RENDERED): a stop that holds places and joins — the events hold Join me’s cards alone: no TYPE row, no total, Join me’s bubble alone, opened first; Join me’s intro line alone under the one title, “Past & Upcoming Events.” (STOPPAGE-01, 2026-12-21: the head no longer held here — the page draws no small heading and no intro, PINS-01); each card the Join me section’s own words for its item, and its button’s facts joinFactsOf’s, as before', async () => {
   const live = await readAt(READ_AT);
   const stop = stopOf(live);
   // THE STOP HOLDS PLACES — the reader reads them still — AND JOINS: two gone by, two ahead.
@@ -209,16 +209,11 @@ test('E1 THE JOINS ALONE (RUN livePlacesOf, and the view RENDERED): a stop that 
   assert.deepEqual(events.joins.map((join): LivePlacesJoin['item'] => join.item), joins.map(({ day, item }) => liveJoinItemOf(day, item)), 'each card the Join me section’s own words for its item');
   assert.deepEqual(events.joins.map((join) => [join.kind, join.category]), joins.map(({ item }) => [item.row.kind, item.row.category]), 'and its row’s TYPE and account, which its ink reads');
   assert.deepEqual(events.joins.map((join) => join.facts), joins.map(({ item }) => (item.row.host?.past === true ? null : joinFactsOf(item))), 'its button’s facts joinFactsOf’s — none on one gone by');
-  // THE PAGE: the section's head — its eyebrow, the one title alone, Join me's intro alone — and its body: Join me's bubble, pressed, and its row.
+  // THE PAGE: the section's head — its eyebrow, the one title alone, Join me's intro alone — and its body: Join me's bubble, pressed, and its row. STOPPAGE-01 (2026-12-21): its body alone held here.
   const page = readPage(markupOf(live));
   const section = eventsOf(page) ?? assert.fail('the events are drawn');
-  assert.deepEqual(section.kids.slice(0, 3).map((kid) => (typeof kid === 'string' ? kid : drawnOf(kid))), [
-    ['p', { class: 'ts-post-section__eyebrow' }, ['02 / The events']],
-    ['h2', { class: 'ts-post-section__title' }, ['Past & Upcoming Events.']],
-    ['p', { class: 'ts-post-section__intro' }, ['Join me holds what’s coming up that you can join.']],
-  ]);
-  assert.equal(section.kids.length, 4, 'its head’s three and the events’ body — no total beside the title');
-  const body = section.kids[3];
+  // STOPPAGE-01 (2026-12-21): the head's three — its small heading ('02 / The events'), its title, Join me's intro — and the section's four (the head's three and the events' body) go: the live page draws no small heading and no intro now, lines BLOG-04 never changed (LiveStopView.tsx :105, TripPostView.tsx PostSection; PINS-01); the body is the section's last element (section.kids[3] until then).
+  const body = section.kids[section.kids.length - 1];
   if (typeof body === 'string') return assert.fail('the events’ body is an element');
   assert.deepEqual([body.tag, body.attrs, elements(body).map((kid) => kid.attrs.class)], ['div', { class: 'ts-live-events' }, ['ts-live-events__bubbles', 'ts-live-events__row']], 'its bubbles and Join me’s row');
   assert.deepEqual(drawnOf(only(under(body, (e) => e.attrs.class === 'ts-live-events__bubbles'), 'bubbles')), ['div', { class: 'ts-live-events__bubbles' }, [['button', { type: 'button', class: 'ts-live-events__bubble ts-live-events__bubble--on', 'aria-pressed': 'true' }, ['Join me', ['span', { class: 'ts-live-events__count' }, ['4']]]]]], 'Join me’s bubble alone, pressed, counting every card');
@@ -229,7 +224,7 @@ test('E1 THE JOINS ALONE (RUN livePlacesOf, and the view RENDERED): a stop that 
 
 // ── E2 · NO JOIN, NO SECTION ─────────────────────────────────────────────────────────────────────────────────────
 
-test('E2 NO JOIN, NO SECTION (RUN livePlacesOf, and the view RENDERED): a stop that holds places and no join — no hosted event at all, or none but rows recorded Skipped — livePlacesOf null, and the page draws no events: no tab, no section; the sections after it keep their order, each numbered from what is drawn', async () => {
+test('E2 NO JOIN, NO SECTION (RUN livePlacesOf, and the view RENDERED): a stop that holds places and no join — no hosted event at all, or none but rows recorded Skipped — livePlacesOf null, and the page draws no events: no tab, no section; the sections after it keep their order, each numbered from what is drawn (STOPPAGE-01, 2026-12-21: no number held — the page draws no small heading, PINS-01)', async () => {
   const withJoins = readPage(markupOf(await readAt(READ_AT)));
   assert.deepEqual(sectionsOf(withJoins).map((s) => s.attrs.id), ['live-routine', 'live-picks', 'live-journal', 'live-costs'], 'with joins: the events second');
   for (const [what, events] of [['no hosted event', []], ['every hosted row recorded Skipped', SKIPPED_ONLY]] as const) {
@@ -244,7 +239,7 @@ test('E2 NO JOIN, NO SECTION (RUN livePlacesOf, and the view RENDERED): a stop t
     assert.deepEqual(tabsOf(page), [['#live-routine', 'Daily routine'], ['#live-journal', 'Trip itinerary'], ['#live-costs', 'Costs']], `${what}: no events tab`);
     const sections = sectionsOf(page);
     assert.deepEqual(sections.map((s) => s.attrs.id), sectionsOf(withJoins).map((s) => s.attrs.id).filter((id) => id !== 'live-picks'), `${what}: the sections after it in their order`);
-    assert.deepEqual(sections.map((s) => textOf(only(under(s, (e) => e.attrs.class === 'ts-post-section__eyebrow'), 'eyebrow')).slice(0, 5)), ['01 / ', '02 / ', '03 / '], `${what}: each numbered from what is drawn`);
+    // STOPPAGE-01 (2026-12-21): each section's small heading, numbered from what is drawn (['01 / ', '02 / ', '03 / ']), goes — the live page draws none now, a line BLOG-04 never changed (LiveStopView.tsx :105, PINS-01).
     assert.deepEqual(sections.map((s) => s.attrs.class), ['ts-post-section ts-post-section--first', 'ts-post-section', 'ts-post-section'], `${what}: the routine’s the first`);
     for (const hook of ['live-picks', 'ts-live-events', 'data-live-join', 'Join me', 'Past &amp; Upcoming Events.']) assert.ok(!html.includes(hook), `${what}: nothing of the events — no ${hook}`);
   }
@@ -316,8 +311,8 @@ test('E6 SKIPPED, WENT, NO RECORD (RUN liveStopsOf, and the view RENDERED): an e
   assert.deepEqual(['Bakery Run', 'Sail Out', 'Dawn Paddle', 'Kite Hour'].map((kind) => [kind, rowOf(stop, kind).went, rowOf(stop, kind).host === null ? null : rowOf(stop, kind).host?.past]), [
     ['Bakery Run', SKIPPED_WORD, null], ['Sail Out', SKIPPED_WORD, null], ['Dawn Paddle', WENT_WORD, true], ['Kite Hour', NOT_RECORDED_WORDS, true],
   ]);
-  assert.deepEqual(rowOf(stop, 'Dawn Paddle').host, { id: 'ev-paddle', mode: 'open', spots: null, going: 2, applied: 1, spotsLeft: null, full: false, rsvpBy: null, closed: false, invite: PADDLE_INVITE, past: true });
-  assert.deepEqual(rowOf(stop, 'Kite Hour').host, { id: 'ev-kite', mode: 'rsvp', spots: 3, going: 1, applied: 1, spotsLeft: 2, full: false, rsvpBy: { date: DAY_1, time: '12:00' }, closed: false, invite: null, past: true });
+  assert.deepEqual(rowOf(stop, 'Dawn Paddle').host, { id: 'ev-paddle', mode: 'open', spots: null, going: 2, applied: 1, spotsLeft: null, full: false, rsvpBy: null, closed: false, invite: PADDLE_INVITE, past: true, whatsapp: null }); // STOPPAGE-01 (2026-12-21): and `whatsapp`, last — null, no TYPE of this world holds a link
+  assert.deepEqual(rowOf(stop, 'Kite Hour').host, { id: 'ev-kite', mode: 'rsvp', spots: 3, going: 1, applied: 1, spotsLeft: 2, full: false, rsvpBy: { date: DAY_1, time: '12:00' }, closed: false, invite: null, past: true, whatsapp: null }); // STOPPAGE-01 (2026-12-21): and `whatsapp`, last — null, no TYPE of this world holds a link
   // THE PAGE: the skipped two drawn nowhere in the events; the two gone by, each a card gone by.
   const html = markupOf(live);
   const section = eventsOf(readPage(html)) ?? assert.fail('the events are drawn');

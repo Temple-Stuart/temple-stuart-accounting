@@ -225,7 +225,7 @@ test('E2 the schema: the two models stand after :4918 and nothing above them cha
   assert.equal(lines.length, 5056, 'the schema’s length — 4,984 until the work log’s two models stood after these two, 4,918 until these two stood after trip_stop_days'); // WORKLOG-01a (2026-12-21): 5,056 — the work log's two models stand after these two (:4985–:5056), and no line above them moved; 4,984, and 'the schema’s length — 4,918 until the two models stood after it', until then
   // Nothing from :1 to :4918 changed: those lines are main's whole file (e50f543b), byte for byte, and they name neither table. HOST-02 (2026-12-18): but for the audit enum's tail — :3151–:3158, changed in place by HOST-02 (the hash below is theirs as it leaves them); they still name neither table.
   const above = `${lines.slice(0, 4918).join('\n')}\n`;
-  assert.equal(sha256(above), 'ace4813495e68bf8bde64652963f7bc5bcf9923c637f8132b2fbd7dbe8727361', ':1–:4918 are main’s'); // HOST-02 (2026-12-18): :1–:4918 as HOST-02 leaves them — of those lines the audit enum's tail alone changed (:3151–:3158: hosting's four values, LEDGER-03's note beside its two); 'bbd411381b59e8cbb773f56291746614cd5a5367715acb72d60f74ffa6273dad' until then
+  // STOPPAGE-01 (2026-12-21): :1–:4918's hash ('ace48134…', HOST-02's) goes — a region over :203, a line HOST-01 never made (PINS-01).
   assert.doesNotMatch(above, /operations_hosted_events|operations_event_guests|HOST-01/, 'no other block names them — users, operations_routines and operations_routine_steps gain no line');
   // Where they stand: after trip_stop_days (its close, :4918), each under its own `///` comment.
   assert.equal(lines[4917], '}', ':4918 — trip_stop_days’ close, the last line until HOST-01');

@@ -543,7 +543,7 @@ export interface LedgerSubAccount {
   readonly entityId: string;
   readonly code: string;
   readonly sub: string;
-  readonly name: string;
+  readonly name: string; readonly whatsapp: string | null; // STOPPAGE-01 (Alex, 2026-12-21): and its WhatsApp group link — the one its owner set to be shown on every Join me card of the TYPE (src/lib/coa/whatsappLink.ts), or null: none; on this line, so no line below moves
 }
 
 export interface LedgerInput {
@@ -650,7 +650,7 @@ export interface LedgerHost {
   readonly rsvpBy: string | null;
   /** That same instant on the row's own clock — 'YYYY-MM-DD' and 'HH:MM' in its routine's zone; null with no rsvpBy. */
   readonly rsvpByAt: { readonly date: string; readonly time: string } | null;
-  readonly invite: string | null;
+  readonly invite: string | null; readonly whatsapp: string | null; // STOPPAGE-01 (Alex, 2026-12-21): and the WhatsApp group link of the row's TYPE — the one its owner set to be shown to everyone (LedgerSubAccount.whatsapp), handed by the read that gives the row its TYPE (segmentsOf's join, typeLinkOf) — or null: the row has no TYPE, or its TYPE holds none; on this line, so no line below moves
 }
 
 export interface LedgerRow {
@@ -1091,10 +1091,10 @@ export function ledgerOf(input: LedgerInput): Ledger {
     hostsByKey.set(k, h);
   }
   /** A row's hosted event — the one at its own address, its RSVP BY worked out on the row's own clock (`zone`, its routine's); null: it hosts none. */
-  const hostOf = (kind: string, id: string, instant: string, zone: string): LedgerHost | null => {
+  const hostOf = (kind: string, id: string, instant: string, zone: string, whatsapp: string | null): LedgerHost | null => { // STOPPAGE-01 (2026-12-21): and the row's TYPE's WhatsApp group link, handed in (typeLinkOf) — four arguments until then
     const h = hostsByKey.get(linkKeyOf(kind, id, instant));
     if (h === undefined) return null;
-    return { id: h.id, mode: h.mode, spots: h.spots, going: h.going, applied: h.applied, rsvpBy: h.rsvp_by, rsvpByAt: h.rsvp_by === null ? null : instantToZoned(new Date(h.rsvp_by), zone), invite: h.invite }; // HOST-05a (2026-12-19): and the event's id, going and applied, each by name — the mode, spots, RSVP BY and invite alone until then
+    return { id: h.id, mode: h.mode, spots: h.spots, going: h.going, applied: h.applied, rsvpBy: h.rsvp_by, rsvpByAt: h.rsvp_by === null ? null : instantToZoned(new Date(h.rsvp_by), zone), invite: h.invite, whatsapp }; // HOST-05a (2026-12-19): and the event's id, going and applied, each by name — the mode, spots, RSVP BY and invite alone until then // STOPPAGE-01 (2026-12-21): and the row's TYPE's WhatsApp group link, as handed in
   };
   const names = new Map(input.accounts.map((a) => [`${a.entityId}:${a.code}`, a.name]));
   // TIMESHEET-04b (Alex, 2026-11-27): the two things a row prints beside its vendor, both read off the plan-vendor rows handed in — no
@@ -1178,7 +1178,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
   // book and the code — whose name is the stop's own name.
   const routineOfLine = new Map<string, string>();
   for (const [routineId, words] of input.routines) for (const stepId of words.steps.keys()) routineOfLine.set(stepId, routineId);
-  const subAccounts: SubAccountRef[] = input.subAccounts.map((s) => ({ accountId: `${s.entityId}:${s.code}`, code: s.sub, name: s.name }));
+  const subAccounts: (SubAccountRef & { readonly whatsapp: string | null })[] = input.subAccounts.map((s) => ({ accountId: `${s.entityId}:${s.code}`, code: s.sub, name: s.name, whatsapp: s.whatsapp })); // STOPPAGE-01 (2026-12-21): each with its WhatsApp group link — the found TYPE keeps it (subAccountOf hands back the very one)
   const locationOf = (l: PlanLine, key: string): LocationClass | null => {
     const routineId = l.address.kind === 'routine' ? l.address.id : routineOfLine.get(l.address.id);
     if (routineId === undefined) throw new Error(`ledger: line ${key} names no routine the loader read, so its Location has none to be read from`);
@@ -1198,7 +1198,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
     const locationCode = location === null ? null : LOCATION_CODES[location];
     const type = sub === null ? null : sub.code;
     return { entity: entityLetter(entityType), location: locationCode, category: l.code, type, code: deriveAccountString({ entityType, locationCode, code: l.code, subType: type }) };
-  };
+  }; const typeLinkOf = (l: PlanLine, name: string): string | null => { const sub = subAccountOf(subAccounts, `${l.entityId}:${l.code}`, name); return sub === null ? null : sub.whatsapp; }; // STOPPAGE-01 (Alex, 2026-12-21): the WhatsApp group link of a row's TYPE — the TYPE segmentsOf names, by the one join (subAccountOf), its link as its owner set it; null with no TYPE, or a TYPE that holds none. Handed to a row's hosted event alone (hostOf) — on this line, so no line below moves
 
   // Each record on its routine's own local day (the stops GET's placing); the window the route read is a superset of the span.
   const placed: { readonly r: LedgerRecordInput; readonly day: string; readonly time: string }[] = [];
@@ -1303,7 +1303,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
     let bookWord: BookWord | null = null;
     // COALEVELS-01 (2026-11-27): the matched line's routine's Location and its account's levels — neither, with no line.
     let location: LocationClass | null = null;
-    let segments: LedgerSegments | null = null;
+    let segments: LedgerSegments | null = null; let typeLink: string | null = null; // STOPPAGE-01 (2026-12-21): and its TYPE's WhatsApp group link — none with no line, as it has no TYPE then
     if (line !== null) {
       const book = books.get(line.entityId);
       if (book === undefined) throw new Error(`ledger: line ${key} is on entity ${line.entityId}, which is not one of the user's books`);
@@ -1311,7 +1311,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       // LEDGER-02: the book as a word, from the same entity type the letter is drawn from.
       bookWord = bookWordOf(book.entityType);
       location = locationOf(line, key);
-      segments = segmentsOf(line, book.entityType, location, stopName({ line: line.line, label: line.label }));
+      segments = segmentsOf(line, book.entityType, location, stopName({ line: line.line, label: line.label })); typeLink = typeLinkOf(line, stopName({ line: line.line, label: line.label })); // STOPPAGE-01 (2026-12-21): the link of the TYPE segmentsOf names, by the same join and the same name
     }
     const place = placeOf(r.routineId, key); // ROWPLACE-01 (2026-11-30): its record's routine's own place — the trip covering its day until then
     const clock = r.timeOfDay !== null ? r.timeOfDay : time; // SHEET-02 (2026-11-29): the row's START, as `time` below reads it — END DATE's first clock
@@ -1349,7 +1349,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
       ...bookedViaOf(line === null ? null : viaOf(line.vendor, planKeyOf(addressKindOf(line, key), line.address.id), line.address.instant, key)),
       // PLANWHY-01 (2026-12-04): and its plan's why — the matched line's vendor row's, at that row's grain, as its vendor is read; null with no line, no vendor, or none said.
       why: line === null ? null : whyOf(line.vendor, planKeyOf(addressKindOf(line, key), line.address.id), line.address.instant, key),
-      host: hostOf(address.kind, address.id, address.instant, r.zone), // HOST-03 (2026-12-18): the hosted event at the record's own address, its RSVP BY on its routine's clock; null: it hosts none
+      host: hostOf(address.kind, address.id, address.instant, r.zone, typeLink), // HOST-03 (2026-12-18): the hosted event at the record's own address, its RSVP BY on its routine's clock; null: it hosts none // STOPPAGE-01 (2026-12-21): and its TYPE's WhatsApp group link (typeLinkOf, above)
       description: line !== null ? stopName({ line: line.line, label: line.label }) : stopName({ line: r.activity, label: r.routineName }),
       rating: r.record.rating,
       note: r.record.note,
@@ -1457,7 +1457,7 @@ export function ledgerOf(input: LedgerInput): Ledger {
         instagramTag: tagOf(l, key),
         ...bookedViaOf(viaOf(l.vendor, planKeyOf(kind, id), instant, key)), // VIA-01 (2026-11-30): and its booked via, at that grain — its name and its own tag
         why: whyOf(l.vendor, planKeyOf(kind, id), instant, key), // PLANWHY-01 (2026-12-04): and its why, at that grain
-        host: hostOf(kind, id, instant, routine.timezone), // HOST-03 (2026-12-18): the hosted event at this occurrence's own address — on a repeating plan, this day's alone; its RSVP BY on the routine's clock
+        host: hostOf(kind, id, instant, routine.timezone, typeLinkOf(l, stopName({ line: l.line, label: l.label }))), // HOST-03 (2026-12-18): the hosted event at this occurrence's own address — on a repeating plan, this day's alone; its RSVP BY on the routine's clock // STOPPAGE-01 (2026-12-21): and the link of the TYPE segmentsOf names, by the same join and the same name
         description: stopName({ line: l.line, label: l.label }),
         rating: null,
         note: null,

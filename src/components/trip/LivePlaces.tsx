@@ -19,7 +19,11 @@
  *     whatever the card above it holds: its join button (LiveJoinButton.tsx), handed its four facts and nothing else — the line said, the row,
  *     the route's message — or, for an event gone by (its facts none: nothing is left to join), the row with its state's words in its one
  *     cell and no button; then, when its row holds an Instagram tag, the bubble: Instagram's mark (public/logos/instagram.svg, through a mask)
- *     and the tag's @ (instagramTagWords), linking the tag's page (instagramTagHref) in a tab of its own, rel noopener noreferrer. UNTIL THEN
+ *     and the tag's @ (instagramTagWords), linking the tag's page (instagramTagHref) in a tab of its own, rel noopener noreferrer. STOPPAGE-01
+ *     (Alex, 2026-12-21): when its row's TYPE holds a WhatsApp group link (the leaf's `whatsapp`), the foot's row holds a second cell, its
+ *     WhatsApp button — WhatsApp's mark (public/logos/whatsapp.svg, through a mask) and its words, linking the group in a tab of its own, rel
+ *     noopener noreferrer — beside the join button (handed to LiveJoinButton as `beside`) or beside the state's words, half and half by the
+ *     row's grid; alone, full width, when the row holds no join cell. With no link the row is as it was. UNTIL THEN
  *     one head — its TYPE, its name, when and its mode — then its lines and its button row; one gone by said so where its mode stood, with no
  *     button row. Its hooks are the section's were: data-live-joins on the list, data-live-join on a card, data-live-join-line on a line.
  *
@@ -47,6 +51,11 @@ export type LivePlacesJoinInked = LivePlacesJoin & { ink: string | null };
 
 /** A card's band: its TYPE's ink, or plain. */
 const bandClass = (ink: string | null): string => (ink === null ? 'ts-live-events__band ts-live-events__band--plain' : `ts-live-events__band ${ink}`);
+
+/** STOPPAGE-01 (Alex, 2026-12-21): a Join me card's WhatsApp button — WhatsApp's mark, then its words — the group its row's TYPE holds, opened in a tab of its own, rel noopener noreferrer: a cell of the card's foot row. Exported, pure, so its markup is read as drawn beside every act of the join button (stopPage01.test.ts W6). */
+export function WhatsAppCell({ href, words }: { href: string; words: string }) {
+  return <a href={href} className="ts-live-events__whatsapp" target="_blank" rel="noopener noreferrer"><span className="ts-live-events__whatsapp-mark" aria-hidden="true" /><span className="ts-live-events__whatsapp-words">{words}</span></a>;
+}
 
 /** Join me's row of cards: the cards in a sideways scroller between its two arrows. BLOG-04 (2026-12-21): a row of cards, its head first, Join me's or a TYPE's (`joins`, `head`), until then. */
 function Row({ label, hidden, earlier, later, children }: { label: string; hidden: boolean; earlier: string; later: string; children: ReactNode }) {
@@ -126,10 +135,11 @@ export default function LivePlaces({ bubbles, joinKey, opens, joins, journal, ea
               {/* CARDS-01 (2026-12-21): its TYPE, its name and when, each its own line — one head until then, `<p className="ts-live-words__head">` holding the four: the TYPE, the name, when and the mode (ts-live-words__state) */}
               {join.item.lines.map((line) => <div key={line.key} data-live-join-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}
               <div className="ts-live-events__foot">
-                {join.facts !== null ? <LiveJoinButton {...join.facts} /> : <div className="ts-live-events__buttons"><p className="ts-live-events__gone">{join.item.mode}</p></div>}
+                {join.facts !== null ? <LiveJoinButton {...join.facts} beside={join.whatsapp === null ? null : <WhatsAppCell {...join.whatsapp} />} /> : <div className="ts-live-events__buttons"><p className="ts-live-events__gone">{join.item.mode}</p>{join.whatsapp !== null && <WhatsAppCell {...join.whatsapp} />}</div>}
                 {join.tag !== null && <a href={instagramTagHref(join.tag)} className="ts-live-events__instagram" target="_blank" rel="noopener noreferrer"><span className="ts-live-events__instagram-mark" aria-hidden="true" /><span className="ts-live-events__instagram-tag">{instagramTagWords(join.tag)}</span></a>}
               </div>
               {/* CARDS-01 (2026-12-21): the foot — the join button, or the row with the state's words; then the bubble — `{join.facts !== null && <LiveJoinButton {...join.facts} />}` alone until then (BLOG-04, 2026-12-21: no button row on a card of an event that already happened; every card's button until then) */}
+              {/* STOPPAGE-01 (2026-12-21): and in the foot's row, when its TYPE holds a link, the WhatsApp button second — `<LiveJoinButton {...join.facts} />` and the state's words alone in their row until then */}
             </li>
           ))}
         </Row>

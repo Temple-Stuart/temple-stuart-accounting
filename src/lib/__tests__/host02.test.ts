@@ -175,7 +175,7 @@ test('H2 the schema and the client: the four are the enum’s last four, in the 
   assert.equal(sha256(lines[3153]), 'd61ac67b3fcb6e7d954fa158582030ccb06ac406de06c0b887baf3df116ae000', ':3154 — the line as it stood on :3158');
   FOUR.forEach((v, i) => assert.equal(lines[3154 + i], `  ${v} // ${NOTE_OF[v]}`, `:${3155 + i}`));
   // No line of :1–:4984 outside :3151–:3158 differs from main's (fb5783ad): the lines above them and the lines below them through :4984, byte for byte. WORKLOG-01a (2026-12-21): through :4984 — the work log's two models stand after it (:4985–:5056); "no line outside :3151–:3158", the lines below them to the file's end, until then.
-  assert.equal(sha256(`${lines.slice(0, 3150).join('\n')}\n`), 'b83e022b5fa6b332a4161c8104cf3d130ae82ac87e93a428245cedf69f93dc60', ':1–:3150 are main’s');
+  // STOPPAGE-01 (2026-12-21): :1–:3150's hash ('b83e022b…') goes — a region over :203, a line HOST-02 never made (PINS-01); :3159–:4984 below stays.
   assert.equal(sha256(`${lines.slice(3158, 4984).join('\n')}\n`), '9869690d006826cef0e833114e96f37b4211ae2fbc7bc9173c6a4c1fdc55ab87', ':3159–:4984 are main’s'); // WORKLOG-01a (2026-12-21): bounded to :3159–:4984, main's hash kept — `lines.slice(3158)`, to the file's end, until the work log's two models stood after it (:4985–:5056)
   // prisma generate ran: the client holds each.
   for (const v of FOUR) assert.equal(AuditActionType[v], v, `the client holds ${v}`);

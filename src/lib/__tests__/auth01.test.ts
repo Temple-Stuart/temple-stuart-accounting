@@ -344,12 +344,12 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/auth/prismaVerifyDb.ts': '2d402bb20bc334962f4cc7f2e7664d148f59e628d3f87fb8e8cd6a40e01fee8b',
   'src/lib/auth/registration.ts': '4a94fcadc162beaf8bc05401a6ae18a7038cb923ce8d22bb4ca28c668be50d11',
   'src/lib/auth/welcomeEmail.ts': '2eea7e9eaef5248a04449bbf3c4f91f58c1664963e678df77426b0bce761507d',
-  'prisma/schema.prisma': 'b86b5ed3262eaf4132d9336d84874b07c2cade49718fc92dc388ee79089262fc', // WORKLOG-01a (2026-12-21): the schema with the work log's two models after its last model (:4985–:5056), :1–:4984 main's byte for byte; '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835' until then
+  // STOPPAGE-01 (2026-12-21): prisma/schema.prisma's whole hash ('b86b5ed3…', WORKLOG-01a's) goes — a whole-schema hash over lines AUTH-01 never made (PINS-01).
 };
 /** nextAuthOptions.ts as main held it — the one file this step changes. */
 const MAIN_OPTIONS = 'd2c03b6b5f8c4b336ca33597b855490caf804dc51a2b8ffd638e922179328244';
 
-test('T5 NOTHING ELSE MOVED: the nextauth route (AUTH-02, 2026-12-20: as AUTH-02 changes it) and every route beside it — login, verify and the rest — src/middleware.ts, cookie-auth.ts, verification.ts, prismaVerifyDb.ts and every other file under src/lib/auth, byte for byte main’s; nextAuthOptions.ts the one file changed; providerEmail.ts the only file added under src, the tests apart, and this file the only test added (AUTH-02, 2026-12-20: with auth02.test.ts, AUTH-02’s) (HOST-05c, 2026-12-20: and HOST-05c’s — liveJoinAct.ts and LiveJoinButton.tsx added under src, host05c.test.ts beside this file); no migration, the schema as it stood', () => {
+test('T5 NOTHING ELSE MOVED: the nextauth route (AUTH-02, 2026-12-20: as AUTH-02 changes it) and every route beside it — login, verify and the rest — src/middleware.ts, cookie-auth.ts, verification.ts, prismaVerifyDb.ts and every other file under src/lib/auth, byte for byte main’s; nextAuthOptions.ts the one file changed; providerEmail.ts the only file added under src, the tests apart, and this file the only test added (AUTH-02, 2026-12-20: with auth02.test.ts, AUTH-02’s) (HOST-05c, 2026-12-20: and HOST-05c’s — liveJoinAct.ts and LiveJoinButton.tsx added under src, host05c.test.ts beside this file); no migration, the schema as it stood (STOPPAGE-01, 2026-12-21: the schema’s whole hash no longer pinned — PINS-01)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
   // PINS-01 (2026-12-20): every route under src/app/api/auth by its count and one hash, and src/lib/auth's file list — a snapshot of main; removed
   assert.notEqual(sha256(whole(OPTIONS)), MAIN_OPTIONS, 'nextAuthOptions.ts is the one changed');

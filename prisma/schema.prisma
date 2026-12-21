@@ -200,7 +200,7 @@ model chart_of_sub_accounts {
   created_by  String?
   user        users             @relation(fields: [userId], references: [id], onDelete: Cascade)
   account     chart_of_accounts @relation(fields: [account_id], references: [id])
-
+  whatsapp_group_link String? @db.VarChar(100) // STOPPAGE-01 (Alex, 2026-12-21): the TYPE's WhatsApp group invite link, shown to everyone on its Join me cards, or none — on the blank line that stood here, so no line moves. Its CHECK is the migration's, chart_of_sub_accounts_whatsapp_group_link_shape (20261221170000_stoppage_01_type_whatsapp_link): NULL, or https://chat.whatsapp.com/ and its code (src/lib/coa/whatsappLink.ts whatsappLinkOf, the one rule)
   @@unique([account_id, code])
   @@unique([account_id, name])
   @@index([userId])

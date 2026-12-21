@@ -43,7 +43,6 @@ Object.assign(globalThis, { React });
 const PLACES_LEAF = 'src/lib/livePlaces.ts';
 const PLACES_BODY = 'src/components/trip/LivePlaces.tsx';
 const GLOBALS = 'src/app/globals.css';
-const LOAD = 'src/lib/liveStopsLoad.ts';
 const MARK = 'public/logos/instagram.svg';
 
 const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
@@ -160,7 +159,7 @@ const cardsOf = (page: El): El[] => {
   return under(section, (e) => e.tag === 'li' && classOf(e).includes('ts-live-events__card'));
 };
 /** The join button's pure view, drawn for an act, and read. */
-const drawnAct = (act: JoinAct, disabled: boolean, message: string | null): El => readPage(renderToStaticMarkup(React.createElement(LiveJoinDrawn, { act, disabled, message, onPress: nothing })));
+const drawnAct = (act: JoinAct, disabled: boolean, message: string | null): El => readPage(renderToStaticMarkup(React.createElement(LiveJoinDrawn, { act, disabled, message, onPress: nothing, beside: null }))); // STOPPAGE-01 (2026-12-21): and `beside: null` — the row's second cell, none: the row as CARDS-01 drew it; the four alone until then
 /** Every class an element of a markup wears. */
 const classesWorn = (html: string): string[] => [...new Set([...html.matchAll(/ class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')))];
 
@@ -316,7 +315,7 @@ test('C2 THE FOOT (the view RENDERED, and the button’s view for every act): th
   assert.deepEqual(ruleOf('.ts-live .ts-live-events__buttons'), ['display: grid', 'grid-auto-flow: column', 'grid-auto-columns: 1fr', 'gap: 8px']);
   assert.deepEqual(ruleOf('.ts-live .ts-live-events__buttons > *'), ['display: flex', 'align-items: center', 'justify-content: center', 'gap: 7px']);
   assert.deepEqual(ruleOf('.ts-live .ts-live-events__gone'), ['min-height: 36px', 'margin: 0', 'font-family: var(--font-mono)', 'font-size: 12px', 'color: var(--ts-fs-ink-muted)']);
-  assert.deepEqual(cardRules().slice(-CARDS_SELECTORS.length).map(([selector]) => selector), CARDS_SELECTORS, 'the rules this step wrote, at the end of the card’s line');
+  assert.deepEqual(cardRules().slice(-CARDS_SELECTORS.length - 3, -3).map(([selector]) => selector), CARDS_SELECTORS, 'the rules this step wrote, at the end of the card’s line but for the WhatsApp button’s three'); // STOPPAGE-01 (2026-12-21): the WhatsApp button's three rules after them (.ts-live-events__whatsapp and its mark and words) — the line's last eleven, `slice(-CARDS_SELECTORS.length)`, 'the rules this step wrote, at the end of the card’s line', until then
 });
 
 // ── C3 · THE CREST ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -339,7 +338,7 @@ test('C3 THE CREST (the button’s view RENDERED for every act, and the button a
   assert.deepEqual([...labels].sort(), [...new Set([JOIN_WORDS.signIn, ...Object.values(JOIN_BUTTON_WORDS), JOIN_WORDS.leave, JOIN_WORDS.takeBack])].sort(), 'every label the leaf can draw: each carried the crest');
   // AS THE PAGE FIRST DRAWS IT: before the route answers, the mode's own button, disabled, the crest before its words.
   for (const facts of FACTS) {
-    const drawn = readPage(renderToStaticMarkup(React.createElement(LiveJoinButton, facts)));
+    const drawn = readPage(renderToStaticMarkup(React.createElement(LiveJoinButton, { ...facts, beside: null }))); // STOPPAGE-01 (2026-12-21): and `beside: null` — no second cell; `facts` alone until then
     assert.deepEqual(elements(drawn).map(drawnOf), [pendingRowOf(JOIN_BUTTON_WORDS[facts.mode])], `${facts.mode}: the row as first drawn`);
   }
   // THE LOOK: about 16px tall, its width its own; 7px from its words (the cell's gap).
@@ -359,7 +358,7 @@ test('C4 THE BUBBLE (RUN livePlacesOf, and the view RENDERED): a row with a made
   const live = await readAt(READ_AT);
   const events = livePlacesOf(stopOf(live)) ?? assert.fail('the events are drawn');
   assert.deepEqual(events.joins.map((join) => join.tag), CARDS.map((card) => card.tag));
-  assert.deepEqual(events.joins.map((join) => Object.keys(join)), CARDS.map(() => ['item', 'facts', 'category', 'kind', 'tag', 'map']));
+  assert.deepEqual(events.joins.map((join) => Object.keys(join)), CARDS.map(() => ['item', 'facts', 'category', 'kind', 'tag', 'map', 'whatsapp'])); // STOPPAGE-01 (2026-12-21): and 'whatsapp', last — its TYPE's link and the button's words, or null; the six until then
   // THE PAGE: the bubble, whole, last in its foot — gone by or ahead; none where the row holds no tag.
   const html = markupOf(live);
   const cards = cardsOf(readPage(html));
@@ -400,7 +399,7 @@ const barsMarkupOf = (html: string): string => (html.match(/<ol class="ts-live-w
 const PANEL_ON_MAIN = 'c5a13499dd643b9a4616ecc0de534d3c00ef327a33d2cc2c2578aa75e6976421';
 const BARS_ON_MAIN = 'cbd037113909cee0a79bc8234f7983c07d08b9a1f7aebed9d70c23a27d52ddb2';
 
-test('C5 NOTHING ELSE MOVES (the panel and the page RENDERED): the owner’s panel of summaries and the day bars, byte for byte as main draws them; no rule of the card’s line names a class either wears — but the card’s own name, under its title; the kept read’s key live-stops-15', async () => {
+test('C5 NOTHING ELSE MOVES (the panel and the page RENDERED): the owner’s panel of summaries and the day bars, byte for byte as main draws them; no rule of the card’s line names a class either wears — but the card’s own name, under its title; the kept read’s key live-stops-15 (STOPPAGE-01, 2026-12-21: no longer — a line CARDS-01 never changed, PINS-01)', async () => {
   const panel = panelMarkup();
   const html = markupOf(await readAt(READ_AT));
   const bars = barsMarkupOf(html);
@@ -415,9 +414,7 @@ test('C5 NOTHING ELSE MOVES (the panel and the page RENDERED): the owner’s pan
     assert.deepEqual(classesNamed(selector).filter((name) => barClasses.includes(name)), selector === '.ts-live .ts-live-events__title .ts-live-words__name' ? ['ts-live-words__name'] : [], `${selector}: names no class of the day bars but under a card’s title`);
   }
   assert.deepEqual(classesWorn(bars).filter((name) => name.startsWith('ts-live-events__')), [], 'the day bars wear none of the card’s classes');
-  // THE KEPT READ: its key unchanged.
-  assert.equal(code(LOAD).split('const LIVE_STOPS_KEY = \'live-stops-15\';').length - 1, 1, 'the kept read’s key, live-stops-15');
-  assert.deepEqual(code(LOAD).match(/'live-stops-\d+'/g), ['\'live-stops-15\''], 'and no other');
+  // STOPPAGE-01 (2026-12-21): the kept read's key, live-stops-15, and "no other", pinned here until then, go, with LOAD, read there alone — the loader's :26 is a line CARDS-01 never changed (PINS-01).
 });
 
 // ── C6 · THE MARK'S FILE ─────────────────────────────────────────────────────────────────────────────────────────

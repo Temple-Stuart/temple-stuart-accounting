@@ -1,0 +1,26 @@
+-- STOPPAGE-01 (Alex, 2026-12-21) — A TYPE'S WHATSAPP GROUP LINK: ONE COLUMN.
+--
+-- A TYPE (a sub-account: chart_of_sub_accounts, its one rule src/lib/coa/subAccounts.ts) may hold one WhatsApp group's invite
+-- link. Its owner sets it on the Chart of accounts, on the TYPE's row (src/components/bookkeeping/COAManagementTable.tsx), and
+-- every Join me card of that TYPE shows it to everyone, as a button beside the join button (src/components/trip/LivePlaces.tsx).
+--
+--   chart_of_sub_accounts.whatsapp_group_link — the invite link as typed, trimmed: https://chat.whatsapp.com/ and the group's
+--     code, 8 to 40 letters and digits, nothing after it; NULL when the TYPE holds none. WRITTEN by the sub-accounts route's
+--     PATCH alone (src/app/api/chart-of-accounts/sub-accounts/route.ts), through the one rule (src/lib/coa/whatsappLink.ts
+--     whatsappLinkOf), one audit row a write.
+--
+-- HELD HERE, NOT BY CONVENTION — the CHECK, by name:
+--   chart_of_sub_accounts_whatsapp_group_link_shape   NULL, or the link's one shape: the rule's pattern, letter for letter.
+--
+-- NO BACKFILL. The column admits NULL and carries no default, so adding it rewrites no row: PostgreSQL reads NULL there for
+-- every row that already stands, and the CHECK admits NULL. No existing row of any table is read, updated or deleted. No
+-- index, no trigger and no enum value is added: system_other, the audit type the link's write uses, is in AuditActionType
+-- already.
+--
+-- AUTHORED, NOT APPLIED: the production build applies it after the merge (package.json's build runs scripts/migrate-gate.ts —
+-- a production build runs prisma migrate deploy, a preview never does: src/lib/build/migrationGate.ts). Once applied it is
+-- never edited or renamed. A database it has not reached holds no such column, and the generated client names it: there a
+-- query that selects it — the sub-accounts route's GET and PATCH, and the time sheet's one read of the TYPES — is refused by
+-- the database. Nothing is saved, nothing guessed.
+ALTER TABLE "chart_of_sub_accounts" ADD COLUMN "whatsapp_group_link" VARCHAR(100);
+ALTER TABLE "chart_of_sub_accounts" ADD CONSTRAINT "chart_of_sub_accounts_whatsapp_group_link_shape" CHECK ("whatsapp_group_link" IS NULL OR "whatsapp_group_link" ~ '^https://chat\.whatsapp\.com/[A-Za-z0-9]{8,40}$');

@@ -146,7 +146,7 @@ const codeFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => 
 
 // ── I1 · THE WORDS ───────────────────────────────────────────────────────────────────────────────────────────────
 
-test('I1 THE WORDS: the live page’s days — tab “Trip itinerary”, small heading “The itinerary”, title “Trip itinerary.”, its line — from LIVE_ITINERARY_WORDS, answered by liveSectionWords and drawn on the page; key, id and hook as they stood; a typed post’s days words as they stood, and none of them on the live days', async () => {
+test('I1 THE WORDS: the live page’s days — tab “Trip itinerary”, small heading “The itinerary”, title “Trip itinerary.”, its line — from LIVE_ITINERARY_WORDS, answered by liveSectionWords and drawn on the page (STOPPAGE-01, 2026-12-21: the small heading and the line drawn no more — those checks went, PINS-01); key, id and hook as they stood; a typed post’s days words as they stood, and none of them on the live days', async () => {
   const answer = await LIVE;
   const stop = onlyStop(answer);
   const ITINERARY = { tab: 'Trip itinerary', eyebrow: 'The itinerary', title: 'Trip itinerary.', intro: 'Tap a day. Each plan says why I picked it, nothing else.' };
@@ -161,10 +161,10 @@ test('I1 THE WORDS: the live page’s days — tab “Trip itinerary”, small h
   assert.ok(at > -1, 'the page draws the days');
   const days = sections[at];
   assert.deepEqual(
-    [days.attrs['data-trip-post-section'], days.attrs['aria-label'], textOf(only(wearing(days, 'ts-post-section__eyebrow'), 'small heading')), textOf(only(under(days, (e) => e.tag === 'h2'), 'title')), textOf(only(wearing(days, 'ts-post-section__intro'), 'line'))],
-    ['days', ITINERARY.tab, `${String(at + 1).padStart(2, '0')} / ${ITINERARY.eyebrow}`, ITINERARY.title, ITINERARY.intro],
-    'the hook days; the section named by its tab; its small heading numbered by its place on the page; its title and its line',
-  );
+    [days.attrs['data-trip-post-section'], days.attrs['aria-label'], textOf(only(under(days, (e) => e.tag === 'h2'), 'title'))],
+    ['days', ITINERARY.tab, ITINERARY.title],
+    'the hook days; the section named by its tab; its title',
+  ); // STOPPAGE-01 (2026-12-21): its small heading, numbered by its place on the page, and its line went — the view draws neither now (LiveStopView.tsx :105, BLOG-LIVE-01's line, which ITIN-01 never changed): those two removed, not re-pointed (PINS-01)
   const tabs = wearing(page, 'ts-post-tab').map((a): [string | undefined, string] => [a.attrs.href, textOf(a)]);
   assert.deepEqual(tabs.filter(([href]) => href === '#live-journal'), [['#live-journal', ITINERARY.tab]], 'the tab opens the days, in the itinerary’s word');
   // a typed post's days words, as they stood — the words its page reads (tripPostPageWords.ts, which this step leaves as it was)

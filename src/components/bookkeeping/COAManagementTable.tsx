@@ -6,6 +6,7 @@ import { FUNCTIONAL_CURRENCY, bankMoneyWords, centsOfTypedDollars, decimalString
 import { FAMILIES, FAMILY_RULES } from '@/lib/coa/scheme';
 import { NO_ACCOUNTS_WORDS, addedWords, notExpenseSectionWords, sectionLine, sectionOf, sectionsFor, standInSections, unreadableCodeWords } from '@/lib/coa/sections';
 import { ADD_TYPE_WORDS, typeAddedWords } from '@/lib/coa/subAccounts';
+import { WHATSAPP_BOX_WORDS } from '@/lib/coa/whatsappLink';
 import { readChartCode, toReportEntity } from '@/lib/budget/reportInputs';
 import { BLANK } from '@/lib/table/words';
 import { seedSetsFor, type SeedPlanRow } from '@/lib/coa/seedSets';
@@ -53,6 +54,21 @@ interface COAType {
   code: string;
   name: string;
   is_archived: boolean;
+  /** STOPPAGE-01 (Alex, 2026-12-21): its WhatsApp group's invite link, or null for none — shown on every Join me card of the TYPE. */
+  whatsappGroupLink: string | null;
+}
+
+/** STOPPAGE-01 (Alex, 2026-12-21): the table's one WhatsApp box — which TYPE's is open, what is typed in it, its save in flight, its refusal, and the words a save leaves on its TYPE's row. */
+interface TypeLinkBox {
+  readonly openId: string | null;
+  readonly draft: string;
+  readonly saving: boolean;
+  readonly error: string | null;
+  readonly done: { readonly id: string; readonly words: string } | null;
+  readonly onOpen: (type: COAType) => void;
+  readonly onDraftChange: (draft: string) => void;
+  readonly onSave: (type: COAType) => void;
+  readonly onCancel: () => void;
 }
 
 /** ADD-01 (Alex, 2026-11-30): one band of the table — a family as before, or one of the book's expense sections, named by its line (sections.ts sectionLine). */
@@ -238,6 +254,50 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
       setTypeSaving(false);
     }
   };
+
+  // STOPPAGE-01 (Alex, 2026-12-21): a TYPE's WhatsApp group link — one open box at a time, keyed by its TYPE, opened with the link it holds (or
+  // empty); Save sends { id, whatsappGroupLink } as typed to the sub-accounts route's PATCH (its one rule reads it: whatsappLink.ts), then the
+  // types are read again and the TYPE's row says what was done; a refusal is the route's own words, beside the box, what was typed kept.
+  const [linkOpenId, setLinkOpenId] = useState<string | null>(null);
+  const [linkDraft, setLinkDraft] = useState('');
+  const [linkSaving, setLinkSaving] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [linkDone, setLinkDone] = useState<{ readonly id: string; readonly words: string } | null>(null);
+  const openLinkBox = (type: COAType) => {
+    setLinkOpenId(type.id);
+    setLinkDraft(type.whatsappGroupLink ?? '');
+    setLinkError(null);
+    setLinkDone(null);
+  };
+  const cancelLinkBox = () => {
+    setLinkOpenId(null);
+    setLinkDraft('');
+    setLinkError(null);
+  };
+  const submitLink = async (type: COAType) => {
+    setLinkSaving(true);
+    setLinkError(null);
+    try {
+      const res = await fetch('/api/chart-of-accounts/sub-accounts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: type.id, whatsappGroupLink: linkDraft }),
+      });
+      if (!res.ok) throw new Error(await failureText(res, WHATSAPP_BOX_WORDS.failed));
+      const data = await res.json();
+      const link: unknown = data?.subAccount?.whatsappGroupLink;
+      if (link !== null && typeof link !== 'string') throw new Error(WHATSAPP_BOX_WORDS.unread);
+      setLinkDone({ id: type.id, words: link === null ? WHATSAPP_BOX_WORDS.removed : WHATSAPP_BOX_WORDS.saved });
+      setLinkOpenId(null);
+      setLinkDraft('');
+      await fetchTypes();
+    } catch (err) {
+      setLinkError(messageOf(err));
+    } finally {
+      setLinkSaving(false);
+    }
+  };
+  const linkBox: TypeLinkBox = { openId: linkOpenId, draft: linkDraft, saving: linkSaving, error: linkError, done: linkDone, onOpen: openLinkBox, onDraftChange: setLinkDraft, onSave: submitLink, onCancel: cancelLinkBox };
 
   const active = accounts.filter((a) => !a.is_archived);
   const retired = accounts.filter((a) => a.is_archived);
@@ -567,6 +627,7 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
                         onNameChange={setTypeName}
                         onCancel={() => { setTypeFormId(null); setTypeError(null); }}
                         onSubmit={submitType}
+                        linkBox={linkBox}
                       />
                     )}
                     isEditing={isEditing}
@@ -1216,6 +1277,7 @@ function GroupedRow({
  * name; a retired type marked as a retired account is. Under an ACTIVE account, "+ add a type": a NAME box; Enter or the button posts
  * { accountId, name } to the sub-accounts route as it stands — no code, so its nextSubCode gives it — and the answer stays on the account
  * (typeAddedWords); a refusal is the route's own words.
+ * STOPPAGE-01 (Alex, 2026-12-21): and at the right of each type's row, its WhatsApp group link (TypeWhatsAppCell).
  */
 function AccountTypes({
   account,
@@ -1230,6 +1292,7 @@ function AccountTypes({
   onNameChange,
   onCancel,
   onSubmit,
+  linkBox,
 }: {
   account: COAAccount;
   typeCodeOf: (type: COAType) => string;
@@ -1243,6 +1306,7 @@ function AccountTypes({
   onNameChange: (name: string) => void;
   onCancel: () => void;
   onSubmit: (account: COAAccount) => void;
+  linkBox: TypeLinkBox;
 }) {
   return (
     <>
@@ -1250,8 +1314,13 @@ function AccountTypes({
         <tr key={t.id} className={`bg-white${t.is_archived ? ' opacity-70' : ''}`} data-type={t.code} data-retired={t.is_archived ? 'true' : undefined}>
           <td className="px-3 py-1 pl-8 font-mono text-[11px] text-text-secondary">{typeCodeOf(t)}</td>
           <td colSpan={3} className="px-3 py-1 text-[11px] text-text-secondary">
-            {t.name}
-            {t.is_archived && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-700">retired</span>}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <span>
+                {t.name}
+                {t.is_archived && <span className="ml-2 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-700">retired</span>}
+              </span>
+              <TypeWhatsAppCell type={t} box={linkBox} />
+            </div>
           </td>
         </tr>
       ))}
@@ -1291,5 +1360,67 @@ function AccountTypes({
         </tr>
       ))}
     </>
+  );
+}
+
+/**
+ * STOPPAGE-01 (Alex, 2026-12-21): a TYPE's WhatsApp group link, at the right of its row. With none, "+ WhatsApp group link" (the "+ add a type"
+ * classes); with one, "WhatsApp group" and the link shown short — opened in a new tab, rel noopener noreferrer — then "change". Either opens the
+ * table's one box: the link (or empty), Save and Cancel — Enter saves, Escape cancels — its refusal in red beside it, what was typed kept. After a
+ * save, the row says what was done. A retired TYPE shows its link and no box. Every word is WHATSAPP_BOX_WORDS' (whatsappLink.ts). Pure: what it
+ * draws is its two props'.
+ */
+export function TypeWhatsAppCell({ type, box }: { type: COAType; box: TypeLinkBox }) {
+  const done = box.done !== null && box.done.id === type.id ? box.done.words : null;
+  if (!type.is_archived && box.openId === type.id) {
+    return (
+      <span className="flex flex-wrap items-center gap-2" data-type-whatsapp-form={type.code}>
+        <form onSubmit={(e) => { e.preventDefault(); box.onSave(type); }} className="flex items-center gap-2">
+          <input
+            type="text"
+            value={box.draft}
+            onChange={(e) => box.onDraftChange(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); box.onCancel(); } }}
+            aria-label={WHATSAPP_BOX_WORDS.box}
+            placeholder={WHATSAPP_BOX_WORDS.hint}
+            className="w-64 px-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep"
+            disabled={box.saving}
+            autoFocus
+            data-type-whatsapp-box
+          />
+          <button type="submit" disabled={box.saving} className="px-2 py-1 text-[10px] font-semibold bg-brand-gold text-white rounded hover:bg-brand-gold/90 disabled:opacity-50">
+            {box.saving ? WHATSAPP_BOX_WORDS.saving : WHATSAPP_BOX_WORDS.save}
+          </button>
+          <button type="button" onClick={box.onCancel} className="px-2 py-1 text-[10px] font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row">
+            {WHATSAPP_BOX_WORDS.cancel}
+          </button>
+        </form>
+        {box.error !== null && <span className="text-xs text-red-500" role="alert" data-type-whatsapp-error>{box.error}</span>}
+      </span>
+    );
+  }
+  const link = type.whatsappGroupLink;
+  if (link === null && type.is_archived) return null;
+  return (
+    <span className="flex items-center gap-2" data-type-whatsapp={type.code}>
+      {link === null ? (
+        <button type="button" onClick={() => box.onOpen(type)} className="text-[10px] text-text-muted hover:text-brand-purple-deep" data-type-whatsapp-add>
+          {WHATSAPP_BOX_WORDS.add}
+        </button>
+      ) : (
+        <>
+          <span className="text-[10px] text-text-muted">{WHATSAPP_BOX_WORDS.held}</span>
+          <a href={link} target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] text-brand-purple-deep hover:underline" data-type-whatsapp-link>
+            {WHATSAPP_BOX_WORDS.shown} <span aria-hidden="true">{WHATSAPP_BOX_WORDS.out}</span>
+          </a>
+          {!type.is_archived && (
+            <button type="button" onClick={() => box.onOpen(type)} className="text-[10px] text-text-muted hover:text-brand-purple-deep" data-type-whatsapp-change>
+              {WHATSAPP_BOX_WORDS.change}
+            </button>
+          )}
+        </>
+      )}
+      {done !== null && <span className="ml-2 text-[11px] text-emerald-700" data-type-whatsapp-done>{done}</span>}
+    </span>
   );
 }
