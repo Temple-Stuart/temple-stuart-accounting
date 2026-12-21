@@ -20,9 +20,13 @@
  * and ts-live-words__text (an entry's lines') — and two of the card's (globals.css): the row's, ts-live-events__buttons, and the crest's,
  * ts-live-events__crest. UNTIL THEN: LiveJoinButton drew it, inside one ts-live-summary__buttons (the owner's panel's row) — the sign-in
  * link, the line said, the button, the route's message — with no crest, and no class but four: that row's and the three.
+ * STOPPAGE-01 (Alex, 2026-12-21): THE ROW'S SECOND CELL is the card's — what it hands in beside the facts (`beside`: its WhatsApp button,
+ * src/components/trip/LivePlaces.tsx, or null): drawn after the sign-in link or the button, and the row is drawn when it holds any of the
+ * three — the second cell alone, full width, when the act draws neither. Handed null, the row is as it was, byte for byte. The requests
+ * and the moves are as they were: `beside` is drawn, never read.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { JOIN_WORDS, joinActOf, joinFailedWords, joinPendingOf, type JoinAct, type JoinAnswer, type JoinFacts } from '@/lib/liveJoinAct';
 import { BAR_MARK_SRC } from '@/lib/brandLockup'; // CARDS-01 (2026-12-21): the site's gold crest — the top bar's and the footer's mark
 
@@ -88,17 +92,19 @@ export async function joinMoveOf(eventId: string, move: Move): Promise<{ answer:
 /** CARDS-01 (Alex, 2026-12-21): what the button draws for an act — pure: the act, whether its button is disabled, the route's message
  *  and the press, each handed in by LiveJoinButton; nothing asked, nothing kept. The line said; the row — the sign-in link or the button,
  *  each the crest and then its words — only when it holds one; the route's message. Drawn inside one ts-live-summary__buttons (the owner's
- *  panel's row), in the order the sign-in link, the line said, the button, the message, by LiveJoinButton itself until then. */
-export function LiveJoinDrawn({ act, disabled, message, onPress }: { act: JoinAct; disabled: boolean; message: string | null; onPress: (move: Move) => void }) {
+ *  panel's row), in the order the sign-in link, the line said, the button, the message, by LiveJoinButton itself until then. STOPPAGE-01
+ *  (Alex, 2026-12-21): and `beside`, the row's second cell — the card's WhatsApp button, or null — after the sign-in link or the button. */
+export function LiveJoinDrawn({ act, disabled, message, onPress, beside }: { act: JoinAct; disabled: boolean; message: string | null; onPress: (move: Move) => void; beside: ReactElement | null }) {
   const button = act.button;
   return (
     <>
       {act.said !== null && <span className="ts-live-words__text">{act.said}</span>}
-      {(act.signIn || button !== null) && (
+      {(act.signIn || button !== null || beside !== null) && (
         <div className="ts-live-events__buttons">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           {act.signIn && <a className="ts-live-summary__button ts-live-summary__button--primary" href="/"><Crest />{JOIN_WORDS.signIn}</a>}
           {button !== null && <button type="button" className={button.move === 'leave' ? 'ts-live-summary__button' : 'ts-live-summary__button ts-live-summary__button--primary'} disabled={disabled} onClick={() => onPress(button.move)}><Crest />{button.label}</button>}
+          {beside}
         </div>
       )}
       {message !== null && <span className="ts-live-words__text" role="status">{message}</span>}
@@ -106,7 +112,7 @@ export function LiveJoinDrawn({ act, disabled, message, onPress }: { act: JoinAc
   );
 }
 
-export default function LiveJoinButton(facts: JoinFacts) {
+export default function LiveJoinButton({ beside, ...facts }: JoinFacts & { beside: ReactElement | null }) { // STOPPAGE-01 (2026-12-21): and the row's second cell, handed through to the drawing — the four facts alone until then
   const { eventId } = facts;
   const [answer, setAnswer] = useState<JoinAnswer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -133,5 +139,5 @@ export default function LiveJoinButton(facts: JoinFacts) {
     });
   };
 
-  return <LiveJoinDrawn act={act} disabled={answer === null || busy} message={message} onPress={press} />; // CARDS-01 (2026-12-21): the markup LiveJoinDrawn's — this piece's own, inside one ts-live-summary__buttons, until then
+  return <LiveJoinDrawn act={act} disabled={answer === null || busy} message={message} onPress={press} beside={beside} />; // CARDS-01 (2026-12-21): the markup LiveJoinDrawn's — this piece's own, inside one ts-live-summary__buttons, until then
 }

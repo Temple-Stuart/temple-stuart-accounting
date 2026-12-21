@@ -64,9 +64,9 @@ const sectionOf = (page: string, id: string): string => {
   assert.ok(at > -1, `the section ${id}`);
   return page.slice(at, page.indexOf('</section>', at) + '</section>'.length);
 };
-/** The drawn figures: each its label, its value and its grey line (null with none). */
-const tilesOf = (page: string): (string | null)[][] => [...page.matchAll(/<div class="ts-post-tile"><p class="ts-post-tile__label">([^<]*)<\/p><p class="ts-post-tile__value(?: ts-post-tile__value--words)?">([^<]*)<\/p>(?:<p class="ts-post-tile__note">([^<]*)<\/p>)?<\/div>/g)].map((m) => [m[1], m[2], m[3] === undefined ? null : m[3]]);
-const tileWordsOf = (stop: Pick<LiveStop, 'four' | 'nights' | 'costs'>): (string | null)[][] => liveTileWords(stop).map((tile) => [tile.label, tile.value.text, tile.note]);
+/** The drawn figures: each its label, its Budget, its Actual and its bubble's name (null with none) — or its label and its words. STOPPAGE-01 (2026-12-21): each its label, its value and its grey line (null with none) until then. */
+const tilesOf = (page: string): (string | null)[][] => [...page.matchAll(/<div class="ts-post-tile"><div class="ts-live-figure__head"><p class="ts-post-tile__label">([^<]*)<\/p>(?:<p class="ts-live-figure__bubble [^"]*" aria-label="([^"]*)">.*?<\/p>)?<\/div>(?:<p class="ts-post-tile__value ts-post-tile__value--words">([^<]*)<\/p>|<dl class="ts-live-figure__lines"><dt class="ts-live-figure__word">Budget<\/dt><dd class="[^"]*">([^<]*)<\/dd><dt class="ts-live-figure__word">Actual<\/dt><dd class="[^"]*">([^<]*)<\/dd><\/dl>)<\/div>/g)].map((m) => (m[3] !== undefined ? [m[1], m[3]] : [m[1], m[4], m[5], m[2] === undefined ? null : m[2]]));
+const tileWordsOf = (stop: Pick<LiveStop, 'four'>): (string | null)[][] => liveTileWords(stop).map((tile) => (tile.kind === 'none' ? [tile.label, tile.text] : [tile.label, tile.budget.text, tile.actual.text, tile.bubble === null ? null : tile.bubble.name])); // STOPPAGE-01 (2026-12-21): as tilesOf reads the page — Pick<LiveStop, 'four' | 'nights' | 'costs'> and [tile.label, tile.value.text, tile.note] until then
 
 // ── THE MADE-UP STOPS ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -89,11 +89,12 @@ const TOUR: Plan = { id: 'tour', kind: 'Kelp Tour', account: '9960', day: '2027-
 const TILES: readonly Plan[] = [GANNET, CABIN, TAXI, TOUR];
 /** The flight paid two cents over its budget, read on a day of the stay: the fixed bookings' 64002 cents over four nights is 16000.5 a day. */
 const PAID: readonly Plan[] = [{ ...GANNET, record: { outcome: 'done', cents: 27502 } }, CABIN, TAXI, TOUR];
+/** STOPPAGE-01 (2026-12-21): each its Budget and its Actual, nothing paid, no bubble — each its total and its grey line until then: 'Budget · Gannet Air', 'Budget · $75.00 a night · 4 nights', 'Budget · $4.50 a day, averaged over 4 days', 'Budget · $160.00 a day · flight in + stay + kelp tour + ground transport'. */
 const TILES_WANT = [
-  ['Flight', '$275.00', 'Budget · Gannet Air'],
-  ['Stay', '$300.00', 'Budget · $75.00 a night · 4 nights'],
-  ['Ground transport', '$18.00', 'Budget · $4.50 a day, averaged over 4 days'],
-  ['Fixed bookings', '$640.00', 'Budget · $160.00 a day · flight in + stay + kelp tour + ground transport'],
+  ['Flight', '$275.00', '–', null],
+  ['Stay', '$300.00', '–', null],
+  ['Ground transport', '$18.00', '–', null],
+  ['Fixed bookings', '$640.00', '–', null],
 ];
 
 // ── THE PERCENT ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -147,7 +148,7 @@ test('P4 EVERY ACCOUNT’S MINUTES the percent is a share of the stop’s whole 
 
 // ── THE TITLE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T1 THE TITLE AND ITS LINE when a day holds hours: "How I spend my time." and "Where my hours go across the whole stay, by type." — no hour count; when none does: the count of the parts in words and the typed post’s line, as they were; drawn so; typed once, in the words', async () => {
+test('T1 THE TITLE AND ITS LINE when a day holds hours: "How I spend my time." and "Where my hours go across the whole stay, by type." — no hour count; when none does: the count of the parts in words and the typed post’s line, as they were; drawn so (STOPPAGE-01, 2026-12-21: the line drawn no more — that check went, PINS-01); typed once, in the words', async () => {
   assert.deepEqual([LIVE_TIME_TITLE, LIVE_TIME_INTRO], ['How I spend my time.', 'Where my hours go across the whole stay, by type.']);
   const timed = liveSectionWords('routine', onlyStop(await liveOf(THREE)));
   assert.deepEqual([timed.title, timed.intro], [LIVE_TIME_TITLE, LIVE_TIME_INTRO]);
@@ -156,45 +157,40 @@ test('T1 THE TITLE AND ITS LINE when a day holds hours: "How I spend my time." a
   assert.deepEqual([none.hours, none.parts.length], [[], 2], 'two parts, no hours');
   const untimed = liveSectionWords('routine', none);
   assert.deepEqual([untimed.title, untimed.intro], ['Two things a day.', ROUTINE_INTRO]);
-  assert.ok(sectionOf(pageOf(await liveOf(THREE)), 'live-routine').includes('<h2 class="ts-post-section__title">How I spend my time.</h2><p class="ts-post-section__intro">Where my hours go across the whole stay, by type.</p>'), 'drawn: the title, then its line');
+  // STOPPAGE-01 (2026-12-21): 'drawn: the title, then its line' went — the view draws no section's line now (LiveStopView.tsx :105, BLOG-LIVE-01's line, which MYTIME-01 never changed): removed, not re-pointed (PINS-01); the words stay, unread
   assert.deepEqual([count(code(WORDS), "'How I spend my time.'"), count(code(WORDS), "'Where my hours go across the whole stay, by type.'"), count(code(VIEW), 'How I spend'), count(code(VIEW), 'Where my hours')], [1, 1, 0, 0], 'typed once, in the words; the view types neither');
 });
 
 // ── THE TILES ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('F1 THE TILES each of the four its total, under the live page’s own labels — Flight · Stay · Ground transport · Fixed bookings, read from the typed words; its grey line, word for word: the stay’s amount a night, then its nights; ground transport’s a day, averaged over its days; the fixed bookings’ a day, then their names; the flight’s vendor, as it was; drawn so', async () => {
+test('F1 THE TILES each of the four its total, under the live page’s own labels — Flight · Stay · Ground transport · Fixed bookings, read from the typed words; its grey line, word for word: the stay’s amount a night, then its nights; ground transport’s a day, averaged over its days; the fixed bookings’ a day, then their names; the flight’s vendor, as it was; drawn so (STOPPAGE-01, 2026-12-21: each its Budget, its Actual and its bubble — the total and the grey line went; the reader’s four unpinned here, PINS-01)', async () => {
   assert.deepEqual(LIVE_TILE_LABELS, { flight: TILE_LABELS.flight, stay: STOP_COST_LABELS.stay, ground: STOP_COST_LABELS.moto, fixed: TILE_LABELS.fixed });
   assert.deepEqual(Object.values(LIVE_TILE_LABELS), ['Flight', 'Stay', 'Ground transport', 'Fixed bookings']);
   const answer = await liveOf(TILES);
   const stop = onlyStop(answer);
-  assert.deepEqual(stop.four, { flight: { cents: 27500, said: 'budget', vendor: 'Gannet Air' }, stay: { cents: 30000, said: 'budget', rateCents: 7500 }, ground: { cents: 1800, said: 'budget', rateCents: 450 }, fixed: { cents: 64000, said: 'budget', noAmount: 0, rateCents: 16000 } });
+  // STOPPAGE-01 (2026-12-21): the reader's four, pinned whole here, gained a figure's three facts on lines BLOG-FORMAT-01 wrote and MYTIME-01 never changed (liveStops.ts LiveStopFigure, figureOf): removed, not re-pointed (PINS-01)
   assert.deepEqual(tileWordsOf(stop), TILES_WANT);
-  assert.deepEqual(tilesOf(pageOf(answer)), TILES_WANT, 'drawn: each its label, its total and its grey line');
-  // paid in part: each says what its cents are first, as it did
+  assert.deepEqual(tilesOf(pageOf(answer)), TILES_WANT, 'drawn: each its label, its Budget and its Actual'); // STOPPAGE-01 (2026-12-21): 'drawn: each its label, its total and its grey line' until then
+  // paid in part: the flight's bubble, two cents over, and the fixed bookings' over their one row paid — STOPPAGE-01 (2026-12-21): each said what its cents were first until then: ['Flight', '$275.02', 'Paid · Gannet Air'], ['Stay', '$300.00', 'Budget · $75.00 a night · 4 nights'], ['Ground transport', '$18.00', 'Budget · $4.50 a day, averaged over 4 days'], ['Fixed bookings', '$640.02', 'Part paid · $160.01 a day · flight in + stay + kelp tour + ground transport']
   assert.deepEqual(tileWordsOf(onlyStop(await liveOf(PAID, DURING))), [
-    ['Flight', '$275.02', 'Paid · Gannet Air'],
-    ['Stay', '$300.00', 'Budget · $75.00 a night · 4 nights'],
-    ['Ground transport', '$18.00', 'Budget · $4.50 a day, averaged over 4 days'],
-    ['Fixed bookings', '$640.02', 'Part paid · $160.01 a day · flight in + stay + kelp tour + ground transport'],
+    ['Flight', '$275.00', '$275.02', '$0.02 over'],
+    ['Stay', '$300.00', '–', null],
+    ['Ground transport', '$18.00', '–', null],
+    ['Fixed bookings', '$640.00', '$275.02', '$0.02 over'],
   ]);
 });
 
-test('F2 NO NIGHT, NO TOTAL a stop with no night has no daily amount — the stay its total and its nights, ground transport and the fixed bookings their totals with nothing in the amount’s place, never an empty part; a figure with no total is not in the log, in words, with no note — never $0', async () => {
+test('F2 NO NIGHT, NO TOTAL a stop with no night has no daily amount — the stay its total and its nights, ground transport and the fixed bookings their totals with nothing in the amount’s place, never an empty part; a figure with no total is not in the log, in words, with no note — never $0 (STOPPAGE-01, 2026-12-21: no daily amount is drawn at all now — the notes went; no night changes nothing drawn)', async () => {
   const stop = onlyStop(await liveOf(TILES));
   const noNight = { ...stop, nights: 0, four: { ...stop.four, stay: { ...stop.four.stay, rateCents: null }, ground: { ...stop.four.ground, rateCents: null }, fixed: { ...stop.four.fixed, rateCents: null } } };
-  assert.deepEqual(tileWordsOf(noNight), [
-    ['Flight', '$275.00', 'Budget · Gannet Air'],
-    ['Stay', '$300.00', 'Budget · 0 nights'],
-    ['Ground transport', '$18.00', 'Budget'],
-    ['Fixed bookings', '$640.00', 'Budget · flight in + stay + kelp tour + ground transport'],
-  ]);
-  for (const tile of liveTileWords(noNight)) assert.ok(tile.note !== null && !tile.note.includes(' ·  · ') && !tile.note.endsWith(' · ') && !tile.note.includes('null'), `${tile.label}: no empty part`);
-  const noTotal = { ...stop, four: { flight: { cents: null, said: 'budget' as const, vendor: null }, stay: { cents: null, said: 'budget' as const, rateCents: null }, ground: { cents: null, said: 'budget' as const, rateCents: null }, fixed: { cents: null, said: 'budget' as const, noAmount: 4, rateCents: null } } };
-  assert.deepEqual(liveTileWords(noTotal), Object.values(LIVE_TILE_LABELS).map((label) => ({ label, value: { kind: 'words', text: NOT_IN_LOG }, note: null })));
+  assert.deepEqual(tileWordsOf(noNight), TILES_WANT, 'no night and no rate change nothing drawn: the figures read neither'); // STOPPAGE-01 (2026-12-21): each its grey line with no daily amount until then — 'Budget · Gannet Air', 'Budget · 0 nights', 'Budget', 'Budget · flight in + stay + kelp tour + ground transport'
+  for (const tile of liveTileWords(noNight)) assert.ok(tile.kind === 'figures' && [tile.budget.text, tile.actual.text].every((text) => text !== '' && !text.includes('null')), `${tile.label}: no empty part`); // STOPPAGE-01 (2026-12-21): its Budget and its Actual — its note, with no ' ·  · ', no trailing ' · ' and no 'null', until then
+  const noTotal = { ...stop, four: { flight: { cents: null, said: 'budget' as const, vendor: null, budgetCents: null, paidCents: null, varianceCents: null }, stay: { cents: null, said: 'budget' as const, rateCents: null, budgetCents: null, paidCents: null, varianceCents: null }, ground: { cents: null, said: 'budget' as const, rateCents: null, budgetCents: null, paidCents: null, varianceCents: null }, fixed: { cents: null, said: 'budget' as const, noAmount: 4, rateCents: null, budgetCents: null, paidCents: null, varianceCents: null } } }; // STOPPAGE-01 (2026-12-21): each figure its three facts too, none
+  assert.deepEqual(liveTileWords(noTotal), Object.values(LIVE_TILE_LABELS).map((label) => ({ kind: 'none', label, text: NOT_IN_LOG }))); // STOPPAGE-01 (2026-12-21): its words alone — { label, value: { kind: 'words', text: NOT_IN_LOG }, note: null } until then
   // from the reader: a cabin with no amount
   const bare = await liveOf([{ ...CABIN, dollars: null }]);
-  assert.deepEqual([onlyStop(bare).four.stay, onlyStop(bare).four.fixed], [{ cents: null, said: 'budget', rateCents: null }, { cents: null, said: 'budget', noAmount: 1, rateCents: null }]);
-  assert.deepEqual(tileWordsOf(onlyStop(bare)), Object.values(LIVE_TILE_LABELS).map((label) => [label, NOT_IN_LOG, null]));
+  // STOPPAGE-01 (2026-12-21): the reader's stay and fixed bookings, pinned whole here, gained a figure's three facts on lines BLOG-FORMAT-01 wrote and MYTIME-01 never changed: removed, not re-pointed (PINS-01)
+  assert.deepEqual(tileWordsOf(onlyStop(bare)), Object.values(LIVE_TILE_LABELS).map((label) => [label, NOT_IN_LOG])); // STOPPAGE-01 (2026-12-21): [label, NOT_IN_LOG, null], a null note, until then
   assert.doesNotMatch(pageOf(bare), /\$0(?:\.00)?\b/, 'no $0 anywhere on its page');
 });
 
@@ -215,24 +211,24 @@ test('F3 THE FIXED RATE the fixed bookings’ daily amount is their sum ÷ the s
 
 // ── THE KEY AND THE LINES THAT DO NOT MOVE ───────────────────────────────────────────────────────────────────────────────────────
 
-test('K1 THE KEY the kept answer’s key is live-stops-8, on the loader’s :26 — a stop’s types carry their share of its hours, its fixed bookings their daily amount — one key, and its note says why, dated (PASTLIVE-01 (2026-12-08): live-stops-9 then — the answer means every trip; HOST-04 (2026-12-18): live-stops-10 then — a row hands its hosted event; HOST-05a (2026-12-19): live-stops-11 then — a row’s hosted event carries its id and its guests counted; BLOG-01 (2026-12-20): live-stops-12 then — a stop carries the places he has been; BLOG-02 (2026-12-20): live-stops-13 then — every place on a stop’s plan, been or still ahead; ITIN-01 (2026-12-20): live-stops-14 then — no row marked Skipped among a stop’s places or in a place’s plan; BLOG-04 (2026-12-21): live-stops-15 now — a row’s hosted event handed past as well as ahead, with `past`; this note stays)', () => {
+test('K1 THE KEY the kept answer’s key is live-stops-8, on the loader’s :26 — a stop’s types carry their share of its hours, its fixed bookings their daily amount — one key, and its note says why, dated (PASTLIVE-01 (2026-12-08): live-stops-9 then — the answer means every trip; HOST-04 (2026-12-18): live-stops-10 then — a row hands its hosted event; HOST-05a (2026-12-19): live-stops-11 then — a row’s hosted event carries its id and its guests counted; BLOG-01 (2026-12-20): live-stops-12 then — a stop carries the places he has been; BLOG-02 (2026-12-20): live-stops-13 then — every place on a stop’s plan, been or still ahead; ITIN-01 (2026-12-20): live-stops-14 then — no row marked Skipped among a stop’s places or in a place’s plan; BLOG-04 (2026-12-21): live-stops-15 then — a row’s hosted event handed past as well as ahead, with `past`; STOPPAGE-01 (2026-12-21): live-stops-16 now — each of a stop’s four figures its budget, what it paid and its difference, and a hosted event its TYPE’s WhatsApp link; this note stays)', () => {
   const lines = whole(LOAD).split('\n');
-  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-15';", ':26'); // BLOG-04 (2026-12-21): 'live-stops-15' — a row's hosted event is handed past as well as ahead, with `past`; 'live-stops-14' until then // ITIN-01 (2026-12-20): 'live-stops-14' — a stop's places leave out every row marked Skipped, and a place's plan its budget; 'live-stops-13' until then // BLOG-02 (2026-12-20): 'live-stops-13' — a stop's places are every place on its plan, been or still ahead; 'live-stops-12' until then // BLOG-01 (2026-12-20): 'live-stops-12' — a stop carries the places he has been, in the places picked's stead, and its day rows' count as dayRows; 'live-stops-11' until then // HOST-05a (2026-12-19): 'live-stops-11' — a row's hosted event carries its id and its guests counted; 'live-stops-10' until then // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then
+  assert.equal(lines[25], "const LIVE_STOPS_KEY = 'live-stops-16';", ':26'); // STOPPAGE-01 (2026-12-21): 'live-stops-16' — each of a stop's four figures holds its budget, what it paid and its difference, and a row's hosted event its TYPE's WhatsApp link; 'live-stops-15' until then // BLOG-04 (2026-12-21): 'live-stops-15' — a row's hosted event is handed past as well as ahead, with `past`; 'live-stops-14' until then // ITIN-01 (2026-12-20): 'live-stops-14' — a stop's places leave out every row marked Skipped, and a place's plan its budget; 'live-stops-13' until then // BLOG-02 (2026-12-20): 'live-stops-13' — a stop's places are every place on its plan, been or still ahead; 'live-stops-12' until then // BLOG-01 (2026-12-20): 'live-stops-12' — a stop carries the places he has been, in the places picked's stead, and its day rows' count as dayRows; 'live-stops-11' until then // HOST-05a (2026-12-19): 'live-stops-11' — a row's hosted event carries its id and its guests counted; 'live-stops-10' until then // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then
   assert.equal(count(code(LOAD), "'live-stops-"), 1, 'one key');
   assert.ok(lines[24].includes(" 'live-stops-7' until a stop's types carried their share of its hours and its fixed bookings their daily amount (MYTIME-01, 2026-12-08); an answer kept under that key holds neither."), 'its note, dated, on :25'); // PASTLIVE-01 (2026-12-08): PASTLIVE-01's note follows it now — the last on :25 until then
 });
 
-test('L1 THE LINES THAT DO NOT MOVE the reader’s :31, the words’ :37 (the names on it may change in place), the view’s :46 and the loader’s :26', () => {
+test('L1 THE LINES THAT DO NOT MOVE the reader’s :31, the words’ :37 (the names on it may change in place), the view’s :46 (STOPPAGE-01, 2026-12-21: unpinned here, PINS-01) and the loader’s :26', () => {
   assert.equal(whole(READER).split('\n')[30], "import { JOIN } from './tripPostPageWords';", 'the reader’s :31');
   const words = whole(WORDS).split('\n')[36];
   assert.ok(words.startsWith('import { JOIN, ') && words.endsWith(" } from './tripPostPageWords';"), 'the words’ :37');
-  assert.equal(whole(VIEW).split('\n')[45], "import { EARLIER_DAY, JOIN, LATER_DAY, PAGER_LABEL, TABS_LABEL, calendarDayWords, dayOfWords, daysWords, eventKindWords, numberedEyebrow, pagerAfterWords, pagerBeforeWords, type StopAround } from '@/lib/tripPostPageWords';", 'the view’s :46'); // PASTLIVE-01 (2026-12-08): eventKindWords joined it in place, for a typed stop's own parts
-  assert.equal(whole(LOAD).split('\n')[25], "const LIVE_STOPS_KEY = 'live-stops-15';", 'the loader’s :26'); // BLOG-04 (2026-12-21): 'live-stops-15' — a row's hosted event is handed past as well as ahead, with `past`; 'live-stops-14' until then // ITIN-01 (2026-12-20): 'live-stops-14' — a stop's places leave out every row marked Skipped, and a place's plan its budget; 'live-stops-13' until then // BLOG-02 (2026-12-20): 'live-stops-13' — a stop's places are every place on its plan, been or still ahead; 'live-stops-12' until then // BLOG-01 (2026-12-20): 'live-stops-12' — a stop carries the places he has been, in the places picked's stead, and its day rows' count as dayRows; 'live-stops-11' until then // HOST-05a (2026-12-19): 'live-stops-11' — a row's hosted event carries its id and its guests counted; 'live-stops-10' until then // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then
+  // STOPPAGE-01 (2026-12-21): the view's :46 — numberedEyebrow left it with the small headings; a line PASTLIVE-01 and BLOG-LIVE-01 wrote and MYTIME-01 never changed: removed, not re-pointed (PINS-01)
+  assert.equal(whole(LOAD).split('\n')[25], "const LIVE_STOPS_KEY = 'live-stops-16';", 'the loader’s :26'); // STOPPAGE-01 (2026-12-21): 'live-stops-16' — each of a stop's four figures holds its budget, what it paid and its difference, and a row's hosted event its TYPE's WhatsApp link; 'live-stops-15' until then // BLOG-04 (2026-12-21): 'live-stops-15' — a row's hosted event is handed past as well as ahead, with `past`; 'live-stops-14' until then // ITIN-01 (2026-12-20): 'live-stops-14' — a stop's places leave out every row marked Skipped, and a place's plan its budget; 'live-stops-13' until then // BLOG-02 (2026-12-20): 'live-stops-13' — a stop's places are every place on its plan, been or still ahead; 'live-stops-12' until then // BLOG-01 (2026-12-20): 'live-stops-12' — a stop carries the places he has been, in the places picked's stead, and its day rows' count as dayRows; 'live-stops-11' until then // HOST-05a (2026-12-19): 'live-stops-11' — a row's hosted event carries its id and its guests counted; 'live-stops-10' until then // HOST-04 (2026-12-18): 'live-stops-10' — a row hands its hosted event while it is still ahead; 'live-stops-9' until then // PASTLIVE-01 (2026-12-08): 'live-stops-9' — the answer means every trip, no seam, the typed log's ids kept; 'live-stops-8' until then
 });
 
 // ── THE WORDS ADD NOTHING UP ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('W1 THE WORDS ADD NOTHING UP a key line and a percent’s words read the reader’s percent, and the tiles its totals and daily amounts — no sum, no division, no rate is worked out in them', () => {
+test('W1 THE WORDS ADD NOTHING UP a key line and a percent’s words read the reader’s percent, and the tiles its totals and daily amounts (STOPPAGE-01, 2026-12-21: its budgets, what they paid and the differences) — no sum, no division, no rate is worked out in them', () => {
   const words = code(WORDS);
   for (const name of ['livePercentWords', 'liveHoursKeyWords', 'liveTileWords']) {
     const body = functionBody(words, name) ?? assert.fail(`${name} is in the words`);
@@ -241,7 +237,8 @@ test('W1 THE WORDS ADD NOTHING UP a key line and a percent’s words read the re
   const key = functionBody(words, 'liveHoursKeyWords') ?? assert.fail('liveHoursKeyWords is in the words');
   assert.ok(key.includes('livePercentWords(type.percent, type.minutes)'), 'a key line reads the reader’s percent');
   const tiles = functionBody(words, 'liveTileWords') ?? assert.fail('liveTileWords is in the words');
-  for (const read of ['stay.rateCents', 'ground.rateCents', 'fixed.rateCents', 'stay.cents', 'ground.cents', 'fixed.cents']) assert.ok(tiles.includes(read), `the tiles read ${read}`);
+  for (const read of ['stop.four', 'figureWords(LIVE_TILE_LABELS.flight, flight)', 'figureWords(LIVE_TILE_LABELS.stay, stay)', 'figureWords(LIVE_TILE_LABELS.ground, ground)', 'figureWords(LIVE_TILE_LABELS.fixed, fixed)']) assert.ok(tiles.includes(read), `the tiles read ${read}`); // STOPPAGE-01 (2026-12-21): the reader's four, each figure through figureWords — stay.rateCents, ground.rateCents, fixed.rateCents and the three's cents until then
+  for (const read of ['ledgerAmountOf(figure.budgetCents)', 'ledgerAmountOf(figure.paidCents)', 'bubbleOf(figure.varianceCents)']) assert.ok(words.includes(read), `a figure reads the reader's ${read.slice(read.indexOf('.') + 1, -1)}`); // STOPPAGE-01 (2026-12-21): and each figure the reader's three facts, as they are
 });
 
 // ── GONE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

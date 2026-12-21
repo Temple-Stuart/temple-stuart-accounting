@@ -394,6 +394,7 @@ test('M2 the schema moves with it: the model chart_of_sub_accounts after chart_o
     'created_by String?',
     'user users @relation(fields: [userId], references: [id], onDelete: Cascade)',
     'account chart_of_accounts @relation(fields: [account_id], references: [id])',
+    'whatsapp_group_link String? @db.VarChar(100)', // STOPPAGE-01 (2026-12-21): a TYPE's WhatsApp group link, on the blank line that stood here — its migration adds the column and its CHECK
     '@@unique([account_id, code])',
     '@@unique([account_id, name])',
     '@@index([userId])',
@@ -417,16 +418,16 @@ test('M2 the schema moves with it: the model chart_of_sub_accounts after chart_o
 
 // ── R · THE ROUTES (rulings 1.5, 1.9) ────────────────────────────────────────
 
-test('R1 the sub-accounts route: /api/chart-of-accounts’ own gate order on both handlers — verified email, user, tab:books, entity setup — before anything is read; the account read as the caller’s with a defensive 404; the rule over its binding; 201; no paid call', () => {
+test('R1 the sub-accounts route: /api/chart-of-accounts’ own gate order on both handlers (STOPPAGE-01, 2026-12-21: on the PATCH, the third, as well) — verified email, user, tab:books, entity setup — before anything is read; the account read as the caller’s with a defensive 404; the rule over its binding; 201; no paid call', () => {
   const src = code(SUB_ROUTE);
-  assert.deepEqual([...src.matchAll(/^export async function (\w+)\(/gm)].map((m) => m[1]), ['GET', 'POST'], 'two handlers');
+  assert.deepEqual([...src.matchAll(/^export async function (\w+)\(/gm)].map((m) => m[1]), ['GET', 'POST', 'PATCH'], 'three handlers'); // STOPPAGE-01 (2026-12-21): and PATCH, a TYPE's WhatsApp group link, behind the same gate (stopPage01.test.ts W4 runs it) — ['GET', 'POST'], 'two handlers', until then
   const GATE = ['const userEmail = await getVerifiedEmail();', "return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });", 'const user = await prisma.users.', "return NextResponse.json({ error: 'User not found' }, { status: 404 });", "const tabGate = await requireTabAccess(user.id, 'tab:books');", 'if (tabGate) return tabGate;', 'const setup = await requireEntitySetup(user);', 'if (setup) return setup;'];
   // GET: the gate, then the one read — the caller's sub-accounts under the caller's accounts.
   const get = handler(src, 'GET');
   inOrder(get, [...GATE, 'const subAccounts = await prisma.chart_of_sub_accounts.findMany({'], 'GET');
   assert.match(flat(get), /where: \{ userId: user\.id, account: \{ userId: user\.id, \.\.\.\(entityId && \{ entity_id: entityId \}\), \.\.\.\(includeArchived \? \{\} : \{ is_archived: false \}\), \}, \.\.\.\(includeArchived \? \{\} : \{ is_archived: false \}\), \},/, 'the caller twice — on the sub-account and on its account; active under active unless asked');
   assert.match(get, /orderBy: \[\{ account: \{ code: 'asc' \} \}, \{ code: 'asc' \}\],/, 'by the account’s code, then the code');
-  assert.match(flat(get), /subAccounts: subAccounts\.map\(\(s\) => \(\{ id: s\.id, accountId: s\.account_id, accountCode: s\.account\.code, entityId: s\.account\.entity_id, code: s\.code, name: s\.name, is_archived: s\.is_archived, \}\)\),/);
+  assert.match(flat(get), /subAccounts: subAccounts\.map\(typeAnswerOf\),/); assert.match(flat(src), /function typeAnswerOf\(s: [^)]*\) \{ return \{ id: s\.id, accountId: s\.account_id, accountCode: s\.account\.code, entityId: s\.account\.entity_id, code: s\.code, name: s\.name, is_archived: s\.is_archived, whatsappGroupLink: s\.whatsapp_group_link, \}; \}/); // STOPPAGE-01 (2026-12-21): each TYPE by typeAnswerOf, the PATCH's answer's form too, its link last — the map inline, /subAccounts: subAccounts\.map\(\(s\) => \(\{ id: s\.id, …, is_archived: s\.is_archived, \}\)\),/, until then
   assert.equal(countOf(get, /prisma\.\w+\.(findMany|findFirst|findUnique)\(/g), 2, 'the user, and the one read');
   // POST: the gate, then the body, the account as the caller's, the rule, the answer.
   const post = handler(src, 'POST');
@@ -438,9 +439,9 @@ test('R1 the sub-accounts route: /api/chart-of-accounts’ own gate order on bot
   assert.match(flat(post), /parent: \{ id: account\.id, rendered: renderCode\(account\.code, account\.entity\.entity_type\), name: account\.name, is_archived: account\.is_archived \}, name, code, createdBy: userEmail,/);
   assert.match(flat(post), /subAccount: \{ id: subAccount\.id, accountId: subAccount\.account_id, accountCode: account\.code, code: subAccount\.code, name: subAccount\.name, is_archived: subAccount\.is_archived, \},/);
   // Faults through the fixed line; the table's one writer; no paid call, no other table written.
-  assert.equal(countOf(src, /return failClosedResponse\(/g), 2, 'each handler’s catch');
+  assert.equal(countOf(src, /return failClosedResponse\(/g), 3, 'each handler’s catch'); // STOPPAGE-01 (2026-12-21): 3 — the PATCH's; 2 until then
   assert.doesNotMatch(src, /\bfetch\s*\(|anthropic|openai|stripe/i, 'no paid call');
-  assert.doesNotMatch(src, /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw/, 'the route writes through the rule’s port alone');
+  assert.doesNotMatch(src.slice(0, src.indexOf('export async function PATCH(')), /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw/, 'GET and POST write through the rule’s port alone'); assert.deepEqual([...src.matchAll(/\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw/g)].map((m) => m[0]), ['.update('], 'and the PATCH its one update — one column, the link'); // STOPPAGE-01 (2026-12-21): the PATCH writes a TYPE's link itself, the rule's port holding no such write — `assert.doesNotMatch(src, …, 'the route writes through the rule’s port alone')` until then
   // The gate is the chart route's own, line for line.
   const chart = code(CHART_ROUTE);
   for (const step of GATE.filter((g) => !g.startsWith('const user = '))) assert.equal(chart.split(step).length - 1, 2, `the chart route holds \`${step}\` on both its handlers`);
@@ -496,14 +497,14 @@ const PLAN_WORDS = new Map<string, RoutineWords>(PLANS.map((r): [string, Routine
   name: r.name, timezone: EAT, steps: new Map(r.id === 'supper' ? [['curry', { activity: 'Curry', timeOfDay: null }], ['lassi', { activity: 'Lassi', timeOfDay: null }]] : []),
 }]));
 const PLAN_LOCATIONS = new Map<string, LocationClass | null>([['supper', 'travel'], ['climb', 'homebase'], ['print', null]]);
-const PLAN_SUBS: LedgerSubAccount[] = [
-  { entityId: 'P', code: '6150', sub: '20', name: 'Curry' },
+const PLAN_SUBS: LedgerSubAccount[] = [ // STOPPAGE-01 (2026-12-21): each with its WhatsApp group link — none; the sub-account's required fact since
+  { entityId: 'P', code: '6150', sub: '20', name: 'Curry', whatsapp: null },
   // The stop's name in another case: a name is matched by its key.
-  { entityId: 'P', code: '6200', sub: '30', name: 'CLIMBING' },
-  { entityId: 'B', code: '6400', sub: '10', name: 'Print shop' },
+  { entityId: 'P', code: '6200', sub: '30', name: 'CLIMBING', whatsapp: null },
+  { entityId: 'B', code: '6400', sub: '10', name: 'Print shop', whatsapp: null },
   // The curry's name under ANOTHER account, and the lassi's under the same code in ANOTHER book: neither codes a line of P:6150.
-  { entityId: 'P', code: '6200', sub: '40', name: 'Curry' },
-  { entityId: 'B', code: '6150', sub: '50', name: 'Lassi' },
+  { entityId: 'P', code: '6200', sub: '40', name: 'Curry', whatsapp: null },
+  { entityId: 'B', code: '6150', sub: '50', name: 'Lassi', whatsapp: null },
 ];
 const sheetRecord = (over: Partial<StopRecordRow> & { id: string; kind: StopRecordRow['kind']; target_id: string; occurrence_at: string }): StopRecordRow => ({
   outcome: 'done', done_at: over.occurrence_at, actual_cents: null, rating: null, note: null, notes: null, what: null, actual_minutes: null, ...over, // RECWHAT-01 (2026-12-05): and its what — none here
@@ -601,14 +602,14 @@ test('G2 a row’s segments are its account, level by level — the entity’s l
   assert.deepEqual(rowOn(planSheet, 'Curry', D2).coa, { account: 'P-6150', name: 'Dining Out' });
   assert.equal(accountCellWords(rowOn(planSheet, 'Curry', D2)), 'P-6150');
   // Two sub-accounts of one name under the line's account: the rule's own join names them, and picks neither.
-  assert.equal(thrown(() => ledgerOf(sheetInput({ subAccounts: [...PLAN_SUBS, { entityId: 'P', code: '6150', sub: '60', name: ' curry ' }] }))), 'subAccounts: account P:6150 holds 2 sub-accounts named "Curry" (20, 60) — a name stands once under an account');
+  assert.equal(thrown(() => ledgerOf(sheetInput({ subAccounts: [...PLAN_SUBS, { entityId: 'P', code: '6150', sub: '60', name: ' curry ', whatsapp: null }] }))), 'subAccounts: account P:6150 holds 2 sub-accounts named "Curry" (20, 60) — a name stands once under an account');
   // Wire-shaped: the sheet round-trips JSON unchanged.
   assert.deepEqual(JSON.parse(JSON.stringify(planSheet)), planSheet);
   // In the source: the join is the sub-account rule's own, keyed as the accounts' names are; the code is the one renderer's.
   const rules = code(SHEET_RULES);
   assert.match(rules, /const sub = subAccountOf\(subAccounts, `\$\{l\.entityId\}:\$\{l\.code\}`, name\);/);
   assert.match(rules, /code: deriveAccountString\(\{ entityType, locationCode, code: l\.code, subType: type \}\)/);
-  assert.match(rules, /input\.subAccounts\.map\(\(s\) => \(\{ accountId: `\$\{s\.entityId\}:\$\{s\.code\}`, code: s\.sub, name: s\.name \}\)\)/);
+  assert.match(rules, /input\.subAccounts\.map\(\(s\) => \(\{ accountId: `\$\{s\.entityId\}:\$\{s\.code\}`, code: s\.sub, name: s\.name, whatsapp: s\.whatsapp \}\)\)/); // STOPPAGE-01 (2026-12-21): and each TYPE's WhatsApp group link — `name: s\.name \}\)\)` until then
 });
 
 test('G3 a recorded row no line matches holds no Location and no segments — null, said; its four cells are the sheet’s blank and its CSV fields empty', () => {
@@ -887,11 +888,11 @@ test('G10 the shell: ToolOpener takes ONE new prop, `compact` — false when not
 test('G11 the answer reads NINE — the caller’s active sub-accounts beside the eight — and hands the rule every routine’s Location and each sub-account by its account’s book and code; over a stand-in client the levels ride the one answer; a sub-account of no chart row read, and a stored Location that is neither, are thrown by name; the registry’s two cites follow the rule file', async () => {
   const a = code(SHEET_ANSWER);
   assert.equal(countOf(a, /db\.[a-z_]+\.(findMany|findFirst)\(/g), 10); // SHEET-04b (2026-12-02): nine — ALL’s one read of the open-ended plans starting after its TO (allSpanAsked) joined the answer’s eight; 8 until then · ROWPLACE-01 (2026-11-30): eight — the stays read gone (a row's place is its routine's own, read with the roles); 9 until then // HOST-03 (2026-12-18): ten — the caller's hosted events in the records' window joined the answer's reads (nine of its own, and ALL's one); 9 until then
-  assert.match(a, /db\.chart_of_sub_accounts\.findMany\(\{ where: \{ userId: userId, is_archived: false \}, select: \{ account_id: true, code: true, name: true \} \}\),/);
+  assert.match(a, /db\.chart_of_sub_accounts\.findMany\(\{ where: \{ userId: userId, is_archived: false \}, select: \{ account_id: true, code: true, name: true, whatsapp_group_link: true \} \}\),/); // STOPPAGE-01 (2026-12-21): and each TYPE's WhatsApp group link, a column of the same read — `name: true \} \}\),` until then
   assert.match(a, /select: \{ id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true \},/);
   assert.match(a, /db\.operations_routines\.findMany\(\{ where: \{ user_id: userId \}, select: \{ id: true, role: true, location_class: true, place: true, steps: \{ where: \{ is_active: true \}, select: \{ id: true, items: true \} \} \} \}\),/); // ROWPLACE-01 (2026-11-30): and the routine's own place — `location_class: true }` until then · ITEMS-01 (2026-12-01): and each active line's id and its own ITEMS, in the same read — `place: true } }` until then
   assert.match(a, /locations: new Map\(roles\.map\(\(r\) => \[r\.id, locationClassOf\(r\.location_class, `routine \$\{r\.id\}`\)\]\)\),\n\s*subAccounts,/);
-  assert.match(a, /return \{ entityId: account\.entityId, code: account\.code, sub: s\.code, name: s\.name \};/);
+  assert.match(a, /return \{ entityId: account\.entityId, code: account\.code, sub: s\.code, name: s\.name, whatsapp \};/); // STOPPAGE-01 (2026-12-21): and its WhatsApp group link, read as a link or null and thrown by name otherwise — `name: s\.name \};` until then
   assert.doesNotMatch(a, /\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\$executeRaw|\$queryRaw|\$transaction/, 'writes nothing');
   // The two lines the registry cites in it are where they stood.
   assert.match(linesOf(SHEET_ANSWER)[41], /start_time: true, end_time: true/, ':42');
@@ -915,7 +916,7 @@ test('G11 the answer reads NINE — the caller’s active sub-accounts beside th
   const tables = (over: { readonly location?: string | null; readonly subs?: readonly unknown[] } = {}) => ({
     entities: [{ id: 'P', name: 'Personal', entity_type: 'personal' }],
     chart_of_accounts: [{ id: 'acct-6150', entity_id: 'P', code: '6150', name: 'Dining Out', account_type: 'expense', balance_type: 'D' }],
-    chart_of_sub_accounts: over.subs ?? [{ account_id: 'acct-6150', code: '20', name: 'Curry' }],
+    chart_of_sub_accounts: over.subs ?? [{ account_id: 'acct-6150', code: '20', name: 'Curry', whatsapp_group_link: null }], // STOPPAGE-01 (2026-12-21): and its WhatsApp group link (none), as the read now selects it and the database hands it
     operations_routines: [routineRow(over.location === undefined ? 'travel' : over.location)], planned_item_vendors: [], operations_stop_records: [], planned_item_links: [], operations_hosted_events: [], // ROWPLACE-01 (2026-11-30): no stays served — the answer reads none (`operations_stays: [],` until then) // HOST-03 (2026-12-18): and the caller's hosted events — the answer's ninth read; none here
   });
   const calls: Call[] = [];

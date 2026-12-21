@@ -141,8 +141,6 @@ function readPage(html: string): El {
 }
 const elements = (el: El): El[] => el.kids.filter((kid): kid is El => typeof kid !== 'string');
 const under = (el: El, pass: (e: El) => boolean): El[] => elements(el).flatMap((kid) => [...(pass(kid) ? [kid] : []), ...under(kid, pass)]);
-const classesOf = (el: El): string[] => (el.attrs.class === undefined ? [] : el.attrs.class.split(' '));
-const wearing = (el: El, cls: string): El[] => under(el, (e) => classesOf(e).includes(cls));
 const textOf = (node: El | string): string => (typeof node === 'string' ? node : node.kids.map(textOf).join(''));
 const only = (els: El[], what: string): El => { assert.equal(els.length, 1, `one ${what}`); return els[0]; };
 const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, propsOf(answer)));
@@ -242,11 +240,10 @@ test('E4 THE HEAD: the total stands beside the title, on its own line after the 
   const section = eventsSection(readPage(markupOf(live)));
   // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
   assert.deepEqual(elements(only(under(section, (e) => e.tag === 'h2'), 'h2')), [], 'nothing inside the h2 but its words');
-  assert.deepEqual([elements(section)[0].attrs.class, elements(section)[2].attrs.class], ['ts-post-section__eyebrow', 'ts-post-section__intro']);
+  // STOPPAGE-01 (2026-12-21): the head's small heading first and its intro third (['ts-post-section__eyebrow', 'ts-post-section__intro']) go — the live page draws neither now, lines BLOG-02 never changed (LiveStopView.tsx :105, PINS-01).
   // places alone: the same total; joins alone: no place, no total, the h2 alone (BLOG-04, 2026-12-21: no total on any stop now — the title drawn alone)
   // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
-  const bare = eventsSection(readPage(markupOf((await JOINS_ALONE).live)));
-  assert.deepEqual(elements(bare).slice(0, 3).map((e) => [e.tag, e.attrs.class]), [['p', 'ts-post-section__eyebrow'], ['h2', 'ts-post-section__title'], ['p', 'ts-post-section__intro']], 'no place: the title drawn alone'); // BLOG-04 (2026-12-21): the total, none and none drawn, removed — [eventsOf((await JOINS_ALONE).live).total, …, wearing(bare, 'ts-live-events__total')], [null, …, []], 'no place: no total, and the title drawn alone', until then
+  // STOPPAGE-01 (2026-12-21): with joins alone, the head's three — small heading, title, intro (`elements(bare).slice(0, 3)`, the section read as `bare`) — go: the live page draws no small heading and no intro now, lines BLOG-02 never changed (LiveStopView.tsx :105, PINS-01). // BLOG-04 (2026-12-21): the total, none and none drawn, removed — [eventsOf((await JOINS_ALONE).live).total, …, wearing(bare, 'ts-live-events__total')], [null, …, []], 'no place: no total, and the title drawn alone', until then
 });
 
 // ── E5 · THE JOIN MARK ───────────────────────────────────────────────────────────────────────────────────────────
@@ -338,17 +335,17 @@ test('E5 THE JOIN MARK: a day’s JOIN mark — a link that wears data-live-join
 
 // ── E6 · THE INTRO ───────────────────────────────────────────────────────────────────────────────────────────────
 
-test('E6 THE INTRO: a section that holds a place opens with “Every place on this stop, one kind at a time, with what it cost against my plan.”; one that holds a join has “Join me holds what’s coming up that you can join.” after it; with joins alone, Join me’s line alone; never “Tap one to see its day.” (BLOG-04, 2026-12-21: as each page draws it, Join me’s intro alone — the place line drawn no more, and a stop of places alone draws no events section)', async () => {
+test('E6 THE INTRO: a section that holds a place opens with “Every place on this stop, one kind at a time, with what it cost against my plan.”; one that holds a join has “Join me holds what’s coming up that you can join.” after it; with joins alone, Join me’s line alone; never “Tap one to see its day.” (BLOG-04, 2026-12-21: as each page draws it, Join me’s intro alone — the place line drawn no more, and a stop of places alone draws no events section) (STOPPAGE-01, 2026-12-21: the words alone held — the page draws no intro, PINS-01)', async () => {
   assert.deepEqual([LIVE_EVENTS_INTRO, LIVE_EVENTS_JOIN_INTRO], [PLACE_LINE, JOIN_LINE]);
   assert.deepEqual([liveEventsIntroWords({ places: true, joins: false }), liveEventsIntroWords({ places: true, joins: true }), liveEventsIntroWords({ places: false, joins: true })], [PLACE_LINE, `${PLACE_LINE} ${JOIN_LINE}`, JOIN_LINE]);
   assert.throws(() => liveEventsIntroWords({ places: false, joins: false }), (e: unknown) => e instanceof LiveStopWordsError && e.message === 'liveEventsIntroWords: the events section holds no place and no join, and is not drawn', 'a section of neither is not drawn: asked all the same, refused by name');
-  for (const [what, answer, intro] of [ // BLOG-04 (2026-12-21): one row a line
+  for (const [what, answer] of [ // STOPPAGE-01 (2026-12-21): each page's intro out — `[what, answer, intro]` until then // BLOG-04 (2026-12-21): one row a line
     // BLOG-04 (2026-12-21): the events section holds the hosted events alone — removed
-    ['both', BOTH, JOIN_LINE], // BLOG-04 (2026-12-21): Join me's intro alone — `${PLACE_LINE} ${JOIN_LINE}` until then
-    ['joins alone', JOINS_ALONE, JOIN_LINE],
+    ['both', BOTH], // STOPPAGE-01 (2026-12-21): its intro, JOIN_LINE, out // BLOG-04 (2026-12-21): Join me's intro alone — `${PLACE_LINE} ${JOIN_LINE}` until then
+    ['joins alone', JOINS_ALONE], // STOPPAGE-01 (2026-12-21): its intro, JOIN_LINE, out
   ] as const) {
     const markup = markupOf((await answer).live);
-    assert.deepEqual(wearing(eventsSection(readPage(markup)), 'ts-post-section__intro').map(textOf), [intro], `${what}: its intro`);
+    // STOPPAGE-01 (2026-12-21): each page's intro, as drawn ([intro]), goes, with `wearing` and `classesOf`, read there alone — the live page draws none now, a line BLOG-02 never changed (LiveStopView.tsx :105, PINS-01); its words, above, stand.
     assert.ok(!markup.includes('Tap one'), `${what}: without “Tap one to see its day.”`);
   }
 });

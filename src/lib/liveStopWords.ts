@@ -15,7 +15,7 @@
  *   livePlaceLine(place)             "Port Lark, Gull Coast, Lowland"
  *   liveDatesWords(stop)             "Mar 4–13, 2027"
  *   liveStateWords(stop)             the state's line, and its count: "0 of 12 filled in."
- *   liveTileWords(stop)              the four figures: Flight · Stay · Ground transport · Fixed bookings — each its total, its daily amount in the grey line under it: the stay a night, ground transport a day averaged, the fixed bookings a day (MYTIME-01, 2026-12-08: LIVE_TILE_LABELS, the live page's own; the typed pages' Stay / night and Ground transport / day, each its rate, until then), the reader's figures (BLOG-FORMAT-01; Duration · Places · Budget · Budget / day until then)
+ *   liveTileWords(stop)              the four figures: Flight · Stay · Ground transport · Fixed bookings — STOPPAGE-01 (Alex, 2026-12-21): each its Budget and its Actual, stacked, and its bubble, under or over or on plan, over its rows that paid with a budget; NOT_IN_LOG with neither. UNTIL THEN: each its total, its daily amount in the grey line under it: the stay a night, ground transport a day averaged, the fixed bookings a day (MYTIME-01, 2026-12-08: LIVE_TILE_LABELS, the live page's own; the typed pages' Stay / night and Ground transport / day, each its rate, until then), the reader's figures (BLOG-FORMAT-01; Duration · Places · Budget · Budget / day until then)
  *   liveRowAmount(row)               a cost row's amount — ONE rule, read by the words and by the reader's four figures (BLOG-FORMAT-01)
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro — BLOG-01 (Alex, 2026-12-20): the events' asked with what the section holds (liveSectionWords(key, stop, holds)); and LIVE_EVENTS_* · liveEventsIntroWords · livePlaceMoneyWords · livePlacePlanWords · livePlanWords · liveVisitsWords · livePlacesCountWords, the events section's words — its tab, small heading, one title (BLOG-02, 2026-12-20: three by what it holds, with liveEventsTitleWords, until then) and its intro by what it holds; Join me; a place's money, "$14.00 · plan $12.00" with "$2.00 over", or its plan alone, "plan $12.00" (BLOG-02); "$3.00 under plan"; "1 visit"; "2 places"; "Coming up" (BLOG-02); "Map ↗" (CARDS-01, 2026-12-21: LIVE_EVENTS_MAP names a Join me card's map pin now, for a screen reader) — a place's money its type alone from the reader (LiveStopPlaceMoney, on the reader's import line); ITIN-01 (Alex, 2026-12-20): and LIVE_ITINERARY_WORDS, the days section's own tab, small heading, title and line — the typed post's journal words (tripPostPageWords.ts), which the typed posts read still, until then
  *   liveClockWords · liveSpanWords   "6pm" · "6:30pm" · "10am–1pm" · "1–6pm" · "9pm–midnight"
@@ -28,13 +28,13 @@
  *   liveReadWords(readAt)            "Read from my trip sheet Mar 2, 2027. It updates by itself as I fill the sheet in."
  *   liveMetadataWords(stop)          the browser title and the description
  */
-
-import type { LiveDayItem, LiveStop, LiveStopCost, LiveStopFigureSaid, LiveStopHours, LiveStopHoursType, LiveStopPlace, LiveStopPlaceMoney, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
+// STOPPAGE-01 (2026-12-21): LiveStopFigure below, a figure's three facts — LiveStopFigureSaid, the notes' word's key, until then
+import type { LiveDayItem, LiveStop, LiveStopCost, LiveStopFigure, LiveStopHours, LiveStopHoursType, LiveStopPlace, LiveStopPlaceMoney, LiveStopRow, LiveStopState, LiveStopWeek } from './liveStops';
 import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
-import { LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here · ACCTYPE-01 (2026-12-08): the front door card's two heads and its whole stop's label, the ledger's
-import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords';
-import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, nightsWords, spreadWords, type StopAround, type TileWords } from './tripPostPageWords';
+import { LIVE_COST_HEADS, LIVE_WHOLE_STOP_LABEL, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here · ACCTYPE-01 (2026-12-08): the front door card's two heads and its whole stop's label, the ledger's · STOPPAGE-01 (2026-12-21): LIVE_FIGURE_SAID_WORDS left with the notes, SAID_WORDS its one reader here
+import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords'; // STOPPAGE-01 (2026-12-21): nightsWords and TileWords left the next line's list with the notes — the stay's nights a note said, and the tile a figure was
+import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, spreadWords, type StopAround } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
@@ -124,48 +124,48 @@ export const LIVE_TILE_LABELS = { flight: TILE_LABELS.flight, stay: STOP_COST_LA
 // ACCTYPE-01 (2026-12-08): placesUnit, bookingsUnit, placesWords, spentSoFarWords and budgetNoteWords stood here — the old costs card's words (a part's line, its total's
 // note, a share row's spent line); nothing else read them, and they went with it.
 
-/** What a figure's cents are, in words (BLOG-FORMAT-01, 2026-12-05) — a figure's note opens with its word. BLOG-LIVE-01b (Alex, 2026-12-06): the words moved to src/lib/wasHereWords.ts LIVE_FIGURE_SAID_WORDS, typed once there and keyed by the three words, so a live stop's card on the front door reads them too; its 'Budget' is LIVE_BUDGET_LABEL, the word a day row's foot said its budget with (BUDGET_WORD, here, until then; DAYS-03, 2026-12-07: the foot is gone). They are read here through SAID_WORDS, whose type the build's type pass holds: the words' keys equal to the reader's LiveStopFigureSaid, both ways. */
-type SameKeys<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const SAID_WORDS: SameKeys<keyof typeof LIVE_FIGURE_SAID_WORDS, LiveStopFigureSaid> extends true ? Readonly<Record<LiveStopFigureSaid, string>> : never = LIVE_FIGURE_SAID_WORDS;
+// STOPPAGE-01 (Alex, 2026-12-21): SAID_WORDS — a figure's note's first word, Budget · Paid · Part paid (src/lib/wasHereWords.ts LIVE_FIGURE_SAID_WORDS, read) — stood here, its keys checked against LiveStopFigureSaid by SameKeys (the next line);
+// the notes went, and the two with them. LIVE_FIGURE_SAID_WORDS stays where it is typed, read by nothing in src now — a later cleanup's, with the other words this step left unread.
+/** STOPPAGE-01 (Alex, 2026-12-21): a figure's Budget or its Actual — its word (LIVE_COST_HEADS'), its amount in the one money formatter's words or LIVE_NO_AMOUNT_MARK, and whether it holds none (from the cents, never from the words: ledgerAmountOf). */
+export interface LiveFigureLine { word: string; text: string; none: boolean }
+// STOPPAGE-01 (2026-12-21): NAMES_JOIN, ' + ' between the names of the cost rows the fixed bookings' note listed, stood here; it went with the notes.
 
-/** Between the names of the cost rows a figure holds: "flight in + stay". */
-const NAMES_JOIN = ' + ';
+/** STOPPAGE-01 (Alex, 2026-12-21): a figure's bubble — its sign, the sheet's own word (operations/ledger.ts varianceSignWords: under · over · even), which its colour reads; its arrow, down under and up over, none on plan; what it shows, the amount unsigned or LIVE_EVENTS_ON_PLAN; and its name for a screen reader (differenceWords): "$2.50 under" · "$27.50 over" · "on plan". */
+export interface LiveFigureBubble { sign: string; arrow: 'down' | 'up' | null; text: string; name: string }
+// STOPPAGE-01 (2026-12-21): noAmountWords, "2 with no amount" — how many cost rows the fixed bookings' note said held none — stood here; it went with the notes.
 
-/** "2 with no amount" — how many cost rows hold none; said only when one does. */
-const noAmountWords = (n: number): string => `${n} with no amount`;
+/** STOPPAGE-01 (Alex, 2026-12-21): one of the four figures in words — its label, and NOT_IN_LOG when its rows hold neither a budget nor a payment; else its Budget, its Actual and its bubble, or none. */
+export type LiveFigureWords = { kind: 'none'; label: string; text: string } | { kind: 'figures'; label: string; budget: LiveFigureLine; actual: LiveFigureLine; bubble: LiveFigureBubble | null };
+// STOPPAGE-01 (2026-12-21): saidNote, a figure's note — its said word, then JOIN and what it came from — stood here; it went with the notes.
+// STOPPAGE-01 (2026-12-21): notInLogTile and amountTile, a figure as the typed pages' tile (TileWords) — NOT_IN_LOG with no note, or the total with its note — stood on this line and the two below; figureWords, below, draws a figure now.
+/** STOPPAGE-01 (Alex, 2026-12-21): a figure's bubble from what its rows that paid with a budget paid less those budgets (the reader's varianceCents, held): its sign by the sheet's one rule, its arrow, what it shows and its name. */
+const bubbleOf = (cents: number): LiveFigureBubble => { const sign = varianceSignWords(cents); const away = sign === UNDER_WORDS || sign === OVER_WORDS; return { sign, arrow: sign === UNDER_WORDS ? 'down' : sign === OVER_WORDS ? 'up' : null, text: away ? functionalMoneyWords(Math.abs(cents)) : LIVE_EVENTS_ON_PLAN, name: differenceWords({ differenceCents: cents }) }; };
 
-/** A figure's note: its word, then JOIN and what it came from — or the word alone. */
-const saidNote = (said: LiveStopFigureSaid, from: string | null): string => (from === null ? SAID_WORDS[said] : `${SAID_WORDS[said]}${JOIN}${from}`);
-
-/** A figure that cannot be worked out says why in words, with no note — never $0. */
-const notInLogTile = (label: string): TileWords => ({ label, value: { kind: 'words', text: NOT_IN_LOG }, note: null });
-const amountTile = (label: string, cents: number, note: string): TileWords => ({ label, value: { kind: 'figure', text: functionalMoneyWords(cents), unit: null }, note });
-
-/** MYTIME-01 (2026-12-08): a figure's note from its parts — its said word, then each part that is there, joined by JOIN; the word alone with none. Never an empty part. */
-const partsNote = (said: LiveStopFigureSaid, parts: readonly (string | null)[]): string => {
-  const held = parts.filter((part): part is string => part !== null);
-  return saidNote(said, held.length === 0 ? null : held.join(JOIN));
+// STOPPAGE-01 (2026-12-21): partsNote, a figure's note from its parts — its said word, then each part there, joined by JOIN — stood on this line and the four below; it went with the notes.
+/** STOPPAGE-01 (Alex, 2026-12-21): a figure in words — NOT_IN_LOG when its rows hold neither a budget nor a payment (as before); else Budget and Actual, each its amount or LIVE_NO_AMOUNT_MARK, and its bubble (bubbleOf) — none when no row of it paid with a budget. */
+const figureWords = (label: string, figure: Pick<LiveStopFigure, 'budgetCents' | 'paidCents' | 'varianceCents'>): LiveFigureWords => {
+  if (figure.budgetCents === null && figure.paidCents === null) return { kind: 'none', label, text: NOT_IN_LOG };
+  return { kind: 'figures', label, budget: { word: LIVE_COST_HEADS.budget, ...ledgerAmountOf(figure.budgetCents) }, actual: { word: LIVE_COST_HEADS.actual, ...ledgerAmountOf(figure.paidCents) }, bubble: figure.varianceCents === null ? null : bubbleOf(figure.varianceCents) };
 };
-
 /**
  * The four figures (BLOG-FORMAT-01, Alex, 2026-12-05) — the flight in, the stay, ground transport and the fixed bookings — in the typed pages' order,
  * under the live page's own labels (LIVE_TILE_LABELS). Every number is the reader's (stop.four, src/lib/liveStops.ts): nothing is added up here.
- * MYTIME-01 (2026-12-08): each figure is its TOTAL, and its note — the grey line under it — gives its daily amount: it opens with what its cents are
- * — Budget · Paid · Part paid — then: the flight's vendor (the word alone when the row holds none; a flight is not daily); the stay's rate a night,
- * then its nights; ground transport's rate a day, "averaged over" its days — rides are not daily; the fixed bookings' rate a day, then the names of
- * the cost rows that hold an amount, in small letters, each once, in the rows' order — and, only when a cost row holds none, how many do. A rate
- * that is null (a stop with no night) leaves its part out; nothing stands in. A figure with no cents is NOT_IN_LOG, in words, with no note. Until
- * then the stay and ground transport drew their rates, their sums in the note ("$360.00 ÷ 9 nights").
+ * STOPPAGE-01 (Alex, 2026-12-21): each figure is its Budget and its Actual, stacked, and its bubble — under, over or on plan — over the rows that paid
+ * with a budget (figureWords); a figure whose rows hold neither a budget nor a payment is NOT_IN_LOG, in words, as before. UNTIL THEN, MYTIME-01
+ * (2026-12-08): each figure was its TOTAL, and its note — the grey line under it — gave its daily amount: it opened with what its cents were
+ * — Budget · Paid · Part paid — then: the flight's vendor; the stay's rate a night, then its nights; ground transport's rate a day, "averaged over"
+ * its days; the fixed bookings' rate a day, then the names of the cost rows that held an amount, and how many held none. A figure with no cents was
+ * NOT_IN_LOG, in words, with no note. Before that the stay and ground transport drew their rates, their sums in the note ("$360.00 ÷ 9 nights").
  */
-export function liveTileWords(stop: Pick<LiveStop, 'four' | 'nights' | 'costs'>): TileWords[] {
+export function liveTileWords(stop: Pick<LiveStop, 'four'>): LiveFigureWords[] { // STOPPAGE-01 (2026-12-21): the four alone — `nights` and `costs`, the notes' rates and names, and TileWords, the typed pages' tile, until then
   const { flight, stay, ground, fixed } = stop.four;
-  const names = [...new Set(stop.costs.filter((cost) => liveRowAmount(cost.row) !== null).map((cost) => liveCostName(cost).toLowerCase()))].join(NAMES_JOIN);
-  const rateWords = (rateCents: number | null, per: string): string | null => (rateCents === null ? null : `${functionalMoneyWords(rateCents)} ${per}`);
+  // STOPPAGE-01 (2026-12-21): `names` — the names of the cost rows that held an amount (liveCostName), in small letters, each once, joined by NAMES_JOIN — stood here, for the fixed bookings' note; liveCostName stays: src/lib/stopDays.ts reads it
+  // STOPPAGE-01 (2026-12-21): `rateWords` — a rate a night or a day, in words — stood here, for the notes
   return [
-    flight.cents === null ? notInLogTile(LIVE_TILE_LABELS.flight) : amountTile(LIVE_TILE_LABELS.flight, flight.cents, saidNote(flight.said, flight.vendor)),
-    stay.cents === null ? notInLogTile(LIVE_TILE_LABELS.stay) : amountTile(LIVE_TILE_LABELS.stay, stay.cents, partsNote(stay.said, [rateWords(stay.rateCents, 'a night'), nightsWords(stop.nights)])),
-    ground.cents === null ? notInLogTile(LIVE_TILE_LABELS.ground) : amountTile(LIVE_TILE_LABELS.ground, ground.cents, partsNote(ground.said, [ground.rateCents === null ? null : `${rateWords(ground.rateCents, 'a day')}, averaged over ${daysWords(stop.nights)}`])),
-    fixed.cents === null ? notInLogTile(LIVE_TILE_LABELS.fixed) : amountTile(LIVE_TILE_LABELS.fixed, fixed.cents, partsNote(fixed.said, [rateWords(fixed.rateCents, 'a day'), names, fixed.noAmount > 0 ? noAmountWords(fixed.noAmount) : null])),
+    figureWords(LIVE_TILE_LABELS.flight, flight),
+    figureWords(LIVE_TILE_LABELS.stay, stay),
+    figureWords(LIVE_TILE_LABELS.ground, ground),
+    figureWords(LIVE_TILE_LABELS.fixed, fixed),
   ];
 }
 
@@ -231,7 +231,7 @@ export const LIVE_EVENTS_JOIN = 'Join me';
 export const LIVE_EVENTS_PLAN = 'plan';
 export const LIVE_EVENTS_ON_PLAN = 'on plan';
 export const LIVE_EVENTS_EARLIER = 'Previous';
-export const LIVE_EVENTS_LATER = 'Next'; /** CARDS-01 (Alex, 2026-12-21): a Join me card's map pin, named for a screen reader (src/lib/livePlaces.ts) — Alex's to change; on this line, so no line below moves. */ export const LIVE_EVENTS_MAP = 'Open in Google Maps';
+export const LIVE_EVENTS_LATER = 'Next'; /** CARDS-01 (Alex, 2026-12-21): a Join me card's map pin, named for a screen reader (src/lib/livePlaces.ts) — Alex's to change; on this line, so no line below moves. */ export const LIVE_EVENTS_MAP = 'Open in Google Maps'; /** STOPPAGE-01 (Alex, 2026-12-21): a Join me card's WhatsApp button's words, after WhatsApp's mark (src/lib/livePlaces.ts, src/components/trip/LivePlaces.tsx) — on this line, so no line below moves. */ export const LIVE_EVENTS_WHATSAPP = 'WhatsApp';
 /** BLOG-02 (Alex, 2026-12-20): the tag on a place whose first day is after the page's day (src/lib/livePlaces.ts). */
 export const LIVE_EVENTS_COMING_UP = 'Coming up';
 
@@ -242,7 +242,7 @@ export function liveEventsIntroWords(holds: LiveEventsHolds): string {
 }
 
 /** A difference in words: its amount, unsigned, then the sheet's word for its sign — "$2.50 under" · "$2.50 over"; at the plan exactly, "on plan". */
-const differenceWords = (money: LiveStopPlaceMoney): string => {
+const differenceWords = (money: Pick<LiveStopPlaceMoney, 'differenceCents'>): string => { // STOPPAGE-01 (2026-12-21): the difference alone — a figure's bubble names itself by it too (bubbleOf); the whole money until then
   const sign = varianceSignWords(money.differenceCents);
   return sign === UNDER_WORDS || sign === OVER_WORDS ? `${functionalMoneyWords(Math.abs(money.differenceCents))} ${sign}` : LIVE_EVENTS_ON_PLAN;
 };

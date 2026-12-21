@@ -19,7 +19,9 @@
  *                CARDS-01 (Alex, 2026-12-21): and its row's Instagram tag (`tag`: the directory's, without its @, or null), which the card's
  *                bubble links, and its map link (`map`: livePlaceMapHref of its row's vendor and its stop's city, the link's name for
  *                a screen reader LIVE_EVENTS_MAP — or null when its row holds no vendor, its card then named by its row's label), which the
- *                card's pin opens. Of a row, nothing else.
+ *                card's pin opens. STOPPAGE-01 (Alex, 2026-12-21): and its WhatsApp button (`whatsapp`: the WhatsApp group link its row's
+ *                TYPE holds — its row's event's, src/lib/liveStops.ts LiveStopHost — with LIVE_EVENTS_WHATSAPP, or null when the TYPE holds
+ *                none), which the card's foot draws beside its join button. Of a row, nothing else.
  *   livePlaceMapHref(vendor, city)   a vendor and a city searched in Google Maps: a plain link, the search's documented URL with the
  *                                    two, encoded — no key and no request (CARDS-01, 2026-12-21: back for a Join me card's pin)
  *
@@ -49,7 +51,7 @@
  */
 
 import { liveJoinsOf, type LiveDayItem, type LiveStop } from './liveStops'; // BLOG-04 (2026-12-21): the joins alone, and an item's type — and livePlaceMoneyOf and LiveStopVendor (ITIN-01, 2026-12-20; LiveStopPlaceBeen until then), the places' money and a place, until then
-import { LIVE_EVENTS_JOIN, LIVE_EVENTS_MAP, liveSectionWords, type LiveEventsHolds, type LiveSectionWords } from './liveStopWords'; // CARDS-01 (2026-12-21): and LIVE_EVENTS_MAP, a Join me card's pin's name // BLOG-04 (2026-12-21): Join me's word and the section's words alone — and LIVE_EVENTS_COMING_UP, liveReadDay, livePlaceMoneyWords, livePlacePlanWords, livePlacesCountWords, livePlanWords and liveVisitsWords (BLOG-02, 2026-12-20: the tag's word, the page's day and a place's plan alone), the places' words, until then
+import { LIVE_EVENTS_JOIN, LIVE_EVENTS_MAP, LIVE_EVENTS_WHATSAPP, liveSectionWords, type LiveEventsHolds, type LiveSectionWords } from './liveStopWords'; // CARDS-01 (2026-12-21): and LIVE_EVENTS_MAP, a Join me card's pin's name // BLOG-04 (2026-12-21): Join me's word and the section's words alone — and LIVE_EVENTS_COMING_UP, liveReadDay, livePlaceMoneyWords, livePlacePlanWords, livePlacesCountWords, livePlanWords and liveVisitsWords (BLOG-02, 2026-12-20: the tag's word, the page's day and a place's plan alone), the places' words, until then
 import { liveJoinItemOf, type LiveJoinItem } from './liveJoinWords';
 import { JoinActError, joinFactsOf, type JoinFacts } from './liveJoinAct';
 import { PLACE_JOIN } from './wasHereWords'; // CARDS-01 (2026-12-21): back for a Join me card's pin — the map query's join
@@ -65,8 +67,8 @@ export const LIVE_PLACES_MAP_SEARCH = 'https://www.google.com/maps/search/?api=1
 /** A bubble: its key, its words and its count. */
 export interface LivePlacesBubble { key: string; label: string; count: number }
 
-/** A Join me card: what the Join me section drew, its button's facts — none for an event that already happened — and its row's account and TYPE. CARDS-01 (Alex, 2026-12-21): and its row's Instagram tag, or none, and its map link — its pin's href and the pin's name — or none. */
-export interface LivePlacesJoin { item: LiveJoinItem; facts: JoinFacts | null; category: string | null; kind: string; tag: string | null; map: { href: string; label: string } | null }
+/** A Join me card: what the Join me section drew, its button's facts — none for an event that already happened — and its row's account and TYPE. CARDS-01 (Alex, 2026-12-21): and its row's Instagram tag, or none, and its map link — its pin's href and the pin's name — or none. STOPPAGE-01 (Alex, 2026-12-21): and its WhatsApp button — the WhatsApp group link its row's TYPE holds, as its owner set it (src/lib/liveStops.ts LiveStopHost.whatsapp), and the button's words — or none, when the TYPE holds no link. */
+export interface LivePlacesJoin { item: LiveJoinItem; facts: JoinFacts | null; category: string | null; kind: string; tag: string | null; map: { href: string; label: string } | null; whatsapp: { href: string; words: string } | null }
 
 /** A join's button's facts (joinFactsOf) — none for an event that already happened (its row's event's `past`, as the reader handed it:
  *  src/lib/liveStops.ts LiveStopHost), whose card draws no button: nothing is left to join (CARDS-01, 2026-12-21: its foot's row holds its
@@ -74,6 +76,12 @@ export interface LivePlacesJoin { item: LiveJoinItem; facts: JoinFacts | null; c
 const factsOf = (item: LiveDayItem): JoinFacts | null => {
   if (item.row.host === null) throw new JoinActError(`livePlacesOf: the ${item.row.kind} on ${item.row.day} hands no hosted event — only an item whose row hands one has a button`);
   return item.row.host.past ? null : joinFactsOf(item);
+};
+
+/** STOPPAGE-01 (Alex, 2026-12-21): a join's WhatsApp button — its row's TYPE's link, as its row's event carries it (src/lib/liveStops.ts handOverHost), and LIVE_EVENTS_WHATSAPP; none when the TYPE holds no link. An item whose row hands no event is thrown by name, as factsOf throws: only a join has a card. */
+const whatsappOf = (item: LiveDayItem): { href: string; words: string } | null => {
+  if (item.row.host === null) throw new JoinActError(`livePlacesOf: the ${item.row.kind} on ${item.row.day} hands no hosted event — only an item whose row hands one has a card`);
+  return item.row.host.whatsapp === null ? null : { href: item.row.host.whatsapp, words: LIVE_EVENTS_WHATSAPP };
 };
 
 /** The section: what it holds, its words, its bubble and the one opened first, and Join me's cards. BLOG-04 (2026-12-21): and its total (BLOG-02, 2026-12-20: drawn beside the title — its title's line, `titleLine`, until then) and its TYPES' rows, until then. */
@@ -91,7 +99,7 @@ export const livePlaceMapHref = (vendor: string, city: string): string => `${LIV
 
 /** The events section of a stop, in its words — null when it holds no join. BLOG-04 (2026-12-21): the hosted events alone; null when it held no place and no join, and `readAt`, the instant the sheet was read (BLOG-02, 2026-12-20: the page's day, a place's "Coming up" — refused by name there when no ISO text in UTC), until then. CARDS-01 (2026-12-21): and the stop's place — its city, a pin's query. */
 export function livePlacesOf(stop: Pick<LiveStop, 'days' | 'costs' | 'parts' | 'hours' | 'state' | 'place'>): LivePlacesWords | null { // CARDS-01 (2026-12-21): 'place' — the stop's city, a Join me card's pin's query
-  const joins: LivePlacesJoin[] = liveJoinsOf(stop).map(({ day, item }) => ({ item: liveJoinItemOf(day, item), facts: factsOf(item), category: item.row.category, kind: item.row.kind, tag: item.row.tag, map: item.row.vendor === null ? null : { href: livePlaceMapHref(item.row.vendor, stop.place.city), label: LIVE_EVENTS_MAP } })); // CARDS-01 (2026-12-21): and its row's tag, and its map link — none when its row holds no vendor
+  const joins: LivePlacesJoin[] = liveJoinsOf(stop).map(({ day, item }) => ({ item: liveJoinItemOf(day, item), facts: factsOf(item), category: item.row.category, kind: item.row.kind, tag: item.row.tag, map: item.row.vendor === null ? null : { href: livePlaceMapHref(item.row.vendor, stop.place.city), label: LIVE_EVENTS_MAP }, whatsapp: whatsappOf(item) })); // CARDS-01 (2026-12-21): and its row's tag, and its map link — none when its row holds no vendor // STOPPAGE-01 (2026-12-21): and its WhatsApp button — none when its row's TYPE holds no link
   const holds: LiveEventsHolds = { places: false, joins: joins.length > 0 }; // BLOG-04 (2026-12-21): no place — `places: stop.places.length > 0` until then
   if (!holds.joins) return null;
   const words = liveSectionWords('picks', stop, holds);

@@ -276,7 +276,7 @@ test('W2 the schema: the two models stand after :4984 — :4985 blank, each unde
   const lines = whole(SCHEMA).replace(/\n$/, '').split('\n');
   // :1–:4984 are main's (102412a) whole file, byte for byte: no other block gained a line, and none names the work log.
   const upTo4984 = `${lines.slice(0, 4984).join('\n')}\n`;
-  assert.equal(sha256(upTo4984), '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835', ':1–:4984 are main’s');
+  // STOPPAGE-01 (2026-12-21): :1–:4984's hash ('47664326…') goes — a region over :203, a line WORKLOG-01a never made (PINS-01).
   assert.doesNotMatch(upTo4984, /work_log|WORKLOG/, 'no line of :1–:4984 names the work log');
   // The relations: the events' to their task, ON DELETE CASCADE, and its back-relation — no other block named, users least of all.
   const blocks = new Set([...code(SCHEMA).matchAll(/^(?:model|view|enum) (\w+) \{/gm)].map((m) => m[1]));

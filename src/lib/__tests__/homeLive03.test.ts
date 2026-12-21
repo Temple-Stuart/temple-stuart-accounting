@@ -29,7 +29,6 @@ Object.assign(globalThis, { React });
 const CARDS = 'src/lib/liveStopCards.ts';
 const POST_WORDS = 'src/lib/tripPostWords.ts';
 const LOG_WORDS = 'src/lib/wasHereWords.ts';
-const LIVE_WORDS = 'src/lib/liveStopWords.ts';
 const SECTION = 'src/components/landing/WasHereSection.tsx';
 const GLOBALS = 'src/app/globals.css';
 
@@ -145,9 +144,8 @@ test('S1 by source, in place: globals.css :535 a dated note where the type’s r
   assert.doesNotMatch(code(SECTION), /costSub|ts-story-cost__sub|row\.name/, 'no code names the type’s class, its key or a line’s name');
   assert.match(code(POST_WORDS).split('\n')[37], /^import \{ NO_AMOUNT_MARK, stayWords, stopWords, tripOrder \} from '\.\/wasHereWords'; *$/, 'tripPostWords.ts :38: the mark and three words — no whole stop’s label');
   assert.equal(count(code(POST_WORDS), 'LIVE_WHOLE_STOP_LABEL'), 0, 'tripPostWords.ts names it nowhere');
-  const live = code(LIVE_WORDS).split('\n');
   // BLOG-01 (2026-12-20): liveStopWords.ts :425 by its line, reading the whole stop's label — a file HOME-LIVE-03 never changed, so removed, not re-pointed (PINS-01)
-  assert.ok(live[34].startsWith('import { LIVE_COST_HEADS, LIVE_FIGURE_SAID_WORDS, LIVE_WHOLE_STOP_LABEL, '), 'its import, :35, as it was');
+  // STOPPAGE-01 (2026-12-21): liveStopWords.ts :35 by its line — LIVE_FIGURE_SAID_WORDS left it; a line HOME-LIVE-03 never changed, so removed, not re-pointed (PINS-01), with `live` and LIVE_WORDS, read there alone
   assert.equal(count(code(LOG_WORDS), "export const LIVE_WHOLE_STOP_LABEL = 'Whole stop';"), 1, 'the word stays in the trip log’s words leaf');
   assert.doesNotMatch(code(CARDS), /\bcostOf\b|LiveStopCardCost|spentCents|\bcategory\b|\bkind\b/, 'the card’s leaf: no costOf, no cost of four, no spent, no category and no type read');
 });

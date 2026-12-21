@@ -9,6 +9,7 @@
  * opens each figure's note with its word (src/lib/liveStopWords.ts saidNote).
  * HOME-LIVE-03 (Alex, 2026-12-09): a card's lines are three now — Stay, Ground transport and Flight in, each its budget beside its
  * actual — with no type under a label and no whole stop's line. W1–W4 are re-pointed in place, each dated.
+ * STOPPAGE-01 (2026-12-21): a figure's note went from the stop's page, so W3 holds the card's half alone.
  *
  * Driven through the shared fixture (liveStopFixture.ts) — the sheet the Time sheet's own answer function builds over a stand-in client —
  * and the front door's section rendered with renderToStaticMarkup; sources read with comments stripped. No database, no request, no
@@ -22,9 +23,7 @@ import { code } from '../sourceText';
 import type { LiveStopsAnswer } from '../liveStops';
 import { liveStopCardsOf, type LiveStopCard } from '../liveStopCards';
 import { STOP_COST_LABELS, liveStopCostRows } from '../tripPostWords'; // HOME-LIVE-03 (2026-12-09): and the three lines' labels
-import { TILE_LABELS } from '../tripPostPageWords';
 import { JOIN, LIVE_FIGURE_SAID_WORDS } from '../wasHereWords'; // HOME-LIVE-03 (2026-12-09): LIVE_WHOLE_STOP_LABEL left — no card line is the whole stop's now
-import { LIVE_TILE_LABELS, liveTileWords } from '../liveStopWords'; // MYTIME-01 (2026-12-08): and the live page's own four labels
 import { WasHereView } from '@/components/landing/WasHereSection';
 import { DURING, FLIGHT, FROM, PASS, SHUTTLE, STAY, THREE_DAYS, TO, TRIP, dayPlans, liveOf, onlyStop, recordedDay, type Plan } from './liveStopFixture';
 
@@ -92,15 +91,12 @@ test('W2 the front door draws no word on a live card: its list holds no name cel
   }
 });
 
-test('W3 the stop’s page keeps its words, and the card carries none: each figure’s note still opens with its word — the flight in’s is the word, JOIN and its vendor — while no card line holds a said word or the flight in’s vendor (HOME-LIVE-02, 2026-12-06 — the card’s lines read in the page’s order, word first, until then)', async () => {
+test('W3 the stop’s page keeps its words (STOPPAGE-01, 2026-12-21: it keeps no note now — that half went, PINS-01), and the card carries none: each figure’s note still opens with its word — the flight in’s is the word, JOIN and its vendor — while no card line holds a said word or the flight in’s vendor (HOME-LIVE-02, 2026-12-06 — the card’s lines read in the page’s order, word first, until then)', async () => {
   for (const answer of [await COMING, await RECORDED]) {
     const stop = onlyStop(answer);
-    const tiles = liveTileWords(stop);
-    const note = (label: string): string => { const tile = only(tiles.filter((t) => t.label === label), label); assert.ok(tile.note !== null, `${label}: a note`); return tile.note; };
     const vendor = stop.four.flight.vendor;
     assert.ok(vendor !== null, 'the made-up flight in names its vendor');
-    assert.equal(note(TILE_LABELS.flight), `${LIVE_FIGURE_SAID_WORDS[stop.four.flight.said]}${JOIN}${vendor}`, 'the page’s flight in: the word, JOIN and its vendor, as it was');
-    for (const label of [LIVE_TILE_LABELS.stay, LIVE_TILE_LABELS.ground]) assert.ok(SAID.includes(note(label).split(JOIN)[0]), `the page’s ${label}: its note opens with its word, as it was`); // MYTIME-01 (2026-12-08): the live page's own Stay and Ground transport — the typed pages' TILE_LABELS.stay and TILE_LABELS.moto until then
+    // STOPPAGE-01 (2026-12-21): the page's half — each figure's note opening with its word, the flight in's with JOIN and its vendor — went with the notes, lines BLOG-LIVE-01c never wrote: removed, not re-pointed (PINS-01), with TILE_LABELS, LIVE_TILE_LABELS and liveTileWords, read there alone; the card's half stands
     for (const line of liveStopCostRows(cardOf(answer))) for (const part of [line.what, line.budget.text, line.actual.text]) { // HOME-LIVE-03 (2026-12-09): line.name went with the type
       for (const word of SAID) assert.ok(!part.includes(word), `the card’s "${part}" holds no "${word}"`);
       assert.ok(!part.includes(vendor), `the card’s "${part}" holds no vendor`);

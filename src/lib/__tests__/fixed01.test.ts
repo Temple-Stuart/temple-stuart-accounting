@@ -134,7 +134,7 @@ const PLANS: RoutinePlanInput[] = [
 ];
 const LOCATIONS = new Map<string, LocationClass | null>([['dues', 'fixed'], ['ferry', 'travel'], ['bread', 'homebase'], ['fee', 'fixed']]);
 /** The dues' own sub-account under its account; the fee has none of its name. */
-const SUBS: LedgerSubAccount[] = [{ entityId: 'P', code: '6900', sub: '10', name: 'Lantern Club Dues' }];
+const SUBS: LedgerSubAccount[] = [{ entityId: 'P', code: '6900', sub: '10', name: 'Lantern Club Dues', whatsapp: null }]; // STOPPAGE-01 (2026-12-21): and its WhatsApp group link — none; the sub-account's required fact since
 const PLACE = 'Brindle Bay, Kestrel Coast, Freedonia';
 const built = buildRoutineBudgetLines(PLANS, D1, D2);
 const sheetInput = (over: Partial<LedgerInput> = {}): LedgerInput => ({

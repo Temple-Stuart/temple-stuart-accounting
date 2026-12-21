@@ -80,7 +80,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
     Promise.all(entities.map(async (e) => ({ entityId: e.id, rows: await loadRoutineBudgetInputs(db, userId, e.id) }))),
     db.operations_routines.findMany({ where: { user_id: userId }, select: { id: true, role: true, location_class: true, place: true, steps: { where: { is_active: true }, select: { id: true, items: true } } } }), // COALEVELS-01 (2026-11-27): the routine's Location too · ROWPLACE-01 (2026-11-30): and its own place — a row's CITY · REGION · COUNTRY · ITEMS-01 (Alex, 2026-12-01): and each active line's id and its own ITEMS — the same read, no query added
     // COALEVELS-01 (2026-11-27): THE ONE READ ADDED — the caller's active sub-accounts, each naming its account by id; a row's TYPE is the one of its line's account whose name is the stop's (ledger.ts ledgerOf).
-    db.chart_of_sub_accounts.findMany({ where: { userId: userId, is_archived: false }, select: { account_id: true, code: true, name: true } }),
+    db.chart_of_sub_accounts.findMany({ where: { userId: userId, is_archived: false }, select: { account_id: true, code: true, name: true, whatsapp_group_link: true } }), // STOPPAGE-01 (2026-12-21): and each TYPE's WhatsApp group link — a column more of the read that gives a row its TYPE; no query added
     db.planned_item_vendors.findMany({
       where: { user_id: userId, OR: [{ occurrence_at: null }, { occurrence_at: { gte: vendorsFrom, lt: vendorsTo } }] },
       select: {
@@ -131,7 +131,7 @@ export async function taskLedgerAnswerOf(db: Db, userId: string, span: { from: s
   const subAccounts = subAccountRows.map((s) => {
     const account = accountOfId.get(s.account_id);
     if (account === undefined) throw new Error(`ledger GET: sub-account ${JSON.stringify(s.code)} ${JSON.stringify(s.name)} names account ${s.account_id}, which is no chart row read`);
-    return { entityId: account.entityId, code: account.code, sub: s.code, name: s.name };
+    const whatsapp: unknown = s.whatsapp_group_link; if (whatsapp !== null && typeof whatsapp !== 'string') throw new Error(`ledger GET: sub-account ${JSON.stringify(s.code)} ${JSON.stringify(s.name)} came back with its WhatsApp group link ${whatsapp === undefined ? 'not read' : 'not text'} — the read selects it: a link, or null for none`); return { entityId: account.entityId, code: account.code, sub: s.code, name: s.name, whatsapp }; // STOPPAGE-01 (2026-12-21): and its WhatsApp group link, as read — one not read, or not text, is thrown by name, never read as no link; the four alone until then
   });
 
   // The earliest instant is the earliest local day in every zone (UTC−12 … UTC+14 cannot reorder two instants' days).

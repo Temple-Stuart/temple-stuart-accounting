@@ -221,7 +221,7 @@ test('W5 a key line’s words: ACCTYPE-01 (2026-12-08): its TYPE, JOIN, its minu
 test('V1 the routine section’s title: its hours and the typed post’s tail (MYTIME-01 (2026-12-08): "How I spend my time.", no hours)', async () => {
   const routine = routineOf(pageOf(await STANDARD));
   assert.equal(titleOf(routine), 'How I spend my time.'); // MYTIME-01 (2026-12-08): '14 hours. Intentionally spent.' until then
-  assert.match(routine, /<p class="ts-post-section__eyebrow">01 \/ How I structure my day<\/p>/, 'its small heading as it was');
+  // STOPPAGE-01 (2026-12-21): 'its small heading as it was' went — the view draws no section's small heading now (LiveStopView.tsx :105, BLOG-LIVE-01's line, which DAYBAR-01 never changed): removed, not re-pointed (PINS-01)
 });
 
 test('V2 the bar: ACCTYPE-01 (2026-12-08): a block for each TYPE with minutes a day, every account’s in turn, each as wide as its minutes a day and wearing its own ink by its place among the day’s types (a part in its category’s ink, until then); its words the key’s lines', async () => {

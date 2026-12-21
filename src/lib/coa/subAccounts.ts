@@ -158,8 +158,10 @@ export interface SubAccountRef {
 /**
  * THE JOIN OF A STOP TO ITS SUB-ACCOUNT: the one sub-account of that account whose key is the stop's name's — or null, when the
  * account holds none of that name. Two is thrown by name: a name stands once under an account, and one is never chosen between.
+ * STOPPAGE-01 (Alex, 2026-12-21): the very one found is handed back, as the reader holds it — whatever more it holds (the time sheet's
+ * TYPES hold their WhatsApp group link: src/lib/operations/ledger.ts typeLinkOf) comes with it; the three alone were typed until then.
  */
-export function subAccountOf(subAccounts: readonly SubAccountRef[], accountId: string, stopName: string): SubAccountRef | null {
+export function subAccountOf<T extends SubAccountRef>(subAccounts: readonly T[], accountId: string, stopName: string): T | null {
   const key = subAccountNameKey(stopName);
   const found = subAccounts.filter((s) => s.accountId === accountId && subAccountNameKey(s.name) === key);
   if (found.length > 1) {

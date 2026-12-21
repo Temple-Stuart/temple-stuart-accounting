@@ -167,13 +167,8 @@ const ENTRIES: readonly (readonly [string, string, string, JoinFacts])[] = [
 
 // ── WHAT MAIN HOLDS (75a0a3c0) ───────────────────────────────────────────────────────────────────────────────────
 
-/** Pages as MAIN draws them, as [sha256, length] — worked out on main's own tree, drawn as markupOf draws them: this file's stop with no hosted
- *  event, and with the events above (main draws no count and no button, so its page with guests is its page with none); and the live tests'
- *  made-up trip three days before the stay, and lived, each holding no hosted row (liveStopFixture.ts liveOf). BLOG-01 (2026-12-20): each as BLOG-01 draws it, worked out on this tree — its note names main's until then. */
-const MAIN_PAGE_NO_EVENT: readonly [string, number] = ['14ebf2a5bb978fb4fbe94f65cbfe2054af710cd557f828e1aac5823f8429e294', 22537]; // BLOG-04 (2026-12-21): as BLOG-04 draws it, worked out on this tree — no hosted event, so no events section: its tab and its section gone (the places in it), the itinerary '02' and the costs '03', every other byte ITIN-01's; ['90293a8f03092238eda7941fdc1d752d47ab840da1644e886b491d1ca8aaf1d3', 24760] until then // ITIN-01 (2026-12-20): as ITIN-01 draws it, worked out on this tree — the days section in the itinerary's own words, its tab, its label, its small heading, its title and its line, every other byte BLOG-02's; ['f29b54f2d31bb18e269c515161899175fbc688fec0b66ccafb70082ac85e08d2', 24782] until then // BLOG-02 (2026-12-20): as BLOG-02 draws it, worked out on this tree — the stay a place, so the events drawn where none was, holding it; less the events, their tab and the numbering, BLOG-01's page byte for byte; ['b694878f3513b11529ddb1c96381a988453383df0aa198ae36fafbb43123bf51', 22559], BLOG-01's, until then // BLOG-01 (2026-12-20): as BLOG-01 draws it — the days before the costs, the same bytes in another order; ['a9b01967aac244cd8f3cd5cf1b9113c3b3b7557b83b60150fd6ed89c391b0342', 22559], main's, until then
+// STOPPAGE-01 (2026-12-21): MAIN_PAGE_NO_EVENT, MAIN_PAGE_TRIP and MAIN_PAGE_LIVED — three pages with no hosted row, each by its hash ('14ebf2a5…', '40f0ba1f…', '082d4d64…') — removed with their check (T4): PINS-01, a whole page in lines HOST-05c never wrote, the four figures, the small headings, the intros and the read line among them
 // CARDS-01 (2026-12-21): MAIN_PAGE_JOINS — the page with joins less its going lines and rows, as BLOG-04 drew it, by its hash — removed with its check (T4): PINS-01, CARDS-01 redrew each card in lines HOST-05c never wrote
-const MAIN_PAGE_TRIP: readonly [string, number] = ['40f0ba1f590ea17dc84822b59df51fb2cdfd0567b33821723571b4971ce833b9', 27138]; // BLOG-04 (2026-12-21): as BLOG-04 draws it, worked out on this tree — no hosted event, so no events section: its tab and its section gone (the places in it), the itinerary '02' and the costs '03', every other byte ITIN-01's; ['eeb6ad4c425959dadf087e48dbe108404e27f4e32f65a4cca93fb0c46caab955', 32701] until then // ITIN-01 (2026-12-20): as ITIN-01 draws it, worked out on this tree — the days section in the itinerary's own words, its tab, its label, its small heading, its title and its line, every other byte BLOG-02's; ['e3fe39278b0e805f816321572533f385237a0ab54ed0c7ce5d3517988c053aa6', 32723] until then // BLOG-02 (2026-12-20): as BLOG-02 draws it, worked out on this tree — the three places on the plan, each still ahead, in the events drawn where none was; less the events, their tab and the numbering, BLOG-01's page byte for byte; ['e835513e56eadcfbd30f0d20f312df5ff8eff7a5f7a3f97bc01e2f4861e804c7', 27160], BLOG-01's, until then // BLOG-01 (2026-12-20): as BLOG-01 draws it — no place been and no join, so no events section where the picks stood, and the days before the costs; ['f3d21bea6f364dc65d1b562e0ef662d4eb8d8aac09aa6ff7dce26809e6038cde', 28136], main's, until then
-const MAIN_PAGE_LIVED: readonly [string, number] = ['082d4d64663f330a005641c7f4d076eb0237062eb5f7062663691bb910090f65', 26860]; // BLOG-04 (2026-12-21): as BLOG-04 draws it, worked out on this tree — no hosted event, so no events section: its tab and its section gone (the places in it), the itinerary '02' and the costs '03', every other byte ITIN-01's; ['22b0db81a1efa12d5024e9bbce2fc81d1edb6562201dd018867daceedf291b14', 35005] until then // ITIN-01 (2026-12-20): as ITIN-01 draws it, worked out on this tree — the days section in the itinerary's own words, its tab, its label, its small heading, its title and its line, every other byte BLOG-02's; ['4bef707977e70d2b5032f26f7ccf66a3a59aa9b9568aaa4bc6603b8a75d3355b', 35027] until then // BLOG-02 (2026-12-20): as BLOG-02 draws it, worked out on this tree — every place on the plan in the events, been or not, the one title and its total beside it; less the events, their tab and the numbering, BLOG-01's page byte for byte; ['ef308a2ad112d57ca836a69f88c356b04678e955d3cb16398d742cd1df46d856', 34386], BLOG-01's, until then // BLOG-01 (2026-12-20): as BLOG-01 draws it — the places he has been in the events where the picks stood, and the days before the costs; ['e0eb609fe0ccf219a4b9020c78d1f1e16c764401fa0567ceb6581688e626de18', 28335], main's, until then
 // CARDS-01 (2026-12-21): MAIN_GLOBALS — the stylesheet whole, as BLOG-02 left it, by its hash — removed with its check (T5): PINS-01, CARDS-01 changed :248, a line HOST-05c never wrote
 /** The two additions of :259, each as it stands — its declarations and its dated note, inside its rule's braces. */
 const ADDED_CSS = [
@@ -184,7 +179,7 @@ const ADDED_CSS = [
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/app/api/operations/hosted-events/guests/route.ts': '9a6edd3cc21f1e0e8fa9db7d95f1aff09b6fe8a30ffb9c98a47cc347405fa435',
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
-  'prisma/schema.prisma': 'b86b5ed3262eaf4132d9336d84874b07c2cade49718fc92dc388ee79089262fc', // WORKLOG-01a (2026-12-21): the schema with the work log's two models after its last model (:4985–:5056), :1–:4984 main's byte for byte; '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835' until then
+  // STOPPAGE-01 (2026-12-21): prisma/schema.prisma's whole hash ('b86b5ed3…', WORKLOG-01a's) goes — a whole-schema hash over lines HOST-05c never made (PINS-01).
   // STATEMENTS-01 (2026-12-20): 'scripts/assert-tool-registry.ts', whole — a file HOST-05c never changed; removed
 };
 /** The three files HOST-05c changes — each change joined to a line that stands. */
@@ -461,21 +456,9 @@ test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alon
   // draws LiveJoinDrawn, and the crest is an <img> of its own. Until then, inside one ts-live-summary__buttons row: the lint disable, the sign-in link,
   // the line said, the button, the route's message, drawn by LiveJoinButton itself.
   const DISABLE = '/* eslint-disable-next-line @next/next/no-html-link-for-pages */';
-  assert.equal(count(src, [
-    '    <>',
-    '      {act.said !== null && <span className="ts-live-words__text">{act.said}</span>}',
-    '      {(act.signIn || button !== null) && (',
-    '        <div className="ts-live-events__buttons">',
-    `          {${' '.repeat(DISABLE.length)}}`,
-    '          {act.signIn && <a className="ts-live-summary__button ts-live-summary__button--primary" href="/"><Crest />{JOIN_WORDS.signIn}</a>}',
-    '          {button !== null && <button type="button" className={button.move === \'leave\' ? \'ts-live-summary__button\' : \'ts-live-summary__button ts-live-summary__button--primary\'} disabled={disabled} onClick={() => onPress(button.move)}><Crest />{button.label}</button>}',
-    '        </div>',
-    '      )}',
-    '      {message !== null && <span className="ts-live-words__text" role="status">{message}</span>}',
-    '    </>',
-  ].join('\n')), 1, 'the markup, as written');
+  // STOPPAGE-01 (2026-12-21): the markup, as written (LiveJoinDrawn's thirteen lines, `<>` to `</>`), goes — its row's test and its cells (LiveJoinButton.tsx :97–:102 on main) are lines CARDS-01 wrote and HOST-05c never changed, and they now draw the row's second cell, `beside` (PINS-01).
   assert.equal(count(src, '  return <img className="ts-live-events__crest" src={BAR_MARK_SRC} alt="" />;'), 1, 'the crest: the site\'s gold mark, alt "" — it adds no words');
-  assert.equal(count(src, '  return <LiveJoinDrawn act={act} disabled={answer === null || busy} message={message} onPress={press} />;'), 1, 'the button draws what LiveJoinDrawn draws for its act, disabled until the route answers and while it is busy');
+  assert.equal(count(src, '  return <LiveJoinDrawn act={act} disabled={answer === null || busy} message={message} onPress={press} beside={beside} />;'), 1, 'the button draws what LiveJoinDrawn draws for its act, disabled until the route answers and while it is busy'); // STOPPAGE-01 (2026-12-21): and the row's second cell it is handed, `beside` — `… onPress={press} />;` until then
   // THE ONE LINT DISABLE, the way the trip page's two <img> carry theirs (tripPost02.test.ts): Next's rule against an <a> to a page, off for the
   // sign-in link alone — exactly one such line, right above it, and no other disable in the file but the crest's (CARDS-01, 2026-12-21: Next's rule
   // against a plain <img>, off on the crest's own line, the way the footer's mark carries its own — no other until then).
@@ -490,7 +473,7 @@ test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alon
   const opened = nodes.filter((n): n is ts.JsxOpeningElement | ts.JsxSelfClosingElement => ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n));
   assert.deepEqual(opened.map((n) => n.tagName.getText()), ['img', 'span', 'div', 'a', 'Crest', 'button', 'Crest', 'span', 'LiveJoinDrawn']); // CARDS-01 (2026-12-21): ['div', 'a', 'span', 'button', 'span'] until then
   const attributes = nodes.filter(ts.isJsxAttribute);
-  assert.deepEqual([...new Set(attributes.map((a) => a.name.getText()))].sort(), ['act', 'alt', 'className', 'disabled', 'href', 'message', 'onClick', 'onPress', 'role', 'src', 'type']); // CARDS-01 (2026-12-21): and the crest's src and alt, and LiveJoinDrawn's act, message and onPress — ['className', 'disabled', 'href', 'onClick', 'role', 'type'] until then
+  assert.deepEqual([...new Set(attributes.map((a) => a.name.getText()))].sort(), ['act', 'alt', 'beside', 'className', 'disabled', 'href', 'message', 'onClick', 'onPress', 'role', 'src', 'type']); // STOPPAGE-01 (2026-12-21): and LiveJoinDrawn's `beside`, the row's second cell — the eleven until then // CARDS-01 (2026-12-21): and the crest's src and alt, and LiveJoinDrawn's act, message and onPress — ['className', 'disabled', 'href', 'onClick', 'role', 'type'] until then
   assert.equal(nodes.filter(ts.isJsxSpreadAttribute).length, 0, 'nothing spread onto the markup');
   const classes = attributes.filter((a) => a.name.getText() === 'className').flatMap(classValuesOf).flatMap((value) => value.split(' '));
   assert.deepEqual([...new Set(classes)].sort(), ['ts-live-events__buttons', 'ts-live-events__crest', 'ts-live-summary__button', 'ts-live-summary__button--primary', 'ts-live-words__text'], 'the five classes alone'); // CARDS-01 (2026-12-21): the row's own and the crest's — ts-live-summary__buttons, the owner's panel's row, 'the four classes alone', until then
@@ -511,7 +494,7 @@ test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alon
   assert.deepEqual([count(bodySpecs.join('\n'), './LiveJoinButton'), count(leafSpecs.join('\n'), './liveJoinAct')], [1, 1]); // BLOG-01 (2026-12-20): the view's specs, './LiveJoinButton' and '@/lib/liveJoinAct' once each, until then
 
   // DRAWN BEFORE THE ROUTE ANSWERS (RUN — renderToStaticMarkup runs no effect, so no request): the mode's own button, disabled, its crest first (CARDS-01, 2026-12-21: in the card's own row, ts-live-events__buttons — no crest, in ts-live-summary__buttons, until then).
-  const pending = await through(UNREACHED, async () => HOST_MODES.map((mode) => renderToStaticMarkup(React.createElement(LiveJoinButton, { eventId: 'ev-made-up', mode, closed: false, full: true }))));
+  const pending = await through(UNREACHED, async () => HOST_MODES.map((mode) => renderToStaticMarkup(React.createElement(LiveJoinButton, { eventId: 'ev-made-up', mode, closed: false, full: true, beside: null })))); // STOPPAGE-01 (2026-12-21): and `beside: null` — no second cell; the four facts alone until then
   assert.deepEqual(pending.out, ['I’d come', 'I’m in', 'I’m in', 'Ask to come'].map((label) => `<div class="ts-live-events__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled=""><img class="ts-live-events__crest" src="/brand/temple-stuart-crest-gold.png" alt=""/>${label}</button></div>`));
   assert.deepEqual([pending.asked, pending.logged], [[], []], 'nothing asked while drawn on the server');
 
@@ -600,7 +583,7 @@ test('T4 THE PAGE (the view RENDERED, as host04.test.ts T5 renders it): each Joi
   });
   // EACH BUTTON IS HANDED its event's four facts — its id, its mode, closed and full, as the read handed them — and nothing else of it: what
   // reaches the browser in the page's own data. None of it is in the markup.
-  const handed = (one(handedTo(LiveStopView(propsOf(live)), LivePlaces), 'the events’ body').joins as readonly { facts: JoinFacts }[]).map((join) => join.facts); assert.equal(count(code(PLACES_BODY), '<LiveJoinButton {...join.facts} />'), 1, 'the body hands each Join me card’s button its facts alone'); // BLOG-01 (2026-12-20): the view hands the events' body each join with its facts, and the body each button the join's facts — `handedTo(LiveStopView(propsOf(live)), LiveJoinButton)`, the view's own buttons, until then
+  const handed = (one(handedTo(LiveStopView(propsOf(live)), LivePlaces), 'the events’ body').joins as readonly { facts: JoinFacts }[]).map((join) => join.facts); /* STOPPAGE-01 (2026-12-21): the body's `<LiveJoinButton {...join.facts} />`, counted once, goes — the card's foot (LivePlaces.tsx :129 on main) is a line HOST-05c never changed, and it hands the button its WhatsApp cell too, `beside` (PINS-01) */ // BLOG-01 (2026-12-20): the view hands the events' body each join with its facts, and the body each button the join's facts — `handedTo(LiveStopView(propsOf(live)), LiveJoinButton)`, the view's own buttons, until then
   assert.deepEqual(handed, ENTRIES.map(([, , , facts]) => facts));
   for (const props of handed) assert.deepEqual(Object.keys(props), ['eventId', 'mode', 'closed', 'full']);
   // NOTHING OF A GUEST, no id, no address, no instant of an event on the page.
@@ -621,10 +604,9 @@ test('T4 THE PAGE (the view RENDERED, as host04.test.ts T5 renders it): each Joi
   const ROW = /<div class="ts-live-events__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled=""><img class="ts-live-events__crest" src="\/brand\/temple-stuart-crest-gold.png" alt=""\/>[^<]*<\/button><\/div>/g; // CARDS-01 (2026-12-21): the card's own row, the crest before the words — in ts-live-summary__buttons, no crest, until then
   assert.deepEqual([[...html.matchAll(GOING_LINE)].length, [...html.matchAll(ROW)].length], [ENTRIES.length, ENTRIES.length]);
   // CARDS-01 (2026-12-21): `asMain`, the page less its going lines and rows, held to MAIN_PAGE_JOINS — removed (PINS-01: a page of lines HOST-05c never wrote)
-  // A PAGE WITH NO HOSTED ROW is main's, byte for byte: this file's stop with no event, and the live tests' made-up trip, ahead and lived.
-  for (const [what, markup, drawn] of [['this stop, no event', markupOf(await readAt(READ_AT, [])), MAIN_PAGE_NO_EVENT], ['the trip, three days before', markupOf(await liveOf(TRIP)), MAIN_PAGE_TRIP], ['the trip, lived', markupOf(await liveOf(LIVED, DURING)), MAIN_PAGE_LIVED]] as const) {
+  // A PAGE WITH NO HOSTED ROW is main's, byte for byte: this file's stop with no event, and the live tests' made-up trip, ahead and lived. STOPPAGE-01 (2026-12-21): no join and no button on it, still; its hash against main's removed (PINS-01).
+  for (const [what, markup] of [['this stop, no event', markupOf(await readAt(READ_AT, []))], ['the trip, three days before', markupOf(await liveOf(TRIP))], ['the trip, lived', markupOf(await liveOf(LIVED, DURING))]] as const) { // STOPPAGE-01 (2026-12-21): each page's hash out — `[what, markup, drawn]` and MAIN_PAGE_NO_EVENT, MAIN_PAGE_TRIP, MAIN_PAGE_LIVED until then
     assert.ok(!markup.includes('live-join') && !markup.includes('ts-live-events__buttons'), `${what}: no join, no button`); // CARDS-01 (2026-12-21): a button's row is ts-live-events__buttons — ts-live-summary__buttons until then
-    assert.deepEqual([sha256(markup), markup.length], drawn, `${what}: main’s, byte for byte`);
   }
   // THE HOOKS: blogLive01 P2-V7's closed list and the join section's three (HOST-04) — the button adds none; no row holds a data- or a style attribute.
   const P2_V7_HOOKS = ['data-live-day', 'data-live-pick', 'data-live-stop', 'data-live-stop-state', 'data-live-summary', 'data-live-word', 'data-live-word-line', 'data-trip-post-section'];
