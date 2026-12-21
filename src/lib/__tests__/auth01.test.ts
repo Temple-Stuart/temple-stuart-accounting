@@ -344,7 +344,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/auth/prismaVerifyDb.ts': '2d402bb20bc334962f4cc7f2e7664d148f59e628d3f87fb8e8cd6a40e01fee8b',
   'src/lib/auth/registration.ts': '4a94fcadc162beaf8bc05401a6ae18a7038cb923ce8d22bb4ca28c668be50d11',
   'src/lib/auth/welcomeEmail.ts': '2eea7e9eaef5248a04449bbf3c4f91f58c1664963e678df77426b0bce761507d',
-  'prisma/schema.prisma': '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835',
+  'prisma/schema.prisma': 'b86b5ed3262eaf4132d9336d84874b07c2cade49718fc92dc388ee79089262fc', // WORKLOG-01a (2026-12-21): the schema with the work log's two models after its last model (:4985–:5056), :1–:4984 main's byte for byte; '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835' until then
 };
 /** nextAuthOptions.ts as main held it — the one file this step changes. */
 const MAIN_OPTIONS = 'd2c03b6b5f8c4b336ca33597b855490caf804dc51a2b8ffd638e922179328244';

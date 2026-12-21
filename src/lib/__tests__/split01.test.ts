@@ -305,7 +305,7 @@ test('D2 the migration’s four refusals, each tagged LINK_SHARES and a check_vi
 
 test('D3 the schema: the model where it stood, :366 without @unique, share_cents on :369, the posting’s index on :372; no line moved', () => {
   const lines = linesOf(SCHEMA);
-  assert.equal(lineCount(SCHEMA), 4984, 'its length unchanged — its lines are cited'); // HOST-01 (2026-12-18): 4,984 — operations_hosted_events and operations_event_guests stand after the last model (:4919–:4984), and no line above them moved; 4,918 until then
+  assert.equal(lineCount(SCHEMA), 5056, 'its length unchanged — its lines are cited'); // WORKLOG-01a (2026-12-21): 5,056 — the work log's two models stand after the last model (:4985–:5056), and no line above them moved; 4,984 until then. HOST-01 (2026-12-18): 4,984 — operations_hosted_events and operations_event_guests stand after the last model (:4919–:4984), and no line above them moved; 4,918 until then
   assert.equal(lines[358], 'model planned_item_links {', ':359');
   assert.equal(lines[365], '  journal_entry_id String', ':366 — no @unique: one posting, a whole link or shares');
   assert.match(lines[368], /^ {2}share_cents {6}BigInt\? {3}\/\/ SPLIT-01 \(2026-12-08\): NULL is the whole posting; set, a share of it in cents — whole or shares, never both/, ':369, on the blank that stood there');

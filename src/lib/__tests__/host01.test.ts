@@ -222,7 +222,7 @@ const scalarsOf = (model: readonly string[]): string[] => model.filter((l) => !l
 
 test('E2 the schema: the two models stand after :4918 and nothing above them changed; each column’s type is the migration’s, column for column; the guests’ relation to their event is the one relation, and no other block gains a line; the generated client knows both; the rules’ lists are the CHECKs’ lists and the three maxima are the columns’', () => {
   const lines = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(lines.length, 4984, 'the schema’s length — 4,918 until the two models stood after it');
+  assert.equal(lines.length, 5056, 'the schema’s length — 4,984 until the work log’s two models stood after these two, 4,918 until these two stood after trip_stop_days'); // WORKLOG-01a (2026-12-21): 5,056 — the work log's two models stand after these two (:4985–:5056), and no line above them moved; 4,984, and 'the schema’s length — 4,918 until the two models stood after it', until then
   // Nothing from :1 to :4918 changed: those lines are main's whole file (e50f543b), byte for byte, and they name neither table. HOST-02 (2026-12-18): but for the audit enum's tail — :3151–:3158, changed in place by HOST-02 (the hash below is theirs as it leaves them); they still name neither table.
   const above = `${lines.slice(0, 4918).join('\n')}\n`;
   assert.equal(sha256(above), 'ace4813495e68bf8bde64652963f7bc5bcf9923c637f8132b2fbd7dbe8727361', ':1–:4918 are main’s'); // HOST-02 (2026-12-18): :1–:4918 as HOST-02 leaves them — of those lines the audit enum's tail alone changed (:3151–:3158: hosting's four values, LEDGER-03's note beside its two); 'bbd411381b59e8cbb773f56291746614cd5a5367715acb72d60f74ffa6273dad' until then
@@ -235,10 +235,11 @@ test('E2 the schema: the two models stand after :4918 and nothing above them cha
   assert.equal(lines[4954], '}', ':4955 — its close');
   assert.match(lines[4956], /^\/\/\/ HOST-01 \(Alex, 2026-12-18\): a guest of a hosted event — /, ':4957 — the second model’s comment begins');
   assert.equal(lines[4963], 'model operations_event_guests {', ':4964');
-  assert.equal(lines[4983], '}', ':4984 — the schema’s last line');
+  assert.equal(lines[4983], '}', ':4984 — operations_event_guests’ close, the last line of :1–:4984'); // WORKLOG-01a (2026-12-21): the last line of :1–:4984 — the work log's two models stand after it (:4985–:5056); ':4984 — the schema’s last line' until then
   const schema = code(SCHEMA);
-  assert.deepEqual(schema.slice(schema.indexOf('@@map("trip_stop_days")\n}')).match(/^model \w+/gm), ['model operations_hosted_events', 'model operations_event_guests'], 'the two models after trip_stop_days — the schema’s last two');
-  assert.ok(schema.trimEnd().endsWith('@@map("operations_event_guests")\n}'), 'operations_event_guests is the schema’s last');
+  const upTo4984 = schema.split('\n').slice(0, 4984).join('\n'); // WORKLOG-01a (2026-12-21): the two checks below read :1–:4984 alone — the work log's two models stand after it (:4985–:5056)
+  assert.deepEqual(upTo4984.slice(upTo4984.indexOf('@@map("trip_stop_days")\n}')).match(/^model \w+/gm), ['model operations_hosted_events', 'model operations_event_guests'], 'the two models after trip_stop_days — the last two of :1–:4984'); // WORKLOG-01a (2026-12-21): read in `schema` whole, 'the schema’s last two', until then
+  assert.ok(upTo4984.trimEnd().endsWith('@@map("operations_event_guests")\n}'), 'operations_event_guests is the last model of :1–:4984'); // WORKLOG-01a (2026-12-21): read in `schema` whole, 'operations_event_guests is the schema’s last', until then
   // The models, line for line.
   const events = modelOf(EVENTS);
   const guests = modelOf(GUESTS);

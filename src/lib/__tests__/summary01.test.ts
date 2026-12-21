@@ -481,7 +481,7 @@ test('M3 the model: column for column with the SQL, the unique map the SQL const
 
 test('M4 no cited line of the schema moved: the model stands after the last (:4849–:4884); each line it needed in another block took the blank beside it', () => {
   const raw = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(raw.length, 4984); // HOST-01 (2026-12-18): operations_hosted_events and operations_event_guests stand after trip_stop_days (:4919–:4984) — 4918 until then. DAYS-01 (2026-12-07): trip_stop_days stands after it, where trip_stop_places stood (:4885–:4918) — 4913 until then. PLACES-01 (2026-12-07): trip_stop_places stands after it (:4885–:4913) — 4884 until then
+  assert.equal(raw.length, 5056); // WORKLOG-01a (2026-12-21): the work log's two models stand after HOST-01's (:4985–:5056) — 4984 until then. HOST-01 (2026-12-18): operations_hosted_events and operations_event_guests stand after trip_stop_days (:4919–:4984) — 4918 until then. DAYS-01 (2026-12-07): trip_stop_days stands after it, where trip_stop_places stood (:4885–:4918) — 4913 until then. PLACES-01 (2026-12-07): trip_stop_places stands after it (:4885–:4913) — 4884 until then
   assert.equal(raw[4848], '', ':4849 — the blank before it');
   assert.match(raw[4849], /^\/\/\/ SUMMARY-01 \(Alex, 2026-12-06\): a live stop's three summaries/, ':4850 — its doc');
   assert.equal(raw[4855], 'model trip_stop_summaries {', ':4856');

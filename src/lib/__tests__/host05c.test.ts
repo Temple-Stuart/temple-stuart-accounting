@@ -185,7 +185,7 @@ const ADDED_CSS = [
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/app/api/operations/hosted-events/guests/route.ts': '9a6edd3cc21f1e0e8fa9db7d95f1aff09b6fe8a30ffb9c98a47cc347405fa435',
   'src/middleware.ts': 'ff9605472791a196de79de6bf59f6f0ef60d9791db71cfd1080c380dc6a24a43',
-  'prisma/schema.prisma': '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835',
+  'prisma/schema.prisma': 'b86b5ed3262eaf4132d9336d84874b07c2cade49718fc92dc388ee79089262fc', // WORKLOG-01a (2026-12-21): the schema with the work log's two models after its last model (:4985–:5056), :1–:4984 main's byte for byte; '4766432686b1ddb342212daf5a175fcfc203f2927659345f431dc461d9d5d835' until then
   // STATEMENTS-01 (2026-12-20): 'scripts/assert-tool-registry.ts', whole — a file HOST-05c never changed; removed
 };
 /** The three files HOST-05c changes — each change joined to a line that stands. */
