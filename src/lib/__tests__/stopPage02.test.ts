@@ -6,9 +6,10 @@
  * and the two buttons; its headline the whole budget (Total) or the rate a day and its unit (Daily); the bar; each account's row its
  * budget (Total) or its rate a day (Daily); the foot — and no note, no sum and no spent line. Under 1024px a figure's word stands over its
  * amount. A flight or a stay on a day has no extent: it stands on top of the day, full width, its when kept; any other cost row that runs
- * past its day is still the calendar's marker. The WhatsApp button's gap, side padding and letter-spacing narrow, and nothing else of it.
+ * past its day is still the calendar's marker. The WhatsApp button's gap, side padding and letter-spacing narrow, and nothing else of it;
+ * and (Alex, 2026-12-22) the buttons' row gives each cell at least what it holds, equal when there is room.
  *   H1 THE HEAD · S1 THE SHARE'S WORDS · S2 THE CARD, DRAWN · S3 THE PAGE DRAWS IT ON TOTAL · F1 THE FIGURES ON A NARROW SCREEN
- *   W1 THE WHATSAPP RULE · D1 A DAY'S FLIGHT AND STAY ON TOP
+ *   W1 THE WHATSAPP RULE AND ITS ROW · D1 A DAY'S FLIGHT AND STAY ON TOP
  * The stops are the live tests' own made-up ones (liveStopFixture.ts: the lived trip read during its stay, the planned trip read before
  * it), read through the one reader, and the page is RENDERED (renderToStaticMarkup, as stopPage01.test.ts renders it); the card is
  * RENDERED in both modes and its buttons' handlers CALLED; the day of D1 is made by hand, as the reader hands one, and RUN through the
@@ -287,9 +288,9 @@ const ruleOn = (line: number, selector: string): string[] => one(rulesOnLine(lin
 
 const NARROW = '@media (max-width: 1023.98px)';
 const SHARE_SELECTORS = ['.ts-live .ts-live-share__head', '.ts-live .ts-live-share__modes', '.ts-live .ts-live-share__mode', '.ts-live .ts-live-share__mode--on'];
-const WHATSAPP = '.ts-live .ts-live-events__whatsapp';
-/** sha256 of every rule of main's live block (1cfd0767) — each [its @media, its selector, its declarations] as JSON, one a line, in order — but the WhatsApp button's, which W1 holds. */
-const MAIN_OTHER_RULES_SHA256 = '9a91f11d62d66bd73966ada281409128f3b5aa614915096beda33f4d4adf9cd7';
+const WHATSAPP = '.ts-live .ts-live-events__whatsapp'; const BUTTONS = '.ts-live .ts-live-events__buttons';
+/** sha256 of every rule of main's live block (1cfd0767) — each [its @media, its selector, its declarations] as JSON, one a line, in order — but the WhatsApp button's and its row's, which W1 holds. */
+const MAIN_OTHER_RULES_SHA256 = 'bd15368467f435cd58f092c7dbb0285e63dd7d46126232da360df4129ab28cfc';
 
 test('F1 THE FIGURES ON A NARROW SCREEN (globals.css, the live block): under 1024px exactly two rules — the lines one column, no row gap; a word 8px under the amount above it — inside @media (max-width: 1023.98px), on :277, after the figures’ own rules (:250) and before the block’s hover and reduced-motion rules; at 1024px and wider nothing changes: every other rule of the block as main has it; its laws kept', () => {
   const block = liveBlock();
@@ -308,9 +309,9 @@ test('F1 THE FIGURES ON A NARROW SCREEN (globals.css, the live block): under 102
   assert.ok(at('', '.ts-live .ts-live-figure__lines') < at(NARROW, '.ts-live .ts-live-figure__lines') && at('', '.ts-live .ts-live-figure__word') < at(NARROW, '.ts-live .ts-live-figure__amount + .ts-live-figure__word'), 'after the rules it narrows');
   assert.ok(at(NARROW, '.ts-live .ts-live-figure__amount + .ts-live-figure__word') < rules.findIndex((rule) => rule.media === '@media (hover: hover)'), 'before the block’s hover and reduced-motion rules');
   assert.match(wholeLine(GLOBALS, 277), /\/\* STOPPAGE-02 \(Alex, 2026-12-21\): THE FIGURES ON NARROW SCREENS — under 1024px, each figure's word above its amount: [^*]*\*\/ @media \(max-width: 1023\.98px\) \{/, 'its dated note, beside it');
-  // AT 1024px AND WIDER NOTHING CHANGES: every other rule of the block as main has it — this step's own six and the WhatsApp button's (W1) set aside.
-  const others = rules.filter((rule) => rule.media !== NARROW && !SHARE_SELECTORS.includes(rule.selector) && rule.selector !== WHATSAPP);
-  assert.equal(others.length, 105, 'main’s 106, less the WhatsApp button’s');
+  // AT 1024px AND WIDER NOTHING CHANGES: every other rule of the block as main has it — this step's own six, and the WhatsApp button's and its row's (W1) set aside.
+  const others = rules.filter((rule) => rule.media !== NARROW && !SHARE_SELECTORS.includes(rule.selector) && rule.selector !== WHATSAPP && rule.selector !== BUTTONS);
+  assert.equal(others.length, 104, 'main’s 106, less the WhatsApp button’s and its row’s');
   assert.equal(sha256(others.map((rule) => JSON.stringify([rule.media, rule.selector, rule.decls])).join('\n')), MAIN_OTHER_RULES_SHA256, 'every other rule of the block, main’s, in its order');
   assert.deepEqual(rules.filter((rule) => SHARE_SELECTORS.includes(rule.selector)).map((rule) => rule.media), ['', '', '', ''], 'the card’s four, at every width');
   // ITS LAWS: each new selector the live stop's own, no attribute and no id; every token read one :root holds.
@@ -329,8 +330,10 @@ test('F1 THE FIGURES ON A NARROW SCREEN (globals.css, the live block): under 102
 const MAIN_WHATSAPP = ['display: flex', 'align-items: center', 'justify-content: center', 'gap: 7px', 'min-width: 0', 'min-height: 36px', 'padding: 6px 16px', 'box-sizing: border-box', 'border-radius: 999px', 'background-color: #25D366', 'font-family: var(--font-mono)', 'font-size: 12px', 'font-weight: 600', 'letter-spacing: 0.06em', 'color: rgb(var(--ts-fs-white))', 'text-decoration: none'];
 /** The three values this step changed, each from main's to its own. */
 const CHANGED: ReadonlyMap<string, string> = new Map([['gap: 7px', 'gap: 6px'], ['padding: 6px 16px', 'padding: 6px 10px'], ['letter-spacing: 0.06em', 'letter-spacing: 0']]);
+/** The buttons' row on main (1cfd0767), in its order — CARDS-01's rule: its cells equal, whatever each holds. */
+const MAIN_BUTTONS = ['display: grid', 'grid-auto-flow: column', 'grid-auto-columns: 1fr', 'gap: 8px'];
 
-test('W1 THE WHATSAPP RULE (globals.css :248, in place): its declarations in order are main’s with exactly three values changed — gap 6px, padding 6px 10px, letter-spacing 0 — a dated note beside it on its line; the words’ rule and the mark’s as main has them; the cell’s markup, its word and its green as main draws them', () => {
+test('W1 THE WHATSAPP RULE AND ITS ROW (globals.css :248, in place): its declarations in order are main’s with exactly three values changed — gap 6px, padding 6px 10px, letter-spacing 0 — a dated note beside it on its line; the words’ rule and the mark’s as main has them; the buttons’ row (Alex, 2026-12-22) main’s with exactly one value changed — grid-auto-columns minmax(min-content, 1fr) for 1fr: each cell at least as wide as what it holds, equal when there is room — a dated note beside it on its line; the cell’s markup, its word and its green as main draws them', () => {
   const rule = ruleOn(248, WHATSAPP);
   assert.deepEqual(rule, MAIN_WHATSAPP.map((decl) => CHANGED.get(decl) ?? decl), 'main’s, in its order, the three changed');
   assert.deepEqual(rule.filter((decl, i) => decl !== MAIN_WHATSAPP[i]), ['gap: 6px', 'padding: 6px 10px', 'letter-spacing: 0'], 'exactly three');
@@ -338,6 +341,11 @@ test('W1 THE WHATSAPP RULE (globals.css :248, in place): its declarations in ord
   assert.deepEqual(ruleOn(248, `${WHATSAPP}-mark`), ['flex: none', 'width: 16px', 'height: 16px', 'background-color: currentColor', 'mask: url(/logos/whatsapp.svg) center / contain no-repeat'], 'the mark’s rule, main’s');
   assert.deepEqual(rulesOnLine(248).map(([selector]) => selector).slice(-3), [WHATSAPP, `${WHATSAPP}-mark`, `${WHATSAPP}-words`], 'in place: the last three of the card’s line, as on main');
   assert.match(wholeLine(GLOBALS, 248), /letter-spacing: 0; color: rgb\(var\(--ts-fs-white\)\); text-decoration: none; \} \/\* STOPPAGE-02 \(Alex, 2026-12-21\): gap 7px, padding 6px 16px and letter-spacing 0\.06em stood in this rule until then, the Instagram bubble's own three — [^*]*\*\/ \.ts-live \.ts-live-events__whatsapp-mark \{/, 'its dated note, beside it on its line: what stood there and why');
+  // THE BUTTONS' ROW (Alex, 2026-12-22): each cell at least as wide as what it holds, and equal when there is room — main's rule, its one value changed.
+  const row = ruleOn(248, BUTTONS);
+  assert.deepEqual(row, MAIN_BUTTONS.map((decl) => (decl === 'grid-auto-columns: 1fr' ? 'grid-auto-columns: minmax(min-content, 1fr)' : decl)), 'the row’s rule: main’s, in its order, its one value changed');
+  assert.deepEqual(row.filter((decl, i) => decl !== MAIN_BUTTONS[i]), ['grid-auto-columns: minmax(min-content, 1fr)'], 'exactly one');
+  assert.match(wholeLine(GLOBALS, 248), /grid-auto-columns: minmax\(min-content, 1fr\); gap: 8px; \} \/\* STOPPAGE-02 \(Alex, 2026-12-22\): grid-auto-columns: 1fr stood in this rule until then — [^*]*\*\/ \.ts-live \.ts-live-events__buttons > \* \{/, 'its dated note, beside it on its line: what stood there and why');
   // NOTHING ELSE OF THE BUTTON: its markup, its word and its green.
   assert.equal(LIVE_EVENTS_WHATSAPP, 'WhatsApp');
   assert.equal(renderToStaticMarkup(React.createElement(WhatsAppCell, { href: LINK, words: LIVE_EVENTS_WHATSAPP })), MAIN_CELL, 'the cell, main’s');
@@ -349,45 +357,45 @@ test('W1 THE WHATSAPP RULE (globals.css :248, in place): its declarations in ord
 // flight's its landing, any other row's its start.
 
 const D = '2027-05-12';
-const LATER = '2027-05-15';
+const NEXT = '2027-05-13'; const LATER = '2027-05-15';
 const rowOf = (over: Partial<LiveStopRow>): LiveStopRow => ({
   day: D, endDay: D, start: null, end: null, category: 'Trip Outings', kind: 'Outing', items: null, vendor: null, tag: null, via: null, viaTag: null, why: null, went: PLANNED_WORD, stars: null,
   budgetCents: null, actualCents: null, varianceCents: null, covers: null, dailyCostCents: null, notes: null, what: null, booking: false, stay: false, inDay: true, host: null, ...over,
 });
 const dayItem = (over: Partial<LiveStopRow>): LiveDayItem => { const row = rowOf({ ...over, inDay: true }); return { row, cost: null, clock: row.start }; };
 const costItem = (role: LiveStopRole, over: Partial<LiveStopRow>): LiveDayItem => { const row = rowOf({ ...over, inDay: false, stay: role === 'stay' }); return { row, cost: { role, row, paidCents: null }, clock: role === 'flight' ? row.end : row.start }; };
-/** The made-up day: a flight landing at 16:00, a ride 16:00–18:00, a stay from 18:00 that runs past the day, a dinner 18:00–21:00. */
-const FLIGHT_IN = costItem('flight', { category: 'Trip Flights', kind: 'Flight', vendor: 'Made-up Air', start: '12:00', end: '16:00' });
-const RIDE = costItem('ground', { category: 'Trip Rides', kind: 'Harbor Taxi', start: '16:00', end: '18:00' });
-const STAY_IN = costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', vendor: 'Made-up Bunks', endDay: LATER, start: '18:00', end: '11:00' });
-const DINNER = dayItem({ category: 'Trip Meals', kind: 'Dinner', vendor: 'Made-up Grill', start: '18:00', end: '21:00' });
+/** The made-up day: a flight 08:10–11:40, landing at 11:40, a ride 11:40–13:20, a stay from 13:20 to 10:30 the next day, a dinner 19:30–21:15. */
+const FLIGHT_IN = costItem('flight', { category: 'Trip Flights', kind: 'Flight', vendor: 'Made-up Air', start: '08:10', end: '11:40' });
+const RIDE = costItem('ground', { category: 'Trip Rides', kind: 'Harbor Taxi', start: '11:40', end: '13:20' });
+const STAY_IN = costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', vendor: 'Made-up Bunks', endDay: NEXT, start: '13:20', end: '10:30' });
+const DINNER = dayItem({ category: 'Trip Meals', kind: 'Dinner', vendor: 'Made-up Grill', start: '19:30', end: '21:15' });
 /** A rental: a ground cost row that runs past its day. */
-const RENTAL = costItem('ground', { category: 'Trip Rides', kind: 'Scooter Rental', endDay: LATER, start: '17:00', end: '10:00' });
+const RENTAL = costItem('ground', { category: 'Trip Rides', kind: 'Scooter Rental', endDay: LATER, start: '12:30', end: '10:00' });
 const DOOR = { tab: 'Made-up tab', href: '#made-up-door' };
 const barsOf = (items: readonly LiveDayItem[]): LiveDayBars => liveDayBarsOf(items, () => null, DOOR);
 /** Each item as [its name, its shape, rowFrom, rowTo, colFrom, colSpan, its when]. */
 const placesOf = (bars: LiveDayBars): (string | number | null)[][] => bars.items.map((item) => [item.name, item.shape, item.at.rowFrom, item.at.rowTo, item.at.colFrom, item.at.colSpan, item.when]);
 
-test('D1 A DAY’S FLIGHT AND STAY ON TOP (RUN the bars’ leaf over a made-up day; RENDERED, the lived trip’s first day): a flight landing at 16:00 and a stay from 18:00 that runs past the day stand on top of it, in the day’s order, full width, each its when; a ride 16:00–18:00 and a dinner 18:00–21:00 each full width below them; a rental — a ground cost row that runs past its day — is still the calendar’s marker, in a lane; on the page the stay’s check-in on top, full width, its words main’s; the rule as written, and in the leaf’s header, dated', async () => {
+test('D1 A DAY’S FLIGHT AND STAY ON TOP (RUN the bars’ leaf over a made-up day; RENDERED, the lived trip’s first day): a flight 08:10–11:40, landing at 11:40, and a stay from 13:20 to 10:30 the next day stand on top of it, in the day’s order, full width, each its when; a ride 11:40–13:20 and a dinner 19:30–21:15 each full width below them; a rental — a ground cost row that runs past its day — is still the calendar’s marker, in a lane; on the page the stay’s check-in on top, full width, its words main’s; the rule as written, and in the leaf’s header, dated', async () => {
   const day = barsOf([FLIGHT_IN, RIDE, STAY_IN, DINNER]);
   assert.equal(day.columns, 1, 'one column: nothing stands beside another');
   assert.deepEqual(placesOf(day), [
-    ['Made-up Air', 'top', 1, 2, 2, 1, '4pm'],
-    ['Harbor Taxi', 'bar', 3, 123, 2, 1, '4–6pm'],
-    ['Made-up Bunks', 'top', 2, 3, 2, 1, '6pm'],
-    ['Made-up Grill', 'bar', 123, 303, 2, 1, '6–9pm'],
+    ['Made-up Air', 'top', 1, 2, 2, 1, '11:40am'],
+    ['Harbor Taxi', 'bar', 43, 143, 2, 1, '11:40am–1:20pm'],
+    ['Made-up Bunks', 'top', 2, 3, 2, 1, '1:20pm'],
+    ['Made-up Grill', 'bar', 513, 618, 2, 1, '7:30–9:15pm'],
   ], 'the flight and the stay on top, in the day’s order, each its when; the ride and the dinner below, full width');
-  assert.deepEqual(day.hours.map((hour) => [hour.label, hour.rowFrom, hour.rowTo]), [['4pm', 3, 63], ['5pm', 63, 123], ['6pm', 123, 183], ['7pm', 183, 243], ['8pm', 243, 303], ['9pm', 303, 304]], 'the hours start under the two on top');
+  assert.deepEqual(day.hours.map((hour) => [hour.rowFrom, hour.rowTo]), [[3, 63], [63, 123], [123, 183], [183, 243], [243, 303], [303, 363], [363, 423], [423, 483], [483, 543], [543, 603], [603, 663], [663, 664]], 'the hours start under the two on top: the first at row 3, one every sixty rows, the last a closing line');
   // THE RENTAL: still the calendar's marker, in a lane beside the ride; the flight, the stay and the dinner full width.
   const rental = barsOf([FLIGHT_IN, RIDE, RENTAL, STAY_IN, DINNER]);
   assert.equal(rental.columns, 2);
   assert.deepEqual(placesOf(rental), [
-    ['Made-up Air', 'top', 1, 2, 2, 2, '4pm'],
-    ['Harbor Taxi', 'bar', 3, 123, 2, 1, '4–6pm'],
-    ['Scooter Rental', 'mark', 63, 93, 3, 1, '5pm'],
-    ['Made-up Bunks', 'top', 2, 3, 2, 2, '6pm'],
-    ['Made-up Grill', 'bar', 123, 303, 2, 2, '6–9pm'],
-  ], 'the rental a mark at 5pm in the second lane');
+    ['Made-up Air', 'top', 1, 2, 2, 2, '11:40am'],
+    ['Harbor Taxi', 'bar', 43, 143, 2, 1, '11:40am–1:20pm'],
+    ['Scooter Rental', 'mark', 93, 123, 3, 1, '12:30pm'],
+    ['Made-up Bunks', 'top', 2, 3, 2, 2, '1:20pm'],
+    ['Made-up Grill', 'bar', 513, 618, 2, 2, '7:30–9:15pm'],
+  ], 'the rental a mark at 12:30pm in the second lane, beside the ride');
   // A FLIGHT OR A STAY ON ITS OWN DAY, alone — on top all the same, its when kept: the flight's its landing, the stay's its start.
   assert.deepEqual(placesOf(barsOf([costItem('flight', { category: 'Trip Flights', kind: 'Flight', start: '09:00', end: '13:00' })])), [['Flight', 'top', 1, 2, 2, 1, '1pm']]);
   assert.deepEqual(placesOf(barsOf([costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', start: '15:00', end: '17:00' })])), [['Bunk Room', 'top', 1, 2, 2, 1, '3pm']]);
