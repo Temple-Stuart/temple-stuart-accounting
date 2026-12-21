@@ -259,21 +259,21 @@ test('P1-W6 the row’s what: a recorded row carries its record’s what — bes
 
 test('P1-W7 the thirty-four columns: WHAT the last, after NOTES — its own head word; a TEXT column; typed, the twenty-seventh — Tab walks into it from NOTES; the record’s fifth cell', () => {
   assert.equal(LEDGER_COLUMNS.length, 38); // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
-  assert.deepEqual(LEDGER_COLUMNS.slice(-2), ['notes', 'what']);
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(-2), ['Reflection', 'Description']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.deepEqual(LEDGER_COLUMNS.slice(-4), ['what', 'why', 'notes', 'stars']); // SHEETGROUPS-01 (2026-12-21): WHAT opens Experience, the sheet's last four — WHAT · WHY · NOTES · STARS; slice(-2), ['notes', 'what'], until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(-4), ['Description', 'Purpose', 'Reflection', 'Rating']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETGROUPS-01 (2026-12-21): WHAT opens Experience, the sheet's last four — WHAT · WHY · NOTES · STARS; slice(-2), ['Reflection', 'Description'], until then
   assert.deepEqual(LEDGER_COLUMNS.map(headWordOf), [...LEDGER_HEAD_WORDS]);
   assert.equal(new Set(LEDGER_HEAD_WORDS).size, 38, 'no head word twice'); // HOST-03 (2026-12-18): thirty-eight — 34 until then
   assert.equal(columnKind('what'), 'text');
   assert.deepEqual([...TEXT_COLUMNS], ['description', 'why', 'invite', 'notes', 'what']); // HOST-03 (2026-12-18): INVITE is a TEXT column after WHY — four until then
   assert.equal(TYPED_COLUMNS.length, 31); // HOST-03 (2026-12-18): thirty-one typed — HOST · SPOTS · RSVP BY · INVITE after WHY; 27 until then
-  assert.deepEqual(TYPED_COLUMNS.slice(-2), ['notes', 'what']);
+  assert.deepEqual(TYPED_COLUMNS.slice(-4), ['what', 'why', 'notes', 'stars']); // SHEETGROUPS-01 (Alex, 2026-12-21, ruling 3A): the typed columns in the groups' order — Experience's four the last; slice(-2), ['notes', 'what'], until then
   assert.ok(isTypedColumn('what'));
-  assert.deepEqual([nextOpeningColumn('notes'), nextOpeningColumn('what')], ['what', null]);
+  assert.deepEqual([nextOpeningColumn('actual'), nextOpeningColumn('what')], ['what', 'why']); // SHEETGROUPS-01 (Alex, 2026-12-21, ruling 3A): Tab walks into WHAT from ACTUAL, the Financials' last typed column, and on into WHY; from NOTES into WHAT, and none after it, until then
   assert.deepEqual([...RECORD_CELLS], ['went', 'stars', 'actual', 'notes', 'what']);
   // The cell cut as NOTES' is: one line at 14rem, said whole in its title — the class's last two, forty-eight classes.
   const classes = LEDGER_TABLE_CLASS.split(' ');
-  assert.equal(new Set(classes).size, 50); // HOST-03 (2026-12-18): fifty classes — INVITE's two after WHY's; WHAT's two are still the class's last two; 48 until then
-  assert.deepEqual(classes.slice(-4), ['[&_td[data-ledger-cell=notes]]:max-w-[14rem]', '[&_td[data-ledger-cell=notes]]:truncate', '[&_td[data-ledger-cell=what]]:max-w-[14rem]', '[&_td[data-ledger-cell=what]]:truncate']);
+  assert.equal(new Set(classes).size, 53); // HOST-03 (2026-12-18): fifty classes — INVITE's two after WHY's; WHAT's two are still the class's last two; 48 until then // SHEETGROUPS-01 (Alex, 2026-12-21, ruling 2B): fifty-three — the band's three; 50 until then
+  assert.deepEqual(classes.slice(-7, -3), ['[&_td[data-ledger-cell=notes]]:max-w-[14rem]', '[&_td[data-ledger-cell=notes]]:truncate', '[&_td[data-ledger-cell=what]]:max-w-[14rem]', '[&_td[data-ledger-cell=what]]:truncate']); // SHEETGROUPS-01 (Alex, 2026-12-21, ruling 2B): NOTES' two and WHAT's two, straight before the band's three, the class's last; slice(-4) until then
 });
 
 test('P1-W7b the section draws WHAT’s cell after NOTES’ — NOTES’ own cell, word for word, with its name — and the TOTAL row a blank cell under it, the row’s last; 664 lines', () => {
@@ -282,13 +282,13 @@ test('P1-W7b the section draws WHAT’s cell after NOTES’ — NOTES’ own cel
   const notesAt = lines.findIndex((l) => l.includes('data-ledger-cell="notes"'));
   const whatAt = lines.findIndex((l) => l.includes('data-ledger-cell="what"'));
   assert.ok(notesAt > 0);
-  assert.equal(whatAt, notesAt + 2, 'the line after NOTES’ cell is its note, then the cell');
-  assert.equal(lines[notesAt + 1].replace(/\s/g, ''), '{}', 'a JSX comment between them — its note');
-  assert.match(whole(SECTION).split('\n')[notesAt + 1], /\{\/\* RECWHAT-01 \(Alex, 2026-12-05\): WHAT/);
-  assert.equal(lines[whatAt].trim(), lines[notesAt].trim().replace(/notes/g, 'what'), 'NOTES’ cell with its name — its class, its title, its click, its box, its words');
+  assert.equal(notesAt, whatAt + 1, 'the line after WHAT’s cell holds WHY’s note and cell, then NOTES’'); // SHEETGROUPS-01 (2026-12-21): Experience — WHAT's cell, then the line of WHY's, NOTES' and STARS'; whatAt === notesAt + 2, 'the line after NOTES’ cell is its note, then the cell', until then
+  assert.equal(lines[whatAt - 1].replace(/\s/g, ''), '{}', 'a JSX comment above it — its note'); // SHEETGROUPS-01 (2026-12-21): WHAT's note stands on the line above its cell; lines[notesAt + 1], 'between them', until then
+  assert.match(whole(SECTION).split('\n')[whatAt - 1], /\{\/\* RECWHAT-01 \(Alex, 2026-12-05\): WHAT/); // SHEETGROUPS-01 (2026-12-21): the line above WHAT's cell; [notesAt + 1] until then
+  const notesCellAt = lines[notesAt].indexOf('data-ledger-cell="notes"'); const notesCell = lines[notesAt].slice(lines[notesAt].lastIndexOf('<td ', notesCellAt), lines[notesAt].indexOf('</td>', notesCellAt) + '</td>'.length); assert.equal(lines[whatAt].trim(), notesCell.replace(/notes/g, 'what').replace(/^<td className=\{(`[^`]*`)\}/, "<td className={withGroupLine('what', $1)}"), 'NOTES’ cell with its name — its class (with Experience’s line: WHAT is the group’s first), its title, its click, its box, its words'); // SHEETGROUPS-01 (2026-12-21): NOTES' cell is one of three on its line now — read alone, and WHAT's class carries its group's line (withGroupLine); lines[notesAt].trim(), the line whole, until then
   assert.equal(count(code(SECTION), 'data-ledger-cell="what"'), 1);
   const s = code(SECTION);
-  assert.match(s, /<td className=\{cell\} data-ledger-total-notes \/>\n\s*<td className=\{cell\} data-ledger-total-what \/>\{\s*\}\n\s*<\/tr>\n\s*<\/tfoot>/, 'the TOTAL row’s last cell is WHAT’s, blank — text has no sum');
+  assert.match(s, /<td className=\{withGroupLine\('what', cell\)\} data-ledger-total-what \/>\{\s*\}\n\s*<td className=\{cell\} data-ledger-total-why \/><td className=\{cell\} data-ledger-total-notes \/><td className=\{cell\} data-ledger-total-stars \/>\{\s*\}\n\s*<\/tr>\n\s*<\/tfoot>/, 'the TOTAL row’s Experience cells are blank — text has no sum; WHAT’s the first, with its group’s line'); // SHEETGROUPS-01 (2026-12-21): Experience's four close the TOTAL row; NOTES' then WHAT's, 'the TOTAL row’s last cell is WHAT’s', until then
 });
 
 // ── PART 1 · W8 THE CSV ──────────────────────────────────────────────────────
@@ -297,12 +297,12 @@ test('P1-W8 the CSV: WHAT the last head word and the last field — the record�
   const a = await ANSWER;
   const csv = ledgerCsv(a.sheet);
   const lines = csv.split('\r\n');
-  assert.ok(lines[0].endsWith(',Reflection,Description')); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.ok(lines[0].endsWith(',Description,Purpose,Reflection,Rating')); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETGROUPS-01 (2026-12-21): WHAT opens Experience, the sheet's last four — WHAT · WHY · NOTES · STARS; ',Reflection,Description' until then
   const kettle = recordedOf(a, 'Breakfast');
   assert.equal(LEDGER_CSV.what(kettle), WHAT_LINE);
   assert.equal(LEDGER_CSV.what(rowOf(a, 'Lunch', true)), '');
-  assert.ok(ledgerCsv([kettle]).split('\r\n')[1].endsWith(`,${KETTLE_NOTES},${WHAT_LINE}`), 'NOTES then WHAT, the line’s last');
-  assert.ok(ledgerCsv([{ ...kettle, what: 'fixed the ferry timetable, twice' }]).split('\r\n')[1].endsWith(',"fixed the ferry timetable, twice"'));
+  assert.ok(ledgerCsv([kettle]).split('\r\n')[1].endsWith(`,${WHAT_LINE},,${KETTLE_NOTES},4`), 'WHAT, WHY (none), NOTES, STARS — the line’s last four'); // SHEETGROUPS-01 (2026-12-21): WHAT opens Experience, the sheet's last four — WHAT · WHY · NOTES · STARS; `,${KETTLE_NOTES},${WHAT_LINE}`, 'NOTES then WHAT, the line’s last', until then
+  assert.ok(ledgerCsv([{ ...kettle, what: 'fixed the ferry timetable, twice' }]).split('\r\n')[1].endsWith(`,"fixed the ferry timetable, twice",,${KETTLE_NOTES},4`)); // SHEETGROUPS-01 (2026-12-21): WHAT opens Experience, the sheet's last four — WHAT · WHY · NOTES · STARS; WHAT's quoted field the line's last until then
 });
 
 // ── PART 1 · W9 THE FILTER, THE WORDS, THE SORT ──────────────────────────────

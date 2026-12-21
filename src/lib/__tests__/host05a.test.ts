@@ -611,7 +611,7 @@ test('T6 NOTHING ELSE MOVED: the files under “Not changed at all” byte for b
   assert.equal(Object.keys(MAIN_WHOLE).length, 9); // STATEMENTS-01 (2026-12-20): 9 — the registry's entry removed; 10 until then. BLOG-01 (2026-12-20): 10 — the styles and the words' leaf gone from it; 12 until then
   // PINS-01 (2026-12-20): four folders (scripts, prisma, src/app and src/components), each by its files' count and one hash — a snapshot of main; removed
   // THE FIVE LENGTHS: every addition joined a line that stood.
-  assert.deepEqual([HOSTED, LEDGER, ANSWER, READER, LOAD].map((file) => linesOf(file).length), [602, 4111, 203, 827, 40]); // BLOG-01 (2026-12-20): the reader's 827 — the places he has been; 771 until then
+  assert.deepEqual([HOSTED, LEDGER, ANSWER, READER, LOAD].map((file) => linesOf(file).length), [602, 4117, 203, 827, 40]); // SHEETGROUPS-01 (2026-12-21): the rule file's 4,117 — six lines appended at its end (the groups' lines); 4,111 until then // BLOG-01 (2026-12-20): the reader's 827 — the places he has been; 771 until then
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
   // PINS-01 (2026-12-20): the migrations list's hash, its count, its dated count and its newest — a snapshot of main; removed

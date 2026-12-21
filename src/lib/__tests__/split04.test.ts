@@ -150,7 +150,7 @@ test('W1 the words: what is left of a shared candidate; a held share in its box,
   assert.equal(matchSplitWords(null), null);
 
   const lines = whole(RULES).split('\n');
-  assert.equal(lineCount(RULES), 4111, '3,982 lines, then the SPLIT-04 words, then HOST-03’s block'); // HOST-03 (2026-12-18): 4,111 — 73 lines above :3982 that were not there, and HOST-03's block after SPLIT-04's words; 3925, '3,909 lines, then the SPLIT-04 words', until then
+  assert.equal(lineCount(RULES), 4117, '3,982 lines, then the SPLIT-04 words, then HOST-03’s block'); // SHEETGROUPS-01 (2026-12-21): 4,117 — six lines appended at the file's end (the groups' lines: GROUP_STARTS and withGroupLine), no line above them moved; 4,111 until then // HOST-03 (2026-12-18): 4,111 — 73 lines above :3982 that were not there, and HOST-03's block after SPLIT-04's words; 3925, '3,909 lines, then the SPLIT-04 words', until then
   assert.ok(lines[3981].startsWith("export const matchSplitWords = (match: LedgerMatch | null): string | null => (match === null || match.splitOf.length === 0 || readableMatchCents(match) === null ? null : `· split of ${match.splitOf.map((cents) => planDollars(cents)).join(', ')}`);"), ':3982 in place'); // HOST-03 (2026-12-18): :3982 — [3908], ':3909', until then
   assert.match(comments(RULES).split('\n')[3981], /SPLIT-04 \(2026-12-09\): null too when the cell has no figure \(readableMatchCents\) — its words followed a "—" until then$/, 'dated'); // HOST-03 (2026-12-18): [3981] — [3908] until then
   assert.match(comments(RULES).split('\n').slice(3982).join('\n'), /^\/\*\*\n \* SPLIT-04 \(Alex, 2026-12-09\): A CHARGE SPLIT PART-WAY COMES BACK FOR WHAT IS LEFT\./, 'dated, after :3982'); // HOST-03 (2026-12-18): slice(3982) — slice(3909) until then

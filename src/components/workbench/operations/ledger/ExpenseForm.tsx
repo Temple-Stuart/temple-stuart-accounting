@@ -41,7 +41,7 @@ import { isIsoDay } from '@/lib/budget/days';
 import {
   CANCEL_EXPENSE_WORDS, COVERS_SHARE_WORDS, EMPTY_EXPENSE, EXPENSE_WORDS, LEDGER_COLUMNS, NO_BOOK_WORDS, headWordOf,
   ROW_LATER_MARK, ROW_LATER_WORDS, SAVE_EXPENSE_WORDS, TAG_SAME_WORDS, TAG_STANDS_WORDS, VENDORS_LOADING_WORDS,
-  dayLongWords, expenseInput, expenseLandedWords, oneOffBody, outcomeWords, recordBody, vendorBody, withNotTried, zoneWords,
+  dayLongWords, expenseInput, expenseLandedWords, oneOffBody, outcomeWords, recordBody, vendorBody, withGroupLine, withNotTried, zoneWords, // SHEETGROUPS-01 (2026-12-21): and a cell's class with its group's line
   type ExpenseDraft, type ExpenseField, type ExpenseOutcome, type LedgerColumn,
 } from '@/lib/operations/ledger';
 import { pastedVendorOf, vendorsOf, vendorsUnreadWords, type PasteVendor } from '@/lib/operations/pasteRows';
@@ -283,7 +283,7 @@ export default function ExpenseRow({ onWritten, close }: { onWritten: (day: stri
   return (
     <>
       <tr className={`border-t border-border ${ROW_TINT}`} onKeyDown={onKeyDown} data-ledger-expense-form>
-        {LEDGER_COLUMNS.map((key) => <td key={key} className={`${cell} align-middle`} data-ledger-expense-cell={key}>{cellOf(key)}</td>)}
+        {/* SHEETGROUPS-01 (Alex, 2026-12-21): the cells in LEDGER_COLUMNS' order, the groups' — the first of every group after the first carries its group's line (ledger.ts withGroupLine); every other cell's class as it was */}{LEDGER_COLUMNS.map((key) => <td key={key} className={withGroupLine(key, `${cell} align-middle`)} data-ledger-expense-cell={key}>{cellOf(key)}</td>)}
       </tr>
       <tr className={`border-t border-border ${ROW_TINT}`} data-ledger-expense-said>
         <td colSpan={LEDGER_COLUMNS.length} className={cell}>

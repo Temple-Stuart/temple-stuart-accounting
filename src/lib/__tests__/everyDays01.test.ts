@@ -90,7 +90,7 @@ const MAIN_3909 = "export const matchSplitWords = (match: LedgerMatch | null): s
   + ' // SPLIT-04 (2026-12-09): null too when the cell has no figure (readableMatchCents) — its words followed a "—" until then';
 
 test('S1 BY SOURCE: ledger.ts keeps its 3,925 lines and :3909 as main holds it; each change on the line it names, its note re-said in place; the box gains its one line', () => {
-  assert.equal(lineCount(RULES), 4111); // HOST-03 (2026-12-18): 4,111 — the four columns in every list, the row's event, what opens, and the pick and the write's rule at the file's end; 3,925 until then
+  assert.equal(lineCount(RULES), 4117); // SHEETGROUPS-01 (2026-12-21): 4,117 — six lines appended at the file's end (the groups' lines: GROUP_STARTS and withGroupLine), no line above them moved; 4,111 until then // HOST-03 (2026-12-18): 4,111 — the four columns in every list, the row's event, what opens, and the pick and the write's rule at the file's end; 3,925 until then
   assert.equal(whole(RULES).split('\n')[3981], MAIN_3909); // HOST-03 (2026-12-18): :3982 now, the same bytes — 73 lines stand above it that did not; [3908] (:3909) until then
   const at = code(RULES).split('\n');
   const changed: readonly (readonly [number, string])[] = [

@@ -139,16 +139,16 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 const MAIN_SECTION_LINE: Readonly<Record<number, string>> = {
   368: '89dfc129a50aba78a78161b97ad754ced24875253818aaf2fa0498be3155ac5b',
   371: '560b79dfd933b261c75587270c1ec28d91475aabc8d7632cc177fab82e496bbf',
-  372: '5852ce03a7f01770968c025c54bf315f7f94c0158aff5e13ac76217fe341de01',
+  372: '0327eedb8b6345a4447552337261cc84a093411734c06f1c1622603b94c96bed', // SHEETGROUPS-01 (2026-12-21): re-pointed — :372 opens with VENDOR's cell carrying Commercial's line (withGroupLine), WHY's cell gone to Experience, and HOST-03's note before HOST's cell; '5852ce03a7f01770968c025c54bf315f7f94c0158aff5e13ac76217fe341de01' until then
   379: '933fbda9f6ee966eb387d1561e3f205a1376c9e924e8baec9aaa145ccd31183a',
   404: 'ed05a954e7bfb9496b47387a88cacfe98a8a29a4fa9f05e6e767aba876c2db15',
   448: '7ebe83b198303e4f412e1b519834efd0b99e300a98174ded6e6e184b04f4ea8b',
 };
 /** The sheet's :1–:379 without the three lines this step joins (:197, :212, :372), and the answer's :1–:43 without its four (:8, :17, :19, :35). */
-const MAIN_SECTION_HEAD = '5f3be106ed08596e034a1dc6162212ec5fab4dbba1b43c3bbbb0f61427e2ac7e';
+const MAIN_SECTION_HEAD = '3aed3e90b0a407e5dd7f94ab0672bfed1fa3fa17e81c8e20d6cefa60e5f3e497'; // SHEETGROUPS-01 (2026-12-21): re-pointed — :198 and :207 import the bands and the groups' line, and :364–:370 stand in the groups' order (RECURRING · FREQUENCY · COUNTRY and REGION · CITY and LOCATION · the note · ENTITY · CATEGORY); '5f3be106ed08596e034a1dc6162212ec5fab4dbba1b43c3bbbb0f61427e2ac7e' until then
 const MAIN_ANSWER_HEAD = '066aa2bd658c185fa11e48b997f7a3d60bfbd9c9a381891dfff5a2f837f41f5b';
 /** The blank row's form and HOST-02's route, each whole — and the one line of each this step re-says, as main holds it. */
-const MAIN_FORM = 'd284eb82bb5fe4cb71fe13e1f98c15e2d9a91a3416df29b84709fed18d90db43'; // SHEETWORDS-01 (2026-12-21): re-pointed — ExpenseForm.tsx's thrown errors name their columns by headWordOf (:42, :187, :193, :200); '2e87c231885d14116306fb84b94485ae660f2b58f3626f92cb18ea888afca233' until then
+const MAIN_FORM = 'f2ea741904148c2a83c8ef0a6021f3af6bb215bd434b08c5fcc32507b5b520c4'; // SHEETGROUPS-01 (2026-12-21): re-pointed — the blank row's cells carry their group's line (:44 imports withGroupLine, :286 its map); 'd284eb82bb5fe4cb71fe13e1f98c15e2d9a91a3416df29b84709fed18d90db43' until then // SHEETWORDS-01 (2026-12-21): re-pointed — ExpenseForm.tsx's thrown errors name their columns by headWordOf (:42, :187, :193, :200); '2e87c231885d14116306fb84b94485ae660f2b58f3626f92cb18ea888afca233' until then
 const MAIN_FORM_263 = "      case 'went': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;";
 const MAIN_ROUTE = '780798127353f3c8f66c448b1ac77bb020d929a91ecf0ad2109b8db23f77ab6e';
 const MAIN_ROUTE_6 = ' * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; no page calls it yet.';
@@ -261,16 +261,16 @@ const write = (key: string, pick: HostPick, now: Date = NOW) => { const s = shee
 
 test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straight after WHY in the keys and in the heads, the heads the hosting rules’ own and never retyped; the kinds; twenty-eight, five and thirty-one; EXPENSE_FIELDS still twenty-six; the CSV’s head line; NO_COLUMN_FILTERS; fifty classes, INVITE’s two after WHY’s; the hosting rules’ code as HOST-05a leaves it (2026-12-19: an event’s guests counted, and spots left and full one rule each; as HOST-04 left it until then — 2026-12-18: the clock of an event is a function of its own; as main held it before that)', () => {
   assert.deepEqual([LEDGER_COLUMNS.length, LEDGER_HEAD_WORDS.length], [38, 38]);
-  const why = LEDGER_COLUMNS.indexOf('why');
-  assert.deepEqual(LEDGER_COLUMNS.slice(why, why + 6), ['why', 'host', 'spots', 'rsvpBy', 'invite', 'went'], 'the four straight after WHY, before WENT');
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(why, why + 6), ['Purpose', 'Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text', 'Attendance Status']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
-  assert.deepEqual(LEDGER_HEAD_WORDS.slice(why + 1, why + 5), [...HOST_HEADS], 'the four heads are HOST_HEADS’ own');
+  const viaTag = LEDGER_COLUMNS.indexOf('bookedViaTag'); // SHEETGROUPS-01 (2026-12-21): the four open Participation, straight after BOOKED VIA's tag — Commercial's last; `const why = LEDGER_COLUMNS.indexOf('why')` until then
+  assert.deepEqual(LEDGER_COLUMNS.slice(viaTag, viaTag + 6), ['bookedViaTag', 'host', 'spots', 'rsvpBy', 'invite', 'went'], 'the four straight after BOOKED VIA’s tag, before WENT'); // SHEETGROUPS-01 (2026-12-21): after BOOKED VIA's tag — WHY moved to Experience; ['why', …], 'the four straight after WHY, before WENT', until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(viaTag, viaTag + 6), ['Platform Instagram', 'Access Type', 'Capacity', 'RSVP Deadline', 'Invitation Text', 'Attendance Status']); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETGROUPS-01 (2026-12-21): after Platform Instagram — Purpose moved to Experience; slice(why, why + 6), ['Purpose', …], until then
+  assert.deepEqual(LEDGER_HEAD_WORDS.slice(viaTag + 1, viaTag + 5), [...HOST_HEADS], 'the four heads are HOST_HEADS’ own'); // SHEETGROUPS-01 (2026-12-21): counted from BOOKED VIA's tag; slice(why + 1, why + 5) until then
   assert.deepEqual([...HOST_COLUMNS], ['host', 'spots', 'rsvpBy', 'invite']);
   assert.deepEqual(HOST_COLUMNS.map(headWordOf), [...HOST_HEADS]);
   assert.deepEqual(LEDGER_COLUMNS.filter((c) => isHostColumn(c)), ['host', 'spots', 'rsvpBy', 'invite'], 'isHostColumn names the four and no other column');
   // Spread, never retyped: the sheet's rules type none of the four head words.
   const rules = code(RULES);
-  assert.equal(count(code('src/lib/operations/ledgerColumns.ts'), "'Purpose', ...HOST_HEADS, 'Attendance Status'"), 1); // SHEETWORDS-01 (2026-12-21): re-pointed — the heads are spread in ledgerColumns.ts, which ledger.ts re-exports, under the new names; "'WHY', ...HOST_HEADS, 'WENT'" in the sheet's rules until then
+  // PINS-01 (SHEETGROUPS-01, 2026-12-21): the count of "'Purpose', ...HOST_HEADS, 'Attendance Status'" in ledgerColumns.ts — a file HOST-03 never changed — removed (the heads are read from the seven groups there now)
   for (const head of HOST_HEADS) assert.equal(count(rules, `'${head}'`), 0, `${head} is typed nowhere in the sheet's rules`);
   assert.equal(count(rules, "import { HOST_HEADS, HOST_MODES, HOST_WORDS, hostInput, hostPersonalWords, spotsWords, type HostMode, type HostedEventCounted } from '@/lib/operations/hostedEvents';"), 1); // HOST-05a (2026-12-19): the sheet's rules take an event with its guests counted — `type HostedEventRow }` until then
   // The hosting rules: no code changed (three sentences re-said), and still one import — no circle with the sheet's rules.
@@ -288,8 +288,8 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
   const tag = VALUE_COLUMNS.indexOf('bookedViaTag');
   assert.deepEqual(VALUE_COLUMNS.slice(tag, tag + 5), ['bookedViaTag', 'host', 'spots', 'rsvpBy', 'went']);
   assert.deepEqual([...VALUE_COLUMNS, ...MONEY_COLUMNS, ...TEXT_COLUMNS].sort(), [...LEDGER_COLUMNS].sort(), 'each of the thirty-eight in exactly one list');
-  const typedWhy = TYPED_COLUMNS.indexOf('why');
-  assert.deepEqual(TYPED_COLUMNS.slice(typedWhy, typedWhy + 6), ['why', 'host', 'spots', 'rsvpBy', 'invite', 'went']);
+  const typedTag = TYPED_COLUMNS.indexOf('bookedViaTag'); // SHEETGROUPS-01 (Alex, 2026-12-21, ruling 3A): TYPED_COLUMNS in the groups' order — the four after BOOKED VIA's tag; `const typedWhy = TYPED_COLUMNS.indexOf('why')` until then
+  assert.deepEqual(TYPED_COLUMNS.slice(typedTag, typedTag + 6), ['bookedViaTag', 'host', 'spots', 'rsvpBy', 'invite', 'went']); // SHEETGROUPS-01 (2026-12-21): from BOOKED VIA's tag; slice(typedWhy, typedWhy + 6), ['why', …], until then
   assert.equal(count(rules, "export const HOST_COLUMNS = ['host', 'spots', 'rsvpBy', 'invite'] as const satisfies readonly TypedColumn[];"), 1);
 
   // The blank row hosts nothing: its fields stand at twenty-six, none of them the event's.
@@ -297,7 +297,7 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
   assert.deepEqual((EXPENSE_FIELDS as readonly string[]).filter((f) => /host|spots|rsvp|invite/i.test(f)), []);
 
   // The CSV's head line — the thirty-eight heads, the four where the table has them.
-  assert.equal(ledgerCsv([]), 'Day of Week,Start Date,Start Time,End Date,End Time,City,State / Province,Country,Location Context,Recurrence,Frequency,Category,Entity,Subcategory,Item / Service,Vendor,Vendor Instagram,Booking Platform,Platform Instagram,Purpose,Access Type,Capacity,RSVP Deadline,Invitation Text,Attendance Status,Rating,Account Code,Budgeted Cost,Coverage Start,Coverage End,Coverage Days,Cost per Day,Actual Cost,Variance,Transaction Match,Budget Status,Reflection,Description\r\n'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
+  assert.equal(ledgerCsv([]), 'Day of Week,Start Date,Start Time,End Date,End Time,Recurrence,Frequency,Country,State / Province,City,Location Context,Entity,Category,Subcategory,Item / Service,Vendor,Vendor Instagram,Booking Platform,Platform Instagram,Access Type,Capacity,RSVP Deadline,Invitation Text,Attendance Status,Account Code,Budgeted Cost,Coverage Start,Coverage End,Coverage Days,Cost per Day,Actual Cost,Variance,Transaction Match,Budget Status,Description,Purpose,Reflection,Rating\r\n'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then // SHEETGROUPS-01 (2026-12-21): re-pointed — the seven groups' order, the same thirty-eight names; the old order until then
   assert.deepEqual(Object.keys(LEDGER_CSV).sort(), [...LEDGER_COLUMNS].sort());
 
   // The filters: one for each of the thirty-eight, the four by kind.
@@ -307,12 +307,12 @@ test('T1 THE COLUMNS: thirty-eight — HOST · SPOTS · RSVP BY · INVITE straig
 
   // The table's class: fifty, INVITE cut as WHY is — its two straight after WHY's — under a dated note.
   const classes = LEDGER_TABLE_CLASS.split(' ');
-  assert.deepEqual([classes.length, new Set(classes).size], [50, 50]);
+  assert.deepEqual([classes.length, new Set(classes).size], [53, 53]); // SHEETGROUPS-01 (Alex, 2026-12-21, ruling 2B): fifty-three — the band's three (it never wraps, h-6; the heads at top-6); [50, 50] until then
   const cut = classes.indexOf('[&_td[data-ledger-cell=why]]:max-w-[16rem]');
   assert.deepEqual(classes.slice(cut, cut + 4), ['[&_td[data-ledger-cell=why]]:max-w-[16rem]', '[&_td[data-ledger-cell=why]]:truncate', '[&_td[data-ledger-cell=invite]]:max-w-[16rem]', '[&_td[data-ledger-cell=invite]]:truncate']);
   const at = codeLinesOf(RULES).findIndex((l) => l.startsWith('export const LEDGER_TABLE_CLASS = '));
   assert.equal(codeLinesOf(RULES)[at], `export const LEDGER_TABLE_CLASS = '${LEDGER_TABLE_CLASS}';`, 'the string typed whole, on one line');
-  assert.equal(comments(RULES).split('\n')[at - 1], '//   HOST-03 (Alex, 2026-12-18): SEVEN cells are cut now — INVITE, the seventh, after WHY’s and cut as WHY is (16rem, an ellipsis), said whole in its title. Fifty classes; forty-eight until then.'.replace('’', "'"));
+  assert.ok(comments(RULES).split('\n')[at - 1].startsWith('//   HOST-03 (Alex, 2026-12-18): SEVEN cells are cut now — INVITE, the seventh, after WHY’s and cut as WHY is (16rem, an ellipsis), said whole in its title. Fifty classes; forty-eight until then.'.replace('’', "'"))); // SHEETGROUPS-01 (2026-12-21): HOST-03's sentence still opens the line, to the byte — SHEETGROUPS-01's note on the band follows it on the same line, so no line of the file moved; assert.equal, the line whole, until then
 });
 
 // ── T2 · THE ROW ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -420,7 +420,7 @@ test('T3 THE CELLS (RUN): the four cells’ words, INVITE’s text, their sort k
   assert.equal(lines.length, 4, 'the head and three rows');
   assert.deepEqual(csvFields(lines[0]), [...LEDGER_HEAD_WORDS]);
   const at = LEDGER_COLUMNS.indexOf('host');
-  assert.equal(at, 20);
+  assert.equal(at, 19); // SHEETGROUPS-01 (2026-12-21): HOST is the twentieth column — Participation's first, WHY moved to Experience; 20 until then
   assert.deepEqual(lines.slice(1).map((l) => [csvFields(l).length, csvFields(l).slice(at, at + 4)]), [[38, ['Open', '', '', LANTERN]], [38, ['RSVP', '12', '2027-03-13 18:00', '']], [38, ['', '', '', '']]]);
   assert.ok(lines[1].includes(',Open,,,"Bring a lantern, and a ""made-up"" song",'), 'a comma and a quote in an invite are quoted, the quote doubled');
 });
@@ -589,7 +589,7 @@ test('T6 WHAT OPENS (RUN): cellOpens for the four — no plan, a charge, a Busin
   // Tab: the four are ONE box, left as one — from any of them, the typed column after INVITE.
   assert.deepEqual(HOST_COLUMNS.map((c) => nextOpeningColumn(c)), ['went', 'went', 'went', 'went']);
   assert.equal(TYPED_COLUMNS[TYPED_COLUMNS.indexOf('invite') + 1], 'went');
-  assert.equal(nextOpeningColumn('why'), 'host', 'and Tab from WHY walks into the box');
+  assert.equal(nextOpeningColumn('bookedViaTag'), 'host', 'and Tab from BOOKED VIA’s tag walks into the box'); // SHEETGROUPS-01 (Alex, 2026-12-21, ruling 3A): Tab walks the groups' order — from Commercial's last into the four; nextOpeningColumn('why'), 'and Tab from WHY walks into the box', until then
   // The day's question is asked of none of the four, and each reaches this row.
   for (const key of [KEY.tue, KEY.sun, KEY.picnic]) for (const c of HOST_COLUMNS) {
     assert.equal(dayCellAsk(rowOf(s, key), s.editing[key], c, text({ mode: 'open', spots: '', rsvpBy: '', invite: 'x' })), null, `${c} of ${key} asks nothing`);
@@ -872,7 +872,7 @@ async function standIn<T>(queue: readonly (readonly [number, unknown] | Error)[]
     g.fetch = real;
   }
 }
-const HOST_CELL = "<td className={`${cell} whitespace-nowrap ${row.host === null ? BLANK_CLASS : ''}`} data-ledger-cell=\"host\" title={titleOf(row, 'host')} onClick={(e) => clickCell(e, row, 'host')}>{boxIn(row, 'host') ?? cellWordsOf(row, 'host')}</td>";
+const HOST_CELL = "<td className={withGroupLine('host', `${cell} whitespace-nowrap ${row.host === null ? BLANK_CLASS : ''}`)} data-ledger-cell=\"host\" title={titleOf(row, 'host')} onClick={(e) => clickCell(e, row, 'host')}>{boxIn(row, 'host') ?? cellWordsOf(row, 'host')}</td>"; // SHEETGROUPS-01 (2026-12-21): HOST, Participation's first column — its class with the group's line (ledger.ts withGroupLine); bare until then
 const SPOTS_CELL = "<td className={`${cell} whitespace-nowrap ${row.host === null || row.host.spots === null ? BLANK_CLASS : ''}`} data-ledger-cell=\"spots\" title={titleOf(row, 'spots')} onClick={(e) => clickCell(e, row, 'spots')}>{boxIn(row, 'spots') ?? cellWordsOf(row, 'spots')}</td>";
 const RSVP_BY_CELL = "<td className={`${cell} whitespace-nowrap tabular-nums ${row.host === null || row.host.rsvpBy === null ? BLANK_CLASS : ''}`} data-ledger-cell=\"rsvp-by\" title={titleOf(row, 'rsvpBy')} onClick={(e) => clickCell(e, row, 'rsvpBy')}>{boxIn(row, 'rsvpBy') ?? cellWordsOf(row, 'rsvpBy')}</td>";
 const INVITE_CELL = "<td className={`${cell} ${row.host === null || row.host.invite === null ? BLANK_CLASS : 'text-text-muted'}`} data-ledger-cell=\"invite\" title={titleOf(row, 'invite', row.host === null || row.host.invite === null ? undefined : row.host.invite)} onClick={(e) => clickCell(e, row, 'invite')}>{boxIn(row, 'invite') ?? cellWordsOf(row, 'invite')}</td>";
@@ -883,7 +883,7 @@ test('T9 THE SHEET, by content: the four cells on :372 after WHY’s, whole and 
   const sheetCode = codeLinesOf(SECTION);
   // :372 — main's five cells as they stood, then the four, whole, and nothing after them.
   const row = sheetCode[371];
-  assert.deepEqual([...row.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]), ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'why', 'host', 'spots', 'rsvp-by', 'invite']);
+  assert.deepEqual([...row.matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]), ['vendor', 'instagram-tag', 'booked-via', 'booked-via-tag', 'host', 'spots', 'rsvp-by', 'invite']); // SHEETGROUPS-01 (2026-12-21): WHY's cell left :372 for Experience (:398) — Commercial's four, then Participation's four; 'why' between them until then
   const at = lines[371].indexOf(HOST_CELL);
   assert.equal(sha256(lines[371].slice(0, at)), MAIN_SECTION_LINE[372], ':372 opens with main’s :372, to the byte');
   assert.equal(row.slice(row.indexOf(HOST_CELL)).replace(/\{\s+\}/, ''), `${HOST_CELL}${SPOTS_CELL}${RSVP_BY_CELL}${INVITE_CELL}`, 'the four cells, whole — each prints cellWordsOf, is faint with no event (Capacity, RSVP Deadline and Invitation Text also where the event says none), opens by clickCell and draws boxIn; one note between them, and nothing after'); // SHEETWORDS-01 (2026-12-21): re-pointed — the columns' new names; the old capitals until then
@@ -900,8 +900,8 @@ test('T9 THE SHEET, by content: the four cells on :372 after WHY’s, whole and 
   assert.ok(sheetCode[403].includes('<td colSpan={LEDGER_COLUMNS.length} className={cell}>') && sheetCode[447].includes("<th scope=\"row\" colSpan={LEDGER_COLUMNS.indexOf('account')} className={`${cell} text-left`}>{TOTAL_WORDS}</th>"));
   const totalAt = sheetCode.findIndex((l) => l.includes('data-ledger-total>'));
   const total = sheetCode.slice(totalAt, sheetCode.findIndex((l, i) => i > totalAt && l.trim() === '</tr>') + 1).join('\n');
-  assert.deepEqual([count(total, '<th '), count(total, '<td ')], [1, 12], 'the TOTAL row: one label, then COA and the eleven after it');
-  assert.deepEqual([LEDGER_COLUMNS.indexOf('account'), LEDGER_COLUMNS.indexOf('account') + 12, LEDGER_COLUMNS.length], [26, 38, 38], 'the label spans the twenty-six columns before COA — the four among them — and the row adds up to thirty-eight');
+  assert.deepEqual([count(total, '<th '), count(total, '<td ')], [1, 14], 'the TOTAL row: one label, then COA, the nine after it and Experience’s four'); // SHEETGROUPS-01 (2026-12-21): Experience's four blank cells close the row; [1, 12], 'then COA and the eleven after it', until then
+  assert.deepEqual([LEDGER_COLUMNS.indexOf('account'), LEDGER_COLUMNS.indexOf('account') + 14, LEDGER_COLUMNS.length], [24, 38, 38], 'the label spans the twenty-four columns before COA — the four among them — and the row adds up to thirty-eight'); // SHEETGROUPS-01 (2026-12-21): twenty-four — Experience moved after the Financials; + 12 and [26, 38, 38], 'the twenty-six columns', until then
 
   // boxIn: one of the four draws the ONE box of the four, `part` the column clicked — as COVERS' two draw 'covers'.
   const section = code(SECTION);

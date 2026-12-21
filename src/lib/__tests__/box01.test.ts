@@ -38,7 +38,7 @@ test('T1 the tfoot holds one row — TOTAL (data-ledger-total) — and no compon
   const tfoot = tfootOf(code(SECTION));
   assert.equal(count(tfoot, '<tr'), 1, 'one row');
   assert.equal(count(tfoot, 'data-ledger-total>'), 1, 'TOTAL’s');
-  assert.match(tfoot, /data-ledger-total-notes \/>\n\s*<td className=\{cell\} data-ledger-total-what \/>[^\n]*\n\s*<\/tr>\n\s*<\/tfoot>/, 'TOTAL’s row closes the tfoot'); // RECWHAT-01 (2026-12-05): the TOTAL row's last cell stands under WHAT, after NOTES' — NOTES' closed the row until then
+  assert.match(tfoot, /data-ledger-total-what \/>[^\n]*\n\s*<td className=\{cell\} data-ledger-total-why \/><td className=\{cell\} data-ledger-total-notes \/><td className=\{cell\} data-ledger-total-stars \/>[^\n]*\n\s*<\/tr>\n\s*<\/tfoot>/, 'TOTAL’s row closes the tfoot'); // SHEETGROUPS-01 (2026-12-21): Experience closes the row — a blank cell under WHAT, WHY, NOTES and STARS, STARS' the last; `data-ledger-total-notes \/>\n\s*<td className=\{cell\} data-ledger-total-what \/>` until then // RECWHAT-01 (2026-12-05): the TOTAL row's last cell stands under WHAT, after NOTES' — NOTES' closed the row until then
   const drawing = filesUnder('src/components').filter((f) => code(f).includes('data-ledger-bookings-line'));
   assert.deepEqual(drawing, [], 'no component draws the line');
   assert.equal(linesOf(SECTION).length, 671, 'the section’s length'); // RECWHAT-01 (2026-12-05): 664 — WHAT's cell and its note after NOTES', and the TOTAL row's blank cell under it; 661 until then // HOST-03 (2026-12-18): 671 — seven lines below :379: the clear's question asked first in commit, clearCell's branch, boxIn's note; 664 until then
