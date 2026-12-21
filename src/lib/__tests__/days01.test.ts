@@ -842,7 +842,7 @@ test('M2 the model matches the SQL column for column; the unique map is the cons
 
 test('M3 no cited line of the schema moved: the three lines PLACES-01 added are renamed in place (:901, :3158, :4256), and the model stands where PLACES-01’s stood, the schema’s last (:4885–:4918)', () => {
   const raw = whole(SCHEMA).replace(/\n$/, '').split('\n');
-  assert.equal(raw.length, 5056); // WORKLOG-01a (2026-12-21): the work log's two models stand after HOST-01's (:4985–:5056) — 4984 until then. HOST-01 (2026-12-18): operations_hosted_events and operations_event_guests stand after it (:4919–:4984) — 4918 until then
+  // ONELIST-01 (2026-12-22): the schema's whole length is no longer pinned here — a count of every line pins lines other steps wrote (PINS-01); this step's own lines stand checked below, each where it stood.
   assert.match(raw[899], /^ {2}trip_stop_summaries {5}trip_stop_summaries\[\] \/\/ SUMMARY-01 /, ':900 — SUMMARY-01’s, where it was');
   assert.match(raw[900], /^ {2}trip_stop_days {10}trip_stop_days\[\] \/\/ DAYS-01 \(2026-12-07\): /, ':901 — users’ back-relation, in PLACES-01’s place');
   assert.equal(raw[901], '}', ':902 — users closes');

@@ -5054,3 +5054,34 @@ model work_log_events {
   @@index([user_id, at])
   @@index([task_id, at])
 }
+
+/// ONELIST-01 (Alex, 2026-12-22): an ITEM / SERVICE — a two-digit code and a name under ONE sub-account, the chart's fourth level:
+/// entity, category (the account), subcategory (the sub-account), item — the shape L-AAAA-SS-II. The code is never typed: it is the next by
+/// the one code rule (src/lib/coa/subAccounts.ts nextSubCode). None is deleted: is_archived retires one, and a retired one keeps
+/// its code and its name. Its two CHECKs (the code two digits; the name not blank) and its two foreign keys — to users (ON
+/// DELETE CASCADE) and to chart_of_sub_accounts (ON DELETE RESTRICT: a subcategory cannot be deleted from under its items) —
+/// live in the migration (20261222050000_onelist_01_chart_items). NO relation is declared — it would add a line to the blocks
+/// of users and chart_of_sub_accounts, and no line of this file may move — so userId and sub_account_id are scalars here and the
+/// database holds their foreign keys. The rule is src/lib/coa/chartItems.ts; its one writer src/app/api/chart-of-accounts/items/route.ts.
+/// It stands after the schema's last model.
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chart_of_items {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The owner. A scalar here; its foreign key to users is the migration's.
+  userId         String
+  /// The subcategory it sits under. A scalar here; its foreign key to chart_of_sub_accounts (ON DELETE RESTRICT) is the migration's.
+  sub_account_id String   @db.Uuid
+  /// Two digits (CHECK); once under its subcategory.
+  code           String   @db.VarChar(2)
+  /// Never blank (CHECK); once under its subcategory.
+  name           String   @db.VarChar(100)
+  is_archived    Boolean  @default(false)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  /// Written by @updatedAt (no DB default).
+  updated_at     DateTime @updatedAt @db.Timestamptz(6)
+  created_by     String?
+
+  @@unique([sub_account_id, code])
+  @@unique([sub_account_id, name])
+  @@index([userId])
+}

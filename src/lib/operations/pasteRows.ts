@@ -1476,7 +1476,7 @@ export function countsWords(placements: readonly PastePlacement[]): string {
 
 // ── THE CHART'S ADDITIONS ───────────────────────────────────────────────────
 
-/** COALEVELS-01 (2026-11-27): a sub-account a save adds — under its account (by id), that account as it renders, the code it takes (null: no ten is left), and its name: the row's Type as typed, cleaned. */
+/** COALEVELS-01 (2026-11-27): a sub-account a save adds — under its account (by id), that account as it renders, the code it takes (null: no code is left — ONELIST-01, 2026-12-22: no ten, then none from 01 to 99), and its name: the row's Type as typed, cleaned. */
 export interface PasteChartAdd {
   readonly accountId: string;
   readonly rendered: string;
@@ -1488,7 +1488,7 @@ export interface PasteChartAdd {
  * COALEVELS-01 (Alex, 2026-11-27) — THE SUB-ACCOUNTS A SAVE ADDS. A stop's name IS its sub-account's (ledger.ts ledgerOf), so
  * for every placed NEW ONE-OFF, in the paste's order: its account — the pick's — and its Type. Where that account holds no
  * sub-account of that name (coa/subAccounts.ts subAccountNameKey) and none is listed yet for it, the Type is listed, with the
- * next ten over the account's codes AND the ones listed before it for the same account (nextSubCode). No ten left: listed with
+ * next code over the account's codes AND those listed before it for the account (nextSubCode; ONELIST-01, 2026-12-22: past 90, the lowest free from 01 to 99). None left: listed with
  * no code — said, and not written. A row placed on a stop that stands adds none: its stop's name is the plan's.
  */
 export function chartAddsOf(placements: readonly PastePlacement[], context: Pick<PasteContext, 'subAccounts'>): PasteChartAdd[] {
@@ -1508,7 +1508,7 @@ export function chartAddsOf(placements: readonly PastePlacement[], context: Pick
 }
 /** The line over the additions, and an addition as its line says it: the account, then the code and the name — or, with no ten left, the name and why it is not written. */
 export const PASTE_ADDS_WORDS = 'adds to the chart:';
-export const chartAddWords = (add: PasteChartAdd): string => (add.code === null ? `${add.rendered} › ${add.name} — ${SUB_CODES_USED_UP_WORDS}` : `${add.rendered} › ${add.code} ${add.name}`);
+export const chartAddWords = (add: PasteChartAdd): string => (add.code === null ? `${add.rendered} › ${add.name} — ${SUB_CODES_USED_UP_WORDS(add.rendered)}` : `${add.rendered} › ${add.code} ${add.name}`); // ONELIST-01 (2026-12-22): the used-up words name the account they are said of (subAccounts.ts) — the one code rule hands out the lowest free code past 90, so they are said only once every code from 01 to 99 is taken; on this line, so no line below moves
 
 // ── THE LEAF'S OWN WORDS ────────────────────────────────────────────────────
 

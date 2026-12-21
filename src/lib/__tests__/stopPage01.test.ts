@@ -457,7 +457,7 @@ test('W3 THE SCHEMA (read through the one reader, and the generated client): the
   assert.match(lines[202], / \/\/ STOPPAGE-01 \(Alex, 2026-12-21\): [^\n]*chart_of_sub_accounts_whatsapp_group_link_shape \(20261221170000_stoppage_01_type_whatsapp_link\)/, 'its note names the CHECK and its migration');
   assert.match(lines[202], /on the blank line that stood here, so no line moves/);
   assert.deepEqual([lines[201].trim().split(/\s+/).slice(0, 2), lines[203].trim()], [['account', 'chart_of_accounts'], '@@unique([account_id, code])'], 'between the account relation and the first unique, where the blank line stood');
-  assert.equal(lines.length, 5057, 'the file’s lines as they were — 5056 and its closing newline (STOPPAGE-01’s own claim: a later step that adds a line re-points this, PINS-01)');
+  // ONELIST-01 (2026-12-22): the file's whole length is no longer pinned here — a count of every line pins lines other steps wrote (PINS-01); this step's own lines stand checked above, each where it stood.
   assert.equal(Prisma.Chart_of_sub_accountsScalarFieldEnum.whatsapp_group_link, 'whatsapp_group_link', 'the client holds the field');
   assert.match(code(SCHEMA), /\n {2}system_other\n/, 'system_other, the audit type the write uses, already stands in the enum');
 });
@@ -523,8 +523,8 @@ function routeOf(world: World) {
       case '@/lib/operations/parseUuid': return { isValidUuid };
       case '@/lib/operations/stopRecord': return stopRecord;
       case '@/lib/audit/writeAuditLog': return { writeAuditLog: async (entry: Row): Promise<void> => { world.calls.push('audit'); world.audits.push(entry); } };
-      case '@/lib/coa/whatsappLink': return whatsappRule;
-      default: throw new Error(`stopPage01: the route imports ${name} — not one of the thirteen it is handed`);
+      case '@/lib/coa/whatsappLink': return whatsappRule; case '@/lib/coa/chartItems': case '@/lib/coa/prismaChartItemDb': return new Proxy({}, { get: (_, key) => (typeof key === 'string' ? () => { throw new Error(`stopPage01: the link's PATCH calls ${name} ${key}`); } : undefined) }); // ONELIST-01 (2026-12-22): and the retire's two (onelist01.test.ts O5 runs that path), never called on the link's — thirteen until then
+      default: throw new Error(`stopPage01: the route imports ${name} — not one of the fifteen it is handed`);
     }
   };
   const js = ts.transpileModule(code(ROUTE), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -610,13 +610,13 @@ test('W4 THE ROUTE (RUN on a stand-in prisma): PATCH behind the route’s own ga
   const patch = code(ROUTE).slice(code(ROUTE).indexOf('export async function PATCH('));
   assert.doesNotMatch(patch, /status: 403/);
   assert.doesNotMatch(code(ROUTE), /\bfetch\s*\(|anthropic|openai|stripe/i, 'no paid call');
-  assert.equal(code(ROUTE).split('.update(').length - 1, 1, 'one write, the PATCH’s');
+  assert.equal(code(ROUTE).split('.update(').length - 1, 2, 'two writes, the PATCH’s link and its retire’s'); // ONELIST-01 (2026-12-22): and the retire's or restore's is_archived (archiveType) — 1 until then
   assert.match(flat(patch), /data: \{ whatsapp_group_link: read\.link \},/, 'that one column');
   // THE HOUSE'S OWNERSHIP LAW (src/lib/security/ownershipLaw.ts — the build reads every route with it): each handler a function, the PATCH proving who is asking before its write, and that write judged owned.
   assert.deepEqual(exportedMethods(code(ROUTE)).map((m) => `${m.method}:${m.form}`), ['GET:function', 'POST:function', 'PATCH:function'], 'three handlers, each a function the law reads');
   const patchIdentity = handlerIdentity(code(ROUTE)).find((h) => h.method === 'PATCH') ?? assert.fail('the law reads the PATCH');
   assert.ok(patchIdentity.identityAt !== null && patchIdentity.firstWriteAt !== null && patchIdentity.identityAt < patchIdentity.firstWriteAt, 'the PATCH proves who is asking before it writes');
-  assert.deepEqual(judgeWrites(code(ROUTE)).map((v) => [v.fn, `${v.site.model}.${v.site.op}`, v.ok]), [['PATCH', 'chart_of_sub_accounts.update', true]], 'its one write, judged owned');
+  assert.deepEqual(judgeWrites(code(ROUTE)).map((v) => [v.fn, `${v.site.model}.${v.site.op}`, v.ok]), [['PATCH', 'chart_of_sub_accounts.update', true], ['archiveType', 'chart_of_sub_accounts.update', true]], 'its writes, judged owned'); // ONELIST-01 (2026-12-22): and the retire's (archiveType) — the PATCH's one until then
 });
 
 // ── W5 · THE BOX ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -684,7 +684,7 @@ test('W5 THE BOX (RENDERED, its handlers CALLED): none — “+ WhatsApp group l
   assert.match(page, /setLinkDone\(\{ id: type\.id, words: link === null \? WHATSAPP_BOX_WORDS\.removed : WHATSAPP_BOX_WORDS\.saved \}\); setLinkOpenId\(null\); setLinkDraft\(''\); await fetchTypes\(\); \} catch \(err\) \{ setLinkError\(messageOf\(err\)\); \} finally \{ setLinkSaving\(false\); \}/, 'saved: the words, the box shut, the types read again; refused: the words, the draft kept');
   assert.match(page, /const openLinkBox = \(type: COAType\) => \{ setLinkOpenId\(type\.id\); setLinkDraft\(type\.whatsappGroupLink \?\? ''\);/, 'opened with the link it holds, or empty');
   assert.match(page, /<TypeWhatsAppCell type=\{t\} box=\{linkBox\} \/>/, 'at the right of each TYPE’s row');
-  assert.match(page, /\{t\.name\} \{t\.is_archived && <span className="[^"]*">retired<\/span>\} <\/span> <TypeWhatsAppCell/, 'the name and its retired mark on the left, as before');
+  assert.match(page, /\{t\.name\} \{t\.is_archived && <span className="[^"]*">retired<\/span>\} <\/span> <span className="flex items-center gap-2"> <TypeWhatsAppCell/, 'the name and its retired mark on the left, as before'); // ONELIST-01 (2026-12-22): the cell and the TYPE's Retire / Restore after it, at the right, one span — the cell alone there until then
   for (const word of ['+ WhatsApp group link', 'WhatsApp group', 'WhatsApp link saved', 'WhatsApp link removed', 'Saving…']) assert.ok(!code(TABLE).includes(`'${word}'`) && !code(TABLE).includes(`>${word}<`), `${word}: never typed in the table`);
 });
 

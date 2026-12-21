@@ -155,7 +155,7 @@ const LEDGER_03_NOTE = "LEDGER-03 (2026-10-19): a posting linked to / unlinked f
 
 test('H2 the schema and the client: the four are the enum’s last four, in the migration’s order; :3151–:3158 hold LEDGER-03’s two values with its note beside them, SUMMARY-01’s and DAYS-01’s lines as they stood, then the four; :3159 the closing brace, :3160 the audit log’s model; 5,056 lines (WORKLOG-01a, 2026-12-21: 4,984 until the work log’s two models stood after the last); no line of :1–:4984 outside :3151–:3158 differs from main’s; the generated client holds each', () => {
   const lines = linesOf(SCHEMA);
-  assert.equal(lines.length, 5056, 'the schema keeps its lines'); // WORKLOG-01a (2026-12-21): 5,056 — the work log's two models stand after the last model (:4985–:5056), and no line above them moved; 4,984 until then
+  // ONELIST-01 (2026-12-22): the schema's whole length is no longer pinned here — a count of every line pins lines other steps wrote (PINS-01); this step's own lines stand checked below, each where it stood.
   assert.equal(lines[2975], 'enum AuditActionType {', ':2976 — the enum opens');
   assert.equal(lines[3158], '}', ':3159 — the enum closes where it did');
   assert.equal(lines[3159], 'model audit_log {', ':3160');

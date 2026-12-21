@@ -14,9 +14,12 @@ import { ValidationError } from '@/lib/errors/ValidationError';
  *
  *   add — the name is required, holds no control character and is at most SUB_NAME_MAX characters; it stands ONCE under its
  *         account by its key (subAccountNameKey), a retired one keeping its name; the code is two digits, free under the
- *         account — or, when none is sent, the lowest ten above every code the account holds (nextSubCode). Nothing is
- *         added under a retired account.
- *   None is deleted, renamed or re-coded here: is_archived retires one, and this change writes no retirement.
+ *         account — or, when none is sent, the next by the one code rule (nextSubCode: the lowest ten above every code the
+ *         account holds; ONELIST-01, 2026-12-22: past 90, the lowest code not taken from 01 to 99). Nothing is added under a
+ *         retired account. The chart page never sends a code.
+ *   None is deleted, renamed or re-coded here: is_archived retires one. ONELIST-01 (Alex, 2026-12-22): a retire and a restore
+ *         are written by the sub-accounts route's PATCH, by the one rule of both lower levels (chartItems.ts setLevelArchived) —
+ *         this file writes none; until then no retirement was written at all.
  */
 
 export interface SubAccountRow {
@@ -59,6 +62,12 @@ export const SUB_CODE_RE = /^[0-9]{2}$/;
 export const SUB_CODE_STEP = 10;
 /** … up to this one. */
 export const SUB_CODE_LAST = 90;
+/** ONELIST-01 (Alex, 2026-12-22): past the last ten, the lowest code not taken from this one … */
+export const SUB_CODE_LOWEST = 1;
+/** … to this one — so a level holds more than nine. */
+export const SUB_CODE_HIGHEST = 99;
+/** A code number as the chart keeps it: two digits. */
+const twoDigits = (n: number): string => String(n).padStart(2, '0');
 
 /** C0, DEL and C1. */
 const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/;
@@ -70,7 +79,8 @@ export const SUB_NAME_REQUIRED_WORDS = 'name is required';
 export const SUB_NAME_CONTROL_WORDS = 'name holds a control character — type it again without it';
 export const SUB_NAME_LONG_WORDS = `name is longer than ${SUB_NAME_MAX} characters`;
 export const SUB_CODE_SHAPE_WORDS = 'code is two digits — 10, 20, 35';
-export const SUB_CODES_USED_UP_WORDS = `the tens are used up under this account (10 to ${SUB_CODE_LAST}) — type a free two-digit code`;
+/** ONELIST-01 (Alex, 2026-12-22): every code taken — said of what is added under, by its code and its name: an account (a subcategory's), a subcategory (an item's). The tens alone, and "type a free two-digit code", until then. */
+export const SUB_CODES_USED_UP_WORDS = (under: string): string => `every code from ${twoDigits(SUB_CODE_LOWEST)} to ${twoDigits(SUB_CODE_HIGHEST)} is taken under ${under}`;
 
 /** A typed name → the name as the chart keeps it: trimmed, inner whitespace one space. The trimmed text is tested for a control character BEFORE its whitespace is collapsed — a tab or a line break inside a name is one. */
 export function parseSubName(input: unknown): string {
@@ -91,7 +101,10 @@ export function parseSubCode(input: unknown): string {
 
 /**
  * The code a sub-account takes when none is sent: the lowest ten above EVERY code taken — '10' with none, '30' after 10 and 25.
- * Past SUB_CODE_LAST there is none: null, and the caller says SUB_CODES_USED_UP_WORDS. A taken code that is not two digits is
+ * ONELIST-01 (Alex, 2026-12-22): ONE CODE RULE FOR BOTH LOWER LEVELS — a subcategory's under its account, an item's under its
+ * subcategory (chartItems.ts addItem). Past SUB_CODE_LAST, the lowest two-digit code not taken, '01' to '99' (SUB_CODE_LOWEST to
+ * SUB_CODE_HIGHEST), so a level holds more than nine; none left: null, and the caller says SUB_CODES_USED_UP_WORDS of what it adds
+ * under. The chart page never sends a code. Past SUB_CODE_LAST it was null until then. A taken code that is not two digits is
  * thrown by name — a stored one cannot be (the table's CHECK).
  */
 export function nextSubCode(taken: readonly string[]): string | null {
@@ -101,14 +114,18 @@ export function nextSubCode(taken: readonly string[]): string | null {
     top = Math.max(top, Number(code));
   }
   const next = (Math.floor(top / SUB_CODE_STEP) + 1) * SUB_CODE_STEP;
-  return next > SUB_CODE_LAST ? null : String(next);
+  if (next <= SUB_CODE_LAST) return String(next);
+  for (let n = SUB_CODE_LOWEST; n <= SUB_CODE_HIGHEST; n += 1) {
+    if (!taken.includes(twoDigits(n))) return twoDigits(n);
+  }
+  return null;
 }
 
 /** A sub-account in words: its account's rendered code, its own code, its name. */
 export const subAccountWords = (parent: Pick<SubAccountParent, 'rendered'>, code: string, name: string): string => `${parent.rendered}-${code} ${name}`;
 
-/** ADD-01 (Alex, 2026-11-30): the Chart of accounts page's "+ add a type" under an active account — a NAME, the code given (nextSubCode) — and its answer, said on that account. */
-export const ADD_TYPE_WORDS = '+ add a type';
+/** ADD-01 (Alex, 2026-11-30): the Chart of accounts page's "+ add a type" under an active account — a NAME, the code given (nextSubCode) — and its answer, said on that account. ONELIST-01 (Alex, 2026-12-22): it says "+ add a subcategory" — the chart's third level by its name; "+ add a type" until then. */
+export const ADD_TYPE_WORDS = '+ add a subcategory';
 export const typeAddedWords = (name: string, rendered: string, accountName: string, code: string): string => `${name} added under ${rendered} ${accountName} as ${code}`;
 
 export interface AddSubAccountInput {
@@ -142,7 +159,7 @@ export async function addSubAccount(db: SubAccountDb, input: AddSubAccountInput)
     }
   } else {
     const next = nextSubCode(held.map((s) => s.code));
-    if (next === null) throw new ValidationError(SUB_CODES_USED_UP_WORDS, { status: 409, field: 'code' });
+    if (next === null) throw new ValidationError(SUB_CODES_USED_UP_WORDS(`${parent.rendered} ${parent.name}`), { status: 409, field: 'code' });
     code = next;
   }
   return db.insert({ userId: input.userId, account_id: parent.id, code, name, created_by: input.createdBy });
