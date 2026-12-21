@@ -34,12 +34,10 @@ import { postOf } from '../tripPosts';
 import { EXPERIENCES } from '../experiences';
 import { stopNumber } from '../tripPostWords';
 import * as PageWords from '../tripPostPageWords';
-import { liveStopsAround } from '../liveStopWords';
 import { headerSize, photoBytes, photoShapeViolations } from '../photoSize';
 import TripPostView from '@/components/trip/TripPostView';
-import LiveStopView from '@/components/trip/LiveStopView';
 import * as PostPage from '@/app/my-trip/[id]/page';
-import { BEFORE, FROM, SALT_FLATS, TO, TRIP, TYPED, liveOf, onlyStop, readAtOf, typedStop, type Plan } from './liveStopFixture';
+import { BEFORE, FROM, SALT_FLATS, TO, TRIP, TYPED, liveOf, onlyStop, typedStop, type Plan } from './liveStopFixture'; // STOPPAGE-02 (2026-12-21): readAtOf, liveStopsAround (../liveStopWords), LiveStopView and LIVE_VIEW, read only by T4's live corner, gone with it (PINS-01)
 
 Object.assign(globalThis, { React });
 
@@ -50,7 +48,6 @@ const READER = 'src/lib/liveStops.ts';
 const PAGE = 'src/app/my-trip/[id]/page.tsx';
 const PAGE_WORDS = 'src/lib/tripPostPageWords.ts';
 const VIEW = 'src/components/trip/TripPostView.tsx';
-const LIVE_VIEW = 'src/components/trip/LiveStopView.tsx';
 const PERERENAN = 'pererenan-2026-12';
 
 const whole = (file: string): string => rejoin(code(file), comments(file));
@@ -162,12 +159,9 @@ test('T4 the corner: a typed page says its number alone — "Stop 1" on Canggu, 
   assert.equal(count(code(VIEW), '<p className="ts-post__count">{stopWords(stop)}</p>'), 1, 'the corner: stopWords(stop), as a live page reads stopWords(stop.number)');
   assert.doesNotMatch(code(VIEW), /\bstops\b|stopCountWords/, 'the view takes no count');
   assert.equal(count(code(VIEW), "import { listWords, stayWords, stopWords } from '@/lib/wasHereWords';"), 1, 'stopWords rides the view\'s wasHereWords import');
-  // the live page's corner, as it was
+  // STOPPAGE-02 (2026-12-21): the live page's corner — its page drawn, its one corner its number alone, and its line counted once in LiveStopView.tsx — removed (PINS-01: BLOG-LIVE-01's line, never TIMESTOP-01's; STOPPAGE-02 takes it off the page); the stop's number, below, stays
   const live = onlyStop(await liveOf(TRIP));
-  const html = renderToStaticMarkup(React.createElement(LiveStopView, { stop: live, readAt: readAtOf(BEFORE), around: liveStopsAround(TYPED, [live], 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): the view takes no `journal` — DAYS-03 (2026-12-07): the view's required `journal` — none published here (days03.test.ts draws the published ones) // SUMMARY-02 (2026-12-06): the view's required `summary` — none published here (summary02.test.ts draws the published ones)
-  assert.equal(cornerOf(html), stopWords(live.number), 'its number alone, as it was');
   assert.equal(live.number, 1); // PASTLIVE-01 (2026-12-08): 1 — its place among the stops, no typed stop having a stay here; TYPED.length + 1, after the typed log, until then
-  assert.equal(count(code(LIVE_VIEW), '<p className="ts-post__count">{stopWords(stop.number)}</p>'), 1, 'its line, as it was');
 });
 
 // ── T5 · THE PAGE'S ENTRY ────────────────────────────────────────────────────

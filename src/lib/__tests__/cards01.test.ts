@@ -312,7 +312,7 @@ test('C2 THE FOOT (the view RENDERED, and the button’s view for every act): th
   // THE LOOK: the card a column; its foot pinned to its bottom, a column of its own; its row a grid whose cells share its width.
   for (const declaration of ['display: flex', 'flex-direction: column']) assert.ok(ruleOf('.ts-live .ts-live-events__card').includes(declaration), `the card: ${declaration}`);
   assert.deepEqual(ruleOf('.ts-live .ts-live-events__foot'), ['display: flex', 'flex-direction: column', 'gap: 8px', 'margin-top: auto', 'padding-top: 14px']);
-  assert.deepEqual(ruleOf('.ts-live .ts-live-events__buttons'), ['display: grid', 'grid-auto-flow: column', 'grid-auto-columns: 1fr', 'gap: 8px']);
+  assert.deepEqual(ruleOf('.ts-live .ts-live-events__buttons'), ['display: grid', 'grid-auto-flow: column', 'grid-auto-columns: minmax(min-content, 1fr)', 'gap: 8px']); // STOPPAGE-02 (2026-12-22): re-pointed in place — each cell at least as wide as what it holds, equal when there is room, so the WhatsApp word is not cut on a narrow phone; 'grid-auto-columns: 1fr' until then
   assert.deepEqual(ruleOf('.ts-live .ts-live-events__buttons > *'), ['display: flex', 'align-items: center', 'justify-content: center', 'gap: 7px']);
   assert.deepEqual(ruleOf('.ts-live .ts-live-events__gone'), ['min-height: 36px', 'margin: 0', 'font-family: var(--font-mono)', 'font-size: 12px', 'color: var(--ts-fs-ink-muted)']);
   assert.deepEqual(cardRules().slice(-CARDS_SELECTORS.length - 3, -3).map(([selector]) => selector), CARDS_SELECTORS, 'the rules this step wrote, at the end of the card’s line but for the WhatsApp button’s three'); // STOPPAGE-01 (2026-12-21): the WhatsApp button's three rules after them (.ts-live-events__whatsapp and its mark and words) — the line's last eleven, `slice(-CARDS_SELECTORS.length)`, 'the rules this step wrote, at the end of the card’s line', until then
@@ -397,13 +397,13 @@ const barsMarkupOf = (html: string): string => (html.match(/<ol class="ts-live-w
 /** The bytes main's own code (236e3d44) draws for this file's made-up rows — the panel above, and the day bars of the made-up stop read at READ_AT —
  *  their sha256, from this file's own C5 run in a tree of main's files (CARDS-01, 2026-12-21). */
 const PANEL_ON_MAIN = 'c5a13499dd643b9a4616ecc0de534d3c00ef327a33d2cc2c2578aa75e6976421';
-const BARS_ON_MAIN = 'cbd037113909cee0a79bc8234f7983c07d08b9a1f7aebed9d70c23a27d52ddb2';
+// STOPPAGE-02 (2026-12-21): BARS_ON_MAIN, the day bars' sha256 as main drew them ('cbd03711…'), removed with C5's check that read it — STOPPAGE-02 put a day's stay on top, lines CARDS-01 never changed (src/lib/liveDayBars.ts, PINS-01).
 
-test('C5 NOTHING ELSE MOVES (the panel and the page RENDERED): the owner’s panel of summaries and the day bars, byte for byte as main draws them; no rule of the card’s line names a class either wears — but the card’s own name, under its title; the kept read’s key live-stops-15 (STOPPAGE-01, 2026-12-21: no longer — a line CARDS-01 never changed, PINS-01)', async () => {
+test('C5 NOTHING ELSE MOVES (the panel and the page RENDERED): the owner’s panel of summaries and the day bars, byte for byte as main draws them (STOPPAGE-02, 2026-12-21: the day bars no longer — a day’s stay on top now, lines CARDS-01 never changed, PINS-01); no rule of the card’s line names a class either wears — but the card’s own name, under its title; the kept read’s key live-stops-15 (STOPPAGE-01, 2026-12-21: no longer — a line CARDS-01 never changed, PINS-01)', async () => {
   const panel = panelMarkup();
   const html = markupOf(await readAt(READ_AT));
   const bars = barsMarkupOf(html);
-  assert.deepEqual([sha256(panel), sha256(bars)], [PANEL_ON_MAIN, BARS_ON_MAIN], 'the owner’s panel of summaries and the day bars, byte for byte main’s');
+  assert.deepEqual([sha256(panel)], [PANEL_ON_MAIN], 'the owner’s panel of summaries, byte for byte main’s'); // STOPPAGE-02 (2026-12-21): the day bars' sha256 second (sha256(bars), BARS_ON_MAIN) removed — STOPPAGE-02 put a day's stay on top, lines CARDS-01 never changed (PINS-01)
   assert.ok(['Oyster Boat', 'Kelp Swim', 'Salt Supper'].every((kind) => bars.includes(kind)), 'the day bars are this stop’s');
   assert.ok(['ts-live-summary__buttons', 'ts-live-summary__button ts-live-summary__button--primary', 'disabled=""'].every((part) => panel.includes(part)), 'the panel draws its buttons, primary and not, enabled and not');
   // THE LOOK: no rule on the card's line names a class the owner's panel wears; none names one the day bars wear, but a card's own name, under its title.

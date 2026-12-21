@@ -260,7 +260,7 @@ test('ONE-DAY a meal and an activity booked for their own day alone are day rows
 
 // ── THE WORDS ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('WORDS the day’s minutes, a key line, the bar’s words (MYTIME-01, 2026-12-08: each TYPE its percent); the ledger’s words — each account’s lines in the ledger’s order, each amount its money words or the mark, none from the cents ($0.00 is words), the whole stop’s line last; spent of; the share by account — the sum alone, the spent line only when spent', async () => {
+test('WORDS the day’s minutes, a key line, the bar’s words (MYTIME-01, 2026-12-08: each TYPE its percent); the ledger’s words — each account’s lines in the ledger’s order, each amount its money words or the mark, none from the cents ($0.00 is words), the whole stop’s line last; spent of; the share by account — the sum alone, the spent line only when spent (STOPPAGE-02, 2026-12-21: its total and its rate — the sum and the spent line went)', async () => {
   const hours = onlyStop(await HOURS).hours;
   assert.equal(hours.flatMap((account) => account.types).reduce((sum, type) => sum + type.minutes, 0), 202, 'MYTIME-01 (2026-12-08): liveDayMinutes went with the hours title; the day’s 202 minutes are what each percent is of');
   assert.deepEqual([liveHoursKeyWords({ kind: 'Kayak', minutes: 60, percent: 30 }), liveHoursKeyWords({ kind: 'Lunch', minutes: 23, percent: 11 }), liveHoursKeyWords({ kind: 'Tea', minutes: 1, percent: 0 })], ['Kayak · 30%', 'Lunch · 11%', 'Tea · under 1%'], 'MYTIME-01 (2026-12-08): a key line is its TYPE and its percent');
@@ -282,18 +282,18 @@ test('WORDS the day’s minutes, a key line, the bar’s words (MYTIME-01, 2026-
   assert.equal(liveSpentOfWords(1527, 4000), 'spent $15.27 of $40.00 so far');
   const share = liveShareWords(stop) ?? assert.fail('the stop has a budget a day');
   assert.deepEqual(share.rows, [
-    { slot: 0, name: 'Trip Flights', sum: '$420.00 ÷ 6 days', spent: 'spent $431.50 of $420.00 so far', rate: '$70.00', budgetCents: 42000 },
-    { slot: 1, name: 'Trip Lodging', sum: '$360.00 ÷ 6 days', spent: 'spent $210.00 of $360.00 so far', rate: '$60.00', budgetCents: 36000 },
-    { slot: 2, name: 'Trip Rides', sum: '$15.00 ÷ 6 days', spent: null, rate: '$2.50', budgetCents: 1500 },
-    { slot: 3, name: 'Trip Meals', sum: '$74.00 ÷ 6 days', spent: 'spent $28.00 of $74.00 so far', rate: '$12.33', budgetCents: 7400 },
-    { slot: 4, name: 'Trip Outings', sum: '$105.00 ÷ 6 days', spent: null, rate: '$17.50', budgetCents: 10500 },
+    { slot: 0, name: 'Trip Flights', total: '$420.00', rate: '$70.00', budgetCents: 42000 }, // STOPPAGE-02 (2026-12-21): re-pointed in place — each row its total, where its sum ('$420.00 ÷ 6 days') and its spent line ('spent $431.50 of $420.00 so far', or null) stood until then
+    { slot: 1, name: 'Trip Lodging', total: '$360.00', rate: '$60.00', budgetCents: 36000 },
+    { slot: 2, name: 'Trip Rides', total: '$15.00', rate: '$2.50', budgetCents: 1500 },
+    { slot: 3, name: 'Trip Meals', total: '$74.00', rate: '$12.33', budgetCents: 7400 },
+    { slot: 4, name: 'Trip Outings', total: '$105.00', rate: '$17.50', budgetCents: 10500 },
   ]);
-  assert.ok(share.rows.every((row) => !row.sum.includes('spent')), 'the sum alone');
+  assert.ok(share.rows.every((row) => !('sum' in row) && !('spent' in row)), 'no sum and no spent line'); // STOPPAGE-02 (2026-12-21): re-pointed in place — `!row.sum.includes('spent')`, the sum alone, until then
 });
 
 // ── THE PAGE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account names and lines; the picks’ section not drawn, nothing having gone (BLOG-02, 2026-12-20: the events drawn — every place on the plan is a place, been or not) (BLOG-04, 2026-12-21: that check removed — the events section holds the hosted events alone), and no picks’ list anywhere (BLOG-01, 2026-12-20: the picks went into the events, drawn for a place been or a join — the picks’ account names, type rows and links, each place once, on its first day, until then); the ledger’s head row hidden and holding no empty cell, each amount named by its column, the mark where none, the whole stop’s row; the share by account in its slot’s ink, the sum line and the spent line; none of the old card’s words', async () => {
+test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account names and lines; the picks’ section not drawn, nothing having gone (BLOG-02, 2026-12-20: the events drawn — every place on the plan is a place, been or not) (BLOG-04, 2026-12-21: that check removed — the events section holds the hosted events alone), and no picks’ list anywhere (BLOG-01, 2026-12-20: the picks went into the events, drawn for a place been or a join — the picks’ account names, type rows and links, each place once, on its first day, until then); the ledger’s head row hidden and holding no empty cell, each amount named by its column, the mark where none, the whole stop’s row; the share by account in its slot’s ink, the sum line and the spent line (STOPPAGE-02, 2026-12-21: its name alone on its line — the sum line and the spent line went); none of the old card’s words', async () => {
   const routine = sectionOf(pageOf(await HOURS), 'live-routine');
   const bar = /<div class="ts-post-bar" role="img" aria-label="([^"]*)">(.*?)<\/div>/.exec(routine) ?? assert.fail('the bar');
   assert.equal(bar[1], liveHoursBarWords(onlyStop(await HOURS).hours));
@@ -316,14 +316,14 @@ test('PAGE the bar a block a TYPE, in order, in its ink; the key’s account nam
   assert.ok(costs.includes('<p class="ts-live-ledger__type">Snack</p><p class="ts-live-ledger__amount ts-live-ledger__amount--budget ts-live-ledger__amount--none" aria-label="Budget –">–</p><p class="ts-live-ledger__amount ts-live-ledger__amount--actual" aria-label="Actual $3.00">$3.00</p>'), 'the mark where none, wearing --none');
   assert.ok(costs.includes('<p class="ts-live-ledger__type">Water</p><p class="ts-live-ledger__amount ts-live-ledger__amount--budget" aria-label="Budget $2.00">$2.00</p><p class="ts-live-ledger__amount ts-live-ledger__amount--actual" aria-label="Actual $0.00">$0.00</p>'), 'an actual of $0.00 is an amount, not none');
   assert.ok(costs.includes('<div class="ts-live-ledger__row ts-live-ledger__row--whole"><p class="ts-live-ledger__type">Whole stop</p><p class="ts-live-ledger__amount ts-live-ledger__amount--budget" aria-label="Budget $974.00">$974.00</p><p class="ts-live-ledger__amount ts-live-ledger__amount--actual" aria-label="Actual $669.50">$669.50</p></div></div>'), 'the whole stop’s row, last in its card');
-  const rows = [...costs.matchAll(/<div class="ts-post-split__row ts-live-split__row"><span class="ts-post-dot ts-live-split__dot (ts-post-ink--[a-z]+)" aria-hidden="true"><\/span><p class="ts-post-split__what"><span class="ts-post-split__name">([^<]*)<\/span> <span class="ts-post-split__sum ts-live-split__sum">([^<]*)<\/span>(?:<span class="ts-post-split__sum ts-live-split__spent">([^<]*)<\/span>)?<\/p>/g)].map((m) => [m[1], m[2], m[3], m[4] ?? null]);
+  const rows = [...costs.matchAll(/<div class="ts-post-split__row ts-live-split__row"><span class="ts-post-dot ts-live-split__dot (ts-post-ink--[a-z]+)" aria-hidden="true"><\/span><p class="ts-post-split__what"><span class="ts-post-split__name">([^<]*)<\/span><\/p>/g)].map((m) => [m[1], m[2]]); // STOPPAGE-02 (2026-12-21): re-pointed in place — the name alone on its line, where ` <span class="ts-post-split__sum ts-live-split__sum">…</span>` and the spent line's span after it stood until then
   assert.deepEqual(rows, [
-    [ink('flight'), 'Trip Flights', '$420.00 ÷ 6 days', 'spent $431.50 of $420.00 so far'],
-    [ink('stay'), 'Trip Lodging', '$360.00 ÷ 6 days', 'spent $210.00 of $360.00 so far'],
-    [ink('entertainment'), 'Trip Rides', '$15.00 ÷ 6 days', null],
-    [ink('meals'), 'Trip Meals', '$74.00 ÷ 6 days', 'spent $28.00 of $74.00 so far'],
-    [ink('sleep'), 'Trip Outings', '$105.00 ÷ 6 days', null],
-  ], 'an account a row in its slot’s ink: its sum on its own line, its spent line only where it spent');
+    [ink('flight'), 'Trip Flights'],
+    [ink('stay'), 'Trip Lodging'],
+    [ink('entertainment'), 'Trip Rides'],
+    [ink('meals'), 'Trip Meals'],
+    [ink('sleep'), 'Trip Outings'],
+  ], 'an account a row in its slot’s ink: its name alone on its line'); // STOPPAGE-02 (2026-12-21): each its sum ('$420.00 ÷ 6 days') and its spent line ('spent $431.50 of $420.00 so far', or none) beside its name until then
   for (const old of ['Booked for the whole stay', 'Every day', 'Budget for the whole stop', 'ts-post-total']) assert.equal(page.includes(old), false, `no "${old}"`);
   assert.doesNotMatch(page, /ts-post-cost(?!s\b)/, 'no cost line of the old card — the port’s costs wrapper alone');
 });

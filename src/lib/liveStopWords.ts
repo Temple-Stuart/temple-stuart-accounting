@@ -14,7 +14,7 @@
  *   liveTitleWords(stop)             "Nine days in Port Lark, Gull Coast." — worked out from the days its journal shows (BLOG-FORMAT-01), never typed
  *   livePlaceLine(place)             "Port Lark, Gull Coast, Lowland"
  *   liveDatesWords(stop)             "Mar 4–13, 2027"
- *   liveStateWords(stop)             the state's line, and its count: "0 of 12 filled in."
+ *   liveStateWords(stop)             the state's line, and its count: "0 of 12 filled in." — STOPPAGE-02 (Alex, 2026-12-21): the page draws the line no more; the words stay, read by a test alone (a later cleanup)
  *   liveTileWords(stop)              the four figures: Flight · Stay · Ground transport · Fixed bookings — STOPPAGE-01 (Alex, 2026-12-21): each its Budget and its Actual, stacked, and its bubble, under or over or on plan, over its rows that paid with a budget; NOT_IN_LOG with neither. UNTIL THEN: each its total, its daily amount in the grey line under it: the stay a night, ground transport a day averaged, the fixed bookings a day (MYTIME-01, 2026-12-08: LIVE_TILE_LABELS, the live page's own; the typed pages' Stay / night and Ground transport / day, each its rate, until then), the reader's figures (BLOG-FORMAT-01; Duration · Places · Budget · Budget / day until then)
  *   liveRowAmount(row)               a cost row's amount — ONE rule, read by the words and by the reader's four figures (BLOG-FORMAT-01)
  *   liveSectionWords(key, stop)      a section's tab, small heading, title and intro — BLOG-01 (Alex, 2026-12-20): the events' asked with what the section holds (liveSectionWords(key, stop, holds)); and LIVE_EVENTS_* · liveEventsIntroWords · livePlaceMoneyWords · livePlacePlanWords · livePlanWords · liveVisitsWords · livePlacesCountWords, the events section's words — its tab, small heading, one title (BLOG-02, 2026-12-20: three by what it holds, with liveEventsTitleWords, until then) and its intro by what it holds; Join me; a place's money, "$14.00 · plan $12.00" with "$2.00 over", or its plan alone, "plan $12.00" (BLOG-02); "$3.00 under plan"; "1 visit"; "2 places"; "Coming up" (BLOG-02); "Map ↗" (CARDS-01, 2026-12-21: LIVE_EVENTS_MAP names a Join me card's map pin now, for a screen reader) — a place's money its type alone from the reader (LiveStopPlaceMoney, on the reader's import line); ITIN-01 (Alex, 2026-12-20): and LIVE_ITINERARY_WORDS, the days section's own tab, small heading, title and line — the typed post's journal words (tripPostPageWords.ts), which the typed posts read still, until then
@@ -23,7 +23,7 @@
  *   liveRowLabel · liveRowWhenWords · liveWordLines · liveWordItemOf   a day row's label and its when-line; a row's own words as typed — its WHY alone (ITIN-01, Alex 2026-12-20; its WHY, NOTES and WHAT until then) — and a recorded item of a day in them: its TYPE, its name, its clock, its state (MYWORDS-01, 2026-12-08; a day's chip, liveChipWords — a place marked went, under its part of the day — DAYS-03, 2026-12-07, until then)
  *                                    DAYS-03 (2026-12-07): a day row's card until then — its name, its state and its foot (liveRowNameWords · liveRowStateWords · liveRowFootWords), with a tag's link and a place's map link (liveTagHref · liveMapHref); they went with the cards
  *   liveWeekWords(week)              "Week 1 · Mar 4–10, 2027"
- *   liveLedgerWords · LIVE_NO_AMOUNT_MARK · liveSpentOfWords · liveShareWords   the two costs cards — the ledger, each account and each TYPE with its budget and its actual, a dash where none, then the whole stop's; the budget by category, by account (ACCTYPE-01, 2026-12-08; liveCostWords · livePartCostWords · liveTotalWords, the cost rows, the day's parts and the total, until then)
+ *   liveLedgerWords · LIVE_NO_AMOUNT_MARK · liveSpentOfWords · liveShareWords   the two costs cards — the ledger, each account and each TYPE with its budget and its actual, a dash where none, then the whole stop's; the budget by category, by account (ACCTYPE-01, 2026-12-08; liveCostWords · livePartCostWords · liveTotalWords, the cost rows, the day's parts and the total, until then) — STOPPAGE-02 (Alex, 2026-12-21): its total and each account's, beside the rate a day and each account's, and its two modes' words (LIVE_SHARE_MODES); the note under the rate, each account's sum over the days and what it spent of it until then — liveSpentOfWords, the spent line's, stays, read by a test alone (a later cleanup)
  *   liveStopsAround(typed, stops, at)   the stop before and the stop after: the typed log's last before the first live stop
  *   liveReadWords(readAt)            "Read from my trip sheet Mar 2, 2027. It updates by itself as I fill the sheet in."
  *   liveMetadataWords(stop)          the browser title and the description
@@ -34,7 +34,7 @@ import type { WasHereRow } from './wasHere';
 import { dateWords, dayWords } from './experienceWords';
 import { LIVE_COST_HEADS, LIVE_WHOLE_STOP_LABEL, PLACE_JOIN, stopWords, titlePlace } from './wasHereWords'; // DAYS-03 (2026-12-07): LIVE_BUDGET_LABEL left with the row cards' foot, its one reader here · ACCTYPE-01 (2026-12-08): the front door card's two heads and its whole stop's label, the ledger's · STOPPAGE-01 (2026-12-21): LIVE_FIGURE_SAID_WORDS left with the notes, SAID_WORDS its one reader here
 import { NOT_IN_LOG, STOP_COST_LABELS, tripPostHref } from './tripPostWords'; // STOPPAGE-01 (2026-12-21): nightsWords and TileWords left the next line's list with the notes — the stay's nights a note said, and the tile a figure was
-import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysWords, daysUnit, spreadWords, type StopAround } from './tripPostPageWords';
+import { JOIN, REST_LABEL, ROUTINE_INTRO, SECTION_WORDS, TILE_LABELS, daysUnit, type StopAround /* STOPPAGE-02 (2026-12-21): daysWords and spreadWords left this list in place — the note's days and an account's sum over them, their one reader here, went */ } from './tripPostPageWords';
 import { footerStoryLinks, storyLinkParts } from './footerWords';
 import { rateCents } from './tripFigures';
 import { functionalMoneyWords } from './books/functionalCurrency';
@@ -455,6 +455,8 @@ export function liveWeekWords(week: LiveStopWeek): string {
 // old costs card's labels, a cost row's detail words and a line's shape; they went when the ledger, by account and TYPE, took that card.
 export const LIVE_SHARE_LABEL = 'Budget by category';
 export const LIVE_SHARE_UNIT = 'a day, on average';
+/** STOPPAGE-02 (Alex, 2026-12-21): the budget by category's two modes, each its button's word — Total first, the one the card opens on, then Daily. */
+export const LIVE_SHARE_MODES = { total: 'Total', daily: 'Daily' } as const;
 export const LIVE_REST_TEXT = 'Every number is a budget, not a bill. What I really spend shows up here after I’ve been.';
 
 /**
@@ -519,13 +521,13 @@ export function liveCostName(cost: LiveStopCost): string {
 // ACCTYPE-01 (2026-12-08): liveCostWords (a cost row's line), livePartCostWords (a part's) and liveTotalWords (the card's total) stood here — the old costs card's lines;
 // they went when the ledger, by account and TYPE, took that card (liveLedgerWords, above).
 
-/** One line of "Budget by category" — ACCTYPE-01 (2026-12-08): an account of the ledger that holds a budget: its slot (src/lib/liveStops.ts LIVE_STOP_ACCOUNT_ORDER, its ink's place), its name (its category), its sum, what it spent of it, its share a day, and the budget its bar grows by. A cost row's or a part's, by where it stood among them (`from`, `at`), until then. */
+/** One line of "Budget by category" — ACCTYPE-01 (2026-12-08): an account of the ledger that holds a budget: its slot (src/lib/liveStops.ts LIVE_STOP_ACCOUNT_ORDER, its ink's place), its name (its category), its total (STOPPAGE-02, Alex, 2026-12-21: its sum and what it spent of it until then), its share a day, and the budget its bar grows by. A cost row's or a part's, by where it stood among them (`from`, `at`), until then. */
 export interface LiveShareRow {
   slot: number;
   name: string;
-  sum: string;
-  /** BLOG-LIVE-01b (2026-12-06): what is spent of it so far, on a separate line, below the sum — null when nothing is; it stood in the sum, after JOIN, until then. ACCTYPE-01 (2026-12-08): "spent $15.27 of $40.00 so far" (liveSpentOfWords) — "spent $15.27 so far" until then. */
-  spent: string | null;
+  /** STOPPAGE-02 (Alex, 2026-12-21): its budget, in money words — what Total draws on its line. `sum`, its budget spread over the stay's days, stood on this line until then. */
+  total: string;
+  // STOPPAGE-02 (2026-12-21): `spent`, what it spent of its budget so far (liveSpentOfWords) or null — BLOG-LIVE-01b's line under the sum — stood here until then; the line went.
   rate: string;
   budgetCents: number;
 }
@@ -534,23 +536,29 @@ export interface LiveShareRow {
  * "Budget by category": the budget a day, how it was spread, and — ACCTYPE-01 (2026-12-08) — a line for each account of the ledger that holds a budget:
  * its budget over the stay's days, and what it spent of it, when it spent anything (a line for each cost row and each part that held a budget until then).
  * Null where the stop has no budget a day. The foot — the rest — stands only while the stop is coming up.
+ * STOPPAGE-02 (Alex, 2026-12-21): and the whole budget (`total`, the stop's budgetCents), each account's (`total`), and the two modes' words
+ * (LIVE_SHARE_MODES) — the card draws the totals or the rates a day, Total first; the note under the rate and each account's sum and spent line
+ * until then.
  */
 export function liveShareWords(stop: Pick<LiveStop, 'dayShareCents' | 'budgetCents' | 'nights' | 'ledger' | 'state'>): {
-  label: string; rate: string; unit: string; note: string; bar: string; rows: LiveShareRow[]; rest: { label: string; text: string } | null;
+  label: string; total: string; rate: string; unit: string; modes: typeof LIVE_SHARE_MODES; bar: string; rows: LiveShareRow[]; rest: { label: string; text: string } | null;
 } | null {
   if (stop.dayShareCents === null || stop.budgetCents === null) return null;
   const nights = stop.nights;
   // BLOG-LIVE-01b (2026-12-06): the sum is the spread alone, and what is spent a separate line — joined after the sum by JOIN until then
+  // STOPPAGE-02 (2026-12-21): a row's total, its budget in money words — its sum, spreadWords(budgetCents, nights, 'days'), and its spent line, liveSpentOfWords(account.spentCents, budgetCents) or null, until then
   const rows: LiveShareRow[] = stop.ledger.flatMap((account) => {
     const budgetCents = account.budgetCents;
     if (budgetCents === null) return [];
-    return [{ slot: account.slot, name: account.category, sum: spreadWords(budgetCents, nights, 'days'), spent: account.spentCents === null ? null : liveSpentOfWords(account.spentCents, budgetCents), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents }];
+    return [{ slot: account.slot, name: account.category, total: functionalMoneyWords(budgetCents), rate: functionalMoneyWords(rateCents(budgetCents, nights)), budgetCents }];
   });
   return {
     label: LIVE_SHARE_LABEL,
+    total: functionalMoneyWords(stop.budgetCents),
     rate: functionalMoneyWords(stop.dayShareCents),
     unit: LIVE_SHARE_UNIT,
-    note: `${functionalMoneyWords(stop.budgetCents)} spread over ${daysWords(nights)}.`,
+    modes: LIVE_SHARE_MODES,
+    // STOPPAGE-02 (2026-12-21): `note`, the whole budget spread over the stay's days (daysWords), under the rate, stood here until then
     bar: rows.map((row) => `${row.name}${JOIN}${row.rate}`).join(PLACE_JOIN),
     rows,
     rest: stop.state === 'next' ? { label: REST_LABEL, text: LIVE_REST_TEXT } : null,
