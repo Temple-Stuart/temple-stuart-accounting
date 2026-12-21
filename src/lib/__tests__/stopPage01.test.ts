@@ -296,7 +296,7 @@ const notInLogHtml = (label: string): string => `<div class="ts-post-tile"><div 
 /** Main's own markup for this file's made-up stop (24481dd0's LiveStopView, rendered over the same rows): what this step left as it was. */
 const MAIN_TITLE = '<h1 class="ts-post__title">Nine days in Port Lark, Gull Coast.</h1>';
 const MAIN_META = '<p class="ts-post__meta"><span>Port Lark, Gull Coast, Lowland</span><span>Mar 4–13, 2027</span></p>';
-const MAIN_STATE = '<p class="ts-post__unwritten">I’m here now. This fills in as I go. <b class="ts-live-count">4 of 8 filled in.</b></p>';
+// STOPPAGE-02 (2026-12-21): MAIN_STATE, main's state line and its count for this stop, removed with K3's check that read it — the page draws the line no more, a line STOPPAGE-01 never changed (LiveStopView.tsx :155, PINS-01).
 const MAIN_TABS = '<nav class="ts-post-tabs" aria-label="On this page" data-trip-post-section="tabs"><div class="ts-post-tabs__row"><a href="#live-routine" class="ts-post-tab ts-post-tab--on" aria-current="true">Daily routine</a><a href="#live-picks" class="ts-post-tab">Events</a><a href="#live-journal" class="ts-post-tab">Trip itinerary</a><a href="#live-costs" class="ts-post-tab">Costs</a></div></nav>';
 const MAIN_TITLES = ['How I spend my time.', 'Past &amp; Upcoming Events.', 'Trip itinerary.', 'What it costs.'].map((title) => `<h2 class="ts-post-section__title">${title}</h2>`);
 /** What went, as main drew it for this stop: the line above the title, each section's numbered small heading and its intro, the read line. */
@@ -309,7 +309,7 @@ function rulesOnLine(line: number): [string, string[]][] {
 }
 const ruleOn = (line: number, selector: string): string[] => one(rulesOnLine(line).filter(([s]) => s === selector), `rule ${selector} on :${line}`)[1];
 
-test('K3 THE PAGE (RENDERED): each figure its label and its bubble — or none — on one row, then Budget and Actual, word and amount; no note, no line above the title, no section’s small heading or intro, no read line; the title, the dates, the state’s line, the tabs and the section titles as main draws them; the figures’ look, in the live block, its laws kept', async () => {
+test('K3 THE PAGE (RENDERED): each figure its label and its bubble — or none — on one row, then Budget and Actual, word and amount; no note, no line above the title, no section’s small heading or intro, no read line; the title, the dates, the tabs and the section titles as main draws them (STOPPAGE-02, 2026-12-21: the state’s line no longer — the page draws none, PINS-01); the figures’ look, in the live block, its laws kept', async () => {
   const html = markupOf(await readAt(READ_AT));
   // THE FIGURES — over: an up arrow; on plan: no arrow; under: a down arrow.
   assert.equal(oneOpening(html, '<div class="ts-post-tiles">'), `<div class="ts-post-tiles">${[
@@ -328,8 +328,8 @@ test('K3 THE PAGE (RENDERED): each figure its label and its bubble — or none �
     assert.ok(!page.includes('Read from my trip sheet'), 'no read line');
   }
   assert.ok(!oneOpening(html, '<div class="ts-post-tiles">').includes(' style="'), 'no style attribute on the figures');
-  // AS BEFORE: the title, the dates, the state's line, the tabs and each section's title — main's markup, byte for byte.
-  assert.deepEqual([oneOpening(html, '<h1 class="ts-post__title">'), oneOpening(html, '<p class="ts-post__meta">'), oneOpening(html, '<p class="ts-post__unwritten">')], [MAIN_TITLE, MAIN_META, MAIN_STATE]);
+  // AS BEFORE: the title, the dates, the tabs and each section's title — main's markup, byte for byte.
+  assert.deepEqual([oneOpening(html, '<h1 class="ts-post__title">'), oneOpening(html, '<p class="ts-post__meta">')], [MAIN_TITLE, MAIN_META]); // STOPPAGE-02 (2026-12-21): the state's line third (oneOpening(html, '<p class="ts-post__unwritten">'), MAIN_STATE) removed — the page draws it no more, a line STOPPAGE-01 never changed (LiveStopView.tsx :155, PINS-01)
   assert.deepEqual(wearing(html, 'nav', 'ts-post-tabs'), [MAIN_TABS]);
   assert.deepEqual(allOpening(html, '<h2 class="ts-post-section__title">'), MAIN_TITLES);
   // EVERY SECTION its tab and its title: the title first in it.
@@ -370,8 +370,7 @@ const MAIN_SHA256 = {
   /** The cards whose TYPE holds one — the reef dive's, gone by, and the oyster boat's — as main drew them: before their WhatsApp cell. */
   reefCard: '017efba4a3c0d154b2091fc1e07c88ce961ee9376a6aa768320d7466054adf65',
   boatCard: 'e2b69684f8d31abb88bb5369a361c048100b0e09eeddb5b170d32e5497e560c5',
-  itinerary: '1abd192e370adc3344d1548371c7ee4716ebb5383ff1b35b3e492b81e4c13e80',
-  costs: 'a7e534fcd8ff4441faf4a366a4da013926e1d3cde70704bb369ca4bc3446af5d',
+  // STOPPAGE-02 (2026-12-21): itinerary and costs, the two sections' hashes, removed with K4's check that read them — STOPPAGE-02 put a day's stay on top and opened the budget by category on Total, lines STOPPAGE-01 never changed (PINS-01).
   pager: '26a270db00fb5c78176fffcb98bc5d52b629c24442bbc762625cce12545a8274',
   band: '07b91221fbc97a3a19344f4dba3fc523cd07cfefe47478230429f2c596031f09',
   /** LiveJoinDrawn over every act (ACTS, in their order, each drawn alone, joined by a newline) — handed no WhatsApp cell here. */
@@ -387,7 +386,7 @@ const ANSWERS: readonly JoinAnswer[] = [{ kind: 'signed-out' }, { kind: 'gone' }
 const ACTS: readonly JoinAct[] = [...FACTS.map(joinPendingOf), ...FACTS.flatMap((facts) => ANSWERS.map((answer) => joinActOf(facts, answer)))];
 const drawnAct = (act: JoinAct, beside: React.ReactElement | null): string => renderToStaticMarkup(React.createElement(LiveJoinDrawn, { act, disabled: false, message: null, onPress: nothing, beside }));
 
-test('K4 NOTHING ELSE MOVES (RENDERED, against main’s bytes for the same made-up stop): a card whose TYPE holds no link, the itinerary, the costs section, the pager and the band render as main renders them — the two sections less the small heading and the intro this step took out; the join cell, handed no WhatsApp cell, is main’s for every act', async () => {
+test('K4 NOTHING ELSE MOVES (RENDERED, against main’s bytes for the same made-up stop): a card whose TYPE holds no link, the pager and the band render as main renders them; the itinerary and the costs section without the small heading and the intro this step took out (STOPPAGE-02, 2026-12-21: no longer byte for byte main’s — their hashes went, PINS-01); the join cell, handed no WhatsApp cell, is main’s for every act', async () => {
   const html = markupOf(await readAt(READ_AT));
   const cards = cardsOfPage(html);
   assert.equal(cards.length, 4, 'four Join me cards: the reef dive, the oyster boat, the kelp swim and the salt supper');
@@ -395,7 +394,7 @@ test('K4 NOTHING ELSE MOVES (RENDERED, against main’s bytes for the same made-
   const itinerary = oneOpening(html, '<section id="live-journal"');
   const costs = oneOpening(html, '<section id="live-costs"');
   for (const section of [itinerary, costs]) assert.ok(!section.includes('ts-post-section__eyebrow') && !section.includes('ts-post-section__intro'), 'no small heading, no intro');
-  assert.deepEqual([sha256(itinerary), sha256(costs)], [MAIN_SHA256.itinerary, MAIN_SHA256.costs], 'the itinerary and the costs section: main’s, but for the two lines that went');
+  // STOPPAGE-02 (2026-12-21): the itinerary and the costs section, byte for byte main's but for the two lines that went ([sha256(itinerary), sha256(costs)]), removed — STOPPAGE-02 put a day's stay on top and opened the budget by category on Total, lines STOPPAGE-01 never changed (liveDayBars.ts, LiveShareCard.tsx, PINS-01); the line above holds what STOPPAGE-01 took out of them.
   assert.deepEqual([sha256(oneOpening(html, '<nav class="ts-post-pager"')), sha256(one(wearing(html, 'section', 'ts-post-band'), 'band'))], [MAIN_SHA256.pager, MAIN_SHA256.band], 'the pager and the band: main’s');
   assert.equal(ACTS.length, 256);
   assert.equal(sha256(ACTS.map((act) => drawnAct(act, null)).join('\n')), MAIN_SHA256.acts, 'every act, no WhatsApp cell: main’s join cell, byte for byte');
@@ -743,7 +742,7 @@ test('W6 THE CARD (RUN and RENDERED): a card whose TYPE holds a link draws the W
   const tail = [...cardLine.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => m[1].trim()).slice(-6);
   assert.deepEqual(tail, ['.ts-live .ts-live-events__instagram', '.ts-live .ts-live-events__instagram-mark', '.ts-live .ts-live-events__instagram-tag', '.ts-live .ts-live-events__whatsapp', '.ts-live .ts-live-events__whatsapp-mark', '.ts-live .ts-live-events__whatsapp-words'], 'beside the bubble’s, on the card’s line (:248)');
   const instagram = ruleOn(248, '.ts-live .ts-live-events__instagram');
-  assert.deepEqual(ruleOn(248, '.ts-live .ts-live-events__whatsapp'), instagram.map((decl) => (decl.startsWith('background-image:') ? 'background-color: #25D366' : decl)), 'the bubble’s form; its colour WhatsApp’s green (Alex’s to change)');
+  assert.deepEqual(ruleOn(248, '.ts-live .ts-live-events__whatsapp'), instagram.map((decl) => (decl.startsWith('background-image:') ? 'background-color: #25D366' : decl === 'gap: 7px' ? 'gap: 6px' : decl === 'padding: 6px 16px' ? 'padding: 6px 10px' : decl === 'letter-spacing: 0.06em' ? 'letter-spacing: 0' : decl)), 'the bubble’s form, its gap, side padding and letter-spacing narrowed; its colour WhatsApp’s green (Alex’s to change)'); // STOPPAGE-02 (Alex, 2026-12-21): re-pointed in place — the Instagram rule with its background swapped and, since this step, its gap 7px → 6px, padding 6px 16px → 6px 10px and letter-spacing 0.06em → 0, so the word stands whole in a half-width cell
   assert.deepEqual(ruleOn(248, '.ts-live .ts-live-events__whatsapp-mark'), ruleOn(248, '.ts-live .ts-live-events__instagram-mark').map((decl) => decl.replace('/logos/instagram.svg', '/logos/whatsapp.svg')), 'the mark as the bubble’s');
   assert.deepEqual(ruleOn(248, '.ts-live .ts-live-events__whatsapp-words'), ruleOn(248, '.ts-live .ts-live-events__instagram-tag'), 'the words as the bubble’s tag');
   assert.deepEqual(ruleOn(248, '.ts-live .ts-live-events__buttons'), ['display: grid', 'grid-auto-flow: column', 'grid-auto-columns: 1fr', 'gap: 8px'], 'half and half by the row’s grid — one cell alone, full width');

@@ -14,13 +14,15 @@
  * AN ITEM'S EXTENT — the first that holds (extentOf):
  *   1. its clock (LiveDayItem.clock: a flight's landing, any other row's start) is none, or is a word (an all-day line's)
  *        → NO EXTENT: it stands on top
- *   2. it is a flight, or a cost row whose endDay is after its day (a stay, a rental)
- *        → blockExtent(its clock, no end): the calendar's marker, a point on the clock. A flight's start is another clock's, so a
- *          flight is never drawn from its start to its end
- *   3. it is a day row (no cost) whose endDay is after its day and whose end is a clock
+ *   2. it is a cost row of role 'flight' or 'stay' → NO EXTENT: on top of its day, full width, its when kept (STOPPAGE-02, Alex,
+ *        2026-12-21: rule 2 split — a flight, or any cost row whose endDay is after its day, a stay too, stood in a lane as the marker until then)
+ *   3. it is any other cost row whose endDay is after its day (a rental)
+ *        → blockExtent(its clock, no end): the calendar's marker, a point on the clock, as before
+ *   4. it is a day row (no cost) whose endDay is after its day and whose end is a clock
  *        → blockExtent(its start, the day's end)
- *   4. every other
+ *   5. every other
  *        → blockExtent(its start, its end): exact — the calendar's marker when it has no end, or an end before its start
+ * A flight's start is another clock's, so a flight is never drawn from its start to its end: its when is its landing.
  * No length is made up here: a marker's is the calendar's own (extent.ts MARKER_MINUTES), which this file neither defines nor reads.
  * Nothing is placed past the day's end (DAY_END): an extent that would pass it stops there.
  *
@@ -87,7 +89,8 @@ function extentOf(item: LiveDayItem): Extent | null {
   const clock = minutesOf(item.clock);
   if (clock === null) return null;
   const endsLater = item.row.endDay > item.row.day;
-  if (item.cost !== null && (item.cost.role === 'flight' || endsLater)) return blockExtent(clock, null);
+  if (item.cost !== null && (item.cost.role === 'flight' || item.cost.role === 'stay')) return null;
+  if (item.cost !== null && endsLater) return blockExtent(clock, null);
   if (item.cost === null && endsLater && minutesOf(item.row.end) !== null) return blockExtent(clock, DAY_END);
   return blockExtent(clock, minutesOf(item.row.end));
 }

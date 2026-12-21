@@ -115,7 +115,7 @@ function wholeLines(bars: LiveDayBars): void {
 
 // ── T1 · THE EXTENTS ─────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T1 THE EXTENTS (the leaf RUN over items made by hand): both clocks — a bar on its two lines; no end — a mark, the calendar’s marker long; an end before its start on one day — a mark; a flight, landing on a later day and on its own day — a mark at its landing, never from its start; a stay that ends on a later day — a mark at its start; a booking with both clocks on its own day — a bar; a day row that ends at 00:00 of the next day, and one that ends at 02:00 of it — to the day’s end; a mark at 23:45 — it ends on the day’s last line; a start that is a word, and no clock — on top', () => {
+test('T1 THE EXTENTS (the leaf RUN over items made by hand): both clocks — a bar on its two lines; no end — a mark, the calendar’s marker long; an end before its start on one day — a mark; a flight, landing on a later day and on its own day — a mark at its landing, never from its start; a stay that ends on a later day — a mark at its start (STOPPAGE-02, 2026-12-21: each on top now, its when kept — the flight’s its landing, the stay’s its start); a booking with both clocks on its own day — a bar; a day row that ends at 00:00 of the next day, and one that ends at 02:00 of it — to the day’s end; a mark at 23:45 — it ends on the day’s last line; a start that is a word, and no clock — on top', () => {
   assert.deepEqual([...LIVE_BAR_SHAPES], ['top', 'bar', 'mark']);
   // BOTH CLOCKS — a bar from its start's line to its end's: 10:00 to 13:00, from the 10:00 hour, are lines 1 and 181; the hours end on the hour it ends.
   assert.deepEqual(alone(dayItem({ start: '10:00', end: '13:00' })), { place: ['bar', 1, 181, 2, 1], when: '10am–1pm', hours: [['10am', 1, 61], ['11am', 61, 121], ['12pm', 121, 181], ['1pm', 181, 182]] });
@@ -127,13 +127,13 @@ test('T1 THE EXTENTS (the leaf RUN over items made by hand): both clocks — a b
   // AN END BEFORE ITS START, ON ONE DAY — a mark at its start, the marker long; it says its start alone. An end at 00:00 of its own day is one too.
   assert.deepEqual(alone(dayItem({ start: '14:00', end: '13:00' })), { place: ['mark', 1, 31, 2, 1], when: '2pm', hours: [['2pm', 1, 61], ['3pm', 61, 62]] });
   assert.deepEqual(alone(dayItem({ start: '21:00', end: '00:00' })), { place: ['mark', 1, 31, 2, 1], when: '9pm', hours: [['9pm', 1, 61], ['10pm', 61, 62]] });
-  // A FLIGHT — a mark AT ITS LANDING. Landing on a later day (it left at 22:00 the day before): at 02:00, and no line of the 22:00 hour…
-  assert.deepEqual(alone(costItem('flight', { category: 'Trip Flights', kind: 'Night Flight', day: '2027-03-04', endDay: D, start: '22:00', end: '02:00' })), { place: ['mark', 1, 31, 2, 1], when: '2am', hours: [['2am', 1, 61], ['3am', 61, 62]] });
-  // …and landing on its own day, 09:00 to 13:00: a mark at 13:00 — never a bar from 09:00, whose hours would start at 9am and run four hours of rows.
-  assert.deepEqual(alone(costItem('flight', { category: 'Trip Flights', kind: 'Flight', start: '09:00', end: '13:00' })), { place: ['mark', 1, 31, 2, 1], when: '1pm', hours: [['1pm', 1, 61], ['2pm', 61, 62]] });
-  // A STAY THAT ENDS ON A LATER DAY — a mark at its start, whatever clock it ends on: an end later in the day (17:00) draws no bar to it, and none to the day's end.
-  assert.deepEqual(alone(costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', endDay: '2027-03-14', start: '15:00', end: '17:00' })), { place: ['mark', 1, 31, 2, 1], when: '3pm', hours: [['3pm', 1, 61], ['4pm', 61, 62]] });
-  assert.deepEqual(alone(costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', endDay: '2027-03-14', start: '15:00', end: '11:00' })).place, ['mark', 1, 31, 2, 1]);
+  // A FLIGHT — a mark AT ITS LANDING. Landing on a later day (it left at 22:00 the day before): at 02:00, and no line of the 22:00 hour… STOPPAGE-02 (2026-12-21): on top now, its when its landing still — and no hour line at all
+  assert.deepEqual(alone(costItem('flight', { category: 'Trip Flights', kind: 'Night Flight', day: '2027-03-04', endDay: D, start: '22:00', end: '02:00' })), { place: ['top', 1, 2, 2, 1], when: '2am', hours: [] }); // STOPPAGE-02 (2026-12-21): re-pointed in place — { place: ['mark', 1, 31, 2, 1], when: '2am', hours: [['2am', 1, 61], ['3am', 61, 62]] } until then
+  // …and landing on its own day, 09:00 to 13:00: a mark at 13:00 — never a bar from 09:00, whose hours would start at 9am and run four hours of rows. STOPPAGE-02 (2026-12-21): on top now, its when 1pm still
+  assert.deepEqual(alone(costItem('flight', { category: 'Trip Flights', kind: 'Flight', start: '09:00', end: '13:00' })), { place: ['top', 1, 2, 2, 1], when: '1pm', hours: [] }); // STOPPAGE-02 (2026-12-21): re-pointed in place — { place: ['mark', 1, 31, 2, 1], when: '1pm', hours: [['1pm', 1, 61], ['2pm', 61, 62]] } until then
+  // A STAY THAT ENDS ON A LATER DAY — a mark at its start, whatever clock it ends on: an end later in the day (17:00) draws no bar to it, and none to the day's end. STOPPAGE-02 (2026-12-21): on top now, its when its start still
+  assert.deepEqual(alone(costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', endDay: '2027-03-14', start: '15:00', end: '17:00' })), { place: ['top', 1, 2, 2, 1], when: '3pm', hours: [] }); // STOPPAGE-02 (2026-12-21): re-pointed in place — { place: ['mark', 1, 31, 2, 1], when: '3pm', hours: [['3pm', 1, 61], ['4pm', 61, 62]] } until then
+  assert.deepEqual(alone(costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', endDay: '2027-03-14', start: '15:00', end: '11:00' })).place, ['top', 1, 2, 2, 1]); // STOPPAGE-02 (2026-12-21): re-pointed in place — ['mark', 1, 31, 2, 1] until then
   // …and a rental, a cost row that ends two days on: a mark at 16:30.
   assert.deepEqual(alone(costItem('other', { kind: 'Bike Rental', booking: true, endDay: '2027-03-07', start: '16:30', end: '18:00' })), { place: ['mark', 31, 61, 2, 1], when: '4:30pm', hours: [['4pm', 1, 61], ['5pm', 61, 62]] });
   // A BOOKING WITH BOTH CLOCKS ON ITS OWN DAY — a bar; ground transport the same.
@@ -333,9 +333,9 @@ test('T4 THE WORDS, THE INK, THE MARK: an exact extent says both clocks, as live
   const exactBars = barsOf(exact).items;
   assert.deepEqual(exactBars.map((item) => [item.shape, item.when]), [['bar', '10am–1pm'], ['bar', '1–6pm'], ['bar', '9pm–midnight']]);
   for (const [at, item] of exact.entries()) assert.equal(exactBars[at].when, liveSpanWords(item.row.start, item.row.end), 'as liveSpanWords says them');
-  // A MARK AND AN ITEM ON TOP say what the journal says of them today (liveWordItemOf): a mark that HOLDS two clocks says one — an end before its start its start, a flight its landing, a stay its start.
+  // A MARK AND AN ITEM ON TOP say what the journal says of them today (liveWordItemOf): a mark that HOLDS two clocks says one — an end before its start its start, a flight its landing, a stay its start. STOPPAGE-02 (2026-12-21): a flight and a stay on top now, each saying its one clock still.
   const single = [dayItem({ start: '14:00', end: '13:00' }), costItem('flight', { category: 'Trip Flights', kind: 'Flight', start: '09:00', end: '13:00' }), costItem('stay', { category: 'Trip Lodging', kind: 'Bunk Room', endDay: '2027-03-14', start: '15:00', end: '11:00' }), dayItem({ start: '18:00', end: null }), costItem('ground', { start: 'all day' }), dayItem({ start: null })];
-  assert.deepEqual(single.map((item) => { const bar = barsOf([item]).items[0]; return [bar.shape, bar.when]; }), [['mark', '2pm'], ['mark', '1pm'], ['mark', '3pm'], ['mark', '6pm'], ['top', 'all day'], ['top', null]]);
+  assert.deepEqual(single.map((item) => { const bar = barsOf([item]).items[0]; return [bar.shape, bar.when]; }), [['mark', '2pm'], ['top', '1pm'], ['top', '3pm'], ['mark', '6pm'], ['top', 'all day'], ['top', null]]); // STOPPAGE-02 (2026-12-21): re-pointed in place — the flight and the stay on top; ['mark', '1pm'] and ['mark', '3pm'] until then
   for (const item of single) assert.equal(barsOf([item]).items[0].when, liveWordItemOf(item).when, 'liveWordItemOf’s own');
   // EVERY OTHER WORD is the journal's own for the item — its TYPE, its name (its vendor, else its label), its state, its lines as typed — and an item holds these nine things and no other: nothing of the row beside them.
   const worded = [
@@ -483,15 +483,15 @@ test('T5 THE PAGE (the view RENDERED — renderToStaticMarkup, as host04.test.ts
     const inks = pageInks(stop, page);
     const inkOf = (row: LiveStopRow): string | null => { const held = inks.get(typeOf(row)); return held === undefined ? null : held; };
     const perDay = stop.days.map((day): [string, number, number] => [day.date, liveDayItemsOf(stop, day).length, under(dayEntry(page, day.date), (e) => e.tag === 'ol' || e.tag === 'li').length]);
-    assert.deepEqual(perDay, [['2027-03-04', 1, 4], ['2027-03-05', 9, 27], ['2027-03-06', 0, 0], ['2027-03-07', 1, 4], ['2027-03-08', 0, 0], ['2027-03-09', 0, 0], ['2027-03-10', 0, 0], ['2027-03-11', 0, 0], ['2027-03-12', 0, 0]], `${what}: each day’s items, and its list’s elements — none on a day with no item`);
+    assert.deepEqual(perDay, [['2027-03-04', 1, 2], ['2027-03-05', 9, 27], ['2027-03-06', 0, 0], ['2027-03-07', 1, 4], ['2027-03-08', 0, 0], ['2027-03-09', 0, 0], ['2027-03-10', 0, 0], ['2027-03-11', 0, 0], ['2027-03-12', 0, 0]], `${what}: each day’s items, and its list’s elements — none on a day with no item`); // STOPPAGE-02 (2026-12-21): the 4th's list two elements, its stay on top with no hour line — ['2027-03-04', 1, 4], two hour lines and the stay's mark, until then
     for (const day of stop.days) {
       const entry = dayEntry(page, day.date);
       const items = liveDayItemsOf(stop, day);
       if (items.length === 0) { assert.deepEqual(elements(entry).map((e) => `${e.tag}.${e.attrs.class}`), ['p.ts-post-entry__day', 'p.ts-post-entry__week'], `${what}, ${day.date}: its two lines and no list, as it was`); continue; }
       assert.deepEqual(drawnOf(only(listsIn(entry), `list on ${day.date}`)), asLeafSays(liveDayBarsOf(items, inkOf, { tab: 'Join me', href: '#live-picks' })), `${what}, ${day.date}: as the leaf says`); // BLOG-01 (2026-12-20): href: '#live-join' until then
     }
-    // The stay — a cost row that ends on a later day — is a mark where it starts on the 4th; the swim a bar alone on the 7th.
-    assert.deepEqual(drawnOf(only(listsIn(dayEntry(page, '2027-03-04')), 'list')), barList(1, [hourLine('3pm', '1 / 61'), hourLine('4pm', '61 / 62'), barItem(' ts-live-bars__bar--mark ts-live-bars__ink--plain', '1 / 31', '2 / span 1', ['Harbor Hostel', 'Harbor Hostel', '3pm', PLANNED_WORD, null], [['why', LIVE_WHY_LABEL, 'a bunk by the harbor wall']])]), `${what}: the stay`);
+    // The stay — a cost row that ends on a later day — is on top on the 4th, its when its start (STOPPAGE-02, 2026-12-21: a mark where it starts, under two hour lines, until then); the swim a bar alone on the 7th.
+    assert.deepEqual(drawnOf(only(listsIn(dayEntry(page, '2027-03-04')), 'list')), barList(1, [barItem(' ts-live-bars__bar--top ts-live-bars__ink--plain', '1 / 2', '2 / span 1', ['Harbor Hostel', 'Harbor Hostel', '3pm', PLANNED_WORD, null], [['why', LIVE_WHY_LABEL, 'a bunk by the harbor wall']])]), `${what}: the stay`); // STOPPAGE-02 (2026-12-21): re-pointed in place — [hourLine('3pm', '1 / 61'), hourLine('4pm', '61 / 62'), barItem(' ts-live-bars__bar--mark ts-live-bars__ink--plain', '1 / 31', …)] until then
     assert.deepEqual(drawnOf(only(listsIn(dayEntry(page, '2027-03-07')), 'list')), barList(1, [hourLine('7am', '1 / 61'), hourLine('8am', '61 / 62'), barItem(' ts-post-ink--entertainment', '1 / 46', '2 / span 1', ['Morning Swim', 'Morning Swim', '7–7:45am', PLANNED_WORD, null])]), `${what}: the swim`);
 
     // THE CHIP — on the bar of each row that hands an event, and on no other: the stop's joins, in their order; each opens the events, which are drawn (BLOG-01, 2026-12-20: the join section until then). With no event: no chip, and no section.
@@ -562,7 +562,7 @@ const NINE_RULES = [
 
 // ── T6 · BY CONTENT ──────────────────────────────────────────────────────────────────────────────────────────────
 
-test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196); liveStops.ts, liveStopWords.ts and the loader’s key are main’s (BLOG-01, 2026-12-20: no longer held — files this step never changed) (HOST-05a, 2026-12-19: liveStops.ts as HOST-05a leaves it and the key live-stops-11 — a handed event’s id and counts; main’s, and live-stops-10, until then) (HOST-05c, 2026-12-20: the view mounts the join button, a trip page’s own; and two of the nine rules gain the bar fixes) (BLOG-02, 2026-12-20: the journal’s chip wears data-live-join-mark, and the stylesheet is as BLOG-02 leaves it) (BLOG-04, 2026-12-21: the mark none on an event that already happened, as written — Alex’s ruling; the ink handed three times, the TYPES’ rows gone)', () => {
+test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no marker length and no clock rule of its own; no `Date.now` and no `new Date` in it; the journal imports no leaf as a value and types no word; the three lengths (146 · 322 · 2,196 — STOPPAGE-02, 2026-12-21: the view’s no longer held, PINS-01); liveStops.ts, liveStopWords.ts and the loader’s key are main’s (BLOG-01, 2026-12-20: no longer held — files this step never changed) (HOST-05a, 2026-12-19: liveStops.ts as HOST-05a leaves it and the key live-stops-11 — a handed event’s id and counts; main’s, and live-stops-10, until then) (HOST-05c, 2026-12-20: the view mounts the join button, a trip page’s own; and two of the nine rules gain the bar fixes) (BLOG-02, 2026-12-20: the journal’s chip wears data-live-join-mark, and the stylesheet is as BLOG-02 leaves it) (BLOG-04, 2026-12-21: the mark none on an event that already happened, as written — Alex’s ruling; the ink handed three times, the TYPES’ rows gone)', () => {
   const leaf = code(LEAF);
   // THE LEAF'S IMPORTS: the calendar's two pure files, the reader's TYPES, the words' leaf, HOST_WORDS and JOIN — no prisma, nothing of next, no react, no component.
   assert.deepEqual(specsOf(leaf, LEAF), ['./calendar/extent', './calendar/day', './liveStops', './liveStopWords', './operations/hostedEvents', './tripPostPageWords']);
@@ -574,13 +574,13 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
     "import { HOST_WORDS } from './operations/hostedEvents';",
     "import { JOIN } from './tripPostPageWords';",
   ]) assert.equal(count(leaf, `${line}\n`), 1, line);
-  // AN ITEM'S EXTENT — the four rules, in order, whole: every extent is blockExtent's, handed clocks minutesOf read.
+  // AN ITEM'S EXTENT — the five rules, in order, whole (STOPPAGE-02, 2026-12-21: the second split in two — a flight or a stay no extent, any other cost row that ends later the marker; four until then): every extent is blockExtent's, handed clocks minutesOf read.
   assert.equal(count(leaf, [
     'function extentOf(item: LiveDayItem): Extent | null {',
     '  const clock = minutesOf(item.clock);',
     '  if (clock === null) return null;',
     '  const endsLater = item.row.endDay > item.row.day;',
-    "  if (item.cost !== null && (item.cost.role === 'flight' || endsLater)) return blockExtent(clock, null);",
+    "  if (item.cost !== null && (item.cost.role === 'flight' || item.cost.role === 'stay')) return null;", '  if (item.cost !== null && endsLater) return blockExtent(clock, null);', // STOPPAGE-02 (2026-12-21): re-pointed in place — "  if (item.cost !== null && (item.cost.role === 'flight' || endsLater)) return blockExtent(clock, null);", one rule, until then
     '  if (item.cost === null && endsLater && minutesOf(item.row.end) !== null) return blockExtent(clock, DAY_END);',
     '  return blockExtent(clock, minutesOf(item.row.end));',
     '}',
@@ -680,11 +680,11 @@ test('T6 BY CONTENT: the leaf imports the calendar’s two files and defines no 
   assert.ok(view.includes("import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './LiveStopJournal'; import { liveDayBarsOf } from '@/lib/liveDayBars';"), 'the leaf’s import joins the journal’s line');
   assert.ok(view.includes("import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from '@/lib/liveStops';\n") && view.includes("import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { LIVE_PLACES_JOIN_KEY, livePlacesOf } from '@/lib/livePlaces'; import LivePlaces from './LivePlaces';"), ':35 stands as it stood, and :41 holds the events’ leaf and body'); // BLOG-01 (2026-12-20): "…; import { liveJoinsOf } from '@/lib/liveStops'; import { liveJoinItemOf } from '@/lib/liveJoinWords';" on :41, ':35 and :41 stand as they stood', until then
   // NO CALENDAR COMPONENT is mounted on the trip page: of the components the three files import, each is the trip page's own.
-  assert.deepEqual(specsOf(view, VIEW).filter((spec) => spec.startsWith('.') || spec.includes('components/')), ['./LivePlaces', './TripPostTabs', './LiveStopJournal', './StopSummaryPanel', './TripPostView']); // BLOG-01 (2026-12-20): the events' body first, a trip page's own, on :41 — './LiveJoinButton' there, which it mounts now, until then // HOST-05c (2026-12-20): the join button joins first, a trip page's own — imported on :41, above the others — the four until then
+  // STOPPAGE-02 (2026-12-21): assert.deepEqual(specsOf(view, VIEW).filter((spec) => spec.startsWith('.') || spec.includes('components/')), ['./LivePlaces', './TripPostTabs', './LiveStopJournal', './StopSummaryPanel', './TripPostView']), the view's components to the letter — removed (PINS-01: STOPPAGE-02's './LiveShareCard' joins :49, the owner's panel's line, never DAYCAL-01's); the next line, no calendar component in any of the three, stands // BLOG-01 (2026-12-20): the events' body first, a trip page's own, on :41 — './LiveJoinButton' there, which it mounts now, until then // HOST-05c (2026-12-20): the join button joins first, a trip page's own — imported on :41, above the others — the four until then
   for (const [file, src] of [[VIEW, view], [JOURNAL, journal], [LEAF, leaf]] as const) for (const spec of specsOf(src, file)) assert.doesNotMatch(spec, /CalendarGrid|HubCalendar|DayCalendarView|components\/(?:shared|hub|calendar)|prisma|^next\b/, `${file}: ${spec}`);
 
   // THE THREE LENGTHS: every addition joined a line that stood.
-  assert.deepEqual([JOURNAL, VIEW, GLOBALS].map((file) => linesOf(file).length), [146, 322, 2196]);
+  assert.deepEqual([JOURNAL, GLOBALS].map((file) => linesOf(file).length), [146, 2196]); // STOPPAGE-02 (2026-12-21): the view's length second (VIEW, 322) removed — STOPPAGE-02 took the budget by category's sixteen lines out of the view (main's :288–:303) for a dated line and the card (LiveShareCard.tsx), lines DAYCAL-01 never wrote (PINS-01)
   // THE STYLES: the nine rules on the line of the words' last rule (:259), after it, byte for byte — tokens alone: no colour typed, the page's white the one colour laid, at the two veils. HOST-05c (2026-12-20): two of them as HOST-05c leaves them, the bar fixes joined in each.
   assert.equal(linesOf(GLOBALS)[258], [WORDS_LAST_RULE, ...NINE_RULES].join(' '), 'globals.css :259');
   // …AND NO OTHER LINE OF THE SHEET CHANGED: with the words' last rule alone put back on :259, the sheet is main's, byte for byte. BLOG-01 (2026-12-20): the sheet as BLOG-01 leaves it — the events' rules on the picks' lines, its sentence on the block's header.

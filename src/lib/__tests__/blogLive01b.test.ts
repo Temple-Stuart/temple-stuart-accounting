@@ -12,7 +12,7 @@
  * HOME-LIVE-03 (Alex, 2026-12-09): THE CARD holds eight facts — its costs three lines, Stay, Ground transport and Flight in, each its
  * rows' budgets summed and what they paid summed, with no type and no whole stop's line. C1–C8 and J1 are re-pointed in place, each dated.
  * "BUDGET BY CATEGORY" (liveShareWords; src/components/trip/LiveStopView.tsx): a row's sum is its spread alone, and what is spent of it
- * so far is a span of its own after the sum, only when there is one.
+ * so far is a span of its own after the sum, only when there is one. STOPPAGE-02 (Alex, 2026-12-21): neither is drawn now — a row its name and its total, the card opening on Total; S1 re-pointed in place.
  * A DAY CARD with no vendor says nothing is picked yet only while its row holds no record; once it went or was skipped, it draws no name.
  * THE LIVE BLOCK (src/app/globals.css): the when-line may wrap, the state chip keeps to one line, a margin over the total where it
  * follows the stop's own parts, and the spent line a block.
@@ -214,26 +214,26 @@ test('C8 the front door draws the recorded stop’s card from those lines — th
 /** A "Budget by category" row as drawn: its dot's ink, what it holds, its rate. */
 const SPLIT_ROW = /<div class="ts-post-split__row ts-live-split__row"><span class="ts-post-dot ts-live-split__dot ([^"]+)" aria-hidden="true"><\/span><p class="ts-post-split__what">(.*?)<\/p><p class="ts-post-split__rate">([^<]*)<\/p><\/div>/g;
 
-test('S1 "Budget by category": a row’s sum is its spread alone; what is spent of it so far is a span of its own after the sum, wearing the sum’s class and its own, only when there is one — the words and the drawn rows, held whole', async () => {
+test('S1 "Budget by category": a row’s sum is its spread alone; what is spent of it so far is a span of its own after the sum, wearing the sum’s class and its own, only when there is one — the words and the drawn rows, held whole (STOPPAGE-02, 2026-12-21: neither now — a row its name and its total, the card opening on Total)', async () => {
   const answer = await RECORDED;
   const stop = onlyStop(answer);
   const share = liveShareWords(stop);
   assert.ok(share !== null);
-  assert.deepEqual(share.rows.map((row) => [row.name, row.sum, row.spent]), [
-    ['Trip Flights', '$420.00 ÷ 9 days', 'spent $431.50 of $420.00 so far'],
-    ['Trip Lodging', '$360.00 ÷ 9 days', 'spent $332.75 of $360.00 so far'],
-    ['Trip Rides', '$27.00 ÷ 9 days', 'spent $13.75 of $27.00 so far'],
-    ['Trip Meals', '$75.00 ÷ 9 days', 'spent $12.50 of $75.00 so far'],
-    ['Trip Outings', '$195.00 ÷ 9 days', 'spent $15.27 of $195.00 so far'],
+  assert.deepEqual(share.rows.map((row) => [row.name, 'sum' in row, 'spent' in row]), [ // STOPPAGE-02 (2026-12-21): re-pointed in place — no row holds a sum or a spent line now; [row.name, row.sum, row.spent] until then, each row's sum and its spent line below
+    ['Trip Flights', false, false], // '$420.00 ÷ 9 days', 'spent $431.50 of $420.00 so far' until then
+    ['Trip Lodging', false, false], // '$360.00 ÷ 9 days', 'spent $332.75 of $360.00 so far' until then
+    ['Trip Rides', false, false], // '$27.00 ÷ 9 days', 'spent $13.75 of $27.00 so far' until then
+    ['Trip Meals', false, false], // '$75.00 ÷ 9 days', 'spent $12.50 of $75.00 so far' until then
+    ['Trip Outings', false, false], // '$195.00 ÷ 9 days', 'spent $15.27 of $195.00 so far' until then
   ]); // ACCTYPE-01 (2026-12-08): a row an account, "spent $A of $B so far" — a row for each cost row and each part, "spent $A so far" (the ferry's and the shuttle's two ground rows, the pass, the four parts), until then
-  for (const row of share.rows) assert.equal(row.sum, spreadWords(row.budgetCents, stop.nights, 'days'), `${row.name}: the sum is the spread alone`);
+  for (const row of share.rows) assert.ok(!markupOf(answer).includes(esc(spreadWords(row.budgetCents, stop.nights, 'days'))), `${row.name}: its spread drawn nowhere`); // STOPPAGE-02 (2026-12-21): re-pointed in place — assert.equal(row.sum, spreadWords(…)), 'the sum is the spread alone', until then
   const drawn = [...markupOf(answer).matchAll(SPLIT_ROW)].map((m) => [m[2], m[3]]);
   assert.deepEqual(drawn, share.rows.map((row) => [
-    `<span class="ts-post-split__name">${esc(row.name)}</span> <span class="ts-post-split__sum ts-live-split__sum">${esc(row.sum)}</span>${row.spent === null ? '' : `<span class="ts-post-split__sum ts-live-split__spent">${esc(row.spent)}</span>`}`, // ACCTYPE-01 (2026-12-08): the sum wears ts-live-split__sum too, a line of its own
-    esc(row.rate),
-  ]), 'each row drawn whole: the spent span right after the sum, only where there is one');
+    `<span class="ts-post-split__name">${esc(row.name)}</span>`, // STOPPAGE-02 (2026-12-21): re-pointed in place — its name alone; ` <span class="ts-post-split__sum ts-live-split__sum">${esc(row.sum)}</span>` and, where it spent, `<span class="ts-post-split__sum ts-live-split__spent">${esc(row.spent)}</span>` after it until then // ACCTYPE-01 (2026-12-08): the sum wears ts-live-split__sum too, a line of its own
+    esc(row.total), // STOPPAGE-02 (2026-12-21): its total, the card opening on Total — esc(row.rate) until then
+  ]), 'each row drawn whole: its name alone, then its total');
   assert.equal(count(markupOf(await COMING), 'ts-live-split__spent'), 0, 'a stop coming up draws no spent line');
-  assert.equal(count(code(VIEW), '{row.spent !== null && <span className="ts-post-split__sum ts-live-split__spent">{row.spent}</span>}'), 1);
+  assert.equal(count(code(VIEW), 'ts-live-split__spent'), 0, 'the view draws no spent line'); // STOPPAGE-02 (2026-12-21): re-pointed in place — count(code(VIEW), '{row.spent !== null && <span className="ts-post-split__sum ts-live-split__spent">{row.spent}</span>}'), 1, until then
   // How wide these rows draw at 320 px is a browser's to measure, not this file's: the PR says how it was checked.
 });
 

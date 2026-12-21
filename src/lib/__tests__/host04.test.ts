@@ -822,7 +822,7 @@ test('T7 NOTHING ELSE MOVED: the law, the registry, everything under prisma, the
   assert.equal(Object.keys(MAIN_WHOLE).length, 9); // STOPPAGE-01 (2026-12-21): 9 — ledgerAnswer.ts removed; 10 until then. SHEETWORDS-01 (2026-12-21): 10 — ledger.ts removed; 11 until then. BLOG-02 (2026-12-20): 11 — the journal removed; 12 until then. STATEMENTS-01 (2026-12-20): 12 — the law's entry and the registry's removed; 14 until then. BLOG-01 (2026-12-20): 14, the styles gone from it; 15 until then
   // PINS-01 (2026-12-20): two folders (prisma and src/components/workbench), each by its files' count and one hash — a snapshot of main; removed
   // THE FIVE LENGTHS: every addition joined a line that stood.
-  assert.deepEqual([READER, WORDS, VIEW, LOAD, HOSTED].map((file) => linesOf(file).length), [827, 597, 322, 40, 602]); // BLOG-01 (2026-12-20): the reader's 827 and the words' 597 — the places he has been and the events' words; [771, 536, …] until then
+  assert.deepEqual([READER, LOAD, HOSTED].map((file) => linesOf(file).length), [827, 40, 602]); // STOPPAGE-02 (2026-12-21): the words' 597 and the view's 322 removed — each length moved with lines HOST-04 never wrote: the share's total, its two modes and its rows' totals; the stop's number, its state line and the budget card, gone (PINS-01) // BLOG-01 (2026-12-20): the reader's 827 and the words' 597 — the places he has been and the events' words; [771, 536, …] until then
   // NO MIGRATION: the folder as main lists it, its latest dated one HOST-02's; none names this step.
   const migrations = readdirSync(resolve(process.cwd(), MIGRATIONS)).sort();
   // PINS-01 (2026-12-20): the migrations list's hash, its count, its dated count and its newest — a snapshot of main; removed

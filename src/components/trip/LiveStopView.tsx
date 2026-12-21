@@ -3,10 +3,10 @@
  * (src/app/my-trip/[id]/page.tsx): the stop worked out from the Time sheet's own rows (src/lib/liveStops.ts), drawn in the trip
  * post's own format. It wears the trip post's classes — src/app/globals.css's .ts-post port, not a rule of which changes — the way
  * TripPostView.tsx wears them, and the live stop's own (.ts-live…, its root .ts-live) where the port has none. Top down:
- *   · the way back and the stop's number — no "of": the typed pages cannot count a live stop yet;
+ *   · the way back and the stop's number — no "of": the typed pages cannot count a live stop yet; STOPPAGE-02 (Alex, 2026-12-21): the way back alone, in its row — the stop's number beside it until then;
  *   · the head — the title (worked out; STOPPAGE-01, 2026-12-21: the eyebrow above it, "My trip · Stop N", until then), the line under it (SUMMARY-02, 2026-12-06: the stop's published why summary,
  *     only when there is one — the stay row's WHY until then), the place and
- *     the dates, and the state's line with its count; beside it the stop's photo, when it has one — HOME-LIVE-01 (2026-12-05): drawn as TripPostView draws a typed stop's, from `image` (src/lib/wasHere.ts LIVE_STOP_IMAGES, resolved by the page); null → no figure and no frame, and nothing stands in ("No photo and no frame: a row holds none, and nothing stands in for one" until then);
+ *     the dates (STOPPAGE-02, Alex, 2026-12-21: and the state's line with its count, until then); beside it the stop's photo, when it has one — HOME-LIVE-01 (2026-12-05): drawn as TripPostView draws a typed stop's, from `image` (src/lib/wasHere.ts LIVE_STOP_IMAGES, resolved by the page); null → no figure and no frame, and nothing stands in ("No photo and no frame: a row holds none, and nothing stands in for one" until then);
  *   · the owner's panel (SUMMARY-02, 2026-12-06: StopSummaryPanel.tsx) — under the head and its photo: a client piece that asks the
  *     owner-only stop-summary route once mounted, in the browser, and draws nothing for anyone but him; nothing of it is drawn here;
  *   · the four figures — the typed pages' four, under their labels (BLOG-FORMAT-01, 2026-12-05) — STOPPAGE-01 (Alex, 2026-12-21): each its label and its bubble (under, over or on plan; src/lib/liveStopWords.ts liveTileWords) on one row, then its Budget and its Actual, with no note; under them — PASTLIVE-01 (2026-12-08) — a typed stop's own parts (`own`, resolved by the page): its line, the event it was around, DID and LEARNED, drawn as TripPostView draws them, with its classes and its words, and only when one of the four holds something; the tabs (TripPostTabs.tsx, as it is);
@@ -15,7 +15,7 @@
  *     day row held a vendor;
  *   · the days (LiveStopJournal.tsx) — BLOG-01 (2026-12-20): before what it costs, after it until then; MYWORDS-01 (Alex, 2026-12-08): in the typed post's own words and entry markup, opening on the newest day that holds a recorded item (on liveOpenDay's day while none does): a day's name and its place among the days, its week's line, and its items — each row of the day that holds a record, went or skipped, a day row or (DAYCOST-01, 2026-12-07) a cost row on the one day it happens, in clock order (src/lib/liveStops.ts liveDayItemsOf): its TYPE, its name, its clock, the skipped word on a skipped one, and its own words as typed, its WHY under its label (ITIN-01, Alex 2026-12-20: its WHY alone, and the section in the itinerary's own words, liveSectionWords('journal') — its WHY, NOTES and WHAT under their labels, in the typed post's words, until then) (src/lib/liveStopWords.ts liveWordItemOf); DAYCAL-01 (2026-12-19): the open day's items stand as bars on the day's hours — each placed by the calendar's own extent rules and lanes, in its TYPE's ink of the hours bar or plain where its TYPE has none, both its clocks said where its extent is exact, and a hosted one wearing a mark that opens the events section on Join me (BLOG-01, 2026-12-20: the join section until then) (src/lib/liveDayBars.ts liveDayBarsOf, asked on :134) — one under another, in a list, until then;
  *     DAYS-03 (2026-12-07) until then: opening on the newest day whose paragraph was published, the week's published title, the day's published paragraph, and its chips, the places and the cost rows marked went. Until DAYS-03 each day's rows as cards in clock order: the kind and its hours, the place, the WHY, how it went and what got done (DAYNOTES-01), its budget, its tag, a map link;
- *   · what it costs — ACCTYPE-01 (2026-12-08): the ledger, each account and each TYPE with its budget and its actual, a dash where none, then the whole stop's (the bookings, the day's parts and the total until then); and the budget by category, by account, not drawn when there is no budget a day;
+ *   · what it costs — ACCTYPE-01 (2026-12-08): the ledger, each account and each TYPE with its budget and its actual, a dash where none, then the whole stop's (the bookings, the day's parts and the total until then); and the budget by category, by account, not drawn when there is no budget a day — STOPPAGE-02 (Alex, 2026-12-21): a client piece (LiveShareCard.tsx) that opens on the totals, with a Total / Daily switch, each row handed its ink; drawn here until then, the rate a day under its label, a note under it, and each row its sum and what it spent;
  *   · the stop before and the stop after, and the band — STOPPAGE-01 (2026-12-21): and the line that said when the sheet was read, until then.
  * Sections are drawn by the trip post's one component (TripPostView.tsx PostSection), each numbered by its place among the sections
  * drawn; a tab whose section is not drawn is not drawn. Nothing is drawn empty. STOPPAGE-01 (Alex, 2026-12-21): a section draws its tab and its title alone — its numbered small heading and its intro were drawn until then.
@@ -35,18 +35,18 @@ import type { WasHereImage } from '@/lib/wasHere'; import type { Experience } fr
 import { liveDayItemsOf, liveJournalOpenDay, liveRowFilled, type LiveStop } from '@/lib/liveStops';
 import {
   LIVE_FOCUS_LABEL, LIVE_LIFE_LABEL, LIVE_SECTION_KEYS, liveDatesWords, liveHoursBarWords, liveHoursKeyWords, liveLedgerWords, livePlaceLine, liveReadDay,
-  liveSectionWords, liveShareWords, liveStateWords, liveTileWords, // STOPPAGE-01 (2026-12-21): liveReadWords, the read line's words, left this list with the line
+  liveSectionWords, liveShareWords, liveTileWords, // STOPPAGE-01 (2026-12-21): liveReadWords, the read line's words, left this list with the line · STOPPAGE-02 (2026-12-21): liveStateWords, the state's line's, left it with the line
   liveTitleWords, liveWeekWords, type LiveSectionKey, LIVE_EVENTS_EARLIER, LIVE_EVENTS_JOIN, LIVE_EVENTS_LATER, type LiveSectionWords, // BLOG-01 (2026-12-20): the events section's words the view hands its body, the JOIN mark's word, and a section's words' shape — on this line, so no line below moves · BLOG-04 (2026-12-21): LIVE_EVENTS_MAP, a place's map link's words, left this list with the places' cards · DAYCAL-01 (2026-12-19): liveWordItemOf left this list — the day's bars ask it now (src/lib/liveDayBars.ts), and nothing else here read it
 } from '@/lib/liveStopWords';
 import type { PublishedSummary } from '@/lib/stopSummaryRead'; import { LIVE_PLACES_JOIN_KEY, livePlacesOf } from '@/lib/livePlaces'; import LivePlaces from './LivePlaces'; // BLOG-01 (2026-12-20): the events section — its leaf and its body, which draws Join me's cards and their join buttons; HOST-04's joins (liveJoinsOf), an entry's words (liveJoinItemOf) and, HOST-05c's, its button and its facts (LiveJoinButton, joinFactsOf) were imported on this line until then, and are the leaf's and the body's now
 import { dateWords, experienceWindowLine, weekdayWords } from '@/lib/experienceWords';
-import { listWords, stopWords } from '@/lib/wasHereWords';
+import { listWords } from '@/lib/wasHereWords'; // STOPPAGE-02 (2026-12-21): stopWords, the stop's number beside the way back, left this list with it
 import { bookLine, dayLabel } from '@/lib/tripPostWords'; // STOPPAGE-01 (2026-12-21): postEyebrow, the line above the title, left with it — and numberedEyebrow, a section's numbered small heading, the next line's list
 import { calendarSeats, weekdayDates } from '@/lib/tripFigures';
 import { EARLIER_DAY, JOIN, LATER_DAY, PAGER_LABEL, TABS_LABEL, calendarDayWords, dayOfWords, daysWords, eventKindWords, pagerAfterWords, pagerBeforeWords, type StopAround } from '@/lib/tripPostPageWords';
 import TripPostTabs from './TripPostTabs';
 import LiveStopJournal, { type LiveJournalDay, type LiveJournalWeek } from './LiveStopJournal'; import { liveDayBarsOf } from '@/lib/liveDayBars'; // DAYCAL-01 (2026-12-19): a day's items as bars on its hours — on this line, so no line below moves
-import StopSummaryPanel from './StopSummaryPanel';
+import StopSummaryPanel from './StopSummaryPanel'; import LiveShareCard from './LiveShareCard'; // STOPPAGE-02 (2026-12-21): the budget by category, a client piece — on this line, so no line below moves
 import { BOOK_BUTTON, BOOK_HREF, DID, LEARNED, POST_BACK, POST_BACK_HREF, PostSection } from './TripPostView'; import { ArrowDown, ArrowUp } from 'lucide-react'; // STOPPAGE-01 (2026-12-21): a figure's bubble's arrows — lucide-react's, as a Join me card's map pin is (LivePlaces.tsx) — on this line, so no line below moves
 
 /** The inks of the day's TYPES (ACCTYPE-01, 2026-12-08): a type's ink is this list at its place among the day's types — every account's in turn, in the order the reader's hours hold them — the seventh wearing the first again; the port's own classes, as colours only. A part's, by its category's place among the stop's categories (DAYBAR-01, 2026-12-07), until then; by a part's own place among the parts before that. */
@@ -81,7 +81,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
   own: LiveStopOwn | null;
 }) {
   const placeLine = livePlaceLine(stop.place);
-  const state = liveStateWords(stop);
+  // STOPPAGE-02 (2026-12-21): the state's line and its count — `const state = liveStateWords(stop);` — were asked here until then; the page draws neither now
   const tiles = liveTileWords(stop);
   // PASTLIVE-01 (2026-12-08): a typed stop's own parts, drawn as TripPostView draws them — only when one of the four holds something
   const ownParts = own !== null && (own.line !== null || own.event !== null || own.did.length > 0 || own.learned.length > 0) ? own : null;
@@ -144,7 +144,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
       <div className="ts-post__inner ts-post__top">
         <div className="ts-post__crumb">
           <a href={POST_BACK_HREF} className="ts-post__back">{POST_BACK}</a>
-          <p className="ts-post__count">{stopWords(stop.number)}</p>
+          {/* STOPPAGE-02 (Alex, 2026-12-21): the stop's number — `<p className="ts-post__count">{stopWords(stop.number)}</p>` — stood here, beside the way back, until then */}
         </div>
         <div className="ts-post__hero">
           <header className="ts-post__head">
@@ -152,7 +152,7 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
             <h1 className="ts-post__title">{liveTitleWords(stop)}</h1>
             {summary.why !== null && <p className="ts-post__dek">{summary.why}</p>}
             <p className="ts-post__meta"><span>{placeLine}</span><span>{liveDatesWords(stop)}</span></p>
-            <p className="ts-post__unwritten">{state.line} <b className="ts-live-count">{state.count}</b></p>
+            {/* STOPPAGE-02 (Alex, 2026-12-21): the state's line and its count — `<p className="ts-post__unwritten">{state.line} <b className="ts-live-count">{state.count}</b></p>` — stood here until then */}
           </header>
           {image !== null && (
             <figure className="ts-post-photo">
@@ -285,22 +285,8 @@ export default function LiveStopView({ stop, readAt, around, image, summary, own
                 {ledgerAmount(ledger.heads.actual, 'actual', ledger.whole.actual)}
               </div>
             </div>
-            {share !== null && (
-              <div className="ts-post-card ts-post-card--stack">
-                <p className="ts-post-card__label">{share.label}</p>
-                <p className="ts-post-rate">{share.rate} <span className="ts-post-rate__unit">{share.unit}</span></p>
-                <p className="ts-post-rate__note">{share.note}</p>
-                <div className="ts-post-bar ts-post-bar--split" role="img" aria-label={share.bar}>
-                  {share.rows.map((row, i) => <span key={i} className={`ts-post-bar__part ${slotInk(row.slot)}`} style={{ flexGrow: row.budgetCents }} />)}
-                </div>
-                <div className="ts-post-split">
-                  {share.rows.map((row, i) => (
-                    <div key={i} className="ts-post-split__row ts-live-split__row"><span className={`ts-post-dot ts-live-split__dot ${slotInk(row.slot)}`} aria-hidden="true" /><p className="ts-post-split__what"><span className="ts-post-split__name">{row.name}</span> <span className="ts-post-split__sum ts-live-split__sum">{row.sum}</span>{row.spent !== null && <span className="ts-post-split__sum ts-live-split__spent">{row.spent}</span>}</p><p className="ts-post-split__rate">{row.rate}</p></div>
-                  ))}
-                </div>
-                {share.rest !== null && <div className="ts-post-rest ts-post-rest--foot"><p className="ts-post-rest__label">{share.rest.label}</p><p className="ts-post-rest__text">{share.rest.text}</p></div>}
-              </div>
-            )}
+            {/* STOPPAGE-02 (Alex, 2026-12-21): the budget by category — LiveShareCard.tsx, a client piece, opening on Total with a Total / Daily switch; the view hands it the leaf's words and each row's ink (slotInk), and it draws the label, the headline, the bar, the rows and the foot. Drawn here until then: the rate a day under the label, the note under it (ts-post-rate__note), and each row its name, its sum (ts-live-split__sum) and what it spent (ts-live-split__spent) beside its rate */}
+            {share !== null && <LiveShareCard share={{ ...share, rows: share.rows.map((row) => ({ ...row, ink: slotInk(row.slot) })) }} />}
           </div>
         </PostSection>
 
