@@ -13,8 +13,11 @@
  * route's own function until then); every Business book has a card (one with a balance until then), with no eyebrow; the
  * views are pure, drawn by src/components/home/HomeStatements.tsx, which holds the one read for the cards and One truth
  * (each view read for itself, in its own boundary, until then).
+ * TRUTHOFF-01 (2026-12-21): re-pointed in place — One truth is off /home: its view (HomeChecks.tsx), its lines (oneTruthOf)
+ * and its days (checkDaysOf — the cards' days and today) are gone, and the one read is over the cards' days alone; W4's
+ * four tests of One truth left with it, each a dated line where it stood.
  *
- *   W1 THE ROUTE · W2 THE FIGURES · W3 THE DAYS · W4 ONE TRUTH · W5 THE PAGE
+ *   W1 THE ROUTE · W2 THE FIGURES · W3 THE DAYS · W4 IN WORDS (ONE TRUTH until TRUTHOFF-01, 2026-12-21) · W5 THE PAGE
  *
  * Made-up everything: the users, their books and their names, the chart's codes, the entries, the bank accounts, their
  * currencies, the days and the cents.
@@ -44,10 +47,11 @@ import { LEDGER_LOADING_WORDS } from '../operations/ledger';
 import { dayWords } from '../operations/work';
 import { FROM_AFTER_TO_WORDS, homeDatesOf, notADayWords } from '../home/homeDates';
 import { statementFailedWords } from '../home/statementCard';
+// TRUTHOFF-01 (2026-12-21): FAILS_MARK, HOLDS_MARK, checkDaysOf, oneTruthOf and TruthLine were imported here and left with One truth; BankTie, read here only by One truth's tests, with them.
 import {
-  BalanceSheetCardError, FAILS_MARK, HOLDS_MARK, balanceSheetCardsOf, balanceSheetDaysOf, checkDaysOf, oneTruthOf,
+  BalanceSheetCardError, balanceSheetCardsOf, balanceSheetDaysOf,
   type BalanceSheetBook, type BalanceSheetCard, type BalanceSheetCardRow, type BalanceSheetDays, type BalanceSheetRead,
-  type BankAccountRead, type BankTie, type TruthLine,
+  type BankAccountRead,
 } from '../home/balanceSheetCard';
 import type { CompareRead } from '../home/compareCards';
 import * as answers from '../answers';
@@ -59,8 +63,7 @@ import { FAMILY_READS } from '../toolRegistry';
 import { balanceSheetAnswerOf, readBalanceSheets } from '@/components/home/balanceSheetReads';
 // STATEMENTS-02 (2026-12-20): re-pointed — pure views, drawn by the one statements component, which holds the read (each view read for itself until then).
 import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
-import { ChecksView } from '@/components/home/HomeChecks';
-import type { CardState } from '@/components/home/HomeStatementCard';
+// TRUTHOFF-01 (2026-12-21): ChecksView (src/components/home/HomeChecks.tsx) and the CardState it was drawn over were imported here; the file left with One truth.
 import { HomeStatementsView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
 import { SIGNED_OUT_WORDS, type Read } from '@/components/workbench/operations/week/weekReads';
 import UtilitiesMenu from '@/components/ui/UtilitiesMenu';
@@ -70,7 +73,7 @@ const READ_FILE = 'src/lib/books/statementsRead.ts';
 const READER = 'src/components/home/balanceSheetReads.ts';
 const LEAF = 'src/lib/home/balanceSheetCard.ts';
 const SHEETS_HOST = 'src/components/home/HomeBalanceSheets.tsx';
-const CHECKS_HOST = 'src/components/home/HomeChecks.tsx';
+// TRUTHOFF-01 (2026-12-21): CHECKS_HOST (src/components/home/HomeChecks.tsx) stood here; the file left with One truth.
 const STATEMENTS_HOST = 'src/components/home/HomeStatements.tsx'; // STATEMENTS-02 (2026-12-20): the one component holding the page's reads
 const TIE = 'src/lib/books/bankTie.ts'; // STATEMENTS-02 (2026-12-20): the one tie — the route's own function until then
 const ANSWERS_CLIENT = 'src/components/answers/AnswersClient.tsx';
@@ -460,21 +463,12 @@ function allByTheCaller(world: World, user: User, days: readonly string[]): void
 
 // ── Made-up reads for the leaf, and the views drawn ──────────────────────────
 
-/** A book's sheet made by hand: its totals its lines' sums, its equity what makes the difference the one given. */
-const madeBook = (id: string, name: string, type: string, assets: readonly AnswerLine[], liabilities: readonly AnswerLine[], difference = 0): BalanceSheetBook => {
-  const owns = assets.reduce((sum, l) => sum + l.cents, 0);
-  const owes = liabilities.reduce((sum, l) => sum + l.cents, 0);
-  return { id, name, type, assets, liabilities, equity: [], total_assets_cents: owns, total_liabilities_cents: owes, total_equity_cents: owns - owes - difference, difference_cents: difference };
-};
+// TRUTHOFF-01 (2026-12-21): madeBook — a book's sheet made by hand, for One truth's tests — stood here and left with them.
 const MAY_DAYS: BalanceSheetDays = balanceSheetDaysOf(MAY, TODAY);
 /** A read of the May cards' two days: the first column's sheets, then today's, and the bank accounts. */
 const readOf = (first: readonly BalanceSheetBook[], now: readonly BalanceSheetBook[], bank: readonly BankAccountRead[]): BalanceSheetRead =>
   ({ days: [{ day: DAY_BEFORE, books: first }, { day: TODAY, books: now }], bank });
-const tieTo = (bookId: string, to: { readonly code: string; readonly name: string }, type: string): BankTie => ({ book_id: bookId, code: to.code, name: to.name, type });
-const bankOf = (name: string, saved: number | null, tie: BankTie, currency: string | null = 'USD'): BankAccountRead => ({ name, mask: null, type: 'depository', currency, saved_cents: saved, tie });
-/** One truth's lines, each its mark and its words. */
-const truthOf = (read: BalanceSheetRead): string[] => oneTruthOf(read, MAY_DAYS, TODAY).map((l) => `${l.holds ? '✓' : '!'} ${l.words}`);
-const BALANCED = '✓ Balance sheets: own − owe = equity';
+// TRUTHOFF-01 (2026-12-21): tieTo, bankOf, truthOf (One truth's lines, each its mark and its words) and BALANCED stood here — One truth's tests' own — and left with them.
 
 const unescape = (html: string): string => html.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** A card's rows as words: a group's label, then its rows — a total or the last row marked = — each its name and its two figures. */
@@ -502,13 +496,9 @@ function drawnCardsOf(html: string): { key: string; title: string; heads: string
     return { key, title, heads: [head[1], head[2]], lines };
   });
 }
-// STATEMENTS-02 (2026-12-20): re-pointed — a card and One truth drawn by their pure views, the page by the one statements component's view (the balance sheets and the checks drew their own states until then).
+// STATEMENTS-02 (2026-12-20): re-pointed — a card and One truth drawn by their pure views, the page by the one statements component's view (the balance sheets and the checks drew their own states until then). TRUTHOFF-01 (2026-12-21): One truth's view (drawnChecks) and its lines as drawn (checkLinesOf) stood here and left with it.
 const drawnCard = (view: BalanceSheetView): string => unescape(renderToStaticMarkup(createElement(BalanceSheetCardView, { state: { kind: 'ok', value: view } })));
-const drawnChecks = (state: CardState<readonly TruthLine[]>): string => unescape(renderToStaticMarkup(createElement(ChecksView, { state })));
 const drawnStatements = (state: HomeStatementsState): string => unescape(renderToStaticMarkup(createElement(HomeStatementsView, { state })));
-/** The checks as drawn: each line's mark, its ink and its words. */
-const checkLinesOf = (html: string): string[] =>
-  [...html.matchAll(/<p class="ts-post-card__text" data-check="(holds|fails)"><span class="(text-brand-green|text-brand-red)">([^<]*)<\/span> ([^<]*)<\/p>/g)].map((m) => `${m[1]} ${m[2]} ${m[3]} ${m[4]}`);
 
 // ── W1 · THE ROUTE ───────────────────────────────────────────────────────────
 
@@ -738,7 +728,7 @@ test('W2 THE CARDS — one card per Business book (STATEMENTS-02, 2026-12-20: re
 
 // ── W3 · THE DAYS ────────────────────────────────────────────────────────────
 
-test('W3 THE DAYS — the first column is the books through the day before the bar’s first day, headed with that first day; the second through the bar’s last day or today, whichever comes first, headed “Today” when it is today and with its own day when it is not; each day asked once; the checks read today beside them', () => {
+test('W3 THE DAYS — the first column is the books through the day before the bar’s first day, headed with that first day; the second through the bar’s last day or today, whichever comes first, headed “Today” when it is today and with its own day when it is not; each day asked once (TRUTHOFF-01, 2026-12-21: re-pointed — and the checks read today beside them, until then)', () => {
   assert.deepEqual(MAY_DAYS, {
     first: { through: DAY_BEFORE, head: dayWords(MAY.from), dayWords: dayWords(MAY.from) },
     second: { through: TODAY, head: 'Today', dayWords: dayWords(TODAY) },
@@ -756,9 +746,7 @@ test('W3 THE DAYS — the first column is the books through the day before the b
   assert.deepEqual(balanceSheetDaysOf({ from: MAY.from, to: '2032-12-31' }, TODAY).second, { through: TODAY, head: 'Today', dayWords: dayWords(TODAY) });
   // A bar that starts tomorrow: one day, asked once — STATEMENTS-02 (2026-12-20): one column, today’s (both columns ran through today until then).
   assert.deepEqual(balanceSheetDaysOf({ from: '2032-05-21', to: MAY.to }, TODAY).asked, [TODAY]);
-  // The checks read the cards' days and today: added when it is not one of them, never twice.
-  assert.deepEqual(checkDaysOf(MAY_DAYS, TODAY), [DAY_BEFORE, TODAY]);
-  assert.deepEqual(checkDaysOf(march, TODAY), ['2032-02-29', '2032-03-31', TODAY]);
+  // TRUTHOFF-01 (2026-12-21): the checks' days (checkDaysOf — the cards' days and today, added when not one of them, never twice) were pinned here, and left with One truth.
   // A day that is no day is refused by name.
   for (const [span, today, words] of [
     [{ from: 'soon', to: MAY.to }, TODAY, 'the first day "soon" is not a day'],
@@ -769,7 +757,7 @@ test('W3 THE DAYS — the first column is the books through the day before the b
   }
 });
 
-test('W3 THE DAYS, RUN — the cards of a span before today: the first column the books through the day before its first day, the second through its last day, each headed with its day; the one statements component reads the two and today, once, for the cards and One truth (STATEMENTS-02, 2026-12-20: re-pointed — the cards’ host the two and the checks’ host the two and today, each its own read, until then), through the one reader, one request', async () => {
+test('W3 THE DAYS, RUN — the cards of a span before today: the first column the books through the day before its first day, the second through its last day, each headed with its day; the one statements component reads the two, once, for the cards (TRUTHOFF-01, 2026-12-21: re-pointed — the two and today, for the cards and One truth, until then; STATEMENTS-02, 2026-12-20: re-pointed — the cards’ host the two and the checks’ host the two and today, each its own read, until then), through the one reader, one request', async () => {
   const april = balanceSheetDaysOf({ from: '2032-04-10', to: DAY_BEFORE }, TODAY);
   assert.deepEqual(april.asked, ['2032-04-09', DAY_BEFORE]);
   const answer = await ask(worldOf(signCookie(WREN.email)), april.asked);
@@ -792,127 +780,41 @@ test('W3 THE DAYS, RUN — the cards of a span before today: the first column th
       `= Net worth · ${money(500_000)} · ${money(1_120_000)}`,
     ],
   ]);
-  // THE HOST: the one statements component reads the days through the one hook, once, over the one reader — no request of its own. STATEMENTS-02 (2026-12-20): re-pointed — the balance sheets’ and the checks’ hosts each read through the hook until then; they are views now, reading nothing.
+  // THE HOST: the one statements component reads the days through the one hook, once, over the one reader — no request of its own. STATEMENTS-02 (2026-12-20): re-pointed — the balance sheets’ and the checks’ hosts each read through the hook until then; they are views now, reading nothing. TRUTHOFF-01 (2026-12-21): re-pointed — the hook reads the cards' days alone (and today beside them, for the checks, until then); the checks' host left with One truth.
   const host = code(STATEMENTS_HOST);
-  assert.equal(count(host, 'useBalanceSheetsRead(today === null || days === null ? null : checkDaysOf(days, today))'), 1);
+  assert.equal(count(host, 'useBalanceSheetsRead(today === null || days === null ? null : days.asked)'), 1);
   assert.equal(count(host, 'await readBalanceSheets('), 1, 'the hook reads through the reader, once');
   assert.equal(count(host, 'homeDatesOf(homeDatePairOf(search), today)'), 1, 'the bar’s one pair, by the one rule');
   assert.equal(count(host, 'setToday(localToday());'), 1, 'today the browser’s, read on mount');
   assert.doesNotMatch(host, /\bfetch\(|localStorage|sessionStorage|document\.cookie|router\.|history\.|new Date\b|Date\.now/, 'no request, storage, address or clock of its own');
-  for (const view of [code(SHEETS_HOST), code(CHECKS_HOST)]) assert.doesNotMatch(view, /useBalanceSheetsRead|readBalanceSheets|useEffect|useState|useSearchParams|\bfetch\(/, 'the views read nothing');
+  assert.doesNotMatch(code(SHEETS_HOST), /useBalanceSheetsRead|readBalanceSheets|useEffect|useState|useSearchParams|\bfetch\(/, 'the view reads nothing');
   assert.equal(count(code(READER), 'readJson('), 1);
   assert.doesNotMatch(code(READER), /\bfetch\(/);
-  // THE ONE REQUEST each: the days asked, in order, each as ?day=.
+  // THE ONE REQUEST each: the days asked, in order, each as ?day=. TRUTHOFF-01 (2026-12-21): re-pointed — April's cards' days alone (and today after them, for the checks, until then).
   const realFetch = globalThis.fetch;
   const asked: string[] = [];
   globalThis.fetch = (async (url: string) => { asked.push(url); return new Response(JSON.stringify(WREN_ANSWER), { status: 200, headers: { 'content-type': 'application/json' } }); }) as unknown as typeof fetch;
   try {
     assert.ok((await readBalanceSheets(MAY_DAYS.asked)).ok);
-    await readBalanceSheets(checkDaysOf(april, TODAY));
+    await readBalanceSheets(april.asked);
   } finally {
     globalThis.fetch = realFetch;
   }
-  assert.deepEqual(asked, [`/api/balance-sheet?day=${DAY_BEFORE}&day=${TODAY}`, `/api/balance-sheet?day=2032-04-09&day=${DAY_BEFORE}&day=${TODAY}`]);
+  assert.deepEqual(asked, [`/api/balance-sheet?day=${DAY_BEFORE}&day=${TODAY}`, `/api/balance-sheet?day=2032-04-09&day=${DAY_BEFORE}`]);
 });
 
-// ── W4 · ONE TRUTH ───────────────────────────────────────────────────────────
+// ── W4 · IN WORDS ────────────────────────────────────────────────────────────
+// TRUTHOFF-01 (2026-12-21): re-pointed — W4 · ONE TRUTH until then; One truth is off /home, and its four tests left with it.
 
-test('W4 ONE TRUTH, RUN — on today’s sheets: each tied chart row, books against its bank accounts’ saved balances summed (✓ equal to the cent, else ! with both figures; a row no line holds is books $0.00); a balance not saved, in another currency or in none named and not compared; the bank accounts tied to no book in one line — a code the chart does not hold among them; every asset or liability account under zero, named; every book out on a column, by its difference — drawn green and red', async () => {
-  const days = checkDaysOf(MAY_DAYS, TODAY);
-  const answer = await ask(worldOf(signCookie(WREN.email)), days);
-  const read = balanceSheetAnswerOf({ ok: true, value: answer.body }, days);
-  assert.ok(read.ok, 'the route’s answer, checked whole by the reader');
-  const lines = [
-    `✓ Moss checking: books = bank · ${money(617_000)}`,
-    `! Moss reserve: books ${money(0)} · bank ${money(12_500)}`, // tied, no line: books $0.00; its bank stated 'usd ', read as USD
-    '! Mystery: bank balance\'s currency not stated', // tied to the card: not compared
-    `! Reed checking: books ${money(280_000)} · bank ${money(275_029)}`,
-    `✓ Reed savings: books = bank · ${money(1_000_000)}`, // two bank accounts on one row, summed
-    '! Desk cash: no bank balance saved', // never read as 0
-    '! Euro margin: bank balance not in USD', // never compared as dollars — its 500 is the margin's 500 all the same
-    '! Loose card, No book, Odd code: not tied to your books', // no code; no book of its type; a code the chart does not hold
-    '! Reed wallet: below zero',
-    `! Moss workshop: out by ${money(20_000)} on ${dayWords(TODAY)}`,
-    `! Reed household: out by ${money(-20_000)} on ${dayWords(TODAY)}`,
-  ];
-  assert.deepEqual(truthOf(read.value), lines);
-  // The tie answers the chart row's own name; the bank account's name is said only where the row is not compared.
-  assert.ok(!truthOf(read.value).some((l) => l.includes('Workshop checking') || l.includes('House checking') || l.includes('Savings A')));
-  // DRAWN: the title, then each line — ✓ in the house's green, ! in its red. STATEMENTS-02 (2026-12-20): re-pointed — the lines drawn by the pure view the one statements component draws, after its four ties (the checks’ own state of their own read until then).
-  assert.deepEqual([HOLDS_MARK, FAILS_MARK], ['✓', '!']);
-  const html = drawnChecks({ kind: 'ok', value: oneTruthOf(read.value, MAY_DAYS, TODAY) });
-  assert.ok(html.startsWith('<section aria-label="One truth — the page checks itself" data-home-checks="true" data-checks-state="ok"><h2 class="ts-post-section__title">One truth — the page checks itself</h2>'));
-  assert.deepEqual(checkLinesOf(html), lines.map((l) => (l.startsWith('✓') ? `holds text-brand-green ${l}` : `fails text-brand-red ${l}`)));
-});
+// TRUTHOFF-01 (2026-12-21): 'W4 ONE TRUTH, RUN' stood here — One truth's lines on today's sheets over the route's answer, drawn green and red — and left with One truth (PINS-01).
 
-test('W4 ONE TRUTH — equal to the cent ✓; unequal ! with both figures; two bank accounts on one row summed; a balance not saved named and its row not compared — never read as 0; the tied rows by book, then code; balanced books ✓ in one line', () => {
-  const PINE = 'book-pine';
-  const jar = line('1100', 'Pine jar', 5_000);
-  const tin = line('1110', 'Pine tin', 900);
-  const pine = (assets: readonly AnswerLine[]) => madeBook(PINE, 'Pine household', 'personal', assets, []);
-  const toJar = tieTo(PINE, jar, 'asset');
-  const once = (bank: readonly BankAccountRead[]): string[] => truthOf(readOf([pine([jar])], [pine([jar, tin])], bank));
-  assert.deepEqual(once([bankOf('Jar bank', 5_000, toJar)]), [`✓ Pine jar: books = bank · ${money(5_000)}`, BALANCED]);
-  assert.deepEqual(once([bankOf('Jar bank', 4_999, toJar)]), [`! Pine jar: books ${money(5_000)} · bank ${money(4_999)}`, BALANCED]);
-  assert.deepEqual(once([bankOf('Jar A', 3_000, toJar), bankOf('Jar B', 2_000, toJar)]), [`✓ Pine jar: books = bank · ${money(5_000)}`, BALANCED], 'two on one row, summed');
-  assert.deepEqual(once([bankOf('Jar A', 3_000, toJar), bankOf('Jar B', 1_000, toJar)]), [`! Pine jar: books ${money(5_000)} · bank ${money(4_000)}`, BALANCED]);
-  assert.deepEqual(once([bankOf('Jar bank', null, toJar)]), ['! Jar bank: no bank balance saved', BALANCED], 'named — never compared as 0');
-  assert.deepEqual(once([bankOf('Jar A', 5_000, toJar), bankOf('Jar B', null, toJar)]), ['! Jar B: no bank balance saved', BALANCED], 'one of two not saved: the row is not compared on half its bank');
-  // By book, then code — the tied rows in the order the sheets hold their books, whatever order the bank accounts come in.
-  const ASH = 'book-ash';
-  const ashBox = line('1000', 'Ash box', 700);
-  const read = readOf(
-    [madeBook(ASH, 'Ash shop', 'sole_prop', [ashBox], []), pine([jar])],
-    [madeBook(ASH, 'Ash shop', 'sole_prop', [ashBox], []), pine([jar, tin])],
-    [bankOf('Tin bank', 900, tieTo(PINE, tin, 'asset')), bankOf('Jar bank', 5_000, toJar), bankOf('Box bank', 700, tieTo(ASH, ashBox, 'asset'))],
-  );
-  assert.deepEqual(truthOf(read), [`✓ Ash box: books = bank · ${money(700)}`, `✓ Pine jar: books = bank · ${money(5_000)}`, `✓ Pine tin: books = bank · ${money(900)}`, BALANCED]);
-});
+// TRUTHOFF-01 (2026-12-21): 'W4 ONE TRUTH' (equal to the cent, two bank accounts summed, a balance not saved, the tied rows' order) stood here and left with One truth (PINS-01).
 
-test('W4 ONE TRUTH — the rulings: a tied row no line holds is books $0.00, its ledger balance; a code the chart does not hold is the route’s refusal and its bank account is listed with those tied to no book; only a balance stated in USD is compared and written in dollars — another currency, and none, named and never compared', () => {
-  const PINE = 'book-pine';
-  const jar = line('1100', 'Pine jar', 5_000);
-  const box = { code: '1200', name: 'Pine box' };
-  const sheets = [madeBook(PINE, 'Pine household', 'personal', [jar], [])];
-  const once = (bank: readonly BankAccountRead[]): string[] => truthOf(readOf(sheets, sheets, bank));
-  // NO LINE: books $0.00 — compared, so a 0 bank is ✓ and any other balance is !.
-  assert.deepEqual(once([bankOf('Box bank', 0, tieTo(PINE, box, 'asset'))]), [`✓ Pine box: books = bank · ${money(0)}`, BALANCED]);
-  assert.deepEqual(once([bankOf('Box bank', 1_250, tieTo(PINE, box, 'asset'))]), [`! Pine box: books ${money(0)} · bank ${money(1_250)}`, BALANCED]);
-  // A CODE THE CHART DOES NOT HOLD: the route answers the reconciliation's refusal; the leaf lists the account with the untied.
-  assert.deepEqual(once([bankOf('Odd bank', 300, { refused: noCoaRowWords('1999', 'personal') }), bankOf('Loose bank', 400, { refused: noAccountCodeWords('Loose bank') })]), ['! Odd bank, Loose bank: not tied to your books', BALANCED]);
-  // THE CURRENCY: another one, or none, is named — even where the figures would meet; a blank is none; 'usd' written loosely is USD.
-  const toJar = tieTo(PINE, jar, 'asset');
-  assert.deepEqual(once([bankOf('Euro bank', 5_000, toJar, 'EUR')]), ['! Euro bank: bank balance not in USD', BALANCED]);
-  assert.deepEqual(once([bankOf('Pound bank', 4_000, toJar, 'GBP')]), ['! Pound bank: bank balance not in USD', BALANCED]);
-  for (const none of [null, '', '   ']) assert.deepEqual(once([bankOf('Blank bank', 5_000, toJar, none)]), ['! Blank bank: bank balance\'s currency not stated', BALANCED], JSON.stringify(none));
-  assert.deepEqual(once([bankOf('Loose usd', 5_000, toJar, ' usd')]), [`✓ Pine jar: books = bank · ${money(5_000)}`, BALANCED]);
-  // A tie to a row no balance sheet holds is said by name, and not compared — never drawn as 0. STATEMENTS-02 (2026-12-20): re-pointed — a line of One truth, never a thrown error (refused by name, thrown, until then — WORTH-01’s found item 10).
-  assert.deepEqual(once([bankOf('Sales bank', 100, tieTo(PINE, { code: '4100', name: 'Pine sales' }, 'revenue'))]), ['! Sales bank: tied to 4100 Pine sales, not a balance sheet account', BALANCED]);
-});
+// TRUTHOFF-01 (2026-12-21): 'W4 ONE TRUTH — the rulings' (a tied row no line holds, a code the chart does not hold, the currency, a tie to no balance sheet row) stood here and left with One truth (PINS-01).
 
-test('W4 ONE TRUTH — today’s sheet, never the first column’s: the bank is met with today’s books and an account below zero today is named — an asset or a liability, each on its own side — while one below zero on the first day alone is not; each book out on a column named by its difference and that column’s day', () => {
-  const PINE = 'book-pine';
-  const jarThen = line('1100', 'Pine jar', 4_000);
-  const jarNow = line('1100', 'Pine jar', 5_000);
-  const toJar = tieTo(PINE, jarNow, 'asset');
-  const pine = (assets: readonly AnswerLine[], liabilities: readonly AnswerLine[] = [], difference = 0) => madeBook(PINE, 'Pine household', 'personal', assets, liabilities, difference);
-  // THE BANK MET WITH TODAY: the first column's 40.00 would not meet it; today's 50.00 does.
-  assert.deepEqual(truthOf(readOf([pine([jarThen])], [pine([jarNow])], [bankOf('Jar bank', 5_000, toJar)])), [`✓ Pine jar: books = bank · ${money(5_000)}`, BALANCED]);
-  assert.deepEqual(truthOf(readOf([pine([jarNow])], [pine([jarThen])], [bankOf('Jar bank', 5_000, toJar)])), [`! Pine jar: books ${money(4_000)} · bank ${money(5_000)}`, BALANCED]);
-  // BELOW ZERO, TODAY: an asset credited past zero and a liability debited past zero; the first column's alone is not named.
-  const purse = line('1300', 'Pine purse', -100);
-  const tab = line('2100', 'Pine tab', -250);
-  const owedThen = line('2200', 'Pine debt', -75);
-  assert.deepEqual(truthOf(readOf([pine([jarNow], [owedThen])], [pine([jarNow, purse], [tab, line('2200', 'Pine debt', 75)])], [])), ['! Pine purse: below zero', '! Pine tab: below zero', BALANCED]);
-  // OUT OF BALANCE: by its difference, on each column it is out on — the first column's day is the bar's first day.
-  assert.deepEqual(truthOf(readOf([pine([jarNow], [], 300)], [pine([jarNow], [], -700)], [])), [
-    `! Pine household: out by ${money(300)} on ${dayWords(MAY.from)}`,
-    `! Pine household: out by ${money(-700)} on ${dayWords(TODAY)}`,
-  ]);
-  assert.deepEqual(truthOf(readOf([pine([jarNow])], [pine([jarNow], [], 1)], [])), [`! Pine household: out by ${money(1)} on ${dayWords(TODAY)}`], 'a cent is out');
-});
+// TRUTHOFF-01 (2026-12-21): 'W4 ONE TRUTH — today’s sheet' (the bank met with today's books, below zero today, each book out by its difference) stood here and left with One truth (PINS-01).
 
-test('W4 ONE TRUTH, IN WORDS — dates the rule refuses read nothing and draw nothing, the bar says them; until the read answers, the page is reading, once; a failed read — signed out, refused by the route, a fault, an answer that is not whole, offline — is said in words, once; an answer the leaf refuses is said in words in the cards it stops — never a figure, never a zero (STATEMENTS-02, 2026-12-20: re-pointed — the one statements component’s state; the balance sheets and the checks each said these, in their own state, until then)', async () => {
+test('W4 IN WORDS — dates the rule refuses read nothing and draw nothing, the bar says them; until the read answers, the page is reading, once; a failed read — signed out, refused by the route, a fault, an answer that is not whole, offline — is said in words, once; an answer the leaf refuses is said in words in the cards it stops — never a figure, never a zero (TRUTHOFF-01, 2026-12-21: re-pointed — W4 ONE TRUTH, IN WORDS until then, the refusal said in One truth too; STATEMENTS-02, 2026-12-20: re-pointed — the one statements component’s state; the balance sheets and the checks each said these, in their own state, until then)', async () => {
   const realFetch = globalThis.fetch;
   let answer: () => Response = () => assert.fail('no answer set');
   globalThis.fetch = (async () => answer()) as unknown as typeof fetch;
@@ -941,7 +843,7 @@ test('W4 ONE TRUTH, IN WORDS — dates the rule refuses read nothing and draw no
       assert.equal(count(html, statementFailedWords(words)), 1, `${words}: said once`);
       assert.ok(html.includes(`>${statementFailedWords(words)}</div>`), `${words}: said`);
       assert.ok(!html.replace(statementFailedWords(words), '').includes('$'), `${words}: no figure`);
-      assert.ok(!html.includes('data-check=') && !html.includes('data-balance-sheet-card='), `${words}: no line, no card`);
+      assert.ok(!html.includes('data-balance-sheet-card='), `${words}: no card`); // TRUTHOFF-01 (2026-12-21): re-pointed — no card (and no line of One truth's, data-check, until then)
     }
     globalThis.fetch = (async () => { throw new Error('made-up: offline'); }) as unknown as typeof fetch;
     assert.deepEqual(await readBalanceSheets(days), { ok: false, words: statementFailedWords('the request did not reach the server: made-up: offline') });
@@ -961,7 +863,7 @@ test('W4 ONE TRUTH, IN WORDS — dates the rule refuses read nothing and draw no
   const reading = drawnStatements({ kind: 'reading' });
   assert.ok(reading.includes(`data-home-statements-reading="true">${LEDGER_LOADING_WORDS}</div>`));
   assert.equal(count(reading, LEDGER_LOADING_WORDS), 1, 'once');
-  // THE LEAF REFUSES: an answer without a day the cards need — said in its words in the balance sheet card it stops and in One truth, never a thrown render. STATEMENTS-02 (2026-12-20): re-pointed — the one component’s state (the balance sheets’ and the checks’ own, until then); dates wholly ahead of today hold no books day, so One truth is these lines alone, no tie.
+  // THE LEAF REFUSES: an answer without a day the cards need — said in its words in the balance sheet card it stops, never a thrown render. STATEMENTS-02 (2026-12-20): re-pointed — the one component’s state (the balance sheets’ and the checks’ own, until then); dates wholly ahead of today hold no books day. TRUTHOFF-01 (2026-12-21): re-pointed — said in the card alone (and in One truth, its lines these alone with no tie, until then).
   const noToday: Read<BalanceSheetRead> = { ok: true, value: { days: [{ day: DAY_BEFORE, books: [] }], bank: [] } };
   const missing = statementFailedWords(`BALANCE SHEETS: the read holds no balance sheet through ${TODAY}`);
   const ahead = homeDatesOf({ from: '2032-05-21', to: MAY.to }, TODAY);
@@ -969,10 +871,10 @@ test('W4 ONE TRUTH, IN WORDS — dates the rule refuses read nothing and draw no
   const stopped = homeStatementsStateOf({ dates: ahead, today: TODAY, time, span: null, sheets: noToday });
   assert.ok(stopped.kind === 'ok', 'the books are known: the sections are drawn');
   assert.deepEqual(stopped.sections.map((section) => [section.key, section.balanceSheet]), [['personal', { kind: 'failed', words: [missing] }]]);
-  assert.deepEqual(stopped.truth, { kind: 'failed', words: [missing] });
+  // TRUTHOFF-01 (2026-12-21): the state's One truth, failed in the same words, was pinned here; the state holds none since.
   const stoppedHtml = drawnStatements(stopped);
-  assert.equal(count(stoppedHtml, missing), 2, 'in the card it stops and in One truth');
-  assert.ok(!stoppedHtml.includes('data-check=') && !stoppedHtml.includes('data-balance-sheet-card='), 'no line, no card');
+  assert.equal(count(stoppedHtml, missing), 1, 'in the card it stops'); // TRUTHOFF-01 (2026-12-21): re-pointed — once (twice, in the card and in One truth, until then)
+  assert.ok(!stoppedHtml.includes('data-balance-sheet-card='), 'no card'); // TRUTHOFF-01 (2026-12-21): re-pointed — no card (and no line of One truth's, until then)
 });
 
 // ── W5 · THE PAGE ────────────────────────────────────────────────────────────
@@ -1032,7 +934,7 @@ function reachabilityOver(familyReads: typeof FAMILY_READS): { violations: strin
   return { violations, said, doors: built.doors };
 }
 
-test('W5 THE PAGE — /home mounts the dates bar, then the statements (STATEMENTS-02, 2026-12-20: re-pointed — the dates bar, the compare cards, the statement card, the balance sheets, then the checks until then): each once, each in its own Suspense boundary, the only components in its main, in that order, the mount with a dated note; the balance sheets and the checks neither imported nor mounted — views the statements draw; the home month law’s own lines pass it and refuse the statements above the bar, the statements missing and the statements twice', () => {
+test('W5 THE PAGE — /home mounts the dates bar, then the statements (STATEMENTS-02, 2026-12-20: re-pointed — the dates bar, the compare cards, the statement card, the balance sheets, then the checks until then): each once, each in its own Suspense boundary, the only components in its main, in that order, the mount with a dated note; the balance sheets and the checks neither imported nor mounted — views the statements draw (TRUTHOFF-01, 2026-12-21: the balance sheets alone — the checks left with One truth); the home month law’s own lines pass it and refuse the statements above the bar, the statements missing and the statements twice', () => {
   const page = code(ANSWERS_CLIENT);
   assert.equal(count(page, "import HomeBalanceSheets from '@/components/home/HomeBalanceSheets';"), 0);
   assert.equal(count(page, "import HomeChecks from '@/components/home/HomeChecks';"), 0);
@@ -1044,7 +946,7 @@ test('W5 THE PAGE — /home mounts the dates bar, then the statements (STATEMENT
   const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
   assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements']);
   const notes = comments(ANSWERS_CLIENT);
-  assert.ok(notes.includes('STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK\'S THREE STATEMENTS, AND ONE TRUTH'), 'the statements’ mount is dated');
+  assert.ok(notes.includes('STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK\'S THREE STATEMENTS (TRUTHOFF-01, 2026-12-21: "AND ONE TRUTH" until'), 'the statements’ mount is dated'); // TRUTHOFF-01 (2026-12-21): re-pointed — the mount's words corrected in place (", AND ONE TRUTH" until then)
   assert.ok(notes.includes('checks (WORTH-01, Alex, 2026-12-20) — pure views now, drawn by the one component.'), 'the balance sheets’ and the checks’ mounts, said where they stood');
   // THE LAW, in place: its clause names the two, dated; its own lines pass the page and refuse it changed.
   assert.ok(comments(LAW).includes('1. THE MOUNT on /home: /home mounts the dates bar, then the statements — STATEMENTS-02 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeStatements />, each once, each in its Suspense boundary, the only components in the page\'s <main>, in that order (WORTH-01, Alex, 2026-12-20: <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard /> then <HomeBalanceSheets /> then <HomeChecks /> until then'));

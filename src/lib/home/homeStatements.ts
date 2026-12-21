@@ -1,16 +1,18 @@
 /**
- * homeStatements — EACH BOOK'S THREE STATEMENTS ON /home, AND ONE TRUTH'S FOUR TIES, PURE (STATEMENTS-02, Alex, 2026-12-20).
+ * homeStatements — EACH BOOK'S THREE STATEMENTS ON /home, PURE (STATEMENTS-02, Alex, 2026-12-20; "AND ONE TRUTH'S FOUR TIES" until
+ * TRUTHOFF-01, 2026-12-21, when One truth left /home and its ties left this file).
  *
  * /home holds, for each Business book, its P&L, its cash flow and its balance sheet; then yours — your P&L, your cash flow
- * and your balance sheet; then One truth. The balance sheets are WORTH-01's leaf (balanceSheetCard.ts); this file works out
- * the P&Ls, the cash flows and the four ties One truth opens with, from THREE reads over the one Dates bar (homeDates.ts):
+ * and your balance sheet (then One truth, until TRUTHOFF-01, 2026-12-21). The balance sheets are WORTH-01's leaf
+ * (balanceSheetCard.ts); this file works out the P&Ls and the cash flows (and the four ties One truth opened with, until
+ * TRUTHOFF-01), from THREE reads over the one Dates bar (homeDates.ts):
  *   · the Time tab's (GET /api/operations/ledger?from=&to= — ledgerReads.ts readLedger): BUDGET, over the bar's whole span;
  *   · the span statements (GET /api/statement?from=&through= — statementReads.ts readStatements): every book's P&L lines,
  *     equity lines and cash flow, from the book's OWN accounts, from the bar's first day through the balance sheets' second
  *     day (balanceSheetCard.ts balanceSheetDaysOf) — the books' dates. With no books day in the dates (a wholly future span:
  *     the first column's day not before the second's) it is not asked: the books hold nothing over no day;
  *   · the balance sheets (GET /api/balance-sheet?day=… — balanceSheetReads.ts readBalanceSheets): the books, and each book's
- *     sheet through the two days and today.
+ *     sheet through the two days (and today, for One truth, until TRUTHOFF-01, 2026-12-21).
  * Every figure is the Time tab's or the books'; this file only keys, groups, sums and words them.
  *
  * THE P&L'S FIGURES, per line (R4): drawn when the Time tab plans it (a budget figure) or the books hold a line of it over
@@ -37,9 +39,10 @@
  *   code parseBudgetCode cannot read, a revenue line in a cost group or the reverse, an account named two ways, Business
  *   rows on the Time tab with two Business books (the rows name no book) — and, by the same rule, Trading rows with two
  *   Trading books, or with none — a balance_type other than D or C, a book one read holds and another does not.
- * DRAWS AND PUT IN (R5): on a Business book, its draws are its equity accounts whose normal balance is debit
- *   (chart_of_accounts.balance_type 'D'): their debits − credits over the dates; put in is every other equity account's
- *   credits − debits, on any book. Closing entries are out of both (the span read leaves them out).
+ * DRAWS AND PUT IN (R5) — TRUTHOFF-01 (2026-12-21): worked out here for One truth's ties alone, and left with them (on a
+ *   Business book its draws were its equity accounts whose normal balance is debit — chart_of_accounts.balance_type 'D' —
+ *   their debits − credits over the dates; put in every other equity account's credits − debits, on any book; closing
+ *   entries out of both). The cash flow's "Draws to you" goes by the same normal balance, on its own lines (R6).
  * THE CASH FLOW (R6), one per Business book and one for every Personal book: the chart rows a depository bank account is
  *   tied to (the route's cash rows). One column per calendar month of the books' dates, headed with its month's three
  *   letters — its year added when the dates hold two months of one name — then "Total" at two months or more. "Cash at the
@@ -50,11 +53,12 @@
  *   in and out". "Other in and out" opens into its accounts, an account of another book with " · " and that book's name
  *   after it. A row 0 in every column is not drawn; "Cash at the end" = the start + the cash rows' own debits − credits.
  *   No cash row: NO_CASH_ROW_WORDS and nothing else; no books day: NOTHING_IN_DATES_WORDS. A month whose other lines do not
- *   add up to the cash rows' own movement is One truth's — never forced to fit.
- * ONE TRUTH'S FOUR TIES (R8), only when the dates hold a books day, before WORTH-01's lines (balanceSheetCard.ts oneTruthOf):
- *   T1 each cash flow's end = its cash rows on the second column, and each month in balance; T2 each Business book's profit −
- *   draws + put in = the change in Your equity; T3 Your net income + what the LLC kept + put in on your books = the change in
- *   Net worth; T4 draws out of the company = draws in (Personal 4700).
+ *   add up to the cash rows' own movement is never forced to fit — One truth named it until TRUTHOFF-01 (2026-12-21).
+ * ONE TRUTH'S FOUR TIES (R8) — TRUTHOFF-01 (2026-12-21): T1 each cash flow's end against its cash rows on the second column,
+ *   and each month in balance; T2 each Business book's profit − draws + put in against the change in Your equity; T3 Your
+ *   net income + what the LLC kept + put in against the change in Net worth; T4 the draws out of the company against the
+ *   draws in (Personal 4700) — worked out here (fourTiesOf), before WORTH-01's lines, from STATEMENTS-02 until then, and
+ *   left with One truth.
  * THE MONEY: every figure through functionalMoneyWords, a null figure as BLANK; this directory is in the books currency
  *   lane (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -64,7 +68,7 @@ import { deriveAccountString } from '@/lib/accountString';
 import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import { parseBudgetCode } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
-import type { BalanceSheetBook, BalanceSheetDay, BalanceSheetDays, BalanceSheetRead, TruthLine } from '@/lib/home/balanceSheetCard';
+import type { BalanceSheetBook, BalanceSheetDay, BalanceSheetDays, BalanceSheetRead } from '@/lib/home/balanceSheetCard';
 import { NOTHING_IN_DATES_WORDS, type CompareRead } from '@/lib/home/compareCards';
 import type { HomeSpan } from '@/lib/home/homeDates';
 import { MONTH_NAMES, NOTE_JOIN, type MonthCardAmount } from '@/lib/home/monthCards';
@@ -129,21 +133,7 @@ export const LIFE_COSTS_OUT_WORDS = 'Life costs out';
 export const NO_CASH_ROW_WORDS = 'No bank account is tied to this book';
 /** The key of the cash flow of every Personal book (the route's answer names a Business book's by its id). */
 export const PERSONAL_FLOW_KEY = 'personal';
-/** One truth's four ties (R8) — their words exactly. */
-export const CASH_MATCHES_WORDS = 'Cash flow ↔ balance sheet: cash at the end matches';
-export const BOTH_BOOKS_WORDS = ', both books';
-export const cashFlowSheetWords = (bookName: string, flow: number, sheet: number): string => `${bookName}: cash flow ${functionalMoneyWords(flow)} · balance sheet ${functionalMoneyWords(sheet)}`;
-export const cashFlowOutWords = (bookName: string, difference: number, month: string): string => `${bookName}: cash flow out by ${functionalMoneyWords(difference)} in ${month}`;
-/** The Business book in T2's words — this word with one Business book, the book's own name with two or more. */
-export const LLC_WORD = 'LLC';
-export const llcTieHoldsWords = (llc: string, putIn: boolean): string => `${llc}: P&L ↔ balance sheet: profit − draws${putIn ? ' + put in' : ''} = change in your equity`;
-export const llcTieWords = (llc: string, profit: number, draws: number, putIn: number, change: number): string =>
-  `${llc}: profit ${functionalMoneyWords(profit)} − draws ${functionalMoneyWords(draws)}${putIn === 0 ? '' : ` + put in ${functionalMoneyWords(putIn)}`} = ${functionalMoneyWords(profit - draws + putIn)} · change in your equity ${functionalMoneyWords(change)}`;
-export const youTieHoldsWords = (llcKept: boolean, putIn: boolean): string => `You: P&L ↔ balance sheet: net income${llcKept ? ' + what the LLC kept' : ''}${putIn ? ' + put in' : ''} = change in net worth`;
-export const youTieWords = (net: number, kept: number | null, putIn: number, change: number): string =>
-  `You: net income ${functionalMoneyWords(net)}${kept === null ? '' : ` + what the LLC kept ${functionalMoneyWords(kept)}`}${putIn === 0 ? '' : ` + put in ${functionalMoneyWords(putIn)}`} = ${functionalMoneyWords(net + (kept === null ? 0 : kept) + putIn)} · change in net worth ${functionalMoneyWords(change)}`;
-export const DRAWS_TIE_HOLDS_WORDS = 'LLC ↔ you: draws out of the company = draws into your accounts';
-export const drawsTieWords = (out: number, into: number): string => `LLC ↔ you: draws out ${functionalMoneyWords(out)} · draws in ${functionalMoneyWords(into)}`;
+// TRUTHOFF-01 (2026-12-21): One truth's four ties' words stood here (R8 — CASH_MATCHES_WORDS and the rest) and left with them.
 
 // ── THE READ ────────────────────────────────────────────────────────────────
 
@@ -588,7 +578,7 @@ interface CashMonth {
   readonly difference: number;
 }
 
-/** A cash flow's book or books: the Business book, or every Personal book — and its name in One truth's words. */
+/** A cash flow's book or books: the Business book, or every Personal book — and its name in its refusals' words (and in One truth's, until TRUTHOFF-01, 2026-12-21). */
 interface FlowBooks {
   readonly kind: 'llc' | 'personal';
   readonly ids: readonly string[];
@@ -735,92 +725,5 @@ export function cashFlowOf(input: { readonly key: string; readonly books: readon
 }
 
 // ── ONE TRUTH'S FOUR TIES ───────────────────────────────────────────────────
-
-/** A book's draws and put in over the span (R5): on a Business book its debit-normal equity accounts' debits − credits are draws; every other equity account's credits − debits are put in. A normal other than D or C is refused by name. */
-function drawsAndPutInOf(book: SpanBook): { readonly draws: number; readonly putIn: number } {
-  const draws: number[] = [];
-  const putIn: number[] = [];
-  for (const line of book.equity) {
-    if (line.normal !== 'D' && line.normal !== 'C') throw new HomeStatementsError('not-normal', `${book.name}: the equity account ${line.code} ${line.name} has the normal balance ${JSON.stringify(line.normal)} — D or C`);
-    if (book.type === 'sole_prop' && line.normal === 'D') draws.push(-line.cents);
-    else putIn.push(line.cents);
-  }
-  return { draws: sumOf(draws, `${book.name}'s draws`), putIn: sumOf(putIn, `${book.name}'s put in`) };
-}
-
-/** A book's profit over the span: its revenue lines − its expense lines. */
-const profitOf = (book: SpanBook): number => whole(sumOf(book.revenue.map((l) => l.cents), `${book.name}'s revenue`) - sumOf(book.expenses.map((l) => l.cents), `${book.name}'s expenses`), `${book.name}'s profit`);
-
-/** A book's owns − owes on a sheet. */
-function ownsLessOwesOf(sheet: BalanceSheetDay, book: BookRef): number {
-  const found = sheet.books.find((b) => b.id === book.id);
-  if (found === undefined) throw new HomeStatementsError('no-book', `the book ${JSON.stringify(book.name)} is not on the balance sheet through ${sheet.day}`);
-  return whole(found.total_assets_cents - found.total_liabilities_cents, `${book.name}'s owns − owes on ${sheet.day}`);
-}
-
-/**
- * ONE TRUTH'S FOUR TIES (R8), in order — T1 the cash flows against the balance sheets' second column, and each month out of
- * balance; T2 each Business book's P&L against its equity; T3 yours against Net worth; T4 the draws out against the draws in.
- * Only when the dates hold a books day: with no first column there is no tie, and none is drawn.
- */
-export function fourTiesOf(input: { readonly books: readonly BookRef[]; readonly read: SpanStatementsRead; readonly sheets: BalanceSheetRead; readonly days: BalanceSheetDays }): TruthLine[] {
-  const { books, read, sheets, days } = input;
-  if (days.first === null) return [];
-  sameBooks(read, books);
-  const firstSheet = sheetOn(sheets, days.first.through);
-  const secondSheet = sheetOn(sheets, days.second.through);
-  const lines: TruthLine[] = [];
-  const business = ofType(books, 'sole_prop');
-
-  // T1 — each cash flow with a cash row: its end against its cash rows on the second column; then each month out of balance.
-  const flows = [...business.map((b) => b.id), PERSONAL_FLOW_KEY].map((key) => {
-    const owner = flowBooksOf(key, books);
-    return { owner, flow: flowOf(read, key, owner.name) };
-  }).filter(({ flow }) => flow.rows.length > 0);
-  const off: TruthLine[] = [];
-  const outOfBalance: TruthLine[] = [];
-  for (const { owner, flow } of flows) {
-    const months = cashMonthsOf(flow, owner, books, read, firstSheet);
-    const end = months[months.length - 1].end;
-    const sheet = cashOnSheet(flow.rows, secondSheet, `${owner.name}'s cash flow`);
-    if (end !== sheet) off.push({ holds: false, words: cashFlowSheetWords(owner.name, end, sheet) });
-    for (const m of months) if (m.difference !== 0) outOfBalance.push({ holds: false, words: cashFlowOutWords(owner.name, m.difference, m.head) });
-  }
-  if (flows.length > 0) lines.push(...(off.length === 0 ? [{ holds: true, words: `${CASH_MATCHES_WORDS}${flows.length === 2 ? BOTH_BOOKS_WORDS : ''}` }] : off));
-  lines.push(...outOfBalance);
-
-  // T2 — each Business book: profit − draws + put in = the change in Your equity.
-  const checked = books.map((book) => ({ book, span: spanBookOf(read, book), moved: drawsAndPutInOf(spanBookOf(read, book)) }));
-  let kept = 0;
-  let drawsOut = 0;
-  for (const { book, span, moved } of checked.filter((c) => c.book.type === 'sole_prop')) {
-    const profit = profitOf(span);
-    const change = whole(ownsLessOwesOf(secondSheet, book) - ownsLessOwesOf(firstSheet, book), `${book.name}'s change in equity`);
-    const llc = business.length === 1 ? LLC_WORD : book.name;
-    const sum = whole(profit - moved.draws + moved.putIn, `${book.name}'s profit − draws + put in`);
-    lines.push(sum === change ? { holds: true, words: llcTieHoldsWords(llc, moved.putIn !== 0) } : { holds: false, words: llcTieWords(llc, profit, moved.draws, moved.putIn, change) });
-    kept = whole(kept + sum, 'what the LLC kept');
-    drawsOut = whole(drawsOut + moved.draws, 'the draws out of the company');
-  }
-
-  // T3 — your net income + what the LLC kept + put in on your Personal and Trading books = the change in Net worth.
-  const yours = checked.filter((c) => c.book.type === 'personal' || c.book.type === 'trading');
-  const net = sumOf(yours.map((c) => profitOf(c.span)), 'your net income');
-  const putIn = sumOf(yours.map((c) => c.moved.putIn), 'put in on your books');
-  const worth = (sheet: BalanceSheetDay): number => sumOf(books.map((book) => ownsLessOwesOf(sheet, book)), `net worth on ${sheet.day}`);
-  const change = whole(worth(secondSheet) - worth(firstSheet), 'the change in net worth');
-  const llcKept = business.length > 0;
-  const total = whole(net + kept + putIn, 'your net income and what you kept');
-  lines.push(total === change ? { holds: true, words: youTieHoldsWords(llcKept, putIn !== 0) } : { holds: false, words: youTieWords(net, llcKept ? kept : null, putIn, change) });
-
-  // T4 — with a Business book: the draws out of the company = the draws into your accounts (Personal 4700).
-  if (llcKept) {
-    const into: number[] = [];
-    for (const c of checked.filter((x) => x.book.type === 'personal')) {
-      for (const line of c.span.revenue) if (codeOf(line.code, `${c.book.name}: the revenue line ${JSON.stringify(line.name)} has the code`, 'personal') === PERSONAL_DRAWS_CODE) into.push(line.cents);
-    }
-    const drawsIn = sumOf(into, 'the draws into your accounts');
-    lines.push(drawsOut === drawsIn ? { holds: true, words: DRAWS_TIE_HOLDS_WORDS } : { holds: false, words: drawsTieWords(drawsOut, drawsIn) });
-  }
-  return lines;
-}
+// TRUTHOFF-01 (2026-12-21): One truth's four ties stood here — fourTiesOf and the helpers only it read (drawsAndPutInOf,
+// profitOf, ownsLessOwesOf) — and left /home with One truth.

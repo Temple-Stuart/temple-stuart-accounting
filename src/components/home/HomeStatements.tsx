@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * HomeStatements — EACH BOOK'S THREE STATEMENTS ON /home, AND ONE TRUTH (STATEMENTS-02, Alex, 2026-12-20): the one component
+ * HomeStatements — EACH BOOK'S THREE STATEMENTS ON /home (STATEMENTS-02, Alex, 2026-12-20; "AND ONE TRUTH" until TRUTHOFF-01, 2026-12-21): the one component
  * under the Dates bar (HomeDatesBar.tsx). It holds the page's reads and draws the agreed page: for each Business book a
  * section — its chip (the book's own name), then its P&L and its cash flow on the left, its balance sheet on the right; then
  * the Personal section — its chip (balanceSheetCard.ts PERSONAL_EYEBROW), your P&L on the left, your cash flow then your
- * balance sheet on the right; then One truth. Two columns from 1024px wide, the left wider (1.42fr 1fr); one column below.
- * The cards are pure views: the P&L and the cash flow (HomeStatementCard.tsx), the balance sheet (HomeBalanceSheets.tsx)
- * and One truth (HomeChecks.tsx) — every figure and word the leaves' (src/lib/home/homeStatements.ts,
- * src/lib/home/balanceSheetCard.ts).
+ * balance sheet on the right — the page's last (One truth after it until TRUTHOFF-01, 2026-12-21). Two columns from 1024px
+ * wide, the left wider (1.42fr 1fr); one column below. The cards are pure views: the P&L and the cash flow
+ * (HomeStatementCard.tsx) and the balance sheet (HomeBalanceSheets.tsx) — One truth's (HomeChecks.tsx) deleted with it by
+ * TRUTHOFF-01 — every figure and word the leaves' (src/lib/home/homeStatements.ts, src/lib/home/balanceSheetCard.ts).
  *
  * THE DATES: the one Dates bar's pair — ?from=&to= (homeDates.ts HOME_DATE_PARAMS), read through useSearchParams by the one
  * rule for the page's dates (homeDatePairOf, homeDatesOf); with neither param, today's month. Today is the browser's, read
@@ -18,12 +18,14 @@
  * THE READS are THREE, one each, each held with the span or the days it answered and handed back only under them: the Time
  * tab's (ledgerReads.ts readLedger(from, to)) — the budget; the span statements (statementReads.ts readStatements) from the
  * bar's first day through the balance sheets' second day (homeStatements.ts statementsSpanOf) — not asked when the dates
- * hold no books day; the balance sheets (balanceSheetReads.ts readBalanceSheets) over the two days, and today when it is not
- * one of them (balanceSheetCard.ts checkDaysOf) — ONE read for the cards and One truth. No reader and no network call of its
- * own. Until the balance sheets have answered: LEDGER_LOADING_WORDS, once — the books they name are the sections; their
- * failure: its own words, once. Then each card draws when the reads it needs have answered — a P&L the Time tab's and the
- * span read; a cash flow the span read and the balance sheets; a balance sheet the balance sheets; One truth all three —
- * and is reading until then; a failed read is said in its own words in each card it feeds, the Time tab's first: never a
+ * hold no books day; the balance sheets (balanceSheetReads.ts readBalanceSheets) over the cards' own days alone
+ * (balanceSheetCard.ts balanceSheetDaysOf, its asked) — ONE read for the cards (TRUTHOFF-01, 2026-12-21: over the two days
+ * and today when it was not one of them — checkDaysOf — for the cards and One truth, until then). No reader and no network
+ * call of its own. Until the balance sheets have answered: LEDGER_LOADING_WORDS, once — the books they name are the
+ * sections; their failure: its own words, once. Then each card draws when the reads it needs have answered — a P&L the
+ * Time tab's and the span read; a cash flow the span read and the balance sheets; a balance sheet the balance sheets (One
+ * truth all three, until TRUTHOFF-01) — and is reading until then; a failed read is said in its own words in each card it
+ * feeds, the Time tab's first: never a
  * zero, never a budget without its actual. A leaf's refusal (HomeStatementsError, BalanceSheetCardError) is said in words in
  * the card it stops — never a thrown render.
  *
@@ -34,20 +36,18 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
-import { ChecksView } from '@/components/home/HomeChecks';
 import { CashFlowCard, ProfitAndLossCard, READING, REFUSED, type CardState } from '@/components/home/HomeStatementCard';
 import { readBalanceSheets } from '@/components/home/balanceSheetReads';
 import { readStatements } from '@/components/home/statementReads';
 import { readLedger, type LedgerAnswer } from '@/components/workbench/operations/ledger/ledgerReads';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
 import {
-  BalanceSheetCardError, PERSONAL_CARD_KEY, PERSONAL_EYEBROW, balanceSheetCardsOf, balanceSheetDaysOf, checkDaysOf, oneTruthOf,
-  type BalanceSheetRead, type TruthLine,
+  BalanceSheetCardError, PERSONAL_CARD_KEY, PERSONAL_EYEBROW, balanceSheetCardsOf, balanceSheetDaysOf, type BalanceSheetRead,
 } from '@/lib/home/balanceSheetCard';
 import type { CompareRead } from '@/lib/home/compareCards';
 import { homeDatePairOf, homeDatesOf, type HomeDates, type HomeSpan } from '@/lib/home/homeDates';
 import {
-  HomeStatementsError, PERSONAL_FLOW_KEY, booksOf, cashFlowOf, fourTiesOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
+  HomeStatementsError, PERSONAL_FLOW_KEY, booksOf, cashFlowOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
   type CashFlow, type ProfitAndLoss, type SpanStatementsRead,
 } from '@/lib/home/homeStatements';
 import { statementFailedWords } from '@/lib/home/statementCard';
@@ -66,12 +66,12 @@ export interface StatementsSection {
   readonly balanceSheet: CardState<BalanceSheetView>;
 }
 
-/** What the page's reads came to: its dates refused (nothing read, nothing drawn — the bar says it), the balance sheets still reading, their failure in words, or the sections and One truth. */
+/** What the page's reads came to: its dates refused (nothing read, nothing drawn — the bar says it), the balance sheets still reading, their failure in words, or the sections (and One truth, until TRUTHOFF-01, 2026-12-21). */
 export type HomeStatementsState =
   | { readonly kind: 'refused' }
   | { readonly kind: 'reading' }
   | { readonly kind: 'failed'; readonly words: readonly string[] }
-  | { readonly kind: 'ok'; readonly sections: readonly StatementsSection[]; readonly truth: CardState<readonly TruthLine[]> };
+  | { readonly kind: 'ok'; readonly sections: readonly StatementsSection[] };
 
 /** The work of a card, or a leaf's refusal of it said in words — any other error is the code's, and is thrown. */
 function refusedOf<T>(work: () => T): Read<T> {
@@ -151,15 +151,9 @@ export function homeStatementsStateOf(input: {
     },
   ];
 
-  // ONE TRUTH — all three reads: the four ties (only over a books day), then WORTH-01's lines.
-  let truth: CardState<readonly TruthLine[]>;
-  if (time === null || span === null) truth = { kind: 'reading' };
-  else if (!time.ok || !span.ok) truth = { kind: 'failed', words: [...(time.ok ? [] : [time.words]), ...(span.ok ? [] : [span.words])] };
-  else {
-    const read = span.value;
-    truth = cardOf(refusedOf((): readonly TruthLine[] => [...(read === null ? [] : fourTiesOf({ books: all, read, sheets: sheets.value, days })), ...oneTruthOf(sheets.value, days, today)]));
-  }
-  return { kind: 'ok', sections, truth };
+  // TRUTHOFF-01 (2026-12-21): One truth's card was worked out here — all three reads: the four ties (only over a books day),
+  // then WORTH-01's lines — from STATEMENTS-02 until then, and left with it.
+  return { kind: 'ok', sections };
 }
 
 /** The LLC's chip: #134e4a, the dark green of the agreed page of /home (STATEMENTS-02, Alex, 2026-12-20) — no token of the house holds it. Personal's: the titles' violet. */
@@ -189,19 +183,15 @@ function StatementsSectionView({ section }: { section: StatementsSection }) {
   );
 }
 
-/** The page's statements, drawn: nothing on refused dates (the bar says it); reading or failed, one line; then each section and One truth. Pure: no read. */
+/** The page's statements, drawn: nothing on refused dates (the bar says it); reading or failed, one line; then each section (and One truth, until TRUTHOFF-01, 2026-12-21). Pure: no read. */
 export function HomeStatementsView({ state }: { state: HomeStatementsState }) {
   if (state.kind === 'refused') return null;
   return (
     <div className="ts-live" data-home-statements={state.kind}>
       {state.kind === 'reading' && <div className={READING} data-home-statements-reading>{LEDGER_LOADING_WORDS}</div>}
       {state.kind === 'failed' && state.words.map((words) => <div key={words} className={REFUSED} data-home-statements-failed>{words}</div>)}
-      {state.kind === 'ok' && (
-        <>
-          {state.sections.map((section) => <StatementsSectionView key={section.key} section={section} />)}
-          <ChecksView state={state.truth} />
-        </>
-      )}
+      {state.kind === 'ok' && state.sections.map((section) => <StatementsSectionView key={section.key} section={section} />)}
+      {/* TRUTHOFF-01 (2026-12-21): One truth's card (ChecksView, HomeChecks.tsx) was drawn here, after the sections, until then. */}
     </div>
   );
 }
@@ -244,7 +234,7 @@ function useStatementsRead(asked: { readonly from: string; readonly through: str
   return held !== null && held.from === from && held.through === through ? held.read : null;
 }
 
-/** THE READ OF THE BALANCE SHEETS over a list of days — one for the cards and One truth. Held with the days it answered, handed back only under them. */
+/** THE READ OF THE BALANCE SHEETS over a list of days — one, for the cards (and One truth, until TRUTHOFF-01, 2026-12-21). Held with the days it answered, handed back only under them. */
 function useBalanceSheetsRead(days: readonly string[] | null): Read<BalanceSheetRead> | null {
   const key = days === null ? null : days.join(' ');
   const [held, setHeld] = useState<{ readonly key: string; readonly read: Read<BalanceSheetRead> } | null>(null);
@@ -275,10 +265,10 @@ export default function HomeStatements() {
   const dates = today === null ? null : homeDatesOf(homeDatePairOf(search), today);
   const span = dates === null ? null : dates.read;
   const days = today === null || span === null ? null : balanceSheetDaysOf(span, today);
-  // Three reads, one each: the Time sheet over the bar's span; the books over the books' dates (none with no books day); the balance sheets over the two days and today.
+  // Three reads, one each: the Time sheet over the bar's span; the books over the books' dates (none with no books day); the balance sheets over the cards' days (and today, for One truth, until TRUTHOFF-01, 2026-12-21).
   const time = useLedgerRead(span);
   const statements = useStatementsRead(span === null || days === null ? null : statementsSpanOf(span, days));
-  const sheets = useBalanceSheetsRead(today === null || days === null ? null : checkDaysOf(days, today));
+  const sheets = useBalanceSheetsRead(today === null || days === null ? null : days.asked);
 
   // Nothing is drawn before the day is known: the server render does not guess the browser's today.
   if (today === null || dates === null) return null;
