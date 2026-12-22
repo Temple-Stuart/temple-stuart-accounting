@@ -9,7 +9,12 @@
  * answers (lineEntriesOf); src/components/home/LineEntries.tsx asks and draws; src/components/home/HomeStatementCard.tsx
  * opens a line into it, and still reads nothing.
  *
+ * LINEDRILL-01c (2026-12-22): the Books tab's gate after it — requireTabAccess(user.id, 'tab:books') once the user is found;
+ * a caller without the plan answers the gate's own 403 before any book, row or line is read.
+ *
  *   R1 THE ROUTE, RUN · R2 THE GATE · R3 THE READER · R4 THE LEAF · R5 THE VIEW AND THE CARD
+ *   G1 THE LOCK, RUN · G2 THE PLAN HOLDER, RUN (R1's and R2's runs, the gate third in each) · G3 BY THE ROUTE'S OWN SYNTAX
+ *   TREE · G4 WHAT THE VIEWER READS — LINEDRILL-01c, 2026-12-22
  *
  * Made-up everything: the users, their books and their names, the chart's codes and names, the entries and their
  * descriptions, the days and the cents.
@@ -39,6 +44,7 @@ import { STATEMENT_HEADS, statementFailedWords } from '../home/statementCard';
 import type { CompareRead } from '../home/compareCards';
 import type { HomeSpan } from '../home/homeDates';
 import { dayWords } from '../experienceWords';
+import { lapsedLine, type LapsedEntitlement } from '../lapse';
 import { readStatementEntries, readStatements, statementEntriesAnswerOf, statementsAnswerOf } from '@/components/home/statementReads';
 import { ProfitAndLossCard, READING, REFUSED, type CardState } from '@/components/home/HomeStatementCard';
 import { LineEntries, LineEntriesView, lineEntriesStateOf, type LineEntriesState } from '@/components/home/LineEntries';
@@ -84,6 +90,17 @@ interface Entry {
 const LARK: User = { id: 'user-lark', email: 'lark@made-up' };
 const WREN: User = { id: 'user-wren', email: 'wren@made-up' };
 const USERS: readonly User[] = [LARK, WREN];
+
+/** A user's standing with the Books plan, as the Books tab's gate reads it (LINEDRILL-01c, 2026-12-22): held; never held; or
+ *  lapsed — its made-up lapse, in src/lib/lapse.ts's own shape. */
+type Plan = { readonly kind: 'held' } | { readonly kind: 'never' } | { readonly kind: 'lapsed'; readonly lapsed: LapsedEntitlement };
+const HELD: Plan = { kind: 'held' };
+const NEVER: Plan = { kind: 'never' };
+/** Two made-up lapses: the plan canceled, and Everything ended on a failed payment. */
+const CANCELED: Plan = { kind: 'lapsed', lapsed: { key: 'tab:books', endedAt: '2034-11-28T16:00:00.000Z', reason: 'canceled' } };
+const PAYMENT_FAILED: Plan = { kind: 'lapsed', lapsed: { key: 'bundle:all', endedAt: '2034-10-09T03:00:00.000Z', reason: 'payment_failed' } };
+/** Who holds the plan in this world: the caller does; the other user never did. Every user is listed — none guessed. */
+const PLANS: ReadonlyMap<string, Plan> = new Map<string, Plan>([[LARK.id, HELD], [WREN.id, NEVER]]);
 
 /** The caller's Business book and Personal book, and another user's Business book. */
 const QUILL: Book = { id: 'book-quill', userId: LARK.id, name: 'Quill works', entity_type: 'sole_prop' };
@@ -268,9 +285,17 @@ interface World {
   readonly owners: string[];
   /** Each fault the route answered through failClosedResponse. */
   readonly faults: unknown[];
+  /** Each user's standing with the Books plan (LINEDRILL-01c, 2026-12-22). */
+  readonly plans: ReadonlyMap<string, Plan>;
+  /** Each answer the Books tab's gate gave, in order: null, or its 403 (LINEDRILL-01c, 2026-12-22). */
+  readonly gated: (Answer | null)[];
 }
-const worldOf = (cookie: string | null, ledgerOf: readonly Entry[]): World => ({ cookie, ledger: ledgerOf, lost: null, calls: [], asked: [], owners: [], faults: [] });
-const lostWorldOf = (cookie: string, lost: Error): World => ({ cookie, ledger: LEDGER, lost, calls: [], asked: [], owners: [], faults: [] });
+// LINEDRILL-01c, 2026-12-22: each world holds its plans — this world's own (PLANS), or the caller's standing changed (lockedWorldOf).
+const worldOf = (cookie: string | null, ledgerOf: readonly Entry[]): World => ({ cookie, ledger: ledgerOf, lost: null, calls: [], asked: [], owners: [], faults: [], plans: PLANS, gated: [] });
+const lostWorldOf = (cookie: string, lost: Error): World => ({ cookie, ledger: LEDGER, lost, calls: [], asked: [], owners: [], faults: [], plans: PLANS, gated: [] });
+/** This world, but the caller does not hold the plan: never held, or lapsed (LINEDRILL-01c, 2026-12-22). */
+const lockedWorldOf = (cookie: string | null, standing: Plan): World =>
+  ({ cookie, ledger: LEDGER, lost: null, calls: [], asked: [], owners: [], faults: [], plans: new Map<string, Plan>([...PLANS, [LARK.id, standing]]), gated: [] });
 
 const byNameThenId = (a: { readonly name: string; readonly id: string }, b: { readonly name: string; readonly id: string }): number =>
   (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1);
@@ -376,8 +401,20 @@ function prismaOf(world: World) {
 }
 
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
-/** The entries route's seven imports: the gate's own helper, the statements' one function, the books' read, the Time tab's span rule — no Plaid client, no fetch. */
-const ENTRIES_IMPORTS = ['next/server', '@/lib/http/failClosedResponse', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/books/statements', '@/lib/books/statementsRead', '@/lib/operations/ledger'];
+/** The entries route's eight imports, in the file's order: the gate's own helper, then the Books tab's gate (LINEDRILL-01c, 2026-12-22), the statements' one function, the books' read, the Time tab's span rule — no Plaid client, no fetch. */
+const ENTRIES_IMPORTS = ['next/server', '@/lib/http/failClosedResponse', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/auth-helpers', '@/lib/books/statements', '@/lib/books/statementsRead', '@/lib/operations/ledger'];
+/** The Books tab's gate's 403 for a caller without the plan, as src/lib/auth-helpers.ts requireTabAccess answers it (:57–:67): its
+ *  error, its key, its message — never held, or the lapse's own line (src/lib/lapse.ts lapsedLine) — and the lapse (LINEDRILL-01c, 2026-12-22). */
+const lockedOf = (tabKey: string, lapsed: LapsedEntitlement | null): Answer => {
+  const moduleName = tabKey.replace('tab:', '');
+  const message = lapsed === null ? `This requires the ${moduleName} module — subscribe to unlock it.` : `${lapsedLine(lapsed)} Subscribe again to unlock the ${moduleName} module.`;
+  return { status: 403, body: { error: 'Tab not unlocked', tab: tabKey, message, lapsed } };
+};
+/** The gate's 403 a caller of this standing is answered — never held, or lapsed. */
+const lockedFor = (standing: Plan): Answer => {
+  if (standing.kind === 'held') return assert.fail('a user who holds the plan is not locked');
+  return lockedOf('tab:books', standing.kind === 'lapsed' ? standing.lapsed : null);
+};
 /** The real modules handed to a route run here — the statements route's among them. */
 const REAL: Readonly<Record<string, unknown>> = {
   '@/lib/books/bankTie': bankTie, '@/lib/books/statements': statements, '@/lib/books/statementsRead': statementsRead,
@@ -403,6 +440,18 @@ function routeOf(file: string, world: World): { readonly GET: (request: unknown)
           return email === null ? null : email.toLowerCase();
         },
       };
+      // The Books tab's gate (LINEDRILL-01c, 2026-12-22): each ask recorded among the run's calls — its key and the id it was
+      // asked with — then null for a user who holds the plan, else the gate's own 403; a user this world does not list, thrown.
+      case '@/lib/auth-helpers': return {
+        requireTabAccess: async (userId: string, tabKey: string): Promise<Answer | null> => {
+          world.calls.push(`tab ${tabKey} for ${userId}`);
+          const standing = world.plans.get(userId);
+          if (standing === undefined) throw new Error(`lineDrill01: the gate was asked about ${userId}, whom this world does not list`);
+          const answer = standing.kind === 'held' ? null : lockedOf(tabKey, standing.kind === 'lapsed' ? standing.lapsed : null);
+          world.gated.push(answer);
+          return answer;
+        },
+      };
       default:
         if (!(name in REAL)) throw new Error(`lineDrill01: ${file} imports ${name}, which this run does not hand in`);
         return REAL[name];
@@ -425,7 +474,10 @@ const ask = (world: World, query: Readonly<Record<string, string>>): Promise<Ans
 const askStatement = (world: World, query: Readonly<Record<string, string>>): Promise<Answer> =>
   routeOf(STATEMENT_ROUTE, world).GET({ nextUrl: { searchParams: new URLSearchParams(query) } });
 
-/** The entries route's reads in one run: the users row, the book by its id AND the caller's, the row by the caller's id AND the book AND the code, its lines by the caller's id and the row — every record the caller's. */
+/** The Books tab's gate as the stand-in records its ask: its key, and the caller's id (LINEDRILL-01c, 2026-12-22). */
+const BOOKS_GATE = `tab tab:books for ${LARK.id}`;
+
+/** The entries route's reads in one run: the users row, the book by its id AND the caller's, the row by the caller's id AND the book AND the code, its lines by the caller's id and the row — every record the caller's; the Books tab's gate asked third, once, after the user and before the book (G2, LINEDRILL-01c, 2026-12-22). */
 function allByTheCaller(world: World, book: Book, row: Coa): void {
   const read: string[] = [];
   for (const { call, where } of world.asked) {
@@ -442,7 +494,9 @@ function allByTheCaller(world: World, book: Book, row: Coa): void {
     read.push(call);
   }
   assert.deepEqual(read, ['users.findFirst', 'entities.findFirst', 'chart_of_accounts.findFirst', '$queryRaw:lines']);
-  assert.deepEqual(world.calls, ['cookie', ...read], 'the cookie first');
+  // G2 (LINEDRILL-01c, 2026-12-22): the plan holder's run — the gate third, after the user, before the book; it answered null.
+  assert.deepEqual(world.calls, ['cookie', read[0], BOOKS_GATE, ...read.slice(1)], 'the cookie first; the Books tab’s gate third');
+  assert.deepEqual(world.gated, [null], 'the gate asked once, and the caller holds the plan');
   assert.deepEqual([...new Set(world.owners)], [LARK.id], 'every record read is the caller’s');
   assert.deepEqual(world.faults, []);
 }
@@ -736,7 +790,8 @@ test('R1 THE READ REFUSES BY NAME — a row id that is no text, before any query
 
 // ── R2 · THE GATE ────────────────────────────────────────────────────────────
 
-test('R2 THE GATE, RUN — the statements route’s own: no cookie, or a cookie whose signature was changed, answers 401 { error: Unauthorized } having read nothing but the cookie, a bad span and no book behind it included; a good cookie of an email with no users row answers 404 { error: User not found } having read the users row alone — each as /api/statement answers it', async () => {
+// LINEDRILL-01c, 2026-12-22: the name says the Books tab's gate follows the statements route's, and is never asked before the user is found.
+test('R2 THE GATE, RUN — the statements route’s own, then the Books tab’s: no cookie, or a cookie whose signature was changed, answers 401 { error: Unauthorized } having read nothing but the cookie, a bad span and no book behind it included; a good cookie of an email with no users row answers 404 { error: User not found } having read the users row alone — each as /api/statement answers it, the Books tab’s gate never asked', async () => {
   const good = signCookie(LARK.email);
   const changed = `${good.slice(0, -1)}${good.endsWith('0') ? '1' : '0'}`;
   for (const cookie of [null, changed]) {
@@ -770,7 +825,7 @@ test('R2 THE SPAN, THE BOOK AND THE CODE — a refused span answers 400 in the v
     for (const query of [span, { ...span, book: QUILL.id, code: '6047' }]) {
       const world = worldOf(good, LEDGER);
       assert.deepEqual(await ask(world, query), theirs, `${JSON.stringify(query)}: the statements route’s own answer`);
-      assert.deepEqual(world.calls, ['cookie', 'users.findFirst'], 'no book read');
+      assert.deepEqual(world.calls, ['cookie', 'users.findFirst', BOOKS_GATE], 'the gate third (G2, LINEDRILL-01c, 2026-12-22); no book read');
     }
   }
   const refused: readonly [Readonly<Record<string, string>>, string, string][] = [
@@ -784,22 +839,23 @@ test('R2 THE SPAN, THE BOOK AND THE CODE — a refused span answers 400 in the v
   for (const [query, field, message] of refused) {
     const world = worldOf(good, LEDGER);
     assert.deepEqual(await ask(world, query), { status: 400, body: { error: 'Validation', field, message } }, JSON.stringify(query));
-    assert.deepEqual(world.calls, ['cookie', 'users.findFirst'], `${message}: no book read`);
+    assert.deepEqual(world.calls, ['cookie', 'users.findFirst', BOOKS_GATE], `${message}: the gate third (G2, LINEDRILL-01c, 2026-12-22); no book read`);
   }
   const hundred = worldOf(good, LEDGER);
   assert.deepEqual(await ask(hundred, { ...SPAN, book: 'b'.repeat(100), code: '6'.repeat(100) }), { status: 404, body: { error: 'Not found' } });
-  assert.deepEqual(hundred.calls, ['cookie', 'users.findFirst', 'entities.findFirst']);
+  assert.deepEqual(hundred.calls, ['cookie', 'users.findFirst', BOOKS_GATE, 'entities.findFirst'], 'the gate third (G2, LINEDRILL-01c, 2026-12-22)');
 });
 
 test('R2 NOT FOUND, IN ONE ANSWER — another user’s book (with a code it holds), another user’s code on the caller’s book, a code the caller’s book holds no row of, and the code as saved but spaced, each answer 404 { error: Not found }, the very words a book that does not exist gets — reading no row in a book not the caller’s, no line of a row not found, no record of another user’s', async () => {
   const good = signCookie(LARK.email);
   const none = await ask(worldOf(good, LEDGER), { ...SPAN, book: 'book-none', code: '6047' });
   assert.deepEqual(none, { status: 404, body: { error: 'Not found' } });
+  // G2 (LINEDRILL-01c, 2026-12-22): each run's calls hold the Books tab's gate third, after the user, before the book.
   const cases: readonly [Readonly<Record<string, string>>, readonly string[]][] = [
-    [{ ...SPAN, book: YARD.id, code: Y_FARES.code }, ['cookie', 'users.findFirst', 'entities.findFirst']],
-    [{ ...SPAN, book: QUILL.id, code: STRAY_CODE.code }, ['cookie', 'users.findFirst', 'entities.findFirst', 'chart_of_accounts.findFirst']],
-    [{ ...SPAN, book: QUILL.id, code: '6993' }, ['cookie', 'users.findFirst', 'entities.findFirst', 'chart_of_accounts.findFirst']],
-    [{ ...SPAN, book: QUILL.id, code: ' 6047' }, ['cookie', 'users.findFirst', 'entities.findFirst', 'chart_of_accounts.findFirst']],
+    [{ ...SPAN, book: YARD.id, code: Y_FARES.code }, ['cookie', 'users.findFirst', BOOKS_GATE, 'entities.findFirst']],
+    [{ ...SPAN, book: QUILL.id, code: STRAY_CODE.code }, ['cookie', 'users.findFirst', BOOKS_GATE, 'entities.findFirst', 'chart_of_accounts.findFirst']],
+    [{ ...SPAN, book: QUILL.id, code: '6993' }, ['cookie', 'users.findFirst', BOOKS_GATE, 'entities.findFirst', 'chart_of_accounts.findFirst']],
+    [{ ...SPAN, book: QUILL.id, code: ' 6047' }, ['cookie', 'users.findFirst', BOOKS_GATE, 'entities.findFirst', 'chart_of_accounts.findFirst']],
   ];
   for (const [query, calls] of cases) {
     const world = worldOf(good, LEDGER);
@@ -817,13 +873,14 @@ test('R2 A ROW OFF THE INCOME STATEMENT — an asset, a liability, an equity row
       status: 400,
       body: { error: 'Validation', field: 'code', message: `The account ${row.code} is not a revenue or an expense account, so no income statement line holds its entries.` },
     }, row.name);
-    assert.deepEqual(world.calls, ['cookie', 'users.findFirst', 'entities.findFirst', 'chart_of_accounts.findFirst'], `${row.name}: no line read`);
+    assert.deepEqual(world.calls, ['cookie', 'users.findFirst', BOOKS_GATE, 'entities.findFirst', 'chart_of_accounts.findFirst'], `${row.name}: the gate third (G2, LINEDRILL-01c, 2026-12-22); no line read`);
   }
   const visits = await ask(worldOf(good, LEDGER), { ...SPAN, book: QUILL.id, code: Q_VISITS.code });
   assert.deepEqual(visits, { status: 200, body: { book: QUILL.id, code: '4226', name: 'Studio visits', type: 'revenue', from: SPAN.from, through: SPAN.through, cents: 3_000, entries: [answerEntry('e-visit', '2034-12-18', 'Studio visit fee', 3_000)] } });
 });
 
-test('R2 BY THE ROUTE’S OWN SYNTAX TREE — GET alone and its seven imports; four reads in order — the user, the book, the row, its lines — every read after the user is found naming the caller’s id; the client handed to nothing else; no write call; the read writes nothing; a fault answers failClosedResponse; the path is not public', async () => {
+// LINEDRILL-01c, 2026-12-22: the name says eight imports — the Books tab's gate's among them (G3 reads the gate itself).
+test('R2 BY THE ROUTE’S OWN SYNTAX TREE — GET alone and its eight imports; four reads in order — the user, the book, the row, its lines — every read after the user is found naming the caller’s id; the client handed to nothing else; no write call; the read writes nothing; a fault answers failClosedResponse; the path is not public', async () => {
   const tree = ts.createSourceFile(ROUTE, code(ROUTE), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   assert.deepEqual(tree.statements.filter(ts.isImportDeclaration).map((d) => (d.moduleSpecifier as ts.StringLiteral).text), ENTRIES_IMPORTS, 'its imports');
   const exported = tree.statements.flatMap((s) => {
@@ -1127,4 +1184,132 @@ test('R5 BY SOURCE — the cards’ file holds no fetch, no reader and no effect
   const own = [...new Set(views.flatMap((html) => [...classesDrawn(html)]))].filter((c) => !card.has(c)).sort();
   assert.deepEqual(own, ['font-medium', 'font-mono', 'font-normal', 'mr-2', 'pl-4', 'pl-8', 'text-[11px]', 'text-[13px]', 'text-fs-ink-muted'], 'beyond the card’s own: utilities only');
   assert.doesNotMatch(code(GLOBALS), /line-entr|entry-cell|LineEntries/, 'no rule of its own in globals.css');
+});
+
+// ── G · THE BOOKS TAB'S GATE (LINEDRILL-01c, 2026-12-22) ─────────────────────
+// G2 THE PLAN HOLDER, RUN is R1's and R2's runs, re-pointed in place: the caller holds the plan, every answer is as they hold it,
+// and each run's calls hold the gate third (allByTheCaller, and each run-call check of R2).
+
+test('G1 THE LOCK, RUN — a caller without the Books plan, never granted or lapsed (canceled, or a payment that failed), answers the gate’s own 403, untouched, having read the cookie and the users row and asked the gate once, with tab:books and the caller’s id — no book, no chart row, no line read; the same for a bad span, no book or no code, a book or a code not found, and another user’s book; signed out 401 and an email with no user 404, the gate never asked', async () => {
+  const cookie = signCookie(LARK.email);
+  const queries: readonly Readonly<Record<string, string>>[] = [
+    { ...RENT_ASKED }, { ...SALES_ASKED },
+    { from: 'soon', through: 'later' }, { ...RENT_ASKED, from: SPAN.through, through: SPAN.from },
+    { ...SPAN, code: '6047' }, { ...SPAN, book: QUILL.id },
+    { ...SPAN, book: 'book-none', code: '6047' }, { ...SPAN, book: QUILL.id, code: '6993' },
+    { ...SPAN, book: YARD.id, code: Y_FARES.code },
+  ];
+  for (const standing of [NEVER, CANCELED, PAYMENT_FAILED]) {
+    for (const query of queries) {
+      const world = lockedWorldOf(cookie, standing);
+      const answer = await ask(world, query);
+      const said = `${standing.kind} ${JSON.stringify(query)}`;
+      assert.deepEqual(answer, lockedFor(standing), `${said}: the gate’s 403`);
+      assert.equal(world.gated.length, 1, `${said}: the gate asked once`);
+      assert.equal(answer, world.gated[0], `${said}: the gate’s own answer, untouched`);
+      assert.deepEqual(world.calls, ['cookie', 'users.findFirst', BOOKS_GATE], `${said}: the cookie, the users row, the gate — no book, no row, no line`);
+      assert.deepEqual(world.asked, [{ call: 'users.findFirst', where: { email: { equals: LARK.email, mode: 'insensitive' } } }], `${said}: the users row alone was asked`);
+      assert.deepEqual([world.owners, world.faults], [[LARK.id], []], `${said}: the caller’s row alone, no fault`);
+    }
+  }
+  // Before the user is found the gate is never asked: as R2 holds it, the caller locked.
+  const changed = `${cookie.slice(0, -1)}${cookie.endsWith('0') ? '1' : '0'}`;
+  for (const standing of [NEVER, CANCELED, PAYMENT_FAILED]) {
+    for (const signedOut of [null, changed]) {
+      const world = lockedWorldOf(signedOut, standing);
+      assert.deepEqual(await ask(world, { ...RENT_ASKED }), { status: 401, body: { error: 'Unauthorized' } }, `${standing.kind}: 401`);
+      assert.deepEqual([world.calls, world.gated], [['cookie'], []], `${standing.kind}: the cookie alone; the gate never asked`);
+    }
+    const stranger = lockedWorldOf(signCookie('nobody@made-up'), standing);
+    assert.deepEqual(await ask(stranger, { ...RENT_ASKED }), { status: 404, body: { error: 'User not found' } }, `${standing.kind}: 404`);
+    assert.deepEqual([stranger.calls, stranger.gated], [['cookie', 'users.findFirst'], []], `${standing.kind}: the users row alone; the gate never asked`);
+  }
+});
+
+test('G3 BY THE ROUTE’S OWN SYNTAX TREE — eight imports, requireTabAccess the one name from @/lib/auth-helpers; in GET, the gate’s two statements right after the user’s 404 and before the span: the key the literal tab:books, asked with the caller’s id and awaited, its answer returned as it is — the gate asked once in the file', () => {
+  const tree = ts.createSourceFile(ROUTE, code(ROUTE), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const imports = tree.statements.filter(ts.isImportDeclaration);
+  assert.deepEqual(imports.map((d) => (d.moduleSpecifier as ts.StringLiteral).text), ENTRIES_IMPORTS, 'eight imports, in the file’s order');
+  const gateImport = imports.find((d) => (d.moduleSpecifier as ts.StringLiteral).text === '@/lib/auth-helpers');
+  const clause = gateImport === undefined ? undefined : gateImport.importClause;
+  if (clause === undefined || clause.namedBindings === undefined || !ts.isNamedImports(clause.namedBindings)) return assert.fail('the gate’s import names what it takes');
+  assert.deepEqual([clause.isTypeOnly, clause.name, clause.namedBindings.elements.map((e) => e.getText(tree))], [false, undefined, ['requireTabAccess']], 'requireTabAccess, the one name — no default, no alias, no type');
+  // GET's body is one try: the user read, its 404, then the gate's two statements, then the span.
+  const get = tree.statements.find((s): s is ts.FunctionDeclaration => ts.isFunctionDeclaration(s) && s.name !== undefined && s.name.text === 'GET');
+  if (get === undefined || get.body === undefined) return assert.fail('GET is declared');
+  const [only] = get.body.statements;
+  if (get.body.statements.length !== 1 || !ts.isTryStatement(only)) return assert.fail('GET’s body is one try');
+  const body = only.tryBlock.statements;
+  const userRead = body.findIndex((s) => ts.isVariableStatement(s) && s.declarationList.declarations[0].name.getText(tree) === 'user');
+  assert.ok(userRead > 0, 'the user is read');
+  const notFound = body[userRead + 1];
+  assert.ok(ts.isIfStatement(notFound) && notFound.expression.getText(tree) === '!user' && /status: 404/.test(notFound.thenStatement.getText(tree)), 'then the user’s 404');
+  const [asking, answering, params, span] = body.slice(userRead + 2, userRead + 6);
+  // The ask: one const, its value the gate awaited — the caller's id, the literal key.
+  if (asking === undefined || !ts.isVariableStatement(asking)) return assert.fail('right after the user’s 404, the gate’s answer is declared');
+  assert.equal(asking.declarationList.flags & ts.NodeFlags.Const, ts.NodeFlags.Const, 'a const');
+  assert.equal(asking.declarationList.declarations.length, 1);
+  const [declared] = asking.declarationList.declarations;
+  assert.equal(declared.name.getText(tree), 'tabGate');
+  const awaited = declared.initializer;
+  if (awaited === undefined || !ts.isAwaitExpression(awaited) || !ts.isCallExpression(awaited.expression)) return assert.fail('the gate, awaited');
+  const call = awaited.expression;
+  assert.equal(call.expression.getText(tree), 'requireTabAccess');
+  assert.equal(call.arguments.length, 2, 'its id and its key');
+  const [id, key] = call.arguments;
+  assert.ok(ts.isPropertyAccessExpression(id) && ts.isIdentifier(id.expression) && id.expression.text === 'user' && id.name.text === 'id', 'asked with the caller’s id');
+  assert.ok(ts.isStringLiteral(key) && key.text === 'tab:books', 'the key, the literal tab:books');
+  // The answer: returned as it is when there is one.
+  if (answering === undefined || !ts.isIfStatement(answering)) return assert.fail('right after the ask, its answer is read');
+  const then = answering.thenStatement;
+  assert.ok(ts.isIdentifier(answering.expression) && answering.expression.text === 'tabGate' && answering.elseStatement === undefined, 'if there is an answer, and nothing else');
+  assert.ok(ts.isReturnStatement(then) && then.expression !== undefined && ts.isIdentifier(then.expression) && then.expression.text === 'tabGate', 'the gate’s answer returned as it is');
+  // Then the span: its params, then its rule.
+  assert.equal(params === undefined ? null : params.getText(tree), 'const params = request.nextUrl.searchParams;', 'then the span’s params');
+  assert.ok(span !== undefined && ts.isVariableStatement(span) && span.declarationList.declarations[0].name.getText(tree) === 'span', 'then the span');
+  // The gate asked once in the file; its answer named in those two statements alone.
+  const asks: ts.CallExpression[] = [];
+  const named: ts.Identifier[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.expression.getText(tree) === 'requireTabAccess') asks.push(node);
+    if (ts.isIdentifier(node) && node.text === 'tabGate') named.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  assert.deepEqual([asks.length, named.length], [1, 3], 'one ask; tabGate declared, read and returned');
+});
+
+test('G4 WHAT THE VIEWER READS — over the gate’s 403, the plan never granted or lapsed, the reader answers not ok in the words every failed read of the statements is said in, the gate’s error then its message as the house joins them; the line, mounted, asks once for each of its books and draws those words in its red box, and no entry', async () => {
+  const groceries = rowNamed(yoursOf(LEAF_READ), 'Pantry stock');
+  const span = { from: SPAN.from, through: SPAN.through };
+  let locked = lockedFor(NEVER);
+  const asked: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (to: unknown, init: unknown) => {
+    assert.deepEqual(init, { cache: 'no-store', redirect: 'manual' });
+    asked.push(String(to));
+    return new Response(JSON.stringify(locked.body), { status: locked.status, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  try {
+    for (const standing of [NEVER, CANCELED, PAYMENT_FAILED]) {
+      locked = lockedFor(standing);
+      const { error, message } = locked.body;
+      if (typeof error !== 'string' || typeof message !== 'string') return assert.fail('the gate words its 403');
+      const words = statementFailedWords(`${error}: ${message}`);
+      asked.length = 0;
+      assert.deepEqual(await readStatementEntries(QUILL.id, '6047', SPAN.from, SPAN.through), { ok: false, words }, `${standing.kind}: the reader`);
+      assert.deepEqual(asked, [`/api/statement/entries?book=${QUILL.id}&code=6047&from=${SPAN.from}&through=${SPAN.through}`]);
+      asked.length = 0;
+      const line = mounted(LineEntries);
+      const drawnOf = (): string => unescape(renderToStaticMarkup(line.draw({ row: groceries, span, inner: false }) as React.ReactElement));
+      assert.equal(drawnOf(), READING_HTML, `${standing.kind}: mounted, the loading words`);
+      await settled();
+      assert.equal(asked.length, 2, `${standing.kind}: once for each of its books`);
+      const drawn = drawnOf();
+      assert.equal(drawn, `<div class="${REFUSED}" data-line-entries="failed">${words}</div>`, `${standing.kind}: the red box, in those words`);
+      assert.ok(!drawn.includes('data-line-entry='), `${standing.kind}: no entry`);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
