@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { failClosedResponse } from '@/lib/http/failClosedResponse';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
+import { requireTabAccess } from '@/lib/auth-helpers';
 import { incomeStatementOf } from '@/lib/books/statements';
 import { readRowSpanLines, type RowSpanLine } from '@/lib/books/statementsRead';
 import { spanInput } from '@/lib/operations/ledger';
@@ -13,9 +14,12 @@ import { spanInput } from '@/lib/operations/ledger';
  * (src/components/home/statementReads.ts readStatementEntries), which asks it once for each book behind a line it opens,
  * over the span /api/statement answered.
  *
- * THE GATE FIRST, exactly as /api/statement holds it (src/app/api/statement/route.ts): no verified email → 401
- *   { error: 'Unauthorized' }; no user → 404 { error: 'User not found' } — before any read. No tab gate, no paid call, and
- *   the path is not public (src/middleware.ts PUBLIC_PATHS does not name it). No write, no schema, no migration.
+ * THE GATE FIRST (LINEDRILL-01c, Alex, 2026-12-22) — the statements route's (src/app/api/statement/route.ts), THEN the
+ *   Books tab's, as GET /api/journal-entries holds them: no verified email → 401 { error: 'Unauthorized' }; no user → 404
+ *   { error: 'User not found' }; then requireTabAccess(user.id, 'tab:books') (src/lib/auth-helpers.ts), which reads only the
+ *   caller's entitlements — a caller without the plan answers the gate's own 403, as the gate words it, before anything else
+ *   is read. No paid call, and the path is not public (src/middleware.ts PUBLIC_PATHS does not name it). No write, no
+ *   schema, no migration.
  * IN THIS ORDER, nothing read before its turn:
  *   THE SPAN — the Time tab's own rule (src/lib/operations/ledger.ts spanInput) over from and through, refused as
  *     /api/statement refuses it: 400 { error: 'Validation', field, message } — the field the param's own name.
@@ -89,6 +93,9 @@ export async function GET(request: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
+    // TAB-SERVER-GATE: tab:books entitlement (bundle:all included; admin bypass inside).
+    const tabGate = await requireTabAccess(user.id, 'tab:books');
+    if (tabGate) return tabGate;
 
     // The span, by the Time tab's rule — its second day is this route's through, as /api/statement reads it.
     const params = request.nextUrl.searchParams;
