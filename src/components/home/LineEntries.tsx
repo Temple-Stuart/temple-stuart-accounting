@@ -12,7 +12,7 @@
  * LineEntriesView is pure, drawn from a state: reading — LEDGER_LOADING_WORDS on the card's reading line; failed — the
  * card's red box in the reader's words; refused — the red box in the tie's words; ok — a row per entry, on the
  * card's own row and columns (.ts-live-ledger__row, PNL_COLUMNS): in the name cell the day by dayWords (mono, 11px, the
- * muted ink), then the description (13px, regular weight), the cell set in 16px more than its line's; nothing under
+ * muted ink, regular weight — LINEDRILL-01b, 2026-12-22), then the description (13px, regular weight), the cell set in 16px more than its line's; nothing under
  * Budget; the amount under Actual in the Actual's own ink, medium weight; nothing under vs Budget. The card's classes and
  * utilities only — no rule of its own in globals.css. The shell's own component, as the card is: no registry row.
  */
@@ -48,7 +48,7 @@ function EntryRow({ entry, inner }: { entry: LineEntry; inner: boolean }) {
   return (
     <div className="ts-live-ledger__row" style={PNL_COLUMNS} data-line-entry>
       <p className={inner ? 'ts-live-ledger__type pl-8' : 'ts-live-ledger__type pl-4'} data-entry-cell="name">
-        <span className="mr-2 font-mono text-[11px] text-fs-ink-muted">{dayWords(entry.day)}</span>
+        <span className="mr-2 font-mono text-[11px] font-normal text-fs-ink-muted">{dayWords(entry.day)}</span>
         <span className="text-[13px] font-normal">{entry.description}</span>
       </p>
       <p className="ts-live-ledger__amount ts-live-ledger__amount--budget" data-entry-cell="budget" />

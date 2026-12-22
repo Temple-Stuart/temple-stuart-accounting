@@ -27,8 +27,8 @@ import { spanInput } from '@/lib/operations/ledger';
  *   THE ROW'S TYPE, as statements.ts reads it (src/lib/books/statements.ts incomeStatementOf over a zero line of the row):
  *     revenue or expense — anything else answers 400 { error: 'Validation', field: 'code', message } in plain words.
  *   THE READ — readRowSpanLines (statementsRead.ts): every live line on the row dated from through `through`, the closing
- *     entry out, by the entry's day, then its created_at, then its id: exactly the lines the row's figure on the statement
- *     sums (readOwnAccountSpanRows).
+ *     entry out, by the entry's day, then its created_at, then its id, then the line's own id (LINEDRILL-01b, 2026-12-22):
+ *     exactly the lines the row's figure on the statement sums (readOwnAccountSpanRows).
  * THE ANSWER: { book, code, name, type, from, through, cents, entries: [{ id, day, description, cents }] } — book the book's
  *   id, code the chart's as saved, name the row's, type 'revenue' or 'expense' as statements.ts read it; each entry its
  *   entry's id, day ('YYYY-MM-DD') and description, and the line's cents SIGNED as the statement signs the row — by
