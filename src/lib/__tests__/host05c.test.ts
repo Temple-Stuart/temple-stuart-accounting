@@ -143,7 +143,7 @@ async function readAt(now: string, events: readonly DbEvent[] = EVENTS): Promise
   return liveStopsOf(answer.sheet, TYPED, { today, readAt: now });
 }
 /** A stop's page as the route draws its body (host04.test.ts markupOf): the answer's one stop, read when the answer was. */
-const propsOf = (answer: LiveStopsAnswer) => ({ stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null });
+const propsOf = (answer: LiveStopsAnswer) => ({ stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] }); // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
 const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, propsOf(answer)));
 
 const stopOf = (answer: LiveStopsAnswer): LiveStop => one(answer.stops, 'stop');

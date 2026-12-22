@@ -112,7 +112,7 @@ async function readAt(now: string): Promise<LiveStopsAnswer> {
 }
 const stopOf = (answer: LiveStopsAnswer): LiveStop => one(answer.stops, 'stop');
 /** The stop page's props, as the route hands them (blog04.test.ts propsOf). */
-const propsOf = (answer: LiveStopsAnswer) => ({ stop: stopOf(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null });
+const propsOf = (answer: LiveStopsAnswer) => ({ stop: stopOf(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] }); // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
 const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, propsOf(answer)));
 
 // ── A RENDERED PAGE, READ (blog04.test.ts) ───────────────────────────────────────────────────────────────────────

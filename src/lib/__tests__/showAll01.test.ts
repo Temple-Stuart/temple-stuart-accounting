@@ -48,7 +48,7 @@ const linesOf = (file: string): number => whole(file).split('\n').length - 1;
 
 // ── THE PAGE AS THE TESTS READ IT ────────────────────────────────────────────────────────────────────────────────────────────────
 
-const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null }));
+const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] })); // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
 /** An element of the markup, whole: from its opening tag to the close that answers it. */
 const elementAt = (html: string, open: string): string => {
   const at = html.indexOf(open);

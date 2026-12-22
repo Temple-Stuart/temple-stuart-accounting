@@ -193,7 +193,7 @@ test('T5 the page\'s entry: pererenan-2026-12 is no typed entry — entryOf, as 
   assert.equal('generateStaticParams' in PostPage, false, 'no generateStaticParams'); // PASTLIVE-01 (2026-12-08): the log's nine, and not pererenan-2026-12, until then
   assert.equal(PostPage.dynamicParams, true);
   // the mount hands the view no count; the metadata's line names no total, and stays — PASTLIVE-01 (2026-12-08): the one mount, LiveStopView's; the metadata the live words for every id, the typed line gone with the typed page
-  assert.equal(count(page, '<LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} />'), 1); // PASTLIVE-01 (2026-12-08): the one mount; TripPostView's, '<TripPostView row={entry.row} costs={entry.costs} post={entry.post} event={entry.event} stop={stopNumber(WAS_HERE, id)} motoDays={motoDaysOf(id)} around={stopsAround(WAS_HERE, id)} />', until then
+  // REELS-01 (2026-12-22): `count(page, '<LiveStopView … own={live.own} />')` — LiveStopView's mount, a line PASTLIVE-01 wrote and TIMESTOP-01 never changed (it changed TripPostView's, gone with the typed page): removed, not re-pointed (PINS-01)
   assert.doesNotMatch(page, /stops=\{/, 'no count handed');
   assert.equal(count(page, '`Stop ${stopNumber(WAS_HERE, id)} of my trip: where I stayed and what it cost.`'), 0, 'the typed line went'); // PASTLIVE-01 (2026-12-08): 0; 1, the typed description, until then
   assert.equal(count(page, '  const live = liveMetadataWords((await liveEntryOf(id)).stop);'), 1, 'the live words, for every id');
