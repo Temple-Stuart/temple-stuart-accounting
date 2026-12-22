@@ -1,17 +1,17 @@
 /**
  * BOOKS-01 (Alex, 2026-11-11 12:08: "get bookkeeping full proof") — THE QUERIES under the statements
- * (src/lib/books/statements.ts), and their FIVE READS (STATEMENTS-02, Alex, 2026-12-20 — three until then, under ONE query
+ * (src/lib/books/statements.ts), and their SIX READS (LINEDRILL-01, Alex, 2026-12-22 — five until then; STATEMENTS-02, Alex, 2026-12-20 — three until then, under ONE query
  * text; WORTH-01, Alex, 2026-12-20 — two until then; INCOME-01, Alex, 2026-12-18 — one until then):
  *     readStatements          a YEAR's                                   (/api/statements, /api/cpa-export)
  *     readPeriodRows          a SPAN's, by the ENTRY's book              (/api/income)
  *     readOwnAccountRows      a BOOK's OWN ACCOUNTS through a day        (/api/balance-sheet)
  *     readOwnAccountSpanRows  a BOOK's OWN ACCOUNTS over a span          (/api/statement — its profit and loss and its equity)
- *     readCashFlowLines       the LINES OF THE ENTRIES THAT TOUCHED CASH, by month and chart row (/api/statement — its cash flow)
- * TWO query texts: summedRows, under the first four — no route sums a statement's rows any other way — and the cash flow's
+ *     readCashFlowLines       the LINES OF THE ENTRIES THAT TOUCHED CASH, by month and chart row (/api/statement — its cash flow) · readRowSpanLines  ONE CHART ROW's LINES over a span, each with its entry (/api/statement/entries)
+ * THREE query texts (TWO until LINEDRILL-01, 2026-12-22): summedRows, under the first four — no route sums a statement's rows any other way — and the cash flow's
  * own, under the fifth (its rows are a month's and a chart row's, with the row's book and normal balance: a cash flow is
- * read by what each entry that touched cash moved it for, which no account's sum says).
+ * read by what each entry that touched cash moved it for, which no account's sum says); and the one row's lines', under the sixth — lines, not sums.
  * summedRows: rows of summed debits and credits from ledger_entries × journal_entries × chart_of_accounts, grouped by
- * ACCOUNT only — never by month, never by entry-book — under the standing filters (the cash flow's text holds them too,
+ * ACCOUNT only — never by month, never by entry-book — under the standing filters (the cash flow's text and the one row's lines' hold them too,
  * word for word):
  *     je."userId" = the user · je.is_reversal = false · je.reversed_by_entry_id IS NULL ·
  *     je.entity_id = the book, when one is asked for (the ENTRY's book — see statements.ts, WHY IT BALANCES).
@@ -29,7 +29,7 @@
  * built from, on the same lines as its balance sheet.
  * The cash flow's lines (STATEMENTS-02): every line of the live entries dated from through `through` that hold a line on
  * one of the cash rows asked for, summed by month ('YYYY-MM' of je.date) and by chart row — the cash rows' own lines
- * among them.
+ * among them. One chart row's lines over a span (LINEDRILL-01, 2026-12-22): each live line on the row asked for (le.account_id), dated from through `through`, the closing entry out — the lines that row's figure on a statement sums, listed, never summed.
  * A day is a 'YYYY-MM-DD' string cast to date (journal_entries.date is @db.Date; no server-zone arithmetic).
  * Not pure: it reads through Prisma. Every read is the caller's own — je."userId", and the book by id AND userId.
  * The routes keep their gates and their own book-belongs-to-the-user checks; the year's read asks for the book's name
@@ -316,4 +316,70 @@ export async function readCashFlowLines(db: Db, input: { readonly userId: string
     ORDER BY month ASC, coa.code ASC, coa.name ASC
   `;
   return rows.map((r) => ({ month: r.month, rowId: r.row_id, bookId: r.book_id, code: r.code, name: r.name, type: r.type, normal: r.normal, debits: Number(r.debits), credits: Number(r.credits) }));
+}
+
+/** One live line on one chart row, with its entry (LINEDRILL-01): what the row's figure on a statement sums, listed. */
+export interface RowSpanLine {
+  /** journal_entries.id — the entry the line is on. */
+  readonly id: string;
+  /** The entry's day, 'YYYY-MM-DD' — to_char on the date itself. */
+  readonly day: string;
+  /** journal_entries.description, as stored. */
+  readonly description: string;
+  /** ledger_entries.entry_type: D a debit, C a credit. */
+  readonly side: 'D' | 'C';
+  /** Integer cents — ledger_entries.amount. */
+  readonly amount: number;
+}
+
+interface RowSpanLineRow {
+  id: string;
+  day: string;
+  description: string;
+  side: string;
+  amount: string;
+}
+
+/**
+ * ONE CHART ROW'S LINES OVER A SPAN (LINEDRILL-01, Alex, 2026-12-22). Every live line on the chart row `rowId`
+ * (chart_of_accounts.id) dated `from` through `through`, each with its entry's id, day and description, the line's side and
+ * its amount: the standing filters word for word and in readOwnAccountSpanRows's order — the caller by id, the row named by
+ * its id where that read names the account's own book — the span both ends in, the closing entry left out, so these are
+ * exactly the lines that row's figure on a statement sums (readOwnAccountSpanRows sums them by coa.id). Ordered by the
+ * entry's day, then its created_at, then its id. ONE query, its own text — lines, never sums. `from` and `through` are days
+ * the route has checked; `rowId` is the caller's chart row the route read under its gate — a string, else thrown by name.
+ * A line whose side is neither D nor C is thrown by name, never read as either. It writes nothing.
+ */
+export async function readRowSpanLines(db: Db, input: { readonly userId: string; readonly rowId: string; readonly from: string; readonly through: string }): Promise<RowSpanLine[]> {
+  const { userId, rowId, from, through } = input;
+  if (typeof rowId !== 'string') throw new Error(`statements: the lines of a chart row were asked for with a row id that is not a string — ${JSON.stringify(rowId)}`);
+
+  const where = Prisma.join([
+    // The standing filters, word for word — the caller's entries, live ones only (not a reversal, not reversed).
+    Prisma.sql`je."userId" = ${userId}`,
+    Prisma.sql`je.is_reversal = false`,
+    Prisma.sql`je.reversed_by_entry_id IS NULL`,
+    // The one chart row asked for, by its id — where the span's read names the account's own book.
+    Prisma.sql`le.account_id = ${rowId}::uuid`,
+    // The span, both ends in — and a closing entry left out, by name.
+    Prisma.sql`je.date >= ${from}::date`,
+    Prisma.sql`je.date <= ${through}::date`,
+    Prisma.sql`je.source_type <> 'year_end_close'`,
+  ], ' AND ');
+  const rows = await db.$queryRaw<RowSpanLineRow[]>`
+    SELECT
+      je.id,
+      to_char(je.date, 'YYYY-MM-DD') AS day,
+      je.description,
+      le.entry_type AS side,
+      le.amount::text AS amount
+    FROM ledger_entries le
+    JOIN journal_entries je ON le.journal_entry_id = je.id
+    WHERE ${where}
+    ORDER BY je.date ASC, je.created_at ASC, je.id ASC
+  `;
+  return rows.map((r) => {
+    if (r.side !== 'D' && r.side !== 'C') throw new Error(`statements: a line of entry ${r.id} on the chart row asked for is side ${JSON.stringify(r.side)} — neither D nor C`);
+    return { id: r.id, day: r.day, description: r.description, side: r.side, amount: Number(r.amount) };
+  });
 }

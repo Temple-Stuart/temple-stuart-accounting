@@ -9,7 +9,7 @@
  * and the checks' days (checkDaysOf — today, read for the checks alone). The page's state holds its sections and nothing
  * more; the balance sheets are read over the cards' own days (balanceSheetDaysOf's asked); every statement is as it was.
  *
- *   O1 GONE · O2 THE READS · O3 THE STATEMENTS
+ *   O1 GONE · O2 THE READS
  *
  * Made-up everything: the books and their names, the chart's codes and names, the rows, the days and the cents.
  */
@@ -23,27 +23,19 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 Object.assign(globalThis, { React }); // the views' JSX reads React as a global under tsx (monthCards01.test.ts's way)
 import { code } from '../sourceText';
-import { functionalMoneyWords } from '../books/functionalCurrency';
 import * as balanceSheetCard from '../home/balanceSheetCard';
 import {
-  BALANCE_SHEET_TITLE, IT_OWNS_WORDS, NET_WORTH_WORDS, PERSONAL_EYEBROW, YOUR_EQUITY_WORDS, YOU_OWE_WORDS, YOU_OWN_WORDS,
-  balanceSheetDaysOf, type BalanceSheetBook, type BalanceSheetRead,
+  PERSONAL_EYEBROW, balanceSheetDaysOf, type BalanceSheetBook, type BalanceSheetRead,
 } from '../home/balanceSheetCard';
 import * as homeStatements from '../home/homeStatements';
 import {
-  CASH_END_WORDS, CASH_FLOW_TITLE, CASH_START_WORDS, COSTS_OUT_WORDS, COSTS_WORDS, COST_GROUPS, DRAWS_FROM_LLC_WORDS,
-  DRAWS_TO_YOU_WORDS, INCOME_WORDS, LIFE_COSTS_OUT_WORDS, LIFE_HOMEBASE_WORDS, LLC_PROFIT_WORDS, OTHER_IN_OUT_WORDS,
-  PERSONAL_DRAWS_CODE, PERSONAL_FLOW_KEY, PNL_TITLE, REVENUE_FAMILIES, REVENUE_IN_WORDS, TOTAL_REVENUE_WORDS,
-  YOUR_NET_INCOME_WORDS, fromBooksWords, type SpanStatementsRead,
+  PERSONAL_DRAWS_CODE, PERSONAL_FLOW_KEY, type SpanStatementsRead,
 } from '../home/homeStatements';
 import * as homeDates from '../home/homeDates';
 import { homeDatesOf } from '../home/homeDates';
 import * as statementCard from '../home/statementCard';
-import { STATEMENT_HEADS, TOTAL_WORD } from '../home/statementCard';
 import type { CompareRead } from '../home/compareCards';
 import * as ledger from '../operations/ledger';
-import { dayWords } from '../operations/work';
-import { BLANK } from '../table/words';
 import * as homeBalanceSheets from '@/components/home/HomeBalanceSheets';
 import * as homeStatementCard from '@/components/home/HomeStatementCard';
 import { HomeStatementsView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
@@ -53,7 +45,6 @@ const CHECKS = 'src/components/home/HomeChecks.tsx';
 const SHEET_LEAF = 'src/lib/home/balanceSheetCard.ts';
 const STATEMENTS_LEAF = 'src/lib/home/homeStatements.ts';
 const count = (text: string, piece: string): number => text.split(piece).length - 1;
-const money = functionalMoneyWords;
 
 /** What left each leaf with One truth: its exports — nothing may import them. */
 const REMOVED: Readonly<Record<string, readonly string[]>> = {
@@ -160,14 +151,6 @@ const stateOver = (): HomeStatementsState => homeStatementsStateOf({
 });
 const unescape = (html: string): string => html.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const drawn = (state: HomeStatementsState): string => unescape(renderToStaticMarkup(createElement(HomeStatementsView, { state })));
-/** The words a piece of the page shows, in order: each run of text between its tags. */
-const wordsOf = (html: string): string[] => [...html.matchAll(/>([^<]+)</g)].map((m) => m[1].trim()).filter((words) => words !== '');
-/** Each section as drawn, by content: its chip's words, then each card, in the order drawn — its kind and its words. */
-const drawnSectionsOf = (html: string): { chip: string; cards: { kind: string; words: string[] }[] }[] =>
-  html.split('<section ').slice(1).map((section) => {
-    const [head, ...cards] = section.split(' data-statement-card="');
-    return { chip: wordsOf(head).join(' '), cards: cards.map((card) => ({ kind: card.slice(0, card.indexOf('"')), words: wordsOf(card) })) };
-  });
 
 // ── The component, run (bookname01.test.ts's way) ────────────────────────────
 
@@ -358,59 +341,4 @@ test('O2 THE READS — run over made-up readers, the page reads the balance shee
   assert.ok(!html.includes('data-home-checks'), 'no One truth');
 });
 
-// ── O3 · THE STATEMENTS ──────────────────────────────────────────────────────
-
-test('O3 THE STATEMENTS — by content, each section still draws its chip, its P&L, its cash flow and its balance sheet, each card in its words with the books’ own figures: Quill’s fees less its rent its profit, its cash at the end its start with the month’s money in and out; your draws in and wages less your groceries your net income; each balance sheet its two days, what is owned and what is owed', () => {
-  const heads = [STATEMENT_HEADS.budget, STATEMENT_HEADS.actual, STATEMENT_HEADS.versus];
-  /** A P&L row with no Time tab row: no budget, its actual, no versus. */
-  const actual = (name: string, cents: number): string[] => [name, BLANK, money(cents), BLANK];
-  const march = 'Mar'; // the one month's head: one month, no Total
-  assert.deepEqual(drawnSectionsOf(drawn(stateOver())), [
-    {
-      chip: QUILL.name,
-      cards: [
-        { kind: 'pnl', words: [
-          PNL_TITLE, ...heads,
-          REVENUE_FAMILIES[2].name, ...actual('Binding fees', FEES), ...actual(TOTAL_REVENUE_WORDS, FEES),
-          COSTS_WORDS, COST_GROUPS[1].name, '›', BLANK, money(RENT), BLANK,
-          ...actual(LLC_PROFIT_WORDS, FEES - RENT),
-        ] },
-        { kind: 'cash-flow', words: [
-          CASH_FLOW_TITLE, march,
-          CASH_START_WORDS, money(QUILL_START), REVENUE_IN_WORDS, `+${money(FEES)}`, COSTS_OUT_WORDS, money(-RENT), DRAWS_TO_YOU_WORDS, money(-DRAWS),
-          CASH_END_WORDS, money(QUILL_END),
-        ] },
-        { kind: 'balance-sheet', words: [
-          BALANCE_SHEET_TITLE, dayWords(BAR.from), dayWords(LAST_DAY),
-          IT_OWNS_WORDS, 'Quill checking', money(QUILL_START), money(QUILL_END),
-          YOUR_EQUITY_WORDS, money(QUILL_START), money(QUILL_END),
-        ] },
-      ],
-    },
-    {
-      chip: PERSONAL_EYEBROW,
-      cards: [
-        { kind: 'pnl', words: [
-          PNL_TITLE, ...heads,
-          fromBooksWords([QUILL.name]), ...actual('Draws in', DRAWS),
-          INCOME_WORDS, ...actual('Lumen wages', WAGES),
-          LIFE_HOMEBASE_WORDS, ...actual('Groceries', GROCERIES),
-          ...actual(YOUR_NET_INCOME_WORDS, DRAWS + WAGES - GROCERIES),
-        ] },
-        { kind: 'cash-flow', words: [
-          CASH_FLOW_TITLE, march,
-          CASH_START_WORDS, money(LUMEN_START), DRAWS_FROM_LLC_WORDS, `+${money(DRAWS)}`, LIFE_COSTS_OUT_WORDS, money(-GROCERIES),
-          OTHER_IN_OUT_WORDS, '›', `+${money(WAGES)}`,
-          CASH_END_WORDS, money(LUMEN_END),
-        ] },
-        { kind: 'balance-sheet', words: [
-          BALANCE_SHEET_TITLE, dayWords(BAR.from), dayWords(LAST_DAY),
-          YOU_OWN_WORDS, 'Lumen checking', money(LUMEN_START), money(LUMEN_END), QUILL.name, money(QUILL_START), money(QUILL_END),
-          TOTAL_WORD, money(LUMEN_START + QUILL_START), money(LUMEN_END + QUILL_END),
-          YOU_OWE_WORDS, 'Lumen card', money(CARD), money(CARD),
-          NET_WORTH_WORDS, money(LUMEN_START + QUILL_START - CARD), money(LUMEN_END + QUILL_END - CARD),
-        ] },
-      ],
-    },
-  ]);
-});
+// LINEDRILL-01 (2026-12-22): O3 THE STATEMENTS removed — it pinned each card's drawn words (src/components/home/HomeStatementCard.tsx, STATEMENTS-02's), which TRUTHOFF-01 never changed, and a line the books hold lines of now draws › (PINS-01).
