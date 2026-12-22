@@ -103,13 +103,13 @@ test('F1 footerStoryLinks over made-up cards: Stop 0 to /about, then each card i
   assert.equal(ABOUT_PATH, '/about');
   assert.deepEqual(footerStoryLinks(CARDS), [
     STOP_ZERO,
-    { label: 'Stop 1 | Tern Point, Gannet Shore', href: '/my-trip/tern-point-2031-04' },
-    { label: 'Stop 2 | Quillon', href: '/my-trip/quillon-2031-05' },
-    { label: 'Stop 3 | Marrow Vale', href: '/my-trip/marrow-vale-2031-06' },
+    { label: 'Stop 1 | Tern Point, Gannet Shore', href: '/my-trip/tern-point-2031-04', ownPolicy: true }, // REELS-01b (2026-12-22): each stop's link carries its mark, ownPolicy — a stop's page answers with a policy of its own (next.config.ts), so the footer draws its link as a plain <a>; each expected stop link gains it, here, on the next two lines and at :112 (a label and an href alone, until then). STOP_ZERO, at :98, carries none: /about answers with the site's
+    { label: 'Stop 2 | Quillon', href: '/my-trip/quillon-2031-05', ownPolicy: true }, // REELS-01b (2026-12-22): ownPolicy — see :106
+    { label: 'Stop 3 | Marrow Vale', href: '/my-trip/marrow-vale-2031-06', ownPolicy: true }, // REELS-01b (2026-12-22): ownPolicy — see :106
   ], 'Stop 0, then the three cards: the region after the city; the city alone where the region is null, and where it is the city’s own word');
   // the words are the cards' own: the card's number in stopWords, its place in titlePlace, its page by the trip page's path
   footerStoryLinks(CARDS).slice(1).forEach((link, i) => {
-    assert.deepEqual(link, { label: `${stopWords(CARDS[i].number)} | ${titlePlace(CARDS[i].place)}`, href: tripPostHref(CARDS[i].id) }, `${CARDS[i].id}: its words, read where they are typed`);
+    assert.deepEqual(link, { label: `${stopWords(CARDS[i].number)} | ${titlePlace(CARDS[i].place)}`, href: tripPostHref(CARDS[i].id), ownPolicy: true }, `${CARDS[i].id}: its words, read where they are typed`); // REELS-01b (2026-12-22): ownPolicy — see :106
   });
   // the cards' own order, never sorted: handed out of their numbers' order, drawn so
   assert.deepEqual(footerStoryLinks([MARROW, TERN]).map((link) => link.label), [FOOTER_STOP_ZERO_LABEL, 'Stop 3 | Marrow Vale', 'Stop 1 | Tern Point, Gannet Shore'], 'handed Stop 3 first, drawn first: the read’s order is the list’s');

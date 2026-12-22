@@ -73,8 +73,8 @@ import type { LiveStopCard } from './liveStopCards';
 import { stopWords, titlePlace } from './wasHereWords';
 import { PIPELINE_PATH } from '@/components/landing/pipelineWords';
 
-/** One footer link. `external` marks one that leaves the site — it opens in a new tab. */
-export type FooterLink = { readonly label: string; readonly href: string; readonly external?: true };
+/** One footer link. `external` marks one that leaves the site — it opens in a new tab. REELS-01b (2026-12-22): `ownPolicy` marks one whose page answers with a policy of its own (next.config.ts headers() — a stop's page): the footer draws it as a plain <a>, so the browser loads that page whole, under that policy (no link carried a second mark until then). */
+export type FooterLink = { readonly label: string; readonly href: string; readonly external?: true; readonly ownPolicy?: true };
 
 export const FOOTER_STORY_LABEL = 'OUR STORY';
 
@@ -87,11 +87,11 @@ export const FOOTER_RECORD_LABEL = 'THE RECORD';
 /** OUR STORY's first link: Stop 0 — About Us's own page, /about, at its top (HOME-PAGES-01, 2026-11-14; "the home page's About Us act (StopZeroSection.tsx), by its anchor" until then). */
 export const FOOTER_STOP_ZERO_LABEL = 'Stop 0 | Los Angeles';
 
-/** OUR STORY: Stop 0, then one link per card of the read given, in the cards' own order — its number, its place as Our Story's cards title it (titlePlace), its page (FOOTER-03, 2026-12-09; one per stop in the log given, WAS_HERE's, in trip order — its number, its city, its page — until then). */
+/** OUR STORY: Stop 0, then one link per card of the read given, in the cards' own order — its number, its place as Our Story's cards title it (titlePlace), its page (FOOTER-03, 2026-12-09; one per stop in the log given, WAS_HERE's, in trip order — its number, its city, its page — until then). REELS-01b (2026-12-22): each stop's link is marked ownPolicy, beside the tripPostHref that builds its href — a stop's page answers with a policy of its own; Stop 0's carries no mark: /about answers with the site's (no link was marked until then). */
 export function footerStoryLinks(cards: readonly LiveStopCard[]): FooterLink[] {
   return [
     { label: FOOTER_STOP_ZERO_LABEL, href: ABOUT_PATH },
-    ...cards.map((card) => ({ label: `${stopWords(card.number)} | ${titlePlace(card.place)}`, href: tripPostHref(card.id) })),
+    ...cards.map((card): FooterLink => ({ label: `${stopWords(card.number)} | ${titlePlace(card.place)}`, href: tripPostHref(card.id), ownPolicy: true })),
   ];
 }
 

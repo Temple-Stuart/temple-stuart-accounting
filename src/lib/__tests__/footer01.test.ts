@@ -175,10 +175,10 @@ test('T2 footerStoryLinks(cards) — FOOTER-03 (2026-12-09): Stop 0, then one li
   assert.deepEqual(links[0], { label: 'Stop 0 | Los Angeles', href: ABOUT_PATH }, 'Stop 0 first: About Us\'s own page, from the pages\' leaf');
   assert.equal(links[0].href, '/about', 'the page, with no fragment');
   const stops = tripOrder(WAS_HERE);
-  assert.deepEqual(links.slice(1), stops.map((row, i) => ({ label: `Stop ${i + 1} | ${row.city}`, href: tripPostHref(row.id) })), 'derived from the log, in trip order: the number, the row\'s own city, the stop\'s page');
+  assert.deepEqual(links.slice(1), stops.map((row, i) => ({ label: `Stop ${i + 1} | ${row.city}`, href: tripPostHref(row.id), ownPolicy: true })), 'derived from the log, in trip order: the number, the row\'s own city, the stop\'s page'); // REELS-01b (2026-12-22): and its mark, ownPolicy — a stop's page answers with a policy of its own (next.config.ts), so the footer draws its link as a plain <a>; each expected stop link gains it, here and at :180, :181, :199 and :202 (a label and an href alone, until then). Stop 0's, at :175, carries none: /about answers with the site's
   assert.equal(links.length, WAS_HERE.length + 1, 'Stop 0 and one link per stop — those still ahead included');
-  assert.deepEqual(links[1], { label: 'Stop 1 | Canggu, Bali', href: '/my-trip/canggu-2026-07' }, 'today\'s first stop');
-  assert.deepEqual(links[links.length - 1], { label: `Stop ${stops.length} | ${stops[stops.length - 1].city}`, href: `/my-trip/${stops[stops.length - 1].id}` }, 'and its last');
+  assert.deepEqual(links[1], { label: 'Stop 1 | Canggu, Bali', href: '/my-trip/canggu-2026-07', ownPolicy: true }, 'today\'s first stop'); // REELS-01b (2026-12-22): ownPolicy — see :178
+  assert.deepEqual(links[links.length - 1], { label: `Stop ${stops.length} | ${stops[stops.length - 1].city}`, href: `/my-trip/${stops[stops.length - 1].id}`, ownPolicy: true }, 'and its last'); // REELS-01b (2026-12-22): ownPolicy — see :178
   assert.equal(new Set(links.map((l) => l.href)).size, links.length, 'every link its own target — two stops in one city are two links');
   // from the log, never from the posts: a stop with no post is linked all the same, and no post title is a label
   assert.ok(stops.some((row) => !TRIP_POSTS.some((post) => post.stopId === row.id)), 'the log holds stops that are not written up');
@@ -196,10 +196,10 @@ test('T2 footerStoryLinks(cards) — FOOTER-03 (2026-12-09): Stop 0, then one li
   const withLate = footerStoryLinks([...TYPED_CARDS, late]);
   assert.equal(withLate.length, links.length + 1);
   assert.deepEqual(withLate.slice(0, links.length), links, 'the read\'s last card drawn last — the links before it unchanged');
-  assert.deepEqual(withLate[withLate.length - 1], { label: `Stop ${stops.length + 1} | Somewhere`, href: '/my-trip/somewhere-2027-01' });
+  assert.deepEqual(withLate[withLate.length - 1], { label: `Stop ${stops.length + 1} | Somewhere`, href: '/my-trip/somewhere-2027-01', ownPolicy: true }); // REELS-01b (2026-12-22): ownPolicy — see :178
   const early = cardOf({ ...stops[0], id: 'early-2026-06', city: 'Early', start: '2026-06-01', end: '2026-06-30' }, 1);
   const withEarly = footerStoryLinks([early, ...TYPED_CARDS.map((card) => ({ ...card, number: card.number + 1 }))]);
-  assert.deepEqual(withEarly[1], { label: 'Stop 1 | Early', href: '/my-trip/early-2026-06' }, 'the read\'s first card is Stop 1');
+  assert.deepEqual(withEarly[1], { label: 'Stop 1 | Early', href: '/my-trip/early-2026-06', ownPolicy: true }, 'the read\'s first card is Stop 1'); // REELS-01b (2026-12-22): ownPolicy — see :178
   assert.equal(withEarly[2].label, `Stop 2 | ${stops[0].city}`, 'and every other moves down one, as the read numbers it');
   assert.deepEqual(footerStoryLinks([late, ...TYPED_CARDS]).slice(1, 3).map((link) => link.href), ['/my-trip/somewhere-2027-01', `/my-trip/${TYPED_CARDS[0].id}`], 'handed first, drawn first: the cards\' order, never sorted here');
   for (const l of links) assert.ok(l.href.startsWith('/'), `${l.label}: starts with '/', so it lands from every page the footer is on`);
