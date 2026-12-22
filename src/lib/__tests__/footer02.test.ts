@@ -569,7 +569,7 @@ test('T5 the structure, by name: the lockup; the four hooks in order, three with
     ['CONTACT', 'mailto:astuart@templestuart.com', 'ts-ft-legal__link', null],
   ], 'PRICING · TERMS · PRIVACY · CONTACT, on their targets');
   // next/link for every link that stays on the site, a plain <a> for every one that leaves — the source says which; the render cannot. TERMS and
-  // PRIVACY were plain <a>s until FOOTER-02 (the brief: "Links that stay on the site use next/link; the rest stay as they are today").
+  // PRIVACY were plain <a>s until FOOTER-02 (the brief: "Links that stay on the site use next/link; the rest stay as they are today"). REELS-01b (2026-12-22): but one kind that stays is a plain <a> too — a link whose page answers with a policy of its own (its ownPolicy mark, src/lib/footerWords.ts: OUR STORY's link to a stop's page), in the same tab, with no target and no rel, so the browser loads that page whole, under that policy; next/link for every other that stays, and the row's two lines below stand as they were. reels01b.test.ts holds the rule, run on the footer's own element tree (until then: next/link for every link that stays, with no such kind).
   const footer = code(FOOTER);
   assert.equal(count(footer, '<Link className="ts-ft-brand" href="/">'), 1, 'the lockup: next/link to /');
   assert.equal(count(footer, '<Link className="ts-ft-link" href={link.href}>{drawn}</Link>'), 1, 'a column\'s row that stays on the site: next/link');
@@ -583,10 +583,10 @@ test('T5 the structure, by name: the lockup; the four hooks in order, three with
   assert.equal(count(footer, '<a href="mailto:astuart@templestuart.com" className="ts-ft-legal__link">CONTACT</a>'), 1, 'CONTACT: a plain <a>, as it was — a mailto leaves the site');
   assert.equal(count(footer, '<Link'), 5, 'next/link five times: the lockup, a row that stays, PRICING, TERMS, PRIVACY');
   assert.deepEqual([...footer.matchAll(/<a\s[^>]*>/g)].map((m) => m[0]), [
-    '<a className="ts-ft-link" href={link.href} target="_blank" rel="noopener noreferrer">',
+    '<a className="ts-ft-link" href={link.href} target="_blank" rel="noopener noreferrer">', '<a className="ts-ft-link" href={link.href}>', // REELS-01b (2026-12-22): the second — the row's plain <a> for a link whose page answers with a policy of its own, in the file's order; on this line, so no line below moves (the row held one plain <a> until then)
     '<a className="ts-ft-link" href={social.href} target="_blank" rel="noopener noreferrer">',
     '<a href="mailto:astuart@templestuart.com" className="ts-ft-legal__link">',
-  ], 'and a plain <a> only where the link leaves the site');
+  ], 'and a plain <a> only where the link leaves the site — or, since REELS-01b (2026-12-22), where its page answers with a policy of its own: a stop\'s page, in the same tab');
 });
 
 // ── T6 · THE WORDS ───────────────────────────────────────────────────────────

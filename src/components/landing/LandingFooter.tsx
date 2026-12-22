@@ -28,7 +28,7 @@
  * WHAT STAYS: every word and href; the five SVG paths, byte for byte; a plain <a> with target="_blank" rel="noopener noreferrer" on
  * every link that leaves the site (CONTACT's mailto a plain <a> too); the five mounts (eight since HOME-PAGES-01, 2026-11-14: the three sections' own pages). NEXT/LINK FOR EVERY LINK THAT STAYS ON THE SITE —
  * the lockup's, the columns', PRICING, and TERMS and PRIVACY, plain <a> until FOOTER-02 (the brief: "Links that stay on the site use
- * next/link"). WHAT GOES: the solid bg-brand-purple band, the Tailwind classes that drew it, their two inline notes (LANDING-V3's below).
+ * next/link") — REELS-01b (2026-12-22): BUT ONE KIND, a link to a page that answers with a policy of its own (the link's ownPolicy mark, src/lib/footerWords.ts: OUR STORY's link to a stop's page — next.config.ts, its /my-trip/:id rule). That one is a plain <a> in the same tab, so the browser loads the page whole, under that policy: a policy arrives with a document's response and governs that document (W3C, Content Security Policy Level 3), and next/link loads no new document — it changes the page in place (Next.js, "Linking and Navigating", client-side transitions), under the policy of the page the visitor came from, which names no Instagram host, so a stop's reel frames were refused until the page was loaded whole. Through next/link too, until then. WHAT GOES: the solid bg-brand-purple band, the Tailwind classes that drew it, their two inline notes (LANDING-V3's below).
  *
  * HOME-PHONE-01 (Alex's brief, 2026-11-16 01:42 Manila — his ask: "ok i sent it now what about the footer"; the phone footer approved on
  * the design canvas with the home page's boards, 2026-11-14 at 20:01 and, corrected, at 20:41 Manila): THE FOOTER ON A PHONE. The spec is
@@ -134,13 +134,13 @@ const SOCIAL_ICON_PATHS: Readonly<Record<SocialName, string>> = {
 /** FOOTER-02: the small ↗ that ends a Record link leaving the site — the reference's own arrow, a 16-unit box, stroked in currentColor. */
 const OUT_ARROW_PATH = 'M5 11 11 5M6 5h5v5';
 
-/** A column's row: one that stays on the site through next/link; one that leaves it in a new tab. What the row draws is handed in. */
+/** A column's row: one that stays on the site through next/link — REELS-01b (2026-12-22): unless its page answers with a policy of its own (the link's ownPolicy mark): then a plain <a> in the same tab, no target and no rel, so the browser loads that page whole (through next/link too, until then); one that leaves it in a new tab. What the row draws is handed in. */
 const row = (link: FooterLink, drawn: ReactNode) => (
   <li key={link.href}>
     {link.external ? (
       <a className="ts-ft-link" href={link.href} target="_blank" rel="noopener noreferrer">{drawn}</a>
     ) : (
-      <Link className="ts-ft-link" href={link.href}>{drawn}</Link>
+      link.ownPolicy ? <a className="ts-ft-link" href={link.href}>{drawn}</a> : <Link className="ts-ft-link" href={link.href}>{drawn}</Link>
     )}
   </li>
 );
