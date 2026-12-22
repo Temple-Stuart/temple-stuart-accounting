@@ -1102,13 +1102,13 @@ test('S2 A COST LINE OPENS INTO ITS ACCOUNTS — › beside its name; a click op
 test('S2 REFUSED BY NAME, said in the card — a Time tab code no group holds, a code no rule reads, a books revenue line in a cost range, an account named two ways, Business rows with two Business books: each a HomeStatementsError in its words; on the page the P&L says it in its card and the page draws on — never a thrown render', async () => {
   const r = await MAIN;
   const capital = plan('capital-plan', coa('B-3010', 'Pine capital'), 1_000);
-  const noGroup = "STATEMENTS: Pine studio's P&L: 3010 (Pine capital) falls in no group — a P&L holds revenue 4000–4999 and costs 5000–9999";
+  const noGroup = "STATEMENTS: Pine studio's income statement: 3010 (Pine capital) falls in no group — an income statement holds revenue 4000–4999 and costs 5000–9999"; // INCOMENAME-01 (2026-12-22): re-pointed — "Pine studio's P&L" and "a P&L holds" until then.
   refusedBy(() => pineOf(r, [...TIME, capital]), 'no-group', noGroup);
-  refusedBy(() => pineOf(r, [...TIME, plan('odd-code', coa('B-41X0', 'Odd code'), 1_000)]), 'not-a-code', /^STATEMENTS: Pine studio's P&L: your Time tab's account "B-41X0" is not a Business account — /);
-  refusedBy(() => pineOf(withSpanBook(r, PINE.id, (b) => ({ ...b, revenue: [...b.revenue, answerLine('6020', 'Odd refund', 500)] }))), 'wrong-group', "STATEMENTS: Pine studio's P&L: the books' revenue line 6020 (Odd refund) falls among the costs — revenue is 4000–4999, a cost 5000–9999");
-  refusedBy(() => pineOf(r, [...TIME, plan('ferry-other', coa('B-4110', 'Ferry fares'), 1_000)]), 'two-names', "STATEMENTS: Pine studio's P&L: B-4110 is named \"Ferry commissions\" and \"Ferry fares\" — one account, one name");
+  refusedBy(() => pineOf(r, [...TIME, plan('odd-code', coa('B-41X0', 'Odd code'), 1_000)]), 'not-a-code', /^STATEMENTS: Pine studio's income statement: your Time tab's account "B-41X0" is not a Business account — /); // INCOMENAME-01 (2026-12-22): re-pointed — "Pine studio's P&L" until then.
+  refusedBy(() => pineOf(withSpanBook(r, PINE.id, (b) => ({ ...b, revenue: [...b.revenue, answerLine('6020', 'Odd refund', 500)] }))), 'wrong-group', "STATEMENTS: Pine studio's income statement: the books' revenue line 6020 (Odd refund) falls among the costs — revenue is 4000–4999, a cost 5000–9999"); // INCOMENAME-01 (2026-12-22): re-pointed — "Pine studio's P&L" until then.
+  refusedBy(() => pineOf(r, [...TIME, plan('ferry-other', coa('B-4110', 'Ferry fares'), 1_000)]), 'two-names', "STATEMENTS: Pine studio's income statement: B-4110 is named \"Ferry commissions\" and \"Ferry fares\" — one account, one name"); // INCOMENAME-01 (2026-12-22): re-pointed — "Pine studio's P&L" until then.
   const two = withBirch(r);
-  refusedBy(() => pineOf(two), 'two-books', "STATEMENTS: Pine studio's P&L: your Time tab's Business rows name no book, and you have 2 Business books — Birch lab · Pine studio");
+  refusedBy(() => pineOf(two), 'two-books', "STATEMENTS: Pine studio's income statement: your Time tab's Business rows name no book, and you have 2 Business books — Birch lab · Pine studio"); // INCOMENAME-01 (2026-12-22): re-pointed — "Pine studio's P&L" until then.
   assert.deepEqual(pnlWordsOf(pineOf(two, YOUR_TIME)), pnlWordsOf(pineOf(r, YOUR_TIME)), 'with no Business row, each Business book’s P&L is its own');
   // ON THE PAGE: the P&L's card says it; its cash flow, its balance sheet and your cards are drawn.
   const state = stateOf(r, { time: { ok: true, value: timeFor(r.bar, [...TIME, capital]) } });
