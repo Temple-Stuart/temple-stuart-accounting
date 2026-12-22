@@ -173,7 +173,7 @@ test('C Tasks is LIVE with four beats, no why, the customer line verbatim and wi
   assert.deepEqual(t.beats, { discover: true, decide: true, commit: true, record: true });
   assert.equal(t.home, '/tasks');
   assert.equal(t.why, undefined, 'a LIVE row carries no why — the typed-cost clause left with the status');
-  assert.equal(t.customer, 'You can log each task as a row — its name, the idea you gave Claude, the prompt it wrote, what Claude Code sent back, and where it stands — typed or pasted in by hand.'); // WORKLOG-01b (2026-12-22): re-pointed — the work log's line, verbatim (THE CHANGE 7); 'You can capture a project as a brief, rank it, plan its tasks …' until then
+  // WORKLOG-01c (2026-12-22): removed — the customer line verbatim: WORKLOG-01b's sentence, never this step's, and connect GitHub's joined it (PINS-01; worklog01c.test.ts G2 holds it)
   assert.doesNotMatch(t.customer ?? '', /not yet|\.tsx?:|src\/|\b(discover|decide|commit|record)\b|founder|module|registry/i);
   // LINK-LAW-01 (Alex, 2026-10-28, ruling C): the match read selects LINKED_POSTING_SELECT — the citation says so.
   // WORKLOG-01b (2026-12-22): removed — the citation's match-read clause, REGISTRY-TRUTH-01's line (:243), never LINK-LAW-01's; the citation is the work log's routes now (PINS-01).

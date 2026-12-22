@@ -14,6 +14,14 @@
  *   · A click on a saved row's text cell opens, under the row, that column's name, its texts whole (GET
  *     /api/worklog/[key]) and a box to paste more, with "save" and "cancel"; a second click closes it.
  *   · Status, on a typed row, is a select — a pick writes at once (PATCH /api/worklog/[key]); on a hooked-up row, words.
+ *   · WORKLOG-01c (Alex, 2026-12-22): "connect GitHub", after "+ task", opens THE PANEL first above the table: "Connect
+ *     GitHub" and its steps, numbered 1 to 6 — the account's own address (src/lib/worklog/githubAddress.ts over the origin read in
+ *     the browser, never typed; not drawn, its copy off, until it is read) and "application/json" in a mono, tinted box; the
+ *     secret as thirty-two dots until "show"; "copy" for each, a refusal said in red — then a rule, whether GitHub has reached
+ *     the address, and "new secret", which asks first. Pressing it reads the hookup and makes it when none stood (POST
+ *     /api/worklog/github); the secret is read only by "show" and "copy" (POST /api/worklog/github/secret), made anew by PUT.
+ *     The panel reads none of the hookup's rules but that leaf: src/lib/worklog/github.ts reaches node:crypto, which the
+ *     browser's bundle cannot read (Alex's ruling, 2026-12-22). Closed, it forgets the secret.
  * Every refusal is shown in its row in the house's red words, by the field it names; a failed read says so in words, never
  * an empty table. Days are the viewer's own (the time zone read in the browser, as the Time sheet's blank row reads it).
  * The words are src/lib/worklog/worklogWords.ts; the rules are the routes' (src/lib/worklog/worklog.ts — its types alone
@@ -29,10 +37,14 @@ import { filterRows, noFilters, type TableFilters } from '@/lib/table/filters';
 import { numberKey, sortRows, textKey, type TableSort } from '@/lib/table/sort';
 import { BLANK } from '@/lib/table/words';
 import type { FirstLine, WorkLogRow, WorkLogTexts } from '@/lib/worklog/worklog';
+import { githubAddressOf } from '@/lib/worklog/githubAddress';
 import {
   ADD_TASK_WORDS, CANCEL_WORDS, EMPTY_LOG_WORDS, FIRST_STATUS, NO_TEXT_WORDS, READING_WORDS, SAVE_TASK_WORDS, SAVE_WORDS, SAVING_WORDS, TEXTS_READING_WORDS,
   TEXTS_UNREADABLE_WORDS, TEXT_COLUMNS, UNREADABLE_WORDS, WORKLOG_COLUMNS, WORKLOG_TITLE, WORK_STATUSES, WORK_STATUS_WORDS, WRITE_FAILED_WORDS,
   columnWords, commitsCellWords, dayWords, instantWords, isTextColumn, lengthWords, statusWords, type TextColumn, type WorkLogColumnKey, type WorkStatus,
+  CONNECT_GITHUB_TITLE, CONNECT_GITHUB_WORDS, CONTENT_TYPE_WORDS, COPIED_WORDS, COPY_WORDS, GITHUB_OPEN_WORDS, HIDE_WORDS, HOOKUP_FAILED_WORDS, HOOKUP_READING_WORDS,
+  JSON_TYPE_WORDS, KEEP_SECRET_WORDS, LEAVE_ACTIVE_WORDS, MAKE_NEW_SECRET_WORDS, NEW_SECRET_FAILED_WORDS, NEW_SECRET_QUESTION_WORDS, NEW_SECRET_WORDS, NOTHING_RECEIVED_WORDS,
+  NOT_COPIED_WORDS, PAYLOAD_URL_WORDS, PICK_EVENTS_WORDS, SECRET_DOTS, SECRET_FAILED_WORDS, SECRET_READING_WORDS, SECRET_WORDS, SHOW_WORDS, WHICH_EVENTS_WORDS, receivingWords,
 } from '@/lib/worklog/worklogWords';
 
 /** The Time sheet's table class (ledger.ts LEDGER_TABLE_CLASS), its attributes data-worklog-, without its 96rem floor and its own cells' rules; the four text cells cut as Time cuts. Typed whole, so the styles are built. */
@@ -141,10 +153,127 @@ export interface WorkLogViewProps {
   readonly picks: ReadonlyMap<string, WorkStatus>;
   readonly rowRefused: ReadonlyMap<string, Refused>;
   readonly onPickStatus: (key: string, status: WorkStatus) => void;
+  /** WORKLOG-01c (Alex, 2026-12-22): "connect GitHub" — its panel, while it is pressed. */
+  readonly connecting: boolean;
+  readonly onToggleConnecting: () => void;
+  readonly github: GitHubPanelProps;
 }
 
 /** The nine statuses as options, in order. */
 const statusOptions = (): ReactNode => WORK_STATUSES.map((s) => <option key={s} value={s}>{WORK_STATUS_WORDS[s]}</option>);
+
+// ─── connect GitHub — WORKLOG-01c (Alex, 2026-12-22) ─────────────────────────
+
+/** The account's GitHub hookup as POST /api/worklog/github answers it: its key; the repository GitHub bound and its last delivery — both, or neither yet. Never its secret. */
+export type Hookup =
+  | { readonly key: string; readonly repo: null; readonly lastDeliveryAt: null }
+  | { readonly key: string; readonly repo: string; readonly lastDeliveryAt: string };
+/** The hookup in an answer, or null for an answer not of its shape — read as unreadable, never guessed at. */
+export function hookupOf(body: unknown): Hookup | null {
+  const hook = typeof body === 'object' && body !== null ? (body as { hook?: unknown }).hook : undefined;
+  if (typeof hook !== 'object' || hook === null) return null;
+  const { key, repo, lastDeliveryAt } = hook as Record<string, unknown>;
+  if (typeof key !== 'string' || key === '') return null;
+  if (repo === null && lastDeliveryAt === null) return { key, repo: null, lastDeliveryAt: null };
+  if (typeof repo === 'string' && typeof lastDeliveryAt === 'string') return { key, repo, lastDeliveryAt };
+  return null;
+}
+/** The hookup as read: reading (made when none stood), read, or not readable — said in words. */
+export type HookupRead = { readonly kind: 'reading' } | { readonly kind: 'read'; readonly hookup: Hookup } | { readonly kind: 'failed'; readonly words: string | null };
+/** The secret in the panel: dots; being read (to show it, or to copy it unseen); shown; or not readable — said in words, the dots kept. */
+export type SecretRead = { readonly kind: 'dots' } | { readonly kind: 'reading' } | { readonly kind: 'shown'; readonly secret: string } | { readonly kind: 'failed'; readonly words: string | null };
+/** The last copy asked of the browser — the address or the secret — and whether the browser took it. */
+export type CopyDone = { readonly what: 'address' | 'secret'; readonly copied: boolean } | null;
+
+export interface GitHubPanelProps {
+  readonly hookup: HookupRead;
+  /** The site's own origin, read in the browser — null until it is: the address is not drawn and its copy is off. */
+  readonly origin: string | null;
+  readonly secret: SecretRead;
+  readonly onShow: () => void;
+  readonly onHide: () => void;
+  readonly copy: CopyDone;
+  readonly onCopyAddress: (address: string) => void;
+  readonly onCopySecret: () => void;
+  /** "new secret": its question open, its PUT being written, a refusal in its words. */
+  readonly asking: boolean;
+  readonly onAsk: () => void;
+  readonly onKeep: () => void;
+  readonly onRenew: () => void;
+  readonly renewing: boolean;
+  readonly renewRefused: Refused | null;
+}
+
+/** The mono, tinted box the address, its content type and the secret stand in. */
+const MONO_BOX = 'font-mono text-[11px] text-text-primary bg-bg-row border border-border rounded px-1.5 py-0.5 break-all';
+/** A line's own name, as GitHub's form prints it. */
+const LINE_NAME = 'font-semibold text-text-primary';
+
+/** THE PANEL under "connect GitHub", drawn from its props — every read and write is the caller's. The zone tells the last delivery's instant; the panel waits for it as the rows do. */
+export function GitHubPanel(props: GitHubPanelProps & { readonly zone: string | null }) {
+  const { hookup, origin, zone, secret, copy } = props;
+  const copiedOf = (what: 'address' | 'secret'): boolean => copy !== null && copy.what === what && copy.copied;
+  const refusedOf = (what: 'address' | 'secret'): ReactNode => copy !== null && copy.what === what && !copy.copied && <span className="text-brand-red" data-worklog-github-not-copied={what}>{NOT_COPIED_WORDS}</span>;
+  const body = (shown: Hookup, zoneShown: string): ReactNode => {
+    const address = origin === null ? null : githubAddressOf(origin, shown.key);
+    return (
+      <>
+        <ol className="list-decimal space-y-1.5 pl-5" data-worklog-github-lines>
+          <li data-worklog-github-line="open">{GITHUB_OPEN_WORDS}</li>
+          <li data-worklog-github-line="address">
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span className={LINE_NAME}>{PAYLOAD_URL_WORDS}</span>
+              {address !== null && <code className={MONO_BOX} data-worklog-github-address>{address}</code>}
+              <button type="button" className={chip} disabled={address === null} onClick={() => address !== null && props.onCopyAddress(address)} data-worklog-github-copy="address">{copiedOf('address') ? COPIED_WORDS : COPY_WORDS}</button>
+              {refusedOf('address')}
+            </span>
+          </li>
+          <li data-worklog-github-line="type">
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span className={LINE_NAME}>{CONTENT_TYPE_WORDS}</span>
+              <code className={MONO_BOX} data-worklog-github-type>{JSON_TYPE_WORDS}</code>
+            </span>
+          </li>
+          <li data-worklog-github-line="secret">
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span className={LINE_NAME}>{SECRET_WORDS}</span>
+              <code className={MONO_BOX} data-worklog-github-secret={secret.kind === 'shown' ? 'shown' : 'dots'}>{secret.kind === 'shown' ? secret.secret : SECRET_DOTS}</code>
+              <button type="button" className={chip} disabled={secret.kind === 'reading'} onClick={secret.kind === 'shown' ? props.onHide : props.onShow} data-worklog-github-show>{secret.kind === 'shown' ? HIDE_WORDS : SHOW_WORDS}</button>
+              <button type="button" className={chip} disabled={secret.kind === 'reading'} onClick={props.onCopySecret} data-worklog-github-copy="secret">{copiedOf('secret') ? COPIED_WORDS : COPY_WORDS}</button>
+              {secret.kind === 'reading' && <span className="text-text-muted" data-worklog-github-secret-reading>{SECRET_READING_WORDS}</span>}
+              {secret.kind === 'failed' && <span className="text-brand-red" data-worklog-github-secret-failed>{secret.words === null ? SECRET_FAILED_WORDS : `${SECRET_FAILED_WORDS} ${secret.words}`}</span>}
+              {refusedOf('secret')}
+            </span>
+          </li>
+          <li data-worklog-github-line="events"><span className={LINE_NAME}>{WHICH_EVENTS_WORDS}</span> {PICK_EVENTS_WORDS}</li>
+          <li data-worklog-github-line="active">{LEAVE_ACTIVE_WORDS}</li>
+        </ol>
+        <hr className="border-border" />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={shown.repo === null ? 'text-text-muted' : 'text-text-primary'} data-worklog-github-received={shown.repo === null ? 'none' : 'receiving'}>{shown.repo === null ? NOTHING_RECEIVED_WORDS : receivingWords(shown.repo, shown.lastDeliveryAt, zoneShown)}</span>
+          <button type="button" className={props.asking ? chipOn : chip} onClick={props.onAsk} aria-pressed={props.asking} data-worklog-github-new-secret>{NEW_SECRET_WORDS}</button>
+        </div>
+        {props.asking && (
+          <div className="flex flex-wrap items-center gap-2" data-worklog-github-question>
+            <span className="text-text-primary">{NEW_SECRET_QUESTION_WORDS}</span>
+            <button type="button" className={chip} disabled={props.renewing} aria-busy={props.renewing} onClick={props.onRenew} data-worklog-github-renew>{MAKE_NEW_SECRET_WORDS}</button>
+            <button type="button" className={chip} disabled={props.renewing} onClick={props.onKeep} data-worklog-github-keep>{KEEP_SECRET_WORDS}</button>
+            {props.renewing && <span className="text-text-muted" data-worklog-github-renewing>{SAVING_WORDS}</span>}
+            {props.renewRefused !== null && <span className="text-brand-red" data-worklog-github-renew-refused data-worklog-refused-field={props.renewRefused.field}>{props.renewRefused.words}</span>}
+          </div>
+        )}
+      </>
+    );
+  };
+  return (
+    <section className="space-y-2 rounded border border-border bg-white p-3 text-xs" data-worklog-github>
+      <h3 className="text-sm font-semibold text-text-primary" data-worklog-github-title>{CONNECT_GITHUB_TITLE}</h3>
+      {hookup.kind === 'failed' ? <p className="text-brand-red" data-worklog-github-unreadable>{hookup.words === null ? HOOKUP_FAILED_WORDS : `${HOOKUP_FAILED_WORDS} ${hookup.words}`}</p>
+        : hookup.kind === 'reading' || zone === null ? <p className="text-text-muted" data-worklog-github-reading>{HOOKUP_READING_WORDS}</p>
+          : body(hookup.hookup, zone)}
+    </section>
+  );
+}
 
 /** THE WORK LOG, drawn from its state — every read and write is the caller's. */
 export function WorkLogView(props: WorkLogViewProps) {
@@ -262,11 +391,13 @@ export function WorkLogView(props: WorkLogViewProps) {
           <>
             <h2 className="text-sm font-bold text-brand-purple" data-worklog-title>{WORKLOG_TITLE}</h2>
             <button type="button" className={adding ? chipOn : chip} onClick={props.onToggleAdding} aria-pressed={adding} data-worklog-add>{ADD_TASK_WORDS}</button>
+            <button type="button" className={props.connecting ? chipOn : chip} onClick={props.onToggleConnecting} aria-pressed={props.connecting} data-worklog-connect>{CONNECT_GITHUB_WORDS}</button>
           </>
         )}
         renderRow={renderRow}
         foot={null}
       >
+        {props.connecting && <GitHubPanel {...props.github} zone={zone} />}
         {(read.kind === 'reading' || (read.kind === 'read' && zone === null)) && <p className="text-xs text-text-muted" data-worklog-reading>{READING_WORDS}</p>}
         {read.kind === 'failed' && <p className="text-xs text-brand-red" data-worklog-unreadable>{read.words === null ? UNREADABLE_WORDS : `${UNREADABLE_WORDS} ${read.words}`}</p>}
         {loaded && lines.length === 0 && <p className="text-xs text-text-muted" data-worklog-empty>{EMPTY_LOG_WORDS}</p>}
@@ -294,6 +425,9 @@ async function askRoute(url: string, init: RequestInit): Promise<Answered> {
 
 const json = (value: unknown): RequestInit => ({ headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
 const taskUrl = (key: string): string => `/api/worklog/${encodeURIComponent(key)}`;
+/** The account's GitHub hookup (read, and made when none stood), and its secret (read; made anew). */
+const GITHUB_URL = '/api/worklog/github';
+const GITHUB_SECRET_URL = '/api/worklog/github/secret';
 /** A write that was not answered in words, said so. */
 const refusedOf = (a: Exclude<Answered, { kind: 'yes' }>): Refused => (a.kind === 'refused' ? { field: a.field, words: a.words } : { field: undefined, words: WRITE_FAILED_WORDS });
 const without = <V,>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<string, V> => {
@@ -322,9 +456,19 @@ export default function WorkLogTable() {
   const [draftSaving, setDraftSaving] = useState(false);
   const [picks, setPicks] = useState<ReadonlyMap<string, WorkStatus>>(() => new Map());
   const [rowRefused, setRowRefused] = useState<ReadonlyMap<string, Refused>>(() => new Map());
+  const [origin, setOrigin] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [hookup, setHookup] = useState<HookupRead>({ kind: 'reading' });
+  const [secret, setSecret] = useState<SecretRead>({ kind: 'dots' });
+  const [copy, setCopy] = useState<CopyDone>(null);
+  const [asking, setAsking] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const [renewRefused, setRenewRefused] = useState<Refused | null>(null);
 
   // The viewer's own time zone, read in the browser (as the Time sheet's blank row reads it, ExpenseForm.tsx :94).
   useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
+  // The site's own origin, read once the page is in the browser — never typed (as the intake form reads it, IntakeFormSetup.tsx :78–:81).
+  useEffect(() => setOrigin(window.location.origin), []);
 
   // The log, read on mount and after every write; the rows read stay drawn while the next read runs.
   useEffect(() => {
@@ -350,6 +494,19 @@ export default function WorkLogTable() {
     });
     return () => { live = false; };
   }, [opened, textsWrites]);
+
+  // "connect GitHub" pressed: the hookup read, and made when none stood (POST /api/worklog/github) — afresh at every opening.
+  useEffect(() => {
+    if (!connecting) return;
+    let live = true;
+    setHookup({ kind: 'reading' });
+    void askRoute(GITHUB_URL, { method: 'POST' }).then((a) => {
+      if (!live) return;
+      const read = a.kind === 'yes' ? hookupOf(a.body) : null;
+      setHookup(read !== null ? { kind: 'read', hookup: read } : { kind: 'failed', words: a.kind === 'refused' ? a.words : null });
+    });
+    return () => { live = false; };
+  }, [connecting]);
 
   const closeBlank = useCallback(() => {
     setAdding(false);
@@ -411,6 +568,69 @@ export default function WorkLogTable() {
     setRowRefused((m) => new Map(m).set(key, refusedOf(a)));
   };
 
+  // The panel closed forgets the secret, the copy, the question and its refusal.
+  const toggleConnecting = () => {
+    setConnecting((open) => !open);
+    setSecret({ kind: 'dots' });
+    setCopy(null);
+    setAsking(false);
+    setRenewRefused(null);
+  };
+
+  /** The secret, read (POST /api/worklog/github/secret: the route writes its audit row) — or null, its failure said in the panel. */
+  const readSecret = async (): Promise<string | null> => {
+    setSecret({ kind: 'reading' });
+    const a = await askRoute(GITHUB_SECRET_URL, { method: 'POST' });
+    const said = a.kind === 'yes' && typeof a.body === 'object' && a.body !== null ? (a.body as { secret?: unknown }).secret : undefined;
+    if (typeof said === 'string' && said !== '') return said;
+    setSecret({ kind: 'failed', words: a.kind === 'refused' ? a.words : null });
+    return null;
+  };
+
+  const showSecret = async () => {
+    setCopy(null);
+    const read = await readSecret();
+    if (read !== null) setSecret({ kind: 'shown', secret: read });
+  };
+
+  /** A copy asked of the browser; one it refuses (an insecure page, a browser without the clipboard) is said in red, never swallowed. */
+  const copyText = async (what: 'address' | 'secret', text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopy({ what, copied: true });
+    } catch {
+      setCopy({ what, copied: false });
+    }
+  };
+
+  // "copy" on the secret copies it without showing it: read, copied, and the dots stand.
+  const copySecret = async () => {
+    setCopy(null);
+    if (secret.kind === 'shown') {
+      await copyText('secret', secret.secret);
+      return;
+    }
+    const read = await readSecret();
+    if (read === null) return;
+    setSecret({ kind: 'dots' });
+    await copyText('secret', read);
+  };
+
+  // "make a new secret": the PUT, and the dots stand again; a refusal in its words, no answer in the panel's.
+  const renewSecret = async () => {
+    setRenewing(true);
+    setRenewRefused(null);
+    const a = await askRoute(GITHUB_SECRET_URL, { method: 'PUT' });
+    setRenewing(false);
+    if (a.kind !== 'yes') {
+      setRenewRefused(a.kind === 'refused' ? { field: a.field, words: a.words } : { field: undefined, words: NEW_SECRET_FAILED_WORDS });
+      return;
+    }
+    setAsking(false);
+    setSecret({ kind: 'dots' });
+    setCopy(null);
+  };
+
   return (
     <WorkLogView
       read={read}
@@ -441,6 +661,24 @@ export default function WorkLogTable() {
       picks={picks}
       rowRefused={rowRefused}
       onPickStatus={(key, status) => void pickStatus(key, status)}
+      connecting={connecting}
+      onToggleConnecting={toggleConnecting}
+      github={{
+        hookup,
+        origin,
+        secret,
+        onShow: () => void showSecret(),
+        onHide: () => setSecret({ kind: 'dots' }),
+        copy,
+        onCopyAddress: (address) => void copyText('address', address),
+        onCopySecret: () => void copySecret(),
+        asking,
+        onAsk: () => { setAsking((open) => !open); setRenewRefused(null); },
+        onKeep: () => { setAsking(false); setRenewRefused(null); },
+        onRenew: () => void renewSecret(),
+        renewing,
+        renewRefused,
+      }}
     />
   );
 }
