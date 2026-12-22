@@ -390,12 +390,12 @@ test('B1 each POST is main’s (008a72f0) but for the form: with AIFORM-01’s l
   }
 });
 
-test('B2 recordUsage.ts, generateProjectTasks.ts, the day card, the summary panel and both routes’ GET and PATCH are main’s (008a72f0), byte for byte', () => {
+test('B2 recordUsage.ts, generateProjectTasks.ts, the day card and both routes’ GET and PATCH are main’s (008a72f0), byte for byte — BLOGHOME-01 (2026-12-22): the summary panel’s whole-file pin, held here until then, is removed', () => {
   const MAIN: Readonly<Record<string, readonly [number, string]>> = {
     'src/lib/ai/recordUsage.ts': [7813, 'bee6f8b3e97d29cffd27314d4ececd8a2237a73b5ff42dc426781db54e32d607'],
     'src/lib/ai/generateProjectTasks.ts': [13190, '5a9ab8c1857ae01690db6488bd02bc5a4dbc74b8fd0e8af700ea97036cb67138'],
     'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'],
-    'src/components/trip/StopSummaryPanel.tsx': [17775, '92581914d38167c499e92c5312f3125e97af2cbe9e9d54e5d0004f04cf086a44'],
+    // BLOGHOME-01 (2026-12-22): 'src/components/trip/StopSummaryPanel.tsx': [17775, '92581914d38167c499e92c5312f3125e97af2cbe9e9d54e5d0004f04cf086a44'] — the summary panel's whole length and hash — removed (PINS-01: BLOGHOME-01 re-said panelOf and the file's docs, lines AIFORM-01 never wrote; summary02.test.ts and blogHome01.test.ts hold the panel)
   };
   for (const [file, pin] of Object.entries(MAIN)) assert.deepEqual([whole(file).length, sha256(whole(file))], [...pin], file);
   const HANDLERS: readonly (readonly [string, 'GET' | 'PATCH', string])[] = [

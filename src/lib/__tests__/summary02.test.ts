@@ -10,9 +10,9 @@
  * them; no other line of the page moves.
  * THE VIEW (src/components/trip/LiveStopView.tsx): the line under the title is the published why — never the stay's own WHY; the
  * published focus and life are the routine section's pair, as the typed page draws its own cards, focus first; the section stands when
- * a part has hours or a card is published, the bar's card only when a part has hours; the panel sits under the head.
- * THE PANEL (src/components/trip/StopSummaryPanel.tsx): client-only; GET with redirect 'manual'; only a 200 JSON draws it, a 5xx
- * draws its message, anything else nothing; Write and Publish, their bodies; every refusal its own words, by the owner's ruling.
+ * a part has hours or a card is published, the bar's card only when a part has hours; the panel sat under the head until BLOGHOME-01 (2026-12-22): the view names none now, and it is mounted on Home.
+ * THE PANEL (src/components/trip/StopSummaryPanel.tsx): client-only; GET with redirect 'manual'; BLOGHOME-01 (2026-12-22): a 200 JSON draws its rows and every other reply its words, never nothing (only a 200 JSON drew it, a 5xx
+ * its message, anything else nothing, until then); Write and Publish, their bodies; every refusal its own words, by the owner's ruling.
  * THE LOOK (src/app/globals.css) and THE WORDS (src/lib/liveStopWords.ts): FOCUS-01's five rules and three words gone; the panel's
  * thirteen rules and its words, each typed once.
  *
@@ -317,11 +317,11 @@ test('V6 a published why, title or text that looks like markup is drawn as text 
   assert.doesNotMatch(code(VIEW), /dangerouslySetInnerHTML|innerHTML/, 'the view sets no HTML');
 });
 
-test('V7 the owner’s panel stands after the head and its photo, before the figures — handed the stop’s id — and the page kept for everyone holds none of it', async () => {
+test('V7 the view names no owner’s panel — BLOGHOME-01 (2026-12-22): where it stood, after the head and its photo and before the figures, a dated comment stands, and the panel is mounted on Home (it stood there, handed the stop’s id, until then) — and the page kept for everyone holds none of it', async () => {
   const view = code(VIEW);
-  assert.ok(view.includes('          )}\n        </div>\n        <StopSummaryPanel stopId={stop.id} />\n        <div className="ts-post-tiles">'), 'after the hero, before the tiles');
-  assert.equal(count(view, '<StopSummaryPanel '), 1);
-  assert.ok(view.includes("import StopSummaryPanel from './StopSummaryPanel';"));
+  assert.match(view, /          \)\}\n        <\/div>\n        \{ +\}\n        <div className="ts-post-tiles">/, 'after the hero, before the tiles: a comment alone'); // BLOGHOME-01 (2026-12-22): re-pointed — the mount stood there, view.includes('          )}\n        </div>\n        <StopSummaryPanel stopId={stop.id} />\n        <div className="ts-post-tiles">'), 'after the hero, before the tiles', until then
+  assert.equal(count(view, 'StopSummaryPanel'), 0, 'the view names no panel: no mount, no import'); // BLOGHOME-01 (2026-12-22): re-pointed — count(view, '<StopSummaryPanel ') was 1 until then
+  assert.match(whole(VIEW).split('\n')[165], /^ {8}\{\/\* BLOGHOME-01 \(Alex, 2026-12-22\): the owner's panel — `<StopSummaryPanel stopId=\{stop\.id\} \/>`, SUMMARY-02's — stood here, [^*]*it is mounted on Home's "Your blog" card[^*]*\*\/\}$/, ':166, the dated comment'); // BLOGHOME-01 (2026-12-22): re-pointed — view.includes("import StopSummaryPanel from './StopSummaryPanel';") until then
   const page = pageOf(await SAID, ALL);
   for (const none of ['ts-live-summary', 'data-live-summary-panel', 'data-live-summary-row', LIVE_SUMMARY_NOTE]) assert.equal(page.includes(none), false, `${none}: not on the server's page`);
   assert.ok(page.includes('</div><div class="ts-post-tiles">'), 'the hero, then the tiles, on the server');
@@ -380,10 +380,10 @@ test('C1 every request goes with redirect ‘manual’ and the page’s own cook
   assert.equal(count(panel, "const SAME = { redirect: 'manual', credentials: 'same-origin' } as const;"), 1);
 });
 
-test('C2 only a 200 JSON draws the panel; a redirect, a 401, a 404 — anyone not the owner — draw nothing, as does any other answer and a read that never arrived; a 5xx draws the panel with its own message', async () => {
+test('C2 a 200 JSON draws the rows; every other reply draws the panel with its words, never nothing — BLOGHOME-01 (2026-12-22): a redirect and a 401 signed out, a read that never arrived no connection, a 404, a 429 and a 400 the route’s own, any other “the route answered N with no words” (each of them drew nothing until then); a 5xx draws the panel with its own message', async () => {
   assert.deepEqual(panelOf(answered(200, GET_BODY)), { draw: 'rows', rows: ROWS });
-  for (const reply of [{ kind: 'redirected' }, { kind: 'unreached' }, answered(401, { error: 'Unauthorized' }), answered(404, { error: 'Not found' }), answered(403, { error: 'Forbidden' }), answered(429, { error: 'Too many' }), answered(400, { message: 'bad' }), answered(200, null), answered(302, null)] as const) {
-    assert.deepEqual(panelOf(reply), { draw: 'nothing' }, JSON.stringify(reply));
+  for (const [reply, words] of [[{ kind: 'redirected' }, LIVE_SUMMARY_SIGNED_OUT], [{ kind: 'unreached' }, LIVE_SUMMARY_UNREACHED], [answered(401, { error: 'Unauthorized' }), LIVE_SUMMARY_SIGNED_OUT], [answered(404, { error: 'Not found' }), 'Not found'], [answered(403, { error: 'Forbidden' }), liveSummaryNoWords(403)], [answered(429, { error: 'Too many' }), 'Too many'], [answered(400, { message: 'bad' }), 'bad'], [answered(200, null), liveSummaryNoWords(200)], [answered(302, null), liveSummaryNoWords(302)]] as const) {
+    assert.deepEqual(panelOf(reply), { draw: 'words', words }, JSON.stringify(reply)); // BLOGHOME-01 (2026-12-22): re-pointed — the same nine replies, each its words, by name; { draw: 'nothing' } for all nine until then
   }
   assert.deepEqual(panelOf(answered(500, { error: 'Internal', message: 'the made-up database is down' })), { draw: 'words', words: 'the made-up database is down' });
   assert.deepEqual(panelOf(answered(503, null)), { draw: 'words', words: 'the route answered 503 with no words' }, 'a 5xx that is no JSON: said as such');

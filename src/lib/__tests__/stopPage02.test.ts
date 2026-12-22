@@ -239,7 +239,7 @@ test('S3 THE PAGE DRAWS THE CARD ON TOTAL (RENDERED LiveStopView, the made-up st
   // THE VIEW, where the card stood (:288–:303 on main; :288–:289 now): a dated line, then the client piece handed the leaf's words, each row with its ink.
   assert.match(wholeLine(VIEW, 288), /^ {12}\{\/\* STOPPAGE-02 \(Alex, 2026-12-21\): the budget by category — LiveShareCard\.tsx, a client piece, opening on Total with a Total \/ Daily switch; [^*]*\*\/\}$/);
   assert.equal(codeLine(VIEW, 289), '            {share !== null && <LiveShareCard share={{ ...share, rows: share.rows.map((row) => ({ ...row, ink: slotInk(row.slot) })) }} />}');
-  assert.ok(codeLine(VIEW, 49).startsWith("import StopSummaryPanel from './StopSummaryPanel'; import LiveShareCard from './LiveShareCard';"), ':49, on the panel’s own line, so no line below it moved');
+  assert.ok(codeLine(VIEW, 49).startsWith("import LiveShareCard from './LiveShareCard';"), ':49, the line the card’s import joined, so no line below it moved'); // BLOGHOME-01 (2026-12-22): re-pointed — :49 opens with the card's own import: the owner's panel's, which led the line, left with the panel, mounted on Home now; .startsWith("import StopSummaryPanel from './StopSummaryPanel'; import LiveShareCard from './LiveShareCard';"), ':49, on the panel’s own line, so no line below it moved', until then
   for (const gone of ['share.note', 'share.rate', 'row.sum', 'row.spent', 'ts-post-rate', 'ts-post-split', 'ts-post-bar--split', 'ts-post-rest--foot']) assert.equal(count(code(VIEW), gone), 0, `the view draws none of the card: ${gone}`);
   // THE CLIENT PIECE: 'use client'; react, and two types from the words' leaf; one state, Total to start; no word typed; no style attribute but the bar's parts'.
   const card = code(CARD);
