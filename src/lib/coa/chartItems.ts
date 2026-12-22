@@ -242,6 +242,46 @@ export function plansUsing(book: BookPlans, target: UseTarget): number {
   return plansNaming(usingPlans, usingLines);
 }
 
+// ── WHICH PLANS AN ACCOUNT HOLDS ──────────────────────────────────────────────
+
+/** ONELIST-02 (Alex, 2026-12-22): a plan with its first and last day as saved (operations_routines.start_date, end_date — calendar days, or none). */
+export interface DatedPlan extends UsePlan {
+  readonly start_date: Date | null;
+  readonly end_date: Date | null;
+}
+/** One book's plans with their days — what readBookPlans reads (prismaChartItemDb.ts). */
+export interface DatedBookPlans extends BookPlans {
+  readonly routines: readonly DatedPlan[];
+}
+
+/**
+ * ONELIST-02 (Alex, 2026-12-22): THE PLANS AN ACCOUNT HOLDS — pure, each plan once and counted by plansNaming (movePlans.ts), as
+ * plansUsing counts a subcategory's. An ACTIVE line names the account when its code — its own, else its plan's — reads by readsAs,
+ * in the book's entity type, as the account's code does ('5100' and 'B-5100' alike in a business book); a plan with no active line
+ * names it by its own code. A removed line names nothing. The plans come back in the order read, with their days. An account code
+ * its own book cannot read, or a line of a plan not handed in, is thrown by name.
+ */
+export function plansOfAccount(book: DatedBookPlans, accountCode: string): { readonly plans: readonly DatedPlan[]; readonly count: number } {
+  const want = readsAs(accountCode, book.entityType);
+  if (want === null) throw new Error(`chartItems: the account code ${JSON.stringify(accountCode)} cannot be read in its own book (${book.entityType}) — the plans that name it cannot be counted`);
+  const plans = new Map(book.routines.map((plan) => [plan.id, plan]));
+  const reads = (saved: string | null): boolean => {
+    const code = savedCodeOf(saved);
+    return code !== null && readsAs(code, book.entityType) === want;
+  };
+  const active = book.lines.filter((line) => line.is_active);
+  const lined = new Set(active.map((line) => line.routine_id));
+  const namingLines = active.filter((line) => {
+    const plan = plans.get(line.routine_id);
+    if (plan === undefined) throw new Error(`chartItems: line ${line.id} is of plan ${line.routine_id}, which was not read — a plan's lines are read with it`);
+    const own = savedCodeOf(line.coa_code);
+    return reads(own !== null ? own : plan.coa_code);
+  });
+  const namingPlans = book.routines.filter((plan) => !lined.has(plan.id) && reads(plan.coa_code));
+  const named = new Set([...namingPlans.map((plan) => plan.id), ...namingLines.map((line) => line.routine_id)]);
+  return { plans: book.routines.filter((plan) => named.has(plan.id)), count: plansNaming(namingPlans, namingLines) };
+}
+
 // ── RETIRE AND RESTORE ────────────────────────────────────────────────────────
 
 /** The words of the nearest retired level above — its subcategory, then its account — or null when every one above is active. */
