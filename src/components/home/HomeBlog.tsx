@@ -9,10 +9,18 @@
  * "Save"; under it the saved days as links in the Instagram pill's look, "Day N", each opening its reel's kept address in a
  * tab of its own (rel noopener noreferrer). NO FRAME ON HOME: the reels are drawn on the stop's page alone.
  *
- * It asks /api/operations/stop-reels — GET on mount, PUT { stop, text } on Save — and nothing else; every rule is the route's
- * (src/lib/stopReels.ts). Reading and a failed read are said in words, never an empty card; Save is off while it writes; each
- * refusal is printed under the box in the house's red words, every line's together; a saved series says "Saved.". Its words
- * are src/lib/home/homeBlog.ts's, typed there once.
+ * BLOGHOME-01 (Alex, 2026-12-22) — AND WHERE THE OWNER WRITES AND PUBLISHES THE PICKED STOP'S THREE SUMMARIES: right under the
+ * select, before the reel series' label, the owner's panel (src/components/trip/StopSummaryPanel.tsx — mounted on the stop's
+ * page until then), its three rows written and published as that file rules. It is handed the picked stop's id and KEYED BY
+ * IT, so a change of stop mounts it anew — one stop's boxes, words or request never show under another — and it is drawn only
+ * where a stop is picked. It asks its own route (/api/operations/stop-summary) and keeps its own state; this file hands it
+ * the id and nothing else. Its look is the rules it already wears (src/app/globals.css `.ts-live .ts-live-summary…`), which
+ * this card's root, a .ts-live, brings: no rule is added for Home.
+ *
+ * This file itself asks /api/operations/stop-reels — GET on mount, PUT { stop, text } on Save — and nothing else (BLOGHOME-01:
+ * the panel's requests are the panel's own); every rule is the route's (src/lib/stopReels.ts). Reading and a failed read are
+ * said in words, never an empty card; Save is off while it writes; each refusal is printed under the box in the house's red
+ * words, every line's together; a saved series says "Saved.". Its words are src/lib/home/homeBlog.ts's, typed there once.
  */
 
 import { useEffect, useState } from 'react';
@@ -21,6 +29,7 @@ import {
   homeBlogReadFailedWords, homeBlogSaveFailedWords, homeBlogSaveOf, homeBlogStopWords, homeBlogStopsOf, type HomeBlogStop,
 } from '@/lib/home/homeBlog';
 import { liveReelDayWords } from '@/lib/liveStopWords';
+import StopSummaryPanel from '@/components/trip/StopSummaryPanel'; // BLOGHOME-01 (Alex, 2026-12-22): the owner's panel — its component alone
 
 /** The one route the box asks. */
 export const HOME_BLOG_ROUTE = '/api/operations/stop-reels';
@@ -34,7 +43,7 @@ export type HomeBlogState =
   | { kind: 'failed'; words: string }
   | { kind: 'ready'; stops: HomeBlogStop[]; picked: string | null; text: string; saving: boolean; said: HomeBlogSaid };
 
-/** The card drawn — pure: the state, and what the select, the box and Save do. */
+/** The card drawn: the state, and what the select, the box and Save do — BLOGHOME-01 (Alex, 2026-12-22): and, under the select, the owner's panel for the picked stop, keyed by its id; pure but for that one piece, which asks and keeps its own (pure, until then). */
 export function HomeBlogView({ state, onPick, onText, onSave }: {
   state: HomeBlogState;
   onPick: (id: string) => void;
@@ -55,6 +64,8 @@ export function HomeBlogView({ state, onPick, onText, onSave }: {
             <select id="home-blog-segment" className="ts-live-summary__box" value={picked.id} disabled={state.saving} onChange={(event) => onPick(event.target.value)} data-home-blog-segment>
               {state.stops.map((stop) => <option key={stop.id} value={stop.id}>{homeBlogStopWords(stop)}</option>)}
             </select>
+            {/* BLOGHOME-01 (Alex, 2026-12-22): the picked stop's three summaries, written and published here — the owner's panel, keyed by the stop, so a change of stop mounts it anew */}
+            <StopSummaryPanel key={picked.id} stopId={picked.id} />
             <label className="ts-post-card__label ts-post-card__label--more" htmlFor="home-blog-series">{HOME_BLOG_SERIES_LABEL}</label>
             <textarea id="home-blog-series" className="ts-live-summary__box ts-live-summary__box--text" rows={8} spellCheck={false} readOnly={state.saving} value={state.text} onChange={(event) => onText(event.target.value)} data-home-blog-series />
             {state.said.kind === 'refused' && state.said.refusals.map((words, i) => <p key={`${i} ${words}`} className="ts-live-summary__said" role="alert" data-home-blog-refused>{words}</p>)}

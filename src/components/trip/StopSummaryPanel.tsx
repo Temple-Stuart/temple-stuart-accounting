@@ -1,15 +1,15 @@
 'use client';
 
 /**
- * StopSummaryPanel (SUMMARY-02, Alex, 2026-12-06) — THE OWNER'S PANEL on a live stop's page, under its head (LiveStopView.tsx): the
- * stop's three summaries — the line under the title (every WHY), The focus (every WHAT) and The life (every NOTES) — each written by
- * Claude when he taps Write (Rewrite once a draft exists), its draft in boxes he may edit, put live when he taps Publish. It speaks to
- * SUMMARY-01's owner-only route alone (src/app/api/operations/stop-summary/route.ts), and only he sees it:
- *   · ON MOUNT it asks GET ?stop=<id> with redirect 'manual' and the page's own cookies (summaryReadInit). Only a 200 JSON answer
- *     draws the panel; a redirect (the middleware's, for a visitor with no cookie), a 401 or a 404 — the answers for anyone who is not
- *     the owner — draw nothing, and so does any other answer, and a read that never reached the server; a 5xx can reach the owner
- *     alone, past the gate, so it draws the panel with its own message (panelOf).
- *   · IT NEVER DRAWS ON THE SERVER: it draws nothing until its read answers, so the page kept for everyone holds none of it.
+ * StopSummaryPanel (SUMMARY-02, Alex, 2026-12-06) — THE OWNER'S PANEL: a stop's three summaries — the line under the title (every
+ * WHY), The focus (every WHAT) and The life (every NOTES) — each written by Claude when he taps Write (Rewrite once a draft exists),
+ * its draft in boxes he may edit, put live when he taps Publish. BLOGHOME-01 (Alex, 2026-12-22): IT STANDS ON HOME'S "Your blog" CARD,
+ * for the stop picked there, keyed by it (src/components/home/HomeBlog.tsx) — on a live stop's page, under its head (LiveStopView.tsx),
+ * until then. It speaks to SUMMARY-01's owner-only route alone (src/app/api/operations/stop-summary/route.ts), and only he sees it:
+ *   · ON MOUNT it asks GET ?stop=<id> with redirect 'manual' and the page's own cookies (summaryReadInit). A 200 JSON answer draws
+ *     its rows. BLOGHOME-01 (2026-12-22): EVERY OTHER REPLY IS SAID — the box with its words in its rows' place (panelOf). Until
+ *     then, where visitors read, a redirect, a 401, a 404, any other answer and a read that never arrived drew nothing; a 5xx, its message.
+ *   · IT NEVER DRAWS ON THE SERVER: it draws nothing until its read answers — BLOGHOME-01 (2026-12-22): the one state that draws nothing.
  *   · WRITE sends POST { stop, kind } (writeInit) — disabled while nothing is typed and while a request is out. PUBLISH sends PATCH
  *     { stop, kind, title, text } with the boxes' words — a why's text alone, as the route takes it (publishInit).
  *   · SUMMARY-03 (Alex, 2026-12-07): THE BOXES OPEN ON THE NEWEST WORDS — a row's published words when they are as new as its draft
@@ -17,7 +17,7 @@
  *   · EVERY REFUSAL says its own words in its row, read by its status, each from its one field (wordsOf, writeAnswerOf) — the owner's
  *     ruling, 2026-12-06: 429 and 404 the body's `error`; 400, 409, 413, 502 and a 5xx its `message`; a redirect or a 401, signed
  *     out, by name; an answer that is no JSON, or that lacks its status's field, "the route answered N with no words" — never another
- *     field in its place; a request that never reached the server, by name.
+ *     field in its place; a request that never reached the server, by name. BLOGHOME-01 (2026-12-22): the read's are said the same way.
  * It reads and writes nothing but that route, and stores nothing in the browser. Every word is src/lib/liveStopWords.ts's; every text
  * is a React text child, never HTML.
  */
@@ -64,7 +64,7 @@ export async function send(url: string, init: RequestInit): Promise<Reply> {
   try {
     res = await fetch(url, init);
   } catch {
-    // a request that never reached the server — said by name where a write is answered; on the mount, it draws nothing
+    // a request that never reached the server — said by name where a write is answered and, BLOGHOME-01 (2026-12-22), on the mount too (there it drew nothing until then)
     return { kind: 'unreached' };
   }
   if (res.type === 'opaqueredirect') return { kind: 'redirected' };
@@ -143,20 +143,20 @@ export function rowsOf(body: Readonly<Record<string, unknown>>): PanelRows | und
   return why === undefined || focus === undefined || life === undefined ? undefined : { why, focus, life };
 }
 
-/** What the mount draws: nothing; the rows; or the panel with its words alone (a 5xx, or a 200 whose rows cannot be read). */
+/** What the mount draws: nothing — BLOGHOME-01 (2026-12-22): before its read answers, and only then (for every reply but a 200 and a 5xx too, until then); the rows; or the box with its words alone (a read that holds no rows — panelOf). */
 export type PanelDraw = { readonly draw: 'nothing' } | { readonly draw: 'rows'; readonly rows: PanelRows } | { readonly draw: 'words'; readonly words: string };
 
-/** Rule 5: only a 200 JSON answer draws the rows; a 5xx draws the panel with its own message; every other reply draws nothing. */
-export function panelOf(reply: Reply): PanelDraw {
-  if (reply.kind !== 'answered') return { draw: 'nothing' };
-  const { status, body } = reply;
-  if (status === 200) {
-    if (body === null) return { draw: 'nothing' };
-    const rows = rowsOf(body);
-    return rows === undefined ? { draw: 'words', words: liveSummaryNoWords(status) } : { draw: 'rows', rows };
-  }
-  if (status >= 500) return { draw: 'words', words: wordsOf(status, body) };
-  return { draw: 'nothing' };
+/**
+ * BLOGHOME-01 (Alex, 2026-12-22): THE READ IS SAID — never 'nothing'. The reply is read as a write's is (writeAnswerOf). Not a 200 JSON
+ * answer: the box with those words — no connection and signed out (a redirect, a 401) by name; any other status the route's own words,
+ * from its one field (wordsOf — a 404's `error`, a 5xx's `message`); a status with no field, or a body without it, "the route answered N
+ * with no words". A 200: its rows — or, when they cannot be read, the same for 200. Until then (SUMMARY-02's rule 5, where visitors read): a 200 drew the rows, a 5xx its message, every other reply nothing.
+ */
+export function panelOf(reply: Reply): Exclude<PanelDraw, { draw: 'nothing' }> {
+  const answer = writeAnswerOf(reply);
+  if (!answer.ok) return { draw: 'words', words: answer.words };
+  const rows = rowsOf(answer.body);
+  return rows === undefined ? { draw: 'words', words: liveSummaryNoWords(200) } : { draw: 'rows', rows };
 }
 
 /** A write's answer: the route's body on a 200 — or the words its row shows, by the owner's ruling. */

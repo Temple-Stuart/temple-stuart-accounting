@@ -418,7 +418,7 @@ export const LIVE_SUMMARY_PUBLISH = 'Publish';
 /** The draft's two boxes, named for a screen reader. */
 export const LIVE_SUMMARY_TITLE_BOX = 'Title';
 export const LIVE_SUMMARY_TEXT_BOX = 'Text';
-/** A write answered by a redirect or a 401: the owner's session ended. */
+/** A request answered by a redirect or a 401: the owner's session ended — a write's and, BLOGHOME-01 (2026-12-22), the box's read on Home too (a write's alone until then). */
 export const LIVE_SUMMARY_SIGNED_OUT = 'signed out — sign in again';
 /** A request that never reached the server. */
 export const LIVE_SUMMARY_UNREACHED = 'no connection: the request did not reach the server';
