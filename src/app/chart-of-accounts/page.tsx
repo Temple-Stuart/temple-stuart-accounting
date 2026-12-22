@@ -104,7 +104,7 @@ export default function ChartOfAccountsPage() {
               <div className="p-3">
                 {/* BOOKNAME-01 (2026-12-20): the book's Rename box — keyed by the name, so a saved name starts it afresh. */}
                 <RenameBook key={entity.name} book={entity} onSaved={reload} />
-                <COAManagementTable entityId={entity.id} entityName={entity.name} entityType={entity.entity_type} />
+                <COAManagementTable entityId={entity.id} entityName={entity.name} entityType={entity.entity_type} zeroShownAtStart />
               </div>
             </BookkeepingSection>
           );
