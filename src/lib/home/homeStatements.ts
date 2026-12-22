@@ -91,8 +91,8 @@ export class HomeStatementsError extends Error {
 
 // ── THE WORDS ───────────────────────────────────────────────────────────────
 
-/** Each card's title, in the card at its top (the balance sheet's is balanceSheetCard.ts BALANCE_SHEET_TITLE). */
-export const PNL_TITLE = 'P&L';
+/** Each card's title, in the card at its top (the balance sheet's is balanceSheetCard.ts BALANCE_SHEET_TITLE). INCOMENAME-01 (Alex, 2026-12-22) — 'P&L' until then; Books' reports name the same statement Income Statement (src/components/dashboard/FinancialStatementsTab.tsx, ThreeStatementSection.tsx, ThreeStatementAnalysisTab.tsx, CPAExport.tsx). */
+export const PNL_TITLE = 'Income statement';
 export const CASH_FLOW_TITLE = 'Cash flow';
 /** STATEMENTS-02 (Alex, 2026-12-20): the Personal account the draws you receive are booked to — no default chart uses 4700 (src/lib/coaDefaults.ts, prisma/seed-coa.ts, prisma/seed-coa-complete.ts). */
 export const PERSONAL_DRAWS_CODE = '4700';
@@ -269,7 +269,7 @@ function sideOfCode(code: string, name: string, what: string): 'in' | 'out' {
   const n = Number(code);
   if (inRange(n, REVENUE_RANGE)) return 'in';
   if (inRange(n, COST_RANGE)) return 'out';
-  throw new HomeStatementsError('no-group', `${what}: ${code} (${name}) falls in no group — a P&L holds revenue 4000–4999 and costs 5000–9999`);
+  throw new HomeStatementsError('no-group', `${what}: ${code} (${name}) falls in no group — an income statement holds revenue 4000–4999 and costs 5000–9999`); // INCOMENAME-01 (Alex, 2026-12-22) — 'P&L' until then; Books' reports name the same statement Income Statement (PNL_TITLE's note).
 }
 
 /**
@@ -403,7 +403,7 @@ const ofType = (books: readonly BookRef[], type: StatementBook): BookRef[] => bo
  */
 export function llcProfitAndLossOf(input: { readonly book: BookRef; readonly books: readonly BookRef[]; readonly time: CompareRead; readonly span: HomeSpan; readonly read: SpanStatementsRead | null }): ProfitAndLoss {
   const { book, books, time, span, read } = input;
-  const what = `${book.name}'s P&L`;
+  const what = `${book.name}'s income statement`; // INCOMENAME-01 (Alex, 2026-12-22) — 'P&L' until then; Books' reports name the same statement Income Statement (PNL_TITLE's note).
   const business = ofType(books, 'sole_prop');
   const rows = timeOf(time, span).filter((row) => row.book === BOOK_WORDS.sole_prop);
   if (business.length > 1 && rows.length > 0) throw new HomeStatementsError('two-books', `${what}: your Time tab's Business rows name no book, and you have ${business.length} Business books — ${business.map((b) => b.name).join(NOTE_JOIN)}`);
@@ -446,7 +446,7 @@ export function llcProfitAndLossOf(input: { readonly book: BookRef; readonly boo
  */
 export function yourProfitAndLossOf(input: { readonly books: readonly BookRef[]; readonly time: CompareRead; readonly span: HomeSpan; readonly read: SpanStatementsRead | null }): ProfitAndLoss {
   const { books, time, span, read } = input;
-  const what = 'Your P&L';
+  const what = 'Your income statement'; // INCOMENAME-01 (Alex, 2026-12-22) — 'P&L' until then; Books' reports name the same statement Income Statement (PNL_TITLE's note).
   const sheet = timeOf(time, span);
   if (read !== null) sameBooks(read, books);
   const business = ofType(books, 'sole_prop');
