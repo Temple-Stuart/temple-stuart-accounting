@@ -593,7 +593,7 @@ test('T9 README\'s "Work with me" is the six doors from SERVICES — title and l
   assert.deepEqual(bullets, SERVICES.map((s) => `- ${s.title}: ${s.line}`), 'the six doors, verbatim from src/lib/proposalNeeds.ts, in order');
   assert.ok(section.includes('\nSend a proposal: [templestuart.com/work-with-me](https://templestuart.com/work-with-me)\n'), 'the form is the one door');
   assert.doesNotMatch(section, /mailto:/, 'no email proposals (Alex, 2026-11-06)');
-  assert.ok(readme.includes('\n## License\n\nSource-available under the Business Source License 1.1'), 'the License section stays');
+  assert.ok(readme.includes('\n## License\n\nSource-available under the PolyForm Noncommercial License 1.0.0'), 'the License section stays — it names the licence LICENCE-01 (2026-12-23) set');
   assert.ok(readme.includes('Temple Stuart is not a CPA firm, tax preparer, or licensed financial advisor.'), 'the closing notice stays');
 });
 

@@ -251,7 +251,7 @@ test('T3 the other three columns, exactly — SERVICES: the three pillars, two o
   const words = code(WORDS);
   assert.match(words, /^import \{ PIPELINE_PATH \} from '@\/components\/landing\/pipelineWords';$/m, 'the path from the words leaf');
   assert.doesNotMatch(words, /PipelineDeck|PIPELINE_DOOR/, 'never from the deck\'s \'use client\' file; the door\'s old words are read no more');
-  for (const f of [WORDS, FOOTER]) assert.doesNotMatch(code(f), /open[ -]?source/i, `${f}: the licence is the Business Source License — never called open source`);
+  for (const f of [WORDS, FOOTER]) assert.doesNotMatch(code(f), /open[ -]?source/i, `${f}: the licence is the PolyForm Noncommercial License (LICENCE-01, 2026-12-23) — never called open source`);
   // HERO-CREST-01 (Alex, 2026-11-11: "remove github, the icon is enough, we dont need it 2x"): "GitHub ↗" left the top bar. Until then these lines
   // read code(HEADER)'s github.com hrefs into `header` and held them equal to [CODE_URL] — 'LandingHeader.tsx's GitHub ↗ opens the same URL'. The
   // same URL is still opened above the footer by the hero's "Clone it on GitHub" (Landing.tsx — the licence pill that stood above the headline left the hero too), so
