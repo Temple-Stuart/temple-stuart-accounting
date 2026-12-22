@@ -95,7 +95,7 @@ const LIVE = liveOf(PLANS, READ_ON);
 
 const rowsOf = (stop: LiveStop): LiveStopRow[] => [...stop.days.flatMap((day) => day.rows), ...stop.costs.map((cost) => cost.row)];
 const rowAt = (stop: LiveStop, vendor: string, day: string): LiveStopRow => { const found = rowsOf(stop).filter((r) => r.vendor === vendor && r.day === day); assert.equal(found.length, 1, `one row at ${vendor} on ${day}`); return found[0]; };
-const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null }));
+const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] })); // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
 
 // ── A RENDERED PAGE, READ (blog02.test.ts's reader) ──────────────────────────────────────────────────────────────
 

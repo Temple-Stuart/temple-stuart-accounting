@@ -5111,3 +5111,21 @@ model work_log_github_hooks {
   /// Written by @updatedAt (no DB default).
   updated_at       DateTime  @updatedAt @db.Timestamptz(6)
 }
+
+/// REELS-01 (Alex, 2026-12-22): EACH LIVE STOP'S REEL SERIES — one row per (account, stop, day) that holds a reel, its url the
+/// reel's kept address, https://www.instagram.com/reel/<code>/ (src/lib/stopReels.ts). Written by
+/// src/app/api/operations/stop-reels/route.ts alone; read by src/lib/stopReelsRead.ts. Its CHECKs (stop_not_blank, day_range,
+/// url_shape) and its foreign key to users (onDelete: CASCADE) live in the migration, 20261222140000_reels_01_trip_stop_reels:
+/// no relation to users is declared — it would add a line to that model's block, and no cited line of this file may move — so
+/// user_id is a scalar here, as on the work log's models. It stands after the schema's last model.
+model trip_stop_reels {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String
+  stop_id    String   @db.VarChar(80)
+  day        Int
+  url        String   @db.VarChar(120)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([user_id, stop_id, day], map: "trip_stop_reels_one_per_day")
+  @@unique([user_id, stop_id, url], map: "trip_stop_reels_one_per_link")
+}

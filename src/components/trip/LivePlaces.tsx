@@ -57,8 +57,8 @@ export function WhatsAppCell({ href, words }: { href: string; words: string }) {
   return <a href={href} className="ts-live-events__whatsapp" target="_blank" rel="noopener noreferrer"><span className="ts-live-events__whatsapp-mark" aria-hidden="true" /><span className="ts-live-events__whatsapp-words">{words}</span></a>;
 }
 
-/** Join me's row of cards: the cards in a sideways scroller between its two arrows. BLOG-04 (2026-12-21): a row of cards, its head first, Join me's or a TYPE's (`joins`, `head`), until then. */
-function Row({ label, hidden, earlier, later, children }: { label: string; hidden: boolean; earlier: string; later: string; children: ReactNode }) {
+/** Join me's row of cards: the cards in a sideways scroller between its two arrows. BLOG-04 (2026-12-21): a row of cards, its head first, Join me's or a TYPE's (`joins`, `head`), until then. REELS-01 (2026-12-22): exported — the reel series' row (LiveReels.tsx) is drawn in this one, never in a copy of it. */
+export function Row({ label, hidden, earlier, later, children }: { label: string; hidden: boolean; earlier: string; later: string; children: ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
   // a press of an arrow, or of an arrow key on the row: the row moves by its own width, smoothly unless the reader asks for less motion
   const step = (way: -1 | 1): void => {

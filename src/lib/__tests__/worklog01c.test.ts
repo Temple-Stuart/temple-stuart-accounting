@@ -1538,7 +1538,7 @@ test('M1 THE MIGRATION, BY NAME: one new table — its columns, its CHECKs by na
   assert.equal(sha256(whole(MIGRATION_01B)), '19d05bd08bff6383f36331c2cd1e99e9d1c65de0568bc70691d6dd0621c27f2c');
 });
 
-test('M1 THE SCHEMA\'S MODEL: work_log_github_hooks, its fields as the migration makes them, the schema\'s last block — no relation to users or to any other block', () => {
+test('M1 THE SCHEMA\'S MODEL: work_log_github_hooks, its fields as the migration makes them, the schema\'s last block (REELS-01, 2026-12-22: on its own lines, :5097–:5113 — a block after it since) — no relation to users or to any other block', () => {
   const schema = code(SCHEMA);
   const model = /\nmodel work_log_github_hooks \{\n([\s\S]*?)\n\}/.exec(schema);
   assert.ok(model !== null);
@@ -1554,7 +1554,7 @@ test('M1 THE SCHEMA\'S MODEL: work_log_github_hooks, its fields as the migration
     'updated_at       DateTime  @updatedAt @db.Timestamptz(6)',
   ]);
   assert.doesNotMatch(model[1], /@relation|\busers\b/);
-  assert.equal(model.index + model[0].length, schema.trimEnd().length, 'the schema\'s last block');
+  assert.deepEqual([schema.slice(0, model.index + 1).split('\n').length, schema.slice(0, model.index + model[0].length).split('\n').length], [5097, 5113], 'its own lines, :5097–:5113, where this step wrote them'); // REELS-01 (2026-12-22): the model's own lines, by place — a block stands after it since, one this step never wrote (PINS-01); `model.index + model[0].length === schema.trimEnd().length`, 'the schema\'s last block', until then
   const users = /\nmodel users \{\n([\s\S]*?)\n\}/.exec(schema);
   assert.ok(users !== null);
   assert.doesNotMatch(users[1], /work_log_github_hooks/, 'the users block is untouched');

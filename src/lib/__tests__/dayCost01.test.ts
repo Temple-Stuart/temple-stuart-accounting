@@ -91,7 +91,7 @@ const stopOf = async (answer: Promise<LiveStopsAnswer>): Promise<LiveStop> => on
 
 // ── THE PAGE AS THE TESTS READ IT ────────────────────────────────────────────
 
-const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): no `journal` — NOTHING, two empty lists, until then
+const pageOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, { stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] })); // PASTLIVE-01 (2026-12-08): the view's required `own` — a typed stop's own parts; none here // MYWORDS-01 (2026-12-08): no `journal` — NOTHING, two empty lists, until then // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
 /** An element of the markup, whole: from its opening tag to the close that answers it — as days03.test.ts reads one. */
 const elementAt = (html: string, open: string): string => {
   const at = html.indexOf(open);

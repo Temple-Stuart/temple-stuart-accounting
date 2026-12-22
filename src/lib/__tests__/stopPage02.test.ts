@@ -16,12 +16,11 @@
  * bars' leaf (src/lib/liveDayBars.ts). What this step left alone is held to the bytes main's own code (1cfd0767) draws for the same
  * made-up stops, typed here. Every file is read through the one reader (src/lib/sourceText.ts). It pins this step's own files and lines
  * (PINS-01) — and, as the step asked, F1 holds every other rule of the live block as main has it, by one hash: a later step that changes
- * one of them removes that hold with a dated line.
+ * one of them removes that hold with a dated line (REELS-01, 2026-12-22: removed — the reel series' four rules joined the block).
  * No database, no browser, no network, no clock. Every place, vendor, TYPE, day and amount here is made up.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
@@ -53,7 +52,6 @@ const wholeLine = (file: string, n: number): string => whole(file).split('\n')[n
 const count = (text: string, part: string): number => text.split(part).length - 1;
 const one = <T>(items: readonly T[], what: string): T => { assert.equal(items.length, 1, `one ${what}`); return items[0]; };
 const nothing = (): void => undefined;
-const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
 
 // ── THE MADE-UP STOPS, AND THEIR PAGES ──────────────────────────────────────────────────────────────────────────
 
@@ -63,7 +61,7 @@ const stopOf = async (plans: readonly Plan[], today: string): Promise<LiveStop> 
 async function pageOf(plans: readonly Plan[], today: string): Promise<{ stop: LiveStop; html: string }> {
   const answer = await liveOf(plans, today);
   const stop = onlyStop(answer);
-  const html = renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null }));
+  const html = renderToStaticMarkup(React.createElement(LiveStopView, { stop, readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] })); // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
   return { stop, html };
 }
 
@@ -289,10 +287,8 @@ const ruleOn = (line: number, selector: string): string[] => one(rulesOnLine(lin
 const NARROW = '@media (max-width: 1023.98px)';
 const SHARE_SELECTORS = ['.ts-live .ts-live-share__head', '.ts-live .ts-live-share__modes', '.ts-live .ts-live-share__mode', '.ts-live .ts-live-share__mode--on'];
 const WHATSAPP = '.ts-live .ts-live-events__whatsapp'; const BUTTONS = '.ts-live .ts-live-events__buttons';
-/** sha256 of every rule of main's live block (1cfd0767) — each [its @media, its selector, its declarations] as JSON, one a line, in order — but the WhatsApp button's and its row's, which W1 holds. */
-const MAIN_OTHER_RULES_SHA256 = 'bd15368467f435cd58f092c7dbb0285e63dd7d46126232da360df4129ab28cfc';
 
-test('F1 THE FIGURES ON A NARROW SCREEN (globals.css, the live block): under 1024px exactly two rules — the lines one column, no row gap; a word 8px under the amount above it — inside @media (max-width: 1023.98px), on :277, after the figures’ own rules (:250) and before the block’s hover and reduced-motion rules; at 1024px and wider nothing changes: every other rule of the block as main has it; its laws kept', () => {
+test('F1 THE FIGURES ON A NARROW SCREEN (globals.css, the live block): under 1024px exactly two rules — the lines one column, no row gap; a word 8px under the amount above it — inside @media (max-width: 1023.98px), on :277, after the figures’ own rules (:250) and before the block’s hover and reduced-motion rules; at 1024px and wider nothing changes: every other rule of the block as main has it (REELS-01, 2026-12-22: no longer held — rules this step never wrote); its laws kept', () => {
   const block = liveBlock();
   const rules = rulesOf(block);
   const narrow = rules.filter((rule) => rule.media === NARROW);
@@ -309,10 +305,7 @@ test('F1 THE FIGURES ON A NARROW SCREEN (globals.css, the live block): under 102
   assert.ok(at('', '.ts-live .ts-live-figure__lines') < at(NARROW, '.ts-live .ts-live-figure__lines') && at('', '.ts-live .ts-live-figure__word') < at(NARROW, '.ts-live .ts-live-figure__amount + .ts-live-figure__word'), 'after the rules it narrows');
   assert.ok(at(NARROW, '.ts-live .ts-live-figure__amount + .ts-live-figure__word') < rules.findIndex((rule) => rule.media === '@media (hover: hover)'), 'before the block’s hover and reduced-motion rules');
   assert.match(wholeLine(GLOBALS, 277), /\/\* STOPPAGE-02 \(Alex, 2026-12-21\): THE FIGURES ON NARROW SCREENS — under 1024px, each figure's word above its amount: [^*]*\*\/ @media \(max-width: 1023\.98px\) \{/, 'its dated note, beside it');
-  // AT 1024px AND WIDER NOTHING CHANGES: every other rule of the block as main has it — this step's own six, and the WhatsApp button's and its row's (W1) set aside.
-  const others = rules.filter((rule) => rule.media !== NARROW && !SHARE_SELECTORS.includes(rule.selector) && rule.selector !== WHATSAPP && rule.selector !== BUTTONS);
-  assert.equal(others.length, 104, 'main’s 106, less the WhatsApp button’s and its row’s');
-  assert.equal(sha256(others.map((rule) => JSON.stringify([rule.media, rule.selector, rule.decls])).join('\n')), MAIN_OTHER_RULES_SHA256, 'every other rule of the block, main’s, in its order');
+  // REELS-01 (2026-12-22): AT 1024px AND WIDER NOTHING CHANGES — every other rule of the block as main had it, by count (104, 'main’s 106, less the WhatsApp button’s and its row’s') and one hash (MAIN_OTHER_RULES_SHA256, its sha256 helper and createHash's import with it) — rules STOPPAGE-02 never wrote, the reel series' four joined since: removed, as this file's doc said a later step would (PINS-01)
   assert.deepEqual(rules.filter((rule) => SHARE_SELECTORS.includes(rule.selector)).map((rule) => rule.media), ['', '', '', ''], 'the card’s four, at every width');
   // ITS LAWS: each new selector the live stop's own, no attribute and no id; every token read one :root holds.
   for (const rule of [...narrow, ...rules.filter((r) => SHARE_SELECTORS.includes(r.selector))]) {

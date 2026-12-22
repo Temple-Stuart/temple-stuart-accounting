@@ -111,7 +111,7 @@ const JOINS_ALONE = readWith(BARE, EVENTS);
 const stopOf = (answer: LiveStopsAnswer): LiveStop => { assert.equal(answer.stops.length, 1, 'one live stop'); return answer.stops[0]; };
 const eventsOf = (answer: LiveStopsAnswer): LivePlacesWords => { const events = livePlacesOf(stopOf(answer)); /* BLOG-04 (2026-12-21): the stop alone — each row says whether its event already happened — livePlacesOf(stopOf(answer), answer.readAt) until then */ if (events === null) return assert.fail('the stop draws its events'); return events; };
 const rowsOf = (stop: LiveStop): LiveStopRow[] => [...stop.days.flatMap((day) => day.rows), ...stop.costs.map((cost) => cost.row)];
-const propsOf = (answer: LiveStopsAnswer) => ({ stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null });
+const propsOf = (answer: LiveStopsAnswer) => ({ stop: answer.stops[0], readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] }); // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
 
 // ── A RENDERED PAGE, READ (blog01.test.ts's reader) ──────────────────────────────────────────────────────────────
 

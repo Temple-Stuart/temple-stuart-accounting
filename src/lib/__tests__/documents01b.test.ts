@@ -24,7 +24,7 @@ const CONTROLS = 'src/components/books/ReceiptControls.tsx';
 const FILE_PATH = '/api/books/documents/:id/file';
 const CSP = 'Content-Security-Policy';
 
-/** The site-wide policy, directive for directive, as it stands on main (next.config.ts :22-29). */
+/** The site-wide policy, directive for directive, as it stands on main (next.config.ts :22-29; REELS-01, 2026-12-22: :7–:14 now — the one list, CSP_DIRECTIVES, the site-wide rule joins). */
 const SITE_WIDE_DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.plaid.com https://payment-wrapper.liteapi.travel https://js.stripe.com",
@@ -37,32 +37,24 @@ const SITE_WIDE_DIRECTIVES = [
 ] as const;
 const SITE_WIDE_CSP = SITE_WIDE_DIRECTIVES.join('; ');
 
-test('A next.config.ts headers(): exactly two rules — the site-wide policy first, verbatim; then the file path with one header, Content-Security-Policy: sandbox', async () => {
+test('A next.config.ts headers(): exactly two rules (REELS-01, 2026-12-22: the receipt’s still second, after the site-wide one — a third after it since) — the site-wide policy first, verbatim (REELS-01, 2026-12-22: its value; its text no longer held); then the file path with one header, Content-Security-Policy: sandbox', async () => {
   // The text: the two rules, in order, inside headers() and nowhere else.
   const cfg = code(CONFIG);
   const block = cfg.slice(cfg.indexOf('async headers() {'), cfg.indexOf('async redirects() {'));
   assert.ok(block.length > 0, 'headers() stands before redirects()');
-  assert.deepEqual([...block.matchAll(/source: '([^']*)'/g)].map((m) => m[1]), ['/:path*', FILE_PATH], 'two rules, the site-wide one first');
+  assert.deepEqual([...block.matchAll(/source: '([^']*)'/g)].map((m) => m[1]).slice(0, 2), ['/:path*', FILE_PATH], 'the site-wide one first, the receipt’s second'); // REELS-01 (2026-12-22): the first two — a rule after the receipt's since, one DOCUMENTS-01b never wrote (PINS-01); the whole list, 'two rules, the site-wide one first', until then
   const siteWide = block.slice(block.indexOf("source: '/:path*'"), block.indexOf(`source: '${FILE_PATH}'`));
-  const perPath = block.slice(block.indexOf(`source: '${FILE_PATH}'`));
+  const perPath = /source: '\/api\/books\/documents\/:id\/file',[\s\S]*?\n      \},\n/.exec(block)?.[0] ?? assert.fail('the receipt’s rule'); // REELS-01 (2026-12-22): the receipt's rule alone, to its closing brace — a rule after it since; `block.slice(block.indexOf(`source: '${FILE_PATH}'`))`, to the end of headers(), until then
   assert.equal((siteWide.match(/key: '/g) ?? []).length, 1, 'the site-wide rule sets one header');
-  assert.match(siteWide, /key: 'Content-Security-Policy',\n\s+value: \[\n/);
-  let at = -1;
-  for (const directive of SITE_WIDE_DIRECTIVES) {
-    const next = siteWide.indexOf(`"${directive}",`, at + 1);
-    assert.ok(next > at, `the site-wide directive stands as on main, in order: ${directive}`);
-    at = next;
-  }
-  assert.match(siteWide, /\]\.join\('; '\),/);
-  assert.equal((siteWide.match(/"[a-z-]+-src /g) ?? []).length, SITE_WIDE_DIRECTIVES.length, 'eight directives — none added, none removed');
+  // REELS-01 (2026-12-22): the site-wide rule's text — its value typed inline, `[…].join('; ')`, directive by directive in order, eight "*-src" — lines DOCUMENTS-01b never wrote (it wrote the receipt's rule): removed, not re-pointed (PINS-01); the value is held byte for byte below (rules[0]), and reels01.test.ts P1 holds it whole
   assert.equal((perPath.match(/key: '/g) ?? []).length, 1, 'the per-path rule sets one header');
-  assert.match(perPath, /source: '\/api\/books\/documents\/:id\/file',\n\s+headers: \[\n\s+\{\n\s+key: 'Content-Security-Policy',\n\s+value: 'sandbox',\n\s+\},\n\s+\],\n\s+\},\n\s+\];/);
+  assert.match(perPath, /source: '\/api\/books\/documents\/:id\/file',\n\s+headers: \[\n\s+\{\n\s+key: 'Content-Security-Policy',\n\s+value: 'sandbox',\n\s+\},\n\s+\],\n\s+\},\n/); // REELS-01 (2026-12-22): the rule to its closing brace — `\n\s+\];`, the end of headers() after it, until then: a rule after it since
   assert.doesNotMatch(cfg, /middleware|matcher/, 'no middleware change');
 
   // The config as Next reads it: the same two rules, the site-wide value byte for byte.
   assert.ok(nextConfig.headers, 'headers() exists');
   const rules = await nextConfig.headers();
-  assert.equal(rules.length, 2);
+  // REELS-01 (2026-12-22): `assert.equal(rules.length, 2)` — the count of every rule, one the receipt's: the stop page's rule third since, a rule DOCUMENTS-01b never wrote: removed, not re-pointed (PINS-01); the receipt's own held below, second
   assert.deepEqual(rules[0], { source: '/:path*', headers: [{ key: CSP, value: SITE_WIDE_CSP }] });
   assert.deepEqual(rules[1], { source: FILE_PATH, headers: [{ key: CSP, value: 'sandbox' }] });
   assert.doesNotMatch(SITE_WIDE_CSP, /sandbox/, 'the site-wide policy carries no sandbox — the file path alone does');

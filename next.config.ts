@@ -1,5 +1,31 @@
 import type { NextConfig } from "next";
 
+// REELS-01 (Alex, 2026-12-22): THE ONE LIST OF DIRECTIVES — the site-wide policy is this list joined, as its rule typed it
+// inline until then (not one byte of the value changed), and the stop page's own policy below is built from the same list,
+// so the two cannot drift.
+const CSP_DIRECTIVES: readonly string[] = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.plaid.com https://payment-wrapper.liteapi.travel https://js.stripe.com",
+  "connect-src 'self' https://production.plaid.com https://cdn.plaid.com https://payment-wrapper.liteapi.travel https://api.stripe.com",
+  "img-src 'self' data: https:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "frame-src https://cdn.plaid.com https://payment-wrapper.liteapi.travel https://js.stripe.com https://hooks.stripe.com",
+  "worker-src 'self' blob:",
+];
+
+// REELS-01 (Alex, 2026-12-22): the one host a stop's page may frame — Instagram's own embed frame for a reel, the reel's
+// address followed by embed/ (Meta for Developers, "Embed Button" and "oEmbed"; src/lib/stopReels.ts reelFrameOf). A frame
+// only: no script of Instagram's is named here or added to any page.
+const INSTAGRAM_FRAME_HOST = 'https://www.instagram.com';
+
+/** The stop page's directives: the site's, with Instagram's host added to frame-src and nothing else changed. The list holds one frame-src, or the build fails here. */
+function stopPageDirectives(): string[] {
+  const frames = CSP_DIRECTIVES.filter((directive) => directive.startsWith('frame-src '));
+  if (frames.length !== 1) throw new Error(`next.config.ts: the site-wide policy holds ${frames.length} frame-src directives — it must hold exactly one, for ${INSTAGRAM_FRAME_HOST} to join`);
+  return CSP_DIRECTIVES.map((directive) => (directive === frames[0] ? `${directive} ${INSTAGRAM_FRAME_HOST}` : directive));
+}
+
 const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
@@ -18,16 +44,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.plaid.com https://payment-wrapper.liteapi.travel https://js.stripe.com",
-              "connect-src 'self' https://production.plaid.com https://cdn.plaid.com https://payment-wrapper.liteapi.travel https://api.stripe.com",
-              "img-src 'self' data: https:",
-              "style-src 'self' 'unsafe-inline'",
-              "font-src 'self' data:",
-              "frame-src https://cdn.plaid.com https://payment-wrapper.liteapi.travel https://js.stripe.com https://hooks.stripe.com",
-              "worker-src 'self' blob:",
-            ].join('; '),
+            value: CSP_DIRECTIVES.join('; '),
           },
         ],
       },
@@ -48,6 +65,21 @@ const nextConfig: NextConfig = {
           {
             key: 'Content-Security-Policy',
             value: 'sandbox',
+          },
+        ],
+      },
+      // REELS-01 (Alex, 2026-12-22): THE STOP PAGE'S OWN POLICY — /my-trip/<id> alone (`:id` matches one segment: a stop's page,
+      // nothing under it) may frame https://www.instagram.com, for a stop's reel series (src/components/trip/LiveReels.tsx). The
+      // rule the receipt's above stands on: when two header rules match one path and set the same key, the LAST one wins
+      // (Next.js, "headers — Header Overriding Behavior" — the precedent, DOCUMENTS-01b), so this rule stands after the site-wide
+      // one, and its value is the site-wide policy with that one host added to frame-src, built from the one list
+      // (stopPageDirectives). The site-wide value does not change by one byte, and the receipt's rule keeps its place and its value.
+      {
+        source: '/my-trip/:id',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: stopPageDirectives().join('; '),
           },
         ],
       },

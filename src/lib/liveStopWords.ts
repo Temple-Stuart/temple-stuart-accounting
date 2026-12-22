@@ -171,8 +171,8 @@ export function liveTileWords(stop: Pick<LiveStop, 'four'>): LiveFigureWords[] {
 
 // ── THE SECTIONS ────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The four sections a live stop can draw, in the page's order. */
-export const LIVE_SECTION_KEYS = ['routine', 'picks', 'journal', 'costs'] as const; // BLOG-01 (Alex, 2026-12-20): four — 'join' went into 'picks', the events, and the days come before what it costs; ['join', 'routine', 'picks', 'costs', 'journal'] until then (HOST-04, 2026-12-18: 'join' first; the four after it, in their order, before that)
+/** The five sections a live stop can draw, in the page's order. REELS-01 (2026-12-22): five — the reel series last; four until then. */
+export const LIVE_SECTION_KEYS = ['routine', 'picks', 'journal', 'costs', 'reels'] as const; // REELS-01 (Alex, 2026-12-22): five — 'reels', the reel series, last, after what it costs; ['routine', 'picks', 'journal', 'costs'] until then · BLOG-01 (Alex, 2026-12-20): four — 'join' went into 'picks', the events, and the days come before what it costs; ['join', 'routine', 'picks', 'costs', 'journal'] until then (HOST-04, 2026-12-18: 'join' first; the four after it, in their order, before that)
 export type LiveSectionKey = (typeof LIVE_SECTION_KEYS)[number];
 
 /** A section's words: its tab (also its name for a screen reader), its small heading, its heading and its line. */
@@ -291,7 +291,7 @@ export function liveSectionWords(key: LiveSectionKey, stop: Pick<LiveStop, 'part
       title: stop.state === 'next' ? 'What I think it’ll cost.' : 'What it costs.',
       intro: 'Budget is what I plan to spend. Spent is what I really paid, once I’ve been.',
     };
-    case 'journal': return { ...LIVE_ITINERARY_WORDS }; // ITIN-01 (Alex, 2026-12-20): the itinerary's own words — `{ tab: SECTION_WORDS.journal.tab, eyebrow: SECTION_WORDS.journal.eyebrow, title: SECTION_WORDS.journal.title, intro: JOURNAL_INTRO }`, the typed post's, until then // DAYS-03 (2026-12-07): the typed post's own tab, title and intro, read from src/lib/tripPostPageWords.ts — the live page's own 'Daily plan', 'The daily plan.' and its line until then
+    case 'journal': return { ...LIVE_ITINERARY_WORDS }; case 'reels': return { ...LIVE_REELS_WORDS }; // ITIN-01 (Alex, 2026-12-20): the itinerary's own words — `{ tab: SECTION_WORDS.journal.tab, eyebrow: SECTION_WORDS.journal.eyebrow, title: SECTION_WORDS.journal.title, intro: JOURNAL_INTRO }`, the typed post's, until then // DAYS-03 (2026-12-07): the typed post's own tab, title and intro, read from src/lib/tripPostPageWords.ts — the live page's own 'Daily plan', 'The daily plan.' and its line until then · REELS-01 (Alex, 2026-12-22): and 'reels', the reel series' own words (LIVE_REELS_WORDS, at the file's end) — on this line, so no line below moves
   }
 }
 
@@ -602,4 +602,18 @@ export const LIVE_BROWSER_TITLE_TAIL = ' — my trip — Temple Stuart';
 /** The page's metadata: the title with the typed stops' tail, and the line under it in a search result. */
 export function liveMetadataWords(stop: Pick<LiveStop, 'days' | 'place' | 'number'>): { title: string; description: string } { // BLOG-FORMAT-01 (2026-12-05): the title counts the stop's days — 'nights' | 'place' | 'number' until then
   return { title: `${liveTitleWords(stop)}${LIVE_BROWSER_TITLE_TAIL}`, description: `${stopWords(stop.number)} of my trip: the plan day by day, and what it costs.` };
+}
+
+// ── REELS-01 (Alex, 2026-12-22): THE REEL SERIES' WORDS — after the file's last line, so no line above moves ─────────────────────────
+
+/** REELS-01 (Alex, 2026-12-22): THE REEL SERIES' OWN WORDS — the fifth section's tab, small heading, title and line; its small heading and its line typed as every section's are, and drawn by none (STOPPAGE-01). */
+export const LIVE_REELS_WORDS: Readonly<LiveSectionWords> = { tab: 'Reels', eyebrow: 'The reels', title: 'The reel series.', intro: 'A reel a day, in order.' };
+/** REELS-01 (2026-12-22): a day's reel by its day — its tile's label on the stop's page, and its link in the box on Home: "Day N". A day is a whole number from 1, or refused by name. */
+export function liveReelDayWords(day: number): string {
+  if (!Number.isInteger(day) || day < 1) throw new LiveStopWordsError(`liveReelDayWords: ${String(day)} is not a day, a whole number from 1`);
+  return `Day ${day}`;
+}
+/** REELS-01 (2026-12-22): a day's embed frame, named for a screen reader: "Day N on Instagram". */
+export function liveReelFrameTitle(day: number): string {
+  return `${liveReelDayWords(day)} on Instagram`;
 }

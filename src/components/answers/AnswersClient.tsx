@@ -14,7 +14,8 @@
  * mounted here with its own reads. What the page holds: the one shell (ShellBar, its
  * menu holding the family reads, + THE RAIL — Home its first entry, then each family's
  * tools), the checkout banner, the profile alert, then the dates bar (first in the main
- * since DATES-01) and the statements (since STATEMENTS-02) — each once, each in its
+ * since DATES-01) and the statements (since STATEMENTS-02), then — for the owner alone — the blog box, where a stop's
+ * reel series is kept (REELS-01, Alex, 2026-12-22: home/HomeBlog.tsx) — each once, each in its
  * Suspense boundary, nothing else
  * in the main. HOME-CLEAR-01 (Alex, 2026-12-10) left the month cards alone here (THE
  * ANSWERS, Net worth, the Day card, the two tables and THE SHEET left then; the
@@ -48,6 +49,8 @@ import HomeDatesBar from '@/components/home/HomeDatesBar';
 // STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK'S THREE STATEMENTS under the Dates bar — every Business book's P&L, cash flow and balance sheet, then yours (then One truth, until TRUTHOFF-01, 2026-12-21): one component holding the page's reads. The compare cards (COMPARE-01, Alex, 2026-12-11: PERSONAL — Homebase next to Travel) were imported on this line until then; their files stay, unmounted.
 import HomeStatements from '@/components/home/HomeStatements';
 // STATEMENTS-02 (Alex, 2026-12-20): the statement card (STATEMENTS-01; the month cards, MONTHCARDS-01, before it), the balance sheets and the checks (WORTH-01) were imported on these lines, each mounted in its own boundary with its own reads — pure views now, drawn by HomeStatements (the checks until TRUTHOFF-01, 2026-12-21: their file left with One truth).
+// REELS-01 (Alex, 2026-12-22): THE BOX WHERE THE OWNER KEEPS A STOP'S REEL SERIES — third and last on /home, for the owner alone (its words src/lib/home/homeBlog.ts).
+import HomeBlog from '@/components/home/HomeBlog';
 import CheckoutResultBanner from '@/components/CheckoutResultBanner';
 
 type Read<T> = { status: 'reading' } | { status: 'failed'; message: string } | { status: 'ok'; data: T };
@@ -145,7 +148,7 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
             (home/HomeStatements.tsx, the leaves src/lib/home/homeStatements.ts and src/lib/home/balanceSheetCard.ts).
             It holds the page's three reads — the Time tab's, the books over the span,
             the balance sheets — and reads the bar's pair from the URL, so it sits in a boundary for useSearchParams. The
-            shell's own component: no registry row. Second and last — the home month law pins the mounts: each once, each
+            shell's own component: no registry row. Second (and last until REELS-01, 2026-12-22) — the home month law pins the mounts: each once, each
             in its boundary, the only components in this main, in this order. Until then four stood here, each in its own
             boundary with its own reads: the compare cards (COMPARE-01, Alex, 2026-12-11 — PERSONAL, Homebase next to
             Travel; their files kept, unmounted), the statement card (STATEMENTS-01, Alex, 2026-12-20 — the Business book's
@@ -157,6 +160,20 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
             <HomeStatements />
           </Suspense>
         </div>
+        {/* REELS-01 (Alex, 2026-12-22): THE BOX WHERE THE OWNER KEEPS A STOP'S REEL SERIES — a select of the owner's live stops,
+            a box holding the picked stop's series (line N is Day N), Save, and the saved days as links (home/HomeBlog.tsx;
+            the rules src/lib/stopReels.ts, the route /api/operations/stop-reels). Third and last, and for the owner alone:
+            isAdmin, the profile read's verdict (src/lib/admin.ts isAdminUser — the route's own gate answers anyone else a
+            404). It reads nothing of the URL; it stands in its own Suspense boundary all the same — the home month law pins
+            the three: each once, each in its boundary, the third for the owner alone. The shell's own component: no
+            registry row. */}
+        {isAdmin && (
+          <div className="mb-6 sm:mb-8" data-home-blog-mount>
+            <Suspense>
+              <HomeBlog />
+            </Suspense>
+          </div>
+        )}
       </main>
       </div>
     </div>

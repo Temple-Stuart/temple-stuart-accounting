@@ -137,7 +137,7 @@ async function readAt(now: string, types: readonly unknown[] = TYPES): Promise<L
 }
 const stopOf = (answer: LiveStopsAnswer): LiveStop => { if (answer.stops.length !== 1) throw new Error('one stop'); return answer.stops[0]; };
 /** The stop page's props, as the route hands them. */
-const propsOf = (answer: LiveStopsAnswer) => ({ stop: stopOf(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null });
+const propsOf = (answer: LiveStopsAnswer) => ({ stop: stopOf(answer), readAt: answer.readAt, around: liveStopsAround(TYPED, answer.stops, 0), image: null, summary: { why: null, focus: null, life: null }, own: null, reels: [] }); // REELS-01 (2026-12-22): `reels: []` — the stop's reel series, none; a required prop of the view
 const markupOf = (answer: LiveStopsAnswer): string => renderToStaticMarkup(React.createElement(LiveStopView, propsOf(answer)));
 
 // ── A PAGE'S PARTS, AS DRAWN ─────────────────────────────────────────────────────────────────────────────────────
@@ -214,7 +214,7 @@ const NEITHER: readonly Plan[] = [STAY, { ...SHUTTLE, dollars: null }];
 
 // ── K1 · THE READER'S THREE FACTS ────────────────────────────────────────────────────────────────────────────────
 
-test('K1 THE READER’S THREE FACTS (RUN, the one read over made-up stops): each figure, from its own rows, its budget, what they paid and — over the rows that paid AND hold a budget alone — paid less budget; all paid, part paid, none paid, paid with no budget and exactly on budget; the fixed bookings’ bubble counts only the rows paid with a budget, so Budget − Actual and it differ; the key is live-stops-16', async () => {
+test('K1 THE READER’S THREE FACTS (RUN, the one read over made-up stops): each figure, from its own rows, its budget, what they paid and — over the rows that paid AND hold a budget alone — paid less budget; all paid, part paid, none paid, paid with no budget and exactly on budget; the fixed bookings’ bubble counts only the rows paid with a budget, so Budget − Actual and it differ; the key is live-stops-16 (REELS-01, 2026-12-22: live-stops-17 now — the owner’s reel series, by stop id)', async () => {
   const stop = stopOf(await readAt(READ_AT));
   // ALL PAID (the flight, over), EXACTLY ON BUDGET (the stay), PART PAID (ground transport: the shuttle's budget in Budget, the ferry hop alone in the bubble).
   assert.deepEqual(fourOf(stop), { flight: [42000, 43150, 1150], stay: [36000, 36000, 0], ground: [3500, 1750, -250], fixed: [87500, 80900, 900] });
@@ -232,7 +232,7 @@ test('K1 THE READER’S THREE FACTS (RUN, the one read over made-up stops): each
   const neither = onlyStop(await liveOf(NEITHER, BEFORE));
   assert.deepEqual([factsOf(neither.four.flight), factsOf(neither.four.ground)], [[null, null, null], [null, null, null]]);
   // THE KEY: a kept answer of 15 holds none of the three — 16, dated.
-  assert.match(code(LOAD), /\nconst LIVE_STOPS_KEY = 'live-stops-16';\n/);
+  assert.match(code(LOAD), /\nconst LIVE_STOPS_KEY = 'live-stops-17';\n/); // REELS-01 (2026-12-22): 'live-stops-17' — the answer carries the owner's reel series, `reels`, by stop id; 'live-stops-16' until then
   assert.equal(code(LOAD).split('live-stops-15').length - 1, 0, 'no code reads the old key');
   assert.match(comments(LOAD), /'live-stops-15' until each of a stop's four figures held[^\n]*\(STOPPAGE-01, 2026-12-21\)/);
   // THE PRIVACY LIST lets one fact of the row's TYPE through, its words saying why.

@@ -10,7 +10,7 @@ import { WAS_HERE } from '@/lib/wasHere'; import { LIVE_STOP_IMAGES, stopImagesO
 import { EXPERIENCES } from '@/lib/experiences'; // PASTLIVE-01 (2026-12-08): a typed stop's event, for its own parts — Experience, entryOf's type, left the line
 import type { StopAround } from '@/lib/tripPostPageWords'; // PASTLIVE-01 (2026-12-08): stopHeading and stopNumber (src/lib/tripPostWords.ts), a typed stop's title and number, and stopsAround, the stops around it, were imported on this line until then
 import type { LiveStop } from '@/lib/liveStops'; import type { PublishedSummary } from '@/lib/stopSummaryRead'; // MYWORDS-01 (2026-12-08): PublishedDays (src/lib/stopDaysRead.ts) left this line — the page hands the view no published days // DAYS-03 (2026-12-07): and its published days, on the same line // SUMMARY-02 (2026-12-06): a live stop's published summaries — on this line, so no line below moves
-import { liveMetadataWords, liveStopsAround } from '@/lib/liveStopWords';
+import { liveMetadataWords, liveStopsAround } from '@/lib/liveStopWords'; import type { StopReel } from '@/lib/stopReels'; // REELS-01 (2026-12-22): a stop's reel series, handed to the view — on this line, so no line below moves
 
 /**
  * /my-trip/<stop id> (TRIPPOST-01, Alex, 2026-11-05) — one stop's page, opened from that stop's
@@ -62,15 +62,15 @@ const LIVE_ID_MAX = 80;
 /**
  * BLOG-LIVE-01 (Alex, 2026-12-04): the live stop whose id this is, when the sheet was read, and the stop before it and after it. An id
  * that could be no live stop's → 404 with no read. Otherwise the one read (src/lib/liveStopsLoad.ts — imported HERE, on demand) and the stop whose id it is; none → 404. The id is compared, and nothing more. PASTLIVE-01 (2026-12-08): for every id — a typed stop's too, whose id the reader keeps (so a
- * typed stop never loaded it, until then). HOME-LIVE-01 (2026-12-05): where the stop is found, its photo is resolved too — PASTLIVE-01 (2026-12-08): the entry stopImagesOf (src/lib/wasHere.ts) holds under the FOUND stop's own id, a typed row's photo or a LIVE_STOP_IMAGES entry (the LIVE_STOP_IMAGES entry alone until then) (an id the reader worked out, never the path's), or null: then the page draws no figure. SUMMARY-02 (2026-12-06): and its published summaries — the entry the one read's `summaries` holds under the FOUND stop's own id, or all three null: then nothing of them is drawn. MYWORDS-01 (2026-12-08): the one read's `days` — the published days DAYS-03 (2026-12-07) handed the view, the entry under the FOUND stop's own id or two empty lists — are read and handed nowhere: the days draw the rows' own words. PASTLIVE-01 (2026-12-08): and its own parts — ownOf, by the FOUND stop's own id: a typed stop's, or null.
+ * typed stop never loaded it, until then). HOME-LIVE-01 (2026-12-05): where the stop is found, its photo is resolved too — PASTLIVE-01 (2026-12-08): the entry stopImagesOf (src/lib/wasHere.ts) holds under the FOUND stop's own id, a typed row's photo or a LIVE_STOP_IMAGES entry (the LIVE_STOP_IMAGES entry alone until then) (an id the reader worked out, never the path's), or null: then the page draws no figure. SUMMARY-02 (2026-12-06): and its published summaries — the entry the one read's `summaries` holds under the FOUND stop's own id, or all three null: then nothing of them is drawn. MYWORDS-01 (2026-12-08): the one read's `days` — the published days DAYS-03 (2026-12-07) handed the view, the entry under the FOUND stop's own id or two empty lists — are read and handed nowhere: the days draw the rows' own words. PASTLIVE-01 (2026-12-08): and its own parts — ownOf, by the FOUND stop's own id: a typed stop's, or null. REELS-01 (2026-12-22): and its reel series — the one read's `reels` under the FOUND stop's own id, or an empty list: a required prop.
  */
-async function liveEntryOf(id: string): Promise<{ stop: LiveStop; readAt: string; around: { before: StopAround | null; after: StopAround | null }; image: WasHereImage | null; summary: PublishedSummary; own: LiveStopOwn | null; footer: FrontDoorLive }> {
+async function liveEntryOf(id: string): Promise<{ stop: LiveStop; readAt: string; around: { before: StopAround | null; after: StopAround | null }; image: WasHereImage | null; summary: PublishedSummary; own: LiveStopOwn | null; reels: StopReel[]; footer: FrontDoorLive }> {
   if (id.length > LIVE_ID_MAX || !LIVE_ID.test(id)) notFound();
   const { loadLiveStops } = await import('@/lib/liveStopsLoad');
   const read = await loadLiveStops();
   const at = read.stops.findIndex((stop) => stop.id === id);
   if (at === -1) notFound();
-  const stop = read.stops[at]; const images = stopImagesOf(WAS_HERE, LIVE_STOP_IMAGES); return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(images).includes(stop.id) ? images[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, own: ownOf(stop.id), footer: await frontDoorLiveOf(async () => read) };
+  const stop = read.stops[at]; const images = stopImagesOf(WAS_HERE, LIVE_STOP_IMAGES); return { stop, readAt: read.readAt, around: liveStopsAround(WAS_HERE, read.stops, at), image: Object.keys(images).includes(stop.id) ? images[stop.id] : null, summary: Object.keys(read.summaries).includes(stop.id) ? read.summaries[stop.id] : { why: null, focus: null, life: null }, own: ownOf(stop.id), reels: Object.keys(read.reels).includes(stop.id) ? read.reels[stop.id] : [], footer: await frontDoorLiveOf(async () => read) };
 }
 
 /** PASTLIVE-01 (2026-12-08): every id's browser title and description are its stop's (liveMetadataWords) — a typed stop's were its post's, or its heading and its number, until then. */
@@ -93,7 +93,7 @@ export default async function TripPostPage({ params }: { params: Promise<{ id: s
     <div className="min-h-screen bg-bg-terminal text-text-primary">
       <LandingHeader />
       <main data-trip-post-page>
-        <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} />
+        <LiveStopView stop={live.stop} readAt={live.readAt} around={live.around} image={live.image} summary={live.summary} own={live.own} reels={live.reels} />
       </main>
       <LandingFooter live={live.footer} />
     </div>
