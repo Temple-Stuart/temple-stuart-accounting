@@ -64,7 +64,8 @@ const DAY_AFTER = '2035-01-18';
 interface User { readonly id: string; readonly email: string }
 interface Book { readonly id: string; readonly userId: string; readonly name: string; readonly entity_type: string }
 interface Coa { readonly id: string; readonly userId: string; readonly entity_id: string; readonly code: string; readonly name: string; readonly account_type: string; readonly balance_type: string }
-interface Posting { readonly account: Coa; readonly side: 'D' | 'C'; readonly cents: number }
+/** A line: its own id (ledger_entries.id, the lines' fourth key — LINEDRILL-01b, 2026-12-22), its account, its side, its cents. */
+interface Posting { readonly id: string; readonly account: Coa; readonly side: 'D' | 'C'; readonly cents: number }
 interface Entry {
   readonly id: string;
   readonly userId: string;
@@ -115,8 +116,9 @@ const STRAY_CODE: Coa = { ...Q_TOOLS, id: 'coa-stray-code', userId: WREN.id, cod
 /** Listed so that a read which drops the caller, or the book, finds another's row first. */
 const CHART: readonly Coa[] = [STRAY_RENT, STRAY_CODE, Y_FARES, F_SALES, F_RENT, F_CHECK, Q_CHECK, Q_CARD, Q_CAPITAL, Q_HOLD, Q_SALES, Q_VISITS, Q_FAIR, Q_RENT, Q_TOOLS];
 
-const debit = (on: Coa, cents: number): Posting => ({ account: on, side: 'D', cents });
-const credit = (on: Coa, cents: number): Posting => ({ account: on, side: 'C', cents });
+// Each line is written with its own id, the first argument (LINEDRILL-01b, 2026-12-22).
+const debit = (id: string, on: Coa, cents: number): Posting => ({ id, account: on, side: 'D', cents });
+const credit = (id: string, on: Coa, cents: number): Posting => ({ id, account: on, side: 'C', cents });
 /** A live entry, made by hand: neither a reversal nor reversed. */
 const live = (id: string, user: User, book: Book, day: string, createdAt: string, description: string, source: string, postings: readonly Posting[]): Entry =>
   ({ id, userId: user.id, book: book.id, day, createdAt, description, source, postings, reversal: false, reversedBy: null });
@@ -125,32 +127,32 @@ const live = (id: string, user: User, book: Book, day: string, createdAt: string
 const LEDGER: readonly Entry[] = [
   // IN, on Kiln rent: a card charge on the span's first day; a move to Kiln tools and a top-up by hand on one day — the move
   // made first, its id after; Fern home's entry with a line on Quill's own account, on the span's last day.
-  live('e-rent-cross', LARK, FERN, SPAN.through, '2035-01-17T10:00:00.000Z', 'Fern paid the kiln rent', 'manual', [debit(Q_RENT, 3_000), credit(F_CHECK, 3_000)]),
-  live('e-rent-hand', LARK, QUILL, '2034-12-20', '2034-12-20T16:00:00.000Z', 'Rent top-up by hand', 'manual', [debit(Q_RENT, 1_250), credit(Q_CHECK, 1_250)]),
-  live('e-rent-move', LARK, QUILL, '2034-12-20', '2034-12-20T08:00:00.000Z', 'Tool shelf moved off rent', 'reclass', [debit(Q_TOOLS, 5_000), credit(Q_RENT, 5_000)]),
-  live('e-rent-charge', LARK, QUILL, SPAN.from, '2034-12-04T09:00:00.000Z', 'Kiln rent, December', 'plaid_txn', [debit(Q_RENT, 80_000), credit(Q_CARD, 80_000)]),
+  live('e-rent-cross', LARK, FERN, SPAN.through, '2035-01-17T10:00:00.000Z', 'Fern paid the kiln rent', 'manual', [debit('l-rent-cross-1', Q_RENT, 3_000), credit('l-rent-cross-2', F_CHECK, 3_000)]),
+  live('e-rent-hand', LARK, QUILL, '2034-12-20', '2034-12-20T16:00:00.000Z', 'Rent top-up by hand', 'manual', [debit('l-rent-hand-1', Q_RENT, 1_250), credit('l-rent-hand-2', Q_CHECK, 1_250)]),
+  live('e-rent-move', LARK, QUILL, '2034-12-20', '2034-12-20T08:00:00.000Z', 'Tool shelf moved off rent', 'reclass', [debit('l-rent-move-1', Q_TOOLS, 5_000), credit('l-rent-move-2', Q_RENT, 5_000)]),
+  live('e-rent-charge', LARK, QUILL, SPAN.from, '2034-12-04T09:00:00.000Z', 'Kiln rent, December', 'plaid_txn', [debit('l-rent-charge-1', Q_RENT, 80_000), credit('l-rent-charge-2', Q_CARD, 80_000)]),
   // IN, on Kiln commissions: two gallery payments made at one instant (by id, then), a move from Fair takings, a refund by hand.
-  live('e-sale-west', LARK, QUILL, '2034-12-09', '2034-12-09T12:00:00.000Z', 'Commission, west gallery', 'plaid_txn', [debit(Q_CHECK, 25_000), credit(Q_SALES, 25_000)]),
-  live('e-sale-east', LARK, QUILL, '2034-12-09', '2034-12-09T12:00:00.000Z', 'Commission, east gallery', 'plaid_txn', [debit(Q_CHECK, 40_000), credit(Q_SALES, 40_000)]),
-  live('e-sale-move', LARK, QUILL, '2034-12-22', '2034-12-22T09:30:00.000Z', 'Fair takings moved to commissions', 'reclass', [debit(Q_FAIR, 7_500), credit(Q_SALES, 7_500)]),
-  live('e-sale-refund', LARK, QUILL, '2035-01-06', '2035-01-06T14:00:00.000Z', 'Commission refunded by hand', 'manual', [debit(Q_SALES, 2_000), credit(Q_CHECK, 2_000)]),
-  live('e-visit', LARK, QUILL, '2034-12-18', '2034-12-18T10:00:00.000Z', 'Studio visit fee', 'plaid_txn', [debit(Q_CHECK, 3_000), credit(Q_VISITS, 3_000)]),
+  live('e-sale-west', LARK, QUILL, '2034-12-09', '2034-12-09T12:00:00.000Z', 'Commission, west gallery', 'plaid_txn', [debit('l-sale-west-1', Q_CHECK, 25_000), credit('l-sale-west-2', Q_SALES, 25_000)]),
+  live('e-sale-east', LARK, QUILL, '2034-12-09', '2034-12-09T12:00:00.000Z', 'Commission, east gallery', 'plaid_txn', [debit('l-sale-east-1', Q_CHECK, 40_000), credit('l-sale-east-2', Q_SALES, 40_000)]),
+  live('e-sale-move', LARK, QUILL, '2034-12-22', '2034-12-22T09:30:00.000Z', 'Fair takings moved to commissions', 'reclass', [debit('l-sale-move-1', Q_FAIR, 7_500), credit('l-sale-move-2', Q_SALES, 7_500)]),
+  live('e-sale-refund', LARK, QUILL, '2035-01-06', '2035-01-06T14:00:00.000Z', 'Commission refunded by hand', 'manual', [debit('l-sale-refund-1', Q_SALES, 2_000), credit('l-sale-refund-2', Q_CHECK, 2_000)]),
+  live('e-visit', LARK, QUILL, '2034-12-18', '2034-12-18T10:00:00.000Z', 'Studio visit fee', 'plaid_txn', [debit('l-visit-1', Q_CHECK, 3_000), credit('l-visit-2', Q_VISITS, 3_000)]),
   // OUT of both: a reversed entry and its reversal, the closing entry, the day before the span, the day after it.
-  { ...live('e-netted', LARK, QUILL, '2034-12-12', '2034-12-12T10:00:00.000Z', 'Stall rent netted from takings', 'manual', [debit(Q_RENT, 9_000), credit(Q_SALES, 9_000)]), reversedBy: 'e-netted-back' },
-  { ...live('e-netted-back', LARK, QUILL, '2034-12-13', '2034-12-13T10:00:00.000Z', 'Reversal: stall rent netted from takings', 'reversal', [debit(Q_SALES, 9_000), credit(Q_RENT, 9_000)]), reversal: true },
-  live('e-close', LARK, QUILL, '2034-12-31', '2034-12-31T23:00:00.000Z', 'Closing the year', 'year_end_close', [debit(Q_SALES, 70_000), credit(Q_RENT, 60_000), credit(Q_CAPITAL, 10_000)]),
-  live('e-before', LARK, QUILL, DAY_BEFORE, '2034-12-03T10:00:00.000Z', 'Stall rent netted, the day before', 'manual', [debit(Q_RENT, 7_700), credit(Q_SALES, 7_700)]),
-  live('e-after', LARK, QUILL, DAY_AFTER, '2035-01-18T10:00:00.000Z', 'Stall rent netted, the day after', 'manual', [debit(Q_RENT, 6_600), credit(Q_SALES, 6_600)]),
+  { ...live('e-netted', LARK, QUILL, '2034-12-12', '2034-12-12T10:00:00.000Z', 'Stall rent netted from takings', 'manual', [debit('l-netted-1', Q_RENT, 9_000), credit('l-netted-2', Q_SALES, 9_000)]), reversedBy: 'e-netted-back' },
+  { ...live('e-netted-back', LARK, QUILL, '2034-12-13', '2034-12-13T10:00:00.000Z', 'Reversal: stall rent netted from takings', 'reversal', [debit('l-netted-back-1', Q_SALES, 9_000), credit('l-netted-back-2', Q_RENT, 9_000)]), reversal: true },
+  live('e-close', LARK, QUILL, '2034-12-31', '2034-12-31T23:00:00.000Z', 'Closing the year', 'year_end_close', [debit('l-close-1', Q_SALES, 70_000), credit('l-close-2', Q_RENT, 60_000), credit('l-close-3', Q_CAPITAL, 10_000)]),
+  live('e-before', LARK, QUILL, DAY_BEFORE, '2034-12-03T10:00:00.000Z', 'Stall rent netted, the day before', 'manual', [debit('l-before-1', Q_RENT, 7_700), credit('l-before-2', Q_SALES, 7_700)]),
+  live('e-after', LARK, QUILL, DAY_AFTER, '2035-01-18T10:00:00.000Z', 'Stall rent netted, the day after', 'manual', [debit('l-after-1', Q_RENT, 6_600), credit('l-after-2', Q_SALES, 6_600)]),
   // OUT of both: another account's lines, another book's same codes, another user's lines on the caller's rows and on their own.
-  live('e-tools', LARK, QUILL, '2034-12-15', '2034-12-15T10:00:00.000Z', 'Glaze brushes', 'plaid_txn', [debit(Q_TOOLS, 2_500), credit(Q_CARD, 2_500)]),
-  live('e-fair', LARK, QUILL, '2034-12-14', '2034-12-14T10:00:00.000Z', 'Fair takings', 'plaid_txn', [debit(Q_CHECK, 11_000), credit(Q_FAIR, 11_000)]),
-  live('e-fern-rent', LARK, FERN, '2034-12-05', '2034-12-05T10:00:00.000Z', 'Cottage rent, December', 'plaid_txn', [debit(F_RENT, 120_000), credit(F_CHECK, 120_000)]),
-  live('e-fern-sale', LARK, FERN, '2034-12-10', '2034-12-10T10:00:00.000Z', 'Sold a chair', 'plaid_txn', [debit(F_CHECK, 15_000), credit(F_SALES, 15_000)]),
-  live('e-wren', WREN, YARD, '2034-12-08', '2034-12-08T10:00:00.000Z', 'Another user on the kiln rows', 'manual', [debit(Q_RENT, 4_400), credit(Q_SALES, 4_400)]),
-  live('e-stray', WREN, YARD, '2034-12-16', '2034-12-16T10:00:00.000Z', 'Another user on their own row', 'manual', [debit(STRAY_RENT, 3_300), credit(Y_FARES, 3_300)]),
+  live('e-tools', LARK, QUILL, '2034-12-15', '2034-12-15T10:00:00.000Z', 'Glaze brushes', 'plaid_txn', [debit('l-tools-1', Q_TOOLS, 2_500), credit('l-tools-2', Q_CARD, 2_500)]),
+  live('e-fair', LARK, QUILL, '2034-12-14', '2034-12-14T10:00:00.000Z', 'Fair takings', 'plaid_txn', [debit('l-fair-1', Q_CHECK, 11_000), credit('l-fair-2', Q_FAIR, 11_000)]),
+  live('e-fern-rent', LARK, FERN, '2034-12-05', '2034-12-05T10:00:00.000Z', 'Cottage rent, December', 'plaid_txn', [debit('l-fern-rent-1', F_RENT, 120_000), credit('l-fern-rent-2', F_CHECK, 120_000)]),
+  live('e-fern-sale', LARK, FERN, '2034-12-10', '2034-12-10T10:00:00.000Z', 'Sold a chair', 'plaid_txn', [debit('l-fern-sale-1', F_CHECK, 15_000), credit('l-fern-sale-2', F_SALES, 15_000)]),
+  live('e-wren', WREN, YARD, '2034-12-08', '2034-12-08T10:00:00.000Z', 'Another user on the kiln rows', 'manual', [debit('l-wren-1', Q_RENT, 4_400), credit('l-wren-2', Q_SALES, 4_400)]),
+  live('e-stray', WREN, YARD, '2034-12-16', '2034-12-16T10:00:00.000Z', 'Another user on their own row', 'manual', [debit('l-stray-1', STRAY_RENT, 3_300), credit('l-stray-2', Y_FARES, 3_300)]),
 ];
 
-/** The lines the drill of Kiln rent and of Kiln commissions answers over the span: by day, then created_at, then id; each signed by its row's type. */
+/** The lines the drill of Kiln rent and of Kiln commissions answers over the span: by day, then created_at, then id, then the line's own id (LINEDRILL-01b, 2026-12-22); each signed by its row's type. */
 const answerEntry = (id: string, day: string, description: string, cents: number) => ({ id, day, description, cents });
 const RENT_ANSWER = {
   book: QUILL.id, code: '6047', name: 'Kiln rent', type: 'expense', from: SPAN.from, through: SPAN.through, cents: 79_250,
@@ -239,14 +241,17 @@ function askedOf(where: Where): Asked {
   return { clauses, userId, ownBooks, rowId, from, through, keepEntry: (e) => entryRules.every((rule) => rule(e)), keepLine: (p) => lineRules.every((rule) => rule(p)) };
 }
 
-/** The one row's lines' query text, whitespace closed up, its WHERE a ?. */
-const LINES_TEXT = "SELECT je.id, to_char(je.date, 'YYYY-MM-DD') AS day, je.description, le.entry_type AS side, le.amount::text AS amount FROM ledger_entries le JOIN journal_entries je ON le.journal_entry_id = je.id WHERE ? ORDER BY je.date ASC, je.created_at ASC, je.id ASC";
+/** The one row's lines' query text, whitespace closed up, its WHERE a ?; its ORDER BY ends with the line's own id (LINEDRILL-01b, 2026-12-22). */
+const LINES_TEXT = "SELECT je.id, to_char(je.date, 'YYYY-MM-DD') AS day, je.description, le.entry_type AS side, le.amount::text AS amount FROM ledger_entries le JOIN journal_entries je ON le.journal_entry_id = je.id WHERE ? ORDER BY je.date ASC, je.created_at ASC, je.id ASC, le.id ASC";
 /** The one row's lines' clauses: the standing filters, the row asked for, the span, the closing entry out. */
 const LINE_CLAUSES = ['je."userId" = ?', 'je.is_reversal = false', 'je.reversed_by_entry_id IS NULL', 'le.account_id = ?::uuid', 'je.date >= ?::date', 'je.date <= ?::date', "je.source_type <> 'year_end_close'"];
 const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
-/** The lines' order as LINES_TEXT names it: the entry's day, then its created_at, then its id. */
-const byDayCreatedId = (a: Entry, b: Entry): number =>
-  (a.day < b.day ? -1 : a.day > b.day ? 1 : a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** A line the stand-in keeps, with its entry (LINEDRILL-01b, 2026-12-22). */
+interface Kept { readonly e: Entry; readonly p: Posting }
+/** The lines' order as LINES_TEXT names it: the entry's day, then its created_at, then its id, then the line's own id (LINEDRILL-01b, 2026-12-22). */
+const byDayCreatedIdLine = (a: Kept, b: Kept): number =>
+  (a.e.day < b.e.day ? -1 : a.e.day > b.e.day ? 1 : a.e.createdAt < b.e.createdAt ? -1 : a.e.createdAt > b.e.createdAt ? 1 : a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1
+    : a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0);
 
 interface World {
   /** The cookie the request carries; null — none. */
@@ -340,7 +345,7 @@ function prismaOf(world: World) {
       const call = lines ? '$queryRaw:lines' : '$queryRaw:rows';
       world.calls.push(call);
       assert.equal(holes.length, 1, 'the query text has one hole — its WHERE');
-      if (lines) assert.equal(text, LINES_TEXT, 'the one row’s lines: each line’s entry id, day and description, its side and amount — by the entry’s day, then created_at, then id; no chart join');
+      if (lines) assert.equal(text, LINES_TEXT, 'the one row’s lines: each line’s entry id, day and description, its side and amount — by the entry’s day, then created_at, then id, then the line’s own id (LINEDRILL-01b, 2026-12-22); no chart join');
       const asked = askedOf(holes[0] as Where);
       world.asked.push({ call, where: asked });
       if (world.lost !== null) return Promise.reject(world.lost);
@@ -354,7 +359,7 @@ function prismaOf(world: World) {
         }
       }
       if (lines) {
-        return Promise.resolve([...kept].sort((a, b) => byDayCreatedId(a.e, b.e)).map(({ e, p }) => ({ id: e.id, day: e.day, description: e.description, side: p.side, amount: String(p.cents) })));
+        return Promise.resolve([...kept].sort(byDayCreatedIdLine).map(({ e, p }) => ({ id: e.id, day: e.day, description: e.description, side: p.side, amount: String(p.cents) })));
       }
       const sums = new Map<string, { readonly account: Coa; debits: number; credits: number }>();
       for (const { p } of kept) {
@@ -531,10 +536,10 @@ const unescape = (html: string): string => html.replace(/&quot;/g, '"').replace(
 const cardHtml = (state: CardState<ProfitAndLoss>): string => unescape(renderToStaticMarkup(createElement(ProfitAndLossCard, { state })));
 const viewHtml = (state: LineEntriesState, inner: boolean): string => unescape(renderToStaticMarkup(createElement(LineEntriesView, { state, inner })));
 const READING_HTML = `<div class="${READING}" data-line-entries="reading">${LEDGER_LOADING_WORDS}</div>`;
-/** One entry's row as the view must draw it: the card's own row and columns; the day and the description in the name cell, set in; nothing under Budget; the amount under Actual; nothing under vs Budget. */
+/** One entry's row as the view must draw it: the card's own row and columns; the day and the description in the name cell, set in, the day at regular weight (LINEDRILL-01b, 2026-12-22); nothing under Budget; the amount under Actual; nothing under vs Budget. */
 const entryRowHtml = (day: string, description: string, amount: string, inner: boolean): string =>
   '<div class="ts-live-ledger__row" style="grid-template-columns:minmax(0, 1fr) 96px 96px 96px" data-line-entry="true">'
-  + `<p class="ts-live-ledger__type ${inner ? 'pl-8' : 'pl-4'}" data-entry-cell="name"><span class="mr-2 font-mono text-[11px] text-fs-ink-muted">${dayWords(day)}</span><span class="text-[13px] font-normal">${description}</span></p>`
+  + `<p class="ts-live-ledger__type ${inner ? 'pl-8' : 'pl-4'}" data-entry-cell="name"><span class="mr-2 font-mono text-[11px] font-normal text-fs-ink-muted">${dayWords(day)}</span><span class="text-[13px] font-normal">${description}</span></p>`
   + '<p class="ts-live-ledger__amount ts-live-ledger__amount--budget" data-entry-cell="budget"></p>'
   + `<p class="ts-live-ledger__amount ts-live-ledger__amount--actual" aria-label="${STATEMENT_HEADS.actual} ${amount}" data-entry-cell="actual"><span class="font-medium">${amount}</span></p>`
   + '<p class="ts-live-ledger__amount" data-entry-cell="versus"></p></div>';
@@ -633,7 +638,8 @@ const jsonAnswer = (body: unknown): Response => new Response(JSON.stringify(body
 
 // ── R1 · THE ROUTE, RUN ──────────────────────────────────────────────────────
 
-test('R1 THE ROUTE, RUN — one account over a span: a card charge, a reclass and an entry made by hand in (another book’s entry on the account in too, the span’s first and last days in); a reversed entry and its reversal, the closing entry, the day before the span, the day after it, another account’s lines, another book’s same code and another user’s lines out; by day, then created_at, then id; each entry signed by its row’s type; `cents` that account’s figure in /api/statement’s own answer over the same span — for an expense row and a revenue row', async () => {
+// LINEDRILL-01b, 2026-12-22: the name says the lines' fourth key, the line's own id, and R1 runs one entry with two lines on one row.
+test('R1 THE ROUTE, RUN — one account over a span: a card charge, a reclass and an entry made by hand in (another book’s entry on the account in too, the span’s first and last days in); a reversed entry and its reversal, the closing entry, the day before the span, the day after it, another account’s lines, another book’s same code and another user’s lines out; by day, then created_at, then id, then the line’s own id — one entry’s two lines on one row by their own ids, both under the entry’s id; each entry signed by its row’s type; `cents` that account’s figure in /api/statement’s own answer over the same span — for an expense row and a revenue row', async () => {
   const cookie = signCookie(LARK.email);
   const statement = await askStatement(worldOf(cookie, LEDGER), SPAN);
   assert.equal(statement.status, 200, JSON.stringify(statement.body));
@@ -655,6 +661,16 @@ test('R1 THE ROUTE, RUN — one account over a span: a card charge, a reclass an
   assert.deepEqual(idsOf(sales), ['e-sale-east', 'e-sale-west', 'e-sale-move', 'e-sale-refund'], 'two made at one instant, by id');
   for (const out of ['e-netted', 'e-netted-back', 'e-close', 'e-before', 'e-after', 'e-fair', 'e-fern-sale', 'e-wren']) assert.ok(!idsOf(sales).includes(out), `${out} is not one of Kiln commissions’ entries`);
   allByTheCaller(salesWorld, QUILL, Q_SALES);
+
+  // THE FOURTH KEY (LINEDRILL-01b, 2026-12-22): one entry with two lines on Kiln rent, of different amounts, written in the
+  // ledger the later id first — answered by the line's own id, both under the one entry's id; the sum still the statement's.
+  const splitLedger = [...LEDGER, live('e-rent-split', LARK, QUILL, '2034-12-27', '2034-12-27T10:00:00.000Z', 'Kiln rent, the bay and the yard', 'manual', [debit('l-rent-split-2', Q_RENT, 350), debit('l-rent-split-1', Q_RENT, 2_200), credit('l-rent-split-3', Q_CARD, 2_550)])];
+  const splitStatement = await askStatement(worldOf(cookie, splitLedger), SPAN);
+  assert.equal(splitStatement.status, 200, JSON.stringify(splitStatement.body));
+  const split = await ask(worldOf(cookie, splitLedger), { ...RENT_ASKED });
+  const bayAndYard = (cents: number) => answerEntry('e-rent-split', '2034-12-27', 'Kiln rent, the bay and the yard', cents);
+  assert.deepEqual(split, { status: 200, body: { ...RENT_ANSWER, cents: 81_800, entries: [...RENT_ANSWER.entries.slice(0, 3), bayAndYard(2_200), bayAndYard(350), ...RENT_ANSWER.entries.slice(3)] } }, 'the two lines by their own ids, not as the ledger wrote them — both under the entry’s id');
+  assert.equal(split.body.cents, figureOf(splitStatement, QUILL, 'expenses', '6047'), 'the sum is still Kiln rent’s figure on the statement');
 
   // EVERY LINE of the caller's books on /api/statement: its drill adds to its figure, read as the same type.
   let lines = 0;
@@ -713,7 +729,7 @@ test('R1 THE READ REFUSES BY NAME — a row id that is no text, before any query
   const db = prismaOf(world) as unknown as Parameters<typeof readRowSpanLines>[0];
   await assert.rejects(readRowSpanLines(db, { userId: LARK.id, rowId: 7 as unknown as string, from: SPAN.from, through: SPAN.through }), { message: 'statements: the lines of a chart row were asked for with a row id that is not a string — 7' });
   assert.deepEqual(world.calls, [], 'nothing read');
-  const odd = worldOf(cookie, [live('e-odd', LARK, QUILL, '2034-12-19', '2034-12-19T10:00:00.000Z', 'A line of no side', 'manual', [{ account: Q_RENT, side: 'X' as unknown as 'D', cents: 100 }])]);
+  const odd = worldOf(cookie, [live('e-odd', LARK, QUILL, '2034-12-19', '2034-12-19T10:00:00.000Z', 'A line of no side', 'manual', [{ id: 'l-odd-1', account: Q_RENT, side: 'X' as unknown as 'D', cents: 100 }])]);
   assert.deepEqual(await ask(odd, { ...RENT_ASKED }), { status: 500, body: { error: 'Failed to load the entries', stage: 'Statement entries GET' } });
   assert.deepEqual(odd.faults.map((fault) => (fault as Error).message), ['statements: a line of entry e-odd on the chart row asked for is side "X" — neither D nor C']);
 });
@@ -1014,7 +1030,8 @@ test('R5 THE CARD, DRAWN — a line with the list draws ›, a budget-only line 
   assert.deepEqual(gains.render().entries.map((el) => el.props), [{ row: rowNamed(yours, 'Kite gains'), span: yours.span, inner: true }]);
 });
 
-test('R5 THE VIEW, IN ITS FOUR STATES — reading: the house’s loading words; failed: the red box in the reader’s words; refused: the red box in the tie’s words; ok: a row per entry on the card’s own row and columns — the day (mono, 11px, the muted ink) and the description (13px, regular) in the name cell set in 16px more than its line’s, nothing under Budget, the amount under Actual in its ink at medium weight, nothing under vs Budget', () => {
+// LINEDRILL-01b, 2026-12-22: the name says the day is regular weight.
+test('R5 THE VIEW, IN ITS FOUR STATES — reading: the house’s loading words; failed: the red box in the reader’s words; refused: the red box in the tie’s words; ok: a row per entry on the card’s own row and columns — the day (mono, 11px, regular weight, the muted ink) and the description (13px, regular) in the name cell set in 16px more than its line’s, nothing under Budget, the amount under Actual in its ink at medium weight, nothing under vs Budget', () => {
   assert.equal(viewHtml({ kind: 'reading' }, false), READING_HTML);
   const failed = statementFailedWords(SIGNED_OUT_WORDS);
   assert.equal(viewHtml({ kind: 'failed', words: failed }, false), `<div class="${REFUSED}" data-line-entries="failed">${failed}</div>`);
@@ -1026,7 +1043,7 @@ test('R5 THE VIEW, IN ITS FOUR STATES — reading: the house’s loading words; 
   for (const inner of [false, true]) {
     assert.equal(viewHtml({ kind: 'ok', entries: drawn.entries }, inner), drawn.entries.map((entry) => entryRowHtml(entry.day, entry.description, entry.amount.text, inner)).join(''), inner ? 'under a cost group: set in once more' : 'a row per entry');
   }
-  assert.equal(entryRowHtml('2034-12-06', 'Market basket', '$25.00', false).includes('<span class="mr-2 font-mono text-[11px] text-fs-ink-muted">Dec 6, 2034</span>'), true, 'the day by dayWords');
+  assert.equal(entryRowHtml('2034-12-06', 'Market basket', '$25.00', false).includes('<span class="mr-2 font-mono text-[11px] font-normal text-fs-ink-muted">Dec 6, 2034</span>'), true, 'the day by dayWords, at regular weight (LINEDRILL-01b, 2026-12-22)');
   // The state, from the reads: the first that failed, in its words; else the leaf's — the entries, or the tie's words.
   const ok = (value: StatementEntriesRead): Read<StatementEntriesRead> => ({ ok: true, value });
   assert.deepEqual(lineEntriesStateOf(groceries, [ok(FERN_ENTRIES), { ok: false, words: failed }]), { kind: 'failed', words: failed });
@@ -1091,6 +1108,11 @@ test('R5 BY SOURCE — the cards’ file holds no fetch, no reader and no effect
   assert.equal(count(view, 'useEffect('), 1, 'one effect');
   assert.equal(count(view, 'readStatementEntries('), 1, 'one reader call');
   assert.doesNotMatch(view, /\bfetch\(|localStorage|sessionStorage|document\.cookie/);
+  // LINEDRILL-01b, 2026-12-22: the day's span names font-normal, once — the name cell's own rule (globals.css) is weight 600.
+  assert.equal(count(view, '{dayWords(entry.day)}'), 1, 'one span holds the day');
+  const daySpan = /<span className="([^"]+)">\{dayWords\(entry\.day\)\}<\/span>/.exec(view);
+  if (daySpan === null) return assert.fail('the day’s span');
+  assert.equal(daySpan[1].split(' ').filter((name) => name === 'font-normal').length, 1, 'the day’s span names font-normal, once');
   // Classes: every one the view draws, in its four states and set in, is one the card draws — or a utility.
   const llc = llcOf(LEAF_READ);
   const card = new Set([

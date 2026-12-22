@@ -346,7 +346,7 @@ interface RowSpanLineRow {
  * its amount: the standing filters word for word and in readOwnAccountSpanRows's order — the caller by id, the row named by
  * its id where that read names the account's own book — the span both ends in, the closing entry left out, so these are
  * exactly the lines that row's figure on a statement sums (readOwnAccountSpanRows sums them by coa.id). Ordered by the
- * entry's day, then its created_at, then its id. ONE query, its own text — lines, never sums. `from` and `through` are days
+ * entry's day, then its created_at, then its id, then the line's own id (LINEDRILL-01b, 2026-12-22). ONE query, its own text — lines, never sums. `from` and `through` are days
  * the route has checked; `rowId` is the caller's chart row the route read under its gate — a string, else thrown by name.
  * A line whose side is neither D nor C is thrown by name, never read as either. It writes nothing.
  */
@@ -376,7 +376,7 @@ export async function readRowSpanLines(db: Db, input: { readonly userId: string;
     FROM ledger_entries le
     JOIN journal_entries je ON le.journal_entry_id = je.id
     WHERE ${where}
-    ORDER BY je.date ASC, je.created_at ASC, je.id ASC
+    ORDER BY je.date ASC, je.created_at ASC, je.id ASC, le.id ASC
   `;
   return rows.map((r) => {
     if (r.side !== 'D' && r.side !== 'C') throw new Error(`statements: a line of entry ${r.id} on the chart row asked for is side ${JSON.stringify(r.side)} — neither D nor C`);
