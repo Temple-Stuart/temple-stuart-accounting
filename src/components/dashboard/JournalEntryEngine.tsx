@@ -35,6 +35,9 @@ interface JournalTxn {
   source_type: string | null;
   source_id: string | null;
   reverses_entry_id: string | null;
+  // RECLASS-UNDO-01 (2026-12-22): the reversal that answers this entry, by the route's own name
+  // (/api/journal-transactions/route.ts:55) — what says a move was already undone.
+  reversed_by_entry_id: string | null;
   // POST-01 (2026-09-26): THE DOCUMENT — the booking this posting is the charge (or
   // refund) of, as /api/journal-transactions puts it on the wire; null renders nothing.
   document_reservation_id: string | null;
@@ -131,9 +134,14 @@ function getDerivedType(txn: JournalTxn): string {
   return txn.is_reversal ? 'Reversal' : 'Original';
 }
 
-function getDerivedStatus(txn: JournalTxn): string {
+// RECLASS-UNDO-01b (2026-12-22): REVERSED IS READ OFF THE NAME THE ROUTE SENDS. This read
+// `reversed_by_transaction_id`, a name /api/journal-transactions never sends (route.ts:55 sends
+// reversed_by_entry_id — the drift the note at the row type reports), so no entry ever read Reversed
+// here. It reads the wire's own column now, as the General Ledger does (GeneralLedger.tsx:152) — the
+// column the statements hold an entry out by (src/lib/books/statementsRead.ts:113).
+export function getDerivedStatus(txn: { is_reversal: boolean; reversed_by_entry_id: string | null }): string {
   if (txn.is_reversal) return 'Reversal';
-  if (txn.reversed_by_transaction_id) return 'Reversed';
+  if (txn.reversed_by_entry_id) return 'Reversed';
   return 'Active';
 }
 
