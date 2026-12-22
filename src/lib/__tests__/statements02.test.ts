@@ -977,7 +977,7 @@ test('S1 THE READER — the answer checked whole for the span asked: the route�
     globalThis.fetch = realFetch;
   }
   assert.deepEqual(asked, [[`/api/statement?from=${SPAN.from}&through=${SPAN.through}`, { cache: 'no-store', redirect: 'manual' }]]);
-  assert.equal(count(code(READER), 'readJson('), 1, 'one request');
+  assert.equal(count(code(READER), 'readJson('), 2, 'one request for the statements, one for the entries behind a line'); // LINEDRILL-01 (2026-12-22): re-pointed — 1, 'one request', until then: readStatementEntries reads through readJson too, asked only when a line is opened
 });
 
 // ── S2 · THE LLC'S P&L ───────────────────────────────────────────────────────
@@ -993,7 +993,7 @@ test('S2 THE LLC’S P&L — Budget · Actual · vs Budget; each revenue account
   assert.ok(!pnlWordsOf(pnl).some((w) => w.includes(GROSS_MARGIN_WORDS)), 'no Gross margin');
   // Drawn: the title in the card, the three heads, the rows — every figure named by its column.
   const html = drawnPnlHtml({ kind: 'ok', value: pnl });
-  assert.deepEqual(drawnPnlOf(html), PINE_PNL);
+  assert.deepEqual(drawnPnlOf(html), pnl.items.map((item, i) => (item.kind !== 'label' && item.row.books.length > 0 ? PINE_PNL[i].replace(' · ', ' › · ') : PINE_PNL[i]))); // LINEDRILL-01 (2026-12-22): re-pointed — PINE_PNL as it stands until then: a line the books hold lines of draws › too, opening into its entries
   assert.doesNotMatch(html, new RegExp(GROSS_MARGIN_WORDS));
   assert.match(html, /<p class="ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first" data-pnl-label="Travel commissions">Travel commissions<\/p>/, 'the first heading as the first');
   assert.match(html, /<div class="ts-live-ledger__row ts-live-ledger__row--whole" style="[^"]*" data-pnl-row="LLC profit"><p class="ts-live-ledger__type">LLC profit<\/p>/, 'the bottom line whole');
@@ -1077,7 +1077,7 @@ function driveLine(pnl: ProfitAndLoss, name: string) {
   return { render, open: () => open };
 }
 
-test('S2 A COST LINE OPENS INTO ITS ACCOUNTS — › beside its name; a click opens it, its accounts set in beneath it, and a second click closes it — React state alone: no storage, no address, no cookie; an account’s line does not open', async () => {
+test('S2 A COST LINE OPENS INTO ITS ACCOUNTS — › beside its name; a click opens it, its accounts set in beneath it, and a second click closes it — React state alone: no storage, no address, no cookie; an account’s line the books hold no line of does not open (LINEDRILL-01, 2026-12-22: “an account’s line does not open” until then — one the books hold lines of opens into its entries)', async () => {
   const pnl = pineOf(await MAIN);
   const line = driveLine(pnl, 'Operating costs');
   let drawn = line.render();
@@ -1088,14 +1088,14 @@ test('S2 A COST LINE OPENS INTO ITS ACCOUNTS — › beside its name; a click op
   drawn = line.render();
   assert.equal(line.open(), true, 'a click opens it');
   assert.equal(drawn.name, '<button type="button" class="ts-live-ledger__type text-left" aria-expanded="true" data-row-opens="open">Operating costs <span aria-hidden="true" class="inline-block rotate-90">›</span></button>');
-  assert.deepEqual(drawn.inner.map((html) => /data-pnl-row="([^"]*)"><p class="ts-live-ledger__type pl-4">/.exec(html)?.[1]), ['Studio rent', 'Studio software'], 'its accounts, set in, in code order');
+  assert.deepEqual(drawn.inner.map((html) => /data-pnl-row="([^"]*)"><(?:p|button type="button") class="ts-live-ledger__type (?:text-left )?pl-4"/.exec(html)?.[1]), ['Studio rent', 'Studio software'], 'its accounts, set in, in code order'); // LINEDRILL-01 (2026-12-22): re-pointed — <p class="ts-live-ledger__type pl-4"> alone until then: an account the books hold lines of is set in as a button, opening into its entries
   assert.ok(drawn.inner[1].includes('aria-label="Actual $60.00">$60.00</p>'), 'each with its own figures');
   drawn.press();
   drawn = line.render();
   assert.equal(line.open(), false, 'a second click closes it');
   assert.deepEqual(drawn.inner, []);
-  // An account's line: its name, no button.
-  assert.match(drawnPnlHtml({ kind: 'ok', value: pnl }), /data-pnl-row="Ferry commissions"><p class="ts-live-ledger__type">Ferry commissions<\/p>/);
+  // An account's line the books hold no line of: its name, no button.
+  assert.match(drawnPnlHtml({ kind: 'ok', value: pnl }), /data-pnl-row="Odd sales"><p class="ts-live-ledger__type">Odd sales<\/p>/); // LINEDRILL-01 (2026-12-22): re-pointed — Ferry commissions until then, which the books hold lines of and which opens into its entries now; Odd sales is planned and holds no live line
   assert.doesNotMatch(code(CARDS), /localStorage|sessionStorage|document\.cookie|useRouter|useSearchParams|history\.|location\.|fetch\(/, 'React state alone');
 });
 
@@ -1129,7 +1129,7 @@ test('S3 YOUR P&L — From the Business book: Personal 4700, the draws you recei
   assert.equal(yours.key, PERSONAL_FLOW_KEY);
   assert.deepEqual(pnlWordsOf(yours), YOUR_PNL);
   assert.deepEqual(opensOf(yours, 'Elm desk'), ['Elm gains · $300.00 · $250.00 · -$50.00', 'Elm costs · $20.00 · $40.00 · -$20.00']);
-  assert.deepEqual(drawnPnlOf(drawnPnlHtml({ kind: 'ok', value: yours })), YOUR_PNL);
+  assert.deepEqual(drawnPnlOf(drawnPnlHtml({ kind: 'ok', value: yours })), yours.items.map((item, i) => (item.kind !== 'label' && item.row.books.length > 0 ? YOUR_PNL[i].replace(' · ', ' › · ') : YOUR_PNL[i]))); // LINEDRILL-01 (2026-12-22): re-pointed — YOUR_PNL as it stands until then: a line the books hold lines of draws › too, opening into its entries
   const line = driveLine(yours, 'Elm desk');
   line.render().press();
   assert.deepEqual(line.render().inner.map((html) => /data-pnl-row="([^"]*)"/.exec(html)?.[1]), ['Elm gains', 'Elm costs'], 'the Trading book opens into its accounts');

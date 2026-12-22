@@ -697,7 +697,7 @@ test('S4 THE PAGE — AnswersClient mounts no statement card: the statements (Ho
   // The P&L's file: a view — it draws what it is handed.
   assert.doesNotMatch(code(HOST), /readLedger|readStatements?\b|\bfetch\(|useSearchParams|useEffect|localStorage|sessionStorage/, 'the P&L’s file reads nothing');
   const reader = code(READER);
-  assert.equal(count(reader, 'readJson('), 1);
+  assert.equal(count(reader, 'readJson('), 2); // LINEDRILL-01 (2026-12-22): re-pointed — 1 until then: readStatementEntries reads the entries behind a line through readJson too
   assert.doesNotMatch(reader, /\bfetch\(/);
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'|\|\|\s*0(?![.\d])|\?\?\s*0(?![.\d])/, 'the leaf is pure, and holds no || 0 or ?? 0');
 });
@@ -747,7 +747,7 @@ test('S4 THE PAGE, DRAWN — the P&L: its title “Income statement” in the ca
     [LLC_PROFIT_WORDS, BLANK, '$130.00', BLANK],
   ]);
   assert.equal(count(html, 'ts-live-ledger__row ts-live-ledger__row--whole'), 2, 'Total revenue and LLC profit are whole rows');
-  assert.equal(count(html, 'data-row-opens="closed"'), 3, 'each cost group opens into its accounts — closed when drawn');
+  assert.equal(count(html, 'data-row-opens="closed"'), 5, 'each cost group opens into its accounts, and each revenue line the books hold lines of into its entries — closed when drawn'); // LINEDRILL-01 (2026-12-22): re-pointed — 3, 'each cost group opens into its accounts', until then: Lantern repairs and Kettle tuning hold books lines over the span, so each draws › too
   assert.ok(!html.includes(GROSS_MARGIN_WORDS) && !html.includes(`>${PROFIT_WORDS}<`), 'no Gross margin, no Profit of the statement card');
   assert.ok(!html.includes(unclassifiedWords(['7719'])) && !html.includes('data-statement-unclassified'), 'no sentence under it');
   // With no line in the books and nothing planned: Total revenue and LLC profit, at $0.00 — the books were read and hold nothing.

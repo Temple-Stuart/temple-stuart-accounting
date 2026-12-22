@@ -17,16 +17,21 @@
  * THE P&L: its three heads (statementCard.ts STATEMENT_HEADS — Budget · Actual · vs Budget); each heading (a family,
  *   "Costs", a group of yours) as the statement card drew a group's name; each line; each total and bottom line whole. A
  *   line that opens — a cost group, a Trading book — draws › beside its name: a click opens it into its accounts and closes
- *   it again (React state only: no storage, no URL).
+ *   it again (React state only: no storage, no URL). LINEDRILL-01 (Alex, 2026-12-22): so does a line that carries the books
+ *   lines behind its Actual (PnlRow.books) on a statement that holds a span (ProfitAndLoss.span) — opened, it mounts
+ *   LineEntries (LineEntries.tsx) under itself, which reads the entries that make its Actual and draws them set in; an
+ *   account under a cost group or a Trading book opens the same way, its entries set in once more. This file still reads
+ *   nothing.
  * THE CASH FLOW: its heads (a month's three letters, then Total), then its rows — Cash at the start, the month's money (in
  *   + in the house's green, out − in its red: tailwind.config.ts brand), Cash at the end whole; "Other in and out" opens as
  *   a cost line does. Many months scroll sideways inside the card, never the page.
  * The shell's own component, as the statement card was: no registry row.
  */
 import { useState, type CSSProperties } from 'react';
+import { LineEntries } from '@/components/home/LineEntries';
 import {
   CASH_FLOW_TITLE, PNL_TITLE,
-  type CashFlow, type CashFlowFigure, type CashFlowRow, type PnlRow, type ProfitAndLoss,
+  type BooksSpan, type CashFlow, type CashFlowFigure, type CashFlowRow, type PnlRow, type ProfitAndLoss,
 } from '@/lib/home/homeStatements';
 import type { MonthCardAmount } from '@/lib/home/monthCards';
 import { STATEMENT_HEADS } from '@/lib/home/statementCard';
@@ -43,8 +48,8 @@ export const REFUSED = 'mt-3 text-xs px-3 py-2 rounded border bg-red-50 border-r
 /** The reading line, as the statement card drew it. */
 export const READING = 'mt-3 text-xs text-text-muted';
 
-/** A P&L row's four columns: the name, then three money columns of the trip page's width (globals.css gives the row two). */
-const PNL_COLUMNS: CSSProperties = { gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 96px' };
+/** A P&L row's four columns: the name, then three money columns of the trip page's width (globals.css gives the row two). Exported (LINEDRILL-01, 2026-12-22): a line's entries are drawn on them (LineEntries.tsx). */
+export const PNL_COLUMNS: CSSProperties = { gridTemplateColumns: 'minmax(0, 1fr) 96px 96px 96px' };
 /** A cash flow's columns: the name, at least NAME_MIN wide, then one money column per head of the trip page's width — with the row's gap (globals.css .ts-live-ledger__row column-gap) what one column takes. */
 const NAME_MIN = 140;
 const MONEY_WIDTH = 96;
@@ -60,7 +65,8 @@ export function CardWords({ state, card }: { state: Exclude<CardState<unknown>, 
 function RowName({ name, opens, open, onToggle, inner }: { name: string; opens: boolean; open: boolean; onToggle: () => void; inner: boolean }) {
   if (!opens) return <p className={inner ? 'ts-live-ledger__type pl-4' : 'ts-live-ledger__type'}>{name}</p>;
   return (
-    <button type="button" className="ts-live-ledger__type text-left" aria-expanded={open} onClick={onToggle} data-row-opens={open ? 'open' : 'closed'}>
+    // LINEDRILL-01 (2026-12-22): an account set in that opens (into its entries) stays set in — pl-4, as when it did not open.
+    <button type="button" className={inner ? 'ts-live-ledger__type text-left pl-4' : 'ts-live-ledger__type text-left'} aria-expanded={open} onClick={onToggle} data-row-opens={open ? 'open' : 'closed'}>
       {name} <span aria-hidden="true" className={open ? 'inline-block rotate-90' : 'inline-block'}>›</span>
     </button>
   );
@@ -72,19 +78,22 @@ function PnlAmount({ head, column, amount }: { head: string; column: 'budget' | 
   return <p className={amount.cents === null ? `${base} ts-live-ledger__amount--none` : base} aria-label={`${head} ${amount.text}`}>{amount.text}</p>;
 }
 
-/** One P&L row — a line, or (`whole`) a total or the bottom line — and, opened, the accounts it opens into. */
-function PnlLine({ row, whole, inner }: { row: PnlRow; whole: boolean; inner: boolean }) {
+/** One P&L row — a line, or (`whole`) a total or the bottom line — and, opened, the accounts it opens into, or (LINEDRILL-01) the entries that make its Actual. */
+function PnlLine({ row, whole, inner, span }: { row: PnlRow; whole: boolean; inner: boolean; span: BooksSpan | null }) {
   const [open, setOpen] = useState(false);
   const opens = row.opens.length > 0;
+  // LINEDRILL-01 (2026-12-22): a line that carries the books lines behind its Actual, on a statement that holds a span, opens into their entries.
+  const drills = row.books.length > 0 && span !== null;
   return (
     <>
       <div className={whole ? 'ts-live-ledger__row ts-live-ledger__row--whole' : 'ts-live-ledger__row'} style={PNL_COLUMNS} data-pnl-row={row.name}>
-        <RowName name={row.name} opens={opens} open={open} onToggle={() => setOpen((was) => !was)} inner={inner} />
+        <RowName name={row.name} opens={opens || drills} open={open} onToggle={() => setOpen((was) => !was)} inner={inner} />
         <PnlAmount head={STATEMENT_HEADS.budget} column="budget" amount={row.budget} />
         <PnlAmount head={STATEMENT_HEADS.actual} column="actual" amount={row.actual} />
         <PnlAmount head={STATEMENT_HEADS.versus} column="versus" amount={row.versus} />
       </div>
-      {opens && open && row.opens.map((account) => <PnlLine key={account.key} row={account} whole={false} inner />)}
+      {opens && open && row.opens.map((account) => <PnlLine key={account.key} row={account} whole={false} inner span={span} />)}
+      {!opens && drills && open && span !== null && <LineEntries row={row} span={span} inner={inner} />}
     </>
   );
 }
@@ -107,7 +116,7 @@ export function ProfitAndLossCard({ state }: { state: CardState<ProfitAndLoss> }
             item.kind === 'label' ? (
               <p key={`label ${item.key}`} className={i === 0 ? 'ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first' : 'ts-post-card__label ts-live-ledger__label'} data-pnl-label={item.name}>{item.name}</p>
             ) : (
-              <PnlLine key={`row ${item.row.key}`} row={item.row} whole={item.kind === 'total'} inner={false} />
+              <PnlLine key={`row ${item.row.key}`} row={item.row} whole={item.kind === 'total'} inner={false} span={state.value.span} />
             ),
           )}
         </>

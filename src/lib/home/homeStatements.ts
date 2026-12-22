@@ -59,6 +59,13 @@
  *   net income + what the LLC kept + put in against the change in Net worth; T4 the draws out of the company against the
  *   draws in (Personal 4700) — worked out here (fourTiesOf), before WORTH-01's lines, from STATEMENTS-02 until then, and
  *   left with One truth.
+ * THE ENTRIES BEHIND A LINE (LINEDRILL-01, Alex, 2026-12-22): each account remembers the books' lines that made its Actual —
+ *   for each, the book's id and the code as the books saved it (BooksLine) — and its row carries them (PnlRow.books: empty for
+ *   a total, a group of costs, a Trading book's own line and an account the books hold no line of); a P&L carries the span its
+ *   Actual was read over (ProfitAndLoss.span: null when the dates hold no books day). lineEntriesOf meets a row's Actual with
+ *   the entries /api/statement/entries answered for its books (statementReads.ts readStatementEntries, which the card's
+ *   LineEntries asks): the entries in day order — or, when they do not add to the Actual, the tie's words (lineTieWords),
+ *   never a list that does not add up.
  * THE MONEY: every figure through functionalMoneyWords, a null figure as BLANK; this directory is in the books currency
  *   lane (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -253,7 +260,13 @@ function sameBooks(read: SpanStatementsRead, books: readonly BookRef[]): void {
 /** Which side of a P&L an account is on: in (revenue, 4000–4999), out (a cost, 5000–9999), or net (a Trading book's line). */
 type Side = 'in' | 'out' | 'net';
 
-/** An account over both reads: its account string, code, side, name, budget (null: nothing planned) and actual (the sum of its lines; 0 when the books hold none). */
+/** A books line behind an account's Actual (LINEDRILL-01, 2026-12-22): the book's id and the code as the books saved it — what /api/statement/entries is asked for. */
+export interface BooksLine {
+  readonly book: string;
+  readonly code: string;
+}
+
+/** An account over both reads: its account string, code, side, name, budget (null: nothing planned) and actual (the sum of its lines; 0 when the books hold none) — and the books lines that made the actual, each once, in the order met (LINEDRILL-01; none when the books hold none). */
 interface AccountFigures {
   readonly account: string;
   readonly code: string;
@@ -262,6 +275,7 @@ interface AccountFigures {
   readonly name: string;
   readonly budget: number | null;
   readonly actual: number;
+  readonly books: readonly BooksLine[];
 }
 
 /** The side a code is on — a code outside 4000–9999 is in no group of a P&L: refused by name. */
@@ -279,12 +293,12 @@ function sideOfCode(code: string, name: string, what: string): 'in' | 'out' {
  */
 function accountsOf(input: { readonly rows: readonly LedgerSheetRow[]; readonly books: readonly SpanBook[]; readonly type: StatementBook; readonly what: string; readonly key: string }): AccountFigures[] {
   const { rows, books, type, what, key } = input;
-  const held = new Map<string, { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number }>();
-  const holdOf = (code: string, side: 'in' | 'out'): { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number } => {
+  const held = new Map<string, { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number; books: BooksLine[] }>();
+  const holdOf = (code: string, side: 'in' | 'out'): { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number; books: BooksLine[] } => {
     const account = deriveAccountString({ entityType: type, code });
     const known = held.get(account);
     if (known !== undefined) return known;
-    const fresh = { code, side, names: [] as string[], budget: null as number | null, held: false, actual: 0 };
+    const fresh = { code, side, names: [] as string[], budget: null as number | null, held: false, actual: 0, books: [] as BooksLine[] };
     held.set(account, fresh);
     return fresh;
   };
@@ -312,6 +326,8 @@ function accountsOf(input: { readonly rows: readonly LedgerSheetRow[]; readonly 
         const hold = holdOf(code, side);
         hold.held = true;
         hold.actual = whole(hold.actual + line.cents, `${what}: account ${code}`);
+        // LINEDRILL-01 (2026-12-22): the line's book and its code as the books saved it — each once, in the order met.
+        if (!hold.books.some((b) => b.book === book.id && b.code === line.code)) hold.books.push({ book: book.id, code: line.code });
         nameIt(hold, line.name);
       }
     }
@@ -322,7 +338,7 @@ function accountsOf(input: { readonly rows: readonly LedgerSheetRow[]; readonly 
   for (const [account, hold] of held) {
     if (hold.budget === null && !hold.held) continue;
     if (hold.names.length > 1) throw new HomeStatementsError('two-names', `${what}: ${account} is named ${hold.names.map((name) => JSON.stringify(name)).join(' and ')} — one account, one name`);
-    drawn.push({ account: `${key}${account}`, code: hold.code, n: Number(hold.code), side: hold.side, name: hold.names.length === 1 ? hold.names[0] : account, budget: hold.budget, actual: hold.actual });
+    drawn.push({ account: `${key}${account}`, code: hold.code, n: Number(hold.code), side: hold.side, name: hold.names.length === 1 ? hold.names[0] : account, budget: hold.budget, actual: hold.actual, books: hold.books });
   }
   return drawn.sort((a, b) => a.n - b.n || (a.account < b.account ? -1 : a.account > b.account ? 1 : 0));
 }
@@ -338,6 +354,8 @@ export interface PnlRow {
   readonly actual: MonthCardAmount;
   readonly versus: MonthCardAmount;
   readonly opens: readonly PnlRow[];
+  /** LINEDRILL-01 (2026-12-22): the books lines that made its Actual, an account's: empty for a total, a group of costs, a Trading book's own line, and an account the books hold no line of. */
+  readonly books: readonly BooksLine[];
 }
 
 /** What a P&L draws, in order: a heading (a family, "Costs", a group of yours), a line, or a whole row (a total, the bottom line). */
@@ -346,10 +364,18 @@ export type PnlItem =
   | { readonly kind: 'line'; readonly row: PnlRow }
   | { readonly kind: 'total'; readonly row: PnlRow };
 
+/** The span a P&L's Actual was read over: the span statements' from and through (LINEDRILL-01, 2026-12-22). */
+export interface BooksSpan {
+  readonly from: string;
+  readonly through: string;
+}
+
 export interface ProfitAndLoss {
   /** The book's id, or PERSONAL_FLOW_KEY. */
   readonly key: string;
   readonly items: readonly PnlItem[];
+  /** LINEDRILL-01 (2026-12-22): the span its Actual was read over — null when the dates hold no books day. */
+  readonly span: BooksSpan | null;
 }
 
 /** A figure on its way into a total: its side's sign in that total (+1, or −1 for a cost in a net), its budget, actual and vs Budget. */
@@ -360,9 +386,10 @@ interface Fig {
   readonly versus: number | null;
 }
 
-const rowOf = (key: string, name: string, budget: number | null, actual: number, versus: number | null, opens: readonly PnlRow[] = []): PnlRow =>
-  ({ key, name, budget: amountOf(budget), actual: amountOf(actual), versus: amountOf(versus), opens });
-const accountRowOf = (a: AccountFigures): PnlRow => rowOf(a.account, a.name, a.budget, a.actual, versusOf(a.side, a.budget, a.actual));
+// LINEDRILL-01 (2026-12-22): `opens` and `books` are each given at every call — `opens` was [] when not given until then.
+const rowOf = (key: string, name: string, budget: number | null, actual: number, versus: number | null, opens: readonly PnlRow[], books: readonly BooksLine[]): PnlRow =>
+  ({ key, name, budget: amountOf(budget), actual: amountOf(actual), versus: amountOf(versus), opens, books });
+const accountRowOf = (a: AccountFigures): PnlRow => rowOf(a.account, a.name, a.budget, a.actual, versusOf(a.side, a.budget, a.actual), [], a.books);
 const figOf = (a: AccountFigures, sign: 1 | -1): Fig => ({ sign, budget: a.budget, actual: a.actual, versus: versusOf(a.side, a.budget, a.actual) });
 
 /** A total: its figures summed, each by its sign — the budget and vs Budget over the figures that exist (knownSum). */
@@ -374,6 +401,7 @@ function totalOf(key: string, name: string, figs: readonly Fig[], opens: readonl
     sumOf(figs.map((f) => f.sign * f.actual), name),
     knownSum(figs.map((f) => f.versus)),
     opens,
+    [], // LINEDRILL-01 (2026-12-22): a total, a cost group, holds no books line of its own — its accounts do.
   );
 }
 
@@ -385,6 +413,8 @@ function bottomOf(key: string, name: string, ins: readonly Fig[], outs: readonly
     strictLess(knownSum(ins.map((f) => f.budget)), knownSum(outs.map((f) => f.budget))),
     whole(sumOf(ins.map((f) => f.actual), `${name} in`) - sumOf(outs.map((f) => f.actual), `${name} out`), name),
     strictSum(knownSum(ins.map((f) => f.versus)), knownSum(outs.map((f) => f.versus))),
+    [],
+    [], // LINEDRILL-01 (2026-12-22): a bottom line opens into nothing and holds no books line.
   );
 }
 
@@ -437,7 +467,7 @@ export function llcProfitAndLossOf(input: { readonly book: BookRef; readonly boo
 
   // LLC PROFIT — always drawn.
   items.push({ kind: 'total', row: bottomOf('llc profit', LLC_PROFIT_WORDS, revenue.map((a) => figOf(a, 1)), costs.map((a) => figOf(a, 1))) });
-  return { key: book.id, items };
+  return { key: book.id, items, span: booksSpanOf(read) };
 }
 
 /**
@@ -478,7 +508,8 @@ export function yourProfitAndLossOf(input: { readonly books: readonly BookRef[];
     const budget = strictLess(knownSum(tIns.map((a) => a.budget)), knownSum(tOuts.map((a) => a.budget)));
     const actual = whole(sumOf(tIns.map((a) => a.actual), book.name) - sumOf(tOuts.map((a) => a.actual), book.name), book.name);
     const versus = versusOf('net', budget, actual);
-    tradingLines.push({ row: rowOf(`trading\u0000${book.id}`, book.name, budget, actual, versus, accounts.map(accountRowOf)), fig: { sign: 1, budget, actual, versus } });
+    // LINEDRILL-01 (2026-12-22): a Trading book's own line holds no books line — each account it opens into holds its own.
+    tradingLines.push({ row: rowOf(`trading\u0000${book.id}`, book.name, budget, actual, versus, accounts.map(accountRowOf), []), fig: { sign: 1, budget, actual, versus } });
   }
 
   const items: PnlItem[] = [];
@@ -501,7 +532,65 @@ export function yourProfitAndLossOf(input: { readonly books: readonly BookRef[];
 
   // YOUR NET INCOME — always drawn: every revenue line − every cost line + each Trading book's net.
   items.push({ kind: 'total', row: bottomOf('net income', YOUR_NET_INCOME_WORDS, [...ins.map((a) => figOf(a, 1)), ...tradingLines.map((t) => t.fig)], outs.map((a) => figOf(a, 1))) });
-  return { key: PERSONAL_FLOW_KEY, items };
+  return { key: PERSONAL_FLOW_KEY, items, span: booksSpanOf(read) };
+}
+
+// ── THE ENTRIES BEHIND A LINE (LINEDRILL-01, Alex, 2026-12-22) ──────────────
+
+/** One entry behind a books line, as /api/statement/entries answers it: its entry's id, day ('YYYY-MM-DD') and description, and its cents — signed as the statement signs the line's row. */
+export interface StatementEntryRead {
+  readonly id: string;
+  readonly day: string;
+  readonly description: string;
+  readonly cents: number;
+}
+
+/** The entries behind one books line over a span (statementReads.ts's checked answer is one): the book, the code as saved, the row's name and type, the span, their sum and the entries in the books' order. */
+export interface StatementEntriesRead {
+  readonly book: string;
+  readonly code: string;
+  readonly name: string;
+  readonly type: string;
+  readonly from: string;
+  readonly through: string;
+  readonly cents: number;
+  readonly entries: readonly StatementEntryRead[];
+}
+
+/** An entry as its line draws it: a key, its day ('YYYY-MM-DD'), its description and its amount in words. */
+export interface LineEntry {
+  readonly key: string;
+  readonly day: string;
+  readonly description: string;
+  readonly amount: MonthCardAmount;
+}
+
+/** What a line opened draws: its entries in day order — or the tie's words, and no entry. */
+export type EntriesToDraw =
+  | { readonly ok: true; readonly entries: readonly LineEntry[] }
+  | { readonly ok: false; readonly words: string };
+
+/** The tie of a line to its entries, broken — typed once here: the entries' sum and what the line reads, each by the books' formatter. */
+export const lineTieWords = (sum: string, actual: string): string =>
+  `These entries add to ${sum}; the line reads ${actual}. The books changed after this page read them — reload the page.`;
+
+/** The span a P&L's Actual was read over: the span statements' — none when the dates hold no books day. */
+function booksSpanOf(read: SpanStatementsRead | null): BooksSpan | null {
+  return read === null ? null : { from: read.from, through: read.through };
+}
+
+/**
+ * THE ENTRIES TO DRAW under a line: a row's Actual and the answers for its books (one per BooksLine, in the row's order)
+ * → every entry, in day order — each answer's own order kept within a day (a stable sort over the answers in turn) — when
+ * the entries add to the Actual to the cent; else the tie's words and no entry, never a list that does not add up. The sum
+ * is worked in BigInt: exact, never rounded. The line's Actual is in its own words (a blank Actual is one no sum equals).
+ */
+export function lineEntriesOf(actual: MonthCardAmount, answers: readonly StatementEntriesRead[]): EntriesToDraw {
+  const all = answers.flatMap((answer) => answer.entries.map((entry, i) => ({ key: `${answer.book}\u0000${answer.code}\u0000${i}`, entry })));
+  const sum = all.reduce((total, { entry }) => total + BigInt(entry.cents), BigInt(0));
+  if (actual.cents === null || sum !== BigInt(actual.cents)) return { ok: false, words: lineTieWords(functionalMoneyWords(sum), actual.text) };
+  const inDayOrder = [...all].sort((a, b) => (a.entry.day < b.entry.day ? -1 : a.entry.day > b.entry.day ? 1 : 0));
+  return { ok: true, entries: inDayOrder.map(({ key, entry }) => ({ key, day: entry.day, description: entry.description, amount: amountOf(entry.cents) })) };
 }
 
 // ── THE CASH FLOW ───────────────────────────────────────────────────────────

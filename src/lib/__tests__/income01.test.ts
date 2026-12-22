@@ -219,7 +219,7 @@ test('I1 THE READ, by content: readPeriodRows asks the file’s summed-rows quer
   const src = code(READ);
   const read = functionBody(src, 'readPeriodRows') ?? assert.fail('readPeriodRows is exported');
   // The summed rows' query text — the year's read and the span's share it (the file's ONE until STATEMENTS-02, 2026-12-20; the cash flow's lines hold the second).
-  assert.equal(count(src, 'db.$queryRaw<'), 2, 'two query texts in the file — the summed rows, and the cash flow’s lines (STATEMENTS-02, Alex, 2026-12-20)'); // STATEMENTS-02 (2026-12-20): re-pointed — 1, 'one query text in the file', until then: readCashFlowLines sums by month and chart row in a query of its own
+  assert.equal(count(src, 'db.$queryRaw<'), 3, 'three query texts in the file — the summed rows, the cash flow’s lines, and one chart row’s lines (LINEDRILL-01, Alex, 2026-12-22)'); // LINEDRILL-01 (2026-12-22): re-pointed — 2, 'two query texts in the file', until then: readRowSpanLines lists one chart row's lines in a query of its own. STATEMENTS-02 (2026-12-20): re-pointed — 1, 'one query text in the file', until then: readCashFlowLines sums by month and chart row in a query of its own
   assert.equal(count(read, 'summedRows(db, '), 1, 'the span’s read goes through it, once');
   assert.doesNotMatch(read, /\$queryRaw|SELECT|\bJOIN\b|GROUP BY/, 'no query text of its own');
   assert.match(src, /FROM ledger_entries le\n\s*JOIN journal_entries je ON le\.journal_entry_id = je\.id\n\s*JOIN chart_of_accounts coa ON le\.account_id = coa\.id\n\s*WHERE \$\{where\}\n\s*GROUP BY coa\.id, coa\.code, coa\.name, coa\.account_type\n\s*ORDER BY coa\.code ASC, coa\.name ASC/);
@@ -227,7 +227,7 @@ test('I1 THE READ, by content: readPeriodRows asks the file’s summed-rows quer
   // The three standing filters, then the books, the two days, the closing entry — one list, joined by AND.
   assert.match(read, /const rows = await summedRows\(db, Prisma\.join\(\[\s*Prisma\.sql`je\."userId" = \$\{userId\}`,\n\s*Prisma\.sql`je\.is_reversal = false`,\n\s*Prisma\.sql`je\.reversed_by_entry_id IS NULL`,\n\s*Prisma\.sql`je\.entity_id IN \(\$\{Prisma\.join\(entityIds\)\}\)`,\n\s*Prisma\.sql`je\.date >= \$\{from\}::date`,\n\s*Prisma\.sql`je\.date <= \$\{to\}::date`,\n\s*Prisma\.sql`je\.source_type <> 'year_end_close'`,\n\s*\], ' AND '\)\);/);
   assert.equal(count(read, 'Prisma.sql`'), 7, 'seven clauses, no more');
-  assert.equal(count(src, 'year_end_close'), 3, 'the closing entry is named once in each read that leaves it out'); // STATEMENTS-02 (2026-12-20): re-pointed — 2 until then: readOwnAccountSpanRows leaves the closing entry out by name too
+  assert.equal(count(src, 'year_end_close'), 4, 'the closing entry is named once in each read that leaves it out'); // LINEDRILL-01 (2026-12-22): re-pointed — 3 until then: readRowSpanLines leaves the closing entry out by name too. STATEMENTS-02 (2026-12-20): re-pointed — 2 until then: readOwnAccountSpanRows leaves the closing entry out by name too
   assert.match(read, /return rows\.map\(statementRowOf\);/, 'the sums are read as the year’s are');
   // An empty list, or an id that is no text, is thrown by name — before the query.
   assert.ok(onceIn(read, 'if (entityIds.length === 0) throw new Error(NO_BOOK_ASKED_WORDS);') < onceIn(read, 'const rows = await summedRows(db, '), 'the refusal stands before the query');

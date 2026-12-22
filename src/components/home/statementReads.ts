@@ -4,6 +4,8 @@
  *
  *   · GET /api/statement?from=&through=     readStatements — every book of the caller's over the span, from the book's own
  *                                            accounts: its P&L lines, its equity lines, and the cash flows
+ *   · GET /api/statement/entries?book=&code=&from=&through=     readStatementEntries (LINEDRILL-01, Alex, 2026-12-22) — the
+ *                                            entries that make one book's income statement line over the span
  *
  * Through the week's reader (workbench/operations/week/weekReads.ts readJson — the one way an answer is read: ok, or the
  * route's own words; signed out by name; nothing filled in), in the balance sheets' reader's form (balanceSheetReads.ts).
@@ -19,11 +21,18 @@
  * code, a name, a type, a normal balance, debits and credits in whole cents). Anything else is not ok, in words — never a
  * card over a guessed figure. Every failure, the reader's own included, is said through the statement card's
  * statementFailedWords: "Your books could not be read — …".
+ *
+ * AN ENTRIES ANSWER IS OK (LINEDRILL-01) only when it is the answer to what was asked, whole: the same book, code, from and
+ * through; the row's name and its type — revenue or expense; at least one entry; every entry an id, a real day inside the
+ * span, a description and whole cents; and its cents the entries' sum. Anything else is not ok, in words, said the same way.
  */
 import { readJson, type Read } from '@/components/workbench/operations/week/weekReads';
+import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
+import { isIsoDay } from '@/lib/budget/days';
 import {
   PERSONAL_FLOW_KEY,
   type CashFlowRead, type CashLineRead, type CashMonthRead, type CashRowRead, type EquityLine, type SpanBook, type SpanStatementsRead,
+  type StatementEntriesRead, type StatementEntryRead,
 } from '@/lib/home/homeStatements';
 import { statementFailedWords, type StatementLine } from '@/lib/home/statementCard';
 import { BOOK_WORDS } from '@/lib/operations/ledger';
@@ -130,4 +139,34 @@ export function statementsAnswerOf(read: Read<Record<string, unknown>>, from: st
 /** The caller's books over a span of days — asked of the route, read by the one check above. */
 export async function readStatements(from: string, through: string): Promise<Read<SpanStatementsRead>> {
   return statementsAnswerOf(await readJson(`/api/statement?${new URLSearchParams({ from, through }).toString()}`), from, through);
+}
+
+/** An entries read that is not ok, in words — said as every failed read here is (statementFailedWords). */
+const entriesFailed = (words: string): Read<StatementEntriesRead> => ({ ok: false, words: statementFailedWords(words) });
+
+/** The one check of an entries answer, for the line that was asked (LINEDRILL-01): the route's failure in its own words, or the answer — whole, or not ok by name. */
+export function statementEntriesAnswerOf(read: Read<Record<string, unknown>>, asked: { readonly book: string; readonly code: string; readonly from: string; readonly through: string }): Read<StatementEntriesRead> {
+  if (!read.ok) return entriesFailed(read.words);
+  const { book, code, name, type, from, through, cents, entries } = read.value;
+  if (book !== asked.book || code !== asked.code) return entriesFailed(`the entries came back for the book ${JSON.stringify(book)} and the code ${JSON.stringify(code)}, not the ${JSON.stringify(asked.book)} and ${JSON.stringify(asked.code)} that were asked`);
+  if (from !== asked.from || through !== asked.through) return entriesFailed(`the entries came back for ${JSON.stringify(from)} → ${JSON.stringify(through)}, not the ${asked.from} → ${asked.through} that was asked`);
+  if (!isText(name) || (type !== 'revenue' && type !== 'expense')) return entriesFailed(`the entries of ${asked.code} came back without the account's name and its type — revenue or expense`);
+  if (!isCents(cents)) return entriesFailed(`the entries of ${asked.code} came back with a sum that is not whole cents`);
+  if (!Array.isArray(entries) || entries.length === 0) return entriesFailed(`the entries of ${asked.code} came back with no entry`);
+  const checked: StatementEntryRead[] = [];
+  for (const [i, entry] of entries.entries()) {
+    const where = `entry ${i + 1} of ${entries.length} of ${asked.code}`;
+    if (!isRecord(entry) || !isText(entry.id) || !isText(entry.description)) return entriesFailed(`the entries came back with ${where} that is not an id and a description`);
+    if (!isIsoDay(entry.day) || entry.day < asked.from || entry.day > asked.through) return entriesFailed(`the entries came back with ${where} on ${JSON.stringify(entry.day)} — not a day from ${asked.from} through ${asked.through}`);
+    if (!isCents(entry.cents)) return entriesFailed(`the entries came back with ${where} not in whole cents`);
+    checked.push({ id: entry.id, day: entry.day, description: entry.description, cents: entry.cents });
+  }
+  const sum = checked.reduce((total, entry) => total + BigInt(entry.cents), BigInt(0));
+  if (sum !== BigInt(cents)) return entriesFailed(`the entries of ${asked.code} came back adding to ${functionalMoneyWords(sum)}, not the ${functionalMoneyWords(cents)} the answer says`);
+  return { ok: true, value: { book: asked.book, code: asked.code, name, type, from: asked.from, through: asked.through, cents, entries: checked } };
+}
+
+/** The entries behind one book's line over a span (LINEDRILL-01) — asked of the route, read by the one check above. */
+export async function readStatementEntries(book: string, code: string, from: string, through: string): Promise<Read<StatementEntriesRead>> {
+  return statementEntriesAnswerOf(await readJson(`/api/statement/entries?${new URLSearchParams({ book, code, from, through }).toString()}`), { book, code, from, through });
 }
