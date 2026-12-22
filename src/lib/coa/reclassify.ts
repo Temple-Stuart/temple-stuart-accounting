@@ -152,3 +152,177 @@ export async function postReclassification(db: PostingDb, ctx: PostingContext, p
   });
   return { journalEntryId: je.id };
 }
+
+/**
+ * RECLASS-UNDO-01 (2026-12-22) — A MOVE CAN BE UNDONE, AND THE UNDO IS A POSTING TOO.
+ *
+ * Nothing old is edited here either. The undo posts the move's REVERSAL — every line of the move on its opposite
+ * side, the same amount, each balance moved back by the rule the move itself used (the doctrine above, :16–:18: a
+ * line of the account's own balance_type adds, the other subtracts) — and then MARKS the move reversed: its status
+ * and its reversed_by_entry_id, the two columns the ledger lets a posted entry change
+ * (prisma/migrations/20260227000100_protect_journal_entries). From then on the statements' read holds both out —
+ * it keeps no reversal and no entry a reversal answers (src/lib/books/statementsRead.ts) — and each account's
+ * balance stands where it stood before the move.
+ *
+ * planReclassUndo is pure and refuses by name. The words below are the undo's only words, typed once: the route
+ * (src/app/api/chart-of-accounts/reclassify/undo/route.ts) answers its refusals in them, and an opened move on
+ * Books → Journal entries (src/components/dashboard/JournalEntryEngine.tsx) asks in them.
+ */
+export const RECLASS_UNDO_WORDS = {
+  /** Refused: the entry is not a move between accounts. */
+  notAMove: 'Only a move between accounts can be undone here.',
+  /** Refused: a reversal already answers this move. */
+  alreadyUndone: 'This move was already undone.',
+  /** Refused: the entry is itself a reversal. */
+  aReversal: 'A reversal cannot be undone here.',
+  /** What an opened move asks, under its lines. */
+  ask: "Undo this move? Both entries leave every statement, and each account's balance goes back.",
+  /** The button that posts the reversal. */
+  undo: 'undo this move',
+  /** The button that closes the entry and posts nothing. */
+  keep: 'keep it',
+} as const;
+
+/** Where the undo is posted — the route's path, typed once. */
+export const RECLASS_UNDO_ROUTE = '/api/chart-of-accounts/reclassify/undo';
+
+/** The three columns that say whether an entry is a move that still counts — by the names the database and the wire both use. */
+export interface UndoFacts {
+  source_type: string | null;
+  is_reversal: boolean;
+  reversed_by_entry_id: string | null;
+}
+
+/** A move's source_type — the port's own literal (:121): the compiler refuses any other word here. */
+const MOVE_SOURCE_TYPE: Parameters<PostingDb['postEntry']>[0]['entry']['source_type'] = 'reclass';
+
+/**
+ * Why an entry cannot be undone here — null when it is a move that still counts. ONE reading, the rule's and the
+ * screen's. A reversal is answered first, in its own words (it is no move either); then any entry that is not a
+ * move; then a move a reversal already answers. Each column is read for exactly what it must hold, so an entry is
+ * never taken for a live move by a column it does not carry.
+ */
+export function reclassUndoRefusal(entry: UndoFacts): string | null {
+  if (entry.is_reversal !== false) return RECLASS_UNDO_WORDS.aReversal;
+  if (entry.source_type !== MOVE_SOURCE_TYPE) return RECLASS_UNDO_WORDS.notAMove;
+  if (entry.reversed_by_entry_id !== null) return RECLASS_UNDO_WORDS.alreadyUndone;
+  return null;
+}
+
+/** A posted entry as the undo reads it: its own row, and its lines — each with its account's normal balance. */
+export interface ReclassUndoEntry extends UndoFacts {
+  id: string;
+  entity_id: string;
+  description: string;
+  ledger_entries: ReadonlyArray<{
+    account_id: string;
+    /** 'D' or 'C' as stored; anything else is refused by name. */
+    entry_type: string;
+    /** Cents. */
+    amount: bigint;
+    account: { balance_type: string };
+  }>;
+}
+
+export interface ReclassUndoPlan {
+  /** The move this plan reverses. */
+  moveId: string;
+  /** The move's own book — its reversal is posted in it. */
+  entityId: string;
+  description: string;
+  lines: ReclassLine[];
+}
+
+/** A stored side read as a side: 'D' or 'C', or a failure that names it — never taken for the other one. */
+function sideOf(stored: string, what: string): 'D' | 'C' {
+  if (stored === 'D' || stored === 'C') return stored;
+  throw new Error(`${what} is ${JSON.stringify(stored)}, not D or C — the move cannot be mirrored`);
+}
+
+export function planReclassUndo(entry: ReclassUndoEntry): ReclassUndoPlan {
+  const refusal = reclassUndoRefusal(entry);
+  if (refusal !== null) throw new ValidationError(refusal, { status: 409 });
+  return {
+    moveId: entry.id,
+    entityId: entry.entity_id,
+    description: `REVERSAL: ${entry.description}`,
+    lines: entry.ledger_entries.map((line) => {
+      // The move's line, mirrored: the opposite side, the same amount — and the balance by the move's own rule.
+      const side = other(sideOf(line.entry_type, `entry ${entry.id}: a line's side`));
+      const normal = sideOf(line.account.balance_type, `entry ${entry.id}: account ${line.account_id}'s normal balance`);
+      return { account_id: line.account_id, entry_type: side, amount: line.amount, balanceDelta: side === normal ? line.amount : -line.amount };
+    }),
+  };
+}
+
+/**
+ * What an undo writes, inside its one transaction — three things and no more: the period-close guard, ONE posting
+ * of the whole reversal (HYG-04: postJournal's `post` in production), and the move's mark. The mark is the only way
+ * to change a prior row through this port, and it changes two columns of one entry.
+ */
+export interface UndoPostingTx {
+  /** The period-close guard on the day the reversal is dated: a closed period throws, before anything is written. */
+  assertPeriodOpen(entityId: string, date: Date): Promise<void>;
+  postEntry(input: {
+    entry: {
+      userId: string;
+      entity_id: string;
+      date: Date;
+      description: string;
+      source_type: 'reversal';
+      source_id: null;
+      status: 'posted';
+      is_reversal: true;
+      reverses_entry_id: string;
+      request_id: string;
+      created_by: string | null;
+    };
+    lines: Array<{ account_id: string; entry_type: 'D' | 'C'; amount: bigint; balanceDelta: bigint; created_by: string | null }>;
+  }): Promise<{ id: string }>;
+  /**
+   * The move marked reversed — status 'reversed', reversed_by_entry_id the reversal's id — and ONLY while no
+   * reversal answers it yet. Answers how many entries it marked: 1, or 0 when another undo got there first.
+   */
+  markReversed(input: { moveId: string; reversalId: string }): Promise<number>;
+}
+
+/** The write port an undo needs: ONE transaction (postJournal's, in production) — what its body writes lands together, or none of it does. */
+export interface UndoPostingDb {
+  inOneTransaction<T>(body: (tx: UndoPostingTx) => Promise<T>): Promise<T>;
+}
+
+export interface UndoPostingContext {
+  userId: string;
+  requestId: string;
+  createdBy: string | null;
+  /** The day the reversal is dated — today, by the caller's clock, read once. */
+  today: Date;
+}
+
+export async function postReclassUndo(db: UndoPostingDb, ctx: UndoPostingContext, plan: ReclassUndoPlan): Promise<{ reversalId: string }> {
+  return db.inOneTransaction(async (tx) => {
+    // Period close first — a reversal is dated today, and a closed period refuses before any write.
+    await tx.assertPeriodOpen(plan.entityId, ctx.today);
+    const reversal = await tx.postEntry({
+      entry: {
+        userId: ctx.userId,
+        entity_id: plan.entityId,
+        date: ctx.today,
+        description: plan.description,
+        source_type: 'reversal',
+        source_id: null,
+        status: 'posted',
+        is_reversal: true,
+        reverses_entry_id: plan.moveId,
+        request_id: ctx.requestId,
+        created_by: ctx.createdBy,
+      },
+      lines: plan.lines.map((line) => ({ account_id: line.account_id, entry_type: line.entry_type, amount: line.amount, balanceDelta: line.balanceDelta, created_by: ctx.createdBy })),
+    });
+    // The move leaves every statement with its reversal. A move another undo marked in the meantime is refused
+    // HERE, inside the transaction — so this reversal and its balance moves go back with it.
+    const marked = await tx.markReversed({ moveId: plan.moveId, reversalId: reversal.id });
+    if (marked !== 1) throw new ValidationError(RECLASS_UNDO_WORDS.alreadyUndone, { status: 409 });
+    return { reversalId: reversal.id };
+  });
+}

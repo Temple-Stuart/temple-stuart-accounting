@@ -6,6 +6,9 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import EntrySourceCell, { CoverageLine } from '@/components/books/EntrySourceCell';
 import { coverageOf, type DocumentMoneyEventFacts, type DocumentReservationFacts } from '@/lib/books/entrySource';
 import { FUNCTIONAL_CURRENCY, FUNCTIONAL_CURRENCY_WORDS, FunctionalCurrencyError, centsOfTypedDollars, functionalMoneyWords, isWholeCents } from '@/lib/books/functionalCurrency';
+import { notJsonWords } from '@/lib/books/rowsInSlices';
+import { RECLASS_UNDO_ROUTE, RECLASS_UNDO_WORDS, reclassUndoRefusal, type UndoFacts } from '@/lib/coa/reclassify';
+import { failedAnswerWords } from '@/components/dashboard/StatementScopeSelect';
 
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -35,6 +38,9 @@ interface JournalTxn {
   source_type: string | null;
   source_id: string | null;
   reverses_entry_id: string | null;
+  // RECLASS-UNDO-01 (2026-12-22): the reversal that answers this entry, by the route's own name
+  // (/api/journal-transactions/route.ts:55) — what says a move was already undone.
+  reversed_by_entry_id: string | null;
   // POST-01 (2026-09-26): THE DOCUMENT — the booking this posting is the charge (or
   // refund) of, as /api/journal-transactions puts it on the wire; null renders nothing.
   document_reservation_id: string | null;
@@ -461,6 +467,77 @@ function JournalFilterableHeader({ label, field, sortField, sortDir, onSort, fil
       )}
     </th>
   );
+}
+
+// ─── The undo of a move (RECLASS-UNDO-01, 2026-12-22) ────────────────────────
+
+/**
+ * THE SEND: the move's id to the undo route. Null — the reversal is posted. Else the words to print: the route's
+ * own refusal, the status it answered with when it gave no reason or no JSON, or what the request itself failed with.
+ */
+export async function sendReclassUndo(journalEntryId: string): Promise<string | null> {
+  try {
+    const res = await fetch(RECLASS_UNDO_ROUTE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ journalEntryId }) });
+    if (res.ok) return null;
+    let answer: unknown;
+    try { answer = await res.json(); } catch { return notJsonWords(RECLASS_UNDO_ROUTE, res.status); }
+    return failedAnswerWords(RECLASS_UNDO_ROUTE, res.status, answer);
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
+/**
+ * What an opened entry says under its lines — ONLY on a move that still counts (the rule's own reading,
+ * src/lib/coa/reclassify.ts reclassUndoRefusal): the question, then the two buttons in the panel's own classes —
+ * its purple posting button and its bordered one. On any other entry it draws nothing. Stateless: drawn from what
+ * it is handed; the words are the rule's file's, typed there once.
+ */
+export function ReclassUndoView({ entry, sending, refused, onUndo, onKeep }: {
+  readonly entry: UndoFacts;
+  /** The undo is on its way: both buttons stand down. */
+  readonly sending: boolean;
+  /** What the last undo was refused with; null when none was. */
+  readonly refused: string | null;
+  readonly onUndo: () => void;
+  readonly onKeep: () => void;
+}) {
+  if (reclassUndoRefusal(entry) !== null) return null;
+  return (
+    <div className="mt-3" data-reclass-undo>
+      <div className="text-sm">{RECLASS_UNDO_WORDS.ask}</div>
+      <div className="mt-2 flex gap-2">
+        <button type="button" onClick={onUndo} disabled={sending} className="px-4 py-2 bg-brand-purple text-white rounded text-sm font-medium disabled:opacity-50" data-reclass-undo-send>
+          {RECLASS_UNDO_WORDS.undo}
+        </button>
+        <button type="button" onClick={onKeep} disabled={sending} className="px-4 py-2 border border-border rounded text-sm disabled:opacity-50" data-reclass-undo-keep>
+          {RECLASS_UNDO_WORDS.keep}
+        </button>
+      </div>
+      {refused !== null && (
+        <div className="mt-2 text-sm" role="alert" data-reclass-undo-refused>
+          <span className="text-brand-red">{refused}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One opened entry's undo line: it holds the send's state, so a refusal stays under the entry it is about. */
+function ReclassUndo({ entry, onUndone, onKeep }: { readonly entry: UndoFacts & { readonly id: string }; readonly onUndone: () => void; readonly onKeep: () => void }) {
+  const [sending, setSending] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const undo = (): void => {
+    if (sending) return;
+    setSending(true);
+    setRefused(null);
+    void sendReclassUndo(entry.id).then((words) => {
+      setSending(false);
+      if (words === null) onUndone();
+      else setRefused(words);
+    });
+  };
+  return <ReclassUndoView entry={entry} sending={sending} refused={refused} onUndo={undo} onKeep={onKeep} />;
 }
 
 // ─── Main Component ──────────────────────────────────────────────────────────
@@ -978,6 +1055,8 @@ export default function JournalEntryEngine({ journalTransactions, coaOptions, on
                             </tr>
                           </tfoot>
                         </table>
+                        {/* RECLASS-UNDO-01 (2026-12-22): under a move's lines, the undo — drawn only on a move that still counts. */}
+                        <ReclassUndo entry={txn} onUndone={onReload} onKeep={() => setExpandedId(null)} />
                         {txn.strategy && (
                           <div className="mt-2 text-[10px] text-text-muted">
                             Strategy: <span className="font-medium text-text-primary">{txn.strategy}</span>
