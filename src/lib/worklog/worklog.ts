@@ -143,15 +143,23 @@ export function statusPickOf(facts: readonly { readonly source: string }[], stat
 
 export type BodyRead = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly status: 400 | 413; readonly words: string };
 const NOT_JSON: BodyRead = { ok: false, status: 400, words: BODY_NOT_JSON_WORDS };
-const TOO_LARGE: BodyRead = { ok: false, status: 413, words: BODY_TOO_LARGE_WORDS };
+
+/** A body's raw bytes as sent, or its 413 in the words its reader was handed. */
+export type BytesRead = { readonly ok: true; readonly bytes: Uint8Array } | { readonly ok: false; readonly status: 413; readonly words: string };
+
+/** The request declares a body over the cap — by its Content-Length, before a byte of it is read. */
+export function declaresOver(request: Request, cap: number): boolean {
+  const declared = request.headers.get('content-length');
+  return declared !== null && /^\d+$/.test(declared.trim()) && Number(declared.trim()) > cap;
+}
 
 /**
- * A write's body, read from the request's own stream: over 1 MiB → 413 before it is parsed (by the length it declares, or
- * by the bytes as they come — the read stops there); not UTF-8, or not JSON → 400 in BODY_NOT_JSON_WORDS.
+ * A body's raw bytes, read from the request's own stream — the one reader of a body, its cap and its 413 words handed in
+ * (WORKLOG-01c, 2026-12-22: readBody's own, shared with GitHub's route, whose signature is over these bytes as sent): over
+ * the cap → 413 by the length it declares, or by the bytes as they come — the read stops there.
  */
-export async function readBody(request: Request): Promise<BodyRead> {
-  const declared = request.headers.get('content-length');
-  if (declared !== null && /^\d+$/.test(declared.trim()) && Number(declared.trim()) > BODY_MAX_BYTES) return TOO_LARGE;
+export async function readBytes(request: Request, cap: number, tooLarge: string): Promise<BytesRead> {
+  if (declaresOver(request, cap)) return { ok: false, status: 413, words: tooLarge };
   const chunks: Uint8Array[] = [];
   let bytes = 0;
   if (request.body !== null) {
@@ -160,9 +168,9 @@ export async function readBody(request: Request): Promise<BodyRead> {
       const read = await reader.read();
       if (read.done) break;
       bytes += read.value.byteLength;
-      if (bytes > BODY_MAX_BYTES) {
+      if (bytes > cap) {
         await reader.cancel();
-        return TOO_LARGE;
+        return { ok: false, status: 413, words: tooLarge };
       }
       chunks.push(read.value);
     }
@@ -173,9 +181,14 @@ export async function readBody(request: Request): Promise<BodyRead> {
     whole.set(chunk, at);
     at += chunk.byteLength;
   }
+  return { ok: true, bytes: whole };
+}
+
+/** Bytes read as JSON: not UTF-8, or not JSON → 400 in BODY_NOT_JSON_WORDS. */
+export function jsonOf(bytes: Uint8Array): BodyRead {
   let text: string;
   try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(whole);
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     return NOT_JSON;
   }
@@ -184,6 +197,15 @@ export async function readBody(request: Request): Promise<BodyRead> {
   } catch {
     return NOT_JSON;
   }
+}
+
+/**
+ * A write's body, read from the request's own stream: over 1 MiB → 413 before it is parsed (by the length it declares, or
+ * by the bytes as they come — the read stops there); not UTF-8, or not JSON → 400 in BODY_NOT_JSON_WORDS.
+ */
+export async function readBody(request: Request): Promise<BodyRead> {
+  const read = await readBytes(request, BODY_MAX_BYTES, BODY_TOO_LARGE_WORDS);
+  return read.ok ? jsonOf(read.bytes) : read;
 }
 
 /** A body's fields: a JSON object's own, else none — so each field is then refused by its name. */

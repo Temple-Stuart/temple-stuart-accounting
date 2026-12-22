@@ -54,7 +54,7 @@ test('T2 the doors: no /developer in the utilities menu, in SHELL_PAGES or in OW
   assert.ok(comments(SHELL_MENU).includes('// DEV-RETIRE-01 (2026-11-07): the developer console retired — its page carried a password in the public repo; leads live in the CRM (/crm).'));
   const law = code(LAW);
   assert.doesNotMatch(law, /'\/developer'|api\/developer|Developer console/, 'the law script names no developer route or door');
-  assert.match(law, /const SEC02_PINNED = \{ publicWriters: 13, ownerConsole: 4,/); // CRM-02 (2026-11-07): publicWriters 12 → 13, the intake form's POST; ownerConsole stays 4
+  assert.match(law, /const SEC02_PINNED = \{ publicWriters: \d+, ownerConsole: 4,/); // WORKLOG-01c (2026-12-22): re-pointed to this step's own value, ownerConsole 4 — publicWriters was never this step's (CRM-02 12 → 13, WORKLOG-01c 13 → 14; PINS-01). CRM-02 (2026-11-07): publicWriters 12 → 13, the intake form's POST; ownerConsole stays 4
   assert.match(comments(LAW), /DEV-RETIRE-01 \(2026-11-07\): 5 → 4 — the developer console's prospects PATCH retired/);
   const console = /const OWNER_CONSOLE: ReadonlyArray<\{ file: string; why: string \}> = \[([\s\S]*?)\n\];/.exec(law);
   assert.ok(console, 'OWNER_CONSOLE is found');

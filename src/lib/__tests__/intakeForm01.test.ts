@@ -546,15 +546,15 @@ test('T8 the laws: GUEST_ROUTES doors the page on :225; PUBLIC_WRITERS\' 13th en
   const writers = /const PUBLIC_WRITERS: ReadonlyArray<[^\n]*= \[([\s\S]*?)\n\];/.exec(law);
   assert.ok(writers, 'PUBLIC_WRITERS is found');
   const files = [...writers[1].matchAll(/\{ file: '([^']+)'/g)].map((m) => m[1]);
-  assert.equal(files.length, 13, 'the census: 13');
+  assert.equal(files.length, 14, 'the census: 14'); // WORKLOG-01c (2026-12-22): re-pointed — 13 → 14, GitHub's deliveries (src/app/api/webhooks/github/[hook]/route.ts), public BY RULING (Alex, 2026-12-22)
   assert.equal(files[1], 'src/app/api/proposals/route.ts');
   assert.equal(files[2], 'src/app/api/f/[slug]/route.ts', 'after the proposals entry');
   assert.ok(law.includes("{ file: 'src/app/api/f/[slug]/route.ts', kind: 'public', reason: 'CRM-02 (Alex, 2026-11-07): public BY RULING — a DB write only, no paid call; the form owner\\u2019s own submissions', guards: [{ name: 'honeypot', re: /\\['website'\\]/ }, { name: 'per-ip_hash rate limit 5/hour', re: /await rateLimit\\(`form:\\$\\{ipHash\\}`, \\{ limit: 5, windowSeconds: 3600 \\}\\)/ }] },"), 'the entry, its reason and its two guards');
   // the two guards hold on the route, read by the law's own regexes
   for (const guard of [/\['website'\]/, /await rateLimit\(`form:\$\{ipHash\}`, \{ limit: 5, windowSeconds: 3600 \}\)/]) assert.match(code(PUBLIC_ROUTE), guard);
-  assert.match(law, /const SEC02_PINNED = \{ publicWriters: 13, ownerConsole: 4, sharedRows: 1, derivedOwned: 4, helperPreconditions: 1, gatedFlows: 1, gatedCallers: 2 \} as const;/);
+  assert.match(law, /const SEC02_PINNED = \{ publicWriters: 14, ownerConsole: 4, sharedRows: 1, derivedOwned: 4, helperPreconditions: 1, gatedFlows: 1, gatedCallers: 2 \} as const;/); // WORKLOG-01c (2026-12-22): re-pointed — publicWriters 13 → 14, the same ruling
   assert.match(comments(LAW), /CRM-02 \(Alex, 2026-11-07\): publicWriters 12 → 13 — the intake form's POST \(src\/app\/api\/f\/\[slug\]\/route\.ts\), public BY RULING with the proposal route's guards in the proposal route's order/);
-  assert.match(law, /if \(PUBLIC_WRITERS\.length !== SEC02_PINNED\.publicWriters \|\| SEC02_PINNED\.publicWriters !== 13\) guestFail\(`the ownership law’s public writers are \$\{PUBLIC_WRITERS\.length\} \(pinned \$\{SEC02_PINNED\.publicWriters\}\) — the census is 13: GUEST-01’s 11, the guest’s cancel, and CRM-02’s form POST`\);/);
+  assert.match(law, /if \(PUBLIC_WRITERS\.length !== SEC02_PINNED\.publicWriters \|\| SEC02_PINNED\.publicWriters !== 14\) guestFail\(`the ownership law’s public writers are \$\{PUBLIC_WRITERS\.length\} \(pinned \$\{SEC02_PINNED\.publicWriters\}\) — the census is 14: GUEST-01’s 11, the guest’s cancel, CRM-02’s form POST and WORKLOG-01c’s GitHub deliveries`\);/); // WORKLOG-01c (2026-12-22): re-pointed — the guest law's census 13 → 14, its sentence naming GitHub's deliveries (Alex's ruling, 2026-12-22)
   assert.doesNotMatch(law, /publicWriters !== 12\)/);
   const guards = [...law.matchAll(/^lawGuard\('([^']+)'/gm)].map((m) => m[1]);
   // HOME-PLANS-04 (2026-11-12): the map law was added at the END after it, by the same rule — the intake form law is the last but one. (Until then: assert.equal(guards[guards.length - 1], 'The intake form law', 'at the END');)

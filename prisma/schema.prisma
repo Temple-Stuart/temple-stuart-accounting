@@ -5085,3 +5085,29 @@ model chart_of_items {
   @@unique([sub_account_id, name])
   @@index([userId])
 }
+
+/// WORKLOG-01c (Alex, 2026-12-22): an account's GitHub hookup — one row per account. Its address is
+/// /api/webhooks/github/<hook_key>; its secret is kept ONLY as tokenCipher's ciphertext (src/lib/secrets/tokenCipher.ts
+/// encryptToken), never the secret itself. GitHub's first signed delivery binds the repository (repo_id and repo_name, both
+/// or neither); last_delivery_at is the last signed delivery's arrival. Its CHECKs (the key's shape; the secret a cipher; the
+/// repository both or neither, its id above zero, its name owner/name; a delivery kept only once a repository is bound) and
+/// its foreign key to users (ON DELETE CASCADE) live in the migration (20261222130000_worklog_01c_github_hooks). NO relation
+/// to users is declared — it would add a line to that model's block, and no cited line of this file may move — so user_id
+/// is a scalar here and the database holds its foreign key. It stands after the schema's last model.
+model work_log_github_hooks {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The owner — one hookup per account. A scalar here; its foreign key to users is the migration's.
+  user_id          String    @unique
+  /// The address's own part: sixteen lowercase hex (CHECK).
+  hook_key         String    @unique @db.VarChar(16)
+  /// The secret GitHub signs each delivery with, as tokenCipher's stored form alone (CHECK) — never the secret.
+  secret_cipher    String
+  /// The bound repository: GitHub's id for it and its owner/name — both or neither (CHECKs). The id binds; the name follows a rename.
+  repo_id          BigInt?
+  repo_name        String?   @db.VarChar(140)
+  /// The last signed delivery's arrival — kept only once a repository is bound (CHECK).
+  last_delivery_at DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  /// Written by @updatedAt (no DB default).
+  updated_at       DateTime  @updatedAt @db.Timestamptz(6)
+}

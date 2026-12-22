@@ -1,11 +1,17 @@
 /**
  * SEC-02 — provider tokens at rest.
  *
- * The two stored provider secrets (plaid_items.accessToken and
- * tastytrade_connections.sessionToken) are written ONLY through encryptToken()
- * and read ONLY through decryptToken(). No other module touches the raw column
- * value. Readers accept ciphertext only: a plaintext value throws — there is no
- * dual-read path, by rule (a dual read is fallback logic).
+ * The three stored secrets are written ONLY through encryptToken() and read ONLY
+ * through decryptToken(): the two provider secrets (plaid_items.accessToken and
+ * tastytrade_connections.sessionToken) and — WORKLOG-01c (Alex, 2026-12-22) —
+ * each account's GitHub webhook secret (work_log_github_hooks.secret_cipher;
+ * written by src/app/api/worklog/github/route.ts and secret/route.ts, read by
+ * that secret route and src/app/api/webhooks/github/[hook]/route.ts). That
+ * column is born encrypted — its CHECK refuses any other form, no plain value
+ * ever stood in it — so scripts/reencrypt-tokens.ts names only the first two.
+ * No other module touches the raw column value. Readers accept ciphertext only:
+ * a plaintext value throws — there is no dual-read path, by rule (a dual read is
+ * fallback logic).
  *
  * Stored form:  enc:v1:<keyId>:<iv>:<tag>:<ct>   (base64 parts; base64 never
  * contains ':' so the split is unambiguous). AES-256-GCM, 12-byte random IV,

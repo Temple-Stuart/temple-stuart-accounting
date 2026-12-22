@@ -947,7 +947,7 @@ const VIEW: WorkLogViewProps = {
   read: { kind: 'read', rows: [] }, zone: 'UTC', filters: NO_WORKLOG_FILTERS, onFilters: NOOP, sort: null, onSort: NOOP, openFilter: null, onOpenFilter: NOOP,
   adding: false, onToggleAdding: NOOP, blank: EMPTY_BLANK, onBlank: NOOP, blankRefused: null, blankSaving: false, onSaveBlank: NOOP, onCancelBlank: NOOP,
   opened: null, onOpenCell: NOOP, texts: null, draft: '', onDraft: NOOP, draftRefused: null, draftSaving: false, onSaveDraft: NOOP, onCloseCell: NOOP,
-  picks: new Map(), rowRefused: new Map(), onPickStatus: NOOP,
+  picks: new Map(), rowRefused: new Map(), onPickStatus: NOOP, connecting: false, onToggleConnecting: NOOP, github: { hookup: { kind: 'reading' }, origin: null, secret: { kind: 'dots' }, onShow: NOOP, onHide: NOOP, copy: null, onCopyAddress: NOOP, onCopySecret: NOOP, asking: false, onAsk: NOOP, onKeep: NOOP, onRenew: NOOP, renewing: false, renewRefused: null }, // WORKLOG-01c (2026-12-22): re-pointed — the view gained "connect GitHub" and its panel's props, the panel closed here (PINS-01: this step's own panel is drawn in worklog01c.test.ts)
 };
 const drawn = (over: Partial<WorkLogViewProps>): string => renderToStaticMarkup(React.createElement(WorkLogView, { ...VIEW, ...over }));
 const escaped = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1145,7 +1145,7 @@ test('G1 THE REGISTRY: Tasks stays LIVE with its four beats, now each cited in t
   assert.deepEqual([row.status, row.beats, row.home, row.why, row.links], ['LIVE', { discover: true, decide: true, commit: true, record: true }, '/tasks', undefined, []]);
   assert.deepEqual([row.ownTable, row.ownTableRoute], ['work_log_tasks', 'src/app/api/worklog/route.ts:87 (work_log_tasks.create)']);
   assert.match(lineOf(ROUTE, 87), /^ {8}const task = await tx\.work_log_tasks\.create\(\{$/);
-  assert.equal(row.customer, 'You can log each task as a row — its name, the idea you gave Claude, the prompt it wrote, what Claude Code sent back, and where it stands — typed or pasted in by hand.');
+  assert.ok((row.customer ?? '').startsWith('You can log each task as a row — its name, the idea you gave Claude, the prompt it wrote, what Claude Code sent back, and where it stands — typed or pasted in by hand.'), 'the work log\'s sentence first'); // WORKLOG-01c (2026-12-22): re-pointed — this step's sentence stands first; connect GitHub's follows it (worklog01c.test.ts G2 holds the line verbatim)
   // Each cited line holds what the citation says.
   const cited: [string, number, RegExp][] = [
     [ROUTE, 87, /tx\.work_log_tasks\.create\(\{/],
@@ -1161,7 +1161,7 @@ test('G1 THE REGISTRY: Tasks stays LIVE with its four beats, now each cited in t
   for (const [file, n, claim] of cited) assert.match(lineOf(file, n), claim, `${file}:${n}`);
   const citation = row.citation ?? '';
   const named = [...citation.matchAll(/(src\/[\w/[\].-]+?\.ts):(\d+)/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepEqual([...new Set(named)].sort(), [`${ROUTE}:41`, `${ROUTE}:87`, `${ROUTE}:88`, `${ROUTE}:92`, `${TASK_ROUTE}:38`, `${TEXTS_ROUTE}:55`, `${RULES}:89`].sort());
+  for (const mine of [`${ROUTE}:41`, `${ROUTE}:87`, `${ROUTE}:88`, `${ROUTE}:92`, `${TASK_ROUTE}:38`, `${TEXTS_ROUTE}:55`, `${RULES}:89`]) assert.ok(named.includes(mine), mine); // WORKLOG-01c (2026-12-22): re-pointed — this step's seven stand among the citation's; connect GitHub's lines joined them (worklog01c.test.ts G2)
   assert.ok(citation.includes('[key]/route.ts:71 (PATCH: a typed task\'s status; a hooked-up one refused at :66)'));
   assert.match(comments(REGISTRY), /WORKLOG-01b \(Alex, 2026-12-22\): TASKS IS THE WORK LOG, FILLED BY HAND — LIVE stands/);
   // The laws: the registry's, the own-table law on the Tasks row with the real schema and route, the census unmoved.

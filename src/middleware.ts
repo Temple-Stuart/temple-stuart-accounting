@@ -143,7 +143,7 @@ const PUBLIC_PATHS = [
   // STATUS-01 (2026-09-26): the LiteAPI booking webhook — the vendor holds no
   // session; the route's own token check (LITEAPI_WEBHOOK_TOKEN, constant-time)
   // is the gate, before a byte is stored. The stripe webhook's convention.
-  '/api/webhooks/liteapi',
+  '/api/webhooks/liteapi', '/api/webhooks/github', // WORKLOG-01c (Alex, 2026-12-22): GitHub's deliveries, public BY RULING, beside LiteAPI's and on its line, so that no line below moves (src/app/api/operations/stop-days/route.ts and stop-summary/route.ts cite isPublic and the bypasses by number) — GitHub holds no session; each account's own address (/api/webhooks/github/<key>) and GitHub's signature under that account's own secret, checked over the raw bytes before any write, are the gate (src/app/api/webhooks/github/[hook]/route.ts; the ownership law lists it as a public writer with its two guards). isPublic's rule is p or p + '/', so this entry covers nothing else: the account's own routes (/api/worklog/github and its secret) stay behind the cookie.
   '/api/inngest',
   '/opengraph-image',
   '/terms',

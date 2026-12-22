@@ -291,7 +291,7 @@ test('T5 /owner is the accounts console: no Proposals section, no fetch of /api/
   assert.doesNotMatch(law, /owner\/proposals/);
   // DEV-RETIRE-01 (2026-11-07): the developer console's prospects PATCH retired too — ownerConsole 5 → 4 (devRetire01 T2 pins the four).
   // CRM-02 (2026-11-07): publicWriters 12 → 13 — the intake form's POST, public BY RULING (intakeForm01 T8 pins the entry).
-  assert.match(law, /const SEC02_PINNED = \{ publicWriters: 13, ownerConsole: 4,/);
+  // WORKLOG-01c (2026-12-22): removed — SEC02_PINNED's publicWriters (CRM-02's 13, now 14) and ownerConsole (DEV-RETIRE-01's 4) were never this step's; its own note is pinned below (PINS-01)
   assert.match(comments(LAW), /CRM-01b \(2026-11-07\): ownerConsole 6 → 5/);
   const seeds = code(SEEDS);
   assert.doesNotMatch(seeds, /owner\/proposals/);

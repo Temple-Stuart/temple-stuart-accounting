@@ -6,6 +6,8 @@
  * its days — and the three routes under src/app/api/worklog answer in these words too. Pure and safe in the browser: no
  * database, no hash, no clock. A day is told in the viewer's own time zone, handed in (src/lib/time.ts instantToZoned).
  * The rules are src/lib/worklog/worklog.ts.
+ * WORKLOG-01c (Alex, 2026-12-22): and every word of connect GitHub — the chip and its panel, the account's two routes
+ * (src/app/api/worklog/github) and GitHub's own (src/app/api/webhooks/github/[hook]); its rules are src/lib/worklog/github.ts.
  */
 import { BLANK } from '@/lib/table/words';
 import { instantToZoned } from '@/lib/time';
@@ -127,3 +129,60 @@ export const lengthWords = (characters: number): string => `${characters.toLocal
 export const loggedWords = (key: string): string => `Logged ${key} by hand`;
 export const pastedWords = (key: string, column: TextColumn): string => `Pasted a text into ${columnWords(column)} of ${key}`;
 export const statusSetWords = (key: string, from: WorkStatus, to: WorkStatus): string => `Set ${key}'s status from ${statusWords(from)} to ${statusWords(to)}`;
+
+// ─── connect GitHub — WORKLOG-01c (Alex, 2026-12-22) ─────────────────────────
+// The panel under "connect GitHub" (WorkLogTable.tsx), the account's two routes (src/app/api/worklog/github) and GitHub's
+// own (src/app/api/webhooks/github/[hook]) say these. The rules are src/lib/worklog/github.ts.
+
+/** The chip beside "+ task", and the panel's title. */
+export const CONNECT_GITHUB_WORDS = 'connect GitHub';
+export const CONNECT_GITHUB_TITLE = 'Connect GitHub';
+/** The six lines, in order. Each name GitHub's own form prints is its own word, said as GitHub says it. */
+export const GITHUB_OPEN_WORDS = 'On GitHub, open your repository → Settings → Webhooks → Add webhook.';
+export const PAYLOAD_URL_WORDS = 'Payload URL';
+export const CONTENT_TYPE_WORDS = 'Content type';
+export const JSON_TYPE_WORDS = 'application/json';
+export const SECRET_WORDS = 'Secret';
+export const WHICH_EVENTS_WORDS = 'Which events';
+export const PICK_EVENTS_WORDS = 'Let me select individual events → tick Pushes, Pull requests and Deployment statuses.';
+export const LEAVE_ACTIVE_WORDS = 'Leave Active ticked, then Add webhook.';
+/** The panel's chips. */
+export const COPY_WORDS = 'copy';
+export const COPIED_WORDS = 'copied';
+export const SHOW_WORDS = 'show';
+export const HIDE_WORDS = 'hide';
+export const NEW_SECRET_WORDS = 'new secret';
+/** The secret while it is hidden: thirty-two dots. */
+export const SECRET_DOTS = '•'.repeat(32);
+/** Whether GitHub has reached the address: not yet, or the repository bound and its last delivery, in the viewer's own zone. */
+export const NOTHING_RECEIVED_WORDS = 'Nothing received yet.';
+export const receivingWords = (repo: string, lastDelivery: string, zone: string): string => `Receiving from ${repo} — last delivery ${instantWords(lastDelivery, zone)}.`;
+/** Asked before a new secret is made, with its two answers below. */
+export const NEW_SECRET_QUESTION_WORDS = 'Make a new secret? The one in GitHub stops working until you paste the new one there.';
+export const MAKE_NEW_SECRET_WORDS = 'make a new secret';
+export const KEEP_SECRET_WORDS = 'keep this one';
+/** The clipboard refused: said in red, never swallowed. */
+export const NOT_COPIED_WORDS = 'Not copied — select it and copy it by hand.';
+/** Reads and writes the panel waits on, and their failures — said in words, never guessed. */
+export const HOOKUP_READING_WORDS = 'Reading your GitHub hookup…';
+export const HOOKUP_FAILED_WORDS = 'Your GitHub hookup could not be read — nothing is shown in its place. Press connect GitHub to close this, then again to try again.';
+export const SECRET_READING_WORDS = 'reading the secret…';
+export const SECRET_FAILED_WORDS = 'The secret could not be read. Try again.';
+export const NEW_SECRET_FAILED_WORDS = 'No new secret was made — the work log did not answer. Try again.';
+
+/** GitHub's own route's refusals: what a delivery's page on GitHub shows, by the field it names (never its value). */
+export const HOOK_TOO_LARGE_WORDS = 'The delivery is over 4 MiB';
+export const CONTENT_TYPE_REFUSED_WORDS = "Set the webhook's Content type to application/json";
+export const NO_REPOSITORY_WORDS = 'Add the webhook on a repository';
+export const OTHER_REPOSITORY_WORDS = 'This address is connected to another repository';
+export const deliveryFieldWords = (field: string): string => `The delivery's ${field} is not what GitHub sends`;
+export const deliveryFieldBlankWords = (field: string): string => `The delivery's ${field} is blank`;
+export const deliveryFieldTooLongWords = (field: string, most: number): string => `The delivery's ${field} is over ${most.toLocaleString('en-US')} characters`;
+/** The account's secret routes, with no hookup made yet. */
+export const NO_HOOKUP_WORDS = 'No GitHub hookup yet — press connect GitHub';
+
+/** The audit rows — the hookup's own, never its secret or its cipher. */
+export const HOOKUP_MADE_WORDS = 'Made a GitHub hookup: its address and its secret';
+export const SECRET_SHOWN_WORDS = "Showed the GitHub hookup's secret";
+export const SECRET_RENEWED_WORDS = "Made a new secret for the GitHub hookup";
+export const repositoryBoundWords = (repo: string): string => `GitHub bound the hookup's address to ${repo}`;
