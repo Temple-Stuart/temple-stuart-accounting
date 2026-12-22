@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { deriveAccountString } from '@/lib/accountString';
 import { FUNCTIONAL_CURRENCY, bankMoneyWords, centsOfTypedDollars, decimalStringOfCents, functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import { FAMILIES, FAMILY_RULES } from '@/lib/coa/scheme';
@@ -11,6 +11,8 @@ import { WHATSAPP_BOX_WORDS } from '@/lib/coa/whatsappLink';
 import { readChartCode, toReportEntity } from '@/lib/budget/reportInputs';
 import { BLANK } from '@/lib/table/words';
 import { seedSetsFor, type SeedPlanRow } from '@/lib/coa/seedSets';
+import type { CleanPlanRow } from '@/lib/coa/cleanList';
+import { CLEAN_LIST_HEADS, CLEAN_LIST_PANEL_WORDS, FATE_CLASS, afterPreview, goEnabled, previewCleanList, runCleanListGo, type CleanListShown, type GoSend } from '@/lib/coa/cleanListGo';
 
 /**
  * COA-01 — the chart of accounts is extendable in the product. One table per
@@ -956,6 +958,9 @@ export default function COAManagementTable({ entityId, entityName, entityType }:
           )}
         </div>
       )}
+
+      {/* ONELIST-02 (Alex, 2026-12-22): the clean list — after the sets' panel and outside its condition. Made, the chart is read again. */}
+      <CleanListPanel onMade={async () => { await fetchAccounts(); await fetchAllCoa(); await fetchTypes(); await fetchItems(); }} />
     </div>
   );
 }
@@ -1622,4 +1627,161 @@ export function TypeWhatsAppCell({ type, box }: { type: COAType; box: TypeLinkBo
       {done !== null && <span className="ml-2 text-[11px] text-emerald-700" data-type-whatsapp-done>{done}</span>}
     </span>
   );
+}
+
+// ── ONELIST-02 (Alex, 2026-12-22): YOUR CLEAN LIST ────────────────────────────
+// The pasted list, PREVIEWED (one read-only route answers every row's fate and the calls it would take — src/lib/coa/cleanList.ts) and
+// then MADE by Go, through the routes this page and Books already call (src/lib/coa/cleanListGo.ts). Every word and every color comes
+// from those two files; this is their look — the sets' panel's own.
+
+/** How a Go ended, as the panel says it: its end line, and every row not done, named. */
+export interface CleanListEnd {
+  readonly line: string;
+  readonly notDone: readonly string[];
+}
+
+function CleanListRow({ row }: { row: CleanPlanRow }) {
+  return (
+    <tr className="border-t border-gray-200/50" data-clean-list-row={row.kind}>
+      <td className="py-1 pr-2 font-mono whitespace-nowrap">{row.code}</td>
+      <td className="py-1 pr-2">{row.path}</td>
+      <td className="py-1 pr-2 whitespace-nowrap">{row.decision}</td>
+      <td className="py-1 pr-2">
+        {row.fate.map((part, i) => (
+          <Fragment key={i}>
+            {i > 0 && ' · '}
+            <span className={FATE_CLASS[part.tone]} data-clean-list-fate={part.tone}>{part.words}</span>
+          </Fragment>
+        ))}
+      </td>
+      <td className="py-1 whitespace-nowrap">{row.lines}</td>
+    </tr>
+  );
+}
+
+/** The panel as it stands — every state handed in, so it renders the same wherever it is drawn. */
+export function CleanListView({ text, shown, busy, error, progress, end, onText, onPreview, onGo }: {
+  text: string;
+  shown: CleanListShown | null;
+  busy: boolean;
+  error: string | null;
+  progress: string | null;
+  end: CleanListEnd | null;
+  onText: (text: string) => void;
+  onPreview: () => void;
+  onGo: () => void;
+}) {
+  const W = CLEAN_LIST_PANEL_WORDS;
+  const stale = shown !== null && shown.text !== text;
+  return (
+    <div className="border border-gray-200/50 rounded-lg p-3 bg-white space-y-2" data-clean-list-panel>
+      <div className="text-xs font-semibold text-text-primary">{W.title}</div>
+      <textarea
+        value={text}
+        onChange={e => onText(e.target.value)}
+        disabled={busy}
+        rows={5}
+        placeholder={W.box}
+        aria-label={W.title}
+        className="w-full px-2 py-1.5 text-xs font-mono border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-brand-purple-deep disabled:opacity-50"
+        data-clean-list-box
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={busy || text.trim() === ''} onClick={onPreview} className="px-3 py-1.5 text-xs font-medium border border-gray-200 text-text-secondary rounded hover:bg-bg-row disabled:opacity-50" data-clean-list-preview>
+          {busy ? '…' : W.preview}
+        </button>
+        <button
+          type="button"
+          disabled={!goEnabled(shown, text, busy)}
+          onClick={onGo}
+          className="px-3 py-1.5 text-xs font-semibold bg-brand-gold text-white rounded hover:bg-brand-gold/90 disabled:opacity-50"
+          title={shown === null || stale ? W.previewFirst : shown.plan.calls === 0 ? W.nothingToDo : W.goTitle}
+          data-clean-list-go
+        >
+          {W.go}
+        </button>
+        {progress !== null && <span className="text-[11px] text-text-secondary" data-clean-list-progress>{progress}</span>}
+      </div>
+      {error !== null && <div className="text-xs text-red-500" role="alert" data-clean-list-error>{error}</div>}
+      {end !== null && (
+        <div className="space-y-0.5" data-clean-list-end>
+          <p className="text-[11px] text-text-secondary">{end.line}</p>
+          {end.notDone.map((words, i) => <p key={i} className="text-[11px] text-red-600" data-clean-list-not-done>{words}</p>)}
+        </div>
+      )}
+      {stale && <p className="text-[11px] text-amber-700" data-clean-list-stale>{W.stale}</p>}
+      {shown !== null && (
+        <div className="space-y-1" data-clean-list-plan>
+          <p className="text-[11px] text-text-secondary" data-clean-list-read>{shown.plan.read}</p>
+          <p className="text-[11px] text-text-secondary" data-clean-list-counts>
+            {W.nothingWritten}{' '}
+            {shown.plan.counts.join(' · ')}
+          </p>
+          <table className="w-full text-[11px]">
+            <thead>
+              <tr className="text-left text-text-muted">
+                {CLEAN_LIST_HEADS.map(head => <th key={head} className="py-1 pr-2 font-medium">{head}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.plan.rows.map((row, i) => <CleanListRow key={`row-${i}`} row={row} />)}
+              {shown.plan.others.length > 0 && (
+                <tr className="border-t border-gray-200/50" data-clean-list-others>
+                  <td colSpan={CLEAN_LIST_HEADS.length} className="pt-2 pb-1 font-semibold text-text-primary">{W.notInList}</td>
+                </tr>
+              )}
+              {shown.plan.others.map((row, i) => <CleanListRow key={`other-${i}`} row={row} />)}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One request, as the browser sends it. */
+const browserSend: GoSend = (method, route, body) => fetch(route, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/** The panel with its state: the box, Preview, Go. `onMade` runs after a Go — the page reads its chart again. */
+export function CleanListPanel({ onMade }: { onMade: () => Promise<void> }) {
+  const [text, setText] = useState('');
+  const [shown, setShown] = useState<CleanListShown | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [end, setEnd] = useState<CleanListEnd | null>(null);
+  // A run asks before each request whether the panel is still there; it is not after it leaves the page.
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+
+  const preview = async () => {
+    const pasted = text;
+    setBusy(true);
+    setError(null);
+    setEnd(null);
+    // A failed call is said — the preview that stood is taken down, never left as if it were this text's (afterPreview).
+    const next = afterPreview(await previewCleanList(browserSend, pasted), pasted);
+    if (!here.current) return;
+    setShown(next.shown);
+    setError(next.error);
+    setBusy(false);
+  };
+  const go = async () => {
+    const pasted = text;
+    setBusy(true);
+    setError(null);
+    setEnd(null);
+    try {
+      const made = await runCleanListGo({ text: pasted, send: browserSend, keepGoing: () => here.current, onProgress: setProgress });
+      if (!here.current) return;
+      setEnd({ line: made.line, notDone: made.notDone });
+      setShown(made.plan === null ? null : { text: pasted, plan: made.plan });
+      await onMade();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      if (here.current) { setProgress(null); setBusy(false); }
+    }
+  };
+  return <CleanListView text={text} shown={shown} busy={busy} error={error} progress={progress} end={end} onText={setText} onPreview={preview} onGo={go} />;
 }

@@ -301,7 +301,8 @@ type Answer = { status: number; body: Row; thrown?: unknown };
 interface Account { id: string; userId: string; code: string; name: string; is_archived: boolean; entity_id: string; entity: { userId: string; entity_type: string } }
 interface Sub { id: string; userId: string; account_id: string; code: string; name: string; is_archived: boolean; whatsapp_group_link: string | null }
 interface Item { id: string; userId: string; sub_account_id: string; code: string; name: string; is_archived: boolean; created_by?: string | null }
-interface Routine { id: string; user_id: string; entity_id: string; name: string; coa_code: string | null }
+// ONELIST-02 (2026-12-22): readBookPlans selects a plan's two dates now (prismaChartItemDb.ts :37), so the stand-in's plans hold them — none here has a date.
+interface Routine { id: string; user_id: string; entity_id: string; name: string; coa_code: string | null; start_date: Date | null; end_date: Date | null }
 interface Step { id: string; user_id: string; routine_id: string; activity: string; items: string | null; coa_code: string | null; is_active: boolean }
 interface VendorRow { user_id: string; routine_id: string | null; step_id: string | null; items: string | null }
 interface World {
@@ -336,7 +337,7 @@ const worldOf = (): World => ({
     { id: uuid(105), userId: OTHER.id, sub_account_id: SUB_10, code: '30', name: 'Planted Row', is_archived: false },
   ],
   // The OTHER user's plans name the same code and the same words in their own book: never read, never counted.
-  routines: [{ id: 'routine-made-up-o1', user_id: OTHER.id, entity_id: OTHER_BOOK, name: 'Tide Suppers', coa_code: '7350' }],
+  routines: [{ id: 'routine-made-up-o1', user_id: OTHER.id, entity_id: OTHER_BOOK, name: 'Tide Suppers', coa_code: '7350', start_date: null, end_date: null }],
   steps: [{ id: 'step-made-up-o1', user_id: OTHER.id, routine_id: 'routine-made-up-o1', activity: 'Tide Suppers', items: 'Kelp Broth', coa_code: '7350', is_active: true }],
   vendors: [],
   calls: [], asked: [], written: [], audits: [],
@@ -444,7 +445,7 @@ const typeAnswer = (world: World, id: string) => {
 };
 const itemAnswer = (i: Item) => ({ id: i.id, subAccountId: i.sub_account_id, code: i.code, name: i.name, is_archived: i.is_archived });
 const usesTideSuppers = (world: World) => {
-  world.routines.push({ id: 'routine-made-up-1', user_id: CALLER.id, entity_id: BOOK, name: 'Week Meals', coa_code: null }, { id: 'routine-made-up-2', user_id: CALLER.id, entity_id: BOOK, name: 'Tide Suppers', coa_code: 'P-7350' });
+  world.routines.push({ id: 'routine-made-up-1', user_id: CALLER.id, entity_id: BOOK, name: 'Week Meals', coa_code: null, start_date: null, end_date: null }, { id: 'routine-made-up-2', user_id: CALLER.id, entity_id: BOOK, name: 'Tide Suppers', coa_code: 'P-7350', start_date: null, end_date: null });
   world.steps.push({ id: 'step-made-up-1', user_id: CALLER.id, routine_id: 'routine-made-up-1', activity: 'tide suppers', items: 'Kelp Broth', coa_code: '7350', is_active: true });
 };
 
