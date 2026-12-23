@@ -67,7 +67,7 @@
  * onPickDay); and CAL-EDIT (2026-12-07): a count, `reads`, bumped whenever a
  * Time row was written from its calendar panel (HubCalendar's onTimeSaved),
  * sent the day card to read its day again. HubCalendar keeps both props,
- * passed by no page now; CalendarDayStory is unmounted and unchanged.
+ * passed by no page now; CalendarDayStory is unmounted and unchanged. ADDEVENT-01 (Alex, 2026-12-23) — THE CALENDAR ADDS A ROW OF THE TIME SHEET: "+ Add event" stands on the grid's toolbar (the grid's own button and form — the page mounts the grid alone, as before); what it adds is a row of the time sheet, written through the sheet's own leaf, never a calendar row; POST is still gone from the events route, and the one-off law holds the door to that.
  */
 import AppLayout from '@/components/ui/AppLayout';
 import HubCalendar from '@/components/hub/HubCalendar';

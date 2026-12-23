@@ -43,7 +43,7 @@ import DayView from '@/components/hub/DayView';
 // ONEOFF-01: the calendar AUTHORS nothing. EVENT-01's add-event form is gone
 // from here; what stays is the correction of an event entered by hand before
 // the ruling — the calendar's own row — opened from the day or the chain panel.
-import CorrectEventForm, { type EditableEvent } from '@/components/hub/CorrectEventForm';
+import CorrectEventForm, { type EditableEvent } from '@/components/hub/CorrectEventForm'; import TimeRowForm from '@/components/hub/TimeRowForm'; import { ADD_EVENT_OPEN_WORDS } from '@/lib/hub/addEvent'; // ADDEVENT-01 (2026-12-23): the calendar adds a row of the time sheet — "+ Add event" opens the form of a new Time row, which writes the sheet's row through the sheet's own leaf (ledger/rowAdd.ts addRow); no calendar row is added, and ONEOFF-01's ruling on the events route stands. On this line, so no cited line moves.
 
 // The /api/calendar event shape (same as hub/page.tsx:25-35).
 interface CalendarEvent {
@@ -178,7 +178,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
 
   // EVENT-01 → ONEOFF-01: the hand-entered event being corrected. Null = no
   // correction open. Nothing is ever ADDED from here.
-  const [editEvent, setEditEvent] = useState<EditableEvent | null>(null);
+  const [editEvent, setEditEvent] = useState<EditableEvent | null>(null); const [adding, setAdding] = useState(false); // ADDEVENT-01 (2026-12-23): the form of a new Time row, open or not — what it adds is a row of the time sheet, never a calendar row
 
   /** One merged-grid row → what the correction form needs. Pure; it reads no route. */
   const editableOf = (e: GridEvent): EditableEvent => ({
@@ -324,7 +324,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
         sourceConfig={HUB_GRID_CONFIG}
         defaultView="day"
         enableDayView={true}
-        enableHubChrome={true}
+        enableHubChrome={true} toolbarAction={isDemo ? undefined : <button type="button" onClick={() => setAdding(true)} className="px-3 py-1.5 text-sm font-medium rounded-md transition-colors bg-brand-purple-hover text-white shadow-sm" data-time-form-open>{ADD_EVENT_OPEN_WORDS}</button>}
         showBudgetTotals={true}
         showCategoryLegend={true}
         onEventClick={handleEventClick}
@@ -373,7 +373,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
             if (dateKey) setRange((r) => (dateKey >= r.from && dateKey <= r.to ? r : { from: dateKey, to: dateKey }));
           }}
         />
-      )}
+      )}{!isDemo && adding && <TimeRowForm onCancel={() => setAdding(false)} onAdded={() => { setAdding(false); timeSaved(); }} onPartAdded={timeSaved} />}
 
       {/* DAY-01: THE DAY, WHOLE. Every event on that date — whatever wrote it —
           in time order, with its cost, its place and the day's plan beneath it.

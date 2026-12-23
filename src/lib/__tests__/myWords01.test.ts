@@ -370,11 +370,11 @@ const DORMANT: Readonly<Record<string, readonly [number, string]>> = {
   'src/lib/stopDaysRead.ts': [2727, 'ba02a88407a2a0650f132782869f350d2833a04b1b255981973aeeea5176eb3c'],
   // BLOG-01 (2026-12-20): 'src/lib/liveStopsLoad.ts' — the loader, a file MYWORDS-01 never changed, its key and notes undone to main's — stood here: removed (PINS-01)
   'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'],
-  'src/components/hub/HubCalendar.tsx': [24977, '588d9ad38b87109c38a9b36e955ba2640a71d1269adf91222f60456cb82470c4'],
+  // ADDEVENT-01 (2026-12-23): 'src/components/hub/HubCalendar.tsx' — the grid, a file MYWORDS-01 never changed — stood here: removed (PINS-01)
   'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],
 };
 
-test('D1 dormant, byte for byte as main (9c7a07fe) holds them: the stop-days route, stopDays.ts, stopDaysRead.ts, the loader until BLOG-01 (2026-12-20) — no file of this step’s, its pin removed (PINS-01) — (ACCTYPE-01, 2026-12-08: but for its key and its note; MYTIME-01 (2026-12-08): and its second note; PASTLIVE-01 (2026-12-08): and its third; HOST-04 (2026-12-18): and its fourth; HOST-05a (2026-12-19): and its fifth), the day card, the grid and the typed days', () => {
+test('D1 dormant, byte for byte as main (9c7a07fe) holds them: the stop-days route, stopDays.ts, stopDaysRead.ts, the loader until BLOG-01 (2026-12-20) — no file of this step’s, its pin removed (PINS-01) — (ACCTYPE-01, 2026-12-08: but for its key and its note; MYTIME-01 (2026-12-08): and its second note; PASTLIVE-01 (2026-12-08): and its third; HOST-04 (2026-12-18): and its fourth; HOST-05a (2026-12-19): and its fifth), the day card, the grid until ADDEVENT-01 (2026-12-23) — no file of this step’s, its pin removed (PINS-01) — and the typed days', () => {
   // BLOG-01 (2026-12-20): KEY_NOW, NOTE_NOW and undone — the loader's key and notes, undone to main's before its pin was held — stood here; the loader's pin went (PINS-01)
   for (const [file, pin] of Object.entries(DORMANT)) assert.deepEqual([whole(file).length, sha256(whole(file))], [...pin], file);
 });
