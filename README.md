@@ -2,7 +2,7 @@
 
 Twenty-five business tools on one data pipe that ends in one Ledger and one Calendar.
 
-Source-available (BSL 1.1) · built and operated in production by its founder as User #1 · as of 2026-09-02: 116 Prisma models, 287 API route files, 121 feeds from 20 providers (counted August 24, 2026)
+Source-available (PolyForm Noncommercial 1.0.0) · built and operated in production by its founder as User #1 · as of 2026-09-02: 116 Prisma models, 287 API route files, 121 feeds from 20 providers (counted August 24, 2026)
 
 ## The system
 
@@ -471,7 +471,7 @@ Send a proposal: [templestuart.com/work-with-me](https://templestuart.com/work-w
 
 ## License
 
-Source-available under the Business Source License 1.1 — see [LICENSE](LICENSE). Free to self-host for personal use; commercial use or a done-for-you setup: astuart@templestuart.com
+Source-available under the PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE). Free to self-host for personal use; commercial use or a done-for-you setup: astuart@templestuart.com
 
 ---
 

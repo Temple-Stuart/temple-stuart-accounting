@@ -30,7 +30,7 @@
  *   · SOCIALS    — the five accounts: name and href. They were typed in the footer's bar, icon-only, until now; the
  *                  hrefs are unchanged. The component draws each icon beside its name.
  *   · THE RECORD — the 14 steps, the code, the licence — as Alex typed the labels, no arrows. The licence is the
- *                  Business Source License 1.1: it is never called open source.
+ *                  PolyForm Noncommercial License 1.0.0 (LICENCE-01, 2026-12-23): it is never called open source.
  * LEFT WITH THEIR LAST READER: FOOTER_BLOG_LABEL ('THE BLOG') and footerBlogLinks — Book travel (/#demo), Events
  * (/#events), Stop 0 and My trip (/#my-trip), then every written post's title. The home page's own handling of a link
  * to /#events (LandingBookingSection.tsx) stands untouched. PIPELINE_DOOR ("How it all connects: the 14 steps →",
@@ -150,7 +150,7 @@ export const FOOTER_SOCIALS: ReadonlyArray<{ readonly name: SocialName; readonly
 /** The code, built in public — the same URL the hero's "Clone it on GitHub" opens (Landing.tsx; src/lib/__tests__/footer01.test.ts holds them equal). HERO-CREST-01 (2026-11-11): LandingHeader.tsx's GitHub ↗ until then — it left the top bar. HOME-MENU-01 (2026-11-16): the bar's menu opens it again, in a new tab — its About Us column's Built in Public: The Code, from the bar's own copy of this URL, which src/lib/__tests__/homeMenu01.test.ts holds equal to it. */
 export const CODE_URL = 'https://github.com/Temple-Stuart/temple-stuart-accounting';
 
-/** The licence file on the default branch — the Business Source License 1.1. Never called open source. */
+/** The licence file on the default branch — the PolyForm Noncommercial License 1.0.0 (LICENCE-01, 2026-12-23). Never called open source. */
 export const LICENSE_URL = `${CODE_URL}/blob/main/LICENSE`;
 
 /** THE RECORD: the 14 steps, the code, the licence — the last two leave the site. */

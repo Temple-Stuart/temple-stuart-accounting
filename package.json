@@ -72,5 +72,6 @@
     "tsx": "^4.20.6",
     "typescript": "^5",
     "vercel": "^48.1.4"
-  }
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
 }
