@@ -37,6 +37,8 @@ interface COAManagementTableProps {
   entityName: string;
   /** entities.entity_type — personal | sole_prop | trading; drives the code letter and the book's sections (ADD-01: sections.ts sectionsFor). */
   entityType: string;
+  /** CHARTSHOW-01 (Alex, 2026-12-23): handed, every active account is drawn from the start, whatever its balance — a chart is built under accounts no money has reached yet; the Chart of accounts page hands it; not handed, the $0 ones stay hidden until their toggle is pressed, as before. */
+  zeroShownAtStart?: boolean;
 }
 
 interface COAAccount {
@@ -154,12 +156,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-export default function COAManagementTable({ entityId, entityName, entityType }: COAManagementTableProps) {
+export default function COAManagementTable({ entityId, entityName, entityType, zeroShownAtStart = false }: COAManagementTableProps) {
   const [accounts, setAccounts] = useState<COAAccount[]>([]);
   const [allCoaOptions, setAllCoaOptions] = useState<COAAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showZeroBalances, setShowZeroBalances] = useState(false);
+  const [showZeroBalances, setShowZeroBalances] = useState(zeroShownAtStart);
   const [showRetired, setShowRetired] = useState(false);
 
   // Inline edit state
