@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import ResponsiveViewController from './ResponsiveViewController';
 import { formatMoney, moneyColorClass, kindForSource } from '@/lib/money';
@@ -134,7 +134,7 @@ export interface CalendarGridProps {
    * buttons. Default false — when off the toolbar markup is byte-identical to
    * before, so Trading and both Trips are unaffected.
    */
-  enableHubChrome?: boolean;
+  enableHubChrome?: boolean; /** ADDEVENT-01 (2026-12-23): one more control at the head of the toolbar's right side, before Today — the caller's own node, drawn as handed; without it the toolbar is the one it was. On this line, so no line below it moves. */ toolbarAction?: ReactNode;
   /**
    * Opt-in (PR-Calendar-Native): on phone (<768px, via the enableDayView/enableHubChrome
    * mobile signal) show ONLY the Day view — hide the Week/Month buttons — and surface a
@@ -562,7 +562,7 @@ export default function CalendarGrid({
   compact = false,
   enableDayView = false,
   onDayClick,
-  enableHubChrome = false,
+  enableHubChrome = false, toolbarAction,
   phoneDayOnly = false,
   onMonthChange,
   onRangeChange,
@@ -854,7 +854,7 @@ export default function CalendarGrid({
           )}
         </div>
         <h2 className={toolbarTitleClass}>{headerTitle}</h2>
-        <div className={toolbarRightClass}>
+        <div className={toolbarRightClass}>{toolbarAction}
           <button onClick={goToToday} className="px-3 py-1.5 text-sm font-medium text-text-secondary hover:bg-bg-row rounded border border-border transition-colors">
             {anchorDate ? 'Start' : 'Today'}
           </button>

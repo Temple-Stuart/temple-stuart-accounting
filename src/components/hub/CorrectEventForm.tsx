@@ -34,8 +34,8 @@ import { EVENT_CATEGORIES } from '@/lib/calendar/manualEvent';
 import { MANUAL_EVENT_BADGE } from '@/lib/calendar/sources';
 import { MONEY_ACTION, SECTION_HEADER, STATE } from '@/lib/ds';
 
-const INPUT = 'w-full bg-white border border-border rounded px-1.5 py-1 text-[11px] font-mono text-text-primary outline-none focus:border-brand-purple';
-const LABEL = 'block text-[9px] uppercase tracking-wider text-text-muted mb-0.5';
+export const INPUT = 'w-full bg-white border border-border rounded px-1.5 py-1 text-[11px] font-mono text-text-primary outline-none focus:border-brand-purple';
+export const LABEL = 'block text-[9px] uppercase tracking-wider text-text-muted mb-0.5';
 
 /**
  * A hand-entered event the day view or the chain panel already holds, handed in

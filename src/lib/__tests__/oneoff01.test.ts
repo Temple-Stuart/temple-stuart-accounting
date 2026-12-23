@@ -378,7 +378,7 @@ test('an existing hand-entered row is kept — excluded from the calendar by CAL
   assert.match(panel, /\/api\/calendar\/events\?id=\$\{encodeURIComponent\(row\.id\)\}`, \{ method: 'DELETE' \}/);
   assert.doesNotMatch(panel, /method:\s*'PATCH'/);
   assert.match(panel, /data-drill-remove-refusal/);
-  // The grid mounts the correction only while one is open, and nothing that adds.
+  // The grid mounts the correction only while one is open, and nothing of EVENT-01's that adds — ADDEVENT-01 (2026-12-23): the form of a new Time row is mounted since, and it adds a row of the time sheet, never a calendar row ("and nothing that adds" until then).
   const hub = code(HUB);
   assert.match(hub, /\{!isDemo && editEvent && \(\s*<CorrectEventForm/);
   assert.match(hub, /onCorrect=\{\(id\) => \{/);
@@ -446,7 +446,7 @@ test('the Calendar row lost commit and kept record; Tasks\' row gained nothing',
   assert.deepEqual(cal.beats, { discover: true, decide: false, commit: false, record: true });
   assert.equal(cal.status, 'PARTIAL');
   assert.equal(claimLine(cal), 'partial — discover · record');
-  assert.match(cal.why ?? '', /new rows are still entered on the time sheet/); // CAL-EDIT (2026-12-07): the why re-stated — a Time row's record and WHY are written from its panel, and no row is added here: /nothing is entered here yet/ until then // CAL-TWO (2026-12-03): the why re-stated — "nothing is authored here — a one-off is a routine planned in Tasks" until then
+  assert.match(cal.why ?? '', /Add event adds a new row to the time sheet from the grid/); // ADDEVENT-01 (2026-12-23): the why re-stated by ruling — Add event adds a new row to the time sheet from the grid: /new rows are still entered on the time sheet/ until then // CAL-EDIT (2026-12-07): the why re-stated — a Time row's record and WHY are written from its panel, and no row is added here: /nothing is entered here yet/ until then // CAL-TWO (2026-12-03): the why re-stated — "nothing is authored here — a one-off is a routine planned in Tasks" until then
   assert.match(cal.citation, /no commit: no POST since ONEOFF-01/);
   assert.doesNotMatch(cal.citation, /AddEventForm|POST, INSERT/);
   const tasks = TOOL_REGISTRY.find((t) => t.name === 'Tasks')!;
