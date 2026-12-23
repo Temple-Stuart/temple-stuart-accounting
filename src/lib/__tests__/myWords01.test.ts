@@ -29,7 +29,7 @@ import { closureOf } from './importReader';
 import { liveDayItemsOf, liveJournalOpenDay, liveOpenDay, livePartOf, liveRowFilled, type LiveStop, type LiveStopCost, type LiveStopsAnswer } from '../liveStops';
 import * as LiveWords from '../liveStopWords';
 import { LIVE_WHY_LABEL, liveStopsAround, liveWordItemOf, liveWordLines } from '../liveStopWords'; // ITIN-01 (2026-12-20): LIVE_NOTES_LABEL and LIVE_WHAT_LABEL went — a day's item carries its WHY alone
-import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from '../hub/timeBox';
+const TIME_NOTES_LABEL = 'How it went'; const TIME_WHAT_LABEL = 'What I got done'; // EVENTBOX-01 (2026-12-23): the box's two old words typed here — imported from '../hub/timeBox' until then, which types them no more
 import { NOT_RECORDED_WORDS, SKIPPED_WORD } from '../operations/stopRecord';
 import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import LiveStopView from '@/components/trip/LiveStopView';
@@ -132,13 +132,13 @@ test('W1 liveWordLines: the WHY alone, under its label (ITIN-01, 2026-12-20: the
   assert.deepEqual(liveWordLines({ why: long }).map((line) => [line.key, line.text.length]), [['why', long.length]], 'nothing cut'); // ITIN-01 (2026-12-20): the what's — liveWordLines({ why: null, notes: null, what: long }), [['what', long.length]] — until then
 });
 
-test('W2 the labels: Why I picked it typed once under src, in the words; How it went and What I got done typed once each, the calendar box’s (timeBox.ts) — read by the words under the live names until ITIN-01 (2026-12-20), read by them no more; no component types any of the three', () => {
-  assert.deepEqual([LIVE_WHY_LABEL, TIME_NOTES_LABEL, TIME_WHAT_LABEL], ['Why I picked it', 'How it went', 'What I got done']); // ITIN-01 (2026-12-20): the box's two by their own names — LIVE_NOTES_LABEL and LIVE_WHAT_LABEL, which read them, until then
+test('W2 the labels: Why I picked it typed once under src, in the words; How it went and What I got done typed nowhere under src, and the calendar box’s rules (timeBox.ts) hold no label — read by the words under the live names until ITIN-01 (2026-12-20), read by them no more; no component types any of the three', () => { // EVENTBOX-01 (2026-12-23): '… How it went and What I got done typed once each, the calendar box’s (timeBox.ts) — …' until then
+  assert.deepEqual([LIVE_WHY_LABEL, /_LABEL\b|_HINT\b/.test(code(TIME_BOX))], ['Why I picked it', false], 'the words’ one label; the box’s rules hold no label and no hint'); // EVENTBOX-01 (2026-12-23): [LIVE_WHY_LABEL, TIME_NOTES_LABEL, TIME_WHAT_LABEL] equal to the three words, the box’s two read from its rules, until then // ITIN-01 (2026-12-20): the box's two by their own names — LIVE_NOTES_LABEL and LIVE_WHAT_LABEL, which read them, until then
   assert.deepEqual(['LIVE_NOTES_LABEL', 'LIVE_WHAT_LABEL'].map((name) => Object.keys(LiveWords).includes(name)), [false, false], 'the words export neither'); // ITIN-01 (2026-12-20): [LIVE_NOTES_LABEL === TIME_NOTES_LABEL, LIVE_WHAT_LABEL === TIME_WHAT_LABEL], [true, true], 'the box’s own two', until then
   const files = srcFiles();
   assert.ok(files.length > 1000, `the walk found the source (${files.length} files)`);
   const typedIn = (said: string): string[][] => files.flatMap((file) => { const n = count(code(file), said); return n === 0 ? [] : [[file, String(n)]]; });
-  assert.deepEqual([typedIn('Why I picked it'), typedIn('How it went'), typedIn('What I got done')], [[[WORDS, '1']], [[TIME_BOX, '1']], [[TIME_BOX, '1']]], 'each typed once under src');
+  assert.deepEqual([typedIn('Why I picked it'), typedIn('How it went'), typedIn('What I got done')], [[[WORDS, '1']], [], []], 'the one typed once under src, the box’s two nowhere'); // EVENTBOX-01 (2026-12-23): [[[WORDS, '1']], [[TIME_BOX, '1']], [[TIME_BOX, '1']]], 'each typed once under src' — the box’s two once each in its rules — until then
   const words = code(WORDS);
   assert.ok(words.includes("export const LIVE_WHY_LABEL = 'Why I picked it';\n") && !/\bLIVE_NOTES_LABEL\b|\bLIVE_WHAT_LABEL\b|\bTIME_NOTES_LABEL\b|\bTIME_WHAT_LABEL\b/.test(words), 'the one, typed; the box’s two read nowhere in the words'); // ITIN-01 (2026-12-20): words.includes("export const LIVE_WHY_LABEL = 'Why I picked it';\nexport const LIVE_NOTES_LABEL = TIME_NOTES_LABEL;\nexport const LIVE_WHAT_LABEL = TIME_WHAT_LABEL;"), 'the three, the last two read', until then
   assert.equal(count(words, "import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from './hub/timeBox';"), 0, 'the box’s own leaf imported no more'); // ITIN-01 (2026-12-20): 1, 'from the box’s own leaf', until then
