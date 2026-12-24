@@ -1,29 +1,26 @@
 /**
  * ONELIST-02 (Alex, 2026-12-22) — THE GO: what a Preview of the clean list shows is MADE, in the browser, after the press, through
  * the routes the app already has — each behind its own gate, with its own checks and its own audit. Nothing here writes; the request
- * is handed in (send), as sendRowsInSlices takes its post (src/lib/books/rowsInSlices.ts).
+ * is handed in (send).
  *
- * THE PHASES, in this order — each starts from a FRESH Preview of the same text and does only what that preview still lists:
+ * THE TWO PHASES, in this order — each starts from a FRESH Preview of the same text and does only what that preview still lists:
  *   ADD     each subcategory, then each item, the plan adds, in the order the plan took their codes in — the order of their codes
  *           while a level's tens last — so the one code rule answers each the code the preview showed: POST { accountId, name },
  *           POST { subAccountId, name }. No code is sent. An answered code that is not the plan's stops the Go, said.
- *   COMMIT  the waiting charges, grouped by book, account and Sub-account: sendRowsInSlices to COMMIT_ROUTE.
- *   MOVE    the lines that move: sendRowsInSlices to UNCOMMIT_ROUTE, then the rows it uncommitted are committed as above.
- *   PLANS   each account whose plans all go to one account: PATCH { movePlansTo }.
  *   RETIRE  each account, subcategory and item the fresh preview shows retiring and holding nothing: PATCH { archived: true }.
  * Then one more Preview — what is left is what did not go, each with its reason. Pressing Go again does only what is left.
  *
- * A ROW A ROUTE ANSWERS AS NOT DONE is named with the route's words and the run goes on. An answer that is not a row answer, a 401,
- * a 5xx, or a request that throws ENDS THE RUN THERE, said. Nothing is retried. A row the preview shows refused or waiting, and a
- * line or a charge in a closed month, carries no call — so it is never sent.
+ * ONELIST-02c (Alex, 2026-12-24): it never commits, uncommits or moves a charge and never moves a plan. Three phases stood between the
+ * two until then: COMMIT, MOVE and PLANS.
+ *
+ * A ROW A ROUTE ANSWERS AS NOT DONE is named with the route's words and the run goes on. An answer that is not JSON or gives no
+ * reason, a 401, a 5xx, or a request that throws ENDS THE RUN THERE, said. Nothing is retried. A row the preview shows refused or
+ * waiting carries no call — so it is never sent.
  *
  * THIS FILE IS PURE: no Prisma, no fetch, no React, no clock.
  */
-import {
-  COMMIT_ROUTE, COMMIT_WORDS, UNCOMMIT_ROUTE, UNCOMMIT_WORDS, noReasonWords, notJsonWords, runningWords, sendRowsInSlices,
-  type RowNotDone, type RunWords,
-} from '@/lib/books/rowsInSlices';
-import type { AddCall, ChargeCall, CleanListPlan, CleanPlanRow, FateTone } from '@/lib/coa/cleanList';
+import { noReasonWords, notJsonWords, runningWords, type RunWords } from '@/lib/books/rowsInSlices';
+import type { AddCall, CleanListPlan, CleanPlanRow, FateTone } from '@/lib/coa/cleanList';
 
 // ── THE ROUTES ───────────────────────────────────────────────────────────────
 
@@ -33,7 +30,7 @@ export const PREVIEW_ROUTE = '/api/chart-of-accounts/clean-list/preview';
 export const SUBCATEGORIES_ROUTE = '/api/chart-of-accounts/sub-accounts';
 /** Where an item is added (POST) and retired (PATCH). */
 export const ITEMS_ROUTE = '/api/chart-of-accounts/items';
-/** Where an account's plans move and an account retires (PATCH). */
+/** Where an account retires (PATCH). */
 export const accountRouteOf = (id: string): string => `/api/chart-of-accounts/${encodeURIComponent(id)}`;
 
 export type GoMethod = 'POST' | 'PATCH';
@@ -48,15 +45,15 @@ export const CLEAN_LIST_PANEL_WORDS = {
   preview: 'Preview',
   go: 'Go',
   nothingWritten: 'Preview — nothing written.',
-  goTitle: 'Make every move this preview shows in green',
-  nothingToDo: 'Nothing to make — no row of this preview adds, commits, moves or retires anything',
+  goTitle: 'Make every add and retire this preview shows in green',
+  nothingToDo: 'Nothing to make — no row of this preview adds or retires anything',
   previewFirst: 'Preview this text first',
   notInList: 'Not in your list',
   stale: 'The text changed — press Preview again.',
 } as const;
 /** The preview's columns, in order. */
 export const CLEAN_LIST_HEADS = ['Code', 'Category › Subcategory › Item', 'Decision', 'What the move does', 'Books lines'] as const;
-/** A fate's color, as the sets' panel colors a row's: adds or moves emerald, stays muted, waits amber, refused red. */
+/** A fate's color, as the sets' panel colors a row's: adds or retires emerald, stays muted, waits amber, refused red. */
 export const FATE_CLASS: Readonly<Record<FateTone, string>> = {
   go: 'text-emerald-700',
   stay: 'text-text-muted',
@@ -65,7 +62,6 @@ export const FATE_CLASS: Readonly<Record<FateTone, string>> = {
 };
 
 export const ADD_WORDS: RunWords = { running: 'Adding', done: 'Added', notDone: 'not added' };
-export const PLANS_WORDS: RunWords = { running: 'Moving plans', done: 'Moved plans', notDone: 'plans not moved' };
 export const RETIRE_WORDS: RunWords = { running: 'Retiring', done: 'Retired', notDone: 'not retired' };
 
 /** A count with thousands separators. */
@@ -73,13 +69,9 @@ const counted = (n: number): string => n.toLocaleString('en-US');
 
 export interface GoTally {
   readonly added: number;
-  readonly committed: number;
-  readonly moved: number;
-  readonly plansMoved: number;
   readonly retired: number;
 }
-const tallyWords = (t: GoTally): string =>
-  `${counted(t.added)} added, ${counted(t.committed)} committed, ${counted(t.moved)} moved, ${counted(t.plansMoved)} ${t.plansMoved === 1 ? 'plan' : 'plans'} moved, ${counted(t.retired)} retired`;
+const tallyWords = (t: GoTally): string => `${counted(t.added)} added, ${counted(t.retired)} retired`;
 /** The end line of a run that reached its end. */
 export const doneWords = (tally: GoTally, notDone: number): string => `Done — ${tallyWords(tally)}; ${counted(notDone)} not done`;
 /** The end line of a run that ended early: why, and what was done before it. */
@@ -91,12 +83,9 @@ export const notDoneWords = (what: string, words: RunWords, said: string): strin
 export const wrongCodeWords = (what: string, planned: string, answered: string): string =>
   `${what} was added with code ${answered} — the preview showed ${planned}; nothing more was sent`;
 export const noCodeWords = (what: string, route: string, status: number): string => `${route} answered ${status} for ${what} without its code`;
-export const noMovedCountWords = (what: string, route: string, status: number): string => `${route} answered ${status} for ${what} without the plans it moved`;
 /** An item whose subcategory the fresh preview does not show on the chart yet. */
 export const NO_SUBCATEGORY_YET_WORDS = 'its subcategory is not on the chart yet';
 export const noPlanWords = (status: number): string => `${PREVIEW_ROUTE} answered ${status} without a plan`;
-/** A row the uncommit did and the commit was never asked for: the run ended between the two. */
-export const LEFT_WAITING_WORDS = 'uncommitted — it waits in Books; Go again commits it';
 
 // ── THE PREVIEW'S ANSWER ─────────────────────────────────────────────────────
 
@@ -186,30 +175,12 @@ class GoEnd extends Error {
 
 const callsOf = <T>(plan: CleanListPlan, pick: (row: CleanPlanRow) => readonly T[]): T[] => plan.rows.flatMap(pick);
 
-/** Rows answered so far, of the rows asked — across the requests of one phase. */
-interface Progress { answered: number; readonly asked: number }
-/** What a send of rows came to: the rows done, the rows answered (done or not), and how the run ended there, if it did. */
-interface Sent { readonly done: ReadonlySet<string>; readonly answered: ReadonlySet<string>; readonly end: GoEnd | null }
-
-/** The charges of one commit request: one book, one account, one Sub-account. */
-interface ChargeGroup { readonly entityId: string; readonly accountCode: string; readonly subAccount: string | null; readonly calls: ChargeCall[] }
-function groupsOf(calls: readonly ChargeCall[]): ChargeGroup[] {
-  const groups = new Map<string, ChargeGroup>();
-  for (const call of calls) {
-    const key = JSON.stringify([call.entityId, call.accountCode, call.subAccount]);
-    const group = groups.get(key);
-    if (group === undefined) groups.set(key, { entityId: call.entityId, accountCode: call.accountCode, subAccount: call.subAccount, calls: [call] });
-    else group.calls.push(call);
-  }
-  return [...groups.values()];
-}
-
 /**
- * THE GO. See the head of this file for the phases. It answers the tally, every row not done by name, why it ended early (or null),
+ * THE GO. See the head of this file for the two phases. It answers the tally, every row not done by name, why it ended early (or null),
  * the end line, and — when it reached its end — the fresh preview.
  */
 export async function runCleanListGo(run: GoRun): Promise<GoOutcome> {
-  const tally = { added: 0, committed: 0, moved: 0, plansMoved: 0, retired: 0 };
+  const tally = { added: 0, retired: 0 };
   const notDone: string[] = [];
 
   const ask = async (method: GoMethod, route: string, body: unknown): Promise<{ readonly status: number; readonly text: string }> => {
@@ -237,48 +208,6 @@ export async function runCleanListGo(run: GoRun): Promise<GoOutcome> {
     if (answer.status === 401 || answer.status >= 500 || !isWords(said)) throw new GoEnd(isWords(said) ? said : noReasonWords(route, answer.status));
     notDone.push(notDoneWords(what, words, said));
     return null;
-  };
-  /**
-   * Rows through sendRowsInSlices: the rows done; the rows answered, done or not (the rows not done are named here); and how the
-   * run ended, when it did — the caller ends the Go with it, after it has named what that leaves.
-   */
-  const rows = async (route: string, calls: readonly ChargeCall[], bodyOf: (slice: readonly string[]) => unknown, words: RunWords, progress: Progress): Promise<Sent> => {
-    const before = progress.answered;
-    const outcome = await sendRowsInSlices({
-      route,
-      ids: calls.map((call) => call.id),
-      bodyOf,
-      post: (to, body) => run.send('POST', to, body),
-      keepGoing: run.keepGoing,
-      onAnswered: (done, refused) => {
-        progress.answered = before + done.length + refused.length;
-        run.onProgress(runningWords(words, progress.answered, progress.asked));
-      },
-    });
-    // Every row not done is one of the rows sent (the sender names only those): each named by its own call's words, in the order sent.
-    const saidOf = new Map(outcome.notDone.map((row: RowNotDone) => [row.id, row.words]));
-    for (const call of calls) {
-      const said = saidOf.get(call.id);
-      if (said !== undefined) notDone.push(notDoneWords(call.words, words, said));
-    }
-    return {
-      done: new Set(outcome.done),
-      answered: new Set([...outcome.done, ...outcome.notDone.map((row) => row.id)]),
-      end: outcome.stopped !== null ? new GoEnd(outcome.stopped) : run.keepGoing() ? null : new GoEnd(null),
-    };
-  };
-  /** The commits of some charges, a group to a request's body — the groups one after another, until one ends the run. */
-  const commit = async (calls: readonly ChargeCall[]): Promise<Sent> => {
-    const progress: Progress = { answered: 0, asked: calls.length };
-    const done = new Set<string>();
-    const answered = new Set<string>();
-    for (const group of groupsOf(calls)) {
-      const sent = await rows(COMMIT_ROUTE, group.calls, (slice) => ({ transactionIds: slice, accountCode: group.accountCode, entityId: group.entityId, subAccount: group.subAccount }), COMMIT_WORDS, progress);
-      sent.done.forEach((id) => done.add(id));
-      sent.answered.forEach((id) => answered.add(id));
-      if (sent.end !== null) return { done, answered, end: sent.end };
-    }
-    return { done, answered, end: null };
   };
   /** The adds of one level, in the order the plan took their codes in. */
   const add = async (calls: readonly AddCall[], route: string, bodyOf: (call: AddCall) => unknown | null, codeOf: (json: unknown) => unknown): Promise<void> => {
@@ -308,38 +237,6 @@ export async function runCleanListGo(run: GoRun): Promise<GoOutcome> {
     now = await fresh();
     await add(callsOf(now, (row) => row.calls.adds).filter((call) => call.level === 'item'), ITEMS_ROUTE,
       (call) => (call.subAccountId === null ? null : { subAccountId: call.subAccountId, name: call.name }), (json) => fieldOf(fieldOf(json, 'item'), 'code'));
-
-    // COMMIT — the waiting charges.
-    now = await fresh();
-    const committed = await commit(callsOf(now, (row) => row.calls.commits));
-    tally.committed += committed.done.size;
-    if (committed.end !== null) throw committed.end;
-
-    // MOVE — the lines that move: uncommitted, then the rows that were are committed to where they go. A run that ends between a
-    // row's uncommit and its commit names each such row: it waits in Books, and the next Go commits it.
-    now = await fresh();
-    const moves = callsOf(now, (row) => row.calls.moves);
-    const taken = await rows(UNCOMMIT_ROUTE, moves, (slice) => ({ transactionIds: slice }), UNCOMMIT_WORDS, { answered: 0, asked: moves.length });
-    const back = moves.filter((call) => taken.done.has(call.id));
-    const leftWaiting = (answered: ReadonlySet<string>): void => {
-      notDone.push(...back.filter((call) => !answered.has(call.id)).map((call) => notDoneWords(call.words, COMMIT_WORDS, LEFT_WAITING_WORDS)));
-    };
-    if (taken.end !== null) { leftWaiting(new Set()); throw taken.end; }
-    const put = await commit(back);
-    tally.moved += put.done.size;
-    if (put.end !== null) { leftWaiting(put.answered); throw put.end; }
-
-    // PLANS — each account whose plans all go to one account.
-    now = await fresh();
-    const plans = now.rows.flatMap((row) => (row.calls.plans === null ? [] : [row.calls.plans]));
-    for (const [i, call] of plans.entries()) {
-      run.onProgress(runningWords(PLANS_WORDS, i, plans.length));
-      const answer = await one('PATCH', accountRouteOf(call.accountId), { movePlansTo: call.movePlansTo }, call.words, PLANS_WORDS);
-      if (answer === null) continue;
-      const moved = fieldOf(fieldOf(answer.json, 'moved'), 'plans');
-      if (typeof moved !== 'number') throw new GoEnd(noMovedCountWords(call.words, accountRouteOf(call.accountId), answer.status));
-      tally.plansMoved += moved;
-    }
 
     // RETIRE — what the fresh preview shows retiring and holding nothing.
     now = await fresh();

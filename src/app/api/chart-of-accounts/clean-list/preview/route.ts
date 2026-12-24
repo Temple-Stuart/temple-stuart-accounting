@@ -23,11 +23,10 @@ import { BODY_NOT_JSON_WORDS } from '@/lib/operations/stopRecord';
  *
  * What it reads, every read naming the caller and each table once per Preview — never once per row: the caller's books; their
  * accounts, subcategories and items, retired ones too; every journal entry with its lines; every bank row with its linked account;
- * the closed months; and each book's plans (readBookPlans — the plans tables once per book). No paid call.
+ * and each book's plans (readBookPlans — the plans tables once per book). No paid call.
+ * ONELIST-02c (Alex, 2026-12-24): it reads only what the plan still reads — no closed month, no entry's date, and of a bank row the
+ * bank's id for it, its status and its linked account alone. Until then it read what a move needed too.
  */
-
-/** A @db.Date, or an instant, as its 'YYYY-MM-DD' day. */
-const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
 
 /** Everything a Preview reads — the caller's alone. */
 async function readWorld(userId: string): Promise<CleanWorld> {
@@ -48,19 +47,15 @@ async function readWorld(userId: string): Promise<CleanWorld> {
   const entries = await prisma.journal_entries.findMany({
     where: { userId },
     select: {
-      id: true, date: true, source_type: true, source_id: true, is_reversal: true, reversed_by_entry_id: true, created_at: true,
+      id: true, source_type: true, source_id: true, is_reversal: true, reversed_by_entry_id: true, created_at: true,
       ledger_entries: { select: { account_id: true, entry_type: true, amount: true } },
     },
   });
   // A bank row is the caller's through its account (commit-to-ledger :200–:201).
   const bankRows = await prisma.transactions.findMany({
     where: { accounts: { userId } },
-    select: {
-      id: true, transactionId: true, date: true, subAccount: true, review_status: true,
-      accounts: { select: { name: true, accountCode: true, entityType: true } },
-    },
+    select: { transactionId: true, review_status: true, accounts: { select: { name: true, accountCode: true, entityType: true } } },
   });
-  const closed = await prisma.closing_periods.findMany({ where: { userId, status: 'closed' }, select: { entity_id: true, year: true, month: true } });
   const books: WorldBook[] = [];
   for (const entity of entities) {
     books.push({ id: entity.id, name: entity.name, entityType: entity.entity_type, plans: await readBookPlans(prisma, userId, { id: entity.id, entityType: entity.entity_type }, true) });
@@ -72,7 +67,6 @@ async function readWorld(userId: string): Promise<CleanWorld> {
     items: items.map((i) => ({ id: i.id, subId: i.sub_account_id, code: i.code, name: i.name, retired: i.is_archived })),
     entries: entries.map((e) => ({
       id: e.id,
-      day: dayOf(e.date),
       source: e.source_type,
       sourceId: e.source_id,
       isReversal: e.is_reversal,
@@ -81,16 +75,10 @@ async function readWorld(userId: string): Promise<CleanWorld> {
       lines: e.ledger_entries.map((l) => ({ accountId: l.account_id, type: l.entry_type, cents: l.amount })),
     })),
     bankRows: bankRows.map((row) => ({
-      id: row.id,
       transactionId: row.transactionId,
-      day: dayOf(row.date),
-      // The month a commit of this row is checked in — the charge's date as the period guard reads one (period-close-guard.ts assertPeriodOpen).
-      period: { year: row.date.getFullYear(), month: row.date.getMonth() + 1 },
       status: row.review_status,
-      subAccount: row.subAccount,
       bank: { name: row.accounts.name, accountCode: row.accounts.accountCode, entityType: row.accounts.entityType },
     })),
-    closed: closed.map((month) => ({ bookId: month.entity_id, year: month.year, month: month.month })),
   };
 }
 
