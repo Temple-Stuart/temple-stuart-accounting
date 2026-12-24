@@ -328,7 +328,7 @@ test('R4 the picker: one leaf the ledger mounts under the row with the record’
   assert.match(s, /\[today, writes\]/, 'writes is the one re-read trigger'); // SHEET-04 (2026-11-30): ALL, keyed on today and the writes — `[period?.from, period?.to, writes]` until then
 });
 
-test('R4 the hook: useItemLinks(kind, id, instant) is the general form; the three requests are one implementation; useLineLinks keeps its signature and its requests for the drill panel, which is byte for byte the file it was', () => {
+test('R4 the hook: useItemLinks(kind, id, instant) is the general form; the three requests are one implementation; useLineLinks keeps its signature and its requests for the drill panel, which imports it', () => { // EVENTRSVP-01 (2026-12-24): re-said — "…for the drill panel, which is byte for byte the file it was" until then; EVENTLINK-01 removed the hash that held it (:351)
   const h = code(HOOK);
   assert.match(h, /export function useItemLinks\(kind: LinkableKind, id: string, instant: string \| null, shares: boolean\) \{/); // SPLIT-04 (2026-12-09): and shares — the Time sheet's list asks for the postings held by shares with something left too (split04.test.ts); without it until then
   assert.match(h, /export function useLineLinks\(stepIds: readonly string\[\], instant: string \| null\) \{/, 'unchanged signature');
@@ -347,7 +347,7 @@ test('R4 the hook: useItemLinks(kind, id, instant) is the general form; the thre
   assert.match(h, /return \{ byStep, summed, picking, candidates, candidatesReversed, candidatesWindow, refusal, openPicker, closePicker, link, unlink \};/, 'the lines hook’s answer, plus the reversed count'); // LINKNEAR-01 (2026-12-08): and the window's count and days (candidatesWindow) — the answer without it until then
   assert.match(h, /return \{ links, summed, candidates, candidatesReversed, candidatesWindow, refusal, busy, openPicker, closePicker, link, unlink, reload \};/); // LINKNEAR-01 (2026-12-08): candidatesWindow too — without it until then
   assert.doesNotMatch(h, /\.sort\(|localStorage|sessionStorage/, 'nothing ranked, nothing stored');
-  // The drill panel: untouched — the whole file, byte for byte (rejoin is exact: TRAVEL-01).
+  // The drill panel: its import of the hook and of the hook's words (:352); its whole-file hash is gone (:351, EVENTLINK-01). EVENTRSVP-01 (2026-12-24): re-said — "The drill panel: untouched — the whole file, byte for byte (rejoin is exact: TRAVEL-01)." until then.
   void [PANEL_SHA256, sha256, rejoin]; // EVENTLINK-01 (2026-12-23): the panel's whole-file hash, removed (PINS-01: LEDGER-03 never changed the panel); :61's constant and the two helpers are still read, here, and no line of theirs moves. Until then: assert.equal(sha256(rejoin(code(PANEL), comments(PANEL))), PANEL_SHA256, 'EventDetailPanel.tsx is the file LINK-LAW-01 left');
   assert.match(code(PANEL), /import \{ CANDIDATES_REVERSED_MISSING_WORDS, CANDIDATES_WINDOW_MISSING_WORDS, REVERSED_TAG_WORDS, useLineLinks \} from '@\/components\/hub\/useLineLinks';/); // LINKNEAR-01 (2026-12-08): the panel refuses a candidate answer without the window's count by the hook's words too — the import without them until then
 });

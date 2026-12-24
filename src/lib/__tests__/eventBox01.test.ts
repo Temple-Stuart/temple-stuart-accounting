@@ -22,7 +22,7 @@ import { code, comments, rejoin } from '../sourceText';
 import { BLANK } from '../budget/format';
 import { allSpanAsked, taskLedgerAnswerOf } from '../operations/ledgerAnswer';
 import {
-  ACTUAL_RANGE_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, STARS_RUBRIC_WORDS, WENT_WORD, boxTextOf, cellWordsOf, headWordOf, rowDraftOf,
+  ACTUAL_RANGE_WORDS, CHARGE_TAKES_NO_RECORD_WORDS, HOST_COLUMNS, STARS_RUBRIC_WORDS, WENT_WORD, boxTextOf, cellWordsOf, headWordOf, rowDraftOf, // EVENTRSVP-01 (2026-12-24): and HOST_COLUMNS — E1 reads the hosted event’s four labels after the box’s six; not imported until then
 } from '../operations/ledger';
 import { LEDGER_GROUPS } from '../operations/ledgerColumns';
 import { CENTS_MAX, NEGATIVE_AMOUNT_WORDS, RATING_WORDS, SKIPPED_WORD, amountWords } from '../operations/stopRecord';
@@ -201,16 +201,16 @@ const labelsOf = (html: string): string[] => [...html.matchAll(new RegExp(`<(?:s
 
 // ── E1 · THE TITLES ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('E1 the titles: TIME_BOX_PARTS in the order drawn, each a column of the sheet under its head word, as LEDGER_GROUPS names it; the labels drawn in that order; in the box each label is headWordOf of its column, six, none typed; no placeholder; the rules export no label and no hint; the four old words typed nowhere in the two files', async () => {
+test('E1 the titles: TIME_BOX_PARTS in the order drawn, each a column of the sheet under its head word, as LEDGER_GROUPS names it; the labels drawn in that order; in the box each label is headWordOf of its column — the box’s six, then HOST_COLUMNS’ four — ten, none typed; no placeholder; the rules export no label and no hint; the four old words typed nowhere in the two files', async () => { // EVENTRSVP-01 (2026-12-24): the box’s six, then HOST_COLUMNS’ four, ten — "six, none typed" until then
   assert.deepEqual([...TIME_BOX_PARTS], ['went', 'why', 'notes', 'stars', 'what', 'actual']);
   assert.deepEqual(Object.fromEntries(TIME_BOX_PARTS.map((part) => [part, headWordOf(part)])), HEAD_WORDS);
   const named = new Map<string, string>(LEDGER_GROUPS.flatMap((group) => group.columns.map((column): [string, string] => [column.key, column.name])));
   for (const part of TIME_BOX_PARTS) assert.equal(named.get(part), headWordOf(part), `${part}: the name LEDGER_GROUPS gives it`);
   const a = await ANSWER;
-  for (const kind of ['Tea', 'Kayak', 'Ferry Pass']) assert.deepEqual(labelsOf(draw(foundOf(a, kind))), TIME_BOX_PARTS.map(headWordOf), `${kind}: the labels drawn, in order`);
+  for (const kind of ['Tea', 'Kayak', 'Ferry Pass']) assert.deepEqual(labelsOf(draw(foundOf(a, kind))), [...TIME_BOX_PARTS, ...HOST_COLUMNS].map(headWordOf), `${kind}: the labels drawn, in order`); // EVENTRSVP-01 (2026-12-24): then the hosted event’s four — TIME_BOX_PARTS.map(headWordOf) until then
   const box = code(BOX_FILE);
-  assert.deepEqual([...box.matchAll(/className=\{labelClass\}>\{headWordOf\('(\w+)'\)\}</g)].map((m) => m[1]), [...TIME_BOX_PARTS], 'each label headWordOf of its column, in order');
-  assert.equal(count(box, 'className={labelClass}>'), 6, 'six labels — none typed');
+  assert.deepEqual([...box.matchAll(/className=\{labelClass\}>\{headWordOf\('(\w+)'\)\}</g)].map((m) => m[1]), [...TIME_BOX_PARTS, ...HOST_COLUMNS], 'each label headWordOf of its column, in order'); // EVENTRSVP-01 (2026-12-24): both lists — [...TIME_BOX_PARTS] until then
+  assert.equal(count(box, 'className={labelClass}>'), 10, 'ten labels — the box’s six and the hosted event’s four, none typed'); // EVENTRSVP-01 (2026-12-24): 10 — 6, 'six labels — none typed', until then
   for (const file of [BOX_FILE, RULES]) for (const word of Object.values(HEAD_WORDS)) assert.equal(code(file).includes(word), false, `${file}: ${word} is not typed`);
   assert.equal(box.includes('placeholder'), false, 'no placeholder in the box');
   for (const kind of ['Tea', 'Kayak', 'Ferry Pass']) assert.equal(draw(foundOf(a, kind)).includes('placeholder='), false, `${kind}: none drawn`);
@@ -300,7 +300,7 @@ test('E5 the save, over the stand-in fetch: one POST to the stops route — the 
   assert.equal(past, '21474836.48', 'one cent past the column’s range');
   for (const [actual, words] of [['abc', amountWords('abc')], ['-3.00', NEGATIVE_AMOUNT_WORDS], [past, ACTUAL_RANGE_WORDS]] as const) {
     const refused = await savedBy(lantern, { ...l, actual });
-    assert.deepEqual([refused.save, refused.sent.length], [{ ok: false, words, recordSaved: false }, 0], `${actual}: said in the rule’s words, nothing sent`);
+    assert.deepEqual([refused.save, refused.sent.length], [{ ok: false, words, restSaved: false }, 0], `${actual}: said in the rule’s words, nothing sent`); // EVENTRSVP-01 (2026-12-24): restSaved — recordSaved until then
   }
   assert.deepEqual([amountWords('abc'), NEGATIVE_AMOUNT_WORDS], ['"abc" is not an amount (dollars, at most two decimals)', 'an amount is 0 or more']);
 });
@@ -375,7 +375,7 @@ test('E7 the box run: a star pressed is the rating and Save opens; pressed again
 
 // ── E8 · WHAT IT MAY NOT DO ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('E8 what it may not do: no request, no route, no storage; saveTimeBox once, on :73, the line the registry’s note cites; DESCRIPTION read from the opened box and edited nowhere; the two star looks on one line; the rules pure', () => {
+test('E8 what it may not do: no request, no route, no storage; saveTimeBox once, on :102, the line the registry’s note cites; DESCRIPTION read from the opened box and edited nowhere; the two star looks on one line; the rules pure', () => { // EVENTRSVP-01 (2026-12-24): on :102 — on :73 until then
   const box = code(BOX_FILE);
   const rules = code(RULES);
   for (const [file, src] of [[BOX_FILE, box], [RULES, rules]] as const) {
@@ -384,9 +384,9 @@ test('E8 what it may not do: no request, no route, no storage; saveTimeBox once,
   }
   const lines = box.split('\n');
   assert.equal(count(box, 'saveTimeBox('), 1, 'saveTimeBox, called once');
-  assert.equal(lines.findIndex((line) => line.includes('saveTimeBox(')) + 1, 73, 'on :73');
-  assert.equal(lines[72], '    void saveTimeBox(row, recording, editing, writes, new Date()).then((saved) => {');
-  assert.ok(comments(REGISTRY).includes("src/components/hub/TimeRowBox.tsx:73 (CAL-EDIT, 2026-12-07: a Time row's record — POST /api/operations/stops — and its WHY — POST /api/operations/plan-vendors — through cellSaves.ts saveTimeBox, by the time sheet's own rules)"), 'the registry’s note cites that line');
+  assert.equal(lines.findIndex((line) => line.includes('saveTimeBox(')) + 1, 102, 'on :102'); // EVENTRSVP-01 (2026-12-24): 102 — 73, 'on :73', until then
+  assert.equal(lines[101], '    void saveTimeBox(row, recording, editing, writes, new Date(), hostWrite).then((saved) => {'); // EVENTRSVP-01 (2026-12-24): lines[101], the event handed sixth — lines[72] and `new Date())` until then
+  assert.ok(comments(REGISTRY).includes("src/components/hub/TimeRowBox.tsx:102 (CAL-EDIT, 2026-12-07: a Time row's record — POST /api/operations/stops — and its WHY — POST /api/operations/plan-vendors — through cellSaves.ts saveTimeBox, by the time sheet's own rules)"), 'the registry’s note cites that line'); // EVENTRSVP-01 (2026-12-24): :102 — :73 until then
   assert.equal(count(box, 'opened.what'), 1, 'DESCRIPTION read once, from the opened box');
   assert.ok(box.includes(`<p className="${READ_LINE}" data-time-what>{opened.what}</p>`), 'a line, read');
   assert.equal(count(box, 'data-time-what'), 1);

@@ -247,7 +247,7 @@ test('R4-1 saveTimeBox reads both rules before anything is sent: went on a stop 
     const writes = timeBoxWrites(ferry.row, ferry.recording, f.box, { ...f.box, went }, f);
     if (!writes.ok || writes.record === null) return assert.fail('a pick writes the record');
     const { save, sent } = await sentBy(() => saveTimeBox(ferry.row, ferry.recording, ferry.editing, writes, NOW));
-    assert.deepEqual([save, sent.length], [{ ok: false, words, recordSaved: false }, 0], went);
+    assert.deepEqual([save, sent.length], [{ ok: false, words, restSaved: false }, 0], went); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
   }
   assert.equal(SKIP_REASON_WORDS, 'a skipped stop needs its reason (note)');
   const pier = foundOf(a, 'Walk');
@@ -256,7 +256,7 @@ test('R4-1 saveTimeBox reads both rules before anything is sent: went on a stop 
   const writes = timeBoxWrites(pier.row, pier.recording, p.box, { ...p.box, went: WENT_WORD, why: long }, p);
   if (!writes.ok) return assert.fail('a pick and a WHY');
   const { save, sent } = await sentBy(() => saveTimeBox(pier.row, pier.recording, pier.editing, writes, NOW));
-  assert.deepEqual(save, { ok: false, words: `a why is at most ${PLAN_WHY_MAX} characters — this is ${PLAN_WHY_MAX + 1}`, recordSaved: false }, 'the plan-vendors rule’s own words (planVendor.ts readPlanWhy)');
+  assert.deepEqual(save, { ok: false, words: `a why is at most ${PLAN_WHY_MAX} characters — this is ${PLAN_WHY_MAX + 1}`, restSaved: false }, 'the plan-vendors rule’s own words (planVendor.ts readPlanWhy)'); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
   assert.equal(sent.length, 0, 'the record is not sent when WHY’s rule refuses');
 });
 
@@ -284,7 +284,7 @@ test('R4-2 both good: POST /api/operations/stops, then POST /api/operations/plan
   assert.deepEqual(record.sent[0].body, { kind: 'routine_line', id: 'pier-line', instant: '2027-03-05T16:00:00.000Z', outcome: 'done', done_at: '2027-03-05T16:00:00.000Z', actual_cents: 425, rating: 3, note: 'the north pier', notes: null, what: null, actual_minutes: null }, 'a first went: done at the stop’s own instant, its note the planned items, no what held'); // EVENTBOX-01 (2026-12-23): actual_cents: null, rating: null and what: 'counted the boats', '… its note the planned items', until then
 });
 
-test('R4-3 a route’s refusal, or a request that never reached it, stops there in its words: plan-vendors refused after a good record (recordSaved), stops refused or unreached (nothing more sent)', async () => {
+test('R4-3 a route’s refusal, or a request that never reached it, stops there in its words: plan-vendors refused after a good record (restSaved), stops refused or unreached (nothing more sent)', async () => { // EVENTRSVP-01 (2026-12-24): (restSaved) in the title — (recordSaved) until then
   const a = await ANSWER;
   const kettle = foundOf(a, 'Breakfast');
   const k = openOf(kettle);
@@ -292,17 +292,17 @@ test('R4-3 a route’s refusal, or a request that never reached it, stops there 
   if (!writes.ok) return assert.fail('both change');
   const save = () => saveTimeBox(kettle.row, kettle.recording, kettle.editing, writes, NOW);
   const whyRefused = await sentBy(save, { [PLAN_VENDORS]: { status: 409, body: { message: 'that vendor row moved — read the sheet again' } } });
-  assert.deepEqual([whyRefused.save, whyRefused.sent.map((s) => s.url)], [{ ok: false, words: 'that vendor row moved — read the sheet again', recordSaved: true }, [STOPS, PLAN_VENDORS]]);
+  assert.deepEqual([whyRefused.save, whyRefused.sent.map((s) => s.url)], [{ ok: false, words: 'that vendor row moved — read the sheet again', restSaved: true }, [STOPS, PLAN_VENDORS]]); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
   const whyUnreached = await sentBy(save, { [PLAN_VENDORS]: 'unreached' });
-  assert.deepEqual(whyUnreached.save, { ok: false, words: 'the request did not reach the server: fetch failed', recordSaved: true });
+  assert.deepEqual(whyUnreached.save, { ok: false, words: 'the request did not reach the server: fetch failed', restSaved: true }); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
   const stopsRefused = await sentBy(save, { [STOPS]: { status: 409, body: { message: 'a record at 2027-03-04T08:00:00.000Z was written moments ago — read the day again' } } });
-  assert.deepEqual([stopsRefused.save, stopsRefused.sent.map((s) => s.url)], [{ ok: false, words: 'a record at 2027-03-04T08:00:00.000Z was written moments ago — read the day again', recordSaved: false }, [STOPS]], 'nothing more sent');
+  assert.deepEqual([stopsRefused.save, stopsRefused.sent.map((s) => s.url)], [{ ok: false, words: 'a record at 2027-03-04T08:00:00.000Z was written moments ago — read the day again', restSaved: false }, [STOPS]], 'nothing more sent'); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
   const stopsUnreached = await sentBy(save, { [STOPS]: 'unreached' });
-  assert.deepEqual([stopsUnreached.save, stopsUnreached.sent.length], [{ ok: false, words: 'fetch failed', recordSaved: false }, 1]);
+  assert.deepEqual([stopsUnreached.save, stopsUnreached.sent.length], [{ ok: false, words: 'fetch failed', restSaved: false }, 1]); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
   const why = timeBoxWrites(kettle.row, kettle.recording, k.box, { ...k.box, why: 'the stove' }, k);
   if (!why.ok) return assert.fail('WHY alone');
   const aloneRefused = await sentBy(() => saveTimeBox(kettle.row, kettle.recording, kettle.editing, why, NOW), { [PLAN_VENDORS]: { status: 400, body: { message: 'why must be text, or null for none' } } });
-  assert.deepEqual(aloneRefused.save, { ok: false, words: 'why must be text, or null for none', recordSaved: false }, 'no record was handed: none saved');
+  assert.deepEqual(aloneRefused.save, { ok: false, words: 'why must be text, or null for none', restSaved: false }, 'no record was handed: none saved'); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
 });
 
 test('R4-4 a record handed for a row that takes none, or WHY for a row with no plan, is the caller’s error, thrown by name — nothing sent', async () => {
@@ -329,12 +329,12 @@ test('R4-5 the leaf: saveTimeBox reads both rules, then writes the record, then 
   inOrder(body, [
     'const record = writes.record === null ? null : timeRecordRead(row, recording, writes.record, now);',
     'const why = writes.why === null ? null : timeWhyRead(row, editing, writes.why);',
-    'if (record !== null && !record.ok) return { ok: false, words: record.words, recordSaved: false };',
-    'if (why !== null && !why.ok) return { ok: false, words: why.words, recordSaved: false };',
+    'if (record !== null && !record.ok) return { ok: false, words: record.words, restSaved: false };', // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
+    'if (why !== null && !why.ok) return { ok: false, words: why.words, restSaved: false };', // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
     'const answer = await setStopRecord(record.body);',
-    'if (!answer.ok) return { ok: false, words: answer.message, recordSaved: false };',
+    'if (!answer.ok) return { ok: false, words: answer.message, restSaved: false };', // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
     'const saved = await writePlan(why.write);',
-    'if (!saved.ok) return { ok: false, words: saved.words, recordSaved: record !== null };',
+    'if (!saved.ok) return { ok: false, words: saved.words, restSaved: record !== null };', // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
     'return { ok: true };',
   ], 'saveTimeBox');
   assert.ok(saves.includes('const read = recordInput(draft, row.address, recording, now);') && saves.includes("return planCellWrite(row, editing, 'why', typed);"), 'the record form’s rule and the plan’s');
@@ -368,7 +368,7 @@ test('R5-1 the box drawn: the panel’s card; WENT with its two buttons, the pic
     `<div class="space-y-1 pt-2"><button type="button" data-time-save="true" class="${PUBLISH_BUTTON}" disabled="">${TIME_SAVE_WORDS}</button></div>`,
   ], 'the box');
   assert.deepEqual([count(html, `<div class="${PART}">`), count(html, '<div class="border-b border-border py-2">')], [4, 2], 'six parts — four with the gap, DESCRIPTION and ACTUAL COST with none of their own'); // EVENTBOX-01 (2026-12-23): count(html, `<div class="${PART}">`) 4, 'four parts', until then
-  assert.equal(count(html, 'disabled=""'), 1, 'Save alone is disabled — nothing changed, nothing refused');
+  assert.equal(count(html, 'disabled=""'), 4, 'Save and the hosted event’s three shut fields are disabled — nothing changed, nothing refused, nothing hosted'); // EVENTRSVP-01 (2026-12-24): 4 — Save and the three fields its pick shuts; 1, 'Save alone is disabled — nothing changed, nothing refused', until then
   assert.doesNotMatch(html, /data-time-refusal|data-time-said|data-time-gone/);
   const lunch = draw(foundOf(a, 'Lunch'));
   assert.ok(lunch.includes(`data-time-pick="skipped" aria-pressed="true" class="${PICKED}">skipped</button>`) && lunch.includes(`data-time-pick="went" aria-pressed="false" class="${NOT_PICKED}">went</button>`));
@@ -406,11 +406,11 @@ test('R5-3 the pick: the other button picks; the picked one unpicks with no reco
   const box = code(BOX_FILE);
   assert.ok(box.includes('const held = recording.takes && recording.held !== null;'));
   assert.ok(box.includes('onClick={() => { const went = pickAfter(typed.went, word, held); if (went !== typed.went) edit({ ...typed, went }); }}'));
-  assert.ok(box.includes('const unchanged = writes.ok && writes.record === null && writes.why === null;') && box.includes('disabled={busy || unchanged}'), 'Save: disabled while a request is out, or with nothing changed');
+  assert.ok(box.includes('const unchanged = writes.ok && writes.record === null && writes.why === null && hostWrite === null;') && box.includes('disabled={busy || unchanged}'), 'Save: disabled while a request is out, or with nothing changed'); // EVENTRSVP-01 (2026-12-24): and nothing of the hosted event to write — `writes.why === null;` closed it until then
   inOrder(box, ['const save = (): void => {', 'if (!writes.ok) {', "setLine({ kind: 'said', words: writes.words });", 'return;', 'setBusy(true);', 'setLine(null);',
-    'void saveTimeBox(row, recording, editing, writes, new Date()).then((saved) => {', 'setBusy(false);',
-    "setLine(saved.ok ? { kind: 'saved' } : { kind: 'said', words: saved.recordSaved ? timeRestSavedWords(saved.words) : saved.words });",
-    'if (saved.ok || saved.recordSaved) onSaved();'], 'Save');
+    'void saveTimeBox(row, recording, editing, writes, new Date(), hostWrite).then((saved) => {', 'setBusy(false);', // EVENTRSVP-01 (2026-12-24): the hosted event handed sixth — `new Date())` closed the call until then
+    "setLine(saved.ok ? { kind: 'saved' } : { kind: 'said', words: saved.restSaved ? timeRestSavedWords(saved.words) : saved.words });", // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
+    'if (saved.ok || saved.restSaved) onSaved();'], 'Save'); // EVENTRSVP-01 (2026-12-24): restSaved, whether anything was written before the refusal — recordSaved until then
   inOrder(box, ['const edit = (next: TimeBox): void => {', 'setTyped(next);', 'setLine(null);'], 'any edit clears the line');
   assert.equal(count(box, 'edit({ ...typed, '), 5, 'the pick, the two texts, the star and the actual cost are edits'); assert.ok(box.includes('onClick={() => edit({ ...typed, stars: starsAfter(typed.stars, star) })}'), 'a star pressed: the rating starsAfter says'); // EVENTBOX-01 (2026-12-23): 4, 'the pick and the three texts are edits', until then — no star
   assert.ok(box.includes(`? <p className={STATE} data-time-said>{TIME_SAVED_WORDS}</p>`) && box.includes(': <p className={SAID} role="alert" data-time-said>{line.words}</p>'), 'Saved in STATE; a refusal in SAID');
@@ -576,7 +576,7 @@ test('R9 the registry: Calendar stays PARTIAL with its two beats; its why, custo
   assert.ok(hubLines[200].includes('fetch(`/api/calendar?') && hubLines[207].includes('isRenderedCalendarSource(e.source)') && hubLines[216].includes('readLedger(range.from, range.to)'), ':201, :208 and :217 hold what the row says');
   const boxLines = code(BOX_FILE).split('\n');
   const n = boxLines.findIndex((line) => line.includes('saveTimeBox(')) + 1;
-  assert.equal(n, 73);
+  assert.equal(n, 102); // EVENTRSVP-01 (2026-12-24): the line the call stands on now — 73 until then
   const note = comments(REGISTRY);
   assert.ok(note.includes(`src/components/hub/TimeRowBox.tsx:${n} (CAL-EDIT, 2026-12-07: a Time row's record — POST /api/operations/stops — and its WHY — POST /api/operations/plan-vendors — through cellSaves.ts saveTimeBox, by the time sheet's own rules)`), 'the box’s write, at the line that calls saveTimeBox');
   assert.ok(note.includes('(src/components/hub/HubCalendar.tsx:201, :217 — CAL-TWO, 2026-12-03: three until then, the third the routines window)'));

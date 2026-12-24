@@ -13,18 +13,24 @@
  *     through the time sheet's own leaf (cellSaves.ts saveTimeBox), the clock read then: Saved, or a refusal in its words — the rest saved, when
  *     the record was. Whenever anything was written, onSaved runs: the calendar reads the sheet again. Any edit clears the line. A row the
  *     sheet's answer no longer holds draws one line. It sends no request of its own and stores nothing in the browser: its state is React
- * state. It wears the panel's looks (labelClass, its card, its Row's split) and the day card's (BOX, PUBLISH_BUTTON, SAID, STATE).
+ * state. It wears the panel's looks (labelClass, its card, its Row's split) and the day card's (BOX, PUBLISH_BUTTON, SAID, STATE). EVENTRSVP-01 (2026-12-24): after Actual Cost it holds the row's hosted event — its four fields opened by the sheet's rules (timeHostOpened, timeHostOpen) and written in that same save (timeHostWrite), a clear asked first.
  */
 import { useState } from 'react';
 import { labelClass } from '@/components/hub/EventDetailPanel';
 import { BOX, PUBLISH_BUTTON, SAID, STATE } from '@/components/hub/CalendarDayStory';
 import { saveTimeBox } from '@/components/workbench/operations/ledger/cellSaves';
 import type { TimeTileRow } from '@/lib/hub/mapTimeRows';
+import { BLANK } from '@/lib/budget/format';
+import { HOST_MODES, HOST_WORDS } from '@/lib/operations/hostedEvents';
 import {
   TIME_ROW_GONE_WORDS, TIME_SAVED_WORDS, TIME_SAVE_WORDS, TIME_STARS,
   starsAfter, timeBoxOpen, timeBoxWrites, timeRestSavedWords, timeStarWords, type TimeBox,
+  timeHostOpen, timeHostOpened, timeHostPick, timeHostWrite,
 } from '@/lib/hub/timeBox';
-import { WENT_WORD, headWordOf, type LedgerEditing, type LedgerRecording, type LedgerSheetRow, type RecordWent } from '@/lib/operations/ledger';
+import {
+  CLEAR_HOST_QUESTION, CLEAR_RECORD_WORDS, KEEP_WORDS, WENT_WORD, headWordOf, hostPickSet, hostPickText,
+  type HostPick, type LedgerEditing, type LedgerRecording, type LedgerSheetRow, type RecordWent,
+} from '@/lib/operations/ledger';
 import { SKIPPED_WORD } from '@/lib/operations/stopRecord';
 
 /** The card, in the panel's own look; each part split from the next as the panel's Row splits its rows. */
@@ -35,6 +41,9 @@ const PICKED = 'rounded-full bg-brand-purple px-3 py-1 text-xs font-semibold tex
 const NOT_PICKED = 'rounded-full border border-border px-3 py-1 text-xs text-text-muted capitalize hover:bg-bg-row disabled:opacity-50';
 const STAR_ON = 'text-lg leading-none text-brand-gold disabled:opacity-50'; const STAR_OFF = 'text-lg leading-none text-border hover:text-brand-gold disabled:opacity-50';
 const PICKS: readonly RecordWent[] = [WENT_WORD, SKIPPED_WORD];
+/** The hosted event's four fields: the day card's box, shut as the sheet's own fields are shut; and the two answers to its clear, as the sheet's chips. */
+const HOSTED = `${BOX} disabled:bg-bg-row disabled:text-text-faint disabled:cursor-not-allowed`;
+const ANSWER = 'ml-2 rounded-full border border-border px-2 py-0.5 text-xs text-text-muted hover:bg-bg-row disabled:opacity-50';
 
 /** The pick once a button is pressed — pure: the other button picks its word; the picked one unpicks, unless a record is held, which keeps one picked. */
 export function pickAfter(went: RecordWent | null, pressed: RecordWent, held: boolean): RecordWent | null {
@@ -51,16 +60,36 @@ function TimeRowCard({ row, recording, editing, onSaved }: { row: LedgerSheetRow
   const [typed, setTyped] = useState<TimeBox>(opened.box);
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<Line | null>(null);
+  const hostOpened = timeHostOpened(row, recording, editing);
+  const [hostTyped, setHostTyped] = useState(hostOpened.text);
+  const [asking, setAsking] = useState(false);
   const writes = timeBoxWrites(row, recording, opened.box, typed, opened);
-  const unchanged = writes.ok && writes.record === null && writes.why === null;
+  const hostWrite = timeHostWrite(row, hostOpened.text, hostTyped, hostOpened.refusal);
+  const unchanged = writes.ok && writes.record === null && writes.why === null && hostWrite === null;
   const held = recording.takes && recording.held !== null;
   const recordShut = opened.recordRefusal !== null;
   const whyShut = opened.whyRefusal !== null;
+  const hostPick = timeHostPick(hostTyped);
+  const hostOpen = timeHostOpen(hostPick);
+  const hostShut = hostOpened.refusal !== null;
 
-  /** Any edit: the box takes it, and the line is cleared. */
+  /** Any edit: the box takes it, the line is cleared, and a clear being asked is asked no more. */
   const edit = (next: TimeBox): void => {
     setTyped(next);
     setLine(null);
+    setAsking(false);
+  };
+  /** An edit of the hosted event: its pick, as the one text — and, as any edit, the line cleared and the question taken away. */
+  const editHost = (next: HostPick): void => {
+    setHostTyped(hostPickText(next));
+    setLine(null);
+    setAsking(false);
+  };
+  /** Access Type's choice, through the sheet's rule for a mode (hostPickSet): a value the box does not offer is this file's error, thrown by name. */
+  const pickMode = (value: string): void => {
+    const mode = value === '' ? '' : HOST_MODES.find((offered) => offered === value);
+    if (mode === undefined) throw new Error(`TimeRowBox: ${JSON.stringify(value)} is no mode the box offers`);
+    editHost(hostPickSet(hostPick, mode));
   };
 
   const save = (): void => {
@@ -70,11 +99,28 @@ function TimeRowCard({ row, recording, editing, onSaved }: { row: LedgerSheetRow
     }
     setBusy(true);
     setLine(null);
-    void saveTimeBox(row, recording, editing, writes, new Date()).then((saved) => {
+    void saveTimeBox(row, recording, editing, writes, new Date(), hostWrite).then((saved) => {
       setBusy(false);
-      setLine(saved.ok ? { kind: 'saved' } : { kind: 'said', words: saved.recordSaved ? timeRestSavedWords(saved.words) : saved.words });
-      if (saved.ok || saved.recordSaved) onSaved();
+      setLine(saved.ok ? { kind: 'saved' } : { kind: 'said', words: saved.restSaved ? timeRestSavedWords(saved.words) : saved.words });
+      if (saved.ok || saved.restSaved) onSaved();
     });
+  };
+  /** Save, pressed: where the hosted event's write is a clear, it is asked first, under Save — nothing is sent until it is answered; else the save. */
+  const press = (): void => {
+    if (writes.ok && hostWrite !== null && hostWrite.clear) {
+      setAsking(true);
+      return;
+    }
+    save();
+  };
+  /** The question's two answers: clear — the save; keep — the event put back as it opened. Either takes the question away. */
+  const clearEvent = (): void => {
+    setAsking(false);
+    save();
+  };
+  const keepEvent = (): void => {
+    setHostTyped(hostOpened.text);
+    setAsking(false);
   };
 
   return (
@@ -130,11 +176,46 @@ function TimeRowCard({ row, recording, editing, onSaved }: { row: LedgerSheetRow
           </div>
         </div>
       </div>
+      <div className={`space-y-2 ${PART}`} data-time-hosted>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <p className={labelClass}>{headWordOf('host')}</p>
+            <select data-time-host aria-label={headWordOf('host')} className={HOSTED} value={hostPick.mode} disabled={hostShut || !hostOpen.host}
+              onChange={(event) => pickMode(event.target.value)}>
+              <option value="">{BLANK}</option>
+              {HOST_MODES.map((mode) => <option key={mode} value={mode}>{HOST_WORDS[mode]}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <p className={labelClass}>{headWordOf('spots')}</p>
+            <input type="text" inputMode="numeric" maxLength={3} data-time-spots aria-label={headWordOf('spots')} className={HOSTED} value={hostPick.spots} disabled={hostShut || !hostOpen.spots}
+              onChange={(event) => editHost({ ...hostPick, spots: event.target.value })} />
+          </div>
+        </div>
+        <div className="space-y-1">
+          <p className={labelClass}>{headWordOf('rsvpBy')}</p>
+          <input type="datetime-local" data-time-rsvp-by aria-label={headWordOf('rsvpBy')} className={HOSTED} value={hostPick.rsvpBy} disabled={hostShut || !hostOpen.rsvpBy}
+            onChange={(event) => editHost({ ...hostPick, rsvpBy: event.target.value })} />
+        </div>
+        <div className="space-y-1">
+          <p className={labelClass}>{headWordOf('invite')}</p>
+          <textarea data-time-invite rows={2} aria-label={headWordOf('invite')} className={HOSTED} value={hostPick.invite} disabled={hostShut || !hostOpen.invite}
+            onChange={(event) => editHost({ ...hostPick, invite: event.target.value })} />
+        </div>
+        {hostOpened.refusal !== null && <p className={STATE} data-time-refusal="host">{hostOpened.refusal}</p>}
+      </div>
       <div className="space-y-1 pt-2">
-        <button type="button" data-time-save className={PUBLISH_BUTTON} disabled={busy || unchanged} onClick={save}>{TIME_SAVE_WORDS}</button>
+        <button type="button" data-time-save className={PUBLISH_BUTTON} disabled={busy || unchanged} onClick={press}>{TIME_SAVE_WORDS}</button>
         {line !== null && (line.kind === 'saved'
           ? <p className={STATE} data-time-said>{TIME_SAVED_WORDS}</p>
           : <p className={SAID} role="alert" data-time-said>{line.words}</p>)}
+        {asking && (
+          <p className={SAID} role="alert" data-time-clear>
+            {CLEAR_HOST_QUESTION}
+            <button type="button" data-time-clear-yes className={ANSWER} disabled={busy} onClick={clearEvent}>{CLEAR_RECORD_WORDS}</button>
+            <button type="button" data-time-clear-keep className={ANSWER} disabled={busy} onClick={keepEvent}>{KEEP_WORDS}</button>
+          </p>
+        )}
       </div>
     </div>
   );
