@@ -509,13 +509,13 @@ test('K6 what it may not do: the panel’s code holds four requests and names tw
 
 // ── K7 · THE REGISTRY AND THE NOTES ────────────────────────────────────────────────────────────────────────────────────────
 
-test('K7 the registry and the notes: Calendar PARTIAL with its two beats; the dated note above the row, at its end; 761 lines; the Time kind still linkable, its note saying the calendar hands the address and saying neither old phrase; the tile id’s note re-said', () => {
+test('K7 the registry and the notes: Calendar PARTIAL with its two beats; the dated note above the row, in it; 761 lines; the Time kind still linkable, its note saying the calendar hands the address and saying neither old phrase; the tile id’s note re-said', () => { // EVENTRSVP-01 (2026-12-24): in it, this step’s sentence following — "at its end" until then
   const cal = TOOL_REGISTRY.find((t) => t.name === 'Calendar');
   if (cal === undefined) return assert.fail('the Calendar row');
   assert.equal(cal.status, 'PARTIAL');
   assert.deepEqual(cal.beats, { discover: true, decide: false, commit: false, record: true });
   const notes = comments(REGISTRY).split('\n');
-  assert.ok(notes[171].endsWith(` ${REGISTRY_NOTE}`), 'the dated note, at the end of the note above the row (:172)');
+  assert.ok(notes[171].includes(` ${REGISTRY_NOTE} `), 'the dated note, in the note above the row (:172)'); // EVENTRSVP-01 (2026-12-24): its dated sentence follows it — at the note's end (endsWith) until then
   assert.equal(count(comments(REGISTRY), REGISTRY_NOTE), 1);
   assert.ok(code(REGISTRY).split('\n')[172].startsWith('  Calendar: {'), 'the row opens on :173');
   assert.equal(lineCount(REGISTRY), 761);

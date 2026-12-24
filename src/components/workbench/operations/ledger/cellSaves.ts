@@ -210,16 +210,23 @@ export async function deleteRow(target: RowDelete, after: boolean): Promise<Cell
 // row's own address with its `recording` entry and the clock handed in) and its one writer (setStopRecord); WHY by the plan's rule
 // (ledger.ts planCellWrite) and its writer (writePlan's 'why' — setVendor, at the row's vendor grain). BOTH RULES READ FIRST: a refusal of
 // either, or what either throws by name, is said in its words and nothing is sent. Then the record, then WHY: a route's refusal, or a request
-// that never reached it, stops there in its words, `recordSaved` saying whether the record was already written. Nothing is retried, nothing
+// that never reached it, stops there in its words, `restSaved` saying whether anything was already written. Nothing is retried, nothing
 // rolled back, nothing stored. A record handed for a row that takes none, or WHY for a row with no plan, is the caller's error, thrown by name.
+// EVENTRSVP-01 (2026-12-24): AND THE ROW'S HOSTED EVENT, THIRD. The box may hand the row's hosted event too (TimeBoxHost — a clear, or the text
+// of the sheet's own box to set it by), and it is written as the sheet writes it: its rule (ledger.ts hostCellWrite, with the clock handed in)
+// is read with the other two, before anything is sent — a clear reads none — and after the record and WHY the event goes through the sheet's
+// own two saves, below (saveHostCell, clearHostCell). An event handed for a row with no plan is the caller's error, thrown by name; a call that
+// hands none reads and writes nothing of one. `recordSaved` — whether the record was already written — stood where `restSaved` stands until then.
 
 /** What a Time row's box hands to be written (src/lib/hub/timeBox.ts timeBoxWrites): the record's draft and WHY's text — each null when unchanged. */
 export interface TimeBoxWrite {
   readonly record: RecordDraft | null;
   readonly why: string | null;
 }
-/** The box's save: accepted, or refused in words — and whether the record was written before the refusal. */
-export type TimeBoxSave = { readonly ok: true } | { readonly ok: false; readonly words: string; readonly recordSaved: boolean };
+/** EVENTRSVP-01 (2026-12-24): what a Time row's box hands of the row's hosted event (src/lib/hub/timeBox.ts timeHostWrite) — a clear, or the sheet's own box's ONE text as typed, to set it by. */
+export type TimeBoxHost = { readonly clear: true } | { readonly clear: false; readonly text: string };
+/** The box's save: accepted, or refused in words — and whether anything (the record, WHY or both) was written before the refusal. EVENTRSVP-01 (2026-12-24): `restSaved`; until then `recordSaved`, whether the record was. */
+export type TimeBoxSave = { readonly ok: true } | { readonly ok: false; readonly words: string; readonly restSaved: boolean };
 
 /** The record by the record form's rule, before anything is sent: its body, or its refusal — the rule's, or what it throws by name — in words. */
 function timeRecordRead(row: LedgerSheetRow, recording: LedgerRecording, draft: RecordDraft, now: Date): { readonly ok: true; readonly body: StopBody } | { readonly ok: false; readonly words: string } {
@@ -242,27 +249,47 @@ function timeWhyRead(row: LedgerSheetRow, editing: LedgerEditing, typed: string)
   }
 }
 
-/** A Time row's box, saved: both rules first, then the record through its one writer, then WHY through its writer. */
-export async function saveTimeBox(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing, writes: TimeBoxWrite, now: Date): Promise<TimeBoxSave> {
+/** The hosted event, read before anything is sent: the row's plan entry and the text to set it by (null for a clear), or the refusal in words. */
+type TimeHostRead = { readonly ok: true; readonly editing: LedgerEditingPlan; readonly text: string | null } | { readonly ok: false; readonly words: string };
+/** EVENTRSVP-01 (2026-12-24): the hosted event by the sheet's own rule (ledger.ts hostCellWrite, the clock handed in), before anything is sent — its refusal, or what it throws by name, in words. A clear reads no rule. */
+function timeHostRead(row: LedgerSheetRow, editing: LedgerEditing, host: TimeBoxHost, now: Date): TimeHostRead {
+  if (!editing.plan) throw new Error(`cellSaves: a hosted event is handed for ${row.key}, and the row has no plan to host one`);
+  if (host.clear) return { ok: true, editing, text: null };
+  try {
+    const read = hostCellWrite(row, editing, host.text, now);
+    return read.ok ? { ok: true, editing, text: host.text } : { ok: false, words: read.words };
+  } catch (error) {
+    return { ok: false, words: wordsOf(error) };
+  }
+}
+
+/** A Time row's box, saved: the rules first — the record's, WHY's and the hosted event's — then the record through its one writer, then WHY through its writer, then the event through the sheet's own save or clear. EVENTRSVP-01 (2026-12-24): the event, sixth and null unless handed; until then two rules and two writes. */
+export async function saveTimeBox(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing, writes: TimeBoxWrite, now: Date, host: TimeBoxHost | null = null): Promise<TimeBoxSave> {
   const record = writes.record === null ? null : timeRecordRead(row, recording, writes.record, now);
   const why = writes.why === null ? null : timeWhyRead(row, editing, writes.why);
-  if (record !== null && !record.ok) return { ok: false, words: record.words, recordSaved: false };
-  if (why !== null && !why.ok) return { ok: false, words: why.words, recordSaved: false };
+  const event = host === null ? null : timeHostRead(row, editing, host, now);
+  if (record !== null && !record.ok) return { ok: false, words: record.words, restSaved: false };
+  if (why !== null && !why.ok) return { ok: false, words: why.words, restSaved: false };
+  if (event !== null && !event.ok) return { ok: false, words: event.words, restSaved: false };
   if (record !== null) {
     try {
       const answer = await setStopRecord(record.body);
-      if (!answer.ok) return { ok: false, words: answer.message, recordSaved: false };
+      if (!answer.ok) return { ok: false, words: answer.message, restSaved: false };
     } catch (error) {
-      return { ok: false, words: wordsOf(error), recordSaved: false };
+      return { ok: false, words: wordsOf(error), restSaved: false };
     }
   }
   if (why !== null) {
     try {
       const saved = await writePlan(why.write);
-      if (!saved.ok) return { ok: false, words: saved.words, recordSaved: record !== null };
+      if (!saved.ok) return { ok: false, words: saved.words, restSaved: record !== null };
     } catch (error) {
-      return { ok: false, words: wordsOf(error), recordSaved: record !== null };
+      return { ok: false, words: wordsOf(error), restSaved: record !== null };
     }
+  }
+  if (event !== null) {
+    const saved = event.text === null ? await clearHostCell(row) : await saveHostCell(row, event.editing, event.text, now);
+    if (!saved.ok) return { ok: false, words: saved.words, restSaved: record !== null || why !== null };
   }
   return { ok: true };
 }
