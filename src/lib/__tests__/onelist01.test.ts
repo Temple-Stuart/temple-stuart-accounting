@@ -369,7 +369,7 @@ function routeOf(world: World, file: string) {
   const prisma = {
     users: {
       findUnique: async ({ where }: { where: { email: string } }) => { world.calls.push('users.findUnique'); return [CALLER, OTHER].find((u) => u.email === where.email) ?? null; },
-      findFirst: async ({ where }: { where: { email: { equals: string } } }) => { world.calls.push('users.findFirst'); return [CALLER, OTHER].find((u) => u.email.toLowerCase() === where.email.equals.toLowerCase()) ?? null; },
+      findFirst: async ({ where }: { where: { email: string } }) => { world.calls.push('users.findFirst'); return [CALLER, OTHER].find((u) => u.email === where.email) ?? null; }, // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
     },
     chart_of_sub_accounts: {
       findFirst: async ({ where, select }: { where: Row; select: Row }) => { note('subs.findFirst', where); const found = world.subs.map(subView).find((s) => matches(s, where)); return found === undefined ? null : pick(found, select); },

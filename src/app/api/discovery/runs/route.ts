@@ -12,7 +12,7 @@ export async function GET(_request: NextRequest) {
     const userEmail = await getVerifiedEmail();
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+    const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
     // TAB-SERVER-GATE: tab:compliance entitlement (bundle:all included; admin bypass inside).
     const tabGate = await requireTabAccess(user.id, 'tab:compliance');
@@ -41,7 +41,7 @@ export async function POST(_request: NextRequest) {
     const userEmail = await getVerifiedEmail();
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+    const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
     // TAB-SERVER-GATE: tab:compliance entitlement (bundle:all included; admin bypass inside).
     const tabGate = await requireTabAccess(user.id, 'tab:compliance');

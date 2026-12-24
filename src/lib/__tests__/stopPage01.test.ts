@@ -487,7 +487,7 @@ function routeOf(world: World) {
   const prisma = {
     users: {
       findUnique: async ({ where }: { where: { email: string } }) => { world.calls.push('users.findUnique'); return world.users.find((u) => u.email === where.email) ?? null; },
-      findFirst: async ({ where }: { where: { email: { equals: string } } }) => { world.calls.push('users.findFirst'); return world.users.find((u) => u.email.toLowerCase() === where.email.equals.toLowerCase()) ?? null; },
+      findFirst: async ({ where }: { where: { email: string } }) => { world.calls.push('users.findFirst'); return world.users.find((u) => u.email === where.email) ?? null; }, // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
     },
     chart_of_sub_accounts: {
       findMany: async ({ where }: { where: { userId: string; account: { userId: string; entity_id?: string } } }) => {

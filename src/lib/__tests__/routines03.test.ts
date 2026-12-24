@@ -208,7 +208,7 @@ test('R4 the route: the caller first (a verified cookie or 401, the user or 404)
     "export async function GET(request: NextRequest) { try {",
     "const userEmail = await getVerifiedEmail();",
     "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
-    "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+    "const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
     "const asOf = request.nextUrl.searchParams.get('as_of');",
     "if (!isIsoDay(asOf)) return NextResponse.json({ error: 'Validation', field: 'as_of', message: AS_OF_WORDS }, { status: 400 });",

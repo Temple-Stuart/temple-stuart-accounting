@@ -177,7 +177,7 @@ const ADDED_CSS = [
 ];
 /** The files this step does not change at all, each whole. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
-  'src/app/api/operations/hosted-events/guests/route.ts': '9a6edd3cc21f1e0e8fa9db7d95f1aff09b6fe8a30ffb9c98a47cc347405fa435',
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: 'src/app/api/operations/hosted-events/guests/route.ts': '9a6edd3cc21f1e0e8fa9db7d95f1aff09b6fe8a30ffb9c98a47cc347405fa435',
   // STOPPAGE-01 (2026-12-21): prisma/schema.prisma's whole hash ('b86b5ed3…', WORKLOG-01a's) goes — a whole-schema hash over lines HOST-05c never made (PINS-01).
   // STATEMENTS-01 (2026-12-20): 'scripts/assert-tool-registry.ts', whole — a file HOST-05c never changed; removed
 };

@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     // bypass inside). This shared regulatory library had auth-only access; use
     // now requires the Compliance tab.
     const gateUser = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
       select: { id: true },
     });
     if (!gateUser) {

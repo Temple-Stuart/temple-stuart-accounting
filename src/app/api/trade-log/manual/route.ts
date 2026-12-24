@@ -28,7 +28,7 @@ import { MANUAL_SOURCE } from '@/lib/tradeLog/ownership';
 async function caller() {
   const email = await getVerifiedEmail();
   if (!email) return null;
-  return prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true } });
+  return prisma.users.findFirst({ where: { email: email }, select: { id: true } });
 }
 
 /**

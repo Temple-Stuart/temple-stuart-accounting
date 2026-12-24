@@ -230,7 +230,7 @@ test('T3 THE CALLBACK (RUN buildAuthOptions’ signIn over fakes): every refusal
       assert.equal(seen.error, undefined, `${where}: no throw`);
       assert.equal(seen.result, true, `${where}: signIn returns true`);
       assert.deepEqual(seen.log, [...first, ...ops], `${where}: the vouch first, then the row, then the cookie — nothing else`);
-      assert.deepEqual(seen.args['users.findFirst'], [{ where: { email: { equals: ANA, mode: 'insensitive' } } }], `${where}: the vouched address looked up, lower-cased and trimmed`);
+      assert.deepEqual(seen.args['users.findFirst'], [{ where: { email: ANA } }], `${where}: the vouched address looked up, lower-cased and trimmed`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
       assert.deepEqual(seen.cookies, [signCookie(ANA)], `${where}: the cookie signCookie(address), for the vouched address`);
       assert.deepEqual(seen.asked, first.length > 0 ? [TOKEN] : [], `${where}: GitHub’s list asked on a GitHub sign-in alone`);
       assert.deepEqual(seen.warns, [], `${where}: no warn`);

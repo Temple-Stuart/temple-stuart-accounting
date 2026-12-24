@@ -15,10 +15,10 @@ export async function GET() {
       );
     }
 
-    // Case-insensitive lookup to match login behavior
+    // LOOKUP-EXACT-01 (2026-12-24): by equality on the lower-cased address — as the login finds it
     const user = await prisma.users.findFirst({
       where: { 
-        email: { equals: userEmail, mode: 'insensitive' }
+        email: userEmail
       },
       select: {
         id: true,

@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
     const user = await prisma.users.findFirst({
       where: {
-        email: { equals: email, mode: 'insensitive' }
+        email: email
       }
     });
 

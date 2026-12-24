@@ -59,7 +59,7 @@ export async function GET(
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
     });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
@@ -88,7 +88,7 @@ export async function PATCH(
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
     });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
@@ -412,7 +412,7 @@ export async function DELETE(
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
     });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 

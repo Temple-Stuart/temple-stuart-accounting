@@ -383,7 +383,7 @@ test('Y6 the routines PATCH moves the routine to another book: after the gate, t
   // The gate first, as it stood: the verified cookie, the user, the row by id AND the caller, else 404 — then the body.
   inOrder(patch, [
     'const userEmail = await getVerifiedEmail();', "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
-    "where: { email: { equals: userEmail, mode: 'insensitive' } },", "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
+    "where: { email: userEmail },", "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     'const existing = await loadAuthorizedRoutine(id, user.id);', "if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });",
     'const body = (await request.json()) as Partial<RoutineForm>;',
     // The book named: the caller's, by id — the defensive 404.

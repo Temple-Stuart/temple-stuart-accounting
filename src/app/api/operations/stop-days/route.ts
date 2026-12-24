@@ -70,7 +70,7 @@ import {
 async function ownerOf(): Promise<{ ok: true; user: { id: string }; userEmail: string } | { ok: false; response: NextResponse }> {
   const userEmail = await getVerifiedEmail();
   if (!userEmail) return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
-  const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+  const user = await prisma.users.findFirst({ where: { email: userEmail } });
   if (!user) return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   if (!isAdminUser(user.id)) return { ok: false, response: notFound() };
   return { ok: true, user, userEmail };

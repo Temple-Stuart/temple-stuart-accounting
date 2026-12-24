@@ -463,7 +463,8 @@ test('P2-H4 the front door law: the last of the script’s laws, on the map law�
   assert.ok(line.startsWith("}); { const before = violations.length; const FD = 'src/lib/liveStopsFrontDoor.ts'; const FC = 'src/lib/liveStopCards.ts'; const FL = 'src/lib/liveStopsLoad.ts'; const FM = 'src/app/my-trip/[id]/page.tsx'; const FH = 'src/app/page.tsx'; const FA = 'src/app/about/page.tsx';"), 'on line 11,243, behind the map law’s closing');
   assert.ok(line.endsWith('` : `✖ The front door law FAILED — ${violations.length - before} violation(s).`); }'), 'a block, closed on its line');
   assert.equal(lines[11232], "lawGuard('The map law', () => {", 'the map law opens where it opened');
-  assert.equal(lines.slice(11243).filter((l) => l.includes('violations.push(')).length, 0, 'no law pushes a violation after it: the last of the script’s laws');
+  assert.equal(lines.slice(11244).filter((l) => l.includes('violations.push(')).length, 0, 'no law pushes a violation after it: the last of the script’s laws'); // LOOKUP-EXACT-01 (2026-12-24): read from :11245 on — lines.slice(11243) until then; :11244, blank until then, holds the exact lookup clause
+  assert.ok(lines[11243].startsWith('{ const before = violations.length; const exactFail = ') && comments(LAW).split('\n')[11243].includes('THE EXACT LOOKUP (LOOKUP-EXACT-01, Alex, 2026-12-24)'), ':11244 is the exact lookup clause'); // LOOKUP-EXACT-01 (2026-12-24): a second check
   assert.ok(lines[11249] === 'if (violations.length > raised) {' && lines[11253] === '}', 'and the second gate stands below it, where it stood');
   assert.equal(count(lines[11242], "'") % 2, 0, 'its single quotes pair (the activity law blanks quoted spans over the law’s code)');
   assert.match(comments(LAW), /THE FRONT DOOR’S LIVE STOPS \(HOME-LIVE-01, Alex, 2026-12-05\) — the last of the script’s laws, on the map law’s closing line/);

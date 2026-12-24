@@ -243,7 +243,7 @@ const handler = (src: string, method: string): string => {
   const ends = [next, helper].filter((i) => i > 0);
   return src.slice(at0, ends.length ? Math.min(...ends) : undefined);
 };
-const GATE = /^export async function (GET|POST|DELETE)\((request: NextRequest)?\) \{ try \{ const userEmail = await getVerifiedEmail\(\); if \(!userEmail\) \{ return NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401 \}\); \} const user = await prisma\.users\.findFirst\(\{ where: \{ email: \{ equals: userEmail, mode: 'insensitive' \} \}(, select: \{ id: true \},)? \}\); if \(!user\) \{ return NextResponse\.json\(\{ error: 'User not found' \}, \{ status: 404 \}\); \}/;
+const GATE = /^export async function (GET|POST|DELETE)\((request: NextRequest)?\) \{ try \{ const userEmail = await getVerifiedEmail\(\); if \(!userEmail\) \{ return NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401 \}\); \} const user = await prisma\.users\.findFirst\(\{ where: \{ email: userEmail \}(, select: \{ id: true \},)? \}\); if \(!user\) \{ return NextResponse\.json\(\{ error: 'User not found' \}, \{ status: 404 \}\); \}/; // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
 
 test('T7 every handler of both routes opens with the gate, and every query in them names the caller; no 403', () => {
   for (const [file, methods] of [[DIRECTORY, ['GET', 'POST']], [ROUTE, ['POST', 'DELETE']]] as const) {
@@ -254,7 +254,7 @@ test('T7 every handler of both routes opens with the gate, and every query in th
     assert.ok(calls.length > 0);
     for (const m of calls) {
       const call = src.slice(m.index!, closingOf(src, m.index! + m[0].length - 1) + 1);
-      if (m[2] === 'users') { assert.match(fold(call), /^prisma\.users\.findFirst\(\{ where: \{ email: \{ equals: userEmail, mode: 'insensitive' \} \}/); continue; }
+      if (m[2] === 'users') { assert.match(fold(call), /^prisma\.users\.findFirst\(\{ where: \{ email: userEmail \}/); continue; } // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
       assert.match(call, /\buser\.id\b/, `${file}: ${m[0]} names the caller`);
     }
     for (const m of src.matchAll(/\$queryRaw<[^`]*?>`([^`]*)`/g)) assert.match(m[1], /\$\{user\.id\}/, 'the raw lock names the caller');

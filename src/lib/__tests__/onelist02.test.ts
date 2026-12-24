@@ -1151,7 +1151,7 @@ function routeOf(db: Db) {
     },
   });
   const prisma = new Proxy({
-    users: { findFirst: async ({ where }: { where: { email: { equals: string; mode: string } } }) => { db.calls.push('users.findFirst'); return [CALLER, OTHER].find((u) => u.email.toLowerCase() === where.email.equals.toLowerCase()) ?? null; } },
+    users: { findFirst: async ({ where }: { where: { email: string } }) => { db.calls.push('users.findFirst'); return [CALLER, OTHER].find((u) => u.email === where.email) ?? null; } }, // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
   } as Record<string, unknown>, {
     get: (target, name: string) => {
       if (name in target) return target[name];

@@ -14,7 +14,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: import { createHash } from 'node:crypto';
 import { CALENDAR_SOURCES, EXCLUDED_CALENDAR_SOURCES, calendarSourcesLaw, isRenderedCalendarSource } from '../calendar/sources';
 import { EVENT_SOURCE_OWNER, ownerOf } from '../calendar/chain';
 import { EVENT_CATEGORIES } from '../calendar/manualEvent';
@@ -24,8 +24,8 @@ const HUB = 'src/components/hub/HubCalendar.tsx';
 const SOURCES = 'src/lib/calendar/sources.ts';
 const CHAIN = 'src/lib/calendar/chain.ts';
 const CALENDAR_ROUTE = 'src/app/api/calendar/route.ts';
-/** sha256 of code(CALENDAR_ROUTE) on origin/main 1a1fe5ec, the head this PR branched from — ruling A: the route is not changed. */
-const CALENDAR_ROUTE_SHA256 = '2025cd151c16c358ee764eee13430218eb31bc21ae7f434c2a4d56990e321f59';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: /** sha256 of code(CALENDAR_ROUTE) on origin/main 1a1fe5ec, the head this PR branched from — ruling A: the route is not changed. *​/
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: const CALENDAR_ROUTE_SHA256 = '2025cd151c16c358ee764eee13430218eb31bc21ae7f434c2a4d56990e321f59';
 
 const RETIRED = ['agenda', 'home', 'shopping', 'personal', 'auto', 'growth', 'health'] as const;
 type Retired = (typeof RETIRED)[number];
@@ -110,7 +110,7 @@ test('T4 the hub still asks the allowlist at load — the filter line as DAY-01 
 
 test('T5 GET /api/calendar is not changed — it still returns every row of the caller; the filter is the grid\'s (ruling A)', () => {
   const route = code(CALENDAR_ROUTE);
-  assert.equal(createHash('sha256').update(route).digest('hex'), CALENDAR_ROUTE_SHA256, 'the route reads as it did on origin/main 1a1fe5ec');
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.equal(createHash('sha256').update(route).digest('hex'), CALENDAR_ROUTE_SHA256, 'the route reads as it did on origin/main 1a1fe5ec');
   assert.match(route, /SELECT \* FROM calendar_events\s+WHERE user_id = \$\{user\.id\}/);
   assert.doesNotMatch(route, /isRenderedCalendarSource|CALENDAR_SOURCES|EXCLUDED_CALENDAR_SOURCES/);
 });

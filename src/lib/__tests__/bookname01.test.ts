@@ -101,10 +101,10 @@ const picked = (row: Row, select: Readonly<Record<string, boolean>>): Record<str
 function prismaOf(world: World) {
   return {
     users: {
-      findFirst: async (args: { readonly where: { readonly email: { readonly equals: string; readonly mode: string } }; readonly select: { readonly id: true } }) => {
+      findFirst: async (args: { readonly where: { readonly email: string }; readonly select: { readonly id: true } }) => { // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
         world.calls.push('users.findFirst');
-        assert.equal(args.where.email.mode, 'insensitive');
-        const user = world.users.find((u) => u.email.toLowerCase() === args.where.email.equals.toLowerCase());
+        assert.equal(typeof args.where.email, 'string');
+        const user = world.users.find((u) => u.email === args.where.email);
         return user === undefined ? null : { id: user.id };
       },
     },

@@ -234,7 +234,7 @@ test('T3 THE WRITE (RUN guestWriteOf over guestMoveOf’s answers): join → in,
 const CALLER = [
   'const userEmail = await getVerifiedEmail();',
   "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
-  "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+  "const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
 ];
 const HANDED = "if (!eventHandedOf((await loadLiveStops()).stops, eventId)) return NextResponse.json({ error: 'Not found' }, { status: 404 });";
@@ -344,7 +344,7 @@ test('T4 THE ROUTE, BY CONTENT: each handler’s steps in order — the cookie, 
 test('T5 ONE LOCK: the guests’ route and the hosting route lock through lockRoutine alone — the hosting route the caller’s routine, the caller its owner (POST and DELETE); the guests’ route the event’s routine, its line’s or its own, with the event’s owner; no other lock in either; the lock as main holds it', () => {
   const hosting = code(HOSTING);
   const guests = code(ROUTE);
-  assert.equal(sha256(whole(HOSTING)), '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51', 'the hosting route: main’s, byte for byte');
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.equal(sha256(whole(HOSTING)), '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51', 'the hosting route: main’s, byte for byte');
   assert.deepEqual([count(hosting, 'lockRoutine('), count(hosting, 'await lockRoutine(tx, routine.id, user.id);')], [2, 2], 'the hosting route: its POST and its DELETE, each the caller’s routine — the caller its owner');
   assert.deepEqual([count(guests, 'lockRoutine('), count(guests, 'await lockRoutine(tx, routineId, owner);')], [1, 1], 'the guests’ route: once');
   const post = functionBody(guests, 'POST');

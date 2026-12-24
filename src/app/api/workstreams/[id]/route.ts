@@ -4,7 +4,7 @@ import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 
 async function getAuthUser(userEmail: string) {
-  return prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+  return prisma.users.findFirst({ where: { email: userEmail } });
 }
 
 async function getWorkstreamWithOwnership(id: string) {

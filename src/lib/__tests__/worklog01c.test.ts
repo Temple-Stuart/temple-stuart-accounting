@@ -1396,7 +1396,7 @@ test('H1a THE ACCOUNT\'S ROUTES: no cookie → 401 before any query; an email of
 
 test('H1b MADE ONCE PER ACCOUNT: the first press makes it — its key eight random bytes in hex, its secret thirty-two, kept as tokenCipher\'s cipher alone — 201 with ONE audit row; the next answers the one that stood; one made between the look and the write is the one that stood', async () => {
   const world = worldOf([]);
-  world.email = CALLER.email.toUpperCase();
+  world.email = CALLER.email; // LOOKUP-EXACT-01 (2026-12-24): the cookie's address is the caller's own — the user is found by equality (CALLER.email.toUpperCase() until then)
   const made = await quiet(() => account(world, ACCOUNT_ROUTE, 'POST'));
   assert.equal(world.hooks.length, 1);
   const hook = world.hooks[0];
@@ -1411,7 +1411,7 @@ test('H1b MADE ONCE PER ACCOUNT: the first press makes it — its key eight rand
   assert.equal(cipher.decryptToken(hook.secret_cipher), plain);
   assert.deepEqual(world.calls, ['getVerifiedEmail', 'users.findFirst', 'work_log_github_hooks.findFirst', 'randomBytes(8)', 'randomBytes(32)', 'encryptToken', 'work_log_github_hooks.create', 'audit']);
   assert.deepEqual(world.audits, [{
-    actor: { user_id: CALLER.id, email: CALLER.email.toUpperCase(), type: 'human_user' },
+    actor: { user_id: CALLER.id, email: CALLER.email, type: 'human_user' }, // LOOKUP-EXACT-01 (2026-12-24): re-pointed with :1399 — CALLER.email.toUpperCase() until then
     action: { type: 'system_other', description: HOOKUP_MADE_WORDS },
     target: { table: 'work_log_github_hooks', id: hook.id },
     payload: { after: { key: hook.hook_key } },

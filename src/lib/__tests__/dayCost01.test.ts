@@ -317,14 +317,14 @@ test('R1 the stop-days route reads daysEntriesOf as it did — its GET’s recor
   assert.equal(count(route, 'recorded: daysEntriesOf(stop).map((day) => day.date),'), 1, 'GET: the recorded days');
   assert.equal(count(route, 'const entries = daysEntriesOf(stop);'), 1, 'POST: the entries');
   assert.equal(count(route, 'daysEntriesOf('), 2);
-  assert.deepEqual([whole(ROUTE).length, sha256(whole(ROUTE))], [17064, '5cb8c0415952d8cc092618d684c42dbe81a596fdfbd59b7c8d0ed969bc563bc9']);
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.deepEqual([whole(ROUTE).length, sha256(whole(ROUTE))], [17064, '5cb8c0415952d8cc092618d684c42dbe81a596fdfbd59b7c8d0ed969bc563bc9']);
 });
 
 // ── B · WHAT STAYS ───────────────────────────────────────────────────────────
 
 test('B1 the stop-summary route, the day card and the typed journal are main’s (4307d00b), byte for byte; the live journal as MYWORDS-01 (2026-12-08) leaves it, SHOWALL-01’s two doc lines (2026-12-09) put back, and the styles too, with ACCTYPE-01’s three changes (2026-12-08) undone and HOME-LIVE-03’s three lines (2026-12-09) put back — and, in both, DAYCAL-01’s lines (2026-12-19) put back: the journal’s eight and the styles’ rule line (BLOG-01, 2026-12-20: the styles no longer held, with what undid them — a file this step never changed)', () => {
   const MAIN: Readonly<Record<string, readonly [number, string]>> = {
-    'src/app/api/operations/stop-summary/route.ts': [13186, '1c61168e4c3361e0e3a5d91bc00a328c338c8ac0bb3b037c15ffe8e5d82ea4da'],
+    // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: 'src/app/api/operations/stop-summary/route.ts': [13186, '1c61168e4c3361e0e3a5d91bc00a328c338c8ac0bb3b037c15ffe8e5d82ea4da'],
     'src/components/hub/CalendarDayStory.tsx': [22204, 'e583664a754acb928d062ce684122089b94ea73e43d53393a2df7f0b5e24d50b'],
     'src/components/trip/LiveStopJournal.tsx': [8948, 'c3c8427634926c543d8b2227d9067458937bd204d069c60d53313d0c63b4bc84'], // MYWORDS-01 (2026-12-08): an open day's items in their own words for its title, paragraph and chips — [8273, '29a2e0856053d9c95e031675a672628de1863cac70b767e9cf4ab40267792e40'] until then
     'src/components/trip/TripPostJournal.tsx': [7554, 'f80fb5ae409dd97389ffc7ec6a303f55ed9b345e2c31f4a5f183b1c2d13937a7'],

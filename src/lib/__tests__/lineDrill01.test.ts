@@ -310,10 +310,10 @@ const picked = (record: object, select: Readonly<Record<string, unknown>>): Reco
 function prismaOf(world: World) {
   return {
     users: {
-      findFirst: async ({ where }: { readonly where: { readonly email: { readonly equals: string; readonly mode: string } } }): Promise<User | null> => {
+      findFirst: async ({ where }: { readonly where: { readonly email: string } }): Promise<User | null> => { // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
         world.calls.push('users.findFirst');
         world.asked.push({ call: 'users.findFirst', where });
-        const found = USERS.find((user) => user.email.toLowerCase() === where.email.equals.toLowerCase());
+        const found = USERS.find((user) => user.email === where.email);
         if (found === undefined) return null;
         world.owners.push(found.id);
         return found;
@@ -481,7 +481,7 @@ const BOOKS_GATE = `tab tab:books for ${LARK.id}`;
 function allByTheCaller(world: World, book: Book, row: Coa): void {
   const read: string[] = [];
   for (const { call, where } of world.asked) {
-    if (call === 'users.findFirst') assert.deepEqual(where, { email: { equals: LARK.email, mode: 'insensitive' } }, 'the users row, by the verified email');
+    if (call === 'users.findFirst') assert.deepEqual(where, { email: LARK.email }, 'the users row, by the verified email'); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     else if (call === 'entities.findFirst') assert.deepEqual(where, { id: book.id, userId: LARK.id }, 'the book, by its id AND the caller’s');
     else if (call === 'chart_of_accounts.findFirst') assert.deepEqual(where, { userId: LARK.id, entity_id: book.id, code: row.code }, 'the row, by the caller’s id AND the book AND the code as saved');
     else if (call === '$queryRaw:lines') {
@@ -808,7 +808,7 @@ test('R2 THE GATE, RUN — the statements route’s own, then the Books tab’s:
   const unknown = await ask(stranger, { ...RENT_ASKED });
   assert.deepEqual(unknown, { status: 404, body: { error: 'User not found' } });
   assert.deepEqual(stranger.calls, ['cookie', 'users.findFirst'], 'the users row alone, then 404');
-  assert.deepEqual(stranger.asked, [{ call: 'users.findFirst', where: { email: { equals: 'nobody@made-up', mode: 'insensitive' } } }]);
+  assert.deepEqual(stranger.asked, [{ call: 'users.findFirst', where: { email: 'nobody@made-up' } }]); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   assert.deepEqual(await askStatement(worldOf(signCookie('nobody@made-up'), LEDGER), SPAN), unknown, 'as the statements route answers it');
   assert.equal((await ask(worldOf(good, LEDGER), { ...RENT_ASKED })).status, 200, 'the same good cookie opens the gate');
 });
@@ -1208,7 +1208,7 @@ test('G1 THE LOCK, RUN — a caller without the Books plan, never granted or lap
       assert.equal(world.gated.length, 1, `${said}: the gate asked once`);
       assert.equal(answer, world.gated[0], `${said}: the gate’s own answer, untouched`);
       assert.deepEqual(world.calls, ['cookie', 'users.findFirst', BOOKS_GATE], `${said}: the cookie, the users row, the gate — no book, no row, no line`);
-      assert.deepEqual(world.asked, [{ call: 'users.findFirst', where: { email: { equals: LARK.email, mode: 'insensitive' } } }], `${said}: the users row alone was asked`);
+      assert.deepEqual(world.asked, [{ call: 'users.findFirst', where: { email: LARK.email } }], `${said}: the users row alone was asked`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
       assert.deepEqual([world.owners, world.faults], [[LARK.id], []], `${said}: the caller’s row alone, no fault`);
     }
   }

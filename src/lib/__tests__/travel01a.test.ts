@@ -213,7 +213,7 @@ test('B travelDayOf: three labelled lists in their orders with their counts; a s
 test('E the route: the siblings’ gate order (getVerifiedEmail → 401 → the users row → 404 → day → 400); every query names user.id; the segments are read through bookingCalendarRowsWhere over the caller’s own reservation ids only', () => {
   const src = code(ROUTE);
   const at = (s: string) => { const i = src.indexOf(s); assert.ok(i >= 0, `the route holds ${JSON.stringify(s)}`); return i; };
-  const gate = [at('const userEmail = await getVerifiedEmail();'), at("{ status: 401 }"), at('prisma.users.findFirst({ where: { email: { equals: userEmail, mode: \'insensitive\' } }'), at('{ status: 404 }'), at("dayRangeOf(request.nextUrl.searchParams.get('day'))"), at('{ status: 400 }')];
+  const gate = [at('const userEmail = await getVerifiedEmail();'), at("{ status: 401 }"), at('prisma.users.findFirst({ where: { email: userEmail }'), at('{ status: 404 }'), at("dayRangeOf(request.nextUrl.searchParams.get('day'))"), at('{ status: 400 }')]; // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   assert.deepEqual([...gate].sort((a, b) => a - b), gate, 'the gate in order');
   // The same gate the stays sibling runs (operations/stays/route.ts :28-31).
   const sibling = code('src/app/api/operations/stays/route.ts');

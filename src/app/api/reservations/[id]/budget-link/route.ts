@@ -20,7 +20,7 @@ import { LinkExistsError, linkBooking, unlinkBooking, type BudgetLinkPorts } fro
  */
 function ports(): BudgetLinkPorts {
   return {
-    findUser: (email) => prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true } }),
+    findUser: (email) => prisma.users.findFirst({ where: { email: email }, select: { id: true } }),
     findReservation: (id, userId) => prisma.reservations.findFirst({ where: { id, userId }, select: { id: true, tripId: true } }),
     findLine: (id, userId) => prisma.budget_line_items.findFirst({ where: { id, userId }, select: { id: true, tripId: true, description: true } }),
     findLink: async (reservationId, userId) => {

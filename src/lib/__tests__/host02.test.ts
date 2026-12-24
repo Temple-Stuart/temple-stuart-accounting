@@ -420,9 +420,9 @@ function routeOver(world: World): { readonly POST: (request: unknown) => Promise
     users: {
       findFirst: async ({ where }: Args): Promise<Row | null> => {
         world.calls.push('users.findFirst');
-        const email = where.email as { equals: string; mode: string };
-        assert.equal(email.mode, 'insensitive');
-        return world.users.find((u) => String(u.email).toLowerCase() === email.equals.toLowerCase()) ?? null;
+        const email = where.email as string; // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
+        assert.equal(typeof email, 'string');
+        return world.users.find((u) => u.email === email) ?? null;
       },
     },
     operations_routine_steps: {
@@ -518,7 +518,7 @@ const ROUTE_IMPORTS = ['next/server', '@prisma/client', '@/lib/http/failClosedRe
 const GATE_LINES = [
   'const userEmail = await getVerifiedEmail();',
   "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
-  "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+  "const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
 ];
 const HELD_READ = 'const held = await tx.operations_hosted_events.findFirst({ where: { user_id: user.id, routine_id: plan.routine_id, step_id: plan.step_id, occurrence_at: address.instant }, include: { guests: true } });';

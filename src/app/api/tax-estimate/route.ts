@@ -91,7 +91,7 @@ export async function POST(request: Request) {
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
     });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
     // TAB-SERVER-GATE: tab:tax entitlement (bundle:all included; admin bypass inside).

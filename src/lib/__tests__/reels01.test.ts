@@ -387,12 +387,12 @@ function prismaOf(world: World) {
   });
   return {
     users: {
-      findFirst: async (args: { where: { email: { equals: string; mode: string } } }): Promise<{ id: string; email: string } | null> => {
+      findFirst: async (args: { where: { email: string } }): Promise<{ id: string; email: string } | null> => { // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
         world.calls.push('prisma.users.findFirst');
         world.asked.push({ call: 'prisma.users.findFirst', args });
-        assert.deepEqual(Object.keys(args.where.email).sort(), ['equals', 'mode']);
-        assert.equal(args.where.email.mode, 'insensitive');
-        const user = world.users.find((u) => u.email.toLowerCase() === args.where.email.equals.toLowerCase());
+        assert.deepEqual(Object.keys(args.where), ['email']);
+        assert.equal(typeof args.where.email, 'string');
+        const user = world.users.find((u) => u.email === args.where.email);
         return user === undefined ? null : user;
       },
     },
@@ -514,10 +514,10 @@ test('R1 THE ROUTE — THE GATE, in its order, before any reel is read: no cooki
       assert.deepEqual(world.audits, [], 'no audit');
     }
   }
-  // the owner passes — the cookie's email found in any case, as the stop-summary route finds it
-  const owner = await worldOf('Owner@Made-Up.example');
+  // the owner passes — LOOKUP-EXACT-01 (2026-12-24): by OWNER_EMAIL itself, the user found by equality (until then: 'Owner@Made-Up.example', "the cookie's email found in any case, as the stop-summary route finds it")
+  const owner = await worldOf(OWNER_EMAIL);
   assert.equal((await quiet(() => routeOf(owner).GET())).status, 200);
-  assert.deepEqual(owner.asked[0], { call: 'prisma.users.findFirst', args: { where: { email: { equals: 'Owner@Made-Up.example', mode: 'insensitive' } } } });
+  assert.deepEqual(owner.asked[0], { call: 'prisma.users.findFirst', args: { where: { email: OWNER_EMAIL } } }); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
 });
 
 test('R1 THE ROUTE — PUT\'s body: not JSON 400 in the house\'s words; `stop` and `text` refused by name; a stop that is not one of the owner\'s live stops 404 — nothing written', async () => {

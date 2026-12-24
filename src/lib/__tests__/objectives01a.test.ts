@@ -403,8 +403,8 @@ function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([field, want]) => {
     const have = row[field];
     if (typeof want === 'object' && want !== null && !(want instanceof Date)) {
-      const w = want as { equals?: unknown; mode?: unknown };
-      if (typeof w.equals === 'string' && w.mode === 'insensitive' && field === 'email') return typeof have === 'string' && have.toLowerCase() === w.equals.toLowerCase();
+      // LOOKUP-EXACT-01 (2026-12-24): the email branch went — the lookup hands the address itself, compared by equality on the function's last line
+      // (until then: an { equals, mode } on that field was read here and matched in any case).
       throw new Error(`objectives01a: the stand-in reads no where of the shape ${field}: ${JSON.stringify(want)}`);
     }
     return have === want;
@@ -632,7 +632,7 @@ const HANDLERS: [string, string, string[], (r: Record<string, Handler>, req: Req
   [LINES_ROUTE, 'POST', ['descriptions'], (r, req, id) => r.POST(req, idd(id)), { descriptions: 'One more made-up line' }],
 ];
 
-test('R1a THE GATE: each of the five handlers refuses a missing cookie 401 before any query, and an email of no user 404 with the one user lookup alone — the email read case-insensitively, the house\'s way; the four files export exactly the five', async () => {
+test('R1a THE GATE: each of the five handlers refuses a missing cookie 401 before any query, and an email of no user 404 with the one user lookup alone — and (LOOKUP-EXACT-01 (2026-12-24)) an address in another case is the address of no user: the same 404, the user found by equality (until then: the email read case-insensitively, the house\'s way); the four files export exactly the five', async () => {
   for (const [file, method, , run, body] of HANDLERS) {
     const request = (): Request => send(method, method === 'GET' ? undefined : body);
     const closed = seeded();
@@ -648,8 +648,8 @@ test('R1a THE GATE: each of the five handlers refuses a missing cookie 401 befor
     const shouting = seeded();
     shouting.world.email = CALLER.email.toUpperCase();
     const answer = await quiet(() => run(routeOf(shouting.world, file), request(), shouting.objective));
-    assert.notDeepEqual(answer.body, { error: 'User not found' }, `${file} ${method}: the email is read case-insensitively`);
-    assert.ok(shouting.world.calls.length > 2 && shouting.world.calls[1] === 'users.findFirst', `${file} ${method}: past the gate`);
+    assert.deepEqual([answer.status, answer.body], [404, { error: 'User not found' }], `${file} ${method}: the user is found by equality on its address`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — until then: not 'User not found', "the email is read case-insensitively"
+    assert.deepEqual(shouting.world.calls, GATE, `${file} ${method}: the gate's two calls alone`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — until then: more than two calls, "past the gate"
   }
   const exported = (file: string): string[] => Object.keys(routeOf(worldOf(), file)).filter((k) => k !== '__esModule').sort();
   assert.deepEqual(ROUTES.map(exported), [['POST'], ['GET', 'POST'], ['PATCH'], ['POST']]);
@@ -963,7 +963,7 @@ test('R1h THE FOUR FILES: each opens with the cookie and the user lookup, the ho
       assert.ok(opens.startsWith([
         'const userEmail = await getVerifiedEmail();',
         "    if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
-        "    const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+        "    const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
         "    if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
       ].join('\n')), `${file}: ${handler.slice(0, 20)} opens with the gate`);
       assert.match(handler, /\} catch \(error\) \{\s*return failClosedResponse\('Work log [a-z]+ (GET|POST|PATCH)', (?:'[^']+'|"[^"]+"), faultOf\(error\)\);\s*\}\s*\}\s*$/, `${file}: its fault is faultOf's`);
@@ -971,7 +971,7 @@ test('R1h THE FOUR FILES: each opens with the cookie and the user lookup, the ho
       if (audit >= 0) assert.ok(audit > handler.lastIndexOf('prisma.'), `${file}: the audit row is written after its write`);
     }
     for (const call of route.match(/(?:prisma|tx)\.work_log_\w+\.\w+\((?:.|\n)*?\);/g) ?? []) assert.match(call, /user_id: user\.id/, `${file}: ${call.slice(0, 60)} names the caller`);
-    assert.equal(count(route, "mode: 'insensitive'"), handlers.length, `${file}: only the user lookup reads case-insensitively`);
+    assert.equal(count(route, "mode: 'insensitive'"), 0, `${file}: no lookup of the route reads case-insensitively`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — until then: one per handler, "only the user lookup reads case-insensitively"
     assert.doesNotMatch(route, /console\.|fetch\(|process\.env|rateLimit|\.delete\(|\.deleteMany\(|\.upsert\(|\$queryRaw|\$executeRaw/, file);
     assert.deepEqual([...route.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]).filter((from) => !['next/server', '@prisma/client', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/audit/writeAuditLog', '@/lib/http/failClosedResponse', '@/lib/worklog/worklog', '@/lib/worklog/worklogWords', '@/lib/worklog/objectives', '@/lib/worklog/objectivesWords'].includes(from)), [], file);
   }

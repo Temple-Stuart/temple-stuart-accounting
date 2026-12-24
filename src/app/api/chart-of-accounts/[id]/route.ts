@@ -81,7 +81,7 @@ export async function PUT(
     }
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
     });
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
@@ -127,7 +127,7 @@ export async function PATCH(
     }
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
     });
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });

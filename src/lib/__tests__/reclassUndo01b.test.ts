@@ -75,8 +75,8 @@ const STORED: Row[] = [
 async function journalAsSent(): Promise<{ status: number; body: Row }> {
   const prisma = {
     users: {
-      findFirst: async ({ where }: { where: { email: { equals: string } } }): Promise<Row | null> =>
-        [CALLER, OTHER].find((u) => u.email.toLowerCase() === where.email.equals.toLowerCase()) ?? null,
+      findFirst: async ({ where }: { where: { email: string } }): Promise<Row | null> => // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
+        [CALLER, OTHER].find((u) => u.email === where.email) ?? null,
     },
     journal_entries: {
       findMany: async ({ where }: { where: Row }): Promise<Row[]> => {

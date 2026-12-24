@@ -250,7 +250,7 @@ test('G5 the cancellation email: a guest row gets its manage block in place of "
 test('G6 R2 the account’s route is its gate: URL, auth chain and answers unchanged; the one select; the account’s caller; the flow awaited inside each try', () => {
   const src = code(ACCOUNT_ROUTE);
   assert.ok(src.includes('const userEmail = await getVerifiedEmail();'));
-  assert.ok(src.includes("where: { email: { equals: userEmail, mode: 'insensitive' } },"));
+  assert.ok(src.includes("where: { email: userEmail },")); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   assert.ok(src.includes('select: { id: true, email: true },'));
   assert.match(src, /where: \{ id, userId: user\.id, provider: \{ in: \['liteapi', 'duffel'\] \} \},\s*select: CANCEL_ROW_SELECT,/);
   for (const [answer, status] of [["'Unauthorized'", 401], ["'User not found'", 404], ["'Reservation not found'", 404]] as const) assert.ok(src.includes(`NextResponse.json({ error: ${answer} }, { status: ${status} })`), answer);

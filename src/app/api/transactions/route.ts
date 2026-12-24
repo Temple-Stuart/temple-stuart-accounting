@@ -11,9 +11,9 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Case-insensitive user lookup
+    // LOOKUP-EXACT-01 (2026-12-24): the user, by equality on the lower-cased address the cookie was signed for
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } }
+      where: { email: userEmail }
     });
 
     if (!user) {

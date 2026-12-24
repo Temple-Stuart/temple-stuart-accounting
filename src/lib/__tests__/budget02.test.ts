@@ -170,7 +170,7 @@ test('T4 the cell route\'s auth order: the gate first, then the query, then the 
   const order = [
     'const userEmail = await getVerifiedEmail();',
     "if (!userEmail) { return NextResponse.json({ error: 'Unauthorized' }, { status: 401 }); }",
-    "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+    "const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     "if (!user) { return NextResponse.json({ error: 'User not found' }, { status: 404 }); }",
     'const query = parseCellQuery(request.nextUrl.searchParams, utcDay(new Date()));',
     'if (!query.ok) return NextResponse.json(query.refusal, { status: 400 });',

@@ -580,7 +580,7 @@ test('G1 the gate, copied from the stop-summary route byte for byte, opens every
   inOrder(helperOf(route, 'async function ownerOf('), [
     'const userEmail = await getVerifiedEmail();',
     "if (!userEmail) return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };",
-    "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+    "const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     "if (!user) return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };",
     'if (!isAdminUser(user.id)) return { ok: false, response: notFound() };',
     'return { ok: true, user, userEmail };',

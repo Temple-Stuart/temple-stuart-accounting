@@ -69,7 +69,7 @@ export async function GET() {
     }
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
     });
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });

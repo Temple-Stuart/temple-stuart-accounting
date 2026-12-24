@@ -82,7 +82,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // Was 8d147c3988d5ec89efd4961128e0a45cd2980358e2fb46843771dbbe4194cb48 at main dfc02881.
   { file: 'src/app/api/travel/activities/search/route.ts', sha256: '571e8ccfb64553f27f33d36d0d9061717217877bcebddcd72d3127b44e5e79a6' },
   // ACTIVITY-01 (2026-09-22): pinned — the Save's three reads (GET /products/{code}, GET /availability/schedules/{code}, POST /exchange-rates), each once, behind getVerifiedEmail and a per-user limit, each reserved under 'viatorsave'; not a public path. STEP 4b: what it read, it SEALS — every bookable pick leaves as a { quote, seal } pair keyed to the signed-in user, and the raw pricing records stay on the server. A tour takes its time on the day; no prebook/book/pay/cancel call changed.
-  { file: 'src/app/api/travel/activities/options/route.ts', sha256: '5185fd21d8a1dd2df49e1dc2e393d4a4fc1073031077d10465a0ac02ea171aef' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was 5185fd21d8a1dd2df49e1dc2e393d4a4fc1073031077d10465a0ac02ea171aef at main 300b0726.
+  { file: 'src/app/api/travel/activities/options/route.ts', sha256: 'eff9b62107c2cc3acfccdf99142db72e693481c5cb8142c1021b9837e0e8e4f9' },
   { file: 'src/app/api/travel/flights/lane/route.ts', sha256: '9ad617a3320f5abf6c0fc24ef2b38308f100389e4b98cf9a68a50ef9f2ab6b1e' },
   { file: 'src/app/api/travel/hotels/content/route.ts', sha256: '7923035f88437325994e957e73943cd4817ee72b2a9bf2908b0afba0803503e7' },
   { file: 'src/app/api/travel/hotels/reviews/route.ts', sha256: 'c548e5cc1f16808c119711395144ddbc0f4307d22bd67890185b59479000d39d' },
@@ -139,7 +141,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // Was 18ad62a03aa84b5d9ed6c7856958c35a0f44281eedf5122c4404da0a95d60d43 at main 0c6fedca.
   // GUEST-01 (2026-09-29): re-pinned — the confirmation email of a GUEST row carries its manage block (guestManage: guestManageFor(result) — the row's reference and its manage code); an account row gets none. No book/pay call, no landing, no write changed.
   // Was d128348733a1f3688b48d084fe9fd60d6f8ce178833f92a18e5b2dbff1abbe0b at main 37909b85.
-  { file: 'src/app/api/travel/liteapi/book/route.ts', sha256: '0a613de8812682e4e87d8b6cb38d1a7bc42159ab0aca1c82751f508dbf98af82' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was 0a613de8812682e4e87d8b6cb38d1a7bc42159ab0aca1c82751f508dbf98af82 at main 300b0726.
+  { file: 'src/app/api/travel/liteapi/book/route.ts', sha256: '31fa5a8a840b6e30ba4f1881134764de9aa5de1d6426b3d99d85d71538781298' },
   // CAL-01 (2026-09-23): re-pinned — the flight branch. The landed booking object
   // carries NO date of travel (STEP 1.5: NOT FOUND), so this route writes NO
   // calendar row and logs a named reason listing the payload's actual keys. No date
@@ -198,7 +202,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // Was ac3d2ef9fe7e38d561734664e46916a7ed96a90ae1165d072a5173e1e200a462 at main 486be479.
   // GUEST-01 (2026-09-29): re-pinned — the confirmation email of a GUEST row carries its manage block (guestManage: guestManageFor(result) — the row's reference and its manage code); an account row gets none. No book/pay call, no landing, no write changed.
   // Was d762bf4320c7c75a7b802d2d0654f4420913eab1826c9daa74ee53f28022eda8 at main 37909b85.
-  { file: 'src/app/api/travel/liteapi/flights/book/route.ts', sha256: '9c25672fa9d2120d6ff4895416c3c2aef3281e53a550e96189bbce7b7a2bad23' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was 9c25672fa9d2120d6ff4895416c3c2aef3281e53a550e96189bbce7b7a2bad23 at main 300b0726.
+  { file: 'src/app/api/travel/liteapi/flights/book/route.ts', sha256: '115bdb6c0c0aa31dad33601cb48378a066fd764d22e0a1298c2214b6ee80f00b' },
   // FL-4c (2026-09-23): re-pinned — the envelope gains `paymentEnv`, the key env
   // derived server-side exactly as the hotel prebook returns it. The browser must
   // not guess which mode it is in, and /config is keyed on that label. Nothing
@@ -212,7 +218,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // record the account on the row. The guards, the validation and the provider call
   // are unchanged.
   // Was afad4046f2084b53ff5dfd48ca6c280b475967d61dfd4cf98f4b5da3e672964e at main a5e66262.
-  { file: 'src/app/api/travel/liteapi/flights/prebook/route.ts', sha256: '4dd7994bc43cbc305e3c23717d881774289b47145d70f43d3ef12796f53e0b7a' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was 4dd7994bc43cbc305e3c23717d881774289b47145d70f43d3ef12796f53e0b7a at main 300b0726.
+  { file: 'src/app/api/travel/liteapi/flights/prebook/route.ts', sha256: '841104787dd2f457c5b0f11b009cfbbc4d45b32aedf24b2fac5d1cf0e7979488' },
   // FLIGHT-01 (2026-09-22): re-pinned — the request body gains the vendor's filters and sort, validated by name between the two guards. Search is not booking; no prebook/verify/book/pay/cancel call changed.
   // Was cbd59f8394b0f9fb52b3df446ba5183e99eb8b62c07cbb4afdbf63d50b6b86d1 at main b9eac34a.
   { file: 'src/app/api/travel/liteapi/flights/search/route.ts', sha256: 'e4535e859762c570a894e9fdf2e5e0ca452e395f6a5e8ab51b55221bc9c2fa0b' },
@@ -259,7 +267,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // Was d9b52813b8bf26b624a6f476a1def46a9f1e37085d30f5ee58d9199b2eb9e9fe at main 651c2f0e.
   // GUEST-02 (2026-09-30): re-pinned — the route is the account's GATE only: the quote and the cancel moved word for word into the one cancel flow (src/lib/reservations/cancelFlow.ts), which each verb awaits inside its try with the account's caller (the signed-in human, the account's email). The URL, the auth chain and every answer are unchanged; an unexpected lane throw now reaches the route's named 500.
   // Was b3c8bad8121ece5e4aa0413d3e340290ac71773e2a73da8632efa888635350b5 at main 6e71ad0d.
-  { file: 'src/app/api/reservations/[id]/cancel/route.ts', sha256: 'bec175908237033d64af8221935b92a3ad37ddc02689b233c3b745f9c32d85ad' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was bec175908237033d64af8221935b92a3ad37ddc02689b233c3b745f9c32d85ad at main 300b0726.
+  { file: 'src/app/api/reservations/[id]/cancel/route.ts', sha256: '70b3c61a6c95dd880fe7e16700d8210b6c530ce81372ae7a3504c0f2669d1e07' },
   // GUEST-02 (2026-09-30): pinned — the guest's cancel gate: the signed session, the IP, 10 per IP then 5 per reservation per 15 minutes, the row read again as still a guest's (bookingType 'guest', userId null, liteapi or duffel) — then the SAME cancel flow, with the guest's caller (humanActor(null, ip)); never cached.
   { file: 'src/app/api/guest/booking/cancel/route.ts', sha256: 'f1d3bafcf93eb9a652c51fd36f07970fc87ed76936957ae249f96d0ec8ad17fb' },
   // LANE-01 (2026-09-25): re-pinned — type and name come from the one reader keyed on
@@ -275,7 +285,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // first (src/lib/trips/budgetLinkGuard.ts). The gate reads the row's tripId. It still
   // writes only tripId; no booking, payment or provider call changed.
   // Was 07c3516b62db9eefea307b5008511d8526ffaca78329c17df4e9fe90dc5adcbc at main 7689c9c8.
-  { file: 'src/app/api/reservations/[id]/route.ts', sha256: '3cbde7c39417faad1df8d5e8981705b3ea4d4a43ffb75b4da2557fbf97da64fd' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was 3cbde7c39417faad1df8d5e8981705b3ea4d4a43ffb75b4da2557fbf97da64fd at main 300b0726.
+  { file: 'src/app/api/reservations/[id]/route.ts', sha256: 'b1ef960a020aff13834bb044f432da2bdea58f349ccc8817d237ad34f57162d9' },
   // LANE-01 (2026-09-25): re-pinned — type and name come from the one reader keyed on
   // reservations.lane; the local PROVIDER_TYPE map and hotelName ?? provider are gone.
   // The query and its scoping are unchanged.
@@ -284,7 +296,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // price (finalPriceCents NULL), never 0, never NaN. The query and its scoping are
   // unchanged.
   // Was 2d2574dd7b250537bf307c0ef4e23da200aa3f074ded2e8dbef801fcdcf52a72 at main a5e66262.
-  { file: 'src/app/api/reservations/unattached/route.ts', sha256: '44b5f0738beab3381fd656e31ce7b7a9082f02e679e1ae9ff6d1b1538f969634' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was 44b5f0738beab3381fd656e31ce7b7a9082f02e679e1ae9ff6d1b1538f969634 at main 300b0726.
+  { file: 'src/app/api/reservations/unattached/route.ts', sha256: '6d6b1b2a13a71f8000c56879296c905d7e9c52c6765b14c513d185e7a141f0f4' },
   // LANE-01 (2026-09-25): re-pinned — type and name come from the one reader keyed on
   // reservations.lane; the local PROVIDER_TYPE map and hotelName ?? provider are gone.
   // The query and its ownership gate are unchanged.
@@ -293,7 +307,9 @@ export const BOOKING_FLOW_FILES: readonly BookingFlowPin[] = [
   // price (finalPriceCents NULL), never 0, never NaN. The query and its ownership
   // gate are unchanged.
   // Was c4c2c2a391eed73310f34545a9ab63838325f8f1bbee8467ab86cc9d6e9df110 at main a5e66262.
-  { file: 'src/app/api/trips/[id]/reservations/route.ts', sha256: '8330e076bcee9acfbf0ccb02dfd58fe311dd1f7c8093bdd8d2d567e37c978c77' },
+  // LOOKUP-EXACT-01 (2026-12-24): re-pinned — the caller's account is found by equality (where: { email: userEmail }): that one line, and nothing else in the file. No search, prebook, book, pay or cancel call changed.
+  // Was 8330e076bcee9acfbf0ccb02dfd58fe311dd1f7c8093bdd8d2d567e37c978c77 at main 300b0726.
+  { file: 'src/app/api/trips/[id]/reservations/route.ts', sha256: '144c0f3cbd9d7a7ee8ee376aae5570fc2addf30771e3def60ae544779e8ad6a0' },
   // the surfaces the Search section mounts, and the panels they open
   // ACTIVITY-01 (2026-09-22): re-dated — the Things-to-do mount loses the inert fan-out props (the search fires only on the SEARCH press) and gains authed / currentTrip / onCommitted like flights, so a tour can be saved to the selected trip (STEP 4). A tour takes its time on the day; no prebook/book/pay/cancel call changed.
   // Was 4eaae575daae7dcbf0795a40547cf1613af7aa03e2e675bf4aed9ad182642522 at main dfc02881.

@@ -133,7 +133,7 @@ const LINK_READ = { where: { provider_providerAccountId: { provider: 'github', p
 /** GitHub's list holding another address alone. */
 const LIST_WITHOUT_ANA = [listed(BO, true, true)];
 const VERIFIED_ROW: Row = { id: 'made-up-row', email: ANA, email_verified_at: new Date('2026-01-02T03:04:05.000Z') };
-const LOOKED_UP = [{ where: { email: { equals: ANA, mode: 'insensitive' } } }];
+const LOOKED_UP = [{ where: { email: ANA } }]; // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
 
 // ── L1 · LINKED ──────────────────────────────────────────────────────────────────────────────────────────────────
 

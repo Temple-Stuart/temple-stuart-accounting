@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const { response } = await signupOutcome(
       {
         findUserByEmail: (email) =>
-          prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true, email: true, name: true, email_verified_at: true } }),
+          prisma.users.findFirst({ where: { email: email }, select: { id: true, email: true, name: true, email_verified_at: true } }),
         hashPassword: (password) => bcrypt.hash(password, 12),
         newId: () => randomUUID(),
         createUser: (u) =>

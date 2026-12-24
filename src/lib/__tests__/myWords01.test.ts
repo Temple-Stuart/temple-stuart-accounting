@@ -365,7 +365,7 @@ test('R1 the reader’s docs say it in place — its header and the notes doc: d
 
 /** Main's (9c7a07fe) dormant files: each its length and its sha-256. */
 const DORMANT: Readonly<Record<string, readonly [number, string]>> = {
-  'src/app/api/operations/stop-days/route.ts': [17064, '5cb8c0415952d8cc092618d684c42dbe81a596fdfbd59b7c8d0ed969bc563bc9'],
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: 'src/app/api/operations/stop-days/route.ts': [17064, '5cb8c0415952d8cc092618d684c42dbe81a596fdfbd59b7c8d0ed969bc563bc9'],
   'src/lib/stopDays.ts': [22420, '4f83042c58cfd4a1dbf6f9801623fa1cfee99b96c25b32a7c36d9acc9c41990d'],
   'src/lib/stopDaysRead.ts': [2727, 'ba02a88407a2a0650f132782869f350d2833a04b1b255981973aeeea5176eb3c'],
   // BLOG-01 (2026-12-20): 'src/lib/liveStopsLoad.ts' — the loader, a file MYWORDS-01 never changed, its key and notes undone to main's — stood here: removed (PINS-01)

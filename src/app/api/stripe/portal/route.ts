@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } }
+      where: { email: userEmail }
     });
     if (!user || !user.stripeCustomerId) {
       return NextResponse.json({ error: 'No subscription found' }, { status: 404 });
