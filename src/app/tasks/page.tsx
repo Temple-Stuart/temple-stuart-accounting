@@ -115,11 +115,17 @@
  * task-change signal (WorkChangesProvider), the entity provider (OperationsEntityProvider) and PROJECTS' Suspense left the
  * page; their files, routes and tables stay, and nothing was deleted. The two-lists law holds the container to the one
  * WorkLogTable, and the two sections may not come back unnoticed.
+ *
+ * OBJECTIVES-01a (Alex, 2026-12-24) — TASKS IS KICKED OFF BY AN OBJECTIVE. Over the work log the Tasks container mounts the
+ * three levels (src/components/worklog/ObjectivesTable.tsx): a project, an objective under it and the objective's
+ * descriptions, one line each, typed by hand — the Objectives table and, once an objective stands, the Descriptions table.
+ * The two-lists law holds the container to the two mounts, in that order: ObjectivesTable, then WorkLogTable, and nothing else.
  */
 import AppLayout from '@/components/ui/AppLayout';
 import ToolOpener from '@/components/shell/ToolOpener';
 import { navToolByName } from '@/lib/nav';
 import { TOOL_GATE } from '@/lib/offer';
+import ObjectivesTable from '@/components/worklog/ObjectivesTable';
 import WorkLogTable from '@/components/worklog/WorkLogTable';
 
 export default function TasksPage() {
@@ -127,6 +133,7 @@ export default function TasksPage() {
     <AppLayout page>
       <ToolOpener tools={[navToolByName('Tasks', TOOL_GATE)]} />
       <div className="space-y-3" data-tool-page="Tasks">
+        <ObjectivesTable />
         <WorkLogTable />
       </div>
     </AppLayout>

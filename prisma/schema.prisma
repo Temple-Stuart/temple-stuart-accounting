@@ -5129,3 +5129,65 @@ model trip_stop_reels {
   @@unique([user_id, stop_id, day], map: "trip_stop_reels_one_per_day")
   @@unique([user_id, stop_id, url], map: "trip_stop_reels_one_per_link")
 }
+
+/// OBJECTIVES-01a (Alex, 2026-12-24): A PROJECT — the coarsest of the three levels: one row per (user, name), its name one
+/// line, at most 80 characters. Written by src/app/api/worklog/projects/route.ts. Its CHECKs (work_log_projects_name_shape,
+/// work_log_projects_name_one_line), its foreign key to users (work_log_projects_user_id_fkey, ON DELETE CASCADE) and its
+/// unique index over the name in lower case (work_log_projects_one_per_name — Prisma cannot write it) live in the migration,
+/// 20261224150000_objectives_01a_three_levels. NO relation to users is declared — it would add a line to that model's block,
+/// and no cited line of this file may move — so user_id is a scalar here and the database holds its foreign key. It stands
+/// after the schema's last model.
+model work_log_projects {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String
+  name       String   @db.VarChar(80)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  objectives work_log_objectives[]
+}
+
+/// OBJECTIVES-01a (Alex, 2026-12-24): AN OBJECTIVE, UNDER ITS PROJECT — one row per (project, name): its name one line, at
+/// most 200 characters, and its status ('open' | 'parked'). Written by src/app/api/worklog/objectives/route.ts and
+/// src/app/api/worklog/objectives/[id]/route.ts. Its CHECKs (work_log_objectives_name_shape, work_log_objectives_name_one_line,
+/// work_log_objectives_status_known), its foreign key to users (work_log_objectives_user_id_fkey, ON DELETE CASCADE) and its
+/// unique index over the name in lower case (work_log_objectives_one_per_name — Prisma cannot write it) live in the migration,
+/// 20261224150000_objectives_01a_three_levels. Its relation to its project is declared here (ON DELETE CASCADE). NO relation
+/// to users is declared — it would add a line to that model's block, and no cited line of this file may move — so user_id is
+/// a scalar here and the database holds its foreign key.
+model work_log_objectives {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String
+  project_id String   @db.Uuid
+  name       String   @db.VarChar(200)
+  status     String   @db.VarChar(8)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  /// Written by @updatedAt (no DB default).
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+
+  project      work_log_projects       @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  descriptions work_log_descriptions[]
+
+  @@index([user_id])
+}
+
+/// OBJECTIVES-01a (Alex, 2026-12-24): A DESCRIPTION — a line of an objective: one row per (objective, no), its number from 1
+/// and its words one line, at most 500 characters. Written by src/app/api/worklog/objectives/route.ts and
+/// src/app/api/worklog/objectives/[id]/descriptions/route.ts. Its CHECKs (work_log_descriptions_no_from_one,
+/// work_log_descriptions_text_shape, work_log_descriptions_text_one_line) and its foreign key to users
+/// (work_log_descriptions_user_id_fkey, ON DELETE CASCADE) live in the migration, 20261224150000_objectives_01a_three_levels.
+/// Its relation to its objective is declared here (ON DELETE CASCADE). NO relation to users is declared — it would add a line
+/// to that model's block, and no cited line of this file may move — so user_id is a scalar here and the database holds its
+/// foreign key.
+model work_log_descriptions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id      String
+  objective_id String   @db.Uuid
+  no           Int
+  text         String   @db.VarChar(500)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  objective work_log_objectives @relation(fields: [objective_id], references: [id], onDelete: Cascade)
+
+  @@unique([objective_id, no])
+  @@index([user_id])
+}
