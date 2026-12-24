@@ -6,18 +6,18 @@
  * editRow). This file holds what the form says and holds as an edit, pure (no React, no component, no request): the row the door opens on;
  * its words, each once; the form's boxes filled from a row and read back as the rule is handed them; a typing, with the end it carries; the
  * boxes typed in; and the form filled again after a run that stopped. The boxes and their fields are addEvent.ts's own, read from it — that
- * file is not touched.
+ * file is not touched. EVENTEDIT-02 (2026-12-24): it opens on a day of a repeating row too, and there Save changes asks which days first (editAskOf).
  */
 import { ADD_EVENT_COLUMNS, ADD_EVENT_FIELD, type AddEventColumn } from './addEvent';
 import type { TimeTileRow } from './mapTimeRows';
 import { EMPTY_EXPENSE, headWordOf, type ExpenseDraft, type TypedColumn } from '@/lib/operations/ledger';
-import { rowEditBoxesOf, rowEditEndFollows, type RowEditAt } from '@/lib/operations/editedRow';
+import { rowEditAsk, rowEditBoxesOf, rowEditEndFollows, type RowEditAsk, type RowEditAt } from '@/lib/operations/editedRow';
 
-/** The row "Edit event" may open on, from what timeTileRowOf answers: a found row whose entry holds a plan that is a one-off — that very row and its two entries; else null (a tile of another layer, a gone row, a row with no plan, a day of a repeating plan). */
+/** The row "Edit event" may open on, from what timeTileRowOf answers: a found row whose entry holds a plan — that very row and its two entries; else null (a tile of another layer, a gone row, a row with no plan). EVENTEDIT-02 (2026-12-24): a day of a repeating plan too — null until then, a one-off's row alone. */
 export function timeEditOf(tile: TimeTileRow | undefined): RowEditAt | null {
   if (tile === undefined || !tile.found) return null;
   const editing = tile.editing;
-  if (!editing.plan || !editing.once) return null;
+  if (!editing.plan) return null;
   return { row: tile.row, recording: tile.recording, editing };
 }
 
@@ -58,6 +58,9 @@ export function editDraftOf(at: RowEditAt): EditDraft {
 export function editBoxesOf(held: EditDraft): Readonly<Record<AddEventColumn, string>> {
   return Object.fromEntries(ADD_EVENT_COLUMNS.map((column) => [column, column === 'vendor' ? held.vendor : held.draft[ADD_EVENT_FIELD[column]]])) as Record<AddEventColumn, string>;
 }
+
+/** EVENTEDIT-02 (2026-12-24): what Save changes asks before anything is sent — the rule's own reading (rowEditAsk) of the boxes the form holds and those typed in; null where nothing is asked. */
+export const editAskOf = (at: RowEditAt, held: EditDraft, touched: readonly AddEventColumn[]): RowEditAsk | null => rowEditAsk(at, editBoxesOf(held), touched);
 
 /** The three boxes whose typing carries the end with it. */
 const CARRIES = ['date', 'start', 'end'] as const;

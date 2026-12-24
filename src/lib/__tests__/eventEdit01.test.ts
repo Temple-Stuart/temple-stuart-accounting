@@ -606,7 +606,7 @@ const valueIn = (tree: React.ReactNode, column: AddEventColumn): unknown => (col
 
 // ── E1 · THE ROW IT OPENS ON, AND THE ROW AS THE FORM'S DRAFT ─────────────────────────────────────────────────────────
 
-test('E1 the row it opens on: timeEditOf hands a found one-time row with its two entries, the very objects — a charge on its date too — and null for a tile of another layer, a gone row and a day of a repeating plan; editDraftOf holds the seventeen as boxTextOf says, VENDOR apart; editBoxesOf reads them back; editTouched; editRefilled', async () => {
+test('E1 the row it opens on: timeEditOf hands a found row of a plan with its two entries, the very objects — a one-time row, a charge on its date too, and a day of a repeating plan — and null for a tile of another layer and a gone row; editDraftOf holds the seventeen as boxTextOf says, VENDOR apart; editBoxesOf reads them back; editTouched; editRefilled', async () => {
   const house = houseOf(ALL);
   const answer = await answerOf(house, D);
   const rowOf = (p: Plan): LedgerSheetRow => {
@@ -630,7 +630,7 @@ test('E1 the row it opens on: timeEditOf hands a found one-time row with its two
   const stretch = timeTileRowOf(timeTileId(rowOf(REPEATING)), answer.sheet, answer);
   if (stretch === undefined || !stretch.found || !stretch.editing.plan) return assert.fail('the stretch: a found row of a plan');
   assert.equal(stretch.editing.once, false, 'the stretch repeats');
-  assert.equal(timeEditOf(stretch), null, 'a day of a repeating plan');
+  const onStretch = timeEditOf(stretch); assert.ok(onStretch !== null && onStretch.row === stretch.row && onStretch.recording === stretch.recording && onStretch.editing === stretch.editing, 'a day of a repeating plan: that very row, with its two entries'); // EVENTEDIT-02 (2026-12-24): null until then
 
   const at = await atOf(house, TAGGED.id);
   const held = editDraftOf(at);
@@ -1266,7 +1266,7 @@ test('E11 the words, and what the three new files may not do: the words as ruled
   for (const file of [FORM, HUB]) for (const words of ['Edit event', 'Save changes', 'times in ', 'Saved before it stopped']) assert.equal(code(file).includes(words), false, `${file}: "${words}" is not typed`);
   assert.equal(rowEditLostWords(D), `the row was saved, but it is not in the time sheet's answer for ${D} — close this and open it from the calendar`);
 
-  assert.deepEqual(importsOf(RULE), ['@/lib/budget/days', '@/lib/budget/reportView', './ledger'], 'the rule’s imports');
+  assert.deepEqual(importsOf(RULE), ['@/lib/budget/days', '@/lib/budget/reportView', './ledger', './splitDays'], 'the rule’s imports'); // EVENTEDIT-02 (2026-12-24): the first three alone until then — ./splitDays names the routine a split makes
   assert.deepEqual(importsOf(LEAF), ['./cellSaves', './ledgerReads', '@/lib/operations/editedRow', '@/lib/operations/ledger'], 'the leaf’s imports');
   assert.deepEqual(importsOf(RULES), ['./addEvent', './mapTimeRows', '@/lib/operations/ledger', '@/lib/operations/editedRow'], 'the rules’ imports');
   for (const file of [RULE, LEAF, RULES]) {
@@ -1281,7 +1281,7 @@ test('E11 the words, and what the three new files may not do: the words as ruled
   assert.doesNotMatch(leaf, /\btry\b|\bcatch\b/, 'no try and no catch');
   const pushed = leafLines.indexOf('saved.push(step.column);');
   const ends = leafLines.indexOf("if (step.column === 'frequency') return { kind: 'saved', saved, day: at.row.day };");
-  const typedDay = leafLines.indexOf("const day = step.column === 'date' ? step.text.trim() : at.row.day;");
+  const typedDay = leafLines.indexOf("const day = step.kind === 'save' && step.column === 'date' ? step.text.trim() : at.row.day;"); // EVENTEDIT-02 (2026-12-24): step.column === 'date' alone until then — a cell's own save alone reads the day typed
   const read = leafLines.indexOf('const read = await readLedger(day, day);');
   assert.ok(pushed > 0 && ends === pushed + 1 && typedDay === ends + 1 && read === typedDay + 1, 'saved, FREQUENCY ending the run, the day typed once START DATE is saved, then the read');
 
@@ -1291,16 +1291,16 @@ test('E11 the words, and what the three new files may not do: the words as ruled
   assert.equal(count(formCode, 'new Date()'), 2, 'the clock read twice');
   const editLine = form.findIndex((l) => l.includes('await editRow(')) + 1;
   const addLine = form.findIndex((l) => l.includes('await addRow(')) + 1;
-  assert.deepEqual([addLine, editLine], [118, 142]);
-  assert.equal(form[editLine - 1], '      const edited = await editRow(at, editBoxesOf({ draft, vendor: vendorTyped }), touched, vendors, new Date());', 'the call’s line as ruled — the clock read at it');
+  assert.deepEqual([addLine, editLine], [125, 150]); // EVENTEDIT-02 (2026-12-24): :118 and :142 until then
+  assert.equal(form[editLine - 1], '      const edited = await editRow(at, editBoxesOf({ draft, vendor: vendorTyped }), touched, vendors, new Date(), reach);', 'the call’s line as ruled — the clock read at it, the reach handed last'); // EVENTEDIT-02 (2026-12-24): no reach until then
   assert.ok(form[addLine - 1].endsWith(', vendors, zone, new Date());'), 'and at the add');
-  assert.equal(form[24], "import { useEffect, useState, type ReactNode } from 'react';", 'its two hooks');
+  assert.equal(form[27], "import { useEffect, useState, type ReactNode } from 'react';", 'its two hooks'); // EVENTEDIT-02 (2026-12-24): :25 until then
   assert.doesNotMatch(formCode, /\buse(?!Effect\b|State\b)[A-Z]\w*\(/, 'no other hook');
 });
 
 // ── E12 · THE GRID, THE LAW AND THE REGISTRY ─────────────────────────────────────────────────────────────────────────
 
-/** The registry's dated sentence at the end of the note above Calendar's row (:172) — THE CHANGE's own words; the line editRow is called on, read from the form. */
+/** The registry's dated sentence in the note above Calendar's row (:172; EVENTEDIT-02 (2026-12-24): at its end until then) — THE CHANGE's own words; the line editRow is called on, read from the form. */
 const editSentenceOf = (line: number): string => `EVENTEDIT-01 (Alex, 2026-12-24): EDIT EVENT OPENS THE SAME FORM ON A ROW — a Time tile's panel offers Edit event on a one-time row (the panel's mount in src/components/hub/HubCalendar.tsx), which opens the calendar's form (src/components/hub/TimeRowForm.tsx:${line}) filled with the row; Save changes writes that row of the time sheet box by box through the sheet's own leaf (ledger/rowEdit.ts editRow — the sheet's rule for each cell, then its own save, the sheet read again between); no route is new; the row is still Time's object — still the two beats, still PARTIAL.`;
 /** The pieces of the law's clause this step wrote, each once: every run of its statements as this step wrote it, whole. */
 const LAW_PIECES: readonly string[] = [
@@ -1309,13 +1309,13 @@ const LAW_PIECES: readonly string[] = [
   "} for (const f of [EDIT_LEAF, EDIT_RULE, EDIT_RULES]) { const body = codeOf(f); if (/\\bfetch\\s*\\(/.test(body)) editFail(`${f} sends a request of its own — an edit of a Time row writes through the saves of the sheet alone`); if (body.includes('/api/')) editFail(`${f} names a route — an edit of a Time row writes through the saves of the sheet alone`)",
   "const EDIT_TAKE = 'editRow from @/components/workbench/operations/ledger/rowEdit'; if (JSON.stringify(taken.filter((t) => t !== EDIT_TAKE)) !== JSON.stringify(TAKES)) addFail(`${ADD_FORM} takes ${taken.length === 0 ? 'nothing' : taken.join(' · ')} from the workbench — CoaSelect, FrequencyBox and ledger/rowAdd.ts addRow, readRowBooks and readRowVendors alone, beside ledger/rowEdit.ts editRow`); const editTakes = taken.filter((t) => t === EDIT_TAKE).length; if (editTakes !== 1) editFail(`${ADD_FORM} takes editRow from ledger/rowEdit.ts ${editTakes} times — once, on a line of its own`)",
   "const edits = [...form.matchAll(/\\beditRow\\(/g)].length; if (edits !== 1) editFail(`${ADD_FORM} calls editRow ${edits} times — once, from Save changes`)",
-  "for (const f of [EDIT_RULE, EDIT_RULES]) { const takes = [...codeOf(f).matchAll(/(?:^|\\n)\\s*(?:import|export)\\s[^;]*?from\\s+\\x27([^\\x27]+)\\x27/g)].map((m) => m[1]).filter((s) => s === 'react' || s.startsWith('react/') || s.startsWith('react-dom') || /(?:^|\\/)components\\//.test(s)); if (takes.length > 0) editFail(`${f} imports ${takes.join(' · ')} — the rules of an edit import no component and no React`); } const editLeaf = codeOf(EDIT_LEAF); const LEAF_TAKES = ['./cellSaves', './ledgerReads', '@/lib/operations/editedRow', '@/lib/operations/ledger']; const leafTakes = [...editLeaf.matchAll(/\\bimport\\s[^;]*?from\\s+\\x27([^\\x27]+)\\x27/g)].map((m) => m[1]); const leafLines = [...editLeaf.matchAll(/(?:^|\\n)import\\s[^;]*?from\\s+\\x27([^\\x27]+)\\x27/g)].map((m) => m[1]); if (JSON.stringify(leafTakes) !== JSON.stringify(LEAF_TAKES) || JSON.stringify(leafLines) !== JSON.stringify(LEAF_TAKES)) editFail(`${EDIT_LEAF} imports ${leafTakes.join(' · ')} — ./cellSaves, ./ledgerReads, the rule and the types of the sheet, each starting a line, in that order, alone`); const saves = [...editLeaf.matchAll(/\\bsaveCell\\(/g)].length; const reads = [...editLeaf.matchAll(/\\breadLedger\\(/g)].length; if (saves !== 1 || reads !== 1) editFail(`${EDIT_LEAF} calls saveCell ${saves} times and readLedger ${reads} times — each once`)",
+  "for (const f of [EDIT_RULE, EDIT_RULES]) { const takes = [...codeOf(f).matchAll(/(?:^|\\n)\\s*(?:import|export)\\s[^;]*?from\\s+\\x27([^\\x27]+)\\x27/g)].map((m) => m[1]).filter((s) => s === 'react' || s.startsWith('react/') || s.startsWith('react-dom') || /(?:^|\\/)components\\//.test(s)); if (takes.length > 0) editFail(`${f} imports ${takes.join(' · ')} — the rules of an edit import no component and no React`); } const editLeaf = codeOf(EDIT_LEAF); const LEAF_TAKES = ['./cellSaves', './ledgerReads', '@/lib/operations/editedRow', '@/lib/operations/ledger']; const leafTakes = [...editLeaf.matchAll(/\\bimport\\s[^;]*?from\\s+\\x27([^\\x27]+)\\x27/g)].map((m) => m[1]); const leafLines = [...editLeaf.matchAll(/(?:^|\\n)import\\s[^;]*?from\\s+\\x27([^\\x27]+)\\x27/g)].map((m) => m[1]); if (JSON.stringify(leafTakes) !== JSON.stringify(LEAF_TAKES) || JSON.stringify(leafLines) !== JSON.stringify(LEAF_TAKES)) editFail(`${EDIT_LEAF} imports ${leafTakes.join(' · ')} — ./cellSaves, ./ledgerReads, the rule and the types of the sheet, each starting a line, in that order, alone`); const saves = [...editLeaf.matchAll(/\\bsaveCell\\(/g)].length; const answerSaves = [...editLeaf.matchAll(/\\bsaveDayCell\\(/g)].length; const reads = [...editLeaf.matchAll(/\\breadLedger\\(/g)].length; if (saves !== 1 || answerSaves !== 1 || reads !== 1) editFail(`${EDIT_LEAF} calls saveCell ${saves} times, saveDayCell ${answerSaves} times and readLedger ${reads} times — each once`)", // EVENTEDIT-02 (2026-12-24): saveCell and readLedger alone were counted until then
   "const onRow = [...grid.matchAll(/<TimeRowForm\\b(?:(?!\\/>)[^\\n])*\\/>/g)].filter((m) => m[0].includes('edit={editAt}')).length; const mounts = [...grid.matchAll(/<TimeRowForm\\b/g)].length - onRow; const handedRow = [...grid.matchAll(/\\bedit=\\{editAt\\} \\/>/g)].length; if (handedRow !== 1 || onRow !== 1 || !/\\{!isDemo && editAt !== null && <TimeRowForm\\b(?:(?!\\/>)[^\\n])*\\bedit=\\{editAt\\} \\/>\\}/.test(grid)) editFail(`${ADD_GRID} mounts the form on a row ${handedRow} times — once, behind !isDemo && editAt !== null, handed editAt`); const doors = [...grid.matchAll(/\\bdata-time-edit-open\\b/g)].length; if (doors !== 1 || !/\\{timeEditOf\\(openTime\\) !== null && <div\\b[^\\n]*?<button\\b[^\\n]*?\\bdata-time-edit-open\\b[^\\n]*?<\\/button><\\/div>\\}/.test(grid)) editFail(`${ADD_GRID} draws ${doors} data-time-edit-open — one, behind timeEditOf(openTime) !== null, above the box of the panel`)",
   "} for (const f of shellFiles.filter((s) => s !== ADD_GRID)) { if (/\\bdata-time-edit-open\\b/.test(codeOf(f))) editFail(`${f} draws the door to an edit of a Time row — the panel of the calendar grid alone holds it`)",
 ];
 const LAW_PASSAGE = 'EVENTEDIT-01 (2026-12-24): THE SAME FORM, OPENED ON A ROW, EDITS THAT ROW THROUGH THE SAVES OF THE SHEET ALONE.';
 
-test('E12 the grid, the law and the registry: the four lines as ruled, the counts, no open row when isDemo, 428 lines; each piece of the law’s clause this step wrote, its quotes in pairs, its dated passage before the close with no apostrophe, the pass line’s end, 11,254 lines; Calendar PARTIAL with its two beats; :172’s dated sentence at its end naming the line editRow is called on; :175 citing both writes at the lines that make them, :97 cited no more; 761 lines', () => {
+test('E12 the grid, the law and the registry: the four lines as ruled, the counts, no open row when isDemo, 428 lines; each piece of the law’s clause this step wrote, its quotes in pairs, its dated passage before the close with no apostrophe, the pass line’s end, 11,254 lines; Calendar PARTIAL with its two beats; :172’s dated sentence in it, naming the line editRow is called on; :175 citing both writes at the lines that make them, :97 cited no more; 761 lines', () => {
   const hub = whole(HUB).split('\n');
   const hubCode = code(HUB);
   const codeAt = (n: number): string => hubCode.split('\n')[n - 1].trimEnd();
@@ -1349,7 +1349,7 @@ test('E12 the grid, the law and the registry: the four lines as ruled, the count
   const editLine = form.findIndex((l) => l.includes('await editRow(')) + 1;
   const addLine = form.findIndex((l) => l.includes('await addRow(')) + 1;
   const notes = comments(REGISTRY).split('\n');
-  assert.ok(notes[171].endsWith(` ${editSentenceOf(editLine)}`), ':172 — the dated sentence at its end, naming the line editRow is called on');
+  assert.ok(notes[171].includes(` ${editSentenceOf(editLine)} `), ':172 — the dated sentence in it, naming the line editRow is called on'); // EVENTEDIT-02 (2026-12-24): at its end until then — a sentence of that step follows it
   assert.equal(count(whole(REGISTRY), editSentenceOf(editLine)), 1);
   assert.ok(notes[174].includes(`src/components/hub/TimeRowForm.tsx:${addLine} (ADDEVENT-01, 2026-12-23: a NEW row of the time sheet`), ':175 — the add’s write at its line');
   assert.ok(notes[174].includes(`TimeRowForm.tsx:${editLine} (EVENTEDIT-01 (2026-12-24) — the line before it was :97 until then: a ONE-TIME row of the time sheet, edited box by box`), ':175 — the edit’s write at its line');
