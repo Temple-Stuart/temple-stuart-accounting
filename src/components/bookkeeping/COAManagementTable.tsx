@@ -1633,7 +1633,7 @@ export function TypeWhatsAppCell({ type, box }: { type: COAType; box: TypeLinkBo
 
 // ── ONELIST-02 (Alex, 2026-12-22): YOUR CLEAN LIST ────────────────────────────
 // The pasted list, PREVIEWED (one read-only route answers every row's fate and the calls it would take — src/lib/coa/cleanList.ts) and
-// then MADE by Go, through the routes this page and Books already call (src/lib/coa/cleanListGo.ts). Every word and every color comes
+// then MADE by Go, through the routes this page already calls (src/lib/coa/cleanListGo.ts). Every word and every color comes
 // from those two files; this is their look — the sets' panel's own.
 
 /** How a Go ended, as the panel says it: its end line, and every row not done, named. */

@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { ChartItemDb, DatedBookPlans, NewChartItem } from './chartItems';
+import type { BookPlans, ChartItemDb, NewChartItem } from './chartItems';
 
 /**
  * ONELIST-01 (Alex, 2026-12-22) — the Prisma binding of the item port (chartItems.ts ChartItemDb), as prismaSubAccountDb.ts binds
@@ -31,10 +31,10 @@ type PlansClient = Pick<PrismaClient, 'operations_routines' | 'operations_routin
  * The plans of ONE book as the retire rule reads them (chartItems.ts plansUsing): the caller's routines in the book, every line of
  * those routines — the rule keeps the active ones — and, for an item, every vendor row of those routines and lines. Every read names
  * the caller (user_id); the lines and the vendor rows are read by the routines' own ids, so each one's plan is read with it.
- * ONELIST-02 (Alex, 2026-12-22): and each plan's first and last day (start_date, end_date) — the clean list splits an account's plans on a day by them (cleanList.ts).
+ * ONELIST-02c (Alex, 2026-12-24): a plan's first and last day are read no more — ONELIST-02 (2026-12-22) read them for the clean list's split.
  */
-export async function readBookPlans(client: PlansClient, userId: string, book: { readonly id: string; readonly entityType: string }, withVendors: boolean): Promise<DatedBookPlans> {
-  const routines = await client.operations_routines.findMany({ where: { user_id: userId, entity_id: book.id }, select: { id: true, name: true, coa_code: true, start_date: true, end_date: true } });
+export async function readBookPlans(client: PlansClient, userId: string, book: { readonly id: string; readonly entityType: string }, withVendors: boolean): Promise<BookPlans> {
+  const routines = await client.operations_routines.findMany({ where: { user_id: userId, entity_id: book.id }, select: { id: true, name: true, coa_code: true } });
   const routineIds = routines.map((r) => r.id);
   const lines = await client.operations_routine_steps.findMany({
     where: { user_id: userId, routine_id: { in: routineIds } },
