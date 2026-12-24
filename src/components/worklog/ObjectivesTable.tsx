@@ -21,18 +21,29 @@
  *     other tasks with "put on this line" (DELETE and PUT /api/worklog/descriptions/[id]/tasks/[key]). The levels are read
  *     again when a line opens, so the pick lists what was logged since, and after every write. While a write runs its line
  *     stays open: every control of it is shut and no other line opens, so an answer is always said under its own line.
- * A chip that would open nothing is shut: both of Objectives' until the read is in, and "+ objective" while the account
- * holds no project. Every refusal is shown in the route's own words, by the field it names; a failed read says so in words,
- * never an empty table. Days are the viewer's own (the time zone read in the browser, as the work log reads it).
- * The words are src/lib/worklog/objectivesWords.ts and src/lib/worklog/lineTasksWords.ts; the rules are the routes'
- * (src/lib/worklog/objectives.ts and src/lib/worklog/lineTasks.ts, which reads it — the types of lineTasks.ts alone are read
- * here: the two reach node's crypto, which the browser's bundle cannot read). React state only: nothing stored in the browser.
+ *   · A NAME RENAMED OR DELETED — OBJECTIVES-01c (Alex, 2026-12-25): "rename or delete", after "+ objective", opens a panel
+ *     that stands first among the Objectives table's lines (src/components/worklog/NamesPanel.tsx): a pick of every project,
+ *     objective and description, its words to change (PATCH /api/worklog/names/[level]/[id]) and a delete that asks first
+ *     (DELETE, the same address, with the counts its question told). One thing is open at a time: a blank row or the panel.
+ *     The levels are read again as it opens and after every answer, a yes and a no, so a question asked once more tells what
+ *     the name holds now; while its write runs no chip closes it, so the answer is said in it. AND SINCE A NAME CAN GO, a
+ *     blank row's pick — a new objective's project, new descriptions' objective — is looked up among the names as they are
+ *     read now: one that is gone is no pick, never another name shown in its place.
+ * A chip that would open nothing is shut: Objectives' three until the read is in, and "+ objective" and "rename or delete"
+ * while the account holds no project (OBJECTIVES-01c, 2026-12-25: two chips until then). Every refusal is shown in the
+ * route's own words, by the field it names; a failed read says so in words, never an empty table. Days are the viewer's own
+ * (the time zone read in the browser, as the work log reads it).
+ * The words are src/lib/worklog/objectivesWords.ts, src/lib/worklog/lineTasksWords.ts and, of a name's panel,
+ * src/lib/worklog/namesWords.ts; the rules are the routes' (src/lib/worklog/objectives.ts and src/lib/worklog/lineTasks.ts,
+ * which reads it — the types of lineTasks.ts alone are read here: the two reach node's crypto, which the browser's bundle
+ * cannot read). React state only: nothing stored in the browser.
  */
 
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import DataTable, { cellClass as cell, chipClass as chip } from '@/components/table/DataTable';
+import { NOTHING_HELD, NOTHING_SAID, NamesPanel, type NamedRow, type NamesHeld, type NamesPanelProps } from '@/components/worklog/NamesPanel';
 import type { TableColumn } from '@/lib/table/columns';
 import { filterRows, noFilters, type TableFilters } from '@/lib/table/filters';
 import { numberKey, sortRows, textKey, type TableSort } from '@/lib/table/sort';
@@ -43,6 +54,7 @@ import {
   CHOOSE_TASK_WORDS, CLOSE_LINE_WORDS, EVERY_TASK_ON_LINE_WORDS, LINE_SAVING_WORDS, LINE_TASKS_TITLE, NO_LINE_TASK_WORDS, NO_LOG_TASK_WORDS, OBJECTIVE_DONE_WORDS,
   PUT_TASK_WORDS, TAKE_OFF_TASK_WORDS, leftOffWords, lineKeysWords, lineStatusesWords, linesDoneWords, taskPickWords,
 } from '@/lib/worklog/lineTasksWords';
+import { NAMES_CHIP_WORDS, NAME_COUNTS, type NameHolds } from '@/lib/worklog/namesWords';
 import {
   ADD_DESCRIPTION_WORDS, ADD_OBJECTIVE_WORDS, ADD_PROJECT_WORDS, CHOOSE_OBJECTIVE_WORDS, CHOOSE_PROJECT_WORDS, DESCRIPTIONS_COLUMNS, DESCRIPTIONS_TITLE, NO_OBJECTIVE_WORDS,
   NO_PROJECT_WORDS, OBJECTIVES_CANCEL_WORDS, OBJECTIVES_COLUMNS, OBJECTIVES_READING_WORDS, OBJECTIVES_TITLE, OBJECTIVES_UNREADABLE_WORDS, OBJECTIVES_WRITE_FAILED_WORDS,
@@ -86,8 +98,8 @@ export interface ObjectivesRefused {
   readonly field: string | undefined;
   readonly words: string;
 }
-/** Which blank row of the Objectives table is open. */
-export type ObjectivesAdding = 'project' | 'objective' | null;
+/** What is open in the Objectives table, one at a time: a blank row, or the names' panel (OBJECTIVES-01c, 2026-12-25). */
+export type ObjectivesAdding = 'project' | 'objective' | 'names' | null;
 /** The blank project row's box. */
 export interface ProjectBlank {
   readonly name: string;
@@ -160,6 +172,9 @@ export interface ObjectivesViewProps {
   readonly adding: ObjectivesAdding;
   readonly onToggleProject: () => void;
   readonly onToggleObjective: () => void;
+  /** OBJECTIVES-01c (2026-12-25): the names' panel — its chip, what it holds and what it asks; the names are the read's own. */
+  readonly onToggleNames: () => void;
+  readonly names: Omit<NamesPanelProps, 'answer'>;
   readonly projectBlank: ProjectBlank;
   readonly onProjectBlank: (next: ProjectBlank) => void;
   readonly objectiveBlank: ObjectiveBlank;
@@ -217,6 +232,10 @@ export function ObjectivesView(props: ObjectivesViewProps) {
   const descriptions = loaded && read.kind === 'read' ? read.answer.descriptions : [];
   const logTasks: readonly LogTask[] = read.kind === 'read' ? read.answer.tasks : [];
   const shownDescriptions = sortRows(filterRows(descriptions, props.lineFilters, DESCRIPTIONS_TABLE_COLUMNS), props.lineSort, DESCRIPTIONS_TABLE_COLUMNS);
+  /** A blank row's pick, looked up among the names as read now: one whose name is gone is no pick (OBJECTIVES-01c, 2026-12-25). */
+  const pickOf = (names: readonly { readonly id: string }[], id: string): string => (names.some((n) => n.id === id) ? id : '');
+  const projectPicked = pickOf(projects, objectiveBlank.project);
+  const objectivePicked = pickOf(objectives, lineBlank.objective);
 
   /** A cell of the blank project row: a box under Project, — under every other head. */
   const projectCellOf = (key: ObjectivesColumnKey): ReactNode => (key === 'project'
@@ -227,7 +246,7 @@ export function ObjectivesView(props: ObjectivesViewProps) {
   const objectiveCellOf = (key: ObjectivesColumnKey): ReactNode => {
     if (key === 'project') {
       return (
-        <select className={projectPick} value={objectiveBlank.project} onChange={(e) => props.onObjectiveBlank({ ...objectiveBlank, project: e.target.value })} aria-label={objectivesColumnWords('project')} data-objectives-box="project">
+        <select className={projectPick} value={projectPicked} onChange={(e) => props.onObjectiveBlank({ ...objectiveBlank, project: e.target.value })} aria-label={objectivesColumnWords('project')} data-objectives-box="project">
           <option value="" disabled>{CHOOSE_PROJECT_WORDS}</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
@@ -238,7 +257,7 @@ export function ObjectivesView(props: ObjectivesViewProps) {
     return blankDash();
   };
 
-  const first = adding === null ? undefined : (
+  const first = adding === null || adding === 'names' ? undefined : (
     <>
       <tr className={`border-t border-border ${OBJECTIVES_ROW_TINT}`} data-objectives-blank-row={adding}>
         {OBJECTIVES_COLUMNS.map((c) => <td key={c.key} className={`${cell} align-middle`} data-objectives-blank-cell={c.key}>{adding === 'project' ? projectCellOf(c.key) : objectiveCellOf(c.key)}</td>)}
@@ -283,7 +302,7 @@ export function ObjectivesView(props: ObjectivesViewProps) {
   const lineCellOf = (key: DescriptionsColumnKey): ReactNode => {
     if (key === 'objective') {
       return (
-        <select className={objectivePick} value={lineBlank.objective} onChange={(e) => props.onLineBlank({ ...lineBlank, objective: e.target.value })} aria-label={descriptionsColumnWords('objective')} data-descriptions-box="objective">
+        <select className={objectivePick} value={objectivePicked} onChange={(e) => props.onLineBlank({ ...lineBlank, objective: e.target.value })} aria-label={descriptionsColumnWords('objective')} data-descriptions-box="objective">
           <option value="" disabled>{CHOOSE_OBJECTIVE_WORDS}</option>
           {objectives.map((o) => <option key={o.id} value={o.id}>{objectivePickWords(o.project, o.name)}</option>)}
         </select>
@@ -301,7 +320,7 @@ export function ObjectivesView(props: ObjectivesViewProps) {
       <tr className={`border-t border-border ${OBJECTIVES_ROW_TINT}`} data-descriptions-blank-said>
         <td colSpan={DESCRIPTIONS_COLUMNS.length} className={cell}>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" className={chip} disabled={props.lineSaving || lineBlank.objective === ''} aria-busy={props.lineSaving} onClick={props.onSaveLines} data-descriptions-blank-save>{SAVE_DESCRIPTIONS_WORDS}</button>
+            <button type="button" className={chip} disabled={props.lineSaving || objectivePicked === ''} aria-busy={props.lineSaving} onClick={props.onSaveLines} data-descriptions-blank-save>{SAVE_DESCRIPTIONS_WORDS}</button>
             <button type="button" className={chip} disabled={props.lineSaving} onClick={props.onCancelLines} data-descriptions-blank-cancel>{OBJECTIVES_CANCEL_WORDS}</button>
             {props.lineRefused !== null && <span className="text-brand-red" data-descriptions-blank-refused data-descriptions-refused-field={props.lineRefused.field}>{props.lineRefused.words}</span>}
           </div>
@@ -392,11 +411,13 @@ export function ObjectivesView(props: ObjectivesViewProps) {
               <h2 className="text-sm font-bold text-brand-purple" data-objectives-title>{OBJECTIVES_TITLE}</h2>
               <button type="button" className={adding === 'project' ? chipOn : chip} disabled={!loaded} onClick={props.onToggleProject} aria-pressed={adding === 'project'} data-objectives-add-project>{ADD_PROJECT_WORDS}</button>
               <button type="button" className={adding === 'objective' ? chipOn : chip} disabled={!loaded || projects.length === 0} onClick={props.onToggleObjective} aria-pressed={adding === 'objective'} data-objectives-add-objective>{ADD_OBJECTIVE_WORDS}</button>
+              <button type="button" className={adding === 'names' ? chipOn : chip} disabled={!loaded || projects.length === 0} onClick={props.onToggleNames} aria-pressed={adding === 'names'} data-objectives-names>{NAMES_CHIP_WORDS}</button>
             </>
           )}
           renderRow={renderRow}
           foot={null}
         >
+          {adding === 'names' && <NamesPanel answer={read.kind === 'read' ? read.answer : null} {...props.names} />}
           {(read.kind === 'reading' || (read.kind === 'read' && zone === null)) && <p className="text-xs text-text-muted" data-objectives-reading>{OBJECTIVES_READING_WORDS}</p>}
           {read.kind === 'failed' && <p className="text-xs text-brand-red" data-objectives-unreadable>{read.words === null ? OBJECTIVES_UNREADABLE_WORDS : `${OBJECTIVES_UNREADABLE_WORDS} ${read.words}`}</p>}
           {loaded && projects.length === 0 && <p className="text-xs text-text-muted" data-objectives-no-project>{NO_PROJECT_WORDS}</p>}
@@ -462,6 +483,16 @@ const objectiveUrl = (id: string): string => `${OBJECTIVES_URL}/${encodeURICompo
 const lineTaskUrl = (id: string, key: string): string => `/api/worklog/descriptions/${encodeURIComponent(id)}/tasks/${encodeURIComponent(key)}`;
 /** A write that was not answered in words, said so. */
 const refusedOf = (a: Exclude<Answered, { kind: 'yes' }>): ObjectivesRefused => (a.kind === 'refused' ? { field: a.field, words: a.words } : { field: undefined, words: OBJECTIVES_WRITE_FAILED_WORDS });
+/** A name's own address: its level and its id. */
+const nameUrl = (name: NamedRow): string => `/api/worklog/names/${name.level}/${encodeURIComponent(name.id)}`;
+/** A rename's answer: a yes with the name as it is kept — a yes that does not say it is no answer in words. */
+const renamedOf = (a: Answered): { readonly kind: 'yes'; readonly name: string } | Exclude<Answered, { kind: 'yes' }> => {
+  if (a.kind !== 'yes') return a;
+  const name = typeof a.body === 'object' && a.body !== null ? (a.body as { name?: unknown }).name : undefined;
+  return typeof name === 'string' ? { kind: 'yes', name } : { kind: 'unanswered' };
+};
+/** A no to a name's write, as its panel holds it: said, the question closed, the name still picked. */
+const refusedIn = (held: NamesHeld, a: Exclude<Answered, { kind: 'yes' }>): NamesHeld => ({ ...held, asked: false, saving: false, said: { kind: 'refused', words: refusedOf(a).words } });
 const without = <V,>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<string, V> => {
   const next = new Map(map);
   next.delete(key);
@@ -487,6 +518,7 @@ export default function ObjectivesTable() {
   const [objectiveBlank, setObjectiveBlank] = useState<ObjectiveBlank>(EMPTY_OBJECTIVE_BLANK);
   const [blankRefused, setBlankRefused] = useState<ObjectivesRefused | null>(null);
   const [blankSaving, setBlankSaving] = useState(false);
+  const [names, setNames] = useState<NamesHeld>(NOTHING_HELD);
   const [picks, setPicks] = useState<ReadonlyMap<string, ObjectiveStatus>>(() => new Map());
   const [rowRefused, setRowRefused] = useState<ReadonlyMap<string, ObjectivesRefused>>(() => new Map());
   const [lineFilters, setLineFilters] = useState<TableFilters>(NO_DESCRIPTIONS_FILTERS);
@@ -504,7 +536,7 @@ export default function ObjectivesTable() {
   // The viewer's own time zone, read in the browser (as the work log reads it, WorkLogTable.tsx).
   useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
 
-  // The three levels, read on mount, when a line opens and after every write; the rows read stay drawn while the next read runs.
+  // The three levels, read on mount, when a line or the names' panel opens and after every write; the rows read stay drawn while the next read runs.
   useEffect(() => {
     let live = true;
     void askRoute(OBJECTIVES_URL, { method: 'GET' }).then((a) => {
@@ -521,13 +553,34 @@ export default function ObjectivesTable() {
     setProjectBlank(EMPTY_PROJECT_BLANK);
     setObjectiveBlank(EMPTY_OBJECTIVE_BLANK);
     setBlankRefused(null);
+    setNames(NOTHING_HELD);
   }, []);
 
-  /** A chip pressed: its row opens, the other's closes; pressed again, its own closes. */
-  const toggle = (row: 'project' | 'objective') => {
-    const open = adding !== row;
+  /** A chip pressed: what it opens opens, what was open closes; pressed again, its own closes. The names' panel opens with the levels read again, so it lists the names that stand now; while a name's write runs no chip closes it, so its answer is said in it. */
+  const toggle = (what: 'project' | 'objective' | 'names') => {
+    if (names.saving) return;
+    const open = adding !== what;
     closeBlank();
-    if (open) setAdding(row);
+    if (!open) return;
+    setAdding(what);
+    if (what === 'names') setWrites((n) => n + 1);
+  };
+
+  /** The words typed for the name picked, saved: a yes keeps it picked with its new words. After a yes and after a no the levels are read again. */
+  const saveName = async (name: NamedRow) => {
+    setNames((h) => ({ ...h, saving: true, said: NOTHING_SAID }));
+    const a = renamedOf(await askRoute(nameUrl(name), { method: 'PATCH', ...json({ name: names.typed }) }));
+    setNames((h) => (a.kind === 'yes' ? { ...NOTHING_HELD, picked: name.id, typed: a.name, said: { kind: 'saved' } } : refusedIn(h, a)));
+    setWrites((n) => n + 1);
+  };
+
+  /** The name picked, deleted, with the counts its question told: a yes picks nothing. After a yes and after a no the levels are read again, so a question asked once more tells what it holds now. */
+  const deleteName = async (name: NamedRow, told: NameHolds) => {
+    setNames((h) => ({ ...h, saving: true, said: NOTHING_SAID }));
+    const counts = NAME_COUNTS[name.level].map((count) => `${count}=${told[count]}`).join('&');
+    const a = await askRoute(`${nameUrl(name)}?${counts}`, { method: 'DELETE' });
+    setNames((h) => (a.kind === 'yes' ? { ...NOTHING_HELD, said: { kind: 'deleted' } } : refusedIn(h, a)));
+    setWrites((n) => n + 1);
   };
 
   // A project saved opens the blank objective row with that project picked — the route's own id — so the kick-off is one flow.
@@ -636,6 +689,17 @@ export default function ObjectivesTable() {
       adding={adding}
       onToggleProject={() => toggle('project')}
       onToggleObjective={() => toggle('objective')}
+      onToggleNames={() => toggle('names')}
+      names={{
+        held: names,
+        onPick: (name) => setNames({ ...NOTHING_HELD, picked: name.id, typed: name.name }),
+        onType: (typed) => setNames((h) => ({ ...h, typed, said: NOTHING_SAID })),
+        onSave: (name) => void saveName(name),
+        onAsk: () => setNames((h) => ({ ...h, asked: true, said: NOTHING_SAID })),
+        onKeep: () => setNames((h) => ({ ...h, asked: false })),
+        onYes: (name, told) => void deleteName(name, told),
+        onClose: closeBlank,
+      }}
       projectBlank={projectBlank}
       onProjectBlank={setProjectBlank}
       objectiveBlank={objectiveBlank}

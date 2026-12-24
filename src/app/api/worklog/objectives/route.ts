@@ -7,16 +7,20 @@
  * OBJECTIVES-01b (2026-12-24): and with them the tasks on each line, how far each objective got and where it was left off
  * (src/lib/worklog/lineTasks.ts tasksOnLinesOf). Three reads, each the caller's own, in this order: the rows of tasks on
  * lines; the log's tasks; then the tree — the projects, each with its objectives, each with its descriptions — still ONE
- * read. Why that order: no route deletes a line or a task, so a row read first always finds its line and its task in the
- * reads after it.
+ * read. OBJECTIVES-01c (2026-12-25): the three are ONE transaction over ONE snapshot (RepeatableRead). A line can go now
+ * (src/app/api/worklog/names/[level]/[id]/route.ts), so their order alone no longer keeps a row's line in the reads after it
+ * ("no route deletes a line or a task" was the reason until then); one snapshot does — whatever goes or comes meanwhile,
+ * a row is read with its line and its task, or not at all.
  *
  * POST is the kick-off: { project, objective, descriptions } → 201 { id }. The project is the caller's own, by its id — another
  * account's, or one that never was, answers the same 404 and nothing is written. Then ONE transaction: the objective, open,
  * and its lines numbered 1..n in the order typed. No lookup stands before the objective's insert: the database's unique index
  * work_log_objectives_one_per_name is the one judge of a taken name. A unique violation on that insert is thrown out of the
  * transaction as its own class of error (ObjectiveNameTaken) — the transaction rolls back — and answers 409 in words; a
- * unique violation anywhere else is a fault. Then one audit row: the project's id, the status, the name's and each line's
- * length and sha256 — never a name, never a line.
+ * unique violation anywhere else is a fault. OBJECTIVES-01c (2026-12-25): a project can go now, and one that goes after it
+ * was read meets that same insert: the violation of its foreign key (P2003) is thrown out the same way (ProjectGone),
+ * nothing is kept, and it answers the 404 of a project that never was. Then one audit row: the project's id, the status, the
+ * name's and each line's length and sha256 — never a name, never a line.
  *
  * In order, each step refused by name, as the work log's own routes (src/app/api/worklog/route.ts): the cookie (401), the
  * user (404), the body — over 1 MiB 413 before it is parsed, not JSON 400 — a field that is not the route's own (400), then
@@ -46,6 +50,14 @@ class ObjectiveNameTaken extends Error {
   }
 }
 
+/** The objective's own insert met its foreign key to the project (work_log_objectives_project_id_fkey): the project went after it was read. */
+class ProjectGone extends Error {
+  constructor() {
+    super('the project went after it was read');
+    this.name = 'ProjectGone';
+  }
+}
+
 export async function GET() {
   try {
     const userEmail = await getVerifiedEmail();
@@ -53,19 +65,21 @@ export async function GET() {
     const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-    // OBJECTIVES-01b: the rows of tasks on lines first, then the log's tasks, then the tree (the order's reason: the header).
-    const links = await prisma.work_log_line_tasks.findMany({ where: { user_id: user.id }, select: { description_id: true, task_key: true } });
-    const tasks = await prisma.work_log_tasks.findMany({ where: { user_id: user.id }, orderBy: [{ last_at: 'desc' }, { key: 'asc' }], select: { key: true, title: true, status: true, last_at: true } });
-    const projects = await prisma.work_log_projects.findMany({
-      where: { user_id: user.id },
-      select: {
-        id: true, name: true,
-        objectives: {
-          where: { user_id: user.id },
-          select: { id: true, name: true, status: true, created_at: true, updated_at: true, descriptions: { where: { user_id: user.id }, select: { id: true, no: true, text: true } } },
+    // OBJECTIVES-01b: the rows of tasks on lines, then the log's tasks, then the tree. OBJECTIVES-01c: over one snapshot (why: the header).
+    const [links, tasks, projects] = await prisma.$transaction([
+      prisma.work_log_line_tasks.findMany({ where: { user_id: user.id }, select: { description_id: true, task_key: true } }),
+      prisma.work_log_tasks.findMany({ where: { user_id: user.id }, orderBy: [{ last_at: 'desc' }, { key: 'asc' }], select: { key: true, title: true, status: true, last_at: true } }),
+      prisma.work_log_projects.findMany({
+        where: { user_id: user.id },
+        select: {
+          id: true, name: true,
+          objectives: {
+            where: { user_id: user.id },
+            select: { id: true, name: true, status: true, created_at: true, updated_at: true, descriptions: { where: { user_id: user.id }, select: { id: true, no: true, text: true } } },
+          },
         },
-      },
-    });
+      }),
+    ], { isolationLevel: 'RepeatableRead' });
     return NextResponse.json(tasksOnLinesOf(objectivesAnswerOf(projects), links, tasks));
   } catch (error) {
     return failClosedResponse('Work log objectives GET', 'Failed to read the objectives', faultOf(error));
@@ -103,12 +117,14 @@ export async function POST(request: Request) {
           objective = await tx.work_log_objectives.create({ data: { user_id: user.id, project_id: project.id, name: name.name, status: FIRST_OBJECTIVE_STATUS }, select: { id: true } });
         } catch (error) {
           if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ObjectiveNameTaken();
+          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') throw new ProjectGone();
           throw error;
         }
         await tx.work_log_descriptions.createMany({ data: lines.map((l) => ({ user_id: user.id, objective_id: objective.id, no: l.no, text: l.text })) });
         return objective;
       });
     } catch (error) {
+      if (error instanceof ProjectGone) return NextResponse.json({ error: PROJECT_NOT_FOUND_WORDS, field: 'project' }, { status: 404 });
       if (!(error instanceof ObjectiveNameTaken)) throw error;
       return NextResponse.json({ error: objectiveTakenWords(project.name, name.name), field: 'objective' }, { status: 409 });
     }

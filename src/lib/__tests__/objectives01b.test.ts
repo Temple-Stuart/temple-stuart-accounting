@@ -41,6 +41,7 @@ import ObjectivesTable, {
   DESCRIPTIONS_TABLE_COLUMNS, EMPTY_DESCRIPTION_BLANK, EMPTY_OBJECTIVE_BLANK, EMPTY_PROJECT_BLANK, NO_DESCRIPTIONS_FILTERS, NO_OBJECTIVES_FILTERS, OBJECTIVES_ROW_TINT,
   OBJECTIVES_TABLE_COLUMNS, ObjectivesView, answerOf, objectiveLinesOf, type ObjectivesViewProps,
 } from '@/components/worklog/ObjectivesTable';
+import { NOTHING_HELD } from '@/components/worklog/NamesPanel'; // OBJECTIVES-01c (2026-12-25): the view draws the names' panel, and it is closed here
 
 Object.assign(globalThis, { React });
 
@@ -530,11 +531,12 @@ function prismaOf(world: World) {
   const copied = <T extends object>(rows: readonly T[]): T[] => rows.map((row) => ({ ...row }));
   return {
     ...models(''),
-    $transaction: async <T>(run: (tx: unknown) => Promise<T>): Promise<T> => {
+    // OBJECTIVES-01c (2026-12-25): a list too — the tables' read hands its three reads so. They run here as they are asked, so '$transaction' is noted after them.
+    $transaction: async (run: ((tx: unknown) => Promise<unknown>) | readonly Promise<unknown>[]): Promise<unknown> => {
       step('$transaction');
       const saved = { projects: copied(world.projects), objectives: copied(world.objectives), lines: copied(world.lines), tasks: copied(world.tasks), links: copied(world.links) };
       try {
-        const answer = await run(models('tx.'));
+        const answer = await (typeof run === 'function' ? run(models('tx.')) : Promise.all(run));
         world.calls.push('commit');
         return answer;
       } catch (error) {
@@ -668,14 +670,15 @@ test('R1a THE GATE: each handler refuses a missing cookie 401 before any query, 
   }
 });
 
-test('R1b PUT: ONE transaction, its statements in order, the task\'s own row FIRST and its updated_at alone; the row written with the caller\'s id; the objective\'s own row last; ONE audit row after it, with the key and the two ids, no name and no line; 201', async () => {
+// OBJECTIVES-01c (2026-12-25): re-pointed — the objective's own row is written before the task's row on the line (after it until then).
+test('R1b PUT: ONE transaction, its statements in order, the task\'s own row FIRST and its updated_at alone; the objective\'s own row before the row on the line; that row written with the caller\'s id; ONE audit row after it, with the key and the two ids, no name and no line; 201', async () => {
   const { world, planets, p } = seeded();
   const [task, theirTask, objective] = [{ ...taskOf(world, 'GEAR-01') }, { ...taskOf(world, 'GEAR-01', OTHER.id) }, { ...objectiveOf(world, planets) }];
   const answer = await ask(world, 'PUT', p[1], 'GEAR-01');
   assert.deepEqual([answer.status, answer.body], [201, { key: 'GEAR-01', changed: true }]);
   assert.deepEqual(world.calls, [
     ...GATE, '$transaction', 'tx.work_log_tasks.updateMany', 'tx.work_log_descriptions.findFirst', 'tx.work_log_line_tasks.findMany', 'tx.work_log_descriptions.findFirst',
-    'tx.work_log_line_tasks.create', 'tx.work_log_objectives.updateMany', 'commit', 'audit',
+    'tx.work_log_objectives.updateMany', 'tx.work_log_line_tasks.create', 'commit', 'audit',
   ], 'the audit row after the transaction is kept');
   const now = world.asked[1].data?.updated_at as Date;
   assert.ok(now instanceof Date && now > task.updated_at);
@@ -684,8 +687,8 @@ test('R1b PUT: ONE transaction, its statements in order, the task\'s own row FIR
     { call: 'tx.work_log_descriptions.findFirst', where: { id: p[1], user_id: CALLER.id }, select: { id: true, objective_id: true } },
     { call: 'tx.work_log_line_tasks.findMany', where: { user_id: CALLER.id, task_key: 'GEAR-01' }, select: { description_id: true } },
     { call: 'tx.work_log_descriptions.findFirst', where: { user_id: CALLER.id, id: { in: [] }, objective_id: { not: planets } }, select: { objective_id: true } },
-    { call: 'tx.work_log_line_tasks.create', data: { user_id: CALLER.id, description_id: p[1], task_key: 'GEAR-01' }, select: { id: true } },
     { call: 'tx.work_log_objectives.updateMany', where: { id: planets, user_id: CALLER.id }, data: { updated_at: now } },
+    { call: 'tx.work_log_line_tasks.create', data: { user_id: CALLER.id, description_id: p[1], task_key: 'GEAR-01' }, select: { id: true } },
   ], 'each statement as it is asked');
   scoped(world);
   // What is kept: the row; the task's updated_at and nothing else of it; the objective's. The other account's task of the same key is as it was.
@@ -773,6 +776,7 @@ test('R1d ONE OBJECTIVE: a task on a line of one objective is refused a line of 
   }
 });
 
+// OBJECTIVES-01c (2026-12-25): re-pointed — the objective's own row is written before the row goes (after it until then).
 test('R1e DELETE: the row gone, the task and the line standing; its statements in order; ONE audit row with what it held; not on the line — 200 { changed: false }, nothing kept; the two 404s as PUT\'s', async () => {
   const { world, planets, p, theirs } = seeded();
   await putOn(world, p[0], 'GEAR-01');
@@ -782,15 +786,15 @@ test('R1e DELETE: the row gone, the task and the line standing; its statements i
   const answer = await ask(world, 'DELETE', p[0], 'GEAR-01');
   assert.deepEqual([answer.status, answer.body], [200, { key: 'GEAR-01', changed: true }]);
   assert.deepEqual(world.calls, [
-    ...GATE, '$transaction', 'tx.work_log_tasks.updateMany', 'tx.work_log_descriptions.findFirst', 'tx.work_log_line_tasks.findFirst', 'tx.work_log_line_tasks.deleteMany', 'tx.work_log_objectives.updateMany', 'commit', 'audit',
+    ...GATE, '$transaction', 'tx.work_log_tasks.updateMany', 'tx.work_log_descriptions.findFirst', 'tx.work_log_line_tasks.findFirst', 'tx.work_log_objectives.updateMany', 'tx.work_log_line_tasks.deleteMany', 'commit', 'audit',
   ], 'the audit row after the transaction is kept');
   const now = world.asked[1].data?.updated_at as Date;
   assert.deepEqual(world.asked.slice(1), [
     { call: 'tx.work_log_tasks.updateMany', where: { user_id: CALLER.id, key: 'GEAR-01' }, data: { updated_at: now } },
     { call: 'tx.work_log_descriptions.findFirst', where: { id: p[0], user_id: CALLER.id }, select: { id: true, objective_id: true } },
     { call: 'tx.work_log_line_tasks.findFirst', where: { user_id: CALLER.id, description_id: p[0], task_key: 'GEAR-01' }, select: { id: true } },
-    { call: 'tx.work_log_line_tasks.deleteMany', where: { id: row.id, user_id: CALLER.id } },
     { call: 'tx.work_log_objectives.updateMany', where: { id: planets, user_id: CALLER.id }, data: { updated_at: now } },
+    { call: 'tx.work_log_line_tasks.deleteMany', where: { id: row.id, user_id: CALLER.id } },
   ], 'each statement as it is asked');
   scoped(world);
   assert.deepEqual(world.links.map((l) => [p.indexOf(l.description_id), l.task_key]), [[1, 'GEAR-01'], [0, '#7']], 'that row alone is gone');
@@ -820,6 +824,7 @@ test('R1e DELETE: the row gone, the task and the line standing; its statements i
   }
 });
 
+// OBJECTIVES-01c (2026-12-25): re-pointed — the made-up fault carries P2002 (P2003 until then): at the insert a P2003 is a line that went, the line's 404 now (objectives01c.test.ts).
 test('R1f A FAULT: at any statement of either transaction everything is rolled back, no audit row is written, and the answer is the house\'s fault line — told by its name and its code alone, nothing of a name or a line logged', async () => {
   const put = seeded();
   await putOn(put.world, put.p[0], 'GEAR-01');
@@ -834,13 +839,13 @@ test('R1f A FAULT: at any statement of either transaction everything is rolled b
   ] as const) {
     for (const [i, call] of calls.entries()) {
       const before = held(put.world);
-      const carrying = refusal('P2003', 'made_up_constraint', { text: PLANET_LINES[2], name: ORRERY });
+      const carrying = refusal('P2002', 'made_up_constraint', { text: PLANET_LINES[2], name: ORRERY });
       put.world.fault = { call, nth: calls.slice(0, i + 1).filter((c) => c === call).length, error: carrying };
       const answer = await ask(put.world, method, line, 'GEAR-01');
       assert.deepEqual([answer.status, answer.body, put.world.fault, put.world.calls.at(-1)], [500, { error, label }, null, 'rollback'], `${method}, a fault at ${call}`);
       assert.deepEqual([held(put.world), put.world.audits], [before, []], `${method}, a fault at ${call}: rolled back whole, no audit row`);
       const thrown = answer.thrown as Error & { code?: string };
-      assert.deepEqual([thrown.name, thrown.code], ['WorkLogFault', 'P2003'], 'by its name and its code');
+      assert.deepEqual([thrown.name, thrown.code], ['WorkLogFault', 'P2002'], 'by its name and its code');
       holdsNoName(answer);
     }
   }
@@ -876,7 +881,8 @@ test('R1g THE FILE: PUT and DELETE, each opening with the gate, the house\'s way
   assert.equal(count(route, 'prisma.'), 4, 'the user lookup and the transaction, twice');
   assert.doesNotMatch(route, /console\.|fetch\(|process\.env|rateLimit|\.delete\(|\.update\(|\.upsert\(|\$queryRaw|\$executeRaw|mode: '/);
   assert.deepEqual([...route.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]), [
-    'next/server', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/audit/writeAuditLog', '@/lib/http/failClosedResponse', '@/lib/worklog/worklog', '@/lib/worklog/worklogWords', '@/lib/worklog/objectives', '@/lib/worklog/lineTasksWords',
+    'next/server', '@prisma/client', // OBJECTIVES-01c (2026-12-25): the insert's P2003 is read by its class and its code
+    '@/lib/prisma', '@/lib/cookie-auth', '@/lib/audit/writeAuditLog', '@/lib/http/failClosedResponse', '@/lib/worklog/worklog', '@/lib/worklog/worklogWords', '@/lib/worklog/objectives', '@/lib/worklog/lineTasksWords',
   ]);
   // The folder beside [key] shadows no task's address.
   assert.ok(!worklogRules.ANY_KEY_SHAPE.test('descriptions'), 'descriptions is no task\'s key');
@@ -896,6 +902,7 @@ const readLevels = (world: World): Promise<Answer> => {
   return quiet(() => routeOf(world, READ_ROUTE).GET(UNREAD, { params: Promise.resolve({ id: '', key: '' }) }));
 };
 
+// OBJECTIVES-01c (2026-12-25): re-pointed — the three reads are one transaction, and the header's reason is its snapshot: a line can be deleted now (its order was the reason until then).
 test('R2 THE READ: three reads in their order — the rows of tasks on lines, the log\'s tasks, then the tree, still ONE query — each naming the caller; another account\'s task, row and line in no part of the answer; the answer is tasksOnLinesOf of what was read; an account with nothing; a fault, and a row that breaks a rule, the house\'s line', async () => {
   const { world, planets, chime, p, c, theirs } = seeded();
   for (const [id, key] of [[p[0], 'MOON-01'], [p[1], 'GEAR-01'], [p[1], '#7'], [c[0], 'GEAR-02'], [p[2], 'GEAR-01']] as const) await putOn(world, id, key);
@@ -906,7 +913,7 @@ test('R2 THE READ: three reads in their order — the rows of tasks on lines, th
   const before = held(world);
   const answer = await readLevels(world);
   assert.equal(answer.status, 200);
-  assert.deepEqual(world.calls, [...GATE, ...READS], 'three reads, in this order, the tree one query');
+  assert.deepEqual(world.calls, [...GATE, ...READS, '$transaction', 'commit'], 'three reads, in this order, the tree one query; one transaction');
   assert.deepEqual(world.asked.slice(1), [
     { call: READS[0], where: { user_id: CALLER.id }, select: { description_id: true, task_key: true } },
     { call: READS[1], where: { user_id: CALLER.id }, orderBy: [{ last_at: 'desc' }, { key: 'asc' }], select: { key: true, title: true, status: true, last_at: true } },
@@ -945,9 +952,10 @@ test('R2 THE READ: three reads in their order — the rows of tasks on lines, th
   assert.notEqual(planets, chime);
   const thrown = await readLevels(world);
   assert.deepEqual([thrown.status, thrown.body, (thrown.thrown as Error).name], [500, { error: 'Failed to read the objectives', label: 'Work log objectives GET' }, 'WorkLogFault']);
-  // The header says why the reads stand in that order.
+  // The header says the reads' order, and why a row read finds its line and its task.
   assert.ok(said(READ_ROUTE).includes('Three reads, each the caller\'s own, in this order: the rows of tasks on lines; the log\'s tasks; then the tree'));
-  assert.ok(said(READ_ROUTE).includes('no route deletes a line or a task, so a row read first always finds its line and its task in the reads after it'));
+  assert.ok(said(READ_ROUTE).includes('the three are ONE transaction over ONE snapshot (RepeatableRead)'));
+  assert.ok(said(READ_ROUTE).includes('whatever goes or comes meanwhile, a row is read with its line and its task, or not at all'));
 });
 
 // ─── T1 THE TABLES, RENDERED ────────────────────────────────────────────────
@@ -958,6 +966,7 @@ const viewProps = (over: Partial<ObjectivesViewProps> = {}): ObjectivesViewProps
   read: { kind: 'read', answer: ANSWER }, zone: 'UTC',
   filters: NO_OBJECTIVES_FILTERS, onFilters: never, sort: null, onSort: never, openFilter: null, onOpenFilter: never,
   adding: null, onToggleProject: never, onToggleObjective: never, projectBlank: EMPTY_PROJECT_BLANK, onProjectBlank: never, objectiveBlank: EMPTY_OBJECTIVE_BLANK, onObjectiveBlank: never,
+  onToggleNames: never, names: { held: NOTHING_HELD, onPick: never, onType: never, onSave: never, onAsk: never, onKeep: never, onYes: never, onClose: never }, // OBJECTIVES-01c (2026-12-25): the view gained two props — the names' chip and its panel, closed
   blankRefused: null, blankSaving: false, onSaveProject: never, onSaveObjective: never, onCancelBlank: never,
   picks: new Map(), rowRefused: new Map(), onPickStatus: never,
   lineFilters: NO_DESCRIPTIONS_FILTERS, onLineFilters: never, lineSort: null, onLineSort: never, lineOpenFilter: null, onLineOpenFilter: never,

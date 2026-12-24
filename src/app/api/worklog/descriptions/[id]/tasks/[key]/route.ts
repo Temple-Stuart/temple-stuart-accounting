@@ -7,11 +7,18 @@
  * ends, so two requests for one task run one after the other; (2) the line, the caller's own — none answers the line's 404;
  * (3) the lines the task is on — this line among them answers 200 { key, changed: false }; (4) a line of ANOTHER objective
  * among them answers 409, in words that name the project and the objective it is on: a task is on the lines of ONE objective;
- * (5) the row; (6) the objective's own row, its updated_at — its lines' tasks changed.
+ * (5) the objective's own row, its updated_at — its lines' tasks change; no row written, the objective is gone and the line
+ * with it: the line's 404; (6) the row — a line that went after (2) is no line to put it on (the foreign key, P2003): the
+ * line's 404.
  *
  * DELETE → 200 { key, changed: true }: the task is off the line, and the task and the line stand as they were. ONE
- * transaction: (1) and (2) as PUT's; (3) the row — none answers 200 { key, changed: false }; (4) the row, gone; (5) the
- * objective's own row, as PUT's (6).
+ * transaction: (1) and (2) as PUT's; (3) the row — none answers 200 { key, changed: false }; (4) the objective's own row, as
+ * PUT's (5); (5) the row, gone.
+ *
+ * WHY THE OBJECTIVE'S ROW COMES BEFORE THE LINE'S (OBJECTIVES-01c, 2026-12-25 — it came after until then): an objective and a
+ * line can be deleted now (src/app/api/worklog/names/[level]/[id]/route.ts), and that delete holds the objective's row first
+ * and its lines' after. Whoever writes an objective's lines, or the tasks on them, writes the objective's own row first: two
+ * such writes then wait one for the other, never each for the other.
  *
  * Every answer but a change is THROWN out of the transaction as its own class of error (NothingKept): the transaction rolls
  * back, nothing is kept — not the task's updated_at either — and it is answered outside. A change writes ONE audit row, after
@@ -23,6 +30,7 @@
  * Next hands it decoded. No paid call, no rate limit; no name and no line is ever logged (faultOf).
  */
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { writeAuditLog } from '@/lib/audit/writeAuditLog';
@@ -67,8 +75,15 @@ export async function PUT(_request: Request, { params }: { params: Promise<{ id:
         if (project === null) throw new Error('the objective a task is on has no project of the caller');
         throw new NothingKept(409, { error: taskElsewhereWords(key, project.name, objective.name) });
       }
-      const row = await tx.work_log_line_tasks.create({ data: { user_id: user.id, description_id: line.id, task_key: key }, select: { id: true } });
-      await tx.work_log_objectives.updateMany({ where: { id: line.objective_id, user_id: user.id }, data: { updated_at: now } });
+      const held = await tx.work_log_objectives.updateMany({ where: { id: line.objective_id, user_id: user.id }, data: { updated_at: now } });
+      if (held.count === 0) throw new NothingKept(404, { error: LINE_NOT_FOUND_WORDS });
+      let row: { id: string };
+      try {
+        row = await tx.work_log_line_tasks.create({ data: { user_id: user.id, description_id: line.id, task_key: key }, select: { id: true } });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') throw new NothingKept(404, { error: LINE_NOT_FOUND_WORDS });
+        throw error;
+      }
       return { row: row.id, objective: line.objective_id };
     });
 
@@ -104,8 +119,9 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
       if (line === null) throw new NothingKept(404, { error: LINE_NOT_FOUND_WORDS });
       const row = await tx.work_log_line_tasks.findFirst({ where: { user_id: user.id, description_id: line.id, task_key: key }, select: { id: true } });
       if (row === null) throw new NothingKept(200, { key, changed: false });
+      const held = await tx.work_log_objectives.updateMany({ where: { id: line.objective_id, user_id: user.id }, data: { updated_at: now } });
+      if (held.count === 0) throw new NothingKept(404, { error: LINE_NOT_FOUND_WORDS });
       await tx.work_log_line_tasks.deleteMany({ where: { id: row.id, user_id: user.id } });
-      await tx.work_log_objectives.updateMany({ where: { id: line.objective_id, user_id: user.id }, data: { updated_at: now } });
       return { row: row.id, objective: line.objective_id };
     });
 
