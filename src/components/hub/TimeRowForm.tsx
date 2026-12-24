@@ -19,6 +19,9 @@
  *     the clock read when it is pressed: saved, the caller is told the day; stopped, the box it stopped at is marked and said with the boxes
  *     saved before it, the form filled again from the row as it now stands (editRefilled), the caller told of a part and the vendors read
  *     again; where no row came back, the form shuts and its other button reads Close.
+ *   · EVENTEDIT-02 (2026-12-24) — OPENED ON A DAY OF A REPEATING ROW, Save changes asks which days before anything is sent (eventEdit.ts editAskOf):
+ *     the time sheet's own question under the button, each answer it offers a button. An answer pressed takes the question away and runs the save with
+ *     that reach; any typing takes it away, nothing sent. Where nothing typed in asks — and on a one-time row — the save runs at once, as it did.
  * It sends no request of its own and stores nothing in the browser: its state is React state. It wears the calendar's form look
  * (CorrectEventForm.tsx INPUT and LABEL) and the day card's (PUBLISH_BUTTON, SAID, STATE).
  */
@@ -35,7 +38,7 @@ import {
   addEventGroups, addEventThrownWords, bookWordsOf, firstBookOf, partAdded, refusedColumnOf, type AddEventColumn,
 } from '@/lib/hub/addEvent';
 import {
-  EDIT_EVENT_SAVE_WORDS, EDIT_EVENT_TITLE, editBoxesOf, editDraftOf, editEventThrownWords, editRefilled, editSavedWords, editStoppedColumnOf, editStoppedWords, editTouched, editTyped, editZoneWords,
+  EDIT_EVENT_SAVE_WORDS, EDIT_EVENT_TITLE, editAskOf, editBoxesOf, editDraftOf, editEventThrownWords, editRefilled, editSavedWords, editStoppedColumnOf, editStoppedWords, editTouched, editTyped, editZoneWords,
   type EditDraft,
 } from '@/lib/hub/eventEdit';
 import {
@@ -43,12 +46,14 @@ import {
   type ExpenseDraft, type ExpenseField, type ExpenseOutcome,
 } from '@/lib/operations/ledger';
 import type { NewRowVendors } from '@/lib/operations/newRow';
-import type { RowEditAt } from '@/lib/operations/editedRow';
+import type { RowEditAsk, RowEditAt, RowEditReach } from '@/lib/operations/editedRow';
 
 /** FREQUENCY's own box, dressed in the form's 11px mono: its selects, its inputs and its labels. */
 const FREQUENCY_DRESS = '[&_select]:px-1.5 [&_select]:py-1 [&_select]:font-mono [&_select]:text-[11px] [&_input]:px-1.5 [&_input]:py-1 [&_input]:font-mono [&_input]:text-[11px] [&_label]:font-mono [&_label]:text-[11px] [&_label]:text-text-primary';
 /** The list VENDOR types over — the draft's book's vendors. */
 const VENDORS_LIST = 'time-form-vendors';
+/** EVENTEDIT-02 (2026-12-24): an answer to the question of a day of a repeating row — the sheet's chip, as TimeRowBox.tsx draws its own answers, without its left margin. */
+const ANSWER = 'rounded-full border border-border px-2 py-0.5 text-xs text-text-muted hover:bg-bg-row disabled:opacity-50';
 
 export interface TimeRowFormProps {
   /** Cancel — or Close, once a run wrote in part: the form shuts. */
@@ -57,7 +62,7 @@ export interface TimeRowFormProps {
   readonly onAdded: (day: string) => void;
   /** A run wrote in part: told once — the form is shut after it. */
   readonly onPartAdded: () => void;
-  /** EVENTEDIT-01 (2026-12-24): the row the form is opened on — a one-time row of the time sheet, as the sheet's answer holds it (eventEdit.ts timeEditOf). Not handed, the form is the form of a new row, as it was. */
+  /** EVENTEDIT-01 (2026-12-24): the row the form is opened on — a one-time row of the time sheet, as the sheet's answer holds it (eventEdit.ts timeEditOf). Not handed, the form is the form of a new row, as it was. EVENTEDIT-02 (2026-12-24): a day of a repeating row too. */
   readonly edit?: RowEditAt;
 }
 
@@ -71,6 +76,8 @@ export default function TimeRowForm({ onCancel, onAdded, onPartAdded, edit }: Ti
   const [at, setAt] = useState<RowEditAt | undefined>(edit);
   const [touched, setTouched] = useState<readonly AddEventColumn[]>([]);
   const [stopped, setStopped] = useState<Extract<RowEdit, { readonly kind: 'stopped' }> | null>(null);
+  // EVENTEDIT-02 (2026-12-24): and what Save changes asked, until it is answered or a box is typed in.
+  const [asking, setAsking] = useState<RowEditAsk | null>(null);
   const [refusal, setRefusal] = useState<{ readonly field: ExpenseField; readonly message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<readonly ExpenseOutcome[] | null>(null);
@@ -98,8 +105,8 @@ export default function TimeRowForm({ onCancel, onAdded, onPartAdded, edit }: Ti
   const refusedColumn = refusal !== null ? refusedColumnOf(refusal.field) : stopped === null ? null : editStoppedColumnOf(stopped.column); // EVENTEDIT-01 (2026-12-24): and the box an edit's run stopped at
   const bookVendors = vendors.kind === 'read' ? vendors.vendors.filter((v) => v.entity_id === draft.book) : [];
 
-  /** Any edit clears the refusal and the thrown line — and the outcome, and what stopped an edit's run, unless the form is shut. */
-  const cleared = (): void => { setRefusal(null); setThrown(null); if (!shut) { setOutcome(null); setStopped(null); } };
+  /** Any edit clears the refusal and the thrown line — EVENTEDIT-02 (2026-12-24): and the question an edit asked — and the outcome, and what stopped an edit's run, unless the form is shut. */
+  const cleared = (): void => { setRefusal(null); setThrown(null); setAsking(null); if (!shut) { setOutcome(null); setStopped(null); } };
   /** EVENTEDIT-01 (2026-12-24): a typing in an edit — the form after it, kept together with the boxes typed in (editTouched). */
   const typedIn = (after: EditDraft): void => { setTouched(editTouched(touched, { draft, vendor: vendorTyped }, after)); setDraft(after.draft); setVendorTyped(after.vendor); cleared(); };
   const set = (field: keyof ExpenseDraft) => (value: string): void => { if (at !== undefined) { typedIn({ draft: editTyped(draft, field, value), vendor: vendorTyped }); return; } setDraft((d) => ({ ...d, [field]: value })); cleared(); };
@@ -132,14 +139,15 @@ export default function TimeRowForm({ onCancel, onAdded, onPartAdded, edit }: Ti
    * boxes as the form holds them and the boxes typed in. Saved, the caller is told the day. Stopped, the run is held and said; where it hands back
    * a row, the form takes that row and is filled again from it (editRefilled); where it saved any box, the caller is told of a part and the
    * vendors are read again — a vendor the run added is then one of the book's. Anything thrown is said where the form is, as Add event says it.
+   * EVENTEDIT-02 (2026-12-24): `reach` is the answer to what the edit asked — null where it asked nothing — handed to editRow last.
    */
-  const saveChanges = async (): Promise<void> => {
+  const saveChanges = async (reach: RowEditReach | null): Promise<void> => {
     if (locked || at === undefined) return;
     setBusy(true);
     setThrown(null);
     setStopped(null);
     try {
-      const edited = await editRow(at, editBoxesOf({ draft, vendor: vendorTyped }), touched, vendors, new Date());
+      const edited = await editRow(at, editBoxesOf({ draft, vendor: vendorTyped }), touched, vendors, new Date(), reach);
       if (edited.kind === 'saved') { onAdded(edited.day); return; }
       setStopped(edited);
       if (edited.at !== null) {
@@ -154,6 +162,24 @@ export default function TimeRowForm({ onCancel, onAdded, onPartAdded, edit }: Ti
       setThrown(editEventThrownWords(error instanceof Error ? error.message : String(error)));
     } finally {
       setBusy(false);
+    }
+  };
+
+  /**
+   * EVENTEDIT-02 (2026-12-24): SAVE CHANGES, PRESSED — what the edit asks is read before anything is sent (editAskOf: the row as it stands, the form as
+   * held, the boxes typed in). It asks nothing: the save, with no reach. Else nothing is sent — the thrown line and what stopped the last run are
+   * cleared, and the question is held for its answer. What the rule throws is said where the form is, as a run's is.
+   */
+  const askThenSave = (): void => {
+    if (locked || at === undefined) return;
+    try {
+      const asks = editAskOf(at, { draft, vendor: vendorTyped }, touched);
+      if (asks === null) { void saveChanges(null); return; }
+      setThrown(null);
+      setStopped(null);
+      setAsking(asks);
+    } catch (error) {
+      setThrown(editEventThrownWords(error instanceof Error ? error.message : String(error)));
     }
   };
 
@@ -257,8 +283,18 @@ export default function TimeRowForm({ onCancel, onAdded, onPartAdded, edit }: Ti
           ))}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {at !== undefined ? <span className={STATE} data-time-form-zone>{editZoneWords(at.editing.zone)}</span> : zone !== null && <span className={STATE} data-time-form-zone>{zoneWords(zone)}</span>}
-            <button type="button" onClick={() => { void (at === undefined ? add() : saveChanges()); }} disabled={at === undefined ? locked || zone === null : locked} aria-busy={busy} className={`${PUBLISH_BUTTON} ml-auto`} data-time-form-submit>{at === undefined ? ADD_EVENT_SAVE_WORDS : EDIT_EVENT_SAVE_WORDS}</button>
+            <button type="button" onClick={() => { if (at === undefined) void add(); else askThenSave(); }} disabled={at === undefined ? locked || zone === null : locked} aria-busy={busy} className={`${PUBLISH_BUTTON} ml-auto`} data-time-form-submit>{at === undefined ? ADD_EVENT_SAVE_WORDS : EDIT_EVENT_SAVE_WORDS}</button>
           </div>
+          {asking !== null && (
+            <div role="alert" data-time-form-asks>
+              <p className={SAID}>{asking.question}</p>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {asking.answers.map((answer) => (
+                  <button key={answer.reach} type="button" onClick={() => { setAsking(null); void saveChanges(answer.reach); }} disabled={locked} className={ANSWER} data-time-form-reach={answer.reach}>{answer.words}</button>
+                ))}
+              </div>
+            </div>
+          )}
           {refusal !== null && <p className={SAID} role="alert" data-time-form-refused={refusal.field}>{refusal.message}</p>}
           {thrown !== null && <p className={SAID} role="alert" data-time-form-thrown>{thrown}</p>}
           {stopped !== null && (
