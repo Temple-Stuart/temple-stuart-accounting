@@ -82,7 +82,7 @@ test('B /tasks mounts THE WORK then PROJECTS (in its boundary), in that order, a
   const law = code(LAW);
   assert.match(law, /const EXPENSES_PAGE = 'src\/app\/expenses\/page\.tsx';/);
   assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
-  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'ObjectivesTable WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then) · OBJECTIVES-01a (2026-12-24): re-pointed — the three levels, then the work log ('WorkLogTable' alone until then)
   assert.match(law, /if \(\/SectionF_RoutineExpenses\/\.test\(page\)\) twoListsFail\(/, 'the table that left may not come back unnoticed');
   assert.match(law, /const EXPENSES_MOUNTS = \['<SectionF_RoutineExpenses \/>'\];/);
   assert.match(law, /expensesMounts\.join\(' '\) !== 'SectionF_RoutineExpenses'/);

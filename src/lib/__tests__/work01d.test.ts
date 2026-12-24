@@ -189,7 +189,7 @@ test('A /tasks mounts THE WORK and PROJECTS (in its boundary), in that order; th
   assert.match(comments(PAGE), /EXPENSES-01 \(Alex, 2026-10-25, ruling B\) — TASKS IS THE WORK AND PROJECTS/);
   const law = code(LAW);
   assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
-  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'ObjectivesTable WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then) · OBJECTIVES-01a (2026-12-24): re-pointed — the three levels, then the work log ('WorkLogTable' alone until then)
   assert.match(comments(LAW), /WORK-01d — the ruling \(Alex, 2026-10-25\): Tasks is THREE TABLES/);
   assert.match(comments(LAW), /EXPENSES-01 — the ruling \(Alex, 2026-10-25\): Expenses is a LIVE TAB/);
   for (const re of [/SectionF_RoutineExpenses\.tsx', \/ADD_ROUTINE_WORDS\//, /SectionE_Work\.tsx', \/ADD_TASK_WORDS\//, /SectionF_RoutineExpenses\.tsx', \/statusChipWords\\\(\//, /SectionF_RoutineExpenses\.tsx', \/<DataTable\//]) assert.match(law, re, `the law holds ${re}`);

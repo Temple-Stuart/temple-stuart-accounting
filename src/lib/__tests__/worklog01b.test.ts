@@ -1093,16 +1093,16 @@ test('T1 THE STATES, RENDERED: reading (the log, or the viewer\'s zone, not in y
 
 // ─── P1 THE PAGE AND THE PUBLIC PAGE ────────────────────────────────────────
 
-test('P1 THE PAGE AND THE PUBLIC PAGE: /tasks draws the opener and, in the Tasks container, the work log alone — THE WORK, the projects list, their providers and the boundary gone; the \'projects\' pillar and its deck are gone, so /modules/projects answers not found; a project task\'s plan line keeps its words and has no link, a routine\'s keeps /tasks', () => {
+test('P1 THE PAGE AND THE PUBLIC PAGE: /tasks draws the opener and, in the Tasks container, the work log — under the three levels since OBJECTIVES-01a (2026-12-24) — THE WORK, the projects list, their providers and the boundary gone; the \'projects\' pillar and its deck are gone, so /modules/projects answers not found; a project task\'s plan line keeps its words and has no link, a routine\'s keeps /tasks', () => {
   const page = code(PAGE);
   assert.equal(page.split('\n')[0], "'use client';");
   assert.deepEqual([...page.matchAll(/^import (\w+|\{[^}]*\}) from '([^']+)';$/gm)].map((m) => [m[1], m[2]]), [
-    ['AppLayout', '@/components/ui/AppLayout'], ['ToolOpener', '@/components/shell/ToolOpener'], ['{ navToolByName }', '@/lib/nav'], ['{ TOOL_GATE }', '@/lib/offer'], ['WorkLogTable', '@/components/worklog/WorkLogTable'],
+    ['AppLayout', '@/components/ui/AppLayout'], ['ToolOpener', '@/components/shell/ToolOpener'], ['{ navToolByName }', '@/lib/nav'], ['{ TOOL_GATE }', '@/lib/offer'], ['ObjectivesTable', '@/components/worklog/ObjectivesTable'], ['WorkLogTable', '@/components/worklog/WorkLogTable'], // OBJECTIVES-01a (2026-12-24): re-pointed — the three levels' import stands before the work log's
   ]);
-  assert.match(page, /<AppLayout page>\s*<ToolOpener tools=\{\[navToolByName\('Tasks', TOOL_GATE\)\]\} \/>\s*<div className="space-y-3" data-tool-page="Tasks">\s*<WorkLogTable \/>\s*<\/div>\s*<\/AppLayout>/);
+  assert.match(page, /<AppLayout page>\s*<ToolOpener tools=\{\[navToolByName\('Tasks', TOOL_GATE\)\]\} \/>\s*<div className="space-y-3" data-tool-page="Tasks">\s*<ObjectivesTable \/>\s*<WorkLogTable \/>\s*<\/div>\s*<\/AppLayout>/); // OBJECTIVES-01a (2026-12-24): re-pointed — the container mounts the three levels, then the work log
   assert.doesNotMatch(page, /SectionE_Work|SectionD_ProjectBacklog|WorkChangesProvider|OperationsEntityProvider|Suspense|useSearchParams/);
   assert.match(comments(PAGE), /WORKLOG-01b \(Alex, 2026-12-22\) — TASKS IS THE WORK LOG, FILLED BY HAND\./);
-  // The two-lists law holds it: the container is the work log alone, and the sections may not come back unnoticed.
+  // The two-lists law holds it: the container is the three levels and then the work log (OBJECTIVES-01a, 2026-12-24; the work log alone until then), and the sections may not come back unnoticed.
   const law = code(LAW);
   assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/);
   assert.match(law, /if \(\/SectionE_Work\|SectionD_ProjectBacklog\|WorkChangesProvider\|OperationsEntityProvider\|<Suspense\\b\/\.test\(page\)\) twoListsFail\(/);

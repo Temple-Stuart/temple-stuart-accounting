@@ -300,7 +300,7 @@ test('T5 /tasks mounts THE WORK, PROJECTS in its Suspense boundary, then ROUTINE
   assert.match(comments(PAGE), /WORK-01d \(Alex, 2026-10-25, ruling A\): Tasks is three tables/);
   const law = code(LAW);
   assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // EXPENSES-01 (2026-10-25): two — ROUTINE EXPENSES is /expenses' · WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
-  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'ObjectivesTable WorkLogTable'/); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then) · OBJECTIVES-01a (2026-12-24): re-pointed — the three levels, then the work log ('WorkLogTable' alone until then)
   assert.match(comments(LAW), /WORK-01 — the ruling \(Alex, 2026-10-24\): Tasks is ONE TABLE/);
   assert.match(comments(LAW), /WORK-01d — the ruling \(Alex, 2026-10-25\): Tasks is THREE TABLES/);
   const controls = law.slice(law.indexOf('const controls: Array<[string, RegExp, string]> = ['), law.indexOf('for (const [f, re, why] of controls)'));

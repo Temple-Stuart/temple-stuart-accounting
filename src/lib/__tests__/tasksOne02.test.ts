@@ -338,7 +338,7 @@ test('T5 /tasks mounts exactly Projects and Routines — and the law says so wit
   const law = code(LAW);
   assert.match(law, /const WORK_LOG_MOUNT = '<WorkLogTable \/>';/); // WORKLOG-01b (2026-12-22): re-pointed — the Tasks container mounts the work log alone; THE WORK and PROJECTS left the page (TWO_LISTS_MOUNTS ['<SectionE_Work />', '<SectionD_ProjectBacklog />'] until then)
   assert.match(comments(LAW), /TASKS-ONE-02 — the ruling \(Alex, 2026-10-14\): the day card replaces the week grid, the Daily plan and the\s*\n\s*\/\/ Today strip\./);
-  assert.match(law, /pageMounts\.join\(' '\) !== 'WorkLogTable'/, 'the law holds the container to exactly the work log'); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then)
+  assert.match(law, /pageMounts\.join\(' '\) !== 'ObjectivesTable WorkLogTable'/, 'the law holds the container to exactly the three levels and then the work log'); // WORKLOG-01b (2026-12-22): re-pointed — exactly the work log ('SectionE_Work SectionD_ProjectBacklog' until then) · OBJECTIVES-01a (2026-12-24): re-pointed — the three levels, then the work log ('WorkLogTable' alone until then)
 });
 
 test('T5 the routines section drops Today — on /tasks and in the cockpit that mounts it', () => {
