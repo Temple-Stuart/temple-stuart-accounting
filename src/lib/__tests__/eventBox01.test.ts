@@ -410,12 +410,12 @@ test('E9 the registry and the Time note: PARTIAL with its two beats; the why and
   for (const said of [why, customer]) assert.doesNotMatch(said, /went or skipped|how it went|what got done|what you got done/, 'neither holds the old words');
   const note = "EVENTBOX-01 (Alex, 2026-12-23): THE BOX WEARS THE TIME TABLE'S TITLES AND HOLDS THE RECORD WHOLE — a Time tile's panel (src/components/hub/TimeRowBox.tsx) writes the row's Attendance Status, Purpose, Reflection, Rating and Actual Cost, still through cellSaves.ts saveTimeBox, called on the line it stood on, each under its column's head word; Description is read there and no longer typed; the row is still Time's object — still the two beats, still PARTIAL.";
   const notes = comments(REGISTRY).split('\n');
-  assert.ok(notes[171].endsWith(` ${note}`), 'the dated note, at the end of the note above the row (:172)');
+  assert.ok(notes[171].includes(` ${note} `), 'the dated note, in the note above the row (:172)'); // EVENTLINK-01 (2026-12-23): EVENTLINK-01's dated sentence follows it — at the note's end (endsWith) until then
   assert.equal(count(comments(REGISTRY), note), 1);
   assert.ok(code(REGISTRY).split('\n')[172].startsWith('  Calendar: {'), 'the row opens on :173');
   assert.equal(whole(REGISTRY).split('\n').length - 1, 761, 'the file keeps its 761 lines');
   const time = KIND_FACTS.find((f) => f.kind === 'routine');
   if (time === undefined) return assert.fail('the Time kind');
-  assert.ok(time.note.includes('— CAL-EDIT (2026-12-07), EVENTBOX-01 (2026-12-23): its Attendance Status, Purpose, Reflection, Rating and Actual Cost are written from its panel (TimeRowBox) and its Description is read there, not typed (its went or skipped, why, how it went and what got done were written there until EVENTBOX-01), and matching it to a posting from the calendar is still the next step.'), 'the Time kind’s note');
+  assert.ok(time.note.includes('— CAL-EDIT (2026-12-07), EVENTBOX-01 (2026-12-23): its Attendance Status, Purpose, Reflection, Rating and Actual Cost are written from its panel (TimeRowBox) and its Description is read there, not typed (its went or skipped, why, how it went and what got done were written there until EVENTBOX-01).'), 'the Time kind’s note'); // EVENTLINK-01 (2026-12-23): without its old close — '…, and matching it to a posting from the calendar is still the next step.' until then
   assert.equal(time.note.includes('how it went and what got done are written from its panel'), false, 'the old words said only as what stood until then');
 });

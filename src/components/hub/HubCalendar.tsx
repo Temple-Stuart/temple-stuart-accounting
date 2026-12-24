@@ -34,7 +34,7 @@ import TimeRowBox from '@/components/hub/TimeRowBox';
 import { buildDrill, type DrillRow } from '@/lib/calendar/chain';
 // CAL-TWO (2026-12-03): the Time layer — the time sheet's own rows, read through the one way an answer is read. CAL-EDIT (2026-12-07): through
 // the sheet's own reader, its one check holding each row's entries — and the row behind an open Time tile, with its four facts.
-import { NO_TIME_ENTRIES, mapTimeRows, timeFactsOf, timeRowsFailedWords, timeTileRowOf, type TimeEntries } from '@/lib/hub/mapTimeRows';
+import { NO_TIME_ENTRIES, mapTimeRows, timeFactsOf, timeLinkAtOf, timeRowsFailedWords, timeTileRowOf, type TimeEntries } from '@/lib/hub/mapTimeRows';
 import type { LedgerSheetRow } from '@/lib/operations/ledger';
 import { readLedger } from '@/components/workbench/operations/ledger/ledgerReads';
 // DAY-01: which calendar_events sources render, by name and with a reason each.
@@ -355,7 +355,7 @@ export default function HubCalendar({ demoEvents, onRequireAuth, fillRoom = fals
           /* CAL-EDIT (2026-12-07): a Time tile's panel lists its row's four facts while the row is found, and holds the
              row's box, found or gone; any other tile, and every tile in demo mode, is handed neither. */
           moreFacts={openTime !== undefined && openTime.found ? timeFactsOf(openTime.row) : undefined}
-          box={openTime === undefined ? undefined : <TimeRowBox key={detailEvent.id} time={openTime} onSaved={timeSaved} />}
+          box={openTime === undefined ? undefined : <TimeRowBox key={detailEvent.id} time={openTime} onSaved={timeSaved} />} linkAt={timeLinkAtOf(openTime)}
         />
       )}
 

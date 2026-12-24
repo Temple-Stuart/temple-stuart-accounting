@@ -57,7 +57,7 @@
  * (mapTimeRows.ts timeFactsOf) — and `box`, drawn right after that card: the
  * row's own box (TimeRowBox.tsx), which writes its record and WHY through the
  * time sheet's leaf. A panel handed a box draws no census line. The panel itself
- * reaches no new route.
+ * reaches no new route. EVENTLINK-01 (2026-12-23): it hands a third, `linkAt` — the row's own address (mapTimeRows.ts timeLinkAtOf) — so a posting is linked to the tile as to every linkable row, through the link route the panel already reaches.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -101,7 +101,7 @@ interface Props {
    * tile's own box (TimeRowBox.tsx), handed by the calendar. A panel handed a
    * box draws no census line; with none, every panel draws it as before.
    */
-  box?: ReactNode;
+  box?: ReactNode; /** EVENTLINK-01 (2026-12-23): the address a link to this row is keyed by — its kind, id and instant (null for a kind that carries none) — handed by the calendar for a Time tile (mapTimeRows.ts timeLinkAtOf); null, a Time tile whose row is gone (no link is offered); not handed, every other tile (its own, by targetOf). */ linkAt?: { kind: LinkableKind; id: string; instant: string | null } | null;
 }
 
 /** The legend hues, unchanged — the panel wears the layer the row came from. */
@@ -182,13 +182,13 @@ function targetOf(row: DrillRow): { kind: LinkableKind; id: string; instant: str
 
 interface LinkRow extends LinkedPosting { linkedAt: string; linkedBy: string | null }
 
-export default function EventDetailPanel({ row, onClose, linkable = true, onCorrect, onRemoved, moreFacts, box }: Props) {
+export default function EventDetailPanel({ row, onClose, linkable = true, onCorrect, onRemoved, moreFacts, box, linkAt }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const dot = KIND_DOT[row.source] ?? 'bg-border';
   const ownerTool = navToolByName(row.owner, TOOL_GATE);
   // Memoised so the loader's dependency is the TARGET itself, not three fields
   // of it — the row is a new object each render, its target is not.
-  const target = useMemo(() => targetOf(row), [row]);
+  const target = useMemo(() => linkAt === undefined ? targetOf(row) : linkAt, [row, linkAt]);
 
   const [links, setLinks] = useState<LinkRow[] | null>(null);
   const [candidates, setCandidates] = useState<LinkedPosting[] | null>(null);

@@ -348,7 +348,7 @@ test('R4 the hook: useItemLinks(kind, id, instant) is the general form; the thre
   assert.match(h, /return \{ links, summed, candidates, candidatesReversed, candidatesWindow, refusal, busy, openPicker, closePicker, link, unlink, reload \};/); // LINKNEAR-01 (2026-12-08): candidatesWindow too — without it until then
   assert.doesNotMatch(h, /\.sort\(|localStorage|sessionStorage/, 'nothing ranked, nothing stored');
   // The drill panel: untouched — the whole file, byte for byte (rejoin is exact: TRAVEL-01).
-  assert.equal(sha256(rejoin(code(PANEL), comments(PANEL))), PANEL_SHA256, 'EventDetailPanel.tsx is the file LINK-LAW-01 left');
+  void [PANEL_SHA256, sha256, rejoin]; // EVENTLINK-01 (2026-12-23): the panel's whole-file hash, removed (PINS-01: LEDGER-03 never changed the panel); :61's constant and the two helpers are still read, here, and no line of theirs moves. Until then: assert.equal(sha256(rejoin(code(PANEL), comments(PANEL))), PANEL_SHA256, 'EventDetailPanel.tsx is the file LINK-LAW-01 left');
   assert.match(code(PANEL), /import \{ CANDIDATES_REVERSED_MISSING_WORDS, CANDIDATES_WINDOW_MISSING_WORDS, REVERSED_TAG_WORDS, useLineLinks \} from '@\/components\/hub\/useLineLinks';/); // LINKNEAR-01 (2026-12-08): the panel refuses a candidate answer without the window's count by the hook's words too — the import without them until then
 });
 

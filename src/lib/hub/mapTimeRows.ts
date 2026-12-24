@@ -21,10 +21,10 @@ import type { CalendarEvent } from '@/components/shared/CalendarGrid';
 import { ROUTINES_SOURCE } from '@/lib/hub/mapOperationsRoutines';
 import type { TileAccount, TileAccountState } from '@/lib/hub/tileAccount';
 import { BLANK } from '@/lib/budget/format';
-import { RECURRING_WORDS, bookingDaysOf, cellWordsOf, cityWords, countryWords, endOf, headWordOf, regionWords, startOf, type LedgerColumn, type LedgerEditing, type LedgerRecording, type LedgerSheetRow } from '@/lib/operations/ledger';
+import { RECURRING_WORDS, bookingDaysOf, cellWordsOf, cityWords, countryWords, endOf, headWordOf, regionWords, startOf, type LedgerAddress, type LedgerColumn, type LedgerEditing, type LedgerRecording, type LedgerSheetRow } from '@/lib/operations/ledger';
 import { ROLE_SHORT_WORDS } from '@/lib/operations/stopRole';
 
-/** The id a Time tile carries: the sheet's own key for the row. It holds no routine instant, so the panel offers it no link. */
+/** The id a Time tile carries: the sheet's own key for the row. It holds no routine instant, so the panel reads no link target from it — EVENTLINK-01 (2026-12-23): the calendar hands the panel the row's own address instead (timeLinkAtOf); "so the panel offers it no link" until then. */
 export const timeTileId = (row: Pick<LedgerSheetRow, 'key'>): string => `time:${row.key}`;
 
 /** The one line said above the grid when the time sheet's rows could not be read — never an empty week passed off as a quiet one. */
@@ -131,4 +131,14 @@ export interface TimeFact {
 /** A row's four facts, in TIME_FACT_COLUMNS' order — each labelled with its column's head word (headWordOf), valued as the time sheet prints the cell (cellWordsOf — "—" for a blank), its hook the column. No word is typed here. */
 export function timeFactsOf(row: LedgerSheetRow): TimeFact[] {
   return TIME_FACT_COLUMNS.map((column) => ({ label: headWordOf(column), value: cellWordsOf(row, column), testId: column }));
+}
+
+/**
+ * EVENTLINK-01 (2026-12-23): the address a link to a Time tile is keyed by, as its panel takes it — from what timeTileRowOf answers.
+ * Undefined for a tile that is not a Time tile (the panel reads that tile's own row, as before); null for a Time tile whose row is gone
+ * (no link is offered); else the row's own address (LedgerSheetRow.address) — the very object, never one worked out here.
+ */
+export function timeLinkAtOf(tile: TimeTileRow | undefined): LedgerAddress | null | undefined {
+  if (tile === undefined) return undefined;
+  return tile.found ? tile.row.address : null;
 }
