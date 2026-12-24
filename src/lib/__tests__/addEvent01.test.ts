@@ -761,7 +761,7 @@ test('A17 what it says (RUN): a blank SUBCATEGORY — the rule’s sentence, its
   });
 });
 
-test('A18 what it may not do: no fetch, no route, no storage; one addRow; the three workbench imports; the thrown line; INPUT and LABEL exported by CorrectEventForm and imported here — and (RUN) a books read that fails is said in ENTITY’s place, no book reads NO_BOOK_WORDS, a vendors read that fails is said under VENDOR', async () => {
+test('A18 what it may not do: no fetch, no route, no storage; one addRow; the four workbench imports; the thrown line; INPUT and LABEL exported by CorrectEventForm and imported here — and (RUN) a books read that fails is said in ENTITY’s place, no book reads NO_BOOK_WORDS, a vendors read that fails is said under VENDOR', async () => { // EVENTEDIT-01 (2026-12-24): four, the leaf of an edit the fourth — "the three workbench imports" until then
   const form = code(FORM);
   assert.doesNotMatch(form, /\bfetch\s*\(/);
   assert.equal(form.includes('/api/'), false, 'no route');
@@ -771,8 +771,8 @@ test('A18 what it may not do: no fetch, no route, no storage; one addRow; the th
   assert.deepEqual([...form.matchAll(/(?:^|\n)import\s+([^;]*?)\s+from\s+'([^']+)';/g)].filter((m) => m[2].includes('/workbench/')).map((m) => [m[1], m[2]]), [
     ['CoaSelect', '@/components/workbench/operations/routines/CoaSelect'],
     ['FrequencyBox', '@/components/workbench/operations/ledger/FrequencyBox'],
-    ['{ addRow, readRowBooks, readRowVendors, type RowBooks }', '@/components/workbench/operations/ledger/rowAdd'],
-  ], 'three imports from the workbench');
+    ['{ addRow, readRowBooks, readRowVendors, type RowBooks }', '@/components/workbench/operations/ledger/rowAdd'], ['{ editRow, type RowEdit }', '@/components/workbench/operations/ledger/rowEdit'], // EVENTEDIT-01 (2026-12-24): and the fourth, on this line — rowAdd’s alone until then
+  ], 'four imports from the workbench'); // EVENTEDIT-01 (2026-12-24): 'three imports from the workbench' until then
   assert.match(form, /\} catch \(error\) \{\s*setThrown\(addEventThrownWords\(error instanceof Error \? error\.message : String\(error\)\)\);\s*\} finally \{\s*setBusy\(false\);\s*\}/, 'what is thrown is said; busy ends in finally');
   const look = code(LOOK).split('\n');
   assert.equal(look[36].trimEnd(), `export const INPUT = '${INPUT}';`);
@@ -831,13 +831,13 @@ test('A19 the grid’s slot: :3, :137, :565, :857 as ruled; the prop named three
 
 test('A20 the grid’s file: :46, :181, :327, :376 as ruled; 428 lines; :201, :208, :217 hold what they held', () => {
   const lines = code(HUB).split('\n');
-  assert.equal(squeeze(lines[45]), "import CorrectEventForm, { type EditableEvent } from '@/components/hub/CorrectEventForm'; import TimeRowForm from '@/components/hub/TimeRowForm'; import { ADD_EVENT_OPEN_WORDS } from '@/lib/hub/addEvent';");
+  assert.equal(squeeze(lines[45]), "import CorrectEventForm, { type EditableEvent } from '@/components/hub/CorrectEventForm'; import TimeRowForm from '@/components/hub/TimeRowForm'; import { ADD_EVENT_OPEN_WORDS } from '@/lib/hub/addEvent'; import { EDIT_EVENT_OPEN_WORDS, timeEditOf } from '@/lib/hub/eventEdit';"); // EVENTEDIT-01 (2026-12-24): the edit’s import after addEvent’s — addEvent’s the last on the line until then
   assert.match(squeeze(comments(HUB).split('\n')[45]), /^\/\/ ADDEVENT-01 \(2026-12-23\): the calendar adds a row of the time sheet .* On this line, so no cited line moves\.$/);
-  assert.equal(squeeze(lines[180]), 'const [editEvent, setEditEvent] = useState<EditableEvent | null>(null); const [adding, setAdding] = useState(false);');
+  assert.equal(squeeze(lines[180]), 'const [editEvent, setEditEvent] = useState<EditableEvent | null>(null); const [adding, setAdding] = useState(false); const [editAt, setEditAt] = useState<ReturnType<typeof timeEditOf>>(null);'); // EVENTEDIT-01 (2026-12-24): editAt after adding — the two states alone until then
   assert.equal(squeeze(lines[326]), 'enableHubChrome={true} toolbarAction={isDemo ? undefined : <button type="button" onClick={() => setAdding(true)} className="px-3 py-1.5 text-sm font-medium rounded-md transition-colors bg-brand-purple-hover text-white shadow-sm" data-time-form-open>{ADD_EVENT_OPEN_WORDS}</button>}');
-  assert.equal(squeeze(lines[375]), ')}{!isDemo && adding && <TimeRowForm onCancel={() => setAdding(false)} onAdded={() => { setAdding(false); timeSaved(); }} onPartAdded={timeSaved} />}');
+  assert.equal(squeeze(lines[375]), ')}{!isDemo && adding && <TimeRowForm onCancel={() => setAdding(false)} onAdded={() => { setAdding(false); timeSaved(); }} onPartAdded={timeSaved} />}{!isDemo && editAt !== null && <TimeRowForm onCancel={() => setEditAt(null)} onAdded={() => { setEditAt(null); setDetailEvent(null); timeSaved(); }} onPartAdded={() => { setDetailEvent(null); timeSaved(); }} edit={editAt} />}'); // EVENTEDIT-01 (2026-12-24): the form mounted a second time, on a row, after its first — the one mount alone until then
   const hub = code(HUB);
-  assert.deepEqual([count(hub, '<TimeRowForm'), count(hub, 'data-time-form-open'), count(hub, 'TimeRowForm')], [1, 1, 3], 'one form, one button — the import, its path and its mount');
+  assert.deepEqual([count(hub, '<TimeRowForm'), count(hub, 'data-time-form-open'), count(hub, 'TimeRowForm')], [2, 1, 4], 'the form mounted twice, one button to add — the import, its path and its two mounts'); // EVENTEDIT-01 (2026-12-24): [1, 1, 3] until then — one form, one button, the import, its path and its mount
   assert.equal(lineCount(HUB), 428);
   assert.ok(lines[200].includes('fetch(`/api/calendar?from=${range.from}&to=${range.to}`)') && lines[207].includes('isRenderedCalendarSource(e.source)') && lines[216].includes('readLedger(range.from, range.to)'), ':201, :208 and :217 hold what the registry cites');
 });
@@ -851,7 +851,7 @@ test('A21 the registry and the page: PARTIAL, the two beats; the three sentences
   assert.ok(cal.citation.endsWith(' · no commit: no POST since ONEOFF-01 on the events route — no calendar row is added; a Time row\'s record and WHY are the time sheet\'s, written from its panel through the sheet\'s own rules and writers, and a new row is the time sheet\'s too, added by Add event through the sheet\'s own leaf (each named in the note beside ownTable above) · no decide: no persisted draft'));
   assert.equal(cal.customer, 'What you enter on the time sheet and what you book in Travel show on one grid, with what each day costs; open a Time row there to set its Attendance Status, Purpose, Reflection, Rating and Actual Cost, and press Add event to add a new row — it is saved to your time sheet — and the other tabs join it when they are finished.'); // EVENTBOX-01 (2026-12-23): re-stated by ruling — '… open a Time row there to mark it went or skipped and write why, how it went and what you got done, and press Add event …' until then
   const n = code(FORM).split('\n').findIndex((line) => line.includes('addRow(')) + 1;
-  assert.equal(n, 97);
+  assert.equal(n, 118); // EVENTEDIT-01 (2026-12-24): :97 until then — the edit’s header bullet, import lines and states stand above it
   const notes = comments(REGISTRY);
   assert.ok(notes.includes(`src/components/hub/TimeRowForm.tsx:${n} (ADDEVENT-01, 2026-12-23: a NEW row of the time sheet — through rowAdd.ts addRow, by the sheet's own rule and the writers "+ expense" takes; no calendar_events row)`), 'the write, at the line that calls addRow');
   assert.ok(notes.includes('ADDEVENT-01 (2026-12-23): a row is added from the calendar — "+ Add event" opens the calendar\'s form (src/components/hub/TimeRowForm.tsx), which adds a row of the time sheet through the sheet\'s own leaf (ledger/rowAdd.ts addRow — the sheet\'s rule, then the sheet\'s writers in the sheet\'s order); the row is Time\'s object, not the calendar\'s own; no calendar row is added and the events route still exports no POST; still the two beats, still PARTIAL.'), 'the note above the row');

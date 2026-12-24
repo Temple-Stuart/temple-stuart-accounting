@@ -608,7 +608,7 @@ const TIME_NOTE_SENTENCE = ' EVENTRSVP-01 (2026-12-24): its hosted event (Access
 /** The six parts of the box as main held them (its lines 82–132, between the card's opening and Save), by their hash. */
 const SIX_PARTS_SHA = '7cbcb77aa6f0e9a314f38378ea6619f3d32dc26be7cd7433d9efacd4eb3554e7';
 
-test('V8 what it may not do, the registry and the notes: the box and its rules send no request, name no route and store nothing; saveTimeBox called once, on the line the registry cites, the event handed sixth; ONE thing taken from the workbench; HostBox named nowhere in the box; the rules’ two imports and no clock; the box’s own six parts as they were; ten labels, none typed; Calendar PARTIAL with its two beats; :172’s dated sentence at its end; :175 citing the line the call stands on, CAL-EDIT’s parenthesis whole, :73 cited nowhere, no path of the hosting route named; 761 lines; the Time kind’s note ending with its dated sentence; 495 lines; the two headers dated', () => {
+test('V8 what it may not do, the registry and the notes: the box and its rules send no request, name no route and store nothing; saveTimeBox called once, on the line the registry cites, the event handed sixth; ONE thing taken from the workbench; HostBox named nowhere in the box; the rules’ two imports and no clock; the box’s own six parts as they were; ten labels, none typed; Calendar PARTIAL with its two beats; :172’s dated sentence in it; :175 citing the line the call stands on, CAL-EDIT’s parenthesis whole, :73 cited nowhere, no path of the hosting route named; 761 lines; the Time kind’s note ending with its dated sentence; 495 lines; the two headers dated', () => { // EVENTEDIT-01 (2026-12-24): in it, EVENTEDIT-01’s sentence following — "at its end" until then
   const box = code(BOX_FILE);
   const rules = code(RULES);
   for (const [file, src] of [[BOX_FILE, box], [RULES, rules]] as const) {
@@ -641,7 +641,7 @@ test('V8 what it may not do, the registry and the notes: the box and its rules s
   assert.equal(cal.status, 'PARTIAL');
   assert.deepEqual(cal.beats, { discover: true, decide: false, commit: false, record: true }, 'its two beats');
   const notes = comments(REGISTRY).split('\n');
-  assert.ok(notes[171].endsWith(` ${REGISTRY_SENTENCE}`), ':172’s dated sentence, at its end');
+  assert.ok(notes[171].includes(` ${REGISTRY_SENTENCE} `), ':172’s dated sentence, in it, a space after it'); // EVENTEDIT-01 (2026-12-24): at its end until then — EVENTEDIT-01’s sentence follows it
   assert.equal(count(whole(REGISTRY), REGISTRY_SENTENCE), 1);
   assert.ok(notes[174].includes(`src/components/hub/TimeRowBox.tsx:${at} (CAL-EDIT, 2026-12-07: a Time row's record — POST /api/operations/stops — and its WHY — POST /api/operations/plan-vendors — through cellSaves.ts saveTimeBox, by the time sheet's own rules) and, EVENTRSVP-01 (2026-12-24), its hosted event in that same call — set and cleared through the sheet's own two saves (the line was :73 until then)`), ':175 cites the line the call stands on, CAL-EDIT’s parenthesis whole');
   assert.equal(count(whole(REGISTRY), 'TimeRowBox.tsx:73'), 0, ':73 cited nowhere');

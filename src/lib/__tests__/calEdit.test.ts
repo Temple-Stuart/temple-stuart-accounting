@@ -510,7 +510,7 @@ test('R1-R7 HubCalendar: the loader reads through readLedger and keeps the same 
   const mount = hub.slice(hub.indexOf('<EventDetailPanel'), hub.indexOf('<CorrectEventForm'));
   assert.ok(mount.length > 0, 'the panel’s mount, before the correction form’s');
   assert.ok(mount.includes('moreFacts={openTime !== undefined && openTime.found ? timeFactsOf(openTime.row) : undefined}'));
-  assert.ok(mount.includes('box={openTime === undefined ? undefined : <TimeRowBox key={detailEvent.id} time={openTime} onSaved={timeSaved} />}'));
+  assert.ok(mount.includes('box={openTime === undefined ? undefined : <>{timeEditOf(openTime) !== null && ') && mount.includes('</button></div>}<TimeRowBox key={detailEvent.id} time={openTime} onSaved={timeSaved} /></>}'), 'the box, under the door to an edit'); // EVENTEDIT-01 (2026-12-24): the box handed under the door to an edit — the box alone, box={openTime === undefined ? undefined : <TimeRowBox … />}, until then
   assert.equal(count(hub, '<TimeRowBox'), 1);
   assert.equal(count(hub, 'onTimeSaved'), 3, 'declared, taken, called');
   assert.ok(hub.includes('fillRoom?: boolean; onPickDay?: (date: string) => void; onTimeSaved?: () => void;'), 'beside onPickDay, on its line');

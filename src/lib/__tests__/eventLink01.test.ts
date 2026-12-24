@@ -501,7 +501,7 @@ test('K6 what it may not do: the panel’s code holds four requests and names tw
   const hub = code(HUB);
   const lines = hub.split('\n');
   assert.equal(count(hub, 'linkAt'), 1, 'handed once');
-  assert.equal(lines[357], '          box={openTime === undefined ? undefined : <TimeRowBox key={detailEvent.id} time={openTime} onSaved={timeSaved} />} linkAt={timeLinkAtOf(openTime)}', ':358 — on the box’s line, by the rule, nothing else on the line moved');
+  assert.equal(lines[357], '          box={openTime === undefined ? undefined : <>{timeEditOf(openTime) !== null && <div className="mt-3 flex justify-end"><button type="button" onClick={() => setEditAt(timeEditOf(openTime))} className="rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:bg-bg-row" data-time-edit-open>{EDIT_EVENT_OPEN_WORDS}</button></div>}<TimeRowBox key={detailEvent.id} time={openTime} onSaved={timeSaved} /></>} linkAt={timeLinkAtOf(openTime)}', ':358 — on the box’s line, by the rule, the door to an edit before the box, linkAt as it was'); // EVENTEDIT-01 (2026-12-24): the door before the box — the box alone before linkAt until then
   assert.equal(count(hub, 'timeLinkAtOf'), 2, 'its import and its one use');
   assert.ok(lines[36].includes('timeFactsOf, timeLinkAtOf, timeRowsFailedWords'), ':37 — the import gains it, in its place by name');
   assert.equal(lineCount(HUB), 428);
