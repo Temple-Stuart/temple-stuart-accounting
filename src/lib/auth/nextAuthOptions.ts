@@ -104,9 +104,9 @@ export function buildAuthOptions({ prisma, setSessionCookie, clearSessionCookie,
           return false;
         }
         const normalizedEmail = vouch.email;
-        // Check if user exists in our users table (case-insensitive)
+        // LOOKUP-EXACT-01 (2026-12-24): the user whose address IS this one — by equality; the provider's address is lower-cased (providerEmail.ts), as every stored one is
         const existingUser = await prisma.users.findFirst({
-          where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+          where: { email: normalizedEmail },
         });
         if (!existingUser) {
           // Create user in our users table — SELL-03b: the provider verified

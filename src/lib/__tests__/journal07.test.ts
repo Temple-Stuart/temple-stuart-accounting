@@ -18,7 +18,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: import { createHash } from 'node:crypto';
 import { code, comments } from '../sourceText';
 import { EVENING_LABELS, EVENING_ORDER, RETIRED_FIELDS, planStepWords, type JournalRow } from '../operations/journal';
 import { LEDGER_SPAN_MAX_DAYS, periodWords, spanInput } from '../operations/ledger';
@@ -44,8 +44,8 @@ const LEDGER_SECTION = 'src/components/workbench/operations/ledger/LedgerSection
 const TIME_PAGE = 'src/app/time/page.tsx';
 const LAW = 'scripts/assert-tool-registry.ts';
 const MIDDLEWARE = 'src/middleware.ts';
-/** The day route's code as it stood on origin/main 024895cd (#1847 merged) — the file this PR does not touch (ruling A; journal06 T11). */
-const DAY_ROUTE_SHA256 = '31ba6039f01d3c7e41dbc528830c8446f7fc0410cd98bcd30043e42541e6f793';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: /** The day route's code as it stood on origin/main 024895cd (#1847 merged) — the file this PR does not touch (ruling A; journal06 T11). *​/
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: const DAY_ROUTE_SHA256 = '31ba6039f01d3c7e41dbc528830c8446f7fc0410cd98bcd30043e42541e6f793';
 
 /** Each step found AFTER the one before it — a step that is missing, or out of order, fails by name. */
 function inOrder(body: string, steps: readonly string[], what: string): void {
@@ -86,7 +86,7 @@ test('T1 the range route: GET only; the ledger route’s auth order (401 → 404
   inOrder(r, [
     'const userEmail = await getVerifiedEmail();',
     "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
-    "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+    "const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
     "const span = spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));",
     "if (!span.ok) return NextResponse.json({ error: 'Validation', field: span.field, message: span.message }, { status: 400 });",
@@ -106,7 +106,7 @@ test('T1 the range route: GET only; the ledger route’s auth order (401 → 404
   assert.ok(publicList !== null);
   for (const m of publicList![1].matchAll(/'([^']+)'/g)) assert.ok(!('/api/operations/journal/range' === m[1] || '/api/operations/journal/range'.startsWith(`${m[1]}/`)), `not public (${m[1]})`);
   // The day route is untouched — byte for byte (its comments stripped) what main holds.
-  assert.equal(createHash('sha256').update(code(DAY_ROUTE)).digest('hex'), DAY_ROUTE_SHA256, 'the day GET and the PUT are as they were (ruling A; journal06 T11)');
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.equal(createHash('sha256').update(code(DAY_ROUTE)).digest('hex'), DAY_ROUTE_SHA256, 'the day GET and the PUT are as they were (ruling A; journal06 T11)');
   assert.doesNotMatch(code(DAY_ROUTE), /range|first_day|findMany/, 'no range in the day route');
 });
 

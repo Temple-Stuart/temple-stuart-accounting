@@ -100,7 +100,7 @@ test('T2 the reorder route: PATCH only; the projects routes’ auth order before
     'const userEmail = await getVerifiedEmail();',
     "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
     'const user = await prisma.users.findFirst({',
-    "where: { email: { equals: userEmail, mode: 'insensitive' } },",
+    "where: { email: userEmail },", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
     'body = await request.json();',
     'const shape = reorderIds(body);',

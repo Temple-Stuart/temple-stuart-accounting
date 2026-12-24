@@ -26,12 +26,13 @@ function routes(dir = 'src/app/api'): string[] {
   return out;
 }
 
+// LOOKUP-EXACT-01 (2026-12-24): re-pointed — the made-up route below finds its user by equality on its address, as the house's gate does (a case-insensitive equals on it until then)
 const HOUSE = `
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; optionId: string }> }) {
   const { id, optionId } = await params;
   const userEmail = await getVerifiedEmail();
   if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+  const user = await prisma.users.findFirst({ where: { email: userEmail } });
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
   const trip = await prisma.trips.findFirst({ where: { id, userId: user.id } });
   if (!trip) return NextResponse.json({ error: 'Trip not found' }, { status: 404 });
@@ -155,10 +156,11 @@ export async function DELETE(request: NextRequest) {
 });
 
 test('the batch: a caller-scoped findMany over the ids, then the count — else the list is not proven', () => {
+  // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the made-up route below finds its user by equality on its address, as the house's gate does (a case-insensitive equals on it until then)
   const batch = `
 export async function POST(request: Request) {
   const userEmail = await getVerifiedEmail();
-  const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+  const user = await prisma.users.findFirst({ where: { email: userEmail } });
   const { transactionIds } = await request.json();
   const owned = await prisma.transactions.findMany({ where: { id: { in: transactionIds }, accounts: { userId: user.id } } });
   if (owned.length !== transactionIds.length) return NextResponse.json({ error: 'x' }, { status: 403 });

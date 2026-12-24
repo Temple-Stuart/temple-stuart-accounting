@@ -21,7 +21,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const user = await prisma.users.findFirst({
-      where: { email: { equals: userEmail, mode: 'insensitive' } },
+      where: { email: userEmail },
       select: { id: true },
     });
     if (!user) {

@@ -5,7 +5,7 @@ import { writeAuditLog } from '@/lib/audit/writeAuditLog';
 import { requireTabAccess } from '@/lib/auth-helpers';
 
 async function getAuthUser(userEmail: string) {
-  return prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+  return prisma.users.findFirst({ where: { email: userEmail } });
 }
 
 async function getTaskWithOwnership(id: string) {

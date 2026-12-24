@@ -33,7 +33,7 @@ export async function GET() {
   try {
     const userEmail = await getVerifiedEmail();
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+    const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
     const hook = await prisma.work_log_github_hooks.findFirst({ where: { user_id: user.id }, select: HOOK_VIEW_SELECT });
@@ -47,7 +47,7 @@ export async function POST() {
   try {
     const userEmail = await getVerifiedEmail();
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+    const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
     const stood = await prisma.work_log_github_hooks.findFirst({ where: { user_id: user.id }, select: HOOK_VIEW_SELECT });

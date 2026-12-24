@@ -42,7 +42,7 @@ async function gate(id: string): Promise<{ ok: true; userId: string; accountEmai
     return { ok: false, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   }
   const user = await prisma.users.findFirst({
-    where: { email: { equals: userEmail, mode: 'insensitive' } },
+    where: { email: userEmail },
     // CANCEL-02: the account's own stored address is the recipient for an account row.
     select: { id: true, email: true },
   });

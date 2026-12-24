@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const { response } = await resendOutcome(
       {
         findUserByEmail: (email) =>
-          prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true, email: true, name: true, email_verified_at: true } }),
+          prisma.users.findFirst({ where: { email: email }, select: { id: true, email: true, name: true, email_verified_at: true } }),
         hashPassword: (password) => bcrypt.hash(password, 12),
         mintToken: () => mintToken(secret),
         storeToken: (row) => store.storeToken(row),

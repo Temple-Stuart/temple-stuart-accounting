@@ -532,7 +532,7 @@ test('T8 the vendor law, read from its source: the directory route may hold ONE 
   const patch = asRead(dir, 'PATCH');
   const altered: ReadonlyArray<readonly [string, string]> = [
     ['the 401 gone', patch.replace("if (!userEmail) { return NextResponse.json({ error: 'Unauthorized' }, { status: 401 }); } ", '')],
-    ['the user read by another key', patch.replace("where: { email: { equals: userEmail, mode: 'insensitive' } }", 'where: { id: userEmail }')],
+    ['the user read by another key', patch.replace("where: { email: userEmail }", 'where: { id: userEmail }')], // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     ['the body read before the caller', patch.replace('try { const userEmail', 'try { const early = await request.json(); const userEmail')],
     ['a 403 for no user', patch.replace("{ error: 'User not found' }, { status: 404 }", "{ error: 'User not found' }, { status: 403 }")],
     ['another method', patch.replace('export async function PATCH(', 'export async function PUT(')],

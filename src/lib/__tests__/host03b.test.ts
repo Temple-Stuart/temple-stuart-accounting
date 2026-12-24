@@ -76,8 +76,8 @@ const handlerOf = (file: string, verb: string): string => {
   const next = src.indexOf('export async function ', from + 1);
   return src.slice(from, next < 0 ? undefined : next);
 };
-/** A file's lines with some left out, each of the rest at its own number — a line added or taken anywhere moves every hash below it. */
-const linesWithout = (file: string, without: readonly number[]): string => linesOf(file).filter((_, i) => !without.includes(i + 1)).join('\n');
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: /** A file's lines with some left out, each of the rest at its own number — a line added or taken anywhere moves every hash below it. *​/
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: const linesWithout = (file: string, without: readonly number[]): string => linesOf(file).filter((_, i) => !without.includes(i + 1)).join('\n');
 /** Any write a transaction's client can make. */
 const TX_WRITE = /tx\.\w+\.(?:create|createMany|update|updateMany|upsert|delete|deleteMany)\(/;
 /** The answer a refused edit gets — the rule's own field and its words, 409. */
@@ -92,7 +92,7 @@ const FORM = 'src/components/workbench/operations/stops/MoveControl.tsx';
 
 /** Files this step does not change at all, each whole. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
-  [ROUTE]: '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: [ROUTE]: '5fa703048cd156cf954ae4b82c2038096917d03887a8a4fcc0b3b4307f00ec51',
   // SHEETWORDS-01 (2026-12-21): days.ts by its hash — a file HOST-03b never changed, so removed, not re-pointed (PINS-01)
   'src/lib/budget/openLines.ts': 'eae039655fe9a80ede1c3f6b7859ce4fcdbdf3819a43146a879c2dce3c64c7e1',
   'src/lib/operations/routineBudgetInputs.ts': '0c2ba843c5f0aa078f8761dc8f88f2a28ab9ccc73f50698eeefb69733ccbc1a7',
@@ -119,7 +119,7 @@ const MAIN_LEDGER_FILES: Readonly<Record<string, string>> = {
 };
 /** The routines route: the eleven lines this step joined, and its other 996 — main's, each at its own number. */
 const PATCH_JOINED = [107, 817, 854, 863, 870, 873, 968, 969, 974, 979, 998] as const;
-const MAIN_PATCH_REST = '65529f0160e129ff36e6ac9458f145ccba4b912b90ac56d6f8140e6d5f0e1fcf';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: const MAIN_PATCH_REST = '65529f0160e129ff36e6ac9458f145ccba4b912b90ac56d6f8140e6d5f0e1fcf';
 /** Nine of the eleven still open with main's own line — what joined it comes after. :870 and :998 are re-said: the update on its transaction's client, and the note's sentence. */
 const MAIN_PATCH_LINE: Readonly<Record<number, string>> = {
   107: "import { ROUTINE_CODED_ON_BOOKS_WORDS, routineHoldsLinksWords, routineLinksWhere } from '@/lib/operations/linkHold';",
@@ -134,7 +134,7 @@ const MAIN_PATCH_LINE: Readonly<Record<number, string>> = {
 };
 /** The dated move: the four lines this step joined, and its other 351 — main's, each at its own number. */
 const MOVE_JOINED = [12, 54, 174, 179] as const;
-const MAIN_MOVE_REST = 'b104f99e8bc1e8ca8b9310f1ad507b98d384dabc8da4c094d9f6205c550a1f40';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: const MAIN_MOVE_REST = 'b104f99e8bc1e8ca8b9310f1ad507b98d384dabc8da4c094d9f6205c550a1f40';
 /** Each of the four still opens with main's own line — what joined it comes after. */
 const MAIN_MOVE_LINE: Readonly<Record<number, string>> = {
   12: ' *     is recomputed bounded by the new end (nextDueAfter, ROUTINE-02a);',
@@ -149,13 +149,13 @@ const MAIN_MOVE_CATCH = 'b3498134f099d649e50f0e62d1dea39278c01c41a177d7196208ca0
 const MAIN_HOSTED_LINES = 'ea96b60b26f56510e3fcd0bfbda5c5c2da22389f02b2ef0c0f090c5709b235df'; // SHEETWORDS-01 (2026-12-21): re-pointed — SHEETWORDS-01's four (:32, :34, :46, :47) set aside too; 'aac481edac43d9a2bfdb0d96e38bbc229d643942105d2bce268bb8381b41534c' until then // HOST-05a (2026-12-19): and HOST-05a's five set aside too (:83, :86, :88, :435, :596 — an event's guests counted, and spots left and full one rule each), ten in all; the value is what main's own file answers with the ten set aside — '7ea49a036c203e4aee39fabd9c6641e1ef1501c0a2a5b979ee19bf202872e127', with HOST-04's five, until then // HOST-04 (2026-12-18): main's lines less the five HOST-04 re-said or joined in place (:423, :426, :430, :433, :434 — the clock of an event), set aside where the lines are read; the value is what main's own file answers with the same five set aside — '1d613a0270d5c07ee8e54b9725673e1137cf817eaee4304618124bd628b58e6d', every line outside :373–:418, until then
 /** Each handler's gate — from its `export async function` down to the caller's user — as main holds it. */
 const USER_GATE = "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });";
-const MAIN_GATES: readonly (readonly [file: string, verb: string, sha: string])[] = [
-  [PATCH, 'PATCH', 'a98805ac0121afc523cb1dca5fb9f58a8cd93cd6c10dd3867714c50a8b1b9c30'],
-  [PATCH, 'DELETE', '3652e2948b4283cf781762474e5f00d0055055c211e3e5ce45c367c7c1ce0255'],
-  [LINE, 'PATCH', 'cc8dec4ab305807b8ae8b408f62bb44642d83c2524b3a49f47d6cca79db278db'],
-  [LINE, 'DELETE', 'ff6db2450756b089fb971de50737f0d113bfcab1686cb97eca0e78811efd0cb0'],
-  [ADD, 'POST', '7c6db40d22259f65bb19387fb6027ce97b5e4b8058323197087b4bf0d1b826aa'],
-  [MOVE, 'POST', '93d219e70181866f2e7b6cd4067b46037f9e39d83f819bdfc0be350510ba5ea7'],
+const MAIN_GATES: readonly (readonly [file: string, verb: string])[] = [ // LOOKUP-EXACT-01 (2026-12-24): the six stay listed, their gates' hashes go (PINS-01 — each gate's lookup is a line HOST-03b never made); `readonly [file: string, verb: string, sha: string]` until then
+  [PATCH, 'PATCH'], // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — its hash was 'a98805ac0121afc523cb1dca5fb9f58a8cd93cd6c10dd3867714c50a8b1b9c30'
+  [PATCH, 'DELETE'], // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — its hash was '3652e2948b4283cf781762474e5f00d0055055c211e3e5ce45c367c7c1ce0255'
+  [LINE, 'PATCH'], // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — its hash was 'cc8dec4ab305807b8ae8b408f62bb44642d83c2524b3a49f47d6cca79db278db'
+  [LINE, 'DELETE'], // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — its hash was 'ff6db2450756b089fb971de50737f0d113bfcab1686cb97eca0e78811efd0cb0'
+  [ADD, 'POST'], // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — its hash was '7c6db40d22259f65bb19387fb6027ce97b5e4b8058323197087b4bf0d1b826aa'
+  [MOVE, 'POST'], // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — its hash was '93d219e70181866f2e7b6cd4067b46037f9e39d83f819bdfc0be350510ba5ea7'
 ];
 
 // ── THE MADE-UP PLANS ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -728,7 +728,7 @@ test('T5 THE PATCH, by content: the rekey path — the lock, then held, before a
   assert.equal(whole_[158], '      },', ':159');
   assert.equal(whole_[187], 'export async function PATCH(', ':188');
   assert.equal(whole_[944], 'export async function DELETE(', ':945');
-  assert.equal(sha256(linesWithout(PATCH, PATCH_JOINED)), MAIN_PATCH_REST, '996 lines are main’s to the byte, each at its number');
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.equal(sha256(linesWithout(PATCH, PATCH_JOINED)), MAIN_PATCH_REST, '996 lines are main’s to the byte, each at its number');
   for (const [n, main] of Object.entries(MAIN_PATCH_LINE)) assert.ok(whole_[Number(n) - 1].startsWith(`${main} `), `:${n} still opens with main’s own line — what joined it comes after`);
   assert.deepEqual(Object.keys(MAIN_PATCH_LINE).map(Number).concat([870, 998]).sort((a, b) => a - b), [...PATCH_JOINED]);
   for (const n of PATCH_JOINED) assert.match(whole_[n - 1], / \/\/ HOST-03b \(2026-12-18\): /, `:${n} says what joined it, and when`);
@@ -876,7 +876,7 @@ test('T7 THE LINE AND THE LINE ADDED, by content: the PATCH’s and the POST’s
 test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInputs.ts, routineBudgetInputs.ts, routineRekey.ts, routineDay.ts, ledger.ts and ledgerAnswer.ts as HOST-05a leaves them (2026-12-19: an event’s id and its guests counted; main’s until then), and every file of the Time sheet’s folder byte for byte main’s; the six handlers’ gates, the move’s among them — their first lines down to the caller’s user — byte for byte main’s; the hosting rules main’s 556 lines and the forty-six set at :373 (HOST-04, 2026-12-18: but for the five lines of the clock it re-said or joined in place; HOST-05a, 2026-12-19: and the five of an event’s guests counted); no migration; the writers of hosting’s two tables as host02.test.ts H9 holds them', () => {
   // The files this step does not change, each whole.
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file} is main’s, byte for byte`);
-  assert.equal(Object.keys(MAIN_WHOLE).length, 5); // WORKLOG-01b (2026-12-22): 5 — reportInputs.ts removed (a task’s plan line loses its link: BUDGET-02’s lines, a file HOST-03b never changed — PINS-01); 6 until then. STOPPAGE-01 (2026-12-21): 6 — ledgerAnswer.ts removed; 7 until then. SHEETWORDS-01 (2026-12-21): 7 — days.ts and ledger.ts removed; 9 until then
+  assert.equal(Object.keys(MAIN_WHOLE).length, 4); // LOOKUP-EXACT-01 (2026-12-24): 4 — the hosting route removed (its user lookup, a line HOST-03b never made — PINS-01); 5 until then. WORKLOG-01b (2026-12-22): 5 — reportInputs.ts removed (a task’s plan line loses its link: BUDGET-02’s lines, a file HOST-03b never changed — PINS-01); 6 until then. STOPPAGE-01 (2026-12-21): 6 — ledgerAnswer.ts removed; 7 until then. SHEETWORDS-01 (2026-12-21): 7 — days.ts and ledger.ts removed; 9 until then
   // The Time sheet's folder: its thirteen files, none added and none taken, each whole — a refusal reaches the sheet as words already.
   // PINS-01 (2026-12-20): the Time sheet's folder by its file list — a snapshot of main; removed
   for (const [name, sha] of Object.entries(MAIN_LEDGER_FILES)) assert.equal(sha256(whole(`${LEDGER_DIR}/${name}`)), sha, `${name} is main’s, byte for byte`);
@@ -886,12 +886,12 @@ test('T8 NOTHING ELSE MOVED: the hosting route, days.ts, openLines.ts, reportInp
   assert.ok(saves.includes('const savedOf = (answer: WriteAnswer<unknown>): CellSave => (answer.ok ? { ok: true } : { ok: false, words: answer.words });'), 'a refused cell is said on its row');
   assert.ok(saves.includes("if (target.kind === 'routine') return savedOf(await deleteRoutine(target.routineId));"), 'and a refused ✕');
   // The gates: each handler's first lines, down to the caller's user, as main holds them — the five, and the dated move's.
-  for (const [file, verb, sha] of MAIN_GATES) {
+  for (const [file, verb] of MAIN_GATES) { // LOOKUP-EXACT-01 (2026-12-24): `[file, verb, sha]` until then — the hash check below is removed; that each has its gate, and knows the caller before the rule is asked, stays
     const src = whole(file);
     const from = src.indexOf(`export async function ${verb}(`);
     const to = src.indexOf(USER_GATE, from);
     assert.ok(from >= 0 && to > from, `${file} ${verb} has its gate`);
-    assert.equal(sha256(src.slice(from, to + USER_GATE.length)), sha, `${file} ${verb}: the gate is main’s, byte for byte`);
+    // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.equal(sha256(src.slice(from, to + USER_GATE.length)), sha, `${file} ${verb}: the gate is main’s, byte for byte`);
     assert.ok(to < src.indexOf('hostedRowsHeld(', from), `${file} ${verb}: the caller is known before the rule is asked`);
   }
   assert.equal(MAIN_GATES.length, 6);
@@ -1071,7 +1071,7 @@ test('T9 THE DATED MOVE (Alex’s ruling, 2026-12-18 — the sixth site): RUN ho
   assert.equal(lines[50], "import { lockRoutine, nextDueAfter } from '@/lib/operations/routineCompletion';", ':51');
   assert.equal(lines[53], "import { loadPlanBook } from '@/lib/operations/loadPlanBook'; import { hostedRowsHeld, hostedRowsKept } from '@/lib/operations/hostKeep'; import { hostedPlanWords } from '@/lib/operations/hostedEvents';", ':54');
   // The file keeps its lines: 355; every line but the four joined is main's, at its own number; each joined line opens with main's own and says what joined it.
-  assert.equal(sha256(linesWithout(MOVE, MOVE_JOINED)), MAIN_MOVE_REST, '351 lines are main’s to the byte, each at its number');
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.equal(sha256(linesWithout(MOVE, MOVE_JOINED)), MAIN_MOVE_REST, '351 lines are main’s to the byte, each at its number');
   for (const [n, main] of Object.entries(MAIN_MOVE_LINE)) assert.ok(whole_[Number(n) - 1].startsWith(`${main} `), `:${n} still opens with main’s own line`);
   for (const n of MOVE_JOINED) assert.match(whole_[n - 1], /HOST-03b \((?:Alex, )?2026-12-18\): /, `:${n} says what joined it, and when`);
   assert.deepEqual([whole_[168], whole_[261]], ['', '        return { ended, copies, rezoned, shortened, opened };'], ':169 blank and :262 the return, as main has them');

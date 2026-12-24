@@ -81,7 +81,7 @@ async function authenticateUser() {
   const userEmail = await getVerifiedEmail();
   if (!userEmail) return null;
   const user = await prisma.users.findFirst({
-    where: { email: { equals: userEmail, mode: 'insensitive' } },
+    where: { email: userEmail },
   });
   return user;
 }

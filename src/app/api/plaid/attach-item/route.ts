@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const admin = await requireAdmin();
     if (admin instanceof NextResponse) return admin;
 
-    const user = await prisma.users.findFirst({ where: { email: { equals: admin, mode: 'insensitive' } } });
+    const user = await prisma.users.findFirst({ where: { email: admin } });
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }

@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   // TAB-SERVER-GATE: tab:compliance entitlement (bundle:all included; admin
   // bypass inside) — BEFORE the paid Voyage embedding/rerank call below.
   const gateUser = await prisma.users.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+    where: { email: email },
     select: { id: true },
   });
   if (!gateUser) {

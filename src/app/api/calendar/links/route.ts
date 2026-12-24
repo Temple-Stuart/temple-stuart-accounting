@@ -75,7 +75,7 @@ async function caller() {
   const email = await getVerifiedEmail();
   if (!email) return null;
   return prisma.users.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+    where: { email: email },
     select: { id: true, email: true },
   });
 }

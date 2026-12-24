@@ -15,7 +15,7 @@
  *
  * GET ?event=<id> — the caller's own answer, each check in this order:
  *   (a) THE CALLER FIRST: no verified email → 401 { error: 'Unauthorized' }.
- *   (b) their user row, by email, case-insensitive, as the hosting route reads it → none: 404 { error: 'User not found' }.
+ *   (b) their user row, by email, by equality (LOOKUP-EXACT-01, 2026-12-24), as the hosting route reads it → none: 404 { error: 'User not found' }.
  *   (c) the id an id (parseUuid.ts isValidUuid) → else 404 { error: 'Not found' }.
  *   (d) a trip page hands the event (guestMoves.ts eventHandedOf over the kept read's stops) → else the same 404.
  *   (e) the event's owner, and the caller's own guest row alone — by the one-per-guest key, the caller's id — its status
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
     // (a) The caller first. (b) Their user row.
     const userEmail = await getVerifiedEmail();
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+    const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
     // (c) The id an id. (d) A trip page hands the event.
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
     // (a) The caller first. (b) Their user row.
     const userEmail = await getVerifiedEmail();
     if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });
+    const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
     // (c) Thirty moves per caller per hour, counted before the body is read.

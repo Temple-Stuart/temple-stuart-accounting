@@ -11,7 +11,7 @@ import type { IcsExportPorts } from './icsExport';
 
 export function prismaIcsPorts(): IcsExportPorts {
   return {
-    findUser: (email) => prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true } }),
+    findUser: (email) => prisma.users.findFirst({ where: { email: email }, select: { id: true } }),
     findReservation: (id, userId) => prisma.reservations.findFirst({ where: { id, userId }, select: { id: true } }),
     findTrip: (id, userId) => prisma.trips.findFirst({ where: { id, userId }, select: { id: true } }),
     tripReservationIds: async (tripId, userId) => (await prisma.reservations.findMany({ where: { tripId, userId }, select: { id: true } })).map((r) => r.id),

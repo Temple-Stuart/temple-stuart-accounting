@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   try {
     const out = await categorySearch(
       {
-        findUser: (email) => prisma.users.findFirst({ where: { email: { equals: email, mode: 'insensitive' } }, select: { id: true } }),
+        findUser: (email) => prisma.users.findFirst({ where: { email: email }, select: { id: true } }),
         burst: (key) =>
           rateLimit(`places-category:${key}`, {
             limit: Number(process.env.SEARCH_RATE_LIMIT) || 10,

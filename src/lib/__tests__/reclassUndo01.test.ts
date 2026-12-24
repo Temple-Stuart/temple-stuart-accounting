@@ -628,7 +628,7 @@ test('U3 THE ROUTE (RUN on a stand-in prisma) — the gate, in the reclassify ro
   const nobody = await post(good, (w) => { w.email = 'nobody@made-up.example'; });
   assert.deepEqual(nobody.answer, { status: 404, body: { error: 'User not found' } });
   assert.deepEqual(nobody.calls, ['getVerifiedEmail', 'users.findFirst'], 'the user is looked for, and nothing else is read');
-  assert.deepEqual(nobody.asked, [['users.findFirst', { email: { equals: 'nobody@made-up.example', mode: 'insensitive' } }]], 'by the verified email, case-blind');
+  assert.deepEqual(nobody.asked, [['users.findFirst', { email: 'nobody@made-up.example' }]], 'by the verified email, the address itself'); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
 
   const noTab = await post(good, (w) => { w.tab = { status: 403, body: { error: 'made-up: no Books tab' } }; });
   assert.deepEqual(noTab.answer, { status: 403, body: { error: 'made-up: no Books tab' } }, 'the tab gate’s own answer');
@@ -714,7 +714,7 @@ test('U3 THE ROUTE — the posting: ONE transaction — the guard on today, the 
   const move = structuredClone(entryOf(world, moveId));
   const moveLines = structuredClone(linesOf(world, moveId));
 
-  world.email = CALLER.email.toUpperCase();   // the cookie's email in another case: the same user
+  world.email = CALLER.email;   // LOOKUP-EXACT-01 (2026-12-24): the cookie's address is the caller's own — the user is found by equality (until then: its upper case, "the cookie's email in another case: the same user")
   const answer = await undo(world, moveId);
   const reversal = world.entries[world.entries.length - 1];
   assert.deepEqual(answer, { status: 200, body: { ok: true, reversalId: reversal.id } });
@@ -748,7 +748,7 @@ test('U3 THE ROUTE — the posting: ONE transaction — the guard on today, the 
     reverses_entry_id: moveId,
     reversed_by_entry_id: null,
     request_id: 'request-made-up-1',
-    created_by: CALLER.email.toUpperCase(),
+    created_by: CALLER.email, // LOOKUP-EXACT-01 (2026-12-24): re-pointed with :717 — CALLER.email.toUpperCase() until then
     vendor_id: null,
     metadata: undefined,
     document_reservation_id: null,
@@ -759,7 +759,7 @@ test('U3 THE ROUTE — the posting: ONE transaction — the guard on today, the 
   // Its lines: the move's, each on its opposite side, the same amount.
   assert.deepEqual(
     linesOf(world, reversal.id).map((l) => ({ account_id: l.account_id, entry_type: l.entry_type, amount: l.amount, created_by: l.created_by })),
-    moveLines.map((l) => ({ account_id: l.account_id, entry_type: l.entry_type === 'D' ? 'C' : 'D', amount: l.amount, created_by: CALLER.email.toUpperCase() })),
+    moveLines.map((l) => ({ account_id: l.account_id, entry_type: l.entry_type === 'D' ? 'C' : 'D', amount: l.amount, created_by: CALLER.email })), // LOOKUP-EXACT-01 (2026-12-24): re-pointed with :717 — CALLER.email.toUpperCase() until then
   );
   assert.equal(moveLines.length, 2);
 

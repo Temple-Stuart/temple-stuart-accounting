@@ -131,7 +131,7 @@ export async function POST(request: NextRequest) {
     const userEmail = await getVerifiedEmail();
     const user = userEmail
       ? await prisma.users.findFirst({
-          where: { email: { equals: userEmail, mode: 'insensitive' } },
+          where: { email: userEmail },
           select: { id: true },
         })
       : null;

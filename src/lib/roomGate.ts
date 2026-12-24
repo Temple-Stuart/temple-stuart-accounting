@@ -28,7 +28,7 @@ export async function roomGate(tabKey: string): Promise<RoomGate> {
   const email = await getVerifiedEmail();
   if (!email) return { viewerId: '', locked: true };
   const user = await prisma.users.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+    where: { email: email },
     select: { id: true },
   });
   if (!user) return { viewerId: '', locked: true };

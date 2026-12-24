@@ -83,7 +83,7 @@ test('B GET /api/operations/ledger is the gate, spanInput, one return that reads
   inOrder(r, [
     'export async function GET(request: NextRequest) {', 'try {',
     'const userEmail = await getVerifiedEmail();', "if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });",
-    "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });", "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });",
+    "const user = await prisma.users.findFirst({ where: { email: userEmail } });", "if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     "const asked = allAskInput(request.nextUrl.searchParams.get('all'), request.nextUrl.searchParams.get('today'), request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));", "if (!asked.ok) return NextResponse.json({ error: 'Validation', field: asked.field, message: asked.message }, { status: 400 });", "const span = asked.all ? await allSpanAsked(prisma, user.id, asked.today) : spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('to'));", // SHEET-04 (2026-11-30): ALL's ask, then the span — ALL's or spanInput's; `const span = spanInput(…)` alone until then
     "if (!span.ok) return NextResponse.json({ error: 'Validation', field: span.field, message: span.message }, { status: 400 });",
     'const { from, to } = span;',

@@ -483,7 +483,7 @@ const holdsNoText = (value: unknown, texts: readonly string[]): void => {
   for (const t of texts) for (const line of t.split('\n').map((l) => l.trim()).filter((l) => l !== '')) assert.ok(!said.includes(line), `it holds no text: "${line}" in ${said.slice(0, 300)}`);
 };
 
-test('R1a THE GATE: each handler of the three routes refuses a missing cookie 401 before any query, and an email of no user 404 with the one user lookup alone — the email read case-insensitively, the house\'s way', async () => {
+test('R1a THE GATE: each handler of the three routes refuses a missing cookie 401 before any query, and an email of no user 404 with the one user lookup alone — and (LOOKUP-EXACT-01 (2026-12-24)) an address in another case is the address of no user: the same 404, the user found by equality (until then: the email read case-insensitively, the house\'s way)', async () => {
   const handlers: [string, string, (r: Record<string, Handler>) => Promise<Answer>][] = [
     [ROUTE, 'GET', (r) => r.GET(send('GET', undefined))],
     [ROUTE, 'POST', (r) => r.POST(send('POST', { name: 'MADEUP-01: a made-up task', status: 'asked' }))],
@@ -503,8 +503,8 @@ test('R1a THE GATE: each handler of the three routes refuses a missing cookie 40
     const shouting = worldOf();
     shouting.email = CALLER.email.toUpperCase();
     const answer = await quiet(() => run(routeOf(shouting, file)));
-    assert.notDeepEqual(answer.body, { error: 'User not found' }, `${file} ${method}: the email is read case-insensitively`);
-    assert.ok(shouting.calls.length > 2 && shouting.calls[1] === 'users.findFirst', `${file} ${method}: past the gate`);
+    assert.deepEqual([answer.status, answer.body], [404, { error: 'User not found' }], `${file} ${method}: the user is found by equality on its address`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — until then: not 'User not found', "the email is read case-insensitively"
+    assert.deepEqual(shouting.calls, GATE, `${file} ${method}: the gate's two calls alone`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — until then: more than two calls, "past the gate"
   }
   // Exactly the handlers named, in each file.
   const exported = (file: string): string[] => Object.keys(routeOf(worldOf(), file)).filter((k) => k !== '__esModule').sort();

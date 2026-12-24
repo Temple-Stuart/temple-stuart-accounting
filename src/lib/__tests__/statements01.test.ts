@@ -251,10 +251,10 @@ const worldOf = (cookie: string | null, lost: Error | null = null): World => ({ 
 function prismaOf(world: World) {
   return {
     users: {
-      findFirst: async ({ where }: { readonly where: { readonly email: { readonly equals: string; readonly mode: string } } }): Promise<User | null> => {
+      findFirst: async ({ where }: { readonly where: { readonly email: string } }): Promise<User | null> => { // LOOKUP-EXACT-01 (2026-12-24): the stand-in finds the row whose email IS the address handed in (read as { equals, mode } and matched in any case until then)
         world.calls.push('users.findFirst');
         world.asked.push({ call: 'users.findFirst', where });
-        const found = USERS.find((user) => user.email.toLowerCase() === where.email.equals.toLowerCase());
+        const found = USERS.find((user) => user.email === where.email);
         return found === undefined ? null : found;
       },
     },
@@ -353,7 +353,7 @@ const ask = (world: World, query: Readonly<Record<string, string>>): Promise<Ans
 function allByTheCaller(world: World, user: User, books: readonly Book[]): void {
   const read: unknown[] = [];
   for (const { call, where } of world.asked) {
-    if (call === 'users.findFirst') assert.deepEqual(where, { email: { equals: user.email, mode: 'insensitive' } }, 'the users row, by the verified email');
+    if (call === 'users.findFirst') assert.deepEqual(where, { email: user.email }, 'the users row, by the verified email'); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     else if (call === 'entities.findMany') assert.deepEqual(where, { userId: user.id }, 'the books, by the caller’s id');
     else if (call === 'chart_of_accounts.findMany') assert.deepEqual(where, { userId: user.id, entity_id: { in: books.map((book) => book.id) } }, 'their chart rows, by the caller’s id and those books');
     else if (call === 'plaid_items.findMany') assert.deepEqual(where, { userId: user.id, retired_at: null }, 'the bank accounts, by the caller’s id');
@@ -433,11 +433,11 @@ test('S1 THE ROUTE, by content: GET alone; its nine imports — the gate’s own
   assert.deepEqual([...route.matchAll(/export (?:async )?function (\w+)/g)].map((m) => m[1]), ['GET'], 'the route answers GET alone');
   assert.deepEqual([...route.matchAll(/from '([^']+)';/g)].map((m) => m[1]), ['next/server', '@/lib/http/failClosedResponse', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/books/bankTie', '@/lib/books/statements', '@/lib/books/statementsRead', '@/lib/home/homeStatements', '@/lib/operations/ledger'], 'its imports — the gate’s own helper, and no other gate'); // STATEMENTS-02 (2026-12-20): re-pointed — the seven, without bankTie and homeStatements, until then
   // THE GATE OPENS THE HANDLER: nothing stands before the verified cookie, and nothing between it and the users row.
-  assert.match(get, /^export async function GET\(request: NextRequest\) \{\s*try \{\s*const userEmail = await getVerifiedEmail\(\);\s*if \(!userEmail\) \{\s*return NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401 \}\);\s*\}\s*const user = await prisma\.users\.findFirst\(\{ where: \{ email: \{ equals: userEmail, mode: 'insensitive' \} \} \}\);\s*if \(!user\) \{\s*return NextResponse\.json\(\{ error: 'User not found' \}, \{ status: 404 \}\);\s*\}/, 'the gate first, as /api/income holds it');
+  assert.match(get, /^export async function GET\(request: NextRequest\) \{\s*try \{\s*const userEmail = await getVerifiedEmail\(\);\s*if \(!userEmail\) \{\s*return NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401 \}\);\s*\}\s*const user = await prisma\.users\.findFirst\(\{ where: \{ email: userEmail \} \}\);\s*if \(!user\) \{\s*return NextResponse\.json\(\{ error: 'User not found' \}, \{ status: 404 \}\);\s*\}/, 'the gate first, as /api/income holds it'); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   const at = (piece: string): number => get.indexOf(piece);
   const order = [
     'const userEmail = await getVerifiedEmail();',
-    "const user = await prisma.users.findFirst({ where: { email: { equals: userEmail, mode: 'insensitive' } } });",
+    "const user = await prisma.users.findFirst({ where: { email: userEmail } });", // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     "const span = spanInput(request.nextUrl.searchParams.get('from'), request.nextUrl.searchParams.get('through'));",
     'const books = await prisma.entities.findMany({',
     'const chart = books.length === 0 ? [] : await prisma.chart_of_accounts.findMany({',
@@ -478,7 +478,7 @@ test('S1 THE ROUTE, RUN — the gate before any read: no cookie, a cookie whose 
   const stranger = worldOf(signCookie('nobody@made-up'));
   assert.deepEqual(await ask(stranger, SPAN), { status: 404, body: { error: 'User not found' } });
   assert.deepEqual(stranger.calls, ['cookie', 'users.findFirst'], 'the users row alone, then 404');
-  assert.deepEqual(stranger.asked, [{ call: 'users.findFirst', where: { email: { equals: 'nobody@made-up', mode: 'insensitive' } } }]);
+  assert.deepEqual(stranger.asked, [{ call: 'users.findFirst', where: { email: 'nobody@made-up' } }]); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   // The same good cookie opens the gate.
   const wren = worldOf(good);
   assert.equal((await ask(wren, SPAN)).status, 200);

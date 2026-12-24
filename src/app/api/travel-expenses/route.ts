@@ -37,7 +37,7 @@ async function caller() {
   const email = await getVerifiedEmail();
   if (!email) return null;
   return prisma.users.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+    where: { email: email },
     select: { id: true, email: true },
   });
 }
@@ -46,7 +46,7 @@ export async function GET() {
   const userEmail = await getVerifiedEmail();
   if (!userEmail) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const user = await prisma.users.findFirst({
-    where: { email: { equals: userEmail, mode: 'insensitive' } },
+    where: { email: userEmail },
     select: { id: true },
   });
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });

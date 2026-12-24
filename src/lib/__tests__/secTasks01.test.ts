@@ -254,7 +254,7 @@ test('T4 verify-chain: no user → 404; not the owner → 403 before verifyAudit
   const gate = once(r, 'if (!isAdminUser(user.id)) return NextResponse.json(AUDIT_CHAIN_OWNER_ONLY_BODY, { status: 403 });', 'verify gate');
   const run = once(r, 'const result = await verifyAuditChain();', 'verify run');
   assert.ok(email < user && user < notFound && notFound < gate && gate < run);
-  assert.match(r, /where: \{ email: \{ equals: userEmail, mode: 'insensitive' \} \}/, 'the cart-plan lookup');
+  assert.match(r, /where: \{ email: userEmail \}/, 'the cart-plan lookup'); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
   // The owner's response is today's contract.
   assert.match(r, /ok: result\.is_valid,\s*rows_checked: result\.total_rows,\s*message: ui_message,/);
   assert.match(r, /return NextResponse\.json\(serialized\);/);

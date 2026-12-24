@@ -259,7 +259,7 @@ test('P1 the route: GET stands behind the house gate — the cookie, the user, t
     'const userEmail = await getVerifiedEmail();',
     'return NextResponse.json({ error: \'Unauthorized\' }, { status: 401 });',
     'const user = await prisma.users.findFirst({',
-    'where: { email: { equals: userEmail, mode: \'insensitive\' } },',
+    'where: { email: userEmail },', // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     'return NextResponse.json({ error: \'User not found\' }, { status: 404 });',
     'const tabGate = await requireTabAccess(user.id, \'tab:books\');',
     'if (tabGate) return tabGate;',
@@ -774,7 +774,7 @@ test('P2 the route\'s POST, by content: the gate first; then the body\'s bounds 
     'const userEmail = await getVerifiedEmail();',
     'return NextResponse.json({ error: \'Unauthorized\' }, { status: 401 });',
     'const user = await prisma.users.findFirst({',
-    'where: { email: { equals: userEmail, mode: \'insensitive\' } },',
+    'where: { email: userEmail },', // LOOKUP-EXACT-01 (2026-12-24): re-pointed — the user is found by equality on its address (a case-insensitive equals on it until then)
     'return NextResponse.json({ error: \'User not found\' }, { status: 404 });',
     'const tabGate = await requireTabAccess(user.id, \'tab:books\');',
     'if (tabGate) return tabGate;',

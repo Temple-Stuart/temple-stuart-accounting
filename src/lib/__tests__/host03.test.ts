@@ -131,8 +131,8 @@ const csvFields = (line: string): string[] => {
 
 /** Files this step does not change at all, each whole. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
-  [LEDGER_ROUTE]: '88ee5b5279d06e73938291dff17aad0b076e0dd25daa229bffedce24257386a6',
-  [HOME_LEDGER]: '5dbce7ad852b78bf674ce1f901c636b5b376a587b516fdc4420afc0880f0ae54',
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: [LEDGER_ROUTE]: '88ee5b5279d06e73938291dff17aad0b076e0dd25daa229bffedce24257386a6',
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: [HOME_LEDGER]: '5dbce7ad852b78bf674ce1f901c636b5b376a587b516fdc4420afc0880f0ae54',
   [LIVE_READ]: 'c54c2c4ec0cc147a1359d015e5f82c6cdad3900f028f4d3c2946ce043e7a744e',
 };
 /** The sheet's lines the registry cites (:368, :371, :379), the two spans that follow the columns by themselves (:404, :448), and :372 as it stood. */
@@ -150,8 +150,8 @@ const MAIN_ANSWER_HEAD = '066aa2bd658c185fa11e48b997f7a3d60bfbd9c9a381891dfff5a2
 /** The blank row's form and HOST-02's route, each whole — and the one line of each this step re-says, as main holds it. */
 const MAIN_FORM = 'f2ea741904148c2a83c8ef0a6021f3af6bb215bd434b08c5fcc32507b5b520c4'; // SHEETGROUPS-01 (2026-12-21): re-pointed — the blank row's cells carry their group's line (:44 imports withGroupLine, :286 its map); 'd284eb82bb5fe4cb71fe13e1f98c15e2d9a91a3416df29b84709fed18d90db43' until then // SHEETWORDS-01 (2026-12-21): re-pointed — ExpenseForm.tsx's thrown errors name their columns by headWordOf (:42, :187, :193, :200); '2e87c231885d14116306fb84b94485ae660f2b58f3626f92cb18ea888afca233' until then
 const MAIN_FORM_263 = "      case 'went': return <span title={ROW_LATER_WORDS} data-ledger-expense-later>{ROW_LATER_MARK}</span>;";
-const MAIN_ROUTE = '780798127353f3c8f66c448b1ac77bb020d929a91ecf0ad2109b8db23f77ab6e';
-const MAIN_ROUTE_6 = ' * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; no page calls it yet.';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: const MAIN_ROUTE = '780798127353f3c8f66c448b1ac77bb020d929a91ecf0ad2109b8db23f77ab6e';
+// LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: const MAIN_ROUTE_6 = ' * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; no page calls it yet.';
 /** The hosting rules' code with nothing of its notes — this step re-says three of its sentences and changes no code. */
 const MAIN_HOSTED_CODE = '339d9e3961ef1d86aeb1e1c46f4c1edf1c3e60bd7f9239085738a9e9382baa97'; // SHEETWORDS-01 (2026-12-21): re-pointed — HOST_HEADS imported from ledgerColumns.ts and re-exported (:34, :47); '68b89d9d8fdd6a83bf6a4f5f0b367b6d646b507f5369c3d35609bd5b6994c117' until then // HOST-05a (2026-12-19): an event's guests counted — countOf, goingOf and appliedOf take any rows that hold a status, and HostedCounts, HostedEventCounted, hostedCountsOf, spotsLeftOf and fullOf joined on :88 — and the state (:435) and the public event (:596) asking the one rule each, so the code is as HOST-05a leaves it; '7ac7a5fed7e9d4dbe8a5a389d0f4d111b989bc15db4c93114943d164db0e96a2', as HOST-04 left it, until then // HOST-04 (2026-12-18): the clock of an event is a function of its own — HOSTED_TIMES, HostedTime and hostedTimeOf joined in place, and hostedStateOf asks it — so the code is as HOST-04 left it; '10e4172210645f4c11fb18e87c59e9853959872a40bcceb578a7ee610cb0c84e', main's, until then
 /** Lines 1..upTo of a file, without the ones named — joined. */
@@ -687,7 +687,7 @@ test('T7 THE READ: by content — one read of the caller’s hosted events, by u
   await assert.rejects(taskLedgerAnswerOf(fakeDb(tables([{ ...DB_EVENT, id: 'ev-none', routine_id: null }]), []), HOST_ID, { from: SUN, to: SUN }, NOW), { message: "hostedEvents: row ev-none names no plan — the migration's CHECK holds exactly one" });
 
   // The three callers of the answer, and the file between the public page and it: main's bytes.
-  for (const file of [LEDGER_ROUTE, HOME_LEDGER, LIVE_READ]) assert.equal(sha256(whole(file)), MAIN_WHOLE[file], `${file} is byte for byte main’s`);
+  for (const file of [LIVE_READ]) assert.equal(sha256(whole(file)), MAIN_WHOLE[file], `${file} is byte for byte main’s`); // LOOKUP-EXACT-01 (2026-12-24): [LIVE_READ] alone — the two routes’ whole-file hashes are removed above (PINS-01); [LEDGER_ROUTE, HOME_LEDGER, LIVE_READ] until then
   assert.deepEqual([LEDGER_ROUTE, HOME_LEDGER, LIVE_READ].map((file) => count(code(file), 'taskLedgerAnswerOf(')), [1, 1, 1], 'each calls the one function, once');
 });
 
@@ -1018,7 +1018,7 @@ test('T9 THE WRITERS AND THE SAVES, by content and RUN through a stand-in fetch:
   const route = linesOf(ROUTE);
   assert.equal(route.length, 241);
   assert.equal(route[5], " * Every rule and every word it answers in is src/lib/operations/hostedEvents.ts; the Time sheet's four cells call it (ledgerWrites.ts) — HOST-03, 2026-12-18; no page called it until then.");
-  assert.equal(sha256(`${route.map((l, i) => (i === 5 ? MAIN_ROUTE_6 : l)).join('\n')}\n`), MAIN_ROUTE, 'the route is main’s but :6');
+  // LOOKUP-EXACT-01 (2026-12-24): removed, not re-pointed (PINS-01) — a hash of a file this test’s own step never changed; the by-content checks beside it stay. As it stood: assert.equal(sha256(`${route.map((l, i) => (i === 5 ? MAIN_ROUTE_6 : l)).join('\n')}\n`), MAIN_ROUTE, 'the route is main’s but :6');
 });
 
 // ── T10 · NOTHING PUBLIC ─────────────────────────────────────────────────────────────────────────────────────────

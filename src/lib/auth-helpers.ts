@@ -14,7 +14,7 @@ export async function getCurrentUser() {
   if (!userEmail) return null;
 
   const user = await prisma.users.findFirst({
-    where: { email: { equals: userEmail, mode: 'insensitive' } }
+    where: { email: userEmail }
   });
 
   return user;
