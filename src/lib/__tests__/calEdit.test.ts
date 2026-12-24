@@ -28,7 +28,7 @@ import { TOOL_REGISTRY } from '../toolRegistry';
 import { KIND_FACTS, buildDrill } from '../calendar/chain';
 import { NO_TIME_ENTRIES, TIME_FACT_COLUMNS, mapTimeRows, timeFactsOf, timeTileId, timeTileRowOf, type TimeEntries, type TimeTileRow } from '../hub/mapTimeRows';
 import {
-  TIME_NOTES_LABEL, TIME_PICK_WORDS, TIME_ROW_GONE_WORDS, TIME_SAVED_WORDS, TIME_SAVE_WORDS, TIME_WHAT_HINT, TIME_WHAT_LABEL, TIME_WHY_HINT,
+  TIME_PICK_WORDS, TIME_ROW_GONE_WORDS, TIME_SAVED_WORDS, TIME_SAVE_WORDS, TIME_STARS, timeStarWords, // EVENTBOX-01 (2026-12-23): the box types no label or hint of its own — TIME_NOTES_LABEL, TIME_WHAT_HINT, TIME_WHAT_LABEL and TIME_WHY_HINT imported here, and no star, until then
   timeBoxOpen, timeBoxWrites, timeRestSavedWords, type TimeBox,
 } from '../hub/timeBox';
 import { saveTimeBox, type TimeBoxSave } from '../../components/workbench/operations/ledger/cellSaves';
@@ -176,24 +176,24 @@ test('R2-2 timeFactsOf: ENTITY, TYPE, ITEMS and VENDOR, in that order — each i
 
 // ── R3 · THE BOX'S RULES ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('R3-1 the words, each once: the labels, hints, Save and Saved, the pick refusal, the rest saved and the gone line; WENT and WHY are the head words', () => {
+test('R3-1 the words, each once: Save and Saved, the pick refusal, the rest saved and the gone line — and the labels and hints of its own typed no more; WENT and WHY are the head words', () => { // EVENTBOX-01 (2026-12-23): re-pointed — the box types no label or hint of its own; 'the labels, hints, Save and Saved, …' until then
   assert.deepEqual(
-    [TIME_NOTES_LABEL, TIME_WHAT_LABEL, TIME_WHY_HINT, TIME_WHAT_HINT, TIME_SAVE_WORDS, TIME_SAVED_WORDS, TIME_PICK_WORDS, timeRestSavedWords('WHY is about the place'), TIME_ROW_GONE_WORDS],
-    ['How it went', 'What I got done', 'Why you picked it', 'What you got done there', 'Save', 'Saved', 'Pick went or skipped first', 'WHY is about the place — the rest was saved', "This row is not in the time sheet's answer any more — close this and open it again"],
+    [TIME_SAVE_WORDS, TIME_SAVED_WORDS, TIME_PICK_WORDS, timeRestSavedWords('WHY is about the place'), TIME_ROW_GONE_WORDS], // EVENTBOX-01 (2026-12-23): TIME_NOTES_LABEL, TIME_WHAT_LABEL, TIME_WHY_HINT and TIME_WHAT_HINT first until then
+    ['Save', 'Saved', 'Pick went or skipped first', 'WHY is about the place — the rest was saved', "This row is not in the time sheet's answer any more — close this and open it again"], // EVENTBOX-01 (2026-12-23): the four words of its own first until then
   );
   assert.deepEqual([headWordOf('went'), headWordOf('why'), WENT_WORD, SKIPPED_WORD], ['Attendance Status', 'Purpose', 'went', 'skipped']); // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
   const rules = code(RULES);
   assert.ok(rules.includes('export const TIME_PICK_WORDS = `Pick ${WENT_WORD} or ${SKIPPED_WORD} first`;'), 'the pick refusal says the sheet’s own two words');
-  for (const words of ['How it went', 'What I got done', 'Why you picked it', 'What you got done there', "'Save'", "'Saved'", 'the rest was saved', 'close this and open it again']) assert.equal(count(rules, words), 1, `${words}: typed once`);
+  for (const words of ['How it went', 'Why you picked it', 'What I got done', 'What you got done there']) assert.equal(count(rules, words), 0, `${words}: typed no more`); for (const words of ["'Save'", "'Saved'", 'the rest was saved', 'close this and open it again']) assert.equal(count(rules, words), 1, `${words}: typed once`); // EVENTBOX-01 (2026-12-23): the four labels and hints counted 0 — each typed once, with the rest, until then
   assert.doesNotMatch(rules, /from 'react'|\bfetch\s*\(|\/api\//, 'pure: no React, no request, no route');
 });
 
-test('R3-2 timeBoxOpen: the box as the sheet’s own cells open — a went row, a skipped row, a past row with no record (no pick), a row that takes none (its refusal cellOpens’ own), a row with no vendor (WHY’s); each text read through boxTextOf, nothing else read', async () => {
+test('R3-2 timeBoxOpen: the box as the sheet’s own cells open — a went row, a skipped row, a past row with no record (no pick), a row that takes none (its refusal cellOpens’ own), a row with no vendor (WHY’s); each typed text read through boxTextOf and DESCRIPTION, beside the box, through cellWordsOf; nothing else read', async () => { // EVENTBOX-01 (2026-12-23): re-pointed — the box types RATING and ACTUAL COST and reads DESCRIPTION; '… each text read through boxTextOf, nothing else read' until then
   const a = await ANSWER;
   const kettle = foundOf(a, 'Breakfast');
-  assert.deepEqual(openOf(kettle), { box: { went: WENT_WORD, why: KETTLE_WHY, notes: 'quiet corner table', what: 'wrote the harbor postcards' }, recordRefusal: null, whyRefusal: null });
-  assert.deepEqual(openOf(foundOf(a, 'Lunch')), { box: { went: SKIPPED_WORD, why: '', notes: '', what: '' }, recordRefusal: null, whyRefusal: null });
-  assert.deepEqual(openOf(foundOf(a, 'Walk')), { box: { went: null, why: '', notes: '', what: '' }, recordRefusal: null, whyRefusal: null }, 'no record held: no pick');
+  assert.deepEqual(openOf(kettle), { box: { went: WENT_WORD, why: KETTLE_WHY, notes: 'quiet corner table', stars: '4', actual: '11.50' }, what: 'wrote the harbor postcards', recordRefusal: null, whyRefusal: null }); // EVENTBOX-01 (2026-12-23): box { went, why, notes: 'quiet corner table', what: 'wrote the harbor postcards' } until then
+  assert.deepEqual(openOf(foundOf(a, 'Lunch')), { box: { went: SKIPPED_WORD, why: '', notes: '', stars: '', actual: '' }, what: BLANK, recordRefusal: null, whyRefusal: null }); // EVENTBOX-01 (2026-12-23): box { went, why: '', notes: '', what: '' } until then
+  assert.deepEqual(openOf(foundOf(a, 'Walk')), { box: { went: null, why: '', notes: '', stars: '', actual: '' }, what: BLANK, recordRefusal: null, whyRefusal: null }, 'no record held: no pick'); // EVENTBOX-01 (2026-12-23): box { went: null, why: '', notes: '', what: '' } until then
   const pass = foundOf(a, 'Harbor Pass');
   assert.equal(openOf(pass).recordRefusal, CHARGE_TAKES_NO_RECORD_WORDS);
   assert.equal(openOf(pass).recordRefusal, cellOpens('went', pass.row, pass.recording, pass.editing).refusal, 'cellOpens’ own (ledger.ts :2950)');
@@ -206,33 +206,33 @@ test('R3-2 timeBoxOpen: the box as the sheet’s own cells open — a went row, 
   for (const row of a.sheet) {
     const t = foundOf(a, row.description);
     const opened = openOf(t);
-    assert.deepEqual([opened.box.went ?? '', opened.box.why, opened.box.notes, opened.box.what], (['went', 'why', 'notes', 'what'] as const).map((c) => boxTextOf(t.row, c, t.editing)), `${row.description}: boxTextOf’s`);
+    assert.deepEqual([opened.box.went ?? '', opened.box.why, opened.box.notes, opened.box.stars, opened.box.actual, opened.what], [...(['went', 'why', 'notes', 'stars', 'actual'] as const).map((c) => boxTextOf(t.row, c, t.editing)), cellWordsOf(t.row, 'what')], `${row.description}: boxTextOf’s, and DESCRIPTION cellWordsOf’s`); // EVENTBOX-01 (2026-12-23): went, why, notes and what, each boxTextOf’s, until then
     assert.deepEqual([opened.recordRefusal, opened.whyRefusal], [cellOpens('went', t.row, t.recording, t.editing).refusal, cellOpens('why', t.row, t.recording, t.editing).refusal]);
   }
   const rules = code(RULES);
   const body = rules.slice(rules.indexOf('export function timeBoxOpen('), rules.indexOf('const readText ='));
-  assert.equal(body.replace(/\s+/g, ' ').trim(), "export function timeBoxOpen(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): TimeBoxOpened { return { box: { went: pickOf(boxTextOf(row, 'went', editing)), why: boxTextOf(row, 'why', editing), notes: boxTextOf(row, 'notes', editing), what: boxTextOf(row, 'what', editing) }, recordRefusal: cellOpens('went', row, recording, editing).refusal, whyRefusal: cellOpens('why', row, recording, editing).refusal, }; }", 'nothing else is read');
+  assert.equal(body.replace(/\s+/g, ' ').trim(), "export function timeBoxOpen(row: LedgerSheetRow, recording: LedgerRecording, editing: LedgerEditing): TimeBoxOpened { return { box: { went: pickOf(boxTextOf(row, 'went', editing)), why: boxTextOf(row, 'why', editing), notes: boxTextOf(row, 'notes', editing), stars: boxTextOf(row, 'stars', editing), actual: boxTextOf(row, 'actual', editing) }, what: cellWordsOf(row, 'what'), recordRefusal: cellOpens('went', row, recording, editing).refusal, whyRefusal: cellOpens('why', row, recording, editing).refusal, }; }", 'nothing else is read'); // EVENTBOX-01 (2026-12-23): '… notes: boxTextOf(row, \'notes\', editing), what: boxTextOf(row, \'what\', editing) }, recordRefusal: …' until then
 });
 
-test('R3-3 timeBoxWrites: nothing changed; only spaces changed (nothing); notes typed with no pick (refused); a pick — rowDraftOf with the three boxes in it, its ACTUAL, STARS, minutes and note as held; WHY alone; a refused part never counts', async () => {
+test('R3-3 timeBoxWrites: nothing changed; only spaces changed (nothing); notes typed with no pick (refused); a pick — rowDraftOf with the four boxes in it, its WHAT, minutes and note as held; WHY alone; a refused part never counts', async () => { // EVENTBOX-01 (2026-12-23): re-pointed — RATING and ACTUAL COST typed, DESCRIPTION held; '… rowDraftOf with the three boxes in it, its ACTUAL, STARS, minutes and note as held …' until then
   const a = await ANSWER;
   const kettle = foundOf(a, 'Breakfast');
   const k = openOf(kettle);
   const writes = (t: Found, typed: TimeBox) => { const o = openOf(t); return timeBoxWrites(t.row, t.recording, o.box, typed, o); };
   assert.deepEqual(writes(kettle, k.box), { ok: true, record: null, why: null }, 'nothing changed');
-  assert.deepEqual(writes(kettle, { ...k.box, notes: '  quiet   corner\ttable ', what: ' wrote the  harbor postcards', why: `${KETTLE_WHY}  ` }), { ok: true, record: null, why: null }, 'only spaces changed: read as NOTES is, nothing');
+  assert.deepEqual(writes(kettle, { ...k.box, notes: '  quiet   corner\ttable ', stars: ' 4 ', actual: ' 11.50', why: `${KETTLE_WHY}  ` }), { ok: true, record: null, why: null }, 'only spaces changed: read as NOTES is, nothing'); // EVENTBOX-01 (2026-12-23): what: ' wrote the  harbor postcards' where stars and actual stand, until then
   const pier = foundOf(a, 'Walk');
   assert.deepEqual(writes(pier, { ...openOf(pier).box, notes: 'sunset light on the boards' }), { ok: false, words: TIME_PICK_WORDS }, 'notes with no pick');
-  assert.deepEqual(writes(pier, { ...openOf(pier).box, what: 'counted the boats' }), { ok: false, words: TIME_PICK_WORDS }, 'what with no pick');
-  const picked = writes(kettle, { ...k.box, went: SKIPPED_WORD, notes: 'too busy to sit', what: 'left a note' });
-  assert.deepEqual(picked, { ok: true, record: { went: SKIPPED_WORD, actual: '11.50', stars: '4', minutes: '', note: 'eggs on rye', notes: 'too busy to sit', what: 'left a note' }, why: null });
+  assert.deepEqual(writes(pier, { ...openOf(pier).box, stars: '5' }), { ok: false, words: TIME_PICK_WORDS }, 'a rating with no pick'); assert.deepEqual(writes(pier, { ...openOf(pier).box, actual: '3.75' }), { ok: false, words: TIME_PICK_WORDS }, 'an actual cost with no pick'); // EVENTBOX-01 (2026-12-23): what: 'counted the boats', 'what with no pick', until then
+  const picked = writes(kettle, { ...k.box, went: SKIPPED_WORD, notes: 'too busy to sit', stars: '2', actual: '9.25' }); // EVENTBOX-01 (2026-12-23): what: 'left a note' where stars and actual stand, until then
+  assert.deepEqual(picked, { ok: true, record: { went: SKIPPED_WORD, actual: '9.25', stars: '2', minutes: '', note: 'eggs on rye', notes: 'too busy to sit', what: 'wrote the harbor postcards' }, why: null }); // EVENTBOX-01 (2026-12-23): actual: '11.50', stars: '4' held and what: 'left a note' typed, until then
   const held = kettle.recording.takes ? kettle.recording.held : null;
-  assert.deepEqual(picked.ok ? picked.record : null, { ...rowDraftOf(kettle.row, held), went: SKIPPED_WORD, notes: 'too busy to sit', what: 'left a note' }, 'rowDraftOf, the three boxes in it');
+  assert.deepEqual(picked.ok ? picked.record : null, { ...rowDraftOf(kettle.row, held), went: SKIPPED_WORD, notes: 'too busy to sit', stars: '2', actual: '9.25' }, 'rowDraftOf, the four boxes in it — its what the held one'); // EVENTBOX-01 (2026-12-23): what: 'left a note', 'rowDraftOf, the three boxes in it', until then
   assert.deepEqual(writes(pier, { ...openOf(pier).box, went: WENT_WORD }), { ok: true, record: { went: WENT_WORD, actual: '', stars: '', minutes: '', note: 'the north pier', notes: '', what: '' }, why: null }, 'no record held: the blank draft, its note the planned items');
   assert.deepEqual(writes(kettle, { ...k.box, why: 'the stove and the window seat' }), { ok: true, record: null, why: 'the stove and the window seat' }, 'WHY alone');
   assert.deepEqual(writes(kettle, { ...k.box, why: '' }), { ok: true, record: null, why: '' }, 'WHY emptied: sent, to clear it');
   const pass = foundOf(a, 'Harbor Pass');
-  assert.deepEqual(writes(pass, { went: WENT_WORD, why: 'a reason', notes: 'notes', what: 'what' }), { ok: true, record: null, why: null }, 'a refused part never counts — the record’s, nor WHY’s');
+  assert.deepEqual(writes(pass, { went: WENT_WORD, why: 'a reason', notes: 'notes', stars: '3', actual: '2.00' }), { ok: true, record: null, why: null }, 'a refused part never counts — the record’s, nor WHY’s'); // EVENTBOX-01 (2026-12-23): what: 'what' where stars and actual stand, until then
   const lied = openOf(pass);
   assert.throws(() => timeBoxWrites(pass.row, pass.recording, lied.box, { ...lied.box, went: WENT_WORD }, { recordRefusal: null, whyRefusal: null }), /^Error: timeBox: the record of .* changed, and the row takes no record — its refusal was not the sheet's$/, 'a refusal handed in that is not the sheet’s: thrown by name');
 });
@@ -260,16 +260,16 @@ test('R4-1 saveTimeBox reads both rules before anything is sent: went on a stop 
   assert.equal(sent.length, 0, 'the record is not sent when WHY’s rule refuses');
 });
 
-test('R4-2 both good: POST /api/operations/stops, then POST /api/operations/plan-vendors — the stops body the record written whole (the typed notes and what; the held ACTUAL, STARS, note and done time), the plan-vendors body WHY at the row’s vendor grain', async () => {
+test('R4-2 both good: POST /api/operations/stops, then POST /api/operations/plan-vendors — the stops body the record written whole (the typed notes, STARS and ACTUAL; the held WHAT, note and done time), the plan-vendors body WHY at the row’s vendor grain', async () => { // EVENTBOX-01 (2026-12-23): re-pointed — '… (the typed notes and what; the held ACTUAL, STARS, note and done time) …' until then
   const a = await ANSWER;
   const kettle = foundOf(a, 'Breakfast');
   const k = openOf(kettle);
-  const writes = timeBoxWrites(kettle.row, kettle.recording, k.box, { ...k.box, notes: 'a corner by the stove', what: 'mailed the postcards', why: 'the stove and the window seat' }, k);
+  const writes = timeBoxWrites(kettle.row, kettle.recording, k.box, { ...k.box, notes: 'a corner by the stove', stars: '5', actual: '12.40', why: 'the stove and the window seat' }, k); // EVENTBOX-01 (2026-12-23): what: 'mailed the postcards' where stars and actual stand, until then
   if (!writes.ok) return assert.fail('both change');
   const { save, sent } = await sentBy(() => saveTimeBox(kettle.row, kettle.recording, kettle.editing, writes, NOW));
   assert.deepEqual(save, { ok: true });
   assert.deepEqual(sent.map((s) => `${s.method} ${s.url}`), [`POST ${STOPS}`, `POST ${PLAN_VENDORS}`], 'the record, then WHY');
-  assert.deepEqual(sent[0].body, { kind: 'routine_line', id: 'kettle-line', instant: '2027-03-04T08:00:00.000Z', outcome: 'done', done_at: '2027-03-04T09:00:00.000Z', actual_cents: 1150, rating: 4, note: 'eggs on rye', notes: 'a corner by the stove', what: 'mailed the postcards', actual_minutes: null });
+  assert.deepEqual(sent[0].body, { kind: 'routine_line', id: 'kettle-line', instant: '2027-03-04T08:00:00.000Z', outcome: 'done', done_at: '2027-03-04T09:00:00.000Z', actual_cents: 1240, rating: 5, note: 'eggs on rye', notes: 'a corner by the stove', what: 'wrote the harbor postcards', actual_minutes: null }); // EVENTBOX-01 (2026-12-23): actual_cents: 1150, rating: 4 held and what: 'mailed the postcards' typed, until then
   assert.deepEqual(sent[1].body, { kind: 'routine_line', id: 'kettle-line', instant: null, vendorId: 'v-tin-kettle-cafe', why: 'the stove and the window seat' });
   const why = timeBoxWrites(kettle.row, kettle.recording, k.box, { ...k.box, why: 'the window seat' }, k);
   if (!why.ok) return assert.fail('WHY alone');
@@ -277,11 +277,11 @@ test('R4-2 both good: POST /api/operations/stops, then POST /api/operations/plan
   assert.deepEqual([alone.save, alone.sent.map((s) => s.url)], [{ ok: true }, [PLAN_VENDORS]], 'WHY alone: one write');
   const pier = foundOf(a, 'Walk');
   const p = openOf(pier);
-  const first = timeBoxWrites(pier.row, pier.recording, p.box, { ...p.box, went: WENT_WORD, what: 'counted the boats' }, p);
+  const first = timeBoxWrites(pier.row, pier.recording, p.box, { ...p.box, went: WENT_WORD, stars: '3', actual: '4.25' }, p); // EVENTBOX-01 (2026-12-23): what: 'counted the boats' where stars and actual stand, until then
   if (!first.ok) return assert.fail('a first record');
   const record = await sentBy(() => saveTimeBox(pier.row, pier.recording, pier.editing, first, NOW));
   assert.deepEqual([record.save, record.sent.map((s) => s.url)], [{ ok: true }, [STOPS]], 'the record alone: one write');
-  assert.deepEqual(record.sent[0].body, { kind: 'routine_line', id: 'pier-line', instant: '2027-03-05T16:00:00.000Z', outcome: 'done', done_at: '2027-03-05T16:00:00.000Z', actual_cents: null, rating: null, note: 'the north pier', notes: null, what: 'counted the boats', actual_minutes: null }, 'a first went: done at the stop’s own instant, its note the planned items');
+  assert.deepEqual(record.sent[0].body, { kind: 'routine_line', id: 'pier-line', instant: '2027-03-05T16:00:00.000Z', outcome: 'done', done_at: '2027-03-05T16:00:00.000Z', actual_cents: 425, rating: 3, note: 'the north pier', notes: null, what: null, actual_minutes: null }, 'a first went: done at the stop’s own instant, its note the planned items, no what held'); // EVENTBOX-01 (2026-12-23): actual_cents: null, rating: null and what: 'counted the boats', '… its note the planned items', until then
 });
 
 test('R4-3 a route’s refusal, or a request that never reached it, stops there in its words: plan-vendors refused after a good record (recordSaved), stops refused or unreached (nothing more sent)', async () => {
@@ -351,7 +351,7 @@ const NOT_PICKED = 'rounded-full border border-border px-3 py-1 text-xs text-tex
 const PART = 'space-y-1 border-b border-border py-2';
 const draw = (time: TimeTileRow): string => renderToStaticMarkup(React.createElement(TimeRowBox, { time, onSaved: () => undefined }));
 
-test('R5-1 the box drawn: the panel’s card; WENT with its two buttons, the pick pressed; WHY, HOW IT WENT and WHAT I GOT DONE with their hints; Save — disabled with nothing changed; each part split as the panel’s Row splits', async () => {
+test('R5-1 the box drawn: the panel’s card; WENT with its two buttons, the pick pressed; WHY with no hint, then REFLECTION, RATING’s five stars gold up to the rating, DESCRIPTION read and ACTUAL COST’s box, each under its column’s head word; Save — disabled with nothing changed; each part split as the panel’s Row splits', async () => { // EVENTBOX-01 (2026-12-23): re-pointed — '… WHY, HOW IT WENT and WHAT I GOT DONE with their hints …' until then
   const a = await ANSWER;
   const html = draw(foundOf(a, 'Breakfast'));
   assert.ok(html.startsWith('<div class="mt-4 rounded-lg border border-border p-3" data-time-box="true">'), 'the card, in the panel’s own look');
@@ -360,20 +360,20 @@ test('R5-1 the box drawn: the panel’s card; WENT with its two buttons, the pic
     `<button type="button" data-time-pick="went" aria-pressed="true" class="${PICKED}">went</button>`,
     `<button type="button" data-time-pick="skipped" aria-pressed="false" class="${NOT_PICKED}">skipped</button>`,
     `<div class="${PART}"><p class="${labelClass}">Purpose</p>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
-    `<textarea data-time-why="true" rows="2" aria-label="Purpose" placeholder="${TIME_WHY_HINT}" class="${BOX}">${KETTLE_WHY}</textarea>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
-    `<div class="${PART}"><p class="${labelClass}">${TIME_NOTES_LABEL}</p>`,
-    `<textarea data-time-notes="true" rows="4" aria-label="${TIME_NOTES_LABEL}" class="${BOX}">quiet corner table</textarea>`,
-    `<div class="${PART}"><p class="${labelClass}">${TIME_WHAT_LABEL}</p>`,
-    `<textarea data-time-what="true" rows="3" aria-label="${TIME_WHAT_LABEL}" placeholder="${TIME_WHAT_HINT}" class="${BOX}">wrote the harbor postcards</textarea>`,
+    `<textarea data-time-why="true" rows="2" aria-label="Purpose" class="${BOX}">${KETTLE_WHY}</textarea>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then // EVENTBOX-01 (2026-12-23): placeholder="${TIME_WHY_HINT}" before class until then
+    `<div class="${PART}"><p class="${labelClass}">Reflection</p>`, // EVENTBOX-01 (2026-12-23): the box's own label, ${TIME_NOTES_LABEL}, until then
+    `<textarea data-time-notes="true" rows="3" aria-label="Reflection" class="${BOX}">quiet corner table</textarea>`, // EVENTBOX-01 (2026-12-23): rows="4" and aria-label="${TIME_NOTES_LABEL}" until then
+    `<div class="${PART}"><div class="flex items-center justify-between gap-3"><span class="${labelClass}">Rating</span><span role="group" aria-label="Rating" data-time-stars="4" class="flex gap-0.5">`, ...TIME_STARS.map((star) => `<button type="button" data-time-star="${star}" aria-label="${esc(timeStarWords(star))}" title="${esc(timeStarWords(star))}" aria-pressed="${star === 4}" class="${star <= 4 ? 'text-lg leading-none text-brand-gold disabled:opacity-50' : 'text-lg leading-none text-border hover:text-brand-gold disabled:opacity-50'}">★</button>`), // EVENTBOX-01 (2026-12-23): the part of what, under ${TIME_WHAT_LABEL}, here until then — no star
+    `<div class="border-b border-border py-2"><p class="${labelClass}">Description</p><p class="mt-1 text-sm text-text-primary" data-time-what="true">wrote the harbor postcards</p></div>`, `<div class="border-b border-border py-2"><div class="grid grid-cols-2 gap-3"><div class="space-y-1"><p class="${labelClass}">Actual Cost</p><span class="relative block"><span aria-hidden="true" class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-sm text-text-muted">$</span><input type="text" inputMode="decimal" data-time-actual="true" aria-label="Actual Cost" class="${BOX} pl-5" value="11.50"/></span></div></div></div>`, // EVENTBOX-01 (2026-12-23): <textarea data-time-what="true" rows="3" aria-label="${TIME_WHAT_LABEL}" placeholder="${TIME_WHAT_HINT}" …> until then — no ACTUAL COST
     `<div class="space-y-1 pt-2"><button type="button" data-time-save="true" class="${PUBLISH_BUTTON}" disabled="">${TIME_SAVE_WORDS}</button></div>`,
   ], 'the box');
-  assert.equal(count(html, `<div class="${PART}">`), 4, 'four parts');
+  assert.deepEqual([count(html, `<div class="${PART}">`), count(html, '<div class="border-b border-border py-2">')], [4, 2], 'six parts — four with the gap, DESCRIPTION and ACTUAL COST with none of their own'); // EVENTBOX-01 (2026-12-23): count(html, `<div class="${PART}">`) 4, 'four parts', until then
   assert.equal(count(html, 'disabled=""'), 1, 'Save alone is disabled — nothing changed, nothing refused');
   assert.doesNotMatch(html, /data-time-refusal|data-time-said|data-time-gone/);
   const lunch = draw(foundOf(a, 'Lunch'));
   assert.ok(lunch.includes(`data-time-pick="skipped" aria-pressed="true" class="${PICKED}">skipped</button>`) && lunch.includes(`data-time-pick="went" aria-pressed="false" class="${NOT_PICKED}">went</button>`));
   const walk = draw(foundOf(a, 'Walk'));
-  assert.equal(count(walk, 'aria-pressed="false"'), 2, 'no record held: no pick');
+  assert.deepEqual([count(walk, 'data-time-pick='), count(walk, 'aria-pressed="false"')], [2, 7], 'no record held: no pick and no star — the two picks and the five stars unpressed'); // EVENTBOX-01 (2026-12-23): count(walk, 'aria-pressed="false"') 2, 'no record held: no pick', until then
   assert.equal(count(walk, `class="${PICKED}"`), 0);
 });
 
@@ -384,10 +384,10 @@ test('R5-2 a refused part shows what it holds, its controls disabled, its refusa
     `<button type="button" data-time-pick="went" aria-pressed="false" class="${NOT_PICKED}" disabled="">went</button>`,
     `<button type="button" data-time-pick="skipped" aria-pressed="false" class="${NOT_PICKED}" disabled="">skipped</button>`,
     `<p class="${STATE}" data-time-refusal="record">${esc(CHARGE_TAKES_NO_RECORD_WORDS)}</p>`,
-    `<textarea data-time-why="true" rows="2" aria-label="Purpose" placeholder="${TIME_WHY_HINT}" class="${BOX}" disabled=""></textarea>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then
+    `<textarea data-time-why="true" rows="2" aria-label="Purpose" class="${BOX}" disabled=""></textarea>`, // SHEETWORDS-01 (2026-12-21): re-pointed — the column's new name; the old capitals until then // EVENTBOX-01 (2026-12-23): placeholder="${TIME_WHY_HINT}" before class until then
     `<p class="${STATE}" data-time-refusal="why">${esc(WHY_NEEDS_VENDOR_WORDS)}</p>`,
-    `<textarea data-time-notes="true" rows="4" aria-label="${TIME_NOTES_LABEL}" class="${BOX}" disabled=""></textarea>`,
-    `<textarea data-time-what="true" rows="3" aria-label="${TIME_WHAT_LABEL}" placeholder="${TIME_WHAT_HINT}" class="${BOX}" disabled=""></textarea>`,
+    `<textarea data-time-notes="true" rows="3" aria-label="Reflection" class="${BOX}" disabled=""></textarea>`, // EVENTBOX-01 (2026-12-23): rows="4" and aria-label="${TIME_NOTES_LABEL}" until then
+    ...TIME_STARS.map((star) => `<button type="button" data-time-star="${star}" aria-label="${esc(timeStarWords(star))}" title="${esc(timeStarWords(star))}" aria-pressed="false" class="text-lg leading-none text-border hover:text-brand-gold disabled:opacity-50" disabled="">★</button>`), `<p class="mt-1 text-sm text-text-primary" data-time-what="true">${BLANK}</p>`, `<input type="text" inputMode="decimal" data-time-actual="true" aria-label="Actual Cost" class="${BOX} pl-5" disabled="" value=""/>`, // EVENTBOX-01 (2026-12-23): <textarea data-time-what="true" rows="3" aria-label="${TIME_WHAT_LABEL}" placeholder="${TIME_WHAT_HINT}" … disabled=""> until then — no star, no ACTUAL COST
   ], 'a charge with no vendor');
   const market = draw(foundOf(a, 'Market'));
   assert.ok(market.includes(`<p class="${STATE}" data-time-refusal="why">${esc(WHY_NEEDS_VENDOR_WORDS)}</p>`) && !market.includes('data-time-refusal="record"'));
@@ -412,7 +412,7 @@ test('R5-3 the pick: the other button picks; the picked one unpicks with no reco
     "setLine(saved.ok ? { kind: 'saved' } : { kind: 'said', words: saved.recordSaved ? timeRestSavedWords(saved.words) : saved.words });",
     'if (saved.ok || saved.recordSaved) onSaved();'], 'Save');
   inOrder(box, ['const edit = (next: TimeBox): void => {', 'setTyped(next);', 'setLine(null);'], 'any edit clears the line');
-  assert.equal(count(box, 'edit({ ...typed, '), 4, 'the pick and the three texts are edits');
+  assert.equal(count(box, 'edit({ ...typed, '), 5, 'the pick, the two texts, the star and the actual cost are edits'); assert.ok(box.includes('onClick={() => edit({ ...typed, stars: starsAfter(typed.stars, star) })}'), 'a star pressed: the rating starsAfter says'); // EVENTBOX-01 (2026-12-23): 4, 'the pick and the three texts are edits', until then — no star
   assert.ok(box.includes(`? <p className={STATE} data-time-said>{TIME_SAVED_WORDS}</p>`) && box.includes(': <p className={SAID} role="alert" data-time-said>{line.words}</p>'), 'Saved in STATE; a refusal in SAID');
   assert.ok(box.includes('const [typed, setTyped] = useState<TimeBox>(opened.box);') && box.includes('const opened = timeBoxOpen(row, recording, editing);'), 'it opens on timeBoxOpen');
 });
@@ -567,8 +567,8 @@ test('R9 the registry: Calendar stays PARTIAL with its two beats; its why, custo
   if (cal === undefined) return assert.fail('the Calendar row');
   assert.equal(cal.status, 'PARTIAL');
   assert.deepEqual(cal.beats, { discover: true, decide: false, commit: false, record: true });
-  assert.equal(cal.why, 'the Time tab\'s rows and the Travel tab\'s bookings on one grid, with each day\'s total; a Time row\'s went or skipped, why, how it went and what got done are written from its panel, and Add event adds a new row to the time sheet from the grid — a receipt is not attached anywhere yet — and the other tabs link in when they are finished'); // ADDEVENT-01 (2026-12-23): the why re-stated by ruling — Add event adds a new row to the time sheet from the grid; '… from its panel — new rows are still entered on the time sheet, and a receipt is not attached anywhere yet — …' until then
-  assert.equal(cal.customer, 'What you enter on the time sheet and what you book in Travel show on one grid, with what each day costs; open a Time row there to mark it went or skipped and write why, how it went and what you got done, and press Add event to add a new row — it is saved to your time sheet — and the other tabs join it when they are finished.'); // ADDEVENT-01 (2026-12-23): the customer line re-stated by ruling — '… what you got done — new rows are still entered on the time sheet — and …' until then
+  assert.equal(cal.why, 'the Time tab\'s rows and the Travel tab\'s bookings on one grid, with each day\'s total; a Time row\'s Attendance Status, Purpose, Reflection, Rating and Actual Cost are written from its panel, and Add event adds a new row to the time sheet from the grid — a receipt is not attached anywhere yet — and the other tabs link in when they are finished'); // ADDEVENT-01 (2026-12-23): the why re-stated by ruling — Add event adds a new row to the time sheet from the grid; '… from its panel — new rows are still entered on the time sheet, and a receipt is not attached anywhere yet — …' until then // EVENTBOX-01 (2026-12-23): the why re-stated by ruling — '… a Time row\'s went or skipped, why, how it went and what got done are written from its panel …' until then
+  assert.equal(cal.customer, 'What you enter on the time sheet and what you book in Travel show on one grid, with what each day costs; open a Time row there to set its Attendance Status, Purpose, Reflection, Rating and Actual Cost, and press Add event to add a new row — it is saved to your time sheet — and the other tabs join it when they are finished.'); // ADDEVENT-01 (2026-12-23): the customer line re-stated by ruling — '… what you got done — new rows are still entered on the time sheet — and …' until then // EVENTBOX-01 (2026-12-23): the customer line re-stated by ruling — '… open a Time row there to mark it went or skipped and write why, how it went and what you got done, and press Add event …' until then
   assert.ok(cal.citation.endsWith(' · no commit: no POST since ONEOFF-01 on the events route — no calendar row is added; a Time row\'s record and WHY are the time sheet\'s, written from its panel through the sheet\'s own rules and writers, and a new row is the time sheet\'s too, added by Add event through the sheet\'s own leaf (each named in the note beside ownTable above) · no decide: no persisted draft')); // ADDEVENT-01 (2026-12-23): the no-commit clause re-stated by ruling — a new row is the time sheet's too, added by Add event through the sheet's own leaf; '… rules and writers (named in the note beside ownTable above)' until then
   assert.ok(cal.citation.startsWith('discover: src/components/hub/HubCalendar.tsx:201 (/api/calendar — Travel\'s bookings) · :217 (/api/operations/ledger — the time sheet\'s rows for the range; CAL-TWO, 2026-12-03) — two GETs, the only requests the grid file itself sends;'));
   assert.ok(cal.citation.includes('· record: src/components/hub/HubCalendar.tsx:208 (the rendered-source filter) · src/lib/hub/mapTimeRows.ts:43 '));
@@ -585,7 +585,7 @@ test('R9 the registry: Calendar stays PARTIAL with its two beats; its why, custo
   assert.ok(panelLines[210].includes("fetch(`/api/calendar/events?id=${encodeURIComponent(row.id)}`, { method: 'DELETE' })") && panelLines[238].includes("fetch('/api/calendar/links', {") && panelLines[254].includes("fetch(`/api/calendar/links?${unlinkQuery(journalEntryId, target)}`, { method: 'DELETE' })"), ':211, :239 and :255 hold what the note says'); // SPLIT-02 (2026-12-08): :255's DELETE names its row (linkShares.ts unlinkQuery), changed in place — `?journalEntryId=${encodeURIComponent(journalEntryId)}` until then
   const time = KIND_FACTS.find((f) => f.kind === 'routine');
   if (time === undefined) return assert.fail('the Time kind');
-  assert.ok(time.note.includes('so the panel offers it no link (EventDetailPanel targetOf) — CAL-EDIT (2026-12-07): its went or skipped, why, how it went and what got done are written from its panel (TimeRowBox), and matching it to a posting from the calendar is still the next step.'));
+  assert.ok(time.note.includes('so the panel offers it no link (EventDetailPanel targetOf) — CAL-EDIT (2026-12-07), EVENTBOX-01 (2026-12-23): its Attendance Status, Purpose, Reflection, Rating and Actual Cost are written from its panel (TimeRowBox) and its Description is read there, not typed (its went or skipped, why, how it went and what got done were written there until EVENTBOX-01), and matching it to a posting from the calendar is still the next step.')); // EVENTBOX-01 (2026-12-23): '… — CAL-EDIT (2026-12-07): its went or skipped, why, how it went and what got done are written from its panel (TimeRowBox), and matching …' until then
   assert.equal(time.note.includes('filling or matching a row from the calendar is the next step'), false);
 });
 

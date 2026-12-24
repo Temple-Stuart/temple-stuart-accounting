@@ -30,7 +30,7 @@ import { code } from '../sourceText';
 import { FROM, PLACE, STAY, TYPED, liveOf, onlyStop, type Plan } from './liveStopFixture';
 import { PLANNED_WORD, WENT_WORD } from '../operations/ledger';
 import { SKIPPED_WORD } from '../operations/stopRecord';
-import { TIME_NOTES_LABEL, TIME_WHAT_LABEL } from '../hub/timeBox';
+const TIME_NOTES_LABEL = 'How it went'; const TIME_WHAT_LABEL = 'What I got done'; // EVENTBOX-01 (2026-12-23): the box's two old words typed here — imported from '../hub/timeBox' until then, which types them no more
 import { JOURNAL_INTRO, SECTION_WORDS } from '../tripPostPageWords';
 import { LIVE_ITINERARY_WORDS, LIVE_SECTION_KEYS, LIVE_WHY_LABEL, liveSectionWords, liveStopsAround, liveWordItemOf, liveWordLines } from '../liveStopWords'; // BLOG-04 (2026-12-21): livePlacePlanWords and livePlacesCountWords too — a card's plan and the total's count, their checks removed — until then
 import { liveDayItemsOf, type LiveStop, type LiveStopPlace, type LiveStopRow, type LiveStopVendor, type LiveStopsAnswer } from '../liveStops';
