@@ -5191,3 +5191,23 @@ model work_log_descriptions {
   @@unique([objective_id, no])
   @@index([user_id])
 }
+
+/// OBJECTIVES-01b (Alex, 2026-12-24): A TASK ON A LINE — one row per (line, task): a task of the work log, by its key, on a
+/// line of an objective. Written by src/app/api/worklog/descriptions/[id]/tasks/[key]/route.ts, which reads it too, and read
+/// by src/app/api/worklog/objectives/route.ts. Its three foreign keys live in the migration,
+/// 20261224180000_objectives_01b_tasks_on_lines, each ON DELETE CASCADE: work_log_line_tasks_user_id_fkey (the account),
+/// work_log_line_tasks_description_id_fkey (the line) and work_log_line_tasks_task_fkey ((user_id, task_key) is a task of
+/// that account's own log). NO relation is declared, to any model — one to work_log_tasks or to users would add a line to
+/// that model's block, and no cited line of this file may move — so the three keys are scalars here and the database holds
+/// their foreign keys. No query reads a task or a line through this model: each table is read by its own query, naming the
+/// caller.
+model work_log_line_tasks {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String
+  description_id String   @db.Uuid
+  task_key       String   @db.VarChar(48)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([description_id, task_key])
+  @@index([user_id, task_key])
+}

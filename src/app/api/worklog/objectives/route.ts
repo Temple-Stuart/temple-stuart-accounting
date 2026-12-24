@@ -2,9 +2,13 @@
  * /api/worklog/objectives — OBJECTIVES-01a (Alex, 2026-12-24): TASKS IS KICKED OFF BY AN OBJECTIVE — project › objective ›
  * description, typed by hand.
  *
- * GET answers the account's three levels from ONE read — its projects, each with its objectives, each with its descriptions —
- * as the two tables read them (src/lib/worklog/objectives.ts objectivesAnswerOf): the projects by name, the objectives
- * newest change first, the descriptions in their objectives' order, each by its number.
+ * GET answers the account's three levels as the two tables read them (src/lib/worklog/objectives.ts objectivesAnswerOf): the
+ * projects by name, the objectives newest change first, the descriptions in their objectives' order, each by its number.
+ * OBJECTIVES-01b (2026-12-24): and with them the tasks on each line, how far each objective got and where it was left off
+ * (src/lib/worklog/lineTasks.ts tasksOnLinesOf). Three reads, each the caller's own, in this order: the rows of tasks on
+ * lines; the log's tasks; then the tree — the projects, each with its objectives, each with its descriptions — still ONE
+ * read. Why that order: no route deletes a line or a task, so a row read first always finds its line and its task in the
+ * reads after it.
  *
  * POST is the kick-off: { project, objective, descriptions } → 201 { id }. The project is the caller's own, by its id — another
  * account's, or one that never was, answers the same 404 and nothing is written. Then ONE transaction: the objective, open,
@@ -28,6 +32,7 @@ import { failClosedResponse } from '@/lib/http/failClosedResponse';
 import { faultOf, fieldsOf, readBody, strayFieldOf } from '@/lib/worklog/worklog';
 import { unknownFieldWords } from '@/lib/worklog/worklogWords';
 import { descriptionsOf, fingerprintOf, nameOf, objectivesAnswerOf, projectPickOf } from '@/lib/worklog/objectives';
+import { tasksOnLinesOf } from '@/lib/worklog/lineTasks';
 import { FIRST_OBJECTIVE_STATUS, PROJECT_NOT_FOUND_WORDS, kickedOffWords, objectiveTakenWords } from '@/lib/worklog/objectivesWords';
 
 /** The kick-off's fields. */
@@ -48,6 +53,9 @@ export async function GET() {
     const user = await prisma.users.findFirst({ where: { email: userEmail } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
+    // OBJECTIVES-01b: the rows of tasks on lines first, then the log's tasks, then the tree (the order's reason: the header).
+    const links = await prisma.work_log_line_tasks.findMany({ where: { user_id: user.id }, select: { description_id: true, task_key: true } });
+    const tasks = await prisma.work_log_tasks.findMany({ where: { user_id: user.id }, orderBy: [{ last_at: 'desc' }, { key: 'asc' }], select: { key: true, title: true, status: true, last_at: true } });
     const projects = await prisma.work_log_projects.findMany({
       where: { user_id: user.id },
       select: {
@@ -58,7 +66,7 @@ export async function GET() {
         },
       },
     });
-    return NextResponse.json(objectivesAnswerOf(projects));
+    return NextResponse.json(tasksOnLinesOf(objectivesAnswerOf(projects), links, tasks));
   } catch (error) {
     return failClosedResponse('Work log objectives GET', 'Failed to read the objectives', faultOf(error));
   }

@@ -4,34 +4,45 @@
  * src/components/table/DataTable.tsx; the chip, the pressed chip, the blank row's tint and the box in a cell as
  * src/components/worklog/WorkLogTable.tsx types them).
  *
- *   · OBJECTIVES — Start Date · End Date · Project · Objective · Descriptions · Status: one row an objective, as GET
- *     /api/worklog/objectives answers them. "+ project" opens a blank row with a box under Project and "save the project"
- *     (POST /api/worklog/projects); a project saved opens the blank objective row with that project picked. "+ objective"
- *     opens a blank row — a pick of the account's projects, a box for the name and a box for its descriptions, one per
- *     line — and "save the objective" (POST /api/worklog/objectives). Status is a select of the two: a pick shows at once
- *     and writes (PATCH /api/worklog/objectives/[id]); a refusal is said under it and the pick is put back.
- *   · DESCRIPTIONS — Project · Objective · No. · Description: one row a line, drawn once the account holds an objective.
- *     "+ description" opens a blank row — a pick of the account's objectives and the same box — and "save the
+ *   · OBJECTIVES — Start Date · End Date · Project · Objective · Descriptions · Where I Left Off · Status: one row an
+ *     objective, as GET /api/worklog/objectives answers them. "+ project" opens a blank row with a box under Project and
+ *     "save the project" (POST /api/worklog/projects); a project saved opens the blank objective row with that project
+ *     picked. "+ objective" opens a blank row — a pick of the account's projects, a box for the name and a box for its
+ *     descriptions, one per line — and "save the objective" (POST /api/worklog/objectives). Status is a select of the two: a
+ *     pick shows at once and writes (PATCH /api/worklog/objectives/[id]); a refusal is said under it and the pick is put back.
+ *   · DESCRIPTIONS — Project · Objective · No. · Description · Task · Status: one row a line, drawn once the account holds an
+ *     objective. "+ description" opens a blank row — a pick of the account's objectives and the same box — and "save the
  *     descriptions" (POST /api/worklog/objectives/[id]/descriptions), shut until an objective is picked: the address is the
  *     objective's own.
+ *   · A TASK ON A LINE — OBJECTIVES-01b (Alex, 2026-12-24): Descriptions says how many of an objective's lines are done, Where
+ *     I Left Off what changed last and what is left, and Status says Done, with no select, once every line is; a line's Task
+ *     and Status are the tasks of the work log on it and their statuses there. A line's Task cell pressed opens a row under it
+ *     — one line at a time, pressed again it closes — with the tasks on the line, each with "take off", and a pick of the log's
+ *     other tasks with "put on this line" (DELETE and PUT /api/worklog/descriptions/[id]/tasks/[key]). The levels are read
+ *     again when a line opens, so the pick lists what was logged since, and after every write. While a write runs its line
+ *     stays open: every control of it is shut and no other line opens, so an answer is always said under its own line.
  * A chip that would open nothing is shut: both of Objectives' until the read is in, and "+ objective" while the account
  * holds no project. Every refusal is shown in the route's own words, by the field it names; a failed read says so in words,
  * never an empty table. Days are the viewer's own (the time zone read in the browser, as the work log reads it).
- * The words are src/lib/worklog/objectivesWords.ts; the rules are the routes' (src/lib/worklog/objectives.ts — its types
- * alone are read here: it reaches node's crypto, which the browser's bundle cannot read). React state only: nothing stored
- * in the browser.
+ * The words are src/lib/worklog/objectivesWords.ts and src/lib/worklog/lineTasksWords.ts; the rules are the routes'
+ * (src/lib/worklog/objectives.ts and src/lib/worklog/lineTasks.ts, which reads it — the types of lineTasks.ts alone are read
+ * here: the two reach node's crypto, which the browser's bundle cannot read). React state only: nothing stored in the browser.
  */
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import DataTable, { cellClass as cell, chipClass as chip } from '@/components/table/DataTable';
 import type { TableColumn } from '@/lib/table/columns';
 import { filterRows, noFilters, type TableFilters } from '@/lib/table/filters';
 import { numberKey, sortRows, textKey, type TableSort } from '@/lib/table/sort';
 import { BLANK } from '@/lib/table/words';
-import type { DescriptionRow, ObjectiveRow, ObjectivesAnswer } from '@/lib/worklog/objectives';
+import type { LineRow, LinesAnswer, LogTask, ObjectiveLinesRow } from '@/lib/worklog/lineTasks';
 import { dayWords } from '@/lib/worklog/worklogWords';
+import {
+  CHOOSE_TASK_WORDS, CLOSE_LINE_WORDS, EVERY_TASK_ON_LINE_WORDS, LINE_SAVING_WORDS, LINE_TASKS_TITLE, NO_LINE_TASK_WORDS, NO_LOG_TASK_WORDS, OBJECTIVE_DONE_WORDS,
+  PUT_TASK_WORDS, TAKE_OFF_TASK_WORDS, leftOffWords, lineKeysWords, lineStatusesWords, linesDoneWords, taskPickWords,
+} from '@/lib/worklog/lineTasksWords';
 import {
   ADD_DESCRIPTION_WORDS, ADD_OBJECTIVE_WORDS, ADD_PROJECT_WORDS, CHOOSE_OBJECTIVE_WORDS, CHOOSE_PROJECT_WORDS, DESCRIPTIONS_COLUMNS, DESCRIPTIONS_TITLE, NO_OBJECTIVE_WORDS,
   NO_PROJECT_WORDS, OBJECTIVES_CANCEL_WORDS, OBJECTIVES_COLUMNS, OBJECTIVES_READING_WORDS, OBJECTIVES_TITLE, OBJECTIVES_UNREADABLE_WORDS, OBJECTIVES_WRITE_FAILED_WORDS,
@@ -54,8 +65,12 @@ const box = 'w-full min-w-[7rem] px-1 py-0.5 border border-border rounded text-x
 const projectPick = 'w-full min-w-[9.5rem] px-1 py-0.5 border border-border rounded text-xs bg-white';
 const objectivePick = 'w-full min-w-[12rem] px-1 py-0.5 border border-border rounded text-xs bg-white';
 const linesBox = 'w-full min-w-[22rem] px-1 py-0.5 border border-border rounded text-xs bg-white';
+/** The pick of a task, in the opened line. Typed whole. */
+const taskPick = 'min-w-[16rem] max-w-[40rem] px-1 py-0.5 border border-border rounded text-xs bg-white';
 /** A description's words in their cell: they wrap, a long word too — a description reads whole. */
 const LINE_WHOLE = 'block whitespace-normal break-words';
+/** Where an objective was left off, in its cell: the same, between 18rem and 32rem wide. Typed whole. */
+const LEFT_OFF_WHOLE = 'block whitespace-normal break-words min-w-[18rem] max-w-[32rem]';
 /** A blank cell, faint. */
 const BLANK_CLASS = 'text-text-faint';
 
@@ -65,7 +80,7 @@ export const LINES_ROWS_MAX = 12;
 export const linesRowsOf = (typed: string): number => Math.min(LINES_ROWS_MAX, Math.max(LINES_ROWS_MIN, typed.split('\n').length));
 
 /** The three levels as read: still reading, read, or not readable — said in words, never taken as empty. */
-export type ObjectivesRead = { readonly kind: 'reading' } | { readonly kind: 'read'; readonly answer: ObjectivesAnswer } | { readonly kind: 'failed'; readonly words: string | null };
+export type ObjectivesRead = { readonly kind: 'reading' } | { readonly kind: 'read'; readonly answer: LinesAnswer } | { readonly kind: 'failed'; readonly words: string | null };
 /** A refusal in its words, and the field it names when it names one. */
 export interface ObjectivesRefused {
   readonly field: string | undefined;
@@ -92,31 +107,41 @@ export const EMPTY_PROJECT_BLANK: ProjectBlank = { name: '' };
 export const EMPTY_OBJECTIVE_BLANK: ObjectiveBlank = { project: '', objective: '', descriptions: '' };
 export const EMPTY_DESCRIPTION_BLANK: DescriptionBlank = { objective: '', descriptions: '' };
 
-/** An objective as the table draws it: the row, and its two days in the viewer's zone. */
+/** An objective as the table draws it: the row, and its two days and where it was left off, told in the viewer's zone. */
 export interface ObjectiveLine {
-  readonly row: ObjectiveRow;
+  readonly row: ObjectiveLinesRow;
   readonly startDay: string;
   readonly endDay: string;
+  readonly leftOff: string;
 }
-export const objectiveLinesOf = (rows: readonly ObjectiveRow[], zone: string): ObjectiveLine[] => rows.map((row) => ({ row, startDay: dayWords(row.firstAt, zone), endDay: dayWords(row.lastAt, zone) }));
+export const objectiveLinesOf = (rows: readonly ObjectiveLinesRow[], zone: string): ObjectiveLine[] => rows.map((row) => ({ row, startDay: dayWords(row.firstAt, zone), endDay: dayWords(row.lastAt, zone), leftOff: leftOffWords(row.leftOff, zone) }));
 
-/** The six columns, in order — the words each cell prints, and the CSV's. */
+/** A cell's words as its column sorts and searches them, and as its CSV writes them: a blank cell is nothing — null, and ''. */
+const saidOf = (words: string): string | null => (words === BLANK ? null : words);
+const csvOf = (words: string): string => (words === BLANK ? '' : words);
+const linesDoneOf = (row: ObjectiveLinesRow): string => linesDoneWords(row.done, row.descriptions);
+const statusCellWords = (row: ObjectiveLinesRow): string => (row.finished ? OBJECTIVE_DONE_WORDS : objectiveStatusWords(row.status));
+
+/** The seven columns, in order — the words each cell prints, and the CSV's. Status sorts Open, Parked, Done. */
 export const OBJECTIVES_TABLE_COLUMNS: readonly TableColumn<ObjectiveLine, ObjectivesColumnKey>[] = [
   { key: 'start', label: objectivesColumnWords('start'), kind: 'value', words: (l) => l.startDay, sortKey: (l) => numberKey(Date.parse(l.row.firstAt)), csv: (l) => l.startDay },
   { key: 'end', label: objectivesColumnWords('end'), kind: 'value', words: (l) => l.endDay, sortKey: (l) => numberKey(Date.parse(l.row.lastAt)), csv: (l) => l.endDay },
   { key: 'project', label: objectivesColumnWords('project'), kind: 'value', words: (l) => l.row.project, sortKey: (l) => textKey(l.row.project), csv: (l) => l.row.project },
   { key: 'objective', label: objectivesColumnWords('objective'), kind: 'text', words: (l) => l.row.name, text: (l) => l.row.name, sortKey: (l) => textKey(l.row.name), csv: (l) => l.row.name },
-  { key: 'descriptions', label: objectivesColumnWords('descriptions'), kind: 'value', words: (l) => String(l.row.descriptions), sortKey: (l) => numberKey(l.row.descriptions), csv: (l) => String(l.row.descriptions) },
-  { key: 'status', label: objectivesColumnWords('status'), kind: 'value', words: (l) => objectiveStatusWords(l.row.status), sortKey: (l) => numberKey(OBJECTIVE_STATUSES.indexOf(l.row.status)), csv: (l) => objectiveStatusWords(l.row.status) },
+  { key: 'descriptions', label: objectivesColumnWords('descriptions'), kind: 'value', words: (l) => linesDoneOf(l.row), sortKey: (l) => numberKey(l.row.done), csv: (l) => linesDoneOf(l.row) },
+  { key: 'leftOff', label: objectivesColumnWords('leftOff'), kind: 'text', words: (l) => l.leftOff, text: (l) => saidOf(l.leftOff), sortKey: (l) => textKey(saidOf(l.leftOff)), csv: (l) => csvOf(l.leftOff) },
+  { key: 'status', label: objectivesColumnWords('status'), kind: 'value', words: (l) => statusCellWords(l.row), sortKey: (l) => numberKey(l.row.finished ? OBJECTIVE_STATUSES.length : OBJECTIVE_STATUSES.indexOf(l.row.status)), csv: (l) => statusCellWords(l.row) },
 ];
 export const NO_OBJECTIVES_FILTERS: TableFilters = noFilters(OBJECTIVES_TABLE_COLUMNS);
 
-/** The four columns, in order — the words each cell prints, and the CSV's. */
-export const DESCRIPTIONS_TABLE_COLUMNS: readonly TableColumn<DescriptionRow, DescriptionsColumnKey>[] = [
+/** The six columns, in order — the words each cell prints, and the CSV's. */
+export const DESCRIPTIONS_TABLE_COLUMNS: readonly TableColumn<LineRow, DescriptionsColumnKey>[] = [
   { key: 'project', label: descriptionsColumnWords('project'), kind: 'value', words: (d) => d.project, sortKey: (d) => textKey(d.project), csv: (d) => d.project },
   { key: 'objective', label: descriptionsColumnWords('objective'), kind: 'value', words: (d) => d.objective, sortKey: (d) => textKey(d.objective), csv: (d) => d.objective },
   { key: 'no', label: descriptionsColumnWords('no'), kind: 'value', words: (d) => String(d.no), sortKey: (d) => numberKey(d.no), csv: (d) => String(d.no) },
   { key: 'description', label: descriptionsColumnWords('description'), kind: 'text', words: (d) => d.text, text: (d) => d.text, sortKey: (d) => textKey(d.text), csv: (d) => d.text },
+  { key: 'task', label: descriptionsColumnWords('task'), kind: 'value', words: (d) => lineKeysWords(d.tasks), sortKey: (d) => textKey(saidOf(lineKeysWords(d.tasks))), csv: (d) => csvOf(lineKeysWords(d.tasks)) },
+  { key: 'status', label: descriptionsColumnWords('status'), kind: 'value', words: (d) => lineStatusesWords(d.tasks), sortKey: (d) => textKey(saidOf(lineStatusesWords(d.tasks))), csv: (d) => csvOf(lineStatusesWords(d.tasks)) },
 ];
 export const NO_DESCRIPTIONS_FILTERS: TableFilters = noFilters(DESCRIPTIONS_TABLE_COLUMNS);
 
@@ -164,6 +189,16 @@ export interface ObjectivesViewProps {
   readonly lineSaving: boolean;
   readonly onSaveLines: () => void;
   readonly onCancelLines: () => void;
+  /** The line open under its row, by its id; the task picked for it ('' for none); its write; its refusal. */
+  readonly openLine: string | null;
+  readonly onOpenLine: (id: string) => void;
+  readonly onCloseLine: () => void;
+  readonly taskPicked: string;
+  readonly onTaskPicked: (key: string) => void;
+  readonly taskSaving: boolean;
+  readonly taskRefused: ObjectivesRefused | null;
+  readonly onPutTask: () => void;
+  readonly onTakeOffTask: (key: string) => void;
 }
 
 /** The two statuses as options, in order. */
@@ -180,6 +215,7 @@ export function ObjectivesView(props: ObjectivesViewProps) {
   const lines = useMemo(() => (read.kind === 'read' && zone !== null ? objectiveLinesOf(read.answer.objectives, zone) : []), [read, zone]);
   const shown = sortRows(filterRows(lines, props.filters, OBJECTIVES_TABLE_COLUMNS), props.sort, OBJECTIVES_TABLE_COLUMNS);
   const descriptions = loaded && read.kind === 'read' ? read.answer.descriptions : [];
+  const logTasks: readonly LogTask[] = read.kind === 'read' ? read.answer.tasks : [];
   const shownDescriptions = sortRows(filterRows(descriptions, props.lineFilters, DESCRIPTIONS_TABLE_COLUMNS), props.lineSort, DESCRIPTIONS_TABLE_COLUMNS);
 
   /** A cell of the blank project row: a box under Project, — under every other head. */
@@ -229,10 +265,15 @@ export function ObjectivesView(props: ObjectivesViewProps) {
         <td className={`${cell} tabular-nums`} data-objectives-cell="end">{line.endDay}</td>
         <td className={`${cell} text-text-muted`} data-objectives-cell="project">{row.project}</td>
         <td className={`${cell} font-semibold text-text-primary`} data-objectives-cell="objective" title={row.name}>{row.name}</td>
-        <td className={`${cell} tabular-nums`} data-objectives-cell="descriptions">{row.descriptions}</td>
+        <td className={`${cell} tabular-nums`} data-objectives-cell="descriptions">{linesDoneOf(row)}</td>
+        <td className={`${cell} ${line.leftOff === BLANK ? BLANK_CLASS : 'text-text-primary'}`} data-objectives-cell="leftOff"><span className={LEFT_OFF_WHOLE} data-objectives-left-off>{line.leftOff}</span></td>
         <td className={cell} data-objectives-cell="status">
-          <select className={box} value={pick === undefined ? row.status : pick} disabled={pick !== undefined} onChange={(e) => props.onPickStatus(row.id, e.target.value as ObjectiveStatus)} aria-label={objectivesColumnWords('status')} data-objectives-status-pick>{statusOptions()}</select>
-          {refused !== undefined && <span className="block text-brand-red whitespace-normal" data-objectives-row-refused data-objectives-refused-field={refused.field}>{refused.words}</span>}
+          {row.finished ? <span data-objectives-done>{OBJECTIVE_DONE_WORDS}</span> : (
+            <>
+              <select className={box} value={pick === undefined ? row.status : pick} disabled={pick !== undefined} onChange={(e) => props.onPickStatus(row.id, e.target.value as ObjectiveStatus)} aria-label={objectivesColumnWords('status')} data-objectives-status-pick>{statusOptions()}</select>
+              {refused !== undefined && <span className="block text-brand-red whitespace-normal" data-objectives-row-refused data-objectives-refused-field={refused.field}>{refused.words}</span>}
+            </>
+          )}
         </td>
       </tr>
     );
@@ -269,15 +310,63 @@ export function ObjectivesView(props: ObjectivesViewProps) {
     </>
   ) : undefined;
 
-  const renderLine = (d: DescriptionRow) => (
-    <tr key={d.id} className="border-t border-border" data-descriptions-row={d.id}>
-      <td className={`${cell} text-text-muted`} data-descriptions-cell="project">{d.project}</td>
-      <td className={`${cell} font-semibold text-text-primary`} data-descriptions-cell="objective" title={d.objective}>{d.objective}</td>
-      <td className={`${cell} tabular-nums`} data-descriptions-cell="no">{d.no}</td>
-      {/* The line in a box of its own that wraps: the cells' one-line rule is built after the table class's own for this cell and would win over it, so the words carry theirs themselves. */}
-      <td className={`${cell} text-text-primary`} data-descriptions-cell="description"><span className={LINE_WHOLE} data-descriptions-line>{d.text}</span></td>
-    </tr>
-  );
+  /** A line opened under its row (the work log's opened cell, WorkLogTable.tsx openedRow): the tasks on it, each with its take off; the pick of the log's other tasks, or why there is none to pick; close. */
+  const openedLine = (d: LineRow): ReactNode => {
+    const others = logTasks.filter((t) => !d.tasks.some((on) => on.key === t.key));
+    return (
+      <tr className={`border-t border-border ${OBJECTIVES_ROW_TINT}`} data-descriptions-opened={d.id}>
+        <td colSpan={DESCRIPTIONS_COLUMNS.length} className={`${cell} whitespace-normal`}>
+          <div className="space-y-1.5 text-xs max-w-[64rem]">
+            <div className="font-semibold text-text-primary" data-descriptions-opened-head>{LINE_TASKS_TITLE}</div>
+            {d.tasks.length === 0 ? <p className="text-text-faint" data-descriptions-opened-none>{NO_LINE_TASK_WORDS}</p>
+              : d.tasks.map((t) => (
+                <div key={t.key} className="flex flex-wrap items-center gap-2" data-descriptions-opened-task={t.key}>
+                  <span className="font-semibold text-text-primary">{t.key}</span>
+                  <span className="text-text-muted">{lineStatusesWords([t])}</span>
+                  <button type="button" className={chip} disabled={props.taskSaving} onClick={() => props.onTakeOffTask(t.key)} data-descriptions-take-off={t.key}>{TAKE_OFF_TASK_WORDS}</button>
+                </div>
+              ))}
+            <div className="flex flex-wrap items-center gap-2" data-descriptions-opened-controls>
+              {logTasks.length === 0 ? <span className="text-text-muted" data-descriptions-no-log-task>{NO_LOG_TASK_WORDS}</span>
+                : others.length === 0 ? <span className="text-text-muted" data-descriptions-every-task>{EVERY_TASK_ON_LINE_WORDS}</span>
+                  : (
+                    <>
+                      <select className={taskPick} value={props.taskPicked} disabled={props.taskSaving} onChange={(e) => props.onTaskPicked(e.target.value)} aria-label={descriptionsColumnWords('task')} data-descriptions-task-pick>
+                        <option value="" disabled>{CHOOSE_TASK_WORDS}</option>
+                        {others.map((t) => <option key={t.key} value={t.key}>{taskPickWords(t)}</option>)}
+                      </select>
+                      <button type="button" className={chip} disabled={props.taskSaving || props.taskPicked === ''} aria-busy={props.taskSaving} onClick={props.onPutTask} data-descriptions-put-task>{PUT_TASK_WORDS}</button>
+                    </>
+                  )}
+              <button type="button" className={chip} disabled={props.taskSaving} onClick={props.onCloseLine} data-descriptions-close-line>{CLOSE_LINE_WORDS}</button>
+              {props.taskSaving && <span className="text-text-muted" data-descriptions-task-saving>{LINE_SAVING_WORDS}</span>}
+              {props.taskRefused !== null && <span className="text-brand-red" data-descriptions-task-refused data-descriptions-refused-field={props.taskRefused.field}>{props.taskRefused.words}</span>}
+            </div>
+          </div>
+        </td>
+      </tr>
+    );
+  };
+
+  const renderLine = (d: LineRow) => {
+    const isOpen = props.openLine === d.id;
+    const keys = lineKeysWords(d.tasks);
+    const statuses = lineStatusesWords(d.tasks);
+    return (
+      <Fragment key={d.id}>
+        <tr className="border-t border-border" data-descriptions-row={d.id} data-descriptions-done={d.done ? '' : undefined}>
+          <td className={`${cell} text-text-muted`} data-descriptions-cell="project">{d.project}</td>
+          <td className={`${cell} font-semibold text-text-primary`} data-descriptions-cell="objective" title={d.objective}>{d.objective}</td>
+          <td className={`${cell} tabular-nums`} data-descriptions-cell="no">{d.no}</td>
+          {/* The line in a box of its own that wraps: the cells' one-line rule is built after the table class's own for this cell and would win over it, so the words carry theirs themselves. */}
+          <td className={`${cell} text-text-primary`} data-descriptions-cell="description"><span className={LINE_WHOLE} data-descriptions-line>{d.text}</span></td>
+          <td className={`${cell} cursor-pointer ${keys === BLANK ? BLANK_CLASS : 'text-text-primary'}`} data-descriptions-cell="task" data-descriptions-cell-open={isOpen ? '' : undefined} onClick={() => props.onOpenLine(d.id)}>{keys}</td>
+          <td className={`${cell} ${statuses === BLANK ? BLANK_CLASS : 'text-text-muted'}`} data-descriptions-cell="status">{statuses}</td>
+        </tr>
+        {isOpen && openedLine(d)}
+      </Fragment>
+    );
+  };
 
   return (
     <div className="space-y-3" data-objectives-levels>
@@ -369,6 +458,8 @@ const json = (value: unknown): RequestInit => ({ headers: { 'content-type': 'app
 const OBJECTIVES_URL = '/api/worklog/objectives';
 const PROJECTS_URL = '/api/worklog/projects';
 const objectiveUrl = (id: string): string => `${OBJECTIVES_URL}/${encodeURIComponent(id)}`;
+/** A task on a line: the line's id and the task's key, each encoded — a key can hold '#'. */
+const lineTaskUrl = (id: string, key: string): string => `/api/worklog/descriptions/${encodeURIComponent(id)}/tasks/${encodeURIComponent(key)}`;
 /** A write that was not answered in words, said so. */
 const refusedOf = (a: Exclude<Answered, { kind: 'yes' }>): ObjectivesRefused => (a.kind === 'refused' ? { field: a.field, words: a.words } : { field: undefined, words: OBJECTIVES_WRITE_FAILED_WORDS });
 const without = <V,>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<string, V> => {
@@ -376,11 +467,11 @@ const without = <V,>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<stri
   next.delete(key);
   return next;
 };
-/** The three levels in an answer, or null for an answer not of their shape — read as unreadable, never guessed at. */
-export function answerOf(body: unknown): ObjectivesAnswer | null {
+/** The three levels and the log's tasks in an answer, or null for an answer not of their shape — read as unreadable, never guessed at. */
+export function answerOf(body: unknown): LinesAnswer | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { projects, objectives, descriptions } = body as Record<string, unknown>;
-  return Array.isArray(projects) && Array.isArray(objectives) && Array.isArray(descriptions) ? (body as ObjectivesAnswer) : null;
+  const { projects, objectives, descriptions, tasks } = body as Record<string, unknown>;
+  return Array.isArray(projects) && Array.isArray(objectives) && Array.isArray(descriptions) && Array.isArray(tasks) ? (body as LinesAnswer) : null;
 }
 
 /** The three levels on /tasks, over the work log: their reads and their writes, drawn by ObjectivesView. */
@@ -405,11 +496,15 @@ export default function ObjectivesTable() {
   const [lineBlank, setLineBlank] = useState<DescriptionBlank>(EMPTY_DESCRIPTION_BLANK);
   const [lineRefused, setLineRefused] = useState<ObjectivesRefused | null>(null);
   const [lineSaving, setLineSaving] = useState(false);
+  const [openLine, setOpenLine] = useState<string | null>(null);
+  const [taskPicked, setTaskPicked] = useState('');
+  const [taskSaving, setTaskSaving] = useState(false);
+  const [taskRefused, setTaskRefused] = useState<ObjectivesRefused | null>(null);
 
   // The viewer's own time zone, read in the browser (as the work log reads it, WorkLogTable.tsx).
   useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
 
-  // The three levels, read on mount and after every write; the rows read stay drawn while the next read runs.
+  // The three levels, read on mount, when a line opens and after every write; the rows read stay drawn while the next read runs.
   useEffect(() => {
     let live = true;
     void askRoute(OBJECTIVES_URL, { method: 'GET' }).then((a) => {
@@ -497,6 +592,37 @@ export default function ObjectivesTable() {
     setWrites((n) => n + 1);
   };
 
+  const closeLine = useCallback(() => {
+    setOpenLine(null);
+    setTaskPicked('');
+    setTaskRefused(null);
+  }, []);
+
+  /** A line's Task cell pressed: its row opens and the levels are read again — the pick lists the tasks logged since — and pressed again it closes. While a write runs its line stays open, so its answer is said under it. */
+  const pressLine = (id: string) => {
+    if (taskSaving) return;
+    const open = openLine !== id;
+    closeLine();
+    if (!open) return;
+    setOpenLine(id);
+    setWrites((n) => n + 1);
+  };
+
+  /** A task put on the opened line (PUT), or taken off it (DELETE): after a yes the pick is cleared and the levels are read again; a refusal is said under the line. */
+  const writeLineTask = async (method: 'PUT' | 'DELETE', key: string) => {
+    if (openLine === null) return;
+    setTaskSaving(true);
+    setTaskRefused(null);
+    const a = await askRoute(lineTaskUrl(openLine, key), { method });
+    setTaskSaving(false);
+    if (a.kind !== 'yes') {
+      setTaskRefused(refusedOf(a));
+      return;
+    }
+    setTaskPicked('');
+    setWrites((n) => n + 1);
+  };
+
   return (
     <ObjectivesView
       read={read}
@@ -536,6 +662,15 @@ export default function ObjectivesTable() {
       lineSaving={lineSaving}
       onSaveLines={() => void saveLines()}
       onCancelLines={closeLines}
+      openLine={openLine}
+      onOpenLine={pressLine}
+      onCloseLine={closeLine}
+      taskPicked={taskPicked}
+      onTaskPicked={setTaskPicked}
+      taskSaving={taskSaving}
+      taskRefused={taskRefused}
+      onPutTask={() => void writeLineTask('PUT', taskPicked)}
+      onTakeOffTask={(key) => void writeLineTask('DELETE', key)}
     />
   );
 }

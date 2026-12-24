@@ -28,6 +28,8 @@ import {
   DESCRIPTIONS_AT_ONCE_MAX, DESCRIPTION_MAX, ID_SHAPE, OBJECTIVE_NAME_MAX, PROJECT_NAME_MAX, charactersOf, compareNames, descriptionsOf, fingerprintOf, isId, nameOf,
   objectiveStatusOf, objectivesAnswerOf, projectPickOf, storedObjectiveStatusOf, type ObjectivesAnswer, type ProjectRead,
 } from '../worklog/objectives';
+import * as lineTaskRules from '../worklog/lineTasks'; // OBJECTIVES-01b (2026-12-24): the objectives route reads the tasks on the lines, and answers through these rules
+import { tasksOnLinesOf, type LinesAnswer } from '../worklog/lineTasks';
 import * as words from '../worklog/objectivesWords';
 import { BODY_NOT_JSON_WORDS } from '../operations/stopRecord';
 import { BLANK } from '../table/words';
@@ -337,7 +339,7 @@ test('M1 THE MIGRATION, BY NAME: the one file of its own folder — three CREATE
   // THE SCHEMA: the three models, field for field, on their own lines, each under its note — and no relation to another block.
   const schema = whole(SCHEMA);
   const schemaLines = schema.split('\n');
-  assert.equal(schema, `${schemaLines.slice(0, 5193).join('\n')}\n`, 'the schema ends with the last model\'s brace, :5193');
+  assert.equal(schemaLines[5192], '}', 'the last of the three models\' braces stands on :5193'); // OBJECTIVES-01b (2026-12-24): re-pointed — the schema gained a model after the three (until then: the schema's END, no line of this step's)
   for (const model of MODELS) {
     assert.equal(count(schema, `model ${model.name} {`), 1, model.name);
     const at = schema.indexOf(`model ${model.name} {`);
@@ -368,12 +370,17 @@ interface Answer { readonly status: number; readonly body: Row; readonly thrown?
 interface StandInProject { id: string; user_id: string; name: string; created_at: Date }
 interface StandInObjective { id: string; user_id: string; project_id: string; name: string; status: string; created_at: Date; updated_at: Date }
 interface StandInLine { id: string; user_id: string; objective_id: string; no: number; text: string; created_at: Date }
+/** OBJECTIVES-01b (2026-12-24): a row of tasks on lines, and a task of the log, as the objectives route's two reads before the tree select them. */
+interface StandInLink { user_id: string; description_id: string; task_key: string }
+interface StandInTask { user_id: string; key: string; title: string; status: string; last_at: Date }
 interface World {
   email: string | null;
   users: { id: string; email: string }[];
   projects: StandInProject[];
   objectives: StandInObjective[];
   lines: StandInLine[];
+  links: StandInLink[];
+  tasks: StandInTask[];
   /** Every call, in order — the transaction's own as 'tx.'. */
   calls: string[];
   /** Every where a call was asked — a nested level asked without one is kept as {}. */
@@ -386,7 +393,7 @@ interface World {
 }
 const CALLER = { id: 'user-made-up-caller', email: 'caller@made-up.example' };
 const OTHER = { id: 'user-made-up-other', email: 'other@made-up.example' };
-const worldOf = (): World => ({ email: CALLER.email, users: [CALLER, OTHER], projects: [], objectives: [], lines: [], calls: [], wheres: [], audits: [], fault: null, ids: 0, clock: 0 });
+const worldOf = (): World => ({ email: CALLER.email, users: [CALLER, OTHER], projects: [], objectives: [], lines: [], links: [], tasks: [], calls: [], wheres: [], audits: [], fault: null, ids: 0, clock: 0 });
 const idOf = (world: World): string => `abcdef00-0000-4000-8000-${String((world.ids += 1)).padStart(12, '0')}`;
 const tick = (world: World): Date => new Date(Date.UTC(2026, 10, 3, 9, 0, 0) + (world.clock += 1) * 1000);
 const NO_SUCH_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
@@ -435,6 +442,23 @@ function prismaOf(world: World) {
       findFirst: async ({ where }: { where: Row }) => {
         step(`${prefix}users.findFirst`);
         return world.users.find((u) => matches(u as unknown as Row, where)) ?? null;
+      },
+    },
+    // OBJECTIVES-01b (2026-12-24): the two reads before the tree.
+    work_log_line_tasks: {
+      findMany: async ({ where, select }: { where: Row; select: Row }) => {
+        const call = `${prefix}work_log_line_tasks.findMany`;
+        step(call);
+        world.wheres.push({ call, where });
+        return world.links.filter((l) => matches(l as unknown as Row, where)).map((l) => picked(l as unknown as Row, select));
+      },
+    },
+    work_log_tasks: {
+      findMany: async ({ where, select }: { where: Row; select: Row }) => {
+        const call = `${prefix}work_log_tasks.findMany`;
+        step(call);
+        world.wheres.push({ call, where });
+        return world.tasks.filter((task) => matches(task as unknown as Row, where)).map((task) => picked(task as unknown as Row, select));
       },
     },
     work_log_projects: {
@@ -571,7 +595,8 @@ function routeOf(world: World, file: string): Record<string, Handler> {
       case '@/lib/worklog/worklogWords': return worklogWords;
       case '@/lib/worklog/objectives': return rules;
       case '@/lib/worklog/objectivesWords': return words;
-      default: throw new Error(`objectives01a: ${file} imports ${name} — not one of the ten it is handed`);
+      case '@/lib/worklog/lineTasks': return lineTaskRules; // OBJECTIVES-01b (2026-12-24)
+      default: throw new Error(`objectives01a: ${file} imports ${name} — not one of the eleven it is handed`);
     }
   };
   const js = ts.transpileModule(code(file), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -833,7 +858,8 @@ test('R1d THE KICK-OFF: the caller\'s own project, then ONE transaction — the 
   assert.doesNotMatch(route, /mode: 'insensitive' \} \}, select|name: \{ equals/);
 });
 
-test('R1e THE READ: ONE query, every level naming the caller — the caller\'s projects, objectives and lines alone, in the answer\'s orders; another account\'s in no part of it', async () => {
+// OBJECTIVES-01b (2026-12-24): re-pointed — two reads stand before the tree, which is still ONE query; the answer is tasksOnLinesOf's, with no task on a line here.
+test('R1e THE READ: the tree is still ONE query, two reads before it, every level naming the caller — the caller\'s projects, objectives and lines alone, in the answer\'s orders; another account\'s in no part of it', async () => {
   const { world, project, objective } = seeded();
   world.projects.push({ id: idOf(world), user_id: CALLER.id, name: KILN, created_at: tick(world) });
   // Rows that could only be read by a level that does not name the caller: another account's objective under the caller's project, and its line under the caller's objective.
@@ -842,23 +868,23 @@ test('R1e THE READ: ONE query, every level naming the caller — the caller\'s p
   world.lines.push({ id: idOf(world), user_id: OTHER.id, objective_id: objective, no: 9, text: 'Their stray made-up line', created_at: tick(world) });
   const answer = await quiet(() => routeOf(world, OBJECTIVES_ROUTE).GET(send('GET', undefined)));
   assert.equal(answer.status, 200);
-  assert.deepEqual(world.calls, [...GATE, 'work_log_projects.findMany'], 'one query');
-  assert.deepEqual([...new Set(world.wheres.map((w) => w.call))].sort(), ['work_log_projects.findMany', 'work_log_projects.findMany → objectives', 'work_log_projects.findMany → objectives → descriptions'], 'all three levels were asked a where');
+  assert.deepEqual(world.calls, [...GATE, 'work_log_line_tasks.findMany', 'work_log_tasks.findMany', 'work_log_projects.findMany'], 'the tree is one query');
+  assert.deepEqual([...new Set(world.wheres.map((w) => w.call))].sort(), ['work_log_line_tasks.findMany', 'work_log_projects.findMany', 'work_log_projects.findMany → objectives', 'work_log_projects.findMany → objectives → descriptions', 'work_log_tasks.findMany'], 'the two reads and all three levels were asked a where');
   scoped(world);
-  const body = answer.body as unknown as ObjectivesAnswer;
+  const body = answer.body as unknown as LinesAnswer;
   assert.deepEqual(body.projects.map((p) => p.name), [KILN, LANTERN]);
   assert.deepEqual(body.objectives.map((o) => [o.project, o.name, o.status, o.descriptions]), [[LANTERN, CARILLON, 'open', 3]]);
   assert.deepEqual(body.descriptions.map((d) => [d.project, d.objective, d.no, d.text]), LINES.map((t, i) => [LANTERN, CARILLON, i + 1, t]));
   assert.ok(!JSON.stringify(body).includes('Their'), 'another account\'s project, objective and line are in no part of the answer');
-  assert.deepEqual(body, JSON.parse(JSON.stringify(objectivesAnswerOf([
+  assert.deepEqual(body, JSON.parse(JSON.stringify(tasksOnLinesOf(objectivesAnswerOf([
     { id: world.projects[2].id, name: KILN, objectives: [] },
     { id: project, name: LANTERN, objectives: [{ ...world.objectives[0], descriptions: world.lines.filter((l) => l.user_id === CALLER.id) }] },
-  ]))));
+  ]), [], []))));
   assert.deepEqual(world.audits, [], 'a read writes no audit row');
   // An account with nothing.
   const empty = worldOf();
   const none = await quiet(() => routeOf(empty, OBJECTIVES_ROUTE).GET(send('GET', undefined)));
-  assert.deepEqual([none.status, none.body], [200, { projects: [], objectives: [], descriptions: [] }]);
+  assert.deepEqual([none.status, none.body], [200, { projects: [], objectives: [], descriptions: [], tasks: [] }]);
   // A fault: the house's line.
   const broken = seeded().world;
   broken.fault = { call: 'work_log_projects.findMany', nth: 1, error: new Error(`made-up fault carrying ${LINES[0]}`) };
@@ -973,7 +999,7 @@ test('R1h THE FOUR FILES: each opens with the cookie and the user lookup, the ho
     for (const call of route.match(/(?:prisma|tx)\.work_log_\w+\.\w+\((?:.|\n)*?\);/g) ?? []) assert.match(call, /user_id: user\.id/, `${file}: ${call.slice(0, 60)} names the caller`);
     assert.equal(count(route, "mode: 'insensitive'"), 0, `${file}: no lookup of the route reads case-insensitively`); // LOOKUP-EXACT-01 (2026-12-24): re-pointed — until then: one per handler, "only the user lookup reads case-insensitively"
     assert.doesNotMatch(route, /console\.|fetch\(|process\.env|rateLimit|\.delete\(|\.deleteMany\(|\.upsert\(|\$queryRaw|\$executeRaw/, file);
-    assert.deepEqual([...route.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]).filter((from) => !['next/server', '@prisma/client', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/audit/writeAuditLog', '@/lib/http/failClosedResponse', '@/lib/worklog/worklog', '@/lib/worklog/worklogWords', '@/lib/worklog/objectives', '@/lib/worklog/objectivesWords'].includes(from)), [], file);
+    assert.deepEqual([...route.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]).filter((from) => !['next/server', '@prisma/client', '@/lib/prisma', '@/lib/cookie-auth', '@/lib/audit/writeAuditLog', '@/lib/http/failClosedResponse', '@/lib/worklog/worklog', '@/lib/worklog/worklogWords', '@/lib/worklog/objectives', '@/lib/worklog/objectivesWords', '@/lib/worklog/lineTasks'].includes(from)), [], file); // OBJECTIVES-01b (2026-12-24): lineTasks, the objectives read's
   }
   // The rules are pure: crypto and types alone.
   assert.deepEqual([...code(RULES).matchAll(/^import (type )?.* from '([^']+)';$/gm)].map((m) => [m[1] ?? '', m[2]]), [['', 'crypto'], ['type ', './worklog']]);
@@ -998,8 +1024,8 @@ const PIECES = [' must be words', ' is already one of your projects', ' already 
 
 test('W1 THE WORDS: every word the two tables and the four routes say, exactly; the three shared heads, cancel and the unanswered write are the work log\'s own, read and never retyped; the words file imports the work log\'s words alone; no other file of this step types one of its sentences', () => {
   assert.deepEqual([words.OBJECTIVES_TITLE, words.DESCRIPTIONS_TITLE], ['Objectives', 'Descriptions']);
-  assert.deepEqual(words.OBJECTIVES_COLUMNS.map((c) => [c.key, c.label]), [['start', 'Start Date'], ['end', 'End Date'], ['project', 'Project'], ['objective', 'Objective'], ['descriptions', 'Descriptions'], ['status', 'Status']]);
-  assert.deepEqual(words.DESCRIPTIONS_COLUMNS.map((c) => [c.key, c.label]), [['project', 'Project'], ['objective', 'Objective'], ['no', 'No.'], ['description', 'Description']]);
+  assert.deepEqual(words.OBJECTIVES_COLUMNS.map((c) => [c.key, c.label]), [['start', 'Start Date'], ['end', 'End Date'], ['project', 'Project'], ['objective', 'Objective'], ['descriptions', 'Descriptions'], ['leftOff', 'Where I Left Off'], ['status', 'Status']]); // OBJECTIVES-01b (2026-12-24): re-pointed — seven heads (six until then)
+  assert.deepEqual(words.DESCRIPTIONS_COLUMNS.map((c) => [c.key, c.label]), [['project', 'Project'], ['objective', 'Objective'], ['no', 'No.'], ['description', 'Description'], ['task', 'Task'], ['status', 'Status']]); // OBJECTIVES-01b (2026-12-24): re-pointed — six heads (four until then)
   // The three shared heads are the work log's own.
   for (const key of ['start', 'end', 'status'] as const) {
     assert.equal(words.objectivesColumnWords(key), columnWords(key));
@@ -1008,7 +1034,7 @@ test('W1 THE WORDS: every word the two tables and the four routes say, exactly; 
   assert.deepEqual(words.OBJECTIVES_COLUMNS.map((c) => words.objectivesColumnWords(c.key)), words.OBJECTIVES_COLUMNS.map((c) => c.label));
   assert.deepEqual(words.DESCRIPTIONS_COLUMNS.map((c) => words.descriptionsColumnWords(c.key)), words.DESCRIPTIONS_COLUMNS.map((c) => c.label));
   assert.throws(() => words.objectivesColumnWords('no'), /^Error: objectivesWords: no objectives column "no"$/);
-  assert.throws(() => words.descriptionsColumnWords('status'), /^Error: objectivesWords: no descriptions column "status"$/);
+  assert.throws(() => words.descriptionsColumnWords('start'), /^Error: objectivesWords: no descriptions column "start"$/); // OBJECTIVES-01b (2026-12-24): re-pointed — 'status' until then, now one of its columns
   // The statuses, in order; a new objective is open.
   assert.deepEqual(Object.entries(words.OBJECTIVE_STATUS_WORDS), [['open', 'Open'], ['parked', 'Parked']]);
   assert.deepEqual([words.OBJECTIVE_STATUSES, words.FIRST_OBJECTIVE_STATUS], [['open', 'parked'], 'open']);
@@ -1045,7 +1071,7 @@ test('W1 THE WORDS: every word the two tables and the four routes say, exactly; 
   const file = code(WORDS);
   assert.deepEqual([...file.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]), ['./worklogWords']);
   assert.match(file, /^import \{ CANCEL_WORDS, WRITE_FAILED_WORDS, columnWords \} from '\.\/worklogWords';$/m);
-  assert.deepEqual([count(file, "columnWords('start')"), count(file, "columnWords('end')"), count(file, "columnWords('status')")], [1, 1, 1]);
+  assert.deepEqual([count(file, "columnWords('start')"), count(file, "columnWords('end')"), count(file, "columnWords('status')")], [1, 1, 2]); // OBJECTIVES-01b (2026-12-24): re-pointed — Status heads both tables (one until then)
   for (const shared of ['Start Date', 'End Date', "'Status'", `'${CANCEL_WORDS}'`, WRITE_FAILED_WORDS]) assert.ok(!file.includes(shared), `the words file does not retype ${shared}`);
   assert.doesNotMatch(file, /createHash|prisma|console\.|Date\.now|new Date\(/);
   // Each sentence is typed in the words file, and in no other file of this step.
@@ -1066,7 +1092,7 @@ const P1_ID = '00000000-0000-4000-8000-0000000000a1';
 const P2_ID = '00000000-0000-4000-8000-0000000000a2';
 const O1_ID = '00000000-0000-4000-8000-0000000000b1';
 const O2_ID = '00000000-0000-4000-8000-0000000000b2';
-const ANSWER: ObjectivesAnswer = {
+const LEVELS: ObjectivesAnswer = {
   projects: [{ id: P2_ID, name: KILN }, { id: P1_ID, name: LANTERN }],
   objectives: [
     { id: O1_ID, projectId: P1_ID, project: LANTERN, name: CARILLON, status: 'open', firstAt: '2026-11-03T09:00:00.000Z', lastAt: '2026-11-05T17:30:00.000Z', descriptions: 3 },
@@ -1077,6 +1103,8 @@ const ANSWER: ObjectivesAnswer = {
     { id: '00000000-0000-4000-8000-0000000000c9', objectiveId: O2_ID, project: KILN, objective: 'Fire the made-up glaze', no: 1, text: 'Mix the made-up slip' },
   ],
 };
+/** OBJECTIVES-01b (2026-12-24): what the tables read — the levels above (ANSWER until then), with no task on a line and none in the log. */
+const ANSWER: LinesAnswer = tasksOnLinesOf(LEVELS, [], []);
 const never = (): void => { throw new Error('objectives01a: a rendered view calls nothing'); };
 const viewProps = (over: Partial<ObjectivesViewProps> = {}): ObjectivesViewProps => ({
   read: { kind: 'read', answer: ANSWER }, zone: ZONE,
@@ -1086,6 +1114,7 @@ const viewProps = (over: Partial<ObjectivesViewProps> = {}): ObjectivesViewProps
   picks: new Map(), rowRefused: new Map(), onPickStatus: never,
   lineFilters: NO_DESCRIPTIONS_FILTERS, onLineFilters: never, lineSort: null, onLineSort: never, lineOpenFilter: null, onLineOpenFilter: never,
   addingLines: false, onToggleLines: never, lineBlank: EMPTY_DESCRIPTION_BLANK, onLineBlank: never, lineRefused: null, lineSaving: false, onSaveLines: never, onCancelLines: never,
+  openLine: null, onOpenLine: never, onCloseLine: never, taskPicked: '', onTaskPicked: never, taskSaving: false, taskRefused: null, onPutTask: never, onTakeOffTask: never, // OBJECTIVES-01b (2026-12-24): the line opened under its row
   ...over,
 });
 const draw = (over: Partial<ObjectivesViewProps> = {}): string => renderToStaticMarkup(React.createElement(ObjectivesView, viewProps(over)));
@@ -1112,11 +1141,11 @@ test('T1a THE TABLES, RENDERED — the titles, the heads, the states: reading; u
   const full = draw();
   assert.equal(text(tagOf(full, 'data-objectives-title') + innerOf(full, 'data-objectives-title')), 'Objectives');
   assert.equal(innerOf(full, 'data-descriptions-title'), 'Descriptions');
-  assert.deepEqual([...full.matchAll(/ data-objectives-sort="(\w+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]), [['start', 'Start Date'], ['end', 'End Date'], ['project', 'Project'], ['objective', 'Objective'], ['descriptions', 'Descriptions'], ['status', 'Status']]);
-  assert.deepEqual([...full.matchAll(/ data-descriptions-sort="(\w+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]), [['project', 'Project'], ['objective', 'Objective'], ['no', 'No.'], ['description', 'Description']]);
-  assert.deepEqual([...full.matchAll(/ data-objectives-filter="(\w+)"/g)].map((m) => m[1]), ['start', 'end', 'project', 'objective', 'descriptions', 'status'], 'every column filters');
-  assert.deepEqual(OBJECTIVES_TABLE_COLUMNS.map((c) => [c.key, c.label, c.kind]), [['start', 'Start Date', 'value'], ['end', 'End Date', 'value'], ['project', 'Project', 'value'], ['objective', 'Objective', 'text'], ['descriptions', 'Descriptions', 'value'], ['status', 'Status', 'value']]);
-  assert.deepEqual(DESCRIPTIONS_TABLE_COLUMNS.map((c) => [c.key, c.label, c.kind]), [['project', 'Project', 'value'], ['objective', 'Objective', 'value'], ['no', 'No.', 'value'], ['description', 'Description', 'text']]);
+  assert.deepEqual([...full.matchAll(/ data-objectives-sort="(\w+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]), [['start', 'Start Date'], ['end', 'End Date'], ['project', 'Project'], ['objective', 'Objective'], ['descriptions', 'Descriptions'], ['leftOff', 'Where I Left Off'], ['status', 'Status']]); // OBJECTIVES-01b (2026-12-24): re-pointed, this line and the four after it — the seven heads and the six
+  assert.deepEqual([...full.matchAll(/ data-descriptions-sort="(\w+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]), [['project', 'Project'], ['objective', 'Objective'], ['no', 'No.'], ['description', 'Description'], ['task', 'Task'], ['status', 'Status']]);
+  assert.deepEqual([...full.matchAll(/ data-objectives-filter="(\w+)"/g)].map((m) => m[1]), ['start', 'end', 'project', 'objective', 'descriptions', 'leftOff', 'status'], 'every column filters');
+  assert.deepEqual(OBJECTIVES_TABLE_COLUMNS.map((c) => [c.key, c.label, c.kind]), [['start', 'Start Date', 'value'], ['end', 'End Date', 'value'], ['project', 'Project', 'value'], ['objective', 'Objective', 'text'], ['descriptions', 'Descriptions', 'value'], ['leftOff', 'Where I Left Off', 'text'], ['status', 'Status', 'value']]);
+  assert.deepEqual(DESCRIPTIONS_TABLE_COLUMNS.map((c) => [c.key, c.label, c.kind]), [['project', 'Project', 'value'], ['objective', 'Objective', 'value'], ['no', 'No.', 'value'], ['description', 'Description', 'text'], ['task', 'Task', 'value'], ['status', 'Status', 'value']]);
   // The chips in the controls row, in order, open once the read is in.
   assert.deepEqual([innerOf(full, 'data-objectives-add-project'), innerOf(full, 'data-objectives-add-objective'), innerOf(full, 'data-descriptions-add')], ['+ project', '+ objective', '+ description']);
   assert.ok(full.indexOf('data-objectives-title') < full.indexOf('data-objectives-add-project') && full.indexOf('data-objectives-add-project') < full.indexOf('data-objectives-add-objective') && full.indexOf('data-objectives-add-objective') < full.indexOf('data-objectives-csv'));
@@ -1142,12 +1171,12 @@ test('T1a THE TABLES, RENDERED — the titles, the heads, the states: reading; u
     assert.deepEqual([shut(tagOf(html, 'data-objectives-add-project')), shut(tagOf(html, 'data-objectives-add-objective'))], [true, true]);
   }
   // Read, no project: "+ project" open, "+ objective" shut.
-  const none = draw({ read: { kind: 'read', answer: { projects: [], objectives: [], descriptions: [] } } });
+  const none = draw({ read: { kind: 'read', answer: { projects: [], objectives: [], descriptions: [], tasks: [] } } }); // OBJECTIVES-01b (2026-12-24): the answer holds the log's tasks too, here and below
   assert.equal(innerOf(none, 'data-objectives-no-project'), 'No project yet.');
   assert.deepEqual([shut(tagOf(none, 'data-objectives-add-project')), shut(tagOf(none, 'data-objectives-add-objective'))], [false, true], '"+ objective" is shut while the account holds no project');
   assert.ok(!has(none, 'data-objectives-table') && !has(none, 'data-descriptions') && !has(none, 'data-objectives-no-objective'));
   // Read, a project and no objective: both open; no Descriptions table.
-  const noObjective = draw({ read: { kind: 'read', answer: { projects: ANSWER.projects, objectives: [], descriptions: [] } } });
+  const noObjective = draw({ read: { kind: 'read', answer: { projects: ANSWER.projects, objectives: [], descriptions: [], tasks: [] } } });
   assert.equal(innerOf(noObjective, 'data-objectives-no-objective'), 'No objective yet.');
   assert.deepEqual([shut(tagOf(noObjective, 'data-objectives-add-project')), shut(tagOf(noObjective, 'data-objectives-add-objective'))], [false, false]);
   assert.ok(!has(noObjective, 'data-objectives-table') && !has(noObjective, 'data-descriptions') && !has(noObjective, 'data-descriptions-title') && !has(noObjective, 'data-objectives-no-project'));
@@ -1161,14 +1190,14 @@ test('T1b THE TABLES, RENDERED — the rows and the blank rows: a row\'s cells a
   assert.deepEqual([...full.matchAll(/ data-objectives-row="([^"]+)"/g)].map((m) => m[1]), [O1_ID, O2_ID]);
   const row = full.slice(full.indexOf(`data-objectives-row="${O1_ID}"`), full.indexOf(`data-objectives-row="${O2_ID}"`));
   const cells = [...row.matchAll(/<td[^>]* data-objectives-cell="(\w+)"[^>]*>((?:.|\n)*?)<\/td>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(cells.slice(0, 5).map(([k, v]) => [k, text(v)]), [['start', '2026-11-03'], ['end', '2026-11-05'], ['project', LANTERN], ['objective', CARILLON], ['descriptions', '3']]);
+  assert.deepEqual(cells.slice(0, 6).map(([k, v]) => [k, text(v)]), [['start', '2026-11-03'], ['end', '2026-11-05'], ['project', LANTERN], ['objective', CARILLON], ['descriptions', '0 of 3 done'], ['leftOff', 'Lines with no task: 1–3.']]); // OBJECTIVES-01b (2026-12-24): re-pointed — how many lines are done (their count until then), and where it was left off
   assert.deepEqual([dayWords(ANSWER.objectives[0].firstAt, ZONE), dayWords(ANSWER.objectives[0].lastAt, ZONE)], ['2026-11-03', '2026-11-05']);
   assert.ok(row.includes(`data-objectives-cell="objective" title="${CARILLON}"`), 'the objective\'s whole name is in its title');
-  assert.equal(cells[5][0], 'status');
-  assert.deepEqual(optionsOf(cells[5][1]), ['Open', 'Parked']);
-  assert.match(cells[5][1], /<select [^>]*data-objectives-status-pick="true"[^>]*>/);
-  assert.match(cells[5][1], /<option value="open" selected="">Open<\/option>/);
-  assert.ok(!/<select[^>]* disabled=""/.test(cells[5][1]) && !has(row, 'data-objectives-row-refused'));
+  assert.equal(cells[6][0], 'status'); // OBJECTIVES-01b (2026-12-24): re-pointed — the seventh cell, on this line and the four after it (the sixth until then)
+  assert.deepEqual(optionsOf(cells[6][1]), ['Open', 'Parked']);
+  assert.match(cells[6][1], /<select [^>]*data-objectives-status-pick="true"[^>]*>/);
+  assert.match(cells[6][1], /<option value="open" selected="">Open<\/option>/);
+  assert.ok(!/<select[^>]* disabled=""/.test(cells[6][1]) && !has(row, 'data-objectives-row-refused'));
   // The days are the viewer's own.
   assert.match(draw({ zone: 'Pacific/Kiritimati' }), /data-objectives-cell="end">2026-11-06</);
   // A pick shows at once, the select shut until the route answers.
@@ -1188,14 +1217,14 @@ test('T1b THE TABLES, RENDERED — the rows and the blank rows: a row\'s cells a
   assert.ok(tagOf(project, 'data-objectives-blank-row').includes(OBJECTIVES_ROW_TINT) && tagOf(project, 'data-objectives-blank-said').includes(OBJECTIVES_ROW_TINT));
   assert.equal(OBJECTIVES_ROW_TINT, 'bg-amber-50');
   const blankCells = (html: string, name: string): [string, string][] => [...html.matchAll(new RegExp(`<td[^>]* data-${name}-blank-cell="(\\w+)"[^>]*>((?:.|\\n)*?)</td>`, 'g'))].map((m) => [m[1], m[2]]);
-  assert.deepEqual(blankCells(project, 'objectives').map(([k, v]) => [k, /<input|<select|<textarea/.test(v) ? 'box' : text(v)]), [['start', BLANK], ['end', BLANK], ['project', 'box'], ['objective', BLANK], ['descriptions', BLANK], ['status', BLANK]]);
+  assert.deepEqual(blankCells(project, 'objectives').map(([k, v]) => [k, /<input|<select|<textarea/.test(v) ? 'box' : text(v)]), [['start', BLANK], ['end', BLANK], ['project', 'box'], ['objective', BLANK], ['descriptions', BLANK], ['leftOff', BLANK], ['status', BLANK]]); // OBJECTIVES-01b (2026-12-24): re-pointed — the blank dash under Where I Left Off
   assert.match(tagOf(project, 'data-objectives-box="project-name"'), /^<input type="text" class="w-full min-w-\[7rem\] px-1 py-0\.5 border border-border rounded text-xs bg-white" aria-label="Project" data-objectives-box="project-name" value="Typed made-up"\/>$/);
   assert.deepEqual([innerOf(project, 'data-objectives-blank-save'), innerOf(project, 'data-objectives-blank-cancel')], ['save the project', 'cancel']);
   assert.deepEqual([shut(tagOf(project, 'data-objectives-blank-save')), shut(tagOf(project, 'data-objectives-blank-cancel')), has(project, 'data-objectives-blank-refused')], [false, false, false]);
   assert.match(tagOf(project, 'data-objectives-add-project'), /border-brand-purple.* aria-pressed="true"/);
   assert.match(tagOf(project, 'data-objectives-add-objective'), /aria-pressed="false"/);
   // The blank row stands with no objective yet — the table is drawn for it.
-  const firstProject = draw({ read: { kind: 'read', answer: { projects: [], objectives: [], descriptions: [] } }, adding: 'project' });
+  const firstProject = draw({ read: { kind: 'read', answer: { projects: [], objectives: [], descriptions: [], tasks: [] } }, adding: 'project' });
   assert.ok(has(firstProject, 'data-objectives-table') && has(firstProject, 'data-objectives-blank-row') && !has(firstProject, 'data-objectives-row'));
   // Saving shuts both chips of the row; a refusal shows beside them with its field.
   const saving = draw({ adding: 'project', blankSaving: true });
@@ -1210,7 +1239,7 @@ test('T1b THE TABLES, RENDERED — the rows and the blank rows: a row\'s cells a
 
   // "+ objective": a pick of the account's projects, a box under Objective, a textarea under Descriptions.
   const objective = draw({ adding: 'objective', objectiveBlank: { project: P1_ID, objective: 'Typed made-up', descriptions: 'one\ntwo' } });
-  assert.deepEqual(blankCells(objective, 'objectives').map(([k, v]) => [k, /<input|<select|<textarea/.test(v) ? 'box' : text(v)]), [['start', BLANK], ['end', BLANK], ['project', 'box'], ['objective', 'box'], ['descriptions', 'box'], ['status', BLANK]]);
+  assert.deepEqual(blankCells(objective, 'objectives').map(([k, v]) => [k, /<input|<select|<textarea/.test(v) ? 'box' : text(v)]), [['start', BLANK], ['end', BLANK], ['project', 'box'], ['objective', 'box'], ['descriptions', 'box'], ['leftOff', BLANK], ['status', BLANK]]); // OBJECTIVES-01b (2026-12-24): re-pointed — the same
   const pick = blankCells(objective, 'objectives')[2][1];
   assert.match(pick, /^<select class="w-full min-w-\[9\.5rem\] px-1 py-0\.5 border border-border rounded text-xs bg-white" aria-label="Project" data-objectives-box="project">/);
   assert.deepEqual(optionsOf(pick), ['(shut) choose a project', KILN, LANTERN]);
@@ -1228,13 +1257,13 @@ test('T1b THE TABLES, RENDERED — the rows and the blank rows: a row\'s cells a
   const lineRows = [...full.matchAll(/<tr[^>]* data-descriptions-row="[^"]+"[^>]*>((?:.|\n)*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<td[^>]* data-descriptions-cell="(\w+)"[^>]*>((?:.|\n)*?)<\/td>/g)].map((c) => text(c[2])));
   // A description reads whole: its words stand in a box of their own that wraps.
   assert.equal(count(full, '<span class="block whitespace-normal break-words" data-descriptions-line="true">'), 4);
-  assert.deepEqual(lineRows, [...LINES.map((t, i) => [LANTERN, CARILLON, String(i + 1), t]), [KILN, 'Fire the made-up glaze', '1', 'Mix the made-up slip']]);
+  assert.deepEqual(lineRows, [...LINES.map((t, i) => [LANTERN, CARILLON, String(i + 1), t, BLANK, BLANK]), [KILN, 'Fire the made-up glaze', '1', 'Mix the made-up slip', BLANK, BLANK]]); // OBJECTIVES-01b (2026-12-24): re-pointed — Task and Status, blank while no task is on the line
   assert.ok(!has(full, 'data-descriptions-blank-row'));
   // "+ description": a blank row FIRST — a pick of the account's objectives, the same textarea.
   const lines = draw({ addingLines: true, lineBlank: { objective: O2_ID, descriptions: 'a\nb\nc\nd\ne' } });
   assert.ok(lines.indexOf('data-descriptions-blank-row') < lines.indexOf('data-descriptions-row='), 'the blank row is first');
   assert.ok(tagOf(lines, 'data-descriptions-blank-row').includes(OBJECTIVES_ROW_TINT) && tagOf(lines, 'data-descriptions-blank-said').includes(OBJECTIVES_ROW_TINT));
-  assert.deepEqual(blankCells(lines, 'descriptions').map(([k, v]) => [k, /<input|<select|<textarea/.test(v) ? 'box' : text(v)]), [['project', BLANK], ['objective', 'box'], ['no', BLANK], ['description', 'box']]);
+  assert.deepEqual(blankCells(lines, 'descriptions').map(([k, v]) => [k, /<input|<select|<textarea/.test(v) ? 'box' : text(v)]), [['project', BLANK], ['objective', 'box'], ['no', BLANK], ['description', 'box'], ['task', BLANK], ['status', BLANK]]); // OBJECTIVES-01b (2026-12-24): re-pointed — the blank dash under Task and Status
   const objectivePick = blankCells(lines, 'descriptions')[1][1];
   assert.match(objectivePick, /^<select class="w-full min-w-\[12rem\] px-1 py-0\.5 border border-border rounded text-xs bg-white" aria-label="Objective" data-descriptions-box="objective">/);
   assert.deepEqual(optionsOf(objectivePick), ['(shut) choose an objective', `${LANTERN} › ${CARILLON}`, `${KILN} › Fire the made-up glaze`]);
@@ -1270,8 +1299,8 @@ test('T1b THE TABLES, RENDERED — the rows and the blank rows: a row\'s cells a
   ]) assert.ok(table.includes(typed), typed);
   // The table file: 'use client'; the rules' TYPES alone; the words from the words file; the shared table.
   assert.equal(whole(TABLE).split('\n').find((l) => l.startsWith("'use")), "'use client';");
-  assert.match(table, /^import type \{ DescriptionRow, ObjectiveRow, ObjectivesAnswer \} from '@\/lib\/worklog\/objectives';$/m);
-  assert.equal(count(table, "'@/lib/worklog/objectives'"), 1);
+  assert.match(table, /^import type \{ LineRow, LinesAnswer, LogTask, ObjectiveLinesRow \} from '@\/lib\/worklog\/lineTasks';$/m); // OBJECTIVES-01b (2026-12-24): re-pointed — the answer's types are the new rules' (src/lib/worklog/objectives.ts's until then)
+  assert.deepEqual([count(table, "'@/lib/worklog/lineTasks'"), count(table, "'@/lib/worklog/objectives'")], [1, 0]);
   assert.match(table, /^import DataTable, \{ cellClass as cell, chipClass as chip \} from '@\/components\/table\/DataTable';$/m);
   assert.match(table, /^import \{ dayWords \} from '@\/lib\/worklog\/worklogWords';$/m);
   assert.deepEqual([count(table, 'name="objectives"'), count(table, 'name="descriptions"'), count(table, "{ name: 'objectives.csv' }"), count(table, "{ name: 'descriptions.csv' }")], [1, 1, 1, 1]);

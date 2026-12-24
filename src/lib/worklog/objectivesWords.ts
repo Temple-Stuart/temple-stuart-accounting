@@ -17,34 +17,44 @@ import { CANCEL_WORDS, WRITE_FAILED_WORDS, columnWords } from './worklogWords';
 export const OBJECTIVES_TITLE = 'Objectives';
 export const DESCRIPTIONS_TITLE = 'Descriptions';
 
-/** The Objectives table's six columns, in order: each its key and the words of its head — three of them the work log's own. */
+/**
+ * The Objectives table's seven columns, in order: each its key and the words of its head — three of them the work log's own.
+ * OBJECTIVES-01b (2026-12-24): six until then; Where I Left Off stands before Status, and what it says is
+ * src/lib/worklog/lineTasksWords.ts.
+ */
 export const OBJECTIVES_COLUMNS = [
   { key: 'start', label: columnWords('start') },
   { key: 'end', label: columnWords('end') },
   { key: 'project', label: 'Project' },
   { key: 'objective', label: 'Objective' },
   { key: 'descriptions', label: 'Descriptions' },
+  { key: 'leftOff', label: 'Where I Left Off' },
   { key: 'status', label: columnWords('status') },
 ] as const;
 export type ObjectivesColumnKey = (typeof OBJECTIVES_COLUMNS)[number]['key'];
 
-/** The Descriptions table's four columns, in order. */
+/**
+ * The Descriptions table's six columns, in order. OBJECTIVES-01b (2026-12-24): four until then; Task and Status — the work
+ * log's own head — stand after the line, and what they say is src/lib/worklog/lineTasksWords.ts.
+ */
 export const DESCRIPTIONS_COLUMNS = [
   { key: 'project', label: 'Project' },
   { key: 'objective', label: 'Objective' },
   { key: 'no', label: 'No.' },
   { key: 'description', label: 'Description' },
+  { key: 'task', label: 'Task' },
+  { key: 'status', label: columnWords('status') },
 ] as const;
 export type DescriptionsColumnKey = (typeof DESCRIPTIONS_COLUMNS)[number]['key'];
 
-/** A head of the Objectives table — thrown by name for a key that is none of the six. */
+/** A head of the Objectives table — thrown by name for a key that is none of the seven (OBJECTIVES-01b, 2026-12-24: six until then). */
 export function objectivesColumnWords(column: string): string {
   const found = OBJECTIVES_COLUMNS.find((c) => c.key === column);
   if (found === undefined) throw new Error(`objectivesWords: no objectives column ${JSON.stringify(column)}`);
   return found.label;
 }
 
-/** A head of the Descriptions table — thrown by name for a key that is none of the four. */
+/** A head of the Descriptions table — thrown by name for a key that is none of the six (OBJECTIVES-01b, 2026-12-24: four until then). */
 export function descriptionsColumnWords(column: string): string {
   const found = DESCRIPTIONS_COLUMNS.find((c) => c.key === column);
   if (found === undefined) throw new Error(`objectivesWords: no descriptions column ${JSON.stringify(column)}`);
