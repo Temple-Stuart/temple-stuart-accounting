@@ -22,6 +22,13 @@
  *     /api/worklog/github); the secret is read only by "show" and "copy" (POST /api/worklog/github/secret), made anew by PUT.
  *     The panel reads none of the hookup's rules but that leaf: src/lib/worklog/github.ts reaches node:crypto, which the
  *     browser's bundle cannot read (Alex's ruling, 2026-12-22). Closed, it forgets the secret.
+ *   · WORKLOG-01e (Alex, 2026-12-24): "load the past", after "connect GitHub", opens its own panel under GitHub's
+ *     (src/components/worklog/HistoryPanel.tsx): one git command to run, and the box for the file it makes. A file chosen is sent at
+ *     once to be checked (POST /api/worklog/history?step=check, which saves nothing) and the panel says what it holds and what of it is
+ *     new; "load it" sends the same file to be loaded (?step=load), and after it the log is read again, whatever it answered. A file
+ *     over the cap is refused here, before it is sent. The file and what is said of it are ONE piece of state: an answer is kept only
+ *     while the file it answers is still the one chosen, and the panel closed forgets both. The words and the two answers' readers are
+ *     src/lib/worklog/historyWords.ts; the rules, src/lib/worklog/history.ts, reach node:crypto and are not read here.
  * Every refusal is shown in its row in the house's red words, by the field it names; a failed read says so in words, never
  * an empty table. Days are the viewer's own (the time zone read in the browser, as the Time sheet's blank row reads it).
  * The words are src/lib/worklog/worklogWords.ts; the rules are the routes' (src/lib/worklog/worklog.ts — its types alone
@@ -32,12 +39,14 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import DataTable, { cellClass as cell, chipClass as chip } from '@/components/table/DataTable';
+import { HistoryPanel, type HistoryPanelProps, type PastSaid } from '@/components/worklog/HistoryPanel';
 import type { TableColumn } from '@/lib/table/columns';
 import { filterRows, noFilters, type TableFilters } from '@/lib/table/filters';
 import { numberKey, sortRows, textKey, type TableSort } from '@/lib/table/sort';
 import { BLANK } from '@/lib/table/words';
 import type { FirstLine, WorkLogRow, WorkLogTexts } from '@/lib/worklog/worklog';
 import { githubAddressOf } from '@/lib/worklog/githubAddress';
+import { FILE_TOO_LARGE_WORDS, HISTORY_COMMAND, HISTORY_MAX_BYTES, LOAD_PAST_WORDS, historyCheckOf, historyLoadedOf, type HistoryStep } from '@/lib/worklog/historyWords';
 import {
   ADD_TASK_WORDS, CANCEL_WORDS, EMPTY_LOG_WORDS, FIRST_STATUS, NO_TEXT_WORDS, READING_WORDS, SAVE_TASK_WORDS, SAVE_WORDS, SAVING_WORDS, TEXTS_READING_WORDS,
   TEXTS_UNREADABLE_WORDS, TEXT_COLUMNS, UNREADABLE_WORDS, WORKLOG_COLUMNS, WORKLOG_TITLE, WORK_STATUSES, WORK_STATUS_WORDS, WRITE_FAILED_WORDS,
@@ -157,6 +166,10 @@ export interface WorkLogViewProps {
   readonly connecting: boolean;
   readonly onToggleConnecting: () => void;
   readonly github: GitHubPanelProps;
+  /** WORKLOG-01e (Alex, 2026-12-24): "load the past" — its panel, while it is pressed. */
+  readonly loadingPast: boolean;
+  readonly onToggleLoadingPast: () => void;
+  readonly past: HistoryPanelProps;
 }
 
 /** The nine statuses as options, in order. */
@@ -392,12 +405,14 @@ export function WorkLogView(props: WorkLogViewProps) {
             <h2 className="text-sm font-bold text-brand-purple" data-worklog-title>{WORKLOG_TITLE}</h2>
             <button type="button" className={adding ? chipOn : chip} onClick={props.onToggleAdding} aria-pressed={adding} data-worklog-add>{ADD_TASK_WORDS}</button>
             <button type="button" className={props.connecting ? chipOn : chip} onClick={props.onToggleConnecting} aria-pressed={props.connecting} data-worklog-connect>{CONNECT_GITHUB_WORDS}</button>
+            <button type="button" className={props.loadingPast ? chipOn : chip} onClick={props.onToggleLoadingPast} aria-pressed={props.loadingPast} data-worklog-load-past>{LOAD_PAST_WORDS}</button>
           </>
         )}
         renderRow={renderRow}
         foot={null}
       >
         {props.connecting && <GitHubPanel {...props.github} zone={zone} />}
+        {props.loadingPast && <HistoryPanel {...props.past} />}
         {(read.kind === 'reading' || (read.kind === 'read' && zone === null)) && <p className="text-xs text-text-muted" data-worklog-reading>{READING_WORDS}</p>}
         {read.kind === 'failed' && <p className="text-xs text-brand-red" data-worklog-unreadable>{read.words === null ? UNREADABLE_WORDS : `${UNREADABLE_WORDS} ${read.words}`}</p>}
         {loaded && lines.length === 0 && <p className="text-xs text-text-muted" data-worklog-empty>{EMPTY_LOG_WORDS}</p>}
@@ -428,6 +443,8 @@ const taskUrl = (key: string): string => `/api/worklog/${encodeURIComponent(key)
 /** The account's GitHub hookup (read, and made when none stood), and its secret (read; made anew). */
 const GITHUB_URL = '/api/worklog/github';
 const GITHUB_SECRET_URL = '/api/worklog/github/secret';
+/** WORKLOG-01e: the file git's command makes, checked and loaded by one route's two steps. */
+const HISTORY_URL = '/api/worklog/history';
 /** A write that was not answered in words, said so. */
 const refusedOf = (a: Exclude<Answered, { kind: 'yes' }>): Refused => (a.kind === 'refused' ? { field: a.field, words: a.words } : { field: undefined, words: WRITE_FAILED_WORDS });
 const without = <V,>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<string, V> => {
@@ -435,6 +452,12 @@ const without = <V,>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<stri
   next.delete(key);
   return next;
 };
+
+/** WORKLOG-01e: the file chosen under "load the past", with what is said of it — one piece, so neither is ever told of the other's. */
+interface ChosenFile {
+  readonly file: File;
+  readonly said: PastSaid;
+}
 
 /** The work log on /tasks: its reads and its writes, drawn by WorkLogView. */
 export default function WorkLogTable() {
@@ -464,6 +487,9 @@ export default function WorkLogTable() {
   const [asking, setAsking] = useState(false);
   const [renewing, setRenewing] = useState(false);
   const [renewRefused, setRenewRefused] = useState<Refused | null>(null);
+  const [loadingPast, setLoadingPast] = useState(false);
+  const [chosen, setChosen] = useState<ChosenFile | null>(null);
+  const [commandCopied, setCommandCopied] = useState<boolean | null>(null);
 
   // The viewer's own time zone, read in the browser (as the Time sheet's blank row reads it, ExpenseForm.tsx :94).
   useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
@@ -631,6 +657,57 @@ export default function WorkLogTable() {
     setCopy(null);
   };
 
+  // WORKLOG-01e: the panel closed forgets the file, what was said of it and the copy.
+  const toggleLoadingPast = () => {
+    setLoadingPast((open) => !open);
+    setChosen(null);
+    setCommandCopied(null);
+  };
+
+  const copyCommand = async () => {
+    setCommandCopied(null);
+    try {
+      await navigator.clipboard.writeText(HISTORY_COMMAND);
+      setCommandCopied(true);
+    } catch {
+      setCommandCopied(false);
+    }
+  };
+
+  /** The file itself, sent for one step of the history route: what the caller reads of a yes, or the refusal in its words — an answer of no known shape is no answer. */
+  const sendFile = async <T,>(file: File, step: HistoryStep, readerOf: (body: unknown) => T | null): Promise<{ readonly read: T } | { readonly words: string }> => {
+    const a = await askRoute(`${HISTORY_URL}?step=${step}`, { method: 'POST', headers: { 'content-type': 'text/plain; charset=utf-8' }, body: file });
+    if (a.kind !== 'yes') return { words: refusedOf(a).words };
+    const read = readerOf(a.body);
+    return read === null ? { words: WRITE_FAILED_WORDS } : { read };
+  };
+
+  /** What is said of a file is kept only while that file is still the one chosen: a late answer is dropped. */
+  const sayOf = (file: File, said: PastSaid) => setChosen((now) => (now !== null && now.file === file ? { file, said } : now));
+
+  const chooseFile = async (file: File | null) => {
+    if (file === null) {
+      setChosen(null);
+      return;
+    }
+    if (file.size > HISTORY_MAX_BYTES) {
+      setChosen({ file, said: { kind: 'refused', words: FILE_TOO_LARGE_WORDS } });
+      return;
+    }
+    setChosen({ file, said: { kind: 'checking' } });
+    const answer = await sendFile(file, 'check', historyCheckOf);
+    sayOf(file, 'read' in answer ? { kind: 'checked', check: answer.read } : { kind: 'refused', words: answer.words });
+  };
+
+  const loadFile = async () => {
+    if (chosen === null || chosen.said.kind !== 'checked') return;
+    const { file, said } = chosen;
+    setChosen({ file, said: { kind: 'loading', check: said.check } });
+    const answer = await sendFile(file, 'load', historyLoadedOf);
+    sayOf(file, 'read' in answer ? { kind: 'loaded', loaded: answer.read } : { kind: 'refused', words: answer.words });
+    setWrites((n) => n + 1);
+  };
+
   return (
     <WorkLogView
       read={read}
@@ -678,6 +755,15 @@ export default function WorkLogTable() {
         onRenew: () => void renewSecret(),
         renewing,
         renewRefused,
+      }}
+      loadingPast={loadingPast}
+      onToggleLoadingPast={toggleLoadingPast}
+      past={{
+        said: chosen === null ? { kind: 'none' } : chosen.said,
+        onChoose: (file) => void chooseFile(file),
+        onLoad: () => void loadFile(),
+        copied: commandCopied,
+        onCopy: () => void copyCommand(),
       }}
     />
   );

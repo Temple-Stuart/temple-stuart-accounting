@@ -34,8 +34,8 @@
  *          its creation). Its facts: pr:N:opened; on its close, pr:N:merged (the merge commit, the base branch) or
  *          pr:N:closed; reopened removes the closed one. The commits waiting on its head branch join its task.
  *        deployment_status — a success in production alone: the merged PR whose merge commit is the sha deployed goes live
- *          (pr:N:live: the deploy's instant, its number, the sha), with every other PR merged into the same branch at or
- *          before it whose task still reads Merged. A sha of no merged PR: nothing.
+ *          (pr:N:live: the deploy's instant, its number, the sha), with every other PR merged into the same branch at or before it whose task still
+ *          reads Merged. A sha of no merged PR: nothing. WORKLOG-01e (2026-12-24): it moves only PRs GitHub told the log of, never one loaded from git history.
  *      Every task touched: first_at and last_at widen to its facts, and its status is the latest PR fact's (github.ts).
  *   i  200 { ok: true, event, added, skipped } — the facts written, and those named but not (already kept, not distinct,
  *      no subject).
@@ -133,17 +133,17 @@ async function logPullRequest(tx: Tx, userId: string, pr: PullRequest): Promise<
   return { added: count, skipped: facts.length - count };
 }
 
-/** A deploy live in production: the PR merged as the sha deployed goes live, with every one merged into its branch before it still Merged. */
+/** A deploy live in production: the PR merged as the sha deployed goes live, with every one merged into its branch before it still Merged — PRs GitHub told the log of alone (source 'github'): one loaded from git history names no branch, and no deploy moves it (WORKLOG-01e, 2026-12-24). */
 async function logDeploy(tx: Tx, userId: string, deploy: DeployStatus): Promise<Counted> {
   const merged = await tx.work_log_events.findFirst({
-    where: { user_id: userId, kind: 'pr_merged', sha: deploy.sha },
+    where: { user_id: userId, kind: 'pr_merged', source: 'github', sha: deploy.sha },
     orderBy: [{ at: 'desc' }],
     select: { pr_number: true, branch: true, at: true },
   });
   if (merged === null) return NOTHING;
   if (merged.branch === null) throw new Error('github hook: a merged PR fact with no branch');
   const before = await tx.work_log_events.findMany({
-    where: { user_id: userId, kind: 'pr_merged', branch: merged.branch, at: { lte: merged.at } },
+    where: { user_id: userId, kind: 'pr_merged', source: 'github', branch: merged.branch, at: { lte: merged.at } },
     select: { pr_number: true, task_id: true },
   });
   const ids = before.map((b) => b.task_id).filter((id): id is string => id !== null);

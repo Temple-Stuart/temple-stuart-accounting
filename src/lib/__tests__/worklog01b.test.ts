@@ -948,6 +948,7 @@ const VIEW: WorkLogViewProps = {
   adding: false, onToggleAdding: NOOP, blank: EMPTY_BLANK, onBlank: NOOP, blankRefused: null, blankSaving: false, onSaveBlank: NOOP, onCancelBlank: NOOP,
   opened: null, onOpenCell: NOOP, texts: null, draft: '', onDraft: NOOP, draftRefused: null, draftSaving: false, onSaveDraft: NOOP, onCloseCell: NOOP,
   picks: new Map(), rowRefused: new Map(), onPickStatus: NOOP, connecting: false, onToggleConnecting: NOOP, github: { hookup: { kind: 'reading' }, origin: null, secret: { kind: 'dots' }, onShow: NOOP, onHide: NOOP, copy: null, onCopyAddress: NOOP, onCopySecret: NOOP, asking: false, onAsk: NOOP, onKeep: NOOP, onRenew: NOOP, renewing: false, renewRefused: null }, // WORKLOG-01c (2026-12-22): re-pointed — the view gained "connect GitHub" and its panel's props, the panel closed here (PINS-01: this step's own panel is drawn in worklog01c.test.ts)
+  loadingPast: false, onToggleLoadingPast: NOOP, past: { said: { kind: 'none' }, onChoose: NOOP, onLoad: NOOP, copied: null, onCopy: NOOP }, // WORKLOG-01e (2026-12-24): re-pointed — the view gained three props, "load the past": whether its panel is open, its toggle and the panel's own; closed here.
 };
 const drawn = (over: Partial<WorkLogViewProps>): string => renderToStaticMarkup(React.createElement(WorkLogView, { ...VIEW, ...over }));
 const escaped = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

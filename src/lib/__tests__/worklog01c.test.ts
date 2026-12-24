@@ -1664,6 +1664,7 @@ const VIEW: WorkLogViewProps = {
   adding: false, onToggleAdding: NOOP, blank: EMPTY_BLANK, onBlank: NOOP, blankRefused: null, blankSaving: false, onSaveBlank: NOOP, onCancelBlank: NOOP,
   opened: null, onOpenCell: NOOP, texts: null, draft: '', onDraft: NOOP, draftRefused: null, draftSaving: false, onSaveDraft: NOOP, onCloseCell: NOOP,
   picks: new Map(), rowRefused: new Map(), onPickStatus: NOOP, connecting: false, onToggleConnecting: NOOP, github: PANEL,
+  loadingPast: false, onToggleLoadingPast: NOOP, past: { said: { kind: 'none' }, onChoose: NOOP, onLoad: NOOP, copied: null, onCopy: NOOP }, // WORKLOG-01e (2026-12-24): re-pointed — the view gained three props, "load the past": whether its panel is open, its toggle and the panel's own; closed here.
 };
 const view = (over: Partial<WorkLogViewProps>): string => renderToStaticMarkup(React.createElement(WorkLogView, { ...VIEW, ...over }));
 const escaped = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
