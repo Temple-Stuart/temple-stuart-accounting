@@ -40,9 +40,9 @@
  * (a TYPE's row's head) and `joins` (whether a row's list was Join me's — data-live-joins; Join me's is the one row now).
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'; // BLOG-02 (2026-12-20): and useEffect — the JOIN mark's press, answered
+import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'; // BLOG-02 (2026-12-20): and useEffect — the JOIN mark's press, answered // EVENTGUESTS-01 (2026-12-24): and useReducer — each event's answers, counted
 import type { LivePlacesBubble, LivePlacesJoin } from '@/lib/livePlaces'; // BLOG-04 (2026-12-21): and LivePlacesType, a TYPE's row, until then
-import LiveJoinButton from './LiveJoinButton';
+import LiveJoinButton from './LiveJoinButton'; import LivePeople from './LivePeople'; // EVENTGUESTS-01 (2026-12-24): and a card's going line, with who is going under it
 import { MapPin } from 'lucide-react'; // CARDS-01 (2026-12-21): a Join me card's map pin — the app's own pin (src/components/trips/PublicActivitySearch.tsx, PublicTransferSearch.tsx)
 import { instagramTagHref, instagramTagWords } from '@/lib/operations/planVendor'; // CARDS-01 (2026-12-21): a tag's @ and its page — the one rule for each
 
@@ -85,7 +85,7 @@ export function Row({ label, hidden, earlier, later, children }: { label: string
     </div>
   );
 }
-
+/** EVENTGUESTS-01 (Alex, 2026-12-24): how many times each event's join button has held the visitor's own answer, by the event's id — the count one more answer makes of it. Pure; on the blank line that stood here. */ const answersAfter = (held: Readonly<Record<string, number>>, eventId: string): Readonly<Record<string, number>> => ({ ...held, [eventId]: (held[eventId] ?? 0) + 1 });
 export default function LivePlaces({ bubbles, joinKey, opens, joins, journal, earlier, later }: { // BLOG-04 (2026-12-21): and `types` and `map`, the TYPES' rows and a place's map link's words, until then
   bubbles: LivePlacesBubble[];
   /** Join me's bubble's key (src/lib/livePlaces.ts LIVE_PLACES_JOIN_KEY, handed in: this piece imports the leaf's types alone). */
@@ -99,7 +99,7 @@ export default function LivePlaces({ bubbles, joinKey, opens, joins, journal, ea
   earlier: string;
   later: string;
 }) {
-  const [open, setOpen] = useState(opens);
+  const [open, setOpen] = useState(opens); const [answers, onMine] = useReducer(answersAfter, {}); // EVENTGUESTS-01 (2026-12-24): and each event's answers, counted — `onMine` is the reducer's own dispatch, one function at every draw, so a button's effect runs for its answer and never for a redraw
   const joinBubble = bubbles.find((bubble) => bubble.key === joinKey);
   // BLOG-02 (Alex, 2026-12-20): A DAY'S JOIN MARK, pressed anywhere on the page, opens Join me, whichever bubble is open. Its press is answered
   // here, in React state alone (nothing stored, no cookie, nothing written to the address); the mark's own link still brings the events into view.
@@ -133,9 +133,9 @@ export default function LivePlaces({ bubbles, joinKey, opens, joins, journal, ea
               <p className="ts-live-events__title">{join.map !== null && <a href={join.map.href} className="ts-live-events__pin" target="_blank" rel="noopener noreferrer" aria-label={join.map.label}><MapPin size={16} aria-hidden="true" /></a>}<a href={journal} className="ts-live-words__name" data-live-pick={join.item.date}>{join.item.name}</a></p>
               <p className="ts-live-words__when">{join.item.when}</p>
               {/* CARDS-01 (2026-12-21): its TYPE, its name and when, each its own line — one head until then, `<p className="ts-live-words__head">` holding the four: the TYPE, the name, when and the mode (ts-live-words__state) */}
-              {join.item.lines.map((line) => <div key={line.key} data-live-join-line={line.key}><p className="ts-live-words__label">{line.label}</p><p className="ts-live-words__text">{line.text}</p></div>)}
+              {join.item.lines.map((line) => <div key={line.key} data-live-join-line={line.key}><p className="ts-live-words__label">{line.label}</p>{line.key === 'going' && join.facts !== null ? <LivePeople eventId={join.facts.eventId} text={line.text} answers={answers[join.facts.eventId] ?? 0} /> : <p className="ts-live-words__text">{line.text}</p>}</div>)}{/* EVENTGUESTS-01 (2026-12-24): the going line of an event ahead is LivePeople's — the same words, and who is going under them once the visitor's own answer is held; every line as it is on the others, and on an event gone by */}
               <div className="ts-live-events__foot">
-                {join.facts !== null ? <LiveJoinButton {...join.facts} beside={join.whatsapp === null ? null : <WhatsAppCell {...join.whatsapp} />} /> : <div className="ts-live-events__buttons"><p className="ts-live-events__gone">{join.item.mode}</p>{join.whatsapp !== null && <WhatsAppCell {...join.whatsapp} />}</div>}
+                {join.facts !== null ? <LiveJoinButton {...join.facts} onMine={onMine} beside={join.whatsapp === null ? null : <WhatsAppCell {...join.whatsapp} />} /> : <div className="ts-live-events__buttons"><p className="ts-live-events__gone">{join.item.mode}</p>{join.whatsapp !== null && <WhatsAppCell {...join.whatsapp} />}</div>}
                 {join.tag !== null && <a href={instagramTagHref(join.tag)} className="ts-live-events__instagram" target="_blank" rel="noopener noreferrer"><span className="ts-live-events__instagram-mark" aria-hidden="true" /><span className="ts-live-events__instagram-tag">{instagramTagWords(join.tag)}</span></a>}
               </div>
               {/* CARDS-01 (2026-12-21): the foot — the join button, or the row with the state's words; then the bubble — `{join.facts !== null && <LiveJoinButton {...join.facts} />}` alone until then (BLOG-04, 2026-12-21: no button row on a card of an event that already happened; every card's button until then) */}

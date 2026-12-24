@@ -23,7 +23,7 @@
  * STOPPAGE-01 (Alex, 2026-12-21): THE ROW'S SECOND CELL is the card's — what it hands in beside the facts (`beside`: its WhatsApp button,
  * src/components/trip/LivePlaces.tsx, or null): drawn after the sign-in link or the button, and the row is drawn when it holds any of the
  * three — the second cell alone, full width, when the act draws neither. Handed null, the row is as it was, byte for byte. The requests
- * and the moves are as they were: `beside` is drawn, never read.
+ * and the moves are as they were: `beside` is drawn, never read. EVENTGUESTS-01 (Alex, 2026-12-24): and each time it holds the visitor's own answer — the read's, and each move that lands — it says so with its event's id (`onMine`), for the card's going line (src/components/trip/LivePeople.tsx); never for a visitor signed out, an event gone, or a request that failed.
  */
 
 import { useEffect, useState, type ReactElement } from 'react';
@@ -112,7 +112,7 @@ export function LiveJoinDrawn({ act, disabled, message, onPress, beside }: { act
   );
 }
 
-export default function LiveJoinButton({ beside, ...facts }: JoinFacts & { beside: ReactElement | null }) { // STOPPAGE-01 (2026-12-21): and the row's second cell, handed through to the drawing — the four facts alone until then
+export default function LiveJoinButton({ beside, onMine, ...facts }: JoinFacts & { beside: ReactElement | null; onMine: (eventId: string) => void }) { // STOPPAGE-01 (2026-12-21): and the row's second cell, handed through to the drawing — the four facts alone until then // EVENTGUESTS-01 (2026-12-24): and onMine, told of each answer of the visitor's own — the facts and the second cell until then
   const { eventId } = facts;
   const [answer, setAnswer] = useState<JoinAnswer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,7 +127,7 @@ export default function LiveJoinButton({ beside, ...facts }: JoinFacts & { besid
       mounted = false;
     };
   }, [eventId]);
-
+  useEffect(() => { if (answer !== null && answer.kind === 'mine') onMine(eventId); }, [answer, eventId, onMine]); // EVENTGUESTS-01 (2026-12-24): each answer of the visitor's own, as it is set — on the blank line that stood here
   const act = answer === null ? joinPendingOf(facts) : joinActOf(facts, answer);
   const press = (move: Move): void => {
     setBusy(true);

@@ -38,7 +38,7 @@ import {
   timeRestSavedWords,
 } from '../hub/timeBox';
 import { saveTimeBox, type TimeBoxHost, type TimeBoxSave } from '../../components/workbench/operations/ledger/cellSaves';
-import TimeRowBox from '@/components/hub/TimeRowBox';
+import TimeRowBox from '@/components/hub/TimeRowBox'; import { TimeGuestsDrawn } from '@/components/hub/TimeGuests'; // EVENTGUESTS-01 (2026-12-24): who answered an event, drawn under its fields — the box alone until then
 import HostBox from '@/components/workbench/operations/ledger/HostBox';
 import { labelClass } from '@/components/hub/EventDetailPanel';
 import { BOX, PUBLISH_BUTTON, SAID, STATE } from '@/components/hub/CalendarDayStory';
@@ -465,18 +465,18 @@ test('V5 the leaf, by its content: the sixth argument, null unless handed; TimeB
 
 // ── V6 · THE BOX, DRAWN ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('V6 the box drawn: its labels the box’s six, then HOST_COLUMNS’ four, each its column’s head word; a row that holds an event opens filled; a row that hosts none, Access Type alone open; a Business row, a charge and a record with no plan, all four fields shut over the sheet’s own refusal; the choice none, then the four modes; Save shut with nothing changed; nothing asked; no placeholder', async () => {
+test('V6 the box drawn: its labels the box’s six, then HOST_COLUMNS’ four, each its column’s head word; a row that holds an event opens filled; a row that hosts none, Access Type alone open; a Business row, a charge and a record with no plan, all four fields shut over the sheet’s own refusal; the choice none, then the four modes; Save shut with nothing changed; nothing asked; no placeholder', async () => { // EVENTGUESTS-01 (2026-12-24): on the row that holds an event, Going after them, over who answered it
   const a = await ANSWER;
   for (const kind of [LANTERN, KITE, SUPPER, PIER, CAB]) {
     const html = draw(foundOf(a, kind));
-    assert.deepEqual(labelsOf(html), [...TIME_BOX_PARTS, ...HOST_COLUMNS].map(headWordOf), `${kind}: the labels drawn, in order`);
+    assert.deepEqual(labelsOf(html), [...[...TIME_BOX_PARTS, ...HOST_COLUMNS].map(headWordOf), ...(kind === LANTERN ? ['Going'] : [])], `${kind}: the labels drawn, in order`); // EVENTGUESTS-01 (2026-12-24): and Going after the ten, on the row that holds an event — the ten alone, on every row, until then
     assert.ok(html.indexOf('data-time-actual') < html.indexOf('data-time-hosted') && html.indexOf('data-time-hosted') < html.indexOf('data-time-save'), `${kind}: after Actual Cost, before Save`);
     assert.ok(html.includes(`<button type="button" data-time-save="true" class="${PUBLISH_BUTTON}" disabled="">${TIME_SAVE_WORDS}</button>`), `${kind}: Save shut with nothing changed`);
     assert.equal(html.includes('data-time-clear'), false, `${kind}: nothing asked`);
     assert.equal(html.includes('placeholder='), false, `${kind}: no placeholder`);
     assert.deepEqual([...html.matchAll(/<option value="([^"]*)"(?: selected="")?>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]]), [['', BLANK], ...HOST_MODES.map((mode) => [mode, HOST_WORDS[mode]])], `${kind}: the choice — none, then the four modes`);
   }
-  assert.ok(draw(foundOf(a, LANTERN)).includes(hostedDrawn(LANTERN_PICK, ALL_OPEN, null)), 'a row that holds an event opens filled, all four open');
+  assert.ok(draw(foundOf(a, LANTERN)).includes(`${hostedDrawn(LANTERN_PICK, ALL_OPEN, null).slice(0, -'</div>'.length)}${renderToStaticMarkup(React.createElement(TimeGuestsDrawn, { spots: 4, going: 0, answer: null }))}</div>`), 'a row that holds an event opens filled, all four open — and who answered it under them, not read yet'); // EVENTGUESTS-01 (2026-12-24): and TimeGuests' drawn part, last in the hosted part — the four fields alone until then
   assert.ok(draw(foundOf(a, KITE)).includes(hostedDrawn(NO_HOST_PICK, MODE_ALONE, null)), 'a row that hosts none: Access Type open, the other three shut');
   const cab = foundOf(a, CAB);
   if (cab.editing.plan) return assert.fail('the cab’s record is joined to no plan');
@@ -652,6 +652,6 @@ test('V8 what it may not do, the registry and the notes: the box and its rules s
   assert.ok(time.note.endsWith(`(kind routine_line).${TIME_NOTE_SENTENCE}`), 'the Time kind’s note, ending with its dated sentence');
   assert.equal(time.note.includes('hosted-events'), false, 'it names no path of the hosting route');
   assert.equal(whole(CHAIN).split('\n').length - 1, 495, '495 lines');
-  assert.ok(comments(BOX_FILE).split('\n')[15].endsWith(" EVENTRSVP-01 (2026-12-24): after Actual Cost it holds the row's hosted event — its four fields opened by the sheet's rules (timeHostOpened, timeHostOpen) and written in that same save (timeHostWrite), a clear asked first."), 'the box’s header, dated (:16)');
+  assert.ok(comments(BOX_FILE).split('\n')[15].includes(" EVENTRSVP-01 (2026-12-24): after Actual Cost it holds the row's hosted event — its four fields opened by the sheet's rules (timeHostOpened, timeHostOpen) and written in that same save (timeHostWrite), a clear asked first. "), 'the box’s header, dated (:16)'); // EVENTGUESTS-01 (2026-12-24): in the line, EVENTGUESTS-01’s sentence following — `endsWith`, at its end, until then
   assert.ok(comments(RULES).split('\n')[18].endsWith(" EVENTRSVP-01 (2026-12-24): the box holds the row's hosted event too — its four as the sheet's own box holds them, as ONE text, the pick; its rules stand at the end of this file."), 'the rules’ header, dated (:19)');
 });

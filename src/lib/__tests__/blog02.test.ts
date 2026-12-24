@@ -270,7 +270,7 @@ function drive(answer: LiveStopsAnswer) {
     let states = 0;
     const dispatcher = {
       useState: (first: unknown) => { states += 1; if (!set) { open = first; set = true; } return [open, (next: unknown) => { open = next; }]; },
-      useEffect: (run: () => unknown, deps: unknown[]) => { effects.push({ run, deps }); },
+      useEffect: (run: () => unknown, deps: unknown[]) => { effects.push({ run, deps }); }, useReducer: (_rule: unknown, first: unknown) => [first, () => undefined], // EVENTGUESTS-01 (2026-12-24): and the reducer that counts each event's answers — none held here, and nothing of what this drives; the one state and the one effect alone until then
     };
     const internals = (React as unknown as { __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: { ReactCurrentDispatcher: { current: unknown } } }).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
     const prev = internals.current;
