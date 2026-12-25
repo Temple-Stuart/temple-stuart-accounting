@@ -37,6 +37,7 @@ import ObjectivesTable, {
   DESCRIPTIONS_TABLE_CLASS, DESCRIPTIONS_TABLE_COLUMNS, EMPTY_DESCRIPTION_BLANK, EMPTY_OBJECTIVE_BLANK, EMPTY_PROJECT_BLANK, LINES_ROWS_MAX, LINES_ROWS_MIN, NO_DESCRIPTIONS_FILTERS,
   NO_OBJECTIVES_FILTERS, OBJECTIVES_ROW_TINT, OBJECTIVES_TABLE_CLASS, OBJECTIVES_TABLE_COLUMNS, ObjectivesView, answerOf, linesRowsOf, type ObjectivesViewProps,
 } from '@/components/worklog/ObjectivesTable';
+import { NOTHING_HELD } from '@/components/worklog/NamesPanel'; // OBJECTIVES-01c (2026-12-25): the view draws the names' panel, and it is closed here
 import { WORKLOG_TABLE_CLASS } from '@/components/worklog/WorkLogTable';
 
 Object.assign(globalThis, { React });
@@ -566,11 +567,12 @@ function prismaOf(world: World) {
   });
   return {
     ...models(''),
-    $transaction: async <T>(run: (tx: unknown) => Promise<T>): Promise<T> => {
+    // OBJECTIVES-01c (2026-12-25): a list too — the tables' read hands its three reads so. They run here as they are asked, so '$transaction' is noted after them.
+    $transaction: async (run: ((tx: unknown) => Promise<unknown>) | readonly Promise<unknown>[]): Promise<unknown> => {
       step('$transaction');
       const saved = { projects: world.projects.map((p) => ({ ...p })), objectives: world.objectives.map((o) => ({ ...o })), lines: world.lines.map((l) => ({ ...l })) };
       try {
-        return await run(models('tx.'));
+        return await (typeof run === 'function' ? run(models('tx.')) : Promise.all(run));
       } catch (error) {
         Object.assign(world, saved);
         throw error;
@@ -859,6 +861,7 @@ test('R1d THE KICK-OFF: the caller\'s own project, then ONE transaction — the 
 });
 
 // OBJECTIVES-01b (2026-12-24): re-pointed — two reads stand before the tree, which is still ONE query; the answer is tasksOnLinesOf's, with no task on a line here.
+// OBJECTIVES-01c (2026-12-25): re-pointed — the three reads are one transaction (its snapshot is objectives01c.test.ts's).
 test('R1e THE READ: the tree is still ONE query, two reads before it, every level naming the caller — the caller\'s projects, objectives and lines alone, in the answer\'s orders; another account\'s in no part of it', async () => {
   const { world, project, objective } = seeded();
   world.projects.push({ id: idOf(world), user_id: CALLER.id, name: KILN, created_at: tick(world) });
@@ -868,7 +871,7 @@ test('R1e THE READ: the tree is still ONE query, two reads before it, every leve
   world.lines.push({ id: idOf(world), user_id: OTHER.id, objective_id: objective, no: 9, text: 'Their stray made-up line', created_at: tick(world) });
   const answer = await quiet(() => routeOf(world, OBJECTIVES_ROUTE).GET(send('GET', undefined)));
   assert.equal(answer.status, 200);
-  assert.deepEqual(world.calls, [...GATE, 'work_log_line_tasks.findMany', 'work_log_tasks.findMany', 'work_log_projects.findMany'], 'the tree is one query');
+  assert.deepEqual(world.calls, [...GATE, 'work_log_line_tasks.findMany', 'work_log_tasks.findMany', 'work_log_projects.findMany', '$transaction'], 'the tree is one query; the three, one transaction');
   assert.deepEqual([...new Set(world.wheres.map((w) => w.call))].sort(), ['work_log_line_tasks.findMany', 'work_log_projects.findMany', 'work_log_projects.findMany → objectives', 'work_log_projects.findMany → objectives → descriptions', 'work_log_tasks.findMany'], 'the two reads and all three levels were asked a where');
   scoped(world);
   const body = answer.body as unknown as LinesAnswer;
@@ -1110,6 +1113,7 @@ const viewProps = (over: Partial<ObjectivesViewProps> = {}): ObjectivesViewProps
   read: { kind: 'read', answer: ANSWER }, zone: ZONE,
   filters: NO_OBJECTIVES_FILTERS, onFilters: never, sort: null, onSort: never, openFilter: null, onOpenFilter: never,
   adding: null, onToggleProject: never, onToggleObjective: never, projectBlank: EMPTY_PROJECT_BLANK, onProjectBlank: never, objectiveBlank: EMPTY_OBJECTIVE_BLANK, onObjectiveBlank: never,
+  onToggleNames: never, names: { held: NOTHING_HELD, onPick: never, onType: never, onSave: never, onAsk: never, onKeep: never, onYes: never, onClose: never }, // OBJECTIVES-01c (2026-12-25): the view gained two props — the names' chip and its panel, closed
   blankRefused: null, blankSaving: false, onSaveProject: never, onSaveObjective: never, onCancelBlank: never,
   picks: new Map(), rowRefused: new Map(), onPickStatus: never,
   lineFilters: NO_DESCRIPTIONS_FILTERS, onLineFilters: never, lineSort: null, onLineSort: never, lineOpenFilter: null, onLineOpenFilter: never,
