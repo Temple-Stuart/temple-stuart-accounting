@@ -338,7 +338,7 @@ test('C3 THE CREST (the button’s view RENDERED for every act, and the button a
   assert.deepEqual([...labels].sort(), [...new Set([JOIN_WORDS.signIn, ...Object.values(JOIN_BUTTON_WORDS), JOIN_WORDS.leave, JOIN_WORDS.takeBack])].sort(), 'every label the leaf can draw: each carried the crest');
   // AS THE PAGE FIRST DRAWS IT: before the route answers, the mode's own button, disabled, the crest before its words.
   for (const facts of FACTS) {
-    const drawn = readPage(renderToStaticMarkup(React.createElement(LiveJoinButton, { ...facts, beside: null }))); // STOPPAGE-01 (2026-12-21): and `beside: null` — no second cell; `facts` alone until then
+    const drawn = readPage(renderToStaticMarkup(React.createElement(LiveJoinButton, { ...facts, beside: null, onMine: () => undefined }))); // STOPPAGE-01 (2026-12-21): and `beside: null` — no second cell; `facts` alone until then // EVENTGUESTS-01 (2026-12-24): and onMine, which a drawing on the server never calls — `beside: null` the last it was handed until then
     assert.deepEqual(elements(drawn).map(drawnOf), [pendingRowOf(JOIN_BUTTON_WORDS[facts.mode])], `${facts.mode}: the row as first drawn`);
   }
   // THE LOOK: about 16px tall, its width its own; 7px from its words (the cell's gap).

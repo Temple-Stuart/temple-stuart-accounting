@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-white">
       <div className="max-w-3xl mx-auto px-4 py-16">
         <h1 className="text-3xl font-light text-text-primary mb-2">Privacy Policy</h1>
-        <p className="text-sm text-text-muted mb-8">Last updated: September 9, 2026</p>
+        <p className="text-sm text-text-muted mb-8">Last updated: December 24, 2026</p>
         
         <div className="space-y-6 text-text-secondary text-sm leading-relaxed">
           <p>Temple Stuart LLC ("we", "us", "our") operates www.templestuart.com. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our service.</p>
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
 
           <h2 className="text-terminal-lg font-medium text-text-primary mt-8">4. Data Sharing</h2>
           <p>We do not sell your personal information. We share data only with: (a) Plaid, to facilitate bank connections; (b) Stripe, to process payments; (c) service providers who assist in operating our service, under confidentiality agreements; and (d) as required by law or to protect our rights.</p>
-
+          <p>When you join an event, other signed-in users see your first name, last initial and picture, and the host sees your answer.</p>
           <h2 className="text-terminal-lg font-medium text-text-primary mt-8">5. AI Features (signed-in users, under the AI daily cap)</h2>
           <p>If you use AI-powered features, your prompts and relevant financial data may be sent to third-party AI providers (such as OpenAI) to generate responses. We minimize the data shared and do not send your bank credentials or full account numbers.</p>
 

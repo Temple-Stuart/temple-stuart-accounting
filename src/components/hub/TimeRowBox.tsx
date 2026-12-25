@@ -13,7 +13,7 @@
  *     through the time sheet's own leaf (cellSaves.ts saveTimeBox), the clock read then: Saved, or a refusal in its words — the rest saved, when
  *     the record was. Whenever anything was written, onSaved runs: the calendar reads the sheet again. Any edit clears the line. A row the
  *     sheet's answer no longer holds draws one line. It sends no request of its own and stores nothing in the browser: its state is React
- * state. It wears the panel's looks (labelClass, its card, its Row's split) and the day card's (BOX, PUBLISH_BUTTON, SAID, STATE). EVENTRSVP-01 (2026-12-24): after Actual Cost it holds the row's hosted event — its four fields opened by the sheet's rules (timeHostOpened, timeHostOpen) and written in that same save (timeHostWrite), a clear asked first.
+ * state. It wears the panel's looks (labelClass, its card, its Row's split) and the day card's (BOX, PUBLISH_BUTTON, SAID, STATE). EVENTRSVP-01 (2026-12-24): after Actual Cost it holds the row's hosted event — its four fields opened by the sheet's rules (timeHostOpened, timeHostOpen) and written in that same save (timeHostWrite), a clear asked first. EVENTGUESTS-01 (Alex, 2026-12-24): and under the invite of a row that holds an event, who answered it (TimeGuests.tsx, which asks its own route: this box still sends no request and names none).
  */
 import { useState } from 'react';
 import { labelClass } from '@/components/hub/EventDetailPanel';
@@ -31,7 +31,7 @@ import {
   CLEAR_HOST_QUESTION, CLEAR_RECORD_WORDS, KEEP_WORDS, WENT_WORD, headWordOf, hostPickSet, hostPickText,
   type HostPick, type LedgerEditing, type LedgerRecording, type LedgerSheetRow, type RecordWent,
 } from '@/lib/operations/ledger';
-import { SKIPPED_WORD } from '@/lib/operations/stopRecord';
+import { SKIPPED_WORD } from '@/lib/operations/stopRecord'; import TimeGuests from '@/components/hub/TimeGuests'; // EVENTGUESTS-01 (2026-12-24): who answered the row's event — on this line, so no line below moves
 
 /** The card, in the panel's own look; each part split from the next as the panel's Row splits its rows. */
 const CARD = 'mt-4 rounded-lg border border-border p-3';
@@ -202,7 +202,7 @@ function TimeRowCard({ row, recording, editing, onSaved }: { row: LedgerSheetRow
           <textarea data-time-invite rows={2} aria-label={headWordOf('invite')} className={HOSTED} value={hostPick.invite} disabled={hostShut || !hostOpen.invite}
             onChange={(event) => editHost({ ...hostPick, invite: event.target.value })} />
         </div>
-        {hostOpened.refusal !== null && <p className={STATE} data-time-refusal="host">{hostOpened.refusal}</p>}
+        {row.host !== null && <TimeGuests eventId={row.host.id} spots={row.host.spots} going={row.host.going} />}{hostOpened.refusal !== null && <p className={STATE} data-time-refusal="host">{hostOpened.refusal}</p>}
       </div>
       <div className="space-y-1 pt-2">
         <button type="button" data-time-save className={PUBLISH_BUTTON} disabled={busy || unchanged} onClick={press}>{TIME_SAVE_WORDS}</button>

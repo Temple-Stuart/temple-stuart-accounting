@@ -379,8 +379,8 @@ const MAIN_LAW_LINE = 'f10027ed073794fa0c9523c5c37bcbb9b075b5058353548683b5eef63
 const FD = 'src/lib/liveStopsFrontDoor.ts';
 const FL = 'src/lib/liveStopsLoad.ts';
 const FM = 'src/app/my-trip/[id]/page.tsx';
-/** The front door law's sentence on loadLiveStops' namers, as it says it. */
-const namedBy = (files: readonly string[]): string => `front door law: loadLiveStops is named by [${[...files].sort().join(', ')}] — exactly four files under src, tests apart: the loader itself (${FL}), the live stop page (${FM}), ${FD} and, by ruling (HOST-05b, 2026-12-19), the guests’ route (${ROUTE}), which asks the kept answer one question — does a trip page hand this event (guestMoves.ts eventHandedOf) — and answers nothing of a row; another reader of the owner rows is a ruling, not an import (HOME-LIVE-01)`;
+const FE = 'src/lib/operations/eventPeopleRead.ts'; /** The front door law's sentence on loadLiveStops' namers, as it says it — EVENTGUESTS-01 (2026-12-24): FE, the read of who is going, among them, by ruling. */
+const namedBy = (files: readonly string[]): string => `front door law: loadLiveStops is named by [${[...files].sort().join(', ')}] — exactly five files under src, tests apart: the loader itself (${FL}), the live stop page (${FM}), ${FD} and, by ruling (HOST-05b, 2026-12-19), the guests’ route (${ROUTE}) and, by ruling (EVENTGUESTS-01, 2026-12-24), the read of who is going (${FE}), each of which asks the kept answer one question — does a trip page hand this event (guestMoves.ts eventHandedOf) — and answers nothing of a row; another reader of the owner rows is a ruling, not an import (HOME-LIVE-01)`; // EVENTGUESTS-01 (2026-12-24): `exactly four files`, the guests’ route the last ruled, until then
 /** Every .ts / .tsx file under src that is no test, with its code: the list the build's law reads. */
 function lawFiles(dir = 'src'): { file: string; src: string }[] {
   return readdirSync(resolve(process.cwd(), dir)).flatMap((name) => {
@@ -390,7 +390,7 @@ function lawFiles(dir = 'src'): { file: string; src: string }[] {
   });
 }
 
-test('T6 NOTHING ELSE MOVED: every file under src but the tests, the route and the pure file (AUTH-01, 2026-12-19: and AUTH-01’s two — providerEmail.ts, added, and nextAuthOptions.ts, changed) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) — src/app, src/components, src/lib, the middleware with them — prisma, and every line of the law but its one clause, byte for byte main’s; the route and the pure file the only files added (AUTH-01, 2026-12-19: and providerEmail.ts) (HOST-05c, 2026-12-20: and HOST-05c’s five apart — liveJoinAct.ts and LiveJoinButton.tsx, added; liveJoinWords.ts, LiveStopView.tsx and globals.css, changed); no migration; the front door law, run over the tree, passes with the guests’ route its fourth namer, and a fifth fails', () => {
+test('T6 NOTHING ELSE MOVED: every file under src but the tests, the route and the pure file (AUTH-01, 2026-12-19: and AUTH-01’s two — providerEmail.ts, added, and nextAuthOptions.ts, changed) (AUTH-02, 2026-12-20: and the nextauth route, as AUTH-02 changes it) — src/app, src/components, src/lib, the middleware with them — prisma, and every line of the law but its one clause, byte for byte main’s; the route and the pure file the only files added (AUTH-01, 2026-12-19: and providerEmail.ts) (HOST-05c, 2026-12-20: and HOST-05c’s five apart — liveJoinAct.ts and LiveJoinButton.tsx, added; liveJoinWords.ts, LiveStopView.tsx and globals.css, changed); no migration; the front door law, run over the tree, passes with the guests’ route its fourth namer, and a fifth fails', () => { // EVENTGUESTS-01 (2026-12-24): the read of who is going its fifth, by ruling, and a sixth fails
   // PINS-01 (2026-12-20): every other file under src, and each of five folders (src/app, src/components, src/lib, prisma and scripts), by its files' count and one hash, with the files set apart from them on file — a snapshot of main; removed
   // WORKLOG-01b (2026-12-22): the middleware’s whole hash no longer pinned — a comment there re-said in place (:114, FD-1d’s line, PUBLIC_PATHS unchanged), a file HOST-05b never changed (PINS-01).
   // the law: every line but the front door clause, main's
@@ -427,13 +427,13 @@ test('T6 NOTHING ELSE MOVED: every file under src but the tests, the route and t
   const clean = run(tree);
   assert.deepEqual(clean.violations, [], 'of the tree as it stands the law says nothing');
   assert.equal(clean.said.length, 1);
-  assert.ok(clean.said[0].startsWith(`✔ The front door law passed — the front door’s live stops are read in one place: ${FD} is the only file under src beside the loader, the live stop page and the guests’ route (${ROUTE} — by ruling, HOST-05b 2026-12-19: it asks the kept answer whether a trip page hands an event, and answers nothing of a row) that names loadLiveStops, and the only one of the 9 live stop files that holds a catch — one; `), clean.said[0]);
+  assert.ok(clean.said[0].startsWith(`✔ The front door law passed — the front door’s live stops are read in one place: ${FD} is the only file under src beside the loader, the live stop page, the guests’ route (${ROUTE} — by ruling, HOST-05b 2026-12-19) and the read of who is going (${FE} — by ruling, EVENTGUESTS-01 2026-12-24: each of the two asks the kept answer whether a trip page hands an event, and answers nothing of a row) that names loadLiveStops, and the only one of the 9 live stop files that holds a catch — one; `), clean.said[0]); // EVENTGUESTS-01 (2026-12-24): and the read of who is going — the guests’ route the last named until then
   const elsewhere = 'src/app/elsewhere/page.tsx';
   const breaks: [what: string, files: Files, says: string][] = [
-    ['a fifth namer', [...tree, { file: elsewhere, src: "import { loadLiveStops } from '@/lib/liveStopsLoad';\nexport default async function Elsewhere() { return (await loadLiveStops()).stops.length; }" }], namedBy([FL, FM, FD, ROUTE, elsewhere])],
-    ['the pure file reaching the kept read itself', swap(MOVES, (was) => `${was}\nexport const kept = async () => (await import('../liveStopsLoad')).loadLiveStops();`), namedBy([FL, FM, FD, ROUTE, MOVES])],
-    ['the guests’ route gone', tree.filter((f) => f.file !== ROUTE), namedBy([FL, FM, FD])],
-    ['the guests’ route asking another read', swap(ROUTE, (was) => was.replace(/\bloadLiveStops\b/g, 'loadOtherStops')), namedBy([FL, FM, FD])],
+    ['a sixth namer', [...tree, { file: elsewhere, src: "import { loadLiveStops } from '@/lib/liveStopsLoad';\nexport default async function Elsewhere() { return (await loadLiveStops()).stops.length; }" }], namedBy([FL, FM, FD, ROUTE, FE, elsewhere])], // EVENTGUESTS-01 (2026-12-24): a sixth — `a fifth namer`, FE not among them, until then
+    ['the pure file reaching the kept read itself', swap(MOVES, (was) => `${was}\nexport const kept = async () => (await import('../liveStopsLoad')).loadLiveStops();`), namedBy([FL, FM, FD, ROUTE, FE, MOVES])], // EVENTGUESTS-01 (2026-12-24): and FE — the four and the pure file until then
+    ['the guests’ route gone', tree.filter((f) => f.file !== ROUTE), namedBy([FL, FM, FD, FE])], // EVENTGUESTS-01 (2026-12-24): and FE — [FL, FM, FD] until then
+    ['the guests’ route asking another read', swap(ROUTE, (was) => was.replace(/\bloadLiveStops\b/g, 'loadOtherStops')), namedBy([FL, FM, FD, FE])], ['the read of who is going gone', tree.filter((f) => f.file !== FE), namedBy([FL, FM, FD, ROUTE])], // EVENTGUESTS-01 (2026-12-24): and FE — [FL, FM, FD] until then — and one break more: the read of who is going taken away
   ];
   for (const [what, files, says] of breaks) {
     const { violations, said } = run(files);

@@ -446,7 +446,7 @@ test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alon
   assert.equal(count(src, 'fetch('), 2, 'two requests');
   assert.equal(count(src, 'res = await fetch(`${GUESTS}?event=${encodeURIComponent(eventId)}`, SAME);'), 1, 'the read: its own event’s, with SAME alone');
   assert.equal(count(src, 'res = await fetch(GUESTS, { ...SAME, method: \'POST\', headers: { \'Content-Type\': \'application/json\' }, body: JSON.stringify({ event: eventId, move }) });'), 1, 'the move: { event, move }, nothing else');
-  assert.equal(count(src, 'useEffect('), 1);
+  assert.equal(count(src, 'useEffect('), 2); assert.equal(count(src, "  useEffect(() => { if (answer !== null && answer.kind === 'mine') onMine(eventId); }, [answer, eventId, onMine]);"), 1, 'the second: each answer of the visitor’s own, told as it is set'); // EVENTGUESTS-01 (2026-12-24): two — the read's, and the one that says the visitor's own answer is held; 1, the read's alone, until then
   assert.equal(count(src, '  useEffect(() => {\n    let mounted = true;\n    void joinReadOf(eventId).then((read) => {\n      if (mounted) setAnswer(read);\n    });\n    return () => {\n      mounted = false;\n    };\n  }, [eventId]);'), 1, 'one read a mount, again only for another event');
   assert.deepEqual([count(src, 'joinReadOf('), count(src, 'joinMoveOf(')], [2, 2], 'each written once and asked once');
   assert.doesNotMatch(src, /note/i, 'no note');
@@ -493,7 +493,7 @@ test('T3 THE BUTTON, BY CONTENT: a client piece that imports liveJoinAct.ts alon
   assert.deepEqual([count(bodySpecs.join('\n'), './LiveJoinButton'), count(leafSpecs.join('\n'), './liveJoinAct')], [1, 1]); // BLOG-01 (2026-12-20): the view's specs, './LiveJoinButton' and '@/lib/liveJoinAct' once each, until then
 
   // DRAWN BEFORE THE ROUTE ANSWERS (RUN — renderToStaticMarkup runs no effect, so no request): the mode's own button, disabled, its crest first (CARDS-01, 2026-12-21: in the card's own row, ts-live-events__buttons — no crest, in ts-live-summary__buttons, until then).
-  const pending = await through(UNREACHED, async () => HOST_MODES.map((mode) => renderToStaticMarkup(React.createElement(LiveJoinButton, { eventId: 'ev-made-up', mode, closed: false, full: true, beside: null })))); // STOPPAGE-01 (2026-12-21): and `beside: null` — no second cell; the four facts alone until then
+  const pending = await through(UNREACHED, async () => HOST_MODES.map((mode) => renderToStaticMarkup(React.createElement(LiveJoinButton, { eventId: 'ev-made-up', mode, closed: false, full: true, beside: null, onMine: () => undefined })))); // STOPPAGE-01 (2026-12-21): and `beside: null` — no second cell; the four facts alone until then // EVENTGUESTS-01 (2026-12-24): and onMine, which a drawing on the server never calls — `beside: null` the last it was handed until then
   assert.deepEqual(pending.out, ['I’d come', 'I’m in', 'I’m in', 'Ask to come'].map((label) => `<div class="ts-live-events__buttons"><button type="button" class="ts-live-summary__button ts-live-summary__button--primary" disabled=""><img class="ts-live-events__crest" src="/brand/temple-stuart-crest-gold.png" alt=""/>${label}</button></div>`));
   assert.deepEqual([pending.asked, pending.logged], [[], []], 'nothing asked while drawn on the server');
 
