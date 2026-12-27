@@ -5,6 +5,8 @@
  *   T2 the hero — Landing.tsx imports COMPANY_LINE and HERO_SUBLINE and types none of their words;
  *      the h1 renders the three lines and the subline renders HERO_SUBLINE — HERO-CREST-01 (Alex, design canvas,
  *      2026-11-11): each line a <span>, the third gold by the stylesheet (the third in the wash until then);
+ *      HERO-CASTLE-01 (2026-12-27): the import holds COMPANY_LINE alone and the hero draws no subline — the castle hero is the crest, the
+ *      three sentences and the two asks; HERO_SUBLINE stays in the leaf (T1), read by SITE_DESCRIPTION, and Landing.tsx names it nowhere;
  *   T3 the experience line's home — HOME-FINISH-02 (Alex, 2026-11-10 20:56): it heads nothing on the home page now.
  *      The travel section opens at the pillar's heading ("Explore the World.") and its paragraph, then the booking box;
  *      the promise and the Events panel's two opening lines are gone — the panel opens at its chips' label. The line
@@ -63,12 +65,14 @@ test('T1 the four exports are the exact words, and SITE_DESCRIPTION is the compa
 
 // ── T2 · THE HERO ────────────────────────────────────────────────────────────
 
-test('T2 the hero renders COMPANY_LINE and HERO_SUBLINE from src/lib/brandLines.ts and types none of their words', () => {
+test('T2 the hero renders COMPANY_LINE and HERO_SUBLINE from src/lib/brandLines.ts and types none of their words (HERO-CASTLE-01, 2026-12-27: COMPANY_LINE alone — the castle hero draws no subline, and Landing.tsx names HERO_SUBLINE nowhere)', () => {
   const landing = code(LANDING);
   // HOME-BRIEF-04 (Alex, 2026-11-10 19:00): the line lost PlansSection — the home page's offer is the how-to, and /pricing mounts the plans. Until
   // then: /import PlansSection from '@\/components\/offer\/PlansSection'; import \{ COMPANY_LINE, HERO_SUBLINE \} from '@\/lib\/brandLines';/
   // ('the import rides an existing line — every line above :1807 stays').
-  assert.match(landing, /^import \{ COMPANY_LINE, HERO_SUBLINE \} from '@\/lib\/brandLines';/m, 'the import, on the line it has always stood on — alone now');
+  // HERO-CASTLE-01 (2026-12-27): re-pointed — COMPANY_LINE alone, the subline's name gone from the import with its paragraph. Until then:
+  // /^import \{ COMPANY_LINE, HERO_SUBLINE \} from '@\/lib\/brandLines';/m ('the import, on the line it has always stood on — alone now').
+  assert.match(landing, /^import \{ COMPANY_LINE \} from '@\/lib\/brandLines';/m, 'the import, on the line it has always stood on — COMPANY_LINE alone');
   assert.doesNotMatch(landing, /PlansSection/, 'the plans section is not imported here');
   // HERO-CREST-01 (Alex, design canvas, 2026-11-11): the hero as drawn (design-refs/hero-crest-01/Hero-Reference.html) — the three sentences are
   // three <span>s, which the stylesheet stacks and whose last it inks gold (.ts-hero__title span, src/app/globals.css); the subline wears its own
@@ -80,7 +84,9 @@ test('T2 the hero renders COMPANY_LINE and HERO_SUBLINE from src/lib/brandLines.
     /<h1 className="ts-hero__title" id="hero-title">\s*<span>\{COMPANY_LINE\[0\]\}<\/span>\s*<span>\{COMPANY_LINE\[1\]\}<\/span>\s*<span>\{COMPANY_LINE\[2\]\}<\/span>\s*<\/h1>/,
     'the h1 holds the three sentences in order, a <span> each — the third is the last child, the one the stylesheet inks gold',
   );
-  assert.match(landing, /<p className="ts-hero__subline">\{HERO_SUBLINE\}<\/p>/, 'the subline is HERO_SUBLINE');
+  // HERO-CASTLE-01 (2026-12-27): re-pointed — the hero draws no subline. Until then this line matched the paragraph that wore ts-hero__subline and
+  // held {HERO_SUBLINE} ('the subline is HERO_SUBLINE'). heroCastle01 C4 holds the band as it stands now.
+  assert.doesNotMatch(landing, /ts-hero__subline|HERO_SUBLINE/, 'the hero draws no subline: its class is worn nowhere and its name is read nowhere in Landing.tsx');
   for (const words of [...COMPANY_LINE, HERO_SUBLINE, 'Temple Stuart brings your plans']) { // HOME-BRIEF-02 (2026-11-10): the new subline's own words ('One system for your money' until then)
     assert.ok(!landing.includes(words), `Landing.tsx's code types "${words}" — it reads src/lib/brandLines.ts`);
   }

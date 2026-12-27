@@ -25,6 +25,38 @@ from `ds.ts` instead of copy-pasting Tailwind strings.
 | **DATA** | `list` / `row` / `numeral` / `columnHeader` / `traceLine` | COMPACT-1 list rows, FD-3-2 tables, FD-1o cost trace |
 | **LAYOUT** | `strip` / `snapRail` / `snapItem` / `stack` | the section strip, scroll-snap rail, vertical stack |
 
+## The castle hero and the white top bar (HERO-CASTLE-01, 2026-12-27)
+The approved castle design (`design-refs/hero-castle-01/`) replaces what the two designs under this section drew on the
+guest landing and in the top bar: the violet band with the crest art, its subline and its gold pills; the glass pill of a
+bar laid over that band; and the one panel that all four names opened. The band is now one picture
+(`public/brand/hero-castle.webp`), and on it stand the crest in gold, the headline and the two asks. Every mount draws
+the same bar, white, set above the band and never over it, and each of its four names opens a list of its own. The
+design brings three colours. They are tokens, typed once in `src/app/globals.css` `:root` as `--ts-<token>`, named and
+valued as the table in the README of the handoff:
+
+| Token | Value | Used for |
+|---|---|---|
+| `castle-navy` | `11 23 54` | the bar's ink, and at an alpha its lines, its second ink and every shadow; the GitHub pill's ink |
+| `castle-sky` | `#0F2233` | the band's own colour, under the picture |
+| `castle-gold` | `#E6B655` | on the picture: the arrow, the GitHub pill, the focus ring |
+
+That table is the handoff's own, word for word. The design also reads four tokens the app held already, each at the value
+it had: `hero-ink` (`#FAF8F4`), `hero-gold` (`#F6C95C`), `fs-white` (`255 255 255`) and `fs-gold-text` (`#8A6408`). No
+hex is typed in a component or in the port, and every `rgb()` in the port reads a token.
+
+The hero (`Landing.tsx`) and the bar (`LandingHeader.tsx`) are drawn by the stylesheet of the reference, its lines 34 to
+283, ported line for line to the foot of `globals.css` under the `ts-` prefix (`.ts-hero`, `.ts-bar`, `.ts-drop`,
+`.ts-menu`, …) with four differences, which the note over the port names. `src/lib/__tests__/heroCastle01.test.ts` holds
+the port equal to `design-refs/hero-castle-01/Hero-Reference.html`, the tokens to the two tables of the README, this
+table to the same values, and the band and the bar, in each state, to the markup of the reference. The two notes over
+the older ports stand above this one as their record; their rules are gone.
+
+The serif is new to the site: Source Serif 4, loaded by `src/app/layout.tsx` through `next/font/google` with its
+optical-size axis and read as `var(--font-serif)`. It draws the name in the bar at 500 and the headline at 480.
+
+Five of the nineteen tokens of the crest design (the table under this section) have no reader left and stay declared:
+`hero-orchid`, `hero-well`, `hero-rim-gold`, `glass-fill` and `glass-line`.
+
 ## The guest hero and the top bar (HERO-CREST-01, 2026-11-11)
 The approved crest design (`design-refs/hero-crest-01/`) is a design change: it brings its own colours. They are
 tokens — typed once in `src/app/globals.css` `:root` as `--ts-<token>`, mapped in `tailwind.config.ts` as the `hero`

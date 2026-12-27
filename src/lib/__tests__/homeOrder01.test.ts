@@ -6,6 +6,8 @@
  *      travel block · the booking box (the experiences inside it) · the guest's strip · Stop 0 (HOME-TRIM-01, 2026-11-15: the About Us band, AboutBand.tsx, in that place now; Stop 0, the letter, until then — it stands on /about) · MY TRIP · footer —
  *      HERO-CREST-01 (Alex, design canvas, 2026-11-11): the top bar lies OVER the hero, inside its band, so the band opens first
  *      and the header follows it (header · hero until then: a cream bar above a solid band);
+ *      HERO-CASTLE-01 (2026-12-27): the top bar stands ABOVE the hero again, white, and first in the list — header · hero; the castle design
+ *      lays no bar over its picture, so the band holds the picture and one <section> and the header is no part of it;
  *      HOME-FINISH-02 (Alex, 2026-11-10 20:56): PLAN → BUILD → EXPLORE, and (Part 5) the door to the 14 steps left the page
  *      — twelve with it, between MY TRIP and the footer, until then. Before HOME-FINISH-02 eleven, in the order header · hero · the
  *      travel block · the booking box (the experiences
@@ -82,8 +84,10 @@ const MOUNTS: ReadonlyArray<readonly [string, string]> = [
   // the two stood the other way round, a cream bar above a solid band: ['the header', '<LandingHeader onRequireLogin={onRequireLogin}
   // onRequireAuth={onRequireAuth} />'] then ['the hero', '<section className="bg-brand-purple text-white pb-14 pt-12">']. The bar's CREATE FREE
   // ACCOUNT button left it by Alex's ruling, and the mount's onRequireAuth with it.
+  // HERO-CASTLE-01 (2026-12-27): re-pointed — THE TOP BAR STANDS ABOVE THE HERO: the header first, as typed, without glass, then the band. Until then
+  // these two entries were ['the hero', HERO_OPEN] then ['the header, laid over it', '<LandingHeader glass onRequireLogin={onRequireLogin} />'].
+  ['the header, above the hero', '<LandingHeader onRequireLogin={onRequireLogin} />'],
   ['the hero', HERO_OPEN],
-  ['the header, laid over it', '<LandingHeader glass onRequireLogin={onRequireLogin} />'],
   ['What We Do', HEADING],
   ['the how-to', HOW_TO], // HOME-BRIEF-03 (Alex, 2026-11-10): the services display; HOME-BRIEF-04: the Software Plans itself, in the plans' seat; HOME-FINISH-02: first under "What We Do"
   // HOME-SERVICES-01 (2026-11-12): DONE-FOR-YOU is the Professional Services section, its own component (ServicesSection.tsx), mounted here.
@@ -108,7 +112,7 @@ const count = (hay: string, needle: string): number => hay.split(needle).length 
 /** Whitespace collapsed, so a word broken across lines is still found. */
 const flat = (s: string): string => s.replace(/\s+/g, ' ');
 
-test('T1 the ten, each once, in Alex\'s order (HOME-FINISH-02: plan → build → explore; the door left the page; HERO-CREST-01: the header lies over the hero; HOME-TRAVEL-01: the guest\'s trip is a card in the travel block): hero · header · "What We Do" · the how-to · DONE-FOR-YOU · travel · the booking box with the experiences inside it and the trip under it · About Us (the band — HOME-TRIM-01, 2026-11-15: Stop 0, the letter, until then; it stands on /about) · MY TRIP · footer', () => {
+test('T1 the ten, each once, in Alex\'s order (HOME-FINISH-02: plan → build → explore; the door left the page; HERO-CREST-01: the header lies over the hero — until HERO-CASTLE-01, 2026-12-27: it stands above the hero, first; HOME-TRAVEL-01: the guest\'s trip is a card in the travel block): header · hero · "What We Do" · the how-to · DONE-FOR-YOU · travel · the booking box with the experiences inside it and the trip under it · About Us (the band — HOME-TRIM-01, 2026-11-15: Stop 0, the letter, until then; it stands on /about) · MY TRIP · footer', () => {
   const landing = code(LANDING);
   assert.equal(MOUNTS.length, 10); // HOME-TRAVEL-01 (2026-11-12): eleven until then — the guest's strip had a place of its own
   assert.equal(count(landing, '<GuestTripStrip'), 0, 'the guest\'s trip has no place of its own on the page — the booking box renders it');

@@ -233,7 +233,7 @@ import HowToSection from './HowToSection';
 // OFFER-01 (2026-09-23): the landing no longer renders OfferCard, heroCountsLine,
 // OFFERS or freeSetLine — the offer it shows is the three plans, and Travel's free
 // line comes from the registry's own Travel row (plans.ts travelFreeLine).
-import { COMPANY_LINE, HERO_SUBLINE } from '@/lib/brandLines'; // HOME-LINES-01 (2026-11-08): the hero's three lines and its subline, from src/lib/brandLines.ts — the import rides this line, so every line above :1807 stays. HOME-BRIEF-04 (2026-11-10): PlansSection's import, which this line rode beside, left with its mount — the page's offer is the how-to (./HowToSection, above); /pricing mounts the plans
+import { COMPANY_LINE } from '@/lib/brandLines'; import { BAR_MARK_SRC } from '@/lib/brandLockup'; // HOME-LINES-01 (2026-11-08): the hero's three lines and its subline, from src/lib/brandLines.ts — the import rides this line, so every line above :1807 stays. HOME-BRIEF-04 (2026-11-10): PlansSection's import, which this line rode beside, left with its mount — the page's offer is the how-to (./HowToSection, above); /pricing mounts the plans. HERO-CASTLE-01 (2026-12-27): the subline's name left this import with its paragraph, and the lockup's import rides the same line — the castle hero draws the gold crest from it
 // PR-ELEV-1: the coming-soon tiles became badged "Soon" chips INSIDE the
 // booking strip (travelStripModes) — the separate tile row is gone.
 
@@ -489,16 +489,16 @@ export default function Landing({ onRequireAuth, onRequireLogin, today, live }: 
             to COMPANY_LINE); its primary button was the flat MONEY_ACTION gold, its secondary a bordered ghost reading
             "Clone it on GitHub ↗" (HERO-REPO-1); the pill was HERO-PRESENCE's. Direction C's ban on gradients (globals.css, REPAINT-5: "gradients are banned under Direction C") stood on
             this band from REPAINT-2 until this design, which draws one here and on the top bar and changes no other surface. ──── */}
+      {/* ── HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): THE CASTLE HERO. The note above stands as written, as the record of the band
+            HERO-CREST-01 built. The band is now the band of design-refs/hero-castle-01/Hero-Reference.html, element for element, its classes behind
+            the house prefix, its rules ported to the foot of src/app/globals.css: one picture, whole, and over it the crest in gold, the h1 set in the
+            serif, the register button with an arrow after its words, and the link to the code as a flat pill in gold. The bar is mounted on the line under
+            this note, outside the band it lay inside until now; the subline is not drawn. src/lib/__tests__/heroCastle01.test.ts holds the band against the reference. ──── */}
+      <LandingHeader onRequireLogin={onRequireLogin} />
       <div className="ts-hero">
-        <picture className="ts-hero__crest">
-          <source media="(min-width: 1024px)" srcSet="/brand/hero-crest-desktop.svg" />
-          <img src="/brand/hero-crest-mobile.svg" alt="" aria-hidden="true" />{/* eslint-disable-line @next/next/no-img-element */}
-        </picture>
-
-        <LandingHeader glass onRequireLogin={onRequireLogin} />
-
+        <img className="ts-hero__art" src="/brand/hero-castle.webp" alt="" aria-hidden="true" />{/* eslint-disable-line @next/next/no-img-element */}
         <section className="ts-hero__inner" aria-labelledby="hero-title">
-          <div className="ts-hero__copy">
+            <img className="ts-hero__crest" src={BAR_MARK_SRC} alt="" aria-hidden="true" />{/* eslint-disable-line @next/next/no-img-element */}
             <h1 className="ts-hero__title" id="hero-title">
               <span>{COMPANY_LINE[0]}</span>
               <span>{COMPANY_LINE[1]}</span>
@@ -512,7 +512,8 @@ export default function Landing({ onRequireAuth, onRequireLogin, today, live }: 
                 buys it. The count stays in the registry and the audit trail.
                 (COCKPIT-PERF-01, 2026-10-27: "three plans" stood here — PLANS holds
                 four: personal, business, trading, everything.) */}
-            <p className="ts-hero__subline">{HERO_SUBLINE}</p>
+            {/* HERO-CASTLE-01 (2026-12-27): the subline's paragraph stood on this line and is not drawn: the castle hero holds the crest, the three
+                sentences and the two asks. HERO_SUBLINE stays in src/lib/brandLines.ts, where SITE_DESCRIPTION reads it. */}
             <div className="ts-hero__cta">
               {/* HERO-REPO-1 (Alex's rationale): the hosted product leads —
                   "Create free account" is the promoted CTA. The repo
@@ -523,19 +524,18 @@ export default function Landing({ onRequireAuth, onRequireLogin, today, live }: 
                   thesis to the code. "See how it works ↓" left the hero (the
                   booking strip sits right below anyway; the demo trigger moved
                   to the pillar-deck header). */}
-              <button type="button" onClick={onRequireAuth} className="ts-pill-gold ts-cta-primary">Create free account</button>
+              <button type="button" onClick={onRequireAuth} className="ts-hero__create">Create free account<svg className="ts-hero__arrow" width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 7h21M16 1.5L22 7l-6 5.5" /></svg></button>
               <a
-                className="ts-cta-secondary"
+                className="ts-hero__github"
                 href="https://github.com/Temple-Stuart/temple-stuart-accounting"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <span className="ts-github-mark" aria-hidden="true" />
                 <span>Clone it on GitHub</span>
-                <svg className="ts-cta-arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" /></svg>
+                <svg className="ts-hero__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" /></svg>
               </a>
             </div>
-          </div>
         </section>
       </div>
 
