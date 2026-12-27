@@ -2,13 +2,19 @@
 
 /**
  * HomeStatements — EACH BOOK'S THREE STATEMENTS ON /home (STATEMENTS-02, Alex, 2026-12-20; "AND ONE TRUTH" until TRUTHOFF-01, 2026-12-21): the one component
- * under the Dates bar (HomeDatesBar.tsx). It holds the page's reads and draws the agreed page: for each Business book a
- * section — its chip (the book's own name), then its P&L and its cash flow on the left, its balance sheet on the right; then
- * the Personal section — its chip (balanceSheetCard.ts PERSONAL_EYEBROW), your P&L on the left, your cash flow then your
- * balance sheet on the right — the page's last (One truth after it until TRUTHOFF-01, 2026-12-21). Two columns from 1024px
- * wide, the left wider (1.42fr 1fr); one column below. The cards are pure views: the P&L and the cash flow
+ * under the Dates bar (HomeDatesBar.tsx). It holds the page's reads and draws the page: a section for each Business book,
+ * named by the book's own name, then the Personal section (balanceSheetCard.ts PERSONAL_EYEBROW) — the page's last (One
+ * truth after it until TRUTHOFF-01, 2026-12-21). The statements are pure views: the income statement and the cash flow
  * (HomeStatementCard.tsx) and the balance sheet (HomeBalanceSheets.tsx) — One truth's (HomeChecks.tsx) deleted with it by
  * TRUTHOFF-01 — every figure and word the leaves' (src/lib/home/homeStatements.ts, src/lib/home/balanceSheetCard.ts).
+ *
+ * DASH-01 (Alex, 2026-12-27): A SECTION IS ITS NAME AND ONE CARD. The name is an h2 in the site's serif beside a thin rule.
+ * Under it one card holds three buttons — the income statement, the balance sheet, the cash flow, each worded by its
+ * statement's own title (STATEMENT_TABS) — over one statement at a time, the card's whole width, the income statement
+ * first. Which one shows is the section's one state, React's alone: no storage, no address, no effect. All three are always
+ * mounted and the two not picked are hidden, so a line opened on one is still open when its button is pressed again. Until
+ * then a section was a chip over a rule and three cards of their own in a grid — two columns from 1024px wide, the left
+ * the wider, a Business book's cash flow under its income statement and yours over your balance sheet.
  *
  * THE DATES: the one Dates bar's pair — ?from=&to= (homeDates.ts HOME_DATE_PARAMS), read through useSearchParams by the one
  * rule for the page's dates (homeDatePairOf, homeDatesOf); with neither param, today's month. Today is the browser's, read
@@ -29,11 +35,12 @@
  * zero, never a budget without its actual. A leaf's refusal (HomeStatementsError, BalanceSheetCardError) is said in words in
  * the card it stops — never a thrown render.
  *
- * THE CHIPS, as on the agreed page: white mono capitals on a rounded chip — the LLC's dark green, Personal's the titles'
- * violet — and a thin rule under each chip's row. No intro, no sub-labels, no notes, no explanation. The shell's own
- * component: no registry row.
+ * THE LOOK is the live block's in src/app/globals.css (.ts-live-dash and its parts, and the ledger's rules under the card's
+ * class): this file types no colour and no size. DASH-01 (2026-12-27): the chips left — white mono capitals on a rounded
+ * ground, a Business book's a dark green typed here, Personal's the titles' violet — and the three constants that drew
+ * them. No intro, no sub-labels, no explanation. The shell's own component: no registry row.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
 import { CashFlowCard, ProfitAndLossCard, READING, REFUSED, type CardState } from '@/components/home/HomeStatementCard';
@@ -42,19 +49,19 @@ import { readStatements } from '@/components/home/statementReads';
 import { readLedger, type LedgerAnswer } from '@/components/workbench/operations/ledger/ledgerReads';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
 import {
-  BalanceSheetCardError, PERSONAL_CARD_KEY, PERSONAL_EYEBROW, balanceSheetCardsOf, balanceSheetDaysOf, type BalanceSheetRead,
+  BALANCE_SHEET_TITLE, BalanceSheetCardError, PERSONAL_CARD_KEY, PERSONAL_EYEBROW, balanceSheetCardsOf, balanceSheetDaysOf, type BalanceSheetRead,
 } from '@/lib/home/balanceSheetCard';
 import type { CompareRead } from '@/lib/home/compareCards';
 import { homeDatePairOf, homeDatesOf, type HomeDates, type HomeSpan } from '@/lib/home/homeDates';
 import {
-  HomeStatementsError, PERSONAL_FLOW_KEY, booksOf, cashFlowOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
+  CASH_FLOW_TITLE, HomeStatementsError, PERSONAL_FLOW_KEY, PNL_TITLE, booksOf, cashFlowOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
   type CashFlow, type ProfitAndLoss, type SpanStatementsRead,
 } from '@/lib/home/homeStatements';
 import { statementFailedWords } from '@/lib/home/statementCard';
 import { localToday } from '@/lib/localToday';
 import { LEDGER_LOADING_WORDS } from '@/lib/operations/ledger';
 
-/** A book's section: its chip, and its three cards' states. */
+/** A book's section: its name, and its three statements' states. DASH-01 (2026-12-27): the name is drawn as a heading now — the field keeps the name it had when a chip drew it. */
 export interface StatementsSection {
   /** A Business book's id, or PERSONAL_FLOW_KEY. */
   readonly key: string;
@@ -156,28 +163,44 @@ export function homeStatementsStateOf(input: {
   return { kind: 'ok', sections };
 }
 
-/** The LLC's chip: #134e4a, the dark green of the agreed page of /home (STATEMENTS-02, Alex, 2026-12-20) — no token of the house holds it. Personal's: the titles' violet. */
-const CHIP = 'm-0 rounded-full px-3 py-1 font-mono text-[11px] font-semibold uppercase leading-[1.3] tracking-[0.12em] text-white';
-const CHIP_LLC = 'bg-[#134e4a]';
-const CHIP_PERSONAL = 'bg-[var(--ts-hero-violet-4)]';
+/** DASH-01 (Alex, 2026-12-27): the three statements of a book's card, by key. */
+export type StatementTab = 'pnl' | 'balance-sheet' | 'cash-flow';
+/** The card's three buttons, in their order, each worded by its statement's own title — the leaves' (homeStatements.ts, balanceSheetCard.ts). The panes follow the same list, so a button and its statement stand in one order. */
+export const STATEMENT_TABS: readonly { readonly key: StatementTab; readonly title: string }[] = [
+  { key: 'pnl', title: PNL_TITLE },
+  { key: 'balance-sheet', title: BALANCE_SHEET_TITLE },
+  { key: 'cash-flow', title: CASH_FLOW_TITLE },
+];
+/** What a screen reader calls the row of three buttons. */
+export const STATEMENT_TABS_LABEL = 'Statements';
 
-/** A book's section: its chip over a thin rule, then the grid — the left wider, one column below 1024px. */
-function StatementsSectionView({ section }: { section: StatementsSection }) {
-  const llc = section.kind === 'llc';
+/**
+ * A book's section (DASH-01, Alex, 2026-12-27): its name beside a thin rule, then ONE card — three buttons over one statement
+ * at a time. Its one state is the statement picked, the income statement at first: no storage, no address, no effect. The
+ * picked button wears a class of its own (the sheet rules no attribute) and says it is pressed. All three statements are
+ * always mounted — the two not picked are hidden, not undrawn — so a line opened on one is still open when its button is
+ * pressed again. Exported for its own test (dash01.test.ts), which presses the buttons.
+ */
+export function StatementsSectionView({ section }: { section: StatementsSection }) {
+  const [tab, setTab] = useState<StatementTab>('pnl');
+  const panes: Readonly<Record<StatementTab, ReactNode>> = {
+    pnl: <ProfitAndLossCard state={section.pnl} />,
+    'balance-sheet': <BalanceSheetCardView state={section.balanceSheet} />,
+    'cash-flow': <CashFlowCard state={section.cashFlow} />,
+  };
   return (
     <section aria-label={section.chip} className="mb-8 sm:mb-10" data-statements-section={section.kind}>
-      <div className="flex items-center border-b border-[color:var(--ts-fs-line)] pb-3">
-        <p className={`${CHIP} ${llc ? CHIP_LLC : CHIP_PERSONAL}`} data-statements-chip={section.kind}>{section.chip}</p>
+      <div className="ts-live-dash__heading">
+        <h2 className="ts-live-dash__name" data-statements-chip={section.kind}>{section.chip}</h2>
+        <span className="ts-live-dash__rule" aria-hidden="true" />
       </div>
-      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.42fr_1fr]" data-statements-grid>
-        <div className="flex min-w-0 flex-col gap-5" data-statements-side="left">
-          <ProfitAndLossCard state={section.pnl} />
-          {llc && <CashFlowCard state={section.cashFlow} />}
+      <div className="ts-live-dash" data-statements-card={tab}>
+        <div className="ts-live-dash__tabs" role="group" aria-label={STATEMENT_TABS_LABEL}>
+          {STATEMENT_TABS.map(({ key, title }) => (
+            <button key={key} type="button" className={key === tab ? 'ts-live-dash__tab ts-live-dash__tab--on' : 'ts-live-dash__tab'} aria-pressed={key === tab} onClick={() => setTab(key)} data-statements-tab={key}>{title}</button>
+          ))}
         </div>
-        <div className="flex min-w-0 flex-col gap-5" data-statements-side="right">
-          {!llc && <CashFlowCard state={section.cashFlow} />}
-          <BalanceSheetCardView state={section.balanceSheet} />
-        </div>
+        {STATEMENT_TABS.map(({ key }) => <div key={key} hidden={tab !== key} data-statements-pane={key}>{panes[key]}</div>)}
       </div>
     </section>
   );

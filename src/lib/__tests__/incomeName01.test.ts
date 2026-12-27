@@ -28,6 +28,7 @@ import {
   type BookRef, type ProfitAndLoss, type SpanBook, type SpanStatementsRead,
 } from '../home/homeStatements';
 import { ProfitAndLossCard, type CardState } from '@/components/home/HomeStatementCard';
+import { STATEMENT_TABS } from '@/components/home/HomeStatements'; // DASH-01 (2026-12-27): the title's seat now — the statement's button in its book's card
 
 const LEAF = 'src/lib/home/homeStatements.ts';
 const CARD = 'src/components/home/HomeStatementCard.tsx';
@@ -72,16 +73,19 @@ const NO_ROWS = timeOf([]);
 
 const drawn = (state: CardState<ProfitAndLoss>): string => renderToStaticMarkup(createElement(ProfitAndLossCard, { state }));
 
-test('N1 THE TITLE — PNL_TITLE is "Income statement"; a made-up Business book’s card and the Personal card, each drawn, hold the h3 with those words once; neither drawn card holds "P&L"', () => {
+test('N1 THE TITLE — PNL_TITLE is "Income statement"; a made-up Business book’s card and the Personal card, each drawn, hold the h3 with those words once (DASH-01, 2026-12-27: re-pointed — each drawn holds no h3 and no title: the statement is a pane of its book’s one card, and the title is its button’s words there); neither drawn card holds "P&L"', () => {
   assert.equal(PNL_TITLE, 'Income statement');
+  // DASH-01 (2026-12-27): the title stands on the statement's button in its book's card (HomeStatements.tsx STATEMENT_TABS), read from the leaf as before — dash01.test.ts draws the button.
+  assert.deepEqual(STATEMENT_TABS.filter((tab) => tab.key === 'pnl').map((tab) => tab.title), [PNL_TITLE], 'the income statement’s button is worded by PNL_TITLE');
   const cards: readonly (readonly [string, ProfitAndLoss])[] = [
     [`${FORGE.name}’s card`, llcProfitAndLossOf({ book: FORGE, books: BOOKS, time: NO_ROWS, span: SPAN, read: READ })],
     ['the Personal card', yourProfitAndLossOf({ books: BOOKS, time: NO_ROWS, span: SPAN, read: READ })],
   ];
   for (const [label, pnl] of cards) {
     const html = drawn({ kind: 'ok', value: pnl });
-    assert.equal(count(html, '<h3 class="ts-post-card__title">Income statement</h3>'), 1, `${label}: the h3 with the title, once`);
-    assert.equal(count(html, 'Income statement'), 1, `${label}: the title’s words once — in its h3`);
+    // DASH-01 (2026-12-27): re-pointed — a statement draws no h3 and no title of its own; until then: the h3 with the title, once (an h3 of the port's card title class, holding Income statement), and the title's words once, in its h3.
+    assert.equal(count(html, '<h3'), 0, `${label}: no h3 of its own`);
+    assert.equal(count(html, 'Income statement'), 0, `${label}: the title’s words are not drawn in the statement — they are its button’s`);
     for (const old of ['P&L', 'P&amp;L']) assert.equal(html.includes(old), false, `${label}: no ${old}`);
   }
 });

@@ -480,12 +480,12 @@ const cardLinesOf = (card: BalanceSheetCard): string[] => {
     words(card.bottom, true),
   ];
 };
-/** The cards as the view draws them: each card's key, title, heads, and its rows as words (cardLinesOf's form). STATEMENTS-02 (2026-12-20): re-pointed — each card its own pure view, its title in the card, no eyebrow: its section's chip names the book (an eyebrow and a section title each, until then). */
-function drawnCardsOf(html: string): { key: string; title: string; heads: string[]; lines: string[] }[] {
+/** The cards as the view draws them: each card's key, heads, and its rows as words (cardLinesOf's form). DASH-01 (2026-12-27): re-pointed — a balance sheet draws no title (it is a pane of its book's one card, its title on its button: no h3 in it), and its head row opens on the head over the names; each card's key, title, heads and rows until then. STATEMENTS-02 (2026-12-20): re-pointed — each card its own pure view, its title in the card, no eyebrow: its section's chip names the book (an eyebrow and a section title each, until then). */
+function drawnCardsOf(html: string): { key: string; heads: string[]; lines: string[] }[] {
   return html.split(' data-balance-sheet-card="').slice(1).map((chunk) => {
     const key = chunk.slice(0, chunk.indexOf('"'));
-    const title = /<h3 class="ts-post-card__title">([^<]*)<\/h3>/.exec(chunk)?.[1] ?? assert.fail('a title');
-    const head = /<div class="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--budget">([^<]*)<\/p><p class="ts-live-ledger__col">([^<]*)<\/p><\/div>/.exec(chunk) ?? assert.fail('the heads');
+    assert.ok(!chunk.includes('<h3'), 'no title of its own'); // DASH-01 (2026-12-27): re-pointed — the h3 of the port's card title class, read here as the card's title, until then
+    const head = /<div class="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--name">[^<]*<\/p><p class="ts-live-ledger__col ts-live-ledger__col--budget">([^<]*)<\/p><p class="ts-live-ledger__col">([^<]*)<\/p><\/div>/.exec(chunk) ?? assert.fail('the heads'); // DASH-01 (2026-12-27): re-pointed — the head over the names stands first, in its own class; the two days' heads alone until then
     const lines = [...chunk.matchAll(/<p class="ts-post-card__label[^"]*">([^<]*)<\/p>|<div class="ts-live-ledger__row( ts-live-ledger__row--whole)?" data-balance-sheet-row="([^"]*)"><p class="ts-live-ledger__type">([^<]*)<\/p><p class="ts-live-ledger__amount" aria-label="([^"]*)">([^<]*)<\/p><p class="ts-live-ledger__amount" aria-label="([^"]*)">([^<]*)<\/p><\/div>/g)].map((m) => {
       if (m[1] !== undefined) return m[1];
       assert.equal(m[3], m[4], 'the row is named by its name');
@@ -493,7 +493,7 @@ function drawnCardsOf(html: string): { key: string; title: string; heads: string
       assert.equal(m[7], `${head[2]} ${m[8]}`, 'the second figure, named by its column');
       return `${m[2] === undefined ? '' : '= '}${m[4]} · ${m[6]} · ${m[8]}`;
     });
-    return { key, title, heads: [head[1], head[2]], lines };
+    return { key, heads: [head[1], head[2]], lines };
   });
 }
 // STATEMENTS-02 (2026-12-20): re-pointed — a card and One truth drawn by their pure views, the page by the one statements component's view (the balance sheets and the checks drew their own states until then). TRUTHOFF-01 (2026-12-21): One truth's view (drawnChecks) and its lines as drawn (checkLinesOf) stood here and left with it.
@@ -718,8 +718,8 @@ test('W2 THE CARDS — one card per Business book (STATEMENTS-02, 2026-12-20: re
   assert.deepEqual([(cards.cards[2].bottom.first ?? assert.fail('two columns')).cents, cards.cards[2].bottom.second.cents], [1_120_000, 1_065_500], 'Net worth in integer cents');
   // DRAWN: the same cards, rows and words — each figure named by its column for a screen reader. STATEMENTS-02 (2026-12-20): re-pointed — each card drawn alone, by the view its book’s section draws (the cards side by side in one section of their own until then).
   const drawn = cards.cards.map((card) => drawnCard({ heads: cards.heads, card }));
-  for (const html of drawn) assert.ok(html.startsWith('<div class="ts-post-card ts-post-card--stack" data-statement-card="balance-sheet" data-card-state="ok" data-balance-sheet-card="'), html.slice(0, 160));
-  assert.deepEqual(drawn.flatMap(drawnCardsOf), cards.cards.map((card) => ({ key: card.key, title: card.title, heads: [cards.heads.first, cards.heads.second], lines: cardLinesOf(card) })));
+  for (const html of drawn) assert.ok(html.startsWith('<div class="ts-live-dash__pane" data-statement-card="balance-sheet" data-card-state="ok" data-balance-sheet-card="'), html.slice(0, 160)); // DASH-01 (2026-12-27): re-pointed — a pane of its book's one card; a box of its own, the port's card stacked, until then
+  assert.deepEqual(drawn.flatMap(drawnCardsOf), cards.cards.map((card) => ({ key: card.key, heads: [cards.heads.first, cards.heads.second], lines: cardLinesOf(card) }))); // DASH-01 (2026-12-27): re-pointed — no title drawn (the leaf's card holds it still, above); title: card.title beside the key until then
   const html = drawn.join('');
   assert.ok(!html.includes('Wisp studio') && !html.includes('Moss till') && !html.includes('Moss reserve'), 'nothing drawn of an account 0 on both days; no line for a book with no balance — its own card names no book, its section’s chip does');
   // THE LEAF IS PURE, and in the books currency lane: no clock, no read, no React, no 0 for a missing figure, no currency of its own.
