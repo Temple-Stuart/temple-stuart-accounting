@@ -7,6 +7,9 @@
  * is not before the second's (a wholly future span: WORTH-01's found item 12). TRUTHOFF-01 (2026-12-21): One truth said,
  * in place of a thrown error, a tie to a row no balance sheet holds (WORTH-01's found item 10) and a depository account
  * tied to a row that is not an asset, after its four ties (homeStatements.ts fourTiesOf), from STATEMENTS-02 until then.
+ * DASH-01 (Alex, 2026-12-27): a book's three statements stand in ONE card, one at a time (HomeStatements.tsx) — so
+ * BALANCE_SHEET_TITLE is the words of this statement's button, drawn in no heading of the statement's own; and a section's
+ * name (the book's own, or PERSONAL_EYEBROW — Personal) is a heading beside a rule, where its chip stood.
  *
  * Under the Business book's profit and loss (statementCard.ts): the balance sheets of the caller's books — and under them
  * the page's checks of itself until TRUTHOFF-01 (2026-12-21). They are worked out from ONE read — GET /api/balance-sheet?day=…
@@ -25,7 +28,7 @@
  *   BALANCE_SHEET_TITLE (its eyebrow the book's own name until STATEMENTS-02); WHAT IT OWNS — its
  *   asset accounts; WHAT IT OWES — its liability accounts; then Your equity = owns − owes.
  * THE PERSONAL CARD: its title BALANCE_SHEET_TITLE (its eyebrow PERSONAL_EYEBROW until STATEMENTS-02 — the section's chip
- *   now); WHAT YOU OWN — every Personal book's
+ *   from then, and since DASH-01, Alex, 2026-12-27, the section's name, Personal, beside its rule); WHAT YOU OWN — every Personal book's
  *   asset accounts, then each Business book as one line (its name; its owns − owes), then each Trading book as one line
  *   (its name; its owns − owes) — then Total; WHAT YOU OWE — every Personal book's liability accounts — then Total; then
  *   Net worth = owned − owed.
@@ -67,7 +70,8 @@ export class BalanceSheetCardError extends Error {
 // ── THE WORDS ───────────────────────────────────────────────────────────────
 
 export const BALANCE_SHEET_TITLE = 'Balance sheet';
-export const PERSONAL_EYEBROW = 'Personal — you';
+/** The Personal section's name on /home (HomeStatements.tsx). DASH-01 (Alex, 2026-12-27): Personal, as the approved design names it — Personal and a long dash and you, until then; the constant keeps its name. */
+export const PERSONAL_EYEBROW = 'Personal';
 export const IT_OWNS_WORDS = 'WHAT IT OWNS';
 export const IT_OWES_WORDS = 'WHAT IT OWES';
 export const YOU_OWN_WORDS = 'WHAT YOU OWN';

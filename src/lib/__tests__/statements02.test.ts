@@ -44,7 +44,7 @@ import { GROSS_MARGIN_WORDS } from '../home/monthCards';
 import { NOTHING_IN_DATES_WORDS, type CompareRead } from '../home/compareCards';
 import { homeDatesOf, type HomeSpan } from '../home/homeDates';
 import * as statementCard from '../home/statementCard';
-import { STATEMENT_HEADS, TOTAL_WORD, statementFailedWords } from '../home/statementCard';
+import { ACCOUNT_HEAD_WORDS, STATEMENT_HEADS, TOTAL_WORD, statementFailedWords } from '../home/statementCard'; // DASH-01 (2026-12-27): and ACCOUNT_HEAD_WORDS — the head over the names, first in every statement's head row
 // TRUTHOFF-01 (2026-12-21): CHECKS_TITLE, checkDaysOf, oneTruthOf and TruthLine were imported here and left with One truth.
 import {
   BALANCE_SHEET_TITLE, PERSONAL_EYEBROW, balanceSheetDaysOf,
@@ -693,16 +693,16 @@ const rowOf = (pnl: ProfitAndLoss, name: string): PnlRow => pnl.items.flatMap((i
 const opensOf = (pnl: ProfitAndLoss, name: string): string[] => rowOf(pnl, name).opens.map((row) => rowWords(row, false));
 const PNL_STYLE = 'grid-template-columns:minmax(0, 1fr) 96px 96px 96px';
 const drawnPnlHtml = (state: CardState<ProfitAndLoss>): string => unescape(renderToStaticMarkup(createElement(ProfitAndLossCard, { state })));
-/** A P&L as the view draws it, in pnlWordsOf's form — each figure named by its column, each row its own name. */
+/** A P&L as the view draws it, in pnlWordsOf's form — each figure named by its column, each row its own name. DASH-01 (2026-12-27): re-pointed — the statement is a pane of its book's one card (no box and no h3 of its own: its title is its button's), its head row opens on the head over the names and its third money head wears its own class; a variance may wear its sign. The port's card stacked, an h3 holding PNL_TITLE and three heads until then. */
 function drawnPnlOf(html: string): string[] {
-  assert.ok(html.startsWith(`<div class="ts-post-card ts-post-card--stack" data-statement-card="pnl" data-card-state="ok"><h3 class="ts-post-card__title">${PNL_TITLE}</h3><div class="ts-live-ledger__row ts-live-ledger__row--head" style="${PNL_STYLE}" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--budget">${STATEMENT_HEADS.budget}</p><p class="ts-live-ledger__col">${STATEMENT_HEADS.actual}</p><p class="ts-live-ledger__col">${STATEMENT_HEADS.versus}</p></div>`), html.slice(0, 400));
+  assert.ok(html.startsWith(`<div class="ts-live-dash__pane" data-statement-card="pnl" data-card-state="ok"><div class="ts-live-ledger__row ts-live-ledger__row--head" style="${PNL_STYLE}" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--name">${ACCOUNT_HEAD_WORDS}</p><p class="ts-live-ledger__col ts-live-ledger__col--budget">${STATEMENT_HEADS.budget}</p><p class="ts-live-ledger__col">${STATEMENT_HEADS.actual}</p><p class="ts-live-ledger__col ts-live-ledger__col--versus">${STATEMENT_HEADS.versus}</p></div>`), html.slice(0, 400));
   const pattern = new RegExp([
     '<p class="ts-post-card__label ts-live-ledger__label(?: ts-live-ledger__label--first)?" data-pnl-label="([^"]*)">([^<]*)</p>',
     '|<div class="ts-live-ledger__row( ts-live-ledger__row--whole)?" style="([^"]*)" data-pnl-row="([^"]*)">',
     '(?:<p class="ts-live-ledger__type(?: pl-4)?">([^<]*)</p>|<button type="button" class="ts-live-ledger__type text-left" aria-expanded="(?:true|false)" data-row-opens="(?:open|closed)">([^<]*) <span aria-hidden="true" class="inline-block(?: rotate-90)?">›</span></button>)',
     '<p class="ts-live-ledger__amount ts-live-ledger__amount--budget(?: ts-live-ledger__amount--none)?" aria-label="([^"]*)">([^<]*)</p>',
     '<p class="ts-live-ledger__amount ts-live-ledger__amount--actual(?: ts-live-ledger__amount--none)?" aria-label="([^"]*)">([^<]*)</p>',
-    '<p class="ts-live-ledger__amount(?: ts-live-ledger__amount--none)?" aria-label="([^"]*)">([^<]*)</p></div>',
+    '<p class="ts-live-ledger__amount(?: ts-live-ledger__amount--(?:up|down))?(?: ts-live-ledger__amount--none)?" aria-label="([^"]*)">([^<]*)</p></div>', // DASH-01 (2026-12-27): re-pointed — a variance may wear its sign's class, up or down (dash01.test.ts K5 holds which); the bare class, or the blank's, until then
   ].join(''), 'g');
   return [...html.matchAll(pattern)].map((m) => {
     if (m[1] !== undefined) { assert.equal(m[1], m[2], 'a heading named by its name'); return `# ${m[2]}`; }
@@ -722,20 +722,20 @@ const flowRowWords = (row: CashFlowRow): string => `${row.whole ? '= ' : ''}${ro
 const flowWordsOf = (flow: CashFlow): { heads: string[]; rows: string[]; nothing: string | null } => ({ heads: [...flow.heads], rows: flow.rows.map(flowRowWords), nothing: flow.nothing });
 const flowOpensOf = (flow: CashFlow, name: string): string[] => (flow.rows.find((row) => row.name === name) ?? assert.fail(`a row ${name}`)).opens.map(flowRowWords);
 const drawnFlowHtml = (state: CardState<CashFlow>): string => unescape(renderToStaticMarkup(createElement(CashFlowCard, { state })));
-/** A cash flow as the view draws it, in flowWordsOf's form — each figure named by its head, its ink its tone. */
+/** A cash flow as the view draws it, in flowWordsOf's form — each figure named by its head, its ink its tone. DASH-01 (2026-12-27): re-pointed — the statement is a pane of its book's one card (no box and no h3 of its own); with nothing to draw it is the words' pane, its words alone; else its scroll box holds ONE sheet, the columns set once on it, whose head row opens on the head over the names — and no row holds a style. The port's card stacked under an h3 holding CASH_FLOW_TITLE, a least width, and the columns typed on every row until then. */
 function drawnFlowOf(html: string): { heads: string[]; rows: string[]; nothing: string | null } {
-  assert.ok(html.startsWith(`<div class="ts-post-card ts-post-card--stack" data-statement-card="cash-flow" data-card-state="ok"><h3 class="ts-post-card__title">${CASH_FLOW_TITLE}</h3>`), html.slice(0, 300));
   const nothing = /<p class="ts-post-card__text" data-cash-flow-nothing="true">([^<]*)<\/p><\/div>$/.exec(html);
+  assert.ok(html.startsWith(`<div class="ts-live-dash__pane${nothing === null ? '' : ' ts-live-dash__pane--words'}" data-statement-card="cash-flow" data-card-state="ok">${nothing === null ? '<div class="ts-live-dash__scroll" data-cash-flow-scroll="true">' : '<p class="ts-post-card__text" data-cash-flow-nothing="true">'}`) && !html.includes('<h3'), html.slice(0, 300));
   if (nothing !== null) {
     assert.doesNotMatch(html, /data-cash-flow-row|ts-live-ledger__col/, 'its words, and nothing else');
     return { heads: [], rows: [], nothing: nothing[1] };
   }
   const heads = [...html.matchAll(/<p class="ts-live-ledger__col" style="grid-column:(\d+)">([^<]*)<\/p>/g)].map((m, i) => { assert.equal(Number(m[1]), i + 2, 'each head over its column'); return m[2]; });
-  const columns = `grid-template-columns:minmax(140px, 1fr) repeat(${heads.length}, 96px)`;
-  assert.ok(html.includes(`<div class="overflow-x-auto" data-cash-flow-scroll="true"><div style="min-width:${140 + heads.length * 110}px"><div class="ts-live-ledger__row ts-live-ledger__row--head" style="${columns}" aria-hidden="true">`), 'its months scroll sideways inside the card');
-  const rows = [...html.matchAll(/<div class="ts-live-ledger__row( ts-live-ledger__row--whole)?" style="([^"]*)" data-cash-flow-row="([^"]*)">(?:<p class="ts-live-ledger__type(?: pl-4)?">([^<]*)<\/p>|<button type="button" class="ts-live-ledger__type text-left" aria-expanded="(?:true|false)" data-row-opens="(?:open|closed)">([^<]*) <span aria-hidden="true" class="inline-block(?: rotate-90)?">›<\/span><\/button>)((?:<p class="[^"]*" aria-label="[^"]*" data-cash-tone="[^"]*">[^<]*<\/p>)*)<\/div>/g)].map((m) => {
+  const columns = `grid-template-columns:minmax(160px, 1fr) repeat(${heads.length}, minmax(max-content, 1fr))`; // DASH-01 (2026-12-27): re-pointed — the name at least 160px, a month never narrower than the widest figure it holds; minmax(140px, 1fr) repeat(n, 96px) until then
+  assert.ok(html.includes(`<div class="ts-live-dash__scroll" data-cash-flow-scroll="true"><div class="ts-live-dash__sheet" style="${columns}" data-cash-flow-sheet="${heads.length}"><div class="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--name">${ACCOUNT_HEAD_WORDS}</p>`) && count(html, columns) === 1, 'its months scroll sideways inside the card'); // DASH-01 (2026-12-27): re-pointed — the scroll box, then one sheet holding the columns, once, and the head row with no style of its own; a least width of 140 + 110 a head, and the columns on the head row, until then
+  const rows = [...html.matchAll(/<div class="ts-live-ledger__row( ts-live-ledger__row--whole)?"(?: style="([^"]*)")? data-cash-flow-row="([^"]*)">(?:<p class="ts-live-ledger__type(?: pl-4)?">([^<]*)<\/p>|<button type="button" class="ts-live-ledger__type text-left" aria-expanded="(?:true|false)" data-row-opens="(?:open|closed)">([^<]*) <span aria-hidden="true" class="inline-block(?: rotate-90)?">›<\/span><\/button>)((?:<p class="[^"]*" aria-label="[^"]*" data-cash-tone="[^"]*">[^<]*<\/p>)*)<\/div>/g)].map((m) => {
     const name = m[4] ?? m[5];
-    assert.equal(m[2], columns, 'a column for each head');
+    assert.equal(m[2], undefined, 'a column for each head — the sheet’s: no row holds a style'); // DASH-01 (2026-12-27): re-pointed — a row is its sheet's subgrid; assert.equal(m[2], columns), the columns typed on the row itself, until then
     assert.equal(m[3], name);
     const figures = [...m[6].matchAll(/<p class="ts-live-ledger__amount( text-brand-green| text-brand-red)?" aria-label="([^"]*)" data-cash-tone="(in|out|none)">([^<]*)<\/p>/g)].map((f, i) => {
       assert.equal(f[2], `${heads[i]} ${f[4]}`, 'named by its head');
@@ -982,7 +982,7 @@ test('S1 THE READER — the answer checked whole for the span asked: the route�
 
 // ── S2 · THE LLC'S P&L ───────────────────────────────────────────────────────
 
-test('S2 THE LLC’S P&L — Budget · Actual · vs Budget; each revenue account its own line under its family by code, the families in order — Travel commissions, Subscriptions, Professional services, Other revenue; Total revenue; under Costs one line per cost group, each opening into its accounts; LLC profit; Actual from the books (never the Time tab’s own), $0.00 where they hold nothing; Budget blank where nothing is planned; no Gross margin — drawn as worked', async () => {
+test('S2 THE LLC’S P&L — Budget · Actual · vs Budget (DASH-01, 2026-12-27: re-pointed — Account over the names, then Budget · Actual · Variance, each figure the figure it was); each revenue account its own line under its family by code, the families in order — Travel commissions, Subscriptions, Professional services, Other revenue; Total revenue; under Costs one line per cost group, each opening into its accounts; LLC profit; Actual from the books (never the Time tab’s own), $0.00 where they hold nothing; Budget blank where nothing is planned; no Gross margin — drawn as worked', async () => {
   const r = await MAIN;
   const pnl = pineOf(r);
   assert.equal(pnl.key, PINE.id);
@@ -1118,7 +1118,7 @@ test('S2 REFUSED BY NAME, said in the card — a Time tab code no group holds, a
   assert.equal(pine.balanceSheet.kind, 'ok');
   assert.equal(personal.pnl.kind, 'ok');
   const html = drawnPage(state);
-  assert.ok(html.includes(`<div class="ts-post-card ts-post-card--stack" data-statement-card="pnl" data-card-state="failed"><h3 class="ts-post-card__title">${PNL_TITLE}</h3><div class="mt-3 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800" data-card-failed="pnl">${statementFailedWords(noGroup)}</div></div>`), 'said in the card, no figure');
+  assert.ok(html.includes(`<div class="ts-live-dash__pane ts-live-dash__pane--words" data-statement-card="pnl" data-card-state="failed"><div class="mt-3 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800" data-card-failed="pnl">${statementFailedWords(noGroup)}</div></div>`), 'said in the card, no figure'); // DASH-01 (2026-12-27): re-pointed — the refusal alone in the statement's pane of words, in the book's one card; in a box of its own (the port's card stacked) under an h3 holding PNL_TITLE until then
 });
 
 // ── S3 · YOUR P&L ────────────────────────────────────────────────────────────
@@ -1257,7 +1257,7 @@ test('S6 A WHOLLY FUTURE SPAN — no books day: the balance sheet one column, To
   const sheet = okCard(personal.balanceSheet);
   assert.deepEqual(sheet.heads, { first: null, second: 'Today' });
   const html = drawnPage(state);
-  assert.ok(html.includes(`<h3 class="ts-post-card__title">${BALANCE_SHEET_TITLE}</h3><div class="ts-live-ledger__row ts-live-ledger__row--head" style="grid-template-columns:minmax(0, 1fr) 96px" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--budget">Today</p></div>`), 'one column, headed Today');
+  assert.ok(html.includes(`data-balance-sheet-card="personal"><div class="ts-live-ledger__row ts-live-ledger__row--head" style="grid-template-columns:minmax(0, 1fr) 96px" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--name">${ACCOUNT_HEAD_WORDS}</p><p class="ts-live-ledger__col ts-live-ledger__col--budget">Today</p></div>`), 'one column, headed Today'); // DASH-01 (2026-12-27): re-pointed — no h3 over the balance sheet (its title is its button's), and the head over the names stands before the day's; the h3 holding BALANCE_SHEET_TITLE, then the head row of Today alone, until then
   // TRUTHOFF-01 (2026-12-21): the page's lines of One truth (data-check), WORTH-01's alone, were counted here; it draws none since.
 });
 
@@ -1318,23 +1318,23 @@ test('S7 THE READS — one component holds the page’s three reads, one each: t
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'/, 'the leaf is pure');
 });
 
-test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own name, on the dark green), a thin rule, the grid — left its P&L then its cash flow, right its balance sheet; then Personal — you: the violet chip, left your P&L, right your cash flow then your balance sheet (then One truth, until TRUTHOFF-01, 2026-12-21); two columns from 1024px, the left wider; each card’s title in it; no intro, no eyebrow, no note', async () => {
+test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own name, on the dark green), a thin rule, the grid — left its P&L then its cash flow, right its balance sheet; then Personal — you: the violet chip, left your P&L, right your cash flow then your balance sheet (then One truth, until TRUTHOFF-01, 2026-12-21); two columns from 1024px, the left wider; each card’s title in it; no intro, no eyebrow, no note (DASH-01, 2026-12-27: re-pointed — a section is its name, an h2 beside a thin rule, then ONE card: three buttons, each its statement’s title, over three panes in their order — the income statement, the balance sheet, the cash flow — in the Business book’s section and in yours alike; no chip, no green typed, no grid and no sides, no title in a statement; the one line under an income statement is DASH-01’s own, not the port’s note)', async () => {
   const r = await MAIN;
   const state = stateOf(r);
   const html = drawnPage(state);
   assert.ok(html.startsWith('<div class="ts-live" data-home-statements="ok"><section aria-label="Pine studio" class="mb-8 sm:mb-10" data-statements-section="llc">'), html.slice(0, 200));
-  const chip = 'm-0 rounded-full px-3 py-1 font-mono text-[11px] font-semibold uppercase leading-[1.3] tracking-[0.12em] text-white';
-  assert.ok(html.includes(`<div class="flex items-center border-b border-[color:var(--ts-fs-line)] pb-3"><p class="${chip} bg-[#134e4a]" data-statements-chip="llc">Pine studio</p></div>`), 'the LLC’s chip');
-  assert.ok(html.includes(`<div class="flex items-center border-b border-[color:var(--ts-fs-line)] pb-3"><p class="${chip} bg-[var(--ts-hero-violet-4)]" data-statements-chip="personal">${PERSONAL_EYEBROW}</p></div>`), 'yours');
-  assert.ok(comments(HOST).includes('#134e4a, the dark green of the agreed page of /home (STATEMENTS-02, Alex, 2026-12-20)'), 'the green named by its page');
-  assert.equal(count(html, '<div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.42fr_1fr]" data-statements-grid="true">'), 2, 'the grid, each section');
+  const heading = (kind: string, name: string): string => `<div class="ts-live-dash__heading"><h2 class="ts-live-dash__name" data-statements-chip="${kind}">${name}</h2><span class="ts-live-dash__rule" aria-hidden="true"></span></div>`; // DASH-01 (2026-12-27): re-pointed — a section's name is an h2 beside a thin rule; const chip, the chip's classes (white mono capitals on a rounded ground), until then
+  assert.ok(html.includes(`data-statements-section="llc">${heading('llc', 'Pine studio')}<div class="ts-live-dash" data-statements-card="pnl">`), 'the LLC’s chip'); // DASH-01 (2026-12-27): re-pointed — the book's name, then its one card, open on its income statement; a paragraph in the chip's classes on a typed dark green, over a rule, until then
+  assert.ok(html.includes(`data-statements-section="personal">${heading('personal', PERSONAL_EYEBROW)}<div class="ts-live-dash" data-statements-card="pnl">`), 'yours'); // DASH-01 (2026-12-27): re-pointed — as the Business book's; the chip on the titles' violet until then
+  assert.ok(!comments(HOST).includes('#134e4a') && !code(HOST).includes('#134e4a') && !code(HOST).includes('bg-['), 'the green named by its page'); // DASH-01 (2026-12-27): re-pointed — the chips left, and the typed green with them: the host names no colour, in its code or its notes; its note named the green by its page (the dark green of the agreed page of /home, STATEMENTS-02) until then
+  assert.equal(count(html, 'data-statements-grid'), 0, 'the grid, each section'); // DASH-01 (2026-12-27): re-pointed — no grid: a section is one card; the grid of two columns from 1024px, the left the wider, drawn twice until then
   const sections = html.split('<section aria-label="').slice(1).map((chunk) => ({
     label: chunk.slice(0, chunk.indexOf('"')),
-    sides: chunk.split(' data-statements-side="').slice(1).map((side) => [side.slice(0, side.indexOf('"')), ...[...side.matchAll(/data-statement-card="([^"]*)" data-card-state="ok"(?: data-balance-sheet-card="[^"]*")?><h3 class="ts-post-card__title">([^<]*)<\/h3>/g)].map((m) => `${m[1]}: ${m[2]}`)]),
+    sides: chunk.split(' data-statements-pane="').slice(1).map((pane) => [pane.slice(0, pane.indexOf('"')), ...[...pane.matchAll(/data-statement-card="([^"]*)" data-card-state="ok"/g)].map((m) => m[1])]), tabs: [...chunk.matchAll(/data-statements-tab="([^"]*)">([^<]*)<\/button>/g)].map((m) => `${m[1]}: ${m[2]}`), // DASH-01 (2026-12-27): re-pointed — each pane and the statement it holds, and each statement's title on its button; each side of the grid, left then right, and its cards' titles, each in an h3 in its card, until then
   }));
   assert.deepEqual(sections, [
-    { label: 'Pine studio', sides: [['left', `pnl: ${PNL_TITLE}`, `cash-flow: ${CASH_FLOW_TITLE}`], ['right', `balance-sheet: ${BALANCE_SHEET_TITLE}`]] },
-    { label: PERSONAL_EYEBROW, sides: [['left', `pnl: ${PNL_TITLE}`], ['right', `cash-flow: ${CASH_FLOW_TITLE}`, `balance-sheet: ${BALANCE_SHEET_TITLE}`]] },
+    { label: 'Pine studio', sides: [['pnl', 'pnl'], ['balance-sheet', 'balance-sheet'], ['cash-flow', 'cash-flow']], tabs: [`pnl: ${PNL_TITLE}`, `balance-sheet: ${BALANCE_SHEET_TITLE}`, `cash-flow: ${CASH_FLOW_TITLE}`] }, // DASH-01 (2026-12-27): re-pointed — [['left', pnl, cash-flow], ['right', balance-sheet]], each with its title, until then
+    { label: PERSONAL_EYEBROW, sides: [['pnl', 'pnl'], ['balance-sheet', 'balance-sheet'], ['cash-flow', 'cash-flow']], tabs: [`pnl: ${PNL_TITLE}`, `balance-sheet: ${BALANCE_SHEET_TITLE}`, `cash-flow: ${CASH_FLOW_TITLE}`] }, // DASH-01 (2026-12-27): re-pointed — [['left', pnl], ['right', cash-flow, balance-sheet]], each with its title, until then
     // TRUTHOFF-01 (2026-12-21): One truth's section, titled CHECKS_TITLE, stood here, last; it left the page.
   ]);
   assert.ok(html.includes('data-balance-sheet-card="book-pine"') && html.includes('data-balance-sheet-card="personal"'), 'each balance sheet in its book’s section');
@@ -1372,7 +1372,7 @@ test('S7 THE READ STATES — the balance sheets reading: the loading words once;
   const both = stateOf(r, { time: { ok: false, words: timeWords }, span: { ok: false, words: spanWords } });
   assert.deepEqual(sectionsOf(both)[0].pnl, { kind: 'failed', words: [timeWords, spanWords] }, 'the Time tab’s first');
   const bothHtml = drawnPage(both);
-  assert.doesNotMatch(bothHtml.slice(0, bothHtml.indexOf('data-statement-card="cash-flow"')), /\$\d/, 'no figure in a P&L whose read failed');
+  assert.doesNotMatch(bothHtml.slice(0, bothHtml.indexOf('data-statement-card="balance-sheet"')), /\$\d/, 'no figure in a P&L whose read failed'); // DASH-01 (2026-12-27): re-pointed — the balance sheet follows the income statement in a book's card, so the P&L ends at the first balance sheet; cut at the first cash flow until then, which stood under the Business book's P&L
   // DATES THE BAR REFUSES: nothing drawn — the bar says it.
   const refused = homeStatementsStateOf({ dates: homeDatesOf({ from: 'soon', to: BAR.to }, TODAY), today: TODAY, time: null, span: null, sheets: null });
   assert.deepEqual(refused, { kind: 'refused' });

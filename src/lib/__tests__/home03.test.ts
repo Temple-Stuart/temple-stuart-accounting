@@ -94,7 +94,7 @@ test('B /home mounted the four cards, Net worth, then the day card in its Suspen
   const sheetAt = host.indexOf('<TheSheet />');
   assert.ok([answersAt, netWorthAt, cardAt, sheetAt].every((at) => at === -1), 'HOME-CLEAR-01 (Alex, 2026-12-10): none of the four, Net worth, the card, the sheet (in that order until then)');
   // The frame: the main's gutter is the page gutter the card had on /time and on the panel (WIDTH-01's 32 px for the deck's bleed).
-  assert.match(host, /<main className="max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">/);
+  assert.match(host, /<main className="max-w-\[1440px\] mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">/); // DASH-01 (2026-12-27): re-pointed — the Dashboard's main is 1,440px wide at most, its gutter as it was; max-w-7xl (1,280px) until then, which AppLayout's page class on the next line still is
   assert.match(code('src/components/ui/AppLayout.tsx'), /page \? 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8'/);
   assert.match(code(`${OPS}/stops/DayDeck.tsx`), /export const DECK_BLEED_QUERY = '\(min-width: 1024px\)';/);
   // No entity provider is added — the card reads none.

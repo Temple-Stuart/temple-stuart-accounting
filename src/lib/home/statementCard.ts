@@ -4,6 +4,9 @@
  * the LLC's profit and loss by revenue stream, from the book's own accounts, with Actual $0.00 where the books hold nothing).
  * This file keeps its card (statementCardOf, unmounted) and lends the statements its words and its sums — knownSum,
  * strictLess and strictSum, exported; its intro left with the page's prose.
+ * DASH-01 (Alex, 2026-12-27): the third head's word is Variance (VARIANCE_WORDS — vs Budget until then, wherever this header
+ * says it below: the figure is the one it was), and two words are new, for the statements /home draws: ACCOUNT_HEAD_WORDS,
+ * the first column's head on each, and VARIANCE_NOTE_WORDS, the line under an income statement.
  *
  * One card, under the compare cards, in the place of the Business month card (MONTHCARDS-01 — the Budget report's year
  * answer for the month of the day card's day, until then): the Business book's profit and loss over the span the one Dates
@@ -91,10 +94,14 @@ const STATEMENT_LETTER = 'B';
 export const STATEMENT_EYEBROW: string = BOOK_WORDS[STATEMENT_BOOK];
 export const STATEMENT_TITLE = 'Profit and loss.';
 // STATEMENTS-02 (2026-12-20): STATEMENT_INTRO ('Budget is your Time tab. Actual is your books. Draws are not costs.') stood on this line — no intro anywhere on /home now
-/** The third column's head — + is better, on every row. */
-export const VERSUS_BUDGET_WORDS = 'vs Budget';
-/** The card's three heads, in their order: the trip page's two (wasHereWords.ts LIVE_COST_HEADS), then vs Budget. */
-export const STATEMENT_HEADS: Readonly<{ budget: string; actual: string; versus: string }> = { budget: LIVE_COST_HEADS.budget, actual: LIVE_COST_HEADS.actual, versus: VERSUS_BUDGET_WORDS };
+/** The third column's head — + is better, on every row. DASH-01 (Alex, 2026-12-27): Variance — VERSUS_BUDGET_WORDS, vs Budget, until then; the figure under it is the figure it was. */
+export const VARIANCE_WORDS = 'Variance';
+/** The card's three heads, in their order: the trip page's two (wasHereWords.ts LIVE_COST_HEADS), then Variance (vs Budget until DASH-01, 2026-12-27). */
+export const STATEMENT_HEADS: Readonly<{ budget: string; actual: string; versus: string }> = { budget: LIVE_COST_HEADS.budget, actual: LIVE_COST_HEADS.actual, versus: VARIANCE_WORDS };
+/** DASH-01 (Alex, 2026-12-27): the first column's head on every statement of /home — the income statement, the balance sheet and the cash flow. */
+export const ACCOUNT_HEAD_WORDS = 'Account';
+/** DASH-01 (Alex, 2026-12-27): the one line under an income statement, which says how its Variance reads — + is better, on every row. */
+export const VARIANCE_NOTE_WORDS = 'Variance shows the effect on profit or savings. Positive amounts are favorable.';
 export const PROFIT_WORDS = 'Profit';
 export const TOTAL_WORD = 'Total';
 /** A group's total row: "Total revenue" · "Total cost of revenue (COGS)". */

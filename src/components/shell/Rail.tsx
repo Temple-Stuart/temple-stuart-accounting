@@ -23,9 +23,14 @@
  * the menu behind the top bar now (ui/UtilitiesMenu.tsx, for every signed-in
  * viewer), and the reachability law counts them as utilities menu doors. The rail
  * drew them under each family's tools from HOME-CLEAR-01 (Alex, 2026-12-10) until
- * then; the sheet on /home carried them before that. The Home row's title names
- * what /home holds — the month (the answers and the whole sheet until
- * HOME-CLEAR-01).
+ * then; the sheet on /home carried them before that.
+ *
+ * DASH-01 (Alex, 2026-12-27) — THE FIRST ROW IS THE DASHBOARD: its words and its
+ * title are the page's name, HOME_NAME (src/lib/home/homeName.ts), typed once
+ * there and read here. The row said Home until then, under a title that named
+ * what /home held — the month (the answers and the whole sheet until
+ * HOME-CLEAR-01). Collapsed, the row is named by its title alone. Its address is
+ * ANSWERS_HOME still, /home.
  *
  * Open / collapsed is REACT STATE ONLY — no localStorage, no sessionStorage, no
  * cookie. ACCOUNTS-01: that state is held by the provider the ROOT LAYOUT mounts
@@ -50,6 +55,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ANSWERS_HOME } from '@/lib/answers';
 import { isTabLocked } from '@/lib/categoryLock';
+import { HOME_NAME } from '@/lib/home/homeName';
 import { TOOL_GATE } from '@/lib/offer';
 import { navFamilies, type NavTool, type OpenDoor } from '@/lib/nav';
 import { COCKPIT_PRIMARY_TOOL } from '@/lib/toolRegistry';
@@ -159,10 +165,10 @@ export default function Rail({ activeModule, onSelectModule, entitledKeys, isAdm
         data-rail-home
         onClick={onNavigate}
         className={`${ROW} mb-2 font-mono text-[10px] uppercase tracking-wider ${onHome ? 'text-brand-purple' : 'text-text-muted'}`}
-        title="Home — the month"
+        title={HOME_NAME}
       >
         <span className={NUM} aria-hidden="true">⌂</span>
-        {!collapsed && <span className="font-semibold">Home</span>}
+        {!collapsed && <span className="font-semibold">{HOME_NAME}</span>}
       </Link>
       {families.map((family) => (
         <div key={family.name} className="mb-2">

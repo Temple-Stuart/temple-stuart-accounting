@@ -24,6 +24,13 @@
  * card (day/DayCard.tsx), the DAY table (home/HomeLedger.tsx), the MONTH table
  * (home/HomeMonth.tsx) and the sheet (shell/TheSheet.tsx).
  *
+ * DASH-01 (Alex, 2026-12-27) — THE PAGE IS NAMED DASHBOARD, AND IT IS WIDER: the rail's
+ * first row prints the name (src/lib/home/homeName.ts HOME_NAME; Home until then), the
+ * address /home as it was; the main is 1,440px wide at most (max-w-[1440px] — max-w-7xl,
+ * 1,280px, until then). Each book's three statements stand in ONE card now, one at a
+ * time behind three buttons (home/HomeStatements.tsx) — three cards in two columns under
+ * a chip, until then. The main's three mounts and their boundaries are as they were.
+ *
  * Until then (NAV-01c → SELL-04 → HOME-03 → HOME-LEDGER-01/02a → MONTHCARDS-01):
  * four answer cards in ANSWER_ROWS order with Net worth as a read below them, each
  * card's state decided from the viewer's facts first; the day card between THE
@@ -128,7 +135,7 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
       <CheckoutResultBanner />
       <div className="flex flex-1 flex-col sm:flex-row">
       <Rail entitledKeys={facts?.entitledKeys} isAdmin={isAdmin} />
-      <main className="max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">
+      <main className="max-w-[1440px] mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">
         {profileError && (
           <p role="alert" className="mb-4 font-mono text-[10px] text-rose-700">Profile read failed — {profileError}. Utilities hidden.</p>
         )}
@@ -154,7 +161,10 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
             Travel; their files kept, unmounted), the statement card (STATEMENTS-01, Alex, 2026-12-20 — the Business book's
             profit and loss, in the month cards' place: MONTHCARDS-01, Alex, 2026-12-10), the balance sheets and the
             checks (WORTH-01, Alex, 2026-12-20) — pure views now, drawn by the one component. TRUTHOFF-01 (2026-12-21): the
-            checks no longer — they left the page with One truth, their file deleted. */}
+            checks no longer — they left the page with One truth, their file deleted. DASH-01 (Alex, 2026-12-27): a book's
+            section is its name beside a rule, then ONE card of three buttons — the income statement, the balance sheet, the
+            cash flow — one statement at a time, the card's whole width (its chip, then three cards in two columns, until
+            then). This mount, its wrapper and its boundary did not change. */}
         <div className="mb-6 sm:mb-8" data-home-statements-mount>
           <Suspense>
             <HomeStatements />
