@@ -1,7 +1,30 @@
-import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+/**
+ * OG-CASTLE-01 (Alex, 2026-12-28) — THE LINK PREVIEW IS THE CASTLE CARD, A FINISHED PICTURE THIS ROUTE HANDS OUT.
+ *
+ * THE CARD is one file, public/brand/share-card.jpg, 1200 × 630: the castle hero's picture along its foot, the band's
+ * own colour above that, and the crest beside the company's name, the two in the crest's gold. Its record is
+ * design-refs/og-castle-01/README.md: what it shows, how it was made, its size and its digest. It was made once,
+ * outside the repo, and nothing here rebuilds it.
+ *
+ * THIS ROUTE reads that file and answers with its bytes, every one and unchanged, at the address the card has always
+ * had, /opengraph-image. It draws nothing: no element, no colour, no layout.
+ *
+ * WHY A FILE. next/og, which drew the card until this step, writes PNG and no other kind, and it does not read the
+ * hero's WebP: it can neither draw this picture nor write it light enough for the chat apps that drop a heavy one. The
+ * weights are in the record.
+ *
+ * THE RUNTIME is Node.js, the default, and nothing here is dynamic, so the file is read once, at build: a card that is
+ * missing or unreadable fails the build, never a request. There is no second source and no stand-in.
+ *
+ * THE WORDS. The company's name is part of the picture. The title printed with the card is layout.tsx's. The alt says
+ * what the picture shows, in the same words as the image entry in layout.tsx.
+ *
+ * THE NOTE UNDER THIS ONE is OG-CREST-01's, as written: the record of the card that step drew. What it says is drawn
+ * (the crest file, the violet ground, the bloom) is not drawn any more.
+ */
 /**
  * OG-CREST-01 (Alex, 2026-11-12) — THE LINK PREVIEW IS THE HERO'S CREST.
  *
@@ -33,54 +56,11 @@ import { join } from 'node:path';
  * stat — FOUNDERS-POSITIONING-AND-OG-TRUTH, then HOME-LINES-01 (2026-11-08).
  */
 
-export const alt = 'The Temple Stuart crest: a gold lion on a shield, on a violet ground';
+export const alt = 'The Temple Stuart crest and name over a castle by the water at night';
 export const size = { width: 1200, height: 630 };
-export const contentType = 'image/png';
-
-/** The crest file's canvas, in its own units. */
-const FILE_W = 3600;
-const FILE_H = 2000;
-/** The top of the plume in the file's units: the topmost path's bounding box (getBBox, in Chromium). */
-const PLUME_TOP = 445.6;
-
-// next/og lays every box out on whole pixels (Yoga rounds each edge), so the crest's box is whole pixels here and the
-// numbers below are what is drawn: 2052 is 9 × 228, so the box keeps the file's 9:5 exactly, and its centring is whole.
-const CREST_W = 2052;                                                // px — 0.57px to the unit
-const CREST_H = (CREST_W * FILE_H) / FILE_W;                         // 1140px
-const PLUME_MARGIN = 36;                                             // px, the frame's top to the plume's
-const CREST_LEFT = (size.width - CREST_W) / 2;                       // −426px: centred
-const CREST_TOP = Math.round(PLUME_MARGIN - (PLUME_TOP * CREST_W) / FILE_W); // −218px (−217.99)
-
-/** The hero at 1440 × 900 draws the crest 2628px wide and the bloom 691.2 × 545.6px; here the bloom scales with the crest. */
-const HERO_SCALE = CREST_W / 2628;
-const BLOOM = { x: size.width / 2, y: CREST_TOP + CREST_H / 2, rx: 691.2 * HERO_SCALE, ry: 545.6 * HERO_SCALE };
-
-const ORCHID = 'radial-gradient(46% 56% at 100% 104%, rgba(217, 70, 239, 0.28) 0%, rgba(217, 70, 239, 0.10) 45%, rgba(217, 70, 239, 0) 72%)';
-const BLOOM_STOPS = 'rgba(162, 107, 255, 0.50) 0%, rgba(162, 107, 255, 0.16) 45%, rgba(162, 107, 255, 0) 72%';
-const SWEEP = 'linear-gradient(155deg, #6A33E0 0%, #4D1FBC 34%, #32118A 68%, #210A5E 100%)';
+export const contentType = 'image/jpeg';
 
 export default async function Image() {
-  const crest = await readFile(join(process.cwd(), 'public/brand/hero-crest-desktop.svg'));
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          backgroundColor: '#32118A',
-          backgroundImage: `${ORCHID}, radial-gradient(${BLOOM.rx}px ${BLOOM.ry}px at ${BLOOM.x}px ${BLOOM.y}px, ${BLOOM_STOPS}), ${SWEEP}`,
-        }}
-      >
-        <img
-          src={`data:image/svg+xml;base64,${crest.toString('base64')}`}
-          alt=""
-          width={CREST_W}
-          height={CREST_H}
-          style={{ position: 'absolute', left: CREST_LEFT, top: CREST_TOP }}
-        />
-      </div>
-    ),
-    { ...size }
-  );
+  const card = await readFile(join(process.cwd(), 'public/brand/share-card.jpg'));
+  return new Response(new Uint8Array(card), { headers: { 'Content-Type': contentType } });
 }
