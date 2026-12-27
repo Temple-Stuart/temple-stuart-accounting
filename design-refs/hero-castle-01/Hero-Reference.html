@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HERO-CASTLE-01 · reference</title>
+<!--
+  HERO-CASTLE-01 — the reference for the guest landing's hero and the site's top bar.
+
+  Open this file in a browser from inside the repo: it reads three files under public/brand/ and one under public/logos/.
+  It shows, top to bottom:
+    1. THE LANDING: the top bar, and under it the hero       (Log in is a button there: the page has a login to open)
+    2. THE TOP BAR ON A PLAIN PAGE, the same bar             (Log in is a link to /)
+  From 1024px up it is the desktop composition: press any name with a caret, and only that name's list opens under it.
+  Below 1024px it is the phone composition: press the menu button, then any row.
+
+  Every value in the stylesheet is the design, and the markup is each bar as it opens: closed.
+  Words and destinations are the app's own, copied here for placement; README.md beside this file names each one's home.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,200..900&display=swap">
+<style>
+  :root {
+    /* new with this design */
+    --castle-navy: 11 23 54;          /* the bar's ink, and at an alpha its lines, its second ink and every shadow; the GitHub pill's ink */
+    --castle-sky: #0F2233;            /* the band's own colour, under the picture */
+    --castle-gold: #E6B655;           /* on the picture: the arrow, the GitHub pill, the focus ring */
+    /* in the app already, at these values */
+    --hero-ink: #FAF8F4;              /* the headline, Create free account */
+    --hero-gold: #F6C95C;             /* the GitHub pill under the pointer */
+    --fs-white: 255 255 255;          /* the bar, a name's list, the phone menu */
+    --fs-gold-text: #8A6408;          /* gold on white: the arrows, the open name's rule, a foot link, a link under the pointer, the focus ring */
+  }
+
+  /* ── 1. THE HERO: the picture, whole, and what stands on it ───────────── */
+  .hero {
+    position: relative; overflow: hidden;
+    background-color: var(--castle-sky);
+    font-family: 'Inter', sans-serif; line-height: normal; color: var(--hero-ink);
+  }
+  /* the picture fills the band; it is no part of the words, and takes no press */
+  .hero__art {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; max-width: none;
+    object-fit: cover; object-position: 50% 50%;
+    pointer-events: none; user-select: none;
+  }
+  .hero__inner {
+    position: relative; z-index: 1; box-sizing: border-box;
+    min-height: clamp(440px, calc(100vw * 677 / 2076), 760px);      /* the picture's own shape, so the castle and the oak both show */
+    padding: clamp(24px, 2.3vw, 48px) 32px clamp(28px, 2.6vw, 56px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .hero__crest {
+    flex: none; width: auto; height: clamp(84px, 7.7vw, 150px);
+  }
+  .hero__title {
+    margin: clamp(12px, 1.15vw, 22px) 0 0;
+    font-family: 'Source Serif 4', serif; font-optical-sizing: auto;
+    font-size: clamp(38px, 3.8vw, 72px); line-height: 1.02; font-weight: 480; letter-spacing: -0.012em;
+    text-shadow: 0 1px 2px rgb(var(--castle-navy) / 0.5);
+  }
+  .hero__title span { display: block; }
+  .hero__cta {
+    display: flex; flex-direction: column; align-items: center;
+    gap: clamp(14px, 1.3vw, 24px);
+    margin-top: clamp(20px, 2.1vw, 40px);
+  }
+  /* Create free account: words and a gold arrow, no box */
+  .hero__create {
+    display: inline-flex; align-items: center; gap: 16px;
+    min-height: 32px; margin: 0; padding: 0;
+    border: 0; border-radius: 0; background: none;
+    font-family: inherit; font-size: clamp(12.5px, 0.93vw, 17px); line-height: 1; font-weight: 500;
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--hero-ink); cursor: pointer;
+  }
+  .hero__arrow { flex: none; color: var(--castle-gold); }
+  /* THE GITHUB PILL: gold, flat and slim — one fill, one ink, no gloss and no rim */
+  .hero__github {
+    box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px;
+    height: clamp(36px, 2.7vw, 48px);
+    padding: 0 clamp(18px, 1.5vw, 26px) 0 clamp(15px, 1.25vw, 22px);
+    border-radius: 999px;
+    background-color: var(--castle-gold);
+    box-shadow: 0 6px 20px rgb(var(--castle-navy) / 0.4);
+    font-size: clamp(11.5px, 0.82vw, 14.5px); line-height: 1; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+    color: rgb(var(--castle-navy));
+    transition: background-color 0.16s ease;
+  }
+  /* GitHub's own mark, public/logos/github.svg, drawn through a mask so it takes the pill's ink */
+  .github-mark {
+    flex: none;
+    width: clamp(15px, 1.15vw, 20px); height: clamp(15px, 1.15vw, 20px);
+    background-color: currentColor;
+    -webkit-mask: url(../../public/logos/github.svg) center / contain no-repeat;
+    mask: url(../../public/logos/github.svg) center / contain no-repeat;
+  }
+  .hero__out { flex: none; }
+  .hero :focus-visible {
+    outline: 2px solid var(--castle-gold); outline-offset: 3px;
+  }
+
+  /* ── 2. THE TOP BAR: white, the same on every page that mounts it ─────── */
+  .bar {
+    position: relative; z-index: 3;
+    background-color: rgb(var(--fs-white));
+    box-shadow: 0 1px 0 rgb(var(--castle-navy) / 0.1);
+    font-family: 'Inter', sans-serif; line-height: normal; color: rgb(var(--castle-navy));
+  }
+  .bar__row {
+    box-sizing: border-box; max-width: 1280px; height: 72px;
+    margin-inline: auto; padding-inline: 32px;
+    display: flex; align-items: stretch; gap: 28px;
+  }
+  .brand {
+    flex: none; display: flex; align-items: center; gap: 12px;
+    text-decoration: none; color: inherit;
+  }
+  .brand__mark {
+    flex: none; width: 30px; height: 44px; object-fit: contain;
+  }
+  .brand__name {
+    font-family: 'Source Serif 4', serif; font-optical-sizing: auto;
+    font-size: 27px; line-height: 1; font-weight: 500; letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .bar__products, .bar__account { display: flex; align-items: stretch; }
+  .bar__products { gap: 34px; margin-inline: auto; }
+  .bar__account { flex: none; gap: 26px; }
+  /* a name and the one list it opens: the list hangs from this item */
+  .bar__item { position: relative; display: flex; align-items: stretch; }
+  /* a name, Pricing and Log in: one look, each as tall as the bar */
+  .bar__trigger, .bar__link, .bar__login {
+    box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px;
+    margin: 0; padding: 0;
+    border: 0; border-radius: 0; background: none;
+    font-family: inherit; font-size: 12px; line-height: 1; font-weight: 600;
+    letter-spacing: 0.09em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+    color: inherit; cursor: pointer;
+  }
+  /* the open name: a gold rule on the bar's lower edge, and its caret turned */
+  .bar__trigger--open { box-shadow: inset 0 -2px 0 var(--fs-gold-text); }
+  .bar__caret { flex: none; opacity: 0.7; transition: transform 0.16s ease; }
+  .bar__trigger--open .bar__caret { transform: rotate(180deg); }
+  .bar__rule {
+    align-self: center; width: 1px; height: 22px; background-color: rgb(var(--castle-navy) / 0.22);
+  }
+  .bar__arrow { flex: none; color: var(--fs-gold-text); }
+  .bar__menu-button {
+    display: none; flex: none; align-self: center; align-items: center; justify-content: center;
+    width: 44px; height: 44px; margin: 0 0 0 auto; padding: 0;
+    border: 0; border-radius: 999px; background: none;
+    color: inherit; cursor: pointer;
+  }
+  .bar :focus-visible {
+    outline: 2px solid var(--fs-gold-text); outline-offset: 3px;
+  }
+
+  /* ── 3. A NAME'S OWN LIST: one list, hung from the bar under the name that opened it ── */
+  /* it is hidden by its hidden attribute alone: no rule here gives it a display */
+  .drop {
+    position: absolute; top: 100%; left: -24px; z-index: 5;
+    box-sizing: border-box; width: max-content; min-width: 300px; max-width: 380px;
+    padding: 0 24px 12px;
+    border: 1px solid rgb(var(--castle-navy) / 0.1); border-top: 0; border-radius: 0 0 14px 14px;
+    background-color: rgb(var(--fs-white));
+    box-shadow: 0 22px 44px rgb(var(--castle-navy) / 0.2);
+  }
+  /* About Us stands at the bar's right, so its list hangs from its right edge */
+  .bar__account .drop { left: auto; right: -24px; }
+  .drop__link {
+    box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+    min-height: 46px; padding: 6px 0;
+    border-top: 1px solid rgb(var(--castle-navy) / 0.07);      /* the first row's line lies on the bar's own */
+    font-size: 15px; line-height: 1.35; font-weight: 500; letter-spacing: 0;
+    text-transform: none; text-decoration: none;
+    color: rgb(var(--castle-navy));
+  }
+  .drop__link--row {
+    flex-direction: row; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .drop__sub {
+    font-size: 13px; line-height: 1.4; font-weight: 400; color: rgb(var(--castle-navy) / 0.7);
+  }
+  .drop__kind {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; line-height: 1.3; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: rgb(var(--castle-navy) / 0.7);
+  }
+  .drop__out {
+    display: inline-block; flex: none; margin-left: 6px; vertical-align: -1px; color: var(--fs-gold-text);
+  }
+  .drop__more {
+    box-sizing: border-box; display: flex; align-items: center; min-height: 44px;
+    border-top: 1px solid rgb(var(--castle-navy) / 0.07);
+    font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.3; font-weight: 500;
+    letter-spacing: 0.04em; text-decoration: none;
+    color: var(--fs-gold-text);
+  }
+
+  /* the phone's menu is drawn only under 1024px */
+  .menu { display: none; }
+
+  /* ── 1024px to 1279px: the same bar, a little tighter, so nothing wraps ── */
+  @media (min-width: 1024px) and (max-width: 1279.98px) {
+    .bar__row { gap: 16px; padding-inline: 24px; }
+    .brand { gap: 10px; }
+    .brand__mark { width: 27px; height: 40px; }
+    .brand__name { font-size: 23px; }
+    .bar__products { gap: 20px; }
+    .bar__account { gap: 16px; }
+    .bar__trigger, .bar__link, .bar__login { gap: 5px; font-size: 11px; letter-spacing: 0.07em; }
+    .hero__art { object-position: 42% 50%; }
+  }
+
+  /* ── under 1024px: the phone composition — the words in the sky, the castle under them ── */
+  @media (max-width: 1023.98px) {
+    .bar__row { height: 60px; padding-inline: 16px; gap: 12px; }
+    .brand { gap: 10px; }
+    .brand__mark { width: 26px; height: 38px; }
+    .brand__name { font-size: 23px; }
+    .bar__products, .bar__account { display: none; }
+    .bar__menu-button { display: inline-flex; }
+
+    /* the open menu: a white sheet under the bar, as wide as the window */
+    .menu:not([hidden]) {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 5;
+      box-sizing: border-box; padding: 4px 16px 16px;
+      display: flex; flex-direction: column;
+      border-top: 1px solid rgb(var(--castle-navy) / 0.1);
+      background-color: rgb(var(--fs-white));
+      box-shadow: 0 22px 44px rgb(var(--castle-navy) / 0.22);
+    }
+    /* a row: a name that opens its own list, Pricing, or Log in — each with its own line under it */
+    .menu__row, .menu__login {
+      box-sizing: border-box; display: flex; align-items: center;
+      width: 100%; min-height: 52px; margin: 0; padding: 0;
+      border: 0; border-bottom: 1px solid rgb(var(--castle-navy) / 0.07); border-radius: 0; background: none;
+      font-family: inherit; font-size: 13px; line-height: 1; font-weight: 600;
+      letter-spacing: 0.09em; text-transform: uppercase; text-decoration: none; text-align: left;
+      color: rgb(var(--castle-navy)); cursor: pointer;
+    }
+    .menu__row--group { justify-content: space-between; }
+    .menu__row--open .bar__caret { transform: rotate(180deg); }
+    .menu__sub:not([hidden]) {
+      display: flex; flex-direction: column;
+      padding: 2px 0 8px 14px;
+      border-bottom: 1px solid rgb(var(--castle-navy) / 0.07);
+    }
+    .menu__subrow {
+      display: flex; align-items: center; min-height: 44px;
+      font-size: 15px; line-height: 1.3; font-weight: 500; text-decoration: none;
+      color: rgb(var(--castle-navy));
+    }
+    .menu__subrow--more { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; letter-spacing: 0.04em; color: var(--fs-gold-text); }
+    .menu__out { display: inline-block; flex: none; margin-left: 6px; color: var(--fs-gold-text); }
+    .menu__login { gap: 10px; border-bottom: 0; }
+
+    /* the picture keeps its own shape, 1124px wide at least, its left edge and its foot on the band's: the castle stands under the
+       words, and the picture's top fades into the band's colour (a mask reads its ink's alpha alone, so the ink is a token) */
+    .hero__art {
+      inset: auto auto 0 0;
+      width: max(1124px, 160vw); height: auto;
+      object-fit: fill;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgb(var(--castle-navy)) 96px);
+      mask-image: linear-gradient(to bottom, transparent 0, rgb(var(--castle-navy)) 96px);
+    }
+    .hero__inner { min-height: 0; padding: 32px 20px clamp(250px, 68vw, 300px); justify-content: flex-start; }
+    .hero__crest { height: 80px; }
+    .hero__title { margin-top: 14px; font-size: min(37px, calc((100vw - 40px) / 9.4)); line-height: 1.04; }      /* 37px from 388px wide; smaller below, so each sentence keeps its own line */
+    .hero__cta { gap: 16px; margin-top: 24px; }
+    .hero__create { gap: 12px; min-height: 44px; font-size: 13px; letter-spacing: 0.2em; }
+    .hero__github { height: 44px; padding: 0 22px 0 18px; font-size: 12px; }
+    .github-mark { width: 17px; height: 17px; }
+  }
+
+  /* under the pointer: a link on white turns gold; the pill turns a lighter gold */
+  @media (hover: hover) {
+    .bar__trigger:hover, .bar__link:hover, .bar__login:hover, .drop__link:hover, .menu__subrow:hover { color: var(--fs-gold-text); }
+    .hero__github:hover { background-color: var(--hero-gold); }
+  }
+
+  /* ════ THIS PAGE'S OWN — not the design, not ported ══════════════════════ */
+  body { margin: 0; background-color: #F4F1EA; -webkit-font-smoothing: antialiased; }
+  .plain-page { min-height: 520px; color: #6F6988; font-family: 'Inter', sans-serif; }
+  .plain-page p { box-sizing: border-box; max-width: 1280px; margin: 0 auto; padding: 28px 32px; font-size: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- 1. THE LANDING: the top bar, then the hero -->
+  <header class="bar">
+    <div class="bar__row">
+      <a class="brand" href="/"><img class="brand__mark" src="../../public/brand/temple-stuart-crest.png" alt=""><span class="brand__name">Temple Stuart</span></a>
+      <nav class="bar__products" aria-label="Products">
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-hero-fs"><span>Financial Software</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-hero-fs" hidden>
+            <a class="drop__link" href="/financial-software"><span>Personal</span><span class="drop__sub">For students, creators and nomads.</span></a>
+            <a class="drop__link" href="/financial-software"><span>Personal + Business</span><span class="drop__sub">For founders, freelancers and small business owners.</span></a>
+            <a class="drop__link" href="/financial-software"><span>Personal + Trading</span><span class="drop__sub">For traders running their own money.</span></a>
+            <a class="drop__link" href="/financial-software"><span>Personal + Business + Trading</span><span class="drop__sub">For founder-traders.</span></a>
+            <a class="drop__more" href="/pricing">Compare all four plans →</a>
+          </div>
+        </div>
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-hero-ps"><span>Professional Services</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-hero-ps" hidden>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=setup"><span>Full setup</span><span class="drop__kind">Project</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=maintenance"><span>Monthly maintenance</span><span class="drop__kind">Monthly</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=custom"><span>Custom builds</span><span class="drop__kind">Project</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=embed"><span>Integration</span><span class="drop__kind">Project</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=bookkeeping"><span>Bookkeeping</span><span class="drop__kind">Monthly</span></a>
+            <a class="drop__link" href="/work-with-me?need=unsure"><span>Something else</span></a>
+          </div>
+        </div>
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-hero-tm"><span>Travel Marketplace</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-hero-tm" hidden>
+            <a class="drop__link" href="/#events"><span>Events</span></a>
+            <a class="drop__link" href="/#demo"><span>Flights</span></a>
+            <a class="drop__link" href="/#demo"><span>Hotels</span></a>
+            <a class="drop__link" href="/#demo"><span>Getting around</span></a>
+            <a class="drop__link" href="/#demo"><span>Things to do</span></a>
+            <a class="drop__link" href="/#demo"><span>Visa</span></a>
+            <a class="drop__more" href="/booking/manage">Look up your booking →</a>
+          </div>
+        </div>
+      </nav>
+      <nav class="bar__account" aria-label="Account">
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-hero-about"><span>About Us</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-hero-about" hidden>
+            <a class="drop__link" href="/about"><span>About Us</span></a>
+            <a class="drop__link" href="/#my-trip"><span>Our Story</span></a>
+            <a class="drop__link" href="/how-it-works"><span>How It All Connects: The 14 Steps</span></a>
+            <a class="drop__link" href="/how-pricing-works"><span>Pricing</span></a>
+            <a class="drop__link" href="https://github.com/Temple-Stuart/temple-stuart-accounting" target="_blank" rel="noopener noreferrer"><span>Built in Public: The Code<svg class="drop__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"></path></svg></span></a>
+          </div>
+        </div>
+        <a class="bar__link" href="/how-pricing-works">Pricing</a>
+        <span class="bar__rule" aria-hidden="true"></span>
+        <button class="bar__login" type="button">Log in<svg class="bar__arrow" width="20" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 7h21M16 1.5L22 7l-6 5.5"></path></svg></button>
+      </nav>
+      <button class="bar__menu-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu-hero"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8h16M3 14h16"></path></svg></button>
+    </div>
+    <nav class="menu" id="menu-hero" aria-label="Menu" hidden>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-hero-fs"><span>Financial Software</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-hero-fs" hidden>
+        <a class="menu__subrow" href="/financial-software">Personal</a>
+        <a class="menu__subrow" href="/financial-software">Personal + Business</a>
+        <a class="menu__subrow" href="/financial-software">Personal + Trading</a>
+        <a class="menu__subrow" href="/financial-software">Personal + Business + Trading</a>
+        <a class="menu__subrow menu__subrow--more" href="/pricing">Compare all four plans →</a>
+      </div>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-hero-ps"><span>Professional Services</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-hero-ps" hidden>
+        <a class="menu__subrow" href="/work-with-me?need=setup">Full setup</a>
+        <a class="menu__subrow" href="/work-with-me?need=maintenance">Monthly maintenance</a>
+        <a class="menu__subrow" href="/work-with-me?need=custom">Custom builds</a>
+        <a class="menu__subrow" href="/work-with-me?need=embed">Integration</a>
+        <a class="menu__subrow" href="/work-with-me?need=bookkeeping">Bookkeeping</a>
+        <a class="menu__subrow" href="/work-with-me?need=unsure">Something else</a>
+      </div>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-hero-tm"><span>Travel Marketplace</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-hero-tm" hidden>
+        <a class="menu__subrow" href="/#events">Events</a>
+        <a class="menu__subrow" href="/#demo">Flights</a>
+        <a class="menu__subrow" href="/#demo">Hotels</a>
+        <a class="menu__subrow" href="/#demo">Getting around</a>
+        <a class="menu__subrow" href="/#demo">Things to do</a>
+        <a class="menu__subrow" href="/#demo">Visa</a>
+        <a class="menu__subrow menu__subrow--more" href="/booking/manage">Look up your booking →</a>
+      </div>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-hero-about"><span>About Us</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-hero-about" hidden>
+        <a class="menu__subrow" href="/about">About Us</a>
+        <a class="menu__subrow" href="/#my-trip">Our Story</a>
+        <a class="menu__subrow" href="/how-it-works">How It All Connects: The 14 Steps</a>
+        <a class="menu__subrow" href="/how-pricing-works">Pricing</a>
+        <a class="menu__subrow" href="https://github.com/Temple-Stuart/temple-stuart-accounting" target="_blank" rel="noopener noreferrer">Built in Public: The Code<svg class="menu__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"></path></svg></a>
+      </div>
+      <a class="menu__row" href="/how-pricing-works">Pricing</a>
+      <button class="menu__login" type="button">Log in<svg class="bar__arrow" width="20" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 7h21M16 1.5L22 7l-6 5.5"></path></svg></button>
+    </nav>
+  </header>
+  <div class="hero">
+    <img class="hero__art" src="../../public/brand/hero-castle.webp" alt="" aria-hidden="true">
+    <section class="hero__inner" aria-labelledby="hero-title">
+      <img class="hero__crest" src="../../public/brand/temple-stuart-crest-gold.png" alt="" aria-hidden="true">
+      <h1 class="hero__title" id="hero-title"><span>Connect your world.</span><span>Create your freedom.</span><span>Control your future.</span></h1>
+      <div class="hero__cta">
+        <button class="hero__create" type="button">Create free account<svg class="hero__arrow" width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 7h21M16 1.5L22 7l-6 5.5"></path></svg></button>
+        <a class="hero__github" href="https://github.com/Temple-Stuart/temple-stuart-accounting" target="_blank" rel="noopener noreferrer"><span class="github-mark" aria-hidden="true"></span><span>Clone it on GitHub</span><svg class="hero__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"></path></svg></a>
+      </div>
+    </section>
+  </div>
+
+<!-- 2. THE TOP BAR ON A PLAIN PAGE (the page under it is not part of the build) -->
+<div class="plain-page">
+  <header class="bar">
+    <div class="bar__row">
+      <a class="brand" href="/"><img class="brand__mark" src="../../public/brand/temple-stuart-crest.png" alt=""><span class="brand__name">Temple Stuart</span></a>
+      <nav class="bar__products" aria-label="Products">
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-plain-fs"><span>Financial Software</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-plain-fs" hidden>
+            <a class="drop__link" href="/financial-software"><span>Personal</span><span class="drop__sub">For students, creators and nomads.</span></a>
+            <a class="drop__link" href="/financial-software"><span>Personal + Business</span><span class="drop__sub">For founders, freelancers and small business owners.</span></a>
+            <a class="drop__link" href="/financial-software"><span>Personal + Trading</span><span class="drop__sub">For traders running their own money.</span></a>
+            <a class="drop__link" href="/financial-software"><span>Personal + Business + Trading</span><span class="drop__sub">For founder-traders.</span></a>
+            <a class="drop__more" href="/pricing">Compare all four plans →</a>
+          </div>
+        </div>
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-plain-ps"><span>Professional Services</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-plain-ps" hidden>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=setup"><span>Full setup</span><span class="drop__kind">Project</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=maintenance"><span>Monthly maintenance</span><span class="drop__kind">Monthly</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=custom"><span>Custom builds</span><span class="drop__kind">Project</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=embed"><span>Integration</span><span class="drop__kind">Project</span></a>
+            <a class="drop__link drop__link--row" href="/work-with-me?need=bookkeeping"><span>Bookkeeping</span><span class="drop__kind">Monthly</span></a>
+            <a class="drop__link" href="/work-with-me?need=unsure"><span>Something else</span></a>
+          </div>
+        </div>
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-plain-tm"><span>Travel Marketplace</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-plain-tm" hidden>
+            <a class="drop__link" href="/#events"><span>Events</span></a>
+            <a class="drop__link" href="/#demo"><span>Flights</span></a>
+            <a class="drop__link" href="/#demo"><span>Hotels</span></a>
+            <a class="drop__link" href="/#demo"><span>Getting around</span></a>
+            <a class="drop__link" href="/#demo"><span>Things to do</span></a>
+            <a class="drop__link" href="/#demo"><span>Visa</span></a>
+            <a class="drop__more" href="/booking/manage">Look up your booking →</a>
+          </div>
+        </div>
+      </nav>
+      <nav class="bar__account" aria-label="Account">
+        <div class="bar__item">
+          <button class="bar__trigger" type="button" aria-expanded="false" aria-controls="list-plain-about"><span>About Us</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+          <div class="drop" id="list-plain-about" hidden>
+            <a class="drop__link" href="/about"><span>About Us</span></a>
+            <a class="drop__link" href="/#my-trip"><span>Our Story</span></a>
+            <a class="drop__link" href="/how-it-works"><span>How It All Connects: The 14 Steps</span></a>
+            <a class="drop__link" href="/how-pricing-works"><span>Pricing</span></a>
+            <a class="drop__link" href="https://github.com/Temple-Stuart/temple-stuart-accounting" target="_blank" rel="noopener noreferrer"><span>Built in Public: The Code<svg class="drop__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"></path></svg></span></a>
+          </div>
+        </div>
+        <a class="bar__link" href="/how-pricing-works">Pricing</a>
+        <span class="bar__rule" aria-hidden="true"></span>
+        <a class="bar__login" href="/">Log in<svg class="bar__arrow" width="20" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 7h21M16 1.5L22 7l-6 5.5"></path></svg></a>
+      </nav>
+      <button class="bar__menu-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu-plain"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8h16M3 14h16"></path></svg></button>
+    </div>
+    <nav class="menu" id="menu-plain" aria-label="Menu" hidden>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-plain-fs"><span>Financial Software</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-plain-fs" hidden>
+        <a class="menu__subrow" href="/financial-software">Personal</a>
+        <a class="menu__subrow" href="/financial-software">Personal + Business</a>
+        <a class="menu__subrow" href="/financial-software">Personal + Trading</a>
+        <a class="menu__subrow" href="/financial-software">Personal + Business + Trading</a>
+        <a class="menu__subrow menu__subrow--more" href="/pricing">Compare all four plans →</a>
+      </div>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-plain-ps"><span>Professional Services</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-plain-ps" hidden>
+        <a class="menu__subrow" href="/work-with-me?need=setup">Full setup</a>
+        <a class="menu__subrow" href="/work-with-me?need=maintenance">Monthly maintenance</a>
+        <a class="menu__subrow" href="/work-with-me?need=custom">Custom builds</a>
+        <a class="menu__subrow" href="/work-with-me?need=embed">Integration</a>
+        <a class="menu__subrow" href="/work-with-me?need=bookkeeping">Bookkeeping</a>
+        <a class="menu__subrow" href="/work-with-me?need=unsure">Something else</a>
+      </div>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-plain-tm"><span>Travel Marketplace</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-plain-tm" hidden>
+        <a class="menu__subrow" href="/#events">Events</a>
+        <a class="menu__subrow" href="/#demo">Flights</a>
+        <a class="menu__subrow" href="/#demo">Hotels</a>
+        <a class="menu__subrow" href="/#demo">Getting around</a>
+        <a class="menu__subrow" href="/#demo">Things to do</a>
+        <a class="menu__subrow" href="/#demo">Visa</a>
+        <a class="menu__subrow menu__subrow--more" href="/booking/manage">Look up your booking →</a>
+      </div>
+      <button class="menu__row menu__row--group" type="button" aria-expanded="false" aria-controls="menu-plain-about"><span>About Us</span><svg class="bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+      <div class="menu__sub" id="menu-plain-about" hidden>
+        <a class="menu__subrow" href="/about">About Us</a>
+        <a class="menu__subrow" href="/#my-trip">Our Story</a>
+        <a class="menu__subrow" href="/how-it-works">How It All Connects: The 14 Steps</a>
+        <a class="menu__subrow" href="/how-pricing-works">Pricing</a>
+        <a class="menu__subrow" href="https://github.com/Temple-Stuart/temple-stuart-accounting" target="_blank" rel="noopener noreferrer">Built in Public: The Code<svg class="menu__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"></path></svg></a>
+      </div>
+      <a class="menu__row" href="/how-pricing-works">Pricing</a>
+      <a class="menu__login" href="/">Log in<svg class="bar__arrow" width="20" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 7h21M16 1.5L22 7l-6 5.5"></path></svg></a>
+    </nav>
+  </header>
+  <p>Every other page that mounts the top bar (pricing, how it works, the module pages, a trip page, the signed-out tabs) gets this same bar over its own page.</p>
+</div>
+
+<script>
+  // Reference only: how each bar opens and closes. Production keeps all of it in React state.
+  for (const bar of document.querySelectorAll('.bar')) {
+    const names = [...bar.querySelectorAll('.bar__trigger')];
+    const listOf = (button) => document.getElementById(button.getAttribute('aria-controls'));
+    // one name's list at a time: the name pressed opens its own list and closes the one open; pressed again, it closes its own
+    const openName = (name) => { for (const b of names) { b.setAttribute('aria-expanded', String(b === name)); b.classList.toggle('bar__trigger--open', b === name); listOf(b).hidden = b !== name; } };
+    for (const b of names) b.addEventListener('click', () => openName(b.getAttribute('aria-expanded') === 'true' ? null : b));
+
+    const button = bar.querySelector('.bar__menu-button');
+    const menu = bar.querySelector('.menu');
+    const rows = [...menu.querySelectorAll('.menu__row--group')];
+    const setMenu = (open) => {
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      button.querySelector('path').setAttribute('d', open ? 'M5.5 5.5l11 11M16.5 5.5l-11 11' : 'M3 8h16M3 14h16');
+    };
+    const openList = (row) => { for (const r of rows) { r.setAttribute('aria-expanded', String(r === row)); r.classList.toggle('menu__row--open', r === row); listOf(r).hidden = r !== row; } };
+    button.addEventListener('click', () => setMenu(menu.hidden));
+    for (const r of rows) r.addEventListener('click', () => openList(r.getAttribute('aria-expanded') === 'true' ? null : r));
+
+    // a press on a link in a list closes it, and so does a press outside the open list and the four names; a link in the menu, or its Log in, closes the menu; Escape closes both
+    bar.addEventListener('click', (event) => { if (event.target.closest('.drop a')) openName(null); if (event.target.closest('.menu a, .menu__login')) setMenu(false); });
+    document.addEventListener('click', (event) => { if (!event.target.closest('.drop') && !names.includes(event.target.closest('.bar__trigger'))) openName(null); });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const opener = names.find((b) => b.getAttribute('aria-expanded') === 'true');
+      if (opener) { const inside = listOf(opener).contains(document.activeElement); openName(null); if (inside) opener.focus(); }
+      if (!menu.hidden) { const inside = menu.contains(document.activeElement); setMenu(false); if (inside) button.focus(); }
+    });
+  }
+</script>
+
+</body>
+</html>

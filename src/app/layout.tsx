@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, IBM_Plex_Mono } from "next/font/google";
+import { Inter, IBM_Plex_Mono, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import { SITE_DESCRIPTION } from "@/lib/brandLines";
@@ -10,6 +10,7 @@ const ibmMono = IBM_Plex_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 });
+const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", axes: ["opsz"] }); // HERO-CASTLE-01 (2026-12-27): Source Serif 4, the top bar's name and the hero's headline — with its optical-size axis, so a large size draws the display cut
 
 // PR-Mobile2: viewport-fit=cover so env(safe-area-inset-*) resolves on phones (the
 // mobile bottom tab bar uses it to sit above the home indicator). width/initial-scale
@@ -65,7 +66,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmMono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${ibmMono.variable} ${sourceSerif.variable}`}>
       <body className={`${inter.className} bg-white min-h-screen`}>
         <Providers>{children}</Providers>
       </body>

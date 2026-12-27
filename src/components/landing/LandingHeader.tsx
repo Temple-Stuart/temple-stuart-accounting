@@ -3,7 +3,7 @@
 /**
  * LandingHeader — THE GUEST'S TOP BAR, on every page that mounts it: the landing, /pricing, /how-it-works, the
  * /modules pages, a trip page and the signed-out cockpit tabs (and, since HOME-PAGES-01, 2026-11-14, /financial-software, /professional-services and /about).
- *
+ * HERO-CASTLE-01 (Alex, design canvas, 2026-12-27) — WHITE, AND EACH NAME OPENS ITS OWN LIST. The bar is now the bar of design-refs/hero-castle-01/Hero-Reference.html, the same on every mount. Its row holds the brand link (the crest on its white ground, then the name in title case), the Products nav of three names and the Account nav: About Us, Pricing, one rule and Log in, whose words an arrow follows. Under 1024px the row keeps the brand link and a menu button, and the menu opens under the bar. Every older note in this file stands as written, as the record of the bar HERO-CREST-01 and HOME-MENU-01 built: the pill, its two fills, the one panel.
  * HERO-CREST-01 (Alex, design canvas, 2026-11-11) — ONE PILL, TWO FILLS. The bar is the reference's pill
  * (design-refs/hero-crest-01/Hero-Reference.html — "every value in its stylesheet is the design"): the gold crest
  * mark and the wordmark · Financial Software | Professional Services | Travel Marketplace · Pricing · Log in (HOME-MENU-01, 2026-11-16: the three names with a caret each, then About Us with its own, first in the account group, before Pricing — "· Pricing · Log in" followed the three names until then). Its
@@ -74,7 +74,7 @@ import { ABOUT_US_HEADING, BUILD_PILLAR, EXPLORE_PILLAR, OUR_STORY_HEADING, PLAN
 import { ABOUT_PATH, FINANCIAL_SOFTWARE_PATH } from '@/lib/homePages';
 import { PIPELINE_PATH } from '@/components/landing/pipelineWords';
 import { SERVICES, proposalFormHref } from '@/lib/proposalNeeds';
-import { BAR_MARK_SRC, BAR_WORDMARK } from '@/lib/brandLockup';
+import { BAR_MARK_SRC } from '@/lib/brandLockup';
 
 /** Pricing keeps its page — /how-pricing-works (the reachability law's GUEST_ROUTES cites this line as that page's door). HOME-MENU-01 (2026-11-16): it stands above BAR_MENU, whose About Us column draws it, so the list can read it when the module loads — at :90 until then, under the three links. */
 export const BAR_PRICING = { label: 'Pricing', href: '/how-pricing-works' } as const;
@@ -122,7 +122,7 @@ type BarColumn = { key: BarMenuKey; name: string; links: readonly BarLink[]; mor
  * Ruling e: "A WORD WHOSE HOME IS LIGHT IS READ THERE: the four names and Our Story from src/lib/homeActWords.ts; EVENTS_ANCHOR, DEMO_ANCHOR and MY_TRIP_ANCHOR from src/lib/homeAnchors.ts; FINANCIAL_SOFTWARE_PATH and ABOUT_PATH from src/lib/homePages.ts; PIPELINE_PATH from src/components/landing/pipelineWords.ts; the six services, their kinds and proposalFormHref from src/lib/proposalNeeds.ts."
  * Each destination is his choice, the README's table "Where each item goes" — his answer to it, 2026-11-16 00:52 Manila:
  * "Yes, use these (Recommended)"
- */
+ */ // HERO-CASTLE-01 (2026-12-27): drawn twice still — from 1024px as a list under each of the four names (the one panel's four columns until then), and under 1024px as the phone menu's four lists.
 export const BAR_MENU: readonly BarColumn[] = [
   { key: 'fs', name: PLAN_PILLAR.heading, links: BAR_PLANS.map((plan) => ({ label: plan.label, href: FINANCIAL_SOFTWARE_PATH, audience: plan.audience })), more: BAR_COMPARE },
   { key: 'ps', name: BUILD_PILLAR.heading, links: SERVICES.map((service) => ({ label: service.title, href: proposalFormHref(service.need), kind: service.kind })), more: null },
@@ -143,6 +143,14 @@ export const BAR_MENU: readonly BarColumn[] = [
 
 /** FOOTER-02 (2026-11-12): the mark and the wordmark live in src/lib/brandLockup.ts — the footer's lockup reads them there, since this file is 'use client'. The mark is re-exported here for this file's readers. */
 export { BAR_MARK_SRC };
+/**
+ * HERO-CASTLE-01 (2026-12-27): THE BAR'S OWN MARK AND NAME, each typed once, here. The bar is white, so its mark is the crest on its own white
+ * ground (public/brand/temple-stuart-crest.png, 164 × 241), which stands on the bar with no edge, and its name is in title case, in the serif.
+ * The lockup's two stay in their leaf: the footer draws both, the gold crest and the capitals; the landing's hero draws the gold crest; and this
+ * file reads the mark there only to re-export it, above. It draws neither.
+ */
+const BAR_CREST_SRC = '/brand/temple-stuart-crest.png';
+const BAR_NAME = 'Temple Stuart';
 
 /**
  * The phone menu's id — what the menu button's aria-controls names. ONE FIXED ID, as the reference types its own
@@ -151,22 +159,30 @@ export { BAR_MARK_SRC };
  * aria-controls and id; the fixed id gave none in 21), so the pair is typed. HOME-MENU-01 (2026-11-16): five more fixed ids, for the same reason — the panel's (BAR_MEGA_ID, ruling a) and the four lists' (this id, then each column's key: ts-bar-menu-fs, -ps, -tm and -about, ruling b).
  */
 export const BAR_MENU_ID = 'ts-bar-menu';
-/** HOME-MENU-01 (2026-11-16): the panel's one fixed id — what the four names' aria-controls name (ruling a). */
-export const BAR_MEGA_ID = 'ts-bar-mega';
+/** HERO-CASTLE-01 (2026-12-27): the lists' fixed id from 1024px. A name's list wears this id, then its column's key (ts-bar-list-fs, -ps, -tm and -about), and that name's aria-controls names it. It stands where BAR_MEGA_ID stood, the one panel's id, which left with the panel; typed, never generated, for the reason the note above gives. */
+export const BAR_LIST_ID = 'ts-bar-list';
 
 /** The reference's caret, after each of the four names: in the bar's row and in the phone menu's rows. */
 function Caret() {
   return <svg className="ts-bar__caret" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>;
 }
+/** HERO-CASTLE-01 (2026-12-27): the reference's arrow, after Log in: in the bar's row and in the phone menu. */
+function Arrow() {
+  return <svg className="ts-bar__arrow" width="20" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 7h21M16 1.5L22 7l-6 5.5" /></svg>;
+}
 
-/** The bar's two props, shared by the stateful bar and its view. */
+/** HERO-CASTLE-01 (2026-12-27): the bar's one prop, shared by the stateful bar and its view. Its second, glass, left with the glass bar. */
 type LandingHeaderProps = {
   /** ROUTE-1: the login modal's opener, where the page has one. Absent → Log in is a link to '/'. */
   onRequireLogin?: () => void;
-  /** HERO-CREST-01: the landing lays the bar over its hero as glass. Every other mount leaves it out and gets the pill filled, in the page's flow. */
-  glass?: boolean;
 };
 
+// HERO-CASTLE-01 (2026-12-27): the note under this one stands as written, as the record of the view HOME-MENU-01 built: one panel opened by any of
+// the four names, and a phone menu with a rule. The view is now the two bars of design-refs/hero-castle-01/Hero-Reference.html, element for
+// element, their classes behind the house prefix. Each name stands in an item of its own with the one list it opens (BAR_LIST_ID, then the
+// column's key); only the open name says it is open, and it alone wears ts-bar__trigger--open. The phone menu has no rule, its Log in is a row
+// with the arrow, and its open row wears ts-menu__row--open. The state it is handed is the open name where the panel's opener stood: openName
+// and setOpenName.
 /**
  * THE VIEW — the bar drawn from its state, pure, so that each open state renders on the server for the tests. The default export below
  * holds the state and draws this. HOME-MENU-01 (Alex: the boards, 2026-11-14 20:01 and, corrected, 20:41 Manila; the destinations, 2026-11-16 00:52 Manila; built 2026-11-16), ruling a: "FOUR NAMES OPEN ONE PANEL. From 1024px the three pillar names and About Us, which stands first in the account group, are buttons of type button. Each carries the reference's caret, aria-expanded, and aria-controls naming the panel, ts-bar-mega. Any of the four opens it; a second press of the same name closes it, and a press of another leaves it open. All four say the panel's state. It closes on a press of any link in it, on Escape, and on a press outside it and the four names. Escape sends focus back to the name that opened it when focus was inside. Under 1024px the panel is never drawn."
@@ -174,40 +190,54 @@ type LandingHeaderProps = {
  * The design is design-refs/home-menu-01/Menu-Reference.html's two bars, element for element; their classes behind the house prefix,
  * their ids the fixed ones above, the mark the lockup's.
  */
-export function LandingHeaderView({ onRequireLogin, glass = false, menuOpen, setMenuOpen, panelFrom, setPanelFrom, openList, setOpenList }: LandingHeaderProps & {
+export function LandingHeaderView({ onRequireLogin, menuOpen, setMenuOpen, openName, setOpenName, openList, setOpenList }: LandingHeaderProps & {
   menuOpen: boolean;
   setMenuOpen: (next: boolean | ((open: boolean) => boolean)) => void;
-  panelFrom: BarMenuKey | null;
-  setPanelFrom: (next: BarMenuKey | null | ((from: BarMenuKey | null) => BarMenuKey | null)) => void;
+  openName: BarMenuKey | null;
+  setOpenName: (next: BarMenuKey | null | ((open: BarMenuKey | null) => BarMenuKey | null)) => void;
   openList: BarMenuKey | null;
   setOpenList: (next: BarMenuKey | null | ((open: BarMenuKey | null) => BarMenuKey | null)) => void;
 }) {
   // a name: the panel opens on it; the name pressed last closes it (a press of another leaves it open, and makes that one the opener)
-  const name = (column: BarColumn) => (
-    <button className="ts-bar__trigger" type="button" aria-expanded={panelFrom !== null} aria-controls={BAR_MEGA_ID} onClick={() => setPanelFrom((from) => (from === column.key ? null : column.key))}><span>{column.name}</span><Caret /></button>
+  // HERO-CASTLE-01 (2026-12-27): the line above is the record of the one panel. A name and its list, now: the name opens its own list and closes the
+  // one that is open; pressed again, it closes its own. The list is always in the markup, hidden while closed; a press on any link in it closes it.
+  const item = (column: BarColumn) => (
+    <div key={column.key} className="ts-bar__item">
+      <button className={openName === column.key ? 'ts-bar__trigger ts-bar__trigger--open' : 'ts-bar__trigger'} type="button" aria-expanded={openName === column.key} aria-controls={`${BAR_LIST_ID}-${column.key}`} onClick={() => setOpenName((open) => (open === column.key ? null : column.key))}><span>{column.name}</span><Caret /></button>
+      <div className="ts-drop" id={`${BAR_LIST_ID}-${column.key}`} hidden={openName !== column.key} onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setOpenName(null); }}>
+        {column.links.map((link) => (
+          link.newTab ? (
+            <a key={link.href} className="ts-drop__link" href={link.href} target="_blank" rel="noopener noreferrer"><span>{link.label}<svg className="ts-drop__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" /></svg></span></a>
+          ) : link.kind ? (
+            <Link key={link.label} className="ts-drop__link ts-drop__link--row" href={link.href}><span>{link.label}</span><span className="ts-drop__kind">{link.kind}</span></Link>
+          ) : link.audience ? (
+            <Link key={link.label} className="ts-drop__link" href={link.href}><span>{link.label}</span><span className="ts-drop__sub">{link.audience}</span></Link>
+          ) : (
+            <Link key={link.label} className="ts-drop__link" href={link.href}><span>{link.label}</span></Link>
+          )
+        ))}
+        {column.more && <Link className="ts-drop__more" href={column.more.href}>{column.more.label}</Link>}
+      </div>
+    </div>
   );
   return (
-    <header className={glass ? 'ts-bar ts-bar--overlay' : 'ts-bar ts-bar--solid'}>
-      <div className="ts-bar__pill">
+    <header className="ts-bar">
+      <div className="ts-bar__row">
         <Link className="ts-brand" href="/">
-          <img className="ts-brand__mark" src={BAR_MARK_SRC} alt="" />{/* eslint-disable-line @next/next/no-img-element */}
-          <span className="ts-brand__name">{BAR_WORDMARK}</span>
+          <img className="ts-brand__mark" src={BAR_CREST_SRC} alt="" />{/* eslint-disable-line @next/next/no-img-element */}
+          <span className="ts-brand__name">{BAR_NAME}</span>
         </Link>
         <nav className="ts-bar__products" aria-label="Products">
-          {BAR_MENU.slice(0, 3).map((column, i) => (
-            <Fragment key={column.key}>
-              {i > 0 && <span className="ts-bar__rule" aria-hidden="true" />}
-              {name(column)}
-            </Fragment>
-          ))}
+          {BAR_MENU.slice(0, 3).map((column) => item(column))}
         </nav>
         <nav className="ts-bar__account" aria-label="Account">
-          {name(BAR_MENU[3])}
+          {item(BAR_MENU[3])}
           <Link className="ts-bar__link" href={BAR_PRICING.href}>{BAR_PRICING.label}</Link>
+          <span className="ts-bar__rule" aria-hidden="true" />
           {onRequireLogin ? (
-            <button type="button" onClick={onRequireLogin} className="ts-pill-gold ts-bar__login">Log in</button>
+            <button type="button" onClick={onRequireLogin} className="ts-bar__login">Log in<Arrow /></button>
           ) : (
-            <Link href="/" className="ts-pill-gold ts-bar__login">Log in</Link>
+            <Link href="/" className="ts-bar__login">Log in<Arrow /></Link>
           )}
         </nav>
         <button
@@ -222,33 +252,13 @@ export function LandingHeaderView({ onRequireLogin, glass = false, menuOpen, set
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d={menuOpen ? 'M5.5 5.5l11 11M16.5 5.5l-11 11' : 'M3 8h16M3 14h16'} /></svg>
         </button>
       </div>
-      {/* THE PANEL (HOME-MENU-01, 2026-11-16): from 1024px, under the pill, the four columns; always in the markup, hidden while closed. A press on any
-          link in it closes it. Under 1024px the stylesheet never draws it. */}
-      <div className="ts-mega" id={BAR_MEGA_ID} hidden={panelFrom === null} onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setPanelFrom(null); }}>
-        <div className="ts-mega__panel">
-          {BAR_MENU.map((column) => (
-            <div key={column.key} className="ts-mega__col">
-              <div className="ts-mega__label">{column.name}</div>
-              {column.links.map((link) => (
-                link.newTab ? (
-                  <a key={link.href} className="ts-mega__link" href={link.href} target="_blank" rel="noopener noreferrer"><span>{link.label}<svg className="ts-mega__out" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" /></svg></span></a>
-                ) : link.kind ? (
-                  <Link key={link.label} className="ts-mega__link ts-mega__link--row" href={link.href}><span>{link.label}</span><span className="ts-mega__kind">{link.kind}</span></Link>
-                ) : link.audience ? (
-                  <Link key={link.label} className="ts-mega__link" href={link.href}><span>{link.label}</span><span className="ts-mega__sub">{link.audience}</span></Link>
-                ) : (
-                  <Link key={link.label} className="ts-mega__link" href={link.href}><span>{link.label}</span></Link>
-                )
-              ))}
-              {column.more && <Link className="ts-mega__more" href={column.more.href}>{column.more.label}</Link>}
-            </div>
-          ))}
-        </div>
-      </div>
       {/* THE OPEN MENU — under 1024px, a dark glass panel under the bar: the four names as rows, each opening its own list under it, then a
           rule, Pricing and a full-width Log in (HOME-MENU-01, 2026-11-16: the menu's 390 board, approved with the home page's boards, draws
           it open with one list — "the README's first proposal (the 390 artboard draws the bar closed): a dark glass panel under the bar with
           the three links, a rule, Pricing and a full-width Log in" until then). A press on any link in it closes it. */}
+      {/* HERO-CASTLE-01 (2026-12-27): the note above is the record of the dark glass menu. Under 1024px the menu is now a white sheet under the bar, as
+          wide as the window: the four names as rows, each opening its own list under it and wearing ts-menu__row--open while it is open, then Pricing,
+          then Log in as a row with its arrow. No rule stands between the lists and Pricing: every row carries its own line. */}
       <nav
         className="ts-menu"
         id={BAR_MENU_ID}
@@ -258,7 +268,7 @@ export function LandingHeaderView({ onRequireLogin, glass = false, menuOpen, set
       >
         {BAR_MENU.map((column) => (
           <Fragment key={column.key}>
-            <button className="ts-menu__row ts-menu__row--group" type="button" aria-expanded={openList === column.key} aria-controls={`${BAR_MENU_ID}-${column.key}`} onClick={() => setOpenList((open) => (open === column.key ? null : column.key))}><span>{column.name}</span><Caret /></button>
+            <button className={openList === column.key ? 'ts-menu__row ts-menu__row--group ts-menu__row--open' : 'ts-menu__row ts-menu__row--group'} type="button" aria-expanded={openList === column.key} aria-controls={`${BAR_MENU_ID}-${column.key}`} onClick={() => setOpenList((open) => (open === column.key ? null : column.key))}><span>{column.name}</span><Caret /></button>
             <div className="ts-menu__sub" id={`${BAR_MENU_ID}-${column.key}`} hidden={openList !== column.key}>
               {column.links.map((link) => (
                 link.newTab ? (
@@ -271,18 +281,21 @@ export function LandingHeaderView({ onRequireLogin, glass = false, menuOpen, set
             </div>
           </Fragment>
         ))}
-        <span className="ts-menu__rule" aria-hidden="true" />
         <Link className="ts-menu__row" href={BAR_PRICING.href}>{BAR_PRICING.label}</Link>
         {onRequireLogin ? (
-          <button type="button" onClick={() => { setMenuOpen(false); onRequireLogin(); }} className="ts-pill-gold ts-menu__login">Log in</button>
+          <button type="button" onClick={() => { setMenuOpen(false); onRequireLogin(); }} className="ts-menu__login">Log in<Arrow /></button>
         ) : (
-          <Link href="/" className="ts-pill-gold ts-menu__login">Log in</Link>
+          <Link href="/" className="ts-menu__login">Log in<Arrow /></Link>
         )}
       </nav>
     </header>
   );
 }
 
+// HERO-CASTLE-01 (2026-12-27): the note under this one, and the first line inside the bar, stand as written, as the record of the state
+// HOME-MENU-01 built. The panel's state is the open name's now: which name's list is open, or none, `openName` where `panelFrom` stood. The one
+// effect listens while the menu or a list is open. Escape closes both: focus goes back to the name whose list was open when it was inside that
+// list, and to the menu button when it was inside the menu. A press outside the open list and the four names closes the list.
 /**
  * THE BAR — its state, and the view drawn with it. HOME-MENU-01 (Alex: the boards, 2026-11-14 20:01 and, corrected, 20:41 Manila; the destinations, 2026-11-16 00:52 Manila; built 2026-11-16), ruling c: "THE MENU'S STATE LIVES IN REACT ALONE: the phone menu's, as today; the panel's, which name opened it or none; the lists', which one is open or none. It is kept in no storage and in no URL. The panel and the four lists are always in the markup, hidden while closed, as the menu is today. For the tests, the stateful bar draws a pure view of itself with its state, so each open state renders on the server; the audit names that view's shape, the smallest by the pins it moves."
  * Ruling j: "NOTES THE MENU MAKES FALSE ARE RE-SAID WHERE THEY STAND, dated. That covers every sentence that says the bar's names land on sections, that the bar reads MODULES_ANCHOR or SERVICES_ANCHOR, that the phone menu repeats the bar's links, or that the bar links neither GitHub nor /booking/manage. MODULES_ANCHOR stays, with no reader under src; heroCrest01 T10 still holds it equal to the how-to's id. Apart from BAR_PRICING's (ruling d), a line that a test or a law cites by its number stays on that number, and Landing.tsx keeps its 815 lines."
@@ -295,17 +308,17 @@ export function LandingHeaderView({ onRequireLogin, glass = false, menuOpen, set
 export default function LandingHeader(props: LandingHeaderProps) {
   // The menu under 1024px: open or closed, in React state only (HOME-MENU-01, 2026-11-16: and the panel's opener and the open list beside it).
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panelFrom, setPanelFrom] = useState<BarMenuKey | null>(null);
+  const [openName, setOpenName] = useState<BarMenuKey | null>(null);
   const [openList, setOpenList] = useState<BarMenuKey | null>(null);
   useEffect(() => {
-    if (!menuOpen && panelFrom === null) return;
+    if (!menuOpen && openName === null) return;
     const closeOnEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const focused = document.activeElement;
-      if (panelFrom !== null) {
-        const back = focused !== null && focused.closest(`#${BAR_MEGA_ID}`) !== null;
-        setPanelFrom(null);
-        if (back) document.querySelectorAll<HTMLButtonElement>(`button[aria-controls="${BAR_MEGA_ID}"]`)[BAR_MENU.findIndex((column) => column.key === panelFrom)].focus();
+      if (openName !== null) {
+        const back = focused !== null && focused.closest(`#${BAR_LIST_ID}-${openName}`) !== null;
+        setOpenName(null);
+        if (back) document.querySelector<HTMLButtonElement>(`button[aria-controls="${BAR_LIST_ID}-${openName}"]`)!.focus();
       }
       if (menuOpen) {
         const back = focused !== null && focused.closest(`#${BAR_MENU_ID}`) !== null;
@@ -314,9 +327,9 @@ export default function LandingHeader(props: LandingHeaderProps) {
       }
     };
     const closeOnPressOutside = (e: MouseEvent) => {
-      if (panelFrom === null) return;
+      if (openName === null) return;
       const target = e.target as Element;
-      if (target.closest(`#${BAR_MEGA_ID}`) === null && target.closest(`button[aria-controls="${BAR_MEGA_ID}"]`) === null) setPanelFrom(null);
+      if (target.closest(`#${BAR_LIST_ID}-${openName}`) === null && target.closest(`button[aria-controls^="${BAR_LIST_ID}-"]`) === null) setOpenName(null);
     };
     document.addEventListener('keydown', closeOnEscape);
     document.addEventListener('click', closeOnPressOutside);
@@ -324,7 +337,7 @@ export default function LandingHeader(props: LandingHeaderProps) {
       document.removeEventListener('keydown', closeOnEscape);
       document.removeEventListener('click', closeOnPressOutside);
     };
-  }, [menuOpen, panelFrom]);
+  }, [menuOpen, openName]);
 
-  return <LandingHeaderView {...props} menuOpen={menuOpen} setMenuOpen={setMenuOpen} panelFrom={panelFrom} setPanelFrom={setPanelFrom} openList={openList} setOpenList={setOpenList} />;
+  return <LandingHeaderView {...props} menuOpen={menuOpen} setMenuOpen={setMenuOpen} openName={openName} setOpenName={setOpenName} openList={openList} setOpenList={setOpenList} />;
 }

@@ -12,6 +12,8 @@
  *      default runtime and draws it whole, as one <img> in one <div>: no words, no other element;
  *   T3 the ground — the <div>'s background is .ts-hero's (src/app/globals.css), layer for layer: each colour its
  *      --ts-hero-* token's value, every alpha written rgba(r, g, b, a) (next/og draws rgb(r g b / a) as the wrong colour);
+ *      HERO-CASTLE-01 (2026-12-27): the ground is read from the crest design's own reference now, design-refs/hero-crest-01/Hero-Reference.html,
+ *      its .hero rule — .ts-hero in globals.css draws the castle picture's band since that step, and the card still draws the crest design's ground;
  *   T4 the picture — the route's own function draws a 1200 × 630 PNG: violet in every pixel of its outer columns, and gold
  *      (the lion and the shield) in the middle and nowhere else.
  *
@@ -33,6 +35,7 @@ const LAYOUT = 'src/app/layout.tsx';
 const PREVIEW = 'src/app/opengraph-image.tsx';
 const GLOBALS = 'src/app/globals.css';
 const CREST = 'public/brand/hero-crest-desktop.svg';
+const REFERENCE = 'design-refs/hero-crest-01/Hero-Reference.html';
 const ALT = 'The Temple Stuart crest: a gold lion on a shield, on a violet ground';
 
 const count = (text: string, part: string): number => text.split(part).length - 1;
@@ -58,15 +61,21 @@ function layers(value: string): string[] {
   return out;
 }
 
-/** .ts-hero's layers — the band from 1024px: the one top-level .ts-hero rule (the phone's sits inside its @media). */
+/**
+ * The crest design's hero band — its layers from 1024px: the one top-level .hero rule of design-refs/hero-crest-01/Hero-Reference.html (the
+ * phone's sits inside its @media), its variables behind the house prefix. HERO-CASTLE-01 (2026-12-27): re-pointed — until then this helper read
+ * globals.css's one top-level .ts-hero rule, the crest design's port; that port's rules left the file with the castle hero, whose .ts-hero draws a
+ * picture and no background-image. The reference is the crest design's own file, which heroCrest01 T1 holds byte for byte, and the card
+ * (src/app/opengraph-image.tsx, unchanged) still draws its ground.
+ */
 function heroLayers(): string[] {
-  const css = code(GLOBALS);
-  const at = css.indexOf('\n.ts-hero {');
-  assert.ok(at > -1 && css.indexOf('\n.ts-hero {', at + 1) === -1, 'one top-level .ts-hero rule in globals.css');
-  const rule = css.slice(at, css.indexOf('}', at));
+  const html = code(REFERENCE);
+  const at = html.indexOf('\n  .hero {');
+  assert.ok(at > -1 && html.indexOf('\n  .hero {', at + 1) === -1, 'one top-level .hero rule in the crest design\'s reference');
+  const rule = html.slice(at, html.indexOf('}', at));
   const found = /background-image:([^;]+);/.exec(rule);
-  assert.ok(found, '.ts-hero draws a background-image');
-  return layers(found[1].replace(/\s+/g, ' ').trim());
+  assert.ok(found, 'the crest design\'s .hero draws a background-image');
+  return layers(found[1].replace(/var\(--/g, 'var(--ts-').replace(/\s+/g, ' ').trim());
 }
 
 /** A hero layer as next/og must take it: each token's value for its var(), each alpha as rgba(r, g, b, a). */
@@ -151,10 +160,10 @@ test('T2 the crest: the hero\'s own file, read from disk on the default runtime 
 
 // ── T3 · THE GROUND ──────────────────────────────────────────────────────────
 
-test('T3 the ground is .ts-hero\'s, layer for layer — the sweep as written, the bloom\'s stops, the orchid corner at the frame\'s own size — each colour its token\'s value, every alpha rgba(r, g, b, a)', () => {
+test('T3 the ground is the crest design\'s hero band, layer for layer (HERO-CASTLE-01, 2026-12-27: read from the .hero rule of design-refs/hero-crest-01/Hero-Reference.html — .ts-hero\'s in globals.css until then, which draws the castle picture\'s band now) — the sweep as written, the bloom\'s stops, the orchid corner at the frame\'s own size — each colour its token\'s value, every alpha rgba(r, g, b, a)', () => {
   const preview = code(PREVIEW);
   const [orchid, bloom, sweep, ...more] = heroLayers();
-  assert.equal(more.length, 0, '.ts-hero draws three layers');
+  assert.equal(more.length, 0, 'the crest design\'s hero band draws three layers');
   assert.ok(orchid.startsWith('radial-gradient(min(46vw, 680px) 56% at 100% 104%, '), `the hero's orchid corner: ${orchid}`);
   assert.equal(count(preview, asPreview(orchid).replace('min(46vw, 680px)', '46%')), 1, 'the orchid corner at the frame\'s own size: min(46vw, 680px) is 46% of 1200px');
   assert.ok(bloom.startsWith('radial-gradient(min(48vw, 700px) 62% at var(--ts-crest-x) 59%, '), `the hero's bloom: ${bloom}`);

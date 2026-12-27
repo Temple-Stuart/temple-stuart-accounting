@@ -56,6 +56,10 @@
  * call. What a browser must show — the footer at 1440 and 390 against the reference at the same widths — cannot be held here; it is in
  * the PR. (HOME-PHONE-01, 2026-11-16: from 1024px against this reference still; under 1024px against design-refs/home-phone-01's, folded
  * and open, in that PR — "the footer at 1440 and 390 against the reference at the same widths" was all of it until then.)
+ * HERO-CASTLE-01 (2026-12-27): three statements above are re-said here, and stand above as the record. The top bar reads the leaf's mark alone,
+ * to re-export it, and draws neither of the leaf's two: it is white, and types its own mark and name (T6, re-pointed; heroCastle01 C7 holds the
+ * bar's). HERO-CREST-01's header is followed by the menu's header and then by the castle hero's block, the last in the file (T3, re-pointed); and
+ * the hero's first rule, where this port ends, is that block's first.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -368,7 +372,7 @@ test('T2 the tokens, named and valued as the README\'s two tables — eight alre
 
 // ── T3 · THE STYLESHEET ──────────────────────────────────────────────────────
 
-test('T3 the footer\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, after the renames, but for its :root and THIS PAGE\'S OWN, and then the phone rules (HOME-PHONE-01); the four width tiers, then the phone rules\' one; no hex, no rgb value typed; every class behind the prefix; the lockup does not shrink; directly above HERO-CREST-01\'s header, which stays last but for the menu\'s block (HOME-MENU-01, 2026-11-16); nothing outside it reaches the footer', () => {
+test('T3 the footer\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, after the renames, but for its :root and THIS PAGE\'S OWN, and then the phone rules (HOME-PHONE-01); the four width tiers, then the phone rules\' one; no hex, no rgb value typed; every class behind the prefix; the lockup does not shrink; directly above HERO-CREST-01\'s header, which stays last but for the menu\'s block (HOME-MENU-01, 2026-11-16) and the castle hero\'s after it (HERO-CASTLE-01, 2026-12-27); nothing outside it reaches the footer', () => {
   const port = declarations(portCss());
   // HOME-PHONE-01 (Alex's brief, 2026-11-16 01:42 Manila), ruling e: "footer02 T3 is re-said: the port is the reference's stylesheet followed
   // by this block, which homePhone01 holds line for line." The block runs on past the reference's last rule into the footer under 1024px — the
@@ -417,7 +421,9 @@ test('T3 the footer\'s stylesheet in globals.css is the reference\'s, declaratio
   assert.match(css.slice(before + 1, at), /^\s*$/, 'and only comments between the Financial Software port\'s last rule and this one\'s first');
   assert.ok(w.slice(before + 1, at).includes('/* ── FOOTER-02 ('), 'its own header among them');
   const headers = [...w.matchAll(/\n\/\* ── ([A-Z]+(?:-[A-Z]+)*-\d+) \(/g)].map((m) => m[1]);
-  assert.deepEqual(headers.slice(-3), ['FOOTER-02', 'HERO-CREST-01', 'HOME-MENU-01'], 'FOOTER-02\'s block, then HERO-CREST-01\'s, then the menu\'s — the last (HOME-MENU-01, 2026-11-16, ruling i: the last two were FOOTER-02 and HERO-CREST-01 until then)');
+  // HERO-CASTLE-01 (2026-12-27): re-pointed — the castle hero's block follows the menu's header and is the last in the file, so the last four headers
+  // are held, FOOTER-02's still directly before HERO-CREST-01's. Until then: headers.slice(-3) was ['FOOTER-02', 'HERO-CREST-01', 'HOME-MENU-01'].
+  assert.deepEqual(headers.slice(-4), ['FOOTER-02', 'HERO-CREST-01', 'HOME-MENU-01', 'HERO-CASTLE-01'], 'FOOTER-02\'s block, then HERO-CREST-01\'s header, then the menu\'s, then the castle hero\'s block — the last (HERO-CASTLE-01, 2026-12-27: the last three were FOOTER-02, HERO-CREST-01 and HOME-MENU-01 until then; HOME-MENU-01, 2026-11-16, ruling i: the last two were FOOTER-02 and HERO-CREST-01 until then)');
   // nothing outside it names its classes, reaches its hooks, or reaches the elements it draws
   const outside = css.slice(0, at) + css.slice(hero);
   assert.doesNotMatch(outside, /\.ts-ft(?![A-Za-z0-9])/, 'no rule outside the port names one of its classes');
@@ -591,7 +597,7 @@ test('T5 the structure, by name: the lockup; the four hooks in order, three with
 
 // ── T6 · THE WORDS ───────────────────────────────────────────────────────────
 
-test('T6 every word from its home, none typed twice: the columns\' from footerWords.ts; the mark and the wordmark from brandLockup.ts, read by the bar and the footer; the disclaimer, © and the four links in LandingFooter.tsx; nothing read from the \'use client\' bar (HOME-MENU-01, 2026-11-16: the bar types the record\'s two labels and the code\'s URL once more, among its menu\'s copies, which homeMenu01 holds equal; in the footer\'s own files none is typed twice)', () => {
+test('T6 every word from its home, none typed twice: the columns\' from footerWords.ts; the mark and the wordmark from brandLockup.ts, read by the bar and the footer (HERO-CASTLE-01, 2026-12-27: by the footer — the bar reads the mark alone, to re-export it, and draws neither); the disclaimer, © and the four links in LandingFooter.tsx; nothing read from the \'use client\' bar (HOME-MENU-01, 2026-11-16: the bar types the record\'s two labels and the code\'s URL once more, among its menu\'s copies, which homeMenu01 holds equal; in the footer\'s own files none is typed twice)', () => {
   const footer = code(FOOTER);
   const header = code(HEADER);
   const lockup = code(LOCKUP);
@@ -603,14 +609,18 @@ test('T6 every word from its home, none typed twice: the columns\' from footerWo
   assert.doesNotMatch(lockup, /^\s*['"]use (client|server)['"]/m, 'a plain leaf: no directive');
   assert.doesNotMatch(lockup, /^\s*import\b/m, 'and no import');
   assert.deepEqual([...lockup.matchAll(/^export const (\w+) =/gm)].map((m) => m[1]), ['BAR_MARK_SRC', 'BAR_WORDMARK'], 'it exports the two');
-  for (const [file, src] of [[FOOTER, footer], [HEADER, header]] as const) {
-    assert.equal(src.split('\n').filter((l) => l === "import { BAR_MARK_SRC, BAR_WORDMARK } from '@/lib/brandLockup';").length, 1, `${file} reads both from the leaf`);
-    assert.ok(src.includes('src={BAR_MARK_SRC}') && src.includes('>{BAR_WORDMARK}</span>'), `${file} draws both`);
-  }
+  // HERO-CASTLE-01 (2026-12-27): re-pointed — the footer reads and draws both of the leaf's; the bar reads the mark alone, to re-export it, and draws
+  // neither. Until then one loop held the two files to the same two checks: each read both from the leaf, on one import line, and each drew both.
+  assert.equal(footer.split('\n').filter((l) => l === "import { BAR_MARK_SRC, BAR_WORDMARK } from '@/lib/brandLockup';").length, 1, `${FOOTER} reads both from the leaf`);
+  assert.ok(footer.includes('src={BAR_MARK_SRC}') && footer.includes('>{BAR_WORDMARK}</span>'), `${FOOTER} draws both`);
+  assert.equal(header.split('\n').filter((l) => l === "import { BAR_MARK_SRC } from '@/lib/brandLockup';").length, 1, `${HEADER} reads the mark alone from the leaf`);
+  assert.ok(count(header, 'BAR_MARK_SRC') === 2 && !header.includes('BAR_WORDMARK'), `${HEADER} draws neither: it names the mark twice, its import and its re-export, and the wordmark nowhere`);
   assert.doesNotMatch(footer, /from\s+['"][^'"]*LandingHeader['"]/, 'the footer reads nothing from the bar — a \'use client\' module reaches a server component as a client reference');
   assert.match(header, /^export \{ BAR_MARK_SRC \};$/m, 'the bar re-exports the mark for its readers');
   assert.equal(BAR_MARK_SRC_FROM_THE_BAR, BAR_MARK_SRC, 'heroCrest01\'s import of BAR_MARK_SRC from the bar still holds');
-  assert.equal(count(renderToStaticMarkup(React.createElement(LandingHeader)), `<span class="ts-brand__name">${BAR_WORDMARK}</span>`), 1, 'the bar draws the leaf\'s wordmark');
+  // HERO-CASTLE-01 (2026-12-27): re-pointed — the bar, rendered, draws neither of the leaf's two. Until then this line held one span wearing
+  // ts-brand__name around the leaf's wordmark, once in the bar's markup.
+  { const bar = renderToStaticMarkup(React.createElement(LandingHeader)); assert.ok(!bar.includes(BAR_WORDMARK) && !bar.includes(BAR_MARK_SRC), 'the bar, rendered, draws neither the leaf\'s wordmark nor its mark'); }
   // typed once in src: the wordmark — but the day card's own BRAND_WORDS, the card's word, left with the card — and the mark's path
   const wordmarks = srcFiles().filter((f) => /(['"`])TEMPLE STUART\1|>\s*TEMPLE STUART\s*</.test(code(f))).sort();
   assert.deepEqual(wordmarks, [DAY_CARD, LOCKUP].sort(), 'the wordmark is typed in its home, and in the day card\'s own word, and nowhere else in src');

@@ -131,7 +131,7 @@
   /* glass — the bar over the hero: white at a baked alpha (solid-only, like --ts-gold-wash), behind a blur of 18px
      (16px under 1024px) at 140% saturation */
   --ts-glass-fill:       rgb(255 255 255 / 0.10);    /* the pill's fill */
-  --ts-glass-line:       rgb(255 255 255 / 0.22);    /* the pill's 1px line */
+  --ts-glass-line:       rgb(255 255 255 / 0.22);    /* the pill's 1px line */ /* HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): the castle hero's three colours, named and valued as the table in design-refs/hero-castle-01/README.md, set on this line so that no line of this file moves — castle-navy: the bar's ink, and at an alpha its lines, its second ink and every shadow; the GitHub pill's ink · castle-sky: the band's own colour, under the picture · castle-gold: on the picture: the arrow, the GitHub pill, the focus ring */ --ts-castle-navy: 11 23 54; --ts-castle-sky: #0F2233; --ts-castle-gold: #E6B655;
   /* ── HOME-PLANS-04 (Alex's brief, 2026-11-12 14:07 Manila; the board approved on the design canvas at 14:30): THE
      FINANCIAL SOFTWARE SECTION — its own colours ─────────────────────────────────────────────────────────────────
      The approved section (design-refs/home-plans-04) reads fourteen tokens the app already holds — bg, border, gold and
@@ -1915,187 +1915,6 @@ body {
    design comes after: the approved hero is a gradient ground with gold-gradient pills and a glass bar, and the
    guest's top bar wears the same violet on the other pages. (No test or law ever held that ban; other files under
    src carry gradient classes of their own, before and after this.) ──────────────────────────────────────────── */
-/* ── 1. the hero band ─────────────────────────────────────────────────── */
-.ts-hero {
-  --ts-crest-x: calc(50% + clamp(294px, 29.2vw - 5px, 393px));
-  --ts-crest-w: min(2628px, max(157vw, 387vw - 2945px), max(1600px, 360svh - 540px));
-  position: relative;
-  overflow: hidden;
-  color: var(--ts-hero-ink);
-  line-height: normal;
-  background-color: var(--ts-hero-violet-3);
-  background-image:
-    radial-gradient(min(46vw, 680px) 56% at 100% 104%, rgb(var(--ts-hero-orchid) / 0.28) 0%, rgb(var(--ts-hero-orchid) / 0.10) 45%, rgb(var(--ts-hero-orchid) / 0) 72%),
-    radial-gradient(min(48vw, 700px) 62% at var(--ts-crest-x) 59%, rgb(var(--ts-hero-bloom) / 0.50) 0%, rgb(var(--ts-hero-bloom) / 0.16) 45%, rgb(var(--ts-hero-bloom) / 0) 72%),
-    linear-gradient(155deg, var(--ts-hero-violet-1) 0%, var(--ts-hero-violet-2) 34%, var(--ts-hero-violet-3) 68%, var(--ts-hero-violet-4) 100%);
-}
-.ts-hero__crest img {
-  position: absolute;
-  left: var(--ts-crest-x);
-  top: calc(50% + 79px);
-  width: var(--ts-crest-w);
-  height: auto;
-  max-width: none;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  user-select: none;
-}
-.ts-hero__inner {
-  position: relative; z-index: 1; box-sizing: border-box;
-  max-width: 1280px;                 /* the page container, so the hero's left edge meets every section below */
-  min-height: clamp(620px, 100svh, 880px);
-  margin-inline: auto;
-  padding: 124px 32px 56px;
-  display: flex; align-items: center;
-}
-.ts-hero__copy {
-  width: min(720px, 57.4%);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 28px;
-}
-.ts-hero__title { margin: 0; font-size: clamp(34px, 4.86vw, 70px); line-height: 1.05; font-weight: 500; letter-spacing: -0.035em; }
-.ts-hero__title span { display: block; }
-.ts-hero__title span:last-child { color: var(--ts-hero-gold); }
-.ts-hero__subline { margin: 0; max-width: 560px; font-size: 19px; line-height: 1.6; color: var(--ts-hero-ink-soft); text-wrap: pretty; }
-.ts-hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-
-.ts-pill-gold {
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  background-image: linear-gradient(135deg, rgb(var(--ts-hero-gold-1) / 0.97) 0%, rgb(var(--ts-hero-gold-2) / 0.95) 52%, rgb(var(--ts-hero-gold-3) / 0.95) 100%);
-  color: var(--ts-hero-on-gold);
-}
-.ts-pill-gold:hover { filter: brightness(1.05); }
-.ts-cta-primary {
-  height: 56px; padding: 0 30px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 10px 28px rgb(12 6 44 / 0.28);
-  font-family: inherit; font-size: 16px; font-weight: 600;
-}
-.ts-cta-secondary {
-  box-sizing: border-box;
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  height: 56px; padding: 0 26px 0 20px;
-  border: 1.5px solid transparent; border-radius: 999px;
-  background: linear-gradient(var(--ts-hero-well), var(--ts-hero-well)) padding-box, linear-gradient(120deg, var(--ts-hero-rim-gold) 0%, var(--ts-hero-rim-lilac) 100%) border-box;
-  color: var(--ts-hero-ink); font-size: 16px; font-weight: 500; text-decoration: none; white-space: nowrap;
-}
-.ts-cta-secondary:hover { color: var(--ts-hero-gold); }
-.ts-cta-secondary svg { flex: none; }
-/* THE GITHUB MARK — where the reference draws a stand-in ring (.github-slot — the README: "the ring is a stand-in,
-   not the design"). GitHub's own mark, public/logos/github.svg, 20 × 20 (17 × 17 on the phone composition), inked the
-   button's text colour: the file is the mask and currentColor the ink, so it turns gold with its label.
-   THE FILE: Simple Icons' icons/github.svg (simple-icons 16.37.0, CC0-1.0) in this folder's own form — fill="#ffffff"
-   on the root and a closing newline, as all eleven of its neighbours carry (eight of them are simple-icons 16.37.0's
-   own file with those two added, as this one is); the path data is untouched. Not a Built-on
-   slot (src/lib/builtOnWall.ts names no github), so it lights nothing on /how-it-works.
-   GITHUB'S OWN PAGE FOR THE MARK (brand.github.com/foundations/logo, read 2026-11-11) allows it "as a social button
-   to link to your GitHub profile or project", and says the mark "should only appear in white, black, or in few cases
-   grey or green". The ink here is the handoff's — the button's text colour, gold on hover — not one of those four. */
-.ts-github-mark { flex: none; width: 20px; height: 20px; background-color: currentColor; mask: url(/logos/github.svg) center / contain no-repeat; }
-
-.ts-hero :focus-visible, .ts-bar :focus-visible { outline: 2px solid var(--ts-hero-gold); outline-offset: 3px; }
-
-/* ── the top bar: one pill, two fills ─────────────────────────────────── */
-.ts-bar { z-index: 3; padding-inline: 32px; color: var(--ts-hero-ink); line-height: normal; }
-.ts-bar--overlay { position: absolute; top: 20px; left: 0; right: 0; }      /* laid over the hero */
-.ts-bar--solid { position: relative; padding-top: 20px; }                    /* in the flow of a plain page */
-.ts-bar__pill {
-  box-sizing: border-box;
-  max-width: 1216px;                 /* the page container minus its side padding */
-  min-height: 60px;
-  margin-inline: auto;
-  padding: 8px 8px 8px 22px;
-  display: flex; align-items: center; gap: 28px;
-  border: 1px solid var(--ts-glass-line);
-  border-radius: 30px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 30px rgb(12 6 44 / 0.22);
-}
-.ts-bar--overlay .ts-bar__pill { background-color: var(--ts-glass-fill); backdrop-filter: blur(18px) saturate(140%); }
-.ts-bar--solid .ts-bar__pill { background-image: linear-gradient(155deg, var(--ts-hero-violet-1) 0%, var(--ts-hero-violet-2) 55%, var(--ts-hero-violet-3) 100%); }
-.ts-bar a { color: inherit; text-decoration: none; }
-.ts-bar a:hover { color: var(--ts-hero-gold); }
-.ts-brand { display: flex; align-items: center; gap: 13px; min-height: 44px; }
-.ts-brand__mark { width: 25px; height: 36px; object-fit: contain; }
-.ts-brand__name { font-size: 16px; font-weight: 700; letter-spacing: 0.22em; white-space: nowrap; }
-.ts-bar__products, .ts-bar__account { display: flex; align-items: center; font-size: 15px; font-weight: 500; }
-.ts-bar__products { gap: 18px; margin-left: 20px; margin-right: auto; }
-.ts-bar__account { gap: 26px; }
-.ts-bar__products a, .ts-bar__account .ts-bar__link { padding: 12px 0; color: var(--ts-hero-ink-nav); white-space: nowrap; }
-.ts-bar__rule { width: 1px; height: 14px; background-color: rgb(255 255 255 / 0.32); }
-.ts-bar__login {
-  height: 44px; padding: 0 26px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75);
-  font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-}
-.ts-bar .ts-pill-gold, .ts-bar a.ts-pill-gold:hover { color: var(--ts-hero-on-gold); }
-.ts-bar__menu-button {
-  display: none; align-items: center; justify-content: center;
-  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
-}
-.ts-menu { display: none; }
-
-/* 1024–1279px: the same bar, drawn a little tighter so nothing wraps */
-@media (min-width: 1024px) and (max-width: 1279.98px) {
-  .ts-bar__pill { gap: 16px; padding-left: 18px; }
-  .ts-brand { gap: 10px; }
-  .ts-brand__name { font-size: 15px; letter-spacing: 0.18em; }
-  .ts-bar__products { gap: 12px; margin-left: 8px; font-size: 14px; }
-  .ts-bar__account { gap: 18px; font-size: 14px; }
-  .ts-bar__login { padding: 0 20px; }
-}
-
-/* ── below 1024px: the phone composition ──────────────────────────────── */
-@media (max-width: 1023.98px) {
-    /* hero-crest-mobile.svg is 2000 × 2000 units; drawn 860px wide, its middle 320px down the band,
-       so the plume clears the bar and the shield's tip sits just above the headline */
-  .ts-hero {
-    --ts-crest-x: 50%;
-    --ts-crest-w: 860px;
-    background-image:
-      radial-gradient(80% 40% at 100% 104%, rgb(var(--ts-hero-orchid) / 0.20) 0%, rgb(var(--ts-hero-orchid) / 0.07) 45%, rgb(var(--ts-hero-orchid) / 0) 72%),
-      radial-gradient(95% 42% at 50% 32%, rgb(var(--ts-hero-bloom) / 0.50) 0%, rgb(var(--ts-hero-bloom) / 0.16) 45%, rgb(var(--ts-hero-bloom) / 0) 72%),
-      linear-gradient(155deg, var(--ts-hero-violet-1) 0%, var(--ts-hero-violet-2) 34%, var(--ts-hero-violet-3) 68%, var(--ts-hero-violet-4) 100%);
-  }
-  .ts-hero__crest img { top: 320px; }
-  .ts-hero__inner { max-width: 460px; min-height: 0; padding: 526px 20px 28px; text-align: center; }
-  .ts-hero__copy { width: 100%; align-items: center; gap: 16px; }
-  .ts-hero__title { font-size: min(34px, calc((100vw - 40px) / 9.75)); line-height: 1.06; letter-spacing: -0.03em; }   /* 34px from 372px wide; smaller below, so each sentence keeps its own line */
-  .ts-hero__subline { max-width: none; padding: 0 4px; font-size: 15px; line-height: 1.55; }
-  .ts-hero__cta { align-self: stretch; gap: 8px; margin-top: 4px; }                         /* side by side from 340px wide; they stack only below that */
-  .ts-cta-primary, .ts-cta-secondary { flex: 1 1 auto; height: 50px; padding: 0 8px; font-size: clamp(12.5px, 3.6vw, 14px); letter-spacing: -0.01em; }
-  .ts-cta-primary { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 8px 22px rgb(12 6 44 / 0.28); }
-  .ts-cta-secondary { gap: 7px; }
-  .ts-cta-secondary .ts-cta-arrow { display: none; }
-  .ts-github-mark { width: 17px; height: 17px; }
-
-  .ts-bar { padding-inline: 12px; }
-  .ts-bar--overlay { top: 12px; }
-  .ts-bar--solid { padding-top: 12px; }
-  .ts-bar__pill {
-    height: 54px; min-height: 0; padding: 0 5px 0 16px; gap: 12px; justify-content: space-between; border-radius: 27px;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 24px rgb(12 6 44 / 0.22);
-  }
-  .ts-bar--overlay .ts-bar__pill { backdrop-filter: blur(16px) saturate(140%); }
-  .ts-brand { gap: 10px; }
-  .ts-brand__mark { width: 22px; height: 32px; }
-  .ts-brand__name { font-size: 13.5px; letter-spacing: 0.2em; }
-  .ts-bar__products, .ts-bar__account { display: none; }
-  .ts-bar__menu-button { display: inline-flex; }
-
-  /* THE OPEN MENU. Drawn on the design canvas: the menu's 390 board, approved with the home page's boards on 2026-11-14 at 20:01 and, corrected, 20:41 Manila, draws it open with one list, and HOME-MENU-01 built it (2026-11-16: "Not drawn on the design canvas: this panel is the proposal." until then). */
-  .ts-menu:not([hidden]) {
-    position: absolute; top: calc(100% + 8px); left: 12px; right: 12px;
-    box-sizing: border-box; padding: 8px;
-    display: flex; flex-direction: column;
-    border: 1px solid var(--ts-glass-line); border-radius: 22px;
-    background-color: rgb(33 11 92 / 0.86);
-    box-shadow: 0 16px 40px rgb(12 6 44 / 0.4);
-    backdrop-filter: blur(18px) saturate(140%);
-    font-size: 16px; font-weight: 500;
-  }
-  .ts-menu__row { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border-radius: 12px; }
-  .ts-menu__rule { height: 1px; margin: 6px 14px; background-color: rgb(255 255 255 / 0.16); }
-  .ts-menu__login { height: 48px; margin: 6px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75); }
-}
 
 /* ── HOME-MENU-01 (Alex: the boards, 2026-11-14 20:01 and, corrected, 20:41 Manila; the destinations, 2026-11-16 00:52 Manila; built 2026-11-16): THE TOP BAR'S MENU ──────────────────────────────
    THE SPEC IS design-refs/home-menu-01/Menu-Reference.html, whose second stylesheet is the one part to port ("every value in it
@@ -2112,85 +1931,266 @@ body {
    .ts-bar__login, .ts-brand__name, and .ts-menu as a parent). The first five re-rule the bar's values at the same specificity — from 1024px to 1279px over the bar's rules in that range, and the account group's gap from 1280px over its rule for every width — so standing
    after the bar's rules is what makes them win; the .ts-menu parent rules, two classes, outrank the bar's .ts-menu__row and .ts-bar a by specificity, wherever they stand. src/lib/__tests__/homeMenu01.test.ts holds this block equal to
    the reference's second stylesheet, declaration by declaration, renamed, and holds that nothing follows it. ───────────────── */
-/* the four names that open the menu: the bar's links' look, as buttons, each with a caret */
-.ts-bar__trigger {
-  display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 12px 0; border: 0; background: none;
-  color: var(--ts-hero-ink-nav); font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit;
-  white-space: nowrap; cursor: pointer;
-}
-.ts-bar__caret { flex: none; opacity: 0.85; }
 
-/* the menu: one panel under the pill, in four columns: what each pillar holds, and About Us */
-.ts-mega { position: absolute; top: calc(100% + 10px); left: 32px; right: 32px; z-index: 4; }
-.ts-mega__panel {
-  box-sizing: border-box; max-width: 1216px; margin-inline: auto; padding: 28px 32px 22px;
-  display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.15fr; gap: 8px 40px;
-  border: 1px solid var(--ts-glass-line); border-radius: 26px; background-color: rgb(33 11 92 / 0.95);
-  box-shadow: 0 24px 60px rgb(12 6 44 / 0.45); backdrop-filter: blur(18px) saturate(140%);
-  color: var(--ts-hero-ink);
+/* ── HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): THE CASTLE HERO AND THE WHITE TOP BAR ─────────────────────
+   WHAT IT IS: the guest landing's hero (the castle picture, and on it the crest, the headline and the two asks) and the site's top bar (white, each
+   name opening its own list; under 1024px a menu button and a white sheet). THE SPEC IS design-refs/hero-castle-01/Hero-Reference.html, with its
+   README beside it. What follows is that file's stylesheet, its lines 34 to 283, line for line, with FOUR DIFFERENCES and no fifth:
+     1. every class and every custom property wears the house prefix: .hero → .ts-hero, var(--castle-navy) → var(--ts-castle-navy);
+     2. the three faces are the site's own, declared by src/app/layout.tsx: var(--font-sans), var(--font-mono) and var(--font-serif);
+     3. GitHub's mark is read from the app's root: url(/logos/github.svg);
+     4. each line stands two spaces to the left of the reference's, which indents its stylesheet inside its page.
+   Its :root is not ported (its three new colours are in :root above, on the glass line's own line; the four others stood there already), nor its page's own rules.
+   IT REPLACES THE TWO BLOCKS WHOSE HEADER NOTES STAND ABOVE IT, HERO-CREST-01's and HOME-MENU-01's: each note stands as written, as the record of
+   what was built, and every rule that stood under them is gone, with every note that stood among those rules. A LIST IS HIDDEN BY ITS hidden ATTRIBUTE ALONE (.ts-drop is given no display; .ts-menu and .ts-menu__sub one only while not hidden), AND AN OPEN NAME OR ROW IS RULED BY A CLASS
+   (.ts-bar__trigger--open, .ts-menu__row--open), never by aria-expanded. Nothing follows this block. src/lib/__tests__/heroCastle01.test.ts holds it line for line. ───────── */
+/* ── 1. THE HERO: the picture, whole, and what stands on it ───────────── */
+.ts-hero {
+  position: relative; overflow: hidden;
+  background-color: var(--ts-castle-sky);
+  font-family: var(--font-sans); line-height: normal; color: var(--ts-hero-ink);
 }
-.ts-mega__col { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
-.ts-mega__label {
-  margin: 0 0 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.3; font-weight: 600;
-  letter-spacing: 0.14em; text-transform: uppercase; color: var(--ts-hero-gold);
+/* the picture fills the band; it is no part of the words, and takes no press */
+.ts-hero__art {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; max-width: none;
+  object-fit: cover; object-position: 50% 50%;
+  pointer-events: none; user-select: none;
 }
-/* a destination: its name, and under it who a plan is for; a service's kind beside its name */
-.ts-mega .ts-mega__link {
-  box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-height: 50px; padding: 3px 0;
-  color: var(--ts-hero-ink); font-size: 15px; line-height: 1.35; font-weight: 500; text-decoration: none;
+.ts-hero__inner {
+  position: relative; z-index: 1; box-sizing: border-box;
+  min-height: clamp(440px, calc(100vw * 677 / 2076), 760px);      /* the picture's own shape, so the castle and the oak both show */
+  padding: clamp(24px, 2.3vw, 48px) 32px clamp(28px, 2.6vw, 56px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
 }
-.ts-mega .ts-mega__link--row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
-.ts-mega__sub { font-size: 13px; line-height: 1.4; font-weight: 400; color: rgb(255 255 255 / 0.72); }
-.ts-mega__kind {
-  font-family: var(--font-mono); font-size: 10.5px; line-height: 1.3; font-weight: 600; letter-spacing: 0.12em;
-  text-transform: uppercase; color: rgb(255 255 255 / 0.72);
+.ts-hero__crest {
+  flex: none; width: auto; height: clamp(84px, 7.7vw, 150px);
 }
-/* the hero's outward arrow, drawn small: it ends the one link that leaves the site */
-.ts-mega__out, .ts-menu__out { display: inline-block; flex: none; margin-left: 6px; color: var(--ts-hero-rim-lilac); vertical-align: -1px; }
-/* a column's last line: where to go for all of it */
-.ts-mega .ts-mega__more {
-  display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-family: var(--font-mono);
-  font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0.04em; color: var(--ts-hero-rim-lilac); text-decoration: none;
+.ts-hero__title {
+  margin: clamp(12px, 1.15vw, 22px) 0 0;
+  font-family: var(--font-serif); font-optical-sizing: auto;
+  font-size: clamp(38px, 3.8vw, 72px); line-height: 1.02; font-weight: 480; letter-spacing: -0.012em;
+  text-shadow: 0 1px 2px rgb(var(--ts-castle-navy) / 0.5);
+}
+.ts-hero__title span { display: block; }
+.ts-hero__cta {
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(14px, 1.3vw, 24px);
+  margin-top: clamp(20px, 2.1vw, 40px);
+}
+/* Create free account: words and a gold arrow, no box */
+.ts-hero__create {
+  display: inline-flex; align-items: center; gap: 16px;
+  min-height: 32px; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none;
+  font-family: inherit; font-size: clamp(12.5px, 0.93vw, 17px); line-height: 1; font-weight: 500;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--ts-hero-ink); cursor: pointer;
+}
+.ts-hero__arrow { flex: none; color: var(--ts-castle-gold); }
+/* THE GITHUB PILL: gold, flat and slim — one fill, one ink, no gloss and no rim */
+.ts-hero__github {
+  box-sizing: border-box; display: inline-flex; align-items: center; gap: 10px;
+  height: clamp(36px, 2.7vw, 48px);
+  padding: 0 clamp(18px, 1.5vw, 26px) 0 clamp(15px, 1.25vw, 22px);
+  border-radius: 999px;
+  background-color: var(--ts-castle-gold);
+  box-shadow: 0 6px 20px rgb(var(--ts-castle-navy) / 0.4);
+  font-size: clamp(11.5px, 0.82vw, 14.5px); line-height: 1; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+  color: rgb(var(--ts-castle-navy));
+  transition: background-color 0.16s ease;
+}
+/* GitHub's own mark, public/logos/github.svg, drawn through a mask so it takes the pill's ink */
+.ts-github-mark {
+  flex: none;
+  width: clamp(15px, 1.15vw, 20px); height: clamp(15px, 1.15vw, 20px);
+  background-color: currentColor;
+  -webkit-mask: url(/logos/github.svg) center / contain no-repeat;
+  mask: url(/logos/github.svg) center / contain no-repeat;
+}
+.ts-hero__out { flex: none; }
+.ts-hero :focus-visible {
+  outline: 2px solid var(--ts-castle-gold); outline-offset: 3px;
 }
 
-/* the phone menu: each pillar, and About Us, is a row that opens its own list; opening one closes the other */
-.ts-menu .ts-menu__row--group {
-  justify-content: space-between; box-sizing: border-box; width: 100%; margin: 0; border: 0; background: none;
-  color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; text-align: left; cursor: pointer;
+/* ── 2. THE TOP BAR: white, the same on every page that mounts it ─────── */
+.ts-bar {
+  position: relative; z-index: 3;
+  background-color: rgb(var(--ts-fs-white));
+  box-shadow: 0 1px 0 rgb(var(--ts-castle-navy) / 0.1);
+  font-family: var(--font-sans); line-height: normal; color: rgb(var(--ts-castle-navy));
 }
-.ts-menu__sub:not([hidden]) {
-  display: flex; flex-direction: column; margin: 0 6px 6px; padding: 6px 0; border-radius: 14px;
-  background-color: rgb(255 255 255 / 0.08);
+.ts-bar__row {
+  box-sizing: border-box; max-width: 1280px; height: 72px;
+  margin-inline: auto; padding-inline: 32px;
+  display: flex; align-items: stretch; gap: 28px;
 }
-.ts-menu .ts-menu__subrow {
-  display: flex; align-items: center; min-height: 44px; padding: 0 14px;
-  color: var(--ts-hero-ink); font-size: 15px; line-height: 1.3; font-weight: 500; text-decoration: none;
+.ts-brand {
+  flex: none; display: flex; align-items: center; gap: 12px;
+  text-decoration: none; color: inherit;
 }
-.ts-menu .ts-menu__subrow--more { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--ts-hero-rim-lilac); }
+.ts-brand__mark {
+  flex: none; width: 30px; height: 44px; object-fit: contain;
+}
+.ts-brand__name {
+  font-family: var(--font-serif); font-optical-sizing: auto;
+  font-size: 27px; line-height: 1; font-weight: 500; letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.ts-bar__products, .ts-bar__account { display: flex; align-items: stretch; }
+.ts-bar__products { gap: 34px; margin-inline: auto; }
+.ts-bar__account { flex: none; gap: 26px; }
+/* a name and the one list it opens: the list hangs from this item */
+.ts-bar__item { position: relative; display: flex; align-items: stretch; }
+/* a name, Pricing and Log in: one look, each as tall as the bar */
+.ts-bar__trigger, .ts-bar__link, .ts-bar__login {
+  box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px;
+  margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none;
+  font-family: inherit; font-size: 12px; line-height: 1; font-weight: 600;
+  letter-spacing: 0.09em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+  color: inherit; cursor: pointer;
+}
+/* the open name: a gold rule on the bar's lower edge, and its caret turned */
+.ts-bar__trigger--open { box-shadow: inset 0 -2px 0 var(--ts-fs-gold-text); }
+.ts-bar__caret { flex: none; opacity: 0.7; transition: transform 0.16s ease; }
+.ts-bar__trigger--open .ts-bar__caret { transform: rotate(180deg); }
+.ts-bar__rule {
+  align-self: center; width: 1px; height: 22px; background-color: rgb(var(--ts-castle-navy) / 0.22);
+}
+.ts-bar__arrow { flex: none; color: var(--ts-fs-gold-text); }
+.ts-bar__menu-button {
+  display: none; flex: none; align-self: center; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin: 0 0 0 auto; padding: 0;
+  border: 0; border-radius: 999px; background: none;
+  color: inherit; cursor: pointer;
+}
+.ts-bar :focus-visible {
+  outline: 2px solid var(--ts-fs-gold-text); outline-offset: 3px;
+}
 
-/* from 1280px About Us joins the account's row at 24px; from 1024px to 1279px the whole row is tighter still than
-   hero-crest-01's own tighter values, so that the carets and About Us fit */
-@media (min-width: 1280px) {
-  .ts-bar__account { gap: 24px; }
+/* ── 3. A NAME'S OWN LIST: one list, hung from the bar under the name that opened it ── */
+/* it is hidden by its hidden attribute alone: no rule here gives it a display */
+.ts-drop {
+  position: absolute; top: 100%; left: -24px; z-index: 5;
+  box-sizing: border-box; width: max-content; min-width: 300px; max-width: 380px;
+  padding: 0 24px 12px;
+  border: 1px solid rgb(var(--ts-castle-navy) / 0.1); border-top: 0; border-radius: 0 0 14px 14px;
+  background-color: rgb(var(--ts-fs-white));
+  box-shadow: 0 22px 44px rgb(var(--ts-castle-navy) / 0.2);
 }
+/* About Us stands at the bar's right, so its list hangs from its right edge */
+.ts-bar__account .ts-drop { left: auto; right: -24px; }
+.ts-drop__link {
+  box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+  min-height: 46px; padding: 6px 0;
+  border-top: 1px solid rgb(var(--ts-castle-navy) / 0.07);      /* the first row's line lies on the bar's own */
+  font-size: 15px; line-height: 1.35; font-weight: 500; letter-spacing: 0;
+  text-transform: none; text-decoration: none;
+  color: rgb(var(--ts-castle-navy));
+}
+.ts-drop__link--row {
+  flex-direction: row; align-items: center; justify-content: space-between; gap: 20px;
+}
+.ts-drop__sub {
+  font-size: 13px; line-height: 1.4; font-weight: 400; color: rgb(var(--ts-castle-navy) / 0.7);
+}
+.ts-drop__kind {
+  font-family: var(--font-mono); font-size: 10.5px; line-height: 1.3; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgb(var(--ts-castle-navy) / 0.7);
+}
+.ts-drop__out {
+  display: inline-block; flex: none; margin-left: 6px; vertical-align: -1px; color: var(--ts-fs-gold-text);
+}
+.ts-drop__more {
+  box-sizing: border-box; display: flex; align-items: center; min-height: 44px;
+  border-top: 1px solid rgb(var(--ts-castle-navy) / 0.07);
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.3; font-weight: 500;
+  letter-spacing: 0.04em; text-decoration: none;
+  color: var(--ts-fs-gold-text);
+}
+
+/* the phone's menu is drawn only under 1024px */
+.ts-menu { display: none; }
+
+/* ── 1024px to 1279px: the same bar, a little tighter, so nothing wraps ── */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
-  .ts-bar__pill { gap: 12px; }
-  .ts-bar__products { gap: 8px; margin-left: 4px; }
-  .ts-bar__account { gap: 14px; }
-  .ts-bar__trigger { gap: 4px; }
-  .ts-bar__login { padding: 0 16px; }
-  .ts-brand__name { letter-spacing: 0.14em; }
-  .ts-mega__panel { padding: 24px 24px 20px; gap: 8px 28px; }
-  .ts-mega__label { letter-spacing: 0.1em; }
-  .ts-mega .ts-mega__link { font-size: 14px; }
-  .ts-mega .ts-mega__link--row { flex-wrap: wrap; column-gap: 10px; row-gap: 0; }
+  .ts-bar__row { gap: 16px; padding-inline: 24px; }
+  .ts-brand { gap: 10px; }
+  .ts-brand__mark { width: 27px; height: 40px; }
+  .ts-brand__name { font-size: 23px; }
+  .ts-bar__products { gap: 20px; }
+  .ts-bar__account { gap: 16px; }
+  .ts-bar__trigger, .ts-bar__link, .ts-bar__login { gap: 5px; font-size: 11px; letter-spacing: 0.07em; }
+  .ts-hero__art { object-position: 42% 50%; }
 }
 
-/* under 1024px the menu is the phone's: the panel is not drawn */
+/* ── under 1024px: the phone composition — the words in the sky, the castle under them ── */
 @media (max-width: 1023.98px) {
-  .ts-mega { display: none; }
+  .ts-bar__row { height: 60px; padding-inline: 16px; gap: 12px; }
+  .ts-brand { gap: 10px; }
+  .ts-brand__mark { width: 26px; height: 38px; }
+  .ts-brand__name { font-size: 23px; }
+  .ts-bar__products, .ts-bar__account { display: none; }
+  .ts-bar__menu-button { display: inline-flex; }
+
+  /* the open menu: a white sheet under the bar, as wide as the window */
+  .ts-menu:not([hidden]) {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 5;
+    box-sizing: border-box; padding: 4px 16px 16px;
+    display: flex; flex-direction: column;
+    border-top: 1px solid rgb(var(--ts-castle-navy) / 0.1);
+    background-color: rgb(var(--ts-fs-white));
+    box-shadow: 0 22px 44px rgb(var(--ts-castle-navy) / 0.22);
+  }
+  /* a row: a name that opens its own list, Pricing, or Log in — each with its own line under it */
+  .ts-menu__row, .ts-menu__login {
+    box-sizing: border-box; display: flex; align-items: center;
+    width: 100%; min-height: 52px; margin: 0; padding: 0;
+    border: 0; border-bottom: 1px solid rgb(var(--ts-castle-navy) / 0.07); border-radius: 0; background: none;
+    font-family: inherit; font-size: 13px; line-height: 1; font-weight: 600;
+    letter-spacing: 0.09em; text-transform: uppercase; text-decoration: none; text-align: left;
+    color: rgb(var(--ts-castle-navy)); cursor: pointer;
+  }
+  .ts-menu__row--group { justify-content: space-between; }
+  .ts-menu__row--open .ts-bar__caret { transform: rotate(180deg); }
+  .ts-menu__sub:not([hidden]) {
+    display: flex; flex-direction: column;
+    padding: 2px 0 8px 14px;
+    border-bottom: 1px solid rgb(var(--ts-castle-navy) / 0.07);
+  }
+  .ts-menu__subrow {
+    display: flex; align-items: center; min-height: 44px;
+    font-size: 15px; line-height: 1.3; font-weight: 500; text-decoration: none;
+    color: rgb(var(--ts-castle-navy));
+  }
+  .ts-menu__subrow--more { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 0.04em; color: var(--ts-fs-gold-text); }
+  .ts-menu__out { display: inline-block; flex: none; margin-left: 6px; color: var(--ts-fs-gold-text); }
+  .ts-menu__login { gap: 10px; border-bottom: 0; }
+
+  /* the picture keeps its own shape, 1124px wide at least, its left edge and its foot on the band's: the castle stands under the
+     words, and the picture's top fades into the band's colour (a mask reads its ink's alpha alone, so the ink is a token) */
+  .ts-hero__art {
+    inset: auto auto 0 0;
+    width: max(1124px, 160vw); height: auto;
+    object-fit: fill;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgb(var(--ts-castle-navy)) 96px);
+    mask-image: linear-gradient(to bottom, transparent 0, rgb(var(--ts-castle-navy)) 96px);
+  }
+  .ts-hero__inner { min-height: 0; padding: 32px 20px clamp(250px, 68vw, 300px); justify-content: flex-start; }
+  .ts-hero__crest { height: 80px; }
+  .ts-hero__title { margin-top: 14px; font-size: min(37px, calc((100vw - 40px) / 9.4)); line-height: 1.04; }      /* 37px from 388px wide; smaller below, so each sentence keeps its own line */
+  .ts-hero__cta { gap: 16px; margin-top: 24px; }
+  .ts-hero__create { gap: 12px; min-height: 44px; font-size: 13px; letter-spacing: 0.2em; }
+  .ts-hero__github { height: 44px; padding: 0 22px 0 18px; font-size: 12px; }
+  .ts-github-mark { width: 17px; height: 17px; }
 }
 
+/* under the pointer: a link on white turns gold; the pill turns a lighter gold */
 @media (hover: hover) {
-  .ts-bar__trigger:hover { color: var(--ts-hero-gold); }
+  .ts-bar__trigger:hover, .ts-bar__link:hover, .ts-bar__login:hover, .ts-drop__link:hover, .ts-menu__subrow:hover { color: var(--ts-fs-gold-text); }
+  .ts-hero__github:hover { background-color: var(--ts-hero-gold); }
 }

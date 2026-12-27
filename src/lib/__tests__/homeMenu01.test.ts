@@ -26,6 +26,13 @@
  *      comment line it wrote held as written; no cited line moved, and the guest law's re-said line as its seeds proved it; the approvals
  *      quoted nowhere new; a census of the brief's quotes in every source file of the change, each file's count held.
  *
+ * HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): the castle hero gives each name its own list, so the one panel is gone and the bar's rules
+ * are the castle design's. THREE BLOCKS OF THIS FILE WENT WHOLE, each left with no check that still stood: T2 (the menu's block of the port), T3
+ * (the bar rendered beside this reference's two bars) and T6 (the panel's state). Their entries above stand as the record of what they held, and
+ * src/lib/__tests__/heroCastle01.test.ts holds their successors: C3 the port, C5 the bar rendered, C6 the state. The helpers those three alone
+ * used went with them. T1, T4 and T5 hold what they held; T7 holds the brief's quotes and the notes that still stand, re-hashed where a note
+ * kept its words beside a new neighbour, and names by date each one that left with what it described.
+ *
  * Source is read through code() and comments() only (the reader law); rejoin() where the whole file is the subject (the digests, the two
  * references). No clock, no live call. What a browser must show — the bar beside the reference at 1440, 1280, 1024, 768 and 390, on the
  * landing and on /about; every link reaching its destination; no new request; the keyboard; no sideways scroll; the open menu inside the
@@ -36,8 +43,6 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import * as React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
 import { closureOf } from './importReader';
 import { ABOUT_US_HEADING, BUILD_PILLAR, EXPLORE_PILLAR, OUR_STORY_HEADING, PLAN_PILLAR } from '../homeActWords';
@@ -48,9 +53,7 @@ import { PLANS } from '../offer/plans';
 import { COMPARE_PLANS_PATH, COMPARE_PLANS_WORDS } from '../howTo';
 import { CODE_URL, FOOTER_RECORD_LINKS } from '../footerWords';
 import { PIPELINE_PATH } from '@/components/landing/pipelineWords';
-import LandingHeader, { BAR_MEGA_ID, BAR_MENU, BAR_MENU_ID, BAR_PRICING, LandingHeaderView, type BarMenuKey } from '@/components/landing/LandingHeader';
-
-Object.assign(globalThis, { React });
+import { BAR_MENU, BAR_PRICING } from '@/components/landing/LandingHeader';
 
 const ROOT = process.cwd();
 const FOLDER = 'design-refs/home-menu-01';
@@ -92,97 +95,16 @@ const srcFiles = (dir = 'src'): string[] => readdirSync(resolve(ROOT, dir)).flat
 });
 
 // ── the stylesheets, read as lists of declarations ───────────────────────────
+// HERO-CASTLE-01 (2026-12-27): the declarations reader, the comment stripper, the prefixer and the block's finder went with T2, which alone used them.
 
-/** A stylesheet (comments removed) as one line per declaration, in order: "<media> | <selector> | <property>: <value>". Two levels. */
-function declarations(css: string): string[] {
-  const out: string[] = [];
-  const walk = (text: string, media: string): void => {
-    let i = 0;
-    while (i < text.length) {
-      const open = text.indexOf('{', i);
-      if (open < 0) { assert.match(text.slice(i), /^\s*$/, `nothing stands after the last block: "${flat(text.slice(i)).slice(0, 60)}"`); break; }
-      let depth = 1;
-      let j = open + 1;
-      for (; j < text.length && depth > 0; j += 1) {
-        if (text[j] === '{') depth += 1;
-        else if (text[j] === '}') depth -= 1;
-      }
-      assert.equal(depth, 0, 'every block closes');
-      const prelude = flat(text.slice(i, open));
-      const body = text.slice(open + 1, j - 1);
-      if (prelude.startsWith('@media')) walk(body, prelude);
-      else {
-        const decls = body.split(';').map(flat).filter(Boolean);
-        assert.ok(decls.length > 0, `the block "${prelude}" declares something`);
-        for (const d of decls) out.push(`${media} | ${prelude} | ${d}`);
-      }
-      i = j;
-    }
-  };
-  walk(css, '');
-  return out;
-}
-/** CSS comments blanked, newlines kept. */
-const uncommented = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
 /** A page's stylesheets, as written: what stands between each <style> and its </style>. */
 const stylesOf = (html: string): string[] => html.split('<style>').slice(1).map((part) => part.slice(0, part.indexOf('</style>')));
-/** The house prefix on every class the second stylesheet names: .bar__trigger → .ts-bar__trigger, .mega__panel → .ts-mega__panel, .menu → .ts-menu. */
-const prefixed = (selector: string): string => selector.replace(/\.(bar|mega|menu|brand)(?=$|[^A-Za-z0-9-]|__|--)/g, '.ts-$1');
-/** The block: globals.css from its first rule, at the start of a line (the same selector opens a rule again inside its media blocks), to the end of the file. */
-const BLOCK_OPEN = '\n.ts-bar__trigger {';
-const blockCss = (): string => { const css = code(GLOBALS); return css.slice(css.indexOf(BLOCK_OPEN) + 1); };
 
 // ── the reference's two bars, as its script paints them ─────────────────────
+// HERO-CASTLE-01 (2026-12-27): the script's painting, the markup's tokens and the view's render went with T3 and T6, which alone used them.
 
-type Paint = { panel?: boolean; menu?: boolean; list?: BarMenuKey | null };
-const BARS = 'M3 8h16M3 14h16';
-const CROSS = 'M5.5 5.5l11 11M16.5 5.5l-11 11';
 /** The reference's two bars, as written: the glass one over the hero, then the filled one on the plain page. */
 const referenceBars = (): string[] => [...whole(REFERENCE).matchAll(/<header class="bar bar--(?:overlay|solid)">[\s\S]*?<\/header>/g)].map((m) => m[0]);
-/** What the reference's script does to a bar's markup (Menu-Reference.html:567-617), done to its text: the panel, the menu, a list. */
-function painted(bar: string, { panel = false, menu = false, list = null }: Paint): string {
-  let h = bar;
-  if (panel) {
-    h = h.replace(/(<button class="bar__trigger" type="button" aria-expanded=)"false"/g, '$1"true"');
-    h = h.replace(/(<div class="mega" id="mega-[a-z]+") hidden>/, '$1>');
-  }
-  if (menu) {
-    h = h.replace(/(<nav class="menu" id="menu-[a-z]+" aria-label="Menu") hidden>/, '$1>');
-    h = h.replace('<button class="bar__menu-button" type="button" aria-label="Open menu" aria-expanded="false"', '<button class="bar__menu-button" type="button" aria-label="Close menu" aria-expanded="true"');
-    h = h.replace(`<path d="${BARS}"></path>`, `<path d="${CROSS}"></path>`);
-  }
-  if (list) {
-    h = h.replace(new RegExp(`(<button class="menu__row menu__row--group" type="button" aria-expanded=)"false"( aria-controls="menu-[a-z]+-${list}">)`), '$1"true"$2');
-    h = h.replace(new RegExp(`(<div class="menu__sub" id="menu-[a-z]+-${list}") hidden>`), '$1>');
-  }
-  return h;
-}
-/** A page's markup as tokens: each tag with its attributes as a sorted set, each run of text with its whitespace collapsed. The reference's
- * side keeps its own classes, ids and paths; the app's side is read back through the three differences — the house prefix (ts-), the
- * fixed ids (ts-bar-mega for mega-hero / mega-plain; ts-bar-menu for menu-hero / menu-plain), and the mark's path. */
-function tokensOf(html: string, reference: boolean): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)\/?>|([^<]+)/g)) {
-    if (m[4] !== undefined) { const t = flat(m[4].replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')); if (t) out.push(`#text ${t}`); continue; }
-    const [all, close, tag, rest] = m;
-    if (close) { out.push(`</${tag}>`); continue; }
-    const attrs = [...rest.matchAll(/([a-zA-Z_:][\w:.-]*)(?:="([^"]*)")?/g)].map(([, k, v]) => {
-      let val = v ?? '';
-      if (k === 'class') val = val.split(/\s+/).filter(Boolean).map((c) => { if (reference) return c; assert.ok(c.startsWith('ts-'), `the app's class "${c}" wears the house prefix`); return c.slice(3); }).join(' ');
-      if (k === 'id' || k === 'aria-controls') val = reference ? val.replace(/^mega-(hero|plain)$/, 'MEGA').replace(/^menu-(hero|plain)/, 'MENU') : val.replace(new RegExp(`^${BAR_MEGA_ID}$`), 'MEGA').replace(new RegExp(`^${BAR_MENU_ID}`), 'MENU');
-      if (k === 'src' && tag === 'img') val = reference ? val.replace('../../public/brand/', '/brand/') : val;
-      return `${k}=${val}`;
-    }).sort();
-    out.push(`<${tag} ${attrs.join(' ')}>`);
-    if (all.endsWith('/>') && tag !== 'img') out.push(`</${tag}>`);
-  }
-  return out;
-}
-type ViewState = { menuOpen: boolean; panelFrom: BarMenuKey | null; openList: BarMenuKey | null };
-const CLOSED: ViewState = { menuOpen: false, panelFrom: null, openList: null };
-const noop = (): void => {};
-const view = (glass: boolean, login: boolean, s: Partial<ViewState>): string =>
-  renderToStaticMarkup(React.createElement(LandingHeaderView, { glass, onRequireLogin: login ? noop : undefined, ...CLOSED, ...s, setMenuOpen: noop, setPanelFrom: noop, setOpenList: noop }));
 
 // ── THE BRIEF, EXACT ─────────────────────────────────────────────────────────
 
@@ -237,74 +159,9 @@ test('T1 the handoff is in the tree — the README and the reference, byte for b
   assert.equal(referenceBars().length, 2, 'two bars: the glass one over the hero, the filled one on the plain page');
 });
 
-// ── T2 · THE PORT'S NEW BLOCK ────────────────────────────────────────────────
+// HERO-CASTLE-01 (2026-12-27): T2, the menu's block of the old port held to this reference's second stylesheet, declaration by declaration, with its five tokens and nothing after it — replaced by the castle hero; heroCastle01 C3 holds what stands now
 
-/** The README's table of the tokens the menu reads (README, "Tokens"), each in :root already: name and the value the app holds. */
-const TOKENS: ReadonlyArray<readonly [token: string, value: string]> = [['hero-ink-nav', '#E8E4F5'], ['hero-ink', '#FAF8F4'], ['hero-gold', '#F6C95C'], ['hero-rim-lilac', '#B9A2FF'], ['glass-line', 'rgb(255 255 255 / 0.22)']];
-
-test('T2 the block is the reference\'s second stylesheet, declaration by declaration and in order, behind the house prefix, its mono the site\'s; it reads the README\'s five tokens, each in :root already, and adds none; it follows the bar\'s own rules, and nothing follows it', () => {
-  const second = stylesOf(whole(REFERENCE))[1];
-  const expected = declarations(uncommented(second)).map((d) => {
-    const [media, sel, decl] = d.split(' | ');
-    return `${media} | ${prefixed(sel)} | ${decl.replace(/var\(--/g, 'var(--ts-').replace("font-family: 'IBM Plex Mono'", 'font-family: var(--font-mono)')}`;
-  });
-  assert.equal(expected.length, 136, 'one hundred and thirty-six declarations');
-  const block = declarations(blockCss());
-  assert.deepEqual(block, expected, 'the block is the second stylesheet, declaration by declaration, in its order, renamed — its mono the site\'s (ruling i)');
-  assert.equal(count(blockCss(), 'var(--font-mono)'), 4, 'the four mono rules read the site\'s mono');
-  // ruling i: no token is added — the five it reads are in :root already, the README's table
-  const read = [...new Set([...blockCss().matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(read, ['--font-mono', ...TOKENS.map(([t]) => `--ts-${t}`)].sort(), 'it reads the five tokens and the site\'s mono, nothing else');
-  const readme = flat(whole(README));
-  for (const [token, value] of TOKENS) {
-    assert.ok(readme.includes(`| \`${token}\` |`), `the README's table names ${token}`);
-    assert.match(code(GLOBALS), new RegExp(`\\n {2}--ts-${token}: +${value.replace(/[()/.]/g, (c) => `\\${c}`)};`), `--ts-${token} is in :root already, at ${value}`);
-  }
-  assert.doesNotMatch(blockCss(), /--[\w-]+\s*:|#[0-9a-fA-F]{3,8}\b|!important/, 'no token declared, no hex typed, no !important');
-  for (const line of block) for (const cls of line.split(' | ')[1].match(/\.[A-Za-z][\w-]*/g) ?? []) assert.ok(cls.startsWith('.ts-'), `${line}: ${cls} wears the house prefix`);
-  // its seat: after the bar's own rules, at the foot of the file — nothing after it
-  const css = code(GLOBALS);
-  const heroAt = css.indexOf('.ts-hero {');
-  assert.ok(heroAt > -1 && heroAt < css.indexOf(BLOCK_OPEN), 'it stands after the hero\'s and the bar\'s rules, whose values it overrides from 1024px to 1279px at the same specificity (ruling i)');
-  assert.equal(count(css, BLOCK_OPEN), 1, 'its first rule, once at the start of a line');
-  // nothing follows it: the block runs to the file's end, so a rule after it is a declaration more than the reference's (above), and the file's last
-  // text is the reference's last rule (until the review of HOME-MENU-01, 2026-11-16, this line compared the block's declarations with themselves)
-  assert.match(css, /@media \(hover: hover\) \{\s*\.ts-bar__trigger:hover \{ color: var\(--ts-hero-gold\); \}\s*\}\s*$/, 'the file ends at the reference\'s last rule, the names\' hover');
-  // and no rule in the file names the bar's fixed ids: the panel, the menu and the lists are ruled by their classes alone, as the reference rules them
-  assert.doesNotMatch(css, /ts-bar-me(?:ga|nu)/, 'no rule names the panel\'s, the menu\'s or a list\'s id, by #id or by [id…] (the ids are ts-bar-mega and ts-bar-menu…)');
-  // and nothing redefines what the block reads: each of the five tokens is declared once, in :root, and the site's mono is the layout's (next/font
-  // sets --font-mono on the page), declared nowhere in this file — so no rule can hand the menu another value
-  const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
-  for (const [token] of TOKENS) assert.deepEqual([count(css, `--ts-${token}:`), count(rootBlock, `--ts-${token}:`)], [1, 1], `--ts-${token} is declared once, in :root`);
-  assert.equal(count(css, '--font-mono:'), 0, 'and --font-mono nowhere in this file');
-  for (const sel of ['.ts-bar__pill', '.ts-bar__products', '.ts-bar__account', '.ts-bar__login', '.ts-brand__name']) {
-    const hero = declarations(css.slice(heroAt, css.indexOf(BLOCK_OPEN))).filter((d) => d.split(' | ')[1] === sel);
-    assert.ok(hero.length > 0, `${sel} is the bar's own class, ruled in the hero's block before the menu's`);
-  }
-});
-
-// ── T3 · THE RENDER ──────────────────────────────────────────────────────────
-
-const STATES: ReadonlyArray<readonly [name: string, state: Partial<ViewState>, paint: Paint]> = [
-  ['closed', {}, {}],
-  ...(['fs', 'ps', 'tm', 'about'] as BarMenuKey[]).map((key) => [`the panel open, from the name ${key}`, { panelFrom: key }, { panel: true }] as const),
-  ['the phone menu open', { menuOpen: true }, { menu: true }],
-  ...(['fs', 'ps', 'tm', 'about'] as BarMenuKey[]).map((key) => [`the phone menu open, its list ${key} open`, { menuOpen: true, openList: key }, { menu: true, list: key }] as const),
-];
-
-test('T3 the bar\'s view, with its state, is the reference\'s two bars as its own script paints them, token for token: closed, the panel open from each name, the phone menu open, each list open in turn — but for the house prefix, the fixed ids and the mark\'s path; glass over the hero with Log in a button, filled on a page with Log in a link', () => {
-  const [glassBar, solidBar] = referenceBars();
-  for (const [name, state, paint] of STATES) {
-    assert.deepEqual(tokensOf(view(true, true, state), false), tokensOf(painted(glassBar, paint), true), `glass, Log in a button: ${name}`);
-    assert.deepEqual(tokensOf(view(false, false, state), false), tokensOf(painted(solidBar, paint), true), `filled, Log in a link: ${name}`);
-  }
-  // the fixed ids: one panel, one menu, four lists, each once, and the default export draws them closed
-  const html = renderToStaticMarkup(React.createElement(LandingHeader));
-  assert.equal(count(html, `id="${BAR_MEGA_ID}"`), 1, 'the panel\'s one id');
-  for (const key of ['fs', 'ps', 'tm', 'about']) assert.equal(count(html, `id="${BAR_MENU_ID}-${key}"`), 1, `the list ${key}'s one id`);
-  assert.equal(BAR_MEGA_ID, 'ts-bar-mega', 'the panel\'s id, as ruling a names it');
-  assert.equal(tokensOf(html, false).join('\n'), tokensOf(view(false, false, {}), false).join('\n'), 'the default export, at first, draws the view closed');
-});
+// HERO-CASTLE-01 (2026-12-27): T3, the bar's view held to this reference's two bars as its script painted them, glass or filled, with the one panel open from each name — replaced by the castle hero; heroCastle01 C5 holds what stands now
 
 // ── T4 · THE WORDS AND THE DESTINATIONS ──────────────────────────────────────
 
@@ -344,6 +201,7 @@ test('T4 BAR_MENU, every word and destination: the four names, Our Story, the an
   // ruling d: a destination on the site is a next/link Link, the code's a plain anchor in a new tab. next/link draws an anchor's markup, so the render
   // cannot hold this; the code does: two plain anchors, the code's (the panel's and the list's), and eleven Links — the mark, Pricing and Log in in the
   // bar; the panel's three kinds of link and its foot link; the list's link and its foot link; Pricing and Log in in the phone menu
+  // HERO-CASTLE-01 (2026-12-27): the two counts stand as they were, with a name's own list where the panel stood — the code's link is drawn in the About Us list and in the phone menu's, and the three kinds of Link and the foot link are a list's.
   const anchors = header.match(/<a\b[^>]*>/g) ?? [];
   assert.equal(anchors.length, 2, 'two plain anchors in the bar');
   for (const a of anchors) assert.ok(a.includes('href={link.href} target="_blank" rel="noopener noreferrer"'), `${a}: the code's link, in a new tab`);
@@ -378,177 +236,7 @@ test('T5 the bar\'s import graph, listed: eight modules under src and two packag
   for (const heavy of ['src/lib/offer/plans.ts', 'src/lib/howTo.ts', 'src/lib/footerWords.ts', 'src/components/trips/travelStripModes.tsx', 'src/lib/toolRegistry.ts', 'src/lib/offer.ts', 'src/lib/experiences.ts']) assert.ok(!files.includes(heavy), `${heavy} stays out of the bar`);
 });
 
-// ── T6 · THE STATE ───────────────────────────────────────────────────────────
-
-type El = React.ReactElement<Record<string, unknown>>;
-/** Every element the view draws, depth first — its function components drawn too. */
-function drawnElementsOf(node: React.ReactNode): El[] {
-  if (Array.isArray(node)) return node.flatMap((child) => drawnElementsOf(child as React.ReactNode));
-  if (!React.isValidElement<Record<string, unknown>>(node)) return [];
-  if (typeof node.type === 'function') return drawnElementsOf((node.type as (props: Record<string, unknown>) => React.ReactNode)(node.props));
-  return [node, ...drawnElementsOf(node.props.children as React.ReactNode)];
-}
-/** The view drawn from a state, its setters applying each press to that state, as React's would. */
-function pressable(start: ViewState, login = false): { state: ViewState; els: () => El[]; logins: number } {
-  const box = { state: { ...start }, logins: 0 };
-  const apply = <K extends keyof ViewState>(key: K) => (next: ViewState[K] | ((prev: ViewState[K]) => ViewState[K])): void => {
-    box.state = { ...box.state, [key]: typeof next === 'function' ? (next as (prev: ViewState[K]) => ViewState[K])(box.state[key]) : next };
-  };
-  return Object.assign(box, {
-    els: (): El[] => drawnElementsOf(LandingHeaderView({ onRequireLogin: login ? () => { box.logins += 1; } : undefined, ...box.state, setMenuOpen: apply('menuOpen'), setPanelFrom: apply('panelFrom'), setOpenList: apply('openList') })),
-  });
-}
-const nameOf = (els: El[], key: BarMenuKey): El => els.filter((el) => el.props['aria-controls'] === BAR_MEGA_ID)[BAR_MENU.findIndex((c) => c.key === key)];
-const rowOf = (els: El[], key: BarMenuKey): El => els.find((el) => el.props['aria-controls'] === `${BAR_MENU_ID}-${key}`) as El;
-const press = (el: El, target?: { closest: (s: string) => unknown }): void => (el.props.onClick as (e: unknown) => void)({ target });
-/** A stand-in for an element the effect meets: what closest() answers for the selectors it asks, and a focus it records. */
-type Stand = { place: string; closest: (selector: string) => unknown; focus: () => void };
-/**
- * THE EFFECT, RUN FOR REAL. The default export called once under a dispatcher that hands it a state and records its one effect — React 18's own
- * internals hold the dispatcher, as booksGate01.test.ts drives a component — then that effect run against a stand-in document, as the browser runs
- * it after the render: what has focus, the listeners it adds and takes away, the four names and the menu button it gives focus back to.
- */
-function runEffect(state: ViewState) {
-  const writes: string[] = [];
-  const focused: string[] = [];
-  const listeners: Record<string, Array<(e: unknown) => void>> = {};
-  const added: Array<{ type: string; fn: unknown; options: unknown }> = [];
-  const removed: Array<{ type: string; fn: unknown; options: unknown }> = [];
-  const effects: Array<{ run: () => unknown; deps: unknown[] }> = [];
-  const values: unknown[] = [state.menuOpen, state.panelFrom, state.openList];
-  const stateNames = ['menuOpen', 'panelFrom', 'openList'];
-  const setters = stateNames.map((name) => (next: unknown): void => { writes.push(`${name} ← ${String(next)}`); });
-  let calls = 0;
-  const dispatcher = {
-    useState: () => { const i = calls; calls += 1; return [values[i], setters[i]]; },
-    useEffect: (run: () => unknown, deps: unknown[]) => { effects.push({ run, deps }); },
-  };
-  const internals = (React as unknown as { __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: { ReactCurrentDispatcher: { current: unknown } } })
-    .__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
-  const prev = internals.current;
-  internals.current = dispatcher;
-  let drawn: unknown;
-  try { drawn = LandingHeader({ glass: true }); } finally { internals.current = prev; }
-  assert.equal(calls, 3, 'the bar holds three states');
-  assert.equal(effects.length, 1, 'and one effect');
-  const stand = (place: string, inside: string | null): Stand => ({ place, closest: (s) => (inside !== null && s === inside ? { inside } : null), focus: () => { focused.push(place); } });
-  const names = BAR_MENU.map((c) => stand(`the name ${c.key}`, `button[aria-controls="${BAR_MEGA_ID}"]`));
-  const places = { names, menuButton: stand('the menu button', null), inPanel: stand('a link in the panel', `#${BAR_MEGA_ID}`), inMenu: stand('a link in the menu', `#${BAR_MENU_ID}`), page: stand('the page', null) };
-  const doc = {
-    activeElement: null as Stand | null,
-    body: places.page,
-    addEventListener: (type: string, fn: (e: unknown) => void, options?: unknown) => { added.push({ type, fn, options }); if (!listeners[type]) listeners[type] = []; listeners[type].push(fn); },
-    removeEventListener: (type: string, fn: unknown, options?: unknown) => { removed.push({ type, fn, options }); },
-    querySelectorAll: (s: string) => (s === `button[aria-controls="${BAR_MEGA_ID}"]` ? names : []),
-    querySelector: (s: string) => (s === `button[aria-controls="${BAR_MENU_ID}"]` ? places.menuButton : null),
-  };
-  const g = globalThis as unknown as { document?: unknown };
-  const had = Object.prototype.hasOwnProperty.call(g, 'document');
-  const saved = g.document;
-  const inDocument = <T,>(f: () => T): T => { g.document = doc; try { return f(); } finally { if (had) g.document = saved; else delete g.document; } };
-  const cleanup = inDocument(() => effects[0].run());
-  // focus moves when the person moves it — after the effect has run, before the key — so a handler that read it early reads it wrong
-  const focus = (on: 'panel' | 'menu' | 'page' | null): void => { doc.activeElement = on === 'panel' ? places.inPanel : on === 'menu' ? places.inMenu : on === 'page' ? places.page : null; };
-  const fire = (type: string, event: unknown): void => inDocument(() => { for (const fn of listeners[type] ? listeners[type] : []) fn(event); });
-  const clean = (): void => inDocument(() => { (cleanup as () => void)(); });
-  return { writes, focused, listeners, added, removed, deps: effects[0].deps, cleanup, clean, focus, fire, places, drawn, setters };
-}
-
-test('T6 the state: the panel, the phone menu and its lists closed at first; a name opens the panel and the name pressed last closes it; a link in it closes it; a row opens its list and closes the one open; the menu closes on a link, on Log in and on its button; Escape and the press outside, held in the one effect; nothing stored', () => {
-  // closed at first: the default export draws the view with nothing open
-  const first = renderToStaticMarkup(React.createElement(LandingHeader));
-  assert.ok(first.includes(`<div class="ts-mega" id="${BAR_MEGA_ID}" hidden="">`), 'the panel: in the markup, hidden');
-  assert.ok(first.includes(`<nav class="ts-menu" id="${BAR_MENU_ID}" aria-label="Menu" hidden="">`), 'the phone menu: in the markup, hidden');
-  for (const key of ['fs', 'ps', 'tm', 'about']) assert.ok(first.includes(`<div class="ts-menu__sub" id="${BAR_MENU_ID}-${key}" hidden="">`), `the list ${key}: in the markup, hidden`);
-  assert.equal(count(first, 'aria-expanded="true"'), 0, 'every button says closed');
-  // the four names (ruling a)
-  const bar = pressable(CLOSED);
-  press(nameOf(bar.els(), 'fs')); assert.equal(bar.state.panelFrom, 'fs', 'a name opens the panel');
-  assert.deepEqual(bar.els().filter((el) => el.props['aria-controls'] === BAR_MEGA_ID).map((el) => el.props['aria-expanded']), [true, true, true, true], 'all four names say the panel is open');
-  press(nameOf(bar.els(), 'fs')); assert.equal(bar.state.panelFrom, null, 'a second press of the same name closes it');
-  press(nameOf(bar.els(), 'ps')); press(nameOf(bar.els(), 'about')); assert.equal(bar.state.panelFrom, 'about', 'a press of another leaves it open, and makes that one the opener');
-  press(nameOf(bar.els(), 'ps')); assert.equal(bar.state.panelFrom, 'ps', 'and again');
-  press(nameOf(bar.els(), 'ps')); assert.equal(bar.state.panelFrom, null, 'the name pressed last closes it');
-  press(nameOf(bar.els(), 'tm'));
-  const panel = bar.els().find((el) => el.props.id === BAR_MEGA_ID) as El;
-  press(panel, { closest: () => null }); assert.equal(bar.state.panelFrom, 'tm', 'a press inside the panel, off a link, leaves it open');
-  press(panel, { closest: (s) => (s === 'a' ? {} : null) }); assert.equal(bar.state.panelFrom, null, 'a press on a link in it closes it');
-  // the phone menu and its rows (ruling b)
-  const phone = pressable(CLOSED, true);
-  const menuButton = (): El => phone.els().find((el) => el.props['aria-controls'] === BAR_MENU_ID && el.type === 'button') as El;
-  press(menuButton()); assert.equal(phone.state.menuOpen, true, 'the button opens the menu');
-  assert.equal(drawnElementsOf(LandingHeaderView({ ...phone.state, setMenuOpen: noop, setPanelFrom: noop, setOpenList: noop })).find((el) => el.type === 'path' && String(el.props.d).startsWith('M5.5'))?.props.d, CROSS, 'and draws the board\'s cross while it is open');
-  press(rowOf(phone.els(), 'fs')); assert.equal(phone.state.openList, 'fs', 'a row opens its list');
-  press(rowOf(phone.els(), 'tm')); assert.equal(phone.state.openList, 'tm', 'and closes the one open');
-  press(rowOf(phone.els(), 'tm')); assert.equal(phone.state.openList, null, 'an open row closes its own');
-  assert.deepEqual([phone.state.menuOpen, phone.state.panelFrom], [true, null], 'and the rows leave the menu open, and the panel as it was');
-  const both = pressable({ ...CLOSED, menuOpen: true });
-  for (const key of ['fs', 'about', 'about'] as BarMenuKey[]) press(nameOf(both.els(), key));
-  assert.deepEqual([both.state.menuOpen, both.state.openList], [true, null], 'a press of a name leaves the phone menu and its lists as they were: the four closers are a link, Log in, Escape and the button (ruling b)');
-  const menu = (): El => phone.els().find((el) => el.props.id === BAR_MENU_ID) as El;
-  press(menu(), { closest: (s) => (s === 'a' ? {} : null) }); assert.equal(phone.state.menuOpen, false, 'a link closes the menu');
-  press(menuButton()); press(menuButton()); assert.equal(phone.state.menuOpen, false, 'and its button closes it');
-  press(menuButton());
-  press(phone.els().find((el) => el.props.className === 'ts-pill-gold ts-menu__login') as El); assert.deepEqual([phone.state.menuOpen, phone.logins], [false, 1], 'Log in closes it, then opens the login');
-  // Escape and the press outside: the one effect, run for real (until the review of HOME-MENU-01, 2026-11-16, held by four phrases of its code, which an
-  // inverted guard or a wrong target passed)
-  // the default export draws the view with its three states and their setters, each where it belongs (an openList handed the panel's state, or
-  // a row's setter that is the panel's, would draw on the server just the same), and hands on what it was given
-  const wired = runEffect({ menuOpen: true, panelFrom: 'tm', openList: 'fs' });
-  const view = wired.drawn as React.ReactElement<Record<string, unknown>>;
-  assert.equal(view.type, LandingHeaderView, 'the default export draws the pure view');
-  assert.deepEqual([view.props.glass, view.props.menuOpen, view.props.panelFrom, view.props.openList], [true, true, 'tm', 'fs'], 'with what it was handed and its three states, each in its own place');
-  assert.deepEqual([view.props.setMenuOpen, view.props.setPanelFrom, view.props.setOpenList].map((f) => wired.setters.indexOf(f as (next: unknown) => void)), [0, 1, 2], 'and each state\'s own setter');
-  const closedRun = runEffect(CLOSED);
-  assert.deepEqual(closedRun.deps, [false, null], 'the effect follows the menu\'s state and the panel\'s, and nothing else');
-  assert.deepEqual([closedRun.cleanup, closedRun.added], [undefined, []], 'closed, it listens for nothing');
-  let run = runEffect({ ...CLOSED, panelFrom: 'tm' });
-  assert.deepEqual(run.deps, [false, 'tm'], 'opened from Travel Marketplace');
-  assert.deepEqual(run.added.map((a) => [a.type, a.options]).sort(), [['click', undefined], ['keydown', undefined]], 'open, it listens for a key and for a press, with no options: every key and every press, in the bubbling phase');
-  run.focus('panel');
-  run.fire('keydown', { key: 'Enter' });
-  assert.deepEqual([run.writes, run.focused], [[], []], 'another key does nothing');
-  run.fire('keydown', { key: 'Escape' });
-  assert.deepEqual([run.writes, run.focused], [['panelFrom ← null'], ['the name tm']], 'Escape closes the panel and gives focus back to the name that opened it, when focus was inside — read when the key is pressed');
-  run = runEffect({ ...CLOSED, panelFrom: 'tm' });
-  run.focus('page');
-  run.fire('keydown', { key: 'Escape' });
-  assert.deepEqual([run.writes, run.focused], [['panelFrom ← null'], []], 'with focus elsewhere, Escape closes it and focus stays where it was');
-  run = runEffect({ ...CLOSED, panelFrom: 'tm' });
-  run.fire('click', { target: run.places.inPanel });
-  assert.deepEqual(run.writes, [], 'a press inside the panel is not a press outside');
-  for (const name of run.places.names) run.fire('click', { target: name });
-  assert.deepEqual(run.writes, [], 'nor is a press on any of the four names: the name\'s own press decides');
-  run.fire('click', { target: run.places.page });
-  assert.deepEqual(run.writes, ['panelFrom ← null'], 'a press outside the panel and the four names closes it');
-  assert.equal(typeof run.cleanup, 'function', 'the effect hands back its cleanup');
-  run.clean();
-  assert.deepEqual(run.removed.map((r) => [r.type, r.options]).sort(), [['click', undefined], ['keydown', undefined]], 'which takes both listeners away, as they were added');
-  for (const r of run.removed) assert.ok(run.added.some((a) => a.type === r.type && a.fn === r.fn), `the cleanup takes away the very ${r.type} listener the effect added`);
-  run = runEffect({ ...CLOSED, menuOpen: true });
-  assert.deepEqual(run.deps, [true, null], 'the phone menu open');
-  run.focus('menu');
-  run.fire('keydown', { key: 'Escape' });
-  assert.deepEqual([run.writes, run.focused], [['menuOpen ← false'], ['the menu button']], 'Escape closes the menu and gives focus back to its button, when focus was inside');
-  run = runEffect({ ...CLOSED, menuOpen: true });
-  run.focus('page');
-  run.fire('keydown', { key: 'Escape' });
-  assert.deepEqual([run.writes, run.focused], [['menuOpen ← false'], []], 'with focus elsewhere, Escape closes it and focus stays');
-  run = runEffect({ ...CLOSED, menuOpen: true });
-  run.fire('click', { target: run.places.page });
-  assert.deepEqual(run.writes, [], 'a press outside closes no phone menu: the panel alone closes so');
-  run = runEffect({ ...CLOSED, menuOpen: true, panelFrom: 'fs' });
-  run.fire('click', { target: run.places.page });
-  assert.deepEqual(run.writes, ['panelFrom ← null'], 'both open (a window narrowed with the panel open): a press outside closes the panel, whatever the menu');
-  run = runEffect({ ...CLOSED, menuOpen: true, panelFrom: 'fs' });
-  run.focus('page');
-  run.fire('keydown', { key: 'Escape' });
-  assert.deepEqual(run.writes, ['panelFrom ← null', 'menuOpen ← false'], 'and Escape closes both');
-  const header = code(HEADER);
-  assert.equal(count(header, 'useEffect('), 1, 'one effect');
-  // nothing stored, nothing in the URL (ruling c)
-  assert.doesNotMatch(header, /localStorage|sessionStorage|indexedDB|\.cookie|useSearchParams|usePathname|useRouter|location\.|history\.|\bfetch\(/, 'no storage, no cookie, no URL, no call');
-});
+// HERO-CASTLE-01 (2026-12-27): T6, the panel's state: any of the four names opening the one panel, all four saying it was open, the name pressed last closing it, and the one effect run against the panel's id — replaced by the castle hero; heroCastle01 C6 holds what stands now
 
 // ── T7 · THE RULINGS ─────────────────────────────────────────────────────────
 
@@ -606,7 +294,7 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
     [GLOBALS, /because nothing may follow the hero's \(but HOME-MENU-01's, 2026-11-16: the menu's rules follow the bar's own\) and the Financial Software port/, /because nothing may follow the hero's and the Financial Software port/],
     [GLOBALS, /which stays last \(HOME-MENU-01, 2026-11-16: but for the menu's block, which follows it\):/, /which stays last: the Financial Software section's port/],
     [GLOBALS, /NOTHING FOLLOWS THIS BLOCK BUT THE MENU'S, AND NOTHING ABOVE IT NAMES ITS CLASSES \(HOME-MENU-01, 2026-11-16, its ruling i/, /NOTHING FOLLOWS THIS BLOCK, AND NOTHING ABOVE IT NAMES ITS CLASSES: a rule/],
-    [GLOBALS, /THE OPEN MENU\. Drawn on the design canvas: the menu's 390 board, approved with the home page's boards on 2026-11-14 at 20:01 and, corrected, 20:41 Manila, draws it open with one list, and HOME-MENU-01 built it \(2026-11-16/, /THE OPEN MENU\. Not drawn on the design canvas: this panel is the proposal\. \*\//],
+    // HERO-CASTLE-01 (2026-12-27): globals.css, the open phone menu's inline note among the old block's rules, which HOME-MENU-01 re-said — it left with those rules, replaced by the castle hero; heroCastle01 C3 holds the port that stands now
     [GLOBALS, /the open menu's panel is hero-well at 86%, typed as the reference types it; HOME-MENU-01, 2026-11-16: and the top bar's menu's panel, \.ts-mega__panel, is hero-well at 95%/, null],
     [LAW, /LandingHeader carries no link to it\. \(HOME-MENU-01, 2026-11-16, its rulings g and h, beside the 17:04 ruling/, null],
     [LAW, /never a header link\. \(HOME-MENU-01, 2026-11-16, rulings g and h: it is still the door/, null],
@@ -668,14 +356,14 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
     ["src/components/landing/LandingHeader.tsx", "Pricing keeps its page — /how-pricing-works (the", 0, 296, 16, 16, '09de29eb18b43d67d6371565e27879211199ad3a0e1d860c3995da1fb30a3eb5'],
     ["src/components/landing/LandingHeader.tsx", "THE COPIES. HOME-MENU-01 (Alex: the boards, 2026", 0, 1527, 16, 16, '5aaa02b386169c7ca64ca4a70770845f9b32c30d238a57dcc39fa71d0c416f13'],
     ["src/components/landing/LandingHeader.tsx", "The code, which leaves the site. HOME-MENU-01 (A", 0, 1545, 16, 16, '99e7d34298b120818b808a65782bd0baa9841b69f3364c41499d79ba66af6f89'],
-    ["src/components/landing/LandingHeader.tsx", "The four columns' keys, in the reference's order", 0, 2142, 16, 16, '12f664dc26c945b7d0ee6c7a960029fbc4465a6168a0a1cc43213e1a221232c1'],
-    ["src/components/landing/LandingHeader.tsx", "aria-controls and id; the fixed id gave none in ", 0, 282, 16, 16, '55605fd0161420eaa31493d288f71c95e522dd3714551aac7c1d5bd1fd268c0e'],
-    ["src/components/landing/LandingHeader.tsx", "HOME-MENU-01 (2026-11-16): the panel's one fixed", 0, 211, 16, 16, '45ca8c4ead3a437a31f8f2e458fd86cae36e95519cac3f005e47efa1585b3e08'],
-    ["src/components/landing/LandingHeader.tsx", "The bar's two props, shared by the stateful bar ", 0, 64, 16, 16, '5c742cef5868c2c270f48c0797b52451d4f12d13a5b7d99ba21430d2fd44072d'],
-    ["src/components/landing/LandingHeader.tsx", "THE VIEW — the bar drawn from its state, pure, s", 0, 1936, 16, 16, '01d8629bb50f85ce21a78cdabee31febbcf762ec41b6699e2ae399df12668d00'],
-    ["src/components/landing/LandingHeader.tsx", "closed, its two bars; open, the cross the 390 bo", 0, 71, 16, 16, '9714593e9295257860a6ef31d69372fced81ddc035cf1e550f1488d913d4a579'],
-    ["src/components/landing/LandingHeader.tsx", "THE PANEL (HOME-MENU-01, 2026-11-16): from 1024p", 0, 716, 16, 16, 'dd2c310a3a8bdf63c13f6379f4fcdf65a34d7ea2b7b7eb93f72d7ae3a2b866fb'],
-    ["src/components/landing/LandingHeader.tsx", "THE BAR — its state, and the view drawn with it.", 0, 2015, 16, 0, 'b8fb2814369d328d6db999217a425b21bdddd13de294056ffb439834c6734d7d'],
+    ["src/components/landing/LandingHeader.tsx", "The four columns' keys, in the reference's order", 0, 2142, 16, 16, '95f9af0f196b3cf23ca35217aa18625f9aeb6b1753e7a8b1f3b0f707047ae328'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; this step's dated note follows it (12f664dc26c9… until then)
+    ["src/components/landing/LandingHeader.tsx", "aria-controls and id; the fixed id gave none in ", 0, 282, 16, 16, 'cb25c00e91c5e12f4d000138583eb7ac3612780bce4ab751e4407d40137aea9b'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; the panel's id's note, which followed it, left, and this step's dated note follows it (55605fd01614… until then)
+    // HERO-CASTLE-01 (2026-12-27): LandingHeader.tsx, the note on the panel's one fixed id, BAR_MEGA_ID — it left with the id, replaced by the castle hero; heroCastle01 C5 holds the lists' ids that stand now
+    // HERO-CASTLE-01 (2026-12-27): LandingHeader.tsx, the note on the bar's two props, glass and the login opener — it left with glass, replaced by the castle hero; heroCastle01 C7 holds the one prop that stands now
+    ["src/components/landing/LandingHeader.tsx", "THE VIEW — the bar drawn from its state, pure, s", 0, 1936, 16, 16, 'ec2f4cc52ef910e19cf1e8ef0225f97fe714d6d7d56406b9d1b008c98b5fffe1'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; this step's dated notes stand before it and after it (01d8629bb50f… until then)
+    ["src/components/landing/LandingHeader.tsx", "closed, its two bars; open, the cross the 390 bo", 0, 71, 16, 16, '51bdb89889f319b8a9c93eae7c2f38228bb99eb19071484c835a596ecbe26d09'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; the panel's note, which followed it, left, and the open menu's note follows it (9714593e9295… until then)
+    // HERO-CASTLE-01 (2026-12-27): LandingHeader.tsx, the note on the panel, the four columns drawn from 1024px — it left with the panel, replaced by the castle hero; heroCastle01 C5 holds each name's own list, which stands now
+    ["src/components/landing/LandingHeader.tsx", "THE BAR — its state, and the view drawn with it.", 0, 2015, 16, 0, '4aa44863fe008e6bcf50e4cffcc19f1d0c320dbfd659109e2e78525dd8d29e3e'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; this step's dated note stands before it (b8fb2814369d… until then)
     ["src/app/globals.css", "without its token: the open menu's panel is hero", 0, 236, 16, 16, '8a07b7d07ba3b0eeb5626520251fb5f9f2ecd7c6fd0c6518dce7fb2751734c62'],
     ["src/app/globals.css", "above the chip strip's rules, the HOME-SERVICES-", 0, 198, 16, 16, '78152c1d578892a81cc051b35399190e0ed8a3b62e34ab608c2b27683b721086'],
     ["src/app/globals.css", "each of those ports runs from its own first rule", 0, 196, 16, 16, 'aae5d739d5ab1d1317be390ecf0f54d83289459ddeca51497f2d22a0daefc578'],
@@ -684,8 +372,8 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
     ["src/app/globals.css", "last (HOME-MENU-01, 2026-11-16: but for the menu", 0, 192, 16, 16, 'a5e7b134092f1034506eb5366ed3331bf0e741a910f306641dde5978a6eb8ad2'],
     ["src/app/globals.css", "NOTHING FOLLOWS THIS BLOCK BUT THE MENU'S, AND N", 0, 246, 16, 16, '287102f29bccca3144d02bdcaea526f17928930bb6cca356ffec613f541a7845'],
     ["src/app/globals.css", "file as the port, and fails on any of these (the", 0, 175, 16, 16, '00d6075bd26a6638461a237535b0858ade1b43d7b7ccd01f6b06edc11897aad5'],
-    ["src/app/globals.css", "THE OPEN MENU. Drawn on the design canvas: the m", 0, 300, 16, 16, '8c657576e81f2984ca2c0fa20de2b2146fce9e68dc6d340d1edf41b99f861187'],
-    ["src/app/globals.css", "── HOME-MENU-01 (Alex: the boards, 2026-11-14 20", 0, 3480, 16, 0, '53a139e326c9f5d7ffab91e0a63d9bb46afd16dde7736775b49afb5ac4c3e35d'],
+    // HERO-CASTLE-01 (2026-12-27): globals.css, the open phone menu's inline note among the old block's rules — it left with those rules, replaced by the castle hero; heroCastle01 C3 holds the port that stands now
+    ["src/app/globals.css", "── HOME-MENU-01 (Alex: the boards, 2026-11-14 20", 0, 2708, 16, 16, '3b38a5a86550fe58c6b2b2966f4819a4f06dd573c35d105048c32397ce434215'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; the block's header, moved up whole between HERO-CREST-01's header and this step's — its run is the header alone, 2,708 characters with sixteen after it, where it ran 3,480 to the end of the file's comments with the notes among its rules, which left with the rules (53a139e326c9… until then)
     ["src/components/landing/Landing.tsx", "ACCOUNT\" left the bar by his rulings of the same", 0, 209, 16, 16, 'b50b8c1824d2ab050a91770b796eb1bc432bedaf88c24606d873c55645e1d2d9'],
     ["src/components/landing/Landing.tsx", "today (the nav's Live-demo link retired, Landing", 0, 369, 16, 16, '1cf79ebad0adb45a723ff7ddc1667eaa334d91086a234622d0933537fb7dc549'],
     ["scripts/assert-tool-registry.ts", "goes to /booking/manage. LandingHeader carries n", 0, 395, 16, 16, '29bd50000df068fbc399e27804567764b0a517c802259acc09989adedc861c28'],
@@ -714,19 +402,19 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
     ["src/lib/__tests__/heroCrest01.test.ts", "calls the login opener (HOME-MENU-01, 2026-11-16", 0, 200, 16, 16, '2a0875d81a4fcba383caec3e056484bbb3e1142897d18ee9afb02ae4e46824c8'],
     ["src/lib/__tests__/heroCrest01.test.ts", "T10 #modules has one home — MODULES_ANCHOR, read", 0, 254, 16, 16, '85cbb9442655c206dd659d5409d3704af4a00a48a0a28c9e7168f96a9dda3a51'],
     ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), ruling d: BAR_MENU wh", 0, 93, 16, 16, '2f4169ffe9a02635a2dd6b91eb83a2536c225783a97faac5c114b6161dbe2f4b'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "The port: everything in globals.css from the her", 0, 275, 16, 16, '0b2db9d5f322383cb73cb9a694df4a0f33e5cef8e7f50d4ba02922e78f702864'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), ruling i: the menu's ", 0, 532, 16, 16, 'b001fb8a48e0301a0cb72920529e62f07f28ceab3f92541f3912ffeb2192db35'],
+    ["src/lib/__tests__/heroCrest01.test.ts", "The port: everything in globals.css from the her", 0, 275, 16, 16, '88c97cc4195e1d7cb42891e1a70a927a473b9ac7709778dce320a6ca8e2cc603'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; the next helper's note left with heroCrest01's T3, and this step's dated note follows it (0b2db9d5f322… until then)
+    // HERO-CASTLE-01 (2026-12-27): heroCrest01.test.ts, the note in its T3 on the menu's block after the port — it left with that test block, replaced by the castle hero; heroCastle01 C3 holds what stands now
     ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), rulings a, d and e: t", 0, 519, 16, 16, 'ae21809e195e5759215ff6ae152953a8509e5ec1532bc7149d2adb75a128bbd0'],
     ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), beside the note above", 0, 394, 16, 16, 'd9a15ef1e09d54d5aace6fc47efcc0adb28d59ef7ce8cb518ba161cedab1aaf6'],
     ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16): the menu builds its t", 0, 318, 16, 16, '302d0374d041d0b7dc06d4876ab2f8118194ed1d4cc546cb00e6e38e1c89615a'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "gone, by Alex's ruling — and (HOME-MENU-01, 2026", 0, 326, 16, 16, '738b91b1d27cf757203a57eee143cb55384b9c530a091cd85a0a4a7b7e21bc6c'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), rulings a to d: the f", 0, 822, 16, 16, '019159413290f796a1b4f76606e775df9ee9d6a073d4e934fb21dc4ccc8866e9'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "the pill: mark and wordmark · the three names wi", 0, 287, 16, 16, '57052a13e31f8f40f61aa85d26de73f4d869b202a1e3a7afdb5e68be5c71645d'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "the menu: closed, named by the button, the four ", 0, 151, 16, 16, '6771e0a425f2a1fe5531c29df344157a9a50584bc3f859a31bd6218efb3491a6'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16): the About Us list dra", 0, 534, 16, 16, '960ed1bcb5d960860c82069fbd6a0d7a229172200803295d1e002e96df8a5b34'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), ruling c: the panel's", 0, 187, 16, 16, '908e355d376f40816504c4e45b73e59e1b5a62c316f2acad3e67892d1ad09a01'],
+    ["src/lib/__tests__/heroCrest01.test.ts", "gone, by Alex's ruling — and (HOME-MENU-01, 2026", 0, 326, 16, 16, '4296f2687bcc1676eeee9d43a4562c3504bd746251245e9f42f961a6e79dff6a'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; this step's dated note follows it (738b91b1d27c… until then)
+    // HERO-CASTLE-01 (2026-12-27): heroCrest01.test.ts, the note in its T6 on the menu's 23 destinations in the closed markup — it left with that test block, replaced by the castle hero; heroCastle01 C5 holds what stands now
+    // HERO-CASTLE-01 (2026-12-27): heroCrest01.test.ts, the note in its T6 on the pill's row and the panel after it — it left with that test block, replaced by the castle hero; heroCastle01 C5 holds what stands now
+    // HERO-CASTLE-01 (2026-12-27): heroCrest01.test.ts, the note in its T6 on the closed phone menu's rows — it left with that test block, replaced by the castle hero; heroCastle01 C5 holds what stands now
+    // HERO-CASTLE-01 (2026-12-27): heroCrest01.test.ts, the note in its T6 on the phone menu's rule after the last list — it left with that test block and the rule, replaced by the castle hero; heroCastle01 C5 holds what stands now
+    ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), ruling c: the panel's", 0, 187, 16, 16, '2eb0ac397004c40717d7ab6e42bf28ec1aa47c98ef52f8ace1caf879bca70fcf'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; this step's dated note follows it (908e355d376f… until then)
     ["src/lib/__tests__/heroCrest01.test.ts", "imports these four lines and nothing else'. HOME", 0, 558, 16, 16, '52b28cce9b4d9460ae439e8d9ed52a8a71712aa53539100c153db94b13aa6783'],
-    ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), rulings a and b: the ", 0, 688, 16, 16, 'b5b1ec6ebfb076369d318d317664b7963d96c408540229f0a912553b2217eb6d'],
+    ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), rulings a and b: the ", 0, 688, 16, 16, '44cb4e2780ed63b7564ed5819f0a743512be3ec1b224a47615688f27e1bf3936'], // HERO-CASTLE-01 (2026-12-27): re-hashed — the note stands as written; this step's dated note follows it (b5b1ec6ebfb0… until then)
     ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), ruling j, beside the ", 0, 638, 16, 16, '92d77bb29f9866b2c51f2607793338f31cb624568a94fbe144d8c48dfa5080f7'],
     ["src/lib/__tests__/heroCrest01.test.ts", "HOME-MENU-01 (2026-11-16), ruling h, beside the ", 0, 211, 16, 0, 'a5a62c2c4e9563dd518d282ef256e423e7965be6122a66e5668873b1732abff7'],
     ["src/lib/__tests__/homePages01.test.ts", "pages, Travel Marketplace on /#demo; drawn so; t", 0, 211, 16, 16, '422b33c33505bf8d3deec4c58fde42a850389a04fd543188dedb06d77437c635'],
@@ -758,7 +446,8 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
     ["src/app/about/page.tsx", "(src/lib/footerWords.ts) — to the page's top, wi", 0, 342, 16, 16, '19c5fbbe3e4b3a8e9213b35c5f077d9d5c1f0372c389ff4a9cb217501e6cde93'],
     ["src/app/how-it-works/page.tsx", "(the deck's own hash effect then opens that step", 0, 265, 16, 16, '5728f44b576c2e4f0248a922a0cf661bf16f8b93ae11404b9f8989a88183a11f'],
   ];
-  assert.equal(WRITTEN.length, 97, 'ninety-seven runs of comment lines, in twenty-four files (eighty-five in eighteen until the rebase, 2026-11-16)');
+  // HERO-CASTLE-01 (2026-12-27): eighty-eight — nine of the ninety-seven left with the code or the test blocks they described, each named in its place above, and ten are re-hashed beside a new neighbour.
+  assert.equal(WRITTEN.length, 88, 'eighty-eight runs of comment lines, in twenty-four files (eighty-five in eighteen until the rebase, 2026-11-16; ninety-seven in twenty-four until HERO-CASTLE-01, 2026-12-27)');
   for (const [file, opens, nth, length, before, after, sha] of WRITTEN) {
     const said = file.endsWith('.md') ? flat(whole(file)) : prose(file);
     let at = -1;
@@ -775,7 +464,7 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
   // the tests' titles it re-said, and the seed it re-named — strings, so read in the code
   const TITLES: ReadonlyArray<readonly [file: string, now: string]> = [
     [tests('heroCrest01'), "T5 the bar: four names that open its menu, each by its own name (the three pillars on their own sections until HOME-MENU-01, 2026-11-16)"],
-    [tests('heroCrest01'), "the phone menu opens on the four names as rows and starts closed, the panel and the lists in the markup, hidden (HOME-MENU-01, 2026-11-16: the phone menu repeated the bar until then)"],
+    // HERO-CASTLE-01 (2026-12-27): heroCrest01's T6, its title's words on the phone menu and the hidden panel — the test block left, replaced by the castle hero; heroCastle01 C5 holds what stands now
     [tests('heroCrest01'), "read by the bar until HOME-MENU-01 (2026-11-16) and by nothing under src since"],
     [tests('homePages01'), "the top bar\\'s menu opens the pages\\' paths (HOME-MENU-01, 2026-11-16: its three links where they were, until then)"],
     [tests('footer01'), "the top bar linked GitHub no more, until HOME-MENU-01, 2026-11-16: its menu\\'s About Us column opens CODE_URL again, in a new tab"],
@@ -784,7 +473,7 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
     [SEEDS, "name: 'guest01-z4 the header links /booking/manage a second time'"],
     [SEEDS, "name: 'guest01-z4c the header\\'s one lookup link moves to another column'"],
     [SEEDS, "name: 'guest01-z4d the header draws its one lookup link a second time, from BAR_LOOKUP'"],
-    [tests('heroCrest01'), "with nothing between the two — homeMenu01 T2 holds the block line for line, and that nothing follows it"],
+    // HERO-CASTLE-01 (2026-12-27): heroCrest01's T3, its message that the menu's block follows the port with nothing between — the test block left, replaced by the castle hero; heroCastle01 C3 holds what stands now
     [tests('guest01'), "'Alex’s ruling 17:04, re-said by HOME-MENU-01 (2026-11-16): one header link, typed once'"],
     [tests('pipelinePage01'), "pipelineWords.ts\\'s code is untouched (HOME-MENU-01, 2026-11-16, re-said two of its notes)"],
   ];
@@ -797,7 +486,7 @@ test('T7 each ruling is quoted, exact, where it is built, under the brief\'s sta
   const THEIRS_RESAID: ReadonlyArray<readonly [file: string, now: string, gone: string]> = [
     [tests('homePlans05'), "['src/components/landing/LandingHeader.tsx', LEAF], 'the words stand in two files\\' code under src but the tests: the leaf, and the top bar\\'s menu, which types the compare link\\'s words once more, held equal to COMPARE_PLANS_WORDS by homeMenu01 (HOME-MENU-01, 2026-11-16, its ruling f; re-said at its rebase with Alex\\'s leave, 2026-11-16 13:28 Manila", "[LEAF], 'the words stand in one file\\'s code under src but the tests');"],
     [tests('homePlans05'), "[LEAF], 'and the first toggle\\'s stand in the leaf alone: the menu types none (HOME-MENU-01, 2026-11-16, re-said with the line above at its rebase, with Alex\\'s leave, 2026-11-16 13:28 Manila", "[LEAF], 'and so do the first toggle\\'s');"],
-    [tests('homePhone01'), "headers.slice(-3), ['FOOTER-02', 'HERO-CREST-01', 'HOME-MENU-01'], 'its note is no block\\'s header: it ends FOOTER-02\\'s block, and HERO-CREST-01\\'s follows it, the last but for the menu\\'s block after it (HOME-MENU-01, 2026-11-16, its ruling i; re-said at its rebase with Alex\\'s leave, 2026-11-16 13:28 Manila", "headers.slice(-2), ['FOOTER-02', 'HERO-CREST-01']"],
+    // HERO-CASTLE-01 (2026-12-27): homePhone01's line on the last headers of globals.css, as HOME-MENU-01 re-said it — this step re-pointed that line to the four that close the file now, the castle hero's last; homePhone01 T2 holds what stands now
   ];
   for (const [file, now, gone] of THEIRS_RESAID) {
     assert.ok(code(file).includes(now), `${file}: its assertion re-said in place, dated — "${now.slice(0, 60)}…"`);
