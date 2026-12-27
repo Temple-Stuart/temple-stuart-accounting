@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 // OG-CREST-01 (Alex, 2026-11-12): "instead of founders back office... i want it to say : Connect, Create, Control" — the
 // three titles end in his three words ("Founder's Back Office" until then). The card iMessage drew for "Temple Stuart —
 // Founder's Back Office" read "Founder's Back Office" (his screenshot), so this one should read "Connect, Create, Control". The
-// picture is the hero's crest now (src/app/opengraph-image.tsx), so the alt says what it shows, in that file's words.
+// picture is the hero's crest now (src/app/opengraph-image.tsx), so the alt says what it shows, in that file's words. OG-CASTLE-01 (2026-12-28): the picture is the castle card since this step, a finished file that the route reads and hands out as it is, and the alt says what that card shows.
 export const metadata: Metadata = {
   title: "Temple Stuart | Connect, Create, Control",
   description: SITE_DESCRIPTION,
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
         url: "https://templestuart.com/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "The Temple Stuart crest: a gold lion on a shield, on a violet ground",
+        alt: "The Temple Stuart crest and name over a castle by the water at night",
       },
     ],
     locale: "en_US",
