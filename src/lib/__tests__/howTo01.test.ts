@@ -451,7 +451,7 @@ test('T4 (HOME-PLANS-04) the section, rendered in its four states: the pillar\'s
 // inner 'max-w-7xl mx-auto px-4 lg:px-8 pt-6 pb-10', h2 'text-2xl sm:text-3xl font-medium tracking-tight text-brand-purple', pillar 'mt-3 max-w-3xl text-base
 // text-text-secondary', compare (the house text link); the order pillar → cards → link; and "'use client' STAYS, FOR THE DOOR: this file builds the
 // button door's click handler". (The comparison's source pins before that, HOME-PLANS-01 and -02, are named in T5's own history above.)
-test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no status and no price — its only typed words are its aria-label; two booleans in React state (and, since HOME-PLANS-05, 2026-11-16, the short view\'s two toggles, in its holder) and nothing stored; it reads the how-to leaf, the pillars leaf and the plans leaf — and, since HOME-TRIM-02 (2026-11-15), the pages\' leaf, for the short view\'s first link, until HOME-PLANS-05 (2026-11-16) made it a toggle — and nothing from the plans section; every class is the ported stylesheet\'s; the leaf is pure and keeps the comparison and the cards\' steps, undrawn', () => {
+test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no status and no price — its only typed words are its aria-label; two booleans in React state (and, since HOME-PLANS-05, 2026-11-16, the short view\'s two toggles, in its holder) and nothing stored; it reads the how-to leaf, the pillars leaf and the plans leaf — and, since HOME-TRIM-02 (2026-11-15), the pages\' leaf, for the short view\'s first link, until HOME-PLANS-05 (2026-11-16) made it a toggle — and nothing from the plans section; every class is the ported stylesheet\'s; the leaf is pure and keeps the comparison and the cards\' steps, undrawn (PLANS-CASTLE-01, 2026-12-28: it reads the castle leaf too, for the short view\'s words and counts; six buttons, two h2 and three anchors are written; every class is the whole view\'s port\'s or the short view\'s own; and five classes stand in braces — the arrow\'s, handed to it from where it stands, and four that follow state, each one of two typed strings)', () => {
   const section = code(SECTION);
   const flat = section.replace(/\s+/g, ' ');
   const view = planComparison();
@@ -510,7 +510,7 @@ test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no
   for (const sign of ['−', '\'+\'']) assert.equal(count(section, sign), 0, `the section types no ${sign}`);
   assert.equal(count(section, 'aria-expanded={open}'), 1, 'one aria-expanded written: the toggle\'s, which says whether its part is open');
   assert.equal(count(section, 'aria-expanded'), 1, 'and no other');
-  assert.equal(count(section, '<button'), 3, 'three buttons written: the switch, the toggle and the plan\'s');
+  assert.equal(count(section, '<button'), 6, 'three buttons written: the switch, the toggle and the plan\'s (PLANS-CASTLE-01, 2026-12-28: six — and, in the short view, a pill, the ask and Choose plan; three until then)');
   assert.equal(count(section, 'aria-pressed={s.pressed}'), 1, 'a switch says whether it is on');
   // the act, as ruled; the pillar's name, and the one line where his paragraphs stood
   assert.match(section, /^'use client';/);
@@ -521,7 +521,7 @@ test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no
   assert.equal(count(section, 'id="modules"'), 2, 'the anchor, on each view\'s section');
   assert.match(section, /^import \{ PLAN_PILLAR \} from '@\/lib\/homeActWords';$/m, 'the pillar\'s name from its leaf');
   assert.equal(count(section, '<h2 className="ts-fs__title">{PLAN_PILLAR.heading}</h2>'), 1, 'the pillar\'s name, the section\'s one h2');
-  assert.equal(count(section, '<h2'), 1);
+  assert.equal(count(section, '<h2'), 2);
   assert.equal(count(section, '<p className="ts-fs__lede">{PLANS_SUBHEAD}</p>'), 1, 'one line where his three paragraphs stood: the plans\' subhead');
   assert.ok(!section.includes('paragraphs'), 'his paragraphs are read no more — they stay in their leaf, undrawn (ruling c)');
   // what it reads: React's state; the how-to leaf; the pillars leaf; the plans leaf — and nothing from the plans section
@@ -529,7 +529,7 @@ test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no
   // the four below without '@/lib/homePages'.
   // HOME-PLANS-05 (2026-11-16), its ruling f: FINANCIAL_SOFTWARE_PATH leaves the section with its last use there — the first link, a toggle now — and
   // the pages' leaf leaves its imports. Until then: the five, '@/lib/homePages' fourth, 'five imports — … the pages\' leaf for the short view\'s first link'.
-  assert.deepEqual([...section.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]), ['react', '@/lib/howTo', '@/lib/homeActWords', '@/lib/offer/plans'], 'four imports — PlanCards and the plans section left; the pages\' leaf left with the short view\'s first link');
+  assert.deepEqual([...section.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]), ['react', '@/lib/howTo', '@/lib/plansCastle', '@/lib/homeActWords', '@/lib/offer/plans'], 'four imports — PlanCards and the plans section left; the pages\' leaf left with the short view\'s first link (PLANS-CASTLE-01, 2026-12-28: five — the castle leaf third, for the short view\'s words and counts; four until then)');
   assert.match(section, /^import \{ useState \} from 'react';$/m, 'React\'s state, and nothing else of React');
   assert.match(section, /^import \{ PLANS_HEADLINE, PLANS_SUBHEAD \} from '@\/lib\/offer\/plans';$/m, 'the question and the line, from the plans leaf');
   for (const goneName of ['PlanCards', 'PlansSection', 'planCardSteps', 'planComparison', 'howToView', 'TOOL_MARKS', 'LEGEND_', 'ADD_BUSINESS', 'ADD_TRADE', 'HowToChoice', 'PRIMARY_CTA', 'chip(', "from 'next/link'", 'pipelineWords', 'PIPELINE_',
@@ -546,7 +546,7 @@ test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no
   // FINANCIAL_SOFTWARE_PATH. Until then: count(section, '<a ') === 2, 'and no third link'.
   // HOME-PLANS-05 (2026-11-16), its ruling a: that link is a toggle, a button — neither toggle is a link. Until then: count(section, '<a ') === 3,
   // 'and the short view\'s first link, and no fourth'.
-  assert.equal(count(section, '<a '), 2, 'and no third: the short view\'s toggles are buttons');
+  assert.equal(count(section, '<a '), 3, 'and no third: the short view\'s toggles are buttons (PLANS-CASTLE-01, 2026-12-28: three — the third is the short view\'s ask, drawn as a link where the door is one; two until then)');
   // the order: the name → the line → the map → the cards → the band → the link → the act closes. HOME-TRIM-02 (Alex's brief, 2026-11-14 19:11 Manila;
   // built 2026-11-15), ruling a: what both views draw is written once, as small functions in this file — the name and the line (SectionName), the band
   // (Band), the link (CompareLink; the whole view's alone since HOME-PLANS-05, 2026-11-16 — both views drew it until then, the short view in its panel) — so the order is read where the whole view draws them: in HowToView's own body, and the name above the line in
@@ -587,8 +587,8 @@ test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no
   assert.doesNotMatch(section, /#[0-9a-fA-F]{3,8}\b|\brgba?\(/, 'no colour typed');
   assert.doesNotMatch(section, /text-status-|bg-status-|text-brand-amber|text-brand-red|text-brand-green|text-brand-gold/, 'never the status colours, nor a house colour utility');
   const classes = [...section.matchAll(/className="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
-  assert.ok(classes.length > 30 && classes.every((c) => c.startsWith('ts-fs')), `every class is the ported stylesheet's (${classes.length})`);
-  assert.doesNotMatch(section, /className=\{/, 'and none is computed');
+  assert.ok(classes.length > 30 && classes.every((c) => c.startsWith('ts-fs') || c.startsWith('ts-plans')), `every class is the ported stylesheet's (${classes.length}) (PLANS-CASTLE-01, 2026-12-28: the whole view's port's, ts-fs, or the short view's own, ts-plans; ts-fs alone until then)`);
+  assert.deepEqual([...section.matchAll(/className=\{([^}]*)\}/g)].map((m) => m[1]), ['className', "open ? 'ts-plans-toggle ts-plans-toggle--open' : 'ts-plans-toggle'", "add.on ? 'ts-plans-choice__pill ts-plans-choice__pill--on' : 'ts-plans-choice__pill'", "plan.picked ? 'ts-plans-card ts-plans-card--picked' : 'ts-plans-card'", "tool.held ? 'ts-plans-tool ts-plans-tool--in' : 'ts-plans-tool'"], 'and none is computed (PLANS-CASTLE-01, 2026-12-28: five stand in braces, in the file\'s order — the arrow\'s, handed to it from where it stands and typed there; then four that follow state, each one of two typed strings: the open toggle\'s, the pill\'s that is in, the card\'s that is yours, the tool\'s that your plan holds; none until then)');
   // the plans table's own idioms stand as they were (PlansSection.tsx) — /pricing draws them. (Until HOME-PLANS-03 the section's box, head row, first
   // head and two toggles were held against them, class by class; the section draws no table now, so only their side of the pin remains.)
   const plans = code(PLANS_SECTION);
@@ -626,7 +626,7 @@ test('T5 (HOME-PLANS-04) the source: the section types no leaf word, no mark, no
 
 // ── T6 · THE SEAT ────────────────────────────────────────────────────────────
 
-test('T6 Landing mounts the how-to once, with the door and the short view (HOME-TRIM-02) — first under "What We Do" (HOME-FINISH-02) and above the services section, comments between each; the heading box is the reference\'s (HOME-PLANS-04) and its heading wears About Us\'s type (Alex\'s note on the built page, 2026-11-12; the eyebrow until then); Landing itself never names the plans section — the how-to draws its own plans: on this page the one the choices pick (HOME-TRIM-02, 2026-11-15; its three cards and the band until then; PlanCards\' four before HOME-PLANS-04)', () => {
+test('T6 Landing mounts the how-to once, with the door and the short view (HOME-TRIM-02) — first under "What We Do" (HOME-FINISH-02) and above the services section, comments between each; the heading box is the reference\'s (HOME-PLANS-04) and its heading wears About Us\'s type (Alex\'s note on the built page, 2026-11-12; the eyebrow until then); Landing itself never names the plans section — the how-to draws its own plans: on this page the one the choices pick (HOME-TRIM-02, 2026-11-15; its three cards and the band until then; PlanCards\' four before HOME-PLANS-04) (PLANS-CASTLE-01, 2026-12-28: the heading wears the new short view\'s own eyebrow, ts-plans-eyebrow, in the same box — About Us\'s type until then; and on this page the how-to draws your plan and, under an open toggle, its own cards of the four plans or its own list of tools)', () => {
   const landing = code(LANDING);
   const ONLY_COMMENTS = /^\s*(\{\s*\}\s*)*$/;
   // HOME-BRIEF-04 (Alex, 2026-11-10 19:00): the how-to IS the Software Plans — the plans mount ("<PlansSection door={{ kind: 'button', onClick: () =>
@@ -639,8 +639,8 @@ test('T6 Landing mounts the how-to once, with the door and the short view (HOME-
   // '<div className="max-w-7xl mx-auto px-4 lg:px-8 pt-10">\n        <h2 className="text-3xl sm:text-4xl font-medium tracking-tight text-brand-gold" data-act-heading>{WHAT_WE_DO_HEADING}</h2>\n      </div>'
   // AFTER THE BUILD (Alex's note on the built page, 2026-11-12: "i like how about us and What We do were the same.  About us is better size...
   // IMO..."): the heading wears the act headings' type again — HOME-FINISH-02's string, About Us's — in the reference's box. Until then (HOME-PLANS-04):
-  // '<div className="ts-fs-heading">\n        <h2 className="ts-fs-eyebrow" data-act-heading>{WHAT_WE_DO_HEADING}</h2>\n      </div>'
-  const HEADING_BOX = '<div className="ts-fs-heading">\n        <h2 className="text-3xl sm:text-4xl font-medium tracking-tight text-brand-gold" data-act-heading>{WHAT_WE_DO_HEADING}</h2>\n      </div>';
+  // '<div className="ts-fs-heading">\n        <h2 className="ts-fs-eyebrow" data-act-heading>{WHAT_WE_DO_HEADING}</h2>\n      </div>' PLANS-CASTLE-01 (2026-12-28): the heading wears the new short view's own eyebrow now, ts-plans-eyebrow, in the same box; the act headings' type again until then.
+  const HEADING_BOX = '<div className="ts-fs-heading">\n        <h2 className="ts-plans-eyebrow" data-act-heading>{WHAT_WE_DO_HEADING}</h2>\n      </div>';
   // HOME-TRIM-02 (Alex's brief, 2026-11-14 19:11 Manila; built 2026-11-15), ruling a: Landing mounts it with view="short". Until then: '<HowToSection onRequireAuth={onRequireAuth} />'.
   const HOW_TO = '<HowToSection view="short" onRequireAuth={onRequireAuth} />';
   // HOME-SERVICES-01 (Alex's brief, 2026-11-12): the services section is its own component (ServicesSection.tsx), mounted here — found by its
@@ -906,7 +906,7 @@ test('T9 (HOME-PLANS-01) the guard stands on the plan law\'s line: a plan that c
 // border-border bg-white' — positioned, and the one thing in the section that scrolled sideways; '<div className={HOW.box} data-plan-comparison>'
 // once; and, at rest and with everything open, every sr-only span the section drew — each plan head's full name and every mark's label — inside
 // that box, none before it and none after; with the reason said where the class was typed.
-test('T10 (HOME-PLANS-04) nothing in the section scrolls sideways and nothing in it is drawn for a screen reader alone: no box, no overflow and no sr-only text in the source or in any state\'s render; every decorative mark hidden from a screen reader and every tool\'s mark carrying its label; the plans table\'s own box untouched; the section\'s header says what left', () => {
+test('T10 (HOME-PLANS-04) nothing in the section scrolls sideways and nothing in it is drawn for a screen reader alone: no box, no overflow and no sr-only text in the source or in any state\'s render; every decorative mark hidden from a screen reader and every tool\'s mark carrying its label; the plans table\'s own box untouched; the section\'s header says what left (PLANS-CASTLE-01, 2026-12-28: that is the whole view\'s now — in the short view each tool says in words whether your plan holds it, in a span its port takes out of sight, so a screen reader alone meets them)', () => {
   const section = code(SECTION);
   // the source: no box, nothing that scrolls sideways, nothing positioned, no floor on a width, no text for a screen reader alone
   assert.equal(count(section, 'data-plan-comparison'), 0, 'the comparison\'s box is gone');

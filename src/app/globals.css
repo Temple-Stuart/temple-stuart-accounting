@@ -131,7 +131,7 @@
   /* glass — the bar over the hero: white at a baked alpha (solid-only, like --ts-gold-wash), behind a blur of 18px
      (16px under 1024px) at 140% saturation */
   --ts-glass-fill:       rgb(255 255 255 / 0.10);    /* the pill's fill */
-  --ts-glass-line:       rgb(255 255 255 / 0.22);    /* the pill's 1px line */ /* HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): the castle hero's three colours, named and valued as the table in design-refs/hero-castle-01/README.md, set on this line so that no line of this file moves — castle-navy: the bar's ink, and at an alpha its lines, its second ink and every shadow; the GitHub pill's ink · castle-sky: the band's own colour, under the picture · castle-gold: on the picture: the arrow, the GitHub pill, the focus ring */ --ts-castle-navy: 11 23 54; --ts-castle-sky: #0F2233; --ts-castle-gold: #E6B655;
+  --ts-glass-line:       rgb(255 255 255 / 0.22);    /* the pill's 1px line */ /* HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): the castle hero's three colours, named and valued as the table in design-refs/hero-castle-01/README.md, set on this line so that no line of this file moves — castle-navy: the bar's ink, and at an alpha its lines, its second ink and every shadow; the GitHub pill's ink · castle-sky: the band's own colour, under the picture · castle-gold: on the picture: the arrow, the GitHub pill, the focus ring */ --ts-castle-navy: 11 23 54; --ts-castle-sky: #0F2233; --ts-castle-gold: #E6B655; /* PLANS-CASTLE-01 (Alex, screen grabs, 2026-12-28): the three colours of the home page's Financial Software section, named and valued as the first table under Tokens in design-refs/plans-castle-01/README.md, set on this line so that no line of this file moves — plans-gold: on the navy: the ask, the small capitals, the dashes, the picked card's foot; at 0.42 on the ground, the pill that says what is included · plans-gold-rule: the rule over your plan and over the picked card; an Add pill's line; the two rules beside What We Do · plans-line: every hairline on the ground; at 0.6 the hairlines on the navy */ --ts-plans-gold: 242 215 158; --ts-plans-gold-rule: #BB9862; --ts-plans-line: 210 200 178;
   /* ── HOME-PLANS-04 (Alex's brief, 2026-11-12 14:07 Manila; the board approved on the design canvas at 14:30): THE
      FINANCIAL SOFTWARE SECTION — its own colours ─────────────────────────────────────────────────────────────────
      The approved section (design-refs/home-plans-04) reads fourteen tokens the app already holds — bg, border, gold and
@@ -1429,7 +1429,7 @@ body {
         design-refs/home-plans-05/Section-Reference.html — whose first is home-plans-04's and whose second is home-trim-02's
         second, byte for byte — behind the house prefix, as this port's last rules and in its own order: nine rules,
         thirty-four declarations (section 8, below). Its one rule that is that page's own, .fs-map__grid[hidden], is not ported:
-        a closed part is not drawn.
+        a closed part is not drawn. PLANS-CASTLE-01 (2026-12-28): differences 7 and 8 are history now — their rules left this file with the view they drew, and the two notes that introduced them stand under this port as that view's record; the home page's section is ruled by section 9, below those notes; and this port rules the section's whole view and the heading's box alone.
    It types no hex and no rgb value: every colour is a token (the README: "The stylesheet types no hex and no rgb value
    outside :root").
    TWO GRADIENTS — the brief's ruling g, as written (2026-11-12): "TWO GRADIENTS, both on the board: the picked plan's gold
@@ -1442,7 +1442,7 @@ body {
    src/app/financial-software/page.tsx (its <main>). It stands here, above the hero's block, because nothing may
    follow that one (but HOME-MENU-01's, 2026-11-16: the menu's rules follow the bar's own); it names none of the hero's classes, and nothing outside it names one of its own. ─────────────── */
 /* ── 1 · "What We Do": the act heading's box (the reference's eyebrow is not ported — the fourth difference) ───── */
-.ts-fs-heading { box-sizing: border-box; max-width: 1280px; margin-inline: auto; padding: clamp(52px, 6.6vw, 96px) 16px 0; }
+.ts-fs-heading { box-sizing: border-box; max-width: 1280px; margin-inline: auto; padding: 27px 16px 0; } /* PLANS-CASTLE-01 (2026-12-28): 27px over What We Do, which wears the eyebrow of section 9 on the home page — the one value of this port that design changes; clamp(52px, 6.6vw, 96px) until then, the room the act headings' type stood in */
 
 /* ── 2 · the section ─────────────────────────────────────────────────────────────────────────── */
 .ts-fs { scroll-margin-top: 48px; border-bottom: 1px solid rgb(var(--ts-border)); background-color: rgb(var(--ts-bg)); color: var(--ts-fs-ink); font-family: var(--font-sans); line-height: 1.5; }
@@ -1625,23 +1625,6 @@ body {
       every arrow at once. Name those pixels; do not fix them here." — the links kept .ts-fs__compare's face (var(--font-mono)) while
       they stood, and no face was added for U+2192; since HOME-PLANS-05 (2026-11-16) the short view draws no arrow at all — its
       toggles' words carry none — and the one left in the section is the whole view's foot link's, as on main. ───────────────── */
-/* the section ends sooner: 44px under the plan up to 400px wide, 64px from 1400px. Its top stays 12px, under the "What We Do" box
-   (HOME-DOORS-01, later in this series, changes it). */
-.ts-fs--short .ts-fs__inner { padding-bottom: clamp(44px, 2vw + 36px, 64px); }
-/* the one plan the choices pick, under the panel */
-.ts-fs-yours { margin-top: 20px; }
-.ts-fs-yours .ts-fs-plan--all { margin-top: 0; }
-/* a card laid in a row, as the band is: who it is for, what you get, then its count and its button */
-.ts-fs-plan--row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 24px 40px; }
-.ts-fs-plan--row .ts-fs-plan__lead { flex: 5 1 300px; min-width: 0; }
-.ts-fs-plan--row .ts-fs-plan__explainer { max-width: 420px; }
-.ts-fs-plan--row .ts-fs-plan__points { flex: 5 1 300px; min-width: 0; margin: 0; padding: 0; border-top: 0; }
-.ts-fs-plan--row .ts-fs-plan__foot { flex: 3 1 220px; min-width: 0; margin-top: 0; }
-/* under 1024px the plan keeps who it is for, its count and its button; its list and its explainer are on /financial-software */
-@media (max-width: 1023.98px) {
-  .ts-fs-yours .ts-fs-plan__points, .ts-fs-yours .ts-fs-plan__explainer { display: none; }
-  .ts-fs-plan--row { gap: 18px; }
-}
 /* ── 8 · the toggles: the eighth difference (HOME-PLANS-05 — Alex's brief, 2026-11-16 00:04 Manila; the boards approved on the design
    canvas at 00:19; built 2026-11-16) ───────────────────────────────────────────────────────────────────────────────────────────────
    design-refs/home-plans-05/Section-Reference.html's third stylesheet, what the panel's two links become, rule for rule and value for
@@ -1657,32 +1640,180 @@ body {
       .ts-fs-links rules go with their last wearer, and the seventh difference says so. Every other rule of the port stays as it is." —
       they stand here, after section 7 and above the footer's block, and the two rules of .ts-fs-links left section 7 with the links.
    Used by the short view's two toggles (HowToShortView, src/components/landing/HowToSection.tsx). ────────────────────────────────── */
-/* the two toggles, where the links stood: beside the choices when there is room, under them when there is not */
-.ts-fs-toggles { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
-/* a toggle: the choices' height and type, the quiet button's line and fill, and a chevron where the arrow was */
-.ts-fs-toggle {
-  box-sizing: border-box; flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 44px; margin: 0; padding: 0 16px 0 18px; border: 1.5px solid var(--ts-fs-button-line); border-radius: 999px;
-  background-color: rgb(var(--ts-fs-white)); color: var(--ts-hero-violet-3);
-  font-family: inherit; font-size: 14px; line-height: 1.2; font-weight: 600; white-space: nowrap; cursor: pointer;
-  transition: border-color 0.16s, background-color 0.16s, color 0.16s;
-}
-.ts-fs-chevron { flex: none; transition: transform 0.2s; }
-/* open: the soft fill, the violet line, the chevron turned */
-.ts-fs-toggle[aria-expanded="true"] { border-color: var(--ts-hero-violet-2); background-color: var(--ts-fs-rule); color: var(--ts-hero-violet-2); }
-.ts-fs-toggle[aria-expanded="true"] .ts-fs-chevron { transform: rotate(180deg); }
+/* ── 9 · PLANS-CASTLE-01 (Alex, screen grabs, 2026-12-28): THE HOME PAGE'S FINANCIAL SOFTWARE SECTION, UNDER THE CASTLE HERO ──────────
+   The act's name, a small eyebrow in gold; the section's name and one line; three drawings to pick what you run; your plan; two toggles,
+   and the part each one opens. THE SPEC IS design-refs/plans-castle-01/Section-Reference.html, with its README beside it. What follows
+   is that stylesheet's lines 35 to 201, line for line and with its own notes, but for THREE DIFFERENCES and no fourth: (i) every class
+   and every custom property wears the house prefix (.plans → .ts-plans, var(--plans-gold) → var(--ts-plans-gold), var(--bg) →
+   var(--ts-bg)); (ii) the two faces are the site's own, var(--font-sans) and var(--font-serif), where the reference names the families;
+   (iii) each line stands two spaces to the left. IT REPLACES the rules of sections 7 and 8: their two notes stand above this one as the
+   record of the view they drew. A shut part is not in the page; and a class says each state, never an attribute. ─────────────────── */
+/* ── 1. WHAT WE DO, over the section: small gold capitals between two short rules ───────────── */
+.ts-plans-eyebrow { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 0; font-family: var(--font-sans); font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; color: var(--ts-fs-gold-text); }
+.ts-plans-eyebrow::before, .ts-plans-eyebrow::after { content: ""; flex: none; width: 48px; height: 1px; background-color: var(--ts-plans-gold-rule); }
 
-/* from 640px each toggle keeps its own width; under 640px each fills its row */
-@media (min-width: 640px) {
-  .ts-fs-toggles { flex: none; }
-  .ts-fs-toggle { flex: none; }
+/* ── 2. THE SECTION: its ground, its name, its one line ───────────── */
+.ts-plans { scroll-margin-top: 48px; border-bottom: 1px solid rgb(var(--ts-border)); background-color: rgb(var(--ts-bg)); font-family: var(--font-sans); line-height: normal; color: rgb(var(--ts-castle-navy)); }
+.ts-plans__inner { box-sizing: border-box; max-width: 1104px; margin: 0 auto; padding: 10px 32px 48px; }
+.ts-plans__title { margin: 0; font-family: var(--font-serif); font-optical-sizing: auto; font-size: clamp(32px, 4.73vw, 44px); line-height: 1.14; font-weight: 400; letter-spacing: -0.012em; text-align: center; }
+.ts-plans__lede { margin: 10px 0 0; font-size: clamp(13.5px, 1.76vw, 15.5px); line-height: 1.4; text-align: center; text-wrap: balance; color: rgb(var(--ts-castle-navy) / 0.84); }
+.ts-plans :focus-visible { outline: 2px solid var(--ts-fs-gold-text); outline-offset: 2px; }
+
+/* ── 3. WHAT YOU RUN: three drawings in a row, a rule between them. Personal is always in; the two others are buttons ───────────── */
+.ts-plans__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 22px; }
+.ts-plans-choice { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 0 2px; text-align: center; }
+.ts-plans-choice + .ts-plans-choice::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 0; width: 1px; background-color: rgb(var(--ts-plans-line)); }
+/* a drawing is 432 by 260 in its file and never wider than 240px here, so it stays sharp; the app's base styles cap an image at its box, and this one sets its own width */
+.ts-plans-choice__art { display: block; width: min(86.5%, 240px); height: auto; max-width: none; }
+.ts-plans-choice__name { margin: 7px 0 0; font-family: var(--font-serif); font-optical-sizing: auto; font-size: clamp(24px, 3.13vw, 30px); line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+.ts-plans-choice__line { margin: 4px 0 0; padding: 0 8px; font-size: clamp(12px, 1.56vw, 13.5px); line-height: 1.4; text-wrap: balance; color: rgb(var(--ts-castle-navy) / 0.84); }
+/* the pill under each: Personal's says what is included and takes no press; an Add pill is white with a gold line; pressed, it is navy and says Remove */
+.ts-plans-choice__pill { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 35px; margin: 14px 0 0; padding: 0 17px; border: 1px solid var(--ts-plans-gold-rule); border-radius: 999px; background-color: rgb(var(--ts-fs-white)); font-family: inherit; font-size: 13px; line-height: 1; font-weight: 700; white-space: nowrap; color: rgb(var(--ts-castle-navy)); cursor: pointer; }
+.ts-plans-choice__sign { flex: none; color: var(--ts-fs-gold-text); }
+.ts-plans-choice__pill--always { border-color: transparent; background-color: rgb(var(--ts-plans-gold) / 0.42); color: var(--ts-fs-gold-deep); cursor: default; }
+.ts-plans-choice__pill--on { border-color: var(--ts-castle-sky); background-color: var(--ts-castle-sky); color: rgb(var(--ts-fs-white)); }
+.ts-plans-choice__pill--on .ts-plans-choice__sign { color: inherit; }
+
+/* ── 4. YOUR PLAN: the navy panel under a gold rule. Its name, its three lines, the one ask. From 769px it is one row ───────────── */
+/* four columns: the name (144px at least, and no wider than its words), the rule, the three lines (never wrapped), then the ask at the right edge */
+.ts-plans-yours { display: grid; grid-template-columns: minmax(144px, auto) 1px max-content 1fr; align-items: center; gap: 20px; margin-top: 22px; padding: 24px 22px; border-top: 3px solid var(--ts-plans-gold-rule); background-color: var(--ts-castle-sky); color: rgb(var(--ts-fs-white)); }
+.ts-plans-yours::before { content: ""; grid-column: 2; grid-row: 1; align-self: stretch; background-color: rgb(var(--ts-fs-white) / 0.36); }
+.ts-plans-yours__lead { grid-column: 1; grid-row: 1; min-width: 0; }
+.ts-plans-yours__label { margin: 0; font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: rgb(var(--ts-plans-gold)); }
+.ts-plans-yours__name { margin: 8px 0 0; font-family: var(--font-serif); font-optical-sizing: auto; font-size: 20.5px; line-height: 1.2; font-weight: 400; letter-spacing: -0.005em; }
+/* a part of the name never breaks inside: where the name is too long for its column it breaks before a plus */
+.ts-plans-yours__part { display: inline-block; white-space: nowrap; }
+.ts-plans-yours__count { margin: 7px 0 0; font-size: 12.5px; line-height: 16px; color: rgb(var(--ts-fs-white) / 0.92); }
+.ts-plans-yours__points { grid-column: 3; grid-row: 1; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+/* a line hangs from its dash: where it wraps, its second row starts under its first word */
+.ts-plans-yours__point { padding-left: 19px; font-size: 12px; line-height: 15px; text-indent: -19px; }
+.ts-plans-yours__point::before { content: ""; display: inline-block; width: 10px; height: 1.5px; margin-right: 9px; vertical-align: middle; background-color: rgb(var(--ts-plans-gold)); }
+.ts-plans-yours__cta { grid-column: 4; grid-row: 1; justify-self: end; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ts-plans-yours__join { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: 174px; min-height: 45px; margin: 0; padding: 0 20px; border: 0; border-radius: 0; background-color: rgb(var(--ts-plans-gold)); font-family: inherit; font-size: 13px; line-height: 1; font-weight: 700; white-space: nowrap; text-decoration: none; color: rgb(var(--ts-castle-navy)); cursor: pointer; }
+.ts-plans-yours__arrow { flex: none; }
+.ts-plans-yours__price { margin: 0; font-size: 11.5px; line-height: 14px; white-space: nowrap; color: rgb(var(--ts-fs-white) / 0.92); }
+.ts-plans-yours :focus-visible { outline-color: rgb(var(--ts-plans-gold)); }
+
+/* ── 5. THE TWO TOGGLES under it, and the head of the part each one opens ───────────── */
+.ts-plans__toggles { display: flex; align-items: center; justify-content: center; margin-top: 8px; }
+.ts-plans-toggle { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 28px; border: 0; border-radius: 0; background: none; font-family: inherit; font-size: 12.5px; line-height: 1; font-weight: 700; white-space: nowrap; color: rgb(var(--ts-castle-navy)); cursor: pointer; }
+.ts-plans-toggle + .ts-plans-toggle::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 1px; background-color: rgb(var(--ts-plans-line)); }
+.ts-plans-toggle__caret { flex: none; color: var(--ts-fs-gold-text); }
+/* open: gold words, the caret turned. A class says it, never aria-expanded */
+.ts-plans-toggle--open { color: var(--ts-fs-gold-text); }
+.ts-plans-toggle--open .ts-plans-toggle__caret { transform: rotate(180deg); }
+/* a part is in the page only while its toggle is open: neither is given a display here */
+.ts-plans-compare, .ts-plans-tools { margin-top: 1px; padding-top: 21px; border-top: 1px solid rgb(var(--ts-plans-line)); }
+.ts-plans-compare + .ts-plans-tools { margin-top: 21px; }
+.ts-plans-part__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.ts-plans-part__title { margin: 0; font-family: var(--font-serif); font-optical-sizing: auto; font-size: 23.5px; line-height: 1.2; font-weight: 400; letter-spacing: -0.008em; }
+.ts-plans-part__note { margin: 0; font-size: 12.5px; line-height: 16px; color: rgb(var(--ts-castle-navy) / 0.84); }
+
+/* ── 6. COMPARE PLANS: four cards, two a row. The one that is yours is navy ───────────── */
+.ts-plans-compare__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 22px; }
+.ts-plans-card { box-sizing: border-box; display: flex; flex-direction: column; min-height: 186px; padding: 19px 18px 4px; border: 1px solid rgb(var(--ts-plans-line)); border-radius: 4px; background-color: rgb(var(--ts-fs-white)); }
+.ts-plans-card__count { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; color: var(--ts-fs-gold-text); }
+.ts-plans-card__count::after { content: ""; flex: 1; height: 1px; background-color: rgb(var(--ts-plans-line)); }
+.ts-plans-card__name { margin: 12px 0 0; font-family: var(--font-serif); font-optical-sizing: auto; font-size: 20.5px; line-height: 1.2; font-weight: 400; letter-spacing: -0.005em; }
+.ts-plans-card__text { margin: 12px 0; font-size: 13.5px; line-height: 21px; text-wrap: pretty; color: rgb(var(--ts-castle-navy) / 0.84); }
+/* a card's foot, kept at its lower edge: a button that chooses the plan, or the words that say it is yours, with a gold dot */
+.ts-plans-card__foot { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; margin: auto 0 0; padding: 0; border: 0; border-top: 1px solid rgb(var(--ts-plans-line)); border-radius: 0; background: none; font-family: inherit; font-size: 12.5px; line-height: 1; font-weight: 700; text-align: left; color: rgb(var(--ts-castle-navy)); }
+.ts-plans-card__choose { cursor: pointer; }
+.ts-plans-card__arrow { flex: none; color: var(--ts-fs-gold-text); }
+.ts-plans-card__yours::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 2px; border-radius: 50%; background-color: rgb(var(--ts-plans-gold)); }
+.ts-plans-card--picked { padding-top: 17px; border-color: rgb(var(--ts-plans-line) / 0.6); border-top: 3px solid var(--ts-plans-gold-rule); background-color: var(--ts-castle-sky); color: rgb(var(--ts-fs-white)); }
+.ts-plans-card--picked .ts-plans-card__count { color: rgb(var(--ts-plans-gold)); }
+.ts-plans-card--picked .ts-plans-card__count::after { background-color: rgb(var(--ts-plans-line) / 0.6); }
+.ts-plans-card--picked .ts-plans-card__text { color: rgb(var(--ts-fs-white) / 0.92); }
+.ts-plans-card--picked .ts-plans-card__foot { border-top-color: rgb(var(--ts-plans-line) / 0.6); color: rgb(var(--ts-plans-gold)); }
+
+/* ── 7. ALL THE TOOLS: six families, three a row. A tool in your plan is navy; one that is not is a line ───────────── */
+.ts-plans-tools__count { display: inline-flex; align-items: center; min-height: 28px; margin: 0; padding: 0 14px; border-radius: 999px; background-color: var(--ts-castle-sky); font-size: 11.5px; line-height: 1; font-weight: 700; white-space: nowrap; color: rgb(var(--ts-fs-white)); }
+.ts-plans-tools__families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 40px; margin-top: 21px; }
+.ts-plans-family__name { margin: 0; font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: 0.14em; text-align: center; color: var(--ts-fs-gold-text); }
+.ts-plans-family__tools { display: grid; gap: 7px; margin: 11px 0 0; padding: 0; list-style: none; }
+.ts-plans-tool { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 33px; padding: 0 12px; border: 1px solid rgb(var(--ts-plans-line)); border-radius: 999px; font-size: 12.5px; line-height: 1; font-weight: 600; text-align: center; color: rgb(var(--ts-castle-navy) / 0.62); }
+.ts-plans-tool--in { border-color: var(--ts-castle-sky); background-color: var(--ts-castle-sky); color: rgb(var(--ts-fs-white)); }
+/* whether a tool is in the plan, in words, for a screen reader alone: in the page, and drawn nowhere */
+.ts-plans-tool__state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── 8. FROM 1024PX: one size up, and the six families in one row ───────────── */
+@media (min-width: 1024px) {
+  .ts-plans-eyebrow { font-size: 12px; }
+  .ts-plans__inner { padding-top: 12px; padding-bottom: 64px; }
+  .ts-plans__choices { margin-top: 28px; }
+  .ts-plans-choice__name { margin-top: 8px; }
+  .ts-plans-choice__pill { min-height: 38px; padding: 0 19px; font-size: 13.5px; }
+  .ts-plans-yours { gap: 30px; margin-top: 30px; padding: 26px 32px 27px; }
+  .ts-plans-yours__name { font-size: 26px; }
+  .ts-plans-yours__count { font-size: 13.5px; }
+  .ts-plans-yours__point { font-size: 14px; line-height: 17px; }
+  .ts-plans-yours__join { min-width: 208px; min-height: 48px; font-size: 14px; }
+  .ts-plans-yours__price { font-size: 12.5px; }
+  .ts-plans-toggle { font-size: 13.5px; }
+  .ts-plans-part__title { font-size: 26px; }
+  .ts-plans-part__note { font-size: 13.5px; }
+  .ts-plans-card { min-height: 176px; padding: 22px 22px 4px; }
+  .ts-plans-card--picked { padding-top: 20px; }
+  .ts-plans-card__count { font-size: 11px; }
+  .ts-plans-card__name { font-size: 22px; }
+  .ts-plans-card__text { font-size: 14.5px; line-height: 22px; }
+  .ts-plans-card__foot { font-size: 13.5px; }
+  .ts-plans-tools__count { font-size: 12px; }
+  .ts-plans-tools__families { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 20px; }
+  .ts-plans-family__name { font-size: 11px; }
+  .ts-plans-tool { min-height: 34px; font-size: 13px; }
 }
 
+/* ── 9. UP TO 768PX: the ask takes a row of its own under the plan ───────────── */
+@media (max-width: 768px) {
+  .ts-plans-yours { grid-template-columns: minmax(0, 0.56fr) 1px minmax(0, 1fr); gap: 22px; padding: 20px 28px 21px; }
+  .ts-plans-yours__point { font-size: 12.5px; }
+  .ts-plans-yours__cta { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; flex-direction: row; gap: 18px; }
+  .ts-plans-yours__join { flex: 1; min-width: 0; min-height: 44px; }
+}
+
+/* ── 10. A PHONE, up to 560px: the drawings one under another, the plan in one column, one card a row, two families a row ───────────── */
+@media (max-width: 560px) {
+  .ts-plans__inner { padding: 10px 20px 40px; }
+  .ts-plans__choices { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  .ts-plans-choice { display: grid; grid-template-columns: 124px minmax(0, 1fr); column-gap: 18px; align-items: center; justify-items: start; padding: 14px 0; text-align: left; }
+  .ts-plans-choice + .ts-plans-choice::before { top: 0; right: 0; bottom: auto; width: auto; height: 1px; }
+  .ts-plans-choice__art { grid-column: 1; grid-row: 1 / span 3; width: 124px; }
+  .ts-plans-choice__name { grid-column: 2; margin-top: 0; font-size: 24px; }
+  .ts-plans-choice__line { grid-column: 2; margin-top: 2px; padding: 0; font-size: 13px; }
+  .ts-plans-choice__pill { grid-column: 2; min-height: 44px; margin-top: 9px; }
+  .ts-plans-yours { grid-template-columns: minmax(0, 1fr); row-gap: 18px; margin-top: 10px; padding: 22px 20px; }
+  .ts-plans-yours::before { grid-column: 1; grid-row: 2; height: 1px; }
+  .ts-plans-yours__points { grid-column: 1; grid-row: 3; }
+  .ts-plans-yours__point { font-size: 14px; line-height: 18px; }
+  .ts-plans-yours__cta { grid-row: 4; flex-direction: column; align-items: stretch; gap: 12px; }
+  .ts-plans-yours__join { flex: none; min-height: 48px; }
+  .ts-plans-yours__price { text-align: center; }
+  .ts-plans-toggle { padding: 0 14px; }
+  .ts-plans-compare__cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ts-plans-card { min-height: 0; }
+  .ts-plans-tools__families { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+  .ts-plans-tool { min-height: 36px; }
+}
+/* under 384px the two toggles do not fit one row: one under the other, and no rule between them */
+@media (max-width: 383.98px) {
+  .ts-plans__toggles { flex-direction: column; }
+  .ts-plans-toggle { min-height: 44px; }
+  .ts-plans-toggle + .ts-plans-toggle::before { content: none; }
+}
+
+/* ── 11. THE POINTER AND MOTION ───────────── */
 @media (hover: hover) {
-  .ts-fs-toggle:hover { border-color: var(--ts-hero-violet-2); }
+  .ts-plans-choice__pill:hover { border-color: var(--ts-fs-gold-text); }
+  .ts-plans-choice__pill--always:hover { border-color: transparent; }
+  .ts-plans-choice__pill--on:hover { border-color: rgb(var(--ts-castle-navy)); background-color: rgb(var(--ts-castle-navy)); }
+  .ts-plans-yours__join:hover { background-color: rgb(var(--ts-fs-white)); }
+  .ts-plans-toggle:hover, .ts-plans-card__choose:hover { color: var(--ts-fs-gold-text); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ts-fs-toggle, .ts-fs-chevron { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ts-plans-choice__pill, .ts-plans-yours__join, .ts-plans-toggle, .ts-plans-card__choose { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+  .ts-plans-toggle__caret { transition: transform 0.15s ease; }
 }
 
 /* ── FOOTER-02 (Alex, design canvas: his ask, 2026-11-12 22:44 Manila — "… all thats left to touch up is the footer!!!"; the board

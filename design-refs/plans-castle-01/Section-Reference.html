@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLANS-CASTLE-01 · reference</title>
+<!--
+  PLANS-CASTLE-01 — the reference for the guest landing's Financial Software section, under the castle hero.
+
+  Open this file in a browser from inside the repo: it reads three files under public/brand/.
+  It shows the section as it opens: Personal alone, both parts shut. Press Add and Remove, the two toggles and Choose plan:
+  the script at the foot paints every other state from the data it holds. A state can also be asked for in the address:
+  #business,trading,plans,tools — any of the four names, with commas.
+
+  Every value in the stylesheet is the design, and the markup is the section as it opens.
+  Words and numbers are the app's own or this design's, copied here for placement; README.md beside this file names each one's home.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,200..900&display=swap">
+<style>
+  :root {
+    /* new with this design */
+    --plans-gold: 242 215 158;        /* on the navy: the ask, the small capitals, the dashes, the picked card's foot; at 0.42 on the ground, the pill that says what is included */
+    --plans-gold-rule: #BB9862;       /* the rule over your plan and over the picked card; an Add pill's line; the two rules beside What We Do */
+    --plans-line: 210 200 178;        /* every hairline on the ground; at 0.6 the hairlines on the navy */
+    /* in the app already, at these values */
+    --bg: 250 248 243;                /* the section's ground */
+    --border: 221 214 232;            /* the hairline at the section's foot, as the page's other sections have it */
+    --castle-navy: 11 23 54;          /* the ink; at 0.84 the second ink; at 0.62 a tool that is not in the plan; a pressed pill under the pointer */
+    --castle-sky: #0F2233;            /* the navy: your plan, a pressed pill, the picked card, a tool in the plan */
+    --fs-white: 255 255 255;          /* a card and an Add pill; words on the navy; at 0.36 the rule inside your plan */
+    --fs-gold-text: #8A6408;          /* gold on the ground: the small capitals, the signs, the carets, the arrows, an open toggle, the focus ring */
+    --fs-gold-deep: #6B4E00;          /* the words on the gold wash */
+  }
+
+  /* ── 1. WHAT WE DO, over the section: small gold capitals between two short rules ───────────── */
+  .plans-eyebrow { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 0; font-family: 'Inter', sans-serif; font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; color: var(--fs-gold-text); }
+  .plans-eyebrow::before, .plans-eyebrow::after { content: ""; flex: none; width: 48px; height: 1px; background-color: var(--plans-gold-rule); }
+
+  /* ── 2. THE SECTION: its ground, its name, its one line ───────────── */
+  .plans { scroll-margin-top: 48px; border-bottom: 1px solid rgb(var(--border)); background-color: rgb(var(--bg)); font-family: 'Inter', sans-serif; line-height: normal; color: rgb(var(--castle-navy)); }
+  .plans__inner { box-sizing: border-box; max-width: 1104px; margin: 0 auto; padding: 10px 32px 48px; }
+  .plans__title { margin: 0; font-family: 'Source Serif 4', serif; font-optical-sizing: auto; font-size: clamp(32px, 4.73vw, 44px); line-height: 1.14; font-weight: 400; letter-spacing: -0.012em; text-align: center; }
+  .plans__lede { margin: 10px 0 0; font-size: clamp(13.5px, 1.76vw, 15.5px); line-height: 1.4; text-align: center; text-wrap: balance; color: rgb(var(--castle-navy) / 0.84); }
+  .plans :focus-visible { outline: 2px solid var(--fs-gold-text); outline-offset: 2px; }
+
+  /* ── 3. WHAT YOU RUN: three drawings in a row, a rule between them. Personal is always in; the two others are buttons ───────────── */
+  .plans__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 22px; }
+  .plans-choice { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 0 2px; text-align: center; }
+  .plans-choice + .plans-choice::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 0; width: 1px; background-color: rgb(var(--plans-line)); }
+  /* a drawing is 432 by 260 in its file and never wider than 240px here, so it stays sharp; the app's base styles cap an image at its box, and this one sets its own width */
+  .plans-choice__art { display: block; width: min(86.5%, 240px); height: auto; max-width: none; }
+  .plans-choice__name { margin: 7px 0 0; font-family: 'Source Serif 4', serif; font-optical-sizing: auto; font-size: clamp(24px, 3.13vw, 30px); line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+  .plans-choice__line { margin: 4px 0 0; padding: 0 8px; font-size: clamp(12px, 1.56vw, 13.5px); line-height: 1.4; text-wrap: balance; color: rgb(var(--castle-navy) / 0.84); }
+  /* the pill under each: Personal's says what is included and takes no press; an Add pill is white with a gold line; pressed, it is navy and says Remove */
+  .plans-choice__pill { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 35px; margin: 14px 0 0; padding: 0 17px; border: 1px solid var(--plans-gold-rule); border-radius: 999px; background-color: rgb(var(--fs-white)); font-family: inherit; font-size: 13px; line-height: 1; font-weight: 700; white-space: nowrap; color: rgb(var(--castle-navy)); cursor: pointer; }
+  .plans-choice__sign { flex: none; color: var(--fs-gold-text); }
+  .plans-choice__pill--always { border-color: transparent; background-color: rgb(var(--plans-gold) / 0.42); color: var(--fs-gold-deep); cursor: default; }
+  .plans-choice__pill--on { border-color: var(--castle-sky); background-color: var(--castle-sky); color: rgb(var(--fs-white)); }
+  .plans-choice__pill--on .plans-choice__sign { color: inherit; }
+
+  /* ── 4. YOUR PLAN: the navy panel under a gold rule. Its name, its three lines, the one ask. From 769px it is one row ───────────── */
+  /* four columns: the name (144px at least, and no wider than its words), the rule, the three lines (never wrapped), then the ask at the right edge */
+  .plans-yours { display: grid; grid-template-columns: minmax(144px, auto) 1px max-content 1fr; align-items: center; gap: 20px; margin-top: 22px; padding: 24px 22px; border-top: 3px solid var(--plans-gold-rule); background-color: var(--castle-sky); color: rgb(var(--fs-white)); }
+  .plans-yours::before { content: ""; grid-column: 2; grid-row: 1; align-self: stretch; background-color: rgb(var(--fs-white) / 0.36); }
+  .plans-yours__lead { grid-column: 1; grid-row: 1; min-width: 0; }
+  .plans-yours__label { margin: 0; font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: rgb(var(--plans-gold)); }
+  .plans-yours__name { margin: 8px 0 0; font-family: 'Source Serif 4', serif; font-optical-sizing: auto; font-size: 20.5px; line-height: 1.2; font-weight: 400; letter-spacing: -0.005em; }
+  /* a part of the name never breaks inside: where the name is too long for its column it breaks before a plus */
+  .plans-yours__part { display: inline-block; white-space: nowrap; }
+  .plans-yours__count { margin: 7px 0 0; font-size: 12.5px; line-height: 16px; color: rgb(var(--fs-white) / 0.92); }
+  .plans-yours__points { grid-column: 3; grid-row: 1; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  /* a line hangs from its dash: where it wraps, its second row starts under its first word */
+  .plans-yours__point { padding-left: 19px; font-size: 12px; line-height: 15px; text-indent: -19px; }
+  .plans-yours__point::before { content: ""; display: inline-block; width: 10px; height: 1.5px; margin-right: 9px; vertical-align: middle; background-color: rgb(var(--plans-gold)); }
+  .plans-yours__cta { grid-column: 4; grid-row: 1; justify-self: end; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .plans-yours__join { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-width: 174px; min-height: 45px; margin: 0; padding: 0 20px; border: 0; border-radius: 0; background-color: rgb(var(--plans-gold)); font-family: inherit; font-size: 13px; line-height: 1; font-weight: 700; white-space: nowrap; text-decoration: none; color: rgb(var(--castle-navy)); cursor: pointer; }
+  .plans-yours__arrow { flex: none; }
+  .plans-yours__price { margin: 0; font-size: 11.5px; line-height: 14px; white-space: nowrap; color: rgb(var(--fs-white) / 0.92); }
+  .plans-yours :focus-visible { outline-color: rgb(var(--plans-gold)); }
+
+  /* ── 5. THE TWO TOGGLES under it, and the head of the part each one opens ───────────── */
+  .plans__toggles { display: flex; align-items: center; justify-content: center; margin-top: 8px; }
+  .plans-toggle { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 28px; border: 0; border-radius: 0; background: none; font-family: inherit; font-size: 12.5px; line-height: 1; font-weight: 700; white-space: nowrap; color: rgb(var(--castle-navy)); cursor: pointer; }
+  .plans-toggle + .plans-toggle::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 1px; background-color: rgb(var(--plans-line)); }
+  .plans-toggle__caret { flex: none; color: var(--fs-gold-text); }
+  /* open: gold words, the caret turned. A class says it, never aria-expanded */
+  .plans-toggle--open { color: var(--fs-gold-text); }
+  .plans-toggle--open .plans-toggle__caret { transform: rotate(180deg); }
+  /* a part is in the page only while its toggle is open: neither is given a display here */
+  .plans-compare, .plans-tools { margin-top: 1px; padding-top: 21px; border-top: 1px solid rgb(var(--plans-line)); }
+  .plans-compare + .plans-tools { margin-top: 21px; }
+  .plans-part__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+  .plans-part__title { margin: 0; font-family: 'Source Serif 4', serif; font-optical-sizing: auto; font-size: 23.5px; line-height: 1.2; font-weight: 400; letter-spacing: -0.008em; }
+  .plans-part__note { margin: 0; font-size: 12.5px; line-height: 16px; color: rgb(var(--castle-navy) / 0.84); }
+
+  /* ── 6. COMPARE PLANS: four cards, two a row. The one that is yours is navy ───────────── */
+  .plans-compare__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 22px; }
+  .plans-card { box-sizing: border-box; display: flex; flex-direction: column; min-height: 186px; padding: 19px 18px 4px; border: 1px solid rgb(var(--plans-line)); border-radius: 4px; background-color: rgb(var(--fs-white)); }
+  .plans-card__count { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; color: var(--fs-gold-text); }
+  .plans-card__count::after { content: ""; flex: 1; height: 1px; background-color: rgb(var(--plans-line)); }
+  .plans-card__name { margin: 12px 0 0; font-family: 'Source Serif 4', serif; font-optical-sizing: auto; font-size: 20.5px; line-height: 1.2; font-weight: 400; letter-spacing: -0.005em; }
+  .plans-card__text { margin: 12px 0; font-size: 13.5px; line-height: 21px; text-wrap: pretty; color: rgb(var(--castle-navy) / 0.84); }
+  /* a card's foot, kept at its lower edge: a button that chooses the plan, or the words that say it is yours, with a gold dot */
+  .plans-card__foot { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; margin: auto 0 0; padding: 0; border: 0; border-top: 1px solid rgb(var(--plans-line)); border-radius: 0; background: none; font-family: inherit; font-size: 12.5px; line-height: 1; font-weight: 700; text-align: left; color: rgb(var(--castle-navy)); }
+  .plans-card__choose { cursor: pointer; }
+  .plans-card__arrow { flex: none; color: var(--fs-gold-text); }
+  .plans-card__yours::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 2px; border-radius: 50%; background-color: rgb(var(--plans-gold)); }
+  .plans-card--picked { padding-top: 17px; border-color: rgb(var(--plans-line) / 0.6); border-top: 3px solid var(--plans-gold-rule); background-color: var(--castle-sky); color: rgb(var(--fs-white)); }
+  .plans-card--picked .plans-card__count { color: rgb(var(--plans-gold)); }
+  .plans-card--picked .plans-card__count::after { background-color: rgb(var(--plans-line) / 0.6); }
+  .plans-card--picked .plans-card__text { color: rgb(var(--fs-white) / 0.92); }
+  .plans-card--picked .plans-card__foot { border-top-color: rgb(var(--plans-line) / 0.6); color: rgb(var(--plans-gold)); }
+
+  /* ── 7. ALL THE TOOLS: six families, three a row. A tool in your plan is navy; one that is not is a line ───────────── */
+  .plans-tools__count { display: inline-flex; align-items: center; min-height: 28px; margin: 0; padding: 0 14px; border-radius: 999px; background-color: var(--castle-sky); font-size: 11.5px; line-height: 1; font-weight: 700; white-space: nowrap; color: rgb(var(--fs-white)); }
+  .plans-tools__families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 40px; margin-top: 21px; }
+  .plans-family__name { margin: 0; font-size: 10.5px; line-height: 14px; font-weight: 700; letter-spacing: 0.14em; text-align: center; color: var(--fs-gold-text); }
+  .plans-family__tools { display: grid; gap: 7px; margin: 11px 0 0; padding: 0; list-style: none; }
+  .plans-tool { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 33px; padding: 0 12px; border: 1px solid rgb(var(--plans-line)); border-radius: 999px; font-size: 12.5px; line-height: 1; font-weight: 600; text-align: center; color: rgb(var(--castle-navy) / 0.62); }
+  .plans-tool--in { border-color: var(--castle-sky); background-color: var(--castle-sky); color: rgb(var(--fs-white)); }
+  /* whether a tool is in the plan, in words, for a screen reader alone: in the page, and drawn nowhere */
+  .plans-tool__state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ── 8. FROM 1024PX: one size up, and the six families in one row ───────────── */
+  @media (min-width: 1024px) {
+    .plans-eyebrow { font-size: 12px; }
+    .plans__inner { padding-top: 12px; padding-bottom: 64px; }
+    .plans__choices { margin-top: 28px; }
+    .plans-choice__name { margin-top: 8px; }
+    .plans-choice__pill { min-height: 38px; padding: 0 19px; font-size: 13.5px; }
+    .plans-yours { gap: 30px; margin-top: 30px; padding: 26px 32px 27px; }
+    .plans-yours__name { font-size: 26px; }
+    .plans-yours__count { font-size: 13.5px; }
+    .plans-yours__point { font-size: 14px; line-height: 17px; }
+    .plans-yours__join { min-width: 208px; min-height: 48px; font-size: 14px; }
+    .plans-yours__price { font-size: 12.5px; }
+    .plans-toggle { font-size: 13.5px; }
+    .plans-part__title { font-size: 26px; }
+    .plans-part__note { font-size: 13.5px; }
+    .plans-card { min-height: 176px; padding: 22px 22px 4px; }
+    .plans-card--picked { padding-top: 20px; }
+    .plans-card__count { font-size: 11px; }
+    .plans-card__name { font-size: 22px; }
+    .plans-card__text { font-size: 14.5px; line-height: 22px; }
+    .plans-card__foot { font-size: 13.5px; }
+    .plans-tools__count { font-size: 12px; }
+    .plans-tools__families { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 20px; }
+    .plans-family__name { font-size: 11px; }
+    .plans-tool { min-height: 34px; font-size: 13px; }
+  }
+
+  /* ── 9. UP TO 768PX: the ask takes a row of its own under the plan ───────────── */
+  @media (max-width: 768px) {
+    .plans-yours { grid-template-columns: minmax(0, 0.56fr) 1px minmax(0, 1fr); gap: 22px; padding: 20px 28px 21px; }
+    .plans-yours__point { font-size: 12.5px; }
+    .plans-yours__cta { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; flex-direction: row; gap: 18px; }
+    .plans-yours__join { flex: 1; min-width: 0; min-height: 44px; }
+  }
+
+  /* ── 10. A PHONE, up to 560px: the drawings one under another, the plan in one column, one card a row, two families a row ───────────── */
+  @media (max-width: 560px) {
+    .plans__inner { padding: 10px 20px 40px; }
+    .plans__choices { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+    .plans-choice { display: grid; grid-template-columns: 124px minmax(0, 1fr); column-gap: 18px; align-items: center; justify-items: start; padding: 14px 0; text-align: left; }
+    .plans-choice + .plans-choice::before { top: 0; right: 0; bottom: auto; width: auto; height: 1px; }
+    .plans-choice__art { grid-column: 1; grid-row: 1 / span 3; width: 124px; }
+    .plans-choice__name { grid-column: 2; margin-top: 0; font-size: 24px; }
+    .plans-choice__line { grid-column: 2; margin-top: 2px; padding: 0; font-size: 13px; }
+    .plans-choice__pill { grid-column: 2; min-height: 44px; margin-top: 9px; }
+    .plans-yours { grid-template-columns: minmax(0, 1fr); row-gap: 18px; margin-top: 10px; padding: 22px 20px; }
+    .plans-yours::before { grid-column: 1; grid-row: 2; height: 1px; }
+    .plans-yours__points { grid-column: 1; grid-row: 3; }
+    .plans-yours__point { font-size: 14px; line-height: 18px; }
+    .plans-yours__cta { grid-row: 4; flex-direction: column; align-items: stretch; gap: 12px; }
+    .plans-yours__join { flex: none; min-height: 48px; }
+    .plans-yours__price { text-align: center; }
+    .plans-toggle { padding: 0 14px; }
+    .plans-compare__cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .plans-card { min-height: 0; }
+    .plans-tools__families { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+    .plans-tool { min-height: 36px; }
+  }
+  /* under 384px the two toggles do not fit one row: one under the other, and no rule between them */
+  @media (max-width: 383.98px) {
+    .plans__toggles { flex-direction: column; }
+    .plans-toggle { min-height: 44px; }
+    .plans-toggle + .plans-toggle::before { content: none; }
+  }
+
+  /* ── 11. THE POINTER AND MOTION ───────────── */
+  @media (hover: hover) {
+    .plans-choice__pill:hover { border-color: var(--fs-gold-text); }
+    .plans-choice__pill--always:hover { border-color: transparent; }
+    .plans-choice__pill--on:hover { border-color: rgb(var(--castle-navy)); background-color: rgb(var(--castle-navy)); }
+    .plans-yours__join:hover { background-color: rgb(var(--fs-white)); }
+    .plans-toggle:hover, .plans-card__choose:hover { color: var(--fs-gold-text); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .plans-choice__pill, .plans-yours__join, .plans-toggle, .plans-card__choose { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+    .plans-toggle__caret { transition: transform 0.15s ease; }
+  }
+
+  /* THIS PAGE'S OWN, not the design: the page under the section; a strip of the hero's band over it; and the act heading's box, which is the app's own
+     rule (.ts-fs-heading in src/app/globals.css) with ONE VALUE CHANGED BY THIS DESIGN: its top padding, 27px, where it is clamp(52px, 6.6vw, 96px). */
+  html, body { margin: 0; background-color: rgb(var(--bg)); }
+  .page-hero-foot { height: 8px; background-color: var(--castle-sky); }
+  .fs-heading { box-sizing: border-box; max-width: 1280px; margin-inline: auto; padding: 27px 16px 0; }
+  @media (min-width: 1024px) { .fs-heading { padding-inline: 32px; } }
+</style>
+</head>
+<body>
+<div class="page-hero-foot" aria-hidden="true"></div>
+
+<div class="fs-heading">
+  <h2 class="plans-eyebrow" data-act-heading>What We Do</h2>
+</div>
+<section id="modules" class="plans" aria-label="Software plans" data-how-to>
+  <div class="plans__inner">
+    <h2 class="plans__title">Financial Software</h2>
+    <p class="plans__lede">Every plan includes Personal. Add Business, Trading, or both.</p>
+
+    <div class="plans__choices" role="group" aria-label="What you run · add any">
+        <div class="plans-choice">
+          <img class="plans-choice__art" src="../../public/brand/plans-personal.webp" alt="" width="432" height="260">
+          <h3 class="plans-choice__name">Personal</h3>
+          <p class="plans-choice__line">Banking, budgets and travel</p>
+          <p class="plans-choice__pill plans-choice__pill--always">13 tools included</p>
+        </div>
+        <div class="plans-choice">
+          <img class="plans-choice__art" src="../../public/brand/plans-business.webp" alt="" width="432" height="260">
+          <h3 class="plans-choice__name" id="fs-run-business">Business</h3>
+          <p class="plans-choice__line">Invoices, payroll and contracts</p>
+          <button class="plans-choice__pill" type="button" data-module="business" aria-describedby="fs-run-business"><svg class="plans-choice__sign" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 1v8M1 5h8"></path></svg>Add 10 tools</button>
+        </div>
+        <div class="plans-choice">
+          <img class="plans-choice__art" src="../../public/brand/plans-trading.webp" alt="" width="432" height="260">
+          <h3 class="plans-choice__name" id="fs-run-trading">Trading</h3>
+          <p class="plans-choice__line">Brokerage and trade log</p>
+          <button class="plans-choice__pill" type="button" data-module="trading" aria-describedby="fs-run-trading"><svg class="plans-choice__sign" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 1v8M1 5h8"></path></svg>Add 2 tools</button>
+        </div>
+    </div>
+
+    <div class="plans-yours" data-plan="personal">
+      <div class="plans-yours__lead" aria-live="polite" aria-atomic="true">
+        <p class="plans-yours__label">Your plan</p>
+        <h3 class="plans-yours__name"><span class="plans-yours__part">Personal</span></h3>
+        <p class="plans-yours__count">13 of 25 tools</p>
+      </div>
+      <ul class="plans-yours__points">
+        <li class="plans-yours__point">See all your accounts together</li>
+        <li class="plans-yours__point">Plan your days and what they cost</li>
+        <li class="plans-yours__point">Keep bookings and receipts together</li>
+      </ul>
+      <div class="plans-yours__cta">
+        <button class="plans-yours__join" type="button">Join early access<svg class="plans-yours__arrow" width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h18M15 1l4 4-4 4"></path></svg></button>
+        <p class="plans-yours__price">Pricing announced at launch</p>
+      </div>
+    </div>
+
+    <div class="plans__toggles">
+      <button class="plans-toggle" type="button" aria-expanded="false" aria-controls="fs-all-plans">Compare all four plans<svg class="plans-toggle__caret" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"></path></svg></button>
+      <button class="plans-toggle" type="button" aria-expanded="false" aria-controls="fs-all-tools">View all 25 tools<svg class="plans-toggle__caret" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"></path></svg></button>
+    </div>
+
+    <div class="plans-compare" id="fs-all-plans" hidden>
+      <div class="plans-part__head">
+        <h3 class="plans-part__title">Compare plans</h3>
+        <p class="plans-part__note">Pricing announced at launch</p>
+      </div>
+      <div class="plans-compare__cards">
+          <div class="plans-card plans-card--picked" data-plan="personal">
+            <p class="plans-card__count">13 tools</p>
+            <h4 class="plans-card__name" id="fs-card-personal">Personal</h4>
+            <p class="plans-card__text">Track spending, build a budget and plan your trips.</p>
+            <p class="plans-card__foot plans-card__yours">Your plan</p>
+          </div>
+          <div class="plans-card" data-plan="business">
+            <p class="plans-card__count">23 tools</p>
+            <h4 class="plans-card__name" id="fs-card-business">Personal + Business</h4>
+            <p class="plans-card__text">Add invoicing, contracts and payroll to your personal tools.</p>
+            <button class="plans-card__foot plans-card__choose" type="button" aria-describedby="fs-card-business">Choose plan<svg class="plans-card__arrow" width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h18M15 1l4 4-4 4"></path></svg></button>
+          </div>
+          <div class="plans-card" data-plan="trading">
+            <p class="plans-card__count">15 tools</p>
+            <h4 class="plans-card__name" id="fs-card-trading">Personal + Trading</h4>
+            <p class="plans-card__text">Add brokerage accounts and a trade log to your personal tools.</p>
+            <button class="plans-card__foot plans-card__choose" type="button" aria-describedby="fs-card-trading">Choose plan<svg class="plans-card__arrow" width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h18M15 1l4 4-4 4"></path></svg></button>
+          </div>
+          <div class="plans-card" data-plan="everything">
+            <p class="plans-card__count">25 tools</p>
+            <h4 class="plans-card__name" id="fs-card-everything">Personal + Business + Trading</h4>
+            <p class="plans-card__text">Manage personal finances, business books and trades together.</p>
+            <button class="plans-card__foot plans-card__choose" type="button" aria-describedby="fs-card-everything">Choose plan<svg class="plans-card__arrow" width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h18M15 1l4 4-4 4"></path></svg></button>
+          </div>
+      </div>
+    </div>
+
+    <div class="plans-tools" id="fs-all-tools" hidden>
+      <div class="plans-part__head">
+        <h3 class="plans-part__title">All 25 tools</h3>
+        <p class="plans-tools__count">13 included</p>
+      </div>
+      <div class="plans-tools__families">
+          <div>
+            <h4 class="plans-family__name">THE WORK</h4>
+            <ul class="plans-family__tools">
+              <li class="plans-tool plans-tool--in" data-module="personal">Calendar<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Tasks<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Time<span class="plans-tool__state">In this plan</span></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="plans-family__name">MONEY IN</h4>
+            <ul class="plans-family__tools">
+              <li class="plans-tool" data-module="business">CRM<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool" data-module="business">Contracts<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool" data-module="business">Invoicing<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool" data-module="business">Payments<span class="plans-tool__state">Not in this plan</span></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="plans-family__name">MONEY OUT</h4>
+            <ul class="plans-family__tools">
+              <li class="plans-tool" data-module="business">Bill Pay<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool" data-module="business">Payroll<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Expenses<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Travel<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Mileage<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Budget<span class="plans-tool__state">In this plan</span></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="plans-family__name">WHAT YOU OWN</h4>
+            <ul class="plans-family__tools">
+              <li class="plans-tool plans-tool--in" data-module="personal">Banking<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Fixed Assets<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Retirement<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool" data-module="trading">Brokerage<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool" data-module="trading">Trade Log<span class="plans-tool__state">Not in this plan</span></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="plans-family__name">WHAT YOU OWE</h4>
+            <ul class="plans-family__tools">
+              <li class="plans-tool plans-tool--in" data-module="personal">Debt<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool" data-module="business">Sales Tax<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool" data-module="business">Entity Filings<span class="plans-tool__state">Not in this plan</span></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="plans-family__name">THE PROOF</h4>
+            <ul class="plans-family__tools">
+              <li class="plans-tool plans-tool--in" data-module="personal">Bookkeeping<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool plans-tool--in" data-module="personal">Tax<span class="plans-tool__state">In this plan</span></li>
+              <li class="plans-tool" data-module="business">Compliance<span class="plans-tool__state">Not in this plan</span></li>
+              <li class="plans-tool" data-module="business">FP&amp;A<span class="plans-tool__state">Not in this plan</span></li>
+            </ul>
+          </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// THE STATES. What you run is two switches (Personal is always in); each toggle opens its own part. Everything drawn follows from those four.
+// A shut part is not in the page: the app draws it not at all, and this script takes it out of the page and puts it back when its toggle opens.
+// (The markup above holds both, hidden, so that the script has them to put back.)
+(function () {
+  var PLANS = [{"id": "personal", "modules": ["personal"], "parts": ["Personal"], "count": 13, "points": ["See all your accounts together", "Plan your days and what they cost", "Keep bookings and receipts together"]}, {"id": "business", "modules": ["personal", "business"], "parts": ["Personal", "+ Business"], "count": 23, "points": ["Track personal and business spending", "Send invoices and manage payroll", "Match payments to your books"]}, {"id": "trading", "modules": ["personal", "trading"], "parts": ["Personal", "+ Trading"], "count": 15, "points": ["See cash and positions together", "Trace each entry to its source", "Keep your books and trade log in sync"]}, {"id": "everything", "modules": ["personal", "business", "trading"], "parts": ["Personal", "+ Business", "+ Trading"], "count": 25, "points": ["See cash, invoices and positions together", "Trace each entry to its source", "Keep your books and trade log in sync"]}];
+  var COUNTS = {"personal": 13, "business": 10, "trading": 2};
+  var PLUS = "<svg class=\"plans-choice__sign\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 1v8M1 5h8\"></path></svg>", MINUS = "<svg class=\"plans-choice__sign\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M1 5h8\"></path></svg>", ARROW = "<svg class=\"plans-card__arrow\" width=\"20\" height=\"10\" viewBox=\"0 0 20 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M1 5h18M15 1l4 4-4 4\"></path></svg>";
+  var state = { business: false, trading: false, plans: false, tools: false };
+  var inner = document.querySelector('.plans__inner');
+  var PARTS = [['plans', document.getElementById('fs-all-plans')], ['tools', document.getElementById('fs-all-tools')]];
+  var q = function (s, root) { return (root || document).querySelector(s); };
+  var all = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
+  function planOf() {
+    var want = ['personal'].concat(state.business ? ['business'] : [], state.trading ? ['trading'] : []);
+    return PLANS.filter(function (p) { return p.modules.length === want.length && want.every(function (m) { return p.modules.indexOf(m) > -1; }); })[0];
+  }
+  function paint() {
+    var plan = planOf();
+    all('.plans-choice__pill[data-module]').forEach(function (pill) {
+      var on = state[pill.getAttribute('data-module')];
+      pill.classList.toggle('plans-choice__pill--on', on);
+      pill.innerHTML = (on ? MINUS : PLUS) + (on ? 'Remove ' : 'Add ') + COUNTS[pill.getAttribute('data-module')] + ' tools';
+    });
+    var yours = q('.plans-yours');
+    yours.setAttribute('data-plan', plan.id);
+    q('.plans-yours__name', yours).innerHTML = plan.parts.map(function (part) { return '<span class="plans-yours__part">' + part + '</span>'; }).join(' ');
+    q('.plans-yours__count', yours).textContent = plan.count + ' of 25 tools';
+    q('.plans-yours__points', yours).innerHTML = plan.points.map(function (pt) { return '<li class="plans-yours__point">' + pt + '</li>'; }).join('');
+    PARTS.forEach(function (pair) {
+      var toggle = q('.plans-toggle[aria-controls="' + pair[1].id + '"]');
+      toggle.setAttribute('aria-expanded', String(state[pair[0]]));
+      toggle.classList.toggle('plans-toggle--open', state[pair[0]]);
+      pair[1].hidden = false;
+      if (state[pair[0]]) inner.appendChild(pair[1]); else if (pair[1].parentNode) pair[1].parentNode.removeChild(pair[1]);
+    });
+    PARTS.map(function (pair) { return pair[1]; }).forEach(function (part) { all('.plans-card', part).forEach(function (card) {
+      var picked = card.getAttribute('data-plan') === plan.id;
+      card.classList.toggle('plans-card--picked', picked);
+      var next = document.createElement('div');
+      next.innerHTML = picked
+        ? '<p class="plans-card__foot plans-card__yours">Your plan</p>'
+        : '<button class="plans-card__foot plans-card__choose" type="button" aria-describedby="fs-card-' + card.getAttribute('data-plan') + '">Choose plan' + ARROW + '</button>';
+      card.replaceChild(next.firstChild, q('.plans-card__foot', card));
+    }); });
+    all('.plans-tool', PARTS[1][1]).forEach(function (tool) {
+      var inPlan = plan.modules.indexOf(tool.getAttribute('data-module')) > -1;
+      tool.classList.toggle('plans-tool--in', inPlan);
+      q('.plans-tool__state', tool).textContent = inPlan ? "In this plan" : "Not in this plan";
+    });
+    q('.plans-tools__count', PARTS[1][1]).textContent = plan.count + ' included';
+  }
+  document.addEventListener('click', function (event) {
+    var pill = event.target.closest('.plans-choice__pill[data-module]');
+    if (pill) { var m = pill.getAttribute('data-module'); state[m] = !state[m]; paint(); return; }
+    var toggle = event.target.closest('.plans-toggle');
+    if (toggle) { var key = toggle.getAttribute('aria-controls') === 'fs-all-plans' ? 'plans' : 'tools'; state[key] = !state[key]; paint(); return; }
+    var choose = event.target.closest('.plans-card__choose');
+    if (choose) {
+      var plan = PLANS.filter(function (p) { return p.id === choose.closest('.plans-card').getAttribute('data-plan'); })[0];
+      state.business = plan.modules.indexOf('business') > -1; state.trading = plan.modules.indexOf('trading') > -1; paint();
+    }
+  });
+  location.hash.slice(1).split(',').forEach(function (key) { if (key in state) state[key] = true; });
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -25,6 +25,42 @@ from `ds.ts` instead of copy-pasting Tailwind strings.
 | **DATA** | `list` / `row` / `numeral` / `columnHeader` / `traceLine` | COMPACT-1 list rows, FD-3-2 tables, FD-1o cost trace |
 | **LAYOUT** | `strip` / `snapRail` / `snapItem` / `stack` | the section strip, scroll-snap rail, vertical stack |
 
+## The home page's Financial Software section, under the castle hero (PLANS-CASTLE-01, 2026-12-28)
+The approved design (`design-refs/plans-castle-01/`) replaces what the home page's Financial Software section drew until
+now, its short view: the panel with the question, its three choices and two toggles, and the one plan the choices
+picked (HOME-TRIM-02 and HOME-PLANS-05; `design-refs/home-trim-02/` and `design-refs/home-plans-05/` stay, as the
+record). It is redrawn in the navy, the gold and the serif of the castle hero above it. The name of the act, What We Do,
+is a small eyebrow in gold with a short rule on either side. Under the section's name and one line stand three drawings
+(`public/brand/plans-personal.webp`, `plans-business.webp` and `plans-trading.webp`, each 432 by 260) to pick what you
+run: Personal is always in, and a pill under each of the other two adds it or takes it out. Then your plan, on the
+navy, with its three lines and the ask; then two toggles, each opening its part below — the four plans as cards, and
+the tools, family by family. The design brings three colours. They are tokens, typed once in `src/app/globals.css`
+`:root` as `--ts-<token>`, named and valued as the first table under Tokens in the README of the handoff:
+
+| Token | Value | Used for |
+|---|---|---|
+| `plans-gold` | `242 215 158` | on the navy: the ask, the small capitals, the dashes, the picked card's foot; at 0.42 on the ground, the pill that says what is included |
+| `plans-gold-rule` | `#BB9862` | the rule over your plan and over the picked card; an Add pill's line; the two rules beside What We Do |
+| `plans-line` | `210 200 178` | every hairline on the ground; at 0.6 the hairlines on the navy |
+
+That table is the handoff's own, word for word. The design also reads seven tokens the app held already, each at the
+value it had: `bg` (`250 248 243`), `border` (`221 214 232`), `castle-navy` (`11 23 54`), `castle-sky` (`#0F2233`),
+`fs-white` (`255 255 255`), `fs-gold-text` (`#8A6408`) and `fs-gold-deep` (`#6B4E00`). None of the seven is declared a
+second time, no hex is typed in the component or in the port, and every `rgb()` in the port reads a token.
+
+The short view (`HowToShortView`, `src/components/landing/HowToSection.tsx`) is drawn by the stylesheet of the
+reference, its lines 35 to 201, ported line for line into `globals.css` under the `ts-` prefix (`.ts-plans`,
+`.ts-plans-choice`, `.ts-plans-yours`, `.ts-plans-toggle`, `.ts-plans-card`, `.ts-plans-tool`, …) with three
+differences, which the note over the port names. It stands as section 9, under the notes of the two blocks it replaces,
+whose rules are gone. Its words and its counts are those of `src/lib/plansCastle.ts`: every new word is typed once
+there, and every count is counted from the sheet. `src/lib/__tests__/plansCastle01.test.ts` holds the port equal to
+`design-refs/plans-castle-01/Section-Reference.html`, the tokens to the two tables of the README, this table to the
+same values, and the section, in each of its sixteen states, to the markup that the reference's own script paints.
+
+The section's own page, `/financial-software`, keeps the look of HOME-PLANS-04: it mounts the whole view, which this
+design does not touch, and the section headed The Financial Software section (HOME-PLANS-04, 2026-11-12), below, is
+still its spec.
+
 ## The castle hero and the white top bar (HERO-CASTLE-01, 2026-12-27)
 The approved castle design (`design-refs/hero-castle-01/`) replaces what the two designs under this section drew on the
 guest landing and in the top bar: the violet band with the crest art, its subline and its gold pills; the glass pill of a

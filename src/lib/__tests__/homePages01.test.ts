@@ -458,7 +458,7 @@ test('T3 /about is force-dynamic and computes the day once, inside its page func
 
 // ── T4 · RULING A'S ONE VALUE ────────────────────────────────────────────────
 
-test('T4 ruling a\'s one value: one rule inside the Financial Software port, of one declaration — padding-top, the first value the two pillars\' inner boxes carry; the home page\'s 12px stands; the hook is worn by the one page\'s <main> and by nothing else', () => {
+test('T4 ruling a\'s one value: one rule inside the Financial Software port, of one declaration — padding-top, the first value the two pillars\' inner boxes carry; the home page\'s 12px stands; the hook is worn by the one page\'s <main> and by nothing else (PLANS-CASTLE-01, 2026-12-28: ts-fs__inner is written once now, in the whole view — the home page\'s short view has an inner box of its own, ts-plans__inner, ruled by its own port; one in each view until then)', () => {
   const css = code(GLOBALS);
   const all = declarations(css);
   const VALUE = 'clamp(44px, 5.6vw, 80px)';
@@ -489,8 +489,8 @@ test('T4 ruling a\'s one value: one rule inside the Financial Software port, of 
   assert.equal(count(code(FS.file), 'ts-fs-page'), 1);
   assert.equal(count(code(FS.file), '<main className="ts-fs-page">'), 1, 'on <main>');
   // HOME-TRIM-02 (Alex's brief, 2026-11-14 19:11 Manila; built 2026-11-15), ruling b: the short view's section has its own inner box, as its reference draws it — written once in each view, and
-  // neither wears the hook. Until then: 1, 'and the inner box is the section's own, as it was'.
-  assert.equal(count(code(HOW_TO), 'className="ts-fs__inner"'), 2, 'and the inner box is the section\'s own, as it was — one in each view');
+  // neither wears the hook. Until then: 1, 'and the inner box is the section's own, as it was'. PLANS-CASTLE-01 (2026-12-28): 1 again — the short view's inner box wears its own port's class, ts-plans__inner, so this class is the whole view's alone.
+  assert.equal(count(code(HOW_TO), 'className="ts-fs__inner"'), 1, 'and the inner box is the section\'s own, as it was — one in each view (PLANS-CASTLE-01, 2026-12-28: one, the whole view\'s — the short view\'s inner box is its own port\'s, ts-plans__inner; one in each view until then)');
   // the page draws no "What We Do": the box over the section on the home page is Landing.tsx's, and no page mounts or types it
   assert.equal(count(code(LANDING), 'className="ts-fs-heading"'), 1, 'the What We Do box is the landing\'s');
   for (const page of PAGES) assert.doesNotMatch(code(page.file), /ts-fs-heading|WHAT_WE_DO_HEADING|What We Do/, `${page.file} draws no "What We Do"`);
@@ -498,7 +498,7 @@ test('T4 ruling a\'s one value: one rule inside the Financial Software port, of 
 
 // ── T5 · THE DOOR ────────────────────────────────────────────────────────────
 
-test('T5 the door: a function is drawn as the button it was, a link as a link in the button\'s class; the two renders are equal but for the door, in all four states; the page hands /pricing\'s own door; the link carries no handler', () => {
+test('T5 the door: a function is drawn as the button it was, a link as a link in the button\'s class; the two renders are equal but for the door, in all four states; the page hands /pricing\'s own door; the link carries no handler (PLANS-CASTLE-01, 2026-12-28: the section tells the door apart twice now — in PlanBody, and at the short view\'s ask, which draws the same two arms; once until then)', () => {
   const link: JoinDoor = { kind: 'link', href: '/' };
   const noop = (): void => {};
   const STATES = [{ business: false, trade: false }, { business: true, trade: false }, { business: false, trade: true }, { business: true, trade: true }];
@@ -547,7 +547,7 @@ test('T5 the door: a function is drawn as the button it was, a link as a link in
   assert.ok(code(PLANS_SECTION).includes("| { kind: 'link'; href: string };"), 'PlanDoor\'s link arm, the precedent');
   const section = code(HOW_TO);
   assert.equal(count(section, "export type JoinDoor = (() => void) | { readonly kind: 'link'; readonly href: string };"), 1, 'the same shape, declared in the section\'s own file');
-  assert.equal(count(section, "typeof onJoin === 'function'"), 1, 'told apart once, where the door is drawn');
+  assert.equal(count(section, "typeof onJoin === 'function'"), 2, 'told apart once, where the door is drawn (PLANS-CASTLE-01, 2026-12-28: twice — in PlanBody, and at the short view\'s ask; once until then)');
   assert.doesNotMatch(section, /PlansSection|next\/link|\buseRouter\b|signIn|signUp|LoginBox/, 'no second sign-up modal, no new auth code: nothing of the plans section, no router, no auth import');
 });
 

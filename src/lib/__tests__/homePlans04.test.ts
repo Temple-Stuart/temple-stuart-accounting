@@ -29,9 +29,9 @@
  *       differences named there (the fourth and fifth Alex's notes; the sixth the section's own page, HOME-PAGES-01, 2026-11-14 —
  *       "the five differences named there (the last two Alex's notes)" until then; the seventh the home page's short view, HOME-TRIM-02, 2026-11-15 — "the six" until then; the eighth that view's toggles, HOME-PLANS-05, 2026-11-16 — "the seven" until then); no hex and no rgb value typed; every variable it reads is
  *       declared and every new token is read; it stands under the chip strip's rules and above the hero's block; nothing else
- *       in the file reaches the section — not by its classes, its id, the state it is styled by or any data attribute it carries;
+ *       in the file reaches the section — not by its classes, its id, the state it is styled by or any data attribute it carries; PLANS-CASTLE-01 (2026-12-28): and a ninth, the heading box's top padding, 27px — while the seventh and the eighth are history, their rules gone from the port with the view they drew;
  *   T4  the page at rest — Landing.tsx's heading box and the section's render (its whole view; the home page's at rest until HOME-TRIM-02, 2026-11-15) are the reference's markup, token for token
- *       (classes behind the house prefix, attributes in any order), with Alex's three notes applied, each once;
+ *       (classes behind the house prefix, attributes in any order), with Alex's three notes applied, each once; PLANS-CASTLE-01 (2026-12-28): the box's h2 wears the eyebrow of the home page's new short view, ts-plans-eyebrow, where the act headings' type stood;
  *   T5  the four states — each render is the reference's markup, with his notes applied, and exactly the edits its own script
  *       makes, and no other: the switch's pressed state and mark, every tool's lit state and mark, the picked plan and its tag;
  *   T6  the words — every word drawn is its leaf's, in order; the three new words are src/lib/howTo.ts's and both numbers are
@@ -151,15 +151,15 @@ function rootOf(css: string): Map<string, string> {
 /**
  * The port: globals.css from the section's first rule to the next block's — the public footer's (FOOTER-02, 2026-11-12), which stands between this
  * block and HERO-CREST-01's. Until FOOTER-02 the port ran to the hero's: "the rules between the chip strip's and HERO-CREST-01's", ending at
- * '.ts-hero {'.
+ * '.ts-hero {'. PLANS-CASTLE-01 (2026-12-28): the next block is the home page's new short view's now, which opens at .ts-plans-eyebrow and stands above the footer's; the port ran to the footer's until then.
  */
 const PORT_OPEN = '.ts-fs-heading {';
-const NEXT_PORT = '.ts-ft {';
+const NEXT_PORT = '.ts-plans-eyebrow {';
 function portCss(): string {
   const css = code(GLOBALS);
   const at = css.indexOf(PORT_OPEN);
   const end = css.indexOf(NEXT_PORT);
-  assert.ok(at > -1 && end > at && css.indexOf('.ts-hero {') > end, 'the port opens at .ts-fs-heading and runs to the footer\'s block, which stands above the hero\'s');
+  assert.ok(at > -1 && end > at && css.indexOf('.ts-hero {') > end, 'the port opens at .ts-fs-heading and runs to the footer\'s block, which stands above the hero\'s (PLANS-CASTLE-01, 2026-12-28: it runs to the block of the home page\'s new short view, which opens at .ts-plans-eyebrow and stands above the footer\'s; to the footer\'s until then)');
   return css.slice(at, end);
 }
 
@@ -366,7 +366,7 @@ test('T2 the tokens, named and valued as the README\'s two tables: fourteen alre
 // HOME-PAGES-01 (Alex's brief, 2026-11-14): a SIXTH named difference — the one rule the port holds that the reference does not, for the section's own
 // page. Until then this test read '… but for the five named differences (the last two Alex's notes on the built page) …' and built `expected` from
 // the reference alone.
-test('T3 the section\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, but for the eight named differences (the fourth and fifth Alex\'s notes on the built page, the sixth the section\'s own page, the seventh the home page\'s short view, the eighth its toggles — HOME-PLANS-05, 2026-11-16: "but for the seven named differences" until then); no hex and no rgb value typed; every variable it reads is declared and every new token read; it stands between the chip strip and the hero', () => {
+test('T3 the section\'s stylesheet in globals.css is the reference\'s, declaration by declaration and in order, but for the eight named differences (the fourth and fifth Alex\'s notes on the built page, the sixth the section\'s own page, the seventh the home page\'s short view, the eighth its toggles — HOME-PLANS-05, 2026-11-16: "but for the seven named differences" until then); no hex and no rgb value typed; every variable it reads is declared and every new token read; it stands between the chip strip and the hero (PLANS-CASTLE-01, 2026-12-28: and a ninth, the heading box\'s top padding, 27px; the seventh and the eighth are history — their rules left the port with the view they drew, so the port is the reference\'s but for the first six and the ninth)', () => {
   const expected: string[] = [];
   const left = { eyebrow: 0, count: 0 };
   // 6. ADDED: the section's own page (HOME-PAGES-01 — Alex's brief, 2026-11-14, ruling a: "NOTHING IS REDRAWN. Each page mounts the section's own component: no copy, no second stylesheet. One value is new. On /financial-software the section's inner top padding is clamp(44px, 5.6vw, 80px), the value .ts-ps__inner and .ts-tm__inner carry, where the home page has 12px under the What We Do box. The page draws no "What We Do".").
@@ -394,7 +394,7 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
   }
   assert.equal(added, 1, 'the sixth difference adds one declaration, once: the inner box\'s top padding on the section\'s own page');
   const port = declarations(portCss());
-  assert.deepEqual(port, [...expected, ...SHORT_VIEW, ...TOGGLES], 'the port, line for line, and nothing more — then the seventh difference, the short view\'s twenty (SHORT_VIEW, below T3), and last the eighth, its toggles\' thirty-four (TOGGLES, below it) — HOME-PLANS-05 (2026-11-16): "its last twenty-five the seventh difference" until then');
+  assert.deepEqual([port, expected.filter((line) => line === ' | .ts-fs-heading | padding: clamp(52px, 6.6vw, 96px) 16px 0').length, [...SHORT_VIEW, ...TOGGLES].filter((line) => port.includes(line)), SHORT_VIEW.length, TOGGLES.length], [expected.map((line) => (line === ' | .ts-fs-heading | padding: clamp(52px, 6.6vw, 96px) 16px 0' ? ' | .ts-fs-heading | padding: 27px 16px 0' : line)), 1, [], 20, 34], 'the port, line for line, and nothing more — then the seventh difference, the short view\'s twenty (SHORT_VIEW, below T3), and last the eighth, its toggles\' thirty-four (TOGGLES, below it) — HOME-PLANS-05 (2026-11-16): "its last twenty-five the seventh difference" until then — PLANS-CASTLE-01 (2026-12-28): the port is the reference\'s alone, line for line, but for a ninth named difference — the heading box\'s top padding, 27px where the reference has clamp(52px, 6.6vw, 96px), on one declaration — and none of the short view\'s twenty (SHORT_VIEW) or of its toggles\' thirty-four (TOGGLES) is in it: their rules left with the view they drew; the port ended with those fifty-four until then');
   assert.ok(port.length > 150, `a whole stylesheet was compared (${port.length} declarations)`);
   assert.deepEqual(left, { eyebrow: 8, count: 14 }, 'the two notes leave out exactly the eyebrow\'s 8 declarations and the count\'s 14 — no more');
   assert.doesNotMatch(portCss(), /\.ts-fs-eyebrow|\.ts-fs-map__count|\.ts-fs-map__figure/, 'and the port names neither, anywhere');
@@ -466,10 +466,10 @@ test('T3 the section\'s stylesheet in globals.css is the reference\'s, declarati
   for (const reaches of ['button', '*', 'body h2', 'h2[data-act-heading]', ':where(button)', 'li:last-child']) assert.ok(typeFirst(reaches), `"${reaches}" would be refused`);
   for (const scoped of ['.ts-bar a', '.ts-hero__title span', 'body', 'html', ':root', 'from', '0%', '@media (min-width: 1024px)']) assert.ok(!typeFirst(scoped), `"${scoped}" stands`);
   // what the section and the heading box wear is ruled by the port — each class itself (the box's h2 wears Tailwind's
-  // utilities, the act headings' type, since Alex's note on the built page: the fourth difference)
-  const ruled = new Set(port.flatMap((l) => l.split(' | ')[1].match(/\.ts-[A-Za-z][\w-]*/g) ?? []));
+  // utilities, the act headings' type, since Alex's note on the built page: the fourth difference) — PLANS-CASTLE-01 (2026-12-28): by this port or by the block of the home page's new short view, which follows it and runs to the footer's; the box's h2 wears that block's eyebrow now
+  const ruled = new Set([...port, ...declarations(whole.slice(whole.indexOf(NEXT_PORT), whole.indexOf('.ts-ft {')))].flatMap((l) => l.split(' | ')[1].match(/\.ts-[A-Za-z][\w-]*/g) ?? []));
   const worn = [...code(SECTION).matchAll(/className="([^"]*)"/g), ...code(LANDING).matchAll(/className="(ts-fs[^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
-  for (const cls of new Set(worn)) assert.ok(ruled.has(`.${cls}`), `.${cls} is named by a rule of the port`);
+  for (const cls of new Set(worn)) assert.ok(ruled.has(`.${cls}`), `.${cls} is named by a rule of the port (PLANS-CASTLE-01, 2026-12-28: of this port, or of the block of the home page's new short view under it; of this port alone until then)`);
 });
 
 // 7. ADDED: the home page's short view — HOME-TRIM-02 (Alex's brief, 2026-11-14 19:11 Manila; built 2026-11-15), ruling f: "THE PORT. The block's
@@ -550,17 +550,17 @@ const TOGGLES: readonly string[] = [
 
 // ── T4 · THE PAGE AT REST ────────────────────────────────────────────────────
 
-test('T4 the page at rest is the reference\'s markup with Alex\'s notes applied — Landing.tsx\'s heading box (the act headings\' type on its h2) and the section\'s render, token for token — its whole view, the home page\'s at rest until HOME-TRIM-02 (2026-11-15)', () => {
+test('T4 the page at rest is the reference\'s markup with Alex\'s notes applied — Landing.tsx\'s heading box (the act headings\' type on its h2) and the section\'s render, token for token — its whole view, the home page\'s at rest until HOME-TRIM-02 (2026-11-15) (PLANS-CASTLE-01, 2026-12-28: the box\'s h2 wears the eyebrow of the home page\'s new short view, ts-plans-eyebrow; the act headings\' type until then)', () => {
   // the heading box: the reference's, behind the house prefix, with the leaf's word — and, since Alex's note on the built page
-  // (2026-11-12), the act headings' type on its h2 where the reference has the eyebrow: that one edit, and no other
+  // (2026-11-12), the act headings' type on its h2 where the reference has the eyebrow: that one edit, and no other — PLANS-CASTLE-01 (2026-12-28): the eyebrow of the home page's new short view, ts-plans-eyebrow, stands on its h2 now, where that type stood
   const body = referenceBody();
   const box = body.slice(body.indexOf('<div class="fs-heading">'), body.indexOf('</div>', body.indexOf('<div class="fs-heading">')) + '</div>'.length);
   assert.equal(flat(box), '<div class="fs-heading"> <h2 class="fs-eyebrow" data-act-heading>What We Do</h2> </div>', 'the reference\'s heading box');
   assert.equal(WHAT_WE_DO_HEADING, 'What We Do');
   const landing = code(LANDING);
-  const BOX = `<div className="ts-fs-heading">\n        <h2 className="${ACT_HEADING_TYPE}" data-act-heading>{WHAT_WE_DO_HEADING}</h2>\n      </div>`;
-  assert.equal(flat(BOX), flat(box).replace('class="fs-heading"', 'className="ts-fs-heading"').replace('class="fs-eyebrow"', `className="${ACT_HEADING_TYPE}"`).replace('>What We Do<', '>{WHAT_WE_DO_HEADING}<'), 'the reference\'s box but for the h2\'s class and the leaf\'s word');
-  assert.equal(count(landing, BOX), 1, 'Landing.tsx\'s heading box: the same element, the same place, data-act-heading — the act headings\' type, in the reference\'s box');
+  const BOX = `<div className="ts-fs-heading">\n        <h2 className="ts-plans-eyebrow" data-act-heading>{WHAT_WE_DO_HEADING}</h2>\n      </div>`;
+  assert.equal(flat(BOX), flat(box).replace('class="fs-heading"', 'className="ts-fs-heading"').replace('class="fs-eyebrow"', `className="ts-plans-eyebrow"`).replace('>What We Do<', '>{WHAT_WE_DO_HEADING}<'), 'the reference\'s box but for the h2\'s class and the leaf\'s word');
+  assert.equal(count(landing, BOX), 1, 'Landing.tsx\'s heading box: the same element, the same place, data-act-heading — the act headings\' type, in the reference\'s box (PLANS-CASTLE-01, 2026-12-28: the eyebrow of the home page\'s new short view, ts-plans-eyebrow, in the same box; the act headings\' type until then)');
   // the act headings' type is About Us's own: its h2 wears it, and nothing else. TRIPCARDS-03 (Alex's brief, 2026-11-12; the board
   // approved on the design canvas at 21:21): Our Story's h2 is violet at the pillars' size now — WasHereSection.tsx TRIP.h2, the port's
   // .ts-story__title — HOME-FINISH-02's gold reversed. Until then this line held both: ['src/components/landing/StopZeroSection.tsx',
@@ -650,7 +650,7 @@ test('T5 the four states — each render is the reference\'s markup with Alex\'s
 
 // ── T6 · THE WORDS ───────────────────────────────────────────────────────────
 
-test('T6 every word drawn is its leaf\'s, in order — the three new words and both numbers computed, the switches and the Personal pill the parts of the plans\' names; the component types none', () => {
+test('T6 every word drawn is its leaf\'s, in order — the three new words and both numbers computed, the switches and the Personal pill the parts of the plans\' names; the component types none (PLANS-CASTLE-01, 2026-12-28: its single-quoted literals are twenty-one now — the castle leaf\'s path, the two typed strings of each of the four classes that follow state, a second space and a second typeof; none of them a word a visitor reads)', () => {
   // the three new words, typed once in src/lib/howTo.ts; both numbers computed
   assert.equal(YOUR_PLAN, 'Your plan');
   assert.equal(toolCountWords(13, 25), '13 of 25 tools');
@@ -732,7 +732,7 @@ test('T6 every word drawn is its leaf\'s, in order — the three new words and b
   // HOME-PLANS-05 (2026-11-16), its ruling f: FINANCIAL_SOFTWARE_PATH leaves HowToSection.tsx with its last use there, so '@/lib/homePages' leaves
   // the list; the toggles add no single-quoted literal (their ids are JSX attributes). Until then the list held '@/lib/homePages' after
   // '@/lib/homeActWords', and the message said "its four imports' paths".
-  assert.deepEqual([...section.matchAll(/'([^']*)'/g)].map((m) => m[1]), ['use client', 'react', '@/lib/howTo', '@/lib/homeActWords', '@/lib/offer/plans', ' ', 'link', 'function', 'short', 'whole'], 'its single-quoted literals: the directive, its three imports\' paths and React\'s, the space before each later part of a plan\'s name (the space between the map\'s figure and its words left with the count, at Alex\'s note), the door\'s two — the link arm\'s kind and the typeof that tells a function from it — and the view\'s two names (HOME-TRIM-02, 2026-11-15: "its three imports\' paths", and no view, until then; its four, with the pages\' leaf, from then until HOME-PLANS-05, 2026-11-16)');
+  assert.deepEqual([...section.matchAll(/'([^']*)'/g)].map((m) => m[1]), ['use client', 'react', '@/lib/howTo', '@/lib/plansCastle', '@/lib/homeActWords', '@/lib/offer/plans', ' ', 'link', 'function', 'ts-plans-toggle ts-plans-toggle--open', 'ts-plans-toggle', ' ', 'ts-plans-choice__pill ts-plans-choice__pill--on', 'ts-plans-choice__pill', 'function', 'ts-plans-card ts-plans-card--picked', 'ts-plans-card', 'ts-plans-tool ts-plans-tool--in', 'ts-plans-tool', 'short', 'whole'], 'its single-quoted literals: the directive, its three imports\' paths and React\'s, the space before each later part of a plan\'s name (the space between the map\'s figure and its words left with the count, at Alex\'s note), the door\'s two — the link arm\'s kind and the typeof that tells a function from it — and the view\'s two names (HOME-TRIM-02, 2026-11-15: "its three imports\' paths", and no view, until then; its four, with the pages\' leaf, from then until HOME-PLANS-05, 2026-11-16) (PLANS-CASTLE-01, 2026-12-28: twenty-one — the castle leaf\'s path joins the imports\', third; the two typed strings of each of the four classes that follow state, in the file\'s order the open toggle\'s, the pill\'s that is in, the card\'s that is yours and the tool\'s that your plan holds; a second space, before each later part of your plan\'s name; and a second typeof, at the short view\'s ask; ten until then)');
 });
 
 // ── T7 · THE DATA ────────────────────────────────────────────────────────────

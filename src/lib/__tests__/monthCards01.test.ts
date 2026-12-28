@@ -353,7 +353,7 @@ test('M8 DRAWN: MonthCardsView over monthCardsOf’s answer — the classes of i
 
 // ── S1 ────────────────────────────────────────────────────────────────────────
 
-test('S1 BY SOURCE: AnswersClient mounts the cards once, in Suspense — COMPARE-01 (2026-12-11): under the compare cards, the host asking for [B] (first, both letters, until then); the host reads through Budget’s reader (STATEMENTS-01, 2026-12-20: neither — the statement card stands in the cards’ place, and the host reads nothing; as said until then; STATEMENTS-02, 2026-12-20: the statements stand there now, the compare cards mounted nowhere); the leaf is pure; BudgetReport keeps its 503 lines; globals.css as main holds it', () => {
+test('S1 BY SOURCE: AnswersClient mounts the cards once, in Suspense — COMPARE-01 (2026-12-11): under the compare cards, the host asking for [B] (first, both letters, until then); the host reads through Budget’s reader (STATEMENTS-01, 2026-12-20: neither — the statement card stands in the cards’ place, and the host reads nothing; as said until then; STATEMENTS-02, 2026-12-20: the statements stand there now, the compare cards mounted nowhere); the leaf is pure; BudgetReport keeps its 503 lines; globals.css as main holds it (PLANS-CASTLE-01, 2026-12-28: globals.css is 2,327 lines long — 131 more, the rules of the home page’s Financial Software section, every one of them below :1627; 2,196 until then)', () => {
   const answers = code(ANSWERS);
   assert.doesNotMatch(answers, /^import HomeMonthCards from '@\/components\/home\/HomeMonthCards';$/m, 'STATEMENTS-01 (2026-12-20): the cards are not imported'); // STATEMENTS-01 (2026-12-20): re-pointed — imported until then
   assert.match(whole(ANSWERS), /\nimport HomeStatements from '@\/components\/home\/HomeStatements';\n\/\/ STATEMENTS-02 \(Alex, 2026-12-20\): the statement card \(STATEMENTS-01; the month cards, MONTHCARDS-01, before it\)[^\n]*were imported on these lines/, 'STATEMENTS-02 (2026-12-20): the statements’ import, then a dated line where the statement card’s stood — naming STATEMENTS-01, and MONTHCARDS-01 before it'); // STATEMENTS-02 (2026-12-20): re-pointed — the statement card’s import, its comment naming STATEMENTS-01 and MONTHCARDS-01, until then. STATEMENTS-01 (2026-12-20): re-pointed — the cards’ import, its comment naming MONTHCARDS-01, until then
@@ -381,7 +381,7 @@ test('S1 BY SOURCE: AnswersClient mounts the cards once, in Suspense — COMPARE
   assert.equal(report[94], 'export async function readBudget<T>(url: string): Promise<Read<T>> {');
   assert.ok(report[92].includes("MONTHCARDS-01 (2026-12-10): exported — /home's month cards (home/HomeMonthCards.tsx) read the year report through it too"), report[92]);
   assert.ok(report[116].startsWith('export function ReadWords<T>({ read, what }: { read: Read<T>; what: string }) { // MONTHCARDS-01 (2026-12-10): exported'), report[116]);
-  assert.equal(lineCount(GLOBALS), 2196);
+  assert.equal(lineCount(GLOBALS), 2327);
   const css = whole(GLOBALS).split('\n');
   assert.ok(css[261].startsWith('.ts-live .ts-live-ledger__row { display: grid;'), css[261]);
   assert.equal(css[707], '.ts-post-dot { flex: none; width: 9px; height: 9px; border-radius: 999px; }', 'the dot has no display rule — the span carries inline-block');
