@@ -158,7 +158,7 @@ test('T2 the live module passes the law — alone (module scope) and over every 
   assert.deepEqual(servicesLaw({ throwOnFail: false }), []);
   const migrations = allMigrations();
   assert.deepEqual(servicesLaw({ throwOnFail: false, migrations }), []);
-  assert.deepEqual(needCheckWords(migrations), { dir: MIGRATION_DIR, words: ['setup', 'maintenance', 'custom', 'embed', 'unsure', 'bookkeeping', 'close'] }, 'the LAST migration that adds proposals_need_chk');
+  assert.deepEqual(needCheckWords(migrations), { dir: '20261228170000_front_page_01_needs', words: ['setup', 'maintenance', 'custom', 'embed', 'unsure', 'bookkeeping', 'close', 'books', 'full', 'partial', 'upkeep'] }, 'the LAST migration that adds proposals_need_chk'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the CHECK in force is this step's: SERVICES-01's seven words and the guest home page's four
   assert.doesNotThrow(() => servicesLaw());
 });
 
@@ -200,7 +200,7 @@ test('T2 how the law finds the file: the LAST migration by directory order that 
   // the real tree: ONE-FORM-01's six words are older; SERVICES-01's seven are the last
   const real = allMigrations();
   const adding = real.filter((m) => /ADD CONSTRAINT "proposals_need_chk"/.test(code(`prisma/migrations/${m.dir}/migration.sql`))).map((m) => m.dir);
-  assert.deepEqual(adding, ['20261106120000_one_form_01_close_need', MIGRATION_DIR], 'two migrations add the CHECK; the law reads the last');
+  assert.deepEqual(adding, ['20261106120000_one_form_01_close_need', MIGRATION_DIR, '20261228170000_front_page_01_needs'], 'three migrations add the CHECK; the law reads the last'); // FRONT-PAGE-01 (2026-12-28): re-pointed — two until then
 });
 
 test('T2 the CHECK in force, never a fallback: a newer ADD the law cannot read is refused by name; the last ADD in a file wins; comments and strings read right', () => {

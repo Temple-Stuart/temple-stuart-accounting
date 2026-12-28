@@ -714,7 +714,7 @@ test('T8 the home page, as HOME-TRIM-02 left it (2026-11-15; "as HOME-TRIM-01 le
   const readers = srcFiles().filter((f) => specsOf(code(f), f).some((spec) => /(?:^|\/)homePages$/.test(spec))).sort();
   // HOME-SERVICES-02 (2026-11-16, ruling j): the Professional Services section reads the leaf no more — its link to /professional-services left;
   // SERVICES stood in this list until then.
-  assert.deepEqual(readers, [...PAGES.map((p) => p.file), FOOTER_WORDS, ABOUT_BAND, HEADER].sort(), 'the three pages, the footer\'s words, the About Us band and (HOME-MENU-01, 2026-11-16) the top bar — the Professional Services section until HOME-SERVICES-02, 2026-11-16 — no other component, no other page, by any import, export … from, import() or require() that names its module by a literal');
+  assert.deepEqual(readers, [...PAGES.map((p) => p.file), FOOTER_WORDS, ABOUT_BAND, HEADER, 'src/lib/frontPage.ts'].sort(), 'the three pages, the footer\'s words, the About Us band and (HOME-MENU-01, 2026-11-16) the top bar — the Professional Services section until HOME-SERVICES-02, 2026-11-16 — no other component, no other page, by any import, export … from, import() or require() that names its module by a literal'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's words read their links here too
   // ruling g: no travel page — /travel is the cockpit's
   assert.ok(!existsSync(resolve(ROOT, 'src/app/travel')), 'no src/app/travel');
   assert.match(code('src/app/[tab]/page.tsx'), /const TAB_PATHS = new Set\(\[\s*'runway', 'travel', 'trade', 'books', 'tax',\s*\]\);/, '/travel is one of the cockpit\'s tab paths');

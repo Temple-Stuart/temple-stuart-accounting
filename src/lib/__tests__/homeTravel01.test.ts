@@ -699,7 +699,7 @@ test('T8 the box — the same modes, Events first and open; Search flights → o
   assert.ok(goneCard.includes('<p class="ts-tm-trip__summary" aria-live="polite" hidden=""></p>') && goneCard.includes('data-search-flights="true" hidden=""'), 'no summary and no gold button for it alone');
   // the source: what a press does, Search flights → as Stay near it →, the throw by name, the one read
   const wrapper = code(WRAPPER);
-  assert.match(wrapper, /const searchFlights = useCallback\(\(\) => \{\n\s*setOpen\(FLIGHTS_KEY\);\n\s*setTops\(\(n\) => n \+ 1\);\n\s*\}, \[\]\);/, 'Flights open, one top asked for — the same top Stay near it → asks for');
+  assert.match(wrapper, /const searchFlights = useCallback\(\(\) => \{\n\s*show\(FLIGHTS_KEY\);\n\s*setTops\(\(n\) => n \+ 1\);\n\s*\}, \[show\]\);/, 'Flights open, one top asked for — the same top Stay near it → asks for'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the one way to ask for a tab; setOpen until then
   assert.match(wrapper, /^const FLIGHTS_KEY = 'flights';$/m);
   assert.match(wrapper, /if \(!ordered\.some\(\(m\) => m\.key === FLIGHTS_KEY\)\) throw new Error\(`LandingBookingSection: travelStripModes returned no '\$\{FLIGHTS_KEY\}' mode/, 'no Flights → a throw that names it');
   // ONE WRITE PER PRESS (Q2, Alex 2026-11-12): in the trip → out, out → in; every press clears the last line; the one refusal is said, any other error thrown

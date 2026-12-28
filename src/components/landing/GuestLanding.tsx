@@ -2,7 +2,7 @@
 
 /**
  * GuestLanding (FD-2) — the client wrapper the arrival branch renders for
- * VERIFIED-guest arrivals on bare '/': the Landing with REAL wiring.
+ * VERIFIED-guest arrivals on bare '/': the Landing with REAL wiring. FRONT-PAGE-01 (Alex, design canvas, 2026-12-28): it mounts the guest home page in the Landing's place (src/components/front-page/FrontPage.tsx), with the same wiring, so below, the Landing is that page.
  *
  *   • entitlementAvailability arrives server-computed from page.tsx (the same
  *     env-only map; page.tsx:83-85 pattern);
@@ -32,7 +32,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import Landing from './Landing'; import type { FrontDoorLive } from '@/lib/liveStopCards'; // HOME-LIVE-01 (2026-12-05): the type of the live stops handed through — a type alone, from a pure leaf; on this line, so no line below moves
+import FrontPage from '@/components/front-page/FrontPage'; import { FRONT_FONTS } from '@/components/front-page/frontFonts'; import '@/components/front-page/front-page.css'; import type { FrontDoorLive } from '@/lib/liveStopCards'; // HOME-LIVE-01 (2026-12-05): the type of the live stops handed through — a type alone, from a pure leaf; on this line, so no line below moves
 import CheckoutResultBanner from '@/components/CheckoutResultBanner';
 import VerifyResultBanner from '@/components/VerifyResultBanner';
 import LoginBox from '@/components/LoginBox';
@@ -96,8 +96,8 @@ export default function GuestLanding({ offerAvailability, today, live }: {
       <CheckoutResultBanner />
       {/* SELL-03b: a bad verification link lands here with ?verify=<state> — the declared error and the resend. */}
       <VerifyResultBanner />
-      <Landing
-        today={today} live={live}
+      <FrontPage
+        today={today} live={live} fonts={FRONT_FONTS}
         onRequireAuth={() => { setLoginMode('register'); setShowLogin(true); }}
         onRequireLogin={() => { setLoginMode('login'); setShowLogin(true); }}
       />

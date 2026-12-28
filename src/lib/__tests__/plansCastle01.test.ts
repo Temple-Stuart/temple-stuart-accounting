@@ -821,7 +821,7 @@ test('P5 the words and the counts: every word drawn in the sixteen states is a l
   const leaf = code(CASTLE_LEAF);
   const files = srcFiles();
   /** FOUND, AND HELD AS IT IS: one of the README's new lines was typed on main already, in two leaves this step does not edit — as the title of a group of the plans' leaf, and, with a full stop, as the title of a step of the how-to's. Neither is this section's: each is named here, and no third file may type it. */
-  const HELD_BEFORE: Readonly<Record<string, readonly string[]>> = { 'Plan your days and what they cost': ['src/lib/howTo.ts', 'src/lib/offer/plans.ts'] };
+  const HELD_BEFORE: Readonly<Record<string, readonly string[]>> = { 'Plan your days and what they cost': ['src/lib/howTo.ts', 'src/lib/offer/plans.ts'], 'Match payments to your books': ['src/lib/frontPage.ts'] }; // FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's software section says it too, inside a longer sentence
   for (const typed of strings) {
     assert.equal(count(leaf, asLiteral(typed)), 1, `${asLiteral(typed)} is typed once in the castle's leaf, whole`);
     assert.deepEqual(files.filter((file) => file !== CASTLE_LEAF && code(file).includes(typed)).sort(), [...(HELD_BEFORE[typed] ?? [])], `${typed}: typed in no other file's code under src${HELD_BEFORE[typed] ? ', but the two older leaves that held its words already' : ''}`);
@@ -1115,7 +1115,7 @@ const HELD_LINK = { kind: 'link', href: '/' } as const;
 test('P8 the list and what stays: src/lib/plansCastle.ts is on the build law\'s PLAN_SURFACES, on line 398, directly after the how-to\'s leaf; Landing.tsx\'s mount on line 595 as typed, and its 815 lines; the six classes of the view this replaces are worn nowhere under src; ToolGrid takes no id; the whole view\'s renders, in its four states with either door, are the ones homePlans05 T4 holds', () => {
   // the law's list: line 398, in place
   const law = code(LAW).split('\n');
-  assert.equal(law[397].trimEnd(), 'const PLAN_SURFACES = [\'src/components/landing/Landing.tsx\', \'src/components/landing/HowToSection.tsx\', \'src/lib/howTo.ts\', \'src/lib/plansCastle.ts\', \'src/app/pricing/page.tsx\', \'src/app/financial-software/page.tsx\'];', 'the law\'s line 398: the castle\'s leaf directly after the how-to\'s, the two pages last');
+  assert.equal(law[397].trimEnd(), 'const PLAN_SURFACES = [\'src/components/landing/Landing.tsx\', \'src/components/landing/HowToSection.tsx\', \'src/lib/howTo.ts\', \'src/lib/plansCastle.ts\', \'src/components/front-page/FrontSoftware.tsx\', \'src/lib/frontPage.ts\', \'src/app/pricing/page.tsx\', \'src/app/financial-software/page.tsx\'];', 'the law\'s line 398: the castle\'s leaf directly after the how-to\'s, the two pages last'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's software section and its words, directly after the castle's leaf
   assert.equal(count(code(LAW), `'${CASTLE_LEAF}'`), 1, 'and the law names the leaf nowhere else');
   assert.equal(count(comments(LAW).split('\n')[397], DATED), 1, 'the line\'s note is dated'); // prose
   assert.equal(whole(LAW).split('\n').length, 11255, 'the law keeps its 11,254 lines, and its closing line break');
