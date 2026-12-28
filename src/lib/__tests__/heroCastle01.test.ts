@@ -598,7 +598,7 @@ test('C4 the band in Landing.tsx is the reference\'s band, element for element: 
   // the picture: one <img>, its path typed once here and in no other file under src; one file, one format — no second source
   assert.equal(count(band, '<img className="ts-hero__art" src="/brand/hero-castle.webp" alt="" aria-hidden="true" />'), 1, 'the picture: one <img>, decorative');
   assert.equal(count(landing, '/brand/'), 1, 'one path under /brand is typed in this file: the picture\'s');
-  assert.deepEqual(srcFiles().filter((file) => code(file).includes('hero-castle')), [LANDING], 'and no other file under src types it');
+  assert.deepEqual(srcFiles().filter((file) => code(file).includes('hero-castle')), [LANDING, 'src/lib/home/homeBanner.ts'], 'and one other file under src types it: the leaf of the Dashboard\'s banner, which draws the same picture'); // DASH-03 (2026-12-27): re-pointed — two files type the picture's path now, the landing page and the banner's leaf (src/lib/home/homeBanner.ts HOME_BANNER_PICTURE_SRC); [LANDING] alone until then
   assert.ok(!code(GLOBALS).includes('hero-castle'), 'nor does the stylesheet: the picture is an element, not a background');
   assert.equal(`public${(/<img className="ts-hero__art" src="([^"]+)"/.exec(band) ?? [])[1]}`, PICTURE, 'the path names the handoff\'s picture, which C1 holds byte for byte');
   assert.equal(count(band, '<img'), 2, 'two pictures in the band: the castle and the crest');

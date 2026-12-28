@@ -31,6 +31,13 @@
  * time behind three buttons (home/HomeStatements.tsx) — three cards in two columns under
  * a chip, until then. The main's three mounts and their boundaries are as they were.
  *
+ * DASH-03 (Alex, 2026-12-27) — THE PAGE OPENS WITH ITS BANNER: between the checkout banner
+ * and the row of the rail and the main, a band the whole window's width
+ * (home/HomeBanner.tsx) — the page's name, and under it the days the page reads and the
+ * books' currency. It stands OUTSIDE the main, whose three mounts are as they were, in a
+ * boundary of its own (it reads the address). The dates bar's picks are one list
+ * (home/HomeDatesBar.tsx); its mount did not change.
+ *
  * Until then (NAV-01c → SELL-04 → HOME-03 → HOME-LEDGER-01/02a → MONTHCARDS-01):
  * four answer cards in ANSWER_ROWS order with Net worth as a read below them, each
  * card's state decided from the viewer's facts first; the day card between THE
@@ -58,6 +65,8 @@ import HomeStatements from '@/components/home/HomeStatements';
 // STATEMENTS-02 (Alex, 2026-12-20): the statement card (STATEMENTS-01; the month cards, MONTHCARDS-01, before it), the balance sheets and the checks (WORTH-01) were imported on these lines, each mounted in its own boundary with its own reads — pure views now, drawn by HomeStatements (the checks until TRUTHOFF-01, 2026-12-21: their file left with One truth).
 // REELS-01 (Alex, 2026-12-22): THE BOX WHERE THE OWNER KEEPS A STOP'S REEL SERIES — third and last on /home, for the owner alone (its words src/lib/home/homeBlog.ts).
 import HomeBlog from '@/components/home/HomeBlog';
+// DASH-03 (Alex, 2026-12-27): THE DASHBOARD'S BANNER — the page's name, the days it reads and the books' currency, on a band above the rail and the main (the words src/lib/home/homeBanner.ts).
+import HomeBanner from '@/components/home/HomeBanner';
 import CheckoutResultBanner from '@/components/CheckoutResultBanner';
 
 type Read<T> = { status: 'reading' } | { status: 'failed'; message: string } | { status: 'ok'; data: T };
@@ -133,6 +142,14 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
       <ShellBar userLabel={viewer.split('@')[0]} isAdmin={isAdmin} onSignOut={handleSignOut} signOutError={signOutError} />
       {/* SELL-02: a purchase lands here (checkout-entitlement success_url) — the unlock banner reads ?unlocked=. */}
       <CheckoutResultBanner />
+      {/* DASH-03 (Alex, 2026-12-27): THE DASHBOARD'S BANNER — a band the whole window's width, above the rail and the main:
+          the page's name in the serif and, in gold, the days the page reads and the books' currency, the public hero's
+          picture at its right (home/HomeBanner.tsx, the leaf src/lib/home/homeBanner.ts). It reads ?from= and ?to= from the
+          URL, so it sits in a boundary for useSearchParams, and it writes nothing. It stands outside the main: the home
+          month law lets the main hold its three and no other. The shell's own component: no registry row. */}
+      <Suspense>
+        <HomeBanner />
+      </Suspense>
       <div className="flex flex-1 flex-col sm:flex-row">
       <Rail entitledKeys={facts?.entitledKeys} isAdmin={isAdmin} />
       <main className="max-w-[1440px] mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">

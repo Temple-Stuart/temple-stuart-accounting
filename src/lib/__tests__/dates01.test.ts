@@ -142,7 +142,7 @@ function browserAt(query: string, hash: string) {
   return { window, replaced, move, useSearchParams: (): URLSearchParams => new URLSearchParams(address) };
 }
 
-interface BarDrawn { readonly props: { readonly dates: HomeDates; readonly lit: HomeDatesLit | null; readonly onBox: (side: HomeDateSide, value: string) => void; readonly onPick: (pick: HomeDatePick) => void } }
+interface BarDrawn { readonly props: { readonly dates: HomeDates; readonly lit: HomeDatesLit | null; readonly custom: boolean; readonly onBox: (side: HomeDateSide, value: string) => void; readonly onPick: (pick: HomeDatePick) => void; readonly onCustom: () => void } } // DASH-03 (2026-12-27): re-pointed — the bar hands its view custom and onCustom too; dates, lit, onBox and onPick alone until then
 /** The bar's own code over stand-ins: React's state and effects, the address, the browser's today. */
 function barOver(query: string, hash = '') {
   const react = standInReact();
@@ -268,58 +268,83 @@ test('D2 THE PICKS — This month, Next 90 days (today to today + 89), This year
 
 // ── D3 · THE BAR ─────────────────────────────────────────────────────────────
 
-const PICK_ON = 'px-2 py-0.5 border border-brand-purple bg-brand-purple text-white rounded text-xs';
-const PICK_OFF = 'px-2 py-0.5 border border-border rounded hover:bg-bg-row text-xs';
-const CUSTOM_OFF = 'px-2 py-0.5 border border-dashed border-border rounded text-xs text-text-faint';
+// DASH-03 (2026-12-27): re-pointed — the picks and Custom are one list, so the helpers hold the list (its name, its class, the value it shows, each option's value, words, whether it is shown and whether it can be chosen) and the boxes' new look; the classes of a pick, a pick lit and Custom not lit, picksOf (the four buttons) and customOf (the framed word) until then.
+const BOX = 'h-11 rounded-md border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-card)] px-3 text-sm text-[color:rgb(var(--ts-castle-navy))]';
+const LIST = 'h-11 cursor-pointer appearance-none rounded-md border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-card)] pl-4 pr-10 text-sm text-[color:rgb(var(--ts-castle-navy))]';
+const ARROW = 'pointer-events-none absolute right-[15px] h-3 w-3 text-[color:rgb(var(--ts-castle-navy))]';
+const ROW_OPEN = '<div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-2 text-sm text-text-muted">';
+const LIST_OPEN = '<span class="relative inline-flex items-center sm:ml-1"><select ';
 const REFUSED = 'mt-2 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800';
 const noBox = (): void => assert.fail('no box is changed in a draw');
-const noPick = (): void => assert.fail('no pick is pressed in a draw');
-/** The bar as the view draws it for the dates a query holds, lit as the leaf lights them. */
-const barHtml = (query: string): string => {
+const noPick = (): void => assert.fail('no pick is chosen in a draw');
+const noCustom = (): void => assert.fail('Custom is not chosen in a draw');
+/** The bar as the view draws it for the dates a query holds, lit as the leaf lights them — and, when said, with Custom chosen by the viewer. */
+const barHtml = (query: string, custom = false): string => {
   const dates = datesOf(query);
-  return renderToStaticMarkup(createElement(HomeDatesBarView, { dates, lit: homePickOf(dates, TODAY), onBox: noBox, onPick: noPick }));
+  return renderToStaticMarkup(createElement(HomeDatesBarView, { dates, lit: homePickOf(dates, TODAY), custom, onBox: noBox, onPick: noPick, onCustom: noCustom }));
 };
 const boxesOf = (html: string): string[] => [...html.matchAll(/<input [^>]*\/>/g)].map((m) => m[0]);
-const picksOf = (html: string): Array<{ key: string; pressed: string; className: string; words: string }> =>
-  [...html.matchAll(/<button type="button" class="([^"]*)" aria-pressed="(true|false)" data-home-date-pick="([^"]+)">([^<]*)<\/button>/g)].map((m) => ({ key: m[3], pressed: m[2], className: m[1], words: m[4] }));
-const customOf = (html: string): string => {
-  const found = [...html.matchAll(/<span [^>]*data-home-date-custom="true">[^<]*<\/span>/g)].map((m) => m[0]);
-  assert.equal(found.length, 1, 'one Custom');
-  return found[0];
+interface ListOption { readonly value: string; readonly words: string; readonly shown: boolean; readonly canChoose: boolean }
+interface ListDrawn { readonly name: string | undefined; readonly className: string | undefined; readonly shows: string | undefined; readonly options: readonly ListOption[] }
+/** The one list as drawn: its name, its class, the value it shows, and each option — its value, its words, whether it is the one shown and whether it can be chosen. */
+const listOf = (html: string): ListDrawn => {
+  const found = [...html.matchAll(/<select ([^>]*)>(.*?)<\/select>/g)];
+  assert.equal(found.length, 1, 'one list');
+  const attr = (attrs: string, name: string): string | undefined => new RegExp(`(?:^| )${name}="([^"]*)"`).exec(attrs)?.[1];
+  return {
+    name: attr(found[0][1], 'aria-label'), className: attr(found[0][1], 'class'), shows: attr(found[0][1], 'data-home-date-list'),
+    options: [...found[0][2].matchAll(/<option ([^>]*)>([^<]*)<\/option>/g)].map((m) => ({ value: attr(m[1], 'value') ?? assert.fail('an option has a value'), words: m[2], shown: / selected=""/.test(m[1]), canChoose: !/ disabled=""/.test(m[1]) })),
+  };
 };
+/** The five options of the list, in their order — the one shown said by its value; none shown when it is the list's own name. */
+const fiveOptions = (shown: string): ListOption[] => [
+  { value: 'this-month', words: 'This month', shown: shown === 'this-month', canChoose: true },
+  { value: 'next-90-days', words: 'Next 90 days', shown: shown === 'next-90-days', canChoose: true },
+  { value: 'this-year', words: 'This year', shown: shown === 'this-year', canChoose: true },
+  { value: 'last-year', words: 'Last year', shown: shown === 'last-year', canChoose: true },
+  { value: 'custom', words: 'Custom', shown: shown === 'custom', canChoose: true },
+];
+const listOn = (shown: string): ListDrawn => ({ name: 'Dates', className: LIST, shows: shown, options: fiveOptions(shown) });
 
-test('D3 THE BAR — drawn: one From box and one To box, each named for a screen reader, the word between, the days they hold, the four picks and Custom with the one the dates read lit; dates the rule refuses are said in words under the bar, with no days and nothing lit; and its own code, run, draws nothing before the browser’s today is known, lights what the address holds, and writes a pick or a box into the address with the browser’s own replace — every other param, the path and the anchor kept', () => {
-  // THE BAR, NEXT 90 DAYS LIT.
+// DASH-03 (2026-12-27): re-pointed — the bar's markup. A pick lit draws the list alone; the two boxes, the word between and the days are drawn while the dates are custom, read nothing, or the viewer chose Custom; the list shows the one the dates are on. Until then: the boxes and the days always drawn, four buttons with the lit one pressed, and Custom a framed word, lit and marked current when the dates read no pick's span.
+test('D3 THE BAR — drawn: the four picks and Custom are one list, named for a screen reader, showing the one the dates are on; a pick lit draws the list alone; Custom lit, or chosen by the viewer, draws one From box and one To box, each named for a screen reader, the word between and the days they hold, then the list on Custom; dates the rule refuses are said in words under the bar, the boxes drawn holding what they hold, no days, the list on its own name, which cannot be chosen; and its own code, run, draws nothing before the browser’s today is known, lights what the address holds, writes a pick or a box into the address with the browser’s own replace — every other param, the path and the anchor kept — and opens the boxes on Custom without writing the address', () => {
+  // A PICK LIT (Next 90 days): the list alone — no box, no word between, no days, no button.
   const html = barHtml('from=2031-01-17&to=2031-04-16');
-  assert.ok(html.startsWith(`<section aria-label="${HOME_DATES_NAME}" data-home-dates="true">`), html);
-  const boxes = boxesOf(html);
-  assert.equal(boxes.length, 2, 'one From box and one To box');
-  assert.equal(count(html, '<input'), 2);
-  for (const [box, side, value] of [[boxes[0], 'from', '2031-01-17'], [boxes[1], 'to', '2031-04-16']] as const) {
-    assert.ok(box.includes('type="date"') && box.includes(`aria-label="${HOME_DATE_BOX_NAMES[side]}"`) && box.includes(`data-home-date-box="${side}"`) && box.includes(`value="${value}"`), box);
-  }
-  assert.deepEqual(HOME_DATE_BOX_NAMES, { from: 'From', to: 'To' });
-  assert.ok(html.includes(`${boxes[0]}<span>${HOME_DATES_BETWEEN_WORD}</span>${boxes[1]}`), 'From, the word between, To');
-  assert.ok(html.includes(`${boxes[1]}<span aria-hidden="true">${NOTE_JOIN.trim()}</span><span data-home-days="true">90 days</span>`), 'the days they hold, after the boxes');
-  assert.deepEqual(picksOf(html), [
-    { key: 'this-month', pressed: 'false', className: PICK_OFF, words: 'This month' },
-    { key: 'next-90-days', pressed: 'true', className: PICK_ON, words: 'Next 90 days' },
-    { key: 'this-year', pressed: 'false', className: PICK_OFF, words: 'This year' },
-    { key: 'last-year', pressed: 'false', className: PICK_OFF, words: 'Last year' },
-  ]);
-  assert.equal(customOf(html), `<span class="${CUSTOM_OFF}" data-home-date-custom="true">Custom</span>`, 'Custom, not lit');
+  assert.ok(html.startsWith(`<section aria-label="${HOME_DATES_NAME}" data-home-dates="true">${ROW_OPEN}${LIST_OPEN}`), html);
+  assert.equal(count(html, '<input'), 0, 'no box while a pick is lit');
+  assert.ok(!html.includes('data-home-days') && !html.includes(`<span>${HOME_DATES_BETWEEN_WORD}</span>`), 'no days and no word between');
+  assert.equal(count(html, '<button'), 0, 'no pick button beside the list');
+  assert.deepEqual(listOf(html), listOn('next-90-days'));
+  assert.equal(HOME_DATES_NAME, 'Dates');
+  assert.ok(html.endsWith(`</select><svg class="${ARROW}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"></path></svg></span></div></section>`), 'the drawn arrow after the list, and nothing under the row');
   assert.ok(!html.includes('role="alert"') && !html.includes('data-home-dates-refused'), 'no refusal');
-  // NEITHER PARAM: today's month in the boxes, its days, This month lit.
+  assert.deepEqual(HOME_DATE_BOX_NAMES, { from: 'From', to: 'To' });
+  // NEITHER PARAM: This month shown, the list alone.
   const month = barHtml('');
-  assert.deepEqual(boxesOf(month).map((box) => /value="([^"]*)"/.exec(box)?.[1]), ['2031-01-01', '2031-01-31']);
-  assert.ok(month.includes('<span data-home-days="true">31 days</span>'));
-  assert.deepEqual(picksOf(month).filter((pick) => pick.pressed === 'true').map((pick) => pick.key), ['this-month']);
-  // CUSTOM LIT: dates no pick reads — every pick unpressed, Custom lit and marked current.
+  assert.deepEqual(listOf(month), listOn('this-month'));
+  assert.deepEqual([count(month, '<input'), count(month, 'data-home-days')], [0, 0]);
+  // EVERY PICK'S DATES show that pick, the list alone.
+  for (const { key } of HOME_DATE_PICKS) {
+    const picked = barHtml(homeSearchOf('', homePickSpanOf(key, TODAY)));
+    assert.deepEqual([listOf(picked), count(picked, '<input')], [listOn(key), 0], key);
+  }
+  // CUSTOM LIT: dates no pick reads — the two boxes, the word between, the days, then the list on Custom.
   const custom = barHtml('from=2031-01-02&to=2031-01-20');
-  assert.deepEqual(picksOf(custom).map((pick) => [pick.pressed, pick.className]), [['false', PICK_OFF], ['false', PICK_OFF], ['false', PICK_OFF], ['false', PICK_OFF]]);
-  assert.equal(customOf(custom), `<span class="${PICK_ON}" aria-current="true" data-home-date-custom="true">Custom</span>`);
-  assert.ok(custom.includes('<span data-home-days="true">19 days</span>'));
-  // REFUSED: said in words under the bar, once; the boxes keep what they hold; no days; nothing lit, Custom included.
+  const boxes = boxesOf(custom);
+  assert.equal(boxes.length, 2, 'one From box and one To box');
+  assert.equal(count(custom, '<input'), 2);
+  for (const [box, side, value] of [[boxes[0], 'from', '2031-01-02'], [boxes[1], 'to', '2031-01-20']] as const) {
+    assert.ok(box.includes('type="date"') && box.includes(`aria-label="${HOME_DATE_BOX_NAMES[side]}"`) && box.includes(`data-home-date-box="${side}"`) && box.includes(`value="${value}"`) && box.includes(`class="${BOX}"`), box);
+  }
+  assert.ok(custom.includes(`${ROW_OPEN}${boxes[0]}<span>${HOME_DATES_BETWEEN_WORD}</span>${boxes[1]}`), 'From, the word between, To — first in the row');
+  assert.ok(custom.includes(`${boxes[1]}<span aria-hidden="true">${NOTE_JOIN.trim()}</span><span data-home-days="true">19 days</span>${LIST_OPEN}`), 'the days they hold, after the boxes, then the list');
+  assert.deepEqual(listOf(custom), listOn('custom'));
+  // CUSTOM CHOSEN BY THE VIEWER over a pick's dates: the boxes on those dates, their days, the list on Custom — not on the pick.
+  const chosenHtml = barHtml('from=2031-01-17&to=2031-04-16', true);
+  assert.deepEqual(boxesOf(chosenHtml).map((box) => /value="([^"]*)"/.exec(box)?.[1]), ['2031-01-17', '2031-04-16']);
+  assert.ok(chosenHtml.includes(`<span data-home-days="true">90 days</span>${LIST_OPEN}`));
+  assert.deepEqual(listOf(chosenHtml), listOn('custom'));
+  // REFUSED: said in words under the bar, once; the boxes drawn, holding what they hold; no days; the list on its own name, which cannot be chosen, and no pick shown.
   for (const [query, from, to, words] of [
     ['from=2031-01-21&to=2031-01-20', '2031-01-21', '2031-01-20', ['From is after To']],
     ['from=2031-01-05&to=soon', '2031-01-05', '', ['?to= is not a day (YYYY-MM-DD)']],
@@ -328,10 +353,11 @@ test('D3 THE BAR — drawn: one From box and one To box, each named for a screen
   ] as const) {
     const refused = barHtml(query);
     assert.ok(refused.endsWith(`<div role="alert" data-home-dates-refused="true">${words.map((w) => `<p class="${REFUSED}">${w}</p>`).join('')}</div></section>`), refused);
-    assert.deepEqual(boxesOf(refused).map((box) => /value="([^"]*)"/.exec(box)?.[1]), [from, to], `${query}: the boxes keep what they hold`);
+    assert.deepEqual(boxesOf(refused).map((box) => /value="([^"]*)"/.exec(box)?.[1]), [from, to], `${query}: the boxes drawn, holding what they hold`);
     assert.ok(!refused.includes('data-home-days'), `${query}: no days`);
-    assert.deepEqual(picksOf(refused).map((pick) => pick.pressed), ['false', 'false', 'false', 'false'], `${query}: no pick lit`);
-    assert.equal(customOf(refused), `<span class="${CUSTOM_OFF}" data-home-date-custom="true">Custom</span>`, `${query}: Custom not lit`);
+    assert.deepEqual(listOf(refused), { name: 'Dates', className: LIST, shows: '', options: [{ value: '', words: 'Dates', shown: true, canChoose: false }, ...fiveOptions('')] }, `${query}: the list on its own name, no pick shown`);
+    // …and Custom chosen over them: the list on Custom, its own name no longer in it.
+    assert.deepEqual(listOf(barHtml(query, true)), listOn('custom'), `${query}: Custom chosen`);
   }
 
   // ITS OWN CODE, RUN: nothing before the browser's today; then the address's dates, lit as the leaf lights them.
@@ -340,6 +366,7 @@ test('D3 THE BAR — drawn: one From box and one To box, each named for a screen
   assert.equal(bar.passes[0], null, 'nothing is drawn before the browser’s today is known');
   assert.deepEqual(barProps(drawn).dates, datesOf('from=2031-01-05&to=2031-01-20'));
   assert.equal(barProps(drawn).lit, 'custom');
+  assert.equal(barProps(drawn).custom, false, 'nothing chosen at first'); // DASH-03 (2026-12-27)
   // A PICK: its span written with the browser's own replace — every other param, the path and the anchor kept.
   barProps(drawn).onPick('next-90-days');
   assert.deepEqual(bar.replaced, ['/home?keep=kite&from=2031-01-17&to=2031-04-16#made-up']);
@@ -357,6 +384,20 @@ test('D3 THE BAR — drawn: one From box and one To box, each named for a screen
     assert.equal(barProps(drawn).lit, key);
   }
   assert.equal(bar.replaced.length, 2 + HOME_DATE_PICKS.length, 'one replace a pick or a box, and no other');
+  // DASH-03 (2026-12-27) — CUSTOM CHOSEN IN THE LIST: the boxes open and the address is as it was; then a pick — its span written and the boxes shut.
+  const chooser = barOver('keep=kite&from=2031-01-17&to=2031-04-16', '#made-up');
+  let at = barProps(chooser.draw());
+  assert.deepEqual([at.lit, at.custom], ['next-90-days', false], 'nothing chosen at first');
+  at.onCustom();
+  at = barProps(chooser.draw());
+  assert.deepEqual([at.lit, at.custom], ['next-90-days', true], 'Custom chosen: the dates are as they were');
+  assert.deepEqual(chooser.replaced, [], 'choosing Custom writes no address');
+  assert.equal(count(renderToStaticMarkup(createElement(HomeDatesBarView, { dates: at.dates, lit: at.lit, custom: at.custom, onBox: noBox, onPick: noPick, onCustom: noCustom })), '<input'), 2, 'and the boxes are open');
+  at.onPick('this-year');
+  assert.deepEqual(chooser.replaced, ['/home?keep=kite&from=2031-01-01&to=2031-12-31#made-up']);
+  at = barProps(chooser.draw());
+  assert.deepEqual([at.lit, at.custom], ['this-year', false], 'a pick shuts the boxes');
+  assert.equal(count(renderToStaticMarkup(createElement(HomeDatesBarView, { dates: at.dates, lit: at.lit, custom: at.custom, onBox: noBox, onPick: noPick, onCustom: noCustom })), '<input'), 0);
   // WITH NEITHER PARAM a box writes both sides: the month the boxes showed, with that side changed.
   const blank = barOver('keep=kite');
   barProps(blank.draw()).onBox('from', '2031-01-09');
