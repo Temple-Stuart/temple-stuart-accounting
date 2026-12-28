@@ -57,8 +57,8 @@ const TRAVEL_INNER = '<div className="ts-tm__inner">';
 // '<h2 className="pt-8 text-2xl sm:text-3xl font-medium tracking-tight text-brand-purple" data-act-heading>{WHAT_WE_DO_HEADING}</h2>'.
 // AFTER THE BUILD (Alex's note on the built page, 2026-11-12: "i like how about us and What We do were the same.  About us is better size...
 // IMO..."): the heading wears the act headings' type again — HOME-FINISH-02's HEADING, above — in HOME-PLANS-04's box. Until then (HOME-PLANS-04):
-// HEADING '<h2 className="ts-fs-eyebrow" data-act-heading>{WHAT_WE_DO_HEADING}</h2>'.
-const HEADING = '<h2 className="text-3xl sm:text-4xl font-medium tracking-tight text-brand-gold" data-act-heading>{WHAT_WE_DO_HEADING}</h2>';
+// HEADING '<h2 className="ts-fs-eyebrow" data-act-heading>{WHAT_WE_DO_HEADING}</h2>'. PLANS-CASTLE-01 (2026-12-28): the heading wears the new short view's own eyebrow now, ts-plans-eyebrow, in the same box. Until then: the act headings' type again, text-3xl sm:text-4xl font-medium tracking-tight text-brand-gold.
+const HEADING = '<h2 className="ts-plans-eyebrow" data-act-heading>{WHAT_WE_DO_HEADING}</h2>';
 const HEADING_BOX = '<div className="ts-fs-heading">';
 // HOME-TRIM-02 (Alex's brief, 2026-11-14 19:11 Manila; built 2026-11-15), ruling a: Landing mounts the section with view="short" — '<HowToSection onRequireAuth={onRequireAuth} />' until then.
 const HOW_TO = '<HowToSection view="short" onRequireAuth={onRequireAuth} />';
@@ -125,7 +125,7 @@ test('T1 the ten, each once, in Alex\'s order (HOME-FINISH-02: plan → build �
   assert.equal(new Set(at).size, 10, 'ten places'); // HOME-TRAVEL-01 (2026-11-12): 'eleven places' until then
 });
 
-test('T2 "What We Do" (HOME-FINISH-02; HOME-PLANS-04: its box; About Us\'s type again since Alex\'s note on the built page): the data-act-heading h2 stands alone in its box, directly above the how-to; the travel block opens at its pillar\'s heading; its old label and headline are gone', () => {
+test('T2 "What We Do" (HOME-FINISH-02; HOME-PLANS-04: its box; About Us\'s type again since Alex\'s note on the built page): the data-act-heading h2 stands alone in its box, directly above the how-to; the travel block opens at its pillar\'s heading; its old label and headline are gone (PLANS-CASTLE-01, 2026-12-28: the h2 wears the new short view\'s own eyebrow, ts-plans-eyebrow, in the same box; About Us\'s type until then)', () => {
   const landing = code(LANDING);
   assert.equal(count(landing, HEADING), 1, 'the heading, once, as ruled');
   assert.equal(count(landing, 'data-act-heading'), 1, 'one act heading in this file');

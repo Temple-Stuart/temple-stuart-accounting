@@ -17,7 +17,7 @@
  *   C3  THE PORT — globals.css lines 1947 to 2196 ARE the reference's lines 34 to 283, line for line, but for the four differences, and
  *       declaration for declaration in the code; nothing follows it and the file keeps its 2,196 lines; the block opens once; no hex is
  *       typed and every colour function reads a token; no selector opens with an element; the hidden attribute stands only in the phone
- *       menu's two selectors and aria-expanded in none; a name's list is given no display; nothing above the block names its classes;
+ *       menu's two selectors and aria-expanded in none; a name's list is given no display; nothing above the block names its classes; PLANS-CASTLE-01 (2026-12-28): the port stands on lines 2078 to 2327 now and the file is 2,327 lines long — 131 more, the rules of the home page's Financial Software section, which stand above the footer's block; lines 1947 to 2196, and 2,196 lines, until then;
  *   C4  THE BAND — Landing.tsx's band is the reference's band, element for element: the same tags in the same nesting, each class the
  *       reference's behind the prefix, each attribute the reference's; the three sentences from COMPANY_LINE; the crest from
  *       BAR_MARK_SRC; the picture's path typed once; the register opener on the first ask alone; the code's link with its href, target
@@ -161,8 +161,8 @@ function referenceStyle(): string {
 /** THE DESIGN: the reference's lines 34 to 283, as written — 250 lines. Its :root stands above them and its page's own rules below. */
 const DESIGN_LINES = [34, 283] as const;
 const designLines = (): string[] => reference().split('\n').slice(DESIGN_LINES[0] - 1, DESIGN_LINES[1]);
-/** THE PORT: globals.css lines 1947 to 2196, as written — the same 250 lines, to the end of the file. */
-const PORT_LINES = [1947, 2196] as const;
+/** THE PORT: globals.css lines 1947 to 2196, as written — the same 250 lines, to the end of the file. PLANS-CASTLE-01 (2026-12-28): lines 2078 to 2327 now, 131 lower — the rules of the home page's Financial Software section, which stand above the footer's block; lines 1947 to 2196 until then. */
+const PORT_LINES = [2078, 2327] as const;
 const portLines = (): string[] => whole(GLOBALS).split('\n').slice(PORT_LINES[0] - 1, PORT_LINES[1]);
 /** The port's first rule opens the block: once in the file, at the start of a line. */
 const PORT_OPEN = '.ts-hero {';
@@ -438,7 +438,7 @@ test('C1 the handoff is in the tree, byte for byte: the reference and its README
 
 // ── C2 · THE TOKENS ──────────────────────────────────────────────────────────
 
-test('C2 the design\'s colours are tokens, named and valued as the README\'s two tables: three new ones — in the reference\'s :root and, behind the prefix, in globals.css :root on line 134, each declared once in the file — and four the app held, at the README\'s values; DESIGN.md\'s table is the README\'s, word for word; the port reads these seven and the site\'s three faces and nothing else; the serif is declared by layout.tsx with its optical-size axis', () => {
+test('C2 the design\'s colours are tokens, named and valued as the README\'s two tables: three new ones — in the reference\'s :root and, behind the prefix, in globals.css :root on line 134, each declared once in the file — and four the app held, at the README\'s values; DESIGN.md\'s table is the README\'s, word for word; the port reads these seven and the site\'s three faces and nothing else; the serif is declared by layout.tsx with its optical-size axis (PLANS-CASTLE-01, 2026-12-28: line 134 holds three more declarations after the castle\'s three, the colours of the home page\'s Financial Software section; the castle\'s closed the line until then)', () => {
   // the README's two tables, row by row: each name on its own value, in the README's order
   const [fresh, held, ...more] = tokenTables(README, '## Tokens');
   assert.equal(more.length, 0, 'the README has two tables of tokens');
@@ -451,7 +451,7 @@ test('C2 the design\'s colours are tokens, named and valued as the README\'s two
   const css = code(GLOBALS);
   const root = rootTokens();
   const three = NEW_TOKENS.map(([name, value]) => `--ts-${name}: ${value};`).join(' ');
-  assert.equal(flat(css.split('\n')[133]), `--ts-glass-line: rgb(255 255 255 / 0.22); ${three}`, 'globals.css :134 — the glass line\'s declaration, then the three new colours, and nothing else');
+  assert.equal(flat(css.split('\n')[133]), `--ts-glass-line: rgb(255 255 255 / 0.22); ${three} --ts-plans-gold: 242 215 158; --ts-plans-gold-rule: #BB9862; --ts-plans-line: 210 200 178;`, 'globals.css :134 — the glass line\'s declaration, then the three new colours, and nothing else (PLANS-CASTLE-01, 2026-12-28: and after them, on the same line, the three colours of the home page\'s Financial Software section, then nothing else; the castle\'s three closed the line until then)');
   // prose: the dated note that stands between them on that line
   assert.ok(comments(GLOBALS).split('\n')[133].includes('HERO-CASTLE-01 (Alex, design canvas, 2026-12-27)'), 'and the note between them carries the stamp');
   const declaredTimes = (name: string): number => (css.match(new RegExp(`--ts-${name}\\s*:`, 'g')) ?? []).length;
@@ -491,21 +491,21 @@ test('C2 the design\'s colours are tokens, named and valued as the README\'s two
 
 // ── C3 · THE PORT ────────────────────────────────────────────────────────────
 
-test('C3 the port: globals.css :1947–:2196 IS the reference\'s lines 34–283, line for line, but for the four differences, and declaration for declaration in the code; nothing follows it and the file is 2,196 lines; the block opens once; no hex typed and every colour function reads a token; no selector opens with an element; [hidden] only in the phone menu\'s two selectors and [aria-expanded] in none; a name\'s list given no display; no rule above the block names one of its classes', () => {
-  // the file keeps its 2,196 lines, and the block's parts stand where they were put
+test('C3 the port: globals.css :1947–:2196 IS the reference\'s lines 34–283, line for line, but for the four differences, and declaration for declaration in the code; nothing follows it and the file is 2,196 lines; the block opens once; no hex typed and every colour function reads a token; no selector opens with an element; [hidden] only in the phone menu\'s two selectors and [aria-expanded] in none; a name\'s list given no display; no rule above the block names one of its classes (PLANS-CASTLE-01, 2026-12-28: the port stands on :2078–:2327 and the file is 2,327 lines — 131 more, the rules of the home page\'s Financial Software section, which stand above the footer\'s block; :1947–:2196, and 2,196 lines, until then)', () => {
+  // the file keeps its 2,196 lines, and the block's parts stand where they were put — PLANS-CASTLE-01 (2026-12-28): 2,327 lines now, 131 more, the rules of the home page's Financial Software section, which stand above the footer's block; each part of this block stands 131 lines lower
   const lines = whole(GLOBALS).split('\n');
-  assert.equal(lines.length, 2197, 'globals.css is 2,196 lines, and its closing line break');
-  assert.equal(lines[2196], '', 'nothing stands after the port\'s last line');
+  assert.equal(lines.length, 2328, 'globals.css is 2,196 lines, and its closing line break (PLANS-CASTLE-01, 2026-12-28: 2,327 lines — 131 more, the rules of the home page\'s Financial Software section, which stand above the footer\'s block; 2,196 until then)');
+  assert.equal(lines[2327], '', 'nothing stands after the port\'s last line');
   const css = code(GLOBALS);
   assert.equal(count(css, PORT_OPEN), 1, `${PORT_OPEN} opens the block, once`);
-  assert.equal(lines[PORT_LINES[0]], PORT_OPEN, 'at the start of line 1948, under the block\'s first section note');
+  assert.equal(lines[PORT_LINES[0]], PORT_OPEN, 'at the start of line 1948, under the block\'s first section note (PLANS-CASTLE-01, 2026-12-28: line 2079; line 1948 until then)');
   // prose: the two older header notes stand above this block's own twelve lines, each where it was put, with a blank line between
   const notes = comments(GLOBALS).split('\n');
   const rules = css.split('\n');
-  assert.ok(notes[1880].startsWith('/* ── HERO-CREST-01 ') && notes[1918].startsWith('/* ── HOME-MENU-01 '), 'the two older header notes open on :1881 and :1919');
-  assert.ok(notes[1934].startsWith('/* ── HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): ') && notes[1945].trimEnd().endsWith('*/'), 'this block\'s header note opens on :1935 with the stamp and closes on :1946');
-  assert.deepEqual([lines[1917], lines[1933]], ['', ''], ':1918 and :1934 are blank');
-  assert.ok(rules.slice(1880, 1946).every((line) => line.trim() === ''), 'and no rule stands among the three notes: the two older blocks\' rules are gone');
+  assert.ok(notes[2011].startsWith('/* ── HERO-CREST-01 ') && notes[2049].startsWith('/* ── HOME-MENU-01 '), 'the two older header notes open on :1881 and :1919 (PLANS-CASTLE-01, 2026-12-28: on :2012 and :2050, 131 lines lower; :1881 and :1919 until then)');
+  assert.ok(notes[2065].startsWith('/* ── HERO-CASTLE-01 (Alex, design canvas, 2026-12-27): ') && notes[2076].trimEnd().endsWith('*/'), 'this block\'s header note opens on :1935 with the stamp and closes on :1946 (PLANS-CASTLE-01, 2026-12-28: it opens on :2066 and closes on :2077; :1935 and :1946 until then)');
+  assert.deepEqual([lines[2048], lines[2064]], ['', ''], ':1918 and :1934 are blank (PLANS-CASTLE-01, 2026-12-28: :2049 and :2065; :1918 and :1934 until then)');
+  assert.ok(rules.slice(2011, 2077).every((line) => line.trim() === ''), 'and no rule stands among the three notes: the two older blocks\' rules are gone');
   // the reference: its design is its lines 34 to 283 — its :root closes above them and its page's own rules open under them
   const ref = reference().split('\n');
   assert.deepEqual([ref[21], ref[31], ref[32]], ['  :root {', '  }', ''], 'the reference\'s :root stands on its lines 22 to 32');

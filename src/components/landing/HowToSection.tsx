@@ -88,6 +88,15 @@
  * sentence that says the short view draws two links, or that this section opens /financial-software or /pricing from the home page.
  * Files whose lines a test or a law cites keep every line where it is: Landing.tsx stays 815 lines long."
  *
+ * PLANS-CASTLE-01 (Alex, screen grabs, 2026-12-28) — THE SHORT VIEW IS REDRAWN, IN THE CASTLE HERO'S LOOK. The home page's section is
+ * now: its name and one line; three drawings to pick what you run, Personal always in and a pill under each of the other two that
+ * adds it or takes it out; your plan, on the navy, with its three lines and the ask; and two toggles, each opening its part below —
+ * the four plans as cards, and the tools, family by family. Its spec is design-refs/plans-castle-01/Section-Reference.html, with its
+ * README beside it; its words and its counts are src/lib/plansCastle.ts's (plansCastleView, which this view draws from); its rules
+ * are section 9 under the port in src/app/globals.css; its test is src/lib/__tests__/plansCastle01.test.ts. THE WHOLE VIEW IS AS IT
+ * WAS, on /financial-software, with everything it draws through. Every older note in this file stands as written: each is true of
+ * the whole view, and of the short view each is the record of what HOME-TRIM-02 and HOME-PLANS-05 built.
+ *
  * AFTER THE BUILD (Alex's notes on the built page, 2026-11-12: "then 13 of 25 tools is tacky, we dont need that to tell us, we
  * can just count..." · "while youre at it, remove that word alwasy from personal... looks tacky too"): the map draws no count —
  * the reference's <p class="fs-map__count"> and its two rules are left out, and with it the section's one live region, so pressing
@@ -109,7 +118,8 @@
  */
 
 import { useState } from 'react';
-import { COMPARE_PLANS_PATH, COMPARE_PLANS_TOGGLE_WORDS, COMPARE_PLANS_WORDS, PLAN_MARKS, WHAT_YOU_RUN_LABEL, YOUR_PLAN, planMapView, type MapPlan, type NamePart, type PlanMapView } from '@/lib/howTo';
+import { COMPARE_PLANS_PATH, COMPARE_PLANS_WORDS, PLAN_MARKS, WHAT_YOU_RUN_LABEL, YOUR_PLAN, planMapView, type MapPlan, type NamePart, type PlanMapView } from '@/lib/howTo';
+import { plansCastleView, type CastleChoice, type CastlePlan } from '@/lib/plansCastle';
 import { PLAN_PILLAR } from '@/lib/homeActWords';
 import { PLANS_HEADLINE, PLANS_SUBHEAD } from '@/lib/offer/plans';
 
@@ -131,10 +141,18 @@ function Check() {
 
 /**
  * HOME-PLANS-05 (2026-11-16): the reference's chevron, where each link's arrow stood — inline, and hidden from a screen reader as the
- * switches' tick is, because something else says it: the toggle's own words and its aria-expanded. An open toggle's rule turns it.
+ * switches' tick is, because something else says it: the toggle's own words and its aria-expanded. An open toggle's rule turns it. PLANS-CASTLE-01 (2026-12-28): it draws the new reference's caret now, 10 by 6, in ts-plans-toggle__caret — a chevron of 16 by 16 in ts-fs-chevron until then; an open toggle's class is what its rule reads to turn it.
  */
 function Chevron() {
-  return <svg className="ts-fs-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>;
+  return <svg className="ts-plans-toggle__caret" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>;
+}
+
+/**
+ * PLANS-CASTLE-01 (2026-12-28): the reference's arrow, after the ask's words and after Choose plan's. It takes its class from where it
+ * stands, typed there, and is hidden from a screen reader: the words before it say what the press does.
+ */
+function Arrow({ className }: { className: string }) {
+  return <svg className={className} width="20" height="10" viewBox="0 0 20 10" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 5h18M15 1l4 4-4 4" /></svg>;
 }
 
 /** One part of a plan's name: the first as it stands; each later one after a space, in a span that wears its module's colour. */
@@ -232,11 +250,11 @@ function Choices({ view, onBusiness, onTrade }: { view: PlanMapView; onBusiness:
  * — ToolGrid, here, is the grid HowToView drew inline until then, and AllPlans, below it, the three cards and the band; the short view
  * draws each only while its toggle is open. THE MAP'S GRID: the sheet's tools under its six families, each lit or not by the picked
  * plan, each mark carrying its label. In the short view it carries the id its toggle names (fs-all-tools); the whole view's grid has
- * none, as main drew it, so React writes no id there and its render is main's.
+ * none, as main drew it, so React writes no id there and its render is main's. PLANS-CASTLE-01 (2026-12-28): the whole view alone draws this grid now, and it takes no id — the short view draws every tool as a part of its own, in its own classes, and that part carries fs-all-tools.
  */
-function ToolGrid({ view, id }: { view: PlanMapView; id?: string }) {
+function ToolGrid({ view }: { view: PlanMapView }) {
   return (
-    <div className="ts-fs-map__grid" id={id}>
+    <div className="ts-fs-map__grid">
       {view.families.map((family) => (
         <div key={family.name}>
           <h4 className="ts-fs-family__name">{family.name}</h4>
@@ -256,7 +274,7 @@ function ToolGrid({ view, id }: { view: PlanMapView; id?: string }) {
 /**
  * THE FOUR PLANS (HOME-PLANS-05, 2026-11-16, ruling b, above): the three cards in their grid, then the band — under the whole view's
  * panel, and in the short view, while its second toggle is open, in place of the one plan. The picked one wears the ring, the tag and
- * the gold button, as it always has. They stand side by side in a fragment, which adds no element, so the whole view's markup is main's.
+ * the gold button, as it always has. They stand side by side in a fragment, which adds no element, so the whole view's markup is main's. PLANS-CASTLE-01 (2026-12-28): the whole view alone draws these now — while its plans' toggle is open the short view draws four cards of its own, under your plan, which stays where it is.
  */
 function AllPlans({ view, onJoin }: { view: PlanMapView; onJoin: JoinDoor }) {
   return (
@@ -334,21 +352,50 @@ function CompareLink() {
  * fs-all-tools or fs-all-plans, which is drawn only while open. Each carries its chevron, inline and aria-hidden, as the section's tick
  * is. Both start closed, and either can be open with the other. Neither is a link." — A TOGGLE: its words, whether its part is open,
  * the id of that part, and its press, which the short view's holder turns (HowToShortHolder, below). A button opens and closes on
- * Enter and Space as on a click, and stays where it is in the page, so focus stays on it.
+ * Enter and Space as on a click, and stays where it is in the page, so focus stays on it. PLANS-CASTLE-01 (2026-12-28): the toggle is as it was but for its class — ts-plans-toggle, and ts-plans-toggle--open beside it while its part is open, so that a class says the state its rules read; the plans' toggle stands first now and the tools' second, and each part opens under your plan.
  */
 function Toggle({ words, open, controls, onPress }: { words: string; open: boolean; controls: string; onPress: () => void }) {
-  return <button className="ts-fs-toggle" type="button" aria-expanded={open} aria-controls={controls} onClick={() => onPress()}>{words}<Chevron /></button>;
+  return <button className={open ? 'ts-plans-toggle ts-plans-toggle--open' : 'ts-plans-toggle'} type="button" aria-expanded={open} aria-controls={controls} onClick={() => onPress()}>{words}<Chevron /></button>;
 }
 
 /** HOME-PLANS-05 (2026-11-16): the short view's props — HowToView's, as they are, and its two toggles: each open or closed, and each one's press. */
 export interface HowToShortViewProps extends HowToViewProps {
-  /** The first toggle's part, the map's grid in the panel: open or closed. */
+  /** The first toggle's part, the map's grid in the panel: open or closed. PLANS-CASTLE-01 (2026-12-28): the second toggle's now, and its part is the tools, family by family, below your plan. */
   toolsOpen: boolean;
-  /** The second toggle's part, the three cards and the band in the one plan's place: open or closed. */
+  /** The second toggle's part, the three cards and the band in the one plan's place: open or closed. PLANS-CASTLE-01 (2026-12-28): the first toggle's now, and its part is the four plans as cards, below your plan, which stays. */
   plansOpen: boolean;
   /** Each toggle's press. */
   onTools: () => void;
   onPlans: () => void;
+}
+
+/**
+ * PLANS-CASTLE-01 (2026-12-28): a pill's sign — the reference's plus while its choice is out, its minus while it is in. Hidden from a
+ * screen reader: the pill's own words say what a press does.
+ */
+function Sign({ on }: { on: boolean }) {
+  return <svg className="ts-plans-choice__sign" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">{on ? <path d="M1 5h8" /> : <path d="M5 1v8M1 5h8" />}</svg>;
+}
+
+/**
+ * PLANS-CASTLE-01 (2026-12-28): the top of a choice — its drawing, its name and its one line; its pill follows, drawn by the view. The
+ * drawing says nothing a screen reader needs (alt is empty) and carries its file's own width and height, so the page keeps its room
+ * before the file arrives. The name of a choice you can add carries the leaf's fixed id, which its pill is described by; Personal's
+ * carries none, as nothing is described by it.
+ */
+function ChoiceTop({ choice, nameId }: { choice: CastleChoice; nameId?: string }) {
+  return (
+    <>
+      <img className="ts-plans-choice__art" src={choice.art.src} alt="" width={choice.art.width} height={choice.art.height} />{/* eslint-disable-line @next/next/no-img-element */}
+      <h3 className="ts-plans-choice__name" id={nameId}>{choice.name}</h3>
+      <p className="ts-plans-choice__line">{choice.line}</p>
+    </>
+  );
+}
+
+/** PLANS-CASTLE-01 (2026-12-28): one part of your plan's name — a span a part, and one space before each later one, as the reference joins them. */
+function YoursPart({ part, first }: { part: NamePart; first: boolean }) {
+  return first ? <span className="ts-plans-yours__part">{part.words}</span> : <>{' '}<span className="ts-plans-yours__part">{part.words}</span></>;
 }
 
 /**
@@ -376,43 +423,95 @@ export interface HowToShortViewProps extends HowToViewProps {
  *      HOME-PLANS-05 (2026-11-16) neither link is drawn here: the first toggle says seeAll — the same words and total, without the
  *      arrow — and the second COMPARE_PLANS_TOGGLE_WORDS; each opens its part in place, and the compare link stands at the whole view's
  *      foot alone.
- * Its props are HowToView's and, since HOME-PLANS-05, the two toggles' (HowToShortViewProps, above); it holds no state.
+ * Its props are HowToView's and, since HOME-PLANS-05, the two toggles' (HowToShortViewProps, above); it holds no state. PLANS-CASTLE-01 (2026-12-28): THE VIEW IS REDRAWN. What it draws now is the section of design-refs/plans-castle-01/Section-Reference.html, element for element behind the house prefix, from plansCastleView (src/lib/plansCastle.ts): the name and one line; the three choices; your plan; the two toggles; and, each only while its toggle is open, the plans' part and the tools' part, the plans' first. A pill presses its own switch and carries no pressed state: its words say what a press does. Choose plan presses each switch that does not stand as its card's plan needs, once. Four classes follow the state, each one of two typed strings: a pill that is in, an open toggle, the card that is yours, a tool your plan holds. Everything above is the record of the view this replaced; its name, its export and its props stand, and it holds no state.
  */
 export function HowToShortView({ business, trade, toolsOpen, plansOpen, onBusiness, onTrade, onTools, onPlans, onJoin }: HowToShortViewProps) {
-  const view = planMapView({ business, trade });
+  const view = plansCastleView({ business, trade });
+  const press = { business: onBusiness, trading: onTrade } as const;
+  const choose = (plan: CastlePlan) => {
+    if (plan.run.business !== business) onBusiness();
+    if (plan.run.trade !== trade) onTrade();
+  };
   return (
-    <section id="modules" className="ts-fs ts-fs--short" aria-label="Software plans" data-how-to>
-      <div className="ts-fs__inner">
-        <SectionName />
+    <section id="modules" className="ts-plans" aria-label="Software plans" data-how-to>
+      <div className="ts-plans__inner">
+        <h2 className="ts-plans__title">{PLAN_PILLAR.heading}</h2>
+        <p className="ts-plans__lede">{view.lede}</p>
 
-        <div className="ts-fs-map">
-          <div className="ts-fs-map__head">
-            <Choices view={view} onBusiness={onBusiness} onTrade={onTrade} />
-            <div className="ts-fs-toggles">
-              <Toggle words={view.seeAll} open={toolsOpen} controls="fs-all-tools" onPress={onTools} />
-              <Toggle words={COMPARE_PLANS_TOGGLE_WORDS} open={plansOpen} controls="fs-all-plans" onPress={onPlans} />
-            </div>
+        <div className="ts-plans__choices" role="group" aria-label={WHAT_YOU_RUN_LABEL}>
+          <div className="ts-plans-choice">
+            <ChoiceTop choice={view.personal} />
+            <p className="ts-plans-choice__pill ts-plans-choice__pill--always">{view.personal.pill}</p>
           </div>
-          {toolsOpen ? <ToolGrid view={view} id="fs-all-tools" /> : null}
+          {view.adds.map((add) => (
+            <div key={add.module} className="ts-plans-choice">
+              <ChoiceTop choice={add} nameId={add.nameId} />
+              <button className={add.on ? 'ts-plans-choice__pill ts-plans-choice__pill--on' : 'ts-plans-choice__pill'} type="button" data-module={add.module} aria-describedby={add.nameId} onClick={() => press[add.module]()}><Sign on={add.on} />{add.pill}</button>
+            </div>
+          ))}
+        </div>
+
+        <div className="ts-plans-yours" data-plan={view.yours.id}>
+          <div className="ts-plans-yours__lead" aria-live="polite" aria-atomic="true">
+            <p className="ts-plans-yours__label">{view.yourPlan}</p>
+            <h3 className="ts-plans-yours__name">{view.yours.parts.map((part, i) => <YoursPart key={part.module} part={part} first={i === 0} />)}</h3>
+            <p className="ts-plans-yours__count">{view.yours.yoursCount}</p>
+          </div>
+          <ul className="ts-plans-yours__points">
+            {view.yours.points.map((words) => <li key={words} className="ts-plans-yours__point">{words}</li>)}
+          </ul>
+          <div className="ts-plans-yours__cta">
+            {typeof onJoin === 'function'
+              ? <button className="ts-plans-yours__join" type="button" onClick={() => onJoin()}>{view.yours.cta}<Arrow className="ts-plans-yours__arrow" /></button>
+              : <a className="ts-plans-yours__join" href={onJoin.href}>{view.yours.cta}<Arrow className="ts-plans-yours__arrow" /></a>}
+            <p className="ts-plans-yours__price">{view.yours.price}</p>
+          </div>
+        </div>
+
+        <div className="ts-plans__toggles">
+          <Toggle words={view.toggles.plans} open={plansOpen} controls="fs-all-plans" onPress={onPlans} />
+          <Toggle words={view.toggles.tools} open={toolsOpen} controls="fs-all-tools" onPress={onTools} />
         </div>
 
         {plansOpen ? (
-          <div id="fs-all-plans">
-            <AllPlans view={view} onJoin={onJoin} />
-          </div>
-        ) : (
-          <div className="ts-fs-yours">
-            {view.cards.filter((plan) => plan.picked).map((plan) => (
-              <div key={plan.id} className="ts-fs-plan ts-fs-plan--row" data-plan={plan.id} data-picked={plan.picked}>
-                <div className="ts-fs-plan__lead">
-                  <PlanHead plan={plan} />
+          <div className="ts-plans-compare" id="fs-all-plans">
+            <div className="ts-plans-part__head">
+              <h3 className="ts-plans-part__title">{view.headings.plans}</h3>
+              <p className="ts-plans-part__note">{view.priceLine}</p>
+            </div>
+            <div className="ts-plans-compare__cards">
+              {view.plans.map((plan) => (
+                <div key={plan.id} className={plan.picked ? 'ts-plans-card ts-plans-card--picked' : 'ts-plans-card'} data-plan={plan.id}>
+                  <p className="ts-plans-card__count">{plan.cardCount}</p>
+                  <h4 className="ts-plans-card__name" id={plan.cardId}>{plan.name}</h4>
+                  <p className="ts-plans-card__text">{plan.sentence}</p>
+                  {plan.picked
+                    ? <p className="ts-plans-card__foot ts-plans-card__yours">{view.yourPlan}</p>
+                    : <button className="ts-plans-card__foot ts-plans-card__choose" type="button" aria-describedby={plan.cardId} onClick={() => choose(plan)}>{view.choosePlan}<Arrow className="ts-plans-card__arrow" /></button>}
                 </div>
-                <PlanBody plan={plan} onJoin={onJoin} />
-              </div>
-            ))}
-            {view.band.picked ? <Band plan={view.band} onJoin={onJoin} /> : null}
+              ))}
+            </div>
           </div>
-        )}
+        ) : null}
+
+        {toolsOpen ? (
+          <div className="ts-plans-tools" id="fs-all-tools">
+            <div className="ts-plans-part__head">
+              <h3 className="ts-plans-part__title">{view.headings.tools}</h3>
+              <p className="ts-plans-tools__count">{view.yours.toolsCount}</p>
+            </div>
+            <div className="ts-plans-tools__families">
+              {view.families.map((family) => (
+                <div key={family.name}>
+                  <h4 className="ts-plans-family__name">{family.name}</h4>
+                  <ul className="ts-plans-family__tools">
+                    {family.tools.map((tool) => <li key={tool.name} className={tool.held ? 'ts-plans-tool ts-plans-tool--in' : 'ts-plans-tool'} data-module={tool.module}>{tool.label}<span className="ts-plans-tool__state">{tool.state}</span></li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );

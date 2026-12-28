@@ -344,10 +344,10 @@ test('T3 the band\'s port keeps the one-word class and its seat — every class 
 // wears is ruled by the port, and the port rules no class it does not wear; the region's label and no id; one thing takes the keyboard's focus", and it
 // held the render to design-refs/home-trim-01's section — twenty-one tokens: eight elements, their closes, and five runs of text — and to the six classes
 // the band wore (ts-aboutband, ts-aboutband__go, ts-aboutband__inner, ts-aboutband__mark, ts-aboutband__quote, ts-aboutband__words).
-test('T4 the band\'s heading wears the act headings\' type, the string What We Do\'s h2 and the letter\'s h2 wear; the region\'s label and no id; one thing takes the keyboard\'s focus (the render against its reference: homeAbout02 T4)', () => {
+test('T4 the band\'s heading wears the act headings\' type, the string What We Do\'s h2 and the letter\'s h2 wear; the region\'s label and no id; one thing takes the keyboard\'s focus (the render against its reference: homeAbout02 T4) (PLANS-CASTLE-01, 2026-12-28: What We Do\'s h2 wears the new short view\'s own eyebrow, ts-plans-eyebrow; the band\'s h2 and the letter\'s keep the act headings\' type, which all three wore until then)', () => {
   const html = render();
-  // the heading wears the act headings' type — the string What We Do's h2 wears in Landing.tsx and the letter's h2 wears, whole (ruling f)
-  assert.equal(count(code(LANDING), `<h2 className="${ACT_HEADING_TYPE}" data-act-heading>`), 1, 'What We Do\'s h2 wears the act headings\' type');
+  // the heading wears the act headings' type — the string What We Do's h2 wears in Landing.tsx and the letter's h2 wears, whole (ruling f) — PLANS-CASTLE-01 (2026-12-28): What We Do's h2 wears the new short view's own eyebrow now, ts-plans-eyebrow, held on the next line; the letter's h2 and the band's keep the type, held under it
+  assert.equal(count(code(LANDING), `<h2 className="ts-plans-eyebrow" data-act-heading>`), 1, 'What We Do\'s h2 wears the act headings\' type (PLANS-CASTLE-01, 2026-12-28: it wears the new short view\'s own eyebrow, ts-plans-eyebrow, once; the act headings\' type until then, which the letter\'s h2 and the band\'s keep)');
   assert.equal(count(code(LETTER), `h2: '${ACT_HEADING_TYPE}',`), 1, 'the letter\'s h2 wears it');
   assert.equal(count(code(BAND), `h2: '${ACT_HEADING_TYPE}',`), 1, 'and the band\'s: the same string');
   assert.equal(count(html, `<h2 class="${ACT_HEADING_TYPE}">`), 1, 'drawn so');

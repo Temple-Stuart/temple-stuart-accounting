@@ -23,18 +23,20 @@
  *      prefix, its one rule that is the reference page's own left out (and, since HOME-PLANS-05, its links' two rules, which left with the
  *      links); it reads no variable, types no colour, and stands directly after the port's last rule, the toggles' rules after it; the
  *      rest of the port is main's, declaration by declaration;
+ *      PLANS-CASTLE-01 (2026-12-28): T2 left this file whole, with the short view's block it held — plansCastle01 P3 holds the port that stands now;
  *   T3 the short view — its render is the reference's section, token for token, in each of the four states, as the reference's own
  *      script paints it, with the plans it hides taken out: absent, not hidden; one plan, one anchor id, the act's tag first — its links'
  *      box home-plans-05's two toggles, closed, since HOME-PLANS-05 (2026-11-16);
+ *      PLANS-CASTLE-01 (2026-12-28): T3 left this file whole, with the short view it rendered — plansCastle01 P4 holds the render that stands now;
  *   T4 the whole view — its render is main's, byte for byte (sha256), in the four states with either door, and the default export
  *      handed "whole" draws it;
  *   T5 the words — every word the short view draws is a leaf's, in order; the one new one is computed, its total the cards' own, and
- *      follows the sheet; typed in the leaf alone, beside allToolsWords — its arrow gone since HOME-PLANS-05, the first toggle's words;
+ *      follows the sheet; typed in the leaf alone, beside allToolsWords — its arrow gone since HOME-PLANS-05, the first toggle's words; PLANS-CASTLE-01 (2026-12-28): the short view's words are plansCastle01 P5's to hold now; the leaf's words, and the tools' toggle as it is written, are held here;
  *   T6 the two mounts — Landing.tsx hands "short" on its line 595, the page hands "whole"; the view is required, with no default: a
  *      mount that names none draws nothing — React refuses it;
  *   T7 the behaviour — the same two booleans and handlers drive the short view through the four states; two choices, two toggles and
  *      the plan's button — the two links, plain anchors to FINANCIAL_SOFTWARE_PATH and to /pricing with its hook, until HOME-PLANS-05
- *      (2026-11-16), which made them the toggles;
+ *      (2026-11-16), which made them the toggles; PLANS-CASTLE-01 (2026-12-28): the choices are two pills now, which carry no aria-pressed, and the ask stands before the two toggles;
  *   T8 the rulings — each quoted, exact, where it is built, under the brief's stamp; ruling l's notes re-said in place, no cited line
  *      moved; in every source file of the change a quote that follows a sentence of his for twenty characters is his words from there,
  *      whole or to a full stop, the quotes under his three stamps are the words they date, and each file's count of his quotes is held.
@@ -54,10 +56,9 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { code, comments, rejoin } from '../sourceText';
 // HOME-PLANS-05 (2026-11-16): COMPARE_PLANS_TOGGLE_WORDS and the short view's holder are read here now; COMPARE_PLANS_PATH, COMPARE_PLANS_WORDS and
-// FINANCIAL_SOFTWARE_PATH, which the two links read, are read here no more (the whole view's foot link is homePlans04.test.ts's and howTo01.test.ts's).
-import { COMPARE_PLANS_TOGGLE_WORDS, YOUR_PLAN, allToolsWords, planMapView, seeAllToolsWords } from '../howTo';
-import { PLAN_PILLAR } from '../homeActWords';
-import { PLANS, PLANS_HEADLINE, PLANS_SUBHEAD } from '../offer/plans';
+// FINANCIAL_SOFTWARE_PATH, which the two links read, are read here no more (the whole view's foot link is homePlans04.test.ts's and howTo01.test.ts's). PLANS-CASTLE-01 (2026-12-28): COMPARE_PLANS_TOGGLE_WORDS is read here no more either — the loop that read it left with the old short view's words.
+import { allToolsWords, planMapView, seeAllToolsWords } from '../howTo';
+import { PLANS } from '../offer/plans';
 import { PROBLEM_SHEET } from '../problemSheet';
 import HowToSection, { HowToShortHolder, HowToShortView, HowToView, type HowToViewProps, type JoinDoor } from '@/components/landing/HowToSection';
 
@@ -85,8 +86,6 @@ const whole = (file: string): string => rejoin(code(file), comments(file));
 const size = (file: string): number => statSync(resolve(ROOT, file)).size;
 /** A file's comments as prose: each line's comment leader gone, whitespace collapsed — a sentence that wraps is one sentence. */
 const prose = (file: string): string => flat(comments(file).split('\n').map((line) => line.replace(/^\s*(\/\*\*?|\*\/|\*|\/\/)?\s?/, '')).join(' '));
-/** React's escaping of text, undone — so a word reads the same in the reference's markup and in the render. */
-const unescaped = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** Every .ts / .tsx file under src that is not a test. */
 const srcFiles = (dir = 'src'): string[] => readdirSync(resolve(ROOT, dir)).flatMap((name) => {
   const rel = join(dir, name);
@@ -101,62 +100,10 @@ const srcFiles = (dir = 'src'): string[] => readdirSync(resolve(ROOT, dir)).flat
  * whitespace collapsed. Two levels — rules, and rules inside @media. (homeTrim01.test.ts's reading: text after the last block, or a block
  * that declares nothing, is refused.)
  */
-function declarations(css: string): string[] {
-  const out: string[] = [];
-  const walk = (text: string, media: string): void => {
-    let i = 0;
-    while (i < text.length) {
-      const open = text.indexOf('{', i);
-      if (open < 0) { assert.match(text.slice(i), /^\s*$/, `nothing stands after the last block: "${flat(text.slice(i)).slice(0, 60)}"`); break; }
-      let depth = 1;
-      let j = open + 1;
-      for (; j < text.length && depth > 0; j += 1) {
-        if (text[j] === '{') depth += 1;
-        else if (text[j] === '}') depth -= 1;
-      }
-      assert.equal(depth, 0, 'every block closes');
-      const prelude = flat(text.slice(i, open));
-      const body = text.slice(open + 1, j - 1);
-      if (prelude.startsWith('@media')) walk(body, prelude);
-      else {
-        const decls = body.split(';').map(flat).filter(Boolean);
-        assert.ok(decls.length > 0, `the block "${prelude}" declares something`);
-        for (const d of decls) out.push(`${media} | ${prelude} | ${d}`);
-      }
-      i = j;
-    }
-  };
-  walk(css, '');
-  return out;
-}
-/** CSS comments blanked, newlines kept. */
-const uncommented = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
 const referenceText = (): string => whole(REFERENCE);
 /** A file's stylesheets, as written: what stands between each <style> and its </style>. */
 const stylesOf = (html: string): string[] => html.split('<style>').slice(1).map((part) => part.slice(0, part.indexOf('</style>')));
 /** The reference's second stylesheet's one rule that is the page's own, not the design ("THIS PAGE'S OWN: … not ported."). */
-const OWN_RULE = '.fs-yours > [hidden]';
-/** The house prefix on every class a selector names: .fs-yours → .ts-fs-yours, .fs--short → .ts-fs--short. */
-const prefixed = (selector: string): string => selector.replace(/\.fs(?=$|[^A-Za-z0-9])/g, '.ts-fs');
-/** The port, read as homePlans04.test.ts reads it: from its first rule to the footer's. */
-const PORT_OPEN = '.ts-fs-heading {';
-const NEXT_PORT = '.ts-ft {';
-/**
- * The block: from its first rule to the toggles' — HOME-PLANS-05 (2026-11-16), its ruling e: the toggles' rules join the port after this block
- * (homePlans05.test.ts holds them). Until then the block ran to the footer's: css.indexOf(NEXT_PORT), 'the block opens at .ts-fs--short
- * .ts-fs__inner and runs to the footer\'s port'.
- */
-const BLOCK_OPEN = '.ts-fs--short .ts-fs__inner {';
-const TOGGLES_OPEN = '.ts-fs-toggles {';
-function blockCss(): string {
-  const css = code(GLOBALS);
-  const at = css.indexOf(BLOCK_OPEN);
-  const end = css.indexOf(TOGGLES_OPEN);
-  assert.ok(at > -1 && end > at && css.indexOf(NEXT_PORT) > end, 'the block opens at .ts-fs--short .ts-fs__inner and runs to the toggles\' rules, which run to the footer\'s port');
-  return css.slice(at, end);
-}
-/** HOME-PLANS-05 (2026-11-16): the second stylesheet's two rules of the links' row, which went with their last wearer when the links became toggles. */
-const LINKS_RULES: readonly string[] = ['.fs-links', '.fs-links .fs__compare'];
 
 // ── the markup, read as tokens ───────────────────────────────────────────────
 
@@ -165,37 +112,6 @@ const LINKS_RULES: readonly string[] = ['.fs-links', '.fs-links .fs__compare'];
  * text with React's escaping undone; comments and the whitespace that only lays the file out (a run holding a newline) dropped, a lone
  * space between two tags kept. With `prefix`, every class gets the house prefix. (homePlans04.test.ts's reading.)
  */
-function tokensOf(html: string, prefix: boolean): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g)) {
-    const t = m[0];
-    if (t.startsWith('<!--')) continue;
-    if (!t.startsWith('<')) {
-      if (/^\s*$/.test(t)) { if (!t.includes('\n')) out.push('#text " "'); continue; }
-      out.push(`#text ${JSON.stringify(unescaped(t).replace(/\s+/g, ' '))}`);
-      continue;
-    }
-    const tag = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)([\s\S]*?)(\/?)>$/.exec(t);
-    assert.ok(tag, `a tag: ${t}`);
-    if (tag[1]) { out.push(`</${tag[2]}>`); continue; }
-    const attrs: Array<[string, string]> = [];
-    for (const a of tag[3].matchAll(/([^\s=]+)(?:="([^"]*)")?/g)) {
-      const value = a[2] ?? 'true';
-      attrs.push([a[1], a[1] === 'class' && prefix ? value.split(/\s+/).map((c) => `ts-${c}`).join(' ') : value]);
-    }
-    attrs.sort(([x], [y]) => (x < y ? -1 : 1));
-    out.push(`<${tag[2]}${attrs.map(([k, v]) => ` ${k}="${v}"`).join('')}>`);
-  }
-  return out;
-}
-const textsOf = (html: string): string[] => tokensOf(html, false).filter((t) => t.startsWith('#text ')).map((t) => JSON.parse(t.slice('#text '.length)) as string);
-/** The reference's section at rest: from <section to its </section>, before the script that only makes the file work alone. */
-function referenceSection(): string {
-  const html = referenceText();
-  const body = html.slice(html.indexOf('<body>') + '<body>'.length, html.indexOf('<script>'));
-  assert.equal(count(body, '<section'), 1, 'one section in the reference');
-  return body.slice(body.indexOf('<section'), body.indexOf('</section>') + '</section>'.length);
-}
 /** The four states, as what you run — and the plan the reference's script shows for each. */
 type Run = { business: boolean; trade: boolean };
 const STATES: ReadonlyArray<readonly [name: string, run: Run, picked: string]> = [
@@ -206,43 +122,12 @@ const STATES: ReadonlyArray<readonly [name: string, run: Run, picked: string]> =
 ];
 const noop = (): void => {};
 const LINK_DOOR = { kind: 'link', href: '/' } as const;
-// HOME-PLANS-05 (2026-11-16): the short view takes its two toggles too — closed here (`closed`, below), as the page draws it at rest. Until then
-// it took HowToView's props alone: { ...run, onBusiness: noop, onTrade: noop, onJoin }.
-const shortRender = (run: Run, onJoin: JoinDoor = noop): string => renderToStaticMarkup(React.createElement(HowToShortView, { ...run, ...closed, onBusiness: noop, onTrade: noop, onJoin }));
 const wholeRender = (run: Run, onJoin: JoinDoor = noop): string => renderToStaticMarkup(React.createElement(HowToView, { ...run, onBusiness: noop, onTrade: noop, onJoin }));
 /**
  * The reference's section painted for a state as its own script paints it — each switch's aria-pressed and its tick or ring, and the one
  * plan shown — with the plans it hides taken out, as production draws the picked plan alone (README: "Production renders the picked plan
  * alone: the others are not in the page.").
  */
-function painted(run: Run, picked: string): string {
-  const rest = referenceSection();
-  const script = referenceText().slice(referenceText().indexOf('<script>'), referenceText().indexOf('</script>'));
-  assert.ok(script.includes("const picked = run.business && run.trading ? 'everything' : run.business ? 'business' : run.trading ? 'trading' : 'personal';"), 'the script picks the plan as the states above say');
-  const tick = /<svg class="fs-tick"[^>]*aria-hidden="true"><path[^>]*><\/path><\/svg>/.exec(rest);
-  assert.ok(tick, 'the reference draws the hidden tick');
-  const on: Record<string, boolean> = { business: run.business, trading: run.trade };
-  let html = rest.replace(/<button class="fs-switch" type="button" data-module="(\w+)" aria-pressed="false"><span class="fs-ring" aria-hidden="true"><\/span>/g,
-    (all: string, m: string) => (on[m] ? `<button class="fs-switch" type="button" data-module="${m}" aria-pressed="true">${tick[0]}` : all));
-  const plans = [...rest.matchAll(/ {6}<div class="fs-plan fs-plan--(?:row|all)" data-plan="(\w+)"[\s\S]*?\n {6}<\/div>\n/g)].map((m) => ({ id: m[1], html: m[0] }));
-  assert.deepEqual(plans.map((p) => p.id), ['personal', 'business', 'trading', 'everything'], 'the reference keeps the four plans, in PLANS\' order');
-  assert.deepEqual(plans.map((p) => p.html.includes(' hidden>')), [false, true, true, true], 'and hides three at rest');
-  for (const p of plans) html = html.replace(p.html, p.id === picked ? p.html.replace(' hidden>', '>') : '');
-  return html;
-}
-/**
- * HOME-PLANS-05 (2026-11-16): the panel's two links are two toggles — design-refs/home-plans-05's, at rest, as its section draws them. This file's
- * reference draws the links' box; the short view draws the toggles in its place, and homePlans05.test.ts holds them and what they open in all
- * sixteen states. Here the reference's section is read with that one box swapped for those toggles, closed, and held token for token as before.
- */
-const PLANS05_REFERENCE = 'design-refs/home-plans-05/Section-Reference.html';
-const LINKS_BOX = /<div class="fs-links">[\s\S]*?<\/div>/;
-function withToggles(html: string): string {
-  assert.equal(count(html, '<div class="fs-links">'), 1, 'the reference draws the links\' box once');
-  const toggles = /<div class="fs-toggles">[\s\S]*?<\/div>/.exec(whole(PLANS05_REFERENCE));
-  assert.ok(toggles && count(toggles[0], 'aria-expanded="false"') === 2, 'home-plans-05 draws the two toggles, closed');
-  return html.replace(LINKS_BOX, toggles[0]);
-}
 const closed = { toolsOpen: false, plansOpen: false, onTools: noop, onPlans: noop } as const;
 function drawnElementsOf(node: React.ReactNode): React.ReactElement<Record<string, unknown>>[] {
   if (Array.isArray(node)) return node.flatMap((child) => drawnElementsOf(child as React.ReactNode));
@@ -301,70 +186,20 @@ test('T1 the handoff is in the tree — the README and the reference, byte for b
 
 // ── T2 · THE PORT'S NEW BLOCK ────────────────────────────────────────────────
 
-/** The port's declarations at main (0ade717), before this block: sha256 of their lines, joined, and their count. */
-const PORT_AT_MAIN = { declarations: 327, sha: 'b2d89df20aecf557bdf1ab8fdd9594a963a775fa8744fdb59d4e71bc42a708ec' };
-
 // HOME-PLANS-05 (2026-11-16), its ruling e — T2 RE-WRITTEN IN PLACE: the two rules of .ts-fs-links went with their last wearer, the toggles' rules
 // follow the block, and the block ends where theirs begin. Until then T2 held the block to the whole second stylesheet but its page's own rule
 // (twenty-five declarations in twelve rules), read to the footer's port, and as the port's last twenty-five declarations.
-test('T2 the block is the reference\'s second stylesheet, declaration by declaration and in order, behind the house prefix, the page\'s own rule left out — and, since HOME-PLANS-05 (2026-11-16), the links\' two rules, which left with the links; it reads no variable and types no colour; it stands directly after the port\'s last rule, the toggles\' rules after it; and the rest of the port is main\'s', () => {
-  const second = stylesOf(referenceText())[1];
-  const all = declarations(uncommented(second));
-  const own = all.filter((d) => d.split(' | ')[1] === OWN_RULE);
-  assert.deepEqual(own, [' | .fs-yours > [hidden] | display: none'], 'the reference page\'s own rule — one declaration — is not ported');
-  const links = all.filter((d) => LINKS_RULES.includes(d.split(' | ')[1]));
-  assert.deepEqual(links, [' | .fs-links | display: flex', ' | .fs-links | flex-wrap: wrap', ' | .fs-links | align-items: center', ' | .fs-links | gap: 0 28px', ' | .fs-links .fs__compare | margin-top: 0'], 'the links\' row: two rules, five declarations, which left with the links (HOME-PLANS-05)');
-  const expected = all.filter((d) => d.split(' | ')[1] !== OWN_RULE && !LINKS_RULES.includes(d.split(' | ')[1])).map((d) => { const [media, sel, decl] = d.split(' | '); return `${media} | ${prefixed(sel)} | ${decl}`; });
-  assert.equal(expected.length, 20, 'twenty declarations in ten rules (twenty-five in twelve until HOME-PLANS-05)');
-  const block = declarations(blockCss());
-  assert.deepEqual(block, expected, 'the block is the second stylesheet, declaration by declaration, in its order, renamed — but for the links\' row');
-  assert.doesNotMatch(code(GLOBALS), /\.ts-fs-links\b/, 'and .ts-fs-links is ruled nowhere: it has no wearer');
+// PLANS-CASTLE-01 (2026-12-28): T2, the short view's block — the old reference's second stylesheet declaration by declaration behind the house prefix, but for its page's own rule and the links' two, directly after the port's last rule, the toggles' rules after it, the rest of the port main's — replaced by the section's new short view; plansCastle01 P3 holds what stands now
   // ruling g: "NO NEW TOKEN. The block reads no variable."
-  assert.doesNotMatch(blockCss(), /var\(|--[\w-]+\s*:|#[0-9a-fA-F]{3,8}\b|rgba?\(|!important/, 'no variable read or declared, no colour typed, no !important');
-  for (const line of block) for (const cls of line.split(' | ')[1].match(/\.[A-Za-z][\w-]*/g) ?? []) assert.ok(cls.startsWith('.ts-fs'), `${line}: ${cls} is the section's`);
   // its seat: directly after the port's last rule, inside the port, above the footer's block
-  const css = code(GLOBALS);
-  const last = '@media (prefers-reduced-motion: reduce) {\n  .ts-fs-switch, .ts-fs-tool, .ts-fs-plan, .ts-fs-plan__cta { transition: none; }\n}';
-  assert.equal(count(css, last), 1, 'the port\'s last rule, once');
-  assert.match(css.slice(css.indexOf(last) + last.length, css.indexOf(BLOCK_OPEN)), /^\s*$/, 'the block stands directly after it — comments between, nothing else');
-  assert.ok(css.indexOf(PORT_OPEN) < css.indexOf(BLOCK_OPEN) && css.indexOf(BLOCK_OPEN) < css.indexOf(NEXT_PORT), 'inside the port, above the footer\'s block');
-  assert.ok(css.indexOf('.ts-fs-plan {') < css.indexOf('.ts-fs-plan--row {'), 'after .ts-fs-plan, whose column the row overrides at equal weight');
   // ruling f: "The rest of the port does not change." — the port's declarations before the block are main's
-  const port = declarations(css.slice(css.indexOf(PORT_OPEN), css.indexOf(NEXT_PORT)));
-  const toggles = declarations(css.slice(css.indexOf(TOGGLES_OPEN), css.indexOf(NEXT_PORT)));
-  assert.ok(toggles.length > 0 && toggles.every((d) => d.split(' | ')[1].startsWith('.ts-fs-toggle') || d.split(' | ')[1].startsWith('.ts-fs-chevron')), 'after the block, the toggles\' rules alone (HOME-PLANS-05; homePlans05.test.ts holds them)');
-  assert.deepEqual(port.slice(-(expected.length + toggles.length), -toggles.length), expected, 'the block, then the toggles\' rules, end the port — "the block is the port\'s last twenty-five declarations" until HOME-PLANS-05');
-  const before = port.slice(0, -(expected.length + toggles.length));
-  assert.equal(before.length, PORT_AT_MAIN.declarations, 'the port before the block: main\'s count');
-  assert.equal(sha256(before.join('\n')), PORT_AT_MAIN.sha, 'and main\'s declarations, every one');
-});
 
 // ── T3 · THE SHORT VIEW'S MARKUP ─────────────────────────────────────────────
 
 // HOME-PLANS-05 (2026-11-16), its ruling a: the panel's two links are two toggles, so the reference's section is read with its links' box swapped
 // for home-plans-05's toggles, closed (withToggles, above); every other token is held as it was. Until then: tokensOf(painted(run, picked), true).
-test('T3 the short view\'s render is the reference\'s section, token for token, in each of the four states, as the reference\'s script paints it with the plans it hides taken out — absent, not hidden; one plan, the tag once, the act\'s tag first, the anchor once — its links\' box home-plans-05\'s two toggles, closed, since HOME-PLANS-05 (2026-11-16)', () => {
-  for (const [name, run, picked] of STATES) {
-    const html = shortRender(run);
-    assert.deepEqual(tokensOf(html, false), tokensOf(withToggles(painted(run, picked)), true), `${name}: the reference's section, token for token, its links' box the two toggles`);
-    assert.ok(html.startsWith('<section id="modules" class="ts-fs ts-fs--short" aria-label="Software plans" data-how-to="true">'), `${name}: the act's tag — the id, the label and the hook kept, ts-fs--short added (ruling b)`);
-    assert.equal(count(html, 'id="modules"'), 1, `${name}: the anchor, once`);
-    assert.equal(count(html, 'data-plan='), 1, `${name}: one plan`);
-    assert.equal(count(html, `data-plan="${picked}" data-picked="true"`), 1, `${name}: the one the choices pick (ruling c)`);
-    assert.equal(count(html, YOUR_PLAN), 1, `${name}: it wears the tag`);
-    assert.equal(count(html, picked === 'everything' ? 'class="ts-fs-plan ts-fs-plan--all"' : 'class="ts-fs-plan ts-fs-plan--row"'), 1, `${name}: ${picked === 'everything' ? 'the band itself' : 'a card in a row'}`);
-    for (const gone of ['ts-fs-map__grid', 'ts-fs-plans', 'ts-fs-tool', 'ts-fs-family']) assert.equal(count(html, gone), 0, `${name}: no ${gone} — absent from the markup (ruling b)`);
-    assert.doesNotMatch(html, /\shidden(?=[\s>=])/, `${name}: nothing hidden — what is not drawn is not there`);
-    assert.ok(html.endsWith('</div></div></div></section>'), `${name}: the plan's holder closes the section — no link at the foot`);
-  }
-  assert.equal(renderToStaticMarkup(React.createElement(HowToSection, { view: 'short', onRequireAuth: noop })), shortRender(STATES[0][1]), 'the default export, handed "short", draws the short view at rest');
+// PLANS-CASTLE-01 (2026-12-28): T3, the short view's render in the four states — the old reference's section token for token as its script paints it, one plan, the tag once, the anchor once, every class the older port's and every class of the block worn — replaced by the section's new short view; plansCastle01 P4 holds what stands now
   // every class the short view wears is the port's, and the block rules nothing it does not wear
-  const port = declarations(code(GLOBALS).slice(code(GLOBALS).indexOf(PORT_OPEN), code(GLOBALS).indexOf(NEXT_PORT)));
-  const ruled = new Set(port.flatMap((l) => l.split(' | ')[1].match(/\.ts-[A-Za-z][\w-]*/g) ?? []));
-  const worn = new Set(STATES.flatMap(([, run]) => [...shortRender(run).matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))));
-  for (const cls of worn) assert.ok(ruled.has(`.${cls}`), `.${cls} is named by a rule of the port`);
-  for (const cls of new Set(declarations(blockCss()).flatMap((l) => l.split(' | ')[1].match(/\.ts-[A-Za-z][\w-]*/g) ?? []))) assert.ok(worn.has(cls.slice(1)), `${cls}, which the block rules, is worn by the short view`);
-});
 
 // ── T4 · THE WHOLE VIEW ──────────────────────────────────────────────────────
 
@@ -392,7 +227,7 @@ test('T4 the whole view\'s render is main\'s, byte for byte, in the four states 
 
 // ── T5 · THE WORDS ───────────────────────────────────────────────────────────
 
-test('T5 every word the short view draws is a leaf\'s, in order; the one new one is computed — its total the cards\' own — follows the sheet, and is typed in the leaf alone, beside allToolsWords', () => {
+test('T5 every word the short view draws is a leaf\'s, in order; the one new one is computed — its total the cards\' own — follows the sheet, and is typed in the leaf alone, beside allToolsWords (PLANS-CASTLE-01, 2026-12-28: the short view\'s words are held by plansCastle01 P5, against the new reference — the loop that read them here left with the view it read; the tools\' toggle reads the castle leaf\'s words now; and the one new one is searched whole, its total\'s slot as the leaf types it, since the castle leaf types a plan\'s line that opens with its first two words)', () => {
   // ruling e's new words, and its total — HOME-PLANS-05 (2026-11-16), its ruling f: the words lose their arrow where they stand, the first toggle's
   // now. Until then: seeAllToolsWords(25) === 'See all 25 tools →', '"See all ‹total› tools →", the arrow in the string'; and 'See all 24 tools →' below.
   assert.equal(seeAllToolsWords(25), 'See all 25 tools', '"See all ‹total› tools", the arrow gone (HOME-PLANS-05)');
@@ -409,26 +244,18 @@ test('T5 every word the short view draws is a leaf\'s, in order; the one new one
   const leaf = code(LEAF);
   const at = leaf.indexOf('export function seeAllToolsWords(');
   assert.ok(at > -1 && at > leaf.indexOf('export function allToolsWords(') && at < leaf.indexOf('export type MapSheet'), 'beside allToolsWords, before the map\'s types');
-  assert.deepEqual(srcFiles().filter((f) => code(f).includes('See all')), [LEAF], 'the words stand in one file\'s code under src but the tests');
+  assert.deepEqual(srcFiles().filter((f) => code(f).includes('See all ${total} tools')), [LEAF], 'the words stand in one file\'s code under src but the tests');
   // every word drawn, in order: the leaves' own — HOME-PLANS-05 (2026-11-16), its ruling f: after the switches, the two toggles' words, seeAll and
   // COMPARE_PLANS_TOGGLE_WORDS, read against the reference's section with its links' box swapped for the toggles (withToggles). Until then: v.seeAll
   // and COMPARE_PLANS_WORDS, read against painted(…) alone.
-  for (const [name, run] of STATES) {
-    const v = planMapView(run);
-    const plan = [...v.cards, v.band].find((p) => p.picked);
-    assert.ok(plan, `${name}: a picked plan`);
-    const words = [PLAN_PILLAR.heading, PLANS_SUBHEAD, PLANS_HEADLINE, v.base.words, ...v.switches.map((s) => s.words), v.seeAll, COMPARE_PLANS_TOGGLE_WORDS,
-      plan.role, YOUR_PLAN, ...plan.parts.map((p) => p.words), plan.audience, plan.explainer, ...plan.benefits, plan.count, plan.price, plan.cta];
-    assert.deepEqual(textsOf(shortRender(run)).map((t) => t.trim()).filter((t) => t !== ''), words, `${name}: every word a leaf's, in order`);
-    assert.deepEqual(textsOf(withToggles(painted(run, STATES.find((s) => s[0] === name)?.[2] ?? ''))).map((t) => t.trim()).filter((t) => t !== ''), words, `${name}: and the reference draws the same words`);
-  }
+  // PLANS-CASTLE-01 (2026-12-28): every word of the old short view in its four states, each a leaf's and the old reference's, in order — replaced by the section's new short view; plansCastle01 P5 holds what stands now
   // the section types none of them: it writes no template literal, and its only typed label is the act's
   const section = code(SECTION);
   assert.equal(count(section, '`'), 0, 'no template literal in the section');
   assert.ok(!section.includes('See all') && !section.includes('/financial-software') && !section.includes('/pricing'), 'the words and both paths are read, not typed');
   // HOME-PLANS-05 (2026-11-16), its ruling a: the first link is the first toggle, a button with the same words, which opens the map's grid in place.
   // Until then: count(section, '<a className="ts-fs__compare" href={FINANCIAL_SOFTWARE_PATH}>{view.seeAll}</a>') === 1.
-  assert.equal(count(section, '<Toggle words={view.seeAll} open={toolsOpen} controls="fs-all-tools" onPress={onTools} />'), 1, 'the first toggle: the view\'s words, its part the map\'s grid');
+  assert.equal(count(section, '<Toggle words={view.toggles.tools} open={toolsOpen} controls="fs-all-tools" onPress={onTools} />'), 1, 'the first toggle: the view\'s words, its part the map\'s grid (PLANS-CASTLE-01, 2026-12-28: the tools\' toggle, drawn second now — the castle leaf\'s words, its part the section\'s own list of the tools; planMapView\'s seeAll, and the map\'s grid, until then)');
   assert.equal(count(section, 'FINANCIAL_SOFTWARE_PATH'), 0, 'and the pages\' leaf\'s path is read nowhere in the section now');
   assert.equal(PLANS.length, 4);
 });
@@ -484,9 +311,9 @@ test('T7 the same two booleans and handlers drive the short view through the fou
     const buttons = drawn.filter((el) => el.type === 'button');
     assert.equal(buttons.length, 5, `${name}: two choices, two toggles and the plan's button`);
     for (const b of buttons) (b.props.onClick as () => void)();
-    assert.deepEqual(calls, ['business', 'trade', 'tools', 'plans', 'join'], `${name}: each choice turns its own, each toggle its own; the plan's button opens the door — on the home page, sign-up (ruling c)`);
-    assert.deepEqual(buttons.slice(0, 2).map((b) => [b.props['data-module'], b.props['aria-pressed']]), [['business', run.business], ['trading', run.trade]], `${name}: aria-pressed says what is on`);
-    assert.deepEqual(buttons.slice(2, 4).map((b) => [b.props.type, b.props['aria-expanded'], b.props['aria-controls']]), [['button', false, 'fs-all-tools'], ['button', false, 'fs-all-plans']], `${name}: the two toggles, closed, each naming its part`);
+    assert.deepEqual(calls, ['business', 'trade', 'join', 'plans', 'tools'], `${name}: each choice turns its own, each toggle its own; the plan's button opens the door — on the home page, sign-up (ruling c) (PLANS-CASTLE-01, 2026-12-28: in the order the view draws them now — the two pills, the ask, the plans' toggle, the tools'; the choices, the tools' toggle, the plans', then the plan's button, until then)`);
+    assert.deepEqual(buttons.slice(0, 2).map((b) => [b.props['data-module'], 'aria-pressed' in b.props, b.props.className]), [['business', false, run.business ? 'ts-plans-choice__pill ts-plans-choice__pill--on' : 'ts-plans-choice__pill'], ['trading', false, run.trade ? 'ts-plans-choice__pill ts-plans-choice__pill--on' : 'ts-plans-choice__pill']], `${name}: aria-pressed says what is on (PLANS-CASTLE-01, 2026-12-28: a pill carries no aria-pressed — its words say what a press does, and its class says whether it is in; aria-pressed said it until then)`);
+    assert.deepEqual(buttons.slice(3, 5).map((b) => [b.props.type, b.props['aria-expanded'], b.props['aria-controls']]), [['button', false, 'fs-all-plans'], ['button', false, 'fs-all-tools']], `${name}: the two toggles, closed, each naming its part (PLANS-CASTLE-01, 2026-12-28: the fourth and fifth buttons now, after the ask — the plans' first, then the tools'; the third and fourth, the tools' first, until then)`);
     const anchors = drawn.filter((el) => el.type === 'a');
     assert.deepEqual(anchors, [], `${name}: no link in the short view — the toggles are buttons, and a function door is a button`);
     const linkDoor = drawnElementsOf(HowToShortView({ ...run, ...closed, onBusiness: noop, onTrade: noop, onJoin: LINK_DOOR })).filter((el) => el.type === 'a');

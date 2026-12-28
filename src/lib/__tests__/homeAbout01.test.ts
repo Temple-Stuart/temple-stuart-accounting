@@ -329,7 +329,7 @@ const QUOTE_2_FIRST_SENTENCE = "That's what I set out to build with Temple Stuar
 // HOME-ABOUT-02 (2026-11-15): the render is the reference's but for the heading's class and quote 2's words. Until then this test was named "T4 the
 // section's render is the reference's section, token for token, but for the heading's class — the act headings' type, What We Do's; every other class it
 // wears is ruled by the port", and asBuilt swapped the heading's class alone.
-test('T4 the section\'s render is the reference\'s section, token for token, but for the heading\'s class — the act headings\' type, What We Do\'s — and quote 2\'s words: Alex\'s new first sentence in front of the words the reference draws (HOME-ABOUT-02, 2026-11-15); every other class it wears is ruled by the port', () => {
+test('T4 the section\'s render is the reference\'s section, token for token, but for the heading\'s class — the act headings\' type, What We Do\'s — and quote 2\'s words: Alex\'s new first sentence in front of the words the reference draws (HOME-ABOUT-02, 2026-11-15); every other class it wears is ruled by the port (PLANS-CASTLE-01, 2026-12-28: the act headings\' type is About Us\'s and the letter\'s now — What We Do\'s h2 wears the new short view\'s own eyebrow, ts-plans-eyebrow; it wore the same type until then)', () => {
   const reference = tokensOf(referenceSection(), true);
   const REFERENCE_HEADING = '<h2 class="ts-about__title">';
   assert.equal(reference.filter((t) => t === REFERENCE_HEADING).length, 1, 'the reference\'s heading, once');
@@ -343,8 +343,8 @@ test('T4 the section\'s render is the reference\'s section, token for token, but
   assert.deepEqual(app, asBuilt, 'the section is the reference\'s, but for the heading\'s class and quote 2\'s words');
   assert.equal(app.filter((t, i) => t !== reference[i]).length, 2, 'and two tokens differ from the reference\'s: the heading\'s tag and quote 2\'s words');
   assert.ok(app.length > 100, `the render was read (${app.length} tokens)`);
-  // the heading wears the act headings' type — exactly the classes What We Do's h2 wears in Landing.tsx, and nothing else
-  assert.equal(count(code(LANDING), `<h2 className="${ACT_HEADING_TYPE}" data-act-heading>`), 1, 'What We Do\'s h2 wears the act headings\' type');
+  // the heading wears the act headings' type — exactly the classes What We Do's h2 wears in Landing.tsx, and nothing else — PLANS-CASTLE-01 (2026-12-28): What We Do's h2 wears the new short view's own eyebrow now, ts-plans-eyebrow, held on the next line; About Us's keeps the act headings' type, held under it
+  assert.equal(count(code(LANDING), `<h2 className="ts-plans-eyebrow" data-act-heading>`), 1, 'What We Do\'s h2 wears the act headings\' type (PLANS-CASTLE-01, 2026-12-28: it wears the new short view\'s own eyebrow, ts-plans-eyebrow, once; the act headings\' type until then, which About Us\'s h2 keeps)');
   assert.equal(count(html, `<h2 class="${ACT_HEADING_TYPE}">`), 1, 'About Us\'s wears the same, without its old mt-3');
   assert.doesNotMatch(html, /\bmt-3\b|ts-about__title/, 'no mt-3, and the reference\'s heading class is worn by nothing');
   // what the section wears is ruled by the port — each class itself, but for the heading's Tailwind type
