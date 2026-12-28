@@ -300,7 +300,7 @@ test('P1 the stop page hands the view no published days — liveEntryOf returns 
 test('P2 the calendar: the day card left — no CalendarDayStory, no picked day, no onPickDay, no onTimeSaved, no useState; the grid alone, <HubCalendar fillRoom />; no page passes the grid either callback; the one-off law’s first section passes over the calendar’s import tree', () => {
   const page = code(CAL_PAGE);
   for (const gone of ['CalendarDayStory', 'onPickDay', 'onTimeSaved', 'useState', 'useEffect', 'localToday', 'picked', 'reads', 'bumpReads']) assert.equal(new RegExp(`\\b${gone}\\b`).test(page), false, `${gone}: gone`);
-  assert.ok(page.includes('<AppLayout page wide>\n      <div data-calendar-room className="sm:h-[calc(100vh-4rem-1px)]">\n        <HubCalendar fillRoom />\n      </div>\n    </AppLayout>'), 'the grid alone in its room');
+  assert.ok(page.includes('<AppLayout page wide>\n      <div data-calendar-room className="sm:h-[calc(100vh-60px-1rem)] lg:h-[calc(100vh-72px-1rem)]">\n        <HubCalendar fillRoom />\n      </div>\n    </AppLayout>'), 'the grid alone in its room'); // DASH-02 (2026-12-27): re-pointed — the room is two classes under the new bar, its row off the window at 60px from sm and at 72px from lg: one class, sm:h-[calc(100vh-4rem-1px)], the old bar's 3rem and its 1px border, until then
   assert.ok(/^\s*'use client';/.test(page), 'its first line kept');
   const mounts = srcFiles().flatMap((file) => [...code(file).matchAll(/<HubCalendar\b[^>]*\/>/g)].map((m) => `${file} ${m[0]}`)).sort();
   assert.deepEqual(mounts, [`${CAL_PAGE} <HubCalendar fillRoom />`, 'src/components/home/ModuleLauncher.tsx <HubCalendar />']);

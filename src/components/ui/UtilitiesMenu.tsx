@@ -23,16 +23,30 @@
  *
  * A plain <details> so it needs no state and works before hydration. Errors from
  * the two actions render inside the menu — fail-loud, never an alert().
+ *
+ * DASH-02 (Alex, 2026-12-27) — A CIRCLE OPENS IT. The summary's old word and its caret left: the summary is a
+ * circle now, 44px, named Account for a screen reader (src/lib/shellBar.ts ACCOUNT_MENU_NAME), holding the letters it
+ * is handed and nothing else — handed none, it is drawn empty. The fold pushes itself to the right end of the bar's row.
+ * The list keeps its class and its three parts, between two new ends, each drawn only when it is handed:
+ *   · first, the viewer's label — the one the bar was given, which is the circle's tooltip too;
+ *   · last, under a rule, whatever the bar hands down as children. The bar hands its sign-out, and the words of a
+ *     failed one over it; this file types no sign-out of its own (the shell law keeps that to ShellBar.tsx) and
+ *     imports no icon.
+ * The three new props are optional, so the menu drawn alone is the list it was.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { ACCOUNT_MENU_NAME } from '@/lib/shellBar';
 import { OWNER_UTILITIES } from '@/lib/shellMenu';
 import { FAMILIES, FAMILY_READS } from '@/lib/toolRegistry';
 import { useExportDownload } from '@/lib/useExportDownload';
 
 const ITEM = 'block w-full rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-bg-row disabled:opacity-60';
+const CIRCLE = 'flex h-11 w-11 cursor-pointer select-none list-none items-center justify-center rounded-full border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-head)] font-[family-name:var(--font-serif)] text-base font-medium leading-none [&::-webkit-details-marker]:hidden';
+const WHO = 'truncate px-3 pb-1 pt-2 text-xs text-text-muted';
+const FOOT = 'mt-1 border-t border-border pt-1 [&>[role=alert]]:block [&>[role=alert]]:px-3 [&>[role=alert]]:pb-1';
 
-export default function UtilitiesMenu({ isAdmin = false }: { isAdmin?: boolean }) {
+export default function UtilitiesMenu({ isAdmin = false, initials = '', who = '', children }: { isAdmin?: boolean; initials?: string; who?: string; children?: ReactNode }) {
   // EXPORT-1b: the same hook the old header used — one copy of the behaviour.
   const { busy: exportBusy, error: exportError, run: runExport } = useExportDownload();
   // PR-PRICE-3: the Stripe billing portal, moved from the deleted header verbatim.
@@ -53,11 +67,12 @@ export default function UtilitiesMenu({ isAdmin = false }: { isAdmin?: boolean }
   };
 
   return (
-    <details className="relative" data-utilities-menu>
-      <summary className="cursor-pointer list-none text-xs text-text-muted hover:text-text-primary select-none">
-        Utilities ▾
+    <details className="relative ml-auto self-center" data-utilities-menu>
+      <summary className={CIRCLE} aria-label={ACCOUNT_MENU_NAME} title={who === '' ? undefined : who} data-account-circle={initials}>
+        {initials}
       </summary>
       <ul className="absolute right-0 z-40 mt-2 w-64 rounded-lg border border-border bg-white p-1 shadow-sm">
+        {who !== '' && <li className={WHO} data-account-who>{who}</li>}
         <li className="px-3 pb-1 pt-2 font-mono text-[9px] uppercase tracking-wider text-text-faint">Account</li>
         <li>
           <Link href="/how-pricing-works" className={ITEM}>Pricing</Link>
@@ -107,6 +122,7 @@ export default function UtilitiesMenu({ isAdmin = false }: { isAdmin?: boolean }
             ))}
           </>
         )}
+        {children !== undefined && <li className={FOOT} data-account-foot>{children}</li>}
       </ul>
     </details>
   );

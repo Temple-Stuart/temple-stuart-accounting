@@ -52,7 +52,7 @@
  * HubCalendar fills it (`fillRoom`, its one more optional prop, passed only
  * here): the hours run to the window's foot with the day's totals under them,
  * and the month's weeks share the height. Below sm the room has no height, so a
- * phone keeps the layout it had.
+ * phone keeps the layout it had. DASH-02 (Alex, 2026-12-27) — THE ROOM STANDS UNDER THE NEW BAR: the bar over every signed-in page is the new design's, its row 60px tall and 72px from lg with no border under it, so the room takes that row and the wide main's padding off the window — one height from sm, another from lg — and the grid ends where the window does, as it did.
  *
  * MYWORDS-01 (Alex, 2026-12-08) — THE DAY CARD LEFT. The day's words are his
  * own, drawn on the stop page (src/components/trip/LiveStopView.tsx: each row
@@ -73,12 +73,12 @@ import AppLayout from '@/components/ui/AppLayout';
 import HubCalendar from '@/components/hub/HubCalendar';
 
 export default function CalendarPage() {
-  // CAL-FILL (2026-12-04): from sm the room is the window's height less what stands above and below it — the bar's row,
-  // 3rem (ShellBar.tsx h-12), and its 1px border (the header's border-b), and the wide main's padding, 0.5rem above
-  // and 0.5rem below (AppLayout.tsx py-2). Below sm the room has no height, as before.
+  // CAL-FILL (2026-12-04): from sm the room is the window's height less what stands above and below it — the bar's row
+  // and the wide main's padding, 0.5rem above and 0.5rem below (AppLayout.tsx py-2). DASH-02 (2026-12-27): the bar's row is
+  // 60px and from lg 72px (ShellBar.tsx ROW), with no border under it — 3rem and a 1px border until then. Below sm the room has no height, as before.
   return (
     <AppLayout page wide>
-      <div data-calendar-room className="sm:h-[calc(100vh-4rem-1px)]">
+      <div data-calendar-room className="sm:h-[calc(100vh-60px-1rem)] lg:h-[calc(100vh-72px-1rem)]">
         <HubCalendar fillRoom />
       </div>
     </AppLayout>
