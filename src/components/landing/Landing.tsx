@@ -3,7 +3,7 @@
 /**
  * Landing — the guest sales floor, mounted only by GuestLanding on bare '/'
  * (page.tsx branches authed arrivals to HomeClient). House Bloomberg aesthetic,
- * zero new hex; every colour is a token.
+ * zero new hex; every colour is a token. FRONT-PAGE-01 (Alex, design canvas, 2026-12-28): it is mounted by nothing since that day, for the guest home page took its place (src/components/front-page/FrontPage.tsx), and it stays for the step that retires it.
  *
  * THE ACTS, in document order:
  *   hero (HERO-CREST-01, 2026-11-11: the crest design — a violet ground, the crest, the top bar laid over it as glass; a full-bleed aubergine band until then)

@@ -432,7 +432,7 @@ test('T5 the day rule: page.tsx computes today once as the UTC calendar date and
   assert.match(page, /return <GuestLanding offerAvailability=\{offerAvailability\} today=\{today\} live=\{live\} \/>;/); // BUILTON-01 (2026-11-09): the logo check moved with Built on to /how-it-works. HOME-LIVE-01 (2026-12-05): re-pointed — the guest mount gains live={live}, the live stops page.tsx reads beside the day
   const guest = code(GUEST);
   assert.match(guest, /today: string;/);
-  assert.match(guest, /<Landing\n\s+today=\{today\}/); // BUILTON-01 (2026-11-09): the logoAvailability line left with Built on
+  assert.match(guest, /<FrontPage\n\s+today=\{today\}/); // BUILTON-01 (2026-11-09): the logoAvailability line left with Built on · FRONT-PAGE-01 (2026-12-28): re-pointed — GuestLanding hands the day to the guest home page; `<Landing` until then
   assert.doesNotMatch(guest, /new Date\(/);
   assert.doesNotMatch(code(LANDING), /new Date\(/);
   assert.doesNotMatch(code(DECK), /new Date\(/); // PIPELINE-PAGE-01 (2026-11-09): the deck left Landing.tsx with the clock still unread
@@ -609,7 +609,7 @@ test('T6 (HOME-BRIEF-04, 2026-11-10; HOME-BRIEF-05: the wrapper holds the open t
   // the source: the prop, the unchanged call, the throw by name, the state it holds, the two listeners and the landing — and nothing stored
   const wrapper = code(LANDING_BOOKING);
   // HOME-TRAVEL-01 (2026-11-12): and the server's day — '({ onRequireAuth, events }: { onRequireAuth: () => void; events: ReactNode })' until then.
-  assert.match(wrapper, /export default function LandingBookingSection\(\{ onRequireAuth, today, events \}: \{ onRequireAuth: \(\) => void; today: string; events: ReactNode \}\) \{/);
+  assert.match(wrapper, /export default function LandingBookingSection\(\{ onRequireAuth, today, events, Box = TravelBox \}: \{ onRequireAuth: \(\) => void; today: string; events: ReactNode; Box\?: ComponentType<BookingBoxProps> \}\) \{/); // FRONT-PAGE-01 (2026-12-28): re-pointed — the section takes the box it draws, TravelBox when none is given
   assert.match(wrapper, /const modes: ToggleMode\[\] = travelStripModes\(\{ onRequireAuth, authed: false, eventsAnchor: '#events' \}\);/, 'the call, exactly as before');
   assert.match(wrapper, /const eventsMode = modes\.find\(\(m\) => m\.key === EVENTS_KEY\);\n\s*if \(!eventsMode\) throw new Error\(`LandingBookingSection: travelStripModes returned no '\$\{EVENTS_KEY\}' mode/, 'no events mode → a throw that names it');
   assert.match(wrapper, /const ordered: ToggleMode\[\] = \[\{ \.\.\.eventsMode, panel: events \}, \.\.\.modes\.filter\(\(m\) => m\.key !== EVENTS_KEY\)\];/);
@@ -622,7 +622,7 @@ test('T6 (HOME-BRIEF-04, 2026-11-10; HOME-BRIEF-05: the wrapper holds the open t
   assert.ok(wrapper.includes("document.removeEventListener('click', onClick);") && wrapper.includes("window.removeEventListener('hashchange', onHashChange);"), 'both taken off again');
   assert.match(wrapper, /if \(linksToEvents\(link\.href, window\.location\.href\)\) toEvents\(\);/, 'the click: only a link to this page\'s events');
   assert.match(wrapper, /if \(window\.location\.hash === `#\$\{EVENTS_ANCHOR\}`\) toEvents\(\);/, 'the hash change: only the events anchor — no other hash is acted on');
-  assert.match(wrapper, /const toEvents = \(\) => \{\n\s*setOpen\(EVENTS_KEY\);\n\s*setLandings\(\(n\) => n \+ 1\);\n\s*\};/, 'open the Events tab, count one landing');
+  assert.match(wrapper, /const toEvents = \(\) => \{\n\s*show\(EVENTS_KEY\);\n\s*setLandings\(\(n\) => n \+ 1\);\n\s*\};/, 'open the Events tab, count one landing'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the one way to ask for a tab; setOpen until then
   assert.match(wrapper, /useEffect\(\(\) => \{\n\s*if \(landings === 0\) return;\n\s*landOnEvents\(`#\$\{EVENTS_ANCHOR\}`, \(id\) => document\.getElementById\(id\)\);\n\s*\}, \[landings\]\);/, 'then land on the catalog, after that render — the catalog\'s own lander');
   assert.match(wrapper, /^import \{ EVENTS_ANCHOR \} from '@\/lib\/homeAnchors';$/m, 'the anchor from its one home');
   assert.doesNotMatch(wrapper, /defaultKey|localStorage|sessionStorage|document\.cookie|pushState|replaceState|useRouter|useSearchParams|location\.(assign|replace)\(|location\.(href|hash)\s*=[^=]/, 'the open tab is held in React state only: no default handed to the strip, no storage, and the address is read, never written');

@@ -400,7 +400,7 @@ test('T6 the box: at rest no line and no starting place, the Hotels panel the bu
   const wrapper = code(WRAPPER);
   assert.match(wrapper, /^const HOTELS_KEY = 'hotels';$/m);
   assert.match(wrapper, /if \(!ordered\.some\(\(m\) => m\.key === HOTELS_KEY\)\) throw new Error\(`LandingBookingSection: travelStripModes returned no '\$\{HOTELS_KEY\}' mode/, 'no hotels mode → a throw that names it');
-  assert.match(wrapper, /const stayNear = useCallback\(\(row: Experience\) => \{\n\s*setStay\(\{ place: \{ countryCode: row\.countryCode, country: row\.country, city: row\.city \}, line: stayNearLine\(row\) \}\);\n\s*setOpen\(HOTELS_KEY\);\n\s*setTops\(\(n\) => n \+ 1\);\n\s*\}, \[\]\);/, 'a press: the place and its line, Hotels open, one top asked for');
+  assert.match(wrapper, /const stayNear = useCallback\(\(row: Experience\) => \{\n\s*setStay\(\{ place: \{ countryCode: row\.countryCode, country: row\.country, city: row\.city \}, line: stayNearLine\(row\) \}\);\n\s*show\(HOTELS_KEY\);\n\s*setTops\(\(n\) => n \+ 1\);\n\s*\}, \[show\]\);/, 'a press: the place and its line, Hotels open, one top asked for'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the one way to ask for a tab; setOpen until then
   assert.match(wrapper, /useEffect\(\(\) => \{\n\s*if \(tops === 0\) return;\n\s*if \(box\.current === null\) throw new Error\([^)]*\);\n\s*box\.current\.scrollIntoView\(\);\n\s*\}, \[tops\]\);/, 'then the top of the box is brought into view, after that render');
   assert.equal(count(wrapper, '<StartingPlaceContext.Provider value={stay === null ? null : stay.place}>'), 1);
   assert.equal(count(wrapper, '{stay !== null && <p role="status" className={STAY_LINE} data-stay-near-line>{stay.line}</p>}'), 1);

@@ -25,6 +25,46 @@ from `ds.ts` instead of copy-pasting Tailwind strings.
 | **DATA** | `list` / `row` / `numeral` / `columnHeader` / `traceLine` | COMPACT-1 list rows, FD-3-2 tables, FD-1o cost trace |
 | **LAYOUT** | `strip` / `snapRail` / `snapItem` / `stack` | the section strip, scroll-snap rail, vertical stack |
 
+## The guest home page (FRONT-PAGE-01, 2026-12-28)
+The home page of a visitor who is not signed in has a design of its own, whole, and it is no part of the system above. Its
+spec is `design-refs/front-page-01/`: `Front-Page-Reference.html` is the page, in every state, and the README beside it says
+how it behaves. The page stands in `src/components/front-page/`, one file for each part of it, and `GuestLanding` mounts it.
+
+Its stylesheet is `src/components/front-page/front-page.css`, the reference's own block, byte for byte. Every class opens with
+`fp-` and every colour with `--fp-`, so no other page wears it: `globals.css` holds no rule of it, `src/lib/ds.ts` holds no
+class of it, and nothing in it is a token of the app. A change to its look is made in the reference first and carried across.
+
+Its words are typed once, in `src/lib/frontPage.ts`, and those of its four services, with their questions and fees, in
+`src/lib/frontServices.ts`. A word that has a home elsewhere is read there.
+
+Its colours, as the stylesheet's first block sets them:
+
+| Colour | Value | Used for |
+|---|---|---|
+| `--fp-navy` | `#0a1e37` | the text, the buttons, the picked answer and the open tab |
+| `--fp-night` | `#0a2038` | the ground of About Me |
+| `--fp-deep` | `#061729` | the ground of the foot, and of the hero under its picture |
+| `--fp-body` | `#435165` | the paragraphs and the tools' names |
+| `--fp-quiet` | `#5b6979` | the small words: a tag, a date, a shut tab, what a service does not cover |
+| `--fp-line` | `#dce0e4` | the hairlines on white |
+| `--fp-rule` | `#c8d2d9` | the hairlines between the services |
+| `--fp-pale` | `#f1f4f6` | the ground of the services, and of the foot of a plan |
+| `--fp-wash` | `#e7eef5` | the picked range and a round sign |
+| `--fp-white` | `#ffffff` | the page, the cards, and the words on the dark grounds |
+| `--fp-gold` | `#e6d6a8` | the headings on the dark grounds |
+| `--fp-ring` | `#c79a4b` | the ring around what has the keyboard's focus |
+| `--fp-green` | `#067a62` | the sample account's line and its change, Add and Remove, a request sent |
+| `--fp-plaid-r` | `#a01e27` | the woven strip under the hero, with the three below |
+| `--fp-plaid-g` | `#1d5a41` | the same strip |
+| `--fp-plaid-k` | `#11161c` | the same strip |
+| `--fp-plaid-w` | `#efeae0` | the same strip |
+
+Its two faces are Newsreader, for the headline, the names, the quote and the trips' titles, and Inter for the rest, both with
+their optical sizes. This page alone loads them (`src/components/front-page/frontFonts.ts`), through `next/font`.
+
+`src/lib/__tests__/frontPage01.test.ts` holds the stylesheet to the reference, this table to the stylesheet, and every part, in
+every state, to the reference's markup. `src/lib/frontPageLaw.ts` is its law at build.
+
 ## The home page's Financial Software section, under the castle hero (PLANS-CASTLE-01, 2026-12-28)
 The approved design (`design-refs/plans-castle-01/`) replaces what the home page's Financial Software section drew until
 now, its short view: the panel with the question, its three choices and two toggles, and the one plan the choices

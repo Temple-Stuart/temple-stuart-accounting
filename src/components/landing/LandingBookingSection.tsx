@@ -91,7 +91,7 @@
 //     date (Alex, 2026-11-09: "would be cool if that populated destination but like user gonna wanna pick their own travel dates"). No 'flights'
 //     mode from the builder → a throw, by name.
 //   · `today` — the server's UTC day (src/app/page.tsx), handed down by Landing.tsx: the card reads every event's dates on it, as the panel does.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import type { ToggleMode } from '@/components/ui/ToggleStrip';
 import { EVENTS_ANCHOR } from '@/lib/homeAnchors';
 import type { Experience } from '@/lib/experiences';
@@ -130,15 +130,15 @@ export function linksToEvents(href: string, here: string): boolean {
   const at = new URL(here);
   return to.origin === at.origin && to.pathname === at.pathname && to.hash === `#${EVENTS_ANCHOR}`;
 }
-
-export default function LandingBookingSection({ onRequireAuth, today, events }: { onRequireAuth: () => void; today: string; events: ReactNode }) {
+/** FRONT-PAGE-01 (Alex, design canvas, 2026-12-28): what this section hands the box it is given — TravelBox's five props, then the tabs asked for so far and the press that asks for one. TravelBox takes the five it knew; the guest home page's card (src/components/front-page/FrontTravel.tsx) reads them all but bare. */ export interface BookingBoxProps { modes: readonly ToggleMode[]; activeKey: string; onActiveChange: (key: string) => void; bare: string; boxRef: Ref<HTMLDivElement>; opened: readonly string[]; onOpen: (key: string) => void }
+export default function LandingBookingSection({ onRequireAuth, today, events, Box = TravelBox }: { onRequireAuth: () => void; today: string; events: ReactNode; Box?: ComponentType<BookingBoxProps> }) {
   // HOME-BRIEF-05 (2026-11-10): the open tab — held here, in React state only, starting on Events.
-  const [open, setOpen] = useState<string>(EVENTS_KEY);
+  const [open, setOpen] = useState<string>(EVENTS_KEY); const [opened, setOpened] = useState<readonly string[]>([]); const show = useCallback((key: string) => { setOpen(key); setOpened((asked) => (asked.includes(key) ? asked : [...asked, key])); }, []); // FRONT-PAGE-01 (2026-12-28): the tabs asked for so far, and the one way to ask — it picks a tab and adds it to that list; a press on a tab still only picks it
   // How many times a link or a hash change has asked for the catalog: each one lands once, after the render that opens the tab.
   const [landings, setLandings] = useState(0);
   useEffect(() => {
     const toEvents = () => {
-      setOpen(EVENTS_KEY);
+      show(EVENTS_KEY);
       setLandings((n) => n + 1);
     };
     // A plain click (primary button, no modifier key, same window) on a link to this page's events anchor.
@@ -153,12 +153,12 @@ export default function LandingBookingSection({ onRequireAuth, today, events }: 
       if (window.location.hash === `#${EVENTS_ANCHOR}`) toEvents();
     };
     document.addEventListener('click', onClick);
-    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onHashChange); onHashChange(); // FRONT-PAGE-01 (2026-12-28): and once now, so an arrival at the events anchor opens Events
     return () => {
       document.removeEventListener('click', onClick);
       window.removeEventListener('hashchange', onHashChange);
     };
-  }, []);
+  }, [show]);
   useEffect(() => {
     if (landings === 0) return;
     landOnEvents(`#${EVENTS_ANCHOR}`, (id) => document.getElementById(id));
@@ -171,9 +171,9 @@ export default function LandingBookingSection({ onRequireAuth, today, events }: 
   const box = useRef<HTMLDivElement>(null);
   const stayNear = useCallback((row: Experience) => {
     setStay({ place: { countryCode: row.countryCode, country: row.country, city: row.city }, line: stayNearLine(row) });
-    setOpen(HOTELS_KEY);
+    show(HOTELS_KEY);
     setTops((n) => n + 1);
-  }, []);
+  }, [show]);
   useEffect(() => {
     if (tops === 0) return;
     if (box.current === null) throw new Error('LandingBookingSection: the box is not on the page — "Stay near it" has no top to bring into view');
@@ -181,9 +181,9 @@ export default function LandingBookingSection({ onRequireAuth, today, events }: 
   }, [tops]);
   // HOME-TRAVEL-01 (2026-11-12): SEARCH FLIGHTS → — Flights open, and one top asked for, as a press of Stay near it → asks for one. Nothing is filled.
   const searchFlights = useCallback(() => {
-    setOpen(FLIGHTS_KEY);
+    show(FLIGHTS_KEY);
     setTops((n) => n + 1);
-  }, []);
+  }, [show]);
   // HOME-TRAVEL-01: THE GUEST'S TRIP — the one read (after mount, and again on every update signal). Once it has been made, every row's Add to
   // trip reads it and presses through it: in the trip → the press takes the event out; out of it → the press adds it. Before it, no row draws
   // the button (null).
@@ -276,12 +276,12 @@ export default function LandingBookingSection({ onRequireAuth, today, events }: 
     // follows the box, inside the same press handler's reach.
     <StayNearContext.Provider value={stayNear}>
       <AddToTripContext.Provider value={addToTrip}>
-        <TravelBox
+        <Box
           modes={shown}
           activeKey={open}
           onActiveChange={setOpen}
           bare={EVENTS_KEY}
-          boxRef={box}
+          boxRef={box} opened={opened} onOpen={show}
         />
       </AddToTripContext.Provider>
       <GuestTripStrip

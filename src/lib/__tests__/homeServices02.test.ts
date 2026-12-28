@@ -568,7 +568,7 @@ test('T7 both forms read one hook; for each service the rule holds an empty form
   assert.deepEqual(srcFiles().filter((f) => /\bproposalBody\(|\bproposalHeld\(/.test(code(f))), [HOOK], 'the body and the rule are written once, in the hook');
   assert.ok(code(HOOK).includes('return proposalCheck(body).held.length > 0;'), 'the rule is the check\'s held list, on the body the button would send');
   const route = code(ROUTE);
-  assert.match(route, /const found = proposalCheck\(d\);\n {4}const refused = refusedByTheList\(found\);\n {4}if \(refused !== null\) return refused;\n\s*const row = await prisma\.proposals\.create\(/, 'the route refuses on the same check, before the insert');
+  assert.match(route, /const found = isFront\(d\.need\) \? frontCheck\(\{ need: d\.need, answers: d\.answers \}\) : proposalCheck\(d\); *\n {4}const refused = refusedByTheList\(found\);\n {4}if \(refused !== null\) return refused;\n\s*const row = await prisma\.proposals\.create\(/, 'the route refuses on the same check, before the insert'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's four by their own list's check, the six by the same one as before
   assert.ok(route.includes("const issues = [...[...found.held, ...found.empty].map((words) => `${words}: required`), ...found.wrong];"), 'by name');
   for (const need of SERVICE_NEEDS) {
     const empty = proposalBody(need, CORE_START, startAnswers(need), '');

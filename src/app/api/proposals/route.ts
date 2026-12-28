@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { rateLimit, RateLimitError } from '@/lib/rateLimit';
 // ONE-FORM-01 (Alex, 2026-11-06): the need vocabulary, typed once. SERVICES-01 (2026-11-08): the six doors' keys
 // (src/lib/proposalNeeds.ts SERVICES); proposals_need_chk holds them and 'close' (20261108111500_services_01_bookkeeping_need).
-import { PROPOSAL_NEEDS } from '@/lib/proposalNeeds';
+import { PROPOSAL_NEEDS } from '@/lib/proposalNeeds'; import { FRONT_NEEDS, type FrontNeed } from '@/lib/proposalNeeds'; import { frontCheck } from '@/lib/frontServices'; // FRONT-PAGE-01 (2026-12-28): the guest home page's four words, and the one check of their answers
 import { proposalCheck } from '@/lib/proposalNeeds'; // HOME-SERVICES-02 (2026-11-16): the list's check — the hook's rule reads the same one
 
 // PROPOSAL-FORM: the public project-proposal intake — /work-with-me POSTs here, and, since HOME-SERVICES-02 (2026-11-16), the home
@@ -17,7 +17,7 @@ import { proposalCheck } from '@/lib/proposalNeeds'; // HOME-SERVICES-02 (2026-1
 //      the one sanctioned quiet path: telling a bot it was caught teaches it)
 //   2. rateLimit('proposal:'+ipHash, 5/hour) — the admin-verify precedent
 //      (api/admin/verify/route.ts:20), durable DB-backed fixed window
-//   3. zod validation (enums mirror the table's CHECK constraints — need accepts the six doors; the CHECK also keeps 'close' for the rows the old close door wrote, SERVICES-01),
+//   3. zod validation (enums mirror the table's CHECK constraints — need accepts the six doors, and since FRONT-PAGE-01 (2026-12-28) the guest home page's four services, each with its own list's check in step 3; the CHECK also keeps 'close' for the rows the old close door wrote, SERVICES-01),
 //      then the list's check (HOME-SERVICES-02): each answer against its question, a missing or a wrong one refused by name
 //   4. prisma create
 //
@@ -59,7 +59,7 @@ const proposalSchema = z.object({
   // assembles it: a base token (Reddit/Instagram/TikTok/X/YouTube) or
   // 'referral: {name}' / 'other: {text}' (HOME-SERVICES-02: the list's referralSource; its check reads it back).
   referralSource: z.string().trim().min(1).max(100).optional(),
-});
+}); const frontSchema = proposalSchema.extend({ need: z.enum(FRONT_NEEDS) }); const isFront = (need: unknown): need is FrontNeed => (FRONT_NEEDS as readonly unknown[]).includes(need); // FRONT-PAGE-01 (2026-12-28): the same schema, its need one of the guest home page's four. The fee is no field of either: it is never sent, never stored, and worked out again from the answers by the step that needs it
 
 /**
  * HOME-SERVICES-02 (2026-11-16): the list's check, as a refusal — each finding by its question's words, in zod's shape, so both
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
     }
 
     // 3. Validate.
-    const parsed = proposalSchema.safeParse(body);
+    const parsed = isFront((body as Record<string, unknown> | null)?.['need']) ? frontSchema.safeParse(body) : proposalSchema.safeParse(body); // FRONT-PAGE-01 (2026-12-28): by the kind of request the body says it is
     if (!parsed.success) {
       return NextResponse.json(
         {
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
     }
     const d = parsed.data;
     // 3b. HOME-SERVICES-02 (2026-11-16): the list's check — each answer against its question; the hook's rule reads the same.
-    const found = proposalCheck(d);
+    const found = isFront(d.need) ? frontCheck({ need: d.need, answers: d.answers }) : proposalCheck(d); // FRONT-PAGE-01 (2026-12-28): each of the four by its own list, the six as before
     const refused = refusedByTheList(found);
     if (refused !== null) return refused;
 

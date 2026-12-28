@@ -44,7 +44,7 @@ import { OFFERS } from '@/lib/offer';
 import { GOOGLE_CATEGORY_KEYS, TAB_ENTITLEMENT_KEYS } from '@/lib/categoryKeys';
 import { LEGACY_NEED_TITLES, SERVICES, SERVICE_NEEDS, type LegacyNeed } from '@/lib/proposalNeeds';
 // HOME-SERVICES-02 (2026-11-16): the list — a new row's answers are read under their questions' words, in its order
-import { CORE_COLUMNS, CORE_QUESTIONS, followWords, setOf, type Answer, type Answers, type Question } from '@/lib/proposalNeeds';
+import { CORE_COLUMNS, CORE_QUESTIONS, followWords, setOf, type Answer, type Answers, type Question } from '@/lib/proposalNeeds'; import { FRONT_SERVICES, type FrontService } from '@/lib/frontServices'; // FRONT-PAGE-01 (2026-12-28): the guest home page's four services, their titles and their questions
 import type { SubmissionRow } from './forms';
 import {
   CONTACT_HEAD_WORDS, EMAIL_AND_PASSWORD_WORDS, FREE_PLAN_WORDS, FROM_WORDS, LEGACY_KEY_WORDS, LIST_JOIN, NOT_YET_WORDS,
@@ -212,13 +212,13 @@ export function contactKeyOf(key: string): { readonly source: CrmSource; readonl
 /**
  * What a proposal asked for — SERVICES-01 (Alex, 2026-11-08): the door's title for the six keys (an old row prints the
  * door's words today: 'setup' reads "Full setup"); the legacy title for 'close', the retired close door's word; any other
- * word throws by name. Nothing is mapped: 'close' is not read as any door.
+ * word throws by name. Nothing is mapped: 'close' is not read as any door. FRONT-PAGE-01 (2026-12-28): the guest home page's four words read their services' names, from their own list.
  */
 export function needWords(need: string): string {
   const door = SERVICES.find((s) => s.need === need);
   if (door !== undefined) return door.title;
-  if (isLegacyNeed(need)) return LEGACY_NEED_TITLES[need];
-  throw new CrmLawError(`needWords: "${need}" is neither a door of the proposal form (${SERVICE_NEEDS.join(', ')}) nor a word old rows keep (${Object.keys(LEGACY_NEED_TITLES).join(', ')}) — a data error, reported`);
+  if (isLegacyNeed(need)) return LEGACY_NEED_TITLES[need]; const front = FRONT_SERVICES.find((s) => s.need === need); if (front !== undefined) return front.name;
+  throw new CrmLawError(`needWords: "${need}" is neither a door of the proposal form (${SERVICE_NEEDS.join(', ')}) nor a word old rows keep (${Object.keys(LEGACY_NEED_TITLES).join(', ')}) nor a service of the guest home page (${FRONT_SERVICES.map((s) => s.need).join(', ')}) — a data error, reported`);
 }
 
 /** How a signup signed up. `providers` maps a lower-case email to the NextAuth providers of the User with that email. */
@@ -297,6 +297,23 @@ function answerWordsOf(id: string, q: Question, value: unknown): string {
 }
 
 /**
+ * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28): a request from the guest home page — its answers under their questions' words, in the
+ * list's order (src/lib/frontServices.ts): a pick-one's as it is, a pick-any's joined. A key no question of the service asks, and an
+ * answer of a shape its form does not write, are refused by name, as a row of the older form's are.
+ */
+function frontAnswersOf(id: string, service: FrontService, answers: Readonly<Record<string, unknown>>): ProposalAnswer[] {
+  for (const key of Object.keys(answers)) {
+    if (!service.questions.some((q) => q.key === key)) throw new CrmLawError(`proposal ${id}: answers holds "${key}", which no question of ${service.name} asks — a data error, reported`);
+  }
+  return service.questions.filter((q) => answers[q.key] !== undefined).map((q): ProposalAnswer => {
+    const value = answers[q.key];
+    if (!q.many && typeof value === 'string') return { key: q.key, question: q.words, answer: value };
+    if (q.many && Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string')) return { key: q.key, question: q.words, answer: value.join(LIST_JOIN) };
+    throw new CrmLawError(`proposal ${id}: the answer to "${q.words}" is of a shape no form writes — a data error, reported`);
+  });
+}
+
+/**
  * HOME-SERVICES-02 (Alex's brief, 2026-11-16 13:24 Manila), ruling o: "OLD ROWS STAY AS THEY WERE STORED. The CRM shows a new proposal's answers under their questions' words, read from the list, and shows an old proposal as it does today." — a new row's answers under their questions' words, read from the
  * list in its order: the core's two (the website, the decision role), then the service's set as its form asked it (setOf: Something else's
  * budget by its billing), a follow-up after its question. A key no question of the service asks is refused by name — a data error, reported.
@@ -305,7 +322,7 @@ function answersOf(p: ProposalInput): ProposalAnswer[] {
   const given = p.answers;
   if (typeof given !== 'object' || given === null || Array.isArray(given)) throw new CrmLawError(`proposal ${p.id}: answers is not a set of answers — a data error, reported`);
   const answers = given as Record<string, unknown>;
-  const door = SERVICES.find((s) => s.need === p.need);
+  const door = SERVICES.find((s) => s.need === p.need); const front = FRONT_SERVICES.find((s) => s.need === p.need); if (front !== undefined) return frontAnswersOf(p.id, front, answers);
   if (door === undefined) throw new CrmLawError(`proposal ${p.id}: answers stand on "${p.need}", which no service holds — a data error, reported`);
   const asked = [...CORE_QUESTIONS.filter((q) => !(CORE_COLUMNS as readonly string[]).includes(q.key)), ...setOf(door.need, answers as Answers)];
   const read: ProposalAnswer[] = [];
