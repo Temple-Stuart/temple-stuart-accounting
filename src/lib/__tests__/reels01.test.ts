@@ -841,6 +841,7 @@ function firstPaint(): string {
       case '@/components/home/HomeDatesBar': return piece('HomeDatesBar');
       case '@/components/home/HomeStatements': return piece('HomeStatements');
       case '@/components/home/HomeBlog': return piece('HomeBlog');
+      case '@/components/home/HomeBanner': return piece('HomeBanner'); // DASH-03 (2026-12-27): re-pointed — the page imports its banner, mounted above the rail and the main; the three pieces above alone until then
       default: throw new Error(`reels01: ${ANSWERS} imports ${name} — not one it is handed`);
     }
   };
