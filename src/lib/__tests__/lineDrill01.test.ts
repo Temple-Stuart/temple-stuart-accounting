@@ -588,7 +588,7 @@ const MOSS_ENTRIES: StatementEntriesRead = {
 
 const unescape = (html: string): string => html.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const cardHtml = (state: CardState<ProfitAndLoss>): string => unescape(renderToStaticMarkup(createElement(ProfitAndLossCard, { state })));
-const viewHtml = (state: LineEntriesState, inner: boolean): string => unescape(renderToStaticMarkup(createElement(LineEntriesView, { state, inner })));
+const viewHtml = (state: LineEntriesState, inner: boolean): string => unescape(renderToStaticMarkup(createElement(LineEntriesView, { state, inner, months: 0 }))); // DASH-04 (2026-12-27): re-pointed — the view is told how many months its statement holds, none here; it was handed state and inner alone until then
 const READING_HTML = `<div class="${READING}" data-line-entries="reading">${LEDGER_LOADING_WORDS}</div>`;
 /** One entry's row as the view must draw it: the card's own row and columns; the day and the description in the name cell, set in, the day at regular weight (LINEDRILL-01b, 2026-12-22); nothing under Budget; the amount under Actual; nothing under vs Budget. */
 const entryRowHtml = (day: string, description: string, amount: string, inner: boolean): string =>

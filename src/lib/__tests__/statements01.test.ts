@@ -697,7 +697,7 @@ test('S4 THE PAGE — AnswersClient mounts no statement card: the statements (Ho
   // The P&L's file: a view — it draws what it is handed.
   assert.doesNotMatch(code(HOST), /readLedger|readStatements?\b|\bfetch\(|useSearchParams|useEffect|localStorage|sessionStorage/, 'the P&L’s file reads nothing');
   const reader = code(READER);
-  assert.equal(count(reader, 'readJson('), 2); // LINEDRILL-01 (2026-12-22): re-pointed — 1 until then: readStatementEntries reads the entries behind a line through readJson too
+  assert.equal(count(reader, 'readJson('), 3); // DASH-04 (2026-12-27): re-pointed — 2 until then: readStatementMonths reads the books by month through readJson too // LINEDRILL-01 (2026-12-22): re-pointed — 1 until then: readStatementEntries reads the entries behind a line through readJson too
   assert.doesNotMatch(reader, /\bfetch\(/);
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'|\|\|\s*0(?![.\d])|\?\?\s*0(?![.\d])/, 'the leaf is pure, and holds no || 0 or ?? 0');
 });

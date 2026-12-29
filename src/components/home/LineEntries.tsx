@@ -15,9 +15,14 @@
  * muted ink, regular weight — LINEDRILL-01b, 2026-12-22), then the description (13px, regular weight), the cell set in 16px more than its line's; nothing under
  * Budget; the amount under Actual in the Actual's own ink, medium weight; nothing under vs Budget. The card's classes and
  * utilities only — no rule of its own in globals.css. The shell's own component, as the card is: no registry row.
+ *
+ * DASH-04 (2026-12-27): under a statement that holds months an entry stands on the statement's one sheet — its row types no
+ * columns, its name cell runs across the months to the Budget's column, and nothing under Budget, its amount under Actual and
+ * nothing under Variance each stand in their own column of the sheet (HomeStatementCard.tsx pnlPlaceColumn). The view is told
+ * how many months its line holds; with none an entry is drawn as it was. The reading line and the red box are as they were.
  */
 import { useEffect, useState } from 'react';
-import { PNL_COLUMNS, READING, REFUSED } from '@/components/home/HomeStatementCard';
+import { PNL_COLUMNS, READING, REFUSED, pnlPlaceColumn } from '@/components/home/HomeStatementCard';
 import { readStatementEntries } from '@/components/home/statementReads';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
 import { dayWords } from '@/lib/experienceWords';
@@ -43,28 +48,29 @@ export function lineEntriesStateOf(row: PnlRow, reads: readonly Read<StatementEn
   return drawn.ok ? { kind: 'ok', entries: drawn.entries } : { kind: 'refused', words: drawn.words };
 }
 
-/** One entry on the card's own row: the day and the description in the name cell, set in; its amount under Actual; nothing under Budget or vs Budget. */
-function EntryRow({ entry, inner }: { entry: LineEntry; inner: boolean }) {
+/** One entry on the card's own row: the day and the description in the name cell, set in; its amount under Actual; nothing under Budget or vs Budget. DASH-04 (2026-12-27): on a sheet of `months` months, the name cell across them and each of the three in its own column. */
+function EntryRow({ entry, inner, months }: { entry: LineEntry; inner: boolean; months: number }) {
+  const column = (place: 1 | 2 | 3) => (months === 0 ? undefined : { gridColumn: pnlPlaceColumn(months, place) });
   return (
-    <div className="ts-live-ledger__row" style={PNL_COLUMNS} data-line-entry>
-      <p className={inner ? 'ts-live-ledger__type pl-8' : 'ts-live-ledger__type pl-4'} data-entry-cell="name">
+    <div className="ts-live-ledger__row" style={months === 0 ? PNL_COLUMNS : undefined} data-line-entry>
+      <p className={inner ? 'ts-live-ledger__type pl-8' : 'ts-live-ledger__type pl-4'} style={months === 0 ? undefined : { gridColumn: `1 / ${pnlPlaceColumn(months, 1)}` }} data-entry-cell="name">
         <span className="mr-2 font-mono text-[11px] font-normal text-fs-ink-muted">{dayWords(entry.day)}</span>
         <span className="text-[13px] font-normal">{entry.description}</span>
       </p>
-      <p className="ts-live-ledger__amount ts-live-ledger__amount--budget" data-entry-cell="budget" />
-      <p className="ts-live-ledger__amount ts-live-ledger__amount--actual" aria-label={`${STATEMENT_HEADS.actual} ${entry.amount.text}`} data-entry-cell="actual">
+      <p className="ts-live-ledger__amount ts-live-ledger__amount--budget" style={column(1)} data-entry-cell="budget" />
+      <p className="ts-live-ledger__amount ts-live-ledger__amount--actual" style={column(2)} aria-label={`${STATEMENT_HEADS.actual} ${entry.amount.text}`} data-entry-cell="actual">
         <span className="font-medium">{entry.amount.text}</span>
       </p>
-      <p className="ts-live-ledger__amount" data-entry-cell="versus" />
+      <p className="ts-live-ledger__amount" style={column(3)} data-entry-cell="versus" />
     </div>
   );
 }
 
-/** A line's entries, drawn from their state — `inner` when the line is an account drawn under a cost group or a Trading book. Pure. */
-export function LineEntriesView({ state, inner }: { state: LineEntriesState; inner: boolean }) {
+/** A line's entries, drawn from their state — `inner` when the line is an account drawn under a cost group or a Trading book; `months` how many its statement holds (DASH-04, 2026-12-27). Pure. */
+export function LineEntriesView({ state, inner, months }: { state: LineEntriesState; inner: boolean; months: number }) {
   if (state.kind === 'reading') return <div className={READING} data-line-entries="reading">{LEDGER_LOADING_WORDS}</div>;
   if (state.kind === 'failed' || state.kind === 'refused') return <div className={REFUSED} data-line-entries={state.kind}>{state.words}</div>;
-  return <>{state.entries.map((entry) => <EntryRow key={entry.key} entry={entry} inner={inner} />)}</>;
+  return <>{state.entries.map((entry) => <EntryRow key={entry.key} entry={entry} inner={inner} months={months} />)}</>;
 }
 
 /** What a line asks: its key, the span and each book behind it — held as text, so an answer is handed back only under the very ask it answered. */
@@ -90,5 +96,5 @@ export function LineEntries({ row, span, inner }: { row: PnlRow; span: BooksSpan
     return () => { live = false; };
   }, [asked]);
 
-  return <LineEntriesView state={held !== null && held.asked === asked ? lineEntriesStateOf(row, held.reads) : { kind: 'reading' }} inner={inner} />;
+  return <LineEntriesView state={held !== null && held.asked === asked ? lineEntriesStateOf(row, held.reads) : { kind: 'reading' }} inner={inner} months={row.months.length} />;
 }

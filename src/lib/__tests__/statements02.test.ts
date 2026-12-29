@@ -977,7 +977,7 @@ test('S1 THE READER — the answer checked whole for the span asked: the route�
     globalThis.fetch = realFetch;
   }
   assert.deepEqual(asked, [[`/api/statement?from=${SPAN.from}&through=${SPAN.through}`, { cache: 'no-store', redirect: 'manual' }]]);
-  assert.equal(count(code(READER), 'readJson('), 2, 'one request for the statements, one for the entries behind a line'); // LINEDRILL-01 (2026-12-22): re-pointed — 1, 'one request', until then: readStatementEntries reads through readJson too, asked only when a line is opened
+  assert.equal(count(code(READER), 'readJson('), 3, 'one request for the statements, one for the entries behind a line, one for the months'); // DASH-04 (2026-12-27): re-pointed — 2, 'one request for the statements, one for the entries behind a line', until then: readStatementMonths reads the books by month through readJson too, asked only for dates of two calendar months or more // LINEDRILL-01 (2026-12-22): re-pointed — 1, 'one request', until then: readStatementEntries reads through readJson too, asked only when a line is opened
 });
 
 // ── S2 · THE LLC'S P&L ───────────────────────────────────────────────────────
