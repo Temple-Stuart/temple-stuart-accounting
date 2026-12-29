@@ -66,6 +66,20 @@
  *   the entries /api/statement/entries answered for its books (statementReads.ts readStatementEntries, which the card's
  *   LineEntries asks): the entries in day order — or, when they do not add to the Actual, the tie's words (lineTieWords),
  *   never a list that does not add up.
+ * THE MONTHS (DASH-04, 2026-12-27): when the bar's dates touch two calendar months or more (holdsMonthColumns) the page asks for
+ *   each P&L by month (llcProfitAndLossByMonthOf, yourProfitAndLossByMonthOf), and the P&L holds a column for EVERY calendar
+ *   month the dates touch, headed as the cash flow's months are (ProfitAndLoss.months), and each of its rows a figure under
+ *   each (PnlRow.months). Those figures come from one more read of the books — GET /api/statement/months, statementReads.ts
+ *   readStatementMonths, SpanMonthsRead: every book's revenue and expense lines of each calendar month of the books' dates, the
+ *   first and the last month cut to those dates (spanMonthsOf). An account holds the sum of its lines in a month, null — BLANK —
+ *   where the books hold none. A total, a cost group, a Trading book's own line and a bottom line hold their figures' sum in a
+ *   month the books were read over, 0 when that month holds nothing. In a month the books were not read over, one after their
+ *   last day, every row is null: never 0, never the plan's figure, never a share of the Actual.
+ *   THE TIE: every account's months sum to its Actual exactly, or the P&L is refused by name (monthsTieWords) — and so do a
+ *   total's months to its own, and a bottom line's. REFUSED BY NAME too, before any figure is worked: months read over another
+ *   span than the statements', months with no statements read, statements with no months, a book of the balance sheets the
+ *   months do not hold; then a line in a month the dates do not hold, and a month's line on the wrong side. A P&L asked for no
+ *   month (llcProfitAndLossOf, yourProfitAndLossOf) holds none, on itself and on every row, and is the P&L it was.
  * THE MONEY: every figure through functionalMoneyWords, a null figure as BLANK; this directory is in the books currency
  *   lane (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -73,6 +87,7 @@
  */
 import { deriveAccountString } from '@/lib/accountString';
 import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
+import { periodOf } from '@/lib/books/period';
 import { parseBudgetCode } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
 import type { BalanceSheetBook, BalanceSheetDay, BalanceSheetDays, BalanceSheetRead } from '@/lib/home/balanceSheetCard';
@@ -84,9 +99,9 @@ import { BOOK_WORDS, coaWords, ledgerSummary, type LedgerSheetRow } from '@/lib/
 import { LOCATION_WORDS } from '@/lib/operations/locationClass';
 import { BLANK } from '@/lib/table/words';
 
-export type HomeStatementsErrorCode = 'bad-span' | 'no-day' | 'no-book' | 'no-account' | 'not-a-code' | 'no-group' | 'wrong-group' | 'two-names' | 'two-books' | 'not-normal' | 'no-flow' | 'not-cents';
+export type HomeStatementsErrorCode = 'bad-span' | 'no-day' | 'no-book' | 'no-account' | 'not-a-code' | 'no-group' | 'wrong-group' | 'two-names' | 'two-books' | 'not-normal' | 'no-flow' | 'not-cents' | 'not-tied';
 
-/** A read over another span, a day the balance sheets do not hold, a book one read holds and another does not, a line with no account, a code no rule reads or no group holds, a line on the wrong side, an account named two ways, rows that name no book, a normal balance other than D or C, a missing cash flow, or a sum past whole cents: refused by name. */
+/** A read over another span, a day the balance sheets do not hold, a book one read holds and another does not, a line with no account, a code no rule reads or no group holds, a line on the wrong side, an account named two ways, rows that name no book, a normal balance other than D or C, a missing cash flow, a sum past whole cents, or an account whose months do not add to its Actual (DASH-04, 2026-12-27): refused by name. */
 export class HomeStatementsError extends Error {
   readonly code: HomeStatementsErrorCode;
   constructor(code: HomeStatementsErrorCode, message: string) {
@@ -204,6 +219,33 @@ export interface SpanStatementsRead {
   readonly cash_flows: readonly CashFlowRead[];
 }
 
+/** One book's revenue and expense lines of one calendar month, from its OWN accounts (DASH-04, 2026-12-27): no list is left out — a month that holds no line holds two empty ones. */
+export interface BookMonthRead {
+  /** 'YYYY-MM'. */
+  readonly month: string;
+  readonly revenue: readonly StatementLine[];
+  readonly expenses: readonly StatementLine[];
+}
+
+/** One book by month: every calendar month of the span, first to last. */
+export interface MonthsBook {
+  readonly id: string;
+  readonly name: string;
+  readonly months: readonly BookMonthRead[];
+}
+
+/** What the months' read holds of the span (statementReads.ts's checked answer is one): the statements' own span, and every book by month. */
+export interface SpanMonthsRead {
+  readonly from: string;
+  readonly through: string;
+  readonly books: readonly MonthsBook[];
+}
+
+/** What a P&L asked for months is handed: the months' read — null when the dates hold no books day, and the books hold nothing over no day. */
+export interface PnlMonthsInput {
+  readonly read: SpanMonthsRead | null;
+}
+
 /** A book as the balance sheets name it: id, name, type. */
 export interface BookRef {
   readonly id: string;
@@ -222,6 +264,32 @@ export function booksOf(sheets: BalanceSheetRead): readonly BookRef[] {
 export function statementsSpanOf(span: HomeSpan, days: BalanceSheetDays): { readonly from: IsoDay; readonly through: IsoDay } | null {
   return days.first === null ? null : { from: span.from, through: days.second.through };
 }
+
+// ── THE MONTHS (DASH-04, 2026-12-27) ────────────────────────────────────────
+
+/** One calendar month of a span, cut to the span's own days: its first day and its last inside it. */
+export interface SpanMonth {
+  /** 'YYYY-MM'. */
+  readonly month: string;
+  readonly from: IsoDay;
+  readonly through: IsoDay;
+}
+
+/** A span's calendar months, first to last, each over its own days alone (period.ts periodOf holds a month's first day and its last): the first month opens on the span's first day, the last closes on the span's last. A first day after the last holds no month. Strings alone — no clock, no zone. */
+export function spanMonthsOf(from: IsoDay, through: IsoDay): SpanMonth[] {
+  if (from > through) return [];
+  return monthsOf(from, through).map((month) => {
+    const { period_month: opens, period_end: closes } = periodOf(Number(month.slice(0, 4)), Number(month.slice(5, 7)));
+    return { month, from: from > opens ? from : opens, through: through < closes ? through : closes };
+  });
+}
+
+/** Whether a P&L holds month columns over these dates: they touch two calendar months or more. */
+export const holdsMonthColumns = (span: HomeSpan): boolean => monthsOf(span.from, span.to).length > 1;
+
+/** The tie of an account's months to its Actual, broken — typed once here: the account, what its months add to and what its Actual reads, each figure by the books' formatter. */
+export const monthsTieWords = (account: string, sum: string, actual: string): string =>
+  `${account}: its months add to ${sum}; its Actual reads ${actual}. The two reads of your books disagree — reload the page.`;
 
 // ── THE WORKINGS ────────────────────────────────────────────────────────────
 
@@ -257,6 +325,35 @@ function sameBooks(read: SpanStatementsRead, books: readonly BookRef[]): void {
   for (const b of read.books) if (!books.some((book) => book.id === b.id)) throw new HomeStatementsError('no-book', `the book ${JSON.stringify(b.name)} is in the statements and not on the balance sheets`);
 }
 
+/** A P&L's month columns (DASH-04): their months ('YYYY-MM') and heads, first to last; whether the books were read over a day of each; and the books by month. None of each when the P&L is asked for no month. */
+interface PnlMonths {
+  readonly months: readonly string[];
+  readonly heads: readonly string[];
+  readonly read: readonly boolean[];
+  readonly books: readonly MonthsBook[];
+}
+
+/**
+ * THE MONTH COLUMNS of a P&L (DASH-04): every calendar month the BAR's span touches, whether the books were read over it or not. The months'
+ * read is the statements' twin — the same span, every book the balance sheets hold — or refused by name; with no books day there is neither,
+ * and no column was read.
+ */
+function pnlMonthsOf(input: PnlMonthsInput | null, span: HomeSpan, read: SpanStatementsRead | null, books: readonly BookRef[], what: string): PnlMonths {
+  if (input === null) return { months: [], heads: [], read: [], books: [] };
+  const months = monthsOf(span.from, span.to);
+  const heads = monthHeadsOf(months);
+  const held = input.read;
+  if (held === null) {
+    if (read !== null) throw new HomeStatementsError('bad-span', `${what}: your books were read over ${read.from} to ${read.through}, and their months were not`);
+    return { months, heads, read: months.map(() => false), books: [] };
+  }
+  if (read === null) throw new HomeStatementsError('bad-span', `${what}: the months of your books were read over ${held.from} to ${held.through}, and their statements were not`);
+  if (held.from !== read.from || held.through !== read.through) throw new HomeStatementsError('bad-span', `${what}: the months of your books were read over ${held.from} to ${held.through}, not the statements' ${read.from} to ${read.through}`);
+  for (const book of books) if (!held.books.some((b) => b.id === book.id)) throw new HomeStatementsError('no-book', `${what}: the book ${JSON.stringify(book.name)} is on the balance sheets and not in the months of ${held.from} to ${held.through}`);
+  const over = monthsOf(held.from, held.through);
+  return { months, heads, read: months.map((month) => over.includes(month)), books: held.books };
+}
+
 /** Which side of a P&L an account is on: in (revenue, 4000–4999), out (a cost, 5000–9999), or net (a Trading book's line). */
 type Side = 'in' | 'out' | 'net';
 
@@ -275,6 +372,8 @@ interface AccountFigures {
   readonly name: string;
   readonly budget: number | null;
   readonly actual: number;
+  /** DASH-04 (2026-12-27): its figure in each month column — the sum of its lines in that month; null where the books hold none. */
+  readonly months: readonly (number | null)[];
   readonly books: readonly BooksLine[];
 }
 
@@ -290,20 +389,29 @@ function sideOfCode(code: string, name: string, what: string): 'in' | 'out' {
  * THE ACCOUNTS of one kind of book over both reads: the Time tab's rows (already the book's) summed per account, and the
  * books' revenue and expense lines of the given books, met by account string. Drawn: an account the Time tab plans or the
  * books hold a line of. In code order. `key` keeps one Trading book's accounts apart from another's.
+ * DASH-04 (2026-12-27): and, in the month columns (`plan`), the same books' lines of each month, met the same way; then THE TIE.
  */
-function accountsOf(input: { readonly rows: readonly LedgerSheetRow[]; readonly books: readonly SpanBook[]; readonly type: StatementBook; readonly what: string; readonly key: string }): AccountFigures[] {
-  const { rows, books, type, what, key } = input;
-  const held = new Map<string, { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number; books: BooksLine[] }>();
-  const holdOf = (code: string, side: 'in' | 'out'): { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number; books: BooksLine[] } => {
+function accountsOf(input: { readonly rows: readonly LedgerSheetRow[]; readonly books: readonly SpanBook[]; readonly type: StatementBook; readonly what: string; readonly key: string; readonly plan: PnlMonths }): AccountFigures[] {
+  const { rows, books, type, what, key, plan } = input;
+  const held = new Map<string, { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number; months: (number | null)[]; books: BooksLine[] }>();
+  const holdOf = (code: string, side: 'in' | 'out'): { code: string; side: 'in' | 'out'; names: string[]; budget: number | null; held: boolean; actual: number; months: (number | null)[]; books: BooksLine[] } => {
     const account = deriveAccountString({ entityType: type, code });
     const known = held.get(account);
     if (known !== undefined) return known;
-    const fresh = { code, side, names: [] as string[], budget: null as number | null, held: false, actual: 0, books: [] as BooksLine[] };
+    const fresh = { code, side, names: [] as string[], budget: null as number | null, held: false, actual: 0, months: plan.months.map((): number | null => null), books: [] as BooksLine[] };
     held.set(account, fresh);
     return fresh;
   };
   const nameIt = (hold: { names: string[] }, name: string | null): void => {
     if (name !== null && !hold.names.includes(name)) hold.names.push(name);
+  };
+  /** The account a books line falls on, its code and its side read by the one rule — a line of the span, or (DASH-04, 2026-12-27: `when`, its month in words) of a month. */
+  const holdOfLine = (line: StatementLine, revenue: boolean, when: string) => {
+    const kind = revenue ? 'revenue' : 'expense';
+    const code = codeOf(line.code, `${what}: the books' ${kind} line ${JSON.stringify(line.name)}${when} has the code`, type);
+    const side = sideOfCode(code, line.name, what);
+    if ((side === 'in') !== revenue) throw new HomeStatementsError('wrong-group', `${what}: the books' ${kind} line ${code} (${line.name})${when} falls among the ${side === 'in' ? 'revenue' : 'costs'} — revenue is 4000–4999, a cost 5000–9999`);
+    return holdOf(code, side);
   };
 
   // BUDGET — the Time tab's rows of the book, one summary line per account (STATEMENTS-01's way).
@@ -320,16 +428,36 @@ function accountsOf(input: { readonly rows: readonly LedgerSheetRow[]; readonly 
   for (const book of books) {
     for (const [lines, revenue] of [[book.revenue, true], [book.expenses, false]] as const) {
       for (const line of lines) {
-        const code = codeOf(line.code, `${what}: the books' ${revenue ? 'revenue' : 'expense'} line ${JSON.stringify(line.name)} has the code`, type);
-        const side = sideOfCode(code, line.name, what);
-        if ((side === 'in') !== revenue) throw new HomeStatementsError('wrong-group', `${what}: the books' ${revenue ? 'revenue' : 'expense'} line ${code} (${line.name}) falls among the ${side === 'in' ? 'revenue' : 'costs'} — revenue is 4000–4999, a cost 5000–9999`);
-        const hold = holdOf(code, side);
+        const hold = holdOfLine(line, revenue, '');
         hold.held = true;
-        hold.actual = whole(hold.actual + line.cents, `${what}: account ${code}`);
+        hold.actual = whole(hold.actual + line.cents, `${what}: account ${hold.code}`);
         // LINEDRILL-01 (2026-12-22): the line's book and its code as the books saved it — each once, in the order met.
         if (!hold.books.some((b) => b.book === book.id && b.code === line.code)) hold.books.push({ book: book.id, code: line.code });
         nameIt(hold, line.name);
       }
+    }
+  }
+
+  // THE MONTHS (DASH-04, 2026-12-27) — the same books' lines of each month, each under its account in its month's column.
+  for (const book of plan.books.filter((b) => books.some((own) => own.id === b.id))) {
+    for (const month of book.months) {
+      const at = plan.months.indexOf(month.month);
+      for (const [lines, revenue] of [[month.revenue, true], [month.expenses, false]] as const) {
+        for (const line of lines) {
+          if (at === -1) throw new HomeStatementsError('bad-span', `${what}: the books' ${revenue ? 'revenue' : 'expense'} line ${JSON.stringify(line.name)} is in ${month.month}, a month the dates do not hold`);
+          const hold = holdOfLine(line, revenue, ` in ${month.month}`);
+          const was = hold.months[at];
+          hold.months[at] = whole(was === null ? line.cents : was + line.cents, `${what}: account ${hold.code} in ${month.month}`);
+          nameIt(hold, line.name);
+        }
+      }
+    }
+  }
+  // THE TIE (DASH-04) — every account held, drawn or not: its months add to its Actual, or the P&L is refused by name.
+  if (plan.read.includes(true)) {
+    for (const [account, hold] of held) {
+      const sum = sumOf(hold.months.flatMap((cents) => (cents === null ? [] : [cents])), `${what}: account ${hold.code} by month`);
+      if (sum !== hold.actual) throw new HomeStatementsError('not-tied', `${what}: ${monthsTieWords(hold.names.length === 1 ? `${hold.code} (${hold.names[0]})` : account, functionalMoneyWords(sum), functionalMoneyWords(hold.actual))}`);
     }
   }
 
@@ -338,7 +466,7 @@ function accountsOf(input: { readonly rows: readonly LedgerSheetRow[]; readonly 
   for (const [account, hold] of held) {
     if (hold.budget === null && !hold.held) continue;
     if (hold.names.length > 1) throw new HomeStatementsError('two-names', `${what}: ${account} is named ${hold.names.map((name) => JSON.stringify(name)).join(' and ')} — one account, one name`);
-    drawn.push({ account: `${key}${account}`, code: hold.code, n: Number(hold.code), side: hold.side, name: hold.names.length === 1 ? hold.names[0] : account, budget: hold.budget, actual: hold.actual, books: hold.books });
+    drawn.push({ account: `${key}${account}`, code: hold.code, n: Number(hold.code), side: hold.side, name: hold.names.length === 1 ? hold.names[0] : account, budget: hold.budget, actual: hold.actual, months: hold.months, books: hold.books });
   }
   return drawn.sort((a, b) => a.n - b.n || (a.account < b.account ? -1 : a.account > b.account ? 1 : 0));
 }
@@ -353,6 +481,8 @@ export interface PnlRow {
   readonly budget: MonthCardAmount;
   readonly actual: MonthCardAmount;
   readonly versus: MonthCardAmount;
+  /** DASH-04 (2026-12-27): its figure under each month column, in the columns' order (ProfitAndLoss.months) — a blank where it holds none; no figure on a P&L asked for no month. */
+  readonly months: readonly MonthCardAmount[];
   readonly opens: readonly PnlRow[];
   /** LINEDRILL-01 (2026-12-22): the books lines that made its Actual, an account's: empty for a total, a group of costs, a Trading book's own line, and an account the books hold no line of. */
   readonly books: readonly BooksLine[];
@@ -374,45 +504,59 @@ export interface ProfitAndLoss {
   /** The book's id, or PERSONAL_FLOW_KEY. */
   readonly key: string;
   readonly items: readonly PnlItem[];
+  /** DASH-04 (2026-12-27): its month columns' heads, first to last — none when it is asked for no month. */
+  readonly months: readonly string[];
   /** LINEDRILL-01 (2026-12-22): the span its Actual was read over — null when the dates hold no books day. */
   readonly span: BooksSpan | null;
 }
 
-/** A figure on its way into a total: its side's sign in that total (+1, or −1 for a cost in a net), its budget, actual and vs Budget. */
+/** A figure on its way into a total: its side's sign in that total (+1, or −1 for a cost in a net), its budget, actual and vs Budget — and, DASH-04 (2026-12-27), its figure in each month column, null where it holds none. */
 interface Fig {
   readonly sign: 1 | -1;
   readonly budget: number | null;
   readonly actual: number;
   readonly versus: number | null;
+  readonly months: readonly (number | null)[];
 }
 
-// LINEDRILL-01 (2026-12-22): `opens` and `books` are each given at every call — `opens` was [] when not given until then.
-const rowOf = (key: string, name: string, budget: number | null, actual: number, versus: number | null, opens: readonly PnlRow[], books: readonly BooksLine[]): PnlRow =>
-  ({ key, name, budget: amountOf(budget), actual: amountOf(actual), versus: amountOf(versus), opens, books });
-const accountRowOf = (a: AccountFigures): PnlRow => rowOf(a.account, a.name, a.budget, a.actual, versusOf(a.side, a.budget, a.actual), [], a.books);
-const figOf = (a: AccountFigures, sign: 1 | -1): Fig => ({ sign, budget: a.budget, actual: a.actual, versus: versusOf(a.side, a.budget, a.actual) });
+// LINEDRILL-01 (2026-12-22): `opens` and `books` are each given at every call — `opens` was [] when not given until then. DASH-04 (2026-12-27): and `months`, before them.
+const rowOf = (key: string, name: string, budget: number | null, actual: number, versus: number | null, months: readonly (number | null)[], opens: readonly PnlRow[], books: readonly BooksLine[]): PnlRow =>
+  ({ key, name, budget: amountOf(budget), actual: amountOf(actual), versus: amountOf(versus), months: months.map((cents) => amountOf(cents)), opens, books });
+const accountRowOf = (a: AccountFigures): PnlRow => rowOf(a.account, a.name, a.budget, a.actual, versusOf(a.side, a.budget, a.actual), a.months, [], a.books);
+const figOf = (a: AccountFigures, sign: 1 | -1): Fig => ({ sign, budget: a.budget, actual: a.actual, versus: versusOf(a.side, a.budget, a.actual), months: a.months });
 
-/** A total: its figures summed, each by its sign — the budget and vs Budget over the figures that exist (knownSum). */
-function totalOf(key: string, name: string, figs: readonly Fig[], opens: readonly PnlRow[] = []): PnlRow {
+/** Some figures' sum in one month column (DASH-04), each by its sign: a figure that holds none there adds nothing, so the sum is 0 when none does. */
+const monthSumOf = (figs: readonly Fig[], at: number, what: string): number =>
+  sumOf(figs.flatMap((f) => { const cents = f.months[at]; return cents === null ? [] : [f.sign * cents]; }), what);
+/** A worked row's figure in each month column (DASH-04): its working in a month the books were read over; null — blank, never 0 — in one they were not. */
+const readMonthsOf = (plan: PnlMonths, work: (at: number) => number): (number | null)[] => plan.read.map((read, at) => (read ? work(at) : null));
+/** What comes in less what goes out, in each month column (DASH-04) — a bottom line's months, and a Trading book's own line's. */
+const netMonthsOf = (plan: PnlMonths, name: string, ins: readonly Fig[], outs: readonly Fig[]): (number | null)[] =>
+  readMonthsOf(plan, (at) => whole(monthSumOf(ins, at, `${name} in`) - monthSumOf(outs, at, `${name} out`), name));
+
+/** A total: its figures summed, each by its sign — the budget and vs Budget over the figures that exist (knownSum), the months over the columns the books were read over (DASH-04). */
+function totalOf(plan: PnlMonths, key: string, name: string, figs: readonly Fig[], opens: readonly PnlRow[] = []): PnlRow {
   return rowOf(
     key,
     name,
     knownSum(figs.map((f) => (f.budget === null ? null : f.sign * f.budget))),
     sumOf(figs.map((f) => f.sign * f.actual), name),
     knownSum(figs.map((f) => f.versus)),
+    readMonthsOf(plan, (at) => monthSumOf(figs, at, name)),
     opens,
     [], // LINEDRILL-01 (2026-12-22): a total, a cost group, holds no books line of its own — its accounts do.
   );
 }
 
-/** A bottom line: what comes in less what goes out — its budget and vs Budget only when both sides hold one (NET IS STRICT). */
-function bottomOf(key: string, name: string, ins: readonly Fig[], outs: readonly Fig[]): PnlRow {
+/** A bottom line: what comes in less what goes out — its budget and vs Budget only when both sides hold one (NET IS STRICT), its months where the books were read (DASH-04). */
+function bottomOf(plan: PnlMonths, key: string, name: string, ins: readonly Fig[], outs: readonly Fig[]): PnlRow {
   return rowOf(
     key,
     name,
     strictLess(knownSum(ins.map((f) => f.budget)), knownSum(outs.map((f) => f.budget))),
     whole(sumOf(ins.map((f) => f.actual), `${name} in`) - sumOf(outs.map((f) => f.actual), `${name} out`), name),
     strictSum(knownSum(ins.map((f) => f.versus)), knownSum(outs.map((f) => f.versus))),
+    netMonthsOf(plan, name, ins, outs),
     [],
     [], // LINEDRILL-01 (2026-12-22): a bottom line opens into nothing and holds no books line.
   );
@@ -430,15 +574,27 @@ const ofType = (books: readonly BookRef[], type: StatementBook): BookRef[] => bo
 /**
  * THE LLC'S P&L (R2) of one Business book: its revenue by family, Total revenue, its costs by group, LLC profit. `read` is
  * the span statements — null when the dates hold no books day (the books hold nothing over no day: every actual 0).
+ * DASH-04 (2026-12-27): asked for no month — it holds none, on itself and on every row; the one working below does both.
  */
 export function llcProfitAndLossOf(input: { readonly book: BookRef; readonly books: readonly BookRef[]; readonly time: CompareRead; readonly span: HomeSpan; readonly read: SpanStatementsRead | null }): ProfitAndLoss {
+  return llcStatementOf(input, null);
+}
+
+/** THE LLC'S P&L BY MONTH (DASH-04, 2026-12-27): the same P&L, asked for its months too — a column for every calendar month the dates touch. */
+export function llcProfitAndLossByMonthOf(input: Parameters<typeof llcProfitAndLossOf>[0], months: PnlMonthsInput): ProfitAndLoss {
+  return llcStatementOf(input, months);
+}
+
+/** The one working of the LLC's P&L — asked for no month (null), or for its months (DASH-04: llcProfitAndLossOf's own, until 2026-12-27). */
+function llcStatementOf(input: Parameters<typeof llcProfitAndLossOf>[0], months: PnlMonthsInput | null): ProfitAndLoss {
   const { book, books, time, span, read } = input;
   const what = `${book.name}'s income statement`; // INCOMENAME-01 (Alex, 2026-12-22) — 'P&L' until then; Books' reports name the same statement Income Statement (PNL_TITLE's note).
   const business = ofType(books, 'sole_prop');
   const rows = timeOf(time, span).filter((row) => row.book === BOOK_WORDS.sole_prop);
   if (business.length > 1 && rows.length > 0) throw new HomeStatementsError('two-books', `${what}: your Time tab's Business rows name no book, and you have ${business.length} Business books — ${business.map((b) => b.name).join(NOTE_JOIN)}`);
   if (read !== null) sameBooks(read, books);
-  const accounts = accountsOf({ rows, books: read === null ? [] : [spanBookOf(read, book)], type: 'sole_prop', what, key: `${book.id}\u0000` });
+  const plan = pnlMonthsOf(months, span, read, books, what);
+  const accounts = accountsOf({ rows, books: read === null ? [] : [spanBookOf(read, book)], type: 'sole_prop', what, key: `${book.id}\u0000`, plan });
   const revenue = accounts.filter((a) => a.side === 'in');
   const costs = accounts.filter((a) => a.side === 'out');
   const items: PnlItem[] = [];
@@ -454,31 +610,42 @@ export function llcProfitAndLossOf(input: { readonly book: BookRef; readonly boo
     items.push({ kind: 'label', key: `family\u0000${family.key}`, name: family.name });
     for (const a of members) items.push({ kind: 'line', row: accountRowOf(a) });
   }
-  items.push({ kind: 'total', row: totalOf('total revenue', TOTAL_REVENUE_WORDS, revenue.map((a) => figOf(a, 1))) });
+  items.push({ kind: 'total', row: totalOf(plan, 'total revenue', TOTAL_REVENUE_WORDS, revenue.map((a) => figOf(a, 1))) });
 
   // COSTS — one line per cost group that holds a line, the sum of its accounts, opening into them.
   const groupLines: PnlItem[] = [];
   for (const group of COST_GROUPS) {
     const members = costs.filter((a) => inRange(a.n, group.ranges));
     if (members.length === 0) continue;
-    groupLines.push({ kind: 'line', row: totalOf(`cost\u0000${group.key}`, group.name, members.map((a) => figOf(a, 1)), members.map(accountRowOf)) });
+    groupLines.push({ kind: 'line', row: totalOf(plan, `cost\u0000${group.key}`, group.name, members.map((a) => figOf(a, 1)), members.map(accountRowOf)) });
   }
   if (groupLines.length > 0) items.push({ kind: 'label', key: 'costs', name: COSTS_WORDS }, ...groupLines);
 
   // LLC PROFIT — always drawn.
-  items.push({ kind: 'total', row: bottomOf('llc profit', LLC_PROFIT_WORDS, revenue.map((a) => figOf(a, 1)), costs.map((a) => figOf(a, 1))) });
-  return { key: book.id, items, span: booksSpanOf(read) };
+  items.push({ kind: 'total', row: bottomOf(plan, 'llc profit', LLC_PROFIT_WORDS, revenue.map((a) => figOf(a, 1)), costs.map((a) => figOf(a, 1))) });
+  return { key: book.id, items, months: plan.heads, span: booksSpanOf(read) };
 }
 
 /**
  * YOUR P&L (R3): every Personal book's accounts and each Trading book as a line, in the five groups, then Your net income.
- * `read` as llcProfitAndLossOf's.
+ * `read` as llcProfitAndLossOf's. DASH-04 (2026-12-27): asked for no month, as it is.
  */
 export function yourProfitAndLossOf(input: { readonly books: readonly BookRef[]; readonly time: CompareRead; readonly span: HomeSpan; readonly read: SpanStatementsRead | null }): ProfitAndLoss {
+  return yourStatementOf(input, null);
+}
+
+/** YOUR P&L BY MONTH (DASH-04, 2026-12-27): the same P&L, asked for its months too — a column for every calendar month the dates touch. */
+export function yourProfitAndLossByMonthOf(input: Parameters<typeof yourProfitAndLossOf>[0], months: PnlMonthsInput): ProfitAndLoss {
+  return yourStatementOf(input, months);
+}
+
+/** The one working of your P&L — asked for no month (null), or for its months (DASH-04: yourProfitAndLossOf's own, until 2026-12-27). */
+function yourStatementOf(input: Parameters<typeof yourProfitAndLossOf>[0], months: PnlMonthsInput | null): ProfitAndLoss {
   const { books, time, span, read } = input;
   const what = 'Your income statement'; // INCOMENAME-01 (Alex, 2026-12-22) — 'P&L' until then; Books' reports name the same statement Income Statement (PNL_TITLE's note).
   const sheet = timeOf(time, span);
   if (read !== null) sameBooks(read, books);
+  const plan = pnlMonthsOf(months, span, read, books, what);
   const business = ofType(books, 'sole_prop');
   const personal = ofType(books, 'personal');
   const trading = ofType(books, 'trading');
@@ -492,6 +659,7 @@ export function yourProfitAndLossOf(input: { readonly books: readonly BookRef[];
     type: 'personal',
     what,
     key: 'personal\u0000',
+    plan,
   });
   const ins = mine.filter((a) => a.side === 'in');
   const outs = mine.filter((a) => a.side === 'out');
@@ -501,15 +669,17 @@ export function yourProfitAndLossOf(input: { readonly books: readonly BookRef[];
   // Each Trading book as one line: its revenue − expenses, opening into its accounts — drawn when it holds an account.
   const tradingLines: { readonly row: PnlRow; readonly fig: Fig }[] = [];
   for (const book of trading) {
-    const accounts = accountsOf({ rows: tradingRows, books: read === null ? [] : [spanBookOf(read, book)], type: 'trading', what: `${what} (${book.name})`, key: `${book.id}\u0000` });
+    const accounts = accountsOf({ rows: tradingRows, books: read === null ? [] : [spanBookOf(read, book)], type: 'trading', what: `${what} (${book.name})`, key: `${book.id}\u0000`, plan });
     if (accounts.length === 0) continue;
     const tIns = accounts.filter((a) => a.side === 'in');
     const tOuts = accounts.filter((a) => a.side === 'out');
     const budget = strictLess(knownSum(tIns.map((a) => a.budget)), knownSum(tOuts.map((a) => a.budget)));
     const actual = whole(sumOf(tIns.map((a) => a.actual), book.name) - sumOf(tOuts.map((a) => a.actual), book.name), book.name);
     const versus = versusOf('net', budget, actual);
+    // DASH-04 (2026-12-27): its months, revenue less expenses — in its row and in its figure, so Trading net and the bottom line count them.
+    const byMonth = netMonthsOf(plan, book.name, tIns.map((a) => figOf(a, 1)), tOuts.map((a) => figOf(a, 1)));
     // LINEDRILL-01 (2026-12-22): a Trading book's own line holds no books line — each account it opens into holds its own.
-    tradingLines.push({ row: rowOf(`trading\u0000${book.id}`, book.name, budget, actual, versus, accounts.map(accountRowOf), []), fig: { sign: 1, budget, actual, versus } });
+    tradingLines.push({ row: rowOf(`trading\u0000${book.id}`, book.name, budget, actual, versus, byMonth, accounts.map(accountRowOf), []), fig: { sign: 1, budget, actual, versus, months: byMonth } });
   }
 
   const items: PnlItem[] = [];
@@ -524,15 +694,15 @@ export function yourProfitAndLossOf(input: { readonly books: readonly BookRef[];
   const tradingCosts = outs.filter((a) => inRange(a.n, [[5000, 5999]]));
   const tradingCount = tradingLines.length + tradingCosts.length;
   group('trading', TRADING_WORDS, [...tradingLines.map((t) => t.row), ...tradingCosts.map(accountRowOf)],
-    tradingCount < 2 ? null : totalOf('trading net', TRADING_NET_WORDS, [...tradingLines.map((t) => t.fig), ...tradingCosts.map((a) => figOf(a, -1))]));
+    tradingCount < 2 ? null : totalOf(plan, 'trading net', TRADING_NET_WORDS, [...tradingLines.map((t) => t.fig), ...tradingCosts.map((a) => figOf(a, -1))]));
   const homebase = outs.filter((a) => inRange(a.n, [[6000, 6999], [8000, 8999]]));
-  group('homebase', LIFE_HOMEBASE_WORDS, homebase.map(accountRowOf), homebase.length < 2 ? null : totalOf('homebase total', HOMEBASE_TOTAL_WORDS, homebase.map((a) => figOf(a, 1))));
+  group('homebase', LIFE_HOMEBASE_WORDS, homebase.map(accountRowOf), homebase.length < 2 ? null : totalOf(plan, 'homebase total', HOMEBASE_TOTAL_WORDS, homebase.map((a) => figOf(a, 1))));
   const travel = outs.filter((a) => inRange(a.n, [[7000, 7999], [9000, 9999]]));
-  group('travel', LIFE_TRAVEL_WORDS, travel.map(accountRowOf), travel.length < 2 ? null : totalOf('travel total', TRAVEL_TOTAL_WORDS, travel.map((a) => figOf(a, 1))));
+  group('travel', LIFE_TRAVEL_WORDS, travel.map(accountRowOf), travel.length < 2 ? null : totalOf(plan, 'travel total', TRAVEL_TOTAL_WORDS, travel.map((a) => figOf(a, 1))));
 
   // YOUR NET INCOME — always drawn: every revenue line − every cost line + each Trading book's net.
-  items.push({ kind: 'total', row: bottomOf('net income', YOUR_NET_INCOME_WORDS, [...ins.map((a) => figOf(a, 1)), ...tradingLines.map((t) => t.fig)], outs.map((a) => figOf(a, 1))) });
-  return { key: PERSONAL_FLOW_KEY, items, span: booksSpanOf(read) };
+  items.push({ kind: 'total', row: bottomOf(plan, 'net income', YOUR_NET_INCOME_WORDS, [...ins.map((a) => figOf(a, 1)), ...tradingLines.map((t) => t.fig)], outs.map((a) => figOf(a, 1))) });
+  return { key: PERSONAL_FLOW_KEY, items, months: plan.heads, span: booksSpanOf(read) };
 }
 
 // ── THE ENTRIES BEHIND A LINE (LINEDRILL-01, Alex, 2026-12-22) ──────────────

@@ -84,11 +84,11 @@ const PNL_LINES: readonly MadeUpLine[] = [
   { name: 'Shelf rent', whole: false, budget: amount(0, '$0.00'), actual: amount(300, '$3.00'), versus: amount(-300, '-$3.00'), wears: [BUDGET, ACTUAL, DOWN] },
   { name: 'Left over', whole: true, budget: amount(54_000, '$540.00'), actual: amount(65_900, '$659.00'), versus: amount(11_900, '$119.00'), wears: [BUDGET, ACTUAL, UP] },
 ];
-const pnlRowOf = (line: Exclude<MadeUpLine, { readonly label: string }>): PnlRow => ({ key: `row ${line.name}`, name: line.name, budget: line.budget, actual: line.actual, versus: line.versus, opens: [], books: [] });
+const pnlRowOf = (line: Exclude<MadeUpLine, { readonly label: string }>): PnlRow => ({ key: `row ${line.name}`, name: line.name, budget: line.budget, actual: line.actual, versus: line.versus, months: [], opens: [], books: [] }); // DASH-04 (2026-12-27): re-pointed — a row holds its months too, none on a statement asked for no month; the field was not there until then
 const PNL: ProfitAndLoss = {
   key: 'book-larkspur',
   // No span and no books line behind a row: nothing here opens, so nothing here reads.
-  span: null,
+  span: null, months: [], // DASH-04 (2026-12-27): re-pointed — a statement holds its months' heads too, none here; the field was not there until then
   items: PNL_LINES.map((line): PnlItem => ('label' in line ? { kind: 'label', key: `label ${line.label}`, name: line.label } : { kind: line.whole ? 'total' : 'line', row: pnlRowOf(line) })),
 };
 
@@ -437,8 +437,8 @@ test('K5 THE INCOME STATEMENT — a pane of its book’s card, with no h3: it op
   assert.equal(drawnPnl({ kind: 'failed', words: refused }), `<div class="ts-live-dash__pane ts-live-dash__pane--words" data-statement-card="pnl" data-card-state="failed">${refused.map((words) => `<div class="${REFUSED}" data-card-failed="pnl">${words}</div>`).join('')}</div>`);
   // BY SOURCE: the card types no words of its own for the head or the note, and draws no h3.
   const cards = code(CARDS);
-  assert.equal(count(cards, '{ACCOUNT_HEAD_WORDS}'), 2, 'the head over the names: the income statement’s, and the cash flow’s');
-  assert.equal(count(cards, '{VARIANCE_NOTE_WORDS}'), 1);
+  assert.equal(count(cards, '{ACCOUNT_HEAD_WORDS}'), 3, 'the head over the names: the income statement’s, the income statement’s by month, and the cash flow’s'); // DASH-04 (2026-12-27): re-pointed — 2 until then: an income statement that holds months is drawn on a sheet of its own, which draws the head once more
+  assert.equal(count(cards, '{VARIANCE_NOTE_WORDS}'), 2); // DASH-04 (2026-12-27): re-pointed — 1 until then: the line stands under that sheet too
   assert.doesNotMatch(cards, /<h3|'Account'|'Variance'|ts-post-card__title|ts-post-card--stack/, 'no h3, no box, no head typed here');
 });
 

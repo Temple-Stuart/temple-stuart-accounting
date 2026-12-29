@@ -35,6 +35,14 @@
  * zero, never a budget without its actual. A leaf's refusal (HomeStatementsError, BalanceSheetCardError) is said in words in
  * the card it stops — never a thrown render.
  *
+ * DASH-04 (2026-12-27): A FOURTH READ, THE MONTHS (statementReads.ts readStatementMonths), asked only when the bar's dates touch
+ * two calendar months or more (homeStatements.ts holdsMonthColumns), over the very span the span statements are asked over, and
+ * not at all when the dates hold no books day. Then each income statement is drawn by month (homeStatementsByMonthStateOf, over
+ * the leaf's two twins) and waits for the months too: reading until they have answered, their failure said in their own words
+ * after the Time tab's and the span statements' — never a statement without its months. The cash flows and the balance sheets do
+ * not wait for them. Dates inside one calendar month ask three reads, as before, and their income statements are drawn as they
+ * were (homeStatementsStateOf).
+ *
  * THE LOOK is the live block's in src/app/globals.css (.ts-live-dash and its parts, and the ledger's rules under the card's
  * class): this file types no colour and no size. DASH-01 (2026-12-27): the chips left — white mono capitals on a rounded
  * ground, a Business book's a dark green typed here, Personal's the titles' violet — and the three constants that drew
@@ -45,7 +53,7 @@ import { useSearchParams } from 'next/navigation';
 import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
 import { CashFlowCard, ProfitAndLossCard, READING, REFUSED, type CardState } from '@/components/home/HomeStatementCard';
 import { readBalanceSheets } from '@/components/home/balanceSheetReads';
-import { readStatements } from '@/components/home/statementReads';
+import { readStatementMonths, readStatements } from '@/components/home/statementReads';
 import { readLedger, type LedgerAnswer } from '@/components/workbench/operations/ledger/ledgerReads';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
 import {
@@ -54,8 +62,9 @@ import {
 import type { CompareRead } from '@/lib/home/compareCards';
 import { homeDatePairOf, homeDatesOf, type HomeDates, type HomeSpan } from '@/lib/home/homeDates';
 import {
-  CASH_FLOW_TITLE, HomeStatementsError, PERSONAL_FLOW_KEY, PNL_TITLE, booksOf, cashFlowOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
-  type CashFlow, type ProfitAndLoss, type SpanStatementsRead,
+  CASH_FLOW_TITLE, HomeStatementsError, PERSONAL_FLOW_KEY, PNL_TITLE, booksOf, cashFlowOf, holdsMonthColumns, llcProfitAndLossByMonthOf, llcProfitAndLossOf,
+  statementsSpanOf, yourProfitAndLossByMonthOf, yourProfitAndLossOf,
+  type CashFlow, type PnlMonthsInput, type ProfitAndLoss, type SpanMonthsRead, type SpanStatementsRead,
 } from '@/lib/home/homeStatements';
 import { statementFailedWords } from '@/lib/home/statementCard';
 import { localToday } from '@/lib/localToday';
@@ -95,6 +104,7 @@ const cardOf = <T,>(read: Read<T>): CardState<T> => (read.ok ? { kind: 'ok', val
 /**
  * What the page's three reads came to, for its dates and today. `span` is the span statements' read — not asked, and not
  * looked at, when the dates hold no books day (the leaves then take the books as holding nothing over no day).
+ * DASH-04 (2026-12-27): its income statements hold no month.
  */
 export function homeStatementsStateOf(input: {
   readonly dates: HomeDates;
@@ -103,6 +113,16 @@ export function homeStatementsStateOf(input: {
   readonly span: Read<SpanStatementsRead> | null;
   readonly sheets: Read<BalanceSheetRead> | null;
 }): HomeStatementsState {
+  return statementsStateOf(input, null);
+}
+
+/** The same, with each income statement by month (DASH-04, 2026-12-27): `months` is the months' read — null until it has answered. */
+export function homeStatementsByMonthStateOf(input: Parameters<typeof homeStatementsStateOf>[0], months: Read<SpanMonthsRead> | null): HomeStatementsState {
+  return statementsStateOf(input, { read: months });
+}
+
+/** The one working of the page's state (DASH-04: homeStatementsStateOf's own, until 2026-12-27) — `byMonth` null: the income statements are asked for no month. */
+function statementsStateOf(input: Parameters<typeof homeStatementsStateOf>[0], byMonth: { readonly read: Read<SpanMonthsRead> | null } | null): HomeStatementsState {
   const { dates, today, time, sheets } = input;
   const bar = dates.read;
   if (bar === null) return { kind: 'refused' };
@@ -114,15 +134,21 @@ export function homeStatementsStateOf(input: {
   const all = books.value.books;
   // The span read: asked only when the dates hold a books day — with none, it is read as no read (null) by the leaves.
   const span: Read<SpanStatementsRead | null> | null = statementsSpanOf(bar, days) === null ? { ok: true, value: null } : input.span;
+  // DASH-04 (2026-12-27): what an income statement is handed for its months — null, asked for none; no read, with no books day (the months' read is not looked at); else nothing until the months' read has answered, then its value, or its failure.
+  const months: Read<PnlMonthsInput | null> | null = byMonth === null ? { ok: true, value: null }
+    : statementsSpanOf(bar, days) === null ? { ok: true, value: { read: null } }
+      : byMonth.read === null ? null
+        : byMonth.read.ok ? { ok: true, value: { read: byMonth.read.value } } : byMonth.read;
   const cards = refusedOf(() => balanceSheetCardsOf(sheets.value, days));
 
-  /** A P&L: the Time tab's read and the span read — reading until both have answered; each failed read's words, the Time tab's first. */
-  const pnlOf = (work: (time: CompareRead, read: SpanStatementsRead | null) => ProfitAndLoss): CardState<ProfitAndLoss> => {
-    if (time === null || span === null) return { kind: 'reading' };
-    if (!time.ok || !span.ok) return { kind: 'failed', words: [...(time.ok ? [] : [time.words]), ...(span.ok ? [] : [span.words])] };
+  /** A P&L: the Time tab's read, the span read and — asked for its months, DASH-04 (2026-12-27) — the months': reading until each has answered; each failed read's words, the Time tab's first, the months' last. */
+  const pnlOf = (work: (time: CompareRead, read: SpanStatementsRead | null, months: PnlMonthsInput | null) => ProfitAndLoss): CardState<ProfitAndLoss> => {
+    if (time === null || span === null || months === null) return { kind: 'reading' };
+    if (!time.ok || !span.ok || !months.ok) return { kind: 'failed', words: [...(time.ok ? [] : [time.words]), ...(span.ok ? [] : [span.words]), ...(months.ok ? [] : [months.words])] };
     const sheet = time.value;
     const read = span.value;
-    return cardOf(refusedOf(() => work(sheet, read)));
+    const asked = months.value;
+    return cardOf(refusedOf(() => work(sheet, read, asked)));
   };
   /** A cash flow: the span read (the balance sheets have answered). */
   const cashFlowStateOf = (key: string): CardState<CashFlow> => {
@@ -144,7 +170,10 @@ export function homeStatementsStateOf(input: {
       key: book.id,
       kind: 'llc',
       chip: book.name,
-      pnl: pnlOf((sheet, read) => llcProfitAndLossOf({ book, books: all, time: sheet, span: bar, read })),
+      pnl: pnlOf((sheet, read, asked) => {
+        const from = { book, books: all, time: sheet, span: bar, read };
+        return asked === null ? llcProfitAndLossOf(from) : llcProfitAndLossByMonthOf(from, asked);
+      }),
       cashFlow: cashFlowStateOf(book.id),
       balanceSheet: balanceSheetOf(book.id),
     })),
@@ -152,7 +181,10 @@ export function homeStatementsStateOf(input: {
       key: PERSONAL_FLOW_KEY,
       kind: 'personal',
       chip: PERSONAL_EYEBROW,
-      pnl: pnlOf((sheet, read) => yourProfitAndLossOf({ books: all, time: sheet, span: bar, read })),
+      pnl: pnlOf((sheet, read, asked) => {
+        const from = { books: all, time: sheet, span: bar, read };
+        return asked === null ? yourProfitAndLossOf(from) : yourProfitAndLossByMonthOf(from, asked);
+      }),
       cashFlow: cashFlowStateOf(PERSONAL_FLOW_KEY),
       balanceSheet: balanceSheetOf(PERSONAL_CARD_KEY),
     },
@@ -257,6 +289,25 @@ function useStatementsRead(asked: { readonly from: string; readonly through: str
   return held !== null && held.from === from && held.through === through ? held.read : null;
 }
 
+/** THE READ OF THE MONTHS (DASH-04, 2026-12-27) — not asked (null) for dates inside one calendar month, nor with no books day. Keyed by one text, its span: an answer is held with the span it answered, and handed back only under it. */
+function useStatementMonthsRead(asked: { readonly from: string; readonly through: string } | null): Read<SpanMonthsRead> | null {
+  const span = asked === null ? null : `${asked.from} ${asked.through}`;
+  const [held, setHeld] = useState<{ readonly span: string; readonly read: Read<SpanMonthsRead> } | null>(null);
+
+  useEffect(() => {
+    if (span === null) return;
+    let live = true;
+    (async () => {
+      const [from, through] = span.split(' ');
+      const read = await readStatementMonths(from, through);
+      if (live) setHeld({ span, read });
+    })();
+    return () => { live = false; };
+  }, [span]);
+
+  return held !== null && held.span === span ? held.read : null;
+}
+
 /** THE READ OF THE BALANCE SHEETS over a list of days — one, for the cards (and One truth, until TRUTHOFF-01, 2026-12-21). Held with the days it answered, handed back only under them. */
 function useBalanceSheetsRead(days: readonly string[] | null): Read<BalanceSheetRead> | null {
   const key = days === null ? null : days.join(' ');
@@ -291,9 +342,13 @@ export default function HomeStatements() {
   // Three reads, one each: the Time sheet over the bar's span; the books over the books' dates (none with no books day); the balance sheets over the cards' days (and today, for One truth, until TRUTHOFF-01, 2026-12-21).
   const time = useLedgerRead(span);
   const statements = useStatementsRead(span === null || days === null ? null : statementsSpanOf(span, days));
+  // DASH-04 (2026-12-27): and the books by month, over the statements' own span — asked only for dates that touch two calendar months or more, whose income statements are drawn by month.
+  const byMonth = span !== null && holdsMonthColumns(span);
+  const months = useStatementMonthsRead(span === null || days === null || !byMonth ? null : statementsSpanOf(span, days));
   const sheets = useBalanceSheetsRead(today === null || days === null ? null : days.asked);
 
   // Nothing is drawn before the day is known: the server render does not guess the browser's today.
   if (today === null || dates === null) return null;
-  return <HomeStatementsView state={homeStatementsStateOf({ dates, today, time, span: statements, sheets })} />;
+  const reads = { dates, today, time, span: statements, sheets };
+  return <HomeStatementsView state={byMonth ? homeStatementsByMonthStateOf(reads, months) : homeStatementsStateOf(reads)} />;
 }

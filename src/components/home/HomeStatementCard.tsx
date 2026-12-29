@@ -26,6 +26,13 @@
  *   LineEntries (LineEntries.tsx) under itself, which reads the entries that make its Actual and draws them set in; an
  *   account under a cost group or a Trading book opens the same way, its entries set in once more. This file still reads
  *   nothing.
+ * THE P&L BY MONTH (DASH-04, 2026-12-27): a statement that holds months (ProfitAndLoss.months) is drawn on ONE sheet, as the
+ *   cash flow is (ProfitAndLossSheet) — in the cash flow's own scroll box, the columns set once, on the sheet (pnlColumnsOf):
+ *   the name at least NAME_MIN wide, with four shares of the room to spare, then a column for each month and for Budget,
+ *   Actual and Variance, one share each, none narrower than the widest figure it holds. Its rows type no columns: each is the
+ *   sheet's subgrid, its months' figures between its name and its Budget. A card wide enough holds the whole sheet; in a
+ *   narrower one it is the sheet that moves, sideways in its scroll box. The line on how the Variance reads stands under that
+ *   box, not in it. A statement of no month is drawn as it was, each row on its own four columns.
  * THE CASH FLOW: its heads (Account, a month's three letters, then Total), then its rows — Cash at the start, the month's
  *   money (in + and out −, each wearing its tone's class as before — tailwind.config.ts brand — and naming its tone,
  *   data-cash-tone), Cash at the end whole; the line of other money in and out opens as a cost line does. DASH-01
@@ -66,10 +73,27 @@ const NAME_MIN = 160;
  */
 export const cashFlowColumnsOf = (heads: number): CSSProperties => ({ gridTemplateColumns: `minmax(${NAME_MIN}px, 1fr) repeat(${heads}, minmax(max-content, 1fr))` });
 
+/** A P&L's money columns after its months (DASH-04, 2026-12-27): Budget, Actual and Variance. */
+const PNL_PLACES = 3;
+/** The shares of the room to spare that a P&L by month gives its names — each column of money takes one. */
+const PNL_NAME_SHARE = 4;
+/** The columns of a P&L by month, for its count of months: the name, at least NAME_MIN wide, then one for each month and for each of the three — never narrower than the widest figure it holds. Set once, on the sheet. */
+export const pnlColumnsOf = (months: number): CSSProperties => ({ gridTemplateColumns: `minmax(${NAME_MIN}px, ${PNL_NAME_SHARE}fr) repeat(${months + PNL_PLACES}, minmax(max-content, 1fr))` });
+/** The sheet's column of Budget (1), Actual (2) or Variance (3), after the name's and the months'. Exported: a line's entries stand in them (LineEntries.tsx). */
+export const pnlPlaceColumn = (months: number, place: 1 | 2 | 3): number => 1 + months + place;
+/**
+ * The sheet of a P&L by month: the cash flow's (globals.css .ts-live-dash__sheet), its columns and each row's 10px apart, not 14 — a year is
+ * fifteen columns of money, and at the card's own gap a year of four-digit months is wider than the card at its widest. Both gaps carry
+ * Tailwind's important mark, as ShellBar.tsx's LAYER does: the stylesheet's own two rules outrank a plain utility. What is no row of the
+ * sheet — a heading, a line's reading or its refusal — runs across all of it; a row's name is balanced over its lines.
+ */
+const PNL_SHEET = 'ts-live-dash__sheet !gap-x-[10px] [&>div]:!gap-x-[10px] [&>p]:col-span-full [&>[data-line-entries]]:col-span-full [&>div>:first-child]:text-balance';
+
 /** A card not drawn yet: reading, its one line; failed, one box for each read that failed. */
 export function CardWords({ state, card }: { state: Exclude<CardState<unknown>, { readonly kind: 'ok' }>; card: string }) {
   if (state.kind === 'reading') return <div className={READING} data-card-reading={card}>{LEDGER_LOADING_WORDS}</div>;
-  return <>{state.words.map((words) => <div key={words} className={REFUSED} data-card-failed={card}>{words}</div>)}</>;
+  // DASH-04 (2026-12-27): keyed by its place too — the statements' read and the months' can fail in the same words.
+  return <>{state.words.map((words, i) => <div key={`${i} ${words}`} className={REFUSED} data-card-failed={card}>{words}</div>)}</>;
 }
 
 /** A row's name: a line that opens draws › beside it, and a click opens and closes it; an account it opens into is set in. */
@@ -87,28 +111,30 @@ function RowName({ name, opens, open, onToggle, inner }: { name: string; opens: 
  * A P&L figure, named by its column for a screen reader (the head row is hidden from one) — the statement card's StatementAmount.
  * DASH-01 (Alex, 2026-12-27): on the variance's column alone a figure wears its sign, by its cents — above nothing --up (it helps), below
  * nothing --down (it hurts), at nothing neither; Budget and Actual wear their own column's class whatever their sign; a blank wears --none.
+ * DASH-04 (2026-12-27): a month's figure wears the amount's class alone — no column's, no sign's — and is named by its month's head.
  */
-function PnlAmount({ head, column, amount }: { head: string; column: 'budget' | 'actual' | 'versus'; amount: MonthCardAmount }) {
+function PnlAmount({ head, column, amount }: { head: string; column: 'month' | 'budget' | 'actual' | 'versus'; amount: MonthCardAmount }) {
   const sign = amount.cents === null ? '' : amount.cents > 0 ? ' ts-live-ledger__amount--up' : amount.cents < 0 ? ' ts-live-ledger__amount--down' : '';
-  const base = column === 'versus' ? `ts-live-ledger__amount${sign}` : `ts-live-ledger__amount ts-live-ledger__amount--${column}`;
+  const base = column === 'versus' ? `ts-live-ledger__amount${sign}` : column === 'month' ? 'ts-live-ledger__amount' : `ts-live-ledger__amount ts-live-ledger__amount--${column}`;
   return <p className={amount.cents === null ? `${base} ts-live-ledger__amount--none` : base} aria-label={`${head} ${amount.text}`}>{amount.text}</p>;
 }
 
-/** One P&L row — a line, or (`whole`) a total or the bottom line — and, opened, the accounts it opens into, or (LINEDRILL-01) the entries that make its Actual. */
-function PnlLine({ row, whole, inner, span }: { row: PnlRow; whole: boolean; inner: boolean; span: BooksSpan | null }) {
+/** One P&L row — a line, or (`whole`) a total or the bottom line — and, opened, the accounts it opens into, or (LINEDRILL-01) the entries that make its Actual. DASH-04 (2026-12-27): `months` is its statement's heads — with none the row types its own four columns, as it did; with some it is the sheet's subgrid, its figure under each head between its name and its Budget. */
+function PnlLine({ row, whole, inner, span, months }: { row: PnlRow; whole: boolean; inner: boolean; span: BooksSpan | null; months: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const opens = row.opens.length > 0;
   // LINEDRILL-01 (2026-12-22): a line that carries the books lines behind its Actual, on a statement that holds a span, opens into their entries.
   const drills = row.books.length > 0 && span !== null;
   return (
     <>
-      <div className={whole ? 'ts-live-ledger__row ts-live-ledger__row--whole' : 'ts-live-ledger__row'} style={PNL_COLUMNS} data-pnl-row={row.name}>
+      <div className={whole ? 'ts-live-ledger__row ts-live-ledger__row--whole' : 'ts-live-ledger__row'} style={months.length === 0 ? PNL_COLUMNS : undefined} data-pnl-row={row.name}>
         <RowName name={row.name} opens={opens || drills} open={open} onToggle={() => setOpen((was) => !was)} inner={inner} />
+        {months.map((head, i) => <PnlAmount key={`${i} ${head}`} head={head} column="month" amount={row.months[i]} />)}
         <PnlAmount head={STATEMENT_HEADS.budget} column="budget" amount={row.budget} />
         <PnlAmount head={STATEMENT_HEADS.actual} column="actual" amount={row.actual} />
         <PnlAmount head={STATEMENT_HEADS.versus} column="versus" amount={row.versus} />
       </div>
-      {opens && open && row.opens.map((account) => <PnlLine key={account.key} row={account} whole={false} inner span={span} />)}
+      {opens && open && row.opens.map((account) => <PnlLine key={account.key} row={account} whole={false} inner span={span} months={months} />)}
       {!opens && drills && open && span !== null && <LineEntries row={row} span={span} inner={inner} />}
     </>
   );
@@ -118,8 +144,10 @@ function PnlLine({ row, whole, inner, span }: { row: PnlRow; whole: boolean; inn
  * A P&L, a pane of its book's card (DASH-01, 2026-12-27: no box and no h3 of its own — its title is its button's): its four heads, the
  * first over the names; its headings, lines and totals in the leaf's order; then the one line that says how its Variance reads. Reading or
  * failed, the words' pane holds its words alone. Pure: its one state is which lines are open.
+ * DASH-04 (2026-12-27): a statement that holds months is drawn on its sheet, below; one that holds none, as it was.
  */
 export function ProfitAndLossCard({ state }: { state: CardState<ProfitAndLoss> }) {
+  if (state.kind === 'ok' && state.value.months.length > 0) return <ProfitAndLossSheet statement={state.value} />;
   return (
     <div className={state.kind === 'ok' ? 'ts-live-dash__pane' : 'ts-live-dash__pane ts-live-dash__pane--words'} data-statement-card="pnl" data-card-state={state.kind}>
       {state.kind !== 'ok' ? (
@@ -136,12 +164,44 @@ export function ProfitAndLossCard({ state }: { state: CardState<ProfitAndLoss> }
             item.kind === 'label' ? (
               <p key={`label ${item.key}`} className={i === 0 ? 'ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first' : 'ts-post-card__label ts-live-ledger__label'} data-pnl-label={item.name}>{item.name}</p>
             ) : (
-              <PnlLine key={`row ${item.row.key}`} row={item.row} whole={item.kind === 'total'} inner={false} span={state.value.span} />
+              <PnlLine key={`row ${item.row.key}`} row={item.row} whole={item.kind === 'total'} inner={false} span={state.value.span} months={state.value.months} />
             ),
           )}
           <p className="ts-live-dash__note" data-pnl-note>{VARIANCE_NOTE_WORDS}</p>
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * A P&L by month, a pane of its book's card (DASH-04, 2026-12-27): its scroll box, and in it ONE sheet — the columns set once, on it — holding
+ * the head row (Account, each month over its own column, then Budget, Actual and Variance over theirs) and the statement's headings, lines and
+ * totals, drawn as the card draws them; then, under the box, the one line that says how its Variance reads.
+ */
+function ProfitAndLossSheet({ statement }: { statement: ProfitAndLoss }) {
+  const months = statement.months;
+  return (
+    <div className="ts-live-dash__pane" data-statement-card="pnl" data-card-state="ok">
+      <div className="ts-live-dash__scroll" data-pnl-scroll>
+        <div className={PNL_SHEET} style={pnlColumnsOf(months.length)} data-pnl-sheet={months.length}>
+          <div className="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true">
+            <p className="ts-live-ledger__col ts-live-ledger__col--name">{ACCOUNT_HEAD_WORDS}</p>
+            {months.map((head, i) => <p key={`${i} ${head}`} className="ts-live-ledger__col" style={{ gridColumn: i + 2 }} data-pnl-month={head}>{head}</p>)}
+            <p className="ts-live-ledger__col" style={{ gridColumn: pnlPlaceColumn(months.length, 1) }}>{STATEMENT_HEADS.budget}</p>
+            <p className="ts-live-ledger__col" style={{ gridColumn: pnlPlaceColumn(months.length, 2) }}>{STATEMENT_HEADS.actual}</p>
+            <p className="ts-live-ledger__col ts-live-ledger__col--versus" style={{ gridColumn: pnlPlaceColumn(months.length, 3) }}>{STATEMENT_HEADS.versus}</p>
+          </div>
+          {statement.items.map((item, i) =>
+            item.kind === 'label' ? (
+              <p key={`label ${item.key}`} className={i === 0 ? 'ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first' : 'ts-post-card__label ts-live-ledger__label'} data-pnl-label={item.name}>{item.name}</p>
+            ) : (
+              <PnlLine key={`row ${item.row.key}`} row={item.row} whole={item.kind === 'total'} inner={false} span={statement.span} months={months} />
+            ),
+          )}
+        </div>
+      </div>
+      <p className="ts-live-dash__note" data-pnl-note>{VARIANCE_NOTE_WORDS}</p>
     </div>
   );
 }
