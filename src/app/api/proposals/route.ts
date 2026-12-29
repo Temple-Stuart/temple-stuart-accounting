@@ -5,21 +5,21 @@ import { prisma } from '@/lib/prisma';
 import { rateLimit, RateLimitError } from '@/lib/rateLimit';
 // ONE-FORM-01 (Alex, 2026-11-06): the need vocabulary, typed once. SERVICES-01 (2026-11-08): the six doors' keys
 // (src/lib/proposalNeeds.ts SERVICES); proposals_need_chk holds them and 'close' (20261108111500_services_01_bookkeeping_need).
-import { PROPOSAL_NEEDS } from '@/lib/proposalNeeds'; import { FRONT_NEEDS, type FrontNeed } from '@/lib/proposalNeeds'; import { frontCheck } from '@/lib/frontServices'; // FRONT-PAGE-01 (2026-12-28): the guest home page's four words, and the one check of their answers
+import { PROPOSAL_NEEDS } from '@/lib/proposalNeeds'; import { FRONT_NEEDS, type FrontNeed } from '@/lib/proposalNeeds'; import { WHO_LONGEST } from '@/lib/frontServices'; import { ORDER_OPEN, frontRequestCheck, orderSums, requestSealHolds, requestSeal } from '@/lib/frontRequests'; import { sendRequestMail } from '@/lib/requestMail'; // FRONT-PAGE-01 (2026-12-28): the guest home page's words. SERVICE-PAY-01 (2026-12-29): the whole check of its requests, their deal and their seal; and the letter to the owner
 import { proposalCheck } from '@/lib/proposalNeeds'; // HOME-SERVICES-02 (2026-11-16): the list's check — the hook's rule reads the same one
 
 // PROPOSAL-FORM: the public project-proposal intake — /work-with-me POSTs here, and, since HOME-SERVICES-02 (2026-11-16), the home
 // page's panel too: both forms post the one body their hook builds (src/hooks/useProposalForm.ts).
-// public BY RULING: DB-write only, no paid API, rate-limited + honeypot.
+// public BY RULING: no paid API, rate-limited + honeypot. DB-write only until SERVICE-PAY-01 (2026-12-29); since then one letter follows the write, to the owner and to no other address (src/lib/requestMail.ts).
 //
 // The security-mandate order, cheapest defense first:
 //   1. honeypot ('website' non-empty → 200 {ok:true} silent drop BY RULING —
 //      the one sanctioned quiet path: telling a bot it was caught teaches it)
 //   2. rateLimit('proposal:'+ipHash, 5/hour) — the admin-verify precedent
 //      (api/admin/verify/route.ts:20), durable DB-backed fixed window
-//   3. zod validation (enums mirror the table's CHECK constraints — need accepts the six doors, and since FRONT-PAGE-01 (2026-12-28) the guest home page's four services, each with its own list's check in step 3; the CHECK also keeps 'close' for the rows the old close door wrote, SERVICES-01),
+//   3. zod validation (enums mirror the table's CHECK constraints — need accepts the six doors, and since FRONT-PAGE-01 (2026-12-28) the guest home page's services (four, and a fifth since SERVICE-PAY-01, 2026-12-29), each with its own list's check in step 3; the CHECK also keeps 'close' for the rows the old close door wrote, SERVICES-01),
 //      then the list's check (HOME-SERVICES-02): each answer against its question, a missing or a wrong one refused by name
-//   4. prisma create
+//   4. prisma create, and since SERVICE-PAY-01 (2026-12-29) its order in the same transaction; then 5. the letter to the owner
 //
 // status + owner_notes are Alex's triage fields — NEVER accepted from the
 // client (a bot must not mint status='won'); omitted here so the DDL defaults
@@ -59,7 +59,7 @@ const proposalSchema = z.object({
   // assembles it: a base token (Reddit/Instagram/TikTok/X/YouTube) or
   // 'referral: {name}' / 'other: {text}' (HOME-SERVICES-02: the list's referralSource; its check reads it back).
   referralSource: z.string().trim().min(1).max(100).optional(),
-}); const frontSchema = proposalSchema.extend({ need: z.enum(FRONT_NEEDS) }); const isFront = (need: unknown): need is FrontNeed => (FRONT_NEEDS as readonly unknown[]).includes(need); // FRONT-PAGE-01 (2026-12-28): the same schema, its need one of the guest home page's four. The fee is no field of either: it is never sent, never stored, and worked out again from the answers by the step that needs it
+}); const frontSchema = proposalSchema.extend({ need: z.enum(FRONT_NEEDS), business: proposalSchema.shape.business.optional(), web: z.string().trim().min(1).max(WHO_LONGEST.web).optional(), phone: z.string().trim().min(1).max(WHO_LONGEST.phone).optional(), replaces: z.object({ id: z.string().uuid(), seal: z.string().max(64) }).strict().optional() }); const isFront = (need: unknown): need is FrontNeed => (FRONT_NEEDS as readonly unknown[]).includes(need); const isFrontBody = (body: z.infer<typeof proposalSchema> | z.infer<typeof frontSchema>): body is z.infer<typeof frontSchema> => isFront(body.need); // FRONT-PAGE-01 (2026-12-28): the guest home page's requests. SERVICE-PAY-01 (2026-12-29): a business only where its service asks for one, a site, a phone, and the request this one replaces, by its key and its seal. The price is no field of either: a visitor never sends one, and the order's is worked out from the answers
 
 /**
  * HOME-SERVICES-02 (2026-11-16): the list's check, as a refusal — each finding by its question's words, in zod's shape, so both
@@ -124,34 +124,52 @@ export async function POST(request: Request) {
     }
     const d = parsed.data;
     // 3b. HOME-SERVICES-02 (2026-11-16): the list's check — each answer against its question; the hook's rule reads the same.
-    const found = isFront(d.need) ? frontCheck({ need: d.need, answers: d.answers }) : proposalCheck(d); // FRONT-PAGE-01 (2026-12-28): each of the four by its own list, the six as before
+    const front = isFrontBody(d) ? { ...d, found: frontRequestCheck(d, new Date().toISOString().slice(0, 10)) } : null; // SERVICE-PAY-01 (2026-12-29): a request from the guest home page, with its own check, or null for one of the six older kinds
+    const found = front === null ? proposalCheck(d) : front.found;
     const refused = refusedByTheList(found);
     if (refused !== null) return refused;
 
-    // 4. Insert — the route's ONLY side effect (DB-write only BY RULING).
-    const row = await prisma.proposals.create({
-      data: {
-        name: d.name,
-        email: d.email,
-        business: d.business,
-        need: d.need,
-        // HOME-SERVICES-02 (2026-11-16), ruling m: the answers' one column, each under its question's key. The columns only the
-        // old questions filled (current_stack, modules, start_window, budget_range, notes_from_them, the deadline's two, links and
-        // team_size) are not written: a new row holds NULL there. Until then this create wrote them, current_stack '' when the
-        // stack question went unanswered — the FORM-V2 ruling's admitted-empty value, retired with the question.
-        answers: found.answers,
-        referralSource: d.referralSource ?? null,
-        ipHash,
-        // status + owner_notes intentionally absent — DDL defaults rule.
-      },
-      select: { id: true },
+    // 4. Insert — the only writes, in one transaction: the row; and, SERVICE-PAY-01 (2026-12-29), for a request from the guest home
+    // page its order, whose sums are worked out from the answers just checked. Where that request replaces another and the seal it was
+    // given holds, the other's order is shut, if it is still open or ready. A seal that does not hold shuts nothing, and the request
+    // is kept as a new one. The six older kinds are stored as before, with no order.
+    const { row, changed } = await prisma.$transaction(async (tx) => {
+      const row = await tx.proposals.create({
+        data: {
+          name: d.name,
+          email: d.email,
+          business: d.business ?? null,
+          need: d.need,
+          // HOME-SERVICES-02 (2026-11-16), ruling m: the answers' one column, each under its question's key. The columns only the
+          // old questions filled (current_stack, modules, start_window, budget_range, notes_from_them, the deadline's two, links and
+          // team_size) are not written: a new row holds NULL there. Until then this create wrote them, current_stack '' when the
+          // stack question went unanswered — the FORM-V2 ruling's admitted-empty value, retired with the question.
+          answers: found.answers,
+          referralSource: d.referralSource ?? null,
+          ipHash,
+          // status + owner_notes intentionally absent — DDL defaults rule.
+        },
+        select: { id: true, createdAt: true },
+      });
+      if (front === null) return { row, changed: false };
+      await tx.service_orders.create({ data: { proposal_id: row.id, ...orderSums(front.need, front.found.answers) } });
+      const { replaces } = front;
+      if (replaces === undefined || !requestSealHolds(replaces.id, replaces.seal)) return { row, changed: false };
+      const shut = await tx.service_orders.updateMany({ where: { proposal_id: replaces.id, state: { in: [...ORDER_OPEN] } }, data: { state: 'replaced' } });
+      return { row, changed: shut.count > 0 };
     });
 
-    // HOME-SERVICES-02 (2026-11-16): nothing else is sent or stored — no email, no notification; the route stays
-    // database-only. The CRM reads the row (GET /api/crm, src/lib/crm/crm.ts): a new row's answers under their
-    // questions' words, read from the list, and an old row as it read until then (ruling o).
+    // 5. SERVICE-PAY-01 (2026-12-29): the letter to the owner, after the write it tells of, for every kind of request. It is never
+    // thrown: one that is not sent is logged by name, and the request stands. Until then nothing was sent from here (HOME-SERVICES-02).
+    // The CRM reads the row (GET /api/crm, src/lib/crm/crm.ts): a new row's answers under their questions' words, read from the list,
+    // and an old row as it read until then (ruling o).
+    await sendRequestMail({
+      request: { id: row.id, created_at: row.createdAt.toISOString(), name: d.name, email: d.email, business: d.business ?? null, need: d.need, referral_source: d.referralSource ?? null, answers: found.answers },
+      changed,
+    });
 
-    return NextResponse.json({ ok: true, id: row.id });
+    // The seal goes back to the browser that sent it, and nowhere else: what lets it add a card, or an answer (add/route.ts).
+    return NextResponse.json({ ok: true, id: row.id, ...(front === null ? {} : { seal: requestSeal(row.id) }) });
   } catch (error) {
     console.error('Proposal intake error:', error);
     return NextResponse.json(

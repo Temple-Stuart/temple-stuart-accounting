@@ -1,0 +1,3578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front page: the reference</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap">
+<style>
+/* This file's own: what the site's reset and next/font give the page. Not carried over. */
+*, ::before, ::after { box-sizing: border-box; border: 0 solid; } * { margin: 0; padding: 0; } body { line-height: 1.5; }
+:root { --font-front-sans: 'Inter'; --font-front-serif: 'Newsreader'; }
+img, svg { display: block; } img { max-width: 100%; height: auto; } a { color: inherit; text-decoration: inherit; } button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; background: none; } h1, h2, h3, strong { font-size: inherit; font-weight: inherit; } strong { font-weight: bolder; } ul { list-style: none; } table { border-collapse: collapse; } small { font-size: 80%; } [hidden] { display: none; }
+.ref { padding: 60px 40px 90px; border-top: 6px solid #0a1e37; } .ref > h2 { font: 600 15px/1.5 monospace; margin: 46px 0 14px; } .ref > div { max-width: 700px; }
+</style>
+<style>
+/* FRONT PAGE · START */
+/* The home page alone: every rule stands under .fp or a class that opens with fp-, and GuestLanding loads this file, so no other page reads it. */
+.fp {
+  --fp-navy: #0a1e37; --fp-night: #0a2038; --fp-deep: #061729; --fp-body: #435165; --fp-quiet: #5b6979; --fp-line: #dce0e4; --fp-rule: #c8d2d9;
+  --fp-pale: #f1f4f6; --fp-wash: #e7eef5; --fp-white: #ffffff; --fp-gold: #e6d6a8; --fp-ring: #c79a4b; --fp-green: #067a62;
+  --fp-serif: var(--font-front-serif), Georgia, serif; --fp-sans: var(--font-front-sans), system-ui, sans-serif;
+  --fp-plaid-r: #a01e27; --fp-plaid-g: #1d5a41; --fp-plaid-k: #11161c; --fp-plaid-w: #efeae0;
+}
+html:has(.fp) { scroll-behavior: smooth; }
+.fp { background: var(--fp-white); color: var(--fp-navy); font: 400 16px/1.6 var(--fp-sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+.fp button { cursor: pointer; }
+.fp :focus-visible { outline: 3px solid var(--fp-ring); outline-offset: 4px; border-radius: 4px; }
+.fp-wrap { width: min(1260px, 100% - clamp(44px, 4vw + 24px, 96px)); margin-inline: auto; }
+.fp-h2 { font: 500 clamp(42px, 4.1vw, 57px)/1.08 var(--fp-sans); letter-spacing: -0.061em; }
+.fp-lede { max-width: 520px; margin-top: 16px; color: var(--fp-body); font-size: 18px; line-height: 29px; }
+.fp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 23px; border-radius: 6px; background: var(--fp-navy); color: var(--fp-white); font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; transition: background-color .18s ease; }
+.fp-btn:hover { background: #16335a; }
+.fp-btn:disabled { opacity: .6; cursor: default; }
+.fp-btn-light { background: var(--fp-white); color: var(--fp-navy); }
+.fp-btn-light:hover { background: #e8edf3; }
+.fp-link { padding-bottom: 2px; border-bottom: 1px solid #8f9bab; font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; transition: border-color .18s ease; }
+.fp-link:hover { border-color: var(--fp-navy); }
+
+/* the strip of plaid: R12 G6 K1 G2 K1 G1 K6 R24 W2, woven both ways, one pixel a thread */
+.fp-plaid { height: 8px; background-color: var(--fp-plaid-r);
+  background-image:
+    repeating-linear-gradient(180deg, rgb(160 30 39 / .5) 0 12px, rgb(29 90 65 / .5) 12px 18px, rgb(17 22 28 / .5) 18px 19px, rgb(29 90 65 / .5) 19px 21px, rgb(17 22 28 / .5) 21px 22px, rgb(29 90 65 / .5) 22px 23px, rgb(17 22 28 / .5) 23px 29px, rgb(160 30 39 / .5) 29px 53px, rgb(239 234 224 / .5) 53px 55px, rgb(160 30 39 / .5) 55px 79px, rgb(17 22 28 / .5) 79px 85px, rgb(29 90 65 / .5) 85px 86px, rgb(17 22 28 / .5) 86px 87px, rgb(29 90 65 / .5) 87px 89px, rgb(17 22 28 / .5) 89px 90px, rgb(29 90 65 / .5) 90px 96px),
+    repeating-linear-gradient(90deg, var(--fp-plaid-r) 0 12px, var(--fp-plaid-g) 12px 18px, var(--fp-plaid-k) 18px 19px, var(--fp-plaid-g) 19px 21px, var(--fp-plaid-k) 21px 22px, var(--fp-plaid-g) 22px 23px, var(--fp-plaid-k) 23px 29px, var(--fp-plaid-r) 29px 53px, var(--fp-plaid-w) 53px 55px, var(--fp-plaid-r) 55px 79px, var(--fp-plaid-k) 79px 85px, var(--fp-plaid-g) 85px 86px, var(--fp-plaid-k) 86px 87px, var(--fp-plaid-g) 87px 89px, var(--fp-plaid-k) 89px 90px, var(--fp-plaid-g) 90px 96px);
+  background-size: auto 96px, 96px auto; background-position: 0 -50px, 50% 0; }
+
+/* top bar */
+.fp-bar { position: relative; z-index: 20; background: var(--fp-white); }
+.fp-bar__in { display: flex; align-items: center; justify-content: space-between; height: 93px; }
+.fp-brand { display: inline-flex; align-items: center; gap: 13px; font: 500 30px/1 var(--fp-serif); font-variation-settings: 'opsz' 40; letter-spacing: -0.02em; white-space: nowrap; }
+.fp-brand img { width: 32px; height: 47px; }
+.fp-nav { display: flex; gap: 34px; font-size: 15.5px; font-weight: 500; letter-spacing: -0.012em; }
+.fp-nav a:hover, .fp-login:hover { color: #45648c; } .fp-nav__create { display: none; }
+.fp-bar__end { display: flex; align-items: center; gap: 27px; }
+.fp-login { font-size: 15.5px; font-weight: 500; letter-spacing: -0.012em; }
+.fp-bar .fp-btn { min-height: 43px; padding: 0 19px; font-size: 14.5px; }
+.fp-burger { display: none; width: 44px; height: 44px; position: relative; }
+.fp-burger::before, .fp-burger::after { content: ''; position: absolute; left: 10px; right: 9px; height: 1.6px; background: var(--fp-navy); transition: transform .2s ease; }
+.fp-burger::before { top: 18px; } .fp-burger::after { top: 26px; }
+.fp-burger[aria-expanded=true]::before { transform: translateY(4px) rotate(45deg); } .fp-burger[aria-expanded=true]::after { transform: translateY(-4px) rotate(-45deg); }
+
+/* hero */
+.fp-hero { position: relative; display: grid; min-height: 632px; background: var(--fp-deep); color: var(--fp-white); overflow: hidden; }
+.fp-hero__pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
+.fp-hero__pic.fp-on { opacity: 1; }
+.fp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(6 23 41 / .10) 40%, rgb(6 23 41 / .72) 100%), linear-gradient(90deg, rgb(6 23 41 / .66) 0%, rgb(6 23 41 / .30) 48%, rgb(6 23 41 / .16) 100%); }
+.fp-hero__in { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 123px 0 30px; }
+.fp-hero h1 { font: 400 clamp(68px, 7.35vw, 106px)/.935 var(--fp-serif); letter-spacing: -0.042em; }
+.fp-hero h1 em { display: block; }
+.fp-hero p { margin-top: 26px; font-size: 18.5px; line-height: 28px; letter-spacing: -0.005em; }
+.fp-hero .fp-btn { margin-top: 29px; min-width: 165px; }
+.fp-hero__foot { display: flex; align-items: center; justify-content: space-between; margin-top: 40px; }
+.fp-slides { display: flex; align-items: center; gap: 7px; }
+.fp-slides button[data-slide] { width: 57px; height: 26px; position: relative; }
+.fp-slides button[data-slide]::after { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: rgb(255 255 255 / .42); }
+.fp-slides button[data-slide][aria-current=true]::after { background: var(--fp-white); }
+.fp-play { width: 30px; height: 30px; margin-left: 13px; display: grid; place-items: center; }
+.fp-play svg { width: 13px; height: 15px; fill: currentColor; }
+.fp-place { display: inline-flex; align-items: center; gap: 9px; font-size: 14.5px; letter-spacing: -0.005em; }
+.fp-place svg { width: 15px; height: 18px; }
+
+/* software */
+.fp-soft { padding: 107px 0; }
+.fp-soft__in { display: grid; column-gap: 44px; grid-template-columns: minmax(0, 541px) minmax(0, 624px); justify-content: space-between; align-items: start; }
+.fp-soft__say { padding-top: 78px; }
+.fp-tabs { display: flex; gap: 33px; margin-top: 28px; border-bottom: 1px solid var(--fp-line); }
+.fp-tabs button { position: relative; padding: 9px 0 15px; color: var(--fp-quiet); font-size: 16px; letter-spacing: -0.01em; }
+.fp-tabs button[aria-pressed=true] { color: var(--fp-navy); font-weight: 600; }
+.fp-tabs button[aria-pressed=true]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fp-navy); }
+.fp-tabs button:hover { color: var(--fp-navy); }
+.fp-soft__what { min-height: 52px; max-width: 460px; margin-top: 19px; color: var(--fp-body); line-height: 26px; }
+.fp-acts { display: flex; align-items: center; gap: 28px; margin-top: 30px; }
+.fp-panel { padding: 49px; border-radius: 14px; background: linear-gradient(135deg, #eef1f5, #e3eaf1 48%, #dbe4ed); }
+.fp-card { overflow: hidden; border-radius: 10px; background: var(--fp-white); box-shadow: 0 18px 44px rgb(10 30 55 / .10), 0 2px 6px rgb(10 30 55 / .05); }
+.fp-card__top { display: flex; align-items: center; justify-content: space-between; height: 53px; padding: 0 29px; border-bottom: 1px solid #edf0f3; }
+.fp-card__top .fp-brand { gap: 9px; font-size: 19.5px; font-weight: 600; letter-spacing: -0.03em; } .fp-card__top .fp-brand img { width: 17px; height: 25px; }
+.fp-card__tag { color: var(--fp-quiet); font-size: 12.8px; }
+.fp-shut { width: 32px; height: 32px; margin-right: -8px; border-radius: 50%; display: grid; place-items: center; background: var(--fp-pale); }
+.fp-shut:hover { background: #e2e8ee; }
+.fp-shut svg { width: 13px; height: 13px; stroke: var(--fp-navy); stroke-width: 1.6; fill: none; }
+.fp-sample { padding: 29px 29px 24px; }
+.fp-sample__row { display: flex; align-items: center; justify-content: space-between; }
+.fp-sample__what { color: var(--fp-body); font-size: 15.5px; }
+.fp-range { display: flex; gap: 2px; margin-right: -9px; }
+.fp-range button { min-width: 34px; height: 28px; padding: 0 8px; border-radius: 5px; color: #354359; font-size: 12.8px; font-weight: 500; }
+.fp-range button[aria-pressed=true] { background: var(--fp-wash); color: var(--fp-navy); font-weight: 600; }
+.fp-sample__sum { display: flex; align-items: baseline; gap: 16px; margin-top: 4px; }
+.fp-sample__sum strong { font-size: 37.5px; font-weight: 500; line-height: 48px; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+.fp-sample__sum > span { color: var(--fp-green); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.fp-chart { display: block; width: 100%; height: 124px; margin-top: 25px; overflow: visible; touch-action: pan-y; }
+.fp-months { display: flex; justify-content: space-between; margin-top: 11px; color: #6d7988; font-size: 12.8px; }
+.fp-sample__foot { display: flex; justify-content: space-between; margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--fp-line); font-size: 14.5px; }
+.fp-sample__foot > span { color: var(--fp-quiet); } .fp-sample__foot strong { font-weight: 600; }
+
+/* the plan, in the panel */
+.fp-plan .fp-tabs { gap: 28px; margin: 0 29px; padding-top: 12px; }
+.fp-plan .fp-tabs button { padding: 8px 0 13px; font-size: 15px; }
+.fp-plan__list { padding: 6px 29px 14px; }
+.fp-mod { padding: 17px 0; border-bottom: 1px solid var(--fp-line); }
+.fp-mod:last-child { border-bottom: 0; }
+.fp-mod__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; text-align: left; }
+.fp-mod__name { display: block; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.025em; }
+.fp-mod__line { display: block; color: var(--fp-quiet); font-size: 14.5px; line-height: 21px; }
+.fp-sign { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--fp-wash); transition: background-color .18s ease; }
+.fp-sign svg { width: 13px; height: 13px; stroke: var(--fp-navy); stroke-width: 1.7; fill: none; }
+.fp-mod.fp-in .fp-sign { background: var(--fp-navy); } .fp-mod.fp-in .fp-sign svg { stroke: var(--fp-white); }
+.fp-mod__row:hover .fp-sign { background: #d5e0ec; } .fp-mod.fp-in .fp-mod__row:hover .fp-sign { background: #16335a; }
+.fp-tools { display: flex; flex-wrap: wrap; gap: 0 9px; padding: 0; list-style: none; color: var(--fp-body); font-size: 14.5px; line-height: 25px; }
+.fp-tools li:not(:last-child)::after { content: '·'; margin-left: 9px; color: #93a0af; }
+.fp-grow { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.2,.7,.2,1); }
+.fp-grow > div { overflow: hidden; visibility: hidden; transition: visibility .32s; }
+.fp-grow.fp-open { grid-template-rows: 1fr; } .fp-grow.fp-open > div { visibility: visible; }
+.fp-grow .fp-tools { padding-top: 9px; }
+.fp-grow .fp-tools li { opacity: 0; transform: translateY(5px); transition: opacity .28s ease, transform .28s ease; transition-delay: calc(var(--fp-i, 0) * 22ms); }
+.fp-tools li:nth-child(2) { --fp-i: 1; } .fp-tools li:nth-child(3) { --fp-i: 2; } .fp-tools li:nth-child(4) { --fp-i: 3; } .fp-tools li:nth-child(5) { --fp-i: 4; } .fp-tools li:nth-child(6) { --fp-i: 5; } .fp-tools li:nth-child(7) { --fp-i: 6; } .fp-tools li:nth-child(8) { --fp-i: 7; } .fp-tools li:nth-child(9) { --fp-i: 8; } .fp-tools li:nth-child(10) { --fp-i: 9; } .fp-tools li:nth-child(11) { --fp-i: 10; } .fp-tools li:nth-child(12) { --fp-i: 11; } .fp-tools li:nth-child(13) { --fp-i: 12; }
+.fp-grow.fp-open .fp-tools li { opacity: 1; transform: none; }
+.fp-mod__add { flex: none; padding-bottom: 1px; border-bottom: 1px solid #9ec5b9; color: var(--fp-green); font-size: 14.5px; font-weight: 600; }
+.fp-mod__in { flex: none; color: var(--fp-quiet); font-size: 14px; }
+.fp-plan__foot { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 29px; background: var(--fp-pale); }
+.fp-plan__foot strong { display: block; font-size: 17px; font-weight: 600; line-height: 23px; letter-spacing: -0.025em; }
+.fp-plan__foot div > span { color: var(--fp-quiet); font-size: 14px; }
+.fp-plan__foot .fp-btn { min-height: 46px; padding: 0 20px; font-size: 15px; }
+
+/* services */
+.fp-serv { padding: 110px 0; background: var(--fp-pale); }
+.fp-serv__in { display: grid; column-gap: 44px; grid-template-columns: minmax(0, 568px) minmax(0, 597px); justify-content: space-between; align-items: start; }
+.fp-serv__pic { position: sticky; top: 28px; width: 100%; height: 533px; border-radius: 8px; object-fit: cover; }
+.fp-rows { margin-top: 26px; border-bottom: 1px solid var(--fp-rule); }
+.fp-row { border-top: 1px solid var(--fp-rule); }
+.fp-row__head { display: flex; align-items: center; width: 100%; min-height: 60px; text-align: left; }
+.fp-row__name { flex: 1; font-size: 18px; font-weight: 500; letter-spacing: -0.03em; }
+.fp-row__sign { position: relative; width: 16px; height: 16px; }
+.fp-row__sign::before, .fp-row__sign::after { content: ''; position: absolute; background: var(--fp-navy); transition: transform .2s ease; }
+.fp-row__sign::before { left: 0; right: 0; top: 7px; height: 2px; } .fp-row__sign::after { top: 0; bottom: 0; left: 7px; width: 2px; }
+.fp-row__head[aria-expanded=true] .fp-row__sign::after { transform: scaleY(0); }
+.fp-row .fp-grow { margin-inline: -14px; } .fp-row .fp-grow > div { padding-inline: 14px; }
+.fp-form { padding: 2px 0 34px; }
+.fp-form > p { max-width: 540px; color: var(--fp-body); line-height: 25px; }
+.fp-form fieldset { min-width: 0; margin: 24px 0 0; }
+.fp-form legend { font-size: 15px; font-weight: 600; letter-spacing: -0.012em; }
+.fp-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+.fp-pill { position: relative; }
+.fp-pill input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.fp-pill > span { display: block; min-width: 42px; padding: 0 15px; border: 1px solid #c3cdd6; border-radius: 6px; background: var(--fp-white); font-size: 14.5px; font-weight: 500; line-height: 40px; letter-spacing: -0.01em; text-align: center; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.fp-pill input:hover + span { border-color: var(--fp-navy); }
+.fp-pill input:checked + span { border-color: var(--fp-navy); background: var(--fp-navy); color: var(--fp-white); }
+.fp-pill input:focus-visible + span { outline: 3px solid var(--fp-ring); outline-offset: 2px; }
+.fp-hint { max-width: 540px; margin-top: 4px; color: var(--fp-quiet); font-size: 14px; line-height: 21px; }
+.fp-miss { margin-left: 10px; color: #a3241c; font-size: 13.5px; font-style: normal; font-weight: 500; letter-spacing: 0; }
+.fp-years { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: start; margin-top: 11px; } .fp-years > b { font-size: 14.5px; font-weight: 500; line-height: 42px; }
+.fp-years .fp-pills { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; margin-top: 0; } .fp-pill--month > span { min-width: 0; padding: 0; font-size: 13.5px; }
+.fp-box { display: block; width: 100%; height: 46px; margin-top: 11px; padding: 0 14px; border: 1px solid #c3cdd6; border-radius: 6px; background: var(--fp-white); font: 400 15.5px/23px var(--fp-sans); }
+.fp-box:is(textarea) { height: auto; min-height: 88px; padding: 11px 14px; resize: vertical; } .fp-box::placeholder { color: #697786; opacity: 1; }
+.fp-box:focus { outline: 3px solid var(--fp-ring); outline-offset: 0; border-color: var(--fp-ring); }
+.fp-who { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 26px; }
+.fp-who label { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.fp-who label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.fp-who small, .fp-form legend small { color: var(--fp-quiet); font-size: inherit; font-weight: 400; }
+.fp-who input { display: block; width: 100%; height: 46px; margin-top: 7px; padding: 0 14px; border: 1px solid #c3cdd6; border-radius: 6px; background: var(--fp-white); font-size: 15.5px; font-weight: 400; }
+.fp-who input:focus { outline: 3px solid var(--fp-ring); outline-offset: 0; border-color: var(--fp-ring); }
+.fp-fee { margin-top: 26px; padding: 24px 26px 25px; border-radius: 10px; background: var(--fp-white); box-shadow: 0 12px 30px rgb(10 30 55 / .07), 0 1px 4px rgb(10 30 55 / .05); }
+.fp-fee__row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.fp-fee__sum { font-size: 35px; font-weight: 500; line-height: 42px; letter-spacing: -0.045em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fp-fee__sum small { color: var(--fp-quiet); font-size: 16px; font-weight: 400; letter-spacing: -0.01em; }
+.fp-fee__plus { margin-top: 3px; font-size: 16px; font-weight: 500; letter-spacing: -0.015em; }
+.fp-fee__by { color: var(--fp-quiet); font-size: 14px; }
+.fp-fee p { max-width: 480px; margin-top: 10px; color: var(--fp-body); font-size: 15px; line-height: 23px; }
+.fp-fee .fp-fee__error { color: #a3241c; font-weight: 500; }
+.fp-fee .fp-fee__hold { color: var(--fp-navy); font-weight: 600; }
+.fp-card3 { display: grid; grid-template-columns: 1.9fr .9fr .7fr .7fr; gap: 10px; margin-top: 16px; }
+.fp-card3 > * { min-width: 0; width: 100%; height: 46px; padding: 0 14px; border: 1px solid #c3cdd6; border-radius: 6px; background: var(--fp-white); font-size: 15px; line-height: 44px; } .fp-card3 > input::placeholder { color: #697786; opacity: 1; }
+.fp-card3 > input:focus, .fp-card3 > .fp-on { outline: 3px solid var(--fp-ring); outline-offset: 0; border-color: var(--fp-ring); } .fp-card3 > .fp-off { border-color: #a3241c; }
+.fp-tick { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 12px; margin-top: 16px; cursor: pointer; }
+.fp-tick input { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: 0; opacity: 0; cursor: pointer; }
+.fp-tick > span { width: 22px; height: 22px; border: 1px solid #8997a5; border-radius: 5px; background: var(--fp-white); }
+.fp-tick input:checked + span { border-color: var(--fp-navy); background: var(--fp-navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' fill='none' stroke='white' stroke-width='1.8'%3E%3Cpath d='m2 7 3 3 6-7'/%3E%3C/svg%3E") center / 13px no-repeat; }
+.fp-tick input:focus-visible + span { outline: 3px solid var(--fp-ring); outline-offset: 2px; }
+.fp-tick em { color: var(--fp-body); font-size: 14.5px; font-style: normal; line-height: 22px; } .fp-tick a { color: var(--fp-navy); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.fp-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.fp-scope { max-width: 540px; margin-top: 20px; color: var(--fp-quiet); font-size: 14px; line-height: 22px; }
+.fp-sent { display: grid; grid-template-columns: 38px 1fr; gap: 0 16px; }
+.fp-fee .fp-acts { gap: 22px; margin-top: 18px; }
+.fp-sent .fp-sign { width: 38px; height: 38px; background: var(--fp-green); } .fp-sent .fp-sign svg { width: 16px; height: 16px; stroke: var(--fp-white); }
+.fp-sent strong { font-size: 21px; font-weight: 500; line-height: 38px; letter-spacing: -0.035em; }
+.fp-sent p, .fp-sent .fp-acts, .fp-sent fieldset { grid-column: 2; } .fp-form .fp-sent fieldset { margin-top: 20px; }
+.fp-sent p { margin-top: 2px; }
+
+/* travel */
+.fp-trav { padding: 107px 0 111px; }
+.fp-trav__top { display: flex; align-items: center; justify-content: space-between; }
+.fp-trav__pic { position: relative; margin-top: 37px; border-radius: 10px; overflow: hidden; }
+.fp-trav__pic img { width: 100%; height: 324px; object-fit: cover; object-position: 50% 58%; }
+.fp-trav__pic::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 90% at 100% 0, rgb(10 30 70 / .55), rgb(10 30 70 / 0)); }
+.fp-trav__pic .fp-place { position: absolute; z-index: 1; top: 10px; right: 23px; color: var(--fp-white); text-shadow: 0 1px 8px rgb(10 30 55 / .7); }
+.fp-find { position: relative; z-index: 2; width: calc(100% - 127px); margin: -88px auto 0; padding: 0 46px 34px; border: 1px solid #e2e5e9; border-radius: 12px; background: var(--fp-white); box-shadow: 0 16px 40px rgb(10 30 55 / .08); }
+.fp-find__tabs { display: flex; justify-content: space-between; border-bottom: 1px solid var(--fp-line); }
+.fp-find__tabs button { position: relative; display: flex; align-items: center; gap: 11px; padding: 26px 0; color: var(--fp-body); font-size: 15.8px; letter-spacing: -0.01em; }
+.fp-find__tabs svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.fp-find__tabs button[aria-pressed=true] { color: var(--fp-navy); font-weight: 600; }
+.fp-find__tabs button[aria-pressed=true]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fp-navy); }
+.fp-find__body { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 34px; }
+.fp-find__body h3 { font-size: 23px; font-weight: 500; line-height: 32px; letter-spacing: -0.035em; }
+.fp-find__body p { margin-top: 5px; color: var(--fp-body); }
+.fp-find__body .fp-btn { min-width: 134px; }
+/* the live searches keep their own markup and rules; the page hands them its colours */
+.fp-trav { --ts-purple: 10 30 55; --ts-purple-light: 22 51 90; --ts-purple-deep: 10 30 55; --ts-purple-wash: 231 238 245; --ts-border: 195 205 214; --ts-border-light: 220 224 228; --ts-gold: 10 30 55; --ts-gold-bright: 22 51 90; --ts-bg: 255 255 255; --ts-bg-row: 241 244 246;
+  --ts-text: #0a1e37; --ts-text-secondary: #435165; --ts-text-muted: #5b6979; --ts-text-faint: #5b6979;
+  --ts-hero-violet-2: #0a1e37; --ts-hero-violet-3: #0a1e37; --ts-hero-violet-4: #0a1e37; --ts-hero-gold-1: 10 30 55; --ts-hero-gold-2: 10 30 55; --ts-hero-gold-3: 10 30 55; --ts-hero-on-gold: #ffffff;
+  --ts-fs-ink: #0a1e37; --ts-fs-ink-soft: #435165; --ts-fs-ink-muted: #5b6979; --ts-fs-line: #e2e5e9; --ts-fs-rule: #dce0e4; --ts-fs-chip-line: #c3cdd6; --ts-fs-button-line: #c3cdd6; --ts-fs-gold-text: #5b6979; --ts-fs-shadow: 10 30 55; --font-mono: var(--font-front-sans); }
+.fp-trav [hidden] { display: none; }
+.fp-live { margin-top: 30px; padding-top: 28px; border-top: 1px solid var(--fp-line); }
+.fp-trav .ts-tm-cta, .fp-trav .ts-tm-quiet, .fp-trav .ts-tm-add, .fp-trav .ts-tm-select__field, .fp-trav .ts-tm-input { border-radius: 6px; }
+.fp-trav .ts-tm-trip { width: calc(100% - 127px); margin-inline: auto; border-radius: 12px; }
+.fp-trav__note { margin-top: 23px; color: #4f5c6d; font-size: 14.2px; text-align: center; }
+
+/* about */
+.fp-about { background: var(--fp-night); color: var(--fp-white); }
+.fp-about__in { display: grid; grid-template-columns: 490px minmax(0, 660px); padding: 103px 0 109px; }
+.fp-about h2 { color: var(--fp-gold); font: 500 40px/1.15 var(--fp-sans); letter-spacing: -0.05em; }
+.fp-about blockquote { max-width: 580px; font: 400 52.5px/58px var(--fp-serif); letter-spacing: -0.035em; text-indent: -0.02em; }
+.fp-about p { max-width: 650px; margin-top: 13px; color: #dfe5ec; font-size: 17px; line-height: 29px; }
+.fp-about blockquote + p { margin-top: 37px; }
+.fp-about .fp-link { display: inline-block; margin-top: 37px; border-color: #7f8fa3; } .fp-about .fp-link:hover { border-color: var(--fp-white); }
+
+/* story */
+.fp-story { padding: 107px 0 110px; }
+.fp-story__top { display: flex; align-items: center; justify-content: space-between; }
+.fp-step { width: 44px; height: 44px; border: 1px solid #cfd6de; border-radius: 50%; display: inline-grid; place-items: center; }
+.fp-step + .fp-step { margin-left: 10px; }
+.fp-step svg { width: 9px; height: 15px; fill: none; stroke: var(--fp-navy); stroke-width: 1.7; }
+.fp-step:disabled { opacity: .35; cursor: default; } .fp-step:not(:disabled):hover { background: var(--fp-pale); }
+.fp-story .fp-lede { max-width: none; margin-top: 18px; }
+.fp-posts { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 64px) / 3); gap: 32px; margin-top: 36px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: start; }
+.fp-posts::-webkit-scrollbar { display: none; }
+.fp-posts.fp-all { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; row-gap: 52px; }
+.fp-post { scroll-snap-align: start; }
+.fp-post img { width: 100%; aspect-ratio: 398 / 268; border-radius: 8px; object-fit: cover; background: #edf0ef; }
+.fp-post time { display: block; margin-top: 20px; color: var(--fp-quiet); font-size: 14px; line-height: 22px; }
+.fp-post h3 { margin-top: 6px; font: 400 31px/40px var(--fp-serif); letter-spacing: -0.035em; }
+.fp-post p { margin-top: 5px; color: var(--fp-body); font-size: 15.6px; }
+.fp-post__acts { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding: 10px 0 12px; border-top: 1px solid var(--fp-line); }
+.fp-costs { display: inline-flex; align-items: center; gap: 9px; color: var(--fp-body); font-size: 15.3px; }
+.fp-costs svg { width: 11px; height: 7px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .2s ease; }
+.fp-costs[aria-expanded=true] svg { transform: rotate(180deg); }
+.fp-post table { width: 100%; border-collapse: collapse; font-size: 14.6px; }
+.fp-post th, .fp-post td { padding: 0; height: 42px; border-top: 1px solid var(--fp-line); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.fp-post thead th { color: var(--fp-body); font-size: 13.6px; } .fp-post th:first-child { text-align: left; } .fp-post td:last-child { font-weight: 600; }
+.fp-story__all { margin-top: 48px; text-align: center; }
+
+/* foot */
+.fp-foot { background: var(--fp-deep); color: #e3e8ee; }
+.fp-foot__in { padding: 60px 0 34px; }
+.fp-foot__cols { display: grid; grid-template-columns: 1fr 273px 273px 178px; }
+.fp-foot .fp-brand { display: flex; align-self: start; gap: 15px; font-size: 31px; line-height: 1; color: var(--fp-white); } .fp-foot .fp-brand img { width: 40px; height: 59px; }
+.fp-foot h3 { margin-bottom: 17px; color: var(--fp-gold); font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; }
+.fp-foot__cols a, .fp-foot__cols button { display: block; font-size: 15px; line-height: 33px; letter-spacing: -0.005em; } .fp-foot a:hover, .fp-foot button:hover { color: var(--fp-white); text-decoration: underline; text-underline-offset: 4px; }
+.fp-foot__law { margin-top: 56px; padding: 27px 0 26px; border-block: 1px solid #23364c; color: #b8c3d0; font-size: 13.6px; line-height: 22px; }
+.fp-foot__end { display: flex; justify-content: space-between; margin-top: 22px; color: #c9d2dc; font-size: 14px; }
+.fp-foot__end div { display: flex; gap: 27px; }
+.fp-credits { margin-top: 14px; color: #b8c3d0; font-size: 13.6px; line-height: 23px; } .fp-credits a { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 1199px) {
+  .fp-nav { gap: 22px; } .fp-nav, .fp-login { font-size: 14.8px; }
+  .fp-soft__in, .fp-serv__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; }
+  .fp-panel { padding: 26px; } .fp-soft__say { padding-top: 44px; }
+  .fp-about__in { grid-template-columns: 240px minmax(0, 1fr); }
+  .fp-find, .fp-trav .ts-tm-trip { width: calc(100% - 48px); } .fp-find { padding-inline: 28px; } .fp-find__tabs button { font-size: 14.6px; gap: 8px; }
+  .fp-foot__cols { grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 24px; }
+}
+@media (max-width: 959px) {
+  .fp-bar__in { height: 69px; } .fp-brand { font-size: 23.5px; gap: 10px; } .fp-brand img { width: 26px; height: 38px; }
+  .fp-burger { display: block; margin-right: -9px; } .fp-bar__end { gap: 13px; } .fp-bar .fp-btn { display: none; }
+  .fp-nav { display: none; position: absolute; left: 0; right: 0; top: 69px; flex-direction: column; gap: 0; padding: 6px 22px 22px; background: var(--fp-white); border-top: 1px solid var(--fp-line); box-shadow: 0 18px 30px rgb(10 30 55 / .12); font-size: 17px; }
+  .fp-nav.fp-open { display: flex; } .fp-nav .fp-nav__create { display: flex; margin-top: 18px; } .fp-nav a { padding: 13px 0; border-bottom: 1px solid var(--fp-line); }
+  .fp-hero { min-height: 595px; } .fp-hero__in { justify-content: flex-end; padding: 60px 0 20px; }
+  .fp-hero h1 { font-size: clamp(52px, 15.6vw, 82px); } .fp-hero p { margin-top: 30px; font-size: 16.5px; line-height: 24px; } .fp-hero .fp-btn { margin-top: 20px; min-width: 0; min-height: 46px; padding: 0 20px; }
+  .fp-slides button[data-slide] { width: 44px; } .fp-slides { gap: 5px; } .fp-place { font-size: 13px; gap: 6px; white-space: nowrap; } .fp-long { display: none; }
+  .fp-h2 { font-size: clamp(38px, 8.8vw, 46px); } .fp-lede { margin-top: 14px; font-size: 16.5px; line-height: 26px; }
+  .fp-soft { padding: 58px 0 55px; } .fp-soft__in, .fp-serv__in { grid-template-columns: minmax(0, 1fr); gap: 32px; } .fp-soft__say { padding-top: 0; }
+  .fp-tabs { margin-top: 24px; gap: 29px; } .fp-soft__what { margin-top: 17px; } .fp-acts { gap: 22px; margin-top: 24px; } .fp-btn { min-height: 46px; padding: 0 18px; }
+  .fp-panel { padding: 20px; border-radius: 10px; } .fp-card__top { height: 45px; padding: 0 20px; } .fp-sample { padding: 22px 20px 20px; }
+  .fp-sample__sum strong { font-size: 33px; } .fp-range { margin-right: -7px; } .fp-range button { min-width: 30px; padding: 0 5px; height: 32px; }
+  .fp-plan .fp-tabs { margin: 0 20px; } .fp-plan__list { padding: 4px 20px 10px; } .fp-plan__foot { padding: 16px 20px; }
+  .fp-serv { padding: 58px 0 55px; } .fp-serv__pic { position: static; order: 2; height: 256px; object-position: 50% 62%; }
+  .fp-trav { padding: 58px 0 54px; } .fp-trav__top { display: block; } .fp-trav__top .fp-link { display: inline-block; margin-top: 12px; }
+  .fp-trav__pic { margin-top: 26px; border-radius: 8px 8px 0 0; } .fp-trav__pic img { height: 235px; } .fp-trav__pic .fp-place { right: 14px; }
+  .fp-find, .fp-trav .ts-tm-trip { width: 100%; } .fp-find { margin-top: 0; padding: 0 18px 32px; border-radius: 0 0 8px 8px; box-shadow: none; }
+  .fp-find__tabs { display: grid; grid-template-columns: repeat(3, 1fr); } .fp-find__tabs button { flex-direction: column; gap: 5px; padding: 19px 0 14px; font-size: 13.4px; }
+  .fp-find__body { display: block; padding-top: 22px; } .fp-find__body h3 { font-size: 21px; line-height: 28px; } .fp-find__body p { font-size: 15.5px; line-height: 23px; } .fp-find__body .fp-btn { width: 100%; margin-top: 18px; }
+  .fp-about__in { grid-template-columns: minmax(0, 1fr); padding: 52px 0 58px; } .fp-about h2 { font-size: 17px; letter-spacing: -0.01em; }
+  .fp-about blockquote { margin-top: 14px; font-size: clamp(34px, 8.6vw, 44px); line-height: 1.09; } .fp-about p { font-size: 16.5px; line-height: 26px; } .fp-about blockquote + p { margin-top: 26px; } .fp-about .fp-link { margin-top: 26px; }
+  .fp-story { padding: 58px 0 64px; } .fp-posts, .fp-posts.fp-all { gap: 22px; margin-top: 26px; } .fp-posts { grid-auto-columns: 84%; } .fp-posts.fp-all { grid-template-columns: minmax(0, 1fr); row-gap: 40px; }
+  .fp-foot__in { padding: 36px 0 30px; } .fp-foot__cols { grid-template-columns: 1fr 1fr; gap: 28px 12px; } .fp-foot .fp-brand { grid-column: 1 / -1; font-size: 32px; } .fp-foot h3 { margin-bottom: 9px; } .fp-foot__cols a, .fp-foot__cols button { line-height: 37px; font-size: 14.6px; }
+  .fp-foot__social { grid-column: 1 / -1; } .fp-foot__social a { display: inline-block; margin-right: 15px; }
+  .fp-foot__law { margin-top: 32px; } .fp-foot__end { display: block; } .fp-foot__end div { flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
+}
+@media (max-width: 559px) {
+  .fp-who { grid-template-columns: minmax(0, 1fr); } .fp-years { grid-template-columns: minmax(0, 1fr); } .fp-years > b { line-height: 26px; } .fp-years .fp-pills { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .fp-card3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fp-card3 > :first-child { grid-column: 1 / -1; } .fp-fee .fp-acts { flex-direction: column; align-items: stretch; gap: 14px; } .fp-fee .fp-acts .fp-link { align-self: center; } .fp-sent .fp-acts .fp-link { align-self: flex-start; }
+  .fp-fee { padding: 20px 18px; } .fp-fee__row { display: block; } .fp-fee__row .fp-btn { width: 100%; margin-top: 16px; }
+  .fp-plan__foot { flex-direction: column; align-items: stretch; gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html:has(.fp) { scroll-behavior: auto; } .fp *, .fp *::before, .fp *::after { transition: none !important; } }
+/* FRONT PAGE · END */
+</style>
+</head>
+<body>
+<!-- THE PAGE AT REST -->
+<div class="fp" data-state="rest">
+
+<header class="fp-bar" id="top"
+ ><div class="fp-wrap fp-bar__in"
+  ><a class="fp-brand" href="#top" aria-label="Temple Stuart home"
+   ><img src="/brand/temple-stuart-crest.png" alt=""/>Temple Stuart</a
+  ><nav class="fp-nav" id="fp-nav" aria-label="Main navigation"
+   ><a href="#modules">Software</a
+   ><a href="#services">Services</a
+   ><a href="#demo">Travel Booking</a
+   ><a href="#about">About Me</a
+   ><a href="#my-trip">My Story</a
+   ><button class="fp-btn fp-nav__create" type="button">Create free account</button
+   ></nav
+  ><div class="fp-bar__end"
+   ><button class="fp-login" type="button">Log in</button
+   ><button class="fp-btn" type="button">Create free account</button
+   ><button class="fp-burger" type="button" aria-expanded="false" aria-controls="fp-nav" aria-label="Menu"
+    ></button
+   ></div
+  ></div
+ ></header>
+<main>
+<section class="fp-hero" aria-label="Temple Stuart"
+  ><img class="fp-hero__pic fp-on" src="/brand/front/mount-stuart.webp" alt="Mount Stuart House, seen across the front lawn" aria-hidden="false" loading="eager" style="object-position:62% 60%"
+  /><img class="fp-hero__pic" src="/brand/front/marble-hall.webp" alt="The star-painted ceiling of the Marble Hall at Mount Stuart" aria-hidden="true" loading="lazy" style="object-position:50% 42%"
+  /><img class="fp-hero__pic" src="/brand/front/rothesay.webp" alt="The round walls and towers of Rothesay Castle" aria-hidden="true" loading="lazy" style="object-position:50% 38%"
+  /><div class="fp-wrap fp-hero__in"
+   ><div
+    ><h1>Connect your <em>world.</em
+     ></h1
+    ><p>Manage your personal finances,<br/>business books and trades in one place.</p
+    ><a class="fp-btn fp-btn-light" href="#modules">Explore software</a
+    ></div
+   ><div class="fp-hero__foot"
+    ><div class="fp-slides"
+     ><button type="button" data-slide="0" aria-label="Mount Stuart House" aria-current="true"
+      ></button
+     ><button type="button" data-slide="1" aria-label="The Marble Hall" aria-current="false"
+      ></button
+     ><button type="button" data-slide="2" aria-label="Rothesay Castle" aria-current="false"
+      ></button
+     ><button type="button" class="fp-play" aria-label="Pause slideshow"
+      ><svg viewBox="0 0 13 15" aria-hidden="true"
+       ><path d="M1 1h3.5v13H1zM8.5 1H12v13H8.5z"
+        ></path
+       ></svg
+      ></button
+     ></div
+    ><span class="fp-place"
+     ><svg viewBox="0 0 15 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"
+      ><path d="M7.5 17C4 12.8 1 9.9 1 7a6.5 6.5 0 0 1 13 0c0 2.9-3 5.8-6.5 10Z"
+       ></path
+      ><circle cx="7.5" cy="7" r="2.3"
+       ></circle
+      ></svg
+     ><span>Mount Stuart House<span class="fp-long">, Isle of Bute</span
+      ></span
+     ></span
+    ></div
+   ></div
+  ></section>
+<div class="fp-plaid" aria-hidden="true"
+  ></div>
+<section id="modules" class="fp-soft" aria-label="Financial Software"
+  ><div class="fp-wrap fp-soft__in"
+   ><div class="fp-soft__say"
+    ><h2 class="fp-h2">Financial Software</h2
+    ><p class="fp-lede">Plan your spending on a calendar. Match payments to your books and see where your money went.</p
+    ><div class="fp-tabs" role="group" aria-label="Sample"
+     ><button type="button" aria-pressed="true">Personal</button
+     ><button type="button" aria-pressed="false">Business</button
+     ><button type="button" aria-pressed="false">Trading</button
+     ></div
+    ><p class="fp-soft__what">Bring your accounts, budgets and travel expenses together.</p
+    ><div class="fp-acts"
+     ><button class="fp-btn" type="button">Build your plan</button
+     ><button class="fp-link" type="button">Compare plans</button
+     ></div
+    ></div
+   ><div class="fp-panel"
+    ><div class="fp-card"
+     ><div
+      ><div class="fp-card__top"
+       ><a class="fp-brand" href="#top" aria-label="Temple Stuart home"
+        ><img src="/brand/temple-stuart-crest.png" alt=""/>Temple Stuart</a
+       ><span class="fp-card__tag">Sample account</span
+       ></div
+      ><div class="fp-sample"
+       ><div class="fp-sample__row"
+        ><span class="fp-sample__what">Net worth</span
+        ><div class="fp-range" role="group" aria-label="Time period"
+         ><button type="button" aria-pressed="false">1M</button
+         ><button type="button" aria-pressed="false">3M</button
+         ><button type="button" aria-pressed="true">6M</button
+         ><button type="button" aria-pressed="false">1Y</button
+         ></div
+        ></div
+       ><div class="fp-sample__sum"
+        ><strong>$84,260.42</strong
+        ><span>+30.22%</span
+        ></div
+       ><svg class="fp-chart" viewBox="0 0 464 122" preserveAspectRatio="none" role="img" aria-label="Sample net worth over time"
+        ><defs
+         ><linearGradient id="fp-fade" x1="0" x2="0" y1="0" y2="1"
+          ><stop offset="0" stop-color="var(--fp-green)" stop-opacity=".19"
+           ></stop
+          ><stop offset="1" stop-color="var(--fp-green)" stop-opacity="0"
+           ></stop
+          ></linearGradient
+         ></defs
+        ><path d="M0 8H464M0 45H464M0 82H464M0 119H464" stroke="#e6e9ed" vector-effect="non-scaling-stroke"
+         ></path
+        ><path d="M0.0 108.7L2.5 107.2L5.0 106.6L7.6 104.8L10.1 106.9L12.6 107.9L15.1 110.4L17.6 114.0L20.2 109.8L22.7 109.7L25.2 109.1L27.7 106.8L30.2 103.3L32.7 99.7L35.3 102.6L37.8 101.5L40.3 99.2L42.8 95.9L45.3 99.9L47.9 101.0L50.4 97.1L52.9 98.8L55.4 100.1L57.9 100.3L60.5 98.2L63.0 99.9L65.5 98.2L68.0 94.9L70.5 97.7L73.1 98.7L75.6 100.7L78.1 102.3L80.6 103.6L83.1 98.3L85.7 100.0L88.2 100.9L90.7 98.4L93.2 95.1L95.7 92.0L98.2 93.7L100.8 90.9L103.3 92.4L105.8 88.7L108.3 85.4L110.8 86.3L113.4 88.0L115.9 85.3L118.4 86.0L120.9 89.8L123.4 84.5L126.0 85.5L128.5 83.2L131.0 84.1L133.5 82.5L136.0 85.6L138.6 88.7L141.1 85.5L143.6 86.6L146.1 89.4L148.6 85.6L151.1 81.8L153.7 76.8L156.2 80.3L158.7 75.9L161.2 76.7L163.7 72.1L166.3 73.3L168.8 73.1L171.3 70.6L173.8 71.9L176.3 67.3L178.9 71.4L181.4 68.9L183.9 72.7L186.4 72.7L188.9 69.9L191.5 73.2L194.0 68.1L196.5 71.6L199.0 68.6L201.5 68.4L204.0 70.5L206.6 65.8L209.1 61.6L211.6 60.5L214.1 60.9L216.6 63.1L219.2 64.9L221.7 62.3L224.2 59.4L226.7 62.7L229.2 57.3L231.8 56.2L234.3 60.8L236.8 60.3L239.3 61.7L241.8 59.2L244.4 58.3L246.9 61.9L249.4 66.1L251.9 62.5L254.4 58.5L257.0 56.7L259.5 54.1L262.0 50.2L264.5 49.2L267.0 52.5L269.5 51.2L272.1 46.5L274.6 49.6L277.1 49.8L279.6 51.1L282.1 47.4L284.7 48.8L287.2 48.3L289.7 51.6L292.2 52.6L294.7 49.4L297.3 44.6L299.8 47.8L302.3 43.5L304.8 39.4L307.3 36.0L309.9 37.8L312.4 38.1L314.9 40.9L317.4 43.9L319.9 45.0L322.4 42.7L325.0 39.6L327.5 36.8L330.0 40.3L332.5 44.6L335.0 41.1L337.6 45.3L340.1 43.5L342.6 46.5L345.1 43.7L347.6 46.9L350.2 46.1L352.7 47.3L355.2 43.3L357.7 45.5L360.2 44.1L362.8 39.1L365.3 40.6L367.8 41.0L370.3 44.0L372.8 45.5L375.3 46.4L377.9 42.0L380.4 45.6L382.9 47.5L385.4 43.8L387.9 43.5L390.5 41.9L393.0 43.9L395.5 41.8L398.0 35.4L400.5 38.9L403.1 40.8L405.6 41.4L408.1 42.2L410.6 39.8L413.1 32.5L415.7 26.3L418.2 26.5L420.7 23.5L423.2 21.6L425.7 19.4L428.3 21.1L430.8 24.2L433.3 27.1L435.8 25.5L438.3 22.4L440.8 18.3L443.4 19.2L445.9 18.4L448.4 16.4L450.9 13.5L453.4 9.9L456.0 9.7L458.5 8.2L461.0 8.0L461 119L0 119Z" fill="url(#fp-fade)"
+         ></path
+        ><path d="M0.0 108.7L2.5 107.2L5.0 106.6L7.6 104.8L10.1 106.9L12.6 107.9L15.1 110.4L17.6 114.0L20.2 109.8L22.7 109.7L25.2 109.1L27.7 106.8L30.2 103.3L32.7 99.7L35.3 102.6L37.8 101.5L40.3 99.2L42.8 95.9L45.3 99.9L47.9 101.0L50.4 97.1L52.9 98.8L55.4 100.1L57.9 100.3L60.5 98.2L63.0 99.9L65.5 98.2L68.0 94.9L70.5 97.7L73.1 98.7L75.6 100.7L78.1 102.3L80.6 103.6L83.1 98.3L85.7 100.0L88.2 100.9L90.7 98.4L93.2 95.1L95.7 92.0L98.2 93.7L100.8 90.9L103.3 92.4L105.8 88.7L108.3 85.4L110.8 86.3L113.4 88.0L115.9 85.3L118.4 86.0L120.9 89.8L123.4 84.5L126.0 85.5L128.5 83.2L131.0 84.1L133.5 82.5L136.0 85.6L138.6 88.7L141.1 85.5L143.6 86.6L146.1 89.4L148.6 85.6L151.1 81.8L153.7 76.8L156.2 80.3L158.7 75.9L161.2 76.7L163.7 72.1L166.3 73.3L168.8 73.1L171.3 70.6L173.8 71.9L176.3 67.3L178.9 71.4L181.4 68.9L183.9 72.7L186.4 72.7L188.9 69.9L191.5 73.2L194.0 68.1L196.5 71.6L199.0 68.6L201.5 68.4L204.0 70.5L206.6 65.8L209.1 61.6L211.6 60.5L214.1 60.9L216.6 63.1L219.2 64.9L221.7 62.3L224.2 59.4L226.7 62.7L229.2 57.3L231.8 56.2L234.3 60.8L236.8 60.3L239.3 61.7L241.8 59.2L244.4 58.3L246.9 61.9L249.4 66.1L251.9 62.5L254.4 58.5L257.0 56.7L259.5 54.1L262.0 50.2L264.5 49.2L267.0 52.5L269.5 51.2L272.1 46.5L274.6 49.6L277.1 49.8L279.6 51.1L282.1 47.4L284.7 48.8L287.2 48.3L289.7 51.6L292.2 52.6L294.7 49.4L297.3 44.6L299.8 47.8L302.3 43.5L304.8 39.4L307.3 36.0L309.9 37.8L312.4 38.1L314.9 40.9L317.4 43.9L319.9 45.0L322.4 42.7L325.0 39.6L327.5 36.8L330.0 40.3L332.5 44.6L335.0 41.1L337.6 45.3L340.1 43.5L342.6 46.5L345.1 43.7L347.6 46.9L350.2 46.1L352.7 47.3L355.2 43.3L357.7 45.5L360.2 44.1L362.8 39.1L365.3 40.6L367.8 41.0L370.3 44.0L372.8 45.5L375.3 46.4L377.9 42.0L380.4 45.6L382.9 47.5L385.4 43.8L387.9 43.5L390.5 41.9L393.0 43.9L395.5 41.8L398.0 35.4L400.5 38.9L403.1 40.8L405.6 41.4L408.1 42.2L410.6 39.8L413.1 32.5L415.7 26.3L418.2 26.5L420.7 23.5L423.2 21.6L425.7 19.4L428.3 21.1L430.8 24.2L433.3 27.1L435.8 25.5L438.3 22.4L440.8 18.3L443.4 19.2L445.9 18.4L448.4 16.4L450.9 13.5L453.4 9.9L456.0 9.7L458.5 8.2L461.0 8.0" fill="none" stroke="var(--fp-green)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"
+         ></path
+        ><path d="M461.0 8.0h.01" stroke="var(--fp-green)" stroke-opacity=".16" stroke-width="18" stroke-linecap="round" vector-effect="non-scaling-stroke"
+         ></path
+        ><path d="M461.0 8.0h.01" stroke="var(--fp-green)" stroke-width="10" stroke-linecap="round" vector-effect="non-scaling-stroke"
+         ></path
+        ></svg
+       ><div class="fp-months"
+        ><span>Jun</span
+        ><span>Jul</span
+        ><span>Aug</span
+        ><span>Sep</span
+        ><span>Oct</span
+        ><span>Nov</span
+        ><span>Dec</span
+        ></div
+       ><div class="fp-sample__foot"
+        ><span>Cash on hand</span
+        ><strong>$23,910.12</strong
+        ></div
+       ></div
+      ></div
+     ></div
+    ></div
+   ></div
+  ></section>
+<section class="fp-serv" id="services" aria-label="Professional Services"
+  ><div class="fp-wrap fp-serv__in"
+   ><img class="fp-serv__pic" src="/brand/front/financial-district.webp" alt="Stone and glass skyscrapers in New York’s Financial District" loading="lazy"
+   /><div
+    ><h2 class="fp-h2">Professional Services</h2
+    ><div class="fp-rows"
+     ><div class="fp-row" data-service="books"
+      ><button class="fp-row__head" type="button" aria-expanded="false" aria-controls="fp-service-books"
+       ><span class="fp-row__name">Bookkeeping</span
+       ><span class="fp-row__sign"
+        ></span
+       ></button
+      ><div class="fp-grow" id="fp-service-books"
+       ><div
+        ><div class="fp-form"
+         ><p>I keep the books for one business in your own QuickBooks, Xero, Wave or FreshBooks. I match every account to its statement, and you get a profit and loss statement and a balance sheet each month. I’m a CPA candidate with seven years in accounting, not a licensed CPA.</p
+         ><form novalidate=""
+          ><fieldset
+           ><legend>What do you need?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="books-need" checked=""
+             /><span>Monthly bookkeeping</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-need"
+             /><span>Catch-up only</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-need"
+             /><span>Both</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>How many transactions a month?</legend
+           ><p class="fp-hint">Count the lines on last month’s bank and card statements. Not sure? Pick the closest one.</p
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="books-volume" checked=""
+             /><span>Up to 50</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-volume"
+             /><span>51–100</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-volume"
+             /><span>101–200</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-volume"
+             /><span>201–300</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-volume"
+             /><span>301–400</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-volume"
+             /><span>Over 400</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>How many accounts?</legend
+           ><p class="fp-hint">Banks, cards, loans, PayPal and Stripe all count.</p
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="books-accounts" checked=""
+             /><span>1–4</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-accounts"
+             /><span>5</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-accounts"
+             /><span>6</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-accounts"
+             /><span>7</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-accounts"
+             /><span>8</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-accounts"
+             /><span>9 or more</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Where are your books now?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="books-kept"
+             /><span>QuickBooks</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-kept"
+             /><span>Xero</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-kept"
+             /><span>Wave</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-kept"
+             /><span>FreshBooks</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-kept"
+             /><span>Not in software yet</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>How is the business taxed?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="books-tax"
+             /><span>Just me, no LLC</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-tax"
+             /><span>LLC, one owner</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-tax"
+             /><span>LLC, partners</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-tax"
+             /><span>S corp</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-tax"
+             /><span>C corp</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-tax"
+             /><span>Not sure</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="books-tax"
+             /><span>Not a US business</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Do any of these apply?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>Payroll</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>Sales tax</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>Personal spending mixed in</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>Inventory</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>Foreign accounts</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>Crypto or trading</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>More than one business</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="books-also"
+             /><span>None of these</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Anything I should know? (optional)</legend
+           ><textarea rows="3" maxLength="2000" class="fp-box" name="books-note" aria-label="Anything I should know? (optional)" placeholder="A past bookkeeper, something you know is wrong, a question for me. No passwords or account numbers."
+            ></textarea
+           ></fieldset
+          ><div class="fp-who"
+           ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+            /></label
+           ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+            /></label
+           ><label>Business name<input type="text" name="business" autoComplete="organization" maxLength="255" value=""
+            /></label
+           ><label>Website or Instagram <small>(optional)</small
+            ><input type="text" name="web" autoComplete="url" maxLength="255" value=""
+            /></label
+           ><label>Phone or WhatsApp <small>(optional)</small
+            ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+            /></label
+           ></div
+          ><div class="fp-trap" aria-hidden="true"
+           ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+            /></label
+           ></div
+          ><div class="fp-fee"
+           ><div class="fp-fee__row"
+            ><div
+             ><div class="fp-fee__sum">$195 <small>/ month</small
+             ></div
+             ></div
+            ><button class="fp-btn" type="submit">Continue to payment</button
+            ></div
+           ><p>Four accounts are included, and each one after that is $25 a month. No setup fee and no contract. Not happy with your first month? I’ll refund it.</p
+           ></div
+          ><p class="fp-scope">If I make a mistake, I fix it free. Cash-basis books for one business. Personal charges in a business account count as transactions. I record payroll and sales tax, but running payroll and filing any tax are not included.</p
+          ></form
+         ></div
+        ></div
+       ></div
+      ></div
+     ><div class="fp-row" data-service="full"
+      ><button class="fp-row__head" type="button" aria-expanded="false" aria-controls="fp-service-full"
+       ><span class="fp-row__name">Full setup</span
+       ><span class="fp-row__sign"
+        ></span
+       ></button
+      ><div class="fp-grow" id="fp-service-full"
+       ><div
+        ><div class="fp-form"
+         ><p>I put your own copy of Temple Stuart in your cloud account, connect your providers, test everything with you and show you how to run it.</p
+         ><form novalidate=""
+          ><fieldset
+           ><legend>What do you want it to do for you?</legend
+           ><textarea rows="3" maxLength="2000" class="fp-box" name="full-goal" aria-label="What do you want it to do for you?" placeholder="Say it in your own words. No passwords or keys."
+            ></textarea
+           ></fieldset
+          ><fieldset
+           ><legend>Who is it for?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="full-who"
+             /><span>Just me</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-who"
+             /><span>My business</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-who"
+             /><span>My customers too</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Where are you based?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="full-where"
+             /><span>United States</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-where"
+             /><span>Canada</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-where"
+             /><span>Somewhere else</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Do you own a web address for it?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="full-domain"
+             /><span>Yes</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-domain"
+             /><span>Yes, someone else runs it</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-domain"
+             /><span>Not yet</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Which of these accounts do you already have?</legend
+           ><p class="fp-hint">You open and own every account. I’ll walk you through the ones you’re missing.</p
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>GitHub</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>Vercel</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>OpenAI or Claude</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>Plaid</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>Google Cloud</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>LiteAPI</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>Viator</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>tastytrade</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>Finnhub</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="full-have"
+             /><span>None yet</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>When would you like to start?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="full-start"
+             /><span>As soon as possible</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-start"
+             /><span>In 2–4 weeks</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="full-start"
+             /><span>Later</span
+             ></label
+            ></div
+           ></fieldset
+          ><div class="fp-who"
+           ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+            /></label
+           ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+            /></label
+           ><label>Business name<input type="text" name="business" autoComplete="organization" maxLength="255" value=""
+            /></label
+           ><label>Website or Instagram <small>(optional)</small
+            ><input type="text" name="web" autoComplete="url" maxLength="255" value=""
+            /></label
+           ><label>Phone or WhatsApp <small>(optional)</small
+            ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+            /></label
+           ></div
+          ><div class="fp-trap" aria-hidden="true"
+           ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+            /></label
+           ></div
+          ><div class="fp-fee"
+           ><div class="fp-fee__row"
+            ><div
+             ><div class="fp-fee__sum">$1,950 <small>one time</small
+             ></div
+             ></div
+            ><button class="fp-btn" type="submit">Continue to payment</button
+            ></div
+           ><p>Every part and every connection, at one price. Includes testing and a walkthrough.</p
+           ></div
+          ><p class="fp-scope">One copy, and up to 20 hours of my time. If it needs more, I’ll ask you first. You pay for hosting and your provider accounts. Custom features and moving old data are priced on their own.</p
+          ></form
+         ></div
+        ></div
+       ></div
+      ></div
+     ><div class="fp-row" data-service="partial"
+      ><button class="fp-row__head" type="button" aria-expanded="false" aria-controls="fp-service-partial"
+       ><span class="fp-row__name">Partial setup</span
+       ><span class="fp-row__sign"
+        ></span
+       ></button
+      ><div class="fp-grow" id="fp-service-partial"
+       ><div
+        ><div class="fp-form"
+         ><p>Pick the parts you want. I set them up in your own cloud account, test them with you and show you how to run them.</p
+         ><form novalidate=""
+          ><fieldset
+           ><legend>Which parts do you want? Select all that apply.</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-parts" checked=""
+             /><span>Travel booking</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-parts"
+             /><span>Banking &amp; books</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-parts"
+             /><span>Budgeting &amp; planning</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-parts"
+             /><span>Trading</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>What do you want it to do for you?</legend
+           ><textarea rows="3" maxLength="2000" class="fp-box" name="partial-goal" aria-label="What do you want it to do for you?" placeholder="Say it in your own words. No passwords or keys."
+            ></textarea
+           ></fieldset
+          ><fieldset
+           ><legend>Who is it for?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-who"
+             /><span>Just me</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-who"
+             /><span>My business</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-who"
+             /><span>My customers too</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Where are you based?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-where"
+             /><span>United States</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-where"
+             /><span>Canada</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-where"
+             /><span>Somewhere else</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Do you own a web address for it?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-domain"
+             /><span>Yes</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-domain"
+             /><span>Yes, someone else runs it</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-domain"
+             /><span>Not yet</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>Which of these accounts do you already have?</legend
+           ><p class="fp-hint">You open and own every account. I’ll walk you through the ones you’re missing.</p
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-have"
+             /><span>GitHub</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-have"
+             /><span>Vercel</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-have"
+             /><span>OpenAI or Claude</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-have"
+             /><span>Google Cloud</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-have"
+             /><span>LiteAPI</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-have"
+             /><span>Viator</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="checkbox" name="partial-have"
+             /><span>None yet</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>When would you like to start?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-start"
+             /><span>As soon as possible</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-start"
+             /><span>In 2–4 weeks</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="partial-start"
+             /><span>Later</span
+             ></label
+            ></div
+           ></fieldset
+          ><div class="fp-who"
+           ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+            /></label
+           ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+            /></label
+           ><label>Business name<input type="text" name="business" autoComplete="organization" maxLength="255" value=""
+            /></label
+           ><label>Website or Instagram <small>(optional)</small
+            ><input type="text" name="web" autoComplete="url" maxLength="255" value=""
+            /></label
+           ><label>Phone or WhatsApp <small>(optional)</small
+            ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+            /></label
+           ></div
+          ><div class="fp-trap" aria-hidden="true"
+           ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+            /></label
+           ></div
+          ><div class="fp-fee"
+           ><div class="fp-fee__row"
+            ><div
+             ><div class="fp-fee__sum">$900 <small>one time</small
+             ></div
+             ></div
+            ><button class="fp-btn" type="submit">Continue to payment</button
+            ></div
+           ><p>Travel booking. Includes testing and a walkthrough.</p
+           ></div
+          ><p class="fp-scope">The first part is $900, with hosting, database and sign-in. Each part after it is $350. All four come to $1,950, the same as the full setup. You pay for hosting and your provider accounts.</p
+          ></form
+         ></div
+        ></div
+       ></div
+      ></div
+     ><div class="fp-row" data-service="upkeep"
+      ><button class="fp-row__head" type="button" aria-expanded="false" aria-controls="fp-service-upkeep"
+       ><span class="fp-row__name">Maintenance</span
+       ><span class="fp-row__sign"
+        ></span
+       ></button
+      ><div class="fp-grow" id="fp-service-upkeep"
+       ><div
+        ><div class="fp-form"
+         ><p>For copies I set up. I install updates, check your connections and fix what breaks.</p
+         ><form novalidate=""
+          ><fieldset
+           ><legend>How would you like to pay?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="upkeep-plan" checked=""
+             /><span>$99 a month</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="upkeep-plan"
+             /><span>$95 an hour</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>What do you need?</legend
+           ><div class="fp-pills"
+            ><label class="fp-pill"
+             ><input type="radio" name="upkeep-work"
+             /><span>Keep it updated</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="upkeep-work"
+             /><span>Reconnect a provider</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="upkeep-work"
+             /><span>Something broke</span
+             ></label
+            ><label class="fp-pill"
+             ><input type="radio" name="upkeep-work"
+             /><span>A change</span
+             ></label
+            ></div
+           ></fieldset
+          ><fieldset
+           ><legend>What’s the web address of your copy?</legend
+           ><input type="text" maxLength="255" class="fp-box" name="upkeep-site" aria-label="What’s the web address of your copy?" placeholder="app.yourname.com" value=""
+           /></fieldset
+          ><div class="fp-who"
+           ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+            /></label
+           ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+            /></label
+           ><label>Phone or WhatsApp <small>(optional)</small
+            ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+            /></label
+           ></div
+          ><div class="fp-trap" aria-hidden="true"
+           ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+            /></label
+           ></div
+          ><div class="fp-fee"
+           ><div class="fp-fee__row"
+            ><div
+             ><div class="fp-fee__sum">$99 <small>/ month</small
+             ></div
+             ></div
+            ><button class="fp-btn" type="submit">Continue to payment</button
+            ></div
+           ><p>One hour of my time each month and your business license are included. Not happy with your first month? I’ll refund it.</p
+           ></div
+          ><p class="fp-scope">The plan includes one hour of my time each month and your business license. More time is $95 an hour, and I ask you first. New features are priced on their own.</p
+          ></form
+         ></div
+        ></div
+       ></div
+      ></div
+     ><div class="fp-row" data-service="ask"
+      ><button class="fp-row__head" type="button" aria-expanded="false" aria-controls="fp-service-ask"
+       ><span class="fp-row__name">Not sure yet? Ask me</span
+       ><span class="fp-row__sign"
+        ></span
+       ></button
+      ><div class="fp-grow" id="fp-service-ask"
+       ><div
+        ><div class="fp-form"
+         ><p>Tell me what’s going on and I’ll tell you what I’d do, even if it isn’t hiring me.</p
+         ><form novalidate=""
+          ><fieldset
+           ><legend>What’s going on?</legend
+           ><textarea rows="3" maxLength="2000" class="fp-box" name="ask-story" aria-label="What’s going on?" placeholder="I’m behind on my books and my taxes are due in March."
+            ></textarea
+           ></fieldset
+          ><div class="fp-who"
+           ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+            /></label
+           ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+            /></label
+           ><label>Phone or WhatsApp <small>(optional)</small
+            ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+            /></label
+           ></div
+          ><div class="fp-trap" aria-hidden="true"
+           ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+            /></label
+           ></div
+          ><div class="fp-fee"
+           ><div class="fp-fee__row"
+            ><div
+             ><div class="fp-fee__sum">Free <small
+             ></small
+             ></div
+             ></div
+            ><button class="fp-btn" type="submit">Send</button
+            ></div
+           ><p>I read these myself and reply within one business day.</p
+           ></div
+          ><p class="fp-scope">Please don’t send passwords or account numbers.</p
+          ></form
+         ></div
+        ></div
+       ></div
+      ></div
+     ></div
+    ></div
+   ></div
+  ></section>
+<section class="fp-trav" id="demo" aria-label="Travel Booking"
+  ><div class="fp-wrap"
+   ><div class="fp-trav__top"
+    ><h2 class="fp-h2">Travel Booking</h2
+    ><a class="fp-link" href="/booking/manage">Manage a booking</a
+    ></div
+   ><div class="fp-trav__pic"
+    ><img src="/was-here/phuket-2026-10.jpg" alt="The sea from the green headlands of Phuket" loading="lazy"
+    /><span class="fp-place"
+     ><svg viewBox="0 0 15 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"
+      ><path d="M7.5 17C4 12.8 1 9.9 1 7a6.5 6.5 0 0 1 13 0c0 2.9-3 5.8-6.5 10Z"
+       ></path
+      ><circle cx="7.5" cy="7" r="2.3"
+       ></circle
+      ></svg>Phuket, Thailand</span
+    ></div
+   ><div class="fp-find"
+    ><div class="fp-find__tabs" role="group" aria-label="Travel searches"
+     ><button type="button" aria-pressed="true" data-tab="events"
+      ><svg viewBox="0 0 21 21" aria-hidden="true"
+       ><path d="M3.5 5h14v13h-14zM3.5 9h14M7 3v3.5M14 3v3.5M7 12h.01M10.5 12h.01M14 12h.01M7 15h.01M10.5 15h.01M14 15h.01"
+        ></path
+       ></svg>Events</button
+     ><button type="button" aria-pressed="false" data-tab="flights"
+      ><svg viewBox="0 0 21 21" aria-hidden="true"
+       ><path d="m12.5 8.5 5-5c.8-.8 1.5-1 1-.2 0 0-.3 1.2-1 2l-4.5 4 2 7.7-1.5 1.2-3.5-6-3 3 .3 2.3-1.3 1-1.5-3.3L1.5 14l1-1.3 2.3.3 3-3-6-3.5L3 5z"
+        ></path
+       ></svg>Flights</button
+     ><button type="button" aria-pressed="false" data-tab="hotels"
+      ><svg viewBox="0 0 21 21" aria-hidden="true"
+       ><path d="M2.5 17v-5.5l1.5-1h13l1.5 1V17M2.5 14.5h16M4.5 10.5V5h12v5.5M10.5 5v5.5"
+        ></path
+       ></svg>Hotels</button
+     ><button type="button" aria-pressed="false" data-tab="transit"
+      ><svg viewBox="0 0 21 21" aria-hidden="true"
+       ><path d="m3.5 9.5 2-4.5h10l2 4.5M2.5 9.5h16v6h-16zM5 15.5v2M16 15.5v2M5.5 12.5h2M13.5 12.5h2"
+        ></path
+       ></svg>Getting around</button
+     ><button type="button" aria-pressed="false" data-tab="activities"
+      ><svg viewBox="0 0 21 21" aria-hidden="true"
+       ><path d="M2 10.5a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0zM14 7l-2 5-5 2 2-5z"
+        ></path
+       ></svg>Things to do</button
+     ><button type="button" aria-pressed="false" data-tab="visa"
+      ><svg viewBox="0 0 21 21" aria-hidden="true"
+       ><path d="M4.5 9V2.5h8l4 4v12h-12v-2M12.5 2.5v4h4M2.5 12.5l2 2 3.5-3.5"
+        ></path
+       ></svg>Visa</button
+     ></div
+    ><div class="fp-find__body"
+     ><div
+      ><h3>Find an event worth traveling for</h3
+      ><p>Explore events by interest and build a trip around a date.</p
+      ></div
+     ><button class="fp-btn" type="button">Find events</button
+     ></div
+    ><div class="fp-live" data-panel="events" hidden=""
+     ><p>[ Events: the live search the site mounts here today, unchanged ]</p
+     ></div
+    ><div class="fp-live" data-panel="flights" hidden=""
+     ><p>[ Flights: the live search the site mounts here today, unchanged ]</p
+     ></div
+    ><div class="fp-live" data-panel="hotels" hidden=""
+     ><p>[ Hotels: the live search the site mounts here today, unchanged ]</p
+     ></div
+    ><div class="fp-live" data-panel="transit" hidden=""
+     ><p>[ Getting around: the live search the site mounts here today, unchanged ]</p
+     ></div
+    ><div class="fp-live" data-panel="activities" hidden=""
+     ><p>[ Things to do: the live search the site mounts here today, unchanged ]</p
+     ></div
+    ><div class="fp-live" data-panel="visa" hidden=""
+     ><p>[ Visa: the live search the site mounts here today, unchanged ]</p
+     ></div
+    ></div
+   ><p class="fp-trav__note">No software plan required. Travel insurance and connectivity are coming soon.</p
+   ></div
+  ></section>
+<section class="fp-about" id="about" aria-label="About Me"
+  ><div class="fp-wrap fp-about__in"
+   ><h2>About Me</h2
+   ><div
+    ><blockquote>“Everyone was showing me the life they were living. I wanted to understand how to build one of my own.”</blockquote
+    ><p>I’m Alex Stuart, an accountant and the founder of Temple Stuart. I’m a CPA candidate, not a licensed CPA. I built this software to find out if I could spend less traveling the world than I was paying in rent in Los Angeles.</p
+    ><p>In June 2026, I left LA to test it.</p
+    ><a class="fp-link" href="/about">Read my story</a
+    ></div
+   ></div
+  ></section>
+<section class="fp-story" id="my-trip" aria-label="My Story"
+  ><div class="fp-wrap"
+   ><div class="fp-story__top"
+    ><h2 class="fp-h2">My Story</h2
+    ><div
+     ><button class="fp-step" type="button" aria-label="Newer posts" disabled=""
+      ><svg viewBox="0 0 9 15" aria-hidden="true"
+       ><path d="M8 1 1.5 7.5 8 14"
+        ></path
+       ></svg
+      ></button
+     ><button class="fp-step" type="button" aria-label="Older posts"
+      ><svg viewBox="0 0 9 15" aria-hidden="true"
+       ><path d="m1 1 6.5 6.5L1 14"
+        ></path
+       ></svg
+      ></button
+     ></div
+    ></div
+   ><p class="fp-lede">What I planned, what I spent and what happened along the way.</p
+   ><div class="fp-posts"
+    ><article class="fp-post" data-stop="north-harbor-2026-12"
+     ><img src="/was-here/phuket-2026-10.jpg" alt="A made-up photo description" loading="lazy"
+     /><time dateTime="2026-12-15">Dec 15, 2026 – Jan 5, 2027</time
+     ><h3>North Harbor</h3
+     ><p>Samplia</p
+     ><div class="fp-post__acts"
+      ><a class="fp-link" href="/my-trip/north-harbor-2026-12">Read the post</a
+      ><button class="fp-costs" type="button" aria-expanded="false" aria-controls="fp-costs-north-harbor-2026-12">Trip costs <svg viewBox="0 0 11 7" aria-hidden="true"
+        ><path d="m1 1 4.5 4.5L10 1"
+         ></path
+        ></svg
+       ></button
+      ></div
+     ><table id="fp-costs-north-harbor-2026-12" hidden=""
+      ><thead
+       ><tr
+        ><th scope="col">USD</th
+        ><th scope="col">Budget</th
+        ><th scope="col">Actual</th
+        ></tr
+       ></thead
+      ><tbody
+       ><tr
+        ><th scope="row">Stay</th
+        ><td>$600.00</td
+        ><td>$582.50</td
+        ></tr
+       ><tr
+        ><th scope="row">Ground transport</th
+        ><td>$30.00</td
+        ><td>—</td
+        ></tr
+       ><tr
+        ><th scope="row">Flight in</th
+        ><td>$210.00</td
+        ><td>$199.00</td
+        ></tr
+       ></tbody
+      ></table
+     ></article
+    ><article class="fp-post" data-stop="test-island-2026-11"
+     ><img src="/was-here/phuket-2026-10.jpg" alt="A made-up photo description" loading="lazy"
+     /><time dateTime="2026-11-05">Nov 5–24, 2026</time
+     ><h3>North Shore, Test Island</h3
+     ><p>Samplia</p
+     ><div class="fp-post__acts"
+      ><a class="fp-link" href="/my-trip/test-island-2026-11">Read the post</a
+      ><button class="fp-costs" type="button" aria-expanded="false" aria-controls="fp-costs-test-island-2026-11">Trip costs <svg viewBox="0 0 11 7" aria-hidden="true"
+        ><path d="m1 1 4.5 4.5L10 1"
+         ></path
+        ></svg
+       ></button
+      ></div
+     ><table id="fp-costs-test-island-2026-11" hidden=""
+      ><thead
+       ><tr
+        ><th scope="col">USD</th
+        ><th scope="col">Budget</th
+        ><th scope="col">Actual</th
+        ></tr
+       ></thead
+      ><tbody
+       ><tr
+        ><th scope="row">Stay</th
+        ><td>$600.00</td
+        ><td>$582.50</td
+        ></tr
+       ><tr
+        ><th scope="row">Ground transport</th
+        ><td>$30.00</td
+        ><td>—</td
+        ></tr
+       ><tr
+        ><th scope="row">Flight in</th
+        ><td>$210.00</td
+        ><td>$199.00</td
+        ></tr
+       ></tbody
+      ></table
+     ></article
+    ><article class="fp-post" data-stop="sample-bay-2026-10"
+     ><img src="/was-here/phuket-2026-10.jpg" alt="A made-up photo description" loading="lazy"
+     /><time dateTime="2026-10-01">Oct 1–19, 2026</time
+     ><h3>Sample Bay</h3
+     ><p>Exampleland</p
+     ><div class="fp-post__acts"
+      ><a class="fp-link" href="/my-trip/sample-bay-2026-10">Read the post</a
+      ><button class="fp-costs" type="button" aria-expanded="false" aria-controls="fp-costs-sample-bay-2026-10">Trip costs <svg viewBox="0 0 11 7" aria-hidden="true"
+        ><path d="m1 1 4.5 4.5L10 1"
+         ></path
+        ></svg
+       ></button
+      ></div
+     ><table id="fp-costs-sample-bay-2026-10" hidden=""
+      ><thead
+       ><tr
+        ><th scope="col">USD</th
+        ><th scope="col">Budget</th
+        ><th scope="col">Actual</th
+        ></tr
+       ></thead
+      ><tbody
+       ><tr
+        ><th scope="row">Stay</th
+        ><td>$600.00</td
+        ><td>$582.50</td
+        ></tr
+       ><tr
+        ><th scope="row">Ground transport</th
+        ><td>$30.00</td
+        ><td>—</td
+        ></tr
+       ><tr
+        ><th scope="row">Flight in</th
+        ><td>$210.00</td
+        ><td>$199.00</td
+        ></tr
+       ></tbody
+      ></table
+     ></article
+    ><article class="fp-post" data-stop="example-city-2026-09"
+     ><img src="/was-here/phuket-2026-10.jpg" alt="A made-up photo description" loading="lazy"
+     /><time dateTime="2026-09-02">Sep 2–20, 2026</time
+     ><h3>Old Town, Example City</h3
+     ><p>Exampleland</p
+     ><div class="fp-post__acts"
+      ><a class="fp-link" href="/my-trip/example-city-2026-09">Read the post</a
+      ><button class="fp-costs" type="button" aria-expanded="false" aria-controls="fp-costs-example-city-2026-09">Trip costs <svg viewBox="0 0 11 7" aria-hidden="true"
+        ><path d="m1 1 4.5 4.5L10 1"
+         ></path
+        ></svg
+       ></button
+      ></div
+     ><table id="fp-costs-example-city-2026-09" hidden=""
+      ><thead
+       ><tr
+        ><th scope="col">USD</th
+        ><th scope="col">Budget</th
+        ><th scope="col">Actual</th
+        ></tr
+       ></thead
+      ><tbody
+       ><tr
+        ><th scope="row">Stay</th
+        ><td>$600.00</td
+        ><td>$582.50</td
+        ></tr
+       ><tr
+        ><th scope="row">Ground transport</th
+        ><td>$30.00</td
+        ><td>—</td
+        ></tr
+       ><tr
+        ><th scope="row">Flight in</th
+        ><td>$210.00</td
+        ><td>$199.00</td
+        ></tr
+       ></tbody
+      ></table
+     ></article
+    ></div
+   ><div class="fp-story__all"
+    ><button class="fp-link" type="button">View all posts</button
+    ></div
+   ></div
+  ></section>
+</main>
+<footer class="fp-foot"
+ ><div class="fp-wrap fp-foot__in"
+  ><div class="fp-foot__cols"
+   ><a class="fp-brand" href="#top" aria-label="Temple Stuart home"
+    ><img src="/brand/temple-stuart-crest-gold.png" alt=""/>Temple Stuart</a
+   ><div
+    ><h3>Products</h3
+    ><a href="#modules">Financial Software</a
+    ><a href="#services">Professional Services</a
+    ><a href="#demo">Travel Booking</a
+    ><button type="button">Compare plans</button
+    ></div
+   ><div
+    ><h3>Company</h3
+    ><a href="#about">About Me</a
+    ><a href="#my-trip">My Story</a
+    ><a href="/how-it-works">How it works</a
+    ><a href="https://github.com/Temple-Stuart/temple-stuart-accounting" target="_blank" rel="noopener noreferrer">Clone on GitHub</a
+    ></div
+   ><div class="fp-foot__social"
+    ><h3>Social</h3
+    ><a href="https://www.instagram.com/temple_stuart_accounting/" target="_blank" rel="noopener noreferrer">Instagram</a
+    ><a href="https://www.tiktok.com/@temple_stuart" target="_blank" rel="noopener noreferrer">TikTok</a
+    ><a href="https://www.youtube.com/@Temple-Stuart" target="_blank" rel="noopener noreferrer">YouTube</a
+    ><a href="https://x.com/Alex_Stuart_APS" target="_blank" rel="noopener noreferrer">X</a
+    ><a href="https://www.linkedin.com/in/alexander-stuart-phi/" target="_blank" rel="noopener noreferrer">LinkedIn</a
+    ></div
+   ></div
+  ><p class="fp-foot__law">Temple Stuart is not a CPA firm, tax preparer, or licensed financial advisor. All tax figures generated by this platform are estimates for informational purposes only and must be verified by a qualified tax professional before filing. Use of this software does not constitute tax advice.</p
+  ><div class="fp-foot__end"
+   ><span>© 2026 Temple Stuart, LLC</span
+   ><div
+    ><a href="/how-pricing-works">Pricing</a
+    ><a href="/terms">Terms</a
+    ><a href="/privacy">Privacy</a
+    ><a href="https://github.com/Temple-Stuart/temple-stuart-accounting/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a
+    ><a href="mailto:astuart@templestuart.com">Contact</a
+    ><button type="button" aria-expanded="false" aria-controls="fp-credits">Image credits</button
+    ></div
+   ></div
+  ><p class="fp-credits" id="fp-credits" hidden=""
+   ><span>Mount Stuart House and the Marble Hall: User:Colin, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>, resized. </span
+   ><span>Rothesay Castle: Ellievking1, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>, resized. </span
+   ><span>Financial District, New York: Kevin Bessat, Unsplash. </span
+   ><span>Travel photographs: Alex Stuart. </span
+   ></p
+  ></div
+ ></footer>
+</div>
+<!-- THE STATES: each shows the one block that differs -->
+<div class="fp ref">
+<h2>bar-open · The menu, open (up to 959px wide).</h2>
+<div data-state="bar-open"
+ ><header class="fp-bar" id="top"
+  ><div class="fp-wrap fp-bar__in"
+   ><a class="fp-brand" href="#top" aria-label="Temple Stuart home"
+    ><img src="/brand/temple-stuart-crest.png" alt=""/>Temple Stuart</a
+   ><nav class="fp-nav fp-open" id="fp-nav" aria-label="Main navigation"
+    ><a href="#modules">Software</a
+    ><a href="#services">Services</a
+    ><a href="#demo">Travel Booking</a
+    ><a href="#about">About Me</a
+    ><a href="#my-trip">My Story</a
+    ><button class="fp-btn fp-nav__create" type="button">Create free account</button
+    ></nav
+   ><div class="fp-bar__end"
+    ><button class="fp-login" type="button">Log in</button
+    ><button class="fp-btn" type="button">Create free account</button
+    ><button class="fp-burger" type="button" aria-expanded="true" aria-controls="fp-nav" aria-label="Menu"
+     ></button
+    ></div
+   ></div
+  ></header
+ ></div>
+<h2>hero-2 · The second slide, paused.</h2>
+<div data-state="hero-2"
+ ><div class="fp-wrap fp-hero__in"
+  ><div
+   ><h1>Create your <em>freedom.</em
+    ></h1
+   ><p>Hire me to do your bookkeeping<br/>or set up Temple Stuart for you.</p
+   ><a class="fp-btn fp-btn-light" href="#services">Explore services</a
+   ></div
+  ><div class="fp-hero__foot"
+   ><div class="fp-slides"
+    ><button type="button" data-slide="0" aria-label="Mount Stuart House" aria-current="false"
+     ></button
+    ><button type="button" data-slide="1" aria-label="The Marble Hall" aria-current="true"
+     ></button
+    ><button type="button" data-slide="2" aria-label="Rothesay Castle" aria-current="false"
+     ></button
+    ><button type="button" class="fp-play" aria-label="Play slideshow"
+     ><svg viewBox="0 0 13 15" aria-hidden="true"
+      ><path d="M1 0l11.5 7.5L1 15z"
+       ></path
+      ></svg
+     ></button
+    ></div
+   ><span class="fp-place"
+    ><svg viewBox="0 0 15 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"
+     ><path d="M7.5 17C4 12.8 1 9.9 1 7a6.5 6.5 0 0 1 13 0c0 2.9-3 5.8-6.5 10Z"
+      ></path
+     ><circle cx="7.5" cy="7" r="2.3"
+      ></circle
+     ></svg
+    ><span>The Marble Hall<span class="fp-long">, Mount Stuart</span
+     ></span
+    ></span
+   ></div
+  ></div
+ ></div>
+<h2>hero-3 · The third slide, paused.</h2>
+<div data-state="hero-3"
+ ><div class="fp-wrap fp-hero__in"
+  ><div
+   ><h1>Control your <em>future.</em
+    ></h1
+   ><p>Plan your next trip around an<br/>event, a destination or a budget.</p
+   ><a class="fp-btn fp-btn-light" href="#demo">Book travel</a
+   ></div
+  ><div class="fp-hero__foot"
+   ><div class="fp-slides"
+    ><button type="button" data-slide="0" aria-label="Mount Stuart House" aria-current="false"
+     ></button
+    ><button type="button" data-slide="1" aria-label="The Marble Hall" aria-current="false"
+     ></button
+    ><button type="button" data-slide="2" aria-label="Rothesay Castle" aria-current="true"
+     ></button
+    ><button type="button" class="fp-play" aria-label="Play slideshow"
+     ><svg viewBox="0 0 13 15" aria-hidden="true"
+      ><path d="M1 0l11.5 7.5L1 15z"
+       ></path
+      ></svg
+     ></button
+    ></div
+   ><span class="fp-place"
+    ><svg viewBox="0 0 15 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"
+     ><path d="M7.5 17C4 12.8 1 9.9 1 7a6.5 6.5 0 0 1 13 0c0 2.9-3 5.8-6.5 10Z"
+      ></path
+     ><circle cx="7.5" cy="7" r="2.3"
+      ></circle
+     ></svg
+    ><span>Rothesay Castle<span class="fp-long">, Isle of Bute</span
+     ></span
+    ></span
+   ></div
+  ></div
+ ></div>
+<h2>panel-build · Build a plan: Personal alone.</h2>
+<div data-state="panel-build"
+ ><div class="fp-panel"
+  ><div class="fp-card"
+   ><div class="fp-plan"
+    ><div class="fp-card__top"
+     ><a class="fp-brand" href="#top" aria-label="Temple Stuart home"
+      ><img src="/brand/temple-stuart-crest.png" alt=""/>Temple Stuart</a
+     ><button class="fp-shut" type="button" aria-label="Back to the sample account"
+      ><svg viewBox="0 0 13 13" aria-hidden="true"
+       ><path d="m1.5 1.5 10 10m0-10-10 10"
+        ></path
+       ></svg
+      ></button
+     ></div
+    ><div class="fp-tabs"
+     ><button type="button" aria-pressed="true">Build a plan</button
+     ><button type="button" aria-pressed="false">Compare</button
+     ></div
+    ><div class="fp-plan__list"
+     ><div class="fp-mod fp-in" data-module="personal"
+      ><div class="fp-mod__row"
+       ><span
+        ><span class="fp-mod__name">Personal</span
+        ><span class="fp-mod__line">Banking, budgets and travel</span
+        ></span
+       ><span class="fp-sign"
+        ><svg viewBox="0 0 13 13" aria-hidden="true"
+         ><path d="m2 7 3 3 6-7"
+          ></path
+         ></svg
+        ></span
+       ></div
+      ><div class="fp-grow fp-open"
+       ><div
+        ><ul class="fp-tools"
+         ><li>Calendar</li
+         ><li>Tasks</li
+         ><li>Time</li
+         ><li>Banking</li
+         ><li>Budget</li
+         ><li>Expenses</li
+         ><li>Mileage</li
+         ><li>Travel</li
+         ><li>Fixed Assets</li
+         ><li>Retirement</li
+         ><li>Debt</li
+         ><li>Bookkeeping</li
+         ><li>Tax</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ><div class="fp-mod" data-module="business"
+      ><button class="fp-mod__row" type="button" aria-pressed="false"
+       ><span
+        ><span class="fp-mod__name">Business</span
+        ><span class="fp-mod__line">Invoices, payroll and contracts</span
+        ></span
+       ><span class="fp-sign"
+        ><svg viewBox="0 0 13 13" aria-hidden="true"
+         ><path d="M6.5 0v13M0 6.5h13"
+          ></path
+         ></svg
+        ></span
+       ></button
+      ><div class="fp-grow"
+       ><div
+        ><ul class="fp-tools"
+         ><li>CRM</li
+         ><li>Contracts</li
+         ><li>Invoicing</li
+         ><li>Payments</li
+         ><li>Bill Pay</li
+         ><li>Payroll</li
+         ><li>Sales Tax</li
+         ><li>Entity Filings</li
+         ><li>Compliance</li
+         ><li>FP&amp;A</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ><div class="fp-mod" data-module="trading"
+      ><button class="fp-mod__row" type="button" aria-pressed="false"
+       ><span
+        ><span class="fp-mod__name">Trading</span
+        ><span class="fp-mod__line">Brokerage accounts and a trade log</span
+        ></span
+       ><span class="fp-sign"
+        ><svg viewBox="0 0 13 13" aria-hidden="true"
+         ><path d="M6.5 0v13M0 6.5h13"
+          ></path
+         ></svg
+        ></span
+       ></button
+      ><div class="fp-grow"
+       ><div
+        ><ul class="fp-tools"
+         ><li>Brokerage</li
+         ><li>Trade Log</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ></div
+    ><div class="fp-plan__foot"
+     ><div aria-live="polite"
+      ><strong>Personal</strong
+      ><span>Pricing at launch</span
+      ></div
+     ><button class="fp-btn" type="button">Join early access</button
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>panel-build-both · Build a plan: Business and Trading added.</h2>
+<div data-state="panel-build-both"
+ ><div class="fp-panel"
+  ><div class="fp-card"
+   ><div class="fp-plan"
+    ><div class="fp-card__top"
+     ><a class="fp-brand" href="#top" aria-label="Temple Stuart home"
+      ><img src="/brand/temple-stuart-crest.png" alt=""/>Temple Stuart</a
+     ><button class="fp-shut" type="button" aria-label="Back to the sample account"
+      ><svg viewBox="0 0 13 13" aria-hidden="true"
+       ><path d="m1.5 1.5 10 10m0-10-10 10"
+        ></path
+       ></svg
+      ></button
+     ></div
+    ><div class="fp-tabs"
+     ><button type="button" aria-pressed="true">Build a plan</button
+     ><button type="button" aria-pressed="false">Compare</button
+     ></div
+    ><div class="fp-plan__list"
+     ><div class="fp-mod fp-in" data-module="personal"
+      ><div class="fp-mod__row"
+       ><span
+        ><span class="fp-mod__name">Personal</span
+        ><span class="fp-mod__line">Banking, budgets and travel</span
+        ></span
+       ><span class="fp-sign"
+        ><svg viewBox="0 0 13 13" aria-hidden="true"
+         ><path d="m2 7 3 3 6-7"
+          ></path
+         ></svg
+        ></span
+       ></div
+      ><div class="fp-grow fp-open"
+       ><div
+        ><ul class="fp-tools"
+         ><li>Calendar</li
+         ><li>Tasks</li
+         ><li>Time</li
+         ><li>Banking</li
+         ><li>Budget</li
+         ><li>Expenses</li
+         ><li>Mileage</li
+         ><li>Travel</li
+         ><li>Fixed Assets</li
+         ><li>Retirement</li
+         ><li>Debt</li
+         ><li>Bookkeeping</li
+         ><li>Tax</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ><div class="fp-mod fp-in" data-module="business"
+      ><button class="fp-mod__row" type="button" aria-pressed="true"
+       ><span
+        ><span class="fp-mod__name">Business</span
+        ><span class="fp-mod__line">Invoices, payroll and contracts</span
+        ></span
+       ><span class="fp-sign"
+        ><svg viewBox="0 0 13 13" aria-hidden="true"
+         ><path d="m2 7 3 3 6-7"
+          ></path
+         ></svg
+        ></span
+       ></button
+      ><div class="fp-grow fp-open"
+       ><div
+        ><ul class="fp-tools"
+         ><li>CRM</li
+         ><li>Contracts</li
+         ><li>Invoicing</li
+         ><li>Payments</li
+         ><li>Bill Pay</li
+         ><li>Payroll</li
+         ><li>Sales Tax</li
+         ><li>Entity Filings</li
+         ><li>Compliance</li
+         ><li>FP&amp;A</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ><div class="fp-mod fp-in" data-module="trading"
+      ><button class="fp-mod__row" type="button" aria-pressed="true"
+       ><span
+        ><span class="fp-mod__name">Trading</span
+        ><span class="fp-mod__line">Brokerage accounts and a trade log</span
+        ></span
+       ><span class="fp-sign"
+        ><svg viewBox="0 0 13 13" aria-hidden="true"
+         ><path d="m2 7 3 3 6-7"
+          ></path
+         ></svg
+        ></span
+       ></button
+      ><div class="fp-grow fp-open"
+       ><div
+        ><ul class="fp-tools"
+         ><li>Brokerage</li
+         ><li>Trade Log</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ></div
+    ><div class="fp-plan__foot"
+     ><div aria-live="polite"
+      ><strong>Personal + Business + Trading</strong
+      ><span>Pricing at launch</span
+      ></div
+     ><button class="fp-btn" type="button">Join early access</button
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>panel-compare · Compare: Business added.</h2>
+<div data-state="panel-compare"
+ ><div class="fp-panel"
+  ><div class="fp-card"
+   ><div class="fp-plan"
+    ><div class="fp-card__top"
+     ><a class="fp-brand" href="#top" aria-label="Temple Stuart home"
+      ><img src="/brand/temple-stuart-crest.png" alt=""/>Temple Stuart</a
+     ><button class="fp-shut" type="button" aria-label="Back to the sample account"
+      ><svg viewBox="0 0 13 13" aria-hidden="true"
+       ><path d="m1.5 1.5 10 10m0-10-10 10"
+        ></path
+       ></svg
+      ></button
+     ></div
+    ><div class="fp-tabs"
+     ><button type="button" aria-pressed="false">Build a plan</button
+     ><button type="button" aria-pressed="true">Compare</button
+     ></div
+    ><div class="fp-plan__list"
+     ><div class="fp-mod" data-module="personal"
+      ><div class="fp-mod__row"
+       ><span class="fp-mod__name">Personal</span
+       ><span class="fp-mod__in">Included</span
+       ></div
+      ><div class="fp-grow fp-open"
+       ><div
+        ><ul class="fp-tools"
+         ><li>Calendar</li
+         ><li>Tasks</li
+         ><li>Time</li
+         ><li>Banking</li
+         ><li>Budget</li
+         ><li>Expenses</li
+         ><li>Mileage</li
+         ><li>Travel</li
+         ><li>Fixed Assets</li
+         ><li>Retirement</li
+         ><li>Debt</li
+         ><li>Bookkeeping</li
+         ><li>Tax</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ><div class="fp-mod" data-module="business"
+      ><div class="fp-mod__row"
+       ><span class="fp-mod__name">Business</span
+       ><button class="fp-mod__add" type="button">Remove Business</button
+       ></div
+      ><div class="fp-grow fp-open"
+       ><div
+        ><ul class="fp-tools"
+         ><li>CRM</li
+         ><li>Contracts</li
+         ><li>Invoicing</li
+         ><li>Payments</li
+         ><li>Bill Pay</li
+         ><li>Payroll</li
+         ><li>Sales Tax</li
+         ><li>Entity Filings</li
+         ><li>Compliance</li
+         ><li>FP&amp;A</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ><div class="fp-mod" data-module="trading"
+      ><div class="fp-mod__row"
+       ><span class="fp-mod__name">Trading</span
+       ><button class="fp-mod__add" type="button">Add Trading</button
+       ></div
+      ><div class="fp-grow fp-open"
+       ><div
+        ><ul class="fp-tools"
+         ><li>Brokerage</li
+         ><li>Trade Log</li
+         ></ul
+        ></div
+       ></div
+      ></div
+     ></div
+    ><div class="fp-plan__foot"
+     ><div aria-live="polite"
+      ><strong>Personal + Business</strong
+      ><span>Pricing at launch</span
+      ></div
+     ><button class="fp-btn" type="button">Join early access</button
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-books-open · A row, open: the grid class and aria-expanded are all that change.</h2>
+<div data-state="service-books-open"
+ ><div class="fp-row" data-service="books"
+  ><button class="fp-row__head" type="button" aria-expanded="true" aria-controls="fp-service-books"
+   ><span class="fp-row__name">Bookkeeping</span
+   ><span class="fp-row__sign"
+    ></span
+   ></button
+  ><div class="fp-grow fp-open" id="fp-service-books"
+   ><div
+    ><div class="fp-form"
+     ><p>I keep the books for one business in your own QuickBooks, Xero, Wave or FreshBooks. I match every account to its statement, and you get a profit and loss statement and a balance sheet each month. I’m a CPA candidate with seven years in accounting, not a licensed CPA.</p
+     ><form novalidate=""
+      ><fieldset
+       ><legend>What do you need?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need" checked=""
+         /><span>Monthly bookkeeping</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need"
+         /><span>Catch-up only</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need"
+         /><span>Both</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How many transactions a month?</legend
+       ><p class="fp-hint">Count the lines on last month’s bank and card statements. Not sure? Pick the closest one.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume" checked=""
+         /><span>Up to 50</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>51–100</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>101–200</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>201–300</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>301–400</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>Over 400</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How many accounts?</legend
+       ><p class="fp-hint">Banks, cards, loans, PayPal and Stripe all count.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts" checked=""
+         /><span>1–4</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>5</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>6</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>7</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>8</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>9 or more</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Where are your books now?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>QuickBooks</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Xero</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Wave</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>FreshBooks</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Not in software yet</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How is the business taxed?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Just me, no LLC</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>LLC, one owner</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>LLC, partners</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>S corp</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>C corp</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Not sure</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Not a US business</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Do any of these apply?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Payroll</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Sales tax</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Personal spending mixed in</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Inventory</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Foreign accounts</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Crypto or trading</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>More than one business</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>None of these</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Anything I should know? (optional)</legend
+       ><textarea rows="3" maxLength="2000" class="fp-box" name="books-note" aria-label="Anything I should know? (optional)" placeholder="A past bookkeeper, something you know is wrong, a question for me. No passwords or account numbers."
+        ></textarea
+       ></fieldset
+      ><div class="fp-who"
+       ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+        /></label
+       ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+        /></label
+       ><label>Business name<input type="text" name="business" autoComplete="organization" maxLength="255" value=""
+        /></label
+       ><label>Website or Instagram <small>(optional)</small
+        ><input type="text" name="web" autoComplete="url" maxLength="255" value=""
+        /></label
+       ><label>Phone or WhatsApp <small>(optional)</small
+        ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+        /></label
+       ></div
+      ><div class="fp-trap" aria-hidden="true"
+       ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+        /></label
+       ></div
+      ><div class="fp-fee"
+       ><div class="fp-fee__row"
+        ><div
+         ><div class="fp-fee__sum">$195 <small>/ month</small
+          ></div
+         ></div
+        ><button class="fp-btn" type="submit">Continue to payment</button
+        ></div
+       ><p>Four accounts are included, and each one after that is $25 a month. No setup fee and no contract. Not happy with your first month? I’ll refund it.</p
+       ></div
+      ><p class="fp-scope">If I make a mistake, I fix it free. Cash-basis books for one business. Personal charges in a business account count as transactions. I record payroll and sales tax, but running payroll and filing any tax are not included.</p
+      ></form
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-books-both · Bookkeeping and catch-up: four more questions, every one answered.</h2>
+<div data-state="service-books-both"
+ ><div class="fp-row" data-service="books"
+  ><button class="fp-row__head" type="button" aria-expanded="true" aria-controls="fp-service-books"
+   ><span class="fp-row__name">Bookkeeping</span
+   ><span class="fp-row__sign"
+    ></span
+   ></button
+  ><div class="fp-grow fp-open" id="fp-service-books"
+   ><div
+    ><div class="fp-form"
+     ><p>I keep the books for one business in your own QuickBooks, Xero, Wave or FreshBooks. I match every account to its statement, and you get a profit and loss statement and a balance sheet each month. I’m a CPA candidate with seven years in accounting, not a licensed CPA.</p
+     ><form novalidate=""
+      ><fieldset
+       ><legend>What do you need?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need"
+         /><span>Monthly bookkeeping</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need"
+         /><span>Catch-up only</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need" checked=""
+         /><span>Both</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How many transactions a month?</legend
+       ><p class="fp-hint">Count the lines on last month’s bank and card statements. Not sure? Pick the closest one.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>Up to 50</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume" checked=""
+         /><span>51–100</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>101–200</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>201–300</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>301–400</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>Over 400</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How many accounts?</legend
+       ><p class="fp-hint">Banks, cards, loans, PayPal and Stripe all count.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts" checked=""
+         /><span>1–4</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>5</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>6</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>7</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>8</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>9 or more</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Which months need doing?</legend
+       ><div class="fp-years"
+        ><b>2026</b
+        ><div class="fp-pills"
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Jan 2026" checked=""
+          /><span>Jan</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Feb 2026" checked=""
+          /><span>Feb</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Mar 2026" checked=""
+          /><span>Mar</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Apr 2026"
+          /><span>Apr</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="May 2026"
+          /><span>May</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Jun 2026"
+          /><span>Jun</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Jul 2026"
+          /><span>Jul</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Aug 2026"
+          /><span>Aug</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Sep 2026"
+          /><span>Sep</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Oct 2026"
+          /><span>Oct</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Nov 2026"
+          /><span>Nov</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Dec 2026"
+          /><span>Dec</span
+          ></label
+         ></div
+        ></div
+       ><div class="fp-years"
+        ><b>2025</b
+        ><div class="fp-pills"
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Jan 2025"
+          /><span>Jan</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Feb 2025"
+          /><span>Feb</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Mar 2025"
+          /><span>Mar</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Apr 2025"
+          /><span>Apr</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="May 2025"
+          /><span>May</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Jun 2025"
+          /><span>Jun</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Jul 2025"
+          /><span>Jul</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Aug 2025"
+          /><span>Aug</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Sep 2025"
+          /><span>Sep</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Oct 2025"
+          /><span>Oct</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Nov 2025"
+          /><span>Nov</span
+          ></label
+         ><label class="fp-pill fp-pill--month"
+          ><input type="checkbox" name="books-months" aria-label="Dec 2025"
+          /><span>Dec</span
+          ></label
+         ></div
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>What’s done for those months?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-state" checked=""
+         /><span>Nothing yet</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-state"
+         /><span>Some of it</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-state"
+         /><span>All of it, but it’s wrong</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Can you download every statement for them?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-papers" checked=""
+         /><span>Yes</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-papers"
+         /><span>Some are missing</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-papers"
+         /><span>Not sure</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Is there a deadline?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-due"
+         /><span>No rush</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-due" checked=""
+         /><span>My tax return</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-due"
+         /><span>A loan</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-due"
+         /><span>An IRS letter</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Where are your books now?</legend
+       ><p class="fp-hint">You’ll invite me as your accountant. It doesn’t use one of your seats.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept" checked=""
+         /><span>QuickBooks</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Xero</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Wave</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>FreshBooks</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Not in software yet</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How is the business taxed?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Just me, no LLC</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax" checked=""
+         /><span>LLC, one owner</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>LLC, partners</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>S corp</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>C corp</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Not sure</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Not a US business</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Do any of these apply?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Payroll</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Sales tax</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Personal spending mixed in</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Inventory</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Foreign accounts</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Crypto or trading</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>More than one business</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also" checked=""
+         /><span>None of these</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Anything I should know? (optional)</legend
+       ><textarea rows="3" maxLength="2000" class="fp-box" name="books-note" aria-label="Anything I should know? (optional)" placeholder="A past bookkeeper, something you know is wrong, a question for me. No passwords or account numbers."
+        ></textarea
+       ></fieldset
+      ><div class="fp-who"
+       ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value="Sample Person"
+        /></label
+       ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value="sample@example.com"
+        /></label
+       ><label>Business name<input type="text" name="business" autoComplete="organization" maxLength="255" value="Sample Studio"
+        /></label
+       ><label>Website or Instagram <small>(optional)</small
+        ><input type="text" name="web" autoComplete="url" maxLength="255" value=""
+        /></label
+       ><label>Phone or WhatsApp <small>(optional)</small
+        ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+        /></label
+       ></div
+      ><div class="fp-trap" aria-hidden="true"
+       ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+        /></label
+       ></div
+      ><div class="fp-fee"
+       ><div class="fp-fee__row"
+        ><div
+         ><div class="fp-fee__sum">$250 <small>/ month</small
+          ></div
+         ><div class="fp-fee__plus">+ $600 once, for catch-up</div
+         ></div
+        ><button class="fp-btn" type="submit">Continue to payment</button
+        ></div
+       ><p>3 months at $200 each, 20% off the monthly price. Four accounts are included, and each one after that is $25 a month.</p
+       ></div
+      ><p class="fp-scope">If I make a mistake, I fix it free. Cash-basis books for one business. Personal charges in a business account count as transactions. I record payroll and sales tax, but running payroll and filing any tax are not included.</p
+      ></form
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-books-missing · The button pressed with questions left: each one says so, and the fee says how many.</h2>
+<div data-state="service-books-missing"
+ ><div class="fp-row" data-service="books"
+  ><button class="fp-row__head" type="button" aria-expanded="true" aria-controls="fp-service-books"
+   ><span class="fp-row__name">Bookkeeping</span
+   ><span class="fp-row__sign"
+    ></span
+   ></button
+  ><div class="fp-grow fp-open" id="fp-service-books"
+   ><div
+    ><div class="fp-form"
+     ><p>I keep the books for one business in your own QuickBooks, Xero, Wave or FreshBooks. I match every account to its statement, and you get a profit and loss statement and a balance sheet each month. I’m a CPA candidate with seven years in accounting, not a licensed CPA.</p
+     ><form novalidate=""
+      ><fieldset
+       ><legend>What do you need?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need" checked=""
+         /><span>Monthly bookkeeping</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need"
+         /><span>Catch-up only</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-need"
+         /><span>Both</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How many transactions a month?</legend
+       ><p class="fp-hint">Count the lines on last month’s bank and card statements. Not sure? Pick the closest one.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume" checked=""
+         /><span>Up to 50</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>51–100</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>101–200</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>201–300</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>301–400</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-volume"
+         /><span>Over 400</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How many accounts?</legend
+       ><p class="fp-hint">Banks, cards, loans, PayPal and Stripe all count.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts" checked=""
+         /><span>1–4</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>5</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>6</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>7</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>8</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-accounts"
+         /><span>9 or more</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Where are your books now?<em class="fp-miss">Please answer</em
+        ></legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>QuickBooks</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Xero</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Wave</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>FreshBooks</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-kept"
+         /><span>Not in software yet</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How is the business taxed?<em class="fp-miss">Please answer</em
+        ></legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Just me, no LLC</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>LLC, one owner</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>LLC, partners</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>S corp</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>C corp</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Not sure</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="books-tax"
+         /><span>Not a US business</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Do any of these apply?<em class="fp-miss">Please answer</em
+        ></legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Payroll</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Sales tax</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Personal spending mixed in</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Inventory</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Foreign accounts</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>Crypto or trading</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>More than one business</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="books-also"
+         /><span>None of these</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Anything I should know? (optional)</legend
+       ><textarea rows="3" maxLength="2000" class="fp-box" name="books-note" aria-label="Anything I should know? (optional)" placeholder="A past bookkeeper, something you know is wrong, a question for me. No passwords or account numbers."
+        ></textarea
+       ></fieldset
+      ><div class="fp-who"
+       ><label>Name<em class="fp-miss">Please answer</em
+        ><input type="text" name="name" autoComplete="name" maxLength="255" value=""
+        /></label
+       ><label>Email<em class="fp-miss">Please answer</em
+        ><input type="email" name="email" autoComplete="email" maxLength="255" value=""
+        /></label
+       ><label>Business name<em class="fp-miss">Please answer</em
+        ><input type="text" name="business" autoComplete="organization" maxLength="255" value=""
+        /></label
+       ><label>Website or Instagram <small>(optional)</small
+        ><input type="text" name="web" autoComplete="url" maxLength="255" value=""
+        /></label
+       ><label>Phone or WhatsApp <small>(optional)</small
+        ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+        /></label
+       ></div
+      ><div class="fp-trap" aria-hidden="true"
+       ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+        /></label
+       ></div
+      ><div class="fp-fee"
+       ><div class="fp-fee__row"
+        ><div
+         ><div class="fp-fee__sum">$195 <small>/ month</small
+          ></div
+         ></div
+        ><button class="fp-btn" type="submit">Continue to payment</button
+        ></div
+       ><p>Four accounts are included, and each one after that is $25 a month. No setup fee and no contract. Not happy with your first month? I’ll refund it.</p
+       ><p class="fp-fee__error" role="alert">6 questions still need an answer.</p
+       ></div
+      ><p class="fp-scope">If I make a mistake, I fix it free. Cash-basis books for one business. Personal charges in a business account count as transactions. I record payroll and sales tax, but running payroll and filing any tax are not included.</p
+      ></form
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-books-quote · Bookkeeping where no price is set for the answers.</h2>
+<div data-state="service-books-quote"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">From $195 <small>/ month</small
+     ></div
+    ></div
+   ><button class="fp-btn" type="submit">Ask for a price</button
+   ></div
+  ><p>I’ll look at this first and email you one fixed price.</p
+  ></div
+ ></div>
+<h2>service-books-catch-up · Catch-up alone, three months of it.</h2>
+<div data-state="service-books-catch-up"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$600 <small>one time</small
+     ></div
+    ></div
+   ><button class="fp-btn" type="submit">Continue to payment</button
+   ></div
+  ><p>3 months at $200 each, 20% off the monthly price.</p
+  ></div
+ ></div>
+<h2>service-full-business · Full setup for a business: what an answer says takes the place of the tip, and the plan stands under the fee.</h2>
+<div data-state="service-full-business"
+ ><div class="fp-row" data-service="full"
+  ><button class="fp-row__head" type="button" aria-expanded="true" aria-controls="fp-service-full"
+   ><span class="fp-row__name">Full setup</span
+   ><span class="fp-row__sign"
+    ></span
+   ></button
+  ><div class="fp-grow fp-open" id="fp-service-full"
+   ><div
+    ><div class="fp-form"
+     ><p>I put your own copy of Temple Stuart in your cloud account, connect your providers, test everything with you and show you how to run it.</p
+     ><form novalidate=""
+      ><fieldset
+       ><legend>What do you want it to do for you?</legend
+       ><textarea rows="3" maxLength="2000" class="fp-box" name="full-goal" aria-label="What do you want it to do for you?" placeholder="Say it in your own words. No passwords or keys."
+        ></textarea
+       ></fieldset
+      ><fieldset
+       ><legend>Who is it for?</legend
+       ><p class="fp-hint">Using it in a business needs the $99 a month plan. That covers your license and one hour of my time each month.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="full-who"
+         /><span>Just me</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-who" checked=""
+         /><span>My business</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-who"
+         /><span>My customers too</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Where are you based?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="full-where" checked=""
+         /><span>United States</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-where"
+         /><span>Canada</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-where"
+         /><span>Somewhere else</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Do you own a web address for it?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="full-domain"
+         /><span>Yes</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-domain"
+         /><span>Yes, someone else runs it</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-domain"
+         /><span>Not yet</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>Which of these accounts do you already have?</legend
+       ><p class="fp-hint">You open and own every account. I’ll walk you through the ones you’re missing.</p
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>GitHub</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>Vercel</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>OpenAI or Claude</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>Plaid</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>Google Cloud</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>LiteAPI</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>Viator</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>tastytrade</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>Finnhub</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="checkbox" name="full-have"
+         /><span>None yet</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>When would you like to start?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="full-start"
+         /><span>As soon as possible</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-start"
+         /><span>In 2–4 weeks</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="full-start"
+         /><span>Later</span
+         ></label
+        ></div
+       ></fieldset
+      ><div class="fp-who"
+       ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+        /></label
+       ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+        /></label
+       ><label>Business name<input type="text" name="business" autoComplete="organization" maxLength="255" value=""
+        /></label
+       ><label>Website or Instagram <small>(optional)</small
+        ><input type="text" name="web" autoComplete="url" maxLength="255" value=""
+        /></label
+       ><label>Phone or WhatsApp <small>(optional)</small
+        ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+        /></label
+       ></div
+      ><div class="fp-trap" aria-hidden="true"
+       ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+        /></label
+       ></div
+      ><div class="fp-fee"
+       ><div class="fp-fee__row"
+        ><div
+         ><div class="fp-fee__sum">$1,950 <small>one time</small
+          ></div
+         ><div class="fp-fee__plus">then $99 / month</div
+         ></div
+        ><button class="fp-btn" type="submit">Continue to payment</button
+        ></div
+       ><p>Every part and every connection, at one price. Includes testing and a walkthrough. The monthly plan starts the day your copy is running.</p
+       ></div
+      ><p class="fp-scope">One copy, and up to 20 hours of my time. If it needs more, I’ll ask you first. You pay for hosting and your provider accounts. Custom features and moving old data are priced on their own.</p
+      ></form
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-partial-four · Partial setup, all four parts.</h2>
+<div data-state="service-partial-four"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$1,950 <small>one time</small
+     ></div
+    ></div
+   ><button class="fp-btn" type="submit">Continue to payment</button
+   ></div
+  ><p>All four parts, the same as full setup.</p
+  ></div
+ ></div>
+<h2>service-upkeep-broke · Maintenance by the hour, for something that broke.</h2>
+<div data-state="service-upkeep-broke"
+ ><div class="fp-row" data-service="upkeep"
+  ><button class="fp-row__head" type="button" aria-expanded="true" aria-controls="fp-service-upkeep"
+   ><span class="fp-row__name">Maintenance</span
+   ><span class="fp-row__sign"
+    ></span
+   ></button
+  ><div class="fp-grow fp-open" id="fp-service-upkeep"
+   ><div
+    ><div class="fp-form"
+     ><p>For copies I set up. I install updates, check your connections and fix what breaks.</p
+     ><form novalidate=""
+      ><fieldset
+       ><legend>How would you like to pay?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-plan"
+         /><span>$99 a month</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-plan" checked=""
+         /><span>$95 an hour</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>What do you need?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-work"
+         /><span>Keep it updated</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-work"
+         /><span>Reconnect a provider</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-work" checked=""
+         /><span>Something broke</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-work"
+         /><span>A change</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>How bad is it?</legend
+       ><div class="fp-pills"
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-bad"
+         /><span>Everything is down</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-bad"
+         /><span>One part is broken</span
+         ></label
+        ><label class="fp-pill"
+         ><input type="radio" name="upkeep-bad"
+         /><span>It can wait</span
+         ></label
+        ></div
+       ></fieldset
+      ><fieldset
+       ><legend>What’s the web address of your copy?</legend
+       ><input type="text" maxLength="255" class="fp-box" name="upkeep-site" aria-label="What’s the web address of your copy?" placeholder="app.yourname.com" value=""
+       /></fieldset
+      ><fieldset
+       ><legend>What happened, and when did it start?</legend
+       ><textarea rows="3" maxLength="2000" class="fp-box" name="upkeep-what" aria-label="What happened, and when did it start?" placeholder="Copy the exact words of any error. No passwords or keys."
+        ></textarea
+       ></fieldset
+      ><div class="fp-who"
+       ><label>Name<input type="text" name="name" autoComplete="name" maxLength="255" value=""
+        /></label
+       ><label>Email<input type="email" name="email" autoComplete="email" maxLength="255" value=""
+        /></label
+       ><label>Phone or WhatsApp <small>(optional)</small
+        ><input type="tel" name="phone" autoComplete="tel" maxLength="40" value=""
+        /></label
+       ></div
+      ><div class="fp-trap" aria-hidden="true"
+       ><label>Website<input type="text" name="website" tabindex="-1" autoComplete="off" value=""
+        /></label
+       ></div
+      ><div class="fp-fee"
+       ><div class="fp-fee__row"
+        ><div
+         ><div class="fp-fee__sum">$95 <small>/ hour</small
+          ></div
+         ></div
+        ><button class="fp-btn" type="submit">Continue to payment</button
+        ></div
+       ><p>One-hour minimum. I’ll tell you how long I expect it to take before I start.</p
+       ></div
+      ><p class="fp-scope">The plan includes one hour of my time each month and your business license. More time is $95 an hour, and I ask you first. New features are priced on their own.</p
+      ></form
+     ></div
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-sending · While the request is on its way.</h2>
+<div data-state="service-sending"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$1,950 <small>one time</small
+     ></div
+    ></div
+   ><button class="fp-btn" type="submit" disabled="">Sending…</button
+   ></div
+  ><p>Every part and every connection, at one price. Includes testing and a walkthrough.</p
+  ></div
+ ></div>
+<h2>service-refused · When the route refuses it.</h2>
+<div data-state="service-refused"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$1,950 <small>one time</small
+     ></div
+    ></div
+   ><button class="fp-btn" type="submit">Continue to payment</button
+   ></div
+  ><p>Every part and every connection, at one price. Includes testing and a walkthrough.</p
+  ><p class="fp-fee__error" role="alert">Too many submissions — please try again later.</p
+  ></div
+ ></div>
+<h2>service-card · The card step, in the place of the fee, once the request is in. Stripe draws the words in the three empty boxes: Card number, MM / YY and CVC.</h2>
+<div data-state="service-card"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$250 <small>/ month</small
+     ></div
+    ><div class="fp-fee__plus">+ $600 once, for catch-up</div
+    ></div
+   ><span class="fp-fee__by">Card details go to Stripe</span
+   ></div
+  ><div class="fp-card3"
+   ><div data-card="number"
+    ></div
+   ><div data-card="expiry"
+    ></div
+   ><div data-card="cvc"
+    ></div
+   ><input type="text" name="zip" aria-label="ZIP" placeholder="ZIP" autoComplete="postal-code" maxLength="10" value=""
+   /></div
+  ><label class="fp-tick"
+   ><input type="checkbox"
+   /><span
+    ></span
+   ><em>I agree to the <a href="/terms/services#bookkeeping" target="_blank" rel="noopener">bookkeeping terms</a>.</em
+   ></label
+  ><label class="fp-tick"
+   ><input type="checkbox"
+   /><span
+    ></span
+   ><em>If Alex approves my request, charge this card $850 that day, then $250 every month until I cancel. I can cancel online at any time.</em
+   ></label
+  ><p class="fp-fee__hold">Your card won’t be charged until I’ve reviewed your request.</p
+  ><div class="fp-acts"
+   ><button class="fp-btn" type="button" disabled="">Submit for review</button
+   ><button class="fp-link" type="button">Back</button
+   ></div
+  ></div
+ ></div>
+<h2>service-card-whole · The card step with everything filled and both boxes ticked.</h2>
+<div data-state="service-card-whole"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$250 <small>/ month</small
+     ></div
+    ><div class="fp-fee__plus">+ $600 once, for catch-up</div
+    ></div
+   ><span class="fp-fee__by">Card details go to Stripe</span
+   ></div
+  ><div class="fp-card3"
+   ><div data-card="number"
+    ></div
+   ><div data-card="expiry"
+    ></div
+   ><div data-card="cvc"
+    ></div
+   ><input type="text" name="zip" aria-label="ZIP" placeholder="ZIP" autoComplete="postal-code" maxLength="10" value="10001"
+   /></div
+  ><label class="fp-tick"
+   ><input type="checkbox" checked=""
+   /><span
+    ></span
+   ><em>I agree to the <a href="/terms/services#bookkeeping" target="_blank" rel="noopener">bookkeeping terms</a>.</em
+   ></label
+  ><label class="fp-tick"
+   ><input type="checkbox" checked=""
+   /><span
+    ></span
+   ><em>If Alex approves my request, charge this card $850 that day, then $250 every month until I cancel. I can cancel online at any time.</em
+   ></label
+  ><p class="fp-fee__hold">Your card won’t be charged until I’ve reviewed your request.</p
+  ><div class="fp-acts"
+   ><button class="fp-btn" type="button">Submit for review</button
+   ><button class="fp-link" type="button">Back</button
+   ></div
+  ></div
+ ></div>
+<h2>service-card-refused · When Stripe, or the route, refuses what was given.</h2>
+<div data-state="service-card-refused"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$250 <small>/ month</small
+     ></div
+    ><div class="fp-fee__plus">+ $600 once, for catch-up</div
+    ></div
+   ><span class="fp-fee__by">Card details go to Stripe</span
+   ></div
+  ><div class="fp-card3"
+   ><div data-card="number"
+    ></div
+   ><div data-card="expiry"
+    ></div
+   ><div data-card="cvc"
+    ></div
+   ><input type="text" name="zip" aria-label="ZIP" placeholder="ZIP" autoComplete="postal-code" maxLength="10" value=""
+   /></div
+  ><label class="fp-tick"
+   ><input type="checkbox"
+   /><span
+    ></span
+   ><em>I agree to the <a href="/terms/services#bookkeeping" target="_blank" rel="noopener">bookkeeping terms</a>.</em
+   ></label
+  ><label class="fp-tick"
+   ><input type="checkbox"
+   /><span
+    ></span
+   ><em>If Alex approves my request, charge this card $850 that day, then $250 every month until I cancel. I can cancel online at any time.</em
+   ></label
+  ><p class="fp-fee__hold">Your card won’t be charged until I’ve reviewed your request.</p
+  ><p class="fp-fee__error" role="alert">Your card number is incomplete.</p
+  ><div class="fp-acts"
+   ><button class="fp-btn" type="button" disabled="">Submit for review</button
+   ><button class="fp-link" type="button">Back</button
+   ></div
+  ></div
+ ></div>
+<h2>service-card-failed · When Stripe’s script did not load, or the site has no key for it.</h2>
+<div data-state="service-card-failed"
+ ><div class="fp-fee"
+  ><div class="fp-fee__row"
+   ><div
+    ><div class="fp-fee__sum">$250 <small>/ month</small
+     ></div
+    ><div class="fp-fee__plus">+ $600 once, for catch-up</div
+    ></div
+   ></div
+  ><p class="fp-fee__error" role="alert">The card form didn’t load. I have your request, and I’ll email you within one business day.</p
+  ><div class="fp-acts"
+   ><button class="fp-link" type="button">Back</button
+   ></div
+  ></div
+ ></div>
+<h2>service-sent · Sent, with a card saved.</h2>
+<div data-state="service-sent"
+ ><div class="fp-fee"
+  ><div class="fp-sent" role="status"
+   ><span class="fp-sign"
+    ><svg viewBox="0 0 13 13" aria-hidden="true"
+     ><path d="m2 7 3 3 6-7"
+      ></path
+     ></svg
+    ></span
+   ><strong>Request sent</strong
+   ><p>I’ll check it and email you within one business day. Nothing is charged until I approve it. Then you’ll get a short start list with everything I need from you.</p
+   ><fieldset
+    ><legend>How did you find me? <small>(optional)</small
+     ></legend
+    ><div class="fp-pills"
+     ><label class="fp-pill"
+      ><input type="radio" name="full-found"
+      /><span>Instagram</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="full-found"
+      /><span>TikTok</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="full-found"
+      /><span>YouTube</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="full-found"
+      /><span>Reddit</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="full-found"
+      /><span>GitHub</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="full-found"
+      /><span>Google</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="full-found"
+      /><span>A friend</span
+      ></label
+     ></div
+    ></fieldset
+   ><div class="fp-acts"
+    ><button class="fp-link" type="button">Change my request</button
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-sent-quote · Sent, where a price was asked for.</h2>
+<div data-state="service-sent-quote"
+ ><div class="fp-fee"
+  ><div class="fp-sent" role="status"
+   ><span class="fp-sign"
+    ><svg viewBox="0 0 13 13" aria-hidden="true"
+     ><path d="m2 7 3 3 6-7"
+      ></path
+     ></svg
+    ></span
+   ><strong>Request sent</strong
+   ><p>I’ll look at it and email you one fixed price within one business day. There’s nothing to pay yet.</p
+   ><fieldset
+    ><legend>How did you find me? <small>(optional)</small
+     ></legend
+    ><div class="fp-pills"
+     ><label class="fp-pill"
+      ><input type="radio" name="books-found"
+      /><span>Instagram</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="books-found"
+      /><span>TikTok</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="books-found"
+      /><span>YouTube</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="books-found"
+      /><span>Reddit</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="books-found"
+      /><span>GitHub</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="books-found"
+      /><span>Google</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="books-found"
+      /><span>A friend</span
+      ></label
+     ></div
+    ></fieldset
+   ><div class="fp-acts"
+    ><button class="fp-link" type="button">Change my request</button
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>service-sent-ask · A question sent, and how they found him picked.</h2>
+<div data-state="service-sent-ask"
+ ><div class="fp-fee"
+  ><div class="fp-sent" role="status"
+   ><span class="fp-sign"
+    ><svg viewBox="0 0 13 13" aria-hidden="true"
+     ><path d="m2 7 3 3 6-7"
+      ></path
+     ></svg
+    ></span
+   ><strong>Message sent</strong
+   ><p>I’ll reply within one business day.</p
+   ><fieldset
+    ><legend>How did you find me? <small>(optional)</small
+     ></legend
+    ><div class="fp-pills"
+     ><label class="fp-pill"
+      ><input type="radio" name="ask-found"
+      /><span>Instagram</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="ask-found"
+      /><span>TikTok</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="ask-found"
+      /><span>YouTube</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="ask-found" checked=""
+      /><span>Reddit</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="ask-found"
+      /><span>GitHub</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="ask-found"
+      /><span>Google</span
+      ></label
+     ><label class="fp-pill"
+      ><input type="radio" name="ask-found"
+      /><span>A friend</span
+      ></label
+     ></div
+    ></fieldset
+   ><div class="fp-acts"
+    ><button class="fp-link" type="button">Change my request</button
+    ></div
+   ></div
+  ></div
+ ></div>
+<h2>travel-flights-open · Flights, its search opened.</h2>
+<div data-state="travel-flights-open"
+ ><div class="fp-find"
+  ><div class="fp-find__tabs" role="group" aria-label="Travel searches"
+   ><button type="button" aria-pressed="false" data-tab="events"
+    ><svg viewBox="0 0 21 21" aria-hidden="true"
+     ><path d="M3.5 5h14v13h-14zM3.5 9h14M7 3v3.5M14 3v3.5M7 12h.01M10.5 12h.01M14 12h.01M7 15h.01M10.5 15h.01M14 15h.01"
+      ></path
+     ></svg>Events</button
+   ><button type="button" aria-pressed="true" data-tab="flights"
+    ><svg viewBox="0 0 21 21" aria-hidden="true"
+     ><path d="m12.5 8.5 5-5c.8-.8 1.5-1 1-.2 0 0-.3 1.2-1 2l-4.5 4 2 7.7-1.5 1.2-3.5-6-3 3 .3 2.3-1.3 1-1.5-3.3L1.5 14l1-1.3 2.3.3 3-3-6-3.5L3 5z"
+      ></path
+     ></svg>Flights</button
+   ><button type="button" aria-pressed="false" data-tab="hotels"
+    ><svg viewBox="0 0 21 21" aria-hidden="true"
+     ><path d="M2.5 17v-5.5l1.5-1h13l1.5 1V17M2.5 14.5h16M4.5 10.5V5h12v5.5M10.5 5v5.5"
+      ></path
+     ></svg>Hotels</button
+   ><button type="button" aria-pressed="false" data-tab="transit"
+    ><svg viewBox="0 0 21 21" aria-hidden="true"
+     ><path d="m3.5 9.5 2-4.5h10l2 4.5M2.5 9.5h16v6h-16zM5 15.5v2M16 15.5v2M5.5 12.5h2M13.5 12.5h2"
+      ></path
+     ></svg>Getting around</button
+   ><button type="button" aria-pressed="false" data-tab="activities"
+    ><svg viewBox="0 0 21 21" aria-hidden="true"
+     ><path d="M2 10.5a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0zM14 7l-2 5-5 2 2-5z"
+      ></path
+     ></svg>Things to do</button
+   ><button type="button" aria-pressed="false" data-tab="visa"
+    ><svg viewBox="0 0 21 21" aria-hidden="true"
+     ><path d="M4.5 9V2.5h8l4 4v12h-12v-2M12.5 2.5v4h4M2.5 12.5l2 2 3.5-3.5"
+      ></path
+     ></svg>Visa</button
+   ></div
+  ><div class="fp-find__body"
+   ><div
+    ><h3>Find a flight</h3
+    ><p>Compare fares, routes and departure times for your next trip.</p
+    ></div
+   ></div
+  ><div class="fp-live" data-panel="events" hidden=""
+   ><p>[ Events: the live search the site mounts here today, unchanged ]</p
+   ></div
+  ><div class="fp-live" data-panel="flights"
+   ><p>[ Flights: the live search the site mounts here today, unchanged ]</p
+   ></div
+  ><div class="fp-live" data-panel="hotels" hidden=""
+   ><p>[ Hotels: the live search the site mounts here today, unchanged ]</p
+   ></div
+  ><div class="fp-live" data-panel="transit" hidden=""
+   ><p>[ Getting around: the live search the site mounts here today, unchanged ]</p
+   ></div
+  ><div class="fp-live" data-panel="activities" hidden=""
+   ><p>[ Things to do: the live search the site mounts here today, unchanged ]</p
+   ></div
+  ><div class="fp-live" data-panel="visa" hidden=""
+   ><p>[ Visa: the live search the site mounts here today, unchanged ]</p
+   ></div
+  ></div
+ ></div>
+<h2>story-costs · A trip’s costs, open.</h2>
+<div data-state="story-costs"
+ ><article class="fp-post" data-stop="north-harbor-2026-12"
+  ><img src="/was-here/phuket-2026-10.jpg" alt="A made-up photo description" loading="lazy"
+  /><time dateTime="2026-12-15">Dec 15, 2026 – Jan 5, 2027</time
+  ><h3>North Harbor</h3
+  ><p>Samplia</p
+  ><div class="fp-post__acts"
+   ><a class="fp-link" href="/my-trip/north-harbor-2026-12">Read the post</a
+   ><button class="fp-costs" type="button" aria-expanded="false" aria-controls="fp-costs-north-harbor-2026-12">Trip costs <svg viewBox="0 0 11 7" aria-hidden="true"
+     ><path d="m1 1 4.5 4.5L10 1"
+      ></path
+     ></svg
+    ></button
+   ></div
+  ><table id="fp-costs-north-harbor-2026-12" hidden=""
+   ><thead
+    ><tr
+     ><th scope="col">USD</th
+     ><th scope="col">Budget</th
+     ><th scope="col">Actual</th
+     ></tr
+    ></thead
+   ><tbody
+    ><tr
+     ><th scope="row">Stay</th
+     ><td>$600.00</td
+     ><td>$582.50</td
+     ></tr
+    ><tr
+     ><th scope="row">Ground transport</th
+     ><td>$30.00</td
+     ><td>—</td
+     ></tr
+    ><tr
+     ><th scope="row">Flight in</th
+     ><td>$210.00</td
+     ><td>$199.00</td
+     ></tr
+    ></tbody
+   ></table
+  ></article
+ ><article class="fp-post" data-stop="test-island-2026-11"
+  ><img src="/was-here/phuket-2026-10.jpg" alt="A made-up photo description" loading="lazy"
+  /><time dateTime="2026-11-05">Nov 5–24, 2026</time
+  ><h3>North Shore, Test Island</h3
+  ><p>Samplia</p
+  ><div class="fp-post__acts"
+   ><a class="fp-link" href="/my-trip/test-island-2026-11">Read the post</a
+   ><button class="fp-costs" type="button" aria-expanded="true" aria-controls="fp-costs-test-island-2026-11">Trip costs <svg viewBox="0 0 11 7" aria-hidden="true"
+     ><path d="m1 1 4.5 4.5L10 1"
+      ></path
+     ></svg
+    ></button
+   ></div
+  ><table id="fp-costs-test-island-2026-11"
+   ><thead
+    ><tr
+     ><th scope="col">USD</th
+     ><th scope="col">Budget</th
+     ><th scope="col">Actual</th
+     ></tr
+    ></thead
+   ><tbody
+    ><tr
+     ><th scope="row">Stay</th
+     ><td>$600.00</td
+     ><td>$582.50</td
+     ></tr
+    ><tr
+     ><th scope="row">Ground transport</th
+     ><td>$30.00</td
+     ><td>—</td
+     ></tr
+    ><tr
+     ><th scope="row">Flight in</th
+     ><td>$210.00</td
+     ><td>$199.00</td
+     ></tr
+    ></tbody
+   ></table
+  ></article
+ ></div>
+<h2>story-unread · When the trips could not be read.</h2>
+<div data-state="story-unread"
+ ><div class="fp-story__top"
+  ><h2 class="fp-h2">My Story</h2
+  ><div
+   ><button class="fp-step" type="button" aria-label="Newer posts" disabled=""
+    ><svg viewBox="0 0 9 15" aria-hidden="true"
+     ><path d="M8 1 1.5 7.5 8 14"
+      ></path
+     ></svg
+    ></button
+   ><button class="fp-step" type="button" aria-label="Older posts"
+    ><svg viewBox="0 0 9 15" aria-hidden="true"
+     ><path d="m1 1 6.5 6.5L1 14"
+      ></path
+     ></svg
+    ></button
+   ></div
+  ></div
+ ><p class="fp-lede">What I planned, what I spent and what happened along the way.</p
+ ><p class="fp-lede" role="status">My trip could not be read just now.</p
+ ></div>
+<h2>foot-credits · Image credits, open.</h2>
+<div data-state="foot-credits"
+ ><div class="fp-foot__end"
+  ><span>© 2026 Temple Stuart, LLC</span
+  ><div
+   ><a href="/how-pricing-works">Pricing</a
+   ><a href="/terms">Terms</a
+   ><a href="/privacy">Privacy</a
+   ><a href="https://github.com/Temple-Stuart/temple-stuart-accounting/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a
+   ><a href="mailto:astuart@templestuart.com">Contact</a
+   ><button type="button" aria-expanded="true" aria-controls="fp-credits">Image credits</button
+   ></div
+  ></div
+ ><p class="fp-credits" id="fp-credits"
+  ><span>Mount Stuart House and the Marble Hall: User:Colin, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>, resized. </span
+  ><span>Rothesay Castle: Ellievking1, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>, resized. </span
+  ><span>Financial District, New York: Kevin Bessat, Unsplash. </span
+  ><span>Travel photographs: Alex Stuart. </span
+  ></p
+ ></div>
+</div>
+</body>
+</html>

@@ -5,10 +5,18 @@
  *   2. The software section opens with the id modules: Stripe's cancel address and the module pages come back to it.
  *   3. The travel section hands the live searches the events, once.
  *   4. No part of the page sends a request or reads the clock. The day and the trips are handed in.
- *   5. The forms' state sends one request, to the one public route (PROPOSALS_API).
- *   6. The four services' keys are the words the table keeps them under (FRONT_NEEDS), and the CHECK in force holds all four. servicesLaw
- *      (src/lib/proposalNeeds.ts) holds the older form's words to the same CHECK and leaves these four to this law.
+ *   5. The forms' state sends from one place, to two addresses and nowhere else: PROPOSALS_API, and FRONT_ADD_API, which is /add under it
+ *      (SERVICE-PAY-01, 2026-12-29; until then to the first alone).
+ *   6. The services' keys are the words the table keeps them under (FRONT_NEEDS), and the CHECK in force holds each of them. servicesLaw
+ *      (src/lib/proposalNeeds.ts) holds the older form's words to the same CHECK and leaves these to this law.
  *   7. Every picture the page draws is on file, at no more than 400 KB. The trips' own pictures are the trip log law's.
+ *
+ * SERVICE-PAY-01 (Alex, design canvas, 2026-12-29) adds two:
+ *   8. One part names Stripe, the card step. It loads Stripe's script from the address the two travel checkouts load it from, letter for
+ *      letter, so the page holds one tag of it; and takes nothing but types from Stripe's packages, whose own loader asks for another
+ *      address. src/components/trips/CheckoutPanel.tsx says what a second tag does to the hotel checkout.
+ *   9. NO SERVER CODE OF A REQUEST NAMES STRIPE: no file under src/app/api/proposals, nor the two leaves those routes stand on. A card is
+ *      saved in the browser, and nothing is charged.
  *
  * PURE: the files, the migrations, the services' keys and the pictures' sizes are handed in. scripts/assert-tool-registry.ts hands it the
  * tree, and src/lib/__tests__/frontPage01.test.ts hands it broken ones.
@@ -22,6 +30,12 @@ const PARTS = 'src/components/front-page/';
 const SOFTWARE = `${PARTS}FrontSoftware.tsx`;
 const TRAVEL = `${PARTS}FrontTravel.tsx`;
 const HOOK = 'src/hooks/useFrontRequest.ts';
+const CARD = `${PARTS}FrontCard.tsx`;
+/** The two that load Stripe's script on /travel, whose searches this page mounts. */
+const CHECKOUTS = ['src/components/trips/CheckoutPanel.tsx', 'src/components/trips/LiteApiFlightCheckoutPanel.tsx'] as const;
+/** The server's side of a request: its routes, and the two leaves they stand on. */
+const REQUEST_ROUTES = 'src/app/api/proposals/';
+const REQUEST_LEAVES: readonly string[] = ['src/lib/frontRequests.ts', 'src/lib/requestMail.ts'];
 
 /** The most a picture may weigh. */
 export const FRONT_PICTURE_MOST = 400 * 1024;
@@ -33,6 +47,13 @@ const EVENTS = /<ExperiencesSection today=\{today\}/g;
 const SENDS = /\bfetch\s*\(|\b(?:XMLHttpRequest|sendBeacon|axios|EventSource|WebSocket)\b/;
 const CLOCK = /\bDate\b|\bperformance\s*\.\s*now\b/;
 const ROUTE_IMPORT = /import \{[^}]*\bPROPOSALS_API\b[^}]*\} from '@\/hooks\/useProposalForm'/;
+/** The two addresses the forms send to, and how the second is made. */
+const ADDRESSES = ['PROPOSALS_API', 'FRONT_ADD_API'] as const;
+const ADD_ADDRESS = 'const FRONT_ADD_API = `${PROPOSALS_API}/add`;';
+const SCRIPT_ADDRESS = /\bSTRIPE_JS_SRC = '([^']+)'/;
+/** An import of types alone, whole; and the name of one of Stripe's packages, however it is asked for. */
+const TYPE_IMPORT = /^import type [^;]*;/gm;
+const STRIPE_PACKAGE = /['"`](?:@stripe\/[^'"`]*|stripe(?:\/[^'"`]*)?)['"`]/;
 
 export interface FrontPageLawInput {
   /** Every source file under src, the tests apart, as code alone. */
@@ -71,17 +92,19 @@ export function frontPageLaw({ files, migrations, services, sizeOf }: FrontPageL
     if (CLOCK.test(src)) violations.push(`${file} reads the clock — the page's day is handed in`);
   }
 
-  // 5. the one request.
+  // 5. the one place it sends from, and the two addresses it sends to.
   const hook = srcOf(HOOK);
-  const targets = [...hook.matchAll(/\bfetch\s*\(\s*([^,)]*)/g)].map((m) => m[1].trim());
-  if (targets.length !== 1 || targets[0] !== 'PROPOSALS_API' || !ROUTE_IMPORT.test(hook) || SENDS.test(hook.replace(/\bfetch\s*\(/g, ''))) {
-    violations.push(`${HOOK} sends to [${targets.join(', ')}] — once, to PROPOSALS_API of src/hooks/useProposalForm.ts and nowhere else`);
+  const fetches = [...hook.matchAll(/\bfetch\s*\(\s*([^,)]*)/g)].map((m) => m[1].trim());
+  if (fetches.join() !== 'address' || SENDS.test(hook.replace(/\bfetch\s*\(/g, ''))) violations.push(`${HOOK} fetches [${fetches.join(', ')}] — once, the address its one sender is handed`);
+  const targets = [...hook.matchAll(/\bpost\(\s*[^,()]*,\s*([^,()]*)/g)].map((m) => m[1].trim());
+  if (targets.some((target) => !ADDRESSES.some((address) => address === target)) || ADDRESSES.some((address) => !targets.includes(address)) || !ROUTE_IMPORT.test(hook) || !hook.includes(ADD_ADDRESS)) {
+    violations.push(`${HOOK} sends to [${targets.join(', ')}] — to PROPOSALS_API of src/hooks/useProposalForm.ts and to FRONT_ADD_API, /add under it, and nowhere else`);
   }
 
-  // 6. the four words.
+  // 6. the services' words.
   if (services.join() !== FRONT_NEEDS.join()) violations.push(`the services' keys are [${services.join(', ')}] — the table keeps [${FRONT_NEEDS.join(', ')}] (src/lib/proposalNeeds.ts FRONT_NEEDS)`);
   const check = needCheckWords(migrations);
-  if (check === null) violations.push('no migration adds proposals_need_chk, so nothing holds the four');
+  if (check === null) violations.push('no migration adds proposals_need_chk, so nothing holds them');
   else if (check.words === null) violations.push(`${check.dir} adds proposals_need_chk in a shape the law cannot read`);
   else for (const need of FRONT_NEEDS) if (!check.words.includes(need)) violations.push(`proposals_need_chk (${check.dir}) does not hold ${need}, so the table refuses that service's requests`);
 
@@ -91,5 +114,19 @@ export function frontPageLaw({ files, migrations, services, sizeOf }: FrontPageL
     if (size === null) violations.push(`public${picture} is not on file, and the page draws it`);
     else if (size > FRONT_PICTURE_MOST) violations.push(`public${picture} is ${size} bytes — at most ${FRONT_PICTURE_MOST}`);
   }
+
+  // 8. the card step, the one part that names Stripe.
+  for (const { file, src } of files.filter((f) => f.file.startsWith(PARTS) && f.file !== CARD)) if (/stripe/i.test(src)) violations.push(`${file} names Stripe — only ${CARD} does`);
+  const card = srcOf(CARD);
+  const scripts = [CARD, ...CHECKOUTS].map((file) => SCRIPT_ADDRESS.exec(srcOf(file))?.[1] ?? null);
+  if (scripts[0] === null || scripts.some((address) => address !== scripts[0]) || count(card, /<Script(?=[\s/>])/g) !== 1 || !/<Script src=\{STRIPE_JS_SRC\}/.test(card)) {
+    violations.push(`${CARD} and the two travel checkouts load Stripe's script from [${scripts.join(', ')}] — one address, once each, through next/script`);
+  }
+  if (/\bloadStripe\b/.test(card) || STRIPE_PACKAGE.test(card.replace(TYPE_IMPORT, ''))) violations.push(`${CARD} takes more than types from Stripe's packages — their loader asks for another address, and a second tag stops the hotel checkout`);
+
+  // 9. the server's side.
+  const server = files.filter((f) => f.file.startsWith(REQUEST_ROUTES) || REQUEST_LEAVES.includes(f.file));
+  for (const { file, src } of server) if (/stripe/i.test(src)) violations.push(`${file} names Stripe — no server code of a request does, and nothing is charged there`);
+  for (const file of [`${REQUEST_ROUTES}route.ts`, `${REQUEST_ROUTES}add/route.ts`, ...REQUEST_LEAVES]) if (!server.some((f) => f.file === file)) violations.push(`${file} is not on file`);
   return violations;
 }

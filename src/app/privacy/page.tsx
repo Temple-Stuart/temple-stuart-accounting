@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-white">
       <div className="max-w-3xl mx-auto px-4 py-16">
         <h1 className="text-3xl font-light text-text-primary mb-2">Privacy Policy</h1>
-        <p className="text-sm text-text-muted mb-8">Last updated: December 24, 2026</p>
+        <p className="text-sm text-text-muted mb-8">Last updated: December 29, 2026</p>
         
         <div className="space-y-6 text-text-secondary text-sm leading-relaxed">
           <p>Temple Stuart LLC ("we", "us", "our") operates www.templestuart.com. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our service.</p>
@@ -30,6 +30,9 @@ export default function PrivacyPage() {
 
           <h3 className="text-md font-medium text-text-primary mt-4">Payment Information</h3>
           <p>Subscription payments are processed by Stripe. We do not store your full credit card number. Stripe may share with us your card's last four digits, expiration date, and billing address for record-keeping purposes.</p>
+
+          <h3 className="text-md font-medium text-text-primary mt-4">Service Requests</h3>
+          <p>When you send a request for bookkeeping, a setup or maintenance, or ask a question, we store what you typed so we can reply, even if you stop at the card step. If you save a card, Stripe stores it. We keep Stripe’s reference to it, its brand and last four digits, and the charge you agreed to and when.</p>
 
           <h3 className="text-md font-medium text-text-primary mt-4">Automatically Collected Information</h3>
           <p>We use cookies to maintain your login session. We may collect basic usage analytics to improve our service. We do not use tracking cookies for advertising purposes.</p>

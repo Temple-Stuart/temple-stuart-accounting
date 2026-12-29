@@ -1,10 +1,11 @@
 /**
  * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE WORDS OF THE GUEST HOME PAGE, and what its panel says of the plans. The spec is
- * design-refs/front-page-01/Front-Page-Reference.html, with its README beside it: the words are the design. The parts that draw them
- * stand in src/components/front-page/, and type none of their own.
+ * design-refs/service-pay-01/Front-Page-Reference.html since SERVICE-PAY-01 (2026-12-29), with its README beside it, and that of
+ * design-refs/front-page-01/ for what it does not say again: the words are the design. The parts that draw them stand in
+ * src/components/front-page/, and type none of their own.
  *
- * TYPED HERE, ONCE: every word of the reference that has no other home. The four services' words are src/lib/frontServices.ts's and the
- * sample account's src/lib/sampleAccount.ts's.
+ * TYPED HERE, ONCE: every word of the reference that has no other home. The five services' words (four until SERVICE-PAY-01, 2026-12-29)
+ * are src/lib/frontServices.ts's, with the labels of who asks, and the sample account's src/lib/sampleAccount.ts's.
  *
  * READ, NOT TYPED: the three headlines (src/lib/brandLines.ts); the first two sections' names and the door to the story
  * (src/lib/homeActWords.ts); Compare plans, and Personal's and Business's names and lines, through plansCastleView
@@ -26,6 +27,7 @@ import { PIPELINE_PATH } from '@/components/landing/pipelineWords';
 import { COMPANY_LINE } from './brandLines';
 import { BAR_MARK_SRC } from './brandLockup';
 import { CODE_URL, FOOTER_SOCIALS, LICENSE_URL } from './footerWords';
+import { FRONT_WHO, type FrontTerms } from './frontServices';
 import { ABOUT_US_DOOR, BUILD_PILLAR, PLAN_PILLAR } from './homeActWords';
 import { DEMO_ANCHOR, MY_TRIP_ANCHOR, SERVICES_ANCHOR } from './homeAnchors';
 import { ABOUT_PATH } from './homePages';
@@ -212,16 +214,43 @@ export function frontPlan(choice: HowToChoice, plans: readonly Plan[] = PLANS): 
 
 // ── THE SERVICES ─────────────────────────────────────────────────────────────
 
+/** SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): the section is its heading and its rows, with no sentence between them. */
 export const FRONT_SERVICE_WORDS = {
   name: BUILD_PILLAR.heading,
-  lede: 'I can manage your books, set up Temple Stuart for you, or keep your installation up to date.',
   picture: { src: '/brand/front/financial-district.webp', alt: 'Stone and glass skyscrapers in New York’s Financial District' },
-  who: { name: 'Name', email: 'Email', business: 'Business' },
+  who: FRONT_WHO,
+  /** Beside the words of what may be left empty. */
+  optional: '(optional)',
   /** The label of the field no visitor sees or fills. */
   trap: 'Website',
+  /** Once the button is pressed with something missing: beside each question left, and under the fee. */
+  miss: 'Please answer',
+  left: (questions: number): string => (questions === 1 ? '1 question still needs an answer.' : `${questions} questions still need an answer.`),
   sending: 'Sending…',
-  sent: 'Request sent',
-  again: 'Send another request',
+  /** In the form's place once it is sent: with a card saved, where a price was asked for, and for a question. */
+  sent: {
+    card: { name: 'Request sent', line: 'I’ll check it and email you within one business day. Nothing is charged until I approve it. Then you’ll get a short start list with everything I need from you.' },
+    quote: { name: 'Request sent', line: 'I’ll look at it and email you one fixed price within one business day. There’s nothing to pay yet.' },
+    ask: { name: 'Message sent', line: 'I’ll reply within one business day.' },
+  },
+  found: 'How did you find me?',
+  again: 'Change my request',
+} as const;
+
+/** The card step, in the fee's place. What the charge comes to is worked out from the answers (src/lib/frontServices.ts chargeWords). */
+export const FRONT_CARD_WORDS = {
+  by: 'Card details go to Stripe',
+  /** In the empty boxes. The first three are Stripe's own, and it draws these words in them. */
+  boxes: { number: 'Card number', expiry: 'MM / YY', cvc: 'CVC' },
+  zip: 'ZIP',
+  /** The first box to tick, around its link: each service's own part of the terms. */
+  agree: 'I agree to the ',
+  terms: { bookkeeping: 'bookkeeping terms', setups: 'setup terms', maintenance: 'maintenance terms' } satisfies Readonly<Record<FrontTerms, string>>,
+  hold: 'Your card won’t be charged until I’ve reviewed your request.',
+  submit: 'Submit for review',
+  back: 'Back',
+  /** When Stripe's script did not load, or the site has no key for it. The request was kept before this step, so the line is true. */
+  failed: 'The card form didn’t load. I have your request, and I’ll email you within one business day.',
 } as const;
 
 // ── THE TRAVEL CARD ──────────────────────────────────────────────────────────
@@ -259,7 +288,7 @@ export const FRONT_ABOUT = {
   name: ABOUT_NAME,
   quote: '“Everyone was showing me the life they were living. I wanted to understand how to build one of my own.”',
   paragraphs: [
-    'I’m Alex Stuart, an accountant and the founder of Temple Stuart. I built this software to find out if I could spend less traveling the world than I was paying in rent in Los Angeles.',
+    'I’m Alex Stuart, an accountant and the founder of Temple Stuart. I’m a CPA candidate, not a licensed CPA. I built this software to find out if I could spend less traveling the world than I was paying in rent in Los Angeles.',
     'In June 2026, I left LA to test it.',
   ],
   door: { words: withoutArrow(ABOUT_US_DOOR), href: ABOUT_PATH },

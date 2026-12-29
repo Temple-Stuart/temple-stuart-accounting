@@ -1125,7 +1125,7 @@ test('G13 THE PRIVACY LINE, THE LAW AND THE LOOK: under 4. Data Sharing, after i
   assert.ok(at > 0 && page[at + 1].startsWith('<p>We do not sell your personal information.'));
   assert.equal(page[at + 2], '<p>When you join an event, other signed-in users see your first name, last initial and picture, and the host sees your answer.</p>');
   assert.ok(page[at + 3].startsWith('<h2 ') && page[at + 3].includes('>5. AI Features'), 'and nothing more under it');
-  assert.deepEqual(page.filter((line) => line.includes('Last updated')), ['<p className="text-sm text-text-muted mb-8">Last updated: December 24, 2026</p>']);
+  assert.deepEqual(page.filter((line) => line.includes('Last updated')), ['<p className="text-sm text-text-muted mb-8">Last updated: December 29, 2026</p>']); // SERVICE-PAY-01 (2026-12-29): re-pointed — the page is dated again, for its paragraph on a saved card
 
   // the law: its own code, run over the tree
   const law = one(code(LAW).split('\n').filter((line) => line.includes(`const FE = '${READ}'; `)), 'front door clause').trimEnd();

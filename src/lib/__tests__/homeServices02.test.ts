@@ -568,7 +568,7 @@ test('T7 both forms read one hook; for each service the rule holds an empty form
   assert.deepEqual(srcFiles().filter((f) => /\bproposalBody\(|\bproposalHeld\(/.test(code(f))), [HOOK], 'the body and the rule are written once, in the hook');
   assert.ok(code(HOOK).includes('return proposalCheck(body).held.length > 0;'), 'the rule is the check\'s held list, on the body the button would send');
   const route = code(ROUTE);
-  assert.match(route, /const found = isFront\(d\.need\) \? frontCheck\(\{ need: d\.need, answers: d\.answers \}\) : proposalCheck\(d\); *\n {4}const refused = refusedByTheList\(found\);\n {4}if \(refused !== null\) return refused;\n\s*const row = await prisma\.proposals\.create\(/, 'the route refuses on the same check, before the insert'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's four by their own list's check, the six by the same one as before
+  assert.match(route, /const front = isFrontBody\(d\) \? \{ \.\.\.d, found: frontRequestCheck\(d, new Date\(\)\.toISOString\(\)\.slice\(0, 10\)\) \} : null; *\n {4}const found = front === null \? proposalCheck\(d\) : front\.found;\n {4}const refused = refusedByTheList\(found\);\n {4}if \(refused !== null\) return refused;\n\s*const \{ row, changed \} = await prisma\.\$transaction\(async \(tx\) => \{\n {6}const row = await tx\.proposals\.create\(/, 'the route refuses on the same check, before the insert'); // SERVICE-PAY-01 (2026-12-29): re-pointed — the guest home page's requests by their whole check, the six by the same one as before, and the insert inside its transaction. FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's four by their own list's check, the six by the same one as before
   assert.ok(route.includes("const issues = [...[...found.held, ...found.empty].map((words) => `${words}: required`), ...found.wrong];"), 'by name');
   for (const need of SERVICE_NEEDS) {
     const empty = proposalBody(need, CORE_START, startAnswers(need), '');
@@ -710,7 +710,7 @@ test('T10 the migration adds answers, jsonb, relaxes only the old questions\' co
   assert.equal(field('startWindow'), 'startWindow String? @db.VarChar(20) @map("start_window")', 'no default');
   assert.equal(field('budgetRange'), 'budgetRange String? @db.VarChar(50) @map("budget_range")');
   assert.equal(field('notesFromThem'), 'notesFromThem String? @db.Text @map("notes_from_them")');
-  for (const kept of ['name String @db.VarChar(255)', 'email String @db.VarChar(255)', 'business String @db.Text', 'ipHash String @db.VarChar(64) @map("ip_hash")']) assert.ok(model.some((l) => flat(l) === kept), `${kept}: as it was`);
+  for (const kept of ['name String @db.VarChar(255)', 'email String @db.VarChar(255)', 'business String? @db.Text', 'ipHash String @db.VarChar(64) @map("ip_hash")']) assert.ok(model.some((l) => flat(l) === kept), `${kept}: as it was`); // SERVICE-PAY-01 (2026-12-29): re-pointed — business loses NOT NULL, for a service that asks for no business name
 });
 
 // ── T11 · THE CRM ────────────────────────────────────────────────────────────

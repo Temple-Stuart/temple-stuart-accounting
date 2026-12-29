@@ -158,7 +158,7 @@ test('T2 the live module passes the law — alone (module scope) and over every 
   assert.deepEqual(servicesLaw({ throwOnFail: false }), []);
   const migrations = allMigrations();
   assert.deepEqual(servicesLaw({ throwOnFail: false, migrations }), []);
-  assert.deepEqual(needCheckWords(migrations), { dir: '20261228170000_front_page_01_needs', words: ['setup', 'maintenance', 'custom', 'embed', 'unsure', 'bookkeeping', 'close', 'books', 'full', 'partial', 'upkeep'] }, 'the LAST migration that adds proposals_need_chk'); // FRONT-PAGE-01 (2026-12-28): re-pointed — the CHECK in force is this step's: SERVICES-01's seven words and the guest home page's four
+  assert.deepEqual(needCheckWords(migrations), { dir: '20261229190000_service_pay_01_orders', words: ['setup', 'maintenance', 'custom', 'embed', 'unsure', 'bookkeeping', 'close', 'books', 'full', 'partial', 'upkeep', 'ask'] }, 'the LAST migration that adds proposals_need_chk'); // SERVICE-PAY-01 (2026-12-29): re-pointed — the CHECK in force is this step's: the eleven and ask. FRONT-PAGE-01 (2026-12-28): re-pointed — the CHECK in force is this step's: SERVICES-01's seven words and the guest home page's four
   assert.doesNotThrow(() => servicesLaw());
 });
 
@@ -200,7 +200,7 @@ test('T2 how the law finds the file: the LAST migration by directory order that 
   // the real tree: ONE-FORM-01's six words are older; SERVICES-01's seven are the last
   const real = allMigrations();
   const adding = real.filter((m) => /ADD CONSTRAINT "proposals_need_chk"/.test(code(`prisma/migrations/${m.dir}/migration.sql`))).map((m) => m.dir);
-  assert.deepEqual(adding, ['20261106120000_one_form_01_close_need', MIGRATION_DIR, '20261228170000_front_page_01_needs'], 'three migrations add the CHECK; the law reads the last'); // FRONT-PAGE-01 (2026-12-28): re-pointed — two until then
+  assert.deepEqual(adding, ['20261106120000_one_form_01_close_need', MIGRATION_DIR, '20261228170000_front_page_01_needs', '20261229190000_service_pay_01_orders'], 'four migrations add the CHECK; the law reads the last'); // SERVICE-PAY-01 (2026-12-29): re-pointed — three until then. FRONT-PAGE-01 (2026-12-28): re-pointed — two until then
 });
 
 test('T2 the CHECK in force, never a fallback: a newer ADD the law cannot read is refused by name; the last ADD in a file wins; comments and strings read right', () => {
@@ -522,12 +522,12 @@ test('T6 the route\'s comment re-said, dated; its other lines unmoved — the li
   const notes = comments(ROUTE);
   assert.ok(notes.includes("SERVICES-01: 'close' is no longer accepted on write — proposals_need_chk keeps it for the rows the old close door wrote."));
   const lines = code(ROUTE).split('\n');
-  assert.equal(lines.length, 163, 'the route keeps its line count');
+  assert.equal(lines.length, 181, 'the route keeps its line count'); // SERVICE-PAY-01 (2026-12-29): re-pointed — 163 until then; the route grew after :126, and every line cited below stands where it stood
   assert.match(lines[45], /^ {2}name: z\.string\(\)/, ':46 — contactWrites.ts and formWrites.ts cite :46-47');
   assert.match(lines[46], /^ {2}email: z\.string\(\)/, ':47');
   assert.match(lines[74], /^export async function POST\(request: Request\) \{/, ':75 — src/app/api/f/[slug]/route.ts cites :75-113');
   const law = code(LAW);
-  assert.match(law, /\{ file: 'src\/app\/api\/proposals\/route\.ts', kind: 'public', reason: 'PROPOSAL-FORM: public BY RULING — a DB write only, no paid call', guards: \[\{ name: 'honeypot', re: \/\\\['website'\\\]\/ \}/, 'the PUBLIC_WRITERS entry, unchanged');
+  assert.match(law, /\{ file: 'src\/app\/api\/proposals\/route\.ts', kind: 'public', reason: 'PROPOSAL-FORM: public BY RULING — a DB write and, since SERVICE-PAY-01 \(2026-12-29\), one letter to the owner after it; no paid call', guards: \[\{ name: 'honeypot', re: \/\\\['website'\\\]\/ \}/, 'the PUBLIC_WRITERS entry'); // SERVICE-PAY-01 (2026-12-29): re-pointed — its reason names the letter; its place and its guards are unchanged
 });
 
 // ── T7 · THE CRM ─────────────────────────────────────────────────────────────
