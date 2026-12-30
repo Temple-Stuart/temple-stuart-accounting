@@ -146,7 +146,7 @@ const PUBLIC_PATHS = [
   '/api/webhooks/liteapi', '/api/webhooks/github', // WORKLOG-01c (Alex, 2026-12-22): GitHub's deliveries, public BY RULING, beside LiteAPI's and on its line, so that no line below moves (src/app/api/operations/stop-days/route.ts and stop-summary/route.ts cite isPublic and the bypasses by number) — GitHub holds no session; each account's own address (/api/webhooks/github/<key>) and GitHub's signature under that account's own secret, checked over the raw bytes before any write, are the gate (src/app/api/webhooks/github/[hook]/route.ts; the ownership law lists it as a public writer with its two guards). isPublic's rule is p or p + '/', so this entry covers nothing else: the account's own routes (/api/worklog/github and its secret) stay behind the cookie.
   '/api/inngest',
   '/opengraph-image',
-  '/terms',
+  '/terms', // SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): and under it /terms/services, the terms of the services on the guest home page, a static page
   '/privacy',
   // Public travel surface (PR-G-public-paths) — a LOGGED-OUT guest must call these
   // with NO account. Each is guarded: the search/booking routes have per-IP
@@ -215,7 +215,7 @@ const PUBLIC_PATHS = [
   // PROPOSAL-FORM: public BY RULING: DB-write only, no paid API, rate-limited
   // + honeypot (the route's own order: honeypot → per-ip_hash rateLimit 5/hr →
   // zod → insert; status/owner_notes never client-writable).
-  '/api/proposals',
+  '/api/proposals', // SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): and under it /api/proposals/add, which adds a card or an answer to a request that is kept (its own limit, then the seal of the request); since then the insert is followed by one letter, to the owner alone
   // CRM-02 (Alex, 2026-11-07): public BY RULING — a customer's own intake form at its own link, /f/<slug>, and as an
   // embed (?embed=1). The only file under src/app/f is [slug]/page.tsx: a server page that reads ONE crm_forms row by
   // its public slug and hands the client nothing of the account beyond the form's title, line and the questions asked

@@ -1601,9 +1601,9 @@ test('L1 THE DOOR AND THE LAW: \'/api/webhooks/github\' is public, on LiteAPI\'s
     assert.ok(writers[1].includes(`re: /${guard}/ }`), `the law holds the guard ${guard.slice(0, 40)}…`);
     assert.match(code(HOOK_ROUTE), new RegExp(guard), `the guard holds on the route: ${guard.slice(0, 40)}…`);
   }
-  assert.equal(files.length, 14);
-  assert.match(law, /const SEC02_PINNED = \{ publicWriters: 14, /);
-  assert.match(law, /SEC02_PINNED\.publicWriters !== 14\) guestFail\(`[^`]*the census is 14: GUEST-01’s 11, the guest’s cancel, CRM-02’s form POST and WORKLOG-01c’s GitHub deliveries`\);/);
+  assert.equal(files.length, 15); // SERVICE-PAY-01 (2026-12-29): re-pointed — 14 → 15, what is added to a request from the guest home page (src/app/api/proposals/add/route.ts)
+  assert.match(law, /const SEC02_PINNED = \{ publicWriters: 15, /); // SERVICE-PAY-01 (2026-12-29): re-pointed — 14 → 15, the same one
+  assert.match(law, /SEC02_PINNED\.publicWriters !== 15\) guestFail\(`[^`]*the census is 15: GUEST-01’s 11, the guest’s cancel, CRM-02’s form POST, WORKLOG-01c’s GitHub deliveries and SERVICE-PAY-01’s add to a request`\);/); // SERVICE-PAY-01 (2026-12-29): re-pointed — the census sentence names it too
   assert.match(comments(LAW), /WORKLOG-01c \(Alex, 2026-12-22\): publicWriters 13 → 14 — GitHub's deliveries/);
 });
 

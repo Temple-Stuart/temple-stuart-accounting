@@ -27,15 +27,18 @@ from `ds.ts` instead of copy-pasting Tailwind strings.
 
 ## The guest home page (FRONT-PAGE-01, 2026-12-28)
 The home page of a visitor who is not signed in has a design of its own, whole, and it is no part of the system above. Its
-spec is `design-refs/front-page-01/`: `Front-Page-Reference.html` is the page, in every state, and the README beside it says
-how it behaves. The page stands in `src/components/front-page/`, one file for each part of it, and `GuestLanding` mounts it.
+spec is `design-refs/service-pay-01/` since SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): `Front-Page-Reference.html` is
+the page, in every state, and the README beside it says how its services behave. The README in `design-refs/front-page-01/`
+still says how every other part does. The page stands in `src/components/front-page/`, one file for each part of it, and
+`GuestLanding` mounts it.
 
 Its stylesheet is `src/components/front-page/front-page.css`, the reference's own block, byte for byte. Every class opens with
 `fp-` and every colour with `--fp-`, so no other page wears it: `globals.css` holds no rule of it, `src/lib/ds.ts` holds no
 class of it, and nothing in it is a token of the app. A change to its look is made in the reference first and carried across.
 
-Its words are typed once, in `src/lib/frontPage.ts`, and those of its four services, with their questions and fees, in
-`src/lib/frontServices.ts`. A word that has a home elsewhere is read there.
+Its words are typed once, in `src/lib/frontPage.ts`, and those of its five services, with their questions and fees, in
+`src/lib/frontServices.ts`. The terms those services stand on are `src/lib/serviceTerms.ts`, drawn at `/terms/services`. A
+word that has a home elsewhere is read there.
 
 Its colours, as the stylesheet's first block sets them:
 
@@ -63,7 +66,8 @@ Its two faces are Newsreader, for the headline, the names, the quote and the tri
 their optical sizes. This page alone loads them (`src/components/front-page/frontFonts.ts`), through `next/font`.
 
 `src/lib/__tests__/frontPage01.test.ts` holds the stylesheet to the reference, this table to the stylesheet, and every part, in
-every state, to the reference's markup. `src/lib/frontPageLaw.ts` is its law at build.
+every state, to the reference's markup; `src/lib/__tests__/servicePay01.test.ts` holds what the services ask, cost and send to
+the README. `src/lib/frontPageLaw.ts` is its law at build.
 
 ## The home page's Financial Software section, under the castle hero (PLANS-CASTLE-01, 2026-12-28)
 The approved design (`design-refs/plans-castle-01/`) replaces what the home page's Financial Software section drew until

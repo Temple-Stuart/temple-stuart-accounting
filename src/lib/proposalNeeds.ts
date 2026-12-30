@@ -125,7 +125,7 @@ export const PROPOSAL_NEEDS: readonly [ServiceNeed, ...ServiceNeed[]] = SERVICE_
 export const LEGACY_NEED_TITLES = {
   close: 'Close my 2026 books (the old close door)',
 } as const satisfies Readonly<Record<string, string>>;
-export type LegacyNeed = keyof typeof LEGACY_NEED_TITLES; /** FRONT-PAGE-01 (Alex, design canvas, 2026-12-28): the four words a request from the guest home page is kept under — the keys of its four services (src/lib/frontServices.ts), which the route accepts beside the six and proposals_need_chk holds after the seven (20261228170000_front_page_01_needs). They are no door of the older form, so they stand apart from SERVICES, and src/lib/frontPageLaw.ts holds them, not the law below. */ export const FRONT_NEEDS = ['books', 'full', 'partial', 'upkeep'] as const; /** One of the four. */ export type FrontNeed = (typeof FRONT_NEEDS)[number];
+export type LegacyNeed = keyof typeof LEGACY_NEED_TITLES; /** FRONT-PAGE-01 (Alex, design canvas, 2026-12-28): the words a request from the guest home page is kept under — the keys of its services (src/lib/frontServices.ts), which the route accepts beside the six and proposals_need_chk holds after the seven. Four until SERVICE-PAY-01 (Alex, design canvas, 2026-12-29), which adds ask, a question (20261229190000_service_pay_01_orders). They are no door of the older form, so they stand apart from SERVICES, and src/lib/frontPageLaw.ts holds them, not the law below. */ export const FRONT_NEEDS = ['books', 'full', 'partial', 'upkeep', 'ask'] as const; /** One of the five. */ export type FrontNeed = (typeof FRONT_NEEDS)[number];
 
 /** The proposal form — the one way to book (src/app/work-with-me; PUBLIC_PATHS). SERVICES-01 (2026-11-08): moved here from src/lib/offer/close.ts. */
 export const PROPOSAL_FORM_PATH = '/work-with-me';
@@ -832,7 +832,7 @@ export function servicesLaw(
     } else if (check.words === null) {
       violations.push(`services: ${check.dir} adds proposals_need_chk in a shape the law cannot read — write its last ADD as CHECK ("need" IN (...))`);
     } else {
-      const words = check.words.filter((w) => !(FRONT_NEEDS as readonly string[]).includes(w)); // FRONT-PAGE-01 (2026-12-28): the CHECK also holds the guest home page's four, which its own law reads (src/lib/frontPageLaw.ts); this law goes on holding its six keys and close to it
+      const words = check.words.filter((w) => !(FRONT_NEEDS as readonly string[]).includes(w)); // FRONT-PAGE-01 (2026-12-28): the CHECK also holds the guest home page's words (four until SERVICE-PAY-01, 2026-12-29, five since), which its own law reads (src/lib/frontPageLaw.ts); this law goes on holding its six keys and close to it
       const want = [...keys].sort();
       const have = [...words].sort();
       const missing = want.filter((w) => !words.includes(w));

@@ -1,13 +1,17 @@
 /**
  * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE GUEST HOME PAGE, AS DRAWN.
  *
- * The spec is a file: design-refs/front-page-01/Front-Page-Reference.html is the page, in every state, and the README beside it says how
- * it behaves. The parts stand in src/components/front-page/, under the reference's own stylesheet; their words are src/lib/frontPage.ts's
- * and src/lib/frontServices.ts's, the sample account src/lib/sampleAccount.ts's, the forms' state src/hooks/useFrontRequest.ts's, and the
- * build's law src/lib/frontPageLaw.ts's.
+ * The spec is a file: design-refs/service-pay-01/Front-Page-Reference.html is the page, in every state; the README beside it says how its
+ * services behave, and the one in design-refs/front-page-01/ how every other part does. The parts stand in src/components/front-page/,
+ * under the reference's own stylesheet; their words are src/lib/frontPage.ts's and src/lib/frontServices.ts's, the sample account
+ * src/lib/sampleAccount.ts's, the forms' state src/hooks/useFrontRequest.ts's, and the build's law src/lib/frontPageLaw.ts's.
  *
- *   P1  THE HANDOFF — the six files by size and sha256; the reference holds one block named rest and seventeen states; front-page.css is
- *       its block, byte for byte; every class in it is fp, opens with fp-, or is one of the ts-tm- names the travel panels wear, and no
+ * SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): the reference and its states are that step's, 27 of them, seventeen the services'; the
+ * older one stays on file. P6, P7 and P8, which held the four forms that step replaced, moved to src/lib/__tests__/servicePay01.test.ts,
+ * said anew. The other parts keep the numbers they had.
+ *
+ *   P1  THE HANDOFF — the eight files by size and sha256; the reference holds one block named rest and twenty-seven states; front-page.css
+ *       is its block, byte for byte; every class in it is fp, opens with fp-, or is one of the ts-tm- names the travel panels wear, and no
  *       rule stands outside them but html:has(.fp); this page alone loads the stylesheet and the two faces, and no other file wears one of
  *       its classes; DESIGN.md's table is the stylesheet's colours;
  *   P2  THE PAGE, RENDERED — each part's view, in the reference's state, is the reference's markup, element for element, attributes in any
@@ -20,18 +24,11 @@
  *       Pricing at launch; a press adds, a second takes out, and a tab or the cross goes back to the sample;
  *   P5  THE SAMPLE — the README's figures and changes for each account and range, to the cent and the hundredth; the same points twice;
  *       the marks for a day in January and for one in December; the point under a pointer;
- *   P6  THE FEES — the 35 pairs of Bookkeeping's answers, the 31 sets of modules, and the other two, against the README's table written out
- *       here; the last module cannot be dropped;
- *   P7  THE REQUEST — each service's first answers pass the check, and each kind of wrong answer is refused by name; the route, walked with
- *       a stand-in database and a stand-in limiter: the honeypot answers ok and writes nothing, the limit comes before the parse, each of
- *       the four is stored with its need and its answers, a fifth word is refused, and the six older kinds are stored as before; the forms'
- *       state sends that route one request, with no fee in it, and shows its refusal in its own words;
- *   P8  THE CRM — a row of each of the four reads its title and its answers in words; a stray key throws; an older row reads as it did;
  *   P9  THE DOORS — the six anchors stand once each, and every link to an anchor lands on one of them; the travel card has six tabs, each
  *       shut until it is asked for and open from then on; the three things that ask for a tab by themselves open theirs; the card as it
  *       waits is the card at rest, with the live searches' own tabs; the searches come by themselves, after the page; an old link to a step
  *       goes on to its page, and the foot's Compare plans shows the panel;
- *   P10 THE LAW — over the tree it says nothing; over each of its nine breaks, made by hand, it says that one thing.
+ *   P10 THE LAW — over the tree it says nothing; over each of its breaks, made by hand, it says that one thing.
  *
  * Source is read through code() and comments() only (the reader law, src/lib/sourceText.ts), and the pictures' bytes through photoBytes()
  * (src/lib/photoSize.ts). rejoin() puts a file's two halves back together and is used where the file itself is the subject: the handoff,
@@ -52,12 +49,11 @@ import { code as readCode, comments as readComments, rejoin } from '../sourceTex
 import { photoBytes, webpSize } from '../photoSize';
 import * as pageWords from '../frontPage';
 import * as serviceWords from '../frontServices';
-import { FRONT_FOOT, FRONT_MODULES, FRONT_SOFTWARE, FRONT_TABS, FrontPageError, frontPlan, frontTab, frontTools } from '../frontPage';
-import { firstAnswers, frontCheck, frontFeeWords, frontService, FRONT_SERVICES, FrontServicesError, pressAnswer, type FrontAnswers } from '../frontServices';
+import { FRONT_FOOT, FRONT_MODULES, FRONT_SERVICE_WORDS, FRONT_SOFTWARE, FRONT_TABS, FrontPageError, frontPlan, frontTab, frontTools } from '../frontPage';
+import { chargeWords, firstAnswers, frontFeeWords, frontQuestions, frontService, FRONT_SERVICES, monthYears, type FrontAnswers } from '../frontServices';
 import { FRONT_PICTURES, frontPageLaw } from '../frontPageLaw';
 import { SAMPLE_RANGES, sampleMarks, samplePointAt, samplePoints, sampleView, type SampleRange } from '../sampleAccount';
-import { FRONT_NEEDS, SERVICE_NEEDS, SERVICE_QUESTIONS, needCheckWords, proposalCheck, startAnswers, type Answers, type FrontNeed, type ServiceNeed } from '../proposalNeeds';
-import { CrmLawError, needWords, proposalRowsOf, type ProposalInput } from '../crm/crm';
+import { FRONT_NEEDS, needCheckWords, type FrontNeed } from '../proposalNeeds';
 import { DECK_STEP_IDS, PIPELINE_PATH } from '@/components/landing/pipelineWords';
 import type { HowToChoice } from '../howTo';
 import type { LiveStopCard } from '../liveStopCards';
@@ -70,16 +66,16 @@ import { LIVE_STOP_IMAGES } from '../wasHere';
 import { LIVE_COST_HEADS, LIVE_STOPS_UNREAD, stayWords, titlePlace } from '../wasHereWords';
 import type { Experience } from '../experiences';
 import type { ToggleMode } from '@/components/ui/ToggleStrip';
-import { CORE_START, PROPOSALS_API, proposalBody, type CoreAnswers } from '@/hooks/useProposalForm';
-import { FRONT_REQUEST_START, useFrontRequest, type FrontRequest } from '@/hooks/useFrontRequest';
+import { frontRequestStart, type FrontForm, type FrontRequest, type FrontTyped } from '@/hooks/useFrontRequest';
 import GuestTripStrip from '@/components/landing/GuestTripStrip';
 import type { BookingBoxProps } from '@/components/landing/LandingBookingSection';
 import FrontPage from '@/components/front-page/FrontPage';
 import FrontAbout from '@/components/front-page/FrontAbout';
 import { FrontBarView } from '@/components/front-page/FrontBar';
+import { FrontCardView, type FrontCardViewProps } from '@/components/front-page/FrontCard';
 import FrontFooter, { FrontFooterView } from '@/components/front-page/FrontFooter';
 import { FrontHeroView } from '@/components/front-page/FrontHero';
-import FrontServices, { FrontServicesView } from '@/components/front-page/FrontServices';
+import { FrontServicesView } from '@/components/front-page/FrontServices';
 import FrontSoftware, { FrontSoftwareView, type FrontPanelView } from '@/components/front-page/FrontSoftware';
 import { FRONT_ROW_START, FrontStoryView } from '@/components/front-page/FrontStory';
 import { FrontTravelAtRest, FrontTravelBox, FrontTravelView } from '@/components/front-page/FrontTravel';
@@ -87,19 +83,23 @@ import { FrontTravelAtRest, FrontTravelBox, FrontTravelView } from '@/components
 Object.assign(globalThis, { React });
 
 const ROOT = process.cwd();
-const FOLDER = 'design-refs/front-page-01';
-const README = `${FOLDER}/README.md`;
+const FOLDER = 'design-refs/service-pay-01';
 const REFERENCE = `${FOLDER}/Front-Page-Reference.html`;
+/** The older one, whose README still says how every part but the services behaves. */
+const OLDER = 'design-refs/front-page-01';
+const README = `${OLDER}/README.md`;
 const PARTS = 'src/components/front-page';
 const SHEET = `${PARTS}/front-page.css`;
 const TRAVEL = `${PARTS}/FrontTravel.tsx`;
 const SOFTWARE = `${PARTS}/FrontSoftware.tsx`;
 const GUEST = 'src/components/landing/GuestLanding.tsx';
 const HOOK = 'src/hooks/useFrontRequest.ts';
+const CARD = `${PARTS}/FrontCard.tsx`;
+const ADD_ROUTE = 'src/app/api/proposals/add/route.ts';
 const LAW = 'scripts/assert-tool-registry.ts';
 const DESIGN = 'DESIGN.md';
 const DESIGN_HEADING = '## The guest home page (FRONT-PAGE-01, 2026-12-28)';
-const MIGRATION = '20261228170000_front_page_01_needs';
+const MIGRATION = '20261229190000_service_pay_01_orders';
 /** The day this step was drawn: a December, as the reference's marks are. */
 const TODAY = '2026-12-28';
 
@@ -175,8 +175,10 @@ const drawn = (node: React.ReactElement): string[] => piecesOf(renderToStaticMar
 const PAGE = piecesOf(whole(REFERENCE));
 const REST = elementOf(PAGE, 'div', 'data-state="rest"');
 const STATES = [
-  'bar-open', 'hero-2', 'hero-3', 'panel-build', 'panel-build-both', 'panel-compare', 'service-books-open', 'service-books-quote', 'service-partial-five',
-  'service-sending', 'service-refused', 'service-sent', 'service-sent-quote', 'travel-flights-open', 'story-costs', 'story-unread', 'foot-credits',
+  'bar-open', 'hero-2', 'hero-3', 'panel-build', 'panel-build-both', 'panel-compare',
+  'service-books-open', 'service-books-both', 'service-books-missing', 'service-books-quote', 'service-books-catch-up', 'service-full-business', 'service-partial-four', 'service-upkeep-broke',
+  'service-sending', 'service-refused', 'service-card', 'service-card-whole', 'service-card-refused', 'service-card-failed', 'service-sent', 'service-sent-quote', 'service-sent-ask',
+  'travel-flights-open', 'story-costs', 'story-unread', 'foot-credits',
 ] as const;
 /** What a state's block holds. */
 const stateOf = (name: (typeof STATES)[number]): string[] => inside(elementOf(PAGE, 'div', `data-state="${name}"`));
@@ -225,10 +227,31 @@ const hero = (slide: number, playing: boolean): string[] => drawn(React.createEl
 const software = (view: FrontPanelView, choice: HowToChoice, module: ModuleId = 'personal', range: SampleRange = '6M'): string[] => drawn(React.createElement(FrontSoftwareView, {
   view, choice, module, range, point: null, today: TODAY, onView: nothing, onModule: nothing, onAdd: nothing, onJoin: nothing, onRange: nothing, onPoint: nothing,
 }));
-const FORMS: FrontRequest = { ...FRONT_REQUEST_START, press: nothing, write: nothing, send: nothing, again: nothing };
-const services = (open: FrontNeed | null, over: Partial<FrontRequest> = {}): string[] => drawn(React.createElement(FrontServicesView, { open, onOpen: nothing, request: { ...FORMS, ...over } }));
-/** The forms' answers with some of one service's given. */
-const answered = (need: FrontNeed, given: FrontAnswers): Pick<FrontRequest, 'answers'> => ({ answers: { ...FORMS.answers, [need]: { ...FORMS.answers[need], ...given } } });
+const FORMS: FrontRequest = { ...frontRequestStart(TODAY), press: nothing, type: nothing, write: nothing, send: () => [], back: nothing, card: async () => undefined, find: async () => undefined, again: nothing };
+const services = (open: FrontNeed | null, over: Partial<FrontRequest> = {}): string[] => drawn(React.createElement(FrontServicesView, { open, onOpen: nothing, request: { ...FORMS, ...over }, today: TODAY }));
+/** One service's form as it opens, with some of its answers given; and the same at another step. */
+const answered = (need: FrontNeed, given: FrontAnswers, over: Partial<FrontForm> = {}): Pick<FrontRequest, 'forms'> => ({ forms: { ...FORMS.forms, [need]: { ...FORMS.forms[need], answers: { ...FORMS.forms[need].answers, ...given }, ...over } } });
+/** A request that is in: its form is sent. */
+const SENT: Partial<FrontForm> = { step: 'sent', kept: { id: 'made-up', seal: 'made-up', body: '' } };
+/** The answers the reference's states show beside the ones a form opens on. */
+const GIVEN = {
+  both: {
+    need: 'Both', volume: '51–100', months: ['2026-01', '2026-02', '2026-03'], state: 'Nothing yet', papers: 'Yes', due: 'My tax return', kept: 'QuickBooks', tax: 'LLC, one owner', also: ['None of these'],
+  },
+  quote: { tax: 'Not a US business' },
+  catchUp: { need: 'Catch-up only', volume: '51–100', months: ['2026-01', '2026-02', '2026-03'] },
+  business: { who: 'My business', where: 'United States' },
+  four: { parts: ['Travel booking', 'Banking & books', 'Budgeting & planning', 'Trading'] },
+  broke: { plan: '$95 an hour', work: 'Something broke' },
+} satisfies Readonly<Record<string, FrontAnswers>>;
+const PERSON: FrontTyped = { name: 'Sample Person', email: 'sample@example.com', business: 'Sample Studio', web: '', phone: '', website: '' };
+/** What Stripe says of a card number that stops short, as the reference words it. */
+const INCOMPLETE = 'Your card number is incomplete.';
+/** The card step for the first of those deals, with nothing given yet. Stripe draws in its three boxes, and there is no Stripe here. */
+const cardStep = (over: Partial<FrontCardViewProps> = {}): string[] => drawn(React.createElement(FrontCardView, {
+  service: frontService('books'), answers: { ...firstAnswers('books', TODAY), ...GIVEN.both }, failed: false, boxes: { number: { current: null }, expiry: { current: null }, cvc: { current: null } },
+  zip: '', onZip: nothing, agreed: [false, false], onAgree: nothing, error: null, ready: false, sending: false, onSubmit: nothing, onBack: nothing, ...over,
+}));
 const boxOf = (modes: readonly ToggleMode[], activeKey: string, opened: readonly string[]): React.ReactElement => React.createElement(FrontTravelBox, { modes, activeKey, opened, onActiveChange: nothing, onOpen: nothing, bare: 'events', boxRef: null });
 const travel = (activeKey: string, opened: readonly string[]): string[] => drawn(React.createElement(FrontTravelView, null, boxOf(MODES, activeKey, opened)));
 type StoryProps = React.ComponentProps<typeof FrontStoryView>;
@@ -241,7 +264,8 @@ const REFUSAL = 'Too many submissions — please try again later.';
 const BOTH: HowToChoice = { business: true, trade: true };
 const ALONE: HowToChoice = { business: false, trade: false };
 const FOUR: readonly HowToChoice[] = [ALONE, { business: true, trade: false }, { business: false, trade: true }, BOTH];
-const feeUnder = (pieces: string[], need: FrontNeed): string[] => elementOf(elementOf(pieces, 'div', `data-service="${need}"`), 'div', 'class="fp-fee"');
+const rowOf = (pieces: string[], need: FrontNeed): string[] => elementOf(pieces, 'div', `data-service="${need}"`);
+const feeUnder = (pieces: string[], need: FrontNeed): string[] => elementOf(rowOf(pieces, need), 'div', 'class="fp-fee"');
 
 /** Each state of the reference, as the parts draw it. */
 const DRAWN: Readonly<Record<(typeof STATES)[number], () => string[]>> = {
@@ -251,13 +275,23 @@ const DRAWN: Readonly<Record<(typeof STATES)[number], () => string[]>> = {
   'panel-build': () => elementOf(software('build', ALONE), 'div', 'class="fp-panel"'),
   'panel-build-both': () => elementOf(software('build', BOTH), 'div', 'class="fp-panel"'),
   'panel-compare': () => elementOf(software('compare', { business: true, trade: false }), 'div', 'class="fp-panel"'),
-  'service-books-open': () => elementOf(services('books'), 'div', 'data-service="books"'),
-  'service-books-quote': () => feeUnder(services('books', answered('books', { volume: '101–200' })), 'books'),
-  'service-partial-five': () => feeUnder(services('partial', answered('partial', { modules: frontService('partial').questions[0].answers })), 'partial'),
+  'service-books-open': () => rowOf(services('books'), 'books'),
+  'service-books-both': () => rowOf(services('books', { ...answered('books', GIVEN.both), who: PERSON }), 'books'),
+  'service-books-missing': () => rowOf(services('books', answered('books', {}, { pressed: true })), 'books'),
+  'service-books-quote': () => feeUnder(services('books', answered('books', GIVEN.quote)), 'books'),
+  'service-books-catch-up': () => feeUnder(services('books', answered('books', GIVEN.catchUp)), 'books'),
+  'service-full-business': () => rowOf(services('full', answered('full', GIVEN.business)), 'full'),
+  'service-partial-four': () => feeUnder(services('partial', answered('partial', GIVEN.four)), 'partial'),
+  'service-upkeep-broke': () => rowOf(services('upkeep', answered('upkeep', GIVEN.broke)), 'upkeep'),
   'service-sending': () => feeUnder(services('full', { sending: 'full' }), 'full'),
   'service-refused': () => feeUnder(services('full', { error: { need: 'full', words: REFUSAL } }), 'full'),
-  'service-sent': () => feeUnder(services('full', { sent: ['full'] }), 'full'),
-  'service-sent-quote': () => feeUnder(services('books', { sent: ['books'], ...answered('books', { volume: '301–400' }) }), 'books'),
+  'service-card': () => cardStep(),
+  'service-card-whole': () => cardStep({ zip: '10001', agreed: [true, true], ready: true }),
+  'service-card-refused': () => cardStep({ error: INCOMPLETE }),
+  'service-card-failed': () => cardStep({ failed: true }),
+  'service-sent': () => feeUnder(services('full', answered('full', {}, SENT)), 'full'),
+  'service-sent-quote': () => feeUnder(services('books', answered('books', GIVEN.quote, SENT)), 'books'),
+  'service-sent-ask': () => feeUnder(services('ask', answered('ask', {}, { ...SENT, found: 'Reddit' })), 'ask'),
   'travel-flights-open': () => elementOf(travel('flights', ['flights']), 'div', 'class="fp-find"'),
   'story-costs': () => elementsOf(story({ costs: 'test-island-2026-11' }), 'article').slice(0, 2).flat(),
   'story-unread': () => inside(elementOf(story({ live: { read: false } }), 'div', 'class="fp-wrap"')),
@@ -314,9 +348,11 @@ function inWindow(window: object, run: () => void): void {
 
 // ── P1 · THE HANDOFF ─────────────────────────────────────────────────────────
 
-/** The six files, as the handoff gave them. */
+/** The eight files, as the two handoffs gave them. */
 const HANDOFF: readonly (readonly [file: string, bytes: number, sha: string])[] = [
-  [REFERENCE, 95971, '71847bfd181b365b99397eb458cc965dc4577de496f063161adbcda287afe155'],
+  [REFERENCE, 161379, '6dc1964e042e94f417e2d09609c790c5a99a979e95d13fcd8685cf0265280b19'],
+  [`${FOLDER}/README.md`, 9306, 'a0504c2c9b2f2d5e6aede877c25c8a038c359ca791ffd446bdbacfebd734dd00'],
+  [`${OLDER}/Front-Page-Reference.html`, 95971, '71847bfd181b365b99397eb458cc965dc4577de496f063161adbcda287afe155'],
   [README, 9207, '5d6b2878f89c43e69dcfc00f1902f1cf24230bcd8ed5e7ae4654c49cdcf492fd'],
   ['public/brand/front/mount-stuart.webp', 244594, 'd13b5479b59a620ad1aaafb9c05318af9cda503ca641e5627a4b141a8eaec623'],
   ['public/brand/front/marble-hall.webp', 390396, '2a756cc205c2260d29bf86b59ffe354ec6c38e4318c8f76f30329e05be2c47b2'],
@@ -340,7 +376,7 @@ function selectorsOf(css: string): string[] {
   return out;
 }
 
-test('P1 the handoff: the six files, by size and sha256, each picture the size the README gives it; the reference holds one block named rest and seventeen states', () => {
+test('P1 the handoff: the eight files, by size and sha256, each picture the size the README gives it; the reference holds one block named rest and twenty-seven states', () => {
   for (const [file, bytes, sha] of HANDOFF) {
     assert.equal(statSync(resolve(ROOT, file)).size, bytes, `${file}: its size`);
     assert.equal(sha256(file.endsWith('.webp') ? photoBytes(file) : whole(file)), sha, `${file}: its bytes`);
@@ -348,8 +384,8 @@ test('P1 the handoff: the six files, by size and sha256, each picture the size t
     const size = webpSize(photoBytes(file));
     assert.ok(size.ok && whole(README).includes(`| \`${file.split('/').pop()}\` | ${size.width} × ${size.height} |`), `${file}: the README's row gives its size`);
   }
-  assert.deepEqual(PAGE.map((piece) => attrOf(piece, 'data-state')).filter((name) => name !== null), ['rest', ...STATES], 'the page at rest, then its seventeen states');
-  assert.equal(STATES.length, 17);
+  assert.deepEqual(PAGE.map((piece) => attrOf(piece, 'data-state')).filter((name) => name !== null), ['rest', ...STATES], 'the page at rest, then its twenty-seven states');
+  assert.deepEqual([STATES.length, STATES.filter((name) => name.startsWith('service-')).length], [27, 17], 'seventeen of them the services\'');
 });
 
 test('P1 the stylesheet: front-page.css is the reference\'s block, byte for byte; every class is fp, opens with fp-, or is one of the ts-tm- names the travel panels wear; no rule stands outside them but html:has(.fp)', () => {
@@ -411,7 +447,7 @@ test('P2 the page whole, as the server draws it: the reference\'s at rest, in th
   assert.deepEqual(page(), theirs);
 });
 
-test('P2 each of the seventeen states: the part that differs is the reference\'s block, element for element', () => {
+test('P2 each of the twenty-seven states: the part that differs is the reference\'s block, element for element', () => {
   for (const name of STATES) assert.deepEqual(DRAWN[name](), stateOf(name), name);
 });
 
@@ -441,9 +477,11 @@ const stringsIn = (value: unknown): string[] => (typeof value === 'string' ? [va
 /** What a visitor reads or hears of a stretch: its text, and the words its tags carry. */
 const saidIn = (pieces: readonly string[]): string[] => [...runsOf(pieces), ...pieces.filter((piece) => !piece.startsWith('#')).flatMap((piece) => ['aria-label', 'alt', 'title', 'placeholder'].flatMap((name) => attrOf(piece, name) ?? []))].filter((words) => words.trim() !== '');
 const LETTER = /[\p{L}\p{N}]/u;
-/** The two sets of answers a state of the reference shows beside the first ones. */
-const DRAWN_QUOTE: FrontAnswers = { ...firstAnswers('books'), volume: '101–200' };
-const DRAWN_FIVE: FrontAnswers = { ...firstAnswers('partial'), modules: frontService('partial').questions[0].answers };
+/** Every set of answers a state shows: each service's first ones, and the ones the reference gives beside them. */
+const DEALS: readonly (readonly [FrontNeed, FrontAnswers])[] = [
+  ...FRONT_NEEDS.map((need) => [need, firstAnswers(need, TODAY)] as const),
+  ...([['books', GIVEN.both], ['books', GIVEN.quote], ['books', GIVEN.catchUp], ['full', GIVEN.business], ['partial', GIVEN.four], ['upkeep', GIVEN.broke]] as const).map(([need, given]) => [need, { ...firstAnswers(need, TODAY), ...given }] as const),
+];
 /** The words a part types itself: a run between its tags, and a word put in a tag or drawn from an expression as it stands. */
 function typedIn(file: string): string[] {
   const out: string[] = [];
@@ -466,14 +504,15 @@ function typedIn(file: string): string[] {
 
 test('P3 the words: every word drawn, in every state, is a leaf\'s, and no part types one; no state draws a number of tools', () => {
   const files = readdirSync(resolve(ROOT, PARTS)).filter((name) => name.endsWith('.tsx'));
-  assert.equal(files.length, 9, 'nine parts');
+  assert.equal(files.length, 10, 'ten parts');
   for (const name of files) assert.deepEqual(typedIn(`${PARTS}/${name}`), [], `${name} types no word`);
   // the leaves' own words, and what they make of what they are handed
   const leaves = new Set([
     ...stringsIn(Object.values(pageWords)), ...stringsIn(Object.values(serviceWords)), ...FOUR.flatMap((choice) => stringsIn(frontPlan(choice))),
     ...FRONT_MODULES.flatMap(({ name }) => [FRONT_SOFTWARE.add(name), FRONT_SOFTWARE.remove(name)]), ...SAMPLE_RANGES,
     ...MODULES.flatMap((module) => SAMPLE_RANGES.flatMap((range) => stringsIn(sampleView(module, range, TODAY)))),
-    ...FRONT_NEEDS.flatMap((need) => stringsIn(frontFeeWords(need, firstAnswers(need)))), ...stringsIn(frontFeeWords('books', DRAWN_QUOTE)), ...stringsIn(frontFeeWords('partial', DRAWN_FIVE)),
+    ...DEALS.flatMap(([need, answers]) => stringsIn([frontQuestions(need, answers), frontFeeWords(need, answers), chargeWords(need, answers)])), FRONT_SERVICE_WORDS.left(6),
+    ...monthYears(TODAY).flatMap(({ year, months }) => [String(year), ...months.map(({ name }) => name)]), ...Object.values(PERSON), INCOMPLETE,
     ...TRIPS.flatMap((trip) => [stayWords({ start: trip.from, end: trip.to }), titlePlace(trip.place), ...liveStopCostRows(trip).flatMap(stringsIn), ...stringsIn([trip.place.country, trip.image?.alt])]),
     ...stringsIn(LIVE_COST_HEADS), LIVE_STOPS_UNREAD, REFUSAL, ...MODES.map((mode) => wordsOf(drawn(mode.panel as React.ReactElement))),
   ]);
@@ -496,7 +535,7 @@ test('P3 the strip and the credits: the strip stands under the slides, empty and
   assert.deepEqual(pieces.slice(at - 1, at + 3), ['</section>', '<div aria-hidden="true" class="fp-plaid">', '</div>', '<section aria-label="Financial Software" class="fp-soft" id="modules">'], 'between the slides and the software, and nothing in it');
   assert.equal(pieces.filter((piece) => piece.includes('fp-plaid')).length, 1, 'once');
   for (const drawnPieces of EVERY()) {
-    for (const words of saidIn(drawnPieces)) assert.doesNotMatch(words, /plaid|woven|weave|pattern/i, `nothing says it: ${words}`);
+    for (const words of saidIn(drawnPieces)) if (words !== 'Plaid') assert.doesNotMatch(words, /plaid|woven|weave|pattern/i, `nothing says it: ${words}`); // SERVICE-PAY-01 (2026-12-29): re-pointed — the word alone is a provider a setup asks about, and says nothing of the strip
     assert.deepEqual(drawnPieces.filter((piece) => attrOf(piece, 'title') !== null), [], 'and nothing on the page carries a title');
   }
   const credits = wordsOf(elementOf(foot(true), 'p', 'class="fp-credits"'));
@@ -597,258 +636,6 @@ test('P5 the marks and the pointer: the words under the line for a day in Januar
   assert.deepEqual([last, sampleView('personal', '6M', TODAY)], [last, last], 'and with no pointer, the last is read');
   assert.throws(() => sampleView('personal', '6M', TODAY, 184), RangeError, 'a point the range does not hold is refused');
   assert.throws(() => sampleMarks('6M', 'a day'), 'and so is a day that is none');
-});
-
-// ── P6 · THE FEES ────────────────────────────────────────────────────────────
-
-const SEND = 'Send request';
-const QUOTE = 'Request a quote';
-/** What a form says of its fee: the sum, what it is for, and its button. */
-const feeOf = (need: FrontNeed, given: FrontAnswers): [string, string, string] => {
-  const { sum, per, send } = frontFeeWords(need, { ...firstAnswers(need), ...given });
-  return [sum, per, send];
-};
-const answersTo = (need: FrontNeed, key: string): readonly string[] => {
-  const question = frontService(need).questions.find((q) => q.key === key);
-  return question === undefined ? assert.fail(`${need} asks ${key}`) : question.answers;
-};
-
-test('P6 the fees, against the README\'s table: the 35 pairs of Bookkeeping\'s answers, the 31 sets of modules, and every answer of the other two', () => {
-  const readme = whole(README);
-  for (const words of ['$350 a month for up to 100 transactions and up to three accounts; $50 more for each account from the fourth to the eighth, so $400 to $600.', '$1,500 for the first module and $250 for each one more; all five are $2,500', '| $2,500 |', '| $150 an hour |']) assert.ok(readme.includes(words), `the README says ${words}`);
-  // Bookkeeping: a set price for the first volume alone, by the number of accounts
-  const SET: Readonly<Record<string, string>> = { '1–3': '$350', '4': '$400', '5': '$450', '6': '$500', '7': '$550', '8': '$600' };
-  let pairs = 0;
-  for (const volume of answersTo('books', 'volume')) {
-    for (const accounts of answersTo('books', 'accounts')) {
-      const set = volume === 'Up to 100' && accounts !== 'Not sure';
-      assert.deepEqual(feeOf('books', { volume, accounts }), set ? [SET[accounts], '/ month', SEND] : ['From $350', '/ month', QUOTE], `${volume}, ${accounts}`);
-      pairs += 1;
-    }
-  }
-  assert.equal(pairs, 35);
-  for (const current of answersTo('books', 'current')) assert.deepEqual(feeOf('books', { current }), ['$350', '/ month', SEND], `${current}: no price of its own`);
-  // the modules: by how many
-  const BY_COUNT = ['$1,500', '$1,750', '$2,000', '$2,250', '$2,500'];
-  const modules = answersTo('partial', 'modules');
-  const sets = Array.from({ length: 2 ** modules.length - 1 }, (_, i) => modules.filter((__, at) => ((i + 1) >> at) & 1));
-  assert.deepEqual([sets.length, new Set(sets.map((set) => set.join())).size], [31, 31]);
-  for (const set of sets) {
-    assert.deepEqual(feeOf('partial', { modules: set }), [BY_COUNT[set.length - 1], 'one time', SEND], set.join(', '));
-    assert.equal(frontFeeWords('partial', { ...firstAnswers('partial'), modules: set }).note.startsWith(set.length === 5 ? 'All five modules, the same as full setup.' : `${set.join(', ')}. `), true, `${set.join(', ')}: the note names what is picked`);
-  }
-  // the other two: one price, whatever is answered
-  for (const need of ['full', 'upkeep'] as const) {
-    const [one, two] = frontService(need).questions;
-    for (const a of one.answers) for (const b of two.answers) assert.deepEqual(feeOf(need, { [one.key]: a, [two.key]: b }), need === 'full' ? ['$2,500', 'one time', SEND] : ['$150', '/ hour', SEND], `${need}: ${a}, ${b}`);
-  }
-});
-
-test('P6 the presses: a pick-one takes the answer pressed; the modules are added or dropped in the list\'s order, and the last one cannot be dropped; what the list does not hold is refused by name', () => {
-  const [first, second, third] = answersTo('partial', 'modules');
-  const start = firstAnswers('partial');
-  assert.deepEqual(start.modules, [first]);
-  assert.deepEqual(pressAnswer('partial', start, 'modules', first), start, 'the last one stays');
-  const three = pressAnswer('partial', pressAnswer('partial', start, 'modules', third), 'modules', second);
-  assert.deepEqual(three.modules, [first, second, third], 'in the list\'s order, whatever the presses\'');
-  assert.deepEqual(pressAnswer('partial', three, 'modules', first).modules, [second, third], 'a second press drops it');
-  assert.equal(pressAnswer('books', firstAnswers('books'), 'accounts', '5').accounts, '5');
-  for (const need of FRONT_NEEDS) for (const question of frontService(need).questions) assert.deepEqual(firstAnswers(need)[question.key], question.many ? [question.answers[0]] : question.answers[0], `${need}: ${question.key} opens on its first answer`);
-  for (const [key, answer] of [['fee', '1'], ['modules', 'Everything']] as const) assert.throws(() => pressAnswer('partial', start, key, answer), (e: unknown) => e instanceof FrontServicesError && e.message.includes(key === 'fee' ? key : answer));
-});
-
-// ── P7 · THE REQUEST ─────────────────────────────────────────────────────────
-
-test('P7 the check: each service\'s first answers pass it, and are kept as they are; each kind of wrong answer is refused, by its question\'s words', () => {
-  for (const need of FRONT_NEEDS) {
-    const answers = firstAnswers(need);
-    assert.deepEqual(frontCheck({ need, answers }), { held: [], empty: [], wrong: [], answers }, `${need}: its first answers`);
-    assert.deepEqual(frontCheck({ need, answers: {} }), { held: frontService(need).questions.map((q) => q.words), empty: [], wrong: [], answers: {} }, `${need}: none given, each one named`);
-  }
-  const modules = frontService('partial').questions[0].words;
-  const accounts = frontService('books').questions[1].words;
-  const given = (need: FrontNeed, over: Readonly<Record<string, unknown>>): [held: string[], wrong: string[]] => {
-    const { held, empty, wrong } = frontCheck({ need, answers: { ...firstAnswers(need), ...over } });
-    assert.deepEqual(empty, []);
-    return [held, wrong];
-  };
-  const [one, two] = answersTo('partial', 'modules');
-  assert.deepEqual(given('books', { fee: 1 }), [[], ['answers: no question asks "fee"']], 'a key no question asks');
-  assert.deepEqual(given('books', { accounts: undefined }), [[accounts], []], 'a missing answer');
-  assert.deepEqual(given('books', { accounts: '' }), [[accounts], []], 'an empty one');
-  assert.deepEqual(given('partial', { modules: [] }), [[modules], []], 'an empty list');
-  assert.deepEqual(given('books', { accounts: '9' }), [[], [`${accounts}: "9" is not one of its answers`]], 'an answer not offered');
-  assert.deepEqual(given('partial', { modules: [one, 'Everything'] }), [[], [`${modules}: an answer it does not offer`]], 'one of a list');
-  assert.deepEqual(given('partial', { modules: [one, two, one] }), [[], [`${modules}: an answer twice`]], 'a doubled one');
-  for (const shape of [4, ['4'], null, { four: true }]) assert.deepEqual(given('books', { accounts: shape }), [[], [`${accounts}: not one of its answers`]], 'a shape no form sends');
-  for (const shape of [one, 1, null, { one }]) assert.deepEqual(given('partial', { modules: shape }), [[], [`${modules}: an answer it does not offer`]], 'and a list that is none');
-  assert.deepEqual(frontCheck({ need: 'partial', answers: { ...firstAnswers('partial'), modules: [two, one] } }).answers.modules, [one, two], 'a list is kept in its own order');
-});
-
-/** A row the route wrote, and a key it asked the limiter about. */
-interface Written { data: Record<string, unknown>; select: Record<string, unknown> }
-const rows: Written[] = [];
-const asked: { key: string; options: unknown }[] = [];
-let refusing = false;
-/** The route's error as the limiter throws it: the route reads its class and the seconds it carries. */
-class StandInLimit extends Error { readonly retryAfterSeconds = 60; }
-/** The route, loaded over a stand-in database and a stand-in limiter: both are put where the loader keeps a module it has read, before the route is read. */
-const route = ((): { POST: (request: Request) => Promise<Response> } => {
-  const standIn = (file: string, exports: object): void => {
-    const name = req.resolve(file);
-    assert.equal(req.cache[name], undefined, `${file} has not been read yet`);
-    req.cache[name] = { id: name, filename: name, loaded: true, exports } as unknown as NodeJS.Module;
-  };
-  standIn('./src/lib/prisma.ts', { prisma: { proposals: { create: async (written: Written) => { rows.push(written); return { id: `made-up-${rows.length}` }; } } } });
-  standIn('./src/lib/rateLimit.ts', { RateLimitError: StandInLimit, rateLimit: async (key: string, options: unknown) => { asked.push({ key, options }); if (refusing) throw new StandInLimit(); } });
-  return req('./src/app/api/proposals/route.ts') as { POST: (request: Request) => Promise<Response> };
-})();
-const ADDRESS = '192.0.2.7';
-/** One request to the route: its answer, the rows it wrote, and what it asked the limiter. */
-async function posted(body: unknown): Promise<{ status: number; answer: Record<string, unknown>; wrote: Written[]; limits: typeof asked }> {
-  rows.length = 0;
-  asked.length = 0;
-  const secret = process.env.JWT_SECRET;
-  process.env.JWT_SECRET = 'made up for the test';
-  try {
-    const response = await route.POST(new Request(`https://example.com${PROPOSALS_API}`, { method: 'POST', headers: { 'x-forwarded-for': ADDRESS }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
-    return { status: response.status, answer: await response.json() as Record<string, unknown>, wrote: [...rows], limits: [...asked] };
-  } finally {
-    if (secret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = secret;
-  }
-}
-const WHO = { name: 'Ada Lovelace', email: 'ada@example.com', business: 'Analytical Engines' };
-const bodyOf = (need: FrontNeed): Record<string, unknown> => ({ ...WHO, need, answers: firstAnswers(need), website: '' });
-/** An older service's answers with every required one given: a pick's first that opens no follow-up, a count each, a text. */
-function complete(need: ServiceNeed): Answers {
-  let answers: Answers = startAnswers(need);
-  for (const q of SERVICE_QUESTIONS[need].filter((asks) => asks.required)) {
-    const opens = (a: string): boolean => q.follow !== undefined && q.follow.when.includes(a);
-    if (q.kind === 'one') answers = { ...answers, [q.key]: q.answers.filter((a) => !opens(a))[0] };
-    else if (q.kind === 'many') answers = { ...answers, [q.key]: [q.answers.filter((a) => !opens(a) && !q.alone.includes(a))[0]] };
-    else if (q.kind === 'counts') answers = { ...answers, [q.key]: Object.fromEntries(q.parts.map((part, i) => [part.key, String(i + 1)])) };
-    else answers = { ...answers, [q.key]: 'Made up for the test' };
-  }
-  return answers;
-}
-const CORE: CoreAnswers = { ...CORE_START, ...WHO, role: 'I decide' };
-
-test('P7 the route: each of the four is stored with its need and its answers, and nothing of a fee; a wrong answer and a fifth word are refused by name; the six older kinds are stored as before', async () => {
-  for (const need of FRONT_NEEDS) {
-    const { status, answer, wrote, limits } = await posted({ ...bodyOf(need), fee: 1 });
-    assert.deepEqual([status, answer, wrote.length], [200, { ok: true, id: 'made-up-1' }, 1], `${need}: taken, and one row written`);
-    const { ipHash, ...data } = wrote[0].data;
-    assert.deepEqual(data, { ...WHO, need, answers: firstAnswers(need), referralSource: null }, `${need}: its need and its answers, and no fee`);
-    assert.match(String(ipHash), /^[0-9a-f]{64}$/, 'the address is kept as its hash');
-    assert.deepEqual(limits, [{ key: `proposal:${ipHash}`, options: { limit: 5, windowSeconds: 3600 } }], 'five an hour an address, by its hash');
-    assert.ok(!JSON.stringify([wrote, limits]).includes(ADDRESS), 'and never the address');
-    // the four are checked by their own list, not by the older one
-    const [question] = frontService(need).questions;
-    const wrong = await posted({ ...bodyOf(need), answers: { ...firstAnswers(need), [question.key]: 'made up', fee: 1 } });
-    assert.deepEqual([wrong.status, wrong.wrote, wrong.answer.error], [400, [], 'Invalid submission'], `${need}: a wrong answer is refused`);
-    assert.deepEqual(wrong.answer.issues, frontCheck({ need, answers: { ...firstAnswers(need), [question.key]: 'made up', fee: 1 } }).wrong, `${need}: by name`);
-    const none = await posted({ ...bodyOf(need), answers: {} });
-    assert.deepEqual([none.status, none.wrote, none.answer.issues], [400, [], frontService(need).questions.map((q) => `${q.words}: required`)], `${need}: and so is a missing one`);
-  }
-  for (const word of ['retainer', 'close', 'Books']) {
-    const { status, answer, wrote } = await posted({ ...bodyOf('books'), need: word });
-    assert.deepEqual([status, wrote], [400, []], `${word}: refused`);
-    assert.match(String((answer.issues as string[])[0]), /^need: Invalid enum value/, `${word}: by the field's name`);
-  }
-  for (const need of SERVICE_NEEDS) {
-    const body = proposalBody(need, CORE, complete(need), '');
-    const { status, wrote } = await posted(body);
-    assert.deepEqual([status, wrote.length], [200, 1], `${need}: taken`);
-    const { ipHash, ...data } = wrote[0].data;
-    assert.deepEqual([typeof ipHash, data], ['string', { ...WHO, need, answers: proposalCheck(body).answers, referralSource: null }], `${need}: stored as before`);
-  }
-});
-
-test('P7 the order: a filled honeypot answers ok and writes nothing, before the limit; the limit comes before the parse', async () => {
-  const caught = await posted({ ...bodyOf('full'), website: 'https://example.com' });
-  assert.deepEqual([caught.status, caught.answer, caught.wrote, caught.limits], [200, { ok: true }, [], []], 'the honeypot: ok, no row, and the limiter not asked');
-  refusing = true;
-  try {
-    const { status, answer, wrote, limits } = await posted({ need: 'retainer' });
-    assert.deepEqual([status, answer, wrote, limits.length], [429, { error: REFUSAL }, [], 1], 'over the limit: refused for that, though the body would not have parsed');
-  } finally { refusing = false; }
-  assert.equal((await posted({ need: 'retainer' })).status, 400, 'and under it, the parse refuses the same body');
-  assert.equal((await posted('not a body')).status, 400);
-});
-
-test('P7 the forms\' state: it opens on the first answers, sends the route one request at a press, with no fee in it, and shows its refusal in its own words', async () => {
-  const run = byHand(() => useFrontRequest());
-  const real = globalThis.fetch;
-  const sends: { to: unknown; init: RequestInit | undefined }[] = [];
-  // the network, stood in for: what the hook sends is handed to the route
-  globalThis.fetch = (async (to: unknown, init?: RequestInit) => {
-    sends.push({ to, init });
-    const { status, answer } = await posted(init?.body);
-    return Response.json(answer, { status });
-  }) as typeof fetch;
-  const sent = async (need: FrontNeed): Promise<Written[]> => {
-    run.now().send(need);
-    assert.equal(run.now().sending, need, `${need}: on its way`);
-    for (let i = 0; i < 100 && run.now().sending !== null; i += 1) await new Promise((done) => { setImmediate(done); });
-    assert.equal(run.now().sending, null, `${need}: answered`);
-    return [...rows];
-  };
-  try {
-    assert.deepEqual(run.now().answers, Object.fromEntries(FRONT_NEEDS.map((need) => [need, firstAnswers(need)])));
-    run.now().write('name', ` ${WHO.name} `);
-    run.now().write('email', WHO.email);
-    run.now().write('business', WHO.business);
-    run.now().press('books', 'accounts', '5');
-    assert.equal(sends.length, 0, 'nothing is sent before a press');
-    const [row] = await sent('books');
-    assert.deepEqual([sends.length, sends[0].to, sends[0].init?.method], [1, PROPOSALS_API, 'POST'], 'one request, to the one route');
-    assert.deepEqual(JSON.parse(String(sends[0].init?.body)), { ...WHO, need: 'books', answers: { ...firstAnswers('books'), accounts: '5' }, website: '' }, 'the six the route reads, and no fee');
-    assert.deepEqual([row.data.need, row.data.answers, run.now().sent, run.now().error], ['books', { ...firstAnswers('books'), accounts: '5' }, ['books'], null], 'stored, and said to be');
-    run.now().again('books');
-    assert.deepEqual([run.now().sent, run.now().answers.books.accounts], [[], '5'], 'and the form again, as it was left');
-    refusing = true;
-    await sent('full');
-    refusing = false;
-    assert.deepEqual([run.now().error, run.now().sent], [{ need: 'full', words: REFUSAL }, []], 'refused: in the route\'s own words, under its own form');
-    run.now().write('email', 'nobody');
-    await sent('full');
-    assert.deepEqual(run.now().error, { need: 'full', words: 'Invalid submission (email: Invalid email)' }, 'the route\'s error, and its issues after it');
-    run.now().write('email', WHO.email);
-    await sent('full');
-    assert.deepEqual([run.now().error, run.now().sent], [null, ['full']], 'and sent, the refusal goes');
-  } finally { globalThis.fetch = real; refusing = false; }
-  // which row is open is the section's: one at a time, and a second press shuts it
-  const section = byHand(() => FrontServices());
-  const open = (): React.ComponentProps<typeof FrontServicesView> => propsOf(section.now(), FrontServicesView);
-  const seen = ['books', 'full', 'full'].map((need) => { open().onOpen(need as FrontNeed); return open().open; });
-  assert.deepEqual(seen, ['books', 'full', null]);
-});
-
-// ── P8 · THE CRM ─────────────────────────────────────────────────────────────
-
-const COLUMNS = { modules: null, start_window: null, budget_range: null, current_stack: null, hard_deadline: null, deadline_driver: null, links: null, team_size: null, referral_source: null, notes_from_them: null } as const;
-const madeUp = (need: string, answers: unknown): ProposalInput => ({ id: `p-${need}`, created_at: '2031-02-03T10:00:00.000Z', ...WHO, need, ...COLUMNS, answers } as ProposalInput);
-
-test('P8 the CRM: a row of each of the four reads its title and its answers in words, in the list\'s order; a stray key and a shape no form writes throw by name; an older row reads as it did', () => {
-  assert.deepEqual(FRONT_NEEDS.map(needWords), ['Bookkeeping', 'Full setup', 'Partial setup', 'Maintenance']);
-  const [one, two] = answersTo('partial', 'modules');
-  for (const need of FRONT_NEEDS) {
-    const answers: Record<string, unknown> = { ...firstAnswers(need), ...(need === 'partial' ? { modules: [one, two] } : {}) };
-    // the database gives a row's keys in an order of its own
-    const [row] = proposalRowsOf([madeUp(need, Object.fromEntries(Object.entries(answers).reverse()))]);
-    assert.equal(row.need_words, frontService(need).name);
-    assert.deepEqual(row.answers, frontService(need).questions.map((q) => ({ key: q.key, question: q.words, answer: q.many ? `${one} · ${two}` : answers[q.key] })), `${need}: each answer under its question's words, a list's joined as the CRM joins one`);
-    assert.throws(() => proposalRowsOf([madeUp(need, { ...answers, fee: 1 })]), (e: unknown) => e instanceof CrmLawError && e.message.includes('"fee"') && e.message.includes(frontService(need).name), `${need}: a stray key`);
-    const [question] = frontService(need).questions;
-    for (const shape of [7, null, [], [7]]) assert.throws(() => proposalRowsOf([madeUp(need, { ...answers, [question.key]: shape })]), (e: unknown) => e instanceof CrmLawError && e.message.includes(question.words), `${need}: a shape no form writes`);
-  }
-  // an older row: the two shapes there were, each as it was read
-  const [plain] = proposalRowsOf([{ ...madeUp('setup', null), modules: ['books'], start_window: 'now' }]);
-  assert.deepEqual([plain.need_words, plain.modules, plain.start_window, plain.answers], ['Full setup', ['books'], 'now', null], 'a row from before the answers\' column');
-  const kept = proposalCheck(proposalBody('bookkeeping', CORE, complete('bookkeeping'), '')).answers;
-  const [later] = proposalRowsOf([madeUp('bookkeeping', kept)]);
-  assert.deepEqual([later.need_words, later.answers?.map((answer) => answer.key).sort()], ['Bookkeeping', Object.keys(kept).sort()], 'a row of the older form');
-  assert.throws(() => needWords('retainer'), (e: unknown) => e instanceof CrmLawError && e.message.includes('"retainer" is neither a door of the proposal form') && e.message.includes('nor a service of the guest home page (books, full, partial, upkeep)'));
 });
 
 // ── P9 · THE DOORS ───────────────────────────────────────────────────────────
@@ -952,11 +739,11 @@ const TREE = (): Tree => ({
 /** The tree with one file changed. */
 const changed = (tree: Tree, file: string, find: string, put: string): Tree => ({ ...tree, files: tree.files.map((held) => (held.file === file ? { file, src: once(held.src, find, put) } : held)) });
 
-test('P10 the law: over the tree it says nothing; over each of its nine breaks, made by hand, it says that one thing; the build hands it the tree', () => {
+test('P10 the law: over the tree it says nothing; over each of its breaks, made by hand, it says that one thing; the build hands it the tree', () => {
   const tree = TREE();
   assert.deepEqual(frontPageLaw(tree), []);
   const check = needCheckWords(tree.migrations);
-  assert.deepEqual([check?.dir, check?.words?.slice(-4)], [MIGRATION, [...FRONT_NEEDS]], 'the CHECK in force is this step\'s');
+  assert.deepEqual([check?.dir, check?.words?.slice(-5)], [MIGRATION, [...FRONT_NEEDS]], 'the CHECK in force is SERVICE-PAY-01\'s'); // SERVICE-PAY-01 (2026-12-29): re-pointed — five words, the fifth its own
   const [picture] = FRONT_PICTURES;
   const breaks: readonly (readonly [what: string, broken: Tree, says: RegExp])[] = [
     ['1 the page is not mounted', changed(tree, GUEST, '<FrontPage', '<Other'), /GuestLanding\.tsx mounts <FrontPage> 0 times — once$/],
@@ -966,11 +753,23 @@ test('P10 the law: over the tree it says nothing; over each of its nine breaks, 
     ['4 the searches are not handed the events', changed(tree, TRAVEL, '<ExperiencesSection today={today}', '<Other'), /FrontTravel\.tsx mounts <ExperiencesSection today=\{today\}> 0 times — once$/],
     ['5 a part sends a request', changed(tree, `${PARTS}/FrontAbout.tsx`, 'export default', 'void fetch(\'/api/made-up\');\nexport default'), /FrontAbout\.tsx sends a request/],
     ['5 or reads the clock', changed(tree, `${PARTS}/FrontAbout.tsx`, 'export default', 'const now = new Date();\nexport default'), /FrontAbout\.tsx reads the clock/],
-    ['6 the forms send to another address', changed(tree, HOOK, 'fetch(PROPOSALS_API,', 'fetch(\'/api/made-up\','), /useFrontRequest\.ts sends to \['\/api\/made-up'\] — once, to PROPOSALS_API/],
-    ['7 the services\' keys are not the table\'s', { ...tree, services: ['books', 'full', 'partial'] }, /^the services' keys are \[books, full, partial\] — the table keeps \[books, full, partial, upkeep\]/],
-    ['8 the CHECK in force lacks one of the four', { ...tree, migrations: tree.migrations.map((held) => (held.dir === MIGRATION ? { ...held, sql: held.sql.replace(', \'upkeep\'', '') } : held)) }, /does not hold upkeep/],
+    ['6 the forms send to another address', changed(tree, HOOK, 'post(need, PROPOSALS_API,', 'post(need, \'/api/made-up\','), /useFrontRequest\.ts sends to \['\/api\/made-up', FRONT_ADD_API, FRONT_ADD_API\] — to PROPOSALS_API .* and to FRONT_ADD_API/],
+    ['6 or from a second place', changed(tree, HOOK, 'export function useFrontRequest', 'const other = () => fetch(PROPOSALS_API);\nexport function useFrontRequest'), /useFrontRequest\.ts fetches \[PROPOSALS_API, address\] — once/],
+    ['6 or the second address is another\'s', changed(tree, HOOK, 'const FRONT_ADD_API = `${PROPOSALS_API}/add`;', 'const FRONT_ADD_API = \'/api/made-up\';'), /useFrontRequest\.ts sends to \[PROPOSALS_API, FRONT_ADD_API, FRONT_ADD_API\] — .*, \/add under it, and nowhere else$/],
+    ['7 the services\' keys are not the table\'s', { ...tree, services: ['books', 'full', 'partial'] }, /^the services' keys are \[books, full, partial\] — the table keeps \[books, full, partial, upkeep, ask\]/],
+    ['8 the CHECK in force lacks one of the five', { ...tree, migrations: tree.migrations.map((held) => (held.dir === MIGRATION ? { ...held, sql: held.sql.replace(', \'ask\'', '') } : held)) }, /does not hold ask/],
     ['9 a picture is not on file', { ...tree, sizeOf: (address) => (address === picture ? null : tree.sizeOf(address)) }, new RegExp(`^public${picture} is not on file`)],
     ['9 or is too heavy', { ...tree, sizeOf: (address) => (address === picture ? 400 * 1024 + 1 : tree.sizeOf(address)) }, new RegExp(`^public${picture} is 409601 bytes — at most 409600$`)],
+    // SERVICE-PAY-01's two rules (2026-12-29)
+    ['10 another part names Stripe', changed(tree, `${PARTS}/FrontAbout.tsx`, 'export default', 'const other = \'Stripe\';\nexport default'), /FrontAbout\.tsx names Stripe — only .*FrontCard\.tsx does$/],
+    ['10 the card step loads its script from another address', changed(tree, CARD, 'https://js.stripe.com/v3', 'https://js.stripe.com/basil/stripe.js'), /FrontCard\.tsx and the two travel checkouts load Stripe's script from \[https:\/\/js\.stripe\.com\/basil\/stripe\.js, https:\/\/js\.stripe\.com\/v3, https:\/\/js\.stripe\.com\/v3\] — one address/],
+    ['10 or a checkout moves away from it', changed(tree, 'src/components/trips/CheckoutPanel.tsx', '\'https://js.stripe.com/v3\'', '\'https://js.stripe.com/v4\''), /load Stripe's script from \[https:\/\/js\.stripe\.com\/v3, https:\/\/js\.stripe\.com\/v4, https:\/\/js\.stripe\.com\/v3\] — one address/],
+    ['10 or it draws a second tag of it', changed(tree, CARD, '<FrontCardView', '<Script src={STRIPE_JS_SRC} /><FrontCardView'), /one address, once each, through next\/script$/],
+    ['10 it calls loadStripe', changed(tree, CARD, 'export default', 'void loadStripe(\'\');\nexport default'), /FrontCard\.tsx takes more than types from Stripe's packages/],
+    ['10 or takes code from a package of Stripe\'s', changed(tree, CARD, 'import Script from', 'import { Elements } from \'@stripe/react-stripe-js\';\nimport Script from'), /FrontCard\.tsx takes more than types from Stripe's packages/],
+    ['11 the new route imports Stripe', changed(tree, ADD_ROUTE, 'import { prisma }', 'import { getStripe } from \'@/lib/stripe\';\nimport { prisma }'), /proposals\/add\/route\.ts names Stripe — no server code of a request does/],
+    ['11 or the leaf under it does', changed(tree, 'src/lib/frontRequests.ts', 'import { createHmac }', 'import Stripe from \'stripe\';\nimport { createHmac }'), /frontRequests\.ts names Stripe — no server code of a request does/],
+    ['11 or the route is gone', { ...tree, files: tree.files.filter((held) => held.file !== ADD_ROUTE) }, /proposals\/add\/route\.ts is not on file$/],
   ];
   for (const [what, broken, says] of breaks) {
     const said = frontPageLaw(broken);

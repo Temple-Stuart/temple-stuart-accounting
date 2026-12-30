@@ -44,7 +44,7 @@ import { OFFERS } from '@/lib/offer';
 import { GOOGLE_CATEGORY_KEYS, TAB_ENTITLEMENT_KEYS } from '@/lib/categoryKeys';
 import { LEGACY_NEED_TITLES, SERVICES, SERVICE_NEEDS, type LegacyNeed } from '@/lib/proposalNeeds';
 // HOME-SERVICES-02 (2026-11-16): the list — a new row's answers are read under their questions' words, in its order
-import { CORE_COLUMNS, CORE_QUESTIONS, followWords, setOf, type Answer, type Answers, type Question } from '@/lib/proposalNeeds'; import { FRONT_SERVICES, type FrontService } from '@/lib/frontServices'; // FRONT-PAGE-01 (2026-12-28): the guest home page's four services, their titles and their questions
+import { CORE_COLUMNS, CORE_QUESTIONS, followWords, setOf, type Answer, type Answers, type Question } from '@/lib/proposalNeeds'; import { FRONT_RETIRED, FRONT_SERVICES, FRONT_WHO, frontQuestions, frontWho, monthsWords, type FrontService } from '@/lib/frontServices'; // FRONT-PAGE-01 (2026-12-28): the guest home page's services, their titles and their questions; five since SERVICE-PAY-01 (2026-12-29)
 import type { SubmissionRow } from './forms';
 import {
   CONTACT_HEAD_WORDS, EMAIL_AND_PASSWORD_WORDS, FREE_PLAN_WORDS, FROM_WORDS, LEGACY_KEY_WORDS, LIST_JOIN, NOT_YET_WORDS,
@@ -68,6 +68,7 @@ export class CrmLawError extends Error {
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
 // ── WHAT THE ROUTE HANDS IN ─────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ export interface ProposalInput {
   readonly created_at: string;
   readonly name: string;
   readonly email: string;
-  readonly business: string;
+  readonly business: string | null; // SERVICE-PAY-01 (2026-12-29): null where the guest home page asked for none (a setup for the visitor alone, maintenance, a question)
   readonly need: string;
   /** Json in the table — a list of module words. */
   readonly modules: unknown;
@@ -131,7 +132,7 @@ export interface ProposalRow {
   readonly created_at: string;
   readonly name: string;
   readonly email: string;
-  readonly business: string;
+  readonly business: string | null;
   readonly need: string;
   /** The door's title for the need, or the legacy title for 'close' (needWords). */
   readonly need_words: string;
@@ -212,12 +213,12 @@ export function contactKeyOf(key: string): { readonly source: CrmSource; readonl
 /**
  * What a proposal asked for — SERVICES-01 (Alex, 2026-11-08): the door's title for the six keys (an old row prints the
  * door's words today: 'setup' reads "Full setup"); the legacy title for 'close', the retired close door's word; any other
- * word throws by name. Nothing is mapped: 'close' is not read as any door. FRONT-PAGE-01 (2026-12-28): the guest home page's four words read their services' names, from their own list.
+ * word throws by name. Nothing is mapped: 'close' is not read as any door. FRONT-PAGE-01 (2026-12-28): the guest home page's words read their services' titles, from their own list; since SERVICE-PAY-01 (2026-12-29) a question's reads Question.
  */
 export function needWords(need: string): string {
   const door = SERVICES.find((s) => s.need === need);
   if (door !== undefined) return door.title;
-  if (isLegacyNeed(need)) return LEGACY_NEED_TITLES[need]; const front = FRONT_SERVICES.find((s) => s.need === need); if (front !== undefined) return front.name;
+  if (isLegacyNeed(need)) return LEGACY_NEED_TITLES[need]; const front = FRONT_SERVICES.find((s) => s.need === need); if (front !== undefined) return front.title;
   throw new CrmLawError(`needWords: "${need}" is neither a door of the proposal form (${SERVICE_NEEDS.join(', ')}) nor a word old rows keep (${Object.keys(LEGACY_NEED_TITLES).join(', ')}) nor a service of the guest home page (${FRONT_SERVICES.map((s) => s.need).join(', ')}) — a data error, reported`);
 }
 
@@ -298,18 +299,25 @@ function answerWordsOf(id: string, q: Question, value: unknown): string {
 
 /**
  * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28): a request from the guest home page — its answers under their questions' words, in the
- * list's order (src/lib/frontServices.ts): a pick-one's as it is, a pick-any's joined. A key no question of the service asks, and an
- * answer of a shape its form does not write, are refused by name, as a row of the older form's are.
+ * list's order (src/lib/frontServices.ts). SERVICE-PAY-01 (2026-12-29): the questions are the ones the row's own answers lead to; a pick-one's
+ * and a box's answer as it is, a pick-any's joined, the months as their runs; then what a request kept before that step answered and no
+ * form asks now, in its old words; then the site and the phone, kept beside the answers. A key none of them asks, and an answer of a shape
+ * its form does not write, are refused by name, as a row of the older form's are.
  */
 function frontAnswersOf(id: string, service: FrontService, answers: Readonly<Record<string, unknown>>): ProposalAnswer[] {
+  const { need, name } = service;
+  const beside = frontWho(need, answers).flatMap(({ field }) => (field === 'web' || field === 'phone' ? [{ key: field, words: FRONT_WHO[field], kind: 'line' as const }] : []));
+  const asked = [...frontQuestions(need, answers), ...FRONT_RETIRED.filter((q) => q.of.includes(need)), ...beside];
   for (const key of Object.keys(answers)) {
-    if (!service.questions.some((q) => q.key === key)) throw new CrmLawError(`proposal ${id}: answers holds "${key}", which no question of ${service.name} asks — a data error, reported`);
+    if (!asked.some((q) => q.key === key)) throw new CrmLawError(`proposal ${id}: answers holds "${key}", which no question of ${name} asks — a data error, reported`);
   }
-  return service.questions.filter((q) => answers[q.key] !== undefined).map((q): ProposalAnswer => {
-    const value = answers[q.key];
-    if (!q.many && typeof value === 'string') return { key: q.key, question: q.words, answer: value };
-    if (q.many && Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string')) return { key: q.key, question: q.words, answer: value.join(LIST_JOIN) };
-    throw new CrmLawError(`proposal ${id}: the answer to "${q.words}" is of a shape no form writes — a data error, reported`);
+  return asked.filter((q) => answers[q.key] !== undefined).map(({ key, words, kind }): ProposalAnswer => {
+    const value = answers[key];
+    const list = Array.isArray(value) && value.length > 0 && value.every((v): v is string => typeof v === 'string') ? value : null;
+    if (kind === 'months' && list !== null && list.every((month) => ISO_MONTH.test(month))) return { key, question: words, answer: monthsWords(list) };
+    if (kind === 'many' && list !== null) return { key, question: words, answer: list.join(LIST_JOIN) };
+    if (kind !== 'months' && kind !== 'many' && typeof value === 'string') return { key, question: words, answer: value };
+    throw new CrmLawError(`proposal ${id}: the answer to "${words}" is of a shape no form writes — a data error, reported`);
   });
 }
 

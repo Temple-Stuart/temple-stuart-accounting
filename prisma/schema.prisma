@@ -1693,7 +1693,7 @@ model proposals {
   updatedAt      DateTime  @updatedAt @map("updated_at")
   name           String    @db.VarChar(255)
   email          String    @db.VarChar(255)
-  business       String    @db.Text
+  business       String?   @db.Text
   currentStack   String?   @db.Text @map("current_stack")
   need           String    @db.VarChar(20) // CHECK-enforced in SQL (proposals_need_chk): 'setup' | 'maintenance' | 'custom' | 'embed' | 'unsure' | 'bookkeeping' | 'close' (legacy) — SERVICES-01 (2026-11-08) added 'bookkeeping', a door of the six (src/lib/proposalNeeds.ts SERVICES; prisma/migrations/20261108111500_services_01_bookkeeping_need), and kept 'close' for the rows the retired close door wrote — no longer offered or accepted (ONE-FORM-01, 2026-11-06, added it: prisma/migrations/20261106120000_one_form_01_close_need); the five older words are production's own `\d proposals` (HOME-05)
   modules        Json?
@@ -5210,4 +5210,32 @@ model work_log_line_tasks {
 
   @@unique([description_id, task_key])
   @@index([user_id, task_key])
+}
+
+/// SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): AN ORDER — the deal of one request from the guest home page
+/// (src/lib/frontServices.ts): one row for each request, its price worked out by the server from the answers it kept, in cents;
+/// and, once a card is saved, Stripe's name for the card, its brand and last four digits, the sentence that was agreed to, the day
+/// of the terms that were agreed to, and the instant. NOTHING IS CHARGED FROM IT YET. Written by src/app/api/proposals/route.ts
+/// (the row, and replaced on the one before it) and src/app/api/proposals/add/route.ts (the card, and how the visitor found the
+/// site). Its seven CHECKs and its foreign key to proposals (service_orders_proposal_id_fkey, ON DELETE RESTRICT) live in the
+/// migration, 20261229190000_service_pay_01_orders. NO relation is declared: one would add a line to the proposals block, and no
+/// cited line of this file may move, so proposal_id is a scalar here and the database holds its foreign key.
+model service_orders {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposal_id    String    @unique @db.Uuid
+  state          String    @default("open") @db.VarChar(10) // CHECK-enforced in SQL (service_orders_state_chk): 'open' | 'ready' | 'replaced'
+  once_cents     Int?
+  month_cents    Int?
+  hour_cents     Int?
+  month_later    Boolean
+  quote          Boolean
+  payment_method String?   @db.VarChar(123)
+  card_brand     String?   @db.VarChar(40)
+  card_last4     String?   @db.VarChar(4)
+  charge_words   String?   @db.Text
+  terms_day      DateTime? @db.Date
+  agreed_at      DateTime? @db.Timestamptz(6)
+  found          String?   @db.VarChar(40)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime  @updatedAt @db.Timestamptz(6)
 }

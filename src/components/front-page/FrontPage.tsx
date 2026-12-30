@@ -2,10 +2,10 @@
 
 /**
  * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE GUEST HOME PAGE: / for a visitor who is not signed in. The spec is a file, not this
- * note: design-refs/front-page-01/Front-Page-Reference.html is the page, in every state, and the README beside it says how it behaves.
- * The parts stand in this folder, one file each; their words are src/lib/frontPage.ts's and src/lib/frontServices.ts's; their rules are
- * front-page.css, the reference's own block, byte for byte. Every class opens with fp- and every colour with --fp-, so nothing of this
- * page reaches another.
+ * note: design-refs/service-pay-01/Front-Page-Reference.html (SERVICE-PAY-01, 2026-12-29) is the page, in every state; its README, and
+ * front-page-01's for the rest, say how it behaves. The parts stand here, one file each; their words are src/lib/frontPage.ts's and
+ * src/lib/frontServices.ts's; their rules are front-page.css, the reference's own block, byte for byte. Every class opens with fp- and
+ * every colour with --fp-, so nothing of this page reaches another.
  *
  * WHAT STANDS HERE: the parts' order; which of its three views the software panel shows, because the foot's Compare plans sets it as the
  * section's own buttons do; and THE OLD LINKS. The 14 steps once stood on this page, and a link to one of them (#deck-01 to #deck-14) still
@@ -61,7 +61,7 @@ export default function FrontPage({ onRequireAuth, onRequireLogin, today, live, 
         <FrontHero />
         <div className="fp-plaid" aria-hidden="true" />
         <FrontSoftware view={view} onView={setView} panel={panel} today={today} onRequireAuth={onRequireAuth} />
-        <FrontServices />
+        <FrontServices today={today} />
         <FrontTravel today={today} onRequireAuth={onRequireAuth} />
         <FrontAbout />
         <FrontStory live={live} />
