@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { decode } from 'next-auth/jwt';
 import { getVerifiedEmail } from '@/lib/cookie-auth';
 // HOME-03 (Alex, 2026-10-27): the rail's HOME — where a signed-in `/` lands now.
-import { ANSWERS_HOME } from '@/lib/answers';
+import { ANSWERS_HOME } from '@/lib/answers'; import { PUBLIC_HOME_PARAM } from '@/lib/shellFrame'; // FRAME-01 (Alex, 2026-12-29): the one word that asks for the public page (the header's FRAME-01 note)
 // SELL-02: per offer key, is its Stripe price id set — the one env-presence read, passed to both landings.
 import { offerAvailabilityFromEnv } from '@/lib/offer';
 import HomeClient from '@/components/home/HomeClient';
@@ -55,7 +55,7 @@ import GuestLanding from '@/components/landing/GuestLanding'; import { loadFront
  * it came with, as before. The guest landing below is unchanged; /?tab=compliance
  * still renders the cockpit here; /?tab=calendar still redirects to /runway, the
  * cockpit's calendar tab, which keeps its panel without the card. home03.test.ts
- * holds SIGNED_IN_HOME, ANSWERS_HOME and DAY_CARD_PATH equal.
+ * holds SIGNED_IN_HOME, ANSWERS_HOME and DAY_CARD_PATH equal. FRAME-01 (Alex, 2026-12-29) — A SIGNED-IN VIEWER MAY ASK FOR THIS PAGE: the side menu's Homepage row opens `/` with `homepage` in the address (src/lib/shellFrame.ts PUBLIC_HOME_HREF), and with it there, whatever it holds, the redirect above is skipped and the page draws what every visitor is drawn, the live stops read for it as for a guest's — nothing private is on it, and who the viewer is is not even asked. An old ?tab= link still goes where it went, since the map is read first.
  *
  * EVENTS-01 (Alex, 2026-10-30) — THE DAY RULE. The experiences section under the
  * guest landing's strip compares every event's dates to `today` as 'YYYY-MM-DD'
@@ -113,8 +113,8 @@ export default async function Page({ searchParams }: {
   }
 
   // HOME-02 (Alex, 2026-10-25): a verified arrival lands on the day card's page — carrying the query string as given; the
-  // ?tab= map above has already had its say. HOME-03 (Alex, 2026-10-27): that page is /home (SIGNED_IN_HOME above).
-  if (await isVerifiedAuthed()) {
+  // ?tab= map above has already had its say. HOME-03 (Alex, 2026-10-27): that page is /home (SIGNED_IN_HOME above). FRAME-01 (2026-12-29): unless the address asks for the public page.
+  if (params[PUBLIC_HOME_PARAM] === undefined && (await isVerifiedAuthed())) {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
       for (const v of value === undefined ? [] : typeof value === 'string' ? [value] : value) query.append(key, v);

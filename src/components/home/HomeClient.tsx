@@ -32,15 +32,29 @@ import { startEntitlementCheckout } from '@/lib/checkoutDoor';
 // live in git history; TAB_DESCRIPTORS survives in its leaf for the
 // logged-out pointer cards (ModulePointerCard.tsx:32).
 
-export default function HomeClient({ offerAvailability }: {
+// FRAME-01 (Alex, 2026-12-29) — THE COCKPIT IN THE FRAME. A signed-in viewer's
+// cockpit stands in the frame every signed-in page wears (AppLayout), and three
+// things here follow from that: the band over it is named by the section the
+// launcher has said is open (`section`), never by the tab this file starts on; the
+// opener under the band names no tool, since the band does — a guest, whose page
+// has no band, is still told; and the launcher draws its side menu for a signed-in
+// viewer alone, since a guest's page has no frame for it to stand in. While the
+// browser asks who the viewer is, a page whose cookie was verified on the server
+// (`signedIn`, [tab]/page.tsx) shows the frame waiting; any other shows the empty
+// window it showed.
+export default function HomeClient({ offerAvailability, signedIn = false }: {
   /** SELL-02: per offer key, is its Stripe price id set — the server's env-presence read (page.tsx, [tab]/page.tsx); the locked cards render from it. */
   offerAvailability: Record<string, boolean>;
+  /** FRAME-01 (2026-12-29): the server verified this viewer's cookie, so the frame may stand while the browser asks. One yes or no: no name, no address. */
+  signedIn?: boolean;
 }) {
   const [showLogin, setShowLogin] = useState(false);
   // PR-Hero-PerTab: the hero subhead swaps with the active tab. ModuleLauncher owns the
   // tabs and reports the active one via onTabChange; this mirror drives the hero copy.
   // Default 'calendar' matches ModuleLauncher's initial tab (no flash, no mismatch).
   const [activeTab, setActiveTab] = useState('calendar');
+  // FRAME-01 (2026-12-29): the section the launcher has said is open — none until it has, so the band is never named by the default above.
+  const [section, setSection] = useState<string | undefined>(undefined);
   // PR-Auth-Home → NAV-01c: login from the home page lands on /answers → /home (PERSONAL, then BUSINESS since STATEMENTS-01, Alex, 2026-12-20; PERSONAL, then THE MONTH from COMPARE-01, Alex, 2026-12-11; THE MONTH alone from HOME-CLEAR-01, Alex, 2026-12-10; THE ANSWERS until then),
   // the post-login front door — the same door the /login page and /hub use.
   const [loginMode, setLoginMode] = useState<'login' | 'register'>('login');
@@ -106,8 +120,8 @@ export default function HomeClient({ offerAvailability }: {
         const tools = path ? navToolsOfScreen(path, TOOL_GATE) : [];
         if (tools.length === 0) return null;
         return (
-          <div className="mx-auto w-full max-w-[1800px] px-4 pt-6 lg:px-6">
-            <ToolOpener tools={tools} />
+          <div className="mx-auto w-full max-w-[1800px] px-4 pt-6 lg:px-6 empty:hidden">
+            <ToolOpener tools={tools} named={authed !== true} />
           </div>
         );
       })()}
@@ -118,7 +132,8 @@ export default function HomeClient({ offerAvailability }: {
           below is removed — old landing content is HOME-PR-2. */}
       <ModuleLauncher
         onRequireAuth={() => { setLoginMode('register'); setShowLogin(true); }}
-        onTabChange={setActiveTab}
+        onTabChange={(tab) => { setActiveTab(tab); setSection(tab); }}
+        menu={authed === true}
       />
 
       {/* CPA Disclaimer — FD-3-2: the panel family, mirroring LandingFooter's
@@ -216,12 +231,14 @@ export default function HomeClient({ offerAvailability }: {
   );
 
   if (authed === null) {
+    // FRAME-01 (2026-12-29): rail={false} as below — the launcher brings the menu; until it can, the frame draws one itself.
+    if (signedIn) return <AppLayout rail={false} pending>{null}</AppLayout>;
     return <div className="min-h-screen bg-bg-terminal" aria-busy="true" />;
   }
   if (authed) {
     // rail={false}: ModuleLauncher mounts the rail itself, in select mode. One
     // shell, one rail — AppLayout supplies the bar, the cockpit supplies the rail.
-    return <AppLayout rail={false}>{body}</AppLayout>;
+    return <AppLayout rail={false} section={section}>{body}</AppLayout>;
   }
   return (
     <div className="min-h-screen bg-bg-terminal">

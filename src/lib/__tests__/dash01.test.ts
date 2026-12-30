@@ -251,18 +251,18 @@ const railAt = (pathname: string): string => renderToStaticMarkup(
   createElement(PathnameContext.Provider, { value: pathname }, createElement(RailStateProvider, null, createElement(Rail, {}))),
 );
 
-test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a leaf that imports nothing; the rail reads it by an import of its own and prints it as its first row’s words and as that row’s title — the title on the row whether the rail is open or collapsed, the words only when it is open; drawn on the page itself and on another, the row says Dashboard and Home is printed no more; the address is /home still', () => {
+test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a leaf that imports nothing; the rail reads it by an import of its own and prints it as its first row’s words and as that row’s title — the title only while the rail is folded, the words always, hidden by the stylesheet while it is (FRAME-01, 2026-12-29: re-pointed — the title always and the words only when it was open, until then); drawn on the page itself and on another, the row says Dashboard and Home is printed no more; the address is /home still', () => {
   assert.equal(HOME_NAME, 'Dashboard');
   // THE LEAF: its whole code is the one constant — no import, nothing else exported.
   const leaf = code(NAME_LEAF);
   assert.equal(leaf.trim(), "export const HOME_NAME = 'Dashboard';", 'the leaf’s whole code');
   assert.doesNotMatch(leaf, /\bimport\b|\brequire\s*\(|\bfrom\s*['"`]/, 'it imports nothing: the rail, on every page, reads it');
   assert.deepEqual(Object.keys(homeName), ['HOME_NAME'], 'and exports the name alone');
-  // THE RAIL, by source: the name read from the leaf — its title on the row always, its words when the rail is open.
+  // THE RAIL, by source: the name read from the leaf — its words on the row always, its title while the rail is folded.
   const rail = code(RAIL);
   assert.equal(count(rail, "import { HOME_NAME } from '@/lib/home/homeName';"), 1, 'by an import of its own');
-  assert.equal(count(rail, 'title={HOME_NAME}'), 1, 'the row’s title — all a collapsed rail has to name the row by');
-  assert.equal(count(rail, '{!collapsed && <span className="font-semibold">{HOME_NAME}</span>}'), 1, 'the row’s words, when the rail is open');
+  assert.equal(count(rail, 'title={open ? undefined : HOME_NAME}'), 1, 'the row’s title — all a folded rail has to name the row by'); // FRAME-01 (2026-12-29): re-pointed — on the row while the rail is folded alone; title={HOME_NAME}, always, until then
+  assert.equal(count(rail, '<span>{HOME_NAME}</span>'), 1, 'the row’s words'); // FRAME-01 (2026-12-29): re-pointed — drawn always, hidden by the stylesheet while the rail is folded; drawn only while it was open, in a class of its own, until then
   assert.equal(count(rail, 'HOME_NAME'), 3, 'read three times: the import, the title, the words');
   assert.doesNotMatch(rail, />\s*Home\s*<|title="Home/, 'Home is typed no more');
   // THE RAIL, drawn — on the page itself and on a made-up other.
@@ -272,11 +272,11 @@ test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a
     const rows = [...html.matchAll(/<a ([^>]*\bdata-rail-home="true"[^>]*)>(.*?)<\/a>/g)];
     assert.equal(rows.length, 1, `${pathname}: one first row`);
     const [row, attrs, inner] = rows[0];
-    assert.match(attrs, /\btitle="Dashboard"/, `${pathname}: its title`);
+    assert.doesNotMatch(attrs, /\btitle=/, `${pathname}: no title while the rail is open and its words are read`); // FRAME-01 (2026-12-29): re-pointed — its title said its name, open or folded, until then
     assert.match(attrs, /\bhref="\/home"/, `${pathname}: its door, /home still`);
     assert.equal(attrs.includes('aria-current="page"'), pathname === ANSWERS_HOME, `${pathname}: marked as the page only on the page`);
-    assert.ok(inner.endsWith('<span class="font-semibold">Dashboard</span>'), `${pathname}: its words — ${inner}`);
-    assert.equal(count(row, 'Dashboard'), 2, `${pathname}: the row says it twice — its title and its words`);
+    assert.ok(inner.endsWith('<span>Dashboard</span>'), `${pathname}: its words — ${inner}`); // FRAME-01 (2026-12-29): re-pointed — the row's own class says how the words look; the span wore the class font-semibold until then
+    assert.equal(count(row, 'Dashboard'), 1, `${pathname}: the row says it once — its words`); // FRAME-01 (2026-12-29): re-pointed — twice, its title and its words, until then
     assert.equal(row.includes('Home'), false, `${pathname}: the row says Home no more`);
     assert.doesNotMatch(html, />Home<|title="Home\b/, `${pathname}: nor is Home any row’s words or title`);
   }
@@ -284,11 +284,11 @@ test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a
 
 // ── K2 · THE WIDTH ───────────────────────────────────────────────────────────
 
-test('K2 THE WIDTH — the page’s one main is 1,440px wide at most: its class, whole — the gutter and the rest as they were, the old width named nowhere in the page’s code', () => {
+test('K2 THE WIDTH — the page’s one main wears the frame’s page class: its class, whole — its width and its gutters the stylesheet’s (FRAME-01, 2026-12-29: re-pointed — 1,440px wide at most, typed on it, until then), the old widths named nowhere in the page’s code', () => {
   const page = code(ANSWERS);
-  assert.deepEqual([...page.matchAll(/<main className="([^"]*)"/g)].map((m) => m[1]), ['max-w-[1440px] mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8'], 'the main’s class, whole');
+  assert.deepEqual([...page.matchAll(/<main className="([^"]*)"/g)].map((m) => m[1]), ['fr-page'], 'the main’s class, whole'); // FRAME-01 (2026-12-29): re-pointed — src/components/shell/frame.css says its width and its gutters; max-w-[1440px] mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8 until then
   assert.equal(count(page, '<main'), 1, 'one main');
-  assert.equal(count(page, 'max-w-7xl'), 0, 'the old width, 1,280px, is gone from the page');
+  assert.deepEqual([count(page, 'max-w-7xl'), count(page, 'max-w-[1440px]')], [0, 0], 'the old widths, 1,280px and 1,440px, are gone from the page'); // FRAME-01 (2026-12-29): re-pointed — the first alone until then
 });
 
 // ── K3 · A BOOK'S CARD, DRAWN ────────────────────────────────────────────────

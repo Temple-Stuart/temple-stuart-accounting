@@ -23,6 +23,7 @@ import { navFamilies, navRows, navToolByName } from '../nav';
 import { TOOL_GATE } from '../offer';
 import { ANSWERS_HOME, ANSWER_READS } from '../answers'; // WORTH-01 (2026-12-20): NET_WORTH_READ left the import with the read
 import { OWNER_UTILITIES } from '../shellMenu';
+import { AllToolsList } from '@/components/shell/AllTools'; // FRAME-01 (2026-12-29): the list in the panel the side menu opens — the rail drew it until then
 import Rail from '@/components/shell/Rail';
 import { RailStateProvider } from '@/components/shell/RailState';
 
@@ -40,9 +41,9 @@ const LEFT = {
 const ANSWERS_LEAF = 'src/lib/answers.ts';
 const count = (text: string, piece: string): number => text.split(piece).length - 1;
 
-/** The rail as Next renders it on a page: the pathname context and the rail's own state provider, nothing else. */
+/** The rail as Next renders it on a page: the pathname context and the rail's own state provider, nothing else — and after it the list its Find a tool row opens. FRAME-01 (2026-12-29): re-pointed — the tools and the pages they own stand in that panel, shut until it is asked for (src/components/shell/AllTools.tsx); the rail alone, every tool a row of its own, until then. */
 const railAt = (pathname: string): string => renderToStaticMarkup(
-  createElement(PathnameContext.Provider, { value: pathname }, createElement(RailStateProvider, null, createElement(Rail, {}))),
+  createElement(PathnameContext.Provider, { value: pathname }, createElement(RailStateProvider, null, createElement(Rail, {}), createElement(AllToolsList, { families: navFamilies(TOOL_GATE), onNavigate: () => undefined }))),
 );
 /** Each family's reads as drawn: the family, then each link's href, its marker and the words it shows. */
 const readsOn = (html: string): Array<{ family: string; links: Array<{ href: string; marked: string; label: string; here: boolean }> }> =>
@@ -55,12 +56,13 @@ const readsOn = (html: string): Array<{ family: string; links: Array<{ href: str
       here: a[1].includes('aria-current="page"'),
     })),
   }));
-/** The open tool's sub-rows as drawn: the tool, then each row's href and label. */
+/** The pages the tools own, as drawn: each tool that owns one, then each page's href and label. FRAME-01 (2026-12-29): re-pointed — they stand in the tool's own item of the list, whichever tool is open; in a list of their own, data-tool-subrows, under the open tool alone, until then. */
 const subRowsOn = (html: string): Array<{ tool: string; rows: Array<{ label: string; href: string }> }> =>
-  [...html.matchAll(/<ul class="[^"]*" data-tool-subrows="([^"]+)">(.*?)<\/ul>/g)].map((m) => ({
-    tool: m[1],
-    rows: [...m[2].matchAll(/<a [^>]*data-room="([^"]+)"[^>]*>(.*?)<\/a>/g)].map((a) => ({ href: a[1], label: a[2].replace(/<[^>]+>/g, '') })),
-  }));
+  [...html.matchAll(/<li>(.*?)<\/li>/g)].flatMap((m) => {
+    const tool = /\bdata-tool="([^"]+)"/.exec(m[1])?.[1];
+    const rows = [...m[1].matchAll(/<a [^>]*data-room="([^"]+)"[^>]*>(.*?)<\/a>/g)].map((a) => ({ href: a[1], label: a[2].replace(/<[^>]+>/g, '') }));
+    return tool === undefined || rows.length === 0 ? [] : [{ tool, rows }];
+  });
 
 // ── H1 · THE PAGE ───────────────────────────────────────────────────────────
 
@@ -71,16 +73,17 @@ test('H1 THE PAGE: the client mounts <HomeDatesBar />, then <HomeStatements />, 
   assert.equal(count(host, '<Rail '), 1, 'the rail, once');
   const main = host.slice(host.indexOf('<main'), host.indexOf('</main>'));
   assert.ok(host.indexOf('<main') > -1 && host.indexOf('</main>') > host.indexOf('<main'), 'one main');
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'], 'REELS-01 (2026-12-22): the main holds the dates bar, then the statements, then — for the owner alone — the blog box, each in its boundary — nothing else (STATEMENTS-02, 2026-12-20: the dates bar, then the statements, until then; WORTH-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks, until then; STATEMENTS-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, before that; DATES-01, 2026-12-20: the dates bar, then the compare cards, then the month cards, before that; COMPARE-01, Alex, 2026-12-11: the compare cards, then the month cards, before that; the month cards alone before that)'); // REELS-01 (2026-12-22): re-pointed — the blog box third, in its own boundary, the owner's alone ({isAdmin && (…)}); ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements'] until then // STATEMENTS-02 (2026-12-20): re-pointed — the compare cards, the statement card, the balance sheets and the checks after the dates bar until then. WORTH-01 (2026-12-20): re-pointed — the balance sheets and the checks after the statement card. STATEMENTS-01 (2026-12-20): re-pointed — the statement card in the month cards' place. DATES-01 (2026-12-20): re-pointed — the dates bar mounts first in the main
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'], 'FRAME-01 (2026-12-29): the main holds the statements, then — for the owner alone — the blog box, the dates bar before it, in the band over the page (REELS-01, 2026-12-22, until then: the main holds the dates bar, then the statements, then — for the owner alone — the blog box, each in its boundary — nothing else (STATEMENTS-02, 2026-12-20: the dates bar, then the statements, until then; WORTH-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks, until then; STATEMENTS-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, before that; DATES-01, 2026-12-20: the dates bar, then the compare cards, then the month cards, before that; COMPARE-01, Alex, 2026-12-11: the compare cards, then the month cards, before that; the month cards alone before that))'); // REELS-01 (2026-12-22): re-pointed — the blog box third, in its own boundary, the owner's alone ({isAdmin && (…)}); ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements'] until then // STATEMENTS-02 (2026-12-20): re-pointed — the compare cards, the statement card, the balance sheets and the checks after the dates bar until then. WORTH-01 (2026-12-20): re-pointed — the balance sheets and the checks after the statement card. STATEMENTS-01 (2026-12-20): re-pointed — the statement card in the month cards' place. DATES-01 (2026-12-20): re-pointed — the dates bar mounts first in the main // FRAME-01 (2026-12-29): re-pointed — ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'] until then
+  assert.ok(host.indexOf('<HomeDatesBar />') > -1 && host.indexOf('<HomeDatesBar />') < host.indexOf('<main'), 'FRAME-01 (2026-12-29): the dates bar stands before the main');
   for (const name of Object.keys(LEFT)) {
     assert.doesNotMatch(host, new RegExp(`<${name}\\b`), `${name} is not mounted`);
     assert.doesNotMatch(host, new RegExp(`import ${name}\\b|from '[^']*/${name}'`), `${name} is not imported`);
   }
   for (const mark of ['ANSWER_ROWS', 'data-answers', 'data-net-worth']) assert.equal(count(host, mark), 0, `no ${mark}`);
   assert.doesNotMatch(host, /from '@\/lib\/answers'|from '@\/lib\/answersState'/, 'no import from the answers or their state');
-  // The page hands the client the viewer alone — the offer map fed the answer cards.
+  // The page hands the client nothing — the offer map fed the answer cards, and the client names the viewer from its own read.
   const page = code(HOME_PAGE);
-  assert.match(page, /return <AnswersClient viewer=\{viewer \?\? ''\} \/>;/);
+  assert.match(page, /return <AnswersClient \/>;/); // FRAME-01 (2026-12-29): re-pointed — the page reads no cookie and hands no viewer; `return <AnswersClient viewer={viewer ?? ''} />;` until then
   assert.doesNotMatch(page, /offerAvailability/);
   // Nothing /home imports, however deep, reaches what left the page: the shared import reader's closure of the page.
   const { files } = closureOf([HOME_PAGE]);
@@ -95,8 +98,8 @@ test('H2 THE FACTS: the one read is /api/auth/me — isAdmin and the entitlement
   assert.deepEqual([...host.matchAll(/readJson<\w+>\('([^']+)'\)/g)].map((m) => m[1]), ['/api/auth/me'], 'one read');
   assert.deepEqual([...host.matchAll(/\bfetch\(([^,)]+)/g)].map((m) => m[1]), ['endpoint', "'/api/auth/logout'"], 'the reader’s one fetch, and the sign-out’s POST');
   assert.doesNotMatch(host, /\/api\/accounts|\/api\/entities|accountsLinked|soleProp|\bents\b/, 'no accounts or entities read');
-  assert.match(host, /interface ViewerFacts \{ isAdmin: boolean; entitledKeys: readonly string\[\] \}/);
-  assert.match(host, /setIsAdmin\(Boolean\(me\.data\.user\.isAdmin\)\);\n\s*const base = \{ isAdmin: me\.data\.user\.isAdmin === true, entitledKeys: me\.data\.user\.entitledCategories \?\? \[\] \};\n\s*setFacts\(base\);/);
+  assert.match(host, /interface ViewerFacts \{ isAdmin: boolean; entitledKeys: readonly string\[\]; name: string \}/); // FRAME-01 (2026-12-29): re-pointed — the viewer's name from the same one read; the page's cookie named them until then
+  assert.match(host, /setIsAdmin\(Boolean\(me\.data\.user\.isAdmin\)\);\n\s*const base = \{ isAdmin: me\.data\.user\.isAdmin === true, entitledKeys: me\.data\.user\.entitledCategories \?\? \[\], name: me\.data\.user\.name \};\n\s*setFacts\(base\);/); // FRAME-01 (2026-12-29): re-pointed — `name` joins the two; `{ isAdmin: …, entitledKeys: … }` until then
   assert.match(host, /<Rail entitledKeys=\{facts\?\.entitledKeys\} isAdmin=\{isAdmin\} \/>/);
   assert.match(host, /if \(me\.status !== 'ok'\) \{ if \(me\.status === 'failed'\) setProfileError\(me\.message\); return; \}/, 'a failed read is said, never guessed');
 });
@@ -132,7 +135,7 @@ test('H4 THE LAWS: the script keeps its 11,254 lines; its clauses forbid the she
   assert.ok(lineOf("if (clientSrc && ['ANSWER_ROWS.map(', 'data-answers', 'data-net-worth'].some((mark) => clientSrc.includes(mark))) violations.push(").includes('no ANSWER_ROWS.map('));
   assert.ok(lineOf('if (cardMounts !== 0 || /import DayCard from/.test(host)) twoListsFail(').includes('never; /home holds the month cards alone'), 'the two-lists law: the card never on /home');
   assert.ok(lineOf('if ([answersAt, netWorthAt, cardAt, ledgerAt, sheetAt].some((at) => at > -1)) hlFail(').length > 0, 'the home ledger law: all five absent');
-  assert.ok(lineOf("const mainTags = [...hmAnswers.slice(hmAnswers.indexOf('<main'), hmAnswers.indexOf('</main>')).matchAll(").includes("mainTags.join(' ') === 'HomeDatesBar HomeStatements HomeBlog'"), 'REELS-01 (2026-12-22): the home month law — the dates bar, then the statements, then — for the owner alone — the blog box, alone in the main (STATEMENTS-02, 2026-12-20: the dates bar, then the statements, until then; WORTH-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks, until then; STATEMENTS-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, before that; DATES-01, 2026-12-20: the dates bar, then the compare cards, then the month cards, before that; COMPARE-01, Alex, 2026-12-11: the compare cards, then the month cards, before that; the month cards alone before that)'); // REELS-01 (2026-12-22): re-pointed — 'HomeDatesBar HomeStatements HomeBlog'; 'HomeDatesBar HomeStatements' until then // STATEMENTS-02 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeStatementCard HomeBalanceSheets HomeChecks' until then. WORTH-01 (2026-12-20): re-pointed — the law names the balance sheets fourth and the checks fifth. STATEMENTS-01 (2026-12-20): re-pointed — the law names the statement card third. DATES-01 (2026-12-20): re-pointed — the law names the dates bar first
+  assert.ok(lineOf("const mainTags = [...hmAnswers.slice(hmAnswers.indexOf('<main'), hmAnswers.indexOf('</main>')).matchAll(").includes("mainTags.join(' ') === 'HomeStatements HomeBlog'"), 'FRAME-01 (2026-12-29): the statements and the blog box alone in the main, the dates bar before it; REELS-01 (2026-12-22): the home month law — the dates bar, then the statements, then — for the owner alone — the blog box, alone in the main (STATEMENTS-02, 2026-12-20: the dates bar, then the statements, until then; WORTH-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, then the balance sheets, then the checks, until then; STATEMENTS-01, 2026-12-20: the dates bar, then the compare cards, then the statement card, before that; DATES-01, 2026-12-20: the dates bar, then the compare cards, then the month cards, before that; COMPARE-01, Alex, 2026-12-11: the compare cards, then the month cards, before that; the month cards alone before that)'); // REELS-01 (2026-12-22): re-pointed — 'HomeDatesBar HomeStatements HomeBlog'; 'HomeDatesBar HomeStatements' until then // STATEMENTS-02 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeStatementCard HomeBalanceSheets HomeChecks' until then. WORTH-01 (2026-12-20): re-pointed — the law names the balance sheets fourth and the checks fifth. STATEMENTS-01 (2026-12-20): re-pointed — the law names the statement card third. DATES-01 (2026-12-20): re-pointed — the law names the dates bar first // FRAME-01 (2026-12-29): re-pointed — 'HomeDatesBar HomeStatements HomeBlog' until then
   assert.match(comments(LAW), /1\. THE MOUNT on \/home: \/home mounts the dates bar, then the statements, then — for the owner alone — the blog box — REELS-01 \(Alex, 2026-12-22\): <HomeDatesBar \/> then <HomeStatements \/> then <HomeBlog \/>, each once, each in its Suspense boundary, the only components in the page's <main>, in that order, the third inside `\{isAdmin && \(` alone, in its wrapper data-home-blog-mount \(STATEMENTS-02, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeStatements \/> until then; WORTH-01, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeStatementCard \/> then <HomeBalanceSheets \/> then <HomeChecks \/> until then; STATEMENTS-01, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeStatementCard \/> until then; DATES-01, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeMonthCards \/> until then; COMPARE-01, Alex, 2026-12-11: <HomeCompareCards \/> then <HomeMonthCards \/> until then; HOME-CLEAR-01, Alex, 2026-12-10: <HomeMonthCards \/> alone until then\)/); // REELS-01 (2026-12-22): re-pointed — the clause names the blog box third, the owner's alone; '… then the statements — STATEMENTS-02 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeStatements />, … in that order (WORTH-01, …' until then // STATEMENTS-02 (2026-12-20): item 1 re-said — 'the compare cards, then the statement card, then the balance sheets, then the checks — WORTH-01 …: <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard /> then <HomeBalanceSheets /> then <HomeChecks />, …' until then. WORTH-01 (2026-12-20): item 1 re-said — 'the statement card — STATEMENTS-01 …: <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard />, …' until then. STATEMENTS-01 (2026-12-20): item 1 re-said — 'the month cards — DATES-01 …: <HomeDatesBar /> then <HomeCompareCards /> then <HomeMonthCards />, …' until then. DATES-01 (2026-12-20): item 1 re-said — 'the compare cards, then the month cards — COMPARE-01 …: <HomeCompareCards /> then <HomeMonthCards />, …' until then. COMPARE-01 (Alex, 2026-12-11): item 1 re-said — 'the month cards alone — HOME-CLEAR-01 …: <HomeMonthCards /> once, … the only component' until then
   // The activity law blanks single-quoted spans over the script's own code and then looks for the seal's calls: an apostrophe in a
   // re-said message would unpair every span after it and bare the quoted names — so the blanked script shows none.
@@ -221,7 +224,7 @@ test('H5 THE RAIL — the reads: COMPARE-01 (2026-12-11) — the rail draws NO f
   assert.doesNotMatch(rail, /'\/income'|'\/net-worth'|Income · a read|Net worth · a read|data-rail-read/, 'no read retyped, no read marker');
 });
 
-test('H5 THE RAIL — the panels: Runway under Budget and Trade under Brokerage, drawn when that tool is open, from the registry’s links — the cockpit’s own paths in the cockpit’s own labels', () => {
+test('H5 THE RAIL — the panels: Runway under Budget and Trade under Brokerage, in the list the side menu opens, whichever tool is open (FRAME-01, 2026-12-29; on the rail, when that tool was open, until then), from the registry’s links — the cockpit’s own paths in the cockpit’s own labels', () => {
   const launcher = code(LAUNCHER);
   for (const toolName of ['Budget', 'Brokerage'] as const) {
     const links = TOOL_REGISTRY.find((t) => t.name === toolName)?.links ?? assert.fail(`${toolName} has no row`);
@@ -230,13 +233,13 @@ test('H5 THE RAIL — the panels: Runway under Budget and Trade under Brokerage,
     assert.equal(keys.length, 1, `${toolName} holds one cockpit panel`);
     const label = new RegExp(`\\{ key: '${keys[0]}',\\s+label: '([^']+)',`).exec(launcher)?.[1] ?? assert.fail(`the cockpit has no ${keys[0]} tab`);
     assert.deepEqual(links, [{ label, href: COCKPIT_PATH[keys[0]] }], `${toolName} links its panel, one spelling`);
-    // Open: on the tool's own page, the rail draws exactly those links under it, and no other tool's.
+    // On the tool's own page, exactly those links are drawn under it. FRAME-01 (2026-12-29): re-pointed — every tool's pages are drawn there, so the one tool's are picked out; 'and no other tool's' until then.
     const row = navToolByName(toolName, TOOL_GATE);
     assert.ok(row.href, `${toolName} has a page`);
-    assert.deepEqual(subRowsOn(railAt(row.href as string)), [{ tool: toolName, rows: links.map((l) => ({ label: l.label, href: l.href as string })) }], `${toolName} open`);
+    assert.deepEqual(subRowsOn(railAt(row.href as string)).filter(({ tool }) => tool === toolName), [{ tool: toolName, rows: links.map((l) => ({ label: l.label, href: l.href as string })) }], `${toolName} open`);
   }
   assert.deepEqual(TOOL_REGISTRY.find((t) => t.name === 'Budget')?.links, [{ label: 'Runway', href: '/runway' }]);
   assert.deepEqual(TOOL_REGISTRY.find((t) => t.name === 'Brokerage')?.links, [{ label: 'Trade', href: '/trade' }]);
-  // Closed: on /home neither tool is open, so neither panel is drawn.
-  assert.deepEqual(subRowsOn(railAt(ANSWERS_HOME)), [], 'no tool open on /home');
+  // On /home neither tool is open, and both panels keep their doors. FRAME-01 (2026-12-29): re-pointed — neither was drawn there until then.
+  assert.deepEqual(subRowsOn(railAt(ANSWERS_HOME)).filter(({ tool }) => tool === 'Budget' || tool === 'Brokerage').map(({ tool, rows }) => [tool, rows.map((r) => r.href)]), [['Budget', ['/runway']], ['Brokerage', ['/trade']]], 'on /home as on any page');
 });

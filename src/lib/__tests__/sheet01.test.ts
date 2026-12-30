@@ -284,7 +284,7 @@ test('T11 no fold export is left in ledger.ts — the TIMEDAY-01 block is delete
   assert.match(comments(SHEET_RULES), /SHEET-01 \(Alex, 2026-11-28\): THE DAY VIEW FOLDS NOTHING — the TIMEDAY-01 block stood here/);
   assert.doesNotMatch(comments(SHEET_RULES), /── TIMEDAY-01/, 'its heading went with it');
   const s = code(SECTION);
-  assert.match(s, /<section className="space-y-1\.5 \[&_div:has\(>\[data-ledger-table\]\)\]:max-h-\[calc\(100vh-8rem\)\] \[&_div:has\(>\[data-ledger-table\]\)\]:overflow-y-auto" data-ledger>/, 'its own class — a plain literal, handed no period');
+  assert.match(s, /<section className="space-y-1\.5 \[&_div:has\(>\[data-ledger-table\]\)\]:max-h-\[calc\(100dvh-var\(--fr-head\)-var\(--fr-band\)-3\.5rem\)\] \[&_div:has\(>\[data-ledger-table\]\)\]:overflow-y-auto" data-ledger>/, 'its own class — a plain literal, handed no period'); // FRAME-01 (2026-12-29): re-pointed — the box's height is the window less the frame's header and band, by the stylesheet's own two measures, and 3.5rem; the window less 8rem until then
   assert.doesNotMatch(s, /:hidden|data-ledger-day-place/, 'no class takes a column off the screen; no place line above the table');
   assert.equal(LEDGER_COLUMNS.length, 38); // VIA-01 (2026-11-30): BOOKED VIA and its tag after INSTAGRAM TAG — 30 until then · SHEET-03 (2026-11-29): COVERS FROM, COVERS TO, DAYS and DAILY COST in, after BUDGET — 26 until then · SHEET-02 (2026-11-29): END DATE, RECURRING and FREQUENCY in, PLANNED MIN and LOGGED MIN out — 25 until then · PLANWHY-01 (2026-12-04): WHY after BOOKED VIA INSTAGRAM TAG — 32 until then // RECWHAT-01 (2026-12-05): thirty-four — WHAT after NOTES; 33 until then // HOST-03 (2026-12-18): thirty-eight — HOST · SPOTS · RSVP BY · INVITE after WHY; 34 until then
 });

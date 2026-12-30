@@ -132,7 +132,7 @@ test('T4 globals.css draws the box’s scrollbars: five rules on its selector, e
 // ── T5 · THE BOX AND THE TFOOT, AS THEY WERE ─────────────────────────────────
 
 test('T5 the box’s classes (LedgerSection :303) and LEDGER_TABLE_CLASS’s tfoot sticky cells are as they were', () => {
-  assert.equal(linesOf(SECTION)[302], '    <section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100vh-8rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>');
+  assert.equal(linesOf(SECTION)[302], '    <section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100dvh-var(--fr-head)-var(--fr-band)-3.5rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>'); // FRAME-01 (2026-12-29): re-pointed — the box's height is the window less the frame's header and band, by the stylesheet's own two measures, and 3.5rem; the window less 8rem until then
   for (const variant of ['[&_tfoot_th]:sticky', '[&_tfoot_th]:bottom-0', '[&_tfoot_td]:sticky', '[&_tfoot_td]:bottom-0']) assert.equal(count(LEDGER_TABLE_CLASS, variant), 1, variant);
   assert.equal(count(code('src/components/table/DataTable.tsx'), '<div className="overflow-x-auto border border-border rounded bg-white">'), 1, 'the box DataTable draws');
 });

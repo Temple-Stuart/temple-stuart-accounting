@@ -14,14 +14,17 @@
  *
  * THE PICTURE is the public hero's own file, its path typed here and in the landing page alone.
  *
+ * FRAME-01 (Alex, 2026-12-29) — THE LINE IS A LIST NOW, AND THE PICTURE LEFT. The band is the frame's own
+ * (src/components/shell/PageBand.tsx): it is handed the phrases one by one and draws the dot between two itself, so
+ * homeBannerLine hands back the span's words and the currency as two phrases, and the currency alone when no span is read.
+ * The picture's path left with the picture — the stylesheet draws the band — and the landing page types it alone.
+ *
  * THIS FILE IS PURE: no database, no network, no clock, no environment, no React.
  */
 import { FUNCTIONAL_CURRENCY } from '@/lib/books/functionalCurrency';
 import type { HomeSpan } from './homeDates';
-import { MONTH_NAMES, NOTE_JOIN } from './monthCards';
+import { MONTH_NAMES } from './monthCards';
 
-/** The band's picture: the public hero's own file. */
-export const HOME_BANNER_PICTURE_SRC = '/brand/hero-castle.webp';
 /** Between a span's first day and its last. */
 export const HOME_SPAN_DASH = ' – ';
 
@@ -55,7 +58,7 @@ export function homeSpanWords(span: HomeSpan): string {
   return `${first}, ${firstYear}${HOME_SPAN_DASH}${last}, ${lastYear}`;
 }
 
-/** The line under the page's name: the span's words, the join, the books' currency; with no span read, the currency alone. */
-export function homeBannerLine(span: HomeSpan | null): string {
-  return span === null ? FUNCTIONAL_CURRENCY : `${homeSpanWords(span)}${NOTE_JOIN}${FUNCTIONAL_CURRENCY}`;
+/** The phrases under the page's name (FRAME-01, 2026-12-29: a list, one string until then): the span's words, then the books' currency; with no span read, the currency alone. */
+export function homeBannerLine(span: HomeSpan | null): readonly string[] {
+  return span === null ? [FUNCTIONAL_CURRENCY] : [homeSpanWords(span), FUNCTIONAL_CURRENCY];
 }

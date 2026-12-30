@@ -24,6 +24,15 @@
  *
  * THIS FILE IS PURE: no database, no network, no clock, no environment, no React. Today is handed in — the bar reads the
  * browser's (localToday) on mount; every word is a constant here.
+ *
+ * FRAME-01 (Alex, 2026-12-29) — SEVEN PICKS, IN A PANEL. The dates open from one button in the Dashboard's band
+ * (src/components/home/HomeDatesBar.tsx), and the panel's words stand here with the rest. The picks are seven, in this order,
+ * where they were four in another: This year; This quarter — the three months of the calendar quarter today is in; This month;
+ * Last month; Last 30 days — today and the 29 before it; Next 90 days; Last year. Two of them can read the same days — on the
+ * thirtieth of a month that has thirty, This month and Last 30 days do — and then the first in the order is the one that is
+ * lit, as it was by the same search. The box that was To is named Through, since its day is counted, and the words for a From
+ * past it say so; the param it writes is still ?to=. The rule for a pair, its other refusals and the write did not change, and
+ * with neither param the page still opens on this month.
  */
 import { periodOfDay } from '@/lib/books/period';
 import { isIsoDay } from '@/lib/budget/days';
@@ -45,7 +54,7 @@ export class HomeDatesError extends Error {
 
 // ── THE WORDS ───────────────────────────────────────────────────────────────
 
-/** The bar's two date boxes, in their order — and the word between them is the second's. */
+/** The bar's two date boxes, in their order — and the word between them is the second's (FRAME-01, 2026-12-29: the panel names each box and draws no word between; a statement card's name still says it, statementCard.ts). */
 export const HOME_DATE_SIDES = ['from', 'to'] as const;
 export type HomeDateSide = (typeof HOME_DATE_SIDES)[number];
 export const HOME_DATES_BETWEEN_WORD: HomeDateSide = 'to';
@@ -53,19 +62,28 @@ export const HOME_DATES_BETWEEN_WORD: HomeDateSide = 'to';
 export const HOME_DATE_PARAMS: Readonly<Record<HomeDateSide, string>> = { from: 'from', to: 'to' };
 /** The bar's name for a screen reader. */
 export const HOME_DATES_NAME = 'Dates';
-/** Each date box's name for a screen reader. */
-export const HOME_DATE_BOX_NAMES: Readonly<Record<HomeDateSide, string>> = { from: 'From', to: 'To' };
-export const FROM_AFTER_TO_WORDS = 'From is after To';
+/** FRAME-01 (2026-12-29): the panel's title, the heading over its two boxes and the button under them. */
+export const HOME_DATES_TITLE = 'Reporting period';
+export const CUSTOM_DATES_WORDS = 'Custom dates';
+export const APPLY_DATES_WORDS = 'Apply dates';
+/** Each date box's name (FRAME-01, 2026-12-29: the second is Through; it was To, and each a name for a screen reader alone, until then). */
+export const HOME_DATE_BOX_NAMES: Readonly<Record<HomeDateSide, string>> = { from: 'From', to: 'Through' };
+export const FROM_AFTER_TO_WORDS = 'From is after Through';
 /** Lit when the dates read a span that is no pick's. */
 export const CUSTOM_WORDS = 'Custom';
 /** How many days Next 90 days holds, both ends counted. */
 export const NEXT_DAYS = 90;
+/** FRAME-01 (2026-12-29): how many days Last 30 days holds, today counted. */
+export const LAST_DAYS = 30;
 
-/** The quick picks, in their order — each a key and its words. */
+/** The quick picks, in their order — each a key and its words (FRAME-01, 2026-12-29: seven; four, This month first, until then). */
 export const HOME_DATE_PICKS = [
-  { key: 'this-month', words: 'This month' },
-  { key: 'next-90-days', words: `Next ${NEXT_DAYS} days` },
   { key: 'this-year', words: 'This year' },
+  { key: 'this-quarter', words: 'This quarter' },
+  { key: 'this-month', words: 'This month' },
+  { key: 'last-month', words: 'Last month' },
+  { key: 'last-30-days', words: `Last ${LAST_DAYS} days` },
+  { key: 'next-90-days', words: `Next ${NEXT_DAYS} days` },
   { key: 'last-year', words: 'Last year' },
 ] as const;
 export type HomeDatePick = (typeof HOME_DATE_PICKS)[number]['key'];
@@ -142,23 +160,36 @@ const yearSpanOf = (year: number): HomeSpan => {
   return { from: `${y}-01-01`, to: `${y}-12-31` };
 };
 
+/** FRAME-01 (2026-12-29): the calendar quarter a day is in — its three months, from the first day of the first to the last day of the third. */
+const quarterSpanOf = (day: IsoDay): HomeSpan => {
+  const first = Math.floor((Number(day.slice(5, 7)) - 1) / 3) * 3 + 1;
+  const monthOf = (month: number): HomeSpan => monthSpanOf(`${day.slice(0, 4)}-${String(month).padStart(2, '0')}-01`);
+  return { from: monthOf(first).from, to: monthOf(first + 2).to };
+};
+
 /** A pick's span for a today — calendar arithmetic on the string; a today that is no day refused by name. */
 export function homePickSpanOf(pick: HomeDatePick, today: IsoDay): HomeSpan {
   const day = todayOf(today);
   const year = Number(day.slice(0, 4));
   switch (pick) {
-    case 'this-month':
-      return monthSpanOf(day);
-    case 'next-90-days':
-      return { from: day, to: shiftDay(day, NEXT_DAYS - 1) };
     case 'this-year':
       return yearSpanOf(year);
+    case 'this-quarter':
+      return quarterSpanOf(day);
+    case 'this-month':
+      return monthSpanOf(day);
+    case 'last-month':
+      return monthSpanOf(shiftDay(monthSpanOf(day).from, -1));
+    case 'last-30-days':
+      return { from: shiftDay(day, 1 - LAST_DAYS), to: day };
+    case 'next-90-days':
+      return { from: day, to: shiftDay(day, NEXT_DAYS - 1) };
     case 'last-year':
       return yearSpanOf(year - 1);
   }
 }
 
-/** What the dates light: the pick whose span they read; 'custom' when they read a span that is no pick's; null when they read nothing. */
+/** What the dates light: the pick whose span they read — the first in the order, when two read it; 'custom' when they read a span that is no pick's; null when they read nothing. */
 export function homePickOf(dates: HomeDates, today: IsoDay): HomeDatesLit | null {
   const read = dates.read;
   if (read === null) return null;

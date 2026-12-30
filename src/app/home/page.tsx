@@ -1,4 +1,3 @@
-import { getVerifiedEmail } from '@/lib/cookie-auth';
 import AnswersClient from '@/components/answers/AnswersClient';
 
 /**
@@ -16,10 +15,15 @@ import AnswersClient from '@/components/answers/AnswersClient';
  * state, never a number). The verified cookie names the viewer for
  * the shell bar; nothing here touches the database, so the page renders for a
  * signed cookie alone — the NAV-01c verification shape.
+ *
+ * FRAME-01 (Alex, 2026-12-29): the page reads no cookie. It read the signed one only
+ * to name the viewer; the page's own read of /api/auth/me names them now, and until it
+ * has answered nothing does (AnswersClient.tsx). Who may open the page did not change:
+ * the middleware turns an unverified visitor away before it is drawn, and every read
+ * the page makes is gated in its own route, as the lines above say.
  */
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage() {
-  const viewer = await getVerifiedEmail();
-  return <AnswersClient viewer={viewer ?? ''} />;
+export default function HomePage() {
+  return <AnswersClient />;
 }

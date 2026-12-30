@@ -218,7 +218,7 @@ interface Props {
   onRequireAuth: () => void;
   /** PR-Hero-PerTab: notifies the parent (page.tsx) of the active tab so the hero
    *  subhead up top can swap to that tab's descriptor. Optional/additive. */
-  onTabChange?: (tab: string) => void;
+  onTabChange?: (tab: string) => void; /** FRAME-01 (Alex, 2026-12-29): draw the side menu beside the sections — true when not passed. HomeClient says no for a guest, whose page has no frame for it to stand in. */ menu?: boolean;
   /** SELL-02: per offer key, is its Stripe price id set — server-computed (page.tsx), passed down to the locked cards; never read here. */
 }
 
@@ -381,7 +381,7 @@ export function BooksPanel({ booksLocked, lapsed }: { booksLocked: boolean; laps
   );
 }
 
-export default function ModuleLauncher({ onRequireAuth, onTabChange }: Props) {
+export default function ModuleLauncher({ onRequireAuth, onTabChange, menu = true }: Props) {
   // Auth state: null = unknown (initial), true/false once /api/auth/me resolves.
   const [authed, setAuthed] = useState<boolean | null>(null);
   // PR-2b: per-category entitlements + user id (server-computed via /api/auth/me). Drive the
@@ -653,8 +653,8 @@ export default function ModuleLauncher({ onRequireAuth, onTabChange }: Props) {
           through the SAME selectTab funnel the menus used, so the URL is written as
           today and every deep link still restores (the path/param effect above is
           untouched). The lock chip reads the entitlement keys this component already
-          holds — no second request. */}
-      <Rail activeModule={activeModule} onSelectModule={selectTab} entitledKeys={authed === null ? undefined : entitledCategories} isAdmin={isAdmin} />
+          holds — no second request. FRAME-01 (Alex, 2026-12-29): it is the frame's side menu now, drawn when `menu` says so. */}
+      {menu && <Rail activeModule={activeModule} onSelectModule={selectTab} entitledKeys={authed === null ? undefined : entitledCategories} isAdmin={isAdmin} />}
       <div className="min-w-0 flex-1">
       {/* HOME-PR-7: each module is its own FULL-WIDTH band with an ALTERNATING
           background (white / light-gray bg-bg-row) + generous vertical padding,
@@ -841,8 +841,8 @@ export default function ModuleLauncher({ onRequireAuth, onTabChange }: Props) {
                 bookings. Every control a phase held survives on its section; a
                 phase only hid the others. The four receipts (TRIPS / BOOKED ON
                 TRIP / BUDGET LINES / UNATTACHED) were counts the surfaces show
-                themselves. */}
-            <div className="rounded-lg border border-border bg-ts-white px-4 pt-4" data-travel-section="header">
+                themselves. FRAME-01 (Alex, 2026-12-29): the header's card is not drawn while the opener has nothing to say — the band over the page names the tool. */}
+            <div className="rounded-lg border border-border bg-ts-white px-4 pt-4 empty:hidden" data-travel-section="header">
               <ToolOpener tools={[navToolByName('Travel', TOOL_GATE)]} />
             </div>
 

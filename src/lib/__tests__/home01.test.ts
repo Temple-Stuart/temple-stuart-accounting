@@ -60,7 +60,7 @@ test('A the Runway panel mounted the day card first (HOME-01) — HOME-03 (Alex,
   // No entity provider — the card never read one, here or on /home.
   assert.doesNotMatch(l, /OperationsEntityProvider|useOperationsEntity/);
   // The frame is the layout's page gutter — the frame the card had on /time — so the deck's lg bleed has its room (WIDTH-01).
-  assert.match(code(APP_LAYOUT), /page \? 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8'/);
+  assert.match(code(APP_LAYOUT), /page \? 'fr-page'/); // FRAME-01 (2026-12-29): re-pointed — a page main wears the frame's page class, its width and gutters the stylesheet's; max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8 until then
   assert.match(code(DECK), /export const DECK_BLEED_QUERY = '\(min-width: 1024px\)';/);
   assert.match(code(DECK), /marginLeft: bleed \? -DECK_PEEK : 0, marginRight: bleed \? -DECK_PEEK : 0/);
   // The ruling-D note moved with the card (HOME-03): Time's component, now on /home — answers/AnswersClient.tsx says so; no Home registry row still. HOME-CLEAR-01 (Alex, 2026-12-10): until then — the card left /home, so the host's doc says it left and holds no "moved here" (the ruling-D note until then).

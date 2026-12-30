@@ -757,7 +757,7 @@ test('G8 in the source, the section: 488 lines, the three lines the registry cit
   assert.doesNotMatch(TOOL_REGISTRY.find((t) => t.name === 'Time')?.citation ?? '', /LedgerSection\.tsx:\d+/, 'the registry cites no line of the section now'); // SHEET-02 (2026-11-29): lines[439] held the TOTAL row's two sums, cited, until then · SHEET-01 (2026-11-28): the coverage line is gone; the registry cites the TOTAL row's two sums; SHEET-01 (2026-11-28): PART 3 moved it — three lines more above; EDIT-01 (2026-11-28): the section grew above it — every line from :290 moved by eight (two imports, an import line, the read of `editing` and the frame's call), the TOTAL row by twenty (the open cell's line above it); EDIT-01 (2026-11-28) (PART 4): :440 — the ✕'s question stands beneath each row, above the TOTAL row; :430 until then
   assert.doesNotMatch(s, /data-ledger-group-planned-hours|data-ledger-said-planned/, 'the summary’s hours and the coverage line are gone — the registry cites neither'); // SHEET-01 (2026-11-28): re-pointed to its absence
   // The section's class: the table's box takes what is left of the window.
-  assert.ok(lines[302].includes('<section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100vh-8rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>'), ':303 — its own class alone'); // SHEET-01 (2026-11-28): the section's class is its own alone — no fold; SHEET-01 (2026-11-28): PART 3 moved it — three lines more above; EDIT-01 (2026-11-28): the section grew above it — every line from :290 moved by eight (two imports, an import line, the read of `editing` and the frame's call), the TOTAL row by twenty (the open cell's line above it)
+  assert.ok(lines[302].includes('<section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100dvh-var(--fr-head)-var(--fr-band)-3.5rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>'), ':303 — its own class alone'); // FRAME-01 (2026-12-29): re-pointed — the window less the frame's two measures and 3.5rem; max-h-[calc(100vh-8rem)] until then // SHEET-01 (2026-11-28): the section's class is its own alone — no fold; SHEET-01 (2026-11-28): PART 3 moved it — three lines more above; EDIT-01 (2026-11-28): the section grew above it — every line from :290 moved by eight (two imports, an import line, the read of `editing` and the frame's call), the TOTAL row by twenty (the open cell's line above it)
   // The five lines under it are a note: no markup stands between the section's tag and the shared table.
   assert.equal(lines.slice(303, 308).join('').replace(/\s+/g, ''), '{}', ':304–:308 hold one comment and nothing else'); // SHEET-01 (2026-11-28): the section gained three lines in PART 3 — the `adding` state and its note, the `first` prop; :244–:316 moved by two, :317 on by three; EDIT-01 (2026-11-28): the section grew above it — every line from :290 moved by eight (two imports, an import line, the read of `editing` and the frame's call), the TOTAL row by twenty (the open cell's line above it)
   // The controls on ONE line: title, the two leaves exactly as they were mounted, a divider — at the head of the shared table's controls.
@@ -840,23 +840,15 @@ test('G9 the grid’s class is typed WHOLE, exactly as ruled — the rule file�
   assert.match(whole, /COALEVELS-01 \(Alex, 2026-11-27\): THE GRID\./);
 });
 
-test('G10 the shell: ToolOpener takes ONE new prop, `compact` — false when not passed — and /time alone passes it; compact is one line: the family, then each tool’s number, name, status and its registry line cut to the line, whole in its title; the wide page’s padding; the two leaves’ roots by `open`', () => {
+test('G10 the shell: ToolOpener takes ONE new prop, `compact` — false when not passed — and /time alone passes it; compact is one line: what the band over the page does not say, and the registry line cut to the line, whole in its title (FRAME-01, 2026-12-29: the family, then each tool’s number, name and status before it, until then); the wide page’s padding; the two leaves’ roots by `open`', () => {
   const o = code(OPENER);
-  assert.ok(o.includes('export default function ToolOpener({ tools, line, actions, compact = false }: {'));
+  // FRAME-01 (2026-12-29): re-pointed — the band over the page says its name and its family, so the opener has one header for both shapes and a second optional prop, `named` (src/lib/__tests__/frame01.test.ts F9 runs it). Until then: a branch of its own for compact, holding a header on one line with the family, the h1, the chip and the line cut to it, and the full header after it.
+  assert.ok(o.includes('export default function ToolOpener({ tools, line, actions, compact = false, named = false }: {'));
   assert.match(o, /\n\s*compact\?: boolean;\n/);
-  assert.equal(countOf(o, /\bcompact\b/g), 3, 'the prop, its default, and the one test of it');
-  const start = o.indexOf('  if (compact) {\n');
-  assert.ok(start > 0, 'the one test of the prop');
-  const branch = o.slice(start, o.indexOf('\n  }\n', start));
-  assert.ok(branch.includes('<header className="mb-1.5 flex items-baseline gap-x-2 text-xs" data-tool-opener={tools.map((t) => t.name).join(\' + \')}>'), 'one line');
-  assert.match(branch, /<p className="[^"]*\bwhitespace-nowrap\b[^"]*">\n\s*\{familyWord\(first\.family\)\}\n\s*<\/p>/, 'the family, on the line');
-  assert.ok(branch.includes('<span key={tool.name} className="flex min-w-0 flex-1 items-baseline gap-x-2" data-opener-tool={tool.name} id={tool.name.toLowerCase().replace(/[^a-z0-9]+/g, \'-\')}>'));
-  assert.ok(branch.includes('<h1 className="text-sm font-semibold tracking-tight text-text-primary">{tool.name}</h1>'));
-  assert.ok(branch.includes('<StatusChip status={tool.status} />'));
-  assert.ok(branch.includes('{tool.line && <span className="min-w-0 flex-1 truncate text-text-muted" title={tool.line}>{tool.line}</span>}'), 'the registry line, cut to the line and whole in its title');
-  assert.doesNotMatch(branch, /StageStrip|phases|\{line\}|\{actions\}/, 'the family, the name and the registry line — no other prose, no strip, no actions');
-  // Not passed, the opener is as it was: the full header still stands after the compact branch.
-  assert.equal(countOf(o, /<header\b/g), 2);
+  assert.equal(countOf(o, /<header\b/g), 1, 'one header, for both shapes');
+  assert.ok(o.includes("<header className={compact ? 'mb-1.5' : 'mb-5'} data-tool-opener={tools.map((t) => t.name).join(' + ')}>"), 'the smaller room under it when compact');
+  assert.ok(o.includes('{compact && tool.line && <span className="min-w-0 flex-1 truncate text-xs text-text-muted" title={tool.line}>{tool.line}</span>}'), 'the registry line, cut to the line and whole in its title');
+  assert.ok(o.includes('(compact ? [] : phasesRenderedOn(pathname, tool))') && o.includes('{!compact && tool.line && ('), 'compact draws no phases, and the line once');
   // /time alone passes it.
   /** Every mount of the opener in a file, whole: a one-line mount to its line's end, a longer one to the `/>` at its own indent. */
   const mountsOf = (file: string): string[] => {
@@ -876,7 +868,7 @@ test('G10 the shell: ToolOpener takes ONE new prop, `compact` — false when not
   assert.ok(mounts.length > 10, 'the walk found the mounts');
   assert.deepEqual(mounts.filter((m) => /\bcompact\b/.test(m.mount)), [{ file: TIME_PAGE, mount: "<ToolOpener compact tools={[navToolByName('Time', TOOL_GATE)]} />" }]);
   // The wide page — /time's alone — has its own padding.
-  assert.ok(code(LAYOUT).includes("<main className={page && wide ? 'w-full min-w-0 px-3 py-2' : page ? 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8' : 'max-w-[1800px] mx-auto w-full'}>"));
+  assert.ok(code(LAYOUT).includes("<main className={page && wide ? 'w-full min-w-0 px-3 py-2' : page ? 'fr-page' : 'max-w-[1800px] mx-auto w-full'}>")); // FRAME-01 (2026-12-29): re-pointed — a page that is not wide wears the frame's page class; 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8' until then
   // The two leaves' roots: shut, the root is `contents` and its button stands in the controls row; open, it takes the row's whole width beneath.
   assert.match(code(EXPENSE_LEAF), /export function ExpenseOpen\(\{ open, onToggle \}: \{ open: boolean; onToggle: \(\) => void \}\) \{\n\s*return <button type="button" className=\{open \? chipOn : chip\} onClick=\{onToggle\} aria-pressed=\{open\} data-ledger-expense-open>\{EXPENSE_WORDS\}<\/button>;/, 'the expense leaf’s chip stands in the controls row; its row is the table’s first'); for (const [file, attr] of [[PASTE_LEAF, 'data-ledger-paste']] as const) { // SHEET-01 (2026-11-28): "+ expense" is a chip in the controls row and a blank row at the top of the table — no root of its own; the paste's root as it was
     assert.ok(code(file).includes(`<div className={open ? 'order-last w-full space-y-2' : 'contents'} ${attr}>`), file);

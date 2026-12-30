@@ -300,12 +300,12 @@ export default function LedgerSection() {
 
 
   return (
-    <section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100vh-8rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>
+    <section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100dvh-var(--fr-head)-var(--fr-band)-3.5rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>
       {/* COALEVELS-01 (2026-11-27), Alex — ONE LINE OF CONTROLS. Here stood, each on a line of its own above the table, the title's block,
           then RETRO-01's "+ expense" (a one-off stop, its vendor and its record for a day; the ledger and that day's card read again) and "+ paste rows from a sheet" beside it.
           They stand at the HEAD of the shared table's controls row now (below, where the period's chips begin), so that one row is all that stands above the table. A leaf that is
           shut is its button in that row; open, it takes the row's whole width beneath (its own root's class). The section's class gives the table's box what is left of
-          the window, so its head and its TOTAL row hold their place while the rows scroll. These five lines keep the file's line count — every line below keeps its number. */}
+          the window, so its head and its TOTAL row hold their place while the rows scroll. These five lines keep the file's line count — every line below keeps its number. FRAME-01 (Alex, 2026-12-29): what is left is the window less the frame's header and band, each by its own measure (src/components/shell/frame.css, --fr-head and --fr-band), and 3.5rem for the page's padding and the controls row — the window less 8rem, the old bar's row in it, until then. */}
       {/* IDIOM-01 (Alex, 2026-10-24): the controls row (with "download CSV", "clear filters" and the reason), the headers, the one popover, the "no row matches"
           state and the table element are the shared DataTable's (components/table/DataTable.tsx) — the ledger's spec, its rows loaded and shown, and its state
           handed in; its own period controls, its lines, each row's cells and the TOTAL row rendered HERE and handed to it, so every cell is still the ledger's words. */}

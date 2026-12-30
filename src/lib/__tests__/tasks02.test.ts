@@ -179,8 +179,8 @@ test('R3 the Tasks row links nothing; its why, citation and customer line did no
   assert.match(comments(REGISTRY), /TASKS-02 \(Alex, 2026-10-20\): the ruling TASKS-ONE-01 waited for\. Tasks\s*\n\s*\/\/ has NO sub-rows\./);
   const rail = navToolByName('Tasks', TOOL_GATE);
   assert.deepEqual(rail.subRows, []);
-  // The rail draws the sub-row list only when there is one — Tasks draws none.
-  assert.match(code('src/components/shell/Rail.tsx'), /isActive && tool\.subRows\.length > 0 && \(/);
+  // A tool's own pages are drawn from the list it holds, under it — Tasks holds none, so none is drawn.
+  assert.match(code('src/components/shell/AllTools.tsx'), /\{tool\.subRows\.map\(\(page\) => \(/); // FRAME-01 (2026-12-29): re-pointed — the panel the side menu opens draws every tool with the pages it owns under it, whichever tool is open; /isActive && tool\.subRows\.length > 0 && \(/ in Rail.tsx, under the open tool alone, until then
   // No tool in the rail links an /operations/north-star page, and no registry home is one.
   assert.equal(TOOL_REGISTRY.some((t) => (t.links ?? []).some((l) => (l.href ?? '').startsWith('/operations/north-star'))), false);
   assert.equal(TOOL_REGISTRY.some((t) => t.home === '/operations/north-star'), false);

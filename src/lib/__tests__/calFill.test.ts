@@ -15,7 +15,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import postcss, { type AtRule, type Declaration } from 'postcss';
+import postcss, { type AtRule, type Declaration, type Rule } from 'postcss';
 import tailwindcss from 'tailwindcss';
 import tailwindConfig from '../../../tailwind.config';
 import { code, comments } from '../sourceText';
@@ -24,12 +24,12 @@ const PAGE = 'src/app/calendar/page.tsx';
 const HUB = 'src/components/hub/HubCalendar.tsx';
 const GRID = 'src/components/shared/CalendarGrid.tsx';
 const LAYOUT = 'src/components/ui/AppLayout.tsx';
-const SHELL_BAR = 'src/components/ui/ShellBar.tsx';
+const FRAME = 'src/components/shell/frame.css'; // FRAME-01 (2026-12-29): the frame's stylesheet, in the place of ShellBar.tsx, whose row stood over the room until then
 const LAUNCHER = 'src/components/home/ModuleLauncher.tsx';
 const TRADE_LOG = 'src/app/trade-log/page.tsx';
 
-/** The room's class — two since DASH-02 (2026-12-27): the window's height less the bar's row and the wide main's padding (0.5rem twice), the row 60px from sm and 72px from lg. Re-pointed: one class from sm, sm:h-[calc(100vh-4rem-1px)], the bar 3rem + 1px, until then. */
-const ROOM_CLASS = 'sm:h-[calc(100vh-60px-1rem)] lg:h-[calc(100vh-72px-1rem)]';
+/** The room's class — one since FRAME-01 (2026-12-29): the window's height less the frame's header, its band and the wide main's padding (0.5rem twice), the first two by the stylesheet's own measures. Re-pointed: two classes since DASH-02 (2026-12-27): the window's height less the bar's row and the wide main's padding (0.5rem twice), the row 60px from sm and 72px from lg. Re-pointed: one class from sm, sm:h-[calc(100vh-4rem-1px)], the bar 3rem + 1px, until then. */
+const ROOM_CLASS = 'sm:h-[calc(100dvh-var(--fr-head)-var(--fr-band)-1rem)]';
 
 const countOf = (text: string, word: RegExp): number => (text.match(word) ?? []).length;
 /** A file's comments as one line of prose — the ` * ` and `//` that open each comment line taken out. */
@@ -74,54 +74,70 @@ test('T1 the page renders, in order and nothing else: <AppLayout page wide> → 
   assert.match(said, /CAL-FILL \(Alex, 2026-12-04\) — THE CALENDAR FILLS THE WINDOW\. The page passes `wide` beside `page` — TIMEWIDE-01's prop, unchanged; \/calendar is the second page to pass it/);
   assert.match(said, /From sm its room takes the window's height, and HubCalendar fills it \(`fillRoom`, its one more optional prop, passed only here\)/);
   assert.match(said, /Below sm the room has no height, so a phone keeps the layout it had\./);
-  assert.match(said, /CAL-FILL \(2026-12-04\): from sm the room is the window's height less what stands above and below it — the bar's row and the wide main's padding, 0\.5rem above and 0\.5rem below \(AppLayout\.tsx py-2\)\. DASH-02 \(2026-12-27\): the bar's row is 60px and from lg 72px \(ShellBar\.tsx ROW\), with no border under it — 3rem and a 1px border until then\. Below sm the room has no height, as before\./); // DASH-02 (2026-12-27): re-pointed — the note names the new bar's row, 60px and from lg 72px, with no border under it; `— the bar's row, 3rem \(ShellBar\.tsx h-12\), and its 1px border \(the header's border-b\), and the wide main's padding, 0\.5rem above and 0\.5rem below \(AppLayout\.tsx py-2\)\.` until then
+  assert.match(said, /CAL-FILL \(2026-12-04\): from sm the room is the window's height less what stands above and below it — the bar's row and the wide main's padding, 0\.5rem above and 0\.5rem below \(AppLayout\.tsx py-2\)\. FRAME-01 \(2026-12-29\): the frame's header and the band stand above it now, each by its own measure \(frame\.css --fr-head, --fr-band\), and dvh is the window as a phone's own bars leave it\. DASH-02 \(2026-12-27\): the bar's row was 60px and from lg 72px, with no border under it — 3rem and a 1px border until then\. Below sm the room has no height, as before\./); // FRAME-01 (2026-12-29): re-pointed — the note names the header and the band by their two measures; `the bar's row is 60px and from lg 72px \(ShellBar\.tsx ROW\), …` right after the padding until then // DASH-02 (2026-12-27): re-pointed — the note names the new bar's row, 60px and from lg 72px, with no border under it; `— the bar's row, 3rem \(ShellBar\.tsx h-12\), and its 1px border \(the header's border-b\), and the wide main's padding, 0\.5rem above and 0\.5rem below \(AppLayout\.tsx py-2\)\.` until then
 });
 
 // ── T2 · WHAT THE ROOM'S OFFSET STANDS ON ────────────────────────────────────
 
-// DASH-02 (2026-12-27): re-pointed, its name and its body — the bar is the new design's: its header wears the public bar's class and a layer of its own, with no border
-// under it, and its one row is 60px tall and 72px from lg (ShellBar.tsx ROW). Until then the header held border-b and its row h-12; the three classes compiled were h-12,
-// border-b and py-2, and their sum — 3rem + 1px + 0.5rem + 0.5rem — was the room's one offset, 4rem + 1px.
-test('T2 the room’s two offsets stand on what they name — the bar’s header holds no border and its one row is h-[60px], lg:h-[72px] from lg; the wide main is w-full min-w-0 px-3 py-2, and nothing else stands above the main: 60px + 0.5rem + 0.5rem from sm and 72px + 0.5rem + 0.5rem from lg are the room’s 60px + 1rem and 72px + 1rem', async () => {
-  const bar = code(SHELL_BAR);
-  assert.match(bar, /<header className=\{`ts-bar \$\{LAYER\}`\} data-shell-bar>\n\s*<div className=\{ROW\}>/, 'the header, on a layer of its own, and its one row');
-  assert.ok(bar.includes("\nconst ROW = 'mx-auto flex h-[60px] max-w-[1800px] items-stretch gap-3 px-4 lg:h-[72px] lg:gap-4 lg:px-6 xl:gap-7 xl:px-8';\n"), 'the row’s class, whole');
-  const heights = (/\nconst ROW = '([^']*)';\n/.exec(bar)?.[1] ?? assert.fail('the bar’s row, typed once')).split(' ').filter((cls) => /^(?:[a-z0-9]+:)?h-/.test(cls));
-  assert.deepEqual(heights, ['h-[60px]', 'lg:h-[72px]'], 'the row’s two heights: one at every width, one from lg');
-  assert.doesNotMatch(bar, /\bborder-b\b|\bh-12\b/, 'no border under the bar, and no 3rem row left in its file');
-  assert.equal(countOf(bar, /<header\b/g), 1);
+// FRAME-01 (2026-12-29): re-pointed, its name and its body — what stands above the room is the frame's: a header, seen on a narrow window alone, and the band with the
+// page's name. Each is as tall as one measure of the frame's stylesheet says, --fr-head and --fr-band, and the room takes the same two off the window, so no height is typed
+// twice. Until then (DASH-02, 2026-12-27) it was the bar's one row, 60px tall and 72px from lg, typed in ShellBar.tsx and again in the room's two classes; and before that
+// a header with border-b and a row of h-12, 3rem + 1px.
+test('T2 the room’s offset stands on what it names — the header is --fr-head tall and the band --fr-band, each measure a number where the stylesheet sets it and nowhere else, the header’s nothing where the header is hidden; the wide main is w-full min-w-0 px-3 py-2, and nothing else stands above the main: the header, the band and the main’s 0.5rem + 0.5rem are what the room takes off the window', async () => {
+  const sheet = postcss.parse(code(FRAME));
+  /** What the sheet says of one property on one selector, in its order: under which width, and what. */
+  const saidOf = (selector: string, prop: string): { readonly media: string | null; readonly value: string }[] => {
+    const said: { readonly media: string | null; readonly value: string }[] = [];
+    sheet.walkDecls(prop, (decl) => {
+      const rule = decl.parent;
+      if (rule === undefined || rule.type !== 'rule' || !(rule as Rule).selectors.includes(selector)) return;
+      const over = rule.parent;
+      said.push({ media: over !== undefined && over.type === 'atrule' ? (over as AtRule).params : null, value: decl.value });
+    });
+    return said;
+  };
+  const heads = saidOf('.fr', '--fr-head');
+  const bands = saidOf('.fr', '--fr-band');
+  assert.ok(heads.length > 0 && bands.length > 0, 'the two measures, set on the frame itself');
+  for (const { value } of [...heads, ...bands]) assert.doesNotMatch(value, /var\(/, `${value}: a height, not another name for one`);
+  // The header and the band are as tall as their measures say, and no rule says another height for either.
+  assert.deepEqual(saidOf('.fr-head', 'height').map((said) => said.value), ['var(--fr-head)']);
+  assert.deepEqual(saidOf('.fr-band__in', 'min-height').map((said) => said.value), ['var(--fr-band)']);
+  sheet.walkDecls(/^(?:min-|max-)?(?:height|block-size)$/, (decl) => {
+    const over = decl.parent;
+    const named = over !== undefined && over.type === 'rule' ? (over as Rule).selectors.filter((selector) => /^\.fr-(?:head|band|band__in)$/.test(selector)) : [];
+    if (named.length > 0) assert.match(decl.value, /^var\(--fr-(?:head|band)\)$/, `${named.join(', ')}: its height typed twice`);
+  });
+  // On a screen: where the header is hidden its measure is nothing; where it is drawn, it is something.
+  const seen = saidOf('.fr-head', 'display').filter((said) => said.media !== 'print');
+  assert.deepEqual(seen.map(({ media, value }) => [media, value === 'none']), heads.map(({ media, value }) => [media, value === '0px']));
+  // Above the main: the bar, whose one box in the page is that header; then the row of the menu and the column, the band first in it — whose bars stand only when their props are passed, and /calendar passes none.
   const layout = code(LAYOUT);
   assert.ok(layout.includes("<main className={page && wide ? 'w-full min-w-0 px-3 py-2' : "), 'the wide arm, exactly');
-  // Above the main: the bar, then the row of the rail and the column — whose bars stand only when their props are passed, and /calendar passes none.
-  assert.match(layout, /<div className="min-h-screen bg-bg-terminal flex flex-col">\n\s*<ShellBar\n/);
+  assert.match(layout, /<div className="fr min-h-screen flex flex-col">\n\s*<ShellBar\n/);
+  assert.match(layout, /<div className="flex-1 min-w-0 flex flex-col">\n\s*\{band && <PageBand title=\{band\.title\} line=\{band\.line\} \/>\}\n/);
   for (const bar of ['bookkeepingBar', 'ledgerMetrics', 'engineMetrics']) {
     assert.match(layout, new RegExp(`\\{${bar} && \\(`), `${bar} stands only when passed`);
     assert.doesNotMatch(code(PAGE), new RegExp(`\\b${bar}\\b`), `/calendar passes no ${bar}`);
   }
-  // What each class gives, compiled — and the row's height with the main's padding is the room's offset: one from sm, one from lg.
-  const rules = await compile(`${heights.join(' ')} py-2`);
-  assert.deepEqual([ruleOf(rules, 'h-[60px]'), ruleOf(rules, 'lg:h-[72px]'), ruleOf(rules, 'py-2')], [
-    { media: null, body: 'height: 60px' }, { media: '(min-width: 1024px)', body: 'height: 72px' }, { media: null, body: 'padding-top: 0.5rem; padding-bottom: 0.5rem' },
-  ]);
-  const remOf = (cssBody: string): number => [...cssBody.matchAll(/([\d.]+)rem/g)].reduce((sum, m) => sum + Number(m[1]), 0);
-  const pxOf = (cssBody: string): number => [...cssBody.matchAll(/([\d.]+)px/g)].reduce((sum, m) => sum + Number(m[1]), 0);
-  const offsetOf = (row: string): string => `${pxOf(ruleOf(rules, row).body)}px-${remOf(ruleOf(rules, 'py-2').body)}rem`;
-  assert.deepEqual([offsetOf('h-[60px]'), offsetOf('lg:h-[72px]')], ['60px-1rem', '72px-1rem'], 'the row, then the main’s padding above and below it');
-  assert.equal(ROOM_CLASS, `sm:h-[calc(100vh-${offsetOf('h-[60px]')})] lg:h-[calc(100vh-${offsetOf('lg:h-[72px]')})]`);
+  // The main's padding, compiled — and the two measures with it are the room's offset.
+  const rules = await compile('py-2');
+  assert.deepEqual(ruleOf(rules, 'py-2'), { media: null, body: 'padding-top: 0.5rem; padding-bottom: 0.5rem' });
+  const rem = [...ruleOf(rules, 'py-2').body.matchAll(/([\d.]+)rem/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+  assert.equal(ROOM_CLASS, `sm:h-[calc(100dvh-var(--fr-head)-var(--fr-band)-${rem}rem)]`);
 });
 
 // ── T3 · THE CLASSES ARE REAL ────────────────────────────────────────────────
 
-// DASH-02 (2026-12-27): re-pointed, its name and its body — the room is two classes, compiled one from 640px and one from 1024px, and the second is no arm's class. Until
-// then the room was one class, its height calc(100vh - 4rem - 1px) from 640px.
-test('T3 compiled with the repo’s Tailwind config, the classes are real: the room’s height is calc(100vh - 60px - 1rem) from 640px and calc(100vh - 72px - 1rem) from 1024px; auto-rows-fr, max-h-none, min-h-0, flex-1 and overscroll-contain each from 640px; the phone’s 600px a class at every width; every class a fillRoom arm adds compiles', async () => {
+// FRAME-01 (2026-12-29): re-pointed, its name and its body — the room is one class from 640px, its height the window's less the frame's two measures and 1rem. Until then
+// (DASH-02, 2026-12-27) it was two, one from 640px and one from 1024px, 60px and 72px off; and before that one, calc(100vh - 4rem - 1px).
+test('T3 compiled with the repo’s Tailwind config, the classes are real: the room’s height is calc(100dvh - var(--fr-head) - var(--fr-band) - 1rem) from 640px; auto-rows-fr, max-h-none, min-h-0, flex-1 and overscroll-contain each from 640px; the phone’s 600px a class at every width; every class a fillRoom arm adds compiles', async () => {
   const room = ROOM_CLASS.split(' ');
-  assert.equal(room.length, 2, 'the room’s two classes: one from sm, one from lg');
-  const [roomSm, roomLg] = room;
+  assert.equal(room.length, 1, 'the room’s one class, from sm');
   const named = [...room, 'sm:auto-rows-fr', 'sm:max-h-none', 'sm:min-h-0', 'sm:flex-1', 'sm:overscroll-contain', 'sm:flex', 'sm:flex-col', 'sm:h-full', 'max-h-[600px]'];
   const rules = await compile(named.join(' '));
   const SM = '(min-width: 640px)';
-  assert.deepEqual([ruleOf(rules, roomSm), ruleOf(rules, roomLg)], [{ media: SM, body: 'height: calc(100vh - 60px - 1rem)' }, { media: '(min-width: 1024px)', body: 'height: calc(100vh - 72px - 1rem)' }]);
+  assert.deepEqual(ruleOf(rules, room[0]), { media: SM, body: 'height: calc(100dvh - var(--fr-head) - var(--fr-band) - 1rem)' });
   assert.deepEqual(ruleOf(rules, 'sm:auto-rows-fr'), { media: SM, body: 'grid-auto-rows: minmax(0, 1fr)' });
   assert.deepEqual(ruleOf(rules, 'sm:max-h-none'), { media: SM, body: 'max-height: none' });
   assert.deepEqual(ruleOf(rules, 'sm:min-h-0'), { media: SM, body: 'min-height: 0px' });
@@ -134,7 +150,7 @@ test('T3 compiled with the repo’s Tailwind config, the classes are real: the r
   const added = [...new Set([...room, ...arms.join(' ').split(/\s+/).filter(Boolean)])].sort();
   const all = await compile(added.join(' '));
   for (const cls of added) assert.ok((all.get(selectorOf(cls)) ?? []).length > 0, `${cls} compiles`);
-  assert.deepEqual(added.filter((cls) => !cls.startsWith('sm:') && cls !== roomLg), ['flex', 'flex-1', 'gap-1', 'grid', 'grid-cols-7', 'max-h-[600px]', 'min-h-[90px]', 'min-w-0', 'overflow-y-auto', 'p-4'], 'the true arms’ classes with no breakpoint: today’s, and the phone’s 600 px');
+  assert.deepEqual(added.filter((cls) => !cls.startsWith('sm:')), ['flex', 'flex-1', 'gap-1', 'grid', 'grid-cols-7', 'max-h-[600px]', 'min-h-[90px]', 'min-w-0', 'overflow-y-auto', 'p-4'], 'the true arms’ classes with no breakpoint: today’s, and the phone’s 600 px');
 });
 
 // ── T4 · HUBCALENDAR ─────────────────────────────────────────────────────────

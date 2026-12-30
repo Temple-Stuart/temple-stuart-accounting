@@ -841,12 +841,12 @@ function firstPaint(): string {
       case '@/components/home/HomeDatesBar': return piece('HomeDatesBar');
       case '@/components/home/HomeStatements': return piece('HomeStatements');
       case '@/components/home/HomeBlog': return piece('HomeBlog');
-      case '@/components/home/HomeBanner': return piece('HomeBanner'); // DASH-03 (2026-12-27): re-pointed — the page imports its banner, mounted above the rail and the main; the three pieces above alone until then
+      case '@/components/home/HomeBanner': return { __esModule: true, default: function StandIn({ children }: { children?: React.ReactNode }): React.ReactElement { return React.createElement('i', { 'data-stand-in': 'HomeBanner' }, children); } }; // FRAME-01 (2026-12-29): re-pointed — the banner is handed the dates bar and draws it, so its stand-in draws its children; piece('HomeBanner') until then // DASH-03 (2026-12-27): re-pointed — the page imports its banner, mounted above the rail and the main; the three pieces above alone until then
       default: throw new Error(`reels01: ${ANSWERS} imports ${name} — not one it is handed`);
     }
   };
-  const client = moduleOf(ANSWERS, hand) as unknown as { default: (props: { viewer: string }) => React.ReactElement };
-  return renderToStaticMarkup(React.createElement(client.default, { viewer: VISITOR_EMAIL }));
+  const client = moduleOf(ANSWERS, hand) as unknown as { default: () => React.ReactElement }; // FRAME-01 (2026-12-29): re-pointed — the client takes no viewer; it was handed VISITOR_EMAIL until then
+  return renderToStaticMarkup(React.createElement(client.default));
 }
 const doNothing = (): void => undefined;
 const cardOf = (state: HomeBlogState): string => renderToStaticMarkup(React.createElement(HomeBlogView, { state, onPick: doNothing, onText: doNothing, onSave: doNothing }));
@@ -857,7 +857,7 @@ const CARD_OPEN = (kind: string): string => `<div class="ts-live" data-home-blog
 test('H1 HOME — AnswersClient mounts the three in order, the third under isAdmin alone, in its own boundary; the home month law changed in place, on its own lines, and it says so of a page that mounts the box for anyone, out of order, twice, or not at all', () => {
   const page = code(ANSWERS);
   const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog']);
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeStatements', 'Suspense', 'HomeBlog']); // FRAME-01 (2026-12-29): re-pointed — the dates bar stands before the main, in the band over the page; ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'] until then
   assert.equal(count(page, 'import HomeBlog from \'@/components/home/HomeBlog\';'), 1);
   assert.equal(count(page, '<HomeBlog />'), 1);
   assert.match(main, /\{isAdmin && \(\s*<div className="mb-6 sm:mb-8" data-home-blog-mount>\s*<Suspense>\s*<HomeBlog \/>\s*<\/Suspense>\s*<\/div>\s*\)\}\s*$/, 'third and last, in its boundary, under isAdmin alone');
@@ -875,7 +875,7 @@ test('H1 HOME — AnswersClient mounts the three in order, the third under isAdm
   const unguarded = mountLawOver(page.replace('{isAdmin && (', '{('));
   assert.ok(unguarded.some((w) => w.includes('mounts the blog box outside {isAdmin && (…)}')), `for anyone: ${said(unguarded)}`);
   const swapped = mountLawOver(page.replace('<HomeStatements />', '<HOLD />').replace('<HomeBlog />', '<HomeStatements />').replace('<HOLD />', '<HomeBlog />'));
-  assert.ok(swapped.some((w) => w.includes('mounts [HomeDatesBar HomeBlog HomeStatements] in its main — REELS-01 (Alex, 2026-12-22)')), `out of order: ${said(swapped)}`);
+  assert.ok(swapped.some((w) => w.includes('mounts [HomeBlog HomeStatements] in its main — REELS-01 (Alex, 2026-12-22)')), `out of order: ${said(swapped)}`); // FRAME-01 (2026-12-29): re-pointed — '[HomeDatesBar HomeBlog HomeStatements]' until then
   const twice = mountLawOver(page.replace('<HomeBlog />', '<HomeBlog /><HomeBlog />'));
   assert.ok(twice.some((w) => w.includes('mounts the blog box 2 times — once (REELS-01, Alex, 2026-12-22)')), `twice: ${said(twice)}`);
   const missing = mountLawOver(page.replace('import HomeBlog from \'@/components/home/HomeBlog\';', '').replace(/\{isAdmin && \([\s\S]*?<\/div>\s*\)\}/, ''));
