@@ -44,16 +44,16 @@ const countOf = (text: string, word: RegExp): number => (text.match(word) ?? [])
 
 // The main's three arms, each typed whole — and the choice between them exactly as ruling A writes it.
 const WIDE_ARM = 'w-full min-w-0 px-3 py-2'; // COALEVELS-01 (2026-11-27): the wide page's own padding — the page's (px-4 lg:px-8 py-6 sm:py-8) until then
-const PAGE_ARM = 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8';
+const PAGE_ARM = 'fr-page'; // FRAME-01 (2026-12-29): re-pointed — a page main wears the frame's page class, its width and its gutters the stylesheet's; 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8' until then
 const ROOM_ARM = 'max-w-[1800px] mx-auto w-full';
-const RULED_CLASS = "page && wide ? 'w-full min-w-0 px-3 py-2' : page ? 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8' : 'max-w-[1800px] mx-auto w-full'";
+const RULED_CLASS = "page && wide ? 'w-full min-w-0 px-3 py-2' : page ? 'fr-page' : 'max-w-[1800px] mx-auto w-full'"; // FRAME-01 (2026-12-29): re-pointed with PAGE_ARM
 
 // ── T1 · THE PROP (ruling A) ─────────────────────────────────────────────────
 
 test('T1 AppLayout gains ONE prop, `wide`, beside `page`, with its dated doc; it is named in three places — the prop, the parameter and the main’s class — and nowhere else', () => {
   const layout = code(LAYOUT);
   // The prop: optional, a boolean, between `page` and `rail` — nothing but their docs between the three.
-  assert.match(layout, /\n {2}page\?: boolean;\n(?:[ \t]*\n)* {2}wide\?: boolean;\n(?:[ \t]*\n)* {2}rail\?: boolean;\n\}/);
+  assert.match(layout, /\n {2}page\?: boolean;\n(?:[ \t]*\n)* {2}wide\?: boolean;\n(?:[ \t]*\n)* {2}rail\?: boolean;\n(?:[ \t]*\n)* {2}section\?: string;\n(?:[ \t]*\n)* {2}pending\?: boolean;\n\}/); // FRAME-01 (2026-12-29): re-pointed — section and pending stand after rail, the last two; rail was the last until then
   // Its doc stands right above it, dated, in the file's own style — one block comment and nothing else between `page` and `wide`.
   const file = whole(LAYOUT);
   const between = file.slice(file.indexOf('  page?: boolean;\n') + '  page?: boolean;\n'.length, file.indexOf('  wide?: boolean;\n'));
@@ -62,7 +62,7 @@ test('T1 AppLayout gains ONE prop, `wide`, beside `page`, with its dated doc; it
   assert.match(between, /page's own gutter and padding, and no cap\. Read only together with `page`;/);
   assert.equal(countOf(between, /\/\*\*/g), 1);
   // The parameter, beside `page`'s, in the one signature.
-  assert.ok(layout.includes('export default function AppLayout({ children, ledgerMetrics, engineMetrics, onOpenTaxSettings, bookkeepingBar, page = false, wide = false, rail = true }: AppLayoutProps) {'));
+  assert.ok(layout.includes('export default function AppLayout({ children, ledgerMetrics, engineMetrics, onOpenTaxSettings, bookkeepingBar, page = false, wide = false, rail = true, section, pending = false }: AppLayoutProps) {')); // FRAME-01 (2026-12-29): re-pointed — `… rail = true }` until then
   // Read nowhere but the main's class: three lines name it, and they are these three.
   const naming = layout.split('\n').filter((line) => /\bwide\b/.test(line)).map((line) => line.trim());
   assert.equal(naming.length, 3);
@@ -72,7 +72,7 @@ test('T1 AppLayout gains ONE prop, `wide`, beside `page`, with its dated doc; it
   assert.equal(countOf(layout, /\bwide\b/g), 3, 'once on each');
   // `page` is read where it was, and beside `wide` in the class.
   assert.equal(layout.split('\n').filter((line) => /\bpage\b/.test(line)).length, 3, 'the prop, the parameter, the main’s class');
-  assert.equal(countOf(layout, /\bpage\b/g), 4, 'twice in the class now: with `wide`, and alone');
+  assert.equal(countOf(layout, /(?<!-)\bpage\b/g), 4, 'twice in the class now: with `wide`, and alone'); // FRAME-01 (2026-12-29): re-pointed — the class the page's arm wears, fr-page, is a class's name and no reading of the prop; /\bpage\b/g until then
 });
 
 // ── T2 · THE MAIN'S CLASS (ruling A) ─────────────────────────────────────────
@@ -85,7 +85,7 @@ test('T2 the main’s class is the three-way choice as ruled: with `page` and `w
   // The two arms that were there: the line ends in exactly what the whole expression was.
   assert.ok(mains[0].endsWith(`page ? '${PAGE_ARM}' : '${ROOM_ARM}'}>`), 'a page without `wide`, and a room, get the class they had');
   // The wide arm: the page's width words, no cap and no centring, and a padding of its own. COALEVELS-01 (2026-11-27): 'the page's arm without its cap and its centring — nothing else differs' until then.
-  assert.deepEqual([WIDE_ARM, PAGE_ARM.replace('max-w-7xl mx-auto ', '')], ['w-full min-w-0 px-3 py-2', 'w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8']);
+  assert.deepEqual([WIDE_ARM, PAGE_ARM], ['w-full min-w-0 px-3 py-2', 'fr-page']); // FRAME-01 (2026-12-29): re-pointed — the page's arm is one class of the frame's; its own 'w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8', less its cap and its centring, until then
   assert.doesNotMatch(WIDE_ARM, /max-w-|mx-auto/, 'no cap, so nothing to centre');
   for (const kept of ['w-full', 'min-w-0']) assert.ok(WIDE_ARM.split(' ').includes(kept), `${kept}: the page's own`); assert.deepEqual(WIDE_ARM.split(' ').filter((c) => /^(sm:|lg:)?p[xy]-/.test(c)), ['px-3', 'py-2'], 'one padding, at every width');
   // `wide` without `page` is not read: the first test is `page && wide`.
@@ -94,7 +94,7 @@ test('T2 the main’s class is the three-way choice as ruled: with `page` and `w
   assert.doesNotMatch(mains[0], /\$\{|`| \+ /);
   // Nothing else in the layout takes the width: the bar above, the rail beside, the column and the three bars' own caps.
   assert.match(layout, /<ShellBar\n\s*userLabel=\{userLabel\}/);
-  assert.match(layout, /<div className="flex flex-1 min-w-0 flex-col sm:flex-row">\n\s*\{rail && \(\n\s*<Rail\n/);
+  assert.match(layout, /<div className="flex flex-1 min-w-0 flex-col sm:flex-row">\n\s*\{\(rail \|\| waiting\) && \(\n\s*<Rail\n/); // FRAME-01 (2026-12-29): re-pointed — the rail stands while the viewer is being checked too, even where the page brings its own; `{rail && (` until then
   assert.match(layout, /<div className="flex-1 min-w-0 flex flex-col">/);
   assert.equal(countOf(layout, /<div className="max-w-\[1600px\] mx-auto px-4 lg:px-6 py-4">/g), 1, 'the bookkeeping bar');
   assert.equal(countOf(layout, /<div className="max-w-\[1800px\] mx-auto flex items-center px-6 py-2 text-xs">/g), 2, 'the ledger bar and the tax bar');

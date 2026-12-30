@@ -116,9 +116,9 @@ test('A3 THE HANDLERS, BY CONTENT: neither component holds document.cookie; each
   assert.match(bar, /\n {2}onSignOut: \(\) => void;\n\s*\n {2}signOutError: string \| null;\n\}/, 'the bar’s one new prop: the words, or null');
   assert.ok(bar.includes('export default function ShellBar({ userLabel, isAdmin, onSignOut, signOutError }: Props) {'));
   assert.ok(bar.includes([
-    '          {signOutError && <span role="alert" className="text-xs text-rose-700">{signOutError}</span>}',
+    '          {signOutError && <p role="alert" className="fr-list__failed">{signOutError}</p>}',
     '          <button type="button" onClick={onSignOut}',
-  ].join('\n')), 'the words stand beside the button, right before it');
+  ].join('\n')), 'the words stand over the button, right before it'); // FRAME-01 (2026-12-29): re-pointed — the sign-out is the last part of the account panel, a failure said in the frame's own class; a span, text-xs text-rose-700, beside the button until then
   assert.ok(!bar.includes(WORDS), 'the bar types no words of its own: it shows what it is handed');
 
   const flow = code(FLOW);

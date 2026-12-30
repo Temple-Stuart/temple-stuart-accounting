@@ -38,6 +38,15 @@
  * boundary of its own (it reads the address). The dates bar's picks are one list
  * (home/HomeDatesBar.tsx); its mount did not change.
  *
+ * FRAME-01 (Alex, 2026-12-29) — THE PAGE STANDS IN THE FRAME, AND THE DATES STAND IN ITS BAND.
+ * The shell over the page is the signed-in frame (shell/frame.css): the side menu, the bar of
+ * a phone, the account in a panel. The dates bar left the main: it is one button in the
+ * band the banner draws (home/HomeBanner.tsx, home/HomeDatesBar.tsx), in a boundary of its
+ * own inside the banner's, so the main holds two — the statements, then the owner's blog
+ * box, their mounts as they were. The bar and the menu name the viewer by the one read the
+ * page makes and by nothing until it has answered: the address the page used to be handed
+ * from the signed cookie left with its prop (src/app/home/page.tsx).
+ *
  * Until then (NAV-01c → SELL-04 → HOME-03 → HOME-LEDGER-01/02a → MONTHCARDS-01):
  * four answer cards in ANSWER_ROWS order with Net worth as a read below them, each
  * card's state decided from the viewer's facts first; the day card between THE
@@ -58,7 +67,7 @@ import { useSession, signOut } from 'next-auth/react';
 import ShellBar from '@/components/ui/ShellBar';
 import Rail from '@/components/shell/Rail';
 import { signOutFlow } from '@/lib/auth/signOutFlow';
-// DATES-01 (Alex, 2026-12-20): ONE DATES BAR, first on /home — a From box, the word between, a To box, the days words and the four picks; the statements read its one pair (STATEMENTS-02, Alex, 2026-12-20; both Personal cards until then).
+// DATES-01 (Alex, 2026-12-20): ONE DATES BAR, first on /home — a From box, the word between, a To box, the days words and the four picks; the statements read its one pair (STATEMENTS-02, Alex, 2026-12-20; both Personal cards until then). FRAME-01 (Alex, 2026-12-29): one button in the banner's band now, its picks and its boxes in a panel.
 import HomeDatesBar from '@/components/home/HomeDatesBar';
 // STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK'S THREE STATEMENTS under the Dates bar — every Business book's P&L, cash flow and balance sheet, then yours (then One truth, until TRUTHOFF-01, 2026-12-21): one component holding the page's reads. The compare cards (COMPARE-01, Alex, 2026-12-11: PERSONAL — Homebase next to Travel) were imported on this line until then; their files stay, unmounted.
 import HomeStatements from '@/components/home/HomeStatements';
@@ -91,11 +100,11 @@ async function readJson<T>(endpoint: string): Promise<Read<T>> {
   }
 }
 
-interface MeAnswer { user: { id: string; isAdmin?: boolean; entitledCategories?: string[] } }
-/** The viewer's facts — the server's admin verdict and the entitlement keys, from /api/auth/me alone. */
-interface ViewerFacts { isAdmin: boolean; entitledKeys: readonly string[] }
+interface MeAnswer { user: { id: string; name: string; isAdmin?: boolean; entitledCategories?: string[] } }
+/** The viewer's facts — the server's admin verdict, the entitlement keys and, since FRAME-01 (2026-12-29), the name, from /api/auth/me alone. */
+interface ViewerFacts { isAdmin: boolean; entitledKeys: readonly string[]; name: string }
 
-export default function AnswersClient({ viewer }: { viewer: string }) {
+export default function AnswersClient() {
   const router = useRouter();
   const { data: session } = useSession();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -116,7 +125,7 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
       if (!live) return;
       if (me.status !== 'ok') { if (me.status === 'failed') setProfileError(me.message); return; }
       setIsAdmin(Boolean(me.data.user.isAdmin));
-      const base = { isAdmin: me.data.user.isAdmin === true, entitledKeys: me.data.user.entitledCategories ?? [] };
+      const base = { isAdmin: me.data.user.isAdmin === true, entitledKeys: me.data.user.entitledCategories ?? [], name: me.data.user.name };
       setFacts(base);
     })();
     return () => { live = false; };
@@ -138,8 +147,8 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-bg-terminal flex flex-col">
-      <ShellBar userLabel={viewer.split('@')[0]} isAdmin={isAdmin} onSignOut={handleSignOut} signOutError={signOutError} />
+    <div className="fr min-h-screen flex flex-col">
+      <ShellBar userLabel={facts === null ? '' : facts.name} isAdmin={isAdmin} onSignOut={handleSignOut} signOutError={signOutError} />
       {/* SELL-02: a purchase lands here (checkout-entitlement success_url) — the unlock banner reads ?unlocked=. */}
       <CheckoutResultBanner />
       {/* DASH-03 (Alex, 2026-12-27): THE DASHBOARD'S BANNER — a band the whole window's width, above the rail and the main:
@@ -147,25 +156,28 @@ export default function AnswersClient({ viewer }: { viewer: string }) {
           picture at its right (home/HomeBanner.tsx, the leaf src/lib/home/homeBanner.ts). It reads ?from= and ?to= from the
           URL, so it sits in a boundary for useSearchParams, and it writes nothing. It stands outside the main: the home
           month law lets the main hold its three and no other. The shell's own component: no registry row. */}
+      {/* DATES-01 (Alex, 2026-12-20): ONE DATES BAR — a From box, the word between, a To box, the days words and the four picks
+          (home/HomeDatesBar.tsx, the leaf src/lib/home/homeDates.ts). The statements read its one pair (STATEMENTS-02,
+          Alex, 2026-12-20; both Personal cards and the Business statement card until then — STATEMENTS-01; the Business
+          month card kept its own ?date= until that). It reads ?from= and ?to= from the URL, so it sits in a boundary
+          for useSearchParams. The shell's own component: no registry row. First on the page. */}
+      {/* FRAME-01 (Alex, 2026-12-29): the band is the frame's, over the page beside the side menu, with no picture in it; and the
+          dates bar is what it is handed — one button at the band's right, in a boundary of its own inside the banner's. It
+          stood first in the main until then, in a wrapper that left with it. It is still mounted once and still the first
+          thing the page offers, before the main. */}
       <Suspense>
-        <HomeBanner />
-      </Suspense>
-      <div className="flex flex-1 flex-col sm:flex-row">
-      <Rail entitledKeys={facts?.entitledKeys} isAdmin={isAdmin} />
-      <main className="max-w-[1440px] mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">
-        {profileError && (
-          <p role="alert" className="mb-4 font-mono text-[10px] text-rose-700">Profile read failed — {profileError}. Utilities hidden.</p>
-        )}
-        {/* DATES-01 (Alex, 2026-12-20): ONE DATES BAR — a From box, the word between, a To box, the days words and the four picks
-            (home/HomeDatesBar.tsx, the leaf src/lib/home/homeDates.ts). The statements read its one pair (STATEMENTS-02,
-            Alex, 2026-12-20; both Personal cards and the Business statement card until then — STATEMENTS-01; the Business
-            month card kept its own ?date= until that). It reads ?from= and ?to= from the URL, so it sits in a boundary
-            for useSearchParams. The shell's own component: no registry row. First on the page. */}
-        <div className="mb-4 sm:mb-6" data-home-dates-mount>
+        <HomeBanner>
           <Suspense>
             <HomeDatesBar />
           </Suspense>
-        </div>
+        </HomeBanner>
+      </Suspense>
+      <div className="flex flex-1 flex-col sm:flex-row">
+      <Rail entitledKeys={facts?.entitledKeys} isAdmin={isAdmin} />
+      <main className="fr-page">
+        {profileError && (
+          <p role="alert" className="mb-4 font-mono text-[10px] text-rose-700">Profile read failed — {profileError}. Utilities hidden.</p>
+        )}
         {/* STATEMENTS-02 (Alex, 2026-12-20): EACH BOOK'S THREE STATEMENTS (TRUTHOFF-01, 2026-12-21: "AND ONE TRUTH" until
             then) — for each Business book its chip, its P&L and its cash flow beside its balance sheet; then the Personal
             section — your P&L beside your cash flow and your balance sheet, the last (then One truth, until TRUTHOFF-01)

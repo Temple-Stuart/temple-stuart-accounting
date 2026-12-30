@@ -479,9 +479,9 @@ test('C2 the design\'s colours are tokens, named and valued as the README\'s two
   assert.equal(count(portCss(), 'var('), port.reduce((n, line) => n + count(declOf(line), 'var('), 0), 'and every variable it reads was read here');
   // the three faces are the layout's: Inter, IBM Plex Mono and, new with this design, Source Serif 4 with its optical-size axis
   const layout = code(LAYOUT);
-  assert.ok(layout.includes('import { Inter, IBM_Plex_Mono, Source_Serif_4 } from "next/font/google";'), 'layout.tsx loads the three faces through next/font/google');
+  assert.ok(layout.includes('import { Inter, IBM_Plex_Mono, Newsreader, Source_Serif_4 } from "next/font/google";'), 'layout.tsx loads the three faces through next/font/google, and the frame’s own beside them'); // FRAME-01 (2026-12-29): re-pointed — Newsreader, the signed-in frame's serif, joins the one import; the three alone until then
   assert.ok(layout.includes('const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", axes: ["opsz"] });'), 'the serif: Source Serif 4, as --font-serif, with its optical-size axis');
-  assert.ok(layout.includes('<html lang="en" className={`${inter.variable} ${ibmMono.variable} ${sourceSerif.variable}`}>'), 'and its variable joins the two on the html element');
+  assert.ok(layout.includes('<html lang="en" className={`${inter.variable} ${ibmMono.variable} ${sourceSerif.variable} ${frameSerif.variable}`}>'), 'and its variable joins the two on the html element'); // FRAME-01 (2026-12-29): re-pointed — the frame's serif's variable is the last of four; the three alone until then
   for (const face of FACE_VARS) assert.equal(count(layout, `variable: "${face}"`), 1, `layout.tsx declares ${face}, once`);
   // the serif's readers each ask for the optical size, so a large size draws the display cut
   const serif = port.filter((line) => declOf(line) === 'font-family: var(--font-serif)');
@@ -598,7 +598,7 @@ test('C4 the band in Landing.tsx is the reference\'s band, element for element: 
   // the picture: one <img>, its path typed once here and in no other file under src; one file, one format — no second source
   assert.equal(count(band, '<img className="ts-hero__art" src="/brand/hero-castle.webp" alt="" aria-hidden="true" />'), 1, 'the picture: one <img>, decorative');
   assert.equal(count(landing, '/brand/'), 1, 'one path under /brand is typed in this file: the picture\'s');
-  assert.deepEqual(srcFiles().filter((file) => code(file).includes('hero-castle')), [LANDING, 'src/lib/home/homeBanner.ts'], 'and one other file under src types it: the leaf of the Dashboard\'s banner, which draws the same picture'); // DASH-03 (2026-12-27): re-pointed — two files type the picture's path now, the landing page and the banner's leaf (src/lib/home/homeBanner.ts HOME_BANNER_PICTURE_SRC); [LANDING] alone until then
+  assert.deepEqual(srcFiles().filter((file) => code(file).includes('hero-castle')), [LANDING], 'and no other file under src types it'); // FRAME-01 (2026-12-29): re-pointed — the Dashboard's band is drawn by the stylesheet and its leaf names no picture; [LANDING, 'src/lib/home/homeBanner.ts'] until then // DASH-03 (2026-12-27): re-pointed — two files type the picture's path now, the landing page and the banner's leaf (src/lib/home/homeBanner.ts HOME_BANNER_PICTURE_SRC); [LANDING] alone until then
   assert.ok(!code(GLOBALS).includes('hero-castle'), 'nor does the stylesheet: the picture is an element, not a background');
   assert.equal(`public${(/<img className="ts-hero__art" src="([^"]+)"/.exec(band) ?? [])[1]}`, PICTURE, 'the path names the handoff\'s picture, which C1 holds byte for byte');
   assert.equal(count(band, '<img'), 2, 'two pictures in the band: the castle and the crest');

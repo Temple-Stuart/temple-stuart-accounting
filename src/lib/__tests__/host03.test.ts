@@ -144,8 +144,8 @@ const MAIN_SECTION_LINE: Readonly<Record<number, string>> = {
   404: 'ed05a954e7bfb9496b47387a88cacfe98a8a29a4fa9f05e6e767aba876c2db15',
   448: '7ebe83b198303e4f412e1b519834efd0b99e300a98174ded6e6e184b04f4ea8b',
 };
-/** The sheet's :1–:379 without the three lines this step joins (:197, :212, :372), and the answer's :1–:43 without its four (:8, :17, :19, :35). */
-const MAIN_SECTION_HEAD = '3aed3e90b0a407e5dd7f94ab0672bfed1fa3fa17e81c8e20d6cefa60e5f3e497'; // SHEETGROUPS-01 (2026-12-21): re-pointed — :198 and :207 import the bands and the groups' line, and :364–:370 stand in the groups' order (RECURRING · FREQUENCY · COUNTRY and REGION · CITY and LOCATION · the note · ENTITY · CATEGORY); '5f3be106ed08596e034a1dc6162212ec5fab4dbba1b43c3bbbb0f61427e2ac7e' until then
+/** The sheet's :1–:379 without the three lines this step joins (:197, :212, :372) and the two FRAME-01 joins (:303, :308), and the answer's :1–:43 without its four (:8, :17, :19, :35). */
+const MAIN_SECTION_HEAD = '3c7788de9754a3dbd9e69fdcfa63c3e99d50bb50d33256a30c2f706b845249db'; // FRAME-01 (2026-12-29): re-pointed — the lines left out are five now, :303 and :308 with the three: the box's height by the frame's measures, and the note under it; this is main's own hash over the rest, before that step and after it; '3aed3e90b0a407e5dd7f94ab0672bfed1fa3fa17e81c8e20d6cefa60e5f3e497', over all but the three, until then // SHEETGROUPS-01 (2026-12-21): re-pointed — :198 and :207 import the bands and the groups' line, and :364–:370 stand in the groups' order (RECURRING · FREQUENCY · COUNTRY and REGION · CITY and LOCATION · the note · ENTITY · CATEGORY); '5f3be106ed08596e034a1dc6162212ec5fab4dbba1b43c3bbbb0f61427e2ac7e' until then
 const MAIN_ANSWER_HEAD = '066aa2bd658c185fa11e48b997f7a3d60bfbd9c9a381891dfff5a2f837f41f5b';
 /** The blank row's form and HOST-02's route, each whole — and the one line of each this step re-says, as main holds it. */
 const MAIN_FORM = 'f2ea741904148c2a83c8ef0a6021f3af6bb215bd434b08c5fcc32507b5b520c4'; // SHEETGROUPS-01 (2026-12-21): re-pointed — the blank row's cells carry their group's line (:44 imports withGroupLine, :286 its map); 'd284eb82bb5fe4cb71fe13e1f98c15e2d9a91a3416df29b84709fed18d90db43' until then // SHEETWORDS-01 (2026-12-21): re-pointed — ExpenseForm.tsx's thrown errors name their columns by headWordOf (:42, :187, :193, :200); '2e87c231885d14116306fb84b94485ae660f2b58f3626f92cb18ea888afca233' until then
@@ -892,7 +892,7 @@ test('T9 THE SHEET, by content: the four cells on :372 after WHY’s, whole and 
   assert.deepEqual([...code(SECTION).matchAll(/data-ledger-cell="([a-z-]+)"/g)].map((m) => m[1]), LEDGER_COLUMNS.map(kebab), 'thirty-eight cells, in LEDGER_COLUMNS’ order');
   // The lines the registry cites, and every other line of :1–:379 but the three this step joins.
   for (const n of [368, 371, 379]) assert.equal(sha256(lines[n - 1]), MAIN_SECTION_LINE[n], `:${n} as main holds it`);
-  assert.equal(sha256(headWithout(SECTION, 379, [197, 212, 372])), MAIN_SECTION_HEAD, ':1–:379 are main’s but :197, :212 and :372');
+  assert.equal(sha256(headWithout(SECTION, 379, [197, 212, 303, 308, 372])), MAIN_SECTION_HEAD, ':1–:379 are main’s but :197, :212 and :372, and FRAME-01’s :303 and :308'); // FRAME-01 (2026-12-29): re-pointed — [197, 212, 372] until then
   assert.ok(sheetCode[196].startsWith("import { clearHostCell, clearRecordCell, deleteRow, readCellVendors, saveCell, saveDayCell, type CellSave, type CellVendors } from './cellSaves';"), ':197 — the clear’s writer joins the import that stands');
   assert.ok(sheetCode[211].includes(' CLEAR_HOST_QUESTION, hostClears, isHostColumn,') && sheetCode[211].trimEnd().endsWith('matchSplitWords, CLEAR_HOST_QUESTION, hostClears, isHostColumn,'), ':212 — the three names join the rules’ import, at its end');
   // The two spans follow the columns by themselves: neither line changed, and each still adds up.

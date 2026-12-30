@@ -28,17 +28,21 @@
  * status, and its registry line cut to what is left of the line — said whole in its
  * title. The family, the name and the registry line: no other prose (TOOL-LAW-01) —
  * no phases line, no `line`, no actions. Not passed, the opener is as it always was.
+ *
+ * FRAME-01 (Alex, 2026-12-29) — WHAT THE BAND SAYS LEFT THE OPENER. Over every signed-in page a band names the page and its
+ * family (PageBand.tsx), so here the family, the number and the heading are drawn only where there is no band: `named`, which
+ * the cockpit passes for a visitor who is not signed in. What is left is what the band does not say. A tool has a row when the
+ * opener is named, when the screen serves several tools — each is told apart by its name — when its status is not LIVE, when
+ * the registry holds a line for it, or when the page draws phases of it; and the row says those things and no more. So the
+ * opener of one finished tool with nothing to add draws nothing at all, unless the page hands it a line or actions of its own.
+ * One header now, for both shapes: `compact` is the smaller room under it, no phases, and the registry line cut to the row.
  */
 import { usePathname } from 'next/navigation';
 import { StatusChip } from '@/components/home/ToolChrome';
-import { phasesRenderedOn, type NavTool } from '@/lib/nav';
+import { phasesRenderedOn, type NavPhase, type NavTool } from '@/lib/nav';
+import { familyWords } from '@/lib/shellFrame';
 
-/** "WHAT YOU OWN" → "What you own" — the eyebrow's sentence case, computed. */
-function familyWord(family: string): string {
-  return family.charAt(0) + family.slice(1).toLowerCase();
-}
-
-export default function ToolOpener({ tools, line, actions, compact = false }: {
+export default function ToolOpener({ tools, line, actions, compact = false, named = false }: {
   /** The tools this screen serves, in registry order — one, or several on a shared screen. */
   tools: readonly NavTool[];
   /** A truer line than the registry's, in the room's own words — never marketing. */
@@ -46,51 +50,43 @@ export default function ToolOpener({ tools, line, actions, compact = false }: {
   actions?: React.ReactNode;
   /** COALEVELS-01 (2026-11-27): one line — the family, each tool's number, name, status and its registry line cut to the line (whole in its title). False when not passed. */
   compact?: boolean;
+  /** FRAME-01 (2026-12-29): no band stands over this page, so the opener says the family, each tool's number and its name as the heading. False when not passed. */
+  named?: boolean;
 }) {
   const pathname = usePathname() ?? '';
   const [first] = tools;
   if (!first) return null;
-  if (compact) {
-    return (
-      <header className="mb-1.5 flex items-baseline gap-x-2 text-xs" data-tool-opener={tools.map((t) => t.name).join(' + ')}>
-        <p className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.2em] text-text-faint whitespace-nowrap">
-          {familyWord(first.family)}
-        </p>
-        {tools.map((tool) => (
-          <span key={tool.name} className="flex min-w-0 flex-1 items-baseline gap-x-2" data-opener-tool={tool.name} id={tool.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
-            <span className="font-mono text-[10px] text-text-faint" aria-hidden="true">{tool.n}</span>
-            <h1 className="text-sm font-semibold tracking-tight text-text-primary">{tool.name}</h1>
-            <StatusChip status={tool.status} />
-            {/* The registry's `why`, or nothing — never the citation (as below). */}
-            {tool.line && <span className="min-w-0 flex-1 truncate text-text-muted" title={tool.line}>{tool.line}</span>}
-          </span>
-        ))}
-      </header>
-    );
-  }
+  const several = tools.length > 1;
+  // Only the phases THIS PAGE DRAWS. A phase the tool owns but that is drawn elsewhere is not advertised here (nav.ts
+  // PHASES_RENDERED_AT); the one-line opener lists none.
+  const phasesOf = (tool: NavTool): readonly NavPhase[] => (compact ? [] : phasesRenderedOn(pathname, tool));
+  const rows = tools.filter((tool) => named || several || tool.status !== 'LIVE' || tool.line !== null || phasesOf(tool).length > 0);
+  if (rows.length === 0 && !line && !actions) return null;
   return (
-    <header className="mb-5" data-tool-opener={tools.map((t) => t.name).join(' + ')}>
-      <p className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.2em] text-text-faint">
-        {familyWord(first.family)}
-      </p>
-      {tools.map((tool) => (
+    <header className={compact ? 'mb-1.5' : 'mb-5'} data-tool-opener={tools.map((t) => t.name).join(' + ')}>
+      {named && (
+        <p className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.2em] text-text-faint">
+          {familyWords(first.family)}
+        </p>
+      )}
+      {rows.map((tool) => (
         <div key={tool.name} className="mt-1" data-opener-tool={tool.name} id={tool.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] text-text-faint" aria-hidden="true">{tool.n}</span>
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">{tool.name}</h1>
-            <StatusChip status={tool.status} />
+            {named && <span className="font-mono text-[10px] text-text-faint" aria-hidden="true">{tool.n}</span>}
+            {named && <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">{tool.name}</h1>}
+            {!named && several && <span className="text-sm font-semibold text-text-primary">{tool.name}</span>}
+            {(named || several || tool.status !== 'LIVE') && <StatusChip status={tool.status} />}
+            {/* The registry's `why`, or nothing. NEVER the citation — that is
+                internal evidence for the build laws, and the law throws if a
+                rendered file so much as reads it. */}
+            {compact && tool.line && <span className="min-w-0 flex-1 truncate text-xs text-text-muted" title={tool.line}>{tool.line}</span>}
           </div>
-          {/* The registry's `why`, or nothing. NEVER the citation — that is
-              internal evidence for the build laws, and the law throws if a
-              rendered file so much as reads it. */}
-          {tool.line && (
+          {!compact && tool.line && (
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-text-muted">{tool.line}</p>
           )}
-          {/* Only the phases THIS PAGE DRAWS. A phase the tool owns but that is
-              drawn elsewhere is not advertised here (nav.ts PHASES_RENDERED_AT). */}
-          {phasesRenderedOn(pathname, tool).length > 0 && (
+          {phasesOf(tool).length > 0 && (
             <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-text-faint" data-opener-phases={tool.name}>
-              {phasesRenderedOn(pathname, tool).map((p) => `${p.num} ${p.name}`).join(' · ')}
+              {phasesOf(tool).map((p) => `${p.num} ${p.name}`).join(' · ')}
             </p>
           )}
         </div>

@@ -19,46 +19,21 @@
  *
  * The shell's own component: no registry row. Tailwind utilities only, each colour a token — globals.css holds no rule of
  * the band's.
+ *
+ * FRAME-01 (Alex, 2026-12-29) — THE BAND IS THE FRAME'S. The view this file drew, its picture and its classes left: every
+ * signed-in page has a band now (src/components/shell/PageBand.tsx), and this file says the Dashboard's words to it — the
+ * name, and the line's phrases (src/lib/home/homeBanner.ts homeBannerLine) — and hands it what it is handed, the button that
+ * opens the dates (HomeDatesBar.tsx). It reads what it read, and before the day is known the line is still the currency alone.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { HOME_BANNER_PICTURE_SRC, homeBannerLine } from '@/lib/home/homeBanner';
+import PageBand from '@/components/shell/PageBand';
+import { homeBannerLine } from '@/lib/home/homeBanner';
 import { homeDatePairOf, homeDatesOf } from '@/lib/home/homeDates';
 import { HOME_NAME } from '@/lib/home/homeName';
 import { localToday } from '@/lib/localToday';
 
-/** The band: the hero's navy, a gold line under it; what leaves its box is cut. */
-const BAND = 'relative overflow-hidden border-b border-[color:var(--ts-castle-gold)] bg-[var(--ts-castle-sky)]';
-/** The picture's box, at the band's right — it clips the picture. */
-const ART = 'absolute inset-y-0 right-0 w-[46%] overflow-hidden';
-/** The picture: wider than its box, held to the right, raised a little above its middle. */
-const PICTURE = 'absolute right-0 top-1/2 min-h-full w-[176.5%] max-w-none -translate-y-[46.5%] object-cover object-right';
-/** The fade, over the picture: the navy at the box's left edge, clear by 42%. */
-const FADE = 'absolute inset-0 bg-[linear-gradient(90deg,var(--ts-castle-sky)_0%,color-mix(in_srgb,var(--ts-castle-sky)_84%,transparent)_14%,transparent_42%)]';
-/** The words' column: the top bar's own width and gutters. */
-const WORDS = 'relative mx-auto max-w-[1800px] px-4 py-[clamp(18px,2.2vw,30px)] lg:px-6 xl:px-8';
-/** The page's name, in the serif. */
-const TITLE = 'font-[family-name:var(--font-serif)] text-[clamp(28px,3.3vw,46px)] font-[480] leading-[1.1] text-[color:var(--ts-hero-ink)]';
-/** The line under the name, in gold. */
-const LINE = 'mt-[clamp(6px,0.7vw,10px)] text-[clamp(12px,1vw,14px)] leading-[1.4] tracking-[0.02em] text-[color:var(--ts-castle-gold)]';
-
-/** The band, drawn: the picture in its box with the fade over it, then the name and the line. Pure: no state, no read. */
-export function HomeBannerView({ title, line }: { title: string; line: string }) {
-  return (
-    <div className={BAND} data-home-banner>
-      <div className={ART} aria-hidden="true">
-        <img className={PICTURE} src={HOME_BANNER_PICTURE_SRC} alt="" />{/* eslint-disable-line @next/next/no-img-element */}
-        <div className={FADE} />
-      </div>
-      <div className={WORDS}>
-        <h1 className={TITLE}>{title}</h1>
-        <p className={LINE} data-home-banner-line>{line}</p>
-      </div>
-    </div>
-  );
-}
-
-export default function HomeBanner() {
+export default function HomeBanner({ children }: { children?: ReactNode }) {
   const search = useSearchParams();
   const [today, setToday] = useState<string | null>(null);
 
@@ -69,5 +44,5 @@ export default function HomeBanner() {
 
   // The span the page reads, by the one rule; none before the day is known, none when the dates read nothing.
   const span = today === null ? null : homeDatesOf(homeDatePairOf(search), today).read;
-  return <HomeBannerView title={HOME_NAME} line={homeBannerLine(span)} />;
+  return <PageBand title={HOME_NAME} line={homeBannerLine(span)}>{children}</PageBand>;
 }

@@ -42,13 +42,13 @@ test('A the front door: a server component; the ?tab= map first, then the verifi
   const tabMapAt = page.indexOf('if (params.tab !== undefined) {');
   const carveOutAt = page.indexOf("if (params.tab === 'compliance') return <HomeClient offerAvailability={offerAvailability} />;");
   const tabRedirectAt = page.indexOf("redirect(typeof params.tab === 'string' ? (TAB_TO_PATH[params.tab] ?? '/') : '/');");
-  const authedAt = page.indexOf('if (await isVerifiedAuthed()) {');
+  const authedAt = page.indexOf('if (params[PUBLIC_HOME_PARAM] === undefined && (await isVerifiedAuthed())) {'); // FRAME-01 (2026-12-29): re-pointed — the redirect asks one question more, whether the address asks for the public page (src/lib/shellFrame.ts PUBLIC_HOME_PARAM); `if (await isVerifiedAuthed()) {` until then
   // EVENTS-01 (2026-10-30): re-pinned — the guest mount gains today={today}, the UTC calendar date page.tsx computes once
   // for the experiences section (the day rule); the order and the shape of the redirect are unchanged.
   const landingAt = page.indexOf('return <GuestLanding offerAvailability={offerAvailability} today={today} live={live} />;'); // BUILTON-01 (2026-11-09): re-pinned — logoAvailability left the guest mount with Built on (to /how-it-works); the order is unchanged. HOME-LIVE-01 (2026-12-05): re-pinned — the guest mount gains live={live}, the live stops page.tsx reads beside the day, on the guest’s branch alone (src/lib/liveStopsFrontDoor.ts); the order is unchanged
   assert.ok(tabMapAt > -1 && carveOutAt > tabMapAt && tabRedirectAt > carveOutAt && authedAt > tabRedirectAt && landingAt > authedAt, 'the ?tab= map, then the signed-in redirect, then the guest landing');
   // The redirect: the query string as given — every value of every key, in order — then the one redirect().
-  assert.match(page, /if \(await isVerifiedAuthed\(\)\) \{\n\s*const query = new URLSearchParams\(\);\n\s*for \(const \[key, value\] of Object\.entries\(params\)\) \{\n\s*for \(const v of value === undefined \? \[\] : typeof value === 'string' \? \[value\] : value\) query\.append\(key, v\);\n\s*\}\n\s*const qs = query\.toString\(\);\n\s*redirect\(qs === '' \? SIGNED_IN_HOME : `\$\{SIGNED_IN_HOME\}\?\$\{qs\}`\);\n\s*\}/);
+  assert.match(page, /if \(params\[PUBLIC_HOME_PARAM\] === undefined && \(await isVerifiedAuthed\(\)\)\) \{\n\s*const query = new URLSearchParams\(\);\n\s*for \(const \[key, value\] of Object\.entries\(params\)\) \{\n\s*for \(const v of value === undefined \? \[\] : typeof value === 'string' \? \[value\] : value\) query\.append\(key, v\);\n\s*\}\n\s*const qs = query\.toString\(\);\n\s*redirect\(qs === '' \? SIGNED_IN_HOME : `\$\{SIGNED_IN_HOME\}\?\$\{qs\}`\);\n\s*\}/); // FRAME-01 (2026-12-29): re-pointed with it
   assert.equal((page.match(/<HomeClient /g) ?? []).length, 1, 'HomeClient renders at / only for the compliance carve-out now');
   assert.ok(page.indexOf('<HomeClient ') < authedAt, 'the one HomeClient render is the carve-out above the redirect');
   // The two verification signals are unchanged.
@@ -56,7 +56,7 @@ test('A the front door: a server component; the ?tab= map first, then the verifi
   assert.match(page, /decode\(\{ token: rawToken, secret: process\.env\.JWT_SECRET \}\)/);
   assert.match(comments(FRONT_DOOR), /HOME-02 \(Alex, 2026-10-25\) — A SIGNED-IN `\/` LANDS ON \/runway/);
   // The destination is served: /home is the answers page, and the card is on it between Net worth and the sheet (HOME-03). HOME-CLEAR-01 (Alex, 2026-12-10): until then — /home holds the month cards alone; the card left it, unmounted.
-  assert.match(code('src/app/home/page.tsx'), /export default async function HomePage\(\) \{/);
+  assert.match(code('src/app/home/page.tsx'), /export default function HomePage\(\) \{/); // FRAME-01 (2026-12-29): re-pointed — the page reads no cookie, so it waits for nothing; `export default async function HomePage() {` until then
   // STATEMENTS-01 (2026-12-20): AnswersClient's <HomeMonthCards /> in its Suspense boundary — a file HOME-02 never changed; removed
   assert.doesNotMatch(code('src/components/answers/AnswersClient.tsx'), /data-home-day-card|<DayCard\b/, 'HOME-CLEAR-01 (Alex, 2026-12-10): no day card on /home (in its wrapper and boundary until then)');
   // /runway is still a cockpit path (the calendar tab), without the card.

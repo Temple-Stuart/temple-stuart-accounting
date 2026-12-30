@@ -131,7 +131,7 @@ test('T4 compiled with the repo’s own Tailwind config, the class is ten rules 
 test('T5 dayFoldClass: the own class alone for no period and for a week; on one day the own class, one space, DAY_FOLD_CLASS — never a trailing space — SHEET-01 (Alex, 2026-11-28): re-pointed to its absence: the section’s class is its own alone, on every view — a plain literal, handed no period', () => {
   assert.equal('dayFoldClass' in rule, false);
   const s = code(SECTION);
-  assert.ok(s.includes('\n    <section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100vh-8rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>\n'));
+  assert.ok(s.includes('\n    <section className="space-y-1.5 [&_div:has(>[data-ledger-table])]:max-h-[calc(100dvh-var(--fr-head)-var(--fr-band)-3.5rem)] [&_div:has(>[data-ledger-table])]:overflow-y-auto" data-ledger>\n')); // FRAME-01 (2026-12-29): re-pointed — the box's height is the window less the frame's header and band, by the stylesheet's own two measures, and 3.5rem; the window less 8rem until then
   assert.equal(countOf(s, /<section\b/g), 1);
   assert.doesNotMatch(s, /\bdayFoldClass\b/);
 });

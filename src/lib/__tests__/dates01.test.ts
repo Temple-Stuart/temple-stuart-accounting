@@ -9,6 +9,11 @@
  * between 2029 and 2032), the spans, the params kept beside the pair and every answer a stand-in reader gives — no day,
  * place, plan or amount of anyone's. React, for the bar and the cards, is a stand-in: state cells and effects, and nothing
  * drawn but what the views draw. Per PINS-01 it pins only this step's own files and the home month law's own lines.
+ *
+ * FRAME-01 (2026-12-29): re-pointed — the bar is one button in the Dashboard's band and a panel of the frame's, the picks are
+ * seven, and a changed box writes nothing before Apply. D1 and D2 read the rule and the picks as they are now, D3 holds what
+ * stands of the bar and runs its own code, D5 its mount before the main. The panel's own ways, and the look, are
+ * src/lib/__tests__/frame01.test.ts's.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,19 +26,18 @@ import { code, comments, functionBody } from '../sourceText';
 import * as ledgerLeaf from '../operations/ledger';
 import { LEDGER_LOADING_WORDS } from '../operations/ledger';
 import * as wasHere from '../wasHereWords';
-import * as monthLeaf from '../home/monthCards';
-import { NOTE_JOIN } from '../home/monthCards';
+import * as bannerLeaf from '../home/homeBanner'; // FRAME-01 (2026-12-29): a pick says its days in the banner's words; the bar read monthCards.ts for its join until then
 import * as compareLeaf from '../home/compareCards';
 import { COMPARE_PLACES, compareCardNameOf, compareCardOf, type CompareIncome, type ComparePlace, type CompareRead } from '../home/compareCards';
 import * as datesLeaf from '../home/homeDates';
 import {
-  CUSTOM_WORDS, FROM_AFTER_TO_WORDS, HOME_DATES_BETWEEN_WORD, HOME_DATES_NAME, HOME_DATE_BOX_NAMES, HOME_DATE_PARAMS, HOME_DATE_PICKS, HomeDatesError, NEXT_DAYS,
+  APPLY_DATES_WORDS, CUSTOM_DATES_WORDS, CUSTOM_WORDS, FROM_AFTER_TO_WORDS, HOME_DATES_NAME, HOME_DATES_TITLE, HOME_DATE_BOX_NAMES, HOME_DATE_PARAMS, HOME_DATE_PICKS, HomeDatesError, LAST_DAYS, NEXT_DAYS,
   homeDatePairOf, homeDatesOf, homePairWith, homePickOf, homePickSpanOf, homeSearchOf, notADayWords,
   type HomeDatePair, type HomeDatePick, type HomeDateSide, type HomeDates, type HomeDatesLit,
 } from '../home/homeDates';
 import * as monthCardsHost from '@/components/home/HomeMonthCards';
 import { CompareCardsView, compareStateOf, type CompareCardView } from '@/components/home/HomeCompareCards';
-import { HomeDatesBarView } from '@/components/home/HomeDatesBar';
+import { HomeDatesPanel, homeDatesWordsOf } from '@/components/home/HomeDatesBar'; // FRAME-01 (2026-12-29): the panel's inside and the button's words — HomeDatesBarView, the view of the whole bar, until then
 
 const LEAF = 'src/lib/home/homeDates.ts';
 const BAR = 'src/components/home/HomeDatesBar.tsx';
@@ -142,21 +146,45 @@ function browserAt(query: string, hash: string) {
   return { window, replaced, move, useSearchParams: (): URLSearchParams => new URLSearchParams(address) };
 }
 
-interface BarDrawn { readonly props: { readonly dates: HomeDates; readonly lit: HomeDatesLit | null; readonly custom: boolean; readonly onBox: (side: HomeDateSide, value: string) => void; readonly onPick: (pick: HomeDatePick) => void; readonly onCustom: () => void } } // DASH-03 (2026-12-27): re-pointed — the bar hands its view custom and onCustom too; dates, lit, onBox and onPick alone until then
-/** The bar's own code over stand-ins: React's state and effects, the address, the browser's today. */
+/** FRAME-01 (2026-12-29): re-pointed — what the bar draws: its button, its line when the address's dates are refused, and the panel, with the inside it hands it while it is open. The one view's props — dates, lit, custom, onBox, onPick and onCustom — until then. */
+interface PanelProps { readonly lit: HomeDatesLit | null; readonly typed: HomeDates; readonly today: string; readonly onPick: (pick: HomeDatePick) => void; readonly onBox: (side: HomeDateSide, value: string) => void; readonly onApply: () => void }
+interface BarRead { readonly words: string; readonly lit: string; readonly refused: string | null; readonly press: () => void; readonly open: boolean; readonly shut: () => void; readonly panel: PanelProps | null }
+type Drawn = React.ReactElement<Record<string, unknown>>;
+/** The frame's panel, stood in: read by its props, never drawn. */
+const DialogStandIn = (): null => null;
+const kidsOf = (drawn: Drawn): React.ReactNode[] => React.Children.toArray(drawn.props.children as React.ReactNode);
+const wordsOf = (drawn: Drawn): string => kidsOf(drawn).filter((kid) => typeof kid === 'string').join('');
+function readBar(drawn: Drawn | null): BarRead {
+  const parts = kidsOf(drawn ?? assert.fail('the bar drew nothing')) as Drawn[];
+  const of = (type: unknown): Drawn | undefined => parts.find((part) => part.type === type);
+  const button = of('button') ?? assert.fail('the bar draws its button');
+  const dialog = of(DialogStandIn) ?? assert.fail('the bar draws its panel');
+  const refused = of('p');
+  const inside = dialog.props.children as Drawn | false;
+  return {
+    words: wordsOf(button), lit: button.props['data-home-dates'] as string, press: button.props.onClick as () => void,
+    refused: refused === undefined ? null : wordsOf(refused),
+    open: dialog.props.open as boolean, shut: dialog.props.onClose as () => void, panel: inside === false ? null : inside.props as unknown as PanelProps,
+  };
+}
+/** The bar's own code over stand-ins: React's state and effects, the address, the browser's today, the frame's panel and the button's two pictures. */
 function barOver(query: string, hash = '') {
   const react = standInReact();
   const browser = browserAt(query, hash);
-  const { component, required } = defaultOf<BarDrawn | null>(BAR, {
+  const { component, required } = defaultOf<Drawn | null>(BAR, {
     react: { useState: react.useState, useEffect: react.useEffect },
     'next/navigation': { useSearchParams: browser.useSearchParams },
+    'lucide-react': { CalendarDays: 'svg', ChevronDown: 'svg' },
+    '@/components/shell/FrameDialog': { __esModule: true, default: DialogStandIn },
+    '@/lib/home/homeBanner': bannerLeaf,
     '@/lib/home/homeDates': datesLeaf,
-    '@/lib/home/monthCards': monthLeaf,
     '@/lib/localToday': { localToday: (): string => TODAY },
   }, browser.window);
-  return { draw: () => react.render(component), passes: react.passes, replaced: browser.replaced, required };
+  const draw = (): BarRead => readBar(react.render(component));
+  /** The panel opened: its inside, from the draw after the press. */
+  const opened = (): PanelProps => { draw().press(); return draw().panel ?? assert.fail('the panel is open'); };
+  return { draw, opened, passes: react.passes, replaced: browser.replaced, required };
 }
-const barProps = (drawn: BarDrawn | null): BarDrawn['props'] => (drawn ?? assert.fail('the bar drew nothing')).props;
 
 interface CardsAsk { readonly reader: 'sheet' | 'income'; readonly from: string; readonly to: string; readonly answer: (read: unknown) => void }
 interface CardsDrawn { readonly props: { readonly cards: readonly CompareCardView[] } }
@@ -210,7 +238,7 @@ test('D1 THE RULE — neither param: today’s month, its first day to its last;
   assert.deepEqual(datesOf('from=soon&to=later'), refusedAs('', '', ['?from= is not a day (YYYY-MM-DD)', '?to= is not a day (YYYY-MM-DD)']));
   // FROM AFTER TO: said, and nothing read — a day apart or a year.
   assert.deepEqual(datesOf('from=2031-01-21&to=2031-01-20'), refusedAs('2031-01-21', '2031-01-20', [FROM_AFTER_TO_WORDS]));
-  assert.deepEqual(datesOf('from=2032-01-01&to=2031-01-01'), refusedAs('2032-01-01', '2031-01-01', ['From is after To']));
+  assert.deepEqual(datesOf('from=2032-01-01&to=2031-01-01'), refusedAs('2032-01-01', '2031-01-01', ['From is after Through'])); // FRAME-01 (2026-12-29): re-pointed — the second box is named Through; ['From is after To'] until then
   // DATES IN ORDER: read, both ends counted — From on To is one day.
   assert.deepEqual(datesOf('from=2031-01-20&to=2031-01-20'), { from: '2031-01-20', to: '2031-01-20', read: { from: '2031-01-20', to: '2031-01-20' }, daysWords: '1 day', refusals: [] });
   assert.deepEqual(datesOf('from=2031-01-05&to=2031-02-04'), { from: '2031-01-05', to: '2031-02-04', read: { from: '2031-01-05', to: '2031-02-04' }, daysWords: '31 days', refusals: [] });
@@ -229,9 +257,10 @@ test('D1 THE RULE — neither param: today’s month, its first day to its last;
 
 // ── D2 · THE PICKS ───────────────────────────────────────────────────────────
 
-test('D2 THE PICKS — This month, Next 90 days (today to today + 89), This year and Last year, in that order: for a today in a 31-day month, the 29th of February of a leap year and the 31st of December, each pick’s From, To and day count, and the dates of each light that pick; dates that match none light Custom; dates that read nothing light nothing', () => {
-  assert.deepEqual(HOME_DATE_PICKS.map(({ key, words }) => [key, words]), [['this-month', 'This month'], ['next-90-days', 'Next 90 days'], ['this-year', 'This year'], ['last-year', 'Last year']]);
-  assert.equal(NEXT_DAYS, 90);
+test('D2 THE PICKS — This year, This quarter, This month, Last month, Last 30 days (today and the 29 before it), Next 90 days (today to today + 89) and Last year, in that order (FRAME-01, 2026-12-29: four, This month first, until then): for a today in a 31-day month, the 29th of February of a leap year and the 31st of December, each pick’s From, To and day count, and the dates of each light that pick, the first in the order when two read one span; dates that match none light Custom; dates that read nothing light nothing', () => {
+  // FRAME-01 (2026-12-29): re-pointed — seven, in this order; [['this-month', 'This month'], ['next-90-days', 'Next 90 days'], ['this-year', 'This year'], ['last-year', 'Last year']] until then.
+  assert.deepEqual(HOME_DATE_PICKS.map(({ key, words }) => [key, words]), [['this-year', 'This year'], ['this-quarter', 'This quarter'], ['this-month', 'This month'], ['last-month', 'Last month'], ['last-30-days', 'Last 30 days'], ['next-90-days', 'Next 90 days'], ['last-year', 'Last year']]);
+  assert.deepEqual([NEXT_DAYS, LAST_DAYS], [90, 30]);
   const table: ReadonlyArray<readonly [today: string, pick: HomeDatePick, from: string, to: string, days: string]> = [
     [TODAY, 'this-month', '2031-01-01', '2031-01-31', '31 days'],
     [TODAY, 'next-90-days', '2031-01-17', '2031-04-16', '90 days'],
@@ -245,6 +274,19 @@ test('D2 THE PICKS — This month, Next 90 days (today to today + 89), This year
     [YEAR_END, 'next-90-days', '2030-12-31', '2031-03-30', '90 days'],
     [YEAR_END, 'this-year', '2030-01-01', '2030-12-31', '365 days'],
     [YEAR_END, 'last-year', '2029-01-01', '2029-12-31', '365 days'],
+    // FRAME-01 (2026-12-29): the three that joined them — and a quarter from each of its three months.
+    [TODAY, 'this-quarter', '2031-01-01', '2031-03-31', '90 days'],
+    [TODAY, 'last-month', '2030-12-01', '2030-12-31', '31 days'],
+    [TODAY, 'last-30-days', '2030-12-19', '2031-01-17', '30 days'],
+    [LEAP_DAY, 'this-quarter', '2032-01-01', '2032-03-31', '91 days'],
+    [LEAP_DAY, 'last-month', '2032-01-01', '2032-01-31', '31 days'],
+    [LEAP_DAY, 'last-30-days', '2032-01-31', '2032-02-29', '30 days'],
+    [YEAR_END, 'this-quarter', '2030-10-01', '2030-12-31', '92 days'],
+    [YEAR_END, 'last-month', '2030-11-01', '2030-11-30', '30 days'],
+    [YEAR_END, 'last-30-days', '2030-12-02', '2030-12-31', '30 days'],
+    ['2029-04-01', 'this-quarter', '2029-04-01', '2029-06-30', '91 days'],
+    ['2029-08-15', 'this-quarter', '2029-07-01', '2029-09-30', '92 days'],
+    ['2032-03-31', 'last-month', '2032-02-01', '2032-02-29', '29 days'],
   ];
   for (const [today, pick, from, to, days] of table) {
     assert.deepEqual(homePickSpanOf(pick, today), { from, to }, `${today} ${pick}`);
@@ -253,11 +295,17 @@ test('D2 THE PICKS — This month, Next 90 days (today to today + 89), This year
   }
   // NEITHER PARAM: the boxes show today's month, so This month is lit.
   for (const today of [TODAY, LEAP_DAY, YEAR_END]) assert.equal(homePickOf(datesOf('', today), today), 'this-month', today);
+  // TWO PICKS THAT READ ONE SPAN: the first in the order is lit. FRAME-01 (2026-12-29): no two of the four could until then.
+  for (const [today, first, second] of [['2031-04-30', 'this-month', 'last-30-days'], ['2031-01-01', 'this-quarter', 'next-90-days']] as const) {
+    assert.deepEqual(homePickSpanOf(first, today), homePickSpanOf(second, today), `${today}: one span`);
+    assert.equal(homePickOf(datesOf(homeSearchOf('', homePickSpanOf(second, today)), today), today), first, `${today}: ${first}, not ${second}`);
+  }
   // CUSTOM: dates that read a span no pick reads — a day short of a pick, a day past one, one day, a pick of another today.
   for (const [query, today] of [
     ['from=2031-01-17&to=2031-04-15', TODAY], ['from=2031-01-17&to=2031-04-17', TODAY], ['from=2031-01-02&to=2031-01-31', TODAY],
     ['from=2031-01-01&to=2031-12-30', TODAY], ['from=2031-01-17&to=2031-01-17', TODAY], ['from=2032-02-28&to=2032-05-27', LEAP_DAY],
-    ['from=2030-12-01&to=2030-12-31', TODAY], ['from=2029-01-01&to=2029-12-31', TODAY],
+    ['from=2030-11-01&to=2030-11-30', TODAY], ['from=2029-01-01&to=2029-12-31', TODAY], // FRAME-01 (2026-12-29): re-pointed — the month before last; December 2030, Last month's span now, until then
+    ['from=2030-12-18&to=2031-01-17', TODAY], ['from=2031-01-01&to=2031-02-28', TODAY],
   ] as const) assert.equal(homePickOf(datesOf(query, today), today), 'custom', `${query} on ${today}`);
   assert.equal(CUSTOM_WORDS, 'Custom');
   // DATES THAT READ NOTHING light nothing — no pick, and not Custom.
@@ -268,147 +316,84 @@ test('D2 THE PICKS — This month, Next 90 days (today to today + 89), This year
 
 // ── D3 · THE BAR ─────────────────────────────────────────────────────────────
 
-// DASH-03 (2026-12-27): re-pointed — the picks and Custom are one list, so the helpers hold the list (its name, its class, the value it shows, each option's value, words, whether it is shown and whether it can be chosen) and the boxes' new look; the classes of a pick, a pick lit and Custom not lit, picksOf (the four buttons) and customOf (the framed word) until then.
-const BOX = 'h-11 rounded-md border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-card)] px-3 text-sm text-[color:rgb(var(--ts-castle-navy))]';
-const LIST = 'h-11 cursor-pointer appearance-none rounded-md border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-card)] pl-4 pr-10 text-sm text-[color:rgb(var(--ts-castle-navy))]';
-const ARROW = 'pointer-events-none absolute right-[15px] h-3 w-3 text-[color:rgb(var(--ts-castle-navy))]';
-const ROW_OPEN = '<div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-2 text-sm text-text-muted">';
-const LIST_OPEN = '<span class="relative inline-flex items-center sm:ml-1"><select ';
-const REFUSED = 'mt-2 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800';
-const noBox = (): void => assert.fail('no box is changed in a draw');
-const noPick = (): void => assert.fail('no pick is chosen in a draw');
-const noCustom = (): void => assert.fail('Custom is not chosen in a draw');
-/** The bar as the view draws it for the dates a query holds, lit as the leaf lights them — and, when said, with Custom chosen by the viewer. */
-const barHtml = (query: string, custom = false): string => {
-  const dates = datesOf(query);
-  return renderToStaticMarkup(createElement(HomeDatesBarView, { dates, lit: homePickOf(dates, TODAY), custom, onBox: noBox, onPick: noPick, onCustom: noCustom }));
-};
-const boxesOf = (html: string): string[] => [...html.matchAll(/<input [^>]*\/>/g)].map((m) => m[0]);
-interface ListOption { readonly value: string; readonly words: string; readonly shown: boolean; readonly canChoose: boolean }
-interface ListDrawn { readonly name: string | undefined; readonly className: string | undefined; readonly shows: string | undefined; readonly options: readonly ListOption[] }
-/** The one list as drawn: its name, its class, the value it shows, and each option — its value, its words, whether it is the one shown and whether it can be chosen. */
-const listOf = (html: string): ListDrawn => {
-  const found = [...html.matchAll(/<select ([^>]*)>(.*?)<\/select>/g)];
-  assert.equal(found.length, 1, 'one list');
-  const attr = (attrs: string, name: string): string | undefined => new RegExp(`(?:^| )${name}="([^"]*)"`).exec(attrs)?.[1];
-  return {
-    name: attr(found[0][1], 'aria-label'), className: attr(found[0][1], 'class'), shows: attr(found[0][1], 'data-home-date-list'),
-    options: [...found[0][2].matchAll(/<option ([^>]*)>([^<]*)<\/option>/g)].map((m) => ({ value: attr(m[1], 'value') ?? assert.fail('an option has a value'), words: m[2], shown: / selected=""/.test(m[1]), canChoose: !/ disabled=""/.test(m[1]) })),
-  };
-};
-/** The five options of the list, in their order — the one shown said by its value; none shown when it is the list's own name. */
-const fiveOptions = (shown: string): ListOption[] => [
-  { value: 'this-month', words: 'This month', shown: shown === 'this-month', canChoose: true },
-  { value: 'next-90-days', words: 'Next 90 days', shown: shown === 'next-90-days', canChoose: true },
-  { value: 'this-year', words: 'This year', shown: shown === 'this-year', canChoose: true },
-  { value: 'last-year', words: 'Last year', shown: shown === 'last-year', canChoose: true },
-  { value: 'custom', words: 'Custom', shown: shown === 'custom', canChoose: true },
+/** What each pick reads on the made-up today — its words, its days in words and its span, each typed. */
+const PICKED: ReadonlyArray<readonly [key: HomeDatePick, words: string, days: string, from: string, to: string]> = [
+  ['this-year', 'This year', 'Jan 1 – Dec 31, 2031', '2031-01-01', '2031-12-31'],
+  ['this-quarter', 'This quarter', 'Jan 1 – Mar 31, 2031', '2031-01-01', '2031-03-31'],
+  ['this-month', 'This month', 'Jan 1 – Jan 31, 2031', '2031-01-01', '2031-01-31'],
+  ['last-month', 'Last month', 'Dec 1 – Dec 31, 2030', '2030-12-01', '2030-12-31'],
+  ['last-30-days', 'Last 30 days', 'Dec 19, 2030 – Jan 17, 2031', '2030-12-19', '2031-01-17'],
+  ['next-90-days', 'Next 90 days', 'Jan 17 – Apr 16, 2031', '2031-01-17', '2031-04-16'],
+  ['last-year', 'Last year', 'Jan 1 – Dec 31, 2030', '2030-01-01', '2030-12-31'],
 ];
-const listOn = (shown: string): ListDrawn => ({ name: 'Dates', className: LIST, shows: shown, options: fiveOptions(shown) });
+const noPress = (): void => assert.fail('nothing is pressed in a draw');
+/** The panel's inside, drawn, for the dates the address holds and what its two boxes hold. */
+const panelHtml = (address: string, boxes: string): string => renderToStaticMarkup(createElement(HomeDatesPanel, { lit: homePickOf(datesOf(address), TODAY), typed: datesOf(boxes), today: TODAY, onPick: noPress, onBox: noPress, onApply: noPress }));
+/** Its rows — each pick's key, words, days and whether it is pressed — and its two boxes, each a side and what it holds. */
+const rowsOf = (html: string): string[][] => [...html.matchAll(/<button type="button" aria-pressed="(true|false)" [^>]*data-home-date-pick="([^"]*)">([^<]*)<span>([^<]*)<\/span><\/button>/g)].map((m) => [m[2], m[3], m[4], m[1]]);
+const boxesOf = (html: string): string[][] => [...html.matchAll(/<label>([^<]*)<input type="date" data-home-date-box="([^"]*)" value="([^"]*)"\/><\/label>/g)].map((m) => [m[1], m[2], m[3]]);
+const applyIn = (html: string): string => /<button type="submit"[^>]*>/.exec(html)?.[0] ?? assert.fail('the panel has its Apply');
 
-// DASH-03 (2026-12-27): re-pointed — the bar's markup. A pick lit draws the list alone; the two boxes, the word between and the days are drawn while the dates are custom, read nothing, or the viewer chose Custom; the list shows the one the dates are on. Until then: the boxes and the days always drawn, four buttons with the lit one pressed, and Custom a framed word, lit and marked current when the dates read no pick's span.
-test('D3 THE BAR — drawn: the four picks and Custom are one list, named for a screen reader, showing the one the dates are on; a pick lit draws the list alone; Custom lit, or chosen by the viewer, draws one From box and one To box, each named for a screen reader, the word between and the days they hold, then the list on Custom; dates the rule refuses are said in words under the bar, the boxes drawn holding what they hold, no days, the list on its own name, which cannot be chosen; and its own code, run, draws nothing before the browser’s today is known, lights what the address holds, writes a pick or a box into the address with the browser’s own replace — every other param, the path and the anchor kept — and opens the boxes on Custom without writing the address', () => {
-  // A PICK LIT (Next 90 days): the list alone — no box, no word between, no days, no button.
-  const html = barHtml('from=2031-01-17&to=2031-04-16');
-  assert.ok(html.startsWith(`<section aria-label="${HOME_DATES_NAME}" data-home-dates="true">${ROW_OPEN}${LIST_OPEN}`), html);
-  assert.equal(count(html, '<input'), 0, 'no box while a pick is lit');
-  assert.ok(!html.includes('data-home-days') && !html.includes(`<span>${HOME_DATES_BETWEEN_WORD}</span>`), 'no days and no word between');
-  assert.equal(count(html, '<button'), 0, 'no pick button beside the list');
-  assert.deepEqual(listOf(html), listOn('next-90-days'));
-  assert.equal(HOME_DATES_NAME, 'Dates');
-  assert.ok(html.endsWith(`</select><svg class="${ARROW}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"></path></svg></span></div></section>`), 'the drawn arrow after the list, and nothing under the row');
-  assert.ok(!html.includes('role="alert"') && !html.includes('data-home-dates-refused'), 'no refusal');
-  assert.deepEqual(HOME_DATE_BOX_NAMES, { from: 'From', to: 'To' });
-  // NEITHER PARAM: This month shown, the list alone.
-  const month = barHtml('');
-  assert.deepEqual(listOf(month), listOn('this-month'));
-  assert.deepEqual([count(month, '<input'), count(month, 'data-home-days')], [0, 0]);
-  // EVERY PICK'S DATES show that pick, the list alone.
-  for (const { key } of HOME_DATE_PICKS) {
-    const picked = barHtml(homeSearchOf('', homePickSpanOf(key, TODAY)));
-    assert.deepEqual([listOf(picked), count(picked, '<input')], [listOn(key), 0], key);
+// FRAME-01 (2026-12-29): re-pointed — the bar is a button and a panel. Until then its view drew one list of the four picks and Custom, and the two boxes beside it while the dates were custom, read nothing or the viewer chose Custom; and a changed box wrote the address at once.
+test('D3 THE BAR — its panel, drawn: the seven picks, each with the days it means today, the one the address is on pressed; then a From box and a Through box, the days they hold, and Apply, which cannot be pressed while they read nothing; and its own code, run: nothing before the browser’s today is known; one button that says the pick, Custom, or the dates’ own name when they read nothing, and says a refusal beside it; a pick written at once, a box only by Apply, each with the browser’s own replace — every other param, the path and the anchor kept — and the panel shut; shut any other way, nothing written and nothing typed kept', () => {
+  // THE PANEL, DRAWN, on Next 90 days, its boxes on nineteen other days.
+  const html = panelHtml('from=2031-01-17&to=2031-04-16', 'from=2031-01-02&to=2031-01-20');
+  assert.deepEqual(rowsOf(html), PICKED.map(([key, words, days]) => [key, words, days, String(key === 'next-90-days')]));
+  assert.deepEqual(boxesOf(html), [['From', 'from', '2031-01-02'], ['Through', 'to', '2031-01-20']]);
+  assert.deepEqual(HOME_DATE_BOX_NAMES, { from: 'From', to: 'Through' });
+  assert.ok(html.includes(`<h3>${CUSTOM_DATES_WORDS}<small data-home-days="true">19 days</small></h3>`) && html.includes(`>${APPLY_DATES_WORDS}</button>`), html);
+  assert.ok(!applyIn(html).includes('disabled') && !html.includes('role="alert"'), 'the boxes read: Apply can be pressed');
+  // BOXES THAT READ NOTHING: no days, and Apply cannot be pressed; the words are said for a From past Through alone.
+  for (const [boxes, words] of [['from=2031-01-21&to=2031-01-20', '<p role="alert" class="fr-list__failed">From is after Through</p>'], ['from=&to=2031-01-20', ''], ['from=2031-01-05', '']] as const) {
+    const refused = panelHtml('', boxes);
+    assert.ok(applyIn(refused).includes(' disabled=""') && !refused.includes('data-home-days'), boxes);
+    assert.deepEqual([...refused.matchAll(/<p role="alert"[^>]*>[^<]*<\/p>/g)].map((m) => m[0]).join(''), words, boxes);
   }
-  // CUSTOM LIT: dates no pick reads — the two boxes, the word between, the days, then the list on Custom.
-  const custom = barHtml('from=2031-01-02&to=2031-01-20');
-  const boxes = boxesOf(custom);
-  assert.equal(boxes.length, 2, 'one From box and one To box');
-  assert.equal(count(custom, '<input'), 2);
-  for (const [box, side, value] of [[boxes[0], 'from', '2031-01-02'], [boxes[1], 'to', '2031-01-20']] as const) {
-    assert.ok(box.includes('type="date"') && box.includes(`aria-label="${HOME_DATE_BOX_NAMES[side]}"`) && box.includes(`data-home-date-box="${side}"`) && box.includes(`value="${value}"`) && box.includes(`class="${BOX}"`), box);
-  }
-  assert.ok(custom.includes(`${ROW_OPEN}${boxes[0]}<span>${HOME_DATES_BETWEEN_WORD}</span>${boxes[1]}`), 'From, the word between, To — first in the row');
-  assert.ok(custom.includes(`${boxes[1]}<span aria-hidden="true">${NOTE_JOIN.trim()}</span><span data-home-days="true">19 days</span>${LIST_OPEN}`), 'the days they hold, after the boxes, then the list');
-  assert.deepEqual(listOf(custom), listOn('custom'));
-  // CUSTOM CHOSEN BY THE VIEWER over a pick's dates: the boxes on those dates, their days, the list on Custom — not on the pick.
-  const chosenHtml = barHtml('from=2031-01-17&to=2031-04-16', true);
-  assert.deepEqual(boxesOf(chosenHtml).map((box) => /value="([^"]*)"/.exec(box)?.[1]), ['2031-01-17', '2031-04-16']);
-  assert.ok(chosenHtml.includes(`<span data-home-days="true">90 days</span>${LIST_OPEN}`));
-  assert.deepEqual(listOf(chosenHtml), listOn('custom'));
-  // REFUSED: said in words under the bar, once; the boxes drawn, holding what they hold; no days; the list on its own name, which cannot be chosen, and no pick shown.
-  for (const [query, from, to, words] of [
-    ['from=2031-01-21&to=2031-01-20', '2031-01-21', '2031-01-20', ['From is after To']],
-    ['from=2031-01-05&to=soon', '2031-01-05', '', ['?to= is not a day (YYYY-MM-DD)']],
-    ['to=2031-01-20', '', '2031-01-20', ['?from= is not a day (YYYY-MM-DD)']],
-    ['from=soon&to=later', '', '', ['?from= is not a day (YYYY-MM-DD)', '?to= is not a day (YYYY-MM-DD)']],
-  ] as const) {
-    const refused = barHtml(query);
-    assert.ok(refused.endsWith(`<div role="alert" data-home-dates-refused="true">${words.map((w) => `<p class="${REFUSED}">${w}</p>`).join('')}</div></section>`), refused);
-    assert.deepEqual(boxesOf(refused).map((box) => /value="([^"]*)"/.exec(box)?.[1]), [from, to], `${query}: the boxes drawn, holding what they hold`);
-    assert.ok(!refused.includes('data-home-days'), `${query}: no days`);
-    assert.deepEqual(listOf(refused), { name: 'Dates', className: LIST, shows: '', options: [{ value: '', words: 'Dates', shown: true, canChoose: false }, ...fiveOptions('')] }, `${query}: the list on its own name, no pick shown`);
-    // …and Custom chosen over them: the list on Custom, its own name no longer in it.
-    assert.deepEqual(listOf(barHtml(query, true)), listOn('custom'), `${query}: Custom chosen`);
-  }
+  // THE BUTTON'S WORDS: the pick, Custom, or the dates' own name.
+  assert.deepEqual([...PICKED.map(([key]) => homeDatesWordsOf(key)), homeDatesWordsOf('custom'), homeDatesWordsOf(null)], [...PICKED.map(([, words]) => words), CUSTOM_WORDS, 'Dates']);
+  assert.deepEqual([HOME_DATES_NAME, HOME_DATES_TITLE], ['Dates', 'Reporting period']);
 
-  // ITS OWN CODE, RUN: nothing before the browser's today; then the address's dates, lit as the leaf lights them.
+  // ITS OWN CODE, RUN: nothing before the browser's today; then the button, and the panel shut.
   const bar = barOver('keep=kite&from=2031-01-05&to=2031-01-20', '#made-up');
-  let drawn = bar.draw();
+  assert.deepEqual([bar.draw().words, bar.draw().lit, bar.draw().refused, bar.draw().open, bar.draw().panel], [CUSTOM_WORDS, 'custom', null, false, null]);
   assert.equal(bar.passes[0], null, 'nothing is drawn before the browser’s today is known');
-  assert.deepEqual(barProps(drawn).dates, datesOf('from=2031-01-05&to=2031-01-20'));
-  assert.equal(barProps(drawn).lit, 'custom');
-  assert.equal(barProps(drawn).custom, false, 'nothing chosen at first'); // DASH-03 (2026-12-27)
-  // A PICK: its span written with the browser's own replace — every other param, the path and the anchor kept.
-  barProps(drawn).onPick('next-90-days');
-  assert.deepEqual(bar.replaced, ['/home?keep=kite&from=2031-01-17&to=2031-04-16#made-up']);
-  drawn = bar.draw();
-  assert.equal(barProps(drawn).lit, 'next-90-days', 'the next draw reads the address it wrote');
-  // A BOX: that side replaced, the other kept as it is.
-  barProps(drawn).onBox('to', '2031-05-01');
-  assert.deepEqual(bar.replaced.slice(1), ['/home?keep=kite&from=2031-01-17&to=2031-05-01#made-up']);
-  drawn = bar.draw();
-  assert.deepEqual([barProps(drawn).dates.read, barProps(drawn).lit], [{ from: '2031-01-17', to: '2031-05-01' }, 'custom']);
-  // EVERY PICK lights itself once written.
-  for (const { key } of HOME_DATE_PICKS) {
-    barProps(drawn).onPick(key);
-    drawn = bar.draw();
-    assert.equal(barProps(drawn).lit, key);
+  // OPENED: the boxes on the address's own dates. A BOX: what is typed is held by the panel alone — nothing is written.
+  assert.deepEqual(bar.opened().typed, datesOf('from=2031-01-05&to=2031-01-20'));
+  bar.draw().panel?.onBox('to', '2031-05-01');
+  assert.deepEqual([bar.draw().panel?.typed, bar.draw().panel?.lit, bar.draw().open], [datesOf('from=2031-01-05&to=2031-05-01'), 'custom', true]);
+  assert.deepEqual(bar.replaced, [], 'a box writes no address');
+  // SHUT ANY OTHER WAY: nothing is written, and the panel opens on the address's own dates again.
+  bar.draw().shut();
+  assert.deepEqual([bar.draw().open, bar.draw().panel], [false, null]);
+  assert.deepEqual(bar.opened().typed, datesOf('from=2031-01-05&to=2031-01-20'), 'what was typed went with the panel');
+  // APPLY: the pair in the boxes written once, every other param, the path and the anchor kept, and the panel shut.
+  bar.draw().panel?.onBox('to', '2031-05-01');
+  bar.draw().panel?.onApply();
+  assert.deepEqual([bar.replaced, bar.draw().open], [['/home?keep=kite&from=2031-01-05&to=2031-05-01#made-up'], false]);
+  // EVERY PICK: its span written at once, the panel shut, and the button says it.
+  for (const [key, words, , from, to] of PICKED) {
+    bar.opened().onPick(key);
+    assert.equal(bar.replaced.at(-1), `/home?keep=kite&from=${from}&to=${to}#made-up`, key);
+    assert.deepEqual([bar.draw().words, bar.draw().lit, bar.draw().open], [words, key, false]);
   }
-  assert.equal(bar.replaced.length, 2 + HOME_DATE_PICKS.length, 'one replace a pick or a box, and no other');
-  // DASH-03 (2026-12-27) — CUSTOM CHOSEN IN THE LIST: the boxes open and the address is as it was; then a pick — its span written and the boxes shut.
-  const chooser = barOver('keep=kite&from=2031-01-17&to=2031-04-16', '#made-up');
-  let at = barProps(chooser.draw());
-  assert.deepEqual([at.lit, at.custom], ['next-90-days', false], 'nothing chosen at first');
-  at.onCustom();
-  at = barProps(chooser.draw());
-  assert.deepEqual([at.lit, at.custom], ['next-90-days', true], 'Custom chosen: the dates are as they were');
-  assert.deepEqual(chooser.replaced, [], 'choosing Custom writes no address');
-  assert.equal(count(renderToStaticMarkup(createElement(HomeDatesBarView, { dates: at.dates, lit: at.lit, custom: at.custom, onBox: noBox, onPick: noPick, onCustom: noCustom })), '<input'), 2, 'and the boxes are open');
-  at.onPick('this-year');
-  assert.deepEqual(chooser.replaced, ['/home?keep=kite&from=2031-01-01&to=2031-12-31#made-up']);
-  at = barProps(chooser.draw());
-  assert.deepEqual([at.lit, at.custom], ['this-year', false], 'a pick shuts the boxes');
-  assert.equal(count(renderToStaticMarkup(createElement(HomeDatesBarView, { dates: at.dates, lit: at.lit, custom: at.custom, onBox: noBox, onPick: noPick, onCustom: noCustom })), '<input'), 0);
-  // WITH NEITHER PARAM a box writes both sides: the month the boxes showed, with that side changed.
+  assert.equal(bar.replaced.length, 1 + PICKED.length, 'one replace a pick or an Apply, and no other');
+  // WITH NEITHER PARAM a box holds both sides: the month the boxes showed, with that side changed.
   const blank = barOver('keep=kite');
-  barProps(blank.draw()).onBox('from', '2031-01-09');
+  assert.equal(blank.draw().words, 'This month', 'the page opens on this month');
+  blank.opened().onBox('from', '2031-01-09');
+  blank.draw().panel?.onApply();
   assert.deepEqual(blank.replaced, ['/home?keep=kite&from=2031-01-09&to=2031-01-31']);
   assert.deepEqual(homePairWith(pairOf(''), 'to', '2031-01-25', TODAY), { from: '2031-01-01', to: '2031-01-25' });
-  // REFUSED, RUN: the address's words drawn, nothing lit.
-  const refusedBar = barOver('from=2031-01-21&to=2031-01-20');
-  const refusedProps = barProps(refusedBar.draw());
-  assert.deepEqual([refusedProps.dates.refusals, refusedProps.lit], [['From is after To'], null]);
+  // THE ADDRESS'S OWN DATES REFUSED: said beside the button, a full stop after each; no pick named, and nothing mended.
+  for (const [query, said] of [
+    ['from=2031-01-21&to=2031-01-20', 'From is after Through.'],
+    ['from=soon&to=later', '?from= is not a day (YYYY-MM-DD). ?to= is not a day (YYYY-MM-DD).'],
+  ] as const) {
+    const refused = barOver(query);
+    assert.deepEqual([refused.draw().words, refused.draw().lit, refused.draw().refused, refused.opened().typed, refused.replaced], ['Dates', 'none', said, datesOf(query), []], query);
+  }
   // What the bar imports, and how it writes: one replace, no router, no storage.
-  assert.deepEqual([...new Set(bar.required)].sort(), ['@/lib/home/homeDates', '@/lib/home/monthCards', '@/lib/localToday', 'next/navigation', 'react']);
+  assert.deepEqual([...new Set(bar.required)].sort(), ['@/components/shell/FrameDialog', '@/lib/home/homeBanner', '@/lib/home/homeDates', '@/lib/localToday', 'lucide-react', 'next/navigation', 'react']);
   const barCode = code(BAR);
   assert.equal(count(barCode, 'window.history.replaceState('), 1, 'the browser’s own replace, once');
   assert.doesNotMatch(barCode, /useRouter|router\.|localStorage|sessionStorage|document\.cookie|indexedDB|\bfetch\(/, 'the dates are held in the address alone, and the bar reads nothing');
@@ -464,7 +449,7 @@ test('D4 ONE TRUTH — one ?from and ?to, and both cards read that same span: th
   // BY SOURCE: the per-card pieces are gone from the cards' leaf and host; the host draws no box and writes no address; the one bar holds the two boxes.
   for (const file of [CARDS_LEAF, CARDS]) assert.doesNotMatch(code(file), /COMPARE_PARAMS|compareParamsOf|compareDatesByPlace|compareParamsWith|compareSearchOf|CompareDatesRow|homeFrom|homeTo|travelFrom|travelTo/, file);
   assert.doesNotMatch(code(CARDS), /<input|type="date"|onChange|replaceState|useRouter/, 'the cards draw no box and write no address');
-  assert.equal(count(code(BAR), 'type="date"'), 2, 'the one bar holds the two boxes');
+  assert.deepEqual([count(code(BAR), 'type="date"'), count(code(BAR), '{HOME_DATE_SIDES.map((side) => (')], [1, 1], 'the one bar holds the two boxes'); // FRAME-01 (2026-12-29): re-pointed — one box typed, drawn for each side; two typed until then
   const pairRead = functionBody(code(LEAF), 'homeDatePairOf') ?? assert.fail('homeDatePairOf is exported');
   assert.ok(pairRead.includes('return { from: query.get(HOME_DATE_PARAMS.from), to: query.get(HOME_DATE_PARAMS.to) };'), 'the pair is the two params, and no other');
   assert.equal(count(code(LEAF), '.get('), 2, 'the leaf reads two params');
@@ -486,26 +471,29 @@ function mountLawOver(answers: string): string[] {
   return said;
 }
 
-test('D5 THE HOME — AnswersClient mounts the bar once, first in its main (after the profile alert), in its own Suspense boundary, above the statements, with a dated note; the home month law names it first, and its own mount lines, run, pass the page and refuse the bar mounted after the statements (STATEMENTS-02, 2026-12-20: above the compare cards, and after the cards, until then)', () => {
+test('D5 THE HOME — AnswersClient mounts the bar once, in the band over the page, before its main (FRAME-01, 2026-12-29: first in the main, after the profile alert, until then), in its own Suspense boundary, above the statements, with a dated note; the home month law names it first, and its own mount lines, run, pass the page and refuse the bar mounted after the statements (STATEMENTS-02, 2026-12-20: above the compare cards, and after the cards, until then)', () => {
   const answers = code(ANSWERS);
   assert.equal(count(answers, "import HomeDatesBar from '@/components/home/HomeDatesBar';"), 1, 'imported once');
   assert.equal(count(answers, '<HomeDatesBar />'), 1, 'mounted once');
-  assert.match(answers, /<div className="mb-4 sm:mb-6" data-home-dates-mount>\s*<Suspense>\s*<HomeDatesBar \/>\s*<\/Suspense>\s*<\/div>/, 'in its own boundary');
+  assert.match(answers, /<HomeBanner>\s*<Suspense>\s*<HomeDatesBar \/>\s*<\/Suspense>\s*<\/HomeBanner>/, 'in the band, in its own boundary'); // FRAME-01 (2026-12-29): re-pointed — in the main, in its wrapper data-home-dates-mount, until then
   const main = answers.slice(answers.indexOf('<main'), answers.indexOf('</main>'));
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'], 'first in the main, each in its own boundary, the statements under it, the owner’s blog box under them (REELS-01, 2026-12-22: the statements last until then; STATEMENTS-02, 2026-12-20: the compare cards, the statement card, the balance sheets and the checks until then; WORTH-01, 2026-12-20: the statement card last before that; STATEMENTS-01, 2026-12-20: the month cards in its place before that)'); // REELS-01 (2026-12-22): re-pointed — the blog box third, in its own boundary, the owner's alone ({isAdmin && (…)}); ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements'] until then // STATEMENTS-02 (2026-12-20): re-pointed — ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard', 'Suspense', 'HomeBalanceSheets', 'Suspense', 'HomeChecks'] until then. WORTH-01 (2026-12-20): re-pointed — the balance sheets and the checks after the statement card. STATEMENTS-01 (2026-12-20): re-pointed — 'HomeMonthCards' last until then
-  assert.ok(main.indexOf('role="alert"') > -1 && main.indexOf('role="alert"') < main.indexOf('<HomeDatesBar />'), 'after the profile alert');
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'], 'not in the main: the statements, each in its own boundary, the owner’s blog box under them (FRAME-01, 2026-12-29: the bar first in it until then; REELS-01, 2026-12-22: the statements last until then; STATEMENTS-02, 2026-12-20: the compare cards, the statement card, the balance sheets and the checks until then; WORTH-01, 2026-12-20: the statement card last before that; STATEMENTS-01, 2026-12-20: the month cards in its place before that)'); // REELS-01 (2026-12-22): re-pointed — the blog box third, in its own boundary, the owner's alone ({isAdmin && (…)}); ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements'] until then // STATEMENTS-02 (2026-12-20): re-pointed — ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeCompareCards', 'Suspense', 'HomeStatementCard', 'Suspense', 'HomeBalanceSheets', 'Suspense', 'HomeChecks'] until then. WORTH-01 (2026-12-20): re-pointed — the balance sheets and the checks after the statement card. STATEMENTS-01 (2026-12-20): re-pointed — 'HomeMonthCards' last until then // FRAME-01 (2026-12-29): re-pointed — ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'] until then
+  assert.ok(answers.indexOf('<HomeDatesBar />') > -1 && answers.indexOf('<HomeDatesBar />') < answers.indexOf('<main'), 'before the main'); // FRAME-01 (2026-12-29): re-pointed — after the profile alert, in the main, until then
   assert.ok(comments(ANSWERS).includes('DATES-01 (Alex, 2026-12-20): ONE DATES BAR'), 'the mount is dated');
   // THE LAW NAMES IT FIRST.
   assert.match(comments(LAW), /1\. THE MOUNT on \/home: \/home mounts the dates bar, then the statements, then — for the owner alone — the blog box — REELS-01 \(Alex, 2026-12-22\): <HomeDatesBar \/> then <HomeStatements \/> then <HomeBlog \/>, each once, each in its Suspense boundary, the only components in the page's <main>, in that order, the third inside `\{isAdmin && \(` alone, in its wrapper data-home-blog-mount \(STATEMENTS-02, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeStatements \/> until then; WORTH-01, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeStatementCard \/> then <HomeBalanceSheets \/> then <HomeChecks \/> until then; STATEMENTS-01, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeStatementCard \/> until then; DATES-01, Alex, 2026-12-20: <HomeDatesBar \/> then <HomeCompareCards \/> then <HomeMonthCards \/> until then/); // REELS-01 (2026-12-22): re-pointed — the clause names the blog box third, the owner's alone; '… then the statements — STATEMENTS-02 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeStatements />, … in that order (WORTH-01, …' until then // STATEMENTS-02 (2026-12-20): re-pointed — '… then the compare cards, then the statement card, then the balance sheets, then the checks — WORTH-01 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard /> then <HomeBalanceSheets /> then <HomeChecks />, …' until then. WORTH-01 (2026-12-20): re-pointed — '… then the statement card — STATEMENTS-01 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeCompareCards /> then <HomeStatementCard />, …' until then. STATEMENTS-01 (2026-12-20): re-pointed — '… then the month cards — DATES-01 (Alex, 2026-12-20): <HomeDatesBar /> then <HomeCompareCards /> then <HomeMonthCards />, …' until then
   const law = code(LAW);
-  assert.ok(law.includes("mainTags.join(' ') === 'HomeDatesBar HomeStatements HomeBlog'") && law.includes('statementsAt > datesBarAt'), 'the check puts the bar first'); // REELS-01 (2026-12-22): re-pointed — 'HomeDatesBar HomeStatements HomeBlog'; 'HomeDatesBar HomeStatements' until then // STATEMENTS-02 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeStatementCard HomeBalanceSheets HomeChecks' and 'compareCardsAt > datesBarAt' until then. WORTH-01 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeStatementCard' until then. STATEMENTS-01 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeMonthCards' until then
+  assert.ok(law.includes("mainTags.join(' ') === 'HomeStatements HomeBlog'") && law.includes("hmAnswers.indexOf('<main') > datesBarAt") && law.includes('statementsAt > datesBarAt'), 'the check puts the bar first, before the main'); // FRAME-01 (2026-12-29): re-pointed — 'HomeDatesBar HomeStatements HomeBlog', the bar in the main, until then // REELS-01 (2026-12-22): re-pointed — 'HomeDatesBar HomeStatements HomeBlog'; 'HomeDatesBar HomeStatements' until then // STATEMENTS-02 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeStatementCard HomeBalanceSheets HomeChecks' and 'compareCardsAt > datesBarAt' until then. WORTH-01 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeStatementCard' until then. STATEMENTS-01 (2026-12-20): re-pointed — 'HomeDatesBar HomeCompareCards HomeMonthCards' until then
   assert.equal(count(law, "if (!/<Suspense>\\s*<HomeDatesBar \\/>\\s*<\\/Suspense>/.test(hmAnswers))"), 1, 'and in its boundary');
   assert.equal(law.split('\n').filter((line) => line.startsWith('if (hmViolations === 0) console.log(`✔ The home month law passed — /home mounts the dates bar, then the statements, then — for the owner alone — the blog box:')).length, 1, 'the pass line says so'); // REELS-01 (2026-12-22): re-pointed — '… /home mounts the dates bar, then the statements:' until then // STATEMENTS-02 (2026-12-20): re-pointed — '… then the compare cards, then the statement card, then the balance sheets, then the checks:' until then. WORTH-01 (2026-12-20): re-pointed — '… then the statement card:' until then. STATEMENTS-01 (2026-12-20): re-pointed — '… then the month cards:' until then
-  // ITS OWN MOUNT LINES, RUN: the page as it stands passes; the bar after the cards is refused, by name.
+  // ITS OWN MOUNT LINES, RUN: the page as it stands passes; the bar after the statements is refused, by name, and so is the bar back at the head of the main (FRAME-01, 2026-12-29).
   assert.deepEqual(mountLawOver(answers), []);
-  const barMount = /<div className="mb-4 sm:mb-6" data-home-dates-mount>\s*<Suspense>\s*<HomeDatesBar \/>\s*<\/Suspense>\s*<\/div>/.exec(answers)?.[0] ?? assert.fail('the bar’s mount');
+  const barMount = '<Suspense>\n            <HomeDatesBar />\n          </Suspense>'; // FRAME-01 (2026-12-29): re-pointed — with its wrapper in the main until then
+  assert.equal(count(answers, barMount), 1, 'the bar’s mount');
   const statementsMount = /<div className="mb-6 sm:mb-8" data-home-statements-mount>\s*<Suspense>\s*<HomeStatements \/>\s*<\/Suspense>\s*<\/div>/.exec(answers)?.[0] ?? assert.fail('the statements’ mount'); // STATEMENTS-02 (2026-12-20): re-pointed — the compare cards’ mount (data-home-compare-cards-mount, <HomeCompareCards />) until then
-  const swapped = answers.replace(barMount, '\u0000').replace(statementsMount, barMount).replace('\u0000', statementsMount); // STATEMENTS-02 (2026-12-20): re-pointed — cardsMount until then
+  const swapped = answers.replace(barMount, '').replace(statementsMount, `${statementsMount}${barMount}`); // FRAME-01 (2026-12-29): re-pointed — taken out of the band and put after the statements; the two mounts swapped in the main until then // STATEMENTS-02 (2026-12-20): re-pointed — cardsMount until then
+  const back = mountLawOver(answers.replace(barMount, '').replace('<main className="fr-page">', `<main className="fr-page">${barMount}`));
+  assert.ok(back.length === 1 && back[0].startsWith(`${ANSWERS} mounts [HomeDatesBar HomeStatements HomeBlog] in its main — `), back.join('\n'));
   const said = mountLawOver(swapped);
   assert.equal(said.length, 1);
   assert.ok(said[0].startsWith(`${ANSWERS} mounts [HomeStatements HomeDatesBar HomeBlog] in its main — REELS-01 (Alex, 2026-12-22): /home mounts the dates bar, then the statements, then — for the owner alone — the blog box, each once, nothing beside them`), said[0]); // REELS-01 (2026-12-22): re-pointed — the law's words name the blog box third, and the main's tags it last; '… — STATEMENTS-02 (Alex, 2026-12-20): /home mounts the dates bar, then the statements, each once, nothing beside them' until then // STATEMENTS-02 (2026-12-20): re-pointed — '[HomeCompareCards HomeDatesBar HomeStatementCard HomeBalanceSheets HomeChecks] in its main — WORTH-01 (Alex, 2026-12-20): … then the checks' until then. WORTH-01 (2026-12-20): re-pointed — '[HomeCompareCards HomeDatesBar HomeStatementCard] in its main — STATEMENTS-01 (Alex, 2026-12-20): … then the statement card' until then. STATEMENTS-01 (2026-12-20): re-pointed — '[HomeCompareCards HomeDatesBar HomeMonthCards] in its main — DATES-01 (Alex, 2026-12-20): … then the month cards' until then

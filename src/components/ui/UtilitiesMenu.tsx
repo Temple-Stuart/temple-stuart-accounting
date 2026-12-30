@@ -33,20 +33,25 @@
  *     failed one over it; this file types no sign-out of its own (the shell law keeps that to ShellBar.tsx) and
  *     imports no icon.
  * The three new props are optional, so the menu drawn alone is the list it was.
+ *
+ * FRAME-01 (Alex, 2026-12-29) — THE INSIDE OF THE ACCOUNT PANEL. The fold, its circle and the heading over the first part left
+ * this file: the bar opens a panel of the frame's (ShellBar.tsx, src/components/shell/FrameDialog.tsx) and draws this list in
+ * it, under the panel's own title, so there is nothing here to open or shut. First, when it is handed one, the viewer's label
+ * with the letters before it; then one list, its three parts in the order they had — the account, the reads, the owner's
+ * pages — and last what it is handed, the bar's sign-out. Each row wears the frame's row, a failure the frame's failure. One
+ * more optional prop, onNavigate, is called by every link to a page of the app, so the bar can shut its panel behind it.
  */
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ACCOUNT_MENU_NAME } from '@/lib/shellBar';
 import { OWNER_UTILITIES } from '@/lib/shellMenu';
 import { FAMILIES, FAMILY_READS } from '@/lib/toolRegistry';
 import { useExportDownload } from '@/lib/useExportDownload';
 
-const ITEM = 'block w-full rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-bg-row disabled:opacity-60';
-const CIRCLE = 'flex h-11 w-11 cursor-pointer select-none list-none items-center justify-center rounded-full border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-head)] font-[family-name:var(--font-serif)] text-base font-medium leading-none [&::-webkit-details-marker]:hidden';
-const WHO = 'truncate px-3 pb-1 pt-2 text-xs text-text-muted';
-const FOOT = 'mt-1 border-t border-border pt-1 [&>[role=alert]]:block [&>[role=alert]]:px-3 [&>[role=alert]]:pb-1';
+/** A row of the list, and the words of an action that failed under its row (FRAME-01, 2026-12-29: the frame's, src/components/shell/frame.css). */
+const ROW = 'fr-list__row';
+const FAILED = 'fr-list__failed';
 
-export default function UtilitiesMenu({ isAdmin = false, initials = '', who = '', children }: { isAdmin?: boolean; initials?: string; who?: string; children?: ReactNode }) {
+export default function UtilitiesMenu({ isAdmin = false, initials = '', who = '', onNavigate, children }: { isAdmin?: boolean; initials?: string; who?: string; onNavigate?: () => void; children?: ReactNode }) {
   // EXPORT-1b: the same hook the old header used — one copy of the behaviour.
   const { busy: exportBusy, error: exportError, run: runExport } = useExportDownload();
   // PR-PRICE-3: the Stripe billing portal, moved from the deleted header verbatim.
@@ -67,39 +72,40 @@ export default function UtilitiesMenu({ isAdmin = false, initials = '', who = ''
   };
 
   return (
-    <details className="relative ml-auto self-center" data-utilities-menu>
-      <summary className={CIRCLE} aria-label={ACCOUNT_MENU_NAME} title={who === '' ? undefined : who} data-account-circle={initials}>
-        {initials}
-      </summary>
-      <ul className="absolute right-0 z-40 mt-2 w-64 rounded-lg border border-border bg-white p-1 shadow-sm">
-        {who !== '' && <li className={WHO} data-account-who>{who}</li>}
-        <li className="px-3 pb-1 pt-2 font-mono text-[9px] uppercase tracking-wider text-text-faint">Account</li>
+    <div data-utilities-menu>
+      {who !== '' && (
+        <p className="fr-who" data-account-who>
+          <span className="fr-avatar" aria-hidden="true">{initials}</span>
+          <span>{who}</span>
+        </p>
+      )}
+      <ul>
         <li>
-          <Link href="/how-pricing-works" className={ITEM}>Pricing</Link>
+          <Link href="/how-pricing-works" onClick={onNavigate} className={ROW}>Pricing</Link>
         </li>
         <li>
-          <a href="mailto:astuart@templestuart.com" className={ITEM}>Contact</a>
+          <a href="mailto:astuart@templestuart.com" className={ROW}>Contact</a>
         </li>
         <li>
           <button
-            type="button" onClick={runExport} disabled={exportBusy} className={ITEM}
+            type="button" onClick={runExport} disabled={exportBusy} className={ROW}
             title="Download every financial + travel table you own — one CSV per table, zipped. Never paywalled."
           >
             {exportBusy ? 'Preparing export…' : 'Export my data'}
           </button>
           {exportError && (
-            <p role="alert" className="px-3 pb-1 text-[10px] text-rose-600">{exportError}</p>
+            <p role="alert" className={FAILED}>{exportError}</p>
           )}
         </li>
         <li>
           <button
-            type="button" onClick={openBillingPortal} disabled={manageBusy} className={ITEM}
+            type="button" onClick={openBillingPortal} disabled={manageBusy} className={ROW}
             title="Open the Stripe billing portal — view, update, or cancel your subscriptions."
           >
             {manageBusy ? 'Opening portal…' : 'Manage subscription'}
           </button>
           {manageError && (
-            <p role="alert" className="px-3 pb-1 text-[10px] text-rose-600">{manageError}</p>
+            <p role="alert" className={FAILED}>{manageError}</p>
           )}
         </li>
         {/* COMPARE-01 (Alex, 2026-12-11): THE READS — every family's, from the registry, for every signed-in viewer; never inside the owner part below. */}
@@ -108,22 +114,22 @@ export default function UtilitiesMenu({ isAdmin = false, initials = '', who = ''
           const href = read.href as string;
           return (
             <li key={href}>
-              <Link href={href} className={ITEM} data-menu-read={href}>{read.label}</Link>
+              <Link href={href} onClick={onNavigate} className={ROW} data-menu-read={href}>{read.label}</Link>
             </li>
           );
         })}
         {isAdmin && (
           <>
-            <li className="mt-1 border-t border-border px-3 pb-1 pt-2 font-mono text-[9px] uppercase tracking-wider text-text-faint">Owner</li>
+            <li className="fr-list__name">Owner</li>
             {OWNER_UTILITIES.map((u) => (
               <li key={u.href}>
-                <Link href={u.href} title={u.why} className={ITEM}>{u.label}</Link>
+                <Link href={u.href} onClick={onNavigate} title={u.why} className={ROW}>{u.label}</Link>
               </li>
             ))}
           </>
         )}
-        {children !== undefined && <li className={FOOT} data-account-foot>{children}</li>}
+        {children !== undefined && <li data-account-foot>{children}</li>}
       </ul>
-    </details>
+    </div>
   );
 }

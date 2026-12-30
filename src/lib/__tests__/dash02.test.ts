@@ -15,23 +15,24 @@
  * pins this step's own lines (PINS-01). What another step made is read by its constant and never typed here — the page's
  * name and its address, the owner's pages — and the sheet, which this step does not change, is read by name only: never a
  * line number, never a rule's whole text.
+ *
+ * FRAME-01 (2026-12-29): re-pointed, B2 to B5 — the look they held left. The row over every page, the page named in it, the
+ * circle and its fold, the nine classes and the two heights the calendar's room took off are gone; a phone's bar, the account's
+ * box and its panel stand in their place, and src/lib/__tests__/frame01.test.ts holds those. Each of the four keeps its name's
+ * head and holds, in few lines, what stands of its subject. B1 did not change.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as React from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 Object.assign(globalThis, { React }); // the views' JSX reads React as a global under tsx (monthCards01.test.ts's way)
-import postcss, { type AtRule, type Declaration } from 'postcss';
-import tailwindcss from 'tailwindcss';
-import tailwindConfig from '../../../tailwind.config';
 import { code, comments } from '../sourceText';
-import { ANSWERS_HOME } from '../answers';
 import { HOME_NAME } from '../home/homeName';
 import * as shellBarLeaf from '../shellBar';
 import { ACCOUNT_MENU_NAME, SHELL_PAGES_NAME, accountInitialsOf } from '../shellBar';
 import { OWNER_UTILITIES } from '../shellMenu';
+import { RailStateProvider } from '@/components/shell/RailState'; // FRAME-01 (2026-12-29): the bar reads which panel is open from it
 import ShellBar from '@/components/ui/ShellBar';
 import UtilitiesMenu from '@/components/ui/UtilitiesMenu';
 
@@ -40,7 +41,8 @@ const BAR = 'src/components/ui/ShellBar.tsx';
 const MENU = 'src/components/ui/UtilitiesMenu.tsx';
 const PAGE = 'src/app/calendar/page.tsx';
 const GLOBALS = 'src/app/globals.css';
-const ROOT_LAYOUT = 'src/app/layout.tsx';
+const BRAND = 'src/components/shell/ShellBrand.tsx'; // FRAME-01 (2026-12-29): the brand, typed in the bar's own file until then
+const FRAME = 'src/components/shell/frame.css'; // FRAME-01 (2026-12-29): the frame's stylesheet, where the bar's classes are ruled now
 const STAMP = 'DASH-02 (Alex, 2026-12-27)';
 const count = (text: string, piece: string): number => text.split(piece).length - 1;
 
@@ -48,23 +50,10 @@ const count = (text: string, piece: string): number => text.split(piece).length 
 
 const CREST = '/brand/temple-stuart-crest.png';
 const NAME = 'Temple Stuart';
-const ROW = 'mx-auto flex h-[60px] max-w-[1800px] items-stretch gap-3 px-4 lg:h-[72px] lg:gap-4 lg:px-6 xl:gap-7 xl:px-8';
-const LAYER = '!z-40';
-const HERE = 'shadow-[inset_0_-2px_0_var(--ts-fs-gold-text)]';
-const SIGN_OUT = 'flex w-full items-center gap-1.5 rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-bg-row';
-const CIRCLE = 'flex h-11 w-11 cursor-pointer select-none list-none items-center justify-center rounded-full border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-head)] font-[family-name:var(--font-serif)] text-base font-medium leading-none [&::-webkit-details-marker]:hidden';
-const WHO = 'truncate px-3 pb-1 pt-2 text-xs text-text-muted';
-const FOOT = 'mt-1 border-t border-border pt-1 [&>[role=alert]]:block [&>[role=alert]]:px-3 [&>[role=alert]]:pb-1';
-/** The row of page names: not drawn under sm. */
-const PAGES = 'hidden items-stretch sm:flex xl:ml-3';
-/** The menu's fold: pushed to the row's right end, in the middle of its height. */
-const FOLD = 'relative ml-auto self-center';
 /** The sign-out's words, typed in the bar and nowhere else. */
 const SIGN_OUT_WORDS = 'Sign out';
-/** The five classes of the public bar the signed-in bar wears, in the order a sort gives. */
-const WORN = ['ts-bar', 'ts-bar__link', 'ts-brand', 'ts-brand__mark', 'ts-brand__name'];
 /** The room's class, as the calendar's page types it. */
-const ROOM = 'sm:h-[calc(100vh-60px-1rem)] lg:h-[calc(100vh-72px-1rem)]';
+const ROOM = 'sm:h-[calc(100dvh-var(--fr-head)-var(--fr-band)-1rem)]'; // FRAME-01 (2026-12-29): re-pointed — the stylesheet's two measures; sm:h-[calc(100vh-60px-1rem)] lg:h-[calc(100vh-72px-1rem)], the bar's two heights, until then
 
 // ── Made-up viewers ──────────────────────────────────────────────────────────
 
@@ -75,50 +64,24 @@ const OWNER: Viewer = { label: 'isolde.fenwick', owner: true, failed: 'The latch
 const MEMBER: Viewer = { label: 'Odalys Ferro', owner: false, failed: null };
 /** A viewer the bar is handed no label for. */
 const NAMELESS: Viewer = { label: '', owner: false, failed: null };
-/** A viewer whose label holds no letter and no digit. */
-const UNLETTERED: Viewer = { label: '-.-', owner: false, failed: null };
 
-/** The bar as Next renders it on a page: the pathname context, and nothing else (dash01.test.ts draws the rail this way). */
-const barAt = (pathname: string, viewer: Viewer): string => renderToStaticMarkup(
-  createElement(PathnameContext.Provider, { value: pathname }, createElement(ShellBar, { userLabel: viewer.label, isAdmin: viewer.owner, onSignOut: () => undefined, signOutError: viewer.failed })),
+/** The bar as a page draws it, its panel shut: inside the provider that says which panel is open, and nothing else. FRAME-01 (2026-12-29): re-pointed — the pathname context, for the page the bar named, until then. */
+const barOf = (viewer: Viewer): string => renderToStaticMarkup(
+  createElement(RailStateProvider, null, createElement(ShellBar, { userLabel: viewer.label, isAdmin: viewer.owner, onSignOut: () => undefined, signOutError: viewer.failed })),
 );
+/** The menu as the bar's panel draws it for a viewer, with a made-up last part. */
+const menuOf = (viewer: Viewer): string => renderToStaticMarkup(createElement(UtilitiesMenu, { isAdmin: viewer.owner, initials: accountInitialsOf(viewer.label), who: viewer.label }, createElement('i', null, 'what the bar hands')));
 /** The menu drawn alone, as the older tests draw it. */
 const menuAlone = (props: { isAdmin?: boolean }): string => renderToStaticMarkup(createElement(UtilitiesMenu, props));
-
-// ── A drawn html, read whole ─────────────────────────────────────────────────
-
-/** A drawn tag: its name and every attribute it carries — so one attribute more, or one less, is seen, whatever their order. */
-type Tag = readonly [name: string, attrs: Readonly<Record<string, string>>];
-/** A tag's close, written /name. */
-type Close = readonly [close: string];
-/** A tag, a close, or the words between two of them. */
-type Token = Tag | Close | string;
-const isTag = (token: Token): token is Tag => typeof token !== 'string' && token.length === 2;
-const ENTITIES: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#x27;': "'" };
-/** A drawn text or attribute as it was handed to React: its five escapes undone. */
-const plain = (text: string): string => text.replace(/&(?:amp|lt|gt|quot|#x27);/g, (entity) => ENTITIES[entity]);
-/** A drawn html as its tags, closes and words, in order. Every attribute React draws carries a value, so one that does not is no tag here and fails what reads it. */
-function tokensOf(html: string): Token[] {
-  const tokens: Token[] = [];
-  let at = 0;
-  for (const m of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+="[^"]*")*)\s*\/?>/g)) {
-    if (m.index > at) tokens.push(plain(html.slice(at, m.index)));
-    tokens.push(m[1] === '/' ? [`/${m[2]}`] : [m[2], Object.fromEntries([...m[3].matchAll(/([^\s=]+)="([^"]*)"/g)].map((a) => [a[1], plain(a[2])]))]);
-    at = m.index + m[0].length;
+/** Where each piece stands in an html: every one of them there, in the order given. */
+function inOrder(html: string, pieces: readonly string[], what: string): void {
+  let at = -1;
+  for (const piece of pieces) {
+    const next = html.indexOf(piece, at + 1);
+    assert.ok(next > at, `${what}: ${piece}`);
+    at = next;
   }
-  if (at < html.length) tokens.push(plain(html.slice(at)));
-  return tokens;
 }
-/** The words a drawn html holds, in order. */
-const wordsIn = (html: string): string[] => tokensOf(html).filter((token): token is string => typeof token === 'string');
-/** The menu as the bar draws it: its fold, first tag to last. */
-function menuIn(html: string): string {
-  const [from, to] = [html.indexOf('<details'), html.indexOf('</details>')];
-  assert.ok(from >= 0 && to > from, 'the bar holds the menu');
-  return html.slice(from, to + '</details>'.length);
-}
-/** The list's items, each whole — its tag, what it holds, its close. No item of this list holds a list. */
-const itemsIn = (menu: string): string[] => [...menu.matchAll(/<li\b[^>]*>[\s\S]*?<\/li>/g)].map((m) => m[0]);
 
 // ── B1 · THE LEAF ────────────────────────────────────────────────────────────
 
@@ -158,74 +121,14 @@ test('B1 THE LEAF — src/lib/shellBar.ts holds the bar’s two names for a scre
 
 // ── B2 · THE BAR, DRAWN ──────────────────────────────────────────────────────
 
-/** The bar's opening as it is drawn, up to the menu's own opening tag — on the page the bar names, and on any other. */
-const openingOf = (onHome: boolean): Token[] => [
-  ['header', { class: `ts-bar ${LAYER}`, 'data-shell-bar': 'true' }],
-  ['div', { class: ROW }],
-  ['a', { class: 'ts-brand', href: '/' }],
-  ['img', { class: 'ts-brand__mark', src: CREST, alt: '' }],
-  ['span', { class: 'ts-brand__name' }], NAME, ['/span'],
-  ['/a'],
-  ['nav', { 'aria-label': SHELL_PAGES_NAME, class: PAGES }],
-  ['a', onHome ? { class: `ts-bar__link ${HERE}`, 'aria-current': 'page', 'data-shell-page': ANSWERS_HOME, href: ANSWERS_HOME } : { class: 'ts-bar__link', 'data-shell-page': ANSWERS_HOME, href: ANSWERS_HOME }], HOME_NAME, ['/a'],
-  ['/nav'],
-  ['details', { class: FOLD, 'data-utilities-menu': 'true' }],
-];
-
-test('B2 THE BAR, DRAWN — on the page it names the whole opening, up to the menu’s own tag: the header in the public bar’s class on a layer of its own, the one row, the brand — the crest and the name, linking to the root with no tooltip — then the row of page names holding one link, marked and said to be the page open; the menu is the row’s last; one header, one nav, one fold, the name once. On any other page — a tool’s, the root, an address under the named one — the same bar but for the mark: a plain link, not said to be open. The slim bar’s letters, line, tooltip, word, border and height are gone. By source: the crest and the name typed once each; the page open read from the address, compared whole; the page’s name and its address read from their leaves and never typed in the bar', () => {
-  const home = barAt(ANSWERS_HOME, MEMBER);
-  // ON THE PAGE IT NAMES: the whole opening, tag for tag and attribute for attribute.
-  const homeTokens = tokensOf(home);
-  const opening = openingOf(true);
-  assert.deepEqual(homeTokens.slice(0, opening.length), opening, 'the bar’s opening on the page it names');
-  // The brand carries no tooltip, and the mark is the gold line on the link alone.
-  assert.equal(count(home.slice(0, home.indexOf('<details')), 'title='), 0, 'nothing before the menu carries a tooltip');
-  assert.equal(count(home, HERE), 1, 'the mark, once: on the link');
-  // THE MENU IS THE ROW'S LAST, and there is one of each.
-  assert.ok(home.endsWith('</details></div></header>'), 'after the menu, the row and the header close');
-  const census = (html: string): number[] => [count(html, '<header'), count(html, '<nav'), count(html, '<details'), count(html, '<img'), count(html, NAME), count(html, 'data-shell-page=')];
-  assert.deepEqual(census(home), [1, 1, 1, 1, 1, 1], 'one header, one nav, one fold, one crest, the name once, one page named');
-  // ON ANY OTHER PAGE: the same bar but for the mark — a plain link, not said to be the page open. The address is compared whole.
-  const linkAt = opening.findIndex((token) => isTag(token) && 'data-shell-page' in token[1]);
-  assert.ok(linkAt > 0);
-  for (const pathname of ['/time', '/calendar', '/', `${ANSWERS_HOME}/more`]) {
-    const other = barAt(pathname, MEMBER);
-    const tokens = tokensOf(other);
-    assert.deepEqual(tokens.slice(0, opening.length), openingOf(false), `${pathname}: the bar’s opening, its link plain`);
-    assert.deepEqual([...tokens.slice(0, linkAt), ...tokens.slice(linkAt + 1)], [...homeTokens.slice(0, linkAt), ...homeTokens.slice(linkAt + 1)], `${pathname}: the same bar but for the link`);
-    assert.deepEqual([count(other, 'aria-current'), count(other, HERE)], [0, 0], `${pathname}: not said to be open, and no mark`);
-    assert.deepEqual(census(other), [1, 1, 1, 1, 1, 1], `${pathname}: one of each`);
-  }
-  assert.deepEqual([count(home, 'aria-current="page"'), count(home, 'aria-current')], [1, 1], 'on its own page the link is said to be the page open, once');
-  // GONE, as drawn: the slim bar's two letters, its line and tooltip, and the word that opened the menu.
-  for (const html of [home, barAt('/time', MEMBER)]) {
-    const words = wordsIn(html);
-    assert.deepEqual(words.filter((word) => /^TS$|the map|Utilities/.test(word)), [], 'no TS, no line to the map, no word for the menu');
-    assert.doesNotMatch(html, /title="Back|the map/, 'no tooltip, no map');
-    assert.deepEqual(words.slice(0, 2), [NAME, HOME_NAME], 'the bar’s first words, in order: the name, then the page');
-  }
-  // BY SOURCE. Gone: the border under the header, the 3rem row, the purple letters.
-  const bar = code(BAR);
-  assert.doesNotMatch(bar, /\bborder-b\b|\bh-12\b|text-brand-purple|>TS<|the map|title="Back/, 'the slim bar’s border, height, letters, line and tooltip');
-  assert.doesNotMatch(code(MENU), /Utilities ▾|▾/, 'the word and its caret');
-  // The crest and the name, typed once each and read once each.
-  assert.deepEqual([count(bar, `const SHELL_CREST_SRC = '${CREST}';`), count(bar, CREST), count(bar, 'SHELL_CREST_SRC')], [1, 1, 2], 'the crest');
-  assert.deepEqual([count(bar, `const SHELL_NAME = '${NAME}';`), count(bar, NAME), count(bar, 'SHELL_NAME')], [1, 1, 2], 'the name');
-  assert.equal(count(bar, '<Link href="/" className="ts-brand">'), 1, 'the brand: it links to the root, with no title');
-  // The page open: read from the address and compared whole, as the rail compares it.
-  assert.equal(count(bar, 'const onHome = usePathname() === ANSWERS_HOME;'), 1);
-  assert.equal(count(bar, "import { usePathname } from 'next/navigation';"), 1);
-  assert.deepEqual([count(bar, 'usePathname'), count(bar, 'onHome')], [2, 3], 'the address read once; what it says read twice — the mark and the saying');
-  assert.doesNotMatch(bar, /startsWith|endsWith|\.includes\(|indexOf|\.match\(|\.test\(|RegExp/, 'no part of the address is compared');
-  // The page's name and its address: from their leaves, never typed here.
-  assert.equal(count(bar, "import { ANSWERS_HOME } from '@/lib/answers';"), 1);
-  assert.equal(count(bar, "import { HOME_NAME } from '@/lib/home/homeName';"), 1);
-  assert.equal(count(bar, "<Link href={ANSWERS_HOME} className={onHome ? `ts-bar__link ${HERE}` : 'ts-bar__link'} aria-current={onHome ? 'page' : undefined} data-shell-page={ANSWERS_HOME}>{HOME_NAME}</Link>"), 1, 'the one link, as typed');
-  assert.deepEqual([count(bar, 'ANSWERS_HOME'), count(bar, 'HOME_NAME')], [4, 2], 'the address: its import, the test, the door and the mark’s key; the name: its import and the link’s words');
-  assert.equal(bar.includes(HOME_NAME), false, 'the page’s name is not typed in the bar');
-  assert.doesNotMatch(bar, new RegExp(`['"\`]${ANSWERS_HOME}['"\`/]`), 'nor is its address');
-  assert.equal(count(bar, '<nav aria-label={SHELL_PAGES_NAME} className="hidden items-stretch sm:flex xl:ml-3">'), 1, 'the row of page names, not drawn under sm');
-  // THE HEADER'S NOTES: the older note kept as the bar's record, and this step's, which quotes nothing.
+test('B2 THE BAR, DRAWN — one header, opening on the brand: the crest and the name, typed once each in the brand’s own file, one link with no tooltip; no page is named in it and no row of names is drawn, since the side menu and the band name the page (FRAME-01, 2026-12-29: the whole opening of the row over every page, the Dashboard named in it, until then); the older note and this step’s stand in its header, this step’s quoting nothing', () => {
+  const drawn = barOf(MEMBER);
+  assert.deepEqual([count(drawn, '<header'), count(drawn, 'data-shell-bar'), count(drawn, '<nav'), count(drawn, HOME_NAME)], [1, 1, 0, 0], 'one header, and no page named');
+  const brand = /^<header [^>]*><a ([^>]*)>(.*?)<\/a>/.exec(drawn) ?? assert.fail(`the header opens on the brand — ${drawn.slice(0, 160)}`);
+  assert.doesNotMatch(brand[1], /\btitle=/, 'no tooltip');
+  assert.ok(brand[2].startsWith(`<img src="${CREST}" alt=""/>`) && brand[2].endsWith(`>${NAME}</span>`), `the crest, then the name — ${brand[2]}`);
+  assert.deepEqual([count(code(BRAND), CREST), count(code(BRAND), NAME), count(code(BAR), CREST), count(code(BAR), NAME)], [1, 1, 0, 0], 'typed once each, in the brand’s own file');
+  assert.doesNotMatch(code(BAR), /usePathname|SHELL_PAGES_NAME|text-brand-purple|>TS<|the map/, 'no page read, no row of names, and nothing of the slim bar');
   const notes = comments(BAR);
   assert.ok(notes.includes(' * NAV-01b: the slim top bar of the AppLayout shell — the Sidebar\'s replacement.'), 'the NAV-01b note stays as written');
   assert.equal(count(notes, STAMP), 1, 'this step’s stamp, once');
@@ -234,111 +137,35 @@ test('B2 THE BAR, DRAWN — on the page it names the whole opening, up to the me
 
 // ── B3 · THE MENU ────────────────────────────────────────────────────────────
 
-/** The circle as it is drawn for a label: named for a screen reader, the label its tooltip when there is one, and the letters it holds. */
-const circleFor = (label: string): Tag => ['summary', label === ''
-  ? { class: CIRCLE, 'aria-label': ACCOUNT_MENU_NAME, 'data-account-circle': accountInitialsOf(label) }
-  : { class: CIRCLE, 'aria-label': ACCOUNT_MENU_NAME, title: label, 'data-account-circle': accountInitialsOf(label) }];
-const FOLD_TAG: Tag = ['details', { class: FOLD, 'data-utilities-menu': 'true' }];
-const SIGN_OUT_TAG: Tag = ['button', { type: 'button', class: SIGN_OUT, title: SIGN_OUT_WORDS }];
-
-test('B3 THE MENU — for an owner whose sign-out failed: the fold pushed to the row’s right, the circle in its class, named Account, the label its tooltip, holding the label’s letters alone; then the list on its layer — the viewer’s label first, then Account and the list the menu draws alone, untouched, the owner’s pages its end; and last, after the owner’s part, the failure words then the sign-out, with nothing after it; one sign-out, one alert, one summary. With no failure: no alert. With an empty label: the circle empty, no tooltip, no one named, and nothing in a letter’s place. A label with no letter: the circle empty still. The menu alone, with no props: no one named, no last part, its entries as they were. By source: the sign-out’s words stand in ShellBar.tsx and are handed down; UtilitiesMenu.tsx types none and imports no icon', () => {
-  // AN OWNER WHOSE SIGN-OUT FAILED.
-  const menu = menuIn(barAt('/time', OWNER));
-  const tokens = tokensOf(menu);
-  const letters = accountInitialsOf(OWNER.label);
-  assert.ok(letters !== '' && !OWNER.label.toUpperCase().startsWith(letters.toUpperCase()), 'made up so that its letters are not the label cut as typed');
-  assert.deepEqual(tokens.slice(0, 4), [FOLD_TAG, circleFor(OWNER.label), letters, ['/summary']], 'the fold, then the circle: its class, its name, its tooltip, its letters alone');
-  // THE LIST, on the layer it had: over a page's sticking heads, under its sheets.
-  const list = tokens[4];
-  assert.ok(isTag(list) && list[0] === 'ul', 'then the one list');
-  assert.ok(isTag(list) && list[1].class.split(' ').includes('z-40'), 'on layer 40');
-  const items = itemsIn(menu);
-  // The viewer's label, first.
-  assert.deepEqual(tokensOf(items[0]), [['li', { class: WHO, 'data-account-who': 'true' }], OWNER.label, ['/li']], 'the viewer’s label, first');
-  // Then Account, and the list the menu draws alone for an owner — its parts as they were, the owner's pages its end.
-  const alone = itemsIn(menuAlone({ isAdmin: true }));
-  assert.ok(alone.length > OWNER_UTILITIES.length, 'the menu alone holds a list');
-  assert.deepEqual(items.slice(1, -1), alone, 'between the two new ends, the list the menu draws alone');
-  assert.deepEqual(wordsIn(items[1]), ['Account'], 'who first, then Account');
-  const doors = (item: string): string[] => tokensOf(item).filter(isTag).filter(([name]) => name === 'a').map(([, attrs]) => attrs.href);
-  assert.deepEqual(items.slice(-1 - OWNER_UTILITIES.length, -1).flatMap(doors), OWNER_UTILITIES.map((utility) => utility.href), 'the owner’s pages stand right before the last part');
-  // THE LAST PART: the failure words, then the sign-out — its icon, hidden from a screen reader, then its words — and nothing after it.
-  const foot = tokensOf(items[items.length - 1]);
-  assert.deepEqual(foot.slice(0, 5), [['li', { class: FOOT, 'data-account-foot': 'true' }], ['span', { role: 'alert', class: 'text-xs text-rose-700' }], OWNER.failed, ['/span'], SIGN_OUT_TAG], 'the last part: the failure words, then the sign-out');
-  const icon = foot[5];
-  assert.ok(isTag(icon) && icon[0] === 'svg' && icon[1]['aria-hidden'] === 'true', 'the sign-out’s icon');
-  assert.deepEqual(foot.slice(-3), [SIGN_OUT_WORDS, ['/button'], ['/li']], 'its words, and the part closes');
-  assert.deepEqual(wordsIn(items[items.length - 1]), [OWNER.failed, SIGN_OUT_WORDS], 'the part’s words: the failure’s, then the sign-out’s');
-  assert.ok(menu.endsWith(`${items[items.length - 1]}</ul></details>`), 'nothing after it');
-  assert.deepEqual([count(menu, '<summary'), count(menu, 'role="alert"'), count(menu, `${SIGN_OUT_WORDS}</button>`), count(menu, `title="${SIGN_OUT_WORDS}"`), count(menu, 'data-account-who'), count(menu, 'data-account-foot')], [1, 1, 1, 1, 1, 1], 'one summary, one alert, one sign-out, who once, one last part');
-
-  // WITH NO FAILURE: no alert — the last part holds the sign-out alone; and for a viewer who is no owner, no owner's part.
-  const calm = menuIn(barAt('/time', MEMBER));
-  const calmItems = itemsIn(calm);
-  assert.equal(count(calm, 'role="alert"'), 0, 'no failure, no alert');
-  assert.deepEqual(tokensOf(calm).slice(0, 4), [FOLD_TAG, circleFor(MEMBER.label), accountInitialsOf(MEMBER.label), ['/summary']]);
-  assert.deepEqual(tokensOf(calmItems[0]), [['li', { class: WHO, 'data-account-who': 'true' }], MEMBER.label, ['/li']]);
-  assert.deepEqual(calmItems.slice(1, -1), itemsIn(menuAlone({ isAdmin: false })), 'the list the menu draws alone for a viewer who is no owner');
-  assert.deepEqual(tokensOf(calmItems[calmItems.length - 1]).slice(0, 2), [['li', { class: FOOT, 'data-account-foot': 'true' }], SIGN_OUT_TAG], 'the last part holds the sign-out alone');
-  assert.deepEqual(wordsIn(calmItems[calmItems.length - 1]), [SIGN_OUT_WORDS]);
-  for (const utility of OWNER_UTILITIES) assert.equal(calm.includes(`href="${utility.href}"`), false, `no ${utility.href} for a viewer who is no owner`);
-
-  // WITH AN EMPTY LABEL: the circle is drawn empty — no letters, no tooltip, nothing in a letter's place — and no one is named.
-  const blank = menuIn(barAt('/time', NAMELESS));
-  assert.deepEqual(tokensOf(blank).slice(0, 3), [FOLD_TAG, ['summary', { class: CIRCLE, 'aria-label': ACCOUNT_MENU_NAME, 'data-account-circle': '' }], ['/summary']], 'the circle, empty: its tag, then its close');
-  assert.deepEqual([count(blank, 'data-account-who'), count(blank, 'title=""'), count(blank, '<summary')], [0, 0, 1], 'no one named, no empty tooltip');
-  assert.deepEqual(itemsIn(blank).slice(0, -1), itemsIn(menuAlone({})), 'the list opens on Account, as it does alone');
-  assert.equal(count(blank, `${SIGN_OUT_WORDS}</button>`), 1, 'the sign-out still stands, last');
-  // A LABEL WITH NO LETTER: the circle is empty still; the label is the tooltip and the name in the list, as handed.
-  const dashes = menuIn(barAt('/time', UNLETTERED));
-  assert.equal(accountInitialsOf(UNLETTERED.label), '');
-  assert.deepEqual(tokensOf(dashes).slice(0, 3), [FOLD_TAG, ['summary', { class: CIRCLE, 'aria-label': ACCOUNT_MENU_NAME, title: UNLETTERED.label, 'data-account-circle': '' }], ['/summary']], 'no letter read, no letter drawn');
-  assert.deepEqual(tokensOf(itemsIn(dashes)[0]), [['li', { class: WHO, 'data-account-who': 'true' }], UNLETTERED.label, ['/li']]);
-
-  // THE MENU ALONE, WITH NO PROPS: the circle empty, no one named, no last part — the list it was.
+test('B3 THE MENU — the viewer’s label first, the letters beside it, and no one named and no letter drawn when there is none; then the list in its order, the owner’s pages at its end for an owner and for no one else; last what the bar hands it: the words of a failed sign-out, then the one sign-out, typed in the bar and nowhere in the menu (FRAME-01, 2026-12-29: the circle, its fold and each part’s class, whole, until then)', () => {
+  const pages = OWNER_UTILITIES.map((utility) => `href="${utility.href}"`);
+  const parts = ['>Pricing<', '>Contact<', '>Export my data<', '>Manage subscription<'];
+  inOrder(menuOf(OWNER), ['data-account-who="true"', `>${accountInitialsOf(OWNER.label)}</span>`, `<span>${OWNER.label}</span>`, ...parts, '>Owner<', ...pages, 'data-account-foot="true"><i>what the bar hands</i></li></ul></div>'], 'an owner’s menu');
+  const member = menuOf(MEMBER);
+  inOrder(member, [`<span>${MEMBER.label}</span>`, ...parts, 'data-account-foot="true"'], 'the menu of a viewer who is no owner');
+  for (const owners of ['>Owner<', ...pages]) assert.equal(member.includes(owners), false, `no ${owners} for a viewer who is no owner`);
+  assert.deepEqual([count(menuOf(NAMELESS), 'data-account-who'), count(menuOf(NAMELESS), 'fr-avatar')], [0, 0], 'no label: no one named, and nothing in a letter’s place');
+  // THE MENU ALONE, WITH NO PROPS: no one named, no last part, no owner's part.
   const bare = menuAlone({});
-  assert.deepEqual(tokensOf(bare).slice(0, 3), [FOLD_TAG, ['summary', { class: CIRCLE, 'aria-label': ACCOUNT_MENU_NAME, 'data-account-circle': '' }], ['/summary']]);
-  assert.deepEqual([count(bare, 'data-account-who'), count(bare, 'data-account-foot'), count(bare, SIGN_OUT_WORDS), count(bare, 'title=""'), count(bare, 'role="alert"')], [0, 0, 0, 0, 0], 'no one named, no last part, no sign-out');
+  assert.deepEqual([count(bare, 'data-account-who'), count(bare, 'data-account-foot'), count(bare, SIGN_OUT_WORDS), count(bare, 'role="alert"'), count(bare, '>Owner<')], [0, 0, 0, 0, 0]);
   assert.equal(menuAlone({ isAdmin: false }), bare, 'left out, the owner’s flag is no owner');
-  assert.deepEqual(wordsIn(itemsIn(bare)[0]), ['Account'], 'its first item is Account');
-  assert.ok(bare.endsWith('</li></ul></details>'));
-
-  // BY SOURCE — THE BAR: the menu is handed the owner's flag, the letters and the label, and holds the two lines AUTH-03 typed, the button in the menu's own item look. Then the row and the header close: the menu is the row's last.
+  // BY SOURCE: the bar hands the menu its three words and, last, the failure's words over the one sign-out.
   const bar = code(BAR);
   assert.ok(bar.includes([
-    '        <UtilitiesMenu isAdmin={isAdmin} initials={accountInitialsOf(userLabel)} who={userLabel}>',
-    '          {signOutError && <span role="alert" className="text-xs text-rose-700">{signOutError}</span>}',
-    '          <button type="button" onClick={onSignOut} className={SIGN_OUT} title="Sign out">',
-    '            <LogOut className="h-4 w-4" aria-hidden="true" />',
+    '        <UtilitiesMenu isAdmin={isAdmin} initials={initials} who={userLabel} onNavigate={() => setPanel(null)}>',
+    '          {signOutError && <p role="alert" className="fr-list__failed">{signOutError}</p>}',
+    '          <button type="button" onClick={onSignOut} className="fr-list__row" title="Sign out">',
     '            Sign out',
+    '            <LogOut aria-hidden="true" />',
     '          </button>',
     '        </UtilitiesMenu>',
-    '      </div>',
-    '    </header>',
-  ].join('\n')), 'the menu, handed its three props and the sign-out');
-  assert.deepEqual([count(bar, '<UtilitiesMenu'), count(bar, SIGN_OUT_WORDS), count(bar, 'onSignOut'), count(bar, 'accountInitialsOf'), count(bar, `const SIGN_OUT = '${SIGN_OUT}';`)], [1, 2, 3, 2, 1], 'one menu; the sign-out’s words twice, its title and its words; the handler in the props, the signature and the button; the letters’ helper imported and called once');
-  assert.equal(count(bar, "import { SHELL_PAGES_NAME, accountInitialsOf } from '@/lib/shellBar';"), 1);
-  // The SHELL-02 note stands right above the menu.
+  ].join('\n')), 'the menu, and what it is handed');
+  assert.deepEqual([count(bar, '<UtilitiesMenu'), count(bar, SIGN_OUT_WORDS), count(bar, 'accountInitialsOf')], [1, 2, 2], 'one menu; the sign-out’s words, its title and its words; the letters’ helper imported and called once');
   const noteLines = comments(BAR).split('\n');
   const noteEnd = noteLines.findIndex((line) => line.includes('section inside stays admin-only.'));
   assert.ok(noteEnd > 0 && noteLines.slice(noteEnd - 2, noteEnd + 1).join('\n').includes('SHELL-02: the menu renders for every signed-in viewer'), 'the SHELL-02 note, as written');
   assert.ok(bar.split('\n')[noteEnd + 1].startsWith('        <UtilitiesMenu isAdmin={isAdmin}'), 'and the menu is the line under it');
-  // BY SOURCE — THE MENU: it draws what it is handed. No sign-out typed, no icon imported.
-  const source = code(MENU);
-  assert.doesNotMatch(source, /sign.?out|log.?out|lucide/i, 'the menu’s file types no sign-out and imports no icon');
-  assert.equal(count(source, "export default function UtilitiesMenu({ isAdmin = false, initials = '', who = '', children }: { isAdmin?: boolean; initials?: string; who?: string; children?: ReactNode }) {"), 1, 'the three new props, each optional');
-  assert.equal(count(source, "import { ACCOUNT_MENU_NAME } from '@/lib/shellBar';"), 1);
-  assert.equal(count(source, "import { useState, type ReactNode } from 'react';"), 1);
-  assert.ok(source.includes([
-    '    <details className="relative ml-auto self-center" data-utilities-menu>',
-    "      <summary className={CIRCLE} aria-label={ACCOUNT_MENU_NAME} title={who === '' ? undefined : who} data-account-circle={initials}>",
-    '        {initials}',
-    '      </summary>',
-  ].join('\n')), 'the fold and its summary: the letters alone, on a line of their own');
-  assert.match(source, /\n {6}<ul className="[^"]*">\n {8}\{who !== '' && <li className=\{WHO\} data-account-who>\{who\}<\/li>\}\n {8}<li /, 'the list’s first child: the viewer’s label, when there is one');
-  assert.match(source, /\n {8}\)\}\n {8}\{children !== undefined && <li className=\{FOOT\} data-account-foot>\{children\}<\/li>\}\n {6}<\/ul>\n {4}<\/details>\n/, 'the list’s last child, after the owner’s part: what it is handed, when it is handed something');
-  assert.deepEqual([count(source, '<details'), count(source, '<summary'), count(source, '<ul'), count(source, 'data-account-')], [1, 1, 1, 3], 'one fold, one summary, one list; the circle, who, and the last part');
-  // Its header says what it holds now, in a note that quotes nothing.
+  assert.doesNotMatch(code(MENU), /sign.?out|log.?out|lucide/i, 'the menu’s file types no sign-out and imports no icon');
   const notes = comments(MENU);
   assert.equal(count(notes, STAMP), 1, 'this step’s stamp, once');
   assert.equal(notes.slice(notes.indexOf(STAMP), notes.indexOf('*/', notes.indexOf(STAMP))).includes('"'), false, 'its note quotes nothing');
@@ -346,129 +173,29 @@ test('B3 THE MENU — for an owner whose sign-out failed: the fold pushed to the
 
 // ── B4 · THE BAR'S CLASSES ───────────────────────────────────────────────────
 
-type CompiledRule = { readonly selector: string; readonly media: string | null; readonly body: string };
-/** Compile exactly these class strings with the repo's config — its theme and plugins, its content replaced by the strings (calFill.test.ts's way), a declaration's !important kept. */
-async function compile(raw: string): Promise<CompiledRule[]> {
-  const built = await postcss([tailwindcss({ ...tailwindConfig, content: [{ raw, extension: 'html' }] })]).process('@tailwind utilities;', { from: undefined });
-  const rules: CompiledRule[] = [];
-  built.root.walkRules((rule) => {
-    const parent = rule.parent;
-    const media = parent !== undefined && parent.type === 'atrule' && (parent as AtRule).name === 'media' ? (parent as AtRule).params : null;
-    const body = rule.nodes.filter((node): node is Declaration => node.type === 'decl').map((decl) => `${decl.prop}: ${decl.value}${decl.important ? ' !important' : ''}`).join('; ');
-    rules.push({ selector: rule.selector, media, body });
-  });
-  return rules;
-}
-/** A class's selector as Tailwind writes it: every character that is no letter, digit, dash or underscore escaped. */
-const selectorOf = (cls: string): string => `.${cls.replace(/[^\w-]/g, (c) => `\\${c}`)}`;
-/** The rules a class compiled to: under its own selector, alone or with the part its variant adds — a pseudo-class, a pseudo-element, a child. */
-const rulesOf = (rules: readonly CompiledRule[], cls: string): CompiledRule[] => rules.filter((rule) => rule.selector === selectorOf(cls) || (rule.selector.startsWith(selectorOf(cls)) && /^[:>]/.test(rule.selector.slice(selectorOf(cls).length))));
-/** The six classes this step types: three in the bar's file, three in the menu's. */
-const SIX: ReadonlyArray<readonly [name: string, value: string, file: string]> = [['ROW', ROW, BAR], ['LAYER', LAYER, BAR], ['HERE', HERE, BAR], ['CIRCLE', CIRCLE, MENU], ['WHO', WHO, MENU], ['FOOT', FOOT, MENU]];
-/** A class token of the public bar's family: ts- and a name, not a token's own name (which opens on two dashes). */
-const tsClassesIn = (text: string): string[] => [...new Set([...text.matchAll(/(^|[^\w-])(ts-[a-z][\w-]*)/g)].map((m) => m[2]))].sort();
-
-test('B4 THE BAR’S CLASSES — the ts- classes the bar’s file wears are five of the public bar’s and no other, the menu’s file wears none, and each of the five has a rule in the sheet; the sheet names nothing of this step’s; the six classes this step types are as typed, each typed once, and hold no colour of their own; the header wears the public bar’s class and a layer of its own; compiled with the repo’s Tailwind config: the row 60px tall and 72px from 1024px, its gutters 1rem, 1.5rem from 1024px and 2rem from 1280px, its gaps 0.75rem, 1rem and 1.75rem at the same widths; the mark a 2px line inside the link’s lower edge in the gold on white; the header’s layer z-index 40 and important; the circle 2.75rem each way and round, its border and its ground reading their tokens, its face the serif; every class of the six compiles to a rule; the list’s own layer is the same 40; where the public bar’s own rule sets a z-index, that number is under 40; and the three tokens read are declared in the sheet', async () => {
-  const bar = code(BAR);
-  const menu = code(MENU);
-  // THE FIVE, and no other: by source, and as drawn on the page the bar names — where the link is marked — for an owner whose sign-out failed.
-  assert.equal(WORN.length, 5);
-  assert.deepEqual(tsClassesIn(bar), WORN, 'the bar’s file wears five of the public bar’s classes');
-  assert.deepEqual(tsClassesIn(menu), [], 'the menu’s file wears none');
-  const drawn = barAt(ANSWERS_HOME, OWNER);
-  const wornDrawn = [...drawn.matchAll(/ class="([^"]*)"/g)].flatMap((m) => plain(m[1]).split(' '));
-  assert.deepEqual([...new Set(wornDrawn.filter((cls) => cls.startsWith('ts-')))].sort(), WORN, 'and the drawn bar wears the same five');
-  for (const never of ['ts-bar__row', 'ts-bar__products', 'ts-bar__account']) assert.equal(wornDrawn.includes(never), false, `${never}: never worn — the public bar hides two of them under 1024px`);
-  // EACH OF THE FIVE HAS A RULE IN THE SHEET — read by name: a rule's selectors, never its text.
-  const css = code(GLOBALS);
-  const sheet = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(',').map((selector) => selector.trim()), body: m[2] }));
-  for (const cls of WORN) assert.ok(sheet.some((rule) => rule.selectors.some((selector) => new RegExp(`\\.${cls}(?![\\w-])`).test(selector))), `${cls}: ruled in the sheet`);
-  // THE SHEET NAMES NOTHING OF THIS STEP'S: no rule was added for the bar.
-  for (const mine of ['shell-bar', 'account-circle', 'account-who', 'account-foot', 'shell-page']) assert.equal(count(css, mine), 0, `${mine}: named in no rule`);
-  // THE SIX, AS TYPED: each typed once, in its file.
-  assert.equal(SIX.length, 6);
-  for (const [name, value, file] of SIX) {
-    const text = file === BAR ? bar : menu;
-    assert.equal(count(text, `\nconst ${name} = '${value}';\n`), 1, `${name}, as typed`);
-    assert.equal(count(text, `const ${name} = `), 1, `${name}: typed once`);
-  }
-  const six = SIX.map(([, value]) => value).join(' ');
-  assert.doesNotMatch(six, /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/, 'no colour typed in a class: each is a token');
-  // THE HEADER WEARS THE PUBLIC BAR'S CLASS AND A LAYER OF ITS OWN; its row and the open page's mark are read where they are typed.
-  assert.equal(count(bar, 'className={`ts-bar ${LAYER}`}'), 1, 'the header: the public bar’s class, then its own layer');
-  assert.equal(count(bar, '<div className={ROW}>'), 1, 'the row');
-  assert.equal(count(bar, '`ts-bar__link ${HERE}`'), 1, 'the mark, on the link');
-  assert.deepEqual(wornDrawn.filter((cls) => cls === LAYER || cls === HERE), [LAYER, HERE], 'drawn on the page the bar names: the header’s layer, once, and the mark, once');
-  // COMPILED with the repo's own config.
-  const listClass = /<ul className="([^"]*)">/.exec(menu)?.[1] ?? assert.fail('the menu’s one list');
-  const listLayers = listClass.split(' ').filter((cls) => /^!?-?z-/.test(cls));
-  assert.deepEqual(listLayers, ['z-40'], 'the list’s own layer, one class');
-  const rules = await compile(`${six} ${listLayers.join(' ')}`);
-  const one = (cls: string): { media: string | null; body: string } => {
-    const found = rulesOf(rules, cls);
-    assert.equal(found.length, 1, `one rule for ${cls}`);
-    return { media: found[0].media, body: found[0].body };
-  };
-  const [LG, XL] = ['(min-width: 1024px)', '(min-width: 1280px)'];
-  const rowClasses = ROW.split(' ');
-  const of = (property: RegExp): string[] => rowClasses.filter((cls) => property.test(cls));
-  // The row: two heights, three gutters, three gaps — each with its breakpoint.
-  assert.deepEqual(of(/^(?:[a-z0-9]+:)?h-/), ['h-[60px]', 'lg:h-[72px]']);
-  assert.deepEqual([one('h-[60px]'), one('lg:h-[72px]')], [{ media: null, body: 'height: 60px' }, { media: LG, body: 'height: 72px' }], 'the row’s two heights');
-  assert.deepEqual(of(/^(?:[a-z0-9]+:)?px-/), ['px-4', 'lg:px-6', 'xl:px-8']);
-  assert.deepEqual([one('px-4'), one('lg:px-6'), one('xl:px-8')], [
-    { media: null, body: 'padding-left: 1rem; padding-right: 1rem' }, { media: LG, body: 'padding-left: 1.5rem; padding-right: 1.5rem' }, { media: XL, body: 'padding-left: 2rem; padding-right: 2rem' },
-  ], 'the row’s three gutters');
-  assert.deepEqual(of(/^(?:[a-z0-9]+:)?gap-/), ['gap-3', 'lg:gap-4', 'xl:gap-7']);
-  assert.deepEqual([one('gap-3'), one('lg:gap-4'), one('xl:gap-7')], [{ media: null, body: 'gap: 0.75rem' }, { media: LG, body: 'gap: 1rem' }, { media: XL, body: 'gap: 1.75rem' }], 'the row’s three gaps');
-  assert.deepEqual(one('max-w-[1800px]'), { media: null, body: 'max-width: 1800px' }, 'the row’s width, the shell’s own');
-  // The mark: a 2px line inside the link's lower edge, in the gold on white.
-  const mark = one(HERE);
-  assert.equal(mark.media, null);
-  assert.ok(mark.body.startsWith('--tw-shadow: inset 0 -2px 0 var(--ts-fs-gold-text);') && /(^|; )box-shadow: [^;]*var\(--tw-shadow\)/.test(mark.body), `the mark’s shadow — ${mark.body}`);
-  // The header's layer: 40, in the important form — the public bar's own rule is read after Tailwind's classes.
-  assert.deepEqual(one(LAYER), { media: null, body: 'z-index: 40 !important' }, 'the header’s layer');
-  assert.deepEqual(one('z-40'), { media: null, body: 'z-index: 40' }, 'the list’s layer: the same number');
-  // The circle: 2.75rem each way and round; its border and its ground read their tokens; its face is the serif.
-  assert.deepEqual([one('h-11'), one('w-11'), one('rounded-full')], [{ media: null, body: 'height: 2.75rem' }, { media: null, body: 'width: 2.75rem' }, { media: null, body: 'border-radius: 9999px' }], 'the circle: 2.75rem, round');
-  assert.deepEqual([one('border'), one('border-[color:var(--ts-dash-line)]'), one('bg-[var(--ts-dash-head)]'), one('font-[family-name:var(--font-serif)]')], [
-    { media: null, body: 'border-width: 1px' }, { media: null, body: 'border-color: var(--ts-dash-line)' }, { media: null, body: 'background-color: var(--ts-dash-head)' }, { media: null, body: 'font-family: var(--font-serif)' },
-  ], 'its border, its ground, its face');
-  // Every class of the six compiles to a rule: none is a silent no-op.
-  for (const cls of six.split(' ')) assert.ok(rulesOf(rules, cls).length > 0, `${cls} compiles`);
-  // WHERE THE PUBLIC BAR'S OWN RULE SETS A LAYER, IT IS UNDER THE HEADER'S: read from each rule whose subject wears ts-bar, whatever else that rule holds.
-  const own = sheet.filter((rule) => rule.selectors.some((selector) => /(^|[\s>+~])[\w-]*\.ts-bar(?![\w-])\S*$/.test(selector)));
-  const ownLayers = own.flatMap((rule) => [...rule.body.matchAll(/(?:^|;)\s*z-index\s*:\s*(-?\d+)/g)].map((m) => Number(m[1])));
-  for (const layer of ownLayers) assert.ok(layer < 40, `the public bar’s own layer, ${layer}, is under the header’s 40`);
-  // THE TOKENS THE SIX READ: three the sheet declares, and the serif, which the root layout declares.
-  assert.deepEqual([...new Set([...six.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))].sort(), ['--font-serif', '--ts-dash-head', '--ts-dash-line', '--ts-fs-gold-text']);
-  for (const token of ['--ts-dash-head', '--ts-dash-line', '--ts-fs-gold-text']) assert.match(css, new RegExp(`(^|[\\s;{])${token}\\s*:\\s*[^;]+;`, 'm'), `${token}: declared in the sheet`);
-  assert.ok(code(ROOT_LAYOUT).includes('--font-serif'), 'the serif: the variable the root layout declares');
+test('B4 THE BAR’S CLASSES — every class the drawn bar and the drawn menu wear is the frame’s own or a picture’s, each of the frame’s ruled in its stylesheet; neither file wears a class of the public bar’s or types a colour, and globals.css names nothing of the bar’s (FRAME-01, 2026-12-29: five of the public bar’s classes and six typed here, compiled, until then)', () => {
+  const html = barOf(OWNER) + menuOf(OWNER);
+  const worn = [...new Set([...html.matchAll(/ class="([^"]*)"/g)].flatMap((m) => m[1].split(' ')))].filter((cls) => !cls.startsWith('lucide'));
+  assert.ok(worn.length > 0 && worn.every((cls) => /^fr-[a-z]/.test(cls)), worn.join(' '));
+  for (const cls of worn) assert.match(code(FRAME), new RegExp(`\\.${cls}(?![\\w-])`), `${cls}: ruled in the frame’s stylesheet`);
+  for (const file of [BAR, MENU]) assert.doesNotMatch(code(file), /(^|[^\w-])ts-[a-z]|#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/, `${file}: no class of the public bar’s, no colour`);
+  for (const mine of ['shell-bar', 'account-circle', 'account-who', 'account-foot', 'shell-page']) assert.equal(count(code(GLOBALS), mine), 0, `${mine}: named in no rule`);
 });
 
 // ── B5 · THE CALENDAR'S ROOM ─────────────────────────────────────────────────
 
-test('B5 THE CALENDAR’S ROOM — the room’s line stands once, as typed: two classes, the window’s height less the bar’s row and the wide main’s padding, one from sm and one from lg; the old sum — the 3rem row and its 1px border — is gone; the two numbers in the room are the row’s two heights, read from ShellBar.tsx’s ROW; the file keeps its 86 lines, and its notes say what the room takes off now', () => {
+test('B5 THE CALENDAR’S ROOM — the room’s line stands once, on the line it stood on, as typed: from sm, the window’s height less the header’s and the band’s and the wide main’s padding, both by the measures the frame’s stylesheet declares (FRAME-01, 2026-12-29: less the bar row’s two heights, typed in it, until then); no height of the bar’s is typed in the file, which keeps its 86 lines, and this step’s notes stand, quoting nothing', () => {
   const page = code(PAGE);
   assert.equal(count(page, `\n      <div data-calendar-room className="${ROOM}">\n`), 1, 'the room’s line, once, as typed');
   assert.equal(count(page, 'data-calendar-room'), 1, 'one room');
-  assert.equal(count(page, '100vh'), 2, 'the window’s height is read twice: from sm, and from lg');
-  assert.doesNotMatch(page, /4rem|-1px\b|\bh-12\b/, 'the old sum is gone');
-  // THE TWO NUMBERS IN IT ARE THE ROW'S TWO HEIGHTS, read from the bar's own ROW: the row's height at every width is the room's from sm, the row's from lg the room's from lg.
-  const row = /\nconst ROW = '([^']*)';\n/.exec(code(BAR))?.[1] ?? assert.fail('the bar’s row');
-  const rowHeights = row.split(' ').flatMap((cls) => { const m = /^(lg:)?h-\[(\d+)px\]$/.exec(cls); return m === null ? [] : [[m[1] === undefined ? 'every width' : 'lg', Number(m[2])] as const]; });
-  const roomHeights = ROOM.split(' ').flatMap((cls) => { const m = /^(sm|lg):h-\[calc\(100vh-(\d+)px-1rem\)\]$/.exec(cls); return m === null ? [] : [[m[1], Number(m[2])] as const]; });
-  assert.deepEqual(rowHeights, [['every width', 60], ['lg', 72]], 'the row: 60px, and 72px from lg');
-  assert.deepEqual(roomHeights, [['sm', 60], ['lg', 72]], 'the room: the window less 60px and the padding from sm, less 72px and the padding from lg');
-  assert.deepEqual(roomHeights.map(([, px]) => px), rowHeights.map(([, px]) => px), 'the two numbers in the room are the row’s two heights');
-  assert.equal(row.split(' ').filter((cls) => /^(?:[a-z0-9]+:)?h-/.test(cls)).length, 2, 'and the row has no third height');
-  // THE FILE KEEPS ITS LINES, and its notes say what the room takes off now — each quoting nothing.
+  assert.doesNotMatch(page, /100vh|60px|72px|4rem|-1px\b/, 'no height of a bar’s');
+  for (const measure of ['--fr-head', '--fr-band']) assert.match(code(FRAME), new RegExp(`${measure}: `), `${measure}: declared by the frame’s stylesheet`);
   assert.equal(page.split('\n').length - 1, 86, 'the file keeps its 86 lines');
+  assert.ok(page.split('\n')[80].includes('data-calendar-room'), 'the room stands on the line it stood on');
   const notes = comments(PAGE).split('\n');
   const above = notes.slice(75, 78).join('\n');
-  assert.ok(above.includes('DASH-02 (2026-12-27): the bar\'s row is\n  // 60px and from lg 72px (ShellBar.tsx ROW), with no border under it'), 'the note above the room, in the three lines it has');
+  assert.ok(above.includes('the frame\'s header and the band stand above it now, each by its own measure (frame.css --fr-head, --fr-band)') && above.includes('DASH-02 (2026-12-27): the bar\'s row was 60px and from lg 72px, with no border under it'), 'the note above the room, in the three lines it has, this step’s part of it now the record');
   assert.equal(above.includes('"'), false, 'the note above the room quotes nothing');
-  assert.ok(page.split('\n')[80].includes('data-calendar-room'), 'the room stands on the line it stood on');
   const stamped = notes.filter((line) => line.includes(STAMP));
   assert.equal(stamped.length, 1, 'the header carries this step’s stamp, on one line');
   assert.match(stamped[0], /^ \* phone keeps the layout it had\. DASH-02 \(Alex, 2026-12-27\) — THE ROOM STANDS UNDER THE NEW BAR: /, 'on the line the room’s own paragraph ends on');

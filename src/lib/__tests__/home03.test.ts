@@ -50,13 +50,13 @@ test('A a signed-in / lands on /home — the rail\'s HOME, the day card\'s page:
   assert.doesNotMatch(page, /SIGNED_IN_HOME = '/, 'no literal destination');
   assert.doesNotMatch(page, /redirect\(\s*['"`]/, 'no literal redirect — the law would read the page as a redirect');
   // The redirect is HOME-02's, unchanged in shape: the query string as given, then the one redirect().
-  assert.match(page, /if \(await isVerifiedAuthed\(\)\) \{\n\s*const query = new URLSearchParams\(\);\n\s*for \(const \[key, value\] of Object\.entries\(params\)\) \{\n\s*for \(const v of value === undefined \? \[\] : typeof value === 'string' \? \[value\] : value\) query\.append\(key, v\);\n\s*\}\n\s*const qs = query\.toString\(\);\n\s*redirect\(qs === '' \? SIGNED_IN_HOME : `\$\{SIGNED_IN_HOME\}\?\$\{qs\}`\);\n\s*\}/);
+  assert.match(page, /if \(params\[PUBLIC_HOME_PARAM\] === undefined && \(await isVerifiedAuthed\(\)\)\) \{\n\s*const query = new URLSearchParams\(\);\n\s*for \(const \[key, value\] of Object\.entries\(params\)\) \{\n\s*for \(const v of value === undefined \? \[\] : typeof value === 'string' \? \[value\] : value\) query\.append\(key, v\);\n\s*\}\n\s*const qs = query\.toString\(\);\n\s*redirect\(qs === '' \? SIGNED_IN_HOME : `\$\{SIGNED_IN_HOME\}\?\$\{qs\}`\);\n\s*\}/); // FRAME-01 (2026-12-29): re-pointed with it
   assert.match(page, /async function isVerifiedAuthed\(\): Promise<boolean> \{\n\s*if \(await getVerifiedEmail\(\)\) return true;/);
   assert.match(page, /decode\(\{ token: rawToken, secret: process\.env\.JWT_SECRET \}\)/);
   // The order stands: the ?tab= map (its compliance carve-out, its redirect — calendar still → /runway), the verified check, the landing.
   const tabMapAt = page.indexOf('if (params.tab !== undefined) {');
   const tabRedirectAt = page.indexOf("redirect(typeof params.tab === 'string' ? (TAB_TO_PATH[params.tab] ?? '/') : '/');");
-  const authedAt = page.indexOf('if (await isVerifiedAuthed()) {');
+  const authedAt = page.indexOf('if (params[PUBLIC_HOME_PARAM] === undefined && (await isVerifiedAuthed())) {'); // FRAME-01 (2026-12-29): re-pointed — the redirect asks one question more, whether the address asks for the public page (src/lib/shellFrame.ts PUBLIC_HOME_PARAM); `if (await isVerifiedAuthed()) {` until then
   // EVENTS-01 (2026-10-30): re-pinned — the guest mount gains today={today}, the UTC calendar date page.tsx computes once
   // for the experiences section (the day rule); the order and the shape of the redirect are unchanged.
   const landingAt = page.indexOf('return <GuestLanding offerAvailability={offerAvailability} today={today} live={live} />;'); // BUILTON-01 (2026-11-09): re-pinned — logoAvailability left the guest mount with Built on (to /how-it-works); the order is unchanged. HOME-LIVE-01 (2026-12-05): re-pinned — the guest mount gains live={live}, the live stops page.tsx reads beside the day, on the guest’s branch alone (src/lib/liveStopsFrontDoor.ts); the order is unchanged
@@ -71,7 +71,7 @@ test('A a signed-in / lands on /home — the rail\'s HOME, the day card\'s page:
   assert.match(rail, /const onHome = pathname === ANSWERS_HOME;/);
   // /home is served, and protected: not a public path, so the middleware's gate sends a guest to '/'.
   assert.match(code(HOME_PAGE), /export const dynamic = 'force-dynamic';/);
-  assert.match(code(HOME_PAGE), /<AnswersClient viewer=\{viewer \?\? ''\} \/>/); assert.doesNotMatch(code(HOME_PAGE), /offerAvailability/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the page hands the client no offer map — it fed the answer cards, which left (offerAvailability={offerAvailabilityFromEnv(process.env)} until then)');
+  assert.match(code(HOME_PAGE), /return <AnswersClient \/>;/); assert.doesNotMatch(code(HOME_PAGE), /offerAvailability/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the page hands the client no offer map — it fed the answer cards, which left (offerAvailability={offerAvailabilityFromEnv(process.env)} until then)'); // FRAME-01 (2026-12-29): re-pointed — the page hands the client no viewer: the client names them from the one read it makes; `<AnswersClient viewer={viewer ?? ''} />` until then
   const mw = code(MIDDLEWARE);
   const publicPaths = mw.slice(mw.indexOf('const PUBLIC_PATHS = ['), mw.indexOf('function isPublic('));
   assert.doesNotMatch(publicPaths, /'\/home'/, '/home is not public');
@@ -94,8 +94,8 @@ test('B /home mounted the four cards, Net worth, then the day card in its Suspen
   const sheetAt = host.indexOf('<TheSheet />');
   assert.ok([answersAt, netWorthAt, cardAt, sheetAt].every((at) => at === -1), 'HOME-CLEAR-01 (Alex, 2026-12-10): none of the four, Net worth, the card, the sheet (in that order until then)');
   // The frame: the main's gutter is the page gutter the card had on /time and on the panel (WIDTH-01's 32 px for the deck's bleed).
-  assert.match(host, /<main className="max-w-\[1440px\] mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8">/); // DASH-01 (2026-12-27): re-pointed — the Dashboard's main is 1,440px wide at most, its gutter as it was; max-w-7xl (1,280px) until then, which AppLayout's page class on the next line still is
-  assert.match(code('src/components/ui/AppLayout.tsx'), /page \? 'max-w-7xl mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8'/);
+  assert.match(host, /<main className="fr-page">/); // FRAME-01 (2026-12-29): re-pointed — the Dashboard's main and AppLayout's page main wear one class of the frame's, its width and gutters the stylesheet's; max-w-[1440px] here, max-w-7xl on the next line, and mx-auto w-full min-w-0 px-4 lg:px-8 py-6 sm:py-8 on both, until then // DASH-01 (2026-12-27): re-pointed — the Dashboard's main is 1,440px wide at most, its gutter as it was; max-w-7xl (1,280px) until then, which AppLayout's page class on the next line still is
+  assert.match(code('src/components/ui/AppLayout.tsx'), /page \? 'fr-page'/);
   assert.match(code(`${OPS}/stops/DayDeck.tsx`), /export const DECK_BLEED_QUERY = '\(min-width: 1024px\)';/);
   // No entity provider is added — the card reads none.
   assert.doesNotMatch(host, /OperationsEntityProvider|useOperationsEntity/);

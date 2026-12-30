@@ -29,76 +29,83 @@
  * the address alone. The list is the browser's own select, its arrow replaced by a drawn one that takes no press.
  *
  * The shell's own component, as the cards are: no registry row. Tailwind utilities only — globals.css holds no rule of the bar's.
+ *
+ * FRAME-01 (Alex, 2026-12-29) — THE DATES ARE ONE BUTTON AND A PANEL. The list, the boxes beside it and the view that drew
+ * them left. The bar is a button in the Dashboard's band (HomeBanner.tsx), whose words are the pick the dates light, Custom,
+ * or the dates' own name when they read nothing (homeDatesWordsOf) — which is said, never mended. When the address's own dates
+ * are refused, the refusals stand in the band beside it, in their own words. The button opens a panel of the frame's
+ * (src/components/shell/FrameDialog.tsx) with the seven picks, each with the days it means today, and under them the two boxes.
+ *
+ * WHAT WRITES THE ADDRESS. A pick does, at once, and shuts the panel. A box does not: what is typed is held in the bar's one
+ * more state, `typed` — the pair the boxes hold, which begins as the address's own when the panel opens and is null while it is
+ * shut — and Apply writes it and shuts the panel. While the two boxes read nothing Apply cannot be pressed. Shutting the panel
+ * in any other way writes nothing, and what was typed is gone with it. (Until this step a changed box wrote at once, and the
+ * state beside it, `custom`, said whether the viewer had opened the boxes.) The write itself is the one it was: the browser's
+ * own replace, every other param, the path and the anchor kept.
  */
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { CalendarDays, ChevronDown } from 'lucide-react';
+import FrameDialog from '@/components/shell/FrameDialog';
+import type { IsoDay } from '@/lib/budget/report';
+import { homeSpanWords } from '@/lib/home/homeBanner';
 import {
-  CUSTOM_WORDS, HOME_DATES_BETWEEN_WORD, HOME_DATES_NAME, HOME_DATE_BOX_NAMES, HOME_DATE_PICKS,
+  APPLY_DATES_WORDS, CUSTOM_DATES_WORDS, CUSTOM_WORDS, FROM_AFTER_TO_WORDS, HOME_DATES_NAME, HOME_DATES_TITLE,
+  HOME_DATE_BOX_NAMES, HOME_DATE_PICKS, HOME_DATE_SIDES,
   homeDatePairOf, homeDatesOf, homePairWith, homePickOf, homePickSpanOf, homeSearchOf,
   type HomeDatePair, type HomeDatePick, type HomeDateSide, type HomeDates, type HomeDatesLit,
 } from '@/lib/home/homeDates';
-import { NOTE_JOIN } from '@/lib/home/monthCards';
 import { localToday } from '@/lib/localToday';
 
-type OnBox = (side: HomeDateSide, value: string) => void;
-type OnPick = (pick: HomeDatePick) => void;
-type OnCustom = () => void;
-
-/** The list's value for Custom — and what the dates light when they read a span that is no pick's. */
-const CUSTOM_VALUE: HomeDatesLit = 'custom';
-/** The list's value when the dates read nothing: its own name is shown, and cannot be chosen. */
-const NO_PICK = '';
-/** A date box (DASH-03, 2026-12-27: the Dashboard card's ground, line and navy, 44px tall; the cards' own small box until then). */
-const BOX = 'h-11 rounded-md border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-card)] px-3 text-sm text-[color:rgb(var(--ts-castle-navy))]';
-/** The list (DASH-03, 2026-12-27): the box's look, the browser's own arrow taken off, room at its right for the drawn one. */
-const LIST = 'h-11 cursor-pointer appearance-none rounded-md border border-[color:var(--ts-dash-line)] bg-[var(--ts-dash-card)] pl-4 pr-10 text-sm text-[color:rgb(var(--ts-castle-navy))]';
-/** The list's arrow, drawn over its right edge: it takes no press, so a press on it opens the list. */
-const ARROW = 'pointer-events-none absolute right-[15px] h-3 w-3 text-[color:rgb(var(--ts-castle-navy))]';
-/** A refusal in words — the cards' own refused line until DATES-01 (the Time tab's failed line, LedgerSection.tsx). */
-const REFUSED = 'mt-2 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800';
+/** What the button says: the pick the dates light, Custom when they read a span that is no pick's, the dates' own name when they read nothing. */
+export function homeDatesWordsOf(lit: HomeDatesLit | null): string {
+  if (lit === null) return HOME_DATES_NAME;
+  const pick = HOME_DATE_PICKS.find(({ key }) => key === lit);
+  return pick === undefined ? CUSTOM_WORDS : pick.words;
+}
 
 /**
- * The bar, drawn (DASH-03, 2026-12-27): while the dates are custom, read nothing, or the viewer chose Custom — the From box,
- * the word between, the To box and the days they hold; then the one list of the four picks and Custom, showing the one the
- * dates are on (`lit`; null shows the list's own name, which cannot be chosen) or Custom when the viewer chose it (`custom`);
- * then each refusal in its own words under the bar. Pure: no state, no read.
+ * The inside of the panel, drawn: the picks, each with the days it means today and the one the address is on said to be pressed;
+ * then the two boxes with the days they hold, the words when From is past Through, and Apply, which cannot be pressed while the
+ * boxes read nothing. `typed` is what the two boxes read (homeDatesOf). Pure: no state, no read.
  */
-export function HomeDatesBarView({ dates, lit, custom, onBox, onPick, onCustom }: { dates: HomeDates; lit: HomeDatesLit | null; custom: boolean; onBox: OnBox; onPick: OnPick; onCustom: OnCustom }) {
-  const boxes = custom || lit === CUSTOM_VALUE || lit === null;
-  const shown = custom ? CUSTOM_VALUE : lit === null ? NO_PICK : lit;
+export function HomeDatesPanel({ lit, typed, today, onPick, onBox, onApply }: {
+  lit: HomeDatesLit | null;
+  typed: HomeDates;
+  today: IsoDay;
+  onPick: (pick: HomeDatePick) => void;
+  onBox: (side: HomeDateSide, value: string) => void;
+  onApply: () => void;
+}) {
   return (
-    <section aria-label={HOME_DATES_NAME} data-home-dates>
-      <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-2 text-sm text-text-muted">
-        {boxes && (
-          <>
-            <input type="date" value={dates.from} onChange={(e) => onBox('from', e.target.value)} aria-label={HOME_DATE_BOX_NAMES.from} className={BOX} data-home-date-box="from" />
-            <span>{HOME_DATES_BETWEEN_WORD}</span>
-            <input type="date" value={dates.to} onChange={(e) => onBox('to', e.target.value)} aria-label={HOME_DATE_BOX_NAMES.to} className={BOX} data-home-date-box="to" />
-            {dates.daysWords !== null && (
-              <>
-                <span aria-hidden="true">{NOTE_JOIN.trim()}</span>
-                <span data-home-days>{dates.daysWords}</span>
-              </>
-            )}
-          </>
-        )}
-        <span className="relative inline-flex items-center sm:ml-1">
-          <select value={shown} onChange={(e) => (e.target.value === CUSTOM_VALUE ? onCustom() : onPick(e.target.value as HomeDatePick))} aria-label={HOME_DATES_NAME} className={LIST} data-home-date-list={shown}>
-            {lit === null && !custom && <option value={NO_PICK} disabled>{HOME_DATES_NAME}</option>}
-            {HOME_DATE_PICKS.map(({ key, words }) => (
-              <option key={key} value={key} data-home-date-pick={key}>{words}</option>
-            ))}
-            <option value={CUSTOM_VALUE} data-home-date-custom>{CUSTOM_WORDS}</option>
-          </select>
-          <svg className={ARROW} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
-        </span>
-      </div>
-      {dates.refusals.length > 0 && (
-        <div role="alert" data-home-dates-refused>
-          {dates.refusals.map((words) => <p key={words} className={REFUSED}>{words}</p>)}
+    <>
+      <ul>
+        {HOME_DATE_PICKS.map(({ key, words }) => (
+          <li key={key}>
+            <button type="button" onClick={() => onPick(key)} aria-pressed={lit === key} className="fr-list__row" data-home-date-pick={key}>
+              {words}
+              <span>{homeSpanWords(homePickSpanOf(key, today))}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={(e) => { e.preventDefault(); onApply(); }} className="fr-custom">
+        <h3>
+          {CUSTOM_DATES_WORDS}
+          {typed.daysWords !== null && <small data-home-days>{typed.daysWords}</small>}
+        </h3>
+        <div className="fr-custom__pair">
+          {HOME_DATE_SIDES.map((side) => (
+            <label key={side}>
+              {HOME_DATE_BOX_NAMES[side]}
+              <input type="date" value={typed[side]} onChange={(e) => onBox(side, e.target.value)} data-home-date-box={side} />
+            </label>
+          ))}
         </div>
-      )}
-    </section>
+        {typed.refusals.includes(FROM_AFTER_TO_WORDS) && <p role="alert" className="fr-list__failed">{FROM_AFTER_TO_WORDS}</p>}
+        <button type="submit" className="fr-btn fr-btn--navy" disabled={typed.read === null} data-home-dates-apply>{APPLY_DATES_WORDS}</button>
+      </form>
+    </>
   );
 }
 
@@ -111,8 +118,8 @@ function writeDates(pair: HomeDatePair): void {
 export default function HomeDatesBar() {
   const search = useSearchParams();
   const [today, setToday] = useState<string | null>(null);
-  // DASH-03 (2026-12-27): whether the viewer chose Custom in the list. It is no date — the dates stay in the address alone.
-  const [custom, setCustom] = useState(false);
+  // FRAME-01 (2026-12-29): the pair the panel's boxes hold; null while the panel is shut. The dates themselves stay in the address alone.
+  const [typed, setTyped] = useState<HomeDatePair | null>(null);
 
   // The browser's today, read on mount — never during the server render (the month cards' own rule — HomeMonthCards.tsx held it until STATEMENTS-01, 2026-12-20, took them off /home).
   useEffect(() => {
@@ -122,17 +129,31 @@ export default function HomeDatesBar() {
   // Nothing is drawn before the day is known: the server render does not guess the browser's today.
   if (today === null) return null;
 
-  // The one pair, as the address holds it now — the bar keeps no copy.
+  // The one pair, as the address holds it now — the bar keeps no copy of it but what is being typed over.
   const pair = homeDatePairOf(search);
   const dates = homeDatesOf(pair, today);
+  const lit = homePickOf(dates, today);
+  const writeAndShut = (next: HomeDatePair) => { writeDates(next); setTyped(null); };
   return (
-    <HomeDatesBarView
-      dates={dates}
-      lit={homePickOf(dates, today)}
-      custom={custom}
-      onBox={(side, value) => writeDates(homePairWith(pair, side, value, today))}
-      onPick={(pick) => { setCustom(false); writeDates(homePickSpanOf(pick, today)); }}
-      onCustom={() => setCustom(true)}
-    />
+    <>
+      <button type="button" onClick={() => setTyped(pair)} aria-haspopup="dialog" className="fr-btn fr-btn--glass" data-home-dates={lit ?? 'none'}>
+        <CalendarDays aria-hidden="true" />
+        {homeDatesWordsOf(lit)}
+        <ChevronDown aria-hidden="true" />
+      </button>
+      {dates.refusals.length > 0 && <p role="alert" className="fr-band__refused" data-home-dates-refused>{`${dates.refusals.join('. ')}.`}</p>}
+      <FrameDialog name="dates" title={HOME_DATES_TITLE} open={typed !== null} onClose={() => setTyped(null)}>
+        {typed !== null && (
+          <HomeDatesPanel
+            lit={lit}
+            typed={homeDatesOf(typed, today)}
+            today={today}
+            onPick={(pick) => writeAndShut(homePickSpanOf(pick, today))}
+            onBox={(side, value) => setTyped(homePairWith(typed, side, value, today))}
+            onApply={() => writeAndShut(typed)}
+          />
+        )}
+      </FrameDialog>
+    </>
   );
 }

@@ -1276,10 +1276,10 @@ function mountLawOver(page: string): string[] {
   return said;
 }
 
-test('S7 THE MOUNT — /home’s main mounts the Dates bar, then HomeStatements, then — for the owner alone — HomeBlog (REELS-01, 2026-12-22; nothing after HomeStatements until then), each once, each in its Suspense boundary, nothing beside them, in that order, the mount dated; the compare cards neither imported nor mounted; the home month law’s own lines pass the page and refuse the compare cards mounted again', () => {
+test('S7 THE MOUNT — /home mounts the Dates bar (FRAME-01, 2026-12-29: before its main, in the band over it; first in the main until then), then HomeStatements, then — for the owner alone — HomeBlog (REELS-01, 2026-12-22; nothing after HomeStatements until then), each once, each in its Suspense boundary, nothing beside them, in that order, the mount dated; the compare cards neither imported nor mounted; the home month law’s own lines pass the page and refuse the compare cards mounted again', () => {
   const page = code(ANSWERS);
   const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
-  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog']); // REELS-01 (2026-12-22): re-pointed — the blog box third, in its own boundary, the owner's alone ({isAdmin && (…)}); ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements'] until then
+  assert.deepEqual([...main.matchAll(/<([A-Z]\w*)\b/g)].map((m) => m[1]), ['Suspense', 'HomeStatements', 'Suspense', 'HomeBlog']); // FRAME-01 (2026-12-29): re-pointed — the dates bar stands before the main, in the band over the page; ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements', 'Suspense', 'HomeBlog'] until then // REELS-01 (2026-12-22): re-pointed — the blog box third, in its own boundary, the owner's alone ({isAdmin && (…)}); ['Suspense', 'HomeDatesBar', 'Suspense', 'HomeStatements'] until then
   assert.equal(count(page, "import HomeStatements from '@/components/home/HomeStatements';"), 1);
   assert.match(page, /<div className="mb-6 sm:mb-8" data-home-statements-mount>\s*<Suspense>\s*<HomeStatements \/>\s*<\/Suspense>\s*<\/div>/, 'in its own boundary');
   assert.ok(page.indexOf('<HomeDatesBar />') < page.indexOf('<HomeStatements />'), 'the bar first');
@@ -1290,10 +1290,11 @@ test('S7 THE MOUNT — /home’s main mounts the Dates bar, then HomeStatements,
   assert.deepEqual(mountLawOver(page), [], 'the page as it stands');
   const bar = '<Suspense>\n            <HomeDatesBar />\n          </Suspense>';
   assert.equal(count(page, bar), 1);
-  const compare = page.replace(bar, `${bar}\n          <Suspense>\n            <HomeCompareCards />\n          </Suspense>`);
+  assert.ok(page.indexOf(bar) < page.indexOf('<main'), 'FRAME-01 (2026-12-29): the bar, before the main');
+  const compare = page.replace('<main className="fr-page">', '<main className="fr-page">\n          <Suspense>\n            <HomeCompareCards />\n          </Suspense>'); // FRAME-01 (2026-12-29): re-pointed — the cards put back at the head of the main; after the bar, which stood in it, until then
   const said = mountLawOver(compare);
   assert.equal(said.length, 1, said.join('\n'));
-  assert.ok(said[0].startsWith(`${ANSWERS} mounts [HomeDatesBar HomeCompareCards HomeStatements HomeBlog] in its main — REELS-01 (Alex, 2026-12-22): /home mounts the dates bar, then the statements, then — for the owner alone — the blog box`), said[0]); // REELS-01 (2026-12-22): re-pointed — '[HomeDatesBar HomeCompareCards HomeStatements] in its main — STATEMENTS-02 (Alex, 2026-12-20): /home mounts the dates bar, then the statements' until then
+  assert.ok(said[0].startsWith(`${ANSWERS} mounts [HomeCompareCards HomeStatements HomeBlog] in its main — REELS-01 (Alex, 2026-12-22): /home mounts the dates bar, then the statements, then — for the owner alone — the blog box`), said[0]); // REELS-01 (2026-12-22): re-pointed — '[HomeDatesBar HomeCompareCards HomeStatements] in its main — STATEMENTS-02 (Alex, 2026-12-20): /home mounts the dates bar, then the statements' until then // FRAME-01 (2026-12-29): re-pointed — '[HomeDatesBar HomeCompareCards HomeStatements HomeBlog]' until then
 });
 
 test('S7 THE READS — one component holds the page’s three reads, one each: the Time tab’s over the bar, the span statements over the books’ dates (none with no books day), the balance sheets over the two days (TRUTHOFF-01, 2026-12-21: re-pointed — and today, for One truth, until then) — each held with what it answered; today the browser’s, read on mount; the views read nothing and keep no state but a line’s open', () => {

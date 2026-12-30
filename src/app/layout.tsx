@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, IBM_Plex_Mono, Source_Serif_4 } from "next/font/google";
+import { Inter, IBM_Plex_Mono, Newsreader, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
+import "@/components/shell/frame.css"; // FRAME-01 (2026-12-29): the signed-in frame's own rules, after the app's — the one import of the file
 import Providers from "@/components/Providers";
 import { SITE_DESCRIPTION } from "@/lib/brandLines";
 
@@ -11,6 +12,7 @@ const ibmMono = IBM_Plex_Mono({
   variable: "--font-mono",
 });
 const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", axes: ["opsz"] }); // HERO-CASTLE-01 (2026-12-27): Source Serif 4, the top bar's name and the hero's headline — with its optical-size axis, so a large size draws the display cut
+const frameSerif = Newsreader({ subsets: ["latin"], variable: "--font-frame-serif", axes: ["opsz"], preload: false }); // FRAME-01 (2026-12-29): Newsreader, the signed-in frame's serif — asked for by the frame's stylesheet alone, so a public page loads none of it
 
 // PR-Mobile2: viewport-fit=cover so env(safe-area-inset-*) resolves on phones (the
 // mobile bottom tab bar uses it to sit above the home indicator). width/initial-scale
@@ -66,7 +68,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmMono.variable} ${sourceSerif.variable}`}>
+    <html lang="en" className={`${inter.variable} ${ibmMono.variable} ${sourceSerif.variable} ${frameSerif.variable}`}>
       <body className={`${inter.className} bg-white min-h-screen`}>
         <Providers>{children}</Providers>
       </body>

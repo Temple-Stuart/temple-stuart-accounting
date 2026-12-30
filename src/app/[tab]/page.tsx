@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import HomeClient from '@/components/home/HomeClient';
+import { getVerifiedEmail } from '@/lib/cookie-auth';
 // SELL-02: the cockpit's locked cards render the offer with the server's price-id presence map.
 import { offerAvailabilityFromEnv } from '@/lib/offer';
 
@@ -25,6 +26,13 @@ import { offerAvailabilityFromEnv } from '@/lib/offer';
  * the PATH), and a guest gets today's guest app view (pointer cards + the
  * guest-functional travel search) — no redirect, no new gate. Client-side
  * auth resolution is unchanged.
+ *
+ * FRAME-01 (Alex, 2026-12-29) — ONE YES OR NO IS READ HERE: whether the signed
+ * cookie verifies (cookie-auth.ts getVerifiedEmail — verified, never raw). It is
+ * handed on so that the signed-in frame can stand while the browser asks who the
+ * viewer is. No name, no address and no read goes with it, and it opens nothing:
+ * a cookie that verifies shows a frame with an empty page in it, and every read
+ * the cockpit makes is gated in its own route, as it was.
  */
 
 // HERO-BUG-1: force-dynamic — the ONE real divergence between this mount and
@@ -56,5 +64,6 @@ export default async function TabPage({ params }: {
 }) {
   const { tab } = await params;
   if (!TAB_PATHS.has(tab)) notFound();
-  return <HomeClient offerAvailability={offerAvailabilityFromEnv(process.env)} />;
+  const signedIn = (await getVerifiedEmail()) !== null;
+  return <HomeClient offerAvailability={offerAvailabilityFromEnv(process.env)} signedIn={signedIn} />;
 }

@@ -23,13 +23,26 @@
  * THE LAYER: the header is on layer 40 by Tailwind's important form, on purpose. The public bar's own rule sets a lower
  * layer and is read after Tailwind's classes, so a plain class would lose to it; and the open menu has to draw over a
  * page's sticking heads (layers 10 to 30) and under its sheets and dialogs (50 and above).
+ *
+ * FRAME-01 (Alex, 2026-12-29) — THE BAR IS THE PHONE'S, AND THE ACCOUNT IS A PANEL. The two notes above are the record of the
+ * bars this was. The row over every page left with the page name in it: the side menu names the Dashboard
+ * (src/components/shell/Rail.tsx) and a band names the page (src/components/shell/PageBand.tsx). The brand is a component of
+ * its own now (src/components/shell/ShellBrand.tsx), since the side menu wears it too. What this file draws:
+ *   · THE HEADER, seen on a phone alone (src/components/shell/frame.css): the brand, the viewer's letters on a round button,
+ *     and the button that brings the side menu out.
+ *   · THE ACCOUNT BOX, at the side menu's foot on every wider screen: the letters, the one label this bar is handed, and a
+ *     word that says what the box is. While there is no label it holds neither letters nor label, and nothing stands in for them.
+ *   · THE PANEL either of the two opens (src/components/shell/FrameDialog.tsx), with the one menu in it (UtilitiesMenu.tsx).
+ * The one header of a signed-in page and its one sign-out stay in this file, by the shell law: the sign-out is handed to the
+ * menu to be drawn last, the words of a failed one over it. Which panel is open, and whether the drawer is out, are the
+ * provider's (src/components/shell/RailState.tsx), so the bar and the side menu cannot disagree.
  */
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { LogOut } from 'lucide-react';
-import { ANSWERS_HOME } from '@/lib/answers';
-import { HOME_NAME } from '@/lib/home/homeName';
-import { SHELL_PAGES_NAME, accountInitialsOf } from '@/lib/shellBar';
+import { ChevronsUpDown, LogOut, Menu } from 'lucide-react';
+import FrameDialog from '@/components/shell/FrameDialog';
+import { useRailState } from '@/components/shell/RailState';
+import ShellBrand from '@/components/shell/ShellBrand';
+import { ACCOUNT_MENU_NAME, accountInitialsOf } from '@/lib/shellBar';
+import { OPEN_MENU_WORDS } from '@/lib/shellFrame';
 import UtilitiesMenu from './UtilitiesMenu';
 
 interface Props {
@@ -40,36 +53,40 @@ interface Props {
   signOutError: string | null;
 }
 
-const SHELL_CREST_SRC = '/brand/temple-stuart-crest.png';
-const SHELL_NAME = 'Temple Stuart';
-const ROW = 'mx-auto flex h-[60px] max-w-[1800px] items-stretch gap-3 px-4 lg:h-[72px] lg:gap-4 lg:px-6 xl:gap-7 xl:px-8';
-const LAYER = '!z-40';
-const HERE = 'shadow-[inset_0_-2px_0_var(--ts-fs-gold-text)]';
-const SIGN_OUT = 'flex w-full items-center gap-1.5 rounded px-3 py-2 text-left text-xs text-text-primary hover:bg-bg-row';
-
 export default function ShellBar({ userLabel, isAdmin, onSignOut, signOutError }: Props) {
-  const onHome = usePathname() === ANSWERS_HOME;
+  const { drawer, setDrawer, panel, setPanel } = useRailState();
+  const initials = accountInitialsOf(userLabel);
+  const openAccount = () => setPanel('account');
   return (
-    <header className={`ts-bar ${LAYER}`} data-shell-bar>
-      <div className={ROW}>
-        <Link href="/" className="ts-brand">
-          <img className="ts-brand__mark" src={SHELL_CREST_SRC} alt="" />{/* eslint-disable-line @next/next/no-img-element */}
-          <span className="ts-brand__name">{SHELL_NAME}</span>
-        </Link>
-        <nav aria-label={SHELL_PAGES_NAME} className="hidden items-stretch sm:flex xl:ml-3">
-          <Link href={ANSWERS_HOME} className={onHome ? `ts-bar__link ${HERE}` : 'ts-bar__link'} aria-current={onHome ? 'page' : undefined} data-shell-page={ANSWERS_HOME}>{HOME_NAME}</Link>
-        </nav>
+    <>
+      <header className="fr-head" data-shell-bar>
+        <ShellBrand />
+        <button type="button" onClick={openAccount} aria-label={ACCOUNT_MENU_NAME} aria-haspopup="dialog" className="fr-head__who" data-account-circle={initials}>
+          <span className="fr-avatar">{initials}</span>
+        </button>
+        <button type="button" onClick={() => setDrawer(true)} aria-label={OPEN_MENU_WORDS} aria-expanded={drawer} className="fr-head__menu" data-rail-drawer-toggle>
+          <Menu aria-hidden="true" />
+        </button>
+      </header>
+      <div className="fr-account">
+        <button type="button" onClick={openAccount} title={userLabel === '' ? undefined : userLabel} aria-haspopup="dialog" className="fr-profile" data-account-box>
+          <span className="fr-avatar" aria-hidden="true">{initials}</span>
+          <span className="fr-profile__who">{userLabel}<small>{ACCOUNT_MENU_NAME}</small></span>
+          <ChevronsUpDown aria-hidden="true" />
+        </button>
+      </div>
+      <FrameDialog name="account" title={ACCOUNT_MENU_NAME} open={panel === 'account'} onClose={() => setPanel(null)}>
         {/* SHELL-02: the menu renders for every signed-in viewer — its ACCOUNT
             section (export, billing) must reach every customer; the owner
             section inside stays admin-only. */}
-        <UtilitiesMenu isAdmin={isAdmin} initials={accountInitialsOf(userLabel)} who={userLabel}>
-          {signOutError && <span role="alert" className="text-xs text-rose-700">{signOutError}</span>}
-          <button type="button" onClick={onSignOut} className={SIGN_OUT} title="Sign out">
-            <LogOut className="h-4 w-4" aria-hidden="true" />
+        <UtilitiesMenu isAdmin={isAdmin} initials={initials} who={userLabel} onNavigate={() => setPanel(null)}>
+          {signOutError && <p role="alert" className="fr-list__failed">{signOutError}</p>}
+          <button type="button" onClick={onSignOut} className="fr-list__row" title="Sign out">
             Sign out
+            <LogOut aria-hidden="true" />
           </button>
         </UtilitiesMenu>
-      </div>
-    </header>
+      </FrameDialog>
+    </>
   );
 }

@@ -11,19 +11,36 @@
  *
  * Still REACT STATE ONLY: no localStorage, no sessionStorage, no cookie
  * (SHELL-01's rule, unchanged) — it lasts as long as the tab, not longer.
+ *
+ * FRAME-01 (Alex, 2026-12-29) — TWO MORE WORDS STAND BESIDE IT, since the bar and the side menu are two components that
+ * have to agree on them: whether the phone's drawer is out (the bar's button brings it out, the menu sends it back), and
+ * which panel is open — the account, every tool, or none (the bar opens the one, the menu the other, and one word for both
+ * means the two are never open at once). The Dashboard's dates open a panel of their own, which no other component asks
+ * after (src/components/home/HomeDatesBar.tsx).
  */
 import { createContext, useContext, useMemo, useState } from 'react';
+
+/** The panels the shell itself opens: the account, and every tool behind its search. */
+export type ShellPanel = 'account' | 'tools';
 
 interface RailState {
   open: boolean;
   setOpen: (next: boolean | ((previous: boolean) => boolean)) => void;
+  /** FRAME-01: whether the phone's drawer is out. */
+  drawer: boolean;
+  setDrawer: (next: boolean) => void;
+  /** FRAME-01: the panel that is open; null when none is. */
+  panel: ShellPanel | null;
+  setPanel: (next: ShellPanel | null) => void;
 }
 
 const RailStateContext = createContext<RailState | null>(null);
 
 export function RailStateProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(true);
-  const value = useMemo(() => ({ open, setOpen }), [open]);
+  const [drawer, setDrawer] = useState(false);
+  const [panel, setPanel] = useState<ShellPanel | null>(null);
+  const value = useMemo(() => ({ open, setOpen, drawer, setDrawer, panel, setPanel }), [open, drawer, panel]);
   return <RailStateContext.Provider value={value}>{children}</RailStateContext.Provider>;
 }
 
