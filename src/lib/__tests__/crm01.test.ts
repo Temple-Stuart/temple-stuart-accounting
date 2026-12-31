@@ -1,7 +1,7 @@
 /**
  * CRM-01a (Alex, 2026-11-06; the CONTINUE rulings 1–10, 2026-11-07) — THE CRM PAGE: CONTACTS, PROPOSALS AND SIGNUPS, READ.
  *
- * Ruling A: /crm is CRM's one page — the bill-pay shell (the opener and one mount), no strip. Ruling B: three flat
+ * Ruling A: /crm is CRM's one page — the bill-pay shell (the opener and one mount; two since SERVICE-PAY-02, 2026-12-29, the requests over the section), no strip. Ruling B: three flat
  * DataTables, heads in the ruled orders. Ruling C: one GET — the caller first (401, 404), then whose rows, decided on the
  * server (the platform owner reads every proposal and every signup but their own; anyone else only their own contacts).
  * Ruling D: every word typed once (crmWords.ts). Ruling E: the working table AUTHORED, NOT APPLIED. Rulings 1–10: the census
@@ -15,7 +15,7 @@
  *   T3 the dates: instants through instantColumn (the viewer's day, the instant in the CSV), the deadline a day through dayWords;
  *   T4 the three tables: the heads in order, as the shared DataTable draws them; the section mounts three, in order;
  *   T5 the route: the caller first, the reads scoped, no client id, no write, no password column, not public;
- *   T6 the page: its own, the opener and the one mount, no strip, mounted nowhere else;
+ *   T6 the page: its own, the opener and the one mount (two since SERVICE-PAY-02, 2026-12-29), no strip, mounted nowhere else;
  *   T7 the registry row, the census, the gate, the rail, the plans row, the menu note;
  *   T8 the migration (the newest), the schema model, the client;
  *   FIX (Alex, 2026-11-07, the CRM-01a fix): A — planWords prints every vocabulary key in its kind's words (an offer's
@@ -392,10 +392,10 @@ function pageFiles(dir: string): string[] {
   });
 }
 
-test('T6 the page: CRM\'s own — the opener (family, name, registry line) and the one mount; no strip; the section mounted nowhere else', () => {
+test('T6 the page: CRM\'s own — the opener (family, name, registry line) and its two mounts; no strip; the section mounted nowhere else', () => {
   const page = code(PAGE);
   assert.match(page, /^'use client';/);
-  assert.match(page, /<AppLayout page>\n\s*<ToolOpener tools=\{\[navToolByName\('CRM', TOOL_GATE\)\]\} \/>\n\s*<div className="space-y-3" data-tool-page="CRM">\n\s*<CrmSection \/>\n\s*<\/div>\n\s*<\/AppLayout>/);
+  assert.match(page, /<AppLayout page>\n\s*<ToolOpener tools=\{\[navToolByName\('CRM', TOOL_GATE\)\]\} \/>\n\s*<div className="space-y-3" data-tool-page="CRM">\n\s*<CrmRequests \/>\n\s*<CrmSection \/>\n\s*<\/div>\n\s*<\/AppLayout>/); // SERVICE-PAY-02 (2026-12-29): re-pointed — two mounts, the requests over the section
   assert.deepEqual(PHASES_RENDERED_AT['/crm'], [], 'no strip, no phase');
   const root = resolve(process.cwd(), 'src');
   const mounts = [...pageFiles(join(root, 'app')), ...pageFiles(join(root, 'components'))]
@@ -416,7 +416,7 @@ test('T7 CRM is PARTIAL at /crm with four beats and its own table, its why and c
   assert.equal(t.ownTable, 'crm_contacts'); // CRM-01b (2026-11-07): the working table is written by its own route — the deck's step 6 moves to five
   assert.match(t.ownTableRoute ?? '', /^src\/app\/api\/crm\/contacts\/route\.ts:\d+ \(crm_contacts\.create/);
   assert.equal(t.links, undefined);
-  assert.equal(t.why, 'the people you sell to: every proposal from the platform\'s form and every signup for the owner; anyone added by hand and every submission of their own intake form, at its own link or embedded, for every account; a stage and a next step on the row; nothing is sent from here; per-account stages and fields are not built (CRM-03)'); // CRM-02 (2026-11-07): rewritten (BUILD 14); CRM-01b's stood until then
+  assert.equal(t.why, 'the people you sell to: every proposal from the platform\'s form and every signup for the owner; anyone added by hand and every submission of their own intake form, at its own link or embedded, for every account; a stage and a next step on the row; for the owner, a request from the home page is approved, priced or declined on its card, and nothing else is sent from here; per-account stages and fields are not built (CRM-03)'); // CRM-02 (2026-11-07): rewritten (BUILD 14); CRM-01b's stood until then · SERVICE-PAY-02 (2026-12-29): re-pointed — the why says what is sent for the owner
   // CRM-01a fix (Alex, 2026-11-07, ruling C): the public sentence tells a customer what their CRM holds today; its own
   // "Partly built: " went (the second fix) — the plans table prints its status words before it.
   assert.equal(t.customer, 'The people you sell to, in flat tables. Your own intake form — at your own link, or embedded on your site — fills it; set each one\'s stage and next step; add someone by hand.'); // CRM-02 (2026-11-07): rewritten (BUILD 14)

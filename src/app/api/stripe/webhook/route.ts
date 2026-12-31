@@ -13,7 +13,7 @@ import { customerIdOf, runStripeDelivery } from '@/lib/arrivals/stripeWebhook';
 // (src/lib/lapseMail.ts, declared on failure).
 import { lapseWrite, subscriptionIdOfInvoice, type LapseReason } from '@/lib/lapse';
 import { sendLapseMail, type LapseMail } from '@/lib/lapseMail';
-import { OFFERS } from '@/lib/offer';
+import { OFFERS } from '@/lib/offer'; /* SERVICE-PAY-02 (Alex, design canvas, 2026-12-29): the orders of the guest home page */ import { orderOfEvent, sendOrderNews } from '@/lib/orders/orderEvents'; import { keepOrderEvent } from '@/lib/orders/orderFlow'; import type { OrderNews } from '@/lib/orders/orderWords';
 
 const OWNER_EMAIL = process.env.OWNER_EMAIL;
 
@@ -32,7 +32,7 @@ type Db = Prisma.TransactionClient;
 
 // SELL-05b: the tier branch is gone — the offer's entitlement keys are the ONLY prices
 // this webhook grants; every other price is declared and grants nothing. users.tier is
-// never written here any more.
+// never written here any more. SERVICE-PAY-02 (Alex, design canvas, 2026-12-29): but for the price of an order of the guest home page, which grants nothing too and is not declared: its event is that order's news (handleStripeEvent).
 
 // ENTITLEMENT-WRITER: every entitlement grant/revoke lands in the same
 // tamper-evident audit log. request_id includes the key so one Stripe event
@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
   // LAPSE-01: the mails the handler collects inside the transaction — sent only
   // after it commits (a rolled-back write is never announced; an already_landed
   // redelivery runs no handler, so it mails nobody twice).
-  const lapses: LapseMail[] = [];
+  const lapses: LapseMail[] = [], news: OrderNews[] = []; // SERVICE-PAY-02 (2026-12-29): and what there is to tell of an order, the same way
 
   const outcome = await runStripeDelivery<Stripe.Event>(
     prisma,
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
       return {
         landing: prismaLanding(db),
         userFor: (event) => userForEvent(db, event),
-        handle: (event) => handleStripeEvent(db, event, lapses),
+        handle: (event) => handleStripeEvent(db, event, lapses, news),
       };
     },
     (line) => console.log(line),
@@ -193,6 +193,8 @@ export async function POST(request: NextRequest) {
     }
     console.log(`[stripe] ${r.eventId}: lapse mails — ${lapseMails.sent} sent, ${lapseMails.failed} failed`);
   }
+  // SERVICE-PAY-02 (2026-12-29): an order's letters, after the commit too. Each is one attempt, logged where it fails (src/lib/orders/orderMail.ts).
+  if (r.handled) await sendOrderNews(news);
   return NextResponse.json({ received: true, landed: r.outcome, handled: r.handled, ...(lapseMails ? { lapseMails } : {}) });
 }
 
@@ -238,8 +240,12 @@ async function lapseRows(db: Db, event: Stripe.Event, opts: {
   return rows.length;
 }
 
-/** The handler — it reads the ARRIVAL payload (PR-4) and writes through the delivery's transaction; lapse mails are queued into `lapses` for the route to send after the commit. */
-async function handleStripeEvent(db: Db, event: Stripe.Event, lapses: LapseMail[]): Promise<void> {
+/** The handler — it reads the ARRIVAL payload (PR-4) and writes through the delivery's transaction; lapse mails are queued into `lapses` for the route to send after the commit. SERVICE-PAY-02 (2026-12-29): an event about an order of the guest home page is that order's news alone — src/lib/orders/orderFlow.ts keeps it and the plans of the app are not reached, and what there is to tell is queued into `news`. */
+async function handleStripeEvent(db: Db, event: Stripe.Event, lapses: LapseMail[], news: OrderNews[]): Promise<void> {
+    const order = await orderOfEvent(db, event); if (order !== null) {
+      news.push(...await keepOrderEvent(order, db, event));
+      return;
+    }
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object;

@@ -770,6 +770,11 @@ test('P10 the law: over the tree it says nothing; over each of its breaks, made 
     ['11 the new route imports Stripe', changed(tree, ADD_ROUTE, 'import { prisma }', 'import { getStripe } from \'@/lib/stripe\';\nimport { prisma }'), /proposals\/add\/route\.ts names Stripe — no server code of a request does/],
     ['11 or the leaf under it does', changed(tree, 'src/lib/frontRequests.ts', 'import { createHmac }', 'import Stripe from \'stripe\';\nimport { createHmac }'), /frontRequests\.ts names Stripe — no server code of a request does/],
     ['11 or the route is gone', { ...tree, files: tree.files.filter((held) => held.file !== ADD_ROUTE) }, /proposals\/add\/route\.ts is not on file$/],
+    // SERVICE-PAY-02's rule (2026-12-29)
+    ['12 the flow of an order takes code from Stripe\'s package', changed(tree, 'src/lib/orders/orderFlow.ts', 'import type Stripe from \'stripe\';', 'import Stripe from \'stripe\';'), /^src\/lib\/orders\/orderFlow\.ts asks Stripe itself — for an order only src\/lib\/orders\/orderStripe\.ts does/],
+    ['12 or calls it', changed(tree, 'src/lib/orders/orderFlow.ts', 'const stripe = stripeClient();\n  let cancel', 'const stripe = stripeClient();\n  void stripe.refunds.create({});\n  let cancel'), /orderFlow\.ts asks Stripe itself/],
+    ['12 or the route makes a client of its own', changed(tree, 'src/app/api/crm/orders/route.ts', 'import { prisma }', 'import { getStripe } from \'@/lib/stripe\';\nimport { prisma }'), /^src\/app\/api\/crm\/orders\/route\.ts asks Stripe itself/],
+    ['12 or the one file is gone', { ...tree, files: tree.files.filter((held) => held.file !== 'src/lib/orders/orderStripe.ts') }, /^src\/lib\/orders\/orderStripe\.ts is not on file$/],
   ];
   for (const [what, broken, says] of breaks) {
     const said = frontPageLaw(broken);

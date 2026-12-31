@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { rateLimit, RateLimitError } from '@/lib/rateLimit';
 import { ORDER_OPEN, keptAnswers, orderSums, requestSealHolds } from '@/lib/frontRequests';
 import { FRONT_FOUND, chargeWords } from '@/lib/frontServices';
+import { emailRequest } from '@/lib/orders/orderMail';
 import { FRONT_NEEDS, type FrontNeed } from '@/lib/proposalNeeds';
 import { sendRequestMail } from '@/lib/requestMail';
 import { SERVICE_TERMS_DAY } from '@/lib/serviceTerms';
@@ -24,7 +25,9 @@ import { SERVICE_TERMS_DAY } from '@/lib/serviceTerms';
  *
  * A CARD IS KEPT ON THE SERVER'S OWN SENTENCE. What it agrees to is worked out again from the answers that were KEPT, and it and the day of
  * the terms must be word for word what was sent, and the order's sums the ones that sentence says; or the page is out of date, and nothing
- * is kept. Then the letter to the owner (src/lib/requestMail.ts), which is never thrown.
+ * is kept. Then the letter to the owner (src/lib/requestMail.ts), which is never thrown. SERVICE-PAY-02 (Alex, design canvas, 2026-12-29):
+ * and after it one to the visitor, I got your request (src/lib/orders/orderMail.ts), for the first card of a request alone: its order was
+ * open until that came, so another card in its place sends none. It is never thrown either, and the visitor's answer is the same.
  *
  * NOTHING IS CHARGED, AND STRIPE IS NOT CALLED. The browser gave the card to Stripe and hands over what Stripe calls it; no file in this
  * folder imports Stripe (src/lib/frontPageLaw.ts holds that).
@@ -91,7 +94,7 @@ export async function POST(request: Request) {
       where: { id },
       select: { createdAt: true, name: true, email: true, business: true, need: true, referralSource: true, answers: true },
     });
-    const order = await prisma.service_orders.findUnique({ where: { proposal_id: id }, select: { id: true } });
+    const order = await prisma.service_orders.findUnique({ where: { proposal_id: id }, select: { id: true, state: true } });
     if (kept === null || order === null || !isFront(kept.need)) return notThere();
 
     if ('found' in sent) {
@@ -102,8 +105,10 @@ export async function POST(request: Request) {
     const { card, charge, terms } = sent;
     const answers = keptAnswers(id, kept.answers);
     if (charge !== chargeWords(kept.need, answers) || terms !== SERVICE_TERMS_DAY) return outOfDate();
+    const sums = orderSums(kept.need, answers);
+    const firstCard = order.state === 'open';
     const saved = await prisma.service_orders.updateMany({
-      where: { proposal_id: id, state: { in: [...ORDER_OPEN] }, ...orderSums(kept.need, answers) },
+      where: { proposal_id: id, state: { in: [...ORDER_OPEN] }, ...sums },
       data: {
         state: 'ready',
         payment_method: card.paymentMethod,
@@ -120,6 +125,7 @@ export async function POST(request: Request) {
       request: { id, created_at: kept.createdAt.toISOString(), name: kept.name, email: kept.email, business: kept.business, need: kept.need, referral_source: kept.referralSource, answers: kept.answers },
       card: { brand: card.brand, last4: card.last4, charge, terms },
     });
+    if (firstCard) await emailRequest({ id: order.id, name: kept.name, email: kept.email }, { need: kept.need, sums, card: { brand: card.brand, last4: card.last4 } });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Proposal add error:', error);
