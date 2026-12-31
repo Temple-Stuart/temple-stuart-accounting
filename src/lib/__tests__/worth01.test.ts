@@ -788,7 +788,7 @@ test('W3 THE DAYS, RUN — the cards of a span before today: the first column th
   assert.equal(count(host, 'setToday(localToday());'), 1, 'today the browser’s, read on mount');
   assert.doesNotMatch(host, /\bfetch\(|localStorage|sessionStorage|document\.cookie|router\.|history\.|new Date\b|Date\.now/, 'no request, storage, address or clock of its own');
   assert.doesNotMatch(code(SHEETS_HOST), /useBalanceSheetsRead|readBalanceSheets|useEffect|useState|useSearchParams|\bfetch\(/, 'the view reads nothing');
-  assert.equal(count(code(READER), 'readJson('), 1);
+  assert.equal(count(code(READER), 'readJson('), 2); // DASH-05 (2026-12-27): re-pointed — 1 until then: the month-ends' one request stands in this reader too
   assert.doesNotMatch(code(READER), /\bfetch\(/);
   // THE ONE REQUEST each: the days asked, in order, each as ?day=. TRUTHOFF-01 (2026-12-21): re-pointed — April's cards' days alone (and today after them, for the checks, until then).
   const realFetch = globalThis.fetch;

@@ -3,6 +3,8 @@
  *
  *   · GET /api/balance-sheet?day=…   readBalanceSheets — every book of the caller's through each day asked (one to three),
  *                                    and the caller's bank accounts with their saved balances and their ties
+ *   · GET /api/balance-sheet/months?from=&through=   readBalanceSheetMonths (DASH-05, 2026-12-27) — every book's asset and
+ *                                    liability lines at the end of each calendar month of a span
  *
  * Through the week's reader (workbench/operations/week/weekReads.ts readJson — the one way an answer is read: ok, or the
  * route's own words; signed out by name; nothing filled in), in the statement reader's form (statementReads.ts). This file
@@ -16,9 +18,18 @@
  * whole cents or null — never read as 0 — and a tie: a book the answer holds, a code, a name and a type, or the refusal's
  * words. Anything else is not ok, in words — never a card over a guessed figure. Every failure, the reader's own included,
  * is said through the statement card's statementFailedWords: "Your books could not be read — …".
+ *
+ * A MONTH-ENDS ANSWER IS OK (DASH-05, 2026-12-27) only when it is the answer to what was asked, whole: its from and through the
+ * ones asked; every book an id and a name, each once; every book with every calendar month of the span and no other, each in its
+ * place and through its own last day (homeStatements.ts spanMonthsOf — the route's own rule for them); and each month's asset
+ * and liability lines, each a code, a name and whole cents. Its lines are carried on as those three, and nothing else of what
+ * came. Anything else is not ok, in words, said the same way — never a month over a guessed figure.
  */
 import { readJson, type Read } from '@/components/workbench/operations/week/weekReads';
-import type { BalanceSheetBook, BalanceSheetDay, BalanceSheetRead, BankAccountRead, BankTie } from '@/lib/home/balanceSheetCard';
+import type {
+  BalanceMonthRead, BalanceMonthsBook, BalanceMonthsRead, BalanceSheetBook, BalanceSheetDay, BalanceSheetRead, BankAccountRead, BankTie,
+} from '@/lib/home/balanceSheetCard';
+import { spanMonthsOf, type SpanMonth } from '@/lib/home/homeStatements';
 import { statementFailedWords, type StatementLine } from '@/lib/home/statementCard';
 import { BOOK_WORDS } from '@/lib/operations/ledger';
 
@@ -121,4 +132,58 @@ export function balanceSheetAnswerOf(read: Read<Record<string, unknown>>, days: 
 export async function readBalanceSheets(days: readonly string[]): Promise<Read<BalanceSheetRead>> {
   const query = new URLSearchParams(days.map((day): [string, string] => ['day', day]));
   return balanceSheetAnswerOf(await readJson(`/api/balance-sheet?${query.toString()}`), days);
+}
+
+/** A month-ends read that is not ok, in words — said as every failed read here is (statementFailedWords). */
+const monthsFailed = (words: string): Read<BalanceMonthsRead> => ({ ok: false, words: statementFailedWords(words) });
+
+/** One list of a book's month, checked whole (DASH-05) — its lines, each its code, its name and its cents alone — or the words that say what is not. */
+function monthLinesOf(lines: unknown, what: 'asset' | 'liability', name: string, month: string): StatementLine[] | string {
+  const where = `of ${JSON.stringify(name)} in ${month}`;
+  if (!Array.isArray(lines)) return `the month-ends came back without the ${what} lines ${where}`;
+  const bad = lines.findIndex((line) => !isLine(line));
+  if (bad !== -1) return `the month-ends came back with ${what === 'asset' ? 'an' : 'a'} ${what} line ${where} that is not a code, a name and whole cents — line ${bad + 1} of ${lines.length}`;
+  return linesOf(lines as StatementLine[]);
+}
+
+/** One book by month, checked whole (DASH-05) — every month that was asked and no other, each in its place, through its own last day — or the words that say what is not. */
+function monthsBookOf(value: unknown, n: number, asked: readonly SpanMonth[], from: string, through: string): BalanceMonthsBook | string {
+  if (!isRecord(value) || !isText(value.id) || !isText(value.name)) return `the month-ends came back with book ${n} without its id and its name`;
+  const { id, name, months } = value;
+  if (!Array.isArray(months)) return `the month-ends came back without the months of ${JSON.stringify(name)}`;
+  if (months.length !== asked.length) return `the month-ends came back with ${months.length} of ${JSON.stringify(name)}, not the ${asked.length} of ${from} to ${through}`;
+  const checked: BalanceMonthRead[] = [];
+  for (const [i, { month, through: day }] of asked.entries()) {
+    const held: unknown = months[i];
+    if (!isRecord(held) || held.month !== month) return `the month-ends came back with ${isRecord(held) ? JSON.stringify(held.month) : 'no month'} as month ${i + 1} of ${JSON.stringify(name)}, not ${month}`;
+    if (held.through !== day) return `the month-ends came back with ${month} of ${JSON.stringify(name)} through ${JSON.stringify(held.through)}, not ${day}`;
+    const assets = monthLinesOf(held.assets, 'asset', name, month);
+    if (typeof assets === 'string') return assets;
+    const liabilities = monthLinesOf(held.liabilities, 'liability', name, month);
+    if (typeof liabilities === 'string') return liabilities;
+    checked.push({ month, through: day, assets, liabilities });
+  }
+  return { id, name, months: checked };
+}
+
+/** The one check of a month-ends answer, for the span that was asked (DASH-05): the route's failure in its own words, or the answer — whole, or not ok by name. */
+export function balanceMonthsAnswerOf(read: Read<Record<string, unknown>>, from: string, through: string): Read<BalanceMonthsRead> {
+  if (!read.ok) return monthsFailed(read.words);
+  const { from: answeredFrom, through: answeredThrough, books } = read.value;
+  if (answeredFrom !== from || answeredThrough !== through) return monthsFailed(`the month-ends came back for ${JSON.stringify(answeredFrom)} → ${JSON.stringify(answeredThrough)}, not the ${from} → ${through} that was asked`);
+  if (!Array.isArray(books)) return monthsFailed('the month-ends came back without their books');
+  const asked = spanMonthsOf(from, through);
+  const checked: BalanceMonthsBook[] = [];
+  for (const [n, value] of books.entries()) {
+    const book = monthsBookOf(value, n + 1, asked, from, through);
+    if (typeof book === 'string') return monthsFailed(book);
+    if (checked.some((b) => b.id === book.id)) return monthsFailed(`the month-ends came back with the book ${JSON.stringify(book.name)} twice`);
+    checked.push(book);
+  }
+  return { ok: true, value: { from, through, books: checked } };
+}
+
+/** Every book's balances at the end of each calendar month of a span (DASH-05) — asked of the route, read by the one check above. */
+export async function readBalanceSheetMonths(from: string, through: string): Promise<Read<BalanceMonthsRead>> {
+  return balanceMonthsAnswerOf(await readJson(`/api/balance-sheet/months?${new URLSearchParams({ from, through }).toString()}`), from, through);
 }

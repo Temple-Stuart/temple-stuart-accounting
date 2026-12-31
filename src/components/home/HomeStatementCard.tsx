@@ -41,13 +41,21 @@
  *   of them growing together where there is room to spare — so every month of the dates shows at once where the card
  *   has the room, and the sheet scrolls sideways inside the card, never the page, where it has not. Until then a month
  *   was 96px whatever it held, the name at least 140px, and every row typed the columns for itself.
+ * THE CASH FLOW BY MONTH (DASH-05, 2026-12-27): one that holds the dates' month columns (homeStatements.ts CashFlowByMonth) is
+ *   drawn on the P&L's own sheet (CashFlowSheet) — PNL_SHEET with pnlColumnsOf's columns, exported since, for the balance sheet
+ *   by month stands on it as well (HomeBalanceSheets.tsx): a name, a month and each of the last three columns fall at the same
+ *   place in a book's three statements. Its rows hold a figure under every month — a blank, in the ledger's class for one, in a
+ *   month the books were not read over — and their total in the second of the last three columns, with nothing in the first and
+ *   the third. A line opens as it does on the cash flow of its own heads, which is drawn as it was.
  * The shell's own component, as the statement card was: no registry row.
  */
 import { useState, type CSSProperties } from 'react';
 import { LineEntries } from '@/components/home/LineEntries';
-import type { BooksSpan, CashFlow, CashFlowFigure, CashFlowRow, PnlRow, ProfitAndLoss } from '@/lib/home/homeStatements';
+import type {
+  BooksSpan, CashFlow, CashFlowByMonth, CashFlowMonthFigure, CashFlowMonthRow, CashFlowRow, PnlRow, ProfitAndLoss,
+} from '@/lib/home/homeStatements';
 import type { MonthCardAmount } from '@/lib/home/monthCards';
-import { ACCOUNT_HEAD_WORDS, STATEMENT_HEADS, VARIANCE_NOTE_WORDS } from '@/lib/home/statementCard';
+import { ACCOUNT_HEAD_WORDS, STATEMENT_HEADS, TOTAL_WORD, VARIANCE_NOTE_WORDS } from '@/lib/home/statementCard';
 import { LEDGER_LOADING_WORDS } from '@/lib/operations/ledger';
 
 /** What the reads a card needs came to: still reading, failed — in the own words of each read that failed, in order — or what it draws. */
@@ -86,8 +94,10 @@ export const pnlPlaceColumn = (months: number, place: 1 | 2 | 3): number => 1 + 
  * fifteen columns of money, and at the card's own gap a year of four-digit months is wider than the card at its widest. Both gaps carry
  * Tailwind's important mark, as ShellBar.tsx's LAYER does: the stylesheet's own two rules outrank a plain utility. What is no row of the
  * sheet — a heading, a line's reading or its refusal — runs across all of it; a row's name is balanced over its lines.
+ * Exported (DASH-05, 2026-12-27): with pnlColumnsOf and pnlPlaceColumn it is the three statements' one sheet — a cash flow by month
+ * (CashFlowSheet, below) and a balance sheet by month (HomeBalanceSheets.tsx) stand on it, their own last columns in two of its three places.
  */
-const PNL_SHEET = 'ts-live-dash__sheet !gap-x-[10px] [&>div]:!gap-x-[10px] [&>p]:col-span-full [&>[data-line-entries]]:col-span-full [&>div>:first-child]:text-balance';
+export const PNL_SHEET = 'ts-live-dash__sheet !gap-x-[10px] [&>div]:!gap-x-[10px] [&>p]:col-span-full [&>[data-line-entries]]:col-span-full [&>div>:first-child]:text-balance';
 
 /** A card not drawn yet: reading, its one line; failed, one box for each read that failed. */
 export function CardWords({ state, card }: { state: Exclude<CardState<unknown>, { readonly kind: 'ok' }>; card: string }) {
@@ -206,10 +216,15 @@ function ProfitAndLossSheet({ statement }: { statement: ProfitAndLoss }) {
   );
 }
 
-/** A cash flow figure, named by its column for a screen reader: in in the house's green, out in its red, the start and the end unmarked. */
-function CashAmount({ head, figure }: { head: string; figure: CashFlowFigure }) {
+/**
+ * A cash flow figure, named by its column for a screen reader: in in the house's green, out in its red, the start and the end unmarked.
+ * DASH-05 (2026-12-27): a blank — a month the books were not read over — wears --none, as the P&L's blanks do; `column` is the sheet's column
+ * a total by month stands in, and a figure handed none stands in the next one, as every figure did.
+ */
+function CashAmount({ head, figure, column }: { head: string; figure: CashFlowMonthFigure; column?: number }) {
   const tone = figure.tone === 'in' ? ' text-brand-green' : figure.tone === 'out' ? ' text-brand-red' : '';
-  return <p className={`ts-live-ledger__amount${tone}`} aria-label={`${head} ${figure.text}`} data-cash-tone={figure.tone === null ? 'none' : figure.tone}>{figure.text}</p>;
+  const blank = figure.cents === null ? ' ts-live-ledger__amount--none' : '';
+  return <p className={`ts-live-ledger__amount${tone}${blank}`} style={column === undefined ? undefined : { gridColumn: column }} aria-label={`${head} ${figure.text}`} data-cash-tone={figure.tone === null ? 'none' : figure.tone}>{figure.text}</p>;
 }
 
 /** One cash flow row and, opened, the accounts it opens into. DASH-01 (2026-12-27): a row holds no style and is handed no columns — it is its sheet's subgrid (globals.css). */
@@ -227,13 +242,31 @@ function CashFlowLine({ row, heads, inner }: { row: CashFlowRow; heads: readonly
   );
 }
 
+/** One row of a cash flow by month and, opened, the accounts it opens into (DASH-05, 2026-12-27): the same line on the P&L's sheet — a figure under each month, then its total in the second place after them, the first left empty. */
+function CashFlowMonthLine({ row, months, inner }: { row: CashFlowMonthRow; months: readonly string[]; inner: boolean }) {
+  const [open, setOpen] = useState(false);
+  const opens = row.opens.length > 0;
+  return (
+    <>
+      <div className={row.whole ? 'ts-live-ledger__row ts-live-ledger__row--whole' : 'ts-live-ledger__row'} data-cash-flow-row={row.name}>
+        <RowName name={row.name} opens={opens} open={open} onToggle={() => setOpen((was) => !was)} inner={inner} />
+        {months.map((head, i) => <CashAmount key={`${i} ${head}`} head={head} figure={row.months[i]} />)}
+        <CashAmount head={TOTAL_WORD} figure={row.total} column={pnlPlaceColumn(months.length, 2)} />
+      </div>
+      {opens && open && row.opens.map((account) => <CashFlowMonthLine key={account.key} row={account} months={months} inner />)}
+    </>
+  );
+}
+
 /**
  * A cash flow, a pane of its book's card (DASH-01, 2026-12-27: no box and no h3 of its own — its title is its button's): its scroll box,
  * and in it ONE sheet — the columns set once, on it — holding the head row (Account, then each head over its own column) and the rows. With
  * no cash row or no books day, the leaf's words alone; reading or failed, its words alone — each in the words' pane, and no sheet drawn.
+ * DASH-05 (2026-12-27): one that holds the dates' month columns is drawn on its sheet by month, below; every other, as it was.
  */
-export function CashFlowCard({ state }: { state: CardState<CashFlow> }) {
-  const flow = state.kind === 'ok' ? state.value : null;
+export function CashFlowCard({ state }: { state: CardState<CashFlow | CashFlowByMonth> }) {
+  if (state.kind === 'ok' && 'months' in state.value) return <CashFlowSheet flow={state.value} />;
+  const flow = state.kind === 'ok' && !('months' in state.value) ? state.value : null;
   const sheet = flow !== null && flow.nothing === null;
   return (
     <div className={sheet ? 'ts-live-dash__pane' : 'ts-live-dash__pane ts-live-dash__pane--words'} data-statement-card="cash-flow" data-card-state={state.kind}>
@@ -250,6 +283,28 @@ export function CashFlowCard({ state }: { state: CardState<CashFlow> }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A cash flow by month, a pane of its book's card (DASH-05, 2026-12-27): its scroll box, and in it the P&L's one sheet — the columns set once,
+ * on it — holding the head row (Account, each month over its own column, then Total over the second of the last three) and the rows.
+ */
+function CashFlowSheet({ flow }: { flow: CashFlowByMonth }) {
+  const months = flow.months;
+  return (
+    <div className="ts-live-dash__pane" data-statement-card="cash-flow" data-card-state="ok">
+      <div className="ts-live-dash__scroll" data-cash-flow-scroll>
+        <div className={PNL_SHEET} style={pnlColumnsOf(months.length)} data-cash-flow-months={months.length}>
+          <div className="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true">
+            <p className="ts-live-ledger__col ts-live-ledger__col--name">{ACCOUNT_HEAD_WORDS}</p>
+            {months.map((head, i) => <p key={`${i} ${head}`} className="ts-live-ledger__col" style={{ gridColumn: i + 2 }}>{head}</p>)}
+            <p className="ts-live-ledger__col" style={{ gridColumn: pnlPlaceColumn(months.length, 2) }}>{TOTAL_WORD}</p>
+          </div>
+          {flow.rows.map((row) => <CashFlowMonthLine key={row.key} row={row} months={months} inner={false} />)}
+        </div>
+      </div>
     </div>
   );
 }

@@ -40,6 +40,18 @@
  *   the bank; the bank accounts tied to no book; each account below zero; each book balancing on the cards' days) were
  *   worked out here — oneTruthOf, its lines' words and marks, and checkDaysOf (today read beside the cards' days) — from
  *   WORTH-01 (2026-12-20) until then, and left with One truth: the balance sheets are read over the cards' days alone.
+ * THE MONTHS (DASH-05, 2026-12-27): when the bar's dates touch two calendar months or more the page asks for the cards by month
+ *   (balanceSheetCardsByMonthOf), and every card holds a column for EVERY calendar month the dates touch — the income
+ *   statement's own columns (homeStatements.ts monthColumnsOf) — then START_WORD, the first column's sheet, and CHANGE_WORD, the
+ *   second column's sheet less it. A month's figure is the books' through that month's last day, from one more read (GET
+ *   /api/balance-sheet/months — balanceSheetReads.ts readBalanceSheetMonths, BalanceMonthsRead); a month the books were not read
+ *   over, one after their last day, is BLANK: never 0, never the last balance carried on. ONE WORKING (cardsOver) holds a figure
+ *   in every column of a list of columns, and the two days' cards and the cards by month are both drawn from it: each group's
+ *   Total and a card's last row are summed column by column, and an account is left out only when it is 0 in all of them.
+ *   THE TIE: the last month read ends on the second column's own day, so every asset and liability account reads the same on
+ *   both, or the cards are refused by name (balanceTieWords). REFUSED BY NAME too, before any card is worked: dates that hold
+ *   no books day, month-ends read over another span than the two columns' own, a book of the balance sheets the month-ends do
+ *   not hold, a book that holds other months than another, and a month the dates do not hold.
  * THE MONEY: every figure through functionalMoneyWords; this directory is in the books currency lane
  *   (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -54,10 +66,11 @@ import type { MonthCardAmount } from '@/lib/home/monthCards';
 import { TOTAL_WORD, type StatementLine } from '@/lib/home/statementCard';
 import { BOOK_WORDS, bookWordOf } from '@/lib/operations/ledger';
 import { dayWords } from '@/lib/operations/work';
+import { BLANK } from '@/lib/table/words';
 
-export type BalanceSheetCardErrorCode = 'bad-day' | 'no-day' | 'no-book' | 'not-on-sheet' | 'not-cents';
+export type BalanceSheetCardErrorCode = 'bad-day' | 'no-day' | 'no-book' | 'not-on-sheet' | 'not-cents' | 'not-tied';
 
-/** A day that is no day, a read that holds no sheet for a day the cards need, a book one day holds and another does not, or a sum past whole cents: refused by name. STATEMENTS-02 (2026-12-20): 'not-on-sheet' is thrown by nothing now — a tie to a row no balance sheet holds was refused by it until then, and One truth said that tie (notOnSheetWords) from then until TRUTHOFF-01 (2026-12-21). */
+/** A day that is no day, a read that holds no sheet for a day the cards need, a book one day holds and another does not, or a sum past whole cents: refused by name. DASH-05 (2026-12-27): and month-ends of other days, books or months than the cards', or an account whose last month is not the balance sheet's own figure ('not-tied'). STATEMENTS-02 (2026-12-20): 'not-on-sheet' is thrown by nothing now — a tie to a row no balance sheet holds was refused by it until then, and One truth said that tie (notOnSheetWords) from then until TRUTHOFF-01 (2026-12-21). */
 export class BalanceSheetCardError extends Error {
   readonly code: BalanceSheetCardErrorCode;
   constructor(code: BalanceSheetCardErrorCode, message: string) {
@@ -80,6 +93,12 @@ export const YOUR_EQUITY_WORDS = 'Your equity';
 export const NET_WORTH_WORDS = 'Net worth';
 /** The second column's head when it is today. */
 export const TODAY_WORD = 'Today';
+/** DASH-05 (2026-12-27): the heads of the two columns after a balance sheet's months — the first column's sheet, and the second column's less it. */
+export const START_WORD = 'Start';
+export const CHANGE_WORD = 'Change';
+/** DASH-05 (2026-12-27): the tie of an account's last month to the balance sheet of the same day, broken — typed once here: the account, the day, and what each of the two reads says, each figure by the books' formatter. */
+export const balanceTieWords = (account: string, day: string, month: string, sheet: string): string =>
+  `${account}: by month it reads ${month} through ${day}; the balance sheet through ${day} reads ${sheet}. The two reads of your books disagree — reload the page.`;
 // TRUTHOFF-01 (2026-12-21): One truth's words stood here — its title (CHECKS_TITLE), its two marks (HOLDS_MARK, FAILS_MARK), the words of its lines and DEPOSITORY_TYPE (WORTH-01; STATEMENTS-02's two ties) — and left with it.
 /** STATEMENTS-02 (2026-12-20): the Personal card's key — its section's balance sheet (the LLC cards are keyed by their book's id). */
 export const PERSONAL_CARD_KEY = 'personal';
@@ -132,6 +151,36 @@ export interface BalanceSheetRead {
   readonly bank: readonly BankAccountRead[];
 }
 
+/** One book's asset and liability lines at the end of one calendar month (DASH-05, 2026-12-27): no list is left out — a month that holds no line holds two empty ones. */
+export interface BalanceMonthRead {
+  /** 'YYYY-MM'. */
+  readonly month: string;
+  /** The day its lines run through: the month's own last day, or the span's. */
+  readonly through: string;
+  readonly assets: readonly StatementLine[];
+  readonly liabilities: readonly StatementLine[];
+}
+
+/** One book by month: the end of every calendar month of the span, first to last. */
+export interface BalanceMonthsBook {
+  readonly id: string;
+  readonly name: string;
+  readonly months: readonly BalanceMonthRead[];
+}
+
+/** What the month-ends' read holds of a span (balanceSheetReads.ts's checked answer is one): the span, and every book by month. */
+export interface BalanceMonthsRead {
+  readonly from: string;
+  readonly through: string;
+  readonly books: readonly BalanceMonthsBook[];
+}
+
+/** A calendar month's column — the month, 'YYYY-MM', and its head (homeStatements.ts monthColumnsOf): the balance sheet and the cash flow by month stand on one list of them (DASH-05, 2026-12-27). */
+export interface MonthColumn {
+  readonly month: string;
+  readonly head: string;
+}
+
 // ── THE TWO DAYS ────────────────────────────────────────────────────────────
 
 /** A column: the day its books run through, its head, and its day in words (said when a book is out on it). */
@@ -179,19 +228,19 @@ export interface BalanceSheetCardRow {
   readonly second: MonthCardAmount;
 }
 
-/** A group: its name, its rows, and its Total — null when it holds one row. */
-export interface BalanceSheetCardGroup {
+/** A group: its name, its rows, and its Total — null when it holds one row. DASH-05 (2026-12-27): over the two days' row, or the row by month. */
+export interface BalanceSheetCardGroup<Row = BalanceSheetCardRow> {
   readonly name: string;
-  readonly rows: readonly BalanceSheetCardRow[];
-  readonly total: BalanceSheetCardRow | null;
+  readonly rows: readonly Row[];
+  readonly total: Row | null;
 }
 
-/** A card: its title, its groups (only those with a row), and its last row — Your equity, or Net worth. STATEMENTS-02 (2026-12-20): no eyebrow — its section's chip names the book (the card held one until then). */
-export interface BalanceSheetCard {
+/** A card: its title, its groups (only those with a row), and its last row — Your equity, or Net worth. STATEMENTS-02 (2026-12-20): no eyebrow — its section's chip names the book (the card held one until then). DASH-05 (2026-12-27): over the two days' row, or the row by month. */
+export interface BalanceSheetCard<Row = BalanceSheetCardRow> {
   readonly key: string;
   readonly title: string;
-  readonly groups: readonly BalanceSheetCardGroup[];
-  readonly bottom: BalanceSheetCardRow;
+  readonly groups: readonly BalanceSheetCardGroup<Row>[];
+  readonly bottom: Row;
 }
 
 export interface BalanceSheetCards {
@@ -201,34 +250,48 @@ export interface BalanceSheetCards {
   readonly cards: readonly BalanceSheetCard[];
 }
 
-/** A figure in each column, in integer cents — the first null when the card has one column (STATEMENTS-02): every first of a card is a figure, or every one is null. */
-interface Pair {
-  readonly first: number | null;
-  readonly second: number;
+/** A row by month (DASH-05, 2026-12-27): its name, its figure at each month's end — BLANK, with no cents, in a month the books were not read over — its start and its change. */
+export interface BalanceSheetMonthRow {
+  readonly key: string;
+  readonly name: string;
+  /** One a month column, in the columns' order. */
+  readonly months: readonly MonthCardAmount[];
+  /** The first column's sheet: the books through the day before the dates. */
+  readonly start: MonthCardAmount;
+  /** The second column's sheet less the first's. */
+  readonly change: MonthCardAmount;
+}
+/** A group and a card by month (DASH-05): the two days' own shapes over that row. */
+export type BalanceSheetMonthGroup = BalanceSheetCardGroup<BalanceSheetMonthRow>;
+export type BalanceSheetMonthCard = BalanceSheetCard<BalanceSheetMonthRow>;
+
+export interface BalanceSheetMonthCards {
+  /** The month columns' heads, first to last. */
+  readonly heads: { readonly months: readonly string[] };
+  /** The LLC cards, one per Business book, then the Personal card — as the two days' are. */
+  readonly cards: readonly BalanceSheetMonthCard[];
+}
+
+/** A figure in every column, in integer cents, in the columns' order (DASH-05, 2026-12-27; a pair of them until then, the first none when the card had one column). */
+type Figures = readonly number[];
+
+/** A book's asset and liability lines in one column: a day's sheet of it, or the end of a month (DASH-05). */
+interface BookLines {
+  readonly assets: readonly StatementLine[];
+  readonly liabilities: readonly StatementLine[];
 }
 
 const whole = (cents: number, what: string): number => {
   if (!Number.isSafeInteger(cents)) throw new BalanceSheetCardError('not-cents', `${what} came to ${String(cents)}, not whole cents`);
   return cents;
 };
-const amountOf = (cents: number): MonthCardAmount => ({ cents, text: functionalMoneyWords(cents) });
-const rowOf = (key: string, name: string, figures: Pair): BalanceSheetCardRow => ({ key, name, first: figures.first === null ? null : amountOf(figures.first), second: amountOf(figures.second) });
+/** A figure in words: functionalMoneyWords, or BLANK for null — never 0 (DASH-05, 2026-12-27: a figure alone until then). */
+const amountOf = (cents: number | null): MonthCardAmount => ({ cents, text: cents === null ? BLANK : functionalMoneyWords(cents) });
 const sumOf = (lines: readonly StatementLine[], what: string): number => whole(lines.reduce((sum, line) => sum + line.cents, 0), what);
-/** The first column's figures summed — none when the card has one column (`two` false); a first column with no figure on a two-column card is refused by name. */
-function firstSum(figures: readonly (number | null)[], two: boolean, what: string): number | null {
-  if (!two) return null;
-  const known: number[] = [];
-  for (const f of figures) {
-    if (f === null) throw new BalanceSheetCardError('not-cents', `${what} has a first column with no figure`);
-    known.push(f);
-  }
-  return whole(known.reduce((sum, f) => sum + f, 0), `${what} (first column)`);
-}
-const pairSum = (rows: readonly Pair[], what: string, two: boolean): Pair => ({
-  first: firstSum(rows.map((row) => row.first), two, what),
-  second: whole(rows.reduce((sum, row) => sum + row.second, 0), `${what} (second column)`),
-});
-const minus = (a: Pair, b: Pair, what: string): Pair => ({ first: a.first === null || b.first === null ? null : whole(a.first - b.first, what), second: whole(a.second - b.second, what) });
+/** Rows summed column by column — in each, the sum of no rows is 0. `names` are the columns', in order: a sum past whole cents is refused by its column's. */
+const columnSums = (rows: readonly Figures[], what: string, names: readonly string[]): Figures =>
+  names.map((name, i) => whole(rows.reduce((sum, row) => sum + row[i], 0), `${what} (${name})`));
+const minus = (a: Figures, b: Figures, what: string): Figures => a.map((cents, i) => whole(cents - b[i], what));
 /** By code, then by name — the order every statement lists its accounts in (statements.ts). */
 const byCode = (a: { readonly code: string; readonly name: string }, b: { readonly code: string; readonly name: string }): number =>
   a.code < b.code ? -1 : a.code > b.code ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
@@ -247,103 +310,213 @@ function sameBook(sheet: BalanceSheetDay, book: BalanceSheetBook): BalanceSheetB
   return found;
 }
 
-/** An account of one book over the two days. */
-interface AccountPair extends Pair {
+/** An account of one book over the columns. */
+interface AccountOver {
   readonly bookId: string;
   readonly code: string;
   readonly name: string;
+  readonly figures: Figures;
 }
 
-/** One list of a book's accounts over the two days: each account's figure on each day — its line, or 0 when that day's sheet holds none (the sum of no lines) — in code order, an account 0 on both days left out. STATEMENTS-02 (2026-12-20): `first` null — one column — leaves every first figure none, and an account 0 on the one day out. */
-function accountsOf(bookId: string, first: readonly StatementLine[] | null, second: readonly StatementLine[]): AccountPair[] {
-  const held = new Map<string, { code: string; name: string; first: number; second: number }>();
-  const add = (line: StatementLine, column: 'first' | 'second'): void => {
-    const key = `${line.code}\u0000${line.name}`;
-    let account = held.get(key);
-    if (account === undefined) {
-      account = { code: line.code, name: line.name, first: 0, second: 0 };
-      held.set(key, account);
+/** One list of a book's accounts over the columns, `columns` its lines in each: each account's figure in every column — its line there, or 0 when the column holds none (the sum of no lines) — in code order, an account 0 in every column left out. */
+function accountsOf(bookId: string, columns: readonly (readonly StatementLine[])[]): AccountOver[] {
+  const held = new Map<string, { code: string; name: string; figures: number[] }>();
+  for (const [i, lines] of columns.entries()) {
+    for (const line of lines) {
+      const key = `${line.code}\u0000${line.name}`;
+      let account = held.get(key);
+      if (account === undefined) {
+        account = { code: line.code, name: line.name, figures: columns.map(() => 0) };
+        held.set(key, account);
+      }
+      account.figures[i] = whole(account.figures[i] + line.cents, `account ${line.code}`);
     }
-    account[column] = whole(account[column] + line.cents, `account ${line.code}`);
-  };
-  if (first !== null) for (const line of first) add(line, 'first');
-  for (const line of second) add(line, 'second');
-  return [...held.values()].filter((a) => a.first !== 0 || a.second !== 0).sort(byCode).map((a) => ({ bookId, code: a.code, name: a.name, first: first === null ? null : a.first, second: a.second }));
+  }
+  return [...held.values()].filter((a) => a.figures.some((cents) => cents !== 0)).sort(byCode).map((a) => ({ bookId, code: a.code, name: a.name, figures: a.figures }));
 }
 
-/** A book over the two days: its asset and liability accounts and its owns − owes. */
-interface BookPair {
+/** A book over the columns: its asset and liability accounts and its owns − owes. */
+interface BookOver {
   readonly book: BalanceSheetBook;
   readonly word: string;
-  readonly assets: readonly AccountPair[];
-  readonly liabilities: readonly AccountPair[];
-  readonly ownsLessOwes: Pair;
+  readonly assets: readonly AccountOver[];
+  readonly liabilities: readonly AccountOver[];
+  readonly ownsLessOwes: Figures;
 }
 
-/** STATEMENTS-02 (2026-12-20): `first` null with one column — the book is the second day's. */
-function bookPairOf(first: BalanceSheetBook | null, second: BalanceSheetBook): BookPair {
-  const owns: Pair = { first: first === null ? null : sumOf(first.assets, `${second.name}’s assets`), second: sumOf(second.assets, `${second.name}’s assets`) };
-  const owes: Pair = { first: first === null ? null : sumOf(first.liabilities, `${second.name}’s liabilities`), second: sumOf(second.liabilities, `${second.name}’s liabilities`) };
+/** `book` is the second day's — its name and its kind; `columns` its lines in every column. */
+function bookOver(book: BalanceSheetBook, columns: readonly BookLines[]): BookOver {
+  const owns = columns.map((column) => sumOf(column.assets, `${book.name}’s assets`));
+  const owes = columns.map((column) => sumOf(column.liabilities, `${book.name}’s liabilities`));
   return {
-    book: second,
-    word: bookWordOf(second.type),
-    assets: accountsOf(second.id, first === null ? null : first.assets, second.assets),
-    liabilities: accountsOf(second.id, first === null ? null : first.liabilities, second.liabilities),
-    ownsLessOwes: minus(owns, owes, `${second.name}’s owns less owes`),
+    book,
+    word: bookWordOf(book.type),
+    assets: accountsOf(book.id, columns.map((column) => column.assets)),
+    liabilities: accountsOf(book.id, columns.map((column) => column.liabilities)),
+    ownsLessOwes: minus(owns, owes, `${book.name}’s owns less owes`),
   };
 }
 
-/** A book with a balance on either day: one of its asset or liability accounts other than 0. */
-const hasBalance = (pair: BookPair): boolean => pair.assets.length > 0 || pair.liabilities.length > 0;
+/** A book with a balance in any column: one of its asset or liability accounts other than 0. */
+const hasBalance = (over: BookOver): boolean => over.assets.length > 0 || over.liabilities.length > 0;
 
-const accountRowOf = (account: AccountPair): BalanceSheetCardRow => rowOf(`${account.bookId}\u0000${account.code}\u0000${account.name}`, account.name, account);
+/** A line of a group, on its way to a row: an account, or a book as one line. */
+interface CardLine {
+  readonly key: string;
+  readonly name: string;
+  readonly figures: Figures;
+}
+const accountLineOf = (account: AccountOver): CardLine => ({ key: `${account.bookId}\u0000${account.code}\u0000${account.name}`, name: account.name, figures: account.figures });
 
-/** A group of rows — none when it has no row; a Total when it has two or more. */
-function groupOf(name: string, rows: readonly BalanceSheetCardRow[], figures: readonly Pair[], two: boolean): BalanceSheetCardGroup[] {
-  if (rows.length === 0) return [];
-  return [{ name, rows, total: rows.length === 1 ? null : rowOf(`${name}\u0000total`, TOTAL_WORD, pairSum(figures, `${name} total`, two)) }];
+/** What a row of the cards is made of its key, its name and its figures: the two days' row, or the row by month. */
+type RowOf<Row> = (key: string, name: string, figures: Figures) => Row;
+
+/** A group of rows — none when it has no line; a Total when it has two or more. */
+function groupOf<Row>(name: string, lines: readonly CardLine[], names: readonly string[], rowOf: RowOf<Row>): BalanceSheetCardGroup<Row>[] {
+  if (lines.length === 0) return [];
+  return [{
+    name,
+    rows: lines.map((line) => rowOf(line.key, line.name, line.figures)),
+    total: lines.length === 1 ? null : rowOf(`${name}\u0000total`, TOTAL_WORD, columnSums(lines.map((line) => line.figures), `${name} total`, names)),
+  }];
 }
 
-/** THE CARDS of the two days (one, with one column): one LLC card per Business book — every one (STATEMENTS-02; one with a balance until then) — then the Personal card. */
-export function balanceSheetCardsOf(read: BalanceSheetRead, days: BalanceSheetDays): BalanceSheetCards {
-  const two = days.first !== null;
-  const firstSheet = days.first === null ? null : sheetOf(read, days.first.through);
-  const secondSheet = sheetOf(read, days.second.through);
-  const books = secondSheet.books.map((book) => bookPairOf(firstSheet === null ? null : sameBook(firstSheet, book), book));
-  if (firstSheet !== null) for (const book of firstSheet.books) sameBook(secondSheet, book);
-  const ofWord = (word: string): BookPair[] => books.filter((pair) => pair.word === word);
+/**
+ * THE CARDS OVER A LIST OF COLUMNS (DASH-05, 2026-12-27 — balanceSheetCardsOf's own working, over its two days alone, until then): one LLC
+ * card per Business book — every one (STATEMENTS-02; one with a balance until then) — then the Personal card. `books` are the books over
+ * the columns, in the second day's order; `names` the columns' own, for a refusal; `rowOf` what a row is made of.
+ */
+function cardsOver<Row>(books: readonly BookOver[], names: readonly string[], rowOf: RowOf<Row>): BalanceSheetCard<Row>[] {
+  const ofWord = (word: string): BookOver[] => books.filter((over) => over.word === word);
   // STATEMENTS-02 (2026-12-20): every Business book's card is drawn — its section's balance sheet (one with a balance until then).
   const business = ofWord(BOOK_WORDS.sole_prop);
   const trading = ofWord(BOOK_WORDS.trading).filter(hasBalance);
   const personal = ofWord(BOOK_WORDS.personal);
 
-  const llcCards = business.map((pair): BalanceSheetCard => ({
-    key: pair.book.id,
+  const llcCards = business.map((over): BalanceSheetCard<Row> => ({
+    key: over.book.id,
     title: BALANCE_SHEET_TITLE,
     groups: [
-      ...groupOf(IT_OWNS_WORDS, pair.assets.map(accountRowOf), pair.assets, two),
-      ...groupOf(IT_OWES_WORDS, pair.liabilities.map(accountRowOf), pair.liabilities, two),
+      ...groupOf(IT_OWNS_WORDS, over.assets.map(accountLineOf), names, rowOf),
+      ...groupOf(IT_OWES_WORDS, over.liabilities.map(accountLineOf), names, rowOf),
     ],
-    bottom: rowOf(`${pair.book.id}\u0000equity`, YOUR_EQUITY_WORDS, pair.ownsLessOwes),
+    bottom: rowOf(`${over.book.id}\u0000equity`, YOUR_EQUITY_WORDS, over.ownsLessOwes),
   }));
 
-  const ownAccounts = personal.flatMap((pair) => pair.assets).sort(byCode);
-  const oweAccounts = personal.flatMap((pair) => pair.liabilities).sort(byCode);
+  const ownAccounts = personal.flatMap((over) => over.assets).sort(byCode);
+  const oweAccounts = personal.flatMap((over) => over.liabilities).sort(byCode);
   // The owner's card names a Business book with a balance, as it did — one with none adds a line of 0 to nothing.
   const bookLines = [...business.filter(hasBalance), ...trading];
-  const owned: Pair[] = [...ownAccounts, ...bookLines.map((pair) => pair.ownsLessOwes)];
-  const ownRows = [...ownAccounts.map(accountRowOf), ...bookLines.map((pair) => rowOf(`${pair.book.id}\u0000book`, pair.book.name, pair.ownsLessOwes))];
-  const personalCard: BalanceSheetCard = {
+  const owned: CardLine[] = [...ownAccounts.map(accountLineOf), ...bookLines.map((over): CardLine => ({ key: `${over.book.id}\u0000book`, name: over.book.name, figures: over.ownsLessOwes }))];
+  const owed = oweAccounts.map(accountLineOf);
+  const sumsOf = (lines: readonly CardLine[], what: string): Figures => columnSums(lines.map((line) => line.figures), what, names);
+  const personalCard: BalanceSheetCard<Row> = {
     key: PERSONAL_CARD_KEY,
     title: BALANCE_SHEET_TITLE,
     groups: [
-      ...groupOf(YOU_OWN_WORDS, ownRows, owned, two),
-      ...groupOf(YOU_OWE_WORDS, oweAccounts.map(accountRowOf), oweAccounts, two),
+      ...groupOf(YOU_OWN_WORDS, owned, names, rowOf),
+      ...groupOf(YOU_OWE_WORDS, owed, names, rowOf),
     ],
-    bottom: rowOf('personal\u0000net worth', NET_WORTH_WORDS, minus(pairSum(owned, YOU_OWN_WORDS, two), pairSum(oweAccounts, YOU_OWE_WORDS, two), NET_WORTH_WORDS)),
+    bottom: rowOf('personal\u0000net worth', NET_WORTH_WORDS, minus(sumsOf(owned, YOU_OWN_WORDS), sumsOf(owed, YOU_OWE_WORDS), NET_WORTH_WORDS)),
   };
 
-  return { heads: { first: days.first === null ? null : days.first.head, second: days.second.head }, cards: [...llcCards, personalCard] };
+  return [...llcCards, personalCard];
+}
+
+/** The two days' columns, as a refusal names them. */
+const FIRST_COLUMN = 'first column';
+const SECOND_COLUMN = 'second column';
+
+/** The two days hold the same books: one a day holds and the other does not is refused by name. */
+function sameBooks(first: BalanceSheetDay, second: BalanceSheetDay): void {
+  for (const book of second.books) sameBook(first, book);
+  for (const book of first.books) sameBook(second, book);
+}
+
+/** THE CARDS of the two days (one, with one column): one LLC card per Business book, then the Personal card — cardsOver, over the two columns or the one. */
+export function balanceSheetCardsOf(read: BalanceSheetRead, days: BalanceSheetDays): BalanceSheetCards {
+  if (days.first === null) {
+    const only = sheetOf(read, days.second.through);
+    return {
+      heads: { first: null, second: days.second.head },
+      cards: cardsOver(only.books.map((book) => bookOver(book, [book])), [SECOND_COLUMN], (key, name, [now]): BalanceSheetCardRow => ({ key, name, first: null, second: amountOf(now) })),
+    };
+  }
+  const first = sheetOf(read, days.first.through);
+  const second = sheetOf(read, days.second.through);
+  sameBooks(first, second);
+  return {
+    heads: { first: days.first.head, second: days.second.head },
+    cards: cardsOver(
+      second.books.map((book) => bookOver(book, [sameBook(first, book), book])),
+      [FIRST_COLUMN, SECOND_COLUMN],
+      (key, name, [then, now]): BalanceSheetCardRow => ({ key, name, first: amountOf(then), second: amountOf(now) }),
+    ),
+  };
+}
+
+/** Months in words, for a refusal: each 'YYYY-MM' — or that there is none. */
+const monthsWords = (months: readonly string[]): string => (months.length === 0 ? 'no month' : months.join(', '));
+
+/** The months the month-ends hold, first to last — every book the same ones; with no book, none was read. A book that holds others than the first's is refused by name. */
+function monthsHeldOf(ends: BalanceMonthsRead): readonly string[] {
+  if (ends.books.length === 0) return [];
+  const [first, ...others] = ends.books;
+  const held = first.months.map((m) => m.month);
+  for (const book of others) {
+    const months = book.months.map((m) => m.month);
+    if (months.length !== held.length || months.some((month, i) => month !== held[i])) throw new BalanceSheetCardError('bad-day', `the month-ends hold ${monthsWords(months)} of the book ${JSON.stringify(book.name)} and ${monthsWords(held)} of ${JSON.stringify(first.name)} — every book is read over the same months`);
+  }
+  return held;
+}
+
+/** A book of the balance sheets, by month — one the month-ends do not hold is refused by name. */
+function monthsOfBook(ends: BalanceMonthsRead, book: BalanceSheetBook): readonly BalanceMonthRead[] {
+  const found = ends.books.find((b) => b.id === book.id);
+  if (found === undefined) throw new BalanceSheetCardError('no-book', `the book ${JSON.stringify(book.name)} is on the balance sheets and not in the month-ends of ${ends.from} to ${ends.through}`);
+  return found.months;
+}
+
+/**
+ * THE CARDS BY MONTH (DASH-05, 2026-12-27): the same cards over the first column's sheet, the end of each month the month-ends hold, and the
+ * second column's sheet. A row's months are `columns`, in their order — one the month-ends do not hold is BLANK, never 0 and never a balance
+ * carried on; its start is the first sheet's figure; its change the second sheet's less the first's. Refused by name: dates that hold no
+ * books day; month-ends of another span than the two columns' own; books of other months than each other's; a month the columns do not hold;
+ * a book of the balance sheets the month-ends do not; and THE TIE — the last month read ends on the second sheet's own day, so every asset
+ * and liability account reads the same on both.
+ */
+export function balanceSheetCardsByMonthOf(read: BalanceSheetRead, days: BalanceSheetDays, columns: readonly MonthColumn[], ends: BalanceMonthsRead): BalanceSheetMonthCards {
+  if (days.first === null) throw new BalanceSheetCardError('no-day', 'the dates hold no day of your books — a balance sheet by month opens on the balance before them');
+  const opens = shiftDay(days.first.through, 1);
+  if (ends.from !== opens || ends.through !== days.second.through) throw new BalanceSheetCardError('bad-day', `the month-ends were read over ${ends.from} to ${ends.through}, not the balance sheets' ${opens} to ${days.second.through}`);
+  const held = monthsHeldOf(ends);
+  for (const month of held) if (!columns.some((column) => column.month === month)) throw new BalanceSheetCardError('bad-day', `the month-ends hold ${month}, a month the dates do not hold`);
+
+  const first = sheetOf(read, days.first.through);
+  const second = sheetOf(read, days.second.through);
+  sameBooks(first, second);
+  // Every row's figures: the first sheet's, then each month's the month-ends hold, then the second sheet's.
+  const books = second.books.map((book) => bookOver(book, [sameBook(first, book), ...monthsOfBook(ends, book), book]));
+  const [lastMonth, end] = [held.length, held.length + 1];
+
+  // THE TIE — the last month read and the second sheet run through one day.
+  if (held.length > 0) {
+    for (const { code, name, figures } of books.flatMap((over) => [...over.assets, ...over.liabilities])) {
+      if (figures[lastMonth] !== figures[end]) throw new BalanceSheetCardError('not-tied', balanceTieWords(`${code} (${name})`, days.second.dayWords, functionalMoneyWords(figures[lastMonth]), functionalMoneyWords(figures[end])));
+    }
+  }
+
+  const at = columns.map((column) => held.indexOf(column.month));
+  return {
+    heads: { months: columns.map((column) => column.head) },
+    cards: cardsOver(books, [FIRST_COLUMN, ...held, SECOND_COLUMN], (key, name, figures): BalanceSheetMonthRow => ({
+      key,
+      name,
+      months: at.map((i) => amountOf(i === -1 ? null : figures[i + 1])),
+      start: amountOf(figures[0]),
+      change: amountOf(whole(figures[end] - figures[0], `${name}’s change`)),
+    })),
+  };
 }
 
 // ── ONE TRUTH ───────────────────────────────────────────────────────────────

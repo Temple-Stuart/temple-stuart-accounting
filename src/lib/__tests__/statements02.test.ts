@@ -1314,7 +1314,7 @@ test('S7 THE READS — one component holds the page’s three reads, one each: t
   for (const view of [CARDS, SHEET_VIEW]) {
     assert.doesNotMatch(code(view), /\buseEffect\b|\bfetch\(|readJson|readLedger|readStatements|readBalanceSheets|useSearchParams|localStorage|sessionStorage/, `${view} reads nothing`);
   }
-  assert.equal(count(code(CARDS), 'useState('), 2, 'a P&L line’s open and a cash flow line’s open — nothing else');
+  assert.equal(count(code(CARDS), 'useState('), 3, 'a P&L line’s open, a cash flow line’s open and a cash flow line’s by month — nothing else'); // DASH-05 (2026-12-27): re-pointed — 2 until then: a cash flow by month draws its lines on the P&L's sheet, each opening as a cash flow's line does
   assert.doesNotMatch(code(SHEET_VIEW), /useState/, 'no state');
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'/, 'the leaf is pure');
 });
@@ -1345,8 +1345,8 @@ test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own 
   const [pine, personal] = sectionsOf(state);
   assert.deepEqual(pnlWordsOf(okCard(pine.pnl)), PINE_PNL);
   assert.deepEqual(pnlWordsOf(okCard(personal.pnl)), YOUR_PNL);
-  assert.deepEqual(flowWordsOf(okCard(pine.cashFlow)), PINE_CASH);
-  assert.deepEqual(flowWordsOf(okCard(personal.cashFlow)), PERSONAL_CASH);
+  assert.deepEqual(flowWordsOf(okCard(pine.cashFlow) as CashFlow), PINE_CASH); // DASH-05 (2026-12-27): re-pointed — named: a section's cash flow may be one by month, and a page asked for no month holds none
+  assert.deepEqual(flowWordsOf(okCard(personal.cashFlow) as CashFlow), PERSONAL_CASH); // DASH-05 (2026-12-27): re-pointed — named, as the line above
   assert.deepEqual(okCard(pine.balanceSheet).heads, { first: 'Mar 1, 2033', second: 'Today' });
 });
 

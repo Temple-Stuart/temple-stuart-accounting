@@ -812,33 +812,33 @@ test('M4 REFUSED BY NAME — months that do not add to the Actual, said with bot
 test('M5 THE PAGE’S STATE, BY MONTH — reading until the months have answered, the cash flows and the balance sheets drawn meanwhile; the months’ failure in its own words, after the Time tab’s and the statements’; a statement the leaf refuses said in its card, the page drawn on; with no books day the months’ read is not looked at and every month is blank; homeStatementsStateOf over the same reads holds statements of no month', () => {
   const reads = readsOver(BAR);
   // READING until the months have answered: each income statement, and nothing else.
-  const waiting = homeStatementsByMonthStateOf(reads, null);
-  assert.deepEqual(sectionsOf(waiting).map((s) => [s.key, s.pnl.kind, s.cashFlow.kind, s.balanceSheet.kind]), [[FORGE.id, 'reading', 'ok', 'ok'], [PERSONAL_FLOW_KEY, 'reading', 'ok', 'ok']]);
-  for (const part of [{ time: null }, { span: null }]) assert.deepEqual(pnlsOf(homeStatementsByMonthStateOf({ ...reads, ...part }, fine(MONTHS))).map((p) => p.kind), ['reading', 'reading'], `${Object.keys(part)[0]} not answered yet`);
+  const waiting = homeStatementsByMonthStateOf(reads, null, null); // DASH-05 (2026-12-27): re-pointed, as every call here is — a third read, the month-ends', not answered yet in this test: each balance sheet by month waits for it alone (dash05.test.ts holds what it draws)
+  assert.deepEqual(sectionsOf(waiting).map((s) => [s.key, s.pnl.kind, s.cashFlow.kind, s.balanceSheet.kind]), [[FORGE.id, 'reading', 'ok', 'reading'], [PERSONAL_FLOW_KEY, 'reading', 'ok', 'reading']]); // DASH-05 (2026-12-27): re-pointed — the balance sheets ok until then: they wait for the month-ends now, not for the months
+  for (const part of [{ time: null }, { span: null }]) assert.deepEqual(pnlsOf(homeStatementsByMonthStateOf({ ...reads, ...part }, fine(MONTHS), null)).map((p) => p.kind), ['reading', 'reading'], `${Object.keys(part)[0]} not answered yet`); // DASH-05 (2026-12-27): re-pointed — the third read
   // ANSWERED: each statement by month, the leaf's twins' own.
-  const state = homeStatementsByMonthStateOf(reads, fine(MONTHS));
+  const state = homeStatementsByMonthStateOf(reads, fine(MONTHS), null); // DASH-05 (2026-12-27): re-pointed — the third read
   assert.deepEqual(pnlsOf(state).map(drawnOf), [llcProfitAndLossByMonthOf(llcInput, { read: MONTHS }), yourProfitAndLossByMonthOf(yourInput, { read: MONTHS })]);
   // THE MONTHS' FAILURE: alone; after the two others', in this order; the cash flows and the balance sheets drawn on.
   const gone = lost('made-up: the months are gone');
-  const failed = homeStatementsByMonthStateOf(reads, gone);
-  assert.deepEqual(sectionsOf(failed).map((s) => [s.pnl, s.cashFlow.kind, s.balanceSheet.kind]), Array.from({ length: 2 }, () => [{ kind: 'failed', words: [gone.words] }, 'ok', 'ok']));
-  const every = homeStatementsByMonthStateOf({ ...reads, time: lost(ledgerFailedWords('made-up: no Time tab')), span: lost('made-up: no statements') }, gone);
+  const failed = homeStatementsByMonthStateOf(reads, gone, null); // DASH-05 (2026-12-27): re-pointed — the third read
+  assert.deepEqual(sectionsOf(failed).map((s) => [s.pnl, s.cashFlow.kind, s.balanceSheet.kind]), Array.from({ length: 2 }, () => [{ kind: 'failed', words: [gone.words] }, 'ok', 'reading'])); // DASH-05 (2026-12-27): re-pointed — the balance sheets ok until then: the month-ends have not answered here, and the months' failure is no failure of theirs
+  const every = homeStatementsByMonthStateOf({ ...reads, time: lost(ledgerFailedWords('made-up: no Time tab')), span: lost('made-up: no statements') }, gone, null); // DASH-05 (2026-12-27): re-pointed — the third read
   assert.deepEqual(pnlsOf(every), Array.from({ length: 2 }, () => ({ kind: 'failed', words: ['The ledger could not be read — made-up: no Time tab', 'made-up: no statements', gone.words] })));
   // TWO READS LOST IN THE SAME WORDS: each said, in a box of its own, under a key of its own.
   const same = lost(statementFailedWords(SIGNED_OUT_WORDS));
-  const twice = pnlsOf(homeStatementsByMonthStateOf({ ...reads, span: same }, same))[0];
+  const twice = pnlsOf(homeStatementsByMonthStateOf({ ...reads, span: same }, same, null))[0]; // DASH-05 (2026-12-27): re-pointed — the third read
   assert.deepEqual(twice, { kind: 'failed', words: [same.words, same.words] });
   if (twice.kind === 'ok') return assert.fail('the income statement failed');
   assert.equal(count(htmlOf(createElement(ProfitAndLossCard, { state: twice })), `<div class="${REFUSED}" data-card-failed="pnl">${same.words}</div>`), 2);
   assert.equal(new Set(elementsIn(CardWords({ state: twice, card: 'pnl' })).filter((el) => el.type === 'div').map((el) => el.key)).size, 2);
   // REFUSED BY THE LEAF: said in that card alone.
   const short = withMonth(FORGE, '2034-01', (m) => ({ ...m, revenue: m.revenue.filter((l) => l.code !== '4150') }));
-  const refused = sectionsOf(homeStatementsByMonthStateOf(reads, fine(short)));
+  const refused = sectionsOf(homeStatementsByMonthStateOf(reads, fine(short), null)); // DASH-05 (2026-12-27): re-pointed — the third read
   assert.deepEqual(refused[0].pnl, { kind: 'failed', words: [statementFailedWords("STATEMENTS: Fell forge's income statement: 4150 (Tour commissions): its months add to $120.00; its Actual reads $150.00. The two reads of your books disagree — reload the page.")] });
-  assert.deepEqual([refused[0].cashFlow.kind, refused[0].balanceSheet.kind, refused[1].pnl.kind, refused[1].cashFlow.kind, refused[1].balanceSheet.kind], ['ok', 'ok', 'ok', 'ok', 'ok'], 'the page drawn on');
+  assert.deepEqual([refused[0].cashFlow.kind, refused[0].balanceSheet.kind, refused[1].pnl.kind, refused[1].cashFlow.kind, refused[1].balanceSheet.kind], ['ok', 'reading', 'ok', 'ok', 'reading'], 'the page drawn on'); // DASH-05 (2026-12-27): re-pointed — the balance sheets ok until then: the month-ends have not answered here
   // NO BOOKS DAY: whatever stands where the months' read would — nothing yet, a failure, an answer — every month is blank.
   for (const months of [null, gone, fine(MONTHS)]) {
-    const pnls = pnlsOf(homeStatementsByMonthStateOf(readsOver(AHEAD), months)).map(drawnOf);
+    const pnls = pnlsOf(homeStatementsByMonthStateOf(readsOver(AHEAD), months, null)).map(drawnOf); // DASH-05 (2026-12-27): re-pointed — the third read
     assert.deepEqual(pnls.map((pnl) => pnl.months), [['May', 'Jun'], ['May', 'Jun']]);
     for (const row of pnls.flatMap(rowsIn)) assert.deepEqual(row.months.map((m) => m.text), ['—', '—'], row.name);
   }
@@ -866,7 +866,7 @@ function hostOver(first: HomeSpan) {
       case 'next/navigation': return { useSearchParams: () => new URLSearchParams({ from: bar.from, to: bar.to }) };
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
-      case '@/components/home/balanceSheetReads': return { readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return fine(sheetsOver(days)); } };
+      case '@/components/home/balanceSheetReads': return { readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return fine(sheetsOver(days)); }, readBalanceSheetMonths: () => new Promise<never>(() => {}) }; // DASH-05 (2026-12-27): re-pointed — the host's fifth reader, the month-ends', which never answers here (dash05.test.ts runs it)
       case '@/components/home/statementReads': return {
         readStatements: async (from: string, through: string) => { asked.statements.push([from, through]); return fine(statementsOver(from, through)); },
         readStatementMonths: async (from: string, through: string) => {
@@ -906,7 +906,7 @@ test('M5 THE HOST, RUN — dates that touch two calendar months ask the months o
   const host = hostOver({ from: '2034-01-08', to: '2034-02-20' });
   const before = await host.state();
   assert.deepEqual(host.asked, { ledger: [['2034-01-08', '2034-02-20']], statements: [['2034-01-08', TODAY]], months: [['2034-01-08', TODAY]], sheets: [['2034-01-07', TODAY]] });
-  assert.deepEqual(sectionsOf(before).map((s) => [s.pnl.kind, s.cashFlow.kind, s.balanceSheet.kind]), [['reading', 'ok', 'ok'], ['reading', 'ok', 'ok']], 'the income statements wait for the months, and nothing else does');
+  assert.deepEqual(sectionsOf(before).map((s) => [s.pnl.kind, s.cashFlow.kind, s.balanceSheet.kind]), [['reading', 'ok', 'reading'], ['reading', 'ok', 'reading']], 'the income statements wait for the months, the balance sheets for the month-ends, the cash flows for neither'); // DASH-05 (2026-12-27): re-pointed — the balance sheets ok until then
   host.letMonthsThrough();
   const drawn = pnlsOf(await host.state()).map(drawnOf);
   assert.deepEqual(drawn.map((pnl) => pnl.months), [['Jan', 'Feb'], ['Jan', 'Feb']]);
@@ -935,9 +935,9 @@ test('M5 THE HOST, RUN — dates that touch two calendar months ask the months o
   const source = code(HOST);
   assert.equal(count(source, 'readStatementMonths('), 1);
   assert.equal(count(source, 'const byMonth = span !== null && holdsMonthColumns(span);'), 1);
-  assert.equal(count(source, 'const months = useStatementMonthsRead(span === null || days === null || !byMonth ? null : statementsSpanOf(span, days));'), 1);
+  assert.equal(count(source, 'const monthsSpan = span === null || days === null || !byMonth ? null : statementsSpanOf(span, days);\n  const months = useStatementMonthsRead(monthsSpan);'), 1); // DASH-05 (2026-12-27): re-pointed — the span stood inside the call until then: the month-ends are asked over the same one
   assert.equal(count(source, 'return held !== null && held.span === span ? held.read : null;'), 1);
-  assert.equal(count(source, 'return <HomeStatementsView state={byMonth ? homeStatementsByMonthStateOf(reads, months) : homeStatementsStateOf(reads)} />;'), 1);
+  assert.equal(count(source, 'return <HomeStatementsView state={byMonth ? homeStatementsByMonthStateOf(reads, months, ends) : homeStatementsStateOf(reads)} />;'), 1); // DASH-05 (2026-12-27): re-pointed — the month-ends' read handed on beside the months'
 });
 
 // ── M6 · THE SHEET, DRAWN ────────────────────────────────────────────────────

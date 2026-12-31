@@ -17,10 +17,19 @@
  * wholly future span); each group with its rows and, with two rows or more, its Total; then its last row (Your equity, or
  * Net worth). Reading or failed: the statements' words (CardWords), alone in the words' pane. The shell's own component:
  * no registry row.
+ *
+ * THE BALANCE SHEET BY MONTH (DASH-05, 2026-12-27): one that holds the dates' month columns (balanceSheetCard.ts
+ * balanceSheetCardsByMonthOf) is drawn on the three statements' one sheet (BalanceSheetByMonth; HomeStatementCard.tsx PNL_SHEET,
+ * pnlColumnsOf, pnlPlaceColumn), in the cash flow's own scroll box: a figure under each month's head, the books' through its last
+ * day — a blank, in the ledger's class for one, in a month the books were not read over — then Start and Change in the first two
+ * of the last three columns, and nothing in the third. A group's name is a line of the sheet, across all of it, and nothing stands
+ * around its rows: a row is the sheet's subgrid only as the sheet's own child. The card of two days, or of one, is drawn as it was.
  */
-import type { CSSProperties } from 'react';
-import { CardWords, type CardState } from '@/components/home/HomeStatementCard';
-import type { BalanceSheetCard, BalanceSheetCardRow, BalanceSheetCards } from '@/lib/home/balanceSheetCard';
+import { Fragment, type CSSProperties } from 'react';
+import { CardWords, PNL_SHEET, pnlColumnsOf, pnlPlaceColumn, type CardState } from '@/components/home/HomeStatementCard';
+import {
+  CHANGE_WORD, START_WORD, type BalanceSheetCard, type BalanceSheetCardRow, type BalanceSheetCards, type BalanceSheetMonthCard, type BalanceSheetMonthCards, type BalanceSheetMonthRow,
+} from '@/lib/home/balanceSheetCard';
 import type { MonthCardAmount } from '@/lib/home/monthCards';
 import { ACCOUNT_HEAD_WORDS } from '@/lib/home/statementCard';
 
@@ -30,12 +39,21 @@ export interface BalanceSheetView {
   readonly card: BalanceSheetCard;
 }
 
+/** What a balance sheet by month draws (DASH-05, 2026-12-27): the month columns' heads and its card. */
+export interface BalanceSheetMonthView {
+  readonly heads: BalanceSheetMonthCards['heads'];
+  readonly card: BalanceSheetMonthCard;
+}
+
+/** Whether a balance sheet is one by month: its heads are the month columns'. */
+const isByMonth = (view: BalanceSheetView | BalanceSheetMonthView): view is BalanceSheetMonthView => 'months' in view.heads;
+
 /** A row with one money column (the trip page's width) — globals.css gives the row two, which a card of two columns keeps. */
 const ONE_COLUMN: CSSProperties = { gridTemplateColumns: 'minmax(0, 1fr) 96px' };
 
-/** A figure, named by its column for a screen reader (the head row is hidden from one). */
+/** A figure, named by its column for a screen reader (the head row is hidden from one). DASH-05 (2026-12-27): a blank — a month the books were not read over — wears --none. */
 function SheetAmount({ head, amount }: { head: string; amount: MonthCardAmount }) {
-  return <p className="ts-live-ledger__amount" aria-label={`${head} ${amount.text}`}>{amount.text}</p>;
+  return <p className={amount.cents === null ? 'ts-live-ledger__amount ts-live-ledger__amount--none' : 'ts-live-ledger__amount'} aria-label={`${head} ${amount.text}`}>{amount.text}</p>;
 }
 
 /** One row: its name and its figures — an account or a book's line, or (`whole`) a total or the card's last row. */
@@ -49,27 +67,71 @@ function SheetRow({ row, heads, whole }: { row: BalanceSheetCardRow; heads: Bala
   );
 }
 
-/** A balance sheet, a pane of its book's card (DASH-01, 2026-12-27: no box and no h3 of its own): its heads, the first over the names; each group with its rows and its Total; and its last row. Reading or failed, the words' pane holds its words alone. Pure: no state, no read. */
-export function BalanceSheetCardView({ state }: { state: CardState<BalanceSheetView> }) {
+/** One row by month (DASH-05, 2026-12-27): its name, its balance under each month's head, then its start and its change — the sheet's subgrid, with no style of its own. */
+function MonthsRow({ row, months, whole }: { row: BalanceSheetMonthRow; months: readonly string[]; whole: boolean }) {
   return (
-    <div className={state.kind === 'ok' ? 'ts-live-dash__pane' : 'ts-live-dash__pane ts-live-dash__pane--words'} data-statement-card="balance-sheet" data-card-state={state.kind} data-balance-sheet-card={state.kind === 'ok' ? state.value.card.key : undefined}>
-      {state.kind !== 'ok' ? (
-        <CardWords state={state} card="balance-sheet" />
-      ) : (
-        <>
-          <div className="ts-live-ledger__row ts-live-ledger__row--head" style={state.value.heads.first === null ? ONE_COLUMN : undefined} aria-hidden="true">
+    <div className={whole ? 'ts-live-ledger__row ts-live-ledger__row--whole' : 'ts-live-ledger__row'} data-balance-sheet-row={row.name}>
+      <p className="ts-live-ledger__type">{row.name}</p>
+      {months.map((head, i) => <SheetAmount key={`${i} ${head}`} head={head} amount={row.months[i]} />)}
+      <SheetAmount head={START_WORD} amount={row.start} />
+      <SheetAmount head={CHANGE_WORD} amount={row.change} />
+    </div>
+  );
+}
+
+/**
+ * A balance sheet by month, a pane of its book's card (DASH-05, 2026-12-27): its scroll box, and in it the P&L's one sheet — the columns set
+ * once, on it — holding the head row (Account, each month over its own column, then Start and Change over the first two of the last three),
+ * each group's name, rows and Total, and the last row.
+ */
+function BalanceSheetByMonth({ view }: { view: BalanceSheetMonthView }) {
+  const { heads: { months }, card } = view;
+  return (
+    <div className="ts-live-dash__pane" data-statement-card="balance-sheet" data-card-state="ok" data-balance-sheet-card={card.key}>
+      <div className="ts-live-dash__scroll" data-balance-sheet-scroll>
+        <div className={PNL_SHEET} style={pnlColumnsOf(months.length)} data-balance-sheet-months={months.length}>
+          <div className="ts-live-ledger__row ts-live-ledger__row--head" aria-hidden="true">
             <p className="ts-live-ledger__col ts-live-ledger__col--name">{ACCOUNT_HEAD_WORDS}</p>
-            {state.value.heads.first !== null && <p className="ts-live-ledger__col ts-live-ledger__col--budget">{state.value.heads.first}</p>}
-            <p className={state.value.heads.first === null ? 'ts-live-ledger__col ts-live-ledger__col--budget' : 'ts-live-ledger__col'}>{state.value.heads.second}</p>
+            {months.map((head, i) => <p key={`${i} ${head}`} className="ts-live-ledger__col" style={{ gridColumn: i + 2 }}>{head}</p>)}
+            <p className="ts-live-ledger__col" style={{ gridColumn: pnlPlaceColumn(months.length, 1) }}>{START_WORD}</p>
+            <p className="ts-live-ledger__col" style={{ gridColumn: pnlPlaceColumn(months.length, 2) }}>{CHANGE_WORD}</p>
           </div>
-          {state.value.card.groups.map((group, g) => (
+          {card.groups.map((group, g) => (
+            <Fragment key={group.name}>
+              <p className={g === 0 ? 'ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first' : 'ts-post-card__label ts-live-ledger__label'} data-balance-sheet-group={group.name}>{group.name}</p>
+              {group.rows.map((row) => <MonthsRow key={row.key} row={row} months={months} whole={false} />)}
+              {group.total !== null && <MonthsRow row={group.total} months={months} whole />}
+            </Fragment>
+          ))}
+          <MonthsRow row={card.bottom} months={months} whole />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A balance sheet, a pane of its book's card (DASH-01, 2026-12-27: no box and no h3 of its own): its heads, the first over the names; each group with its rows and its Total; and its last row. Reading or failed, the words' pane holds its words alone. Pure: no state, no read. DASH-05 (2026-12-27): one by month is drawn on its sheet, above; one of two days or of one, as it was. */
+export function BalanceSheetCardView({ state }: { state: CardState<BalanceSheetView | BalanceSheetMonthView> }) {
+  const view = state.kind === 'ok' ? state.value : null;
+  if (view !== null && isByMonth(view)) return <BalanceSheetByMonth view={view} />;
+  return (
+    <div className={view !== null ? 'ts-live-dash__pane' : 'ts-live-dash__pane ts-live-dash__pane--words'} data-statement-card="balance-sheet" data-card-state={state.kind} data-balance-sheet-card={view !== null ? view.card.key : undefined}>
+      {state.kind !== 'ok' && <CardWords state={state} card="balance-sheet" />}
+      {view !== null && (
+        <>
+          <div className="ts-live-ledger__row ts-live-ledger__row--head" style={view.heads.first === null ? ONE_COLUMN : undefined} aria-hidden="true">
+            <p className="ts-live-ledger__col ts-live-ledger__col--name">{ACCOUNT_HEAD_WORDS}</p>
+            {view.heads.first !== null && <p className="ts-live-ledger__col ts-live-ledger__col--budget">{view.heads.first}</p>}
+            <p className={view.heads.first === null ? 'ts-live-ledger__col ts-live-ledger__col--budget' : 'ts-live-ledger__col'}>{view.heads.second}</p>
+          </div>
+          {view.card.groups.map((group, g) => (
             <div key={group.name} data-balance-sheet-group={group.name}>
               <p className={g === 0 ? 'ts-post-card__label ts-live-ledger__label ts-live-ledger__label--first' : 'ts-post-card__label ts-live-ledger__label'}>{group.name}</p>
-              {group.rows.map((row) => <SheetRow key={row.key} row={row} heads={state.value.heads} whole={false} />)}
-              {group.total !== null && <SheetRow row={group.total} heads={state.value.heads} whole />}
+              {group.rows.map((row) => <SheetRow key={row.key} row={row} heads={view.heads} whole={false} />)}
+              {group.total !== null && <SheetRow row={group.total} heads={view.heads} whole />}
             </div>
           ))}
-          <SheetRow row={state.value.card.bottom} heads={state.value.heads} whole />
+          <SheetRow row={view.card.bottom} heads={view.heads} whole />
         </>
       )}
     </div>
