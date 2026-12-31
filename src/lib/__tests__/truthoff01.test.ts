@@ -203,6 +203,7 @@ const HOST_IMPORTS = [
   'react', 'next/navigation', '@/components/home/HomeBalanceSheets', '@/components/home/HomeStatementCard', '@/components/home/balanceSheetReads',
   '@/components/home/statementReads', '@/components/workbench/operations/ledger/ledgerReads', '@/lib/home/balanceSheetCard', '@/lib/home/homeDates',
   '@/lib/home/homeStatements', '@/lib/home/statementCard', '@/lib/localToday', '@/lib/operations/ledger',
+  '@/components/home/HomeTop', // DASH-06 (2026-12-31): re-pointed — the page mounts its top over the statements; stood in below, drawing nothing (dash06.test.ts runs its own code)
 ];
 /** HomeStatements.tsx's own code, compiled and run: its three readers stand-ins that note what they are asked and answer the made-up reads; the address the bar's pair; today the made-up one; the views and the leaves the real ones. */
 function hostOf(asked: Asked): () => React.ReactNode {
@@ -214,6 +215,7 @@ function hostOf(asked: Asked): () => React.ReactNode {
       case 'next/navigation': return { useSearchParams: () => search };
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
+      case '@/components/home/HomeTop': return { default: () => null };
       case '@/components/home/balanceSheetReads': return { readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return { ok: true, value: SHEETS }; } };
       case '@/components/home/statementReads': return { readStatements: async (from: string, through: string) => { asked.statements.push([from, through]); return { ok: true, value: SPAN }; } };
       case '@/components/workbench/operations/ledger/ledgerReads': return { readLedger: async (from: string, to: string) => { asked.ledger.push([from, to]); return { ok: true, value: TIME }; } };
@@ -261,8 +263,8 @@ test('O1 GONE — over made-up reads the page’s state holds its sections and n
   assert.ok(state.kind === 'ok', `the statements are ${state.kind}`);
   assert.deepEqual(Object.keys(state), ['kind', 'sections'], 'the sections, and no One truth');
   assert.deepEqual(state.sections.map((section) => [section.key, section.kind, section.chip]), [[QUILL.id, 'llc', QUILL.name], [PERSONAL_FLOW_KEY, 'personal', PERSONAL_EYEBROW]]);
-  // THE VIEW: the page's root holds one element for each section, in order, and nothing else.
-  const root = HomeStatementsView({ state }) as React.ReactElement<{ readonly children?: React.ReactNode }>;
+  // THE VIEW: the page's root holds one element for each section, in order, and nothing else. DASH-06 (2026-12-31): re-pointed — the root is the view's second child, under the page's top (none here); the view's own element until then.
+  const root = (HomeStatementsView({ state }) as React.ReactElement<{ readonly children: readonly [unknown, React.ReactElement<{ readonly children?: React.ReactNode }>] }>).props.children[1];
   const kids = React.Children.toArray(root.props.children) as React.ReactElement<{ readonly section?: unknown }>[];
   assert.deepEqual(kids.map((kid) => kid.props.section), state.sections, 'each section, and nothing after them');
   const html = drawn(state);

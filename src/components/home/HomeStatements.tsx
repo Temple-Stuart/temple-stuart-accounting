@@ -52,6 +52,13 @@
  * inside one calendar month, and one that holds no books day, ask no month-ends: their balance sheets and cash flows are what they
  * were.
  *
+ * DASH-06 (2026-12-31): THE PAGE'S TOP STANDS OVER THE STATEMENTS (HomeTop.tsx): four numbers, net worth day by day, and what was
+ * spent. It is drawn here and mounted by no one else, so the page still holds this one component under its dates. It is handed the
+ * state worked below, the dates' span, today, the Time tab's read and the balance sheets', and asks two reads of its own; the
+ * statements and their reads are what they were. It stands while the balance sheets are read and once the statements stand — not on
+ * refused dates, nor over a failure, which is said once. With neither date in the address the page is on today's year now, where
+ * the lines above say today's month (homeDates.ts HOME_OPENING_PICK).
+ *
  * THE LOOK is the live block's in src/app/globals.css (.ts-live-dash and its parts, and the ledger's rules under the card's
  * class): this file types no colour and no size. DASH-01 (2026-12-27): the chips left — white mono capitals on a rounded
  * ground, a Business book's a dark green typed here, Personal's the titles' violet — and the three constants that drew
@@ -61,6 +68,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BalanceSheetCardView, type BalanceSheetMonthView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
 import { CashFlowCard, ProfitAndLossCard, READING, REFUSED, type CardState } from '@/components/home/HomeStatementCard';
+import HomeTop from '@/components/home/HomeTop';
 import { readBalanceSheetMonths, readBalanceSheets } from '@/components/home/balanceSheetReads';
 import { readStatementMonths, readStatements } from '@/components/home/statementReads';
 import { readLedger, type LedgerAnswer } from '@/components/workbench/operations/ledger/ledgerReads';
@@ -259,10 +267,10 @@ export function StatementsSectionView({ section }: { section: StatementsSection 
   );
 }
 
-/** The page's statements, drawn: nothing on refused dates (the bar says it); reading or failed, one line; then each section (and One truth, until TRUTHOFF-01, 2026-12-21). Pure: no read. */
-export function HomeStatementsView({ state }: { state: HomeStatementsState }) {
+/** The page's statements, drawn: nothing on refused dates (the bar says it); reading or failed, one line; then each section (and One truth, until TRUTHOFF-01, 2026-12-21). Pure: no read. DASH-06 (2026-12-31): and over them the page's top, when it is handed one. */
+export function HomeStatementsView({ state, top }: { state: HomeStatementsState; top?: ReactNode }) {
   if (state.kind === 'refused') return null;
-  return (
+  const statements = (
     <div className="ts-live" data-home-statements={state.kind}>
       {state.kind === 'reading' && <div className={READING} data-home-statements-reading>{LEDGER_LOADING_WORDS}</div>}
       {state.kind === 'failed' && state.words.map((words) => <div key={words} className={REFUSED} data-home-statements-failed>{words}</div>)}
@@ -270,6 +278,7 @@ export function HomeStatementsView({ state }: { state: HomeStatementsState }) {
       {/* TRUTHOFF-01 (2026-12-21): One truth's card (ChecksView, HomeChecks.tsx) was drawn here, after the sections, until then. */}
     </div>
   );
+  return <>{top}{statements}</>;
 }
 
 /** THE READ OF THE TIME SHEET over the bar's span. It hangs on the span alone; an answer is held with the span it answered, and handed back only under it. */
@@ -393,5 +402,8 @@ export default function HomeStatements() {
   // Nothing is drawn before the day is known: the server render does not guess the browser's today.
   if (today === null || dates === null) return null;
   const reads = { dates, today, time, span: statements, sheets };
-  return <HomeStatementsView state={byMonth ? homeStatementsByMonthStateOf(reads, months, ends) : homeStatementsStateOf(reads)} />;
+  const state = byMonth ? homeStatementsByMonthStateOf(reads, months, ends) : homeStatementsStateOf(reads);
+  // DASH-06 (2026-12-31): the page's top — while the balance sheets are read, and once the statements stand.
+  const top = span !== null && (state.kind === 'reading' || state.kind === 'ok') ? <HomeTop statements={state} span={span} today={today} time={time} sheets={sheets} /> : null;
+  return <HomeStatementsView state={state} top={top} />;
 }

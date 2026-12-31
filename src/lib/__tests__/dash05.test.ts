@@ -859,6 +859,7 @@ function hostOver(first: HomeSpan, answer: (from: string, last: string) => Balan
       case 'next/navigation': return { useSearchParams: () => new URLSearchParams({ from: bar.from, to: bar.to }) };
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
+      case '@/components/home/HomeTop': return { default: () => null }; // DASH-06 (2026-12-31): re-pointed — the page mounts its top over the statements; stood in, drawing nothing (dash06.test.ts runs its own code)
       case '@/components/home/balanceSheetReads': return {
         readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return fine(sheetsOver(days)); },
         readBalanceSheetMonths: async (from: string, last: string) => {

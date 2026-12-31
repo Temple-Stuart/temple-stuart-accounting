@@ -342,13 +342,13 @@ test('C4 FIGURES: the headline is the period’s budget as a month — budget ×
 const pairOf = (query: string): HomeDatePair => homeDatePairOf(new URLSearchParams(query));
 const TODAY = '2031-02-14';
 
-test('C5 DATES (DATES-01, 2026-12-20: the one Dates bar’s — one pair, ?from= and ?to=, for both cards; each card its own pair of the four params until then): no params → the current month on both cards; the one pair read and written, the four params read nothing; a param that is there and is not a day is named and nothing is read — never today’s month in its place; one param without its partner names the missing one (each of the two, alone); From after To says its words and reads nothing; both cards read the one span', () => {
+test('C5 DATES (DATES-01, 2026-12-20: the one Dates bar’s — one pair, ?from= and ?to=, for both cards; each card its own pair of the four params until then): no params → the current year on both cards (DASH-06, 2026-12-31: the current month until then); the one pair read and written, the four params read nothing; a param that is there and is not a day is named and nothing is read — never today’s month in its place; one param without its partner names the missing one (each of the two, alone); From after To says its words and reads nothing; both cards read the one span', () => {
   assert.deepEqual({ ...HOME_DATE_PARAMS }, { from: 'from', to: 'to' }); // DATES-01 (2026-12-20): one pair — COMPARE_PARAMS, a pair a card, until then
   assert.deepEqual([...HOME_DATE_SIDES], ['from', 'to']);
-  // NO PARAMS: today's month, its first day to its last, on both.
+  // NO PARAMS: today's year, January 1 to December 31, on both. DASH-06 (2026-12-31): re-pointed — the page opens on this year; today's month, 2031-02-01 to 2031-02-28, until then.
   assert.deepEqual(pairOf(''), { from: null, to: null });
-  const month = { from: '2031-02-01', to: '2031-02-28', read: { from: '2031-02-01', to: '2031-02-28' }, daysWords: '28 days', refusals: [] };
-  assert.deepEqual(homeDatesOf(pairOf(''), TODAY), month);
+  const year = { from: '2031-01-01', to: '2031-12-31', read: { from: '2031-01-01', to: '2031-12-31' }, daysWords: '365 days', refusals: [] };
+  assert.deepEqual(homeDatesOf(pairOf(''), TODAY), year);
   assert.deepEqual([monthSpanOf('2032-02-10'), monthSpanOf('2031-11-30'), monthSpanOf('2031-04-01')], [{ from: '2032-02-01', to: '2032-02-29' }, { from: '2031-11-01', to: '2031-11-30' }, { from: '2031-04-01', to: '2031-04-30' }]);
   assert.throws(() => monthSpanOf('today'), (e: unknown) => e instanceof HomeDatesError && e.code === 'bad-today' && e.message.startsWith('HOME DATES: '), 'a today that is no day'); // DATES-01 (2026-12-20): HomeDatesError — CompareCardsError until then
   assert.deepEqual([homeDaysWords(1), homeDaysWords(2), homeDaysWords(40)], ['1 day', '2 days', '40 days']);
@@ -361,15 +361,15 @@ test('C5 DATES (DATES-01, 2026-12-20: the one Dates bar’s — one pair, ?from=
   assert.deepEqual(dates, { from: '2031-01-10', to: '2031-04-19', read: { from: '2031-01-10', to: '2031-04-19' }, daysWords: '100 days', refusals: [] }); // 22 + 28 + 31 + 19
   const four = 'date=2031-03-05&homeFrom=2031-01-10&homeTo=2031-04-19&travelFrom=2031-09-05&travelTo=2031-10-04';
   assert.deepEqual(pairOf(four), { from: null, to: null }, 'DATES-01 (2026-12-20): the four params are no pair of the page');
-  assert.deepEqual(homeDatesOf(pairOf(four), TODAY), month, 'and read nothing — the month, as with no param');
+  assert.deepEqual(homeDatesOf(pairOf(four), TODAY), year, 'and read nothing — the year, as with no param'); // DASH-06 (2026-12-31): re-pointed — the month until then
   // WRITTEN: the pair into a query, every other param kept; a side that holds nothing is not in it; and read back, the same.
   assert.equal(homeSearchOf('?date=2031-03-05&view=wide', read), 'date=2031-03-05&view=wide&from=2031-01-10&to=2031-04-19');
   assert.deepEqual(pairOf(homeSearchOf('', read)), read);
   assert.equal(homeSearchOf(`?${both}`, pairOf('')), 'date=2031-03-05', 'neither param leaves none in the URL');
-  // ONE BOX CHANGED with neither param: the month the boxes show is written, with that side replaced.
+  // ONE BOX CHANGED with neither param: the year the boxes show is written, with that side replaced. DASH-06 (2026-12-31): re-pointed — the month, through 2031-02-28, until then.
   const changed = homePairWith(pairOf(''), 'from', '2031-02-10', TODAY);
-  assert.deepEqual(changed, { from: '2031-02-10', to: '2031-02-28' });
-  assert.equal(homeSearchOf('', changed), 'from=2031-02-10&to=2031-02-28');
+  assert.deepEqual(changed, { from: '2031-02-10', to: '2031-12-31' });
+  assert.equal(homeSearchOf('', changed), 'from=2031-02-10&to=2031-12-31');
   // With params: that side alone, its partner as it was.
   assert.deepEqual(homePairWith(read, 'to', '2031-09-20', TODAY), { from: '2031-01-10', to: '2031-09-20' });
 
@@ -433,10 +433,10 @@ test('C5 DATES (DATES-01, 2026-12-20: the one Dates bar’s — one pair, ?from=
   assert.equal(count(host, 'replaceState'), 0, 'DATES-01 (2026-12-20): the cards write no URL — the bar does (one replace here until then)');
   assert.doesNotMatch(host, /pushState|useRouter|router\.|scrollTo|scrollIntoView/, 'no new history entry, no navigation, no scroll');
   assert.doesNotMatch(host, /localStorage|sessionStorage|document\.cookie|indexedDB/, 'the dates are kept in the URL alone (and React state, until DATES-01)');
-  // By source — the rule: a refused date is never swapped for a default. The month is read in ONE place: neither param.
+  // By source — the rule: a refused date is never swapped for a default. The pick the page opens on is read in ONE place: neither param. DASH-06 (2026-12-31): re-pointed — monthSpanOf, today's month, until then.
   const datesOf = functionBody(code(DATES_LEAF), 'homeDatesOf') ?? assert.fail('homeDatesOf stands in the dates leaf'); // DATES-01 (2026-12-20): compareDatesOf, in the cards' leaf, until then
-  assert.equal(count(datesOf, 'monthSpanOf('), 1, 'today’s month is read once');
-  assert.match(datesOf, /if \(pair\.from === null && pair\.to === null\) \{\s*const month = monthSpanOf\(today\);/, 'and only with neither param');
+  assert.equal(count(datesOf, 'homePickSpanOf('), 1, 'the pick the page opens on is read once');
+  assert.match(datesOf, /if \(pair\.from === null && pair\.to === null\) \{\s*const opening = homePickSpanOf\(HOME_OPENING_PICK, today\);/, 'and only with neither param');
 });
 
 // ── C6 · DRAWN ───────────────────────────────────────────────────────────────

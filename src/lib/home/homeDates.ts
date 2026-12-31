@@ -33,6 +33,10 @@
  * lit, as it was by the same search. The box that was To is named Through, since its day is counted, and the words for a From
  * past it say so; the param it writes is still ?to=. The rule for a pair, its other refusals and the write did not change, and
  * with neither param the page still opens on this month.
+ *
+ * DASH-06 (2026-12-31) — THE PAGE OPENS ON THIS YEAR. With neither param the dates are a pick's, HOME_OPENING_PICK: January 1 to
+ * December 31 of today's year, where they were today's month — in the rule (homeDatesOf) and in a box changed before any date is in
+ * the address (homePairWith) alike. The rule for a pair, its refusals, the picks and the write did not change.
  */
 import { periodOfDay } from '@/lib/books/period';
 import { isIsoDay } from '@/lib/budget/days';
@@ -87,6 +91,8 @@ export const HOME_DATE_PICKS = [
   { key: 'last-year', words: 'Last year' },
 ] as const;
 export type HomeDatePick = (typeof HOME_DATE_PICKS)[number]['key'];
+/** DASH-06 (2026-12-31): the pick the page is on with neither param in the address — this month's until then. */
+export const HOME_OPENING_PICK: HomeDatePick = 'this-year';
 /** What the dates light: a pick, or CUSTOM when they read a span that is no pick's. */
 export type HomeDatesLit = HomeDatePick | 'custom';
 
@@ -135,13 +141,14 @@ export interface HomeDates {
 }
 
 /**
- * THE PAGE'S DATES from its one pair. Neither there: today's month. Otherwise both must be days — one that is missing, or there
- * and not a day, is named by its own name and nothing is read; no date is filled in. From after To: said, and nothing read.
+ * THE PAGE'S DATES from its one pair. Neither there: today's year (DASH-06, 2026-12-31: HOME_OPENING_PICK — today's month until
+ * then). Otherwise both must be days — one that is missing, or there and not a day, is named by its own name and nothing is read;
+ * no date is filled in. From after To: said, and nothing read.
  */
 export function homeDatesOf(pair: HomeDatePair, today: IsoDay): HomeDates {
   if (pair.from === null && pair.to === null) {
-    const month = monthSpanOf(today);
-    return { from: month.from, to: month.to, read: month, daysWords: homeDaysWords(spanDays(month.from, month.to)), refusals: [] };
+    const opening = homePickSpanOf(HOME_OPENING_PICK, today);
+    return { from: opening.from, to: opening.to, read: opening, daysWords: homeDaysWords(spanDays(opening.from, opening.to)), refusals: [] };
   }
   const from = pair.from !== null && isIsoDay(pair.from) ? pair.from : null;
   const to = pair.to !== null && isIsoDay(pair.to) ? pair.to : null;
@@ -203,11 +210,12 @@ export function homePickOf(dates: HomeDates, today: IsoDay): HomeDatesLit | null
 // ── THE WRITE ───────────────────────────────────────────────────────────────
 
 /**
- * ONE BOX CHANGED: the pair with that side replaced by what the box holds. With neither param the page is on today's month —
- * the dates its boxes show — so both are written; otherwise the other side is kept as it is, missing or not a day included.
+ * ONE BOX CHANGED: the pair with that side replaced by what the box holds. With neither param the page is on today's year (DASH-06,
+ * 2026-12-31: HOME_OPENING_PICK — today's month until then) — the dates its boxes show — so both are written; otherwise the other
+ * side is kept as it is, missing or not a day included.
  */
 export function homePairWith(pair: HomeDatePair, side: HomeDateSide, value: string, today: IsoDay): HomeDatePair {
-  const held: HomeDatePair = pair.from === null && pair.to === null ? monthSpanOf(today) : pair;
+  const held: HomeDatePair = pair.from === null && pair.to === null ? homePickSpanOf(HOME_OPENING_PICK, today) : pair;
   return { ...held, [side]: value };
 }
 
