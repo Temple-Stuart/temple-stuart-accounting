@@ -5,6 +5,8 @@
  *                                    and the caller's bank accounts with their saved balances and their ties
  *   · GET /api/balance-sheet/months?from=&through=   readBalanceSheetMonths (DASH-05, 2026-12-27) — every book's asset and
  *                                    liability lines at the end of each calendar month of a span
+ *   · GET /api/balance-sheet/days?from=&through=   readBalanceMoves (DASH-06, 2026-12-31) — what each asset and liability
+ *                                    account of every book moved by on each day of a span
  *
  * Through the week's reader (workbench/operations/week/weekReads.ts readJson — the one way an answer is read: ok, or the
  * route's own words; signed out by name; nothing filled in), in the statement reader's form (statementReads.ts). This file
@@ -24,13 +26,21 @@
  * place and through its own last day (homeStatements.ts spanMonthsOf — the route's own rule for them); and each month's asset
  * and liability lines, each a code, a name and whole cents. Its lines are carried on as those three, and nothing else of what
  * came. Anything else is not ok, in words, said the same way — never a month over a guessed figure.
+ *
+ * A MOVES ANSWER IS OK (DASH-06, 2026-12-31) only when it is the answer to what was asked, whole: its from and through the ones
+ * asked; its moves a list, each with its book and its code as text, a real day of the span that stands before no move it follows
+ * (the first follows from), a side that is asset or liability, and whole cents. Its moves are carried on as those five, and
+ * nothing else of what came. Anything else is not ok, in words, said the same way — never a day over a guessed figure. Whether
+ * they add up to the balance sheets is not asked here: that is the chart's own tie (src/lib/home/worthChart.ts worthDaysOf).
  */
 import { readJson, type Read } from '@/components/workbench/operations/week/weekReads';
+import { isIsoDay } from '@/lib/budget/days';
 import type {
   BalanceMonthRead, BalanceMonthsBook, BalanceMonthsRead, BalanceSheetBook, BalanceSheetDay, BalanceSheetRead, BankAccountRead, BankTie,
 } from '@/lib/home/balanceSheetCard';
 import { spanMonthsOf, type SpanMonth } from '@/lib/home/homeStatements';
 import { statementFailedWords, type StatementLine } from '@/lib/home/statementCard';
+import type { BalanceMove, BalanceMovesRead } from '@/lib/home/worthChart';
 import { BOOK_WORDS } from '@/lib/operations/ledger';
 
 const failed = (words: string): Read<BalanceSheetRead> => ({ ok: false, words: statementFailedWords(words) });
@@ -186,4 +196,35 @@ export function balanceMonthsAnswerOf(read: Read<Record<string, unknown>>, from:
 /** Every book's balances at the end of each calendar month of a span (DASH-05) — asked of the route, read by the one check above. */
 export async function readBalanceSheetMonths(from: string, through: string): Promise<Read<BalanceMonthsRead>> {
   return balanceMonthsAnswerOf(await readJson(`/api/balance-sheet/months?${new URLSearchParams({ from, through }).toString()}`), from, through);
+}
+
+/** A moves read that is not ok, in words — said as every failed read here is (statementFailedWords). */
+const movesFailed = (words: string): Read<BalanceMovesRead> => ({ ok: false, words: statementFailedWords(words) });
+
+/** The one check of a moves answer, for the span that was asked (DASH-06): the route's failure in its own words, or the answer — whole, or not ok by name. */
+export function balanceMovesAnswerOf(read: Read<Record<string, unknown>>, from: string, through: string): Read<BalanceMovesRead> {
+  if (!read.ok) return movesFailed(read.words);
+  const { from: answeredFrom, through: answeredThrough, moves } = read.value;
+  if (answeredFrom !== from || answeredThrough !== through) return movesFailed(`the days came back for ${JSON.stringify(answeredFrom)} → ${JSON.stringify(answeredThrough)}, not the ${from} → ${through} that was asked`);
+  if (!Array.isArray(moves)) return movesFailed('the days came back without their moves');
+  const checked: BalanceMove[] = [];
+  let after = from;
+  for (const [i, value] of moves.entries()) {
+    const where = `move ${i + 1} of ${moves.length}`;
+    if (!isRecord(value) || !isText(value.book_id) || !isText(value.code)) return movesFailed(`the days came back with ${where} without its book and its code`);
+    const { day, book_id, code, side, cents } = value;
+    if (!isIsoDay(day)) return movesFailed(`the days came back with ${where}, of ${code}, on ${JSON.stringify(day)} — not a day`);
+    if (day > through) return movesFailed(`the days came back with ${where}, of ${code}, on ${day} — past ${through}`);
+    if (day < after) return movesFailed(`the days came back with ${where}, of ${code}, on ${day} — before ${after}, the day it follows`);
+    if (side !== 'asset' && side !== 'liability') return movesFailed(`the days came back with ${where}, of ${code}, on the side ${JSON.stringify(side)} — neither asset nor liability`);
+    if (!isCents(cents)) return movesFailed(`the days came back with ${where}, of ${code}, not in whole cents`);
+    checked.push({ day, book_id, code, side, cents });
+    after = day;
+  }
+  return { ok: true, value: { from, through, moves: checked } };
+}
+
+/** What every book's asset and liability accounts moved by, day by day over a span (DASH-06) — asked of the route, read by the one check above. */
+export async function readBalanceMoves(from: string, through: string): Promise<Read<BalanceMovesRead>> {
+  return balanceMovesAnswerOf(await readJson(`/api/balance-sheet/days?${new URLSearchParams({ from, through }).toString()}`), from, through);
 }

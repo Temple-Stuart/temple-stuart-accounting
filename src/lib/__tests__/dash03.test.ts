@@ -174,7 +174,7 @@ function bandOver(query: string) {
   return { draw: (): BandDrawn => react.render(() => component({ children: 'what the banner is handed' })), move: (next: string): void => { address = next; }, passes: react.passes as BandDrawn[], replaced, required, todayReads };
 }
 
-test('N3 ITS OWN CODE, RUN — the first draw holds the page’s name and the currency alone; the next, the address’s span; the address moved, the line follows; neither param, today’s month; refused addresses, the currency alone; it draws the frame’s band and hands it what it is handed (FRAME-01, 2026-12-29: its own view, handed nothing, until then), imports seven things, reads the clock on mount alone and writes nothing', () => {
+test('N3 ITS OWN CODE, RUN — the first draw holds the page’s name and the currency alone; the next, the address’s span; the address moved, the line follows; neither param, today’s year (DASH-06, 2026-12-31: today’s month until then); refused addresses, the currency alone; it draws the frame’s band and hands it what it is handed (FRAME-01, 2026-12-29: its own view, handed nothing, until then), imports seven things, reads the clock on mount alone and writes nothing', () => {
   const lineOver = (query: string): readonly string[] => bandOver(query).draw().props.line;
   const band = bandOver('keep=kite&from=2031-01-05&to=2031-01-20');
   const drawn = band.draw();
@@ -185,8 +185,8 @@ test('N3 ITS OWN CODE, RUN — the first draw holds the page’s name and the cu
   band.move('from=2031-12-15&to=2032-01-14');
   assert.deepEqual(band.draw().props.line, ['Dec 15, 2031 – Jan 14, 2032', FUNCTIONAL_CURRENCY]);
   assert.deepEqual(band.todayReads, [1], 'the browser’s today is read once, after the first draw — never while drawing');
-  // NEITHER PARAM: today's month. REFUSED ADDRESSES: nothing is read, so the currency alone — no span is made up.
-  assert.deepEqual(lineOver('keep=kite'), ['Jan 1 – Jan 31, 2031', FUNCTIONAL_CURRENCY]);
+  // NEITHER PARAM: today's year. REFUSED ADDRESSES: nothing is read, so the currency alone — no span is made up. DASH-06 (2026-12-31): re-pointed — the page opens on this year; today's month, Jan 1 – Jan 31, 2031, until then.
+  assert.deepEqual(lineOver('keep=kite'), ['Jan 1 – Dec 31, 2031', FUNCTIONAL_CURRENCY]);
   for (const refused of ['from=2031-01-21&to=2031-01-20', 'from=2031-01-05&to=soon', 'to=2031-01-20']) assert.deepEqual(lineOver(refused), [FUNCTIONAL_CURRENCY], refused);
   // ITS SEVEN IMPORTS; it writes nothing.
   assert.deepEqual([...new Set(band.required)].sort(), ['@/components/shell/PageBand', '@/lib/home/homeBanner', '@/lib/home/homeDates', '@/lib/home/homeName', '@/lib/localToday', 'next/navigation', 'react']);

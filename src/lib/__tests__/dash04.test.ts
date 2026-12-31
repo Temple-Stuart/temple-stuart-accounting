@@ -866,6 +866,7 @@ function hostOver(first: HomeSpan) {
       case 'next/navigation': return { useSearchParams: () => new URLSearchParams({ from: bar.from, to: bar.to }) };
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
+      case '@/components/home/HomeTop': return { default: () => null }; // DASH-06 (2026-12-31): re-pointed — the page mounts its top over the statements; stood in, drawing nothing (dash06.test.ts runs its own code)
       case '@/components/home/balanceSheetReads': return { readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return fine(sheetsOver(days)); }, readBalanceSheetMonths: () => new Promise<never>(() => {}) }; // DASH-05 (2026-12-27): re-pointed — the host's fifth reader, the month-ends', which never answers here (dash05.test.ts runs it)
       case '@/components/home/statementReads': return {
         readStatements: async (from: string, through: string) => { asked.statements.push([from, through]); return fine(statementsOver(from, through)); },
@@ -937,7 +938,7 @@ test('M5 THE HOST, RUN — dates that touch two calendar months ask the months o
   assert.equal(count(source, 'const byMonth = span !== null && holdsMonthColumns(span);'), 1);
   assert.equal(count(source, 'const monthsSpan = span === null || days === null || !byMonth ? null : statementsSpanOf(span, days);\n  const months = useStatementMonthsRead(monthsSpan);'), 1); // DASH-05 (2026-12-27): re-pointed — the span stood inside the call until then: the month-ends are asked over the same one
   assert.equal(count(source, 'return held !== null && held.span === span ? held.read : null;'), 1);
-  assert.equal(count(source, 'return <HomeStatementsView state={byMonth ? homeStatementsByMonthStateOf(reads, months, ends) : homeStatementsStateOf(reads)} />;'), 1); // DASH-05 (2026-12-27): re-pointed — the month-ends' read handed on beside the months'
+  assert.equal(count(source, 'const state = byMonth ? homeStatementsByMonthStateOf(reads, months, ends) : homeStatementsStateOf(reads);'), 1); // DASH-05 (2026-12-27): re-pointed — the month-ends' read handed on beside the months'. DASH-06 (2026-12-31): re-pointed — the state is named, and handed to the page's top and to the view; it stood inside the view's own line until then
 });
 
 // ── M6 · THE SHEET, DRAWN ────────────────────────────────────────────────────

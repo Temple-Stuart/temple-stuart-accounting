@@ -219,13 +219,13 @@ const incomeOver = (from: string, to: string): CompareIncome => ({ from, to, lin
 
 // ── D1 · THE RULE ────────────────────────────────────────────────────────────
 
-test('D1 THE RULE — neither param: today’s month, its first day to its last; a side missing, or there and not a day, is named by its own param and nothing is read, no date filled in; From after To: said, nothing read; a today that is no day is refused by name', () => {
-  // NEITHER PARAM: today's month — whatever today is.
+test('D1 THE RULE — neither param: today’s year, January 1 to December 31 (DASH-06, 2026-12-31: today’s month until then); a side missing, or there and not a day, is named by its own param and nothing is read, no date filled in; From after To: said, nothing read; a today that is no day is refused by name', () => {
+  // NEITHER PARAM: today's year — whatever today is. DASH-06 (2026-12-31): re-pointed — the page opens on this year; its first day to its last of today's month, 31, 29, 31 and 30 days, until then.
   for (const [today, from, to, days] of [
-    [TODAY, '2031-01-01', '2031-01-31', '31 days'],
-    [LEAP_DAY, '2032-02-01', '2032-02-29', '29 days'],
-    [YEAR_END, '2030-12-01', '2030-12-31', '31 days'],
-    ['2029-04-01', '2029-04-01', '2029-04-30', '30 days'],
+    [TODAY, '2031-01-01', '2031-12-31', '365 days'],
+    [LEAP_DAY, '2032-01-01', '2032-12-31', '366 days'],
+    [YEAR_END, '2030-01-01', '2030-12-31', '365 days'],
+    ['2029-04-01', '2029-01-01', '2029-12-31', '365 days'],
   ] as const) assert.deepEqual(datesOf('', today), { from, to, read: { from, to }, daysWords: days, refusals: [] }, today);
   // A SIDE MISSING: named by its param; the other side kept in its box; nothing read — never filled in from this month or from the other side.
   assert.deepEqual(datesOf('from=2031-01-05'), refusedAs('2031-01-05', '', ['?to= is not a day (YYYY-MM-DD)']));
@@ -293,8 +293,8 @@ test('D2 THE PICKS — This year, This quarter, This month, Last month, Last 30 
     const dates = datesOf(homeSearchOf('', homePickSpanOf(pick, today)), today);
     assert.deepEqual([dates.read, dates.daysWords, homePickOf(dates, today)], [{ from, to }, days, pick], `${today} ${pick}: read, counted and lit`);
   }
-  // NEITHER PARAM: the boxes show today's month, so This month is lit.
-  for (const today of [TODAY, LEAP_DAY, YEAR_END]) assert.equal(homePickOf(datesOf('', today), today), 'this-month', today);
+  // NEITHER PARAM: the boxes show today's year, so This year is lit. DASH-06 (2026-12-31): re-pointed — the page opens on this year; today's month, and this-month, until then.
+  for (const today of [TODAY, LEAP_DAY, YEAR_END]) assert.equal(homePickOf(datesOf('', today), today), 'this-year', today);
   // TWO PICKS THAT READ ONE SPAN: the first in the order is lit. FRAME-01 (2026-12-29): no two of the four could until then.
   for (const [today, first, second] of [['2031-04-30', 'this-month', 'last-30-days'], ['2031-01-01', 'this-quarter', 'next-90-days']] as const) {
     assert.deepEqual(homePickSpanOf(first, today), homePickSpanOf(second, today), `${today}: one span`);
@@ -377,12 +377,12 @@ test('D3 THE BAR — its panel, drawn: the seven picks, each with the days it me
     assert.deepEqual([bar.draw().words, bar.draw().lit, bar.draw().open], [words, key, false]);
   }
   assert.equal(bar.replaced.length, 1 + PICKED.length, 'one replace a pick or an Apply, and no other');
-  // WITH NEITHER PARAM a box holds both sides: the month the boxes showed, with that side changed.
+  // WITH NEITHER PARAM a box holds both sides: the year the boxes showed, with that side changed. DASH-06 (2026-12-31): re-pointed — the page opens on this year; This month, and through 2031-01-31, until then.
   const blank = barOver('keep=kite');
-  assert.equal(blank.draw().words, 'This month', 'the page opens on this month');
+  assert.equal(blank.draw().words, 'This year', 'the page opens on this year');
   blank.opened().onBox('from', '2031-01-09');
   blank.draw().panel?.onApply();
-  assert.deepEqual(blank.replaced, ['/home?keep=kite&from=2031-01-09&to=2031-01-31']);
+  assert.deepEqual(blank.replaced, ['/home?keep=kite&from=2031-01-09&to=2031-12-31']);
   assert.deepEqual(homePairWith(pairOf(''), 'to', '2031-01-25', TODAY), { from: '2031-01-01', to: '2031-01-25' });
   // THE ADDRESS'S OWN DATES REFUSED: said beside the button, a full stop after each; no pick named, and nothing mended.
   for (const [query, said] of [
@@ -416,10 +416,10 @@ test('D4 ONE TRUTH — one ?from and ?to, and both cards read that same span: th
   beside.draw();
   assert.deepEqual(asks(beside.asked.slice(4)), ['sheet 2031-01-05 → 2031-02-04', 'sheet 2031-01-05 → 2031-02-04', 'income 2031-01-05 → 2031-02-04', 'income 2031-01-05 → 2031-02-04']);
   assert.deepEqual(beside.replaced, [], 'the cards write no address');
-  // THE OLD FOUR ALONE read nothing: the page is on today's month, as with no param at all.
+  // THE OLD FOUR ALONE read nothing: the page is on today's year, as with no param at all. DASH-06 (2026-12-31): re-pointed — on today's month, through 2031-01-31, until then.
   const alone = cardsOver(OLD_FOUR);
   alone.draw();
-  assert.deepEqual(asks(alone.asked), ['sheet 2031-01-01 → 2031-01-31', 'sheet 2031-01-01 → 2031-01-31', 'income 2031-01-01 → 2031-01-31', 'income 2031-01-01 → 2031-01-31']);
+  assert.deepEqual(asks(alone.asked), ['sheet 2031-01-01 → 2031-12-31', 'sheet 2031-01-01 → 2031-12-31', 'income 2031-01-01 → 2031-12-31', 'income 2031-01-01 → 2031-12-31']);
   assert.deepEqual(pairOf(OLD_FOUR), { from: null, to: null });
   assert.deepEqual(datesOf(OLD_FOUR), datesOf(''));
   assert.deepEqual(pairOf(`from=2031-01-05&to=2031-01-20&${OLD_FOUR}`), { from: '2031-01-05', to: '2031-01-20' });
