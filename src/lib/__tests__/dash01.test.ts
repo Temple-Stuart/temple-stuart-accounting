@@ -139,8 +139,8 @@ const LLC: StatementsSection = { key: 'book-larkspur', kind: 'llc', chip: 'Larks
 const YOURS: StatementsSection = { key: 'personal', kind: 'personal', chip: PERSONAL_EYEBROW, pnl: ok({ ...PNL, key: 'personal' }), cashFlow: ok(NO_FLOW), balanceSheet: ok(ONE_DAY) };
 
 const drawnPnl = (state: CardState<ProfitAndLoss>): string => renderToStaticMarkup(createElement(ProfitAndLossCard, { state }));
-const drawnSheet = (state: CardState<BalanceSheetView>): string => renderToStaticMarkup(createElement(BalanceSheetCardView, { state }));
-const drawnFlow = (state: CardState<CashFlow>): string => renderToStaticMarkup(createElement(CashFlowCard, { state }));
+const drawnSheet = (state: StatementsSection['balanceSheet']): string => renderToStaticMarkup(createElement(BalanceSheetCardView, { state })); // DASH-05 (2026-12-27): re-pointed — a CardState<BalanceSheetView> until then: a section's balance sheet may be one by month
+const drawnFlow = (state: StatementsSection['cashFlow']): string => renderToStaticMarkup(createElement(CashFlowCard, { state })); // DASH-05 (2026-12-27): re-pointed — a CardState<CashFlow> until then: a section's cash flow may be one by month
 /** A section's three statements, each drawn alone — what its three panes are to hold. */
 const alone = (section: StatementsSection): Record<StatementTab, string> => ({ pnl: drawnPnl(section.pnl), 'balance-sheet': drawnSheet(section.balanceSheet), 'cash-flow': drawnFlow(section.cashFlow) });
 
@@ -437,7 +437,7 @@ test('K5 THE INCOME STATEMENT — a pane of its book’s card, with no h3: it op
   assert.equal(drawnPnl({ kind: 'failed', words: refused }), `<div class="ts-live-dash__pane ts-live-dash__pane--words" data-statement-card="pnl" data-card-state="failed">${refused.map((words) => `<div class="${REFUSED}" data-card-failed="pnl">${words}</div>`).join('')}</div>`);
   // BY SOURCE: the card types no words of its own for the head or the note, and draws no h3.
   const cards = code(CARDS);
-  assert.equal(count(cards, '{ACCOUNT_HEAD_WORDS}'), 3, 'the head over the names: the income statement’s, the income statement’s by month, and the cash flow’s'); // DASH-04 (2026-12-27): re-pointed — 2 until then: an income statement that holds months is drawn on a sheet of its own, which draws the head once more
+  assert.equal(count(cards, '{ACCOUNT_HEAD_WORDS}'), 4, 'the head over the names: the income statement’s, the income statement’s by month, the cash flow’s, and the cash flow’s by month'); // DASH-04 (2026-12-27): re-pointed — 2 until then: an income statement that holds months is drawn on a sheet of its own, which draws the head once more. DASH-05 (2026-12-27): re-pointed — 3 until then: a cash flow by month is drawn on that sheet too, and draws the head once more
   assert.equal(count(cards, '{VARIANCE_NOTE_WORDS}'), 2); // DASH-04 (2026-12-27): re-pointed — 1 until then: the line stands under that sheet too
   assert.doesNotMatch(cards, /<h3|'Account'|'Variance'|ts-post-card__title|ts-post-card--stack/, 'no h3, no box, no head typed here');
 });
@@ -463,7 +463,7 @@ test('K6 THE BALANCE SHEET AND THE CASH FLOW — each a pane of its book’s car
     assert.deepEqual([...html.matchAll(/data-balance-sheet-row="([^"]*)"/g)].map((m) => m[1]), ['Till float', 'Clay on the shelf', 'Held in all', 'Kiln loan', 'Left to the potter'], `${days}: its rows as they were`);
   }
   assert.equal(drawnSheet({ kind: 'reading' }), `<div class="ts-live-dash__pane ts-live-dash__pane--words" data-statement-card="balance-sheet" data-card-state="reading"><div class="${READING}" data-card-reading="balance-sheet">${LEDGER_LOADING_WORDS}</div></div>`);
-  assert.equal(count(code(SHEET_VIEW), '{ACCOUNT_HEAD_WORDS}'), 1, 'the head over the names, read from the leaf');
+  assert.equal(count(code(SHEET_VIEW), '{ACCOUNT_HEAD_WORDS}'), 2, 'the head over the names, read from the leaf: the balance sheet’s, and the balance sheet’s by month'); // DASH-05 (2026-12-27): re-pointed — 1 until then: a balance sheet by month is drawn on a sheet of its own, which draws the head once more
   assert.doesNotMatch(code(SHEET_VIEW), /<h3|BALANCE_SHEET_TITLE|ts-post-card__title|ts-post-card--stack/, 'no h3 and no box in the balance sheet’s view');
 
   // THE CASH FLOW'S COLUMNS, for a count of heads.

@@ -80,6 +80,13 @@
  *   span than the statements', months with no statements read, statements with no months, a book of the balance sheets the
  *   months do not hold; then a line in a month the dates do not hold, and a month's line on the wrong side. A P&L asked for no
  *   month (llcProfitAndLossOf, yourProfitAndLossOf) holds none, on itself and on every row, and is the P&L it was.
+ * THE CASH FLOW BY MONTH (DASH-05, 2026-12-27): over the same dates the page asks for each cash flow by month too
+ *   (cashFlowByMonthOf), on the dates' own month columns (monthColumnsOf — every calendar month they touch, headed as the P&L's
+ *   are; the balance sheet by month stands on them as well, balanceSheetCard.ts): the same rows, a figure under EVERY month —
+ *   BLANK in one the books were not read over, one after their last day: never 0, never the last cash carried on — and each
+ *   row's total: the first month's start, the money's sum, the last month's end. One working (flowWorkedOf) is under both
+ *   cashFlowOf, which holds the books' own months alone and their Total, and its twin. A month read that the columns do not hold
+ *   is refused by name; with no cash row, or no books day, both hand back the one cash flow of words alone.
  * THE MONEY: every figure through functionalMoneyWords, a null figure as BLANK; this directory is in the books currency
  *   lane (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -90,7 +97,7 @@ import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import { periodOf } from '@/lib/books/period';
 import { parseBudgetCode } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
-import type { BalanceSheetBook, BalanceSheetDay, BalanceSheetDays, BalanceSheetRead } from '@/lib/home/balanceSheetCard';
+import type { BalanceSheetBook, BalanceSheetDay, BalanceSheetDays, BalanceSheetRead, MonthColumn } from '@/lib/home/balanceSheetCard';
 import { NOTHING_IN_DATES_WORDS, type CompareRead } from '@/lib/home/compareCards';
 import type { HomeSpan } from '@/lib/home/homeDates';
 import { MONTH_NAMES, NOTE_JOIN, type MonthCardAmount } from '@/lib/home/monthCards';
@@ -286,6 +293,13 @@ export function spanMonthsOf(from: IsoDay, through: IsoDay): SpanMonth[] {
 
 /** Whether a P&L holds month columns over these dates: they touch two calendar months or more. */
 export const holdsMonthColumns = (span: HomeSpan): boolean => monthsOf(span.from, span.to).length > 1;
+
+/** The dates' month columns (DASH-05, 2026-12-27): every calendar month they touch, first to last, whether the books were read over it or not, each with its head — what the balance sheet and the cash flow by month stand on, as the P&L stands on its own. */
+export function monthColumnsOf(span: HomeSpan): MonthColumn[] {
+  const months = monthsOf(span.from, span.to);
+  const heads = monthHeadsOf(months);
+  return months.map((month, i) => ({ month, head: heads[i] }));
+}
 
 /** The tie of an account's months to its Actual, broken — typed once here: the account, what its months add to and what its Actual reads, each figure by the books' formatter. */
 export const monthsTieWords = (account: string, sum: string, actual: string): string =>
@@ -815,6 +829,31 @@ export interface CashFlow {
   readonly nothing: string | null;
 }
 
+/** A cash flow's figure under a month column (DASH-05, 2026-12-27): a cash flow's figure — or, in a month the books were not read over, BLANK, with no cents and no tone. */
+export interface CashFlowMonthFigure {
+  readonly cents: number | null;
+  readonly text: string;
+  readonly tone: 'in' | 'out' | null;
+}
+
+/** A cash flow row by month (DASH-05): a figure under every month column, then its total over the months read — the first one's start, the money's sum, the last one's end — and the rows it opens into. */
+export interface CashFlowMonthRow {
+  readonly key: string;
+  readonly name: string;
+  readonly whole: boolean;
+  readonly months: readonly CashFlowMonthFigure[];
+  readonly total: CashFlowFigure;
+  readonly opens: readonly CashFlowMonthRow[];
+}
+
+/** A cash flow on the dates' month columns (DASH-05): their heads, first to last, and its rows. */
+export interface CashFlowByMonth {
+  /** A Business book's id, or PERSONAL_FLOW_KEY. */
+  readonly key: string;
+  readonly months: readonly string[];
+  readonly rows: readonly CashFlowMonthRow[];
+}
+
 const balanceFigure = (cents: number): CashFlowFigure => ({ cents, text: functionalMoneyWords(cents), tone: null });
 const moneyFigure = (cents: number): CashFlowFigure => (cents > 0 ? { cents, text: `+${functionalMoneyWords(cents)}`, tone: 'in' } : { cents, text: functionalMoneyWords(cents), tone: cents < 0 ? 'out' : null });
 
@@ -938,31 +977,53 @@ function cashMonthsOf(flow: CashFlowRead, owner: FlowBooks, books: readonly Book
   });
 }
 
+/** What a cash flow is worked from (cashFlowOf's own, named with DASH-05, 2026-12-27): its key, the books, the span statements — null when the dates hold no books day — and the balance sheets with their two days. */
+interface CashFlowInput {
+  readonly key: string;
+  readonly books: readonly BookRef[];
+  readonly read: SpanStatementsRead | null;
+  readonly sheets: BalanceSheetRead;
+  readonly days: BalanceSheetDays;
+}
+
+/** A cash flow's row, worked (DASH-05): its cents in each month read, its total over them, and the way its figures are worded — a balance's or money's. */
+interface FlowRowWorked {
+  readonly key: string;
+  readonly name: string;
+  readonly whole: boolean;
+  readonly cents: readonly number[];
+  readonly total: number;
+  readonly figureOf: (cents: number) => CashFlowFigure;
+  readonly opens: readonly FlowRowWorked[];
+}
+
+/** A cash flow, worked (DASH-05): its book's or books' name, the months read and its rows over them — or, with no books day or no cash row, the words that stand in the rows' place. */
+type FlowWorked =
+  | { readonly nothing: string }
+  | { readonly nothing: null; readonly name: string; readonly months: readonly CashMonth[]; readonly rows: readonly FlowRowWorked[] };
+
 /**
- * THE CASH FLOW (R6) of one key — a Business book's id, or PERSONAL_FLOW_KEY. `read` is the span statements, null when the
- * dates hold no books day (NOTHING_IN_DATES_WORDS); the first column's sheet gives the first month's start.
+ * THE CASH FLOW (R6) of one key — a Business book's id, or PERSONAL_FLOW_KEY — worked once for both its exports (DASH-05, 2026-12-27:
+ * cashFlowOf's own until then). `read` is the span statements, null when the dates hold no books day (NOTHING_IN_DATES_WORDS); the first
+ * column's sheet gives the first month's start.
  */
-export function cashFlowOf(input: { readonly key: string; readonly books: readonly BookRef[]; readonly read: SpanStatementsRead | null; readonly sheets: BalanceSheetRead; readonly days: BalanceSheetDays }): CashFlow {
-  const { key, books, read, sheets, days } = input;
-  if (read === null || days.first === null) return { key, heads: [], rows: [], nothing: NOTHING_IN_DATES_WORDS };
+function flowWorkedOf({ key, books, read, sheets, days }: CashFlowInput): FlowWorked {
+  if (read === null || days.first === null) return { nothing: NOTHING_IN_DATES_WORDS };
   sameBooks(read, books);
   const owner = flowBooksOf(key, books);
   const flow = flowOf(read, key, owner.name);
-  if (flow.rows.length === 0) return { key, heads: [], rows: [], nothing: NO_CASH_ROW_WORDS };
+  if (flow.rows.length === 0) return { nothing: NO_CASH_ROW_WORDS };
   const months = cashMonthsOf(flow, owner, books, read, sheetOn(sheets, days.first.through));
-  const withTotal = months.length > 1;
-  const heads = [...months.map((m) => m.head), ...(withTotal ? [TOTAL_WORD] : [])];
-  const across = (figure: (m: CashMonth) => number, total: number): number[] => [...months.map(figure), ...(withTotal ? [total] : [])];
-  const rows: CashFlowRow[] = [];
+  const rows: FlowRowWorked[] = [];
 
-  // Cash at the start — always drawn.
-  rows.push({ key: 'start', name: CASH_START_WORDS, whole: false, figures: across((m) => m.start, months[0].start).map(balanceFigure), opens: [] });
-  // The month's money, by what each entry that touched cash moved it for — a row 0 in every column not drawn.
+  // Cash at the start — always drawn; over all the months, the first one's.
+  rows.push({ key: 'start', name: CASH_START_WORDS, whole: false, cents: months.map((m) => m.start), total: months[0].start, figureOf: balanceFigure, opens: [] });
+  // The month's money, by what each entry that touched cash moved it for — a row 0 in every month not drawn.
   for (const row of FLOW_ROWS[owner.kind]) {
-    const ofMonth = (m: CashMonth): number => (m.money.has(row.key) ? (m.money.get(row.key) as number) : 0);
-    const cents = across(ofMonth, sumOf(months.map(ofMonth), `${owner.name}'s ${row.name}`));
+    const cents = months.map((m) => (m.money.has(row.key) ? (m.money.get(row.key) as number) : 0));
+    const total = sumOf(cents, `${owner.name}'s ${row.name}`);
     if (cents.every((c) => c === 0)) continue;
-    const opens: CashFlowRow[] = [];
+    const opens: FlowRowWorked[] = [];
     if (row.key === 'other') {
       // Its accounts: the book's own first, then another book's — each by code, then name.
       const accounts = new Map<string, { readonly own: boolean; readonly code: string; readonly name: string }>();
@@ -970,17 +1031,51 @@ export function cashFlowOf(input: { readonly key: string; readonly books: readon
       const order = (a: { own: boolean; code: string; name: string }, b: { own: boolean; code: string; name: string }): number =>
         Number(b.own) - Number(a.own) || (a.code < b.code ? -1 : a.code > b.code ? 1 : a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
       for (const [at, account] of [...accounts.entries()].sort(([, a], [, b]) => order(a, b))) {
-        const ofAccount = (m: CashMonth): number => { const held = m.others.get(at); return held === undefined ? 0 : held.cents; };
-        const figures = across(ofAccount, sumOf(months.map(ofAccount), `${owner.name}'s ${account.name}`));
-        if (figures.every((c) => c === 0)) continue;
-        opens.push({ key: `other\u0000${at}`, name: account.name, whole: false, figures: figures.map(moneyFigure), opens: [] });
+        const ofAccount = months.map((m) => { const held = m.others.get(at); return held === undefined ? 0 : held.cents; });
+        const sum = sumOf(ofAccount, `${owner.name}'s ${account.name}`);
+        if (ofAccount.every((c) => c === 0)) continue;
+        opens.push({ key: `other\u0000${at}`, name: account.name, whole: false, cents: ofAccount, total: sum, figureOf: moneyFigure, opens: [] });
       }
     }
-    rows.push({ key: row.key, name: row.name, whole: false, figures: cents.map(moneyFigure), opens });
+    rows.push({ key: row.key, name: row.name, whole: false, cents, total, figureOf: moneyFigure, opens });
   }
-  // Cash at the end — always drawn.
-  rows.push({ key: 'end', name: CASH_END_WORDS, whole: true, figures: across((m) => m.end, months[months.length - 1].end).map(balanceFigure), opens: [] });
-  return { key, heads, rows, nothing: null };
+  // Cash at the end — always drawn; over all the months, the last one's.
+  rows.push({ key: 'end', name: CASH_END_WORDS, whole: true, cents: months.map((m) => m.end), total: months[months.length - 1].end, figureOf: balanceFigure, opens: [] });
+  return { nothing: null, name: owner.name, months, rows };
+}
+
+/** A cash flow of words alone: no cash row, or no books day. */
+const wordsAloneOf = (key: string, nothing: string): CashFlow => ({ key, heads: [], rows: [], nothing });
+
+/** THE CASH FLOW of one key over the months the books were read over: a column each, then their Total at two months or more. */
+export function cashFlowOf(input: CashFlowInput): CashFlow {
+  const worked = flowWorkedOf(input);
+  if (worked.nothing !== null) return wordsAloneOf(input.key, worked.nothing);
+  const withTotal = worked.months.length > 1;
+  const flowRowOf = (row: FlowRowWorked): CashFlowRow => ({ key: row.key, name: row.name, whole: row.whole, figures: (withTotal ? [...row.cents, row.total] : row.cents).map(row.figureOf), opens: row.opens.map(flowRowOf) });
+  return { key: input.key, heads: [...worked.months.map((m) => m.head), ...(withTotal ? [TOTAL_WORD] : [])], rows: worked.rows.map(flowRowOf), nothing: null };
+}
+
+/**
+ * THE SAME CASH FLOW ON THE DATES' MONTH COLUMNS (DASH-05, 2026-12-27): its rows, a figure under every column — BLANK in one the books were
+ * not read over — and their total. A month read that the columns do not hold is refused by name; with no cash row, or no books day, the
+ * cash flow of words alone, as cashFlowOf hands it back.
+ */
+export function cashFlowByMonthOf(input: CashFlowInput, columns: readonly MonthColumn[]): CashFlow | CashFlowByMonth {
+  const worked = flowWorkedOf(input);
+  if (worked.nothing !== null) return wordsAloneOf(input.key, worked.nothing);
+  const read = worked.months.map((m) => m.month);
+  for (const month of read) if (!columns.some((column) => column.month === month)) throw new HomeStatementsError('bad-span', `${worked.name}'s cash flow: your books were read over ${month}, a month the dates do not hold`);
+  const at = columns.map((column) => read.indexOf(column.month));
+  const monthRowOf = (row: FlowRowWorked): CashFlowMonthRow => ({
+    key: row.key,
+    name: row.name,
+    whole: row.whole,
+    months: at.map((i): CashFlowMonthFigure => (i === -1 ? { cents: null, text: BLANK, tone: null } : row.figureOf(row.cents[i]))),
+    total: row.figureOf(row.total),
+    opens: row.opens.map(monthRowOf),
+  });
+  return { key: input.key, months: columns.map((column) => column.head), rows: worked.rows.map(monthRowOf) };
 }
 
 // ── ONE TRUTH'S FOUR TIES ───────────────────────────────────────────────────
