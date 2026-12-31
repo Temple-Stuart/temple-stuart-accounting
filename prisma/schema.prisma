@@ -5213,17 +5213,17 @@ model work_log_line_tasks {
 }
 
 /// SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): AN ORDER — the deal of one request from the guest home page
-/// (src/lib/frontServices.ts): one row for each request, its price worked out by the server from the answers it kept, in cents;
-/// and, once a card is saved, Stripe's name for the card, its brand and last four digits, the sentence that was agreed to, the day
-/// of the terms that were agreed to, and the instant. NOTHING IS CHARGED FROM IT YET. Written by src/app/api/proposals/route.ts
-/// (the row, and replaced on the one before it) and src/app/api/proposals/add/route.ts (the card, and how the visitor found the
-/// site). Its seven CHECKs and its foreign key to proposals (service_orders_proposal_id_fkey, ON DELETE RESTRICT) live in the
-/// migration, 20261229190000_service_pay_01_orders. NO relation is declared: one would add a line to the proposals block, and no
-/// cited line of this file may move, so proposal_id is a scalar here and the database holds its foreign key.
+/// (src/lib/frontServices.ts): one row for each request, its price worked out by the server from the answers it kept, or since
+/// SERVICE-PAY-02 the one the owner sent, in cents; and, once a card is saved, Stripe's name for the card, its brand and last four
+/// digits, the sentence that was agreed to, the day of the terms that were agreed to, and the instant. SERVICE-PAY-02 (Alex, design
+/// canvas, 2026-12-29): IT IS CHARGED FROM NOW, and where it went is kept after updated_at. Written by src/app/api/proposals/route.ts
+/// (the row, and replaced on the one before it) and its add/route.ts (the card, and how the visitor found the site), then by
+/// src/lib/orders/orderFlow.ts alone. Its CHECKs and its foreign key to proposals (ON DELETE RESTRICT) live in the two migrations,
+/// _service_pay_01_orders and _service_pay_02_charges. NO relation is declared: no cited line of this file may move, so proposal_id is a scalar.
 model service_orders {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   proposal_id    String    @unique @db.Uuid
-  state          String    @default("open") @db.VarChar(10) // CHECK-enforced in SQL (service_orders_state_chk): 'open' | 'ready' | 'replaced'
+  state          String    @default("open") @db.VarChar(10) // CHECK-enforced in SQL (service_orders_state_chk), by twelve words: src/lib/orders/orders.ts ORDER_STATES
   once_cents     Int?
   month_cents    Int?
   hour_cents     Int?
@@ -5238,4 +5238,42 @@ model service_orders {
   found          String?   @db.VarChar(40)
   created_at     DateTime  @default(now()) @db.Timestamptz(6)
   updated_at     DateTime  @updatedAt @db.Timestamptz(6)
+  attempt             String?   @db.Uuid // SERVICE-PAY-02: its last charge, or its last pay link
+  stripe_customer     String?   @db.VarChar(255)
+  stripe_subscription String?   @unique @db.VarChar(255)
+  link_id             String?   @db.VarChar(255) // there while the state is linked, and at no other time; link_url too
+  link_url            String?   @db.Text
+  priced_at           DateTime? @db.Timestamptz(6) // the owner sent its price
+  approved_at         DateTime? @db.Timestamptz(6)
+  paid_at             DateTime? @db.Timestamptz(6) // its last payment here; a renewal is Stripe's own
+  paid_through        DateTime? @db.Timestamptz(6)
+  ends_at             DateTime? @db.Timestamptz(6) // the day a canceled plan ends
+  closed_at           DateTime? @db.Timestamptz(6)
+  past_due            Boolean   @default(false)
+}
+
+/// SERVICE-PAY-02 (Alex, design canvas, 2026-12-29): THE LEDGER OF WHAT WAS ASKED OF STRIPE for an order — one row for each thing that
+/// became of a charge: sent, linked (a pay link was made for it), paid, refused or void. An attempt is one charge or one link, and holds
+/// each event once. It is written BEFORE Stripe is asked, and by src/lib/orders/orderFlow.ts alone. APPEND-ONLY: the trigger
+/// service_charges_no_change refuses every UPDATE and DELETE of a row. WHICH ROW IS NEWEST IS TOLD BY seq, and not by created_at.
+/// Its CHECKs, its trigger and its foreign key to service_orders (service_charges_order_id_fkey, ON DELETE RESTRICT) live in the
+/// migration, 20261230100000_service_pay_02_charges. No relation is declared, as on service_orders.
+model service_charges {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seq             Int      @unique @default(autoincrement())
+  order_id        String   @db.Uuid
+  attempt         String   @db.Uuid
+  event           String   @db.VarChar(10) // CHECK-enforced in SQL (service_charges_event_chk): 'sent' | 'linked' | 'paid' | 'refused' | 'void'
+  kind            String   @db.VarChar(10) // CHECK-enforced in SQL (service_charges_kind_chk): 'first' | 'plan' | 'hours'
+  once_cents      Int?
+  month_cents     Int?
+  hours           Decimal? @db.Decimal(5, 2)
+  collected_cents Int?
+  stripe_id       String?  @db.VarChar(255)
+  words           String?  @db.Text
+  by_user         String   @db.VarChar(255)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([attempt, event])
+  @@index([order_id])
 }

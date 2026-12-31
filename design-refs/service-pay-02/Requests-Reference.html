@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Requests</title>
+<style>
+body { margin: 0; background: #faf8f3; } .rqs { max-width: 1216px; margin: 0 auto; padding: 24px; color: #1a1a2e; font: 400 14px/20px Inter, system-ui, sans-serif; } .rqs * { box-sizing: border-box; } .rqs a { color: #3b2d6b; } .rqs p, .rqs h2, .rqs h3, .rqs dl, .rqs dd { margin: 0; }
+.rqs h2 { font-size: 14px; line-height: 20px; font-weight: 600; } .rqs [data-state] { margin-top: 12px; }
+.rq { border: 1px solid #ddd6e8; border-radius: 8px; background: #fff; } .rq__top { display: flex; justify-content: space-between; gap: 24px; padding: 16px 20px 0; } .rq h3 { font-size: 16px; line-height: 24px; font-weight: 600; } .rq__top p { color: #4a4a5a; overflow-wrap: anywhere; } .rq__price { flex: none; text-align: right; font-variant-numeric: tabular-nums; } .rq__price b { font-size: 16px; line-height: 24px; font-weight: 600; }
+.rq__what { padding: 8px 20px 0; color: #7a7488; } .rq details { padding: 8px 20px 0; } .rq summary { width: max-content; color: #3b2d6b; font-weight: 500; cursor: pointer; } .rq dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 24px; padding-top: 10px; } .rq dt { color: #7a7488; font-size: 12px; line-height: 16px; } .rq dd { font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
+.rq__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; padding: 12px 20px; border-top: 1px solid #ebe4f7; } .rq__foot p { flex: 1 1 280px; } .rq__foot .good { color: #15803d; font-weight: 500; } .rq__foot .bad { color: #991b1b; font-weight: 500; } .rq__foot label { display: flex; align-items: center; gap: 8px; color: #4a4a5a; } .rq__foot input { width: 96px; padding: 8px 12px; border: 1px solid #ddd6e8; border-radius: 4px; background: #fff; color: #1a1a2e; font: inherit; }
+.rq button { padding: 8px 16px; border: 0; border-radius: 4px; background: #3b2d6b; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; cursor: pointer; } .rq button:hover { background: #4e3e85; } .rq button.ghost { padding: 7px 15px; border: 1px solid rgb(59 45 107 / .4); background: #fff; color: #3b2d6b; } .rq button.ghost:hover { background: #eae7f2; } .rq button:disabled { opacity: .5; } .rq__said { padding: 0 20px 14px; color: #991b1b; }
+@media (max-width: 640px) { .rqs { padding: 16px; } .rq__top { flex-direction: column; gap: 8px; } .rq__price { text-align: left; } .rq__foot button { flex: 1 1 100%; min-height: 44px; } .rq__foot label { flex: 1 1 100%; justify-content: space-between; } }
+</style>
+</head>
+<body>
+<section class="rqs">
+<h2>Requests</h2>
+<div data-state="ready">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="">Visa ending 4242</p><button type="button">Approve and charge $2,650</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="ready-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p>Charge $2,650 to the Visa ending 4242 now, then $250 every month?</p><button type="button">Yes, charge it</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="ready-setup-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Jordan Lee</h3><p>Lee Travel</p><p><a href="mailto:jordan@example.com">jordan@example.com</a> · @leetravel</p></div><div class="rq__price"><b>$1,950 one time</b><p>then $99 / month</p></div></div>
+<p class="rq__what">Full setup · came in Jan 4, 2027</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you want it to do for you?</dt><dd>Plan and sell group trips.</dd></div><div><dt>Who is it for?</dt><dd>My business</dd></div><div><dt>Where are you based?</dt><dd>United States</dd></div><div><dt>Do you own a web address for it?</dt><dd>Yes</dd></div><div><dt>Which of these accounts do you already have?</dt><dd>GitHub · Vercel</dd></div><div><dt>When would you like to start?</dt><dd>As soon as possible</dd></div></dl></details>
+<div class="rq__foot"><p>Charge $1,950 to the Visa ending 4242 now? The $99 a month starts when you say the copy is running.</p><button type="button">Yes, charge it</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="ready-cancel-page-off">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="">Visa ending 4242</p><button type="button">Approve and charge $2,650</button><button type="button" class="ghost">Decline</button></div>
+<p class="rq__said" role="alert">Not charged. Your terms say a client can cancel online, and that page is off in Stripe. Open Settings, Billing, Customer portal: activate the link, let customers cancel at the end of the period, and save.</p>
+</article>
+</div>
+<div data-state="ready-declining">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p>Decline Maya Torres and email them? Their card is not charged.</p><button type="button">Yes, decline</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="charging">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="bad">This went to Stripe, and no answer came back yet. It may or may not have gone through. Nothing more is charged until you check.</p><button type="button">Check with Stripe</button></div>
+</article>
+</div>
+<div data-state="refused">
+<article class="rq">
+<div class="rq__top"><div><h3>Dana Kim</h3><p>Kim &amp; Co. Studio</p><p><a href="mailto:dana@example.com">dana@example.com</a></p></div><div class="rq__price"><b>$195 / month</b></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 29, 2026</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>Up to 50</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>Wave</dd></div><div><dt>How is the business taxed?</dt><dd>Just me, no LLC</dd></div><div><dt>Do any of these apply?</dt><dd>None of these</dd></div></dl></details>
+<div class="rq__foot"><p class="bad">The bank refused the card: insufficient funds. Nothing was charged.</p><button type="button">Email a pay link</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="active">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="good">Paid $2,650 on Dec 30, 2026. The next $250 is on Jan 30, 2027.</p><a href="#">Open in Stripe</a></div>
+</article>
+</div>
+<div data-state="active-not-emailed">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="good">Paid $2,650 on Dec 30, 2026. The next $250 is on Jan 30, 2027.</p><a href="#">Open in Stripe</a></div>
+<p class="rq__said" role="alert">The email to maya@example.com did not go out. Write to them yourself.</p>
+</article>
+</div>
+<div data-state="active-canceled">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="">They canceled. It’s paid through Jan 30, 2027.</p><a href="#">Open in Stripe</a></div>
+</article>
+</div>
+<div data-state="active-past-due">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="bad">The bank refused the last monthly payment.</p><a href="#">Open in Stripe</a></div>
+</article>
+</div>
+<div data-state="ended">
+<article class="rq">
+<div class="rq__top"><div><h3>Maya Torres</h3><p>Torres Ceramics</p><p><a href="mailto:maya@example.com">maya@example.com</a> · +1 310 555 0142 · @torresceramics</p></div><div class="rq__price"><b>$250 / month</b><p>+ $2,400 once</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026 · how they found you: Instagram</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Both</dd></div><div><dt>How many transactions a month?</dt><dd>51–100</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Jan–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>My tax return</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>LLC, one owner</dd></div><div><dt>Do any of these apply?</dt><dd>Sales tax</dd></div></dl></details>
+<div class="rq__foot"><p class="">This plan ended on Jan 30, 2027.</p><a href="#">Open in Stripe</a><button type="button" class="ghost">Close</button></div>
+</article>
+</div>
+<div data-state="open-no-card">
+<article class="rq">
+<div class="rq__top"><div><h3>Dana Kim</h3><p>Kim &amp; Co. Studio</p><p><a href="mailto:dana@example.com">dana@example.com</a></p></div><div class="rq__price"><b>$195 / month</b></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 29, 2026</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>Up to 50</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>Wave</dd></div><div><dt>How is the business taxed?</dt><dd>Just me, no LLC</dd></div><div><dt>Do any of these apply?</dt><dd>None of these</dd></div></dl></details>
+<div class="rq__foot"><p class="">They stopped at the card step, so there is no card to charge.</p><button type="button">Email a pay link</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="open-no-card-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Dana Kim</h3><p>Kim &amp; Co. Studio</p><p><a href="mailto:dana@example.com">dana@example.com</a></p></div><div class="rq__price"><b>$195 / month</b></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 29, 2026</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>Up to 50</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>Wave</dd></div><div><dt>How is the business taxed?</dt><dd>Just me, no LLC</dd></div><div><dt>Do any of these apply?</dt><dd>None of these</dd></div></dl></details>
+<div class="rq__foot"><p>Email Dana Kim a pay link for $195 today, then $195 every month?</p><button type="button">Yes, email it</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="open-price">
+<article class="rq">
+<div class="rq__top"><div><h3>Sam Ortiz</h3><p>Ortiz Imports</p><p><a href="mailto:sam@example.com">sam@example.com</a> · +1 305 555 0177</p></div><div class="rq__price"><b>From $325 / month</b><p>asked for a price</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 28, 2026 · how they found you: A friend</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>101–200</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>S corp</dd></div><div><dt>Do any of these apply?</dt><dd>Inventory</dd></div></dl></details>
+<div class="rq__foot"><p class="">They asked for a price.</p><label>Once $<input type="text" inputmode="decimal" value=""></label><label>Each month $<input type="text" inputmode="decimal" value=""></label><button type="button" disabled>Email this price</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="open-price-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Sam Ortiz</h3><p>Ortiz Imports</p><p><a href="mailto:sam@example.com">sam@example.com</a> · +1 305 555 0177</p></div><div class="rq__price"><b>From $325 / month</b><p>asked for a price</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 28, 2026 · how they found you: A friend</p>
+<details open><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>101–200</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>S corp</dd></div><div><dt>Do any of these apply?</dt><dd>Inventory</dd></div></dl></details>
+<div class="rq__foot"><p>Email Sam Ortiz a pay link for $425 today, then $425 every month?</p><button type="button">Yes, email it</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="open-question">
+<article class="rq">
+<div class="rq__top"><div><h3>Alma Reyes</h3><p><a href="mailto:alma@example.com">alma@example.com</a></p></div><div class="rq__price"><b>No price</b></div></div>
+<p class="rq__what">Question · came in Jan 8, 2027</p>
+<details open><summary>Answers</summary><dl><div><dt>What’s going on?</dt><dd>I have three years of receipts in a box and no idea where to start.</dd></div></dl></details>
+<div class="rq__foot"><p class="">Write back from your email, or send a price.</p><label>Once $<input type="text" inputmode="decimal" value=""></label><label>Each month $<input type="text" inputmode="decimal" value=""></label><button type="button" disabled>Email this price</button><button type="button" class="ghost">Close</button></div>
+</article>
+</div>
+<div data-state="open-hour">
+<article class="rq">
+<div class="rq__top"><div><h3>Priya Nair</h3><p><a href="mailto:priya@example.com">priya@example.com</a></p></div><div class="rq__price"><b>$95 / hour</b></div></div>
+<p class="rq__what">Maintenance · came in Jan 7, 2027</p>
+<details open><summary>Answers</summary><dl><div><dt>How would you like to pay?</dt><dd>$95 an hour</dd></div><div><dt>What do you need?</dt><dd>Something broke</dd></div><div><dt>How bad is it?</dt><dd>One part is broken</dd></div><div><dt>What’s the web address of your copy?</dt><dd>app.example.com</dd></div><div><dt>What happened, and when did it start?</dt><dd>The bank connection stopped on Monday.</dd></div></dl></details>
+<div class="rq__foot"><p class="">They stopped at the card step. Send a price, or decline.</p><label>Once $<input type="text" inputmode="decimal" value=""></label><label>Each month $<input type="text" inputmode="decimal" value=""></label><button type="button" disabled>Email this price</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="linked">
+<article class="rq">
+<div class="rq__top"><div><h3>Dana Kim</h3><p>Kim &amp; Co. Studio</p><p><a href="mailto:dana@example.com">dana@example.com</a></p></div><div class="rq__price"><b>$195 / month</b></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 29, 2026</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>Up to 50</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>Wave</dd></div><div><dt>How is the business taxed?</dt><dd>Just me, no LLC</dd></div><div><dt>Do any of these apply?</dt><dd>None of these</dd></div></dl></details>
+<div class="rq__foot"><p class="">You emailed a pay link on Dec 30, 2026. It isn’t paid yet.</p><a href="#">Open the link</a><button type="button">Email it again</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="linked-price">
+<article class="rq">
+<div class="rq__top"><div><h3>Sam Ortiz</h3><p>Ortiz Imports</p><p><a href="mailto:sam@example.com">sam@example.com</a> · +1 305 555 0177</p></div><div class="rq__price"><b>$425 / month</b><p>your price</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 28, 2026 · how they found you: A friend</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>101–200</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>S corp</dd></div><div><dt>Do any of these apply?</dt><dd>Inventory</dd></div></dl></details>
+<div class="rq__foot"><p class="">You emailed a pay link on Dec 29, 2026. It isn’t paid yet.</p><label>Once $<input type="text" inputmode="decimal" value=""></label><label>Each month $<input type="text" inputmode="decimal" value="425"></label><a href="#">Open the link</a><button type="button">Email this price</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="linked-price-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Sam Ortiz</h3><p>Ortiz Imports</p><p><a href="mailto:sam@example.com">sam@example.com</a> · +1 305 555 0177</p></div><div class="rq__price"><b>$425 / month</b><p>your price</p></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 28, 2026 · how they found you: A friend</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Monthly bookkeeping</dd></div><div><dt>How many transactions a month?</dt><dd>101–200</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Where are your books now?</dt><dd>QuickBooks</dd></div><div><dt>How is the business taxed?</dt><dd>S corp</dd></div><div><dt>Do any of these apply?</dt><dd>Inventory</dd></div></dl></details>
+<div class="rq__foot"><p>Email Sam Ortiz a pay link for $450 today, then $450 every month? The link before it stops working.</p><button type="button">Yes, email it</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="paid">
+<article class="rq">
+<div class="rq__top"><div><h3>Noah Reed</h3><p>Reed Films</p><p><a href="mailto:noah@example.com">noah@example.com</a></p></div><div class="rq__price"><b>$468 one time</b></div></div>
+<p class="rq__what">Bookkeeping · came in Dec 30, 2026</p>
+<details><summary>Answers</summary><dl><div><dt>What do you need?</dt><dd>Catch-up only</dd></div><div><dt>How many transactions a month?</dt><dd>Up to 50</dd></div><div><dt>How many accounts?</dt><dd>1–4</dd></div><div><dt>Which months need doing?</dt><dd>Oct–Dec 2026</dd></div><div><dt>What’s done for those months?</dt><dd>Nothing yet</dd></div><div><dt>Can you download every statement for them?</dt><dd>Yes</dd></div><div><dt>Is there a deadline?</dt><dd>No rush</dd></div><div><dt>Where are your books now?</dt><dd>Nothing yet</dd></div><div><dt>How is the business taxed?</dt><dd>Just me, no LLC</dd></div><div><dt>Do any of these apply?</dt><dd>None of these</dd></div></dl></details>
+<div class="rq__foot"><p class="good">Paid $468 on Dec 30, 2026.</p><a href="#">Open in Stripe</a><button type="button" class="ghost">Close</button></div>
+</article>
+</div>
+<div data-state="paid-plan">
+<article class="rq">
+<div class="rq__top"><div><h3>Jordan Lee</h3><p>Lee Travel</p><p><a href="mailto:jordan@example.com">jordan@example.com</a> · @leetravel</p></div><div class="rq__price"><b>$1,950 one time</b><p>then $99 / month</p></div></div>
+<p class="rq__what">Full setup · came in Jan 4, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>What do you want it to do for you?</dt><dd>Plan and sell group trips.</dd></div><div><dt>Who is it for?</dt><dd>My business</dd></div><div><dt>Where are you based?</dt><dd>United States</dd></div><div><dt>Do you own a web address for it?</dt><dd>Yes</dd></div><div><dt>Which of these accounts do you already have?</dt><dd>GitHub · Vercel</dd></div><div><dt>When would you like to start?</dt><dd>As soon as possible</dd></div></dl></details>
+<div class="rq__foot"><p class="good">Paid $1,950 on Jan 6, 2027.</p><a href="#">Open in Stripe</a><button type="button">It’s running: start $99 a month</button><button type="button" class="ghost">Close</button></div>
+</article>
+</div>
+<div data-state="paid-plan-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Jordan Lee</h3><p>Lee Travel</p><p><a href="mailto:jordan@example.com">jordan@example.com</a> · @leetravel</p></div><div class="rq__price"><b>$1,950 one time</b><p>then $99 / month</p></div></div>
+<p class="rq__what">Full setup · came in Jan 4, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>What do you want it to do for you?</dt><dd>Plan and sell group trips.</dd></div><div><dt>Who is it for?</dt><dd>My business</dd></div><div><dt>Where are you based?</dt><dd>United States</dd></div><div><dt>Do you own a web address for it?</dt><dd>Yes</dd></div><div><dt>Which of these accounts do you already have?</dt><dd>GitHub · Vercel</dd></div><div><dt>When would you like to start?</dt><dd>As soon as possible</dd></div></dl></details>
+<div class="rq__foot"><p>Charge $99 to the Visa ending 4242 now, then $99 every month?</p><button type="button">Yes, charge it</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="paid-plan-refused">
+<article class="rq">
+<div class="rq__top"><div><h3>Jordan Lee</h3><p>Lee Travel</p><p><a href="mailto:jordan@example.com">jordan@example.com</a> · @leetravel</p></div><div class="rq__price"><b>$1,950 one time</b><p>then $99 / month</p></div></div>
+<p class="rq__what">Full setup · came in Jan 4, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>What do you want it to do for you?</dt><dd>Plan and sell group trips.</dd></div><div><dt>Who is it for?</dt><dd>My business</dd></div><div><dt>Where are you based?</dt><dd>United States</dd></div><div><dt>Do you own a web address for it?</dt><dd>Yes</dd></div><div><dt>Which of these accounts do you already have?</dt><dd>GitHub · Vercel</dd></div><div><dt>When would you like to start?</dt><dd>As soon as possible</dd></div></dl></details>
+<div class="rq__foot"><p class="bad">The bank refused $99: expired card. The plan has not started.</p><a href="#">Open in Stripe</a><button type="button">It’s running: start $99 a month</button><button type="button" class="ghost">Email a pay link</button><button type="button" class="ghost">Close</button></div>
+</article>
+</div>
+<div data-state="linked-plan">
+<article class="rq">
+<div class="rq__top"><div><h3>Jordan Lee</h3><p>Lee Travel</p><p><a href="mailto:jordan@example.com">jordan@example.com</a> · @leetravel</p></div><div class="rq__price"><b>$1,950 one time</b><p>then $99 / month</p></div></div>
+<p class="rq__what">Full setup · came in Jan 4, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>What do you want it to do for you?</dt><dd>Plan and sell group trips.</dd></div><div><dt>Who is it for?</dt><dd>My business</dd></div><div><dt>Where are you based?</dt><dd>United States</dd></div><div><dt>Do you own a web address for it?</dt><dd>Yes</dd></div><div><dt>Which of these accounts do you already have?</dt><dd>GitHub · Vercel</dd></div><div><dt>When would you like to start?</dt><dd>As soon as possible</dd></div></dl></details>
+<div class="rq__foot"><p class="">You emailed a pay link for $99 a month on Jan 20, 2027. It isn’t paid yet.</p><a href="#">Open in Stripe</a><a href="#">Open the link</a><button type="button">Email it again</button><button type="button" class="ghost">Take the link back</button></div>
+</article>
+</div>
+<div data-state="ready-hour">
+<article class="rq">
+<div class="rq__top"><div><h3>Priya Nair</h3><p><a href="mailto:priya@example.com">priya@example.com</a></p></div><div class="rq__price"><b>$95 / hour</b></div></div>
+<p class="rq__what">Maintenance · came in Jan 7, 2027</p>
+<details open><summary>Answers</summary><dl><div><dt>How would you like to pay?</dt><dd>$95 an hour</dd></div><div><dt>What do you need?</dt><dd>Something broke</dd></div><div><dt>How bad is it?</dt><dd>One part is broken</dd></div><div><dt>What’s the web address of your copy?</dt><dd>app.example.com</dd></div><div><dt>What happened, and when did it start?</dt><dd>The bank connection stopped on Monday.</dd></div></dl></details>
+<div class="rq__foot"><p class="">Mastercard ending 4444. Nothing is charged until you enter your hours.</p><button type="button">Approve</button><button type="button" class="ghost">Decline</button></div>
+</article>
+</div>
+<div data-state="ready-hour-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Priya Nair</h3><p><a href="mailto:priya@example.com">priya@example.com</a></p></div><div class="rq__price"><b>$95 / hour</b></div></div>
+<p class="rq__what">Maintenance · came in Jan 7, 2027</p>
+<details open><summary>Answers</summary><dl><div><dt>How would you like to pay?</dt><dd>$95 an hour</dd></div><div><dt>What do you need?</dt><dd>Something broke</dd></div><div><dt>How bad is it?</dt><dd>One part is broken</dd></div><div><dt>What’s the web address of your copy?</dt><dd>app.example.com</dd></div><div><dt>What happened, and when did it start?</dt><dd>The bank connection stopped on Monday.</dd></div></dl></details>
+<div class="rq__foot"><p>Approve Priya Nair and email them? Nothing is charged now.</p><button type="button">Yes, approve</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="hourly">
+<article class="rq">
+<div class="rq__top"><div><h3>Priya Nair</h3><p><a href="mailto:priya@example.com">priya@example.com</a></p></div><div class="rq__price"><b>$95 / hour</b></div></div>
+<p class="rq__what">Maintenance · came in Jan 7, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>How would you like to pay?</dt><dd>$95 an hour</dd></div><div><dt>What do you need?</dt><dd>Something broke</dd></div><div><dt>How bad is it?</dt><dd>One part is broken</dd></div><div><dt>What’s the web address of your copy?</dt><dd>app.example.com</dd></div><div><dt>What happened, and when did it start?</dt><dd>The bank connection stopped on Monday.</dd></div></dl></details>
+<div class="rq__foot"><p class="good">Approved on Jan 8, 2027.</p><label>Hours<input type="text" inputmode="decimal" value="2"></label><button type="button">Charge $190</button><button type="button" class="ghost">Close</button></div>
+</article>
+</div>
+<div data-state="hourly-sure">
+<article class="rq">
+<div class="rq__top"><div><h3>Priya Nair</h3><p><a href="mailto:priya@example.com">priya@example.com</a></p></div><div class="rq__price"><b>$95 / hour</b></div></div>
+<p class="rq__what">Maintenance · came in Jan 7, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>How would you like to pay?</dt><dd>$95 an hour</dd></div><div><dt>What do you need?</dt><dd>Something broke</dd></div><div><dt>How bad is it?</dt><dd>One part is broken</dd></div><div><dt>What’s the web address of your copy?</dt><dd>app.example.com</dd></div><div><dt>What happened, and when did it start?</dt><dd>The bank connection stopped on Monday.</dd></div></dl></details>
+<div class="rq__foot"><p>Charge $190 to the Mastercard ending 4444 for 2 hours? Past one hour, they must have said yes first.</p><button type="button">Yes, charge it</button><button type="button" class="ghost">Not yet</button></div>
+</article>
+</div>
+<div data-state="hourly-refused">
+<article class="rq">
+<div class="rq__top"><div><h3>Priya Nair</h3><p><a href="mailto:priya@example.com">priya@example.com</a></p></div><div class="rq__price"><b>$95 / hour</b></div></div>
+<p class="rq__what">Maintenance · came in Jan 7, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>How would you like to pay?</dt><dd>$95 an hour</dd></div><div><dt>What do you need?</dt><dd>Something broke</dd></div><div><dt>How bad is it?</dt><dd>One part is broken</dd></div><div><dt>What’s the web address of your copy?</dt><dd>app.example.com</dd></div><div><dt>What happened, and when did it start?</dt><dd>The bank connection stopped on Monday.</dd></div></dl></details>
+<div class="rq__foot"><p class="bad">The bank refused $190: do not honor. Nothing was charged.</p><label>Hours<input type="text" inputmode="decimal" value=""></label><button type="button" disabled>Charge</button><button type="button" class="ghost">Email a pay link</button><button type="button" class="ghost">Close</button></div>
+</article>
+</div>
+<div data-state="linked-hours">
+<article class="rq">
+<div class="rq__top"><div><h3>Priya Nair</h3><p><a href="mailto:priya@example.com">priya@example.com</a></p></div><div class="rq__price"><b>$95 / hour</b></div></div>
+<p class="rq__what">Maintenance · came in Jan 7, 2027</p>
+<details><summary>Answers</summary><dl><div><dt>How would you like to pay?</dt><dd>$95 an hour</dd></div><div><dt>What do you need?</dt><dd>Something broke</dd></div><div><dt>How bad is it?</dt><dd>One part is broken</dd></div><div><dt>What’s the web address of your copy?</dt><dd>app.example.com</dd></div><div><dt>What happened, and when did it start?</dt><dd>The bank connection stopped on Monday.</dd></div></dl></details>
+<div class="rq__foot"><p class="">You emailed a pay link for $190 on Jan 12, 2027. It isn’t paid yet.</p><a href="#">Open the link</a><button type="button">Email it again</button><button type="button" class="ghost">Take the link back</button></div>
+</article>
+</div>
+<div data-state="none"><p style="color:#7a7488">No requests yet.</p></div>
+<div data-state="mail-off"><p role="alert" style="color:#991b1b">Emails are off, for you and for your clients. In Vercel, check that SERVICES_EMAIL, RESEND_API_KEY and EMAIL_FROM are set, then redeploy.</p></div>
+</section>
+</body>
+</html>

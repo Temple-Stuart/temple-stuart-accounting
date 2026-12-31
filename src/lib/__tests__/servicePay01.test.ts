@@ -51,7 +51,7 @@ import PrivacyPage from '@/app/privacy/page';
 
 Object.assign(globalThis, { React });
 process.env.JWT_SECRET = 'made up for the test';
-process.env.OWNER_EMAIL = 'owner@example.com';
+process.env.SERVICES_EMAIL = 'owner@example.com'; process.env.NEXT_PUBLIC_APP_URL = 'https://app.example.com'; // SERVICE-PAY-02 (2026-12-29): re-pointed — the letters go to the address of the services, and one of them names a page of the site
 
 const ROOT = process.cwd();
 const README = 'design-refs/service-pay-01/README.md';
@@ -562,12 +562,12 @@ test('S5 a card kept: on the server\'s own sentence, for its own order, with the
     went.length = 0;
     letters.length = 0;
     assert.deepEqual(await posted(FRONT_ADD_API, cardFor(need, kept)), OK, need);
-    assert.deepEqual(went, ['limit proposal-add', 'request read', 'order read', '1 moved', 'limit request-mail', 'letter']);
+    assert.deepEqual(went, ['limit proposal-add', 'request read', 'order read', '1 moved', 'limit request-mail', 'letter', 'limit client-mail', 'letter']); // SERVICE-PAY-02 (2026-12-29): re-pointed — a request's first card is told to the owner, and then to the client
     const { agreed_at: at, ...order } = orders[0];
     assert.ok(at instanceof Date && Math.abs(Date.now() - at.getTime()) < 60_000, 'the instant');
     assert.deepEqual(order, { id: 'order-1', proposal_id: kept.id, ...SUMS[need], state: 'ready', payment_method: CARD.paymentMethod, card_brand: 'visa', card_last4: '0000', charge_words: chargeWords(need, WHOLE[need]), terms_day: new Date('2026-12-29T00:00:00.000Z'), found: null }, `${need}: the order, ready`);
     assert.deepEqual(rows, before, 'the request as it was');
-    assert.deepEqual([letters.length, letters[0].subject], [1, `Card saved: ${needWords(need)}, Ada Lovelace`]);
+    assert.deepEqual([letters.length, letters[0].subject, letters[1].subject, letters[1].to], [2, `Card saved: ${needWords(need)}, Ada Lovelace`, 'I got your request', 'ada@example.com']); // SERVICE-PAY-02 (2026-12-29): re-pointed — the client's own beside it
   }
   // another card takes the place of the one before it; and how the visitor found the site goes on the order
   const [{ id }] = rows;
@@ -575,7 +575,7 @@ test('S5 a card kept: on the server\'s own sentence, for its own order, with the
   assert.deepEqual(await posted(FRONT_ADD_API, cardFor('upkeep', kept, { card: { ...CARD, last4: '1111' } })), OK);
   assert.deepEqual([orders[0].card_last4, orders[0].state], ['1111', 'ready']);
   for (const found of FRONT_FOUND) assert.deepEqual([await posted(FRONT_ADD_API, { ...kept, found }), orders[0].found, orders[0].state], [OK, found, 'ready']);
-  assert.equal(letters.length, 2, 'an answer sends no letter');
+  assert.equal(letters.length, 3, 'an answer sends no letter'); // SERVICE-PAY-02 (2026-12-29): re-pointed — two for the first card, and the owner's alone for the second
   // a sum changed under the sentence: the order is not the one it speaks of
   orders[0].hour_cents = 1;
   assert.deepEqual([await posted(FRONT_ADD_API, cardFor('upkeep', kept)), orders[0].card_last4], [STALE, '1111']);
@@ -594,7 +594,7 @@ test('S5 a changed request: it takes the place of the one before it, whose order
   assert.deepEqual(await posted(FRONT_ADD_API, cardFor('books', first)), OK);
   const second = await inFor('books', { replaces: first });
   assert.deepEqual([orders.map(({ state }) => state), rows.length], [['replaced', 'open'], 2], 'a ready one too');
-  assert.deepEqual(letters.map(({ subject }) => subject), ['New request: Bookkeeping, Ada Lovelace', 'Card saved: Bookkeeping, Ada Lovelace', 'Changed request: Bookkeeping, Ada Lovelace']);
+  assert.deepEqual(letters.map(({ subject }) => subject), ['New request: Bookkeeping, Ada Lovelace', 'Card saved: Bookkeeping, Ada Lovelace', 'I got your request', 'Changed request: Bookkeeping, Ada Lovelace']); // SERVICE-PAY-02 (2026-12-29): re-pointed — the client's own among them
   for (const body of [cardFor('books', first), { ...first, found: 'Google' }]) assert.deepEqual(await posted(FRONT_ADD_API, body), STALE, 'nothing is added to the one before');
   // a seal that does not hold; one of a request that is not there; and one already shut
   for (const [what, replaces] of [['another\'s seal', { id: second.id, seal: first.seal }], ['none there', { id: idOf(99), seal: requestSeal(idOf(99)) }], ['shut already', first]] as const) {
@@ -614,7 +614,7 @@ test('S5 the letter that fails: the request stands, and the visitor is answered 
     const lines = await told(async () => assert.deepEqual(await posted(PROPOSALS_API, bodyOf('books')), { status: 200, answer: { ok: true, id: idOf(1), seal: requestSeal(idOf(1)) } }));
     assert.deepEqual([rows.length, orders.length, letters.length], [1, 1, 0]);
     assert.deepEqual(lines, [['[proposals] the letter to the owner was NOT sent — the request stands:', { errorClass: 'Error', message: 'the mail is down', request: idOf(1) }]]);
-    assert.deepEqual((await told(async () => assert.deepEqual(await posted(FRONT_ADD_API, cardFor('books', { id: idOf(1), seal: requestSeal(idOf(1)) })), OK))).length, 1);
+    assert.deepEqual((await told(async () => assert.deepEqual(await posted(FRONT_ADD_API, cardFor('books', { id: idOf(1), seal: requestSeal(idOf(1)) })), OK))).length, 2); // SERVICE-PAY-02 (2026-12-29): re-pointed — the owner's and the client's, each logged
     assert.equal(orders[0].state, 'ready', 'and so does a card');
   } finally { down = false; }
   over = 'request-mail';
@@ -1108,13 +1108,13 @@ test('S8 the letter is never thrown: no owner named, a mail that fails, one that
   const log = (...line: unknown[]): void => { logged.push(line); };
   const send = async (): Promise<{ id: string }> => ({ id: 'made-up-letter' });
   const mail = { request: requestOf('ask') };
-  const owner = process.env.OWNER_EMAIL;
-  delete process.env.OWNER_EMAIL;
-  try { assert.deepEqual(await sendRequestMail(mail, send, log), { sent: false, error: 'RequestMailError' }); } finally { process.env.OWNER_EMAIL = owner; }
+  const owner = process.env.SERVICES_EMAIL; // SERVICE-PAY-02 (2026-12-29): re-pointed here and below — the address of the services
+  delete process.env.SERVICES_EMAIL;
+  try { assert.deepEqual(await sendRequestMail(mail, send, log), { sent: false, error: 'RequestMailError' }); } finally { process.env.SERVICES_EMAIL = owner; }
   assert.deepEqual(await sendRequestMail(mail, async () => { throw new TypeError('made up'); }, log), { sent: false, error: 'TypeError' });
   assert.deepEqual(await sendRequestMail(mail, () => new Promise(nothing), log, 5), { sent: false, error: 'RequestMailError' });
   assert.deepEqual(await sendRequestMail({ request: { ...mail.request, answers: { story: 7 } } }, send, log), { sent: false, error: 'CrmLawError' });
-  assert.deepEqual(logged.map(([, detail]) => (detail as Record<string, unknown>).message).slice(0, 3), ['OWNER_EMAIL is not configured', 'made up', 'no answer in 5 ms']);
+  assert.deepEqual(logged.map(([, detail]) => (detail as Record<string, unknown>).message).slice(0, 3), ['SERVICES_EMAIL is not configured', 'made up', 'no answer in 5 ms']);
   for (const [, detail] of logged) {
     assert.deepEqual([Object.keys(detail as object), (detail as Record<string, unknown>).request], [['errorClass', 'message', 'request'], 'made-up']);
     assert.ok(!JSON.stringify(detail).includes('ada@example.com') && !JSON.stringify(detail).includes('Ada'));
@@ -1185,7 +1185,7 @@ test('S10 the migration: its CHECK holds the eleven words and ask; the new table
   });
   const model = /^model service_orders \{\n([\s\S]*?)\n\}/m.exec(code('prisma/schema.prisma'))?.[1] ?? assert.fail('the model');
   const mine = model.split('\n').map((line) => { const [, name, type] = /^\s+(\w+)\s+(\w+\??)/.exec(line) ?? assert.fail(line); const db = / (@db\.\w+(?:\(\d+\))?)/.exec(line); return `${name} ${type}${db === null ? '' : ` ${db[1]}`}`; });
-  assert.deepEqual(mine, theirs);
+  assert.deepEqual(mine.slice(0, theirs.length), theirs); // SERVICE-PAY-02 (2026-12-29): re-pointed — the model's first seventeen columns are this migration's, and those after them are its own
   assert.equal(theirs.length, 17);
   assert.deepEqual([...sql.matchAll(/CONSTRAINT "(service_orders_\w+)" (PRIMARY KEY|UNIQUE|CHECK)/g)].map((m) => m[1]), [
     'service_orders_pkey', 'service_orders_proposal_id_key', 'service_orders_state_chk', 'service_orders_sums_chk', 'service_orders_later_chk', 'service_orders_payment_method_chk', 'service_orders_card_last4_chk', 'service_orders_card_whole_chk', 'service_orders_ready_chk',

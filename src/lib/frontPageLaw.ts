@@ -18,6 +18,10 @@
  *   9. NO SERVER CODE OF A REQUEST NAMES STRIPE: no file under src/app/api/proposals, nor the two leaves those routes stand on. A card is
  *      saved in the browser, and nothing is charged.
  *
+ * SERVICE-PAY-02 (Alex, design canvas, 2026-12-29) adds the tenth:
+ *   10. AN ORDER'S STRIPE IS CALLED FROM ONE FILE, src/lib/orders/orderStripe.ts. The rest of src/lib/orders, the route the owner's presses
+ *       come to and the block they are made on make no client of Stripe's, make no call of it, and take nothing but types from its packages.
+ *
  * PURE: the files, the migrations, the services' keys and the pictures' sizes are handed in. scripts/assert-tool-registry.ts hands it the
  * tree, and src/lib/__tests__/frontPage01.test.ts hands it broken ones.
  */
@@ -36,6 +40,10 @@ const CHECKOUTS = ['src/components/trips/CheckoutPanel.tsx', 'src/components/tri
 /** The server's side of a request: its routes, and the two leaves they stand on. */
 const REQUEST_ROUTES = 'src/app/api/proposals/';
 const REQUEST_LEAVES: readonly string[] = ['src/lib/frontRequests.ts', 'src/lib/requestMail.ts'];
+/** An order once its request is in: its files, the one of them that calls Stripe, and where the owner's presses are made and come to. */
+const ORDERS = 'src/lib/orders/';
+const ORDER_STRIPE = `${ORDERS}orderStripe.ts`;
+const ORDER_ENDS: readonly string[] = ['src/app/api/crm/orders/route.ts', 'src/components/crm/CrmRequests.tsx'];
 
 /** The most a picture may weigh. */
 export const FRONT_PICTURE_MOST = 400 * 1024;
@@ -54,6 +62,9 @@ const SCRIPT_ADDRESS = /\bSTRIPE_JS_SRC = '([^']+)'/;
 /** An import of types alone, whole; and the name of one of Stripe's packages, however it is asked for. */
 const TYPE_IMPORT = /^import type [^;]*;/gm;
 const STRIPE_PACKAGE = /['"`](?:@stripe\/[^'"`]*|stripe(?:\/[^'"`]*)?)['"`]/;
+/** Stripe's client made (src/lib/stripe.ts), and a call of it, by the name of what is asked for. */
+const STRIPE_CLIENT = /\bgetStripe\b/;
+const STRIPE_CALL = /\.\s*(?:billingPortal|charges|checkout|customers|invoices|paymentIntents|paymentLinks|paymentMethods|prices|products|refunds|setupIntents|subscriptions)\s*\./;
 
 export interface FrontPageLawInput {
   /** Every source file under src, the tests apart, as code alone. */
@@ -128,5 +139,12 @@ export function frontPageLaw({ files, migrations, services, sizeOf }: FrontPageL
   const server = files.filter((f) => f.file.startsWith(REQUEST_ROUTES) || REQUEST_LEAVES.includes(f.file));
   for (const { file, src } of server) if (/stripe/i.test(src)) violations.push(`${file} names Stripe — no server code of a request does, and nothing is charged there`);
   for (const file of [`${REQUEST_ROUTES}route.ts`, `${REQUEST_ROUTES}add/route.ts`, ...REQUEST_LEAVES]) if (!server.some((f) => f.file === file)) violations.push(`${file} is not on file`);
+
+  // 10. one file calls Stripe for an order.
+  for (const { file, src } of files.filter((f) => (f.file.startsWith(ORDERS) && f.file !== ORDER_STRIPE) || ORDER_ENDS.includes(f.file))) {
+    const more = src.replace(TYPE_IMPORT, '');
+    if (STRIPE_PACKAGE.test(more) || STRIPE_CLIENT.test(more) || STRIPE_CALL.test(more)) violations.push(`${file} asks Stripe itself — for an order only ${ORDER_STRIPE} does, and the rest take nothing but types from its packages`);
+  }
+  for (const file of [ORDER_STRIPE, ...ORDER_ENDS]) srcOf(file);
   return violations;
 }

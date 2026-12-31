@@ -13,8 +13,10 @@ import { rateLimit } from '@/lib/rateLimit';
  * another's place, or a card saved to one. On src/lib/lapseMail.ts's model. Both public routes send it (src/app/api/proposals/route.ts and
  * its add/route.ts), after the write it tells of, and a request from the older form is told too.
  *
- * IT GOES TO OWNER_EMAIL AND TO NO OTHER ADDRESS. The visitor's address is only its reply-to, so a stranger who types someone's address
- * makes no mail to them.
+ * IT GOES TO SERVICES_EMAIL AND TO NO OTHER ADDRESS: the address of the services since SERVICE-PAY-02 (Alex, design canvas, 2026-12-29).
+ * It went to OWNER_EMAIL until then, which is the owner's sign-in address, and is not read here any more: with SERVICES_EMAIL unset
+ * no letter goes, and the log says so. The visitor's address is only its reply-to, so this letter makes no mail to an address a stranger
+ * typed; the one that does, I got your request, is src/lib/orders/orderMail.ts's, under a limit of its own.
  *
  * WHAT IT SAYS IS WHAT THE CRM SAYS: its answers are proposalRowsOf's (src/lib/crm/crm.ts), each under its question's words; and over them
  * the deal in one line, from the same answers. Every value is escaped in the html, and the subject is one line.
@@ -98,8 +100,8 @@ export async function sendRequestMail(
 ): Promise<MailSendResult> {
   let clock: ReturnType<typeof setTimeout> | undefined;
   try {
-    const owner = process.env.OWNER_EMAIL;
-    if (!owner) throw new RequestMailError('OWNER_EMAIL is not configured');
+    const owner = process.env.SERVICES_EMAIL;
+    if (!owner) throw new RequestMailError('SERVICES_EMAIL is not configured');
     const { subject, html, text } = requestEmail(mail);
     const letter = async () => {
       await rateLimit('request-mail', { limit: LETTERS_AN_HOUR, windowSeconds: 3600 });

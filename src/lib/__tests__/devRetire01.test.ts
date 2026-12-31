@@ -103,7 +103,7 @@ test('T6 held still: /developer was never public; the registry\'s CRM row and th
   assert.ok(crm);
   assert.equal(crm.status, 'PARTIAL');
   // CRM-02 (2026-11-07): the why and the customer sentence rewritten (BUILD 14) — the row itself held still through DEV-RETIRE-01, as this test said.
-  assert.equal(crm.why, "the people you sell to: every proposal from the platform's form and every signup for the owner; anyone added by hand and every submission of their own intake form, at its own link or embedded, for every account; a stage and a next step on the row; nothing is sent from here; per-account stages and fields are not built (CRM-03)");
+  assert.equal(crm.why, "the people you sell to: every proposal from the platform's form and every signup for the owner; anyone added by hand and every submission of their own intake form, at its own link or embedded, for every account; a stage and a next step on the row; for the owner, a request from the home page is approved, priced or declined on its card, and nothing else is sent from here; per-account stages and fields are not built (CRM-03)"); // SERVICE-PAY-02 (2026-12-29): re-pointed — the why says what is sent for the owner
   assert.equal(crm.customer, "The people you sell to, in flat tables. Your own intake form — at your own link, or embedded on your site — fills it; set each one's stage and next step; add someone by hand.");
   assert.deepEqual(EXPECTED_STATUS_COUNTS, { LIVE: 5, PARTIAL: 9, NOT_BUILT: 11 });
   assert.deepEqual(statusCounts(), EXPECTED_STATUS_COUNTS);

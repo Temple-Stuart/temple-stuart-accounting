@@ -337,7 +337,7 @@ test('T6 the registry row: CRM PARTIAL with four beats, its why and customer sen
   assert.deepEqual(t.beats, { discover: true, decide: true, commit: true, record: true });
   assert.equal(t.home, '/crm');
   // CRM-02 (2026-11-07): the why and the customer sentence rewritten (BUILD 14); CRM-01b's stood until then.
-  assert.equal(t.why, "the people you sell to: every proposal from the platform's form and every signup for the owner; anyone added by hand and every submission of their own intake form, at its own link or embedded, for every account; a stage and a next step on the row; nothing is sent from here; per-account stages and fields are not built (CRM-03)");
+  assert.equal(t.why, "the people you sell to: every proposal from the platform's form and every signup for the owner; anyone added by hand and every submission of their own intake form, at its own link or embedded, for every account; a stage and a next step on the row; for the owner, a request from the home page is approved, priced or declined on its card, and nothing else is sent from here; per-account stages and fields are not built (CRM-03)"); // SERVICE-PAY-02 (2026-12-29): re-pointed — the why says what is sent for the owner
   assert.equal(t.customer, "The people you sell to, in flat tables. Your own intake form — at your own link, or embedded on your site — fills it; set each one's stage and next step; add someone by hand.");
   assert.equal(t.ownTable, 'crm_contacts');
   const route = /^src\/app\/api\/crm\/contacts\/route\.ts:(\d+) \(crm_contacts\.create — the row a PATCH makes on the first touch, the row a POST adds by hand\)$/.exec(t.ownTableRoute ?? '');
