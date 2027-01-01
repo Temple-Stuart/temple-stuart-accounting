@@ -24,6 +24,7 @@
  * day — a blank, in the ledger's class for one, in a month the books were not read over — then Start and Change in the first two
  * of the last three columns, and nothing in the third. A group's name is a line of the sheet, across all of it, and nothing stands
  * around its rows: a row is the sheet's subgrid only as the sheet's own child. The card of two days, or of one, is drawn as it was.
+ * DASH-07 (2027-01-01): the pane of this file is drawn by nothing, until a step of its own takes it out (the page draws HomeReport.tsx).
  */
 import { Fragment, type CSSProperties } from 'react';
 import { CardWords, PNL_SHEET, pnlColumnsOf, pnlPlaceColumn, type CardState } from '@/components/home/HomeStatementCard';

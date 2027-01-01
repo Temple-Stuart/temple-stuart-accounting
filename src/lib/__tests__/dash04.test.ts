@@ -53,6 +53,7 @@ import { BOOK_WORDS, LEDGER_LOADING_WORDS, ONE_TIME_WORDS, PLANNED_WORD, ledgerF
 import { SIGNED_OUT_WORDS, type Read } from '@/components/workbench/operations/week/weekReads';
 import { readStatementMonths, statementMonthsAnswerOf } from '@/components/home/statementReads';
 import * as homeBalanceSheets from '@/components/home/HomeBalanceSheets';
+import * as homeReportCard from '@/components/home/HomeReport';
 import * as homeStatementCard from '@/components/home/HomeStatementCard';
 import { CardWords, ProfitAndLossCard, READING, REFUSED, pnlColumnsOf, pnlPlaceColumn, type CardState } from '@/components/home/HomeStatementCard';
 import { homeStatementsByMonthStateOf, homeStatementsStateOf, type HomeStatementsState, type StatementsSection } from '@/components/home/HomeStatements';
@@ -866,6 +867,7 @@ function hostOver(first: HomeSpan) {
       case 'next/navigation': return { useSearchParams: () => new URLSearchParams({ from: bar.from, to: bar.to }) };
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
+      case '@/components/home/HomeReport': return homeReportCard; // DASH-07 (2027-01-01): re-pointed — the page draws its one card of statements; the real one
       case '@/components/home/HomeTop': return { default: () => null }; // DASH-06 (2026-12-31): re-pointed — the page mounts its top over the statements; stood in, drawing nothing (dash06.test.ts runs its own code)
       case '@/components/home/balanceSheetReads': return { readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return fine(sheetsOver(days)); }, readBalanceSheetMonths: () => new Promise<never>(() => {}) }; // DASH-05 (2026-12-27): re-pointed — the host's fifth reader, the month-ends', which never answers here (dash05.test.ts runs it)
       case '@/components/home/statementReads': return {

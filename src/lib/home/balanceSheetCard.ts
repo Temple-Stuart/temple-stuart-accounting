@@ -52,6 +52,9 @@
  *   both, or the cards are refused by name (balanceTieWords). REFUSED BY NAME too, before any card is worked: dates that hold
  *   no books day, month-ends read over another span than the two columns' own, a book of the balance sheets the month-ends do
  *   not hold, a book that holds other months than another, and a month the dates do not hold.
+ * THE TRADING CARD (DASH-07, 2027-01-01): beside the cards, and not one of them, both answers hold a card of every Trading book's own
+ *   accounts (TRADING_CARD_KEY; tradingCardOver), over the same columns and made as a company's is: what they own, what they owe, then
+ *   Your equity. The cards are what they were: on the Personal card a Trading book is still one line, what it owns less what it owes.
  * THE MONEY: every figure through functionalMoneyWords; this directory is in the books currency lane
  *   (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -102,6 +105,8 @@ export const balanceTieWords = (account: string, day: string, month: string, she
 // TRUTHOFF-01 (2026-12-21): One truth's words stood here — its title (CHECKS_TITLE), its two marks (HOLDS_MARK, FAILS_MARK), the words of its lines and DEPOSITORY_TYPE (WORTH-01; STATEMENTS-02's two ties) — and left with it.
 /** STATEMENTS-02 (2026-12-20): the Personal card's key — its section's balance sheet (the LLC cards are keyed by their book's id). */
 export const PERSONAL_CARD_KEY = 'personal';
+/** DASH-07 (2027-01-01): the key of the card of every Trading book's own accounts. */
+export const TRADING_CARD_KEY = 'trading';
 
 // ── THE READ ────────────────────────────────────────────────────────────────
 
@@ -248,6 +253,8 @@ export interface BalanceSheetCards {
   readonly heads: { readonly first: string | null; readonly second: string };
   /** The LLC cards, one per Business book (STATEMENTS-02: every one — one with a balance until then), then the Personal card. */
   readonly cards: readonly BalanceSheetCard[];
+  /** DASH-07 (2027-01-01): the card of every Trading book's own accounts. */
+  readonly trading: BalanceSheetCard;
 }
 
 /** A row by month (DASH-05, 2026-12-27): its name, its figure at each month's end — BLANK, with no cents, in a month the books were not read over — its start and its change. */
@@ -270,6 +277,8 @@ export interface BalanceSheetMonthCards {
   readonly heads: { readonly months: readonly string[] };
   /** The LLC cards, one per Business book, then the Personal card — as the two days' are. */
   readonly cards: readonly BalanceSheetMonthCard[];
+  /** DASH-07 (2027-01-01): the card of every Trading book's own accounts, as the two days' is. */
+  readonly trading: BalanceSheetMonthCard;
 }
 
 /** A figure in every column, in integer cents, in the columns' order (DASH-05, 2026-12-27; a pair of them until then, the first none when the card had one column). */
@@ -423,6 +432,23 @@ function cardsOver<Row>(books: readonly BookOver[], names: readonly string[], ro
   return [...llcCards, personalCard];
 }
 
+/**
+ * THE TRADING CARD OVER THE SAME COLUMNS (DASH-07, 2027-01-01): every Trading book's own accounts in one card, made as a company's is — what
+ * they own and what they owe, each in code order, then Your equity, the one less the other. With no Trading book it holds no group, and nothing.
+ */
+function tradingCardOver<Row>(books: readonly BookOver[], names: readonly string[], rowOf: RowOf<Row>): BalanceSheetCard<Row> {
+  const trading = books.filter((over) => over.word === BOOK_WORDS.trading);
+  return {
+    key: TRADING_CARD_KEY,
+    title: BALANCE_SHEET_TITLE,
+    groups: [
+      ...groupOf(IT_OWNS_WORDS, trading.flatMap((over) => over.assets).sort(byCode).map(accountLineOf), names, rowOf),
+      ...groupOf(IT_OWES_WORDS, trading.flatMap((over) => over.liabilities).sort(byCode).map(accountLineOf), names, rowOf),
+    ],
+    bottom: rowOf(`${TRADING_CARD_KEY}\u0000equity`, YOUR_EQUITY_WORDS, columnSums(trading.map((over) => over.ownsLessOwes), YOUR_EQUITY_WORDS, names)),
+  };
+}
+
 /** The two days' columns, as a refusal names them. */
 const FIRST_COLUMN = 'first column';
 const SECOND_COLUMN = 'second column';
@@ -433,26 +459,21 @@ function sameBooks(first: BalanceSheetDay, second: BalanceSheetDay): void {
   for (const book of first.books) sameBook(second, book);
 }
 
-/** THE CARDS of the two days (one, with one column): one LLC card per Business book, then the Personal card — cardsOver, over the two columns or the one. */
+/** THE CARDS of the two days (one, with one column): one LLC card per Business book, then the Personal card — cardsOver, over the two columns or the one. DASH-07 (2027-01-01): and, beside them, the Trading card over the same. */
 export function balanceSheetCardsOf(read: BalanceSheetRead, days: BalanceSheetDays): BalanceSheetCards {
   if (days.first === null) {
     const only = sheetOf(read, days.second.through);
-    return {
-      heads: { first: null, second: days.second.head },
-      cards: cardsOver(only.books.map((book) => bookOver(book, [book])), [SECOND_COLUMN], (key, name, [now]): BalanceSheetCardRow => ({ key, name, first: null, second: amountOf(now) })),
-    };
+    const books = only.books.map((book) => bookOver(book, [book]));
+    const rowOf: RowOf<BalanceSheetCardRow> = (key, name, [now]) => ({ key, name, first: null, second: amountOf(now) });
+    return { heads: { first: null, second: days.second.head }, cards: cardsOver(books, [SECOND_COLUMN], rowOf), trading: tradingCardOver(books, [SECOND_COLUMN], rowOf) };
   }
   const first = sheetOf(read, days.first.through);
   const second = sheetOf(read, days.second.through);
   sameBooks(first, second);
-  return {
-    heads: { first: days.first.head, second: days.second.head },
-    cards: cardsOver(
-      second.books.map((book) => bookOver(book, [sameBook(first, book), book])),
-      [FIRST_COLUMN, SECOND_COLUMN],
-      (key, name, [then, now]): BalanceSheetCardRow => ({ key, name, first: amountOf(then), second: amountOf(now) }),
-    ),
-  };
+  const books = second.books.map((book) => bookOver(book, [sameBook(first, book), book]));
+  const names = [FIRST_COLUMN, SECOND_COLUMN];
+  const rowOf: RowOf<BalanceSheetCardRow> = (key, name, [then, now]) => ({ key, name, first: amountOf(then), second: amountOf(now) });
+  return { heads: { first: days.first.head, second: days.second.head }, cards: cardsOver(books, names, rowOf), trading: tradingCardOver(books, names, rowOf) };
 }
 
 /** Months in words, for a refusal: each 'YYYY-MM' — or that there is none. */
@@ -507,16 +528,15 @@ export function balanceSheetCardsByMonthOf(read: BalanceSheetRead, days: Balance
   }
 
   const at = columns.map((column) => held.indexOf(column.month));
-  return {
-    heads: { months: columns.map((column) => column.head) },
-    cards: cardsOver(books, [FIRST_COLUMN, ...held, SECOND_COLUMN], (key, name, figures): BalanceSheetMonthRow => ({
-      key,
-      name,
-      months: at.map((i) => amountOf(i === -1 ? null : figures[i + 1])),
-      start: amountOf(figures[0]),
-      change: amountOf(whole(figures[end] - figures[0], `${name}’s change`)),
-    })),
-  };
+  const names = [FIRST_COLUMN, ...held, SECOND_COLUMN];
+  const rowOf: RowOf<BalanceSheetMonthRow> = (key, name, figures) => ({
+    key,
+    name,
+    months: at.map((i) => amountOf(i === -1 ? null : figures[i + 1])),
+    start: amountOf(figures[0]),
+    change: amountOf(whole(figures[end] - figures[0], `${name}’s change`)),
+  });
+  return { heads: { months: columns.map((column) => column.head) }, cards: cardsOver(books, names, rowOf), trading: tradingCardOver(books, names, rowOf) };
 }
 
 // ── ONE TRUTH ───────────────────────────────────────────────────────────────

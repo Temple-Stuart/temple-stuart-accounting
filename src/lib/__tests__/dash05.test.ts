@@ -53,9 +53,10 @@ import { SIGNED_OUT_WORDS, type Read } from '@/components/workbench/operations/w
 import { balanceMonthsAnswerOf, readBalanceSheetMonths } from '@/components/home/balanceSheetReads';
 import * as homeBalanceSheets from '@/components/home/HomeBalanceSheets';
 import { BalanceSheetCardView, type BalanceSheetMonthView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
+import * as homeReportCard from '@/components/home/HomeReport';
 import * as homeStatementCard from '@/components/home/HomeStatementCard';
 import { CashFlowCard, PNL_SHEET, pnlColumnsOf, type CardState } from '@/components/home/HomeStatementCard';
-import { HomeStatementsView, homeStatementsByMonthStateOf, homeStatementsStateOf, type HomeStatementsState, type StatementsSection } from '@/components/home/HomeStatements';
+import { StatementsSectionView, homeStatementsByMonthStateOf, homeStatementsStateOf, type HomeStatementsState, type StatementsSection } from '@/components/home/HomeStatements';
 
 const ROUTE = 'src/app/api/balance-sheet/months/route.ts';
 const HOST = 'src/components/home/HomeStatements.tsx';
@@ -859,6 +860,7 @@ function hostOver(first: HomeSpan, answer: (from: string, last: string) => Balan
       case 'next/navigation': return { useSearchParams: () => new URLSearchParams({ from: bar.from, to: bar.to }) };
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
+      case '@/components/home/HomeReport': return homeReportCard; // DASH-07 (2027-01-01): re-pointed — the page draws its one card of statements; the real one
       case '@/components/home/HomeTop': return { default: () => null }; // DASH-06 (2026-12-31): re-pointed — the page mounts its top over the statements; stood in, drawing nothing (dash06.test.ts runs its own code)
       case '@/components/home/balanceSheetReads': return {
         readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return fine(sheetsOver(days)); },
@@ -1032,7 +1034,7 @@ test('N6 DRAWN — the balance sheet and the cash flow by month on the income st
   assert.ok(tilesHtml.includes(sheetOpens(8, 'cash-flow-months', 5) + headHtml([[2, 'Sep'], [3, 'Oct'], [4, 'Nov'], [5, 'Dec'], [6, 'Jan'], [8, 'Total']])), tilesHtml.slice(0, 900));
   assert.ok(tilesHtml.includes(cashRowHtml('Revenue in', false, plainName('Revenue in'), [cashHtml('Sep', '+$80.00', 'in'), cashHtml('Oct', '$0.00', 'none'), cashHtml('Nov', '+$8.00', 'in'), cashHtml('Dec', '+$65.00', 'in'), cashHtml('Jan', '—', 'none'), cashHtml('Total', '+$153.00', 'in', 8)])));
   // THE SAME COLUMNS: the three statements of each section stand on sheets of one class, their columns the same text, each set once.
-  const page = htmlOf(createElement(HomeStatementsView, { state: homeStatementsByMonthStateOf(readsOver(BAR), MONTHS_READ, fine(ENDS)) }));
+  const page = htmlOf(createElement('div', null, sectionsOf(homeStatementsByMonthStateOf(readsOver(BAR), MONTHS_READ, fine(ENDS))).map((section) => createElement(StatementsSectionView, { key: section.key, section })))); // DASH-07 (2027-01-01): re-pointed — the sections by themselves; the page drew them until then
   const sheets = [...page.matchAll(/<div class="(ts-live-dash__sheet[^"]*)" style="([^"]*)" data-([a-z-]+)="(\d+)"/g)].map((m) => m.slice(1, 5));
   const { gridTemplateColumns } = pnlColumnsOf(5);
   assert.deepEqual(sheets, Array.from({ length: 2 }, () => ['pnl-sheet', 'balance-sheet-months', 'cash-flow-months']).flat().map((name) => [PNL_SHEET, `grid-template-columns:${String(gridTemplateColumns)}`, name, '5']));

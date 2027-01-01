@@ -20,6 +20,7 @@
  * columns, its name cell runs across the months to the Budget's column, and nothing under Budget, its amount under Actual and
  * nothing under Variance each stand in their own column of the sheet (HomeStatementCard.tsx pnlPlaceColumn). The view is told
  * how many months its line holds; with none an entry is drawn as it was. The reading line and the red box are as they were.
+ * DASH-07 (2027-01-01): the rows of this file are drawn by nothing, until a step of its own takes them out; lineEntriesStateOf is HomeReport.tsx's too.
  */
 import { useEffect, useState } from 'react';
 import { PNL_COLUMNS, READING, REFUSED, pnlPlaceColumn } from '@/components/home/HomeStatementCard';
