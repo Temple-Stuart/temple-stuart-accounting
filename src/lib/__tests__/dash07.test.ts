@@ -36,11 +36,15 @@ import {
 import * as cashActivities from '../home/cashActivities';
 import { CASH_ACTIVITIES, activityOf, cashActivitiesOf, type CashActivities, type CashActivity, type CashOwner } from '../home/cashActivities';
 import type { CompareRead } from '../home/compareCards';
+import * as hiddenAmounts from '../home/hiddenAmounts';
+import * as homeBanner from '../home/homeBanner';
 import { homeDatesOf, type HomeSpan } from '../home/homeDates';
+import * as homeExport from '../home/homeExport';
+import type { ReportDates } from '../home/homeExport';
 import * as homeReport from '../home/homeReport';
 import {
   HomeReportError, REPORT_STATEMENTS, balanceReportOf, cashReportOf, companyIncomeOf, lineSpanWords, trendPathOf, yourIncomesOf,
-  type HomeReportErrorCode, type Report, type ReportFigure, type ReportLine, type ReportStatement,
+  type HomeReportErrorCode, type Report, type ReportFigure, type ReportLine, type ReportStatement, type ReportView,
 } from '../home/homeReport';
 import * as homeStatements from '../home/homeStatements';
 import {
@@ -48,6 +52,7 @@ import {
   type BookRef, type CashFlowRead, type CashLineRead, type CashMonthRead, type HomeStatementsErrorCode, type PnlItem, type ProfitAndLoss, type SpanMonthsRead, type SpanStatementsRead, type StatementEntriesRead,
 } from '../home/homeStatements';
 import { TOP_CARDS } from '../home/homeTop';
+import * as monthCards from '../home/monthCards';
 import * as statementCard from '../home/statementCard';
 import type { StatementLine } from '../home/statementCard';
 import { linePathOf } from '../home/worthChart';
@@ -941,13 +946,15 @@ test('D7 WHAT WAITS FOR WHAT — each statement of each book waits for the reads
 
 // ── D8 · DRAWN ───────────────────────────────────────────────────────────────
 
-/** What the card is handed over some reads: its books, and whether the dates are drawn by month too. */
-const booksOver = (reads: Reads, byMonth = true): CardState<ReportBooks> => stands({ books: reportBooksOf(handedOf(reads, {}, byMonth)), byMonth });
+/** DASH-08 (2027-01-01): the dates the card is handed with its books — the two picked, the day the books are read through, and the months they touch, when the page is asked for them. */
+const datesOver = ({ bar, days }: Reads, byMonth: boolean): ReportDates => ({ ...bar, through: days.second.through, months: byMonth ? monthColumnsOf(bar).map(({ month }) => month) : [] });
+/** What the card is handed over some reads: its books, and whether the dates are drawn by month too. DASH-08 (2027-01-01): re-pointed — and the dates. */
+const booksOver = (reads: Reads, byMonth = true): CardState<ReportBooks> => stands({ books: reportBooksOf(handedOf(reads, {}, byMonth)), byMonth, dates: datesOver(reads, byMonth) });
 /** Some markup with each picture of the set as its name in braces, and a row's small line as the word for it. */
 const bare = (html: string): string => html.replace(/<svg [^>]*class="lucide lucide-([a-z0-9-]+)[^"]*"[^>]*>.*?<\/svg>/g, '{$1}').replace(/<svg viewBox="0 0 82 24" aria-hidden="true"><path d="M[^"]+" fill="none" stroke="currentColor" stroke-width="1.6"><\/path><\/svg>/g, '{line}');
 const drawnCard = (state: CardState<ReportBooks>): string => bare(renderToStaticMarkup(createElement(HomeReport, { state })));
 const escape = (words: string): string => words.replace(/&/g, '&amp;');
-/** The markup the card has to be on its first statement: how it stands, its books' words, whether a view is offered, and what stands under them. */
+/** The markup the card has to be on its first statement: how it stands, its books' words, whether a view is offered, and what stands under them. DASH-08 (2027-01-01): re-pointed — and after it the Export panel, shut and empty. */
 const firstCard = (kind: string, words: readonly string[], offered: boolean, inside: string): string => [
   `<section aria-label="Financial statements" class="fr-block fr-report" data-report="income" data-report-book="personal" data-report-view="summary" data-report-state="${kind}">`,
   '<div class="fr-report__head"><h2 class="fr-graph__title">Financial statements</h2><div class="fr-switch" role="group" aria-label="Book">',
@@ -958,6 +965,7 @@ const firstCard = (kind: string, words: readonly string[], offered: boolean, ins
   '</div>',
   inside,
   '<dialog aria-label="Account activity" class="fr-dialog fr-dialog--side" data-frame-dialog="line"></dialog></section>', // the panel: shut, and nothing in it
+  '<dialog aria-label="Export report" class="fr-dialog" data-frame-dialog="export"></dialog>',
 ].join('');
 /** A row of an income statement drawn shut: its class, its name, its small line when the table holds any, its three figures, and the way the last one leans. */
 const shutRow = (kind: 'group' | 'total' | 'final', name: string, line: string | null, plan: string, main: string, apart: string, lean: 'up' | 'down' | null): string => [
@@ -974,7 +982,7 @@ const incomeTable = (trends: boolean, ...rows: readonly string[]): string => [
   `</tbody></table></div><div class="fr-report__note"><p>Positive variance is favorable. Totals are in ${FUNCTIONAL_CURRENCY}.</p><button type="button">Expand all</button></div>`,
 ].join('');
 
-test('D8 DRAWN — the card whole on its first statement: its name, its books and its statements, each button saying whether it is pressed, the view over its two; a real table, a group shut with a button to open it, every cell by its class, the variance again under the actual, for a narrow page, only where there is one, and a small line in each row; its note, its currency and the button for every group; the panel shut and empty, no entry asked for; words alone, being read, and not read in every word, in the table’s place; dates inside one month with no view and no small line, and one month read of several with no head over none', () => {
+test('D8 DRAWN — the card whole on its first statement: its name, its books and its statements, each button saying whether it is pressed, the view over its two; a real table, a group shut with a button to open it, every cell by its class, the variance again under the actual, for a narrow page, only where there is one, and a small line in each row; its note, its currency and the button for every group; the panel shut and empty, no entry asked for (DASH-08, 2027-01-01: and after the card the Export panel, as shut and as empty); words alone, being read, and not read in every word, in the table’s place; dates inside one month with no view and no small line, and one month read of several with no head over none', () => {
   const words = ['Personal', 'Business', 'Trading'];
   const html = drawnCard(booksOver(readsOver(BAR)));
   assert.equal(html, firstCard('ok', words, true, incomeTable(true,
@@ -990,7 +998,7 @@ test('D8 DRAWN — the card whole on its first statement: its name, its books an
   assert.deepEqual([lines.length, lines[1], lines[4]], [7, trendPathOf([320_000, 0, 0]), trendPathOf([0, 18_000, 33_000])], 'a row’s own months, those that were read');
 
   // IN THE TABLE'S PLACE: words alone; being read; not read, and every reason of it.
-  const alone: ReportBooks = { books: [{ key: 'personal', word: 'Personal', statements: { income: stands({ nothing: 'made-up words' }), balance: READING, cash: READING } }], byMonth: false };
+  const alone: ReportBooks = { books: [{ key: 'personal', word: 'Personal', statements: { income: stands({ nothing: 'made-up words' }), balance: READING, cash: READING } }], byMonth: false, dates: datesOver(readsOver(ONE_MONTH), false) }; // DASH-08 (2027-01-01): re-pointed — and its dates
   assert.equal(drawnCard(stands(alone)), firstCard('ok', ['Personal'], false, '<p class="fr-none">made-up words</p>'));
   assert.equal(drawnCard(READING), firstCard('reading', words, true, '<p class="fr-none">reading the ledger…</p>'));
   assert.equal(drawnCard(failedBy('made-up: one', 'made-up: two')), firstCard('failed', words, false, '<p class="fr-none fr-down" role="alert">made-up: one</p><p class="fr-none fr-down" role="alert">made-up: two</p>'));
@@ -1134,11 +1142,19 @@ function stage() {
 /** Let every pending answer land. */
 const settled = async (): Promise<void> => { for (let i = 0; i < 25; i += 1) await new Promise<void>((resolve) => { setImmediate(resolve); }); };
 
+/** DASH-08 (2027-01-01): what the card draws by besides what it is handed — the amounts shown, a view held for as long as the stage stands, and no Export panel open. What a browser keeps, and the panel, are dash08.test.ts's. */
+function picksStoodIn(): Props {
+  let view: ReportView = 'summary';
+  const turn = (next: ReportView): void => { view = next; };
+  const still = (): void => {};
+  return { useAmounts: () => ['shown', still], useReportView: () => [view, turn], useExportPanel: () => ['shut', still] };
+}
 /** THE CARD ON A STAGE: its own code, and the panel's own among it; its leaves the real ones, and the reader of entries the test's. Then how these tests press it, and how they read it. */
 function cardStage(readStatementEntries: (book: string, saved: string, from: string, through: string) => Promise<Read<StatementEntriesRead>>) {
   const set = stage();
   const Card = set.load(CARD, {
-    'lucide-react': pictures('ChevronDown', 'ChevronRight', 'Rows3', 'Search'),
+    'lucide-react': pictures('ChevronDown', 'ChevronRight', 'Download', 'Printer', 'Rows3', 'Search'),
+    '@/components/home/homePicks': picksStoodIn(), '@/lib/home/hiddenAmounts': hiddenAmounts, '@/lib/home/homeBanner': homeBanner, '@/lib/home/homeExport': homeExport, '@/lib/home/monthCards': monthCards, // DASH-08 (2027-01-01)
     '@/components/home/LineEntries': lineEntries,
     '@/components/home/statementReads': { readStatementEntries },
     '@/components/shell/FrameDialog': set.load(DIALOG, { 'lucide-react': pictures('X'), '@/lib/shellFrame': shellFrame }),
@@ -1302,7 +1318,7 @@ test('D10 A LINE’S PANEL — asked for when it opens and not before, one quest
   const answered = async (): Promise<void> => { await settled(); card.draw(); };
   /** The panel: whether it is shown, its heading, its days, its boxes — the class of a figure after it — its entries, the words in their place, and the button for more. */
   const panel = () => {
-    const dialog = card.one('dialog');
+    const dialog = card.one('.fr-dialog--side'); // DASH-08 (2027-01-01): re-pointed — the one at the page's edge; the stage's only one until then
     const wordsIn = (selector: string): string[] => dialog.all(selector).map(({ words }) => words);
     const [figures, parts] = [dialog.all('dd'), dialog.all('.fr-entry').map((one) => [one.all('p')[0].own, ...['small', 'b'].map((tag) => one.all(tag)[0].words)].join(' · '))];
     return {
@@ -1319,7 +1335,8 @@ test('D10 A LINE’S PANEL — asked for when it opens and not before, one quest
   card.show(booksOver(readsOver(BAR)));
   card.press('Expand all');
   await answered();
-  assert.deepEqual([asked, panel(), card.one('dialog').props.className], [[], NOTHING, 'fr-dialog fr-dialog--side'], 'no line is open: nothing is asked');
+  const dialogs = card.all('dialog').map(({ props, open }) => [props['data-frame-dialog'], props.className, open]);
+  assert.deepEqual([asked, panel(), dialogs], [[], NOTHING, [['line', 'fr-dialog fr-dialog--side', false], ['export', 'fr-dialog', false]]], 'no line is open: nothing is asked'); // DASH-08 (2027-01-01): re-pointed — the line's and the Export panel's, both shut; the line's alone until then
   // OPENED: read, and then drawn.
   card.press('Groceries');
   const groceries = { ...NOTHING, shown: true, title: ['Groceries'], days: [DAYS], boxes: ['Budget $400.00', 'Actual $420.00', 'Variance -$20.00 fr-down'] };
@@ -1410,7 +1427,7 @@ test('D11 THE PAGE — its state holds, beside the sections, what the card draws
   const reads = readsOver(BAR);
   // THE SAME BOOKS the leaves give, and each book's income in each month as it was worked by hand.
   const byMonth = reportOf(state(reads, true));
-  assert.deepEqual(byMonth, { books: reportBooksOf(handedOf(reads)), byMonth: true });
+  assert.deepEqual(byMonth, { books: reportBooksOf(handedOf(reads)), byMonth: true, dates: datesOver(reads, true) }); // DASH-08 (2027-01-01): re-pointed — and the dates, here and below
   assert.deepEqual([['personal', 'Net savings'], ['business', 'Net profit'], ['trading', 'Net trading P&L']].map(([book, name]) => lineBy(reportIn(byMonth.books, book, 'income'), name).months.map(({ text }) => text)), [
     ['$2,300.00', '-$180.00', '-$450.00', '—'], ['$1,650.00', '-$650.00', '$550.00', '—'], ['$240.00', '-$75.00', '-$12.00', '—'],
   ]);
@@ -1420,7 +1437,7 @@ test('D11 THE PAGE — its state holds, beside the sections, what the card draws
     assert.ok(TOP_CARDS[key].rule.includes(`: ${last.name} on `), `${TOP_CARDS[key].rule} names ${last.name}`);
   }
   const one = readsOver(ONE_MONTH);
-  assert.deepEqual(reportOf(state(one, false)), { books: reportBooksOf(handedOf(one, {}, false)), byMonth: false });
+  assert.deepEqual(reportOf(state(one, false)), { books: reportBooksOf(handedOf(one, {}, false)), byMonth: false, dates: datesOver(one, false) });
 
   // WHAT WAITS: by month, each read out in turn; and the balance sheets, which every statement waits for.
   const card = (personal: readonly string[], business: readonly string[], trading: readonly string[]) => [['personal', 'Personal', ...personal], ['business', 'Business', ...business], ['trading', 'Trading', ...trading]];

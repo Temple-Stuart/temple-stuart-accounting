@@ -20,14 +20,20 @@
  * balance sheet's own figure, are said in their own words; dates with no books day hold nothing; and cash with no bank account
  * linked says that. The card's name stays over each of them, so another measure can be picked. The look is the frame's own
  * stylesheet (src/components/shell/frame.css): no color and no size is typed here.
+ *
+ * DASH-08 (2027-01-01): WITH THE PAGE'S AMOUNTS HIDDEN (homePicks.ts useAmounts) days that were read are not drawn at all: a line says as much as its figures do. One
+ * button stands in their place and shows the amounts again, on the whole page. The measure, its rule and its list stay. What is said where there
+ * are no days is said as before; whether a bank account is linked is not, since that is said of days.
  */
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Info } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Eye, Info } from 'lucide-react';
 import type { CardState } from '@/components/home/HomeStatementCard';
+import { useAmounts } from '@/components/home/homePicks';
 import FrameDialog from '@/components/shell/FrameDialog';
 import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import type { IsoDay } from '@/lib/budget/report';
 import { NOTHING_IN_DATES_WORDS } from '@/lib/home/compareCards';
+import { SHOW_AMOUNTS_WORDS } from '@/lib/home/hiddenAmounts';
 import {
   BEAD, HALO, MARK_GAP, NO_LINKED_CASH_WORDS, WENT_DOWN_WORDS, WENT_UP_WORDS, WORDS_DROP, WORTH_KEYS, WORTH_MEASURES, WORTH_RULE_WORDS,
   chartDayWords, dayBoxOf, nearestOf, pointWords, shownDaysWords, walkBoxOf, worthPlotOf, worthViewOf, worthWindowsOf,
@@ -154,6 +160,7 @@ export default function WorthChart({ state, thisYear }: Props) {
   const [measure, setMeasure] = useState<WorthKey>('worth');
   const [picked, setPicked] = useState<{ readonly on: string; readonly window: WorthWindowKey } | null>(null);
   const [asking, setAsking] = useState(false);
+  const [amounts, pickAmounts] = useAmounts();
 
   const days = state.kind === 'ok' ? state.value : null;
   const on = days === null ? '' : `${days[0].day} ${days[days.length - 1].day}`;
@@ -161,6 +168,7 @@ export default function WorthChart({ state, thisYear }: Props) {
   const windows = days === null ? [] : worthWindowsOf(days, thisYear);
   const view = days === null ? null : worthViewOf(days, measure, shown);
   const { name, rule } = WORTH_MEASURES[measure];
+  const shows = amounts === 'shown';
   return (
     <section aria-label={name} className="fr-block fr-graph" data-worth-chart={state.kind}>
       <div className="fr-graph__head">
@@ -176,7 +184,7 @@ export default function WorthChart({ state, thisYear }: Props) {
           <p className="fr-said">{rule}</p>
           {view !== null && <p className="fr-said">{shownDaysWords(view)}</p>}
         </FrameDialog>
-        {view !== null && windows.length > 0 && (
+        {shows && view !== null && windows.length > 0 && (
           <div className="fr-windows" role="group">
             {windows.map(({ key, words }) => (
               <button key={key} type="button" aria-pressed={key === shown} onClick={() => setPicked({ on, window: key })} data-worth-window={key}>{words}</button>
@@ -187,9 +195,10 @@ export default function WorthChart({ state, thisYear }: Props) {
       {state.kind === 'reading' && <p className="fr-none">{LEDGER_LOADING_WORDS}</p>}
       {state.kind === 'failed' && state.words.map((words, i) => <p key={i} className="fr-none fr-down" role="alert">{words}</p>)}
       {state.kind === 'ok' && days === null && <p className="fr-none">{NOTHING_IN_DATES_WORDS}</p>}
-      {days !== null && view === null && <p className="fr-none">{NO_LINKED_CASH_WORDS}</p>}
-      {view !== null && <WorthTotal view={view} />}
-      {view !== null && <WorthRoom name={name} points={view.points} />}
+      {days !== null && !shows && <button type="button" className="fr-btn fr-btn--line fr-graph__show" onClick={() => pickAmounts('shown')}><Eye aria-hidden="true" />{SHOW_AMOUNTS_WORDS}</button>}
+      {shows && days !== null && view === null && <p className="fr-none">{NO_LINKED_CASH_WORDS}</p>}
+      {shows && view !== null && <WorthTotal view={view} />}
+      {shows && view !== null && <WorthRoom name={name} points={view.points} />}
     </section>
   );
 }

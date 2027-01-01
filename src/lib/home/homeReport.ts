@@ -24,6 +24,8 @@
  *
  * WHAT A LINE OPENS ON (ReportAsk): an income statement's account that the books hold a line of, on a statement read over some days. Its
  * entries are asked for by its own row and those days. Nothing else has any: the entries' route answers income and cost accounts alone.
+ *   AN ACCOUNT BY ITSELF (accountLineOf, DASH-08, 2027-01-01) is that line with no month and no trend, under the places of an income
+ *   statement (INCOME_PLACES): a part of the ring over the statements opens on it (HomeTop.tsx). A statement's own accounts are made by it.
  *
  * THE MONEY: every figure through functionalMoneyWords; this directory is in the books currency lane
  * (scripts/assert-tool-registry.ts, the books currency law), and no currency is typed here.
@@ -250,6 +252,19 @@ function bottomOf(statement: ProfitAndLoss, key: string): PnlRow {
   throw new HomeReportError('no-row', `the income statement holds no ${key}`);
 }
 
+/** The three places of an income statement (DASH-08, 2027-01-01: named; they stood in the statement alone until then). */
+export const INCOME_PLACES: readonly ReportPlace[] = [{ head: STATEMENT_HEADS.budget, kind: 'plan' }, { head: STATEMENT_HEADS.actual, kind: 'main' }, { head: STATEMENT_HEADS.versus, kind: 'apart' }];
+
+/** AN ACCOUNT OF AN INCOME STATEMENT, BY ITSELF (DASH-08, 2027-01-01): its plan, its actual and its variance, with no month and no trend. It opens on its entries over the span its statement was read over — on none when the books hold no line of it, or there is no such span. */
+export const accountLineOf = (row: PnlRow, span: BooksSpan | null): ReportLine => ({
+  key: row.key,
+  name: row.name,
+  months: [],
+  places: [plainOf(row.budget.cents), plainOf(actualOf(row)), varianceOf(row.versus.cents)],
+  trend: [],
+  ask: row.books.length === 0 || span === null ? null : { row, span },
+});
+
 /** An income statement's rows, from the accounts of its two sides: `bottom` is the statement's own last row, which says the months the books were read over. Its final actual is handed back beside it, for the tie. */
 function incomeOf(statement: ProfitAndLoss, bottom: PnlRow, sides: {
   readonly ins: readonly AccountGroup[];
@@ -267,13 +282,12 @@ function incomeOf(statement: ProfitAndLoss, bottom: PnlRow, sides: {
   });
   const rowOf = (kind: ReportRow['kind'], key: string, name: string, { plan, actual, variance, months }: Sums, lines: readonly ReportLine[]): ReportRow =>
     ({ kind, key, name, months: months.map(plainOf), places: [plainOf(plan), plainOf(actual), varianceOf(variance)], trend: known(months), ask: null, lines });
+  /** An account of the statement: itself (accountLineOf), under the name given here, with its months and its trend. */
   const lineOf = ({ row, name }: Account): ReportLine => ({
-    key: row.key,
+    ...accountLineOf(row, statement.span),
     name,
     months: row.months.map(({ cents }) => plainOf(cents)),
-    places: [plainOf(row.budget.cents), plainOf(actualOf(row)), varianceOf(row.versus.cents)],
     trend: row.months.flatMap(({ cents }, at) => (read[at] ? [cents === null ? 0 : cents] : [])),
-    ask: row.books.length === 0 || statement.span === null ? null : { row, span: statement.span },
   });
   /** One side: a row for each of its groups that holds an account, and what they all come to. */
   const sideOf = (groups: readonly AccountGroup[], total: string): { readonly rows: readonly ReportRow[]; readonly sums: Sums } => {
@@ -299,7 +313,7 @@ function incomeOf(statement: ProfitAndLoss, bottom: PnlRow, sides: {
     report: {
       nothing: null,
       months: statement.months,
-      places: [{ head: STATEMENT_HEADS.budget, kind: 'plan' }, { head: STATEMENT_HEADS.actual, kind: 'main' }, { head: STATEMENT_HEADS.versus, kind: 'apart' }],
+      places: INCOME_PLACES,
       rows: [...ins.rows, ...outs.rows, rowOf('final', sides.final, sides.final, final, [])],
       note: INCOME_NOTE_WORDS,
     },

@@ -24,9 +24,13 @@
  * signed-in page has a band now (src/components/shell/PageBand.tsx), and this file says the Dashboard's words to it — the
  * name, and the line's phrases (src/lib/home/homeBanner.ts homeBannerLine) — and hands it what it is handed, the button that
  * opens the dates (HomeDatesBar.tsx). It reads what it read, and before the day is known the line is still the currency alone.
+ *
+ * DASH-08 (2027-01-01): two buttons stand on each side of what it is handed (HomeBandButtons.tsx): one hides the page's amounts, one exports its
+ * statements. What they turn is held apart from both (homePicks.ts), so this file still reads no storage.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { ExportReport, HideAmounts } from '@/components/home/HomeBandButtons';
 import PageBand from '@/components/shell/PageBand';
 import { homeBannerLine } from '@/lib/home/homeBanner';
 import { homeDatePairOf, homeDatesOf } from '@/lib/home/homeDates';
@@ -44,5 +48,5 @@ export default function HomeBanner({ children }: { children?: ReactNode }) {
 
   // The span the page reads, by the one rule; none before the day is known, none when the dates read nothing.
   const span = today === null ? null : homeDatesOf(homeDatePairOf(search), today).read;
-  return <PageBand title={HOME_NAME} line={homeBannerLine(span)}>{children}</PageBand>;
+  return <PageBand title={HOME_NAME} line={homeBannerLine(span)}><HideAmounts />{children}<ExportReport /></PageBand>;
 }

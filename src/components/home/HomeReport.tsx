@@ -24,13 +24,23 @@
  * readStatementEntries), held with what was asked as one text and handed back only under it. They are drawn only when they add to the
  * line (LineEntries.tsx lineEntriesStateOf).
  *
+ * DASH-08 (2027-01-01): THE VIEW is kept by the browser now, as one word (homePicks.ts useReportView): it outlives the page, and the printed pages are of it.
+ * WITH THE AMOUNTS HIDDEN (useAmounts) the card, a line's panel and the printed pages are drawn from the same statements with none in them
+ * (src/lib/home/hiddenAmounts.ts); a line still opens, and its entries are still held to its figure.
+ * THE EXPORT PANEL stands after the card and never inside it: on paper the card is left out and the panel's pages are kept. The band's button opens it
+ * (HomeBandButtons.tsx), which it can only while the panel stands here. It offers two ways, and neither before every statement of every book was
+ * read or has failed, so nothing is taken that is still on its way; one that failed is named there, and in what is taken. THE FILE is made in the
+ * browser from what the page holds, and holds the amounts though they be hidden. THE PRINTED PAGES are drawn for the browser to print and are let go when it is done:
+ * each statement on a page of its own, its groups open, and with no amount in it when the screen shows none.
+ *
  * The look is the frame's stylesheet (src/components/shell/frame.css): no color and no size is typed here. The shell's own component: no
  * registry row.
  */
 import { Fragment, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Rows3, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, Printer, Rows3, Search } from 'lucide-react';
 import type { CardState } from '@/components/home/HomeStatementCard';
 import { lineEntriesStateOf, type LineEntriesState } from '@/components/home/LineEntries';
+import { useAmounts, useExportPanel, useReportView } from '@/components/home/homePicks';
 import { readStatementEntries } from '@/components/home/statementReads';
 import FrameDialog from '@/components/shell/FrameDialog';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
@@ -39,6 +49,12 @@ import {
   type BalanceSheetCard, type BalanceSheetCards, type BalanceSheetDays, type BalanceSheetMonthCard, type BalanceSheetMonthCards, type BalanceSheetRead, type MonthColumn,
 } from '@/lib/home/balanceSheetCard';
 import { cashActivitiesOf } from '@/lib/home/cashActivities';
+import { hiddenEntryOf, hiddenIn, hiddenLineOf, hiddenReportOf, hiddenStateOf } from '@/lib/home/hiddenAmounts';
+import { homeBannerLine } from '@/lib/home/homeBanner';
+import {
+  DOWNLOAD_WORDS, EXPORT_TAKES_WORDS, EXPORT_TITLE, FILE_AMOUNTS_WORDS, PRINT_AMOUNTS_WORDS, PRINT_WORDS, exportCsvOf, exportFileName, notReadWords, statementNameOf,
+  type ReportDates, type TakenBook,
+} from '@/lib/home/homeExport';
 import {
   BOOK_GONE_WORDS, BOOK_PICK_WORDS, COLLAPSE_ALL_WORDS, ENTRIES_TITLE, EXPAND_ALL_WORDS, FIRST_ENTRIES, HomeReportError, MORE_ENTRIES, NO_BUSINESS_BOOK_WORDS, NO_ENTRIES_WORDS,
   NO_TRADING_BOOK_WORDS, REPORT_CURRENCY_WORDS, REPORT_STATEMENTS, REPORT_TITLE, REPORT_VIEWS, REPORT_VIEW_KEYS, SEARCH_ENTRIES_WORDS, SHOW_MORE_WORDS, STATEMENT_PICK_WORDS,
@@ -49,6 +65,7 @@ import {
   HomeStatementsError, PERSONAL_FLOW_KEY, TRADING_FLOW_KEY,
   type BookRef, type BooksLine, type ProfitAndLoss, type SpanStatementsRead, type StatementEntriesRead,
 } from '@/lib/home/homeStatements';
+import { NOTE_JOIN } from '@/lib/home/monthCards';
 import { ACCOUNT_HEAD_WORDS, statementFailedWords } from '@/lib/home/statementCard';
 import { BOOK_WORDS, LEDGER_LOADING_WORDS } from '@/lib/operations/ledger';
 import { dayWords } from '@/lib/operations/work';
@@ -62,10 +79,11 @@ export interface ReportBookState {
   readonly statements: Readonly<Record<ReportStatement, CardState<Report>>>;
 }
 
-/** What the card draws: its books, in their order, and whether the dates are drawn by month too. */
+/** What the card draws: its books, in their order, and whether the dates are drawn by month too. DASH-08 (2027-01-01): and those dates, for the file and the printed pages. */
 export interface ReportBooks {
   readonly books: readonly ReportBookState[];
   readonly byMonth: boolean;
+  readonly dates: ReportDates;
 }
 
 /** The balance sheets' cards: of the two days, or by month. */
@@ -267,7 +285,7 @@ export function EntriesView({ state }: { readonly state: LineEntriesState }) {
           ))}
         </ul>
       )}
-      {found.length > shown && <button type="button" className="fr-btn fr-entry__more" onClick={() => setShown(shown + MORE_ENTRIES)}>{SHOW_MORE_WORDS}</button>}
+      {found.length > shown && <button type="button" className="fr-btn fr-btn--line fr-entry__more" onClick={() => setShown(shown + MORE_ENTRIES)}>{SHOW_MORE_WORDS}</button>}
     </>
   );
 }
@@ -298,9 +316,15 @@ function useEntriesRead(ask: ReportAsk): LineEntriesState {
   return held !== null && held.asked === asked ? lineEntriesStateOf(ask.row, held.reads) : { kind: 'reading' };
 }
 
-/** What a line's panel holds: its days, its three figures, and its entries. */
-function LinePanel({ line, ask, places }: { readonly line: ReportLine; readonly ask: ReportAsk; readonly places: readonly ReportPlace[] }) {
-  const entries = useEntriesRead(ask);
+/** A line's entries with no amount in them (DASH-08, 2027-01-01): each entry's, or those in the words of what stopped them. */
+const hiddenEntriesOf = (state: LineEntriesState): LineEntriesState =>
+  (state.kind === 'reading' ? state : state.kind === 'ok' ? { kind: 'ok', entries: state.entries.map(hiddenEntryOf) } : { kind: state.kind, words: hiddenIn(state.words) });
+
+/** What a line's panel holds: its days, its three figures, and its entries. Exported for the page's top, whose ring opens on an account as a statement does (DASH-08, 2027-01-01). */
+export function LinePanel({ line: opened, ask, places }: { readonly line: ReportLine; readonly ask: ReportAsk; readonly places: readonly ReportPlace[] }) {
+  const read = useEntriesRead(ask);
+  const [amounts] = useAmounts();
+  const [line, entries] = amounts === 'hidden' ? [hiddenLineOf(opened), hiddenEntriesOf(read)] : [opened, read];
   return (
     <>
       <p className="fr-said">{lineSpanWords(ask.span)}</p>
@@ -325,14 +349,19 @@ function pickedOf(state: CardState<ReportBooks>, book: string, statement: Report
   return held === undefined ? saidOf(BOOK_GONE_WORDS) : held.statements[statement];
 }
 
-export default function HomeReport({ state }: { readonly state: CardState<ReportBooks> }) {
+/** A statement as the page draws it: as it is, or with no amount in it (DASH-08, 2027-01-01). */
+const drawnOf = (state: CardState<Report>, hidden: boolean): CardState<Report> => (hidden ? hiddenStateOf(state, hiddenReportOf) : state);
+
+/** The card: the statement picked, and the panel of the line that is opened. */
+function ReportCard({ state }: { readonly state: CardState<ReportBooks> }) {
   const [book, setBook] = useState<string>(PERSONAL_FLOW_KEY);
   const [statement, setStatement] = useState<ReportStatement>('income');
-  const [view, setView] = useState<ReportView>('summary');
+  const [view, setView] = useReportView();
+  const [amounts] = useAmounts();
   const [open, setOpen] = useState<readonly string[]>([]);
   const [line, setLine] = useState<string | null>(null);
 
-  const picked = pickedOf(state, book, statement);
+  const picked = drawnOf(pickedOf(state, book, statement), amounts === 'hidden');
   const report = picked.kind === 'ok' && picked.value.nothing === null ? picked.value : null;
   // By month is offered while the books are read, and for dates that hold months; otherwise the dates are drawn as a whole.
   const offered = state.kind === 'reading' || (state.kind === 'ok' && state.value.byMonth);
@@ -393,5 +422,115 @@ export default function HomeReport({ state }: { readonly state: CardState<Report
         {report !== null && opened !== undefined && opened.ask !== null && <LinePanel line={opened} ask={opened.ask} places={report.places} />}
       </FrameDialog>
     </section>
+  );
+}
+
+// ── WHAT IS TAKEN AWAY (DASH-08, 2027-01-01) ────────────────────────────────
+
+/** Every book as it is taken — null while one of its statements is still read: nothing is taken then. */
+function takenOf(books: readonly ReportBookState[]): readonly TakenBook[] | null {
+  const taken: TakenBook[] = [];
+  for (const { word, statements: { income, balance, cash } } of books) {
+    if (income.kind === 'reading' || balance.kind === 'reading' || cash.kind === 'reading') return null;
+    taken.push({ word, statements: { income, balance, cash } });
+  }
+  return taken;
+}
+
+/** The dates of the statements, as the page's band says them. */
+const datesWordsOf = (dates: ReportDates): string => homeBannerLine(dates).join(NOTE_JOIN);
+
+/** A text as a file the browser saves: a link to it is pressed, and let go. */
+function saveFile(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Nothing on paper is pressed. */
+const unpressed = (): void => {};
+
+/** THE PRINTED PAGES: every statement of every book under its name and its dates — its table with every group open, and its note; or the words in its place; or why it was not read. The stylesheet draws them on paper alone, each on a page of its own. Pure. */
+function PrintedPages({ books, dates, view, hidden }: { readonly books: readonly TakenBook[]; readonly dates: ReportDates; readonly view: ReportView; readonly hidden: boolean }) {
+  return (
+    <div className={view === 'months' ? 'fr-print fr-print--wide' : 'fr-print'} data-report-print={view}>
+      {books.map(({ word, statements }, at) => REPORT_STATEMENTS.map(({ key }) => {
+        const state = drawnOf(statements[key], hidden);
+        const report = state.kind === 'ok' ? state.value : null;
+        return (
+          <section key={`${at} ${key}`}>
+            <h2>{statementNameOf(word, key)}</h2>
+            <p>{datesWordsOf(dates)}</p>
+            {state.kind === 'failed' && state.words.map((words, i) => <p key={i}>{words}</p>)}
+            {report !== null && report.nothing !== null && <p>{report.nothing}</p>}
+            {report !== null && report.nothing === null && (
+              <>
+                <ReportTable report={report} byMonth={view === 'months' && report.months.length > 0} open={report.rows.map((row) => row.key)} onToggle={unpressed} onLine={unpressed} />
+                <p>{report.note} {REPORT_CURRENCY_WORDS}</p>
+              </>
+            )}
+          </section>
+        );
+      }))}
+    </div>
+  );
+}
+
+/** THE EXPORT PANEL: what is taken, what was not read of it, and the two ways to take it. */
+function ExportPanel({ state }: { readonly state: CardState<ReportBooks> }) {
+  const [panel, pick] = useExportPanel();
+  const [amounts] = useAmounts();
+  const [view] = useReportView();
+  const [printing, setPrinting] = useState(false);
+  const hidden = amounts === 'hidden';
+  const held = state.kind === 'ok' ? state.value : null;
+  const taken = held === null ? null : takenOf(held.books);
+
+  // The band's button can be pressed while this stands.
+  useEffect(() => {
+    pick('shut');
+    return () => pick('off');
+  }, [pick]);
+
+  // Once the pages are drawn. The panel is shut by then: its own effect, which shuts it, ran before this one.
+  useEffect(() => {
+    if (!printing) return;
+    const letGo = (): void => setPrinting(false);
+    window.addEventListener('afterprint', letGo);
+    window.print();
+    return () => window.removeEventListener('afterprint', letGo);
+  }, [printing]);
+
+  return (
+    <>
+      <FrameDialog name="export" title={EXPORT_TITLE} open={panel === 'open'} onClose={() => pick('shut')}>
+        <p className="fr-said">{EXPORT_TAKES_WORDS}</p>
+        {held !== null && <p className="fr-said">{datesWordsOf(held.dates)}</p>}
+        {state.kind === 'failed' && state.words.map((words, i) => <p key={i} className="fr-said fr-down" role="alert">{hidden ? hiddenIn(words) : words}</p>)}
+        {state.kind !== 'failed' && taken === null && <p className="fr-said">{LEDGER_LOADING_WORDS}</p>}
+        {held !== null && held.books.map((book) => REPORT_STATEMENTS.map(({ key }) => book.statements[key].kind === 'failed' && (
+          <p key={`${book.key} ${key}`} className="fr-said fr-down" role="alert">{notReadWords(statementNameOf(book.word, key))}</p>
+        )))}
+        <p className="fr-said">{FILE_AMOUNTS_WORDS}{hidden && ` ${PRINT_AMOUNTS_WORDS}`}</p>
+        <div className="fr-ways">
+          <button type="button" className="fr-btn fr-btn--navy" disabled={taken === null} onClick={() => { if (held !== null && taken !== null) saveFile(exportFileName(held.dates), exportCsvOf(taken, held.dates)); pick('shut'); }}><Download aria-hidden="true" />{DOWNLOAD_WORDS}</button>
+          <button type="button" className="fr-btn fr-btn--line" disabled={taken === null} onClick={() => { setPrinting(true); pick('shut'); }}><Printer aria-hidden="true" />{PRINT_WORDS}</button>
+        </div>
+      </FrameDialog>
+      {printing && held !== null && taken !== null && <PrintedPages books={taken} dates={held.dates} view={held.byMonth ? view : 'summary'} hidden={hidden} />}
+    </>
+  );
+}
+
+/** The card, and after it the panel its statements are taken by. */
+export default function HomeReport({ state }: { readonly state: CardState<ReportBooks> }) {
+  return (
+    <>
+      <ReportCard state={state} />
+      <ExportPanel state={state} />
+    </>
   );
 }

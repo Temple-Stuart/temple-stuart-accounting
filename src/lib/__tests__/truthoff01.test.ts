@@ -264,7 +264,7 @@ const declaredIn = (file: string): string[] => parsed(file).statements.flatMap((
 
 // ── O1 · GONE ────────────────────────────────────────────────────────────────
 
-test('O1 GONE — over made-up reads the page’s state holds its sections, what its one card draws, and nothing more, and its view draws that card and nothing after it (DASH-07, 2027-01-01: re-pointed — its sections and nothing more, and each of them drawn, until then): no One truth, none of its marks or words; HomeChecks.tsx is deleted; nothing in src imports a name that left with it, and neither leaf declares one', () => {
+test('O1 GONE — over made-up reads the page’s state holds its sections, what its one card draws, and nothing more, and its view draws that card and nothing after it but its Export panel, shut and empty (DASH-08, 2027-01-01: nothing at all until then) (DASH-07, 2027-01-01: re-pointed — its sections and nothing more, and each of them drawn, until then): no One truth, none of its marks or words; HomeChecks.tsx is deleted; nothing in src imports a name that left with it, and neither leaf declares one', () => {
   const state = stateOver();
   assert.ok(state.kind === 'ok', `the statements are ${state.kind}`);
   assert.deepEqual(Object.keys(state), ['kind', 'sections', 'report'], 'the sections, what the card draws, and no One truth'); // DASH-07 (2027-01-01): re-pointed — and the card's report; the sections alone until then
@@ -276,7 +276,7 @@ test('O1 GONE — over made-up reads the page’s state holds its sections, what
   const html = drawn(state);
   assert.ok(html.startsWith(`<div data-home-statements="ok"><section aria-label="${REPORT_TITLE}"`), html.slice(0, 120)); // DASH-07 (2027-01-01): re-pointed — the card's own section; the Business book's, in the live look's root, until then
   assert.equal(count(html, '<section '), 1, 'the card, and no other section'); // DASH-07 (2027-01-01): re-pointed — a section for each book, the Personal one last, until then
-  assert.ok(html.endsWith('</section></div>'), 'nothing drawn after it');
+  assert.ok(html.endsWith('</section><dialog aria-label="Export report" class="fr-dialog" data-frame-dialog="export"></dialog></div>'), 'nothing drawn after it but the Export panel, shut and empty'); // DASH-08 (2027-01-01): re-pointed — nothing at all until then
   // DASH-07 (2027-01-01): and the sections the state holds, as StatementsSectionView draws them: one for each book, the Personal one last, as the page drew them until then.
   const sections = unescape(renderToStaticMarkup(createElement('div', null, state.sections.map((section) => createElement(StatementsSectionView, { key: section.key, section })))));
   assert.ok(sections.startsWith(`<div><section aria-label="${QUILL.name}"`), sections.slice(0, 120));
