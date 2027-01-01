@@ -64,6 +64,8 @@
  * sheets' cards the sections are made from, and whether these dates are drawn by month; each income statement is worked once, for the
  * card and for its section. While the balance sheets are read, and when they were not, it is handed that, and says it once. The sections
  * stay in the state, where the page's top reads its numbers.
+ * DASH-08 (2027-01-01): and it is handed the dates themselves, for the file and the printed pages it makes: the two that were picked, the day the balance sheets
+ * are read through, and the months they touch when the statements are asked for them.
  * DASH-07 (2027-01-01): a section as it was drawn (StatementsSectionView) is drawn by nothing, until a step of its own takes it out.
  *
  * THE LOOK is the live block's in src/app/globals.css (.ts-live-dash and its parts, and the ledger's rules under the card's
@@ -240,6 +242,7 @@ function statementsStateOf(input: Parameters<typeof homeStatementsStateOf>[0], b
     report: {
       books: reportBooksOf({ books: all, companies, yours, cards: cards === null ? monthCards : cards, span, sheets: sheets.value, days, columns }),
       byMonth: byMonth !== null,
+      dates: { from: bar.from, to: bar.to, through: days.second.through, months: byMonth === null ? [] : monthColumnsOf(bar).map(({ month }) => month) }, // DASH-08 (2027-01-01)
     },
   };
 }

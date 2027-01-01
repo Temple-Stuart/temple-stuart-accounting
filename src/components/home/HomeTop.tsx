@@ -24,24 +24,35 @@
  * under it — never nothing in cents. A leaf's refusal (HomeTopError, WorthChartError) is said in words where it stops; any other
  * error is the code's own, and is thrown. The look is the frame's stylesheet (src/components/shell/frame.css): no color and no
  * size is typed here.
+ *
+ * DASH-08 (2027-01-01): A PART OF THE RING OPENS. Its name is a button, as wide as its row, and a panel beside the page says what the part is made of: an account,
+ * by the very panel a statement's line opens (HomeReport.tsx LinePanel), with its days, its plan, its actual and its entries; or the accounts
+ * that were added up as one, each of which opens in its turn. Nothing is asked before an account is opened.
+ * DASH-08 (2027-01-01): WITH ITS AMOUNTS HIDDEN (homePicks.ts useAmounts) the top is drawn from the same state with none in it (hiddenTopOf). With no arc to draw, the
+ * ring is one quiet round; its names, its pick and its panels stay.
  */
 import { useEffect, useState } from 'react';
 import { BriefcaseBusiness, ChartCandlestick, ChevronDown, Plane, UserRound, type LucideIcon } from 'lucide-react';
 import type { CardState } from '@/components/home/HomeStatementCard';
 import type { HomeStatementsState } from '@/components/home/HomeStatements';
+import { LinePanel } from '@/components/home/HomeReport';
 import WorthChart from '@/components/home/WorthChart';
 import { readBalanceMoves } from '@/components/home/balanceSheetReads';
+import { useAmounts } from '@/components/home/homePicks';
 import { readStatementEntries } from '@/components/home/statementReads';
+import FrameDialog from '@/components/shell/FrameDialog';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
 import type { IsoDay } from '@/lib/budget/report';
 import { balanceSheetDaysOf, type BalanceSheetRead } from '@/lib/home/balanceSheetCard';
 import type { CompareRead } from '@/lib/home/compareCards';
+import { hiddenCardOf, hiddenSpendingOf, hiddenStateOf } from '@/lib/home/hiddenAmounts';
 import { homePickSpanOf, type HomeSpan } from '@/lib/home/homeDates';
+import { INCOME_PLACES, NO_ENTRIES_WORDS, accountLineOf } from '@/lib/home/homeReport';
 import { statementsSpanOf, type BooksSpan, type ProfitAndLoss, type StatementEntriesRead } from '@/lib/home/homeStatements';
 import {
-  HomeTopError, NUMBER_NOT_READ_WORDS, READING_BOOKS_WORDS, RING, RING_ROUND, TOP_CARDS, TOP_KEYS, TOP_LINE, TOP_NAME,
-  businessCardOf, closedTradesOf, personalCardOf, ringArcsOf, spendingOf, spendingTitleOf, topLineOf, tradeLinesOf, tradingCardOf, travelCardOf, travelDaysOf,
-  type ClosedTrades, type Spending, type TopCard, type TopKey, type TradeLine,
+  HomeTopError, NUMBER_NOT_READ_WORDS, OTHER_PART_WORDS, READING_BOOKS_WORDS, RING, RING_ROUND, TOP_CARDS, TOP_KEYS, TOP_LINE, TOP_NAME,
+  businessCardOf, closedTradesOf, personalCardOf, ringArcsOf, spendingOf, spendingTitleOf, spentBehind, topLineOf, tradeLinesOf, tradingCardOf, travelCardOf, travelDaysOf,
+  type ClosedTrades, type Spending, type SpentAccount, type TopCard, type TopKey, type TradeLine,
 } from '@/lib/home/homeTop';
 import { TOTAL_WORD, statementFailedWords } from '@/lib/home/statementCard';
 import { WorthChartError, worthDaysOf, type BalanceMovesRead, type WorthDay } from '@/lib/home/worthChart';
@@ -162,6 +173,20 @@ export function homeTopStateOf(input: {
   };
 }
 
+/** THE SAME TOP WITH NO AMOUNT IN IT (DASH-08, 2027-01-01): its four numbers, its four picks of what was spent, and the words of a chart that failed. The chart's days are as they are: its card draws none of them while the amounts are hidden. */
+export const hiddenTopOf = ({ cards, spending, chart, thisYear }: HomeTopState): HomeTopState => ({
+  cards: {
+    personal: hiddenStateOf(cards.personal, hiddenCardOf), business: hiddenStateOf(cards.business, hiddenCardOf),
+    trading: hiddenStateOf(cards.trading, hiddenCardOf), travel: hiddenStateOf(cards.travel, hiddenCardOf),
+  },
+  spending: {
+    personal: hiddenStateOf(spending.personal, hiddenSpendingOf), business: hiddenStateOf(spending.business, hiddenSpendingOf),
+    trading: hiddenStateOf(spending.trading, hiddenSpendingOf), travel: hiddenStateOf(spending.travel, hiddenSpendingOf),
+  },
+  chart: hiddenStateOf(chart, (days) => days),
+  thisYear,
+});
+
 // ── THE FOUR NUMBERS ────────────────────────────────────────────────────────
 
 const PICTURES: Readonly<Record<TopKey, LucideIcon>> = { personal: UserRound, business: BriefcaseBusiness, trading: ChartCandlestick, travel: Plane };
@@ -225,10 +250,12 @@ interface RingProps {
   /** The key of the part looked at — null, or one that is no part of these: none. */
   readonly at: string | null;
   readonly onLook: (part: string | null) => void;
+  /** DASH-08 (2027-01-01): a part's name was pressed. */
+  readonly onOpen: (part: string) => void;
 }
 
-/** The ring and its parts: with one looked at the middle says it, and the others are drawn quiet. Pure. Exported for its own test. */
-export function SpendingRing({ spending: { parts, total }, at, onLook }: RingProps) {
+/** The ring and its parts: with one looked at the middle says it, and the others are drawn quiet. With no arc at all, one round of no part's color (DASH-08, 2027-01-01). Pure. Exported for its own test. */
+export function SpendingRing({ spending: { parts, total }, at, onLook, onOpen }: RingProps) {
   const looked = parts.find(({ key }) => key === at);
   const arcs = ringArcsOf(parts);
   const middle = RING.box / 2;
@@ -242,6 +269,7 @@ export function SpendingRing({ spending: { parts, total }, at, onLook }: RingPro
     <div className="fr-ring">
       <div className="fr-ring__round">
         <svg viewBox={`0 0 ${RING.box} ${RING.box}`} aria-hidden="true">
+          {arcs.every((arc) => arc === null) && <circle className="fr-ring__bare" cx={middle} cy={middle} r={RING.round} fill="none" strokeWidth={RING.wide} />}
           {parts.map(({ key }, i) => {
             const arc = arcs[i];
             return arc !== null && (
@@ -253,19 +281,29 @@ export function SpendingRing({ spending: { parts, total }, at, onLook }: RingPro
       </div>
       <ul className="fr-ring__parts">
         {parts.map(({ key, name, amount, share }, i) => (
-          <li key={key} {...part(key, i)} data-spending-part={name}><i aria-hidden="true" /><span>{name}</span><b>{amount}</b><small>{share}</small></li>
+          <li key={key} {...part(key, i)} data-spending-part={name}><i aria-hidden="true" /><span><button type="button" aria-haspopup="dialog" onClick={() => onOpen(key)}>{name}</button></span><b>{amount}</b><small>{share}</small></li>
         ))}
       </ul>
     </div>
   );
 }
 
-/** The ring's card: a pick, and what was spent of it. The pick and the part looked at are React's state alone; another pick looks at none. */
+/** What an account's panel holds (DASH-08, 2027-01-01): its line of its income statement, as the card of statements opens it — or that it has no entry, when there is nothing to ask for. */
+function SpentPanel({ account: { row, span } }: { readonly account: SpentAccount }) {
+  const line = accountLineOf(row, span);
+  return line.ask === null ? <p className="fr-none">{NO_ENTRIES_WORDS}</p> : <LinePanel line={line} ask={line.ask} places={INCOME_PLACES} />;
+}
+
+/** The ring's card: a pick, and what was spent of it. The pick, the part looked at and the one opened (DASH-08, 2027-01-01) are React's state alone; another pick looks at none. */
 function SpendingCard({ spending }: { readonly spending: HomeTopState['spending'] }) {
   const [pick, setPick] = useState<TopKey>('personal');
   const [at, setAt] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const state = spending[pick];
   const title = spendingTitleOf(pick);
+  // The accounts behind the part opened: a panel never outlives the pick its part stands in.
+  const behind = state.kind !== 'ok' || opened === null ? [] : spentBehind(state.value, opened);
+  if (opened !== null && behind.length === 0) setOpened(null);
   return (
     <section className="fr-block fr-graph" data-spending={pick}>
       <div className="fr-graph__head fr-graph__head--apart">
@@ -280,21 +318,30 @@ function SpendingCard({ spending }: { readonly spending: HomeTopState['spending'
       </div>
       {state.kind === 'reading' && <p className="fr-none">{LEDGER_LOADING_WORDS}</p>}
       {state.kind === 'failed' && state.words.map((words, i) => <p key={i} className="fr-none fr-down" role="alert">{words}</p>)}
-      {state.kind === 'ok' && (state.value.none === null ? <SpendingRing spending={state.value} at={at} onLook={setAt} /> : <p className="fr-none">{state.value.none}</p>)}
+      {state.kind === 'ok' && (state.value.none === null ? <SpendingRing spending={state.value} at={at} onLook={setAt} onOpen={setOpened} /> : <p className="fr-none">{state.value.none}</p>)}
+      <FrameDialog name="spending" title={behind.length === 1 ? behind[0].name : OTHER_PART_WORDS} open={behind.length > 0} onClose={() => setOpened(null)} side>
+        {behind.length === 1 ? <SpentPanel account={behind[0]} /> : (
+          <ul>
+            {behind.map(({ key, name, amount }) => <li key={key}><button type="button" className="fr-list__row" onClick={() => setOpened(key)}>{name}<span>{amount}</span></button></li>)}
+          </ul>
+        )}
+      </FrameDialog>
     </section>
   );
 }
 
 // ── THE TOP ─────────────────────────────────────────────────────────────────
 
-/** The top, drawn from its state. Pure: no read. */
+/** The top, drawn from its state — with no amount in it while they are hidden (DASH-08, 2027-01-01). It reads nothing of the books; an account that is opened asks for its entries. */
 export function HomeTopView({ state }: { readonly state: HomeTopState }) {
+  const [amounts] = useAmounts();
+  const { cards, spending, chart, thisYear } = amounts === 'hidden' ? hiddenTopOf(state) : state;
   return (
     <section aria-label={TOP_NAME} className="fr-top" data-home-top>
-      <ul className="fr-stats">{TOP_KEYS.map((key) => <TopStat key={key} name={key} state={state.cards[key]} />)}</ul>
+      <ul className="fr-stats">{TOP_KEYS.map((key) => <TopStat key={key} name={key} state={cards[key]} />)}</ul>
       <div className="fr-graphs">
-        <WorthChart state={state.chart} thisYear={state.thisYear} />
-        <SpendingCard spending={state.spending} />
+        <WorthChart state={chart} thisYear={thisYear} />
+        <SpendingCard spending={spending} />
       </div>
     </section>
   );

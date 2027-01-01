@@ -1368,12 +1368,12 @@ test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own 
   assert.deepEqual(okCard(pine.balanceSheet).heads, { first: 'Mar 1, 2033', second: 'Today' });
 });
 
-test('S7 THE READ STATES — the balance sheets reading: the loading words once; failed: their words once, nothing else; the Time tab reading or failed: in each P&L, the cash flows and balance sheets drawn; the span read failed: in each P&L and each cash flow — its words (TRUTHOFF-01, 2026-12-21: re-pointed — and in One truth, until then), never a zero, never a budget without its actual; both failed: the Time tab’s first; dates the bar refuses: nothing drawn (DASH-07, 2027-01-01: re-pointed — the page reading, and not read, is said once in its one card, in the table’s place; each statement’s own state is read off its section)', async () => {
+test('S7 THE READ STATES — the balance sheets reading: the loading words once; failed: their words once, nothing else; the Time tab reading or failed: in each P&L, the cash flows and balance sheets drawn; the span read failed: in each P&L and each cash flow — its words (TRUTHOFF-01, 2026-12-21: re-pointed — and in One truth, until then), never a zero, never a budget without its actual; both failed: the Time tab’s first; dates the bar refuses: nothing drawn (DASH-07, 2027-01-01: re-pointed — the page reading, and not read, is said once in its one card, in the table’s place; each statement’s own state is read off its section) (DASH-08, 2027-01-01: re-pointed — the card’s Export panel stands after it, shut and empty)', async () => {
   const r = await MAIN;
   // DASH-07 (2027-01-01): re-pointed — the page is its one card, which stands and says the words once, with no table and no figure; the words in a line of their own, and nothing else, until then.
   const saidInTheCard = (state: HomeStatementsState, said: string, words: string): void => {
     const html = drawnPage(state);
-    assert.ok(html.startsWith(`<div data-home-statements="${state.kind}"><section aria-label="${REPORT_TITLE}" class="fr-block fr-report"`) && html.endsWith('</section></div>'), html.slice(0, 200));
+    assert.ok(html.startsWith(`<div data-home-statements="${state.kind}"><section aria-label="${REPORT_TITLE}" class="fr-block fr-report"`) && html.endsWith('</section><dialog aria-label="Export report" class="fr-dialog" data-frame-dialog="export"></dialog></div>'), html.slice(0, 200)); // DASH-08 (2027-01-01): re-pointed — the card the last thing on the page until then
     assert.deepEqual([count(html, said), count(html, words)], [1, 1], 'the words, once');
     assert.doesNotMatch(html, /<table|data-report-row|\$\d/, 'no table and no figure');
   };

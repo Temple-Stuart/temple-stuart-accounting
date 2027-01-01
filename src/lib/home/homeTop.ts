@@ -30,6 +30,8 @@
  * THE RING (spendingOf, ringArcsOf) is one of four picks, and has four parts at most: a pick of more accounts than that shows its
  * three biggest, and adds up all the others as one. A share is of the parts above nothing: a refund keeps its figure, has the
  * long dash for its share, and no arc.
+ *   WHAT A PART OPENS INTO (spentBehind, DASH-08, 2027-01-01) is read off the same accounts: one, or all of those that were added up as
+ *   one. Each is held whole beside the parts: its row, and the days its own statement was read over, which are what its entries are asked by.
  *
  * THIS FILE IS PURE: no database, no network, no clock, no environment, no React. Every figure is integer cents, worded by the
  * books' one formatter (functionalCurrency.ts); every refusal is a HomeTopError with its code.
@@ -39,7 +41,7 @@ import { parseBudgetCode } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
 import { shiftDay } from '@/lib/budget/reportView';
 import { dayCentsOf } from '@/lib/home/compareCards';
-import { lineEntriesOf, type BooksLine, type PnlRow, type ProfitAndLoss, type StatementEntriesRead } from '@/lib/home/homeStatements';
+import { lineEntriesOf, type BooksLine, type BooksSpan, type PnlRow, type ProfitAndLoss, type StatementEntriesRead } from '@/lib/home/homeStatements';
 import type { MonthCardAmount } from '@/lib/home/monthCards';
 import { linePathOf, shareWords } from '@/lib/home/worthChart';
 import { BOOK_WORDS, type LedgerSheetRow } from '@/lib/operations/ledger';
@@ -341,47 +343,69 @@ export interface SpendingPart {
   readonly share: string;
 }
 
-/** What a pick of the ring says: its title; its parts and the total of all of them; and, with no part, the words for that. */
+/** An account of what was spent (DASH-08, 2027-01-01): its figure and its words, its row of its own income statement, and the span that statement was read over — null when the dates hold no books day. */
+export interface SpentAccount {
+  readonly key: string;
+  readonly name: string;
+  readonly cents: number;
+  readonly amount: string;
+  readonly row: PnlRow;
+  readonly span: BooksSpan | null;
+}
+
+/** What a pick of the ring says: its title; its parts and the total of all of them; and, with no part, the words for that. DASH-08 (2027-01-01): and every account the parts are made of, in their order. */
 export interface Spending {
   readonly title: string;
   readonly parts: readonly SpendingPart[];
+  readonly accounts: readonly SpentAccount[];
   readonly total: string;
   readonly none: string | null;
 }
 
-/** The accounts behind a pick. `yours` is null while your income statement is not read; Business alone does not ask for it. */
-function spentRowsOf(pick: TopKey, yours: ProfitAndLoss | null, companies: readonly ProfitAndLoss[]): readonly PnlRow[] {
-  if (pick === 'business') return companies.flatMap((company) => linesUnder(company, 'costs').flatMap((group) => group.opens));
+/** The accounts behind a pick, each with the span its own statement was read over (DASH-08, 2027-01-01: its row alone until then). `yours` is null while your income statement is not read; Business alone does not ask for it. */
+function spentRowsOf(pick: TopKey, yours: ProfitAndLoss | null, companies: readonly ProfitAndLoss[]): readonly Pick<SpentAccount, 'row' | 'span'>[] {
+  const over = ({ span }: ProfitAndLoss, rows: readonly PnlRow[]): readonly Pick<SpentAccount, 'row' | 'span'>[] => rows.map((row) => ({ row, span }));
+  if (pick === 'business') return companies.flatMap((company) => over(company, linesUnder(company, 'costs').flatMap((group) => group.opens)));
   if (yours === null) throw new HomeTopError('no-row', `${TOP_CARDS[pick].pick} was asked for without your income statement`);
   switch (pick) {
     case 'personal':
-      return [...linesUnder(yours, 'homebase'), ...linesUnder(yours, 'travel')];
+      return over(yours, [...linesUnder(yours, 'homebase'), ...linesUnder(yours, 'travel')]);
     case 'trading': {
       const isCost = (account: PnlRow): boolean => { const code = tradingCodeOf(account); return code !== null && Number(code) >= 5000; };
-      return [...tradingBooksOf(yours).flatMap((book) => book.opens).filter(isCost), ...tradingCostsOf(yours)];
+      return over(yours, [...tradingBooksOf(yours).flatMap((book) => book.opens).filter(isCost), ...tradingCostsOf(yours)]);
     }
     case 'travel':
-      return linesUnder(yours, 'travel');
+      return over(yours, linesUnder(yours, 'travel'));
   }
 }
+
+/** The key of the parts past the largest, together: no account's, which each hold the book they are of. */
+const OTHER_PART_KEY = 'other';
 
 /** WHAT WAS SPENT, of one pick: its accounts, largest first and then by name — past MOST_PARTS, the largest and the rest together. An account of nothing is none. */
 export function spendingOf(pick: TopKey, yours: ProfitAndLoss | null, companies: readonly ProfitAndLoss[]): Spending {
   const accounts = spentRowsOf(pick, yours, companies)
-    .map((row) => ({ key: row.key, name: row.name, cents: actualOf(row) }))
+    .map(({ row, span }) => ({ key: row.key, name: row.name, cents: actualOf(row), row, span }))
     .filter(({ cents }) => cents !== 0)
     .sort((a, b) => b.cents - a.cents || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const largest = accounts.slice(0, MOST_PARTS - 1);
   const rest = accounts.slice(MOST_PARTS - 1);
-  const parts = accounts.length <= MOST_PARTS ? accounts : [...largest, { key: 'other', name: OTHER_PART_WORDS, cents: sumOf(rest.map(({ cents }) => cents), OTHER_PART_WORDS) }];
+  const parts = accounts.length <= MOST_PARTS ? accounts : [...largest, { key: OTHER_PART_KEY, name: OTHER_PART_WORDS, cents: sumOf(rest.map(({ cents }) => cents), OTHER_PART_WORDS) }];
   const title = spendingTitleOf(pick);
   const above = sumOf(parts.map(({ cents }) => Math.max(cents, 0)), title);
   return {
     title,
     parts: parts.map(({ key, name, cents }) => ({ key, name, cents, amount: functionalMoneyWords(cents), share: cents > 0 ? `${Math.round((cents * 100) / above)}%` : BLANK })),
+    accounts: accounts.map((account) => ({ ...account, amount: functionalMoneyWords(account.cents) })),
     total: functionalMoneyWords(sumOf(parts.map(({ cents }) => cents), title)),
     none: parts.length > 0 ? null : pick === 'trading' ? NO_TRADING_SPENDING_WORDS : NO_SPENDING_WORDS,
   };
+}
+
+/** WHAT A PART OPENS INTO (DASH-08, 2027-01-01): the rest together, every account in it, in their order; an account, itself, whether it is a part of its own or one of the rest; any other key, none. */
+export function spentBehind({ accounts }: Spending, key: string): readonly SpentAccount[] {
+  if (key !== OTHER_PART_KEY) return accounts.filter((account) => account.key === key);
+  return accounts.length <= MOST_PARTS ? [] : accounts.slice(MOST_PARTS - 1);
 }
 
 /** The ring as it is drawn: its box, a square; how far round its middle it stands; and how wide it is. */

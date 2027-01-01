@@ -38,8 +38,10 @@ import * as balanceSheetCard from '../home/balanceSheetCard';
 import { balanceSheetDaysOf, type BalanceMonthsRead, type BalanceSheetDay, type BalanceSheetRead, type BankAccountRead, type BankTie } from '../home/balanceSheetCard';
 import * as compareCards from '../home/compareCards';
 import type { CompareRead } from '../home/compareCards';
+import * as hiddenAmounts from '../home/hiddenAmounts';
 import * as homeDates from '../home/homeDates';
 import { HOME_OPENING_PICK, homeDatesOf, type HomeSpan } from '../home/homeDates';
+import * as homeReport from '../home/homeReport';
 import * as homeStatements from '../home/homeStatements';
 import {
   PERSONAL_DRAWS_CODE, PERSONAL_FLOW_KEY, holdsMonthColumns, lineTieWords, spanMonthsOf,
@@ -1241,8 +1243,14 @@ const componentOf = (module: Props, name = 'default'): React.ComponentType<Props
 /** Let every pending answer land. */
 const settled = async (): Promise<void> => { for (let i = 0; i < 25; i += 1) await new Promise<void>((resolve) => { setImmediate(resolve); }); };
 
-/** HomeTop.tsx's own code on a stage: its two readers and its chart are the test's, its leaves the real ones. */
+/** DASH-08 (2027-01-01): what the top and its chart draw by besides what they are handed — the page's amounts, shown. Hidden ones are dash08.test.ts's. */
+const AMOUNTS_SHOWN = { useAmounts: () => ['shown', () => assert.fail('no amount is hidden or shown here')] };
+/** FrameDialog.tsx's own code on a stage. */
+const dialogOn = (set: Stage): Props => set.load(DIALOG, { 'lucide-react': pictures('X'), '@/lib/shellFrame': shellFrame });
+/** HomeTop.tsx's own code on a stage: its two readers and its chart are the test's, its leaves the real ones. DASH-08 (2027-01-01): re-pointed — the amounts shown, the dialog a part opens in, and an account's panel stood in with them. */
 const topOn = (set: Stage, readers: { readonly readBalanceMoves: unknown; readonly readStatementEntries: unknown }): Props => set.load(TOP, {
+  '@/components/home/homePicks': AMOUNTS_SHOWN, '@/components/home/HomeReport': { LinePanel: 'line-panel' }, '@/components/shell/FrameDialog': dialogOn(set),
+  '@/lib/home/hiddenAmounts': hiddenAmounts, '@/lib/home/homeReport': homeReport,
   'lucide-react': pictures('BriefcaseBusiness', 'ChartCandlestick', 'ChevronDown', 'Plane', 'UserRound'),
   '@/components/home/WorthChart': { default: 'worth-chart' },
   '@/components/home/balanceSheetReads': { readBalanceMoves: readers.readBalanceMoves },
@@ -1453,7 +1461,7 @@ test('T9 DRAWN — the four cards: each its name, its rule for its title, its va
 
   // THE RING: every part an arc and a row, in one color each; looked at, one, and the others quiet.
   const ring = (pick: TopKey, at: string | null) => {
-    const drawnRing = renderToStaticMarkup(createElement(SpendingRing, { spending: okOf(topFrom(reads).spending[pick]), at, onLook: () => {} }));
+    const drawnRing = renderToStaticMarkup(createElement(SpendingRing, { spending: okOf(topFrom(reads).spending[pick]), at, onLook: () => {}, onOpen: () => {} })); // DASH-08 (2027-01-01): re-pointed — onOpen too
     for (const { wears } of piecesOf(drawnRing, 'circle')) {
       const placed = ['cx', 'cy', 'r', 'stroke-width', 'pathLength', 'transform'].map((name) => attribute(wears, name));
       assert.deepEqual(placed, ['80', '80', '67', '18', '100', 'rotate(-90 80 80)'], 'round the middle of its box, from the top on');
@@ -1462,7 +1470,7 @@ test('T9 DRAWN — the four cards: each its name, its rule for its title, its va
     return {
       middle: textOf(piecesOf(drawnRing, 'p')[0].holds),
       arcs: piecesOf(drawnRing, 'circle').map(({ wears }) => [attribute(wears, 'class'), attribute(wears, 'stroke-dasharray'), attribute(wears, 'stroke-dashoffset')]),
-      rows: piecesOf(drawnRing, 'li').map(({ wears, holds }) => [attribute(wears, 'class'), piecesOf(holds, '(?:span|b|small)').map((piece) => piece.holds).join(' '), attribute(wears, 'data-spending-part')]),
+      rows: piecesOf(drawnRing, 'li').map(({ wears, holds }) => [attribute(wears, 'class'), [...piecesOf(holds, 'button'), ...piecesOf(holds, '(?:b|small)')].map((piece) => piece.holds).join(' '), attribute(wears, 'data-spending-part')]), // DASH-08 (2027-01-01): re-pointed — a part's name is read out of its button; out of its span, which the button stands in now, until then
     };
   };
   const spent = okOf(topFrom(reads).spending.personal).parts;
@@ -1518,9 +1526,9 @@ test('T9 DRAWN — the four cards: each its name, its rule for its title, its va
 
 test('T9 PRESSED — the chart’s own code: nothing drawn until its room has a size; a day walked by the arrow keys and by the pointer, by the point nearest, its words and its figure said; a mouse that leaves and an input left go back to the last day, a lifted finger leaves its day said; a window picked shows the last of the days, and a day it does not show is none; new dates open on all of theirs; another measure, with the window as it was; cash with no bank account linked says that, its list still there; the round button opens how it is worked out and the days shown, and shuts; the ring’s own code: a part looked at from the ring and from the list, and another pick, which looks at none', () => {
   const set = stage();
-  const dialog = set.load(DIALOG, { 'lucide-react': pictures('X'), '@/lib/shellFrame': shellFrame });
   const Chart = componentOf(set.load(CHART, {
-    'lucide-react': pictures('ArrowDownRight', 'ArrowUpRight', 'ChevronDown', 'Info'), '@/components/shell/FrameDialog': dialog,
+    'lucide-react': pictures('ArrowDownRight', 'ArrowUpRight', 'ChevronDown', 'Eye', 'Info'), '@/components/shell/FrameDialog': dialogOn(set),
+    '@/components/home/homePicks': AMOUNTS_SHOWN, '@/lib/home/hiddenAmounts': hiddenAmounts, // DASH-08 (2027-01-01)
     '@/lib/books/functionalCurrency': functionalCurrency, '@/lib/home/compareCards': compareCards, '@/lib/home/worthChart': worthChart, '@/lib/operations/ledger': ledger,
   }));
   const show = (days: readonly WorthDay[], thisYear: boolean): void => set.show(createElement(Chart, { state: { kind: 'ok', value: days }, thisYear }));
