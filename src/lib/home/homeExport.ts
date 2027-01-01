@@ -15,6 +15,11 @@
  * THE MONTHS ARE THE DATES' OWN. A statement by month that holds another number of them is refused by name: its figures would stand under
  * months they are not of. One that holds none — dates wholly ahead, over which a balance sheet has no month — leaves them empty.
  *
+ * WHAT IS TAKEN IS WHAT THE PAGE SHOWS (DASH-09, 2027-01-02). Every statement of every book is taken from the Dashboard alone now: a book's
+ * page hands over the three statements of each book it offers, and the statements' page the one statement open on it. So a book is handed over with
+ * some of the three (TakenBook), and no row is written of one it does not hold. The panel's words and the file's name say what is in it
+ * (takenWordsOf, exportFileName).
+ *
  * THE BYTES are the tables' own (src/lib/table/csv.ts), with the mark of UTF-8 before them: Excel reads a file as UTF-8 only when it finds
  * that mark, and a name can hold a character that is not plain English. The tables' files have none, and are what they were.
  *
@@ -23,6 +28,7 @@
 import type { CardState } from '@/components/home/HomeStatementCard';
 import { FUNCTIONAL_CURRENCY } from '@/lib/books/functionalCurrency';
 import type { IsoDay } from '@/lib/budget/report';
+import { HOME_PAGE_NAMES, type HomePage } from '@/lib/home/dashboardPages';
 import { HomeReportError, REPORT_STATEMENTS, type Report, type ReportLine, type ReportPlace, type ReportRow, type ReportStatement } from '@/lib/home/homeReport';
 import { MONTH_NAMES, NOTE_JOIN } from '@/lib/home/monthCards';
 import { csvMoney, csvText } from '@/lib/table/csv';
@@ -41,6 +47,8 @@ export const DOWNLOAD_WORDS = 'Download CSV';
 export const PRINT_WORDS = 'Print view';
 /** A statement that was not read, by its name. */
 export const notReadWords = (name: string): string => `${name} was not read. The file says so in its place.`;
+/** DASH-09 (2027-01-02): what is taken from a book's page, by the page's name. */
+export const bookTakesWords = (name: string): string => `The ${name} income statement, balance sheet and cash flow.`;
 
 /** Each statement's title by its key: the card's own, one list for the card, the file and the printed pages. */
 export const STATEMENT_TITLES = Object.fromEntries(REPORT_STATEMENTS.map(({ key, title }) => [key, title])) as Readonly<Record<ReportStatement, string>>;
@@ -60,10 +68,29 @@ export interface ReportDates {
 /** A statement as it is taken: what it says, or the words of why it was not read — never one that is still being read. */
 export type TakenStatement = Exclude<CardState<Report>, { readonly kind: 'reading' }>;
 
-/** A book as it is taken: its word, and its three statements. */
+/** A book as it is taken: its word, and its statements. DASH-09 (2027-01-02): those of the three that the page shows — all of them until then. */
 export interface TakenBook {
   readonly word: string;
-  readonly statements: Readonly<Record<ReportStatement, TakenStatement>>;
+  readonly statements: Readonly<Partial<Record<ReportStatement, TakenStatement>>>;
+}
+
+/** What the panel says is taken, and what the file is named by beside its dates: nothing, on the Dashboard. */
+export interface TakenWords {
+  readonly words: string;
+  readonly named: readonly string[];
+}
+
+/**
+ * WHAT IS TAKEN FROM A PAGE, IN WORDS (DASH-09, 2027-01-02): every statement of every book from the Dashboard, and no name; from the page of
+ * a book all three of its statements, by the page's name; from the statements' page the one statement open on it — `word` its book's and `statement` its own — by both. That
+ * page's book can be one that is not among the books (no word, null): it has no name to be taken by, so nothing is said of it here (null) and
+ * nothing is taken. The other pages read neither the word nor the statement.
+ */
+export function takenWordsOf(page: HomePage, word: string | null, statement: ReportStatement): TakenWords | null {
+  if (page === 'dashboard') return { words: EXPORT_TAKES_WORDS, named: [] };
+  if (page === 'statements') return word === null ? null : { words: `${statementNameOf(word, statement)}.`, named: [word, STATEMENT_TITLES[statement]] };
+  const name = HOME_PAGE_NAMES[page];
+  return { words: bookTakesWords(name), named: [name] };
 }
 
 // ── THE FILE ────────────────────────────────────────────────────────────────
@@ -87,7 +114,7 @@ const NOT_READ_ROW_WORDS = 'Not read';
 /** A month as the head of its figures: its three letters and its year. */
 const monthHeadOf = (month: string): string => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1].slice(0, 3)} ${month.slice(0, 4)}`;
 
-/** THE WHOLE FILE: the heads, then every row of every statement of every book. */
+/** THE WHOLE FILE: the heads, then every row of every statement of every book. DASH-09 (2027-01-02): of every statement it was handed. */
 export function exportCsvOf(books: readonly TakenBook[], { from, to, through, months }: ReportDates): string {
   const figureHeads = [...months.map(monthHeadOf), ...PLACE_HEADS.map(({ head }) => head)].map((head) => `${head} ${FUNCTIONAL_CURRENCY}`);
   const noFigures = figureHeads.map(() => '');
@@ -96,6 +123,8 @@ export function exportCsvOf(books: readonly TakenBook[], { from, to, through, mo
     const rowOf = (group: string, account: string, kind: string, figures: readonly string[]): readonly string[] =>
       [word, STATEMENT_TITLES[key], group, account, kind, from, to, through, ...figures];
     const statement = statements[key];
+    // DASH-09 (2027-01-02): a statement the book was not handed over with is not in the file.
+    if (statement === undefined) return [];
     if (statement.kind === 'failed') return [rowOf('', statement.words.join(' '), NOT_READ_ROW_WORDS, noFigures)];
     const report = statement.value;
     if (report.nothing !== null) return [rowOf('', report.nothing, NOTE_ROW_WORDS, noFigures)];
@@ -119,5 +148,9 @@ export function exportCsvOf(books: readonly TakenBook[], { from, to, through, mo
   return `${UTF8_MARK}${csvText([...ROW_HEADS, ...figureHeads], rows)}`;
 }
 
-/** The file's name, by the dates that were picked. */
-export const exportFileName = ({ from, to }: ReportDates): string => `financial-statements-${from}-to-${to}.csv`;
+/** A part of a file's name: its small letters and its digits, and a dash for whatever stands between them. */
+const namePartOf = (words: string): string => words.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** The file's name, by the dates that were picked. DASH-09 (2027-01-02): and, before them, by what is in it (takenWordsOf) — a part with nothing left of it is left out, and with none the name is what it was. */
+export const exportFileName = ({ from, to }: ReportDates, named: readonly string[]): string =>
+  `${['financial-statements', ...named.map(namePartOf).filter((part) => part !== '')].join('-')}-${from}-to-${to}.csv`;

@@ -18,6 +18,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'; // DASH-09 (2027-01-02): the address the box is drawn at (dash01.test.ts's way)
 import { modifyRouteRegex } from 'next/dist/lib/redirect-status';
 import { code, comments, rejoin } from '../sourceText';
 import * as reelRules from '../stopReels';
@@ -33,6 +34,7 @@ import { liveStopsOf, type LiveStop, type LiveStopsAnswer } from '../liveStops';
 import { allSpanAsked, taskLedgerAnswerOf } from '../operations/ledgerAnswer';
 import { utcDay } from '../budget/reportInputs';
 import { BODY_NOT_JSON_WORDS } from '../operations/stopRecord';
+import { HOME_PAGES, homePagePath } from '../home/dashboardPages'; // DASH-09 (2027-01-02): the Dashboard's pages, and where each stands
 import { failClosed } from '../http/failClosed';
 import * as admin from '../admin';
 import {
@@ -883,8 +885,11 @@ test('H1 HOME — AnswersClient mounts the three in order, the third under isAdm
 });
 
 test('H1 HOME — the card rendered over the route\'s own answers: its title, the two labels, the select, the box, Save, the saved days as links to the kept addresses; reading and a failed read in words; Save off while it writes; every refusal\'s words; "Saved."; no frame on Home', async () => {
-  // reading — the box's own first paint
-  assert.equal(renderToStaticMarkup(React.createElement(HomeBlog)), `${CARD_OPEN('reading')}<p class="ts-live-summary__state" role="status">Reading your stops…</p></div></div>`);
+  // reading — the box's own first paint. DASH-09 (2027-01-02): re-pointed — on the Dashboard's address, where alone the box is drawn; at every page under it, and at an address of none, nothing is — so nothing is asked for it there. Drawn at no address at all until then.
+  const boxAt = (pathname: string): string => renderToStaticMarkup(React.createElement(PathnameContext.Provider, { value: pathname }, React.createElement(HomeBlog)));
+  assert.equal(boxAt(homePagePath('dashboard')), `${CARD_OPEN('reading')}<p class="ts-live-summary__state" role="status">Reading your stops…</p></div></div>`);
+  const [, ...under] = HOME_PAGES;
+  assert.deepEqual([under.length, ...[...under.map(homePagePath), `${homePagePath('dashboard')}/made-up`, '/made-up'].map(boxAt)], [4, '', '', '', '', '', ''], 'no box under the Dashboard, nor anywhere else');
   // ready — over GET's own answer
   const world = await worldOf(OWNER_EMAIL);
   const got = await quiet(() => routeOf(world).GET());

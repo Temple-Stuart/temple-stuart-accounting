@@ -19,6 +19,14 @@
  * WHAT IS SHOWN (worthViewOf): a measure over every day, or over the last of them (WORTH_WINDOWS), always with the day before
  * those shown — the figure the change is from. A share is of something: of nothing, or of a figure below nothing, there is none.
  *
+ * A CHART FOR EACH PAGE (WORTH_SCOPES, DASH-09, 2027-01-02). The Dashboard's counts every book. A book's page has its own (bookDaysOf),
+ * the same working over the lines it counts: Business and Trading each their own books', what they own less what they owe; Personal every
+ * book's, since its balance sheet holds your business and trading books as lines and the chart ends on it. Cash is the page's own book's:
+ * the accounts its linked bank accounts are tied to, or, for Trading, the cash account every closed trade is posted on, which no bank
+ * account is tied to — with no line on it there is nothing in it, which is a figure. THE TIE IS HELD OVER THE LINES COUNTED: a book that
+ * does not come to its balance sheet refuses the charts that count it, and no other. A page whose chart counts the books of its own kind has
+ * none when there is no such book: null. Personal's counts every book, so it stands whatever books there are.
+ *
  * THE PLOT (worthPlotOf) is worked for the room it is drawn in, in that room's own pixels: marks on whole steps, a line through
  * every point that never passes one, words under it by month or by day. One figure on every day holds no spread to choose a step
  * by; the step is then the one of which four cover the figure itself, a dollar for nothing at all.
@@ -27,15 +35,19 @@
  * books' one formatter (functionalCurrency.ts); every refusal is a WorthChartError with its code.
  */
 import { FUNCTIONAL_CURRENCY, functionalMoneyWords } from '@/lib/books/functionalCurrency';
+import { parseBudgetCode } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
 import { shiftDay } from '@/lib/budget/reportView';
 import { NET_WORTH_WORDS, type BalanceSheetDay, type BalanceSheetDays, type BalanceSheetRead } from '@/lib/home/balanceSheetCard';
+import type { HomeBook } from '@/lib/home/dashboardPages';
 import { homeSpanWords } from '@/lib/home/homeBanner';
+import { TRADING_CASH_CODE } from '@/lib/home/homeStatements';
 import { MONTH_NAMES, NOTE_JOIN } from '@/lib/home/monthCards';
+import { BOOK_WORDS, bookWordOf, type BookWord } from '@/lib/operations/ledger';
 
-export type WorthChartErrorCode = 'no-day' | 'bad-span' | 'no-book' | 'not-tied' | 'not-cents';
+export type WorthChartErrorCode = 'no-day' | 'bad-span' | 'no-book' | 'not-tied' | 'not-cents' | 'no-measure';
 
-/** Dates with no books day or a day that is none, moves of another span or of a book the balance sheets do not hold, an account that reads two figures, or a sum past whole cents: refused by name. */
+/** Dates with no books day or a day that is none, moves of another span or of a book the balance sheets do not hold, an account that reads two figures, or a sum past whole cents: refused by name. DASH-09 (2027-01-02): and a measure a page's chart does not offer. */
 export class WorthChartError extends Error {
   readonly code: WorthChartErrorCode;
   constructor(code: WorthChartErrorCode, message: string) {
@@ -94,6 +106,79 @@ export const ALL_DAYS_WORDS = 'All';
 /** Every day, when the dates are this year. */
 export const YEAR_TO_DATE_WORDS = 'YTD';
 
+// ── A CHART FOR EACH PAGE (DASH-09, 2027-01-02) ─────────────────────────────
+
+/** Whose chart it is: the Dashboard's, or the page's of one book. */
+export type WorthOwner = 'dashboard' | HomeBook;
+/** A book's page, as the word the books say its kind by. */
+export const BOOK_WORD_OF: Readonly<Record<HomeBook, BookWord>> = { personal: BOOK_WORDS.personal, business: BOOK_WORDS.sole_prop, trading: BOOK_WORDS.trading };
+
+/** One measure a chart offers: its key among the days' figures, its name, and how it is worked. */
+export interface WorthMeasure {
+  readonly key: WorthKey;
+  readonly name: string;
+  readonly rule: string;
+}
+
+/**
+ * What a chart counts: `worth`, the books whose accounts are owned and owed — those of one word, or every book, null; `cash`, the books whose
+ * cash it is, said the same way; `cashIs`, what cash is there — the asset rows linked bank accounts are tied to, or a Trading book's own cash
+ * account; `measures`, what it offers, in their order; and `noCash`, the words in place of cash when no bank account is tied — null where
+ * cash stands on none.
+ */
+export interface WorthScope {
+  readonly worth: BookWord | null;
+  readonly cash: BookWord | null;
+  readonly cashIs: 'linked' | 'trading cash';
+  readonly measures: readonly WorthMeasure[];
+  readonly noCash: string | null;
+}
+
+/** What a book's chart of cash is named, and what it says with no bank account tied. */
+const CASH_BALANCE_WORDS = 'Cash balance';
+export const NO_BANK_LINKED_WORDS = 'No bank account linked';
+/** After each rule of a book's chart, as the Dashboard's three end already. */
+const CHANGE_FROM_WORDS = 'The change is from the day before these dates.';
+/** A book's two measures: what it is worth, then its cash. */
+const bookMeasures = (worth: string, worthRule: string, cashRule: string): readonly WorthMeasure[] => [
+  { key: 'worth', name: worth, rule: `${worthRule} ${CHANGE_FROM_WORDS}` },
+  { key: 'cash', name: CASH_BALANCE_WORDS, rule: `${cashRule} ${CHANGE_FROM_WORDS}` },
+];
+
+export const WORTH_SCOPES: Readonly<Record<WorthOwner, WorthScope>> = {
+  dashboard: { worth: null, cash: null, cashIs: 'linked', measures: WORTH_KEYS.map((key) => ({ key, ...WORTH_MEASURES[key] })), noCash: NO_LINKED_CASH_WORDS },
+  // Personal's worth is every book's: its balance sheet holds your business and trading books as lines, and the chart ends on it.
+  personal: {
+    worth: null,
+    cash: BOOK_WORD_OF.personal,
+    cashIs: 'linked',
+    measures: bookMeasures(NET_WORTH_WORDS, 'Everything you own less everything you owe, your business and trading books with it, at the end of each day.', 'What your Personal book holds in the accounts your linked bank accounts are tied to, at the end of each day.'),
+    noCash: NO_BANK_LINKED_WORDS,
+  },
+  business: {
+    worth: BOOK_WORD_OF.business,
+    cash: BOOK_WORD_OF.business,
+    cashIs: 'linked',
+    measures: bookMeasures('Business equity', 'What your business books own less what they owe, at the end of each day.', 'What your business books hold in the accounts your linked bank accounts are tied to, at the end of each day.'),
+    noCash: NO_BANK_LINKED_WORDS,
+  },
+  // No bank account is tied to a Trading book's cash account: with no line on it there is nothing in it, and that is said as a figure.
+  trading: {
+    worth: BOOK_WORD_OF.trading,
+    cash: BOOK_WORD_OF.trading,
+    cashIs: 'trading cash',
+    measures: bookMeasures('Trading equity', 'What your trading books own less what they owe, at the end of each day.', 'What your Trading Cash account holds, where each closed trade is posted, at the end of each day.'),
+    noCash: null,
+  },
+};
+
+/** A chart's measure by its key — one its page does not offer is refused by name. */
+export function worthMeasureOf(owner: WorthOwner, key: WorthKey): WorthMeasure {
+  const measure = WORTH_SCOPES[owner].measures.find((one) => one.key === key);
+  if (measure === undefined) throw new WorthChartError('no-measure', `the chart of ${owner} offers no ${key}`);
+  return measure;
+}
+
 /** The tie of an account's last day to the balance sheet of the same day, broken — typed once here: the account, the day, and what each of the two reads says, each figure by the books' formatter. */
 export const daysTieWords = (account: string, day: string, carried: string, sheet: string): string =>
   `${account}: day by day it reads ${carried} through ${day}; the balance sheet through ${day} reads ${sheet}. The two reads of your books disagree — reload the page.`;
@@ -108,9 +193,10 @@ export interface WorthDay {
   readonly assets: number;
 }
 
-/** A figure of one account — a balance sheet's line, or a move: its key says which account; its name is null on a move, which carries none. */
+/** A figure of one account — a balance sheet's line, or a move: its key says which account; its name is null on a move, which carries none. DASH-09 (2027-01-02): and the book it is of. */
 interface AccountLine {
   readonly key: string;
+  readonly book: string;
   readonly side: BalanceMove['side'];
   readonly code: string;
   readonly name: string | null;
@@ -125,10 +211,18 @@ function whole(cents: number, what: string): number {
 
 const accountKeyOf = (book: string, side: BalanceMove['side'], code: string): string => `${book}\u0000${side}\u0000${code}`;
 
-/** Every asset and liability line of one day's balance sheets. */
-const sheetLinesOf = (sheet: BalanceSheetDay): AccountLine[] => sheet.books.flatMap((book) =>
+/** Whether a book is of a word — every book is, when none is named. */
+const isOf = (word: BookWord | null, type: string): boolean => word === null || bookWordOf(type) === word;
+
+/** Every asset and liability line of one day's balance sheets. DASH-09 (2027-01-02): of the books of one word, when one is named. */
+const sheetLinesOf = (sheet: BalanceSheetDay, word: BookWord | null): AccountLine[] => sheet.books.filter((book) => isOf(word, book.type)).flatMap((book) =>
   ([['asset', book.assets], ['liability', book.liabilities]] as const).flatMap(([side, lines]) =>
-    lines.map((line): AccountLine => ({ key: accountKeyOf(book.id, side, line.code), side, code: line.code, name: line.name, cents: line.cents }))));
+    lines.map((line): AccountLine => ({ key: accountKeyOf(book.id, side, line.code), book: book.id, side, code: line.code, name: line.name, cents: line.cents }))));
+
+/** The ids of a day's books of one word — null when none is named, which is every book. */
+const bookIdsOf = (sheet: BalanceSheetDay, word: BookWord | null): ReadonlySet<string> | null =>
+  (word === null ? null : new Set(sheet.books.filter((book) => isOf(word, book.type)).map((book) => book.id)));
+const among = (books: ReadonlySet<string> | null, book: string): boolean => books === null || books.has(book);
 
 /** Some lines added up — none add to nothing. */
 const sumOf = (lines: readonly AccountLine[], what: string): number => whole(lines.reduce((sum, line) => sum + line.cents, 0), what);
@@ -140,15 +234,21 @@ function sheetOf(sheets: BalanceSheetRead, day: IsoDay): BalanceSheetDay {
   return sheet;
 }
 
-/** The accounts that are cash: each asset row a depository bank account is tied to, once. */
-function cashKeysOf(sheets: BalanceSheetRead): ReadonlySet<string> {
+/** The accounts that are cash: each asset row a depository bank account is tied to, once. DASH-09 (2027-01-02): in `books` alone, when some are named. */
+function cashKeysOf(sheets: BalanceSheetRead, books: ReadonlySet<string> | null): ReadonlySet<string> {
   const keys = new Set<string>();
   for (const { type, tie } of sheets.bank) {
-    if (type !== 'depository' || 'refused' in tie) continue;
+    if (type !== 'depository' || 'refused' in tie || !among(books, tie.book_id)) continue;
     // A row's type is read as the statements read it (statements.ts): trimmed, in lower case.
     if (tie.type.trim().toLowerCase() === 'asset') keys.add(accountKeyOf(tie.book_id, 'asset', tie.code));
   }
   return keys;
+}
+
+/** Whether a code is a Trading book's own cash account, read as every saved code is (days.ts parseBudgetCode). */
+function isTradingCash(code: string): boolean {
+  const read = parseBudgetCode(code, 'trading');
+  return read.ok && read.code === TRADING_CASH_CODE;
 }
 
 /** THE TIE: every account of either — the days carried forward, or the balance sheet they end on — comes to one figure on both, or the first that does not is named. */
@@ -174,8 +274,9 @@ function holdTie(carried: readonly AccountLine[], sheet: readonly AccountLine[],
  * THE DAYS of the dates, the day before them first: the balance sheets' first column carried forward by the moves to their
  * second. Refused by name: dates that hold no books day, or a day the balance sheets do not hold; moves of another span than the
  * day after the first column's through the second's; a move in a book the balance sheets do not hold; and the tie.
+ * DASH-09 (2027-01-02): over the lines a scope counts, and the tie over those — worthDaysOf's own working until then, and what it answers is what it was.
  */
-export function worthDaysOf(read: BalanceMovesRead, sheets: BalanceSheetRead, days: BalanceSheetDays): readonly WorthDay[] {
+function daysOver(scope: WorthScope, read: BalanceMovesRead, sheets: BalanceSheetRead, days: BalanceSheetDays): readonly WorthDay[] {
   const { first, second } = days;
   if (first === null) throw new WorthChartError('no-day', 'these dates hold no day of your books');
   const opening = sheetOf(sheets, first.through);
@@ -185,15 +286,21 @@ export function worthDaysOf(read: BalanceMovesRead, sheets: BalanceSheetRead, da
   const stray = read.moves.find((move) => !closing.books.some((book) => book.id === move.book_id));
   if (stray !== undefined) throw new WorthChartError('no-book', `the days hold ${stray.code} of the book ${JSON.stringify(stray.book_id)}, which the balance sheets do not hold`);
 
+  const counted = bookIdsOf(closing, scope.worth);
   const movedOn = new Map<IsoDay, AccountLine[]>();
   for (const { day, book_id, code, side, cents } of read.moves) {
-    const line: AccountLine = { key: accountKeyOf(book_id, side, code), side, code, name: null, cents };
+    if (!among(counted, book_id)) continue;
+    const line: AccountLine = { key: accountKeyOf(book_id, side, code), book: book_id, side, code, name: null, cents };
     const lines = movedOn.get(day);
     if (lines === undefined) movedOn.set(day, [line]);
     else lines.push(line);
   }
 
-  const cashKeys = cashKeysOf(sheets);
+  // What is cash: the rows linked bank accounts are tied to — with none tied there is no cash to say — or a Trading book's own cash account, which stands on no tie.
+  const cashBooks = bookIdsOf(closing, scope.cash);
+  const cashKeys = scope.cashIs === 'linked' ? cashKeysOf(sheets, cashBooks) : null;
+  const isCash = (line: AccountLine): boolean => (cashKeys === null ? line.side === 'asset' && among(cashBooks, line.book) && isTradingCash(line.code) : cashKeys.has(line.key));
+  const noCash = cashKeys !== null && cashKeys.size === 0;
   const carried: AccountLine[] = [];
   const closed: WorthDay[] = [];
   let owned = 0;
@@ -204,16 +311,29 @@ export function worthDaysOf(read: BalanceMovesRead, sheets: BalanceSheetRead, da
     carried.push(...lines);
     owned = whole(owned + sumOf(lines.filter((line) => line.side === 'asset'), `what is owned on ${day}`), `what is owned on ${day}`);
     owed = whole(owed + sumOf(lines.filter((line) => line.side === 'liability'), `what is owed on ${day}`), `what is owed on ${day}`);
-    cash = whole(cash + sumOf(lines.filter((line) => cashKeys.has(line.key)), `the cash on ${day}`), `the cash on ${day}`);
-    closed.push({ day, worth: whole(owned - owed, `the net worth on ${day}`), cash: cashKeys.size === 0 ? null : cash, assets: owned });
+    cash = whole(cash + sumOf(lines.filter(isCash), `the cash on ${day}`), `the cash on ${day}`);
+    closed.push({ day, worth: whole(owned - owed, `the net worth on ${day}`), cash: noCash ? null : cash, assets: owned });
   };
-  close(first.through, sheetLinesOf(opening));
+  close(first.through, sheetLinesOf(opening, scope.worth));
   for (let day = opens; day <= second.through; day = shiftDay(day, 1)) {
     const lines = movedOn.get(day);
     close(day, lines === undefined ? [] : lines);
   }
-  holdTie(carried, sheetLinesOf(closing), second.dayWords);
+  holdTie(carried, sheetLinesOf(closing, scope.worth), second.dayWords);
   return closed;
+}
+
+/** THE DASHBOARD'S DAYS: every book's. */
+export function worthDaysOf(read: BalanceMovesRead, sheets: BalanceSheetRead, days: BalanceSheetDays): readonly WorthDay[] {
+  return daysOver(WORTH_SCOPES.dashboard, read, sheets, days);
+}
+
+/** A BOOK'S PAGE'S DAYS (DASH-09, 2027-01-02): what its scope counts — null when it counts the books of one kind, and the balance sheets hold no book of it. */
+export function bookDaysOf(book: HomeBook, read: BalanceMovesRead, sheets: BalanceSheetRead, days: BalanceSheetDays): readonly WorthDay[] | null {
+  const scope = WORTH_SCOPES[book];
+  const { worth } = scope;
+  const held = worth === null || sheetOf(sheets, days.second.through).books.some(({ type }) => isOf(worth, type));
+  return held ? daysOver(scope, read, sheets, days) : null;
 }
 
 // ── WHAT IS SHOWN ───────────────────────────────────────────────────────────

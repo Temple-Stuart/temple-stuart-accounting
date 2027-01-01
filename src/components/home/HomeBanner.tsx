@@ -27,17 +27,22 @@
  *
  * DASH-08 (2027-01-01): two buttons stand on each side of what it is handed (HomeBandButtons.tsx): one hides the page's amounts, one exports its
  * statements. What they turn is held apart from both (homePicks.ts), so this file still reads no storage.
+ *
+ * DASH-09 (2027-01-02): THE BAND IS TITLED BY THE PAGE AT THE ADDRESS. /home has four pages under it, and one client draws them all
+ * (src/app/home/layout.tsx), so the name is each page's own (src/lib/home/dashboardPages.ts HOME_PAGE_NAMES — the Dashboard's is still
+ * HOME_NAME, read there). An address that is none of the pages has no band: nothing is drawn, and no page's name stands over another's.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { ExportReport, HideAmounts } from '@/components/home/HomeBandButtons';
 import PageBand from '@/components/shell/PageBand';
+import { HOME_PAGE_NAMES, homePageOf } from '@/lib/home/dashboardPages';
 import { homeBannerLine } from '@/lib/home/homeBanner';
 import { homeDatePairOf, homeDatesOf } from '@/lib/home/homeDates';
-import { HOME_NAME } from '@/lib/home/homeName';
 import { localToday } from '@/lib/localToday';
 
 export default function HomeBanner({ children }: { children?: ReactNode }) {
+  const page = homePageOf(usePathname());
   const search = useSearchParams();
   const [today, setToday] = useState<string | null>(null);
 
@@ -46,7 +51,9 @@ export default function HomeBanner({ children }: { children?: ReactNode }) {
     setToday(localToday());
   }, []);
 
+  // DASH-09 (2027-01-02): an address that is none of the pages has no band.
+  if (page === null) return null;
   // The span the page reads, by the one rule; none before the day is known, none when the dates read nothing.
   const span = today === null ? null : homeDatesOf(homeDatePairOf(search), today).read;
-  return <PageBand title={HOME_NAME} line={homeBannerLine(span)}><HideAmounts />{children}<ExportReport /></PageBand>;
+  return <PageBand title={HOME_PAGE_NAMES[page]} line={homeBannerLine(span)}><HideAmounts />{children}<ExportReport /></PageBand>;
 }

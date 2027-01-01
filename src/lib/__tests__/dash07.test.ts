@@ -34,6 +34,7 @@ import {
   type BalanceMonthsRead, type BalanceSheetCards, type BalanceSheetDay, type BalanceSheetDays, type BalanceSheetMonthCard, type BalanceSheetMonthCards, type BalanceSheetRead,
 } from '../home/balanceSheetCard';
 import * as cashActivities from '../home/cashActivities';
+import * as dashboardPages from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages, which the card reads its page by
 import { CASH_ACTIVITIES, activityOf, cashActivitiesOf, type CashActivities, type CashActivity, type CashOwner } from '../home/cashActivities';
 import type { CompareRead } from '../home/compareCards';
 import * as hiddenAmounts from '../home/hiddenAmounts';
@@ -781,7 +782,7 @@ test('D5 THE BALANCE SHEETS — Personal’s and Trading’s, whole, by month an
   // EVERY TRADING BOOK'S in the one card, by code whatever their books' order, and what both are worth.
   const both = readsOver(BAR, [CLAY, FERN, LARCH, HAZEL]);
   const pair = balanceReportOf('trading', monthCardsOf(both).trading, both.days, columns);
-  assert.deepEqual(linesIn(pair).slice(0, 4).map(({ name, places }) => [name, places[1].text]), [['Assets', '$3,034.00'], ['Hazel cash', '$246.00'], ['Larch cash', '$2,188.00'], ['Shares', '$600.00']]);
+  assert.deepEqual(linesIn(pair).slice(0, 4).map(({ name, places }) => [name, places[1].text]), [['Assets', '$3,034.00'], [`Hazel cash · ${HAZEL.name}`, '$246.00'], [`Larch cash · ${LARCH.name}`, '$2,188.00'], [`Shares · ${LARCH.name}`, '$600.00']]); // DASH-09 (2027-01-02): re-pointed — with two Trading books each line says whose it is, after its own name; its own name alone until then, so that two books' lines of one name read as one
   assert.equal(lineBy(pair, 'Total equity').places[1].text, '$2,924.00');
 
   // A GROUP WITH NO ACCOUNT, over one month whose last day is behind today.
@@ -956,10 +957,10 @@ const drawnCard = (state: CardState<ReportBooks>): string => bare(renderToStatic
 const escape = (words: string): string => words.replace(/&/g, '&amp;');
 /** The markup the card has to be on its first statement: how it stands, its books' words, whether a view is offered, and what stands under them. DASH-08 (2027-01-01): re-pointed — and after it the Export panel, shut and empty. */
 const firstCard = (kind: string, words: readonly string[], offered: boolean, inside: string): string => [
-  `<section aria-label="Financial statements" class="fr-block fr-report" data-report="income" data-report-book="personal" data-report-view="summary" data-report-state="${kind}">`,
+  `<section aria-label="Financial statements" class="fr-block fr-report" data-report="income" data-report-book="personal" data-report-view="summary" data-report-state="${kind}" tabindex="-1">`, // DASH-09 (2027-01-02): re-pointed — the card can take the focus, which a pressed number of a book's page gives it; it could not until then
   '<div class="fr-report__head"><h2 class="fr-graph__title">Financial statements</h2><div class="fr-switch" role="group" aria-label="Book">',
   ...words.map((word, i) => `<button type="button" aria-pressed="${i === 0}">${word}</button>`),
-  '</div></div><div class="fr-report__tools"><div class="fr-tabs" role="group" aria-label="Statement">',
+  `</div><a aria-label="${homeReport.FULL_STATEMENTS_WORDS}" title="${homeReport.FULL_STATEMENTS_WORDS}" class="fr-report__open" data-home-page-link="statements" href="${dashboardPages.homePagePath('statements')}">{maximize2}</a></div><div class="fr-report__tools"><div class="fr-tabs" role="group" aria-label="Statement">`, // DASH-09 (2027-01-02): re-pointed — the head ends with the link to the page of the full statements; with the books' switch until then
   '<button type="button" aria-pressed="true">Income statement</button><button type="button" aria-pressed="false">Balance sheet</button><button type="button" aria-pressed="false">Cash flow</button></div>',
   offered ? '<label class="fr-drop fr-drop--bare">{rows3}<span>Summary</span>{chevron-down}<select aria-label="View"><option value="summary" selected="">Summary</option><option value="months">By month</option></select></label>' : '',
   '</div>',
@@ -1147,13 +1148,13 @@ function picksStoodIn(): Props {
   let view: ReportView = 'summary';
   const turn = (next: ReportView): void => { view = next; };
   const still = (): void => {};
-  return { useAmounts: () => ['shown', still], useReportView: () => [view, turn], useExportPanel: () => ['shut', still] };
+  return { useAmounts: () => ['shown', still], useReportView: () => [view, turn], useExportPanel: () => ['shut', still], useReportAsked: () => ['nothing', still] }; // DASH-09 (2027-01-02): re-pointed — and no number pressed: the card answers one of a book's page (dash09.test.ts presses them)
 }
 /** THE CARD ON A STAGE: its own code, and the panel's own among it; its leaves the real ones, and the reader of entries the test's. Then how these tests press it, and how they read it. */
 function cardStage(readStatementEntries: (book: string, saved: string, from: string, through: string) => Promise<Read<StatementEntriesRead>>) {
   const set = stage();
   const Card = set.load(CARD, {
-    'lucide-react': pictures('ChevronDown', 'ChevronRight', 'Download', 'Printer', 'Rows3', 'Search'),
+    'lucide-react': pictures('ChevronDown', 'ChevronRight', 'Download', 'Maximize2', 'Printer', 'Rows3', 'Search'), '@/components/home/HomePageLink': { default: 'home-page-link' }, '@/lib/home/dashboardPages': dashboardPages, // DASH-09 (2027-01-02): re-pointed — the picture of the link to the full statements, that link stood in, and the leaf of the Dashboard's pages
     '@/components/home/homePicks': picksStoodIn(), '@/lib/home/hiddenAmounts': hiddenAmounts, '@/lib/home/homeBanner': homeBanner, '@/lib/home/homeExport': homeExport, '@/lib/home/monthCards': monthCards, // DASH-08 (2027-01-01)
     '@/components/home/LineEntries': lineEntries,
     '@/components/home/statementReads': { readStatementEntries },

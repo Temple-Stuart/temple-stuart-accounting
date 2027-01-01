@@ -21,9 +21,15 @@
  * the panel's requests are the panel's own); every rule is the route's (src/lib/stopReels.ts). Reading and a failed read are
  * said in words, never an empty card; Save is off while it writes; each refusal is printed under the box in the house's red
  * words, every line's together; a saved series says "Saved.". Its words are src/lib/home/homeBlog.ts's, typed there once.
+ *
+ * DASH-09 (2027-01-02) — THE BOX IS THE DASHBOARD'S ALONE. /home has four pages under it, and the client that mounts this file draws them
+ * all (src/app/home/layout.tsx). So what this file exports reads the address: at the Dashboard's own it draws the box (BlogBox, which is
+ * what this file exported until then), and at any other it draws nothing, so that no other page asks the route for it.
  */
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { homePageOf } from '@/lib/home/dashboardPages';
 import {
   HOME_BLOG_NO_STOPS, HOME_BLOG_READING, HOME_BLOG_SAVE, HOME_BLOG_SAVED, HOME_BLOG_SEGMENT_LABEL, HOME_BLOG_SERIES_LABEL, HOME_BLOG_TITLE,
   homeBlogReadFailedWords, homeBlogSaveFailedWords, homeBlogSaveOf, homeBlogStopWords, homeBlogStopsOf, type HomeBlogStop,
@@ -105,7 +111,8 @@ async function ask(init: RequestInit): Promise<{ ok: true; status: number; body:
   }
 }
 
-export default function HomeBlog() {
+/** The box itself: it asks for the owner's stops when it is mounted, and keeps what was read. */
+function BlogBox() {
   const [state, setState] = useState<HomeBlogState>({ kind: 'reading' });
 
   useEffect(() => {
@@ -147,4 +154,9 @@ export default function HomeBlog() {
   };
 
   return <HomeBlogView state={state} onPick={onPick} onText={onText} onSave={onSave} />;
+}
+
+/** DASH-09 (2027-01-02): the box on the Dashboard, and nothing on any other page — one that is not mounted asks for nothing. */
+export default function HomeBlog() {
+  return homePageOf(usePathname()) === 'dashboard' ? <BlogBox /> : null;
 }

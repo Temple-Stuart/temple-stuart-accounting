@@ -27,6 +27,10 @@
  *   AN ACCOUNT BY ITSELF (accountLineOf, DASH-08, 2027-01-01) is that line with no month and no trend, under the places of an income
  *   statement (INCOME_PLACES): a part of the ring over the statements opens on it (HomeTop.tsx). A statement's own accounts are made by it.
  *
+ * WHAT A NUMBER OPENS (REPORT_ASKS, DASH-09, 2027-01-02): a number of a book's page stands on a row of a statement under it, and pressed it asks
+ * the card for that statement, with the groups it is made of open — what came in, what went out, the whole income statement, or the balance
+ * sheet (askedStatementOf, askedGroupsOf). The card is on a page of its own too, and says there whose book it is of (bookTitleOf).
+ *
  * THE MONEY: every figure through functionalMoneyWords; this directory is in the books currency lane
  * (scripts/assert-tool-registry.ts, the books currency law), and no currency is typed here.
  *
@@ -96,6 +100,10 @@ export const ENTRIES_TITLE = 'Account activity';
 export const SEARCH_ENTRIES_WORDS = 'Search entries';
 export const SHOW_MORE_WORDS = 'Show more';
 export const NO_ENTRIES_WORDS = 'No entries found.';
+/** DASH-09 (2027-01-02): the small square button that ends the card's head — to the statements' page, and, on that page, to the panel that takes the statement away; and the card's title there, by its book's word. */
+export const FULL_STATEMENTS_WORDS = 'Open full statements';
+export const EXPORT_STATEMENT_WORDS = 'Export statement';
+export const bookTitleOf = (word: string): string => `${word} book`;
 /** Under every statement: the books' currency, and a note of its own. */
 export const REPORT_CURRENCY_WORDS = `Totals are in ${FUNCTIONAL_CURRENCY}.`;
 export const INCOME_NOTE_WORDS = 'Positive variance is favorable.';
@@ -174,6 +182,32 @@ export type Report =
     readonly rows: readonly ReportRow[];
     readonly note: string;
   };
+
+// ── WHAT A NUMBER OPENS (DASH-09, 2027-01-02) ───────────────────────────────
+
+/** What the card can be asked for by a number over it: nothing, which is what it is asked for until one is pressed; what came in; what went out; the income statement whole; or the balance sheet. */
+export const REPORT_ASKS = ['nothing', 'came in', 'went out', 'income', 'balance'] as const;
+export type ReportAsked = (typeof REPORT_ASKS)[number];
+/** Something asked for. */
+export type ReportOpened = Exclude<ReportAsked, 'nothing'>;
+
+/** The statement a number stands on: the balance sheet for a balance, and the income statement for the other three. */
+export const askedStatementOf = (asked: ReportOpened): ReportStatement => (asked === 'balance' ? 'balance' : 'income');
+
+/**
+ * The groups a number opens, by their rows' keys: of the rows that open into lines, those before the statement's first total for what came in,
+ * those after it for what went out, and every one for the other two. A statement that is words alone has none.
+ */
+export function askedGroupsOf(report: Report, asked: ReportOpened): readonly string[] {
+  if (report.nothing !== null) return [];
+  const keys: string[] = [];
+  let passed = false;
+  for (const row of report.rows) {
+    if (row.kind === 'total') passed = true;
+    else if (row.lines.length > 0 && (asked === 'came in' ? !passed : asked === 'went out' ? passed : true)) keys.push(row.key);
+  }
+  return keys;
+}
 
 // ── THE WORKINGS ────────────────────────────────────────────────────────────
 

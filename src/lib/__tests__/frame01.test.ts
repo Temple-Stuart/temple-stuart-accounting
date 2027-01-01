@@ -35,8 +35,8 @@ import { ANSWERS_HOME } from '../answers';
 import { ACCOUNT_QUARTETS, GREY_QUARTET, SEVERAL_QUARTET } from '../calendar/accountPalette';
 import * as lockLeaf from '../categoryLock';
 import { isTabLocked } from '../categoryLock';
-import * as homeNameLeaf from '../home/homeName';
-import { HOME_NAME } from '../home/homeName';
+import * as pagesLeaf from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages — the menu read the name's own leaf until then
+import { BOOKS_MENU_WORDS, HOME_BOOKS, HOME_PAGES, HOME_PAGE_NAMES, homePagePath } from '../home/dashboardPages';
 import * as navLeaf from '../nav';
 import { navFamilies, navToolByName, navToolsOfScreen, phasesRenderedOn, type NavFamily, type NavTool } from '../nav';
 import * as offerLeaf from '../offer';
@@ -59,6 +59,7 @@ import { RailStateProvider, useRailState } from '@/components/shell/RailState';
 
 const SHELL = 'src/components/shell';
 const RAIL = `${SHELL}/Rail.tsx`;
+const PAGE_LINK = 'src/components/home/HomePageLink.tsx'; // DASH-09 (2027-01-02): the one link to a page of the Dashboard, a row of the menu
 const BRAND = `${SHELL}/ShellBrand.tsx`;
 const ALL_TOOLS = `${SHELL}/AllTools.tsx`;
 const DIALOG = `${SHELL}/FrameDialog.tsx`;
@@ -263,14 +264,16 @@ function shellOver(page: Stage, start: Partial<Holds> = {}) {
 const brandOn = (page: Stage): Props => page.load(BRAND, { 'next/link': LINK, '@/lib/answers': answersLeaf });
 const dialogOn = (page: Stage): Props => page.load(DIALOG, { 'lucide-react': pictures('X'), '@/lib/shellFrame': frameLeaf });
 
-/** The side menu at an address, its own code run, the panel of every tool an element of its name. */
+/** The side menu at an address, its own code run, the panel of every tool an element of its name. DASH-09 (2027-01-02): re-pointed — the link its rows of the Dashboard's pages are is loaded too, its own code at the same address, with the pictures of those rows and the leaf of the pages. */
 function railAt(address: string, start: Partial<Holds> = {}, props: Props = {}) {
   const page = stage();
   const shell = shellOver(page, start);
+  const navigation = { usePathname: () => address };
   const rail = page.load(RAIL, {
-    'next/link': LINK, 'next/navigation': { usePathname: () => address },
-    'lucide-react': pictures('CalendarDays', 'Clock3', 'ExternalLink', 'Globe', 'LayoutDashboard', 'PanelLeftClose', 'PanelLeftOpen', 'Search', 'SquareCheck', 'X'),
-    '@/lib/answers': answersLeaf, '@/lib/home/homeName': homeNameLeaf, '@/lib/offer': offerLeaf, '@/lib/nav': navLeaf, '@/lib/shellFrame': frameLeaf, '@/lib/toolRegistry': registryLeaf,
+    'next/link': LINK, 'next/navigation': navigation,
+    'lucide-react': pictures('BriefcaseBusiness', 'CalendarDays', 'ChartCandlestick', 'Clock3', 'ExternalLink', 'FileChartColumn', 'Globe', 'LayoutDashboard', 'PanelLeftClose', 'PanelLeftOpen', 'Search', 'SquareCheck', 'UserRound', 'X'),
+    '@/lib/home/dashboardPages': pagesLeaf, '@/components/home/HomePageLink': page.load(PAGE_LINK, { 'next/link': LINK, 'next/navigation': navigation, '@/lib/home/dashboardPages': pagesLeaf }),
+    '@/lib/offer': offerLeaf, '@/lib/nav': navLeaf, '@/lib/shellFrame': frameLeaf, '@/lib/toolRegistry': registryLeaf,
     '@/components/shell/AllTools': standIn('AllTools'), '@/components/shell/RailState': shell.module, '@/components/shell/ShellBrand': brandOn(page),
   });
   page.show(createElement(of(rail), props));
@@ -338,30 +341,36 @@ test('F1 THE WORDS AND THE RULES — each word of the frame’s, once; a family�
 
 // ── F2 · THE SIDE MENU ───────────────────────────────────────────────────────
 
-test('F2 THE SIDE MENU — on five addresses its six rows stand in order, each with its picture and its door, and the page that is open is said on its own row alone; folded, each row’s title is its words, and open it has none; the round button folds it and unfolds it; every row, the brand, Close and the shade send the drawer back; Find a tool opens the panel, which is handed every family, the tool the viewer is in and what the menu was handed; and the state they share begins open, in and with no panel', () => {
-  const names = [HOME_NAME, ...SHORTCUT_TOOLS, FIND_TOOL_WORDS, HOMEPAGE_WORDS];
-  const addresses = [ANSWERS_HOME, ...SHORTCUTS.map(({ href }) => href ?? assert.fail('a shortcut opens a page')), '/made-up'];
-  assert.equal(addresses.length, 5);
+test('F2 THE SIDE MENU — on nine addresses its ten rows stand in order (DASH-09, 2027-01-02: re-pointed — the Dashboard, the statements and a row for each book, in a group of their own, before the shortcuts; on five addresses its six rows, and one group, until then), each with its picture and its door, and the page that is open is said on its own row alone; folded, each row’s title is its words, and open it has none; the round button folds it and unfolds it; every row, the brand, Close and the shade send the drawer back; Find a tool opens the panel, which is handed every family, the tool the viewer is in and what the menu was handed; and the state they share begins open, in and with no panel', () => {
+  // DASH-09 (2027-01-02): re-pointed — the Dashboard's five pages stand first, each a row at its own address; the one row of /home, by HOME_NAME, until then.
+  const names = [...HOME_PAGES.map((page) => HOME_PAGE_NAMES[page]), ...SHORTCUT_TOOLS, FIND_TOOL_WORDS, HOMEPAGE_WORDS];
+  const addresses = [...HOME_PAGES.map(homePagePath), ...SHORTCUTS.map(({ href }) => href ?? assert.fail('a shortcut opens a page')), '/made-up'];
+  assert.deepEqual([addresses.length, names.length, addresses[0]], [9, 10, ANSWERS_HOME]);
+  /** Where Find a tool stands among the rows: after the pages and the shortcuts. */
+  const find = HOME_PAGES.length + SHORTCUTS.length;
   for (const [i, address] of addresses.entries()) {
     const { menu, rows, panel } = railAt(address);
     assert.deepEqual([menu.tag, menu.props['aria-label'], menu.props.tabIndex, menu.props['data-rail-open'], menu.props['data-rail-drawer']], ['nav', SIDE_MENU_NAME, -1, 'true', 'shut']);
     assert.deepEqual(rows.map((row) => [row.tag, nameOn(row), row.props.href]), [
-      ['Link', HOME_NAME, ANSWERS_HOME], ...SHORTCUTS.map(({ name, href }) => ['Link', name, href]), ['button', FIND_TOOL_WORDS, undefined], ['a', HOMEPAGE_WORDS, PUBLIC_HOME_HREF],
+      ...HOME_PAGES.map((page) => ['Link', HOME_PAGE_NAMES[page], homePagePath(page)]), ...SHORTCUTS.map(({ name, href }) => ['Link', name, href]), ['button', FIND_TOOL_WORDS, undefined], ['a', HOMEPAGE_WORDS, PUBLIC_HOME_HREF],
     ], address);
-    assert.deepEqual(rows.map((row) => row.props['aria-current']), names.map((_, at) => (at === i && i <= SHORTCUTS.length ? 'page' : undefined)), `${address}: its own row alone`);
+    assert.deepEqual(rows.map((row) => row.props['aria-current']), names.map((_, at) => (at === i && i < find ? 'page' : undefined)), `${address}: its own row alone`);
     assert.equal(panel.props.activeName, activeToolOf(address)?.name, 'the panel is told the tool the viewer is in');
   }
   // A page under the home's address is not the home; a page under a tool's is still that tool's.
   assert.deepEqual(railAt(`${ANSWERS_HOME}/made-up`).rows.flatMap((row) => row.props['aria-current'] ?? []), []);
-  assert.deepEqual(railAt(`${addresses[3]}/made-up`).rows.map((row) => row.props['aria-current']), [undefined, undefined, undefined, 'page', undefined, undefined]);
+  assert.deepEqual(railAt(`${addresses[find - 1]}/made-up`).rows.map((row) => row.props['aria-current']), names.map((_, at) => (at === find - 1 ? 'page' : undefined))); // DASH-09 (2027-01-02): re-pointed — the last shortcut, the eighth of ten rows; the fourth of six until then
   // THE PICTURES, each for the eye alone; the key beside Find a tool; the public page in a tab of its own.
   const open = railAt(ANSWERS_HOME);
-  assert.deepEqual(open.rows.map((row) => row.kids.flatMap((kid) => (typeof kid === 'string' || kid.tag === 'span' ? [] : [kid.tag]))), [['LayoutDashboard'], ['CalendarDays'], ['SquareCheck'], ['Clock3'], ['Search', 'kbd'], ['Globe', 'ExternalLink']]);
+  assert.deepEqual(open.rows.map((row) => row.kids.flatMap((kid) => (typeof kid === 'string' || kid.tag === 'span' ? [] : [kid.tag]))), [['LayoutDashboard'], ['FileChartColumn'], ['UserRound'], ['BriefcaseBusiness'], ['ChartCandlestick'], ['CalendarDays'], ['SquareCheck'], ['Clock3'], ['Search', 'kbd'], ['Globe', 'ExternalLink']]); // DASH-09 (2027-01-02): re-pointed — and the four pictures of the pages under the Dashboard
   for (const one of open.menu.inside.filter(({ tag }) => /^[A-Z]/.test(tag) && tag !== 'Link')) assert.equal(one.props['aria-hidden'], 'true', one.tag);
-  assert.equal(open.rows[4].querySelector('kbd')?.words, FIND_TOOL_KEY_WORDS);
-  assert.deepEqual([open.rows[5].props.target, open.rows[5].props.rel], ['_blank', 'noopener']);
-  const group = open.page.one('[role]');
-  assert.deepEqual([group.props.role, group.props['aria-label'], group.querySelector('h2')?.words, group.querySelectorAll('[data-menu-row]').length], ['group', SHORTCUTS_WORDS, SHORTCUTS_WORDS, 4]);
+  assert.equal(open.rows[find].querySelector('kbd')?.words, FIND_TOOL_KEY_WORDS);
+  assert.deepEqual([open.rows[find + 1].props.target, open.rows[find + 1].props.rel], ['_blank', 'noopener']);
+  // DASH-09 (2027-01-02): re-pointed — two groups, each named by its own words: the books', holding a row for each, then the shortcuts'; the shortcuts' alone until then.
+  assert.deepEqual(open.page.all('[role]').map((group) => [group.props.role, group.props['aria-label'], group.querySelector('h2')?.words, group.querySelectorAll('[data-menu-row]').map(nameOn)]), [
+    ['group', BOOKS_MENU_WORDS, BOOKS_MENU_WORDS, HOME_BOOKS.map((book) => HOME_PAGE_NAMES[book])],
+    ['group', SHORTCUTS_WORDS, SHORTCUTS_WORDS, [...SHORTCUT_TOOLS, FIND_TOOL_WORDS]],
+  ]);
   // OPEN, no row has a title; FOLDED, each row's is its own words. The round button turns the one into the other.
   assert.deepEqual(open.rows.map((row) => row.props.title), names.map(() => undefined));
   const button = () => [open.menu.props['data-rail-open'], open.toggle.props['aria-expanded'], open.toggle.props['aria-label'], (open.toggle.kids[0] as Drawn).tag];
@@ -373,14 +382,14 @@ test('F2 THE SIDE MENU — on five addresses its six rows stand in order, each w
   assert.deepEqual([open.shell.said(), open.rows.map((row) => row.props.title)], [['open true'], names.map(() => undefined)]);
   // THE DRAWER: its shade stands only while it is out; each of these sends it back, and Find a tool then opens the panel.
   assert.equal(open.page.all('[data-rail-shade]').length, 0, 'in: no shade');
-  for (const at of [0, 1, 2, 3, 4, 5, '[data-shell-brand]', '.fr-rail__close', '[data-rail-shade]'] as const) {
+  for (const at of [...names.keys(), '[data-shell-brand]', '.fr-rail__close', '[data-rail-shade]'] as const) { // DASH-09 (2027-01-02): re-pointed — each of the ten rows; of the six until then
     const { page, shell, menu, rows } = railAt('/made-up', { drawer: true });
     assert.equal(menu.props['data-rail-drawer'], 'open');
     page.press(typeof at === 'number' ? rows[at] : page.one(at));
-    assert.deepEqual([shell.said(), menu.props['data-rail-drawer'], page.all('[data-rail-shade]').length], [at === 4 ? ['drawer false', 'panel tools'] : ['drawer false'], 'shut', 0], `${at}`);
+    assert.deepEqual([shell.said(), menu.props['data-rail-drawer'], page.all('[data-rail-shade]').length], [at === find ? ['drawer false', 'panel tools'] : ['drawer false'], 'shut', 0], `${at}`);
   }
   const brand = open.page.one('[data-shell-brand]');
-  assert.deepEqual([brand.tag, brand.props.href, open.page.one('.fr-rail__close').props['aria-label'], open.rows[4].props['aria-haspopup']], ['Link', ANSWERS_HOME, CLOSE_WORDS, 'dialog']);
+  assert.deepEqual([brand.tag, brand.props.href, open.page.one('.fr-rail__close').props['aria-label'], open.rows[find].props['aria-haspopup']], ['Link', ANSWERS_HOME, CLOSE_WORDS, 'dialog']);
   // WHAT THE PANEL IS HANDED: every family, and what the menu was handed, as it was; the cockpit's section says the tool there.
   const handed = { onSelectModule: never('the section'), entitledKeys: ['a-made-up-key'], isAdmin: true };
   for (const [section, tool] of Object.entries(COCKPIT_PRIMARY_TOOL)) assert.equal(railAt('/made-up', {}, { ...handed, activeModule: section }).panel.props.activeName, tool, section);
