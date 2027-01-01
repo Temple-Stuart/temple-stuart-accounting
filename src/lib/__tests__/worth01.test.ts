@@ -16,6 +16,8 @@
  * TRUTHOFF-01 (2026-12-21): re-pointed in place — One truth is off /home: its view (HomeChecks.tsx), its lines (oneTruthOf)
  * and its days (checkDaysOf — the cards' days and today) are gone, and the one read is over the cards' days alone; W4's
  * four tests of One truth left with it, each a dated line where it stood.
+ * DASH-07 (2027-01-01): re-pointed in place — the page draws one card of statements (src/components/home/HomeReport.tsx): what was not
+ * read is said in it, and a balance sheet the leaf refuses stands failed in Personal's own balance sheet there.
  *
  *   W1 THE ROUTE · W2 THE FIGURES · W3 THE DAYS · W4 IN WORDS (ONE TRUTH until TRUTHOFF-01, 2026-12-21) · W5 THE PAGE
  *
@@ -64,7 +66,7 @@ import { balanceSheetAnswerOf, readBalanceSheets } from '@/components/home/balan
 // STATEMENTS-02 (2026-12-20): re-pointed — pure views, drawn by the one statements component, which holds the read (each view read for itself until then).
 import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
 // TRUTHOFF-01 (2026-12-21): ChecksView (src/components/home/HomeChecks.tsx) and the CardState it was drawn over were imported here; the file left with One truth.
-import { HomeStatementsView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
+import { HomeStatementsView, StatementsSectionView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
 import { SIGNED_OUT_WORDS, type Read } from '@/components/workbench/operations/week/weekReads';
 import UtilitiesMenu from '@/components/ui/UtilitiesMenu';
 
@@ -814,7 +816,7 @@ test('W3 THE DAYS, RUN — the cards of a span before today: the first column th
 
 // TRUTHOFF-01 (2026-12-21): 'W4 ONE TRUTH — today’s sheet' (the bank met with today's books, below zero today, each book out by its difference) stood here and left with One truth (PINS-01).
 
-test('W4 IN WORDS — dates the rule refuses read nothing and draw nothing, the bar says them; until the read answers, the page is reading, once; a failed read — signed out, refused by the route, a fault, an answer that is not whole, offline — is said in words, once; an answer the leaf refuses is said in words in the cards it stops — never a figure, never a zero (TRUTHOFF-01, 2026-12-21: re-pointed — W4 ONE TRUTH, IN WORDS until then, the refusal said in One truth too; STATEMENTS-02, 2026-12-20: re-pointed — the one statements component’s state; the balance sheets and the checks each said these, in their own state, until then)', async () => {
+test('W4 IN WORDS — dates the rule refuses read nothing and draw nothing, the bar says them; until the read answers, the page is reading, once; a failed read — signed out, refused by the route, a fault, an answer that is not whole, offline — is said in words, once; an answer the leaf refuses is said in words in the cards it stops — never a figure, never a zero (TRUTHOFF-01, 2026-12-21: re-pointed — W4 ONE TRUTH, IN WORDS until then, the refusal said in One truth too; STATEMENTS-02, 2026-12-20: re-pointed — the one statements component’s state; the balance sheets and the checks each said these, in their own state, until then; DASH-07, 2027-01-01: re-pointed — said in the page’s one card, with no table; a balance sheet the leaf refuses fails Personal’s own balance sheet, and the income statement the card opens on is drawn)', async () => {
   const realFetch = globalThis.fetch;
   let answer: () => Response = () => assert.fail('no answer set');
   globalThis.fetch = (async () => answer()) as unknown as typeof fetch;
@@ -841,9 +843,10 @@ test('W4 IN WORDS — dates the rule refuses read nothing and draw nothing, the 
       // STATEMENTS-02 (2026-12-20): re-pointed — said once, by the one statements component: its sections are the books this read names (the balance sheets and the checks each said it until then).
       const html = drawnStatements(homeStatementsStateOf({ dates, today: TODAY, time: null, span: null, sheets: read }));
       assert.equal(count(html, statementFailedWords(words)), 1, `${words}: said once`);
-      assert.ok(html.includes(`>${statementFailedWords(words)}</div>`), `${words}: said`);
+      assert.ok(html.includes(`<p class="fr-none fr-down" role="alert">${statementFailedWords(words)}</p>`), `${words}: said`); // DASH-07 (2027-01-01): re-pointed — in the card, in the table's place; in a box of its own until then
       assert.ok(!html.replace(statementFailedWords(words), '').includes('$'), `${words}: no figure`);
       assert.ok(!html.includes('data-balance-sheet-card='), `${words}: no card`); // TRUTHOFF-01 (2026-12-21): re-pointed — no card (and no line of One truth's, data-check, until then)
+      assert.ok(!html.includes('<table') && !html.includes('data-report-row='), `${words}: no table`); // DASH-07 (2027-01-01): and no table in the one card, and no row
     }
     globalThis.fetch = (async () => { throw new Error('made-up: offline'); }) as unknown as typeof fetch;
     assert.deepEqual(await readBalanceSheets(days), { ok: false, words: statementFailedWords('the request did not reach the server: made-up: offline') });
@@ -861,8 +864,9 @@ test('W4 IN WORDS — dates the rule refuses read nothing and draw nothing, the 
   // READING: until the read answers — once, for the page (STATEMENTS-02, 2026-12-20: re-pointed — each section until then).
   assert.deepEqual(homeStatementsStateOf({ dates, today: TODAY, time: null, span: null, sheets: null }), { kind: 'reading' });
   const reading = drawnStatements({ kind: 'reading' });
-  assert.ok(reading.includes(`data-home-statements-reading="true">${LEDGER_LOADING_WORDS}</div>`));
+  assert.ok(reading.includes(`<p class="fr-none">${LEDGER_LOADING_WORDS}</p>`)); // DASH-07 (2027-01-01): re-pointed — in the card, in the table's place; on a line of its own until then
   assert.equal(count(reading, LEDGER_LOADING_WORDS), 1, 'once');
+  assert.ok(!reading.includes('<table') && !reading.includes('$'), 'no table and no figure'); // DASH-07 (2027-01-01)
   // THE LEAF REFUSES: an answer without a day the cards need — said in its words in the balance sheet card it stops, never a thrown render. STATEMENTS-02 (2026-12-20): re-pointed — the one component’s state (the balance sheets’ and the checks’ own, until then); dates wholly ahead of today hold no books day. TRUTHOFF-01 (2026-12-21): re-pointed — said in the card alone (and in One truth, its lines these alone with no tie, until then).
   const noToday: Read<BalanceSheetRead> = { ok: true, value: { days: [{ day: DAY_BEFORE, books: [] }], bank: [] } };
   const missing = statementFailedWords(`BALANCE SHEETS: the read holds no balance sheet through ${TODAY}`);
@@ -872,9 +876,14 @@ test('W4 IN WORDS — dates the rule refuses read nothing and draw nothing, the 
   assert.ok(stopped.kind === 'ok', 'the books are known: the sections are drawn');
   assert.deepEqual(stopped.sections.map((section) => [section.key, section.balanceSheet]), [['personal', { kind: 'failed', words: [missing] }]]);
   // TRUTHOFF-01 (2026-12-21): the state's One truth, failed in the same words, was pinned here; the state holds none since.
-  const stoppedHtml = drawnStatements(stopped);
+  const stoppedHtml = unescape(renderToStaticMarkup(createElement(StatementsSectionView, { section: stopped.sections[0] }))); // DASH-07 (2027-01-01): re-pointed — the section by itself; the page drew it until then
   assert.equal(count(stoppedHtml, missing), 1, 'in the card it stops'); // TRUTHOFF-01 (2026-12-21): re-pointed — once (twice, in the card and in One truth, until then)
   assert.ok(!stoppedHtml.includes('data-balance-sheet-card='), 'no card'); // TRUTHOFF-01 (2026-12-21): re-pointed — no card (and no line of One truth's, until then)
+  // DASH-07 (2027-01-01): and on the page — the one card holds it in Personal's own balance sheet, and opens on Personal's income statement, which it does not stop: that one is drawn, and nothing of the refusal over it.
+  assert.deepEqual(stopped.report.books.map((book) => [book.key, book.statements.income.kind, book.statements.balance]).slice(0, 1), [['personal', 'ok', { kind: 'failed', words: [missing] }]], 'failed in the statement it stops');
+  const page = drawnStatements(stopped);
+  assert.match(page, /data-report="income" data-report-book="personal" data-report-view="summary" data-report-state="ok"/, 'the card opens on Personal’s income statement');
+  assert.deepEqual([count(page, '<table'), count(page, missing)], [1, 0], 'drawn, and the refusal not said over it');
 });
 
 // ── W5 · THE PAGE ────────────────────────────────────────────────────────────

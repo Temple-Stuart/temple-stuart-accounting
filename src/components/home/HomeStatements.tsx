@@ -59,6 +59,13 @@
  * refused dates, nor over a failure, which is said once. With neither date in the address the page is on today's year now, where
  * the lines above say today's month (homeDates.ts HOME_OPENING_PICK).
  *
+ * DASH-07 (2027-01-01): ONE CARD OF FINANCIAL STATEMENTS (HomeReport.tsx) stands under the top, where a section for each book stood. It
+ * is handed the three statements of every book as rows (reportBooksOf), made from the very reads, days, month columns and balance
+ * sheets' cards the sections are made from, and whether these dates are drawn by month; each income statement is worked once, for the
+ * card and for its section. While the balance sheets are read, and when they were not, it is handed that, and says it once. The sections
+ * stay in the state, where the page's top reads its numbers.
+ * DASH-07 (2027-01-01): a section as it was drawn (StatementsSectionView) is drawn by nothing, until a step of its own takes it out.
+ *
  * THE LOOK is the live block's in src/app/globals.css (.ts-live-dash and its parts, and the ledger's rules under the card's
  * class): this file types no colour and no size. DASH-01 (2026-12-27): the chips left — white mono capitals on a rounded
  * ground, a Business book's a dark green typed here, Personal's the titles' violet — and the three constants that drew
@@ -67,7 +74,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BalanceSheetCardView, type BalanceSheetMonthView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
-import { CashFlowCard, ProfitAndLossCard, READING, REFUSED, type CardState } from '@/components/home/HomeStatementCard';
+import HomeReport, { reportBooksOf, type ReportBooks } from '@/components/home/HomeReport';
+import { CashFlowCard, ProfitAndLossCard, type CardState } from '@/components/home/HomeStatementCard';
 import HomeTop from '@/components/home/HomeTop';
 import { readBalanceSheetMonths, readBalanceSheets } from '@/components/home/balanceSheetReads';
 import { readStatementMonths, readStatements } from '@/components/home/statementReads';
@@ -86,7 +94,6 @@ import {
 } from '@/lib/home/homeStatements';
 import { statementFailedWords } from '@/lib/home/statementCard';
 import { localToday } from '@/lib/localToday';
-import { LEDGER_LOADING_WORDS } from '@/lib/operations/ledger';
 
 /** A book's section: its name, and its three statements' states. DASH-01 (2026-12-27): the name is drawn as a heading now — the field keeps the name it had when a chip drew it. DASH-05 (2026-12-27): a cash flow and a balance sheet are each of the kind they were, or on the dates' month columns. */
 export interface StatementsSection {
@@ -100,12 +107,12 @@ export interface StatementsSection {
   readonly balanceSheet: CardState<BalanceSheetView | BalanceSheetMonthView>;
 }
 
-/** What the page's reads came to: its dates refused (nothing read, nothing drawn — the bar says it), the balance sheets still reading, their failure in words, or the sections (and One truth, until TRUTHOFF-01, 2026-12-21). */
+/** What the page's reads came to: its dates refused (nothing read, nothing drawn — the bar says it), the balance sheets still reading, their failure in words, or the sections (and One truth, until TRUTHOFF-01, 2026-12-21). DASH-07 (2027-01-01): and, beside the sections, what the page's one card draws of the same books. */
 export type HomeStatementsState =
   | { readonly kind: 'refused' }
   | { readonly kind: 'reading' }
   | { readonly kind: 'failed'; readonly words: readonly string[] }
-  | { readonly kind: 'ok'; readonly sections: readonly StatementsSection[] };
+  | { readonly kind: 'ok'; readonly sections: readonly StatementsSection[]; readonly report: ReportBooks };
 
 /** The work of a card, or a leaf's refusal of it said in words — any other error is the code's, and is thrown. */
 function refusedOf<T>(work: () => T): Read<T> {
@@ -194,15 +201,24 @@ function statementsStateOf(input: Parameters<typeof homeStatementsStateOf>[0], b
     return monthCards === null ? { kind: 'reading' } : sheetCardOf(monthCards, key);
   };
 
+  // DASH-07 (2027-01-01): each Business book's income statement, and yours, worked once — the sections hold them, and the page's card is made from them.
+  const companies = all.filter((book) => book.type === 'sole_prop').map((book) => ({
+    book,
+    income: pnlOf((sheet, read, asked) => {
+      const from = { book, books: all, time: sheet, span: bar, read };
+      return asked === null ? llcProfitAndLossOf(from) : llcProfitAndLossByMonthOf(from, asked);
+    }),
+  }));
+  const yours = pnlOf((sheet, read, asked) => {
+    const from = { books: all, time: sheet, span: bar, read };
+    return asked === null ? yourProfitAndLossOf(from) : yourProfitAndLossByMonthOf(from, asked);
+  });
   const sections: StatementsSection[] = [
-    ...all.filter((book) => book.type === 'sole_prop').map((book): StatementsSection => ({
+    ...companies.map(({ book, income }): StatementsSection => ({
       key: book.id,
       kind: 'llc',
       chip: book.name,
-      pnl: pnlOf((sheet, read, asked) => {
-        const from = { book, books: all, time: sheet, span: bar, read };
-        return asked === null ? llcProfitAndLossOf(from) : llcProfitAndLossByMonthOf(from, asked);
-      }),
+      pnl: income,
       cashFlow: cashFlowStateOf(book.id),
       balanceSheet: balanceSheetOf(book.id),
     })),
@@ -210,10 +226,7 @@ function statementsStateOf(input: Parameters<typeof homeStatementsStateOf>[0], b
       key: PERSONAL_FLOW_KEY,
       kind: 'personal',
       chip: PERSONAL_EYEBROW,
-      pnl: pnlOf((sheet, read, asked) => {
-        const from = { books: all, time: sheet, span: bar, read };
-        return asked === null ? yourProfitAndLossOf(from) : yourProfitAndLossByMonthOf(from, asked);
-      }),
+      pnl: yours,
       cashFlow: cashFlowStateOf(PERSONAL_FLOW_KEY),
       balanceSheet: balanceSheetOf(PERSONAL_CARD_KEY),
     },
@@ -221,7 +234,14 @@ function statementsStateOf(input: Parameters<typeof homeStatementsStateOf>[0], b
 
   // TRUTHOFF-01 (2026-12-21): One truth's card was worked out here — all three reads: the four ties (only over a books day),
   // then WORTH-01's lines — from STATEMENTS-02 until then, and left with it.
-  return { kind: 'ok', sections };
+  return {
+    kind: 'ok',
+    sections,
+    report: {
+      books: reportBooksOf({ books: all, companies, yours, cards: cards === null ? monthCards : cards, span, sheets: sheets.value, days, columns }),
+      byMonth: byMonth !== null,
+    },
+  };
 }
 
 /** DASH-01 (Alex, 2026-12-27): the three statements of a book's card, by key. */
@@ -267,18 +287,22 @@ export function StatementsSectionView({ section }: { section: StatementsSection 
   );
 }
 
-/** The page's statements, drawn: nothing on refused dates (the bar says it); reading or failed, one line; then each section (and One truth, until TRUTHOFF-01, 2026-12-21). Pure: no read. DASH-06 (2026-12-31): and over them the page's top, when it is handed one. */
+/**
+ * The page's statements, drawn: nothing on refused dates (the bar says it). DASH-06 (2026-12-31): over them the page's top, when it is
+ * handed one. DASH-07 (2027-01-01): and under it the one card of them, handed the books' statements — or, while the balance sheets are
+ * read and when they were not, that state itself; a section for each book was drawn here until then (and One truth's card after them,
+ * until TRUTHOFF-01, 2026-12-21). Pure: no read — but the card asks the entries of a line that is opened.
+ */
 export function HomeStatementsView({ state, top }: { state: HomeStatementsState; top?: ReactNode }) {
   if (state.kind === 'refused') return null;
-  const statements = (
-    <div className="ts-live" data-home-statements={state.kind}>
-      {state.kind === 'reading' && <div className={READING} data-home-statements-reading>{LEDGER_LOADING_WORDS}</div>}
-      {state.kind === 'failed' && state.words.map((words) => <div key={words} className={REFUSED} data-home-statements-failed>{words}</div>)}
-      {state.kind === 'ok' && state.sections.map((section) => <StatementsSectionView key={section.key} section={section} />)}
-      {/* TRUTHOFF-01 (2026-12-21): One truth's card (ChecksView, HomeChecks.tsx) was drawn here, after the sections, until then. */}
-    </div>
+  return (
+    <>
+      {top}
+      <div data-home-statements={state.kind}>
+        <HomeReport state={state.kind === 'ok' ? { kind: 'ok', value: state.report } : state} />
+      </div>
+    </>
   );
-  return <>{top}{statements}</>;
 }
 
 /** THE READ OF THE TIME SHEET over the bar's span. It hangs on the span alone; an answer is held with the span it answered, and handed back only under it. */

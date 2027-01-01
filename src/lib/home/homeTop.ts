@@ -67,10 +67,11 @@ export const TOP_KEYS = ['personal', 'business', 'trading', 'travel'] as const;
 export type TopKey = (typeof TOP_KEYS)[number];
 /** Each number's name, how it is worked — its card's title — and the ring's pick: the app's own word for that book, or that place. */
 export const TOP_CARDS: Readonly<Record<TopKey, { readonly name: string; readonly rule: string; readonly pick: string }>> = {
-  personal: { name: 'Personal savings', rule: 'Your income less your Homebase and Travel costs, from Your income statement. Business and trading are not in it.', pick: BOOK_WORDS.personal },
-  business: { name: 'Business profit', rule: 'The profit of your business books, from their income statements.', pick: BOOK_WORDS.sole_prop },
-  trading: { name: 'Trading P&L', rule: 'What your trading made or lost, from the Trading lines of Your income statement.', pick: BOOK_WORDS.trading },
-  travel: { name: 'Travel spend', rule: 'Your Travel costs, from Your income statement. They are part of Personal savings.', pick: LOCATION_WORDS.travel },
+  // DASH-07 (2027-01-01): each rule names the row of the statements under it that reads the same figure.
+  personal: { name: 'Personal savings', rule: 'Your income less your Homebase and Travel costs: Net savings on your Personal income statement. Business and trading are not in it.', pick: BOOK_WORDS.personal },
+  business: { name: 'Business profit', rule: 'The profit of your business books: Net profit on their income statements.', pick: BOOK_WORDS.sole_prop },
+  trading: { name: 'Trading P&L', rule: 'What your trading made or lost: Net trading P&L on your Trading income statement.', pick: BOOK_WORDS.trading },
+  travel: { name: 'Travel spend', rule: 'Your Travel costs, from your Personal income statement. They are part of Personal savings.', pick: LOCATION_WORDS.travel },
 };
 /** Under a number whose statement is still being read, and under one whose statement was not. */
 export const READING_BOOKS_WORDS = 'Reading your books…';

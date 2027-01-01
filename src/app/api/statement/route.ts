@@ -5,13 +5,14 @@ import { getVerifiedEmail } from '@/lib/cookie-auth';
 import { tieOf } from '@/lib/books/bankTie';
 import { balanceSheetOf, incomeStatementOf, type StatementLine } from '@/lib/books/statements';
 import { readCashFlowLines, readOwnAccountSpanRows, type CashFlowLineRow } from '@/lib/books/statementsRead';
-import { PERSONAL_FLOW_KEY } from '@/lib/home/homeStatements';
+import { PERSONAL_FLOW_KEY, TRADING_CASH_CODE, TRADING_FLOW_KEY } from '@/lib/home/homeStatements';
 import { spanInput } from '@/lib/operations/ledger';
 
 /**
  * GET /api/statement?from=YYYY-MM-DD&through=YYYY-MM-DD — STATEMENTS-02 (Alex, 2026-12-20): EVERY book of the caller's over
  * a span of days, FROM THE BOOKS, in integer cents — each book's profit and loss and its equity lines, from the book's OWN
- * accounts (the lines its balance sheet stands on), and the cash flows: one per Business book, one for every Personal book.
+ * accounts (the lines its balance sheet stands on), and the cash flows: one per Business book, one for every Personal book,
+ * and — DASH-07, 2027-01-01 — one for every Trading book.
  * Its one reader is /home's statements (src/components/home/statementReads.ts readStatements), which asks it from the one
  * Dates bar's first day through the balance sheets' second day. Until STATEMENTS-02 it answered ONE kind of book's income
  * statement (?book=&from=&to=), by the ENTRY's book (readPeriodRows) — STATEMENTS-01, Alex, 2026-12-20.
@@ -36,16 +37,20 @@ import { spanInput } from '@/lib/operations/ledger';
  *   retired, each with its accounts, as /api/balance-sheet reads it). A tie the books refuse is no cash row, and neither is
  *   a tie to a row that is not an asset — the balance sheets' One truth named both until TRUTHOFF-01 (2026-12-21); nothing
  *   on /home names them since.
- * THE CASH FLOWS: one per Business book (its cash rows) and one for every Personal book (theirs, together); none for a
- *   Trading book. Each: its cash rows (book, code, name), and for each month that holds a line ('YYYY-MM'), the cash rows'
+ * A TRADING BOOK'S CASH ROWS (DASH-07, 2027-01-01) are those a bank account is tied to in it, then its own Trading Cash
+ *   account: its chart row of the code TRADING_CASH_CODE, when that row is an asset — a closed trade is posted there, and a
+ *   bank account need not be tied to it. Each row once.
+ * THE CASH FLOWS: one per Business book (its cash rows), one for every Personal book (theirs, together), and one for every
+ *   Trading book (theirs, together — DASH-07, 2027-01-01; none until then). Each: its cash rows (book, code, name), and
+ *   for each month that holds a line ('YYYY-MM'), the cash rows'
  *   own debits and credits and every other line of the entries that touched them, summed by chart row (book, code, name,
  *   account type, normal balance, debits, credits) — readCashFlowLines (statementsRead.ts), one query a cash flow. With no
  *   cash row, no line is read and the cash flow holds no month.
  * THE ANSWER: { from, through, books: [{ id, name, type, revenue: [{ code, name, cents }], expenses: [{ code, name, cents }],
  *   equity: [{ code, name, normal, cents }], unclassified: [code] }], cash_flows: [{ key, rows: [{ book_id, code, name }],
  *   months: [{ month, cash_debits_cents, cash_credits_cents, lines: [{ book_id, code, name, type, normal, debits_cents,
- *   credits_cents }] }] }] } — key a Business book's id, or PERSONAL_FLOW_KEY (homeStatements.ts — its reader's leaf). A code
- *   is the chart's as saved. No dollars, no float, no rounding.
+ *   credits_cents }] }] }] } — key a Business book's id, PERSONAL_FLOW_KEY or TRADING_FLOW_KEY (homeStatements.ts — its
+ *   reader's leaf). A code is the chart's as saved. No dollars, no float, no rounding.
  * A FAULT answers failClosedResponse — the raw error stays on the server.
  */
 
@@ -103,10 +108,10 @@ export async function GET(request: NextRequest) {
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
 
-    // The caller's chart rows in those books: each row's id (a cash row's lines are read by it) and its normal balance.
+    // The caller's chart rows in those books: each row's id (a cash row's lines are read by it), its normal balance, and — DASH-07 (2027-01-01) — its name and its type, for a Trading book's cash row no bank account names.
     const chart = books.length === 0 ? [] : await prisma.chart_of_accounts.findMany({
       where: { userId: user.id, entity_id: { in: books.map((book) => book.id) } },
-      select: { id: true, entity_id: true, code: true, balance_type: true },
+      select: { id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true },
     });
     const rowOf = (bookId: string, code: string) => {
       const row = chart.find((r) => r.entity_id === bookId && r.code === code);
@@ -145,16 +150,23 @@ export async function GET(request: NextRequest) {
       if (!cashRows.some((cash) => cash.id === row.id)) cashRows.push({ id: row.id, book_id: tie.book_id, code: tie.code, name: tie.name });
     }
 
-    // The cash flows: each Business book's, then every Personal book's together — one read each, none with no cash row.
+    // The cash flows: each Business book's, then every Personal book's together, then every Trading book's (DASH-07, 2027-01-01) — one read each, none with no cash row.
     const flowOf = async (key: string, rows: readonly CashRow[]) => ({
       key,
       rows: rows.map((row) => ({ book_id: row.book_id, code: row.code, name: row.name })),
       months: rows.length === 0 ? [] : monthsOf(await readCashFlowLines(prisma, { userId: user.id, cashRowIds: rows.map((row) => row.id), from, through }), rows),
     });
     const personalIds = books.filter((book) => book.entity_type === 'personal').map((book) => book.id);
+    const tradingIds = books.filter((book) => book.entity_type === 'trading').map((book) => book.id);
+    // A Trading book's cash: what a bank account is tied to, then its own Trading Cash account — each row once.
+    const tradingRows = cashRows.filter((row) => tradingIds.includes(row.book_id));
+    for (const row of tradingIds.flatMap((id) => chart.filter((r) => r.entity_id === id && r.code === TRADING_CASH_CODE && r.account_type.trim().toLowerCase() === 'asset'))) {
+      if (!tradingRows.some((cash) => cash.id === row.id)) tradingRows.push({ id: row.id, book_id: row.entity_id, code: row.code, name: row.name });
+    }
     const cashFlows = await Promise.all([
       ...books.filter((book) => book.entity_type === 'sole_prop').map((book) => flowOf(book.id, cashRows.filter((row) => row.book_id === book.id))),
       flowOf(PERSONAL_FLOW_KEY, cashRows.filter((row) => personalIds.includes(row.book_id))),
+      flowOf(TRADING_FLOW_KEY, tradingRows),
     ]);
 
     return NextResponse.json({ from, through, books: answered, cash_flows: cashFlows });

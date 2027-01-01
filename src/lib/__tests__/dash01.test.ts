@@ -10,6 +10,8 @@
  * is Variance, a variance wears its sign, and one line under the statement says how it reads. A cash flow's rows stand on
  * one sheet of columns, set once, a month never narrower than what it holds. The look is twenty-seven rules on the ledger's
  * last line of src/app/globals.css and ten tokens on :root's radius line.
+ * DASH-07 (2027-01-01): re-pointed in place — the page draws one card of statements (src/components/home/HomeReport.tsx) where it
+ * drew a section for each book; the sections are drawn here by StatementsSectionView itself, under the live root.
  *   K1 THE NAME · K2 THE WIDTH · K3 A BOOK'S CARD, DRAWN · K4 THE BUTTONS, PRESSED · K5 THE INCOME STATEMENT ·
  *   K6 THE BALANCE SHEET AND THE CASH FLOW · K7 THE RULES
  *
@@ -38,7 +40,7 @@ import Rail from '@/components/shell/Rail';
 import { RailStateProvider } from '@/components/shell/RailState';
 import { BalanceSheetCardView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
 import { CashFlowCard, PNL_COLUMNS, ProfitAndLossCard, READING, REFUSED, cashFlowColumnsOf, type CardState } from '@/components/home/HomeStatementCard';
-import { HomeStatementsView, STATEMENT_TABS, STATEMENT_TABS_LABEL, StatementsSectionView, type StatementTab, type StatementsSection } from '@/components/home/HomeStatements';
+import { STATEMENT_TABS, STATEMENT_TABS_LABEL, StatementsSectionView, type StatementTab, type StatementsSection } from '@/components/home/HomeStatements';
 
 const NAME_LEAF = 'src/lib/home/homeName.ts';
 const RAIL = 'src/components/shell/Rail.tsx';
@@ -298,8 +300,8 @@ test('K3 A BOOK’S CARD, DRAWN — in a Business book’s section and in Person
   assert.deepEqual(STATEMENT_TABS, [{ key: 'pnl', title: PNL_TITLE }, { key: 'balance-sheet', title: BALANCE_SHEET_TITLE }, { key: 'cash-flow', title: CASH_FLOW_TITLE }], 'the three, in their order, each by its statement’s own title');
   assert.equal(new Set(STATEMENT_TABS.map((tab) => tab.title)).size, 3, 'three titles, each its own');
   assert.equal(STATEMENT_TABS_LABEL, 'Statements');
-  const html = renderToStaticMarkup(createElement(HomeStatementsView, { state: { kind: 'ok', sections: [LLC, YOURS] } }));
-  // THE PAGE wears the live root the card's rules begin at, and holds its two sections and nothing else.
+  const html = renderToStaticMarkup(createElement('div', { className: 'ts-live' }, [LLC, YOURS].map((section) => createElement(StatementsSectionView, { key: section.key, section })))); // DASH-07 (2027-01-01): re-pointed — each section by its own view under the live root; the page's view, which drew them there, until then
+  // THE ROOT is the live one the card's rules begin at, and holds the two sections and nothing else.
   const root = /^<div class="ts-live"[^>]*>/.exec(html) ?? assert.fail(`the statements stand under the live root — ${html.slice(0, 120)}`);
   assert.ok(html.endsWith('</section></div>'), 'and the root closes on its last section');
   const sections = html.slice(root[0].length, html.length - '</div>'.length).split(/(?=<section )/);

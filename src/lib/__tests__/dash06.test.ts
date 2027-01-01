@@ -64,6 +64,7 @@ import * as shellFrame from '../shellFrame';
 import * as tableWords from '../table/words';
 import { SIGNED_OUT_WORDS, type Read } from '@/components/workbench/operations/week/weekReads';
 import { balanceMovesAnswerOf, readBalanceMoves } from '@/components/home/balanceSheetReads';
+import { reportBooksOf } from '@/components/home/HomeReport';
 import type { CardState } from '@/components/home/HomeStatementCard';
 import { homeStatementsByMonthStateOf, homeStatementsStateOf, type HomeStatementsState, type StatementsSection } from '@/components/home/HomeStatements';
 import { HomeTopView, SpendingRing, homeTopStateOf, tradesAskedOf, type HomeTopState, type StatementsOfTop, type TradeEntries } from '@/components/home/HomeTop';
@@ -1012,8 +1013,9 @@ test('T7 THE RING — the accounts behind each of the four picks, the largest fi
 /** What each number, each pick of the ring and the chart came to, in a word each — in the numbers' own order. */
 const kindsOf = ({ cards, spending, chart }: HomeTopState) => [TOP_KEYS.map((key) => cards[key].kind).join(' '), TOP_KEYS.map((key) => spending[key].kind).join(' '), chart.kind];
 const wordsOf = (card: CardState<unknown>): readonly string[] => (card.kind === 'failed' ? card.words : assert.fail(`the card is ${card.kind}`));
-/** The page's statements with some sections' income statements in another state. */
-const withPnl = (state: StatementsOfTop, which: (section: StatementsSection) => boolean, pnl: CardState<ProfitAndLoss>): StatementsOfTop => ({ kind: 'ok', sections: sectionsOf(state).map((section) => (which(section) ? { ...section, pnl } : section)) });
+/** The page's statements with some sections' income statements in another state. DASH-07 (2027-01-01): re-pointed — what the page's card draws goes with them, as it stood: the top reads the sections alone. */
+const withPnl = (state: StatementsOfTop, which: (section: StatementsSection) => boolean, pnl: CardState<ProfitAndLoss>): StatementsOfTop =>
+  (state.kind === 'ok' ? { ...state, sections: state.sections.map((section) => (which(section) ? { ...section, pnl } : section)) } : assert.fail('the statements are being read'));
 
 test('T8 THE TOP’S STATE — each number and each pick of the ring waits for the income statements it is read from, Travel spend for the Time tab too, the chart for the balance sheets and the moves, and nothing for more: each read missing and failed in turn, and all that stands beside it as it was; a company still being read holds the profit back; the Trading number never waits for its trades, and says they are being read, or were not; a leaf’s refusal said in words, any other error thrown; what the trades’ entries are asked by, and when; dates with no books day hold no chart and wait for nothing', () => {
   const reads = everyRead(YEAR);
@@ -1341,6 +1343,7 @@ test('T8 ITS OWN CODE, RUN — the moves asked once over the span the statements
       '@/components/home/HomeBalanceSheets': { BalanceSheetCardView: 'balance-sheet-card' },
       '@/components/home/HomeStatementCard': { CashFlowCard: 'cash-flow-card', ProfitAndLossCard: 'income-statement-card', READING: 'reading', REFUSED: 'refused' },
       '@/components/home/HomeTop': { default: 'home-top' },
+      '@/components/home/HomeReport': { default: 'home-report', reportBooksOf }, // DASH-07 (2027-01-01): re-pointed — the page's one card of statements, stood in; what it is handed is worked by the real reportBooksOf
       '@/components/home/balanceSheetReads': {
         readBalanceSheetMonths: reader('ends', endsOver),
         readBalanceSheets: async (days: readonly string[]) => { reads.sheets.push(days.join(' ')); return sheetsLost ? lost('made-up: the sheets would not come') : fine(sheetsOver(days)); },
@@ -1356,7 +1359,7 @@ test('T8 ITS OWN CODE, RUN — the moves asked once over the span the statements
     const first = { order: order(), top: home.all('home-top').map(({ props }) => props) };
     await settled();
     home.draw();
-    return { first, order: order(), top: home.all('home-top').map(({ props }) => props), reads, words: home.page.words };
+    return { first, order: order(), top: home.all('home-top').map(({ props }) => props), reads, card: home.all('home-report').map(({ props }) => props.state) }; // DASH-07 (2027-01-01): re-pointed — what the page's card is handed; the words on the page until then
   };
   assert.equal(HOME_OPENING_PICK, 'this-year');
   const home = await pageOf('');
@@ -1368,7 +1371,7 @@ test('T8 ITS OWN CODE, RUN — the moves asked once over the span the statements
   const spring = await pageOf('from=2037-03-01&to=2037-05-31');
   assert.deepEqual([spring.order, spring.top.map(({ span }) => span)], [['home-top', 'div'], [SPRING]], 'the address’s dates, when it holds some');
   const failed = await pageOf('', true);
-  assert.deepEqual([failed.order, failed.words], [['div'], 'made-up: the sheets would not come'], 'the statements’ own failure, and no top over it');
+  assert.deepEqual([failed.order, failed.card], [['div'], [{ kind: 'failed', words: ['made-up: the sheets would not come'] }]], 'the statements’ own failure, and no top over it'); // DASH-07 (2027-01-01): re-pointed — handed to the page's one card, which says it (dash07.test.ts draws it); said on the page itself until then
   assert.deepEqual((await pageOf('from=2037-05-31&to=2037-03-01')).order, [], 'refused dates: the bar says it, and nothing stands here');
 });
 

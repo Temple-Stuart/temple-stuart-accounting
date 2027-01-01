@@ -87,6 +87,11 @@
  *   row's total: the first month's start, the money's sum, the last month's end. One working (flowWorkedOf) is under both
  *   cashFlowOf, which holds the books' own months alone and their Total, and its twin. A month read that the columns do not hold
  *   is refused by name; with no cash row, or no books day, both hand back the one cash flow of words alone.
+ * ONE CARD (DASH-07, 2027-01-01): /home draws these statements as the rows of one card (homeReport.ts) and works its cash flows in three
+ *   activities, from this same read (cashActivities.ts). What that leaf works by is exported here as it stood — codeOf, sameBooks, FlowBooks,
+ *   flowBooksOf, flowOf, cashOnSheet, sheetOn and CashFlowInput — beside the key of the Trading books' cash flow (TRADING_FLOW_KEY), the code
+ *   of their cash account (TRADING_CASH_CODE) and one function more, the side an account's own row is on (accountSideOf). No figure moved.
+ * DASH-07 (2027-01-01): the cash flow as this file works it (cashFlowOf, cashFlowByMonthOf) is drawn by nothing, until a step of its own takes it out.
  * THE MONEY: every figure through functionalMoneyWords, a null figure as BLANK; this directory is in the books currency
  *   lane (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -162,6 +167,10 @@ export const LIFE_COSTS_OUT_WORDS = 'Life costs out';
 export const NO_CASH_ROW_WORDS = 'No bank account is tied to this book';
 /** The key of the cash flow of every Personal book (the route's answer names a Business book's by its id). */
 export const PERSONAL_FLOW_KEY = 'personal';
+/** DASH-07 (2027-01-01): the key of the cash flow of every Trading book, together. */
+export const TRADING_FLOW_KEY = 'trading';
+/** DASH-07 (2027-01-01): a Trading book's own cash account, as the chart saves its code. Every closed trade is posted against it (src/app/api/trading/commit-to-ledger/route.ts), so its row is cash with no bank account tied to it. */
+export const TRADING_CASH_CODE = '1010';
 // TRUTHOFF-01 (2026-12-21): One truth's four ties' words stood here (R8 — CASH_MATCHES_WORDS and the rest) and left with them.
 
 // ── THE READ ────────────────────────────────────────────────────────────────
@@ -211,7 +220,7 @@ export interface CashMonthRead {
   readonly lines: readonly CashLineRead[];
 }
 
-/** One cash flow: its key (a Business book's id, or PERSONAL_FLOW_KEY), its cash rows, its months that hold a line. */
+/** One cash flow: its key (a Business book's id, or PERSONAL_FLOW_KEY — or, DASH-07, 2027-01-01, TRADING_FLOW_KEY), its cash rows, its months that hold a line. */
 export interface CashFlowRead {
   readonly key: string;
   readonly rows: readonly CashRowRead[];
@@ -320,7 +329,7 @@ const REVENUE_RANGE: readonly (readonly [number, number])[] = [[4000, 4999]];
 const COST_RANGE: readonly (readonly [number, number])[] = [[5000, 9999]];
 
 /** A saved code read by the rule every chart code is read by, for a book of that kind — the four digits, or refused by name. */
-function codeOf(saved: string, what: string, book: StatementBook): string {
+export function codeOf(saved: string, what: string, book: StatementBook): string {
   const read = parseBudgetCode(saved, book);
   if (!read.ok) throw new HomeStatementsError('not-a-code', `${what} ${JSON.stringify(saved)} is not a ${BOOK_WORDS[book]} account — ${read.detail === null ? read.reason : `${read.reason}: ${read.detail}`}`);
   return read.code;
@@ -334,7 +343,7 @@ function spanBookOf(read: SpanStatementsRead, book: BookRef): SpanBook {
 }
 
 /** The span read and the balance sheets hold the same books — else refused by name, never one read's figures drawn against another's books. */
-function sameBooks(read: SpanStatementsRead, books: readonly BookRef[]): void {
+export function sameBooks(read: SpanStatementsRead, books: readonly BookRef[]): void {
   for (const book of books) spanBookOf(read, book);
   for (const b of read.books) if (!books.some((book) => book.id === b.id)) throw new HomeStatementsError('no-book', `the book ${JSON.stringify(b.name)} is in the statements and not on the balance sheets`);
 }
@@ -398,6 +407,9 @@ function sideOfCode(code: string, name: string, what: string): 'in' | 'out' {
   if (inRange(n, COST_RANGE)) return 'out';
   throw new HomeStatementsError('no-group', `${what}: ${code} (${name}) falls in no group — an income statement holds revenue 4000–4999 and costs 5000–9999`); // INCOMENAME-01 (Alex, 2026-12-22) — 'P&L' until then; Books' reports name the same statement Income Statement (PNL_TITLE's note).
 }
+
+/** The side of an account's own row (DASH-07, 2027-01-01): in or out, by sideOfCode of the four digits its key ends in — the key of an account's row ends in its account string, and that in its code. */
+export const accountSideOf = (row: PnlRow): 'in' | 'out' => sideOfCode(row.key.slice(-4), row.name, 'The income statement');
 
 /**
  * THE ACCOUNTS of one kind of book over both reads: the Time tab's rows (already the book's) summed per account, and the
@@ -877,13 +889,13 @@ interface CashMonth {
 }
 
 /** A cash flow's book or books: the Business book, or every Personal book — and its name in its refusals' words (and in One truth's, until TRUTHOFF-01, 2026-12-21). */
-interface FlowBooks {
+export interface FlowBooks {
   readonly kind: 'llc' | 'personal';
   readonly ids: readonly string[];
   readonly name: string;
 }
 
-function flowBooksOf(key: string, books: readonly BookRef[]): FlowBooks {
+export function flowBooksOf(key: string, books: readonly BookRef[]): FlowBooks {
   if (key === PERSONAL_FLOW_KEY) {
     const personal = ofType(books, 'personal');
     return { kind: 'personal', ids: personal.map((b) => b.id), name: personal.map((b) => b.name).join(NOTE_JOIN) };
@@ -894,14 +906,14 @@ function flowBooksOf(key: string, books: readonly BookRef[]): FlowBooks {
 }
 
 /** The cash flow of a key — the route answers one per Business book and one for every Personal book; one missing is refused by name. */
-function flowOf(read: SpanStatementsRead, key: string, name: string): CashFlowRead {
+export function flowOf(read: SpanStatementsRead, key: string, name: string): CashFlowRead {
   const flow = read.cash_flows.find((f) => f.key === key);
   if (flow === undefined) throw new HomeStatementsError('no-flow', `the statements came back without the cash flow of ${name}`);
   return flow;
 }
 
 /** The cash rows' balance on a sheet: each row's line on its book's sheet — the sum of no lines, 0, when the sheet holds none. */
-function cashOnSheet(rows: readonly CashRowRead[], sheet: BalanceSheetDay, what: string): number {
+export function cashOnSheet(rows: readonly CashRowRead[], sheet: BalanceSheetDay, what: string): number {
   const figures: number[] = [];
   for (const row of rows) {
     const book: BalanceSheetBook | undefined = sheet.books.find((b) => b.id === row.book_id);
@@ -911,7 +923,7 @@ function cashOnSheet(rows: readonly CashRowRead[], sheet: BalanceSheetDay, what:
   return sumOf(figures, `${what}: the cash on ${sheet.day}`);
 }
 
-const sheetOn = (sheets: BalanceSheetRead, day: IsoDay): BalanceSheetDay => {
+export const sheetOn = (sheets: BalanceSheetRead, day: IsoDay): BalanceSheetDay => {
   const sheet = sheets.days.find((d) => d.day === day);
   if (sheet === undefined) throw new HomeStatementsError('no-day', `the balance sheets hold no sheet through ${day}`);
   return sheet;
@@ -978,7 +990,7 @@ function cashMonthsOf(flow: CashFlowRead, owner: FlowBooks, books: readonly Book
 }
 
 /** What a cash flow is worked from (cashFlowOf's own, named with DASH-05, 2026-12-27): its key, the books, the span statements — null when the dates hold no books day — and the balance sheets with their two days. */
-interface CashFlowInput {
+export interface CashFlowInput {
   readonly key: string;
   readonly books: readonly BookRef[];
   readonly read: SpanStatementsRead | null;

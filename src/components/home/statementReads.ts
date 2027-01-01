@@ -17,8 +17,9 @@
  * over another span is refused by name; every book an id, a name and a type that is one of the ledger's three (ledger.ts
  * BOOK_WORDS), each once, with its revenue and expense lines ({ code: text, name: text, cents: a safe integer }), its
  * equity lines (the same, with its normal balance: text) and the codes whose type the statements do not read (text); every
- * cash flow a key — a Business book of the answer's, or PERSONAL_FLOW_KEY — each once, one for each Business book and one
- * for the Personal books; its cash rows (a book of the answer's, a code, a name); and its months, each a 'YYYY-MM' of the
+ * cash flow a key — a Business book of the answer's, PERSONAL_FLOW_KEY, or TRADING_FLOW_KEY (DASH-07, 2027-01-01) — each
+ * once, one for each Business book, one for the Personal books and one for the Trading ones; its cash rows (a book of the
+ * answer's, a code, a name); and its months, each a 'YYYY-MM' of the
  * span, once, in order, with the cash rows' own debits and credits in whole cents and its lines (a book of the answer's, a
  * code, a name, a type, a normal balance, debits and credits in whole cents). Anything else is not ok, in words — never a
  * card over a guessed figure. Every failure, the reader's own included, is said through the statement card's
@@ -38,7 +39,7 @@ import { readJson, type Read } from '@/components/workbench/operations/week/week
 import { functionalMoneyWords } from '@/lib/books/functionalCurrency';
 import { isIsoDay } from '@/lib/budget/days';
 import {
-  PERSONAL_FLOW_KEY, spanMonthsOf,
+  PERSONAL_FLOW_KEY, TRADING_FLOW_KEY, spanMonthsOf,
   type BookMonthRead, type CashFlowRead, type CashLineRead, type CashMonthRead, type CashRowRead, type EquityLine, type MonthsBook, type SpanBook, type SpanMonth,
   type SpanMonthsRead, type SpanStatementsRead, type StatementEntriesRead, type StatementEntryRead,
 } from '@/lib/home/homeStatements';
@@ -87,7 +88,7 @@ function flowOf(value: unknown, n: number, keys: readonly string[], bookIds: rea
   const where = `cash flow ${n}`;
   if (!isRecord(value)) return `the statements came back with ${where} that is not a cash flow`;
   const { key, rows, months } = value;
-  if (!isText(key) || !keys.includes(key)) return `the statements came back with ${where} for ${JSON.stringify(key)} — not a Business book of the answer's, nor ${PERSONAL_FLOW_KEY}`;
+  if (!isText(key) || !keys.includes(key)) return `the statements came back with ${where} for ${JSON.stringify(key)} — not a Business book of the answer's, nor ${PERSONAL_FLOW_KEY} or ${TRADING_FLOW_KEY}`;
   if (!Array.isArray(rows)) return `the statements came back without the cash rows of the cash flow ${JSON.stringify(key)}`;
   const cashRows: CashRowRead[] = [];
   for (const [i, row] of rows.entries()) {
@@ -130,7 +131,7 @@ export function statementsAnswerOf(read: Read<Record<string, unknown>>, from: st
     checked.push(book);
   }
   if (!Array.isArray(cashFlows)) return failed('the statements came back without their cash flows');
-  const keys = [...checked.filter((b) => b.type === 'sole_prop').map((b) => b.id), PERSONAL_FLOW_KEY];
+  const keys = [...checked.filter((b) => b.type === 'sole_prop').map((b) => b.id), PERSONAL_FLOW_KEY, TRADING_FLOW_KEY];
   const bookIds = checked.map((b) => b.id);
   const flows: CashFlowRead[] = [];
   for (const [n, value] of cashFlows.entries()) {

@@ -47,6 +47,7 @@
  *   place in a book's three statements. Its rows hold a figure under every month — a blank, in the ledger's class for one, in a
  *   month the books were not read over — and their total in the second of the last three columns, with nothing in the first and
  *   the third. A line opens as it does on the cash flow of its own heads, which is drawn as it was.
+ * DASH-07 (2027-01-01): the panes of this file are drawn by nothing, until a step of its own takes them out (the page draws HomeReport.tsx).
  * The shell's own component, as the statement card was: no registry row.
  */
 import { useState, type CSSProperties } from 'react';

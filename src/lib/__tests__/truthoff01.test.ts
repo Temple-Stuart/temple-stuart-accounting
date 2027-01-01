@@ -8,6 +8,8 @@
  * CHECKS_TITLE, HOLDS_MARK, FAILS_MARK, the words only those lines used, DEPOSITORY_TYPE and the helpers only they read)
  * and the checks' days (checkDaysOf — today, read for the checks alone). The page's state holds its sections and nothing
  * more; the balance sheets are read over the cards' own days (balanceSheetDaysOf's asked); every statement is as it was.
+ * DASH-07 (2027-01-01): re-pointed in place — the state holds, beside its sections, what the page's one card of statements draws
+ * (src/components/home/HomeReport.tsx), and the view draws that card where it drew each section. No One truth after either.
  *
  *   O1 GONE · O2 THE READS
  *
@@ -33,12 +35,14 @@ import {
 } from '../home/homeStatements';
 import * as homeDates from '../home/homeDates';
 import { homeDatesOf } from '../home/homeDates';
+import { REPORT_TITLE } from '../home/homeReport';
 import * as statementCard from '../home/statementCard';
 import type { CompareRead } from '../home/compareCards';
 import * as ledger from '../operations/ledger';
 import * as homeBalanceSheets from '@/components/home/HomeBalanceSheets';
+import * as homeReportCard from '@/components/home/HomeReport';
 import * as homeStatementCard from '@/components/home/HomeStatementCard';
-import { HomeStatementsView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
+import { HomeStatementsView, StatementsSectionView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
 
 const HOST = 'src/components/home/HomeStatements.tsx';
 const CHECKS = 'src/components/home/HomeChecks.tsx';
@@ -204,6 +208,7 @@ const HOST_IMPORTS = [
   '@/components/home/statementReads', '@/components/workbench/operations/ledger/ledgerReads', '@/lib/home/balanceSheetCard', '@/lib/home/homeDates',
   '@/lib/home/homeStatements', '@/lib/home/statementCard', '@/lib/localToday', '@/lib/operations/ledger',
   '@/components/home/HomeTop', // DASH-06 (2026-12-31): re-pointed — the page mounts its top over the statements; stood in below, drawing nothing (dash06.test.ts runs its own code)
+  '@/components/home/HomeReport', // DASH-07 (2027-01-01): re-pointed — the page draws its one card of statements; the real one
 ];
 /** HomeStatements.tsx's own code, compiled and run: its three readers stand-ins that note what they are asked and answer the made-up reads; the address the bar's pair; today the made-up one; the views and the leaves the real ones. */
 function hostOf(asked: Asked): () => React.ReactNode {
@@ -216,6 +221,7 @@ function hostOf(asked: Asked): () => React.ReactNode {
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
       case '@/components/home/HomeTop': return { default: () => null };
+      case '@/components/home/HomeReport': return homeReportCard;
       case '@/components/home/balanceSheetReads': return { readBalanceSheets: async (days: readonly string[]) => { asked.sheets.push([...days]); return { ok: true, value: SHEETS }; } };
       case '@/components/home/statementReads': return { readStatements: async (from: string, through: string) => { asked.statements.push([from, through]); return { ok: true, value: SPAN }; } };
       case '@/components/workbench/operations/ledger/ledgerReads': return { readLedger: async (from: string, to: string) => { asked.ledger.push([from, to]); return { ok: true, value: TIME }; } };
@@ -258,21 +264,25 @@ const declaredIn = (file: string): string[] => parsed(file).statements.flatMap((
 
 // ── O1 · GONE ────────────────────────────────────────────────────────────────
 
-test('O1 GONE — over made-up reads the page’s state holds its sections and nothing more, and its view draws each section and nothing after them: no One truth, none of its marks or words; HomeChecks.tsx is deleted; nothing in src imports a name that left with it, and neither leaf declares one', () => {
+test('O1 GONE — over made-up reads the page’s state holds its sections, what its one card draws, and nothing more, and its view draws that card and nothing after it (DASH-07, 2027-01-01: re-pointed — its sections and nothing more, and each of them drawn, until then): no One truth, none of its marks or words; HomeChecks.tsx is deleted; nothing in src imports a name that left with it, and neither leaf declares one', () => {
   const state = stateOver();
   assert.ok(state.kind === 'ok', `the statements are ${state.kind}`);
-  assert.deepEqual(Object.keys(state), ['kind', 'sections'], 'the sections, and no One truth');
+  assert.deepEqual(Object.keys(state), ['kind', 'sections', 'report'], 'the sections, what the card draws, and no One truth'); // DASH-07 (2027-01-01): re-pointed — and the card's report; the sections alone until then
   assert.deepEqual(state.sections.map((section) => [section.key, section.kind, section.chip]), [[QUILL.id, 'llc', QUILL.name], [PERSONAL_FLOW_KEY, 'personal', PERSONAL_EYEBROW]]);
-  // THE VIEW: the page's root holds one element for each section, in order, and nothing else. DASH-06 (2026-12-31): re-pointed — the root is the view's second child, under the page's top (none here); the view's own element until then.
+  // THE VIEW: the page's root holds the one card, handed the state's report, and nothing else. DASH-07 (2027-01-01): re-pointed — one element for each section, in order, until then. DASH-06 (2026-12-31): re-pointed — the root is the view's second child, under the page's top (none here); the view's own element until then.
   const root = (HomeStatementsView({ state }) as React.ReactElement<{ readonly children: readonly [unknown, React.ReactElement<{ readonly children?: React.ReactNode }>] }>).props.children[1];
-  const kids = React.Children.toArray(root.props.children) as React.ReactElement<{ readonly section?: unknown }>[];
-  assert.deepEqual(kids.map((kid) => kid.props.section), state.sections, 'each section, and nothing after them');
+  const kids = React.Children.toArray(root.props.children) as React.ReactElement<{ readonly state?: unknown }>[];
+  assert.deepEqual(kids.map((kid) => [kid.type, kid.props.state]), [[homeReportCard.default, { kind: 'ok', value: state.report }]], 'the one card, and nothing after it'); // DASH-07 (2027-01-01): re-pointed — each section, and nothing after them, until then
   const html = drawn(state);
-  assert.ok(html.startsWith(`<div class="ts-live" data-home-statements="ok"><section aria-label="${QUILL.name}"`), html.slice(0, 120));
-  assert.equal(count(html, '<section '), state.sections.length, 'a section for each book, and no other');
-  assert.ok(html.slice(html.lastIndexOf('<section ')).startsWith(`<section aria-label="${PERSONAL_EYEBROW}"`), 'the Personal section last');
+  assert.ok(html.startsWith(`<div data-home-statements="ok"><section aria-label="${REPORT_TITLE}"`), html.slice(0, 120)); // DASH-07 (2027-01-01): re-pointed — the card's own section; the Business book's, in the live look's root, until then
+  assert.equal(count(html, '<section '), 1, 'the card, and no other section'); // DASH-07 (2027-01-01): re-pointed — a section for each book, the Personal one last, until then
   assert.ok(html.endsWith('</section></div>'), 'nothing drawn after it');
-  for (const words of [...TRUTH_MARKS, ...TRUTH_WORDS]) assert.ok(!html.includes(words), `no ${words}`);
+  // DASH-07 (2027-01-01): and the sections the state holds, as StatementsSectionView draws them: one for each book, the Personal one last, as the page drew them until then.
+  const sections = unescape(renderToStaticMarkup(createElement('div', null, state.sections.map((section) => createElement(StatementsSectionView, { key: section.key, section })))));
+  assert.ok(sections.startsWith(`<div><section aria-label="${QUILL.name}"`), sections.slice(0, 120));
+  assert.equal(count(sections, '<section '), state.sections.length, 'a section for each book, and no other');
+  assert.ok(sections.slice(sections.lastIndexOf('<section ')).startsWith(`<section aria-label="${PERSONAL_EYEBROW}"`), 'the Personal section last');
+  for (const words of [...TRUTH_MARKS, ...TRUTH_WORDS]) assert.ok(!html.includes(words) && !sections.includes(words), `no ${words}`);
   // THE FILE: the checks' view is deleted.
   assert.equal(existsSync(CHECKS), false, `${CHECKS} is deleted`);
   // NOTHING IMPORTS WHAT LEFT: every import and re-export in src from the two leaves, and every member read of either through
@@ -319,7 +329,7 @@ test('O1 GONE — over made-up reads the page’s state holds its sections and n
 
 // ── O2 · THE READS ───────────────────────────────────────────────────────────
 
-test('O2 THE READS — run over made-up readers, the page reads the balance sheets once, over the cards’ own days alone: the day before the bar’s first and its last — today, after both, is not added; the Time sheet over the bar and the span statements over the books’ dates are each read once, as before; nothing is read before today is known, nor again when drawn again; then it draws its sections, as its state over those reads holds them', async () => {
+test('O2 THE READS — run over made-up readers, the page reads the balance sheets once, over the cards’ own days alone: the day before the bar’s first and its last — today, after both, is not added; the Time sheet over the bar and the span statements over the books’ dates are each read once, as before; nothing is read before today is known, nor again when drawn again; then it draws its one card, as its state over those reads holds it (DASH-07, 2027-01-01: re-pointed — its sections until then)', async () => {
   const asked: Asked = { ledger: [], statements: [], sheets: [] };
   const page = mounted(hostOf(asked), {});
   assert.equal(page.draw(), null, 'nothing drawn before today is known');
@@ -336,7 +346,7 @@ test('O2 THE READS — run over made-up readers, the page reads the balance shee
   assert.deepEqual(asked.sheets, [[FIRST_DAY, LAST_DAY]], 'the balance sheets: once, over the cards’ two days');
   assert.deepEqual(asked.ledger, [[BAR.from, BAR.to]], 'the Time sheet: once, over the bar');
   assert.deepEqual(asked.statements, [[BAR.from, LAST_DAY]], 'the span statements: once, over the books’ dates');
-  // DRAWN: the page its state over those reads draws — its sections, and no One truth.
+  // DRAWN: the page its state over those reads draws — its one card (DASH-07, 2027-01-01: re-pointed; its sections until then), and no One truth.
   assert.ok(React.isValidElement(tree), 'the page is drawn once the reads have answered');
   const html = unescape(renderToStaticMarkup(tree));
   assert.equal(html, drawn(stateOver()));

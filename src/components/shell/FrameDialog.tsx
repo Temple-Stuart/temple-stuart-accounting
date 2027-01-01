@@ -13,6 +13,9 @@
  * that share one word — the account and every tool do — would otherwise shut each other, since the browser says so late.
  *
  * Its head and its body are drawn only while it is open, so what was typed in a panel is gone when it is shut.
+ *
+ * WHERE IT STANDS: in the middle of the page; or, asked for at its side (DASH-07, 2027-01-01), at the right edge and as tall as the page —
+ * for what one row of a table is made of (src/components/home/HomeReport.tsx).
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
@@ -27,10 +30,12 @@ interface Props {
   onClose: () => void;
   /** The wider panel, for two columns of rows. */
   wide?: boolean;
+  /** The panel at the right edge (DASH-07, 2027-01-01). */
+  side?: boolean;
   children: ReactNode;
 }
 
-export default function FrameDialog({ name, title, open, onClose, wide = false, children }: Props) {
+export default function FrameDialog({ name, title, open, onClose, wide = false, side = false, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -47,7 +52,7 @@ export default function FrameDialog({ name, title, open, onClose, wide = false, 
     <dialog
       ref={dialog}
       aria-label={title}
-      className={wide ? 'fr-dialog fr-dialog--wide' : 'fr-dialog'}
+      className={side ? 'fr-dialog fr-dialog--side' : wide ? 'fr-dialog fr-dialog--wide' : 'fr-dialog'}
       onClose={() => { if (open) onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       data-frame-dialog={name}

@@ -15,6 +15,9 @@
  * (oneTruthOf), its title (CHECKS_TITLE) and its days (checkDaysOf) are gone, and the balance sheets are read over the
  * cards' days alone; the tests of One truth left with it, each a dated line where it stood, and each test of the
  * statements that read it is re-pointed, with its dated note.
+ * DASH-07 (2027-01-01): re-pointed in place — the route answers one cash flow more, every Trading book's, and /home draws one card of
+ * statements (src/components/home/HomeReport.tsx) where it drew a section for each book: a section is drawn here by
+ * StatementsSectionView itself, and the page where that card has words to say and no table.
  *
  *   S1 THE ROUTE · S2 THE LLC'S P&L · S3 YOUR P&L · S4 DRAWS · S5 CASH FLOW · S6 NO BOOKS DAY (ONE TRUTH until TRUTHOFF-01,
  *   2026-12-21) · S7 THE PAGE
@@ -44,6 +47,7 @@ import { GROSS_MARGIN_WORDS } from '../home/monthCards';
 import { NOTHING_IN_DATES_WORDS, type CompareRead } from '../home/compareCards';
 import { homeDatesOf, type HomeSpan } from '../home/homeDates';
 import * as statementCard from '../home/statementCard';
+import { REPORT_TITLE } from '../home/homeReport';
 import { ACCOUNT_HEAD_WORDS, STATEMENT_HEADS, TOTAL_WORD, statementFailedWords } from '../home/statementCard'; // DASH-01 (2026-12-27): and ACCOUNT_HEAD_WORDS — the head over the names, first in every statement's head row
 // TRUTHOFF-01 (2026-12-21): CHECKS_TITLE, checkDaysOf, oneTruthOf and TruthLine were imported here and left with One truth.
 import {
@@ -53,14 +57,14 @@ import {
 import * as homeStatements from '../home/homeStatements';
 // TRUTHOFF-01 (2026-12-21): fourTiesOf was imported here and left with One truth.
 import {
-  CASH_FLOW_TITLE, HomeStatementsError, NO_CASH_ROW_WORDS, PERSONAL_DRAWS_CODE, PERSONAL_FLOW_KEY, PNL_TITLE,
+  CASH_FLOW_TITLE, HomeStatementsError, NO_CASH_ROW_WORDS, PERSONAL_DRAWS_CODE, PERSONAL_FLOW_KEY, PNL_TITLE, TRADING_FLOW_KEY,
   booksOf, cashFlowOf, llcProfitAndLossOf, statementsSpanOf, yourProfitAndLossOf,
   type BookRef, type CashFlow, type CashFlowFigure, type CashFlowRow, type PnlRow, type ProfitAndLoss, type SpanStatementsRead,
 } from '../home/homeStatements';
 import { readStatements, statementsAnswerOf } from '@/components/home/statementReads';
 import { balanceSheetAnswerOf } from '@/components/home/balanceSheetReads';
 import { CashFlowCard, ProfitAndLossCard, type CardState } from '@/components/home/HomeStatementCard';
-import { HomeStatementsView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
+import { HomeStatementsView, StatementsSectionView, homeStatementsStateOf, type HomeStatementsState } from '@/components/home/HomeStatements';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
 
 const ROUTE = 'src/app/api/statement/route.ts';
@@ -372,10 +376,10 @@ function prismaOf(world: World) {
       findMany: async ({ where, select }: { readonly where: { readonly userId: string; readonly entity_id: { readonly in: readonly string[] } }; readonly select: unknown }) => {
         world.calls.push('chart_of_accounts.findMany');
         world.asked.push({ call: 'chart_of_accounts.findMany', where });
-        assert.deepEqual(select, { id: true, entity_id: true, code: true, balance_type: true }, 'each row: its id, its book, its code, its normal balance');
+        assert.deepEqual(select, { id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true }, 'each row: its id, its book, its code, its name, its type, its normal balance'); // DASH-07 (2027-01-01): re-pointed — and its name and its type, for a Trading book's own cash row; neither was asked until then
         const found = CHART.filter((row) => row.userId === where.userId && where.entity_id.in.includes(row.entity_id));
         for (const row of found) world.owners.push(row.userId);
-        return found.map((row) => ({ id: row.id, entity_id: row.entity_id, code: row.code, balance_type: row.balance_type }));
+        return found.map((row) => ({ id: row.id, entity_id: row.entity_id, code: row.code, name: row.name, account_type: row.account_type, balance_type: row.balance_type }));
       },
       findFirst: async ({ where, select }: { readonly where: Readonly<Record<string, unknown>>; readonly select: unknown }) => {
         world.calls.push('chart_of_accounts.findFirst');
@@ -567,7 +571,16 @@ const PERSONAL_FLOW = {
     { month: '2033-04', cash_debits_cents: 300_000, cash_credits_cents: 58_500, lines: [cashLine(O_PAY, 0, 250_000), cashLine(O_FEES, 1_500, 0), cashLine(O_FARE, 7_000, 0)] },
   ],
 };
-const OTTER_ANSWER = { from: SPAN.from, through: SPAN.through, books: [ELM_SPAN, OAK_SPAN, PINE_SPAN], cash_flows: [PINE_FLOW, PERSONAL_FLOW] };
+/** DASH-07 (2027-01-01): every Trading book's cash flow: Elm's own cash account, by its code — the bank account tied to it is an investment one, which makes no cash row. */
+const TRADING_FLOW = {
+  key: TRADING_FLOW_KEY,
+  rows: [cashRowOf(E_CASH)],
+  months: [
+    { month: '2033-03', cash_debits_cents: 25_000, cash_credits_cents: 0, lines: [cashLine(E_GAINS, 0, 25_000)] },
+    { month: '2033-04', cash_debits_cents: 0, cash_credits_cents: 4_000, lines: [cashLine(E_COSTS, 4_000, 0)] },
+  ],
+};
+const OTTER_ANSWER = { from: SPAN.from, through: SPAN.through, books: [ELM_SPAN, OAK_SPAN, PINE_SPAN], cash_flows: [PINE_FLOW, PERSONAL_FLOW, TRADING_FLOW] }; // DASH-07 (2027-01-01): re-pointed — and the Trading books' cash flow, last; two until then
 
 // ── The page's three reads, from the routes, checked by their readers ────────
 
@@ -750,6 +763,9 @@ function drawnFlowOf(html: string): { heads: string[]; rows: string[]; nothing: 
 
 // TRUTHOFF-01 (2026-12-21): truthWords (One truth's lines as words) and drawnTruthOf (the checks as drawn) stood here and left with One truth.
 const drawnPage = (state: HomeStatementsState): string => unescape(renderToStaticMarkup(createElement(HomeStatementsView, { state })));
+/** DASH-07 (2027-01-01): each section of the state, drawn by StatementsSectionView under a plain div — the page drew them so until then, and draws one card of statements since. */
+const drawnSections = (state: HomeStatementsState): string =>
+  unescape(renderToStaticMarkup(createElement('div', null, sectionsOf(state).map((section) => createElement(StatementsSectionView, { key: section.key, section })))));
 
 // ── What the leaves come to over the made-up world ──────────────────────────
 
@@ -843,7 +859,7 @@ test('S1 THE ROUTE, by content: GET alone; its nine imports — the gate’s own
   // EVERY QUERY NAMES THE CALLER: the handler's four, the tie's one, the reads' by userId.
   assert.deepEqual([...route.matchAll(/prisma\.(\w+)\.(\w+)\(/g)].map((m) => `${m[1]}.${m[2]}`), ['users.findFirst', 'entities.findMany', 'chart_of_accounts.findMany', 'plaid_items.findMany']);
   assert.match(get, /prisma\.entities\.findMany\(\{\s*where: \{ userId: user\.id \},\s*select: \{ id: true, name: true, entity_type: true \},\s*orderBy: \[\{ name: 'asc' \}, \{ id: 'asc' \}\],\s*\}\)/);
-  assert.match(get, /prisma\.chart_of_accounts\.findMany\(\{\s*where: \{ userId: user\.id, entity_id: \{ in: books\.map\(\(book\) => book\.id\) \} \},\s*select: \{ id: true, entity_id: true, code: true, balance_type: true \},\s*\}\)/);
+  assert.match(get, /prisma\.chart_of_accounts\.findMany\(\{\s*where: \{ userId: user\.id, entity_id: \{ in: books\.map\(\(book\) => book\.id\) \} \},\s*select: \{ id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true \},\s*\}\)/); // DASH-07 (2027-01-01): re-pointed — with name and account_type; the four others alone until then
   assert.match(get, /prisma\.plaid_items\.findMany\(\{\s*where: \{ userId: user\.id, retired_at: null \},/);
   assert.match(get, /if \(account\.type !== 'depository'\) continue;/, 'a depository account’s tie alone');
   assert.match(get, /if \('refused' in tie \|\| tie\.type\.trim\(\)\.toLowerCase\(\) !== 'asset'\) continue;/, 'a refused tie, or one to a row that is not an asset, is no cash row');
@@ -904,8 +920,8 @@ test('S1 THE ROUTE, RUN — every query the caller’s: the books by the caller�
   assert.deepEqual(answer, { status: 200, body: OTTER_ANSWER });
   assert.deepEqual(otter.calls, [
     'cookie', 'users.findFirst', 'entities.findMany', 'chart_of_accounts.findMany', '$queryRaw:rows', '$queryRaw:rows', '$queryRaw:rows',
-    'plaid_items.findMany', ...Array<string>(5).fill('chart_of_accounts.findFirst'), '$queryRaw:cash', '$queryRaw:cash',
-  ], 'the gate, the books, their chart rows, one read a book, the links, a tied row for each depository account with a code and a book, one read a cash flow with a cash row');
+    'plaid_items.findMany', ...Array<string>(5).fill('chart_of_accounts.findFirst'), '$queryRaw:cash', '$queryRaw:cash', '$queryRaw:cash',
+  ], 'the gate, the books, their chart rows, one read a book, the links, a tied row for each depository account with a code and a book, one read a cash flow with a cash row'); // DASH-07 (2027-01-01): re-pointed — three reads of a cash flow, the last the Trading book's; two until then
   allByTheCaller(otter, OTTER, SPAN);
   // ANOTHER USER: their book and their bank account alone — their stray line on the caller's account is the caller's account's, never read for them.
   const heron = worldOf(signCookie(HERON.email));
@@ -915,13 +931,14 @@ test('S1 THE ROUTE, RUN — every query the caller’s: the books by the caller�
     cash_flows: [
       { key: CEDAR.id, rows: [cashRowOf(C_CHECK)], months: [{ month: '2033-03', cash_debits_cents: 900_000, cash_credits_cents: 0, lines: [cashLine(C_FARES, 0, 900_000)] }] },
       { key: PERSONAL_FLOW_KEY, rows: [], months: [] },
+      { key: TRADING_FLOW_KEY, rows: [], months: [] }, // DASH-07 (2027-01-01): re-pointed — and the Trading books' cash flow, of no row; none until then
     ],
   });
-  assert.deepEqual(heron.calls, ['cookie', 'users.findFirst', 'entities.findMany', 'chart_of_accounts.findMany', '$queryRaw:rows', 'plaid_items.findMany', 'chart_of_accounts.findFirst', '$queryRaw:cash'], 'no Personal cash row: its lines not read');
+  assert.deepEqual(heron.calls, ['cookie', 'users.findFirst', 'entities.findMany', 'chart_of_accounts.findMany', '$queryRaw:rows', 'plaid_items.findMany', 'chart_of_accounts.findFirst', '$queryRaw:cash'], 'no Personal cash row, and no Trading one: their lines not read');
   allByTheCaller(heron, HERON, SPAN);
-  // A USER WITH NO BOOK AND NO LINK: no chart row and no line read — the Personal cash flow holds no row and no month, never a zero.
+  // A USER WITH NO BOOK AND NO LINK: no chart row and no line read — the Personal cash flow holds no row and no month, never a zero (DASH-07, 2027-01-01: re-pointed — nor does the Trading one).
   const moth = worldOf(signCookie(MOTH.email));
-  assert.deepEqual(await askSpan(moth, SPAN), { status: 200, body: { from: SPAN.from, through: SPAN.through, books: [], cash_flows: [{ key: PERSONAL_FLOW_KEY, rows: [], months: [] }] } });
+  assert.deepEqual(await askSpan(moth, SPAN), { status: 200, body: { from: SPAN.from, through: SPAN.through, books: [], cash_flows: [{ key: PERSONAL_FLOW_KEY, rows: [], months: [] }, { key: TRADING_FLOW_KEY, rows: [], months: [] }] } });
   assert.deepEqual(moth.calls, ['cookie', 'users.findFirst', 'entities.findMany', 'plaid_items.findMany']);
   allByTheCaller(moth, MOTH, SPAN);
   // A FAULT: failClosedResponse's words, the raw error kept on the server — never a statement of zeros.
@@ -940,7 +957,7 @@ test('S1 THE ROUTE, RUN — the lines: a reversed entry and its reversal out, a 
   assert.deepEqual(cross.body, {
     ...OTTER_ANSWER,
     books: [ELM_SPAN, OAK_SPAN, { ...PINE_SPAN, expenses: [...PINE_SPAN.expenses, answerLine('9010', 'Field trips', 3_000)] }],
-    cash_flows: [PINE_FLOW, { ...PERSONAL_FLOW, months: [PERSONAL_FLOW.months[0], { ...PERSONAL_FLOW.months[1], cash_credits_cents: 61_500, lines: [...PERSONAL_FLOW.months[1].lines, cashLine(P_TRIP, 3_000, 0)] }] }],
+    cash_flows: [PINE_FLOW, { ...PERSONAL_FLOW, months: [PERSONAL_FLOW.months[0], { ...PERSONAL_FLOW.months[1], cash_credits_cents: 61_500, lines: [...PERSONAL_FLOW.months[1].lines, cashLine(P_TRIP, 3_000, 0)] }] }, TRADING_FLOW], // DASH-07 (2027-01-01): re-pointed — the Trading book's cash flow last, as it was: no line of this entry touches it
   });
   // THE READS REFUSE BY NAME, reading nothing: no book, no cash row, an id that is no string.
   const world = worldOf(cookie);
@@ -960,9 +977,10 @@ test('S1 THE READER — the answer checked whole for the span asked: the route�
   notOk({ ...OTTER_ANSWER, from: '2033-03-02' }, `the statements came back for "2033-03-02" → "${SPAN.through}", not the ${SPAN.from} → ${SPAN.through} that was asked`);
   notOk({ ...OTTER_ANSWER, books: [{ ...ELM_SPAN, type: 'hobby' }, OAK_SPAN, PINE_SPAN] }, 'the statements came back with the book "Elm desk" of the type "hobby" — not one of personal, sole_prop, trading');
   notOk({ ...OTTER_ANSWER, books: [{ ...ELM_SPAN, revenue: [answerLine('4010', 'Elm gains', 250.5)] }, OAK_SPAN, PINE_SPAN] }, 'the statements came back with a revenue line of "Elm desk" that is not a code, a name and whole cents — line 1 of 1');
-  notOk({ ...OTTER_ANSWER, cash_flows: [PINE_FLOW, PERSONAL_FLOW, { key: ELM.id, rows: [], months: [] }] }, `the statements came back with cash flow 3 for "${ELM.id}" — not a Business book of the answer's, nor ${PERSONAL_FLOW_KEY}`);
+  notOk({ ...OTTER_ANSWER, cash_flows: [PINE_FLOW, PERSONAL_FLOW, { key: ELM.id, rows: [], months: [] }] }, `the statements came back with cash flow 3 for "${ELM.id}" — not a Business book of the answer's, nor ${PERSONAL_FLOW_KEY} or ${TRADING_FLOW_KEY}`); // DASH-07 (2027-01-01): re-pointed — and the Trading books' key named; the Personal one alone until then
   notOk({ ...OTTER_ANSWER, cash_flows: [{ ...PINE_FLOW, months: [{ ...PINE_FLOW.months[0], month: '2033-05' }] }, PERSONAL_FLOW] }, `the statements came back with the month 2033-05 in the cash flow "${PINE.id}", outside ${SPAN.from} to ${SPAN.through}`);
   notOk({ ...OTTER_ANSWER, cash_flows: [PINE_FLOW] }, `the statements came back without the cash flow "${PERSONAL_FLOW_KEY}"`);
+  notOk({ ...OTTER_ANSWER, cash_flows: [PINE_FLOW, PERSONAL_FLOW] }, `the statements came back without the cash flow "${TRADING_FLOW_KEY}"`); // DASH-07 (2027-01-01): an answer with no Trading cash flow, whole until then
   assert.deepEqual(statementsAnswerOf({ ok: false, words: 'Validation: made-up' }, SPAN.from, SPAN.through), { ok: false, words: statementFailedWords('Validation: made-up') });
   // THE ONE REQUEST, run against a stand-in fetch.
   const asked: unknown[] = [];
@@ -1117,7 +1135,7 @@ test('S2 REFUSED BY NAME, said in the card — a Time tab code no group holds, a
   assert.equal(pine.cashFlow.kind, 'ok');
   assert.equal(pine.balanceSheet.kind, 'ok');
   assert.equal(personal.pnl.kind, 'ok');
-  const html = drawnPage(state);
+  const html = drawnSections(state); // DASH-07 (2027-01-01): re-pointed — the sections by themselves; the page drew them until then
   assert.ok(html.includes(`<div class="ts-live-dash__pane ts-live-dash__pane--words" data-statement-card="pnl" data-card-state="failed"><div class="mt-3 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800" data-card-failed="pnl">${statementFailedWords(noGroup)}</div></div>`), 'said in the card, no figure'); // DASH-01 (2026-12-27): re-pointed — the refusal alone in the statement's pane of words, in the book's one card; in a box of its own (the port's card stacked) under an h3 holding PNL_TITLE until then
 });
 
@@ -1178,7 +1196,7 @@ test('S4 DRAWS AND PUT IN — the route answers each equity line with its chart 
 test('S5 CASH FLOW — cash is the chart rows a depository bank account is tied to (an investment account’s asset is not, nor a depository tied to a liability or to revenue); a column per month, Total at two; Cash at the start the first column’s cash, then each month’s the month before’s end; each row of money from the OTHER lines of the entries that touched cash, in + out −; Other in and out opening into its accounts; Cash at the end the start + the cash rows’ own movement — drawn as worked', async () => {
   const r = await MAIN;
   assert.deepEqual(r.sheets.days.map((d) => d.day), [FIRST_DAY, TODAY], 'the balance sheets: the day before the bar’s first, and today — the first column is the first month’s Cash at the start');
-  assert.deepEqual(spanOf(r).cash_flows.map((f) => [f.key, f.rows.map((row) => `${row.code} ${row.name}`)]), [[PINE.id, ['1010 Pine checking']], [PERSONAL_FLOW_KEY, ['1010 Oak checking', '1020 Oak savings']]], 'depository ties to assets alone');
+  assert.deepEqual(spanOf(r).cash_flows.map((f) => [f.key, f.rows.map((row) => `${row.code} ${row.name}`)]), [[PINE.id, ['1010 Pine checking']], [PERSONAL_FLOW_KEY, ['1010 Oak checking', '1020 Oak savings']], [TRADING_FLOW_KEY, ['1010 Elm cash']]], 'depository ties to assets alone — and the Trading book’s own cash account'); // DASH-07 (2027-01-01): re-pointed — the third, every Trading book's, by its code; the first two until then
   const pine = flowOf(r, PINE.id);
   assert.deepEqual(flowWordsOf(pine), PINE_CASH);
   assert.deepEqual(flowOpensOf(pine, 'Other in and out'), ['Pine card · $0.00 · -$100.00 out · -$100.00 out', 'Pine capital · $0.00 · +$200.00 in · +$200.00 in']);
@@ -1256,7 +1274,7 @@ test('S6 A WHOLLY FUTURE SPAN — no books day: the balance sheet one column, To
   assert.deepEqual(okCard(personal.cashFlow), { key: PERSONAL_FLOW_KEY, heads: [], rows: [], nothing: NOTHING_IN_DATES_WORDS });
   const sheet = okCard(personal.balanceSheet);
   assert.deepEqual(sheet.heads, { first: null, second: 'Today' });
-  const html = drawnPage(state);
+  const html = drawnSections(state); // DASH-07 (2027-01-01): re-pointed — the sections by themselves; the page drew them until then
   assert.ok(html.includes(`data-balance-sheet-card="personal"><div class="ts-live-ledger__row ts-live-ledger__row--head" style="grid-template-columns:minmax(0, 1fr) 96px" aria-hidden="true"><p class="ts-live-ledger__col ts-live-ledger__col--name">${ACCOUNT_HEAD_WORDS}</p><p class="ts-live-ledger__col ts-live-ledger__col--budget">Today</p></div>`), 'one column, headed Today'); // DASH-01 (2026-12-27): re-pointed — no h3 over the balance sheet (its title is its button's), and the head over the names stands before the day's; the h3 holding BALANCE_SHEET_TITLE, then the head row of Today alone, until then
   // TRUTHOFF-01 (2026-12-21): the page's lines of One truth (data-check), WORTH-01's alone, were counted here; it draws none since.
 });
@@ -1319,11 +1337,11 @@ test('S7 THE READS — one component holds the page’s three reads, one each: t
   assert.doesNotMatch(code(LEAF), /prisma|\bfetch\(|new Date\b|Date\.now|process\.env|from 'react'/, 'the leaf is pure');
 });
 
-test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own name, on the dark green), a thin rule, the grid — left its P&L then its cash flow, right its balance sheet; then Personal — you: the violet chip, left your P&L, right your cash flow then your balance sheet (then One truth, until TRUTHOFF-01, 2026-12-21); two columns from 1024px, the left wider; each card’s title in it; no intro, no eyebrow, no note (DASH-01, 2026-12-27: re-pointed — a section is its name, an h2 beside a thin rule, then ONE card: three buttons, each its statement’s title, over three panes in their order — the income statement, the balance sheet, the cash flow — in the Business book’s section and in yours alike; no chip, no green typed, no grid and no sides, no title in a statement; the one line under an income statement is DASH-01’s own, not the port’s note)', async () => {
+test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own name, on the dark green), a thin rule, the grid — left its P&L then its cash flow, right its balance sheet; then Personal — you: the violet chip, left your P&L, right your cash flow then your balance sheet (then One truth, until TRUTHOFF-01, 2026-12-21); two columns from 1024px, the left wider; each card’s title in it; no intro, no eyebrow, no note (DASH-01, 2026-12-27: re-pointed — a section is its name, an h2 beside a thin rule, then ONE card: three buttons, each its statement’s title, over three panes in their order — the income statement, the balance sheet, the cash flow — in the Business book’s section and in yours alike; no chip, no green typed, no grid and no sides, no title in a statement; the one line under an income statement is DASH-01’s own, not the port’s note; DASH-07, 2027-01-01: re-pointed — the sections as StatementsSectionView draws them; the page draws one card of statements in their place since)', async () => {
   const r = await MAIN;
   const state = stateOf(r);
-  const html = drawnPage(state);
-  assert.ok(html.startsWith('<div class="ts-live" data-home-statements="ok"><section aria-label="Pine studio" class="mb-8 sm:mb-10" data-statements-section="llc">'), html.slice(0, 200));
+  const html = drawnSections(state); // DASH-07 (2027-01-01): re-pointed — the sections by themselves; the page drew them until then
+  assert.ok(html.startsWith('<div><section aria-label="Pine studio" class="mb-8 sm:mb-10" data-statements-section="llc">'), html.slice(0, 200)); // DASH-07 (2027-01-01): re-pointed — under a plain div; under the page's own, the live look's root, until then
   const heading = (kind: string, name: string): string => `<div class="ts-live-dash__heading"><h2 class="ts-live-dash__name" data-statements-chip="${kind}">${name}</h2><span class="ts-live-dash__rule" aria-hidden="true"></span></div>`; // DASH-01 (2026-12-27): re-pointed — a section's name is an h2 beside a thin rule; const chip, the chip's classes (white mono capitals on a rounded ground), until then
   assert.ok(html.includes(`data-statements-section="llc">${heading('llc', 'Pine studio')}<div class="ts-live-dash" data-statements-card="pnl">`), 'the LLC’s chip'); // DASH-01 (2026-12-27): re-pointed — the book's name, then its one card, open on its income statement; a paragraph in the chip's classes on a typed dark green, over a rule, until then
   assert.ok(html.includes(`data-statements-section="personal">${heading('personal', PERSONAL_EYEBROW)}<div class="ts-live-dash" data-statements-card="pnl">`), 'yours'); // DASH-01 (2026-12-27): re-pointed — as the Business book's; the chip on the titles' violet until then
@@ -1350,19 +1368,25 @@ test('S7 THE PAGE, DRAWN — for the Business book a section: its chip (its own 
   assert.deepEqual(okCard(pine.balanceSheet).heads, { first: 'Mar 1, 2033', second: 'Today' });
 });
 
-test('S7 THE READ STATES — the balance sheets reading: the loading words once; failed: their words once, nothing else; the Time tab reading or failed: in each P&L, the cash flows and balance sheets drawn; the span read failed: in each P&L and each cash flow — its words (TRUTHOFF-01, 2026-12-21: re-pointed — and in One truth, until then), never a zero, never a budget without its actual; both failed: the Time tab’s first; dates the bar refuses: nothing drawn', async () => {
+test('S7 THE READ STATES — the balance sheets reading: the loading words once; failed: their words once, nothing else; the Time tab reading or failed: in each P&L, the cash flows and balance sheets drawn; the span read failed: in each P&L and each cash flow — its words (TRUTHOFF-01, 2026-12-21: re-pointed — and in One truth, until then), never a zero, never a budget without its actual; both failed: the Time tab’s first; dates the bar refuses: nothing drawn (DASH-07, 2027-01-01: re-pointed — the page reading, and not read, is said once in its one card, in the table’s place; each statement’s own state is read off its section)', async () => {
   const r = await MAIN;
-  const reading = drawnPage(stateOf(r, { sheets: null }));
-  assert.equal(reading, `<div class="ts-live" data-home-statements="reading"><div class="mt-3 text-xs text-text-muted" data-home-statements-reading="true">${LEDGER_LOADING_WORDS}</div></div>`);
+  // DASH-07 (2027-01-01): re-pointed — the page is its one card, which stands and says the words once, with no table and no figure; the words in a line of their own, and nothing else, until then.
+  const saidInTheCard = (state: HomeStatementsState, said: string, words: string): void => {
+    const html = drawnPage(state);
+    assert.ok(html.startsWith(`<div data-home-statements="${state.kind}"><section aria-label="${REPORT_TITLE}" class="fr-block fr-report"`) && html.endsWith('</section></div>'), html.slice(0, 200));
+    assert.deepEqual([count(html, said), count(html, words)], [1, 1], 'the words, once');
+    assert.doesNotMatch(html, /<table|data-report-row|\$\d/, 'no table and no figure');
+  };
+  saidInTheCard(stateOf(r, { sheets: null }), `<p class="fr-none">${LEDGER_LOADING_WORDS}</p>`, LEDGER_LOADING_WORDS);
   const sheetsWords = statementFailedWords('made-up: the balance sheets were not read');
-  assert.equal(drawnPage(stateOf(r, { sheets: { ok: false, words: sheetsWords } })), `<div class="ts-live" data-home-statements="failed"><div class="mt-3 text-xs px-3 py-2 rounded border bg-red-50 border-red-200 text-red-800" data-home-statements-failed="true">${sheetsWords}</div></div>`);
+  saidInTheCard(stateOf(r, { sheets: { ok: false, words: sheetsWords } }), `<p class="fr-none fr-down" role="alert">${sheetsWords}</p>`, sheetsWords);
   const timeWords = 'made-up: the Time tab was not read';
   const spanWords = statementFailedWords('made-up: the span was not read');
   // TRUTHOFF-01 (2026-12-21): re-pointed — each section's three cards (and One truth's, 'truth …', last, until then).
   const kinds = (state: HomeStatementsState): string[] => sectionsOf(state).flatMap((s) => [`${s.key} pnl ${s.pnl.kind}`, `${s.key} cash ${s.cashFlow.kind}`, `${s.key} sheet ${s.balanceSheet.kind}`]);
   const timeReading = stateOf(r, { time: null });
   assert.deepEqual(kinds(timeReading), [`${PINE.id} pnl reading`, `${PINE.id} cash ok`, `${PINE.id} sheet ok`, 'personal pnl reading', 'personal cash ok', 'personal sheet ok']);
-  assert.equal(count(drawnPage(timeReading), LEDGER_LOADING_WORDS), 2, 'each card that waits says so'); // TRUTHOFF-01 (2026-12-21): re-pointed — the two P&Ls (and One truth, three, until then)
+  assert.equal(count(drawnSections(timeReading), LEDGER_LOADING_WORDS), 2, 'each card that waits says so'); // TRUTHOFF-01 (2026-12-21): re-pointed — the two P&Ls (and One truth, three, until then) // DASH-07 (2027-01-01): re-pointed — in the sections by themselves; in the page until then
   const timeFailed = stateOf(r, { time: { ok: false, words: timeWords } });
   assert.deepEqual(kinds(timeFailed), [`${PINE.id} pnl failed`, `${PINE.id} cash ok`, `${PINE.id} sheet ok`, 'personal pnl failed', 'personal cash ok', 'personal sheet ok']);
   assert.deepEqual(sectionsOf(timeFailed)[0].pnl, { kind: 'failed', words: [timeWords] });
@@ -1372,7 +1396,7 @@ test('S7 THE READ STATES — the balance sheets reading: the loading words once;
   assert.deepEqual(sectionsOf(spanFailed)[1].cashFlow, { kind: 'failed', words: [spanWords] });
   const both = stateOf(r, { time: { ok: false, words: timeWords }, span: { ok: false, words: spanWords } });
   assert.deepEqual(sectionsOf(both)[0].pnl, { kind: 'failed', words: [timeWords, spanWords] }, 'the Time tab’s first');
-  const bothHtml = drawnPage(both);
+  const bothHtml = drawnSections(both); // DASH-07 (2027-01-01): re-pointed — the sections by themselves; the page drew them until then
   assert.doesNotMatch(bothHtml.slice(0, bothHtml.indexOf('data-statement-card="balance-sheet"')), /\$\d/, 'no figure in a P&L whose read failed'); // DASH-01 (2026-12-27): re-pointed — the balance sheet follows the income statement in a book's card, so the P&L ends at the first balance sheet; cut at the first cash flow until then, which stood under the Business book's P&L
   // DATES THE BAR REFUSES: nothing drawn — the bar says it.
   const refused = homeStatementsStateOf({ dates: homeDatesOf({ from: 'soon', to: BAR.to }, TODAY), today: TODAY, time: null, span: null, sheets: null });

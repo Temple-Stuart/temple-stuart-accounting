@@ -12,6 +12,8 @@
  * accounts, and HomeStatements draws the page — the statement card's host, reader and mount gave way. S1, S4 and S5 are
  * re-pointed in place, each with a dated note; the made-up books gained names, and each account its own book and normal
  * balance. The statement card's leaf (S2, S3, the second S5) stands as it was.
+ * DASH-07 (2027-01-01): re-pointed in place — the route asks each chart row's name and type too, and answers one cash flow more, every
+ * Trading book's: here of no row, since no book of this world holds a cash account of that code.
  *
  *   S1 THE ROUTE · S2 THE LINES · S3 THE GROUPS AND TOTALS · S4 THE PAGE · S5 NO DRAWS
  *
@@ -189,7 +191,7 @@ const WREN_SPAN: SpanStatementsRead = {
     { id: REED.id, name: REED.name, type: 'personal', revenue: [{ code: '4417', name: 'Garden sale', cents: 77_000 }], expenses: [], equity: [], unclassified: [] },
     { id: SEDGE.id, name: SEDGE.name, type: 'trading', revenue: [], expenses: [{ code: '6640', name: 'Desk fees', cents: 11_000 }], equity: [], unclassified: [] },
   ],
-  cash_flows: [{ key: FERN.id, rows: [], months: [] }, { key: MOSS.id, rows: [], months: [] }, { key: 'personal', rows: [], months: [] }],
+  cash_flows: [{ key: FERN.id, rows: [], months: [] }, { key: MOSS.id, rows: [], months: [] }, { key: 'personal', rows: [], months: [] }, { key: 'trading', rows: [], months: [] }], // DASH-07 (2027-01-01): re-pointed — and the Trading books', last; three until then
 };
 
 // ── The route, run over stand-ins ────────────────────────────────────────────
@@ -273,11 +275,11 @@ function prismaOf(world: World) {
     },
     // STATEMENTS-02 (2026-12-20): the chart rows of the caller's books, and the caller's bank accounts — none here.
     chart_of_accounts: {
-      findMany: async ({ where, select }: { readonly where: { readonly userId: string; readonly entity_id: { readonly in: readonly string[] } }; readonly select: unknown }): Promise<{ id: string; entity_id: string; code: string; balance_type: string }[]> => {
+      findMany: async ({ where, select }: { readonly where: { readonly userId: string; readonly entity_id: { readonly in: readonly string[] } }; readonly select: unknown }): Promise<{ id: string; entity_id: string; code: string; name: string; account_type: string; balance_type: string }[]> => {
         world.calls.push('chart_of_accounts.findMany');
         world.asked.push({ call: 'chart_of_accounts.findMany', where });
-        assert.deepEqual(select, { id: true, entity_id: true, code: true, balance_type: true }, 'each row by id, book, code and normal balance');
-        return ACCOUNTS.filter((on) => userOf(on) === where.userId && where.entity_id.in.includes(on.book)).map((on) => ({ id: on.id, entity_id: on.book, code: on.code, balance_type: on.normal }));
+        assert.deepEqual(select, { id: true, entity_id: true, code: true, name: true, account_type: true, balance_type: true }, 'each row by id, book, code, name, type and normal balance'); // DASH-07 (2027-01-01): re-pointed — and its name and its type; neither was asked until then
+        return ACCOUNTS.filter((on) => userOf(on) === where.userId && where.entity_id.in.includes(on.book)).map((on) => ({ id: on.id, entity_id: on.book, code: on.code, name: on.name, account_type: on.type, balance_type: on.normal }));
       },
       findFirst: (): never => assert.fail('no chart row is read one by one — no bank account is tied here'),
     },
@@ -535,14 +537,14 @@ test('S1 THE ROUTE, RUN — the caller’s books alone, each through the one sta
     from: MAY.from,
     through: MAY.to,
     books: [{ id: BRIAR.id, name: BRIAR.name, type: 'sole_prop', revenue: [{ code: '4417', name: 'Lantern repairs', cents: 66_000 }], expenses: [], equity: [], unclassified: [] }],
-    cash_flows: [{ key: BRIAR.id, rows: [], months: [] }, { key: 'personal', rows: [], months: [] }],
+    cash_flows: [{ key: BRIAR.id, rows: [], months: [] }, { key: 'personal', rows: [], months: [] }, { key: 'trading', rows: [], months: [] }], // DASH-07 (2027-01-01): re-pointed — and the Trading books', of no row; two until then
   });
   allByTheCaller(finch, FINCH, [BRIAR]);
 });
 
 test('S1 THE ROUTE, RUN — a caller with no Business book: their Personal book alone is read, and the answer holds it with no line, no Business book and no Business cash flow; a fault in a read answers failClosedResponse’s words — never a statement of zeros (STATEMENTS-02, 2026-12-20: no entry read, and the statement of no entries, until then)', async () => {
   const lark = worldOf(signCookie(LARK.email));
-  assert.deepEqual(await ask(lark, SPAN), { status: 200, body: { from: MAY.from, through: MAY.to, books: [{ id: HEATH.id, name: HEATH.name, type: 'personal', revenue: [], expenses: [], equity: [], unclassified: [] }], cash_flows: [{ key: 'personal', rows: [], months: [] }] } });
+  assert.deepEqual(await ask(lark, SPAN), { status: 200, body: { from: MAY.from, through: MAY.to, books: [{ id: HEATH.id, name: HEATH.name, type: 'personal', revenue: [], expenses: [], equity: [], unclassified: [] }], cash_flows: [{ key: 'personal', rows: [], months: [] }, { key: 'trading', rows: [], months: [] }] } }); // DASH-07 (2027-01-01): re-pointed — and the Trading books', of no row; the Personal one alone until then
   assert.deepEqual(lark.calls, ['cookie', 'users.findFirst', 'entities.findMany', 'chart_of_accounts.findMany', '$queryRaw', 'plaid_items.findMany'], 'the one book read, then the bank accounts');
   allByTheCaller(lark, LARK, [HEATH]);
   const lost = new Error('made-up: the connection was lost');
@@ -727,7 +729,7 @@ const rowsOf = (html: string): string[][] =>
 const TODAY = '2032-05-06';
 /** STATEMENTS-02 (2026-12-20): one Business book's May — the caller's first Business book alone, as the route answers its own accounts — the books the balance sheets name with it, and their two days' sheets, none holding a line. */
 const MOSS_REF: BookRef = { id: MOSS.id, name: MOSS.name, type: 'sole_prop' };
-const MOSS_MAY: SpanStatementsRead = { from: MAY.from, through: MAY.to, books: WREN_SPAN.books.filter((book) => book.id === MOSS.id), cash_flows: [{ key: MOSS.id, rows: [], months: [] }, { key: 'personal', rows: [], months: [] }] };
+const MOSS_MAY: SpanStatementsRead = { from: MAY.from, through: MAY.to, books: WREN_SPAN.books.filter((book) => book.id === MOSS.id), cash_flows: [{ key: MOSS.id, rows: [], months: [] }, { key: 'personal', rows: [], months: [] }, { key: 'trading', rows: [], months: [] }] }; // DASH-07 (2027-01-01): re-pointed — and the Trading books', of no row; two until then
 const mossSheetOn = (day: string): BalanceSheetDay => ({ day, books: [{ id: MOSS.id, name: MOSS.name, type: 'sole_prop', assets: [], liabilities: [], equity: [], total_assets_cents: 0, total_liabilities_cents: 0, total_equity_cents: 0, difference_cents: 0 }] });
 const MOSS_SHEETS: BalanceSheetRead = { days: [mossSheetOn('2032-04-30'), mossSheetOn(TODAY)], bank: [] };
 
