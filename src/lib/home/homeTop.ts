@@ -33,6 +33,11 @@
  *   WHAT A PART OPENS INTO (spentBehind, DASH-08, 2027-01-01) is read off the same accounts: one, or all of those that were added up as
  *   one. Each is held whole beside the parts: its row, and the days its own statement was read over, which are what its entries are asked by.
  *
+ * WHAT WAS REALIZED (realizedCardOf, DASH-09, 2027-01-02) is the Trading page's own number (src/lib/home/bookTop.ts): of your Trading books'
+ * accounts, the one a closed trade that won is posted on less the one a closed trade that lost is. Fees and the Personal book's trading costs
+ * are not in it: Trading P&L is what is left once they are taken off. Under it stands how many trades closed, counted as the win rate counts
+ * them, and the number waits for them no more than Trading P&L does.
+ *
  * THIS FILE IS PURE: no database, no network, no clock, no environment, no React. Every figure is integer cents, worded by the
  * books' one formatter (functionalCurrency.ts); every refusal is a HomeTopError with its code.
  */
@@ -102,6 +107,10 @@ export const NO_SPENDING_WORDS = 'No spending in these dates';
 export const NO_TRADING_SPENDING_WORDS = 'No losses or fees in these dates';
 /** The parts past the largest, together. */
 export const OTHER_PART_WORDS = 'Other';
+/** DASH-09 (2027-01-02): the Trading page's number of what its closed trades came to; under it, how many closed, and its trades not read. */
+export const REALIZED_WORDS = 'Realized P&L';
+export const closedTradesWords = (trades: number): string => (trades === 1 ? '1 closed trade' : `${trades} closed trades`);
+export const TRADES_NOT_READ_WORDS = 'Trades not read';
 
 // ── THE ROWS ────────────────────────────────────────────────────────────────
 
@@ -184,7 +193,8 @@ export interface TopCard {
   readonly line: readonly number[];
 }
 
-const wordsAlone = (words: string): TopUnder => ({ figure: null, lean: null, words });
+/** Words with no figure before them. DASH-09 (2027-01-02): exported, for the numbers of a book's page (bookTop.ts). */
+export const wordsAlone = (words: string): TopUnder => ({ figure: null, lean: null, words });
 /** A share of something, leaning the way its part does — or the words for no share, when there is nothing it is of. */
 function shareUnder(part: number, of: number, words: string, none: string): TopUnder {
   const figure = shareWords(part, of);
@@ -290,6 +300,29 @@ export function tradeLinesOf(yours: ProfitAndLoss): readonly TradeLine[] {
     const side = code === null ? undefined : TRADE_ACCOUNTS[code];
     return side === undefined ? [] : [{ side, actual: account.actual, books: account.books }];
   });
+}
+
+/** The words under Realized P&L (DASH-09, 2027-01-02): the trades still being read (null), the words of a read that failed, none closed, or how many did. */
+function closedUnder(trades: ClosedTrades | string | null): TopUnder {
+  if (trades === null) return wordsAlone(READING_TRADES_WORDS);
+  if (typeof trades === 'string') return { ...wordsAlone(TRADES_NOT_READ_WORDS), why: trades };
+  return wordsAlone(trades.count === 0 ? NO_CLOSED_TRADES_WORDS : closedTradesWords(trades.count));
+}
+
+/**
+ * REALIZED P&L (DASH-09, 2027-01-02): of your Trading books' accounts, those a closed trade that won is posted on less those one that lost is
+ * (TRADE_ACCOUNTS) — no fee, and none of the Personal book's trading costs. A plus before a figure above nothing; its small line its running
+ * total. It does not wait for its trades.
+ */
+export function realizedCardOf(yours: ProfitAndLoss, trades: ClosedTrades | string | null): TopCard {
+  const accounts = tradingBooksOf(yours).flatMap((book) => book.opens);
+  const onSide = (side: TradeLine['side']): readonly PnlRow[] => accounts.filter((account) => {
+    const code = tradingCodeOf(account);
+    return code !== null && TRADE_ACCOUNTS[code] === side;
+  });
+  const realized = workedOf(REALIZED_WORDS, totalRowOf(yours, 'net income'), onSide('gains'), onSide('losses'));
+  const words = functionalMoneyWords(realized.cents);
+  return { value: realized.cents > 0 ? `+${words}` : words, under: closedUnder(trades), line: runningOf(realized.months) };
 }
 
 /** The trades behind those lines: `answers` holds, for each line in their order, one answer for each of its books lines. Refused by name when a line's entries do not add to it. */

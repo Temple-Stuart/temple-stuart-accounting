@@ -29,6 +29,7 @@ import { RailStateProvider } from '@/components/shell/RailState';
 
 const HOST = 'src/components/answers/AnswersClient.tsx';
 const HOME_PAGE = 'src/app/home/page.tsx';
+const HOME_LAYOUT = 'src/app/home/layout.tsx'; // DASH-09 (2027-01-02): the one host over /home and the pages under it
 const LAW = 'scripts/assert-tool-registry.ts';
 const RAIL = 'src/components/shell/Rail.tsx';
 const LAUNCHER = 'src/components/home/ModuleLauncher.tsx';
@@ -83,10 +84,13 @@ test('H1 THE PAGE: the client mounts <HomeDatesBar />, then <HomeStatements />, 
   assert.doesNotMatch(host, /from '@\/lib\/answers'|from '@\/lib\/answersState'/, 'no import from the answers or their state');
   // The page hands the client nothing — the offer map fed the answer cards, and the client names the viewer from its own read.
   const page = code(HOME_PAGE);
-  assert.match(page, /return <AnswersClient \/>;/); // FRAME-01 (2026-12-29): re-pointed — the page reads no cookie and hands no viewer; `return <AnswersClient viewer={viewer ?? ''} />;` until then
+  const layout = code(HOME_LAYOUT);
+  assert.match(layout, /\{children\}\s*<AnswersClient \/>/); // FRAME-01 (2026-12-29): re-pointed — the page reads no cookie and hands no viewer; `return <AnswersClient viewer={viewer ?? ''} />;` until then // DASH-09 (2027-01-02): re-pointed — the layout over /home and the pages under it mounts the client, handing it nothing; the page returned it until then
+  assert.deepEqual([count(layout, '<AnswersClient'), count(page, 'AnswersClient')], [1, 0], 'DASH-09 (2027-01-02): mounted once, by the layout, and by the page no more');
   assert.doesNotMatch(page, /offerAvailability/);
+  assert.doesNotMatch(layout, /offerAvailability/);
   // Nothing /home imports, however deep, reaches what left the page: the shared import reader's closure of the page.
-  const { files } = closureOf([HOME_PAGE]);
+  const { files } = closureOf([HOME_LAYOUT, HOME_PAGE]); // DASH-09 (2027-01-02): re-pointed — of the layout with it, which mounts the client; of the page alone until then
   for (const f of [...Object.values(LEFT), 'src/lib/answersState.ts', 'src/components/home/TravelPlan.tsx']) assert.ok(!files.includes(f), `/home reaches ${f}`);
   assert.ok(files.includes('src/components/home/HomeStatements.tsx') && files.includes(RAIL) && !files.includes('src/components/home/HomeMonthCards.tsx') && !files.includes('src/components/home/HomeCompareCards.tsx'), 'and it reaches the statements (STATEMENTS-02, 2026-12-20) and the rail — the month cards and the compare cards no longer, their files kept, unmounted'); // STATEMENTS-02 (2026-12-20): re-pointed — it reached the month cards and the compare cards (COMPARE-01, 2026-12-11) until then
 });

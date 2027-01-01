@@ -68,13 +68,19 @@
  * are read through, and the months they touch when the statements are asked for them.
  * DASH-07 (2027-01-01): a section as it was drawn (StatementsSectionView) is drawn by nothing, until a step of its own takes it out.
  *
+ * DASH-09 (2027-01-02): ONE COMPONENT ON EVERY PAGE UNDER /home. The Dashboard has four pages under it — the statements, and a page for each
+ * book: Personal, Business, Trading (src/lib/home/dashboardPages.ts) — and this is mounted once over them all (src/app/home/layout.tsx), so it
+ * stays mounted and holds its reads while a reader walks among them: no read is asked again. The page is the one at the address
+ * (usePathname), and the top and the card of statements are handed it: each draws what that page shows. An address that is none of the
+ * pages draws nothing. The reads, the dates and the state worked from them are the same on every page.
+ *
  * THE LOOK is the live block's in src/app/globals.css (.ts-live-dash and its parts, and the ledger's rules under the card's
  * class): this file types no colour and no size. DASH-01 (2026-12-27): the chips left — white mono capitals on a rounded
  * ground, a Business book's a dark green typed here, Personal's the titles' violet — and the three constants that drew
  * them. No intro, no sub-labels, no explanation. The shell's own component: no registry row.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { BalanceSheetCardView, type BalanceSheetMonthView, type BalanceSheetView } from '@/components/home/HomeBalanceSheets';
 import HomeReport, { reportBooksOf, type ReportBooks } from '@/components/home/HomeReport';
 import { CashFlowCard, ProfitAndLossCard, type CardState } from '@/components/home/HomeStatementCard';
@@ -88,6 +94,7 @@ import {
   type BalanceMonthsRead, type BalanceSheetRead,
 } from '@/lib/home/balanceSheetCard';
 import type { CompareRead } from '@/lib/home/compareCards';
+import { homePageOf, type HomePage } from '@/lib/home/dashboardPages';
 import { homeDatePairOf, homeDatesOf, type HomeDates, type HomeSpan } from '@/lib/home/homeDates';
 import {
   CASH_FLOW_TITLE, HomeStatementsError, PERSONAL_FLOW_KEY, PNL_TITLE, booksOf, cashFlowByMonthOf, cashFlowOf, holdsMonthColumns, llcProfitAndLossByMonthOf,
@@ -295,14 +302,15 @@ export function StatementsSectionView({ section }: { section: StatementsSection 
  * handed one. DASH-07 (2027-01-01): and under it the one card of them, handed the books' statements — or, while the balance sheets are
  * read and when they were not, that state itself; a section for each book was drawn here until then (and One truth's card after them,
  * until TRUTHOFF-01, 2026-12-21). Pure: no read — but the card asks the entries of a line that is opened.
+ * DASH-09 (2027-01-02): and it is handed the page, which it hands the card: the Dashboard when it is told none.
  */
-export function HomeStatementsView({ state, top }: { state: HomeStatementsState; top?: ReactNode }) {
+export function HomeStatementsView({ state, top, page }: { state: HomeStatementsState; top?: ReactNode; page?: HomePage }) {
   if (state.kind === 'refused') return null;
   return (
     <>
       {top}
       <div data-home-statements={state.kind}>
-        <HomeReport state={state.kind === 'ok' ? { kind: 'ok', value: state.report } : state} />
+        <HomeReport state={state.kind === 'ok' ? { kind: 'ok', value: state.report } : state} page={page} />
       </div>
     </>
   );
@@ -403,6 +411,8 @@ function useBalanceSheetsRead(days: readonly string[] | null): Read<BalanceSheet
 }
 
 export default function HomeStatements() {
+  // DASH-09 (2027-01-02): the page at the address — one of the Dashboard's five, or none.
+  const page = homePageOf(usePathname());
   const search = useSearchParams();
   const [today, setToday] = useState<string | null>(null);
 
@@ -428,9 +438,11 @@ export default function HomeStatements() {
 
   // Nothing is drawn before the day is known: the server render does not guess the browser's today.
   if (today === null || dates === null) return null;
+  // DASH-09 (2027-01-02): nor at an address that is none of the pages — never another page in its place.
+  if (page === null) return null;
   const reads = { dates, today, time, span: statements, sheets };
   const state = byMonth ? homeStatementsByMonthStateOf(reads, months, ends) : homeStatementsStateOf(reads);
   // DASH-06 (2026-12-31): the page's top — while the balance sheets are read, and once the statements stand.
-  const top = span !== null && (state.kind === 'reading' || state.kind === 'ok') ? <HomeTop statements={state} span={span} today={today} time={time} sheets={sheets} /> : null;
-  return <HomeStatementsView state={state} top={top} />;
+  const top = span !== null && (state.kind === 'reading' || state.kind === 'ok') ? <HomeTop page={page} statements={state} span={span} today={today} time={time} sheets={sheets} /> : null;
+  return <HomeStatementsView state={state} top={top} page={page} />;
 }

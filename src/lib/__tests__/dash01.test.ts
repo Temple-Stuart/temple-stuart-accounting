@@ -30,6 +30,7 @@ import { code, comments, functionBody } from '../sourceText';
 import { ANSWERS_HOME } from '../answers';
 import * as homeName from '../home/homeName';
 import { HOME_NAME } from '../home/homeName';
+import { HOME_PAGE_NAMES } from '../home/dashboardPages';
 import { BALANCE_SHEET_TITLE, PERSONAL_EYEBROW, type BalanceSheetCard, type BalanceSheetCardRow } from '../home/balanceSheetCard';
 import { CASH_FLOW_TITLE, PNL_TITLE, type CashFlow, type CashFlowFigure, type CashFlowRow, type PnlItem, type PnlRow, type ProfitAndLoss } from '../home/homeStatements';
 import type { MonthCardAmount } from '../home/monthCards';
@@ -44,6 +45,7 @@ import { STATEMENT_TABS, STATEMENT_TABS_LABEL, StatementsSectionView, type State
 
 const NAME_LEAF = 'src/lib/home/homeName.ts';
 const RAIL = 'src/components/shell/Rail.tsx';
+const PAGES_LEAF = 'src/lib/home/dashboardPages.ts';
 const ANSWERS = 'src/components/answers/AnswersClient.tsx';
 const HOST = 'src/components/home/HomeStatements.tsx';
 const CARDS = 'src/components/home/HomeStatementCard.tsx';
@@ -253,7 +255,7 @@ const railAt = (pathname: string): string => renderToStaticMarkup(
   createElement(PathnameContext.Provider, { value: pathname }, createElement(RailStateProvider, null, createElement(Rail, {}))),
 );
 
-test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a leaf that imports nothing; the rail reads it by an import of its own and prints it as its first row’s words and as that row’s title — the title only while the rail is folded, the words always, hidden by the stylesheet while it is (FRAME-01, 2026-12-29: re-pointed — the title always and the words only when it was open, until then); drawn on the page itself and on another, the row says Dashboard and Home is printed no more; the address is /home still', () => {
+test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a leaf that imports nothing; the rail reads it by an import of its own (DASH-09, 2027-01-02: re-pointed — through the names of the Dashboard’s pages, whose first it is) and prints it as its first row’s words and as that row’s title — the title only while the rail is folded, the words always, hidden by the stylesheet while it is (FRAME-01, 2026-12-29: re-pointed — the title always and the words only when it was open, until then); drawn on the page itself and on another, the row says Dashboard and Home is printed no more; the address is /home still', () => {
   assert.equal(HOME_NAME, 'Dashboard');
   // THE LEAF: its whole code is the one constant — no import, nothing else exported.
   const leaf = code(NAME_LEAF);
@@ -262,16 +264,22 @@ test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a
   assert.deepEqual(Object.keys(homeName), ['HOME_NAME'], 'and exports the name alone');
   // THE RAIL, by source: the name read from the leaf — its words on the row always, its title while the rail is folded.
   const rail = code(RAIL);
-  assert.equal(count(rail, "import { HOME_NAME } from '@/lib/home/homeName';"), 1, 'by an import of its own');
-  assert.equal(count(rail, 'title={open ? undefined : HOME_NAME}'), 1, 'the row’s title — all a folded rail has to name the row by'); // FRAME-01 (2026-12-29): re-pointed — on the row while the rail is folded alone; title={HOME_NAME}, always, until then
-  assert.equal(count(rail, '<span>{HOME_NAME}</span>'), 1, 'the row’s words'); // FRAME-01 (2026-12-29): re-pointed — drawn always, hidden by the stylesheet while the rail is folded; drawn only while it was open, in a class of its own, until then
-  assert.equal(count(rail, 'HOME_NAME'), 3, 'read three times: the import, the title, the words');
+  // DASH-09 (2027-01-02): re-pointed — the rail has a row for each page under the Dashboard, and reads every row's name through HOME_PAGE_NAMES
+  // (src/lib/home/dashboardPages.ts), whose first is the leaf's own constant; it imported HOME_NAME itself, and read it three times, until then.
+  assert.equal(count(code(PAGES_LEAF), "import { HOME_NAME } from '@/lib/home/homeName';"), 1, 'by an import of its own: the names of the pages read the leaf');
+  assert.equal(count(code(PAGES_LEAF), '  dashboard: HOME_NAME,'), 1, 'the first of the names is the leaf’s');
+  assert.equal(HOME_PAGE_NAMES.dashboard, HOME_NAME, 'and the Dashboard’s row is named by it');
+  assert.equal(count(rail, "import { BOOKS_MENU_WORDS, HOME_BOOKS, HOME_PAGE_NAMES, type HomePage } from '@/lib/home/dashboardPages';"), 1, 'the rail reads the names');
+  assert.equal(count(rail, 'title={open ? undefined : HOME_PAGE_NAMES[page]}'), 1, 'the row’s title — all a folded rail has to name the row by'); // FRAME-01 (2026-12-29): re-pointed — on the row while the rail is folded alone; title={HOME_NAME}, always, until then
+  assert.equal(count(rail, '<span>{HOME_PAGE_NAMES[page]}</span>'), 1, 'the row’s words'); // FRAME-01 (2026-12-29): re-pointed — drawn always, hidden by the stylesheet while the rail is folded; drawn only while it was open, in a class of its own, until then
+  assert.equal(count(rail, 'HOME_PAGE_NAMES'), 3, 'read three times: the import, the title, the words');
+  assert.equal(count(rail, 'HOME_NAME'), 0, 'and the leaf’s constant by no other way');
   assert.doesNotMatch(rail, />\s*Home\s*<|title="Home/, 'Home is typed no more');
   // THE RAIL, drawn — on the page itself and on a made-up other.
   assert.equal(ANSWERS_HOME, '/home', 'the address is /home still');
   for (const pathname of [ANSWERS_HOME, '/nowhere-in-particular']) {
     const html = railAt(pathname);
-    const rows = [...html.matchAll(/<a ([^>]*\bdata-rail-home="true"[^>]*)>(.*?)<\/a>/g)];
+    const rows = [...html.matchAll(/<a ([^>]*\bdata-home-page-link="dashboard"[^>]*)>(.*?)<\/a>/g)]; // DASH-09 (2027-01-02): re-pointed — the row is the one link to a page, marked by the page it opens; it wore a mark of the rail's own until then, which its group wears now
     assert.equal(rows.length, 1, `${pathname}: one first row`);
     const [row, attrs, inner] = rows[0];
     assert.doesNotMatch(attrs, /\btitle=/, `${pathname}: no title while the rail is open and its words are read`); // FRAME-01 (2026-12-29): re-pointed — its title said its name, open or folded, until then

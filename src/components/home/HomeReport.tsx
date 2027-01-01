@@ -33,14 +33,31 @@
  * browser from what the page holds, and holds the amounts though they be hidden. THE PRINTED PAGES are drawn for the browser to print and are let go when it is done:
  * each statement on a page of its own, its groups open, and with no amount in it when the screen shows none.
  *
+ * DASH-09 (2027-01-02): THE CARD ON EACH PAGE. The Dashboard has four pages under it (src/lib/home/dashboardPages.ts), and this one component is
+ * on all five, told which: it stays mounted as a reader walks among them, and so does what it holds.
+ *   · WHAT IS PICKED — the book and the statement — is held by the whole (HomeReport), for the card and for the Export panel alike. It goes
+ *     along to the Dashboard and to the statements' page. The page of a book starts on its own book's income statement, the first of several, each
+ *     time it is come to, and offers the books of its kind alone: no switch at all when there is one.
+ *   · THE HEAD ENDS IN ONE SQUARE BUTTON. On the statements' page it opens the Export panel, and the card is named by its book; on every other
+ *     page it is the link to the statements' page (HomePageLink.tsx), where what is picked stands wide.
+ *   · A NUMBER OVER THE CARD ASKS IT for what the number stands on (homePicks.ts useReportAsked, picked by HomeTop.tsx): that statement of the
+ *     book that is picked, the groups the number is of open, the line's panel shut. The card then takes the focus and is scrolled to, and the
+ *     pick is put back to nothing, so that the same number can be pressed again.
+ *   · THE GROUPS THAT ARE OPEN are open on the book and the statement they were opened on, and on no other.
+ *   · THE EXPORT PANEL TAKES WHAT THE PAGE SHOWS, where it took every statement of every book until then (the lines above): all of them on the
+ *     Dashboard, the three of each book a book's page offers, and on the statements' page the one statement open there. It waits for those and no other,
+ *     names those alone when they were not read, and prints those alone; the words and the file's name say which (homeExport.ts takenWordsOf).
+ *     A book that is not among the books has no name to be taken by: the panel says so, and takes nothing.
+ *
  * The look is the frame's stylesheet (src/components/shell/frame.css): no color and no size is typed here. The shell's own component: no
  * registry row.
  */
-import { Fragment, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Printer, Rows3, Search } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronRight, Download, Maximize2, Printer, Rows3, Search } from 'lucide-react';
+import HomePageLink from '@/components/home/HomePageLink';
 import type { CardState } from '@/components/home/HomeStatementCard';
 import { lineEntriesStateOf, type LineEntriesState } from '@/components/home/LineEntries';
-import { useAmounts, useExportPanel, useReportView } from '@/components/home/homePicks';
+import { useAmounts, useExportPanel, useReportAsked, useReportView } from '@/components/home/homePicks';
 import { readStatementEntries } from '@/components/home/statementReads';
 import FrameDialog from '@/components/shell/FrameDialog';
 import type { Read } from '@/components/workbench/operations/week/weekReads';
@@ -49,16 +66,18 @@ import {
   type BalanceSheetCard, type BalanceSheetCards, type BalanceSheetDays, type BalanceSheetMonthCard, type BalanceSheetMonthCards, type BalanceSheetRead, type MonthColumn,
 } from '@/lib/home/balanceSheetCard';
 import { cashActivitiesOf } from '@/lib/home/cashActivities';
+import { HOME_BOOKS, type HomeBook, type HomePage } from '@/lib/home/dashboardPages';
 import { hiddenEntryOf, hiddenIn, hiddenLineOf, hiddenReportOf, hiddenStateOf } from '@/lib/home/hiddenAmounts';
 import { homeBannerLine } from '@/lib/home/homeBanner';
 import {
-  DOWNLOAD_WORDS, EXPORT_TAKES_WORDS, EXPORT_TITLE, FILE_AMOUNTS_WORDS, PRINT_AMOUNTS_WORDS, PRINT_WORDS, exportCsvOf, exportFileName, notReadWords, statementNameOf,
-  type ReportDates, type TakenBook,
+  DOWNLOAD_WORDS, EXPORT_TITLE, FILE_AMOUNTS_WORDS, PRINT_AMOUNTS_WORDS, PRINT_WORDS, exportCsvOf, exportFileName, notReadWords, statementNameOf, takenWordsOf,
+  type ReportDates, type TakenBook, type TakenStatement,
 } from '@/lib/home/homeExport';
 import {
-  BOOK_GONE_WORDS, BOOK_PICK_WORDS, COLLAPSE_ALL_WORDS, ENTRIES_TITLE, EXPAND_ALL_WORDS, FIRST_ENTRIES, HomeReportError, MORE_ENTRIES, NO_BUSINESS_BOOK_WORDS, NO_ENTRIES_WORDS,
-  NO_TRADING_BOOK_WORDS, REPORT_CURRENCY_WORDS, REPORT_STATEMENTS, REPORT_TITLE, REPORT_VIEWS, REPORT_VIEW_KEYS, SEARCH_ENTRIES_WORDS, SHOW_MORE_WORDS, STATEMENT_PICK_WORDS,
-  TREND_HEAD_WORDS, TREND_LINE, VIEW_PICK_WORDS, balanceReportOf, cashReportOf, companyIncomeOf, entriesFoundOf, lineSpanWords, trendPathOf, yourIncomesOf,
+  BOOK_GONE_WORDS, BOOK_PICK_WORDS, COLLAPSE_ALL_WORDS, ENTRIES_TITLE, EXPAND_ALL_WORDS, EXPORT_STATEMENT_WORDS, FIRST_ENTRIES, FULL_STATEMENTS_WORDS, HomeReportError, MORE_ENTRIES,
+  NO_BUSINESS_BOOK_WORDS, NO_ENTRIES_WORDS, NO_TRADING_BOOK_WORDS, REPORT_CURRENCY_WORDS, REPORT_STATEMENTS, REPORT_TITLE, REPORT_VIEWS, REPORT_VIEW_KEYS, SEARCH_ENTRIES_WORDS,
+  SHOW_MORE_WORDS, STATEMENT_PICK_WORDS, TREND_HEAD_WORDS, TREND_LINE, VIEW_PICK_WORDS, askedGroupsOf, askedStatementOf, balanceReportOf, bookTitleOf, cashReportOf, companyIncomeOf,
+  entriesFoundOf, lineSpanWords, trendPathOf, yourIncomesOf,
   type Report, type ReportAsk, type ReportBook, type ReportLine, type ReportPlace, type ReportStatement, type ReportView,
 } from '@/lib/home/homeReport';
 import {
@@ -114,6 +133,18 @@ const BOOKS_UNREAD: readonly Pick<ReportBookState, 'key' | 'word'>[] = [
   { key: BUSINESS_KEY, word: BOOK_WORDS.sole_prop },
   { key: TRADING_FLOW_KEY, word: BOOK_WORDS.trading },
 ];
+
+/** DASH-09 (2027-01-02): the key of the first book of each kind — the one its page opens on. */
+const FIRST_KEYS: Readonly<Record<HomeBook, string>> = { personal: PERSONAL_FLOW_KEY, business: BUSINESS_KEY, trading: TRADING_FLOW_KEY };
+/** DASH-09 (2027-01-02): the kind of book a page is of — none, for the Dashboard and the statements' page. */
+const bookPageOf = (page: HomePage): HomeBook | undefined => HOME_BOOKS.find((book) => book === page);
+/** DASH-09 (2027-01-02): whether a book of the card's is of a kind. Personal and Trading are each one book, under its own key; every other key is a business book's — the first of them, or one by its id. */
+const isOfKind = (key: string, kind: HomeBook): boolean => (kind === 'business' ? key !== FIRST_KEYS.personal && key !== FIRST_KEYS.trading : key === FIRST_KEYS[kind]);
+/** DASH-09 (2027-01-02): the books a page offers: a book's page those of its kind alone, any other every book. */
+function offeredOn<Book extends Pick<ReportBookState, 'key'>>(page: HomePage, books: readonly Book[]): readonly Book[] {
+  const kind = bookPageOf(page);
+  return kind === undefined ? books : books.filter(({ key }) => isOfKind(key, kind));
+}
 
 /** A leaf's work, or its refusal said in words — any other error is the code's own, and is thrown. */
 function refusedOf<T>(work: () => T): Read<T> {
@@ -352,14 +383,36 @@ function pickedOf(state: CardState<ReportBooks>, book: string, statement: Report
 /** A statement as the page draws it: as it is, or with no amount in it (DASH-08, 2027-01-01). */
 const drawnOf = (state: CardState<Report>, hidden: boolean): CardState<Report> => (hidden ? hiddenStateOf(state, hiddenReportOf) : state);
 
-/** The card: the statement picked, and the panel of the line that is opened. */
-function ReportCard({ state }: { readonly state: CardState<ReportBooks> }) {
-  const [book, setBook] = useState<string>(PERSONAL_FLOW_KEY);
-  const [statement, setStatement] = useState<ReportStatement>('income');
+/** The groups that are open, and the book and the statement they were opened on, as one text (DASH-09, 2027-01-02). */
+interface OpenGroups {
+  readonly on: string;
+  readonly groups: readonly string[];
+}
+const NONE_OPEN: OpenGroups = { on: '', groups: [] };
+const openOn = (book: string, statement: ReportStatement): string => JSON.stringify([book, statement]);
+
+interface CardProps {
+  readonly state: CardState<ReportBooks>;
+  readonly page: HomePage;
+  /** What is picked, and the way to pick another: the whole holds them (DASH-09, 2027-01-02). */
+  readonly book: string;
+  readonly statement: ReportStatement;
+  readonly onBook: (key: string) => void;
+  readonly onStatement: (key: ReportStatement) => void;
+  /** The books this page offers, and the word of the one picked among them — null when it is none of them. */
+  readonly offered: readonly Pick<ReportBookState, 'key' | 'word'>[];
+  readonly word: string | null;
+}
+
+/** The card: the statement picked, and the panel of the line that is opened. DASH-09 (2027-01-02): on whichever page it is told, answering the number that asks it. */
+function ReportCard({ state, page, book, statement, onBook, onStatement, offered: books, word }: CardProps) {
   const [view, setView] = useReportView();
   const [amounts] = useAmounts();
-  const [open, setOpen] = useState<readonly string[]>([]);
+  const [panel, pickPanel] = useExportPanel();
+  const [asked, ask] = useReportAsked();
+  const [open, setOpen] = useState<OpenGroups>(NONE_OPEN);
   const [line, setLine] = useState<string | null>(null);
+  const card = useRef<HTMLElement>(null);
 
   const picked = drawnOf(pickedOf(state, book, statement), amounts === 'hidden');
   const report = picked.kind === 'ok' && picked.value.nothing === null ? picked.value : null;
@@ -367,23 +420,49 @@ function ReportCard({ state }: { readonly state: CardState<ReportBooks> }) {
   const offered = state.kind === 'reading' || (state.kind === 'ok' && state.value.byMonth);
   const drawn: ReportView = offered ? view : 'summary';
   const groups = report === null ? [] : report.rows.filter(({ lines }) => lines.length > 0).map(({ key }) => key);
-  const allOpen = groups.every((key) => open.includes(key));
+  // DASH-09 (2027-01-02): the groups that are open are open on the book and the statement they were opened on. Another has none open.
+  const on = openOn(book, statement);
+  const shown = open.on === on ? open.groups : NONE_OPEN.groups;
+  const allOpen = groups.every((key) => shown.includes(key));
+  // DASH-09 (2027-01-02): a book's page that offers one book draws no switch: there is nothing to turn to. Every other page draws it, as before.
+  const switched = bookPageOf(page) === undefined || books.length > 1;
   // The line opened, among the rows drawn: a panel never outlives the statement its line stands in.
-  const opened = report === null || line === null ? undefined : report.rows.flatMap(({ lines }) => lines).find(({ ask }) => ask !== null && askedOf(ask) === line);
+  const opened = report === null || line === null ? undefined : report.rows.flatMap(({ lines }) => lines).find(({ ask: its }) => its !== null && askedOf(its) === line);
   if (line !== null && opened === undefined) setLine(null);
 
   /** Another book or another statement: its groups are shut, and so is the panel. */
-  const shut = (): void => { setOpen([]); setLine(null); };
-  const turnBook = (key: string): void => { if (key !== book) { setBook(key); shut(); } };
-  const turnStatement = (key: ReportStatement): void => { if (key !== statement) { setStatement(key); shut(); } };
+  const shut = (): void => { setOpen(NONE_OPEN); setLine(null); };
+  const turnBook = (key: string): void => { if (key !== book) { onBook(key); shut(); } };
+  const turnStatement = (key: ReportStatement): void => { if (key !== statement) { onStatement(key); shut(); } };
+
+  // DASH-09 (2027-01-02): A NUMBER ASKED. The statement its figure is a row of, of the book that is picked, with its groups open and the panel shut; the pick
+  // is put back to nothing, so the same number can ask again; and the card takes the focus and is scrolled to — at once, where motion is reduced.
+  useEffect(() => {
+    if (asked === 'nothing') return;
+    const stands = askedStatementOf(asked);
+    const stood = pickedOf(state, book, stands);
+    onStatement(stands);
+    setOpen({ on: openOn(book, stands), groups: stood.kind === 'ok' ? askedGroupsOf(stood.value, asked) : [] });
+    setLine(null);
+    ask('nothing');
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [asked, ask, state, book, onStatement]);
 
   return (
-    <section aria-label={REPORT_TITLE} className="fr-block fr-report" data-report={statement} data-report-book={book} data-report-view={drawn} data-report-state={picked.kind}>
+    <section ref={card} aria-label={REPORT_TITLE} className="fr-block fr-report" data-report={statement} data-report-book={book} data-report-view={drawn} data-report-state={picked.kind} tabIndex={-1}>
       <div className="fr-report__head">
-        <h2 className="fr-graph__title">{REPORT_TITLE}</h2>
-        <div className="fr-switch" role="group" aria-label={BOOK_PICK_WORDS}>
-          {(state.kind === 'ok' ? state.value.books : BOOKS_UNREAD).map(({ key, word }) => <button key={key} type="button" aria-pressed={key === book} onClick={() => turnBook(key)}>{word}</button>)}
-        </div>
+        <h2 className="fr-graph__title">{page === 'statements' && word !== null ? bookTitleOf(word) : REPORT_TITLE}</h2>
+        {switched && (
+          <div className="fr-switch" role="group" aria-label={BOOK_PICK_WORDS}>
+            {books.map(({ key, word: words }) => <button key={key} type="button" aria-pressed={key === book} onClick={() => turnBook(key)}>{words}</button>)}
+          </div>
+        )}
+        {page === 'statements' ? (
+          <button type="button" className="fr-report__open" aria-label={EXPORT_STATEMENT_WORDS} title={EXPORT_STATEMENT_WORDS} aria-haspopup="dialog" disabled={panel === 'off'} onClick={() => pickPanel('open')}><Download aria-hidden="true" /></button>
+        ) : (
+          <HomePageLink page="statements" className="fr-report__open" label={FULL_STATEMENTS_WORDS} title={FULL_STATEMENTS_WORDS}><Maximize2 aria-hidden="true" /></HomePageLink>
+        )}
       </div>
       <div className="fr-report__tools">
         <div className="fr-tabs" role="group" aria-label={STATEMENT_PICK_WORDS}>
@@ -408,13 +487,13 @@ function ReportCard({ state }: { readonly state: CardState<ReportBooks> }) {
           <ReportTable
             report={report}
             byMonth={drawn === 'months' && report.months.length > 0}
-            open={open}
-            onToggle={(key) => setOpen(open.includes(key) ? open.filter((one) => one !== key) : [...open, key])}
-            onLine={({ ask }) => { if (ask !== null) setLine(askedOf(ask)); }}
+            open={shown}
+            onToggle={(key) => setOpen({ on, groups: shown.includes(key) ? shown.filter((one) => one !== key) : [...shown, key] })}
+            onLine={({ ask: its }) => { if (its !== null) setLine(askedOf(its)); }}
           />
           <div className="fr-report__note">
             <p>{report.note} {REPORT_CURRENCY_WORDS}</p>
-            {groups.length > 0 && <button type="button" onClick={() => setOpen(allOpen ? [] : groups)}>{allOpen ? COLLAPSE_ALL_WORDS : EXPAND_ALL_WORDS}</button>}
+            {groups.length > 0 && <button type="button" onClick={() => setOpen({ on, groups: allOpen ? [] : groups })}>{allOpen ? COLLAPSE_ALL_WORDS : EXPAND_ALL_WORDS}</button>}
           </div>
         </>
       )}
@@ -427,12 +506,33 @@ function ReportCard({ state }: { readonly state: CardState<ReportBooks> }) {
 
 // ── WHAT IS TAKEN AWAY (DASH-08, 2027-01-01) ────────────────────────────────
 
-/** Every book as it is taken — null while one of its statements is still read: nothing is taken then. */
-function takenOf(books: readonly ReportBookState[]): readonly TakenBook[] | null {
+/** DASH-09 (2027-01-02): a book a page shows, and which of its statements. */
+interface ShownBook {
+  readonly book: ReportBookState;
+  readonly keys: readonly ReportStatement[];
+}
+const EVERY_STATEMENT: readonly ReportStatement[] = REPORT_STATEMENTS.map(({ key }) => key);
+
+/**
+ * WHAT A PAGE SHOWS OF THE BOOKS (DASH-09, 2027-01-02): every statement of every book on the Dashboard; the three of each book a book's page
+ * offers; and on the statements' page the one statement open there — of no book at all, when the one picked is not among them.
+ */
+function shownOn(page: HomePage, books: readonly ReportBookState[], book: string, statement: ReportStatement): readonly ShownBook[] {
+  if (page === 'statements') return books.filter(({ key }) => key === book).map((one) => ({ book: one, keys: [statement] }));
+  return offeredOn(page, books).map((one) => ({ book: one, keys: EVERY_STATEMENT }));
+}
+
+/** What a page shows, as it is taken — null while one of those statements is still read: nothing is taken then. DASH-09 (2027-01-02): of those, and of no other; every statement of every book until then. */
+function takenOf(shown: readonly ShownBook[]): readonly TakenBook[] | null {
   const taken: TakenBook[] = [];
-  for (const { word, statements: { income, balance, cash } } of books) {
-    if (income.kind === 'reading' || balance.kind === 'reading' || cash.kind === 'reading') return null;
-    taken.push({ word, statements: { income, balance, cash } });
+  for (const { book: { word, statements }, keys } of shown) {
+    const held: Partial<Record<ReportStatement, TakenStatement>> = {};
+    for (const key of keys) {
+      const state = statements[key];
+      if (state.kind === 'reading') return null;
+      held[key] = state;
+    }
+    taken.push({ word, statements: held });
   }
   return taken;
 }
@@ -453,12 +553,14 @@ function saveFile(name: string, text: string): void {
 /** Nothing on paper is pressed. */
 const unpressed = (): void => {};
 
-/** THE PRINTED PAGES: every statement of every book under its name and its dates — its table with every group open, and its note; or the words in its place; or why it was not read. The stylesheet draws them on paper alone, each on a page of its own. Pure. */
+/** THE PRINTED PAGES: every statement of every book under its name and its dates — its table with every group open, and its note; or the words in its place; or why it was not read. The stylesheet draws them on paper alone, each on a page of its own. Pure. DASH-09 (2027-01-02): every statement it is handed, and no page for one a book was not handed over with. */
 function PrintedPages({ books, dates, view, hidden }: { readonly books: readonly TakenBook[]; readonly dates: ReportDates; readonly view: ReportView; readonly hidden: boolean }) {
   return (
     <div className={view === 'months' ? 'fr-print fr-print--wide' : 'fr-print'} data-report-print={view}>
       {books.map(({ word, statements }, at) => REPORT_STATEMENTS.map(({ key }) => {
-        const state = drawnOf(statements[key], hidden);
+        const taken = statements[key];
+        if (taken === undefined) return null;
+        const state = drawnOf(taken, hidden);
         const report = state.kind === 'ok' ? state.value : null;
         return (
           <section key={`${at} ${key}`}>
@@ -479,15 +581,28 @@ function PrintedPages({ books, dates, view, hidden }: { readonly books: readonly
   );
 }
 
-/** THE EXPORT PANEL: what is taken, what was not read of it, and the two ways to take it. */
-function ExportPanel({ state }: { readonly state: CardState<ReportBooks> }) {
+interface PanelProps {
+  readonly state: CardState<ReportBooks>;
+  /** DASH-09 (2027-01-02): the page, and what is picked on it — the book, its word among the books the page offers (null: it is none of them), and the statement. */
+  readonly page: HomePage;
+  readonly book: string;
+  readonly statement: ReportStatement;
+  readonly word: string | null;
+}
+
+/** THE EXPORT PANEL: what is taken, what was not read of it, and the two ways to take it. DASH-09 (2027-01-02): what is taken is what the page shows. */
+function ExportPanel({ state, page, book, statement, word }: PanelProps) {
   const [panel, pick] = useExportPanel();
   const [amounts] = useAmounts();
   const [view] = useReportView();
   const [printing, setPrinting] = useState(false);
   const hidden = amounts === 'hidden';
   const held = state.kind === 'ok' ? state.value : null;
-  const taken = held === null ? null : takenOf(held.books);
+  const shown = held === null ? null : shownOn(page, held.books, book, statement);
+  const taken = shown === null ? null : takenOf(shown);
+  // What is taken, in words, and what the file is named by — nothing, of a book that has no name.
+  const takes = takenWordsOf(page, word, statement);
+  const ready = held !== null && taken !== null && takes !== null;
 
   // The band's button can be pressed while this stands.
   useEffect(() => {
@@ -507,17 +622,18 @@ function ExportPanel({ state }: { readonly state: CardState<ReportBooks> }) {
   return (
     <>
       <FrameDialog name="export" title={EXPORT_TITLE} open={panel === 'open'} onClose={() => pick('shut')}>
-        <p className="fr-said">{EXPORT_TAKES_WORDS}</p>
+        {takes !== null && <p className="fr-said">{takes.words}</p>}
+        {held !== null && takes === null && <p className="fr-said">{BOOK_GONE_WORDS}</p>}
         {held !== null && <p className="fr-said">{datesWordsOf(held.dates)}</p>}
         {state.kind === 'failed' && state.words.map((words, i) => <p key={i} className="fr-said fr-down" role="alert">{hidden ? hiddenIn(words) : words}</p>)}
         {state.kind !== 'failed' && taken === null && <p className="fr-said">{LEDGER_LOADING_WORDS}</p>}
-        {held !== null && held.books.map((book) => REPORT_STATEMENTS.map(({ key }) => book.statements[key].kind === 'failed' && (
-          <p key={`${book.key} ${key}`} className="fr-said fr-down" role="alert">{notReadWords(statementNameOf(book.word, key))}</p>
+        {shown !== null && shown.map(({ book: { key: its, word: name, statements }, keys }) => keys.map((key) => statements[key].kind === 'failed' && (
+          <p key={`${its} ${key}`} className="fr-said fr-down" role="alert">{notReadWords(statementNameOf(name, key))}</p>
         )))}
         <p className="fr-said">{FILE_AMOUNTS_WORDS}{hidden && ` ${PRINT_AMOUNTS_WORDS}`}</p>
         <div className="fr-ways">
-          <button type="button" className="fr-btn fr-btn--navy" disabled={taken === null} onClick={() => { if (held !== null && taken !== null) saveFile(exportFileName(held.dates), exportCsvOf(taken, held.dates)); pick('shut'); }}><Download aria-hidden="true" />{DOWNLOAD_WORDS}</button>
-          <button type="button" className="fr-btn fr-btn--line" disabled={taken === null} onClick={() => { setPrinting(true); pick('shut'); }}><Printer aria-hidden="true" />{PRINT_WORDS}</button>
+          <button type="button" className="fr-btn fr-btn--navy" disabled={!ready} onClick={() => { if (held !== null && taken !== null && takes !== null) saveFile(exportFileName(held.dates, takes.named), exportCsvOf(taken, held.dates)); pick('shut'); }}><Download aria-hidden="true" />{DOWNLOAD_WORDS}</button>
+          <button type="button" className="fr-btn fr-btn--line" disabled={!ready} onClick={() => { setPrinting(true); pick('shut'); }}><Printer aria-hidden="true" />{PRINT_WORDS}</button>
         </div>
       </FrameDialog>
       {printing && held !== null && taken !== null && <PrintedPages books={taken} dates={held.dates} view={held.byMonth ? view : 'summary'} hidden={hidden} />}
@@ -525,12 +641,49 @@ function ExportPanel({ state }: { readonly state: CardState<ReportBooks> }) {
   );
 }
 
-/** The card, and after it the panel its statements are taken by. */
-export default function HomeReport({ state }: { readonly state: CardState<ReportBooks> }) {
+// ── THE WHOLE (DASH-09, 2027-01-02) ─────────────────────────────────────────
+
+/** What is picked: a book by its key and one of its statements — and the page they were picked on, or come to. */
+interface Picked {
+  readonly on: HomePage;
+  readonly book: string;
+  readonly statement: ReportStatement;
+}
+/** What is picked before anything was: your own income statement. */
+const FIRST_PICK: Pick<Picked, 'book' | 'statement'> = { book: PERSONAL_FLOW_KEY, statement: 'income' };
+
+/** What a page stands on when it is come to: a book's page on its own book's income statement, the first of several; any other on what was picked before it. */
+function comeTo(page: HomePage, { book, statement }: Pick<Picked, 'book' | 'statement'>): Picked {
+  const kind = bookPageOf(page);
+  return kind === undefined ? { on: page, book, statement } : { on: page, book: FIRST_KEYS[kind], statement: 'income' };
+}
+
+/**
+ * The card, and after it the panel its statements are taken by. DASH-09 (2027-01-02): on the page it is told — the Dashboard when it is told none —
+ * holding the book and the statement that are picked, for both. Another page come to is seen here, as it is drawn: the pick goes along, but the
+ * page of a book starts on its own.
+ */
+export default function HomeReport({ state, page = 'dashboard' }: { readonly state: CardState<ReportBooks>; readonly page?: HomePage }) {
+  const [held, setHeld] = useState<Picked>(comeTo(page, FIRST_PICK));
+  const picked = held.on === page ? held : comeTo(page, held);
+  if (picked !== held) setHeld(picked);
+  const { book, statement } = picked;
+  const offered = offeredOn(page, state.kind === 'ok' ? state.value.books : BOOKS_UNREAD);
+  const named = offered.find(({ key }) => key === book);
+  const word = named === undefined ? null : named.word;
   return (
     <>
-      <ReportCard state={state} />
-      <ExportPanel state={state} />
+      <ReportCard
+        state={state}
+        page={page}
+        book={book}
+        statement={statement}
+        onBook={(key) => setHeld({ on: page, book: key, statement })}
+        onStatement={(key) => setHeld({ on: page, book, statement: key })}
+        offered={offered}
+        word={word}
+      />
+      <ExportPanel state={state} page={page} book={book} statement={statement} word={word} />
     </>
   );
 }

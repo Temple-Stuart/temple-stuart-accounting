@@ -67,13 +67,21 @@
  * KEYS: K with the command key or Ctrl opens the panel from anywhere on the page, and the browser's own use of it is kept
  * from it; Escape sends the drawer back while it is out; Up, Down, Home and End move between the rows, round at both ends.
  * When the drawer comes out the menu takes the focus, and when it goes in what held the focus takes it back.
+ *
+ * DASH-09 (2027-01-02) — THE DASHBOARD'S PAGES. /home has four pages under it (src/lib/home/dashboardPages.ts), and each has a row here:
+ * the Statements under the Dashboard, in the first group, and then, under the heading Books, a group made as the shortcuts' is, holding
+ * the three books' pages. Each row is the one link to a page (src/components/home/HomePageLink.tsx): it carries the dates of the
+ * page a reader is on, and says on its own row which page is open, by the whole address. So this file reads the Dashboard's address and
+ * its name no more (ANSWERS_HOME and HOME_NAME, as the lines of DASH-01 above say): the pages' leaf holds both, and the row's words are
+ * HOME_PAGE_NAMES. A page of these that is open is said by the link; a tool still by activeToolOf.
  */
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Clock3, ExternalLink, Globe, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search, SquareCheck, X } from 'lucide-react';
-import { ANSWERS_HOME } from '@/lib/answers';
-import { HOME_NAME } from '@/lib/home/homeName';
+import {
+  BriefcaseBusiness, CalendarDays, ChartCandlestick, Clock3, ExternalLink, FileChartColumn, Globe, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search, SquareCheck, UserRound, X,
+} from 'lucide-react';
+import { BOOKS_MENU_WORDS, HOME_BOOKS, HOME_PAGE_NAMES, type HomePage } from '@/lib/home/dashboardPages';
 import { TOOL_GATE } from '@/lib/offer';
 import { navFamilies, navToolByName, type NavTool } from '@/lib/nav';
 import {
@@ -81,6 +89,7 @@ import {
   PUBLIC_HOME_HREF, SHORTCUTS_WORDS, SHORTCUT_TOOLS, SIDE_MENU_NAME,
 } from '@/lib/shellFrame';
 import { COCKPIT_PRIMARY_TOOL } from '@/lib/toolRegistry';
+import HomePageLink from '@/components/home/HomePageLink';
 import AllTools from '@/components/shell/AllTools';
 import { useRailState } from '@/components/shell/RailState';
 import ShellBrand from '@/components/shell/ShellBrand';
@@ -98,6 +107,8 @@ interface Props {
 
 /** Each shortcut's picture. */
 const SHORTCUT_PICTURES = { Calendar: CalendarDays, Tasks: SquareCheck, Time: Clock3 } as const;
+/** DASH-09 (2027-01-02): the picture of each page of the Dashboard's. */
+const PAGE_PICTURES = { dashboard: LayoutDashboard, statements: FileChartColumn, personal: UserRound, business: BriefcaseBusiness, trading: ChartCandlestick } as const;
 
 /** The shortcuts, each its registry name and the page it opens. One that opens none is a mistake in the list, said by its name. */
 const SHORTCUTS = SHORTCUT_TOOLS.map((shortcut) => {
@@ -148,9 +159,18 @@ export default function Rail({ activeModule, onSelectModule, entitledKeys, isAdm
   const { open, setOpen, drawer, setDrawer, panel, setPanel } = useRailState();
   const menu = useRef<HTMLElement>(null);
   const active = activeToolOf(pathname, activeModule);
-  const onHome = pathname === ANSWERS_HOME;
   const sendBack = () => setDrawer(false);
   const shutTools = () => setPanel(null);
+  /** DASH-09 (2027-01-02): the row of a page of the Dashboard's — its picture, then its name; folded, it is named by its title. */
+  const pageRow = (page: HomePage) => {
+    const Picture = PAGE_PICTURES[page];
+    return (
+      <HomePageLink key={page} page={page} inMenu onPress={sendBack} title={open ? undefined : HOME_PAGE_NAMES[page]} className="fr-rail__row">
+        <Picture aria-hidden="true" />
+        <span>{HOME_PAGE_NAMES[page]}</span>
+      </HomePageLink>
+    );
+  };
 
   // The page's two keys. The modifiers are read first: a browser that fills a form sends a key press that carries no key at all.
   useEffect(() => {
@@ -204,14 +224,14 @@ export default function Rail({ activeModule, onSelectModule, entitledKeys, isAdm
           <ShellBrand onNavigate={sendBack} />
           <button type="button" onClick={sendBack} aria-label={CLOSE_WORDS} className="fr-rail__close"><X aria-hidden="true" /></button>
         </div>
-        <ul className="fr-rail__group">
-          <li>
-            <Link href={ANSWERS_HOME} onClick={sendBack} aria-current={onHome ? 'page' : undefined} title={open ? undefined : HOME_NAME} className="fr-rail__row" data-menu-row data-rail-home>
-              <LayoutDashboard aria-hidden="true" />
-              <span>{HOME_NAME}</span>
-            </Link>
-          </li>
+        <ul className="fr-rail__group" data-rail-home>
+          <li>{pageRow('dashboard')}</li>
+          <li>{pageRow('statements')}</li>
         </ul>
+        <div role="group" aria-label={BOOKS_MENU_WORDS} className="fr-rail__group">
+          <h2 className="fr-rail__name">{BOOKS_MENU_WORDS}</h2>
+          {HOME_BOOKS.map(pageRow)}
+        </div>
         <div role="group" aria-label={SHORTCUTS_WORDS} className="fr-rail__group">
           <h2 className="fr-rail__name">{SHORTCUTS_WORDS}</h2>
           {SHORTCUTS.map(({ name, href, Picture }) => (

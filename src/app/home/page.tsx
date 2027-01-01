@@ -1,5 +1,3 @@
-import AnswersClient from '@/components/answers/AnswersClient';
-
 /**
  * NAV-01c → SHELL-02 — /home: the app's front page and the post-login front door
  * (LoginBox, /login and /hub all land here). STATEMENTS-02 (Alex, 2026-12-20): it holds each book's three statements
@@ -21,9 +19,13 @@ import AnswersClient from '@/components/answers/AnswersClient';
  * has answered nothing does (AnswersClient.tsx). Who may open the page did not change:
  * the middleware turns an unverified visitor away before it is drawn, and every read
  * the page makes is gated in its own route, as the lines above say.
+ *
+ * DASH-09 (2027-01-02): the page mounts the client no more. /home has four pages under it, and one host over them all mounts
+ * it once (layout.tsx), so that walking from one page to another asks no read again. What this file returns is the mark of
+ * the Dashboard at the top, which the browser is scrolled to when the page is opened; the client draws the page by its address.
  */
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
-  return <AnswersClient />;
+  return <div data-home-page="dashboard" />;
 }

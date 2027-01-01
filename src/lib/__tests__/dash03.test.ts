@@ -30,8 +30,10 @@ import { FUNCTIONAL_CURRENCY } from '../books/functionalCurrency';
 import * as bannerLeaf from '../home/homeBanner';
 import { HOME_SPAN_DASH, HomeBannerError, homeBannerLine, homeSpanWords } from '../home/homeBanner';
 import * as datesLeaf from '../home/homeDates';
-import * as nameLeaf from '../home/homeName';
 import { HOME_NAME } from '../home/homeName';
+import * as pagesLeaf from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages — the banner read the name's own leaf until then
+import { HOME_PAGES, HOME_PAGE_NAMES, homePagePath } from '../home/dashboardPages';
+import { ANSWERS_HOME } from '../answers';
 import PageBand from '@/components/shell/PageBand'; // FRAME-01 (2026-12-29): the frame's band — HomeBannerView, the banner's own, until then
 
 const LEAF = 'src/lib/home/homeBanner.ts';
@@ -150,8 +152,8 @@ interface BandDrawn { readonly type: unknown; readonly props: { readonly title: 
 const BandStandIn = (): null => null;
 const HideStandIn = (): null => null;
 const ExportStandIn = (): null => null;
-/** The band's own code over stand-ins: React's state and effects, the address, the browser's today — every import handed in by name. */
-function bandOver(query: string) {
+/** The band's own code over stand-ins: React's state and effects, the address, the browser's today — every import handed in by name. DASH-09 (2027-01-02): re-pointed — it is handed where it stands too, /home when that is not said, and the leaf of the Dashboard's pages. */
+function bandOver(query: string, at: string | null = ANSWERS_HOME) {
   const react = standInReact();
   let address = query;
   const replaced: string[] = [];
@@ -159,12 +161,12 @@ function bandOver(query: string) {
   const window = { location: { search: '', pathname: '/home', hash: '' }, history: { replaceState: (_s: unknown, _t: string, url: string): void => { replaced.push(url); } } };
   const modules: Readonly<Record<string, unknown>> = {
     react: { useState: react.useState, useEffect: react.useEffect },
-    'next/navigation': { useSearchParams: (): URLSearchParams => new URLSearchParams(address) },
+    'next/navigation': { usePathname: (): string | null => at, useSearchParams: (): URLSearchParams => new URLSearchParams(address) }, // DASH-09 (2027-01-02)
     '@/components/home/HomeBandButtons': { HideAmounts: HideStandIn, ExportReport: ExportStandIn }, // DASH-08 (2027-01-01)
     '@/components/shell/PageBand': { __esModule: true, default: BandStandIn }, // FRAME-01 (2026-12-29)
     '@/lib/home/homeBanner': bannerLeaf,
     '@/lib/home/homeDates': datesLeaf,
-    '@/lib/home/homeName': nameLeaf,
+    '@/lib/home/dashboardPages': pagesLeaf, // DASH-09 (2027-01-02): re-pointed — the name's own leaf until then
     '@/lib/localToday': { localToday: (): string => { todayReads.push(react.passes.length); return TODAY; } },
   };
   const required: string[] = [];
@@ -174,13 +176,15 @@ function bandOver(query: string) {
     return modules[name];
   };
   const js = ts.transpileModule(code(BANNER), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React } }).outputText;
-  const exported: { default?: (props: { children?: unknown }) => BandDrawn } = {};
+  const exported: { default?: (props: { children?: unknown }) => BandDrawn | null } = {}; // DASH-09 (2027-01-02): re-pointed — or nothing, at an address that is none of the pages
   new Function('require', 'exports', 'React', 'window', js)(hand, exported, React, window);
   const component = exported.default ?? assert.fail(`${BANNER} has a default export`);
-  return { draw: (): BandDrawn => react.render(() => component({ children: 'what the banner is handed' })), move: (next: string): void => { address = next; }, passes: react.passes as BandDrawn[], replaced, required, todayReads };
+  /** What it draws, settled: a band, or nothing. */
+  const drawn = (): BandDrawn | null => react.render(() => component({ children: 'what the banner is handed' }));
+  return { draw: (): BandDrawn => drawn() ?? assert.fail(`${at}: a band is drawn`), drawn, move: (next: string): void => { address = next; }, passes: react.passes as BandDrawn[], replaced, required, todayReads };
 }
 
-test('N3 ITS OWN CODE, RUN — the first draw holds the page’s name and the currency alone; the next, the address’s span; the address moved, the line follows; neither param, today’s year (DASH-06, 2026-12-31: today’s month until then); refused addresses, the currency alone; it draws the frame’s band and hands it what it is handed (FRAME-01, 2026-12-29: its own view, handed nothing, until then), a button of its own at each side (DASH-08, 2027-01-01), imports eight things (seven until DASH-08), reads the clock on mount alone and writes nothing', () => {
+test('N3 ITS OWN CODE, RUN — the first draw holds the page’s name and the currency alone; the next, the address’s span; the address moved, the line follows; neither param, today’s year (DASH-06, 2026-12-31: today’s month until then); refused addresses, the currency alone; it draws the frame’s band and hands it what it is handed (FRAME-01, 2026-12-29: its own view, handed nothing, until then), a button of its own at each side (DASH-08, 2027-01-01), imports eight things (seven until DASH-08), reads the clock on mount alone and writes nothing; its name is the page’s at its address, each page under the Dashboard its own, and an address of none has no band (DASH-09, 2027-01-02)', () => {
   const lineOver = (query: string): readonly string[] => bandOver(query).draw().props.line;
   const band = bandOver('keep=kite&from=2031-01-05&to=2031-01-20');
   const drawn = band.draw();
@@ -196,11 +200,19 @@ test('N3 ITS OWN CODE, RUN — the first draw holds the page’s name and the cu
   assert.deepEqual(lineOver('keep=kite'), ['Jan 1 – Dec 31, 2031', FUNCTIONAL_CURRENCY]);
   for (const refused of ['from=2031-01-21&to=2031-01-20', 'from=2031-01-05&to=soon', 'to=2031-01-20']) assert.deepEqual(lineOver(refused), [FUNCTIONAL_CURRENCY], refused);
   // ITS EIGHT IMPORTS; it writes nothing. DASH-08 (2027-01-01): re-pointed — seven until then, the two buttons' file the eighth.
-  assert.deepEqual([...new Set(band.required)].sort(), ['@/components/home/HomeBandButtons', '@/components/shell/PageBand', '@/lib/home/homeBanner', '@/lib/home/homeDates', '@/lib/home/homeName', '@/lib/localToday', 'next/navigation', 'react']);
+  assert.deepEqual([...new Set(band.required)].sort(), ['@/components/home/HomeBandButtons', '@/components/shell/PageBand', '@/lib/home/dashboardPages', '@/lib/home/homeBanner', '@/lib/home/homeDates', '@/lib/localToday', 'next/navigation', 'react']); // DASH-09 (2027-01-02): re-pointed — eight still: the leaf of the Dashboard's pages, where the name's own leaf was
   assert.deepEqual(band.replaced, [], 'it writes no address');
   const banner = code(BANNER);
   assert.doesNotMatch(banner, /replaceState|pushState|useRouter|router\.|localStorage|sessionStorage|document\.cookie|indexedDB|\bfetch\(/, 'it writes nothing and reads no route');
-  assert.equal(count(banner, 'return <PageBand title={HOME_NAME} line={homeBannerLine(span)}><HideAmounts />{children}<ExportReport /></PageBand>;'), 1); // DASH-08 (2027-01-01): re-pointed — {children} alone in the band until then
+  assert.equal(count(banner, 'return <PageBand title={HOME_PAGE_NAMES[page]} line={homeBannerLine(span)}><HideAmounts />{children}<ExportReport /></PageBand>;'), 1); // DASH-08 (2027-01-01): re-pointed — {children} alone in the band until then // DASH-09 (2027-01-02): re-pointed — titled by the page at the address; by HOME_NAME, on every address, until then
+  // DASH-09 (2027-01-02): THE PAGE AT THE ADDRESS names the band — the Dashboard and each page under it, its own name over the same line — and an address that is none of them has no band: nothing is drawn, on the first draw and after it.
+  const dated = 'from=2031-01-05&to=2031-01-20';
+  assert.deepEqual(HOME_PAGES.map((page) => { const { type, props } = bandOver(dated, homePagePath(page)).draw(); return [type, props.title, props.line]; }), HOME_PAGES.map((page) => [BandStandIn, HOME_PAGE_NAMES[page], ['Jan 5 – Jan 20, 2031', FUNCTIONAL_CURRENCY]]));
+  assert.equal(new Set(HOME_PAGES.map((page) => HOME_PAGE_NAMES[page])).size, 5, 'five pages, five names');
+  for (const none of [`${ANSWERS_HOME}/made-up`, `${ANSWERS_HOME}/`, `${ANSWERS_HOME}/Personal`, '/made-up', '/', null]) {
+    const nowhere = bandOver(dated, none);
+    assert.deepEqual([nowhere.drawn(), nowhere.passes], [null, [null, null]], `${none}: no band`);
+  }
 });
 
 // ── N4 · THE HOME ────────────────────────────────────────────────────────────

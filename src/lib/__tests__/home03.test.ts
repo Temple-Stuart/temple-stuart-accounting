@@ -26,6 +26,7 @@ import { THE_SORT } from '../nav';
 
 const FRONT_DOOR = 'src/app/page.tsx';
 const HOME_PAGE = 'src/app/home/page.tsx';
+const HOME_LAYOUT = 'src/app/home/layout.tsx'; // DASH-09 (2027-01-02): the one host over /home and the pages under it
 const HOST = 'src/components/answers/AnswersClient.tsx';
 const LAUNCHER = 'src/components/home/ModuleLauncher.tsx';
 const TAB_PAGE = 'src/app/[tab]/page.tsx';
@@ -65,13 +66,21 @@ test('A a signed-in / lands on /home — the rail\'s HOME, the day card\'s page:
   assert.equal((page.match(/<HomeClient /g) ?? []).length, 1, 'HomeClient renders at / only for the compliance carve-out');
   assert.match(comments(FRONT_DOOR), /HOME-03 \(Alex, 2026-10-27\) — \/home IS THE HOME/);
   assert.match(comments(FRONT_DOOR), /HOME-02 \(Alex, 2026-10-25\) — A SIGNED-IN `\/` LANDS ON \/runway/, 'the history stays');
-  // The rail highlights HOME on /home.
+  // The rail highlights HOME on /home. DASH-09 (2027-01-02): re-pointed — its first row is the one link to a page (src/components/home/HomePageLink.tsx), which says the page at the
+  // address on that page's own row, and the Dashboard's address is ANSWERS_HOME by the leaf of the pages; the rail read the address itself, into onHome, until then.
   const rail = code('src/components/shell/Rail.tsx');
-  assert.match(rail, /import \{ ANSWERS_HOME \} from '@\/lib\/answers';/);
-  assert.match(rail, /const onHome = pathname === ANSWERS_HOME;/);
+  assert.match(rail, /<li>\{pageRow\('dashboard'\)\}<\/li>/);
+  assert.doesNotMatch(rail, /onHome/);
+  const link = code('src/components/home/HomePageLink.tsx');
+  assert.match(link, /const here = homePageOf\(usePathname\(\)\);/);
+  assert.match(link, /aria-current=\{inMenu && here === page \? 'page' : undefined\}/);
+  assert.match(code('src/lib/home/dashboardPages.ts'), /import \{ ANSWERS_HOME \} from '@\/lib\/answers';/);
+  assert.match(code('src/lib/home/dashboardPages.ts'), /export const homePagePath = \(page: HomePage\): string => \(page === 'dashboard' \? ANSWERS_HOME : /);
   // /home is served, and protected: not a public path, so the middleware's gate sends a guest to '/'.
   assert.match(code(HOME_PAGE), /export const dynamic = 'force-dynamic';/);
-  assert.match(code(HOME_PAGE), /return <AnswersClient \/>;/); assert.doesNotMatch(code(HOME_PAGE), /offerAvailability/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the page hands the client no offer map — it fed the answer cards, which left (offerAvailability={offerAvailabilityFromEnv(process.env)} until then)'); // FRAME-01 (2026-12-29): re-pointed — the page hands the client no viewer: the client names them from the one read it makes; `<AnswersClient viewer={viewer ?? ''} />` until then
+  assert.match(code(HOME_LAYOUT), /export const dynamic = 'force-dynamic';/); // DASH-09 (2027-01-02): the host over it too
+  assert.match(code(HOME_LAYOUT), /\{children\}\s*<AnswersClient \/>/); assert.doesNotMatch(code(HOME_PAGE), /AnswersClient/); assert.doesNotMatch(code(HOME_LAYOUT), /offerAvailability/); // DASH-09 (2027-01-02): re-pointed — the layout mounts the client, once for /home and the pages under it, handing it nothing; the page returned it until then, and mounts it no more
+  assert.doesNotMatch(code(HOME_PAGE), /offerAvailability/, 'HOME-CLEAR-01 (Alex, 2026-12-10): the page hands the client no offer map — it fed the answer cards, which left (offerAvailability={offerAvailabilityFromEnv(process.env)} until then)'); // FRAME-01 (2026-12-29): re-pointed — the page hands the client no viewer: the client names them from the one read it makes; `<AnswersClient viewer={viewer ?? ''} />` until then
   const mw = code(MIDDLEWARE);
   const publicPaths = mw.slice(mw.indexOf('const PUBLIC_PATHS = ['), mw.indexOf('function isPublic('));
   assert.doesNotMatch(publicPaths, /'\/home'/, '/home is not public');

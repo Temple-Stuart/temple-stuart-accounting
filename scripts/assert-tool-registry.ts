@@ -2632,7 +2632,7 @@ for (const e of ORPHAN_EXCEPTIONS) {
  * genuinely gains a page. ORPHAN_EXCEPTIONS is the one that may only shrink.
  */
 const SHELL_PAGES: ReadonlyArray<{ route: string; door: string }> = [
-  { route: '/home', door: 'rail — Home, the rail\'s first entry' },
+  { route: '/home', door: 'rail — Home, the rail\'s first entry' }, { route: '/home/[page]', door: 'rail — the rows of the statements and of each book, under the Dashboard (src/lib/home/dashboardPages.ts)' }, // DASH-09 (2027-01-02): the four pages under the Dashboard, on this line so that no line of the file moves
   { route: '/owner', door: 'utilities menu — Owner · accounts (src/lib/shellMenu.ts OWNER_UTILITIES)' },
   { route: '/data-observatory', door: 'utilities menu — Data observatory' },
   // INCOME-01 (Alex, 2026-12-18): the entry for /income stood on this line and left the list — its page is a redirect to /home now (src/app/income/page.tsx; its figures are on the cards of /home), and a redirect to a doored page is its own door (the fixpoint of the reachability law), which the orphan law counts as a dated redirect. Until then the shell doored it from the utilities menu, as the MONEY IN read "Income" (COMPARE-01, 2026-12-11; from the rail since HOME-CLEAR-01, 2026-12-10; from the sheet on HOME before that).

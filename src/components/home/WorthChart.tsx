@@ -24,6 +24,11 @@
  * DASH-08 (2027-01-01): WITH THE PAGE'S AMOUNTS HIDDEN (homePicks.ts useAmounts) days that were read are not drawn at all: a line says as much as its figures do. One
  * button stands in their place and shows the amounts again, on the whole page. The measure, its rule and its list stay. What is said where there
  * are no days is said as before; whether a bank account is linked is not, since that is said of days.
+ *
+ * DASH-09 (2027-01-02): A CHART FOR EACH PAGE. It is told whose it is (owner: the Dashboard's when it is not told, or a book's page's), and its
+ * list, its name and its rule are that one's (worthChart.ts WORTH_SCOPES): the three measures above are the Dashboard's, and a book's page has
+ * two of its own. It is told the words for no days too (none) — a page with no book of its kind says that, where dates with no books day say
+ * what they said — and the words for cash with no bank account linked are the scope's.
  */
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrowDownRight, ArrowUpRight, ChevronDown, Eye, Info } from 'lucide-react';
@@ -35,9 +40,9 @@ import type { IsoDay } from '@/lib/budget/report';
 import { NOTHING_IN_DATES_WORDS } from '@/lib/home/compareCards';
 import { SHOW_AMOUNTS_WORDS } from '@/lib/home/hiddenAmounts';
 import {
-  BEAD, HALO, MARK_GAP, NO_LINKED_CASH_WORDS, WENT_DOWN_WORDS, WENT_UP_WORDS, WORDS_DROP, WORTH_KEYS, WORTH_MEASURES, WORTH_RULE_WORDS,
-  chartDayWords, dayBoxOf, nearestOf, pointWords, shownDaysWords, walkBoxOf, worthPlotOf, worthViewOf, worthWindowsOf,
-  type WorthDay, type WorthKey, type WorthPlot, type WorthPoint, type WorthView, type WorthWindowKey,
+  BEAD, HALO, MARK_GAP, WENT_DOWN_WORDS, WENT_UP_WORDS, WORDS_DROP, WORTH_RULE_WORDS, WORTH_SCOPES,
+  chartDayWords, dayBoxOf, nearestOf, pointWords, shownDaysWords, walkBoxOf, worthMeasureOf, worthPlotOf, worthViewOf, worthWindowsOf,
+  type WorthDay, type WorthKey, type WorthOwner, type WorthPlot, type WorthPoint, type WorthView, type WorthWindowKey,
 } from '@/lib/home/worthChart';
 import { LEDGER_LOADING_WORDS } from '@/lib/operations/ledger';
 
@@ -154,10 +159,15 @@ interface Props {
   readonly state: CardState<readonly WorthDay[] | null>;
   /** Whether the page's dates are this year. */
   readonly thisYear: boolean;
+  /** DASH-09 (2027-01-02): whose chart it is — the Dashboard's when it is not told. */
+  readonly owner?: WorthOwner;
+  /** DASH-09 (2027-01-02): the words in place of no days — that nothing is in the dates, when it is not told. */
+  readonly none?: string;
 }
 
-export default function WorthChart({ state, thisYear }: Props) {
-  const [measure, setMeasure] = useState<WorthKey>('worth');
+export default function WorthChart({ state, thisYear, owner = 'dashboard', none = NOTHING_IN_DATES_WORDS }: Props) {
+  const scope = WORTH_SCOPES[owner];
+  const [measure, setMeasure] = useState<WorthKey>(scope.measures[0].key);
   const [picked, setPicked] = useState<{ readonly on: string; readonly window: WorthWindowKey } | null>(null);
   const [asking, setAsking] = useState(false);
   const [amounts, pickAmounts] = useAmounts();
@@ -167,7 +177,7 @@ export default function WorthChart({ state, thisYear }: Props) {
   const shown = picked !== null && picked.on === on ? picked.window : 'all';
   const windows = days === null ? [] : worthWindowsOf(days, thisYear);
   const view = days === null ? null : worthViewOf(days, measure, shown);
-  const { name, rule } = WORTH_MEASURES[measure];
+  const { name, rule } = worthMeasureOf(owner, measure);
   const shows = amounts === 'shown';
   return (
     <section aria-label={name} className="fr-block fr-graph" data-worth-chart={state.kind}>
@@ -176,7 +186,7 @@ export default function WorthChart({ state, thisYear }: Props) {
           <span>{name}</span>
           <ChevronDown aria-hidden="true" />
           <select value={measure} onChange={(event) => setMeasure(event.target.value as WorthKey)}>
-            {WORTH_KEYS.map((key) => <option key={key} value={key}>{WORTH_MEASURES[key].name}</option>)}
+            {scope.measures.map(({ key, name: words }) => <option key={key} value={key}>{words}</option>)}
           </select>
         </label>
         <button type="button" className="fr-graph__rule" aria-label={WORTH_RULE_WORDS} onClick={() => setAsking(true)}><Info aria-hidden="true" /></button>
@@ -194,9 +204,9 @@ export default function WorthChart({ state, thisYear }: Props) {
       </div>
       {state.kind === 'reading' && <p className="fr-none">{LEDGER_LOADING_WORDS}</p>}
       {state.kind === 'failed' && state.words.map((words, i) => <p key={i} className="fr-none fr-down" role="alert">{words}</p>)}
-      {state.kind === 'ok' && days === null && <p className="fr-none">{NOTHING_IN_DATES_WORDS}</p>}
+      {state.kind === 'ok' && days === null && <p className="fr-none">{none}</p>}
       {days !== null && !shows && <button type="button" className="fr-btn fr-btn--line fr-graph__show" onClick={() => pickAmounts('shown')}><Eye aria-hidden="true" />{SHOW_AMOUNTS_WORDS}</button>}
-      {shows && days !== null && view === null && <p className="fr-none">{NO_LINKED_CASH_WORDS}</p>}
+      {shows && days !== null && view === null && <p className="fr-none">{scope.noCash}</p>}
       {shows && view !== null && <WorthTotal view={view} />}
       {shows && view !== null && <WorthRoom name={name} points={view.points} />}
     </section>

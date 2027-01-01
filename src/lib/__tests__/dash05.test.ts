@@ -38,6 +38,7 @@ import {
 } from '../home/balanceSheetCard';
 import type { CompareRead } from '../home/compareCards';
 import { NOTHING_IN_DATES_WORDS } from '../home/compareCards';
+import * as dashboardPages from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages, which the host reads its address by
 import * as homeDates from '../home/homeDates';
 import { homeDatesOf, type HomeSpan } from '../home/homeDates';
 import * as homeStatements from '../home/homeStatements';
@@ -857,7 +858,8 @@ function hostOver(first: HomeSpan, answer: (from: string, last: string) => Balan
   const hand = (name: string): unknown => {
     switch (name) {
       case 'react': return React;
-      case 'next/navigation': return { useSearchParams: () => new URLSearchParams({ from: bar.from, to: bar.to }) };
+      case 'next/navigation': return { usePathname: () => dashboardPages.homePagePath('dashboard'), useSearchParams: () => new URLSearchParams({ from: bar.from, to: bar.to }) }; // DASH-09 (2027-01-02): re-pointed — the host asks which page of the Dashboard its address is, so it is handed an address, /home, and the leaf of the pages
+      case '@/lib/home/dashboardPages': return dashboardPages; // DASH-09 (2027-01-02)
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
       case '@/components/home/HomeReport': return homeReportCard; // DASH-07 (2027-01-01): re-pointed — the page draws its one card of statements; the real one

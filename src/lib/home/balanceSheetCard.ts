@@ -55,6 +55,8 @@
  * THE TRADING CARD (DASH-07, 2027-01-01): beside the cards, and not one of them, both answers hold a card of every Trading book's own
  *   accounts (TRADING_CARD_KEY; tradingCardOver), over the same columns and made as a company's is: what they own, what they owe, then
  *   Your equity. The cards are what they were: on the Personal card a Trading book is still one line, what it owns less what it owes.
+ *   DASH-09 (2027-01-02): with two Trading books or more, each of its lines says whose it is — its name, then its book's. Two books
+ *   hold the same accounts, and two lines of one name told a reader nothing of which was which. With one book nothing changes.
  * THE MONEY: every figure through functionalMoneyWords; this directory is in the books currency lane
  *   (scripts/assert-tool-registry.ts, the books currency law).
  *
@@ -65,7 +67,7 @@ import { isIsoDay } from '@/lib/budget/days';
 import type { IsoDay } from '@/lib/budget/report';
 import { shiftDay } from '@/lib/budget/reportView';
 import type { HomeSpan } from '@/lib/home/homeDates';
-import type { MonthCardAmount } from '@/lib/home/monthCards';
+import { NOTE_JOIN, type MonthCardAmount } from '@/lib/home/monthCards';
 import { TOTAL_WORD, type StatementLine } from '@/lib/home/statementCard';
 import { BOOK_WORDS, bookWordOf } from '@/lib/operations/ledger';
 import { dayWords } from '@/lib/operations/work';
@@ -435,15 +437,25 @@ function cardsOver<Row>(books: readonly BookOver[], names: readonly string[], ro
 /**
  * THE TRADING CARD OVER THE SAME COLUMNS (DASH-07, 2027-01-01): every Trading book's own accounts in one card, made as a company's is — what
  * they own and what they owe, each in code order, then Your equity, the one less the other. With no Trading book it holds no group, and nothing.
+ * DASH-09 (2027-01-02): with two Trading books or more, a line's name is followed by its book's; with one it is the account's alone.
  */
 function tradingCardOver<Row>(books: readonly BookOver[], names: readonly string[], rowOf: RowOf<Row>): BalanceSheetCard<Row> {
   const trading = books.filter((over) => over.word === BOOK_WORDS.trading);
+  const several = trading.length > 1;
+  /** One side of every Trading book, in code order: each account a line, which says whose it is when there are several books. */
+  const linesOf = (side: 'assets' | 'liabilities'): CardLine[] => trading
+    .flatMap((over) => over[side].map((account) => ({ account, book: over.book.name })))
+    .sort((a, b) => byCode(a.account, b.account))
+    .map(({ account, book }): CardLine => {
+      const line = accountLineOf(account);
+      return several ? { ...line, name: `${line.name}${NOTE_JOIN}${book}` } : line;
+    });
   return {
     key: TRADING_CARD_KEY,
     title: BALANCE_SHEET_TITLE,
     groups: [
-      ...groupOf(IT_OWNS_WORDS, trading.flatMap((over) => over.assets).sort(byCode).map(accountLineOf), names, rowOf),
-      ...groupOf(IT_OWES_WORDS, trading.flatMap((over) => over.liabilities).sort(byCode).map(accountLineOf), names, rowOf),
+      ...groupOf(IT_OWNS_WORDS, linesOf('assets'), names, rowOf),
+      ...groupOf(IT_OWES_WORDS, linesOf('liabilities'), names, rowOf),
     ],
     bottom: rowOf(`${TRADING_CARD_KEY}\u0000equity`, YOUR_EQUITY_WORDS, columnSums(trading.map((over) => over.ownsLessOwes), YOUR_EQUITY_WORDS, names)),
   };

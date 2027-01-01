@@ -33,6 +33,7 @@ import * as homeStatements from '../home/homeStatements';
 import {
   PERSONAL_DRAWS_CODE, PERSONAL_FLOW_KEY, type SpanStatementsRead,
 } from '../home/homeStatements';
+import * as dashboardPages from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages, which the host reads its address by
 import * as homeDates from '../home/homeDates';
 import { homeDatesOf } from '../home/homeDates';
 import { REPORT_TITLE } from '../home/homeReport';
@@ -209,6 +210,7 @@ const HOST_IMPORTS = [
   '@/lib/home/homeStatements', '@/lib/home/statementCard', '@/lib/localToday', '@/lib/operations/ledger',
   '@/components/home/HomeTop', // DASH-06 (2026-12-31): re-pointed — the page mounts its top over the statements; stood in below, drawing nothing (dash06.test.ts runs its own code)
   '@/components/home/HomeReport', // DASH-07 (2027-01-01): re-pointed — the page draws its one card of statements; the real one
+  '@/lib/home/dashboardPages', // DASH-09 (2027-01-02): re-pointed — the host asks which page of the Dashboard its address is; the real leaf, and the address /home below
 ];
 /** HomeStatements.tsx's own code, compiled and run: its three readers stand-ins that note what they are asked and answer the made-up reads; the address the bar's pair; today the made-up one; the views and the leaves the real ones. */
 function hostOf(asked: Asked): () => React.ReactNode {
@@ -217,7 +219,8 @@ function hostOf(asked: Asked): () => React.ReactNode {
     if (!HOST_IMPORTS.includes(name)) throw new Error(`truthoff01: ${HOST} imports ${name} — not one of the ${HOST_IMPORTS.length} it is handed`);
     switch (name) {
       case 'react': return React;
-      case 'next/navigation': return { useSearchParams: () => search };
+      case 'next/navigation': return { usePathname: () => dashboardPages.homePagePath('dashboard'), useSearchParams: () => search }; // DASH-09 (2027-01-02): re-pointed — and where it stands
+      case '@/lib/home/dashboardPages': return dashboardPages; // DASH-09 (2027-01-02)
       case '@/components/home/HomeBalanceSheets': return homeBalanceSheets;
       case '@/components/home/HomeStatementCard': return homeStatementCard;
       case '@/components/home/HomeTop': return { default: () => null };

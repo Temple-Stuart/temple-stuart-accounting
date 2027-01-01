@@ -11,6 +11,8 @@
  *   · useExportPanel — off while the page has no statements to take, then shut, or open.
  * The first two are kept by the browser, each as its one word under its own name, for the next visit: no amount is, and nothing is sent. The third is
  * kept nowhere.
+ * DASH-09 (2027-01-02): A FOURTH PICK, useReportAsked — what a number of a book's page asks the card of statements for (HomeTop.tsx picks it,
+ * HomeReport.tsx answers it and puts it back to nothing). It is kept nowhere either.
  *
  * THE BROWSER IS ASKED ONCE, when somebody first draws by a pick, and never by the server, which draws the first word. A word it holds that is none
  * of the pick's is nothing kept. Another tab of the page is followed: what it picks is picked here, and what it takes away is the first word
@@ -23,7 +25,7 @@
  * The shell's own file: no registry row.
  */
 import { useSyncExternalStore } from 'react';
-import { REPORT_VIEW_KEYS } from '@/lib/home/homeReport';
+import { REPORT_ASKS, REPORT_VIEW_KEYS } from '@/lib/home/homeReport';
 
 /** What a pick answers: the word it is on, and the way to pick another. */
 export type Picked<Word extends string> = readonly [Word, (word: Word) => void];
@@ -91,3 +93,5 @@ export const useAmounts = pickOf('ts-dashboard-amounts', ['shown', 'hidden']);
 export const useReportView = pickOf('ts-dashboard-view', REPORT_VIEW_KEYS);
 /** The panel the band's Export opens: off while no statements stand on the page. */
 export const useExportPanel = pickOf(null, ['off', 'shut', 'open']);
+/** DASH-09 (2027-01-02): what a number asks the card of statements for: nothing, until one is pressed. */
+export const useReportAsked = pickOf(null, REPORT_ASKS);

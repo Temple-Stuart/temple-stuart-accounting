@@ -35,6 +35,8 @@ import { NO_DAYS_BOOK_ASKED_WORDS, readOwnAccountDayRows } from '../books/ownAcc
 import * as statements from '../books/statements';
 import { shiftDay } from '../budget/reportView';
 import * as balanceSheetCard from '../home/balanceSheetCard';
+import * as bookTop from '../home/bookTop'; // DASH-09 (2027-01-02): the leaf of a book's four numbers, which the top reads
+import * as dashboardPages from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages
 import { balanceSheetDaysOf, type BalanceMonthsRead, type BalanceSheetDay, type BalanceSheetRead, type BankAccountRead, type BankTie } from '../home/balanceSheetCard';
 import * as compareCards from '../home/compareCards';
 import type { CompareRead } from '../home/compareCards';
@@ -1244,14 +1246,14 @@ const componentOf = (module: Props, name = 'default'): React.ComponentType<Props
 const settled = async (): Promise<void> => { for (let i = 0; i < 25; i += 1) await new Promise<void>((resolve) => { setImmediate(resolve); }); };
 
 /** DASH-08 (2027-01-01): what the top and its chart draw by besides what they are handed — the page's amounts, shown. Hidden ones are dash08.test.ts's. */
-const AMOUNTS_SHOWN = { useAmounts: () => ['shown', () => assert.fail('no amount is hidden or shown here')] };
+const AMOUNTS_SHOWN = { useAmounts: () => ['shown', () => assert.fail('no amount is hidden or shown here')], useReportAsked: () => ['nothing', () => assert.fail('no number is pressed here')] }; // DASH-09 (2027-01-02): re-pointed — and no number pressed: a number of a book's page asks the card of statements for what it stands on (dash09.test.ts presses them)
 /** FrameDialog.tsx's own code on a stage. */
 const dialogOn = (set: Stage): Props => set.load(DIALOG, { 'lucide-react': pictures('X'), '@/lib/shellFrame': shellFrame });
-/** HomeTop.tsx's own code on a stage: its two readers and its chart are the test's, its leaves the real ones. DASH-08 (2027-01-01): re-pointed — the amounts shown, the dialog a part opens in, and an account's panel stood in with them. */
+/** HomeTop.tsx's own code on a stage: its two readers and its chart are the test's, its leaves the real ones. DASH-08 (2027-01-01): re-pointed — the amounts shown, the dialog a part opens in, and an account's panel stood in with them. DASH-09 (2027-01-02): re-pointed — the pictures of a book's numbers, the one link to a page stood in, and the three leaves the top reads since: a book's four numbers, the Dashboard's pages, and the words for dates that hold nothing. */
 const topOn = (set: Stage, readers: { readonly readBalanceMoves: unknown; readonly readStatementEntries: unknown }): Props => set.load(TOP, {
   '@/components/home/homePicks': AMOUNTS_SHOWN, '@/components/home/HomeReport': { LinePanel: 'line-panel' }, '@/components/shell/FrameDialog': dialogOn(set),
   '@/lib/home/hiddenAmounts': hiddenAmounts, '@/lib/home/homeReport': homeReport,
-  'lucide-react': pictures('BriefcaseBusiness', 'ChartCandlestick', 'ChevronDown', 'Plane', 'UserRound'),
+  'lucide-react': pictures('Banknote', 'BriefcaseBusiness', 'ChartCandlestick', 'ChartColumnBig', 'ChartLine', 'ChevronDown', 'ChevronRight', 'PiggyBank', 'Plane', 'ReceiptText', 'Scale', 'UserRound', 'Wallet'), '@/components/home/HomePageLink': { default: 'home-page-link' }, '@/lib/home/bookTop': bookTop, '@/lib/home/compareCards': compareCards, '@/lib/home/dashboardPages': dashboardPages,
   '@/components/home/WorthChart': { default: 'worth-chart' },
   '@/components/home/balanceSheetReads': { readBalanceMoves: readers.readBalanceMoves },
   '@/components/home/statementReads': { readStatementEntries: readers.readStatementEntries },
@@ -1282,7 +1284,7 @@ test('T8 ITS OWN CODE, RUN — the moves asked once over the span the statements
   }));
   const show = (bar: HomeSpan, statementsHeld?: StatementsOfTop): void => {
     const reads = everyRead(bar);
-    set.show(createElement(Top, { statements: statementsHeld === undefined ? statementsFrom(reads) : statementsHeld, span: bar, today: TODAY, time: reads.time, sheets: reads.sheets }));
+    set.show(createElement(Top, { page: 'dashboard', statements: statementsHeld === undefined ? statementsFrom(reads) : statementsHeld, span: bar, today: TODAY, time: reads.time, sheets: reads.sheets })); // DASH-09 (2027-01-02): re-pointed — the top is told its page, the Dashboard here; it drew the Dashboard's alone until then
   };
   const answered = async (): Promise<void> => { await settled(); set.draw(); };
   const chart = (): HomeTopState['chart'] => set.one('worth-chart').props.state as HomeTopState['chart'];
@@ -1347,7 +1349,7 @@ test('T8 ITS OWN CODE, RUN — the moves asked once over the span the statements
     const reads: Record<string, string[]> = { time: [], statements: [], months: [], ends: [], sheets: [] };
     const reader = <T,>(name: string, answer: (from: string, through: string) => T) => async (from: string, through: string): Promise<Read<T>> => { reads[name].push(`${from} ${through}`); return fine(answer(from, through)); };
     const modules: Props = {
-      'next/navigation': { useSearchParams: () => new URLSearchParams(address) },
+      'next/navigation': { usePathname: () => dashboardPages.homePagePath('dashboard'), useSearchParams: () => new URLSearchParams(address) }, '@/lib/home/dashboardPages': dashboardPages, // DASH-09 (2027-01-02): re-pointed — the page asks which page of the Dashboard its address is: /home here, and the real leaf
       '@/components/home/HomeBalanceSheets': { BalanceSheetCardView: 'balance-sheet-card' },
       '@/components/home/HomeStatementCard': { CashFlowCard: 'cash-flow-card', ProfitAndLossCard: 'income-statement-card', READING: 'reading', REFUSED: 'refused' },
       '@/components/home/HomeTop': { default: 'home-top' },
@@ -1371,10 +1373,10 @@ test('T8 ITS OWN CODE, RUN — the moves asked once over the span the statements
   };
   assert.equal(HOME_OPENING_PICK, 'this-year');
   const home = await pageOf('');
-  assert.deepEqual(home.first, { order: ['home-top', 'div'], top: [{ statements: { kind: 'reading' }, span: YEAR, today: TODAY, time: null, sheets: null }] }, 'with no dates in the address, on this year — its top drawn over the statements while they are read');
+  assert.deepEqual(home.first, { order: ['home-top', 'div'], top: [{ page: 'dashboard', statements: { kind: 'reading' }, span: YEAR, today: TODAY, time: null, sheets: null }] }, 'with no dates in the address, on this year — its top drawn over the statements while they are read'); // DASH-09 (2027-01-02): re-pointed — and its page
   assert.deepEqual(home.order, ['home-top', 'div'], 'the top, then the statements');
   const { time, sheets } = everyRead(YEAR);
-  assert.deepEqual(home.top, [{ statements: statementsFrom(everyRead(YEAR)), span: YEAR, today: TODAY, time, sheets }]);
+  assert.deepEqual(home.top, [{ page: 'dashboard', statements: statementsFrom(everyRead(YEAR)), span: YEAR, today: TODAY, time, sheets }]); // DASH-09 (2027-01-02): re-pointed — and its page
   assert.deepEqual(home.reads, { time: [`${YEAR.from} ${YEAR.to}`], statements: [`${YEAR.from} ${TODAY}`], months: [`${YEAR.from} ${TODAY}`], ends: [`${YEAR.from} ${TODAY}`], sheets: [`2036-12-31 ${TODAY}`] }, 'each read once, over this year');
   const spring = await pageOf('from=2037-03-01&to=2037-05-31');
   assert.deepEqual([spring.order, spring.top.map(({ span }) => span)], [['home-top', 'div'], [SPRING]], 'the address’s dates, when it holds some');
