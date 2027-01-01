@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getVerifiedEmail } from '@/lib/cookie-auth';
+import { getCurrentUser } from '@/lib/auth-helpers';
 import { googleFetch, GooglePlacesQuotaError } from '@/lib/googlePlacesQuota';
 
 // Server-side Google Places photo proxy. Two modes:
@@ -12,8 +12,8 @@ import { googleFetch, GooglePlacesQuotaError } from '@/lib/googlePlacesQuota';
 const PHOTO_CACHE = 'public, max-age=604800, stale-while-revalidate=86400';
 
 export async function GET(req: NextRequest) {
-  const userEmail = await getVerifiedEmail();
-  if (!userEmail) {
+  const user = await getCurrentUser();
+  if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
