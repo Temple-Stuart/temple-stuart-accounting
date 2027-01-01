@@ -821,7 +821,7 @@ test('P5 the words and the counts: every word drawn in the sixteen states is a l
   const leaf = code(CASTLE_LEAF);
   const files = srcFiles();
   /** FOUND, AND HELD AS IT IS: one of the README's new lines was typed on main already, in two leaves this step does not edit — as the title of a group of the plans' leaf, and, with a full stop, as the title of a step of the how-to's. Neither is this section's: each is named here, and no third file may type it. */
-  const HELD_BEFORE: Readonly<Record<string, readonly string[]>> = { 'Plan your days and what they cost': ['src/lib/howTo.ts', 'src/lib/offer/plans.ts'], 'Match payments to your books': ['src/lib/frontPage.ts'] }; // FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's software section says it too, inside a longer sentence
+  const HELD_BEFORE: Readonly<Record<string, readonly string[]>> = { 'Plan your days and what they cost': ['src/lib/howTo.ts', 'src/lib/offer/plans.ts'] }; // FRONT-PAGE-01 (2026-12-28): re-pointed — the guest home page's software section says it too, inside a longer sentence; FRONT-DASH-01 (2027-01-02): re-pointed — that sentence left the page, so the entry for Match payments to your books left this list
   for (const typed of strings) {
     assert.equal(count(leaf, asLiteral(typed)), 1, `${asLiteral(typed)} is typed once in the castle's leaf, whole`);
     assert.deepEqual(files.filter((file) => file !== CASTLE_LEAF && code(file).includes(typed)).sort(), [...(HELD_BEFORE[typed] ?? [])], `${typed}: typed in no other file's code under src${HELD_BEFORE[typed] ? ', but the two older leaves that held its words already' : ''}`);

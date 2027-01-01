@@ -27,24 +27,34 @@ from `ds.ts` instead of copy-pasting Tailwind strings.
 
 ## The guest home page (FRONT-PAGE-01, 2026-12-28)
 The home page of a visitor who is not signed in has a design of its own, whole, and it is no part of the system above. Its
-spec is `design-refs/service-pay-01/` since SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): `Front-Page-Reference.html` is
-the page, in every state, and the README beside it says how its services behave. The README in `design-refs/front-page-01/`
-still says how every other part does. The page stands in `src/components/front-page/`, one file for each part of it, and
-`GuestLanding` mounts it.
+spec is `design-refs/front-dash-01/` since FRONT-DASH-01 (Alex, design canvas, 2027-01-02): `Front-Page-Reference.html` is
+the page, in every state, and the README beside it says how its hero and its Financial Software section behave, with every
+figure of the sample account. The README in `design-refs/service-pay-01/`, the spec from SERVICE-PAY-01 (2026-12-29) until
+then, still rules how the services behave; and the one in `design-refs/front-page-01/` still rules every other part, but for
+its sections The software panel and The sample account, whose place the new README takes. The page stands in
+`src/components/front-page/`, one file for each part of it, and `GuestLanding` mounts it.
 
 Its stylesheet is `src/components/front-page/front-page.css`, the reference's own block, byte for byte. Every class opens with
 `fp-` and every colour with `--fp-`, so no other page wears it: `globals.css` holds no rule of it, `src/lib/ds.ts` holds no
 class of it, and nothing in it is a token of the app. A change to its look is made in the reference first and carried across.
 
+The Financial Software section holds one window, `.fp-win`, which draws the app's own Dashboard for a sample account
+(FRONT-DASH-01, 2027-01-02). It wears the app frame's ink, gray and hairline at the frame's own values: `--fp-ink`,
+`--fp-gray` and `--fp-hair` are `--fr-ink`, `--fr-gray` and `--fr-line` of `src/components/shell/frame.css`, and they are set
+on `.fp-win` alone, so they are no colours of the page and stand in no row of the table below. What the window holds is
+sized by the window's own width, not the screen's: `container-type: inline-size`, and the sheet's `@container` blocks. Every
+figure in it is worked from one table, the 22 accounts of `src/lib/sampleDashboard.ts`, which the README lists by month.
+
 Its words are typed once, in `src/lib/frontPage.ts`, and those of its five services, with their questions and fees, in
 `src/lib/frontServices.ts`. The terms those services stand on are `src/lib/serviceTerms.ts`, drawn at `/terms/services`. A
-word that has a home elsewhere is read there.
+word that has a home elsewhere is read there. The window's words are the signed-in Dashboard's own; `src/lib/sampleDashboard.ts`
+types each once, so that the page does not load the ledger with them, and the test holds each to its home.
 
 Its colours, as the stylesheet's first block sets them:
 
 | Colour | Value | Used for |
 |---|---|---|
-| `--fp-navy` | `#0a1e37` | the text, the buttons, the picked answer and the open tab |
+| `--fp-navy` | `#0a1e37` | the text, the buttons, the picked answer and the open tab; a pick that is in the plan; in the window, the side menu's Dashboard, the plus of a place that waits for a book, and the statement and the book that are shown |
 | `--fp-night` | `#0a2038` | the ground of About Me |
 | `--fp-deep` | `#061729` | the ground of the foot, and of the hero under its picture |
 | `--fp-body` | `#435165` | the paragraphs and the tools' names |
@@ -52,22 +62,26 @@ Its colours, as the stylesheet's first block sets them:
 | `--fp-line` | `#dce0e4` | the hairlines on white |
 | `--fp-rule` | `#c8d2d9` | the hairlines between the services |
 | `--fp-pale` | `#f1f4f6` | the ground of the services, and of the foot of a plan |
-| `--fp-wash` | `#e7eef5` | the picked range and a round sign |
+| `--fp-wash` | `#e7eef5` | the span that is picked over net worth, and a round sign |
 | `--fp-white` | `#ffffff` | the page, the cards, and the words on the dark grounds |
 | `--fp-gold` | `#e6d6a8` | the headings on the dark grounds |
 | `--fp-ring` | `#c79a4b` | the ring around what has the keyboard's focus |
-| `--fp-green` | `#067a62` | the sample account's line and its change, Add and Remove, a request sent |
+| `--fp-green` | `#067a62` | in the window, a share that is up under a number and what net worth rose by; Add and Remove; a request sent |
 | `--fp-plaid-r` | `#a01e27` | the woven strip under the hero, with the three below |
 | `--fp-plaid-g` | `#1d5a41` | the same strip |
 | `--fp-plaid-k` | `#11161c` | the same strip |
 | `--fp-plaid-w` | `#efeae0` | the same strip |
 
+FRONT-DASH-01 (2027-01-02) re-said what `--fp-navy`, `--fp-wash` and `--fp-green` are used for. No colour was added, taken
+out or changed.
+
 Its two faces are Newsreader, for the headline, the names, the quote and the trips' titles, and Inter for the rest, both with
 their optical sizes. This page alone loads them (`src/components/front-page/frontFonts.ts`), through `next/font`.
 
-`src/lib/__tests__/frontPage01.test.ts` holds the stylesheet to the reference, this table to the stylesheet, and every part, in
-every state, to the reference's markup; `src/lib/__tests__/servicePay01.test.ts` holds what the services ask, cost and send to
-the README. `src/lib/frontPageLaw.ts` is its law at build.
+`src/lib/__tests__/frontPage01.test.ts` holds the stylesheet to the reference, this table to the stylesheet, every part, in
+every state, to the reference's markup, and the sample account to the README's table of accounts;
+`src/lib/__tests__/servicePay01.test.ts` holds what the services ask, cost and send to the README. `src/lib/frontPageLaw.ts`
+is its law at build.
 
 ## The home page's Financial Software section, under the castle hero (PLANS-CASTLE-01, 2026-12-28)
 The approved design (`design-refs/plans-castle-01/`) replaces what the home page's Financial Software section drew until

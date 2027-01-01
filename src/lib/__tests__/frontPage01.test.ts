@@ -1,33 +1,47 @@
 /**
  * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE GUEST HOME PAGE, AS DRAWN.
  *
- * The spec is a file: design-refs/service-pay-01/Front-Page-Reference.html is the page, in every state; the README beside it says how its
- * services behave, and the one in design-refs/front-page-01/ how every other part does. The parts stand in src/components/front-page/,
- * under the reference's own stylesheet; their words are src/lib/frontPage.ts's and src/lib/frontServices.ts's, the sample account
- * src/lib/sampleAccount.ts's, the forms' state src/hooks/useFrontRequest.ts's, and the build's law src/lib/frontPageLaw.ts's.
+ * The spec is a file: design-refs/front-dash-01/Front-Page-Reference.html is the page, in every state (FRONT-DASH-01, Alex, design canvas,
+ * 2027-01-02; design-refs/service-pay-01/ held it until then). The README beside it says how the hero and the software section behave,
+ * with every figure of the sample account by month; the one in design-refs/service-pay-01/ how the services do; and the one in
+ * design-refs/front-page-01/ how every other part does. The parts stand in src/components/front-page/, under the reference's own
+ * stylesheet; their words are src/lib/frontPage.ts's and src/lib/frontServices.ts's, the sample account src/lib/sampleDashboard.ts's
+ * (src/lib/sampleAccount.ts's until FRONT-DASH-01), the forms' state src/hooks/useFrontRequest.ts's, and the build's law
+ * src/lib/frontPageLaw.ts's.
  *
- * SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): the reference and its states are that step's, 27 of them, seventeen the services'; the
- * older one stays on file. P6, P7 and P8, which held the four forms that step replaced, moved to src/lib/__tests__/servicePay01.test.ts,
- * said anew. The other parts keep the numbers they had.
+ * SERVICE-PAY-01 (Alex, design canvas, 2026-12-29): seventeen of the states are that step's, the services'. P6, P7 and P8, which held the
+ * four forms that step replaced, moved to src/lib/__tests__/servicePay01.test.ts, said anew. The other parts keep the numbers they had.
+ * FRONT-DASH-01 (2027-01-02): the reference and its thirty-one states are this step's, and the two older references stay on file.
  *
- *   P1  THE HANDOFF — the eight files by size and sha256; the reference holds one block named rest and twenty-seven states; front-page.css
- *       is its block, byte for byte; every class in it is fp, opens with fp-, or is one of the ts-tm- names the travel panels wear, and no
- *       rule stands outside them but html:has(.fp); this page alone loads the stylesheet and the two faces, and no other file wears one of
- *       its classes; DESIGN.md's table is the stylesheet's colours;
+ *   P1  THE HANDOFF — the ten files by size and sha256 (FRONT-DASH-01, 2027-01-02: its two beside the eight); the reference holds one
+ *       block named rest and thirty-one states; front-page.css is its block, byte for byte; every class in it is fp, opens with fp-, or
+ *       is one of the ts-tm- names the travel panels wear, and no rule stands outside them but html:has(.fp); a container block's rules
+ *       are read as a media block's, and a movement by its name, which opens with fp- too; this page alone loads the stylesheet and the
+ *       two faces, and no other file wears one of its classes; DESIGN.md's table is the stylesheet's colours;
  *   P2  THE PAGE, RENDERED — each part's view, in the reference's state, is the reference's markup, element for element, attributes in any
- *       order: the page at rest part by part, then whole, then each state. The four trips are read off the reference; the travel card is
- *       drawn with stand-in modes whose panels are its bracketed lines;
- *   P3  THE WORDS — every word drawn is a leaf's, and no part types one; no state draws a number of tools; nothing on the page says what
- *       the strip is, and the strip is empty and hidden from a screen reader; the four picture credits are in the foot;
- *   P4  THE PANEL — the three lists hold the registry's tools and no other, 25 in all, each once; an order that lacks one, or holds one too
- *       many, throws by name; what is picked names the plan in all four cases, in both views; an announced price stands in place of
- *       Pricing at launch; a press adds, a second takes out, and a tab or the cross goes back to the sample;
- *   P5  THE SAMPLE — the README's figures and changes for each account and range, to the cent and the hundredth; the same points twice;
- *       the marks for a day in January and for one in December; the point under a pointer;
+ *       order: the page at rest part by part, then whole, then each of the thirty-one states (FRONT-DASH-01, 2027-01-02), and the three
+ *       pictures the reference does not draw, from the parts of the five it does. The four trips are read off the reference; the travel
+ *       card is drawn with stand-in modes whose panels are its bracketed lines;
+ *   P3  THE WORDS — every word drawn is a leaf's, and none of the eleven parts types one; every picture is drawn, which is each of the
+ *       four plans with each of its books in view, eight in all; no state draws a number of tools; nothing on the page says what the
+ *       strip is, and the strip is empty and hidden from a screen reader; the four picture credits are in the foot;
+ *   P4  THE PLAN — the three lists hold the registry's tools and no other, 25 in all, each once; an order that lacks one, or holds one too
+ *       many, throws by name; what is in the plan names it in all four cases, in both lists; an announced price stands in place of
+ *       Pricing at launch. THE PRESSES, run by hand over the README's table (FRONT-DASH-01, 2027-01-02; two tabs and a range until then):
+ *       a pick adds and takes out, and goes back to the picture; a place that waits and the statement's own buttons add and never take
+ *       out; taking out the book in view leaves Personal, and taking out another leaves the one in view; the plan's two lists change the
+ *       same plan and stay open;
+ *   P5  THE SAMPLE, said anew (FRONT-DASH-01, 2027-01-02; a line chart's figures and marks until then) — THE STATEMENTS: each row is the
+ *       README's own accounts added up here, by month and for the year. THE SUMS: each number is its statement's last row; the ring is its
+ *       book's costs, and its shares add to 100; net worth rose by what the books in the plan made, to the cent. THE LINE: 121 points wide
+ *       and 73 on a phone, between its lowest mark and its highest, ending where net worth does, the same twice; another day moves the
+ *       year alone; the three refusals. THE WORDS: each is the one the signed-in Dashboard prints in that place, read from its home, so a
+ *       rename there is caught here;
  *   P9  THE DOORS — the six anchors stand once each, and every link to an anchor lands on one of them; the travel card has six tabs, each
  *       shut until it is asked for and open from then on; the three things that ask for a tab by themselves open theirs; the card as it
  *       waits is the card at rest, with the live searches' own tabs; the searches come by themselves, after the page; an old link to a step
- *       goes on to its page, and the foot's Compare plans shows the panel;
+ *       goes on to its page; and the plan is asked for through one function, which brings the window into view when its top is above the
+ *       screen or fewer than 260 pixels of it would show, while a tab or the cross never moves the page;
  *   P10 THE LAW — over the tree it says nothing; over each of its breaks, made by hand, it says that one thing.
  *
  * Source is read through code() and comments() only (the reader law, src/lib/sourceText.ts), and the pictures' bytes through photoBytes()
@@ -52,7 +66,17 @@ import * as serviceWords from '../frontServices';
 import { FRONT_FOOT, FRONT_MODULES, FRONT_SERVICE_WORDS, FRONT_SOFTWARE, FRONT_TABS, FrontPageError, frontPlan, frontTab, frontTools } from '../frontPage';
 import { chargeWords, firstAnswers, frontFeeWords, frontQuestions, frontService, FRONT_SERVICES, monthYears, type FrontAnswers } from '../frontServices';
 import { FRONT_PICTURES, frontPageLaw } from '../frontPageLaw';
-import { SAMPLE_RANGES, sampleMarks, samplePointAt, samplePoints, sampleView, type SampleRange } from '../sampleAccount';
+import { SAMPLE_ACCOUNT_WORDS, SAMPLE_BOOKS, SAMPLE_CHART_WORDS, SampleDashboardError, sampleDashboard, type SampleBook, type SampleDashboard, type SampleDashboardErrorCode, type SamplePlace, type SamplePlot } from '../sampleDashboard';
+import { FUNCTIONAL_CURRENCY, functionalMoneyWords } from '../books/functionalCurrency';
+import { NET_WORTH_WORDS, BALANCE_SHEET_TITLE } from '../home/balanceSheetCard';
+import { HOME_NAME } from '../home/homeName';
+import { BOOK_PICK_WORDS, NET_PROFIT_WORDS, NET_SAVINGS_WORDS, NET_TRADING_WORDS, REPORT_STATEMENTS, REPORT_TITLE, REVENUE_WORDS, TOTAL_EXPENSES_WORDS, TRADING_INCOME_WORDS, TREND_HEAD_WORDS } from '../home/homeReport';
+import { CASH_FLOW_TITLE, COST_GROUPS, INCOME_WORDS, PNL_TITLE } from '../home/homeStatements';
+import { MARGIN_WORDS, MOST_PARTS, OTHER_PART_WORDS, RING, RING_ROUND, SAVED_WORDS, SPENDING_TITLE, TOP_CARDS, TOP_KEYS, TRADING_SPENDING_TITLE, costADayWords, ringArcsOf, winRateWords } from '../home/homeTop';
+import { ACCOUNT_HEAD_WORDS, TOTAL_WORD } from '../home/statementCard';
+import { ALL_DAYS_WORDS, BEAD, HALO, MARK_GAP, WORDS_DROP, WORTH_WINDOWS, chartDayWords, markWords } from '../home/worthChart';
+import { LOCATION_WORDS } from '../operations/locationClass';
+import { FIND_TOOL_WORDS, SHORTCUTS_WORDS, SHORTCUT_TOOLS } from '../shellFrame';
 import { FRONT_NEEDS, needCheckWords, type FrontNeed } from '../proposalNeeds';
 import { DECK_STEP_IDS, PIPELINE_PATH } from '@/components/landing/pipelineWords';
 import type { HowToChoice } from '../howTo';
@@ -71,27 +95,33 @@ import GuestTripStrip from '@/components/landing/GuestTripStrip';
 import type { BookingBoxProps } from '@/components/landing/LandingBookingSection';
 import FrontPage from '@/components/front-page/FrontPage';
 import FrontAbout from '@/components/front-page/FrontAbout';
+import FrontDash from '@/components/front-page/FrontDash';
 import { FrontBarView } from '@/components/front-page/FrontBar';
 import { FrontCardView, type FrontCardViewProps } from '@/components/front-page/FrontCard';
 import FrontFooter, { FrontFooterView } from '@/components/front-page/FrontFooter';
 import { FrontHeroView } from '@/components/front-page/FrontHero';
 import { FrontServicesView } from '@/components/front-page/FrontServices';
-import FrontSoftware, { FrontSoftwareView, type FrontPanelView } from '@/components/front-page/FrontSoftware';
+import FrontSoftware, { FrontSoftwareView, type FrontPlanView, type FrontWindowView } from '@/components/front-page/FrontSoftware';
 import { FRONT_ROW_START, FrontStoryView } from '@/components/front-page/FrontStory';
 import { FrontTravelAtRest, FrontTravelBox, FrontTravelView } from '@/components/front-page/FrontTravel';
 
 Object.assign(globalThis, { React });
 
 const ROOT = process.cwd();
-const FOLDER = 'design-refs/service-pay-01';
+const FOLDER = 'design-refs/front-dash-01';
 const REFERENCE = `${FOLDER}/Front-Page-Reference.html`;
-/** The older one, whose README still says how every part but the services behaves. */
+/** This step's README: what each press does, and every figure of the sample account by month. */
+const DASH_README = `${FOLDER}/README.md`;
+/** The two older ones, which stay on file: the services', and the first, whose README still says how every part but the hero, the software section and the services behaves. */
+const SERVICES = 'design-refs/service-pay-01';
 const OLDER = 'design-refs/front-page-01';
 const README = `${OLDER}/README.md`;
 const PARTS = 'src/components/front-page';
 const SHEET = `${PARTS}/front-page.css`;
 const TRAVEL = `${PARTS}/FrontTravel.tsx`;
 const SOFTWARE = `${PARTS}/FrontSoftware.tsx`;
+const DASH = `${PARTS}/FrontDash.tsx`;
+const SAMPLE_LEAF = 'src/lib/sampleDashboard.ts';
 const GUEST = 'src/components/landing/GuestLanding.tsx';
 const HOOK = 'src/hooks/useFrontRequest.ts';
 const CARD = `${PARTS}/FrontCard.tsx`;
@@ -100,7 +130,7 @@ const LAW = 'scripts/assert-tool-registry.ts';
 const DESIGN = 'DESIGN.md';
 const DESIGN_HEADING = '## The guest home page (FRONT-PAGE-01, 2026-12-28)';
 const MIGRATION = '20261229190000_service_pay_01_orders';
-/** The day this step was drawn: a December, as the reference's marks are. */
+/** The day the reference is drawn for. The sample account's year is the one before its day's, so the reference's picture says 2025. */
 const TODAY = '2026-12-28';
 
 const count = (hay: string, needle: string): number => hay.split(needle).length - 1;
@@ -175,7 +205,7 @@ const drawn = (node: React.ReactElement): string[] => piecesOf(renderToStaticMar
 const PAGE = piecesOf(whole(REFERENCE));
 const REST = elementOf(PAGE, 'div', 'data-state="rest"');
 const STATES = [
-  'bar-open', 'hero-2', 'hero-3', 'panel-build', 'panel-build-both', 'panel-compare',
+  'bar-open', 'hero-2', 'hero-3', 'dash-business', 'dash-trading', 'dash-both', 'dash-both-business', 'panel-build', 'panel-build-both', 'panel-compare',
   'service-books-open', 'service-books-both', 'service-books-missing', 'service-books-quote', 'service-books-catch-up', 'service-full-business', 'service-partial-four', 'service-upkeep-broke',
   'service-sending', 'service-refused', 'service-card', 'service-card-whole', 'service-card-refused', 'service-card-failed', 'service-sent', 'service-sent-quote', 'service-sent-ask',
   'travel-flights-open', 'story-costs', 'story-unread', 'foot-credits',
@@ -224,9 +254,18 @@ const MODES: ToggleMode[] = elementsOf(REST, 'button', 'data-tab=').map((tab) =>
 
 const bar = (open: boolean): string[] => drawn(React.createElement(FrontBarView, { open, onBurger: nothing, onShut: nothing, onLogin: nothing, onCreate: nothing }));
 const hero = (slide: number, playing: boolean): string[] => drawn(React.createElement(FrontHeroView, { slide, playing, onSlide: nothing, onPlay: nothing }));
-const software = (view: FrontPanelView, choice: HowToChoice, module: ModuleId = 'personal', range: SampleRange = '6M'): string[] => drawn(React.createElement(FrontSoftwareView, {
-  view, choice, module, range, point: null, today: TODAY, onView: nothing, onModule: nothing, onAdd: nothing, onJoin: nothing, onRange: nothing, onPoint: nothing,
+const BOTH: HowToChoice = { business: true, trade: true };
+const ALONE: HowToChoice = { business: false, trade: false };
+const FOUR: readonly HowToChoice[] = [ALONE, { business: true, trade: false }, { business: false, trade: true }, BOTH];
+/** A plan as the section holds it: its books, in the plans' order. */
+const booksOf = ({ business, trade }: HowToChoice): ModuleId[] => MODULES.filter((module) => module === 'personal' || (module === 'business' ? business : trade));
+/** The eight pictures: each of the four plans with each of its books in view. */
+const EIGHT: readonly (readonly [plan: HowToChoice, book: ModuleId])[] = FOUR.flatMap((plan) => booksOf(plan).map((book) => [plan, book] as const));
+const software = (view: FrontWindowView, plan: HowToChoice = ALONE, book: ModuleId = 'personal'): string[] => drawn(React.createElement(FrontSoftwareView, {
+  view, plan: booksOf(plan), book, today: TODAY, onView: nothing, onAsk: nothing, onPick: nothing, onShow: nothing, onRow: nothing, onJoin: nothing,
 }));
+/** The section's one window, whole: the picture, or the plan. */
+const windowOf = (pieces: readonly string[]): string[] => elementOf(pieces, 'div', 'class="fp-win"');
 const FORMS: FrontRequest = { ...frontRequestStart(TODAY), press: nothing, type: nothing, write: nothing, send: () => [], back: nothing, card: async () => undefined, find: async () => undefined, again: nothing };
 const services = (open: FrontNeed | null, over: Partial<FrontRequest> = {}): string[] => drawn(React.createElement(FrontServicesView, { open, onOpen: nothing, request: { ...FORMS, ...over }, today: TODAY }));
 /** One service's form as it opens, with some of its answers given; and the same at another step. */
@@ -261,9 +300,6 @@ const page = (): string[] => drawn(React.createElement(FrontPage, { onRequireAut
 
 /** The refusal the reference draws under a form, in the route's own words. */
 const REFUSAL = 'Too many submissions — please try again later.';
-const BOTH: HowToChoice = { business: true, trade: true };
-const ALONE: HowToChoice = { business: false, trade: false };
-const FOUR: readonly HowToChoice[] = [ALONE, { business: true, trade: false }, { business: false, trade: true }, BOTH];
 const rowOf = (pieces: string[], need: FrontNeed): string[] => elementOf(pieces, 'div', `data-service="${need}"`);
 const feeUnder = (pieces: string[], need: FrontNeed): string[] => elementOf(rowOf(pieces, need), 'div', 'class="fp-fee"');
 
@@ -272,9 +308,13 @@ const DRAWN: Readonly<Record<(typeof STATES)[number], () => string[]>> = {
   'bar-open': () => bar(true),
   'hero-2': () => elementOf(hero(1, false), 'div', 'class="fp-wrap fp-hero__in"'),
   'hero-3': () => elementOf(hero(2, false), 'div', 'class="fp-wrap fp-hero__in"'),
-  'panel-build': () => elementOf(software('build', ALONE), 'div', 'class="fp-panel"'),
-  'panel-build-both': () => elementOf(software('build', BOTH), 'div', 'class="fp-panel"'),
-  'panel-compare': () => elementOf(software('compare', { business: true, trade: false }), 'div', 'class="fp-panel"'),
+  'dash-business': () => windowOf(software('dashboard', FOUR[1], 'business')),
+  'dash-trading': () => windowOf(software('dashboard', FOUR[2], 'trading')),
+  'dash-both': () => windowOf(software('dashboard', BOTH, 'trading')),
+  'dash-both-business': () => windowOf(software('dashboard', BOTH, 'business')),
+  'panel-build': () => windowOf(software('build', ALONE)),
+  'panel-build-both': () => windowOf(software('build', BOTH)),
+  'panel-compare': () => windowOf(software('compare', FOUR[1])),
   'service-books-open': () => rowOf(services('books'), 'books'),
   'service-books-both': () => rowOf(services('books', { ...answered('books', GIVEN.both), who: PERSON }), 'books'),
   'service-books-missing': () => rowOf(services('books', answered('books', {}, { pressed: true })), 'books'),
@@ -308,15 +348,19 @@ const HOOKS = ['useState', 'useRef', 'useCallback', 'useMemo', 'useEffect'] as c
 const { default: LandingBookingSection } = req('./src/components/landing/LandingBookingSection.tsx') as typeof import('@/components/landing/LandingBookingSection');
 /**
  * A part, or a hook, run by hand: its state is kept here from one draw to the next, and its effects are listed and run only when a test
- * runs one. React's own hooks are put back after every draw.
+ * runs one. React's own hooks are put back after every draw. FRONT-DASH-01 (2027-01-02): due says, effect by effect, whether React would
+ * run it after the last draw: it names nothing to go on, or something it goes on is not what it was at the draw before.
  */
-function byHand<T>(part: () => T): { readonly now: () => T; readonly effects: readonly (() => unknown)[] } {
+function byHand<T>(part: () => T): { readonly now: () => T; readonly effects: readonly (() => unknown)[]; readonly due: readonly boolean[] } {
   const held: unknown[] = [];
   const effects: (() => unknown)[] = [];
+  const due: boolean[] = [];
+  let before: (readonly unknown[] | undefined)[] = [];
   const real = Object.fromEntries(HOOKS.map((name) => [name, react[name]]));
   const now = (): T => {
     let at = 0;
     const seat = (first: () => unknown): number => { at += 1; if (at > held.length) held.push(first()); return at - 1; };
+    const goesOn: (readonly unknown[] | undefined)[] = [];
     effects.length = 0;
     Object.assign(react, {
       useState: (first: unknown) => {
@@ -326,11 +370,16 @@ function byHand<T>(part: () => T): { readonly now: () => T; readonly effects: re
       useRef: (first: unknown) => held[seat(() => ({ current: first }))],
       useCallback: (same: unknown) => same,
       useMemo: (make: () => unknown) => make(),
-      useEffect: (effect: () => unknown) => { effects.push(effect); },
+      useEffect: (effect: () => unknown, on?: readonly unknown[]) => { effects.push(effect); goesOn.push(on); },
     });
-    try { return part(); } finally { Object.assign(react, real); }
+    try { return part(); } finally {
+      Object.assign(react, real);
+      due.length = 0;
+      due.push(...goesOn.map((on, i) => { const was = before[i]; return on === undefined || was === undefined || on.some((value, k) => !Object.is(value, was[k])); }));
+      before = goesOn;
+    }
   };
-  return { now, effects };
+  return { now, effects, due };
 }
 /** The props a drawn tree hands one of its parts, which it holds once. */
 function propsOf<P>(tree: unknown, part: unknown): P {
@@ -338,6 +387,34 @@ function propsOf<P>(tree: unknown, part: unknown): P {
   const found = all(tree).filter((element) => element.type === part);
   assert.equal(found.length, 1, 'the part stands in the tree, once');
   return found[0].props as P;
+}
+/** A drawn tree with every part in it drawn too, down to its tags, in the page's order. None of the parts drawn so keeps a state of its own. */
+function tagsOf(node: unknown): React.ReactElement<Record<string, unknown>>[] {
+  if (Array.isArray(node)) return node.flatMap(tagsOf);
+  if (!React.isValidElement<Record<string, unknown>>(node)) return [];
+  if (typeof node.type === 'function') return tagsOf((node.type as (props: unknown) => unknown)(node.props));
+  return [node, ...tagsOf(node.props.children)];
+}
+/** What a drawn tag says: its own text, with that of everything in it. */
+function textOf(node: unknown): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (!React.isValidElement<Record<string, unknown>>(node)) return '';
+  return typeof node.type === 'function' ? textOf((node.type as (props: unknown) => unknown)(node.props)) : textOf(node.props.children);
+}
+/** The buttons in a block of a drawn tree, the block by its class: what each says, or is named for a screen reader when it says nothing, and its press. */
+function buttonsIn(tree: unknown, block: string): (readonly [said: string, press: () => void])[] {
+  const blocks = tagsOf(tree).filter((tag) => String(tag.props.className ?? '').split(' ').includes(block));
+  assert.equal(blocks.length, 1, `${block} stands in the tree, once`);
+  return tagsOf(blocks[0]).filter((tag) => tag.type === 'button').map((tag) => [textOf(tag.props.children) || String(tag.props['aria-label']), tag.props.onClick as () => void] as const);
+}
+/** Each element of a drawn tree that carries a key, by the class of the tag it is drawn as: a part's key is its own tag's. */
+function keyedIn(node: unknown, key: string | null = null): (readonly [className: string, key: string])[] {
+  if (Array.isArray(node)) return node.flatMap((child) => keyedIn(child));
+  if (!React.isValidElement<Record<string, unknown>>(node)) return [];
+  const own = node.key ?? key;
+  if (typeof node.type === 'function') return keyedIn((node.type as (props: unknown) => unknown)(node.props), own);
+  return [...(own === null ? [] : [[String(node.props.className ?? ''), own] as const]), ...keyedIn(node.props.children)];
 }
 /** Something run with a stand-in window and document, taken away after it. */
 function inWindow(window: object, run: () => void): void {
@@ -348,10 +425,12 @@ function inWindow(window: object, run: () => void): void {
 
 // ── P1 · THE HANDOFF ─────────────────────────────────────────────────────────
 
-/** The eight files, as the two handoffs gave them. */
+/** The ten files, as the three handoffs gave them: FRONT-DASH-01's two (2027-01-02), beside the eight. */
 const HANDOFF: readonly (readonly [file: string, bytes: number, sha: string])[] = [
-  [REFERENCE, 161379, '6dc1964e042e94f417e2d09609c790c5a99a979e95d13fcd8685cf0265280b19'],
-  [`${FOLDER}/README.md`, 9306, 'a0504c2c9b2f2d5e6aede877c25c8a038c359ca791ffd446bdbacfebd734dd00'],
+  [REFERENCE, 268268, 'c9024d4b15383bd157b58e31a4a12f82da422d7fcd0cf99fe7c9440f0ed962ab'],
+  [DASH_README, 12538, '316139e40861977fcaa86d9bfa5f8b8bb7d764f89682c8036ce91f84cdc7edb7'],
+  [`${SERVICES}/Front-Page-Reference.html`, 161379, '6dc1964e042e94f417e2d09609c790c5a99a979e95d13fcd8685cf0265280b19'],
+  [`${SERVICES}/README.md`, 9306, 'a0504c2c9b2f2d5e6aede877c25c8a038c359ca791ffd446bdbacfebd734dd00'],
   [`${OLDER}/Front-Page-Reference.html`, 95971, '71847bfd181b365b99397eb458cc965dc4577de496f063161adbcda287afe155'],
   [README, 9207, '5d6b2878f89c43e69dcfc00f1902f1cf24230bcd8ed5e7ae4654c49cdcf492fd'],
   ['public/brand/front/mount-stuart.webp', 244594, 'd13b5479b59a620ad1aaafb9c05318af9cda503ca641e5627a4b141a8eaec623'],
@@ -359,7 +438,10 @@ const HANDOFF: readonly (readonly [file: string, bytes: number, sha: string])[] 
   ['public/brand/front/rothesay.webp', 265412, 'dd0f1e33365f8c748e3cfb449cb45ef4f2f7f99a37c3d0f601fcfac063d77923'],
   ['public/brand/front/financial-district.webp', 179982, '00ef08d1ce4a31f5219a570b4b586fda711530ed48840464e9e515c468d729ab'],
 ];
-/** A stylesheet's selectors, one by one, its code alone; a media block's rules are read as the sheet's own. */
+/**
+ * A stylesheet's selectors, one by one, its code alone; a media block's rules are read as the sheet's own. FRONT-DASH-01 (2027-01-02): so
+ * are a container block's; and a movement is read by its head, which names it, and none of its frames is: its block is passed over whole.
+ */
 function selectorsOf(css: string): string[] {
   const out: string[] = [];
   let from = 0;
@@ -367,7 +449,15 @@ function selectorsOf(css: string): string[] {
     if (css[i] === '}') from = i + 1;
     if (css[i] !== '{') continue;
     const head = css.slice(from, i).trim();
-    if (!head.startsWith('@media ')) {
+    if (head.startsWith('@keyframes ')) {
+      out.push(head);
+      for (let open = 1; open > 0;) {
+        i += 1;
+        assert.ok(i < css.length, `${head} closes`);
+        if (css[i] === '{') open += 1;
+        if (css[i] === '}') open -= 1;
+      }
+    } else if (!/^@(?:media|container) /.test(head)) {
       out.push(...head.split(/,(?![^(]*\))/).map((selector) => selector.trim()));
       i = css.indexOf('}', i);
     }
@@ -376,7 +466,7 @@ function selectorsOf(css: string): string[] {
   return out;
 }
 
-test('P1 the handoff: the eight files, by size and sha256, each picture the size the README gives it; the reference holds one block named rest and twenty-seven states', () => {
+test('P1 the handoff: the ten files, by size and sha256, each picture the size the README gives it; the reference holds one block named rest and thirty-one states', () => {
   for (const [file, bytes, sha] of HANDOFF) {
     assert.equal(statSync(resolve(ROOT, file)).size, bytes, `${file}: its size`);
     assert.equal(sha256(file.endsWith('.webp') ? photoBytes(file) : whole(file)), sha, `${file}: its bytes`);
@@ -384,18 +474,28 @@ test('P1 the handoff: the eight files, by size and sha256, each picture the size
     const size = webpSize(photoBytes(file));
     assert.ok(size.ok && whole(README).includes(`| \`${file.split('/').pop()}\` | ${size.width} × ${size.height} |`), `${file}: the README's row gives its size`);
   }
-  assert.deepEqual(PAGE.map((piece) => attrOf(piece, 'data-state')).filter((name) => name !== null), ['rest', ...STATES], 'the page at rest, then its twenty-seven states');
-  assert.deepEqual([STATES.length, STATES.filter((name) => name.startsWith('service-')).length], [27, 17], 'seventeen of them the services\'');
+  assert.equal(HANDOFF.length, 10, 'ten files');
+  assert.deepEqual(PAGE.map((piece) => attrOf(piece, 'data-state')).filter((name) => name !== null), ['rest', ...STATES], 'the page at rest, then its thirty-one states');
+  assert.deepEqual([STATES.length, STATES.filter((name) => name.startsWith('service-')).length], [31, 17], 'seventeen of them the services\'');
 });
 
-test('P1 the stylesheet: front-page.css is the reference\'s block, byte for byte; every class is fp, opens with fp-, or is one of the ts-tm- names the travel panels wear; no rule stands outside them but html:has(.fp)', () => {
+test('P1 the stylesheet: front-page.css is the reference\'s block, byte for byte; every class is fp, opens with fp-, or is one of the ts-tm- names the travel panels wear; no rule stands outside them but html:has(.fp); a container block is read as a media block is, and a movement by its name, which opens with fp- too', () => {
   const [start, end] = ['/* FRONT PAGE · START */\n', '/* FRONT PAGE · END */\n'];
   const page = whole(REFERENCE);
   assert.deepEqual([count(page, start), count(page, end)], [1, 1], 'the reference marks its block, once');
   assert.equal(whole(SHEET), page.slice(page.indexOf(start) + start.length, page.indexOf(end)), 'the stylesheet is that block');
+  // THE READER, over a sheet made up here: a container block's rules are the sheet's own, and a movement gives its name and none of its frames
+  assert.deepEqual(
+    selectorsOf('@keyframes fp-made-up { from { opacity: 0; } 50% { opacity: 1; } }\n@container (max-width: 9px) { .fp-a, .fp-b:is(.fp-c, .fp-d) { top: 0; } }\n@media (max-width: 9px) { .fp-e { top: 0; } }\n.fp-f { top: 0; }'),
+    ['@keyframes fp-made-up', '.fp-a', '.fp-b:is(.fp-c, .fp-d)', '.fp-e', '.fp-f'],
+  );
   const selectors = selectorsOf(code(SHEET));
   assert.ok(selectors.length > 300, 'and it is read whole');
-  for (const selector of selectors) assert.ok(selector === 'html:has(.fp)' || /^\.fp(?:-[a-z]|[ :]|$)/.test(selector), `${selector} stands under this page's own class`);
+  for (const selector of selectors) assert.ok(selector === 'html:has(.fp)' || /^\.fp(?:-[a-z]|[ :]|$)/.test(selector) || /^@keyframes fp-[a-z][a-z-]*$/.test(selector), `${selector} stands under this page's own class`);
+  const moves = selectors.flatMap((selector) => (selector.startsWith('@keyframes ') ? [selector.slice('@keyframes '.length)] : []));
+  assert.ok(moves.length > 0, 'the sheet names a movement');
+  for (const [, named] of code(SHEET).matchAll(/animation: ([a-z-]+) /g)) assert.ok(named === 'none' || moves.includes(named), `the movement ${named} is one the sheet holds`);
+  assert.equal(count(code(SHEET), '@container '), 10, 'and its ten container blocks are read, each as the sheet\'s own');
   const classes = [...new Set(selectors.flatMap((selector) => [...selector.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1])))];
   const travelPanels = classes.filter((name) => name !== 'fp' && !name.startsWith('fp-'));
   assert.deepEqual(travelPanels.filter((name) => !name.startsWith('ts-tm-')), [], 'every other class is one of the travel panels\'');
@@ -427,7 +527,7 @@ test('P2 the page at rest, part by part: each part is the reference\'s markup, e
   const parts: readonly (readonly [name: string, mine: string[], theirs: string[]])[] = [
     ['the bar', bar(false), elementOf(REST, 'header')],
     ['the slides', hero(0, true), elementOf(main, 'section', 'class="fp-hero"')],
-    ['the software', software('sample', ALONE), elementOf(main, 'section', 'id="modules"')],
+    ['the software', software('dashboard'), elementOf(main, 'section', 'id="modules"')],
     ['the services', services(null), elementOf(main, 'section', 'id="services"')],
     ['the travel', travel('events', []), elementOf(main, 'section', 'id="demo"')],
     ['about', drawn(React.createElement(FrontAbout)), elementOf(main, 'section', 'id="about"')],
@@ -447,8 +547,30 @@ test('P2 the page whole, as the server draws it: the reference\'s at rest, in th
   assert.deepEqual(page(), theirs);
 });
 
-test('P2 each of the twenty-seven states: the part that differs is the reference\'s block, element for element', () => {
+test('P2 each of the thirty-one states: the part that differs is the reference\'s block, element for element; and the three pictures it does not draw are the parts of the five it does', () => {
   for (const name of STATES) assert.deepEqual(DRAWN[name](), stateOf(name), name);
+  // THE EIGHT PICTURES (FRONT-DASH-01, 2027-01-02). The four places and net worth are the plan's, whatever is in view; the ring and the
+  // statement's rows are those of the book in view, whatever the plan. So the reference's five hold every part of the eight.
+  const FIVE: readonly (readonly [plan: HowToChoice, book: ModuleId, theirs: string[]])[] = [
+    [ALONE, 'personal', windowOf(REST)], [FOUR[1], 'business', stateOf('dash-business')], [FOUR[2], 'trading', stateOf('dash-trading')], [BOTH, 'trading', stateOf('dash-both')], [BOTH, 'business', stateOf('dash-both-business')],
+  ];
+  const ofPlan = (picture: readonly string[]): string[] => [...elementOf(picture, 'ul', 'class="fp-numbers"'), ...elementOf(picture, 'div', 'class="fp-block fp-graph"')];
+  const ofBook = (picture: readonly string[]): string[] => [...elementOf(picture, 'div', 'class="fp-block fp-graph fp-graph--spent"'), ...elementOf(picture, 'table')];
+  assert.equal(EIGHT.length, 8, 'eight pictures');
+  let unseen = 0;
+  for (const [plan, book] of EIGHT) {
+    const mine = windowOf(software('dashboard', plan, book));
+    const [samePlan] = FIVE.filter(([theirPlan]) => theirPlan === plan);
+    const [sameBook] = FIVE.filter(([, theirBook]) => theirBook === book);
+    const said = `${frontPlan(plan).name}, with ${book} in view`;
+    assert.deepEqual(ofPlan(mine), ofPlan(samePlan[2]), `${said}: the plan's places and its net worth`);
+    assert.deepEqual(ofBook(mine), ofBook(sameBook[2]), `${said}: the book's ring and its statement`);
+    // the statement's three books: the one in view is pressed, and a plus stands before one that is not in the plan
+    const books = elementsOf(elementOf(mine, 'div', 'class="fp-switch"'), 'button');
+    assert.deepEqual(books.map((button) => [wordsOf(button), attrOf(button[0], 'aria-pressed'), elementsOf(button, 'svg').length]), FRONT_MODULES.map(({ module, name }) => [name, String(module === book), booksOf(plan).includes(module) ? 0 : 1]), `${said}: the statement's books`);
+    if (!FIVE.some(([theirPlan, theirBook]) => theirPlan === plan && theirBook === book)) unseen += 1;
+  }
+  assert.equal(unseen, 3, 'three of the eight are in no state of the reference');
 });
 
 test('P2 the trips, as the page is handed them: drawn newest first from a list it leaves as it was; one still to come says See the plan; one with no picture draws none', () => {
@@ -465,11 +587,11 @@ test('P2 the trips, as the page is handed them: drawn newest first from a list i
 
 // ── P3 · THE WORDS ───────────────────────────────────────────────────────────
 
-/** Every state drawn: the reference's, the panel in each view under each choice, each account over each range, each travel tab, a trip to come, every card out. */
+/** Every state drawn: the reference's, each of the eight pictures, the plan in each of its two lists under each of the four plans, each travel tab, a trip to come, every card out. */
 const EVERY = (): string[][] => [
   page(), ...STATES.map((name) => DRAWN[name]()), hero(0, true), hero(1, true), hero(2, true),
-  ...FOUR.flatMap((choice) => [software('build', choice), software('compare', choice)]),
-  ...MODULES.flatMap((module) => SAMPLE_RANGES.map((range) => software('sample', ALONE, module, range))),
+  ...EIGHT.map(([plan, book]) => software('dashboard', plan, book)),
+  ...FOUR.flatMap((plan) => [software('build', plan), software('compare', plan)]),
   ...MODES.flatMap((mode) => [travel(mode.key, []), travel(mode.key, [mode.key])]),
   story({ all: true }), story({ live: { read: true, cards: [{ ...TRIPS[0], state: 'next' }] } }),
 ];
@@ -477,6 +599,16 @@ const stringsIn = (value: unknown): string[] => (typeof value === 'string' ? [va
 /** What a visitor reads or hears of a stretch: its text, and the words its tags carry. */
 const saidIn = (pieces: readonly string[]): string[] => [...runsOf(pieces), ...pieces.filter((piece) => !piece.startsWith('#')).flatMap((piece) => ['aria-label', 'alt', 'title', 'placeholder'].flatMap((name) => attrOf(piece, name) ?? []))].filter((words) => words.trim() !== '');
 const LETTER = /[\p{L}\p{N}]/u;
+/** A picture as the sample's leaf answers it, and the words it is handed: everything but its shapes and its keys. */
+const pictureOf = (plan: HowToChoice, book: ModuleId, day = TODAY): SampleDashboard => sampleDashboard(booksOf(plan), book, day);
+const pictureWords = ({ name, menu, line, dates, places, worth, ring, report }: SampleDashboard): string[] => [
+  name, menu.group, ...menu.tools.map((tool) => tool.name), menu.find, menu.who, menu.initial, line, dates,
+  ...places.flatMap((place) => (place.kind === 'empty' ? [place.name] : [place.name, place.value, ...(place.under.figure === null ? [] : [place.under.figure]), place.under.words])),
+  worth.name, ...worth.spans.map((span) => span.words), worth.total, worth.change, worth.label, ...worth.plots.flatMap((plot) => [...plot.steps, ...plot.months].map((mark) => mark.words)),
+  ring.title, ring.pick, ring.total.words, ring.total.amount, ...ring.parts.flatMap((part) => [part.name, part.amount, part.share]),
+  report.title, ...report.kinds.map((kind) => kind.words), report.pick, ...report.books.map((held) => held.name), report.name, report.heads.account, ...report.heads.months, report.heads.trend, report.heads.total,
+  ...report.rows.flatMap((row) => [row.name, ...row.months.map((month) => month.words), row.total.words]),
+];
 /** Every set of answers a state shows: each service's first ones, and the ones the reference gives beside them. */
 const DEALS: readonly (readonly [FrontNeed, FrontAnswers])[] = [
   ...FRONT_NEEDS.map((need) => [need, firstAnswers(need, TODAY)] as const),
@@ -504,13 +636,13 @@ function typedIn(file: string): string[] {
 
 test('P3 the words: every word drawn, in every state, is a leaf\'s, and no part types one; no state draws a number of tools', () => {
   const files = readdirSync(resolve(ROOT, PARTS)).filter((name) => name.endsWith('.tsx'));
-  assert.equal(files.length, 10, 'ten parts');
+  assert.equal(files.length, 11, 'eleven parts');
   for (const name of files) assert.deepEqual(typedIn(`${PARTS}/${name}`), [], `${name} types no word`);
   // the leaves' own words, and what they make of what they are handed
   const leaves = new Set([
     ...stringsIn(Object.values(pageWords)), ...stringsIn(Object.values(serviceWords)), ...FOUR.flatMap((choice) => stringsIn(frontPlan(choice))),
-    ...FRONT_MODULES.flatMap(({ name }) => [FRONT_SOFTWARE.add(name), FRONT_SOFTWARE.remove(name)]), ...SAMPLE_RANGES,
-    ...MODULES.flatMap((module) => SAMPLE_RANGES.flatMap((range) => stringsIn(sampleView(module, range, TODAY)))),
+    ...FRONT_MODULES.flatMap(({ name }) => [FRONT_SOFTWARE.add(name), FRONT_SOFTWARE.remove(name)]),
+    ...EIGHT.flatMap(([plan, book]) => pictureWords(pictureOf(plan, book))),
     ...DEALS.flatMap(([need, answers]) => stringsIn([frontQuestions(need, answers), frontFeeWords(need, answers), chargeWords(need, answers)])), FRONT_SERVICE_WORDS.left(6),
     ...monthYears(TODAY).flatMap(({ year, months }) => [String(year), ...months.map(({ name }) => name)]), ...Object.values(PERSON), INCOMPLETE,
     ...TRIPS.flatMap((trip) => [stayWords({ start: trip.from, end: trip.to }), titlePlace(trip.place), ...liveStopCostRows(trip).flatMap(stringsIn), ...stringsIn([trip.place.country, trip.image?.alt])]),
@@ -523,9 +655,15 @@ test('P3 the words: every word drawn, in every state, is a leaf\'s, and no part 
       assert.doesNotMatch(words, /\d+\s+(?:\w+\s+)?tools?\b/i, 'no number of tools');
     }
   }
-  // in the panel, no figure at all: not beside a name, not in a button, not in a heading
+  // in the plan, no figure at all: not beside a name, not in a button, not in a heading
   for (const view of ['build', 'compare'] as const) {
-    for (const choice of FOUR) for (const words of saidIn(elementOf(software(view, choice), 'div', 'class="fp-panel"'))) assert.doesNotMatch(words, /\d/, `${view}: ${words}`);
+    for (const choice of FOUR) for (const words of saidIn(elementOf(software(view, choice), 'div', 'class="fp-plan"'))) assert.doesNotMatch(words, /\d/, `${view}: ${words}`);
+  }
+  // THE EIGHT PICTURES (FRONT-DASH-01, 2027-01-02): each says the words it is handed, all of them and no other, but for the page's own name over the side menu and the words of a place that waits
+  for (const [plan, book] of EIGHT) {
+    const own = [pageWords.FRONT_BRAND.name, ...FRONT_MODULES.filter(({ module }) => !booksOf(plan).includes(module)).map(({ name }) => FRONT_SOFTWARE.add(name))];
+    const said = saidIn(elementOf(software('dashboard', plan, book), 'div', 'class="fp-dash"')).map((words) => words.trim());
+    assert.deepEqual([...new Set(said)].sort(), [...new Set([...pictureWords(pictureOf(plan, book)), ...own])].sort(), `${frontPlan(plan).name}, with ${book} in view`);
   }
 });
 
@@ -547,11 +685,11 @@ test('P3 the strip and the credits: the strip stands under the slides, empty and
   assert.ok(credits.includes('Travel photographs: Alex Stuart.') && Object.values(LIVE_STOP_IMAGES).every((image) => image.credit === 'Photo: Alex Stuart'), 'and the trips\' own pictures are the maker\'s it names');
 });
 
-// ── P4 · THE PANEL ───────────────────────────────────────────────────────────
+// ── P4 · THE PLAN ────────────────────────────────────────────────────────────
 
 const PRICED = PLANS.map((plan) => ({ ...plan, price: { ...plan.price, monthly: 41, billingNote: 'a month, made up' } }));
 
-test('P4 the panel: the three lists hold the registry\'s tools and no other, 25 in all, each once; an order that lacks one, or holds one too many, throws by name', () => {
+test('P4 the plan\'s tools: the three lists hold the registry\'s tools and no other, 25 in all, each once; an order that lacks one, or holds one too many, throws by name', () => {
   const families = plansCastleView(BOTH).families;
   const tools = families.flatMap((family) => family.tools);
   assert.deepEqual(tools.map((tool) => tool.name).sort(), TOOL_REGISTRY.map((tool) => tool.name).sort(), 'the plans\' leaf holds the registry\'s tools');
@@ -569,73 +707,414 @@ test('P4 the panel: the three lists hold the registry\'s tools and no other, 25 
   refused({}, /business's tools .* the order leaves out Made Up$/, [{ ...first, tools: [...first.tools, { ...first.tools[0], name: 'Made Up' as ToolName, label: 'Made Up', module: 'business' }] }, ...rest]);
 });
 
-test('P4 the plan: what is picked names it, in all four cases and in both views; an announced price stands in place of Pricing at launch, and the button\'s words are the slot\'s', () => {
+test('P4 the plan: what is in it names it, in all four cases and in both lists; an announced price stands in place of Pricing at launch, and the button\'s words are the slot\'s; the picks over the window say which books are in', () => {
   const names = ['Personal', 'Personal + Business', 'Personal + Trading', 'Personal + Business + Trading'];
   FOUR.forEach((choice, i) => {
     assert.deepEqual(frontPlan(choice), { name: names[i], price: 'Pricing at launch', button: 'Join early access' });
     assert.deepEqual(frontPlan(choice, PRICED), { name: names[i], price: '$41 a month, made up', button: `Choose ${names[i]}` }, `${names[i]}: with a price`);
     for (const view of ['build', 'compare'] as const) assert.deepEqual(runsOf(elementOf(software(view, choice), 'div', 'class="fp-plan__foot"')), [names[i], 'Pricing at launch', 'Join early access'], `${names[i]}: drawn so in ${view}`);
     // each tool is unfolded where it is in, and in Compare every tool is
-    const open = (view: FrontPanelView): string[] => elementsOf(software(view, choice), 'div', 'data-module=').filter((row) => elementsOf(row, 'div', 'class="fp-grow fp-open"').length === 1).map((row) => attrOf(row[0], 'data-module') as string);
-    assert.deepEqual([open('build'), open('compare')], [['personal', ...(choice.business ? ['business'] : []), ...(choice.trade ? ['trading'] : [])], [...MODULES]]);
+    const open = (view: FrontPlanView): string[] => elementsOf(software(view, choice), 'div', 'data-module=').filter((row) => elementsOf(row, 'div', 'class="fp-grow fp-open"').length === 1).map((row) => attrOf(row[0], 'data-module') as string);
+    assert.deepEqual([open('build'), open('compare')], [booksOf(choice), [...MODULES]]);
+    // the three picks, in every view of the window: pressed for a book that is in, with the tick the reference draws for Personal, and its plus for one that is not
+    const [tick, plus] = elementsOf(REST, 'button', 'class="fp-pick"').slice(0, 2).map((pick) => attrOf(elementOf(pick, 'path')[0], 'd'));
+    for (const view of ['dashboard', 'build', 'compare'] as const) {
+      const picks = elementsOf(software(view, choice), 'button', 'class="fp-pick"');
+      assert.deepEqual(picks.map((pick) => [wordsOf(pick), attrOf(pick[0], 'aria-pressed'), attrOf(elementOf(pick, 'path')[0], 'd')]), FRONT_MODULES.map(({ module, name }) => [name, String(booksOf(choice).includes(module)), booksOf(choice).includes(module) ? tick : plus]), `${names[i]}: its picks, in ${view}`);
+    }
   });
-  assert.ok(code(SOFTWARE).includes('const { name, price, button } = frontPlan(choice);'), 'the panel reads its foot from the plan');
+  assert.ok(code(SOFTWARE).includes('const { name, price, button } = frontPlan(choice);'), 'the plan reads its foot from the plans\' leaf');
 });
 
-test('P4 the presses: Business and Trading are added and taken out, one state for the two views; a tab on the left and the cross go back to the sample, and a new range reads its last point', () => {
-  let view: FrontPanelView = 'build';
-  const run = byHand(() => FrontSoftware({ view, onView: (next) => { view = next; }, today: TODAY, onRequireAuth: nothing }));
-  const now = (): React.ComponentProps<typeof FrontSoftwareView> => propsOf(run.now(), FrontSoftwareView);
-  assert.deepEqual([now().choice, now().module, now().range, now().point], [ALONE, 'personal', '6M', null], 'as it opens');
-  now().onAdd('business');
-  now().onView('compare');
-  assert.deepEqual([now().choice, now().view], [{ business: true, trade: false }, 'compare'], 'added in one view, and in the plan in the other');
-  now().onAdd('trade');
-  now().onAdd('business');
-  assert.deepEqual(now().choice, { business: false, trade: true }, 'a second press takes it out');
-  now().onPoint(3);
-  now().onRange('1Y');
-  assert.deepEqual([now().range, now().point], ['1Y', null], 'a new range, at its last point');
-  now().onModule('trading');
-  assert.deepEqual([now().module, now().view, now().choice], ['trading', 'sample', { business: false, trade: true }], 'a tab goes back to the sample, and the plan is kept');
-  assert.equal(count(code(SOFTWARE), 'onClick={() => onView(\'sample\')}'), 1, 'and so does the cross');
+/** The README's table of what a press does, row for row as it stands there. */
+const PRESSES = {
+  personal: '| Personal, over the window | stays | Personal | shows the Dashboard |',
+  pick: '| Business or Trading, over the window | added, or taken out | the one added; when one is taken out, Personal if it was in view, and no change if it was not | shows the Dashboard |',
+  place: '| Add Business or Add Trading, in the picture | added | the one added | stays |',
+  statement: '| Personal, Business or Trading, in the statement | added when it is not in | the one pressed | stays |',
+  list: '| Business or Trading, in Build a plan or Compare | added, or taken out | as over the window | stays on the plan |',
+  ask: '| Build your plan, Compare plans, and the foot\'s Compare plans | stays | stays | shows the plan, and is brought into view when its top is above the screen or fewer than 260 pixels of it would show |',
+  cross: '| the cross of the plan | stays | stays | shows the Dashboard |',
+} as const;
+
+test('P4 the presses, run by hand over the README\'s table: a pick adds and takes out, and goes back to the picture; a place that waits and the statement\'s own buttons add and never take out; taking out the book in view leaves Personal, and taking out another leaves the one in view; the plan\'s two lists change the same plan and stay open', () => {
+  for (const row of Object.values(PRESSES)) assert.equal(count(whole(DASH_README), `\n${row}\n`), 1, `the README's row: ${row}`);
+  let view: FrontWindowView = 'dashboard';
+  const run = byHand(() => FrontSoftware({ view, onView: (next) => { view = next; }, onAsk: (plan) => { view = plan; }, today: TODAY, onRequireAuth: nothing }));
+  const held = (): React.ComponentProps<typeof FrontSoftwareView> => propsOf(run.now(), FrontSoftwareView);
+  /** The plan, the book in view, and what the window shows. */
+  const at = (): [readonly ModuleId[], ModuleId, FrontWindowView] => [held().plan, held().book, view];
+  /** The one button of a block that says some words, pressed as a visitor presses it. */
+  const press = (block: string, words: string): void => {
+    const found = buttonsIn(run.now(), block).filter(([said]) => said === words);
+    assert.equal(found.length, 1, `${block} holds one button that says ${words}`);
+    found[0][1]();
+  };
+  const [personal, business, trading] = FRONT_MODULES;
+  const ALL: readonly ModuleId[] = ['personal', 'business', 'trading'];
+  assert.deepEqual(at(), [['personal'], 'personal', 'dashboard'], 'as it opens: Personal alone, in view, in the picture');
+
+  // A PICK, OVER THE WINDOW
+  press('fp-picks', business.name);
+  assert.deepEqual(at(), [['personal', 'business'], 'business', 'dashboard'], PRESSES.pick);
+  press('fp-picks', trading.name);
+  assert.deepEqual(at(), [ALL, 'trading', 'dashboard'], 'a second book is added beside the first, and comes into view');
+  press('fp-picks', business.name);
+  assert.deepEqual(at(), [['personal', 'trading'], 'trading', 'dashboard'], 'taking out a book that is not in view leaves the one in view');
+  press('fp-picks', trading.name);
+  assert.deepEqual(at(), [['personal'], 'personal', 'dashboard'], 'taking out the book in view leaves Personal');
+  press('fp-picks', trading.name);
+  press('fp-picks', business.name);
+  assert.deepEqual(at(), [ALL, 'business', 'dashboard'], 'added the other way round, the plan is still in the plans\' own order');
+  press('fp-picks', personal.name);
+  assert.deepEqual(at(), [ALL, 'personal', 'dashboard'], PRESSES.personal);
+  press('fp-picks', business.name);
+  press('fp-picks', trading.name);
+  assert.deepEqual(at(), [['personal'], 'personal', 'dashboard'], 'and with Personal in view, the other two are taken out from under it');
+
+  // A PLACE THAT WAITS, IN THE PICTURE
+  assert.deepEqual(buttonsIn(run.now(), 'fp-numbers').map(([said]) => said), [FRONT_SOFTWARE.add(business.name), FRONT_SOFTWARE.add(trading.name)], 'two places wait');
+  press('fp-numbers', FRONT_SOFTWARE.add(trading.name));
+  assert.deepEqual(at(), [['personal', 'trading'], 'trading', 'dashboard'], PRESSES.place);
+  assert.deepEqual(buttonsIn(run.now(), 'fp-numbers').map(([said]) => said), [FRONT_SOFTWARE.add(business.name)], 'and its place holds a number now, which is no button: it cannot be taken out there');
+
+  // THE STATEMENT'S THREE BOOKS
+  press('fp-switch', trading.name);
+  assert.deepEqual(at(), [['personal', 'trading'], 'trading', 'dashboard'], 'the book in view, pressed again, is not taken out');
+  press('fp-switch', personal.name);
+  assert.deepEqual(at(), [['personal', 'trading'], 'personal', 'dashboard'], 'Personal comes into view, and Trading stays in the plan');
+  press('fp-switch', business.name);
+  assert.deepEqual(at(), [ALL, 'business', 'dashboard'], PRESSES.statement);
+  press('fp-switch', trading.name);
+  assert.deepEqual(at(), [ALL, 'trading', 'dashboard'], 'one that is in comes into view, and nothing is taken out');
+
+  // THE PLAN, IN THE SAME WINDOW: its two lists change the same plan, and the window stays on the plan
+  press('fp-acts', FRONT_SOFTWARE.build);
+  assert.deepEqual(at(), [ALL, 'trading', 'build'], PRESSES.ask);
+  press('fp-plan__list', `${business.name}${business.line}`);
+  assert.deepEqual(at(), [['personal', 'trading'], 'trading', 'build'], PRESSES.list);
+  press('fp-tabs', FRONT_SOFTWARE.compareTab);
+  assert.deepEqual(at(), [['personal', 'trading'], 'trading', 'compare'], 'the other list holds the same plan');
+  press('fp-plan__list', FRONT_SOFTWARE.remove(trading.name));
+  assert.deepEqual(at(), [['personal'], 'personal', 'compare'], 'taken out while in view, as over the window');
+  press('fp-plan__list', FRONT_SOFTWARE.add(business.name));
+  assert.deepEqual(at(), [['personal', 'business'], 'business', 'compare'], 'and added, as over the window');
+  press('fp-tabs', FRONT_SOFTWARE.buildTab);
+  assert.deepEqual(at(), [['personal', 'business'], 'business', 'build'], 'a tab changes the list and nothing else');
+
+  // THE CROSS, AND A PICK WHILE THE PLAN IS OPEN
+  press('fp-plan__top', FRONT_SOFTWARE.back);
+  assert.deepEqual(at(), [['personal', 'business'], 'business', 'dashboard'], PRESSES.cross);
+  assert.deepEqual(elementOf(drawn(run.now() as React.ReactElement), 'div', 'class="fp-win"'), stateOf('dash-business'), 'and the picture it goes back to is the reference\'s, for what was added in the plan');
+  press('fp-acts', FRONT_SOFTWARE.compare);
+  assert.deepEqual(at(), [['personal', 'business'], 'business', 'compare'], 'Compare plans shows the plan in its other list');
+  press('fp-picks', trading.name);
+  assert.deepEqual(at(), [ALL, 'trading', 'dashboard'], 'a pick goes back to the picture');
+  press('fp-acts', FRONT_SOFTWARE.build);
+  press('fp-picks', personal.name);
+  assert.deepEqual(at(), [ALL, 'personal', 'dashboard'], 'and so does Personal\'s, which changes no plan');
+  assert.equal(count(code(SOFTWARE), 'useState'), 2, 'one state holds the plan and the book in view: the section calls for state once, beside its import');
+
+  // WHAT CHANGES WITH A PRESS IS A NEW ELEMENT, BY ITS KEY, so it comes in as the stylesheet says: React keeps an element whose key it had, and makes one whose key is new
+  const coming = (plan: HowToChoice, book: ModuleId): Record<string, string> => {
+    const tree = React.createElement(FrontDash, { picture: pictureOf(plan, book), onAdd: nothing, onBook: nothing });
+    const keyed = keyedIn(tree).filter(([className]) => className.split(' ').includes('fp-come'));
+    assert.equal(keyed.length, tagsOf(tree).filter((tag) => String(tag.props.className ?? '').split(' ').includes('fp-come')).length, 'every block that comes in carries a key');
+    return Object.fromEntries(keyed);
+  };
+  const [worthClass, ringClass, tableClass, numberClass] = ['fp-come', 'fp-spent fp-come', 'fp-books fp-come', (book: ModuleId): string => `fp-block fp-number fp-number--${book} fp-come`];
+  assert.deepEqual(Object.keys(coming(ALONE, 'personal')).sort(), [tableClass, worthClass, ringClass].sort(), 'Personal alone: net worth, the ring and the statement, and no number, for Personal\'s and Travel\'s were there from the start');
+  assert.deepEqual(Object.keys(coming(BOTH, 'trading')).sort(), [tableClass, worthClass, numberClass('business'), numberClass('trading'), ringClass].sort(), 'with both added, their two numbers too');
+  for (const [plan, book] of EIGHT) {
+    for (const [other, inView] of EIGHT) {
+      const [mine, theirs] = [coming(plan, book), coming(other, inView)];
+      assert.equal(mine[worthClass] === theirs[worthClass], plan === other, 'net worth is new when the plan is another, and kept when it is the same');
+      assert.equal(mine[ringClass] === theirs[ringClass], book === inView, 'the ring is new when another book is in view, and kept when the same one is');
+      assert.equal(mine[tableClass] === theirs[tableClass], book === inView, 'and so is the statement');
+    }
+    // a number that is added: its place had another key while it waited
+    const waiting = keyedIn(React.createElement(FrontDash, { picture: pictureOf(ALONE, 'personal'), onAdd: nothing, onBook: nothing })).map(([, key]) => key);
+    for (const added of booksOf(plan).slice(1)) assert.ok(!waiting.includes(coming(plan, book)[numberClass(added)]), `${added}'s number is no element the picture held while its place waited`);
+  }
 });
 
 // ── P5 · THE SAMPLE ──────────────────────────────────────────────────────────
 
-/** The README's table, written out: what each account is called, where it ends, how far it rose over each range, and its foot. */
-const SAMPLE: Readonly<Record<ModuleId, { figure: string; ends: string; changes: Readonly<Record<SampleRange, string>>; foot: [words: string, amount: string] }>> = {
-  personal: { figure: 'Net worth', ends: '$84,260.42', changes: { '1M': '+8.99%', '3M': '+12.49%', '6M': '+30.22%', '1Y': '+44.48%' }, foot: ['Cash on hand', '$23,910.12'] },
-  business: { figure: 'Cash balance', ends: '$52,183.56', changes: { '1M': '+2.45%', '3M': '+4.14%', '6M': '+9.30%', '1Y': '+17.10%' }, foot: ['Invoices outstanding', '$3,876.00'] },
-  trading: { figure: 'Portfolio value', ends: '$39,259.04', changes: { '1M': '−1.69%', '3M': '+6.34%', '6M': '+4.06%', '1Y': '+11.84%' }, foot: ['Available cash', '$4,186.57'] },
+/** The README's table of accounts, row for row: each account's book and heading, and its twelve months in whole cents. */
+const ACCOUNTS: readonly { readonly book: string; readonly heading: string; readonly name: string; readonly months: readonly number[] }[] =
+  [...whole(DASH_README).matchAll(/^\| (Personal|Business|Trading) \| ([^|]+) \| ([^|]+) \|((?: [\d,]+\.\d\d \|){12})$/gm)].map(([, book, heading, name, months]) => ({
+    book, heading, name, months: months.split('|').slice(0, -1).map((said) => Number(said.replace(/[ ,.]/g, ''))),
+  }));
+/** The README's line of counts: the days on the road, the trades closed and those of them won, and what each book holds on the last day. */
+const COUNTS = ((): { readonly days: number; readonly closed: number; readonly won: number; readonly holds: Readonly<Record<SampleBook, number>> } => {
+  const said = /^(\d+) travel days\. (\d+) trades closed, (\d+) of them won\. On the last day Personal holds \$([\d,]+\.\d\d) of net worth, Business \$([\d,]+\.\d\d) and Trading \$([\d,]+\.\d\d)\.$/m.exec(whole(DASH_README));
+  assert.ok(said, 'the README gives the two counts and what each book holds');
+  const [days, closed, won, personal, business, trading] = said.slice(1).map((figure) => Number(figure.replace(/[,.]/g, '')));
+  return { days, closed, won, holds: { personal, business, trading } };
+})();
+/**
+ * Each book's statement, as the README says it: what comes in, what is spent, and its last row; Trading income stands open, its
+ * accounts under it. The names are the README's table's own.
+ */
+const STATEMENTS: Readonly<Record<SampleBook, { readonly book: string; readonly comesIn: string; readonly spent: readonly string[]; readonly net: string; readonly open: boolean }>> = {
+  personal: { book: 'Personal', comesIn: 'Income', spent: ['Homebase', 'Travel'], net: 'Net savings', open: false },
+  business: { book: 'Business', comesIn: 'Revenue', spent: ['Cost of revenue', 'Operating costs'], net: 'Net profit', open: false },
+  trading: { book: 'Trading', comesIn: 'Trading income', spent: ['Losses & fees'], net: 'Net trading P&L', open: true },
 };
+const sum = (figures: readonly number[]): number => figures.reduce((all, cents) => all + cents, 0);
+/** Rows of twelve months added up, month by month. */
+const addedUp = (rows: readonly (readonly number[])[]): number[] => MONTHS.map((_, at) => sum(rows.map((months) => months[at])));
+const accountsOf = (book: SampleBook, heading: string): typeof ACCOUNTS => ACCOUNTS.filter((account) => account.book === STATEMENTS[book].book && account.heading === heading);
+/** A heading of a book, its accounts added up by month; what a book spent; and what it made: what came in less that. */
+const headingOf = (book: SampleBook, heading: string): number[] => addedUp(accountsOf(book, heading).map(({ months }) => months));
+const spentBy = (book: SampleBook): number[] => addedUp(STATEMENTS[book].spent.map((heading) => headingOf(book, heading)));
+const madeBy = (book: SampleBook): number[] => headingOf(book, STATEMENTS[book].comesIn).map((cents, at) => cents - spentBy(book)[at]);
+/** A place in a path, as the README writes it: to one decimal, with no zero after it; and a line, straight from one place to the next. */
+const placeOf = (n: number): string => String(Math.round(n * 10) / 10);
+const pathOf = (places: readonly (readonly [x: number, y: number])[]): string => places.map(([x, y], at) => `${at === 0 ? 'M' : 'L'}${placeOf(x)} ${placeOf(y)}`).join('');
+/** The places a path goes through, and whether it is straight lines alone. */
+const placesOf = (path: string): number[][] => [...path.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
+const straight = (path: string): boolean => /^M-?[\d.]+ -?[\d.]+(?:L-?[\d.]+ -?[\d.]+)+$/.test(path);
+/** A part of a whole, to the nearest whole share of a hundred. */
+const shareOf = (part: number, of: number): string => `${Math.round((part * 100) / of)}%`;
+type SampleNumber = Extract<SamplePlace, { kind: 'number' }>;
+/** The numbers among a picture's four places. */
+const numbersOf = (picture: SampleDashboard): SampleNumber[] => picture.places.flatMap((place) => (place.kind === 'number' ? [place] : []));
 
-test('P5 the sample account: the README\'s figures and changes for each account and range, to the cent and the hundredth; the same points twice', () => {
-  for (const { module, name } of FRONT_MODULES) {
-    const { figure, ends, changes, foot: [words, amount] } = SAMPLE[module];
-    assert.ok(whole(README).includes(`| ${name} | ${figure} | ${ends} | ${changes['6M']} | ${changes['1Y']} | ${words}, ${amount} |`), `${module}: the README's row`);
-    for (const range of SAMPLE_RANGES) {
-      const view = sampleView(module, range, TODAY);
-      assert.deepEqual([view.figure, view.amount, view.change, view.foot], [figure, ends, changes[range], { words, amount }], `${module} over ${range}`);
-      assert.deepEqual(sampleView(module, range, TODAY), view, `${module} over ${range}: the same line twice`);
-    }
-    const points = samplePoints(module);
-    assert.equal(points.length, 366);
-    assert.deepEqual(samplePoints(module), points, `${module}: the same points twice`);
+test('P5 the statements: each row is the README\'s own accounts added up here, by month and for the year; Trading income stands open over its two accounts; Total expenses follows two headings of costs; a month below nothing is marked, and each row\'s small line is laid as the README says', () => {
+  assert.equal(ACCOUNTS.length, 22, 'the README lists 22 accounts');
+  assert.deepEqual([...new Set(ACCOUNTS.map(({ book }) => book))], SAMPLE_BOOKS.map((book) => STATEMENTS[book].book), 'under the three books, in the plans\' order');
+  assert.deepEqual([...SAMPLE_BOOKS], [...MODULES], 'which are the plans\' own three');
+  for (const book of SAMPLE_BOOKS) {
+    const { comesIn, spent, net, open } = STATEMENTS[book];
+    assert.deepEqual([...new Set(ACCOUNTS.filter((account) => account.book === STATEMENTS[book].book).map(({ heading }) => heading))], [comesIn, ...spent], `${book}: the README's headings, in its order`);
+    const expected: (readonly [kind: string, name: string, months: readonly number[]])[] = [
+      [open ? 'open' : 'heading', comesIn, headingOf(book, comesIn)],
+      ...(open ? accountsOf(book, comesIn).map(({ name, months }) => ['account', name, months] as const) : []),
+      ...spent.map((heading) => ['heading', heading, headingOf(book, heading)] as const),
+      ...(spent.length > 1 ? [['sum', 'Total expenses', spentBy(book)] as const] : []),
+      ['net', net, madeBy(book)],
+    ];
+    const { rows, trendBox } = pictureOf(BOTH, book).report;
+    assert.deepEqual(
+      rows.map(({ kind, name, months, total }) => [kind, name, months.map(({ words }) => words), total.words]),
+      expected.map(([kind, name, months]) => [kind, name, months.map((cents) => functionalMoneyWords(cents)), functionalMoneyWords(sum(months))]),
+      `${book}: its rows, by month and for the year`,
+    );
+    assert.deepEqual(rows.map(({ months, total }) => [months.map(({ below }) => below), total.below]), expected.map(([, , months]) => [months.map((cents) => cents < 0), sum(months) < 0]), `${book}: what is below nothing, and nothing else`);
+    // each row's small line: the twelve months evenly from 1 to 81; the highest at 3; at 21 the lowest when it is below zero, and zero when no month is
+    assert.equal(trendBox, '0 0 82 24');
+    assert.deepEqual(rows.map(({ trend }) => trend), expected.map(([, , months]) => {
+      const [highest, lowest] = [Math.max(...months), Math.min(0, ...months)];
+      return pathOf(months.map((cents, at) => [1 + (at * 80) / 11, 3 + ((highest - cents) * 18) / (highest - lowest)]));
+    }), `${book}: its rows' small lines`);
+    // the statement is the book's in view, whatever the plan
+    for (const [plan, inView] of EIGHT) if (inView === book) assert.deepEqual(pictureOf(plan, book).report.rows, rows, `${book}: the same rows under ${frontPlan(plan).name}`);
   }
-  const said = (range: SampleRange): string => MODULES.map((module) => SAMPLE[module].changes[range]).join(', ');
-  assert.ok(whole(README).includes(`1M ${said('1M')}; 3M ${said('3M')}, in the table's order`), 'and the README\'s check of the two shorter ranges');
+  // THE MONTHS BELOW NOTHING, which only a last row has: the picture draws each in red, and nothing else
+  const below = (book: SampleBook): string[] => madeBy(book).flatMap((cents, at) => (cents < 0 ? [MONTHS[at]] : []));
+  assert.deepEqual(SAMPLE_BOOKS.map(below), [['Jul'], [], ['Feb', 'May', 'Aug']], 'Personal in one month, Business in none, Trading in three');
+  for (const book of SAMPLE_BOOKS) {
+    const red = elementsOf(software('dashboard', BOTH, book), 'td', 'class="fp-below"').map((cell) => wordsOf(cell));
+    assert.deepEqual(red, below(book).map((month) => functionalMoneyWords(madeBy(book)[MONTHS.indexOf(month)])), `${book}: drawn in red`);
+  }
 });
 
-test('P5 the marks and the pointer: the words under the line for a day in January and for one in December; the point under a pointer, from the first to the last', () => {
-  assert.deepEqual(SAMPLE_RANGES.map((range) => sampleMarks(range, '2031-01-15')), [['Dec 16', 'Dec 26', 'Jan 5', 'Jan 15'], ['Nov', 'Dec', 'Jan'], ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan'], ['Jan', 'Apr', 'Jul', 'Oct', 'Jan']], 'a January, back over the year\'s end');
-  assert.deepEqual(SAMPLE_RANGES.map((range) => sampleMarks(range, '2030-12-05')), [['Nov 5', 'Nov 15', 'Nov 25', 'Dec 5'], ['Oct', 'Nov', 'Dec'], ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ['Dec', 'Mar', 'Jun', 'Sep', 'Dec']], 'a December');
-  assert.deepEqual([samplePointAt('1M', 0), samplePointAt('1M', 0.5), samplePointAt('1M', 1), samplePointAt('1M', -2), samplePointAt('1M', 9)], [0, 15, 30, 0, 30], 'and no pointer reads past an end');
-  const [first, last] = [sampleView('personal', '6M', TODAY, 0), sampleView('personal', '6M', TODAY, 183)];
-  assert.deepEqual([first.change, last.change, last.amount], ['+0.00%', '+30.22%', '$84,260.42'], 'the change is counted from the range\'s first point');
-  assert.deepEqual([last, sampleView('personal', '6M', TODAY)], [last, last], 'and with no pointer, the last is read');
-  assert.throws(() => sampleView('personal', '6M', TODAY, 184), RangeError, 'a point the range does not hold is refused');
-  assert.throws(() => sampleMarks('6M', 'a day'), 'and so is a day that is none');
+/** The README's table of plans, by the plan's name: what it holds, what it rose by, and the marks beside its chart, in thousands of dollars. */
+function planRowOf(plan: HowToChoice): { readonly total: string; readonly change: string; readonly lowest: number; readonly highest: number; readonly step: number } {
+  const row = new RegExp(`^\\| ${frontPlan(plan).name.replace(/\+/g, '\\+')} \\| (\\$[\\d,]+\\.\\d\\d) \\| (\\$[\\d,]+\\.\\d\\d \\(\\d+\\.\\d%\\)) \\| \\$(\\d+)k to \\$(\\d+)k, every \\$(\\d+)k \\|$`, 'm').exec(whole(DASH_README));
+  assert.ok(row, `the README's row for ${frontPlan(plan).name}`);
+  return { total: row[1], change: row[2], lowest: Number(row[3]), highest: Number(row[4]), step: Number(row[5]) };
+}
+
+test('P5 the sums: each number is its statement\'s last row, and Travel\'s its heading; under them a part of what came in, the trades won of those closed, and Travel by its days; the small line is the running total; the ring is its book\'s costs, four parts at most, and its shares add to 100; net worth is what the plan\'s books hold, and rose by what they made, to the cent', () => {
+  const readme = whole(DASH_README);
+  const lastRow = (book: SampleBook): string => pictureOf(BOTH, book).report.rows.slice(-1)[0].total.words;
+  const travel = headingOf('personal', 'Travel');
+  const income = (book: SampleBook): number => sum(headingOf(book, STATEMENTS[book].comesIn));
+  const made = (book: SampleBook): number => sum(madeBy(book));
+  // THE FOUR NUMBERS, with every book in the plan
+  const numbers = numbersOf(pictureOf(BOTH, 'personal'));
+  assert.deepEqual(numbers.map(({ key }) => key), [...TOP_KEYS], 'four numbers, in the signed-in Dashboard\'s order');
+  assert.deepEqual(numbers.map(({ value }) => value), [lastRow('personal'), lastRow('business'), `+${lastRow('trading')}`, functionalMoneyWords(sum(travel))], 'each its statement\'s last row, Trading\'s with its plus, and Travel its heading');
+  assert.deepEqual(numbers.map(({ value }) => value), [functionalMoneyWords(made('personal')), functionalMoneyWords(made('business')), `+${functionalMoneyWords(made('trading'))}`, pictureOf(ALONE, 'personal').report.rows[2].total.words], 'which are the README\'s accounts, added up here');
+  assert.deepEqual(numbers.map(({ under }) => under), [
+    { figure: shareOf(made('personal'), income('personal')), up: true, words: SAVED_WORDS },
+    { figure: shareOf(made('business'), income('business')), up: true, words: MARGIN_WORDS },
+    { figure: shareOf(COUNTS.won, COUNTS.closed), up: false, words: winRateWords(COUNTS.closed) },
+    { figure: null, up: false, words: costADayWords(Math.round(sum(travel) / COUNTS.days)) },
+  ], 'a part of income, a part of revenue, the trades won of those closed, and Travel by its days');
+  for (const { name, value, under } of numbers) assert.equal(count(readme, `\n| ${name} | ${value} | ${[...(under.figure === null ? [] : [under.figure]), under.words].join(' ')} |\n`), 1, `${name}: the README's row`);
+  // the small line beside each: thirteen running totals from nothing, evenly from 0 to 100, the highest at 2 and the lowest at 34, and the ground under it
+  const running = (months: readonly number[]): number[] => months.reduce((line, cents) => [...line, line[line.length - 1] + cents], [0]);
+  assert.deepEqual(numbers.map(({ box, line, area }) => [box, line, area]), [madeBy('personal'), madeBy('business'), madeBy('trading'), travel].map((months) => {
+    const line = running(months);
+    const [highest, lowest] = [Math.max(...line), Math.min(...line)];
+    const path = pathOf(line.map((cents, at) => [(at * 100) / 12, 2 + ((highest - cents) * 32) / (highest - lowest)]));
+    return ['0 0 100 36', path, `${path}L100 36L0 36Z`];
+  }), 'the running total by month');
+  // a number that was added comes in; Personal's and Travel's were there from the start; and a book that is not in the plan has a place that waits
+  for (const plan of FOUR) {
+    assert.deepEqual(pictureOf(plan, 'personal').places.map((place) => (place.kind === 'empty' ? `waits for ${place.book}` : `${place.key}${place.comes ? ', which comes in' : ''}`)), [
+      'personal', plan.business ? 'business, which comes in' : 'waits for business', plan.trade ? 'trading, which comes in' : 'waits for trading', 'travel',
+    ], frontPlan(plan).name);
+    assert.deepEqual(numbersOf(pictureOf(plan, 'personal')), numbers.filter(({ key }) => key === 'personal' || key === 'travel' || booksOf(plan).includes(key)), `${frontPlan(plan).name}: the same numbers, whatever else is in the plan`);
+  }
+
+  // THE RING of each book: its accounts of costs, the largest first; four parts at most, the last of them the others as one
+  for (const book of SAMPLE_BOOKS) {
+    const { ring } = pictureOf(BOTH, book);
+    const costs = STATEMENTS[book].spent.flatMap((heading) => accountsOf(book, heading)).map(({ name, months }) => ({ name, cents: sum(months) })).sort((a, b) => b.cents - a.cents);
+    const parts = costs.length > MOST_PARTS ? [...costs.slice(0, MOST_PARTS - 1), { name: OTHER_PART_WORDS, cents: sum(costs.slice(MOST_PARTS - 1).map(({ cents }) => cents)) }] : costs;
+    const all = sum(spentBy(book));
+    assert.equal(sum(parts.map(({ cents }) => cents)), all, `${book}: the parts are the book's costs, whole`);
+    assert.deepEqual(ring.parts.map(({ name, amount, share }) => [name, amount, share]), parts.map(({ name, cents }) => [name, functionalMoneyWords(cents), shareOf(cents, all)]), `${book}: its parts`);
+    assert.equal(sum(ring.parts.map(({ share }) => Number(share.slice(0, -1)))), 100, `${book}: its shares add to 100`);
+    assert.equal(ring.total.amount, functionalMoneyWords(all), `${book}: its middle says the book's costs`);
+    // its shape is the signed-in ring's: the same box, the same round, and each arc where that ring's own rule puts it
+    assert.deepEqual([ring.box, ring.middle, ring.radius, ring.stroke, ring.round, ring.turn], [`0 0 ${RING.box} ${RING.box}`, RING.box / 2, RING.round, RING.wide, RING_ROUND, `rotate(-90 ${RING.box / 2} ${RING.box / 2})`]);
+    const arcs = ringArcsOf(ring.parts.map(({ name, amount, share }, at) => ({ key: name, name, cents: parts[at].cents, amount, share })));
+    assert.deepEqual(ring.parts.map(({ dash, offset }) => [dash, offset]), arcs.map((arc) => [`${arc?.length} ${RING_ROUND}`, String(-(arc?.opens ?? Number.NaN) + 0)]), `${book}: its arcs`);
+    for (const [plan, inView] of EIGHT) if (inView === book) assert.deepEqual(pictureOf(plan, book).ring, ring, `${book}: the same ring under ${frontPlan(plan).name}`);
+  }
+  assert.ok(readme.includes('circles of radius 67 and a stroke of 18, each `pathLength` 100, from the top round; a part opens where the shares before it end, and is as long as its own share of 100 less a hair of 0.7, both to three decimals'), 'as the README lays it');
+
+  // NET WORTH of each plan: what its books hold together; it rose by what those same books made, to the cent, and its share is of where it began
+  for (const plan of FOUR) {
+    const { worth } = pictureOf(plan, 'personal');
+    const holds = sum(booksOf(plan).map((book) => COUNTS.holds[book]));
+    const rose = sum(booksOf(plan).map(made));
+    const tenths = Math.round((rose * 1000) / (holds - rose));
+    assert.deepEqual([worth.total, worth.change], [functionalMoneyWords(holds), `${functionalMoneyWords(rose)} (${Math.floor(tenths / 10)}.${tenths % 10}%)`], frontPlan(plan).name);
+    assert.deepEqual([worth.total, worth.change], [planRowOf(plan).total, planRowOf(plan).change], `${frontPlan(plan).name}: the README's row`);
+    assert.equal(worth.key, booksOf(plan).join(' '), 'and its key is the plan\'s, so a press that changes the plan draws it anew');
+    for (const book of booksOf(plan)) assert.deepEqual(pictureOf(plan, book).worth, worth, `${frontPlan(plan).name}: the same net worth with ${book} in view`);
+  }
+});
+
+/** The README's two rooms for net worth's chart, row for row: the box, the room the line stands in, how many points it has, and which months it names. */
+const ROOMS = Object.fromEntries([...whole(DASH_README).matchAll(/^\| Net worth, (wide|on a phone) \| `(0 0 \d+ \d+)` \| from (\d+) to (\d+) across, from (\d+) down to (\d+); (\d+) points; (the twelve months|every other month from January) \|$/gm)].map(([, size, box, left, right, top, foot, points, months]) => [
+  size === 'wide' ? 'wide' : 'phone', { box, left: Number(left), right: Number(right), top: Number(top), foot: Number(foot), points: Number(points), every: months === 'the twelve months' ? 1 : 2 },
+])) as Readonly<Record<SamplePlot['size'], { readonly box: string; readonly left: number; readonly right: number; readonly top: number; readonly foot: number; readonly points: number; readonly every: number }>>;
+
+test('P5 the line: 121 points wide and 73 on a phone, between its lowest mark and its highest, ending where net worth does; the marks are the README\'s, worded as the signed-in chart words them; the same twice; another day moves the year alone; the three refusals', () => {
+  const readme = whole(DASH_README);
+  assert.deepEqual([ROOMS.wide?.points, ROOMS.phone?.points], [121, 73], 'the README\'s two rooms');
+  assert.ok(readme.includes(`The marks' words end ${MARK_GAP} before the box, the months stand ${WORDS_DROP} under it, each at the middle of its month, and the last point has a dot of radius ${BEAD} in a pale round of ${HALO}.`), 'and its distances are the signed-in chart\'s own');
+  for (const plan of FOUR) {
+    const said = frontPlan(plan).name;
+    const { worth } = pictureOf(plan, 'personal');
+    const { lowest, highest, step } = planRowOf(plan);
+    const [holds, rose] = [sum(booksOf(plan).map((book) => COUNTS.holds[book])), sum(booksOf(plan).flatMap(madeBy))];
+    const marks = Array.from({ length: (highest - lowest) / step + 1 }, (_, at) => highest - at * step);
+    assert.deepEqual(worth.plots.map(({ size }) => size), ['wide', 'phone'], `${said}: both rooms are in the page at once`);
+    for (const plot of worth.plots) {
+      const { box, left, right, top, foot, points, every } = ROOMS[plot.size];
+      /** How far down a figure stands, in whole cents, between the highest mark at the top of the box and the lowest at its foot. */
+      const down = (cents: number): number => top + ((highest * 100000 - cents) * (foot - top)) / ((highest - lowest) * 100000);
+      const where = `${said}, ${plot.size}`;
+      assert.equal(plot.box, box, where);
+      // THE MARKS: the README's, the highest first, evenly from the top of the box to its foot; their words the signed-in chart's
+      assert.deepEqual(plot.steps.map(({ words }) => words), marks.map((thousands) => `$${thousands}k`), `${where}: the README's marks`);
+      assert.deepEqual(plot.steps.map(({ words }) => words), marks.map((thousands) => markWords(thousands * 100000, step * 100000)), `${where}: worded as the signed-in chart words a mark`);
+      assert.deepEqual(plot.steps.map(({ x, y }) => [x, y]), marks.map((thousands) => [placeOf(left - MARK_GAP), placeOf(down(thousands * 100000))]), `${where}: where the marks' words stand`);
+      assert.deepEqual([plot.marks, plot.foot], [marks.slice(0, -1).map((thousands) => `M${left} ${placeOf(down(thousands * 100000))}H${right}`).join(''), `M${left} ${foot}H${right}`], `${where}: a rule at each mark, and the foot`);
+      // THE LINE
+      const places = placesOf(plot.line);
+      assert.ok(straight(plot.line), `${where}: straight from one place to the next`);
+      assert.equal(places.length, points, `${where}: its points`);
+      assert.deepEqual([places[0][0], places[places.length - 1][0]], [left, right], `${where}: from the left of the box to its right`);
+      assert.ok(places.every(([x], at) => at === 0 || x > places[at - 1][0]), `${where}: each point after the last`);
+      assert.ok(places.every(([, y]) => y >= top && y <= foot), `${where}: between its highest mark and its lowest`);
+      assert.deepEqual([places[0][1], places[places.length - 1][1]], [Number(placeOf(down(holds - rose))), Number(placeOf(down(holds)))], `${where}: from where the year began to where net worth ends`);
+      assert.deepEqual(plot.last, { x: placeOf(right), y: placeOf(down(holds)), halo: HALO, bead: BEAD }, `${where}: its last point`);
+      assert.equal(plot.area, `${plot.line}L${right} ${foot}L${left} ${foot}Z`, `${where}: the ground under it`);
+      // THE MONTHS under it, each at the middle of its month
+      assert.deepEqual(plot.months, MONTHS.flatMap((words, at) => (at % every === 0 ? [{ x: placeOf(left + ((at + 0.5) * (right - left)) / 12), y: placeOf(foot + WORDS_DROP), words }] : [])), `${where}: its months`);
+    }
+    // THE TWO ROOMS DRAW ONE LINE, of thirty steps to a month: the wide one every third step and the phone's every fifth, so every fifteenth is in both, as high in the one as in the other to a place's rounding
+    const [wide, phone] = worth.plots.map((plot) => placesOf(plot.line).map(([, y]) => (y - ROOMS[plot.size].top) / (ROOMS[plot.size].foot - ROOMS[plot.size].top)));
+    assert.deepEqual([wide.length, phone.length], [(12 * 30) / 3 + 1, (12 * 30) / 5 + 1], `${said}: the year's steps, and the day before them`);
+    for (let step = 0; step <= 12 * 30; step += 15) assert.ok(Math.abs(wide[step / 3] - phone[step / 5]) < 0.0012, `${said}: step ${step} stands as high in both rooms`);
+    assert.deepEqual(pictureOf(plan, 'personal'), pictureOf(plan, 'personal'), `${said}: the same twice`);
+  }
+
+  // ANOTHER DAY MOVES THE YEAR ALONE: the year before its own
+  const here = pictureOf(BOTH, 'business');
+  const there = pictureOf(BOTH, 'business', '2031-02-03');
+  assert.deepEqual([here.dates, there.dates], ['Jan 1 – Dec 31, 2025', 'Jan 1 – Dec 31, 2030']);
+  assert.deepEqual({ ...there, dates: here.dates }, here, 'and nothing else of the picture');
+  assert.ok(readme.includes('on any day of 2027 the picture says Jan 1 – Dec 31, 2026') && readme.includes('The reference is drawn for December 28, 2026, so it says 2025.'), 'as the README says');
+  assert.deepEqual(['2027-01-01', '2027-06-30', '2027-12-31', '2028-02-29'].map((day) => pictureOf(ALONE, 'personal', day).dates), ['Jan 1 – Dec 31, 2026', 'Jan 1 – Dec 31, 2026', 'Jan 1 – Dec 31, 2026', 'Jan 1 – Dec 31, 2027'], 'the first day of a year, a day in it, its last, and a leap day');
+  assert.equal(here.dates, stayWords({ start: '2025-01-01', end: '2025-12-31' }), 'in the house\'s own words for a stay');
+
+  // THE THREE REFUSALS, each by name
+  const refused = (name: SampleDashboardErrorCode, ask: () => unknown, says: RegExp): void => assert.throws(ask, (e: unknown) => e instanceof SampleDashboardError && e.code === name && says.test(e.message), `${name}: ${says}`);
+  refused('not-in-plan', () => sampleDashboard(['personal'], 'business', TODAY), /^SAMPLE DASHBOARD: business is in view and is not in the plan \[personal\]$/);
+  refused('not-in-plan', () => sampleDashboard(['personal', 'business'], 'trading', TODAY), /trading is in view and is not in the plan \[personal, business\]$/);
+  refused('plan-out-of-order', () => sampleDashboard(['personal', 'trading', 'business'], 'personal', TODAY), /the plan \[personal, trading, business\] is out of order/);
+  refused('plan-out-of-order', () => sampleDashboard(['business'], 'business', TODAY), /the plan \[business\] is out of order: personal first/);
+  refused('plan-out-of-order', () => sampleDashboard(['personal', 'business', 'business'], 'personal', TODAY), /each once$/);
+  refused('plan-out-of-order', () => sampleDashboard([], 'personal', TODAY), /the plan \[\] is out of order/);
+  for (const day of ['', 'a day', '2026-02-29', '2026-13-01', '2026-00-10', '2026-04-31', '2026-4-5', '2026-12-28T00:00:00Z']) refused('no-day', () => sampleDashboard(['personal'], 'personal', day), /is no day \(YYYY-MM-DD\)/);
+});
+
+test('P5 the words: each is the one the signed-in Dashboard prints in that place, read from its home; two are this page\'s own; and the page stays light: the leaf imports homeName alone from the signed-in folder, and reads no clock and no chance', () => {
+  const all = pictureOf(BOTH, 'personal');
+  const alone = pictureOf(ALONE, 'personal');
+  /** The app's own word for each book: the ring's pick of the signed-in Dashboard. */
+  const bookWords = SAMPLE_BOOKS.map((book) => [book, TOP_CARDS[book].pick]);
+  // ITS NAME AND THE SIDE MENU (homeName.ts, shellFrame.ts)
+  assert.deepEqual([all.name, all.menu.group, all.menu.tools.map(({ name }) => name), all.menu.find], [HOME_NAME, SHORTCUTS_WORDS, [...SHORTCUT_TOOLS], FIND_TOOL_WORDS]);
+  // THE TWO THAT ARE THIS PAGE'S OWN, and the line under the name: whose account, and the books' currency
+  assert.deepEqual([SAMPLE_ACCOUNT_WORDS, SAMPLE_CHART_WORDS], ['Sample account', 'Sample net worth over time']);
+  assert.ok(whole(DASH_README).includes(`Two are this page's own: ${SAMPLE_ACCOUNT_WORDS}, and ${SAMPLE_CHART_WORDS}, which a screen reader hears for the chart.`), 'as the README names them');
+  assert.deepEqual([all.menu.who, all.menu.initial, all.line, all.worth.label], [SAMPLE_ACCOUNT_WORDS, SAMPLE_ACCOUNT_WORDS[0], `${SAMPLE_ACCOUNT_WORDS} · ${FUNCTIONAL_CURRENCY}`, SAMPLE_CHART_WORDS]);
+  // THE FOUR NUMBERS AND WHAT STANDS UNDER THEM (homeTop.ts)
+  assert.deepEqual(numbersOf(all).map(({ key, name }) => [key, name]), TOP_KEYS.map((key) => [key, TOP_CARDS[key].name]));
+  assert.deepEqual(numbersOf(all).map(({ under }) => under.words), [SAVED_WORDS, MARGIN_WORDS, winRateWords(COUNTS.closed), costADayWords(Math.round(sum(headingOf('personal', 'Travel')) / COUNTS.days))]);
+  // THE THREE BOOKS, wherever they are named: a place that waits, the ring's pick, the statement's books; and they are the plans' own names, so Add Business says the book it adds
+  assert.deepEqual(alone.places.flatMap((place) => (place.kind === 'empty' ? [[place.book, place.name]] : [])), bookWords.slice(1));
+  assert.deepEqual(SAMPLE_BOOKS.map((book) => [book, pictureOf(BOTH, book).ring.pick]), bookWords);
+  assert.deepEqual(all.report.books.map(({ book, name }) => [book, name]), bookWords);
+  assert.deepEqual(FRONT_MODULES.map(({ module, name }) => [module, name]), bookWords);
+  // NET WORTH AND ITS SPANS (balanceSheetCard.ts, worthChart.ts), the last of them picked
+  assert.deepEqual([all.worth.name, all.worth.spans], [NET_WORTH_WORDS, [...WORTH_WINDOWS.map(({ words }) => ({ words, on: false })), { words: ALL_DAYS_WORDS, on: true }]]);
+  // THE MONTHS' THREE LETTERS, over the statement and under the chart (worthChart.ts)
+  const months = MONTHS.map((_, at) => chartDayWords(`2025-${String(at + 1).padStart(2, '0')}-01`, false).replace(/ 1$/, ''));
+  assert.deepEqual([all.report.heads.months, all.worth.plots[0].months.map(({ words }) => words)], [months, months]);
+  // THE RING (homeTop.ts), and the word in its middle (statementCard.ts)
+  assert.deepEqual(SAMPLE_BOOKS.map((book) => pictureOf(BOTH, book).ring.title), [SPENDING_TITLE, SPENDING_TITLE, TRADING_SPENDING_TITLE]);
+  assert.deepEqual([all.ring.parts.slice(-1)[0].name, all.ring.total.words], [OTHER_PART_WORDS, TOTAL_WORD]);
+  // THE STATEMENTS' CARD (homeReport.ts), its three statements each by its own leaf's title (homeStatements.ts, balanceSheetCard.ts), and its heads (statementCard.ts, homeReport.ts)
+  const statements = [PNL_TITLE, BALANCE_SHEET_TITLE, CASH_FLOW_TITLE];
+  assert.deepEqual(REPORT_STATEMENTS.map(({ title }) => title), statements, 'the card\'s three, in its order');
+  assert.deepEqual([all.report.title, all.report.kinds, all.report.name, all.report.pick], [REPORT_TITLE, statements.map((words, at) => ({ words, on: at === 0 })), PNL_TITLE, BOOK_PICK_WORDS]);
+  assert.deepEqual(all.report.heads, { account: ACCOUNT_HEAD_WORDS, months, trend: TREND_HEAD_WORDS, total: TOTAL_WORD });
+  // THE HEADINGS AND THE LAST ROWS (homeStatements.ts, locationClass.ts, homeReport.ts), which are the README's own names
+  const headed = (book: SampleBook): string[] => pictureOf(BOTH, book).report.rows.filter(({ kind }) => kind !== 'account').map(({ name }) => name);
+  const home: Readonly<Record<SampleBook, string[]>> = {
+    personal: [INCOME_WORDS, LOCATION_WORDS.homebase, LOCATION_WORDS.travel, TOTAL_EXPENSES_WORDS, NET_SAVINGS_WORDS],
+    business: [REVENUE_WORDS, COST_GROUPS[0].name, COST_GROUPS[1].name, TOTAL_EXPENSES_WORDS, NET_PROFIT_WORDS],
+    trading: [TRADING_INCOME_WORDS, TRADING_SPENDING_TITLE, NET_TRADING_WORDS],
+  };
+  for (const book of SAMPLE_BOOKS) {
+    const { comesIn, spent, net } = STATEMENTS[book];
+    assert.deepEqual(headed(book), home[book], `${book}: the signed-in statement's names`);
+    assert.deepEqual(home[book].filter((name) => name !== TOTAL_EXPENSES_WORDS), [comesIn, ...spent, net], `${book}: and the README's`);
+  }
+  // THE DATES, in the house's words for a stay; and money in the books' one formatter
+  assert.equal(all.dates, stayWords({ start: '2025-01-01', end: '2025-12-31' }));
+  assert.equal(all.worth.total, functionalMoneyWords(sum(SAMPLE_BOOKS.map((book) => COUNTS.holds[book]))));
+
+  // THE PAGE STAYS LIGHT: the signed-in folder brings the ledger with it, but for the one file that imports nothing
+  const leaf = code(SAMPLE_LEAF);
+  assert.deepEqual([...leaf.matchAll(/^import .+ from '([^']+)';$/gm)].map((found) => found[1]), ['./books/functionalCurrency', './home/homeName', './wasHereWords'], 'the leaf imports three files, and of src/lib/home homeName alone');
+  assert.equal(count(leaf, 'import'), 3, 'and nothing else, by any other way');
+  assert.doesNotMatch(code('src/lib/home/homeName.ts'), /\bimport\b|\brequire\b/, 'which imports nothing itself');
+  assert.doesNotMatch(leaf, /\bDate\b|\bperformance\b|\bMath\s*\.\s*random\b|\bcrypto\b|from 'react/, 'no React, no clock, no chance');
+  for (const name of readdirSync(resolve(ROOT, PARTS)).filter((file) => file.endsWith('.tsx'))) assert.doesNotMatch(code(`${PARTS}/${name}`), /lib\/home\//, `${name} imports nothing of the signed-in Dashboard's`);
+  assert.deepEqual(srcFiles().filter((file) => code(file).includes('sampleDashboard\'')), [SOFTWARE, DASH].sort(), 'and the leaf is read by the section, which asks it for the picture, and by the picture, for its types');
 });
 
 // ── P9 · THE DOORS ───────────────────────────────────────────────────────────
@@ -702,7 +1181,7 @@ test('P9 the wait: until the searches are in, the card stands as the reference d
   assert.equal(count(src, 'events={<ExperiencesSection today={today} />} Box={FrontTravelBox}'), 1, 'handed the events and the card');
 });
 
-test('P9 the page: an old link to a step goes on to its page with its hash, and no other hash does; the foot\'s Compare plans shows the panel\'s Compare, and brings the panel into view when it is off the screen', () => {
+test('P9 the page: an old link to a step goes on to its page with its hash, and no other hash does; Build your plan, Compare plans and the foot\'s Compare plans ask through one function, which shows the plan and brings the window into view when its top is above the screen or fewer than 260 pixels of it would show; a tab or the cross never moves the page', () => {
   const run = byHand(() => FrontPage({ onRequireAuth: nothing, onRequireLogin: nothing, today: TODAY, live: { read: false }, fonts: '' }));
   run.now();
   const went = (hash: string): string[] => {
@@ -712,18 +1191,37 @@ test('P9 the page: an old link to a step goes on to its page with its hash, and 
   };
   for (const id of DECK_STEP_IDS) assert.deepEqual(went(`#${id}`), [`${PIPELINE_PATH}#${id}`], id);
   for (const hash of ['', '#modules', '#events', '#deck-99']) assert.deepEqual(went(hash), [], hash === '' ? 'no hash' : hash);
-  const panel = (): { view: FrontPanelView; panel: { current: unknown } } => propsOf(run.now(), FrontSoftware);
-  assert.equal(panel().view, 'sample');
-  let brought = 0;
-  const standAt = (top: number, bottom: number): number => {
-    brought = 0;
-    propsOf<{ onCompare: () => void }>(run.now(), FrontFooter).onCompare();
-    panel().panel.current = { getBoundingClientRect: () => ({ top, bottom }), scrollIntoView: () => { brought += 1; } };
-    inWindow({ innerHeight: 900 }, () => { run.effects[1](); });
+  // THE WINDOW (FRONT-DASH-01, 2027-01-02; a panel until then, brought into view for the foot alone and only when it was wholly off the screen)
+  const section = (): { view: FrontWindowView; win: { current: unknown }; onAsk: (plan: FrontPlanView) => void; onView: (view: FrontWindowView) => void } => propsOf(run.now(), FrontSoftware);
+  assert.equal(section().view, 'dashboard');
+  assert.doesNotThrow(() => inWindow({ innerHeight: 900 }, () => { run.effects[1](); }), 'as the page opens, it goes nowhere');
+  /**
+   * A press, the one draw that follows it, and how many times the page then goes to its window, which stands between two heights on a
+   * screen 900 high. React runs the effect only when what it goes on is new, which is what due says of that draw.
+   */
+  const after = (press: () => void, top: number, bottom: number): number => {
+    let brought = 0;
+    press();
+    const { win } = section();
+    win.current = { getBoundingClientRect: () => ({ top, bottom }), scrollIntoView: () => { brought += 1; } };
+    if (run.due[1]) inWindow({ innerHeight: 900 }, () => { run.effects[1](); });
     return brought;
   };
-  assert.deepEqual([standAt(-1200, -600), standAt(100, 700), standAt(950, 1500)], [1, 0, 1], 'above the screen, on it, under it');
-  assert.equal(panel().view, 'compare');
+  const build = (): void => section().onAsk('build');
+  const compare = (): void => section().onAsk('compare');
+  const foot = (): void => propsOf<{ onCompare: () => void }>(run.now(), FrontFooter).onCompare();
+  assert.deepEqual([after(foot, -1200, -600), after(foot, 100, 700), after(foot, 950, 1500)], [1, 0, 1], 'the foot\'s Compare plans: above the screen, on it, under it');
+  assert.equal(section().view, 'compare');
+  assert.deepEqual([after(build, -1200, -600), after(build, 100, 700), after(build, 950, 1500)], [1, 0, 1], 'Build your plan, the same');
+  assert.equal(section().view, 'build');
+  assert.deepEqual([after(compare, -1200, -600), after(compare, 100, 700), after(compare, 950, 1500)], [1, 0, 1], 'and Compare plans');
+  assert.equal(section().view, 'compare');
+  assert.deepEqual([after(build, -40, 716), after(build, -1, 755)], [1, 1], 'a window whose top is above the screen is brought into view, however much of it shows');
+  assert.deepEqual([after(compare, 641, 1397), after(compare, 640, 1396), after(compare, 0, 756)], [1, 0, 0], 'one of which 259 pixels would show is, and one of which 260 would is not; nor is one whose top is the screen\'s');
+  // A TAB OR THE CROSS INSIDE THE WINDOW changes what it shows, and the page stays where it is, wherever the window stands
+  assert.deepEqual([after(() => section().onView('build'), -1200, -600), after(() => section().onView('compare'), 950, 1500), after(() => section().onView('dashboard'), -40, 716)], [0, 0, 0], 'a tab, the other tab, and the cross');
+  assert.equal(section().view, 'dashboard');
+  assert.equal(after(foot, -40, 716), 1, 'and the next time the plan is asked for, the page goes to it again');
 });
 
 // ── P10 · THE LAW ────────────────────────────────────────────────────────────
