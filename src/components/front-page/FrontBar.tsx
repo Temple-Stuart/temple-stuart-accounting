@@ -11,7 +11,7 @@ import { FRONT_BAR, FRONT_BRAND, FRONT_IDS } from '@/lib/frontPage';
 
 const NAV = 'fp-nav';
 
-/** The crest and the name, which go to the top of the page: the bar's, the sample account's and the foot's. */
+/** The crest and the name, which go to the top of the page: the bar's, the plan's and the foot's (FRONT-DASH-01, 2027-01-02: the sample account's card wore it too, until then). */
 export function FrontBrand({ crest = FRONT_BRAND.crest }: { crest?: string }) {
   return (
     <a className="fp-brand" href={FRONT_BRAND.href} aria-label={FRONT_BRAND.home}>

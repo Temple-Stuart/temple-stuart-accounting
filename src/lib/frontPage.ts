@@ -1,11 +1,13 @@
 /**
- * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE WORDS OF THE GUEST HOME PAGE, and what its panel says of the plans. The spec is
- * design-refs/service-pay-01/Front-Page-Reference.html since SERVICE-PAY-01 (2026-12-29), with its README beside it, and that of
- * design-refs/front-page-01/ for what it does not say again: the words are the design. The parts that draw them stand in
- * src/components/front-page/, and type none of their own.
+ * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE WORDS OF THE GUEST HOME PAGE, and what its window says of the plans. The spec is
+ * design-refs/front-dash-01/Front-Page-Reference.html since FRONT-DASH-01 (Alex, design canvas, 2027-01-02), with its README beside it
+ * (design-refs/service-pay-01/ from SERVICE-PAY-01, 2026-12-29, until then). The README of design-refs/service-pay-01/ still says how the
+ * services behave, and that of design-refs/front-page-01/ how every other part does, but for its two sections on the software panel and
+ * the sample account: the words are the design. The parts that draw them stand in src/components/front-page/, and type none of their own.
  *
  * TYPED HERE, ONCE: every word of the reference that has no other home. The five services' words (four until SERVICE-PAY-01, 2026-12-29)
- * are src/lib/frontServices.ts's, with the labels of who asks, and the sample account's src/lib/sampleAccount.ts's.
+ * are src/lib/frontServices.ts's, with the labels of who asks, and the sample account's src/lib/sampleDashboard.ts's (FRONT-DASH-01,
+ * 2027-01-02; src/lib/sampleAccount.ts's until then), with the words of the Dashboard it is drawn as.
  *
  * READ, NOT TYPED: the three headlines (src/lib/brandLines.ts); the first two sections' names and the door to the story
  * (src/lib/homeActWords.ts); Compare plans, and Personal's and Business's names and lines, through plansCastleView
@@ -86,11 +88,10 @@ export const FRONT_BAR = {
 
 // ── THE HERO ─────────────────────────────────────────────────────────────────
 
-/** One slide: its headline, whose last word stands alone in italics; two lines; a door; and its picture, with where it was taken. */
+/** One slide: its headline, whose last word stands alone in italics; a door; and its picture, with where it was taken. FRONT-DASH-01 (2027-01-02): two lines stood between the headline and the door until then. */
 export interface FrontSlide {
   readonly start: string;
   readonly last: string;
-  readonly lines: readonly [string, string];
   readonly door: FrontLink;
   readonly picture: { readonly src: string; readonly alt: string; readonly position: string };
   /** The place, which names the slide's mark too; and the rest of it, which a small screen leaves out. */
@@ -100,21 +101,18 @@ export interface FrontSlide {
 
 const SLIDES: readonly Omit<FrontSlide, 'start' | 'last'>[] = [
   {
-    lines: ['Manage your personal finances,', 'business books and trades in one place.'],
     door: { words: 'Explore software', href: at(FRONT_IDS.modules) },
     picture: { src: '/brand/front/mount-stuart.webp', alt: 'Mount Stuart House, seen across the front lawn', position: '62% 60%' },
     place: 'Mount Stuart House',
     where: ', Isle of Bute',
   },
   {
-    lines: ['Hire me to do your bookkeeping', 'or set up Temple Stuart for you.'],
     door: { words: 'Explore services', href: at(FRONT_IDS.services) },
     picture: { src: '/brand/front/marble-hall.webp', alt: 'The star-painted ceiling of the Marble Hall at Mount Stuart', position: '50% 42%' },
     place: 'The Marble Hall',
     where: ', Mount Stuart',
   },
   {
-    lines: ['Plan your next trip around an', 'event, a destination or a budget.'],
     door: { words: 'Book travel', href: at(FRONT_IDS.travel) },
     picture: { src: '/brand/front/rothesay.webp', alt: 'The round walls and towers of Rothesay Castle', position: '50% 38%' },
     place: 'Rothesay Castle',
@@ -134,18 +132,19 @@ export function frontSlides(headlines: readonly string[] = COMPANY_LINE): readon
 export const FRONT_SLIDES = frontSlides();
 export const FRONT_HERO = { pause: 'Pause slideshow', play: 'Play slideshow' } as const;
 
-// ── THE SOFTWARE PANEL ───────────────────────────────────────────────────────
+// ── THE SOFTWARE SECTION ─────────────────────────────────────────────────────
 
+/**
+ * The section's own words: its name; what a screen reader hears for the three picks over the window; the two buttons; and the plan's, in
+ * the same window. FRONT-DASH-01 (2027-01-02): picks is new, back said the sample account until then, and the two sentences, the name
+ * of the three tabs, the sample's tag and the name of its ranges are gone with what they stood on.
+ */
 export const FRONT_SOFTWARE = {
   name: PLAN_PILLAR.heading,
-  lede: 'Plan your spending on a calendar. Match payments to your books and see where your money went.',
-  samples: 'Sample',
-  what: 'Bring your accounts, budgets and travel expenses together.',
+  picks: 'Your plan',
   build: 'Build your plan',
   compare: COMPARE_PLANS_HEADING,
-  tag: 'Sample account',
-  ranges: 'Time period',
-  back: 'Back to the sample account',
+  back: 'Back to the dashboard',
   buildTab: 'Build a plan',
   compareTab: 'Compare',
   included: 'Included',
@@ -153,7 +152,7 @@ export const FRONT_SOFTWARE = {
   remove: (name: string): string => `Remove ${name}`,
 } as const;
 
-/** The three modules, as the panel says them: a name, a line and the tools. */
+/** The three modules, as the plan says them in the window: a name, a line and the tools. FRONT-DASH-01 (2027-01-02): the three picks over the window wear the names too; a panel beside the section said them until then. */
 export interface FrontModule {
   readonly module: ModuleId;
   readonly name: string;

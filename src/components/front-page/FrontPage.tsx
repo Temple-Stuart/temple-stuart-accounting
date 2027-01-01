@@ -2,14 +2,20 @@
 
 /**
  * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE GUEST HOME PAGE: / for a visitor who is not signed in. The spec is a file, not this
- * note: design-refs/service-pay-01/Front-Page-Reference.html (SERVICE-PAY-01, 2026-12-29) is the page, in every state; its README, and
- * front-page-01's for the rest, say how it behaves. The parts stand here, one file each; their words are src/lib/frontPage.ts's and
+ * note: design-refs/front-dash-01/Front-Page-Reference.html (FRONT-DASH-01, Alex, design canvas, 2027-01-02; service-pay-01's until then)
+ * is the page, in every state. Its README says how the hero and the software section behave, service-pay-01's how the services do, and
+ * front-page-01's how the rest does. The parts stand here, one file each; their words are src/lib/frontPage.ts's and
  * src/lib/frontServices.ts's; their rules are front-page.css, the reference's own block, byte for byte. Every class opens with fp- and
  * every colour with --fp-, so nothing of this page reaches another.
  *
- * WHAT STANDS HERE: the parts' order; which of its three views the software panel shows, because the foot's Compare plans sets it as the
- * section's own buttons do; and THE OLD LINKS. The 14 steps once stood on this page, and a link to one of them (#deck-01 to #deck-14) still
- * goes on to the page they moved to, with its hash, where the step opens. The hash never reaches the server, so the browser does it.
+ * WHAT STANDS HERE: the parts' order; which of its three views the software section's window shows; and THE OLD LINKS. The 14 steps once
+ * stood on this page, and a link to one of them (#deck-01 to #deck-14) still goes on to the page they moved to, with its hash, where the
+ * step opens. The hash never reaches the server, so the browser does it.
+ *
+ * THE PLAN IS ASKED FOR THROUGH ONE FUNCTION (FRONT-DASH-01, 2027-01-02; the foot's Compare plans alone brought a panel into view until
+ * then, and only when it was wholly off the screen): Build your plan, Compare plans and the foot's Compare plans. After each the window is
+ * brought into view when its top is above the screen, or when fewer than WINDOW_LEAST pixels of it would show. A tab or the cross inside
+ * the window never moves the page. It matters on a phone, where the two buttons stand under the window.
  *
  * MOUNTED BY src/components/landing/GuestLanding.tsx, which holds the sign-in box. The day and the live trips are handed in: no part
  * fetches, and none reads the clock.
@@ -23,9 +29,12 @@ import FrontBar from './FrontBar';
 import FrontFooter from './FrontFooter';
 import FrontHero from './FrontHero';
 import FrontServices from './FrontServices';
-import FrontSoftware, { type FrontPanelView } from './FrontSoftware';
+import FrontSoftware, { type FrontPlanView, type FrontWindowView } from './FrontSoftware';
 import FrontStory from './FrontStory';
 import FrontTravel from './FrontTravel';
+
+/** The least of the window that must show, in pixels, for the page to stay where it is when the plan is asked for. */
+const WINDOW_LEAST = 260;
 
 export default function FrontPage({ onRequireAuth, onRequireLogin, today, live, fonts }: {
   /** The sign-up box, and the sign-in box. */
@@ -38,10 +47,12 @@ export default function FrontPage({ onRequireAuth, onRequireLogin, today, live, 
   /** The classes of the page's two faces (frontFonts.ts). */
   fonts: string;
 }) {
-  const [view, setView] = useState<FrontPanelView>('sample');
-  const panel = useRef<HTMLDivElement>(null);
-  // How many times the foot has asked for Compare: each one brings the panel into view, once it shows it.
+  const [view, setView] = useState<FrontWindowView>('dashboard');
+  const win = useRef<HTMLDivElement>(null);
+  // How many times the plan has been asked for: each one brings the window into view, once it shows the plan.
   const [asked, setAsked] = useState(0);
+  /** The one way the plan is asked for, from the section's two buttons and from the foot. */
+  const ask = (plan: FrontPlanView): void => { setView(plan); setAsked((n) => n + 1); };
 
   useEffect(() => {
     const hash = window.location.hash.slice(1);
@@ -49,9 +60,9 @@ export default function FrontPage({ onRequireAuth, onRequireLogin, today, live, 
   }, []);
   useEffect(() => {
     if (asked === 0) return;
-    if (panel.current === null) throw new Error('FrontPage: the software panel is not on the page, so its Compare view cannot be brought into view');
-    const { top, bottom } = panel.current.getBoundingClientRect();
-    if (bottom <= 0 || top >= window.innerHeight) panel.current.scrollIntoView();
+    if (win.current === null) throw new Error('FrontPage: the software window is not on the page, so the plan cannot be brought into view');
+    const { top, bottom } = win.current.getBoundingClientRect();
+    if (top < 0 || Math.min(bottom, window.innerHeight) - top < WINDOW_LEAST) win.current.scrollIntoView();
   }, [asked]);
 
   return (
@@ -60,13 +71,13 @@ export default function FrontPage({ onRequireAuth, onRequireLogin, today, live, 
       <main>
         <FrontHero />
         <div className="fp-plaid" aria-hidden="true" />
-        <FrontSoftware view={view} onView={setView} panel={panel} today={today} onRequireAuth={onRequireAuth} />
+        <FrontSoftware view={view} onView={setView} onAsk={ask} win={win} today={today} onRequireAuth={onRequireAuth} />
         <FrontServices today={today} />
         <FrontTravel today={today} onRequireAuth={onRequireAuth} />
         <FrontAbout />
         <FrontStory live={live} />
       </main>
-      <FrontFooter onCompare={() => { setView('compare'); setAsked((n) => n + 1); }} />
+      <FrontFooter onCompare={() => ask('compare')} />
     </div>
   );
 }

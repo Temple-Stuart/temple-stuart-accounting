@@ -2,8 +2,9 @@
 
 /**
  * FRONT-PAGE-01 (Alex, design canvas, 2026-12-28) — THE GUEST HOME PAGE'S HERO: three slides, one every six and a half seconds, each a
- * picture, a line of the company's three, two lines and a door. The three marks pick a slide and stop the show; the last button pauses it
- * and plays it. A visitor who asks for less motion gets a still page from the first moment: no slide moves until one is pressed.
+ * picture, a line of the company's three and a door, with nothing between them (FRONT-DASH-01, Alex, design canvas, 2027-01-02: two
+ * lines stood there until then). The three marks pick a slide and stop the show; the last button pauses it and plays it. A visitor who
+ * asks for less motion gets a still page from the first moment: no slide moves until one is pressed.
  * The words and the pictures are src/lib/frontPage.ts's.
  */
 
@@ -28,7 +29,7 @@ export function FrontPlace({ children }: { children: ReactNode }) {
 }
 
 export function FrontHeroView({ slide, playing, onSlide, onPlay }: { slide: number; playing: boolean; onSlide: (slide: number) => void; onPlay: () => void }) {
-  const { start, last, lines, door, place, where } = FRONT_SLIDES[slide];
+  const { start, last, door, place, where } = FRONT_SLIDES[slide];
   return (
     <section className="fp-hero" aria-label={FRONT_BRAND.name}>
       {FRONT_SLIDES.map(({ picture }, i) => (
@@ -38,7 +39,6 @@ export function FrontHeroView({ slide, playing, onSlide, onPlay }: { slide: numb
       <div className="fp-wrap fp-hero__in">
         <div>
           <h1>{start}<em>{last}</em></h1>
-          <p>{lines[0]}<br />{lines[1]}</p>
           <a className="fp-btn fp-btn-light" href={door.href}>{door.words}</a>
         </div>
         <div className="fp-hero__foot">
