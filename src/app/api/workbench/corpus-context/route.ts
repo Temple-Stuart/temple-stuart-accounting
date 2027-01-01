@@ -16,13 +16,13 @@
 import { NextResponse } from 'next/server';
 import { failClosedResponse } from '@/lib/http/failClosedResponse';
 import { PrismaClient } from '@prisma/client';
-import { getVerifiedEmail } from '@/lib/cookie-auth';
+import { getCurrentUser } from '@/lib/auth-helpers';
 
 const prisma = new PrismaClient();
 
 export async function GET() {
-  const email = await getVerifiedEmail();
-  if (!email) {
+  const user = await getCurrentUser();
+  if (!user) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 

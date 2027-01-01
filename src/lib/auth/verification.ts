@@ -13,8 +13,8 @@ import { EMAIL_INVALID, parseRegistration, type Registration } from './registrat
  * (a dummy on the taken path), one email send. Nothing in the response, its
  * timing or its headers says which path ran.
  *
- * The link: `<random>.<hmac>` — 32 random bytes (base64url) signed with the
- * app secret, so a tampered link is refused before any lookup; the database
+ * The link: `<random>.<hmac>` — 32 random bytes (base64url) signed under a key of its own, made from JWT_SECRET
+ * under its own label (SIGNIN-KEY-01, 2027-01-01), so a tampered link is refused before any lookup; the database
  * holds only sha256(random). Verifying is atomic and single-use: used_at is
  * set once (a second use is 'used'), users.email_verified_at with it.
  *

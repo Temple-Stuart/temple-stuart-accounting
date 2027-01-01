@@ -339,8 +339,8 @@ test('T4 THE CALL, BY CONTENT: the default reader asks api.github.com/user/email
 /** Main's (6e20e636), each typed from main: the files this step leaves as they stood, whole. */
 const MAIN_WHOLE: Readonly<Record<string, string>> = {
   'src/lib/cookie-auth.ts': 'b8e6198f974656a3b85e6ebbf72e0d3de73dc245c4bd7c1bf4ff6591fbefae5c',
-  'src/lib/auth/verification.ts': '91f11cfdb3d2113685d27963b2a0b3050702bf70165b34d68f43d0632f7a3f65',
-  'src/lib/auth/prismaVerifyDb.ts': '2d402bb20bc334962f4cc7f2e7664d148f59e628d3f87fb8e8cd6a40e01fee8b',
+  'src/lib/auth/verification.ts': 'f1806a49ecc0e547a00de75d894a08089264e745992b4eeb59f8c93cf140b4fa', // SIGNIN-KEY-01 (2027-01-01): as SIGNIN-KEY-01 changes it, a note; '91f11cfd…' until then
+  'src/lib/auth/prismaVerifyDb.ts': '27a35292b1b1c6a855aa59836d710360af7fc57b8bc9a29894d42e2111332a5c', // SIGNIN-KEY-01 (2027-01-01): as SIGNIN-KEY-01 changes it, the link’s key and its note; '2d402bb2…' until then
   'src/lib/auth/registration.ts': '4a94fcadc162beaf8bc05401a6ae18a7038cb923ce8d22bb4ca28c668be50d11',
   'src/lib/auth/welcomeEmail.ts': '2eea7e9eaef5248a04449bbf3c4f91f58c1664963e678df77426b0bce761507d',
   // STOPPAGE-01 (2026-12-21): prisma/schema.prisma's whole hash ('b86b5ed3…', WORKLOG-01a's) goes — a whole-schema hash over lines AUTH-01 never made (PINS-01).
@@ -348,7 +348,7 @@ const MAIN_WHOLE: Readonly<Record<string, string>> = {
 /** nextAuthOptions.ts as main held it — the one file this step changes. */
 const MAIN_OPTIONS = 'd2c03b6b5f8c4b336ca33597b855490caf804dc51a2b8ffd638e922179328244';
 
-test('T5 NOTHING ELSE MOVED: the nextauth route (AUTH-02, 2026-12-20: as AUTH-02 changes it) and every route beside it — login, verify and the rest — src/middleware.ts, cookie-auth.ts, verification.ts, prismaVerifyDb.ts and every other file under src/lib/auth, byte for byte main’s; nextAuthOptions.ts the one file changed; providerEmail.ts the only file added under src, the tests apart, and this file the only test added (AUTH-02, 2026-12-20: with auth02.test.ts, AUTH-02’s) (HOST-05c, 2026-12-20: and HOST-05c’s — liveJoinAct.ts and LiveJoinButton.tsx added under src, host05c.test.ts beside this file); no migration, the schema as it stood (STOPPAGE-01, 2026-12-21: the schema’s whole hash no longer pinned — PINS-01) (WORKLOG-01b, 2026-12-22: src/middleware.ts’s whole hash no longer pinned — a comment there re-said, FD-1d’s line, a file AUTH-01 never changed — PINS-01)', () => {
+test('T5 NOTHING ELSE MOVED: the nextauth route (AUTH-02, 2026-12-20: as AUTH-02 changes it) and every route beside it — login, verify and the rest — src/middleware.ts, cookie-auth.ts, verification.ts, prismaVerifyDb.ts (SIGNIN-KEY-01, 2027-01-01: the two as SIGNIN-KEY-01 changes them) and every other file under src/lib/auth, byte for byte main’s; nextAuthOptions.ts the one file changed; providerEmail.ts the only file added under src, the tests apart, and this file the only test added (AUTH-02, 2026-12-20: with auth02.test.ts, AUTH-02’s) (HOST-05c, 2026-12-20: and HOST-05c’s — liveJoinAct.ts and LiveJoinButton.tsx added under src, host05c.test.ts beside this file); no migration, the schema as it stood (STOPPAGE-01, 2026-12-21: the schema’s whole hash no longer pinned — PINS-01) (WORKLOG-01b, 2026-12-22: src/middleware.ts’s whole hash no longer pinned — a comment there re-said, FD-1d’s line, a file AUTH-01 never changed — PINS-01)', () => {
   for (const [file, sha] of Object.entries(MAIN_WHOLE)) assert.equal(sha256(whole(file)), sha, `${file}: main’s, byte for byte`);
   // PINS-01 (2026-12-20): every route under src/app/api/auth by its count and one hash, and src/lib/auth's file list — a snapshot of main; removed
   assert.notEqual(sha256(whole(OPTIONS)), MAIN_OPTIONS, 'nextAuthOptions.ts is the one changed');

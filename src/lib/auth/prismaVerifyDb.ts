@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto';
 import type { PrismaClient } from '@prisma/client';
 import type { VerifyDb } from './verification';
 
@@ -37,9 +38,9 @@ export function prismaVerifyDb(client: Client): TokenStore {
   };
 }
 
-/** The signing secret for the link — the app's cookie secret; missing = fail loud, never a default. */
+/** The link is signed under a key of its own, made from JWT_SECRET under its own label (SIGNIN-KEY-01, 2027-01-01); JWT_SECRET missing = fail loud, never a default. */
 export function verificationSecret(): string {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error('JWT_SECRET environment variable is required to sign verification links');
-  return secret;
+  return createHmac('sha256', secret).update('ts-email-link:v1').digest('hex');
 }
